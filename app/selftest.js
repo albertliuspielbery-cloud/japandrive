@@ -1,0 +1,88 @@
+// 只在雲端模擬器自我測試時放進 App（SELFTEST=1 python3 mkapp.py 才會加）：自動走過主要畫面，結果用 console 印出來
+// 第一階段（直拿）：免責同意 → 選直拿 → 首頁 → 暖身 → 一關（教練自動駕駛跑完）→ 結果頁 → 設定頁
+// 第二階段（workflow 把模擬器轉橫後重開 App）：檢查同意與進度有留下來、橫向畫面截圖
+(function(){
+ const SRV='http://127.0.0.1:8765';let srvOk=true;
+ const post=(path)=>srvOk?fetch(SRV+path,{mode:'cors'}).then(r=>r.ok).catch(()=>{srvOk=false;return false}):Promise.resolve(false);
+ const L=(...a)=>{const m='SELFTEST '+a.join(' ');console.log(m);post('/log?m='+encodeURIComponent(m))};
+ window.addEventListener('error',e=>L('PAGEERR',e.message,e.filename?e.filename.split('/').pop():'',e.lineno||''));
+ window.addEventListener('unhandledrejection',e=>L('PAGEERR','promise',String(e.reason&&e.reason.message||e.reason)));
+ const W=ms=>new Promise(r=>setTimeout(r,ms));
+ const shot=async(n,hold=4500)=>{await W(700);const done=await post('/shot?n='+encodeURIComponent(n));if(done){await W(400);return}L('SHOT',n);await W(hold)};
+ const $=id=>document.getElementById(id);
+ const vis=el=>!!el&&!el.hidden&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
+ const ok=(c,...a)=>L(c?'PASS':'FAIL',...a);
+ // 用「手指點得到」的方式按：先確認按鈕中心點沒有被別的東西蓋住
+ const tap=(el,name)=>{if(!el){L('FAIL','tap',name,'not found');return false}el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+  if(!(hit&&(hit===el||el.contains(hit))))L('NOTE','tap',name,'covered by',hit?(hit.id||hit.className||hit.tagName):'nothing');el.click();return true};
+ const btnText=(re,root=document)=>[...root.querySelectorAll('button')].find(b=>vis(b)&&re.test(b.textContent));
+ const closeSettings=()=>{const el=$('gmSettings');if(vis(el))tap(btnText(/^\s*關閉\s*$/,el),'close settings')};
+ const tab=k=>tap(document.querySelector('.gm-tab[data-tab="'+k+'"]'),'tab '+k);
+ const phase=localStorage.getItem('selftest_phase')||'1';
+ const T0=Date.now(),loads=+(localStorage.getItem('selftest_loads_'+phase)||0)+1;localStorage.setItem('selftest_loads_'+phase,loads);
+ const step=n=>{try{localStorage.setItem('selftest_step',n)}catch(e){}L('STEP',n,((Date.now()-T0)/1000).toFixed(1)+'s')};
+ const D=()=>window.__dojo;
+ function envChecks(){
+  ok(window.__APP===1,'app flag');
+  ok(typeof THREE!=='undefined'&&THREE.REVISION==='128','three.js r128 loaded locally',typeof THREE!=='undefined'?THREE.REVISION:'none');
+  ok(!!D()&&typeof D().state==='function','game loaded','state',D()?D().state():'');
+  const ext=performance.getEntriesByType('resource').map(e=>e.name).filter(u=>/^https?:/.test(u)&&!u.startsWith(SRV));
+  ok(!ext.length,'no external resources',ext.slice(0,5).join(' '));
+  ok(document.fonts.check('700 20px "Barlow Condensed"'),'Barlow Condensed font available');
+  const cs=getComputedStyle(document.body);L('INFO','body font',cs.fontFamily.slice(0,60));
+  L('INFO','viewport',innerWidth+'x'+innerHeight,'dpr',devicePixelRatio,'touch',matchMedia('(pointer: coarse)').matches);
+  try{const C=window.Capacitor;L('INFO','capacitor',C?C.getPlatform():'none','share',C&&C.isPluginAvailable?C.isPluginAvailable('Share'):'-','filesystem',C&&C.isPluginAvailable?C.isPluginAvailable('Filesystem'):'-','haptics',C&&C.isPluginAvailable?C.isPluginAvailable('Haptics'):'-','navigator.share',!!navigator.share)}catch(e){L('NOTE','capacitor',e.message)}
+  try{const v=speechSynthesis.getVoices();L('INFO','tts voices',v.length,'zh',v.filter(x=>/^zh/.test(x.lang)).length,'ja',v.filter(x=>/^ja/.test(x.lang)).length)}catch(e){L('NOTE','tts',e.message)}
+  {const t=document.createElement('div');t.style.cssText='position:fixed;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px)';document.body.appendChild(t);const c=getComputedStyle(t);L('INFO','safe area','top',c.paddingTop,'bottom',c.paddingBottom,'left',c.paddingLeft);t.remove()}
+ }
+ // 教練自動駕駛把這一關開完（每 30 格讓畫面喘口氣，避免 WebView 以為卡死）
+ async function autopilot(maxSec){const d=D();d.manual=true;let t=0;
+  while(d.state()==='run'&&t<maxSec){for(let i=0;i<30&&d.state()==='run';i++){d.runFrame(1/60,d.coachPolicy());t+=1/60}await W(0)}
+  d.manual=false;return t}
+ async function startLevel(key){
+  const d=D();const lv=d.LEVELS.find(l=>l.key===key);if(!lv){L('FAIL','level not found',key);return false}
+  tab('levels');await W(900);
+  const b=[...document.querySelectorAll('#menu button')].find(x=>vis(x)&&x.textContent.includes(lv.name));
+  if(!tap(b,'level '+key))return false;await W(1200);
+  ok(vis($('brief')),'brief opens',lv.name);return true}
+ async function run1(){
+  if(loads>1)L('NOTE reloaded during phase 1, last step was',localStorage.getItem('selftest_step'),'load',loads);
+  await W(6000);step('consent');
+  envChecks();
+  const c=$('gmConsent');ok(vis(c),'first launch shows terms & disclaimer');await shot('01consent');
+  tap($('gmConsentOK'),'agree');await W(900);ok(!vis($('gmConsent')),'consent closes after agree');
+  step('hold');const h=$('gmHold');ok(vis(h),'asks how you hold the phone');if(h){await shot('02hold');tap(h.querySelector('[data-h="portrait"]'),'portrait');await W(800)}
+  step('home');tab('home');await W(800);await shot('03home');
+  ok(D().state()==='menu','menu state',D().state());
+  // 暖身
+  step('warmup');{const b=btnText(/暖身/,$('menu'));if(tap(b,'warmup')){await W(4500);ok(D().state()==='run','warm-up runs',D().state());await shot('04warmup');await W(2000);}}
+  D().openMenu();await W(1500);
+  // 一關：雪坡起步 → 教練自動開完 → 結果頁
+  step('level');
+  if(await startLevel('start')){await shot('05brief',2500);tap($('brGo'),'start driving');await W(3500);ok(D().state()==='run','level runs',D().state());await shot('06drive');
+   const t=await autopilot(150);await W(3000);
+   const r=D().lastResult&&D().lastResult();
+   ok(vis($('result')),'result page shows','state',D().state(),'sim',t.toFixed(1)+'s','grade',r&&r.grade,'title',r&&r.title);
+   await shot('07result');
+   tap($('rsMenu'),'back to menu');await W(1500)}
+  // 設定頁
+  step('settings');tab('settings');await W(1500);
+  ok(vis($('gmSettings'))||!!btnText(/方向盤靈敏度|畫質/),'settings page shows');await shot('08settings');
+  closeSettings();await W(800);ok(!vis($('gmSettings')),'settings closes');tab('home');await W(800);
+  localStorage.setItem('selftest_keys',JSON.stringify(Object.keys(localStorage).filter(k=>!k.startsWith('selftest_'))));
+  localStorage.setItem('selftest_phase','2');
+  ok(loads===1,'page loaded only once in phase 1',loads);L('PHASE1 DONE')}
+ async function run2(){
+  await W(6000);step('relaunch');
+  envChecks();
+  ok(!vis($('gmConsent')),'agreement remembered after relaunch');
+  ok(!$('gmHold'),'hold choice remembered after relaunch',D().settings.holdPref);
+  const keys=JSON.parse(localStorage.getItem('selftest_keys')||'[]');const miss=keys.filter(k=>localStorage.getItem(k)==null);
+  ok(keys.length>0&&!miss.length,'saved data survives relaunch','keys',keys.length,'missing',miss.join(','));
+  const land=innerWidth>innerHeight;L(land?'PASS':'NOTE','landscape after rotate',innerWidth+'x'+innerHeight);
+  await shot('L1home');
+  if(await startLevel('start')){tap($('brGo'),'start driving');await W(4000);ok(D().state()==='run','level runs in landscape',D().state());await shot('L2drive');D().openMenu();await W(1500)}
+  tab('settings');await W(1500);await shot('L3settings');closeSettings();await W(800);tab('home');await W(500);
+  localStorage.setItem('selftest_phase','done');L('PHASE2 DONE')}
+ window.addEventListener('load',()=>{(phase==='1'?run1:phase==='2'?run2:()=>L('IDLE'))().catch(e=>L('FAIL','runner',e.message))});
+})();

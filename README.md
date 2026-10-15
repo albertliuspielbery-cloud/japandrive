@@ -1,0 +1,42 @@
+# 雪地駕駛道場
+
+日本冬季自駕的行前練習模擬（3D）。網頁版用 GitHub Pages 發布，iOS App 用 Capacitor 包裝。
+發行者：星光工作室 Starlight Studio　·　App ID：`tw.starlight.snowdojo`
+
+## 結構
+
+| 路徑 | 用途 |
+|---|---|
+| `index.html` | 遊戲本體＝網頁版（GitHub Pages 首頁） |
+| `privacy.html`、`support.html` | 隱私權政策、客服頁（App Store 要填的網址） |
+| `apple-touch-icon.png`、`icon-192/512.png`、`manifest.webmanifest` | 網頁版圖示 |
+| `app/mkapp.py` | 把 `index.html` 做成 App 用的離線網頁 `app/www`（不進 git） |
+| `app/vendor/` | App 內建的 three.js r128 和 Barlow Condensed 字型 |
+| `app/ios/` | Xcode 專案（圖示、啟動畫面、Info.plist、隱私清單） |
+| `app/selftest.js` | 模擬器自我測試的腳本 |
+| `app/ci_sign.py`、`app/ci_pbx.py` | 雲端打包簽名用 |
+| `appstore/` | App Store 說明、關鍵字、審查備註、截圖 |
+
+## 更新遊戲
+
+1. 用新版遊戲檔（例如 v18）取代根目錄的 `index.html`。
+2. 如果新檔開頭沒有 `<!doctype html>`，先跑一次 `python3 app/mkapp.py --fix-web`（補 doctype、charset、viewport、圖示；已經有就不會動）。
+3. 想在本機確認：`python3 app/mkapp.py`，會檢查 App 版沒有任何從網路載入的資源。
+4. push 到 `main`。網頁版會自動更新；「iOS App」和「iOS 模擬器自我測試」也會自動跑。
+
+遊戲若換了 three.js 版本或字型，`mkapp.py` 會直接報錯，要一起更新 `app/vendor/`。
+
+## Workflow（GitHub → Actions）
+
+- **iOS App**（`ios.yml`）：平常只編譯模擬器版本。手動執行並勾「上傳」→ 簽名、上傳到 TestFlight。需要 4 個 secret：`ASC_KEY_ID`、`ASC_ISSUER_ID`、`ASC_KEY_P8`、`APPLE_TEAM_ID`。
+- **iOS 模擬器自我測試**（`ios-selftest.yml`）：在 iPhone 6.9 吋模擬器打開 App，走過同意 → 首頁 → 暖身 → 一關 → 結果 → 設定，再轉橫重開。截圖和紀錄在 `selftest-results` 分支。
+- **App Store 上架資料**（`ios-metadata.yml`）：上傳 `appstore/` 的說明、關鍵字、截圖（不會送審）。
+
+## 本機開發
+
+```
+cd app
+npm ci
+python3 mkapp.py        # 產生 app/www
+npx cap sync ios        # 複製到 iOS 專案（Mac 上才能用 Xcode 打開）
+```

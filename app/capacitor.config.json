@@ -1,0 +1,12 @@
+{
+  "appId": "tw.starlight.snowdojo",
+  "appName": "雪地駕駛道場",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0c151d",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  },
+  "backgroundColor": "#0c151d"
+}

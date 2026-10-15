@@ -1,0 +1,19 @@
+{
+  "name": "snowdojo-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "雪地駕駛道場 iOS App（Capacitor）",
+  "scripts": {
+    "build": "python3 mkapp.py",
+    "sync": "python3 mkapp.py && npx cap sync ios"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@capacitor/cli": "8.5.2",
+    "@capacitor/core": "8.5.2",
+    "@capacitor/filesystem": "^8.1.4",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "8.5.2",
+    "@capacitor/share": "^8.0.3"
+  }
+}

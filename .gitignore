@@ -1,0 +1,7 @@
+__pycache__/
+node_modules/
+.DS_Store
+# mkapp.py 產生的 App 網頁，不進 git（雲端打包時會重新產生）
+app/www/
+# 雲端自我測試的結果放在 selftest-results 分支
+results/

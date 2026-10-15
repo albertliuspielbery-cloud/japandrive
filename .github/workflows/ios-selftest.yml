@@ -1,0 +1,130 @@
+# 雪地駕駛道場 iOS App：在雲端的 iPhone 模擬器（6.9 吋 Pro Max）實際打開 App，自動走過主要畫面
+#   第一階段（直拿）：免責同意 → 選直拿 → 首頁 → 暖身 → 一關跑到結果頁 → 設定頁
+#   第二階段：把模擬器轉橫、重開 App：檢查同意和進度有留下來，再截橫向的圖
+# 結果（截圖、紀錄）放到 selftest-results 分支，不會影響網站
+name: iOS 模擬器自我測試
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['index.html', 'app/selftest.js', 'app/mkapp.py', '.github/workflows/ios-selftest.yml']
+permissions:
+  contents: write
+env:
+  BUNDLE_ID: tw.starlight.snowdojo
+jobs:
+  selftest:
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 安裝 Capacitor
+        working-directory: app
+        run: npm ci
+      - name: 做 App 用的網頁（加上自我測試）
+        working-directory: app
+        run: SELFTEST=1 python3 mkapp.py
+      - name: 同步到 iOS 專案
+        working-directory: app
+        run: npx cap sync ios
+      - name: 測試版允許連到測試機上的小伺服器（只有這次測試用）
+        run: /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" app/ios/App/App/Info.plist || true
+      - name: 開截圖用的小伺服器
+        run: |
+          mkdir -p results
+          cat > "$RUNNER_TEMP/srv.py" <<'PY'
+          import http.server,urllib.parse,subprocess,os
+          class H(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  u=urllib.parse.urlparse(self.path);q=urllib.parse.parse_qs(u.query)
+                  cur=open('/tmp/cur.txt').read().split()
+                  udid,out=cur[0],cur[1]
+                  if u.path=='/shot':
+                      n=''.join(c for c in q.get('n',['x'])[0] if c.isalnum() or c in '_-')
+                      subprocess.run(['xcrun','simctl','io',udid,'screenshot',f'{out}/{n}.png'],capture_output=True)
+                  elif u.path=='/log':
+                      open(f'{out}/srvlog.txt','a').write(q.get('m',[''])[0]+'\n')
+                  self.send_response(200);self.send_header('Access-Control-Allow-Origin','*');self.end_headers();self.wfile.write(b'ok')
+              def log_message(self,*a):pass
+          http.server.ThreadingHTTPServer(('127.0.0.1',8765),H).serve_forever()
+          PY
+          nohup python3 "$RUNNER_TEMP/srv.py" > "$RUNNER_TEMP/srv.log" 2>&1 &
+          sleep 1
+      - name: 模擬器版本
+        working-directory: app/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | tail -30
+      - name: 在 iPhone 模擬器上跑（直拿 → 轉橫）
+        run: |
+          set +e
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/*.app | head -1)
+          echo "APP=$APP"
+          mkdir -p results
+          xcrun simctl list devices available > results/devices.txt
+          pick(){ xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          d=json.load(sys.stdin)['devices'];want=sys.argv[1]
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if re.search(want,x['name'])]
+          print(c[-1]['udid'] if c else '')" "$1"; }
+          # 只測 iPhone（App 只支援 iPhone）；優先 6.9 吋（App Store 截圖尺寸）
+          UDID=$(pick '^iPhone 1[6-9] Pro Max$'); [ -z "$UDID" ] && UDID=$(pick 'iPhone.*Pro Max'); [ -z "$UDID" ] && UDID=$(pick '^iPhone')
+          out=results/iphone; mkdir -p $out
+          xcrun simctl list devices | grep "$UDID" | tee $out/device.txt
+          echo "$UDID $PWD/$out" > /tmp/cur.txt
+          xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b
+          # 打開模擬器視窗（轉橫要靠它）
+          open -a Simulator --args -CurrentDeviceUDID $UDID; sleep 8
+          xcrun simctl status_bar $UDID override --time 9:41 --batteryState charged --batteryLevel 100 2>/dev/null
+          xcrun simctl install $UDID "$APP"
+          launch(){ ph=$1
+            : > $out/log$ph.txt
+            xcrun simctl launch --console-pty --terminate-running-process $UDID $BUNDLE_ID > $out/log$ph.txt 2>&1 &
+            LP=$!
+            seen=""
+            for i in $(seq 1 600); do
+              sleep 1
+              for s in $(grep -o 'SELFTEST SHOT [0-9A-Za-z]*' $out/log$ph.txt | awk '{print $3}'); do
+                case " $seen " in *" $s "*) ;; *) sleep 1; xcrun simctl io $UDID screenshot $out/$s.png >/dev/null 2>&1; seen="$seen $s";; esac
+              done
+              grep -qs "PHASE$ph DONE" $out/log$ph.txt $out/srvlog.txt && break
+            done
+            sleep 4; kill $LP 2>/dev/null; xcrun simctl terminate $UDID $BUNDLE_ID 2>/dev/null; sleep 2; }
+          launch 1
+          grep -qs "PHASE1 DONE" $out/srvlog.txt $out/log1.txt || launch 1      # 偶爾第一次開不起來：再開一次
+          # 轉橫（模擬器選單 Device → Rotate Left；需要輔助使用權限，失敗就照直的跑，第二階段會記 NOTE）
+          if ! osascript -e 'tell application "Simulator" to activate' \
+               -e 'tell application "System Events" to tell process "Simulator" to click menu item "Rotate Left" of menu "Device" of menu bar 1' > $out/rotate.txt 2>&1; then
+            osascript -e 'tell application "Simulator" to activate' -e 'tell application "System Events" to key code 123 using command down' >> $out/rotate.txt 2>&1
+          fi
+          cat $out/rotate.txt
+          sleep 3
+          launch 2
+          grep -qs "PHASE2 DONE" $out/srvlog.txt $out/log2.txt || launch 2
+          # 橫向截圖：simctl 有時存成直的原始畫面，轉正（原檔留成 *_raw.png）
+          for f in $out/L*.png; do
+            [ -f "$f" ] || continue
+            w=$(sips -g pixelWidth "$f" | awk '/pixelWidth/{print $2}'); h=$(sips -g pixelHeight "$f" | awk '/pixelHeight/{print $2}')
+            if [ "$h" -gt "$w" ] && grep -qs "PASS landscape after rotate" $out/srvlog.txt; then cp "$f" "${f%.png}_raw.png"; sips -r 270 "$f" >/dev/null; fi
+          done
+          xcrun simctl spawn $UDID log show --last 15m --style compact --predicate 'eventMessage CONTAINS[c] "WebContent" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "jetsam" OR eventMessage CONTAINS[c] "memory")' 2>/dev/null | tail -60 > $out/webcontent.txt
+          if [ -s $out/srvlog.txt ]; then cp $out/srvlog.txt $out/summary.txt; else grep -h "SELFTEST" $out/log1.txt $out/log2.txt | grep -v SHOT > $out/summary.txt; fi
+          xcrun simctl shutdown $UDID
+          cat $out/summary.txt
+      - name: 把結果放到 selftest-results 分支
+        run: |
+          cd results
+          git init -q; git checkout -q -b selftest-results
+          git config user.name "selftest"; git config user.email "selftest@users.noreply.github.com"
+          echo "run ${{ github.run_id }} sha ${{ github.sha }}" > RUN.txt
+          git add -A; git commit -q -m "selftest ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" selftest-results
+      - name: 有任何一項失敗，這次測試就算失敗
+        run: |
+          cat results/iphone/summary.txt
+          if grep -h "FAIL" results/iphone/summary.txt; then echo "有失敗的項目"; exit 1; fi
+          grep -q "PHASE2 DONE" results/iphone/summary.txt || { echo "沒有跑完第二階段"; exit 1; }
