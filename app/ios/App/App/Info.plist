@@ -30,6 +30,8 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMotionUsageDescription</key>
+	<string>用手機傾斜來轉方向盤（可在設定關閉）。</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>按「儲存證書」時，把行前練習完成證明存到照片。App 不會讀取相簿裡的其他照片。</string>
 	<key>UIApplicationSceneManifest</key>

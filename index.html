@@ -207,8 +207,48 @@ details.panel summary{list-style-position:inside}
 .timer:not(:has(#hDist:not(:empty))):not(:has(b:not(:empty))){display:none}
 [hidden]{display:none!important}
 </style>
+
+<!-- [GAME] v18 啟動畫面（與 App 啟動畫面一致）：第一幀畫好後淡出；啟動失敗時改成錯誤畫面 -->
+<style id="gmBootCss">
+#gmBoot{position:fixed;inset:0;z-index:20000;background:#0c151d;color:#eef3f7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+ font-family:"Noto Sans TC","PingFang TC","Hiragino Sans","Microsoft JhengHei",system-ui,sans-serif;transition:opacity .45s ease;padding:24px;text-align:center}
+#gmBoot.gm-out{opacity:0;pointer-events:none}
+#gmBoot h1{margin:0;font-size:30px;font-weight:900;letter-spacing:.06em}
+#gmBoot .gm-bsub{font-size:14px;color:#9fb0bf;letter-spacing:.2em}
+#gmBoot .gm-bbar{width:min(220px,60vw);height:3px;border-radius:2px;background:rgba(255,255,255,.12);overflow:hidden;margin-top:18px}
+#gmBoot .gm-bbar i{display:block;height:100%;width:12%;background:#ffd100;border-radius:2px;transition:width .35s ease}
+#gmBoot .gm-bmsg{font-size:14px;color:#9fb0bf;min-height:1.4em}
+#gmBoot .gm-berr{max-width:420px;font-size:16px;line-height:1.7}
+#gmBoot .gm-berr b{display:block;font-size:20px;margin-bottom:6px}
+#gmBoot button{margin-top:14px;min-height:48px;padding:10px 26px;border-radius:12px;border:0;background:#ffd100;color:#111;font:700 17px inherit;font-family:inherit;cursor:pointer}
+#gmBoot .gm-bdet{margin-top:10px;font-size:12px;color:#6f8090;word-break:break-all}
+</style>
 </head>
 <body>
+<div id="gmBoot" role="status" aria-live="polite"><h1>雪地駕駛道場</h1><div class="gm-bsub">星光工作室</div><div class="gm-bbar"><i id="gmBootBar"></i></div><div class="gm-bmsg" id="gmBootMsg">載入中…</div></div>
+<script>
+(function(){
+ var APP=!!window.__APP;if(APP)document.documentElement.classList.add('gm-app');
+ window.__bootLog=[];
+ window.__bootStep=function(p,msg){var b=document.getElementById('gmBootBar');if(b)b.style.width=Math.max(12,Math.min(100,p))+'%';var m=document.getElementById('gmBootMsg');if(m&&msg)m.textContent=msg;};
+ window.__gmFail=function(detail,kind){if(window.__bootOK||window.__bootFailed)return;window.__bootFailed=true;var el=document.getElementById('gmBoot');if(!el)return;el.classList.remove('gm-out');el.setAttribute('role','alert');
+  var gl=kind==='webgl'||/webgl|three|context/i.test(String(detail||''));
+  el.innerHTML='<h1>雪地駕駛道場</h1><div class="gm-bsub">星光工作室</div><div class="gm-berr"><b>'+(gl?'這台裝置目前無法顯示 3D 畫面':'遊戲沒有順利啟動')+'</b>'+
+   (gl?'可能是 3D 繪圖（WebGL）被關閉，或系統資源不足。請關閉其他 App 後重新載入；若仍然不行，請重新開機再試。':'請重新載入再試一次；若仍然不行，請重新開機後再開啟。')+'</div><button type="button" id="gmBootReload">重新載入</button><div class="gm-bdet"></div>';
+  el.querySelector('.gm-bdet').textContent=/^script error\.?$/i.test(String(detail||''))?'':String(detail||'').slice(0,160);
+  document.getElementById('gmBootReload').addEventListener('click',function(){location.reload();});
+  try{(window.__bootLog).push({t:Date.now(),where:'boot',msg:String(detail||'')});}catch(e){}};
+ window.addEventListener('error',function(e){if(!window.__bootOK)window.__gmFail((e&&e.message)||'error',window.__gmNoGL?'webgl':'');});
+ // WebGL 可不可以用（只做一次輕量檢查）
+ try{var c=document.createElement('canvas');var g=c.getContext('webgl2')||c.getContext('webgl')||c.getContext('experimental-webgl');if(!g){window.__gmNoGL=true;}}catch(e){window.__gmNoGL=true;}
+ window.addEventListener('load',function(){if(window.__bootOK||window.__bootFailed)return;if(typeof THREE==='undefined')window.__gmFail('THREE is not defined','webgl');else if(window.__gmNoGL)window.__gmFail('WebGL context unavailable','webgl');});
+ // App：localStorage 被清空、但 App 資料夾的備份還在 → 還原後重新載入一次
+ try{if(APP&&window.Capacitor){var cap=window.Capacitor,FS=(cap.Plugins&&cap.Plugins.Filesystem)||(cap.registerPlugin&&cap.registerPlugin('Filesystem'));
+  var empty=!localStorage.getItem('snowdojo.settings')&&!localStorage.getItem('snowdojo.best');
+  if(FS&&empty&&!sessionStorage.getItem('snowdojo.restored')){window.__gmRestoring=FS.readFile({path:'snowdojo_save.json',directory:'DATA',encoding:'utf8'}).then(function(r){var d=JSON.parse(r&&r.data||'null');
+    if(d&&d.keys){var n=0;for(var k in d.keys){if(k.indexOf('snowdojo.')===0){localStorage.setItem(k,d.keys[k]);n++;}}if(n){sessionStorage.setItem('snowdojo.restored','1');window.__bootStep(30,'還原進度中…');setTimeout(function(){location.reload();},150);return n;}}return 0;}).catch(function(){return 0;});}}}catch(e){}
+})();
+</script>
 <div id="app">
   <canvas id="gl" aria-label="雪地駕駛 3D 畫面"></canvas>
 
@@ -2645,7 +2685,7 @@ function runTick(dt){const lv=LEVELS[levelIdx],c=sim;stats.t+=dt;c.t=stats.t;c.d
  const res=lv.tick?lv.tick(lv,lv._st,c,dt):null;
  if(res&&res.done){lv._st.lastS=c.s;Object.assign(lv._st,stats);return finish(lv.evaluate(Object.assign(lv._st,{t:stats.t,maxKmh:stats.maxKmh,spinT:stats.spinT,absT:stats.absT,slideT:stats.slideT,snowUsed:stats.snowUsed}),lv));}
  if(lv.endless){endlessTick(lv,lv._st,c,dt);if(state!=='run')return;trafficTick(dt);if(state!=='run')return;if(!(lv._st.wreck>0))liveCoach();
-  if(c.absOn&&navigator.vibrate&&performance.now()-absVibT>140){absVibT=performance.now();gameHaptic('abs');}return;}
+  if(c.absOn&&(navigator.vibrate||GAPP)&&performance.now()-absVibT>140){absVibT=performance.now();gameHaptic('abs');}return;}
  if(c.crashKind||c.stuckT>STUCK_FAIL||openOff(c))return pendFail(crashReason(c),failLines(c.stuckT>STUCK_FAIL?'stuck':'crash'));
  brushCoach();stuckCoach();
  if(c.speed>3&&Math.abs(c.beta)>1.05||Math.abs(wrapA(c.psi-c.roadH))>1.75)return fail('車子打轉了',failLines('spin'));
@@ -2656,7 +2696,7 @@ function runTick(dt){const lv=LEVELS[levelIdx],c=sim;stats.t+=dt;c.t=stats.t;c.d
  trafficTick(dt);if(state!=='run')return;
  if(c.s>=lv.finishS){Object.assign(lv._st,stats);return finish(lv.evaluate(lv._st,lv));}
  if(guide.demo)demoCaption();else liveCoach();
- if(c.absOn&&navigator.vibrate&&performance.now()-absVibT>140){absVibT=performance.now();gameHaptic('abs');}}
+ if(c.absOn&&(navigator.vibrate||GAPP)&&performance.now()-absVibT>140){absVibT=performance.now();gameHaptic('abs');}}
 
 /* ================= traffic (free / endless only) =================
    2 same-direction lead cars (d=+1.5) + 2 oncoming (d=-1.5). Objects live in `scene`, built once, re-used across levels. */
@@ -5533,7 +5573,7 @@ if(typeof visCockpitUpdate==='function'){const _vcu=visCockpitUpdate;visCockpitU
 {const box=document.querySelector('#menu .settings');if(box){const d=gameEl('div','set',
  '<label>轉彎時自動看彎內</label><div class="seg" data-set="lookAuto"><button data-v="on">開</button><button data-v="off">關</button></div><p>車內視角：轉彎時頭會先往彎的出口看一點（最多約 20°）。環顧：桌機拖曳畫面或按 Q／E，手機在畫面中間單指左右滑，放開約 1 秒回正。</p>',box);}}
 gameCss(
- /* toolbar along the top edge, clear of the claude.ai frame corners (64 px each side) */
+ /* toolbar along the top edge, clear of the host frame corners (64 px each side) */
  '#app.touch-mode .hud-top{left:72px;right:72px;padding:calc(env(safe-area-inset-top,0px) + 6px) 0 0;justify-content:flex-end}'+
  '#app.touch-mode .hud-top .lvl{display:none}'+
  '#app.touch-mode .m9-bar{gap:6px;flex-wrap:nowrap}#app.touch-mode .m9-bar .hbtn{min-width:46px;min-height:44px;padding:4px 8px;font-size:13px;font-weight:700}'+
@@ -5620,7 +5660,7 @@ gameCss(
   '-webkit-line-clamp:unset;max-height:none;overflow:hidden}'+
  '#app.touch-mode #hud .coach.danger{border-left-color:var(--danger);color:#fff}#app.touch-mode #hud .coach.warn{border-left-color:var(--sign);color:#fff}#app.touch-mode #hud .coach.info{border-left-color:var(--ice);color:#fff}'+
  '#app.touch-mode #hud .coach[hidden]{display:none}'+
- /* the claude.ai frame can report a large top inset: cap it so the top band stays the top band */
+ /* the host frame can report a large top inset: cap it so the top band stays the top band */
  '#app.touch-mode .hud-top{padding-top:calc(min(env(safe-area-inset-top,0px),24px) + 6px)}'+
  '#app.touch-mode .m9-left{top:calc(min(env(safe-area-inset-top,0px),24px) + 66px)}#app.touch-mode .m9-warn{top:calc(min(env(safe-area-inset-top,0px),24px) + 56px)}'+
  '#app.touch-mode .gm-lim,#app.touch-mode .m9-more{top:calc(min(env(safe-area-inset-top,0px),24px) + 56px)}#app.touch-mode .padbar{top:calc(min(env(safe-area-inset-top,0px),24px) + 66px)}'+
@@ -5954,7 +5994,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（製作：星光工作室） ===== */
-const GAME_VERSION='17';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='18';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">雪地駕駛道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -6378,6 +6418,92 @@ function gameCertMake(name){const out=$('gmCertOut');out.innerHTML='';const F=gF
 
 {const st=document.createElement('style');st.textContent='@media (max-width:430px){.gm-tab{font-size:13px;letter-spacing:-.3px}}';document.head.appendChild(st);}
 
+/* ===== [GAME] v18 App 模式（Capacitor／WKWebView）：原生震動、證書分享、安全區、啟動畫面、外部連結、存檔備份 ===== */
+const GAPP=!!window.__APP,APP_VERSION='1.0';
+const gCap=()=>window.Capacitor||null;
+const gPlug=n=>{const cap=gCap();try{return cap&&((cap.Plugins&&cap.Plugins[n])||(cap.registerPlugin&&cap.registerPlugin(n)))||null;}catch(e){return null;}};
+function gAppErr(e,where){try{__elog(e,where);}catch(_){}}
+if(GAPP)document.documentElement.classList.add('gm-app');
+/* 1. 震動：App 用 Haptics；網頁維持 navigator.vibrate */
+const GHN={abs:0,slide:0};
+{const _h=gameHaptic;gameHaptic=function(kind){if(!GAPP)return _h(kind);GHAPT.last=kind;GHAPT.n=(GHAPT.n||0)+1;if(settings.haptics!=='on')return false;const H=gPlug('Haptics');if(!H)return _h(kind);
+  const now=performance.now();if(kind==='abs'){if(now-GHN.abs<250)return false;GHN.abs=now;}
+  try{let p=null;if(kind==='impact')p=H.impact({style:'HEAVY'});else if(kind==='slide')p=H.impact({style:'LIGHT'});else if(kind==='abs')p=H.impact({style:'MEDIUM'});
+   else if(kind==='pass')p=H.notification({type:'SUCCESS'});else if(kind==='fail')p=H.notification({type:'ERROR'});else p=H.impact({style:'LIGHT'});
+   if(p&&p.catch)p.catch(e=>gAppErr(e,'haptics '+kind));}catch(e){gAppErr(e,'haptics '+kind);return false;}return true;};}
+{const _f=finish;finish=function(res){const demo=guide.demo,prac=guide.practice;const r=_f(res);if(!demo&&!prac&&res&&res.grade==='X')gameHaptic('fail');return r;};}
+{const _se=gameSettingsEl;gameSettingsEl=function(){const had=!!$('gmSettings');const el=_se();if(!had&&GAPP){const row=el.querySelector('[data-gkey="haptics"]');if(row){row.querySelectorAll('button').forEach(b=>b.disabled=false);const p=row.querySelector('p');if(p)p.textContent='撞擊、打滑、ABS 作動、過關時震動。';}
+   const au=el.querySelector('[data-gkey="_audio"] p');if(au)au.textContent='第一次開聲音需要點一下畫面。';const kp=el.querySelector('.gm-keys');if(kp)kp.classList.add('gm-kbonly');}return el;};}
+/* 2. 證書：App 合成一顆「儲存或分享」→ Filesystem（CACHE）→ Share */
+{const _m=gameCertMake;gameCertMake=function(name){const cv=_m(name);if(!GAPP||!cv)return cv;const out=$('gmCertOut'),acts=out&&out.querySelector('.actions');if(!acts)return cv;
+  acts.querySelectorAll('button').forEach(b=>b.hidden=true);const b=gameEl('button','btn primary','儲存或分享',acts);b.type='button';b.id='gmCertShare';const note=$('gmCertNote');if(note)note.textContent='在分享面板選「儲存影像」就能存到照片。';
+  b.addEventListener('click',()=>gameCertShareApp(cv,note));return cv;};}
+async function gameCertShareApp(cv,note){const FS=gPlug('Filesystem'),SH=gPlug('Share');try{if(!FS||!SH)throw new Error('沒有分享功能（Filesystem／Share 外掛未載入）');
+  const data=cv.toDataURL('image/png').split(',')[1];const w=await FS.writeFile({path:'snowdojo_certificate.png',data,directory:'CACHE'});const uri=w&&w.uri;if(!uri)throw new Error('寫入暫存檔失敗');
+  await SH.share({title:'雪地駕駛道場 行前練習完成證明',text:'我完成了雪地駕駛道場「出發前必練」全部 A！（非官方證照）',files:[uri],dialogTitle:'儲存或分享證書'});if(note)note.textContent='完成。';}
+ catch(e){const msg=String(e&&e.message||e);if(/cancel/i.test(msg)){if(note)note.textContent='已取消。';return;}gAppErr(e,'cert share');if(note)note.textContent='沒有辦法儲存或分享：'+msg;}}
+/* 7. 外部連結：App 交給系統瀏覽器，不在 WebView 內離開遊戲 */
+document.addEventListener('click',e=>{if(!GAPP)return;const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;const u=a.getAttribute('href')||'';if(!/^https?:\/\//i.test(u))return;e.preventDefault();e.stopPropagation();try{window.open(u,'_blank');}catch(err){gAppErr(err,'open link');}},true);
+const PRIVACY_URL='https://albertliuspielbery-cloud.github.io/snowdojo/privacy.html';
+GPRIVACY.push('完整版：<a href="'+PRIVACY_URL+'" target="_blank" rel="noopener">'+PRIVACY_URL+'</a>');
+if(GAPP){const i1=GPRIVACY.findIndex(t=>/localStorage/.test(t));if(i1>=0)GPRIVACY[i1]='設定、成績與練習進度只存在你這支手機上（App 的儲存空間，另在 App 自己的資料夾留一份備份），不會上傳。';
+ const i2=GPRIVACY.findIndex(t=>/文字轉語音/.test(t));if(i2>=0)GPRIVACY[i2]='教練語音使用 iPhone 內建的文字轉語音功能。';
+ const i3=GPRIVACY.findIndex(t=>/CDN/.test(t));if(i3>=0)GPRIVACY.splice(i3,1);
+ const i4=GPRIVACY.findIndex(t=>/移除 App 或清除網站資料/.test(t));if(i4>=0)GPRIVACY[i4]='刪除 App 就會一併刪除這些資料。';}
+/* 8. App 內不要出現網頁專屬說明 */
+if(GAPP){GTL.msg='沒有收到動作感應資料：請允許本 App 使用「動作與方向」；若之前按了不允許，可刪除後重新安裝 App 再試。';
+ {const _t=gameTiltOn;gameTiltOn=function(){GTL.unsupported=false;return _t.apply(this,arguments);};}
+ addEventListener('keydown',()=>document.documentElement.classList.add('gm-hwkb'),{once:true});}
+/* 10. 關於頁版本 */
+{const _a=gameAboutEl;gameAboutEl=function(){const had=!!$('gmAbout');const el=_a();if(!had&&GAPP){const l=el.querySelector('.lede');if(l)l.textContent='App 版本 '+APP_VERSION+'（遊戲 v'+GAME_VERSION+'）　·　製作：星光工作室';}return el;};}
+/* 9. 存檔備份：App 每次寫入 snowdojo.* 就鏡像到 Filesystem（DATA／snowdojo_save.json） */
+const GSAVE={t:0,n:0,last:null};
+function gameSaveMirror(){if(!GAPP)return;clearTimeout(GSAVE.t);GSAVE.t=setTimeout(async()=>{const FS=gPlug('Filesystem');if(!FS)return;const keys={};
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('snowdojo.')===0)keys[k]=localStorage.getItem(k);}}catch(e){return;}
+  const data=JSON.stringify({v:1,game:GAME_VERSION,saved:new Date().toISOString(),keys});if(data===GSAVE.last)return;
+  try{await FS.writeFile({path:'snowdojo_save.json',data,directory:'DATA',encoding:'utf8'});GSAVE.last=data;GSAVE.n++;}catch(e){gAppErr(e,'save mirror');}},400);}
+if(GAPP){try{const P=Storage.prototype,_si=P.setItem,_ri=P.removeItem;P.setItem=function(k,v){const r=_si.call(this,k,v);if(this===window.localStorage&&String(k).indexOf('snowdojo.')===0)gameSaveMirror();return r;};
+  P.removeItem=function(k){const r=_ri.call(this,k);if(this===window.localStorage&&String(k).indexOf('snowdojo.')===0)gameSaveMirror();return r;};}catch(e){gAppErr(e,'storage hook');}}
+/* 4. 啟動畫面：gameBoot 完成且第一幀畫好後淡出；簡報頁預編譯完成前顯示「準備中…」 */
+function gameBootDone(){if(window.__bootOK)return;window.__bootOK=true;try{window.__bootStep(100,'');}catch(e){}const el=$('gmBoot');if(!el)return;el.classList.add('gm-out');setTimeout(()=>{if(el.parentNode&&el.classList.contains('gm-out'))el.remove();},500);}
+{const _gb=gameBoot;gameBoot=function(){try{window.__bootStep&&window.__bootStep(70,'準備場景…');}catch(e){}const r=_gb();GSAVE.boot=true;
+  const _r=renderer.render;renderer.render=function(a,b){const x=_r.call(this,a,b);if(!window.__bootOK&&a===scene)requestAnimationFrame(()=>gameBootDone());return x;};
+  setTimeout(()=>{if(!window.__bootOK&&!window.__bootFailed)gameBootDone();},8000);
+  Object.assign(window.__dojo,{GAPP,gameSaveMirror,GSAVE,gameCertShareApp,APP_VERSION,GPRIVACY,gameBootDone});return r;};}
+try{window.__bootStep&&window.__bootStep(55,'載入中…');}catch(e){}
+{const _ob=openBrief;openBrief=function(i){const r=_ob(i);const k=LEVELS[i]&&LEVELS[i].key,b=$('brGo');if(!b)return r;if(GC.precompile&&GC.precompile.key===k)return r;
+  b.textContent='準備中…';b.classList.add('gm-prep');const t0=performance.now();
+  const iv=setInterval(()=>{const done=(GC.precompile&&GC.precompile.key===k)||state!=='brief'||performance.now()-t0>5000;if(done){clearInterval(iv);b.textContent='開始駕駛';b.classList.remove('gm-prep');}},120);return r;};}
+/* 3. 安全區：App 拿掉外框保留區，只留 safe-area＋8–16px（--sal/--sar/--sat/--sab，測試可直接覆寫） */
+{const st=document.createElement('style');st.textContent=
+ ':root{--sal:env(safe-area-inset-left,0px);--sar:env(safe-area-inset-right,0px);--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}'+
+ '#brGo.gm-prep{opacity:.75}'+
+ 'html.gm-app .gm-kbonly{display:none}html.gm-app.gm-hwkb .gm-kbonly{display:block}'+
+ 'html.gm-app #app.touch-mode .hud-top{left:calc(var(--sal) + 8px)!important;right:calc(var(--sar) + 8px)!important;padding-top:calc(var(--sat) + 6px)!important}'+
+ 'html.gm-app #app.touch-mode .wheelpad{left:calc(var(--sal) + 16px)!important;bottom:calc(var(--sab) + 10px)!important}'+
+ 'html.gm-app #app.touch-mode .pedalpad{right:calc(var(--sar) + 12px)!important;bottom:calc(var(--sab) + 10px)!important}'+
+ 'html.gm-app #app.touch-mode .m9-left{left:calc(var(--sal) + 12px)!important;top:calc(var(--sat) + 66px)!important}'+
+ 'html.gm-app #app.touch-mode .m9-gear{right:calc(var(--sar) + 12px)!important}'+
+ 'html.gm-app #app.touch-mode .m9-more{right:calc(var(--sar) + 8px)!important;top:calc(var(--sat) + 56px)!important}'+
+ 'html.gm-app #app.touch-mode .padbar{left:calc(var(--sal) + 12px)!important;top:calc(var(--sat) + 66px)!important;width:min(380px,calc(100vw - var(--sal) - var(--sar) - 24px))!important}'+
+ 'html.gm-app #app.touch-mode .m9-warn{top:calc(var(--sat) + 56px)!important}'+
+ 'html.gm-app #app.touch-mode .demobar{top:calc(var(--sat) + 56px)!important}'+
+ 'html.gm-app #app.touch-mode .m9-look{bottom:calc(var(--sab) + 30px)!important}'+
+ 'html.gm-app #app.touch-mode .m9-rot{left:calc(var(--sal) + 12px)!important;right:calc(var(--sar) + 12px)!important}'+
+ 'html.gm-app #app.touch-mode #hud .coach{max-width:calc(100vw - var(--sal) - var(--sar) - 32px)!important}'+
+ 'html.gm-app #app.touch-mode .gr-top{margin-inline:calc(var(--sal) + 8px) calc(var(--sar) + 8px)!important}'+
+ 'html.gm-app #app.touch-mode .gr-bot,html.gm-app #app.touch-mode .gr-top{margin-left:calc(var(--sal) + 8px)!important;margin-right:calc(var(--sar) + 8px)!important}'+
+ 'html.gm-app #app.touch-mode #menu .sheet{padding-top:calc(var(--sat) + 16px)!important}'+
+ 'html.gm-app .overlay{padding-left:calc(var(--sal) + 16px)!important;padding-right:calc(var(--sar) + 16px)!important}'+
+ 'html.gm-app .overlay>.sheet{padding-top:calc(var(--sat) + 12px)!important}'+
+ 'html.gm-app .gm-tabs{padding-left:calc(var(--sal) + 8px)!important;padding-right:calc(var(--sar) + 8px)!important;padding-bottom:calc(var(--sab) + 6px)!important}'+
+ 'html.gm-app #menu .sheet{padding-bottom:calc(84px + var(--sab))!important}'+
+ 'html.gm-app .gm-consent{padding:calc(var(--sat) + 16px) calc(var(--sar) + 16px) calc(var(--sab) + 16px) calc(var(--sal) + 16px)!important}'+
+ '#app.touch-mode .m9-more{max-height:calc(100% - var(--sat) - var(--sab) - 88px);overflow-y:auto;overscroll-behavior:contain}'+
+ '@media (orientation:landscape){html.gm-app #app.touch-mode #hud .coach{left:calc(var(--sal) + 12px)!important;top:calc(var(--sat) + 8px)!important;max-width:calc(100vw - var(--sal) - var(--sar) - 40px - var(--m9barw,260px))!important}html.gm-app #app.touch-mode .m9-spd{bottom:calc(var(--sab) + 8px)!important}html.gm-app #app.touch-mode .m9-gear{top:calc(var(--sat) + 66px)!important}html.gm-app #app.touch-mode .gm-lim{right:calc(var(--sar) + 12px)!important}}'+
+ '@media (orientation:portrait){html.gm-app #app.touch-mode .m9-spd{left:calc(var(--sal) + 12px)!important;top:calc(var(--sat) + 66px)!important}html.gm-app #app.touch-mode .m9-gear{top:calc(var(--sat) + 66px)!important}html.gm-app #app.touch-mode .m9-left{top:calc(var(--sat) + 116px)!important}}';
+ document.head.appendChild(st);}
+
 /* ================= menu wiring ================= */
 function renderLevels(){const box=$('levels');box.textContent='';LEVELS.forEach((lv,i)=>{const b=document.createElement('button');b.className='lv';b.type='button';
  const g=best[lv.key];b.innerHTML='<span class="n"></span><span class="t"></span><span class="g"></span><span class="d"></span>';
@@ -6412,7 +6538,7 @@ window.__dojo={toggleRev,padIceSurf,iceInit,padMode,padKickReq,padDemoReq,padFin
  teleport:(s,u)=>{placeSim(s,LANE,0,u||0);cam.init=false;clearTracks();},genEndless,hud:()=>updateHud(performance.now()),openMenu,
  manual:false,runFrame,posAt:(a,b)=>posAt(a,b),lastResult:()=>lastResult,LEVELS,sim,settings,startLevel:i=>{levelIdx=i;startRun();},state:()=>state,physStep,setL:i=>{buildWorld(LEVELS[i]);resetSim();},stats:()=>stats};
 resize();gameBoot();
-/* ===== [GAME] v12.1 手機點擊修正：手指按著方向盤／踏板時，iOS 不會送出第二根手指的 click → 改用 pointerup 觸發；雪地鈕顯示開關狀態；避開 claude.ai 外框圓鈕 ===== */
+/* ===== [GAME] v12.1 手機點擊修正：手指按著方向盤／踏板時，iOS 不會送出第二根手指的 click → 改用 pointerup 觸發；雪地鈕顯示開關狀態；避開外框圓鈕 ===== */
 (function(){const SEL='#hud button';
  document.addEventListener('pointerup',e=>{if(e.pointerType!=='touch')return;const b=e.target&&e.target.closest&&e.target.closest(SEL);if(!b||b.disabled)return;
   const r=b.getBoundingClientRect();if(e.clientX<r.left-10||e.clientX>r.right+10||e.clientY<r.top-10||e.clientY>r.bottom+10)return;b._tapT=performance.now();b.click();},true);
