@@ -5994,7 +5994,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（製作：星光工作室） ===== */
-const GAME_VERSION='18';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='18.1';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">雪地駕駛道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -6643,6 +6643,35 @@ function perfMergeStatic(lv){if(!lv||!lv.pad||!world)return;world.updateMatrixWo
   for(const g of b.g)g.dispose();out.computeBoundingSphere();const m=new THREE.Mesh(out,b.m);m.receiveShadow=b.rs;m.userData.perfMerged=true;world.add(m);PERF.merged.push(m);}}
 {const _uc=updateCarVisual;updateCarVisual=function(dt,now){const r=_uc(dt,now);PERF.spMat.uniforms.px.value=renderer.domElement.height*.5;if(PERF.merged.length){const on=!!(typeof VIS2!=='undefined'&&VIS2.shAct);for(const m of PERF.merged)if(m.castShadow!==on)m.castShadow=on;}return r;};}
 window.__perf=PERF;
+/* ===== [GAME] v18.1 底部分頁列更明顯：圖示＋粗字、較亮底色、選中黃底；第一次進選單提示一次 ===== */
+(function(){
+ const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  levels:'<path d="M4 20V6l8-3 8 3v14"/><path d="M8 20v-5h8v5"/><path d="M8 9h8M8 12h8"/>',
+  guide:'<path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8v5M12 16v.5"/>',
+  check:'<path d="M5 4h14v17H5z"/><path d="M8 9l2 2 4-4M8 15h8"/>',
+  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
+ const deco=()=>{document.querySelectorAll('#gmTabs .gm-tab').forEach(b=>{if(b.dataset.ic)return;const k=b.dataset.tab,t=b.textContent;b.dataset.ic='1';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(IC[k]||'')+'</svg><span>'+t+'</span>';});};
+ const st=document.createElement('style');st.textContent=
+  '#gmTabs.gm-tabs{background:#17232f;border-top:2px solid rgba(255,209,0,.55);box-shadow:0 -6px 18px rgba(0,0,0,.45);gap:4px;padding-top:6px}'+
+  '#gmTabs .gm-tab{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:56px;padding:6px 4px;border-radius:12px;border:1px solid transparent;background:transparent;color:#e3ecf3;font:700 14px/1.1 var(--body);cursor:pointer;-webkit-tap-highlight-color:transparent}'+
+  '#gmTabs .gm-tab svg{width:24px;height:24px;flex:none}'+
+  '#gmTabs .gm-tab:hover{background:rgba(255,255,255,.06)}'+
+  '#gmTabs .gm-tab.on,#gmTabs .gm-tab[aria-selected="true"]{background:#ffd100;color:#111;border-color:#ffd100}'+
+  '@media (max-height:430px) and (orientation:landscape){#gmTabs .gm-tab{flex-direction:row;min-height:46px;gap:6px}#gmTabs .gm-tab svg{width:20px;height:20px}}'+
+  '#menu .sheet{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}'+
+  '.gm-tabhint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:21;background:#ffd100;color:#111;font:700 14px/1.3 var(--body);padding:8px 14px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;animation:gmTH 1.2s ease-in-out infinite alternate;white-space:nowrap}'+
+  '.gm-tabhint::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#ffd100}'+
+  '@keyframes gmTH{from{transform:translate(-50%,0)}to{transform:translate(-50%,-5px)}}'+
+  '@media (prefers-reduced-motion:reduce){.gm-tabhint{animation:none}}';
+ document.head.appendChild(st);
+ const hint=()=>{let seen=false;try{seen=localStorage.getItem('snowdojo.tabhint')==='1';}catch(e){}if(seen)return;const m=$('menu');if(!m||m.hidden||!$('gmTabs'))return;
+  const h=document.createElement('div');h.className='gm-tabhint';h.textContent='↓ 下方可以切換：關卡、圖鑑與題庫、行前清單、設定';document.body.appendChild(h);
+  const off=()=>{h.remove();try{localStorage.setItem('snowdojo.tabhint','1');}catch(e){}};$('gmTabs').addEventListener('click',off,{once:true});setTimeout(off,7000);};
+ const tick=()=>{deco();};setInterval(tick,500);setTimeout(()=>{deco();hint();},1500);
+ document.addEventListener('click',()=>setTimeout(()=>{deco();if(!document.querySelector('.gm-tabhint'))hint();},300),true);
+})();
+
 })();
 </script>
 </body>
