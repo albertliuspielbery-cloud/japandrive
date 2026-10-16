@@ -1,8 +1,8 @@
 {
-  "name": "snowdojo-app",
+  "name": "japandrive-app",
   "version": "1.0.0",
   "private": true,
-  "description": "雪地駕駛道場 iOS App（Capacitor）",
+  "description": "日本自駕道場 iOS App（Capacitor）",
   "scripts": {
     "build": "python3 mkapp.py",
     "sync": "python3 mkapp.py && npx cap sync ios"

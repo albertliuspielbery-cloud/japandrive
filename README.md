@@ -1,7 +1,7 @@
-# 雪地駕駛道場
+# 日本自駕道場
 
 日本冬季自駕的行前練習模擬（3D）。網頁版用 GitHub Pages 發布，iOS App 用 Capacitor 包裝。
-發行者：星光工作室 Starlight Studio　·　App ID：`tw.starlight.snowdojo`
+發行者：星光工作室 Starlight Studio　·　App ID：`tw.starlight.japandrive`
 
 ## 結構
 

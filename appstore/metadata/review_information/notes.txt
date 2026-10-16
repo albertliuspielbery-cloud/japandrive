@@ -1,4 +1,4 @@
-Snow Driving Dojo (雪地駕駛道場) is a 3D practice simulator for Taiwanese drivers planning their first winter road trip in Japan. It teaches snow and ice driving techniques (starting on a slippery hill, ABS braking, downhill engine braking, skid recovery, black ice) and Japanese traffic rules (keep left, stop signs, railway crossings), with quizzes and a sign/rule reference.
+Japan Drive Dojo (日本自駕道場) is a 3D practice simulator for Taiwanese drivers planning their first winter road trip in Japan. It teaches snow and ice driving techniques (starting on a slippery hill, ABS braking, downhill engine braking, skid recovery, black ice) and Japanese traffic rules (keep left, stop signs, railway crossings), with quizzes and a sign/rule reference.
 
 - No account, no login, no ads, no in-app purchases.
 - No data collection: no analytics, tracking or advertising SDKs. Settings and scores are stored only on the device (WebView localStorage).

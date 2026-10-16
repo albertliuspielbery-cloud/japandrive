@@ -1,4 +1,4 @@
-# 雪地駕駛道場 iOS App：在雲端的 iPhone 模擬器（6.9 吋 Pro Max）實際打開 App，自動走過主要畫面
+# 日本自駕道場 iOS App：在雲端的 iPhone 模擬器（6.9 吋 Pro Max）實際打開 App，自動走過主要畫面
 #   第一階段（直拿）：免責同意 → 選直拿 → 首頁 → 暖身 → 一關跑到結果頁 → 設定頁
 #   第二階段：把模擬器轉橫、重開 App：檢查同意和進度有留下來，再截橫向的圖
 # 結果（截圖、紀錄）放到 selftest-results 分支，不會影響網站
@@ -11,7 +11,7 @@ on:
 permissions:
   contents: write
 env:
-  BUNDLE_ID: tw.starlight.snowdojo
+  BUNDLE_ID: tw.starlight.japandrive
 jobs:
   selftest:
     runs-on: macos-15

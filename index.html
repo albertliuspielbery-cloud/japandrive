@@ -6444,7 +6444,7 @@ async function gameCertShareApp(cv,note){const FS=gPlug('Filesystem'),SH=gPlug('
  catch(e){const msg=String(e&&e.message||e);if(/cancel/i.test(msg)){if(note)note.textContent='已取消。';return;}gAppErr(e,'cert share');if(note)note.textContent='沒有辦法儲存或分享：'+msg;}}
 /* 7. 外部連結：App 交給系統瀏覽器，不在 WebView 內離開遊戲 */
 document.addEventListener('click',e=>{if(!GAPP)return;const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;const u=a.getAttribute('href')||'';if(!/^https?:\/\//i.test(u))return;e.preventDefault();e.stopPropagation();try{window.open(u,'_blank');}catch(err){gAppErr(err,'open link');}},true);
-const PRIVACY_URL='https://albertliuspielbery-cloud.github.io/snowdojo/privacy.html';
+const PRIVACY_URL='https://albertliuspielbery-cloud.github.io/japandrive-site/privacy.html';
 GPRIVACY.push('完整版：<a href="'+PRIVACY_URL+'" target="_blank" rel="noopener">'+PRIVACY_URL+'</a>');
 if(GAPP){const i1=GPRIVACY.findIndex(t=>/localStorage/.test(t));if(i1>=0)GPRIVACY[i1]='設定、成績與練習進度只存在你這支手機上（App 的儲存空間，另在 App 自己的資料夾留一份備份），不會上傳。';
  const i2=GPRIVACY.findIndex(t=>/文字轉語音/.test(t));if(i2>=0)GPRIVACY[i2]='教練語音使用 iPhone 內建的文字轉語音功能。';

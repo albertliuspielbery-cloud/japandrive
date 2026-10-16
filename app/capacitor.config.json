@@ -1,6 +1,6 @@
 {
-  "appId": "tw.starlight.snowdojo",
-  "appName": "雪地駕駛道場",
+  "appId": "tw.starlight.japandrive",
+  "appName": "日本自駕道場",
   "webDir": "www",
   "ios": {
     "contentInset": "never",

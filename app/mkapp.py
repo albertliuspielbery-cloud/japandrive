@@ -20,7 +20,7 @@ WEB_HEAD = ('<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8">
             '<meta name="apple-mobile-web-app-capable" content="yes">'
             '<meta name="mobile-web-app-capable" content="yes">'
             '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">'
-            '<meta name="apple-mobile-web-app-title" content="雪地駕駛道場">'
+            '<meta name="apple-mobile-web-app-title" content="日本自駕道場">'
             '<link rel="apple-touch-icon" href="apple-touch-icon.png">'
             '<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">'
             '<link rel="manifest" href="manifest.webmanifest">')

@@ -1,4 +1,4 @@
-# 雪地駕駛道場 iOS App：雲端 Mac 打包
+# 日本自駕道場 iOS App：雲端 Mac 打包
 # - 平常（app 資料夾有改動時）：只做模擬器版本，確認程式能編譯
 # - 手動執行並勾選「上傳」：簽名、打包、上傳到 App Store Connect（TestFlight）
 #   需要先在 GitHub → Settings → Secrets 放：ASC_KEY_ID、ASC_ISSUER_ID、ASC_KEY_P8、APPLE_TEAM_ID
@@ -14,8 +14,8 @@ on:
     branches: [main]
     paths: ['index.html', 'app/**', '.github/workflows/ios.yml']
 env:
-  BUNDLE_ID: tw.starlight.snowdojo        # ← 跟 ios-metadata.yml 一樣
-  PROFILE_NAME: SnowDojo AppStore CI      # ← 每個 App 不一樣就好
+  BUNDLE_ID: tw.starlight.japandrive        # ← 跟 ios-metadata.yml 一樣
+  PROFILE_NAME: JapanDrive AppStore CI      # ← 每個 App 不一樣就好
 jobs:
   build:
     runs-on: macos-15
