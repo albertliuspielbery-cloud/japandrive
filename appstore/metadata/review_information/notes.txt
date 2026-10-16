@@ -1,16 +1,25 @@
-Japan Drive Dojo (日本自駕道場) is a 3D practice simulator for Taiwanese drivers planning their first winter road trip in Japan. It teaches snow and ice driving techniques (starting on a slippery hill, ABS braking, downhill engine braking, skid recovery, black ice) and Japanese traffic rules (keep left, stop signs, railway crossings), with quizzes and a sign/rule reference.
+Japan Drive Dojo (日本自駕道場) is a paid, fully offline 3D practice simulator for Taiwanese drivers preparing for their first self-drive trip in Japan. It covers driving on the left, Japanese traffic rules and signs, expressways, city intersections, parking and refuelling, rain and night driving, and (for winter trips) snow and ice techniques. It includes 6 compressed routes, 3 quiz sets with explanations, a sign and rule reference, a pre-trip checklist, coach demonstrations, replays and two in-app (non-official) practice certificates.
 
-- No account, no login, no ads, no in-app purchases.
-- No data collection: no analytics, tracking or advertising SDKs. Settings and scores are stored only on the device (WebView localStorage).
-- Fully offline: all code, 3D engine and fonts are bundled in the app. No network access is needed to play.
-- Coach voice uses the device's built-in text-to-speech. The app does not use the microphone or camera.
-- The completion certificate is an image generated on device; it is only handed to the system share sheet when the user taps Share/Save (NSPhotoLibraryAddUsageDescription is used only if the user chooses "Save Image" there).
+Account / payment / data
+- No account or login, no ads, no in-app purchases, no external payment links.
+- No data collection: no analytics, tracking or advertising SDKs. Settings and scores are stored only on the device (WebView storage plus one backup file in the app's own container).
+- Fully offline: all code, the 3D engine (three.js, MIT) and fonts are bundled in the app. Nothing is downloaded or executed remotely.
 
-How to try it quickly:
-1. On first launch, a Terms & Disclaimer sheet appears. Tap the yellow "我了解並同意" (I agree) button.
-2. Choose how you hold the phone: "直拿" (portrait) or "橫拿" (landscape). Both work; it can be changed later in Settings.
-3. On the home tab, tap the first card "下一步" / "第一步" to start the 30-second warm-up, or open the "關卡" (Levels) tab and pick "雪坡起步", then tap "開始駕駛" (Start). Left side: steering wheel. Right side: brake and accelerator pedals.
-4. After a level, the result page shows a grade, coach comments, replay and "watch the coach" demo.
-5. "設定" (Settings) tab: graphics quality, power saving, steering sensitivity, sound.
+Native features
+- Haptic feedback (ABS, collisions, results), system share sheet for the certificate image, local file backup of progress, optional tilt-to-steer (device motion), coach voice using the built-in iOS text-to-speech. No camera, microphone, location or photo-library read access.
+- NSPhotoLibraryAddUsageDescription is used only if the user chooses "Save Image" in the system share sheet for the certificate.
 
-This is a simplified simulation for practice only. It is not a driving course or a certification, and it shows a "do not use while driving" notice. It contains no real car brands, no real manufacturer logos, and is not affiliated with or endorsed by any automaker, automobile association or road authority.
+How to review (about 3 minutes)
+1. On first launch, a Terms & Disclaimer sheet appears. Tap the yellow button "我了解並同意" (I agree).
+2. Choose how you hold the phone: "直拿" (portrait) or "橫拿" (landscape). Both work; this can be changed later in Settings.
+3. "這次自駕的季節" (season of your trip): tap "冬天有雪" (winter with snow) or "其他季節" (other seasons).
+4. Home tab: tap the first card (30-second warm-up "暖身 30 秒"). Left side: steering wheel. Right side: brake and accelerator pedals.
+5. Or open the "關卡" (Levels) tab, pick any level (e.g. "高速公路" Expressway, or the route "成田 → 輕井澤"), then tap the button at the bottom to start.
+6. After a level, the result page shows a grade, coach comments, a replay and a "watch the coach" demo.
+7. Other tabs: "圖鑑與題庫" (signs and quizzes), "行前清單" (pre-trip checklist), "設定" (Settings: graphics, power saving, steering sensitivity, sound, haptics).
+
+Safety and third parties
+- The app shows "請勿在駕駛中操作本 App" (Do not use this app while driving) in the first-launch terms and in the description. It is a simplified simulation for practice only, not a driving course or certification; the certificates are clearly labeled as non-official.
+- Real place and road names are used only to describe practice routes. Public organizations (e.g. Japan Automobile Federation, expressway operators) are cited only as data sources, with an explicit no-affiliation statement. The app contains no real car brands, manufacturer logos or model names, and is not affiliated with or endorsed by any automaker, automobile association or road authority.
+
+The UI is in Traditional Chinese. Support contact: starlight.kids.app@gmail.com

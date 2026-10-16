@@ -49,7 +49,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 enum StarlightAudio {
     static func playback() {
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [])
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
             try AVAudioSession.sharedInstance().setActive(true)
         } catch {
             print("audio session:", error)
