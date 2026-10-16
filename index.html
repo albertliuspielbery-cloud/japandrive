@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c151d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="雪地駕駛道場"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><title>雪地駕駛道場</title><meta name="description" content="給第一次在日本冬天自駕的台灣駕駛：雪地、結冰路面與日本交通規則的行前練習模擬。">
+<!doctype html><html lang="zh-Hant-TW"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0c151d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="日本自駕道場"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><title>日本自駕道場</title><meta name="description" content="給第一次在日本自駕的台灣駕駛：靠左行駛、日本交通規則、高速公路、雪地與結冰路面的行前練習。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap">
 <style>
@@ -225,7 +225,7 @@ details.panel summary{list-style-position:inside}
 </style>
 </head>
 <body>
-<div id="gmBoot" role="status" aria-live="polite"><h1>雪地駕駛道場</h1><div class="gm-bsub">星光工作室</div><div class="gm-bbar"><i id="gmBootBar"></i></div><div class="gm-bmsg" id="gmBootMsg">載入中…</div></div>
+<div id="gmBoot" role="status" aria-live="polite"><h1>日本自駕道場</h1><div class="gm-bsub">星光工作室</div><div class="gm-bbar"><i id="gmBootBar"></i></div><div class="gm-bmsg" id="gmBootMsg">載入中…</div></div>
 <script>
 (function(){
  var APP=!!window.__APP;if(APP)document.documentElement.classList.add('gm-app');
@@ -233,7 +233,7 @@ details.panel summary{list-style-position:inside}
  window.__bootStep=function(p,msg){var b=document.getElementById('gmBootBar');if(b)b.style.width=Math.max(12,Math.min(100,p))+'%';var m=document.getElementById('gmBootMsg');if(m&&msg)m.textContent=msg;};
  window.__gmFail=function(detail,kind){if(window.__bootOK||window.__bootFailed)return;window.__bootFailed=true;var el=document.getElementById('gmBoot');if(!el)return;el.classList.remove('gm-out');el.setAttribute('role','alert');
   var gl=kind==='webgl'||/webgl|three|context/i.test(String(detail||''));
-  el.innerHTML='<h1>雪地駕駛道場</h1><div class="gm-bsub">星光工作室</div><div class="gm-berr"><b>'+(gl?'這台裝置目前無法顯示 3D 畫面':'遊戲沒有順利啟動')+'</b>'+
+  el.innerHTML='<h1>日本自駕道場</h1><div class="gm-bsub">星光工作室</div><div class="gm-berr"><b>'+(gl?'這台裝置目前無法顯示 3D 畫面':'遊戲沒有順利啟動')+'</b>'+
    (gl?'可能是 3D 繪圖（WebGL）被關閉，或系統資源不足。請關閉其他 App 後重新載入；若仍然不行，請重新開機再試。':'請重新載入再試一次；若仍然不行，請重新開機後再開啟。')+'</div><button type="button" id="gmBootReload">重新載入</button><div class="gm-bdet"></div>';
   el.querySelector('.gm-bdet').textContent=/^script error\.?$/i.test(String(detail||''))?'':String(detail||'').slice(0,160);
   document.getElementById('gmBootReload').addEventListener('click',function(){location.reload();});
@@ -315,10 +315,10 @@ details.panel summary{list-style-position:inside}
   <div id="menu" class="overlay">
     <div class="sheet">
       <header>
-        <div class="eyebrow">Winter driving · Japan</div>
-        <h1>雪地駕駛道場<span class="jp">雪道運転 練習場</span></h1>
+        <div class="eyebrow">Drive Japan</div>
+        <h1>日本自駕道場<span class="jp">日本ドライブ 練習場</span></h1>
       </header>
-      <p class="lede">給第一次在日本冬天自駕的台灣駕駛。內容：8 個技術關、2 條實景路線、2 個大雪進階關、交通規則實駕、打滑練習場、2 套判斷題、自由練習與無限雪路。路面摩擦係數參考 JAF 2017 年公開實測數據自行推估。日本靠左行駛，你的車道在路的左側。</p>
+      <p class="lede">給第一次在日本自駕的台灣駕駛：靠左行駛、日本交通規則、高速公路、雪地與結冰路面的行前練習。內容：8 個技術關、2 條實景路線、2 個大雪進階關、交通規則實駕、打滑練習場、2 套判斷題、自由練習與無限雪路。路面摩擦係數參考 JAF 2017 年公開實測數據自行推估。日本靠左行駛，你的車道在路的左側。</p>
       <div class="actions"><button class="btn primary" id="mStart">第一次來？先暖身 30 秒</button><button class="btn" id="mPad">打滑練習場（無限次）</button><button class="btn" id="mCont" hidden></button></div>
 
 
@@ -4340,13 +4340,13 @@ function fxCertificate(o){const W=1080,H=1350,cv=document.createElement('canvas'
  g.fillStyle='#fbfaf7';g.fillRect(0,640,W,H-640);gr=g.createLinearGradient(0,600,0,660);gr.addColorStop(0,'rgba(251,250,247,0)');gr.addColorStop(1,'#fbfaf7');g.fillStyle=gr;g.fillRect(0,600,W,60);
  g.strokeStyle='#c9a227';g.lineWidth=3;g.strokeRect(36,36,W-72,H-72);g.lineWidth=1;g.strokeRect(46,46,W-92,H-92);
  g.textAlign='center';g.textBaseline='alphabetic';
- g.fillStyle='#fff';g.font='700 30px '+F;g.fillText('星光工作室　雪地駕駛道場',W/2,120);
+ g.fillStyle='#fff';g.font='700 30px '+F;g.fillText('星光工作室　日本自駕道場',W/2,120);
  g.font='900 64px '+F;g.fillStyle='#ffffff';g.shadowColor='rgba(0,0,0,.35)';g.shadowBlur=12;g.fillText('行前練習完成證明',W/2,205);g.shadowBlur=0;
- g.font='500 24px '+F;g.fillStyle='rgba(255,255,255,.9)';g.fillText('（非官方證照）',W/2,245);
- const name=(o.name&&String(o.name).trim())||'雪地駕駛學員';
+ g.font='500 24px '+F;g.fillStyle='rgba(255,255,255,.9)';g.fillText((o.title?o.title+'　':'')+'（非官方證照）',W/2,245);
+ const name=(o.name&&String(o.name).trim())||'日本自駕學員';
  g.fillStyle='#1d2733';g.font='700 26px '+F;g.fillText('茲證明',W/2,712);g.font='900 58px '+F;g.fillText(name.slice(0,16),W/2,786);
  g.strokeStyle='#c9a227';g.lineWidth=2;g.beginPath();g.moveTo(W/2-260,806);g.lineTo(W/2+260,806);g.stroke();
- g.font='500 25px '+F;g.fillStyle='#3a4552';g.fillText('完成以下日本冬季自駕行前模擬練習',W/2,850);
+ g.font='500 25px '+F;g.fillStyle='#3a4552';g.fillText('完成以下日本自駕行前模擬練習',W/2,850);
  // level list with stars
  const L=Array.isArray(o.levels)?o.levels.slice(0,12):[];const cols=L.length>6?2:1,rows=Math.ceil(L.length/cols)||1,x0=110,colW=(W-220)/cols,y0=880,rh=Math.min(50,264/rows);
  const star=(cx,cy,r,on)=>{g.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r;g.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}g.closePath();g.fillStyle=on?'#f2b705':'#d9dde2';g.fill();};
@@ -4360,10 +4360,615 @@ function fxCertificate(o){const W=1080,H=1350,cv=document.createElement('canvas'
  // seal (generic snowflake mark)
  g.save();g.translate(W-150,H-150);g.strokeStyle='#b8322a';g.lineWidth=3.5;g.beginPath();g.arc(0,0,44,0,7);g.stroke();g.lineWidth=2.5;for(let k=0;k<6;k++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-29);g.moveTo(0,-18);g.lineTo(-7,-25);g.moveTo(0,-18);g.lineTo(7,-25);g.stroke();}g.restore();
  g.font='500 18px '+F;g.fillStyle='#7a838d';g.fillText('本證明僅表示完成模擬練習，非駕駛資格證明',W/2,H-86);
- g.font='500 16px '+F;g.fillText('星光工作室　雪地駕駛道場'+(o.version?'　'+o.version:''),W/2,H-58);
+ g.font='500 16px '+F;g.fillText('星光工作室　日本自駕道場'+(o.version?'　'+o.version:''),W/2,H-58);
  return cv;}
 {document.addEventListener('visibilitychange',()=>{const c=FXA.own;if(!c)return;try{document.hidden?c.suspend():c.resume();}catch(e){}});}
 
+/* ===== [VIS] v19 四條新路線（熱門路線 group:'trip'）：沖繩 那霸機場→美麗海（夏）、旭川→美瑛・富良野（冬）、名古屋→高山・白川鄉（冬）、福岡→由布院・別府（秋） =====
+   路線用遊戲同事的 ROUTE_COMMON 框架（zones／boards／signs／trucks／rules／evaluate／結果頁），在 microtask 裡 push 到 LEVELS 最後面（既有關卡索引不動）。
+   季節：lv.season＝'summer'|'autumn'|'winter'。非冬季：路面不隨時段結冰（包 surfAdjust）、路肩是柏油（包 surfAt）、牆是護欄（lv.gameWall）、
+   預設夏季胎（進簡報時切換、離開還原；μ 表不動）、地形／樹／遠山換成草地、海、紅葉。
+   NPC／事件沿用第三輪的 visLv 架構（lv.visLv='trip'：visLvInit／visLvTick／visCoachLv 依路線分派），教練只包裝、不改 coachPolicy 本體。
+   載入時建立的 THREE 物件一律走 visR（不吃遊戲的 Math.random，既有關卡的 seeded 測試不變）。 */
+const _v19MR=Math.random;Math.random=visR;
+const V19={sea:{value:0},t:{value:0},tPrev:null,rain:0,tin:0,adapt:0,adaptC:0,lastTin:0,objs:{},steam:null,rainPts:null,etc:[],tun:null,glare:null,overlay:null,save:null};
+function v19Sea(lv){lv=lv||L;return lv&&lv.season&&lv.season!=='winter'?lv.season:null;}
+function v19SeaN(lv){const s=v19Sea(lv);return s==='summer'?1:s==='autumn'?2:0;}
+/* ---------- 季節：路面、路肩、時段說明、輪胎 ---------- */
+// non-winter routes: no re-freezing by time of day (summer / autumn surfaces are dry / wet only)
+{const _sa=surfAdjust;surfAdjust=function(key,s,d,lv){const l=lv||L;if(l&&v19Sea(l))return key;return _sa(key,s,d,lv);};}
+// non-winter routes: the shoulder (3.0–4.6 m) is asphalt, not fresh snow
+{const _s=surfAt;surfAt=function(s,d){if(L&&L.season&&L.season!=='winter'&&!L.padSurf){const ad=Math.abs(d);if(ad>EDGE+0.1&&ad<4.6)return L.surf(s);}return _s(s,d);};}
+// ground blizzard (Biei) drives the drifting-snow look; no drifting snow on summer / autumn routes
+{const _w=whiteK;whiteK=function(){if(L&&L.v19){if(v19Sea(L))return 0;if(L.blizz){const k=clamp(gameFogAt(L,sim.s)/0.05,0,1);return Math.max(_w(),k*0.85);}}return _w();};}
+const V19_TOD_NOTE={summer:{dawn:'清晨：太陽低、光線斜，慢跑和散步的人不容易看到；沒有結冰問題。',day:'白天：陽光強、路面乾燥。午後常有短暫陣雨，路面會突然變濕、變滑。',
+  dusk:'黃昏：往北開時夕陽在左前方很刺眼；天色暗得快，提早開大燈。',night:'夜間：郊外路燈少，行人和自行車不容易看到；不要跟著前車的尾燈開太快。'},
+ autumn:{dawn:'清晨：山谷容易起霧（盆地的朝霧），能見度低；開頭燈、放慢。',day:'白天：晴朗乾燥。紅葉季節觀光車多、路邊臨停多，彎道後可能有停著的車。',
+  dusk:'黃昏：山路天黑得快，提早開大燈；落葉和背陰處的濕路比較滑。',night:'夜間：山路沒有路燈、彎道多；溫泉街行人多，穿深色衣服很難看到。'}};
+function v19WithNotes(lv,fn){const s=v19Sea(lv);if(!s)return fn();const keep=Object.assign({},TOD_NOTE);Object.assign(TOD_NOTE,V19_TOD_NOTE[s]);try{return fn();}finally{Object.assign(TOD_NOTE,keep);}}
+{const _be=gameBriefExtras;gameBriefExtras=function(lv){const r=v19WithNotes(lv,()=>_be(lv));try{v19BriefExtra(lv);}catch(e){__elog(e,'v19 brief');}return r;};}
+{const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];return v19WithNotes(lv,()=>_sr());};}
+{const _fi=finish;finish=function(res){const lv=LEVELS[levelIdx];return v19WithNotes(lv,()=>_fi(res));};}
+// tyres: summer / autumn routes start on summer tyres (a choice made on that route is kept); the previous setting comes back on other levels
+function v19TireSync(){document.querySelectorAll('.seg[data-set="tires"] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.tires)));}
+function v19TiresFor(lv){if(lv&&v19Sea(lv)){if(V19.tPrev==null)V19.tPrev=settings.tires;settings.tires=lv._tire||'summer';}
+ else if(V19.tPrev!=null){settings.tires=V19.tPrev;V19.tPrev=null;}v19TireSync();}
+{const _ob=openBrief;openBrief=function(i){v19TiresFor(LEVELS[i]);return _ob(i);};}
+{const _om=openMenu;openMenu=function(){v19TiresFor(null);return _om();};}
+{const _ps=persist;persist=function(){if(V19.tPrev==null)return _ps();const t=settings.tires;settings.tires=V19.tPrev;try{return _ps();}finally{settings.tires=t;}};}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('.seg[data-set="tires"] button');if(!b)return;const lv=LEVELS[levelIdx];
+ if(lv&&v19Sea(lv)&&(state==='brief'||state==='pause'||state==='result')){lv._tire=b.dataset.v;}else if(V19.tPrev!=null){V19.tPrev=b.dataset.v;}},true);
+/* ---------- 樹種：v19 新增（同一批 InstancedMesh，不加 draw call） ----------
+   針葉 mesh（MAT.tree）：5 闊葉圓冠（榕樹／樟樹）、6 楓（秋：紅橙黃）、7 椰子（傘狀垂葉）、8 低灌木（扶桑花：綠葉＋紅花點）
+   落葉 mesh（樹幹＋枝條面片）：14 椰子（彎曲高樹幹＋羽狀葉面片）、15 有葉闊葉樹（夏綠／秋紅橙黃）、16 有葉白樺
+   下層植被：23 甘蔗、24 綠草叢、25 扶桑花叢。非冬季（vsSea>0）所有樹都不積雪。 */
+Object.assign(VIS4_PROP,{5:[1,1],6:[1,1],7:[1,1.05],8:[1,1],14:[1,1.05],15:[1.05,.95],16:[.9,1.05],23:[1,1],24:[1,1],25:[1,1]});
+Object.assign(VIS4_MIX,{
+ okinawa:{con:[[5,.45],[7,.35],[8,.2]],toDec:.25,dec:[[14,.55],[15,.45]],und:[[24,.4],[25,.35],[23,.25]],snow:0},
+ kyushu:{con:[[0,.38],[6,.42],[5,.2]],toDec:.3,dec:[[15,.85],[16,.15]],und:[[21,.5],[24,.3],[22,.2]],snow:0},
+ gifu:{con:[[0,.62],[1,.23],[4,.15]],toDec:.3,dec:[[12,.7],[11,.3]],und:[[20,.5],[22,.3],[21,.2]],snow:.62},
+ biei:{con:[[3,.6],[4,.25],[0,.15]],toDec:.12,dec:[[10,.8],[11,.2]],und:[[21,.5],[22,.3],[20,.2]],snow:.6}});
+// twig atlas: 4 rows (old 2 rows unchanged on top) → [4] leafy crown [5] palm fronds [6] sugar cane [7] hibiscus (coloured)
+const V19_TWIG=(()=>{const old=VIS4_TWIG.image,c=document.createElement('canvas');c.width=256;c.height=640;const g=c.getContext('2d');g.drawImage(old,0,0);
+ const cell=(k,fn)=>{g.save();g.translate((k%2)*128,Math.floor(k/2)*160);g.beginPath();g.rect(3,3,122,154);g.clip();fn();g.restore();};
+ cell(4,()=>{const r=rng(41);for(let i=0;i<190;i++){const a=r()*Math.PI*2,rr=Math.sqrt(r()),x=64+Math.cos(a)*rr*52,y=74+Math.sin(a)*rr*60;const sh=.62+.38*(1-(y-14)/130)*(0.7+0.3*r());
+   const v=Math.round(255*clamp(sh,0,1));g.fillStyle='rgb('+v+','+v+','+v+')';g.beginPath();g.ellipse(x,y,5+r()*7,4+r()*5,r()*3,0,7);g.fill();}
+  g.strokeStyle='#8a8a8a';g.lineWidth=3;g.beginPath();g.moveTo(64,158);g.lineTo(64,104);g.stroke();});
+ cell(5,()=>{const r=rng(51);g.lineCap='round';for(let i=0;i<11;i++){const a=-Math.PI*.98+i/10*Math.PI*.96+(r()-.5)*.12,len=48+r()*16,dr=.55+r()*.35;
+   const cx=64,cy=46;const px=t=>cx+Math.cos(a)*len*t,py=t=>cy+Math.sin(a)*len*t*.55+len*dr*t*t;
+   g.strokeStyle='#cfcfcf';g.lineWidth=2.2;g.beginPath();g.moveTo(cx,cy);for(let t=.1;t<=1.001;t+=.1)g.lineTo(px(t),py(t));g.stroke();
+   for(let t=.12;t<1;t+=.06){const x=px(t),y=py(t),ln=9*(1-t*.6);g.lineWidth=1.3;g.strokeStyle=t%0.12<.06?'#e0e0e0':'#bdbdbd';
+    for(const sd of[-1,1]){g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.cos(a+sd*1.2)*ln*.6,y+ln*.9);g.stroke();}}}
+  g.fillStyle='#9a8f80';g.beginPath();g.ellipse(64,50,7,6,0,0,7);g.fill();});
+ cell(6,()=>{const r=rng(61);g.lineCap='round';for(let i=0;i<22;i++){const x0=26+r()*76,top=8+r()*30,bend=(r()-.5)*30;g.strokeStyle=r()<.5?'#c9d0bf':'#b4bca8';g.lineWidth=2.4;
+   g.beginPath();g.moveTo(x0,158);g.quadraticCurveTo(x0+bend*.2,(158+top)/2,x0+bend*.4,top+20);g.stroke();
+   for(let k=0;k<3;k++){const yy=top+12+k*16,sd=(i+k)%2?1:-1;g.lineWidth=1.6;g.strokeStyle='#d9dfcf';g.beginPath();g.moveTo(x0+bend*.35,yy+20);g.quadraticCurveTo(x0+sd*18,yy,x0+sd*(26+r()*10),yy+18+r()*14);g.stroke();}}});
+ cell(7,()=>{const r=rng(71);for(let i=0;i<120;i++){const a=r()*Math.PI*2,rr=Math.sqrt(r()),x=64+Math.cos(a)*rr*54,y=96+Math.sin(a)*rr*56;if(y>156)continue;
+   g.fillStyle=['#2f6a2a','#3c7d31','#25561f','#4a8a3a'][(r()*4)|0];g.beginPath();g.ellipse(x,y,6+r()*5,4+r()*3,r()*3,0,7);g.fill();}
+  for(let i=0;i<22;i++){const a=r()*Math.PI*2,rr=Math.sqrt(r())*.9,x=64+Math.cos(a)*rr*50,y=92+Math.sin(a)*rr*50;g.fillStyle=r()<.75?'#e0262e':'#f06a7a';
+   for(let k=0;k<5;k++){const b=k/5*Math.PI*2;g.beginPath();g.ellipse(x+Math.cos(b)*3,y+Math.sin(b)*3,3.2,2.2,b,0,7);g.fill();}g.fillStyle='#ffd23a';g.fillRect(x-1,y-1,2,2);}});
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;})();
+MAT.twig.map=V19_TWIG;MAT.twig.needsUpdate=true;
+// conifer-mesh species 5–8 + no snow outside winter
+function v19TreeShape(sh){visTreeShape(sh);sh.uniforms.vsSea=V19.sea;sh.vertexShader='uniform float vsSea;\n'+sh.vertexShader.replace('\t vColor.xyz=c;\n',`\t vColor.xyz=c;
+	 {float shd=.78+.42*smoothstep(.05,.3,lum)+.1*sv;
+	 if(sp>4.5){vec3 q=position;float a2=atan(q.z,q.x),y0=q.y,rc=max(.15,2.45*(1.-y0/8.4)+.12),rr=length(q.xz)/rc;
+	  if(sp<6.5){float ys=sp<5.5?1.:.86,h2=clamp((y0-.3)/8.,0.,1.);
+	   if(tk){q.y*=sp<5.5?1.9:1.6;q.xz*=1.5;}else{float ny=2.+h2*5.6*ys,e=(ny-(2.+2.8*ys))/(2.95*ys);float env=(sp<5.5?2.75:2.25)*sqrt(max(0.,1.-e*e))+.25;
+	    q.y=ny;float rq=rr<.06?rr:.6+.4*min(rr,1.2);q.xz=normalize(q.xz+vec2(1e-4))*rq*env*(1.+.16*sin(a2*3.+hs*29.+ny*1.3)+.08*sin(a2*7.+hs*11.));}}
+	  else if(sp<7.5){if(tk){q.y*=6.4;q.xz*=.62;q.x+=.025*q.y*q.y/6.;}else{float h2=clamp((y0-.3)/8.,0.,1.),r2=rr*(3.4-1.4*h2);q.y=7.4+h2*1.2-1.15*rr*rr;q.xz=normalize(q.xz+vec2(1e-4))*r2;q.x+=.25;}}
+	  else{if(tk){q*=0.;}else{float h2=clamp((y0-.3)/8.,0.,1.),e=h2*2.-1.;q.y=.15+h2*1.5;q.xz=normalize(q.xz+vec2(1e-4))*rr*(1.25*sqrt(max(0.,1.-e*e*.8))+.15)*(1.+.12*sin(a2*5.+hs*13.));}}
+	  q.xz*=wv;q.y*=hv;transformed=q;
+	  float hh2=fract(sin(dot(position,vec3(12.9,78.2,37.7))+hs*53.)*43758.5);vec3 lf;
+	  if(sp<5.5)lf=vsSea>1.5?mix(vec3(.2,.27,.1),vec3(.55,.33,.08),step(.55,hs)*.7):mix(vec3(.1,.24,.08),vec3(.16,.32,.1),hs);
+	  else if(sp<6.5)lf=vsSea>1.5?(hs<.45?vec3(.62,.07,.04):hs<.75?vec3(.75,.27,.04):vec3(.72,.52,.08))*(.85+.3*hh2):vec3(.15,.3,.1);
+	  else if(sp<7.5)lf=mix(vec3(.2,.34,.08),vec3(.34,.42,.12),hh2);
+	  else lf=hh2>.8?vec3(.75,.05,.07):mix(vec3(.08,.22,.07),vec3(.14,.3,.1),hs);
+	  vColor.xyz=tk?(sp>6.5&&sp<7.5?vec3(.42,.36,.28):vec3(.26,.2,.16)):lf*shd;}
+	 else if(vsSea>.5){vColor.xyz=tk?vec3(.23,.18,.16):gr*shd*(vsSea>1.5&&sp>.5&&sp<1.5?vec3(1.,.95,.85):vec3(1.));}}
+`);}
+function v19TwigShape(sh){visTwigShape(sh);sh.uniforms.vsSea=V19.sea;sh.vertexShader='uniform float vsSea;\n'+sh.vertexShader
+ .replace('else if(sp>21.5){p.xz*=.5;p.y=ly*1.6;}',
+  'else if(sp>13.5&&sp<14.5){p.xz*=.95;p.x+=.3;p.y=7.0+ly*2.6;cell=5.;}else if(sp>14.5&&sp<15.5){p.xz*=1.12;p.y=2.5+ly*5.6;cell=4.;}else if(sp>15.5&&sp<16.5){p.xz*=.62;p.y=3.4+ly*7.;cell=4.;}'+
+  'else if(sp>22.5&&sp<23.5){p.xz*=.42;p.y=ly*3.3;cell=6.;}else if(sp>23.5&&sp<24.5){p.xz*=.24;p.y=ly*.75;cell=3.;}else if(sp>24.5){p.xz*=.36;p.y=ly*1.75;cell=7.;}else if(sp>21.5){p.xz*=.5;p.y=ly*1.6;}')
+ .replace('\t#ifdef USE_INSTANCING_COLOR\n\t vColor.xyz*=mix(tc*1.25,vec3(1.1),sl);',`\t if(vsSea>.5)sl=0.;
+	 {float hz=fract(vtp.z);if(sp>13.5&&sp<14.5)tc=vec3(.3,.42,.15);else if(sp>14.5&&sp<15.5)tc=vsSea>1.5?(hz<.4?vec3(.62,.12,.06):hz<.7?vec3(.7,.34,.08):vec3(.62,.52,.14)):vec3(.24,.4,.16);
+	  else if(sp>15.5&&sp<16.5)tc=vsSea>1.5?vec3(.7,.6,.2):vec3(.36,.5,.2);else if(sp>22.5&&sp<23.5)tc=vec3(.36,.5,.2);else if(sp>23.5&&sp<24.5)tc=vec3(.28,.44,.16);else if(sp>24.5)tc=vec3(.8);
+	  else if(vsSea>.5&&sp>19.5&&sp<20.5)tc=vec3(.22,.38,.16);}
+	#ifdef USE_INSTANCING_COLOR
+	 vColor.xyz*=mix(tc*1.25,vec3(1.1),sl);`)
+ .replace('vUv=vUv*.5+vec2(mod(cell,2.)*.5,(1.-floor(cell/2.))*.5);','vUv=vUv*vec2(.5,.25)+vec2(mod(cell,2.)*.5,(3.-floor(cell/2.))*.25);');}
+function v19TrunkShape(sh){visTrunkShape(sh);sh.vertexShader=sh.vertexShader
+ .replace('else if(sp>12.5&&sp<13.5){p.xz*=1.35;p.y*=.5;}','else if(sp>12.5&&sp<13.5){p.xz*=1.35;p.y*=.5;}else if(sp>13.5&&sp<14.5){p.xz*=1.35;p.y*=.98;p.x+=.022*p.y*p.y/5.;}else if(sp>14.5&&sp<15.5){p.xz*=1.5;p.y*=.6;}else if(sp>15.5&&sp<16.5){p.xz*=.9;}')
+ .replace('vColor.xyz*=sp>10.5&&sp<11.5?','vColor.xyz*=sp>13.5&&sp<14.5?vec3(.55,.48,.4):sp>14.5&&sp<15.5?vec3(.4,.36,.33):sp>10.5&&sp<11.5?');}
+MAT.tree.onBeforeCompile=v19TreeShape;MAT.twig.onBeforeCompile=v19TwigShape;MAT.birch.onBeforeCompile=v19TrunkShape;for(const m of[MAT.tree,MAT.birch,MAT.twig])m.needsUpdate=true;
+// distant mountains: snow → green (summer) / brown-green (autumn)
+{const mm=sky.userData.mtnMat;mm.uniforms.v19Sea=V19.sea;mm.fragmentShader=mm.fragmentShader.replace('uniform vec3 hor,mLit,mSh;','uniform vec3 hor,mLit,mSh;uniform float v19Sea;')
+  .replace('vec3 c=vC*mix(mSh,mLit,smoothstep(.12,.55,l));','vec3 cc0=vC;if(v19Sea>.5){float w=smoothstep(.42,.8,l);vec3 g=v19Sea<1.5?vec3(.13,.26,.11):vec3(.3,.25,.12);cc0=mix(vC*vec3(.85,1.,.78),g*(.55+.7*l),w);}vec3 c=cc0*mix(mSh,mLit,smoothstep(.12,.55,l));');mm.needsUpdate=true;}
+/* ---------- 世界：地形（非冬季重建：路肩、排水溝、草坡、海灘、切土／填土、市區人行道）、護欄、ETC 柵欄、隧道、合掌造、防雪柵、海、溫泉蒸氣 ---------- */
+const V19_COL={sumG:[.25,.4,.15],sumG2:[.33,.45,.18],autG:[.47,.43,.22],autG2:[.38,.32,.17],dirt:[.42,.36,.26],rock:[.48,.46,.42],forS:[.12,.22,.09],forA:[.36,.2,.1],
+ walk:[.47,.46,.43],curb:[.42,.42,.4],gut:[.24,.24,.24],edge:[.3,.3,.31],sand:[.8,.73,.56],wsand:[.6,.54,.42],under:[.32,.47,.44],lot:[.33,.33,.32]};
+const V19_PROF={
+ urban:{D:[3.85,4.0,4.5,6,8,11,15,20,26,34,45,60],H:[.06,.18,.18,.18,.2,.2,.22,.25,.28,.3,.32,.35]},
+ grass:{D:[3.85,4.05,4.5,5.5,8,12,18,26,36,50,70,95],H:[.04,-.12,.02,.2,.35,.5,.7,1.1,1.8,2.8,3.6,4.2]},
+ field:{D:[3.85,4.05,4.5,5.5,8,12,18,26,36,50,70,95],H:[.04,-.12,.02,.15,.2,.25,.3,.35,.4,.5,.7,1.0]},
+ cut:  {D:[3.85,4.05,4.5,5.5,8,12,18,26,36,50,70,95],H:[.04,-.12,.05,.6,2.2,4.5,8,12.5,17,22,26,28]},
+ fill: {D:[3.85,4.05,4.5,5.5,8,12,18,26,36,50,70,95],H:[.04,-.05,-.2,-.8,-2,-3.5,-5,-6,-6.5,-6.5,-6,-5.5]},
+ coast:{D:[3.85,4.0,5.2,6.5,9,14,20,27,34,45,70,95],H:[.06,.2,.2,0,-.5,-1.2,-1.8,-2.45,-3.0,-3.8,-5,-5.5]}};
+function v19Col(kind,c,sea,n,hRel){const C=V19_COL,g=sea===2?(n>.5?C.autG:C.autG2):(n>.5?C.sumG:C.sumG2);
+ if(kind==='urban')return c===0?C.curb:c<=3?C.walk:c<=5?C.lot:mixC(C.lot,g,.5);
+ if(kind==='coast')return c===0?C.curb:c<=2?C.walk:c===3?g:c===4?mixC(g,C.sand,.6):c<=6?C.sand:c===7?C.wsand:C.under;
+ if(c===0)return C.edge;if(c===1)return C.gut;
+ if(kind==='cut'&&c>=4)return hRel>14?(sea===2?mixC(C.forA,C.forS,n):mixC(C.forS,g,.3)):n>.72?C.rock:g;
+ if(kind==='fill'&&c>=6)return sea===2?mixC(C.forA,C.forS,n*.8):mixC(C.forS,g,.4);
+ return g;}
+function mixC(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];}
+function v19RmTerrain(){const rm=world.children.filter(o=>o.isGroup&&o.children[0]&&o.children[0].material===MAT.terrain);for(const o of rm){world.remove(o);o.traverse(q=>{if(q.geometry)q.geometry.dispose();});}}
+function v19Terrain(lv){v19RmTerrain();const N=pts.length,sea=v19SeaN(lv),seed=lv.key.length*131+7;
+ const lim=[new Float32Array(N),new Float32Array(N)];
+ for(let si=0;si<2;si++){const side=si?-1:1,a=lim[si];for(let r=0;r<N;r++){let m=1e9;for(let k=Math.max(0,r-70);k<=Math.min(N-1,r+70);k+=2){const cv=pts[k].curv;if(cv*side>0)m=Math.min(m,1/Math.abs(cv));}a[r]=Math.min(140,m*0.75);}}
+ for(const side of[1,-1]){const si=side>0?0:1,NC=12;
+  world.add(splitGrid(N,NC,(r,c)=>{const p=pts[r],kind=lv.land(p.s,side),P=V19_PROF[kind]||V19_PROF.grass,off=side<0?gameOff(lv,p.s):0;
+   let d=P.D[c],h=P.H[c];const n=vnoise(p.s*.035,c*.7+si*9,seed),n2=vnoise(p.s*.12,c*1.3+si*5,seed+3);
+   if(c>=3&&kind!=='urban'&&kind!=='coast')h+=(n-.5)*(c>=7?3:0.4);
+   const inX=inCrossing(p.s);if(inX&&d<40){h=c===0?.03:0.0;}
+   if(inBridge(p.s)){h=d<=3.95?0:-7.5;}
+   d=Math.min(d,Math.max(4.6,lim[si][r]-(side<0?off:0)))+off;
+   let col=v19Col(kind,c,sea,n2,h);if(inX&&c>=1&&c<=6)col=V19_COL.lot;if(inBridge(p.s)&&c>0)col=[.4,.5,.55];
+   const k=.94+.08*n2;return{x:p.x+side*d*Math.cos(p.h),y:p.y+h,z:p.z-side*d*Math.sin(p.h),c:col.map(v=>v*k),u:c/3,v:p.s/3};},MAT.terrain,160));}}
+// ground plane (big square under everything): colour / height per route
+function v19Ground(lv){for(const o of world.children){if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width>=3000&&o.material.isMeshLambertMaterial){
+  if(lv.gpCol)o.material.color.setHex(lv.gpCol);if(lv.gpY!=null)o.position.y=lv.gpY;break;}}}
+// road: light-grey snowy shoulders → asphalt (non-winter)
+function v19RoadEdges(lv){const RC=[-3.85,-3.0,-2.55,-2.3,-2.05,-0.95,-0.7,-0.45,0,0.45,0.7,0.95,2.05,2.3,2.55,3.0,3.85];
+ for(const o of world.children){if(!o.isGroup||!o.children[0]||!(o.children[0].material===MAT.road||o.children[0].material===MAT.roadGloss||o.children[0].material===MAT.roadWet))continue;
+  const ca=o.children[0].geometry.attributes.color,N=pts.length;if(ca.count!==N*RC.length)continue;
+  for(let r=0;r<N;r++){if(inBridge(r))continue;const S=SURF[lv.surf(r)]||SURF.dry;for(let c=0;c<RC.length;c++){const k=(r*RC.length+c)*3;if(c===0||c===1||c===15||c===16){const f=c===0||c===16?.85:.92;ca.array[k]=S.c[0]*f;ca.array[k+1]=S.c[1]*f;ca.array[k+2]=S.c[2]*f;}else{ca.array[k]*=.8;ca.array[k+1]*=.8;ca.array[k+2]*=.8;}}}
+  ca.needsUpdate=true;return o;}}
+function v19RoadDarken(t0,t1,k){for(const o of world.children){if(!o.isGroup||!o.children[0]||o.children[0].material!==MAT.road&&o.children[0].material!==MAT.roadGloss&&o.children[0].material!==MAT.roadWet)continue;
+  const ca=o.children[0].geometry.attributes.color,N=pts.length,nc=ca.count/N;if(nc!==Math.round(nc))continue;
+  for(let r=Math.max(0,Math.floor(t0));r<=Math.min(N-1,t1);r++){const lamp=.85+.15*Math.cos((r%6)/6*Math.PI*2);for(let c=0;c<nc;c++){const q=(r*nc+c)*3;ca.array[q]*=k*lamp*1.08;ca.array[q+1]*=k*lamp;ca.array[q+2]*=k*lamp*.85;}}
+  ca.needsUpdate=true;return;}}
+// winter routes: raise the existing snow terrain into a mountain over / around the tunnel
+function v19Mountain(lv,t0,t1){const N=pts.length,ramp=45;
+ for(const g of world.children){if(!(g.isGroup&&g.children[0]&&g.children[0].material===MAT.terrain))continue;const A=g.children[0].geometry.attributes.position,cols=A.count/N;if(cols!==Math.round(cols))continue;
+  for(let r=Math.max(0,Math.floor(t0-ramp));r<=Math.min(N-1,Math.ceil(t1+ramp));r++){const p=pts[r],w=CM.ss(t0-ramp,t0-4,p.s)*(1-CM.ss(t1+4,t1+ramp,p.s)),off=gameOff(lv,p.s),ch=Math.cos(p.h),sh=Math.sin(p.h);
+   for(let c=0;c<cols;c++){const q=(r*cols+c)*3;const dx=A.array[q]-p.x,dz=A.array[q+2]-p.z,dd=dx*ch-dz*sh;let ad=dd>0?dd:-dd-off;const inT=p.s>t0-1&&p.s<t1+1;if(ad<5.25){if(inT&&ad>3.8)A.array[q+1]=p.y+.2;continue;}
+    const mh=ad<5.5?3:ad<7?8:Math.min(34,8+(ad-7)*1.15);A.array[q+1]=Math.max(A.array[q+1],p.y+mh*w);}}
+  A.needsUpdate=true;v19GridNormals(g.children[0].geometry,N,cols);const P=A.array,bx=new THREE.Box3(),vv=new THREE.Vector3();g.children.forEach(m=>{const ix=m.geometry.index.array;bx.makeEmpty();let lo=1e9,hi=-1;for(let i=0;i<ix.length;i++){const k=ix[i];if(k<lo)lo=k;if(k>hi)hi=k;}for(let k=lo;k<=hi;k++)bx.expandByPoint(vv.fromArray(P,k*3));m.geometry.boundingBox=bx.clone();m.geometry.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());});}}
+function v19GridNormals(geo,N,cols){const P=geo.attributes.position.array,NA=geo.attributes.normal;if(!NA)return;const n=NA.array;n.fill(0);const v=(i,o)=>[P[i*3]-P[o*3],P[i*3+1]-P[o*3+1],P[i*3+2]-P[o*3+2]];
+ for(let r=0;r<N-1;r++)for(let c=0;c<cols-1;c++){const a=r*cols+c,b=a+1,d=a+cols;const u=v(b,a),w=v(d,a);let x=u[1]*w[2]-u[2]*w[1],y=u[2]*w[0]-u[0]*w[2],z=u[0]*w[1]-u[1]*w[0];if(y<0){x=-x;y=-y;z=-z;}for(const k of[a,b,d,d+1]){n[k*3]+=x;n[k*3+1]+=y;n[k*3+2]+=z;}}
+ for(let i=0;i<n.length;i+=3){const l=Math.hypot(n[i],n[i+1],n[i+2])||1;n[i]/=l;n[i+1]/=l;n[i+2]/=l;}NA.needsUpdate=true;}
+/* guard rails (non-winter rural stretches): one beam mesh + one instanced post mesh for both sides */
+function v19Rails(lv){const P=[],posts=[];const q=(s0,s1,d,y0,y1)=>{const A=posAt(s0,d),B=posAt(s1,d);P.push(A.x,A.y+y0,A.z,B.x,B.y+y0,B.z,A.x,A.y+y1,A.z,A.x,A.y+y1,A.z,B.x,B.y+y0,B.z,B.x,B.y+y1,B.z);};
+ for(const side of[1,-1])for(let s=2;s<totalLen-4;s+=2){const k=lv.land(s,side);if(k==='urban'||inCrossing(s)||inCrossing(s+2)||inBridge(s)||inBridge(s+2))continue;if(side<0&&gameHwK(lv,s)>0.05)continue;
+  if(lv.noRail&&lv.noRail(s,side))continue;const d=side*(k==='coast'?5.1:4.3);q(s,s+2,d,.6,.92);q(s,s+2,d,.66,.86);if(s%4===0)posts.push(posAt(s,d));}
+ if(!P.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();const m=new THREE.Mesh(g,MAT.railD);m.frustumCulled=false;world.add(m);
+ const im=new THREE.InstancedMesh(new THREE.BoxGeometry(.1,.95,.12),MAT.pole,posts.length),M=new THREE.Matrix4();posts.forEach((p,k)=>{M.makeTranslation(p.x,p.y+.47,p.z);im.setMatrixAt(k,M);});world.add(im);}
+/* instanced extras with the tree shaders (species via vtp) — one draw call per call */
+function v19Inst(geo,mat,list){const im=new THREE.InstancedMesh(geo,mat,list.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(),V=new THREE.Vector3(),C=new THREE.Color(),a=new Float32Array(list.length*4);
+ list.forEach((t,i)=>{E.set(t.lx||0,t.ry||0,t.lz||0);Q.setFromEuler(E);S.set(t.sc,t.sc*(t.sy||1),t.sc);V.set(t.x,t.y,t.z);M.compose(V,Q,S);im.setMatrixAt(i,M);im.setColorAt(i,C.setRGB(t.tint,t.tint,t.tint));
+  a[i*4]=t.sp;a[i*4+1]=t.sn||0;a[i*4+2]=100+(t.h??.5)*.99;a[i*4+3]=1;});
+ const g=new THREE.BufferGeometry();for(const n in geo.attributes)g.setAttribute(n,geo.attributes[n]);if(geo.index)g.setIndex(geo.index);g.setAttribute('vtp',new THREE.InstancedBufferAttribute(a,4));
+ im.geometry=g;im.frustumCulled=false;im.userData.v19=true;world.add(im);return im;}
+/* ETC gate: canopy + islands (1 mesh), lane signs (1), two bars (2) */
+const V19_ETC_TEX=canvasTex(256,128,(g)=>{const JP='"Hiragino Sans","Noto Sans JP","Noto Sans TC",sans-serif';g.fillStyle='#6d2d84';g.fillRect(0,0,256,128);g.strokeStyle='#fff';g.lineWidth=6;g.strokeRect(6,6,244,116);
+ g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='900 64px Arial,sans-serif';g.fillText('ETC',128,52);g.font='700 26px '+JP;g.fillText('20km/h',128,100);});
+function v19EtcBuild(lv,G){const b=new CM.Buf(),R0=CM.raw,CON=R0(0xb7b9b8),ROOF=R0(0xd8dadb),DK=R0(0x3a3f45),YL=R0(0xe8c200),BK=R0(0x222222),WS=R0(0xf3f6f9),win=!v19Sea(lv);
+ const p=posAt(G.s,0),h=p.h,F=new THREE.Matrix4().makeRotationY(h).setPosition(p.x,p.y,p.z);const add=(geo,col)=>{geo.applyMatrix4(F);b.geo(geo,col);};
+ const box=(w,hh,l,x,y,z)=>{const g=new THREE.BoxGeometry(w,hh,l);g.translate(x,y,z);return g;};
+ for(const x of[4.5,-4.5]){add(box(1.1,.9,14,x,.45,0),CON);for(let k=0;k<6;k++)add(box(1.12,.18,1.1,x,.95,-6.5+k*2.6),k%2?BK:YL);for(const z of[-4,4])add(box(.35,5.6,.35,x,2.8,z),ROOF);}
+ add(box(.6,.9,12,0,.45,0),CON);for(let k=0;k<5;k++)add(box(.62,.16,1,0,.95,-5+k*2.5),k%2?BK:YL);add(box(.25,5.6,.25,0,2.8,-4),ROOF);
+ add(box(10.8,.55,10,0,5.85,0),ROOF);add(box(10.9,.12,10.1,0,5.55,0),DK);if(win)add(box(10.9,.25,10.1,0,6.25,0),WS);
+ const m=new THREE.Mesh(b.build(),visSiteMat);world.add(m);
+ {const parts=[1.5,-1.5].map(x=>{const g=new THREE.PlaneGeometry(1.8,.9);g.rotateY(Math.PI);g.translate(x,4.95,-5.06);g.applyMatrix4(F);return g;});const pl=new THREE.Mesh(mergeGeo(parts),new THREE.MeshBasicMaterial({map:V19_ETC_TEX}));world.add(pl);}
+ const bars=[];for(const[px,len]of[[3.95,3.7],[-.3,2.85]]){const piv=new THREE.Group();piv.position.set(px,1.05,-.2);const bar=new THREE.Mesh(new THREE.BoxGeometry(len,.09,.09),new THREE.MeshLambertMaterial({map:gameStripeTex()}));bar.position.x=-len/2;piv.add(bar);
+  const grp=new THREE.Group();grp.position.set(p.x,p.y,p.z);grp.rotation.y=h;grp.add(piv);world.add(grp);bars.push(piv);}
+ G.bars=bars;}
+/* tunnel (Gifu): tube (MeshBasic, lit by its own lamps), lamps (instanced), portals + snowy hill cap (1), LED board, exit glare */
+const V19_TUN_TEX=canvasTex(512,128,(g)=>{const JP='"Hiragino Sans","Noto Sans JP","Noto Sans TC",sans-serif';g.fillStyle='#0b0d0f';g.fillRect(0,0,512,128);g.fillStyle='#ffb02e';g.textAlign='center';g.textBaseline='middle';
+ g.font='700 46px '+JP;g.fillText('出口付近 凍結注意',256,44);g.font='700 32px '+JP;g.fillText('速度落とせ',256,98);});
+function v19TunnelBuild(lv){const T=lv.tunnel,t0=T.s0,t1=T.s1,W=s=>3.85+gameOff(lv,s)+1.15,P=[],C=[],idx=[];const NCS=13;let rows=0;
+ const cs=(s)=>{const w=W(s),L=5.0,cx=(L-w)/2,hw=(L+w)/2,out=[[L,.22],[L,4.2]];for(let k=1;k<=9;k++){const t=k/10,d=L-t*(L+w),e=(d-cx)/hw;out.push([d,4.2+3.2*Math.sqrt(Math.max(0,1-e*e))]);}out.push([-w,4.2],[-w,.22]);return out;};
+ for(let s=t0;s<=t1+.01;s+=2){const p=posAt(s,0),ch=Math.cos(p.h),sh=Math.sin(p.h),X=cs(s);X.forEach(([d,y],k)=>{P.push(p.x+d*ch,p.y+y,p.z-d*sh);const low=k<=1||k>=NCS-2,lit=.9+.1*Math.cos(s*.6);
+   const v=low?(y<1.2?.32:.6)*lit:(k===6?.1:.16);C.push(v,v*.98,v*.94);});rows++;}
+ for(let r=0;r<rows-1;r++)for(let k=0;k<NCS-1;k++){const a=r*NCS+k,b=a+1,c=a+NCS,d=c+1;idx.push(a,c,b,b,c,d);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(idx);g.computeBoundingSphere();
+ const tube=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));world.add(tube);
+ const lamps=[];for(let s=t0+3;s<t1-2;s+=5)for(const d of[2.4,-3.2-gameOff(lv,s)*.6]){const p=posAt(s,d),w=W(s),cx=(5-w)/2,hw=(5+w)/2,e=(d-cx)/hw;p.ly=4.2+3.2*Math.sqrt(Math.max(0,1-e*e))-.12;lamps.push(p);}
+ const lm=new THREE.InstancedMesh(new THREE.BoxGeometry(.32,.1,1.6),new THREE.MeshBasicMaterial({color:0xffe2b0}),lamps.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(1,1,1),V=new THREE.Vector3();
+ lamps.forEach((p,k)=>{E.set(0,p.h,0);Q.setFromEuler(E);V.set(p.x,p.y+p.ly,p.z);M.compose(V,Q,S);lm.setMatrixAt(k,M);});lm.frustumCulled=false;world.add(lm);
+ // portals + hill cap: one vertex-coloured Lambert mesh
+ const b=new CM.Buf(),R0=CM.raw,CON=R0(0x9fa3a6),SN=R0(0xf1f4f7),FOR=R0(0x41513f);
+ for(const[S0,dir]of[[t0,-1],[t1,1]]){const p=posAt(S0,0),w=W(S0),F=new THREE.Matrix4().makeRotationY(p.h).setPosition(p.x,p.y,p.z);const bx=(x0,x1,y0,y1,z0,z1,col)=>{const gg=new THREE.BoxGeometry(Math.abs(x1-x0),y1-y0,Math.abs(z1-z0));gg.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);gg.applyMatrix4(F);b.geo(gg,col);};
+  bx(5,14,0,11,-.6*dir,.6*dir,CON);bx(-w,-w-9,0,11,-.6*dir,.6*dir,CON);bx(5,-w,7.45,11,-.6*dir,.6*dir,CON);bx(16,-w-11,10.9,11.6,-.9*dir,.9*dir,SN);}
+ // cap: rows over the tube, columns across; height = max(8, mound)
+ {const cols=[60,40,25,14,8,5,0,-4,-8,-12,-16,-22,-32,-45,-62],rowsS=[];for(let s=t0-.5;s<=t1+.5;s+=4)rowsS.push(Math.min(s,t1+.5));const ny=rowsS.length,nx=cols.length,hgt=(s,d,off)=>{const u=CM.ss(t0,t0+60,s)*CM.ss(t1,t1-60,s),dd=d>0?d-5:-(d+off+5);
+   const core=dd<0?1:Math.exp(-dd*dd/900);return Math.max(8.2,8.2+u*32*core+(dd>0?Math.min(dd,40)*.35:0));};
+  for(let r=0;r<ny-1;r++)for(let c=0;c<nx-1;c++){const Pq=[[r,c],[r,c+1],[r+1,c],[r+1,c+1]].map(([rr,cc])=>{const s=rowsS[rr],p=posAt(s,0),off=gameOff(lv,s),d=cols[cc]<0?cols[cc]-off:cols[cc],y=p.y+hgt(s,d,off);return[p.x+d*Math.cos(p.h),y,p.z-d*Math.sin(p.h)];});
+   const n=hash2(r,c,7);b.quad(Pq[0],Pq[1],Pq[2],Pq[3],SN,[0,1,0]);}}
+ const cap=new THREE.Mesh(b.build(),new THREE.MeshLambertMaterial({vertexColors:true}));world.add(cap);
+ // LED board on the wall before the exit + exit glare (visible from inside only)
+ const bp=posAt(t1-140,4.9),bd=new THREE.Mesh(new THREE.PlaneGeometry(3.2,.8),new THREE.MeshBasicMaterial({map:V19_TUN_TEX}));bd.position.set(bp.x,bp.y+4.0,bp.z);bd.rotation.y=bp.h+Math.PI-0.5;world.add(bd);
+ const ep=posAt(t1-.4,(5-W(t1))/2),gw=new THREE.Mesh(new THREE.PlaneGeometry(5+W(t1),7.4),new THREE.MeshBasicMaterial({color:0xfff6e8,transparent:true,opacity:0,depthWrite:false,fog:false}));
+ gw.position.set(ep.x,ep.y+3.7,ep.z);gw.rotation.y=ep.h+Math.PI;gw.renderOrder=4;gw.visible=false;world.add(gw);V19.glare=gw;
+ v19RoadDarken(t0,t1,.5);v19Mountain(lv,t0,t1);
+ {const M=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);for(const o of world.children){if(!o.isInstancedMesh||o.material!==MAT.white)continue;let ch=false;
+  for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);P.setFromMatrixPosition(M);const lc=locate(P.x,P.z,0);if(lc.s>t0-3&&lc.s<t1+3){o.setMatrixAt(i,Z);ch=true;}}if(ch)o.instanceMatrix.needsUpdate=true;}}}
+/* 合掌造り: steep thatched A-frame with a thick snow layer; one InstancedMesh */
+let V19_GASSHO=null;
+function v19GasshoGeo(){if(V19_GASSHO)return V19_GASSHO;const b=new CM.Buf(),R0=CM.raw,WD=R0(0x4b3829),PL=R0(0xd9d2c2),TH=R0(0x6b5a3f),SN=R0(0xf2f5f8),WN=R0(0x1d2024),LT=R0(0xffd9a0);
+ const bx=(w,h,l,x,y,z,col,rz=0)=>{const g=new THREE.BoxGeometry(w,h,l);g.rotateZ(rz);g.translate(x,y,z);b.geo(g,col);};
+ bx(9.4,3.0,15,0,1.5,0,WD);for(const z of[-7.52,7.52])for(const x of[-3,0,3])bx(1.8,1.1,.05,x,1.7,z,PL);for(const x of[-4.72,4.72])for(const z of[-5,-1.5,2,5.5])bx(.05,1.0,1.6,x,1.7,z,z>0&&x>0?LT:WN);
+ const th=Math.atan2(8.2,4.9),L=Math.hypot(4.9,8.2)+.8;for(const sd of[1,-1]){const cx=sd*2.45,cy=3.0+4.1;bx(1.1,L,16.6,cx+sd*.35,cy,0,TH,sd*(Math.PI/2-th));bx(.6,L*.86,16.9,cx+sd*.95,cy+.5,0,SN,sd*(Math.PI/2-th));}
+ for(const z of[-7.55,7.55]){b.tri([-4.6,3.0,z],[4.6,3.0,z],[0,10.8,z],WD,[0,0,Math.sign(z)]);b.tri([-1.2,6.2,z+Math.sign(z)*.02],[1.2,6.2,z+Math.sign(z)*.02],[0,8.2,z+Math.sign(z)*.02],WN,[0,0,Math.sign(z)]);}
+ bx(1.2,.8,17,0,11.2,0,SN);V19_GASSHO=b.build();V19_GASSHO.userData.shared=true;return V19_GASSHO;}
+function v19GasshoBuild(lv){const list=lv.gassho||[];if(!list.length)return;const im=new THREE.InstancedMesh(v19GasshoGeo(),visSiteMat,list.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(1,1,1),V=new THREE.Vector3();
+ list.forEach(([s,d,rot,sc],k)=>{const p=posAt(s,d),y=visTerrYsafe(s,d);E.set(0,p.h+(rot||0),0);Q.setFromEuler(E);S.setScalar(sc||1);V.set(p.x,y-.3,p.z);M.compose(V,Q,S);im.setMatrixAt(k,M);});im.frustumCulled=false;world.add(im);}
+function visTerrYsafe(s,d){try{return visTerrY(s,d);}catch(e){return posAt(s,d).y;}}
+/* 防雪柵 (Biei): slatted fence panels on the windward side of open fields */
+let V19_FENCE=null;
+function v19FenceGeo(){if(V19_FENCE)return V19_FENCE;const b=new CM.Buf(),R0=CM.raw,ST=R0(0x5d646b),SL=R0(0x7a8087),SN=R0(0xf2f5f8);
+ for(const z of[-5,0,5]){const g=new THREE.BoxGeometry(.12,4.2,.12);g.translate(0,2.1,z);b.geo(g,ST);const br=new THREE.BoxGeometry(.08,.08,2.6);br.rotateX(.9);br.translate(-.9,1.2,z);b.geo(br,ST);}
+ for(let k=0;k<6;k++){const g=new THREE.BoxGeometry(.04,.42,10.2);g.rotateZ(-.35);g.translate(.08,.75+k*.62,0);b.geo(g,SL);}
+ const sn=new THREE.BoxGeometry(.5,.18,10.2);sn.translate(.05,4.18,0);b.geo(sn,SN);const dr=new THREE.BoxGeometry(2.4,.9,10.2);dr.translate(-.6,.25,0);b.geo(dr,SN);
+ V19_FENCE=b.build();V19_FENCE.userData.shared=true;return V19_FENCE;}
+function v19FenceBuild(lv){const list=[];for(const[a,b,d]of lv.fences||[])for(let s=a;s<b;s+=10.2)if(!inCrossing(s))list.push([s,d]);if(!list.length)return;
+ const im=new THREE.InstancedMesh(v19FenceGeo(),visSiteMat,list.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(1,1,1),V=new THREE.Vector3();
+ list.forEach(([s,d],k)=>{const p=posAt(s,d);E.set(0,p.h+(d<0?Math.PI:0),0);Q.setFromEuler(E);V.set(p.x,visTerrYsafe(s,d)-.1,p.z);M.compose(V,Q,S);im.setMatrixAt(k,M);});im.frustumCulled=false;world.add(im);}
+/* far rolling fields + windbreak rows (Biei: パッチワークの丘) */
+function v19FarHills(lv){const step=20,rows=[];for(let s=0;s<=totalLen;s+=step)rows.push(Math.min(s,totalLen));const DD=[50,80,120,180,260,360,480];const P=[],C=[],idx=[];
+ const hH=(x,z)=>6+26*fbmN(x/420,z/420,91,3)+6*Math.sin(x/160)*Math.sin(z/190);
+ for(const side of[1,-1]){const base=P.length/3;for(const s of rows){const p=posAt(s,0);for(const d of DD){const x=p.x+side*d*Math.cos(p.h),z=p.z-side*d*Math.sin(p.h),h=d<60?5.4:hH(x,z)*CM.ss(50,140,d)+5.4*(1-CM.ss(50,140,d));
+    P.push(x,p.y+h,z);const stripe=(Math.abs(((x*.7+z*.71)/95)%1-.5)<.035)?.84:1,v=.9*stripe+.06*vnoise(x/60,z/60,92);C.push(v,v*1.01,v*1.04);}}
+  for(let r=0;r<rows.length-1;r++)for(let c=0;c<DD.length-1;c++){const a=base+r*DD.length+c,b=a+1,e=a+DD.length,f=e+1;if(side>0)idx.push(a,e,b,b,e,f);else idx.push(a,b,e,b,f,e);}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));m.frustumCulled=false;world.add(m);
+ // windbreak rows: lines of narrow conifers along the field stripes (far LOD cones, one call)
+ const R=rng(9071),tr=[];for(let s=200;s<totalLen-100;s+=140+R()*80)for(const side of[1,-1]){if(R()<.35)continue;const d0=70+R()*120,p0=posAt(s,side*d0),ang=p0.h+(R()<.5?0:Math.PI/2)+(R()-.5)*.3,n=10+(R()*14|0);
+   for(let k=0;k<n;k++){const x=p0.x+Math.sin(ang)*k*6.5,z=p0.z+Math.cos(ang)*k*6.5,y=p0.y+hH(x,z)*CM.ss(50,140,d0)+5.4*(1-CM.ss(50,140,d0))-.3;tr.push({x,y,z,sc:1.05+R()*.3,sy:1.25,tint:.8+R()*.25,sp:3,sn:.7,h:R()});}}
+ if(tr.length)v19Inst(VIS_TREE_LO,MAT.tree,tr);}
+/* Okinawa sea: a ribbon on the left from the shore out to 800 m (one Phong mesh, animated normal map for sun glints) */
+const V19_SEA_N=(()=>{const S=256,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),im=g.createImageData(S,S),D=im.data;const H=(x,y)=>{let v=0;for(const[a,b,k,ph]of[[1,0,3,0],[0,1,4,1.3],[1,1,5,2.1],[2,-1,7,.4],[3,2,11,2.7],[-2,3,13,1.1]])v+=Math.sin((a*x+b*y)/S*Math.PI*2*k/Math.hypot(a,b)+ph)/k;return v;};
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){const dx=H(x+1,y)-H(x-1,y),dy=H(x,y+1)-H(x,y-1),n=new THREE.Vector3(-dx*9,-dy*9,1).normalize(),o=(y*S+x)*4;D[o]=(n.x*.5+.5)*255;D[o+1]=(n.y*.5+.5)*255;D[o+2]=(n.z*.5+.5)*255;D[o+3]=255;}
+ g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;})();
+const V19_SEA_MAT=new THREE.MeshPhongMaterial({vertexColors:true,shininess:90,specular:0x9aa6b0,normalMap:V19_SEA_N,normalScale:new THREE.Vector2(.55,.55),side:THREE.DoubleSide});V19_SEA_MAT.userData.shared=true;
+function v19SeaBuild(lv){const S=lv.sea;const rows=[];for(let s=S.s0;s<=totalLen+600;s+=10)rows.push(s);const DD=[0,18,50,120,280,800],P=[],C=[],U=[],idx=[];
+ const near=s=>S.near(Math.min(s,totalLen));
+ for(const s of rows){const ss=Math.min(s,totalLen),p=posAt(ss,0),ex=s-ss,fx=p.x+Math.sin(p.h)*ex,fz=p.z+Math.cos(p.h)*ex,dn=near(s);
+  for(const dd of DD){const d=dn+dd,x=fx+d*Math.cos(p.h),z=fz-d*Math.sin(p.h);P.push(x,S.y,z);U.push(d/30,s/30);const t=CM.ss(0,260,dd);C.push(lerp(.1,.03,t),lerp(.55,.2,t),lerp(.56,.4,t));}}
+ const nc=DD.length;for(let r=0;r<rows.length-1;r++)for(let c=0;c<nc-1;c++){const a=r*nc+c,b=a+1,e=a+nc,f=e+1;idx.push(a,e,b,b,e,f);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,V19_SEA_MAT);m.frustumCulled=false;m.receiveShadow=false;world.add(m);V19.objs.sea=m;}
+/* onsen steam (Beppu): rising puffs from vents, all in the vertex shader (one Points draw) */
+const V19_STEAM_MAT=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{t:{value:0},px:{value:600},fogD:{value:.008},fogC:{value:new THREE.Color()},lit:{value:1},map:{value:lightTex}},
+ vertexShader:'attribute vec4 ph;uniform float t,px,fogD;varying float vA,vF;void main(){float k=fract(ph.x+t*ph.y);vec3 p=position+vec3(sin(ph.z+k*3.)*1.5+k*k*9.,k*k*0.+k*ph.w,cos(ph.z*1.3+k*2.)*1.2);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float d=-mv.z;gl_PointSize=px*(4.+k*18.)/max(d,1.);vA=smoothstep(0.,.12,k)*(1.-k)*.8;vF=1.-exp(-fogD*fogD*d*d);}',
+ fragmentShader:'uniform sampler2D map;uniform vec3 fogC;uniform float lit;varying float vA,vF;void main(){float a=texture2D(map,gl_PointCoord).a*vA;if(a<.01)discard;gl_FragColor=vec4(mix(vec3(.97,.97,.98)*lit,fogC,vF*.7),a*(1.-vF*.5));}'});V19_STEAM_MAT.userData.shared=true;
+function v19SteamBuild(lv){const V=lv.vents||[];if(!V.length)return;const R=rng(5151),P=[],A=[];for(const[s,d,n]of V){const p=posAt(s,d),y=visTerrYsafe(s,d);for(let i=0;i<(n||14);i++){P.push(p.x+(R()-.5)*2,y+4,p.z+(R()-.5)*2);A.push(R(),.07+R()*.05,R()*6.28,20+R()*16);}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('ph',new THREE.Float32BufferAttribute(A,4));const m=new THREE.Points(g,V19_STEAM_MAT);m.frustumCulled=false;m.renderOrder=3;world.add(m);V19.steam=m;}
+/* rain (Okinawa shower): streak points around the camera (one draw, vertex shader) */
+const V19_RAIN=(()=>{const n=1400,R=rng(6262),P=new Float32Array(n*3);for(let i=0;i<n*3;i++)P[i]=R();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{t:{value:0},cam:{value:new THREE.Vector3()},k:{value:0},px:{value:600},b:{value:1}},
+  vertexShader:'uniform float t,px;uniform vec3 cam;varying float vA;void main(){vec3 q=position;vec3 p=cam+(fract(q+vec3(0.,-t*.55-q.x*.3,t*.02))-.5)*vec3(36.,22.,36.);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;float d=-mv.z;gl_PointSize=clamp(px*.9/max(d,.5),1.,60.);vA=smoothstep(1.,4.,d)*(1.-smoothstep(10.,18.,d));}',
+  fragmentShader:'uniform float k,b;varying float vA;void main(){vec2 c=gl_PointCoord-.5;float a=(1.-smoothstep(.0,.045,abs(c.x+c.y*.08)))*(1.-smoothstep(.3,.5,abs(c.y)))*vA*k*.55;if(a<.01)discard;gl_FragColor=vec4(vec3(.82,.86,.9)*b,a);}'});
+ const pt=new THREE.Points(g,m);pt.frustumCulled=false;pt.renderOrder=6;pt.visible=false;scene.add(pt);return pt;})();
+/* Yufu-dake (Kyushu): twin-peaked mountain in the sky layer, only on that route */
+const V19_YUFU=(()=>{const N=64,M=10,P=[],C=[],idx=[],cc=new THREE.Color();for(let i=0;i<N;i++){const a=i/N*Math.PI*2;for(let j=0;j<M;j++){const t=j/(M-1),r=t*140;
+   const pk=Math.max(Math.exp(-((Math.cos(a)*r+18)**2+(Math.sin(a)*r)**2)/2600),.93*Math.exp(-((Math.cos(a)*r-26)**2+(Math.sin(a)*r-6)**2)/2200));
+   const h=-30+150*Math.pow(pk,.8)*(1-t*.15)+6*vnoise(Math.cos(a)*r/9,Math.sin(a)*r/9,77);P.push(Math.cos(a)*r,h,Math.sin(a)*r);
+   const hr=clamp((h+30)/150,0,1);cc.setRGB(.36,.22,.12).lerp(new THREE.Color(.46,.42,.24),CM.ss(.35,.7,hr)).lerp(new THREE.Color(.42,.38,.34),CM.ss(.75,.95,hr));cc.lerp(new THREE.Color(.62,.66,.72),.25);C.push(cc.r,cc.g,cc.b);}}
+ for(let i=0;i<N;i++)for(let j=0;j<M-1;j++){const i2=(i+1)%N,a=i*M+j,b=i2*M+j,c=a+1,d=b+1;idx.push(a,b,c,c,b,d);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(idx);g.computeBoundingSphere();
+ const m=new THREE.Mesh(g,sky.userData.mtnMat);m.renderOrder=-1.95;m.frustumCulled=false;m.visible=false;sky.add(m);return m;})();
+function v19YufuPlace(lv){V19_YUFU.visible=false;if(!lv||!lv.yufu)return;const a=posAt(lv.yufu.from,0),b=posAt(lv.yufu.to,0),az=Math.atan2(b.x-a.x,b.z-a.z)+(lv.yufu.rot||0);
+ V19_YUFU.position.set(Math.sin(az)*430,0,Math.cos(az)*430);V19_YUFU.visible=true;}
+/* ---------- 路線執行：NPC（visLv='trip'）、ETC 柵欄、匯入、陣雨、路邊停車、斑馬線、隧道出口、地吹雪、下坡 B 檔 ---------- */
+visNoRand(()=>{VIS3_GEO.ok1=visPedGeo(0xf2f2ee,0);VIS3_GEO.gf1=visPedGeo(0x1f2f4f,0);VIS3_GEO.gf2=visPedGeo(0xb83a3a,0);VIS3_GEO.ky1=visPedGeo(0x7a5a3a,0);VIS3_GEO.ky2=visPedGeo(0x3a6a4a,0);});
+function v19NpcInit(lv){const o=[];
+ if(lv.key==='okinawa')o.push({id:'m1',kind:'car',s:0,d:-LANE,dir:1,v:0,ph:'wait',hide:1,at:lv.MERGE-130,delay:0},{id:'m2',kind:'car',s:0,d:-LANE,dir:1,v:0,ph:'wait',hide:1,at:lv.MERGE-130,delay:4.5},
+  {id:'pk1',kind:'car',s:lv.PARK[0],d:2.95,dir:1,v:0,park:1,hide:1},{id:'pk2',kind:'car',s:lv.PARK[1],d:2.95,dir:1,v:0,park:1,hide:1},{id:'ok1',kind:'ped',s:(lv.PARK[0]+lv.PARK[1])/2-.6,d:2.7,v:0,vw:1.0,ph:'wait',to:4.7,hide:1});
+ if(lv.CW){const a=lv.key==='gifu'?['gf1','gf2']:['ky1','ky2'];o.push({id:a[0],kind:'ped',s:lv.CW+1.4,d:-5.2,v:0,vw:1.1,ph:'wait',to:5.4,delay:0,hide:1},{id:a[1],kind:'ped',s:lv.CW+2.7,d:5.6,v:0,vw:.95,ph:'wait',to:-5.4,delay:2.2,hide:1});}
+ return o;}
+function v19Lead(lv,c){let g=null;if(TR.lead&&TR.lead.dist<120)g=TR.lead.gap;const st=lv._st;if(st&&st.npc){const[lf]=carCorners();for(const n of st.npc){if(n.hide||n.kind==='ped'||n.park||n.dir<0||Math.abs(n.d-c.d)>1.8)continue;const dist=n.s-4.6-(c.s+lf);if(dist>0&&dist<120){const gp=dist/Math.max(c.speed,.1);if(g==null||gp<g)g=gp;}}}return g;}
+function v19Tick(lv,st,c,dt){if(!st.npc)st.npc=v19NpcInit(lv);const npc={};for(const n of st.npc)npc[n.id]=n;const[lf,lr]=carCorners(),front=c.s+lf,kmh=c.speed*KMH,T=stats.t;
+ if(guide.demo&&!guide.quiet&&state==='run'&&GRU.spots.length){try{gameRulesTick(dt);}catch(e){}}   // the demo coach needs the rule events (oncoming cars at the right turn)
+ // traffic on these routes: one lead car and one oncoming car (draw calls), no sudden slow-downs on the expressway
+ for(const [i,t] of TR.cars.entries()){if(i===1||i===3){if(!t.active)t.wait=1e9;}if(t.active&&gameHwK(lv,t.s)>0.5)t.nextSlow=TR.t+20;}
+ for(const n of st.npc)if(n.park||n.kind==='ped'){const far=Math.abs(n.s-c.s)>170;if(n.park)n.hide=far?1:0;else if(far&&n.ph==='wait')n.hide=1;else if(n.hide&&!far)n.hide=0;}   // far parked cars / waiting people are not drawn
+ const sea=v19Sea(lv),gap=v19Lead(lv,c),closeLim=sea?(lv.rainAt&&lv.rainAt(c.s)>0.3?3:2):4;
+ if(gap!=null&&kmh>20&&gap<closeLim)st.v19close=(st.v19close||0)+dt;
+ // ETC gates
+ for(const G of lv.etc||[]){const k='etc'+G.s,g=st[k]||(st[k]={read:false,t0:0,done:false,said:false,v:0});if(g.done)continue;const ds=G.s-front,pf=g.pf;g.pf=front;if(pf==null&&ds<0||pf!=null&&ds<0&&G.s-pf>25){g.done=true;continue;}   // started / jumped past it
+  if(!g.said&&ds<140&&ds>45){g.said=true;coach('前方 ETC 柵欄：時速降到 20 以下，看到柵欄打開才通過','warn',3,4);}
+  if(!g.read&&ds<14&&ds>-.5&&kmh<=30){g.read=true;g.t0=T;}
+  const isl=mkOBB(...(()=>{const p=posAt(G.s,0);return[p.x,p.z,p.h];})(),6,.3);
+  if(obbHit(playerOBB(),isl)){if(guide.quiet){st.vHit=1;return null;}c.hitVn=Math.max(c.hitVn,c.speed*.5);c.hitKind='car';c.hitX=c.x;c.hitZ=c.z;c.hitY=c.y+.6;pendFail('撞上 ETC 車道中間的安全島',v19Fail('island'));return null;}
+  if(ds<=0){g.done=true;g.v=kmh;st.etcMax=Math.max(st.etcMax||0,kmh);const open=g.read?clamp((T-g.t0)/.7,0,1):0;
+   if(open<.85){if(guide.quiet){st.vHit=1;return null;}c.hitVn=Math.max(c.hitVn,.8);c.hitKind='car';c.hitX=c.x;c.hitZ=c.z;c.hitY=c.y+.9;pendFail('撞上 ETC 柵欄',v19Fail('etc'));return null;}
+   if(kmh>22)coach('ETC：通過時速 '+Math.round(kmh)+'，太快了。柵欄有時不會開，20 以下比較安全','warn',2.6,4);else coach('ETC：20 以下通過 ✓','info',1.6,3);}}
+ // downhill B gear (winter routes + Kyushu)
+ const gr=lv.grade(c.s);if(gr<-0.03&&c.speed>2){st.dT=(st.dT||0)+dt;if(c.gear==='B')st.bT=(st.bT||0)+dt;}
+ if(lv.key==='okinawa'){
+  for(const id of['m1','m2']){const m=npc[id];if(m.ph==='wait'&&c.s>m.at){if(m.delay>0){m.delay-=dt;continue;}m.ph='go';m.hide=0;m.s=Math.max(5,c.s-70);m.v=86/KMH;if(id==='m1')coach('主線車從右後方過來：在加速車道上加速，看右後照鏡，找空檔匯入','warn',3.2,4);}
+   if(m.ph==='go'){m.s+=m.v*dt;if(m.s>c.s+230||m.s>totalLen-30){m.ph='gone';m.hide=1;}}}
+  if(st.mergeV==null&&front>=lv.MERGE){st.mergeV=kmh;coach(kmh>=60?'匯入時速 '+Math.round(kmh)+' ✓ 和主線車流差不多':'匯入時速只有 '+Math.round(kmh)+'：太慢，主線車要煞車閃你','info',2.4,3);}
+  const rk=lv.rainAt(c.s);if(rk>.3){st.rainMax=Math.max(st.rainMax||0,kmh);if(!st.rainSaid){st.rainSaid=1;coach('陣雨：開頭燈和雨刷，時速降到 40 左右，車距 3 秒以上','warn',3.4,4);}if(gap!=null&&kmh>20&&gap<3)st.rainClose=(st.rainClose||0)+dt;}
+  const p=npc.ok1;if(p.ph==='wait'&&front>lv.PARK[0]-38){p.ph='walk';coach('路邊停著的觀光租車旁有人：放慢、和車子保持距離','warn',2.6,4);}
+  if(p.ph==='walk'){p.v=p.vw;p.d+=p.v*dt;if(p.d>=p.to){p.d=p.to;p.v=0;p.ph='done';}}
+  if(c.s>lv.PARK[0]-25&&c.s<lv.PARK[1]+6)st.parkMax=Math.max(st.parkMax||0,kmh);}
+ if(lv.CW){const ids=lv.key==='gifu'?['gf1','gf2']:['ky1','ky2'];
+  for(const id of ids){const p=npc[id];if(p.ph==='wait'&&front>lv.CW-75){p.ph='walk';p.t0=T;}
+   if(p.ph==='walk'&&T-p.t0>=(p.delay||0)){const dir=Math.sign(p.to-p.d);p.v=p.vw*dir;p.d+=p.v*dt;if((p.to-p.d)*dir<=0){p.d=p.to;p.v=0;p.ph='done';}}}
+  const onCw=ids.some(id=>{const p=npc[id];return p.ph==='walk'&&Math.abs(p.d)<3.9;});
+  if(onCw&&front>lv.CW-.5&&c.s-lr<lv.CW+4.5&&c.speed>.5&&!st.pedNow){st.pedNow=1;st.pedViol=(st.pedViol||0)+1;coach('斑馬線上有行人：要停下來讓行人先過！','danger',2,5);}
+  if(!onCw)st.pedNow=0;
+  if(!st.cwSaid&&front>lv.CW-90&&front<lv.CW-30){st.cwSaid=1;coach('前方斑馬線有觀光客要過馬路：準備停車','warn',2.6,4);}}
+ if(lv.tunnel){const t1=lv.tunnel.s1;if(st.tunV==null&&front>=t1){st.tunV=kmh;coach(kmh<=45?'出隧道時速 '+Math.round(kmh)+' ✓ 出口結冰也還能控制':'出隧道時速 '+Math.round(kmh)+'：太快了，出口的冰上很難停','info',2.4,3);}}
+ if(lv.blizz){const f=gameFogAt(lv,c.s);if(f>.02)st.blizMax=Math.max(st.blizMax||0,kmh);}
+ if(lv.key==='kyushu'){if(lv._fog&&gameFogAt(lv,c.s)>.02){st.fogMax=Math.max(st.fogMax||0,kmh);if(!st.fogSaid){st.fogSaid=1;coach('山區起霧了：開頭燈（近光）、時速 40 以下，看路邊的白線','warn',3.2,4);}}
+  const cv=Math.abs(pts[clamp(Math.round(c.s),0,pts.length-1)].curv);if(cv>1/160&&kmh>45)st.overT=(st.overT||0)+dt;}
+ visNpcCollide(lv,st,c);return null;}
+function v19Fail(kind){const s=v19Sea(L);return({etc:['你撞上了 ETC 柵欄。','ETC 車道要降到時速 20 以下：卡沒插好、讀取慢時柵欄不會開。看到柵欄打開才通過；萬一沒開就停車，不要倒車，按對講機或聽工作人員指示。'],
+ island:['你擦撞了 ETC 車道之間的安全島。','ETC 車道很窄：提早減速、對準車道正中間，不要在柵欄前換車道。'],
+ ped:s?['你撞到了行人。','觀光區和停車的車子旁邊常有人突然走出來。經過時放慢到 20～30、往路中間一點；斑馬線有人就停車讓他先過。']:null,
+ park:s?['你擦撞了路邊停的車。','經過路邊臨停的車時放慢、往路中間一點，留至少 1 公尺側向距離；確認對向沒有車再過。']:null,
+ car:s?['你撞上了前車。','跟車至少 2 秒（下雨 3 秒以上）：前車過路標後數到 2 你才經過。']:null})[kind];}
+{const _f=visLvFail;visLvFail=function(kind){if(L&&L.v19){const r=v19Fail(kind);if(r)return r;}return _f(kind);};}
+{const _f=failLines;failLines=function(kind){const lv=LEVELS[levelIdx];if(lv&&lv.v19&&v19Sea(lv)){const m={crash:['車子衝出路面，撞上護欄。','彎前的直線就把速度降下來，彎裡不要急煞、不要急打方向；下雨時路面抓地力只剩乾燥時的七成左右。'],
+  spin:['車子打轉了。','濕路面急煞或急打方向容易打滑：先收油門，方向盤朝路的方向小幅帶，車身回正後方向盤也要回正。'],
+  hit:['撞上了。','時速 40 在乾燥路面約 11 公尺停住，濕路面約 14 公尺；再加上反應時間 1 秒（11 公尺）。車距要夠、看到狀況早點煞車。'],stuck:['車子卡住了。','先排 R 慢慢倒車；實際遇到要開雙黃燈、確認周圍安全，請租車公司救援。']}[kind];if(m)return m;}return _f(kind);};}
+{const _c=crashReason;crashReason=function(c){if(L&&L.v19&&v19Sea(L))return c.stuckT>STUCK_FAIL?'卡住了':openOff(c)?'衝出路面':c.crashScrape?'高速擦撞護欄':'撞上護欄';return _c(c);};}
+{const _co=coach;coach=function(text,kind,hold,pri){if(L&&L.v19&&v19Sea(L)&&typeof text==='string'&&/雪地至少保持 4 秒/.test(text))text='車距太近：至少保持 2 秒（下雨時 3 秒）：前車過路標後數到 2 你才經過';return _co(text,kind,hold,pri);};}
+{const _i=visLvInit;visLvInit=function(lv){if(lv.visLv==='trip')return v19NpcInit(lv);return _i(lv);};}
+{const _t=visLvTick;visLvTick=function(lv,st,c,dt){if(lv.visLv==='trip')return v19Tick(lv,st,c,dt);return _t(lv,st,c,dt);};}
+// AI traffic speed follows the route (expressway 80, towns 30–40) instead of the fixed 45
+{const _a=aiSpeedCap;aiSpeedCap=function(s,dir,vmax){if(L&&L.v19&&L.v19v){const lim=L.v19v(clamp(s,0,totalLen))/KMH;vmax=dir>0?lim*.97:lim*clamp(vmax/(45/KMH),.6,1)*.95;}return _a(s,dir,vmax);};}
+/* coach: route speeds (summer / autumn: up to the limit; winter: the base coach) + event caps; steering = base, lateral offset where needed */
+function v19Coach(r,lv){const c=sim,st=lv._st||{};if(/^車尾滑出/.test(guide.say||''))return r;const nb=guide.noBrk||0;if(c.t<nb&&nb-c.t<3)return r;
+ const[lf]=carCorners(),front=c.s+lf,npc={};for(const n of st.npc||[])npc[n.id]=n;let laneD=LANE,say=null,cap=1e9;
+ const muNow=Math.max(.05,Math.min(muOf(surfAt(c.s,LANE)),c.muR||1)),aB=Math.max(.35,.42*muNow*G+G*Math.min(0,lv.grade(c.s)));
+ const capAt=(dist,v,why)=>{const a=Math.sqrt(v*v+2*aB*Math.max(dist,0));if(a<cap){cap=a;say=why;}};
+ const stopAt=(sStop,why)=>{const D=sStop-front;const v=D<=.15?0:Math.sqrt(2*.4*muNow*G*Math.max(D-.3,0));if(v<cap){cap=v;say=why;}};
+ let vt=1e9,why='';
+ if(lv.v19v){for(let d=0;d<=170;d+=5){const s=c.s+d;if(s>=totalLen-1)break;const p=pts[Math.floor(s)],k=surfAt(s,LANE),mu=muOf(k);let v=Math.min(mu<.5?capFor(mu):1e9,lv.v19v(s)/KMH),w='';
+   const cv=Math.abs(p.curv);if(cv>0){const vc=Math.sqrt(.45*mu*G/cv);if(vc<v){v=vc;w='彎道';}}
+   const allow=Math.sqrt(v*v+2*aB*Math.max(d-9,0));if(allow<vt){vt=allow;why=d>8&&w?'前方彎道：直線上先降到 '+Math.round(v*KMH)+'，彎裡不煞車':d>8&&v<c.speed-1?'前方速限變低：先鬆油門、提早減速到 '+Math.round(v*KMH):'';}}}
+ for(let d=0;d<=150;d+=6){const f=gameFogAt(lv,c.s+d);if(f>.015)capAt(d-8,(lv.blizz?28:35)/KMH,lv.blizz?'地吹雪：時速 30 以下，看矢羽根':'霧：開頭燈、時速 40 以下');}
+ if(lv.rainAt){for(let d=0;d<=120;d+=6)if(lv.rainAt(c.s+d)>.3){capAt(d-6,40/KMH,'陣雨：時速 40 左右，車距 3 秒以上');break;}}
+ for(const G of lv.etc||[]){const ds=G.s-front;if(ds>-1.5&&ds<170)capAt(ds-3,17/KMH,'ETC 柵欄：時速 20 以下，柵欄打開再過');}
+ if(lv.tunnel){const ds=lv.tunnel.s1-c.s;if(ds>-60&&ds<220)capAt(ds-30,38/KMH,'隧道出口可能結冰：出口前就把速度降下來');}
+ if(lv.key==='okinawa'){if(c.s>lv.PARK[0]-45&&c.s<lv.PARK[1]+12){laneD=.85;capAt(lv.PARK[0]-45-c.s,24/KMH,'路邊停車：放慢、往路中間一點');}
+  const p=npc.ok1;if(p&&p.d<3.4&&p.s>front-1&&p.s-front<40)stopAt(p.s-3,'有人站在車道邊：先停車讓他');}
+ if(lv.CW){const ids=lv.key==='gifu'?['gf1','gf2']:['ky1','ky2'];const any=ids.some(id=>{const p=npc[id];return p&&p.ph!=='done'&&(p.ph==='walk'||front>lv.CW-80);});
+  if(any&&front<lv.CW+.2)stopAt(lv.CW-2.6,'斑馬線有行人：停在線前讓行人先過');}
+ if(lv.obstacle&&(lv.obstacle.trigger===0||st.trig)){const o=lv.obstacle,D=o.s-c.s-(4.4+3);if(D>-3&&D<200){const a=Math.sqrt(2*.6*muNow*G*Math.max(D,0));if(a<cap){cap=a;say='前車停著：提早、輕輕地煞，停在後面留 3 公尺';}}}
+ let thr=r.thr,brk=r.brk;
+ if(lv.v19v){const tgt=Math.min(vt,cap),err=c.speed-tgt;thr=0;brk=0;if(err>.3)brk=clamp(err*.28,.06,.85);else if(err<-.3){thr=clamp(-err*.16,.04,lv.MERGE&&c.s>lv.MERGE-300&&c.s<lv.MERGE?.6:.38);if(c.trcOn||c.spin)thr*=.4;}
+  if(sim.hold){thr=0;brk=0;}if(brk>0&&!say&&why)say=why;}
+ else{const err=c.speed-cap;if(err>.25){thr=0;brk=Math.max(brk,clamp(err*.3,.08,.85));}else if(err>-.3)thr=Math.min(thr,.04);}
+ if(cap<.05&&c.speed<.5){thr=0;brk=Math.max(brk,.25);}if(c.speed*KMH<1.2&&c.gear!=='R')brk=Math.min(brk,.28);   // >0.3 held at a standstill would engage R
+ let steer=r.steer;if(laneD!==LANE){const look=7+Math.max(c.u,0)*.7,a=posAt(Math.min(c.s+look,totalLen-1),laneD),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);steer=clamp(ang*2.2+(c.speed>4?c.beta*2.5:0),-1,1);}
+ if(say&&(brk>0||cap<c.speed+.5))guide.say=say;
+ return Object.assign({},r,{thr,brk,steer});}
+{const _c=visCoachLv;visCoachLv=function(r,lv){if(lv.visLv==='trip')return v19Coach(r,lv);return _c(r,lv);};}
+/* evaluate (grade A/B/C; X = accident, from the framework) */
+function v19Eval(lv,st,parts){const v=GRU.v.length,lines=[],SS=[['事故','0']];let A=v===0,B=v<=2;
+ for(const p of parts){const r=p(st);if(!r)continue;if(r.line)lines.push(r.line);if(r.stat)SS.push(r.stat);if(r.a===false)A=false;if(r.b===false)B=false;}
+ const sum=gameRulesSummary();if(sum)lines.push(sum);lines.push(...gameRulesLines().slice(0,2));SS.push(['交通規則違規',v+' 次'],['用時',(st.t||0).toFixed(0)+' 秒']);
+ if(v&&A)lines.push('有違規就不給 A：日本的交通規則和台灣有幾個地方不一樣。');
+ const g=A?'A':B?'B':'C';return{grade:g,title:lv.name+(g==='A'?'：安全又守規矩':'：抵達'),stats:SS.slice(0,7),lines};}
+const V19E={
+ etc:st=>{const m=st.etcMax||0;return{line:'ETC 柵欄通過最高時速 '+m.toFixed(0)+'。'+(m<=22?'很好，20 以下柵欄來得及打開。':'太快了：柵欄可能不會開，要降到 20 以下。'),stat:['ETC 最高時速',m.toFixed(0)],a:m<=22,b:m<=30};},
+ close:st=>{const t=st.v19close||0;return{line:t<2?'跟車距離保持得不錯。':'跟車過近共 '+t.toFixed(0)+' 秒。'+(v19Sea(L)?'乾燥路至少 2 秒、下雨 3 秒以上。':'雪地至少 4 秒。'),stat:['車距過近',t.toFixed(1)+' 秒'],a:t<3,b:t<10};},
+ ice:st=>{const o=st.iceOverT||0;return{line:'冰面上最高時速 '+(st.iceMax||0).toFixed(0)+'。'+(o<1?'冰上速度控制得好。':'冰上超過 30 共 '+o.toFixed(1)+' 秒：上冰前就要減完速。'),stat:['冰上最高時速',(st.iceMax||0).toFixed(0)],a:o<1,b:o<4};},
+ bgear:st=>{if(!(st.dT>4))return null;const r=(st.bT||0)/st.dT;return{line:'下坡時 B 檔使用率 '+Math.round(r*100)+'%。'+(r>=.5?'很好，引擎幫你拖住了車速。':'太低了：長下坡一路踩煞車，煞車會過熱（雪地還會鎖死）。'),stat:['下坡 B 檔',Math.round(r*100)+'%'],a:r>=.5};},
+ ped:st=>{const p=st.pedViol||0;return{line:p?'斑馬線上還有行人時你就開過去了（'+p+' 次）。行人在斑馬線上或正要過，車子一定要停。':'斑馬線有人時都停下來讓了，很好。',stat:['沒讓行人',p+' 次'],a:!p,b:!p};}};
+Object.assign(V19E,{
+ merge:st=>{const m=st.mergeV??0;return{line:'匯入主線時速 '+m.toFixed(0)+'。'+(m>=60?'和主線車流差不多，很好。':'太慢了：在加速車道上就要加速到主線的速度（約 70～80）再匯入，主線車才不用煞車。'),stat:['匯入時速',m.toFixed(0)],a:m>=60,b:m>=40};},
+ rain:st=>{const m=st.rainMax||0,c=st.rainClose||0;return{line:'陣雨中最高時速 '+m.toFixed(0)+'，車距不足 3 秒共 '+c.toFixed(1)+' 秒。'+(m<=50&&c<2?'下雨有放慢、拉長車距。':'下雨時路面變滑、看不清楚：時速降到 40 左右，車距 3 秒以上，開頭燈和雨刷。'),stat:['陣雨最高時速',m.toFixed(0)],a:m<=50&&c<2};},
+ park:st=>{const m=st.parkMax||0;return{line:'經過路邊停車時時速 '+m.toFixed(0)+'。'+(m<=30?'有放慢、往路中間讓，很好。':'太快了：停著的車旁邊可能有人或突然開車門，放慢到 20～30。'),stat:['經過停車時速',m.toFixed(0)],a:m<=30};},
+ bliz:st=>{const m=st.blizMax||0;return{line:'地吹雪區段最高時速 '+m.toFixed(0)+'。'+(m<=35?'有降到 30 左右，很好。':'太快了：看不到路時降到 30 以下，盯著上方的紅白箭頭（矢羽根）。'),stat:['地吹雪最高時速',m.toFixed(0)],a:m<=35,b:m<=45};},
+ tun:st=>{const m=st.tunV??0;return{line:'出隧道時速 '+m.toFixed(0)+'。'+(m<=45?'出口前就減速，很好：出口的冰雪在光線突然變亮時最難看清楚。':'太快了：長隧道出口常結冰，又會突然變亮，出口前就要降速。'),stat:['出隧道時速',m.toFixed(0)],a:m<=45,b:m<=60};},
+ curve:st=>{const o=st.overT||0;return{line:o<1.5?'山路彎道速度控制得好。':'彎道時速超過 45 共 '+o.toFixed(1)+' 秒：彎前直線就減速，彎裡不煞車。',stat:['彎道超速',o.toFixed(1)+' 秒'],a:o<1.5};},
+ fog:st=>{if(!L||!L._fog)return null;const m=st.fogMax||0;return{line:'霧中最高時速 '+m.toFixed(0)+'。'+(m<=40?'有放慢，很好。':'霧裡看不到彎道：時速 40 以下、開頭燈。'),stat:['霧中最高時速',m.toFixed(0)],a:m<=40};}});
+/* ---------- 建造掛勾：路線幾何之後（gameRouteBuild 之後、VIS 路邊之前）＋ 最外層的收尾（VIS 路邊、NPC 都建好之後） ---------- */
+// wall: guard rail instead of a snow bank on summer / autumn routes and inside the tunnel
+function v19Wall(s,d){const lv=L;if(lv.hw){const g=gameWall(s,d);if(g!=null)return g;}if(s<0||s>totalLen||inCrossing(s))return null;
+ const tun=lv.tunnel&&s>lv.tunnel.s0-2&&s<lv.tunnel.s1+2;if(!v19Sea(lv)&&!tun)return null;const ad=Math.abs(d),lim=inBridge(s)?3.8:BANK;if(ad<=lim)return false;
+ WA.ax=0;WA.sgn=d>0?1:-1;WA.p=ad-lim;WA.kind='rail';return true;}
+// terrain height of the rebuilt grid at (s, d) (for re-seating trees)
+function v19TerrAt(lv,s,d){const r=clamp(Math.round(s),0,pts.length-1),side=d>=0?1:-1,kind=lv.land(r,side),P=V19_PROF[kind]||V19_PROF.grass,off=side<0?gameOff(lv,r):0,ad=Math.abs(d)-off;
+ const si=side>0?0:1,seed=lv.key.length*131+7;let pd=0,ph=0;for(let c=0;c<P.D.length;c++){let h=P.H[c];if(c>=3&&kind!=='urban'&&kind!=='coast')h+=(vnoise(r*.035,c*.7+si*9,seed)-.5)*(c>=7?3:.4);if(inCrossing(r)&&P.D[c]<40)h=c===0?.03:0;
+  if(P.D[c]>=ad)return pts[r].y+(c===0?h:lerp(ph,h,(ad-pd)/Math.max(P.D[c]-pd,1e-3)));pd=P.D[c];ph=h;}return pts[r].y+ph;}
+function v19Reseat(lv){const M=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0),Q=new THREE.Quaternion(),S=new THREE.Vector3();const sea=lv.sea;
+ const coarse=[];for(let i=0;i<pts.length;i+=10)coarse.push(i);
+ const near=(x,z)=>{let b=0,bd=1e18;for(const i of coarse){const q=pts[i],dd=(q.x-x)**2+(q.z-z)**2;if(dd<bd){bd=dd;b=i;}}return locate(x,z,b);};
+ for(const im of treeIMs){let ch=false;for(let i=0;i<im.instanceMatrix.count;i++){im.getMatrixAt(i,M);M.decompose(P,Q,S);if(S.x===0)continue;const lc=near(P.x,P.z);
+   let y=v19TerrAt(lv,lc.s,lc.d)-.12;if(sea&&lc.d>0&&y<sea.y+.35&&lv.land(lc.s,1)==='coast'){im.setMatrixAt(i,Z);ch=true;continue;}
+   if(Math.abs(lc.d)<5.2){im.setMatrixAt(i,Z);ch=true;continue;}P.y=y;M.compose(P,Q,S);im.setMatrixAt(i,M);ch=true;}if(ch){im.instanceMatrix.needsUpdate=true;}}}
+function v19Build(lv){const sea=v19Sea(lv);
+ if(sea){v19Terrain(lv);v19RoadEdges(lv);
+  for(const o of world.children.slice())if(o.isInstancedMesh&&o.material===MAT.white){world.remove(o);o.geometry.dispose();o.dispose();}   // red / white snow poles
+  v19Rails(lv);v19Reseat(lv);}
+ v19Ground(lv);lv.gameWall=(sea||lv.tunnel)?v19Wall:lv.gameWall;
+ for(const G of lv.etc||[])v19EtcBuild(lv,G);
+ if(lv.tunnel)v19TunnelBuild(lv);
+ if(lv.sea)v19SeaBuild(lv);
+ if(lv.gassho)v19GasshoBuild(lv);
+ if(lv.fences)v19FenceBuild(lv);
+ if(lv.farHills)v19FarHills(lv);
+ if(lv.vents)v19SteamBuild(lv);
+ if(lv.v19extra)lv.v19extra(lv);
+ if(lv.CW){const Z=[];for(let d=-3.25;d<3.3;d+=.9){const a=posAt(lv.CW,d),b=posAt(lv.CW,d+.45),c=posAt(lv.CW+4,d),e=posAt(lv.CW+4,d+.45);for(const q of[a,c,b,b,c,e])Z.push(q.x,q.y+.04,q.z);}
+  const zg=new THREE.BufferGeometry();zg.setAttribute('position',new THREE.Float32BufferAttribute(Z,3));zg.computeVertexNormals();const zm=new THREE.Mesh(zg,VIS3_MAT.zebra);zm.renderOrder=3;world.add(zm);}
+ if(lv.lot){const[s0,s1,d0,d1]=lv.lot,P=[],C=[],col=sea?[.36,.36,.37]:[.84,.86,.9];for(let s=s0;s<s1;s+=4){const a=posAt(s,d0),b=posAt(s,d1),c=posAt(s+4,d0),e=posAt(s+4,d1),y=a.y+.05;
+   for(const q of[a,c,b,b,c,e]){P.push(q.x,y,q.z);C.push(...col);}if(Math.round(s)%8===0){const m0=posAt(s,d0+3),m1=posAt(s,d1-3),m2=posAt(s+.15,d0+3),m3=posAt(s+.15,d1-3);for(const q of[m0,m2,m1,m1,m2,m3]){P.push(q.x,y+.01,q.z);C.push(.9,.9,.88);}}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeVertexNormals();
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));world.add(m);}
+ v19YufuPlace(lv);}
+{const _grb=gameRouteBuild;gameRouteBuild=function(lv){const r=_grb(lv);if(lv.v19){const mr=Math.random;Math.random=visR;try{v19Build(lv);}catch(e){__elog(e,'v19 build');console.error(e);}finally{Math.random=mr;}}return r;};}
+// after everything (VIS roadside / NPC): de-snow shared bits on summer / autumn routes, town blocks, hide props on the side roads of the right turn
+function v19Desnow(geo,to){const ca=geo&&geo.attributes.color;if(!ca)return;const a=ca.array;for(let i=0;i<a.length;i+=3)if(a[i]>.88&&a[i+1]>.9&&a[i+2]>.92&&a[i+2]>=a[i]){a[i]=to[0];a[i+1]=to[1];a[i+2]=to[2];}ca.needsUpdate=true;}
+function v19Post(lv){if(!lv||!lv.v19){V19_YUFU.visible=false;return;}const sea=v19Sea(lv);
+ if(sea){for(const o of world.children){if(o.isMesh&&o.material===visSiteMat&&!o.userData.v19d){o.userData.v19d=1;v19Desnow(o.geometry,[.42,.44,.46]);}
+   if(o.isGroup&&o.children.length>=3&&o.children[0].isMesh&&o.children[0].material.vertexColors&&o.children[1].material&&o.children[1].material.map){const g=o.children[0].geometry;if(!g.userData.v19d){g.userData.v19d=1;v19Desnow(g,[.6,.63,.66]);}}}
+  if(VISL.im&&VISL.im.parent===world&&!VISL.im.userData.v19d){const g=VISL.im.geometry.clone();g.userData={};v19Desnow(g,[.55,.58,.6]);VISL.im.geometry=g;VISL.im.userData.v19d=1;}
+  if(lv.urban&&lv.cityBlocks){const urban=[];for(const[a,b]of lv.urban){let s=a;for(const sp of GRU.spots){if(!sp.R)continue;const x0=sp.s-25,x1=sp.s+sp.len+30;if(x1<s||x0>b)continue;if(x0>s)urban.push([s,x0]);s=Math.max(s,x1);}if(s<b)urban.push([s,b]);}
+   const n0=world.children.length;visCityBuildings({urban,crossings:lv.crossings||[],BUS:-1e9});for(const o of world.children.slice(n0))if(o.material===VIS3_ROOF&&lv.roofCol){o.material=new THREE.MeshLambertMaterial({color:lv.roofCol,side:THREE.DoubleSide});}}}
+ // props on the cross roads of a right turn (lamps, signs, trees, shops) → hidden
+ const turns=GRU.spots.filter(sp=>sp.k==='rturn');if(turns.length){const M=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);
+  const onRoad=(x,z)=>{for(const sp of turns){const h=pts[Math.min(Math.round(sp.s),pts.length-1)].h,B=posAt(sp.s,0),[xi,la]=gameRel(B,h,x,z);if(xi>sp.R-6&&xi<sp.R+96&&Math.abs(la)<6.5)return true;if(Math.abs(xi-sp.R)<6.5&&la>2&&la<62)return true;}return false;};
+  const win=new Set();for(const w of VIS2.win){win.add(w.o);if(w.o.userData.v19)continue;for(let k=0;k<w.n;k++){const x=w.MS[k*16+12],z=w.MS[k*16+14];if((x||z)&&onRoad(x,z))w.MS.fill(0,k*16,k*16+16);}}VIS2.lastWinS=-1e9;
+  world.traverse(o=>{if(o.userData&&o.userData.g8)return;if(o.isInstancedMesh&&!o.userData.v19&&!win.has(o)){let ch=false;for(let i=0;i<o.instanceMatrix.count;i++){o.getMatrixAt(i,M);P.setFromMatrixPosition(M);if(P.lengthSq()>0&&onRoad(P.x,P.z)){o.setMatrixAt(i,Z);ch=true;}}if(ch)o.instanceMatrix.needsUpdate=true;}});}
+ v19MergeG8();v19Rechunk();visTreesCollect();}
+// terrain / road strips: join neighbouring 64 m chunks (same material, shared vertex buffer) into ~190 m chunks — fewer draw calls, same triangles
+function v19Rechunk(){const bx=new THREE.Box3(),v=new THREE.Vector3();for(const g of world.children){if(!g.isGroup||g.children.length<3)continue;const m0=g.children[0].material;
+  if(!(m0===MAT.terrain||m0===MAT.road||m0===MAT.roadGloss||m0===MAT.roadWet))continue;const kids=g.children.slice(),A=kids[0].geometry.attributes;if(!kids.every(k=>k.isMesh&&k.geometry.attributes.position===A.position))continue;
+  const out=[];let cur=null;for(const k of kids){if(cur&&cur.m===k.material&&cur.list.length<3)cur.list.push(k);else{cur={m:k.material,list:[k]};out.push(cur);}}
+  if(out.length===kids.length)continue;const P=A.position.array;
+  for(const c of out){if(c.list.length<2)continue;const idx=[];for(const k of c.list)idx.push(...k.geometry.index.array);const ng=new THREE.BufferGeometry();for(const n in A)ng.setAttribute(n,A[n]);
+   const ia=new (P.length/3>65535?Uint32Array:Uint16Array)(idx);ng.setIndex(new THREE.BufferAttribute(ia,1));bx.makeEmpty();for(const k of c.list){const b=k.geometry.boundingBox;if(b)bx.union(b);else{k.geometry.computeBoundingBox();bx.union(k.geometry.boundingBox);}}
+   ng.boundingBox=bx.clone();ng.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());const nm=new THREE.Mesh(ng,c.m);nm.receiveShadow=c.list[0].receiveShadow;nm.renderOrder=c.list[0].renderOrder;
+   const at=g.children.indexOf(c.list[0]);for(const k of c.list){g.remove(k);k.geometry.index=null;}g.children.splice(at,0,nm);nm.parent=g;}}}
+// the rule spots' static planes (cross-road asphalt, lane marks, stop line): one mesh per material (draw calls)
+function v19MergeG8(){world.updateMatrixWorld(true);for(const g of world.children){if(!g.isGroup||!g.userData.g8)continue;const by=new Map();
+  for(const o of g.children){if(!o.isMesh||o.isInstancedMesh||!o.geometry||o.geometry.type!=='PlaneGeometry'||GRU.gates.some(q=>q.piv===o)||GRU.lamps.some(l=>l.m===o))continue;const k=o.material;if(!by.has(k))by.set(k,[]);by.get(k).push(o);}
+  for(const[m,list]of by){if(list.length<2)continue;const parts=list.map(o=>{const q=o.geometry.clone();q.applyMatrix4(o.matrixWorld);return q;});const mg=mergeGeo(parts);parts.forEach(q=>q.dispose());
+   for(const o of list){g.remove(o);o.geometry.dispose();}const mm=new THREE.Mesh(mg,m);mm.renderOrder=list[0].renderOrder;g.add(mm);}}}
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw(lv);try{const mr=Math.random;Math.random=visR;try{v19Post(lv);}finally{Math.random=mr;}}catch(e){__elog(e,'v19 post');console.error(e);}return r;};});
+/* ---------- 每幀：季節天色、陣雨、隧道明暗、蒸氣、海面、ETC 柵欄 ---------- */
+const V19_SAVE={on:false,hc:new THREE.Color(),hg:new THREE.Color()},_v19c=new THREE.Color();
+const V19_OV=(()=>{const d=document.createElement('div');d.id='v19adapt';d.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:0;background:#000;z-index:1';const cv=renderer.domElement;if(cv.parentNode)cv.parentNode.insertBefore(d,cv.nextSibling);return d;})();
+function v19Frame(P){const lv=L,on=!!(lv&&lv.v19&&world&&state!=='menu');V19.sea.value=on?v19SeaN(lv):0;
+ if(!on){V19_RAIN.visible=false;if(V19.adapt>0){V19.adapt=0;V19_OV.style.opacity=0;}return;}
+ const S=V19_SAVE;S.on=true;S.hc.copy(hemi.color);S.hg.copy(hemi.groundColor);const sea=v19SeaN(lv),dt=VIS.dt||1/60,camS=clamp(sim.s-(VIEW.cockpit?0:5.5),0,totalLen),day=P.key==='day';
+ if(sea){scene.fog.color.multiply(_v19c.setRGB(.93,.99,1.05));if(day){scene.fog.color.lerp(_v19c.setHex(sea===1?0xc4d8e8:0xd2d8dc),.55);visDome.material.uniforms.top.value.lerp(_v19c.setHex(sea===1?0x2f6bb8:0x4b78ad),.6);}
+  scene.background.copy(scene.fog.color);hemi.groundColor.setHex(sea===1?0x56603c:0x5e5440);sun.intensity*=1.05;hemi.intensity*=.9;}
+ // rain cell (Okinawa): darker, greyer, streaks
+ const rk=lv.rainAt?lv.rainAt(camS):0;V19.rain+=(rk-V19.rain)*clamp(dt*1.5,0,1);const R=V19.rain;
+ V19_RAIN.visible=R>.02&&QL.lvl<4;if(R>.001){scene.fog.color.lerp(_v19c.setRGB(.62,.66,.7).multiplyScalar(day?1:.5),.6*R);scene.background.copy(scene.fog.color);sun.intensity*=1-.65*R;hemi.intensity*=1-.25*R;
+  visDome.material.uniforms.top.value.lerp(_v19c.setRGB(.5,.55,.6),.7*R);const u=V19_RAIN.material.uniforms;u.t.value=VIS.t;u.cam.value.copy(camera.position);u.k.value=R*(QL.lvl>=2?.7:1);u.px.value=renderer.domElement.height*.55;u.b.value=Math.max(P.flake||1,.3);}
+ // tunnel: dark inside (lamps light the tube), black flash entering, white flash leaving
+ let tin=0;if(lv.tunnel){const t0=lv.tunnel.s0,t1=lv.tunnel.s1;tin=clamp((camS-t0)/14,0,1)*clamp((t1-camS)/14,0,1);
+  if(tin>0){sun.intensity*=1-.85*tin;hemi.intensity*=1-.45*tin;hemi.color.lerp(_v19c.setRGB(1,.8,.56),.55*tin);hemi.groundColor.lerp(_v19c.setRGB(.5,.42,.32),.6*tin);}
+  if(V19.glare){V19.glare.visible=tin>.05;V19.glare.material.opacity=tin*clamp(1.15-(t1-camS)/450,.35,1)*.95;}
+  if(V19.lastTin<.5&&tin>=.5&&state==='run'){V19.adapt=.6;V19_OV.style.background='#000';}else if(V19.lastTin>=.5&&tin<.5&&camS>t1-20&&state==='run'){V19.adapt=.8;V19_OV.style.background='#fff';}}
+ V19.lastTin=tin;V19.tin=tin;if(V19.adapt>0){V19.adapt=Math.max(0,V19.adapt-dt*(V19_OV.style.background==='rgb(255, 255, 255)'?.75:1.2));V19_OV.style.opacity=V19.adapt.toFixed(3);}
+ if(V19.steam&&V19.steam.parent){const u=V19_STEAM_MAT.uniforms;u.t.value=VIS.t;u.px.value=renderer.domElement.height*.5;u.fogD.value=scene.fog.density;u.fogC.value.copy(scene.fog.color);u.lit.value=P.key==='night'?.3:P.key==='day'?1:.7;}
+ if(lv.sea)V19_SEA_N.offset.set((VIS.t*.004)%1,(VIS.t*.009)%1);
+ const st=lv._st||{};for(const G of lv.etc||[]){if(!G.bars)continue;const g=st['etc'+G.s];const open=g&&g.read?clamp((stats.t-g.t0)/.7,0,1):0;for(const b of G.bars)b.rotation.z=-open*1.45;}}
+{const _wf=visWeatherFrame;visWeatherFrame=function(P){_wf(P);try{v19Frame(P);}catch(e){if(VIS.err++<3)console.error('[VIS] v19',e);__elog(e,'v19Frame');}};}
+// per-instance species (vtp) must keep its order: the v19 instanced extras stay out of the small-object windowing
+{const _ws=visWindowSetup;visWindowSetup=function(lv){const keep=[];if(world)for(const o of world.children)if(o.isInstancedMesh&&o.userData.v19){keep.push([o,o.count]);o.count=0;}try{return _ws(lv);}finally{for(const[o,n]of keep)o.count=n;}};}
+{const _wr=visWeatherRestore;visWeatherRestore=function(){_wr();const S=V19_SAVE;if(S.on){S.on=false;hemi.color.copy(S.hc);hemi.groundColor.copy(S.hg);}};}
+{const _f3=visFrame3;visFrame3=function(dt,P){_f3(dt,P);if(L&&L.v19&&v19Sea(L)){VIS_SPK.spK.value=0;VIS_SPK.vsNzK.value=0;}};}
+{const _pu=visPuffUpdate;visPuffUpdate=function(dt,wk,wx,wz,noEmit){return _pu(dt,wk,wx,wz,noEmit||!!(L&&L.v19&&v19Sea(L)));};}
+{const _ck=visCkSnow;visCkSnow=function(){if(L&&L.v19&&V19.rain>.15)return 1.4*V19.rain;return _ck();};}
+/* ---------- 簡報：輪胎（夏／秋路線）、天氣（九州：可選山區霧） ---------- */
+function v19BriefExtra(lv){let el=$('v19Opt');const td=$('gmTod');if(!el){el=document.createElement('section');el.className='panel';el.id='v19Opt';if(td&&td.parentNode)td.parentNode.insertBefore(el,td.nextSibling);else return;}
+ const sea=v19Sea(lv);el.hidden=!(lv&&lv.v19&&(sea||lv.fogOpt));if(el.hidden)return;let h='';
+ if(sea)h+='<h2>輪胎</h2><div class="seg" id="v19Tire"><button data-v="summer" aria-pressed="'+(settings.tires!=='stud')+'">夏季胎</button><button data-v="stud" aria-pressed="'+(settings.tires==='stud')+'">雪胎</button></div><p class="fine">'+(lv.season==='summer'?'夏天的沖繩用夏季胎。':'秋天的九州平地與高速公路用夏季胎即可（山區 12 月後才可能結冰）。')+'摩擦係數用同一張表，只是換胎。</p>';
+ if(lv.fogOpt)h+='<h2 style="margin-top:12px">天氣</h2><div class="seg" id="v19Fog"><button data-v="0" aria-pressed="'+!lv._fog+'">晴</button><button data-v="1" aria-pressed="'+!!lv._fog+'">山區有霧</button></div><p class="fine">由布岳山麓的山路常在早上起霧：能見度只剩幾十公尺。</p>';
+ el.innerHTML=h;const ts=$('v19Tire');if(ts)ts.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.tires=b.dataset.v;lv._tire=b.dataset.v;v19TireSync();v19BriefExtra(lv);});
+ const fs=$('v19Fog');if(fs)fs.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lv._fog=b.dataset.v==='1';lv.fogZones=lv._fog?lv.fogDef:[];v19BriefExtra(lv);});}
+/* ---------- 四條路線（microtask：ROUTE_COMMON 等遊戲同事的定義都已就緒；push 到 LEVELS 最後面） ---------- */
+const V19_NOTE='（路線為代表性片段，經示意壓縮，不代表該路段實況。）';
+const V19_Q=Math.PI/2;
+function v19Lv(o){const lv=Object.assign({},ROUTE_COMMON,{v19:true,visLv:'trip',group:'trip',
+ tick(L0,st,c,dt){gameRouteTick(L0,st,c,dt);return visLvTick(L0,st,c,dt);},
+ evaluate(st){return v19Eval(this,st,this.evalParts||[]);}},o);lv.scene=o.scene+V19_NOTE;return lv;}
+function v19Routes(){
+ const ss=CM.ss;
+ /* 1) 沖繩：那霸機場 → 美麗海（夏） */
+ const OKINAWA=v19Lv({key:'okinawa',name:'那霸機場 → 美麗海',tag:'路線 · 沖繩',cardN:'O',region:'okinawa',season:'summer',tod:'day',weather:'clear',
+  short:'夏天的沖繩：市區右轉讓直行、ETC 柵欄 20、高速公路匯入匯出、國道 58 號海邊、午後陣雨、路邊臨停的觀光租車。',
+  segs:[{len:180},{len:120,r:-500},{len:120},{len:14,r:-14/V19_Q},{len:126},{len:100,r:180},{len:140},{len:300},{len:300,r:1200},{len:300},{len:250,r:-1000},{len:200},
+        {len:100,r:-150},{len:80},{len:90,r:220},{len:380},{len:200,r:-900},{len:300},{len:150,r:-600},{len:220}],
+  hw:[[560,2320]],surf:ranges([[2620,3260,'wet']],'dry'),grade:s=>(s>=560&&s<660)?0.04:(s>=2150&&s<2250)?-0.04:0,shade:[],
+  startS:8,finishS:3620,parkS:3600,MERGE:980,PARK:[2503,2512.5],urban:[[0,520],[3480,3670]],cityBlocks:true,roofCol:0xd9d6cf,
+  etc:[{s:720},{s:2290}],fogZones:[{s0:2650,s1:3150,d:0.022}],rainAt:s=>clamp((s-2650)/80,0,1)*clamp((3150-s)/80,0,1),
+  gpY:-6,gpCol:0x5f7a3e,sea:{s0:1400,y:-2.3,near:s=>s<2380?lerp(430,40,ss(1400,2380,s)):s>3440?lerp(26,57,ss(3440,3490,s)):26},lot:[3560,3640,8,36],
+  land:(s,side)=>s<540||s>=3480?'urban':s<2420?(side>0&&s>950&&s<1350?'cut':s>1700&&s<2000&&side<0?'field':'grass'):side>0?'coast':s<2900?'field':s<3350?'cut':'grass',
+  v19v:s=>s<540?36:s<700?36:s<2140?76:s<2330?36:s<3480?46:28,
+  signs:[{s:610,sym:'slow',plate:'ETC 減速',say:'前方 ETC 柵欄：開始減速到 20'},{s:2560,sym:'slip',plate:'スリップ注意',say:'路標：雨天路滑，前方常有午後陣雨'}],
+  boards:[{s:1000,lines:['沖縄自動車道','80 km/h'],say:'高速公路速限 80：走左側車道，車距 2 秒以上（下雨 3 秒以上）'},{s:1880,lines:['許田 IC','出口 左側'],say:'前方許田 IC 出口：先打左方向燈，進減速車道再減速'}],
+  zones:[{s:0,name:'那霸機場 → 市區',say:'沖繩一樣靠左行駛。市區速限 40；路口右轉要先讓對向直行車過完'},
+         {s:600,name:'那霸 IC：ETC 柵欄',say:'上沖繩自動車道：ETC 車道時速 20 以下，看到柵欄打開才通過'},
+         {s:760,name:'沖繩自動車道（匯入）',say:'加速車道上把速度加到 70～80，看右後照鏡、打方向燈，找空檔匯入'},
+         {s:2100,name:'許田 IC：下交流道',say:'出口：打左方向燈，在減速車道上減速；ETC 柵欄 20 以下'},
+         {s:2330,name:'國道 58 號（海邊）',say:'國道 58 號：速限 50。路邊常有觀光租車臨停（車牌「わ」「れ」），經過時放慢、留側向距離'},
+         {s:2640,name:'午後陣雨',say:'陣雨：路面突然變濕、看不清楚。開頭燈和雨刷，時速 40 左右，車距 3 秒以上'},
+         {s:3460,name:'抵達美麗海',say:'快到了：前方左側是停車場，提早減速'}],
+  rulesKeepLeft:true,rulesFirstS:12,rulesFirstSay:'沖繩也是靠左行駛：開在中央線左邊的車道',
+  rules:[{k:'limit',s:20,v:40},{k:'rturn',s:420},{k:'limit',s:830,v:80},{k:'limit',s:2160,v:40},{k:'limit',s:2345,v:50}],
+  scene:'夏天從那霸機場租車開到美麗海：那霸市區路口右轉、那霸 IC 的 ETC 柵欄、沖繩自動車道的匯入與許田 IC 下交流道，接國道 58 號沿著海邊往北（椰子樹、扶桑花、甘蔗田）。午後可能遇到短暫陣雨；路邊常有臨停拍照的觀光租車。完全沒有雪：預設夏季胎、乾燥柏油，陣雨時路面變濕。',
+  tips:['沖繩一樣靠左行駛；路口右轉（＝台灣的左轉）先讓對向直行車過完。','ETC 柵欄：時速 20 以下，看到柵欄打開才通過；萬一沒開就停車，不要倒車。','高速公路匯入：在加速車道上加速到主線速度（約 70～80），看右後照鏡、打方向燈再匯入。','下交流道：先打方向燈，在減速車道上減速。','陣雨：開頭燈和雨刷、時速 40 左右，車距 3 秒以上。','路邊停著的觀光租車（車牌「わ」「れ」）：可能突然開車門或起步，放慢、往路中間一點。','速限：一般道路 40～60（依標誌），高速公路 80。'],
+  goal:'安全抵達停車場、沒有違規。ETC 柵欄 20 以下、匯入時速 60 以上、陣雨中不超速且車距 3 秒以上、經過路邊停車 30 以下是 A。',
+  evalParts:[V19E.etc,V19E.merge,V19E.rain,V19E.park,V19E.close],
+  v19extra(lv){const R=rng(7341),tr=[],cr=[];
+   const palm=(s,d,sc)=>{const p=posAt(s,d);tr.push({x:p.x,y:v19TerrAt(lv,s,d)-.1,z:p.z,sc:sc||1,sy:1+R()*.15,tint:.5+R()*.12,sp:14,h:R(),ry:R()*6.3});};
+   for(let s=30;s<520;s+=24)for(const sd of[1,-1]){if(s>395&&s<460)continue;palm(s+R()*4,sd*5.6,.9+R()*.2);}
+   for(let s=2440;s<3470;s+=19+R()*10){if(Math.abs(s-2508)<20)continue;palm(s,6.8+R()*2.5,.9+R()*.25);if(R()<.4)palm(s+5,11+R()*6,.8+R()*.3);}
+   for(let s=3490;s<3660;s+=16)palm(s,sd1(s),1);function sd1(s){return(Math.floor(s/16)%2?1:-1)*5.8;}
+   for(const t of tr)cr.push(Object.assign({},t,{tint:.9+R()*.2}));
+   for(let s=2445;s<2900;s+=2.6)for(let d=-11;d>-56;d-=3.1){const p=posAt(s+(R()-.5)*1.6,d+(R()-.5)*1.4);cr.push({x:p.x,y:v19TerrAt(lv,s,d)-.05,z:p.z,sc:.9+R()*.3,sy:1,tint:.85+R()*.25,sp:23,h:R(),ry:R()*6.3});}
+   for(const[a,b,d]of[[30,395,4.7],[30,395,-4.7],[460,520,4.7],[3490,3660,4.6]])for(let s=a;s<b;s+=2.2){const p=posAt(s,d);cr.push({x:p.x,y:p.y+.15,z:p.z,sc:.8+R()*.35,sy:.8+R()*.3,tint:.9+R()*.15,sp:25,h:R(),ry:R()*6.3});}
+   for(let s=2440;s<3470;s+=3.4){if(Math.abs(s-2508)<14||R()<.35)continue;const p=posAt(s,5.6);cr.push({x:p.x,y:p.y+.15,z:p.z,sc:.75+R()*.3,sy:.8+R()*.3,tint:.9+R()*.15,sp:25,h:R(),ry:R()*6.3});}
+   v19Inst(BIRCH_TRUNK,MAT.birch,tr);v19Inst(BIRCH_CROWN,MAT.twig,cr);}});
+ /* 2) 北海道：旭川 → 美瑛・富良野（冬） */
+ const BIEI=v19Lv({key:'biei',name:'旭川 → 美瑛・富良野',tag:'路線 · 北海道',cardN:'B',region:'biei',season:'winter',tod:'dusk',arrows:true,blizz:true,
+  short:'雪原與丘陵（拼布之路）、防雪柵與矢羽根、長直線下坡、地吹雪、鹿，下午 4 點多就天黑。',
+  segs:[{len:300},{len:200,r:-1200},{len:500},{len:150,r:800},{len:600},{len:150,r:-700},{len:700},{len:200,r:900},{len:600}],
+  crossings:[3050],shade:[[300,380],[1380,1480]],surf:ranges([[3010,3051,'mirror'],[1380,1480,'ice'],[2000,2500,'fresh'],[300,380,'ice']],'snow'),
+  grade:s=>(s>=1150&&s<1480)?-0.06:(s>=1480&&s<1750)?0.045:0,obstacle:{s:3044.5,d:LANE,trigger:0,kind:'car'},startS:8,finishS:3370,parkS:3350,
+  fogZones:[{s0:2000,s1:2500,d:0.05}],deer:{s:760},urban:[[2860,3400]],farHills:true,fences:[[520,1000,11.5],[1900,2600,11.5],[2050,2550,-12]],lot:[3330,3395,8,34],
+  signs:[{s:680,sym:'deer',plate:'動物注意',say:'路標「動物注意」：エゾシカ出沒，放慢、看兩側'},{s:1080,sym:'down',plate:'下り坂 6%',say:'前方長直線下坡：坡頂前換 B 檔，坡底背陰處結冰'},
+         {s:1930,sym:'slip',plate:'地吹雪注意',say:'前方地吹雪區段：降到 30 以下，看矢羽根'},{s:2960,sym:'slip',plate:'交差点 凍結注意',say:'前方路口鏡面冰，有車在等紅燈'}],
+  zones:[{s:0,name:'旭川 → 國道 237 號',say:'北海道的國道：單向一車道、路面壓雪。冬天下午 4 點多就天黑，提早開大燈'},
+         {s:500,name:'美瑛：拼布之丘',say:'開闊的丘陵和防雪柵：風大時地上的雪會被吹起來。這一帶常有エゾシカ'},
+         {s:1150,name:'長直線下坡',say:'長直線下坡：看得很遠、容易越開越快。換 B 檔，坡底背陰處結冰'},
+         {s:1900,name:'地吹雪區段',say:'地吹雪：強風捲起地上的雪，能見度突然變差。降到 30 以下，盯著上方的紅白箭頭（矢羽根），不要停在車道上'},
+         {s:2850,name:'富良野市區',say:'市區路口停止線前是鏡面冰：等紅燈的車後面最容易追撞，提早、輕輕地煞'},
+         {s:3300,name:'抵達停車場',say:'快到了：前方左側停車場，慢慢開進去'}],
+  trucks:[{s:2700,kind:'salt'}],rulesKeepLeft:true,rulesFirstS:12,rulesFirstSay:'北海道的國道一樣靠左：開在中央線左邊',rules:[{k:'limit',s:20,v:50},{k:'limit',s:2870,v:40}],
+  scene:'從旭川機場一帶租車，往美瑛・富良野：雪白起伏的丘陵（拼布之路）、防雪柵與路邊上方的紅白箭頭（矢羽根）、看得很遠的長直線下坡、開闊地的地吹雪，以及常出沒的エゾシカ；最後是富良野市區的鏡面冰路口。冬天下午 4 點多就天黑（建議時段：黃昏）。',
+  tips:['冬天北海道下午 4 點多天就黑了：提早開大燈，盡量白天開完。','長直線下坡：坡頂前換 B 檔，看得很遠也不要越開越快；坡底背陰處結冰。','地吹雪：降到 30 以下，盯著上方的紅白箭頭（矢羽根），不要停在車道上。','「動物注意」標誌一帶常有エゾシカ：放慢、看兩側，鹿常成群。','市區路口停止線前是鏡面冰：在壓雪路段就把速度降下來。'],
+  goal:'安全抵達、沒有違規。冰上 ≤30、地吹雪中 ≤35、下坡 B 檔 50% 以上、跟車 4 秒以上是 A。',
+  evalParts:[V19E.ice,V19E.bliz,V19E.bgear,V19E.close]});
+ /* 3) 岐阜：名古屋 → 高山・白川鄉（冬） */
+ const GIFU=v19Lv({key:'gifu',name:'名古屋 → 高山・白川鄉',tag:'路線 · 岐阜',cardN:'G',region:'gifu',season:'winter',tod:'day',
+  short:'東海北陸道的長隧道（隧道內乾、出口結冰）、明暗與路面突變、山區下坡彎道、合掌造聚落的觀光客。',
+  segs:[{len:400},{len:250,r:1000},{len:150},{len:700,r:-2500},{len:200},{len:200,r:800},{len:150},{len:100,r:-160},{len:100},{len:100,r:150},{len:70},{len:100,r:-130},{len:80},{len:100,r:140},{len:200},{len:100,r:-300},{len:380}],
+  hw:[[0,2240]],tunnel:{s0:800,s1:1500},shade:[[1500,1590],[2440,2500]],
+  surf:ranges([[0,300,'dry'],[300,800,'wet'],[800,1500,'dry'],[1500,1590,'ice'],[2440,2500,'ice']],'snow'),
+  grade:s=>s<800?0.01:s<1500?0.012:(s>=2250&&s<2700)?-0.05:0,startS:8,finishS:3340,parkS:3320,CW:3080,urban:[[2950,3380]],noShops:true,lot:[3290,3375,8,36],
+  etc:[{s:2200}],trucks:[{s:1760,kind:'plow'}],
+  gassho:[[2860,26,.1,1],[2905,-30,-.05,1.1],[2950,40,.25,.95],[3010,-26,0,1],[3040,52,.1,1.05],[3120,24,.05,1],[3150,-34,.2,1.1],[3190,42,-.1,.95],[3230,-28,.08,1],[3270,30,.15,1.05],[3300,-46,0,1],[3170,70,.3,1],[3060,-58,.2,1],[2990,-70,.1,1.1]],
+  signs:[{s:700,sym:'slip',plate:'トンネル出口 凍結',say:'路標：前方長隧道，出口可能結冰'},{s:2230,sym:'down',plate:'下り坂 5%',say:'路標：前方下坡，先換 B 檔'},{s:2380,sym:'curveR',plate:'急カーブ 連続',say:'前方連續彎，背陰處結冰'},{s:3000,sym:'xwalk',plate:'横断歩道',say:'路標：前方斑馬線，觀光客多'}],
+  boards:[{s:300,lines:['速度規制','50 km/h'],say:'電光看板「速度規制 50」：山區下雪，高速公路降速限，照看板開'},{s:1680,lines:['冬用タイヤ規制','白川郷 IC'],say:'「冬用タイヤ規制」：這一段要雪胎才能走（取車時確認）'}],
+  zones:[{s:0,name:'東海北陸道（名古屋側）',say:'名古屋出發時路面還是乾的；往北進山區會開始下雪。照電光看板的「速度規制」開'},
+         {s:760,name:'長隧道',say:'進長隧道：開頭燈、不變換車道，跟前車保持距離。隧道裡是乾的，但出口外可能結冰'},
+         {s:1500,name:'隧道出口：明暗與路面突變',say:'出隧道：光線突然變亮、路面突然變成冰雪。出口前就減速，出口附近不要急煞、不要急打方向'},
+         {s:2050,name:'白川郷 IC',say:'下交流道：ETC 柵欄 20 以下；之後是下坡山路，先換 B 檔'},
+         {s:2250,name:'往白川鄉的山路',say:'下坡＋連續彎、背陰處結冰：彎前直線就減速，用 B 檔拖住速度'},
+         {s:2800,name:'白川鄉 合掌造聚落',say:'觀光區：行人多，斑馬線有人就停車。前方左側是觀光停車場'}],
+  rulesKeepLeft:true,rulesFirstS:2230,rulesFirstSay:'下交流道了：一般道路靠左行駛',rules:[{k:'limit',s:20,v:80},{k:'limit',s:320,v:50},{k:'limit',s:2215,v:40},{k:'limit',s:2830,v:30}],
+  scene:'從名古屋租車，走東海北陸道往高山・白川鄉：名古屋附近路面還是乾的，進山區後下雪；長隧道裡乾燥明亮，出口外卻是冰雪，光線和路面一起突變。下白川郷 IC 後是下坡連續彎的山路，最後到合掌造聚落（茅草大斜屋頂、積雪很厚）和觀光停車場。',
+  tips:['隧道：開頭燈、不變換車道；出口前就減速，出口常結冰，光線也會突然變亮。','電光看板「速度規制 50」「冬用タイヤ規制」：照看板開，要雪胎。','ETC 柵欄：時速 20 以下，看到柵欄打開才通過。','下坡山路：先換 B 檔，彎前直線就減速，背陰處結冰。','聚落裡觀光客多，常邊走邊拍照：斑馬線有人就停車。'],
+  goal:'安全抵達觀光停車場、沒有違規。出隧道 ≤45、ETC 20 以下、冰上 ≤30、下坡 B 檔 50% 以上、讓行人是 A。',
+  evalParts:[V19E.tun,V19E.etc,V19E.ice,V19E.bgear,V19E.ped,V19E.close]});
+ /* 4) 九州：福岡 → 由布院・別府（秋） */
+ const KYUSHU=v19Lv({key:'kyushu',name:'福岡 → 由布院・別府',tag:'路線 · 九州',cardN:'Y',region:'kyushu',season:'autumn',tod:'day',weather:'clear',fogOpt:true,
+  short:'九州道／大分道、由布院 IC 的 ETC 柵欄、紅葉與由布岳的彎道山路（可選山區霧）、往別府的長下坡、溫泉街的湯煙與行人。',
+  segs:[{len:350},{len:300,r:-900},{len:350},{len:250,r:700},{len:250},{len:100,r:-170},{len:100},{len:100,r:110},{len:60},{len:100,r:-100},{len:80},{len:110,r:120},{len:80},{len:100,r:-110},{len:170},{len:150,r:400},{len:350},{len:100,r:-500},{len:400}],
+  hw:[[0,1690]],surf:ranges([[1860,1960,'wet'],[2230,2330,'wet']],'dry'),shade:[[1860,1960],[2230,2330]],
+  grade:s=>(s>=1700&&s<2330)?0.035:(s>=2500&&s<2950)?-0.06:0,startS:8,finishS:3460,parkS:3440,CW:3250,urban:[[3020,3500]],cityBlocks:true,roofCol:0x55595e,
+  etc:[{s:1650}],fogDef:[{s0:1820,s1:2420,d:0.045}],fogZones:[],gpCol:0x6a6440,lot:[3420,3495,8,34],yufu:{from:1700,to:2250,rot:.32},
+  vents:[[3100,40,16],[3180,-55,16],[3260,72,18],[3330,-36,14],[3400,90,18],[3150,140,14],[3350,-120,16],[3460,-60,14],[3050,-95,12],[2440,-260,12],[2480,-300,10]],
+  land:(s,side)=>s>=3020?'urban':s<1690?(side>0&&((s>380&&s<640)||(s>1050&&s<1300))?'cut':'grass'):s<1700?'grass':s<2100?(side>0?'cut':'fill'):s<2500?(side>0?'fill':'cut'):(side>0?'cut':'fill'),
+  v19v:s=>s<1500?76:s<3000?36:26,
+  signs:[{s:1450,sym:'curveR',plate:'由布院 IC',say:'前方下交流道（由布院 IC）：匝道右彎先減速，ETC 柵欄 20 以下'},{s:1760,sym:'curveL',plate:'急カーブ 連続',say:'前方連續彎：彎前直線就減速，彎裡不煞車'},{s:2440,sym:'down',plate:'下り坂 6%',say:'前方長下坡：先換 B 檔'},{s:3150,sym:'xwalk',plate:'横断歩道',say:'溫泉街：行人多，斑馬線有人就停車'}],
+  boards:[{s:300,lines:['大分自動車道','80 km/h'],say:'高速公路速限 80：走左側車道，車距 2 秒以上'}],
+  zones:[{s:0,name:'九州自動車道 → 大分自動車道',say:'高速公路：單向兩車道、中央有護欄。走左側車道，超車才用右側'},
+         {s:1500,name:'由布院 IC',say:'下交流道：ETC 柵欄 20 以下，之後是山路'},
+         {s:1700,name:'由布岳山麓：彎道多的山路',say:'連續彎＋上坡：彎前直線減速、彎裡不煞車。紅葉季節常有臨停拍照的車，背陰處的落葉濕滑'},
+         {s:2500,name:'往別府的長下坡',say:'長下坡：換 B 檔。看得到別府灣和溫泉的湯煙'},
+         {s:3000,name:'別府溫泉街',say:'溫泉街：觀光客多、會突然穿越馬路。速限 30，斑馬線有人就停車'}],
+  rulesKeepLeft:true,rulesFirstS:1665,rulesFirstSay:'下交流道了：一般道路靠左行駛（中央線左邊）',rules:[{k:'limit',s:20,v:80},{k:'limit',s:1662,v:40},{k:'limit',s:3030,v:30}],
+  scene:'秋天從福岡租車，走九州自動車道、大分自動車道到由布院，再翻過由布岳山麓往別府：高速公路、由布院 IC 的 ETC 柵欄、紅葉與杉林的連續彎山路（可選擇山區起霧）、看得到別府灣的長下坡，最後是冒著湯煙的別府溫泉街。預設夏季胎，乾燥路面，背陰處落葉濕滑。',
+  tips:['ETC 柵欄：時速 20 以下，看到柵欄打開才通過。','山路連續彎：彎前直線就減速，彎裡不煞車；紅葉季節常有臨停拍照的車。','起霧時：開頭燈（近光）、時速 40 以下，看路邊白線；不要開遠光燈（會反白）。','長下坡：換 B 檔，不要一路踩煞車。','溫泉街：觀光客多，斑馬線有人就停車，速限 30。'],
+  goal:'安全抵達溫泉街停車場、沒有違規。ETC 20 以下、彎道不超速、（有霧時）霧中 ≤40、下坡 B 檔 50% 以上、讓行人是 A。',
+  evalParts:[V19E.etc,V19E.curve,V19E.fog,V19E.bgear,V19E.ped,V19E.close],
+  v19extra(lv){const R=rng(8123),mp=[],un=[];
+   for(let s=1710;s<2960;s+=11+R()*8)for(const sd of[1,-1]){if(R()<.35)continue;const d=sd*(8.5+R()*9),p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.15,z:p.z,sc:.85+R()*.35,sy:1,tint:.85+R()*.25,sp:R()<.7?6:5,h:R(),ry:R()*6.3});}
+   for(let s=1710;s<2960;s+=3.5)for(const sd of[1,-1]){if(R()<.55)continue;const d=sd*(5.6+R()*3),p=posAt(s,d);un.push({x:p.x,y:v19TerrAt(lv,s,d)-.05,z:p.z,sc:.8+R()*.4,sy:1,tint:.85+R()*.2,sp:21,h:R(),ry:R()*6.3});}
+   v19Inst(TREE_GEO,MAT.tree,mp);v19Inst(BIRCH_CROWN,MAT.twig,un);}});
+ USE.okinawa=['油門','煞車','方向盤'];USE.biei=['油門','煞車','方向盤','B檔'];USE.gifu=['油門','煞車','方向盤','B檔'];USE.kyushu=['油門','煞車','方向盤','B檔'];
+ return[OKINAWA,BIEI,GIFU,KYUSHU];}
+queueMicrotask(()=>{if(LEVELS.some(l=>l.key==='okinawa'))return;const R=v19Routes();LEVELS.push(...R);if(window.__dojo)Object.assign(window.__dojo,{V19,v19Routes:R});
+ try{if(state==='menu'&&typeof renderLevels==='function')renderLevels();}catch(e){}});
+window.__vis.V19={V19,v19Sea,v19TerrAt,V19_RAIN,V19_YUFU,V19E};
+Math.random=_v19MR;
 /* ================= main loop ================= */
 let last=performance.now(),idleAcc=0,physAcc=0;const FOGC_N=new THREE.Color('#d6dde4'),FOGC_W=new THREE.Color('#e9edf0');
 const PH=1/240,MAX_SUB=12;
@@ -4634,7 +5239,7 @@ const JUDGE_Q=[
  {q:'路口有紅色倒三角形的牌子寫「止まれ」，地上也有停止線。前面看起來沒車。',o:['減速看一下，沒車就過','在停止線前完全停住，左右確認後再走；平交道（踏切）前也一樣要完全停車','按喇叭提醒後直接過'],a:1,
   e:'日本的停車標誌是紅色倒三角形（不是台灣的八角形），一定要完全停止，警察常在這裡取締。平交道前也必須先停車、確認左右。雪天停止線前常是鏡面冰，要更早開始煞車。'},
  {q:'成田取車後要上高速公路，車上有 ETC 機但沒插卡。',o:['走紫色 ETC 車道，柵欄會自己打開','取車時向租車公司借 ETC 卡；沒有卡就走「一般」或「ETC／一般」車道付現或刷卡','隨便一條都可以，事後再補'],a:1,
-  e:'沒插卡走 ETC 專用道，柵欄不會開，急煞或倒車很危險。取車時就借 ETC 卡並確認插好；雪天收費站前的路面也可能結冰，要提早減速。'},
+  e:'沒插卡走 ETC 專用道，柵欄不會開，急煞或倒車很危險。取車時就借 ETC 卡並確認插好；雪天料金所前的路面也可能結冰，要提早減速。'},
  {q:'氣象廳對你明天要去的地方發布了「暴風雪警報」（ぼうふうせつけいほう）。早上要開車過去嗎？',o:['照原計畫出發，開慢一點就好','改期或改搭大眾運輸；等警報解除、查過道路資訊（通行止め、規制）再出發','改走高速公路，高速公路比較安全'],a:1,
   e:'「警報」比「注意報」嚴重，代表可能有重大災害：高速公路和國道都可能封閉（通行止め），白茫茫中動彈不得最危險。先查日本道路交通情報（JARTIC）、NEXCO 和氣象廳，能不出門就不出門。'},
  {q:'在租車公司取車時，雪地最需要確認哪一組？',o:['導航語言和 ETC 卡','雪胎（スタッドレス）、是不是 4WD、車上有沒有除雪刷和冰刮刀、雨刷狀況','音響、USB 充電孔'],a:1,
@@ -5342,7 +5947,7 @@ const JUDGE_Q2=[
  {q:'開進 ETC 車道，柵欄沒有打開。',o:['倒車換到旁邊車道','慢慢停住，不要倒車；按對講機或等工作人員指示（ETC 車道要減速到時速 20 以下）','加速衝過去'],a:1,
   e:'ETC 卡沒插好、過期都可能不開。倒車會被後車撞，硬闖會撞斷柵欄。日本 ETC 車道有柵欄（台灣是 eTag 沒有柵欄），一定要先減速。'},
  {q:'市區路邊沒畫停車格，想停五分鐘去便利商店買東西。',o:['開雙黃燈就可以停','停進便利商店的停車場或投幣式停車場（コインパーキング）；路邊違停會被開單，租車還要自己去處理','停在路口旁邊比較不擋路'],a:1,
-  e:'日本路邊違停取締嚴格，開雙黃燈也一樣算違停。路口、斑馬線前後 5 公尺內都禁止停車。租車被開單時，要自己到警察署處理，租車公司還可能另外收費。'}];
+  e:'日本路邊違停取締嚴格，開雙黃燈也一樣算違停。路口、斑馬線前後 5 公尺內都禁止停車。租車被開單時，要自己到警察署處理，租車公司也會要求你處理完再還車。'}];
 const JUDGE2=Object.assign({},JUDGE,{key:'judge2',name:'出發前的判斷：交通規則',tag:'判斷 · 交通規則',cardN:'Q2',quizBank:JUDGE_Q2,
  short:'15 題：號誌辨識（附圖）、右轉禮讓、平交道、黃燈、行人、自行車、超車道、酒駕、手機、事故報警、ETC、停車。',
  scene:'不開車，教練出題。日本和台灣最不一樣的交通規則和號誌：倒三角形的「止まれ」、藍色數字的速限、平交道一律停車、右轉＝台灣的左轉、事故一定要報警……每題選完會馬上說明。',
@@ -5359,9 +5964,9 @@ const BOOK=[
  ['行人與自行車',['沒有號誌的<b>斑馬線</b>，有人要過就要停車讓行人先過，日本執法很嚴。','路面的菱形「◇」標線＝前方有斑馬線，準備停車。'+TW,'日本的自行車原則上走<b>車道左側</b>，但人行道上也常有自行車突然下來；超過自行車時要留足夠間隔。','小孩、長者多的住宅區速度放慢；看到「学童注意」之類的牌子更要小心。','雪天行人和自行車容易滑倒，距離要拉更開。']],
  ['速限與超車',['速限牌是<b>紅框白底、藍色數字</b>（km/h）。台灣是黑色數字。'+TW,'沒有速限標誌時：有中央線的一般道路 <b>60</b>；沒有中央線的窄路（生活道路）<b>30</b>（2026 年 9 月起）；高速公路原則 <b>100</b>（部分路段 <b>120</b>）。','下雪、結冰時看<b>電光看板</b>的「速度規制」，照看板的速限開。','超車從<b>右邊</b>超。中央線是<b>黃色</b>時表示禁止越線超車；紅框圓牌（兩台車）＝不可越到右側超車；圓牌下有「追越し禁止」補助牌＝完全禁止超車。'+TW,'路口、平交道、斑馬線和它們前方 30 公尺內不能超車。雪天不要超除雪車。']],
  ['酒駕與手機',['<b>喝酒就不開車</b>。日本的酒駕標準和台灣一樣嚴（呼氣酒精 0.15 mg/L 以上違法），罰則重，隔夜酒也可能超標。','日本連<b>同車乘客、提供車輛的人、提供酒的人</b>都會被處罰。','開車時手持手機通話、看螢幕都違法（ながら運転），罰則重。導航先設定好，要改就停車再改。','免持通話也盡量不要，雪地需要全部注意力。']],
- ['停車與違停',['路邊違停取締嚴格，開雙黃燈一樣算違停。'+TW,'路口、斑馬線前後 <b>5 公尺內</b>禁止停車；消防栓、公車站附近也不行。','停車請用<b>投幣式停車場（コインパーキング）</b>：停進格子後，車下的擋板會升起，離開時到機器輸入車位號碼付款。','「駐車禁止」（一條斜線）：5 分鐘內上下客、裝卸貨可以，等人或人離開車子就算駐車；「駐停車禁止」（✕）：連臨時停車都不行。','租車被開違停單：要自己到警察署處理並繳費，租車公司通常還會另外收費。']],
+ ['停車與違停',['路邊違停取締嚴格，開雙黃燈一樣算違停。'+TW,'路口、斑馬線前後 <b>5 公尺內</b>禁止停車；消防栓、公車站附近也不行。','停車請用<b>投幣式停車場（コインパーキング）</b>：停進格子後，車下的擋板會升起，離開時到機器輸入車位號碼付款。','「駐車禁止」（一條斜線）：5 分鐘內上下客、裝卸貨可以，等人或人離開車子就算駐車；「駐停車禁止」（✕）：連臨時停車都不行。','租車被開違停單：要自己到警察署處理，租車公司也會要求你處理完再還車。']],
  ['事故處理',['再小的事故都要<b>報警（110）</b>，有人受傷打 <b>119</b>。這是法律規定，也是保險理賠需要的「事故證明」。','先開雙黃燈、把車移到安全的地方（能移的話），在高速公路上要放<b>三角警示牌</b>並到護欄外等待。','通知<b>租車公司</b>，照他們的指示處理。不要私下和解、不要在現場答應付錢或簽文件。','拋錨或卡在雪裡：租車公司的道路救援或 JAF（#8139）。']],
- ['高速公路與 ETC',['日本高速公路要收費，收費站有<b>柵欄</b>：「ETC」車道（紫色）要插好 ETC 卡，「一般」車道（綠色）付現金或刷卡。台灣是 eTag 沒有柵欄。'+TW,'ETC 車道要減速到<b>時速 20 以下</b>；柵欄沒開就慢慢停住，<b>不要倒車</b>，按對講機或等工作人員。','取車時向租車公司借 ETC 卡並確認插好。','左側行車、右側超車；最低速限原則上 50。疲勞就進 SA／PA 休息。','有些租車公司提供外國旅客的高速公路定額方案，取車時可以問。']],
+ ['高速公路與 ETC',['日本高速公路的出入口（料金所）有<b>柵欄</b>：「ETC」車道（紫色）要插好 ETC 卡，「一般」車道（綠色）付現金或刷卡。台灣是 eTag 沒有柵欄。'+TW,'ETC 車道要減速到<b>時速 20 以下</b>；柵欄沒開就慢慢停住，<b>不要倒車</b>，按對講機或等工作人員。','取車時向租車公司借 ETC 卡並確認插好。','左側行車、右側超車；最低速限原則上 50。疲勞就進 SA／PA 休息。','有些租車公司提供外國旅客的高速公路定額方案，取車時可以問。']],
  ['加油',['多數是<b>自助（セルフ）</b>加油站：先選油種、付款方式，再加油。','油槍顏色：<b>レギュラー（一般汽油）紅色</b>、ハイオク（高級汽油）黃色、<b>軽油（柴油）綠色</b>。租的汽油車加錯成軽油會嚴重損壞引擎。'+TW,'加油前先摸一下靜電消除墊。','還車前加滿（満タン），保留收據。山區和鄉下加油站晚上、假日可能不營業，油剩一半就先加。']],
  ['冬季規制',['<b>冬用タイヤ規制</b>：要裝雪胎（スタッドレス）或雪鏈才能通行，常在電光看板或告示牌顯示。','<b>チェーン規制</b>：大雪時在指定區段發布，<b>所有車輛都要裝雪鏈</b>，雪胎也一樣；沒有雪鏈不能進入。','<b>長野縣</b>（以及多數下雪的縣）的規定：積雪或結冰的路面，沒有雪胎或雪鏈等防滑措施不能開。訂車時就指定雪胎，問清楚有沒有附雪鏈、怎麼裝。','看到「規制予告」電光看板：前方有規制，提早決定要不要繞路或在休息站處理。','規制和封路（通行止め）資訊查日本道路交通情報（JARTIC）或 NEXCO。']],
  ['文化差異',['<b>喇叭</b>幾乎只在危險時用，按喇叭催人很不禮貌。'+TW,'別人讓你切進車道時，閃 2～3 下<b>雙黃燈</b>表示「謝謝」（習慣，不是規定）。'+TW,'對向車閃大燈（パッシング）可能是「你先走」也可能是警告，不要只靠它判斷。','公車打方向燈要從站牌開出來時，盡量讓它先走。','在路口讓你先走的車很多，但「止まれ」和平交道一樣要先完全停住。']]];
@@ -5994,12 +6599,12 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（製作：星光工作室） ===== */
-const GAME_VERSION='18.1';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='19';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
- el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">雪地駕駛道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
+ el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
   '<p class="lede">版本 v'+GAME_VERSION+'　·　製作：星光工作室</p>'+
-  '<section class="panel"><h2>這是什麼</h2><p>給第一次在日本冬天自駕的台灣駕駛的行前練習：在雪地、結冰路面上起步、煞車、過彎和救車，並熟悉日本的交通規則與號誌。物理模型是簡化版，用來建立觀念與反射動作。</p></section>'+
+  '<section class="panel"><h2>這是什麼</h2><p>給第一次在日本自駕的台灣駕駛的行前練習：靠左行駛、日本交通規則與號誌、高速公路、市區路口、停車與加油、雨天夜間，以及雪地、結冰路面上的起步、煞車、過彎和救車。物理模型是簡化版，用來建立觀念與反射動作。</p></section>'+
   '<section class="panel"><h2>資料來源</h2><ul class="list">'+GABOUT_SRC.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>'+
   '<section class="panel"><h2>免責聲明</h2><p>本模擬僅供行前練習參考，實際路況、車輛性能與法規以現場與官方公告為準；不保證真實駕駛結果。</p></section>'+
   '<p class="fine gm-copy">© 2026 星光工作室</p><div class="actions"><button class="btn primary" id="gmAboutX2" type="button">關閉</button></div></div>';
@@ -6093,7 +6698,7 @@ for(const k of['karuizawa','sapporo']){const lv=LEVELS.find(l=>l.key===k);if(lv&
    if(seen&&!M9.rotFirst)rt.hidden=true;else if(!M9.rotFirst){M9.rotFirst=true;try{localStorage.setItem('snowdojo.rotHint','1');}catch(e){}}}return r;};}
 
 /* ===== [GAME] v15 法律與文案：首次同意、隱私權政策、開源授權、關於頁 ===== */
-const TERMS_VERSION='2026-10-15';   // 條款內容變更時改這個版號，使用者會再被詢問一次
+const TERMS_VERSION='2026-10-16';   // 條款內容變更時改這個版號，使用者會再被詢問一次
 const CONTACT_EMAIL='support@example.com';
 const GCONTACT=()=>/example\.com$/.test(CONTACT_EMAIL)?'客服信箱：待公布':'客服信箱：'+CONTACT_EMAIL;
 const GTERMS=['本 App 不是駕駛訓練課程或資格認證，不能取代實地的雪道駕駛講習。','物理模型經過簡化，不保證真實路況下的結果；真實冰面可能更滑。',
@@ -6123,9 +6728,9 @@ function gameDocClose(){const top=GDOC.stack.pop();if(!top)return;const el=$(top
 addEventListener('keydown',e=>{if(e.key!=='Escape'||!GDOC.stack.length)return;const t=GDOC.stack[GDOC.stack.length-1];if($(t.id)&&!$(t.id).hidden){e.stopImmediatePropagation();e.preventDefault();gameDocClose();}},true);
 /* 關於頁：完整條款、隱私權政策、開源授權 */
 gameAboutEl=function(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
- el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">雪地駕駛道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
+ el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
   '<p class="lede">版本 v'+GAME_VERSION+'　·　製作：星光工作室</p>'+
-  '<section class="panel"><h2>這是什麼</h2><p>給第一次在日本冬天自駕的台灣駕駛的行前練習：在雪地、結冰路面上起步、煞車、過彎和救車，並熟悉日本的交通規則與號誌。物理模型是簡化版，用來建立觀念與反射動作。</p></section>'+
+  '<section class="panel"><h2>這是什麼</h2><p>給第一次在日本自駕的台灣駕駛的行前練習：靠左行駛、日本交通規則與號誌、高速公路、市區路口、停車與加油、雨天夜間，以及雪地、結冰路面上的起步、煞車、過彎和救車。物理模型是簡化版，用來建立觀念與反射動作。</p></section>'+
   '<section class="panel"><h2>資料來源（僅供參考，無合作或背書關係）</h2><ul class="list">'+GABOUT_SRC.map(t=>'<li>'+t+'</li>').join('')+'</ul><p class="fine">路面摩擦係數參考 JAF 2017 年公開實測數據自行推估。</p></section>'+
   '<section class="panel"><h2>使用條款與免責聲明</h2><ul class="list">'+GTERMS.map(t=>'<li>'+t+'</li>').join('')+'</ul><p class="fine">條款版本：'+TERMS_VERSION+'</p></section>'+
   '<section class="panel" id="gmAboutPriv"><h2>隱私權政策</h2>'+gamePrivacyHTML()+'</section>'+
@@ -6347,7 +6952,7 @@ const GCERT_KEYS=['rules','start','abs','cross','over'];
 function gameCertUnlocked(){const missing=GCERT_KEYS.filter(k=>LEVELS.some(l=>l.key===k)&&best[k]!=='A').map(k=>LEVELS.find(l=>l.key===k));return{ok:missing.length===0,missing};}
 function gameCertData(name){const R=gameRecs();const levels=GCERT_KEYS.map(k=>LEVELS.find(l=>l.key===k)).filter(Boolean).map(l=>({label:l.name,grade:best[l.key]||'—',stars:(R[l.key]&&R[l.key].s)??gameStars(l,{grade:best[l.key]})}));
  const d=new Date();return{name:name||'',date:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),levels,total:levels.reduce((a,b)=>a+(b.stars||0),0)+'/'+levels.length*3,version:'v'+GAME_VERSION,
-  title:'星光工作室 雪地駕駛道場 行前練習完成證明（非官方證照）'};}
+  title:'星光工作室 日本自駕道場 行前練習完成證明（非官方證照）'};}
 function gameCertEl(){let el=$('gmCert');if(el)return el;el=gameEl('div','overlay gm-book gm-cert',null,$('app'));el.id='gmCert';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">Certificate</div><h2 class="title">行前檢定證書</h2></div><button class="btn gm-docx" type="button">關閉</button></div><div class="gm-certbody"></div></div>';
  el.querySelector('.gm-docx').addEventListener('click',()=>gameCertClose());return el;}
@@ -6359,7 +6964,7 @@ function gameCertRender(){const body=document.querySelector('#gmCert .gm-certbod
  if(!u.ok){body.innerHTML='<p class="lede">出發前必練的 5 關都拿到 A，就能領取「行前練習完成證明」。這是本 App 的練習紀錄，不是官方證照。</p><section class="panel"><h2>還差這幾關</h2><ul class="list" id="gmCertMiss"></ul></section>';
   const ul=$('gmCertMiss');for(const l of u.missing){const li=gameEl('li','',null,ul);const b=gameEl('button','gm-link',l.name+'（目前 '+(best[l.key]||'未完成')+'）',li);b.type='button';b.addEventListener('click',()=>{gameCertClose();openBrief(LEVELS.indexOf(l));});}return;}
  let nm='';try{nm=localStorage.getItem('snowdojo.certName')||'';}catch(e){}
- body.innerHTML='<p class="lede">恭喜！出發前必練全部 A。這是星光工作室「雪地駕駛道場」的行前練習完成證明（非官方證照）。</p><div class="set"><label for="gmCertName">名字或暱稱（選填，只存在這台裝置）</label><input id="gmCertName" maxlength="16" autocomplete="nickname"></div>'+
+ body.innerHTML='<p class="lede">恭喜！出發前必練全部 A。這是星光工作室「日本自駕道場」的行前練習完成證明（非官方證照）。</p><div class="set"><label for="gmCertName">名字或暱稱（選填，只存在這台裝置）</label><input id="gmCertName" maxlength="16" autocomplete="nickname"></div>'+
   '<div class="actions"><button class="btn primary" id="gmCertMake" type="button">產生證書</button></div><div id="gmCertOut"></div>';
  $('gmCertName').value=nm;$('gmCertMake').addEventListener('click',()=>{const v=$('gmCertName').value.trim().slice(0,16);try{localStorage.setItem('snowdojo.certName',v);}catch(e){}gameCertMake(v);});}
 function gameCertMake(name){const out=$('gmCertOut');out.innerHTML='';const F=gFX();if(!F||!F.certificateCanvas){gameEl('p','fine','證書圖像這個版本還沒有提供，請更新後再試。',out);return null;}
@@ -6367,8 +6972,8 @@ function gameCertMake(name){const out=$('gmCertOut');out.innerHTML='';const F=gF
  const acts=gameEl('div','actions',null,out);const sv=gameEl('button','btn primary','儲存圖片',acts);sv.type='button';const sh=gameEl('button','btn','分享',acts);sh.type='button';const note=gameEl('p','fine',null,out);note.id='gmCertNote';
  const isIOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1);
  sv.addEventListener('click',()=>{cv.toBlob(b=>{if(!b)return;const url=URL.createObjectURL(b);if(isIOS){const w=window.open(url,'_blank');note.textContent='已在新視窗打開圖片：長按圖片，選「加入照片」或「儲存影像」。';if(!w)note.textContent='請長按上面的證書圖片，選「加入照片」儲存。';}
-   else{const a=document.createElement('a');a.href=url;a.download='雪地駕駛道場_行前練習完成證明.png';document.body.appendChild(a);a.click();a.remove();note.textContent='已下載圖片。';}setTimeout(()=>URL.revokeObjectURL(url),60000);},'image/png');});
- const canShare=!!navigator.share;sh.hidden=!canShare;sh.addEventListener('click',()=>{cv.toBlob(async b=>{try{const f=new File([b],'certificate.png',{type:'image/png'});const data={title:'雪地駕駛道場 行前練習完成證明',text:'我完成了雪地駕駛道場「出發前必練」全部 A！（非官方證照）'};
+   else{const a=document.createElement('a');a.href=url;a.download=g19CertFile();document.body.appendChild(a);a.click();a.remove();note.textContent='已下載圖片。';}setTimeout(()=>URL.revokeObjectURL(url),60000);},'image/png');});
+ const canShare=!!navigator.share;sh.hidden=!canShare;sh.addEventListener('click',()=>{cv.toBlob(async b=>{try{const f=new File([b],'certificate.png',{type:'image/png'});const data=g19CertShare();
    if(navigator.canShare&&navigator.canShare({files:[f]}))data.files=[f];await navigator.share(data);}catch(e){}},'image/png');});
  gameSfx('star');return cv;}
 
@@ -6440,7 +7045,7 @@ const GHN={abs:0,slide:0};
   b.addEventListener('click',()=>gameCertShareApp(cv,note));return cv;};}
 async function gameCertShareApp(cv,note){const FS=gPlug('Filesystem'),SH=gPlug('Share');try{if(!FS||!SH)throw new Error('沒有分享功能（Filesystem／Share 外掛未載入）');
   const data=cv.toDataURL('image/png').split(',')[1];const w=await FS.writeFile({path:'snowdojo_certificate.png',data,directory:'CACHE'});const uri=w&&w.uri;if(!uri)throw new Error('寫入暫存檔失敗');
-  await SH.share({title:'雪地駕駛道場 行前練習完成證明',text:'我完成了雪地駕駛道場「出發前必練」全部 A！（非官方證照）',files:[uri],dialogTitle:'儲存或分享證書'});if(note)note.textContent='完成。';}
+  await SH.share(Object.assign(g19CertShare(),{files:[uri],dialogTitle:'儲存或分享證書'}));if(note)note.textContent='完成。';}
  catch(e){const msg=String(e&&e.message||e);if(/cancel/i.test(msg)){if(note)note.textContent='已取消。';return;}gAppErr(e,'cert share');if(note)note.textContent='沒有辦法儲存或分享：'+msg;}}
 /* 7. 外部連結：App 交給系統瀏覽器，不在 WebView 內離開遊戲 */
 document.addEventListener('click',e=>{if(!GAPP)return;const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;const u=a.getAttribute('href')||'';if(!/^https?:\/\//i.test(u))return;e.preventDefault();e.stopPropagation();try{window.open(u,'_blank');}catch(err){gAppErr(err,'open link');}},true);
@@ -6503,6 +7108,509 @@ try{window.__bootStep&&window.__bootStep(55,'載入中…');}catch(e){}
  '@media (orientation:landscape){html.gm-app #app.touch-mode #hud .coach{left:calc(var(--sal) + 12px)!important;top:calc(var(--sat) + 8px)!important;max-width:calc(100vw - var(--sal) - var(--sar) - 40px - var(--m9barw,260px))!important}html.gm-app #app.touch-mode .m9-spd{bottom:calc(var(--sab) + 8px)!important}html.gm-app #app.touch-mode .m9-gear{top:calc(var(--sat) + 66px)!important}html.gm-app #app.touch-mode .gm-lim{right:calc(var(--sar) + 12px)!important}}'+
  '@media (orientation:portrait){html.gm-app #app.touch-mode .m9-spd{left:calc(var(--sal) + 12px)!important;top:calc(var(--sat) + 66px)!important}html.gm-app #app.touch-mode .m9-gear{top:calc(var(--sat) + 66px)!important}html.gm-app #app.touch-mode .m9-left{top:calc(var(--sat) + 116px)!important}}';
  document.head.appendChild(st);}
+
+/* ===== [GAME] v19 日本自駕道場：一般駕駛關卡（高速公路／市區路口／停車加油／雨天夜間）、一般駕駛判斷題、選單分組（基礎必練｜雪地必練｜熱門路線｜雪地進階｜題庫）、季節、兩種證書 ===== */
+const G19={hl:0,npc:[],ped:[],built:false,rain:null,etc:[],sig:[]};
+const G19_KMH=v=>v/KMH;
+/* ---------- NPC：車（主線車、慢車、對向車、前車）與行人；位置都存在 L._st.g（純資料，示範的快照可以還原） ---------- */
+function g19MakePed(i){const g=new THREE.Group(),coat=new THREE.MeshLambertMaterial({color:[0x2f6fd6,0xd8432f][i%2]}),dark=new THREE.MeshLambertMaterial({color:0x2a2d33}),skin=new THREE.MeshLambertMaterial({color:0xe7c3a1});
+ const legs=[];for(const x of[-0.1,0.1]){const p=new THREE.Group();p.position.set(x,0.86,0);const l=new THREE.Mesh(new THREE.BoxGeometry(0.13,0.84,0.15),dark);l.position.y=-0.42;p.add(l);g.add(p);legs.push(p);}
+ const body=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.62,0.26),coat);body.position.y=1.17;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(0.13,12,10),skin);head.position.y=1.6;g.add(head);
+ const bag=new THREE.Mesh(new THREE.BoxGeometry(0.3,0.36,0.12),dark);bag.position.set(0,1.18,-0.2);g.add(bag);
+ g.userData.legs=legs;return g;}
+function g19Pool(){if(G19.built)return;G19.built=true;gameNoRand(()=>{
+ const types=['prius','hiace','sienta','yaris'],cols=[0xb9bec4,0xf2f2f0,0x8a1f24,0x2a4f8f];
+ for(let i=0;i<4;i++){const o=newCar(cols[i],false,types[i]);o.visible=false;o.rotation.order='YXZ';scene.add(o);G19.npc.push(o);}
+ for(let i=0;i<2;i++){const p=g19MakePed(i);p.visible=false;scene.add(p);G19.ped.push(p);}});}
+function g19Hide(){for(const o of G19.npc)o.visible=false;for(const o of G19.ped)o.visible=false;}
+// car NPC data: {i (pool index), s, d, v (m/s along +s; negative = oncoming), on}
+function g19CarPose(q,dt){const o=G19.npc[q.i];if(!o)return;if(!q.on){o.visible=false;return;}const p=posAt(clamp(q.s,0,totalLen-1),q.d);o.visible=true;o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.h+(q.v<0?Math.PI:0),0);
+ const w=o.userData.wheels;if(w&&dt)for(const wh of w)if(wh.children[0])wh.children[0].rotation.x+=Math.abs(q.v)/0.33*dt;}
+function g19CarHit(q,why,lines){if(!q.on||state!=='run'||guide.quiet)return false;const o=G19.npc[q.i],D=o.userData.dims;const p=posAt(clamp(q.s,0,totalLen-1),q.d);
+ if(!gameNpcHit(o,D.len/2,D.wid/2,p.x,p.z,p.h+(q.v<0?Math.PI:0)))return false;g19Crash(why,o,Math.abs(sim.u-q.v),lines);return true;}
+// pedestrian data: {i, s, d, vd (m/s across the road, + = toward left), on, t}
+function g19PedPose(q,dt){const o=G19.ped[q.i];if(!o)return;if(!q.on){o.visible=false;return;}const p=posAt(clamp(q.s,0,totalLen-1),q.d);o.visible=true;o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.h+(q.vd>=0?Math.PI/2:-Math.PI/2),0);
+ q.t=(q.t||0)+(dt||0);const a=Math.abs(q.vd)>0.05?Math.sin(q.t*7)*0.45:0;const L2=o.userData.legs;if(L2){L2[0].rotation.x=a;L2[1].rotation.x=-a;}}
+function g19PedHit(q){if(!q.on||state!=='run'||guide.quiet)return false;const o=G19.ped[q.i],p=posAt(clamp(q.s,0,totalLen-1),q.d);
+ if(!gameNpcHit(o,0.3,0.3,p.x,p.z,p.h))return false;g19Crash('撞到行人',o,Math.max(1.5,sim.speed),['行人優先：斑馬線前、倒車前都要先停下來確認，等人完全走過再走。','日本對「斑馬線前沒讓行人」執法很嚴；倒車前一定要轉頭看後方。']);return true;}
+function g19Crash(why,obj,vRel,lines){const c=sim;if(L._st&&L._st.pend)return;c.hitVn=Math.max(c.hitVn,Math.max(1.2,vRel));c.hitKind='car';c.hitX=(c.x+obj.position.x)/2;c.hitZ=(c.z+obj.position.z)/2;c.hitY=c.y+0.6;
+ gameRecEv('fail',why);pendFail(why,(lines||['和前後左右的車保持距離；看不到就先減速。']).concat(failLines('hit').slice(1,2)));}
+/* ---------- level data ---------- */
+const G19_SUMMERTIP='乾燥（或濕）柏油、夏季胎。這關練的是日本的規則和習慣，不是雪地技術。';
+function g19Common(){return{g19:true,extra:true,free:false,todDay:false,weather:'clear',season:'all',startS:8,startU:0,timeLimit:0,grade:()=>0,signs:[],
+ tick(L0,st,c,dt){return g19Tick(L0,st,c,dt);},evaluate(st){return g19Eval(this,st);}};}
+const G19_HWY=Object.assign({},ROUTE_COMMON,g19Common(),{key:'hwy',name:'高速公路：匯入・ETC・休息區',tag:'基礎 · 高速公路',cardN:'',tod:'day',g19v:82,
+ short:'ETC 車道（時速 20 以下，柵欄沒開要停）、加速車道匯入、走左側車道、超車後回左、減速車道、進休息區（PA）停車。',
+ segs:[{len:120},{len:120,r:-150},{len:100},{len:400,r:2500},{len:300},{len:300,r:-2000},{len:200},{len:120,r:-110},{len:150}],
+ hw:[[330,1500]],surf:()=>'dry',startS:8,finishS:9999,parkS:1700,g19lot:[1688,1810],slot:{s:1772,d:4.2},truckS:520,
+ rules:[{k:'etc',s:60},{k:'merge',s:296,len:114},{k:'limit',s:430,v:100},{k:'limit',s:1518,v:40}],
+ boards:[{s:1360,lines:['この先 PA','駐車場'],say:'電光看板：前方休息區（PA）。進休息區、下交流道都從左側的減速車道出去'}],
+ zones:[{s:0,name:'ETC 車道',say:'前方 ETC 車道：時速 20 以下慢慢過；柵欄沒開就停住，不要倒車'},
+        {s:286,name:'加速車道 → 匯入主線',say:'加速車道：看右後照鏡、打右方向燈，加速到和主線車流差不多（時速 70–80）再併入。不要在加速車道停下'},
+        {s:430,name:'高速公路主線',say:'高速公路：左側是行車道，右側是超車道。超完車要回到左側'},
+        {s:1500,name:'減速車道 → 休息區（PA）',say:'進減速車道才開始減速：匝道彎急，速限 40'},
+        {s:1688,name:'PA 停車場',say:'休息區停車場：慢慢開，停進左側的停車格（藍色 P 旁邊）'}],
+ scene:'從一般道路經 ETC 車道上高速公路：加速車道匯入主線、跟著車流走左側行車道、追上慢車時從右側超車再回左，最後從減速車道進休息區（PA）停車。白天、乾燥路面、夏季胎。路線為代表性片段，經示意壓縮。',
+ tips:['ETC 車道：時速 20 以下。柵欄沒開就慢慢停住，不要倒車、不要硬闖，按對講機或等工作人員。','加速車道就是要加速：在車道內加到和主線差不多（70–80），看右後照鏡、打方向燈再併入。','左側行車、右側超車：超完車打左方向燈回左側，不要一直開在右側。','進休息區或下交流道：進了減速車道才減速，匝道速限 40。','停車：慢慢開、停進停車格，排 P。'],
+ goal:'違規 0 次是 A（ETC 超過 20、柵欄沒開還往前、匯入太慢、一直佔右側車道、超速、沒停進停車格都算違規）；1～2 次 B；撞到車就失敗。'});
+const G19_CITY=Object.assign(g19Common(),{key:'city',name:'市區路口與行人',tag:'基礎 · 市區路口',cardN:'',town:true,tod:'day',g19v:40,rulesKeepLeft:true,rulesFirstS:10,
+ rulesFirstSay:'日本靠左：開在中央線左邊的車道',
+ short:'斑馬線前停讓行人、紅燈＋綠色箭頭、右轉讓對向直行和斑馬線上的行人、左轉看自行車、窄路會車與「生活道路 30」。',
+ segs:[{len:400},{len:14,r:-14/GQ90},{len:170},{len:9,r:9/GQ90},{len:262}],surf:()=>'dry',startS:6,finishS:822,
+ rules:[{k:'limit',s:12,v:40},{k:'xwalk',s:112},{k:'signal',s:252},{k:'rturn',s:400},{k:'xwalk',s:428,after:true},{k:'lturn',s:584},{k:'limit',s:608,v:30},{k:'narrow',s:650,len:130}],
+ scene:'白天的市區：沒有號誌的斑馬線、紅燈加綠色箭頭的路口、要等對向直行車的右轉（轉進去後斑馬線上還有行人）、左後方有自行車的左轉，最後是沒有中央線的「生活道路」，速限 30、要和對向車會車。乾燥路面、夏季胎。',
+ tips:['斑馬線上或旁邊有人要過：停在停止線前，等人完全走過再走。路面的「◇」＝前方有斑馬線。','紅燈亮著、下面的綠色箭頭亮：只能照箭頭方向走。','右轉（＝台灣的左轉）：先等對向直行車，再看斑馬線上的行人。','左轉前看左後方：自行車常從左邊直行過來。','窄路會車：時速降到 20 以下、靠左，必要時停下來讓。'],
+ goal:'違規 0 次是 A、1～2 次是 B，3 次以上是 C；撞到人車就失敗。'});
+const G19_PARK=Object.assign(g19Common(),{key:'park',name:'停車場與加油站',tag:'基礎 · 停車加油',cardN:'',town:true,tod:'day',g19v:30,rulesKeepLeft:true,rulesFirstS:34,
+ rulesFirstSay:'右轉出加油站後：開在中央線「左邊」的車道（最容易開錯邊的時候）',
+ short:'自助加油（選レギュラー紅色油槍，不要加成軽油綠色）、右轉出場靠左、停車場倒車入庫（後方有人經過）。',
+ segs:[{len:14},{len:14,r:-14/GQ90},{len:180},{len:94}],surf:()=>'dry',startS:4,startD:0,finishS:9999,g19lot:[196,302],slot:{s:250,d:4.3},pullS:261,
+ rules:[{k:'exit',s:14},{k:'limit',s:36,v:30}],
+ scene:'還車前在自助加油站加滿：照機器畫面一步一步選（油種、靜電、油槍放回），再右轉出場、靠左開到停車場，把車倒進停車格（車頭朝外），倒車時後方會有人經過。白天、乾燥路面、夏季胎。',
+ tips:['油種：一般汽油是「レギュラー」（紅色油槍）。「軽油」是柴油（綠色），加錯會讓引擎損壞。','加油前先摸靜電消除墊；加完油槍掛回去、油箱蓋關好。','出加油站右轉：轉完開在中央線左邊。','倒車入庫：先開過停車格一點點、停住，排 R（停住按住煞車），慢慢倒進去。','倒車前和倒車中都要看後方：有人經過就停下來等。'],
+ goal:'違規 0 次是 A（選錯油種、沒靠左、超速、倒車時後方有人沒停）；1～2 次 B；撞到人車就失敗。'});
+const G19_RAIN=Object.assign(g19Common(),{key:'rain',name:'雨天與夜間',tag:'基礎 · 雨天夜間',cardN:'',tod:'night',g19v:50,g19rain:true,g19hl:true,rulesKeepLeft:true,rulesFirstS:5,
+ rulesFirstSay:'晚上又下雨：先開大燈（按 L 或右側「燈」鈕）',
+ short:'晚上下雨：開大燈、遠光燈遇到對向車切近光、隧道進出、濕路煞車距離變長（車距 3 秒以上）。',
+ segs:[{len:200},{len:180,r:400},{len:200},{len:160},{len:200,r:-500},{len:260}],surf:()=>'wet',startS:6,finishS:1150,
+ rules:[{k:'limit',s:12,v:50},{k:'tunnel',s:420,len:160},{k:'lead',s:700}],onc:[150,470,880],
+ scene:'晚上的郊外道路，下著雨：路面濕、看不清楚。出發前先開大燈；沒有對向車時可以開遠光燈看遠一點，對向車來了要切回近光。中間有一段隧道，最後跟著前車，前車會突然煞車。',
+ tips:['下雨、起霧、隧道裡：白天也開大燈（近光）。','晚上沒有對向車、前車時用遠光燈；對向車或前車接近就切近光（按 L 切換）。','濕的路面煞車距離比乾燥長：車距至少 3 秒，提早、輕輕地煞。','進隧道前減速，眼睛需要時間適應；出隧道時注意側風和光線變化。'],
+ goal:'違規 0 次是 A（沒開燈、遠光燈照對向車、車距太近、超速）；1～2 次 B；撞到車就失敗。'});
+for(const lv of[G19_HWY,G19_CITY,G19_PARK,G19_RAIN])lv.lede=lv.short;
+USE.hwy=['油門','煞車','方向盤'];USE.city=['油門','煞車','方向盤'];USE.park=['油門','煞車','方向盤','R檔'];USE.rain=['油門','煞車','方向盤'];
+Object.assign(GTOPIC,{hwy:'高速公路',city:'市區路口',park:'停車加油',rain:'雨天夜間',judge3:'一般駕駛'});
+/* ---------- 判斷題：一般駕駛（tw:1 ＝和台灣不同） ---------- */
+const JUDGE_Q3=[
+ {q:'車牌上的平假名是「わ」或「れ」；在沖繩還常看到英文字母「Y」開頭的車牌。這代表什麼？',o:['「わ」「れ」是租車，「Y」是駐日美軍人員的私人車；看到都多留一點空間','「わ」是新手駕駛，「Y」是計程車','都是公務車，要讓它先走'],a:0,tw:1,
+  e:'日本租車的車牌平假名是「わ」或「れ」，當地人看到就知道開車的可能是觀光客。你開的租車也是：別人會多讓你，但也會預期你可能突然減速或轉彎，所以方向燈要提早打。「Y」車牌是駐日美軍人員的私人車，交通規則一樣。'},
+ {q:'前車後面貼著黃綠兩色、像葉子的標誌（若葉マーク）。',o:['新手駕駛（拿到駕照未滿 1 年）：不要逼車、不要硬切到它前面','高齡駕駛，可以按喇叭提醒','代表這台車可以開比較慢，要趕快超過去'],a:0,tw:1,
+  e:'「初心者マーク」：拿到駕照未滿 1 年的人必須貼。日本法律禁止對貼這個標誌的車硬切、逼車。台灣沒有規定新手要貼標誌。'},
+ {q:'前車貼著四色（橘、黃、綠、黃綠）像四葉草的標誌。',o:['高齡駕駛（70 歲以上）標誌：一樣不能逼車、硬切','代表這是電動車','代表車上有小孩'],a:0,tw:1,
+  e:'「高齢運転者標識」：70 歲以上的駕駛會貼。和新手標誌一樣，法律禁止對它硬切、逼車。另外還有聽障者標誌（蝴蝶）、身障者標誌（藍底），也都要禮讓。'},
+ {q:'路邊沒有畫紅線、黃線，可以隨便停車嗎？',o:['不行：日本不用紅黃線表示禁停，要看標誌；路口、斑馬線前後 5 公尺、彎道、坡頂附近本來就不能停，最好停進停車場','沒畫線就可以停','開雙黃燈就可以停'],a:0,tw:1,
+  e:'台灣用紅線、黃線表示禁停；日本主要看「駐車禁止」「駐停車禁止」標誌，法律還直接規定很多地方不能停（路口、斑馬線前後 5 公尺、彎道、坡頂、隧道裡…）。旅遊時最保險的是停進停車場或投幣式停車場（コインパーキング）。'},
+ {q:'日本高速公路主線，沒有特別標示時的最低速度是？',o:['沒有最低速度','時速 50 公里：開太慢也危險，累了就進休息區','時速 80 公里'],a:1,tw:1,
+  e:'日本高速公路主線的法定最低速度是時速 50（最高原則 100，部分路段 120）；台灣國道的數字不一樣。下雪、塞車或有速度規制時例外。不要在主線上龜速，累了就進 SA／PA 休息。'},
+ {q:'在路上和別台車輕微擦撞，對方說「沒關係，不用報警」。',o:['一定要打 110 報警，再通知租車公司；有人受傷打 119','私下和解比較快','拍照留電話就各自離開'],a:0,tw:1,
+  e:'日本規定再小的事故都要報警；沒有警察的「事故證明」，租車的保險可能不理賠。不要私下和解、不要在現場答應任何條件或簽文件，照租車公司的指示處理。'},
+ {q:'租車的 ETC 卡要怎麼處理？',o:['取車時向租車公司借 ETC 卡、插好確認機器有反應，還車時一起歸還','不用插卡，ETC 車道會自動辨識車牌','先走 ETC 車道，柵欄沒開再倒車換道'],a:0,tw:1,
+  e:'日本 ETC 要插卡才能通過，沒插卡走 ETC 專用車道柵欄不會開，倒車非常危險。台灣的 eTag 貼在車上、沒有柵欄，日本不一樣。沒有卡就走「一般」車道。'},
+ {q:'自助加油站，租的一般汽油車要選哪一個？',o:['レギュラー（紅色油槍）','軽油（綠色油槍）','任何一個都可以'],a:0,tw:1,
+  e:'レギュラー＝一般汽油（紅色）；ハイオク＝高級汽油（黃色）；軽油＝柴油（綠色）。「軽油」不是「比較輕的油」，加錯會讓引擎損壞。不確定就看油箱蓋內側的標示或問店員。'},
+ {q:'前方是圓環（藍底圓形、三個箭頭繞一圈的標誌）。',o:['順時針繞行；圓環裡的車優先，進去前先讓','逆時針繞行，要進去的車優先','直接從中間穿過去'],a:0,tw:1,
+  e:'日本靠左行駛，圓環是「順時針」繞（台灣是逆時針）。圓環裡的車優先，要進去的車讓行；出去前打左方向燈。'},
+ {q:'有號誌的路口要右轉，對向一直有直行車。',o:['開進路口中間、靠中央線附近等（路面有「右折待機」白框就停在框裡），等直行車過完再轉','停在停止線後面一直等到紅燈','先轉，對向車會停下來'],a:0,tw:1,
+  e:'日本右轉（＝台灣的左轉）可以先進到路口中間等待，不要擋到對向車道。汽車沒有「兩段式右轉」。號誌變黃、變紅時，已經在路口裡的車要盡快、安全地完成右轉。'},
+ {q:'道路中央是一條黃色實線。',o:['不可以越過黃線到右側（對向車道）超車','黃線只是裝飾，沒有意思','可以超車，只要快一點'],a:0,tw:1,
+  e:'日本中央線是黃色＝禁止為了超車越到右側。白色實線、虛線是一般的中央線。台灣多用雙黃線表示禁止跨越，日本「一條黃線」就有這個意思。'},
+ {q:'右轉時，要轉進去的那條路上，斑馬線有行人正在過馬路。',o:['停在斑馬線前，等行人完全走過再轉','從行人後面繞過去','按喇叭請行人快一點'],a:0,
+  e:'轉彎時，要轉進去的那條路的斑馬線一樣是行人優先，日本執法很嚴。右轉時先讓對向直行車，再讓斑馬線上的行人，兩個都要看。'},
+ {q:'白天下大雨，視線變差。',o:['開大燈（近光），讓別人看到你','白天不用開燈','一路開著雙黃燈'],a:0,tw:1,
+  e:'雨天、起霧、隧道裡，白天也要開大燈。日本行駛中不會開雙黃燈：雙黃燈是「停在路邊」或閃兩三下表示「謝謝」，一路開會讓別人誤會。'}];
+const JUDGE3=Object.assign({},JUDGE,{key:'judge3',name:'出發前的判斷：一般駕駛',tag:'題庫 · 一般駕駛',cardN:'',quizBank:JUDGE_Q3,
+ short:'13 題：車牌與標誌（わ、若葉、高齡）、停車、高速公路最低速度、事故報警、ETC 卡、油種、圓環、右轉等待、黃線、行人、雨天開燈。',
+ scene:'不開車，教練出題。日本一般駕駛最容易做錯的事：看不懂的標誌和車牌、停車規則、高速公路、事故處理、加油、圓環……每題選完會馬上說明，標「和台灣不同」的要特別記。',
+ tips:['選你「實際會怎麼做」的那個答案。','說明依日本的道路交通法整理，以保守為原則；細節以當地最新公告為準。'],goal:'答對 8 成以上是 A，6 成以上是 B。'});
+USE.judge3=[];
+// 「和台灣不同」標記：說明區塊
+{const _qp=gameQuizPick;gameQuizPick=function(k){const r=_qp(k);try{const Q=gameQB()[GQ.i];const t=$('gqTxt');if(Q&&Q.tw&&t&&!t.querySelector('.gm-tw')){const b=gameEl('span','gm-tw','和台灣不同',null);t.insertBefore(b,t.firstChild);t.insertBefore(document.createTextNode(' '),b.nextSibling);}}catch(e){}return r;};}
+// 新關卡放在既有關卡之後（視覺模組在 microtask 才加大雪關，這裡也排在 microtask，維持既有索引）
+queueMicrotask(()=>{if(!LEVELS.some(l=>l.key==='hwy'))LEVELS.push(G19_HWY,G19_CITY,G19_PARK,G19_RAIN,JUDGE3);});
+/* ---------- 大補帖：新章節 ---------- */
+{const find=t=>BOOK.findIndex(c=>c[0]===t);const put=(t,items,at)=>{const i=find(t);if(i>=0)BOOK[i]=[t,items];else BOOK.splice(at==null?BOOK.length:at,0,[t,items]);};
+ const fuel=(BOOK[find('加油')]||[0,[]])[1];
+ put('高速公路與 ETC',['日本高速公路的出入口有<b>料金所</b>，車道上有<b>柵欄</b>：「ETC」車道（紫色）要插好 ETC 卡；「一般」車道（綠色）由人員或機器處理。台灣是 eTag，沒有柵欄。'+TW,
+  'ETC 車道要減速到<b>時速 20 以下</b>；柵欄沒開就慢慢停住，<b>不要倒車</b>，按對講機或等工作人員。',
+  '<b>匯入</b>：在加速車道就把速度加到和主線差不多（時速 70–80），看右後照鏡、打右方向燈、轉頭確認死角再併入；不要在加速車道停下。',
+  '左側是行車道、右側是<b>超車道</b>：超完車打左方向燈回到左側。一直開在右側車道是違規。',
+  '主線最低速度原則上<b>時速 50</b>，最高原則 100（部分路段 120）；看到電光看板的「速度規制」就照看板開。'+TW,
+  '下交流道、進休息區都從<b>左側的減速車道</b>出去：進了減速車道才減速，匝道多半是急彎、速限 40 左右。錯過出口<b>不要倒車、不要停在路肩</b>，開到下一個出口。',
+  '<b>SA（服務區）／PA（停車區）</b>：休息、上廁所，SA 多半還有加油站。停車格分大型車與小型車；停好排 P、拉手煞車。每 2 小時休息一次。',
+  '取車時向租車公司借 ETC 卡並確認插好，還車時一起歸還。']);
+ const pi=find('停車與違停');
+ const park=['路邊違停取締嚴格，開雙黃燈一樣算違停。'+TW,'路口、斑馬線前後 <b>5 公尺內</b>禁止停車；消防栓、公車站附近也不行。台灣用紅線、黃線表示禁停，日本主要看標誌。'+TW,
+  '停車請用<b>停車場</b>或<b>投幣式停車場（コインパーキング）</b>：停進格子後車下的擋板會升起，離開前到機器輸入車位號碼，擋板放下再開走。',
+  '日本停車場多半<b>倒車入庫</b>（車頭朝外）：先開過停車格一點點、停住，排 R 慢慢倒進去。倒車前和倒車中都要轉頭看後方，有人經過就停。',
+  '「駐車禁止」（一條斜線）：5 分鐘內上下客、裝卸貨可以，等人或人離開車子就算駐車；「駐停車禁止」（✕）：連臨時停車都不行。',
+  '加油站多數是<b>自助（セルフ）</b>：照機器畫面一步一步選，先選油種。',
+  '油槍顏色：<b>レギュラー（一般汽油）紅色</b>、ハイオク（高級汽油）黃色、<b>軽油（柴油）綠色</b>。租的汽油車加錯成軽油會讓引擎損壞。'+TW,
+  '加油前先摸一下<b>靜電消除墊</b>；加完把油槍掛回去、油箱蓋關到聽見「喀」一聲。',
+  '還車前加滿（満タン）。山區和鄉下的加油站晚上、假日可能不營業，油剩一半就先加。'];
+ if(pi>=0)BOOK[pi]=['停車與加油',park];else put('停車與加油',park);
+ {const fi=find('加油');if(fi>=0&&fuel)BOOK.splice(fi,1);}
+ const ai=find('事故處理');
+ const acc=['<b>1. 停車、確保安全</b>：開雙黃燈；能移動就把車移到路邊。高速公路上放<b>三角警示牌</b>，人到護欄外等。',
+  '<b>2. 救人</b>：有人受傷打 <b>119</b>（救護車），能做的話先急救。',
+  '<b>3. 報警</b>：再小的事故都要打 <b>110</b>，這是法律規定；警察到場才會有保險理賠需要的「事故證明」。'+TW,
+  '<b>4. 通知租車公司</b>：照他們的指示處理；記下對方的姓名、聯絡方式、車牌和保險公司。',
+  '<b>5. 不要私下和解</b>：不要在現場答應任何條件、不要簽文件；拍照記錄現場和車損。',
+  '拋錨或卡在雪裡：打給租車公司的道路救援，或 JAF（#8139）。'];
+ if(ai>=0)BOOK[ai]=['事故處理流程',acc];else put('事故處理流程',acc);
+ put('租車取還車與保險（免責補償、NOC）',['取車要帶<b>台灣駕照正本＋日文譯本</b>（監理機關申請）和護照；台灣核發的國際駕照在日本<b>不能用</b>。'+TW,
+  '取車時和店員一起<b>繞車一圈</b>，把原本的刮痕、凹痕拍照記錄；確認油量、ETC 卡、導航語言，冬天確認雪胎（スタッドレス）。',
+  '開車前先熟悉：方向燈和雨刷的位置（多半和台灣相反）、大燈開關、電子手煞車、怎麼排 R 檔。',
+  '<b>免責補償（CDW）</b>：加入後，事故時車輛和對物賠償中你要自己負擔的部分，改由租車公司負擔。多數人都會加。',
+  '<b>NOC（營業損失補償）</b>：車子因事故送修、不能出租那段期間，租車公司的營業損失。只加免責補償時，NOC 通常還是要自己負擔；有的方案可以另外加保 NOC。',
+  '還車：照約定時間、加滿油（満タン）、ETC 卡和車上物品帶齊；有任何擦撞都要在還車前告訴店員（事故一定要先報警）。'],find('事故處理流程')+1);
+ put('雨天、夜間與隧道',['下雨、起霧、隧道裡：<b>白天也要開大燈</b>（近光）。','晚上沒有對向車和前車時用<b>遠光燈</b>看遠一點；對向車、前車接近就切回近光。','濕的路面煞車距離比乾燥長：車距至少 3 秒，提早、輕輕地煞。',
+  '進隧道前減速，眼睛需要時間適應；出隧道時注意光線變化和側風。','行駛中不要一直開雙黃燈：日本的雙黃燈是「停在路邊」或「謝謝」的意思。'+TW]);
+ const ORD=['靠左與右駕','右轉／左轉','止まれ與平交道','行人與自行車','速限與超車','酒駕與手機','高速公路與 ETC','停車與加油','雨天、夜間與隧道','租車取還車與保險（免責補償、NOC）','事故處理流程','冬季規制','文化差異'];
+ const rank=c=>{const i=ORD.indexOf(c[0]);return i<0?50:i;};const sorted=BOOK.slice().sort((a,b)=>rank(a)-rank(b));BOOK.length=0;BOOK.push(...sorted);}
+/* ---------- 世界：ETC 柵欄、加速車道、斑馬線、號誌、窄路、停車格、加油站、隧道 ---------- */
+// my event spots compile into GX zones (no snow banks / walls there) like intersections
+{const _rc=gameRulesCompile;gameRulesCompile=function(lv){const out=_rc(lv);if(lv&&lv.g19){for(const sp of out){if(sp.k==='signal')GX.r.push([sp.s-1,sp.s+12]);}
+  if(lv.g19lot)GX.r.push([lv.g19lot[0],lv.g19lot[1]]);GX.n=GX.r.length;}return out;};}
+// town: keep houses clear of the signal's cross street (treated like a 止まれ cross street)
+{const _tb=gameTownBuild;gameTownBuild=function(lv){if(!lv||!lv.g19)return _tb(lv);const add=GRU.spots.filter(sp=>sp.k==='signal').map(sp=>({k:'stop',s:sp.s,_g19:1}));
+  const lot=lv.g19lot?[{k:'stop',s:(lv.g19lot[0]+lv.g19lot[1])/2-6,_g19:1}]:[];GRU.spots.push(...add,...lot);try{return _tb(lv);}finally{GRU.spots=GRU.spots.filter(sp=>!sp._g19);}};}
+// gas station instead of the convenience store at the start of the park level
+{const _lb=gameLotBuild;gameLotBuild=function(grp,lv,sp,B,h,asph,markM){if(!lv||lv.key!=='park')return _lb(grp,lv,sp,B,h,asph,markM);g19StationBuild(grp,lv,sp,B,h,asph,markM);};}
+function g19StationBuild(grp,lv,sp,B,h,asph,markM){const lot=gAt(B,h,-8.5,0);grp.add(gPlane(lot.x,lot.z,B.y+0.04,h,27,30,asph));
+ const M=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e||0});const white=M(0xf3f4f2,0x2a2a2a),red=M(0xd23a2a),yel=M(0xf2c200),grn=M(0x2f9a4a),grey=M(0x8a9097);
+ const can=new THREE.Group();const c0=gAt(B,h,-9,1.2);can.position.set(c0.x,B.y,c0.z);can.rotation.y=h;
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(11,0.6,14),white);roof.position.y=5.1;can.add(roof);
+ const band=new THREE.Mesh(new THREE.BoxGeometry(11.1,0.3,14.1),M(0x1d6fd0));band.position.y=4.85;can.add(band);
+ for(const x of[-4.5,4.5])for(const z of[-5.5,5.5]){const p=new THREE.Mesh(new THREE.BoxGeometry(0.35,4.8,0.35),grey);p.position.set(x,2.4,z);can.add(p);}
+ for(const x of[-3.4,3.4]){const isl=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.18,5),grey);isl.position.set(x,0.09,0);can.add(isl);
+  const pump=new THREE.Mesh(new THREE.BoxGeometry(0.8,1.7,1.0),white);pump.position.set(x,1.0,0);can.add(pump);
+  [red,yel,grn].forEach((m,k)=>{const n=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.36,0.12),m);n.position.set(x+(x<0?0.46:-0.46),1.2,-0.3+k*0.3);can.add(n);});}
+ const sg=new THREE.Mesh(new THREE.PlaneGeometry(5,0.9),new THREE.MeshBasicMaterial({map:canvasTex(512,96,(g,w,hh)=>{g.fillStyle='#1d6fd0';g.fillRect(0,0,w,hh);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='900 54px '+GSIGN_FONT;g.fillText('セルフ給油',w/2,hh/2+3);})}));
+ sg.position.set(-5.56,4.85,0);sg.rotation.y=-Math.PI/2;can.add(sg);grp.add(can);}
+function g19Stripe(grp,s0,s1,d0,d1,y,mat){const A=posAt(s0,(d0+d1)/2),len=s1-s0,wid=Math.abs(d1-d0);const m=gPlane(A.x,A.z,A.y+y,pts[Math.min(Math.round(s0),pts.length-1)].h,len,wid,mat);
+ const C=posAt((s0+s1)/2,(d0+d1)/2);m.position.set(C.x,C.y+y,C.z);grp.add(m);return m;}
+function g19Text(grp,t,s,d,y,sz,op){const p=posAt(s,d),m=new THREE.Mesh(new THREE.PlaneGeometry(sz||2.4,(sz||2.4)*1.08),new THREE.MeshBasicMaterial({map:gameRoadText(t),transparent:true,depthWrite:false,opacity:op||0.9}));
+ m.rotation.order='YXZ';m.rotation.y=p.h+Math.PI;m.rotation.x=-Math.PI/2;m.position.set(p.x,p.y+(y||0.055),p.z);grp.add(m);return m;}
+function g19Build(lv){if(!lv||!lv.g19||lv.quiz)return;const grp=new THREE.Group();grp.userData.g8=true;world.add(grp);G19.etc=[];G19.sig=[];G19.tun=null;
+ const markM=new THREE.MeshBasicMaterial({color:0xf0f2f4}),asph=new THREE.MeshLambertMaterial({color:0x5d6268}),yel=new THREE.MeshBasicMaterial({color:0xf2c200});
+ for(const sp of GRU.spots){const X=sp.s,h=pts[Math.min(Math.round(X),pts.length-1)].h,B=posAt(X,0);
+  if(sp.k==='etc'){// canopy over the lane, booth island on the left, bar across the lane
+   const cp=posAt(X+1,0.6),can=new THREE.Mesh(new THREE.BoxGeometry(12,0.7,6),new THREE.MeshLambertMaterial({color:0xe8ebee}));can.position.set(cp.x,cp.y+5.4,cp.z);can.rotation.y=h;grp.add(can);
+   const tex=canvasTex(512,128,(g,w,hh)=>{g.fillStyle='#6b2fa6';g.fillRect(0,0,w,hh);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='900 74px '+GSIGN_FONT;g.fillText('ETC 専用',w/2,hh/2+4);});
+   const sgn=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.66),new THREE.MeshBasicMaterial({map:tex}));const sp1=posAt(X-2.05,1.5);sgn.position.set(sp1.x,sp1.y+4.9,sp1.z);sgn.rotation.y=h+Math.PI;grp.add(sgn);
+   for(const d of[3.6,-3.2]){const ip=posAt(X,d),isl=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.25,9),new THREE.MeshLambertMaterial({color:0xc9ccd0}));isl.position.set(ip.x,ip.y+0.12,ip.z);isl.rotation.y=h;grp.add(isl);
+    const bo=new THREE.Mesh(new THREE.BoxGeometry(1.0,2.4,2.0),new THREE.MeshLambertMaterial({color:0xf4f4f2}));bo.position.set(ip.x,ip.y+1.45,ip.z);bo.rotation.y=h;grp.add(bo);
+    const po=new THREE.Mesh(new THREE.BoxGeometry(0.3,5.2,0.3),MAT.pole);po.position.set(ip.x,ip.y+2.6,ip.z);grp.add(po);}
+   const gp=posAt(X,3.0),piv=new THREE.Group();piv.position.set(gp.x,gp.y+0.95,gp.z);piv.rotation.y=h;const arm=new THREE.Group();piv.add(arm);
+   const bar=new THREE.Mesh(new THREE.BoxGeometry(2.9,0.09,0.09),new THREE.MeshLambertMaterial({map:gameStripeTex()}));bar.position.x=-1.45;arm.add(bar);grp.add(piv);G19.etc.push({sp,arm});
+   g19Text(grp,'ETC',X-28,1.5,0.055,2.6,0.85);g19Stripe(grp,X-0.45,X,0,3.0,0.05,markM);continue;}
+  if(sp.k==='merge'){for(let s=X;s<X+sp.len;s+=6)g19Stripe(grp,s,s+3,-0.12,0.12,0.06,markM);g19Text(grp,'合流',X-14,1.5,0.055,2.6,0.85);continue;}
+  if(sp.k==='xwalk'){for(let k=-3;k<=3;k++){const d0=k*1.1-0.3;g19Stripe(grp,X,X+3.6,d0,d0+0.6,0.05,markM);}
+   g19Stripe(grp,X-2.0,X-1.6,0,3.0,0.05,markM);if(!sp.after){g19Text(grp,'◇',X-28,1.5,0.055,2.2,0.9);g19Text(grp,'◇',X-48,1.5,0.055,2.2,0.9);}gSignPost(grp,posAt(X+0.5,4.3),h,'xwalk',0.9,2.6);continue;}
+  if(sp.k==='signal'){const c=posAt(X+6,0);grp.add(gPlane(c.x,c.z,c.y+0.045,h+Math.PI/2,64,10,asph));g19Stripe(grp,X-0.45,X,0,3.0,0.05,markM);
+   for(let k=-3;k<=3;k++){const d0=k*1.1-0.3;g19Stripe(grp,X+0.6,X+3.4,d0,d0+0.6,0.05,markM);}
+   // pole on the left, arm over the lane, head (green / yellow / red) + arrow panel (← ↑ →)
+   const pp=posAt(X+0.4,4.6),pole=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.14,5.6,10),MAT.pole);pole.position.set(pp.x,pp.y+2.8,pp.z);grp.add(pole);
+   const ap=posAt(X+0.4,2.6),arm=new THREE.Mesh(new THREE.BoxGeometry(4.4,0.14,0.14),MAT.pole);arm.position.set(ap.x,ap.y+5.4,ap.z);arm.rotation.y=h+Math.PI/2;grp.add(arm);
+   const hp=posAt(X+0.4,1.6),head=new THREE.Group();head.position.set(hp.x,hp.y+5.0,hp.z);head.rotation.y=h+Math.PI;grp.add(head);
+   const box=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.5,0.25),new THREE.MeshLambertMaterial({color:0x3a3f44}));head.add(box);
+   const lamp=(x,y)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(0.16,18),new THREE.MeshBasicMaterial({color:0x222}));m.position.set(x,y,0.13);head.add(m);return m;};
+   const L3={g:lamp(-0.48,0),y:lamp(0,0),r:lamp(0.48,0)};
+   const box2=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.42,0.22),new THREE.MeshLambertMaterial({color:0x3a3f44}));box2.position.y=-0.5;head.add(box2);
+   const arrowTex=a=>canvasTex(64,64,(g,w,hh)=>{g.fillStyle='#1a1a1a';g.beginPath();g.arc(32,32,30,0,7);g.fill();g.translate(32,32);g.rotate(a);g.fillStyle='#ffffff';g.beginPath();g.moveTo(0,-22);g.lineTo(14,-4);g.lineTo(5,-4);g.lineTo(5,20);g.lineTo(-5,20);g.lineTo(-5,-4);g.lineTo(-14,-4);g.closePath();g.fill();});
+   const arrows=[-Math.PI/2,0,Math.PI/2].map((a,k)=>{const m=new THREE.Mesh(new THREE.CircleGeometry(0.15,18),new THREE.MeshBasicMaterial({map:arrowTex(a),color:0x333333}));m.position.set(-0.48+k*0.48,-0.5,0.12);head.add(m);return m;});
+   G19.sig.push({sp,L3,arrows});continue;}
+  if(sp.k==='narrow'){const s0=X-6,s1=X+sp.len;for(let s=s0;s<s1;s+=10)g19Stripe(grp,s,Math.min(s1,s+10.2),-0.3,0.3,0.042,asph);
+   for(const d of[2.75,-2.75])for(let s=s0;s<s1;s+=10)g19Stripe(grp,s,Math.min(s1,s+10.2),d-0.07,d+0.07,0.046,markM);
+   g19Text(grp,'30',X+4,1.5,0.055,2.2,0.9);g19Text(grp,'ゾーン',X-4,1.5,0.055,2.4,0.9);continue;}
+  if(sp.k==='tunnel'){g19TunnelBuild(grp,X,X+sp.len);continue;}}
+ if(lv.g19lot){const[s0,s1]=lv.g19lot,mid=(s0+s1)/2,hm=pts[Math.min(Math.round(mid),pts.length-1)].h,C=posAt(mid,5);grp.add(gPlane(C.x,C.z,C.y+0.04,hm,s1-s0,12,asph));
+  const S=lv.slot;for(let k=-2;k<=1;k++){const c=S.s+k*7;g19Stripe(grp,c-3.2,c+3.2,S.d+1.3,S.d+1.42,0.05,markM);g19Stripe(grp,c-3.2,c+3.2,S.d-1.42,S.d-1.3,0.05,markM);g19Stripe(grp,c-3.3,c-3.18,S.d-1.4,S.d+1.4,0.05,markM);}
+  g19Text(grp,'P',S.s,S.d,0.055,1.6,0.8);
+  if(lv.key==='park'){const pc=newCar(0x5a6470,true,'kei');const pp=posAt(S.s-14,S.d);pc.position.set(pp.x,pp.y,pp.z);pc.rotation.y=pp.h+Math.PI;grp.add(pc);
+   const pc2=newCar(0xd9d4c7,true,'sienta');const p2=posAt(S.s-21,S.d);pc2.position.set(p2.x,p2.y,p2.z);pc2.rotation.y=p2.h+Math.PI;grp.add(pc2);}}}
+function g19TunnelBuild(grp,s0,s1){const wall=new THREE.MeshLambertMaterial({color:0x8a8a84,side:THREE.DoubleSide}),lampM=new THREE.MeshBasicMaterial({color:0xffd9a0});
+ const pos=[],lamps=[];const W=5.2,H=5.6;for(let s=s0;s<s1;s+=2){const a=posAt(s,0),b=posAt(Math.min(s+2,s1),0);const ring=(p,ang)=>{const d=Math.cos(ang)*W,y=0.0+Math.sin(ang)*H;const q=posAt(p,d);return[q.x,q.y+y,q.z];};
+  for(let k=0;k<12;k++){const a0=k/12*Math.PI,a1=(k+1)/12*Math.PI;const A=ring(s,a0),Bq=ring(Math.min(s+2,s1),a0),C=ring(s,a1),D=ring(Math.min(s+2,s1),a1);pos.push(...A,...Bq,...C,...C,...Bq,...D);}
+  if(Math.round(s)%8===0)lamps.push(posAt(s,1.2));}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.computeVertexNormals();const m=new THREE.Mesh(g,wall);grp.add(m);
+ const im=new THREE.InstancedMesh(new THREE.BoxGeometry(0.5,0.12,1.2),lampM,lamps.length),Mx=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(1,1,1),V=new THREE.Vector3();
+ lamps.forEach((p,k)=>{E.set(0,p.h,0);Q.setFromEuler(E);V.set(p.x,p.y+5.2,p.z);Mx.compose(V,Q,S);im.setMatrixAt(k,Mx);});grp.add(im);
+ for(const s of[s0,s1]){const p=posAt(s,0),face=new THREE.Mesh(new THREE.BoxGeometry(16,8,0.8),new THREE.MeshLambertMaterial({color:0x6d6a63}));face.position.set(p.x,p.y+4+5.2,p.z);face.rotation.y=p.h;grp.add(face);}
+ G19.tun=[s0,s1];}
+/* ---------- 夏天的地面：雪的白色換成草地、邊坡（只對 v19 一般駕駛關卡；冬季關卡不變） ---------- */
+function g19Summer(lv){if(!lv||!lv.g19||lv.quiz||!world)return;const grass=[0.33,0.47,0.24],soil=[0.46,0.43,0.36];
+ const fixCol=(r,g,b)=>{const mx=Math.max(r,g,b),mn=Math.min(r,g,b);return mx>0.7&&mx-mn<0.12;};
+ world.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(Array.isArray(m))return;
+  const ca=o.geometry&&o.geometry.attributes&&o.geometry.attributes.color;
+  if(ca&&m===MAT.road&&!o.isInstancedMesh){let ch=false;for(let i=0;i<ca.count;i++){const r=ca.getX(i),g=ca.getY(i),b=ca.getZ(i);if(r>0.6&&g>0.6&&b>0.55){const k=0.62+0.1*((i*3571%7)/7);ca.setXYZ(i,k*0.78,k*0.8,k*0.74);ch=true;}}if(ch)ca.needsUpdate=true;return;}
+  if(ca&&m===MAT.terrain&&!o.isInstancedMesh){let ch=false;for(let i=0;i<ca.count;i++){const r=ca.getX(i),g=ca.getY(i),b=ca.getZ(i);if(fixCol(r,g,b)){const k=(r+g+b)/3,n=0.85+0.25*(k-0.85),t=(i*7919%13)/13;const c=t<0.15?soil:grass;ca.setXYZ(i,c[0]*n*1.1,c[1]*n*1.1,c[2]*n*1.1);ch=true;}}if(ch)ca.needsUpdate=true;return;}
+  if(m&&m.color&&!m.map&&!o.isInstancedMesh&&m!==MAT.mark&&m.type==='MeshLambertMaterial'){const c=m.color;const gg=o.geometry;if(gg&&!gg.boundingSphere)gg.computeBoundingSphere();if(fixCol(c.r,c.g,c.b)&&gg&&gg.type==='PlaneGeometry'&&(o.userData.g8||gg.boundingSphere.radius>200)){o.material=m.clone();o.material.color.setRGB(0.36,0.5,0.27);}}});}
+/* ---------- 雨（線段）與大燈 ---------- */
+function g19RainMake(){const N=900,g=new THREE.BufferGeometry(),p=new Float32Array(N*6);g.setAttribute('position',new THREE.BufferAttribute(p,3));
+ const m=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xb7c6d6,transparent:true,opacity:0.42,depthWrite:false}));m.frustumCulled=false;m.visible=false;scene.add(m);G19.rain={m,p,N,seeded:false};}
+function g19RainTick(dt){const R=G19.rain;const inTun=G19.tun&&sim.s>G19.tun[0]+4&&sim.s<G19.tun[1]-4;const on=!!(L&&L.g19rain&&!inTun&&(state==='run'||state==='pause'||state==='brief'||state==='result'));if(!R){if(on)g19RainMake();else return;}
+ const r=G19.rain;r.m.visible=on;if(!on)return;const cx=camera.position.x,cy=camera.position.y,cz=camera.position.z,p=r.p;
+ if(!r.seeded){for(let i=0;i<r.N;i++){p[i*6]=cx+(Math.random()-.5)*40;p[i*6+1]=cy-6+Math.random()*18;p[i*6+2]=cz+(Math.random()-.5)*40;}r.seeded=true;}
+ const fy=16*Math.min(dt,0.05);for(let i=0;i<r.N;i++){let x=p[i*6],y=p[i*6+1]-fy,z=p[i*6+2];if(y<cy-6)y+=18;if(x-cx>20)x-=40;else if(x-cx<-20)x+=40;if(z-cz>20)z-=40;else if(z-cz<-20)z+=40;
+  p[i*6]=x;p[i*6+1]=y;p[i*6+2]=z;p[i*6+3]=x+0.04;p[i*6+4]=y+0.55;p[i*6+5]=z+0.02;}
+ r.m.geometry.attributes.position.needsUpdate=true;}
+{const _hl=visHeadlight;visHeadlight=function(P){if(L&&L.g19hl&&P){const hl=G19.hl;const Q=Object.assign({},P,{head:hl===0?0:Math.max(P.head||0,0.6)*(hl===2?1.35:1)});_hl(Q);
+  if(hl===2&&car){try{const D=car.userData.dims;_g19v.set(0,0.2,D.front+60);car.localToWorld(_g19v);visHL.target.position.copy(_g19v);visHL.target.updateMatrixWorld();visHL.intensity*=1.25;}catch(e){}}return;}return _hl(P);};}
+const _g19v=new THREE.Vector3();
+function g19HlSet(v){G19.hl=v;const b=$('g19hl');if(b){b.textContent='燈：'+['關','近光','遠光'][v];b.classList.toggle('on',v>0);b.classList.toggle('hi',v===2);}}
+function g19HlCycle(){if(!L||!L.g19hl)return;g19HlSet((G19.hl+1)%3);gameSfx('tap');}
+addEventListener('keydown',e=>{if(state!=='run'||!L||!L.g19hl)return;if(e.key==='l'||e.key==='L'){g19HlCycle();}});
+function g19HudSync(){let b=$('g19hl');const on=!!(L&&L.g19hl&&state==='run'&&!tut);if(!b){if(!on)return;b=gameEl('button','g19-hl','',$('hud'));b.id='g19hl';b.type='button';b.addEventListener('click',e=>{e.stopPropagation();g19HlCycle();});g19HlSet(G19.hl);}
+ if(b.hidden!==!on)b.hidden=!on;}
+/* ---------- runtime：事件 ---------- */
+function g19StInit(lv){return{zi:-1,bi:-1,ev:{},cars:[],peds:[],viol:{},hlOnT:null,rMax:0,rT:0,rArmed:true,glare:{},gapMinT:99,gapT:0,etcKmh:0,mergeKmh:null,parked:false,done:false,fuel:lv.key==='park'?{step:0,open:false,wrong:0,done:false}:null,pk:'drive',revUsed:false,pedBackOk:true,hlFirst:null,hiUsed:false,lowSwitch:0,tunnelOk:true,leadMinGap:99,nTurn:0,xwOk:0,xwN:0};}
+function g19Ev(g,sp){return g.ev[sp.id]||(g.ev[sp.id]={});}
+function g19V(g,k,txt,say){if(g.viol[k+'_'+(g._vk||'')])return;g.viol[k+'_'+(g._vk||'')]=1;gameViol(k,txt,say);}
+function g19Tick(lv,st,c,dt){if(guide.quiet)return null;const g=st.g||(st.g=g19StInit(lv));const kmh=c.speed*KMH,lf=gameFront(),fb=c.s+lf;
+ while(lv.zones&&g.zi+1<lv.zones.length&&c.s>=lv.zones[g.zi+1].s){g.zi++;const z=lv.zones[g.zi];$('hName').textContent=lv.name+'｜'+z.name;if(!guide.demo)coach(z.say,'info',4.5,4);}
+ const Bd=(lv.boards||[])[g.bi+1];if(Bd&&c.s>Bd.s-60){g.bi++;if(c.s<Bd.s+40&&!guide.demo)coach(Bd.say,'warn',4,4);}
+ for(const sp of GRU.spots){const f=G19_EV[sp.k];if(f)f(sp,g19Ev(g,sp),c,dt,g,lv,kmh,fb);}
+ const lf2=G19_LV[lv.key];if(lf2)lf2(lv,g,c,dt,kmh,fb);
+ for(const q of g.cars)if(q.role!=='cross')g19CarPose(q,dt);for(const q of g.peds)g19PedPose(q,dt);
+ if(g.done)return{done:true};return null;}
+const G19_EV={
+ etc(sp,e,c,dt,g,lv,kmh,fb){const X=sp.s;if(e.ang==null){e.ang=0;e.ph='closed';e.stopT=0;e.maxK=0;}
+  if(!e.said&&fb>X-70){e.said=true;if(!guide.demo)coach('前方 ETC 車道：時速 20 以下，柵欄沒開就停住','warn',3,4);}
+  if(fb>X-15&&fb<X+3)e.maxK=Math.max(e.maxK,kmh);
+  if(e.ph==='closed'){if(kmh<0.5&&fb>X-9&&fb<X+0.3){e.stopT+=dt;if(e.stopT>1.0){e.ph='wait';e.waitT=0;if(!guide.demo)coach('柵欄沒開（這次是 ETC 卡沒插好）：不要倒車、不要硬闖。停住，按對講機或等工作人員','warn',4,5);}}else e.stopT=0;}
+  else if(e.ph==='wait'){e.waitT+=dt;if(e.waitT>2.2){e.ph='open';if(!guide.demo)coach('工作人員處理好了，柵欄打開：慢慢通過','info',2.6,4);}}
+  e.ang=clamp(e.ang+(e.ph==='open'?1:-1)*dt*1.6,0,1);
+  if(!e.passed&&fb>X+0.2){e.passed=true;g.etcKmh=e.maxK;if(e.ang<0.6){g19V(g,'etcbar','柵欄沒開還往前開','柵欄沒開就停住！不要倒車、不要硬闖，等工作人員');e.ph='open';}
+   if(e.maxK>21)g19V(g,'etc','ETC 車道超過時速 20（'+Math.round(e.maxK)+'）','ETC 車道要時速 20 以下');}
+  for(const o of G19.etc)if(o.sp===sp)o.arm.rotation.z=-e.ang*Math.PI/2*0.96;},
+ merge(sp,e,c,dt,g,lv,kmh){const X=sp.s,E=X+sp.len;if(!e.spawned&&c.s>X-30){e.spawned=true;g.cars.push({i:0,s:c.s-40,d:-1.5,v:G19_KMH(100),on:true,role:'main'});}
+  for(const q of g.cars)if(q.role==='main'&&q.on){q.s+=q.v*dt;if(q.s-c.s>220||q.s>totalLen-5)q.on=false;else g19CarHit(q,'匯入時撞到主線的車',['匯入前看右後照鏡、轉頭確認死角：主線的車優先，找到空檔再併入。']);}
+  if(c.s>X&&c.s<E&&kmh<8&&!e.stopV&&c.t>3){e.stopT=(e.stopT||0)+dt;if(e.stopT>1.5){e.stopV=true;g19V(g,'mergestop','在加速車道停下','加速車道不要停！在車道裡加速到和主線差不多再併入');}}
+  if(!e.done&&c.s>=E){e.done=true;g.mergeKmh=kmh;if(kmh<60)g19V(g,'merge','匯入時太慢（時速 '+Math.round(kmh)+'）','加速車道要加到 70–80 再併入，太慢會被主線的車追撞');}},
+ xwalk(sp,e,c,dt,g,lv,kmh,fb){const X=sp.s;
+  if(!e.spawned&&fb>X-(sp.after?26:52)&&fb<X-6){e.spawned=true;const i=G19.ped.length?g.peds.length%G19.ped.length:0;e.pi=g.peds.length;g.peds.push({i,s:X+1.8,d:6.2,vd:-1.25,on:true});if(!guide.demo)coach(sp.after?'轉進去的斑馬線有人在過：停在斑馬線前等':'斑馬線旁有人要過馬路：停在停止線前讓行人先過','warn',3,4);g.xwN++;}
+  const q=e.pi!=null?g.peds[e.pi]:null;if(q&&q.on){q.d+=q.vd*dt;if(q.d<-6.5)q.on=false;else g19PedHit(q);}
+  if(!e.passed&&fb>X+0.3){e.passed=true;const onRoad=q&&q.on&&q.d>-3.6&&q.d<5.0;if(onRoad){g._vk=sp.id;g19V(g,'xwalk','斑馬線前沒有停讓行人','斑馬線上有人：停在停止線前，等行人完全走過再走');g._vk='';}else if(e.spawned)g.xwOk++;}},
+ signal(sp,e,c,dt,g,lv,kmh,fb){const X=sp.s;if(!e.ph){e.ph='green';e.t=0;}
+  if(e.ph==='green'&&fb>X-75&&fb<X-5){e.ph='red';e.t=0;if(!guide.demo)coach('前方紅燈：停在停止線前','warn',2.6,4);g.cars.push({i:2,s:X+6,d:-26,v:0,on:true,role:'cross',lat:-26,vl:8.3,X});}
+  if(e.ph==='red'){e.t+=dt;if(kmh<0.5&&fb>X-6)e.stopT=(e.stopT||0)+dt;const cc=g.cars.find(q=>q.role==='cross'&&q.X===X);const clear=!cc||!cc.on||cc.lat>6;
+   if(clear&&(e.stopT||0)>2.0){e.ph='arrow';e.t=0;if(!guide.demo)coach('紅燈下面亮了「↑」綠色箭頭：可以照箭頭方向（直行）走','info',3,4);}}
+  for(const q of g.cars)if(q.role==='cross'&&q.X===X&&q.on){q.lat+=q.vl*dt;if(q.lat>40){q.on=false;G19.npc[q.i].visible=false;continue;}const h=pts[Math.round(X)].h,B=posAt(X+6,0),p=gAt(B,h,1.6,q.lat);const o=G19.npc[q.i];
+   o.visible=true;o.position.set(p.x,B.y,p.z);o.rotation.set(0,h+Math.PI/2,0);const w=o.userData.wheels;if(w)for(const wh of w)if(wh.children[0])wh.children[0].rotation.x+=q.vl/0.33*dt;if(state==='run'&&!guide.quiet&&gameNpcHit(o,o.userData.dims.len/2,o.userData.dims.wid/2,p.x,p.z,h+Math.PI/2))g19Crash('在路口被橫向來車撞上',o,q.vl,['紅燈一定要停：橫向的車是綠燈，會直接開過來。']);}
+  if(!e.passed&&fb>X+0.2){e.passed=true;if(e.ph==='red'){g19V(g,'signal','闖紅燈（只有綠色箭頭亮時才能照箭頭走）','紅燈要停！等綠燈或綠色箭頭亮了，再照箭頭方向走');}}
+  for(const o of G19.sig)if(o.sp===sp){const red=e.ph==='red'||e.ph==='arrow',grn=e.ph==='green';o.L3.r.material.color.setHex(red?0xff3a2a:0x3a1210);o.L3.g.material.color.setHex(grn?0x2fe0a0:0x0f2a22);o.L3.y.material.color.setHex(0x2a2410);
+   o.arrows.forEach((m,k)=>m.material.color.setHex(e.ph==='arrow'&&k===1?0x39ff9a:0x333333));}},
+ narrow(sp,e,c,dt,g,lv,kmh){const X=sp.s;if(!e.spawned&&c.s>X-12){e.spawned=true;e.ci=g.cars.length;g.cars.push({i:3,s:c.s+95,d:-1.05,v:-G19_KMH(22),on:true,role:'onc'});if(!guide.demo)coach('生活道路（沒有中央線、速限 30）：對向來車了，時速 20 以下、靠左會車','warn',3.4,4);}
+  const q=e.ci!=null?g.cars[e.ci]:null;if(q&&q.on){const gap=q.s-c.s;const v=gap<14?Math.max(-G19_KMH(22),q.v+3*dt):-G19_KMH(22);q.v=gap<9?-G19_KMH(8):v;q.s+=q.v*dt;if(q.s<c.s-60)q.on=false;else g19CarHit(q,'窄路會車撞到對向車',['窄路會車：時速 20 以下、靠左，必要時停下來讓對方先過。']);
+   if(Math.abs(q.s-c.s)<7){e.minD=Math.min(e.minD??9,c.d);e.maxK=Math.max(e.maxK||0,kmh);if(!e.judged&&(kmh>24||c.d<0.9)){e.judged=true;g19V(g,'narrow','窄路會車沒有減速靠左（時速 '+Math.round(kmh)+'）','窄路會車：時速 20 以下、靠左');}}}},
+ tunnel(sp,e,c,dt,g,lv,kmh){const X=sp.s,E=X+sp.len;if(!e.said&&c.s>X-80){e.said=true;if(!guide.demo)coach('前方隧道：減速、確認大燈有開；進去後眼睛需要一點時間適應','warn',3.2,4);}
+  if(c.s>X&&c.s<E&&G19.hl===0&&!e.v){e.v=true;g.tunnelOk=false;g19V(g,'tunnel','隧道裡沒開大燈','隧道裡一定要開大燈（按 L）');}
+  if(!e.out&&c.s>E-30){e.out=true;if(!guide.demo)coach('快出隧道了：外面還在下雨，路面濕滑','info',2.6,3);}},
+ lead(sp,e,c,dt,g,lv,kmh){const X=sp.s;if(!e.spawned&&c.s>X){e.spawned=true;e.ci=g.cars.length;g.cars.push({i:1,s:c.s+48,d:1.5,v:G19_KMH(48),on:true,role:'lead',ph:'run',t:0});if(!guide.demo)coach('前面有車：雨天車距至少 3 秒（前車過路標後數到 3）','info',3,3);}
+  const q=e.ci!=null?g.cars[e.ci]:null;if(!q||!q.on)return;q.t+=dt;
+  if(q.ph==='run'&&q.s>X+300){q.ph='brake';if(!guide.demo)coach('前車煞車燈亮了！提早、輕輕地煞','danger',2.4,5);}
+  if(q.ph==='brake'){q.v=Math.max(0,q.v-3.2*dt);if(q.v===0){q.ph='stop';q.t=0;}}
+  else if(q.ph==='stop'){if(q.t>3.5)q.ph='go';}else if(q.ph==='go'){q.v=Math.min(G19_KMH(55),q.v+1.6*dt);}
+  q.s+=q.v*dt;const o=G19.npc[q.i];const tl=o&&o.userData.tl;if(tl)tl.color.setHex(q.ph==='brake'||q.ph==='stop'?0xff2a1a:0x5a0c0c);
+  if(q.s>totalLen-8)q.on=false;else g19CarHit(q,'追撞前車',['雨天煞車距離比乾燥長：車距至少 3 秒，看到前車煞車燈就鬆油門、提早煞。']);
+  const gapM=q.s-c.s-4.6;if(c.speed>5&&gapM>0){const gs=gapM/c.speed;g.leadMinGap=Math.min(g.leadMinGap,gs);if(gs<1.8){g.gapT+=dt;if(g.gapT>3&&!e.gv){e.gv=true;g19V(g,'gap','雨天車距太近（不到 2 秒）','雨天車距至少 3 秒：鬆油門拉開距離');}}else g.gapT=Math.max(0,g.gapT-dt);}}};
+const G19_LV={
+ hwy(lv,g,c,dt,kmh){// slow vehicle ahead in the left lane
+  if(!g.truck&&c.s>lv.truckS){g.truck=1;g.cars.push({i:1,s:c.s+140,d:1.5,v:G19_KMH(60),on:true,role:'slow'});if(!guide.demo)coach('前方有慢車（大型車，時速 60）：從右側超車，超完回到左側','info',3.4,3);}
+  const T=g.cars.find(q=>q.role==='slow'&&q.on);if(T){T.s+=T.v*dt;if(c.s-T.s>140||c.s>1460)T.on=false;else g19CarHit(T,'追撞前方的慢車',['前方慢車：先拉開車距，確認右後方沒車再從右側超車。']);}
+  // keep left on the motorway
+  const onHw=gameHwK(lv,c.s)>0.9;if(onHw&&c.d<-0.4){const busy=T&&T.s-c.s>-12&&T.s-c.s<70;if(busy)g.rT=0;else{g.rT+=dt;g.rMax=Math.max(g.rMax,g.rT);if(g.rT>8&&g.rArmed){g.rArmed=false;g._vk=Math.round(c.s);gameViol('hwleft','一直開在右側超車道','超完車要回到左側行車道：右側是超車道');g._vk='';}}}
+  else{g.rT=0;if(c.d>0.8)g.rArmed=true;}
+  g19Park(lv,g,c,dt,kmh);},
+ park(lv,g,c,dt,kmh){const F=g.fuel;if(F&&!F.done){if(!F.open&&stats.t>0.4)g19FuelOpen();}
+  // pedestrian behind when you stop past the slot
+  const S=lv.slot;if(g.pk==='drive'&&c.s>S.s+3&&c.s<S.s+18&&kmh<0.5){g.pk='stopped';g.pedBack=g.peds.length;g.peds.push({i:1,s:S.s+2.6,d:7.2,vd:-1.25,on:true});if(!guide.demo)coach('倒車前先看後方：有人從車後經過，等他走過再倒','warn',3.2,5);}
+  const q=g.pedBack!=null?g.peds[g.pedBack]:null;if(q&&q.on){q.d+=q.vd*dt;if(q.d<-4)q.on=false;else{g19PedHit(q);
+   const rear=posAt(c.s-carCorners()[1],c.d),pp=posAt(q.s,q.d),dd=Math.hypot(pp.x-rear.x,pp.z-rear.z);if(c.u<-0.2&&dd<4.0&&!g.pbv){g.pbv=true;g.pedBackOk=false;g19V(g,'pedback','倒車時後方有人還繼續倒','後面有人！停下來，等人走過再倒車');}}}
+  if(c.gear==='R'&&c.u<-0.3)g.revUsed=true;
+  g19Park(lv,g,c,dt,kmh);},
+ rain(lv,g,c,dt,kmh){if(G19.hl>0&&g.hlFirst==null)g.hlFirst=stats.t;if(G19.hl===2)g.hiUsed=true;
+  if(G19.hl===0&&c.s>45&&!g.viol.lights_){g19V(g,'lights','下雨的晚上沒開大燈','下雨、晚上：一定要開大燈（按 L 或右側「燈」鈕）');}
+  for(const s0 of lv.onc){const k='o'+s0;if(!g[k]&&c.s>s0){g[k]=1;g.cars.push({i:g.cars.length%2?3:2,s:c.s+260,d:-1.5,v:-G19_KMH(50),on:true,role:'onc',id:k});}}
+  for(const q of g.cars){if(q.role!=='onc'||!q.on)continue;q.s+=q.v*dt;if(q.s<c.s-40){q.on=false;continue;}g19CarHit(q,'和對向車擦撞',['晚上雨天看不清楚：靠左、放慢。']);
+   const ahead=q.s-c.s;if(G19.hl===2&&ahead>0&&ahead<140){g.glare[q.id]=(g.glare[q.id]||0)+dt;if(g.glare[q.id]>1.3&&!g.viol['glare_'+q.id]){g.viol['glare_'+q.id]=1;gameViol('glare','遠光燈照到對向車','對向車來了：切回近光燈（按 L）');}}}}};
+function g19Park(lv,g,c,dt,kmh){if(!lv.slot||g.done)return;const S=lv.slot,inS=Math.abs(c.s-S.s)<1.5&&Math.abs(c.d-S.d)<0.75&&Math.abs(wrapA(c.psi-c.roadH))<0.3;
+ if(inS&&kmh<0.4){g.inT=(g.inT||0)+dt;if(lv.key==='park'&&!g.revUsed){if(g.inT>1.2&&!g.fwdSaid){g.fwdSaid=true;if(!guide.demo)coach('日本停車場多半車頭朝外：先往前開過停車格，停住後排 R 倒進來','info',4,4);}return;}
+  if(g.inT>1.0){g.parked=true;g.done=true;}}else g.inT=0;
+ if(c.s>lv.g19lot[1]-6&&!g.done){g19V(g,'park','沒有停進停車格','停車場：慢慢開，停進停車格');g.done=true;}}
+/* ---------- 加油（自助）：三個步驟的選擇 ---------- */
+const G19_FUEL=[{q:'自助加油：這台租車是一般汽油車，要選哪一個油種？',o:['レギュラー（紅色油槍）','ハイオク（黃色油槍）','軽油（綠色油槍）'],a:0,e:'レギュラー＝一般汽油（紅色）。軽油是柴油（綠色），「軽」不是「比較輕的油」，汽油車加錯會讓引擎損壞。不確定就看油箱蓋內側的標示或問店員。'},
+ {q:'拿油槍之前，要先做什麼？',o:['摸一下機器上的靜電消除墊','先把引擎發動','直接拿油槍就好'],a:0,e:'先摸靜電消除墊，去掉身上的靜電；加油時引擎要熄火，也不要用手機。'},
+ {q:'加滿了（自動跳停）。接下來？',o:['把油槍掛回機器、油箱蓋關到聽見「喀」一聲','把油槍放在地上再去關油箱蓋','不用關油箱蓋，下次加比較方便'],a:0,e:'油槍掛回原位、油箱蓋關緊（聽見喀一聲）。還車前加滿（満タン）是一般規定。'}];
+function g19FuelEl(){let el=$('g19Fuel');if(el)return el;el=gameEl('div','g19-fuel',null,$('hud'));el.id='g19Fuel';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','false');
+ el.innerHTML='<div class="g19-fsheet"><div class="eyebrow" id="g19FTag"></div><h2 id="g19FQ"></h2><div class="g19-fopts" id="g19FOpts"></div><p class="g19-fexp" id="g19FExp" hidden></p></div>';
+ el.addEventListener('pointerdown',e=>e.stopPropagation());return el;}
+function g19FuelOpen(){const g=L._st&&L._st.g;if(!g||!g.fuel)return;g.fuel.open=true;g.fuel.shownT=stats.t;g19FuelShow();}
+function g19FuelShow(){const g=L._st.g,F=g.fuel,Q=G19_FUEL[F.step];const el=g19FuelEl();el.hidden=false;$('g19FTag').textContent='自助加油 · '+(F.step+1)+'／'+G19_FUEL.length;$('g19FQ').textContent=Q.q;
+ const box=$('g19FOpts');box.textContent='';Q.o.forEach((t,i)=>{const b=gameEl('button','btn g19-fopt'+(F.step===0?' g19-n'+i:''),t,box);b.type='button';b.dataset.i=i;b.addEventListener('click',e=>{e.stopPropagation();g19FuelPick(i);});});
+ const ex=$('g19FExp');ex.hidden=true;ex.textContent='';}
+function g19FuelPick(i){const g=L&&L._st&&L._st.g;if(!g||!g.fuel||!g.fuel.open)return false;const F=g.fuel,Q=G19_FUEL[F.step];const ex=$('g19FExp');
+ if(i!==Q.a){F.wrong++;if(!g.viol['fuel_'+F.step]){g.viol['fuel_'+F.step]=1;gameViol(F.step===0?'fuelType':'fuelStep',F.step===0?'選錯油種（'+Q.o[i]+'）':'自助加油步驟做錯','');}
+  ex.hidden=false;ex.textContent='不對：'+Q.e;const b=$('g19FOpts').children[i];if(b){b.classList.add('bad');b.disabled=true;}gameSfx('bad');return false;}
+ gameSfx('ok');F.step++;F.shownT=stats.t;if(F.step>=G19_FUEL.length){F.open=false;F.done=true;$('g19Fuel').hidden=true;if(!guide.demo)coach('加好油了：右轉出加油站，轉完開在中央線左邊','info',3,4);return true;}g19FuelShow();return true;}
+/* ---------- 教練：一般駕駛關卡的速度、車道、事件 ---------- */
+function g19Want(f,dist,txt){const c=sim,aB=1.7;const vA=dist<0.25?0:Math.sqrt(2*aB*dist);if(c.speed>vA){f.thr=0;f.brk=Math.max(f.brk,clamp((c.speed-vA)*0.55+(dist<1.5?0.45:0.12),0.08,0.9));}
+ else if(c.speed>vA*0.8||dist<1.2){f.thr=0;if(dist<1.2)f.brk=Math.max(f.brk,0.45);}if(txt)guide.say=txt;}
+function g19SteerTo(f,dT){const c=sim,look=7+Math.max(c.u,0)*0.7;const a=posAt(Math.min(c.s+look,totalLen-1),dT);const ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);f.steer=clamp(ang*2.2+(c.speed>4?c.beta*2.5:0),-1,1);}
+function g19Coach(f){const lv=L,c=sim;if(!lv||!lv.g19||lv.quiz)return;const st=lv._st||{},g=st.g;const mu=Math.max(0.3,muOf(surfAt(c.s,LANE))),lf=gameFront(),fb=c.s+lf;const live=!guide.quiet&&!GG.inSwap;
+ let vt=(lv.g19v||40)/KMH,say='';
+ for(let d=0;d<=120;d+=4){const s=c.s+d;if(s>=totalLen-1)break;const cv=Math.abs(pts[Math.floor(s)].curv);if(cv>0){const vc=Math.sqrt(0.34*mu*G/cv),al=Math.sqrt(vc*vc+2*1.4*Math.max(d-6,0));if(al<vt){vt=al;say='前方彎道：直線上先減速';}}}
+ let lim=GRU.limit||0;for(const sp of GRU.spots){if(sp.k!=='limit')continue;if(c.s>=sp.s-2)lim=sp.v;else if(sp.s-c.s<140&&(!lim||sp.v<lim)){const al=Math.sqrt(Math.pow(sp.v/KMH-1,2)+2*1.8*Math.max(0,sp.s-c.s-8));if(al<vt){vt=al;say='前方速限 '+sp.v+'：提早減速';}}}
+ if(lim)vt=Math.min(vt,lim/KMH-1.0);
+ let dT=LANE,steerOwn=false;
+ if(g){// event constraints
+  for(const sp of GRU.spots){const e=g.ev[sp.id]||{};const X=sp.s;
+   if(sp.k==='etc'&&fb>X-60&&fb<X+4){vt=Math.min(vt,Math.sqrt(Math.pow(15/KMH,2)+2*1.3*Math.max(0,X-18-fb)));if(e.ph!=='open'&&fb<X+0.1){f._want=Math.min(f._want??1e9,X-1.6-fb);say=e.ph==='wait'?'柵欄沒開：停住等，不要倒車':'ETC 車道：時速 20 以下，柵欄沒開就停';}}
+   if(sp.k==='merge'&&c.s>X-10&&c.s<X+sp.len)say='加速車道：加速到和主線差不多再併入';
+   if(sp.k==='xwalk'){const q=e.pi!=null?g.peds[e.pi]:null;if(q&&q.on&&q.d>-3.8&&fb<X+0.2&&fb>X-40){f._want=Math.min(f._want??1e9,X-2.3-fb);say='斑馬線有人：停在停止線前，等行人走過';}}
+   if(sp.k==='signal'&&e.ph==='red'&&fb<X+0.1&&fb>X-70){f._want=Math.min(f._want??1e9,X-0.9-fb);say='紅燈：停在停止線前';}
+   if(sp.k==='narrow'&&c.s>X-14&&c.s<X+sp.len){vt=Math.min(vt,28/KMH);const q=e.ci!=null?g.cars[e.ci]:null;if(q&&q.on&&q.s-c.s>-6&&q.s-c.s<55){vt=Math.min(vt,13/KMH);dT=2.0;steerOwn=true;say='窄路會車：時速 20 以下、靠左';}}
+   if(sp.k==='lead'){const q=e.ci!=null?g.cars[e.ci]:null;if(q&&q.on&&q.s>c.s){const gap=q.s-c.s-4.8;if(q.v<0.5)f._want=Math.min(f._want??1e9,gap-4.5);const v=Math.max(0,(gap-6)/3.0);if(v<vt){vt=v;say='雨天：車距 3 秒以上';}if(q.ph==='brake'&&gap<60)f.thr=0;}}}
+  if(lv.key==='hwy'){const T=g.cars.find(q=>q.role==='slow'&&q.on);if(T){const ahead=T.s-c.s;
+    if(g._ovk==null)g._ovk=0;const rightBusy=g.cars.some(q=>q.role==='main'&&q.on&&q.s-c.s>-35&&q.s-c.s<25);if(!g._ovk&&!rightBusy&&ahead>-14&&ahead<55&&c.speed>T.v+0.5)g._ovk=1;if(ahead<-16)g._ovk=0;
+    if(g._ovk){dT=-1.5;steerOwn=true;say=ahead>0?'右側超車：確認右後方沒車、打方向燈':'超過了：打左方向燈，回到左側車道';}
+    else if(ahead>0&&ahead<80&&gameHwK(lv,c.s)<0.95){const v=T.v+Math.max(0,(ahead-30)/3);if(v<vt)vt=v;}}}
+  if(lv.slot){const S=lv.slot;
+   if(lv.key==='hwy'&&c.s>S.s-60){dT=c.s>S.s-40?S.d:lerp(LANE,S.d,clamp((c.s-(S.s-60))/20,0,1));steerOwn=true;vt=Math.min(vt,14/KMH);f._want=Math.min(f._want??1e9,S.s-c.s);say='停進停車格';}
+   if(lv.key==='park'){const F=g.fuel;if(F&&!F.done){f.thr=0;f.brk=0.6;guide.say='自助加油：先選油種（レギュラー＝紅色）';if(live&&guide.demo&&F.open&&stats.t-F.shownT>0.9)g19FuelPick(G19_FUEL[F.step].a);return;}
+    if(c.s>lv.g19lot[0]-30)vt=Math.min(vt,13/KMH);
+    if(g.pk==='drive'&&!g.revUsed&&c.gear!=='R'){if(c.s>S.s-30){f._want=Math.min(f._want??1e9,lv.pullS-c.s);say='先往前開過停車格一點點，停住';}}
+    else if(g.pk==='stopped'||c.gear==='R'){const q=g.pedBack!=null?g.peds[g.pedBack]:null;const busy=q&&q.on&&q.d>-2.2;
+     if(busy||c.gear!=='R'){f.thr=0;f.brk=Math.max(f.brk,0.5);f.steer=0;guide.say=busy?'後面有人經過：等他走過再倒車':'停住、按住煞車：排 R 檔';return;}
+     // reverse into the slot (pure pursuit on the rear)
+     const rem=c.s-S.s;if(rem<=0.15||g.inT>0){f.thr=0;f.brk=0.6;f.steer=0;guide.say='停進格子了：踩住煞車';return;}
+     const tgt=posAt(Math.max(S.s-2.5,c.s-4.2),S.d);const ang=wrapA(Math.atan2(tgt.x-c.x,tgt.z-c.z)-(c.psi+Math.PI));f.steer=clamp(-ang*2.4,-1,1);
+     const vr=Math.min(4.5/KMH,Math.sqrt(2*0.8*Math.max(0,rem-0.1))+0.15);const sp=-c.u;f.thr=sp<vr-0.15?0.22:0;f.brk=sp>vr+0.2?0.25:0;guide.say='慢慢倒進停車格，看後方';return;}}}}
+ const err=c.speed-vt;let thr=0,brk=0;if(err>0.25)brk=clamp(err*0.3,0.05,0.85);else if(err<-0.25)thr=clamp(-err*0.2,0.05,0.65);
+ f.thr=thr;f.brk=brk;if(steerOwn)g19SteerTo(f,dT);
+ if(GRU.spots.length&&lv.rules)gameRuleCoach(f);
+ if(f._want!=null){g19Want(f,f._want);delete f._want;}
+ if(say&&!guide.say)guide.say=say;else if(say&&(f.brk>0||steerOwn))guide.say=say;
+ // headlights (rain level): coach turns them on, high beam on an empty road, low beam when a car comes
+ if(lv.g19hl&&live&&g){const onc=g.cars.some(q=>q.role==='onc'&&q.on&&q.s-c.s>-5&&q.s-c.s<230),ld=g.cars.some(q=>q.role==='lead'&&q.on&&q.s-c.s<120),tun=G19.tun&&c.s>G19.tun[0]-20&&c.s<G19.tun[1];
+  const want=(onc||ld||tun)?1:2;if(G19.hl!==want)g19HlSet(want);}}
+{const _cp=coachPolicy;coachPolicy=function(){const f=_cp();try{if(L&&L.g19&&!L.quiz)g19Coach(f);}catch(e){__elog(e,'g19Coach');}return f;};}
+// stopped at my events must not slip into R (except reversing into the parking slot)
+{const _gl=gearLogic;gearLogic=function(dt,inp){if(L&&L.g19&&sim.gear!=='R'){const g=L._st&&L._st.g;const lot=L.g19lot&&sim.s>L.g19lot[0]&&(L.key!=='hwy');if(!lot||(g&&g.fuel&&!g.fuel.done))sim.rHold=0;}return _gl(dt,inp);};}
+// fuel dialog open: the car stays put
+{const _rf=runFrame;runFrame=function(dt,inp){const g=L&&L.g19&&L._st&&L._st.g;if(g&&g.fuel&&g.fuel.open&&state==='run')inp={thr:0,brk:0.6,steer:0,analog:true,steerAnalog:true};
+  // rules events (oncoming cars at turns, bikes, crossing cars) also run during the coach demo
+  const demoRules=guide.demo&&state==='run'&&!guide.quiet&&GRU.spots.length&&L&&L.rules;_rf(dt,inp);if(demoRules&&state==='run')try{gameRulesTick(dt);}catch(e){__elog(e,'g19 demo rules');}};}
+// the full demo starts from the beginning: reset the rule spots and my NPCs
+{const _sd=startDemo;startDemo=function(full){const lv=LEVELS[levelIdx];if(full&&lv&&(lv.g19||lv.rules)&&!lv.quiz){gameRulesReset(lv);g19Hide();}return _sd(full);};}
+{const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);const lv=LEVELS[levelIdx];g19Hide();const fe=$('g19Fuel');if(fe)fe.hidden=true;
+  if(lv&&lv.g19&&!lv.quiz&&!tut){g19Pool();trafficHide();G19.hl=0;g19HlSet(0);if(lv.key==='rain')coach('晚上又下雨：先開大燈（按 L 或右側「燈」鈕），沒有對向車時可以用遠光','warn',4.5,3);}return r;};}
+// summer tyres in the general-driving levels: the HUD says so too; the "ice" footnote on an A becomes a general one
+{const _uh=updateHud;updateHud=function(now){const r=_uh(now);if(L&&L.g19&&!L.quiz&&settings.tires==='stud'&&H.mu&&/ 雪胎$/.test(H.mu.textContent))H.mu.textContent=H.mu.textContent.replace(/ 雪胎$/,' 夏季胎');return r;};}
+{const _fi=finish;finish=function(res){const r=_fi(res);const lv=LEVELS[levelIdx];if(lv&&lv.g19&&!lv.quiz)document.querySelectorAll('#rsLines li').forEach(li=>{if(/真實冰面/.test(li.textContent))li.textContent='這是簡化模型：真實路況更複雜，拿到 A 不代表上路就安全。';});return r;};}
+// after the warm-up the game opens LEVELS[0] (雪坡起步): go to the first basic level instead
+{const _tt=tutTick;tutTick=function(){const was=!!tut;const r=_tt.apply(this,arguments);if(was&&!tut)G19.tutDoneT=performance.now();return r;};}
+{const _ob=openBrief;openBrief=function(i){if(i===0&&G19.tutDoneT&&performance.now()-G19.tutDoneT<4000){G19.tutDoneT=0;const n=g19Next();if(n&&n.lv)i=LEVELS.indexOf(n.lv);}return _ob(i);};}
+{const _om=openMenu;openMenu=function(){g19Hide();const fe=$('g19Fuel');if(fe)fe.hidden=true;return _om.apply(this,arguments);};}
+{const _ga=gameGhostAllowed;gameGhostAllowed=function(lv){if(lv&&lv.g19)return false;return _ga(lv);};}
+{const _be=gameBriefExtras;gameBriefExtras=function(lv){const r=_be(lv);if(lv&&lv.g19){const td=$('gmTod');if(td)td.hidden=true;const nt=$('brNote');if(nt&&!lv.quiz)nt.textContent=G19_SUMMERTIP+(lv.key==='rain'?'　大燈：按 L（或右側「燈」鈕）切換 關／近光／遠光。':'');}return r;};}
+{const _sa=surfAdjust;surfAdjust=function(key,s,d,lv){lv=lv||L;if(lv&&lv.g19)return key;return _sa(key,s,d,lv);};}
+{const _mu=muOf;muOf=function(k){if(L&&L.g19&&!L.quiz){const S=SURF[k];return S?S.su:_mu(k);}return _mu(k);};}
+// screenshot helper only (null in normal use): a fixed camera relative to the car {p:[left,up,fwd],t:[left,up,fwd]}
+{const _uc=updateCamera;updateCamera=function(dt,attract){const r=_uc(dt,attract);const F=G19.camFix;if(F&&state!=='menu'){const c=sim,[fx,fz]=gFwd(c.psi),[lx,lz]=gLeft(c.psi);const P=(a)=>[c.x+lx*a[0]+fx*a[2],c.y+a[1],c.z+lz*a[0]+fz*a[2]];
+  const p=P(F.p),t=P(F.t);camera.position.set(p[0],p[1],p[2]);camera.up.set(0,1,0);camera.lookAt(t[0],t[1],t[2]);}return r;};}
+{const _uv=updateCarVisual;updateCarVisual=function(dt,now){const r=_uv(dt,now);try{g19RainTick(dt);g19HudSync();}catch(e){}return r;};}
+// results: violation explanations for the new kinds
+const G19_EXPL={etc:'ETC 車道：時速 20 以下，柵欄才來得及打開；開太快柵欄沒開會撞上。',etcbar:'柵欄沒開：慢慢停住，不要倒車、不要硬闖，按對講機或等工作人員。',merge:'匯入：在加速車道就加到和主線差不多（70–80），太慢併入會被追撞。',mergestop:'加速車道不要停：後面的車會追撞，主線的車也不知道你要做什麼。',
+ hwleft:'日本高速公路左側是行車道、右側是超車道：超完車就回左側。',park:'停車場：慢慢開，停進停車格。',xwalk:'斑馬線上或旁邊有人要過：停在停止線前，等人完全走過再走。轉彎進去的斑馬線也一樣。',signal:'紅燈亮著時，只有綠色箭頭亮的方向可以走。',
+ narrow:'沒有中央線的窄路（生活道路）速限 30；會車時降到 20 以下、靠左，必要時停下來讓。',fuelType:'一般汽油是レギュラー（紅色油槍）；軽油是柴油（綠色），加錯會讓引擎損壞。',fuelStep:'自助加油：先摸靜電消除墊、引擎熄火；加完油槍掛回、油箱蓋關緊。',
+ pedback:'倒車前、倒車中都要看後方；有人經過就停，等人走過再倒。',lights:'下雨、晚上、隧道裡都要開大燈；日本白天下雨也開。',glare:'遠光燈會讓對向駕駛看不見：對向車、前車接近就切近光。',tunnel:'隧道裡一定要開大燈。',gap:'濕的路面煞車距離比乾燥長：車距至少 3 秒。'};
+function g19Eval(lv,st){const v=GRU.v,n=v.length,g=st.g||{},grade=n===0?'A':n<=2?'B':'C';const seen={},ex=[];for(const x of v){if(seen[x.k])continue;seen[x.k]=1;ex.push(G19_EXPL[x.k]||RULE_EXPL[x.k]||x.txt);}
+ const lines=[n===0?'0 違規：'+({hwy:'ETC、匯入、靠左行駛、超車回左、減速車道、停車都做到了。',city:'斑馬線停讓、號誌、右轉禮讓、左轉看自行車、窄路會車都做到了。',park:'油種選對、出場靠左、倒車入庫時看後方都做到了。',rain:'開燈、遠近光切換、隧道、雨天車距都做到了。'}[lv.key]||''):'違規 '+n+' 次：'+v.slice(0,5).map(x=>x.txt).join('、')+(n>5?'…':'')+'。'].concat(ex.slice(0,4));
+ const S=[['違規',n+' 次']];
+ if(lv.key==='hwy'){S.push(['ETC 通過時速',Math.round(g.etcKmh||0)+''],['匯入時速',g.mergeKmh==null?'—':Math.round(g.mergeKmh)+''],['右側車道最久',(g.rMax||0).toFixed(0)+' 秒'],['停車',g.parked?'停進格子':'沒停進']);lines.push('高速公路最怕「慢」和「停」：加速車道加速、ETC 慢慢過、錯過出口不要倒車。');}
+ if(lv.key==='city'){const ok=GRU.okN;S.push(['斑馬線停讓',(g.xwOk||0)+'／'+(g.xwN||0)],['右轉禮讓',ok.rt+'／'+ok.rtN],['左轉讓自行車',ok.lt+'／'+ok.ltN]);lines.push('日本的路口事故多半是「沒停、沒看」：右轉先看對向，再看斑馬線。');}
+ if(lv.key==='park'){const F=g.fuel||{};S.push(['加油步驟',F.wrong?'錯 '+F.wrong+' 次':'全對'],['倒車入庫',g.parked&&g.revUsed?'完成':'—'],['後方行人',g.pedBackOk?'有等':'沒等']);lines.push('還車前：加滿レギュラー、倒車入庫、拍一下油量表。');}
+ if(lv.key==='rain'){S.push(['開燈',g.hlFirst==null?'沒開':g.hlFirst.toFixed(0)+' 秒'],['遠光燈',g.hiUsed?'有用、會切換':'沒用'],['最短車距',g.leadMinGap<90?g.leadMinGap.toFixed(1)+' 秒':'—']);lines.push('濕路面的煞車距離約是乾燥的 1.3 倍以上；輪胎磨損、積水時更長。');}
+ S.push(['用時',(st.t||0).toFixed(0)+' 秒']);
+ return{grade,title:n===0?lv.name+'：0 違規':'完成，但有 '+n+' 次違規',stats:S,lines};}
+/* ---------- 視覺 microtask：buildWorld 外層（在視覺模組之後） ---------- */
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw(lv);try{if(lv&&lv.g19&&!lv.quiz){gameNoRand(()=>g19Build(lv));g19Summer(lv);}}catch(e){__elog(e,'g19Build');}return r;};});
+
+/* ===== [GAME] v19 選單：分組（依 key）、連續編號、首頁（下一步、季節、熱門路線卡）、兩種證書、季節問題 ===== */
+const G19_GROUP={rules:'basic',hwy:'basic',city:'basic',park:'basic',rain:'basic',start:'snow',abs:'snow',cross:'snow',over:'snow',judge:'quiz',judge2:'quiz',judge3:'quiz'};
+const G19_ORDER={basic:['rules','hwy','city','park','rain'],snow:['start','abs','cross','over'],trip:['karuizawa','sapporo'],snowadv:['down','under','bridge','white','citysnow','mtnsnow','pad','free','endless'],quiz:['judge3','judge2','judge']};
+const G19_GROUPS=['basic','snow','trip','snowadv','quiz'];
+GGROUP_T.length=0;GGROUP_T.push(['basic','基礎必練','照順序練：暖身 → 交通規則 → 高速公路 → 市區路口 → 停車加油 → 雨天夜間'],['snow','雪地必練','冬天要去下雪的地方，出發前必練：起步、ABS、路口鏡面冰、甩尾'],
+ ['trip','熱門路線','真實路線的壓縮版：四季的熱門自駕路線'],['snowadv','雪地進階','長下坡、彎道、黑冰橋、地吹雪、大雪、打滑練習場、自由練習、無限雪路'],['quiz','題庫','一般駕駛、日本交通規則、冬季判斷：選擇題']);
+for(const k of Object.keys(GGROUP_ORDER))delete GGROUP_ORDER[k];Object.assign(GGROUP_ORDER,G19_ORDER);
+Object.assign(GLABEL,{basic:'基礎',snow:'雪地',trip:'路線',snowadv:'進階',quiz:'題庫'});Object.assign(GGNAME,{basic:'基礎必練',snow:'雪地必練',trip:'熱門路線',snowadv:'雪地進階',quiz:'題庫'});
+gameGroupOf=function(lv){const g=G19_GROUP[lv.key];if(g)return g;if(lv.quiz)return'quiz';if(lv.group==='trip'||lv.route3)return'trip';return'snowadv';};
+function g19Regroup(){for(const lv of LEVELS)lv.group=gameGroupOf(lv);}
+gameSeq=function(){g19Regroup();const out={};for(const g of G19_GROUPS)out[g]=g==='basic'?['warm']:[];const order=(g,k)=>{const o=GGROUP_ORDER[g]||[];const i=o.indexOf(k);return i<0?100+LEVELS.findIndex(l=>l.key===k):i;};
+ for(const g of G19_GROUPS){const ks=LEVELS.filter(l=>gameGroupOf(l)===g).map(l=>l.key).sort((a,b)=>order(g,a)-order(g,b));out[g].push(...ks);}return out;};
+gameLede=function(){const p=document.querySelector('#menu .lede');if(!p)return;const S=gameSeq();const n=g=>S[g].filter(k=>k!=='warm').length;
+ p.textContent='給第一次在日本自駕的台灣駕駛：靠左行駛、日本交通規則、高速公路、雪地與結冰路面的行前練習。內容：基礎必練 '+n('basic')+' 關、雪地必練 '+n('snow')+' 關、熱門路線 '+n('trip')+' 條、雪地進階 '+n('snowadv')+' 關、題庫 '+n('quiz')+' 套。日本靠左行駛，你的車道在路的左側。';};
+GTERMS[0]='本 App 不是駕駛訓練課程或資格認證，不能取代實地的駕駛講習。';
+const G19_SEASON_N={winter:'冬',summer:'夏',autumn:'秋',spring:'春',all:'四季'};
+function g19SeasonOf(lv){return lv.season||(lv.key==='karuizawa'||lv.key==='sapporo'?'winter':'all');}
+function g19Trips(){const S=gameSeq();const list=S.trip.map(k=>LEVELS.find(l=>l.key===k)).filter(Boolean);const w=settings.season==='winter';
+ const rank=lv=>{const s=g19SeasonOf(lv);return settings.season?((s==='winter')===w?0:1):0;};return list.map((lv,i)=>({lv,i})).sort((a,b)=>rank(a.lv)-rank(b.lv)||a.i-b.i).map(o=>o.lv);}
+function g19Next(){if(!tutDone())return{warm:true};const S=gameSeq(),win=settings.season==='winter';const undone=g=>S[g].filter(k=>k!=='warm'&&!gameIsDone(k)).map(k=>LEVELS.find(l=>l.key===k)).find(Boolean);
+ const b=undone('basic');if(b)return{lv:b,g:'basic'};if(win){const s=undone('snow');if(s)return{lv:s,g:'snow'};}
+ const t=g19Trips().find(l=>!gameIsDone(l.key));if(t)return{lv:t,g:'trip'};if(!win){const s=undone('snow');if(s)return{lv:s,g:'snow'};}const q=undone('quiz');if(q)return{lv:q,g:'quiz'};return null;}
+function g19SeasonSet(v){settings.season=v;settings.tires=v==='winter'?'stud':'summer';persist();
+ document.querySelectorAll('.seg[data-set="tires"] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.tires)));
+ document.querySelectorAll('[data-gkey="season"]').forEach(r=>r._sync&&r._sync());if(typeof renderLevels==='function'&&state==='menu')renderLevels();}
+function g19Home(){const home=$('gmHome');if(!home)return;home.innerHTML='';home.classList.add('g19-home');
+ const ss=gameEl('div','g19-season',null,home);ss.innerHTML='<span>這次自駕的季節</span><div class="seg" role="group" aria-label="這次自駕的季節"><button type="button" data-v="winter">冬天有雪</button><button type="button" data-v="other">其他季節</button></div>';
+ ss.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(settings.season===b.dataset.v));b.addEventListener('click',()=>{g19SeasonSet(b.dataset.v);gameSfx('tap');});});
+ const card=(tag,title,sub,cls,fn,parent)=>{const b=gameEl('button','gm-hcard '+(cls||''),'<small></small><b></b><span></span>',parent||home);b.type='button';b.children[0].textContent=tag;b.children[1].textContent=title;b.children[2].textContent=sub;b.addEventListener('click',fn);return b;};
+ const nx=g19Next(),P=gameProg();
+ if(nx&&nx.warm)card('基礎必練 · 第一步','暖身 30 秒','方向盤、油門、煞車怎麼用','primary g19-next',()=>startTutorial());
+ else if(nx)card(GGNAME[nx.g]+' · 下一步'+(P[nx.g]?'（'+P[nx.g][0]+'/'+P[nx.g][1]+'）':''),nx.lv.name,nx.lv.short||'','primary g19-next',()=>openBrief(LEVELS.indexOf(nx.lv)));
+ else card('全部完成 ✓','可以再挑戰熱門路線','換季節、換車款，或到雪地進階練習','g19-next',()=>gameMenuTab('levels'));
+ const rw=gameEl('section','g19-routes',null,home);rw.innerHTML='<h3>熱門路線<small></small></h3><div class="g19-rscroll" role="list"></div>';rw.querySelector('small').textContent=settings.season==='winter'?'冬季路線排前面':settings.season==='other'?'非冬季路線排前面':'左右滑動';
+ const sc=rw.children[1];for(const lv of g19Trips()){const s=g19SeasonOf(lv),reg=lv.region||GTOPIC[lv.key]||'';const b=card((reg?reg+' · ':'')+(G19_SEASON_N[s]||'')+(best[lv.key]?' · '+best[lv.key]:''),lv.name,lv.short||'','g19-rc g19-s-'+s,()=>openBrief(LEVELS.indexOf(lv)),sc);b.setAttribute('role','listitem');}}
+{const _rl=renderLevels;renderLevels=function(){g19Regroup();const r=_rl();try{g19Home();const P=gameProg(),pl=$('gmProgAll');if(pl)pl.textContent='進度：基礎必練 '+P.basic[0]+'/'+P.basic[1]+'　·　雪地必練 '+P.snow[0]+'/'+P.snow[1]+'　·　全部 '+P.all[0]+'/'+P.all[1];}catch(e){__elog(e,'g19Home');}return r;};}
+/* 兩種證書：日本自駕基礎（基礎必練全 A）、雪地駕駛（雪地必練全 A） */
+const G19_CERT={basic:{keys:['rules','hwy','city','park','rain'],title:'日本自駕基礎',grp:'基礎必練'},snow:{keys:['start','abs','cross','over'],title:'雪地駕駛',grp:'雪地必練'}};
+let G19_CT='basic';
+gameCertUnlocked=function(t){const T=G19_CERT[t||G19_CT]||G19_CERT.basic;const missing=T.keys.filter(k=>LEVELS.some(l=>l.key===k)&&best[k]!=='A').map(k=>LEVELS.find(l=>l.key===k));return{ok:missing.length===0,missing,type:t||G19_CT};};
+gameCertData=function(name,t){const T=G19_CERT[t||G19_CT]||G19_CERT.basic;const R=gameRecs();const levels=T.keys.map(k=>LEVELS.find(l=>l.key===k)).filter(Boolean).map(l=>({label:l.name,grade:best[l.key]||'—',stars:(R[l.key]&&R[l.key].s)??gameStars(l,{grade:best[l.key]})}));
+ const d=new Date();return{name:name||'',date:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),levels,total:levels.reduce((a,b)=>a+(b.stars||0),0)+'/'+levels.length*3,version:'v'+GAME_VERSION,
+  title:T.title,kind:t||G19_CT,fullTitle:'星光工作室 日本自駕道場 行前練習完成證明：'+T.title+'（非官方證照）'};};
+function g19CertFile(){return '日本自駕道場_行前練習完成證明_'+(G19_CERT[G19_CT]||G19_CERT.basic).title+'.png';}
+function g19CertShare(){const T=G19_CERT[G19_CT]||G19_CERT.basic;return{title:'日本自駕道場 行前練習完成證明：'+T.title,text:'我完成了日本自駕道場「'+T.grp+'」全部 A！（非官方證照）'};}
+{const _co=gameCertOpen;gameCertOpen=function(t){if(t&&G19_CERT[t])G19_CT=t;return _co();};}
+gameCertRender=function(){const body=document.querySelector('#gmCert .gm-certbody');body.innerHTML='';const tabs=gameEl('div','seg g19-ctabs',null,body);tabs.setAttribute('role','group');tabs.setAttribute('aria-label','證書種類');
+ for(const k of['basic','snow']){const u0=gameCertUnlocked(k);const b=gameEl('button','',G19_CERT[k].title+(u0.ok?' ✓':''),tabs);b.type='button';b.dataset.v=k;b.setAttribute('aria-pressed',String(G19_CT===k));b.addEventListener('click',()=>{G19_CT=k;gameCertRender();});}
+ const T=G19_CERT[G19_CT],u=gameCertUnlocked();const box=gameEl('div','',null,body);
+ if(!u.ok){box.innerHTML='<p class="lede"></p><section class="panel"><h2>還差這幾關</h2><ul class="list" id="gmCertMiss"></ul></section>';box.querySelector('.lede').textContent='「'+T.grp+'」的 '+T.keys.length+' 關都拿到 A，就能領取「行前練習完成證明：'+T.title+'」。這是本 App 的練習紀錄，不是官方證照。';
+  const ul=$('gmCertMiss');for(const l of u.missing){const li=gameEl('li','',null,ul);const b=gameEl('button','gm-link',l.name+'（目前 '+(best[l.key]||'未完成')+'）',li);b.type='button';b.addEventListener('click',()=>{gameCertClose();openBrief(LEVELS.indexOf(l));});}return;}
+ let nm='';try{nm=localStorage.getItem('snowdojo.certName')||'';}catch(e){}
+ box.innerHTML='<p class="lede"></p><div class="set"><label for="gmCertName">名字或暱稱（選填，只存在這台裝置）</label><input id="gmCertName" maxlength="16" autocomplete="nickname"></div><div class="actions"><button class="btn primary" id="gmCertMake" type="button">產生證書</button></div><div id="gmCertOut"></div>';
+ box.querySelector('.lede').textContent='恭喜！「'+T.grp+'」全部 A。這是星光工作室「日本自駕道場」的行前練習完成證明：'+T.title+'（非官方證照）。';
+ $('gmCertName').value=nm;$('gmCertMake').addEventListener('click',()=>{const v=$('gmCertName').value.trim().slice(0,16);try{localStorage.setItem('snowdojo.certName',v);}catch(e){}gameCertMake(v);});};
+// 首頁：兩張證書卡；題庫組留在「關卡」分頁最後，「圖鑑與題庫」分頁放捷徑
+{const _ms=gameMenuSync;gameMenuSync=function(){const r=_ms();try{const hx=$('gmHomeX');if(hx){const old=hx.querySelector('.gm-certcard');if(old){const wrap=gameEl('div','g19-certs',null,null);hx.insertBefore(wrap,old);old.remove();
+     for(const k of['basic','snow']){const T=G19_CERT[k],u=gameCertUnlocked(k);const b=gameEl('button','gm-hcard gm-certcard'+(u.ok?' primary':''),'<small></small><b></b><span></span>',wrap);b.type='button';b.dataset.cert=k;
+      b.children[0].textContent='證書 · '+T.title+(u.ok?' · 已解鎖':'');b.children[1].textContent=u.ok?'領取練習完成證明':'還差 '+u.missing.length+' 關';b.children[2].textContent=u.ok?T.grp+'全部 A':T.grp+'全部拿 A 就能領取（非官方證照）';b.addEventListener('click',()=>gameCertOpen(k));}}}
+   const q=document.querySelector('#gmQuizHost .gm-lvgrp[data-g="quiz"]'),lv=$('levels');if(q&&lv)lv.appendChild(q);
+   const qh=$('gmQuizHost');if(qh){qh.textContent='';const s=gameEl('section','panel g19-qlinks',null,qh);s.innerHTML='<h2>題庫</h2><p class="fine">選擇題，每題選完馬上說明。成績也會顯示在「關卡」分頁。</p><div class="g19-qbtns"></div>';
+    for(const k of G19_ORDER.quiz){const l=LEVELS.find(x=>x.key===k);if(!l)continue;const b=gameEl('button','btn',l.name+(best[k]?'（'+best[k]+'）':''),s.children[2]);b.type='button';b.addEventListener('click',()=>openBrief(LEVELS.indexOf(l)));}}}catch(e){__elog(e,'g19MenuSync');}return r;};}
+/* 第一次：同意條款、選拿法之後問季節（存在 settings.season，決定首頁推薦與預設輪胎） */
+function g19SeasonAsk(){if(settings.season||$('g19Season')||window.__skipConsent)return;const el=gameEl('div','gm-consent gm-hold g19-sask',null,document.body);el.id='g19Season';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','g19SeasonT');
+ el.innerHTML='<div class="gm-csheet"><h2 id="g19SeasonT">這次自駕的季節？</h2><p>我們會依季節推薦要先練的關卡、預設輪胎。之後可以在首頁或「設定 → 車輛」改。</p><div class="gm-holdbtns"><button class="btn" type="button" data-s="winter"><b>冬天有雪</b><span>會開到下雪、結冰的地方：預設雪胎，推薦先練基礎必練＋雪地必練</span></button><button class="btn" type="button" data-s="other"><b>其他季節</b><span>春、夏、秋，或冬天不去下雪的地方：預設夏季胎，推薦基礎必練＋熱門路線</span></button></div></div>';
+ el.querySelectorAll('[data-s]').forEach(b=>b.addEventListener('click',()=>{g19SeasonSet(b.dataset.s);el.remove();gameSfx('tap');}));}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb();try{const iv=setInterval(()=>{const c=$('gmConsent'),h=$('gmHold');if((c&&!c.hidden)||h)return;if(IS_TOUCH&&!settings.holdPref&&!window.__skipConsent)return;clearInterval(iv);g19SeasonAsk();},350);
+  setTimeout(()=>{const s=$('gmSec_car');if(s&&!s.querySelector('[data-gkey="season"]')){const row=gameSegRow('這次自駕的季節','season',[['winter','冬天有雪'],['other','其他季節']],'冬天有雪＝預設雪胎；其他季節＝預設夏季胎（輪胎也可以在下面單獨改）。',v=>g19SeasonSet(v));s.insertBefore(row,s.children[1]||null);}},0);
+  Object.assign(window.__dojo,{G19,g19FuelPick,g19HlSet,g19SeasonAsk,g19SeasonSet,g19Next,g19Trips,G19_CERT,gameCertUnlocked,gameCertData,gameCertOpen,gameCertRender,gameSeq,gameProg,gameGroupOf,GRU,BOOK,JUDGE_Q3,gameBookOpen,g19Eval,g19Scene:()=>scene,g19World:()=>world,g19MAT:MAT});}catch(e){__elog(e,'g19 boot');}return r;};}
+/* v19 樣式 */
+{const st=document.createElement('style');st.textContent=
+ '.g19-home{display:grid;gap:12px}.g19-home>.g19-season,.g19-home>.g19-routes{grid-column:1/-1}.g19-routes{min-width:0}.g19-season{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700;font-size:14px;color:var(--muted)}.g19-season .seg button{min-height:40px;padding:4px 14px}.g19-season .seg button[aria-pressed="true"]{outline:2px solid #ffd100;outline-offset:-2px;color:#ffd100}'+
+ '.g19-routes h3{margin:4px 0 8px;font-size:16px}.g19-routes h3 small{margin-left:10px;font-size:13px;color:var(--muted);font-weight:500}'+
+ '.g19-rscroll{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 8px;-webkit-overflow-scrolling:touch;max-width:100%}.g19-rscroll .gm-hcard{flex:0 0 min(78%,300px);scroll-snap-align:start;min-height:120px}'+
+ '.g19-rscroll .gm-hcard span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.g19-s-winter{border-color:rgba(143,211,255,.45)!important}.g19-s-summer{border-color:rgba(255,170,90,.5)!important}.g19-s-autumn{border-color:rgba(230,140,60,.5)!important}'+
+ '.g19-certs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}.g19-ctabs{margin:0 0 12px}.g19-ctabs button[aria-pressed="true"]{outline:2px solid #ffd100;outline-offset:-2px;color:#ffd100}'+
+ '.g19-qbtns{display:grid;gap:8px;margin-top:8px}.g19-qbtns .btn{text-align:left;min-height:48px}'+
+ '.g19-hl{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:46%;z-index:12;min-width:92px;min-height:48px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:rgba(10,16,23,.8);color:#cfd8e0;font:800 15px inherit;font-family:inherit;cursor:pointer}.g19-hl.on{border-color:#8fd3ff;color:#e9f6ff}.g19-hl.hi{border-color:#ffd100;color:#ffd100}.g19-hl[hidden]{display:none}#app.touch-mode .g19-hl{right:auto;left:max(16px,env(safe-area-inset-left,0px));top:calc(50% - 70px)}'+
+ '.g19-fuel{position:absolute;inset:0;z-index:40;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(5,9,14,.55)}.g19-fuel[hidden]{display:none}.g19-fsheet{max-width:560px;width:100%;background:var(--panel-solid,#101c27);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;max-height:calc(100% - 24px);overflow-y:auto}'+
+ '.g19-fsheet h2{font-size:20px;margin:4px 0 12px;line-height:1.4}.g19-fopts{display:grid;gap:8px}.g19-fopt{width:100%;text-align:left;min-height:48px;font-weight:600;border-left:6px solid transparent}.g19-fopt.bad{opacity:.6;text-decoration:line-through}'+
+ '.g19-n0{border-left-color:#e2412f!important}.g19-n1{border-left-color:#f2c200!important}.g19-n2{border-left-color:#2fa04f!important}.g19-fexp{margin:10px 0 0;color:#ffb3a8;font-size:14px;line-height:1.6}'+
+ '@media (max-height:520px){.g19-fsheet{padding:10px 14px}.g19-fsheet h2{font-size:16px;margin:2px 0 6px}.g19-fopt{min-height:40px}}';document.head.appendChild(st);}
 
 /* ================= menu wiring ================= */
 function renderLevels(){const box=$('levels');box.textContent='';LEVELS.forEach((lv,i)=>{const b=document.createElement('button');b.className='lv';b.type='button';
@@ -6665,10 +7773,10 @@ window.__perf=PERF;
   '@keyframes gmTH{from{transform:translate(-50%,0)}to{transform:translate(-50%,-5px)}}'+
   '@media (prefers-reduced-motion:reduce){.gm-tabhint{animation:none}}';
  document.head.appendChild(st);
- const hint=()=>{let seen=false;try{seen=localStorage.getItem('snowdojo.tabhint')==='1';}catch(e){}if(seen)return;const m=$('menu');if(!m||m.hidden||!$('gmTabs'))return;
+ const hint=()=>{let seen=false;try{seen=localStorage.getItem('snowdojo.tabhint')==='1';}catch(e){}if(seen)return;const m=$('menu');if(!m||m.hidden||state!=='menu'||!$('gmTabs'))return;
   const h=document.createElement('div');h.className='gm-tabhint';h.textContent='↓ 下方可以切換：關卡、圖鑑與題庫、行前清單、設定';document.body.appendChild(h);
   const off=()=>{h.remove();try{localStorage.setItem('snowdojo.tabhint','1');}catch(e){}};$('gmTabs').addEventListener('click',off,{once:true});setTimeout(off,7000);};
- const tick=()=>{deco();};setInterval(tick,500);setTimeout(()=>{deco();hint();},1500);
+ const tick=()=>{deco();const h=document.querySelector('.gm-tabhint'),m=$('menu');if(h&&(!m||m.hidden||state!=='menu'))h.remove();};setInterval(tick,500);setTimeout(()=>{deco();hint();},1500);
  document.addEventListener('click',()=>setTimeout(()=>{deco();if(!document.querySelector('.gm-tabhint'))hint();},300),true);
 })();
 
