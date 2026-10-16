@@ -1,5 +1,5 @@
 // 只在雲端模擬器自我測試時放進 App（SELFTEST=1 python3 mkapp.py 才會加）：自動走過主要畫面，結果用 console 印出來
-// 第一階段（直拿）：免責同意 → 選直拿 → 首頁 → 暖身 → 一關（教練自動駕駛跑完）→ 結果頁 → 設定頁
+// 第一階段（直拿）：免責同意 → 選直拿 → 選季節 → 首頁 → 暖身 → 一關（教練自動駕駛跑完）→ 結果頁 → 設定頁
 // 第二階段（workflow 把模擬器轉橫後重開 App）：檢查同意與進度有留下來、橫向畫面截圖
 (function(){
  const SRV='http://127.0.0.1:8765';let srvOk=true;
@@ -52,6 +52,7 @@
   const c=$('gmConsent');ok(vis(c),'first launch shows terms & disclaimer');await shot('01consent');
   tap($('gmConsentOK'),'agree');await W(900);ok(!vis($('gmConsent')),'consent closes after agree');
   step('hold');const h=$('gmHold');ok(vis(h),'asks how you hold the phone');if(h){await shot('02hold');tap(h.querySelector('[data-h="portrait"]'),'portrait');await W(800)}
+  step('season');{const z=$('g19Season');ok(vis(z),'asks the season of the trip');if(z){await shot('02season');const b=z.querySelector('[data-v="winter"]')||[...z.querySelectorAll('button')].find(x=>/冬天/.test(x.textContent));tap(b,'winter');await W(800);ok(!vis($('g19Season')),'season closes after choice',D().settings.season)}}
   step('home');tab('home');await W(800);await shot('03home');
   ok(D().state()==='menu','menu state',D().state());
   // 暖身
