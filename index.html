@@ -245,8 +245,10 @@ details.panel summary{list-style-position:inside}
  // App：localStorage 被清空、但 App 資料夾的備份還在 → 還原後重新載入一次
  try{if(APP&&window.Capacitor){var cap=window.Capacitor,FS=(cap.Plugins&&cap.Plugins.Filesystem)||(cap.registerPlugin&&cap.registerPlugin('Filesystem'));
   var empty=!localStorage.getItem('snowdojo.settings')&&!localStorage.getItem('snowdojo.best');
-  if(FS&&empty&&!sessionStorage.getItem('snowdojo.restored')){window.__gmRestoring=FS.readFile({path:'snowdojo_save.json',directory:'DATA',encoding:'utf8'}).then(function(r){var d=JSON.parse(r&&r.data||'null');
-    if(d&&d.keys){var n=0;for(var k in d.keys){if(k.indexOf('snowdojo.')===0){localStorage.setItem(k,d.keys[k]);n++;}}if(n){sessionStorage.setItem('snowdojo.restored','1');window.__bootStep(30,'還原進度中…');setTimeout(function(){location.reload();},150);return n;}}return 0;}).catch(function(){return 0;});}}}catch(e){}
+  var badK=[],okv=function(k,v){try{var o=JSON.parse(v);return k!=='snowdojo.best'||(!!o&&typeof o==='object'&&!Array.isArray(o));}catch(e){return false;}};
+  ['snowdojo.settings','snowdojo.best'].forEach(function(k){var v=localStorage.getItem(k);if(v!=null&&!okv(k,v))badK.push(k);});
+  if(FS&&(empty||badK.length)&&!sessionStorage.getItem('snowdojo.restored')){window.__gmRestoring=FS.readFile({path:'snowdojo_save.json',directory:'DATA',encoding:'utf8'}).then(function(r){var d=JSON.parse(r&&r.data||'null');
+    if(d&&d.keys&&typeof d.keys==='object'&&!Array.isArray(d.keys)){var n=0;for(var k in d.keys){var v=d.keys[k];if(k.indexOf('snowdojo.')===0&&typeof v==='string'&&!/\.bad$/.test(k)){if(!empty){if(badK.indexOf(k)<0||!okv(k,v))continue;localStorage.setItem(k+'.bad',localStorage.getItem(k));}localStorage.setItem(k,v);n++;}}if(n){sessionStorage.setItem('snowdojo.restored','1');window.__bootStep(30,'還原進度中…');setTimeout(function(){location.reload();},150);return n;}}return 0;}).catch(function(){return 0;});}}}catch(e){}
 })();
 </script>
 <div id="app">
@@ -346,11 +348,11 @@ details.panel summary{list-style-position:inside}
           <h2>上路前（模擬器練不到的）</h2>
           <ul class="list">
             <li><b>取車確認雪胎</b>：成田、東京一帶租車不一定標配，訂車時就要指定。</li>
-            <li><b>清掉車頂、車燈、所有車窗的雪</b>，除霧開 A/C 加外氣，不要潑熱水。</li>
-            <li><b>過夜停車選平地、排 P 檔</b>；寒冷地通常不拉手煞車（會凍住），電子手煞車問店員怎麼關，坡道上不要這樣停；雨刷立起來。</li>
-            <li><b>跟車距離拉到夏天的 3 倍以上（約 6 秒），至少 4 秒</b>，雪路不開定速巡航。</li>
+            <li><b>除雪</b>：清掉車頂、車燈、所有車窗的雪，除霧開 A/C 加外氣，不要潑熱水。</li>
+            <li><b>過夜停車</b>：選平地、排 P 檔；寒冷地通常不拉手煞車（會凍住），電子手煞車問店員怎麼關，坡道上不要這樣停；雨刷立起來。</li>
+            <li><b>車距</b>：拉到夏天的 3 倍以上（約 6 秒），至少 4 秒；雪路不開定速巡航。</li>
             <li><b>證件</b>：台灣駕照正本＋日文譯本＋護照，三樣都要帶在身上（日本不承認台灣的國際駕照）。日文譯本向監理單位或 JAF 申請，自入境起 1 年有效。</li>
-            <li><b>雪胎＋4WD 在訂車時就指定</b>：長野縣規定積雪、結冰路面必須有防滑措施，違反最高罰金 5 萬日圓。看到「チェーン規制」時雪胎也要加雪鏈，問租車公司有沒有附雪鏈。</li>
+            <li><b>雪胎＋4WD</b>：訂車時就指定。長野縣規定積雪、結冰路面必須有防滑措施，違反最高罰金 5 萬日圓。看到「チェーン規制」時雪胎也要加雪鏈，問租車公司有沒有附雪鏈。</li>
             <li><b>出事先報警</b>：再小的擦撞都要打 110，有人受傷打 119，再打給租車公司。沒有警察的事故證明，保險可能不賠。拋錨或卡雪：租車公司道路救援或 JAF #8139。</li>
             <li><b>帶小孩</b>：未滿 6 歲必須用兒童座椅，訂車時就預約、數量要夠。車上備毛毯、暖暖包、水和零食，油量保持半箱以上；高速公路每 1.5～2 小時進 SA／PA 休息。</li>
           </ul>
@@ -408,10 +410,29 @@ const TOD={key:'day'};
 /* ================= settings ================= */
 const settings={tires:'stud',drive:'4wd',abs:'on',vsc:'on',car:'yaris'};
 let best={};
-try{const s=JSON.parse(localStorage.getItem('snowdojo.settings')||'null');if(s)Object.assign(settings,s);best=JSON.parse(localStorage.getItem('snowdojo.best')||'{}')||{};}catch(e){}
+/* v21：設定與成績分開讀；解析失敗時原始字串另存 <key>.bad；成績做型別檢查（壞掉的值不會讓 App 開不起來） */
+const GLOAD={bad:[]};
+function gIsObj(o){return !!o&&typeof o==='object'&&!Array.isArray(o);}
+function gLoadKey(k){let raw=null;try{raw=localStorage.getItem(k);}catch(e){return undefined;}if(raw==null)return undefined;try{return JSON.parse(raw);}catch(e){GLOAD.bad.push(k);try{localStorage.setItem(k+'.bad',raw);}catch(_){}return undefined;}}
+function gSanBest(b){const o={};if(!gIsObj(b))return o;const num=(x,lo,hi,int)=>{if(x==null||x==='')return undefined;let n=+x;if(!isFinite(n))return undefined;n=Math.max(lo,Math.min(hi,n));return int?Math.round(n):n;};
+ for(const k of Object.keys(b)){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;const v=b[k];
+  if(k==='__rec'){const R={};if(gIsObj(v))for(const kk of Object.keys(v)){if(kk==='__proto__'||kk==='constructor')continue;const r=v[kk];if(!gIsObj(r))continue;const q={n:num(r.n,0,1e6,true)||0};
+    const st=num(r.s,0,3,true),t=num(r.t,0,1e5),qq=num(r.q,0,1);if(st!=null)q.s=st;if(t!=null)q.t=t;if(qq!=null)q.q=qq;if(typeof r.g==='string'&&/^[ABCX]$/.test(r.g))q.g=r.g;R[kk]=q;}o.__rec=R;continue;}
+  if(typeof v==='string'&&/^[ABC]$/.test(v))o[k]=v;}
+ return o;}
+const GSET_ENUM={tires:['stud','summer'],drive:['4wd','ff'],abs:['on','off'],vsc:['on','off'],haptics:['on','off'],pedalSwap:['on','off'],quality:['auto','high','mid','low'],fontScale:['std','l','xl'],
+ fpsCap:['auto','30','60'],lowpower:['on','off'],tilt:['on','off'],lookAuto:['on','off'],lookSwipe:['auto','on','off'],voice:['all','danger','off'],tod:['dawn','day','dusk','night','random'],weather:['auto','clear','light','heavy'],
+ holdPref:['landscape','portrait'],ghost:['on','off'],season:['winter','other']};
+const GSET_NUM={volMaster:[0,1],volEngine:[0,1],volSfx:[0,1],volVoice:[0,1],steerSens:[0.6,1.6]};
+function gSanSettings(D0){for(const k in GSET_ENUM){if(settings[k]==null)continue;if(!GSET_ENUM[k].includes(String(settings[k]))){if(k in D0)settings[k]=D0[k];else delete settings[k];}else settings[k]=String(settings[k]);}
+ for(const k in GSET_NUM){if(settings[k]==null)continue;const n=+settings[k];if(!isFinite(n)||n<GSET_NUM[k][0]||n>GSET_NUM[k][1])delete settings[k];else settings[k]=n;}
+ if(settings.car!=null&&typeof settings.car!=='string')delete settings.car;if(settings.carColor!=null&&typeof settings.carColor!=='string')delete settings.carColor;}
+{const D0=Object.assign({},settings);const s=gLoadKey('snowdojo.settings');if(gIsObj(s))for(const k of Object.keys(s)){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;settings[k]=s[k];}
+ try{gSanSettings(D0);}catch(e){}}
+{const b=gLoadKey('snowdojo.best');if(b!=null&&!gIsObj(b)){GLOAD.bad.push('snowdojo.best');try{localStorage.setItem('snowdojo.best.bad',localStorage.getItem('snowdojo.best'));}catch(_){}}best=gSanBest(b);}
 const CAR_DESC={yaris:'小型休旅：日本租車最常見的車型之一，好開好停。',prius:'油電轎車：重心低，有 B 檔，過彎比休旅穩一點。',sienta:'小型 MPV（7 人）：車身高、重心較高，彎道別太快。',alphard:'大型豪華 MPV：多人出遊常見，重 2.1 噸、重心高，煞車距離和彎道、下坡更要小心。'};
 if(!CAR_DESC[settings.car])settings.car='yaris';
-function persist(){try{localStorage.setItem('snowdojo.settings',JSON.stringify(settings));localStorage.setItem('snowdojo.best',JSON.stringify(best));}catch(e){__elog(e,'persist');}}
+function persist(){try{localStorage.setItem('snowdojo.settings',JSON.stringify(settings));localStorage.setItem('snowdojo.best',JSON.stringify(best));}catch(e){__elog(e,'persist');try{gSaveFail();}catch(_){}}}
 
 /* ================= surfaces =================
    Peak μ (studless / summer). Calibrated so ABS braking (≈0.85·μ) matches JAF 2017:
@@ -439,10 +460,10 @@ const LEVELS=[
  signs:[{s:40,sym:'slip',plate:'スリップ注意',say:'路標「スリップ注意」：小心打滑'}],
  scene:'飯店停車場出口接到微上坡，起步這一段被車輪壓成了薄冰。',
  tips:['油門慢慢加：按住 Shift+↑ 是輕踩 30%，手機把油門條踩在下面三分之一。','儀表「空轉」亮了就鬆油門，等輪胎重新抓地再輕踩。','SNOW 模式（按 N）會壓低扭力，起步更穩。','真的上坡時，不要在坡中間停車，在坡底就保持一點速度上去。'],
- goal:'開到 85 公尺處。輪胎空轉加 TRC 介入 1.5 秒以內是 A。',
- evaluate(st){const sp=st.spinT+st.trcT;const g=sp<1.5?'A':sp<4?'B':'C';
+ goal:'開到 85 公尺處。輪胎空轉加 TRC 介入 2 秒以內是 A、8 秒以內是 B。',
+ evaluate(st){const sp=st.spinT+st.trcT;const g=sp<2?'A':sp<8?'B':'C';
   return{grade:g,title:g==='A'?'穩穩起步':'起步成功，但油門太深',stats:[['空轉',st.spinT.toFixed(1)+' 秒'],['TRC 介入',st.trcT.toFixed(1)+' 秒'],['用時',st.t.toFixed(1)+' 秒'],['SNOW 模式',st.snowUsed?'有用':'沒用']],
-  lines:[sp<1.5?'油門控制得好，輪胎幾乎沒空轉。':'空轉加 TRC 介入共 '+sp.toFixed(1)+' 秒。'+(st.trcT>st.spinT?'TRC（循跡控制）一直在幫你壓扭力，代表油門踩太深；沒有 TRC 的車這時就是原地空轉。':'空轉時輪胎只剩一部分抓地力，坡上還會往後滑，油門要更輕。'),st.snowUsed?'有開 SNOW 模式，起步扭力比較柔。':'下次試試按 N 開 SNOW 模式，或用 Shift+↑ 輕踩。','實際上路：真的打滑起步不了，可以短暫關 TRC 讓輪胎輕微空轉、前後來回晃動脫困，脫困後馬上重新打開。']};}},
+  lines:[sp<2?'油門控制得好，輪胎幾乎沒空轉。':'空轉加 TRC 介入共 '+sp.toFixed(1)+' 秒。'+(st.trcT>st.spinT?'TRC（循跡控制）一直在幫你壓扭力，代表油門踩太深；沒有 TRC 的車這時就是原地空轉。':'空轉時輪胎只剩一部分抓地力，坡上還會往後滑，油門要更輕。'),st.snowUsed?'有開 SNOW 模式，起步扭力比較柔。':'下次試試按 N 開 SNOW 模式，或用 Shift+↑ 輕踩。','實際上路：真的打滑起步不了，可以短暫關 TRC 讓輪胎輕微空轉、前後來回晃動脫困，脫困後馬上重新打開。']};}},
 
 {key:'abs',name:'ABS 緊急煞車',tag:'02 · 煞車',short:'壓雪路時速 50，鹿突然衝出來。',
  segs:[{len:440}],surf:()=> 'snow',grade:()=>0,startS:10,startU:50/KMH,hold:{kmh:50,until:124},finishS:9999,timeLimit:60,
@@ -451,7 +472,7 @@ const LEVELS=[
  scene:'北海道郊外的壓雪路，教練幫你維持時速 50（真的雪路不要開定速巡航）。前面隨時可能有エゾシカ（鹿）衝出來。',
  tips:['看到就一腳踩到底，一直踩住。踏板震、喀喀響是 ABS 在作動，不要放。','方向盤只做小幅修正，不要急打。打出去會衝進對向車道（日本靠左，對向在你右邊）或路邊溝。','不要點放煞車，那是沒有 ABS 的老方法。'],
  goal:'不要撞到鹿。反應 1 秒內、煞車中途不放開是 A。',
- note:'想體驗沒有 ABS 的感覺，回選單把 ABS 關掉再試一次。',
+ note:'想體驗沒有 ABS 的感覺，到「設定 → 車輛」把 ABS 關掉再試一次。',
  tick(L,st,c){
   if(!st.trig&&c.s>=L.obstacle.trigger){st.trig=true;st.trigT=c.t;st.trigS=c.s;showObstacle(true);coach('鹿衝出來了！','danger',1.6);}
   if(st.trig){
@@ -536,16 +557,16 @@ const LEVELS=[
   if(st.kicked&&st.react==null&&c.steer<-0.12)st.react=c.t-st.kickT;
   if(st.kicked&&c.t-st.kickT<3){if(c.brk>0.2)st.slideBrk=(st.slideBrk||0)+c.dtAcc;if(c.thr>0.3)st.slideThr=(st.slideThr||0)+c.dtAcc;st.maxBeta=Math.max(st.maxBeta||0,Math.abs(c.beta));}},
  evaluate(st){const r=st.react;const g=(r!=null&&r<1&&!(st.slideBrk>0.2))?'A':'B';
-  return{grade:g,title:'救回來了',stats:[['反打反應',r==null?'—':r.toFixed(2)+' 秒'],['最大側滑角',((st.maxBeta||0)*180/Math.PI).toFixed(0)+'°'],['滑動中踩煞車',(st.slideBrk||0).toFixed(1)+' 秒']],
+  return{grade:g,title:'救回來了',stats:[['反打反應',r==null?'—':r.toFixed(2)+' 秒'],['最大側滑角',((st.maxBeta||0)*180/Math.PI).toFixed(0)+'°'],['滑動中踩煞車',(st.slideBrk||0)>0.2?(st.slideBrk).toFixed(1)+' 秒':'沒有']],
   lines:[r==null?'沒偵測到明顯反打，這次是運氣好。':'甩尾後 '+r.toFixed(2)+' 秒開始反打。',(st.slideBrk||0)>0.2?'滑動中踩了煞車，後輪抓地力會更差，容易打轉。':'滑動中沒有踩煞車，很好。',(st.slideThr||0)>0.3?'滑動中還在踩油門，要先鬆掉。':'','實車還有 VSC 幫忙，但它救不了太快的車速。'].filter(Boolean)};}},
 
 {key:'bridge',name:'黑冰橋',tag:'07 · 黑冰',short:'濕柏油路接上橋，橋上右彎是黑冰。',
  segs:[{len:250},{len:90,r:-160},{len:200}],surf:ranges([[252,345,'black']],'wet'),grade:()=>0,bridge:[250,345],
  startS:10,startU:50/KMH,finishS:500,timeLimit:90,
- signs:[{s:150,sym:'slip',plate:'橋の上凍結注意',say:'路標「橋の上凍結注意」：橋面容易結冰'}],
+ signs:[{s:130,sym:'slip',plate:'橋の上凍結注意',say:'路標「橋の上凍結注意」：現在就開始減速，上橋前降到 25'}],
  scene:'冬天清晨，路面看起來只是濕濕的。前面的橋上是右彎。橋、隧道出入口、背陰處最先結冰，而且黑冰（ブラックアイスバーン）看起來就跟濕柏油一樣。',
  tips:['看到「凍結注意」就在上橋前減速，煞車要在上橋前完成。','前車亮煞車燈，輪胎卻沒濺起水花，就把那段路當成冰。','橋上不要踩煞車、不要大動作轉向，穩穩地帶過去。'],
- goal:'安全過橋。上橋時速 ≤30、橋上沒有重踩煞車是 A。',
+ goal:'安全過橋。上橋前降到 25～30（≤32 仍算 A）、橋上沒有重踩煞車是 A。',
  tick(L,st,c){if(st.entry==null&&c.s>=250)st.entry=c.speed*KMH;if(c.s>=250&&c.s<345&&c.brk>0.35)st.bBrk=(st.bBrk||0)+c.dtAcc;},
  evaluate(st){const e=st.entry??0;const g=(e<=30&&(st.bBrk||0)<0.3)?'A':e<=40?'B':'C';
   return{grade:g,title:'過橋了',stats:[['上橋時速',e.toFixed(0)],['橋上重踩煞車',(st.bBrk||0).toFixed(1)+' 秒']],
@@ -557,7 +578,7 @@ const LEVELS=[
  signs:[],
  scene:'道東平原，強風把地上的雪捲起來（地吹雪），能見度只剩 30 公尺左右，路面和雪原幾乎分不出來。',
  tips:['降到時速 30 以下。時速 40 的停車距離約 28 公尺，已經接近能見度。','看路邊上方的紅白箭頭（矢羽根），箭頭指的地方就是路邊。','開近光燈和霧燈，不要緊跟前車尾燈（前車也可能衝出路外）。','真的看不見就開到停車場或道の駅停車，不要停在車道上。停車時注意排氣管不要被雪堵住（一氧化碳中毒）。'],
- goal:'開完 770 公尺不衝出路面。最高時速 ≤30 是 A、≤40 是 B。',
+ goal:'開完 770 公尺不衝出路面。最高時速 30 以下是 A、40 以下是 B（各容許 1 km/h）。',
  tick(L,st,c){st.maxK=Math.max(st.maxK||0,c.speed*KMH);},
  evaluate(st){const m=st.maxK||0;const g=m<=31?'A':m<=41?'B':'C';
   return{grade:g,title:'穿過地吹雪',stats:[['最高時速',m.toFixed(0)],['用時',st.t.toFixed(0)+' 秒']],
@@ -616,14 +637,14 @@ const ENDLESS={key:'endless',name:'無限雪路',tag:'10 · 無限',short:'每�
  tips:['跟前車至少保持 4 秒：前車經過路標後，數到 4 你才經過。','看到「凍結注意」「橋の上凍結注意」「交差点 凍結注意」，就在還是壓雪的地方先減速。','對向車道看得到來車時不要超車；雪地超車要的距離比平常長很多。','地吹雪區段降到時速 30 以下，盯著矢羽根。','想結束時按「暫停」→「結束並看成績」。','撞進雪堆出不來：停住按住 ↓ 排 R 檔慢慢倒車；退不出來就前後輕輕來回晃（V 切換 D／R、油門輕踩），一直重踩只會越陷越深。'],
  goal:'開越遠越好、不出事故。3 公里以上零事故是 A，事故 1 次以內是 B。',
  regen(seed){const r=genEndless(seed);this.route=r;Object.assign(this,{segs:r.segs,surf:r.surf,grade:r.grade,signs:r.signs,bridges:r.bridges,crossings:r.crossings,fogAt:r.fogAt});return r;},
- evaluate(st){const km=(st.odo||0)/1000,acc=st.acc||0,avg=st.t>1?(st.odo||0)/st.t*KMH:0;
+ evaluate(st){const km=Math.max(0,(st.odo||0)/1000),acc=st.acc||0,avg=st.t>1?Math.max(0,(st.odo||0)/st.t*KMH):0;
   const g=km<0.5?'—':(acc===0&&km>=3)?'A':acc<=1?'B':'C';const lines=[];
   lines.push('這次開了 '+km.toFixed(1)+' 公里，平均時速 '+avg.toFixed(0)+'。'+(km<0.5?'距離太短還不能評分，至少開 0.5 公里。':''));
   lines.push(acc===0?'沒有發生事故，很好。':'發生 '+acc+' 次事故。'+(st.accWhy&&st.accWhy.length?'原因：'+st.accWhy.slice(0,3).join('、')+'。':'')+'雪地出事多半是「速度太快、車距太近」，先慢下來就能避免大部分。');
   lines.push((st.closeT||0)>3?'跟前車太近共 '+(st.closeT).toFixed(0)+' 秒。雪地至少 4 秒車距：前車過路標後數到 4。':'車距保持得不錯。');
   if(st.absT>2)lines.push('ABS 作動 '+st.absT.toFixed(1)+' 秒，代表有幾次煞得很急。提早看路標、提早鬆油門，就不用急煞。');
   if(g==='A')lines.push('可以回選單換成大型豪華 MPV 或夏季胎再挑戰一次。');else if(km>=0.5&&g!=='A')lines.push('想拿 A：零事故開滿 3 公里。');
-  return{grade:g,title:'無限雪路成績',stats:[['總里程',km.toFixed(2)+' km'],['平均時速',avg.toFixed(0)],['事故次數',acc+' 次'],['ABS 作動',(st.absT||0).toFixed(1)+' 秒'],['車距過近',(st.closeT||0).toFixed(1)+' 秒'],['最高時速',(st.maxKmh||0).toFixed(0)]],lines};}};
+  return{grade:g,title:'無限雪路成績',stats:[['總里程',km.toFixed(2)+' km'],['平均時速',avg.toFixed(0)+' km/h'],['事故次數',acc+' 次'],['ABS 作動',(st.absT||0).toFixed(1)+' 秒'],['車距過近',(st.closeT||0).toFixed(1)+' 秒'],['最高時速',(st.maxKmh||0).toFixed(0)]],lines};}};
 ENDLESS.regen(20261014);
 LEVELS.push(ENDLESS);
 /* ---------- 練習場 · skid pad (Hokkaido winter car park / driving-school pad, ~200 × 140 m) ----------
@@ -2153,7 +2174,7 @@ function wallForce(c,u,v,r,dpsi,loc,dt){_wf[0]=_wf[1]=_wf[2]=0;
    else if(fresh)c.brushEv=Math.max(c.brushEv,vn);}}
  c.wcMask=mask;c.onWall=mask!==0;c.wallPen=pen;
  if(mask&&c.speed>SCRAPE_V&&(c.wallKind==='rail'||pen>0.08)){c.scrapeT+=dt;if(c.scrapeT>SCRAPE_T&&!c.crashKind){c.crashKind=c.wallKind;c.crashVn=0;c.crashScrape=true;}}else if(!mask)c.scrapeT=Math.max(0,c.scrapeT-dt);
- if(mask&&c.speed<1)c.stuckT+=dt;else if(!mask||c.speed>2)c.stuckT=0;}
+ if(mask&&c.speed<1){if(c.thr>0.1)c.stuckT+=dt;}else if(!mask||c.speed>2)c.stuckT=0;}
 function openOff(c){return !L.padWalls&&Math.abs(c.d)>OPEN_D;}
 
 const REV_VMAX=15/KMH;
@@ -2198,7 +2219,7 @@ function physStep(dt,inp){
  const capF=muF*Fzf,capR=muR*Fzr;
  // ---- powertrain
  const sgn=c.u>=0?1:-1;const u=c.u,v=c.v,r=c.r;
- const pedal=c.snow?c.thr*0.5:c.thr;
+ const pedal=c.snow?gSnowPedal(c.thr):c.thr;
  c.engF+=( pedal*Math.min(V.Fmax,V.P/Math.max(Math.abs(u),1)) - c.engF)*clamp(dt/(c.snow?0.35:0.12),0,1);   // R uses the 1st-gear force (Fmax) at these speeds
  const rev=c.gear==='R';
  let Fdrive=rev?-c.engF*(u<0.5?1:0):c.engF*(u>-0.5?1:0);
@@ -2247,7 +2268,7 @@ function physStep(dt,inp){
  //      Heavy throttle spins the wheels and digs in (dig ↑); rocking D↔R with a light foot packs the snow (pack ↑).
  let trapHold=false;c.trapped=false;
  if(c.wallKind==='snow'&&c.wallPen>0.05&&c.onWall&&c.speed<2){c.trapped=true;
-  const pedalNow=c.snow?c.thr*0.5:c.thr;
+  const pedalNow=c.snow?gSnowPedal(c.thr):c.thr;
   if(pedalNow>0.6&&c.speed<0.6)c.dig=Math.min(1.5,c.dig+0.6*dt);
   else if(pedalNow>0.05)c.pack=Math.min(1,c.pack+0.04*dt);
   if(pedalNow>0.05){const dd=rev?-1:1;if(c.lastDD&&dd!==c.lastDD&&++c.flips>=2){c.pack=Math.min(1,c.pack+0.3);c.dig=Math.max(0,c.dig-0.3);}c.lastDD=dd;}   // a rock = going both ways
@@ -2272,7 +2293,7 @@ function physStep(dt,inp){
  c.x+=(c.u*sp+c.v*cp)*dt;c.z+=(c.u*cp-c.v*sp)*dt;
  c.speed=Math.hypot(c.u,c.v);c.beta=c.speed>1.5?Math.atan2(c.v,Math.abs(c.u)):0;
  // diagnostics
- c.absOn=stF===3||stR===3;c.lock=stF===2||stR===2;c.spin=(stF===1||stR===1)&&!braking;
+ c.absOn=(stF===3||stR===3)&&c.speed>1.5;c.lock=stF===2||stR===2;c.spin=(stF===1||stR===1)&&!braking;
  c.over=c.speed>4&&Math.abs(c.beta)>0.1&&Math.abs(c.aR)>Math.abs(c.aF)-0.01;
  c.under=c.speed>5&&Math.abs(c.aF)>0.09&&Math.abs(c.aF)>Math.abs(c.aR)+0.04&&Math.abs(c.steer)>0.25;
  c.slide=c.over;
@@ -2307,12 +2328,12 @@ function toggleGear(){if(sim.gear==='R'){if(sim.speed*KMH>=1){coach('先停車�
 function toggleSnow(){sim.snow=!sim.snow;if(sim.snow)stats.snowUsed=true;coach(sim.snow?'雪地模式開：油門變鈍、不易空轉':'雪地模式關閉','info',1.2);}
 
 // touch: wheel pad (120 px = full lock, 8 px deadzone, ^1.5 curve) + analog pedal strips
-(function(){const wp=$('wheelpad');let id=null,x0=0;
- wp.addEventListener('pointerdown',e=>{id=e.pointerId;x0=e.clientX;wp.setPointerCapture(id);touch.steerOn=true;touch.steer=0;});
+(function(){const wp=$('wheelpad');let id=null,x0=0;(window.__tReset=window.__tReset||[]).push(()=>{id=null;});(window.__tRel=window.__tRel||[]).push(p=>{if(p===id){id=null;touch.steerOn=false;touch.steer=0;}});
+ wp.addEventListener('pointerdown',e=>{if(id!==null)return;id=e.pointerId;x0=e.clientX;wp.setPointerCapture(id);touch.steerOn=true;touch.steer=0;});
  wp.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;let dx=e.clientX-x0;const s=Math.sign(dx);dx=Math.max(0,Math.abs(dx)-8)/112;touch.steer=-s*Math.pow(clamp(dx,0,1),1.5);});
  const end=e=>{if(e.pointerId!==id)return;id=null;touch.steerOn=false;touch.steer=0;};wp.addEventListener('pointerup',end);wp.addEventListener('pointercancel',end);wp.addEventListener('lostpointercapture',end);
- function pedal(el,key){let pid=null;const set=e=>{const r=el.getBoundingClientRect();let v=1-(e.clientY-r.top)/r.height;v=v<0.1?0.04:clamp((v-0.1)/0.9,0,1);touch[key]=v;};
-  el.addEventListener('pointerdown',e=>{pid=e.pointerId;el.setPointerCapture(pid);touch[key+'On']=true;set(e);});
+ function pedal(el,key){let pid=null;window.__tReset.push(()=>{pid=null;});window.__tRel.push(p=>{if(p===pid){pid=null;touch[key+'On']=false;touch[key]=0;}});const set=e=>{const r=el.getBoundingClientRect();let v=1-(e.clientY-r.top)/r.height;v=v<0.1?0.04:clamp((v-0.1)/0.9,0,1);touch[key]=v;};
+  el.addEventListener('pointerdown',e=>{if(pid!==null)return;pid=e.pointerId;el.setPointerCapture(pid);touch[key+'On']=true;set(e);});
   el.addEventListener('pointermove',e=>{if(e.pointerId===pid)set(e);});
   const up=e=>{if(e.pointerId!==pid)return;pid=null;touch[key+'On']=false;touch[key]=0;};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',up);}
  pedal($('pGas'),'gas');pedal($('pBrk'),'brk');
@@ -2334,7 +2355,7 @@ function updateAudio(){if(!audio.ctx||!audio.on){return;}const t=audio.ctx.curre
  audio.eng.frequency.setTargetAtTime(38+Math.abs(c.u)*3.2+c.thr*28,t,0.08);audio.engG.gain.setTargetAtTime(run?0.035+c.thr*0.05:0,t,0.1);
  const squeal=run&&(c.lock||c.over||c.under)?clamp(c.speed/15,0,1)*0.09:0;audio.sq.gain.setTargetAtTime(squeal,t,0.05);
  audio.wind.gain.setTargetAtTime(run?0.02+clamp(c.speed/25,0,1)*0.06+whiteK()*0.05:0.01,t,0.2);
- audio.abs.gain.setTargetAtTime(run&&c.absOn?0.11:0,t,0.02);
+ audio.abs.gain.setTargetAtTime(run&&c.absOn&&c.brk>0.02?0.11:0,t,0.02);
  if(audio.beep)audio.beep.gain.setTargetAtTime(run&&c.gear==='R'&&Math.floor(t*2.2)%2===0?0.035:0,t,0.01);}
 $('bSound').addEventListener('click',()=>{if(!audio.ctx){initAudio();return;}audio.on=!audio.on;$('bSound').setAttribute('aria-pressed',String(audio.on));if(!audio.on){try{audio.engG.gain.value=0;audio.sq.gain.value=0;audio.wind.gain.value=0;audio.abs.gain.value=0;}catch(e){}}});
 
@@ -2504,8 +2525,8 @@ function pendFail(reason,lines){const st=L._st;if(st.pend)return;st.pend={t0:sta
 function pendTick(){const st=L._st,p=st.pend;if(stats.t-p.t0>=1.2||(sim.speed<0.3&&stats.t-p.t0>=0.3))fail(p.reason,p.lines);}
 function brushCoach(){const c=sim;if(!c.brushEv)return;c.brushEv=0;if(stats.t-(stats._brushT||-9)>1.0){stats.brushN=(stats.brushN||0)+1;stats._brushT=stats.t;}
  coach(c.wallKind==='rail'?'擦到護欄了：鬆油門、方向盤小幅回正，不要猛打':'擦到雪牆了：鬆油門、方向盤小幅回正，不要猛打','warn',1.4,4);}
-const STUCK_FAIL=8,STUCK_TOW=10;
-function stuckCoach(){const c=sim;if(c.stuckT>1.2&&stats.t-(stats._stuckT||-9)>4){stats._stuckT=stats.t;coach('卡住了：試試倒車——排 R 慢慢退出來；不行就前後輕輕來回晃（V 切換 D／R、油門輕踩，雪地模式更好脫困），一直重踩只會越陷越深','warn',3.6,5);}}
+const STUCK_FAIL=12,STUCK_TOW=10;
+function stuckCoach(){const c=sim;if(c.stuckT>2.5&&stats.t-(stats._stuckT||-9)>4){stats._stuckT=stats.t;coach('卡住了：試試倒車——排 R 慢慢退出來；不行就前後輕輕來回晃（V 切換 D／R、油門輕踩，雪地模式更好脫困），一直重踩只會越陷越深','warn',3.6,5);}}
 function crashReason(c){return c.stuckT>STUCK_FAIL?'卡在雪堆裡':c.crashKind==='rail'?(c.crashScrape?'高速擦撞橋的護欄':'撞上橋的護欄'):openOff(c)?'衝出路面':c.crashScrape?'高速擦撞雪牆，車子被雪咬住':'衝出路面，撞進雪牆';}
 
 /* ================= 指導模式：記錄快照 → 失誤後教練從失誤前接手示範 → 換你從同一點練 ================= */
@@ -2528,19 +2549,20 @@ function hitCheck(){const lv=L,c=sim;
 function coachPolicy(){const c=sim,lv=L,st=lv._st||{};let say=null,emergency=false;
  const look=7+Math.max(c.u,0)*0.7;const a=posAt(Math.min(c.s+look,totalLen-1),LANE);
  const ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);
- const steer=clamp(ang*2.2+(c.speed>4?c.beta*2.5:0),-1,1);
+ const steer=clamp(ang*2.2+(c.speed>4?c.beta*1.5:0),-1,1);
  const muNow=Math.max(0.05,Math.min(muOf(surfAt(c.s,LANE)),c.muR||1));
  let vt=(lv.whiteout?28:lv.key==='start'?18:45)/KMH,why='';
  for(let d=0;d<=110;d+=4){const s=c.s+d;if(s>=totalLen-1)break;const p=pts[Math.floor(s)];const k=surfAt(s,LANE);const mu=muOf(k);
-  let v=capFor(mu),w=mu<0.2?'ice':'';const cv=Math.abs(p.curv);if(cv>0){const vc=Math.sqrt(0.45*mu*G/cv);if(vc<v){v=vc;w='curve';}}
+  let v=capFor(mu),w=mu<0.2?'ice':'';const cv=Math.abs(p.curv);if(cv>0){const vc=Math.sqrt((lv.key==='under'?0.38:0.45)*mu*G/cv);if(vc<v){v=vc;w='curve';}}
+  if(lv.key==='bridge'&&k==='black')v=Math.max(v,26/KMH);const early=lv.key==='bridge'&&k==='black'?20:0;   // v21 黑冰橋：提早 20 m 煞完，上橋 25
   const aB=Math.max(0.35,0.42*muNow*G+G*Math.min(0,lv.grade(c.s)));
-  const allow=Math.sqrt(v*v+2*aB*Math.max(d-9,0));
+  const allow=Math.sqrt(v*v+2*aB*Math.max(d-9-early,0));
   if(allow<vt){vt=allow;why=d>6&&w?(w==='ice'?'前方'+SURF[k].n+'：還在抓地好的路段就把速度降到 '+Math.round(v*KMH):'前方彎道：直線上先降到 '+Math.round(v*KMH)+'，彎裡不煞車'):'';}}
  if(lv.obstacle&&(lv.obstacle.trigger===0||st.trig)){const o=lv.obstacle;const D=o.s-c.s-(o.kind==='car'?4.4+3:3.5);
   if(D>-3){if(lv.key==='abs'&&st.trig){if(c.t-st.trigT>0.3){emergency=true;say='看到鹿：一腳踩死不放，ABS 會震，方向盤只小幅修正';}}
    else{const allow=Math.sqrt(2*0.6*muNow*G*Math.max(D,0));if(allow<vt){vt=allow;why='前車停著：提早、輕輕地煞，停在後面留 3 公尺';}}}}
  const gA=lv.grade(Math.min(c.s+45,totalLen-1));if(gA<-0.03&&c.gear!=='B'){c.gear='B';say='前方下坡：先換 B 檔，讓車子自己拖住速度';}
- if(lv.whiteout&&c.speed>5&&!say)say='能見度低：時速壓在 28 以下，盯著上方的紅白箭頭（矢羽根）';
+ if(lv.whiteout&&c.speed>5&&!say)say='能見度低：時速壓在 30 以下，盯著上方的紅白箭頭（矢羽根）';
  if(lv.key==='start'&&!c.snow&&c.speed<1){c.snow=true;stats.snowUsed=true;say='先開雪地模式，油門只踩一點點';}
  let thr=0,brk=0;const err=c.speed-vt;
  if(emergency)brk=1;
@@ -2582,7 +2604,7 @@ function endDemo(res){guide.lastRes=res;guide.demo=false;$('hud').classList.remo
  for(const t of steps.slice(0,6)){const li=document.createElement('li');li.textContent=t;ul.appendChild(li);}
  $('deNote').textContent=ok?'重點是「提早」：大部分動作都在問題發生前就做完了。':'這代表更早之前就該減速。雪地的修正空間很小，速度是最重要的保險。';
  $('deTry').textContent=guide.full?'換我從頭開一次':'換我從同一點試';
- setTimeout(()=>{show('demoEnd');$('deTry').focus();},400);}
+ setTimeout(()=>{if(state!=='demoend')return;show('demoEnd');$('deTry').focus();},400);}
 function startPractice(){const lv=LEVELS[levelIdx];if(!guide.snap){startRun();return;}
  if(guide.full){guide.practice=false;show('hud');startRun();return;}
  if(L!==lv)buildWorld(lv);restoreSnap(guide.snap,true);guide.demo=false;guide.practice=true;
@@ -2659,14 +2681,15 @@ function finish(res){if(guide.demo){endDemo(res);return;}
  if(nxL)nb.textContent=pass?'下一關：'+nxL.name:'先跳過這關';
  nb.className='btn'+(pass?' primary':'');rb.className='btn'+(pass?'':' primary');rb.style.order=pass?1:0;
  rb.textContent=pass&&!top?'再試一次拿 A':'再試一次';
- $('rsNext').hidden=levelIdx>=LEVELS.length-1;setTimeout(()=>{show('result');$((levelIdx<LEVELS.length-1&&res.grade!=='X')?'rsNext':'rsRetry').focus();},res.grade==='X'?900:300);}
-function fail(reason,lines){finish({grade:'X',title:reason,stats:[['時速',(sim.speed*KMH).toFixed(0)],['時間',stats.t.toFixed(1)+' 秒']],lines});}
+ $('rsNext').hidden=levelIdx>=LEVELS.length-1;setTimeout(()=>{if(state!=='result'||lastResult!==res)return;show('result');$((levelIdx<LEVELS.length-1&&res.grade!=='X')?'rsNext':'rsRetry').focus();},res.grade==='X'?900:300);}
+function fail(reason,lines){finish({grade:'X',title:reason,stats:[['時速',(sim.speed*KMH).toFixed(0)+' km/h'],['時間',stats.t.toFixed(1)+' 秒']],lines});}
 
 function failLines(kind){const lv=LEVELS[levelIdx];const base={
  crash:['車子衝出路面，撞進路邊雪壁。','雪地的極限速度比你想的低很多：先降速，彎裡和冰上不要做大動作。'],
  spin:['車子打轉了。','後輪滑出時：油門慢慢收、不踩煞車，方向盤朝路的方向小幅帶，車身回正後方向盤也要回正。'],
  hit:['撞上了。','雪地煞車距離：壓雪約是乾燥路的 2 倍，一般結冰約 5 倍，黑冰、鏡面冰 7～10 倍（JAF 時速 40 實測：壓雪 17.3 m、冰盤 78.5 m）。要更早煞車、保持更長車距。'],
- timeout:['時間到。','如果一直空轉起步不了，油門要更輕，或開 SNOW 模式。'],
+ timeout:lv&&lv.key==='start'?(((stats.spinT||0)+(stats.trcT||0))>3?['時間到：輪胎一直空轉，車子爬不上去。','油門要更輕：鍵盤 Shift+↑ 是 30%，手機把油門條踩在下面三分之一；或開 SNOW 模式。']:['時間到：車子沒有爬上坡。','油門再多一點：SNOW 模式下踩到 30～50% 也不太會空轉，穩穩加上去。'])
+  :['時間到。','如果一直空轉起步不了，油門要更輕，或開 SNOW 模式。'],
  stuck:['車子卡進路邊的雪堆，出不來了。','先排 R 慢慢倒車；退不出來就前後輕輕來回晃（V 切換 D／R、油門輕踩）。一直重踩輪子空轉只會越陷越深。實際遇到要開雙黃燈、下車確認排氣管沒被雪堵住，請 JAF 或租車公司救援。']}[kind];
  if(lv.key==='abs'&&kind==='hit'){base.push(settings.abs==='off'?'這次關掉了 ABS，輪胎鎖死後方向盤就沒用了。':'看到就要一腳踩死不放，反應慢 1 秒就多跑 14 公尺。');}
  if(lv.key==='bridge')base.push('黑冰橋：上橋前把速度降到 30 以下，橋上不煞車。');
@@ -2685,7 +2708,7 @@ function runTick(dt){const lv=LEVELS[levelIdx],c=sim;stats.t+=dt;c.t=stats.t;c.d
  const res=lv.tick?lv.tick(lv,lv._st,c,dt):null;
  if(res&&res.done){lv._st.lastS=c.s;Object.assign(lv._st,stats);return finish(lv.evaluate(Object.assign(lv._st,{t:stats.t,maxKmh:stats.maxKmh,spinT:stats.spinT,absT:stats.absT,slideT:stats.slideT,snowUsed:stats.snowUsed}),lv));}
  if(lv.endless){endlessTick(lv,lv._st,c,dt);if(state!=='run')return;trafficTick(dt);if(state!=='run')return;if(!(lv._st.wreck>0))liveCoach();
-  if(c.absOn&&(navigator.vibrate||GAPP)&&performance.now()-absVibT>140){absVibT=performance.now();gameHaptic('abs');}return;}
+  if(c.absOn&&c.brk>0.02&&(navigator.vibrate||GAPP)&&performance.now()-absVibT>140){absVibT=performance.now();gameHaptic('abs');}return;}
  if(c.crashKind||c.stuckT>STUCK_FAIL||openOff(c))return pendFail(crashReason(c),failLines(c.stuckT>STUCK_FAIL?'stuck':'crash'));
  brushCoach();stuckCoach();
  if(c.speed>3&&Math.abs(c.beta)>1.05||Math.abs(wrapA(c.psi-c.roadH))>1.75)return fail('車子打轉了',failLines('spin'));
@@ -2696,7 +2719,7 @@ function runTick(dt){const lv=LEVELS[levelIdx],c=sim;stats.t+=dt;c.t=stats.t;c.d
  trafficTick(dt);if(state!=='run')return;
  if(c.s>=lv.finishS){Object.assign(lv._st,stats);return finish(lv.evaluate(lv._st,lv));}
  if(guide.demo)demoCaption();else liveCoach();
- if(c.absOn&&(navigator.vibrate||GAPP)&&performance.now()-absVibT>140){absVibT=performance.now();gameHaptic('abs');}}
+ if(c.absOn&&c.brk>0.02&&(navigator.vibrate||GAPP)&&performance.now()-absVibT>140){absVibT=performance.now();gameHaptic('abs');}}
 
 /* ================= traffic (free / endless only) =================
    2 same-direction lead cars (d=+1.5) + 2 oncoming (d=-1.5). Objects live in `scene`, built once, re-used across levels. */
@@ -2752,6 +2775,8 @@ function trafficTick(dt){if(!TR.on)return;const c=sim,lv=L,ph=playerHalf();TR.t+
    if(h&&!wreck&&!pend&&h.vn>0.3){
    const rear=t.dir>0;
    if(lv.endless){endlessAccident(rear?'追撞前車':'和對向車相撞');}
+   else if(lv.g19||v19Sea(lv)){pendFail(rear?'追撞前車':'和對向車相撞',rear?['你撞上了前車的車尾。','跟車至少 2 秒（下雨 3 秒以上）：前車經過路標後，數到 2 你才經過。','看到前車煞車燈亮，就先鬆油門，不要等到很近才踩煞車。']
+    :['你和對向車迎面相撞。','日本靠左行駛，右邊是對向車道。超車需要的距離比想像中長，看得到對向來車、或中央線是黃色實線時就不要超車。','車子往右偏時，鬆油門、方向盤小幅修正回左側車道。']);}
    else{pendFail(rear?'追撞前車':'和對向車相撞',rear?['你撞上了前車的車尾。','雪地煞車距離：壓雪約是乾燥路的 2 倍，一般結冰約 5 倍，黑冰、鏡面冰 7～10 倍（JAF 時速 40 實測：壓雪 17.3 m、冰盤 78.5 m）。所以至少保持 4 秒車距：前車經過路標後，數到 4 你才經過。','看到前車煞車燈亮，就先鬆油門，不要等到很近才踩煞車。']
     :['你和對向車迎面相撞。','日本靠左行駛，右邊是對向車道。雪地超車需要的距離很長，看得到對向來車就不要超車。','車子打滑往右偏時，鬆油門、方向盤小幅修正回左側車道。']);}}}
   // closest same-lane lead car ahead
@@ -3809,11 +3834,11 @@ function visLvTick(lv,st,c,dt){if(!st.npc)st.npc=visLvInit(lv);if(!st.sig1)st.si
   for(const id of['t1','t2']){const t=npc[id];if(t.ph==='wait'&&c.s>t.at-150){t.ph='go';t.hide=0;t.s=Math.min(totalLen-5,c.s+150);t.v=24/KMH;if(t.plow)coach('對向來了除雪車：放慢、靠左讓它過','warn',2.5,3);}
    if(t.ph==='go'){t.s-=t.v*dt;const ds=t.s-c.s;if(ds<40&&ds>-4&&c.speed*KMH>26&&c.d<1.75)st.truckClose=1;if(t.s<c.s-40||t.s<3){t.ph='gone';t.hide=1;}}}
   const k=npc.stk,s0=lv.SLOPE[0],s1=lv.SLOPE[1];
-  if(k.ph==='stuck'){if(c.speed<0.3&&c.s>s0-60&&c.s<s0+2){st.waitT=(st.waitT||0)+dt;if(st.waitT>4){k.ph='free';st.waited=true;coach('貨車開始往上爬了。等它爬過坡頂再走','info',2.5,3);}}
+  if(k.ph==='stuck'){if(c.speed<0.3&&c.s>s0-60&&c.s<s0+2){st.waitT=(st.waitT||0)+dt;if(st.waitT>2){k.ph='free';st.waited=true;coach('貨車開始往上爬了：等它爬過坡頂再走（約 '+gMtnEta({v:0},150)+' 秒）','info',2.5,3);}}
    if(c.s>s0+8&&c.speed<0.3){st.slopeT=(st.slopeT||0)+dt;if(st.slopeT>0.6&&!st.slopeStop){st.slopeStop=true;coach('不要停在坡上：雪坡停下來很難再起步','danger',2,5);}}
    if((st.slopeT||0)>8)k.ph='free';}
   else if(c.s>s0+8&&c.s<s1&&c.speed<0.3){st.slopeT=(st.slopeT||0)+dt;if(st.slopeT>2&&!st.slopeStop){st.slopeStop=true;coach('不要停在坡上：雪坡停下來很難再起步','danger',2,5);}}
-  if(k.ph==='free'){k.v=Math.min((k.s>s1?30:16)/KMH,k.v+0.5*dt);k.s+=k.v*dt;if(k.s>s1+120&&k.s-c.s>80){k.ph='gone';k.hide=1;}}
+  if(k.ph==='free'){k.v=Math.min((k.s>s1?36:32)/KMH,k.v+1.5*dt);k.s+=k.v*dt;if(k.s>s1+120&&k.s-c.s>80){k.ph='gone';k.hide=1;}}
   const gr=lv.grade(c.s);if(gr<-0.03&&c.speed>2){st.dT=(st.dT||0)+dt;if(c.gear==='B')st.bT=(st.bT||0)+dt;}
   const cv=Math.abs(pts[clamp(Math.round(c.s),0,pts.length-1)].curv);if(cv>0&&c.speed*KMH>28&&c.speed>Math.sqrt(0.42*0.3*G/cv)+0.6)st.overT=(st.overT||0)+dt;}
  visNpcCollide(lv,st,c);return null;}
@@ -3832,7 +3857,7 @@ function visCoachLv(r,lv){const c=sim,st=lv._st||{},nb=guide.noBrk||0;if(!st.npc
   if(!st.x2stop){if(front<lv.X2)stopAt(lv.X2-1.3,'閃紅燈：停在停止線後');}
   else if(front<lv.X2+14){const xc=npc.xc,bus=npc.bus;const danger=xc.ph==='wait'||(xc.ph==='go'&&xc.d>-4)||(bus.ph!=='gone'&&!(bus.ph==='xgo'&&bus.d>14));
    if(danger){const creep=lv.X2-0.6;if(front<creep-0.25){if(1.3<cap){cap=1.3;say='慢慢往前探頭，看左邊的雪堆後面';}}else stopAt(creep,'左邊有車來：等它過去');}}}
- else{const k=npc.stk,s0=lv.SLOPE[0];if((k.ph==='stuck'||(k.ph==='free'&&k.s<lv.SLOPE[1]+25))&&c.s<s0+4)stopAt(s0-2,k.ph==='stuck'?'前方貨車卡在坡上：停在坡下等它上去':'等貨車爬過坡頂再走');
+ else{const k=npc.stk,s0=lv.SLOPE[0];if((k.ph==='stuck'||(k.ph==='free'&&k.s<lv.SLOPE[1]))&&c.s<s0+4)stopAt(s0-2,k.ph==='stuck'?'前方貨車卡在坡上：停在坡下等它上去':'貨車還在爬坡：等它過坡頂再走（剩約 '+gMtnEta(k,lv.SLOPE[1]-k.s)+' 秒）');
   for(const id of['t1','t2']){const t=npc[id];if(t.ph==='go'){const ds=t.s-c.s;if(ds>-10&&ds<80){laneD=2.0;if(18/KMH<cap){cap=18/KMH;say='對向大車壓到中線：放慢、靠左讓它過';}}}}}
  let steer=r.steer;if(laneD!==LANE){const look=7+Math.max(c.u,0)*0.7,a=posAt(Math.min(c.s+look,totalLen-1),laneD),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);steer=clamp(ang*2.2+(c.speed>4?c.beta*2.5:0),-1,1);}
  let thr=r.thr,brk=r.brk;const err=c.speed-cap;
@@ -4573,12 +4598,12 @@ const V19_ETC_TEX=canvasTex(256,128,(g)=>{const JP='"Hiragino Sans","Noto Sans J
 function v19EtcBuild(lv,G){const b=new CM.Buf(),R0=CM.raw,CON=R0(0xb7b9b8),ROOF=R0(0xd8dadb),DK=R0(0x3a3f45),YL=R0(0xe8c200),BK=R0(0x222222),WS=R0(0xf3f6f9),win=!v19Sea(lv);
  const p=posAt(G.s,0),h=p.h,F=new THREE.Matrix4().makeRotationY(h).setPosition(p.x,p.y,p.z);const add=(geo,col)=>{geo.applyMatrix4(F);b.geo(geo,col);};
  const box=(w,hh,l,x,y,z)=>{const g=new THREE.BoxGeometry(w,hh,l);g.translate(x,y,z);return g;};
- for(const x of[4.5,-4.5]){add(box(1.1,.9,14,x,.45,0),CON);for(let k=0;k<6;k++)add(box(1.12,.18,1.1,x,.95,-6.5+k*2.6),k%2?BK:YL);for(const z of[-4,4])add(box(.35,5.6,.35,x,2.8,z),ROOF);}
- add(box(.6,.9,12,0,.45,0),CON);for(let k=0;k<5;k++)add(box(.62,.16,1,0,.95,-5+k*2.5),k%2?BK:YL);add(box(.25,5.6,.25,0,2.8,-4),ROOF);
+ for(const x of[4.8,-4.5]){add(box(1.1,.9,14,x,.45,0),CON);for(let k=0;k<6;k++)add(box(1.12,.18,1.1,x,.95,-6.5+k*2.6),k%2?BK:YL);for(const z of[-4,4])add(box(.35,5.6,.35,x,2.8,z),ROOF);}
+ add(box(.6,.9,12,-.3,.45,0),CON);for(let k=0;k<5;k++)add(box(.62,.16,1,-.3,.95,-5+k*2.5),k%2?BK:YL);add(box(.25,5.6,.25,-.3,2.8,-4),ROOF);
  add(box(10.8,.55,10,0,5.85,0),ROOF);add(box(10.9,.12,10.1,0,5.55,0),DK);if(win)add(box(10.9,.25,10.1,0,6.25,0),WS);
  const m=new THREE.Mesh(b.build(),visSiteMat);world.add(m);
  {const parts=[1.5,-1.5].map(x=>{const g=new THREE.PlaneGeometry(1.8,.9);g.rotateY(Math.PI);g.translate(x,4.95,-5.06);g.applyMatrix4(F);return g;});const pl=new THREE.Mesh(mergeGeo(parts),new THREE.MeshBasicMaterial({map:V19_ETC_TEX}));world.add(pl);}
- const bars=[];for(const[px,len]of[[3.95,3.7],[-.3,2.85]]){const piv=new THREE.Group();piv.position.set(px,1.05,-.2);const bar=new THREE.Mesh(new THREE.BoxGeometry(len,.09,.09),new THREE.MeshLambertMaterial({map:gameStripeTex()}));bar.position.x=-len/2;piv.add(bar);
+ const bars=[];for(const[px,len]of[[4.25,4.25],[-.6,2.85]]){const piv=new THREE.Group();piv.position.set(px,1.05,-.2);const bar=new THREE.Mesh(new THREE.BoxGeometry(len,.09,.09),new THREE.MeshLambertMaterial({map:gameStripeTex()}));bar.position.x=-len/2;piv.add(bar);
   const grp=new THREE.Group();grp.position.set(p.x,p.y,p.z);grp.rotation.y=h;grp.add(piv);world.add(grp);bars.push(piv);}
  G.bars=bars;}
 /* tunnel (Gifu): tube (MeshBasic, lit by its own lamps), lamps (instanced), portals + snowy hill cap (1), LED board, exit glare */
@@ -4698,7 +4723,7 @@ function v19Tick(lv,st,c,dt){if(!st.npc)st.npc=v19NpcInit(lv);const npc={};for(c
  for(const G of lv.etc||[]){const k='etc'+G.s,g=st[k]||(st[k]={read:false,t0:0,done:false,said:false,v:0});if(g.done)continue;const ds=G.s-front,pf=g.pf;g.pf=front;if(pf==null&&ds<0||pf!=null&&ds<0&&G.s-pf>25){g.done=true;continue;}   // started / jumped past it
   if(!g.said&&ds<140&&ds>45){g.said=true;coach('前方 ETC 柵欄：時速降到 20 以下，看到柵欄打開才通過','warn',3,4);}
   if(!g.read&&ds<14&&ds>-.5&&kmh<=30){g.read=true;g.t0=T;}
-  const isl=mkOBB(...(()=>{const p=posAt(G.s,0);return[p.x,p.z,p.h];})(),6,.3);
+  const isl=mkOBB(...(()=>{const p=posAt(G.s,-.3);return[p.x,p.z,p.h];})(),6,.3);
   if(obbHit(playerOBB(),isl)){if(guide.quiet){st.vHit=1;return null;}c.hitVn=Math.max(c.hitVn,c.speed*.5);c.hitKind='car';c.hitX=c.x;c.hitZ=c.z;c.hitY=c.y+.6;pendFail('撞上 ETC 車道中間的安全島',v19Fail('island'));return null;}
   if(ds<=0){g.done=true;g.v=kmh;st.etcMax=Math.max(st.etcMax||0,kmh);const open=g.read?clamp((T-g.t0)/.7,0,1):0;
    if(open<.85){if(guide.quiet){st.vHit=1;return null;}c.hitVn=Math.max(c.hitVn,.8);c.hitKind='car';c.hitX=c.x;c.hitZ=c.z;c.hitY=c.y+.9;pendFail('撞上 ETC 柵欄',v19Fail('etc'));return null;}
@@ -4922,7 +4947,7 @@ function v19Routes(){
   rules:[{k:'limit',s:20,v:40},{k:'rturn',s:420},{k:'limit',s:830,v:80},{k:'limit',s:2160,v:40},{k:'limit',s:2345,v:50}],
   scene:'夏天從那霸機場租車開到本部・美麗海一帶：那霸市區路口右轉、那霸 IC 的 ETC 柵欄、沖繩自動車道的匯入、在終點許田 IC 下高速公路，接國道 58 號、449 號沿著海邊往北（椰子樹、扶桑花、甘蔗田）。午後可能遇到短暫陣雨；路邊常有臨停拍照的觀光租車。完全沒有雪：預設夏季胎、乾燥柏油，陣雨時路面變濕。',
   tips:['沖繩一樣靠左行駛；路口右轉（＝台灣的左轉）先讓對向直行車過完。','ETC 柵欄：時速 20 以下，看到柵欄打開才通過；萬一沒開就停車，不要倒車。','高速公路匯入：在加速車道上加速到主線速度（約 70～80），看右後照鏡、打方向燈再匯入。','下高速公路：許田 IC 是終點，前方是料金所，提早減速。','陣雨：開頭燈和雨刷、時速 40 左右，車距 3 秒以上。','路邊停著的觀光租車（車牌「わ」「れ」）：可能突然開車門或起步，放慢、往路中間一點。','速限：一般道路 40～60（依標誌），高速公路 80。'],
-  goal:'安全抵達停車場、沒有違規。ETC 柵欄 20 以下、匯入時速 60 以上、陣雨中不超速且車距 3 秒以上、經過路邊停車 30 以下是 A。',
+  goal:'安全抵達停車場、沒有違規。ETC 柵欄 20 以下（≤22 仍算 A）、匯入時速 60 以上、陣雨中時速 40 左右（≤52 仍算 A）且車距 3 秒以上、經過路邊停車 30 以下是 A。',
   evalParts:[V19E.etc,V19E.merge,V19E.rain,V19E.park,V19E.close],
   v19extra(lv){const R=rng(7341),tr=[],cr=[];
    const palm=(s,d,sc)=>{const p=posAt(s,d);tr.push({x:p.x,y:v19TerrAt(lv,s,d)-.1,z:p.z,sc:sc||1,sy:1+R()*.15,tint:.5+R()*.12,sp:14,h:R(),ry:R()*6.3});};
@@ -4952,7 +4977,7 @@ function v19Routes(){
   trucks:[{s:2700,kind:'salt'}],rulesKeepLeft:true,rulesFirstS:12,rulesFirstSay:'北海道的國道一樣靠左：開在中央線左邊',rules:[{k:'limit',s:20,v:50},{k:'limit',s:2870,v:40}],
   scene:'從旭川機場一帶租車，往美瑛・富良野：雪白起伏的丘陵（拼布之路）、防雪柵與路邊上方的紅白箭頭（矢羽根）、看得很遠的長直線下坡、開闊地的地吹雪，以及常出沒的エゾシカ；最後是富良野市區的鏡面冰路口。冬天下午 4 點左右就天黑（建議時段：黃昏）。',
   tips:['冬天北海道下午 4 點左右天就黑了：提早開大燈，盡量白天開完。','長直線下坡：坡頂前換 B 檔，看得很遠也不要越開越快；坡底背陰處結冰。','地吹雪：降到 30 以下，盯著上方的紅白箭頭（矢羽根），不要停在車道上。','「動物注意」標誌一帶常有エゾシカ：放慢、看兩側，鹿常成群。','市區路口停止線前是鏡面冰：在壓雪路段就把速度降下來。'],
-  goal:'安全抵達、沒有違規。冰上 ≤30、地吹雪中 ≤35、下坡 B 檔 50% 以上、跟車 4 秒以上是 A。',
+  goal:'安全抵達、沒有違規。冰上 ≤30、地吹雪中降到 30 左右（≤35 仍算 A）、下坡 B 檔 50% 以上、跟車 4 秒以上是 A。',
   evalParts:[V19E.ice,V19E.bliz,V19E.bgear,V19E.close]});
  /* 3) 岐阜：名古屋 → 高山・白川鄉（冬） */
  const GIFU=v19Lv({key:'gifu',name:'名古屋 → 白川鄉',tag:'路線 · 岐阜',cardN:'G',region:'gifu',season:'winter',tod:'day',
@@ -4974,7 +4999,7 @@ function v19Routes(){
   rulesKeepLeft:true,rulesFirstS:2230,rulesFirstSay:'下交流道了：一般道路靠左行駛',rules:[{k:'limit',s:20,v:80},{k:'limit',s:320,v:50},{k:'limit',s:2215,v:40},{k:'limit',s:2830,v:30}],
   scene:'從名古屋租車，走東海北陸道往白川鄉（在飛騨清見 IC 往高山是另一個方向，這條路線沒有經過高山市區）：名古屋附近路面還是乾的，進山區後下雪；長隧道裡乾燥明亮，出口外卻是冰雪，光線和路面一起突變。下白川郷 IC 後是下坡連續彎的山路，最後到合掌造聚落（茅草大斜屋頂、積雪很厚）和觀光停車場。',
   tips:['隧道：開頭燈、不變換車道；出口前就減速，出口常結冰，光線也會突然變亮。','電光看板「速度規制 50」「冬用タイヤ規制」：照看板開，要雪胎。','ETC 柵欄：時速 20 以下，看到柵欄打開才通過。','下坡山路：先換 B 檔，彎前直線就減速，背陰處結冰。','聚落裡觀光客多，常邊走邊拍照：斑馬線有人就停車。'],
-  goal:'安全抵達觀光停車場、沒有違規。出隧道 ≤45、ETC 20 以下、冰上 ≤30、下坡 B 檔 50% 以上、讓行人是 A。',
+  goal:'安全抵達觀光停車場、沒有違規。出隧道 ≤45、ETC 20 以下（≤22 仍算 A）、冰上 ≤30、下坡 B 檔 50% 以上、讓行人是 A。',
   evalParts:[V19E.tun,V19E.etc,V19E.ice,V19E.bgear,V19E.ped,V19E.close]});
  /* 4) 九州：福岡 → 由布院・別府（秋） */
  const KYUSHU=v19Lv({key:'kyushu',name:'福岡 → 由布院・別府',tag:'路線 · 九州',cardN:'Y',region:'kyushu',season:'autumn',tod:'day',weather:'clear',fogOpt:true,
@@ -4996,7 +5021,7 @@ function v19Routes(){
   rulesKeepLeft:true,rulesFirstS:1665,rulesFirstSay:'下交流道了：一般道路靠左行駛（中央線左邊）',rules:[{k:'limit',s:20,v:80},{k:'limit',s:1662,v:40},{k:'limit',s:3030,v:30}],
   scene:'秋天從福岡租車，走九州自動車道、大分自動車道到由布院，再翻過由布岳山麓往別府：高速公路、湯布院 IC 的 ETC 柵欄、紅葉與杉林的連續彎山路（可選擇山區起霧）、看得到別府灣的長下坡，最後是冒著湯煙的別府溫泉街。預設夏季胎，乾燥路面，背陰處落葉濕滑。',
   tips:['ETC 柵欄：時速 20 以下，看到柵欄打開才通過。','山路連續彎：彎前直線就減速，彎裡不煞車；紅葉季節常有臨停拍照的車。','起霧時：開頭燈（近光）、時速 40 以下，看路邊白線；不要開遠光燈（會反白）。','長下坡：換 B 檔，不要一路踩煞車。','溫泉街：觀光客多，斑馬線有人就停車，速限 30。'],
-  goal:'安全抵達溫泉街停車場、沒有違規。ETC 20 以下、彎道不超速、（有霧時）霧中 ≤40、下坡 B 檔 50% 以上、讓行人是 A。',
+  goal:'安全抵達溫泉街停車場、沒有違規。ETC 20 以下（≤22 仍算 A）、彎道不超速、（有霧時）霧中 ≤40、下坡 B 檔 50% 以上、讓行人是 A。',
   evalParts:[V19E.etc,V19E.curve,V19E.fog,V19E.bgear,V19E.ped,V19E.close],
   v19extra(lv){const R=rng(8123),mp=[],un=[];
    for(let s=1710;s<2960;s+=11+R()*8)for(const sd of[1,-1]){if(R()<.35)continue;const d=sd*(8.5+R()*9),p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.15,z:p.z,sc:.85+R()*.35,sy:1,tint:.85+R()*.25,sp:R()<.7?6:5,h:R(),ry:R()*6.3});}
@@ -5125,10 +5150,10 @@ function gameOff(lv,s){return HW_OFF*gameHwK(lv,s);}
 const ROUTE_COMMON={free:true,extra:true,route3:true,todDay:true,startU:0,timeLimit:0,
  tick(L,st,c,dt){return gameRouteTick(L,st,c,dt);},
  evaluate(st){const gap=st.gapT>3?st.gapSum/st.gapT:null,close=st.closeT||0,iceOver=st.iceOverT||0;
-  const g=(iceOver<1&&close<3&&(gap==null||gap>=4))?'A':(iceOver<4&&close<10)?'B':'C';const lines=[];
+  const g=(iceOver<2.5&&close<3&&(gap==null||gap>=4))?'A':(iceOver<4&&close<10)?'B':'C';const lines=[];
   lines.push('安全到達，沒有事故。'+(this.key==='karuizawa'?'這就是冬天往輕井澤最常見的路線：高速公路、碓氷的山路、輕井澤市區。':'新千歲到札幌：國道、地吹雪、市區鏡面冰路口都過了。'));
   lines.push(gap==null?'這次幾乎沒有跟在別的車後面。':'跟車時平均車距 '+gap.toFixed(1)+' 秒。'+(gap>=4?'很好，雪地就是要 4 秒以上。':'雪地至少 4 秒：前車過路標後數到 4 你才經過。'));
-  lines.push('冰面上最高時速 '+(st.iceMax||0).toFixed(0)+'，超過 30 的時間 '+iceOver.toFixed(1)+' 秒。'+(iceOver<1?'冰上速度控制得好。':'黑冰、薄冰上最多 30，路口鏡面冰最多 15。30 是上限不是安全速度：時速 30 在冰上也要 40 公尺以上才停得住。最好在上冰前就減完速。'));
+  lines.push('冰面上最高時速 '+(st.iceMax||0).toFixed(0)+'，超過 30 的時間 '+iceOver.toFixed(1)+' 秒。'+(iceOver<2.5?'冰上速度控制得好。':'黑冰、薄冰上最多 30，路口鏡面冰最多 15。30 是上限不是安全速度：時速 30 在冰上也要 40 公尺以上才停得住。最好在上冰前就減完速。'));
   if(st.blindSec>1)lines.push('跟除雪車太近 '+st.blindSec.toFixed(0)+' 秒，被噴雪擋住視線。');
   lines.push(TOD_NOTE[gameTod()]||'');
   return{grade:g,title:this.name+'：抵達',stats:[['事故','0'],['平均車距',gap==null?'—':gap.toFixed(1)+' 秒'],['冰上最高時速',(st.iceMax||0).toFixed(0)],['冰上超過 30',iceOver.toFixed(1)+' 秒'],['車距過近',close.toFixed(1)+' 秒'],['用時',(st.t||0).toFixed(0)+' 秒']],lines};}};
@@ -5150,7 +5175,7 @@ const KARUIZAWA=Object.assign({},ROUTE_COMMON,{key:'karuizawa',name:'成田 → 
  trucks:[{s:620,kind:'plow'},{s:2600,kind:'salt'}],
  scene:'冬季熱門自駕路線：成田機場租車，經首都高或圏央道接關越道、上信越道到輕井澤。壓縮成約 3.4 公里的代表性片段：高速公路、碓氷軽井沢 IC 前的上坡山路、下交流道後的輕井澤市區（落葉松林、遠方的淺間山、路口鏡面冰）、最後開進停車場。',
  tips:['高速公路走左側車道；看到「速度規制 50」就照看板開，車距至少 4 秒。','碓氷的上坡彎道：背陰處結冰，彎前的直線就減速，坡上保持穩定油門。','市區路口停止線前是鏡面冰：還在壓雪／濕路時就開始減速。','遇到除雪車（旋轉黃燈）：保持 50 公尺以上（保守建議），不要超車。','撞進雪堆出不來：停住按住 ↓ 排 R 檔慢慢倒車；退不出來就前後輕輕來回晃。'],
- goal:'安全抵達停車場，不出事故。鏡面冰路口進冰時速 ≤15、其他冰面 ≤30、跟車 4 秒以上是 A。'});
+ goal:'安全抵達停車場，不出事故。鏡面冰路口進冰時速 ≤15、其他冰面 ≤30（超過 30 累計 2.5 秒內仍算 A）、跟車 4 秒以上是 A。'});
 const SAPPORO=Object.assign({},ROUTE_COMMON,{key:'sapporo',name:'新千歲 → 札幌',tag:'路線 · 北海道',cardN:'H',tod:'dawn',arrows:true,
  short:'國道 36 號、石狩平原的地吹雪、札幌市區鏡面冰路口（最典型的追撞情境），可能有鹿。',
  segs:[{len:400},{len:300,r:-1200},{len:500},{len:200,r:600},{len:600},{len:150,r:-500},{len:1300}],
@@ -5166,7 +5191,7 @@ const SAPPORO=Object.assign({},ROUTE_COMMON,{key:'sapporo',name:'新千歲 → �
  trucks:[{s:1500,kind:'plow'},{s:2350,kind:'salt'}],
  scene:'從新千歲機場租車開到札幌市區：國道 36 號（單向兩車道）、石狩平原的地吹雪區段、可能衝出的鹿，最後是札幌市區被磨成鏡面冰的路口。建議時段：清晨（最容易結黑冰），也可以在下方切換。',
  tips:['國道上看到「動物注意」：放慢、注意兩側，鹿常成群。','地吹雪區段：降到 30 以下，看路邊上方的紅白箭頭（矢羽根），不要停在車道上。','札幌市區路口：停止線前 30–50 公尺常是鏡面冰，在壓雪路段就把速度降下來。','撞進雪堆出不來：停住按住 ↓ 排 R 檔慢慢倒車；退不出來就前後輕輕來回晃。'],
- goal:'安全抵達札幌市區，不出事故。鏡面冰路口進冰時速 ≤15、其他冰面 ≤30、跟車 4 秒以上是 A。'});
+ goal:'安全抵達札幌市區，不出事故。鏡面冰路口進冰時速 ≤15、其他冰面 ≤30（超過 30 累計 2.5 秒內仍算 A）、跟車 4 秒以上是 A。'});
 LEVELS.push(KARUIZAWA,SAPPORO);
 USE.karuizawa=['油門','煞車','方向盤','B檔','R檔'];USE.sapporo=['油門','煞車','方向盤','R檔'];
 /* wall hook (called from wallAt): highway median guard rail on the right */
@@ -5320,7 +5345,7 @@ function gameQuizPick(k){if(GQ.picked!=null)return;const Q=gameQB()[GQ.i];GQ.pic
  $('gqRes').innerHTML=ok?'答對了':'不太對，正確答案是：<b>'+String(Q.o[Q.a]).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'})[c])+'</b>';$('gqTxt').textContent=Q.e;$('gqExp').hidden=false;
  $('gqNext').hidden=false;$('gqNext').textContent=GQ.i<gameQB().length-1?'下一題':'看成績';setTimeout(()=>$('gqNext').focus(),30);}
 function gameQuizNext(){if(GQ.i<gameQB().length-1){GQ.i++;gameQuizShow();return;}
- const n=gameQB().length,r=GQ.right,p=r/n,g=p>=0.8?'A':p>=0.6?'B':'C';$('gmQuiz').hidden=true;state='run';
+ const n=gameQB().length,r=GQ.right,p=r/n,g=p>=0.8?'A':p>=0.7?'B':p>=0.6?'C':'X';$('gmQuiz').hidden=true;state='run';
  const lines=[r===n?'全部答對，出發前的判斷沒問題。':'答錯的重點：'].concat(GQ.wrong.slice(0,5).map(i=>gameQB()[i].e));
  finish({grade:g,title:LEVELS[levelIdx].name+'：'+r+'／'+n+' 題',stats:[['答對',r+'／'+n],['正確率',Math.round(p*100)+'%']],lines});}
 /* ===== [GAME] 省電模式・練習場貼圖預先產生・首次載入分批 ===== */
@@ -5795,7 +5820,7 @@ function gameRel(B,h,x,z){const[fx,fz]=gFwd(h),[lx,lz]=gLeft(h),dx=x-B.x,dz=z-B.
 function gameNpcHit(obj,hl,hw,x,z,h){const A=playerOBB(),Bo=mkOBB(x,z,h,hl,hw);const hit=obbHit(A,Bo);return hit;}
 function gameNpcCrash(why,obj,vRel){const c=sim;if(L._st&&L._st.pend)return;c.hitVn=Math.max(c.hitVn,Math.max(1.2,vRel));c.hitKind='car';c.hitX=(c.x+obj.position.x)/2;c.hitZ=(c.z+obj.position.z)/2;c.hitY=c.y+0.6;
  if(L.endless){if(typeof endlessAccident==='function')endlessAccident(why);return;}
- gameRecEv('fail',why);pendFail(why,[why==='被火車撞上'?'平交道前一定要完全停車，警報響了就不能進去，也不能停在軌道上。':why.includes('自行車')?'左轉前看左後方（後照鏡＋轉頭），讓自行車先直行過去。':why.includes('對向')?'右轉要等對向直行車過完；日本的右轉＝台灣的左轉。':'止まれ要停到底，輪胎完全不動，左右確認再走。','路口的事故多半是「沒停、沒看」。'].concat(failLines('hit').slice(1,2)));}
+ gameRecEv('fail',why);pendFail(why,[why==='被火車撞上'?'平交道前一定要完全停車，警報響了就不能進去，也不能停在軌道上。':why.includes('自行車')?'左轉前看左後方（後照鏡＋轉頭），讓自行車先直行過去。':why.includes('對向')?'右轉要等對向直行車過完；日本的右轉＝台灣的左轉。':'止まれ要停到底，輪胎完全不動，左右確認再走。','路口的事故多半是「沒停、沒看」。'].concat(why==='被火車撞上'||v19Sea(L)||L.g19?[]:failLines('hit').slice(1,2)));}
 function gameRulesTick(dt){const lv=L;if(!lv||!GRU.spots.length&&!lv.rulesKeepLeft)return;const c=sim,kmh=c.speed*KMH,lf=gameFront(),fb=c.s+lf;
  // first time on the road
  if(!GRU.first&&lv.rulesFirstS!=null&&c.s>=lv.rulesFirstS){GRU.first=true;if(!guide.demo&&c.s<lv.rulesFirstS+60)coach(lv.rulesFirstSay||'上路了：日本靠左行駛，開在中央線「左邊」的車道','warn',5,5);}
@@ -5866,11 +5891,13 @@ function gameRturn(sp,st,c,dt,h,B){const X=sp.s,R=sp.R,v=11.1;
 function gameLturn(sp,st,c,dt,h,B){const X=sp.s,R=sp.R,b=GN.bike;const[xp,lp]=gameRel(B,h,c.x,c.z);
  if(!st.spawned&&c.s>X-46&&c.s<X-6){st.spawned=true;st.bike={xi:xp-7,v:5.3,lam:2.95};b.visible=true;if(!guide.demo&&!guide.quiet)coach('前方左轉：左後方有自行車！先看後照鏡、轉頭確認','warn',3,3);}
  const bk=st.bike;if(bk&&!bk.gone){const A=playerOBB();let block=false;for(let k=1;k<=4;k++){const p=gAt(B,h,bk.xi+k,bk.lam);if(inOBB(A,p.x,p.z,0.35)){block=true;break;}}
+  bk.blk=block?(bk.blk||0)+dt:0;if(bk.blk>2)bk.lamT=Math.min(4.2,Math.max(bk.lamT||0,bk.lam<3.39?3.4:bk.lam+0.4));if(bk.lamT&&bk.lam<bk.lamT)bk.lam=Math.min(bk.lamT,bk.lam+0.9*dt);
+  if(bk.blk>6&&!st.yield){st.yield=true;bk.gone=true;b.visible=false;}   // v21：還是被擋住 → 視同已讓（自行車改走人行道）
   bk.v=block?Math.max(0,bk.v-8*dt):Math.min(5.3,bk.v+2.5*dt);bk.xi+=bk.v*dt;const p=gAt(B,h,bk.xi,bk.lam);b.position.set(p.x,B.y,p.z);b.rotation.set(0,h,0);
   if(bk.xi>150){bk.gone=true;b.visible=false;}
   else if(state==='run'&&!guide.quiet&&gameNpcHit(b,0.85,0.3,p.x,p.z,h))gameNpcCrash('左轉時撞到自行車',b,c.speed);}
  if(!st.passed&&c.s>X+sp.len+3){st.passed=true;GRU.okN.ltN++;if(!st.viol){GRU.okN.lt++;gameRuleOk('左轉：讓自行車先過 ✓');}}
- if(bk&&!bk.gone&&!st.viol&&c.s>X+0.5&&c.s<X+sp.len+3&&lp>1.7&&bk.xi<xp+2.5&&bk.xi>xp-12){st.viol=true;gameViol('lturn','左轉沒有讓左後方的自行車','左轉前看左後方（後照鏡＋轉頭），讓自行車先直行過去');}}
+ if(bk&&!bk.gone&&!st.viol&&!st.yield&&bk.v>1&&c.s>X+0.5&&c.s<X+sp.len+3&&lp>1.7&&bk.xi<xp+2.5&&bk.xi>xp-12){st.viol=true;gameViol('lturn','左轉沒有讓左後方的自行車','左轉前看左後方（後照鏡＋轉頭），讓自行車先直行過去');}}
 /* AI traffic (free / endless / routes) also stops at 止まれ and waits at crossings */
 function gameTrafficRules(dt){if(!TR.on)return;for(const t of TR.cars){if(!t.active){t._gs=null;continue;}const gs=t._gs||(t._gs={});
  for(const sp of GRU.spots){if(sp.k!=='stop'&&sp.k!=='rail')continue;const busy=sp.k==='rail'&&sp.st.ph!=='idle';
@@ -5906,7 +5933,7 @@ function gameRuleCoach(f){const c=sim,mem=gameCarMem(),lf=gameFront();let say=nu
   if(sp.k==='lturn'){if(mem.done[id])continue;const bk=st.bike;const[xp]=gameRel(posAt(X,0),pts[Math.round(X)].h,c.x,c.z);
    const threat=bk&&!bk.gone&&bk.xi<6&&bk.xi>xp-30;const notYet=!st.spawned&&c.s<X-46;
    if(!notYet&&!st.spawned&&c.s<X-6){straight(sp);want(X-1.2,'左轉：先看左後方');break;}
-   if(threat){straight(sp);want(X-1.2,'左轉：等左後方的自行車先過');break;}
+   if(threat){straight(sp);want(X-1.2,bk.lamT?'左轉：自行車從你左邊繞過，等它過去再轉':'左轉：等左後方的自行車先過');break;}
    if(st.spawned&&!threat&&(bk?bk.gone||bk.xi>=6:true))mem.done[id]=true;continue;}}
  if(say)guide.say=say;}
 /* HUD: current speed limit badge */
@@ -6059,7 +6086,7 @@ addEventListener('keydown',e=>{if(e.key!=='Escape')return;for(const id of['gmBoo
   if(!guide.demo){gameRecWatch();GR.acc+=dt;if(GR.acc>=1/30-1e-6||!GR.buf.length){GR.acc=0;gameRecSample();}}};}
 {const _ucv=updateCarVisual;updateCarVisual=function(dt,now){if(GR.on)gameRepTick(dt);const r=_ucv(dt,now);if(!GR.on){gameGhostVisual();if(GRU.spots.length)gameRuleVisual(dt);}return r;};}
 {const _uc=updateCamera;updateCamera=function(dt,attract){if(GR.on){gameRepApply();if(GR.view==='chase'){if(GR.arrows)GR.arrows.forEach(a=>a.visible=false);camera.up.set(0,1,0);return _uc(dt,false);}gameRepCam(dt);return;}return _uc(dt,attract);};}
-{const _cp=coachPolicy;coachPolicy=function(){const f=_cp();if(GRU.spots.length&&L&&L.rules)gameRuleCoach(f);return f;};}
+{const _cp=coachPolicy;coachPolicy=function(){const f=_cp();if(GRU.spots.length&&L&&(L.rules||L.endless||L.free))gameRuleCoach(f);return f;};}
 {const _cc=coachCanSave;coachCanSave=function(sn,passS,maxT){GRU.qmem=null;return _cc(sn,passS,maxT);};}
 function gameNearStop(){const c=sim;for(const sp of GRU.spots){if(sp.k==='limit')continue;if(c.s>sp.s-25&&c.s<sp.s+(sp.len||12)+4)return true;}return false;}
 {const _gl=gearLogic;gearLogic=function(dt,inp){if(sim.gear!=='R'&&((GRU.spots.length&&gameNearStop())||(GRU.spots.length&&TR.on&&TR.lead&&TR.lead.dist<25)))sim.rHold=0;return _gl(dt,inp);};}   // waiting at a stop line must not slip into R
@@ -6373,11 +6400,12 @@ gameCss('.gm-cars{display:grid;gap:10px}.gm-cfilt{display:flex;flex-wrap:wrap;ga
 
 /* ===== [GAME] v11 手機操作：煞車條按下＝踩死、往下滑＝放輕；方向盤／踏板白天看得清楚；新版操作說明 ===== */
 {const pp=document.querySelector('#touch .pedalpad'),pb=$('pBrk');if(pp&&pb){let id=null,y0=0;const H=()=>pb.getBoundingClientRect().height||200;
- const set=y=>{touch.brk=clamp(1-Math.max(0,y-y0)/(H()*0.75),0.12,1);};
- pp.addEventListener('pointerdown',e=>{if(e.target!==pb&&!pb.contains(e.target))return;e.stopPropagation();id=e.pointerId;y0=e.clientY;try{pb.setPointerCapture(id);}catch(_){}touch.brkOn=true;touch.brk=1;},true);
+ const set=y=>{touch.brk=gBrakeMap(pb,y);};
+ (window.__tReset=window.__tReset||[]).push(()=>{id=null;});(window.__tRel=window.__tRel||[]).push(p=>{if(p===id){id=null;touch.brkOn=false;touch.brk=0;}});
+ pp.addEventListener('pointerdown',e=>{if(e.target!==pb&&!pb.contains(e.target))return;e.stopPropagation();if(id!==null)return;id=e.pointerId;y0=e.clientY;try{pb.setPointerCapture(id);}catch(_){}touch.brkOn=true;touch.brk=gBrakeMap(pb,e.clientY);},true);
  pp.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;e.stopPropagation();set(e.clientY);},true);
  const up=e=>{if(e.pointerId!==id)return;e.stopPropagation();id=null;touch.brkOn=false;touch.brk=0;};for(const t of['pointerup','pointercancel','lostpointercapture'])pp.addEventListener(t,up,true);
- const ems=pb.querySelectorAll('em');if(ems[0]){ems[0].textContent='輕';ems[0].style.bottom='12%';}if(ems[1]){ems[1].innerHTML='按下＝踩死<br>↓滑＝放輕';ems[1].style.bottom='auto';ems[1].style.top='34px';ems[1].className='gm-bhint';}
+ const ems=pb.querySelectorAll('em');if(ems[0]){ems[0].textContent='輕';ems[0].style.bottom='30%';}if(ems[1]){ems[1].textContent='重';ems[1].style.bottom='60%';}   // v21：和油門一樣的「重／輕」刻度
  const sb=pb.querySelector('span');if(sb)sb.textContent='煞車';const sg=$('pGas')&&$('pGas').querySelector('span');if(sg)sg.textContent='油門 ↑';}}
 if(IS_TOUCH){TUT[0].say='右下綠色油門往上推，開到時速 20';TUT[1].say='左下圓形方向盤左右各拖一次';TUT[2].say='按住紅色煞車＝踩死，把車停下';
  Object.assign(CTRL,{油門:'右下綠色踏板（往上越深）',煞車:'右下紅色踏板（按下＝踩死，往下滑＝放輕）',方向盤:'左下圓形方向盤左右拖',B檔:'踏板上方 R｜D｜B 的 B',R檔:'踏板上方 R（停住才能換）',雪地模式:'上方工具列「雪地」'});}
@@ -6388,17 +6416,19 @@ const COURSE8=['start','abs','down','cross','under','over','bridge','white'];
 function gameCourseTick(dt){const lv=L,st=lv&&lv._st;if(!st||!COURSE8.includes(lv.key))return;const c=sim;
  if(lv.key==='abs'&&st.trig&&st.firstBrake!=null&&c.t-st.firstBrake<1.2)st.gPeak=Math.max(st.gPeak||0,c.brk);
  if(guide.demo||guide.quiet)return;
- let excl=c.speed<3||Math.abs(c.beta)>0.12||(lv.key==='abs'&&st.trig&&c.t-st.trigT<3)||(lv.key==='cross'&&lv.obstacle&&lv.obstacle.s-c.s<25&&lv.obstacle.s-c.s>-8);
+ let excl=c.speed<3||Math.abs(c.beta)>0.12||(lv.key==='over'&&st.kicked&&c.t-st.kickT<5)||(lv.key==='abs'&&st.trig&&c.t-st.trigT<3)||(lv.key==='cross'&&lv.obstacle&&lv.obstacle.s-c.s<25&&lv.obstacle.s-c.s>-8);
  if(!excl&&c.d<-0.3){st.gKLT=(st.gKLT||0)+dt;st.gKLsum=(st.gKLsum||0)+dt;if(st.gKLT>1.5&&!st.gKLsaid){st.gKLsaid=true;st.gKL=true;coach('靠左！日本靠左行駛，右邊是對向車道','danger',2.5,5);gameRecEv&&gameRecEv('rule','開到右側車道');}}
  else{st.gKLT=0;if(c.d>0.3)st.gKLsaid=false;}}
 for(const k of COURSE8){const lv=byKey(k);if(!lv)continue;const _ev=lv.evaluate;lv.evaluate=function(st,l){const r=_ev.call(this,st,l);if(!r)return r;
- if(k==='under'){const e=st.entry??0;if(r.grade==='A'&&Math.round(e)>30){r.grade='B';}r.stats=r.stats.map(x=>x[0]==='入彎時速'?['入彎時速（km/h）',x[1]]:x);}
+ if(k==='under'){const e=st.entry??0;if(r.grade==='A'&&Math.round(e)>32){r.grade='B';}if(r.grade==='B'&&Math.round(e)<=32&&e<=40)r.grade='A';}
+ if(k==='bridge'){const e=st.entry??0;if(r.grade==='B'&&Math.round(e)<=32&&(st.bBrk||0)<0.3)r.grade='A';}
+ if(k==='under'){const e=st.entry??0;r.stats=r.stats.map(x=>x[0]==='入彎時速'?['入彎時速（km/h）',x[1]]:x);}
  if(k==='abs'){const pk=Math.round((st.gPeak||0)*100);r.stats=(r.stats||[]).concat([['最大踩踏',st.firstBrake!=null?pk+'%':'—']]);
   if(r.grade==='A'&&pk<85){r.grade='B';r.lines.push('煞車只踩到 '+pk+'%：緊急時要一腳踩死（85% 以上），ABS 才會發揮最大效果。手機的煞車條按下去就是踩死。');}}
  if(st.gKL&&r.grade&&'ABC'.includes(r.grade)){r.grade=r.grade==='A'?'B':'C';r.lines.push('有 '+(st.gKLsum||0).toFixed(1)+' 秒開在右側車道（對向車道）。日本靠左行駛，除了閃避或超車，一律開在中央線左邊（評分降一級）。');}
  return r;};}
 {const A=byKey('abs');if(A)A.goal='不要撞到鹿。反應 1 秒內、一腳踩死（85% 以上）、中途不放開是 A。';}
-{const U=byKey('under');U.tips[0]='彎前的直線就把速度降好，入彎時速 30 以下（彎道上限一律 30）。';U.goal='不衝出路面。入彎時速 ≤30 是 A、≤40 是 B。';}
+{const U=byKey('under');U.tips[0]='彎前的直線就把速度降好，入彎時速 30 以下（彎道上限一律 30）。';U.goal='不衝出路面。入彎時速 30 以下（≤32 仍算 A）、≤40 是 B。';}
 {const P=byKey('pad');P.goal='甩尾救援練 5 次以上：成功率 80%、反打 1 秒內、滑動中不踩煞車是 A。';const _ev=P.evaluate;P.evaluate=function(st,l){const r=_ev.call(this,st,l);const att=st.att||[],n=att.length,ok=att.filter(a=>a.ok).length,rs=att.filter(a=>a.react!=null).map(a=>a.react),avg=rs.length?rs.reduce((x,y)=>x+y,0)/rs.length:null,brkN=att.filter(a=>a.brk).length;
  if(r.grade==='B'&&n>=5&&ok/n>=0.8&&avg!=null&&avg<1&&brkN<=Math.floor(n*0.2))r.grade='A';return r;};}
 
@@ -6427,7 +6457,7 @@ const GSHORT=[[/^ABS 作動中/,'ABS 在作動：繼續踩死'],[/^D 檔：一�
  [/^止まれ：輪胎完全停住/,'止まれ：完全停住'],[/^平交道：完全停車/,'平交道：完全停車'],[/^前方止まれ：/,'前方止まれ：提早減速'],[/^前方平交道：停在/,'前方平交道：線前停'],
  [/^電光看板「速度規制 (\d+)」/,'速度規制 $1：照看板開'],[/^「冬用タイヤ規制」/,'冬用タイヤ規制：要雪胎'],[/^高速公路：/,'高速公路：走左側車道'],[/^長上坡＋連續彎道/,'上坡彎道：背陰處結冰'],
  [/^下交流道後/,'進市區：彎多、路口鏡面冰'],[/^前方左側是停車場/,'前方左側停車場：減速'],[/^國道 36 號/,'國道 36 號：注意鹿'],[/^開闊平原/,'地吹雪：降到 30 以下'],[/^市區路口被車輪磨成/,'路口鏡面冰：提早輕煞'],
- [/^路標「([^」]{1,12})」/,'路標「$1」'],[/^路標：(.{1,14})$/,'路標：$1'],[/^(清晨|白天|黃昏|夜間)：/,'$1路況：注意結冰'],[/^暖身 (\d)\/3：(.*)$/,(m,a,b)=>'暖身 '+a+'/3：'+gameShortN(GSHORT_TUT[b]||b,13)],
+ [/^路標「([^」]{1,12})」/,'路標「$1」'],[/^路標：(.{1,14})$/,'路標：$1'],[/^(清晨|白天|黃昏|夜間)：(.*)$/,(m,a,b)=>a+'路況：'+(/結冰|凍結|結霜|冰/.test(b)?'注意結冰':/雨/.test(b)?'注意陣雨':/夕陽|刺眼|逆光|太陽低/.test(b)?'注意刺眼陽光':/路燈|看不到|暗/.test(b)?'注意行人和暗處':'看清楚路況')],[/^暖身 (\d)\/3：(.*)$/,(m,a,b)=>'暖身 '+a+'/3：'+gameShortN(GSHORT_TUT[b]||b,13)],
  [/^完成！接著進第 1 關/,'完成！接著進第 1 關'],[/^在路口被橫向來車撞上/,'被橫向來車撞上！'],[/^被火車撞上/,'被火車撞上！'],[/^右轉時撞上對向直行車/,'撞上對向直行車！'],[/^左轉時撞到自行車/,'撞到自行車！'],
  [/^速限 (\d+)$/,'速限 $1'],[/^前方「止まれ」/,'前方止まれ'],[/^教練：(.*)$/,(m,a)=>{const s=gameShortTable(a);return s&&s.length<=15?'教練：'+s:null;}]];
 const GSHORT_TUT={'右下綠色油門往上推，開到時速 20':'油門推到時速 20','左下圓形方向盤左右各拖一次':'方向盤左右各一次','按住紅色煞車＝踩死，把車停下':'按住煞車停下'};
@@ -6638,7 +6668,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='20';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='21';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -6695,8 +6725,8 @@ let GSURF_OV=null;   // 測試用：強制路面
 const GLABEL={basic:'必練',trip:'路線',advanced:'進階',quiz:'題庫'},GGNAME={basic:'出發前必練',trip:'熱門路線',advanced:'進階練習',quiz:'題庫'};
 const GTOPIC={start:'起步',abs:'煞車',down:'下坡',cross:'路口',under:'過彎',over:'甩尾',bridge:'黑冰',white:'視線',free:'自由練習',endless:'無限雪路',pad:'練習場',
  karuizawa:'長野',sapporo:'北海道',judge:'冬季',judge2:'交通規則',rules:'交通規則',citysnow:'市區大雪',mtnsnow:'山路大雪'};
-const GDONE=new Set();try{for(const k of JSON.parse(localStorage.getItem('snowdojo.done')||'[]'))GDONE.add(k);}catch(e){}
-function gameDoneSave(){try{localStorage.setItem('snowdojo.done',JSON.stringify([...GDONE]));}catch(e){}}
+const GDONE=new Set();try{const a=JSON.parse(localStorage.getItem('snowdojo.done')||'[]');if(Array.isArray(a))for(const k of a)if(typeof k==='string')GDONE.add(k);}catch(e){}
+function gameDoneSave(){try{localStorage.setItem('snowdojo.done',JSON.stringify([...GDONE]));}catch(e){try{gSaveFail();}catch(_){}}}
 // 顯示順序：每組依 GGROUP_ORDER，沒列到的依 LEVELS 順序；必練最前面放「暖身」
 function gameSeq(){const out={basic:['warm'],trip:[],advanced:[],quiz:[]};const order=(g,k)=>{const o=GGROUP_ORDER[g]||[];const i=o.indexOf(k);return i<0?100+LEVELS.findIndex(l=>l.key===k):i;};
  for(const g of['basic','trip','advanced','quiz']){const ks=LEVELS.filter(l=>gameGroupOf(l)===g).map(l=>l.key).sort((a,b)=>order(g,a)-order(g,b));out[g].push(...ks);}return out;}
@@ -6963,9 +6993,9 @@ function gameHoldAsk(){if(!IS_TOUCH||settings.holdPref||$('gmHold')||window.__sk
 {const _u=gameM9Update;gameM9Update=function(now){const r=_u(now);if(settings.holdPref==='portrait'){const rt=$('m9rot');if(rt)rt.hidden=true;}return r;};}
 
 /* ===== [GAME] v17 三星、最佳紀錄、破紀錄、慶祝、證書 ===== */
-function gameRecs(){if(!best.__rec||typeof best.__rec!=='object')best.__rec={};return best.__rec;}
+function gameRecs(){if(!best||typeof best!=='object'||Array.isArray(best))best={};if(!best.__rec||typeof best.__rec!=='object'||Array.isArray(best.__rec))best.__rec={};return best.__rec;}
 function gameQuizRate(res){const m=/(\d+)\s*／\s*(\d+)\s*題/.exec((res&&res.title)||'');return m?(+m[1])/Math.max(1,+m[2]):null;}
-function gameStars(lv,res){if(!res||!res.grade)return null;if(lv&&lv.quiz){const q=gameQuizRate(res);if(q==null)return null;return q>=0.9?3:q>=0.7?2:q>=0.5?1:0;}
+function gameStars(lv,res){if(!res||!res.grade)return null;if(lv&&lv.quiz){return{A:3,B:2,C:1,X:0}[res.grade]??null;}
  return{A:3,B:2,C:1,X:0}[res.grade]??null;}
 const GGR={A:3,B:2,C:1,X:0};
 function gameRecUpdate(lv,res,t){const R=gameRecs(),o=R[lv.key]||{n:0};const prev=Object.assign({},o);const st=gameStars(lv,res);const q=lv.quiz?gameQuizRate(res):null;let why=[];
@@ -6974,11 +7004,12 @@ function gameRecUpdate(lv,res,t){const R=gameRecs(),o=R[lv.key]||{n:0};const pre
  if(q!=null&&(prev.q==null||q>prev.q)){if(prev.q!=null)why.push('最佳成績');o.q=q;o.g=res.grade;}
  if(!lv.quiz&&!lv.free&&!lv.endless&&!lv.pad&&res.grade&&'ABC'.includes(res.grade)&&t>0&&(prev.g==null||GGR[res.grade]>=GGR[prev.g])){if(prev.t==null||t<prev.t-0.05||GGR[res.grade]>GGR[prev.g]){if(prev.t!=null&&(prev.g==null||GGR[res.grade]>=GGR[prev.g]))why.push('最佳用時');o.t=+t.toFixed(1);}}
  R[lv.key]=o;persist();return{rec:o,prev,stars:st,isRecord:why.length>0,why:[...new Set(why)],first:prev.n==null||prev.n===0};}
-const gStarStr=n=>n==null?'':'★'.repeat(n)+'☆'.repeat(3-n);
-const gTime=t=>t==null?'':(t>=60?Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0'):t.toFixed(1)+' 秒');
-function gameCardRecords(){const R=gameRecs();document.querySelectorAll('#levels .lv, #gmQuizHost .lv').forEach(b=>{const name=b.children[1]&&b.children[1].textContent;const lv=LEVELS.find(l=>l.name===name);if(!lv)return;const o=R[lv.key];
+const gStarStr=n=>{if(n==null)return '';n=Math.max(0,Math.min(3,n|0));return '★'.repeat(n)+'☆'.repeat(3-n);};
+const gTime=t=>t==null||!isFinite(+t)?'':(t=+t,t>=60?Math.floor(t/60)+':'+String(Math.round(t%60)).padStart(2,'0'):t.toFixed(1)+' 秒');
+function gameCardRecords(){const R=gameRecs();document.querySelectorAll('#levels .lv, #gmQuizHost .lv').forEach(b=>{try{gameCardRec1(R,b);}catch(e){__elog(e,'card rec');}});}
+function gameCardRec1(R,b){{const name=b.children[1]&&b.children[1].textContent;const lv=LEVELS.find(l=>l.name===name);if(!lv)return;const o=R[lv.key];
   let s=b.querySelector('.gm-stars');if(!o||(o.s==null&&o.t==null)){if(s)s.remove();return;}if(!s){s=gameEl('span','gm-stars',null,null);b.children[1].after(s);}
-  s.textContent=(o.s!=null?gStarStr(o.s):'')+(o.t!=null?'　最佳 '+gTime(o.t):'')+(o.n?'　挑戰 '+o.n+' 次':'');s.setAttribute('aria-label',(o.s!=null?o.s+' 顆星，':'')+(o.t!=null?'最佳 '+gTime(o.t)+'，':'')+'挑戰 '+o.n+' 次');});}
+  s.textContent=(o.s!=null?gStarStr(o.s):'')+(o.t!=null?'　最佳 '+gTime(o.t):'')+(o.n?'　挑戰 '+o.n+' 次':'');s.setAttribute('aria-label',(o.s!=null?o.s+' 顆星，':'')+(o.t!=null?'最佳 '+gTime(o.t)+'，':'')+'挑戰 '+o.n+' 次');}}
 {const _f=finish;finish=function(res){const demo=guide.demo,prac=guide.practice;const t=stats&&stats.t;const r=_f(res);if(demo||prac)return r;const lv=LEVELS[levelIdx];if(!lv||!res)return r;
   const u=gameRecUpdate(lv,res,t);let box=$('gmRsStars');if(!box){box=gameEl('div','gm-rsstars',null,null);box.id='gmRsStars';const h=document.querySelector('#result .reshead > div:last-child');(h||$('rsTitle').parentNode).appendChild(box);}
   box.innerHTML='';if(u.stars!=null){const s=gameEl('span','gm-st',gStarStr(u.stars),box);s.setAttribute('aria-label',u.stars+' 顆星');}
@@ -7102,10 +7133,10 @@ if(GAPP){GTL.msg='沒有收到動作感應資料：請允許本 App 使用「動
 {const _a=gameAboutEl;gameAboutEl=function(){const had=!!$('gmAbout');const el=_a();if(!had&&GAPP){const l=el.querySelector('.lede');if(l)l.textContent='App 版本 '+APP_VERSION+'（遊戲 v'+GAME_VERSION+'）　·　發行：星光工作室 Starlight Studio（個人開發者）';}return el;};}
 /* 9. 存檔備份：App 每次寫入 snowdojo.* 就鏡像到 Filesystem（DATA／snowdojo_save.json） */
 const GSAVE={t:0,n:0,last:null};
-function gameSaveMirror(){if(!GAPP)return;clearTimeout(GSAVE.t);GSAVE.t=setTimeout(async()=>{const FS=gPlug('Filesystem');if(!FS)return;const keys={};
+function gameSaveMirror(){if(!GAPP||GLOAD.bad.length)return;clearTimeout(GSAVE.t);GSAVE.t=setTimeout(async()=>{const FS=gPlug('Filesystem');if(!FS)return;const keys={};
   try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('snowdojo.')===0)keys[k]=localStorage.getItem(k);}}catch(e){return;}
   const data=JSON.stringify({v:1,game:GAME_VERSION,saved:new Date().toISOString(),keys});if(data===GSAVE.last)return;
-  try{await FS.writeFile({path:'snowdojo_save.json',data,directory:'DATA',encoding:'utf8'});GSAVE.last=data;GSAVE.n++;}catch(e){gAppErr(e,'save mirror');}},400);}
+  try{await FS.writeFile({path:'snowdojo_save.json',data,directory:'DATA',encoding:'utf8'});GSAVE.last=data;GSAVE.n++;}catch(e){gAppErr(e,'save mirror');try{gSaveFail();}catch(_){}}},400);}
 if(GAPP){try{const P=Storage.prototype,_si=P.setItem,_ri=P.removeItem;P.setItem=function(k,v){const r=_si.call(this,k,v);if(this===window.localStorage&&String(k).indexOf('snowdojo.')===0)gameSaveMirror();return r;};
   P.removeItem=function(k){const r=_ri.call(this,k);if(this===window.localStorage&&String(k).indexOf('snowdojo.')===0)gameSaveMirror();return r;};}catch(e){gAppErr(e,'storage hook');}}
 /* 4. 啟動畫面：gameBoot 完成且第一幀畫好後淡出；簡報頁預編譯完成前顯示「準備中…」 */
@@ -7471,8 +7502,8 @@ function g19Park(lv,g,c,dt,kmh){if(!lv.slot||g.done)return;const S=lv.slot,inS=M
  if(c.s>lv.g19lot[1]-6&&!g.done){g19V(g,'park','沒有停進停車格','停車場：慢慢開，停進停車格');g.done=true;}}
 /* ---------- 加油（自助）：三個步驟的選擇 ---------- */
 const G19_FUEL=[{q:'自助加油：這台租車是一般汽油車，要選哪一個油種？',o:['レギュラー（紅色油槍）','ハイオク（黃色油槍）','軽油（綠色油槍）'],a:0,e:'レギュラー＝一般汽油（紅色）。軽油是柴油（綠色），「軽」不是「比較輕的油」，汽油車加錯會讓引擎損壞。不確定就看油箱蓋內側的標示或問店員。'},
- {q:'拿油槍之前，要先做什麼？',o:['摸一下機器上的靜電消除墊','先把引擎發動','直接拿油槍就好'],a:0,e:'先摸靜電消除墊，去掉身上的靜電；加油時引擎要熄火，也不要用手機。'},
- {q:'加滿了（自動跳停）。接下來？',o:['把油槍掛回機器、油箱蓋關到聽見「喀」一聲','把油槍放在地上再去關油箱蓋','不用關油箱蓋，下次加比較方便'],a:0,e:'油槍掛回原位、油箱蓋關緊（聽見喀一聲）。還車前加滿（満タン）是一般規定。'}];
+ {q:'拿油槍之前，要先做什麼？',o:['摸一下機器上的靜電消除墊','先發動引擎、把冷氣打開','直接拿起油槍就開始加'],a:0,e:'先摸靜電消除墊，去掉身上的靜電；加油時引擎要熄火，也不要用手機。'},
+ {q:'加滿了（自動跳停）。接下來？',o:['油槍掛回機器、油箱蓋關到「喀」一聲','把油槍放在地上，再去關油箱蓋','油箱蓋不用關，下次加比較方便'],a:0,e:'油槍掛回原位、油箱蓋關緊（聽見喀一聲）。還車前加滿（満タン）是一般規定。'}];
 function g19FuelEl(){let el=$('g19Fuel');if(el)return el;el=gameEl('div','g19-fuel',null,$('hud'));el.id='g19Fuel';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','false');
  el.innerHTML='<div class="g19-fsheet"><div class="eyebrow" id="g19FTag"></div><h2 id="g19FQ"></h2><div class="g19-fopts" id="g19FOpts"></div><p class="g19-fexp" id="g19FExp" hidden></p></div>';
  el.addEventListener('pointerdown',e=>e.stopPropagation());return el;}
@@ -7538,7 +7569,8 @@ function g19Coach(f){const lv=L,c=sim;if(!lv||!lv.g19||lv.quiz)return;const st=l
   if(lv&&lv.g19&&!lv.quiz&&!tut){g19Pool();trafficHide();G19.hl=0;g19HlSet(0);if(lv.key==='rain')coach('晚上又下雨：先開大燈（按 L 或右側「燈」鈕），沒有對向車時可以用遠光','warn',4.5,3);}return r;};}
 // summer tyres in the general-driving levels: the HUD says so too; the "ice" footnote on an A becomes a general one
 {const _uh=updateHud;updateHud=function(now){const r=_uh(now);if(L&&L.g19&&!L.quiz&&settings.tires==='stud'&&H.mu&&/ 雪胎$/.test(H.mu.textContent))H.mu.textContent=H.mu.textContent.replace(/ 雪胎$/,' 夏季胎');return r;};}
-{const _fi=finish;finish=function(res){const r=_fi(res);const lv=LEVELS[levelIdx];if(lv&&lv.g19&&!lv.quiz)document.querySelectorAll('#rsLines li').forEach(li=>{if(/真實冰面/.test(li.textContent))li.textContent='這是簡化模型：真實路況更複雜，拿到 A 不代表上路就安全。';});return r;};}
+{const _fi=finish;finish=function(res){const r=_fi(res);const lv=LEVELS[levelIdx];if(lv&&!lv.quiz&&(lv.g19||v19Sea(lv))){const T='這是簡化模型：真實路況（雨天濕路、積水、落葉）更複雜，拿到 A 不代表上路就安全。';
+  document.querySelectorAll('#rsLines li').forEach(li=>{if(/真實冰面/.test(li.textContent))li.textContent=T;});if(res&&Array.isArray(res.lines))res.lines=res.lines.map(x=>/真實冰面/.test(x)?T:x);}return r;};}
 // after the warm-up the game opens LEVELS[0] (雪坡起步): go to the first basic level instead
 {const _tt=tutTick;tutTick=function(){const was=!!tut;const r=_tt.apply(this,arguments);if(was&&!tut)G19.tutDoneT=performance.now();return r;};}
 {const _ob=openBrief;openBrief=function(i){if(i===0&&G19.tutDoneT&&performance.now()-G19.tutDoneT<4000){G19.tutDoneT=0;const n=g19Next();if(n&&n.lv)i=LEVELS.indexOf(n.lv);}return _ob(i);};}
@@ -7566,7 +7598,9 @@ function g19Eval(lv,st){const v=GRU.v,n=v.length,g=st.g||{},grade=n===0?'A':n<=2
  S.push(['用時',(st.t||0).toFixed(0)+' 秒']);
  return{grade,title:n===0?lv.name+'：0 違規':'完成，但有 '+n+' 次違規',stats:S,lines};}
 /* ---------- 視覺 microtask：buildWorld 外層（在視覺模組之後） ---------- */
-queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw(lv);try{if(lv&&lv.g19&&!lv.quiz){gameNoRand(()=>g19Build(lv));g19Summer(lv);}}catch(e){__elog(e,'g19Build');}return r;};});
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw(lv);const P=window.__perf,own=P&&!P.texBuild;if(own)P.texBuild=new Set();
+ try{if(lv&&lv.g19&&!lv.quiz){gameNoRand(()=>g19Build(lv));g19Summer(lv);}}catch(e){__elog(e,'g19Build');}
+ finally{if(own){for(const t of P.texBuild)if(!perfCachedTex(t))P.worldTex.push(t);P.texBuild=null;}}return r;};});   // v21：g19 產生的貼圖跟著關卡一起釋放
 
 /* ===== [GAME] v19 選單：分組（依 key）、連續編號、首頁（下一步、季節、熱門路線卡）、兩種證書、季節問題 ===== */
 const G19_GROUP={rules:'basic',hwy:'basic',city:'basic',park:'basic',rain:'basic',start:'snow',abs:'snow',cross:'snow',over:'snow',judge:'quiz',judge2:'quiz',judge3:'quiz'};
@@ -7770,12 +7804,597 @@ function g201StopCap(f){const lv=L,c=sim;if(!lv||!lv.route3||lv.g19||lv.quiz||!f
  if(need>1e8)return;const err=c.speed-need;if(err>-0.4)f.thr=0;if(err>0){f.brk=Math.max(f.brk||0,clamp(err*0.35+0.1,0.1,0.9));if(why&&!guide.quiet)guide.say=why;}}
 {const _cp=coachPolicy;coachPolicy=function(){const f=_cp();try{g201StopCap(f);}catch(e){__elog(e,'g201');}return f;};}
 
+/* ===== [GAME] v21 QA 修正（壓力與穩定、真實玩家）：存檔寫入失敗提示、SNOW 油門曲線、WebGL 重新啟動、貼圖釋放、觸控狀態、題庫選項、加油洗牌、路線簡報、山路貨車 ===== */
+// ---- B7 存檔寫不進去：第一次失敗時提示一次 ----
+const G21={saveWarned:false};
+function gSaveFail(){if(G21.saveWarned)return;G21.saveWarned=true;
+ const el=document.createElement('div');el.id='gmSaveWarn';el.setAttribute('role','alert');el.textContent='進度無法儲存，請檢查手機儲存空間（這次的成績可能不會留下來）。';
+ el.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:80;max-width:min(92vw,520px);padding:10px 16px;border-radius:10px;background:rgba(150,40,30,.94);color:#fff;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none';
+ (document.getElementById('app')||document.body).appendChild(el);setTimeout(()=>{el.style.transition='opacity .6s';el.style.opacity='0';setTimeout(()=>el.remove(),700);},6000);}
+// ---- C2 SNOW 模式油門曲線：30% 以內約 2/3（30% → 20%，爬得上 4% 雪坡），之後每多 1% 只加 0.5%（深踩也不容易空轉） ----
+function gSnowPedal(t){t=+t||0;const f=window.__snowPedal;if(typeof f==='function')return f(t);return t<=0.3?t*0.833:0.25+(t-0.3)*0.35;}
+// ---- B4 WebGL context 遺失 5 秒沒恢復 → 顯示「重新啟動」 ----
+canvas.addEventListener('webglcontextlost',()=>{clearTimeout(G21.lostT);G21.lostT=setTimeout(()=>{const P=window.__perf;if(!P||!P.lost)return;const el=document.getElementById('perfLost');if(!el)return;
+  if(!el.querySelector('#gmGlRestart')){el.textContent='';const box=document.createElement('div');box.style.cssText='text-align:center;padding:0 24px';
+   box.innerHTML='<p style="margin:0 0 14px;font-weight:600">畫面沒有辦法恢復。</p><button id="gmGlRestart" class="btn primary" type="button" style="pointer-events:auto">重新啟動</button><p style="margin:12px 0 0;font:400 13px system-ui,sans-serif;opacity:.8">成績和設定都已經存好，不會不見。</p>';
+   el.appendChild(box);box.querySelector('button').addEventListener('click',()=>{try{location.reload();}catch(e){}});}
+  G21.lostShown=true;},5000);},false);
+canvas.addEventListener('webglcontextrestored',()=>{clearTimeout(G21.lostT);if(G21.lostShown){G21.lostShown=false;const el=document.getElementById('perfLost');if(el)el.textContent='畫面重新載入中…';}},true);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&G21.lostShown&&window.__perf&&window.__perf.lost){try{location.reload();}catch(e){}}});
+// ---- B6 無限雪路「下り坂 N%」之類每次不同文字的牌子：拆關卡時一起釋放（plateCache 只留固定文字） ----
+{const _dw=disposeWorld;disposeWorld=function(){const r=_dw.apply(this,arguments);try{for(const k of Object.keys(plateCache))if(/\d/.test(k)){const t=plateCache[k];delete plateCache[k];if(t&&t.dispose)t.dispose();}}catch(e){__elog(e,'plate prune');}return r;};}
+// ---- B7 觸控狀態：進關卡、暫停、練習時清掉（手指壓著油門不會帶到下一關） ----
+function gTouchClear(){Object.assign(touch,{steerOn:false,gasOn:false,brkOn:false,steer:0,gas:0,brk:0});for(const f of window.__tReset||[])try{f();}catch(e){}}
+{const _sr=startRun;startRun=function(){gTouchClear();return _sr.apply(this,arguments);};}
+{const _sp=startPractice;startPractice=function(){gTouchClear();return _sp.apply(this,arguments);};}
+// ---- B7 回選單：清掉教練示範狀態；重播層先關 ----
+{const _om=openMenu;openMenu=function(){try{if(GR.on)gameRepClose();}catch(e){}guide.demo=false;$('hud').classList.remove('demo');$('demoBar').hidden=true;gTouchClear();return _om.apply(this,arguments);};}
+{const _ob=openBrief;openBrief=function(i){try{if(GR.on)gameRepClose();}catch(e){}return _ob.apply(this,arguments);};}
+// ---- B1 選單：首頁卡片壞掉也不拖垮開機 ----
+{const _ms=gameMenuSync;gameMenuSync=function(){try{return _ms.apply(this,arguments);}catch(e){__elog(e,'menu sync');}};}
+// ---- C6 題庫星數：既有紀錄依等級補齊（A＝★★★） ----
+try{const R=gameRecs(),M={A:3,B:2,C:1};for(const l of LEVELS)if(l.quiz){const g=best[l.key],o=R[l.key];if(g&&o&&M[g]&&(o.s==null||o.s<M[g]))o.s=M[g];}}catch(e){__elog(e,'quiz stars');}
+const G21_QGOAL='答對 8 成以上是 A（★★★）、7 成以上是 B（★★）、6 成以上是 C（★）；不到 6 成不算通過。';
+for(const l of LEVELS)if(l.quiz)l.goal=G21_QGOAL;
+// ---- C6 題庫選項：錯誤選項和正解長度相近（±30%），細節移到解說 ----
+const G21_QO={
+ Q3:[['「わ」「れ」是租車，「Y」是美軍人員的私人車；多留點空間','「わ」是新手駕駛，「Y」是計程車；靠近時要按喇叭提醒他們','「わ」「れ」都是公務車或便衣警車，看到要讓它先走'],
+  ['新手駕駛（駕照未滿 1 年）：不要逼車、不要硬切到它前面','高齡駕駛：開得比較慢，可以按喇叭或閃大燈提醒他快一點','代表這台車可以開比較慢，後車要趕快從右側超過去'],
+  ['高齡駕駛（70 歲以上）標誌：一樣不能逼車、硬切','環保車標誌：代表這是電動車或油電車，可以跟近一點','親子標誌：代表車上有嬰兒，要讓它先走'],
+  ['不行：要看標誌和路緣黃線，路口、斑馬線附近本來就不能停','可以：日本只有畫紅線的地方才禁止停車，沒畫線就能停','可以：開雙黃燈、人留在車上就不算違規停車'],
+  ['沒有最低速度，開多慢都可以，只要靠左','時速 50 公里：太慢也危險，累了就進休息區','時速 80 公里：低於這個速度一定會被開單'],
+  null,
+  ['取車時向租車公司借 ETC 卡、插好確認，還車時一起還','不用插卡：ETC 車道會自動辨識車牌，之後再寄帳單給租車公司','先走 ETC 車道試試，柵欄沒開再倒車換到一般車道'],
+  null,
+  ['順時針繞行；圓環裡的車優先，進去前先讓','逆時針繞行，和台灣一樣，要進去的車優先','圓環很小時可以直接從中間壓過去，比較快'],
+  ['先開進路口中間靠中央線等，直行車過完再轉','停在停止線後面一直等，等到號誌轉紅燈再轉過去','打方向燈先慢慢轉，對向車看到會停下來'],
+  ['不可以越過黃線到右側（對向車道）超車','黃線只是提醒前方有彎道，可以照常超車','可以超車，只要打方向燈、超完快點回來'],
+  ['停在斑馬線前，等行人完全走過再轉','從行人後面慢慢繞過去，不用停下來','輕按喇叭請行人快一點，再慢慢轉'],
+  ['開大燈（近光），讓別人看得到你','白天不用開燈，雨刷開快一點就好','一路開著雙黃燈，提醒後車注意']],
+ Q2:[['讓路標誌：看沒車可以慢慢滑過去','在停止線前完全停車，左右確認再走','禁止進入：前方不能走，要迴轉'],
+  ['駐車禁止：臨時停一下、上下客沒關係','駐停車禁止：連臨時停車、上下客都不行','禁止迴轉：這段路不能迴轉，其他都可以'],
+  ['建議速度 40 km/h','最高速限 40 km/h','最低速限 40 km/h'],
+  ['前方有平交道（踏切），準備停車','前方是火車站，可以在路邊臨時停車','前方有電車專用道，禁止進入'],
+  ['沒有警報就代表沒火車，可以直接開過去','在停止線前停車，看、聽左右再過','按一下喇叭提醒，再慢慢開過去'],
+  ['趁對向車還有一段距離，趕快轉過去','等對向直行和左轉的車過完再轉','打了方向燈就有優先權，可以先轉'],
+  ['加速衝過去，黃燈還來得及，不會被開單','原則上要停；太近停不下時才可以通過','黃燈表示可以繼續走，紅燈才要停'],
+  ['按喇叭讓行人知道你要先過，他會等你','停車讓行人先過；看到「◇」就準備停','減速，從行人的前面繞過去就好'],
+  ['先轉就好，自行車看到你打燈就會讓你','先靠左，看後照鏡、轉頭，讓自行車先過','按喇叭提醒自行車停下來，再轉進去'],
+  ['沒關係，右邊車道車少，開起來比較快','右側是超車道，超完車要回到左側','開在兩條車道中間壓線最安全'],
+  ['可以，只喝一杯又休息過了','不行：要開車就一滴都不能喝','可以，開慢一點、小心一點就好'],
+  ['等紅燈時拿起來快速點一下，沒關係','停到安全的地方再操作，或請同車的人幫忙','放在腿上看，比較不會被警察看到'],
+  ['對方說不用報警，就私下和解比較快','報警（110）取得事故證明，再通知租車公司','留張字條和電話在對方車上，就可以離開'],
+  ['倒車換到旁邊的一般車道，比較不會擋路','慢慢停住，按對講機或等工作人員','加速衝過去，事後再補繳就好'],
+  ['開雙黃燈就可以停五分鐘','停進便利商店或投幣式停車場','停在路口旁邊，比較不會擋到路']],
+ Q1:[['軽油（綠色）：聽起來比較輕、比較省','レギュラー（紅色）：一般汽油','ハイオク（黃色）：比較好一定沒錯'],
+  ['減速看一下，沒車就直接開過去','停止線前完全停住，左右確認再走','按喇叭提醒左右來車，然後直接過'],
+  ['走紫色 ETC 車道，柵欄會自己打開','向租車公司借 ETC 卡；沒卡走一般車道','隨便選一條都可以，過路費事後再補繳'],
+  ['照原計畫出發，開慢一點就好','改期或改搭大眾運輸，等警報解除','改走高速公路，高速公路比較安全'],
+  ['導航的語言設定和 ETC 卡','雪胎、4WD、除雪刷和冰刮刀','音響、USB 充電孔和杯架'],
+  ['馬上在車道上停車、熄火，等雪停了再走','降速開燈，盯矢羽根，開到停車場停','開遠光燈，加速衝出這一段'],
+  ['車窗關緊、繼續開暖氣在車上睡一下','定時清掉排氣管周圍的雪，不行就熄火','切換成內循環，車內比較暖'],
+  ['提一桶熱水潑在擋風玻璃上，馬上就融化','開除霜，用除雪刷清掉車窗、車頂、車燈','只把駕駛座前面刮出一小塊就出發'],
+  ['我有雪胎，照原來的速度開沒關係','雪胎也要裝雪鏈，沒雪鏈不能進入','只有大卡車和巴士需要遵守'],
+  ['立刻打方向盤，從旁邊閃過去就好','鬆油門、提早輕踩煞車，平常留 4 秒','按喇叭催他，保持原來的速度'],
+  ['照平常一樣，到停止線前才煞車','在壓雪路段就提早減速，冰上輕輕煞','拉手煞車，車子比較快停下來'],
+  ['也開遠光燈回敬，讓他知道刺眼','看自己車道左側邊線，放慢等他過','閉一下眼睛，等他過去再睜開'],
+  ['排空檔滑下去，比較省油也比較順','坡頂前換 B 檔或低速檔，煞車輕輕補','一路輕踩著煞車，慢慢滑下去']]};
+// 換掉重複的題目（事故報警、油種在其他題庫已有）：一般駕駛第 6、8 題
+const G21_QNEW={Q3:{5:{q:'在高速公路上車子故障，停到了路肩。',o:['開雙黃燈、放三角警示牌，人到護欄外再求救','人留在車上、繫好安全帶，等後車幫忙叫救援','開雙黃燈下車，站在車子後方揮手要後車減速'],a:0,
+   e:'日本高速公路上停車時，法律規定要放「停止表示器材」（三角警示牌，租車通常放在後車廂）。人一定要離開車子、到護欄外安全的地方，再用路邊的緊急電話或打 110，並通知租車公司。留在車上或站在車後都可能被追撞。'},
+  7:{q:'要右轉或變換車道時，方向燈什麼時候打？',o:['轉彎前約 30 公尺、換車道前約 3 秒就先打','開始轉方向盤的同時再打，太早打會誤導人','換車道不用打，只有在路口轉彎時才需要打'],a:0,tw:1,
+   e:'日本規定右左轉要在轉彎點前約 30 公尺、變換車道要在約 3 秒前打方向燈。日本右駕車的方向燈撥桿多在方向盤右邊，雨刷在左邊，和台灣常開的車相反，撥錯會變成開雨刷，出發前先試一次。'}}};
+const G21_QE={Q3:{3:'台灣用紅線、黃線表示禁停；日本主要看「駐車禁止」「駐停車禁止」標誌，路緣的黃線也有意義：黃色實線＝駐停車禁止，黃色虛線＝駐車禁止。法律還直接規定很多地方不能停（路口、斑馬線前後 5 公尺、彎道、坡頂、隧道裡…）。旅遊時最保險的是停進停車場或投幣式停車場（コインパーキング）。'}};
+function g21QuizApply(){const B={Q3:JUDGE_Q3,Q2:JUDGE_Q2,Q1:JUDGE_Q};for(const k in B){const bank=B[k];
+  (G21_QO[k]||[]).forEach((o,i)=>{const Q=bank[i];if(!Q||!o||o.length!==Q.o.length)return;Q.o=o.slice();});
+  for(const i in (G21_QNEW[k]||{})){const N=G21_QNEW[k][i],Q=bank[i];if(!Q)continue;for(const f of Object.keys(Q))delete Q[f];Object.assign(Q,JSON.parse(JSON.stringify(N)));}
+  for(const i in (G21_QE[k]||{})){const Q=bank[i];if(Q&&G21_QE[k][i])Q.e=G21_QE[k][i];}}
+ {const Q=JUDGE_Q2[4];if(Q&&!/有平交道號誌而且是綠燈/.test(Q.e))Q.e+='（有平交道號誌、而且是綠燈時可以不停。）';}
+ {const Q=JUDGE_Q3[9];if(Q&&!/右折待機/.test(Q.e))Q.e+='路面有「右折待機」白框時，就停在框裡等。';}}
+try{g21QuizApply();}catch(e){__elog(e,'quiz apply');}
+// ---- C6 加油對話框：選項洗牌（顏色跟著選項走；不動到遊戲用的亂數） ----
+const G21R={s:(Date.now()^0x5bd1e995)>>>0};function g21Rand(){G21R.s=(Math.imul(G21R.s,1664525)+1013904223)>>>0;return G21R.s/4294967296;}
+{const _fs=g19FuelShow;g19FuelShow=function(){const r=_fs.apply(this,arguments);try{const box=$('g19FOpts');if(box&&box.children.length>1){const kids=[...box.children];for(let i=kids.length-1;i>0;i--){const j=Math.floor(g21Rand()*(i+1));[kids[i],kids[j]]=[kids[j],kids[i]];}
+   if(kids.every((b,i)=>+b.dataset.i===i)){kids.push(kids.shift());}kids.forEach(b=>box.appendChild(b));}}catch(e){__elog(e,'fuel shuffle');}return r;};}
+// ---- 建議：熱門路線簡報只留 3 條重點，其他收進「更多」 ----
+{const _ob=openBrief;openBrief=function(i){const r=_ob.apply(this,arguments);try{const lv=LEVELS[i],ul=$('brTips');if(lv&&lv.route3&&ul&&ul.children.length>3){const extra=[...ul.children].slice(3);extra.forEach(li=>{li.hidden=true;li.classList.add('g21-more');});
+   const li=document.createElement('li');li.className='g21-morebtn';li.style.listStyle='none';const b=document.createElement('button');b.type='button';b.className='btn';b.textContent='更多重點（'+extra.length+'）';b.style.cssText='margin-top:6px;padding:6px 14px;font-size:14px';
+   b.addEventListener('click',()=>{extra.forEach(x=>x.hidden=false);li.remove();});li.appendChild(b);ul.appendChild(li);}}catch(e){__elog(e,'brief more');}return r;};}
+// ---- 建議：山路大雪等貨車倒數（貨車 1.5 m/s² 加速到時速 32） ----
+function gMtnEta(k,d){const vm=32/KMH,a=1.5,v=Math.min(vm,Math.max(0,k.v||0)),ta=(vm-v)/a,da=(v+vm)/2*ta;let t;if(d<=da)t=(-v+Math.sqrt(v*v+2*a*Math.max(0,d)))/a;else t=ta+(d-da)/vm;return Math.max(1,Math.ceil(t));}
+// ---- 測試掛勾 ----
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{const qg=()=>{for(const l of LEVELS)if(l.quiz)l.goal=G21_QGOAL;};qg();setTimeout(qg,0);setTimeout(qg,500);}catch(e){}try{Object.assign(window.__dojo,{G21,GLOAD,gStarStr,gSaveFail,gSnowPedal,gTouchClear,gSanBest,gMtnEta,g19FuelShow:()=>g19FuelShow(),G19_FUEL,JUDGE_Q,JUDGE_Q2,JUDGE_Q3,persist:()=>persist(),
+  gameCardRecords:()=>gameCardRecords(),gameMenuSync:()=>gameMenuSync(),renderLevels:()=>renderLevels(),plateCache,STUCK_FAIL,gameAboutEl:()=>gameAboutEl(),v19Sea:l=>v19Sea(l),gameLturnBike:()=>GN.bike,GQ,gameQuizPick:k=>gameQuizPick(k),gameQuizNext:()=>gameQuizNext(),endlessFinish:()=>endlessFinish(),gDryLv:l=>gDryLv(l),gTouchText,g21Pad:()=>g21Pad(),gBrakeMap,G21V,g21Resize,gAudioSilence,gTouchRelease,audio,updateAudioNow:()=>updateAudio(),initAudio:()=>initAudio(),GAU,gAudioWake,gAudioNeeds,gPracticePick,gPracticeStart,gProgUpdate,GPROG});}catch(e){__elog(e,'g21 hooks');}return r;};}
+/* ---- QA-A：教練示範不寫入成績；結果頁文字；觸控文字；版面 ---- */
+// A1 示範：開始前關掉重播、清掉慶祝與觸控；整段示範期間（G21.demoRun）finish 一律交給 endDemo，不寫成績、次數、等級
+G21.demoRun=false;
+{const _sd=startDemo;startDemo=function(){try{if(GR.on)gameRepClose();}catch(e){}try{if(typeof FX_CEL!=='undefined'&&FX_CEL){FX_CEL.stop();FX_CEL=null;}}catch(e){}gTouchClear();for(const k in keys)keys[k]=false;
+  const r=_sd.apply(this,arguments);G21.demoRun=!!guide.demo;if(guide.demo){try{if(guide.snap)restoreSnap(guide.snap,true);}catch(e){__elog(e,'demo restore');}}return r;};}
+{const _ed=endDemo;endDemo=function(res){G21.demoRun=false;const r=_ed.apply(this,arguments);try{if(typeof FX_CEL!=='undefined'&&FX_CEL){FX_CEL.stop();FX_CEL=null;}}catch(e){}return r;};}
+{const _a=startRun;startRun=function(){G21.demoRun=false;return _a.apply(this,arguments);};}
+{const _a=startPractice;startPractice=function(){G21.demoRun=false;return _a.apply(this,arguments);};}
+{const _a=openMenu;openMenu=function(){G21.demoRun=false;return _a.apply(this,arguments);};}
+{const _a=openBrief;openBrief=function(){G21.demoRun=false;return _a.apply(this,arguments);};}
+try{const F=window.FX17;if(F&&F.celebrate){const _c=F.celebrate;F.celebrate=function(){if(G21.demoRun||guide.demo||state==='demoend')return null;return _c.apply(F,arguments);};}}catch(e){}
+// A9 路面：大半是乾燥／濕路的關卡用乾濕路文字
+function gDryLv(lv){lv=lv||L;if(!lv||lv.quiz)return false;if(lv.g19||v19Sea(lv))return true;if(lv._g21dry!=null)return lv._g21dry;let n=0,w=0;const end=Math.min(lv.finishS||9999,typeof totalLen==='number'?totalLen:9999);
+ try{for(let s=0;s<end;s+=10){const k=lv.surf(s);n++;if(k==='dry'||k==='wet')w++;}}catch(e){return false;}return lv._g21dry=n>0&&w/n>=0.6;}
+function gDryHere(){try{const k=surfAt(sim.s,LANE);return k==='dry'||k==='wet';}catch(e){return false;}}
+const G21_DRY_T='這是簡化模型：真實路況（雨天濕路、積水、落葉）更複雜，拿到 A 不代表上路就安全。';
+{const _c=crashReason;crashReason=function(c){const r=_c(c);if(L&&!L.endless&&gDryHere()&&/雪牆|雪壁/.test(r))return c.crashScrape?'高速擦撞路邊':'衝出路面，撞上路邊';return r;};}
+{const _f=failLines;failLines=function(kind){const lv=LEVELS[levelIdx];if(lv&&!lv.endless&&!lv.g19&&!v19Sea(lv)&&gDryLv(lv)&&gDryHere()){
+  const m={crash:['車子衝出路面，撞上路邊。','彎前的直線就把速度降下來，彎裡不要急煞、不要急打方向；濕路面的抓地力只剩乾燥時的七成左右。'],
+   spin:['車子打轉了。','急煞或急打方向容易打滑：先收油門，方向盤朝路的方向小幅帶，車身回正後方向盤也要回正。']}[kind];if(m)return m;}return _f(kind);};}
+// A2／A5／A8／A10 結果頁（最外層 finish 包裝）
+const G21_KB=[[/撞進雪堆出不來：停住按住 ↓ 排 R 檔慢慢倒車/g,'撞進雪堆出不來：停住後按「R」鈕排倒車檔，輕推油門慢慢倒車'],[/停住按住 ↓ 排 R 檔/g,'停住後按「R」鈕排倒車檔'],
+ [/（V 切換 D／R、油門輕踩/g,'（用「R」鈕切換 D／R、油門輕推'],[/退完停住再按 ↑ 就回 D/g,'退完停住再按「R」鈕回 D'],[/按 ↑ 慢慢往後退/g,'踩油門慢慢往後退'],
+ [/按住 Shift\+↑ 是輕踩 30%，手機把油門條踩在下面三分之一/g,'油門條踩在下面三分之一（約 30%）'],[/鍵盤 Shift\+↑ 是 30%，手機把油門條踩在下面三分之一/g,'油門條踩在下面三分之一（約 30%）'],
+ [/或用 Shift\+↑ 輕踩/g,'或把油門條踩在下面三分之一'],[/Shift\+↑/g,'輕踩油門'],[/SNOW 模式（按 N）/g,'雪地模式（右側「雪地模式」鈕）'],[/按 N 開 SNOW 模式/g,'按右側「雪地模式」鈕'],
+ [/坡頂前先按 G 換到 B 檔/g,'坡頂前先按右側「D/B」鈕換到 B 檔'],[/按 G 換/g,'按「D/B」鈕換'],[/按 C 或「教練示範」/g,'按「教練示範」'],[/按 C 看教練示範/g,'按「教練示範」看一次'],[/按 C 再看一次/g,'按「教練示範」再看一次'],
+ [/（也可以按 K 或「來一次」）/g,'（也可以按「來一次」）'],[/或按 K 讓教練/g,'或按「來一次」讓教練'],[/按 K 或「來一次」/g,'按「來一次」'],
+ [/（按 L 或右側「燈」鈕）/g,'（右側「燈」鈕）'],[/（按 L 切換）/g,'（右側「燈」鈕）'],[/（按 L）/g,'（右側「燈」鈕）'],[/（按 F 切回車後視角）/g,'（按「視角」切回車後視角）'],
+ [/按住 ↓ 煞車/g,'按住煞車條'],[/（按下＝踩死，往下滑＝放輕）/g,'（越往上按越重，最上面＝踩死）'],[/「按下＝踩死、往下滑＝放輕」/g,'「越往上按越重，最上面＝踩死」'],[/（按下＝踩死）/g,'（越往上按越重，最上面＝踩死）'],[/手機的煞車條按下去就是踩死/g,'手機的煞車條要按在最上面才是踩死'],[/按住紅色煞車＝踩死/g,'紅色煞車條往上按（越上面越重）'],[/倒車：停住時按住 ↓（煞車）0\.6 秒自動排入，↑ 往後開/g,'倒車：停住後按「R」鈕排入，踩油門往後開'],[/按 L（或右側「燈」鈕）/g,'右側「燈」鈕'],[/停住按住 ↓/g,'停住後按「R」鈕'],[/桌機拖曳畫面或按 Q／E，/g,''],[/（按 [A-Z]）/g,'']];
+function gTouchUI(){return !!(GAPP||IS_TOUCH||(window.matchMedia&&matchMedia('(pointer:coarse)').matches));}
+function gTouchText(t){if(!t||typeof t!=='string')return t;for(const[a,b] of G21_KB)t=t.replace(a,b);return t;}
+function gTouchDom(root){if(!root||!gTouchUI())return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const pe=n.parentElement;if(pe&&pe.closest&&pe.closest('kbd,.keyrow,#keys,.gm-keys,.gm-kbonly'))continue;const v=gTouchText(n.nodeValue);if(v!==n.nodeValue)n.nodeValue=v;}}
+{const _ob=openBrief;openBrief=function(i){const r=_ob.apply(this,arguments);try{const lv=LEVELS[i];if(lv&&lv.quiz)lv.goal=G21_QGOAL;if(lv&&lv.quiz&&$('brGoal'))$('brGoal').textContent='目標：'+G21_QGOAL;
+  if(gTouchUI()){const bk=$('brKeys');if(bk)bk.hidden=true;gTouchDom($('brief'));}}catch(e){__elog(e,'brief touch');}return r;};}
+{const _co=coach;coach=function(text,kind,hold,pri){if(typeof text==='string'&&gTouchUI())text=gTouchText(text);return _co(text,kind,hold,pri);};}
+{const _fi=finish;finish=function(res){if(G21.demoRun&&!guide.demo)guide.demo=true;   // A1：示範一定不寫成績
+  const lv=LEVELS[levelIdx];const r=_fi(res);if(state!=='result')return r;
+  try{if(lv&&gDryLv(lv)&&res&&Array.isArray(res.lines)){res.lines=res.lines.map(x=>/真實冰面/.test(x)?G21_DRY_T:x);document.querySelectorAll('#rsLines li').forEach(li=>{if(/真實冰面/.test(li.textContent))li.textContent=G21_DRY_T;});}
+   const todo=$('rsTodo');
+   if(res&&res.grade==='—'&&todo){todo.textContent=lv&&lv.endless?((LEVELS[levelIdx]._st&&((LEVELS[levelIdx]._st.odo||0)<500))?'這次距離太短還不能評分：至少開 0.5 公里；零事故開滿 3 公里是 A。':'這關只看紀錄：零事故開滿 3 公里是 A。'):'這關不評分：可以換輪胎、驅動或關掉 ABS 再跑一次，比較差別。';}
+   if(todo&&/^想拿 A：\s*$/.test(todo.textContent))todo.textContent='想拿 A：'+(lv&&lv.goal||'');
+   if(lv&&lv.quiz){const p=$('rsPractice');if(p)p.hidden=true;if(res.grade==='X'&&todo)todo.textContent='答對不到 6 成，這次不算通過。看完下面的說明再試一次。';}
+   gTouchDom($('result'));}catch(e){__elog(e,'g21 result');}
+  setTimeout(g21Pad,0);setTimeout(g21Pad,400);return r;};}
+// A10／A11 固定按鈕列、底部分頁列：可捲動的內容底部留出空間（依實際高度量，不靠 env()）
+function g21Pad(){try{const bar=document.querySelector('#result .g20-bar');const sh=document.querySelector('#result .sheet');if(bar&&sh&&!$('result').hidden){const h=bar.getBoundingClientRect().height;sh.style.paddingBottom=Math.ceil(h+20)+'px';}
+  const tabs=$('gmTabs'),m=$('menu');if(tabs&&m&&!m.hidden){const cs=getComputedStyle(tabs);if(cs.position==='fixed'||cs.position==='absolute'){const h=tabs.getBoundingClientRect().height;const sh2=m.querySelector('.sheet')||m;sh2.style.paddingBottom=Math.ceil(h+24)+'px';}}}catch(e){__elog(e,'g21Pad');}}
+{const _s=show;show=function(id){const r=_s.apply(this,arguments);if(id==='result'||id==='menu')setTimeout(g21Pad,0);return r;};}
+addEventListener('resize',()=>setTimeout(g21Pad,50));
+// A3 提示框不擋設定按鈕；觸控版拿掉按鍵標示；重播註記膠囊不超出右邊；重播按鈕不拆成兩行
+{const st=document.createElement('style');st.textContent='.gm-toast{pointer-events:none}.gr-ann{max-width:calc(100vw - 40px);overflow:hidden;text-overflow:ellipsis}.gr-bot{min-width:0;max-width:100vw;box-sizing:border-box}#gmRepBtn{white-space:nowrap}';document.head.appendChild(st);}
+{const _rb=gameRepBtn;gameRepBtn=function(){const b=_rb.apply(this,arguments);try{if(b&&b.textContent==='看重播（最後 20 秒）'){b.textContent='看重播（20 秒）';b.setAttribute('aria-label','看重播（最後 20 秒）');}}catch(e){}return b;};}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{if(gTouchUI()){const k=$('pdKick'),d=$('pdDemo');if(k)k.textContent=k.textContent.replace(/\s*\(K\)/,'');if(d)d.textContent=d.textContent.replace(/\s*\(C\)/,'');}}catch(e){}return r;};}
+
+/* ---- iPhone 實機：煞車條力道、轉向後畫面比例 ---- */
+// 煞車條：下方 30% 是輕煞（0.15–0.35），之後越往上越重，上方約 10% 是踩死
+function gBrakeMap(el,y){const r=el&&el.getBoundingClientRect?el.getBoundingClientRect():null;if(!r||!r.height)return 0.35;const v=clamp(1-(y-r.top)/r.height,0,1);
+ return v<0.3?0.15+0.2*(v/0.3):Math.min(1,0.35+0.65*Math.pow((v-0.3)/0.6,1.3));}
+if(IS_TOUCH&&TUT[2])TUT[2].say='紅色煞車條往上按（越上面越重），把車停下';
+// 轉向：resize、orientationchange、visualViewport 都重算；事件後 100／300／600 ms 再算一次；每幀檢查畫布大小與相機比例
+const G21V={w:0,h:0,n:0};
+function g21Size(){const de=document.documentElement;const w=Math.round(canvas.clientWidth||de.clientWidth||innerWidth),h=Math.round(canvas.clientHeight||de.clientHeight||innerHeight);return[w,h];}
+function g21Resize(force){const[w,h]=g21Size();if(!w||!h)return false;const pr=renderer.getPixelRatio(),bw=Math.floor(w*pr),bh=Math.floor(h*pr);
+ const stale=force||w!==G21V.w||h!==G21V.h||Math.abs(camera.aspect-w/h)>0.002||Math.abs(canvas.width-bw)>1||Math.abs(canvas.height-bh)>1;if(!stale)return false;
+ G21V.w=w;G21V.h=h;G21V.n++;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();try{if(GR.on)gameRepDraw();}catch(e){}return true;}
+function g21ResizeSoon(){g21Resize(true);for(const t of[100,300,600])setTimeout(()=>g21Resize(false),t);}
+addEventListener('resize',g21ResizeSoon);addEventListener('orientationchange',g21ResizeSoon);try{if(window.visualViewport)visualViewport.addEventListener('resize',g21ResizeSoon);}catch(e){}
+{const tick=()=>{try{g21Resize(false);}catch(e){}requestAnimationFrame(tick);};requestAnimationFrame(tick);}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{if(gTouchUI())gTouchDom(document.getElementById('app'));}catch(e){}return r;};}
+
+// 手指在任何地方放開（包括滑出踏板、系統取消）都清掉對應的輸入；全部手指離開就全部清掉
+function gTouchRelease(id){for(const f of window.__tRel||[])try{f(id);}catch(e){}}
+for(const t of['pointerup','pointercancel'])document.addEventListener(t,e=>gTouchRelease(e.pointerId),true);
+for(const id of['pBrk','pGas']){const el=$(id);if(el)el.addEventListener('pointerleave',e=>{if(e.pointerType!=='mouse')gTouchRelease(e.pointerId);});}
+for(const t of['touchend','touchcancel'])document.addEventListener(t,e=>{if(!e.touches||e.touches.length===0)gTouchClear();},true);
+// 迴圈音（引擎、胎噪、風、ABS、倒車嗶聲）：暫停、切到背景、關卡結束時立刻靜音
+function gAudioSilence(){try{if(!audio.ctx)return;const t=audio.ctx.currentTime;for(const k of['engG','sq','wind','abs','beep']){const g=audio[k]&&audio[k].gain;if(g){g.cancelScheduledValues(t);g.setValueAtTime(0,t);g.value=0;}}}catch(e){__elog(e,'audio silence');}}
+{const _p=pause;pause=function(){const r=_p.apply(this,arguments);gAudioSilence();return r;};}
+{const _f=finish;finish=function(){const r=_f.apply(this,arguments);gAudioSilence();return r;};}
+{const _o=openMenu;openMenu=function(){gAudioSilence();return _o.apply(this,arguments);};}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){gAudioSilence();gTouchClear();}});
+{const _ed=endDemo;endDemo=function(){const r=_ed.apply(this,arguments);gAudioSilence();return r;};}
+// iOS：從背景回來 AudioContext 可能停在 suspended／interrupted → 回到前景、pageshow、focus、App resume 都叫 resume()；
+// 還沒恢復就在下一次點擊／放開時再試（一直留著到成功）；context 被關掉或 resume 失敗就重建音效（保留使用者的聲音開關）
+const GAU={armed:false,fails:0,rebuilt:0};
+function gAudioCtxs(){const a=[];try{if(audio.ctx)a.push(audio.ctx);if(typeof FXA!=='undefined'&&FXA.own)a.push(FXA.own);}catch(e){}return a;}
+function gAudioNeeds(){return gAudioCtxs().some(c=>c.state!=='running'&&(c!==audio.ctx||audio.on));}
+function gAudioRebuild(){const on=audio.on;try{if(audio.ctx&&audio.ctx.state!=='closed')audio.ctx.close();}catch(e){}audio.ctx=null;try{initAudio();}catch(e){__elog(e,'audio rebuild');}
+ if(audio.ctx){audio.on=on;try{$('bSound').setAttribute('aria-pressed',String(on));}catch(e){}GAU.rebuilt++;GAU.fails=0;gAudioWatch(audio.ctx);}}
+function gAudioWake(){if(document.hidden)return;if(audio.ctx&&audio.ctx.state==='closed'){gAudioRebuild();return;}
+ for(const c of gAudioCtxs()){if(c.state==='running'||(c===audio.ctx&&!audio.on))continue;try{const p=c.resume();if(p&&p.then)p.then(()=>{if(c.state!=='running')gAudioArm();else GAU.fails=0;},()=>{GAU.fails++;if(GAU.fails>=2&&c===audio.ctx)gAudioRebuild();else gAudioArm();});}catch(e){GAU.fails++;gAudioArm();}}
+ setTimeout(()=>{if(gAudioNeeds())gAudioArm();},250);}
+function gAudioArm(){if(GAU.armed||document.hidden)return;GAU.armed=true;const h=()=>{gAudioWake();setTimeout(()=>{if(!gAudioNeeds()){GAU.armed=false;document.removeEventListener('pointerdown',h,true);document.removeEventListener('touchend',h,true);}},300);};
+ document.addEventListener('pointerdown',h,true);document.addEventListener('touchend',h,true);}
+function gAudioWatch(ctx){if(!ctx||ctx.__g21w)return;ctx.__g21w=true;try{ctx.addEventListener('statechange',()=>{if((ctx.state==='suspended'||ctx.state==='interrupted')&&!document.hidden)gAudioArm();if(ctx.state==='closed'&&ctx===audio.ctx&&!document.hidden)gAudioRebuild();});}catch(e){}}
+{const _ia=initAudio;initAudio=function(){const r=_ia.apply(this,arguments);try{gAudioWatch(audio.ctx);if(audio.ctx&&audio.ctx.state!=='running')gAudioWake();}catch(e){}return r;};}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(gAudioWake,0);});
+addEventListener('pageshow',()=>setTimeout(gAudioWake,0));addEventListener('focus',()=>setTimeout(gAudioWake,0));
+try{const cap=gCap(),AP=cap&&cap.Plugins&&cap.Plugins.App;if(AP&&AP.addListener){const q=x=>{if(x&&x.catch)x.catch(()=>{});};q(AP.addListener('resume',()=>setTimeout(gAudioWake,0)));q(AP.addListener('appStateChange',s=>{if(s&&s.isActive)setTimeout(gAudioWake,0);}));}}catch(e){}
+
+/* ---- 從失誤前重練：失誤前約 5 秒的快照（含車流），速度降一點，3-2-1 倒數，提示「從失誤前 X 秒重練」 ---- */
+{const _sn=snapshot;snapshot=function(){const sn=_sn.apply(this,arguments);try{sn.tr=TR.cars.map(t=>({s:t.s,d:t.d,v:t.v,dir:t.dir,active:t.active,brake:t.brake}));}catch(e){}return sn;};}
+{const _rs=restoreSnap;restoreSnap=function(sn,visual){const r=_rs.apply(this,arguments);try{if(sn&&sn.tr&&sn.tr.length===TR.cars.length)sn.tr.forEach((o,i)=>Object.assign(TR.cars[i],o));}catch(e){__elog(e,'restore traffic');}return r;};}
+function gPracticePick(){if(guide.failT==null||!guide.snaps||!guide.snaps.length)return null;const target=guide.failT-5;let best=null;
+ for(const sn of guide.snaps)if(sn.t<=target)best=sn;if(!best)best=guide.snaps.find(sn=>sn.t<=guide.failT-2)||null;return best;}
+function gPracticeLabel(){const b=$('rsPractice');if(!b)return;const sn=gPracticePick();b.textContent=sn?'從失誤前 '+Math.max(1,Math.round(guide.failT-sn.t))+' 秒重練':'從頭重練（沒有失誤前的紀錄）';}
+function gPracticeStart(){const sn=gPracticePick();if(!sn){show('hud');startRun();coach('沒有失誤前的紀錄，從頭開始','info',2.5,7);return false;}
+ guide.snap=sn;guide.full=false;startPractice();try{sim.u*=0.7;sim.v*=0.7;sim.r*=0.5;sim.speed=Math.hypot(sim.u,sim.v);}catch(e){}cd=2.4;physAcc=0;
+ const x=Math.max(1,Math.round(guide.failT-sn.t));coach('從失誤前 '+x+' 秒重練','info',3,8);return true;}
+{const _fi=finish;finish=function(res){const r=_fi(res);try{if(state==='result'&&res&&res.grade==='X'){const lv=LEVELS[levelIdx];
+   if(lv&&lv.route3&&guideAllowed()){const g=$('rsGuide');if(g){g.hidden=false;const d=$('rsDemo');if(d)d.hidden=true;}const p=$('rsPractice');if(p)p.hidden=false;}
+   else{const d=$('rsDemo');if(d)d.hidden=false;}
+   gPracticeLabel();}}catch(e){__elog(e,'practice label');}return r;};}
+/* ---- HUD 進度：關卡名稱下面一條細進度條＋「剩 1.2 km · 下一段：…」；限時關卡「剩 0:45」；無限雪路「已開 3.4 km」 ---- */
+const GPROG={t:0,frac:-1,txt:''};
+function gProgEl(){let el=$('gmProg');if(!el){el=document.createElement('div');el.id='gmProg';el.className='gm-prog';el.setAttribute('aria-live','off');el.innerHTML='<i><b></b></i><span></span>';}
+ const host=$('m9lvl')&&$('m9lvl').offsetParent?$('m9lvl'):document.querySelector('#hud .hud-top .lvl');if(host&&el.parentNode!==host)host.appendChild(el);return el;}
+function gProgInfo(){const lv=L,c=sim;if(!lv||lv.quiz||lv.pad||tut||state==='menu')return null;
+ if(lv.endless){const st=lv._st||{};const km=Math.max(0,((st.odoBase||0)+(c.s-(st.s0||0)))/1000);return{frac:null,txt:'已開 '+(km<1?Math.round(km*1000)+' m':km.toFixed(1)+' km')};}
+ const end=lv.finishS&&lv.finishS<9000?lv.finishS:null,s0=lv.startS||0;
+ if(end){const rem=Math.max(0,end-c.s),frac=clamp((c.s-s0)/Math.max(1,end-s0),0,1);let t='剩 '+(rem>=1000?(rem/1000).toFixed(1)+' km':Math.round(rem)+' m');
+  if(lv.zones&&lv.zones.length){const nx=lv.zones.filter(z=>z&&z.s>c.s+5).sort((a,b)=>a.s-b.s)[0];if(nx&&nx.name)t+=' · 下一段：'+nx.name;else{const d=String(lv.name||'').split('→').pop().trim();if(d)t+=' · 終點：'+d;}}
+  return{frac,txt:t};}
+ if(lv.timeLimit>0){const left=Math.max(0,lv.timeLimit-stats.t);return{frac:clamp(stats.t/lv.timeLimit,0,1),txt:'剩 '+Math.floor(left/60)+':'+String(Math.floor(left%60)).padStart(2,'0')};}
+ return null;}
+function gProgUpdate(force){const now=performance.now();if(!force&&now-GPROG.t<200)return;GPROG.t=now;const el=gProgEl();const inf=(state==='run'||state==='pause')?gProgInfo():null;
+ if(!inf){el.hidden=true;return;}el.hidden=false;const bar=el.firstChild,fill=bar.firstChild,sp=el.lastChild;bar.hidden=inf.frac==null;if(inf.frac!=null){fill.style.width=(inf.frac*100).toFixed(1)+'%';}
+ if(sp.textContent!==inf.txt)sp.textContent=inf.txt;GPROG.frac=inf.frac;GPROG.txt=inf.txt;}
+{const _u=updateHud;updateHud=function(now){const r=_u.apply(this,arguments);try{gProgUpdate(false);}catch(e){__elog(e,'progress');}return r;};}
+{const st=document.createElement('style');st.textContent='.gm-prog{display:block;position:relative;margin-top:2px;padding-bottom:3px;pointer-events:none;max-width:100%}.gm-prog[hidden]{display:none}.gm-prog i{display:block;position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:rgba(255,255,255,.22);overflow:hidden}.gm-prog i[hidden]{display:none}'+
+ '.gm-prog b{display:block;height:100%;width:0;background:#ffd100;transition:width .2s linear}.gm-prog span{display:block;margin-top:0;font:600 11.5px/1.2 system-ui,sans-serif;color:#e8eef3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.92}'+
+ '#app.touch-mode .m9-lvl .gm-prog span{display:block!important;font-size:10.5px;line-height:1.15;color:#e8eef3;margin-top:0}';document.head.appendChild(st);}
+
+/* ===== [VIS] v21 非雪季街景：夏／秋路線（沖繩、由布院・別府）與一般駕駛關卡（高速公路、市區、停車加油、雨天夜間）的路邊 =====
+   房子（瓦屋頂／沖繩紅瓦＋白牆／水泥平頂＋水塔）、超商（無品牌：白牆＋色帶＋空白招牌）、自動販賣機、公車站、電線桿＋電線、
+   彎道反射鏡、郵筒、小神社＋鳥居、停著的車、稻田（夏綠／秋金）、杉林、沖繩石牆。全部是純視覺：不進 wallAt、不碰物理與碰撞，
+   不放在路面、路肩、匝道、ETC、停車場與事件區內（和整條路的每個點都保持距離）。
+   效能：所有物件每 200 m 合併成一塊（Lambert 頂點色 1 份 + 發光面 MeshBasic 1 份 + 夜間窗光 1 份，夜間窗光只在黃昏／夜間顯示），
+   有 bounding sphere 可以被視錐剔除；畫質（QL）等級越低，用 drawRange 只畫比較重要的物件（高 100%／中 ~70%／低 ~40%）。
+   一般駕駛關卡（season 'all'）：樹種換成夏天的（落葉樹長葉、針葉樹不積雪）、拿掉紅白雪標桿、房子屋頂換成瓦色。
+   亂數：自己的 rng；建 THREE 物件時 Math.random 暫時換成自己的序列（遊戲的 Math.random、visR 都不動，seeded 測試不變）。
+   冬季關卡與冬季路線（美瑛、白川鄉、輕井澤、札幌）完全不經過這段。 */
+const V21S={CH:200,chunks:[],mat:null,lit:null,win:null,stats:null,tier:-1};
+function v21sOn(lv){return !!(lv&&!lv.quiz&&!lv.pad&&((lv.v19&&v19Sea(lv))||lv.g19));}
+function v21sSeason(lv){return lv&&lv.season==='autumn'?2:1;}
+/* ---------- 合併緩衝：每 200 m 一塊，每塊依重要度（0 必要、1 一般、2 只在高畫質）排序 ---------- */
+function v21sChunk(s){const k=Math.floor(s/V21S.CH);let c=V21S.map.get(k);if(!c){c={k,L:[[],[],[]],E:[[],[],[]],W:[[],[],[]]};V21S.map.set(k,c);}return c;}
+// one prop: local frame (x along the road, y up, z towards the road); emits into the chunk buffers of its s
+function v21sProp(s,d,prio,fn,yaw){const p=posAt(s,d),side=d>=0?1:-1,lx=Math.cos(p.h),lz=-Math.sin(p.h);
+ let Zx=-side*lx,Zz=-side*lz;if(yaw){const c=Math.cos(yaw),sn=Math.sin(yaw),x=Zx*c-Zz*sn,z=Zx*sn+Zz*c;Zx=x;Zz=z;}
+ const Xx=Zz,Xz=-Zx,ch=v21sChunk(s),y0=V21S.gy(s,d);
+ const T=(a)=>[p.x+a[0]*Xx+a[2]*Zx,y0+a[1],p.z+a[0]*Xz+a[2]*Zz];
+ const ctx={T,y0,L:ch.L[prio],E:ch.E[prio],W:ch.W[prio],x:p.x,z:p.z,Xx,Xz,Zx,Zz};fn(ctx);return ctx;}
+const _v21c=new THREE.Color();
+function v21sCol(h,k){_v21c.set(h).convertSRGBToLinear();const m=k==null?1:k;return[_v21c.r*m,_v21c.g*m,_v21c.b*m];}
+// triangle with outward orientation (o = a point inside the solid, world coords)
+function v21sTri(B,a,b,c,col,o){const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+ if(o){const cx=(a[0]+b[0]+c[0])/3-o[0],cy=(a[1]+b[1]+c[1])/3-o[1],cz=(a[2]+b[2]+c[2])/3-o[2];if(nx*cx+ny*cy+nz*cz<0){const t=b;b=c;c=t;nx=-nx;ny=-ny;nz=-nz;}}
+ const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;B.push(a[0],a[1],a[2],nx,ny,nz,col[0],col[1],col[2],b[0],b[1],b[2],nx,ny,nz,col[0],col[1],col[2],c[0],c[1],c[2],nx,ny,nz,col[0],col[1],col[2]);}
+function v21sQuad(B,a,b,c,d,col,o){v21sTri(B,a,b,c,col,o);v21sTri(B,a,c,d,col,o);}
+// axis-aligned box in the local frame (no bottom face); cols: [sides, top] or one colour; front (z+) colour optional
+function v21sBox(C,B,x0,y0,z0,x1,y1,z1,col,top,front){const T=C.T,o=T([(x0+x1)/2,(y0+y1)/2,(z0+z1)/2]),tc=top||col,fc=front||col;
+ const P=(x,y,z)=>T([x,y,z]);
+ v21sQuad(B,P(x0,y0,z1),P(x1,y0,z1),P(x1,y1,z1),P(x0,y1,z1),fc,o);v21sQuad(B,P(x1,y0,z0),P(x0,y0,z0),P(x0,y1,z0),P(x1,y1,z0),col,o);
+ v21sQuad(B,P(x0,y0,z0),P(x0,y0,z1),P(x0,y1,z1),P(x0,y1,z0),col,o);v21sQuad(B,P(x1,y0,z1),P(x1,y0,z0),P(x1,y1,z0),P(x1,y1,z1),col,o);
+ v21sQuad(B,P(x0,y1,z1),P(x1,y1,z1),P(x1,y1,z0),P(x0,y1,z0),tc,o);}
+// gable roof along x: eaves at y, ridge at y+h, overhang ov
+function v21sGable(C,B,x0,x1,z0,z1,y,h,ov,col){const T=C.T,zm=(z0+z1)/2,o=T([(x0+x1)/2,y+h*.3,zm]);const a=x0-ov,b=x1+ov,f=z1+ov,k=z0-ov;
+ const P=(x,yy,z)=>T([x,yy,z]),dk=col.map(v=>v*.82);
+ v21sQuad(B,P(a,y,f),P(b,y,f),P(b,y+h,zm),P(a,y+h,zm),col,o);v21sQuad(B,P(b,y,k),P(a,y,k),P(a,y+h,zm),P(b,y+h,zm),dk,o);
+ v21sTri(B,P(x0,y,z1),P(x0,y+h,zm),P(x0,y,z0),C.wall||col,o);v21sTri(B,P(x1,y,z0),P(x1,y+h,zm),P(x1,y,z1),C.wall||col,o);}
+// hip roof (Okinawa red tile)
+function v21sHip(C,B,x0,x1,z0,z1,y,h,ov,col){const T=C.T,o=T([(x0+x1)/2,y+h*.3,(z0+z1)/2]);const a=x0-ov,b=x1+ov,f=z1+ov,k=z0-ov,zm=(z0+z1)/2,r=Math.min((x1-x0)/2,(z1-z0)/2)*.9;
+ const P=(x,yy,z)=>T([x,yy,z]),R0=P(a+r,y+h,zm),R1=P(b-r,y+h,zm),dk=col.map(v=>v*.85);
+ v21sQuad(B,P(a,y,f),P(b,y,f),R1,R0,col,o);v21sQuad(B,P(b,y,k),P(a,y,k),R0,R1,dk,o);v21sTri(B,P(a,y,k),P(a,y,f),R0,dk,o);v21sTri(B,P(b,y,f),P(b,y,k),R1,col,o);}
+// vertical cylinder (n sides) at local (x,z)
+function v21sCyl(C,B,x,z,y0,y1,r0,r1,n,col,cap){const T=C.T,o=T([x,(y0+y1)/2,z]);for(let i=0;i<n;i++){const a=i/n*Math.PI*2,b=(i+1)/n*Math.PI*2;
+  v21sQuad(B,T([x+Math.cos(a)*r0,y0,z+Math.sin(a)*r0]),T([x+Math.cos(b)*r0,y0,z+Math.sin(b)*r0]),T([x+Math.cos(b)*r1,y1,z+Math.sin(b)*r1]),T([x+Math.cos(a)*r1,y1,z+Math.sin(a)*r1]),col,o);
+  if(cap)v21sTri(B,T([x,y1,z]),T([x+Math.cos(a)*r1,y1,z+Math.sin(a)*r1]),T([x+Math.cos(b)*r1,y1,z+Math.sin(b)*r1]),cap,o);}}
+function v21sCone(C,B,x,z,y0,y1,r,n,col){const T=C.T,o=T([x,y0+(y1-y0)*.3,z]),A=T([x,y1,z]);for(let i=0;i<n;i++){const a=i/n*Math.PI*2+.3,b=(i+1)/n*Math.PI*2+.3;
+  v21sTri(B,T([x+Math.cos(a)*r,y0,z+Math.sin(a)*r]),T([x+Math.cos(b)*r,y0,z+Math.sin(b)*r]),A,col,o);v21sTri(B,T([x+Math.cos(b)*r,y0,z+Math.sin(b)*r]),T([x+Math.cos(a)*r,y0,z+Math.sin(a)*r]),T([x,y0,z]),col.map(v=>v*.6),A);}}
+// flat quad on the ground (local), slightly above the terrain
+function v21sFlat(C,B,x0,z0,x1,z1,y,col){const T=C.T;v21sQuad(B,T([x0,y,z1]),T([x1,y,z1]),T([x1,y,z0]),T([x0,y,z0]),col,T([(x0+x1)/2,y-1,(z0+z1)/2]));}
+/* ---------- 物件 ---------- */
+const V21P={
+ // house: kind 'jp' (gable, tiled), 'oki' (hip red tile, white walls), 'flat' (concrete flat roof + water tank)
+ house(C,R,kind,w,dp,fl,sea){const wall=kind==='oki'||kind==='flat'?v21sCol(['#ece7dc','#f2efe8','#e4ddd0','#ddd8cc'][R()*4|0]):v21sCol(['#e9e3d6','#d8d2c6','#c9c2b3','#b9ad98','#e2ddd5','#a99d8a'][R()*6|0]);
+  const ht=fl*2.8+.2,y0=-2.4,hw=w/2,hd=dp/2;C.wall=wall;v21sBox(C,C.L,-hw,y0,-hd,hw,ht,hd,wall,wall);
+  if(kind==='jp'){const rc=v21sCol(['#3f464f','#4c4f55','#5a4a3e','#3c4a5c','#6a5a4a'][R()*5|0]);v21sGable(C,C.L,-hw,hw,-hd,hd,ht,1.6+R()*.6,.55,rc);
+   if(fl===2&&R()<.6)v21sBox(C,C.L,-hw*.7,2.8,hd,hw*.4,3.0,hd+.9,rc);}                          // small eave over the ground floor
+  else if(kind==='oki')v21sHip(C,C.L,-hw,hw,-hd,hd,ht,1.3,.5,v21sCol(['#b4533a','#a94a33','#c0603f'][R()*3|0]));
+  else{v21sBox(C,C.L,-hw-.05,ht,-hd-.05,hw+.05,ht+.45,hd+.05,wall.map(v=>v*.95));                // parapet
+   const tx=(R()-.5)*w*.4;v21sBox(C,C.L,tx-.5,ht+.45,-.5,tx+.5,ht+1.1,.5,v21sCol('#8d9093'));v21sCyl(C,C.L,tx,0,ht+1.1,ht+2.1,.65,.65,8,v21sCol('#e8ecef'),v21sCol('#d0d6db'));}
+  const gl=v21sCol('#4b5864'),nw=Math.max(1,Math.round(w/3.2));
+  for(let f=0;f<fl;f++)for(let i=0;i<nw;i++){const x=-hw+(i+.5)*w/nw,y=f*2.8+.9,ww=Math.min(1.5,w/nw*.55);
+   if(f===0&&i===nw-1&&kind!=='flat'){v21sQuad(C.L,C.T([x-.5,0,hd+.02]),C.T([x+.5,0,hd+.02]),C.T([x+.5,2,hd+.02]),C.T([x-.5,2,hd+.02]),v21sCol('#5b4636'));continue;}
+   v21sQuad(C.L,C.T([x-ww/2,y,hd+.02]),C.T([x+ww/2,y,hd+.02]),C.T([x+ww/2,y+1.2,hd+.02]),C.T([x-ww/2,y+1.2,hd+.02]),gl);
+   if(R()<.55)v21sQuad(C.W,C.T([x-ww/2+.05,y+.05,hd+.03]),C.T([x+ww/2-.05,y+.05,hd+.03]),C.T([x+ww/2-.05,y+1.15,hd+.03]),C.T([x-ww/2+.05,y+1.15,hd+.03]),v21sCol(R()<.7?'#ffd79a':'#f3f0e6'));}
+  // side windows
+  for(const sx of[-1,1])if(R()<.7){const x=sx*(hw+.02),z=(R()-.5)*dp*.4;v21sQuad(C.L,C.T([x,1,z-.5]),C.T([x,1,z+.5]),C.T([x,2.1,z+.5]),C.T([x,2.1,z-.5]),gl,C.T([0,1.5,z]));}
+  C.wall=null;},
+ // generic convenience store (no brand): white box, coloured band, glass front lit, blank pole sign, small lot
+ konbini(C,R,band){const w=13,dp=9,h=4.2,hw=w/2,hd=dp/2,zc=-4;const T=C.T,wall=v21sCol('#f4f4f1'),bc=v21sCol(band),C2={...C,T:a=>T([a[0],a[1],a[2]+zc])};
+  v21sBox(C2,C.L,-hw,-1.2,-hd,hw,h,hd,wall,v21sCol('#b8bcc0'));
+  v21sBox(C2,C.L,-hw-.02,h-1.05,hd-.01,hw+.02,h-.45,hd+.06,bc,bc,bc);v21sBox(C2,C.L,-hw-.02,h-1.25,hd,hw+.02,h-1.05,hd+.07,v21sCol('#f2c94c'));
+  for(const sx of[-1,1])v21sBox(C2,C.L,sx>0?hw-.01:-hw-.06,h-1.05,-hd,sx>0?hw+.06:-hw+.01,h-.45,hd,bc);
+  v21sQuad(C.E,C2.T([-hw+.6,.15,hd+.05]),C2.T([hw-.6,.15,hd+.05]),C2.T([hw-.6,2.75,hd+.05]),C2.T([-hw+.6,2.75,hd+.05]),v21sCol('#dfe8ec'));   // lit storefront
+  for(let i=-5;i<=5;i+=2.5)v21sBox(C2,C.L,i-.06,.15,hd+.04,i+.06,2.75,hd+.09,v21sCol('#9aa3aa'));
+  v21sFlat(C,C.L,-hw-2,zc+hd,hw+2,zc+hd+8.6,.08,v21sCol('#5e6266'));                                   // parking lot
+  for(let i=-hw+.5;i<=hw-1;i+=2.6)v21sFlat(C,C.L,i,zc+hd+3.2,i+.12,zc+hd+8.2,.1,v21sCol('#e8e8e2'));
+  v21sCyl(C,C.L,hw+1.2,zc+hd+7.6,-.5,6.2,.14,.12,6,v21sCol('#9a9d9f'));v21sBox({...C,T:a=>T([a[0]+hw+1.2,a[1],a[2]+zc+hd+7.6])},C.E,-.9,6.2,-.18,.9,7.6,.18,v21sCol('#f1f4f2'),bc,v21sCol('#f1f4f2'));
+  V21P.vend(C2,R,hw-1.4,hd+.55,2);if(R()<.85)V21P.car({...C,T:a=>T([a[0]-3+R()*3,a[1],a[2]+zc+hd+5.8])},R,Math.PI/2);},
+ vend(C,R,x,z,n){const cols=['#f0f0ec','#c8322f','#2d5fa8','#2f7d4f','#f0f0ec'];for(let i=0;i<n;i++){const xx=x-i*1.0,c=v21sCol(cols[R()*cols.length|0]);
+   v21sBox(C,C.L,xx-.46,-.4,z-.36,xx+.46,1.85,z+.36,c,c,c);v21sQuad(C.E,C.T([xx-.38,.95,z+.37]),C.T([xx+.38,.95,z+.37]),C.T([xx+.38,1.72,z+.37]),C.T([xx-.38,1.72,z+.37]),v21sCol('#eef3f6'));
+   v21sQuad(C.E,C.T([xx-.38,.25,z+.37]),C.T([xx+.38,.25,z+.37]),C.T([xx+.38,.45,z+.37]),C.T([xx-.38,.45,z+.37]),v21sCol('#cfd8de'));}},
+ car(C,R,yaw){const c=v21sCol(['#f2f2f0','#d9dbdd','#2b2e33','#8a1f24','#3a5a8a','#9aa0a6','#f2f2f0'][R()*7|0]),cy=Math.cos(yaw||0),sy=Math.sin(yaw||0);
+  const C2={...C,T:a=>C.T([a[0]*cy-a[2]*sy,a[1],a[0]*sy+a[2]*cy])},kei=R()<.45,L0=kei?1.7:2.2,Wd=kei?.74:.86;
+  v21sBox(C2,C.L,-L0,.25,-Wd,L0,.95,Wd,c,c);v21sBox(C2,C.L,kei?-1.5:-1.2,.95,-Wd+.06,kei?1.1:.95,kei?1.75:1.5,Wd-.06,v21sCol('#30363d'),c);
+  for(const x of[-L0+.6,L0-.6])for(const z of[-Wd,Wd])v21sBox(C2,C.L,x-.32,0,z-.12,x+.32,.6,z+.12,v21sCol('#1b1c1e'));},
+ bus(C,R){const g=v21sCol('#8e9396');v21sCyl(C,C.L,0,0,-.3,2.35,.05,.05,6,g);v21sCyl({...C,T:a=>C.T([a[0],a[1]+2.55,a[2]])},C.L,0,0,-.22,.22,.32,.32,10,v21sCol('#2f6db5'),v21sCol('#f4f4f2'));
+  v21sBox(C,C.L,.5,-.2,-.5,2.3,.45,-.1,v21sCol('#7b6a58'));                                              // bench
+  v21sBox(C,C.L,.3,2.2,-.9,2.5,2.32,.2,v21sCol('#b9c2c8'));v21sBox(C,C.L,.3,-.2,-.95,2.5,2.2,-.88,v21sCol('#aab3b9'));},
+ mirror(C){const o=v21sCol('#e0752d');v21sCyl(C,C.L,0,0,-.3,2.9,.045,.045,6,o);const m={...C,T:a=>C.T([a[0],a[1]+3.15,a[2]])};
+  v21sCyl({...C,T:a=>m.T([a[0],a[2],-a[1]])},C.L,0,0,-.05,.05,.38,.38,12,o,v21sCol('#c9d3da'));},
+ post(C){const r=v21sCol('#c42b26');v21sBox(C,C.L,-.06,-.3,-.06,.06,.75,.06,v21sCol('#333'));v21sBox(C,C.L,-.24,.75,-.18,.24,1.45,.18,r,r);},
+ shrine(C,R){const v=v21sCol('#c8402b'),k=v21sCol('#2a2626');for(const x of[-1.3,1.3])v21sCyl(C,C.L,x,1.5,-.3,3.3,.13,.11,6,v);
+  v21sBox(C,C.L,-1.9,3.3,1.38,1.9,3.55,1.62,k);v21sBox(C,C.L,-1.6,2.75,1.42,1.6,2.92,1.58,v);
+  v21sBox(C,C.L,-.7,-.3,-1.7,.7,1.2,-.5,v21sCol('#8a6a4a'));C.wall=v21sCol('#8a6a4a');v21sGable(C,C.L,-.7,.7,-1.7,-.5,1.2,.7,.3,v21sCol('#4a4038'));C.wall=null;
+  for(let i=0;i<5;i++)V21P.cedar(C,R,(R()-.5)*7,-3-R()*4,.8+R()*.4);},
+ cedar(C,R,x,z,k){const g=v21sCol(R()<.5?'#2b4a2c':'#33532f'),h=(9+R()*5)*k;v21sCyl(C,C.L,x,z,-.4,h*.35,.22*k,.16*k,5,v21sCol('#5a4636'));v21sCone(C,C.L,x,z,h*.22,h,1.7*k,6,g);},
+ bush(C,R,x,z,k,col){const g=v21sCol(col||(R()<.5?'#3d6a2f':'#4a7a35')),h=(2.2+R())*k;v21sCone(C,C.L,x,z,-.2,h,1.5*k,5,g);v21sCone(C,C.L,x,z,h*.25,h*1.25,1.1*k,5,g.map(v=>v*1.08));},
+ wall(C,len,col){v21sBox(C,C.L,-len/2,-.4,-.25,len/2,1.1,.25,col||v21sCol('#b7aa8f'));},
+ paddy(C,R,w,dp,sea){const base=sea===2?['#b89c4a','#c4a656','#a88d42','#9d8c5a']:['#6f9d3c','#7aa846','#5f8f35','#86ad4c'],rid=v21sCol(sea===2?'#7d6b45':'#5d6b3a');
+  const nx=1,nz=1;for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x0=-w/2+i*w/nx,x1=x0+w/nx,z0=-dp/2+j*dp/nz,z1=z0+dp/nz;
+   v21sFlat(C,C.L,x0+.35,z0+.35,x1-.35,z1-.35,.12+(C.yof?C.yof(x0,z0):0),v21sCol(base[R()*base.length|0]));v21sBox(C,C.L,x0,-.2,z0,x1,.2,z0+.35,rid);v21sBox(C,C.L,x0,-.2,z0,x0+.35,.2,z1,rid);}
+  v21sBox(C,C.L,-w/2,-.2,dp/2-.35,w/2,.2,dp/2,rid);v21sBox(C,C.L,w/2-.35,-.2,-dp/2,w/2,.2,dp/2,rid);},
+};
+/* power line: poles every ~34 m on one side, 2 sagging wires (thin cross-section ribbons so they read from any angle) */
+function v21sWires(lv,a,b,d,prio){const poles=[];for(let s=a;s<=b;s+=32+V21S.R()*6){if(!V21S.ok(s,d,.6))continue;poles.push(s);}
+ const g=v21sCol('#9fa2a3'),w=v21sCol('#25282b');let prev=null;
+ for(const s of poles){const C=v21sProp(s,d,prio,C=>{v21sCyl(C,C.L,0,0,-.5,9.2,.15,.11,6,g);v21sBox(C,C.L,-.06,8.2,-.75,.06,8.32,.75,v21sCol('#6f7275'));v21sBox(C,C.L,-.22,6.6,-.25,.22,7.3,.25,v21sCol('#7b7f82'));});
+  const tops=[[C.T([0,8.35,-.62])],[C.T([0,8.35,.62])]];
+  if(prev&&s-prev.s<45){const ch=v21sChunk(s).L[prio];for(let k=0;k<2;k++){const A=prev.tops[k][0],B=tops[k][0];let pa=A;for(let i=1;i<=4;i++){const t=i/4,sag=Math.sin(t*Math.PI)*.55,pb=[A[0]+(B[0]-A[0])*t,A[1]+(B[1]-A[1])*t-sag,A[2]+(B[2]-A[2])*t];
+     const e=.022;v21sQuad(ch,[pa[0],pa[1]-e,pa[2]],[pb[0],pb[1]-e,pb[2]],[pb[0],pb[1]+e,pb[2]],[pa[0],pa[1]+e,pa[2]],w,null);
+     const dx=pb[0]-pa[0],dz=pb[2]-pa[2],l=Math.hypot(dx,dz)||1,nx=-dz/l*e,nz=dx/l*e;v21sQuad(ch,[pa[0]-nx,pa[1],pa[2]-nz],[pb[0]-nx,pb[1],pb[2]-nz],[pb[0]+nx,pb[1],pb[2]+nz],[pa[0]+nx,pa[1],pa[2]+nz],w,null);pa=pb;}}}
+  prev={s,tops};V21S.mark(s,d,1.2);}}
+/* ---------- 位置檢查：和整條路（任何一段）保持距離、避開事件區、不和自己放的東西重疊 ---------- */
+function v21sPrep(lv){const R=rng(91021+lv.key.length*7919+lv.key.charCodeAt(0));V21S.R=R;V21S.map=new Map();V21S.foot=new Map();
+ const cell=new Map(),K=(x,z)=>Math.floor(x/20)+','+Math.floor(z/20);for(let i=0;i<pts.length;i+=2){const p=pts[i],k=K(p.x,p.z);let a=cell.get(k);if(!a)cell.set(k,a=[]);a.push(p);}
+ const ex=[];const X=(a,b,dmax)=>ex.push([a,b,dmax==null?1e9:dmax]);
+ for(const e of lv.etc||[])X(e.s-70,e.s+70);if(lv.PARK)X(lv.PARK[0]-30,lv.PARK[1]+30);if(lv.lot)X(lv.lot[0]-15,lv.lot[1]+15);if(lv.g19lot)X(lv.g19lot[0]-40,lv.g19lot[1]+60);
+ if(lv.tunnel)X(lv.tunnel.s0-60,lv.tunnel.s1+60);if(lv.MERGE)X(lv.MERGE-260,lv.MERGE+60,30);
+ for(const sp of GRU.spots||[]){const l=sp.len||0;if(sp.R||sp.k==='rturn'||sp.k==='lturn'||sp.k==='exit'||sp.k==='stop'||sp.k==='rail')X(sp.s-30,sp.s+l+(sp.R||0)+40);
+  else if(sp.k==='etc')X(sp.s-60,sp.s+60);else if(sp.k==='merge')X(sp.s-60,sp.s+l+60,30);else if(sp.k==='tunnel')X(sp.s-50,sp.s+l+50);else if(sp.k==='signal'||sp.k==='xwalk'||sp.k==='narrow')X(sp.s-20,sp.s+l+25,14);}
+ for(const c of CR)X(c-20,c+30);for(const b of BR)X(b[0]-20,b[1]+20);
+ const hwK=s=>lv.hw?gameHwK(lv,s):0;
+ // ok(s,d,r): footprint of radius r centred at posAt(s,d) is clear of every road point, events and earlier props
+ const F=V21S.fail={};const no=k=>{F[k]=(F[k]||0)+1;return false;};
+ V21S.ok=(s,d,r)=>{if(s<15||s>totalLen-15)return no('end');for(const[a,b,dm]of ex)if(s>a&&s<b&&Math.abs(d)<dm)return no('ex');
+  const p=posAt(s,d),min=(hwK(s)>0.02?(d<0?HW_OFF+7.5:9):r<=.7?5:6.2)+r;if(Math.abs(d)<min)return no('min');
+  const cx=Math.floor(p.x/20),cz=Math.floor(p.z/20),m2=Math.max(min,r+6.5);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=cell.get((cx+i)+','+(cz+j));if(!a)continue;
+   for(const q of a){const dx=q.x-p.x,dz=q.z-p.z,dd=dx*dx+dz*dz;const need=Math.abs(q.s-s)<40?min:(hwK(q.s)>0.02?m2+HW_OFF+4:m2);if(dd<need*need)return no('road');}}
+  if(GRU.vnear&&GRU.vnear(p.x,p.z,r+5))return no('vnear');
+  const fk=Math.floor(p.x/16)+','+Math.floor(p.z/16);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=V21S.foot.get((Math.floor(p.x/16)+i)+','+(Math.floor(p.z/16)+j));if(!a)continue;for(const f of a)if((f[0]-p.x)**2+(f[1]-p.z)**2<(f[2]+r)**2)return no('foot');}
+  F.ok=(F.ok||0)+1;return true;};
+ V21S.mark=(s,d,r)=>{const p=posAt(s,d),k=Math.floor(p.x/16)+','+Math.floor(p.z/16);let a=V21S.foot.get(k);if(!a)V21S.foot.set(k,a=[]);a.push([p.x,p.z,r]);};
+ // ground height: v19 routes have an analytic profile; general levels → raycast the terrain once per prop
+ if(lv.v19)V21S.gy=(s,d)=>v19TerrAt(lv,s,d);
+ else{const tm=[];world.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&(o.material===MAT.terrain||(o.userData.g8&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters&&o.geometry.parameters.width>200)))tm.push(o);});
+  world.updateMatrixWorld(true);const rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),o=new THREE.Vector3();
+  V21S.gy=(s,d)=>{const p=posAt(s,d);o.set(p.x,p.y+120,p.z);rc.set(o,dn);rc.far=400;const h=rc.intersectObjects(tm,false);return h.length?h[0].point.y:p.y;};}}
+// place a prop with footprint radius r if the spot is clear
+function v21sPut(s,d,r,prio,fn,yaw){if(!V21S.ok(s,d,r))return false;v21sProp(s,d,prio,fn,yaw);V21S.mark(s,d,r);return true;}
+/* ---------- 每種關卡的配置 ---------- */
+function v21sVillage(lv,a,b,side,o){const R=V21S.R,sea=v21sSeason(lv);let s=a+R()*10;
+ while(s<b){if(lv.v19){const lk=lv.land(Math.round(s),side);if(lk==='cut'||lk==='fill'||lk==='coast'){s+=6;continue;}}
+  const kind=o.kinds[R()*o.kinds.length|0],w=7+R()*3,dp=6+R()*2,fl=R()<o.two?2:1,d=side*(o.d0+R()*(o.d1-o.d0)+dp/2);
+  if(kind==='konbini'){if(v21sPut(s,side*(o.d0+9.5),10,0,C=>V21P.konbini(C,R,o.band||'#2a7f8a')))s+=20;s+=8;continue;}
+  if(kind==='vend'){v21sPut(s,side*(o.d0+.6),1.4,1,C=>V21P.vend(C,R,.5,0,1+(R()*2|0)));s+=6;continue;}
+  const gg=[[-w/2,-dp/2],[w/2,-dp/2],[-w/2,dp/2],[w/2,dp/2]].map(([x,z])=>V21S.gy(s+x,d+z*side));if(Math.max(...gg)-Math.min(...gg)>2.2){s+=4;continue;}
+  const yaw=(R()-.5)*.25;if(v21sPut(s,d,Math.max(w,dp)*.62,R()<.75?0:1,C=>{V21P.house(C,R,kind,w,dp,fl,sea);
+    if(o.wall&&R()<.6)V21P.wall({...C,T:a=>C.T([a[0],a[1],a[2]+dp/2+1.6])},w+1);
+    if(R()<o.car)V21P.car({...C,T:a=>C.T([a[0]+w/2+2,a[1],a[2]+dp/2-1])},R,Math.PI/2);
+    if(R()<o.tree)V21P.bush(C,R,-w/2-1.5,-dp/2,1,o.bushCol);},yaw)){
+   if(o.vend&&R()<o.vend)v21sPut(s+w/2+1.5,side*(o.d0+.4),1.2,1,C=>V21P.vend(C,R,.5,0,1+(R()*2|0)));
+   if(o.post&&R()<o.post)v21sPut(s-w/2-.8,side*(o.d0+.2),.5,2,C=>V21P.post(C));}
+  s+=w+o.gap0+R()*o.gap1;}}
+function v21sPaddies(lv,a,b,side,d0,d1){const R=V21S.R,sea=v21sSeason(lv);
+ // terraced plots (each ~12 x 10 m on its own ground height), in blocks of a few plots
+ for(let s=a;s<b;s+=24+R()*30){const nb=2+(R()*3|0),nd=2+(R()*4|0),pw=10+R()*4,pd=8+R()*4,dd=d0+R()*Math.max(0,d1-d0-nd*pd);
+  for(let i=0;i<nb;i++)for(let j=0;j<nd;j++){const ss=s+i*pw,d=side*(dd+(j+.5)*pd);
+   if(lv.v19){const k=lv.land(Math.round(ss),side);if(k!=='grass'&&k!=='field'&&k!=='fill')continue;}
+   const g=[[-pw/2,-pd/2],[pw/2,-pd/2],[-pw/2,pd/2],[pw/2,pd/2]].map(([x,z])=>V21S.gy(ss+x,d+z*side));if(Math.max(...g)-Math.min(...g)>.9)continue;
+   v21sPut(ss,d,Math.max(pw,pd)*.5,j<2?1:2,C=>V21P.paddy(C,R,pw,pd,sea));}}}
+function v21sForest(lv,a,b,side,d0,d1,step,prio){const R=V21S.R;for(let s=a;s<b;s+=step*(.6+R()*.8)){const d=side*(d0+R()*(d1-d0));if(!V21S.ok(s,d,1.5))continue;
+  v21sProp(s,d,prio,C=>{for(let i=0;i<3;i++)V21P.cedar(C,R,(R()-.5)*5,(R()-.5)*5,.9+R()*.4);});}}
+function v21sMirrors(lv,a,b){const R=V21S.R;let last=-1e9;for(let s=a;s<b;s+=6){if(s-last<120)continue;const h0=sampleAt(Math.max(0,s-14)).h,h1=sampleAt(Math.min(totalLen,s+14)).h;let dh=h1-h0;while(dh>Math.PI)dh-=2*Math.PI;while(dh<-Math.PI)dh+=2*Math.PI;
+  if(Math.abs(dh)<.3)continue;const side=dh>0?-1:1;   // outside of the bend
+  if(v21sPut(s,side*5.6,.6,0,C=>V21P.mirror(C),side>0?.5:-.5))last=s;}}
+function v21sBuild(lv){const R=V21S.R,sea=v21sSeason(lv),k=lv.key;
+ if(k==='okinawa'){
+  // Naha: gaps between the (sparse) city blocks → white concrete houses with water tanks, red-tile houses, a convenience store, vending machines
+  const ub=[];for(const[a,b]of lv.urban){let s=a;for(const sp of GRU.spots){if(!sp.R)continue;const x0=sp.s-25,x1=sp.s+sp.len+30;if(x1<s||x0>b)continue;if(x0>s)ub.push([s,x0]);s=Math.max(s,x1);}if(s<b)ub.push([s,b]);}
+  const gaps=[];for(const[a,b]of ub){for(let x=a;x<b;x+=70)gaps.push([x+40,Math.min(b,x+68)]);}
+  let kon=0;for(const[a,b]of gaps)for(const side of[1,-1]){if(b-a<8)continue;if(!kon&&b-a>18&&a<500&&side<0&&v21sPut((a+b)/2,side*16,10,0,C=>V21P.konbini(C,R,'#d2463c'))){kon=1;continue;}
+   v21sVillage(lv,a,b,side,{kinds:['flat','flat','oki'],d0:9.5,d1:13,two:.7,gap0:1.5,gap1:2,car:.4,tree:.5,vend:.5,post:.2,wall:1,bushCol:'#3f7a3a'});}
+  // expressway: villages of red-tile / concrete houses in the fields, farther out
+  for(let s=600;s<2380;s+=70+R()*60){const side=R()<.5?1:-1;v21sVillage(lv,s,s+50+R()*50,side,{kinds:['oki','flat','oki','oki'],d0:(side>0?14:20)+R()*25,d1:45+R()*30,two:.4,gap0:3,gap1:6,car:.5,tree:.7,wall:1,bushCol:'#3f7a3a'});}
+  // coast road (route 58 / 449): village on the inland side, power line, bus stops, a convenience store, vending machines
+  v21sWires(lv,2440,3460,-6.3,0);
+  v21sPut(2620,-7.6,1.2,0,C=>V21P.bus(C,R),0);v21sPut(3400,-7.6,1.2,0,C=>V21P.bus(C,R),0);
+  v21sPut(2960,-17,10,0,C=>V21P.konbini(C,R,'#2a7f8a'));
+  v21sVillage(lv,2900,3460,-1,{kinds:['oki','oki','flat'],d0:9.5,d1:15,two:.35,gap0:3,gap1:7,car:.45,tree:.8,vend:.3,post:.15,wall:1,bushCol:'#3f7a3a'});
+  v21sVillage(lv,2450,2900,-1,{kinds:['oki','oki','flat'],d0:12,d1:18,two:.3,gap0:6,gap1:16,car:.45,tree:.8,vend:.2,post:.15,wall:1,bushCol:'#3f7a3a'});
+  v21sVillage(lv,2450,2900,-1,{kinds:['oki','flat'],d0:40,d1:60,two:.3,gap0:8,gap1:20,car:.3,tree:.8,wall:1,bushCol:'#3f7a3a'});}
+ else if(k==='kyushu'){
+  // expressway through the Chikugo plain / Oita valleys: golden paddies, farmhouses with dark tiles, cedar groves on the hills
+  for(const side of[1,-1])v21sPaddies(lv,60,1600,side,side>0?16:24,side>0?55:62);
+  for(let s=120;s<1620;s+=90+R()*80){const side=R()<.5?1:-1;v21sVillage(lv,s,s+50+R()*40,side,{kinds:['jp','jp','jp'],d0:(side>0?16:22)+R()*30,d1:60+R()*30,two:.5,gap0:3,gap1:6,car:.4,tree:.6,bushCol:'#5a6a2c'});}
+  for(const side of[1,-1])v21sForest(lv,80,1680,side,70,130,40,2);
+  // Yufu-dake mountain road: cedar forest on the cut slopes, corner mirrors, a small shrine, a vending machine pair at a pull-off
+  for(const side of[1,-1])v21sForest(lv,1720,2960,side,12,32,13,1);
+  v21sMirrors(lv,1700,3000);
+  for(const s of[2060,2140,2380]){if(v21sPut(s,9.5,3.5,0,C=>V21P.shrine(C,R),0)||v21sPut(s,-9.5,3.5,0,C=>V21P.shrine(C,R),0))break;}
+  for(const s of[2280,2320,2600])if(v21sPut(s,-7.4,1.2,0,C=>V21P.vend(C,R,.5,0,2)))break;
+  // downhill to Beppu: houses appear
+  v21sVillage(lv,2650,3000,1,{kinds:['jp','jp'],d0:11,d1:20,two:.4,gap0:6,gap1:18,car:.4,tree:.6,vend:.2,post:.2,bushCol:'#5a6a2c'});
+  v21sVillage(lv,2700,3000,-1,{kinds:['jp','jp'],d0:12,d1:22,two:.4,gap0:8,gap1:20,car:.4,tree:.6,bushCol:'#5a6a2c'});
+  v21sWires(lv,2620,3010,6.4,1);}
+ else if(k==='hwy'){
+  for(const side of[1,-1])v21sPaddies(lv,140,1480,side,side>0?13:22,side>0?70:76);
+  for(let s=160;s<1480;s+=70+R()*60){const side=R()<.5?1:-1;v21sVillage(lv,s,s+50+R()*40,side,{kinds:['jp','jp','jp','jp'],d0:(side>0?14:22)+R()*24,d1:50+R()*30,two:.5,gap0:3,gap1:6,car:.4,tree:.6});}
+  for(const side of[1,-1])v21sForest(lv,150,1480,side,80,140,45,2);}
+ else if(k==='rain'){
+  // suburban road at night: houses with lit windows, glowing vending machines, a convenience store, a power line
+  for(const side of[1,-1])v21sVillage(lv,30,1140,side,{kinds:['jp','jp','jp','jp','vend'],d0:9.5,d1:16,two:.5,gap0:4,gap1:14,car:.4,tree:.5,vend:.25,post:.12});
+  v21sPut(300,-17,10,0,C=>V21P.konbini(C,R,'#2f6db5'))||v21sPut(820,17,10,0,C=>V21P.konbini(C,R,'#2f6db5'));
+  v21sWires(lv,20,1140,-6.6,0);v21sMirrors(lv,20,1140);
+  for(const side of[1,-1])v21sPaddies(lv,40,1120,side,30,70);}
+ else if(lv.town){
+  // town levels: second row of houses behind the existing ones, a few vending machines, wires on the existing poles
+  for(const side of[1,-1])v21sVillage(lv,10,totalLen-10,side,{kinds:['jp','jp','jp'],d0:21,d1:28,two:.6,gap0:2,gap1:5,car:.2,tree:.4});
+  v21sTownWires(lv);}}
+// town levels: wires between the existing utility poles (same positions as gameTownBuild placed them)
+function v21sTownWires(lv){const P=[];world.traverse(o=>{if(o.isInstancedMesh&&o.userData.g8&&o.geometry.type==='CylinderGeometry'&&o.geometry.parameters.height===8.5){const M=new THREE.Matrix4(),V=new THREE.Vector3();for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);V.setFromMatrixPosition(M);P.push(V.clone());}}});
+ const w=v21sCol('#25282b');for(let i=1;i<P.length;i++){const A=P[i-1],B=P[i],L0=Math.hypot(A.x-B.x,A.z-B.z);if(L0>40||L0<5)continue;const lc=locate(A.x,A.z,0),ch=v21sChunk(lc.s).L[1];
+  for(const off of[-.5,.5]){const ax=A.x+Math.cos(lc.h)*off,az=A.z-Math.sin(lc.h)*off,bx=B.x+Math.cos(lc.h)*off,bz=B.z-Math.sin(lc.h)*off;let pa=[ax,A.y+4.05,az];
+   for(let k=1;k<=4;k++){const t=k/4,pb=[ax+(bx-ax)*t,A.y+4.05+(B.y-A.y)*t-Math.sin(t*Math.PI)*.5,az+(bz-az)*t],e=.022;v21sQuad(ch,[pa[0],pa[1]-e,pa[2]],[pb[0],pb[1]-e,pb[2]],[pb[0],pb[1]+e,pb[2]],[pa[0],pa[1]+e,pa[2]],w,null);pa=pb;}}}}
+/* ---------- 一般駕駛關卡的夏天：樹種、雪標桿、屋頂 ---------- */
+function v21sSummerG19(lv){
+ for(const o of world.children.slice())if(o.isInstancedMesh&&o.material===MAT.white){world.remove(o);o.geometry.dispose();o.dispose();}      // red / white snow poles
+ for(const im of treeIMs){const a=im.geometry.attributes.vtp;if(!a)continue;const A=a.array;let ch=false;
+  for(let i=0;i<A.length;i+=4){const sp=A[i],h=A[i+2]%1;let n=sp;if(sp===3||sp===4)n=h<.5?0:1;else if(sp===10)n=h<.35?16:15;else if(sp>=11&&sp<=13)n=15;else if(sp===21||sp===22)n=24;if(n!==sp){A[i]=n;ch=true;}A[i+1]=0;}
+  if(ch||true)a.needsUpdate=true;}
+ const rc=[[.24,.26,.29],[.3,.27,.24],[.2,.24,.3],[.33,.33,.34]];
+ world.traverse(o=>{if(o.isInstancedMesh&&o.userData.g8&&o.material&&o.material.color&&!o.material.map&&o.geometry.type==='BoxGeometry'&&o.material.color.getHex()===0xeef3f8){o.material.color.setRGB(1,1,1);
+   const C=new THREE.Color();for(let i=0;i<o.count;i++){const c=rc[(i*7)%rc.length];o.setColorAt(i,C.setRGB(c[0],c[1],c[2]));}if(o.instanceColor)o.instanceColor.needsUpdate=true;}});}
+/* ---------- 建 mesh ---------- */
+function v21sClearUnder(){const foot=V21S.foot,M=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);let n=0;
+ const inside=(x,z)=>{const cx=Math.floor(x/16),cz=Math.floor(z/16);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=foot.get((cx+i)+','+(cz+j));if(!a)continue;for(const f of a)if((f[0]-x)**2+(f[1]-z)**2<(f[2]*.85)**2)return true;}return false;};
+ world.traverse(o=>{if(!o.isInstancedMesh||o.userData.v21s)return;const m=o.material;if(!(o.userData.v19||treeIMs.includes(o)||m===MAT.tree||m===MAT.birch||m===MAT.twig))return;let ch=false;
+  for(let i=0;i<o.instanceMatrix.count;i++){o.getMatrixAt(i,M);P.setFromMatrixPosition(M);if(M.elements[0]===0&&M.elements[5]===0)continue;if(inside(P.x,P.z)){o.setMatrixAt(i,Z);ch=true;n++;}}if(ch)o.instanceMatrix.needsUpdate=true;});return n;}
+function v21sMats(){if(V21S.mat)return;V21S.mat=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});V21S.lit=new THREE.MeshBasicMaterial({vertexColors:true});V21S.win=new THREE.MeshBasicMaterial({vertexColors:true});}
+function v21sMesh(parts,mat,kind){const n=parts[0].length+parts[1].length+parts[2].length;if(!n)return null;const F=new Float32Array(n);F.set(parts[0],0);F.set(parts[1],parts[0].length);F.set(parts[2],parts[0].length+parts[1].length);
+ const ib=new THREE.InterleavedBuffer(F,9),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.InterleavedBufferAttribute(ib,3,0));g.setAttribute('normal',new THREE.InterleavedBufferAttribute(ib,3,3));g.setAttribute('color',new THREE.InterleavedBufferAttribute(ib,3,6));
+ g.computeBoundingSphere();g.computeBoundingBox();const m=new THREE.Mesh(g,mat);m.matrixAutoUpdate=false;m.updateMatrix();m.userData.v21s={kind,cut:[parts[0].length/9,(parts[0].length+parts[1].length)/9,n/9]};m.receiveShadow=false;m.castShadow=false;return m;}
+function v21sTier(){const t=QL.lvl<=1?2:QL.lvl===2?1:0;if(t===V21S.tier)return;V21S.tier=t;for(const m of V21S.chunks)m.geometry.setDrawRange(0,m.userData.v21s.cut[t]);}
+function v21sWorld(lv){V21S.chunks.length=0;V21S.tier=-1;V21S.stats=null;if(!v21sOn(lv)||!world)return;
+ const mr=Math.random,R2=rng(5531);Math.random=R2;const t0=performance.now();
+ try{if(lv.g19)v21sSummerG19(lv);v21sPrep(lv);v21sBuild(lv);const cleared=v21sClearUnder();v21sMats();const grp=new THREE.Group();grp.userData.v21s=true;grp.userData.g8=true;let tris=0;
+  for(const c of V21S.map.values()){for(const[parts,mat,kind]of[[c.L,V21S.mat,'L'],[c.E,V21S.lit,'E'],[c.W,V21S.win,'W']]){const m=v21sMesh(parts,mat,kind);if(!m)continue;tris+=m.userData.v21s.cut[2]/3;grp.add(m);V21S.chunks.push(m);}}
+  world.add(grp);V21S.grp=grp;v21sTier();V21S.stats={chunks:V21S.map.size,meshes:V21S.chunks.length,tris:Math.round(tris),ms:Math.round(performance.now()-t0),cleared,fail:V21S.fail};}
+ finally{Math.random=mr;V21S.map=null;V21S.foot=null;}}
+// per frame: lit faces a little dimmer in daylight, house windows only at dusk / night
+function v21sFrame(){if(!V21S.chunks.length)return;v21sTier();const k=TOD.key,night=k==='night'||k==='dusk',dawn=k==='dawn';
+ if(V21S.lit)V21S.lit.color.setScalar(night?1.05:dawn?.9:.82);if(V21S.mat)V21S.mat.color.setScalar(k==='night'?.5:k==='dusk'?.8:1);for(const m of V21S.chunks)if(m.material===V21S.win)m.visible=night||dawn;}
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw(lv);try{v21sWorld(lv);}catch(e){__elog(e,'v21 scenery');console.error(e);}return r;};
+ const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{v21sFrame();}catch(e){}return r;};
+ const _f=v19Frame;v19Frame=function(P){const r=_f(P);if(L&&L.g19&&!L.quiz&&world&&state!=='menu')V19.sea.value=1;return r;};
+ if(window.__dojo)window.__dojo.V21S=V21S;});
+
+/* ===== [VIS] v21 車內：右駕租車的內裝（低面數，但看得出是車內） =====
+   取代原本的內裝方塊、方向盤、儀表環（原物件只設 visible=false，玻璃雪花、雨刷、轉頭、重播車內視角都照舊）。
+   1 塊合併的內裝（Lambert 頂點色，畫家順序由遠到近、不做深度測試，和原本一樣：車外任何東西都不會蓋在內裝前面）：
+   軟質儀表板上緣＋縫線、除霜出風口、儀表罩、中控台（出風口、空調旋鈕）、排檔桿、A 柱、車頂內襯、遮陽板、車內後視鏡、左右車門內板與窗框。
+   另加：方向盤（3 支輻條＋中央氣囊蓋，跟著方向轉）、儀表（速度指針跟車速、檔位 R／D／B 亮起）、中控螢幕（一般導航示意）、
+   擋風玻璃下緣淡淡的儀表板倒影（白天）。共 6 個 draw call（原本 3 個）。沒有任何車廠標誌。
+   儀表板上緣的高度和原本相同（不多擋路面）；方向盤上緣低於引擎蓋線。 */
+const V21K={on:false,gear:'',spd:-1};
+function v21kTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=2;t.userData={c,g};return t;}
+function v21kCluster(g,w,h,gear){g.clearRect(0,0,w,h);const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#0b0d10');bg.addColorStop(1,'#14171b');g.fillStyle=bg;g.fillRect(0,0,w,h);
+ const cx=w/2,cy=h*.58,r=h*.44;g.lineCap='round';
+ // speedometer 0–180, 240° sweep
+ g.strokeStyle='#2a3038';g.lineWidth=10;g.beginPath();g.arc(cx,cy,r,Math.PI*.75,Math.PI*2.25);g.stroke();
+ for(let v=0;v<=180;v+=10){const a=Math.PI*.75+v/180*Math.PI*1.5,big=v%20===0,r0=r-(big?16:9);g.strokeStyle=v>=120?'#d9644a':'#e8edf2';g.lineWidth=big?3.2:1.6;
+  g.beginPath();g.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);g.lineTo(cx+Math.cos(a)*(r-3),cy+Math.sin(a)*(r-3));g.stroke();
+  if(big&&v%40===0){g.fillStyle='#cfd6dd';g.font='600 17px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(v),cx+Math.cos(a)*(r-32),cy+Math.sin(a)*(r-32));}}
+ g.fillStyle='#8a96a3';g.font='500 13px sans-serif';g.textAlign='center';g.fillText('km/h',cx,cy+r*.42);
+ // left: fuel, right: temperature (plain bars)
+ for(const[x,lab,k]of[[w*.14,'E   F',.78],[w*.86,'C   H',.45]]){g.strokeStyle='#2a3038';g.lineWidth=8;g.beginPath();g.arc(x,cy+8,h*.26,Math.PI*1.1,Math.PI*1.9);g.stroke();
+  g.strokeStyle='#7fc4e8';g.beginPath();g.arc(x,cy+8,h*.26,Math.PI*1.1,Math.PI*(1.1+.8*k));g.stroke();g.fillStyle='#8a96a3';g.font='500 13px sans-serif';g.fillText(lab,x,cy+18);}
+ // gear indicator
+ const G=['P','R','N','D','B'];G.forEach((q,i)=>{const x=cx-48+i*24,on=q===gear;g.fillStyle=on?'#ffd23f':'#56616d';g.font=(on?'800 ':'600 ')+'20px sans-serif';g.fillText(q,x,h*.9);});}
+function v21kNav(g,w,h){g.fillStyle='#e9ece6';g.fillRect(0,0,w,h);g.fillStyle='#cfe3c4';g.fillRect(0,h*.55,w*.45,h*.45);g.fillStyle='#bcd7ef';g.fillRect(w*.7,0,w*.3,h*.35);
+ g.strokeStyle='#ffffff';g.lineWidth=9;for(const[a,b,c,d]of[[0,h*.3,w,h*.42],[w*.35,0,w*.5,h],[w*.65,h,w*.95,h*.1]]){g.beginPath();g.moveTo(a,b);g.lineTo(c,d);g.stroke();}
+ g.strokeStyle='#d8dbd6';g.lineWidth=4;for(let i=0;i<5;i++){g.beginPath();g.moveTo(i*w/5,h);g.lineTo(i*w/5+w*.1,0);g.stroke();}
+ g.strokeStyle='#3d7bea';g.lineWidth=10;g.beginPath();g.moveTo(w*.5,h);g.lineTo(w*.45,h*.37);g.lineTo(w*.9,h*.43);g.stroke();
+ g.fillStyle='#e8453c';g.beginPath();g.moveTo(w*.5,h*.72);g.lineTo(w*.46,h*.84);g.lineTo(w*.5,h*.8);g.lineTo(w*.54,h*.84);g.fill();
+ g.fillStyle='rgba(20,24,30,.85)';g.fillRect(0,0,w,h*.17);g.fillStyle='#fff';g.font='600 18px sans-serif';g.textBaseline='middle';g.fillText('300m  ↱',10,h*.085);}
+function v21kBuild(){const b=new CM.Buf(),L=h=>CM.lin(h),T=CM.T,BX=(w,h,d,x,y,z,rx=0,ry=0,rz=0)=>T(new THREE.BoxGeometry(w,h,d),x,y,z,rx,ry,rz);
+ const TOP=L('#2b2d31'),TOP2=L('#26282c'),FR=L('#1f2124'),LOW=L('#18191c'),TRIM=L('#4c5056'),STI=L('#5d6168'),PIL=L('#3b3d42'),HEAD=L('#8d8981'),VIS=L('#7e7a73'),
+  DOOR=L('#2a2c30'),DOOR2=L('#3a3c41'),ARM=L('#45474c'),SIL=L('#9aa0a7'),VENT=L('#0e0f11'),SL=L('#3c4046'),MIRF=L('#6f7d8a'),BLK=L('#0c0d0f');
+ // --- far: roof header, visors, pillars, mirror (top of the view) ---
+ b.geo(BX(1.62,.07,.26,-.37,.335,-.36),HEAD);
+ b.geo(BX(.36,.016,.16,.12,.318,-.4,-.05,0,0),VIS);b.geo(BX(.36,.016,.16,-.86,.318,-.4,-.05,0,0),VIS);                // sun visors folded up flat against the roof (outside the portrait view)
+ b.geo(CM.box([.37,-.27,-.99],[.31,.3,-.43],.1,.075),PIL);b.geo(CM.box([-1.11,-.27,-.99],[-1.04,.3,-.43],.1,.075),PIL);   // A-pillars (same place as before)
+ b.geo(CM.box([.335,-.25,-.975],[.285,.29,-.44],.025,.08),L('#46484d'));b.geo(CM.box([-1.085,-.25,-.975],[-1.035,.29,-.44],.025,.08),L('#46484d'));
+ b.geo(CM.cyl([-.44,.262,-.53],[-.44,.32,-.47],.007,.009,6),BLK);b.geo(BX(.2,.058,.025,-.44,.24,-.53,.08,.12,0),BLK);b.geo(BX(.18,.042,.006,-.44,.24,-.515,.08,.12,0),MIRF);   // rear-view mirror
+ // window frames along the roof edge (both doors)
+ b.geo(CM.box([.47,.3,-.43],[.5,.31,.25],.03,.05),PIL);b.geo(CM.box([-1.2,.3,-.43],[-1.23,.31,.25],.03,.05),PIL);
+ // --- dash top (soft), from the glass towards the driver ---
+ const X0=-1.36,X1=.62,prof=[[-.262,-.985],[-.27,-.9],[-.282,-.8],[-.297,-.725],[-.318,-.678],[-.35,-.655]];
+ for(let i=0;i<prof.length-1;i++){const[a0,z0]=prof[i],[a1,z1]=prof[i+1],c=i<2?TOP2:TOP;b.quad([X0,a0,z0],[X1,a0,z0],[X0,a1,z1],[X1,a1,z1],c,[0,1,0]);}
+ b.geo(BX(1.98,.03,.05,-.37,-.262,-.985),BLK);                                                                       // cowl trim under the glass
+ for(const x of[-.95,-.37,.2])b.geo(BX(.34,.006,.025,x,-.266,-.94),VENT);                                            // defroster slots
+ b.geo(BX(1.2,.006,.006,-.83,-.333,-.664),STI);                                                                       // stitch line (passenger side)
+ // dash front face, down towards the knees
+ b.quad([X0,-.35,-.655],[X1,-.35,-.655],[X0,-.62,-.62],[X1,-.62,-.62],FR,[0,0,1]);
+ b.geo(BX(1.0,.035,.012,-.95,-.39,-.648),TRIM);b.geo(BX(.3,.035,.012,.48,-.39,-.648),TRIM);                         // trim strip
+ b.geo(BX(.15,.06,.02,.5,-.43,-.645),VENT);for(let k=0;k<3;k++)b.geo(BX(.14,.006,.008,.5,-.45+k*.02,-.634),SL);     // driver-side outer vent
+ b.geo(BX(.15,.06,.02,-1.24,-.43,-.645),VENT);for(let k=0;k<3;k++)b.geo(BX(.14,.006,.008,-1.24,-.45+k*.02,-.634),SL);
+ b.geo(BX(.34,.18,.04,-.95,-.5,-.64),L('#202226'));b.geo(BX(.32,.004,.004,-.95,-.42,-.62),STI);                     // glovebox lid
+ // instrument binnacle (hood over the cluster)
+ b.geo(BX(.46,.05,.14,0,-.243,-.705,-.18,0,0),TOP);b.geo(BX(.46,.07,.012,0,-.273,-.64,-.05,0,0),TOP2);
+ for(const s of[-1,1])b.geo(BX(.012,.08,.13,s*.225,-.28,-.71),TOP2);
+ b.geo(BX(.44,.13,.01,0,-.29,-.765,-.25,0,0),BLK);                                                                   // cluster recess
+ // centre stack: vents, screen bezel, climate knobs, hazard button
+ const cx=-.47;b.geo(BX(.36,.32,.05,cx,-.47,-.655),L('#1a1b1e'));
+ b.geo(BX(.26,.16,.02,cx,-.335,-.69,-.2,0,0),BLK);                                                                   // screen bezel
+ for(const s of[-1,1]){b.geo(BX(.06,.075,.02,cx+s*.165,-.34,-.672,-.15,0,0),VENT);for(let k=0;k<3;k++)b.geo(BX(.055,.006,.008,cx+s*.165,-.36+k*.02,-.661,-.15,0,0),SL);}
+ b.geo(BX(.03,.03,.012,cx,-.425,-.635),L('#b8322c'));                                                                // hazard button (no symbol text)
+ b.geo(BX(.3,.07,.02,cx,-.48,-.63),L('#232529'));for(const s of[-1,0,1])b.geo(T(new THREE.CylinderGeometry(.022,.022,.02,12),cx+s*.1,-.48,-.617,Math.PI/2,0,0),s?SIL:L('#2e3136'));
+ // console tunnel + gear selector
+ b.geo(BX(.24,.08,.62,cx,-.62,-.32),L('#202226'));b.geo(BX(.14,.012,.14,cx,-.575,-.44),L('#2c2f34'));
+ b.geo(CM.cyl([cx,-.57,-.44],[cx,-.47,-.47],.01,.012,6),SIL);b.geo(T(new THREE.CylinderGeometry(.028,.024,.06,10),cx,-.45,-.475,-.25,0,0),L('#26282c'));
+ b.geo(BX(.06,.004,.004,cx,-.42,-.483),SIL);
+ // door panels and sills (right = driver door, left = passenger door)
+ for(const[x,s]of[[.5,1],[-1.23,-1]]){b.geo(BX(.06,.04,1.2,x,-.25,-.35),DOOR2);                                    // belt line / window sill
+  b.geo(BX(.03,.5,1.2,x+s*.02,-.52,-.35),DOOR);b.geo(BX(.08,.04,.42,x-s*.02,-.48,-.15),ARM);b.geo(BX(.02,.025,.1,x-s*.03,-.4,-.5),SIL);}
+ const dm=new THREE.Mesh(b.build(),new THREE.MeshLambertMaterial({vertexColors:true,depthTest:false}));dm.renderOrder=10;dm.frustumCulled=false;
+ // steering wheel (in VCK.wheel → turns with the steering input)
+ const w=new CM.Buf(),RIM=L('#1b1c1e'),SP=L('#2b2d31');w.geo(new THREE.TorusGeometry(.185,.021,8,32),RIM);
+ for(const a of[Math.PI*.93,Math.PI*.07,-Math.PI/2]){const ca=Math.cos(a),sa=Math.sin(a);w.geo(CM.box([ca*.06,sa*.05,0],[ca*.175,sa*.175,0],.05,.016),SP);}
+ w.geo(T(new THREE.CylinderGeometry(.07,.07,.045,16),0,0,.012,Math.PI/2,0,0,1.25,1,.95),L('#222428'));
+ w.geo(T(new THREE.TorusGeometry(.062,.004,4,20),0,0,.036,0,0,0,1.25,.95,1),L('#55595f'));
+ for(const s of[-1,1])w.geo(T(new THREE.BoxGeometry(.026,.016,.01),s*.12,.005,.012),L('#3a3d42'));
+ const wm=new THREE.Mesh(w.build(),new THREE.MeshLambertMaterial({vertexColors:true,depthTest:false}));wm.renderOrder=12;wm.frustumCulled=false;
+ // cluster face (canvas) + needle
+ const ct=v21kTex(512,192,(g,W,H)=>v21kCluster(g,W,H,'D'));
+ const cf=new THREE.Mesh(T(new THREE.PlaneGeometry(.3,.1125),0,-.288,-.758,-.25,0,0),new THREE.MeshBasicMaterial({map:ct,depthTest:false,toneMapped:false}));cf.renderOrder=11;cf.frustumCulled=false;
+ const ng=new THREE.PlaneGeometry(.0035,.04);ng.translate(0,.02,0);const nd=new THREE.Mesh(ng,new THREE.MeshBasicMaterial({color:0xff5a2a,depthTest:false,toneMapped:false}));
+ const piv=new THREE.Group();piv.position.set(0,-.288+(.5-.58)*.1125*Math.cos(.25),-.758+(.5-.58)*.1125*Math.sin(.25)*-1);piv.rotation.x=-.25;const pv2=new THREE.Group();piv.add(pv2);pv2.position.z=.002;pv2.add(nd);nd.renderOrder=11;nd.frustumCulled=false;
+ // centre screen
+ const st=v21kTex(256,160,v21kNav);const sc=new THREE.Mesh(T(new THREE.PlaneGeometry(.22,.135),-.47,-.335,-.678,-.2,0,0),new THREE.MeshBasicMaterial({map:st,depthTest:false,color:0xd8d8d8}));sc.renderOrder=11;sc.frustumCulled=false;
+ // faint dash reflection on the lower windshield (daytime)
+ const rc=document.createElement('canvas');rc.width=4;rc.height=64;{const g=rc.getContext('2d'),gr=g.createLinearGradient(0,0,0,64);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,1)');g.fillStyle=gr;g.fillRect(0,0,4,64);}
+ const rt=new THREE.CanvasTexture(rc);const rg=new THREE.BufferGeometry(),P=[],U=[];const gp=(u,v)=>visGlassPt(u,v,new THREE.Vector3()).addScaledVector(VCK.N,-.002);
+ for(const[u,v,tu,tv]of[[-.64,0,0,0],[.64,0,1,0],[-.64,.22,0,1],[.64,.22,1,1]]){const p=gp(u,v);P.push(p.x,p.y,p.z);U.push(tu,1-tv);}
+ rg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));rg.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));rg.setIndex([0,1,2,1,3,2]);
+ const rm=new THREE.Mesh(rg,new THREE.MeshBasicMaterial({color:0x2a2d33,alphaMap:rt,transparent:true,opacity:.16,depthTest:false,depthWrite:false,side:THREE.DoubleSide}));rm.renderOrder=7;rm.frustumCulled=false;
+ return{dm,wm,cf,ct,piv,nd,sc,rm};}
+function v21kInit(){if(V21K.on||typeof VCK==='undefined'||!VCK.grp)return;const mr=Math.random,R=rng(2027);Math.random=R;
+ try{const k=v21kBuild();
+  for(const o of VCK.grp.children)if(o.isMesh&&!o.isInstancedMesh&&!o.isPoints&&o.material&&o.material.depthTest===false&&o.renderOrder===10)o.visible=false;   // old dash
+  if(VCK.gauge)VCK.gauge.visible=false;for(const o of VCK.wheel.children)o.visible=false;
+  VCK.grp.add(k.dm,k.cf,k.piv,k.sc,k.rm);VCK.wheel.add(k.wm);Object.assign(V21K,k,{on:true});}
+ finally{Math.random=mr;}}
+function v21kUpdate(){if(!V21K.on||!VCK.grp.visible)return;const kmh=Math.abs(sim.speed||0)*KMH;
+ if(Math.abs(kmh-V21K.spd)>.05){V21K.spd=kmh;const a=Math.PI*.75+clamp(kmh,0,180)/180*Math.PI*1.5;V21K.nd.parent.rotation.z=Math.atan2(-Math.cos(a),-Math.sin(a));}
+ const gear=(Math.abs(sim.speed||0)<.05&&state!=='run')?'P':(sim.gear||'D');if(gear!==V21K.gear){V21K.gear=gear;const u=V21K.ct.userData;v21kCluster(u.g,u.c.width,u.c.height,gear);V21K.ct.needsUpdate=true;}
+ const k=TOD.key,day=k==='day';V21K.rm.visible=day||k==='dawn';V21K.sc.material.color.setScalar(day?.85:.6);V21K.cf.material.color.setScalar(day?.95:1);}
+v21kInit();
+{const _vu=visCockpitUpdate;visCockpitUpdate=function(dt,P,wk){const r=_vu(dt,P,wk);try{v21kUpdate();}catch(e){}return r;};}
+
 /* ================= menu wiring ================= */
-function renderLevels(){const box=$('levels');box.textContent='';LEVELS.forEach((lv,i)=>{const b=document.createElement('button');b.className='lv';b.type='button';
- const g=best[lv.key];b.innerHTML='<span class="n"></span><span class="t"></span><span class="g"></span><span class="d"></span>';
+function renderLevels(){const box=$('levels');box.textContent='';LEVELS.forEach((lv,i)=>{try{const b=document.createElement('button');b.className='lv';b.type='button';
+ let g=best[lv.key];if(typeof g!=='string'||!/^[ABC]$/.test(g))g=undefined;b.innerHTML='<span class="n"></span><span class="t"></span><span class="g"></span><span class="d"></span>';
  b.children[0].textContent=lv.cardN||String(i+1);b.children[1].textContent=lv.name;b.children[2].textContent=g||'—';if(g)b.children[2].classList.add(g);if(!g)b.children[2].style.visibility=lv.free?'hidden':'visible';b.children[3].textContent=lv.short;
- b.addEventListener('click',()=>openBrief(i));box.appendChild(b);});
- const nx=LEVELS.findIndex(l=>!l.free&&!l.extra&&!best[l.key]);if(nx>=0)box.children[nx].classList.add('next');
+ b.addEventListener('click',()=>openBrief(i));box.appendChild(b);}catch(e){__elog(e,'card '+(lv&&lv.key));const b=document.createElement('button');b.className='lv';b.type='button';b.textContent=lv&&lv.name||'';b.addEventListener('click',()=>openBrief(i));box.appendChild(b);}});
+ const nx=LEVELS.findIndex(l=>!l.free&&!l.extra&&!best[l.key]);if(nx>=0&&box.children[nx])box.children[nx].classList.add('next');
  $('mStart').textContent=tutDone()?'從第 1 關開始':'第一次來？先暖身 30 秒';
  const mc=$('mCont');mc.hidden=nx<=0;if(nx>0){mc.textContent='繼續：第 '+(nx+1)+' 關 '+LEVELS[nx].name;mc.onclick=()=>openBrief(nx);}}
 document.querySelectorAll('.seg').forEach(seg=>{const key=seg.dataset.set;const sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings[key])));sync();
@@ -7787,9 +8406,9 @@ document.querySelectorAll('#padBar [data-m]').forEach(b=>b.addEventListener('cli
 $('pdKick').addEventListener('click',e=>{padKickReq();e.currentTarget.blur();});$('pdDemo').addEventListener('click',e=>{padDemoReq();e.currentTarget.blur();});
 $('brGo').addEventListener('click',startRun);$('brBack').addEventListener('click',openMenu);
 $('rsRetry').addEventListener('click',()=>{show('hud');startRun();});
-$('rsDemo').addEventListener('click',()=>startDemo(lastResult&&lastResult.grade!=='X'));$('rsPractice').addEventListener('click',()=>{guide.snap=guide.snap&&!guide.full?guide.snap:pickDemoStart();guide.full=false;startPractice();});
-$('deTry').addEventListener('click',startPractice);$('deAgain').addEventListener('click',()=>startDemo(guide.full));$('deBack').addEventListener('click',()=>show('result'));
-$('dmSkip').addEventListener('click',()=>endDemo({grade:'A'}));$('rsMenu').addEventListener('click',openMenu);$('rsNext').addEventListener('click',()=>openBrief(Math.min(levelIdx+1,LEVELS.length-1)));
+$('rsDemo').addEventListener('click',()=>startDemo(lastResult&&lastResult.grade!=='X'));$('rsPractice').addEventListener('click',()=>gPracticeStart());
+$('deTry').addEventListener('click',startPractice);$('deAgain').addEventListener('click',()=>startDemo(guide.full));$('deBack').addEventListener('click',()=>{if(state!=='demoend')return;state='result';show('result');});
+$('dmSkip').addEventListener('click',()=>{if(guide.demo&&state==='run')endDemo({grade:'A'});});$('rsMenu').addEventListener('click',openMenu);$('rsNext').addEventListener('click',()=>openBrief(Math.min(levelIdx+1,LEVELS.length-1)));
 $('bPause').addEventListener('click',pause);$('psGo').addEventListener('click',resume);
 $('psRetry').addEventListener('click',()=>{show('hud');if(tut)startTutorial();else startRun();});$('psMenu').addEventListener('click',openMenu);
 $('mStart').addEventListener('click',()=>tutDone()?openBrief(0):startTutorial());
