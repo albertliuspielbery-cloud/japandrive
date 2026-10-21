@@ -1,0 +1,3 @@
+/* 繁體中文 */
+"CFBundleDisplayName" = "日本自駕道場";
+"NSPhotoLibraryAddUsageDescription" = "在證書頁按「儲存或分享」並選擇「儲存影像」時，把行前練習完成證明存到照片。App 不會讀取相簿裡的其他照片。";

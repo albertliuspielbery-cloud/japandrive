@@ -1,25 +1,32 @@
-Japan Drive Dojo (日本自駕道場) is a paid, fully offline 3D practice simulator for Taiwanese drivers preparing for their first self-drive trip in Japan. It covers driving on the left, Japanese traffic rules and signs, expressways, city intersections, parking and refuelling, rain and night driving, and (for winter trips) snow and ice techniques. It includes 6 compressed routes, 3 quiz sets with explanations, a sign and rule reference, a pre-trip checklist, coach demonstrations, replays and two in-app (non-official) practice certificates.
+Japan Drive Dojo (日本自駕道場) is a free-to-download, fully offline 3D practice simulator for people preparing for their first road trip in Japan: driving on the left, traffic rules and signs, expressways, parking and refueling, rain and night, and snow and ice.
+
+Language: the UI follows the device language (English or Traditional Chinese). It can be changed in Settings > Text > Language.
 
 Account / payment / data
-- No account or login, no ads, no in-app purchases, no external payment links.
-- No data collection: no analytics, tracking or advertising SDKs. Settings and scores are stored only on the device (WebView storage plus one backup file in the app's own container).
-- Fully offline: all code, the 3D engine (three.js, MIT) and fonts are bundled in the app. Nothing is downloaded or executed remotely.
+- No account or login, no ads, no external payment links.
+- One non-consumable In-App Purchase, "Unlock Full Version" (解鎖完整版), product ID tw.starlight.japandrive.full. It unlocks the remaining snow levels, 5 more routes, endless/free/skid-pad practice, 2 more quiz sets, 6 more handbook chapters and the practice certificates.
+- Free without purchase: warm-up, the 5 Basics levels, the "Snowy hill start" level, the Okinawa route, the general driving quiz, the sign guide, the pre-trip checklist and 7 of 13 handbook chapters.
+- StoreKit 2 only. "Restore Purchases" is on the purchase sheet, in Settings, and in Settings > About. Ownership is re-checked with StoreKit at every launch and cached on the device for offline use. If the price can't be loaded, the sheet shows "Can't reach the App Store" with a Retry button.
+- No data collection: no analytics, tracking or advertising SDKs, no network calls of our own. Settings and scores stay on the device.
 
-Native features
-- Haptic feedback (ABS, collisions, results), system share sheet for the certificate image, local file backup of progress, optional tilt-to-steer (device motion), coach voice using the built-in iOS text-to-speech. No camera, microphone, location or photo-library read access.
-- NSPhotoLibraryAddUsageDescription is used only if the user chooses "Save Image" in the system share sheet for the certificate.
+How to test the In-App Purchase (sandbox)
+1. Open the "Levels" tab (關卡). Locked cards show a small lock icon. Tap a locked level, e.g. "ABS emergency stop".
+2. The "Unlock Full Version" sheet shows the price from the App Store. Tap "Buy" and confirm with the sandbox account.
+3. The locks disappear immediately, a confirmation message appears, and the level you tapped opens.
+4. Restore: delete and reinstall the app, then tap "Restore Purchases" on the sheet or in Settings > About. (Ownership is also restored automatically at launch.)
 
 How to review (about 3 minutes)
-1. On first launch, a Terms & Disclaimer sheet appears. Tap the yellow button "我了解並同意" (I agree).
-2. Choose how you hold the phone: "直拿" (portrait) or "橫拿" (landscape). Both work; this can be changed later in Settings.
-3. "這次自駕的季節" (season of your trip): tap "冬天有雪" (winter with snow) or "其他季節" (other seasons).
-4. Home tab: tap the first card (30-second warm-up "暖身 30 秒"). Left side: steering wheel. Right side: brake and accelerator pedals.
-5. Or open the "關卡" (Levels) tab, pick any level (e.g. "高速公路" Expressway, or the route "成田 → 輕井澤"), then tap the button at the bottom to start.
-6. After a level, the result page shows a grade, coach comments, a replay and a "watch the coach" demo.
-7. Other tabs: "圖鑑與題庫" (signs and quizzes), "行前清單" (pre-trip checklist), "設定" (Settings: graphics, power saving, steering sensitivity, sound, haptics).
+1. First launch: the "Terms of Use and Disclaimer" sheet appears. Tap "I understand and agree".
+2. Choose "Landscape" or "Portrait", then the season of your trip.
+3. Home tab: tap the 30-second warm-up. Left: steering wheel. Right: brake and gas pedals.
+4. Or open "Levels", pick a free level (e.g. "Expressway: merging, ETC, rest areas" or the "Naha Airport → Motobu / Churaumi" route) and tap "Start driving".
+5. After a level: grade, coach comments, replay and a coach demo.
+6. Other tabs: "Guides & quiz", "Checklist", "Settings".
+
+Native features
+Haptics, system share sheet for the certificate image, local progress backup file, optional tilt-to-steer (device motion), coach voice via built-in iOS text-to-speech. No camera, microphone, location or photo-library read access. NSPhotoLibraryAddUsageDescription is used only if the user picks "Save Image" in the share sheet.
 
 Safety and third parties
-- The app shows "請勿在駕駛中操作本 App" (Do not use this app while driving) in the first-launch terms and in the description. It is a simplified simulation for practice only, not a driving course or certification; the certificates are clearly labeled as non-official.
-- Real place and road names are used only to describe practice routes. Public organizations (e.g. Japan Automobile Federation, expressway operators) are cited only as data sources, with an explicit no-affiliation statement. The app contains no real car brands, manufacturer logos or model names, and is not affiliated with or endorsed by any automaker, automobile association or road authority.
+"Do not use this app while driving or in a moving vehicle" appears in the first-launch terms, the About page and the description. It is a simplified practice simulation, not a driving course or certification; certificates are labeled non-official. Public organizations (JAF, NEXCO) are cited only as data sources with a no-affiliation statement. No real car brands, logos or model names.
 
-The UI is in Traditional Chinese. Support contact: starlight.kids.app@gmail.com
+Support: starlight.kids.app@gmail.com
