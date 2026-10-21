@@ -1,4 +1,6 @@
-Japan Drive Dojo (日本自駕道場) is a free-to-download, fully offline 3D practice simulator for people preparing for their first road trip in Japan: driving on the left, traffic rules and signs, expressways, parking and refueling, rain and night, and snow and ice.
+Japan Drive Dojo (日本自駕道場) is a free-to-download 3D practice simulator for people preparing for their first road trip in Japan: driving on the left, traffic rules and signs, expressways, parking and refueling, rain and night, and snow and ice. It is made mainly for drivers from Taiwan (rule and sign notes compare Japan with Taiwan; the license checklist covers a Taiwanese license with a Japanese translation).
+
+Network: practice works fully offline. Buying, Restore Purchases and the launch ownership check use the App Store and need a connection.
 
 Language: the UI follows the device language (English or Traditional Chinese). It can be changed in Settings > Text > Language.
 
@@ -6,7 +8,7 @@ Account / payment / data
 - No account or login, no ads, no external payment links.
 - One non-consumable In-App Purchase, "Unlock Full Version" (解鎖完整版), product ID tw.starlight.japandrive.full. It unlocks the remaining snow levels, 5 more routes, endless/free/skid-pad practice, 2 more quiz sets, 6 more handbook chapters and the practice certificates.
 - Free without purchase: warm-up, the 5 Basics levels, the "Snowy hill start" level, the Okinawa route, the general driving quiz, the sign guide, the pre-trip checklist and 7 of 13 handbook chapters.
-- StoreKit 2 only. "Restore Purchases" is on the purchase sheet, in Settings, and in Settings > About. Ownership is re-checked with StoreKit at every launch and cached on the device for offline use. If the price can't be loaded, the sheet shows "Can't reach the App Store" with a Retry button.
+- StoreKit 2 only. "Restore Purchases" is on the purchase sheet, in Settings, and in Settings > About. Ownership is re-checked with StoreKit at every launch and cached on the device for offline use. If the price can't be loaded, the sheet shows "Can't reach the App Store" (offline) or "Price unavailable" (product not returned by the App Store) with a Retry button; Restore Purchases stays available.
 - No data collection: no analytics, tracking or advertising SDKs, no network calls of our own. Settings and scores stay on the device.
 
 How to test the In-App Purchase (sandbox)

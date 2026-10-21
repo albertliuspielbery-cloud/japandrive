@@ -2629,7 +2629,7 @@ function startTutorial(){tut={i:0,l:false,r:false};levelIdx=gameTutLevel();start
 function tutTick(){const c=sim,st=TUT[tut.i];if(c.steer>0.5)tut.l=true;if(c.steer<-0.5)tut.r=true;
  coach('暖身 '+(tut.i+1)+'/3：'+st.say,'info',0.5,5);
  if(st.ok(c)&&++tut.i>=TUT.length){tut=null;try{localStorage.setItem('snowdojo.tut','1')}catch(e){}
-  coach('完成！接著進第 1 關','info',1.5,5);setTimeout(()=>{if(state==='run')openBrief(0);},1300);}}
+  coach('完成！接著進第 1 關','info',1.5,5);setTimeout(()=>{if(state==='run')openBrief(typeof gameTutNextIdx==='function'?gameTutNextIdx():0);},1300);}}
 const CTRL=IS_TOUCH?{油門:'右下綠條（越往上越深）',煞車:'右下紅條',方向盤:'左下方塊左右拖',B檔:'D/B 鈕',R檔:'R 鈕（停住後按一下）',雪地模式:'雪地鈕'}
  :{油門:'↑（Shift+↑ 輕踩）',煞車:'↓（Shift+↓ 輕煞）',方向盤:'← →',B檔:'G',R檔:'V（停住後按一下）',雪地模式:'N'};
 const USE={start:['油門','雪地模式'],abs:['煞車','方向盤'],down:['B檔','煞車'],cross:['煞車'],under:['煞車','方向盤'],
@@ -6677,7 +6677,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='24';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='24.1';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -6903,7 +6903,7 @@ function gameSettingsEl(){let el=$('gmSettings');if(el)return el;el=gameEl('div'
  const body=el.querySelector('.gm-sbody'),chips=el.querySelector('.gm-schips');const sec=(id,t)=>{const s=gameEl('section','panel gm-ssec',null,body);s.id='gmSec_'+id;s.innerHTML='<h2></h2>';s.children[0].textContent=t;const a=gameEl('button','gm-schip',t,chips);a.type='button';a.addEventListener('click',()=>s.scrollIntoView({block:'start',behavior:'smooth'}));return s;};
  // 聲音
  const sS=sec('sound','聲音');
- sS.appendChild(gameSegRow('聲音','_audio',[['on','開'],['off','關']],'第一次開聲音需要點一下畫面（瀏覽器規定）。',v=>{if((v==='on')!==!!audio.on)$('bSound').click();}));
+ sS.appendChild(gameSegRow('聲音','_audio',[['on','開'],['off','關']],'第一次開聲音需要點一下畫面。',v=>{if((v==='on')!==!!audio.on)$('bSound').click();}));
  sS.appendChild(gameSliderRow('主音量','volMaster',0,1,0.05,pct));sS.appendChild(gameSliderRow('引擎與環境音','volEngine',0,1,0.05,pct));sS.appendChild(gameSliderRow('音效','volSfx',0,1,0.05,pct));
  sS.appendChild(gameSliderRow('語音音量','volVoice',0,1,0.05,pct));
  // 震動
@@ -7126,11 +7126,11 @@ const GHN={abs:0,slide:0};
 async function gameCertShareApp(cv,note){const FS=gPlug('Filesystem'),SH=gPlug('Share');try{if(!FS||!SH)throw new Error('沒有分享功能（Filesystem／Share 外掛未載入）');
   const data=cv.toDataURL('image/png').split(',')[1];const w=await FS.writeFile({path:'snowdojo_certificate.png',data,directory:'CACHE'});const uri=w&&w.uri;if(!uri)throw new Error('寫入暫存檔失敗');
   await SH.share(Object.assign(g19CertShare(),{files:[uri],dialogTitle:'儲存或分享證書'}));if(note)note.textContent='完成。';}
- catch(e){const msg=String(e&&e.message||e);if(/cancel/i.test(msg)){if(note)note.textContent='已取消。';return;}gAppErr(e,'cert share');if(note)note.textContent='沒有辦法儲存或分享：'+msg;}}
+ catch(e){const msg=String(e&&e.message||e);if(/cancel/i.test(msg)){if(note)note.textContent='已取消。';return;}gAppErr(e,'cert share');if(note)note.textContent='沒有辦法儲存或分享，請再試一次。';}}   // v25：不把原始錯誤訊息給使用者看（已記進錯誤紀錄）
 /* 7. 外部連結：App 交給系統瀏覽器，不在 WebView 內離開遊戲 */
 document.addEventListener('click',e=>{if(!GAPP)return;const a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a)return;const u=a.getAttribute('href')||'';if(!/^https?:\/\//i.test(u))return;e.preventDefault();e.stopPropagation();try{window.open(u,'_blank');}catch(err){gAppErr(err,'open link');}},true);
 const PRIVACY_URL='https://albertliuspielbery-cloud.github.io/japandrive-site/privacy.html';
-GPRIVACY.push('完整版：<a href="'+PRIVACY_URL+'" target="_blank" rel="noopener">'+PRIVACY_URL+'</a>');
+GPRIVACY.push('完整隱私權政策：<a href="'+PRIVACY_URL+'" target="_blank" rel="noopener">'+PRIVACY_URL+'</a>');
 if(GAPP){const i1=GPRIVACY.findIndex(t=>/localStorage/.test(t));if(i1>=0)GPRIVACY[i1]='設定、成績與練習進度只存在你這支手機上（App 的儲存空間，另在 App 自己的資料夾留一份備份），不會上傳。';
  const i2=GPRIVACY.findIndex(t=>/文字轉語音/.test(t));if(i2>=0)GPRIVACY[i2]='教練語音使用 iPhone 內建的文字轉語音功能。';
  const i3=GPRIVACY.findIndex(t=>/CDN/.test(t));if(i3>=0)GPRIVACY.splice(i3,1);
@@ -7140,7 +7140,7 @@ if(GAPP){GTL.msg='沒有收到動作感應資料：請允許本 App 使用「動
  {const _t=gameTiltOn;gameTiltOn=function(){GTL.unsupported=false;return _t.apply(this,arguments);};}
  addEventListener('keydown',()=>document.documentElement.classList.add('gm-hwkb'),{once:true});}
 /* 10. 關於頁版本 */
-{const _a=gameAboutEl;gameAboutEl=function(){const had=!!$('gmAbout');const el=_a();if(!had&&GAPP){const l=el.querySelector('.lede');if(l)l.textContent='App 版本 '+APP_VERSION+'（遊戲 v'+GAME_VERSION+'）　·　發行：星光工作室 Starlight Studio（個人開發者）';}return el;};}
+{const _a=gameAboutEl;gameAboutEl=function(){const had=!!$('gmAbout');const el=_a();if(!had&&GAPP){const l=el.querySelector('.lede');if(l){l.textContent='App 版本 '+APP_VERSION+'　·　發行：星光工作室 Starlight Studio（個人開發者）';const bd=gameEl('span','gm-build','內容版本 '+GAME_VERSION,l);bd.style.cssText='display:block;margin-top:2px;color:var(--muted);font-size:13px';}}return el;};}
 /* 9. 存檔備份：App 每次寫入 snowdojo.* 就鏡像到 Filesystem（DATA／snowdojo_save.json） */
 const GSAVE={t:0,n:0,last:null};
 function gameSaveMirror(){if(!GAPP||GLOAD.bad.length)return;clearTimeout(GSAVE.t);GSAVE.t=setTimeout(async()=>{const FS=gPlug('Filesystem');if(!FS)return;const keys={};
@@ -7584,6 +7584,8 @@ function g19Coach(f){const lv=L,c=sim;if(!lv||!lv.g19||lv.quiz)return;const st=l
 // after the warm-up the game opens LEVELS[0] (雪坡起步): go to the first basic level instead
 {const _tt=tutTick;tutTick=function(){const was=!!tut;const r=_tt.apply(this,arguments);if(was&&!tut)G19.tutDoneT=performance.now();return r;};}
 {const _ob=openBrief;openBrief=function(i){if(i===0&&G19.tutDoneT&&performance.now()-G19.tutDoneT<4000){G19.tutDoneT=0;const n=g19Next();if(n&&n.lv)i=LEVELS.indexOf(n.lv);}return _ob(i);};}
+// v25：暖身結束要開的下一關，在呼叫 openBrief 之前就決定好（上面的換關只改到內層，外層包裝的頂端標題仍是第 0 關「雪地 1 · 起步」）
+function gameTutNextIdx(){G19.tutDoneT=0;const n=g19Next();const i=n&&n.lv?LEVELS.indexOf(n.lv):-1;return i>=0?i:0;}
 {const _om=openMenu;openMenu=function(){g19Hide();const fe=$('g19Fuel');if(fe)fe.hidden=true;return _om.apply(this,arguments);};}
 {const _ga=gameGhostAllowed;gameGhostAllowed=function(lv){if(lv&&lv.g19)return false;return _ga(lv);};}
 {const _be=gameBriefExtras;gameBriefExtras=function(lv){const r=_be(lv);if(lv&&lv.g19){const td=$('gmTod');if(td)td.hidden=true;const nt=$('brNote');if(nt&&!lv.quiz)nt.textContent=G19_SUMMERTIP+(lv.key==='rain'?'　大燈：按 L（或右側「燈」鈕）切換 關／近光／遠光。':'');}return r;};}
@@ -7761,7 +7763,7 @@ function g20LimPlace(){const lim=$('gmLim'),gear=$('m9gear');if(!lim)return;cons
   if(state==='run'&&H.mu){const warn=g20SummerInWinter();H.mu.classList.toggle('g20-warn',warn);if(warn&&!/⚠/.test(H.mu.textContent))H.mu.textContent+=' ⚠';}
   g20LimPlace();}catch(e){}return r;};}
 /* ---------- r4：條款、隱私、授權 ---------- */
-GTERMS.push('本 App 為數位內容，一經下載即提供；依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，不適用七日解除權。退款依 App Store 規定處理，請透過 Apple「回報問題」申請。',
+GTERMS.push('本 App 可免費下載；「解鎖完整版」為一次性的 App 內購買（數位內容）。購買時會請你同意購買後立即提供；依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，經你事先同意後提供的數位內容不適用七日解除權。退款依 App Store 規定處理，請透過 Apple「回報問題」申請。',
  '發行：星光工作室 Starlight Studio（個人開發者）　·　客服信箱：'+CONTACT_EMAIL);
 {const add=['<b>動作感應</b>：只有在你開啟「傾斜轉向」時，才會讀取手機的傾斜角度來轉方向盤；只在裝置上即時處理，不儲存、不上傳。'];
  if(GAPP)add.push('<b>進度備份</b>：App 在自己的資料夾另存的進度檔，可能隨你的 iPhone／iCloud 裝置備份一起備份，由 Apple 處理，我們看不到。');
@@ -10288,7 +10290,8 @@ const UI23_SEC=['#tSnow','#bView','#bSound','#m9lvlName','#m9s','#m9rot','#hud .
 function ui23Mark(){for(const s of UI23_SEC)document.querySelectorAll(s).forEach(e=>e.classList.add('v23-sec'));}
 function ui23Wake(ms){const h=$('hud');if(!h)return;h.classList.remove('v23-calm');clearTimeout(UI23.calmT);UI23.calmT=setTimeout(()=>{if(state==='run'||state==='countdown')h.classList.add('v23-calm');},ms||4500);}
 function ui23CoachShow(){const c=$('coach');if(!c||c.hidden)return;c.classList.remove('v23-out');clearTimeout(UI23.coachT);
- const k=c.classList.contains('danger')?6500:c.classList.contains('warn')?5000:4000;UI23.coachT=setTimeout(()=>{if(!guide.demo)c.classList.add('v23-out');},k);}
+ let k=c.classList.contains('danger')?6500:c.classList.contains('warn')?5000:4000;if(I18N.on)k=Math.max(k,1500+c.textContent.length*75);   // v25：英文依字數給閱讀時間；暖身中不淡出
+ UI23.coachT=setTimeout(()=>{if(!guide.demo&&!tut)c.classList.add('v23-out');},k);}
 {const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{ui23Mark();ui23Wake(5000);ui23CoachShow();}catch(e){}return r;};}
 {const _rs=resume;resume=function(){const r=_rs.apply(this,arguments);try{ui23Wake(4000);ui23CoachShow();}catch(e){}return r;};}
 // 點畫面（不是方向盤／踏板）→ 次要元素與最近的教練提示再出現
@@ -11503,7 +11506,6 @@ const IAP={pid:'tw.starlight.japandrive.full',active:false,owned:false,price:nul
 const IAP_FREE=new Set(['rules','hwy','city','park','rain','start','okinawa','judge3']);   // 暖身（教學）不在 LEVELS 裡，本來就免費
 const IAP_BOOK_FREE=['靠左與右駕','右轉／左轉','止まれ與平交道','行人與自行車','酒駕與手機','高速公路與 ETC','事故處理流程'];
 {const j=GTERMS.findIndex(t=>/請勿在駕駛中操作本 App/.test(t));if(j>=0)GTERMS[j]='<b>請勿在駕駛中或行進中的車內操作本 App。</b>';}
-{const i=GTERMS.findIndex(t=>/一經下載即提供/.test(t));if(i>=0)GTERMS[i]='本 App 可免費下載；「解鎖完整版」為一次性的 App 內購買（數位內容）。購買時會請你同意購買後立即提供；依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，經你事先同意後提供的數位內容不適用七日解除權。退款依 App Store 規定處理，請透過 Apple「回報問題」申請。';}
 function iapPlugin(){if(IAP.plugin)return IAP.plugin;try{const cap=window.Capacitor;const P=cap&&((cap.Plugins&&cap.Plugins.NativePurchases)||(cap.isPluginAvailable&&cap.isPluginAvailable('NativePurchases')&&cap.registerPlugin&&cap.registerPlugin('NativePurchases')));IAP.plugin=P||null;}catch(e){IAP.plugin=null;}return IAP.plugin;}
 function iapCache(){try{const o=JSON.parse(localStorage.getItem('snowdojo.iap')||'null');return o&&typeof o==='object'?o:null;}catch(e){return null;}}
 function iapSave(owned,via){const o={owned:!!owned,at:new Date().toISOString(),via:via||''};try{localStorage.setItem('snowdojo.iap',JSON.stringify(o));}catch(e){}}
@@ -11520,16 +11522,22 @@ async function iapVerify(){const P=iapPlugin();if(!P||!P.getPurchases)return;try
   else IAP.emptyN++;}   // 空清單：不上鎖
  catch(e){__elog(e,'iap verify');}}   // 查不到（離線、StoreKit 錯誤）：沿用快取
 function iapRevoke(via){if(window.__IAP_TEST_UNLOCK)return;const was=IAP.owned;IAP.owned=false;iapSave(false,via);if(was)iapRefresh();}
-async function iapPrice(){const P=iapPlugin();if(!P||!P.getProducts)return;try{const r=await P.getProducts({productIdentifiers:[IAP.pid],productType:'inapp'});const p=(r&&r.products||[]).find(x=>x.identifier===IAP.pid);if(p&&p.priceString){IAP.price=p.priceString;IAP.pFail=false;clearTimeout(IAP.pT);if(IAP.msg===IAP_NOSTORE)IAP.msg='';iapSheetSync();}}catch(e){__elog(e,'iap price');}}
+async function iapPrice(){const P=iapPlugin();if(!P||!P.getProducts)return;try{const r=await P.getProducts({productIdentifiers:[IAP.pid],productType:'inapp'});const ps=(r&&r.products)||[];const p=ps.find(x=>x&&x.identifier===IAP.pid);if(p&&p.priceString){IAP.price=p.priceString;IAP.pFail=false;IAP.pEmpty=false;clearTimeout(IAP.pT);if(IAP_STALE.includes(IAP.msg))IAP.msg='';iapSheetSync();}
+  else{IAP.pEmpty=true;if(typeof __elog==='function')__elog('iap: product not returned ('+ps.length+')','iap price');}}   // 有回應但沒有這個商品（ASC 設定、商品還沒核准）：不是網路問題
+ catch(e){IAP.pEmpty=false;__elog(e,'iap price');}}
 const IAP_NOSTORE='暫時無法連上 App Store 取得價格。請確認網路連線後，點「重新整理」再試一次。';
-function iapPriceWatch(){clearTimeout(IAP.pT);if(IAP.owned||IAP.price)return;IAP.pT=setTimeout(()=>{if(IAP.owned||IAP.price)return;IAP.pFail=true;if(!IAP.msg)IAP.msg=IAP_NOSTORE;iapSheetSync();},window.__IAP_PRICE_MS||8000);}
-function iapPriceRetry(){IAP.pFail=false;if(IAP.msg===IAP_NOSTORE)IAP.msg='';iapSheetSync();iapPrice();iapPriceWatch();}
+const IAP_NOPROD='暫時無法從 App Store 取得商品資訊，請稍後再試。';
+const IAP_OFFLINE='目前沒有網路連線，連上網路後再試一次。';
+const IAP_RTIMEOUT='App Store 沒有回應，請稍後再試一次。';
+const IAP_STALE=[IAP_NOSTORE,IAP_NOPROD,IAP_OFFLINE,IAP_RTIMEOUT];   // 價格讀到後可以清掉的舊訊息
+function iapPriceWatch(){clearTimeout(IAP.pT);if(IAP.owned||IAP.price)return;IAP.pT=setTimeout(()=>{if(IAP.owned||IAP.price)return;IAP.pFail=true;if(!IAP.msg||IAP_STALE.includes(IAP.msg))IAP.msg=IAP.pEmpty?IAP_NOPROD:IAP_NOSTORE;iapSheetSync();},window.__IAP_PRICE_MS||8000);}
+function iapPriceRetry(){IAP.pFail=false;if(IAP_STALE.includes(IAP.msg))IAP.msg='';iapSheetSync();iapPrice();iapPriceWatch();}
 // 外掛的錯誤 → 給人看的說明（原始字串只進錯誤紀錄）
 function iapErrMsg(e,what){const m=String(e&&e.message||e||'');
- if(/cancel/i.test(m))return '已取消購買。';
+ if(/cancel/i.test(m))return what==='restore'?'已取消恢復購買。':'已取消購買。';
  if(/pending|deferred|ask to buy/i.test(m))return '等待核准中（例如家長的「購買前詢問」）。核准後會自動解鎖，不用再買一次。';
- if(navigator.onLine===false||/network|offline|internet|timed? ?out|connection/i.test(m))return '目前沒有網路連線，連上網路後再試一次。';
- if(/cannot find product|product.*(not found|unavailable|invalid)|invalid product|no product/i.test(m)){IAP.pFail=true;return IAP_NOSTORE;}
+ if(navigator.onLine===false||/network|offline|internet|timed? ?out|connection|cannot connect/i.test(m))return IAP_OFFLINE;
+ if(/cannot find product|product.*(not found|unavailable|invalid)|invalid product|no product/i.test(m)){IAP.pFail=true;IAP.pEmpty=true;return IAP_NOPROD;}
  if(/not allowed|cannot make payments|restricted|parental/i.test(m))return '這台裝置目前不能購買（可能開啟了「內容與隱私權限制」）。';
  return what==='restore'?'恢復購買沒有完成，請稍後再試一次。':'購買沒有完成，請稍後再試一次。';}
 function iapLocked(key){return IAP.active&&!IAP.owned&&!!key&&!IAP_FREE.has(key);}
@@ -11543,13 +11551,13 @@ function iapCounts(){const n=f=>LEVELS.filter(l=>!IAP_FREE.has(l.key)&&f(l)).len
 function iapSheetEl(){let el=$('iapSheet');if(el)return el;el=gameEl('div','overlay gm-book iap-ov',null,$('app'));el.id='iapSheet';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','iapT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">Full version</div><h2 class="title" id="iapT">解鎖完整版</h2></div><button class="btn" type="button" id="iapX">關閉</button></div>'+
   '<p class="lede iap-lead">暖身、基礎必練、雪坡起步、沖繩路線、一般駕駛題庫、號誌圖鑑、行前清單和大補帖 7 章都可以免費使用。解鎖後還有：</p><ul class="iap-inc" id="iapInc"></ul>'+
-  '<div class="iap-buy"><div class="iap-price" id="iapPrice"></div><p class="fine iap-consent" id="iapConsent">「解鎖完整版」是數位內容，購買完成後立即提供。點「購買」即表示你同意立即提供，並了解依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，購買後不適用七日解除權。退款請向 Apple 申請。</p><button class="btn primary" type="button" id="iapBuy" aria-describedby="iapConsent">購買</button><button class="btn" type="button" id="iapRestore">恢復購買</button><button class="btn iap-retry" type="button" id="iapRetry" hidden>重新整理</button></div>'+
-  '<p class="iap-st" id="iapSt" role="status" aria-live="polite"></p><p class="fine iap-note">一次購買，永久使用，之後的更新也包含在內。付款由 Apple 處理；同一個 Apple ID 的其他裝置可用「恢復購買」解鎖。</p></div>';
+  '<div class="iap-buy"><div class="iap-price" id="iapPrice"></div><p class="iap-st" id="iapSt" role="status" aria-live="polite"></p><p class="fine iap-consent" id="iapConsent">「解鎖完整版」是數位內容，購買完成後立即提供。點「購買」即表示你同意立即提供，並了解依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，購買後不適用七日解除權。退款請向 Apple 申請。</p><button class="btn primary" type="button" id="iapBuy" aria-describedby="iapConsent">購買</button><button class="btn" type="button" id="iapRestore">恢復購買</button><button class="btn iap-retry" type="button" id="iapRetry" hidden>重新整理</button></div>'+
+  '<p class="fine iap-note">一次購買，永久使用，之後的更新也包含在內。付款由 Apple 處理；同一個 Apple ID 的其他裝置可用「恢復購買」解鎖。</p></div>';
  $('iapX').addEventListener('click',iapClose);$('iapBuy').addEventListener('click',iapBuy);$('iapRestore').addEventListener('click',iapRestore);$('iapRetry').addEventListener('click',iapPriceRetry);
  el.addEventListener('click',e=>{if(e.target===el)iapClose();});try{ui22Deco();}catch(e){}return el;}
 function iapSheetSync(){const el=$('iapSheet');if(!el)return;const C=iapCounts();const inc=$('iapInc');inc.textContent='';
  for(const t of[(C.snow)+' 個雪地關卡（ABS、鏡面冰、甩尾、黑冰橋、大雪…）',C.trip+' 條熱門路線（北海道、長野、岐阜、九州…）','無限雪路、打滑練習場、自由練習',C.quiz+' 套題庫（冬季、交通規則）','大補帖全部 '+BOOK.length+' 章（多 '+C.book+' 章）','兩種「行前練習完成證明」'])gameEl('li','',t,inc);
- const pf=IAP.pFail&&!IAP.price&&!IAP.owned;$('iapPrice').textContent=IAP.owned?'已解鎖':(IAP.price||(pf?'目前無法連線到 App Store':'價格讀取中'));const b=$('iapBuy');b.textContent=IAP.owned?'已購買':IAP.busy?'處理中…':(IAP.price?'購買 '+IAP.price:'購買');b.disabled=IAP.owned||IAP.busy||!IAP.price;$('iapRestore').disabled=IAP.busy;$('iapRetry').hidden=!pf;$('iapSt').textContent=IAP.msg||'';$('iapSheet').classList.toggle('iap-pfail',pf);}
+ const pf=IAP.pFail&&!IAP.price&&!IAP.owned;$('iapPrice').textContent=IAP.owned?'已解鎖':(IAP.price||(pf?(IAP.pEmpty?'暫時無法取得價格':'目前無法連線到 App Store'):'價格讀取中'));const b=$('iapBuy');b.textContent=IAP.owned?'已購買':IAP.busy?'處理中…':(IAP.price?'購買 '+IAP.price:'購買');b.disabled=IAP.owned||IAP.busy||!IAP.price;b.setAttribute('aria-disabled',String(b.disabled));$('iapRestore').setAttribute('aria-disabled',String(IAP.busy));$('iapRestore').disabled=IAP.busy;$('iapRetry').hidden=!pf;$('iapSt').textContent=IAP.msg||'';$('iapSheet').classList.toggle('iap-pfail',pf);}
 const IAPB={back:null,ov:[],want:null};
 function iapOpen(want){const el=iapSheetEl();if(state==='run')pause();IAPB.want=Number.isInteger(want)?want:null;IAPB.back=['menu','brief','result','pause','demoEnd'].filter(o=>$(o)&&!$(o).hidden);for(const o of IAPB.back)$(o).hidden=true;
  IAPB.ov=[];for(const id of['gmCert','gmBook','gmSigns','v24Routes','v24Story','v24Badges'])if($(id)&&!$(id).hidden){$(id).hidden=true;IAPB.ov.push(id);}
@@ -11565,23 +11573,37 @@ async function iapBuy(){const P=iapPlugin();if(IAP.busy||IAP.owned)return;if(!P)
  catch(e){IAP.busy=false;IAP.msg=iapErrMsg(e,'buy');if(!/cancel|pending|deferred/i.test(String(e&&e.message||e)))__elog(e,'iap buy');
   iapSheetSync();}}
 async function iapRestore(){const P=iapPlugin();if(IAP.busy)return;if(!P){IAP.msg='這個版本無法恢復購買，請更新 App 後再試。';iapSheetSync();return;}IAP.busy=true;IAP.msg='正在向 App Store 查詢…';iapSheetSync();iapAboutSync();
- try{if(P.restorePurchases)await P.restorePurchases();const r=await P.getPurchases({productType:'inapp',onlyCurrentEntitlements:true});IAP.busy=false;
-  if((r&&r.purchases||[]).some(t=>t&&t.productIdentifier===IAP.pid&&!t.revocationDate)){const was=IAP.owned;iapGrant('restore',was);IAP.msg=was?'已確認：完整版已解鎖。':'已恢復購買。';}
-  else IAP.msg='這個 Apple ID 沒有找到「解鎖完整版」的購買紀錄。';}
- catch(e){IAP.busy=false;IAP.msg=iapErrMsg(e,'restore');__elog(e,'iap restore');}
- iapSheetSync();iapAboutSync();}
+ const tk=IAP.rTk=(IAP.rTk||0)+1;   // 看門狗：App Store 一直沒回應時，按鈕恢復可用（原本的請求不取消，晚到的結果只用來解鎖）
+ const wd=setTimeout(()=>{if(IAP.rTk!==tk)return;IAP.rTk++;IAP.busy=false;IAP.msg=IAP_RTIMEOUT;__elog('iap restore timeout','iap restore');iapSheetSync();iapAboutSync();},window.__IAP_RESTORE_MS||30000);
+ try{if(P.restorePurchases)await P.restorePurchases();const r=await P.getPurchases({productType:'inapp',onlyCurrentEntitlements:true});clearTimeout(wd);const late=IAP.rTk!==tk;if(!late)IAP.busy=false;
+  if((r&&r.purchases||[]).some(t=>t&&t.productIdentifier===IAP.pid&&!t.revocationDate)){const was=IAP.owned;iapGrant('restore',was);if(!late)IAP.msg=was?'已確認：完整版已解鎖。':'已恢復購買。';}
+  else if(!late)IAP.msg='這個 Apple ID 沒有找到「解鎖完整版」的購買紀錄。';}
+ catch(e){clearTimeout(wd);if(IAP.rTk===tk){IAP.busy=false;IAP.msg=iapErrMsg(e,'restore');}if(!/cancel/i.test(String(e&&e.message||e)))__elog(e,'iap restore');}
+ if(IAP.rTk===tk)IAP.rTk++;iapSheetSync();iapAboutSync();}
 /* ---------- 鎖：關卡卡片、路線卡、題庫、證書、大補帖 ---------- */
 function iapRefresh(){try{document.querySelectorAll('.iap-lk').forEach(x=>x.remove());document.querySelectorAll('.iap-locked').forEach(x=>x.classList.remove('iap-locked'));
+ document.querySelectorAll('.gm-certcard[data-iap0]').forEach(b=>{b.children[0].textContent=b.dataset.iap0;b.children[1].textContent=b.dataset.iap1;delete b.dataset.iap0;delete b.dataset.iap1;b.removeAttribute('aria-label');});
  if(IAP.active&&!IAP.owned){const byName=n=>LEVELS.find(l=>l.name===n);
   const mark=(b,lv)=>{if(!lv||!iapLocked(lv.key)||b.querySelector('.iap-lk'))return;b.classList.add('iap-locked');const i=gameEl('span','iap-lk','',b);i.setAttribute('aria-label','需要解鎖完整版');i.title='需要解鎖完整版';};
   document.querySelectorAll('#levels .lv, #gmQuizHost .lv').forEach(b=>mark(b,byName(b.children[1]&&gameTxt(b.children[1]))));
   document.querySelectorAll('#gmHome .gm-hcard').forEach(b=>{const t=b.querySelector('b');mark(b,t&&byName(gameTxt(t)));});
   document.querySelectorAll('.g19-qlinks .g19-qbtns .btn').forEach(b=>mark(b,LEVELS.find(l=>l.quiz&&gameTxt(b).indexOf(l.name)===0)));
-  document.querySelectorAll('#gmHome .gm-certcard').forEach(b=>{if(!b.querySelector('.iap-lk')){b.classList.add('iap-locked');gameEl('span','iap-lk','',b);}});
+  document.querySelectorAll('#gmHome .gm-certcard, #gmHomeX .gm-certcard').forEach(b=>{if(!b.querySelector('.iap-lk')){b.classList.add('iap-locked');gameEl('span','iap-lk','',b);}
+   if(!b.dataset.iap0&&b.children.length>=2){const t0=gameTxt(b.children[0]),t1=gameTxt(b.children[1]);b.dataset.iap0=t0;b.dataset.iap1=t1;   // 證書屬於完整版：不顯示「已解鎖」
+    b.children[0].textContent=t0.replace(/ · 已解鎖$/,'')+' · 完整版';if(t1==='領取練習完成證明')b.children[1].textContent='解鎖完整版即可領取';}});
   document.querySelectorAll('#v24Routes .u24-rc').forEach(d=>{const lv=LEVELS.find(l=>l.key===d.dataset.key);const g=d.querySelector('.u24-rgo');if(g)mark(g,lv);});}
  const bk=$('gmBook');if(bk&&bk.hidden&&!(IAPB.ov||[]).includes('gmBook'))bk.remove();else if(bk&&bk.hidden&&IAP.owned)bk.remove();iapAboutSync();iapSheetSync();}catch(e){__elog(e,'iap refresh');}}
 {const _ob=openBrief;openBrief=function(i){if(iapLvLocked(i)){iapOpen(i);return;}return _ob.apply(this,arguments);};}
 {const _sr=startRun;startRun=function(){if(iapLvLocked(levelIdx)&&!tut){iapOpen(levelIdx);return;}return _sr.apply(this,arguments);};}
+// 結果頁：下一關要完整版 → 按鈕標鎖頭和「完整版」；「先跳過這關」改到下一個免費項目（沒有就不顯示），不會直接跳到付費頁
+function iapNextFix(res){const nb=$('rsNext');if(!nb)return;nb.classList.remove('iap-locked');nb.querySelectorAll('.iap-lk').forEach(x=>x.remove());nb.removeAttribute('aria-label');
+ if(nb.hidden||!nb.dataset.next||!IAP.active||IAP.owned)return;const nx=LEVELS.find(l=>l.key===nb.dataset.next);if(!nx||!iapLocked(nx.key))return;
+ if(res&&res.grade!=='X'){nb.textContent='下一關（完整版）';nb.setAttribute('aria-label','下一關（完整版）：'+nx.name);nb.classList.add('iap-locked');const i=gameEl('span','iap-lk','',null);i.setAttribute('aria-hidden','true');nb.prepend(i);return;}
+ const cur=LEVELS[levelIdx]&&LEVELS[levelIdx].key,flat=[].concat(...Object.values(gameSeq())).filter(k=>k!=='warm'&&LEVELS.some(l=>l.key===k)),at=flat.indexOf(cur);
+ const after=flat.slice(at+1).filter(k=>!iapLocked(k)),before=flat.slice(0,Math.max(at,0)).filter(k=>!iapLocked(k));
+ const k=after.find(k=>!gameIsDone(k))||before.find(k=>!gameIsDone(k))||after[0]||null,to=k&&LEVELS.find(l=>l.key===k);
+ if(!to){nb.hidden=true;nb.dataset.next='';return;}nb.dataset.next=k;nb.textContent='先跳過這關';nb.setAttribute('aria-label','先跳過，改練：'+to.name);}
+{const _fi=finish;finish=function(res){const r=_fi.apply(this,arguments);try{iapNextFix(res);}catch(e){__elog(e,'iap next');}return r;};}
 {const _co=gameCertOpen;gameCertOpen=function(){if(IAP.active&&!IAP.owned){iapOpen();return;}return _co.apply(this,arguments);};}
 {const _rl=renderLevels;renderLevels=function(){const r=_rl.apply(this,arguments);iapRefresh();return r;};}
 {const _ms=gameMenuSync;gameMenuSync=function(){const r=_ms.apply(this,arguments);iapRefresh();return r;};}
@@ -11609,6 +11631,12 @@ gameCss('.iap-lk{display:inline-block;width:14px;height:14px;flex:none;vertical-
  '@media (orientation:landscape) and (max-height:560px){.iap-inc{grid-template-columns:1fr 1fr}.iap-inc li{font-size:14px;padding:8px 10px 8px 34px}.iap-buy{grid-template-columns:auto 1fr 1fr;align-items:center}.iap-price{font-size:20px}.iap-ov .iap-lead{font-size:14px}}'+
  '.iap-buy .iap-consent{margin:0;font-size:12px;line-height:1.35;text-align:center;color:var(--u-dim,#b8c6d2)}@media (orientation:landscape) and (max-height:560px){.iap-buy .iap-consent{grid-column:1/-1;order:-1;font-size:11.5px}}.iap-buy-x{display:none}.iap-price{font:800 26px/1.2 var(--num,inherit);text-align:center}.iap-buy .btn{min-height:52px;font-size:17px}.iap-st{margin:0;min-height:1.4em;text-align:center;font-size:14px;color:#ffd9a8}.iap-note{text-align:center}'+
  '.iap-buy .iap-retry{grid-column:1/-1}.iap-pfail .iap-price{font-size:18px;color:#ffd9a8}'+
+ '.iap-buy .iap-st:empty{display:none}.iap-buy .iap-st{padding:6px 10px;border-radius:10px;background:rgba(255,217,168,.12);border:1px solid rgba(255,217,168,.35);font-weight:700;line-height:1.4}'+
+ '.iap-buy .btn:disabled,.iap-buy .btn[aria-disabled="true"]{opacity:.45;filter:grayscale(1);cursor:default;box-shadow:none}'+
+ '#iapSheet .iap-buy .iap-consent{font-size:13px!important;line-height:1.35}'+
+ '@media (orientation:landscape) and (max-height:560px){.iap-ov>.sheet{max-width:min(720px,100%)}.iap-buy .iap-st{grid-column:1/-1;order:-2;font-size:13px;padding:4px 8px}.iap-buy{gap:6px;padding-top:6px}.iap-buy .btn{min-height:44px}.iap-pfail .iap-buy{grid-template-columns:auto 1fr 1fr 1fr}.iap-pfail .iap-buy .iap-retry{grid-column:auto}.iap-pfail .iap-price{max-width:8.5em;font-size:15px;line-height:1.25}#iapSheet.iap-pfail .iap-consent{display:none}}'+
+ '@media (orientation:portrait) and (max-height:760px){.iap-buy{grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}.iap-buy>.iap-price,.iap-buy>.iap-st,.iap-buy>.iap-consent,.iap-buy>.iap-retry{grid-column:1/-1}.iap-price{font-size:20px}.iap-pfail .iap-price{font-size:16px}#iapSheet .iap-buy .btn{min-height:46px;font-size:15px;padding-left:6px;padding-right:6px;line-height:1.2}#iapSheet.iap-pfail .iap-consent{display:none}.iap-buy .iap-consent{font-size:11px;line-height:1.3}.iap-buy .iap-st{font-size:13px;padding:4px 8px}.iap-ov .iap-lead{font-size:14px;margin-bottom:8px}.iap-inc{gap:6px}.iap-inc li{padding:7px 10px 7px 32px;font-size:14px}.iap-inc li::before{left:12px;top:12px;width:8px;height:8px}}'+
+ '#rsNext.iap-locked>.iap-lk{color:currentColor;margin:0 6px 0 0}.gm-certcard.iap-locked{position:relative}.gm-certcard.iap-locked>small{padding-right:22px}.gm-certcard.iap-locked>.iap-lk{position:absolute;top:10px;right:10px;margin:0;width:16px;height:16px}'+
  '.iap-about .actions{gap:8px}.iap-about .btn{min-height:44px}.iap-astat{margin:0 0 8px;font-weight:700}'+
  '.iap-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 24px);transform:translateX(-50%);z-index:30000;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;background:#ffd100;color:#111;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.4);transition:opacity .5s;pointer-events:none}.iap-toast.out{opacity:0}');
 {const _gb=gameBoot;gameBoot=function(){iapInit();const r=_gb.apply(this,arguments);try{iapRefresh();Object.assign(window.__dojo,{IAP,iapOpen,iapClose,iapLocked,iapRefresh,iapVerify,iapGrant,iapRevoke,iapPriceRetry,iapErrMsg,IAP_FREE,IAP_BOOK_FREE});}catch(e){__elog(e,'iap boot');}return r;};}
@@ -13143,7 +13171,6 @@ const I18N_EN=Object.assign({
 "聲音：開":"Sound: on",
 "聲音：關":"Sound: off",
 "畫面卡卡的？點黃色的「⋯」可以打開省電模式":"Laggy? Tap the yellow “⋯” to turn on Power saver.",
-"本 App 為數位內容，一經下載即提供；依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，不適用七日解除權。退款依 App Store 規定處理，請透過 Apple「回報問題」申請。":"This app is digital content, delivered as soon as it is downloaded. Under Article 2, Subparagraph 5 of Taiwan's Guidelines on Reasonable Exceptions to the Right of Rescission in Distance Sales (《通訊交易解除權合理例外情事適用準則》), the 7-day cancellation right does not apply. Refunds are handled under App Store policy; please request one through Apple's “Report a Problem.”",
 "發行：星光工作室 Starlight Studio（個人開發者）　·　客服信箱：":"Publisher: Starlight Studio (independent developer) · Support email:",
 "發行：星光工作室 Starlight Studio（個人開發者）　·　客服信箱：{0}":"Publisher: Starlight Studio (independent developer) · Support email: {0}",
 "動作感應":"Motion sensing",
@@ -13344,17 +13371,17 @@ const I18N_EN=Object.assign({
 "完成。":"Done.",
 "沒有辦法儲存或分享：":"Couldn't save or share: ",
 "沒有辦法儲存或分享：{0}":"Couldn't save or share: {0}",
-"完整版：<a href=\"{0}":"Full version: <a href=\"{0}",
-"完整版：<a href=\"":"Full version: <a href=\"",
-"完整版：<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">{1}</a>":"Full version: <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">{1}</a>",
+"完整隱私權政策：<a href=\"{0}":"Full privacy policy: <a href=\"{0}",
+"完整隱私權政策：<a href=\"":"Full privacy policy: <a href=\"",
+"完整隱私權政策：<a href=\"{0}\" target=\"_blank\" rel=\"noopener\">{1}</a>":"Full privacy policy: <a href=\"{0}\" target=\"_blank\" rel=\"noopener\">{1}</a>",
+"沒有辦法儲存或分享，請再試一次。":"Couldn't save or share. Please try again.",
 "設定、成績與練習進度只存在你這支手機上（App 的儲存空間，另在 App 自己的資料夾留一份備份），不會上傳。":"Settings, scores, and practice progress are stored only on this phone (in the app's storage, with a backup copy in the app's own folder) and are never uploaded.",
 "教練語音使用 iPhone 內建的文字轉語音功能。":"The coach voice uses the iPhone's built-in text-to-speech.",
 "刪除 App 就會一併刪除這些資料。":"Deleting the app deletes this data as well.",
 "沒有收到動作感應資料：請允許本 App 使用「動作與方向」；若之前按了不允許，可刪除後重新安裝 App 再試。":"No motion data received. Please allow this app to use \"Motion & Orientation.\" If you previously tapped Don't Allow, delete and reinstall the app, then try again.",
 "App 版本":"App version",
-"App 版本 {0}（遊戲 v{1}）　·　發行：星光工作室 Starlight Studio（個人開發者）":"App version {0} (game v{1}) · Publisher: Starlight Studio (independent developer)",
-"（遊戲 v":" (game v",
-"）　·　發行：星光工作室 Starlight Studio（個人開發者）":") · Publisher: Starlight Studio (independent developer)",
+"App 版本 {0}　·　發行：星光工作室 Starlight Studio（個人開發者）":"App version {0} · Publisher: Starlight Studio (independent developer)",
+"內容版本 {0}":"Content version {0}",
 "準備場景…":"Preparing scene…",
 "準備中…":"Preparing…",
 "本 App 不是駕駛訓練課程或資格認證，不能取代實地的駕駛講習。":"This app is not a driver training course or certification and cannot replace hands-on driving lessons.",
@@ -13433,6 +13460,14 @@ const I18N_EN=Object.assign({
 "這台裝置目前不能購買（可能開啟了「內容與隱私權限制」）。":"Purchases aren't allowed on this device right now (Screen Time content restrictions may be on).",
 "購買沒有完成，請稍後再試一次。":"The purchase didn't go through. Please try again later.",
 "恢復購買沒有完成，請稍後再試一次。":"Restore didn't finish. Please try again later.",
+"暫時無法從 App Store 取得商品資訊，請稍後再試。":"Couldn't load product info from the App Store. Please try again later.",
+"暫時無法取得價格":"Price unavailable",
+"App Store 沒有回應，請稍後再試一次。":"The App Store isn't responding. Please try again later.",
+"已取消恢復購買。":"Restore canceled.",
+"下一關（完整版）":"Next level (Full Version)",
+"下一關（完整版）：{0}":"Next level (Full Version): {0}",
+"先跳過，改練：{0}":"Skip for now, try: {0}",
+"解鎖完整版即可領取":"Unlock Full Version to claim",
 "遊戲分級：普遍級":"Taiwan game rating: General audience",
 "<b>請勿在駕駛中或行進中的車內操作本 App。</b>":"<b>Do not use this app while driving or in a moving vehicle.</b>",
 "請勿在駕駛中或行進中的車內操作本 App。":"Do not use this app while driving or in a moving vehicle.",
@@ -14760,6 +14795,12 @@ const I18N_EN=Object.assign({
 "冬天有雪":"Winter snow",
 "其他季節":"No snow",
 "基礎必練 · 第一步":"Basics · Step 1",
+"第一步":"Step 1",
+"第一步（{0}/{1}）":"Step 1 ({0}/{1})",
+"出發前必練 · 第一步（{0}/{1}）":"Pre-trip basics · Step 1 ({0}/{1})",
+"基礎必練 · 第一步（{0}/{1}）":"Basics · Step 1 ({0}/{1})",
+"地吹雪":"Ground blizzard (地吹雪)",
+"矢羽根":"Arrow markers (矢羽根)",
 "下一步":"Next",
 "{0} · 下一步{1}":"{0} · Next {1}",
 "（已完成":"(done",
@@ -15161,6 +15202,116 @@ const I18N_EN=Object.assign({
 "V（停住後按一下）":"V (press it when stopped)",
 "跟車至少 2 秒，建議 3 秒（下雨再多 1 秒）：前車過路標後至少數到 2 你才經過。":"Keep at least 2 seconds behind, 3 recommended (add 1 more in rain): after the car ahead passes a sign, count to at least 2 before you pass it."
 },(window.I18N_EN&&typeof window.I18N_EN==='object')?window.I18N_EN:{});
+/* v25：手機教練提示的英文短版（key＝中文原文，觸控版文字；{0} 是數字）。完整句子仍在暫停頁「最近的教練提示」。沒有短版就用 I18N_EN 的完整翻譯 */
+const I18N_EN_COACH={
+"「冬用タイヤ規制」：要雪胎才能走（取車時確認）。若看到「チェーン規制」，雪胎也要加裝雪鏈":"Winter tires required (冬用タイヤ規制); チェーン規制 means chains too",
+"「冬用タイヤ規制」：這一段要雪胎才能走（取車時確認）":"Winter tires required on this stretch (冬用タイヤ規制)",
+"上沖繩自動車道：ETC 車道時速 20 以下，看到柵欄打開才通過":"Okinawa Expressway: ETC lane under 20 km/h; wait for the gate to open",
+"上路了：日本靠左！右轉出來後要開在中央線「左邊」的車道（台灣的習慣會想開到右邊）":"On the road: Japan keeps left! After the turn, stay LEFT of the center line",
+"下交流道了：一般道路靠左行駛（中央線左邊）。市區有「止まれ」和平交道，都要完全停車":"Off the expressway: keep left. Stop fully at STOP signs and rail crossings",
+"下交流道後先有一段山路才進市區：彎多、背陰處結冰，彎前直線就減速。進市區後一般道路兩車道，路口停止線前常有鏡面冰。正前方看得到淺間山":"Mountain road, then town: slow before curves; glare ice at stop lines",
+"下交流道：ETC 柵欄 20 以下；之後是下坡山路，先換 B 檔":"Exit: ETC gate under 20 km/h, then a downhill road. Shift to B",
+"下坡＋連續彎、背陰處結冰：彎前直線就減速，用 B 檔拖住速度":"Downhill curves, ice in the shade: slow on the straights, use B",
+"不要停在軌道上！前面塞車時，確認對面有空間再過平交道":"Never stop on the tracks! Cross only if there's room on the far side",
+"休息區停車場：慢慢開，停進左側的停車格（藍色 P 旁邊）":"Parking area: drive slowly and park on the left, by the blue P",
+"停好了！第 4 步：排 D 開到出口，停在精算機旁繳費":"Parked! Step 4: shift to D, drive to the exit, and pay at the machine",
+"出隧道：光線突然變亮、路面突然變成冰雪。出口前就減速，出口附近不要急煞、不要急打方向":"Tunnel exit: sudden glare and ice. Slow before the exit; no hard braking",
+"前方 ETC 車道：時速 20 以下慢慢過；柵欄沒開就停住，不要倒車":"ETC lane ahead: under 20 km/h. If the gate stays shut, stop; don't reverse",
+"前方下交流道（湯布院 IC）：匝道右彎先減速，ETC 柵欄 20 以下":"Yufuin IC exit ahead: slow for the right-hand ramp; ETC gate under 20",
+"前方地吹雪區段：能見度會突然變差，降到 30 以下":"Ground blizzard ahead: visibility can vanish. Slow to under 30 km/h",
+"前方左側是停車場：提早減速、慢慢開進去。要過夜就停平地、排 P 檔，手煞車照店員教的方式處理（寒冷地通常不拉，改用輪擋）":"Parking lot ahead on the left: slow early and pull in slowly",
+"前方許田 IC：沖繩自動車道到這裡結束，前方是料金所，提早減速":"Kyoda IC: the expressway ends at the toll booth ahead. Slow down early",
+"前方連續彎：彎前直線就減速，彎裡不煞車":"Curves ahead: slow on the straight, no braking mid-curve",
+"前方長直線下坡：坡頂前換 B 檔，坡底背陰處結冰":"Long downhill ahead: shift to B before the crest. Ice at the bottom",
+"加速車道上把速度加到 70～80，看右後照鏡、打方向燈，找空檔匯入":"Merge lane: speed up to 70–80, check right mirror, signal, merge",
+"加速車道：看右後照鏡、打右方向燈，加速到和主線車流差不多（時速 70–80）再併入。不要在加速車道停下":"Merge lane: right mirror, signal, match traffic (70–80). Don't stop",
+"北海道的國道：單向一車道、路面壓雪。冬天下午 4 點左右就天黑，提早開大燈":"Hokkaido route: one lane each way, packed snow. Dark by 4 PM; lights on",
+"右轉出加油站後：開在中央線「左邊」的車道（最容易開錯邊的時候）":"Turning right out of the station: stay LEFT of the center line",
+"右轉要等對向直行車過完；日本的右轉＝台灣的左轉":"Turning right: wait for all oncoming straight traffic to clear",
+"右轉要等對向直行車過完；日本的右轉＝台灣的左轉。":"Turning right: wait for all oncoming straight traffic to clear.",
+"名古屋出發時路面還是乾的；往北進山區會開始下雪。照電光看板的「速度規制」開":"Dry roads from Nagoya; snow in the mountains. Obey the posted limits",
+"國道 36 號：單向兩車道、路面壓雪。這一帶常有エゾシカ，看到「動物注意」就放慢":"Route 36: packed snow. Deer are common; slow at deer-crossing signs",
+"國道 58 號接 449 號，沿本部半島海邊：速限 50。路邊常有觀光租車臨停（車牌「わ」「れ」），經過時放慢、留側向距離":"Coast road, limit 50: rental cars stop at the roadside. Slow, give room",
+"地吹雪：強風捲起地上的雪，能見度突然變差。降到 30 以下，盯著上方的紅白箭頭（矢羽根），不要停在車道上":"Ground blizzard: under 30 km/h, follow the red-white arrows, don't stop",
+"夜間：大面積再結凍，濕路面變成黑冰；視線也差。":"Night: wet roads refreeze into black ice, and it's hard to see.",
+"夜間：山路沒有路燈、彎道多；溫泉街行人多，穿深色衣服很難看到。":"Night: dark, twisty mountain roads; watch for walkers in town.",
+"夜間：郊外路燈少，行人和自行車不容易看到；不要跟著前車的尾燈開太快。":"Night: few streetlights. Watch for walkers and bikes; don't speed up.",
+"左轉前看左後方（後照鏡＋轉頭），讓自行車先直行過去":"Before turning left, check left rear (mirror + head) for bikes",
+"左轉前看左後方（後照鏡＋轉頭），讓自行車先直行過去。":"Before turning left, check left rear (mirror + head) for bikes.",
+"市區路口停止線前是鏡面冰：等紅燈的車後面最容易追撞，提早、輕輕地煞":"Glare ice at city stop lines: brake early and gently behind cars",
+"市區路口被車輪磨成鏡面冰（ツルツル路面）：等紅燈的車後面最容易追撞，提早、輕輕地煞":"Glare ice at city stop lines: brake early and gently behind cars",
+"平交道前一定要完全停車，看、聽左右確認再過":"Stop fully before a rail crossing; look and listen both ways",
+"平交道前一定要完全停車，警報響了就不能進去，也不能停在軌道上。":"Stop fully at rail crossings. Never enter on alarm or stop on tracks.",
+"教練示範：放開油門和煞車 → 方向盤朝車尾甩的方向帶 → 車身回正時方向盤跟著回正。換你試試。":"Coach: release pedals, steer into the slide, straighten. Your turn.",
+"日本停車場多半車頭朝外：先往前開過停車格，停住後排 R 倒進來":"Japanese lots park nose-out: pull past the space, stop, back in with R",
+"日本靠左行駛，右邊是對向車道。超車需要的距離比想像中長，看得到對向來車、或中央線是黃色實線時就不要超車。":"Oncoming lane on the right. No passing near traffic or on a yellow line.",
+"日本靠左行駛，右邊是對向車道。雪地超車需要的距離很長，看得到對向來車就不要超車。":"Right side is oncoming. Don't pass on snow if a car is coming.",
+"日本靠左行駛：開在中央線左邊。這條路上有「止まれ」和平交道":"Japan drives on the left. Watch for STOP signs and rail crossings",
+"晚上又下雨：先開大燈（右側「燈」鈕）":"Night and rain: turn on your headlights (\"Lights\" button)",
+"止まれ要停到底，輪胎完全不動，左右確認再走。":"At STOP (止まれ), stop until the wheels are still, look both ways, go.",
+"沖繩一樣靠左行駛。市區速限 40；路口右轉要先讓對向直行車過完":"Okinawa keeps left too. City limit 40; yield to oncoming on right turns",
+"清晨：太陽低、光線斜，慢跑和散步的人不容易看到；沒有結冰問題。":"Dawn: low sun makes joggers and walkers hard to see. No ice.",
+"清晨：山谷容易起霧（盆地的朝霧），能見度低；開頭燈、放慢。":"Dawn: valley fog and low visibility. Headlights on, slow down.",
+"清晨：橋面、濕路和背陰處結成黑冰；壓雪變硬、更滑。":"Dawn: black ice on bridges, wet and shady spots; snow is slicker.",
+"溫泉街：觀光客多、會突然穿越馬路。速限 30，斑馬線有人就停車":"Hot-spring town: tourists cross suddenly. Limit 30; stop at crosswalks",
+"白天：晴朗乾燥。紅葉季節觀光車多、路邊臨停多，彎道後可能有停著的車。":"Day: clear and dry. Watch for cars parked just past curves.",
+"白天：陽光強、路面乾燥。午後常有短暫陣雨，路面會突然變濕、變滑。":"Day: dry and sunny, but a sudden shower can make it slippery.",
+"看到前車煞車燈亮，就先鬆油門，不要等到很近才踩煞車。":"Brake lights ahead? Ease off now; don't wait until you're close.",
+"第 2 步：開到停車場入口，停在發券機旁取票":"Step 2: drive to the lot entrance and take a ticket at the machine",
+"第 3 步：照箭頭開到亮起的 5 號車位：先開過一點、停住，排 R 倒進去":"Step 3: follow arrows to lit space 5, pull past, stop, back in with R",
+"緊急閃避：時速 30 左右直線開，前方會突然出現三角錐":"Emergency swerve: drive straight at ~30 km/h; cones will pop up",
+"繞圈：沿著冰盤上的三角錐慢慢繞，逐漸加速，感受推頭和甩尾":"Circles: lap the cones slowly, then faster. Feel the car slide",
+"觀光區：行人多，斑馬線有人就停車。前方左側是觀光停車場":"Tourist area: stop for people at crosswalks. Parking ahead on the left",
+"警報響、柵欄下降時進入平交道":"Entered the crossing with the alarm on and the gate coming down",
+"警報響了就不能進去！停在停止線前，等火車過、柵欄完全升起":"Alarm on: don't enter! Wait at the line until the gate is fully up",
+"警報響著：在停止線前等，火車過了、柵欄升起再走":"Alarm on: wait at the line; go once the train passes and the gate rises",
+"跟車至少 2 秒，建議 3 秒（下雨再多 1 秒）：前車經過路標後，至少數到 2 你才經過。":"Keep 2+ seconds behind (3 is better, +1 in rain).",
+"路上有猴子：減速，等牠自己走開，不要下車、不要餵":"Monkeys on the road: slow down and wait. Don't get out or feed them",
+"路中間站著カモシカ：牠常常停住不動，停車等牠走開":"A serow is standing in the road: stop and wait for it to move",
+"路標「キツネ注意」：北海道的狐狸常衝出來，放慢、別急轉方向盤":"Sign: キツネ注意 (Foxes). They dart out: slow down, don't swerve",
+"路標「動物注意」：エゾシカ出沒，放慢、看兩側":"Sign: 動物注意 (Deer). Slow down and watch both sides",
+"路標「動物注意」：エゾシカ常出沒，放慢速度、看兩側":"Sign: 動物注意 (Deer). Slow down and watch both sides",
+"路標「橋の上凍結注意」：現在就開始減速，上橋前降到 25":"Sign: 橋の上凍結注意 (Icy bridge). Slow to 25 before the bridge",
+"車子往右偏時，鬆油門、方向盤小幅修正回左側車道。":"Drifting right? Ease off and steer gently back to the left lane.",
+"車子打滑往右偏時，鬆油門、方向盤小幅修正回左側車道。":"Sliding right? Ease off and steer gently back to the left lane.",
+"連續彎＋上坡：彎前直線減速、彎裡不煞車。紅葉季節常有臨停拍照的車，背陰處的落葉濕滑":"Uphill curves: slow on the straights; watch for parked cars, wet leaves",
+"進札幌市區：一般道路靠左行駛；「止まれ」路口和平交道都要完全停車":"Into Sapporo: keep left; stop fully at STOP signs and rail crossings",
+"進減速車道才開始減速：匝道彎急，速限 40":"Slow down once in the exit lane: tight ramp, limit 40",
+"進長隧道：開頭燈、不變換車道，跟前車保持距離。實際的飛騨隧道是雙向通行（對向車就在旁邊車道），不能超車、不要越過中線；飛騨清見～白川郷平常速限 70。隧道裡是乾的，但出口外可能結冰":"Long tunnel: headlights on, no lane changes or passing. Ice at the exit",
+"長上坡＋連續彎道，背陰處結冰。上坡保持穩定油門，不要在坡中停車":"Long uphill curves, ice in the shade: steady gas, don't stop on the hill",
+"長下坡：換 B 檔。看得到別府灣和溫泉的湯煙":"Long downhill: shift to B. Beppu Bay and hot-spring steam ahead",
+"長直線下坡：看得很遠、容易越開越快。換 B 檔，坡底背陰處結冰":"Long straight downhill: easy to speed up. Use B; ice at the bottom",
+"開闊平原，強風捲起地上的雪，能見度突然變差：降到 30 以下，看路邊上方的紅白箭頭（矢羽根）":"Open plains, blowing snow: under 30 km/h, follow the red-white arrows",
+"開闊的丘陵和防雪柵：風大時地上的雪會被吹起來。這一帶常有エゾシカ":"Open hills: wind lifts the snow, and deer are common here",
+"陣雨：路面突然變濕、看不清楚。開頭燈和雨刷，時速 40 左右，車距 3 秒以上":"Shower: headlights and wipers on, about 40 km/h, 3+ seconds behind",
+"除雪車時速只有 15–25，又會噴雪擋視線：看到旋轉黃燈就提早減速，保持 50 公尺以上（保守建議），不要超車。":"Snowplow (15–25 km/h): slow early, stay 50+ m back, don't pass.",
+"雪地煞車距離：壓雪約是乾燥路的 2 倍，一般結冰約 5 倍，黑冰、鏡面冰 7～10 倍（JAF 時速 40 實測：壓雪 17.3 m、冰盤 78.5 m）。所以至少保持 4 秒車距：前車經過路標後，數到 4 你才經過。":"Stopping on ice takes up to 10× longer. Keep 4+ seconds behind.",
+"雪大到看不到路時，找安全的地方停車、開雙黃燈，注意排氣管不要被雪埋住":"Can't see? Pull over safely, hazards on, keep the exhaust clear",
+"電光看板「速度規制 50」：下雪時高速公路會降速限，照看板開":"Sign: 速度規制 50 (limit 50). Snow lowers the expressway limit",
+"電光看板「速度規制 50」：山區下雪，高速公路降速限，照看板開":"Sign: 速度規制 50 (limit 50). Snow lowers the expressway limit",
+"電光看板：前方休息區（PA）。進休息區、下交流道都從左側的減速車道出去":"Sign: parking area (PA) ahead. Exit from the left lane",
+"颱風豪雨：時速 60 以下、開大燈、車距 4 秒；路面積水時速太快會水漂（方向盤突然變輕）":"Typhoon rain: under 60 km/h, lights on, 4 s gap. Beware hydroplaning",
+"高速公路速限 80：走左側車道，車距 2 秒以上":"Expressway, limit 80: keep left, 2+ seconds behind",
+"高速公路速限 80：走左側車道，車距至少 2 秒，建議 3 秒（下雨再多 1 秒）":"Expressway, limit 80: keep left, 2–3 seconds behind (+1 in rain)",
+"高速公路：單向兩車道、中央有護欄。走左側車道，超車才用右側":"Expressway: keep left; use the right lane only to pass",
+"高速公路：單向兩車道、中央有護欄。走左側車道，超車才用右側；下雪時照「速度規制」開":"Expressway: keep left, pass on the right. In snow, obey posted limits",
+"高速公路：左側是行車道，右側是超車道。超完車要回到左側":"Expressway: left lane to drive, right lane to pass. Then move back left",
+"黃昏：山路天黑得快，提早開大燈；落葉和背陰處的濕路比較滑。":"Dusk: dark comes fast. Lights on; leaves and shade are slippery.",
+"黃昏：往北開時夕陽在左前方很刺眼；天色暗得快，提早開大燈。":"Dusk: sun glare from the front left. Turn on your lights early."
+};
+function i18nCoach(s){if(s==null)return s;s=String(s);const k=s.trim();let v=I18N_EN_COACH[k];
+ if(v==null&&/\d/.test(k)){if(!I18N.cpats){I18N.cpats=[];for(const p in I18N_EN_COACH)if(/\{\d\}/.test(p))I18N.cpats.push({re:new RegExp('^'+i18nEsc(p).replace(/\\?\{(\d)\\?\}/g,'([\\d.]+)')+'$'),en:I18N_EN_COACH[p]});}
+  for(const p of I18N.cpats){const m=p.re.exec(k);if(m){v=p.en.replace(/\{(\d)\}/g,(x,n)=>m[+n+1]);break;}}}
+ return v!=null?v:i18nT(s);}
+// 太長：在句子結尾（. ! ? ;）收，不行就在單字邊界加「…」
+function i18nClip(s,N){if(!s||s.length<=N)return s;const h=s.slice(0,N+1);let i=-1;const re=/[.!?;](?=\s)/g;let m;while((m=re.exec(h)))if(m.index>=N*0.4)i=m.index;
+ if(i>0)return s.slice(0,i)+(s[i]===';'?'.':s[i]);const j=h.lastIndexOf(' ',N-1);return (j>N*0.4?s.slice(0,j):s.slice(0,N-1)).replace(/[\s,;:–—(-]+$/,'')+'…';}
+// 畫面上超過兩行（字放大時）：一個字一個字往回縮
+function i18nCoachFit(){const c=coachEl;if(!c||c.hidden||!M9.on)return;const t=c.textContent;if(t===I18N.cfit)return;i18nCoachPlace();
+ if(c.scrollHeight>c.clientHeight+2){const w=t.replace(/…$/,'').split(' ');while(w.length>3&&c.scrollHeight>c.clientHeight+2){w.pop();c.textContent=w.join(' ').replace(/[\s,;:–—(-]+$/,'')+'…';}}I18N.cfit=c.textContent;}
+// 教練提示的上緣＝左上資訊卡、檔位、速限牌、示範列裡最下面的那個再往下 8px
+function i18nCoachPlace(){let b=0;for(const s of['#m9left','#hud .m9-gear','#gmLim','#padBar','#demoBar']){const e=document.querySelector(s);if(!e||e.hidden)continue;const q=e.getBoundingClientRect();if(q.height&&q.bottom>0&&q.bottom<innerHeight*0.6)b=Math.max(b,q.bottom);}
+ const v=Math.round(Math.max(56,b)+8);if(v!==I18N.ctop){I18N.ctop=v;document.documentElement.style.setProperty('--en-coach-top',v+'px');}}
 function i18nEsc(s){return s.replace(/[.*+?^$()|[\]\\]/g,'\\$&');}
 function i18nCompile(){const P=[];const add=(k,v)=>{if(!I18N_HAN.test(k.replace(/\{\w+\}/g,'')))return;const names=[];
   const src='^'+i18nEsc(k).replace(/\\?\{(\w+)\\?\}/g,(m,n)=>{names.push(n);return '([\\s\\S]+?)';})+'$';
@@ -15224,7 +15375,11 @@ if(I18N.on&&window.__I18N_SRC_READ){const d=Object.getOwnPropertyDescriptor(Node
 if(I18N.on){document.documentElement.lang='en';
  try{document.title=i18nT(document.title);}catch(e){}
  // 教練文字：不用中文字數縮短（英文由 DOM 翻譯、可以兩行）；語音改英文
- gameShortN=function(s){return s==null?s:i18nT(String(s));};gameShortTable=function(){return null;};
+ gameShortN=function(s){return s==null?s:i18nCoach(String(s));};gameShortTable=function(){return null;};
+ // v25：英文教練提示不砍在單字中間：長句用 I18N_EN_COACH 的短版；還是太長就在句子／單字邊界收尾加「…」，畫面上超過兩行再逐字縮；閱讀時間依字數延長；手機放在左上資訊卡和速限牌下方
+ gameShortCoach=function(s){return s==null?s:i18nClip(String(s),120);};
+ {const _co=coach;coach=function(text,kind,hold,pri){if(typeof text==='string'&&text&&hold>=1){const n=i18nCoach(gTouchUI()?gTouchText(text):text).length;hold=Math.min(9,Math.max(hold,1.2+n/14));}const r=_co(text,kind,hold,pri);try{i18nCoachFit();}catch(e){}return r;};}
+ {const _uh=updateHud;updateHud=function(now){const r=_uh(now);if(M9.on&&!coachEl.hidden&&now-(I18N.ctT||0)>400){I18N.ctT=now;try{i18nCoachPlace();}catch(e){}}return r;};}
  gameSpeak=function(text,kind){if(!GV.ok||!GV.inited||settings.voice==='off'||!audio.on)return;if(settings.voice==='danger'&&kind!=='danger')return;const s=i18nT(String(text));const now=performance.now();if(now-(GV.last[s]||-1e9)<8000)return;GV.last[s]=now;
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(s);u.lang='en-US';const vs=speechSynthesis.getVoices()||[];const v=vs.find(x=>/^en[-_]US/i.test(x.lang))||vs.find(x=>/^en/i.test(x.lang));if(v)u.voice=v;u.rate=1.05;speechSynthesis.speak(u);GV.said++;}catch(e){GV.err++;}};
  // 證書圖、其他 canvas 上的中文字：產生證書時把 fillText／strokeText 的中文換掉
@@ -15246,6 +15401,12 @@ if(I18N.on){document.documentElement.lang='en';
   'html[lang="en"] .seg button{font-size:clamp(11.5px,3.4vw,14px);padding-left:4px;padding-right:4px}'+
   '@media (orientation:landscape) and (max-height:560px){html[lang="en"] #app.touch-mode #hud .coach{max-width:calc(50vw - var(--m9barw,300px) / 2 - 44px)!important}}'+   // 英文教練提示較長：橫向時不要蓋到置中的工具列
   'html[lang="en"] #coach{text-wrap:balance}html[lang="en"] .lv .t{overflow-wrap:anywhere}'+
+  // v25：英文教練提示最多兩行，放在左上資訊卡／速限牌／檔位的下方（i18nCoachPlace 量出 --en-coach-top），不蓋速限牌和工具列
+  'html[lang="en"] #app.touch-mode #hud #coach{top:var(--en-coach-top,120px)!important;bottom:auto!important;left:calc(var(--sal,0px) + 12px)!important;right:auto!important;transform:none!important;box-sizing:border-box!important;width:max-content!important;max-width:min(560px,calc(100vw - var(--sal,0px) - var(--sar,0px) - 24px))!important;text-align:left}'+
+  '@media (orientation:landscape){html[lang="en"] #app.touch-mode #hud #coach{max-width:min(500px,calc(100vw - var(--sal,0px) - var(--sar,0px) - 24px))!important}}'+
+  '@media (orientation:portrait){html[lang="en"].gm-fs-l #app.touch-mode #hud #coach,html[lang="en"].gm-fs-xl #app.touch-mode #hud #coach{-webkit-line-clamp:3;line-clamp:3;max-height:calc(3.9em + 12px)}}'+   // 大字：直拿多一行，不必砍字
+  // v25：直拿時踏板很矮，英文的「Brake／Gas」移到踏板底部，不和「Hard／Heavy」刻度疊在一起
+  '@media (orientation:portrait){html[lang="en"] #app.touch-mode .pedal span.m9-plabel{top:auto;bottom:4px;font-size:11px}}'+
   'html[lang="en"] #result .sheet.brief>.actions:last-child .btn{white-space:normal;line-height:1.15;overflow:hidden;overflow-wrap:anywhere}'+
   '@media (orientation:landscape) and (max-height:560px){html[lang="en"] #result .sheet.brief>.actions:last-child .btn{font-size:14px;padding-inline:10px}}'+
   'html[lang="en"] h1{font-size:clamp(24px,7vw,40px)}html[lang="en"] .overlay h2.title{overflow-wrap:anywhere}');
@@ -15422,13 +15583,13 @@ window.__perf=PERF;
   '#gmTabs .gm-tab.on,#gmTabs .gm-tab[aria-selected="true"]{background:#ffd100;color:#111;border-color:#ffd100}'+
   '@media (max-height:430px) and (orientation:landscape){#gmTabs .gm-tab{flex-direction:row;min-height:46px;gap:6px}#gmTabs .gm-tab svg{width:20px;height:20px}}'+
   '#menu .sheet{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))!important}'+
-  '.gm-tabhint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:21;background:#ffd100;color:#111;font:700 14px/1.3 var(--body);padding:8px 14px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;animation:gmTH 1.2s ease-in-out infinite alternate;white-space:nowrap}'+
+  '.gm-tabhint{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:21;background:#ffd100;color:#111;font:700 14px/1.3 var(--body);padding:8px 14px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.5);pointer-events:none;animation:gmTH 1.2s ease-in-out infinite alternate;white-space:normal;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center}'+
   '.gm-tabhint::after{content:"";position:absolute;left:50%;bottom:-7px;margin-left:-7px;border:7px solid transparent;border-bottom:0;border-top-color:#ffd100}'+
   '@keyframes gmTH{from{transform:translate(-50%,0)}to{transform:translate(-50%,-5px)}}'+
   '@media (prefers-reduced-motion:reduce){.gm-tabhint{animation:none}}';
  document.head.appendChild(st);
  const hint=()=>{let seen=false;try{seen=localStorage.getItem('snowdojo.tabhint')==='1';}catch(e){}if(seen)return;const m=$('menu');if(!m||m.hidden||state!=='menu'||!$('gmTabs'))return;
-  const h=document.createElement('div');h.className='gm-tabhint';h.textContent='↓ 下方可以切換：關卡、圖鑑與題庫、行前清單、設定';document.body.appendChild(h);
+  const h=document.createElement('div');h.className='gm-tabhint';h.textContent='↓ 下方可以切換：關卡、圖鑑與題庫、行前清單、設定';document.body.appendChild(h);{const tb=$('gmTabs').getBoundingClientRect();if(tb.height&&tb.top>0)h.style.bottom=Math.round(innerHeight-tb.top+12)+'px';}   // v25：可換行、不超出螢幕；箭頭貼在分頁列上方
   const off=()=>{h.remove();try{localStorage.setItem('snowdojo.tabhint','1');}catch(e){}};$('gmTabs').addEventListener('click',off,{once:true});setTimeout(off,7000);};
  const tick=()=>{deco();const h=document.querySelector('.gm-tabhint'),m=$('menu');if(h&&(!m||m.hidden||state!=='menu'))h.remove();};setInterval(tick,500);setTimeout(()=>{deco();hint();},1500);
  document.addEventListener('click',()=>setTimeout(()=>{deco();if(!document.querySelector('.gm-tabhint'))hint();},300),true);

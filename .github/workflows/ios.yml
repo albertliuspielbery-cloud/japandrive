@@ -41,6 +41,12 @@ jobs:
       - name: 同步到 iOS 專案
         working-directory: app
         run: npx cap sync ios
+      - name: 檢查內購外掛有註冊（沒有的話 App 會全部免費、審查員找不到內購）
+        working-directory: app
+        run: |
+          grep -q '"NativePurchasesPlugin"' ios/App/App/capacitor.config.json || { echo "::error::NativePurchasesPlugin 不在 ios/App/App/capacitor.config.json 的 packageClassList：內購外掛沒有註冊，App 會全部免費、看不到內購。請確認 npm ci 有裝 @capgo/native-purchases 再 npx cap sync ios"; exit 1; }
+          grep -q 'CapgoNativePurchases' ios/App/CapApp-SPM/Package.swift || { echo "::error::ios/App/CapApp-SPM/Package.swift 沒有 CapgoNativePurchases：內購外掛沒有加進 SPM，請確認 npm ci 有裝 @capgo/native-purchases 再 npx cap sync ios"; exit 1; }
+          echo "OK：NativePurchasesPlugin 已註冊，Package.swift 有 CapgoNativePurchases"
       - name: 模擬器版本（不簽名）
         if: ${{ !inputs.upload }}
         working-directory: app/ios/App

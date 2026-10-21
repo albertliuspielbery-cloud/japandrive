@@ -34,6 +34,7 @@
   const cs=getComputedStyle(document.body);L('INFO','body font',cs.fontFamily.slice(0,60));
   L('INFO','viewport',innerWidth+'x'+innerHeight,'dpr',devicePixelRatio,'touch',matchMedia('(pointer: coarse)').matches);
   try{const C=window.Capacitor;L('INFO','capacitor',C?C.getPlatform():'none','share',C&&C.isPluginAvailable?C.isPluginAvailable('Share'):'-','filesystem',C&&C.isPluginAvailable?C.isPluginAvailable('Filesystem'):'-','haptics',C&&C.isPluginAvailable?C.isPluginAvailable('Haptics'):'-','navigator.share',!!navigator.share)}catch(e){L('NOTE','capacitor',e.message)}
+  {const C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform())ok(!!C.isPluginAvailable&&C.isPluginAvailable('NativePurchases'),'IAP plugin NativePurchases available (otherwise everything is free and the IAP is hidden)');else L('NOTE','not native, NativePurchases check skipped')}
   try{const v=speechSynthesis.getVoices();L('INFO','tts voices',v.length,'zh',v.filter(x=>/^zh/.test(x.lang)).length,'ja',v.filter(x=>/^ja/.test(x.lang)).length)}catch(e){L('NOTE','tts',e.message)}
   {const t=document.createElement('div');t.style.cssText='position:fixed;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-left:env(safe-area-inset-left,0px)';document.body.appendChild(t);const c=getComputedStyle(t);L('INFO','safe area','top',c.paddingTop,'bottom',c.paddingBottom,'left',c.paddingLeft);t.remove()}
  }

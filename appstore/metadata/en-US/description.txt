@@ -1,6 +1,6 @@
 First time driving in Japan? Japan Drive Dojo lets you practice driving on the left, Japanese traffic rules, and real road situations in 3D on your phone before you go. Heading to snow country? Try snowy and icy roads before you pick up the car.
 
-Built for first-time drivers in Japan. Pick your trip's season and the app suggests which levels to practice first and which tires to use. (The license checklist item is for drivers from Taiwan.)
+Made for drivers from Taiwan, and useful to anyone new to driving in Japan. Rule and sign notes compare Japan with Taiwan, and the license checklist is for a Taiwanese license with its Japanese translation. Pick your trip's season and the app suggests which levels to practice first and which tires to use.
 
 FREE TO DOWNLOAD. ONE PURCHASE UNLOCKS EVERYTHING
 Free: the warm-up, the 5 Basics levels, the snowy hill start, the Okinawa route (Naha Airport to Motobu), the general driving quiz, the road sign guide, the pre-trip checklist, and 7 of the 13 chapters of the driving handbook.
@@ -34,16 +34,16 @@ CONTROLS
 • Available in English and Traditional Chinese
 
 PRIVACY
-No account, no ads, and no personal data collected. Apple handles payment, and we never see your payment details. Settings and scores stay on your device, and everything works offline.
+No account, no ads, and no personal data collected. Apple handles payment, and we never see your payment details. Settings and scores stay on your device. Practice works offline; buying or restoring a purchase needs a connection.
 
 PLEASE NOTE
-• This app is not a driving course or certification and can't replace hands-on driving lessons.
+• Not a driving course or certification, and no substitute for hands-on driving lessons.
 • The physics model is simplified. Friction values are estimated from published test data; real ice may be even more slippery.
-• Rules and sign information is current as of October 2026. The latest official local notices take precedence.
-• This app has no partnership with, or endorsement from, any carmaker, automobile association, or road authority.
+• Rules and signs are current as of October 2026; the latest official local notices take precedence.
+• Not affiliated with or endorsed by any carmaker, automobile association, or road authority.
 • Do not use this app while driving or in a moving vehicle.
-• "Unlock Full Version" is digital content provided immediately after purchase, with your consent at checkout. Under Article 2, Subparagraph 5 of Taiwan's Guidelines on Reasonable Exceptions to the Right of Rescission in Distance Sales, the 7-day cancellation right does not apply. Refunds follow App Store rules.
-• Rated General Audience (Taiwan). Take breaks, and don't imitate the game's scenarios.
+• "Unlock Full Version" is digital content provided immediately after purchase, with your consent at checkout. Under Taiwan's distance-sales rules, the 7-day cancellation right does not apply. Refunds follow App Store rules.
+• Taiwan game rating: General Audience. Take regular breaks.
 
 Support: starlight.kids.app@gmail.com
 Japan Drive Dojo | Starlight Studio

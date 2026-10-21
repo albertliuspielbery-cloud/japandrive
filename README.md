@@ -8,7 +8,7 @@
 | 路徑 | 用途 |
 |---|---|
 | `index.html` | 遊戲本體＝網頁版（GitHub Pages 首頁） |
-| `privacy.html`、`support.html` | 隱私權政策、客服頁（App Store 要填的網址） |
+| `privacy.html`、`support.html` | 舊網址，只轉址到 japandrive-site（不要再改內容） |
 | `apple-touch-icon.png`、`icon-192/512.png`、`manifest.webmanifest` | 網頁版圖示 |
 | `app/mkapp.py` | 把 `index.html` 做成 App 用的離線網頁 `app/www`（不進 git） |
 | `app/vendor/` | App 內建的 three.js r128 和 Barlow Condensed 字型 |
@@ -16,6 +16,13 @@
 | `app/selftest.js` | 模擬器自我測試的腳本 |
 | `app/ci_sign.py`、`app/ci_pbx.py` | 雲端打包簽名用 |
 | `appstore/` | App Store 說明、關鍵字、審查備註、截圖 |
+
+App Store 要填的隱私權政策和客服網址在另一個公開 repo（japandrive-site，GitHub Pages）：
+
+- 隱私權政策：https://albertliuspielbery-cloud.github.io/japandrive-site/privacy.html（英文 privacy_en.html）
+- 客服：https://albertliuspielbery-cloud.github.io/japandrive-site/support.html（英文 support_en.html）
+
+內容要改就改 japandrive-site；`appstore/metadata/*/privacy_url.txt`、`support_url.txt` 和 App 內的 `PRIVACY_URL` 都指向那裡。
 
 ## 更新遊戲
 
