@@ -74,7 +74,7 @@
   closeSettings();await W(800);ok(!vis($('gmSettings')),'settings closes');tab('home');await W(800);
   localStorage.setItem('selftest_keys',JSON.stringify(Object.keys(localStorage).filter(k=>!k.startsWith('selftest_'))));
   localStorage.setItem('selftest_phase','2');
-  ok(loads===1,'page loaded only once in phase 1',loads);L('PHASE1 DONE')}
+  ok(loads===1||(loads===2&&localStorage.getItem('selftest_lang')==='1'),'page loaded only once in phase 1 (one extra reload allowed after switching language)',loads);L('PHASE1 DONE')}
  async function run2(){
   await W(6000);step('relaunch');
   envChecks();
