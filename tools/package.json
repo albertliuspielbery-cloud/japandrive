@@ -1,0 +1,13 @@
+{
+  "name": "japandrive-tools",
+  "private": true,
+  "description": "日本自駕道場：測試頁產生、回歸測試、App Store 截圖（不進 App）",
+  "license": "UNLICENSED",
+  "scripts": {
+    "pages": "node gen_pages.js",
+    "test": "bash run_all.sh"
+  },
+  "dependencies": {
+    "playwright-core": "1.47.0"
+  }
+}

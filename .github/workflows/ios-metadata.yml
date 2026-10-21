@@ -1,4 +1,4 @@
-# 日本自駕道場：把上架資料（說明、關鍵字、網址、版權、類別、審查備註、截圖）傳到 App Store Connect
+# 日本自駕道場：把上架資料（說明、關鍵字、網址、版權、類別、截圖；審查備註和聯絡人要在 App Store Connect 手動填，原稿在 appstore/review/notes.txt）傳到 App Store Connect
 # 只更新資料，不會送審；送審要在 App Store Connect 自己按
 name: App Store 上架資料
 on:

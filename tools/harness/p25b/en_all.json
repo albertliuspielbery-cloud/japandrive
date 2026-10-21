@@ -1,0 +1,3054 @@
+[
+ {
+  "src": "D",
+  "k": "暖身 1/3：右下綠色油門往上推，開到時速 20",
+  "en": "Warm-up 1/3: Push the green gas pedal (bottom right) up to reach 20 km/h",
+  "len": 72,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "暖身 2/3：左下圓形方向盤左右各拖一次",
+  "en": "Warm-up 2/3: Drag the round steering wheel (bottom left) both ways once",
+  "len": 71,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標「スリップ注意」：小心打滑",
+  "en": "Sign: スリップ注意 (Slippery). Watch for skids.",
+  "len": 41,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "教練維持時速 50（真實雪路不要開定速）",
+  "en": "Coach holds 50 km/h (never use cruise control on real snowy roads)",
+  "len": 66,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標「動物注意」：這一帶常有鹿",
+  "en": "Sign: 動物注意 (Animals crossing). Deer are common here.",
+  "len": 52,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "鹿衝出來了！",
+  "en": "Deer ahead!",
+  "len": 11,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "ABS 作動中（踏板在震）→ 繼續踩死，方向盤小幅修正",
+  "en": "ABS pulsing: keep pressing, steer gently",
+  "len": 40,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "畫面卡卡的？點黃色的「⋯」可以打開省電模式",
+  "en": "Laggy? Tap the yellow “⋯” to turn on Power saver.",
+  "len": 49,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標「下り坂 8%」：前方長下坡，現在就換 B 檔",
+  "en": "Sign: 下り坂 8% (8% downgrade). Long descent ahead. Shift to B now.",
+  "len": 64,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "坡底結冰，接著右彎",
+  "en": "Ice at the bottom, then a right curve",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標：前方路口結冰",
+  "en": "Sign: Icy intersection ahead",
+  "len": 28,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路口被車輪磨成鏡面冰，最滑",
+  "en": "Glare ice at this intersection: the slickest spot",
+  "len": 49,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標「急カーブ」：前方左急彎",
+  "en": "Sign: 急カーブ (Sharp curve). Sharp left curve ahead.",
+  "len": 49,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "教練維持時速 42（真實雪路不要開定速）",
+  "en": "Coach holds 42 km/h (never use cruise control on real snowy roads)",
+  "len": 66,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標「凍結注意」",
+  "en": "Sign: 凍結注意 (Icy road)",
+  "len": 21,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "後輪壓到冰，車尾往右甩！",
+  "en": "Rear hit ice: tail kicking right!",
+  "len": 33,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "車尾往右滑 → 油門慢慢收、不踩煞車，方向盤往右帶（朝路的方向）",
+  "en": "Tail sliding right: ease off, no brakes, steer right",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標「橋の上凍結注意」：現在就開始減速，上橋前降到 25",
+  "en": "Sign: 橋の上凍結注意 (Icy bridge). Start slowing now; get down to 25 km/h before the bridge.",
+  "len": 85,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "這段是黑冰：看起來就只是濕路面",
+  "en": "This is black ice: it just looks wet",
+  "len": 36,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "日本靠左行駛：開在中央線左邊。這條路上有「止まれ」和平交道",
+  "en": "Japan drives on the left: stay left of the center line. This road has 「止まれ」 (STOP) signs and railroad crossings",
+  "len": 111,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "速限 40（紅框藍字圓牌）",
+  "en": "Speed limit 40 (round sign, red ring, blue numbers)",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方路口鏡面冰",
+  "en": "Glare ice at the intersection ahead",
+  "len": 35,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "凍結注意：前方可能有黑冰",
+  "en": "凍結注意 (Icy road): Possible black ice ahead",
+  "len": 41,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "前方「止まれ」：停止線前完全停住",
+  "en": "「止まれ」 (STOP) ahead: full stop before the stop line",
+  "len": 50,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "停好了：左右確認，再慢慢起步",
+  "en": "Stopped: check both ways, then pull away slowly",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "下坡：換 B 檔",
+  "en": "Downhill: shift to B",
+  "len": 20,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "速限 50（紅框藍字圓牌）",
+  "en": "Speed limit 50 (round sign, red ring, blue numbers)",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方平交道（踏切）：停止線前完全停車，看、聽左右",
+  "en": "Railroad crossing (踏切) ahead: stop, look, listen",
+  "len": 48,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "停好了：看、聽左右，確認沒有火車再過",
+  "en": "Stopped: look and listen both ways; cross only if no train",
+  "len": 58,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方結冰",
+  "en": "Ice ahead",
+  "len": 9,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標「凍結注意」：前方結冰，現在就減速",
+  "en": "Sign \"凍結注意\" (Icy road): ice ahead. Slow down now.",
+  "len": 49,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "鹿從路邊走出來了！",
+  "en": "Deer stepping onto the road!",
+  "len": 28,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標「キツネ注意」：北海道的狐狸常衝出來，放慢、別急轉方向盤",
+  "en": "Sign: キツネ注意 (Foxes crossing). Hokkaido foxes often dart out. Slow down and don't swerve",
+  "len": 87,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "狐狸衝出來！小動物不要急轉閃，穩住車子",
+  "en": "Fox! Don't swerve; keep the car steady",
+  "len": 38,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "車尾往左甩！",
+  "en": "Tail kicking left!",
+  "len": 18,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "救回來了！反打 0.08 秒，很快。",
+  "en": "Saved it! Countersteered in 0.08 s, very quick.",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "車尾往右甩！",
+  "en": "Tail kicking right!",
+  "len": 19,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "車尾往左滑 → 油門慢慢收、不踩煞車，方向盤往左帶（朝路的方向）",
+  "en": "Tail sliding left: ease off, no brakes, steer left",
+  "len": 50,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "車頭推出去 → 鬆油門，方向盤回一點，等前輪抓地",
+  "en": "Understeer: ease off, unwind a little",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "車身回正了 → 方向盤也跟著回正",
+  "en": "Car straightened → straighten the wheel too",
+  "len": 43,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "撞到雪牆了！在路上這就是一次事故",
+  "en": "Hit the snowbank! On a real road, that's an accident",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "撞上了：幫你把車拉回安全的位置，繼續練",
+  "en": "Crashed: moved you to a safe spot, keep practicing",
+  "len": 50,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "加速到時速 25 以上，車尾隨時會滑出去",
+  "en": "Speed up past 25 km/h; the tail can slide anytime",
+  "len": 49,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "擦到雪牆了：鬆油門、方向盤小幅回正，不要猛打",
+  "en": "Brushed the snowbank: ease off, steer gently, no jerking",
+  "len": 56,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "卡住了：試試倒車——排 R 慢慢退出來；不行就前後輕輕來回晃（用「R」鈕切換 D／R、油門輕推，雪地模式更好脫困），一直重踩只會越陷越深",
+  "en": "Stuck: back out slowly in R, or rock gently. Don't floor it",
+  "len": 59,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "卡住 12 秒了，幫你拉回安全的位置，繼續練",
+  "en": "Stuck 12 s: moved you to a safe spot",
+  "len": 36,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "黃昏：開始再結凍，濕路面逐漸變成薄冰。",
+  "en": "Dusk: refreezing begins, and wet roads gradually turn to thin ice.",
+  "len": 66,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "高速公路：單向兩車道、中央有護欄。走左側車道，超車才用右側；下雪時照「速度規制」開",
+  "en": "Expressway: two lanes each way with a median barrier. Stay in the left lane; use the right lane only to pass. In snow, follow the 速度規制 (speed limit) signs",
+  "len": 154,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "電光看板「速度規制 50」：下雪時高速公路會降速限，照看板開",
+  "en": "Electronic sign 速度規制 50 (Speed limit 50): in snow, the expressway limit is lowered. Follow the sign",
+  "len": 99,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "前方除雪車（旋轉黃燈）：跟在後面要保持更長距離（50 公尺以上），不要硬超車",
+  "en": "Snowplow ahead (yellow beacon): stay 50+ m back, don't force a pass",
+  "len": 67,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "除雪車開進路邊的待避所讓車了，可以照常前進",
+  "en": "Snowplow pulled into a passing bay to let you by. Carry on",
+  "len": 58,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "「冬用タイヤ規制」：要雪胎才能走（取車時確認）。若看到「チェーン規制」，雪胎也要加裝雪鏈",
+  "en": "冬用タイヤ規制 (Winter tires required): you need winter tires (check when you pick up the car). If you see チェーン規制 (Chains required), you need chains even with winter tires",
+  "len": 164,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "前方長上坡、連續彎道，背陰處容易結冰",
+  "en": "Long uphill and winding curves ahead. Shaded spots freeze easily",
+  "len": 64,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "長上坡＋連續彎道，背陰處結冰。上坡保持穩定油門，不要在坡中停車",
+  "en": "Long uphill + winding curves, ice in shaded spots. Keep a steady throttle on the climb and don't stop partway up",
+  "len": 112,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "清晨：橋面、濕路和背陰處結成黑冰；壓雪變硬、更滑。",
+  "en": "Dawn: bridges, wet roads, and shady spots turn to black ice. Snowpack hardens and gets slicker.",
+  "len": 95,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "國道 36 號：單向兩車道、路面壓雪。這一帶常有エゾシカ，看到「動物注意」就放慢",
+  "en": "Route 36: two lanes each way, packed snow. エゾシカ (Ezo deer) are common around here. Slow down when you see 動物注意 (Animals crossing)",
+  "len": 129,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "路標「動物注意」：エゾシカ常出沒，放慢速度、看兩側",
+  "en": "Sign: 動物注意 (Animals crossing). エゾシカ (Ezo deer) are common. Slow down and watch both sides",
+  "len": 89,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "前方地吹雪區段：能見度會突然變差，降到 30 以下",
+  "en": "Ground blizzard section ahead: visibility can drop suddenly. Slow to 30 or less",
+  "len": 79,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "開闊平原，強風捲起地上的雪，能見度突然變差：降到 30 以下，看路邊上方的紅白箭頭（矢羽根）",
+  "en": "Open plains where strong wind whips up snow from the ground and visibility suddenly drops: slow to 30 or less and watch the red-and-white arrows above the roadside (矢羽根)",
+  "len": 169,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "剛除雪的路：除雪車刮不掉冰",
+  "en": "Freshly plowed road: plows can't scrape off ice",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "上路了：日本靠左！右轉出來後要開在中央線「左邊」的車道（台灣的習慣會想開到右邊）",
+  "en": "On the road: Japan keeps left! After turning right, stay LEFT of the center line (right-side driving habits will pull you right)",
+  "len": 128,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "平交道警報響了：停在停止線前等，柵欄升起前不能進去",
+  "en": "Crossing alarm: wait at the line until the gate rises",
+  "len": 53,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "柵欄升起了：還是要停車確認左右，再過平交道",
+  "en": "Gate is up: still stop and check both ways before crossing",
+  "len": 58,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方路口右轉：先讓對向直行車過完（日本的右轉＝台灣的左轉）",
+  "en": "Right turn ahead: let oncoming traffic go first",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "速限 30（紅框藍字圓牌）",
+  "en": "Speed limit 30 (round sign, red ring, blue numbers)",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方左轉：左後方有自行車！先看後照鏡、轉頭確認",
+  "en": "Left turn: bike on your left rear! Check over your shoulder",
+  "len": 59,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "夜間：大面積再結凍，濕路面變成黑冰；視線也差。",
+  "en": "Night: widespread refreezing turns wet roads into black ice, and visibility is poor too.",
+  "len": 88,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標：前方路口結冰，有車在等紅燈",
+  "en": "Sign: Icy intersection ahead, cars waiting at a red light",
+  "len": 57,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "大雪：開頭燈（近光）、降速，車距拉到 5 秒以上",
+  "en": "Heavy snow: headlights on (low beam), slow down, 5+ second following distance",
+  "len": 77,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標：前方斑馬線",
+  "en": "Sign: Crosswalk ahead",
+  "len": 21,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "公車打方向燈要開出站：讓公車先走",
+  "en": "Bus signaling to pull out: let it go first",
+  "len": 42,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "停著的車後面走出人來了！",
+  "en": "Someone stepping out from behind a parked car!",
+  "len": 46,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標：止まれ（停車再開）",
+  "en": "Sign: 止まれ (STOP). Stop fully, then go.",
+  "len": 38,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "車轍路面：握穩方向盤，不要急換車道",
+  "en": "Rutted road: steady grip on the wheel, no sudden lane changes",
+  "len": 61,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "車轍：方向盤被吃住了，握穩、慢慢帶，不要急換車道",
+  "en": "Ruts grabbing the wheel: hold steady, steer gently",
+  "len": 50,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "雪大到看不到路時，找安全的地方停車、開雙黃燈，注意排氣管不要被雪埋住",
+  "en": "If snow is so heavy you can't see the road, pull over somewhere safe, turn on your hazards, and keep the exhaust pipe clear of snow",
+  "len": 131,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "停好了：現在一點一點往前探頭，看左邊雪堆後面有沒有車",
+  "en": "Stopped. Creep forward; check past the snowbank",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標：前方連續彎，背陰處結冰",
+  "en": "Sign: Winding curves ahead, ice in shaded spots",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "對向來了除雪車：放慢、靠左讓它過",
+  "en": "Snowplow coming: slow down, keep left, let it pass",
+  "len": 50,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標：前方 8% 上坡",
+  "en": "Sign: 8% uphill ahead",
+  "len": 21,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "貨車開始往上爬了：等它爬過坡頂再走（約 20 秒）",
+  "en": "The truck is climbing now: wait until it clears the top (about 20 s)",
+  "len": 68,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標：前方長下坡，先換 B 檔",
+  "en": "Sign: Long downhill ahead. Shift to B first.",
+  "len": 44,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "白天：向陽的壓雪車轍融成雪泥，背陰處仍可能結冰。",
+  "en": "Day: sunny snowpack ruts melt into slush, but shady spots may still be icy.",
+  "len": 75,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "沖繩一樣靠左行駛。市區速限 40；路口右轉要先讓對向直行車過完",
+  "en": "Okinawa keeps left too. City speed limit 40. On a right turn, let all oncoming straight traffic pass first",
+  "len": 106,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "沖繩也是靠左行駛：開在中央線左邊的車道",
+  "en": "Okinawa drives on the left too: stay left of the center line",
+  "len": 60,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方 ETC 柵欄：開始減速到 20",
+  "en": "ETC gate ahead: slow down to 20 km/h",
+  "len": 36,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方 ETC 柵欄：時速降到 20 以下，看到柵欄打開才通過",
+  "en": "ETC gate: under 20 km/h, wait for the bar",
+  "len": 41,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "上沖繩自動車道：ETC 車道時速 20 以下，看到柵欄打開才通過",
+  "en": "Onto the Okinawa Expressway: 20 km/h or less in the ETC lane, and go through only once the gate opens",
+  "len": 101,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "ETC：20 以下通過 ✓",
+  "en": "ETC: under 20 km/h ✓",
+  "len": 20,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "加速車道上把速度加到 70～80，看右後照鏡、打方向燈，找空檔匯入",
+  "en": "Get up to 70–80 km/h in the acceleration lane, check your right mirror, signal, and merge into a gap",
+  "len": 100,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "速限 80（紅框藍字圓牌）",
+  "en": "Speed limit 80 (round sign, red ring, blue numbers)",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "主線車從右後方過來：在加速車道上加速，看右後照鏡，找空檔匯入",
+  "en": "Traffic on your right rear: speed up, find a gap",
+  "len": 48,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "高速公路速限 80：走左側車道，車距至少 2 秒，建議 3 秒（下雨再多 1 秒）",
+  "en": "Expressway speed limit 80: stay in the left lane, keep at least 2 seconds of following distance, 3 recommended (add 1 more in rain)",
+  "len": 131,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "匯入時速 74 ✓ 和主線車流差不多",
+  "en": "Merge speed 74 km/h ✓ matches traffic",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方許田 IC：沖繩自動車道到這裡結束，前方是料金所，提早減速",
+  "en": "Kyoda IC ahead: the Okinawa Expressway ends here. Toll booth ahead, so slow down early",
+  "len": 86,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "沖繩自動車道到這裡結束：前方是料金所，ETC 柵欄 20 以下",
+  "en": "The Okinawa Expressway ends here: toll booth ahead, ETC gate at 20 or less",
+  "len": 74,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "國道 58 號接 449 號，沿本部半島海邊：速限 50。路邊常有觀光租車臨停（車牌「わ」「れ」），經過時放慢、留側向距離",
+  "en": "Route 58 joins Route 449 along the coast of the Motobu Peninsula: speed limit 50. Tourist rental cars often stop at the roadside (plates marked わ or れ). Slow down and give them room as you pass",
+  "len": 193,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "北海道的國道：單向一車道、路面壓雪。冬天下午 4 點左右就天黑，提早開大燈",
+  "en": "A Hokkaido national route: one lane each way, packed snow. In winter it's dark by around 4 PM, so turn on your headlights early",
+  "len": 127,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "北海道的國道一樣靠左：開在中央線左邊",
+  "en": "Hokkaido national routes drive on the left too: stay left of the center line",
+  "len": 76,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "開闊的丘陵和防雪柵：風大時地上的雪會被吹起來。這一帶常有エゾシカ",
+  "en": "Open hills and snow fences: when it's windy, snow blows up off the ground. エゾシカ (Ezo deer) are common around here",
+  "len": 113,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "路標「動物注意」：エゾシカ出沒，放慢、看兩側",
+  "en": "Sign: 動物注意 (Animals crossing). エゾシカ (Ezo deer) around. Slow down and watch both sides",
+  "len": 85,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "前方長直線下坡：坡頂前換 B 檔，坡底背陰處結冰",
+  "en": "Long straight downhill ahead: shift to B before the crest. Ice in the shade at the bottom",
+  "len": 89,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "長直線下坡：看得很遠、容易越開越快。換 B 檔，坡底背陰處結冰",
+  "en": "Long straight downhill: you can see far ahead, so it's easy to keep speeding up. Shift to B. Ice in the shade at the bottom",
+  "len": 123,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方地吹雪區段：降到 30 以下，看矢羽根",
+  "en": "Ground blizzard section ahead: slow to 30 or less and watch the 矢羽根 arrows",
+  "len": 74,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "地吹雪：強風捲起地上的雪，能見度突然變差。降到 30 以下，盯著上方的紅白箭頭（矢羽根），不要停在車道上",
+  "en": "Ground blizzard: strong wind whips up snow from the ground and visibility suddenly drops. Slow to 30 or less, watch the red-and-white arrows above (矢羽根), and don't stop in the lane",
+  "len": 180,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "名古屋出發時路面還是乾的；往北進山區會開始下雪。照電光看板的「速度規制」開",
+  "en": "Leaving Nagoya, the road is still dry; heading north into the mountains, it starts to snow. Follow the 速度規制 (speed limit) on the electronic signs",
+  "len": 145,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "電光看板「速度規制 50」：山區下雪，高速公路降速限，照看板開",
+  "en": "Electronic sign 速度規制 50 (Speed limit 50): snow in the mountains, so the expressway limit is lowered. Follow the sign",
+  "len": 116,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "路標：前方長隧道，出口可能結冰",
+  "en": "Sign: Long tunnel ahead. The exit may be icy",
+  "len": 44,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "進長隧道：開頭燈、不變換車道，跟前車保持距離。實際的飛騨隧道是雙向通行（對向車就在旁邊車道），不能超車、不要越過中線；飛騨清見～白川郷平常速限 70。隧道裡是乾的，但出口外可能結冰",
+  "en": "Entering a long tunnel: headlights on, no lane changes, keep your distance from the car ahead. The real Hida Tunnel is two-way (oncoming traffic is right in the next lane), so no passing and don't cross the center line. Hida-Kiyomi to Shirakawa-go is normally limited to 70. The tunnel is dry, but it may be icy outside the exit",
+  "len": 328,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "出隧道時速 26 ✓ 出口結冰也還能控制",
+  "en": "Tunnel exit speed 26 km/h ✓ safe even if icy",
+  "len": 44,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "出隧道：光線突然變亮、路面突然變成冰雪。出口前就減速，出口附近不要急煞、不要急打方向",
+  "en": "Leaving the tunnel: the light suddenly gets bright and the road suddenly turns to ice and snow. Slow down before the exit, and no hard braking or sudden steering near it",
+  "len": 169,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "「冬用タイヤ規制」：這一段要雪胎才能走（取車時確認）",
+  "en": "冬用タイヤ規制 (Winter tires required): this section needs winter tires (check when you pick up the car)",
+  "len": 97,
+  "miss": true
+ },
+ {
+  "src": "D",
+  "k": "下交流道：ETC 柵欄 20 以下；之後是下坡山路，先換 B 檔",
+  "en": "Exiting the expressway: ETC gate at 20 or less, then a downhill mountain road. Shift to B first",
+  "len": 95,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "高速公路：單向兩車道、中央有護欄。走左側車道，超車才用右側",
+  "en": "Expressway: two lanes each way with a median barrier. Stay in the left lane; use the right lane only to pass",
+  "len": 108,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "高速公路速限 80：走左側車道，車距 2 秒以上",
+  "en": "Expressway speed limit 80: stay in the left lane, keep 2+ seconds of following distance",
+  "len": 87,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方下交流道（湯布院 IC）：匝道右彎先減速，ETC 柵欄 20 以下",
+  "en": "Exit ahead (Yufuin IC): slow down for the right-curving ramp. ETC gate at 20 or less",
+  "len": 84,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "下交流道：ETC 柵欄 20 以下，之後是山路",
+  "en": "Exiting the expressway: ETC gate at 20 or less, then a mountain road",
+  "len": 68,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "下交流道了：一般道路靠左行駛（中央線左邊）",
+  "en": "Off the expressway: keep left on local roads (left of the center line)",
+  "len": 70,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "連續彎＋上坡：彎前直線減速、彎裡不煞車。紅葉季節常有臨停拍照的車，背陰處的落葉濕滑",
+  "en": "Winding curves + uphill: slow down on the straight before each curve, no braking mid-curve. In fall-color season, cars often stop for photos, and fallen leaves in the shade are slippery",
+  "len": 185,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方連續彎：彎前直線就減速，彎裡不煞車",
+  "en": "Winding curves ahead: slow down on the straight before each curve, no braking mid-curve",
+  "len": 87,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方長下坡：先換 B 檔",
+  "en": "Long downhill ahead: shift to B first",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "長下坡：換 B 檔。看得到別府灣和溫泉的湯煙",
+  "en": "Long downhill: shift to B. You can see Beppu Bay and the steam rising from the hot springs",
+  "len": 90,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "手機有點吃力：切換到省電模式（每秒 30 張畫面）",
+  "en": "Phone is struggling: switching to power saver (30 fps)",
+  "len": 54,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方 ETC 車道：時速 20 以下慢慢過；柵欄沒開就停住，不要倒車",
+  "en": "ETC lane ahead: go through slowly at 20 km/h or less. If the gate doesn't open, stop. Don't back up",
+  "len": 99,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方 ETC 車道：時速 20 以下，柵欄沒開就停住",
+  "en": "ETC lane ahead: under 20 km/h; stop if the bar doesn't open",
+  "len": 59,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "柵欄沒開（這次是 ETC 卡沒插好）：不要倒車、不要硬闖。停住，按對講機或等工作人員",
+  "en": "Bar didn't open: stop, don't back up. Wait for staff",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "工作人員處理好了，柵欄打開：慢慢通過",
+  "en": "Staff fixed it and the bar is up: go through slowly",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "加速車道：看右後照鏡、打右方向燈，加速到和主線車流差不多（時速 70–80）再併入。不要在加速車道停下",
+  "en": "Acceleration lane: check your right mirror, turn on your right signal, and speed up to match traffic (70–80 km/h) before merging. Don't stop in the acceleration lane",
+  "len": 165,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "右後方有車，先讓它過",
+  "en": "Car on your right rear: let it pass first",
+  "len": 41,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "高速公路：左側是行車道，右側是超車道。超完車要回到左側",
+  "en": "Expressway: the left lane is the travel lane, the right lane is for passing. Return to the left after you pass",
+  "len": 110,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "速限 100（紅框藍字圓牌）",
+  "en": "Speed limit 100 (round sign, red ring, blue numbers)",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方有慢車（大型車，時速 60）：從右側超車，超完回到左側",
+  "en": "Slow truck ahead: pass on the right, then return left",
+  "len": 53,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "電光看板：前方休息區（PA）。進休息區、下交流道都從左側的減速車道出去",
+  "en": "Electronic sign: parking area (PA) ahead. To enter a rest area or exit the expressway, use the deceleration lane on the left",
+  "len": 124,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "進減速車道才開始減速：匝道彎急，速限 40",
+  "en": "Start slowing only once you're in the deceleration lane: the ramp curve is tight, speed limit 40",
+  "len": 96,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "休息區停車場：慢慢開，停進左側的停車格（藍色 P 旁邊）",
+  "en": "Parking area: drive slowly and park in a space on the left (next to the blue P)",
+  "len": 79,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "日本靠左：開在中央線左邊的車道",
+  "en": "Japan keeps left: stay in the lane left of the center line",
+  "len": 58,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "斑馬線旁有人要過馬路：停在停止線前讓行人先過",
+  "en": "Someone waiting to cross: stop before the line and let them go first",
+  "len": 68,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方紅燈：停在停止線前",
+  "en": "Red light ahead: stop before the line",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "紅燈下面亮了「↑」綠色箭頭：可以照箭頭方向（直行）走",
+  "en": "Green ↑ arrow under the red: you may go straight",
+  "len": 48,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "轉進去的斑馬線有人在過：停在斑馬線前等",
+  "en": "Someone in the crosswalk you're turning into: wait before the crosswalk",
+  "len": 71,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "生活道路（沒有中央線、速限 30）：對向來車了，時速 20 以下、靠左會車",
+  "en": "Narrow road, oncoming car: under 20, keep left",
+  "len": 46,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "加好油了：右轉出加油站，轉完開在中央線左邊",
+  "en": "Tank full: turn right out, then keep left",
+  "len": 41,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "第 2 步：開到停車場入口，停在發券機旁取票",
+  "en": "Step 2: drive to the parking lot entrance and stop by the ticket machine to take a ticket",
+  "len": 89,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "右轉出加油站後：開在中央線「左邊」的車道（最容易開錯邊的時候）",
+  "en": "Turning right out of the gas station: stay in the lane LEFT of the center line (the easiest time to end up on the wrong side)",
+  "len": 125,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "取票了：柵欄打開，照地上的箭頭開到亮起的 5 號車位",
+  "en": "Ticket taken. Follow the arrows to space No. 5",
+  "len": 46,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "第 3 步：照箭頭開到亮起的 5 號車位：先開過一點、停住，排 R 倒進去",
+  "en": "Step 3: follow the arrows to the lit space 5: pull a little past it, stop, shift to R, and back in",
+  "len": 98,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "倒車前先看後方：有人從車後經過，等他走過再倒",
+  "en": "Someone behind the car! Wait before reversing",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "R 檔（倒車）：踩油門慢慢往後退，看後方",
+  "en": "R: press the gas to back up slowly. Look behind you",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "停好了！第 4 步：排 D 開到出口，停在精算機旁繳費",
+  "en": "Parked! Step 4: shift to D, drive to the exit, and stop by the pay machine to pay",
+  "len": 81,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "繳費完成（¥300）：柵欄打開，慢慢開出去",
+  "en": "Paid (¥300): the bar is up. Drive out slowly",
+  "len": 44,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "晚上又下雨：先開大燈（右側「燈」鈕），沒有對向車時可以用遠光",
+  "en": "Night rain: headlights on (\"Lights\" button). High beams if no one's coming",
+  "len": 74,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "晚上又下雨：先開大燈（右側「燈」鈕）",
+  "en": "Night and rain: turn on your headlights first (the \"Lights\" button on the right)",
+  "len": 80,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前方隧道：減速、確認大燈有開；進去後眼睛需要一點時間適應",
+  "en": "Tunnel ahead: slow down, headlights on",
+  "len": 38,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "快出隧道了：外面還在下雨，路面濕滑",
+  "en": "Tunnel exit: still raining, the road is slick",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前面有車：雨天車距至少 3 秒（前車過路標後數到 3）",
+  "en": "Car ahead: keep 3+ seconds in the rain",
+  "len": 38,
+  "miss": false
+ },
+ {
+  "src": "D",
+  "k": "前車煞車燈亮了！提早、輕輕地煞",
+  "en": "Brake lights ahead! Brake early and gently",
+  "len": 42,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "R 檔（倒車）：踩油門慢慢往後退；退完停住再按「R」鈕回 D",
+  "en": "R: press the gas to back up slowly; stop, then tap \"R\" again for D",
+  "len": 66,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "D 檔：往前開",
+  "en": "D: drive forward",
+  "len": 16,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "先停車再換檔",
+  "en": "Stop before shifting",
+  "len": 20,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "D 檔：一般行駛",
+  "en": "D: normal driving",
+  "len": 17,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "B 檔：下坡自動拖住車速",
+  "en": "B: holds speed downhill",
+  "len": 23,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "雪地模式開：油門變鈍、不易空轉",
+  "en": "SNOW mode on: softer throttle, less wheelspin",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "雪地模式關閉",
+  "en": "SNOW mode off",
+  "len": 13,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "（沒有 ABS 時）輪胎鎖死，方向盤沒作用 → 稍微放鬆煞車，讓輪子重新轉",
+  "en": "No ABS: wheels locked. Ease off the brake",
+  "len": 41,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "滑 → 油門慢慢收、不踩煞車，方向盤往",
+  "en": " → ease off the gas, no brakes, steer ",
+  "len": 38,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "帶（朝路的方向）",
+  "en": " (toward the road)",
+  "len": 18,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "輪子空轉 → 鬆油門，再輕輕踩",
+  "en": "Wheelspin → lift off, then press gently",
+  "len": 39,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "TRC 在壓扭力：油門踩太深了",
+  "en": "TRC is cutting power: too much gas",
+  "len": 34,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "這條是鏡面冰帶：試試在上面煞車要多久才停得住",
+  "en": "Glare ice strip: see how long it takes to stop on it",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "擦到護欄了：鬆油門、方向盤小幅回正，不要猛打",
+  "en": "Brushed the guardrail: ease off, steer gently, no jerking",
+  "len": 57,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "教練示範整關：注意每個減速和換檔的時機",
+  "en": "Coach demo of the full level: watch when to slow and shift",
+  "len": 58,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "教練從失誤前 ",
+  "en": "Coach takes over ",
+  "len": 17,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": " 秒接手，看他怎麼開",
+  "en": " s before the mistake. Watch how it's done",
+  "len": 42,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "從失誤前開始，照教練剛剛的做法試一次",
+  "en": "Starting from before the mistake. Try it the coach's way",
+  "len": 56,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "完成！接著進第 1 關",
+  "en": "Done! On to Level 1",
+  "len": 19,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "教練維持時速 ",
+  "en": "Coach holds ",
+  "len": 12,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "（真實雪路不要開定速）",
+  "en": " km/h (never use cruise control on real snowy roads)",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "撞到鹿了",
+  "en": "Hit a deer",
+  "len": 10,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "追撞前車",
+  "en": "Rear-ended the car ahead",
+  "len": 24,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "和對向車相撞",
+  "en": "Head-on collision",
+  "len": 17,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "你撞上了前車的車尾。",
+  "en": "You rear-ended the car ahead.",
+  "len": 29,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "跟車至少 2 秒，建議 3 秒（下雨再多 1 秒）：前車經過路標後，至少數到 2 你才經過。",
+  "en": "Keep at least a 2-second following distance, 3 seconds recommended (add 1 more in rain): when the car ahead passes a sign, count to at least 2 before you pass it.",
+  "len": 162,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "看到前車煞車燈亮，就先鬆油門，不要等到很近才踩煞車。",
+  "en": "When you see the brake lights ahead, ease off the gas right away. Don't wait until you're close to brake.",
+  "len": 105,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "你和對向車迎面相撞。",
+  "en": "You collided head-on with an oncoming car.",
+  "len": 42,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "日本靠左行駛，右邊是對向車道。超車需要的距離比想像中長，看得到對向來車、或中央線是黃色實線時就不要超車。",
+  "en": "Japan drives on the left; the right lane is oncoming traffic. Passing takes more distance than you think. Don't pass if you can see oncoming cars or the center line is solid yellow.",
+  "len": 181,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "車子往右偏時，鬆油門、方向盤小幅修正回左側車道。",
+  "en": "If the car drifts right, ease off the gas and steer gently back into the left lane.",
+  "len": 83,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "雪地煞車距離：壓雪約是乾燥路的 2 倍，一般結冰約 5 倍，黑冰、鏡面冰 7～10 倍（JAF 時速 40 實測：壓雪 17.3 m、冰盤 78.5 m）。所以至少保持 4 秒車距：前車經過路標後，數到 4 你才經過。",
+  "en": "Stopping distance on snow: about 2× dry pavement on packed snow, about 5× on ordinary ice, 7–10× on black ice and glare ice (JAF test at 40 km/h: packed snow 17.3 m, icy road 78.5 m). So keep at least a 4-second following distance: when the car ahead passes a sign, count to 4 before you pass it.",
+  "len": 296,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "日本靠左行駛，右邊是對向車道。雪地超車需要的距離很長，看得到對向來車就不要超車。",
+  "en": "Japan drives on the left; the right side is oncoming traffic. Passing on snow takes a long distance. If you can see oncoming cars, don't pass.",
+  "len": 142,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "車子打滑往右偏時，鬆油門、方向盤小幅修正回左側車道。",
+  "en": "If the car slides to the right, ease off the gas and steer gently back into the left lane.",
+  "len": 90,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "車距太近：雪地至少保持 4 秒（前車過路標後數到 4）",
+  "en": "Too close: keep 4 seconds on snow",
+  "len": 33,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "對向有來車！不要超車，回到左側車道",
+  "en": "Oncoming car! Don't pass. Get back in the left lane",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "車子卡在雪裡，拖回車道…",
+  "en": "Stuck in snow, towing back to the lane…",
+  "len": 39,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "事故！車子拖回車道…（",
+  "en": "Accident! Towing back to the lane… (",
+  "len": 36,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "甩尾救援：開到時速 25 以上，車尾隨時會滑出去",
+  "en": "Slide recovery: drive above 25 km/h; the tail can slide out anytime",
+  "len": 67,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "繞圈：沿著冰盤上的三角錐慢慢繞，逐漸加速，感受推頭和甩尾",
+  "en": "Circles: lap the cones on the ice slowly, speed up gradually, and feel understeer and oversteer",
+  "len": 95,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "緊急閃避：時速 30 左右直線開，前方會突然出現三角錐",
+  "en": "Emergency avoidance: drive straight at about 30 km/h; cones will suddenly appear ahead",
+  "len": 86,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "教練示範：下一次甩尾由教練接手，看方向盤怎麼動",
+  "en": "Coach demo: the coach takes the next slide. Watch the steering",
+  "len": 62,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "教練示範完成，換你試試",
+  "en": "Coach demo done. Your turn",
+  "len": 26,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "這次連教練也沒救回來，再看一次？",
+  "en": "Even the coach couldn't save this one. Watch again?",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "車子卡在雪裡，幫你拖出來了",
+  "en": "Car stuck in snow. Towed you out",
+  "len": 32,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "先開到時速 25 以上，車尾才會滑出去",
+  "en": "Get above 25 km/h first so the tail can slide",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "教練：油門煞車都放開，方向盤朝車尾甩的方向帶",
+  "en": "Coach: off gas and brake, steer the way the tail swings",
+  "len": 55,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "教練：車身回正了，方向盤跟著回正",
+  "en": "Coach: car straightened, straighten the wheel",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "推頭了：鬆一點油門，方向盤不要再多打，等前輪抓地",
+  "en": "Understeer: ease off the gas, no more steering, let the front grip",
+  "len": 66,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "先開到時速 30 左右再直線行駛",
+  "en": "Get to about 30 km/h first, then go straight",
+  "len": 44,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方有障礙！踩死煞車＋小幅閃避",
+  "en": "Obstacle! Brake hard + steer slightly around",
+  "len": 44,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方空間不夠，先轉向場地中間再直線開",
+  "en": "Not enough room. Turn toward the center first",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "時速 30 左右直線開，障礙會突然出現",
+  "en": "Drive straight at about 30 km/h; obstacles will pop up",
+  "len": 54,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "撞到停著的車了！",
+  "en": "Hit a parked car!",
+  "len": 17,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "車子擺正了，繼續練",
+  "en": "Car straightened. Keep practicing",
+  "len": 33,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "對向車燈很刺眼：眼睛看左側路邊白線，不要直視對向車燈",
+  "en": "Oncoming glare: look at the left edge line",
+  "len": 42,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "車內視角：右駕，駕駛座在右邊（按「視角」切回車後視角）",
+  "en": "Cockpit view: right-hand drive (tap \"View\" for chase view)",
+  "len": 58,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "車後追車視角",
+  "en": "Chase view",
+  "len": 10,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "撞到行人",
+  "en": "Hit a pedestrian",
+  "len": 16,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "斑馬線上有行人：要停下來讓行人先過！",
+  "en": "Pedestrian in the crosswalk: stop and let them cross!",
+  "len": 53,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "閃紅燈要先停車！",
+  "en": "Flashing red: stop first!",
+  "len": 25,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "貨車開始往上爬了：等它爬過坡頂再走（約 ",
+  "en": "The truck is climbing now: wait until it clears the top (about ",
+  "len": 63,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "不要停在坡上：雪坡停下來很難再起步",
+  "en": "Don't stop on the hill: hard to restart on snow",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "撞上 ETC 車道中間的安全島",
+  "en": "Hit the island between ETC lanes",
+  "len": 32,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "撞上 ETC 柵欄",
+  "en": "Hit the ETC gate",
+  "len": 16,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "ETC：通過時速 ",
+  "en": "ETC：通過時速 ",
+  "len": 9,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "，太快了。柵欄有時不會開，20 以下比較安全",
+  "en": " km/h is too fast. Keep under 20",
+  "len": 32,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "匯入時速 ",
+  "en": "Merge speed ",
+  "len": 12,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": " ✓ 和主線車流差不多",
+  "en": " ✓ 和主線車流差不多",
+  "len": 11,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "匯入時速只有 ",
+  "en": "Merged at only ",
+  "len": 15,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "：太慢，主線車要煞車閃你",
+  "en": " km/h: too slow",
+  "len": 15,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "陣雨：開頭燈和雨刷，時速降到 40 左右，車距 3 秒以上",
+  "en": "Rain: lights and wipers on, about 40 km/h",
+  "len": 41,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路邊停著的觀光租車旁有人：放慢、和車子保持距離",
+  "en": "People by the parked rental car: slow down and give it room",
+  "len": 59,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方斑馬線有觀光客要過馬路：準備停車",
+  "en": "Tourists about to cross ahead: get ready to stop",
+  "len": 48,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "出隧道時速 ",
+  "en": "Tunnel exit speed ",
+  "len": 18,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": " ✓ 出口結冰也還能控制",
+  "en": " ✓ 出口結冰也還能控制",
+  "len": 12,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "：太快了，出口的冰上很難停",
+  "en": " km/h: too fast for ice",
+  "len": 23,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "山區起霧了：開頭燈（近光）、時速 40 以下，看路邊的白線",
+  "en": "Fog: low beams, under 40, follow the edge line",
+  "len": 46,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "追撞除雪車",
+  "en": "Rear-ended a snowplow",
+  "len": 21,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "你撞上了慢慢開的除雪車。",
+  "en": "You rear-ended a slow-moving snowplow.",
+  "len": 38,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "除雪車時速只有 15–25，又會噴雪擋視線：看到旋轉黃燈就提早減速，保持 50 公尺以上（保守建議），不要超車。",
+  "en": "Snowplows go only 15–25 km/h and throw snow that blocks your view: when you see a rotating yellow beacon, slow down early, stay 50+ m back (a conservative rule), and don't pass.",
+  "len": 177,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "（旋轉黃燈）：跟在後面要保持更長距離（50 公尺以上），不要硬超車",
+  "en": " ahead (yellow beacon): stay 50+ m back, don't force a pass",
+  "len": 59,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "跟太近了：除雪車噴起的雪擋住視線，退後一點",
+  "en": "Too close: the plow's spray blocks your view. Back off",
+  "len": 54,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "除雪車旁邊雪多、視線差：非必要不要超車；要超車先確認對向沒有來車",
+  "en": "Don't pass the plow unless you must; watch for oncoming cars",
+  "len": 60,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "開進路邊的待避所讓車了，可以照常前進",
+  "en": " pulled into a passing bay to let you by. Carry on",
+  "len": 50,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "綠燈了：前車起步後保持距離，慢慢起步（鏡面冰上油門要很輕）",
+  "en": "Green: let the car ahead go, then start gently",
+  "len": 46,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "這支手機可能比較吃力：回選單「車輛設定」可以打開「省電模式」",
+  "en": "Phone struggling? Turn on Power saver in the menu",
+  "len": 49,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "已校正：現在的角度＝方向盤正中",
+  "en": "Calibrated: current angle = steering center",
+  "len": 43,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "被火車撞上",
+  "en": "Hit by a train",
+  "len": 14,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "平交道前一定要完全停車，警報響了就不能進去，也不能停在軌道上。",
+  "en": "Always come to a full stop before a railroad crossing. Don't enter once the alarm sounds, and never stop on the tracks.",
+  "len": 119,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "左轉前看左後方（後照鏡＋轉頭），讓自行車先直行過去。",
+  "en": "Before turning left, check your left rear (mirror + look over your shoulder) and let bicycles go straight through first.",
+  "len": 120,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "右轉要等對向直行車過完；日本的右轉＝台灣的左轉。",
+  "en": "When turning right, wait for oncoming straight traffic to clear. A right turn here works like a left turn where people drive on the right.",
+  "len": 138,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "止まれ要停到底，輪胎完全不動，左右確認再走。",
+  "en": "At 止まれ (STOP), come to a complete stop with the wheels fully still, check both ways, then go.",
+  "len": 93,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "路口的事故多半是「沒停、沒看」。",
+  "en": "Most intersection crashes come down to \"didn't stop, didn't look.\"",
+  "len": 66,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "上路了：日本靠左行駛，開在中央線「左邊」的車道",
+  "en": "Japan drives on the left: stay left of the center line",
+  "len": 54,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "（紅框藍字圓牌）",
+  "en": " (round sign, red ring, blue numbers)",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "：完全停止 ✓",
+  "en": ": full stop ✓",
+  "len": 13,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "警報響、柵欄下降時進入平交道",
+  "en": "Entered the railroad crossing while the alarm sounded and the gate was lowering",
+  "len": 79,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "警報響了就不能進去！停在停止線前，等火車過、柵欄完全升起",
+  "en": "Alarm means don't enter! Stop before the line; wait for the train to pass and the gate to fully rise",
+  "len": 100,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "止まれ沒有完全停止",
+  "en": "No full stop at 止まれ (STOP)",
+  "len": 26,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "平交道前沒有停車",
+  "en": "Didn't stop before the railroad crossing",
+  "len": 40,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "止まれ要停到底，輪胎完全不動再走",
+  "en": "At 止まれ (STOP), stop completely; go only once the wheels are fully still",
+  "len": 71,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "平交道前一定要完全停車，看、聽左右確認再過",
+  "en": "Always stop completely before a railroad crossing; look and listen both ways before crossing",
+  "len": 92,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "停在軌道上",
+  "en": "Stopped on the tracks",
+  "len": 21,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "不要停在軌道上！前面塞車時，確認對面有空間再過平交道",
+  "en": "Never stop on the tracks! If traffic is backed up, make sure there's room on the other side before crossing",
+  "len": 107,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "沒有靠左（開在右側車道）",
+  "en": "Didn't keep left (drove in the right lane)",
+  "len": 42,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "靠左！日本是左側通行，回到中央線左邊",
+  "en": "Keep left! Japan drives on the left. Get back left of the center line",
+  "len": 69,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "：你現在 ",
+  "en": "：你現在 ",
+  "len": 5,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "超速（速限 ",
+  "en": "Speeding (limit ",
+  "len": 16,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "；法律上超過速限就違規）",
+  "en": "; legally, any speed over the limit is a violation)",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "：超速了（法律上超過速限就違規），放慢",
+  "en": ": you're speeding (legally, any amount over is a violation). Slow down",
+  "len": 70,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "右轉：等對向直行車過完 ✓",
+  "en": "Right turn: waited for oncoming traffic ✓",
+  "len": 41,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "右轉沒有禮讓對向直行車",
+  "en": "Didn't yield to oncoming straight traffic on a right turn",
+  "len": 57,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "右轉要等對向直行車過完；日本的右轉＝台灣的左轉",
+  "en": "When turning right, wait for oncoming straight traffic to clear. A right turn here works like a left turn where people drive on the right",
+  "len": 137,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "左轉：讓自行車先過 ✓",
+  "en": "Left turn: let the bicycle go first ✓",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "左轉沒有讓左後方的自行車",
+  "en": "Didn't yield to the bicycle on your left rear when turning left",
+  "len": 63,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "左轉前看左後方（後照鏡＋轉頭），讓自行車先直行過去",
+  "en": "Before turning left, check your left rear (mirror + look over your shoulder) and let bicycles go straight through first",
+  "len": 119,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "後驅 FR：起步油門更輕，鬆油門、下坡時車尾容易滑",
+  "en": "RWD: go light on the gas; the tail slides easily",
+  "len": 48,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "靠左！日本靠左行駛，右邊是對向車道",
+  "en": "Keep left! Japan drives on the left; the right side is oncoming traffic",
+  "len": 71,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "撒過鹽：先變雪泥，再慢慢融",
+  "en": "Salted: turns to slush first, then slowly melts",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "和前後左右的車保持距離；看不到就先減速。",
+  "en": "Keep space from the cars around you; if you can't see, slow down first.",
+  "len": 71,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "一直開在右側超車道",
+  "en": "Stayed in the right passing lane",
+  "len": 32,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "超完車要回到左側行車道：右側是超車道",
+  "en": "After passing, return to the left travel lane: the right lane is for passing",
+  "len": 76,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "遠光燈照到對向車",
+  "en": "High beams blinding oncoming traffic",
+  "len": 36,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "對向車來了：切回近光燈（右側「燈」鈕）",
+  "en": "Oncoming car: switch back to low beams (the \"Lights\" button on the right)",
+  "len": 73,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "日本停車場多半車頭朝外：先往前開過停車格，停住後排 R 倒進來",
+  "en": "Most Japanese parking lots are nose-out: drive past the space, stop, shift into R and back in",
+  "len": 93,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "選錯油種（",
+  "en": "Wrong fuel type (",
+  "len": 17,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "自助加油步驟做錯",
+  "en": "Self-service fueling step done wrong",
+  "len": 36,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "沒有失誤前的紀錄，從頭開始",
+  "en": "No save from before the mistake. Starting over",
+  "len": 46,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "從失誤前 ",
+  "en": "Retry from ",
+  "len": 11,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": " 秒重練",
+  "en": " s before the mistake",
+  "len": 21,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "對向車緊急閃避！馬上回到左側車道",
+  "en": "Oncoming car swerving! Get back in the left lane now",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "對向車緊急煞車！馬上回到左側車道",
+  "en": "Oncoming car braking hard! Get back in the left lane now",
+  "len": 56,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "後車緊急煞車！不要突然切入或急停",
+  "en": "Car behind braking hard! No sudden cut-ins or stops",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "停不進去？可以按「看教練示範」看一次怎麼倒車入庫",
+  "en": "Can't get in? Tap \"Coach demo\" to see how",
+  "len": 41,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "第 4 步：開到出口，停在精算機旁繳費",
+  "en": "Step 4: drive to the exit and pay at the pay machine",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方號誌路口：日本的紅綠燈在路口另一側；黃燈能停就停",
+  "en": "Lights ahead are on the far side; stop on yellow if you can",
+  "len": 59,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "斑馬線旁有人要過：停在停止線前讓行人先過（歩行者優先）",
+  "en": "Someone at the crosswalk: stop and let them cross",
+  "len": 49,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "小孩從停著的車後面衝出來！",
+  "en": "Child darting out from behind a parked car!",
+  "len": 43,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路邊停著車：後面可能衝出小孩，時速降到 30 以下、拉開距離",
+  "en": "Parked cars: kids may dart out. Under 30 km/h",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路邊有穿深色衣服的行人！減速、往右拉開距離（晚上要比白天慢）",
+  "en": "Dark-clothed pedestrian ahead! Slow down, move right",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "鹿從路邊出來了！煞車、不要急轉方向盤",
+  "en": "Deer on the road! Brake; don't swerve",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路上有猴子：減速，等牠自己走開，不要下車、不要餵",
+  "en": "Monkeys on the road: slow down and wait for them to leave. Don't get out or feed them",
+  "len": 85,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "山豬衝出來了！牠很重，撞到會出大事：煞車",
+  "en": "Wild boar! It's heavy; hitting one is serious. Brake",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路中間站著カモシカ：牠常常停住不動，停車等牠走開",
+  "en": "カモシカ (serow) standing in the road: they often freeze. Stop and wait for it to move",
+  "len": 82,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "狸貓在路上：晚上被車燈照到常會僵住，慢慢停",
+  "en": "Tanuki on the road: they often freeze in headlights at night. Stop slowly",
+  "len": 73,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "貓衝出來了！穩住方向盤、煞車",
+  "en": "Cat darting out! Hold the wheel steady and brake",
+  "len": 48,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路上有雞在走：慢慢開，等牠走開",
+  "en": "Chickens walking on the road: drive slowly and wait for them to move",
+  "len": 68,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方有動物！",
+  "en": "Animal ahead!",
+  "len": 13,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "還有第二隻！鹿常常成群",
+  "en": "There's a second one! Deer often travel in groups",
+  "len": 49,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "窄路會車：你是上坡車（優先），對方會在待避所等你，慢慢通過",
+  "en": "Oncoming car: you're uphill, they'll wait. Pass slowly",
+  "len": 54,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "窄路會車：你在下坡，上坡車優先！先開進左邊的待避所停下來讓對方過",
+  "en": "You're downhill: pull into the passing bay, let them by",
+  "len": 55,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方隧道：先減速、開大燈（按 L 或「燈」）；進去後眼睛要幾秒才適應暗處",
+  "en": "Tunnel ahead: slow down, headlights on (L)",
+  "len": 42,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "快出隧道了：出口很亮會一下看不清楚，別急著加速",
+  "en": "Tunnel exit: bright glare ahead. Don't speed up yet",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "鳴笛從後面過來了！打方向燈、靠左停車，讓它先過",
+  "en": " behind you! Pull over left and let it pass",
+  "len": 43,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "霧裡看得到約 ",
+  "en": "Fog visibility about ",
+  "len": 21,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": " 公尺：時速降到 ",
+  "en": "  m. Slow below ",
+  "len": 16,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": " 以下，開近光燈、跟著路邊的線開",
+  "en": "  km/h, low beams on, follow the edge line",
+  "len": 42,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "夕陽正對著你：放下遮陽板（可以戴太陽眼鏡），時速降下來、車距拉長；看不清楚前車就更慢",
+  "en": "Sun in your eyes: visor down, slow down, more space",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "颱風豪雨：時速 60 以下、開大燈、車距 4 秒；路面積水時速太快會水漂（方向盤突然變輕）",
+  "en": "Typhoon downpour: under 60 km/h, headlights on, 4-second following distance. Too fast on standing water and you'll hydroplane (steering suddenly goes light)",
+  "len": 156,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "水漂了！別急煞、別猛打方向盤：鬆油門，方向盤握穩等輪胎抓回地面",
+  "en": "Hydroplaning! Ease off, hold the wheel, no hard braking",
+  "len": 55,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "天色暗：先開大燈（右側「燈」鈕），沒有對向車時可以用遠光",
+  "en": "Getting dark: headlights on (\"Lights\" button)",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "電量低：切換到省電模式（每秒 30 張畫面）",
+  "en": "Low battery: switching to power saver (30 fps)",
+  "len": 46,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "對向車閃避！馬上回到左側車道",
+  "en": "Oncoming car swerving! Get back in the left lane now",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "打轉了：油門煞車都放開，等車停下來再繼續",
+  "en": "Spun out: off the pedals, wait, then continue",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "雪地模式：開（油門變鈍、不易空轉）",
+  "en": "SNOW mode: on (softer throttle, less wheelspin)",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "雪地模式：關",
+  "en": "SNOW mode: off",
+  "len": 14,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路標「急カーブ」：前方",
+  "en": "Sign: 急カーブ (Sharp curve) ahead: ",
+  "len": 32,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "急彎，彎前的直線就先減速",
+  "en": " sharp curve ahead. Slow down on the straight before it",
+  "len": 55,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "看到鹿：一腳踩死不放，ABS 會震，方向盤只小幅修正",
+  "en": "Deer! Brake hard and hold; steer only slightly",
+  "len": 46,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方下坡：先換 B 檔，讓車子自己拖住速度",
+  "en": "Downhill: shift to B, let the engine hold speed",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "能見度低：時速壓在 30 以下，盯著上方的紅白箭頭（矢羽根）",
+  "en": "Low visibility: under 30 km/h, watch the arrow poles (矢羽根)",
+  "len": 58,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "先開雪地模式，油門只踩一點點",
+  "en": "Turn on SNOW mode first; barely touch the gas",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "太快了：先輕煞，把速度降到 ",
+  "en": "Too fast: brake gently, slow to ",
+  "len": 32,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "輪子要空轉了：油門再放輕",
+  "en": "About to spin the wheels: lighter on the gas",
+  "len": 44,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "車尾滑出：油門和煞車都放開，方向盤朝路的方向帶，車身回正就跟著回正",
+  "en": "Tail sliding: off the pedals, steer toward the road",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "ABS 作動中：繼續踩住",
+  "en": "ABS working: keep pressing",
+  "len": 26,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "輕踩油門，保持時速 ",
+  "en": "Light throttle, hold ",
+  "len": 21,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "保持時速 ",
+  "en": "Hold ",
+  "len": 5,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "，眼睛看遠方",
+  "en": " km/h, eyes far ahead",
+  "len": 21,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "右下綠色「油門」條按住往上推，開到時速 20",
+  "en": "Hold the green \"Gas\" bar (bottom right) and push up to reach 20 km/h",
+  "len": 68,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "按住 ↑ 油門，開到時速 20",
+  "en": "Hold ↑ for gas and reach 20 km/h",
+  "len": 32,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "左下方塊左右拖曳＝方向盤，左右各試一次",
+  "en": "Drag the square (bottom left) side to side to steer. Try both ways",
+  "len": 66,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "按 ← → 轉方向盤，左右各試一次",
+  "en": "Press ← → to steer. Try both ways",
+  "len": 33,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "按住紅色「煞車」條把車停下（越往上越用力）",
+  "en": "Hold the red \"Brake\" bar to stop (higher = harder)",
+  "len": 50,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "按住煞車條，把車停下",
+  "en": "Hold the brake bar to brake to a stop",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "教練示範：放開油門和煞車 → 方向盤朝車尾甩的方向帶 → 車身回正時方向盤跟著回正。換你試試。",
+  "en": "Coach demo: release gas and brake → steer the way the tail swings → straighten the wheel as the car straightens. Your turn.",
+  "len": 123,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "這次連教練也沒救回來",
+  "en": "Even the coach couldn't save this one",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "（冰面上抓地力只剩一半，更難）",
+  "en": " (on ice, grip is only half, so it's harder)",
+  "len": 44,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "。重點一樣：放開踏板、朝車尾甩的方向帶。按「教練示範」再看一次。",
+  "en": ". Same key points: release the pedals and steer the way the tail swings. Tap \"Coach demo\" to watch again.",
+  "len": 105,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "閃過了！",
+  "en": "Dodged it!",
+  "len": 10,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "煞車反應 ",
+  "en": "Brake time ",
+  "len": 11,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "，很好。",
+  "en": ". Nice.",
+  "len": 7,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "，可以再快一點。",
+  "en": ". Could be quicker.",
+  "len": 19,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "沒踩煞車就閃過，雪地上這樣很冒險，要邊煞邊閃。",
+  "en": "You dodged without braking. Risky on snow: brake and steer together.",
+  "len": 68,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "撞到三角錐了。",
+  "en": "You hit the cone.",
+  "len": 17,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "沒有踩煞車。",
+  "en": "You didn't brake.",
+  "len": 17,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "煞車太晚（",
+  "en": "Braked late (",
+  "len": 13,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": " 秒）。",
+  "en": " s).",
+  "len": 4,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "一腳踩死讓 ABS 作動，同時方向盤小幅帶向空的那一邊。",
+  "en": "Stomp the brake so ABS kicks in, and steer gently toward the open side.",
+  "len": 71,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "跟著前車：大雪車距 5 秒以上",
+  "en": "Following: 5+ seconds in heavy snow",
+  "len": 35,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前車停著：提早、輕輕地煞，停在後面留 3 公尺",
+  "en": "Stopped car ahead: brake early and gently; stop 3 m behind",
+  "len": 58,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "斑馬線有行人：停在線前讓行人先過",
+  "en": "Pedestrian on the crosswalk: stop before the line and let them cross",
+  "len": 68,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "公車要開出站：停下來讓它先走",
+  "en": "Bus pulling out: stop and let it go first",
+  "len": 41,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路邊停車：放慢、往路中間一點，後面可能有人走出來",
+  "en": "Parked cars: slow down, move toward the center; someone may step out",
+  "len": 68,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "有人走出來：停車讓他過",
+  "en": "Someone stepping out: stop and let them cross",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "閃紅燈：停在停止線後",
+  "en": "Flashing red: stop behind the stop line",
+  "len": 39,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "慢慢往前探頭，看左邊的雪堆後面",
+  "en": "Creep forward and check behind the snowbank on the left",
+  "len": 55,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "左邊有車來：等它過去",
+  "en": "Car coming from the left: let it pass",
+  "len": 37,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方貨車卡在坡上：停在坡下等它上去",
+  "en": "Truck stuck on the hill ahead: wait at the bottom until it's up",
+  "len": 63,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "貨車還在爬坡：等它過坡頂再走（剩約 ",
+  "en": "Truck still climbing: wait until it clears the top (about ",
+  "len": 58,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "對向大車壓到中線：放慢、靠左讓它過",
+  "en": "Large oncoming vehicle over the center line: slow down, keep left",
+  "len": 65,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路標：雨天路滑，前方常有午後陣雨",
+  "en": "Sign: Slippery when wet. Afternoon showers are common ahead.",
+  "len": 60,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "陣雨：路面突然變濕、看不清楚。開頭燈和雨刷，時速 40 左右，車距 3 秒以上",
+  "en": "Shower: the road suddenly gets wet and hard to see. Turn on headlights and wipers, drive about 40 km/h, and keep 3+ seconds of following distance",
+  "len": 145,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "快到了：前方左側是停車場，提早減速",
+  "en": "Almost there: parking lot ahead on the left. Slow down early",
+  "len": 60,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方路口鏡面冰，有車在等紅燈",
+  "en": "Glare ice at the intersection ahead, cars waiting at a red light",
+  "len": 64,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "市區路口停止線前是鏡面冰：等紅燈的車後面最容易追撞，提早、輕輕地煞",
+  "en": "Glare ice before the stop lines at city intersections: rear-end crashes happen most behind cars waiting at red lights. Brake early and gently",
+  "len": 141,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "快到了：前方左側停車場，慢慢開進去",
+  "en": "Almost there: parking lot ahead on the left. Pull in slowly",
+  "len": 59,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路標：前方下坡，先換 B 檔",
+  "en": "Sign: Downhill ahead. Shift to B first",
+  "len": 38,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方連續彎，背陰處結冰",
+  "en": "Winding curves ahead, ice in shaded spots",
+  "len": 41,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路標：前方斑馬線，觀光客多",
+  "en": "Sign: Crosswalk ahead, lots of tourists",
+  "len": 39,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "下坡＋連續彎、背陰處結冰：彎前直線就減速，用 B 檔拖住速度",
+  "en": "Downhill + winding curves, ice in shaded spots: slow down on the straight before each curve and let B mode hold your speed",
+  "len": 122,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "觀光區：行人多，斑馬線有人就停車。前方左側是觀光停車場",
+  "en": "Tourist area: lots of pedestrians. Stop if someone is at the crosswalk. Tourist parking lot ahead on the left",
+  "len": 109,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "下交流道了：一般道路靠左行駛",
+  "en": "Off the expressway: keep left on local roads",
+  "len": 44,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "溫泉街：行人多，斑馬線有人就停車",
+  "en": "Hot-spring town: lots of pedestrians. Stop if someone is at the crosswalk",
+  "len": 73,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "溫泉街：觀光客多、會突然穿越馬路。速限 30，斑馬線有人就停車",
+  "en": "Hot-spring town: lots of tourists, and they may suddenly step into the street. Speed limit 30. Stop if someone is at the crosswalk",
+  "len": 130,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方下交流道（碓氷軽井沢 IC），匝道右彎先減速",
+  "en": "Exit ahead (碓氷軽井沢 IC, Usui-Karuizawa): slow down for the right-curving ramp",
+  "len": 75,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "下交流道後先有一段山路才進市區：彎多、背陰處結冰，彎前直線就減速。進市區後一般道路兩車道，路口停止線前常有鏡面冰。正前方看得到淺間山",
+  "en": "After the exit, there's a stretch of mountain road before town: lots of curves and ice in the shade, so slow down on the straight before each curve. In town, the roads are two lanes, and there's often glare ice before the stop lines. Mt. Asama is straight ahead",
+  "len": 261,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方左側是停車場：提早減速、慢慢開進去。要過夜就停平地、排 P 檔，手煞車照店員教的方式處理（寒冷地通常不拉，改用輪擋）",
+  "en": "Parking lot ahead on the left: slow down early and pull in slowly. If you're parking overnight, park on level ground and shift to P. For the parking brake, follow what the rental staff told you (in cold regions people usually leave it off and use wheel chocks instead)",
+  "len": 268,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "市區路口被車輪磨成鏡面冰（ツルツル路面）：等紅燈的車後面最容易追撞，提早、輕輕地煞",
+  "en": "City intersections worn into glare ice by tires (ツルツル路面, slick road): rear-end crashes happen most behind cars waiting at red lights. Brake early and gently",
+  "len": 156,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "快到了，慢慢開",
+  "en": "Almost there. Take it slow",
+  "len": 26,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "路口轉彎：慢慢轉，眼睛看要去的方向",
+  "en": "Turning: turn slowly, eyes where you want to go",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "警報響著：在停止線前等，火車過了、柵欄升起再走",
+  "en": "Alarm sounding: wait at the stop line; go after the train passes and the gate rises",
+  "len": 83,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "有橫向來車：等它過去",
+  "en": "Cross traffic: let it pass",
+  "len": 26,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "止まれ：輪胎完全停住，左右確認",
+  "en": "止まれ (STOP): wheels fully stopped, check both ways",
+  "len": 49,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "平交道：完全停車，看、聽左右",
+  "en": "Railroad crossing: full stop, look and listen both ways",
+  "len": 55,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "下交流道了：一般道路靠左行駛（中央線左邊）。市區有「止まれ」和平交道，都要完全停車",
+  "en": "Off the expressway: keep left on local roads (left of the center line). In town there are 「止まれ」 (STOP) signs and railroad crossings; stop completely at both",
+  "len": 156,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "進札幌市區：一般道路靠左行駛；「止まれ」路口和平交道都要完全停車",
+  "en": "Entering Sapporo: keep left on local roads; stop completely at 「止まれ」 (STOP) intersections and railroad crossings",
+  "len": 112,
+  "miss": true
+ },
+ {
+  "src": "S",
+  "k": "右下綠色油門往上推，開到時速 20",
+  "en": "Push the green gas pedal (bottom right) up to reach 20 km/h",
+  "len": 59,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "左下圓形方向盤左右各拖一次",
+  "en": "Drag the round steering wheel (bottom left) both ways once",
+  "len": 58,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "紅色煞車條往上按（越上面越重），把車停下",
+  "en": "Push the red brake bar up (higher = harder) to stop",
+  "len": 51,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "右下綠色踏板（往上越深）",
+  "en": "Green pedal, bottom right (higher = more)",
+  "len": 41,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "右下紅色踏板（越往上按越重，最上面＝踩死）",
+  "en": "Red pedal, bottom right (press higher for more; top = full brake)",
+  "len": 65,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "左下圓形方向盤左右拖",
+  "en": "Drag the round wheel, bottom left",
+  "len": 33,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "踏板上方 R｜D｜B 的 B",
+  "en": "The B in R|D|B above the pedals",
+  "len": 31,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "踏板上方 R（停住才能換）",
+  "en": "R above the pedals (only when stopped)",
+  "len": 38,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "上方工具列「雪地」",
+  "en": "\"Snow\" in the top toolbar",
+  "len": 25,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方彎道：直線上先減速",
+  "en": "Curve ahead: slow on the straight first",
+  "len": 39,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "前方速限 ",
+  "en": "Speed limit ",
+  "len": 12,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "：提早減速",
+  "en": " ahead: slow down early",
+  "len": 23,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "柵欄沒開：停住等，不要倒車",
+  "en": "Bar didn't open: stop and wait, don't back up",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "ETC 車道：時速 20 以下，柵欄沒開就停",
+  "en": "ETC lane: under 20 km/h; stop if the bar doesn't open",
+  "len": 53,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "加速車道：加速到和主線差不多再併入",
+  "en": "Merge lane: match expressway speed, then merge",
+  "len": 46,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "斑馬線有人：停在停止線前，等行人走過",
+  "en": "Someone in the crosswalk: stop before the line until they've crossed",
+  "len": 68,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "紅燈：停在停止線前",
+  "en": "Red light: stop before the line",
+  "len": 31,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "窄路會車：時速 20 以下、靠左",
+  "en": "Passing on a narrow road: 20 km/h or less, keep left",
+  "len": 52,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "雨天：車距 3 秒以上",
+  "en": "Rain: keep 3+ seconds of following distance",
+  "len": 43,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "右側超車：確認右後方沒車、打方向燈",
+  "en": "Passing on the right: check right rear, signal",
+  "len": 46,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "超過了：打左方向燈，回到左側車道",
+  "en": "Passed: signal left and return to the left lane",
+  "len": 47,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "停進停車格",
+  "en": "Pull into the parking space",
+  "len": 27,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "自助加油：先選油種（レギュラー＝紅色）",
+  "en": "Self-service: choose fuel type first (レギュラー (Regular) = red)",
+  "len": 60,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "先往前開過停車格一點點，停住",
+  "en": "Pull a little past the space first, then stop",
+  "len": 45,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "後面有人經過：等他走過再倒車",
+  "en": "Someone walking behind: wait until they pass before reversing",
+  "len": 61,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "停住、按「R」鈕排 R 檔",
+  "en": "Stop, tap \"R\" to shift into reverse",
+  "len": 35,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "停進格子了：踩住煞車",
+  "en": "In the space: hold the brake",
+  "len": 28,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "慢慢倒進停車格，看後方",
+  "en": "Back slowly into the space; watch behind",
+  "len": 40,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "從頭重練（沒有失誤前的紀錄）",
+  "en": "Retry from the start (no save before the mistake)",
+  "len": 49,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": " · 下一段：",
+  "en": " · Next:",
+  "len": 8,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": " · 終點：",
+  "en": " · Finish:",
+  "len": 10,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "開到入口閘門，停在發券機旁取票",
+  "en": "Drive to the entrance gate and stop by the ticket machine to take a ticket",
+  "len": 74,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "開到出口，停在精算機旁繳費",
+  "en": "Drive to the exit and pay at the pay machine",
+  "len": 44,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "」：前方可能有",
+  "en": "\": watch for",
+  "len": 12,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "，放慢、看路邊",
+  "en": ". Slow down, look out",
+  "len": 21,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "清晨：太陽低、光線斜，慢跑和散步的人不容易看到；沒有結冰問題。",
+  "en": "Dawn: low, slanting sun makes joggers and walkers hard to see. No ice to worry about.",
+  "len": 85,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "白天：陽光強、路面乾燥。午後常有短暫陣雨，路面會突然變濕、變滑。",
+  "en": "Day: strong sun and dry roads. Afternoon showers are common and can make the road suddenly wet and slippery.",
+  "len": 108,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "黃昏：往北開時夕陽在左前方很刺眼；天色暗得快，提早開大燈。",
+  "en": "Dusk: heading north, the setting sun glares from the front left. It gets dark fast, so turn on your headlights early.",
+  "len": 117,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "夜間：郊外路燈少，行人和自行車不容易看到；不要跟著前車的尾燈開太快。",
+  "en": "Night: few streetlights outside town, so pedestrians and cyclists are hard to see. Don't speed up just to follow the taillights ahead.",
+  "len": 134,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "清晨：山谷容易起霧（盆地的朝霧），能見度低；開頭燈、放慢。",
+  "en": "Dawn: fog forms easily in valleys (morning basin fog) and visibility is low. Use headlights and slow down.",
+  "len": 106,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "白天：晴朗乾燥。紅葉季節觀光車多、路邊臨停多，彎道後可能有停著的車。",
+  "en": "Day: clear and dry. In fall-foliage season there are many tourist cars and roadside stops, so a car may be parked just past a curve.",
+  "len": 132,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "黃昏：山路天黑得快，提早開大燈；落葉和背陰處的濕路比較滑。",
+  "en": "Dusk: it gets dark fast on mountain roads, so turn on your headlights early. Fallen leaves and wet shady patches are slippery.",
+  "len": 126,
+  "miss": false
+ },
+ {
+  "src": "S",
+  "k": "夜間：山路沒有路燈、彎道多；溫泉街行人多，穿深色衣服很難看到。",
+  "en": "Night: mountain roads have no streetlights and many curves. Hot-spring towns are busy with pedestrians, and dark clothing is hard to see.",
+  "len": 137,
+  "miss": false
+ }
+]

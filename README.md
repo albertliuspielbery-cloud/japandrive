@@ -1,13 +1,13 @@
 # 日本自駕道場
 
-日本冬季自駕的行前練習模擬（3D）。網頁版用 GitHub Pages 發布，iOS App 用 Capacitor 包裝。
+日本冬季自駕的行前練習模擬（3D）。iOS App 用 Capacitor 包裝。這個 repo 是 private，沒有開 GitHub Pages；網頁試玩版是 Claude artifact（見 HANDOFF.md）。交接資訊看 `HANDOFF.md`，測試工具看 `tools/README.md`。
 發行者：星光工作室 Starlight Studio　·　App ID：`tw.starlight.japandrive`
 
 ## 結構
 
 | 路徑 | 用途 |
 |---|---|
-| `index.html` | 遊戲本體＝網頁版（GitHub Pages 首頁） |
+| `index.html` | 遊戲本體（單檔 three.js） |
 | `privacy.html`、`support.html` | 舊網址，只轉址到 japandrive-site（不要再改內容） |
 | `apple-touch-icon.png`、`icon-192/512.png`、`manifest.webmanifest` | 網頁版圖示 |
 | `app/mkapp.py` | 把 `index.html` 做成 App 用的離線網頁 `app/www`（不進 git） |
@@ -26,10 +26,10 @@ App Store 要填的隱私權政策和客服網址在另一個公開 repo（japan
 
 ## 更新遊戲
 
-1. 用新版遊戲檔（例如 v18）取代根目錄的 `index.html`。
+1. 修改根目錄的 `index.html`（大改時由代理改副本再合併），並升 `GAME_VERSION`。
 2. 如果新檔開頭沒有 `<!doctype html>`，先跑一次 `python3 app/mkapp.py --fix-web`（補 doctype、charset、viewport、圖示；已經有就不會動）。
 3. 想在本機確認：`python3 app/mkapp.py`，會檢查 App 版沒有任何從網路載入的資源。
-4. push 到 `main`。網頁版會自動更新；「iOS App」和「iOS 模擬器自我測試」也會自動跑。
+4. 先用 `tools/` 跑完測試，再 push 到 `main`；改到 index.html 或 app/ 時，「iOS App」和「iOS 模擬器自我測試」會自動跑。
 
 遊戲若換了 three.js 版本或字型，`mkapp.py` 會直接報錯，要一起更新 `app/vendor/`。
 

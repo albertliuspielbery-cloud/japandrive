@@ -1,0 +1,90 @@
+# tools：測試與截圖工具
+
+開發用，不會打包進 App。都在 headless Chromium 裡跑 repo 根目錄的 `index.html`。
+
+## 安裝
+
+```bash
+cd tools && npm install          # 只需要 playwright-core 1.47.0
+```
+
+- 瀏覽器：用 headless Chromium＋swiftshader（WebGL 軟體繪圖），參數 `--use-angle=swiftshader --enable-unsafe-swiftshader`。
+  預設找 `/opt/pw-browsers/chromium_headless_shell-*/*/headless_shell`（目前環境是 `chromium_headless_shell-1194`）。
+  其他位置：設 `CHROMIUM=<執行檔路徑>`，或 `PW_BROWSERS=<資料夾>`。沒有的話可以 `npx playwright-core install chromium-headless-shell`。
+- three.js、Barlow 字型用 repo 裡的 `app/vendor/`，不用上網。
+- 截圖合成要 Python 3＋Pillow、Noto Sans CJK 字型（預設 `/usr/share/fonts/opentype/noto`，可設 `CJK_FONT_DIR`）。
+- 一次只開一個瀏覽器，腳本要依序跑，不要平行。
+
+## 檔案
+
+| 檔案 | 用途 |
+|---|---|
+| `gen_pages.js` | 從 `index.html` 產生測試頁到 `tools/work/`：`test.html`（中文、略過同意卡）、`testC.html`（保留同意流程）、`appT.html`（App 模式）、`en_*.html`（英文）、`ens_*.html`（英文＋`__I18N_SRC_READ`） |
+| `lib/env.js` | 共用路徑（Chromium、three.js、index.html、App 打包、工作資料夾）。被 require 時會把工作目錄切到 `tools/work` |
+| `suites/` | 回歸測試 t2、t11、t15、t20–t36（沒有 t34，已移除）、ts1、ts19、tview、tap2、tapp、tfx、tclose、t23ui、tiap、tl10n_full（v24.1 送審前的版本；部分 @en 預期值還是 v24 的，見下方「已知問題」；t30、t31、t35 寫死 GAME_VERSION '24.1'，升版要一起改）。`tapp.js` 也提供假 Capacitor 給其他測試；`fxstub.js` 給 t28；`l10n_ok.json` 是英文裡刻意保留的日文詞 |
+| `harness/p25a/` | App 打包（`app/www/index.html`）上的檢查：`tiap.js`（內購）、`vsheet.js`（內購視窗版面，`LOC=zh-TW/en-US`）、`vmisc.js`（關於頁等，`LOC`、`SZ=874x402`）、`vcss.js` |
+| `harness/p25b/` | 英文版面檢查：`tv.js`（分頁提示／教練提示位置）、`tsw.js`（英文殘留中文）、`tc.js`（教練提示截斷）、`tm.js`（教練提示溢出，`FS=xl` 大字）。tc、tm 要用插樁版 |
+| `build_instr.sh`＋`instr.py` | 做插樁版 App 打包到 `tools/work/instr/`，最後一行印出要設的 `APP_HTML=…` |
+| `run_all.sh` | 依序跑全部測試 |
+| `shots/cap25.js` | App Store 截圖原始畫面（`lib.js`、`runlv.js` 是它用的） |
+| `shots/compose24.py` | 原始畫面加背景、外框、標題，輸出 1320×2868 |
+
+App 打包本身用 `python3 app/mkapp.py`（在 repo 裡，輸出 `app/www/`）。
+
+## 指令（在 repo 根目錄執行）
+
+產生測試頁：
+
+```bash
+node tools/gen_pages.js
+```
+
+跑全部測試（約 2～3 小時，要用背景執行，單一指令有 10 分鐘上限；結果在 `tools/work/results/`，總表 `status.txt`）：
+
+```bash
+bash tools/run_all.sh
+SUITES="t2 t36" ENSUITES="t36" NOL10N=1 NOHARNESS=1 bash tools/run_all.sh   # 只跑部分
+```
+
+單跑一個：
+
+```bash
+node tools/suites/t2.js                         # 中文
+TF=en_test.html node tools/suites/t36.js        # 英文頁
+TF=en_appT.html node tools/suites/tl10n_full.js "$PWD/tools/work/l10n_full"   # 英文 App 全部關卡；輸出資料夾請給絕對路徑
+python3 app/mkapp.py && node tools/harness/p25a/tiap.js
+```
+
+`exit 0` 只代表腳本跑完；有沒有過要看輸出的 PASS/FAIL、SUMMARY、`errs []`。t2、t11、t20–t29 等輸出數值，時速／秒數本來就每次略有不同（沒有固定亂數）。
+
+## 重拍 App Store 截圖（6.9 吋 1320×2868）
+
+```bash
+node tools/gen_pages.js
+cd tools/work
+node ../shots/cap25.js 440 956 3 raw_zh zh       # 440×956 ×3 = 1320×2868；可加第 7 個參數只拍部分場次：A／B／C
+node ../shots/cap25.js 440 956 3 raw_en en
+python3 ../shots/compose24.py raw_zh 1320 2868 out_zh zh
+python3 ../shots/compose24.py raw_en 1320 2868 out_en en
+cp out_zh/*.png ../../appstore/screenshots/zh-Hant/
+cp out_en/*.png ../../appstore/screenshots/en-US/
+```
+
+場次：A＝1_home（免費版）；B＝3_okinawa、4_etc；C＝2_snow、5_result、6_demo、7_signs、8_cert；其中 2_snow、5_result、6_demo、8_cert 標「完整版」，7_signs 號誌圖鑑免費不標。
+放進去之前先看過每張圖（車子位置、提示有沒有蓋到畫面）。某一張不好就只重拍那個場次，再重跑 compose。
+
+## 已知問題（v24 正式版也一樣，或屬時好時壞）
+
+- 時好時壞：`tiap` 的 `purchase`（重開後 owned=false，約 4 次有 1 次）；`tclose@en`（偶爾當掉，重跑通常 149/149）；`t31` 的 `B6-tex`。
+- `tiap` 中文 20/21：`price-unavailable` 還在比舊字「目前無法連線到 App Store」；App 改成在沒有商品時顯示「暫時無法取得價格」，屬預期改變（新行為由 `harness/p25a/tiap.js` 檢查，19/19）。
+- 英文頁拿中文字比對，v24 基準就同樣失敗（不是程式退步）：
+  - `t30@en` 49/54：r2-E1-warn、r3-4、r3-7、r3-11、r3-hud-text
+  - `t31@en` 69/73：iOS-brakeMarks、iOS-practice ×3（加上 B6-tex 時好時壞）
+  - `t32@en` 55/56：tilt-reverse
+  - `t23ui@en` 16/18：stub-api
+  - `tview@en` NG 13/84（用「視角」找暫停選單）
+  - `tiap@en`：在 locked-state 當掉（用中文關卡名找卡片）
+- `tl10n_full`：有 4 筆字典查不到的字串（和 v24 相同）；未翻譯 0、例外 0、頁面錯誤 0 才算正常。
+  2026-10-21 在 repo 複本重跑時多出 1 筆「Pre-trip judgment: 交通規則（C）」（題庫按鈕名稱後面接了成績，index.html 約 7678 行 `l.name+(best[k]?'（'+best[k]+'）':'')`，可搜尋 `G19_ORDER.quiz`），
+  要看隨機作答拿到的成績才會出現，是程式真的漏翻，尚未修。
+- 正常會看到的警告：three.js 的 `toNonIndexed` 警告。
