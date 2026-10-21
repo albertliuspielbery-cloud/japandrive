@@ -12,6 +12,8 @@
  const $=id=>document.getElementById(id);
  const vis=el=>!!el&&!el.hidden&&el.getClientRects().length>0&&getComputedStyle(el).visibility!=='hidden';
  const ok=(c,...a)=>L(c?'PASS':'FAIL',...a);
+ // v24：App 宣告了英文，模擬器是英文系統時會自動顯示英文。先記下語言，再固定用中文跑下面的中文比對
+ if(!localStorage.getItem('selftest_lang')){L('INFO','navigator.language',navigator.language,'ui',document.documentElement.lang||'',(window.I18N&&I18N.lang)||'');localStorage.setItem('selftest_lang','1');localStorage.setItem('snowdojo.lang','zh');setTimeout(()=>location.reload(),300);return;}
  // 用「手指點得到」的方式按：先確認按鈕中心點沒有被別的東西蓋住
  const tap=(el,name)=>{if(!el){L('FAIL','tap',name,'not found');return false}el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
   if(!(hit&&(hit===el||el.contains(hit))))L('NOTE','tap',name,'covered by',hit?(hit.id||hit.className||hit.tagName):'nothing');el.click();return true};
