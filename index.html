@@ -7799,7 +7799,7 @@ const G20_CHECK_OTHER=['<b>證件</b>：台灣駕照正本＋日文譯本＋護�
  '<b>出事先報警</b>：再小的擦撞都要打 110，有人受傷打 119，再打給租車公司。',
  '<b>帶小孩</b>：未滿 6 歲必須用兒童座椅，訂車時就預約。高速公路每 1.5～2 小時進 SA／PA 休息。',
  '<b>還車前</b>：加滿レギュラー（紅色油槍），保留還車時間，ETC 卡一起還。'];
-function g20Check(){const pane=$('gmPane_check');if(!pane)return;const sec=[...pane.querySelectorAll('section.panel')].find(s=>/上路前/.test((s.querySelector('h2')||{}).textContent||''));if(!sec)return;
+function g20Check(){const pane=$('gmPane_check');if(!pane)return;const sec=[...pane.querySelectorAll('section.panel')].find(s=>{const h=s.querySelector('h2');return !!h&&/上路前/.test(gameTxt(h)||'');});   // v26：英文介面也找得到（讀中文原文）if(!sec)return;
  const ul=sec.querySelector('ul.list');if(!ul)return;if(!sec._g20){sec._g20={winter:ul.innerHTML};}
  const sea=settings.season;const h=sec.querySelector('h2');h.textContent=sea==='winter'?'上路前（冬天有雪）':sea==='other'?'上路前（一般季節）':'上路前';
  ul.innerHTML=(sea==='winter'?sec._g20.winter:G20_CHECK_OTHER.map(t=>'<li>'+t+'</li>').join(''))+(sea?'':'<li class="g20-cnote">冬天要開到下雪、結冰的地方：首頁把季節選「冬天有雪」，這裡會換成雪地清單。</li>');
@@ -15674,6 +15674,22 @@ Object.assign(I18N_EN,{
 "已經買過？恢復購買":"Already bought? Restore purchase",
 "免費版可以先練基礎和沖繩路線；解鎖完整版就能使用下表全部內容。看這頁不會扣款。":"The free version covers the basics and the Okinawa route. Unlock the Full Version for everything below. Viewing this page doesn't charge you.",
 "關卡分類":"Level groups",
+"成田、東京一帶租車不一定標配，訂車時就要指定。":"rentals around Narita and Tokyo don't always come with them as standard, so request them when you book.",
+"清掉車頂、車燈、所有車窗的雪，除霧開 A/C 加外氣，不要潑熱水。":"brush the snow off the roof, lights and every window. To defog, run the A/C with outside air. Never pour hot water on the glass.",
+"選平地、排 P 檔；寒冷地通常不拉手煞車（會凍住），電子手煞車問店員怎麼關，坡道上不要這樣停；雨刷立起來。":"choose level ground and shift into P. In cold regions people usually don't set the parking brake (it can freeze); ask the staff how to switch off an electronic parking brake, and don't park this way on a slope. Stand the wipers up off the glass.",
+"拉到夏天的 3 倍以上（約 6 秒），至少 4 秒；雪路不開定速巡航。":"at least 3 times your summer gap (about 6 seconds), and never less than 4 seconds. Don't use cruise control on snowy roads.",
+"台灣駕照正本＋日文譯本＋護照，三樣都要帶在身上（日本不承認台灣的國際駕照）。日文譯本向監理單位或 JAF 申請，自入境起 1 年有效。":"carry all three at all times: your original Taiwanese driver's license, its official Japanese translation, and your passport (Japan does not accept international driving permits issued in Taiwan). Get the Japanese translation from a Taiwan motor vehicle office or from JAF; it's valid for 1 year from your date of entry into Japan.",
+"訂車時就指定。長野縣規定積雪、結冰路面必須有防滑措施，違反最高罰金 5 萬日圓。看到「チェーン規制」時雪胎也要加雪鏈，問租車公司有沒有附雪鏈。":"request them when you book. Nagano Prefecture requires anti-skid measures on snowy or icy roads, with a fine of up to ¥50,000 for violations. When you see 「チェーン規制 (Chains required)」, you must fit chains even with winter tires, so ask the rental company whether chains are included.",
+"再小的擦撞都要打 110，有人受傷打 119，再打給租車公司。沒有警察的事故證明，保險可能不賠。拋錨或卡雪：租車公司道路救援或 JAF #8139。":"call 110 for even the smallest scrape, 119 if anyone is hurt, then call the rental company. Without a police accident certificate, your insurance may not pay. Broken down or stuck in snow: call the rental company's roadside assistance or JAF (#8139).",
+"未滿 6 歲必須用兒童座椅，訂車時就預約、數量要夠。車上備毛毯、暖暖包、水和零食，油量保持半箱以上；高速公路每 1.5～2 小時進 SA／PA 休息。":"children under 6 must ride in a child seat; reserve enough of them when you book. Keep blankets, disposable hand warmers, water and snacks in the car, and keep the tank at least half full. On expressways, stop at an SA/PA every 1.5–2 hours.",
+"台灣駕照正本＋日文譯本＋護照，三樣都要帶在身上（台灣核發的國際駕照在日本不能用）。日文譯本自入境起 1 年有效。":"carry all three at all times: your original Taiwanese driver's license, its Japanese translation, and your passport (an international driving permit issued in Taiwan is not valid in Japan). The Japanese translation is valid for 1 year from your date of entry into Japan.",
+"刮痕、凹痕拍照；確認油量、ETC 卡插好、導航語言。":"photograph scratches and dents; check the fuel level, that the ETC card is inserted, and the navigation language.",
+"方向燈和雨刷的位置（多半和台灣相反）、大燈開關、電子手煞車、怎麼排 R 檔。":"the turn-signal and wiper positions (often the reverse of left-hand-drive cars, like those in Taiwan), the headlight switch, the electronic parking brake, and how to shift into R.",
+"開車時不拿手機；要改目的地就停車再改。":"don't hold your phone while driving; to change the destination, pull over first.",
+"至少 2 秒，建議 3 秒（下雨再多 1 秒）；高速公路走左側，超完車回左。":"at least 2 seconds, 3 recommended (add 1 more in rain). On expressways, keep left and return to the left lane after passing.",
+"再小的擦撞都要打 110，有人受傷打 119，再打給租車公司。":"call 110 for even the smallest scrape, 119 if anyone is hurt, then call the rental company.",
+"未滿 6 歲必須用兒童座椅，訂車時就預約。高速公路每 1.5～2 小時進 SA／PA 休息。":"children under 6 must ride in a child seat; reserve one when you book. On expressways, stop at an SA/PA every 1.5–2 hours.",
+"加滿レギュラー（紅色油槍），保留還車時間，ETC 卡一起還。":"fill up with レギュラー (regular gasoline, red nozzle), leave enough time to return on schedule, and hand back the ETC card too.",
 "↓ 下方可以切換：關卡、學習（圖鑑、題庫、行前清單）、設定":"↓ Switch tabs below: Levels, Learn (guides, quizzes, checklist), Settings"
 });
 /* v25：手機教練提示的英文短版（key＝中文原文，觸控版文字；{0} 是數字）。完整句子仍在暫停頁「最近的教練提示」。沒有短版就用 I18N_EN 的完整翻譯 */
@@ -15925,15 +15941,16 @@ function u26Deco(){try{
  const gx=$('grClose');if(gx&&!gx.classList.contains('u26-cap')){gx.textContent='關閉';u26Cap(gx);}
  const gq=$('gmQuiz');if(gq&&$('gqQuit')&&!$('u26QuizX')){const qx=gameEl('button','u26-qx',null,gq);qx.id='u26QuizX';qx.type='button';u26Cap(qx,'關閉');qx.addEventListener('click',()=>$('gqQuit').click());}
  }catch(e){__elog(e,'u26 deco');}}
-// 往下滑關閉（覆蓋頁在最上面時）；暫停往下滑＝繼續開
-{const S={on:false};
- document.addEventListener('touchstart',e=>{S.on=false;if(e.touches.length!==1)return;const ov=ui22Top();if(!ov||ov.id==='menu'||ov.id==='gmConsent')return;if(!ov.contains(e.target)&&ov!==e.target)return;
-  const t=e.target;if(t.closest&&t.closest('input,select,textarea,.v23-map,.gm-chips,.gm-cfilt,.seg,.iap-cmp,canvas,.gq-opts'))return;
-  const sh=ov.querySelector(':scope>.sheet');const top=(ov.scrollTop||0)<=0&&(!sh||(sh.scrollTop||0)<=0);if(!top)return;
-  const tt=e.touches[0];if(tt.clientX<=24)return;Object.assign(S,{on:true,x:tt.clientX,y:tt.clientY,ov,t0:performance.now()});},{passive:true,capture:true});
- document.addEventListener('touchmove',e=>{if(!S.on)return;const t=e.touches[0];if(t.clientY-S.y<-10||Math.abs(t.clientX-S.x)>Math.max(40,(t.clientY-S.y)*0.7))S.on=false;},{passive:true,capture:true});
- document.addEventListener('touchend',e=>{if(!S.on)return;S.on=false;const t=e.changedTouches[0],dy=t.clientY-S.y,dx=Math.abs(t.clientX-S.x);if(dy<110||dx>dy*0.6||performance.now()-S.t0>900)return;
-  const ov=S.ov;if(!ov||ov!==ui22Top())return;if(ov.id==='result'&&!ov.classList.contains('u26-xok'))return;const b=ui22BackOf(ov);if(b)b.click();},{passive:true,capture:true});
+// 往下滑關閉（覆蓋頁在最上面時）；暫停往下滑＝繼續開。window.__u26sw 記最後一次判斷（測試用）
+{const S={on:false};const why=w=>{window.__u26sw=w;};
+ document.addEventListener('touchstart',e=>{S.on=false;if(e.touches.length!==1)return why('multi');const ov=ui22Top();if(!ov||ov.id==='menu'||ov.id==='gmConsent')return why('ov:'+(ov&&ov.id));if(!ov.contains(e.target)&&ov!==e.target)return why('outside');
+  const t=e.target;if(t.closest&&t.closest('input,select,textarea,.v23-map,.gm-chips,.gm-cfilt,.seg,.iap-cmp,canvas,.gq-opts'))return why('excluded');
+  const tt=e.touches[0];const sh=ov.querySelector(':scope>.sheet');let top=(ov.scrollTop||0)<=0&&(!sh||(sh.scrollTop||0)<=0);
+  if(!top){const hd=ov.querySelector(':scope>.u22-top')||ov.querySelector('.gm-bhead');if(hd&&tt.clientY<=hd.getBoundingClientRect().bottom)top=true;}if(!top)return why('scrolled');   // 捲動過：從頂端標題列往下滑也可以
+  if(tt.clientX<=24)return why('edge');Object.assign(S,{on:true,x:tt.clientX,y:tt.clientY,lx:tt.clientX,ly:tt.clientY,ov,t0:performance.now()});why('start:'+ov.id);},{passive:true,capture:true});
+ document.addEventListener('touchmove',e=>{if(!S.on)return;const t=e.touches[0];S.lx=t.clientX;S.ly=t.clientY;if(t.clientY-S.y<-10||Math.abs(t.clientX-S.x)>Math.max(40,(t.clientY-S.y)*0.7)){S.on=false;why('move-cancel');}},{passive:true,capture:true});
+ document.addEventListener('touchend',e=>{if(!S.on)return;S.on=false;const t=e.changedTouches&&e.changedTouches[0];const ex=t?t.clientX:S.lx,ey=t?t.clientY:S.ly;if(ex==null)return why('nopos');const dy=ey-S.y,dx=Math.abs(ex-S.x),dt=performance.now()-S.t0;if(dy<110||dx>dy*0.6||dt>6000)return why('short:'+Math.round(dy)+','+Math.round(dx)+','+Math.round(dt));
+  const ov=S.ov;if(!ov||ov!==ui22Top())return why('changed');if(ov.id==='result'&&!ov.classList.contains('u26-xok'))return why('result-wait');const b=ui22BackOf(ov);why('close:'+ov.id+':'+(b&&b.id));if(b)b.click();},{passive:true,capture:true});
  document.addEventListener('touchcancel',()=>{S.on=false;},{passive:true,capture:true});}
 /* ---------- 2 暫停 ---------- */
 function u26Pause(){try{const P=$('pause');if(!P)return;const sh=P.querySelector('.sheet');if(!sh)return;P.classList.add('u26-pause');
@@ -16060,7 +16077,7 @@ function u26Levels(){try{const box=$('levels');if(!box)return;const R=gameRecs()
  u26LvSeg(U26.seg);}catch(e){__elog(e,'u26 levels');}}
 /* ---------- 7 學習：行前清單（勾選框獨立、點文字看說明、已完成、帶小孩排前面） ---------- */
 function u26Check(){try{const pane=$('gmPane_check');if(!pane)return;const sec=[...pane.querySelectorAll('section.panel')].find(s=>s.querySelector('li.g20-ck'));if(!sec)return;const ul=sec.querySelector('ul.list');
- const lis=[...ul.querySelectorAll('li.g20-ck')];const kid=lis.find(li=>/帶小孩/.test(li.textContent));if(kid&&ul.firstElementChild!==kid)ul.insertBefore(kid,ul.firstElementChild);
+ const lis=[...ul.querySelectorAll('li.g20-ck')];const kid=lis.find(li=>/帶小孩|Kids|children/i.test(gameTxt(li)||li.textContent));if(kid&&ul.firstElementChild!==kid)ul.insertBefore(kid,ul.firstElementChild);
  for(const li of lis){if(li.querySelector('.u26-ckb'))continue;const html=li.innerHTML;const tog=li.onclick;li.onclick=null;li.onkeydown=null;li.removeAttribute('role');li.removeAttribute('tabindex');li.removeAttribute('aria-checked');
   const m=/^<b>([\s\S]*?)<\/b>\s*[：:]?\s*([\s\S]*)$/.exec(html.trim());const title=m?m[1]:'';const body=m?m[2]:html;
   li.innerHTML='<button type="button" class="u26-ckb" role="checkbox"></button><button type="button" class="u26-ckt" aria-expanded="false"><b></b><em class="u26-done">已完成</em><span class="u26-ckd"></span></button>';

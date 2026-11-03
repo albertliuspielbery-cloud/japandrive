@@ -189,7 +189,7 @@ if(want('qaA')){const[ctx,pg]=await open(null,{tag:'qaA',mobile:true});
   const g=document.getElementById('rsGuide').getBoundingClientRect(),bar=document.querySelector('#result .g20-bar');o.a10={guideBottom:Math.round(g.bottom),barTop:bar?Math.round(bar.getBoundingClientRect().top):null,hidden:document.getElementById('rsGuide').hidden};
   // A11 關卡頁：最後一張卡能捲到分頁列上方
   D.openMenu();D.gameMenuTab('levels');await wait(200);D.g21Pad();const m=document.getElementById('menu');m.scrollTop=1e5;const ms=m.querySelector('.sheet');if(ms)ms.scrollTop=1e5;await wait(100);
-  const cards=[...document.querySelectorAll('#menu .lv')].filter(b=>b.offsetParent);const last=cards[cards.length-1];const tabs=document.getElementById('gmTabs');o.a11={lastBottom:last&&Math.round(last.getBoundingClientRect().bottom),tabsTop:tabs&&Math.round(tabs.getBoundingClientRect().top)};
+  const cards=[...document.querySelectorAll('#menu .lv')].filter(b=>b.offsetParent);const last=cards[cards.length-1];const tabs=document.getElementById('gmTabs');{const lr=last&&last.getBoundingClientRect(),tr=tabs&&tabs.getBoundingClientRect();o.a11={lastBottom:lr&&Math.round(lr.bottom),tabsTop:tr&&Math.round(tr.top),rail:!!tr&&tr.height>tr.width,lastLeft:lr&&Math.round(lr.left),tabsRight:tr&&Math.round(tr.right),vh:innerHeight};}   // v26：橫拿時分頁列在左側直欄
   // A3 提示框不擋點擊；傾斜轉向不會因為滑動轉頭被關掉
   const toast=document.createElement('div');toast.className='gm-toast';document.getElementById('app').appendChild(toast);o.a3pe=getComputedStyle(toast).pointerEvents;toast.remove();
   // A4 觸控版簡報沒有鍵盤操作說明
@@ -210,7 +210,7 @@ if(want('qaA')){const[ctx,pg]=await open(null,{tag:'qaA',mobile:true});
  ok('A8-quiz0',r.a8.g==='X'&&!r.a8.best&&r.a8.pr,r.a8);
  ok('A9-dry',!r.a9.ice&&r.a9.dry&&!r.a9.absDry&&!/雪/.test(r.a9.crash+r.a9.lines),r.a9);
  ok('A10-resultPad',!r.a10.hidden&&r.a10.barTop!=null&&r.a10.guideBottom<=r.a10.barTop,r.a10);
- ok('A11-menuPad',r.a11.lastBottom!=null&&(r.a11.tabsTop==null||r.a11.lastBottom<=r.a11.tabsTop),r.a11);
+ ok('A11-menuPad',r.a11.lastBottom!=null&&(r.a11.tabsTop==null||(r.a11.rail?r.a11.lastBottom<=r.a11.vh&&r.a11.lastLeft>=r.a11.tabsRight:r.a11.lastBottom<=r.a11.tabsTop)),r.a11);
  ok('A-min-abs',/設定 → 車輛/.test(r.abs),r.abs);
  ok('A-min-unit',has("stats:[['時速',(sim.speed*KMH).toFixed(0)+' km/h']"));
  ok('A-min-check',has('<li><b>除雪</b>：')&&has('<li><b>車距</b>：')&&has('<li><b>過夜停車</b>：'));
