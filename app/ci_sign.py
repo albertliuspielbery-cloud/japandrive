@@ -23,7 +23,12 @@ def token():
                       headers={'kid': os.environ['ASC_KEY_ID'], 'typ': 'JWT'})
 
 
-def call(method, path, body=None):
+class ApiError(Exception):
+    def __init__(self, code, msg):
+        super().__init__(msg); self.code = code; self.msg = msg
+
+
+def call(method, path, body=None, soft=False):
     req = urllib.request.Request(API + path, method=method, data=json.dumps(body).encode() if body else None,
                                  headers={'Authorization': 'Bearer ' + token(), 'Content-Type': 'application/json'})
     try:
@@ -32,6 +37,8 @@ def call(method, path, body=None):
             return json.loads(t) if t else {}
     except urllib.error.HTTPError as e:
         msg = e.read().decode(errors='replace')
+        if soft:
+            raise ApiError(e.code, msg)
         print(f'::error::App Store Connect API {method} {path.split("?")[0]} {e.code}: {msg[:700]}')
         raise SystemExit(1)
 
@@ -49,16 +56,46 @@ for p in call('GET', '/profiles?limit=200')['data']:
     if p['attributes']['name'] == PROFILE_NAME:
         call('DELETE', '/profiles/' + p['id'])
 
-# 3. 上架用憑證：每次新做一張（私鑰只在這台雲端電腦），舊的只留最新一張，避免超過 Apple 的數量上限
-certs = [c for c in call('GET', '/certificates?filter[certificateType]=DISTRIBUTION,IOS_DISTRIBUTION&limit=200')['data']]
-certs.sort(key=lambda c: c['attributes'].get('expirationDate') or '')
-for c in certs[:-1] if len(certs) >= 2 else []:
-    call('DELETE', '/certificates/' + c['id'])
+# 3. 上架用憑證：每次新做一張（私鑰只在這台雲端電腦）。
+#    不主動刪舊憑證：同一個 Apple 帳號的其他 App（星光小冒險、冰箱美術館…）可能有 build 還在審查或 TestFlight，
+#    刪掉簽它的憑證會讓那個 build 變成「無效簽章」（ITMS-90035，2026-10-22 發生過）。
+#    只有 Apple 回報憑證數已滿時，才刪「最舊、而且至少 MIN_AGE_DAYS 天前建立」的一張再重試。
+MIN_AGE_DAYS = int(os.environ.get('CERT_MIN_AGE_DAYS', '14'))
 key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
 csr = x509.CertificateSigningRequestBuilder().subject_name(x509.Name([
     x509.NameAttribute(NameOID.COMMON_NAME, 'App CI'), x509.NameAttribute(NameOID.COUNTRY_NAME, 'TW')])).sign(key, hashes.SHA256())
 csr_b64 = base64.b64encode(csr.public_bytes(serialization.Encoding.DER)).decode()
-cert = call('POST', '/certificates', {'data': {'type': 'certificates', 'attributes': {'certificateType': 'DISTRIBUTION', 'csrContent': csr_b64}}})['data']
+CERT_BODY = {'data': {'type': 'certificates', 'attributes': {'certificateType': 'DISTRIBUTION', 'csrContent': csr_b64}}}
+
+
+def created_days_ago(c):
+    # API 沒有建立日期；上架憑證有效期 1 年，用到期日反推
+    import datetime as dt
+    exp = c['attributes'].get('expirationDate') or ''
+    try:
+        e = dt.datetime.fromisoformat(exp.replace('Z', '+00:00'))
+    except ValueError:
+        return 0
+    return 365 - (e - dt.datetime.now(dt.timezone.utc)).days
+
+
+try:
+    cert = call('POST', '/certificates', CERT_BODY, soft=True)['data']
+except ApiError as e:
+    if e.code != 409:
+        print(f'::error::App Store Connect API POST /certificates {e.code}: {e.msg[:700]}')
+        raise SystemExit(1)
+    certs = call('GET', '/certificates?filter[certificateType]=DISTRIBUTION,IOS_DISTRIBUTION&limit=200')['data']
+    certs.sort(key=lambda c: c['attributes'].get('expirationDate') or '')
+    old = [c for c in certs if created_days_ago(c) >= MIN_AGE_DAYS]
+    if not old:
+        print('::error::上架憑證數量已達 Apple 上限，而且每一張都是 ' + str(MIN_AGE_DAYS) + ' 天內建立的（可能有 App 正在審查或測試中），'
+              '為了不讓那些 build 變成無效簽章，這次先不刪。請過幾天再上傳。'
+              ' Apple 訊息：' + e.msg[:300])
+        raise SystemExit(1)
+    print('憑證已滿，刪除最舊的一張（約 ' + str(created_days_ago(old[0])) + ' 天前建立）：' + old[0]['id'])
+    call('DELETE', '/certificates/' + old[0]['id'])
+    cert = call('POST', '/certificates', CERT_BODY)['data']
 der = base64.b64decode(cert['attributes']['certificateContent'])
 crt = x509.load_der_x509_certificate(der)
 pw = secrets.token_hex(12)

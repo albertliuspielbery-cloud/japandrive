@@ -9,7 +9,7 @@ const ONLY=(process.env.ONLY||'1,2,3,4,5').split(',');
 const pg=await br.newPage({viewport:{width:900,height:560}});pg.on('pageerror',e=>errs.push(e.message));await route(pg);
 await pg.goto('file://'+process.cwd()+'/'+TF,{timeout:900000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__bootOK&&window.__dojo&&window.__dojo.g24,null,{timeout:900000});await pg.waitForTimeout(800);
 const ev=fn=>pg.evaluate(fn);
-ok('version',await ev(()=>window.__dojo.GAME_VERSION==='24.1'||/GAME_VERSION='24\.1'/.test(document.documentElement.innerHTML)));
+ok('version',await ev(()=>window.__dojo.GAME_VERSION==='24.2'||/GAME_VERSION='24\.2'/.test(document.documentElement.innerHTML)));
 
 // ================= ① 同向車：玩家停在車道（含壓到一部分）上，乾燥／濕／雪／冰，後車煞停或超車；物理上夠的距離 0 次追撞 =================
 if(ONLY.includes('1')){
