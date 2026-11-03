@@ -6384,22 +6384,69 @@ const GCAR_FILT=[['all','全部'],[2,'2–4 人'],[5,'5–7 人'],[8,'8 人以�
 function gameDriveLabel(){const G=GCARS[settings.car]||GCARS.yaris,seg=document.querySelector('[data-set="drive"]');if(!seg)return;const b4=seg.querySelector('[data-v="4wd"]'),b2=seg.querySelector('[data-v="ff"]');
  b4.textContent=G.lay==='awd'?'AWD 常時四驅':'4WD';b2.textContent=G.lay==='fr'?'2WD 後驅 FR':'2WD 前驅 FF';b2.hidden=G.lay==='awd';
  const p=seg.parentNode.querySelector('p');if(p){if(!p.dataset.base)p.dataset.base=p.textContent;p.textContent=G.lay==='fr'?'後驅（FR）在雪地起步時後輪容易空轉，鬆油門或下坡時車尾容易滑出——建議選 4WD。':G.lay==='awd'?'這台只有常時四驅（前後約 60:40 起、依路況自動分配）：起步、爬坡穩，但煞車距離一樣長。':p.dataset.base;}}
-function gameCarsUI(){const seg=document.querySelector('[data-set="car"]');if(!seg||$('gmCars'))return;const host=seg.closest('.set');seg.hidden=true;
- const w=gameEl('div','gm-cars','<div class="gm-cfilt" role="group" aria-label="依人數推薦">'+GCAR_FILT.map(([v,t],i)=>'<button type="button" data-f="'+v+'" aria-pressed="'+(i===0)+'">'+t+'</button>').join('')+'</div><div class="gm-cgrid" role="radiogroup" aria-label="車款"></div>',null);w.id='gmCars';seg.after(w);
+// 選車卡片格（依人數篩選＋12 種車）：設定頁（#gmCars）和選車視窗（#gmCarPick）共用
+function gameCarGrid(id){const w=gameEl('div','gm-cars','<div class="gm-cfilt" role="group" aria-label="依人數推薦">'+GCAR_FILT.map(([v,t],i)=>'<button type="button" data-f="'+v+'" aria-pressed="'+(i===0)+'">'+t+'</button>').join('')+'</div><div class="gm-cgrid" role="radiogroup" aria-label="車款"></div>',null);if(id)w.id=id;
  const grid=w.querySelector('.gm-cgrid');
  for(const k of GCAR_ORDER){const G=GCARS[k],b=gameEl('button','gm-car',null,grid);b.type='button';b.dataset.v=k;b.setAttribute('role','radio');
   b.innerHTML='<b></b><span class="gm-cmeta"></span><span class="gm-cnote"></span>';b.children[0].textContent=G.n;b.children[1].textContent=G.seats+' 人座 · '+G.d;b.children[2].textContent=G.note;
   b.addEventListener('click',()=>gameSelectCar(k));}
  w.querySelector('.gm-cfilt').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=b.dataset.f;w.querySelectorAll('.gm-cfilt button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
   for(const c of grid.children){const G=GCARS[c.dataset.v];c.hidden=!(f==='all'||G.grp.map(String).includes(f));}});
- gameCarsSync();}
-function gameCarsSync(){const grid=document.querySelector('#gmCars .gm-cgrid');if(grid)for(const c of grid.children)c.setAttribute('aria-checked',String(c.dataset.v===settings.car));
+ return w;}
+function gameCarsUI(){const seg=document.querySelector('[data-set="car"]');if(!seg||$('gmCars'))return;seg.hidden=true;
+ seg.after(gameCarGrid('gmCars'));gameCarsSync();}
+function gameCarsSync(){for(const c of document.querySelectorAll('.gm-cgrid>.gm-car'))c.setAttribute('aria-checked',String(c.dataset.v===settings.car));
  const seg=document.querySelector('[data-set="car"]');if(seg)seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.car)));
- if($('carDesc'))$('carDesc').textContent=CAR_DESC[settings.car]||'';gameDriveLabel();}
-function gameSelectCar(k){if(!CARS[k])return;settings.car=k;persist();ensurePlayerCar();if(state==='menu'||state==='brief'){resetSim();cam.init=false;}gameCarsSync();}
-{const _ob=openBrief;openBrief=function(i){const r=_ob(i);if(VEH.layout==='fr'&&settings.drive!=='4wd'){const n=$('brNote');n.textContent=(n.textContent?n.textContent+'　':'')+'你選的是後驅（FR）的 10 人座廂型車 2WD：雪地起步油門要更輕，下坡、彎中鬆油門時車尾容易滑出。';}return r;};}
+ if($('carDesc'))$('carDesc').textContent=CAR_DESC[settings.car]||'';gameDriveLabel();try{gameMyCarSync();}catch(e){__elog(e,'mycar sync');}}
+function gameSelectCar(k){if(!CARS[k])return;settings.car=k;persist();ensurePlayerCar();if(state==='menu'||state==='brief'){resetSim();cam.init=false;}if(state==='brief')gameBriefFrNote();gameCarsSync();}
+const GFR_NOTE='你選的是後驅（FR）的 10 人座廂型車 2WD：雪地起步油門要更輕，下坡、彎中鬆油門時車尾容易滑出。';
+// 簡報頁的後驅提醒：換車後重算（先拿掉舊的再視需要加上）
+function gameBriefFrNote(){const n=$('brNote');if(!n)return;let t=gameTxt(n).split('　'+GFR_NOTE).join('').split(GFR_NOTE).join('').replace(/^　+/,'');
+ if(VEH.layout==='fr'&&settings.drive!=='4wd')t=(t?t+'　':'')+GFR_NOTE;if(gameTxt(n)!==t)n.textContent=t;}
+{const _ob=openBrief;openBrief=function(i){const r=_ob(i);if(VEH.layout==='fr'&&settings.drive!=='4wd'){const n=$('brNote');n.textContent=(n.textContent?n.textContent+'　':'')+GFR_NOTE;}return r;};}
+/* ===== [GAME] 1.0.1 選車看得到：首頁「你的車」卡、選車視窗、簡報頁「這關開」小膠囊（全部車款免費） ===== */
+const GPICK={back:[]};
+// 這關的車能不能換：題庫不開車；關卡若指定 lv.car 就固定
+function gameCarLvOK(lv){return !!lv&&!lv.quiz;}
+function gameCarPickEl(){let el=$('gmCarPick');if(el)return el;el=gameEl('div','overlay gm-book gm-carpick',null,$('app'));el.id='gmCarPick';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmPickT');
+ el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">Your car</div><h2 class="title" id="gmPickT">選車</h2></div><button class="btn" id="gmPickX" type="button">關閉</button></div>'+
+  '<p class="lede gm-pick-lede">依人數挑一台，點一下就換好。全部車款都能免費開。</p><div class="gm-pick-body"></div>'+
+  '<div class="actions gm-pick-act"><button class="btn primary" id="gmPickOk" type="button">完成</button><button class="btn" id="gmPickSet" type="button">輪胎與驅動</button></div></div>';
+ el.querySelector('.gm-pick-body').appendChild(gameCarGrid(null));
+ $('gmPickX').addEventListener('click',()=>gameCarPickClose());$('gmPickOk').addEventListener('click',()=>gameCarPickClose());
+ $('gmPickSet').addEventListener('click',()=>{gameCarPickClose();gameSettingsOpen('car');});
+ el.addEventListener('click',e=>{if(e.target===el)gameCarPickClose();});
+ return el;}
+function gameCarPickOpen(){const el=gameCarPickEl();if(!el.hidden)return;GPICK.focus=document.activeElement;
+ GPICK.back=['menu','brief'].filter(o=>$(o)&&!$(o).hidden);for(const o of GPICK.back)$(o).hidden=true;
+ // 篩選回到「全部」，目前的車放在看得到的地方
+ const all=el.querySelector('.gm-cfilt [data-f="all"]');if(all)all.click();gameCarsSync();el.hidden=false;el.scrollTop=0;
+ setTimeout(()=>{const c=el.querySelector('.gm-car[aria-checked="true"]');if(c){const r=c.getBoundingClientRect();if(r.bottom>innerHeight-80)c.scrollIntoView({block:'center'});}const b=$('gmPickX');if(b)b.focus({preventScroll:true});},30);
+ try{gameSfx('tap');}catch(e){}}
+function gameCarPickClose(){const el=$('gmCarPick');if(!el||el.hidden)return;el.hidden=true;for(const o of GPICK.back)if($(o))$(o).hidden=false;GPICK.back=[];
+ if(!$('menu').hidden)gameMenuSync();gameMyCarSync();const f=GPICK.focus;GPICK.focus=null;if(f&&f.isConnected&&f.focus)setTimeout(()=>f.focus({preventScroll:true}),0);}
+addEventListener('keydown',e=>{const el=$('gmCarPick');if(!el||el.hidden)return;
+ if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();gameCarPickClose();}
+ else if(e.key==='Enter'||e.key===' ')e.stopImmediatePropagation();},true);   // 簡報頁的 Enter／空白鍵不要直接開始
+// 首頁卡片
+function gameMyCarCard(hx){const c=gameEl('div','gm-mycar',null,hx);c.setAttribute('role','group');c.setAttribute('aria-label','你的車');
+ c.innerHTML='<div class="gm-mc-main"><small>你的車</small><b class="gm-mc-n"></b><span class="gm-cmeta gm-mc-m"></span></div><button class="btn primary gm-mc-go" type="button">換車</button>'+
+  '<p class="gm-mc-note"></p><div class="gm-mc-set"><span class="gm-mc-s"></span><button class="gm-mc-tune" type="button">輪胎與驅動</button></div>';
+ c.querySelector('.gm-mc-go').addEventListener('click',()=>gameCarPickOpen());c.querySelector('.gm-mc-tune').addEventListener('click',()=>gameSettingsOpen('car'));
+ gameMyCarSync();return c;}
+function gameMyCarSync(){const G=GCARS[settings.car]||GCARS.yaris;
+ for(const c of document.querySelectorAll('.gm-mycar')){const set=(q,t)=>{const e=c.querySelector(q);if(e&&gameTxt(e)!==t)e.textContent=t;};
+  set('.gm-mc-n',G.n);set('.gm-mc-m',G.seats+' 人座 · '+G.d);set('.gm-mc-note',G.note);
+  set('.gm-mc-s',(settings.tires==='stud'?'雪胎':'夏季胎')+' · '+(settings.drive==='4wd'?(G.lay==='awd'?'AWD':'4WD'):'2WD')+' · '+(settings.abs==='on'?'ABS 開':'ABS 關'));}
+ const ch=$('gmBrCar');if(ch){const n=ch.querySelector('b');if(n&&gameTxt(n)!==G.n)n.textContent=G.n;}}
+// 簡報頁「這關開：○○（換車）」
+function gameBriefCarChip(lv){let ch=$('gmBrCar');
+ if(!ch){const nm=$('brName');if(!nm)return;ch=gameEl('button','gm-brcar',null,null);ch.id='gmBrCar';ch.type='button';ch.innerHTML='<span>這關開</span><b></b><em>換車</em>';
+  ch.addEventListener('click',()=>gameCarPickOpen());nm.parentNode.after(ch);}
+ ch.hidden=!gameCarLvOK(lv)||!!lv.car;gameMyCarSync();}
+{const _ob=openBrief;openBrief=function(i){const r=_ob.apply(this,arguments);try{if(state==='brief')gameBriefCarChip(LEVELS[levelIdx]);}catch(e){__elog(e,'brief car chip');}return r;};}
 {const _sr=startRun;startRun=function(){const r=_sr();const lv=LEVELS[levelIdx];if(state==='run'&&!tut&&lv&&!lv.quiz&&VEH.layout==='fr'&&settings.drive!=='4wd')coach('後驅 FR：起步油門更輕，鬆油門、下坡時車尾容易滑','warn',4,2);return r;};}
-gameCss('.gm-cars{display:grid;gap:10px}.gm-cfilt{display:flex;flex-wrap:wrap;gap:6px}.gm-cfilt button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px}'+
+gameCss('.gm-cars{display:grid;gap:10px}.gm-cfilt{display:flex;flex-wrap:wrap;gap:6px}.gm-cfilt button{min-height:44px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:13px}'+
  '.gm-cfilt button[aria-pressed="true"]{border-color:var(--sign);color:var(--sign);font-weight:700}'+
  '.gm-cgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.gm-car{display:grid;gap:3px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(16,28,39,.9);min-height:44px;min-width:0}'+
  '.gm-car b{font-size:14px}.gm-cmeta{font:600 12.5px var(--num);color:var(--ice);letter-spacing:.02em}.gm-cnote{font-size:12px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}'+
@@ -6980,8 +7027,7 @@ function gameMenuTab(k){if(k==='settings'){gameSettingsOpen();return;}GTAB.cur=k
  document.querySelectorAll('#gmTabs .gm-tab').forEach(b=>{const on=b.dataset.tab===k;b.setAttribute('aria-selected',String(on));b.classList.toggle('on',on);});const m=$('menu');if(m)m.scrollTop=0;gameMenuSync();}
 function gameMenuSync(){const hx=$('gmHomeX');if(hx){const G=GCARS[settings.car]||{};const u=gameCertUnlocked();
   hx.innerHTML='';const cert=gameEl('button','gm-hcard gm-certcard'+(u.ok?' primary':''),'<small></small><b></b><span></span>',hx);cert.type='button';cert.children[0].textContent='行前練習完成證明'+(u.ok?' · 已解鎖':'');cert.children[1].textContent=u.ok?'領取你的練習完成證明':'還差 '+u.missing.length+' 關';cert.children[2].textContent=u.ok?'出發前必練全部 A':'出發前必練全部拿 A 就能領取（非官方證照）';cert.addEventListener('click',()=>gameCertOpen());
-  const car=gameEl('div','gm-carsum',null,hx);car.innerHTML='<span></span><button class="btn" type="button">車款與設定</button>';car.children[0].textContent='車款：'+(G.n||settings.car)+' · '+(settings.tires==='stud'?'雪胎':'夏季胎')+' · '+(settings.drive==='4wd'?'4WD':'2WD')+' · ABS '+(settings.abs==='on'?'開':'關');
-  car.children[1].addEventListener('click',()=>gameSettingsOpen('car'));}
+  gameMyCarCard(hx);}
  const q=document.querySelector('#levels .gm-lvgrp[data-g="quiz"]'),qh=$('gmQuizHost');if(q&&qh){qh.textContent='';qh.appendChild(q);}}
 {const _rl=renderLevels;renderLevels=function(){const r=_rl();gameCardRecords();if($('gmTabs'))gameMenuSync();return r;};}
 {const _om=openMenu;openMenu=function(){const r=_om.apply(this,arguments);gameMenuBuild();gameMenuSync();return r;};}
@@ -9345,10 +9391,10 @@ const UI22={last:null,deco:new WeakSet(),obs:new WeakSet(),ro:null};
  /* ---------- 選單：版面 ---------- */
  '#menu>.sheet{gap:18px;max-width:760px}'+
  '#menu header .eyebrow{font-size:11px!important}#menu header h1{font-size:28px;line-height:1.15;margin-top:2px}#menu header h1 .jp{display:inline;margin:0 0 0 10px;font-size:12px;letter-spacing:.2em;vertical-align:middle}'+
- '#gmPane_home:not([hidden]){display:grid;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"hd" "hero" "res" "prog" "sea" "rt" "cert" "car"}'+
+ '#gmPane_home:not([hidden]){display:grid;gap:14px;grid-template-columns:minmax(0,1fr);grid-template-areas:"hd" "hero" "car" "res" "prog" "sea" "rt" "cert"}'+
  '#gmPane_home>#gmHome,#gmPane_home>#gmHomeX{display:contents}#gmPane_home>#gmProgAll{display:none}'+
- '#gmPane_home>header{grid-area:hd}#gmHome>.g19-next{grid-area:hero}#gmHome>.u22-resume{grid-area:res}#gmHome>.u22-prog{grid-area:prog}#gmHome>.g19-season{grid-area:sea}#gmHome>.g19-routes{grid-area:rt}#gmHomeX>.g19-certs{grid-area:cert}#gmHomeX>.gm-carsum{grid-area:car}'+
- '@media (min-width:700px){#gmPane_home:not([hidden]){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"hd hd" "hero prog" "hero sea" "res car" "rt rt" "cert cert"}}'+
+ '#gmPane_home>header{grid-area:hd}#gmHome>.g19-next{grid-area:hero}#gmHome>.u22-resume{grid-area:res}#gmHome>.u22-prog{grid-area:prog}#gmHome>.g19-season{grid-area:sea}#gmHome>.g19-routes{grid-area:rt}#gmHomeX>.g19-certs{grid-area:cert}#gmHomeX>.gm-carsum,#gmHomeX>.gm-mycar{grid-area:car}'+
+ '@media (min-width:700px){#gmPane_home:not([hidden]){grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-areas:"hd hd" "hero car" "hero prog" "res sea" "rt rt" "cert cert"}}'+
  /* 主卡：今天建議 */
  '#gmHome>.g19-next{position:relative;overflow:hidden;display:grid;gap:4px;padding:16px 18px 16px;border-radius:18px;border:0!important;box-shadow:none!important;background:var(--u-y);color:#111;min-height:150px;align-content:start}'+
  '#gmHome>.g19-next::after{content:"";position:absolute;right:-34px;top:-34px;width:120px;height:120px;border:10px solid rgba(0,0,0,.08);transform:rotate(45deg);border-radius:10px;pointer-events:none}'+
@@ -9384,6 +9430,21 @@ const UI22={last:null,deco:new WeakSet(),obs:new WeakSet(),ro:null};
  '.g19-certs .gm-hcard.primary{border-color:var(--u-y)!important;background:linear-gradient(180deg,rgba(255,209,0,.12),var(--u-card))}'+
  '.g19-certs .gm-hcard small{color:var(--u-mut)!important;line-height:1.4}.g19-certs .gm-hcard b{font-size:17px}.g19-certs .gm-hcard span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45}'+
  '#gmHomeX>.gm-carsum{border-radius:var(--u-r);background:var(--u-card);border-color:var(--u-line);padding:8px 8px 8px 14px;color:#c4d2de}#gmHomeX>.gm-carsum span{flex:1;min-width:0}#gmHomeX>.gm-carsum .btn{min-height:44px;padding:0 14px;font-size:14px}'+
+  /* 你的車（首頁）、選車視窗、簡報頁小膠囊 */
+ '#gmHomeX>.gm-mycar{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"m go" "n n" "s s";align-items:center;gap:6px 12px;padding:12px 12px 10px 14px;border-radius:var(--u-r);background:var(--u-card);border:1px solid var(--u-line2);color:var(--fg);min-width:0}'+
+ '.gm-mycar .gm-mc-main{grid-area:m;display:grid;gap:2px;min-width:0}.gm-mycar small{font:800 12px/1.2 var(--body);letter-spacing:.06em;color:var(--u-y)}'+
+ '.gm-mycar .gm-mc-n{font-size:18px;line-height:1.3;font-weight:800;overflow-wrap:anywhere}.gm-mycar .gm-mc-m{font:600 13px/1.3 var(--num);color:var(--ice)}'+
+ '.gm-mycar .gm-mc-go{grid-area:go;min-height:44px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:800;white-space:nowrap}'+
+ '.gm-mycar .gm-mc-note{grid-area:n;margin:0;font-size:13px;line-height:1.5;color:var(--u-mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'+
+ '.gm-mycar .gm-mc-set{grid-area:s;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px solid var(--u-line);padding-top:4px;font-size:12.5px;color:#c4d2de}.gm-mycar .gm-mc-s{min-width:0}'+
+ '.gm-mycar .gm-mc-tune{min-height:44px;padding:0 4px 0 10px;border:0;background:transparent;color:var(--u-y);font:700 13.5px/1 var(--body);display:inline-flex;align-items:center;gap:6px;cursor:pointer}.gm-mycar .gm-mc-tune::after{content:"";width:7px;height:7px;border-right:2px solid currentColor;border-top:2px solid currentColor;transform:rotate(45deg)}'+
+ '@media (orientation:landscape) and (max-height:560px){#gmHomeX>.gm-mycar{padding:8px 10px 6px 12px;gap:4px 10px}.gm-mycar .gm-mc-note{-webkit-line-clamp:1}.gm-mycar .gm-mc-n{font-size:17px}}'+
+ '.gm-carpick .sheet{max-width:760px}.gm-carpick .gm-pick-lede{margin:0;font-size:14px;color:var(--u-mut)}'+
+ '.gm-carpick .gm-car{min-height:96px;align-content:start;padding:12px}.gm-carpick .gm-pick-act{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:1fr auto;gap:8px;margin:0;padding:10px 0 calc(var(--u-sab) + 12px);background:var(--u-bar);box-shadow:0 0 0 100vmax var(--u-bar);clip-path:inset(-1px -100vmax 0)}'+
+ '.gm-carpick .gm-pick-act .btn{min-height:48px}'+
+ '#brief .gm-brcar{justify-self:start;align-self:start;display:inline-flex;align-items:center;gap:8px;max-width:100%;min-height:44px;margin-top:-6px;padding:0 6px 0 14px;border-radius:999px;border:1px solid var(--u-line2);background:var(--u-card);color:var(--fg);font:600 14px/1.2 var(--body);cursor:pointer;text-align:left}'+
+ '#brief .gm-brcar[hidden]{display:none}#brief .gm-brcar span{color:var(--u-mut);flex:none}#brief .gm-brcar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}'+
+ '#brief .gm-brcar em{flex:none;font-style:normal;font-weight:800;font-size:13px;padding:6px 12px;border-radius:999px;background:var(--u-y);color:#111}'+
  '#menu .gm-foot{margin-top:4px;gap:8px}#menu .gm-foot .btn{min-height:44px;padding:0 14px;font-size:14px;border-radius:999px}'+
  /* 關卡卡片 */
  '#menu .lv{display:grid!important;grid-template-columns:40px minmax(0,1fr) auto;grid-template-areas:"n t g" "n s s" "n d d";gap:2px 10px;align-items:start;padding:12px 14px;border-radius:var(--u-r);background:var(--u-card);min-height:64px}'+
@@ -14767,6 +14828,14 @@ const I18N_EN=Object.assign({
 "客服信箱：{0}":"Support email: {0}",
 "設定":"Settings",
 "完成":"Done",
+"選車":"Choose your car",
+"依人數挑一台，點一下就換好。全部車款都能免費開。":"Pick a car for your group size. Tap one to switch. Every car is free to drive.",
+"輪胎與驅動":"Tires & drive",
+"你的車":"Your car",
+"換車":"Change car",
+"這關開":"Driving",
+"ABS 開":"ABS on",
+"ABS 關":"ABS off",
 "文字":"Text",
 "重置進度":"Reset data",
 "清除成績與進度":"Clear all progress",
