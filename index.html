@@ -15934,13 +15934,13 @@ const U26_NEXTG={basic:'基礎必練',snow:'雪地必練',trip:'熱門路線',sn
 // 分頁：設定變一般分頁、「學習」＝圖鑑與題庫＋行前清單
 GTABS.splice(0,GTABS.length,['home','首頁'],['levels','關卡'],['guide','學習'],['settings','設定']);
 function u26Txt(e,t){if(e&&gameTxt(e)!==t)e.textContent=t;}
-function u26Cap(b,label){if(!b)return b;b.classList.add('u26-cap');if(label!=null&&!b.querySelector('*'))u26Txt(b,label);const t=i18nT('關閉');if(b.getAttribute('aria-label')!==t)b.setAttribute('aria-label',t);if(b.title&&b.title!==t)b.title=t;return b;}
+function u26Cap(b,label){if(!b)return b;b.classList.add('u26-cap');if(label!=null&&!b.querySelector('*')){const lt=i18nT(label);if(b.textContent!==lt&&gameTxt(b)!==label)b.textContent=lt;}const t=i18nT('關閉');if(b.getAttribute('aria-label')!==t)b.setAttribute('aria-label',t);if(b.title&&b.title!==t)b.title=t;return b;}
 /* ---------- 1 關閉：統一「✕ 關閉」膠囊 ---------- */
 function u26Deco(){try{
  document.querySelectorAll('.gm-bhead .u22-x').forEach(b=>u26Cap(b,'關閉'));
  for(const id of['brief','result','demoEnd']){const b=document.querySelector('#'+id+'>.u22-top .u22-back');if(b){u26Cap(b,'關閉');b.classList.remove('u22-xb');}}
- for(const id of['gmHold','g19Season']){const el=$(id);const x=el&&el.querySelector('.u22-cx');if(x&&!x.classList.contains('u26-cap')){x.textContent='關閉';u26Cap(x);}}
- const gx=$('grClose');if(gx&&!gx.classList.contains('u26-cap')){gx.textContent='關閉';u26Cap(gx);}
+ for(const id of['gmHold','g19Season']){const el=$(id);const x=el&&el.querySelector('.u22-cx');if(x&&!x.classList.contains('u26-cap')){x.textContent='';u26Cap(x,'關閉');}}
+ const gx=$('grClose');if(gx&&!gx.classList.contains('u26-cap')){gx.textContent='';u26Cap(gx,'關閉');}
  const gq=$('gmQuiz');if(gq&&$('gqQuit')&&!$('u26QuizX')){const qx=gameEl('button','u26-qx',null,gq);qx.id='u26QuizX';qx.type='button';u26Cap(qx,'關閉');qx.addEventListener('click',()=>$('gqQuit').click());}
  }catch(e){__elog(e,'u26 deco');}}
 // 往下滑關閉（覆蓋頁在最上面時）；暫停往下滑＝繼續開。window.__u26sw 記最後一次判斷（測試用）
