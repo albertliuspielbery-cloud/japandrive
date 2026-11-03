@@ -15690,6 +15690,8 @@ Object.assign(I18N_EN,{
 "再小的擦撞都要打 110，有人受傷打 119，再打給租車公司。":"call 110 for even the smallest scrape, 119 if anyone is hurt, then call the rental company.",
 "未滿 6 歲必須用兒童座椅，訂車時就預約。高速公路每 1.5～2 小時進 SA／PA 休息。":"children under 6 must ride in a child seat; reserve one when you book. On expressways, stop at an SA/PA every 1.5–2 hours.",
 "加滿レギュラー（紅色油槍），保留還車時間，ETC 卡一起還。":"fill up with レギュラー (regular gasoline, red nozzle), leave enough time to return on schedule, and hand back the ETC card too.",
+"・":"·",
+"request them when you book. Nagano Prefecture requires anti-skid measures on snowy or icy roads, with a fine of up to ¥50,000 for violations. When you see 「チェーン規制 (Chains required)」, you must fit chains even with winter tires, so ask the rental company whether chains are included.":"request them when you book. Nagano Prefecture requires anti-skid measures on snowy or icy roads, with a fine of up to ¥50,000 for violations. When you see 「チェーン規制 (Chains required)」, you must fit chains even with winter tires, so ask the rental company whether chains are included.",   
 "↓ 下方可以切換：關卡、學習（圖鑑、題庫、行前清單）、設定":"↓ Switch tabs below: Levels, Learn (guides, quizzes, checklist), Settings"
 });
 /* v25：手機教練提示的英文短版（key＝中文原文，觸控版文字；{0} 是數字）。完整句子仍在暫停頁「最近的教練提示」。沒有短版就用 I18N_EN 的完整翻譯 */
@@ -15932,7 +15934,7 @@ const U26_NEXTG={basic:'基礎必練',snow:'雪地必練',trip:'熱門路線',sn
 // 分頁：設定變一般分頁、「學習」＝圖鑑與題庫＋行前清單
 GTABS.splice(0,GTABS.length,['home','首頁'],['levels','關卡'],['guide','學習'],['settings','設定']);
 function u26Txt(e,t){if(e&&gameTxt(e)!==t)e.textContent=t;}
-function u26Cap(b,label){if(!b)return b;b.classList.add('u26-cap');if(label!=null&&!b.querySelector('*'))u26Txt(b,label);b.setAttribute('aria-label','關閉');if(b.title)b.title='關閉';return b;}
+function u26Cap(b,label){if(!b)return b;b.classList.add('u26-cap');if(label!=null&&!b.querySelector('*'))u26Txt(b,label);const t=i18nT('關閉');if(b.getAttribute('aria-label')!==t)b.setAttribute('aria-label',t);if(b.title&&b.title!==t)b.title=t;return b;}
 /* ---------- 1 關閉：統一「✕ 關閉」膠囊 ---------- */
 function u26Deco(){try{
  document.querySelectorAll('.gm-bhead .u22-x').forEach(b=>u26Cap(b,'關閉'));
@@ -16000,11 +16002,11 @@ function u26Brief(){try{const B=$('brief');if(!B)return;const sh=B.querySelector
   let mo=box.querySelector('.u26-all');if(!mo){mo=gameEl('button','btn u26-all',null,box);mo.type='button';mo.addEventListener('click',()=>{box.classList.remove('u26-few');if(gl)gl.classList.remove('u26-hide');mo.hidden=true;});}
   mo.hidden=!many;mo.textContent='';gameEl('span','',n>3?'看全部 '+n+' 條提示':'看提示和名詞',mo);if(gl){gl.classList.toggle('u26-hide',many&&!gl.hidden);}}
  // 教練示範車：開／關＋一句說明
- const go=$('gmGhostBrief');if(go){let w=$('u26Ghost');if(!w){w=gameEl('div','u26-ghost','<div class="u26-gh"><b>教練示範車</b><div class="u26-onoff" role="group" aria-label="教練示範車"><button type="button" data-v="on">開</button><button type="button" data-v="off">關</button></div></div><p>開了會有一台半透明藍色車照規矩開在旁邊，跟著它開，不會撞到。</p>',null);w.id='u26Ghost';go.after(w);
+ const go=$('gmGhostBrief');if(go){let w=$('u26Ghost');if(!w){w=gameEl('div','u26-ghost','<div class="u26-gh"><b>教練示範車</b><div class="u26-onoff u26-ghsw" role="group" aria-label="教練示範車"><button type="button" data-v="on">開</button><button type="button" data-v="off">關</button></div></div><p>開了會有一台半透明藍色車照規矩開在旁邊，跟著它開，不會撞到。</p>',null);w.id='u26Ghost';go.after(w);
    w.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{settings.ghost=b.dataset.v;persist();gameGhostOptSync();u26GhostSync();try{gameSfx('tap');}catch(e){}}));}
   w.hidden=go.hidden;u26GhostSync();}
  }catch(e){__elog(e,'u26 brief');}}
-function u26GhostSync(){document.querySelectorAll('.u26-onoff[aria-label="教練示範車"] button').forEach(b=>b.setAttribute('aria-pressed',String((settings.ghost==='on')===(b.dataset.v==='on'))));}
+function u26GhostSync(){document.querySelectorAll('.u26-ghsw button').forEach(b=>b.setAttribute('aria-pressed',String((settings.ghost==='on')===(b.dataset.v==='on'))));}
 {const _ob=openBrief;openBrief=function(i){const r=_ob.apply(this,arguments);try{if(state==='brief')u26Brief();}catch(e){}return r;};}
 {const _g=gameGhostOptSync;gameGhostOptSync=function(){const r=_g.apply(this,arguments);try{u26GhostSync();}catch(e){}return r;};}
 /* ---------- 4 分頁 ---------- */
@@ -16050,7 +16052,7 @@ function u26Home(){try{const pane=$('gmPane_home');if(!pane)return;const home=$(
    const sp=b.children[2];const miss=T.keys.length-a;b.classList.toggle('u26-left',/^還差/.test(gameTxt(b.children[1])));if(sp&&sp.tagName==='SPAN')u26Txt(sp,miss?U26_NEXTG[k].slice(0,2)+' '+T.keys.length+' 關全拿 A・還差 '+miss+' 關':U26_NEXTG[k].slice(0,2)+' '+T.keys.length+' 關全部 A');}}
  // 這次自駕：一行＋換季節／車
  const mc=hx.querySelector('.gm-mycar');if(mc){let t=mc.querySelector('.u26-trip');if(!t){t=gameEl('div','u26-trip','<b><span></span>・<span></span></b><small>已幫你選好，可以隨時改</small>',null);mc.insertBefore(t,mc.querySelector('.gm-mc-main'));}
-  u26TripTxt(t.querySelector('b'));u26Txt(mc.querySelector('.gm-mc-go'),'換季節／車');mc.setAttribute('aria-label','這次自駕');}
+  u26TripTxt(t.querySelector('b'));u26Txt(mc.querySelector('.gm-mc-go'),'換季節／車');{const t=i18nT('這次自駕');if(mc.getAttribute('aria-label')!==t)mc.setAttribute('aria-label',t);}}
  }catch(e){__elog(e,'u26 home');}}
 function u26TripTxt(b){if(!b||b.children.length<2)return;const G=GCARS[settings.car]||GCARS.yaris;u26Txt(b.children[0],settings.season==='winter'?'冬天有雪':settings.season==='other'?'其他季節':'季節未選');u26Txt(b.children[1],G.n);}
 {const _s=gameMyCarSync;gameMyCarSync=function(){const r=_s.apply(this,arguments);try{u26TripTxt(document.querySelector('.gm-mycar .u26-trip b'));}catch(e){}return r;};}
