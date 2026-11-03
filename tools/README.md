@@ -57,6 +57,22 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 
 `exit 0` 只代表腳本跑完；有沒有過要看輸出的 PASS/FAIL、SUMMARY、`errs []`。t2、t11、t20–t29 等輸出數值，時速／秒數本來就每次略有不同（沒有固定亂數）。
 
+## 選車小圖（`tools/carimg/`）
+
+`index.html` 的 `GCAR_IMG`（12 張 240×150 @2x PNG，data URI）是用遊戲本身的車模型 `newCar()`→`makeCar(color,parked,type)` 畫的，`gameCarImg(k)` 取圖。
+車模型（`carParts`／`CAR_SPECS`）或 `GCAR_ORDER` 改了就重產：
+
+```bash
+node tools/gen_pages.js
+flock /home/claude/wk/chromium.lock node tools/carimg/render.js   # 原圖 → tools/work/carimg/raw/*.png（960×600，透明背景）
+python3 tools/carimg/pack.py                                      # 縮圖、量化（每張 ≤15KB），改寫 index.html 那一行 const GCAR_IMG，輸出總覽 tools/work/carimg_shots/all.png
+flock /home/claude/wk/chromium.lock node tools/carimg/shots.js zh  # 檢查截圖（首頁卡、選車視窗、說明頁膠囊）；en 也跑
+```
+
+- render.js 用 test.html 的副本，在遊戲 IIFE 裡把 `newCar` 掛到 `window.__ci`（只在產圖頁，不改 App）。
+- 相機規則：12 台用同一個相機（FOV 24°、右前方 3/4、仰角約 11°），距離以最長的車（hiace）投影後佔畫面 90% 決定，所以大小比例看得出來。車色固定銀色（`COLOR=0x...` 可改），玻璃改不透明，陰影是自畫的圓形漸層。
+- 小圖是裝飾（旁邊一定有車名），`alt=""`＋`aria-hidden="true"`。
+
 ## 重拍 App Store 截圖（6.9 吋 1320×2868）
 
 ```bash
