@@ -35,7 +35,8 @@ const open=async(vw,vh,mob,file)=>{const ctx=await br.newContext({viewport:{widt
   o.push('step1 '+cur());D.sim.speed=6.2;D.tutTick();o.push('step2 '+cur());D.sim.steer=0.7;D.tutTick();D.sim.steer=-0.7;D.tutTick();o.push('step3 '+cur());D.sim.speed=0;D.sim.brk=0.6;D.tutTick();o.push('done '+cur());return{steps:o,sfx:window.__fx.filter(x=>x.startsWith('sfx:ok')).length};});
  // 分頁與直向首頁高度
  R.tabs=await pm.evaluate(async()=>{const D=window.__dojo;D.openMenu();const o={};for(const t of['home','levels','guide','check']){D.gameMenuTab(t);await new Promise(r=>setTimeout(r,50));const m=document.getElementById('menu');o[t]={shown:[...document.querySelectorAll('#menu .gm-pane')].filter(p=>!p.hidden).map(p=>p.dataset.p).join(','),screens:+(m.scrollHeight/innerHeight).toFixed(2)};}
-  D.gameMenuTab('settings');o.settingsOpens=!document.getElementById('gmSettings').hidden;D.gameSettingsClose();D.gameMenuTab('home');
+  D.gameMenuTab('settings');o.settingsOpens=!(document.getElementById('gmPane_settings')||{hidden:true}).hidden||!document.getElementById('gmSettings').hidden;   // v26：設定是一般分頁
+  D.gameSettingsClose();D.gameMenuTab('home');
   const tb=[...document.querySelectorAll('#gmTabs button')].map(b=>{const r=b.getBoundingClientRect();return Math.round(r.width)+'x'+Math.round(r.height);});o.tabSizes=tb;o.guideHasQuiz=!!document.querySelector('#gmPane_guide .g19-qlinks .btn');o.levelsHasQuiz=!!document.querySelector('#gmPane_levels .gm-lvgrp[data-g="quiz"]');o.guideHasBook=!!document.querySelector('#gmPane_guide #gmBookBtn');return o;});
  await ctx.close();}
 // ---------- 桌機：三星與破紀錄、證書、震動、重置 ----------

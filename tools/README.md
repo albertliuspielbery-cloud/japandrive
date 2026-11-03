@@ -73,6 +73,12 @@ flock /home/claude/wk/chromium.lock node tools/carimg/shots.js zh  # 檢查截�
 - 相機規則：12 台用同一個相機（FOV 24°、右前方 3/4、仰角約 11°），距離以最長的車（hiace）投影後佔畫面 90% 決定，所以大小比例看得出來。車色固定銀色（`COLOR=0x...` 可改），玻璃改不透明，陰影是自畫的圓形漸層。
 - 小圖是裝飾（旁邊一定有車名），`alt=""`＋`aria-hidden="true"`。
 
+## 介面簡化第二版（v26）對測試的影響
+
+- 關閉鈕統一成右上「✕ 關閉」膠囊（class `u26-cap`）。`tclose` 的選擇器大多不變（`.u22-back`、`#gmSetX` 等仍在）；改了：暫停改用 `#psGo`（暫停不放 ✕，另檢查沒有 ✕），結果頁的 ✕ 晚 1 秒出現所以等 1.3 秒；新增選車（`#gmPickX`）、直拿往下滑關閉（大補帖、選車、說明頁、暫停＝繼續）；每個關閉鈕都要是寫「關閉」的膠囊。
+- 「設定」是一般分頁（`#gmPane_settings`），`gameMenuTab('settings')` 不再打開設定覆蓋頁；「更多」才開 `gameSettingsOpen()`。`gameMenuTab('check')` 會切到「學習」並捲到行前清單。
+- 截圖（中英、直橫）放在 `tools/work/v2shots/`（不進 git）。
+
 ## 重拍 App Store 截圖（6.9 吋 1320×2868）
 
 ```bash
