@@ -316,8 +316,8 @@
  },
  {
   "src": "D",
-  "k": "卡住 12 秒了，幫你拉回安全的位置，繼續練",
-  "en": "Stuck 12 s: moved you to a safe spot",
+  "k": "卡住了，幫你拉回安全的位置，繼續練",
+  "en": "Stuck: moved you to a safe spot",
   "len": 36,
   "miss": false
  },

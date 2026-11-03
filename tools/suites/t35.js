@@ -94,7 +94,7 @@ const R=await ev(()=>{const D=window.__dojo,X=D.g24;D.manual=true;const idx=k=>D
  let sB=null;{const i=idx('bridge');D.openBrief(i);D.startLevel(i);for(let s=50;s<1500;s+=5){const w=X.wallAt(s,4.2);if(w&&w.kind==='rail'){sB=s+30;break;}}}
  o.sB=sB;
  o.hi=run('bridge',sB,1.5,70,0.55);o.cb0=o.cb.slice();
- o.mid=run('bridge',sB,1.5,40,0.45);
+ o.mid=run('bridge',sB,1.5,40,0.6);   // v24.2：護欄法向 20 km/h 以上才算撞上（40／0.45 現在只是擦到）
  o.lo=run('bridge',sB,1.5,18,0.3);
  o.afterRestart=window.__v24rail.list().length;
  // 高速公路中央分隔的護欄（右側）

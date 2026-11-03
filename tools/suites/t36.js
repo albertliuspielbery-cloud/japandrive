@@ -91,16 +91,17 @@ if(want('fol')){const F=await ev(()=>{const D=window.__dojo,X=D.g24,G=9.81;const
  ok('fol-noRear',F.every(x=>x.rear===0&&x.state==='run'),F.map(x=>[x.rear,x.state]));}
 
 // ---- 8c 規則練習：失敗後有教練示範與從失誤前重練 ----
-if(want('rules')){const RU=await ev(async()=>{const D=window.__dojo,X=D.g24,o={};const wait=t=>new Promise(r=>setTimeout(r,t));const i=D.LEVELS.findIndex(l=>l.key==='rules');D.manual=true;D.openBrief(i);D.startLevel(i);
+if(want('rules')){   // v24.2：往 steer:1 那邊只擦到護欄、會出卡住提示；改往另一邊衝出路面
+const RU=await ev(async()=>{const D=window.__dojo,X=D.g24,o={};const wait=t=>new Promise(r=>setTimeout(r,t));const i=D.LEVELS.findIndex(l=>l.key==='rules');D.manual=true;D.openBrief(i);D.startLevel(i);
  let tm=0;while(tm<40&&D.state()==='run'&&D.sim.s<300){D.runFrame(1/60,D.coachPolicy());tm+=1/60;}o.sBefore=Math.round(D.sim.s);
- tm=0;while(tm<20&&D.state()==='run'){D.runFrame(1/60,{thr:1,brk:0,steer:1});tm+=1/60;}
+ tm=0;while(tm<20&&D.state()==='run'){D.runFrame(1/60,{thr:1,brk:0,steer:-1});tm+=1/60;}
  tm=0;while(tm<5&&D.state()!=='result'){D.runFrame(1/60,{thr:0,brk:0,steer:0});tm+=1/60;}
  const r=D.lastResult();o.grade=r&&r.grade;o.state=D.state();const vis=id=>{const e=document.getElementById(id);return !!e&&!e.hidden&&!(e.parentElement&&e.parentElement.closest('[hidden]:not(#result)'));};
  o.guide=vis('rsGuide');o.demo=vis('rsDemo');o.practice=vis('rsPractice');o.label=(document.getElementById('rsPractice')||{}).textContent;
  const vN=X.GRU.v.length;document.getElementById('rsPractice').click();await wait(50);o.afterPractice={state:D.state(),s:Math.round(D.sim.s),v:X.GRU.v.length,vBefore:vN,done:X.GRU.spots.filter(sp=>sp.st.done).length,spots:X.GRU.spots.length};
  tm=0;while(tm<60&&D.state()==='run'){D.runFrame(1/60,D.coachPolicy());tm+=1/60;}o.practiceEnd={state:D.state(),grade:(D.lastResult()||{}).grade,s:Math.round(D.sim.s)};
  // 失敗 → 教練示範
- D.openBrief(i);D.startLevel(i);tm=0;while(tm<40&&D.state()==='run'&&D.sim.s<300){D.runFrame(1/60,D.coachPolicy());tm+=1/60;}tm=0;while(tm<20&&D.state()==='run'){D.runFrame(1/60,{thr:1,brk:0,steer:1});tm+=1/60;}
+ D.openBrief(i);D.startLevel(i);tm=0;while(tm<40&&D.state()==='run'&&D.sim.s<300){D.runFrame(1/60,D.coachPolicy());tm+=1/60;}tm=0;while(tm<20&&D.state()==='run'){D.runFrame(1/60,{thr:1,brk:0,steer:-1});tm+=1/60;}
  tm=0;while(tm<5&&D.state()!=='result'){D.runFrame(1/60,{thr:0,brk:0,steer:0});tm+=1/60;}
  document.getElementById('rsDemo').click();await wait(50);o.demoStarted=D.guide.demo;tm=0;while(tm<90&&D.guide.demo){D.runFrame(1/60,D.coachPolicy());tm+=1/60;}o.demoEnd=D.state();D.openMenu();return o;});
  ok('rules-failShowsGuide',RU.grade==='X'&&RU.guide&&RU.demo&&RU.practice,RU);
@@ -146,8 +147,9 @@ if(want('body')){const B=await ev(()=>{const D=window.__dojo,X=D.g24,o={};const 
  X.placeSim(150,0,45/3.6,0);const c=D.sim;let now=performance.now(),mx=[0,0,0];const B=X.car().userData.body;
  for(let k=0;k<400;k++){if(k%40===0){c.r=2.2;c.hitVn=6;c.hitKind='snow';}D.runFrame(1/60,{thr:1,brk:0,steer:k%120<60?1:-1});X.susp.hv+=0.8;X.susp.pv+=0.6;now+=16.7;X.carVis(1/60,now);mx=[Math.max(mx[0],Math.abs(B.position.y-0.5)),Math.max(mx[1],Math.abs(B.rotation.x)),Math.max(mx[2],Math.abs(B.rotation.z))];}
  o.max=mx.map(v=>+v.toFixed(3));D.openMenu();return o;});ok('body-onWheels',B.max[0]<=0.081&&B.max[1]<=0.106&&B.max[2]<=0.106,B);}
-if(want('dent')){const R=await ev(()=>{const D=window.__dojo,X=D.g24,o={};const i=D.LEVELS.findIndex(l=>l.key==='bridge');D.openBrief(i);D.startLevel(i);let sB=null;for(let s=50;s<1500;s+=5){const w=X.wallAt(s,4.2);if(w&&w.kind==='rail'){sB=s+30;break;}}
- let got=null;window.__v24rail.on((t,e)=>{if(t==='dent')got=e;});X.placeSim(sB,1.5,40/3.6,0.5);let tm=0;while(tm<4&&D.state()==='run'){D.runFrame(1/60,{thr:0.15,brk:0,steer:0});tm+=1/60;}tm=0;while(tm<3&&D.state()!=='result'){D.runFrame(1/60,{thr:0,brk:0,steer:0});tm+=1/60;}
+if(want('dent')){   // v24.2：護欄法向 20 km/h 以上才算撞上 → 角度 0.5 改 0.6
+const R=await ev(()=>{const D=window.__dojo,X=D.g24,o={};const i=D.LEVELS.findIndex(l=>l.key==='bridge');D.openBrief(i);D.startLevel(i);let sB=null;for(let s=50;s<1500;s+=5){const w=X.wallAt(s,4.2);if(w&&w.kind==='rail'){sB=s+30;break;}}
+ let got=null;window.__v24rail.on((t,e)=>{if(t==='dent')got=e;});X.placeSim(sB,1.5,40/3.6,0.6);let tm=0;while(tm<4&&D.state()==='run'){D.runFrame(1/60,{thr:0.15,brk:0,steer:0});tm+=1/60;}tm=0;while(tm<3&&D.state()!=='result'){D.runFrame(1/60,{thr:0,brk:0,steer:0});tm+=1/60;}
  const r=D.lastResult();o.dent=got;o.breaks=window.__v24rail.list().length;o.title=r&&r.title;o.speed=r&&r.stats&&r.stats[0];D.openMenu();return o;});
  ok('rail-dentBelowBreak',R.dent&&R.dent.dent&&R.dent.impactKmh>=12&&R.dent.impactKmh<25&&R.breaks===0,R);ok('result-impactSpeed',R.speed&&/^時速$/.test(R.speed[0])&&parseInt(R.speed[1])>=35,R.speed);}
 if(want('tail')){const T=await ev(()=>{const D=window.__dojo,X=D.g24,o={};for(const sea of['summer','winter']){try{D.g19SeasonSet(sea==='summer'?'other':'winter');}catch(e){}const i=D.LEVELS.findIndex(l=>l.key==='endless');D.openBrief(i);D.startLevel(i);for(let q=0;q<200&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:1,steer:0});

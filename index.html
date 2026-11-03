@@ -3013,7 +3013,7 @@ function visSparkHook(sh){Object.assign(sh.uniforms,VIS_SPK);
 	  float lum=dot(diffuseColor.rgb,vec3(.3,.5,.2));float m=smoothstep(.5,.75,lum)*smoothstep(42.,5.,dist)*smoothstep(2.5,9.,dist)*smoothstep(.42,.12,length(fract(cp)-.5));
 	  float g=spK*pow(max(dot(fn,normalize(V+spSun)),0.),90.);
 	  if(hlK>0.){vec3 hv=hlP-vSpW;float hd=length(hv);hv/=hd;g+=hlK*pow(max(dot(fn,normalize(V+hv)),0.),140.)*smoothstep(.8,.93,dot(-hv,hlD))*smoothstep(55.,4.,hd);}
-	  outgoingLight+=vec3(1.,.97,.92)*g*m*12.;}}}`);}
+	  outgoingLight+=vec3(1.,.97,.92)*g*m*12.;}}}`);visShCache(sh);}
 MAT.terrain.onBeforeCompile=visSparkHook;MAT.road.onBeforeCompile=visSparkHook;
 
 /* ---------- [VIS] 雪花：夜間變暗，車燈光錐裡變亮 ---------- */
@@ -3488,9 +3488,28 @@ VIS_SPK.visShK={value:.55};
 // sky light is also dimmed inside the shadow (otherwise bright snow is clipped and the shadow vanishes)
 const VIS_SH_FRAG=`#include <aomap_fragment>
 #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
-	{float vsh=getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);reflectedLight.indirectDiffuse*=mix(1.,vsh,visShK);}
+	{float vsh=visShDir(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowBias,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]);reflectedLight.indirectDiffuse*=mix(1.,vsh,visShK);}
 #endif`;
-function visShadowHook(sh){sh.uniforms.visShK=VIS_SPK.visShK;sh.fragmentShader='uniform float visShK;\n'+sh.fragmentShader.replace('#include <aomap_fragment>',VIS_SH_FRAG);}
+function visShadowHook(sh){sh.uniforms.visShK=VIS_SPK.visShK;sh.fragmentShader='uniform float visShK;\n'+sh.fragmentShader.replace('#include <aomap_fragment>',VIS_SH_FRAG);visShCache(sh);}
+// [PERF] v25：同一個像素的太陽陰影只算一次（17 點 PCF）。主光照（Lambert 的 getShadowMask、Phong／Standard 的 lights_fragment_begin）算到的值存起來，
+// 上面「天空光也在陰影裡變暗」直接沿用，結果完全一樣；地形與路面這兩個佔畫面最大的材質，陰影取樣減半。只有一盞平行光陰影時才快取。
+const VIS_SH_DEF=`
+#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
+float visShV=-1.;
+float visShDir(sampler2D m,vec2 sz,float b,float r,vec4 c){
+#if NUM_DIR_LIGHT_SHADOWS == 1
+	if(visShV<0.)visShV=getShadow(m,sz,b,r,c);return visShV;
+#else
+	return getShadow(m,sz,b,r,c);
+#endif
+}
+#endif`;
+const VIS_SH_GET='getShadow( directionalShadowMap[ i ]';
+const VIS_SH_LFB=THREE.ShaderChunk.lights_fragment_begin.split(VIS_SH_GET).join('visShDir( directionalShadowMap[ i ]'),VIS_SH_MASK=THREE.ShaderChunk.shadowmask_pars_fragment.split(VIS_SH_GET).join('visShDir( directionalShadowMap[ i ]');
+const VIS_SH_OK=THREE.ShaderChunk.lights_fragment_begin.includes(VIS_SH_GET)&&THREE.ShaderChunk.shadowmask_pars_fragment.includes(VIS_SH_GET);
+function visShCache(sh){let f=sh.fragmentShader;if(!f.includes('visShDir('))return;if(!f.includes('#include <shadowmap_pars_fragment>')){sh.fragmentShader=f.split('visShDir(').join('getShadow(');return;}
+ if(!VIS_SH_OK){sh.fragmentShader=f.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n'+VIS_SH_DEF);return;}   // unknown three chunks: cache stays unused, output unchanged
+ f=f.replace('#include <shadowmap_pars_fragment>','#include <shadowmap_pars_fragment>\n'+VIS_SH_DEF).replace('#include <shadowmask_pars_fragment>',VIS_SH_MASK).replace('#include <lights_fragment_begin>',VIS_SH_LFB);sh.fragmentShader=f;}
 MAT.roadGloss.onBeforeCompile=visShadowHook;MAT.roadWet.onBeforeCompile=visShadowHook;
 const _vsTmp=new THREE.Vector3(),_vsX=new THREE.Vector3(),_vsY=new THREE.Vector3();
 function visCasterInfo(o){const u=o.userData;if(u.visCast)return u.visCast;const cast=[];let blob=null;
@@ -5570,7 +5589,7 @@ function gameRepDraw(){const cv=$('grTl');if(!cv||!GR.buf.length)return;const r=
 /* camera for the replay views */
 function gameRepCam(dt){const c=sim;
  if(GR.view==='top'){camera.up.set(Math.sin(c.psi),0,Math.cos(c.psi));camera.position.set(c.x,c.y+24,c.z);camera.lookAt(c.x,c.y,c.z);camera.fov=50;}
- else{camera.up.set(0,1,0);const lx=Math.cos(c.psi),lz=-Math.sin(c.psi),fx=Math.sin(c.psi),fz=Math.cos(c.psi);camera.position.set(c.x+lx*8.5+fx*0.5,c.y+1.7,c.z+lz*8.5+fz*0.5);camera.lookAt(c.x+fx*0.6,c.y+0.7,c.z+fz*0.6);camera.fov=55;}
+ else{camera.up.set(0,1,0);const lx=Math.cos(c.psi),lz=-Math.sin(c.psi),fx=Math.sin(c.psi),fz=Math.cos(c.psi);camera.position.set(c.x+lx*9+fx*0.5,c.y+3.6,c.z+lz*9+fz*0.5);camera.lookAt(c.x+fx*0.6,c.y+0.5,c.z+fz*0.6);camera.fov=55;}
  camera.updateProjectionMatrix();sky.position.copy(camera.position);
  if(!GR.arrows)gameNoRand(()=>{GR.arrows=[new THREE.ArrowHelper(new THREE.Vector3(0,0,1),new THREE.Vector3(),4,0xffffff,1,0.6),new THREE.ArrowHelper(new THREE.Vector3(0,0,1),new THREE.Vector3(),4,0xff9f3b,1,0.6)];GR.arrows.forEach(a=>{a.renderOrder=9;a.traverse(o=>{if(o.material){o.material.depthTest=false;o.material.transparent=true;}});scene.add(a);});});
  const show=GR.view==='top';const[ah,av]=GR.arrows;ah.visible=av.visible=show;
@@ -10513,7 +10532,7 @@ function ui23RepNav(){try{const el=$('gmRep');if(!el)return;const ctl=el.querySe
 {const _om=openMenu;openMenu=function(){const r=_om.apply(this,arguments);ui23CssLast();const h=$('hud');if(h)h.classList.remove('v23-calm');return r;};}
 /* [UI] v23 end */
 /* ===== [GAME] v24 iPhone 實測回饋：① 同向車看得到停在車道上的玩家（μ 內煞停、留車距，能超車就超）② 對向車不再過度緊張（真的侵入車道＋TTC 短才反應，閃避小而平順，喇叭少）
-   ③ 護欄被高速撞到會斷（≥25 km/h 法向），車子穿過去、速度降低，記一次事故；window.__v24rail 給畫面層　④ 打滑練習場：打轉不重置、撞牆／卡住 12 秒才拉回安全位置，場地約 3 倍、更多冰面、繞圈與蛇行標線
+   ③ 護欄被高速撞到會斷（≥25 km/h 法向），車子穿過去、速度降低，記一次事故；window.__v24rail 給畫面層　④ 打滑練習場：打轉不重置、撞牆／卡住 2 秒才拉回安全位置，場地約 3 倍、更多冰面、繞圈與蛇行標線
    ⑤ 每台車不同的引擎聲（輕自動車三缸、小型車／休旅四缸、油電、MPV、大型豪華保母車 V6、柴油廂型車、水平對臥） ===== */
 const G24={rear:[],rearN:0,guardN:0,otk:0,hornT:-99,said:{}};
 /* ---------- ① 同向車跟車防護：每幀在所有車流系統之後套用（TR 車流、一般駕駛 G19、路線／大雪 NPC） ----------
@@ -10643,14 +10662,14 @@ function g24RailReset(){G24R.dents.length=0;G24R.dentT=-9;if(!G24R.list.length&&
 window.__v24rail={get dents(){return G24R.dents;},get events(){return G24R.list;},get ver(){return G24R.ver;},list:()=>G24R.list.slice(),on(fn){if(typeof fn==='function')G24R.fns.add(fn);return fn;},off(fn){G24R.fns.delete(fn);},reset:()=>g24RailReset(),threshold:G24R.BREAK};
 
 /* ---------- ④ 打滑練習場：約 240 × 350 m（原本 140 × 200 的 3 倍）、更多冰面（壓雪／雪冰混合／冰盤／鏡面冰）、地上畫的繞圈圓與蛇行線
-   打轉、滑動都不會結束或重置；只有撞上雪牆／停著的車、或卡住 12 秒，才在 1 秒後把車拉回安全的位置（停住、朝場地中央）繼續練。 ---------- */
+   打轉、滑動都不會結束或重置；只有撞上雪牆／停著的車、或卡住 2 秒，才在 1 秒後把車拉回安全的位置（停住、朝場地中央）繼續練。 ---------- */
 const PADX={s0:10,s1:360,hw:120,cz:185,ring2:{s:262,d:-58,r:34},slal:{s0:150,s1:330,d:28,n:10},mir:{d:88,s0:40,s1:335}};
 Object.assign(ICE,{s0:PADX.s0,d0:-PADX.hw,step:0.75,W:Math.round(2*PADX.hw/0.75)+1,H:Math.round((PADX.s1-PADX.s0)/0.75)+1,v:null,m:null});
 Object.assign(PAD_RING,{s:95,d:-58,r:20});PAD_SLAL.d=PADX.slal.d;
 {const P=byKey('pad');Object.assign(P,{segs:[{len:PADX.s1+20}],startS:40,startD:10,padWalls:[{ax:0,sgn:1,lim:PADX.hw},{ax:0,sgn:-1,lim:PADX.hw},{ax:1,sgn:1,lim:PADX.s1},{ax:1,sgn:-1,lim:-PADX.s0}],
  short:'北海道雪地大停車場（約 240×350 公尺）：無限次練甩尾救援、繞圈、緊急閃避；打轉不會結束，撞牆只會把車拉回來繼續練。',
- scene:'北海道冬天的大型雪地練習場（像自動車學校的冬季練習場），約 240×350 公尺：壓雪的外圍、兩片結冰圓盤（一片中間是鏡面冰）、一條鏡面冰煞車帶、一條雪冰混合的蛇行道，地上畫著繞圈的圓和蛇行線，四周堆著雪牆。這裡沒有失敗、也沒有時間限制：打轉了就等車停下來再繼續；撞上雪牆或卡住 12 秒，會把車拉回安全的位置。為了練到「救車」，這裡的 VSC 是關掉的。'});
- P.tips=P.tips.map(t=>t.replace('撞進雪堆出不來：','撞進雪堆出不來（卡住 12 秒會自動拉回來）：'));}
+ scene:'北海道冬天的大型雪地練習場（像自動車學校的冬季練習場），約 240×350 公尺：壓雪的外圍、兩片結冰圓盤（一片中間是鏡面冰）、一條鏡面冰煞車帶、一條雪冰混合的蛇行道，地上畫著繞圈的圓和蛇行線，四周堆著雪牆。這裡沒有失敗、也沒有時間限制：打轉了就等車停下來再繼續；撞上雪牆或卡住 2 秒，會把車拉回安全的位置。為了練到「救車」，這裡的 VSC 是關掉的。'});
+ P.tips=P.tips.map(t=>t.replace('撞進雪堆出不來：','撞進雪堆出不來（卡住 2 秒會自動拉回來）：'));}
 iceRaw=function(s,d){
  const w1=fbmN(s*0.03+11.3,d*0.03-4.1,71,3),w2=fbmN(s*0.03-7.7,d*0.03+2.9,72,3),S=s+(w1-0.5)*14,D=d+(w2-0.5)*14;
  // 冰盤 1：繞圈圓（三角錐圓圈 r 20）
@@ -10754,7 +10773,7 @@ padStraighten=function(c){const psi=Math.atan2(0-c.x,PADX.cz-c.z);Object.assign(
 function g24PadSafe(c,why){const HW=PADX.hw;let x=clamp(c.x,-HW+12,HW-12),z=clamp(c.z,PADX.s0+12,PADX.s1-12);
  for(const B of (L._statics||[]))if(Math.hypot(x-B.x,z-B.z)<12){x=B.x+12;}
  Object.assign(c,{x,z,s:z,d:x,i:Math.round(z)});padStraighten(c);c.stuckT=0;c.scrapeT=0;c.onWall=false;c.wcMask=0;clearTracks&&clearTracks();
- coach(why==='stuck'?'卡住 12 秒了，幫你拉回安全的位置，繼續練':'撞上了：幫你把車拉回安全的位置，繼續練','warn',2.2,5);}
+ coach(why==='stuck'?'卡住了，幫你拉回安全的位置，繼續練':'撞上了：幫你把車拉回安全的位置，繼續練','warn',2.2,5);}
 padTow=function(c){g24PadSafe(c,'stuck');}
 padTick=function(lv,st,c,dt){
  if(st.g24reset!=null){st.g24reset-=dt;if(st.g24reset<=0){st.g24reset=null;g24PadSafe(c,st.g24why);st.resetN=(st.resetN||0)+1;}}
@@ -11615,134 +11634,294 @@ window.__v24props={near(x,z,r){const o=F24P.out;o.length=0;if(F24P.L!==L)return 
  get ready(){return F24P.L===L;}};
 queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{f24PropsBuild(lv);}catch(e){__elog(e,'f24 props');}return r;};});
 
-/* ===== [VIS] v25 街景：騎樓（商店街的雁木／アーケード）、日式民宅、通用店面（日文招牌字、夜間招牌光）、地上式消火栓、工程區三角錐、路邊機車 =====
-   全部純視覺：不進 wallAt、不碰物理與碰撞；招牌文字只用通用日文（食堂、くすり、駐車場、ガソリン…），沒有任何真實品牌名稱、標誌或品牌配色。
+/* ===== [VIS] v25 街景：日本郊區的房子（外牆材質、窗框窗簾、屋簷厚度、牆腳暗部）、騎樓（商店街的雁木／アーケード）、日式民宅、通用店面、地上式消火栓、工程區、路邊機車、夜間招牌光 =====
+   全部純視覺：不進 wallAt、不碰物理與碰撞；招牌文字只用通用日文（食堂、くすり、駐車場…），沒有任何真實品牌名稱、標誌或品牌配色。
+   寫實度的做法（不加光源、不加陰影投射）：
+   ・一張程式畫的圖集（1024²，另一張 512² 夜間發光圖）：窯業系サイディング、灰泥、木板、磁磚、清水模、瓦、金屬浪板、積雪；
+     有窗框的窗（窗簾、天空反射、夜間亮燈）、玄關門、鐵捲門、格子、店面玻璃（後面是模糊的貨架）、陽台欄杆與雨棚垂邊（alphaTest 鏤空）、冷氣室外機、電錶箱、販賣機、招牌。
+   ・牆面上淺下深的雨痕漸層畫在貼圖裡；牆腳的接地暗部、屋簷下方的暗面用頂點色；屋頂有厚度、出簷、封簷板。
    效能：
-   ・建物、消火栓、三角錐、機車都畫進 v21 街景的 200 m 合併區塊（同一份 Lambert／發光／夜間窗光材質），夏秋關卡不增加區塊；
-     冬季路線（輕井澤、札幌、美瑛、白川鄉）原本沒有這套區塊，只在市區那一段建，區塊放大成 400 m，沿用 v23 的距離剔除與畫質裁切（重要度 0／1／2）。
-   ・招牌文字：整關 1 個 mesh（一張 1024×512 圖集，MeshBasic）；夜間招牌光：整關 1 個加法混合的點精靈（只在黃昏／夜間／清晨顯示），
-     另外把幾個大招牌當成「店家光」交給既有的地面光層（濕路倒影、地面光斑），沒有新增即時光源、沒有陰影投射。
-   ・畫質：低畫質（QL≥3）或省電時不畫招牌光；更低（QL 4）連招牌文字也不畫；機車、三角錐屬「只在高／中畫質」的重要度。
-   ・雪景：屋頂、雁木、消火栓頂上有積雪；冬季不放機車與三角錐。
+   ・每 200 m（冬季 400 m）一塊合併網格：一份貼圖 Lambert（頂點色＋圖集＋夜間發光圖），只在有 v25 物件的區塊才有；交給 v21 的分級（重要度 0／1／2 依畫質裁切）與 v23 的距離剔除。
+     市區關卡原本的房子改由這裡建（面數比原本少），招牌字也併進同一塊，不再另開 mesh。
+   ・夜間招牌光：整關 1 個加法混合的點精靈（黃昏／夜間／清晨才顯示），大招牌交給既有的地面光層（濕路倒影、地面光斑）；沒有即時光源、沒有陰影投射。
+   ・低畫質（QL≥3）或省電不畫光暈；機車、三角錐、小物件屬「只在高／中畫質」的重要度。
+   ・雪景：屋頂、雨棚、消火栓頂上有積雪，牆腳有堆雪；冬季不放機車與三角錐。
    亂數：自己的 rng（以關卡 key 為種子），建 THREE 物件時 Math.random 也換成自己的序列 → 同一關每次載入的街景都一樣，不影響遊戲的亂數。 */
-const V25={dbg:[],signP:[],signU:[],halo:[],sm:null,hm:null,stats:null,cb:[],R:null,on:false,winter:false};
+const V25={dbg:[],halo:[],hm:null,stats:null,cb:[],R:null,on:false,winter:false,ch:null,CH:200,meshes:[],mat:null};
 const v25c=(h,k)=>v21sCol(h,k);
-// sign atlas: 12 horizontal cells (256×128) on the left, 8 vertical cells (64×256) on the right; all generic words
-const V25_H=[['食堂','#f4f1e8','#1f2a44','#c8322f'],['くすり','#2f7a4a','#ffffff'],['喫茶','#5a3a26','#f2e2c0'],['ラーメン','#c8322f','#ffffff','#f2d24a'],['酒店','#1f2f5a','#ffffff'],['理容','#f4f4f0','#222222','#2d5fa8'],
- ['書店','#22553a','#f4f0e0'],['そば','#1c1c1c','#f4f0e0'],['寿司','#f2efe6','#1c1c1c','#c8322f'],['ストア','#7a2433','#ffffff','#f2c94c'],['マート','#4a6a2a','#ffffff','#e8e0c0'],['工事中','#f2c81e','#111111']];
-const V25_V=[['くすり','#2f7a4a','#fff'],['食事処','#7a2a22','#fff'],['駐車場','#1f4fa0','#fff'],['旅館','#3a2a1e','#f2e2c0'],['おみやげ','#c8322f','#fff'],['そば','#1c1c1c','#fff'],['ガソリン','#d8541e','#fff'],['温泉','#f4f0e6','#c8322f']];
-const V25_SHOPH=[0,1,2,3,4,5,6,7,8];   // horizontal shop signs (not the store / works cells)
+/* ---------- 圖集 ---------- */
+const V25_H=[['食堂','#d9d3c4','#2a2f3a'],['くすり','#4f6d5a','#f0eee6'],['喫茶','#5e4a3a','#eadcc0'],['ラーメン','#8a3b33','#f0e8dc'],['酒店','#34405a','#ece8de'],['理容','#dcdad4','#2a2a2a'],
+ ['書店','#3f5a48','#ece6d4'],['そば','#2a2826','#e8e0cc'],['寿司','#e2ddd0','#2a2a2a'],['ストア','#6a3a3e','#f0ece4'],['マート','#556246','#f0ece4'],['工事中','#d8b53a','#1c1c1c']];
+const V25_V=[['くすり','#4f6d5a','#f0eee6'],['食事処','#6e3a32','#f0e8dc'],['駐車場','#3a5680','#f2f2ee'],['旅館','#4a3a2e','#eadcc0'],['おみやげ','#8a4a3a','#f2ece2'],['そば','#2a2826','#ece6d6'],['ガソリン','#a8582e','#f2ece2'],['温泉','#e4ded2','#8a3a32']];
+const V25_SHOPH=[0,1,2,3,4,5,6,7,8];
+const V25_CELL={wSid:[0,0],wPla:[1,0],wWood:[2,0],wTile:[3,0],wCon:[4,0],rKawa:[5,0],rMetal:[6,0],snow:[7,0],
+ win0:[0,1],win1:[1,1],win2:[2,1],win3:[3,1],door:[4,1],garage:[5,1],shutter:[6,1],koshi:[7,1],
+ win0L:[0,2],win1L:[1,2],win2L:[2,2],win3L:[3,2],doorL:[4,2],shop0:[5,2],shop1:[6,2],vend:[7,2],
+ rail:[0,3],awnA:[1,3],awnB:[2,3],awnC:[3,3],ac:[4,3],meter:[5,3],white:[6,3],board:[7,3]};
+const V25_UV={};
+function v25UVr(x,y,w,h){return[(x+2)/1024,1-(y+h-2)/1024,(x+w-2)/1024,1-(y+2)/1024];}
+for(const k in V25_CELL){const[i,j]=V25_CELL[k];V25_UV[k]=v25UVr(i*128,j*128,128,128);}
+V25_H.forEach((q,k)=>V25_UV['h'+k]=v25UVr((k%4)*256,512+(k/4|0)*64,256,64));
+V25_V.forEach((q,k)=>V25_UV['v'+k]=v25UVr(k*64,704,64,192));
 let V25_TEX=null;
-function v25Tex(){if(V25_TEX)return V25_TEX;const JP='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Noto Sans TC",sans-serif';
- V25_TEX=canvasTex(1024,512,(g)=>{g.textAlign='center';g.textBaseline='middle';
-  V25_H.forEach(([t,bg,fg,ac],i)=>{const x=(i%3)*256,y=(i/3|0)*128;g.fillStyle=bg;g.fillRect(x,y,256,128);g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=4;g.strokeRect(x+2,y+2,252,124);
-   if(ac){g.fillStyle=ac;g.fillRect(x+10,y+100,236,10);}g.fillStyle=fg;const n=t.length,sz=Math.min(78,210/n*1.05);g.font='900 '+sz+'px '+JP;g.fillText(t,x+128,y+(ac?56:64));
-   if(i===11){g.font='700 17px '+JP;g.fillText('ご迷惑をおかけします',x+128,y+108);for(let k=0;k<8;k++){g.fillStyle=k%2?'#111':'#f2c81e';g.fillRect(x+k*32,y,32,10);}}});
-  V25_V.forEach(([t,bg,fg],j)=>{const x=768+(j%4)*64,y=(j/4|0)*256;g.fillStyle=bg;g.fillRect(x,y,64,256);g.strokeStyle='rgba(0,0,0,.35)';g.lineWidth=3;g.strokeRect(x+2,y+2,60,252);g.fillStyle=fg;
-   const n=t.length,hh=Math.min(56,236/n);g.font='900 '+Math.min(50,hh*.92)+'px '+JP;for(let k=0;k<n;k++)g.fillText(t[k],x+32,y+128+(k-(n-1)/2)*hh);});});
- V25_TEX.anisotropy=4;try{if(PERF.texBuild)PERF.texBuild.delete(V25_TEX);}catch(e){}return V25_TEX;}   // shared across levels: not freed with the world
-// a text panel in a prop's local frame, facing +z (the road): kind 'H' / 'V', world quad + uv into the level's sign buffer; halo at night
-function v25Sign(C,x0,y0,x1,y1,z,kind,i,halo){const T=C.T,P=[T([x0,y0,z]),T([x1,y0,z]),T([x1,y1,z]),T([x0,y1,z])];
- const r=kind==='H'?[(i%3)*256,(i/3|0)*128,256,128]:[768+(i%4)*64,(i/4|0)*256,64,256],u0=r[0]/1024,u1=(r[0]+r[2])/1024,v1=1-r[1]/512,v0=1-(r[1]+r[3])/512,U=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];
- for(const k of[0,1,2,0,2,3]){V25.signP.push(...P[k]);V25.signU.push(...U[k]);}
- if(halo!==false){const c=T([(x0+x1)/2,(y0+y1)/2,z+.35]),bg=new THREE.Color(kind==='H'?V25_H[i][1]:V25_V[i][1]).convertSRGBToLinear();const w=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));
-  V25.halo.push([c[0],c[1],c[2],Math.min(3.2,w*.6),Math.min(1,bg.r*.6+.3),Math.min(1,bg.g*.6+.27),Math.min(1,bg.b*.6+.24)]);}}
-// panel on a plane x = const (protruding sign), readable from both directions along the road
-function v25SignX(C,x,y0,y1,z0,z1,i){const th=.07,c=v25c(V25_V[i][1],.8);v21sBox(C,C.L,x-th,y0-.06,z0-.06,x+th,y1+.06,z1+.06,c);
- for(const sx of[-1,1]){const C2={...C,T:a=>C.T([x+sx*(th+.01),a[1],sx>0?z1-(a[0]-z0):z0+(a[0]-z0)])};v25Sign(C2,z0,y0,z1,y1,0,'V',i,sx>0);}}
-const V25_SNOW=()=>v25c('#eef2f6');
-function v25SnowGable(C,B,x0,x1,z0,z1,y,h,ov){const T=C.T,zm=(z0+z1)/2,o=T([(x0+x1)/2,y+h*.3,zm]),a=x0-ov-.05,b=x1+ov+.05,f=z1+ov+.05,k=z0-ov-.05,e=.16,s=V25_SNOW();
- v21sQuad(B,T([a,y+e,f]),T([b,y+e,f]),T([b,y+h+e,zm]),T([a,y+h+e,zm]),s,o);v21sQuad(B,T([b,y+e,k]),T([a,y+e,k]),T([a,y+h+e,zm]),T([b,y+h+e,zm]),s.map(v=>v*.93),o);
- v21sBox(C,B,a,y-.02,f-.02,b,y+e+.02,f+.08,s);v21sBox(C,B,a,y-.02,k-.08,b,y+e+.02,k+.02,s);}                                     // eave lip
+function v25Tex(){if(V25_TEX)return V25_TEX;const JP='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Noto Sans TC",sans-serif';const R0=rng(2525);
+ const mk=(N,mode)=>{const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');const k=N/1024;g.scale(k,k);
+  if(mode==='e'){g.fillStyle='#000';g.fillRect(0,0,1024,1024);}else g.clearRect(0,0,1024,1024);const R=rng(2525);
+  const cell=(name,f)=>{const[i,j]=V25_CELL[name];g.save();g.translate(i*128,j*128);g.beginPath();g.rect(0,0,128,128);g.clip();f(g,R);g.restore();};
+  const noise=(x,y,w,h,n,a,dark)=>{for(let q=0;q<n;q++){g.fillStyle=(dark||R()<.5)?'rgba(0,0,0,'+(a*R())+')':'rgba(255,255,255,'+(a*R())+')';g.fillRect(x+R()*w,y+R()*h,1+R()*2,1+R()*2);}};
+  const weather=(top,bot)=>{const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'rgba(255,255,255,'+top+')');gr.addColorStop(.55,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(40,36,30,'+bot+')');g.fillStyle=gr;g.fillRect(0,0,128,128);
+   for(let q=0;q<5;q++){const x=R()*128,w=2+R()*5,gr2=g.createLinearGradient(0,40,0,128);gr2.addColorStop(0,'rgba(50,45,40,0)');gr2.addColorStop(1,'rgba(50,45,40,'+(.05+R()*.08)+')');g.fillStyle=gr2;g.fillRect(x,40+R()*30,w,128);}};
+  const D=mode!=='e';
+  // ---- walls (light neutral: tinted by vertex colour) ----
+  if(D){cell('wSid',()=>{g.fillStyle='#ececea';g.fillRect(0,0,128,128);for(let y=0;y<128;y+=9){g.fillStyle='#cfcfcb';g.fillRect(0,y+7,128,2);g.fillStyle='#f6f6f4';g.fillRect(0,y,128,1);}
+    g.fillStyle='#c4c4c0';g.fillRect(63,0,1.5,128);noise(0,0,128,128,500,.06);weather(.05,.22);});
+   cell('wPla',()=>{g.fillStyle='#efeeea';g.fillRect(0,0,128,128);for(let q=0;q<70;q++){g.fillStyle='rgba(0,0,0,'+(.02+R()*.03)+')';g.beginPath();g.arc(R()*128,R()*128,2+R()*7,0,7);g.fill();}noise(0,0,128,128,900,.08);
+    g.strokeStyle='rgba(0,0,0,.08)';g.lineWidth=.7;for(let q=0;q<3;q++){g.beginPath();let x=R()*128,y=R()*128;g.moveTo(x,y);for(let t=0;t<5;t++){x+=R()*10-5;y+=4+R()*8;g.lineTo(x,y);}g.stroke();}weather(.04,.26);});
+   cell('wWood',()=>{for(let x=0;x<128;x+=11){const v=90+R()*25|0;g.fillStyle='rgb('+v+','+(v*.78|0)+','+(v*.58|0)+')';g.fillRect(x,0,11,128);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+10,0,1.2,128);
+     for(let q=0;q<6;q++){g.fillStyle='rgba(0,0,0,.08)';g.fillRect(x+R()*10,R()*128,1,10+R()*30);}}g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,40,128,2);g.fillRect(0,96,128,2);weather(0,.3);});
+   cell('wTile',()=>{g.fillStyle='#c9c6c0';g.fillRect(0,0,128,128);for(let y=0;y<128;y+=8)for(let x=(y/8%2)*8;x<136;x+=16){const v=215+R()*25|0;g.fillStyle='rgb('+v+','+(v-4)+','+(v-10)+')';g.fillRect(x-8,y,15,7);}weather(.02,.22);});
+   cell('wCon',()=>{g.fillStyle='#e6e5e1';g.fillRect(0,0,128,128);g.strokeStyle='rgba(0,0,0,.12)';g.lineWidth=1;g.strokeRect(.5,.5,63,63);g.strokeRect(64.5,.5,63,63);g.strokeRect(.5,64.5,63,63);g.strokeRect(64.5,64.5,63,63);
+    g.fillStyle='rgba(0,0,0,.18)';for(const x of[16,48,80,112])for(const y of[16,48,80,112]){g.beginPath();g.arc(x,y,1.5,0,7);g.fill();}noise(0,0,128,128,900,.08);weather(.03,.38);});
+   cell('rKawa',()=>{g.fillStyle='#8c9198';g.fillRect(0,0,128,128);for(let y=0;y<128;y+=14){for(let x=0;x<128;x+=12){const gr=g.createLinearGradient(x,0,x+12,0);gr.addColorStop(0,'#7a7f86');gr.addColorStop(.5,'#a2a7ad');gr.addColorStop(1,'#6e737a');g.fillStyle=gr;g.fillRect(x,y,12,12);}
+     g.fillStyle='#3e4248';g.fillRect(0,y+12,128,2);}noise(0,0,128,128,600,.1);});
+   cell('rMetal',()=>{g.fillStyle='#d4d4d0';g.fillRect(0,0,128,128);for(let x=0;x<128;x+=16){g.fillStyle='#f0f0ec';g.fillRect(x,0,2,128);g.fillStyle='#a8a8a4';g.fillRect(x+2,0,1.5,128);}noise(0,0,128,128,500,.08);weather(0,.2);});
+   cell('snow',()=>{g.fillStyle='#f4f7fa';g.fillRect(0,0,128,128);for(let q=0;q<400;q++){g.fillStyle='rgba(150,170,200,'+(R()*.12)+')';g.fillRect(R()*128,R()*128,2+R()*4,1+R()*2);}});
+   cell('white',()=>{g.fillStyle='#fff';g.fillRect(0,0,128,128);});}
+  // ---- windows: frame, sash, glass with sky reflection or warm light, curtains ----
+  const glass=(x,y,w,h,lit,cur)=>{if(D){if(lit){const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'#f2d7a2');gr.addColorStop(1,'#d9b47c');g.fillStyle=gr;}
+     else{const gr=g.createLinearGradient(x,y,x+w*.6,y+h);gr.addColorStop(0,'#a9bccb');gr.addColorStop(.45,'#6d7f8e');gr.addColorStop(1,'#3e4852');g.fillStyle=gr;}g.fillRect(x,y,w,h);
+     if(!lit){g.fillStyle='rgba(255,255,255,.18)';g.beginPath();g.moveTo(x+w*.15,y);g.lineTo(x+w*.4,y);g.lineTo(x+w*.1,y+h);g.lineTo(x,y+h*.75);g.closePath();g.fill();}
+     if(cur){g.fillStyle=lit?'rgba(250,235,200,.85)':'rgba(232,226,212,.82)';const cw=w*(cur);g.fillRect(cur>0?x:x+w-cw,y,Math.abs(cw),h);g.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<Math.abs(cw);i+=4)g.fillRect((cur>0?x:x+w-Math.abs(cw))+i,y,1,h);}}
+    else if(lit){g.fillStyle=cur?'#c9a46a':'#a8834f';g.fillRect(x,y,w,h);}};
+  const frame=(x,y,w,h)=>{if(!D)return;g.fillStyle='#a9adb0';g.fillRect(x-4,y-4,w+8,h+8);g.fillStyle='#d7d9da';g.fillRect(x-4,y-4,w+8,2);g.fillStyle='#6d7174';g.fillRect(x-4,y+h+2,w+8,3);};
+  for(const lit of[0,1]){const L=lit?'L':'';
+   cell('win0'+L,()=>{frame(10,14,108,96);glass(10,14,54,96,lit,.35);glass(64,14,54,96,lit,0);if(D){g.fillStyle='#8f9396';g.fillRect(61,14,6,96);g.fillStyle='#7d8184';g.fillRect(6,112,116,6);}});
+   cell('win1'+L,()=>{frame(10,10,108,108);for(const[x,y]of[[10,10],[64,10],[10,64],[64,64]])glass(x,y,54,54,lit,x<20?.5:0);if(D){g.fillStyle='#e8e8e4';g.fillRect(61,10,6,108);g.fillRect(10,61,108,6);}});
+   cell('win2'+L,()=>{frame(24,30,80,62);if(D){g.fillStyle=lit?'#ecd8b0':'#cfd5d9';g.fillRect(24,30,80,62);g.fillStyle='rgba(255,255,255,.3)';for(let i=0;i<80;i+=6)g.fillRect(24+i,30,2,62);g.fillStyle='#8f9396';g.fillRect(62,30,4,62);}else if(lit){g.fillStyle='#9a8058';g.fillRect(24,30,80,62);}
+    if(D){g.fillStyle='#b8bcbe';g.fillRect(96,8,18,14);g.fillStyle='#777';for(let i=0;i<4;i++)g.fillRect(98,10+i*3,14,1);}});
+   cell('win3'+L,()=>{frame(8,6,112,118);glass(8,6,56,118,lit,.6);glass(64,6,56,118,lit,-.2);if(D){g.fillStyle='#8f9396';g.fillRect(61,6,6,118);}});}
+  cell('door',()=>{if(!D)return;g.fillStyle='#d6d4ce';g.fillRect(0,0,128,128);g.fillStyle='#5a4636';g.fillRect(30,8,68,120);g.fillStyle='#4a392c';for(let y=10;y<128;y+=5)g.fillRect(30,y,68,1);g.fillStyle='#a9bccb';g.fillRect(38,16,8,96);
+   g.fillStyle='#c8c8c4';g.fillRect(86,60,4,22);g.fillStyle='#8a8d90';g.fillRect(26,4,76,4);g.fillStyle='#bdbab2';g.fillRect(104,30,10,14);});
+  cell('doorL',()=>{if(D){g.fillStyle='#d6d4ce';g.fillRect(0,0,128,128);g.fillStyle='#5a4636';g.fillRect(30,8,68,120);g.fillStyle='#4a392c';for(let y=10;y<128;y+=5)g.fillRect(30,y,68,1);g.fillStyle='#e8cc94';g.fillRect(38,16,8,96);
+   g.fillStyle='#c8c8c4';g.fillRect(86,60,4,22);g.fillStyle='#8a8d90';g.fillRect(26,4,76,4);g.fillStyle='#fff0cc';g.fillRect(104,30,10,14);}else{g.fillStyle='#ffe6b0';g.fillRect(104,30,10,14);g.fillStyle='#806640';g.fillRect(38,16,8,96);}});
+  cell('garage',()=>{if(!D)return;g.fillStyle='#b9bcbe';g.fillRect(0,0,128,128);for(let y=4;y<128;y+=6){g.fillStyle='#d2d4d5';g.fillRect(0,y,128,3);g.fillStyle='#8e9294';g.fillRect(0,y+4,128,1);}g.fillStyle='#7a7e80';g.fillRect(0,0,128,5);weather(0,.25);});
+  cell('shutter',()=>{if(!D)return;g.fillStyle='#a8acae';g.fillRect(0,0,128,128);for(let y=4;y<128;y+=5){g.fillStyle='#c4c7c8';g.fillRect(0,y,128,2.5);g.fillStyle='#7e8284';g.fillRect(0,y+3,128,1);}g.fillStyle='#6a6e70';g.fillRect(0,0,128,6);g.fillRect(56,118,16,6);weather(0,.3);});
+  cell('koshi',()=>{if(!D){return;}g.fillStyle='#2a221c';g.fillRect(0,0,128,128);for(let x=2;x<128;x+=7){g.fillStyle='#6a5240';g.fillRect(x,0,4,128);g.fillStyle='#4a3a2e';g.fillRect(x+3,0,1,128);}g.fillStyle='#5a4636';g.fillRect(0,0,128,5);g.fillRect(0,123,128,5);});
+  // ---- shop glass: blurred shelves with goods and a few posters ----
+  for(const[nm,seed]of[['shop0',1],['shop1',2]])cell(nm,()=>{const R2=rng(700+seed);if(D){g.fillStyle='#d8d6cf';g.fillRect(0,0,128,128);g.fillStyle='#8c9094';g.fillRect(0,0,128,6);g.fillRect(0,0,4,128);g.fillRect(124,0,4,128);g.fillRect(0,122,128,6);
+    const gr=g.createLinearGradient(0,6,0,122);gr.addColorStop(0,'#e9e2d0');gr.addColorStop(1,'#cfc6b2');g.fillStyle=gr;g.fillRect(4,6,120,116);g.filter='blur(1.2px)';
+    for(let row=0;row<4;row++){const y=26+row*24;g.fillStyle='#a49c8c';g.fillRect(8,y+16,112,3);for(let x=8;x<120;x+=4+R2()*5){const h=8+R2()*8;g.fillStyle='hsl('+(R2()*360|0)+','+(18+R2()*22|0)+'%,'+(48+R2()*25|0)+'%)';g.fillRect(x,y+16-h,3+R2()*4,h);}}
+    g.filter='none';g.fillStyle='rgba(255,255,255,.22)';g.beginPath();g.moveTo(20,6);g.lineTo(46,6);g.lineTo(18,122);g.lineTo(4,122);g.closePath();g.fill();
+    for(let q=0;q<2;q++){g.fillStyle=['#e8e2d0','#d9c9a8','#c8d0d0'][q];g.fillRect(14+q*70+R2()*20,12,20,26);g.fillStyle='rgba(60,50,40,.5)';g.fillRect(17+q*70,18,12,3);}g.fillStyle='#8c9094';g.fillRect(62,6,4,116);}
+   else{g.fillStyle='#a89a7c';g.fillRect(4,6,120,116);g.fillStyle='#000';g.fillRect(62,6,4,116);}});
+  cell('vend',()=>{if(D){g.fillStyle='#e6e7e6';g.fillRect(0,0,128,128);g.fillStyle='#f6f8f8';g.fillRect(10,8,108,66);for(let r=0;r<3;r++)for(let i=0;i<8;i++){g.fillStyle='hsl('+((i*47+r*90)%360)+',30%,58%)';g.fillRect(14+i*13,12+r*21,8,14);g.fillStyle=r<2?'#4a6a9a':'#a8584a';g.fillRect(14+i*13,27+r*21,8,2);}
+    g.fillStyle='#3a3d42';g.fillRect(72,82,40,14);g.fillStyle='#4a4d52';g.fillRect(14,104,100,16);g.fillStyle='#9aa0a6';g.fillRect(16,82,40,4);}else{g.fillStyle='#b8bcc0';g.fillRect(10,8,108,66);}});
+  // ---- cut-out parts (alpha) ----
+  if(D){cell('rail',()=>{g.fillStyle='#b9bdc0';g.fillRect(0,6,128,8);g.fillRect(0,118,128,6);for(let x=4;x<128;x+=8)g.fillRect(x,14,3,104);g.fillStyle='#8e9295';g.fillRect(0,13,128,2);});
+   for(const[nm,a,b]of[['awnA','#8a4a42','#e2dccc'],['awnB','#4e6656','#e2dccc'],['awnC','#3c4658','#3c4658']])cell(nm,()=>{for(let x=0;x<128;x+=16){g.fillStyle=a;g.fillRect(x,0,8,100);g.fillStyle=b;g.fillRect(x+8,0,8,100);}
+     for(let x=0;x<128;x+=16){g.fillStyle=a;g.beginPath();g.moveTo(x,100);g.lineTo(x+16,100);g.lineTo(x+16,108);g.quadraticCurveTo(x+8,124,x,108);g.closePath();g.fill();}
+     g.fillStyle='rgba(0,0,0,.07)';for(let y=0;y<100;y+=3)g.fillRect(0,y,128,1);noise(0,0,128,100,300,.08);const gr=g.createLinearGradient(0,0,0,100);gr.addColorStop(0,'rgba(0,0,0,.12)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,100);});
+   cell('ac',()=>{g.fillStyle='#e4e4e0';g.fillRect(0,0,128,128);g.fillStyle='#bdbdb8';g.beginPath();g.arc(48,64,40,0,7);g.fill();g.strokeStyle='#8a8a86';g.lineWidth=2;for(let r=8;r<40;r+=6){g.beginPath();g.arc(48,64,r,0,7);g.stroke();}
+    g.fillStyle='#9a9a96';for(let y=20;y<110;y+=6)g.fillRect(96,y,24,2);weather(0,.2);});
+   cell('meter',()=>{g.fillStyle='#c9cbc8';g.fillRect(0,0,128,128);g.fillStyle='#2e3236';g.fillRect(30,24,68,40);g.fillStyle='#d8dcd4';g.fillRect(36,30,56,14);g.fillStyle='#8a8c88';g.fillRect(30,80,68,6);weather(0,.25);});
+   cell('board',()=>{g.fillStyle='#d8d4ca';g.fillRect(0,0,128,128);noise(0,0,128,128,800,.1);weather(0,.3);});}
+  // ---- signs: muted colours, a frame, a little fading and rust ----
+  const sign=(x,y,w,h,bg,fg,t,vert)=>{if(D){g.fillStyle='#5c5a56';g.fillRect(x,y,w,h);g.fillStyle=bg;g.fillRect(x+3,y+3,w-6,h-6);noise(x,y,w,h,w*h/30,.07);
+    const gr=g.createLinearGradient(0,y,0,y+h);gr.addColorStop(0,'rgba(255,255,255,.1)');gr.addColorStop(1,'rgba(40,30,20,.18)');g.fillStyle=gr;g.fillRect(x+3,y+3,w-6,h-6);
+    for(let q=0;q<2;q++){g.fillStyle='rgba(110,70,40,.18)';g.fillRect(x+6+R()*(w-12),y+h-8,2,6+R()*6);}}
+   g.save();g.fillStyle=D?fg:'#6a645a';g.textAlign='center';g.textBaseline='middle';
+   if(!vert){const sz=Math.min(h*.6,(w-24)/t.length*1.0);g.font='700 '+sz+'px '+JP;g.fillText(t,x+w/2,y+h/2+1);}
+   else{const n=t.length,hh=Math.min(44,(h-14)/n);g.font='700 '+Math.min(w*.62,hh*.9)+'px '+JP;for(let i=0;i<n;i++)g.fillText(t[i],x+w/2,y+h/2+(i-(n-1)/2)*hh);}g.restore();
+   if(!D){g.globalCompositeOperation='destination-over';g.fillStyle='rgba(60,55,48,1)';g.fillRect(x+3,y+3,w-6,h-6);g.globalCompositeOperation='source-over';}};
+  V25_H.forEach(([t,bg,fg],k)=>sign((k%4)*256+2,512+(k/4|0)*64+2,252,60,bg,fg,t,false));
+  V25_V.forEach(([t,bg,fg],k)=>sign(k*64+2,706,60,188,bg,fg,t,true));
+  const T=new THREE.CanvasTexture(c);if(mode!=='e')T.encoding=THREE.sRGBEncoding;else T.encoding=THREE.sRGBEncoding;T.anisotropy=4;return T;};
+ V25_TEX={d:mk(1024,'d'),e:mk(512,'e')};try{if(PERF.texBuild){PERF.texBuild.delete(V25_TEX.d);PERF.texBuild.delete(V25_TEX.e);}}catch(e){}return V25_TEX;}
+function v25Mat(){if(V25.mat)return V25.mat;const t=v25Tex();V25.mat=new THREE.MeshLambertMaterial({map:t.d,emissiveMap:t.e,emissive:new THREE.Color(0xffffff),emissiveIntensity:0,vertexColors:true,alphaTest:.5,side:THREE.DoubleSide});V25.mat.userData.shared=true;return V25.mat;}
+/* ---------- 合併緩衝：每塊 3 級重要度，每級一份貼圖頂點（11 個 float）＋一份 v21 格式（9 個 float，畫的時候用白色格子） ---------- */
+function v25Chunk(s){const k=Math.floor(s/V25.CH);let c=V25.ch.get(k);if(!c){c={k,T:[[],[],[]],L:[[],[],[]]};V25.ch.set(k,c);}return c;}
+// v21sProp passes the station: every prop built while v25 is active knows its chunk (textured buffer C.TB, untextured goes to C.L9)
+{const _p=v21sProp;v21sProp=function(s,d,prio,fn,yaw){if(!V25.ch)return _p.apply(this,arguments);return _p.call(this,s,d,prio,C=>{const ch=v25Chunk(s);C.s=s;C.prio=prio;C.TB=ch.T[prio];C.L9=ch.L[prio];return fn(C);},yaw);};}
+const _v25a=new THREE.Vector3(),_v25b=new THREE.Vector3(),_v25n=new THREE.Vector3();
+// textured quad: local points a b c d (bottom-left, bottom-right, top-right, top-left), uv rect, bottom / top vertex colours, optional local point inside the solid
+function v25Q(C,B,a,b,c,d,uv,cb,ct,o){const A=C.T(a),Bp=C.T(b),Cp=C.T(c),Dp=C.T(d);_v25a.set(Bp[0]-A[0],Bp[1]-A[1],Bp[2]-A[2]);_v25b.set(Dp[0]-A[0],Dp[1]-A[1],Dp[2]-A[2]);_v25n.crossVectors(_v25a,_v25b);
+ if(_v25n.lengthSq()<1e-12){_v25a.set(Cp[0]-A[0],Cp[1]-A[1],Cp[2]-A[2]);_v25n.crossVectors(_v25a,_v25b);}_v25n.normalize();
+ if(o){const O=C.T(o),cx=(A[0]+Cp[0])/2-O[0],cy=(A[1]+Cp[1])/2-O[1],cz=(A[2]+Cp[2])/2-O[2];if(_v25n.x*cx+_v25n.y*cy+_v25n.z*cz<0)_v25n.negate();}
+ const n=_v25n,ct2=ct||cb,V=[[A,uv[0],uv[1],cb],[Bp,uv[2],uv[1],cb],[Cp,uv[2],uv[3],ct2],[Dp,uv[0],uv[3],ct2]];
+ for(const i of[0,1,2,0,2,3]){const v=V[i];B.push(v[0][0],v[0][1],v[0][2],n.x,n.y,n.z,v[3][0],v[3][1],v[3][2],v[1],v[2]);}}
+const V25_W=[1,1,1];
+const v25k=(c,k)=>[c[0]*k,c[1]*k,c[2]*k];
+// plain box (no bottom) into the textured buffer with the white cell, colours per face; top colour optional
+function v25Box(C,B,x0,y0,z0,x1,y1,z1,col,top,uvF){const u=V25_UV.white,o=[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],s1=v25k(col,.82),s2=v25k(col,.9);
+ v25Q(C,B,[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],uvF||u,uvF?V25_W:col,uvF?V25_W:col,o);v25Q(C,B,[x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],u,s2,s2,o);
+ v25Q(C,B,[x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],u,s1,s1,o);v25Q(C,B,[x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],u,s1,s1,o);
+ v25Q(C,B,[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[x0,y1,z0],u,top||col,top||col,o);}
+// a wall plane from local (xa,za) to (xb,zb), y0..y1, tiled every ~3 m × one storey with a wall cell; bottom row darker (ground contact)
+function v25Wall(C,B,xa,za,xb,zb,y0,y1,cell,tint,fh,o){const L=Math.hypot(xb-xa,zb-za),nx=Math.max(1,Math.round(L/3)),ny=Math.max(1,Math.round((y1-y0)/(fh||2.8))),u=V25_UV[cell];
+ for(let j=0;j<ny;j++){const ya=y0+(y1-y0)*j/ny,yb=y0+(y1-y0)*(j+1)/ny,kb=j===0?.58:1,kt=j===0?.97:1;
+  for(let i=0;i<nx;i++){const t0=i/nx,t1=(i+1)/nx,p=t=>[xa+(xb-xa)*t,0,za+(zb-za)*t];const P0=p(t0),P1=p(t1);
+   v25Q(C,B,[P0[0],ya,P0[2]],[P1[0],ya,P1[2]],[P1[0],yb,P1[2]],[P0[0],yb,P0[2]],u,v25k(tint,kb),v25k(tint,kt),o);}}}
+// window / door panel on the front (+z) face, with a sill and a small head
+function v25Win(C,B,x,y,w,h,z,cell,sill){v25Q(C,B,[x-w/2,y,z],[x+w/2,y,z],[x+w/2,y+h,z],[x-w/2,y+h,z],V25_UV[cell],V25_W,V25_W,[x,y+h/2,z-1]);
+ if(sill!==false){v25Box(C,B,x-w/2-.06,y-.07,z-.02,x+w/2+.06,y,z+.07,v25c('#a8aba9'));}}
+function v25WinX(C,B,x,z,y,w,h,sx,cell){const xx=x+sx*.03;v25Q(C,B,[xx,y,z-w/2*sx],[xx,y,z+w/2*sx],[xx,y+h,z+w/2*sx],[xx,y+h,z-w/2*sx],V25_UV[cell],V25_W,V25_W,[x-sx,y+h/2,z]);}
+// gable roof with thickness: ridge along x, eaves at z0/z1 (overhang ov), barge boards, dark underside, fascia; optional snow layer
+function v25Gable(C,B,x0,x1,z0,z1,y,h,ov,cell,tint,o){o=o||{};const a=x0-ov*.7,b=x1+ov*.7,f=z1+ov,k=z0-ov,zm=(z0+z1)/2,t=.2,yf=y-ov*h/((z1-z0)/2),u=V25_UV[cell],dk=v25c('#3a3632'),fas=o.fascia||v25c('#4a4744'),
+  seg=Math.max(1,Math.round((b-a)/3)),sn=V25_UV.snow,ps=[[f,zm],[k,zm]];
+ for(const[ze,zr]of ps){for(let i=0;i<seg;i++){const xa=a+(b-a)*i/seg,xb=a+(b-a)*(i+1)/seg;
+   v25Q(C,B,[xa,yf,ze],[xb,yf,ze],[xb,y+h,zr],[xa,y+h,zr],u,v25k(tint,.9),tint,[0,y-5,zm]);
+   v25Q(C,B,[xa,yf-t,ze],[xb,yf-t,ze],[xb,y+h-t,zr],[xa,y+h-t,zr],V25_UV.white,dk,v25k(dk,.8),[0,y+h+5,zm]);
+   if(o.snow)v25Q(C,B,[xa,yf+.16,ze+(ze>zm?.05:-.05)],[xb,yf+.16,ze+(ze>zm?.05:-.05)],[xb,y+h+.2,zr],[xa,y+h+.2,zr],sn,V25_W,V25_W,[0,y-5,zm]);}
+  v25Q(C,B,[a,yf-t,ze],[b,yf-t,ze],[b,yf+(o.snow?.18:0),ze],[a,yf+(o.snow?.18:0),ze],V25_UV.white,o.snow?v25c('#e8eef3'):fas,o.snow?v25c('#f2f5f8'):fas,[0,yf,zm]);
+  for(const xe of[a,b])v25Q(C,B,[xe,yf-t,ze],[xe,y+h-t,zr],[xe,y+h+.02,zr],[xe,yf+.02,ze],V25_UV.white,fas,fas,[(a+b)/2,y,zm]);}
+ v25Box(C,B,a,y+h-.06,-.13,b,y+h+.14,.13,o.snow?v25c('#eef2f6'):v25c('#3c3a38'));
+ for(const xe of[x0,x1]){const wl=o.wallCell?V25_UV[o.wallCell]:V25_UV.white,wc=o.wallTint||v25c('#d8d4cc');const A=C.T([xe,y,z0]),Bp=C.T([xe,y,z1]),Cp=C.T([xe,y+h,zm]);
+  v25Q(C,B,[xe,y,z0],[xe,y,z1],[xe,y+h,zm],[xe,y+h,zm],[wl[0],wl[1],wl[2],wl[1]+(wl[3]-wl[1])*.6],wc,wc,[(x0+x1)/2,y,zm]);}}
+// hip roof with thickness
+function v25Hip(C,B,x0,x1,z0,z1,y,h,ov,cell,tint,o){o=o||{};const a=x0-ov,b=x1+ov,f=z1+ov,k=z0-ov,zm=(z0+z1)/2,r=Math.min((x1-x0)/2,(z1-z0)/2)+ov,yf=y-ov*.35,u=V25_UV[cell],dk=v25c('#3a3632'),fas=o.fascia||v25c('#4a4744'),t=.2,R0=[a+r,y+h,zm],R1=[b-r,y+h,zm],O=[(a+b)/2,y-4,zm],sn=V25_UV.snow;
+ const lift=(p,dy)=>[p[0],p[1]+dy,p[2]];
+ const planes=[[[a,yf,f],[b,yf,f],R1,R0],[[b,yf,k],[a,yf,k],R0,R1],[[a,yf,k],[a,yf,f],R0,R0],[[b,yf,f],[b,yf,k],R1,R1]];
+ for(const P of planes){v25Q(C,B,P[0],P[1],P[2],P[3],u,v25k(tint,.9),tint,O);v25Q(C,B,lift(P[0],-t),lift(P[1],-t),lift(P[2],-t),lift(P[3],-t),V25_UV.white,dk,dk,[(a+b)/2,y+h+5,zm]);
+  if(o.snow)v25Q(C,B,lift(P[0],.16),lift(P[1],.16),lift(P[2],.2),lift(P[3],.2),sn,V25_W,V25_W,O);
+  v25Q(C,B,lift(P[0],-t),lift(P[1],-t),lift(P[1],o.snow?.18:0),lift(P[0],o.snow?.18:0),V25_UV.white,o.snow?v25c('#eef2f6'):fas,o.snow?v25c('#eef2f6'):fas,[(a+b)/2,yf,zm]);}
+ v25Box(C,B,R0[0],y+h-.05,-.12,R1[0]+.01,y+h+.14,.12,o.snow?v25c('#eef2f6'):v25c('#3c3a38'));}
+// shed roof (modern houses): one slope down to the back
+function v25Shed(C,B,x0,x1,z0,z1,y,h,ov,tint,snow){const a=x0-ov,b=x1+ov,f=z1+ov,k=z0-ov,u=V25_UV.rMetal,dk=v25c('#3a3632'),fas=v25c('#5a5854'),seg=Math.max(1,Math.round((b-a)/3)),O=[(a+b)/2,y-4,0];
+ for(let i=0;i<seg;i++){const xa=a+(b-a)*i/seg,xb=a+(b-a)*(i+1)/seg;v25Q(C,B,[xa,y,k],[xb,y,k],[xb,y+h,f],[xa,y+h,f],u,v25k(tint,.92),tint,O);
+  v25Q(C,B,[xa,y-.18,k],[xb,y-.18,k],[xb,y+h-.18,f],[xa,y+h-.18,f],V25_UV.white,dk,dk,[(a+b)/2,y+h+5,0]);if(snow)v25Q(C,B,[xa,y+.15,k],[xb,y+.15,k],[xb,y+h+.15,f],[xa,y+h+.15,f],V25_UV.snow,V25_W,V25_W,O);}
+ v25Q(C,B,[a,y+h-.2,f],[b,y+h-.2,f],[b,y+h+.05,f],[a,y+h+.05,f],V25_UV.white,fas,fas,[0,y,0]);v25Q(C,B,[a,y-.2,k],[b,y-.2,k],[b,y+.05,k],[a,y+.05,k],V25_UV.white,fas,fas,[0,y,0]);
+ for(const xe of[a,b])v25Q(C,B,[xe,y-.2,k],[xe,y-.2,f],[xe,y+h+.05,f],[xe,y+.05,k],V25_UV.white,fas,fas,[(a+b)/2,y,0]);
+ for(const xe of[x0,x1])v25Q(C,B,[xe,y,z0],[xe,y,z1],[xe,y+(z1-z0+2*ov)*0+h*(z1-k)/(f-k),z1],[xe,y+h*(z0-k)/(f-k),z0],V25_UV.white,v25c('#d6d2ca'),v25c('#d6d2ca'),[(x0+x1)/2,y,0]);}
+/* ---------- 牆色、屋頂色（偏日本郊區：米白、淺灰、深棕、藍灰，低彩度） ---------- */
+const V25_WALLC=['#ebe6dc','#e2ddd3','#d6d2ca','#cbc6bc','#bfb8ac','#a9a296','#8d8478','#9ea6ab','#b5bcbf','#e8e3d6','#d9cfbe'].map(h=>v25c(h));
+const V25_ROOFC=['#7f858c','#6e747b','#8a8580','#6a6560','#78838c','#5e646a','#8c8c88'].map(h=>v25c(h));
+const V25_FAMS=['wSid','wSid','wSid','wPla','wTile'];
+// generic Japanese town building: box w×dp, fl storeys, facade modules, roof, contact darkening, small details
+function v25Bldg(C,R,o){const w=o.w,dp=o.dp,fl=o.fl,fh=o.fh||2.8,hw=w/2,hd=dp/2,B=C.TB,fam=o.fam||V25_FAMS[R()*V25_FAMS.length|0],tint=o.tint||(fam==='wWood'?v25c('#e8e2da'):V25_WALLC[R()*V25_WALLC.length|0]),ht=fl*fh+.35,O=[0,ht/2,0];
+ // foundation band + walls
+ v25Box(C,B,-hw-.03,-1.6,-hd-.03,hw+.03,.35,hd+.03,v25c('#8e8c86'),v25c('#9a9892'));
+ if(o.upper&&fl>1){v25Wall(C,B,-hw,hd,hw,hd,.35,.35+fh,fam,tint,fh,O);v25Wall(C,B,hw,-hd,-hw,-hd,.35,.35+fh,fam,tint,fh,O);v25Wall(C,B,-hw,-hd,-hw,hd,.35,.35+fh,fam,tint,fh,O);v25Wall(C,B,hw,hd,hw,-hd,.35,.35+fh,fam,tint,fh,O);
+  const t2=o.upperTint||tint;v25Wall(C,B,-hw,hd,hw,hd,.35+fh,ht,o.upper,t2,fh,O);v25Wall(C,B,hw,-hd,-hw,-hd,.35+fh,ht,o.upper,t2,fh,O);v25Wall(C,B,-hw,-hd,-hw,hd,.35+fh,ht,o.upper,t2,fh,O);v25Wall(C,B,hw,hd,hw,-hd,.35+fh,ht,o.upper,t2,fh,O);}
+ else{v25Wall(C,B,-hw,hd,hw,hd,.35,ht,fam,tint,fh,O);v25Wall(C,B,hw,-hd,-hw,-hd,.35,ht,fam,tint,fh,O);v25Wall(C,B,-hw,-hd,-hw,hd,.35,ht,fam,tint,fh,O);v25Wall(C,B,hw,hd,hw,-hd,.35,ht,fam,tint,fh,O);}
+ const z=hd+.02,lit=()=>R()<(o.litP!=null?o.litP:.38);
+ // ground floor
+ const nb=Math.max(1,Math.round(w/2.6)),bw=w/nb;let doorBay=-1;
+ if(o.ground==='shop'){for(let i=0;i<nb;i++){const x=-hw+(i+.5)*bw;v25Win(C,B,x,.4,bw-.12,2.2,z,R()<.5?'shop0':'shop1',false);}v25Box(C,B,-hw,2.6,hd,hw,2.72,hd+.08,v25c('#6d7174'));}
+ else if(o.ground==='shutter'){v25Win(C,B,0,.4,w-.5,2.3,z,'shutter',false);}
+ else if(o.ground==='koshi'){for(let i=0;i<nb;i++){const x=-hw+(i+.5)*bw;v25Win(C,B,x,.45,bw-.2,1.9,z,i===0&&nb>2?'door':'koshi',false);}}
+ else if(o.ground!=='none'){doorBay=R()<.5?0:nb-1;for(let i=0;i<nb;i++){const x=-hw+(i+.5)*bw;
+   if(i===doorBay){const L=lit();v25Win(C,B,x,.35,1.05,2.1,z,L?'doorL':'door',false);v25Box(C,B,x-.75,2.45,hd,x+.75,2.55,hd+.75,v25c('#c9c6c0'));                      // genkan door + canopy
+    v25Box(C,B,x-.9,.05,hd,x+.9,.35,hd+.8,v25c('#a19e98'));if(o.detail!==false){v25Box(C,B,x+.7,1.0,hd,x+.98,1.35,hd+.12,v25c('#6a6c6e'));                                   // step, mailbox
+     for(const s of[-1.05,1.15])if(R()<.6){v21sCyl(C,C.L9,x+s,hd+.35,0,.32,.16,.12,6,v25c('#8a6a52'));f24Blob?f24Blob(C,C.L9,x+s,.55,hd+.35,.26,.3,.26,v25c(R()<.5?'#55704a':'#647a52'),R()*9):0;}}}
+   else if(o.ground==='garage'&&i===(doorBay===0?nb-1:0))v25Win(C,B,x,.35,Math.min(2.6,bw-.1),2.1,z,'garage',false);
+   else v25Win(C,B,x,.95,Math.min(1.7,bw-.4),1.25,z,lit()?'win0L':'win0');}}
+ // upper floors (+ balcony on the first upper floor of houses)
+ for(let f=1;f<fl;f++){const y=.35+f*fh;
+  if(o.balcony&&f===1){const bx0=-hw+.25,bx1=bx0+Math.min(w-.5,w*.6+.6);v25Box(C,B,bx0,y-.12,hd,bx1,y+.05,hd+.95,v25c('#c8c6c0'),v25c('#bdbab4'));
+   v25Q(C,B,[bx0,y+.05,hd+.95],[bx1,y+.05,hd+.95],[bx1,y+1.05,hd+.95],[bx0,y+1.05,hd+.95],V25_UV.rail,V25_W,V25_W,[0,y,hd]);
+   for(const xe of[bx0,bx1])v25Q(C,B,[xe,y+.05,hd],[xe,y+.05,hd+.95],[xe,y+1.05,hd+.95],[xe,y+1.05,hd],V25_UV.rail,V25_W,V25_W,[0,y,hd]);
+   v25Win(C,B,(bx0+bx1)/2-.4,y+.05,1.8,2.0,z,lit()?'win3L':'win3',false);
+   if(o.detail!==false){const ax=bx1-.55;v25Box(C,B,ax-.4,y+.05,hd+.15,ax+.4,y+.65,hd+.45,v25c('#e2e2de'),null,V25_UV.ac);                                                     // AC outdoor unit
+    if(R()<.6){v25Box(C,B,bx0+.15,y+1.75,hd+.45,bx1-.6,y+1.78,hd+.48,v25c('#c9ccd0'));for(let x=bx0+.4;x<bx1-.9;x+=.34+R()*.2){const c=v25c(['#ecebe6','#9db0c4','#d8b8b0','#4a4c50','#d8cfa0'][R()*5|0]),hh=.35+R()*.3;
+      v25Q(C,B,[x,y+1.75-hh,hd+.46],[x+.26,y+1.75-hh,hd+.46],[x+.26,y+1.75,hd+.46],[x,y+1.75,hd+.46],V25_UV.white,c,c,null);}}}
+   for(let x=bx1+.9;x<hw-.5;x+=1.7)v25Win(C,B,x,y+.85,1.1,1.1,z,lit()?'win2L':'win2');}
+  else{const n2=Math.max(1,Math.round(w/2.8)),b2=w/n2;for(let i=0;i<n2;i++){const x=-hw+(i+.5)*b2;v25Win(C,B,x,y+.8,Math.min(1.6,b2-.5),1.3,z,lit()?(o.apt?'win1L':'win0L'):(o.apt?'win1':'win0'));}}}
+ // side windows (one per floor), back is plain
+ for(let f=0;f<fl;f++)if(R()<.7){const y=.35+f*fh+1.0,zz=(R()-.5)*dp*.4,sx=R()<.5?-1:1;v25WinX(C,B,sx*hw,zz,y,1.0,.9,sx,lit()?'win2L':'win2');}
+ // details: downpipe, meter box, side AC unit
+ if(o.detail!==false){const px=R()<.5?-hw+.12:hw-.12;v25Box(C,B,px-.05,.1,hd+.02,px+.05,ht,hd+.12,v25c('#8a8680'));
+  const sx=R()<.5?-1:1;v25Box(C,B,sx*hw,1.3,-.4,sx*(hw+.1),1.75,-.05,v25c('#c9cbc8'));v25Q(C,B,[sx*(hw+.101),1.3,sx>0?-.05:-.4],[sx*(hw+.101),1.3,sx>0?-.4:-.05],[sx*(hw+.101),1.75,sx>0?-.4:-.05],[sx*(hw+.101),1.75,sx>0?-.05:-.4],V25_UV.meter,V25_W,V25_W,[0,1.5,0]);
+  if(!o.balcony&&!o.snow){const ax=-sx*(hw+.38);v25Box(C,B,ax-.3,0,hd-1.9,ax+.3,.6,hd-1.1,v25c('#e2e2de'));v25Q(C,B,[ax+(-sx)*.301,0,hd-1.1],[ax+(-sx)*.301,0,hd-1.9],[ax+(-sx)*.301,.6,hd-1.9],[ax+(-sx)*.301,.6,hd-1.1],V25_UV.ac,V25_W,V25_W,[ax,0,hd-1.5]);}}
+ // roof
+ const rt=o.roofTint||V25_ROOFC[R()*V25_ROOFC.length|0];
+ if(o.roof==='flat'){v25Box(C,B,-hw-.05,ht,-hd-.05,hw+.05,ht+.45,hd+.05,v25k(tint,.92),o.snow?v25c('#f0f4f7'):v25c('#9a9894'));if(o.tank){const tx=(R()-.5)*w*.4;v21sCyl(C,C.L9,tx,0,ht+.45,ht+1.4,.62,.62,8,v25c('#dfe2e2'),v25c('#cfd3d4'));}
+  if(!o.snow&&R()<.6)v25Box(C,B,hw-1.2,ht+.45,-hd+.4,hw-.4,ht+1.05,-hd+1.2,v25c('#dcdcd8'));}
+ else if(o.roof==='shed')v25Shed(C,B,-hw,hw,-hd,hd,ht,1.0,.45,rt,o.snow);
+ else if(o.roof==='hip')v25Hip(C,B,-hw,hw,-hd,hd,ht,Math.min(2.2,dp*.28),.55,o.roofCell||'rKawa',rt,{snow:o.snow});
+ else v25Gable(C,B,-hw,hw,-hd,hd,ht,Math.min(2.4,dp*.3),.6,o.roofCell||'rKawa',rt,{snow:o.snow,wallCell:fam,wallTint:tint});
+ // snow piled against the walls / ground contact strip
+ if(o.snow){const s=V25_UV.snow;for(const[za,zb,xa,xb,nz]of[[hd,hd+.9,-hw-.4,hw+.4,1],[-hd,-hd-.9,hw+.4,-hw-.4,-1]])v25Q(C,B,[xa,-.05,zb],[xb,-.05,zb],[xb,.55,za+.02*nz],[xa,.55,za+.02*nz],s,v25c('#dfe6ec'),V25_W,[0,-2,0]);
+  for(const sx of[-1,1])v25Q(C,B,[sx*(hw+.9),-.05,-hd],[sx*(hw+.9),-.05,hd],[sx*(hw+.02),.5,hd],[sx*(hw+.02),.5,-hd],s,v25c('#dfe6ec'),V25_W,[0,-2,0]);}
+ else v25Box(C,B,-hw-.35,-.4,-hd-.35,hw+.35,.04,hd+.35,v25c('#7a776f'));                                                                                               // gravel / concrete strip around the base
+ return{ht,tint};}
 /* ---------- 物件 ---------- */
-// fire hydrant (above-ground type): red, or yellow in some Hokkaido towns; tall body + marker pole where snow is deep
-function v25Hydrant(C,x,z,o){o=o||{};const c=v25c(o.yel?'#e3b51c':'#c8261e'),dk=c.map(v=>v*.72),H=o.tall?1.15:.78;
- v21sCyl(C,C.L,x,z,-.3,.06,.21,.21,8,dk,dk);v21sCyl(C,C.L,x,z,.06,H,.14,.15,8,c);v21sCyl(C,C.L,x,z,H,H+.13,.165,.165,8,c,c);v21sCyl(C,C.L,x,z,H+.13,H+.24,.13,.05,8,c);
- v21sBox(C,C.L,x-.29,H-.36,z-.07,x+.29,H-.22,z+.07,c);for(const sx of[-1,1])v21sBox(C,C.L,x+sx*.29-.04,H-.38,z-.09,x+sx*.29+.04,H-.2,z+.09,dk);
- v21sBox(C,C.L,x-.06,H-.5,z+.12,x+.06,H-.38,z+.2,v25c('#9a9d9f'));
- if(o.tall){const w=v25c('#f2f2ee');for(let k=0;k<6;k++)v21sBox(C,C.L,x+.22,1.0+k*.36,z-.03,x+.26,1.36+k*.36,z+.03,k%2?w:c);v21sBox(C,C.L,x+.18,3.16,z-.03,x+.48,3.36,z+.03,c);}
- if(o.snow){const s=V25_SNOW();v21sCyl(C,C.L,x,z,H+.18,H+.3,.18,.1,8,s,s);v21sCyl(C,C.L,x,z,-.3,.32,.32,.24,8,s,s);}}
-function v25Cone(C,x,z){const o=v25c('#ef6a1e');v21sCone(C,C.L,x,z,.04,.72,.15,6,o);v21sCyl(C,C.L,x,z,.3,.44,.105,.08,6,v25c('#f4f4f0'));v21sBox(C,C.L,x-.2,-.06,z-.2,x+.2,.05,z+.2,v25c('#2a2a2a'));}
-// works zone on the sidewalk: cones with yellow-black bars, an A-frame barricade, a works sign (generic "工事中")
+function v25Sign(C,x0,y0,x1,y1,z,kind,i,halo){const u=V25_UV[(kind==='H'?'h':'v')+i];v25Q(C,C.TB,[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z],u,V25_W,V25_W,[(x0+x1)/2,(y0+y1)/2,z-1]);
+ if(halo!==false){const c=C.T([(x0+x1)/2,(y0+y1)/2,z+.3]),bg=new THREE.Color(kind==='H'?V25_H[i][1]:V25_V[i][1]).convertSRGBToLinear(),w=Math.max(Math.abs(x1-x0),Math.abs(y1-y0));
+  V25.halo.push([c[0],c[1],c[2],Math.min(2.4,w*.5),Math.min(1,bg.r*.5+.32),Math.min(1,bg.g*.5+.29),Math.min(1,bg.b*.5+.25)]);}}
+// protruding sign on a plane x = const, readable from both directions
+function v25SignX(C,x,y0,y1,z0,z1,i){const th=.05;v25Box(C,C.TB,x-th,y0-.04,z0-.04,x+th,y1+.04,z1+.04,v25c('#5c5a56'));const u=V25_UV['v'+i];
+ for(const sx of[-1,1]){const xx=x+sx*(th+.01),za=sx>0?z1:z0,zb=sx>0?z0:z1;v25Q(C,C.TB,[xx,y0,za],[xx,y0,zb],[xx,y1,zb],[xx,y1,za],u,V25_W,V25_W,[x,(y0+y1)/2,(z0+z1)/2]);}
+ const c=C.T([x,(y0+y1)/2,(z0+z1)/2]),bg=new THREE.Color(V25_V[i][1]).convertSRGBToLinear();V25.halo.push([c[0],c[1],c[2],1.4,Math.min(1,bg.r*.5+.32),Math.min(1,bg.g*.5+.29),Math.min(1,bg.b*.5+.25)]);
+ v25Box(C,C.TB,x-.03,y1+.04,z0+.1,x+.03,y1+.3,z0+.16,v25c('#6a6a66'));}
+// fabric awning: sloped cloth with a scalloped valance (cut-out)
+function v25Awn(C,x0,x1,y,z,dep,cell){const B=C.TB,u=V25_UV[cell],uC=[u[0],u[1]+(u[3]-u[1])*.22,u[2],u[3]],uV=[u[0],u[1],u[2],u[1]+(u[3]-u[1])*.24];
+ v25Q(C,B,[x0,y-.55,z+dep],[x1,y-.55,z+dep],[x1,y,z],[x0,y,z],uC,v25c('#c8c4bc'),V25_W,[(x0+x1)/2,y+3,z]);v25Q(C,B,[x0,y-.85,z+dep],[x1,y-.85,z+dep],[x1,y-.55,z+dep],[x0,y-.55,z+dep],uV,V25_W,V25_W,[(x0+x1)/2,y,z]);
+ for(const xe of[x0,x1])v25Q(C,B,[xe,y-.55,z],[xe,y-.55,z+dep],[xe,y-.55,z+dep],[xe,y,z],uC,v25c('#b0aca4'),v25c('#b0aca4'),[(x0+x1)/2,y,z]);}
+const V25_SNOWC=()=>v25c('#eef2f6');
+function v25Hydrant(C,x,z,o){o=o||{};const c=v25c(o.yel?'#c9a43a':'#b03a30'),dk=c.map(v=>v*.72),H=o.tall?1.15:.78;
+ v21sCyl(C,C.L9,x,z,-.3,.06,.21,.21,8,dk,dk);v21sCyl(C,C.L9,x,z,.06,H,.14,.15,8,c);v21sCyl(C,C.L9,x,z,H,H+.13,.165,.165,8,c,c);v21sCyl(C,C.L9,x,z,H+.13,H+.24,.13,.05,8,c);
+ v21sBox(C,C.L9,x-.29,H-.36,z-.07,x+.29,H-.22,z+.07,c);for(const sx of[-1,1])v21sBox(C,C.L9,x+sx*.29-.04,H-.38,z-.09,x+sx*.29+.04,H-.2,z+.09,dk);
+ v21sBox(C,C.L9,x-.06,H-.5,z+.12,x+.06,H-.38,z+.2,v25c('#8a8c8e'));
+ if(o.tall){const w=v25c('#e6e6e2');for(let k=0;k<6;k++)v21sBox(C,C.L9,x+.22,1.0+k*.36,z-.03,x+.26,1.36+k*.36,z+.03,k%2?w:c);v21sBox(C,C.L9,x+.18,3.16,z-.03,x+.48,3.36,z+.03,c);}
+ if(o.snow){const s=V25_SNOWC();v21sCyl(C,C.L9,x,z,H+.18,H+.3,.18,.1,8,s,s);v21sCyl(C,C.L9,x,z,-.3,.32,.32,.24,8,s,s);}}
+function v25Cone(C,x,z){const o=v25c('#d8642a');v21sCone(C,C.L9,x,z,.04,.72,.15,6,o);v21sCyl(C,C.L9,x,z,.3,.44,.105,.08,6,v25c('#e8e8e4'));v21sBox(C,C.L9,x-.2,-.06,z-.2,x+.2,.05,z+.2,v25c('#2a2a2a'));}
 function v25Works(C,len){const n=Math.max(3,Math.round(len/1.6));for(let i=0;i<n;i++){const x=-len/2+i*len/(n-1);v25Cone(C,x,0);
-  if(i){const x0=x-len/(n-1);for(let k=0;k<4;k++){const a=x0+(x-x0)*k/4,b=x0+(x-x0)*(k+1)/4;v21sBox(C,C.L,a+.1,.56,-.03,b-.1+(k===3?0:.2),.62,.03,v25c(k%2?'#1c1c1c':'#f2c81e'));}}}
- for(const z of[-.9])for(const x of[-len/2-.6]){const y=v25c('#f2c81e'),k=v25c('#1c1c1c');for(const xx of[x-.55,x+.55])v21sBox(C,C.L,xx-.04,-.2,z-.25,xx+.04,1.0,z+.25,y);for(let i=0;i<4;i++)v21sBox(C,C.L,x-.6+i*.3,.62,z-.03,x-.3+i*.3,.86,z+.03,i%2?k:y);}
- const sx=len/2+.7;v21sBox(C,C.L,sx-.04,-.2,-.05,sx+.04,1.2,.05,v25c('#8a9399'));v25Sign(C,sx-.5,1.2,sx+.5,1.7,.06,'H',11,false);
- v21sBox(C,C.L,-len/2+.4,-.1,-.75,-len/2+1.6,.18,-.25,v25c('#6a5a46'));}                                                       // dug soil
-// scooter / motorbike parked across the sidewalk (summer)
-function v25Moto(C,R,x,z,yaw){const c=v25c(['#c8322f','#2a2c30','#2d5fa8','#e0e0dc','#3a5a3a'][R()*5|0]),cy=Math.cos(yaw),sy=Math.sin(yaw),T=a=>C.T([x+a[0]*cy-a[2]*sy,a[1],z+a[0]*sy+a[2]*cy]),C2={...C,T},k=v25c('#17181a');
- for(const zz of[-.7,.72])v21sBox(C2,C.L,-.07,0,zz-.32,.07,.64,zz+.32,k);v21sBox(C2,C.L,-.16,.45,-.3,.16,.8,.35,v25c('#5a5e64'));v21sBox(C2,C.L,-.17,.8,0,.17,1.02,.45,c,c);
- v21sBox(C2,C.L,-.14,.82,-.55,.14,.92,0,v25c('#1e1f22'));v21sBox(C2,C.L,-.04,.6,.6,.04,1.1,.7,v25c('#888c90'));v21sBox(C2,C.L,-.38,1.08,.6,.38,1.12,.66,v25c('#2a2a2a'));}
-function v25Bikes(C,R,n){for(let i=0;i<n;i++){const x=(i-(n-1)/2)*.78,y=Math.PI/2+(R()-.5)*.25;if(R()<.72&&typeof f24Scooter==='function')f24Scooter(C,R,x,0,y);else v25Moto(C,R,x,0,y);}}
-// traditional Japanese house (minka): dark timber ground floor with lattice front, tiled eave, plaster upper storey, heavy tiled gable or hip roof with a ridge
-function v25Minka(C,R,w,dp,o){o=o||{};const hw=w/2,hd=dp/2,T=C.T,wd=v25c(['#3f2e22','#4a372a','#54402f','#2f2a26'][R()*4|0]),pl=v25c(['#ece6d8','#e4dccb','#f0ebe0'][R()*3|0]),
-  rf=v25c(['#3a4048','#41474f','#4a4a4c','#36383c'][R()*4|0]),y1=2.75,y2=y1+(R()<.6?2.5:1.6),hip=R()<.45;C.wall=pl;
- v21sBox(C,C.L,-hw,-2,-hd,hw,y1,hd,wd,wd);v21sBox(C,C.L,-hw+.15,y1,-hd+.15,hw-.15,y2,hd-.15,pl,pl);
- v21sBox(C,C.L,-hw-.02,-.2,-hd-.02,hw+.02,.3,hd+.02,v25c('#8f8a80'));                                                      // stone base
- for(const zz of[hd,-hd])for(let x=-hw;x<=hw+.01;x+=w/4)v21sBox(C,C.L,x-.07,.3,zz-.05,x+.07,y1,zz+.05,wd.map(v=>v*.8));   // posts
- for(let x=-hw+.35;x<hw-.35;x+=.17)v21sBox(C,C.L,x,.45,hd+.02,x+.06,2.2,hd+.08,v25c('#6a5240'));                              // koshi lattice
- if(R()<.55)v21sQuad(C.W,T([-hw+.4,.5,hd+.01]),T([hw-.4,.5,hd+.01]),T([hw-.4,2.1,hd+.01]),T([-hw+.4,2.1,hd+.01]),v25c('#ffc983'));
- v21sBox(C,C.L,-hw-.6,y1-.12,hd,hw+.6,y1+.02,hd+.95,rf);v21sQuad(C.L,T([-hw-.6,y1+.02,hd+.95]),T([hw+.6,y1+.02,hd+.95]),T([hw+.6,y1+.45,hd]),T([-hw-.6,y1+.45,hd]),rf,T([0,y1-1,hd]));   // tiled eave (hisashi)
- if(o.snow)v21sQuad(C.L,T([-hw-.6,y1+.14,hd+.98]),T([hw+.6,y1+.14,hd+.98]),T([hw+.6,y1+.55,hd]),T([-hw-.6,y1+.55,hd]),V25_SNOW(),T([0,y1-1,hd]));
- for(let x=-hw+.8;x<hw-.8;x+=2.1){v21sBox(C,C.L,x,y1+.55,hd-.16,x+1.2,y1+1.5,hd-.1,wd);v21sQuad(C.L,T([x+.08,y1+.62,hd-.09]),T([x+1.12,y1+.62,hd-.09]),T([x+1.12,y1+1.43,hd-.09]),T([x+.08,y1+1.43,hd-.09]),v25c('#e8dfc8'));
-  if(R()<.45)v21sQuad(C.W,T([x+.1,y1+.64,hd-.085]),T([x+1.1,y1+.64,hd-.085]),T([x+1.1,y1+1.41,hd-.085]),T([x+.1,y1+1.41,hd-.085]),v25c('#ffd08e'));
-  for(let k=1;k<4;k++)v21sBox(C,C.L,x+k*.3-.02,y1+.6,hd-.09,x+k*.3+.02,y1+1.45,hd-.07,wd);}
- const rh=Math.min(2.6,(dp-.3)*.32);if(hip)v21sHip(C,C.L,-hw+.15,hw-.15,-hd+.15,hd-.15,y2,rh,.75,rf);else v21sGable(C,C.L,-hw+.15,hw-.15,-hd+.15,hd-.15,y2,rh,.75,rf);
- v21sBox(C,C.L,-hw+(hip?hd*.8:-.6),y2+rh-.08,-.16,hw-(hip?hd*.8:-.6),y2+rh+.22,.16,v25c('#2e3238'));                          // ridge (mune)
- if(!hip)for(const sx of[-1,1])v21sBox(C,C.L,sx*(hw+.45)-.18,y2+rh-.2,-.22,sx*(hw+.45)+.18,y2+rh+.42,.22,v25c('#2a2e33'));   // onigawara blocks
- if(o.snow){if(hip){const s=V25_SNOW();v21sHip(C,C.L,-hw+.1,hw-.1,-hd+.1,hd-.1,y2+.16,rh,.8,s);}else v25SnowGable(C,C.L,-hw+.15,hw-.15,-hd+.15,hd-.15,y2,rh,.75);}
- C.wall=null;
- if(!o.noWall&&!o.snow){const zw=hd+(o.yard||1.8),bw=v25c('#d8d2c2'),cap=v25c('#3a3e44');for(const[a,b]of[[-hw-.2,-1.0],[1.0,hw+.2]]){v21sBox(C,C.L,a,-.3,zw-.12,b,1.35,zw+.12,bw);v21sBox(C,C.L,a-.05,1.35,zw-.22,b+.05,1.52,zw+.22,cap,cap);}
-  const px=hw*(R()<.5?-.6:.6);v21sCyl(C,C.L,px,zw-.9,-.3,1.6,.12,.09,5,v25c('#5a4636'));for(let k=0;k<3;k++){const yy=1.6+k*.5,r=1.2-k*.3;v21sCyl(C,C.L,px+(k%2?.25:-.2),zw-.9,yy,yy+.32,r,r*.8,7,v25c(k%2?'#2f5a2c':'#355f2f'),v25c('#3d6a34'));}}}  // pine (matsu)
-// generic store (convenience-store style, no brand): flat roof, lit glass front, fascia with a generic word, pole sign "駐車場", small lot
-function v25Store(C,R,o){o=o||{};const w=12,dp=9,h=4.3,hw=w/2,hd=dp/2,zc=-4,T=C.T,C2={...C,T:a=>T([a[0],a[1],a[2]+zc])},wall=v25c(['#f2f0ea','#e8e4dc','#ece9e2'][R()*3|0]),cell=R()<.5?9:10,band=v25c(V25_H[cell][1]);
- v21sBox(C2,C.L,-hw,-1.2,-hd,hw,h,hd,wall,v25c('#b8bcc0'));v21sBox(C2,C.L,-hw-.05,h-1.2,hd-.02,hw+.05,h-.2,hd+.12,band,band,band);for(const sx of[-1,1])v21sBox(C2,C.L,sx>0?hw-.02:-hw-.08,h-1.2,-hd,sx>0?hw+.08:-hw+.02,h-.2,hd,band);
- v25Sign(C2,-2.6,h-1.12,2.6,h-.28,hd+.13,'H',cell);
- v21sQuad(C.E,C2.T([-hw+.6,.15,hd+.05]),C2.T([hw-.6,.15,hd+.05]),C2.T([hw-.6,2.8,hd+.05]),C2.T([-hw+.6,2.8,hd+.05]),v25c('#d2dcdf'));
- for(let i=-4.5;i<=4.5;i+=1.5)v21sBox(C2,C.L,i-.05,.15,hd+.04,i+.05,2.8,hd+.09,v25c('#9aa3aa'));v21sBox(C2,C.L,-hw,2.8,hd,hw,3.05,hd+.1,v25c('#9aa3aa'));
- for(let i=-4.2;i<4.2;i+=.32)v21sBox(C2,C.L,i,.9,hd+.1,i+.2,1.05+((i*7)%3+3)%3*.12,hd+.14,v25c(['#d8452e','#2d5fa8','#e8c440','#3a8a4a','#f2f2ee'][Math.abs(Math.round(i*3))%5]));  // shelves seen through the glass
- if(o.snow){const s=V25_SNOW();v21sBox(C2,C.L,-hw-.08,h,-hd-.08,hw+.08,h+.35,hd+.08,s,s);}else v21sBox(C2,C.L,-hw-.05,h,-hd-.05,hw+.05,h+.3,hd+.05,wall.map(v=>v*.92));
- v21sFlat(C,C.L,-hw-2,zc+hd,hw+2,zc+hd+8.4,.08,o.snow?v25c('#d9dfe4'):v25c('#5e6266'));if(!o.snow)for(let i=-hw+.5;i<=hw-1;i+=2.6)v21sFlat(C,C.L,i,zc+hd+3.2,i+.12,zc+hd+8,.1,v25c('#e8e8e2'));
- const px=-hw-1.2,pz=zc+hd+7.4;v21sCyl(C,C.L,px,pz,-.5,5.6,.12,.1,6,v25c('#9a9d9f'));v25SignX(C,px,3.4,5.5,pz-.36,pz+.36,2);
- if(typeof f24Vend==='function'&&!o.snow)f24Vend(C2,R,hw-2.6,hd+.55,2);}
-// shop row segment with an arcade over the frontage (雁木 / アーケード): ground-floor shop, lit window, sign, canopy on posts out to the kerb side
-function v25ArcShop(C,R,w,dp,fl,ac,o){o=o||{};const hw=w/2,hd=dp/2,T=C.T,wall=v25c(F24_WALLS[R()*F24_WALLS.length|0]),ht=fl*2.9+.4;C.wall=wall;
- v21sBox(C,C.L,-hw,-2,-hd,hw,ht,hd,wall,v25c('#9a9da0'));v21sBox(C,C.L,-hw-.05,ht,-hd-.05,hw+.05,ht+.35,hd+.05,wall.map(v=>v*.9));
- if(o.snow){const s=V25_SNOW();v21sBox(C,C.L,-hw-.1,ht+.35,-hd-.1,hw+.1,ht+.7,hd+.1,s,s);}
- v21sQuad(C.E,T([-hw+.3,.1,hd+.03]),T([hw-.3,.1,hd+.03]),T([hw-.3,2.4,hd+.03]),T([-hw+.3,2.4,hd+.03]),v25c(['#d8c6a4','#c4ccd0','#dcc49c','#c8d0c4'][R()*4|0]));
- for(const x of[-hw+.3,0,hw-.3])v21sBox(C,C.L,x-.04,.1,hd+.03,x+.04,2.4,hd+.07,v25c('#6a6e72'));
- for(let i=0;i<4;i++){const x=-hw+.6+i*(w-1.2)/4;v21sBox(C,C.L,x,.1,hd+.07,x+(w-1.2)/4-.15,.75+(i%2)*.2,hd+.55,v25c(['#b8604a','#d8b04a','#7a9a5a','#c8c0b0'][(i+(w*3|0))%4]));}   // goods on display
- const ci=V25_SHOPH[R()*V25_SHOPH.length|0];v21sBox(C,C.L,-hw+.2,3.55,hd,hw-.2,4.53,hd+.1,v25c('#3a3a3a'));v25Sign(C,-hw+.3,3.62,hw-.3,4.46,hd+.12,'H',ci);
- for(let f=1;f<fl;f++)for(let x=-hw+.6;x<hw-.9;x+=2.0){const y=f*2.9+.4+(f===1?.9:0);v21sQuad(C.L,T([x,y+.4,hd+.02]),T([x+1.3,y+.4,hd+.02]),T([x+1.3,y+1.6,hd+.02]),T([x,y+1.6,hd+.02]),v25c('#3d4852'));
-  if(R()<.45)v21sQuad(C.W,T([x+.05,y+.45,hd+.03]),T([x+1.25,y+.45,hd+.03]),T([x+1.25,y+1.55,hd+.03]),T([x+.05,y+1.55,hd+.03]),v25c('#ffd79a'));}
- if(fl>=2&&R()<.55)v25SignX(C,hw-.5,3.85,3.85+Math.min(3,fl*1.3),hd+.15,hd+.7,[0,1,3,4,5][R()*5|0]);
- // canopy: slab sloping toward the road, fascia, posts at the outer edge, paved floor under it
- const z1=hd+ac,ry=3.05,rc=o.snow?v25c('#7a8088'):v25c(['#8a9096','#6f7a84','#9a8a72'][o.tone|0]);
- v21sQuad(C.L,T([-hw,ry+.25,hd]),T([hw,ry+.25,hd]),T([hw,ry,z1]),T([-hw,ry,z1]),rc,T([0,ry-1,hd+ac/2]));v21sQuad(C.L,T([-hw,ry+.17,hd]),T([-hw,ry-.08,z1]),T([hw,ry-.08,z1]),T([hw,ry+.17,hd]),rc.map(v=>v*.7),T([0,ry+2,hd+ac/2]));
- v21sBox(C,C.L,-hw,ry-.32,z1-.06,hw,ry+.02,z1+.04,v25c('#e8e6e0'));
- if(o.snow){const s=V25_SNOW();v21sQuad(C.L,T([-hw,ry+.42,hd]),T([hw,ry+.42,hd]),T([hw,ry+.22,z1+.05]),T([-hw,ry+.22,z1+.05]),s,T([0,ry-1,hd+ac/2]));}
- v21sBox(C,C.L,-hw+.08,ry-.06,z1-.22,-hw+.22,ry,z1-.08,v25c('#f4f0e0'));v21sBox(C,C.E,-.4,ry-.12,hd+ac*.5-.15,.4,ry-.06,hd+ac*.5+.15,v25c('#fff4dc'));   // downlight under the canopy
- v21sCyl(C,C.L,-hw+.15,z1-.15,-.2,ry,.07,.07,6,v25c('#8a9096'));
- v21sFlat(C,C.L,-hw,hd,hw,z1,.12,v25c(['#a39b90','#9a9388','#aca59a'][(o.tone|0)%3]));}
-/* ---------- 城市街區（visCityBuildings 的方塊樓）加上招牌、一樓店面 ---------- */
+  if(i){const x0=x-len/(n-1);for(let k=0;k<4;k++){const a=x0+(x-x0)*k/4,b=x0+(x-x0)*(k+1)/4;v21sBox(C,C.L9,a+.1,.56,-.03,b-.1+(k===3?0:.2),.62,.03,v25c(k%2?'#1c1c1c':'#d8b53a'));}}}
+ {const z=-.9,x=-len/2-.6,y=v25c('#d8b53a'),k=v25c('#1c1c1c');for(const xx of[x-.55,x+.55])v21sBox(C,C.L9,xx-.04,-.2,z-.25,xx+.04,1.0,z+.25,y);for(let i=0;i<4;i++)v21sBox(C,C.L9,x-.6+i*.3,.62,z-.03,x-.3+i*.3,.86,z+.03,i%2?k:y);}
+ const sx=len/2+.7;v21sBox(C,C.L9,sx-.04,-.2,-.05,sx+.04,1.2,.05,v25c('#8a9399'));v25Sign(C,sx-.5,1.2,sx+.5,1.45,.06,'H',11,false);
+ v21sBox(C,C.L9,-len/2+.4,-.1,-.75,-len/2+1.6,.18,-.25,v25c('#6a5a46'));}
+function v25Moto(C,R,x,z,yaw){const c=v25c(['#8a3a34','#2a2c30','#3a5a80','#d0d0cc','#4a5a4a'][R()*5|0]),cy=Math.cos(yaw),sy=Math.sin(yaw),T=a=>C.T([x+a[0]*cy-a[2]*sy,a[1],z+a[0]*sy+a[2]*cy]),C2={...C,T},k=v25c('#17181a');
+ for(const zz of[-.7,.72])v21sBox(C2,C.L9,-.07,0,zz-.32,.07,.64,zz+.32,k);v21sBox(C2,C.L9,-.16,.45,-.3,.16,.8,.35,v25c('#5a5e64'));v21sBox(C2,C.L9,-.17,.8,0,.17,1.02,.45,c,c);
+ v21sBox(C2,C.L9,-.14,.82,-.55,.14,.92,0,v25c('#1e1f22'));v21sBox(C2,C.L9,-.04,.6,.6,.04,1.1,.7,v25c('#888c90'));v21sBox(C2,C.L9,-.38,1.08,.6,.38,1.12,.66,v25c('#2a2a2a'));}
+function v25Bikes(C,R,n){const C9={...C,L:C.L9};for(let i=0;i<n;i++){const x=(i-(n-1)/2)*.78,y=Math.PI/2+(R()-.5)*.25;if(R()<.72&&typeof f24Scooter==='function')f24Scooter(C9,R,x,0,y);else v25Moto(C,R,x,0,y);}}
+// modern suburban house (2 storeys, siding / plaster, balcony, gable / hip / shed roof)
+function v25House(C,R,w,dp,fl,o){o=o||{};const r=R();return v25Bldg(C,R,Object.assign({w,dp,fl:Math.max(1,fl),balcony:fl>=2&&R()<.7,ground:R()<.25?'garage':'house',roof:o.flat?'flat':r<.5?'gable':r<.82?'hip':'shed',tank:o.flat},o));}
+function v25Apart(C,R,w,dp,fl){return v25Bldg(C,R,{w,dp,fl,fam:R()<.5?'wTile':'wSid',apt:true,ground:'house',roof:'flat',litP:.45});}
+// traditional minka: dark timber ground floor with lattice, plaster upper storey, tiled hisashi, heavy kawara roof
+function v25Minka(C,R,w,dp,o){o=o||{};const r=v25Bldg(C,R,{w,dp,fl:2,fh:2.6,fam:'wWood',upper:'wPla',upperTint:v25c(['#ece6d8','#e4dccb','#e8e2d2'][R()*3|0]),tint:v25c('#ffffff'),ground:'koshi',
+  roof:R()<.55?'gable':'hip',roofTint:v25c(['#6a7078','#5e646a','#727478'][R()*3|0]),snow:o.snow,detail:false,litP:.3});
+ const hd=dp/2,hw=w/2,y=2.95,B=C.TB,rt=v25c('#666c72');                                                                                                                   // hisashi between the floors
+ v25Q(C,B,[-hw-.5,y,hd+.9],[hw+.5,y,hd+.9],[hw+.5,y+.42,hd],[-hw-.5,y+.42,hd],V25_UV.rKawa,v25k(rt,.9),rt,[0,y-3,hd]);v25Q(C,B,[-hw-.5,y-.15,hd+.9],[hw+.5,y-.15,hd+.9],[hw+.5,y+.27,hd],[-hw-.5,y+.27,hd],V25_UV.white,v25c('#2e2a26'),v25c('#2e2a26'),[0,y+3,hd]);
+ v25Q(C,B,[-hw-.5,y-.15,hd+.9],[hw+.5,y-.15,hd+.9],[hw+.5,y,hd+.9],[-hw-.5,y,hd+.9],V25_UV.white,v25c('#3e3a36'),v25c('#3e3a36'),[0,y,0]);
+ if(o.snow)v25Q(C,B,[-hw-.5,y+.15,hd+.95],[hw+.5,y+.15,hd+.95],[hw+.5,y+.55,hd],[-hw-.5,y+.55,hd],V25_UV.snow,V25_W,V25_W,[0,y-3,hd]);
+ if(!o.noWall&&!o.snow){const zw=hd+(o.yard||1.8),bw=v25c('#cfc9bc'),cap=v25c('#4a4e54');for(const[a,b]of[[-hw-.2,-1.0],[1.0,hw+.2]]){v25Box(C,B,a,-.3,zw-.12,b,1.35,zw+.12,bw);v25Box(C,B,a-.05,1.35,zw-.2,b+.05,1.5,zw+.2,cap,cap);}
+  const px=hw*(R()<.5?-.6:.6);v21sCyl(C,C.L9,px,zw-.9,-.3,1.6,.12,.09,5,v25c('#4a3c30'));for(let k=0;k<3;k++){const yy=1.6+k*.5,rr=1.2-k*.3;v21sCyl(C,C.L9,px+(k%2?.25:-.2),zw-.9,yy,yy+.32,rr,rr*.8,7,v25c(k%2?'#344a30':'#3a5034'),v25c('#46603e'));}}
+ return r;}
+// generic store (convenience-store style, no brand): flat roof, glass front with shelves, small fascia sign, pole sign, lot, vending + bins
+function v25Store(C,R,o){o=o||{};const zc=-4,C2={...C,T:a=>C.T([a[0],a[1],a[2]+zc])},w=12,dp=9,hw=6,hd=4.5,cell=R()<.5?9:10,B=C.TB;
+ v25Bldg(C2,R,{w,dp,fl:1,fh:3.7,fam:'wPla',tint:v25c('#e6e3dc'),ground:'shop',roof:'flat',snow:o.snow,detail:false});
+ const band=v25c(V25_H[cell][1]);v25Box(C2,B,-hw-.04,3.25,hd-.02,hw+.04,3.95,hd+.1,v25k(band,.95),v25c('#cfcac0'));v25Sign(C2,-1.6,3.3,1.6,3.9,hd+.12,'H',cell);
+ v21sFlat(C,C.L9,-hw-2,zc+hd,hw+2,zc+hd+8.4,.08,o.snow?v25c('#d6dce1'):v25c('#5e6266'));if(!o.snow)for(let i=-hw+.5;i<=hw-1;i+=2.6)v21sFlat(C,C.L9,i,zc+hd+3.2,i+.12,zc+hd+8,.1,v25c('#d8d8d2'));
+ const px=-hw-1.2,pz=zc+hd+7.4;v21sCyl(C,C.L9,px,pz,-.5,5.2,.11,.09,6,v25c('#8a8c8e'));v25SignX(C,px,3.4,5.1,pz-.32,pz+.32,2);
+ if(!o.snow){for(let i=0;i<2;i++){const x=hw-1.2-i*1.0;v25Box(C2,B,x-.46,0,hd+.2,x+.46,1.85,hd+.92,v25c('#dcdddc'),v25c('#c8c9c8'),V25_UV.vend);}
+  for(let i=0;i<2;i++)v21sCyl(C2,C.L9,hw-3.0-i*.55,hd+.5,0,.95,.22,.22,8,v25c(['#4a6a8a','#6a7a5a'][i]),v25c('#3a3a3a'));}}
+// shop of a row with an arcade (雁木 / アーケード) over the frontage: ground-floor shop, upper floor windows, canopy with thickness, posts, fascia sign
+function v25ArcShop(C,R,w,dp,fl,ac,o){o=o||{};const hw=w/2,hd=dp/2,B=C.TB;
+ v25Bldg(C,R,{w,dp,fl,fh:2.9,ground:R()<.85?'shop':'shutter',roof:R()<.6?'flat':'gable',snow:o.snow,detail:false,litP:.35});
+ const z1=hd+ac,ry=3.1,rt=o.snow?v25c('#9aa0a6'):v25c(['#8a9096','#7a848c','#8c8478'][o.tone|0]),u=V25_UV.rMetal,dk=v25c('#3a3836'),O=[0,ry-3,hd+ac/2];
+ v25Q(C,B,[-hw,ry,z1],[hw,ry,z1],[hw,ry+.3,hd],[-hw,ry+.3,hd],u,rt,v25k(rt,1.05),O);v25Q(C,B,[-hw,ry-.12,z1],[hw,ry-.12,z1],[hw,ry+.18,hd],[-hw,ry+.18,hd],V25_UV.white,dk,v25k(dk,.8),[0,ry+3,hd]);
+ const fas=v25c(['#d8d4cc','#c9c4ba','#bfc4c4'][o.tone|0]);v25Q(C,B,[-hw,ry-.5,z1+.02],[hw,ry-.5,z1+.02],[hw,ry+.08,z1+.02],[-hw,ry+.08,z1+.02],V25_UV.board,fas,fas,[0,ry,hd]);
+ v25Q(C,B,[-hw,ry-.5,z1+.02],[hw,ry-.5,z1+.02],[hw,ry-.5,hd],[-hw,ry-.5,hd],V25_UV.white,dk,dk,[0,ry+3,hd]);
+ if(o.snow)v25Q(C,B,[-hw,ry+.25,z1+.05],[hw,ry+.25,z1+.05],[hw,ry+.5,hd],[-hw,ry+.5,hd],V25_UV.snow,V25_W,V25_W,O);
+ v21sCyl(C,C.L9,-hw+.12,z1-.12,-.2,ry-.5,.06,.06,6,v25c('#7a7e82'));v25Box(C,B,-.35,ry-.56,hd+ac*.5-.12,.35,ry-.5,hd+ac*.5+.12,v25c('#e8dcc0'));
+ const ci=V25_SHOPH[R()*V25_SHOPH.length|0],sw=Math.min(w-.8,2.6);v25Sign(C,-sw/2,ry-.44,sw/2,ry+.02,z1+.04,'H',ci);
+ if(fl>=2&&R()<.45)v25SignX(C,hw-.45,3.9,3.9+Math.min(2.2,fl*.9),hd+.12,hd+.6,[0,1,3,4,5][R()*5|0]);
+ v21sFlat(C,C.L9,-hw,hd,hw,z1,.12,v25c(['#9a948a','#928c82','#a29c92'][(o.tone|0)%3]));}
+/* ---------- 城市街區（visCityBuildings 的方塊樓）加上一樓店面、雨棚、招牌 ---------- */
 {const _cb=visCityBuildings;visCityBuildings=function(lv){V25.cb.push({lv,sites:(VIS2.siteList||[]).slice()});return _cb.apply(this,arguments);};}
-// same layout loop as visCityBuildings (same seed and tests) → the list of blocks it built
 function v25CityList(lv,sites){const R=rng(4711),out=[];
  for(const sd of[1,-1])for(const[u0,u1]of lv.urban||[]){let s=u0;while(s<u1){const w=10+R()*9,sc=s+w/2;s+=w+1+R()*3;
    if((lv.crossings||[]).some(X=>Math.abs(sc-X-5)<w/2+11))continue;if(sites.some(t=>t[2]===sd&&Math.abs(t[1]-sc)<w/2+12))continue;if(sd>0&&Math.abs(sc-lv.BUS-7)<w/2+3)continue;
    const off=9+R()*2.5,dep=8+R()*5,h=(R()<.3?13:6.5)+R()*5;R();R();R();const y0=Math.min(visTerrY(sc,sd*off),visTerrY(sc,sd*(off+dep)))-.6;out.push({sc,w,sd,off,dep,h,y0});}}
  return out;}
-function v25CityDress(R,snow){for(const q of V25.cb){for(const b of v25CityList(q.lv,q.sites)){if(R()<.18)continue;const s=b.sc,d=b.sd*b.off,A=posAt(s-b.w/2,d),B=posAt(s+b.w/2,d),P=posAt(s,d);
-   // local frame at the block front, centred: x along the road, z towards the road; y relative to the block base
-   v21sProp(s,d,1,C=>{const T0=C.T,base=b.y0-C.y0,zo=((A.x+B.x)/2-P.x)*C.Zx+((A.z+B.z)/2-P.z)*C.Zz+.05,C2={...C,T:a=>T0([a[0],a[1]+base,a[2]+zo])},hw=b.w/2-.6;
-    if(R()<.7){const sw=Math.min(2*hw,5+R()*5),sx0=(R()-.5)*(2*hw-sw);v21sQuad(C.E,C2.T([sx0-sw/2,.9,.06]),C2.T([sx0+sw/2,.9,.06]),C2.T([sx0+sw/2,2.7,.06]),C2.T([sx0-sw/2,2.7,.06]),v25c(['#c9b48e','#aeb8bc','#c8ae86'][R()*3|0]));
-     for(let x=sx0-sw/2;x<=sx0+sw/2+.01;x+=sw/Math.max(2,Math.round(sw/1.6)))v21sBox(C2,C.L,x-.05,.9,.02,x+.05,2.7,.12,v25c('#4e5256'));v21sBox(C2,C.L,sx0-sw/2-.05,2.62,.02,sx0+sw/2+.05,2.75,.12,v25c('#4e5256'));}
-    const ci=V25_SHOPH[R()*V25_SHOPH.length|0],sw=Math.min(b.w-2,4.4+R()*2.6),sx=(R()-.5)*(b.w-sw-1.2);v21sBox(C2,C.L,sx-sw/2-.1,3.15,0,sx+sw/2+.1,4.25,.1,v25c('#2e3034'));v25Sign(C2,sx-sw/2,3.22,sx+sw/2,4.18,.12,'H',ci);
-    if(!snow||R()<.5)v21sBox(C2,C.L,-hw,2.95,.05,hw,3.05,1.0,v25c(['#8a9096','#b8322a','#2f5d8a','#6a6e72'][R()*4|0]));            // small canopy over the shop front
-    if(b.h>8&&R()<.6)v25SignX(C2,(R()<.5?-1:1)*(hw-.3),4.6,4.6+Math.min(5,b.h-6),.15,.75,[0,1,3,4,5,7][R()*6|0]);
-   },0);}}V25.cb.length=0;}
+function v25CityDress(R,snow){for(const q of V25.cb){for(const b of v25CityList(q.lv,q.sites)){if(R()<.18)continue;const s=b.sc,d=b.sd*b.off,A=posAt(s-b.w/2,d),Bq=posAt(s+b.w/2,d),P=posAt(s,d);
+   v21sProp(s,d,1,C=>{const T0=C.T,base=b.y0-C.y0,zo=((A.x+Bq.x)/2-P.x)*C.Zx+((A.z+Bq.z)/2-P.z)*C.Zz+.05,C2={...C,T:a=>T0([a[0],a[1]+base,a[2]+zo])},hw=b.w/2-.6,B=C.TB;
+    const sw=Math.min(2*hw,5+R()*5),sx0=(R()-.5)*(2*hw-sw),nb=Math.max(1,Math.round(sw/2.4));
+    v25Box(C2,B,sx0-sw/2-.15,.55,0,sx0+sw/2+.15,3.0,.06,v25c('#5e6064'));for(let i=0;i<nb;i++)v25Win(C2,B,sx0-sw/2+(i+.5)*sw/nb,.65,sw/nb-.1,2.2,.08,R()<.5?'shop0':'shop1',false);
+    if(!snow)v25Awn(C2,sx0-sw/2,sx0+sw/2,3.45,.08,1.0,['awnA','awnB','awnC'][R()*3|0]);
+    const ci=V25_SHOPH[R()*V25_SHOPH.length|0],gw=Math.min(sw,3.0);v25Box(C2,B,sx0-gw/2-.06,3.55,0,sx0+gw/2+.06,4.25,.08,v25c('#5c5a56'));v25Sign(C2,sx0-gw/2,3.6,sx0+gw/2,4.2,.1,'H',ci);
+    if(b.h>8&&R()<.5)v25SignX(C2,(R()<.5?-1:1)*(hw-.3),4.7,4.7+Math.min(2.6,b.h-6),.12,.62,[0,1,3,4,5,7][R()*6|0]);},0);}}V25.cb.length=0;}
 /* ---------- 放置 ---------- */
-// small obstacles the v21 placement test doesn't know about: utility poles, street lamps, roadside sites (konbini, gas, vending) built by other passes
 function v25MarkXZ(x,z,r){const k=Math.floor(x/16)+','+Math.floor(z/16);let a=V21S.foot.get(k);if(!a)V21S.foot.set(k,a=[]);a.push([x,z,r]);}
 function v25Known(){const M=new THREE.Matrix4(),P=new THREE.Vector3();
  world.traverse(o=>{if(!o.isInstancedMesh||treeIMs.includes(o))return;const g=o.geometry;if(!g||g.type!=='CylinderGeometry'||!g.parameters||g.parameters.height<6)return;const n=o.userData.full||o.instanceMatrix.count;
@@ -11755,7 +11934,6 @@ function v25PutWorks(s,side,d){const len=6.4;for(let x=-len/2-1.4;x<=len/2+1;x+=
  v21sProp(s,side*d,1,C=>v25Works(C,len),0);V25.dbg.push(['works',Math.round(s),side]);for(let x=-len/2-1.4;x<=len/2+1;x+=1.6)V21S.mark(s+x,side*d,.4);return true;}
 function v25PutBikes(s,side,d,R){const n=2+(R()*3|0),xs=[];for(let i=0;i<n;i++)xs.push((i-(n-1)/2)*.78);for(const x of xs)if(!V21S.ok(s+x,side*d,.45))return false;
  v21sProp(s,side*d,2,C=>v25Bikes(C,R,n),0);V25.dbg.push(['bikes',Math.round(s),side]);for(const x of xs)V21S.mark(s+x,side*d,.45);return true;}
-// a run of shops with a continuous arcade along a straight stretch (where nothing else stands)
 function v25PutArcade(a,b,side,R,o){o=o||{};let s=a,n=0;const dF=o.dF||8.6,ac=dF-(o.edge||5.9);if(!v25Straight(a,b))return 0;
  while(s<b-5){const w=4.6+R()*2.2,dp=8+R()*2,fl=R()<.55?2:3,sc=s+w/2,d=side*(dF+dp/2);let ok=true;
   for(const x of[-w/2+.4,0,w/2-.4])if(!V21S.ok(sc+x,d,dp/2+.2)){ok=false;break;}
@@ -11773,8 +11951,8 @@ function v25Build(lv){const R=V25.R,k=lv.key,snow=V25.winter;v25Known();
  const urban=v25Urban(lv);
  if(V25.cb.length)v25CityDress(R,snow);
  const hyd=(a,b,o,step)=>{for(let s=a+15+R()*20;s<b-10;s+=(step||70)+R()*40){const side=R()<.7?-1:1;for(const dd of[5.5,6.0,6.6])if(v25PutHydrant(s,side,dd,o))break;}};
- if(lv.town&&!k.startsWith('city')&&k!=='park'&&!lv.g19){hyd(10,totalLen-10,{snow:true,tall:true});return;}             // snowy town levels: hydrants only
  if(k==='citysnow'){hyd(40,totalLen-40,{snow:true,tall:true},70);return;}
+ if(lv.town&&!k.startsWith('city')&&k!=='park'&&!lv.g19){hyd(10,totalLen-10,{snow:true,tall:true});return;}             // snowy town levels: hydrants only
  if(k==='karuizawa'){for(const[a,b]of urban){hyd(a,b,{snow:true},60);
    for(const side of[1,-1])for(let s=a+30+R()*40;s<b-40;s+=70+R()*80){const t=R();if(t<.45)v25PutArcade(s,s+20+R()*18,side,R,{snow:true,dF:9.2,edge:6.2,tone:2});else if(t<.75)v25PutMinka(s,side,9.5+R()*3,R,{snow:true});else v25PutStore(s,side,8,R,{snow:true});}}}
  else if(k==='sapporo'){for(const[a,b]of urban){hyd(a,b,{snow:true,tall:true},55);
@@ -11791,44 +11969,56 @@ function v25Build(lv){const R=V25.R,k=lv.key,snow=V25.winter;v25Known();
  else if(k==='hwy'){for(let s=200;s<1460;s+=110+R()*90){const side=R()<.5?1:-1;v25PutMinka(s,side,(side>0?16:24)+R()*24,R,{});}}
  else if(lv.town){hyd(20,totalLen-20,{},65);const n=Math.floor(totalLen/400)+1;for(let i=0;i<n;i++)v25PutWorks(80+i*380+R()*120,R()<.5?1:-1,5.35);
    for(let s=30+R()*30;s<totalLen-20;s+=55+R()*60){const side=R()<.5?1:-1;v25PutBikes(s,side,6.3,R);}}}
-// town levels (city, parking): the front row of houses becomes partly a shop street with an arcade, partly old minka
+// town levels (city, parking): every house of the front row is built here (textured facades); a stretch becomes a shop street with an arcade, some become minka
 {const _td=f24TownDress;f24TownDress=function(lv){if(!V25.R||!v25Want(lv))return _td.apply(this,arguments);const R=V25.R,len=totalLen;
   const A=len*(.25+R()*.3),B=A+70+R()*30,aSide=R()<.5?1:-1,hs=f24Shop,hh=f24House,ha=f24Apart;let tone=R()*3|0;
-  const where=C=>{const lc=locate(C.x,C.z,0),p=posAt(lc.s,0),d=(C.x-p.x)*Math.cos(p.h)-(C.z-p.z)*Math.sin(p.h);return{s:lc.s,d};};
-  const pick=(orig)=>function(C,R0,w,dp,fl){const q=where(C),ad=Math.abs(q.d),front=ad-dp/2;
+  const where=C=>{const s=C.s!=null?C.s:locate(C.x,C.z,0).s,p=posAt(s,0),d=(C.x-p.x)*Math.cos(p.h)-(C.z-p.z)*Math.sin(p.h);return{s,d};};
+  const pick=(kind)=>function(C,R0,w,dp,fl){const q=where(C),ad=Math.abs(q.d),front=ad-dp/2;
    if(q.s>A&&q.s<B&&Math.sign(q.d)===aSide&&v25Straight(q.s-w,q.s+w)){const ac=Math.max(.9,front-5.75);V25.dbg.push(['arc',Math.round(q.s),Math.round(q.d)]);return v25ArcShop(C,R,w,dp,Math.max(2,fl|0),ac,{tone});}
-   if(orig!==hs&&R()<.22)return v25Minka(C,R,w,Math.max(6,dp-1.2),{yard:1.1});return orig.apply(this,arguments);};
-  f24Shop=pick(hs);f24House=pick(hh);f24Apart=pick(ha);try{return _td.apply(this,arguments);}finally{f24Shop=hs;f24House=hh;f24Apart=ha;}};}
-// summer villages: some of the tiled houses become old minka
-{const _h=V21P.house;V21P.house=function(C,R0,kind,w,dp,fl,sea){if(V25.R&&kind==='jp'&&V25.R()<.3)return v25Minka(C,V25.R,w,dp,{noWall:true});return _h.apply(this,arguments);};}
-// existing shops / konbini signs: real generic text over the blank sign boards + night halos
-{const _s=f24Shop;f24Shop=function(C,R,w,dp,fl){const r=_s.apply(this,arguments);try{if(V25.R){const hw=w/2,hd=dp/2;v25Sign(C,-hw+.5,3.48,hw-.5,4.32,hd+.165,'H',V25_SHOPH[V25.R()*V25_SHOPH.length|0]);}}catch(e){}return r;};}
+   if(kind==='shop')return v25ArcShop(C,R,w,dp,Math.max(2,fl|0),.9,{tone});
+   if(kind==='apart')return v25Apart(C,R,w,dp,Math.max(2,fl|0));
+   if(R()<.2)return v25Minka(C,R,w,Math.max(6,dp-1.2),{yard:1.1});return v25House(C,R,w,dp-1.0,Math.max(2,fl|0));};
+  f24Shop=pick('shop');f24House=pick('house');f24Apart=pick('apart');try{return _td.apply(this,arguments);}finally{f24Shop=hs;f24House=hh;f24Apart=ha;}};}
+// summer villages: the tiled / concrete houses are built with the textured house (some become minka)
+{const _h=V21P.house;V21P.house=function(C,R0,kind,w,dp,fl,sea){if(!V25.R||!C.TB)return _h.apply(this,arguments);const R=V25.R;
+  if(kind==='jp'&&R()<.3)return v25Minka(C,R,w,dp,{noWall:true});
+  if(kind==='oki')return v25Bldg(C,R,{w,dp,fl:Math.max(1,fl),fam:'wCon',tint:v25c(['#ecebe6','#e4e2dc','#dad6cc'][R()*3|0]),ground:'house',roof:'hip',roofCell:'rKawa',roofTint:v25c(['#a8664e','#9c5c46','#b0705a'][R()*3|0]),balcony:false});
+  if(kind==='flat')return v25Bldg(C,R,{w,dp,fl:Math.max(1,fl),fam:'wCon',tint:v25c(['#ecebe6','#e4e2dc','#dad6cc'][R()*3|0]),ground:'house',roof:'flat',tank:true,balcony:false});
+  return v25House(C,R,w,dp,Math.max(2,fl));};}
+// konbini signs: night halos
 {const _k=V21P.konbini;V21P.konbini=function(C,R,band){const r=_k.apply(this,arguments);try{if(V25.R){const T=C.T,a=T([0,3.45,.75]),b=T([7.7,6.9,8.1]),c=new THREE.Color(band||'#2a7f8a').convertSRGBToLinear();
   for(const[p,s]of[[a,2.2],[b,1.4]])V25.halo.push([p[0],p[1],p[2],s,Math.min(1,c.r*.5+.4),Math.min(1,c.g*.5+.4),Math.min(1,c.b*.5+.4)]);}}catch(e){}return r;};}
 /* ---------- 建立 ---------- */
-function v25Begin(lv){V25.dbg.length=0;V25.signP.length=0;V25.signU.length=0;V25.halo.length=0;V25.sm=null;V25.hm=null;V25.stats=null;V25.on=v25Want(lv);V25.winter=!v21sOn(lv);
+function v25Begin(lv){V25.dbg.length=0;V25.halo.length=0;V25.hm=null;V25.stats=null;V25.meshes.length=0;V25.ch=null;V25.on=v25Want(lv);V25.winter=!v21sOn(lv);
  V25.R=V25.on?rng(25025+lv.key.length*977+lv.key.charCodeAt(0)*31+(lv.key.charCodeAt(1)||0)):null;}
-{const _bw=v21sBuild;v21sBuild=function(lv){const r=_bw.apply(this,arguments);try{if(V25.on&&!V25.winter)v25Build(lv);}catch(e){__elog(e,'v25 street');console.error(e);}return r;};}
-{const _vw=v21sWorld;v21sWorld=function(lv){V25.cbKeep=V25.cb.slice();v25Begin(lv);V25.cb=V25.cbKeep;const r=_vw.apply(this,arguments);
-  try{if(V25.on&&V25.winter&&world)v25WinterWorld(lv);v25Meshes();}catch(e){__elog(e,'v25 world');console.error(e);}V25.cb.length=0;return r;};}
-// winter routes: same merged-chunk pipeline as v21 (prep → build → clear trees → chunk meshes), only for the town part, 400 m chunks
-function v25WinterWorld(lv){const mr=Math.random,R2=rng(5532);Math.random=R2;const t0=performance.now(),CH=V21S.CH;V21S.CH=400;
- try{v21sPrep(lv.v19&&typeof lv.land!=='function'?Object.assign({},lv,{v19:false}):lv);v25Build(lv);const cleared=v21sClearUnder();v21sMats();const grp=new THREE.Group();grp.userData.v21s=true;grp.userData.g8=true;let tris=0,nm=0;
-  for(const c of V21S.map.values()){for(const[parts,mat,kind]of[[c.L,V21S.mat,'L'],[c.E,V21S.lit,'E'],[c.W,V21S.win,'W']]){const m=v21sMesh(parts,mat,kind);if(!m)continue;tris+=m.userData.v21s.cut[2]/3;grp.add(m);V21S.chunks.push(m);nm++;}}
-  if(nm){world.add(grp);V21S.grp=grp;V21S.tier=-1;v21sTier();}V25.stats={winter:true,chunks:V21S.map.size,meshes:nm,tris:Math.round(tris),ms:Math.round(performance.now()-t0),cleared};}
- finally{V21S.CH=CH;Math.random=mr;V21S.map=null;V21S.foot=null;}}
-function v25Meshes(){if(!world)return;const mr=Math.random;Math.random=V25.R||Math.random;
- try{if(V25.signP.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(V25.signP,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(V25.signU,2));g.computeBoundingSphere();
-   const m=new THREE.Mesh(g,V25.mat||(V25.mat=new THREE.MeshBasicMaterial({map:v25Tex(),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})));m.matrixAutoUpdate=false;m.userData.v25=1;world.add(m);V25.sm=m;}
+{const _bw=v21sBuild;v21sBuild=function(lv){if(V25.on&&!V25.winter){V25.CH=200;V25.ch=new Map();}let r;try{r=_bw.apply(this,arguments);if(V25.on&&!V25.winter)v25Build(lv);}catch(e){__elog(e,'v25 street');console.error(e);}return r;};}
+{const _vw=v21sWorld;v21sWorld=function(lv){V25.cbKeep=V25.cb.slice();v25Begin(lv);V25.cb=V25.cbKeep;let r;
+  try{r=_vw.apply(this,arguments);}finally{}
+  try{if(V25.on&&V25.winter&&world)v25WinterWorld(lv);v25Meshes();}catch(e){__elog(e,'v25 world');console.error(e);}V25.cb.length=0;V25.ch=null;return r;};}
+// winter routes: v21 placement tests (prep → build → clear trees), only the town part, 400 m chunks
+function v25WinterWorld(lv){const mr=Math.random,R2=rng(5532);Math.random=R2;const t0=performance.now();V25.CH=400;V25.ch=new Map();
+ try{v21sPrep(lv.v19&&typeof lv.land!=='function'?Object.assign({},lv,{v19:false}):lv);v25Build(lv);const cleared=v21sClearUnder();v21sMats();let nm=0;const grp=new THREE.Group();grp.userData.v21s=true;grp.userData.g8=true;
+  for(const c of V21S.map.values()){for(const[parts,mat,kind]of[[c.L,V21S.mat,'L'],[c.E,V21S.lit,'E'],[c.W,V21S.win,'W']]){const m=v21sMesh(parts,mat,kind);if(!m)continue;grp.add(m);V21S.chunks.push(m);nm++;}}
+  if(nm){world.add(grp);V21S.tier=-1;}V25.stats={winter:true,v21meshes:nm,ms:Math.round(performance.now()-t0),cleared};}
+ finally{Math.random=mr;V21S.map=null;V21S.foot=null;}}
+function v25Meshes(){if(!world)return;const mr=Math.random;Math.random=V25.R||Math.random;let tris=0,nm=0;
+ try{if(V25.ch&&V25.ch.size){const mat=v25Mat(),grp=new THREE.Group();grp.userData.g8=true;const wu=V25_UV.white,wx=(wu[0]+wu[2])/2,wy=(wu[1]+wu[3])/2;
+   for(const c of V25.ch.values()){const parts=[0,1,2].map(p=>{const T=c.T[p],L=c.L[p],n9=L.length/9,F=new Float32Array(T.length+n9*11);F.set(T,0);let o=T.length;
+     for(let i=0;i<L.length;i+=9){for(let j=0;j<9;j++)F[o+j]=L[i+j];F[o+9]=wx;F[o+10]=wy;o+=11;}return F;});const n=parts[0].length+parts[1].length+parts[2].length;if(!n)continue;
+    const F=new Float32Array(n);F.set(parts[0],0);F.set(parts[1],parts[0].length);F.set(parts[2],parts[0].length+parts[1].length);
+    const ib=new THREE.InterleavedBuffer(F,11),g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.InterleavedBufferAttribute(ib,3,0));g.setAttribute('normal',new THREE.InterleavedBufferAttribute(ib,3,3));
+    g.setAttribute('color',new THREE.InterleavedBufferAttribute(ib,3,6));g.setAttribute('uv',new THREE.InterleavedBufferAttribute(ib,2,9));g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,mat);m.matrixAutoUpdate=false;m.updateMatrix();m.userData.v21s={kind:'T',cut:[parts[0].length/11,(parts[0].length+parts[1].length)/11,n/11]};m.userData.v25=1;
+    grp.add(m);V21S.chunks.push(m);V25.meshes.push(m);tris+=n/33;nm++;}
+   if(nm){world.add(grp);V21S.tier=-1;v21sTier();}}
   if(V25.halo.length){const n=V25.halo.length,gm=V25.gm||(V25.gm=visGlowMat()),p=visPoints(n,gm),A=p.geometry.attributes;
    V25.halo.forEach((h,i)=>{A.position.setXYZ(i,h[0],h[1],h[2]);A.sz.setX(i,h[3]);A.col.setXYZ(i,h[4],h[5],h[6]);});p.renderOrder=2;p.visible=false;p.userData.v25=1;world.add(p);V25.hm=p;
-   // the biggest signs also light the ground / wet road like the shop lights of the roadside pass (no real light source)
-   let last=null;for(const h of V25.halo){if(h[3]<2.2)continue;if(last&&Math.hypot(h[0]-last[0],h[2]-last[2])<28)continue;last=h;VIS2.lights.push({s:locate(h[0],h[2],0).s,x:h[0],y:h[1]+.5,z:h[2],col:[h[4],h[5],h[6]],w:.45,shop:true});}}
-  V25.stats=Object.assign(V25.stats||{},{signs:V25.signP.length/18,halos:V25.halo.length,placed:V25.dbg.length});}finally{Math.random=mr;}}
-// per frame: text signs a bit dimmer in daylight, halos only at dusk / night / dawn; low quality / power saving drops halos, then text
-function v25Frame(){if(!V25.sm&&!V25.hm)return;const k=TOD.key,night=k==='night'||k==='dusk',dawn=k==='dawn',E=typeof V22!=='undefined'&&V22.E!=null?V22.E:2;
- if(V25.sm){V25.sm.visible=QL.lvl<4;V25.sm.material.color.setScalar(night?1.08:dawn?.95:.86);}
- if(V25.hm){const on=(night||dawn)&&QL.lvl<3&&E>=1;V25.hm.visible=on;if(on){const u=V25.hm.material.uniforms;u.px.value=renderer.domElement.height*.5;u.fogD.value=scene.fog?scene.fog.density:.009;u.k.value=k==='night'?.5:k==='dusk'?.38:.25;}}}
+   let last=null;for(const h of V25.halo){if(h[3]<2.2)continue;if(last&&Math.hypot(h[0]-last[0],h[2]-last[2])<28)continue;last=h;VIS2.lights.push({s:locate(h[0],h[2],0).s,x:h[0],y:h[1]+.5,z:h[2],col:[h[4],h[5],h[6]],w:.4,shop:true});}}
+  V25.stats=Object.assign(V25.stats||{},{meshes:nm,tris:Math.round(tris),halos:V25.halo.length,placed:V25.dbg.length});}finally{Math.random=mr;}}
+// per frame: material dims like the v21 scenery at dusk / night, windows and signs glow (emissive map); halos only at dusk / night / dawn
+function v25Frame(){const k=TOD.key,night=k==='night'||k==='dusk',dawn=k==='dawn',E=typeof V22!=='undefined'&&V22.E!=null?V22.E:2;
+ if(V25.mat&&V25.meshes.length){V25.mat.color.setScalar(k==='night'?.55:k==='dusk'?.82:1);V25.mat.emissiveIntensity=k==='night'?.9:k==='dusk'?.6:dawn?.35:0;}
+ if(V25.hm){const on=(night||dawn)&&QL.lvl<3&&E>=1;V25.hm.visible=on;if(on){const u=V25.hm.material.uniforms;u.px.value=renderer.domElement.height*.5;u.fogD.value=scene.fog?scene.fog.density:.009;u.k.value=k==='night'?.45:k==='dusk'?.32:.2;}}}
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{v25Frame();}catch(e){}return r;};}
 window.__v25=V25;
 
@@ -12004,6 +12194,146 @@ gameCss('.iap-lk{display:inline-block;width:14px;height:14px;flex:none;vertical-
  '.iap-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 24px);transform:translateX(-50%);z-index:30000;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;background:#ffd100;color:#111;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.4);transition:opacity .5s;pointer-events:none}.iap-toast.out{opacity:0}');
 {const _gb=gameBoot;gameBoot=function(){iapInit();const r=_gb.apply(this,arguments);try{iapRefresh();Object.assign(window.__dojo,{IAP,iapOpen,iapClose,iapLocked,iapRefresh,iapVerify,iapGrant,iapRevoke,iapPriceRetry,iapErrMsg,IAP_FREE,IAP_BOOK_FREE});}catch(e){__elog(e,'iap boot');}return r;};}
 /* [IAP] v24 end */
+/* ===== [UI] v24.2 重播／示範畫面不擋車：鏡頭構圖對準控制列之間的可見區、橫拿時控制列壓扁成兩列、示範時收起駕駛操作 ===== */
+const RV={dy:0,W:0,H:0,v:null};
+function rvFrame(dt){
+ if(typeof GR==='undefined'||!GR.on){if(camera.view&&camera.view.enabled){camera.clearViewOffset();camera.updateProjectionMatrix();}RV.dy=0;return;}
+ const el=$('gmRep');if(!el||el.hidden)return;const tp=el.querySelector('.gr-top'),bt=el.querySelector('.gr-bot');if(!tp||!bt)return;
+ const cr=canvas.getBoundingClientRect(),W=Math.round(cr.width)||innerWidth,H=Math.round(cr.height)||innerHeight;if(W<10||H<10)return;
+ let top=tp.getBoundingClientRect().bottom-cr.top,bot=bt.getBoundingClientRect().top-cr.top;if(!(bot-top>40)){top=0;bot=H;}
+ let want;
+ if(GR.view==='cockpit')want=H/2-(top+bot)/2;   // 車內：整個畫面往可見區中間移
+ else{camera.updateMatrixWorld();const v=(RV.v||(RV.v=new THREE.Vector3())).set(sim.x,sim.y+0.7,sim.z).project(camera);if(!(v.z<1))return;
+  const yRaw=(1-v.y)/2*H+(camera.view&&camera.view.enabled?camera.view.offsetY:0);
+  want=yRaw-(top+(bot-top)*(GR.view==='chase'?0.6:0.5));}   // 追車：車放在可見區偏下，上方留給前方路面
+ want=clamp(want,-H*0.42,H*0.42);
+ if(RV.W!==W||RV.H!==H||Math.abs(want-RV.dy)>H*0.2)RV.dy=want;else RV.dy+=(want-RV.dy)*clamp((dt||0.016)*8,0,1);RV.W=W;RV.H=H;
+ const oy=Math.round(RV.dy*2)/2;if(!camera.view||!camera.view.enabled||camera.view.offsetY!==oy||camera.view.fullWidth!==W||camera.view.fullHeight!==H){camera.setViewOffset(W,H,0,oy,W,H);camera.updateProjectionMatrix();}}
+{const _uc=updateCamera;updateCamera=function(dt,attract){const r=_uc.apply(this,arguments);try{rvFrame(dt);}catch(e){__elog(e,'rv frame');}return r;};}
+{const _rc=gameRepClose;gameRepClose=function(){const r=_rc.apply(this,arguments);try{if(!GR.on&&camera.view&&camera.view.enabled){camera.clearViewOffset();camera.updateProjectionMatrix();}RV.dy=0;}catch(e){}return r;};}
+{const db=$('demoBar');if(db){const b=db.querySelector('b');if(b){b.setAttribute('role','button');b.tabIndex=0;b.title='點一下縮小／展開說明';
+  const tg=e=>{if(e.type==='keydown'&&e.key!=='Enter'&&e.key!==' ')return;e.preventDefault();e.stopPropagation();db.classList.toggle('rv-mini');b.setAttribute('aria-expanded',String(!db.classList.contains('rv-mini')));};
+  b.addEventListener('click',tg);b.addEventListener('keydown',tg);b.setAttribute('aria-expanded','true');}}}
+{const st=document.createElement('style');st.id='rvCss';st.textContent=
+ /* 示範：收起不需要的駕駛操作（檔位鈕、雪地模式鈕、踏板輕重刻度、方向盤拖曳提示）；踏板和方向盤留著，顯示教練的操作 */
+ 'html #app #hud.demo .m9-gear,html #app #hud.demo #tSnow,html #app #hud.demo .touchbtns,html #app #hud.demo .pedal em,html #app #hud.demo #wheelpad span{display:none!important}'+
+ 'html #app #hud.demo .touch{pointer-events:none!important}'+
+ '#demoBar.demobar b[role=button]{cursor:pointer}#demoBar.demobar.rv-mini span{display:none!important}'+
+ /* 直拿：示範說明放到右上（原本檔位鈕的位置），不蓋速度表 */
+ '@media (orientation:portrait){html #app.touch-mode #demoBar.demobar{left:auto!important;right:calc(var(--sar,0px) + 12px)!important;transform:none!important;top:calc(var(--sat,0px) + 66px)!important;max-width:calc(100vw - var(--sal,0px) - var(--sar,0px) - 190px)!important;padding:4px 6px 4px 10px!important;gap:8px!important}'+
+  'html #app.touch-mode #demoBar.demobar span{display:none!important}html #app.touch-mode #demoBar.demobar .hbtn{min-height:40px}}'+
+ /* 橫拿（矮螢幕）：重播上方資訊壓成一列、下方時間軸＋控制鈕兩列，留出中間看車 */
+ '@media (orientation:landscape) and (max-height:520px){'+
+  '#gmRep .gr-top{flex-wrap:nowrap!important;padding:3px 6px 3px 12px!important;gap:6px 12px!important;margin-top:calc(var(--sat,0px) + 6px)!important}'+
+  '#gmRep .gr-bars{grid-template-columns:auto 52px auto 52px auto 52px!important;gap:2px 6px!important;font-size:11.5px!important}'+
+  '#gmRep .gr-num{flex-wrap:nowrap!important;white-space:nowrap}#gmRep .gr-num b{font-size:22px!important}#gmRep #grBeta{font-size:13px!important}'+
+  '#gmRep .gr-x{flex:none;white-space:nowrap;padding-inline:10px!important}'+
+  '#gmRep .gr-note{font-size:13.5px!important;margin-top:4px!important;padding:5px 12px!important;max-width:min(560px,calc(100vw - var(--sal,0px) - var(--sar,0px) - 32px))!important}'+
+  '#gmRep .gr-bot{display:flex!important;flex-wrap:wrap!important;align-items:center;gap:5px 10px!important;padding:5px 8px!important;margin-bottom:calc(var(--sab,0px) + 6px)!important}'+
+  '#gmRep .gr-tlwrap{flex:1 1 100%;order:-1;min-width:0}#gmRep #grTl{height:36px!important}'+
+  '#gmRep .gr-ctl{flex:1 0 auto;flex-wrap:nowrap!important;min-width:0;gap:6px!important}#gmRep .gr-time{white-space:nowrap;font-size:13px!important}'+
+  '#gmRep .v23-rnav{order:2;flex:1 1 200px;flex-wrap:nowrap!important;min-width:0;max-width:50%}#gmRep .v23-rnav span{flex:1 1 30px;width:30px}#gmRep .v23-rnav .hbtn{flex:none;padding-inline:8px!important}'+
+  '#gmRep .gr-big{min-width:64px!important;flex:none}#gmRep .gr-views{flex:none}#gmRep .gr-views button{padding-inline:7px!important;flex:none}}'+
+ '@media (orientation:landscape) and (max-height:520px) and (max-width:760px){#gmRep .gr-bars{display:none!important}}';
+ document.head.appendChild(st);}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{const st=$('rvCss');if(st&&st.parentNode)st.parentNode.appendChild(st);Object.assign(window.__dojo,{RV,rvFrame,camera3:()=>camera});}catch(e){}return r;};}
+/* ===== [CRASH] v24.2 碰撞分輕重、卡住馬上提示 =====
+   使用者回報：「車子撞到，輕微的就車損就好，撞到不能倒就直接提示，不要卡在那邊很久」
+   ① 輕微碰撞（和其他車）：相對（法向）時速 < 8 km/h（保險桿大約能吃下時速 4–8 公里的碰撞）→ 只有凹痕、震動、教練提醒，繼續開。
+      同一次接觸 1.5 秒內不重複算；結算時 A 降成 B，講評提醒「在日本再小的擦撞都要報警」。
+      行人、自行車、動物、火車、ETC 柵欄／安全島，和 8 個基礎關（題目就是「不要撞到」）照舊算失敗。
+   ② 護欄：法向 20 km/h 以上才算撞上（以前 12；約是安全氣囊會作動的撞擊），以下只是擦到＋凹痕。
+      擦撞：時速 50 以上、連續擦 2 秒才算事故（以前 35／1 秒）。雪牆 18 km/h 不變。
+   ③ 卡住：靠著牆或車（接觸中）、車速 < 2 km/h、位置幾乎沒動（< 0.4 m）：踩著油門（D 或 R）1.5 秒，或沒踩 2.5 秒 →
+      暫停並跳出提示卡：從失誤前重練（有快照才有）／回到路上（放回車道中心、朝前、停住，記一次失誤）／重來／自己倒車試試。
+      打滑練習場改成卡住 2 秒直接拉回、無限雪路直接拖回（都不出卡）。
+   示範（guide.demo）、教練離線模擬（guide.quiet）、暖身、題庫都不判斷。 */
+const CRX={MINOR_KMH:8,COOL:1.5,TRY_T:1.5,IDLE_T:2.5,PAD_T:2.0,MOVE:0.4,VSTOP:2/KMH,bumpN:0,rescueN:0,lastBumpT:-9,lastContactT:-9,contactKind:'',c0:0,inC:false,stk:0,idle:0,ax:0,az:0,mute:-9,shown:0,kind:'',bumps:[]};
+WALL.rail.thr=20/KMH;
+const CR_SCRAPE_V=50/KMH,CR_SCRAPE_T=2.0;
+const CR_NEVER=/行人|小孩|自行車|鹿|火車|ETC|安全島|柵欄|動物|山豬|猴|狐|狸|雞|熊/;
+const CR_CAR=/追撞|相撞|擦撞|撞上公車|貨車|主線的車|對向車|直行車|來車|除雪車|前車|慢車/;
+function crLive(){return state==='run'&&!guide.demo&&!guide.quiet&&!tut&&!!L&&!L.quiz&&!(typeof G21!=='undefined'&&G21.demoRun);}
+function crCore(){const lv=L;return !!(lv&&!lv.free&&!lv.extra&&!lv.endless&&!lv.pad);}   // 8 個基礎關：題目就是「不要撞到」
+function crReset(keepCount){Object.assign(CRX,{lastBumpT:-9,lastContactT:-9,contactKind:'',c0:0,inC:false,stk:0,idle:0,ax:sim.x||0,az:sim.z||0,mute:-9,kind:''});if(!keepCount){CRX.bumpN=0;CRX.rescueN=0;CRX.bumps=[];}}
+function crIsMinor(why,vms){return typeof why==='string'&&!crCore()&&!CR_NEVER.test(why)&&CR_CAR.test(why)&&(vms||0)*KMH<CRX.MINOR_KMH;}
+// 記一次輕微碰撞（同一次接觸只算一次）；回傳 true＝新的一次
+function crBump(why,vms){const t=stats.t;CRX.lastContactT=t;CRX.contactKind='car';const fresh=t-CRX.lastBumpT>=CRX.COOL;CRX.lastBumpT=t;if(!fresh)return false;
+ CRX.bumpN++;CRX.bumps.push({t:+t.toFixed(2),why,kmh:+((vms||0)*KMH).toFixed(1)});
+ coach('輕微擦撞：車身有凹痕，可以繼續開。車距再留大一點','warn',2.4,6);try{gameRecEv('hit','輕微擦撞');}catch(e){}return true;}
+// 只檢查重疊、不會把車推開的碰撞（市區、路線關的 NPC）：凹痕＋把車往外推一點、消掉朝對方的速度
+function crOverlapBump(why,obj,vRel){const c=sim,p=obj&&obj.position;
+ if(crBump(why,vRel)){c.hitVn=Math.max(c.hitVn||0,Math.max(1.0,vRel||0));c.hitKind='car';if(p){c.hitX=(c.x+p.x)/2;c.hitZ=(c.z+p.z)/2;}c.hitY=c.y+0.6;}
+ if(p){const dx=c.x-p.x,dz=c.z-p.z,n=Math.hypot(dx,dz)||1,nx=dx/n,nz=dz/n;c.x+=nx*0.25;c.z+=nz*0.25;
+  const[vx,vz]=playerVW(),cl=vx*nx+vz*nz;if(cl<0)setPlayerVW(vx-cl*nx,vz-cl*nz);}}
+{const _pf=pendFail;pendFail=function(reason,lines){try{if(L&&L._st&&!L._st.pend&&state==='run'&&crIsMinor(reason,sim.hitVn)){crBump(reason,sim.hitVn);return;}}catch(e){__elog(e,'crash minor');}return _pf.apply(this,arguments);};}
+{const _g=g19Crash;g19Crash=function(why,obj,vRel,lines){try{if(L&&L._st&&!L._st.pend&&state==='run'&&crIsMinor(why,vRel)){crOverlapBump(why,obj,vRel);return;}}catch(e){__elog(e,'crash minor g19');}return _g.apply(this,arguments);};}
+{const _g=gameNpcCrash;gameNpcCrash=function(why,obj,vRel){try{if(L&&L._st&&!L._st.pend&&!(L._st.wreck>0)&&state==='run'&&crIsMinor(why,vRel)){crOverlapBump(why,obj,vRel);return;}}catch(e){__elog(e,'crash minor npc');}return _g.apply(this,arguments);};}
+{const _ea=endlessAccident;endlessAccident=function(why,towOnly){try{if(!towOnly&&L&&L._st&&!(L._st.wreck>0)&&state==='run'&&crIsMinor(why,sim.hitVn)){crBump(why,sim.hitVn);return;}}catch(e){__elog(e,'crash minor endless');}return _ea.apply(this,arguments);};}
+// 車和車／車和障礙物有接觸（物理有把車推開）→ 給卡住判斷用
+{const _bi=bodyImpulse;bodyImpulse=function(){const h=_bi.apply(this,arguments);if(h&&state==='run'&&!guide.quiet){CRX.lastContactT=stats.t;CRX.contactKind='car';}return h;};}
+// 擦撞：時速 50 以上連續擦 2 秒才算事故
+{const _wf=wallForce;wallForce=function(c){const r=_wf.apply(this,arguments);if(c===sim&&c.crashScrape&&c.crashKind&&!c.crashVn&&!(c.scrapeT>CR_SCRAPE_T&&c.speed>CR_SCRAPE_V)){c.crashKind='';c.crashScrape=false;}return r;};}
+
+/* ---- 卡住判斷 ---- */
+function crKindNow(){const c=sim;if(c.onWall||c.trapped)return c.wallKind==='rail'?'rail':'snow';return CRX.contactKind==='car'?'car':'snow';}
+function crStuckTick(dt,inp){const c=sim,lv=L;
+ if(!crLive()||!lv._st||lv._st.pend||(lv.endless&&(lv._st.wreck>0||lv._st.fadeT!=null))||(lv.pad&&(lv._st.coachDrive||lv._st.g24reset!=null))||c.hold){CRX.stk=0;CRX.idle=0;CRX.ax=c.x;CRX.az=c.z;CRX.inC=false;return;}
+ const t=stats.t,contact=c.onWall||c.trapped||t-CRX.lastContactT<0.5;
+ if(contact&&!CRX.inC)CRX.c0=t;CRX.inC=contact;
+ const moved=Math.hypot(c.x-CRX.ax,c.z-CRX.az);
+ if(!contact||c.speed>CRX.VSTOP||moved>CRX.MOVE){CRX.stk=0;CRX.idle=0;CRX.ax=c.x;CRX.az=c.z;return;}
+ if((inp.thr||0)>0.1)CRX.stk+=dt;else CRX.idle+=dt;
+ if(t<CRX.mute)return;
+ const lim=lv.pad?CRX.PAD_T:CRX.TRY_T,limI=lv.pad?CRX.PAD_T:CRX.IDLE_T;
+ if(CRX.stk>=lim||CRX.stk+CRX.idle>=limI)crStuck();}
+function crStuck(){const c=sim,lv=L,st=lv._st;CRX.kind=crKindNow();CRX.stk=0;CRX.idle=0;CRX.ax=c.x;CRX.az=c.z;
+ if(lv.pad){st.g24reset=null;g24PadSafe(c,'stuck');st.resetN=(st.resetN||0)+1;CRX.mute=stats.t+1;return;}
+ if(lv.endless){endlessAccident('卡在雪堆',true);CRX.mute=stats.t+3;return;}
+ crShow();}
+{const _rf=runFrame;runFrame=function(dt,inp){const r=_rf.apply(this,arguments);try{crStuckTick(dt,inp||{});}catch(e){__elog(e,'crash stuck');}return r;};}
+{const _s=startRun;startRun=function(){crReset(false);const el=$('crStuck');if(el)el.hidden=true;return _s.apply(this,arguments);};}
+{const _s=startPractice;startPractice=function(){crReset(false);return _s.apply(this,arguments);};}
+
+/* ---- 卡住提示卡（沿用暫停頁的樣式） ---- */
+const CR_TXT={snow:['車子卡進路邊的雪牆，倒車也退不出來。','下次：一卡住就先排 R 慢慢倒車，退不出來就前後輕輕來回晃，不要一直重踩。實際遇到要開雙黃燈、確認排氣管沒被雪堵住，再請 JAF（#8139）或租車公司救援。'],
+ rail:['車子卡在護欄邊，動不了。','下次：先停住、方向盤回正，排 R 慢慢倒出來。撞到護欄在日本也要報警（110），租車要通知租車公司。'],
+ car:['車子頂住了旁邊的車，動不了。','下次：停住後排 R 慢慢倒開，或打方向盤繞開。再小的擦撞都要停車、報警（110），租車也要通知租車公司。']};
+function crEl(){let el=$('crStuck');if(el)return el;el=document.createElement('div');el.id='crStuck';el.className='overlay cr-ov';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','crTitle');
+ el.innerHTML='<div class="sheet brief"><div class="eyebrow" id="crTag"></div><h2 class="title" id="crTitle">卡住了</h2><div class="goal" id="crWhy"></div><p class="fine" id="crTip"></p>'+
+  '<div class="actions cr-acts"><button class="btn primary" id="crRoad" type="button">回到路上</button><button class="btn" id="crPractice" type="button">從失誤前重練</button><button class="btn" id="crRetry" type="button">重來</button><button class="btn cr-self" id="crSelf" type="button">自己倒車試試</button></div>'+
+  '<p class="fine cr-note" id="crNote">「回到路上」會把車放回車道、停住，記一次失誤。</p></div>';
+ const host=$('pause');(host&&host.parentNode?host.parentNode:document.body).insertBefore(el,host?host.nextSibling:null);
+ $('crRoad').addEventListener('click',crToRoad);$('crPractice').addEventListener('click',crPractice);$('crRetry').addEventListener('click',()=>{el.hidden=true;show('hud');startRun();});$('crSelf').addEventListener('click',crSelf);
+ try{if(typeof gTouchDom==='function')gTouchDom(el);}catch(e){}return el;}
+function crHasSnap(){try{if(!guideAllowed()||!guide.snaps||!guide.snaps.length)return null;const ft=guide.failT,fs=guide.failS;guide.failT=CRX.c0;const sn=gPracticePick();guide.failT=ft;guide.failS=fs;return sn;}catch(e){return null;}}
+function crShow(){const c=sim,lv=L,el=crEl();CRX.shown++;state='pause';for(const k in keys)keys[k]=false;try{gTouchClear();}catch(e){Object.assign(touch,{steerOn:false,gasOn:false,brkOn:false,steer:0,gas:0,brk:0});}
+ const T=CR_TXT[CRX.kind]||CR_TXT.snow;$('crTag').textContent=lv.tag+' · '+lv.name;$('crWhy').textContent=T[0];$('crTip').textContent=T[1];
+ const sn=crHasSnap(),pb=$('crPractice');pb.hidden=!sn;if(sn)pb.textContent='從失誤前 '+Math.max(1,Math.round(CRX.c0-sn.t))+' 秒重練';
+ for(const o of['menu','brief','result','pause','demoEnd'])$(o).hidden=true;$('hud').hidden=true;el.hidden=false;try{gAudioSilence();}catch(e){}try{gameRecEv('fail','卡住了');}catch(e){}
+ setTimeout(()=>{if(!el.hidden)$('crRoad')?.focus?.();},30);}
+function crBack(){const el=$('crStuck');if(el)el.hidden=true;state='run';show('hud');cd=2.4;physAcc=0;}
+function crSelf(){const c=sim;c.stuckT=0;c.dig=0;CRX.stk=0;CRX.idle=0;CRX.ax=c.x;CRX.az=c.z;CRX.mute=stats.t+4;crBack();coach('排 R 慢慢倒車；退不出來就前後輕輕來回晃，不要一直重踩','info',3.2,7);}
+function crPractice(){const el=$('crStuck');if(el)el.hidden=true;guide.failT=CRX.c0;guide.failS=sim.s;if(!gPracticeStart()){}}
+// 回到路上：退回約 6 公尺、放在左側車道中心、朝前、停住，記一次失誤
+function crToRoad(){const c=sim,lv=L,st=lv._st||{};const s=clamp(c.s-6,Math.max(2,(lv.startS||0)),totalLen-5);
+ placeSim(s,LANE,0,0);c.gear='D';c.stuckT=0;Object.assign(susp,{p:0,pv:0,r:0,rv:0,h:0,hv:0});clearTracks();cam.init=false;
+ try{if(TR&&TR.cars)for(const t of TR.cars)if(t.active&&Math.abs(t.s-s)<25&&Math.abs(t.d-LANE)<3){t.active=false;t.obj.visible=false;t.wait=t.dir>0?2:3;}}catch(e){}
+ CRX.rescueN++;stats.rescueN=(stats.rescueN||0)+1;st.crRescue=(st.crRescue||0)+1;CRX.stk=0;CRX.idle=0;CRX.ax=c.x;CRX.az=c.z;CRX.lastContactT=-9;CRX.inC=false;CRX.mute=stats.t+2;
+ try{gameRecEv('hit','放回車道');}catch(e){}crBack();coach('已放回車道（記一次失誤）：慢慢起步，看清楚再開','info',2.8,7);}
+{const _s=show;show=function(id){const el=$('crStuck');if(el&&id!=='crStuck')el.hidden=true;return _s.apply(this,arguments);};}
+{const _r=resume;resume=function(){const el=$('crStuck');if(el&&!el.hidden)return;return _r.apply(this,arguments);};}
+// 結算：輕微擦撞／放回車道有記錄就寫進講評，A 降成 B
+{const _fi=finish;finish=function(res){try{const lv=LEVELS[levelIdx];if(res&&!guide.demo&&lv&&!lv.quiz&&(CRX.bumpN||CRX.rescueN)){res.lines=(res.lines||[]).slice();
+   if(CRX.bumpN)res.lines.push('輕微擦撞 '+CRX.bumpN+' 次（車身有凹痕）。在日本再小的擦撞都要停車、報警（110），租車也要通知租車公司，保險才會理賠。');
+   if(CRX.rescueN)res.lines.push('卡住後放回車道 '+CRX.rescueN+' 次（各算一次失誤）。');
+   if(res.grade==='A'){res.grade='B';res.lines.push('有擦撞或卡住，這次最高 B。');}
+   if(Array.isArray(res.stats)&&CRX.bumpN)res.stats=res.stats.concat([['輕微擦撞',CRX.bumpN+' 次']]);}}catch(e){__elog(e,'crash finish');}return _fi.apply(this,arguments);};}
+{const st=document.createElement('style');st.id='crCss';st.textContent='.cr-ov>.sheet{max-width:560px;gap:16px}.cr-ov .title{margin:0}.cr-ov .fine{margin:0;line-height:1.55}.cr-ov .cr-acts{display:grid;grid-template-columns:1fr;gap:10px}.cr-acts .btn{min-height:48px;width:100%;white-space:normal;line-height:1.25}'+
+ '.cr-acts .btn[hidden]{display:none}.cr-acts .cr-self{grid-column:1/-1;background:transparent;border-style:dashed}.cr-note{font-size:13px;opacity:.8}'+
+ '@media (orientation:landscape) and (max-height:560px){.cr-ov>.sheet{max-width:min(760px,100%);gap:10px;padding-top:14px!important;padding-bottom:14px}.cr-ov .eyebrow{display:none}.cr-ov .title{font-size:22px}.cr-ov .cr-acts{grid-template-columns:repeat(4,minmax(0,1fr))}.cr-acts .cr-self{grid-column:auto}.cr-ov .fine{font-size:13px}}';document.head.appendChild(st);}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{Object.assign(window.__dojo,{CRX,crShow,crToRoad,crStuckTick,crIsMinor,WALL,g19Crash:function(){return g19Crash.apply(this,arguments);},gameNpcCrash:function(){return gameNpcCrash.apply(this,arguments);}});}catch(e){}return r;};}
+/* [CRASH] end */
 
 /* [I18N] v24 多語系（第一階段：架構）。原文＝繁體中文；英文字典 window.I18N_EN＝{ "中文原文": "English" }，找不到就顯示中文。
    語言：localStorage「snowdojo.lang」＝auto／zh／en（設定 → 文字 → 語言）；auto＝navigator.language 開頭是 zh 用中文，其他用英文。測試可用 window.__LANG 強制。
@@ -12019,7 +12349,7 @@ I18N.lang=i18nResolve();I18N.on=I18N.lang==='en';
 const I18N_EN=Object.assign({
 "撞進雪堆出不來：停住後按「R」鈕排 R 檔慢慢倒車；退不出來就前後輕輕來回晃（用「R」鈕切換 D／R、油門輕推），一直重踩只會越陷越深。":"Stuck in a snowbank? Stop, tap the \"R\" button and back out slowly. If that fails, rock gently back and forth (switch D/R with the \"R\" button, light gas). Flooring it only digs you in deeper.",
 "倒車：停住後按「R」鈕排入，↑ 往後開；退完停住再按「R」鈕回 D":"Reverse: stop, tap the \"R\" button, then use the gas to back up. When done, stop and tap \"R\" again to return to D.",
-"撞進雪堆出不來（卡住 12 秒會自動拉回來）：停住後按「R」鈕排 R 檔慢慢倒車；退不出來就前後輕輕來回晃（用「R」鈕切換 D／R、油門輕推），一直重踩只會越陷越深。":"Stuck in a snowbank? (After 12 s you're pulled back automatically.) Stop, tap the \"R\" button and back out slowly. If that fails, rock gently back and forth (switch D/R with the \"R\" button, light gas). Flooring it only digs you in deeper.",
+"撞進雪堆出不來（卡住 2 秒會自動拉回來）：停住後按「R」鈕排 R 檔慢慢倒車；退不出來就前後輕輕來回晃（用「R」鈕切換 D／R、油門輕推），一直重踩只會越陷越深。":"Stuck in a snowbank? (After 2 s you're pulled back automatically.) Stop, tap the \"R\" button and back out slowly. If that fails, rock gently back and forth (switch D/R with the \"R\" button, light gas). Flooring it only digs you in deeper.",
 "撞進雪堆出不來：停住後按「R」鈕排 R 檔慢慢倒車；退不出來就前後輕輕來回晃。":"Stuck in a snowbank? Stop, tap the \"R\" button and back out slowly. If that fails, rock gently back and forth.",
 "ETC 柵欄 20 以下（≤22 仍算 A）、匯入時速 60 以上、陣雨中時速 40 左右（≤52 仍算 A）且車距 3 秒以上、經過路邊停車 30 以下是 A。":"For an A: 20 km/h or less through the ETC gate (≤22 still counts), merge at 60 km/h or more, about 40 km/h in the rain shower (≤52 still counts) with at least a 3-second gap, and 30 km/h or less past parked cars.",
 "出發前必練（{0}/{1}）":"Basics ({0}/{1})",
@@ -13071,7 +13401,7 @@ const I18N_EN=Object.assign({
 "你以很快的速度撞上護欄（撞擊時速約":"You hit the guardrail very fast (impact speed about",
 "你以很快的速度撞上護欄（撞擊時速約 {0}），護欄被撞斷，車子衝了出去。":"You hit the guardrail very fast (impact speed about {0} km/h). The guardrail broke and the car went through.",
 "），護欄被撞斷，車子衝了出去。":" km/h). The guardrail broke and the car went through.",
-"卡住 12 秒了，幫你拉回安全的位置，繼續練":"Stuck 12 s: moved you to a safe spot",
+"卡住了，幫你拉回安全的位置，繼續練":"Stuck: moved you to a safe spot",
 "撞上了：幫你把車拉回安全的位置，繼續練":"Crashed: moved you to a safe spot, keep practicing",
 "打轉了：油門煞車都放開，等車停下來再繼續":"Spun out: off the pedals, wait, then continue",
 "從第 1 關開始":"Start from Level 1",
@@ -14244,18 +14574,18 @@ const I18N_EN=Object.assign({
 "車尾甩出、側滑":"Rear sliding out or skidding sideways",
 "壓到路面的振動標線、路肩":"Running over rumble strips or onto the shoulder",
 "北海道雪地大停車場（約 240×350 公尺）：無限次練甩尾救援、繞圈、緊急閃避；打轉不會結束，撞牆只會把車拉回來繼續練。":"A big snowy parking lot in Hokkaido (about 240×350 m): unlimited practice for slide recovery, circles, and emergency avoidance. Spinning out doesn't end the session, and hitting a wall just puts you back to keep practicing.",
-"北海道冬天的大型雪地練習場（像自動車學校的冬季練習場），約 240×350 公尺：壓雪的外圍、兩片結冰圓盤（一片中間是鏡面冰）、一條鏡面冰煞車帶、一條雪冰混合的蛇行道，地上畫著繞圈的圓和蛇行線，四周堆著雪牆。這裡沒有失敗、也沒有時間限制：打轉了就等車停下來再繼續；撞上雪牆或卡住 12 秒，會把車拉回安全的位置。為了練到「救車」，這裡的 VSC 是關掉的。":"A big snowy practice area in a Hokkaido winter (like a driving school's winter practice area), about 240×350 m: packed snow around the outside, two icy discs (one with glare ice in the middle), a glare-ice braking strip, a slalom lane of mixed snow and ice, circles and slalom lines painted on the ground, and snow walls all around. There's no failing and no time limit here: if you spin out, wait for the car to stop and carry on. If you hit a snow wall or get stuck for 12 seconds, the car is moved back to a safe spot. To let you practice saving the car, VSC is off here.",
+"北海道冬天的大型雪地練習場（像自動車學校的冬季練習場），約 240×350 公尺：壓雪的外圍、兩片結冰圓盤（一片中間是鏡面冰）、一條鏡面冰煞車帶、一條雪冰混合的蛇行道，地上畫著繞圈的圓和蛇行線，四周堆著雪牆。這裡沒有失敗、也沒有時間限制：打轉了就等車停下來再繼續；撞上雪牆或卡住 2 秒，會把車拉回安全的位置。為了練到「救車」，這裡的 VSC 是關掉的。":"A big snowy practice area in a Hokkaido winter (like a driving school's winter practice area), about 240×350 m: packed snow around the outside, two icy discs (one with glare ice in the middle), a glare-ice braking strip, a slalom lane of mixed snow and ice, circles and slalom lines painted on the ground, and snow walls all around. There's no failing and no time limit here: if you spin out, wait for the car to stop and carry on. If you hit a snow wall or get stuck for 2 seconds, the car is moved back to a safe spot. To let you practice saving the car, VSC is off here.",
 "油門慢慢加：油門條踩在下面三分之一（約 30%）。":"Ease onto the throttle: keep the throttle bar in the bottom third (about 30%).",
 "雪地模式（右側「雪地模式」鈕）會壓低扭力，起步更穩。":"SNOW mode (the \"SNOW mode\" button on the right) cuts torque so you pull away more smoothly.",
 "坡頂前先按右側「D/B」鈕換到 B 檔（油電車），讓引擎／回充拖住車。":"Before the crest, tap the \"D/B\" button on the right to shift into B (hybrids) so engine braking and regen hold the car back.",
 "撞進雪堆出不來：停住後按「R」鈕排倒車檔，輕推油門慢慢倒車；退不出來就前後輕輕來回晃（用「R」鈕切換 D／R、油門輕推），一直重踩只會越陷越深。":"Stuck in a snowbank? Stop, then tap the \"R\" button to shift into reverse, then ease onto the gas to back out slowly. If that doesn't work, rock gently back and forth (use the \"R\" button to switch D/R, light gas). Flooring it just digs you in deeper.",
-"撞進雪堆出不來（卡住 12 秒會自動拉回來）：停住後按「R」鈕排倒車檔慢慢倒車；退不出來就前後輕輕來回晃（用「R」鈕切換 D／R、油門輕推），一直重踩只會越陷越深。":"Stuck in a snowbank? (After 12 s stuck, you're moved back automatically.) Stop, then tap the \"R\" button to shift into reverse, then ease onto the gas to back out slowly. If that doesn't work, rock gently back and forth (use the \"R\" button to switch D/R, light gas). Flooring it just digs you in deeper.",
+"撞進雪堆出不來（卡住 2 秒會自動拉回來）：停住後按「R」鈕排倒車檔慢慢倒車；退不出來就前後輕輕來回晃（用「R」鈕切換 D／R、油門輕推），一直重踩只會越陷越深。":"Stuck in a snowbank? (After 2 s stuck, you're moved back automatically.) Stop, then tap the \"R\" button to shift into reverse, then ease onto the gas to back out slowly. If that doesn't work, rock gently back and forth (use the \"R\" button to switch D/R, light gas). Flooring it just digs you in deeper.",
 "① 甩尾救援：開到時速 25 以上，車尾會隨時滑出去（也可以按「來一次」）。馬上放開油門和煞車，方向盤朝車尾甩的方向小幅帶，車身一回正，方向盤也跟著回正。":"① Slide recovery: above 25 km/h, the rear can slide out at any time (or tap \"Again\"). Immediately release the throttle and brake, steer gently toward the slide, and straighten the wheel as soon as the car straightens out.",
 "按「教練示範」：下一次甩尾由教練接手，示範怎麼救回來。鍵盤 1／2／3 切換項目，手機點上方按鈕。":"Tap \"Coach demo\": the coach takes over the next slide and shows you how to recover. Keys 1/2/3 switch drills; on a phone, tap the buttons at the top.",
 "按 C 或「教練示範」：下一次甩尾由教練接手，示範怎麼救回來。點上方按鈕切換項目。":"Press C or \"Coach demo\": the coach takes over the next slide and shows you how to recover. Tap the buttons at the top to switch drills.",
 "按「教練示範」：下一次甩尾由教練接手，示範怎麼救回來。點上方按鈕切換項目。":"Tap \"Coach demo\": the coach takes over the next slide and shows you how to recover. Tap the buttons at the top to switch drills.",
 "撞進雪堆出不來：停住後按「R」鈕排倒車檔，輕推油門慢慢倒車；退不出來就前後輕輕來回晃。":"Stuck in a snowbank? Stop, then tap the \"R\" button to shift into reverse, then ease onto the gas to back out slowly. If that doesn't work, rock gently back and forth.",
-"撞進雪堆出不來（卡住 12 秒會自動拉回來）：停住後按「R」鈕排倒車檔慢慢倒車；退不出來就前後輕輕來回晃。":"Stuck in a snowbank? (After 12 s stuck, you're moved back automatically.) Stop, then tap the \"R\" button to shift into reverse, then ease onto the gas to back out slowly. If that doesn't work, rock gently back and forth.",
+"撞進雪堆出不來（卡住 2 秒會自動拉回來）：停住後按「R」鈕排倒車檔慢慢倒車；退不出來就前後輕輕來回晃。":"Stuck in a snowbank? (After 2 s stuck, you're moved back automatically.) Stop, then tap the \"R\" button to shift into reverse, then ease onto the gas to back out slowly. If that doesn't work, rock gently back and forth.",
 "晚上沒有對向車、前車時用遠光燈；對向車或前車接近就切近光（右側「燈」鈕）。":"At night with no oncoming car or car ahead, use high beams; when one gets close, switch to low (the \"Lights\" button on the right).",
 "在日本自助加油站（セルフ），租來的汽油車要選哪個油槍？":"At a self-service station (セルフ), which nozzle do you use for a gasoline rental car?",
 "軽油（綠色）：聽起來比較輕、比較省":"軽油 (keiyu, green): the name sounds light and economical",
@@ -15388,6 +15718,7 @@ const I18N_EN=Object.assign({
 "第 3 步：照箭頭開到亮起的 5 號車位：先開過一點、停住，排 R 倒進去":"Step 3: follow the arrows to the lit space 5: pull a little past it, stop, shift to R, and back in",
 "停好了！第 4 步：排 D 開到出口，停在精算機旁繳費":"Parked! Step 4: shift to D, drive to the exit, and stop by the pay machine to pay",
 "看教練示範":"Coach demo",
+"點一下縮小／展開說明":"Tap to hide or show the details",
 "加油選レギュラー":"Fuel: レギュラー (Regular)",
 "入口停車取票":"Stop, take ticket",
 "倒進 5 號車位":"Back into space 5",
@@ -15533,7 +15864,7 @@ const I18N_EN=Object.assign({
 "你在車道上停下來（或急煞），後車煞不住撞上來了。":"You stopped (or braked hard) in your lane, and the car behind couldn't stop in time.",
 "後車需要反應時間和距離才停得住，雪地、結冰路面更長。要停車：先看後照鏡、打方向燈、提早慢慢減速，停到路邊安全的地方；不要在車道中間急停。":"The car behind needs reaction time and distance to stop, and even more on snow and ice. To stop: check your mirror, signal, slow down early and gradually, and pull over somewhere safe. Don't stop suddenly in the middle of the lane.",
 "撞進雪堆出不來：":"Stuck in a snowbank:",
-"撞進雪堆出不來（卡住 12 秒會自動拉回來）：":"Stuck in a snowbank (after 12 s stuck, you'll be pulled out automatically):",
+"撞進雪堆出不來（卡住 2 秒會自動拉回來）：":"Stuck in a snowbank (after 2 s stuck, you'll be pulled out automatically):",
 "輕自動車":"Kei car",
 "小休旅":"Small SUV",
 "豪華 MPV":"Luxury MPV",
@@ -15553,7 +15884,7 @@ const I18N_EN=Object.assign({
 "方向盤、油門、煞車（越往上按越重，最上面＝踩死）怎麼用。":"How to use the steering, gas, and brake (press higher for more; top = full brake).",
 "<span class=\"n\">00</span><span class=\"t\">暖身 30 秒</span><span class=\"g\"></span><span class=\"d\">方向盤、油門、煞車（越往上按越重，最上面＝踩死）怎麼用。</span>":"<span class=\"n\">00</span><span class=\"t\">30-second warm-up</span><span class=\"g\"></span><span class=\"d\">How to use the steering, gas, and brake (press higher for more; top = full brake).</span>",
 "大燈：右側「燈」鈕切換 關／近光／遠光。":"Headlights: use the \"Lights\" button on the right to switch off/low/high.",
-"撞進雪堆出不來（卡住 12 秒會自動拉回來）：停住後按「R」鈕排倒車檔，輕推油門慢慢倒車":"Stuck in a snowbank (after 12 s stuck, you're moved back automatically): once stopped, tap the \"R\" button to shift into reverse, then press the gas gently to back out slowly",
+"撞進雪堆出不來（卡住 2 秒會自動拉回來）：停住後按「R」鈕排倒車檔，輕推油門慢慢倒車":"Stuck in a snowbank (after 2 s stuck, you're moved back automatically): once stopped, tap the \"R\" button to shift into reverse, then press the gas gently to back out slowly",
 "　← 建議下一關":"  ← Suggested next",
 "← 建議下一關":"← Suggested next",
 "上一個失誤":"Previous mistake",
@@ -15586,12 +15917,29 @@ const I18N_EN=Object.assign({
 "高速公路速限 80：走左側車道，車距至少 2 秒，建議 3 秒（下雨再多 1 秒）":"Expressway speed limit 80: stay in the left lane, keep at least 2 seconds of following distance, 3 recommended (add 1 more in rain)",
 "撞進雪堆出不來：停住後按 V（手機按「R」鈕）排 R 檔慢慢倒車；退不出來就前後輕輕來回晃。":"Stuck in a snowbank? Stop, then press V (the \"R\" button on a phone) to shift into R and back out slowly. If that doesn't work, rock gently back and forth.",
 "倒車入庫：先開過停車格一點點、停住，排 R（停住後按 V／「R」鈕），慢慢倒進去。":"Backing in: pull just past the space and stop, shift to R (stopped, then press V / the \"R\" button), and back in slowly.",
-"撞進雪堆出不來（卡住 12 秒會自動拉回來）：停住後按 V（手機按「R」鈕）排 R 檔慢慢倒車；退不出來就前後輕輕來回晃（V 切換 D／R、油門輕踩），一直重踩只會越陷越深。":"Stuck in a snowbank? (After 12 s stuck, you're moved back automatically.) Stop, then press V (the \"R\" button on a phone) to shift into R and back out slowly. If that doesn't work, rock gently back and forth (V switches D/R, light throttle). Flooring it just digs you in deeper.",
-"撞進雪堆出不來（卡住 12 秒會自動拉回來）：停住後按 V（手機按「R」鈕）排 R 檔慢慢倒車；退不出來就前後輕輕來回晃。":"Stuck in a snowbank? (After 12 s stuck, you're moved back automatically.) Stop, then press V (the \"R\" button on a phone) to shift into R and back out slowly. If that doesn't work, rock gently back and forth.",
+"撞進雪堆出不來（卡住 2 秒會自動拉回來）：停住後按 V（手機按「R」鈕）排 R 檔慢慢倒車；退不出來就前後輕輕來回晃（V 切換 D／R、油門輕踩），一直重踩只會越陷越深。":"Stuck in a snowbank? (After 2 s stuck, you're moved back automatically.) Stop, then press V (the \"R\" button on a phone) to shift into R and back out slowly. If that doesn't work, rock gently back and forth (V switches D/R, light throttle). Flooring it just digs you in deeper.",
+"撞進雪堆出不來（卡住 2 秒會自動拉回來）：停住後按 V（手機按「R」鈕）排 R 檔慢慢倒車；退不出來就前後輕輕來回晃。":"Stuck in a snowbank? (After 2 s stuck, you're moved back automatically.) Stop, then press V (the \"R\" button on a phone) to shift into R and back out slowly. If that doesn't work, rock gently back and forth.",
 "<span><kbd>↑</kbd>油門</span><span><kbd>Shift+↑</kbd>輕踩 30%</span><span><kbd>↓</kbd>煞車</span><span><kbd>Shift+↓</kbd>輕煞 35%</span><span><kbd>←→</kbd>方向盤</span><span><kbd>G</kbd>D／B 檔</span><span><kbd>V</kbd>R 檔倒車（只用 V 鍵或「R」鈕切換，踩住煞車不會自動排入）</span><span><kbd>N</kbd>雪地模式</span><span><kbd>H</kbd>雙黃燈</span><span><kbd>R</kbd>重來</span>":"<span><kbd>↑</kbd>Gas</span><span><kbd>Shift+↑</kbd>Light gas 30%</span><span><kbd>↓</kbd>Brake</span><span><kbd>Shift+↓</kbd>Light brake 35%</span><span><kbd>←→</kbd>Steer</span><span><kbd>G</kbd>D/B mode</span><span><kbd>V</kbd>Reverse (R) (switch only with V or the \"R\" button; holding the brake never shifts into R)</span><span><kbd>N</kbd>SNOW mode</span><span><kbd>H</kbd>Hazards</span><span><kbd>R</kbd>Restart</span>",
 "倒車：停住後按 V（手機按「R」鈕）排入，↑ 往後開；退完停住再按 ↑ 就回 D":"Reverse: when stopped, press V (the \"R\" button on a phone) to shift in, then ↑ to back up. When done, stop and press ↑ to return to D",
 "V（停住後按一下）":"V (press it when stopped)",
-"跟車至少 2 秒，建議 3 秒（下雨再多 1 秒）：前車過路標後至少數到 2 你才經過。":"Keep at least 2 seconds behind, 3 recommended (add 1 more in rain): after the car ahead passes a sign, count to at least 2 before you pass it."
+"跟車至少 2 秒，建議 3 秒（下雨再多 1 秒）：前車過路標後至少數到 2 你才經過。":"Keep at least 2 seconds behind, 3 recommended (add 1 more in rain): after the car ahead passes a sign, count to at least 2 before you pass it.",
+"輕微擦撞：車身有凹痕，可以繼續開。車距再留大一點":"Light bump: a small dent, but you can keep driving. Leave more space next time.",
+"輕微擦撞":"Light bump",
+"放回車道":"Put back on the road",
+"車子卡進路邊的雪牆，倒車也退不出來。":"The car is stuck in the snowbank and can't back out.",
+"下次：一卡住就先排 R 慢慢倒車，退不出來就前後輕輕來回晃，不要一直重踩。實際遇到要開雙黃燈、確認排氣管沒被雪堵住，再請 JAF（#8139）或租車公司救援。":"Next time: as soon as you're stuck, shift to R and back out slowly. If that fails, rock gently back and forth; don't keep flooring it. In real life, turn on your hazards, make sure the exhaust isn't blocked by snow, then call JAF (#8139) or your rental company for help.",
+"車子卡在護欄邊，動不了。":"The car is wedged against the guardrail and can't move.",
+"下次：先停住、方向盤回正，排 R 慢慢倒出來。撞到護欄在日本也要報警（110），租車要通知租車公司。":"Next time: stop, straighten the wheel, and back out slowly in R. In Japan, hitting a guardrail must also be reported to the police (110), and a rental car to the rental company.",
+"車子頂住了旁邊的車，動不了。":"The car is pressed against another car and can't move.",
+"下次：停住後排 R 慢慢倒開，或打方向盤繞開。再小的擦撞都要停車、報警（110），租車也要通知租車公司。":"Next time: stop, then back away slowly in R or steer around it. Even a minor bump means stopping and calling the police (110), and telling the rental company.",
+"回到路上":"Back on the road",
+"自己倒車試試":"I'll try reversing",
+"「回到路上」會把車放回車道、停住，記一次失誤。":"\"Back on the road\" puts the car back in its lane, stopped, and counts as one mistake.",
+"排 R 慢慢倒車；退不出來就前後輕輕來回晃，不要一直重踩":"Shift to R and back out slowly; if stuck, rock gently. Don't floor it.",
+"已放回車道（記一次失誤）：慢慢起步，看清楚再開":"Back in your lane (one mistake). Pull away slowly and look first.",
+"輕微擦撞 {0} 次（車身有凹痕）。在日本再小的擦撞都要停車、報警（110），租車也要通知租車公司，保險才會理賠。":"Light bumps: {0} (the car has dents). In Japan, even a minor bump means stopping and calling the police (110), and telling the rental company, or insurance may not pay.",
+"卡住後放回車道 {0} 次（各算一次失誤）。":"Put back on the road after getting stuck: {0} (each counts as a mistake).",
+"有擦撞或卡住，這次最高 B。":"You bumped something or got stuck, so the best grade this time is B.",
 },(window.I18N_EN&&typeof window.I18N_EN==='object')?window.I18N_EN:{});
 /* v26 介面簡化第二版（英文） */
 Object.assign(I18N_EN,{
@@ -16433,6 +16781,31 @@ function perfMergeStatic(lv){if(!lv||!lv.pad||!world)return;world.updateMatrixWo
   for(const g of b.g)g.dispose();out.computeBoundingSphere();const m=new THREE.Mesh(out,b.m);m.receiveShadow=b.rs;m.userData.perfMerged=true;world.add(m);PERF.merged.push(m);}}
 {const _uc=updateCarVisual;updateCarVisual=function(dt,now){const r=_uc(dt,now);PERF.spMat.uniforms.px.value=renderer.domElement.height*.5;if(PERF.merged.length){const on=!!(typeof VIS2!=='undefined'&&VIS2.shAct);for(const m of PERF.merged)if(m.castShadow!==on)m.castShadow=on;}return r;};}
 window.__perf=PERF;
+/* ===== [PERF] v25 畫面節奏（獨立區塊，最外層包 frame；不改遊戲本體、物理與判定）
+   1 選單／簡報／結果／題庫／示範結束／暫停：背景 3D 被深色選單蓋住，每秒 20 張就夠（原本 30；每張剛好 0.05 秒，動畫速度不變）。重播照舊 30。
+   2 開車時最多每秒 60 張：120 Hz 螢幕（ProMotion）每兩個 vsync 畫一次，GPU 工作減半；30 fps 鎖定、QL、調節器照舊。
+   3 回到前景時重設節奏，不會一回來就連畫兩張。
+   4 iOS 低耗電模式或過熱時，系統會把畫面更新壓到 30 Hz（選單量到的 vsync＝33 ms）：畫質「自動」時至少用 tier 1（解析度 1.25、陰影圖 512），
+     比原本只鎖 30 fps 更省；恢復 60 Hz 後回到原本的下限，由 QL 自己升回去。 */
+const PERF2={idle:{menu:20,brief:20,result:20,quiz:20,demoend:20,pause:20},lastDraw:-1e9,skip:0,draw:0,saver:false,saverN:0};
+function perf2Saver(){if(state!=='run'||typeof G24P==='undefined')return;const hot=settings.quality==='auto'&&G24P.vsOK&&G24P.vs>25;
+ if(hot){if(!PERF2.saver){PERF2.saver=true;PERF2.saverN++;}if(QL.floor<1)QL.floor=1;if(QL.lvl<1)QL.apply(1);}
+ else if(!hot&&PERF2.saver){PERF2.saver=false;if(QL.floor===1&&settings.lowpower!=='on')QL.floor=0;}}
+function perf2Skip(now){if(document.hidden||(window.__dojo&&window.__dojo.manual))return false;
+ if(!(now>=PERF2.lastDraw))PERF2.lastDraw=-1e9;   // clock went backwards (resume / test clocks): draw now
+ const f=PERF2.idle[state];
+ if(f){if(typeof GR!=='undefined'&&GR.on)return false;return now-PERF2.lastDraw<1000/f-2;}
+ if(state==='run'){const vs=(typeof G24P!=='undefined'&&G24P.vsOK)?G24P.vs:1000/60;return vs<12&&now-PERF2.lastDraw<1000/60-3;}
+ return false;}
+{const _fr=frame;frame=function(now){if(perf2Skip(now)){PERF2.skip++;requestAnimationFrame(frame);return;}PERF2.lastDraw=now;PERF2.draw++;if(!(window.__dojo&&window.__dojo.manual))try{perf2Saver();}catch(e){__elog(e,'perf2 saver');}return _fr.apply(this,arguments);};}
+document.addEventListener('visibilitychange',()=>{PERF2.lastDraw=-1e9;});
+// 5 路人／動物模型（v23）原本在開車中第一次出現時才建，每種 4～20 ms（會掉一兩張）：改在簡報頁／選單閒置時先建好，一次閒置建一種。
+//   建模本身照舊走 v23Type（v23NR 不動遊戲亂數）；沒建完就開始開車也沒關係，照原本的方式補建。
+const PERF2_V23=['adult','coat','down','kid','umbrella','deer','fox','macaque','boar','serow','tanuki','cat','chicken'];
+function perf2V23Pre(){if(state==='run'||typeof V23C==='undefined')return;const k=PERF2_V23.find(t=>!V23C.types[t]);if(!k)return;
+ const t0=performance.now();try{v23Type(k);}catch(e){__elog(e,'v23 prebuild');return;}PERF2.v23ms=(PERF2.v23ms||0)+performance.now()-t0;gameIdle(perf2V23Pre);}
+{const _ob=openBrief;openBrief=function(){const r=_ob.apply(this,arguments);try{gameIdle(perf2V23Pre);}catch(e){__elog(e,'v23 prebuild');}return r;};}
+PERF.p2=PERF2;PERF.p2Skip=perf2Skip;PERF.p2Saver=perf2Saver;PERF.p2V23=PERF2_V23;
 /* ===== [GAME] v18.1 底部分頁列更明顯：圖示＋粗字、較亮底色、選中黃底；第一次進選單提示一次 ===== */
 (function(){
  const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',

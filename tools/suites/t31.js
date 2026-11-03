@@ -283,7 +283,7 @@ if(want('audio')){const[ctx,pg]=await open(null,{tag:'audio',mobile:true});
 // ================= iPhone：從失誤前重練（App 模式） =================
 if(want('practice')){const[ctx,pg]=await open(CAP,{tag:'practice',mobile:true});
  const r=await pg.evaluate(async()=>{const D=window.__dojo,o={};const wait=t=>new Promise(r=>setTimeout(r,t));const idx=k=>D.LEVELS.findIndex(l=>l.key===k);D.QL.sample=()=>{};
-  const plans={abs:(f,t)=>{f.brk=0;f.thr=0;},cross:(f,t)=>{f.brk=0;f.thr=1;},kyushu:(f,t)=>{if(t>45){f.steer=1;f.brk=0;f.thr=0.6;}}};
+  const plans={abs:(f,t)=>{f.brk=0;f.thr=0;},cross:(f,t)=>{f.brk=0;f.thr=1;},kyushu:(f,t)=>{if(t>45){f.steer=-1;f.brk=0;f.thr=1;}}}; // v24.2：kyushu 原本那一邊只會擦到護欄（法向 < 20 km/h 不算事故、之後出卡住提示），改打另一邊撞斷護欄
   for(const k of Object.keys(plans)){D.manual=true;D.openBrief(idx(k));D.startLevel(idx(k));let t=0;while(D.state()==='run'&&t<300){const f=D.coachPolicy();plans[k](f,t);D.runFrame(1/60,f);t+=1/60;}
    const res=D.lastResult();const failT=D.guide.failT,failS=D.guide.failS;await wait(1100);
    D.manual=false;try{D.gameRepOpen();await wait(800);D.gameRepClose();}catch(e){}D.manual=true;
