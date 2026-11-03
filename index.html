@@ -2314,7 +2314,7 @@ addEventListener('keydown',e=>{const k=e.key;if(['ArrowUp','ArrowDown','ArrowLef
  if(state==='run'&&L&&L.pad){if(k==='1'||k==='2'||k==='3')padMode(+k);if(k==='k'||k==='K')padKickReq();if(k==='c'||k==='C')padDemoReq();}
  if(state==='run'){if(k==='v'||k==='V')toggleRev();if(k==='g'||k==='G')toggleGear();if(k==='n'||k==='N')toggleSnow();if(k==='h'||k==='H')sim.haz=!sim.haz;if(k==='r'||k==='R')startRun();if(k==='Escape'||k==='p'||k==='P')pause();}
  else if(state==='pause'&&(k==='Escape'||k==='p'||k==='P'||k==='Enter'))resume();
- else if(state==='brief'&&(k==='Enter'||k===' '))startRun();
+ else if(state==='brief'&&(k==='Enter'||k===' ')&&!(e.target&&e.target.closest&&e.target.closest('button,a')&&e.target.id!=='brGo'))startRun();
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys.shift=e.shiftKey;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;pause();});
@@ -5819,6 +5819,7 @@ function gameClearRoads(){if(!GRU.vnear)return;const M=new THREE.Matrix4(),P=new
  return n;}
 /* ---------- runtime ---------- */
 function gameBell(on){const a=audio;if(!a.ctx||!a.on){if(GRU.bell){try{GRU.bell.g.gain.value=0;}catch(e){}}return;}
+ if(GRU.bell&&GRU.bell.o.context!==a.ctx){try{GRU.bell.o.stop();GRU.bell.o.disconnect();GRU.bell.g.disconnect();}catch(e){}GRU.bell=null;}
  if(!GRU.bell){try{const o=a.ctx.createOscillator();o.type='square';o.frequency.value=760;const g=a.ctx.createGain();g.gain.value=0;o.connect(g).connect(a.master);o.start();GRU.bell={o,g};}catch(e){return;}}
  const t=a.ctx.currentTime;GRU.bell.g.gain.setTargetAtTime(on&&Math.floor(t*2.6)%2===0?0.03:0,t,0.01);}
 function gameViol(k,txt,say){if(guide.demo||guide.quiet)return;GRU.v.push({t:stats.t,s:sim.s,k,txt});coach(say,'danger',4,5);gameRecEv('rule','違規：'+txt);}
@@ -6417,14 +6418,14 @@ function gameCarPickEl(){let el=$('gmCarPick');if(el)return el;el=gameEl('div','
  $('gmPickSet').addEventListener('click',()=>{gameCarPickClose();gameSettingsOpen('car');});
  el.addEventListener('click',e=>{if(e.target===el)gameCarPickClose();});
  return el;}
-function gameCarPickOpen(){const el=gameCarPickEl();if(!el.hidden)return;GPICK.focus=document.activeElement;
+function gameCarPickOpen(){if(state!=='menu'&&state!=='brief')return;const el=gameCarPickEl();if(!el.hidden)return;GPICK.focus=document.activeElement;
  GPICK.back=['menu','brief'].filter(o=>$(o)&&!$(o).hidden);for(const o of GPICK.back)$(o).hidden=true;
  // 篩選回到「全部」，目前的車放在看得到的地方
  const all=el.querySelector('.gm-cfilt [data-f="all"]');if(all)all.click();gameCarsSync();el.hidden=false;el.scrollTop=0;
  setTimeout(()=>{const c=el.querySelector('.gm-car[aria-checked="true"]');if(c){const r=c.getBoundingClientRect();if(r.bottom>innerHeight-80)c.scrollIntoView({block:'center'});}const b=$('gmPickX');if(b)b.focus({preventScroll:true});},30);
  try{gameSfx('tap');}catch(e){}}
 function gameCarPickClose(){const el=$('gmCarPick');if(!el||el.hidden)return;el.hidden=true;for(const o of GPICK.back)if($(o))$(o).hidden=false;GPICK.back=[];
- if(!$('menu').hidden)gameMenuSync();gameMyCarSync();const f=GPICK.focus;GPICK.focus=null;if(f&&f.isConnected&&f.focus)setTimeout(()=>f.focus({preventScroll:true}),0);}
+ gameMyCarSync();let f=GPICK.focus;GPICK.focus=null;if(f&&!f.isConnected)f=document.querySelector('#menu:not([hidden]) .gm-mc-go');if(f&&f.isConnected&&f.focus)setTimeout(()=>f.focus({preventScroll:true}),0);}
 addEventListener('keydown',e=>{const el=$('gmCarPick');if(!el||el.hidden)return;
  if(e.key==='Escape'){e.stopImmediatePropagation();e.preventDefault();gameCarPickClose();}
  else if(e.key==='Enter'||e.key===' ')e.stopImmediatePropagation();},true);   // 簡報頁的 Enter／空白鍵不要直接開始
@@ -6990,7 +6991,7 @@ function gameSettingsOpen(sectionId){const el=gameSettingsEl();gameSettingsAdopt
  document.querySelectorAll('.seg[data-set]').forEach(s=>{const k=s.dataset.set;s.querySelectorAll('button').forEach(b=>{if(b.dataset.v!=null&&settings[k]!=null)b.setAttribute('aria-pressed',String(String(settings[k])===b.dataset.v));});});
  el.hidden=false;el.scrollTop=0;if(sectionId){const s=$('gmSec_'+sectionId);if(s)setTimeout(()=>s.scrollIntoView({block:'start'}),30);}try{history.pushState({gmSet:1},'');GSET.pushed=true;}catch(e){GSET.pushed=false;}
  setTimeout(()=>{const b=$('gmSetX');if(b)b?.focus?.({preventScroll:true});},30);}
-function gameSettingsClose(fromPop){const el=$('gmSettings');if(!el||el.hidden)return;el.hidden=true;for(const o of(GSET.back||[]))$(o).hidden=false;if(!(GSET.back||[]).length)show('menu');
+function gameSettingsClose(fromPop){const el=$('gmSettings');if(!el||el.hidden)return;setTimeout(()=>{try{if(state==='brief')gameBriefFrNote();}catch(e){}},0);el.hidden=true;for(const o of(GSET.back||[]))$(o).hidden=false;if(!(GSET.back||[]).length)show('menu');
  if(GSET.pushed&&!fromPop){try{history.back();}catch(e){}}GSET.pushed=false;if(!$('menu').hidden)gameMenuSync();}
 addEventListener('popstate',()=>{const el=$('gmSettings');if(el&&!el.hidden)gameSettingsClose(true);});
 addEventListener('keydown',e=>{const el=$('gmSettings');if(e.key==='Escape'&&el&&!el.hidden&&!GDOC.stack.length&&($('gmAbout')||{}).hidden!==false){e.stopImmediatePropagation();e.preventDefault();gameSettingsClose();}},true);
@@ -8909,7 +8910,7 @@ function gAudioFresh(why){if(document.hidden)return false;GAU25.n++;GAU25.last=w
  try{if(gLoopDead(FXA.parts,ctx))gLoopRebuild(ctx,'fg');}catch(_){}
  try{if(state!=='run')gAudioSilence();}catch(_){}   // 選單／暫停：迴圈音先歸零，之後由 fxDrive 依狀態設定
  try{fxLevels(ctx);}catch(_){}try{updateAudio();}catch(_){}
- try{if(siren!==null&&on&&state==='run')g23SirenOn(siren);}catch(_){}
+ try{if(siren!==null&&on)g23SirenOn(siren);}catch(_){}
  if(ctx.state!=='running')try{gAudioQuiet(ctx.resume());}catch(_){}
  gAudioTouchArm();return true;}
 // 重建後下一次觸碰／按鍵再 resume 一次（不管聲音開關，resume 沒有聲音的 context 也無害）
@@ -8922,7 +8923,7 @@ function gAudioTouchArm(){if(GAU25.armed)return;GAU25.armed=true;const ev=['poin
 function gAudioForeground(why,force){GAU25.req=why||'';if(force)GAU25.force=true;if(GAU25.t)return;
  GAU25.t=setTimeout(()=>{GAU25.t=0;const f=GAU25.force;GAU25.force=false;if(document.hidden)return;const now=performance.now();
   if(!f&&now-GAU25.at<700){gAudioTouchArm();return;}GAU25.at=now;gAudioFresh(GAU25.req);},120);}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){GAU25.hid=true;return;}if(GAU25.hid){GAU25.hid=false;gAudioForeground('visible');}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){GAU25.hid=true;GAU25.at=-1e9;return;}if(GAU25.hid){GAU25.hid=false;gAudioForeground('visible');}});
 addEventListener('pagehide',()=>{GAU25.hid=true;});
 addEventListener('pageshow',e=>{if(e&&e.persisted||GAU25.hid){GAU25.hid=false;gAudioForeground('pageshow');}});
 addEventListener('starlightforeground',()=>gAudioForeground('native'));
@@ -9857,7 +9858,7 @@ function g23Tunnel(e,c,dt,fb){const kmh=g23Kmh();
 function g23SirenOn(fire){try{const ctx=audio.ctx;if(!ctx||!audio.on||G23.siren)return;const B=fxBus(ctx);const o=ctx.createOscillator(),g=ctx.createGain(),pan=ctx.createStereoPanner?ctx.createStereoPanner():null;o.type=fire?'sawtooth':'square';g.gain.value=0;
   const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2200;o.connect(lp).connect(g);if(pan){g.connect(pan).connect(B.sfx);}else g.connect(B.sfx);o.start();G23.siren={o,g,pan,fire,t:0};}catch(e){__elog(e,'siren');}}
 function g23SirenOff(){const S=G23.siren;if(!S)return;try{S.o.stop();S.o.disconnect();S.g.disconnect();}catch(e){}G23.siren=null;}
-function g23SirenTick(dt,rel,lat){const S=G23.siren;if(!S)return;S.t+=dt;const ctx=audio.ctx,t=ctx.currentTime;
+function g23SirenTick(dt,rel,lat){const S=G23.siren;if(!S)return;if(S.o.context!==audio.ctx){const f=!!S.fire;g23SirenOff();if(audio.ctx&&audio.on)g23SirenOn(f);return;}S.t+=dt;const ctx=audio.ctx,t=ctx.currentTime;
  const f=S.fire?660+300*(0.5+0.5*Math.sin(S.t*2.4)):(Math.floor(S.t/0.65)%2?770:960);S.o.frequency.setTargetAtTime(f,t,0.01);
  const vol=clamp(1-Math.abs(rel)/220,0,1)*0.09*(state==='run'?1:0);S.g.gain.setTargetAtTime(vol,t,0.05);if(S.pan)S.pan.pan.setTargetAtTime(clamp(-lat/8,-1,1),t,0.05);}
 function g23Amb(e,c,dt,fb){const P=g23Pool(),o=e.fire?P.fire:P.amb,bar=e.fire?P.fireBar:P.ambBar;
