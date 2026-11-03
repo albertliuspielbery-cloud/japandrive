@@ -1,0 +1,9 @@
+What's new in 1.0.1
+- Simpler layout: four tabs (Home, Levels, Learn, Settings). Close is always at the top right, or swipe down.
+- Car picker now shows a picture of each car, with the usual Hokkaido winter setup chosen for you.
+- A light bump now just leaves a dent and you keep driving. If you get stuck, a prompt appears quickly and one tap puts you back on the road.
+- Replays and the coach demo car are no longer hidden behind buttons.
+- More detailed streets: wall textures, window frames, air conditioners, signs, and red-tiled roofs in Okinawa.
+- Uses less battery and runs cooler; no more stutter the first time pedestrians appear.
+- Fixed missing sound after switching back to the app.
+- The full-version page now compares the free and full versions.
