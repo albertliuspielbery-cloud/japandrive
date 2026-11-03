@@ -16,7 +16,8 @@ const CASES=[
  ['signs',"D.gameSignsOpen()",'#gmSignsX',"$('gmSigns').hidden"],
  ['brief',"D.openBrief(idx('abs'))",'#brief .u22-back',"D.state()==='menu'&&!$('menu').hidden"],
  ['result',"D.startLevel(idx('abs'));D.finish({grade:'B',title:'t',stats:[['a','1'],['b','2'],['c','3']],lines:['a','b','c','d','e','f','g']})",'#result .u22-back',"D.state()==='menu'"],
- ['pause',"D.startLevel(idx('abs'));for(let i=0;i<60;i++)D.runFrame(1/60,D.coachPolicy());D.pause()",'#pause .u22-back',"D.state()==='run'"],
+ ['pause',"D.startLevel(idx('abs'));for(let i=0;i<60;i++)D.runFrame(1/60,D.coachPolicy());D.pause()",'#psGo',"D.state()==='run'"],   // v26：暫停不放 ✕，大「▶ 繼續開」
+ ['carpick',"D.gameCarPickOpen()",'#gmPickX',"$('gmCarPick').hidden"],
 ];
 (async()=>{const br=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
 for(const[vw,vh,mode]of[[402,874,'web'],[375,667,'web'],[874,402,'web'],[844,390,'web'],[667,375,'web'],[740,360,'web'],[402,874,'app'],[874,402,'app'],[440,956,'app'],[1100,700,'desk']]){const tag=vw+'x'+vh+'-'+mode;if(process.env.ONLY&&!process.env.ONLY.split(',').includes(tag))continue;
@@ -24,13 +25,15 @@ for(const[vw,vh,mode]of[[402,874,'web'],[375,667,'web'],[874,402,'web'],[844,390
  if(mode==='app'){await pg.addInitScript(CAP);await pg.addInitScript(vw>vh?SAFE(47,47,0,21):SAFE(0,0,59,34));}await route(pg);
  await pg.goto('file://'+process.cwd()+'/'+(process.env.TF||'test.html'),{timeout:240000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__bootOK&&window.__dojo&&window.__dojo.ui22Top,null,{timeout:240000});await pg.waitForTimeout(800);
  for(const[name,open,sel,closed]of CASES){
-  const r=await pg.evaluate(async([open,sel,name])=>{const D=window.__dojo,$=id=>document.getElementById(id),idx=k=>D.LEVELS.findIndex(l=>l.key===k);D.manual=true;D.openMenu();await new Promise(r=>setTimeout(r,350));eval(open);await new Promise(r=>setTimeout(r,500));
+  const r=await pg.evaluate(async([open,sel,name])=>{const D=window.__dojo,$=id=>document.getElementById(id),idx=k=>D.LEVELS.findIndex(l=>l.key===k);D.manual=true;D.openMenu();await new Promise(r=>setTimeout(r,350));eval(open);await new Promise(r=>setTimeout(r,name==='result'?1300:500));   // v26：結果頁 ✕ 晚 1 秒出現
    const chk=()=>{const b=document.querySelector(sel);if(!b)return{missing:true};const q=b.getBoundingClientRect();const cx=q.left+q.width/2,cy=q.top+q.height/2;const hit=document.elementFromPoint(cx,cy);
     return{inView:q.top>=0&&q.left>=0&&q.bottom<=innerHeight&&q.right<=innerWidth&&q.width>0,size:[Math.round(q.width),Math.round(q.height)],top:Math.round(q.top),onTop:!!hit&&(hit===b||b.contains(hit)),cx,cy};};
    const a=chk();
    // 底部主要按鈕：不捲動就要整顆在畫面內、沒被擋住（簡報：開始駕駛；結果：底部列每一顆；暫停：繼續或頂端 ✕ 繼續）
    const vis=e=>e&&!e.hidden&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().width>0;const inV=e=>{const q=e.getBoundingClientRect();const h=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);return q.top>=0&&q.left>=0&&q.bottom<=innerHeight+0.5&&q.right<=innerWidth+0.5&&!!h&&(h===e||e.contains(h));};
-   let prim=null;if(name==='iap'){const e=$('iapBuy');prim={n:1,ok:vis(e)&&inV(e)};}else if(name==='brief'){const e=$('brGo');prim={n:1,ok:vis(e)&&inV(e)};}else if(name==='result'){const bs=[...document.querySelectorAll('#result .g20-bar button')].filter(vis);prim={n:bs.length,ok:bs.length>0&&bs.every(inV),bad:bs.filter(b=>!inV(b)).map(b=>b.textContent+':'+Math.round(b.getBoundingClientRect().top))};}else if(name==='pause'){const e=[$('psGo'),document.querySelector('#pause .u22-back')].filter(vis);prim={n:e.length,ok:e.some(inV)};}const ov=D.ui22Top();if(ov){ov.scrollTop=1e5;const s=ov.querySelector('.sheet');}await new Promise(r=>setTimeout(r,120));const b=chk();return{a,b,ov:ov&&ov.id,prim};},[open,sel,name]);
+   let prim=null;if(name==='iap'){const e=$('iapBuy');prim={n:1,ok:vis(e)&&inV(e)};}else if(name==='brief'){const e=$('brGo');prim={n:1,ok:vis(e)&&inV(e)};}else if(name==='result'){const bs=[...document.querySelectorAll('#result .g20-bar button')].filter(vis);prim={n:bs.length,ok:bs.length>0&&bs.every(inV),bad:bs.filter(b=>!inV(b)).map(b=>b.textContent+':'+Math.round(b.getBoundingClientRect().top))};}else if(name==='pause'){const e=[$('psGo')].filter(vis);prim={n:e.length,ok:e.some(inV),noX:!vis(document.querySelector('#pause .u22-back'))};prim.ok=prim.ok&&prim.noX;}
+   // v26：關閉鈕統一「✕ 關閉」膠囊（寫字、44 高）；結果頁 ✕ 剛出來時還看不到
+   const cb=document.querySelector(sel);const cap=name==='pause'||(cb&&cb.classList.contains('u26-cap')&&/關閉|Close/.test(cb.textContent));if(prim)prim.cap=cap;else prim={n:0,ok:cap,cap};if(prim&&!cap)prim.ok=false;const ov=D.ui22Top();if(ov){ov.scrollTop=1e5;const s=ov.querySelector('.sheet');}await new Promise(r=>setTimeout(r,120));const b=chk();return{a,b,ov:ov&&ov.id,prim};},[open,sel,name]);
   const pass=r.a.inView&&r.a.onTop&&r.a.size[0]>=44&&r.a.size[1]>=44&&r.b.inView&&r.b.onTop&&(!r.prim||r.prim.ok);
   // 真的點一下（觸控用 tap、桌機用滑鼠）
   if(mode==='desk')await pg.mouse.click(r.b.cx,r.b.cy);else await pg.touchscreen.tap(r.b.cx,r.b.cy);await pg.waitForTimeout(500);
@@ -46,6 +49,11 @@ for(const[vw,vh,mode]of[[402,874,'web'],[375,667,'web'],[874,402,'web'],[844,390
   for(const[name,open,closed]of[['swipe-book',"D.gameBookOpen()","$('gmBook').hidden"],['swipe-brief',"D.openBrief(idx('abs'))","D.state()==='menu'"],['swipe-tab',"D.gameMenuTab('check')","D.GTAB.cur==='home'"],['swipe-settings',"D.gameSettingsOpen()","$('gmSettings').hidden"]]){
    await pg.evaluate(async open=>{const D=window.__dojo,idx=k=>D.LEVELS.findIndex(l=>l.key===k);D.openMenu();await new Promise(r=>setTimeout(r,350));eval(open);await new Promise(r=>setTimeout(r,600));},open);
    await swipe();const s=await pg.evaluate(c=>{const D=window.__dojo,$=id=>document.getElementById(id);return !!eval(c);},closed);ok(tag+' '+name,s);}
+  // v26：往下滑關閉（覆蓋頁在頂端時）；暫停往下滑＝繼續開
+  const down=async()=>{const x=Math.round(vw*0.5);await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:160}]});for(const y of[200,260,330,400])await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+4,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pg.waitForTimeout(500);};
+  for(const[name,open,closed]of[['down-book',"D.gameBookOpen()","$('gmBook').hidden"],['down-carpick',"D.gameCarPickOpen()","$('gmCarPick').hidden"],['down-brief',"D.openBrief(idx('abs'))","D.state()==='menu'"],['down-pause',"D.startLevel(idx('abs'));for(let i=0;i<30;i++)D.runFrame(1/60,D.coachPolicy());D.pause()","D.state()==='run'"]]){
+   await pg.evaluate(async open=>{const D=window.__dojo,idx=k=>D.LEVELS.findIndex(l=>l.key===k);D.openMenu();await new Promise(r=>setTimeout(r,350));D.manual=true;eval(open);await new Promise(r=>setTimeout(r,600));},open);
+   await down();const s=await pg.evaluate(c=>{const D=window.__dojo,$=id=>document.getElementById(id);return !!eval(c);},closed);ok(tag+' '+name,s);await pg.evaluate(()=>{const D=window.__dojo;D.openMenu();D.manual=false;});}
   // 往下捲（不是右滑）不應關閉
   await pg.evaluate(async()=>{window.__dojo.openMenu();await new Promise(r=>setTimeout(r,300));window.__dojo.gameBookOpen();});await pg.waitForTimeout(500);
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:8,y:500}]});for(const y of[450,380,300])await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:20,y}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await pg.waitForTimeout(400);

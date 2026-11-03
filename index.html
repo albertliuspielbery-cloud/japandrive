@@ -282,7 +282,7 @@ details.panel summary{list-style-position:inside}
       <div class="chips">
         <span class="chip" id="cR">R</span><span class="chip" id="cD">D</span><span class="chip" id="cB">B</span>
         <span class="chip" id="cSnow">雪地</span>
-        <span class="chip lamp blue" id="lAbs">ABS</span>
+        <span class="chip lamp blue" id="lAbs">防鎖死</span>
         <span class="chip lamp" id="lVsc">防滑介入</span>
         <span class="chip lamp" id="lSpin">空轉</span>
         <span class="chip lamp red" id="lLock">鎖死</span>
@@ -299,7 +299,7 @@ details.panel summary{list-style-position:inside}
       <kbd>↑</kbd> 油門　<kbd>Shift</kbd>+<kbd>↑</kbd> 輕踩<br>
       <kbd>↓</kbd> 煞車　<kbd>Shift</kbd>+<kbd>↓</kbd> 輕煞<br>
       <kbd>←</kbd><kbd>→</kbd> 方向盤　<kbd>G</kbd> D/B 檔<br>
-      <kbd>N</kbd> SNOW 模式　<kbd>H</kbd> 雙黃燈<br>
+      <kbd>N</kbd> 雪地模式　<kbd>H</kbd> 雙黃燈<br>
       <kbd>V</kbd> R 檔倒車　<kbd>R</kbd> 重來　<kbd>Esc</kbd> 選單
     </div>
     <div class="touch" id="touch" hidden>
@@ -335,18 +335,18 @@ details.panel summary{list-style-position:inside}
       </section>
       <details class="panel"><summary style="cursor:pointer;font-weight:700">車輛設定（可先不改：預設就是日本租車常見配備）</summary><div style="height:12px"></div>
         <div class="settings">
-          <div class="set wide"><label>車款</label><div class="seg" data-set="car"><button data-v="yaris">小型休旅</button><button data-v="prius">油電轎車</button><button data-v="sienta">小型 MPV（7 人）</button><button data-v="alphard">大型豪華 MPV</button></div><p id="carDesc"></p></div>
+          <div class="set wide"><label>車款</label><div class="seg" data-set="car"><button data-v="yaris">小型休旅</button><button data-v="prius">油電轎車</button><button data-v="sienta">小型保母車（7 人）</button><button data-v="alphard">大型豪華保母車</button></div><p id="carDesc"></p></div>
           <div class="set"><label>輪胎</label><div class="seg" data-set="tires"><button data-v="stud">雪胎</button><button data-v="summer">夏季胎</button></div><p>夏季胎在雪地煞車距離約多 70%（JAF 時速 40：17.3m → 29.9m）。</p></div>
-          <div class="set"><label>驅動</label><div class="seg" data-set="drive"><button data-v="4wd">4WD</button><button data-v="ff">前驅 FF</button></div><p>4WD 只幫起步和爬坡，不會讓你停得比較快。</p></div>
-          <div class="set"><label>ABS</label><div class="seg" data-set="abs"><button data-v="on">開</button><button data-v="off">關（體驗鎖死）</button></div><p>現在的租車都有 ABS。關掉可以感受輪胎鎖死、方向盤失效。</p></div>
-          <div class="set"><label>VSC / TRC 車身穩定</label><div class="seg" data-set="vsc"><button data-v="on">開</button><button data-v="off">關</button></div><p>日本自 2012 年起新車型、2014 年起所有新生產小客車強制配備（輕自動車較晚：新車型 2014 年、全部新車 2018 年）。它只能用好現有抓地力，車速太快一樣會滑出去。</p></div>
+          <div class="set"><label>驅動</label><div class="seg" data-set="drive"><button data-v="4wd">四驅（4WD）</button><button data-v="ff">前驅（2WD）</button></div><p>四驅只幫起步和爬坡，不會讓你停得比較快。</p></div>
+          <div class="set"><label>防鎖死煞車（ABS）</label><div class="seg" data-set="abs"><button data-v="on">開</button><button data-v="off">關（體驗鎖死）</button></div><p>現在的租車都有 ABS。關掉可以感受輪胎鎖死、方向盤失效。</p></div>
+          <div class="set"><label>車身穩定（VSC／TRC）</label><div class="seg" data-set="vsc"><button data-v="on">開</button><button data-v="off">關</button></div><p>日本自 2012 年起新車型、2014 年起所有新生產小客車強制配備（輕自動車較晚：新車型 2014 年、全部新車 2018 年）。它只能用好現有抓地力，車速太快一樣會滑出去。</p></div>
         </div>
       </details>
 
       <div class="two">
         <section class="panel">
           <h2>操作</h2>
-          <div class="keyrow"><span><kbd>↑</kbd>油門</span><span><kbd>Shift+↑</kbd>輕踩 30%</span><span><kbd>↓</kbd>煞車</span><span><kbd>Shift+↓</kbd>輕煞 35%</span><span><kbd>←→</kbd>方向盤</span><span><kbd>G</kbd>D／B 檔</span><span><kbd>V</kbd>R 檔倒車（只用 V 鍵或「R」鈕切換，踩住煞車不會自動排入）</span><span><kbd>N</kbd>SNOW 模式</span><span><kbd>H</kbd>雙黃燈</span><span><kbd>R</kbd>重來</span></div>
+          <div class="keyrow"><span><kbd>↑</kbd>油門</span><span><kbd>Shift+↑</kbd>輕踩 30%</span><span><kbd>↓</kbd>煞車</span><span><kbd>Shift+↓</kbd>輕煞 35%</span><span><kbd>←→</kbd>方向盤</span><span><kbd>G</kbd>D／B 檔</span><span><kbd>V</kbd>R 檔倒車（只用 V 鍵或「R」鈕切換，踩住煞車不會自動排入）</span><span><kbd>N</kbd>雪地模式</span><span><kbd>H</kbd>雙黃燈</span><span><kbd>R</kbd>重來</span></div>
           <p class="fine" style="margin-top:10px">手機：左下拖曳當方向盤，右下兩條是類比踏板，手指越往上踩越深；「R」鈕倒車（停住後按一下 R 才會倒車；踩住煞車條不會自動排入 R）。也支援遊戲手把（左搖桿轉向、RT 油門、LT 煞車、X 換檔、Y SNOW）。</p>
         </section>
         <section class="panel">
@@ -357,7 +357,7 @@ details.panel summary{list-style-position:inside}
             <li><b>過夜停車</b>：選平地、排 P 檔；寒冷地通常不拉手煞車（會凍住），電子手煞車問店員怎麼關，坡道上不要這樣停；雨刷立起來。</li>
             <li><b>車距</b>：拉到夏天的 3 倍以上（約 6 秒），至少 4 秒；雪路不開定速巡航。</li>
             <li><b>證件</b>：台灣駕照正本＋日文譯本＋護照，三樣都要帶在身上（日本不承認台灣的國際駕照）。日文譯本向監理單位或 JAF 申請，自入境起 1 年有效。</li>
-            <li><b>雪胎＋4WD</b>：訂車時就指定。長野縣規定積雪、結冰路面必須有防滑措施，違反最高罰金 5 萬日圓。看到「チェーン規制」時雪胎也要加雪鏈，問租車公司有沒有附雪鏈。</li>
+            <li><b>雪胎＋四驅</b>：訂車時就指定。長野縣規定積雪、結冰路面必須有防滑措施，違反最高罰金 5 萬日圓。看到「チェーン規制」時雪胎也要加雪鏈，問租車公司有沒有附雪鏈。</li>
             <li><b>出事先報警</b>：再小的擦撞都要打 110，有人受傷打 119，再打給租車公司。沒有警察的事故證明，保險可能不賠。拋錨或卡雪：租車公司道路救援或 JAF #8139。</li>
             <li><b>帶小孩</b>：未滿 6 歲必須用兒童座椅，訂車時就預約、數量要夠。車上備毛毯、暖暖包、水和零食，油量保持半箱以上；高速公路每 1.5～2 小時進 SA／PA 休息。</li>
           </ul>
@@ -435,7 +435,7 @@ function gSanSettings(D0){for(const k in GSET_ENUM){if(settings[k]==null)continu
 {const D0=Object.assign({},settings);const s=gLoadKey('snowdojo.settings');if(gIsObj(s))for(const k of Object.keys(s)){if(k==='__proto__'||k==='constructor'||k==='prototype')continue;settings[k]=s[k];}
  try{gSanSettings(D0);}catch(e){}}
 {const b=gLoadKey('snowdojo.best');if(b!=null&&!gIsObj(b)){GLOAD.bad.push('snowdojo.best');try{localStorage.setItem('snowdojo.best.bad',localStorage.getItem('snowdojo.best'));}catch(_){}}best=gSanBest(b);}
-const CAR_DESC={yaris:'小型休旅：日本租車最常見的車型之一，好開好停。',prius:'油電轎車：重心低，有 B 檔，過彎比休旅穩一點。',sienta:'小型 MPV（7 人）：車身高、重心較高，彎道別太快。',alphard:'大型豪華 MPV：多人出遊常見，重 2.1 噸、重心高，煞車距離和彎道、下坡更要小心。'};
+const CAR_DESC={yaris:'小型休旅：日本租車最常見的車型之一，好開好停。',prius:'油電轎車：重心低，有 B 檔，過彎比休旅穩一點。',sienta:'小型保母車（7 人）：車身高、重心較高，彎道別太快。',alphard:'大型豪華保母車：多人出遊常見，重 2.1 噸、重心高，煞車距離和彎道、下坡更要小心。'};
 if(!CAR_DESC[settings.car])settings.car='yaris';
 function persist(){try{localStorage.setItem('snowdojo.settings',JSON.stringify(settings));localStorage.setItem('snowdojo.best',JSON.stringify(best));}catch(e){__elog(e,'persist');try{gSaveFail();}catch(_){}}}
 
@@ -464,11 +464,11 @@ const LEVELS=[
  startS:6,startU:0,finishS:85,timeLimit:50,
  signs:[{s:40,sym:'slip',plate:'スリップ注意',say:'路標「スリップ注意」：小心打滑'}],
  scene:'飯店停車場出口接到微上坡，起步這一段被車輪壓成了薄冰。',
- tips:['油門慢慢加：按住 Shift+↑ 是輕踩 30%，手機把油門條踩在下面三分之一。','儀表「空轉」亮了就鬆油門，等輪胎重新抓地再輕踩。','SNOW 模式（按 N）會壓低扭力，起步更穩。','真的上坡時，不要在坡中間停車，在坡底就保持一點速度上去。'],
+ tips:['油門慢慢加：按住 Shift+↑ 是輕踩 30%，手機把油門條踩在下面三分之一。','儀表「空轉」亮了就鬆油門，等輪胎重新抓地再輕踩。','雪地模式（按 N）會壓低扭力，起步更穩。','真的上坡時，不要在坡中間停車，在坡底就保持一點速度上去。'],
  goal:'開到 85 公尺處。輪胎空轉加 TRC 介入 2 秒以內是 A、8 秒以內是 B。',
  evaluate(st){const sp=st.spinT+st.trcT;const g=sp<2?'A':sp<8?'B':'C';
-  return{grade:g,title:g==='A'?'穩穩起步':'起步成功，但油門太深',stats:[['空轉',st.spinT.toFixed(1)+' 秒'],['TRC 介入',st.trcT.toFixed(1)+' 秒'],['用時',st.t.toFixed(1)+' 秒'],['SNOW 模式',st.snowUsed?'有用':'沒用']],
-  lines:[sp<2?'油門控制得好，輪胎幾乎沒空轉。':'空轉加 TRC 介入共 '+sp.toFixed(1)+' 秒。'+(st.trcT>st.spinT?'TRC（循跡控制）一直在幫你壓扭力，代表油門踩太深；沒有 TRC 的車這時就是原地空轉。':'空轉時輪胎只剩一部分抓地力，坡上還會往後滑，油門要更輕。'),st.snowUsed?'有開 SNOW 模式，起步扭力比較柔。':'下次試試按 N 開 SNOW 模式，或用 Shift+↑ 輕踩。','實際上路：真的打滑起步不了，可以短暫關 TRC 讓輪胎輕微空轉、前後來回晃動脫困，脫困後馬上重新打開。']};}},
+  return{grade:g,title:g==='A'?'穩穩起步':'起步成功，但油門太深',stats:[['空轉',st.spinT.toFixed(1)+' 秒'],['TRC 介入',st.trcT.toFixed(1)+' 秒'],['用時',st.t.toFixed(1)+' 秒'],['雪地模式',st.snowUsed?'有用':'沒用']],
+  lines:[sp<2?'油門控制得好，輪胎幾乎沒空轉。':'空轉加 TRC 介入共 '+sp.toFixed(1)+' 秒。'+(st.trcT>st.spinT?'TRC（循跡控制）一直在幫你壓扭力，代表油門踩太深；沒有 TRC 的車這時就是原地空轉。':'空轉時輪胎只剩一部分抓地力，坡上還會往後滑，油門要更輕。'),st.snowUsed?'有開雪地模式，起步扭力比較柔。':'下次試試按 N 開雪地模式，或用 Shift+↑ 輕踩。','實際上路：真的打滑起步不了，可以短暫關 TRC 讓輪胎輕微空轉、前後來回晃動脫困，脫困後馬上重新打開。']};}},
 
 {key:'abs',name:'ABS 緊急煞車',tag:'02 · 煞車',short:'壓雪路時速 50，鹿突然衝出來。',
  segs:[{len:440}],surf:()=> 'snow',grade:()=>0,startS:10,startU:50/KMH,hold:{kmh:50,until:124},finishS:9999,timeLimit:60,
@@ -595,7 +595,7 @@ const LEVELS=[
  grade:s=>(s>=820&&s<1000)?-0.06:(s>=1450&&s<1600)?0.05:0,
  startS:8,startU:0,finishS:1880,timeLimit:0,free:true,crossing:330,
  signs:[{s:250,sym:'slip',plate:'交差点 凍結注意',say:'前方路口鏡面冰'},{s:600,sym:'slip',plate:'凍結注意',say:'凍結注意：前方可能有黑冰'},{s:790,sym:'down',plate:'下り坂 6%',say:'下坡：換 B 檔'},{s:1280,sym:'slip',plate:'スリップ注意',say:'前方結冰'}],
- scene:'乾燥柏油 → 壓雪 → 路口鏡面冰 → 濕路 → 黑冰 → 6% 下坡 → 新雪 → 結冰 → 上坡。可以試試不同輪胎、FF 和 4WD、關掉 ABS 的差別。',
+ scene:'乾燥柏油 → 壓雪 → 路口鏡面冰 → 濕路 → 黑冰 → 6% 下坡 → 新雪 → 結冰 → 上坡。可以試試不同輪胎、前驅和四驅、關掉防鎖死（ABS）的差別。',
  tips:['每換一種路面，先輕踩一下煞車感受抓地力（後方沒車時）。','HUD 下方會顯示目前路面和摩擦係數。','回選單可以切換夏季胎，感受差多少。','撞進雪堆出不來：停住後按 V（手機按「R」鈕）排 R 檔慢慢倒車；退不出來就前後輕輕來回晃（V 切換 D／R、油門輕踩），一直重踩只會越陷越深。'],
  goal:'自由駕駛到終點。',
  evaluate(st){return{grade:'—',title:'練習結束',stats:[['最高時速',st.maxKmh.toFixed(0)],['空轉',st.spinT.toFixed(1)+' 秒'],['ABS 作動',st.absT.toFixed(1)+' 秒'],['側滑',st.slideT.toFixed(1)+' 秒']],lines:['可以回選單換成夏季胎或 FF 再跑一次，比較差別。']};}},
@@ -648,7 +648,7 @@ const ENDLESS={key:'endless',name:'無限雪路',tag:'10 · 無限',short:'每�
   lines.push(acc===0?'沒有發生事故，很好。':'發生 '+acc+' 次事故。'+(st.accWhy&&st.accWhy.length?'原因：'+st.accWhy.slice(0,3).join('、')+'。':'')+'雪地出事多半是「速度太快、車距太近」，先慢下來就能避免大部分。');
   lines.push((st.closeT||0)>3?'跟前車太近共 '+(st.closeT).toFixed(0)+' 秒。雪地至少 4 秒車距：前車過路標後數到 4。':'車距保持得不錯。');
   if(st.absT>2)lines.push('ABS 作動 '+st.absT.toFixed(1)+' 秒，代表有幾次煞得很急。提早看路標、提早鬆油門，就不用急煞。');
-  if(g==='A')lines.push('可以回選單換成大型豪華 MPV 或夏季胎再挑戰一次。');else if(km>=0.5&&g!=='A')lines.push('想拿 A：零事故開滿 3 公里。');
+  if(g==='A')lines.push('可以回選單換成大型豪華保母車 或夏季胎再挑戰一次。');else if(km>=0.5&&g!=='A')lines.push('想拿 A：零事故開滿 3 公里。');
   return{grade:g,title:'無限雪路成績',stats:[['總里程',km.toFixed(2)+' km'],['平均時速',avg.toFixed(0)+' km/h'],['事故次數',acc+' 次'],['ABS 作動',(st.absT||0).toFixed(1)+' 秒'],['車距過近',(st.closeT||0).toFixed(1)+' 秒'],['最高時速',(st.maxKmh||0).toFixed(0)]],lines};}};
 ENDLESS.regen(20261014);
 LEVELS.push(ENDLESS);
@@ -674,7 +674,7 @@ const PAD={key:'pad',name:'打滑練習場',tag:'練習場',cardN:'P',short:'北
   if(brkN)lines.push('滑動中踩煞車 '+brkN+' 次。後輪滑的時候踩煞車，後輪會更沒抓地力，要忍住。');
   if(st.avN)lines.push('緊急閃避 '+st.avN+' 次，成功 '+st.avOK+' 次。'+(st.avOK<st.avN?'記得：踩死煞車讓 ABS 作動，方向盤只要小幅帶。':''));
   if(st.wallN)lines.push('撞到雪牆或停著的車 '+st.wallN+' 次。真實道路上那就是一次事故。');
-  if(g==='A')lines.push('可以換成大型豪華 MPV 再練一次：車重、重心高，車尾滑出去更難拉回來。');
+  if(g==='A')lines.push('可以換成大型豪華保母車 再練一次：車重、重心高，車尾滑出去更難拉回來。');
   return{grade:g,title:'打滑練習場成績',stats:[['甩尾次數',n+' 次'],['成功率',n?Math.round(rate*100)+'%':'—'],['平均反打反應',avg!=null?avg.toFixed(2)+' 秒':'—'],['滑動中踩煞車',brkN+' 次'],['緊急閃避',st.avN?st.avOK+'／'+st.avN:'—'],['撞牆',(st.wallN||0)+' 次']],lines};}};
 LEVELS.push(PAD);
 
@@ -2694,8 +2694,8 @@ function failLines(kind){const lv=LEVELS[levelIdx];const base={
  crash:['車子衝出路面，撞進路邊雪壁。','雪地的極限速度比你想的低很多：先降速，彎裡和冰上不要做大動作。'],
  spin:['車子打轉了。','後輪滑出時：油門慢慢收、不踩煞車，方向盤朝路的方向小幅帶，車身回正後方向盤也要回正。'],
  hit:['撞上了。','雪地煞車距離：壓雪約是乾燥路的 2 倍，一般結冰約 5 倍，黑冰、鏡面冰 7～10 倍（JAF 時速 40 實測：壓雪 17.3 m、冰盤 78.5 m）。要更早煞車、保持更長車距。'],
- timeout:lv&&lv.key==='start'?(((stats.spinT||0)+(stats.trcT||0))>3?['時間到：輪胎一直空轉，車子爬不上去。','油門要更輕：鍵盤 Shift+↑ 是 30%，手機把油門條踩在下面三分之一；或開 SNOW 模式。']:['時間到：車子沒有爬上坡。','油門再多一點：SNOW 模式下踩到 30～50% 也不太會空轉，穩穩加上去。'])
-  :['時間到。','如果一直空轉起步不了，油門要更輕，或開 SNOW 模式。'],
+ timeout:lv&&lv.key==='start'?(((stats.spinT||0)+(stats.trcT||0))>3?['時間到：輪胎一直空轉，車子爬不上去。','油門要更輕：鍵盤 Shift+↑ 是 30%，手機把油門條踩在下面三分之一；或開雪地模式。']:['時間到：車子沒有爬上坡。','油門再多一點：雪地模式下踩到 30～50% 也不太會空轉，穩穩加上去。'])
+  :['時間到。','如果一直空轉起步不了，油門要更輕，或開雪地模式。'],
  stuck:['車子卡進路邊的雪堆，出不來了。','先排 R 慢慢倒車；退不出來就前後輕輕來回晃（V 切換 D／R、油門輕踩）。一直重踩輪子空轉只會越陷越深。實際遇到要開雙黃燈、下車確認排氣管沒被雪堵住，請 JAF 或租車公司救援。']}[kind];
  if(lv.key==='abs'&&kind==='hit'){base.push(settings.abs==='off'?'這次關掉了 ABS，輪胎鎖死後方向盤就沒用了。':'看到就要一腳踩死不放，反應慢 1 秒就多跑 14 公尺。');}
  if(lv.key==='bridge')base.push('黑冰橋：上橋前把速度降到 30 以下，橋上不煞車。');
@@ -5314,8 +5314,8 @@ const JUDGE_Q=[
   e:'沒插卡走 ETC 專用道，柵欄不會開，急煞或倒車很危險。取車時就借 ETC 卡並確認插好；雪天料金所前的路面也可能結冰，要提早減速。'},
  {q:'氣象廳對你明天要去的地方發布了「暴風雪警報」（ぼうふうせつけいほう）。早上要開車過去嗎？',o:['照原計畫出發，開慢一點就好','改期或改搭大眾運輸；等警報解除、查過道路資訊（通行止め、規制）再出發','改走高速公路，高速公路比較安全'],a:1,
   e:'「警報」比「注意報」嚴重，代表可能有重大災害：高速公路和國道都可能封閉（通行止め），白茫茫中動彈不得最危險。先查日本道路交通情報（JARTIC）、NEXCO 和氣象廳，能不出門就不出門。'},
- {q:'在租車公司取車時，雪地最需要確認哪一組？',o:['導航語言和 ETC 卡','雪胎（スタッドレス）、是不是 4WD、車上有沒有除雪刷和冰刮刀、雨刷狀況','音響、USB 充電孔'],a:1,
-  e:'雪胎是最基本的；4WD 幫起步和爬坡（但不會讓你停得比較快）。車上要有除雪刷／冰刮刀。有疑問就請店員說明，電子手煞車和雪地模式怎麼操作也一起問。'},
+ {q:'在租車公司取車時，雪地最需要確認哪一組？',o:['導航語言和 ETC 卡','雪胎（スタッドレス）、是不是四驅、車上有沒有除雪刷和冰刮刀、雨刷狀況','音響、USB 充電孔'],a:1,
+  e:'雪胎是最基本的；四驅幫起步和爬坡（但不會讓你停得比較快）。車上要有除雪刷／冰刮刀。有疑問就請店員說明，電子手煞車和雪地模式怎麼操作也一起問。'},
  {q:'開著開著遇到地吹雪，前方突然白茫茫一片看不到路。',o:['馬上在車道上停車，等雪停','降速、開頭燈（近光）和霧燈，盯著路邊的矢羽根，開到停車場或道の駅停下；停下來後開雙黃燈','開遠光燈加速衝出這一段'],a:1,
   e:'停在車道上很容易被後車追撞。行駛中開頭燈和霧燈讓別人看到你；開到安全的地方停下，再開雙黃燈告訴後車你停著。看不清楚時距離感會變差，前車其實比看起來近。遠光燈在雪中會反光，反而更看不清。'},
  {q:'大雪中停車等待，引擎發動開暖氣，車子周圍的雪越積越高。',o:['車窗關緊、繼續開暖氣睡一下','定時下車清掉排氣管周圍的雪；清不了就熄火，必要時把車窗稍微打開通風','切換成內循環比較暖'],a:1,
@@ -5502,7 +5502,7 @@ function gameRepAnnotate(){const B=GR.buf,A=[];if(B.length<2)return A;const t0=B
 /* overlay */
 function gameRepEl(){let el=$('gmRep');if(el)return el;el=gameEl('div','gm-rep',
  '<div class="gr-top"><div class="gr-bars"><span>油門</span><div class="bar gr-thr"><i></i></div><span>煞車</span><div class="bar gr-brk"><i></i></div><span>方向</span><div class="steerbar gr-st"><i></i></div></div>'+
- '<div class="gr-num"><b id="grSpd">0</b><small>km/h</small><span id="grBeta"></span><span class="gr-chips"><em id="grAbs">ABS</em><em id="grSlide">側滑</em><em id="grLock">鎖死</em></span></div><button class="hbtn gr-x" id="grClose">關閉重播 ✕</button></div>'+
+ '<div class="gr-num"><b id="grSpd">0</b><small>km/h</small><span id="grBeta"></span><span class="gr-chips"><em id="grAbs">防鎖死</em><em id="grSlide">側滑</em><em id="grLock">鎖死</em></span></div><button class="hbtn gr-x" id="grClose">關閉重播 ✕</button></div>'+
  '<div class="gr-note" id="grNote" hidden></div>'+
  '<div class="gr-bot"><div class="gr-anns" id="grAnns"></div><div class="gr-tlwrap"><canvas id="grTl" aria-label="時間軸：拖曳可以跳到任何時間"></canvas></div>'+
  '<div class="gr-ctl"><button class="hbtn gr-big" id="grPlay">❚❚ 暫停</button><button class="hbtn gr-big" id="grRate">0.5×</button>'+
@@ -5577,7 +5577,7 @@ function gameRepCam(dt){const c=sim;
  if(show){const o=new THREE.Vector3(c.x,c.y+1.6,c.z);ah.position.copy(o);ah.setDirection(new THREE.Vector3(Math.sin(c.psi),0,Math.cos(c.psi)));
   const vx=c.u*Math.sin(c.psi)+c.v*Math.cos(c.psi),vz=c.u*Math.cos(c.psi)-c.v*Math.sin(c.psi),sp=Math.hypot(vx,vz);av.position.copy(o);av.visible=sp>0.5;if(sp>0.5){av.setDirection(new THREE.Vector3(vx/sp,0,vz/sp));av.setLength(clamp(sp*0.45,2,9),1,0.6);}}}
 
-/* ===== [GAME] 教練幽靈車：另一份 sim 用 coachPolicy 平行開（同一個 physStep，暫時 swap 進全域 sim；不碰撞、不影響玩家） ===== */
+/* ===== [GAME] 教練示範車：另一份 sim 用 coachPolicy 平行開（同一個 physStep，暫時 swap 進全域 sim；不碰撞、不影響玩家） ===== */
 const GG={active:false,mode:'',c:null,stats:null,acc:0,noBrk:0,inSwap:false,objB:null,objR:null,type:'',mem:null,sv:{},crashed:false};
 function gameGhostAllowed(lv){return !!(lv&&!lv.pad&&!lv.endless&&!lv.quiz&&!lv.free)||!!(lv&&lv.route3);}
 function gameGhostObj(red){const type=settings.car;const k=red?'objR':'objB';if(GG[k]&&GG[k].userData.gType===type)return GG[k];
@@ -5608,7 +5608,7 @@ function gameGhostVisual(){if(!GG.active)return;
 function gameGhostHudEl(){let el=$('gmGhost');if(el)return el;el=gameEl('div','gm-ghost',null,$('hud'));el.id='gmGhost';el.hidden=true;return el;}
 function gameGhostHud(){if(!GG.active)return;const el=gameGhostHudEl();let t='';
  if(GG.mode==='coach'&&GG.c){const ds=GG.c.s-sim.s,dv=(sim.speed-GG.c.speed)*KMH;
-  t='<b>教練幽靈車</b>　'+(GG.crashed?'教練停下了':Math.abs(ds)<1.5?'和教練並排':ds>0?'教練領先 '+Math.round(ds)+' m':'你領先 '+Math.round(-ds)+' m')+
+  t='<b>教練示範車</b>　'+(GG.crashed?'教練停下了':Math.abs(ds)<1.5?'和教練並排':ds>0?'教練領先 '+Math.round(ds)+' m':'你領先 '+Math.round(-ds)+' m')+
    (Math.abs(dv)>=3?'　·　你比教練'+(dv>0?'快 ':'慢 ')+Math.round(Math.abs(dv))+' km/h':'');
   el.classList.toggle('fast',dv>=8&&ds>-5);}
  else if(GG.mode==='rec')t='<b style="color:#ff8a7a">紅色半透明＝你剛剛的開法</b>　教練開的是你的車';
@@ -6110,7 +6110,7 @@ function gameHideOwnOverlays(){for(const id of['gmBook','gmSigns']){const e=$(id
   if(lv&&lv.key==='rules')$('rsGuide').hidden=true;gameGhostStop();gameBell(false);
   const rb=gameRepBtn();rb.hidden=!(GR.buf.length>=10&&!(lv&&lv.quiz));gameGhostOptSync();return r;};}
 {const _om=openMenu;openMenu=function(){gameGhostStop();gameNpcHide();gameBell(false);for(const id of['gmBook','gmSigns']){const e=$(id);if(e)e.hidden=true;}const pb=$('gmPadRep');if(pb)pb.hidden=true;return _om();};}
-{const _ob=openBrief;openBrief=function(i){gameHideOwnOverlays();const r=_ob(i);const lv=LEVELS[i];const el=gameGhostOpt($('brief').querySelector('.sheet'),'gmGhostBrief','顯示教練幽靈車（半透明藍色，教練從起點同時出發、照規矩開，不會碰撞）',$('brGo').parentNode);
+{const _ob=openBrief;openBrief=function(i){gameHideOwnOverlays();const r=_ob(i);const lv=LEVELS[i];const el=gameGhostOpt($('brief').querySelector('.sheet'),'gmGhostBrief','顯示教練示範車（半透明藍色，教練從起點同時出發、照規矩開，不會碰撞）',$('brGo').parentNode);
   el.hidden=!gameGhostAllowed(lv)||!!lv.quiz;return r;};}
 {const _pr=padResolve;padResolve=function(st,ok,why){const t0=st&&st.cur?st.cur.t0:null;const r=_pr(st,ok,why);
   if(t0!=null&&!guide.quiet){GR.padFocus=t0-1.5;const b=gamePadRepBtn();b.hidden=false;clearTimeout(b._h);b._h=setTimeout(()=>{b.hidden=true;},12000);}return r;};}
@@ -6123,8 +6123,8 @@ function gameGhostOpt(sheet,id,label,before){let el=$(id);if(!el){el=gameEl('lab
   el.querySelector('input').addEventListener('change',e=>{settings.ghost=e.target.checked?'on':'off';persist();gameGhostOptSync();});}
  gameGhostOptSync();return el;}
 function gameGhostOptSync(){document.querySelectorAll('.gm-ghostopt input').forEach(i=>i.checked=settings.ghost==='on');}
-gameGhostOpt($('result').querySelector('.sheet'),'gmGhostRes','重練時顯示教練幽靈車；看示範時顯示你剛剛的路線（紅色）',$('rsGuide').nextSibling);
-gameGhostOpt($('demoEnd').querySelector('.sheet'),'gmGhostDe','練習時顯示教練幽靈車（半透明藍色，從同一點同時出發）',$('deTry').parentNode);
+gameGhostOpt($('result').querySelector('.sheet'),'gmGhostRes','重練時顯示教練示範車；看示範時顯示你剛剛的路線（紅色）',$('rsGuide').nextSibling);
+gameGhostOpt($('demoEnd').querySelector('.sheet'),'gmGhostDe','練習時顯示教練示範車（半透明藍色，從同一點同時出發）',$('deTry').parentNode);
 {const _rg=$('rsGuide');const sync=()=>{const g=$('gmGhostRes');if(g)g.hidden=_rg.hidden;};new MutationObserver(sync).observe(_rg,{attributes:true,attributeFilter:['hidden']});sync();}
 /* quiz: show a sign image when the question has one */
 function gameQuizImg(Q){let f=$('gqImg');if(!f){f=gameEl('figure','gq-img','<img alt="">',null);f.id='gqImg';const q=$('gqQ');q.parentNode.parentNode.insertBefore(f,q.parentNode.nextSibling);}
@@ -6198,7 +6198,7 @@ function gameM9Init(){if(M9.on||!$('app').classList.contains('touch-mode'))retur
  const tb=document.querySelector('#touch .touchbtns');if(tb)tb.classList.add('m9-hide');
  // one-line meter, warning lamps, portrait hint
  const sp=gameEl('div','m9-spd','<b id="m9v">0</b><small>km/h</small><i id="m9g">D</i><span id="m9s">—</span><em id="m9snow">雪地</em>',hud);sp.id='m9spd';
- const wn=gameEl('div','m9-warn','<span data-w="abs" class="blue">ABS</span><span data-w="vsc">防滑介入</span><span data-w="spin">空轉</span><span data-w="lock" class="red">鎖死</span><span data-w="slide" class="red">側滑</span>',hud);wn.id='m9warn';
+ const wn=gameEl('div','m9-warn','<span data-w="abs" class="blue">防鎖死</span><span data-w="vsc">防滑介入</span><span data-w="spin">空轉</span><span data-w="lock" class="red">鎖死</span><span data-w="slide" class="red">側滑</span>',hud);wn.id='m9warn';
  const rt=gameEl('div','m9-rot','建議把手機橫放：路看得比較遠，兩手各管一邊',hud);rt.id='m9rot';rt.hidden=true;
  const ws=document.querySelector('#wheelpad span');if(ws)ws.textContent='左右拖＝方向盤';
  for(const p of document.querySelectorAll('#touch .pedal span'))p.classList.add('m9-plabel');
@@ -6362,18 +6362,18 @@ gameCss(
 
 /* ===== [GAME] v10 更多日本租車常見車款（物理參數＋驅動型式）＋選車卡片 ===== */
 const GCARS={
- kei:     {n:'輕自動車（黃牌）',seats:4,lay:'ff',d:'FF／4WD',m:920,Iz:1300,a:1.20,b:1.32,h:.68,Fmax:3000,P:43000,grp:[2],note:'黃牌輕自動車：最便宜、車很輕，雪地側風和煞車距離都要多留。'},
- aqua:    {n:'小型油電掀背',seats:5,lay:'ff',d:'FF／電動四驅',m:1130,Iz:1650,a:1.02,b:1.58,h:.53,Fmax:3900,P:85000,grp:[2],note:'兩人或小家庭：小型油電，省油好停；選電動四驅起步比較穩。'},
- fit:     {n:'小型掀背',seats:5,lay:'ff',d:'FF／4WD',m:1200,Iz:1700,a:1.00,b:1.53,h:.55,Fmax:4000,P:80000,grp:[2],note:'小家庭：小型掀背，車內空間大、好開。'},
- yaris:   {n:'小型休旅',seats:5,lay:'ff',d:'FF／電動四驅',grp:[2,'h'],note:'最常見的小休旅：好開好停，雪地租車常配電動四驅。'},
- prius:   {n:'油電轎車',seats:5,lay:'ff',d:'FF／電動四驅',grp:[2],note:'低重心油電轎車：有 B 檔，過彎穩，但底盤低、深雪容易卡。'},
- forester:{n:'常時四驅休旅',seats:5,lay:'awd',d:'AWD 常時四驅',m:1640,Iz:2700,a:1.10,b:1.57,h:.60,Fmax:5200,P:110000,grp:[2,'h'],note:'北海道租車常見：常時四驅起步穩、爬坡好，但一樣煞不短。'},
- freed:   {n:'小型 MPV（6–7 人）',seats:7,lay:'ff',d:'FF／4WD',m:1400,Iz:2200,a:1.10,b:1.64,h:.63,Fmax:4300,P:85000,grp:[5,'h'],note:'一家 5–6 人：小型 MPV，車高較高，彎道放慢。'},
- sienta:  {n:'小型 MPV（7 人）',seats:7,lay:'ff',d:'FF／電動四驅',grp:[5],note:'一家 5–7 人：小型 MPV，重心較高，彎道別太快。'},
- noah:    {n:'中型 MPV（7–8 人）',seats:8,lay:'ff',d:'FF／電動四驅',m:1620,Iz:2900,a:1.17,b:1.68,h:.68,Fmax:4800,P:103000,grp:[5,8,'h'],note:'多人出遊常見：8 人座、行李放得下；重心高，側風和彎道要慢。'},
- serena:  {n:'中型 MPV（8 人）',seats:8,lay:'ff',d:'FF／4WD',m:1700,Iz:3000,a:1.18,b:1.69,h:.68,Fmax:4900,P:110000,grp:[5,8,'h'],note:'8 人座 MPV：和 7–8 人的中型 MPV 同級，北海道多選 4WD。'},
- alphard: {n:'大型豪華 MPV',seats:7,lay:'ff',d:'FF／電動四驅',grp:[5,8],note:'大型保母車：重 2.1 噸、重心高，煞車距離和下坡都要更早準備。'},
- hiace:   {n:'10 人座廂型車',seats:10,lay:'fr',d:'FR 後驅／4WD',m:2200,Iz:4800,a:1.45,b:1.66,h:.80,Fmax:6200,P:110000,grp:[8],note:'10 人大團體：後驅（FR），雪地起步和下坡要特別小心，車尾容易滑；一定要選 4WD。'}};
+ kei:     {n:'輕自動車（黃牌）',seats:4,lay:'ff',d:'前驅／四驅',m:920,Iz:1300,a:1.20,b:1.32,h:.68,Fmax:3000,P:43000,grp:[2],note:'黃牌輕自動車：最便宜、車很輕，雪地側風和煞車距離都要多留。'},
+ aqua:    {n:'小型油電掀背',seats:5,lay:'ff',d:'前驅／電動四驅',m:1130,Iz:1650,a:1.02,b:1.58,h:.53,Fmax:3900,P:85000,grp:[2],note:'兩人或小家庭：小型油電，省油好停；選電動四驅起步比較穩。'},
+ fit:     {n:'小型掀背',seats:5,lay:'ff',d:'前驅／四驅',m:1200,Iz:1700,a:1.00,b:1.53,h:.55,Fmax:4000,P:80000,grp:[2],note:'小家庭：小型掀背，車內空間大、好開。'},
+ yaris:   {n:'小型休旅',seats:5,lay:'ff',d:'前驅／電動四驅',grp:[2,'h'],note:'最常見的小休旅：好開好停，雪地租車常配電動四驅。'},
+ prius:   {n:'油電轎車',seats:5,lay:'ff',d:'前驅／電動四驅',grp:[2],note:'低重心油電轎車：有 B 檔，過彎穩，但底盤低、深雪容易卡。'},
+ forester:{n:'常時四驅休旅',seats:5,lay:'awd',d:'常時四驅',m:1640,Iz:2700,a:1.10,b:1.57,h:.60,Fmax:5200,P:110000,grp:[2,'h'],note:'北海道租車常見：常時四驅起步穩、爬坡好，但一樣煞不短。'},
+ freed:   {n:'小型保母車（6–7 人）',seats:7,lay:'ff',d:'前驅／四驅',m:1400,Iz:2200,a:1.10,b:1.64,h:.63,Fmax:4300,P:85000,grp:[5,'h'],note:'一家 5–6 人：小型保母車，車高較高，彎道放慢。'},
+ sienta:  {n:'小型保母車（7 人）',seats:7,lay:'ff',d:'前驅／電動四驅',grp:[5],note:'一家 5–7 人：小型保母車，重心較高，彎道別太快。'},
+ noah:    {n:'中型保母車（7–8 人）',seats:8,lay:'ff',d:'前驅／電動四驅',m:1620,Iz:2900,a:1.17,b:1.68,h:.68,Fmax:4800,P:103000,grp:[5,8,'h'],note:'多人出遊常見：8 人座、行李放得下；重心高，側風和彎道要慢。'},
+ serena:  {n:'中型保母車（8 人）',seats:8,lay:'ff',d:'前驅／四驅',m:1700,Iz:3000,a:1.18,b:1.69,h:.68,Fmax:4900,P:110000,grp:[5,8,'h'],note:'8 人座保母車：和 7–8 人的中型保母車同級，北海道多選四驅。'},
+ alphard: {n:'大型豪華保母車',seats:7,lay:'ff',d:'前驅／電動四驅',grp:[5,8],note:'大型保母車：重 2.1 噸、重心高，煞車距離和下坡都要更早準備。'},
+ hiace:   {n:'10 人座廂型車',seats:10,lay:'fr',d:'後驅／四驅',m:2200,Iz:4800,a:1.45,b:1.66,h:.80,Fmax:6200,P:110000,grp:[8],note:'10 人大團體：後驅，雪地起步和下坡要特別小心，車尾容易滑；一定要選四驅。'}};
 for(const k in GCARS){const G=GCARS[k];if(G.m&&!CARS[k])CARS[k]={m:G.m,Iz:G.Iz,a:G.a,b:G.b,h:G.h,Fmax:G.Fmax,P:G.P};if(!CAR_DESC[k])CAR_DESC[k]=G.n+'：'+G.note;}
 Object.assign(TMASS,{aqua:1130,fit:1200,freed:1400,noah:1620,serena:1700,forester:1640,hiace:2200,kei:920});
 {const _ap=applyCar;applyCar=function(type){_ap(type);const G=GCARS[VEH.type];VEH.layout=G?G.lay:'ff';};}
@@ -6388,8 +6388,8 @@ function gameCarImg(k){return GCAR_IMG[k]||'';}
 function gameCarImgTag(cls){return '<img class="'+cls+'" alt="" aria-hidden="true" width="240" height="150" decoding="async" draggable="false">';}
 const GCAR_FILT=[['all','全部'],[2,'2–4 人'],[5,'5–7 人'],[8,'8 人以上'],['h','北海道']];
 function gameDriveLabel(){const G=GCARS[settings.car]||GCARS.yaris,seg=document.querySelector('[data-set="drive"]');if(!seg)return;const b4=seg.querySelector('[data-v="4wd"]'),b2=seg.querySelector('[data-v="ff"]');
- b4.textContent=G.lay==='awd'?'AWD 常時四驅':'4WD';b2.textContent=G.lay==='fr'?'2WD 後驅 FR':'2WD 前驅 FF';b2.hidden=G.lay==='awd';
- const p=seg.parentNode.querySelector('p');if(p){if(!p.dataset.base)p.dataset.base=p.textContent;p.textContent=G.lay==='fr'?'後驅（FR）在雪地起步時後輪容易空轉，鬆油門或下坡時車尾容易滑出——建議選 4WD。':G.lay==='awd'?'這台只有常時四驅（前後約 60:40 起、依路況自動分配）：起步、爬坡穩，但煞車距離一樣長。':p.dataset.base;}}
+ b4.textContent=G.lay==='awd'?'常時四驅':'四驅（4WD）';b2.textContent=G.lay==='fr'?'後驅（2WD）':'前驅（2WD）';b2.hidden=G.lay==='awd';
+ const p=seg.parentNode.querySelector('p');if(p){if(!p.dataset.base)p.dataset.base=p.textContent;p.textContent=G.lay==='fr'?'後驅在雪地起步時後輪容易空轉，鬆油門或下坡時車尾容易滑出——建議選四驅。':G.lay==='awd'?'這台只有常時四驅（前後約 60:40 起、依路況自動分配）：起步、爬坡穩，但煞車距離一樣長。':p.dataset.base;}}
 // 選車卡片格（依人數篩選＋12 種車）：設定頁（#gmCars）和選車視窗（#gmCarPick）共用
 function gameCarGrid(id){const w=gameEl('div','gm-cars','<div class="gm-cfilt" role="group" aria-label="依人數推薦">'+GCAR_FILT.map(([v,t],i)=>'<button type="button" data-f="'+v+'" aria-pressed="'+(i===0)+'">'+t+'</button>').join('')+'</div><div class="gm-cgrid" role="radiogroup" aria-label="車款"></div>',null);if(id)w.id=id;
  const grid=w.querySelector('.gm-cgrid');
@@ -6406,7 +6406,7 @@ function gameCarsSync(){for(const c of document.querySelectorAll('.gm-cgrid>.gm-
  const seg=document.querySelector('[data-set="car"]');if(seg)seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.car)));
  if($('carDesc'))$('carDesc').textContent=CAR_DESC[settings.car]||'';gameDriveLabel();try{gameMyCarSync();}catch(e){__elog(e,'mycar sync');}}
 function gameSelectCar(k){if(!CARS[k])return;settings.car=k;persist();ensurePlayerCar();if(state==='menu'||state==='brief'){resetSim();cam.init=false;}if(state==='brief')gameBriefFrNote();gameCarsSync();}
-const GFR_NOTE='你選的是後驅（FR）的 10 人座廂型車 2WD：雪地起步油門要更輕，下坡、彎中鬆油門時車尾容易滑出。';
+const GFR_NOTE='你選的是後驅、兩驅的 10 人座廂型車：雪地起步油門要更輕，下坡、彎中鬆油門時車尾容易滑出。';
 // 簡報頁的後驅提醒：換車後重算（先拿掉舊的再視需要加上）
 function gameBriefFrNote(){const n=$('brNote');if(!n)return;let t=gameTxt(n).split('　'+GFR_NOTE).join('').split(GFR_NOTE).join('').replace(/^　+/,'');
  if(VEH.layout==='fr'&&settings.drive!=='4wd')t=(t?t+'　':'')+GFR_NOTE;if(gameTxt(n)!==t)n.textContent=t;}
@@ -6445,7 +6445,7 @@ function gameMyCarSync(){const G=GCARS[settings.car]||GCARS.yaris;
  for(const c of document.querySelectorAll('.gm-mycar')){const set=(q,t)=>{const e=c.querySelector(q);if(e&&gameTxt(e)!==t)e.textContent=t;};
   const im=c.querySelector('.gm-mc-img'),src=gameCarImg(GCARS[settings.car]?settings.car:'yaris');if(im&&im.getAttribute('src')!==src){if(src)im.src=src;else im.removeAttribute('src');}im&&(im.hidden=!src);
   set('.gm-mc-n',G.n);set('.gm-mc-m',G.seats+' 人座 · '+G.d);set('.gm-mc-note',G.note);
-  set('.gm-mc-s',(settings.tires==='stud'?'雪胎':'夏季胎')+' · '+(settings.drive==='4wd'?(G.lay==='awd'?'AWD':'4WD'):'2WD')+' · '+(settings.abs==='on'?'ABS 開':'ABS 關'));}
+  set('.gm-mc-s',(settings.tires==='stud'?'雪胎':'夏季胎')+' · '+(settings.drive==='4wd'?(G.lay==='awd'?'常時四驅':'四驅'):'兩驅')+' · '+(settings.abs==='on'?'防鎖死開':'防鎖死關'));}
  const ch=$('gmBrCar');if(ch){const n=ch.querySelector('b');if(n&&gameTxt(n)!==G.n)n.textContent=G.n;
   const im=ch.querySelector('.gm-br-img'),src=gameCarImg(GCARS[settings.car]?settings.car:'yaris');if(im&&im.getAttribute('src')!==src){if(src)im.src=src;else im.removeAttribute('src');}im&&(im.hidden=!src);}}
 // 簡報頁「這關開：○○（換車）」
@@ -6594,7 +6594,7 @@ function gameFollowCoach(f){const c=sim;if(!L||L.pad)return;let vA=1e9,why='',lf
 {const _ga=guideAllowed;guideAllowed=function(){const lv=LEVELS[levelIdx];return _ga()||!!(lv&&lv.route3&&!tut);};}
 const GBRAKE40={kei:16.7,aqua:17.2,fit:17.4,yaris:17.5,prius:17.8,forester:18.2,freed:17.8,sienta:17.7,noah:18.2,serena:18.3,alphard:18.9,hiace:19.0};
 for(const lv of[KARUIZAWA,SAPPORO]){const _ev=lv.evaluate;lv.evaluate=function(st,l){const r=_ev.call(this,st,l);const me=GBRAKE40[settings.car]||17.5,st0=settings.tires==='stud';
- r.lines.push('同樣時速 40 在壓雪路踩死煞車：你這台'+(st0?'雪胎':'夏季胎')+'約 '+(st0?me:me*1.73).toFixed(0)+' m；換'+(st0?'夏季胎':'雪胎')+'約 '+(st0?me*1.73:me).toFixed(0)+' m；大型豪華 MPV 雪胎約 '+GBRAKE40.alphard.toFixed(0)+' m。結冰路面再多好幾倍。');return r;};}
+ r.lines.push('同樣時速 40 在壓雪路踩死煞車：你這台'+(st0?'雪胎':'夏季胎')+'約 '+(st0?me:me*1.73).toFixed(0)+' m；換'+(st0?'夏季胎':'雪胎')+'約 '+(st0?me*1.73:me).toFixed(0)+' m；大型豪華保母車 雪胎約 '+GBRAKE40.alphard.toFixed(0)+' m。結冰路面再多好幾倍。');return r;};}
 
 /* ===== [GAME] v11 效能：tier ≥2 關閉 PCF 陰影（直接關 renderer.shadowMap 與 sun.castShadow，並設 window.VIS_SHADOW_OK）；練習場三角錐 InstancedMesh；簡報頁閒置時預先編譯該關 ===== */
 function gameShadowTier(i){const on=i<2;window.VIS_SHADOW_OK=on;if(renderer.shadowMap.enabled===on)return;renderer.shadowMap.enabled=on;try{sun.castShadow=on;}catch(e){}
@@ -6915,7 +6915,7 @@ addEventListener('keydown',e=>{const el=$('gmConsent');if(!el||el.hidden)return;
  /* 375×667 等小螢幕直向：教練提示放在左欄標籤下方 */
  '@media (orientation:portrait){#app.touch-mode #hud:not(.pad) .coach{top:var(--gm-coach-top,170px);max-width:calc(100vw - 32px)}'+
  '#app.touch-mode .m9-rot{top:42%;bottom:auto}}';document.head.appendChild(st);}
-/* 直向：教練提示的位置跟著左欄（路線標籤、幽靈車列）實際高度走，不會疊在一起 */
+/* 直向：教練提示的位置跟著左欄（路線標籤、示範車列）實際高度走，不會疊在一起 */
 addEventListener('resize',()=>{if(typeof M9!=='undefined')M9.ctMeasT=0;});addEventListener('orientationchange',()=>{if(typeof M9!=='undefined')M9.ctMeasT=0;});
 {const _uh=updateHud;updateHud=function(now){const r=_uh(now);if(M9&&M9.on&&innerHeight>innerWidth&&(M9.ctL!==L||now-(M9.ctMeasT||0)>500)){M9.ctMeasT=now;M9.ctL=L;const l=$('m9left');if(l){const b=l.getBoundingClientRect().bottom;const v=Math.round(Math.max(150,b+8));if(v!==M9.coachTop){M9.coachTop=v;document.documentElement.style.setProperty('--gm-coach-top',v+'px');}}}return r;};}
 
@@ -7728,7 +7728,7 @@ gameCertRender=function(){const body=document.querySelector('#gmCert .gm-certbod
 // 首頁：兩張證書卡；題庫組留在「關卡」分頁最後，「圖鑑與題庫」分頁放捷徑
 {const _ms=gameMenuSync;gameMenuSync=function(){const r=_ms();try{const hx=$('gmHomeX');if(hx){const old=hx.querySelector('.gm-certcard');if(old){const wrap=gameEl('div','g19-certs',null,null);hx.insertBefore(wrap,old);old.remove();
      for(const k of['basic','snow']){const T=G19_CERT[k],u=gameCertUnlocked(k);const b=gameEl('button','gm-hcard gm-certcard'+(u.ok?' primary':''),'<small></small><b></b><span></span>',wrap);b.type='button';b.dataset.cert=k;
-      b.children[0].textContent='行前練習完成證明 · '+T.title+(u.ok?' · 已解鎖':'');b.children[1].textContent=u.ok?'領取練習完成證明':'還差 '+u.missing.length+' 關';b.children[2].textContent=u.ok?T.grp+'全部 A':T.grp+'全部拿 A 就能領取（非官方證照）';b.addEventListener('click',()=>gameCertOpen(k));}}}
+      b.children[0].textContent=(k==='snow'?'雪地證明':'基礎證明')+(u.ok?' · 已解鎖':'');b.children[1].textContent=u.ok?'領取練習完成證明':'還差 '+u.missing.length+' 關';b.children[2].textContent=u.ok?T.grp+'全部 A':T.grp+'全部拿 A 就能領取（非官方證照）';b.addEventListener('click',()=>gameCertOpen(k));}}}
    const q=document.querySelector('#gmQuizHost .gm-lvgrp[data-g="quiz"]'),lv=$('levels');if(q&&lv)lv.appendChild(q);
    const qh=$('gmQuizHost');if(qh){qh.textContent='';const s=gameEl('section','panel g19-qlinks',null,qh);s.innerHTML='<h2>題庫</h2><p class="fine">選擇題，每題選完馬上說明。成績也會顯示在「關卡」分頁。</p><div class="g19-qbtns"></div>';
     for(const k of G19_ORDER.quiz){const l=LEVELS.find(x=>x.key===k);if(!l)continue;const b=gameEl('button','btn',null,s.children[2]);b.append(l.name);if(best[k])b.append(I18N.on?' ('+best[k]+')':'（'+best[k]+'）');b.type='button';b.addEventListener('click',()=>openBrief(LEVELS.indexOf(l)));}}}catch(e){__elog(e,'g19MenuSync');}return r;};}
@@ -7879,7 +7879,7 @@ function gSaveFail(){if(G21.saveWarned)return;G21.saveWarned=true;
  const el=document.createElement('div');el.id='gmSaveWarn';el.setAttribute('role','alert');el.textContent='進度無法儲存，請檢查手機儲存空間（這次的成績可能不會留下來）。';
  el.style.cssText='position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translateX(-50%);z-index:80;max-width:min(92vw,520px);padding:10px 16px;border-radius:10px;background:rgba(150,40,30,.94);color:#fff;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35);pointer-events:none';
  (document.getElementById('app')||document.body).appendChild(el);setTimeout(()=>{el.style.transition='opacity .6s';el.style.opacity='0';setTimeout(()=>el.remove(),700);},6000);}
-// ---- C2 SNOW 模式油門曲線：30% 以內約 2/3（30% → 20%，爬得上 4% 雪坡），之後每多 1% 只加 0.5%（深踩也不容易空轉） ----
+// ---- C2 雪地模式油門曲線：30% 以內約 2/3（30% → 20%，爬得上 4% 雪坡），之後每多 1% 只加 0.5%（深踩也不容易空轉） ----
 function gSnowPedal(t){t=+t||0;const f=window.__snowPedal;if(typeof f==='function')return f(t);return t<=0.3?t*0.833:0.25+(t-0.3)*0.35;}
 // ---- B4 WebGL context 遺失 5 秒沒恢復 → 顯示「重新啟動」 ----
 canvas.addEventListener('webglcontextlost',()=>{clearTimeout(G21.lostT);G21.lostT=setTimeout(()=>{const P=window.__perf;if(!P||!P.lost)return;const el=document.getElementById('perfLost');if(!el)return;
@@ -7938,7 +7938,7 @@ const G21_QO={
   ['減速看一下，沒車就直接開過去','停止線前完全停住，左右確認再走','按喇叭提醒左右來車，然後直接過'],
   ['走紫色 ETC 車道，柵欄會自己打開','向租車公司借 ETC 卡；沒卡走一般車道','隨便選一條都可以，過路費事後再補繳'],
   ['照原計畫出發，開慢一點就好','改期或改搭大眾運輸，等警報解除','改走高速公路，高速公路比較安全'],
-  ['導航的語言設定和 ETC 卡','雪胎、4WD、除雪刷和冰刮刀','音響、USB 充電孔和杯架'],
+  ['導航的語言設定和 ETC 卡','雪胎、四驅、除雪刷和冰刮刀','音響、USB 充電孔和杯架'],
   ['馬上在車道上停車、熄火，等雪停了再走','降速開燈，盯矢羽根，開到停車場停','開遠光燈，加速衝出這一段'],
   ['車窗關緊、繼續開暖氣在車上睡一下','定時清掉排氣管周圍的雪，不行就熄火','切換成內循環，車內比較暖'],
   ['提一桶熱水潑在擋風玻璃上，馬上就融化','開除霜，用除雪刷清掉車窗、車頂、車燈','只把駕駛座前面刮出一小塊就出發'],
@@ -7997,7 +7997,7 @@ const G21_DRY_T='這是簡化模型：真實路況（雨天濕路、積水、落
 const G21_KB=[[/停住後按 V（手機按「R」鈕）/g,'停住後按「R」鈕'],[/撞進雪堆出不來：停住後按 V（手機按「R」鈕）排 R 檔慢慢倒車/g,'撞進雪堆出不來：停住後按「R」鈕排倒車檔，輕推油門慢慢倒車'],[/停住按住 ↓ 排 R 檔/g,'停住後按「R」鈕排倒車檔'],
  [/（V 切換 D／R、油門輕踩/g,'（用「R」鈕切換 D／R、油門輕推'],[/退完停住再按 ↑ 就回 D/g,'退完停住再按「R」鈕回 D'],[/按 ↑ 慢慢往後退/g,'踩油門慢慢往後退'],
  [/按住 Shift\+↑ 是輕踩 30%，手機把油門條踩在下面三分之一/g,'油門條踩在下面三分之一（約 30%）'],[/鍵盤 Shift\+↑ 是 30%，手機把油門條踩在下面三分之一/g,'油門條踩在下面三分之一（約 30%）'],
- [/或用 Shift\+↑ 輕踩/g,'或把油門條踩在下面三分之一'],[/Shift\+↑/g,'輕踩油門'],[/SNOW 模式（按 N）/g,'雪地模式（右側「雪地模式」鈕）'],[/按 N 開 SNOW 模式/g,'按右側「雪地模式」鈕'],
+ [/或用 Shift\+↑ 輕踩/g,'或把油門條踩在下面三分之一'],[/Shift\+↑/g,'輕踩油門'],[/雪地模式（按 N）/g,'雪地模式（右側「雪地模式」鈕）'],[/按 N 開雪地模式/g,'按右側「雪地模式」鈕'],
  [/坡頂前先按 G 換到 B 檔/g,'坡頂前先按右側「D/B」鈕換到 B 檔'],[/按 G 換/g,'按「D/B」鈕換'],[/按 C 或「教練示範」/g,'按「教練示範」'],[/按 C 看教練示範/g,'按「教練示範」看一次'],[/按 C 再看一次/g,'按「教練示範」再看一次'],
  [/（也可以按 K 或「來一次」）/g,'（也可以按「來一次」）'],[/或按 K 讓教練/g,'或按「來一次」讓教練'],[/按 K 或「來一次」/g,'按「來一次」'],
  [/（按 L 或右側「燈」鈕）/g,'（右側「燈」鈕）'],[/（按 L 切換）/g,'（右側「燈」鈕）'],[/（按 L）/g,'（右側「燈」鈕）'],[/（按 F 切回車後視角）/g,'（按「視角」切回車後視角）'],
@@ -8591,7 +8591,7 @@ queueMicrotask(()=>{if(window.__dojo)window.__dojo.V21C=V21C;});
    適用：車流 TR（自由練習、無限雪路、路線）、一般駕駛關卡的 NPC（G19）、市區／山路大雪與熱門路線的 NPC（VIS／v19）、規則關右轉時的對向直行車（GN）。
    物理限制：煞車與側向加速度合計不超過 μ·g（NPC 所在路面；冬季用雪胎、其他季節用夏季胎）；閃避要有空間（不碰雪牆／護欄／路邊停車、不在分隔島路段）。
    反應時間 0.6–1.2 秒：每位駕駛固定（id＋事件序號雜湊），同樣輸入結果相同。撞不撞得到取決於距離、速度、路面。
-   教練示範、教練幽靈車、離線模擬（guide.quiet）都不會觸發。事件結束後回到原車道；撞上了就停在路肩開雙黃燈。 ===== */
+   教練示範、教練示範車、離線模擬（guide.quiet）都不會觸發。事件結束後回到原車道；撞上了就停在路肩開雙黃燈。 ===== */
 const G22={S:new Map(),n:0,ev:[],vp:0,lastT:-1,pts:null,on:true};
 function g22Hash(str){let h=2166136261>>>0;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}return h/4294967296;}
 function g22Reset(){G22.S.clear();G22.ev=[];G22.n=0;G22.lastT=-1;}
@@ -10514,7 +10514,7 @@ function ui23RepNav(){try{const el=$('gmRep');if(!el)return;const ctl=el.querySe
 /* [UI] v23 end */
 /* ===== [GAME] v24 iPhone 實測回饋：① 同向車看得到停在車道上的玩家（μ 內煞停、留車距，能超車就超）② 對向車不再過度緊張（真的侵入車道＋TTC 短才反應，閃避小而平順，喇叭少）
    ③ 護欄被高速撞到會斷（≥25 km/h 法向），車子穿過去、速度降低，記一次事故；window.__v24rail 給畫面層　④ 打滑練習場：打轉不重置、撞牆／卡住 12 秒才拉回安全位置，場地約 3 倍、更多冰面、繞圈與蛇行標線
-   ⑤ 每台車不同的引擎聲（輕自動車三缸、小型車／休旅四缸、油電、MPV、大型豪華 MPV V6、柴油廂型車、水平對臥） ===== */
+   ⑤ 每台車不同的引擎聲（輕自動車三缸、小型車／休旅四缸、油電、MPV、大型豪華保母車 V6、柴油廂型車、水平對臥） ===== */
 const G24={rear:[],rearN:0,guardN:0,otk:0,hornT:-99,said:{}};
 /* ---------- ① 同向車跟車防護：每幀在所有車流系統之後套用（TR 車流、一般駕駛 G19、路線／大雪 NPC） ----------
    看到前方車道上（含只壓到一部分）的玩家：先用舒適減速（≤2.5 m/s²、μ 內）接近並保留車距；距離不夠時用到 0.9·μ·g；停在後面約 3 m。
@@ -10798,7 +10798,7 @@ window.__v24pad={size:{w:2*PADX.hw,len:PADX.s1-PADX.s0,area:2*PADX.hw*(PADX.s1-P
 
 /* ---------- ⑤ 引擎聲：每台車一種聲音設定（仍是合成音，但音色不同） ----------
    kei3 三缸高轉、嗡嗡聲；hatch 小型車四缸；suv 休旅四缸；hybrid 油電：低速幾乎無聲（電動馬達高頻），引擎會自己啟動／熄火；
-   minivan 廂型 MPV；v6 大型豪華 MPV：低沉平順；diesel 柴油廂型車：怠速喀啦聲；boxer 水平對臥：不規則的低沉隆隆聲。大部分車是 CVT 式轉速。 */
+   minivan 廂型 MPV；v6 大型豪華保母車：低沉平順；diesel 柴油廂型車：怠速喀啦聲；boxer 水平對臥：不規則的低沉隆隆聲。大部分車是 CVT 式轉速。 */
 const G24_SND={
  kei3:  {cyl:3,rpmK:1.3,max:7200,idle:900,saw:.6,sin:.25,sub:.18,bright:1.45,drive:.55,lump:.06,lumpF:.5,clat:0,ev:0,a:.85,cvt:1},
  hatch: {cyl:4,rpmK:1.0,max:6200,idle:800,saw:.5,sin:.35,sub:.25,bright:1.1,drive:.2,lump:.03,lumpF:.5,clat:0,ev:0,a:.95,cvt:1},
@@ -12039,8 +12039,8 @@ const I18N_EN=Object.assign({
 "秒。":"s.",
 "TRC（循跡控制）一直在幫你壓扭力，代表油門踩太深；沒有 TRC 的車這時就是原地空轉。":"TRC (traction control) kept cutting power, which means too much gas. Without TRC, you'd just be spinning in place.",
 "空轉時輪胎只剩一部分抓地力，坡上還會往後滑，油門要更輕。":"Spinning tires keep only part of their grip, and on a hill you'll slide back. Go lighter on the gas.",
-"有開 SNOW 模式，起步扭力比較柔。":"SNOW mode was on, so torque came in softer at launch.",
-"下次試試按 N 開 SNOW 模式，或用 Shift+↑ 輕踩。":"Next time, press N for SNOW mode, or use Shift+↑ for light throttle.",
+"有開雪地模式，起步扭力比較柔。":"SNOW mode was on, so torque came in softer at launch.",
+"下次試試按 N 開雪地模式，或用 Shift+↑ 輕踩。":"Next time, press N for SNOW mode, or use Shift+↑ for light throttle.",
 "動物注意":"動物注意 (Animals crossing)",
 "鹿衝出來了！":"Deer ahead!",
 "你沒有踩煞車。":"You never braked.",
@@ -12164,7 +12164,7 @@ const I18N_EN=Object.assign({
 "車距保持得不錯。":"Good following distance.",
 "ABS 作動 {0} 秒，代表有幾次煞得很急。提早看路標、提早鬆油門，就不用急煞。":"ABS was active for {0} s, so you braked hard a few times. Read signs early and ease off the gas early, and you won't need to slam the brakes.",
 "秒，代表有幾次煞得很急。提早看路標、提早鬆油門，就不用急煞。":"s, so you braked hard a few times. Read signs early and ease off the gas early, and you won't need to slam the brakes.",
-"可以回選單換成大型豪華 MPV 或夏季胎再挑戰一次。":"Go back to the menu and try again with the large luxury MPV or summer tires.",
+"可以回選單換成大型豪華保母車 或夏季胎再挑戰一次。":"Go back to the menu and try again with the large luxury MPV or summer tires.",
 "想拿 A：零事故開滿 3 公里。":"For an A: drive 3 km with zero accidents.",
 "無限雪路成績":"Endless snow road results",
 "總里程":"Total distance",
@@ -12196,7 +12196,7 @@ const I18N_EN=Object.assign({
 "撞到雪牆或停著的車":"Hit a snowbank or parked car:",
 "撞到雪牆或停著的車 {0} 次。真實道路上那就是一次事故。":"Hit a snowbank or parked car {0} times. On a real road, that's an accident.",
 "次。真實道路上那就是一次事故。":"times. On a real road, that's an accident.",
-"可以換成大型豪華 MPV 再練一次：車重、重心高，車尾滑出去更難拉回來。":"Try again with the large luxury MPV: it's heavy with a high center of gravity, so a sliding tail is harder to catch.",
+"可以換成大型豪華保母車 再練一次：車重、重心高，車尾滑出去更難拉回來。":"Try again with the large luxury MPV: it's heavy with a high center of gravity, so a sliding tail is harder to catch.",
 "打滑練習場成績":"Skid pad results",
 "甩尾次數":"Slides",
 "成功率":"Success rate",
@@ -12610,7 +12610,7 @@ const I18N_EN=Object.assign({
 "撞擊：":"Impact: ",
 "這裡才踩煞車：比教練晚 {0} 秒（教練在 {1} 公尺前就開始煞）":"You braked only here: {0} s later than the coach (the coach started braking {1} m earlier)",
 "秒（教練在":" s (the coach started braking",
-"<b>教練幽靈車</b>　{0}":"<b>Coach ghost</b>　{0}",
+"<b>教練示範車</b>　{0}":"<b>Coach ghost</b>　{0}",
 "教練停下了":"Coach stopped",
 "和教練並排":"Even with the coach",
 "教練領先":"Coach ahead by",
@@ -12742,10 +12742,10 @@ const I18N_EN=Object.assign({
 "除雪車：保持 50 m 以上":"Snowplow: stay 50+ m back",
 "鹿：減速讓牠過":"Deer: slow down, let it cross",
 "同樣時速 40 在壓雪路踩死煞車：你這台":"Braking hard from 40 km/h on packed snow: your car on",
-"同樣時速 40 在壓雪路踩死煞車：你這台{0}約 {1} m；換{2}約 {3} m；大型豪華 MPV 雪胎約 {4} m。結冰路面再多好幾倍。":"Braking hard from 40 km/h on packed snow: your car on {0} stops in about {1} m; on {2}, about {3} m; a large luxury MPV on winter tires, about {4} m. Several times longer on ice.",
+"同樣時速 40 在壓雪路踩死煞車：你這台{0}約 {1} m；換{2}約 {3} m；大型豪華保母車 雪胎約 {4} m。結冰路面再多好幾倍。":"Braking hard from 40 km/h on packed snow: your car on {0} stops in about {1} m; on {2}, about {3} m; a large luxury MPV on winter tires, about {4} m. Several times longer on ice.",
 "約":", about",
 "m；換":"m; on",
-"m；大型豪華 MPV 雪胎約":"m; a large luxury MPV on winter tires, about",
+"m；大型豪華保母車 雪胎約":"m; a large luxury MPV on winter tires, about",
 "m。結冰路面再多好幾倍。":"m. Several times longer on ice.",
 "剛除雪的路：除雪車刮不掉冰":"Freshly plowed road: plows can't scrape off ice",
 "撒過鹽：先變雪泥，再慢慢融":"Salted: turns to slush first, then slowly melts",
@@ -13109,7 +13109,7 @@ const I18N_EN=Object.assign({
 "<b>過夜停車</b>：選平地、排 P 檔；寒冷地通常不拉手煞車（會凍住），電子手煞車問店員怎麼關，坡道上不要這樣停；雨刷立起來。":"<b>Parking overnight</b>: choose level ground and shift into P. In cold regions people usually don't set the parking brake (it can freeze); ask the staff how to switch off an electronic parking brake, and don't park this way on a slope. Stand the wipers up off the glass.",
 "<b>車距</b>：拉到夏天的 3 倍以上（約 6 秒），至少 4 秒；雪路不開定速巡航。":"<b>Following distance</b>: at least 3 times your summer gap (about 6 seconds), and never less than 4 seconds. Don't use cruise control on snowy roads.",
 "<b>證件</b>：台灣駕照正本＋日文譯本＋護照，三樣都要帶在身上（日本不承認台灣的國際駕照）。日文譯本向監理單位或 JAF 申請，自入境起 1 年有效。":"<b>Documents</b>: carry all three at all times: your original Taiwanese driver's license, its official Japanese translation, and your passport (Japan does not accept international driving permits issued in Taiwan). Get the Japanese translation from a Taiwan motor vehicle office or from JAF; it's valid for 1 year from your date of entry into Japan.",
-"<b>雪胎＋4WD</b>：訂車時就指定。長野縣規定積雪、結冰路面必須有防滑措施，違反最高罰金 5 萬日圓。看到「チェーン規制」時雪胎也要加雪鏈，問租車公司有沒有附雪鏈。":"<b>Winter tires + 4WD</b>: request them when you book. Nagano Prefecture requires anti-skid measures on snowy or icy roads, with a fine of up to ¥50,000 for violations. When you see 「チェーン規制 (Chains required)」, you must fit chains even with winter tires, so ask the rental company whether chains are included.",
+"<b>雪胎＋四驅</b>：訂車時就指定。長野縣規定積雪、結冰路面必須有防滑措施，違反最高罰金 5 萬日圓。看到「チェーン規制」時雪胎也要加雪鏈，問租車公司有沒有附雪鏈。":"<b>Winter tires + 4WD</b>: request them when you book. Nagano Prefecture requires anti-skid measures on snowy or icy roads, with a fine of up to ¥50,000 for violations. When you see 「チェーン規制 (Chains required)」, you must fit chains even with winter tires, so ask the rental company whether chains are included.",
 "<b>出事先報警</b>：再小的擦撞都要打 110，有人受傷打 119，再打給租車公司。沒有警察的事故證明，保險可能不賠。拋錨或卡雪：租車公司道路救援或 JAF #8139。":"<b>Call the police first after any accident</b>: call 110 for even the smallest scrape, 119 if anyone is hurt, then call the rental company. Without a police accident certificate, your insurance may not pay. Broken down or stuck in snow: call the rental company's roadside assistance or JAF (#8139).",
 "<b>帶小孩</b>：未滿 6 歲必須用兒童座椅，訂車時就預約、數量要夠。車上備毛毯、暖暖包、水和零食，油量保持半箱以上；高速公路每 1.5～2 小時進 SA／PA 休息。":"<b>Traveling with kids</b>: children under 6 must ride in a child seat; reserve enough of them when you book. Keep blankets, disposable hand warmers, water and snacks in the car, and keep the tank at least half full. On expressways, stop at an SA/PA every 1.5–2 hours.",
 "靠左與右駕":"Keep left & right-hand drive",
@@ -13584,7 +13584,7 @@ const I18N_EN=Object.assign({
 "輕煞":"Light brake",
 "方向盤":"Steering wheel",
 "D/B 檔":"D/B gear",
-"SNOW 模式":"SNOW mode",
+"雪地模式":"SNOW mode",
 "雙黃燈":"Hazard lights",
 "R 檔倒車":"R (reverse)",
 "重來":"Restart",
@@ -13601,19 +13601,19 @@ const I18N_EN=Object.assign({
 "車款":"Car type",
 "小型休旅":"Compact SUV",
 "油電轎車":"Hybrid sedan",
-"小型 MPV（7 人）":"Compact MPV (7 seats)",
-"大型豪華 MPV":"Large luxury MPV",
+"小型保母車（7 人）":"Compact MPV (7 seats)",
+"大型豪華保母車":"Large luxury MPV",
 "輪胎":"Tires",
 "雪胎":"Winter tires",
 "夏季胎":"Summer tires",
 "夏季胎在雪地煞車距離約多 70%（JAF 時速 40：17.3m → 29.9m）。":"On snow, summer tires take about 70% longer to stop (JAF, 40 km/h: 17.3 m → 29.9 m).",
 "驅動":"Drive",
 "前驅 FF":"Front-wheel drive (FF)",
-"4WD 只幫起步和爬坡，不會讓你停得比較快。":"4WD only helps you start and climb. It won't help you stop any sooner.",
+"四驅只幫起步和爬坡，不會讓你停得比較快。":"4WD only helps you start and climb. It won't help you stop any sooner.",
 "開":"On",
 "關（體驗鎖死）":"Off (feel the lock-up)",
 "現在的租車都有 ABS。關掉可以感受輪胎鎖死、方向盤失效。":"All rental cars today have ABS. Turn it off to feel the tires lock and the steering stop responding.",
-"VSC / TRC 車身穩定":"VSC / TRC stability control",
+"車身穩定（VSC／TRC）":"VSC / TRC stability control",
 "關":"Off",
 "日本自 2012 年起新車型、2014 年起所有新生產小客車強制配備（輕自動車較晚：新車型 2014 年、全部新車 2018 年）。它只能用好現有抓地力，車速太快一樣會滑出去。":"In Japan it has been mandatory on new car models since 2012 and on all newly built passenger cars since 2014 (later for kei cars: new models from 2014, all new cars from 2018). It can only make the most of the grip you have; if you're going too fast, you'll still slide off.",
 "操作":"Controls",
@@ -13631,7 +13631,7 @@ const I18N_EN=Object.assign({
 "：拉到夏天的 3 倍以上（約 6 秒），至少 4 秒；雪路不開定速巡航。":": At least 3 times your summer distance (about 6 seconds), never less than 4 seconds. Don't use cruise control on snowy roads.",
 "證件":"Documents",
 "：台灣駕照正本＋日文譯本＋護照，三樣都要帶在身上（日本不承認台灣的國際駕照）。日文譯本向監理單位或 JAF 申請，自入境起 1 年有效。":": Carry your original Taiwan driver's license, its Japanese translation, and your passport, all three at all times (Japan does not accept an International Driving Permit issued in Taiwan). Get the Japanese translation from a Taiwan motor vehicle office or JAF; it is valid for 1 year from your entry into Japan.",
-"雪胎＋4WD":"Winter tires + 4WD",
+"雪胎＋四驅":"Winter tires + 4WD",
 "：訂車時就指定。長野縣規定積雪、結冰路面必須有防滑措施，違反最高罰金 5 萬日圓。看到「チェーン規制」時雪胎也要加雪鏈，問租車公司有沒有附雪鏈。":": Request them when you book. Nagano Prefecture requires anti-skid measures on snowy or icy roads, with fines of up to ¥50,000 for violations. When you see 「チェーン規制」 (Chains required), you need chains even with winter tires; ask the rental company whether chains are included.",
 "出事先報警":"Call the police first",
 "：再小的擦撞都要打 110，有人受傷打 119，再打給租車公司。沒有警察的事故證明，保險可能不賠。拋錨或卡雪：租車公司道路救援或 JAF #8139。":": Call 110 for any collision, however minor; call 119 if anyone is hurt; then call the rental company. Without a police accident report, insurance may not pay. Breakdown or stuck in snow: use the rental company's roadside assistance or JAF #8139.",
@@ -13861,7 +13861,7 @@ const I18N_EN=Object.assign({
 "飯店停車場出口接到微上坡，起步這一段被車輪壓成了薄冰。":"The hotel parking lot exit leads onto a gentle uphill, and tires have packed the start into thin ice.",
 "油門慢慢加：按住 Shift+↑ 是輕踩 30%，手機把油門條踩在下面三分之一。":"Ease onto the throttle: hold Shift+↑ for a light 30%. On a phone, keep the throttle bar in the bottom third.",
 "儀表「空轉」亮了就鬆油門，等輪胎重新抓地再輕踩。":"When the \"Wheelspin\" light comes on, lift off the throttle. Wait for the tires to grip again, then press lightly.",
-"SNOW 模式（按 N）會壓低扭力，起步更穩。":"SNOW mode (press N) cuts torque so you pull away more smoothly.",
+"雪地模式（按 N）會壓低扭力，起步更穩。":"SNOW mode (press N) cuts torque so you pull away more smoothly.",
 "真的上坡時，不要在坡中間停車，在坡底就保持一點速度上去。":"On a real hill, don't stop halfway up. Carry a little speed from the bottom and keep going.",
 "開到 85 公尺處。輪胎空轉加 TRC 介入 2 秒以內是 A、8 秒以內是 B。":"Reach the 85 m mark. Wheelspin plus TRC intervention under 2 seconds is an A, under 8 seconds is a B.",
 "ABS 緊急煞車":"ABS emergency stop",
@@ -13939,7 +13939,7 @@ const I18N_EN=Object.assign({
 "凍結注意：前方可能有黑冰":"凍結注意 (Icy road): Possible black ice ahead",
 "下坡：換 B 檔":"Downhill: shift to B",
 "前方結冰":"Ice ahead",
-"乾燥柏油 → 壓雪 → 路口鏡面冰 → 濕路 → 黑冰 → 6% 下坡 → 新雪 → 結冰 → 上坡。可以試試不同輪胎、FF 和 4WD、關掉 ABS 的差別。":"Dry asphalt → packed snow → glare ice at an intersection → wet road → black ice → 6% downgrade → fresh snow → ice → uphill. Try different tires, FF vs. 4WD, and ABS off to feel the difference.",
+"乾燥柏油 → 壓雪 → 路口鏡面冰 → 濕路 → 黑冰 → 6% 下坡 → 新雪 → 結冰 → 上坡。可以試試不同輪胎、前驅和四驅、關掉防鎖死（ABS）的差別。":"Dry asphalt → packed snow → glare ice at an intersection → wet road → black ice → 6% downgrade → fresh snow → ice → uphill. Try different tires, FF vs. 4WD, and ABS off to feel the difference.",
 "每換一種路面，先輕踩一下煞車感受抓地力（後方沒車時）。":"Each time the surface changes, tap the brake lightly to feel the grip (when no one is behind you).",
 "HUD 下方會顯示目前路面和摩擦係數。":"The bottom of the HUD shows the current surface and its friction coefficient.",
 "回選單可以切換夏季胎，感受差多少。":"Back in the menu, you can switch to summer tires and feel how much worse it is.",
@@ -14163,12 +14163,12 @@ const I18N_EN=Object.assign({
 "最常見的小休旅：好開好停，雪地租車常配電動四驅。":"The most common small SUV: easy to drive and park. Snow-country rentals often come with electric AWD.",
 "低重心油電轎車：有 B 檔，過彎穩，但底盤低、深雪容易卡。":"Low-slung hybrid sedan: has B mode and corners steadily, but sits low and gets stuck easily in deep snow.",
 "北海道租車常見：常時四驅起步穩、爬坡好，但一樣煞不短。":"Common Hokkaido rental: full-time 4WD pulls away steadily and climbs well, but it still doesn't stop any shorter.",
-"一家 5–6 人：小型 MPV，車高較高，彎道放慢。":"Family of 5–6: a compact minivan that sits higher. Slow down in curves.",
-"一家 5–7 人：小型 MPV，重心較高，彎道別太快。":"Family of 5–7: a compact minivan with a higher center of gravity. Don't take curves too fast.",
+"一家 5–6 人：小型保母車，車高較高，彎道放慢。":"Family of 5–6: a compact minivan that sits higher. Slow down in curves.",
+"一家 5–7 人：小型保母車，重心較高，彎道別太快。":"Family of 5–7: a compact minivan with a higher center of gravity. Don't take curves too fast.",
 "多人出遊常見：8 人座、行李放得下；重心高，側風和彎道要慢。":"Common for groups: 8 seats with room for luggage. High center of gravity, so take crosswinds and curves slowly.",
-"8 人座 MPV：和 7–8 人的中型 MPV 同級，北海道多選 4WD。":"8-seat minivan: same class as midsize 7–8 seat minivans. In Hokkaido, most people choose 4WD.",
+"8 人座保母車：和 7–8 人的中型保母車同級，北海道多選四驅。":"8-seat minivan: same class as midsize 7–8 seat minivans. In Hokkaido, most people choose 4WD.",
 "大型保母車：重 2.1 噸、重心高，煞車距離和下坡都要更早準備。":"Large van: weighs 2.1 t with a high center of gravity. Plan ahead even earlier for braking and downhills.",
-"10 人大團體：後驅（FR），雪地起步和下坡要特別小心，車尾容易滑；一定要選 4WD。":"Big group of 10: rear-wheel drive (FR), so be extra careful pulling away and going downhill on snow; the rear slides easily. Always choose 4WD.",
+"10 人大團體：後驅，雪地起步和下坡要特別小心，車尾容易滑；一定要選四驅。":"Big group of 10: rear-wheel drive (FR), so be extra careful pulling away and going downhill on snow; the rear slides easily. Always choose 4WD.",
 "高速公路：匯入・ETC・休息區":"Expressway: merging, ETC, rest areas",
 "基礎 · 高速公路":"Basics · Expressway",
 "ETC 車道（時速 20 以下，柵欄沒開要停）、加速車道匯入、走左側車道、超車後回左、減速車道、進休息區（PA）停車。":"ETC lane (20 km/h or less, stop if the gate doesn't open), merging from the acceleration lane, keeping to the left lane, returning left after passing, the deceleration lane, and parking at a parking area (PA).",
@@ -14279,9 +14279,9 @@ const I18N_EN=Object.assign({
 "「警報」比「注意報」嚴重，代表可能有重大災害：高速公路和國道都可能封閉（通行止め），白茫茫中動彈不得最危險。先查日本道路交通情報（JARTIC）、NEXCO 和氣象廳，能不出門就不出門。":"A 「警報」 (warning) is more serious than a 「注意報」 (advisory) and means a major disaster is possible: expressways and national highways may close (通行止め), and getting stranded in a whiteout is the most dangerous outcome. Check JARTIC (Japan Road Traffic Information Center), NEXCO and the Meteorological Agency first, and stay put if you can.",
 "在租車公司取車時，雪地最需要確認哪一組？":"When picking up the rental car, which items matter most for snow?",
 "導航語言和 ETC 卡":"Navigation language and the ETC card",
-"雪胎（スタッドレス）、是不是 4WD、車上有沒有除雪刷和冰刮刀、雨刷狀況":"Winter tires (スタッドレス), 4WD or not, a snow brush and ice scraper, and the wipers",
+"雪胎（スタッドレス）、是不是四驅、車上有沒有除雪刷和冰刮刀、雨刷狀況":"Winter tires (スタッドレス), 4WD or not, a snow brush and ice scraper, and the wipers",
 "音響、USB 充電孔":"The sound system and USB charging ports",
-"雪胎是最基本的；4WD 幫起步和爬坡（但不會讓你停得比較快）。車上要有除雪刷／冰刮刀。有疑問就請店員說明，電子手煞車和雪地模式怎麼操作也一起問。":"Winter tires are the baseline; 4WD helps you start and climb hills (but won't help you stop any sooner). Make sure there's a snow brush/ice scraper in the car. If you're unsure, ask the staff, including how the electronic parking brake and snow mode work.",
+"雪胎是最基本的；四驅幫起步和爬坡（但不會讓你停得比較快）。車上要有除雪刷／冰刮刀。有疑問就請店員說明，電子手煞車和雪地模式怎麼操作也一起問。":"Winter tires are the baseline; 4WD helps you start and climb hills (but won't help you stop any sooner). Make sure there's a snow brush/ice scraper in the car. If you're unsure, ask the staff, including how the electronic parking brake and snow mode work.",
 "開著開著遇到地吹雪，前方突然白茫茫一片看不到路。":"While driving, you run into 地吹雪 (a ground blizzard), and suddenly everything ahead is white. You can't see the road.",
 "馬上在車道上停車，等雪停":"Stop right away in your lane and wait for the snow to stop",
 "降速、開頭燈（近光）和霧燈，盯著路邊的矢羽根，開到停車場或道の駅停下；停下來後開雙黃燈":"Slow down, use low beams and fog lights, follow the roadside 矢羽根 (arrow markers) to a lot or 道の駅 (roadside station); hazards on once stopped",
@@ -14518,15 +14518,15 @@ const I18N_EN=Object.assign({
 "台灣用紅線、黃線表示禁停；日本主要看「駐車禁止」「駐停車禁止」標誌，路緣的黃線也有意義：黃色實線＝駐停車禁止，黃色虛線＝駐車禁止。法律還直接規定很多地方不能停（路口、斑馬線前後 5 公尺、彎道、坡頂、隧道裡…）。旅遊時最保險的是停進停車場或投幣式停車場（コインパーキング）。":"Taiwan uses red and yellow curb lines for no-parking; Japan mainly uses 「駐車禁止」 (No Parking) and 「駐停車禁止」 (No Stopping or Parking) signs, but yellow curb lines matter too: solid yellow = no stopping or parking, dashed yellow = no parking. The law itself also bans parking in many places (intersections, within 5 m of crosswalks, curves, hilltops, tunnels…). When traveling, the safest choice is a parking lot or a コインパーキング (coin parking).",
 "<span class=\"chip\" id=\"cR\">R</span><span class=\"chip\" id=\"cD\">D</span><span class=\"chip\" id=\"cB\">B</span> <span class=\"chip\" id=\"cSnow\">雪地</span> <span class=\"chip lamp blue\" id=\"lAbs\">ABS</span> <span class=\"chip lamp\" id=\"lVsc\">防滑介入</span> <span class=\"chip lamp\" id=\"lSpin\">空轉</span> <span class=\"chip lamp red\" id=\"lLock\">鎖死</span> <span class=\"chip lamp red\" id=\"lSlide\">側滑</span>":"<span class=\"chip\" id=\"cR\">R</span><span class=\"chip\" id=\"cD\">D</span><span class=\"chip\" id=\"cB\">B</span> <span class=\"chip\" id=\"cSnow\">Snow</span> <span class=\"chip lamp blue\" id=\"lAbs\">ABS</span> <span class=\"chip lamp\" id=\"lVsc\">VSC</span> <span class=\"chip lamp\" id=\"lSpin\">Spin</span> <span class=\"chip lamp red\" id=\"lLock\">Lock</span> <span class=\"chip lamp red\" id=\"lSlide\">Slide</span>",
 "<span>路面 <b id=\"hSurf\">—</b></span><span class=\"num\" id=\"hMu\"></span>":"<span>Surface <b id=\"hSurf\">—</b></span><span class=\"num\" id=\"hMu\"></span>",
-"<kbd>↑</kbd> 油門 <kbd>Shift</kbd>+<kbd>↑</kbd> 輕踩<br> <kbd>↓</kbd> 煞車 <kbd>Shift</kbd>+<kbd>↓</kbd> 輕煞<br> <kbd>←</kbd><kbd>→</kbd> 方向盤 <kbd>G</kbd> D/B 檔<br> <kbd>N</kbd> SNOW 模式 <kbd>H</kbd> 雙黃燈<br> <kbd>V</kbd> R 檔倒車 <kbd>R</kbd> 重來 <kbd>Esc</kbd> 選單":"<kbd>↑</kbd> Gas <kbd>Shift</kbd>+<kbd>↑</kbd> Light gas<br> <kbd>↓</kbd> Brake <kbd>Shift</kbd>+<kbd>↓</kbd> Light brake<br> <kbd>←</kbd><kbd>→</kbd> Steer <kbd>G</kbd> D/B<br> <kbd>N</kbd> SNOW mode <kbd>H</kbd> Hazards<br> <kbd>V</kbd> Reverse (R) <kbd>R</kbd> Restart <kbd>Esc</kbd> Menu",
+"<kbd>↑</kbd> 油門 <kbd>Shift</kbd>+<kbd>↑</kbd> 輕踩<br> <kbd>↓</kbd> 煞車 <kbd>Shift</kbd>+<kbd>↓</kbd> 輕煞<br> <kbd>←</kbd><kbd>→</kbd> 方向盤 <kbd>G</kbd> D/B 檔<br> <kbd>N</kbd> 雪地模式 <kbd>H</kbd> 雙黃燈<br> <kbd>V</kbd> R 檔倒車 <kbd>R</kbd> 重來 <kbd>Esc</kbd> 選單":"<kbd>↑</kbd> Gas <kbd>Shift</kbd>+<kbd>↑</kbd> Light gas<br> <kbd>↓</kbd> Brake <kbd>Shift</kbd>+<kbd>↓</kbd> Light brake<br> <kbd>←</kbd><kbd>→</kbd> Steer <kbd>G</kbd> D/B<br> <kbd>N</kbd> SNOW mode <kbd>H</kbd> Hazards<br> <kbd>V</kbd> Reverse (R) <kbd>R</kbd> Restart <kbd>Esc</kbd> Menu",
 "<svg viewBox=\"0 0 100 100\" id=\"wheelsvg\" aria-hidden=\"true\"><circle cx=\"50\" cy=\"50\" r=\"42\" fill=\"none\" stroke=\"#eef3f7\" stroke-width=\"7\"/><circle cx=\"50\" cy=\"50\" r=\"9\" fill=\"#eef3f7\"/><path d=\"M8 50h33M59 50h33M50 59v33\" stroke=\"#eef3f7\" stroke-width=\"7\"/><rect x=\"46\" y=\"4\" width=\"8\" height=\"10\" fill=\"#ffd100\"/></svg> <span>左右拖曳＝方向盤</span>":"<svg viewBox=\"0 0 100 100\" id=\"wheelsvg\" aria-hidden=\"true\"><circle cx=\"50\" cy=\"50\" r=\"42\" fill=\"none\" stroke=\"#eef3f7\" stroke-width=\"7\"/><circle cx=\"50\" cy=\"50\" r=\"9\" fill=\"#eef3f7\"/><path d=\"M8 50h33M59 50h33M50 59v33\" stroke=\"#eef3f7\" stroke-width=\"7\"/><rect x=\"46\" y=\"4\" width=\"8\" height=\"10\" fill=\"#ffd100\"/></svg> <span>Drag left/right to steer</span>",
 "<i></i><em style=\"bottom:30%\">輕</em><em style=\"bottom:60%\">重</em><span>煞車</span>":"<i></i><em style=\"bottom:30%\">Light</em><em style=\"bottom:60%\">Hard</em><span>Brake</span>",
 "<i></i><em style=\"bottom:30%\">輕</em><em style=\"bottom:60%\">重</em><span>油門</span>":"<i></i><em style=\"bottom:30%\">Light</em><em style=\"bottom:60%\">Hard</em><span>Gas</span>",
 "日本自駕道場<span class=\"jp\">日本ドライブ 練習場</span>":"Japan Drive Dojo<span class=\"jp\">日本ドライブ 練習場</span>",
 "小型休旅：日本租車最常見的車型之一，好開好停。":"Compact SUV: one of the most common rental cars in Japan. Easy to drive and park.",
 "油電轎車：重心低，有 B 檔，過彎比休旅穩一點。":"Hybrid sedan: low center of gravity and a B mode. A bit steadier in curves than an SUV.",
-"小型 MPV（7 人）：車身高、重心較高，彎道別太快。":"Compact MPV (7 seats): tall body, higher center of gravity. Don't take curves too fast.",
-"大型豪華 MPV：多人出遊常見，重 2.1 噸、重心高，煞車距離和彎道、下坡更要小心。":"Large luxury MPV: common for group trips. It weighs 2.1 tons with a high center of gravity, so take extra care with braking distance, curves, and downhills.",
+"小型保母車（7 人）：車身高、重心較高，彎道別太快。":"Compact MPV (7 seats): tall body, higher center of gravity. Don't take curves too fast.",
+"大型豪華保母車：多人出遊常見，重 2.1 噸、重心高，煞車距離和彎道、下坡更要小心。":"Large luxury MPV: common for group trips. It weighs 2.1 tons with a high center of gravity, so take extra care with braking distance, curves, and downhills.",
 "乾燥柏油":"Dry asphalt",
 "濕柏油":"Wet road",
 "壓雪":"Snowpack",
@@ -14592,11 +14592,11 @@ const I18N_EN=Object.assign({
 "暖身：跟著提示做 3 個動作":"Warm-up: follow the prompts for 3 actions",
 "再試一次拿 A":"Try again for an A",
 "時間到：輪胎一直空轉，車子爬不上去。":"Time's up: the tires kept spinning and the car couldn't climb.",
-"油門要更輕：鍵盤 Shift+↑ 是 30%，手機把油門條踩在下面三分之一；或開 SNOW 模式。":"Go lighter on the gas: on a keyboard, Shift+↑ is 30%. On a phone, keep the gas bar in the bottom third. Or turn on SNOW mode.",
+"油門要更輕：鍵盤 Shift+↑ 是 30%，手機把油門條踩在下面三分之一；或開雪地模式。":"Go lighter on the gas: on a keyboard, Shift+↑ is 30%. On a phone, keep the gas bar in the bottom third. Or turn on SNOW mode.",
 "時間到：車子沒有爬上坡。":"Time's up: the car didn't make it up the hill.",
-"油門再多一點：SNOW 模式下踩到 30～50% 也不太會空轉，穩穩加上去。":"A bit more gas: in SNOW mode, 30–50% rarely spins. Build up smoothly.",
+"油門再多一點：雪地模式下踩到 30～50% 也不太會空轉，穩穩加上去。":"A bit more gas: in SNOW mode, 30–50% rarely spins. Build up smoothly.",
 "時間到。":"Time's up.",
-"如果一直空轉起步不了，油門要更輕，或開 SNOW 模式。":"If you keep spinning and can't pull away, go lighter on the gas or turn on SNOW mode.",
+"如果一直空轉起步不了，油門要更輕，或開雪地模式。":"If you keep spinning and can't pull away, go lighter on the gas or turn on SNOW mode.",
 "車子卡進路邊的雪堆，出不來了。":"The car is stuck in a snowbank by the road.",
 "先排 R 慢慢倒車；退不出來就前後輕輕來回晃（V 切換 D／R、油門輕踩）。一直重踩輪子空轉只會越陷越深。實際遇到要開雙黃燈、下車確認排氣管沒被雪堵住，請 JAF 或租車公司救援。":"Shift to R and back out slowly. If that fails, rock gently back and forth (V switches D/R, light gas). Flooring it only digs you in deeper. In real life, turn on your hazards, get out and check the exhaust isn't blocked by snow, and call JAF or your rental company for help.",
 "這次關掉了 ABS，輪胎鎖死後方向盤就沒用了。":"ABS was off this time. Once the tires lock, steering does nothing.",
@@ -14800,8 +14800,8 @@ const I18N_EN=Object.assign({
 "滑移角":"Slip angle",
 "滑移角 {0}°":"Slip angle {0}°",
 "慢動作":"Slow-mo",
-"教練幽靈車":"Coach ghost car",
-"<b>教練幽靈車</b>":"<b>Coach ghost car</b>",
+"教練示範車":"Coach ghost car",
+"<b>教練示範車</b>":"<b>Coach ghost car</b>",
 "紅色半透明＝你剛剛的開法":"Translucent red = how you just drove",
 "<b style=\"color:#ff8a7a\">紅色半透明＝你剛剛的開法</b> 教練開的是你的車":"<b style=\"color:#ff8a7a\">Translucent red = how you just drove</b> The coach is driving your car",
 "教練開的是你的車":"Coach drives your car",
@@ -14835,11 +14835,11 @@ const I18N_EN=Object.assign({
 "交通規則：沒有違規（止まれ、平交道、靠左、速限都做到了）。":"Traffic rules: no violations (止まれ (STOP), railroad crossings, keeping left, and speed limits all done right).",
 "和台灣不同":"Unlike Taiwan",
 "<span class=\"gm-tw\">和台灣不同</span>":"<span class=\"gm-tw\">Unlike Taiwan</span>",
-"顯示教練幽靈車（半透明藍色，教練從起點同時出發、照規矩開，不會碰撞）":"Show the coach ghost car (translucent blue; it starts with you and drives by the rules, no collisions)",
+"顯示教練示範車（半透明藍色，教練從起點同時出發、照規矩開，不會碰撞）":"Show the coach ghost car (translucent blue; it starts with you and drives by the rules, no collisions)",
 "看重播（最後 45 秒）":"Watch replay (last 45 s)",
 "▶ 重播這次":"▶ Replay this run",
-"重練時顯示教練幽靈車；看示範時顯示你剛剛的路線（紅色）":"Show the coach ghost car when you retry; show your last line (red) during the demo",
-"練習時顯示教練幽靈車（半透明藍色，從同一點同時出發）":"Show the coach ghost car during practice (translucent blue, starting with you from the same spot)",
+"重練時顯示教練示範車；看示範時顯示你剛剛的路線（紅色）":"Show the coach ghost car when you retry; show your last line (red) during the demo",
+"練習時顯示教練示範車（半透明藍色，從同一點同時出發）":"Show the coach ghost car during practice (translucent blue, starting with you from the same spot)",
 "標誌圖":"Sign image",
 "來一次":"Again",
 "更多":"More",
@@ -14856,15 +14856,15 @@ const I18N_EN=Object.assign({
 "車內視角：轉彎時頭會先往彎的出口看一點（最多約 20°）。環顧：桌機拖曳畫面或按 Q／E，手機在畫面中間單指左右滑，放開約 1 秒回正。":"Cockpit view: your head turns slightly toward the curve exit (up to about 20°). To look around: on desktop, drag the screen or press Q/E; on a phone, swipe one finger left or right in the middle of the screen. It recenters about 1 second after you let go.",
 "最近的教練提示":"Recent coach tips",
 "小型油電掀背":"Compact hybrid",
-"FF／電動四驅":"FF / e-4WD",
+"前驅／電動四驅":"FF / e-4WD",
 "小型掀背":"Hatchback",
 "常時四驅休旅":"Full-time AWD SUV",
-"AWD 常時四驅":"Full-time AWD",
-"小型 MPV（6–7 人）":"Compact MPV (6–7 seats)",
-"中型 MPV（7–8 人）":"Midsize MPV (7–8 seats)",
-"中型 MPV（8 人）":"Midsize MPV (8 seats)",
+"常時四驅":"Full-time AWD",
+"小型保母車（6–7 人）":"Compact MPV (6–7 seats)",
+"中型保母車（7–8 人）":"Midsize MPV (7–8 seats)",
+"中型保母車（8 人）":"Midsize MPV (8 seats)",
 "10 人座廂型車":"10-seat van",
-"FR 後驅／4WD":"FR (RWD) / 4WD",
+"後驅／四驅":"FR (RWD) / 4WD",
 "全部":"All",
 "2–4 人":"2–4 people",
 "5–7 人":"5–7 people",
@@ -14872,12 +14872,12 @@ const I18N_EN=Object.assign({
 "北海道":"Hokkaido",
 "2WD 後驅 FR":"2WD rear-wheel drive (FR)",
 "2WD 前驅 FF":"2WD front-wheel drive (FF)",
-"後驅（FR）在雪地起步時後輪容易空轉，鬆油門或下坡時車尾容易滑出——建議選 4WD。":"Rear-wheel drive (FR) spins its rear wheels easily when pulling away on snow, and the tail can slide out when you lift off the gas or go downhill. 4WD is recommended.",
+"後驅在雪地起步時後輪容易空轉，鬆油門或下坡時車尾容易滑出——建議選四驅。":"Rear-wheel drive (FR) spins its rear wheels easily when pulling away on snow, and the tail can slide out when you lift off the gas or go downhill. 4WD is recommended.",
 "這台只有常時四驅（前後約 60:40 起、依路況自動分配）：起步、爬坡穩，但煞車距離一樣長。":"This one is full-time AWD only (starts around 60:40 front/rear and adjusts to conditions): steady pulling away and climbing, but braking distance is just as long.",
 "人座":"seats",
 "{0} 人座 · {1}":"{0} seats · {1}",
-"你選的是後驅（FR）的 10 人座廂型車 2WD：雪地起步油門要更輕，下坡、彎中鬆油門時車尾容易滑出。":"You picked the rear-drive (FR) 10-seat van in 2WD: use even lighter gas pulling away on snow, and expect the tail to slide out downhill or when you lift off mid-curve.",
-"{0}你選的是後驅（FR）的 10 人座廂型車 2WD：雪地起步油門要更輕，下坡、彎中鬆油門時車尾容易滑出。":"{0}You picked the rear-drive (FR) 10-seat van in 2WD: use even lighter gas pulling away on snow, and expect the tail to slide out downhill or when you lift off mid-curve.",
+"你選的是後驅、兩驅的 10 人座廂型車：雪地起步油門要更輕，下坡、彎中鬆油門時車尾容易滑出。":"You picked the rear-drive (FR) 10-seat van in 2WD: use even lighter gas pulling away on snow, and expect the tail to slide out downhill or when you lift off mid-curve.",
+"{0}你選的是後驅、兩驅的 10 人座廂型車：雪地起步油門要更輕，下坡、彎中鬆油門時車尾容易滑出。":"{0}You picked the rear-drive (FR) 10-seat van in 2WD: use even lighter gas pulling away on snow, and expect the tail to slide out downhill or when you lift off mid-curve.",
 "油門 ↑":"Gas ↑",
 "手機：左下圓形方向盤左右拖；右下紅色煞車「按下＝踩死、往下滑＝放輕」，綠色油門往上越深；踏板上方 R｜D｜B 換檔（停住才能換 R）；上方工具列有雪地、視角、聲音、暫停與「⋯」（傾斜轉向、省電、語音）。車內視角時，右側小圓鈕可左右拖曳轉頭。也支援遊戲手把（左搖桿轉向、RT 油門、LT 煞車、右搖桿轉頭）。":"Phone: drag the round wheel at bottom left. The red brake at bottom right: press = full brake, slide down = lighter. Slide the green gas pedal up for more gas. Shift R | D | B above the pedals (R only when stopped). The top bar has Snow, View, Sound, Pause, and \"⋯\" (tilt steering, power saver, voice). In cockpit view, drag the small round button on the right to turn your head. Game controllers work too (left stick steers, RT gas, LT brake, right stick turns your head).",
 "彎前的直線就把速度降好，入彎時速 30 以下（彎道上限一律 30）。":"Get your speed down on the straight before the curve, and enter at 30 km/h or less (every curve is capped at 30).",
@@ -15306,7 +15306,7 @@ const I18N_EN=Object.assign({
 "隨便選一條都可以，過路費事後再補繳":"Any lane is fine; pay the toll later",
 "改期或改搭大眾運輸，等警報解除":"Postpone or take public transit until the warning is lifted",
 "導航的語言設定和 ETC 卡":"The navigation language setting and an ETC card",
-"雪胎、4WD、除雪刷和冰刮刀":"Winter tires, 4WD, a snow brush, and an ice scraper",
+"雪胎、四驅、除雪刷和冰刮刀":"Winter tires, 4WD, a snow brush, and an ice scraper",
 "音響、USB 充電孔和杯架":"The stereo, USB charging ports, and cup holders",
 "馬上在車道上停車、熄火，等雪停了再走":"Stop in your lane right away, turn off the engine, and wait for the snow to stop",
 "降速開燈，盯矢羽根，開到停車場停":"Slow down, lights on, watch the arrow poles, and pull into a parking area",
@@ -15545,7 +15545,7 @@ const I18N_EN=Object.assign({
 "倒車：停住後按「R」鈕排入，踩油門往後開；退完停住再按「R」鈕回 D":"Reverse: when stopped, tap \"R\" to shift in, then press the gas to back up. When done, stop and tap \"R\" to return to D",
 "↑（輕踩油門 輕踩）":"↑ (light gas)",
 "V（或停住後按「R」鈕）":"V (or tap \"R\" when stopped)",
-"油門要更輕：油門條踩在下面三分之一（約 30%）；或開 SNOW 模式。":"Go lighter on the gas: keep the gas bar in the bottom third (about 30%). Or turn on SNOW mode.",
+"油門要更輕：油門條踩在下面三分之一（約 30%）；或開雪地模式。":"Go lighter on the gas: keep the gas bar in the bottom third (about 30%). Or turn on SNOW mode.",
 "先排 R 慢慢倒車；退不出來就前後輕輕來回晃（用「R」鈕切換 D／R、油門輕推）。一直重踩輪子空轉只會越陷越深。實際遇到要開雙黃燈、下車確認排氣管沒被雪堵住，請 JAF 或租車公司救援。":"Shift to R and back out slowly. If that fails, rock gently back and forth (use the \"R\" button to switch D/R, light gas). Flooring it only digs you in deeper. In real life, turn on your hazards, get out and check the exhaust isn't blocked by snow, and call JAF or your rental company for help.",
 "車內視角：轉彎時頭會先往彎的出口看一點（最多約 20°）。環顧：手機在畫面中間單指左右滑，放開約 1 秒回正。":"Cockpit view: your head turns slightly toward the curve exit (up to about 20°). To look around: on a phone, swipe one finger left or right in the middle of the screen. It recenters about 1 second after you let go.",
 "車內視角：轉彎時頭會先往彎的出口看一點（最多約 20°）。環顧：在畫面中間單指左右滑，放開約 1 秒回正。":"Cockpit view: your head turns slightly toward the curve exit (up to about 20°). To look around: swipe one finger left or right in the middle of the screen. It recenters about 1 second after you let go.",
@@ -15588,11 +15588,94 @@ const I18N_EN=Object.assign({
 "倒車入庫：先開過停車格一點點、停住，排 R（停住後按 V／「R」鈕），慢慢倒進去。":"Backing in: pull just past the space and stop, shift to R (stopped, then press V / the \"R\" button), and back in slowly.",
 "撞進雪堆出不來（卡住 12 秒會自動拉回來）：停住後按 V（手機按「R」鈕）排 R 檔慢慢倒車；退不出來就前後輕輕來回晃（V 切換 D／R、油門輕踩），一直重踩只會越陷越深。":"Stuck in a snowbank? (After 12 s stuck, you're moved back automatically.) Stop, then press V (the \"R\" button on a phone) to shift into R and back out slowly. If that doesn't work, rock gently back and forth (V switches D/R, light throttle). Flooring it just digs you in deeper.",
 "撞進雪堆出不來（卡住 12 秒會自動拉回來）：停住後按 V（手機按「R」鈕）排 R 檔慢慢倒車；退不出來就前後輕輕來回晃。":"Stuck in a snowbank? (After 12 s stuck, you're moved back automatically.) Stop, then press V (the \"R\" button on a phone) to shift into R and back out slowly. If that doesn't work, rock gently back and forth.",
-"<span><kbd>↑</kbd>油門</span><span><kbd>Shift+↑</kbd>輕踩 30%</span><span><kbd>↓</kbd>煞車</span><span><kbd>Shift+↓</kbd>輕煞 35%</span><span><kbd>←→</kbd>方向盤</span><span><kbd>G</kbd>D／B 檔</span><span><kbd>V</kbd>R 檔倒車（只用 V 鍵或「R」鈕切換，踩住煞車不會自動排入）</span><span><kbd>N</kbd>SNOW 模式</span><span><kbd>H</kbd>雙黃燈</span><span><kbd>R</kbd>重來</span>":"<span><kbd>↑</kbd>Gas</span><span><kbd>Shift+↑</kbd>Light gas 30%</span><span><kbd>↓</kbd>Brake</span><span><kbd>Shift+↓</kbd>Light brake 35%</span><span><kbd>←→</kbd>Steer</span><span><kbd>G</kbd>D/B mode</span><span><kbd>V</kbd>Reverse (R) (switch only with V or the \"R\" button; holding the brake never shifts into R)</span><span><kbd>N</kbd>SNOW mode</span><span><kbd>H</kbd>Hazards</span><span><kbd>R</kbd>Restart</span>",
+"<span><kbd>↑</kbd>油門</span><span><kbd>Shift+↑</kbd>輕踩 30%</span><span><kbd>↓</kbd>煞車</span><span><kbd>Shift+↓</kbd>輕煞 35%</span><span><kbd>←→</kbd>方向盤</span><span><kbd>G</kbd>D／B 檔</span><span><kbd>V</kbd>R 檔倒車（只用 V 鍵或「R」鈕切換，踩住煞車不會自動排入）</span><span><kbd>N</kbd>雪地模式</span><span><kbd>H</kbd>雙黃燈</span><span><kbd>R</kbd>重來</span>":"<span><kbd>↑</kbd>Gas</span><span><kbd>Shift+↑</kbd>Light gas 30%</span><span><kbd>↓</kbd>Brake</span><span><kbd>Shift+↓</kbd>Light brake 35%</span><span><kbd>←→</kbd>Steer</span><span><kbd>G</kbd>D/B mode</span><span><kbd>V</kbd>Reverse (R) (switch only with V or the \"R\" button; holding the brake never shifts into R)</span><span><kbd>N</kbd>SNOW mode</span><span><kbd>H</kbd>Hazards</span><span><kbd>R</kbd>Restart</span>",
 "倒車：停住後按 V（手機按「R」鈕）排入，↑ 往後開；退完停住再按 ↑ 就回 D":"Reverse: when stopped, press V (the \"R\" button on a phone) to shift in, then ↑ to back up. When done, stop and press ↑ to return to D",
 "V（停住後按一下）":"V (press it when stopped)",
 "跟車至少 2 秒，建議 3 秒（下雨再多 1 秒）：前車過路標後至少數到 2 你才經過。":"Keep at least 2 seconds behind, 3 recommended (add 1 more in rain): after the car ahead passes a sign, count to at least 2 before you pass it."
 },(window.I18N_EN&&typeof window.I18N_EN==='object')?window.I18N_EN:{});
+/* v26 介面簡化第二版（英文） */
+Object.assign(I18N_EN,{
+"學習":"Learn",
+"文字大小":"Text size",
+"季節":"Season",
+"取消":"Cancel",
+"其他":"Other",
+"一般胎":"Regular tires",
+"展開":"More",
+"收起":"Less",
+"練習完成證明":"Practice certificates",
+"這次自駕":"This trip",
+"確定清除":"Clear",
+"▶ 繼續開":"▶ Keep driving",
+"回關卡":"Back to levels",
+"記住這 3 件事":"Remember these 3 things",
+"看全部 {0} 條提示":"See all {0} tips",
+"看提示和名詞":"See tips and terms",
+"教練示範車":"Coach demo car",
+"開了會有一台半透明藍色車照規矩開在旁邊，跟著它開，不會撞到。":"Turn it on to see a see-through blue car driving by the rules next to you. Follow it; you can't hit it.",
+"13 章，看重點":"13 chapters, key points",
+"看圖認號誌":"Learn the signs",
+"拿 A：{0}／{1}":"A grades: {0}/{1}",
+"下一步：基礎必練・第一步":"Next: Basics, first step",
+"下一步：基礎必練 第 {0} 關（共 {1} 關）":"Next: Basics, level {0} of {1}",
+"下一步：雪地必練 第 {0} 關（共 {1} 關）":"Next: Snow basics, level {0} of {1}",
+"下一步：熱門路線 第 {0} 關（共 {1} 關）":"Next: Top routes, route {0} of {1}",
+"下一步：雪地進階 第 {0} 關（共 {1} 關）":"Next: Advanced, level {0} of {1}",
+"下一步：題庫 第 {0} 關（共 {1} 關）":"Next: Quizzes, set {0} of {1}",
+"開始練習":"Start practice",
+"全部 {0} 條":"All {0}",
+"拿 A 進度":"A-grade progress",
+"全部 {0}／{1} 關":"{0}/{1} levels",
+"基礎 {0} 關全拿 A・還差 {1} 關":"A on all {0} basics · {1} to go",
+"雪地 {0} 關全拿 A・還差 {1} 關":"A on all {0} snow levels · {1} to go",
+"基礎 {0} 關全部 A":"All {0} basics at A",
+"雪地 {0} 關全部 A":"All {0} snow levels at A",
+"基礎證明":"Basics certificate",
+"雪地證明":"Snow certificate",
+"基礎證明 · 已解鎖":"Basics certificate · Unlocked",
+"雪地證明 · 已解鎖":"Snow certificate · Unlocked",
+"基礎證明 · 完整版":"Basics certificate · Full Version",
+"雪地證明 · 完整版":"Snow certificate · Full Version",
+"已幫你選好，可以隨時改":"Picked for you; change it any time",
+"換季節／車":"Season / car",
+"季節未選":"Season not set",
+"左邊方框打勾，點文字看完整說明":"Tick the box on the left; tap the text for details",
+"完成 {0}／{1} 項":"{0}/{1} done",
+"車和輪胎":"Car and tires",
+"更多：教練說話、畫面、操作":"More: coach voice, display, controls",
+"完整版（一次買斷）":"Full Version (one-time purchase)",
+"看內容":"See what's included",
+"關於、條款與隱私":"About, terms and privacy",
+"清除練習紀錄…":"Clear practice records…",
+"會再問一次":"Asks again first",
+"確定要清除所有關卡的成績、紀錄與完成狀態嗎？清除後無法復原（設定會保留）。":"Clear all grades, records and completion for every level? This can't be undone (settings are kept).",
+"已清除練習紀錄":"Practice records cleared",
+"星光工作室 Starlight Studio":"Starlight Studio",
+"四驅（4WD）":"4WD",
+"兩驅（2WD）":"2WD",
+"前驅（2WD）":"2WD (front)",
+"後驅（2WD）":"2WD (rear)",
+"四驅":"4WD",
+"兩驅":"2WD",
+"前驅／四驅":"FWD / 4WD",
+"前驅／電動四驅":"FWD / e-4WD",
+"後驅／四驅":"RWD / 4WD",
+"防鎖死":"ABS",
+"防鎖死煞車（ABS）":"ABS",
+"防鎖死開":"ABS on",
+"防鎖死關":"ABS off",
+"北海道冬天租車多半這樣配：":"Typical winter rental in Hokkaido: ",
+"雪胎＋四驅（4WD）。":"winter tires + 4WD.",
+"其他季節：":"Other seasons: ",
+"一般胎、兩驅就可以；要上山或去下雪的地方再選雪胎＋四驅。":"regular tires and 2WD are fine; pick winter tires + 4WD for mountains or snow.",
+"✓ 已換成":"✓ Switched to",
+"一次買斷，不是訂閱":"One-time purchase, not a subscription",
+"付款前 Apple 會要求 Face ID 或密碼確認":"Apple asks for Face ID or your passcode before you pay",
+"已經買過？恢復購買":"Already bought? Restore purchase",
+"免費版可以先練基礎和沖繩路線；解鎖完整版就能使用下表全部內容。看這頁不會扣款。":"The free version covers the basics and the Okinawa route. Unlock the Full Version for everything below. Viewing this page doesn't charge you.",
+"關卡分類":"Level groups",
+"↓ 下方可以切換：關卡、學習（圖鑑、題庫、行前清單）、設定":"↓ Switch tabs below: Levels, Learn (guides, quizzes, checklist), Settings"
+});
 /* v25：手機教練提示的英文短版（key＝中文原文，觸控版文字；{0} 是數字）。完整句子仍在暫停頁「最近的教練提示」。沒有短版就用 I18N_EN 的完整翻譯 */
 const I18N_EN_COACH={
 "「冬用タイヤ規制」：要雪胎才能走（取車時確認）。若看到「チェーン規制」，雪胎也要加裝雪鏈":"Winter tires required (冬用タイヤ規制); チェーン規制 means chains too",
@@ -15721,7 +15804,7 @@ function i18nCore(k){const q=c=>I18N_EN[c]||i18nPat(c);
  const v=q(m[2]);return v?m[1]+v+m[3]:null;}
 // 用分隔符號串起來的（「長野 · 冬」「路線名｜路段」）：每段分開翻
 function i18nSplit(k){for(const[sep,en]of[['　·　',' · '],[' · ',' · '],['｜',' | '],['　',' '],['：',': '],['，',', '],['・',' · ']]){if(k.indexOf(sep)<0)continue;const ps=k.split(sep);if(ps.length<2)continue;let ch=false;const out=ps.map(p=>{const q=p.trim();if(!q||!I18N_HAN.test(q))return p;const v=i18nLookup(q);if(v!=null){ch=true;return p.replace(q,v);}return p;});if(ch)return out.join(en);}return null;}
-// 只有全形標點、沒有中日文字（「FF／4WD」「（0/5）」「2／2」）：換成半形
+// 只有全形標點、沒有中日文字（「前驅／四驅」「（0/5）」「2／2」）：換成半形
 function i18nWide(k){return k.replace(/：/g,': ').replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0)).replace(/　/g,' ').replace(/\s+$/,'');}
 // 程式把好幾句中文接在一起（「說明。」＋「（附註）」）：逐句翻，全部都翻得到才用
 function i18nSent(k){if(k.length>4000)return null;const cut=[];for(let i=1;i<k.length;i++){const c=k[i-1],d=k[i];if('。！？'.includes(c)&&!'。！？）」'.includes(d)||d==='（'&&i>1)cut.push(i);}
@@ -15816,6 +15899,375 @@ function i18nRow(el){try{const sec=el&&(el.querySelector('#gmSec_text')||el.quer
 {const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{setTimeout(()=>i18nRow($('gmSettings')),0);Object.assign(window.__dojo,{I18N,t:i18nT,i18nDom,i18nLookup,gameTxt,i18nMissing:()=>[...I18N.miss.keys()]});}catch(e){__elog(e,'i18n boot');}return r;};}
 window.i18nT=i18nT;
 /* [I18N] v24 end */
+/* [UI] v26 介面簡化第二版（2026-11，星光工作室）：只包裝既有函式、加樣式，不改遊戲邏輯
+   1 關閉：所有覆蓋頁右上「✕ 關閉」膠囊（44px、灰藍底、平常不畫焦點框），只關這一層；往下滑關閉、左緣右滑返回、點小卡外面關閉；刪左上「回選單」、底部重複的「完成／關閉」
+   2 暫停：只有大「▶ 繼續開」，不放 ✕；點面板外＝繼續；3 顆（視角、聲音、設定）＋從頭再來｜回關卡
+   3 結果：✕ 晚 1 秒出現；底部一排「再試一次｜下一關｜回關卡」（沒拿 A 時再試一次是主按鈕）；玩過的關按下一關直接開車；路線小地圖可收起
+   4 分頁 4 個：首頁｜關卡｜學習｜設定（設定是一般分頁；第一層有文字大小、語言）；橫拿時分頁在左側直欄
+   5 首頁：下一步大卡、熱門路線兩小卡、拿 A 進度（兩張證明）、一行「這次自駕」＋換季節／車
+   6 關卡：上方分段（基礎／雪地／路線／題庫／進階）、每關一行＋成績 A/B/C＋最佳時間
+   7 學習：交通規則、號誌圖鑑、題庫三個入口＋行前清單（勾選框獨立、已完成標示、帶小孩排前面）
+   8 選車：建議一句、季節／輪胎／驅動直接切、點車就換＋「已換成」提示，車卡保留小圖
+   9 中文介面不放裝飾英文；字級、對比加大 */
+const U26={seg:null,toastT:0};
+const U26_SEG=[['basic','基礎'],['snow','雪地'],['trip','路線'],['quiz','題庫'],['snowadv','進階']];
+const U26_CERTN={basic:'基礎證明',snow:'雪地證明'};
+const U26_NEXTG={basic:'基礎必練',snow:'雪地必練',trip:'熱門路線',snowadv:'雪地進階',quiz:'題庫'};
+// 分頁：設定變一般分頁、「學習」＝圖鑑與題庫＋行前清單
+GTABS.splice(0,GTABS.length,['home','首頁'],['levels','關卡'],['guide','學習'],['settings','設定']);
+function u26Txt(e,t){if(e&&gameTxt(e)!==t)e.textContent=t;}
+function u26Cap(b,label){if(!b)return b;b.classList.add('u26-cap');if(label!=null&&!b.querySelector('*'))u26Txt(b,label);b.setAttribute('aria-label','關閉');if(b.title)b.title='關閉';return b;}
+/* ---------- 1 關閉：統一「✕ 關閉」膠囊 ---------- */
+function u26Deco(){try{
+ document.querySelectorAll('.gm-bhead .u22-x').forEach(b=>u26Cap(b,'關閉'));
+ for(const id of['brief','result','demoEnd']){const b=document.querySelector('#'+id+'>.u22-top .u22-back');if(b){u26Cap(b,'關閉');b.classList.remove('u22-xb');}}
+ for(const id of['gmHold','g19Season']){const el=$(id);const x=el&&el.querySelector('.u22-cx');if(x&&!x.classList.contains('u26-cap')){x.textContent='關閉';u26Cap(x);}}
+ const gx=$('grClose');if(gx&&!gx.classList.contains('u26-cap')){gx.textContent='關閉';u26Cap(gx);}
+ const gq=$('gmQuiz');if(gq&&$('gqQuit')&&!$('u26QuizX')){const qx=gameEl('button','u26-qx',null,gq);qx.id='u26QuizX';qx.type='button';u26Cap(qx,'關閉');qx.addEventListener('click',()=>$('gqQuit').click());}
+ }catch(e){__elog(e,'u26 deco');}}
+// 往下滑關閉（覆蓋頁在最上面時）；暫停往下滑＝繼續開
+{const S={on:false};
+ document.addEventListener('touchstart',e=>{S.on=false;if(e.touches.length!==1)return;const ov=ui22Top();if(!ov||ov.id==='menu'||ov.id==='gmConsent')return;if(!ov.contains(e.target)&&ov!==e.target)return;
+  const t=e.target;if(t.closest&&t.closest('input,select,textarea,.v23-map,.gm-chips,.gm-cfilt,.seg,.iap-cmp,canvas,.gq-opts'))return;
+  const sh=ov.querySelector(':scope>.sheet');const top=(ov.scrollTop||0)<=0&&(!sh||(sh.scrollTop||0)<=0);if(!top)return;
+  const tt=e.touches[0];if(tt.clientX<=24)return;Object.assign(S,{on:true,x:tt.clientX,y:tt.clientY,ov,t0:performance.now()});},{passive:true,capture:true});
+ document.addEventListener('touchmove',e=>{if(!S.on)return;const t=e.touches[0];if(t.clientY-S.y<-10||Math.abs(t.clientX-S.x)>Math.max(40,(t.clientY-S.y)*0.7))S.on=false;},{passive:true,capture:true});
+ document.addEventListener('touchend',e=>{if(!S.on)return;S.on=false;const t=e.changedTouches[0],dy=t.clientY-S.y,dx=Math.abs(t.clientX-S.x);if(dy<110||dx>dy*0.6||performance.now()-S.t0>900)return;
+  const ov=S.ov;if(!ov||ov!==ui22Top())return;if(ov.id==='result'&&!ov.classList.contains('u26-xok'))return;const b=ui22BackOf(ov);if(b)b.click();},{passive:true,capture:true});
+ document.addEventListener('touchcancel',()=>{S.on=false;},{passive:true,capture:true});}
+/* ---------- 2 暫停 ---------- */
+function u26Pause(){try{const P=$('pause');if(!P)return;const sh=P.querySelector('.sheet');if(!sh)return;P.classList.add('u26-pause');
+ const go=$('psGo');u26Txt(go,'▶ 繼續開');u26Txt($('psMenu'),'回關卡');
+ let hd=sh.querySelector('.u26-phd');if(!hd){hd=gameEl('div','u26-phd','<b>暫停</b><span></span>',null);sh.insertBefore(hd,sh.firstChild);}
+ const lv=LEVELS[levelIdx];const sp=hd.querySelector('span');let s=lv&&!tut?lv.name:'';u26Txt(sp,s);
+ // 設定列只留：視角、聲音、設定（其他在「設定」裡）
+ const row=sh.querySelector('.m9-prow');if(row){for(const b of row.querySelectorAll('button')){const t=gameTxt(b);b.hidden=!(/^聲音/.test(t)||/^視角/.test(t)||/^設定$/.test(t)||/^車內／車後視角/.test(t));}}
+ // 主按鈕放在設定列下面
+ const acts=go&&go.parentNode;if(acts&&row&&row.nextElementSibling!==acts)row.after(acts);
+ }catch(e){__elog(e,'u26 pause');}}
+{const _p=pause;pause=function(){const r=_p.apply(this,arguments);u26Pause();return r;};}
+// 點面板外面＝繼續開
+document.addEventListener('click',e=>{const P=$('pause');if(!P||P.hidden||state!=='pause')return;if(e.target===P){e.preventDefault();$('psGo').click();}},false);
+/* ---------- 3 結果頁 ---------- */
+function u26Result(res){try{const R=$('result');if(!R||state!=='result'&&R.hidden)return;R.classList.remove('u26-xok');clearTimeout(U26.xT);U26.xT=setTimeout(()=>R.classList.add('u26-xok'),1000);
+ const lv=LEVELS[levelIdx];const nb=$('rsNext'),rb=$('rsRetry'),mb=$('rsMenu');if(!nb||!rb||!mb)return;
+ u26Txt(mb,'回關卡');mb.classList.add('u26-show');
+ const bar=nb.parentNode;if(bar&&bar.firstElementChild!==rb)bar.insertBefore(rb,bar.firstChild);if(bar&&rb.nextElementSibling!==nb)rb.after(nb);if(bar&&mb.parentNode===bar&&bar.lastElementChild!==mb)bar.appendChild(mb);
+ const top=res&&(res.grade==='A'||res.grade==='—');const pass=res&&res.grade!=='X';
+ // 下一關：「下一關 ›」＋小字關卡名（鎖住、先跳過的文字不動）
+ const t=gameTxt(nb);const m=/^下一關：(.+)$/.exec(t);if(m){nb.textContent='';gameEl('span','u26-nt','下一關',nb);const sm=gameEl('small','u26-nn',null,nb);sm.textContent=m[1];}
+ const nxPrimary=!nb.hidden&&pass&&top;nb.classList.toggle('primary',nxPrimary);rb.classList.toggle('primary',!nxPrimary);
+ // 看重播：移出底部列，放到路線回顧旁
+ const rp=$('gmRepBtn');if(rp&&rp.parentNode===bar){const sh=R.querySelector('.sheet');const host=sh.querySelector('.v23-mapbox')||$('rsStats');(host||sh).after(rp);rp.classList.add('u26-rep');}
+ // 路線回顧：可收起
+ const mbx=R.querySelector('.v23-mapbox');if(mbx&&!mbx.querySelector('.u26-fold')){const h=mbx.querySelector('h2');if(h){const f=gameEl('button','u26-fold','收起',h);f.type='button';let closed=false;try{closed=localStorage.getItem('snowdojo.mapfold')==='1';}catch(e){}
+   const set=v=>{mbx.classList.toggle('u26-folded',v);f.textContent=v?'展開':'收起';f.setAttribute('aria-expanded',String(!v));};set(closed);
+   f.addEventListener('click',e=>{e.stopPropagation();const v=!mbx.classList.contains('u26-folded');set(v);try{localStorage.setItem('snowdojo.mapfold',v?'1':'0');}catch(_){}});}}
+ }catch(e){__elog(e,'u26 result');}}
+{const _fi=finish;finish=function(res){const r=_fi.apply(this,arguments);try{if(!guide.demo)u26Result(res);}catch(e){}return r;};}
+$('rsMenu').addEventListener('click',()=>{setTimeout(()=>{if(state==='menu'&&$('gmTabs')){const lv=LEVELS[levelIdx];gameMenuTab('levels');if(lv)u26LvSeg(gameGroupOf(lv));}},0);});
+// 玩過的關：下一關直接開車（略過說明頁）。比 document 的捕獲監聽早一步（window 捕獲）
+addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('#rsNext');if(!b||!b.dataset.next||b.classList.contains('iap-locked'))return;if(!/^下一關/.test(gameTxt(b)))return;
+ const i=LEVELS.findIndex(l=>l.key===b.dataset.next);const lv=LEVELS[i];if(!lv||lv.quiz||lv.pad||(typeof iapLocked==='function'&&iapLocked(lv.key)))return;
+ const R=gameRecs()[lv.key];if(!(best[lv.key]||(R&&R.n)))return;e.stopImmediatePropagation();e.preventDefault();openBrief(i);if(state==='brief'&&$('brGo'))$('brGo').click();},true);
+/* ---------- 說明頁：情境收成一行、提示 3 條＋看全部、教練示範車開／關 ---------- */
+function u26Brief(){try{const B=$('brief');if(!B)return;const sh=B.querySelector('.sheet');
+ const sc=$('brScene');if(sc){let w=sh.querySelector('.u26-scene');if(!w){w=gameEl('div','u26-scene',null,null);sc.before(w);w.appendChild(sc);const t=gameEl('button','u26-more','展開',w);t.type='button';t.addEventListener('click',()=>{const o=!w.classList.contains('u26-open');w.classList.toggle('u26-open',o);t.textContent=o?'收起':'展開';t.setAttribute('aria-expanded',String(o));});}
+  w.classList.remove('u26-open');const t=w.querySelector('.u26-more');t.textContent='展開';t.setAttribute('aria-expanded','false');w.hidden=!gameTxt(sc).trim();}
+ const ul=$('brTips');const box=ul&&ul.closest('section');if(box){const n=ul.children.length,gl=$('brGlossBox');const h=box.querySelector('h2');
+  const many=n>3||(gl&&!gl.hidden);u26Txt(h,n>3?'記住這 3 件事':'教練提示');box.classList.toggle('u26-few',many);
+  let mo=box.querySelector('.u26-all');if(!mo){mo=gameEl('button','btn u26-all',null,box);mo.type='button';mo.addEventListener('click',()=>{box.classList.remove('u26-few');if(gl)gl.classList.remove('u26-hide');mo.hidden=true;});}
+  mo.hidden=!many;mo.textContent='';gameEl('span','',n>3?'看全部 '+n+' 條提示':'看提示和名詞',mo);if(gl){gl.classList.toggle('u26-hide',many&&!gl.hidden);}}
+ // 教練示範車：開／關＋一句說明
+ const go=$('gmGhostBrief');if(go){let w=$('u26Ghost');if(!w){w=gameEl('div','u26-ghost','<div class="u26-gh"><b>教練示範車</b><div class="u26-onoff" role="group" aria-label="教練示範車"><button type="button" data-v="on">開</button><button type="button" data-v="off">關</button></div></div><p>開了會有一台半透明藍色車照規矩開在旁邊，跟著它開，不會撞到。</p>',null);w.id='u26Ghost';go.after(w);
+   w.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{settings.ghost=b.dataset.v;persist();gameGhostOptSync();u26GhostSync();try{gameSfx('tap');}catch(e){}}));}
+  w.hidden=go.hidden;u26GhostSync();}
+ }catch(e){__elog(e,'u26 brief');}}
+function u26GhostSync(){document.querySelectorAll('.u26-onoff[aria-label="教練示範車"] button').forEach(b=>b.setAttribute('aria-pressed',String((settings.ghost==='on')===(b.dataset.v==='on'))));}
+{const _ob=openBrief;openBrief=function(i){const r=_ob.apply(this,arguments);try{if(state==='brief')u26Brief();}catch(e){}return r;};}
+{const _g=gameGhostOptSync;gameGhostOptSync=function(){const r=_g.apply(this,arguments);try{u26GhostSync();}catch(e){}return r;};}
+/* ---------- 4 分頁 ---------- */
+{const _mb=gameMenuBuild;gameMenuBuild=function(){const had=!!$('gmTabs');const r=_mb.apply(this,arguments);if(had||!$('gmTabs'))return r;try{
+ const sh=document.querySelector('#menu .sheet');const g=$('gmPane_guide'),c=$('gmPane_check');
+ // 學習：標題、三個入口、行前清單、題庫
+ if(g){const h=gameEl('h2','u26-ptitle','學習',null);g.insertBefore(h,g.firstChild);
+  const mr=g.querySelector('.gm-menurow');if(mr){mr.classList.add('u26-learn3');const qb=gameEl('button','btn',null,mr);qb.id='u26QuizBtn';qb.type='button';qb.innerHTML='<b>題庫</b><small></small>';
+   qb.addEventListener('click',()=>{const q=$('gmQuizHost');if(q)q.scrollIntoView({block:'start',behavior:'smooth'});});
+   for(const[id,t,s]of[['gmBookBtn','交通規則','13 章，看重點'],['gmSignsBtn','號誌圖鑑','看圖認號誌']]){const b=$(id);if(b){b.textContent='';gameEl('b','',t,b);gameEl('small','',s,b);}}}
+  if(c){c.hidden=false;c.classList.add('u26-check');const q=$('gmQuizHost');g.insertBefore(c,q||null);}}
+ // 關卡：標題＋拿 A 數、上方分段
+ const lp=$('gmPane_levels');if(lp){const hd=gameEl('div','u26-phead','<h2 class="u26-ptitle">關卡</h2><span class="u26-acount"></span>',null);lp.insertBefore(hd,lp.firstChild);
+  const seg=gameEl('div','seg u26-lvseg',null,null);seg.id='u26LvSeg';seg.setAttribute('role','group');seg.setAttribute('aria-label','關卡分類');hd.after(seg);
+  for(const[k,t]of U26_SEG){const b=gameEl('button','',t,seg);b.type='button';b.dataset.g=k;b.addEventListener('click',()=>{u26LvSeg(k,true);try{gameSfx('tap');}catch(e){}});}}
+ // 設定分頁
+ const sp=gameEl('div','gm-pane u26-set',null,null);sp.dataset.p='settings';sp.id='gmPane_settings';sp.hidden=true;const foot=sh.querySelector('.gm-foot');sh.insertBefore(sp,foot||null);u26SetBuild(sp);
+ gameMenuTab(GTAB.cur);}catch(e){__elog(e,'u26 menu build');}return r;};}
+gameMenuTab=function(k){let want=null;if(k==='check'){want='check';k='guide';}if(k==='learn')k='guide';if(!['home','levels','guide','settings'].includes(k))k='home';
+ GTAB.cur=k;document.querySelectorAll('#menu .gm-pane').forEach(p=>{if(p.id==='gmPane_check')p.hidden=false;else p.hidden=p.dataset.p!==k;});
+ document.querySelectorAll('#gmTabs .gm-tab').forEach(b=>{const on=b.dataset.tab===k;b.setAttribute('aria-selected',String(on));b.classList.toggle('on',on);});
+ const m=$('menu');if(m){m.dataset.gtab=k;m.scrollTop=0;const s0=m.querySelector('.sheet');if(s0)s0.scrollTop=0;}gameMenuSync();
+ if(k==='settings')u26SetSync();
+ if(want==='check'){const c=$('gmPane_check');if(c)requestAnimationFrame(()=>c.scrollIntoView({block:'start'}));}};
+/* ---------- 5 首頁 ---------- */
+function u26Home(){try{const pane=$('gmPane_home');if(!pane)return;const home=$('gmHome'),hx=$('gmHomeX');if(!home||!hx)return;pane.classList.add('u26-home');
+ // 下一步大卡
+ const nx=home.querySelector('.g19-next');if(nx){const n=g19Next(),P=gameProg();const sm=nx.querySelector('small');
+  if(n&&n.warm)u26Txt(sm,'下一步：基礎必練・第一步');else if(n&&n.lv){const S=gameSeq()[n.g]||[],L2=S.filter(k=>k!=='warm');const i=L2.indexOf(n.lv.key);u26Txt(sm,'下一步：'+U26_NEXTG[n.g]+' 第 '+(i+1)+' 關（共 '+L2.length+' 關）');}
+  else u26Txt(sm,'全部完成 ✓');const go=nx.querySelector('.u22-go');if(go&&nx.classList.contains('primary'))u26Txt(go,'開始練習');}
+ // 熱門路線兩張小卡
+ let rt=hx.querySelector('.u26-routes');if(!rt){rt=gameEl('section','u26-card u26-routes','<div class="u26-ch"><b>熱門路線</b><button type="button" class="u26-lnk"></button></div><div class="u26-rgrid"></div>',hx);
+  rt.querySelector('.u26-lnk').addEventListener('click',()=>{gameMenuTab('levels');u26LvSeg('trip',true);});}
+ const trips=g19Trips();const pick=[];for(const k of['sapporo','okinawa']){const l=LEVELS.find(x=>x.key===k);if(l)pick.push(l);}for(const l of trips)if(pick.length<2&&!pick.includes(l))pick.push(l);
+ rt.querySelector('.u26-lnk').textContent='全部 '+trips.length+' 條';const gr=rt.querySelector('.u26-rgrid');gr.textContent='';
+ for(const lv of pick.slice(0,2)){const b=gameEl('button','u26-rc u26-s-'+g19SeasonOf(lv),'<small><span></span></small><b></b>',gr);b.type='button';b.querySelector('small span').textContent=[g20RegionName(lv),G19_SEASON_N[g19SeasonOf(lv)]].filter(Boolean).join('・');
+  if(IAP_FREE.has(lv.key))gameEl('em','u26-free','免費',b.querySelector('small'));else if(typeof iapLocked==='function'&&iapLocked(lv.key)){const i=gameEl('span','iap-lk','',b.querySelector('small'));i.setAttribute('aria-hidden','true');}
+  b.querySelector('b').textContent=lv.name;b.addEventListener('click',()=>openBrief(LEVELS.indexOf(lv)));}
+ // 拿 A 進度：兩張證明（卡片本身是原本的證明卡，保留完整版標示與點擊行為）
+ const cw=hx.querySelector('.g19-certs');if(cw){cw.classList.add('u26-card','u26-certs');let h=cw.querySelector('.u26-ch');if(!h){h=gameEl('div','u26-ch','<b>拿 A 進度</b><span></span>',null);cw.insertBefore(h,cw.firstChild);}
+  const P=gameProg();const all=LEVELS.filter(l=>!l.quiz&&!l.pad&&!l.free&&!l.endless).length;const nA=LEVELS.filter(l=>best[l.key]==='A').length;u26Txt(h.querySelector('span'),'全部 '+nA+'／'+P.all[1]+' 關');
+  for(const b of cw.querySelectorAll('.gm-certcard')){const k=b.dataset.cert,T=G19_CERT[k];if(!T)continue;const a=T.keys.filter(x=>best[x]==='A').length;let em=b.querySelector('.u26-cn');if(!em){em=gameEl('em','u26-cn',null,b);}em.innerHTML=a+'<span>/'+T.keys.length+'</span>';
+   const sp=b.children[2];const miss=T.keys.length-a;b.classList.toggle('u26-left',/^還差/.test(gameTxt(b.children[1])));if(sp&&sp.tagName==='SPAN')u26Txt(sp,miss?U26_NEXTG[k].slice(0,2)+' '+T.keys.length+' 關全拿 A・還差 '+miss+' 關':U26_NEXTG[k].slice(0,2)+' '+T.keys.length+' 關全部 A');}}
+ // 這次自駕：一行＋換季節／車
+ const mc=hx.querySelector('.gm-mycar');if(mc){let t=mc.querySelector('.u26-trip');if(!t){t=gameEl('div','u26-trip','<b><span></span>・<span></span></b><small>已幫你選好，可以隨時改</small>',null);mc.insertBefore(t,mc.querySelector('.gm-mc-main'));}
+  u26TripTxt(t.querySelector('b'));u26Txt(mc.querySelector('.gm-mc-go'),'換季節／車');mc.setAttribute('aria-label','這次自駕');}
+ }catch(e){__elog(e,'u26 home');}}
+function u26TripTxt(b){if(!b||b.children.length<2)return;const G=GCARS[settings.car]||GCARS.yaris;u26Txt(b.children[0],settings.season==='winter'?'冬天有雪':settings.season==='other'?'其他季節':'季節未選');u26Txt(b.children[1],G.n);}
+{const _s=gameMyCarSync;gameMyCarSync=function(){const r=_s.apply(this,arguments);try{u26TripTxt(document.querySelector('.gm-mycar .u26-trip b'));}catch(e){}return r;};}
+/* ---------- 6 關卡：分段、一行、成績、最佳時間 ---------- */
+function u26LvSeg(g,user){if(!g){try{g=localStorage.getItem('snowdojo.lvseg');}catch(e){}}if(!U26_SEG.some(s=>s[0]===g)){const n=g19Next();g=n&&n.g?n.g:'basic';}
+ U26.seg=g;if(user)try{localStorage.setItem('snowdojo.lvseg',g);}catch(e){}
+ const seg=$('u26LvSeg');if(seg)seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===g)));
+ document.querySelectorAll('#levels .gm-lvgrp').forEach(s=>s.classList.toggle('u26-off',s.dataset.g!==g));
+ const m=$('menu');if(user&&m){m.scrollTop=0;const s0=m.querySelector('.sheet');if(s0)s0.scrollTop=0;}}
+function u26Levels(){try{const box=$('levels');if(!box)return;const R=gameRecs();
+ const pane=$('gmPane_levels');const ac=pane&&pane.querySelector('.u26-acount');if(ac){const P=gameProg();const nA=LEVELS.filter(l=>best[l.key]==='A').length;u26Txt(ac,'拿 A：'+nA+'／'+P.all[1]);}
+ const nxt=g19Next();
+ box.querySelectorAll('.lv').forEach(b=>{const t=b.querySelector('.t');const name=t&&gameTxt(t);const lv=b.classList.contains('gm-warm')?null:LEVELS.find(l=>l.name===name);
+  let gr=b.querySelector('.u26-gr');if(!gr){gr=gameEl('span','u26-gr',null,null);b.insertBefore(gr,b.firstChild);}
+  let tm=b.querySelector('.u26-tm');if(!tm){tm=gameEl('span','u26-tm',null,b);}
+  let sd=b.querySelector('.u26-sd');if(!sd){sd=gameEl('span','u26-sd',null,null);if(t)t.after(sd);}
+  const isNext=b.classList.contains('next');let g='';let cls='n';
+  if(!lv){const done=tutDone();g=done?'✓':'';cls=done?'a':'n';u26Txt(sd,'方向盤、油門、煞車怎麼用');u26Txt(tm,'');}
+  else{g=best[lv.key]||'';cls=g==='A'?'a':g==='B'?'b':g==='C'?'c':g==='—'?'a':'n';if(g==='—')g='✓';
+   const o=R[lv.key];tm.textContent='';if(o&&o.t!=null){gameEl('b','',gTime(o.t),tm);gameEl('small','','最佳',tm);}
+   const reg=g19SeasonOf(lv)&&gameGroupOf(lv)==='trip'?[g20RegionName(lv),G19_SEASON_N[g19SeasonOf(lv)]].filter(Boolean).join('・'):'';
+   sd.textContent='';if(reg)gameEl('span','u26-rg',reg,sd);if(reg&&IAP_FREE.has(lv.key))gameEl('em','u26-free','免費',sd);gameEl('span','',lv.short||'',sd);}
+  if(isNext&&!g){g='▶';cls='next';}gr.className='u26-gr u26-g'+cls;gr.textContent=g||'—';gr.setAttribute('aria-hidden','true');});
+ u26LvSeg(U26.seg);}catch(e){__elog(e,'u26 levels');}}
+/* ---------- 7 學習：行前清單（勾選框獨立、點文字看說明、已完成、帶小孩排前面） ---------- */
+function u26Check(){try{const pane=$('gmPane_check');if(!pane)return;const sec=[...pane.querySelectorAll('section.panel')].find(s=>s.querySelector('li.g20-ck'));if(!sec)return;const ul=sec.querySelector('ul.list');
+ const lis=[...ul.querySelectorAll('li.g20-ck')];const kid=lis.find(li=>/帶小孩/.test(li.textContent));if(kid&&ul.firstElementChild!==kid)ul.insertBefore(kid,ul.firstElementChild);
+ for(const li of lis){if(li.querySelector('.u26-ckb'))continue;const html=li.innerHTML;const tog=li.onclick;li.onclick=null;li.onkeydown=null;li.removeAttribute('role');li.removeAttribute('tabindex');li.removeAttribute('aria-checked');
+  const m=/^<b>([\s\S]*?)<\/b>\s*[：:]?\s*([\s\S]*)$/.exec(html.trim());const title=m?m[1]:'';const body=m?m[2]:html;
+  li.innerHTML='<button type="button" class="u26-ckb" role="checkbox"></button><button type="button" class="u26-ckt" aria-expanded="false"><b></b><em class="u26-done">已完成</em><span class="u26-ckd"></span></button>';
+  const bx=li.children[0],tx=li.children[1];tx.querySelector('b').innerHTML=title;tx.querySelector('.u26-ckd').innerHTML=body;bx.setAttribute('aria-label',(title||body).replace(/<[^>]+>/g,''));
+  const sync=()=>bx.setAttribute('aria-checked',String(li.classList.contains('on')));sync();
+  bx.addEventListener('click',e=>{e.stopPropagation();if(tog)tog.call(li,e);sync();u26CheckCount();try{gameSfx('tap');}catch(_){}});
+  tx.addEventListener('click',e=>{e.stopPropagation();const o=!li.classList.contains('u26-open');li.classList.toggle('u26-open',o);tx.setAttribute('aria-expanded',String(o));});}
+ const h=sec.querySelector('h2');if(h){h.classList.add('u26-ckh');let c=sec.querySelector('.u26-ckn');if(!c){c=gameEl('span','u26-ckn',null,null);h.after(c);}}
+ let tip=sec.querySelector('.u26-cktip');if(!tip){tip=gameEl('p','u26-cktip','左邊方框打勾，點文字看完整說明',sec);}
+ u26CheckCount();}catch(e){__elog(e,'u26 check');}}
+function u26CheckCount(){const c=document.querySelector('#gmPane_check .u26-ckn');if(!c)return;const lis=[...document.querySelectorAll('#gmPane_check li.g20-ck')];const n=lis.filter(l=>l.classList.contains('on')).length;u26Txt(c,'完成 '+n+'／'+lis.length+' 項');}
+/* ---------- 設定分頁 ---------- */
+function u26Row(parent,label,cls){const r=gameEl('div','u26-row '+(cls||''),null,parent);const l=gameEl('span','u26-rl',null,r);l.textContent=label;return r;}
+function u26OnOff(row,get,set,opts){const s=gameEl('div','u26-onoff',null,row);s.setAttribute('role','group');s.setAttribute('aria-label',gameTxt(row.querySelector('.u26-rl')));
+ for(const[v,t]of(opts||[['on','開'],['off','關']])){const b=gameEl('button','',t,s);b.type='button';b.dataset.v=v;b.addEventListener('click',()=>{set(v);u26SetSync();try{gameSfx('tap');}catch(e){}});}
+ s._get=get;return s;}
+function u26Link(parent,label,value,fn,cls){const b=gameEl('button','u26-row u26-link '+(cls||''),'<span class="u26-rl"></span><span class="u26-rv"></span>',parent);b.type='button';b.children[0].textContent=label;b.children[1].textContent=value||'';b.addEventListener('click',fn);return b;}
+function u26SetBuild(sp){sp.innerHTML='<h2 class="u26-ptitle">設定</h2>';const grp=(t)=>{if(t){const h=gameEl('h3','u26-gh',null,sp);h.textContent=t;}return gameEl('div','u26-group',null,sp);};
+ const g1=grp(null);
+ const fs=u26Row(g1,'文字大小');u26OnOff(fs,()=>settings.fontScale||'std',v=>{settings.fontScale=v;persist();gameFontApply();document.querySelectorAll('[data-gkey="fontScale"]').forEach(r=>r._sync&&r._sync());},[['std','標準'],['l','大'],['xl','特大']]).classList.add('u26-fs');
+ const lg=u26Row(g1,'語言 Language','u26-lang');lg.setAttribute('data-noi18n','');const ls=u26OnOff(lg,()=>i18nPref(),v=>{if(v===i18nPref())return;try{localStorage.setItem('snowdojo.lang',v);}catch(_){}if(window.__LANG)return;const next=v==='auto'?(/^zh/i.test(String(navigator.language||'zh'))?'zh':'en'):v;if(next!==I18N.lang)setTimeout(()=>location.reload(),150);},[['auto','自動 Auto'],['zh','繁體中文'],['en','English']]);
+ const g2=grp('這次自駕');
+ const se=u26Row(g2,'季節');u26OnOff(se,()=>settings.season||'',v=>{g19SeasonSet(v);},[['winter','冬天有雪'],['other','其他季節']]);
+ u26Link(g2,'車和輪胎','',()=>gameCarPickOpen(),'u26-car');
+ const g3=grp('聲音');
+ const so=u26Row(g3,'聲音');u26OnOff(so,()=>audio.on?'on':'off',v=>{if((v==='on')!==!!audio.on)$('bSound').click();});
+ const hp=u26Row(g3,'震動');const hs=u26OnOff(hp,()=>settings.haptics==='off'?'off':'on',v=>{settings.haptics=v;persist();if(v==='on')gameHaptic('tap');document.querySelectorAll('[data-gkey="haptics"]').forEach(r=>r._sync&&r._sync());});
+ u26Link(g3,'更多：教練說話、畫面、操作','',()=>gameSettingsOpen());
+ const g4=grp('其他');
+ u26Link(g4,'完整版（一次買斷）','看內容',()=>iapOpen(),'u26-iap');
+ u26Link(g4,'練習完成證明','',()=>gameCertOpen('basic'),'u26-cert');
+ u26Link(g4,'關於、條款與隱私','',()=>gameAboutOpen());
+ const rs=gameEl('div','u26-row u26-reset',null,g4);const rb=gameEl('button','u26-danger','清除練習紀錄…',rs);rb.type='button';gameEl('span','u26-rv','會再問一次',rs);
+ const cf=gameEl('div','u26-confirm','<p>確定要清除所有關卡的成績、紀錄與完成狀態嗎？清除後無法復原（設定會保留）。</p><div class="u26-cfb"><button type="button" class="btn u26-cfno">取消</button><button type="button" class="btn u26-cfyes">確定清除</button></div>',g4);cf.hidden=true;cf.setAttribute('role','alertdialog');
+ rb.addEventListener('click',()=>{cf.hidden=false;rs.hidden=true;setTimeout(()=>cf.querySelector('.u26-cfno').focus({preventScroll:true}),0);});
+ cf.querySelector('.u26-cfno').addEventListener('click',()=>{cf.hidden=true;rs.hidden=false;});
+ cf.querySelector('.u26-cfyes').addEventListener('click',()=>{gameResetProgress();cf.hidden=true;rs.hidden=false;u26Toast('已清除練習紀錄');});
+ const ver=gameEl('p','u26-ver',null,sp);ver.textContent='星光工作室 Starlight Studio';
+ if(!navigator.vibrate&&!(typeof GAPP!=='undefined'&&GAPP))hs.querySelectorAll('button').forEach(b=>b.disabled=true);}
+function u26SetSync(){const sp=$('gmPane_settings');if(!sp)return;sp.querySelectorAll('.u26-onoff').forEach(s=>{if(!s._get)return;const v=s._get();s.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));});
+ const G=GCARS[settings.car]||GCARS.yaris;const c=sp.querySelector('.u26-car .u26-rv');if(c){if(c.children.length<2)c.innerHTML='<span></span>・<span></span>';u26Txt(c.children[0],G.n);u26Txt(c.children[1],settings.tires==='stud'?'雪胎':'一般胎');}
+ const iap=sp.querySelector('.u26-iap');if(iap){iap.hidden=!(IAP.active);u26Txt(iap.querySelector('.u26-rv'),IAP.owned?'已解鎖':'看內容');}}
+function u26Toast(t,host){const el=gameEl('div','u26-toast',null,host||document.body);el.setAttribute('role','status');el.textContent='';if(Array.isArray(t)){for(const x of t)gameEl(x[1]?'b':'span','',x[0],el);}else el.textContent=t;
+ setTimeout(()=>el.classList.add('u26-tout'),1800);setTimeout(()=>el.remove(),2300);}
+/* ---------- 8 選車 ---------- */
+function u26Pick(){try{const el=$('gmCarPick');if(!el)return;if(el.dataset.u26)return u26PickSync();el.dataset.u26='1';
+ const lede=el.querySelector('.gm-pick-lede');const tip=gameEl('div','u26-ptip',null,null);tip.id='u26PickTip';(lede||el.querySelector('.gm-pick-body')).before(tip);if(lede)lede.hidden=true;
+ const rows=gameEl('div','u26-prows',null,null);tip.after(rows);
+ const mk=(label,key,opts,fn)=>{const r=gameEl('div','u26-prow',null,rows);gameEl('span','u26-rl',label,r);const s=gameEl('div','u26-onoff',null,r);s.dataset.k=key;
+  for(const[v,t]of opts){const b=gameEl('button','',t,s);b.type='button';b.dataset.v=v;b.addEventListener('click',()=>{fn(v);u26PickSync();try{gameSfx('tap');}catch(e){}});}return s;};
+ mk('季節','season',[['winter','冬天有雪'],['other','其他季節']],v=>g19SeasonSet(v));
+ mk('輪胎','tires',[['stud','雪胎'],['summer','一般胎']],v=>{const b=document.querySelector('.seg[data-set="tires"] [data-v="'+v+'"]');if(b)b.click();else{settings.tires=v;persist();}});
+ mk('驅動','drive',[['4wd','四驅（4WD）'],['ff','兩驅（2WD）']],v=>{const b=document.querySelector('.seg[data-set="drive"] [data-v="'+v+'"]');if(b)b.click();else{settings.drive=v;persist();}});
+ // 北海道篩選在前面
+ const ok=$('gmPickOk'),st=$('gmPickSet');if(ok)ok.hidden=true;if(st)st.hidden=true;const act=el.querySelector('.gm-pick-act');if(act)act.hidden=true;
+ u26PickSync();}catch(e){__elog(e,'u26 pick');}}
+function u26PickSync(){const el=$('gmCarPick');if(!el)return;const G=GCARS[settings.car]||GCARS.yaris;
+ const tip=$('u26PickTip');if(tip){tip.textContent='';if(settings.season==='winter'){gameEl('b','','北海道冬天租車多半這樣配：',tip);gameEl('span','','雪胎＋四驅（4WD）。',tip);}else{gameEl('b','','其他季節：',tip);gameEl('span','','一般胎、兩驅就可以；要上山或去下雪的地方再選雪胎＋四驅。',tip);}}
+ el.querySelectorAll('.u26-prows .u26-onoff').forEach(s=>{const k=s.dataset.k;s.querySelectorAll('button').forEach(b=>{b.setAttribute('aria-pressed',String(String(settings[k])===b.dataset.v));if(k==='drive'&&b.dataset.v==='ff'){b.hidden=G.lay==='awd';u26Txt(b,G.lay==='fr'?'後驅（2WD）':'前驅（2WD）');}if(k==='drive'&&b.dataset.v==='4wd')u26Txt(b,G.lay==='awd'?'常時四驅':'四驅（4WD）');});});}
+{const _o=gameCarPickOpen;gameCarPickOpen=function(){const r=_o.apply(this,arguments);try{u26Pick();u26Deco();}catch(e){}return r;};}
+{const _s=gameSelectCar;gameSelectCar=function(k){const was=settings.car;const r=_s.apply(this,arguments);try{const el=$('gmCarPick');if(el&&!el.hidden&&k!==was&&GCARS[k]){el.querySelectorAll('.u26-toast').forEach(x=>x.remove());u26Toast([['✓ 已換成',0],[GCARS[k].n,1]],el);}u26PickSync();u26SetSync();}catch(e){}return r;};}
+{const _c=gameCarsSync;gameCarsSync=function(){const r=_c.apply(this,arguments);try{u26PickSync();}catch(e){}return r;};}
+/* ---------- 中文介面：拿掉裝飾英文 ---------- */
+function u26NoDeco(){if(I18N.on)return;document.querySelectorAll('.eyebrow,#menu header h1 .jp').forEach(e=>{const t=gameTxt(e);if(t&&!I18N_HAN.test(t)){e.classList.add('u26-deco');}});}
+/* ---------- 同步入口 ---------- */
+function u26Sync(){u26Deco();u26NoDeco();u26Home();u26Levels();u26Check();u26SetSync();}
+{const _ms=gameMenuSync;gameMenuSync=function(){const r=_ms.apply(this,arguments);try{if($('gmTabs')){u26Home();u26Levels();u26Check();u26SetSync();}}catch(e){__elog(e,'u26 sync');}return r;};}
+{const _rl=renderLevels;renderLevels=function(){const r=_rl.apply(this,arguments);try{if($('gmTabs')){u26Home();u26Levels();}}catch(e){}return r;};}
+function u26CssLast(){const st=$('uiv26');if(st&&st.parentNode&&st.parentNode.lastElementChild!==st)st.parentNode.appendChild(st);}
+{const _om=openMenu;openMenu=function(){const r=_om.apply(this,arguments);try{u26CssLast();u26Sync();}catch(e){__elog(e,'u26 menu');}return r;};}
+{const _ob=openBrief;openBrief=function(){const r=_ob.apply(this,arguments);try{u26CssLast();u26Deco();u26NoDeco();}catch(e){}return r;};}
+{const _fi=finish;finish=function(){const r=_fi.apply(this,arguments);try{u26CssLast();u26Deco();}catch(e){}return r;};}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{u26Deco();setTimeout(()=>{u26CssLast();u26Sync();},0);
+  const mo=new MutationObserver(()=>{u26Deco();u26NoDeco();});mo.observe($('app'),{childList:true});mo.observe(document.body,{childList:true});
+  Object.assign(window.__dojo,{U26,u26Sync,u26LvSeg,u26Home,u26Levels,u26Check,u26Result,u26Pause,u26Brief,u26Pick,u26SetSync,gameCarPickOpen,gameCarPickClose,gameMenuTab,levelIdx:()=>levelIdx});}catch(e){__elog(e,'u26 boot');}return r;};}
+/* ---------- 樣式 ---------- */
+{const st=document.createElement('style');st.id='uiv26';st.textContent=
+ /* 字級、對比 */
+ ':root{--u-mut:#c3d0db;--u-line:rgba(190,215,235,.2);--u-line2:rgba(190,215,235,.36);--muted:#c3d0db}'+
+ '.u26-deco{display:none!important}'+
+ /* ✕ 關閉 膠囊 */
+ '.u26-cap{display:inline-flex!important;align-items:center;justify-content:center;gap:8px!important;width:auto!important;height:44px!important;min-height:44px!important;min-width:44px!important;padding:0 16px 0 14px!important;margin:0 0 0 auto;border-radius:22px!important;background:#24384a!important;border:1px solid rgba(190,215,235,.36)!important;color:#fff!important;font:700 16px/1 var(--body)!important;letter-spacing:0!important;box-shadow:none!important;outline:none!important;white-space:nowrap;flex:none;cursor:pointer;-webkit-tap-highlight-color:transparent;text-decoration:none!important}'+
+ '.u26-cap::before{content:""!important;display:block!important;position:static!important;flex:none;width:14px!important;height:14px!important;margin:0!important;border:0!important;transform:none!important;background:linear-gradient(45deg,transparent 42%,currentColor 42% 58%,transparent 58%),linear-gradient(-45deg,transparent 42%,currentColor 42% 58%,transparent 58%)!important}'+
+ '.u26-cap::after{content:none!important}.u26-cap:active{transform:scale(.97)}'+
+ '.u26-cap:focus-visible{outline:2px solid #8fd3ff!important;outline-offset:2px}'+
+ '.overlay>.u22-top{justify-content:space-between}.overlay>.u22-top .u22-ttl{order:1;color:var(--u-y);font-size:14px;font-weight:800}.overlay>.u22-top .u26-cap{order:2}'+
+ '#pause>.u22-top{display:none!important}'+
+ '#result:not(.u26-xok)>.u22-top .u26-cap{visibility:hidden;opacity:0;pointer-events:none}#result>.u22-top .u26-cap{transition:opacity .25s}'+
+ '.gm-hold .u22-cx.u26-cap,.g19-sask .u22-cx.u26-cap{position:absolute;top:10px;right:10px}.gm-hold .gm-csheet h2,.g19-sask .gm-csheet h2{padding-right:110px!important}'+
+ '.u26-qx{position:fixed;z-index:30;top:calc(var(--u-sat) + 8px);right:calc(var(--sar,0px) + 12px)}#gmQuiz>.sheet{padding-top:calc(var(--u-sat) + 60px)!important}#gqQuit{display:none!important}'+
+ /* 刪掉底部重複的關閉／完成 */
+ '#gmSetX2,#gmPickOk,#gmPickSet,.gm-carpick .gm-pick-act,.gm-doc .actions .gm-docx,#gmAboutX2,#gmCertX2,#gmBookX2,#gmSignsX2{display:none!important}'+
+ '#gmRep .gr-x.u26-cap{margin-left:auto}'+
+ /* 暫停：底部面板，只有「▶ 繼續開」 */
+ '#pause.u26-pause{display:flex;align-items:flex-end;justify-content:center;background:rgba(5,10,15,.35)!important;padding:0 12px calc(var(--u-sab) + 12px)!important}'+
+ '#pause.u26-pause[hidden]{display:none}'+
+ '#pause.u26-pause>.sheet{width:min(520px,100%);max-height:calc(100% - var(--u-sat) - 24px);overflow:auto;margin:0!important;padding:16px 16px 14px!important;border-radius:20px;background:#13202c!important;border:1px solid var(--u-line2);box-shadow:0 10px 40px rgba(0,0,0,.55);display:flex!important;flex-direction:column;gap:10px!important}'+
+ '#pause .u26-phd{display:flex;align-items:baseline;justify-content:space-between;gap:10px}#pause .u26-phd b{font-size:22px}#pause .u26-phd span{font-size:14px;color:var(--u-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}'+
+ '#pause.u26-pause .sheet>h2.title{display:none}#pause .goal{font-size:14px;margin:0}'+
+ '#pause .m9-prow{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px!important;margin:0!important}#pause .m9-prow .btn[hidden]{display:none!important}#pause .m9-prow .btn{min-height:46px;font-size:15px;padding:6px 8px}'+
+ '#pause .sheet>.actions:not(.m9-prow){display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;margin:0!important}#pause #psGo{grid-column:1/-1;min-height:58px;font-size:20px;font-weight:900}#pause #psRetry,#pause #psMenu,#pause #psEnd{min-height:48px;font-size:15px}#pause #psEnd:not([hidden]){grid-column:1/-1}'+
+ '#pause .sheet>section,#pause .sheet>.panel{margin:0}'+
+ '@media (orientation:landscape) and (max-height:560px){#pause.u26-pause{justify-content:flex-end;align-items:center;padding:8px calc(var(--sar,0px) + 12px) 8px 12px!important}#pause.u26-pause>.sheet{width:min(400px,52vw);max-height:calc(100% - 16px)}}'+
+ /* 結果頁 */
+ '#result .g20-bar{grid-template-columns:1fr 1.25fr 1fr!important}#result .g20-bar #rsMenu.u26-show{display:block!important}#result .g20-bar .btn{min-height:52px}'+
+ '#result .g20-bar .btn[hidden]{display:none!important}#result .g20-bar:has(#rsNext[hidden]){grid-template-columns:1fr 1fr!important}'+
+ '#rsNext .u26-nt{display:block;font-weight:800}#rsNext .u26-nt::after{content:" ›"}#rsNext .u26-nn{display:block;font-size:12.5px;font-weight:600;opacity:.8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+ '#result .u26-rep{justify-self:start;width:auto}'+
+ '.v23-mapbox h2{display:flex;align-items:center;gap:8px}.v23-mapbox .u26-fold{margin-left:auto;min-height:40px;padding:0 10px;border:0;background:transparent;color:var(--u-y);font:700 14px/1 var(--body);cursor:pointer}'+
+ '.v23-mapbox.u26-folded>:not(h2){display:none!important}'+
+ '#rsTodo{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}'+
+ /* 說明頁 */
+ '#brief .u26-scene{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px;padding:10px 12px;border-radius:12px;background:var(--u-card);border:1px solid var(--u-line)}'+
+ '#brief .u26-scene #brScene{margin:0;font-size:15px;line-height:1.55;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#brief .u26-scene.u26-open #brScene{display:block}'+
+ '#brief .u26-more{min-height:40px;padding:0 6px;border:0;background:transparent;color:var(--u-y);font:700 14px/1 var(--body);cursor:pointer;white-space:nowrap}'+
+ '#brief .u26-few #brTips>li:nth-child(n+4){display:none}#brief .u26-all{width:100%;margin-top:8px}#brief .u26-all::after{content:" ›"}#brGlossBox.u26-hide{display:none}'+
+ '#brief .gm-ghostopt{display:none!important}'+
+ '.u26-ghost{padding:12px 14px;border-radius:14px;background:var(--u-card);border:1px solid var(--u-line)}.u26-ghost[hidden]{display:none}.u26-gh{display:flex;align-items:center;gap:10px}.u26-gh b{font-size:16px}.u26-ghost p{margin:6px 0 0;font-size:14px;line-height:1.5;color:var(--u-mut)}'+
+ '.u26-onoff{display:flex;flex:none;margin-left:auto;padding:2px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid var(--u-line2)}'+
+ '.u26-onoff button{min-width:52px;min-height:40px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:#d5dfe7;font:700 15px/1 var(--body);cursor:pointer}.u26-onoff button[aria-pressed="true"]{background:var(--u-y);color:#111}.u26-onoff button[hidden]{display:none}.u26-onoff button:disabled{opacity:.45}'+
+ '#brief .gm-brcar{display:grid!important;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:4px 12px;width:100%;max-width:none;justify-self:stretch;margin:0!important;padding:8px 10px 8px 12px!important;border-radius:14px!important;min-height:60px}'+
+ '#brief .gm-brcar .gm-br-img{width:64px!important;height:40px!important;margin:0!important;grid-row:1/3}#brief .gm-brcar span{grid-column:2;font-size:13px}#brief .gm-brcar b{grid-column:2;font-size:16px}#brief .gm-brcar em{grid-column:3;grid-row:1/3;padding:10px 16px!important;font-size:15px!important;background:#24384a!important;color:#fff!important;border:1px solid var(--u-line2)}'+
+ /* 選單：分頁標題、卡片 */
+ '#menu header .eyebrow,#menu header h1 .jp{display:none!important}#menu header h1{font-size:26px!important}'+
+ '.u26-ptitle{margin:0;font-size:26px;line-height:1.2;font-weight:900}.u26-phead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.u26-acount{font:700 15px/1 var(--body);color:#d5dfe7}'+
+ '.u26-card{display:grid;gap:10px;padding:12px 14px;border-radius:var(--u-r);background:var(--u-card);border:1px solid var(--u-line2)}.u26-ch{display:flex;align-items:center;justify-content:space-between;gap:10px}.u26-ch>b{font-size:17px}.u26-ch>span{font-size:14px;color:#d5dfe7}'+
+ '.u26-lnk{min-height:40px;padding:0 4px;border:0;background:transparent;color:var(--u-y);font:700 14px/1 var(--body);cursor:pointer}.u26-lnk::after{content:" ›"}'+
+ '.u26-free{display:inline-flex;align-items:center;height:22px;padding:0 7px;margin-left:6px;border-radius:6px;background:rgba(111,214,160,.2);color:#8ff0bd;font:800 12.5px/1 var(--body);font-style:normal;vertical-align:middle}'+
+ /* 首頁 */
+ '#gmPane_home.u26-home:not([hidden]){grid-template-areas:"hd" "hero" "rt" "cert" "car"!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important}'+
+ '#gmPane_home.u26-home #gmHome>:not(.g19-next){display:none!important}#gmPane_home.u26-home #gmHomeX>.u26-routes{grid-area:rt}#gmPane_home.u26-home #gmHomeX>.g19-certs{grid-area:cert}#gmPane_home.u26-home #gmHomeX>.gm-mycar{grid-area:car}'+
+ '#gmHome>.g19-next{min-height:0!important;padding:14px 16px 14px!important}#gmHome>.g19-next small{font-size:14.5px!important;padding-right:30px}#gmHome>.g19-next small::before{display:none}#gmHome>.g19-next b{font-size:27px!important}#gmHome>.g19-next span{font-size:15px!important;color:#222!important}'+
+ '#gmHome>.g19-next .u22-kick{display:none}#gmHome>.g19-next .u22-go{justify-self:stretch!important;justify-content:center;min-height:50px!important;margin-top:10px!important;font-size:17px!important;border-radius:14px!important}'+
+ '.u26-rgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.u26-rc{display:grid;gap:3px;text-align:left;min-height:62px;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--u-line2);color:var(--fg);cursor:pointer;min-width:0}'+
+ '.u26-rc small{display:flex;align-items:center;font-size:13.5px!important;font-weight:800;color:#8fd3ff}.u26-rc.u26-s-summer small,.u26-rc.u26-s-autumn small{color:#ffb37a}.u26-rc b{font-size:15.5px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.u26-rc .iap-lk{margin-left:6px}'+
+ '#gmHomeX>.g19-certs.u26-certs{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:0!important}'+
+ '.u26-certs .gm-certcard{display:grid!important;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"s c" "b c" "p c";gap:1px 12px!important;align-items:center;min-height:0!important;padding:10px 0 10px 0!important;background:transparent!important;border:0!important;border-top:1px solid var(--u-line)!important;border-radius:0!important;box-shadow:none!important;text-align:left}'+
+ '.u26-certs .gm-certcard>small{grid-area:s;font-size:15px!important;font-weight:800;color:var(--fg)!important;padding-right:0!important}.u26-certs .gm-certcard>b{grid-area:b;font-size:14px!important;font-weight:600;color:var(--u-y)}.u26-certs .gm-certcard>span:not(.iap-lk){grid-area:p;font-size:14px!important;color:var(--u-mut)!important;-webkit-line-clamp:1!important}'+
+ '.u26-certs .gm-certcard.u26-left>b{display:none}.u26-certs .gm-certcard>.u26-cn{grid-area:c;font:700 24px/1 var(--num);font-style:normal}.u26-certs .gm-certcard>.u26-cn span{font-size:15px;color:var(--u-mut)}.u26-certs .gm-certcard.iap-locked>.iap-lk{position:static!important;grid-area:c;align-self:start;justify-self:end;margin-top:-2px!important}.u26-certs .gm-certcard.iap-locked>.u26-cn{align-self:end}'+
+ '#gmHomeX>.gm-mycar{grid-template-columns:auto minmax(0,1fr) auto!important;grid-template-areas:"img t go"!important;padding:10px 12px!important;gap:10px!important}#gmHomeX>.gm-mycar .gm-mc-main,#gmHomeX>.gm-mycar .gm-mc-note,#gmHomeX>.gm-mycar .gm-mc-set{display:none!important}'+
+ '.gm-mycar .u26-trip{grid-area:t;display:grid;gap:2px;min-width:0}.gm-mycar .u26-trip b{font-size:16.5px;line-height:1.3}.gm-mycar .u26-trip small{font-size:14px!important;color:var(--u-mut)}.gm-mycar .gm-mc-img{margin:0!important;width:72px!important;height:45px!important}'+
+ '#gmHomeX>.gm-mycar .gm-mc-go{background:#24384a!important;color:#fff!important;border:1px solid var(--u-line2)!important;padding:0 14px!important;font-size:15px!important;min-height:44px}'+
+ '#menu .gm-foot{display:none!important}'+
+ '@media (orientation:landscape) and (max-height:560px),(min-width:700px){#gmPane_home.u26-home:not([hidden]){grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;grid-template-areas:"hd hd" "hero cert" "hero rt" "car rt"!important;align-items:start}}'+
+ /* 關卡 */
+ '.u26-lvseg{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));margin:10px 0 6px!important;position:sticky;top:0;z-index:4}.u26-lvseg button{min-height:46px;font-size:15px;padding:4px 2px;white-space:nowrap}'+
+ '#levels .gm-lvgrp.u26-off{display:none!important}#levels .gm-lvgrp>h3{display:none!important}#levels .gm-lvgrp>p{margin:4px 0 10px;font-size:14.5px;color:#d5dfe7}#levels .gm-lvgrp>.g19-season{display:none}'+
+ '#gmPane_levels>.lede,#gmPane_levels>#gmProgAll{display:none!important}'+
+ '#menu #levels .lv{grid-template-columns:44px minmax(0,1fr) auto!important;grid-template-areas:"g t tm" "g s tm"!important;align-items:center!important;gap:2px 12px!important;padding:10px 12px!important;min-height:64px!important}'+
+ '#menu #levels .lv>.n,#menu #levels .lv>.g,#menu #levels .lv>.gm-stars,#menu #levels .lv>.d{display:none!important}#menu #levels .lv::before,#menu #levels .lv .d::after{display:none!important}'+
+ '#menu #levels .lv>.t{grid-area:t;font-size:16px!important;font-weight:800;align-self:end}#menu #levels .lv>.u26-sd{grid-area:s;font-size:14px;line-height:1.4;color:var(--u-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;align-self:start;min-width:0}'+
+ '#menu #levels .lv>.u26-sd .u26-rg{color:#8fd3ff;font-weight:700;margin-right:6px}#menu #levels .lv>.u26-sd .u26-free{margin:0 6px 0 0;height:20px}'+
+ '#menu #levels .lv>.u26-tm{grid-area:tm;display:grid;justify-items:end;gap:1px;font:700 16px/1.1 var(--num)}#menu #levels .lv>.u26-tm small{font:600 12.5px/1.1 var(--body);color:var(--u-mut)}'+
+ '#menu #levels .lv>.iap-lk{grid-area:tm;justify-self:end;position:static!important}'+
+ '.u26-gr{grid-area:g;width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font:700 22px/1 var(--num);background:rgba(255,255,255,.08);color:#9fb2c2}.u26-ga{background:rgba(111,214,160,.2);color:#8ff0bd}.u26-gb{background:rgba(143,211,255,.2);color:#8fd3ff}.u26-gc{background:rgba(255,160,90,.2);color:#ffb37a}.u26-gnext{background:var(--u-y);color:#111;font-size:17px}'+
+ '#menu #levels .lv.next{border-color:var(--u-y)!important;background:rgba(255,209,0,.08)!important}'+
+
+ /* 學習 */
+ '#gmPane_guide:not([hidden]){display:grid;gap:14px}#gmPane_guide .gm-menurow.u26-learn3{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;margin:0!important}'+
+ '#gmPane_guide .u26-learn3 .btn{min-height:104px!important;padding:44px 10px 10px!important;justify-content:flex-end;gap:2px}#gmPane_guide .u26-learn3 .btn::after{content:none!important;display:none!important}'+
+ '#gmPane_guide .u26-learn3 .btn b{font-size:16px}#gmPane_guide .u26-learn3 .btn small{font-size:13px!important;font-weight:500;color:var(--u-mut);line-height:1.3}'+
+ '#gmBookBtn::before{top:14px!important;left:14px!important;width:20px!important;height:20px!important}#gmSignsBtn::before{top:12px!important;left:10px!important;width:30px!important;height:26px!important}'+
+ '#u26QuizBtn{position:relative;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border-radius:var(--u-r);background:var(--u-card);border:1px solid var(--u-line2)}#u26QuizBtn::before{content:"?";position:absolute;top:12px;left:12px;width:26px;height:26px;border-radius:50%;background:#2b6fb3;color:#fff;font:800 16px/26px var(--body);text-align:center}'+
+ '#gmPane_check.u26-check{display:block!important}#gmPane_check .panel{padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important}'+
+ '#gmPane_check .u26-ckh{display:inline;font-size:18px;margin:0}#gmPane_check .u26-ckn{float:right;font-size:14px;color:#d5dfe7;margin-top:4px}'+
+ '#gmPane_check ul.list{clear:both;margin:10px 0 0!important;padding:0!important;list-style:none;border-radius:var(--u-r);overflow:hidden;border:1px solid var(--u-line2);background:var(--u-card)}'+
+ '#gmPane_check li.g20-ck{display:grid!important;grid-template-columns:58px minmax(0,1fr);margin:0!important;padding:0!important;border-top:1px solid var(--u-line);min-height:60px;text-decoration:none!important;opacity:1!important}#gmPane_check li.g20-ck:first-child{border-top:0}#gmPane_check li.g20-ck::before,#gmPane_check li.g20-ck::after{display:none!important}'+
+ '.u26-ckb{position:relative;border:0;border-right:1px solid var(--u-line);background:transparent;cursor:pointer;min-height:60px}.u26-ckb::before{content:"";position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:7px;border:2px solid #c3d0db;box-sizing:border-box}'+
+ 'li.on>.u26-ckb::before{background:#6fd6a0;border-color:#6fd6a0}li.on>.u26-ckb::after{content:"";position:absolute;left:50%;top:50%;width:7px;height:13px;margin:-9px 0 0 -4px;border:solid #0b131b;border-width:0 3px 3px 0;transform:rotate(45deg)}'+
+ '.u26-ckt{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"t e" "d d";align-items:center;gap:2px 8px;padding:9px 34px 9px 12px;border:0;background:transparent;color:var(--fg);text-align:left;cursor:pointer;position:relative;font:inherit;min-width:0}'+
+ '.u26-ckt::after{content:"";position:absolute;right:14px;top:22px;width:8px;height:8px;border-right:2px solid var(--u-mut);border-top:2px solid var(--u-mut);transform:rotate(45deg)}li.u26-open .u26-ckt::after{transform:rotate(135deg)}'+
+ '.u26-ckt>b{grid-area:t;font-size:16px;line-height:1.35}.u26-ckt>.u26-done{grid-area:e;display:none;font:800 13px/1 var(--body);font-style:normal;color:#8ff0bd}li.on .u26-ckt>.u26-done{display:inline}'+
+ '.u26-ckt>.u26-ckd{grid-area:d;font-size:14.5px;line-height:1.5;color:var(--u-mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}li.u26-open .u26-ckt>.u26-ckd{white-space:normal}li.on .u26-ckt *{text-decoration:none!important}'+
+ '.u26-cktip{margin:8px 0 0;text-align:center;font-size:14px;color:var(--u-mut)}'+
+ /* 設定分頁 */
+ '#gmPane_settings:not([hidden]){display:grid;gap:8px}.u26-gh{margin:10px 0 0;font-size:15px;color:#d5dfe7;font-weight:700}'+
+ '.u26-group{border-radius:var(--u-r);background:var(--u-card);border:1px solid var(--u-line2);overflow:hidden}'+
+ '.u26-row{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 12px 6px 14px;border-top:1px solid var(--u-line);width:100%;box-sizing:border-box}.u26-group>.u26-row:first-child,.u26-group>[hidden]+.u26-row{border-top:0}.u26-row[hidden]{display:none}'+
+ '.u26-rl{font-size:16px;font-weight:700;color:var(--fg);min-width:0}.u26-rv{margin-left:auto;font-size:14.5px;color:var(--u-mut);text-align:right;min-width:0}'+
+ '.u26-link{border:0;border-top:1px solid var(--u-line);background:transparent;color:var(--fg);text-align:left;font:inherit;cursor:pointer;padding-right:34px;position:relative}.u26-link::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;margin-top:-5px;border-right:2px solid var(--u-mut);border-top:2px solid var(--u-mut);transform:rotate(45deg)}'+
+ '.u26-row.u26-lang{flex-wrap:wrap}.u26-row.u26-lang .u26-onoff{flex:1 1 260px}.u26-row.u26-lang .u26-onoff button{flex:1;min-width:0;padding:0 6px}'+
+ '.u26-danger{border:0;background:transparent;color:#ff7b70;font:700 16px/1 var(--body);min-height:44px;padding:0;cursor:pointer}'+
+ '.u26-confirm{padding:12px 14px;border-top:1px solid var(--u-line);background:rgba(255,91,79,.08)}.u26-confirm p{margin:0 0 10px;font-size:15px;line-height:1.5}.u26-cfb{display:grid;grid-template-columns:1fr 1fr;gap:8px}.u26-cfyes{background:#c0392b!important;color:#fff!important;border-color:#c0392b!important}'+
+ '.u26-ver{margin:10px 0 0;text-align:center;font-size:13.5px;color:var(--u-mut)}'+
+ /* 分頁列：字 14；橫拿改左側直欄 */
+ '#gmTabs .gm-tab{font-size:14px!important}#gmTabs .gm-tab.on,#gmTabs .gm-tab[aria-selected="true"]{background:rgba(255,209,0,.16)!important;color:var(--u-y)!important;box-shadow:inset 0 0 0 1px rgba(255,209,0,.5)}'+
+ '@media (orientation:landscape) and (max-height:560px){'+
+  '#gmTabs.gm-tabs{left:0!important;right:auto!important;top:0!important;bottom:0!important;width:calc(var(--sal,0px) + 88px);flex-direction:column;justify-content:center;gap:6px!important;padding:8px 6px 8px calc(var(--sal,0px) + 6px)!important;border-top:0!important;border-right:1px solid var(--u-line2)!important;box-shadow:none!important;transform:none!important;border-radius:0!important}'+
+  '#gmTabs .gm-tab{flex:0 0 auto!important;min-height:64px!important;width:100%}'+
+  '#menu:not([hidden])>.sheet{padding-left:calc(var(--sal,0px) + 104px)!important;padding-bottom:calc(var(--u-sab) + 16px)!important}'+
+  '#result .g20-bar{padding-left:max(16px,calc(var(--sal,0px) + 12px))!important}}'+
+ /* 選車 */
+ '.u26-ptip{padding:10px 12px;border-radius:12px;background:rgba(143,211,255,.1);border:1px solid rgba(143,211,255,.35);font-size:15px;line-height:1.5}'+
+ '.u26-prows{display:grid;gap:8px}.u26-prow{display:flex;align-items:center;gap:10px}.u26-prow .u26-rl{flex:none;width:3.2em;font-size:15px}.u26-prow .u26-onoff{flex:1;margin:0}.u26-prow .u26-onoff button{flex:1;min-width:0}'+
+ 'html[lang="en"] .u26-prow .u26-rl{width:4.6em}'+
+ '.gm-carpick .gm-cgrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}.gm-carpick .gm-car{min-height:0!important;padding:8px 10px!important;gap:2px!important}.gm-carpick .gm-car b{font-size:15px}.gm-carpick .gm-cmeta{font-size:13.5px;color:#a9dcff}.gm-carpick .gm-cnote{font-size:13px;color:var(--u-mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'+
+ '.gm-carpick .gm-car .gm-cimg{height:46px}.gm-carpick .gm-cfilt button{font-size:14.5px;min-height:44px}'+
+ '@media (max-width:640px){.gm-carpick .gm-cgrid{grid-template-columns:1fr 1fr}}'+
+ '.u26-toast{position:fixed;left:50%;bottom:calc(var(--u-sab) + 24px);transform:translateX(-50%);z-index:60;display:flex;gap:6px;align-items:center;max-width:calc(100% - 32px);padding:13px 18px;border-radius:24px;background:#e9f7ef;color:#0b3a22;font:800 16px/1.2 var(--body);box-shadow:0 6px 20px rgba(0,0,0,.45);transition:opacity .4s;pointer-events:none}.u26-toast.u26-tout{opacity:0}'+
+ /* 內購 */
+ '.iap-buy .u26-once{margin:6px 0 0;text-align:center;font-size:14.5px;line-height:1.5;color:#d5dfe7}.iap-buy .u26-once b{display:block;color:#fff}'+
+ '#iapRestore.u26-txt{background:transparent!important;border:0!important;color:#8fd3ff!important;min-height:44px;font-weight:700;text-decoration:underline;text-underline-offset:3px}'+
+ /* 小字最小 14 */
+ '.overlay .fine,.overlay .lede{font-size:max(14px,1em)}.gm-bhead .eyebrow{font-size:12px}';
+ document.head.appendChild(st);}
+/* ---------- 內購頁：一次買斷、Face ID、看這頁不會扣款（七日解除權同意文字保留） ---------- */
+{const _s=iapSheetSync;iapSheetSync=function(){const r=_s.apply(this,arguments);try{const el=$('iapSheet');if(!el)return r;const b=$('iapBuy');
+  let o=$('u26Once');if(!o&&b){o=gameEl('p','u26-once','<b>一次買斷，不是訂閱</b><span>付款前 Apple 會要求 Face ID 或密碼確認</span>',null);o.id='u26Once';b.after(o);}if(o)o.hidden=!!IAP.owned;
+  const rs=$('iapRestore');if(rs){rs.classList.add('u26-txt');if(!IAP.busy)u26Txt(rs,'已經買過？恢復購買');}
+  const ld=$('iapLead');if(ld&&!IAP.owned&&!/看這頁不會扣款/.test(gameTxt(ld)))u26Txt(ld,'免費版可以先練基礎和沖繩路線；解鎖完整版就能使用下表全部內容。看這頁不會扣款。');}catch(e){__elog(e,'u26 iap');}return r;};}
+/* [UI] v26 end */
 
 /* ================= menu wiring ================= */
 function renderLevels(){const box=$('levels');box.textContent='';LEVELS.forEach((lv,i)=>{try{const b=document.createElement('button');b.className='lv';b.type='button';
@@ -15960,7 +16412,7 @@ window.__perf=PERF;
 (function(){
  const IC={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
   levels:'<path d="M4 20V6l8-3 8 3v14"/><path d="M8 20v-5h8v5"/><path d="M8 9h8M8 12h8"/>',
-  guide:'<path d="M12 3l9 9-9 9-9-9z"/><path d="M12 8v5M12 16v.5"/>',
+  guide:'<path d="M3 5.5C5.5 4 9 4 12 6c3-2 6.5-2 9-.5V19c-2.5-1.5-6-1.5-9 .5-3-2-6.5-2-9-.5z"/><path d="M12 6v13.5"/>',   // v26「學習」：書本
   check:'<path d="M5 4h14v17H5z"/><path d="M8 9l2 2 4-4M8 15h8"/>',
   settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/>'};
  const deco=()=>{document.querySelectorAll('#gmTabs .gm-tab').forEach(b=>{if(b.dataset.ic)return;const k=b.dataset.tab,t=b.textContent;b.dataset.ic='1';
@@ -15979,7 +16431,7 @@ window.__perf=PERF;
   '@media (prefers-reduced-motion:reduce){.gm-tabhint{animation:none}}';
  document.head.appendChild(st);
  const hint=()=>{let seen=false;try{seen=localStorage.getItem('snowdojo.tabhint')==='1';}catch(e){}if(seen)return;const m=$('menu');if(!m||m.hidden||state!=='menu'||!$('gmTabs'))return;
-  const h=document.createElement('div');h.className='gm-tabhint';h.textContent='↓ 下方可以切換：關卡、圖鑑與題庫、行前清單、設定';document.body.appendChild(h);{const tb=$('gmTabs').getBoundingClientRect();if(tb.height&&tb.top>0)h.style.bottom=Math.round(innerHeight-tb.top+12)+'px';}   // v25：可換行、不超出螢幕；箭頭貼在分頁列上方
+  const h=document.createElement('div');h.className='gm-tabhint';h.textContent='↓ 下方可以切換：關卡、學習（圖鑑、題庫、行前清單）、設定';document.body.appendChild(h);{const tb=$('gmTabs').getBoundingClientRect();if(tb.height&&tb.top>0)h.style.bottom=Math.round(innerHeight-tb.top+12)+'px';}   // v25：可換行、不超出螢幕；箭頭貼在分頁列上方
   const off=()=>{h.remove();try{localStorage.setItem('snowdojo.tabhint','1');}catch(e){}};$('gmTabs').addEventListener('click',off,{once:true});setTimeout(off,7000);};
  const tick=()=>{deco();const h=document.querySelector('.gm-tabhint'),m=$('menu');if(h&&(!m||m.hidden||state!=='menu'))h.remove();};setInterval(tick,500);setTimeout(()=>{deco();hint();},1500);
  document.addEventListener('click',()=>setTimeout(()=>{deco();if(!document.querySelector('.gm-tabhint'))hint();},300),true);
