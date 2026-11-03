@@ -10,6 +10,9 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // 遊戲的聲音（語音、音樂、音效）當成「播放媒體」：手機切到靜音模式也聽得到，跟看影片一樣
         StarlightAudio.playback()
+        // App 用 scene：applicationWillEnterForeground／applicationDidBecomeActive 不一定會被呼叫，
+        // 所以改用通知（回到前景、變成作用中、聲音被電話或別的 App 中斷後結束、系統媒體服務重置）
+        StarlightAudio.startObserving()
         return true
     }
 
@@ -29,6 +32,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
+        StarlightAudio.playback()
         // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
     }
 
@@ -47,12 +51,56 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
 }
 
 enum StarlightAudio {
+    private static var observers: [NSObjectProtocol] = []
+
+    /// 設定成「播放媒體」並重新啟用。被中斷或切到背景後 iOS 不會自動重新啟用，要自己再叫一次。
     static func playback() {
+        let session = AVAudioSession.sharedInstance()
         do {
-            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default, options: [.mixWithOthers])
-            try AVAudioSession.sharedInstance().setActive(true)
+            try session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
         } catch {
-            print("audio session:", error)
+            print("audio session category:", error)
+        }
+        do {
+            try session.setActive(true)
+        } catch {
+            print("audio session active:", error)
+        }
+    }
+
+    static func startObserving() {
+        guard observers.isEmpty else { return }
+        let center = NotificationCenter.default
+        observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            StarlightAudio.playback()
+            StarlightAudio.notifyWeb("starlightforeground")
+        })
+        observers.append(center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            StarlightAudio.playback()
+        })
+        observers.append(center.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { note in
+            guard let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            if type == .ended {
+                StarlightAudio.playback()
+                StarlightAudio.notifyWeb("starlightaudio")
+            }
+        })
+        observers.append(center.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { _ in
+            StarlightAudio.playback()
+            StarlightAudio.notifyWeb("starlightaudio")
+        })
+    }
+
+    /// 通知網頁（index.html）重建 Web Audio：window 上會收到同名事件
+    static func notifyWeb(_ name: String) {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                if let bridgeVC = window.rootViewController as? CAPBridgeViewController {
+                    bridgeVC.bridge?.triggerWindowJSEvent(eventName: name)
+                }
+            }
         }
     }
 }

@@ -4430,7 +4430,7 @@ function fxCertificate(o){const W=1080,H=1350,cv=document.createElement('canvas'
  g.font='500 18px '+F;g.fillStyle='#646d77';g.fillText('本證明僅表示完成模擬練習，非駕駛資格證明',W/2,H-86);
  g.font='500 16px '+F;g.fillText('星光工作室 Starlight Studio　·　日本自駕道場',W/2,H-58);
  return cv;}
-{document.addEventListener('visibilitychange',()=>{const c=FXA.own;if(!c)return;try{document.hidden?c.suspend():c.resume();}catch(e){}});}
+{document.addEventListener('visibilitychange',()=>{const c=FXA.own;if(!c||!document.hidden)return;try{const p=c.suspend();if(p&&p.catch)p.catch(()=>{});}catch(e){}});}   // 回到前景由 v25 音效區塊重建
 
 /* ===== [VIS] v19 四條新路線（熱門路線 group:'trip'）：沖繩 那霸機場→美麗海（夏）、旭川→美瑛・富良野（冬）、名古屋→高山・白川鄉（冬）、福岡→由布院・別府（秋） =====
    路線用遊戲同事的 ROUTE_COMMON 框架（zones／boards／signs／trucks／rules／evaluate／結果頁），在 microtask 裡 push 到 LEVELS 最後面（既有關卡索引不動）。
@@ -6677,7 +6677,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='24.1';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='24.2';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -7104,7 +7104,7 @@ function gameCertMake(name){const out=$('gmCertOut');out.innerHTML='';const F=gF
 {const st=document.createElement('style');st.textContent='@media (max-width:430px){.gm-tab{font-size:13px;letter-spacing:-.3px}}';document.head.appendChild(st);}
 
 /* ===== [GAME] v18 App 模式（Capacitor／WKWebView）：原生震動、證書分享、安全區、啟動畫面、外部連結、存檔備份 ===== */
-const GAPP=!!window.__APP,APP_VERSION='1.0';
+const GAPP=!!window.__APP,APP_VERSION='1.0.1';
 const gCap=()=>window.Capacitor||null;
 const gPlug=n=>{const cap=gCap();try{return cap&&((cap.Plugins&&cap.Plugins[n])||(cap.registerPlugin&&cap.registerPlugin(n)))||null;}catch(e){return null;}};
 function gAppErr(e,where){try{__elog(e,where);}catch(_){}}
@@ -7675,7 +7675,7 @@ gameCertRender=function(){const body=document.querySelector('#gmCert .gm-certbod
       b.children[0].textContent='行前練習完成證明 · '+T.title+(u.ok?' · 已解鎖':'');b.children[1].textContent=u.ok?'領取練習完成證明':'還差 '+u.missing.length+' 關';b.children[2].textContent=u.ok?T.grp+'全部 A':T.grp+'全部拿 A 就能領取（非官方證照）';b.addEventListener('click',()=>gameCertOpen(k));}}}
    const q=document.querySelector('#gmQuizHost .gm-lvgrp[data-g="quiz"]'),lv=$('levels');if(q&&lv)lv.appendChild(q);
    const qh=$('gmQuizHost');if(qh){qh.textContent='';const s=gameEl('section','panel g19-qlinks',null,qh);s.innerHTML='<h2>題庫</h2><p class="fine">選擇題，每題選完馬上說明。成績也會顯示在「關卡」分頁。</p><div class="g19-qbtns"></div>';
-    for(const k of G19_ORDER.quiz){const l=LEVELS.find(x=>x.key===k);if(!l)continue;const b=gameEl('button','btn',l.name+(best[k]?'（'+best[k]+'）':''),s.children[2]);b.type='button';b.addEventListener('click',()=>openBrief(LEVELS.indexOf(l)));}}}catch(e){__elog(e,'g19MenuSync');}return r;};}
+    for(const k of G19_ORDER.quiz){const l=LEVELS.find(x=>x.key===k);if(!l)continue;const b=gameEl('button','btn',null,s.children[2]);b.append(l.name);if(best[k])b.append(I18N.on?' ('+best[k]+')':'（'+best[k]+'）');b.type='button';b.addEventListener('click',()=>openBrief(LEVELS.indexOf(l)));}}}catch(e){__elog(e,'g19MenuSync');}return r;};}
 /* 第一次：同意條款、選拿法之後問季節（存在 settings.season，決定首頁推薦與預設輪胎） */
 function g19SeasonAsk(){if(settings.season||$('g19Season')||window.__skipConsent)return;const el=gameEl('div','gm-consent gm-hold g19-sask',null,document.body);el.id='g19Season';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','g19SeasonT');
  el.innerHTML='<div class="gm-csheet"><h2 id="g19SeasonT">這次自駕的季節？</h2><p>我們會依季節推薦要先練的關卡、預設輪胎。之後可以在首頁或「設定 → 車輛」改。</p><div class="gm-holdbtns"><button class="btn" type="button" data-s="winter"><b>冬天有雪</b><span>會開到下雪、結冰的地方：預設雪胎，推薦先練基礎必練＋雪地必練</span></button><button class="btn" type="button" data-s="other"><b>其他季節</b><span>春、夏、秋，或冬天不去下雪的地方：預設夏季胎，推薦基礎必練＋熱門路線</span></button></div></div>';
@@ -8013,9 +8013,8 @@ function gAudioArm(){if(GAU.armed||document.hidden)return;GAU.armed=true;const h
  document.addEventListener('pointerdown',h,true);document.addEventListener('touchend',h,true);}
 function gAudioWatch(ctx){if(!ctx||ctx.__g21w)return;ctx.__g21w=true;try{ctx.addEventListener('statechange',()=>{if((ctx.state==='suspended'||ctx.state==='interrupted')&&!document.hidden)gAudioArm();if(ctx.state==='closed'&&ctx===audio.ctx&&!document.hidden)gAudioRebuild();});}catch(e){}}
 {const _ia=initAudio;initAudio=function(){const r=_ia.apply(this,arguments);try{gAudioWatch(audio.ctx);if(audio.ctx&&audio.ctx.state!=='running')gAudioWake();}catch(e){}return r;};}
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(gAudioWake,0);});
-addEventListener('pageshow',()=>setTimeout(gAudioWake,0));addEventListener('focus',()=>setTimeout(gAudioWake,0));
-try{const cap=gCap(),AP=cap&&cap.Plugins&&cap.Plugins.App;if(AP&&AP.addListener){const q=x=>{if(x&&x.catch)x.catch(()=>{});};q(AP.addListener('resume',()=>setTimeout(gAudioWake,0)));q(AP.addListener('appStateChange',s=>{if(s&&s.isActive)setTimeout(gAudioWake,0);}));}}catch(e){}
+addEventListener('focus',()=>setTimeout(gAudioWake,0));
+// 回到前景（visibilitychange／pageshow／App resume／原生通知）改由 v25 音效區塊處理：一律重建 AudioContext
 
 /* ---- 從失誤前重練：失誤前約 5 秒的快照（含車流），速度降一點，3-2-1 倒數，提示「從失誤前 X 秒重練」 ---- */
 {const _sn=snapshot;snapshot=function(){const sn=_sn.apply(this,arguments);try{sn.tr=TR.cars.map(t=>({s:t.s,d:t.d,v:t.v,dir:t.dir,active:t.active,brake:t.brake}));}catch(e){}return sn;};}
@@ -8838,6 +8837,52 @@ try{if(audio.ctx)audio.ctx.__g21w&&audio.ctx.addEventListener('statechange',()=>
 // 看門狗：駕駛中、聲音開著、context running，但引擎節點不見／結束／接在別的 context → 重建
 {const _ua=updateAudio;updateAudio=function(){try{const ctx=audio.ctx;if(ctx&&audio.on&&ctx.state==='running'&&state==='run'&&!document.hidden&&gLoopDead(FXA.parts,ctx)){GAU22.dog++;gLoopRebuild(ctx,'watchdog');}}catch(e){}return _ua.apply(this,arguments);};}
 {const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{Object.assign(window.__dojo.g22,{GAU22,FXA,gLoopRebuild,gAudioRestore,gLoopDead:()=>gLoopDead(FXA.parts,audio.ctx)});}catch(e){}return r;};}
+
+/* ---- v25 音效：iPhone 切到別的 App 再回來，油門／引擎聲常常就沒了 ----
+   原因：iOS WebKit 從背景回來（或被電話、別的 App 播音中斷後），AudioContext 常常回報 'running' 但其實已經沒有輸出；
+   舊的做法只在 state 不是 running 時 resume、只在 statechange→running 時恢復，所以偵測不到、一直安靜。
+   另外 App 沒有裝 Capacitor App 外掛（resume／appStateChange 從來沒觸發），原生端用 scene，applicationWillEnterForeground 也不會被呼叫。
+   修正：每次真的從背景回到前景（document.hidden 由 true→false、pageshow persisted、原生通知 starlightforeground／starlightaudio、App 外掛 resume），
+   一律關掉舊的 AudioContext（audio.ctx 與 FXA.own）並重建，迴圈節點接到新的 context；聲音開關照舊；音量由 fxDrive 依狀態設定（選單沒有引擎聲、暫停為 0）。
+   多個事件在短時間內只重建一次；重建後下一次觸碰再 resume 一次（iOS 有時要手勢）。 */
+const GAU25={n:0,last:'',at:-1e9,t:0,req:'',force:false,armed:false,taps:0,hid:!!document.hidden};
+function gAudioQuiet(p){try{if(p&&p.catch)p.catch(()=>{});}catch(_){}}
+function gAudioFresh(why){if(document.hidden)return false;GAU25.n++;GAU25.last=why||'';
+ // 只有音效用的 context（還沒開過聲音時）：關掉換新的
+ if(FXA.own){const o=FXA.own;FXA.own=null;try{gAudioQuiet(o.close());}catch(_){}if(!audio.ctx)try{fxCtx(true);}catch(_){}}
+ if(!audio.ctx){gAudioTouchArm();return true;}
+ const on=audio.on,old=audio.ctx;let siren=null;
+ try{if(typeof G23!=='undefined'&&G23.siren){siren=!!G23.siren.fire;g23SirenOff();}}catch(_){}
+ try{gLoopRebuild(null,'fg-drop');}catch(_){}   // 停掉、拆掉舊 context 上的迴圈節點（FXA.parts=null）
+ audio.ctx=null;try{if(old.state!=='closed')gAudioQuiet(old.close());}catch(_){}
+ FXA.noise=null;   // 雜訊緩衝區在新的 context 上重做
+ try{initAudio();}catch(e){__elog(e,'audio fresh');}   // 建新的 context、匯流排、引擎／胎噪／風聲（含 g24）、statechange 監看
+ const ctx=audio.ctx;if(!ctx){gAudioTouchArm();return false;}
+ audio.on=on;try{$('bSound').setAttribute('aria-pressed',String(on));}catch(_){}
+ GAU.rebuilt++;GAU.fails=0;GAU22.rebuilt++;GAU22.last='fg:'+(why||'');
+ try{if(gLoopDead(FXA.parts,ctx))gLoopRebuild(ctx,'fg');}catch(_){}
+ try{if(state!=='run')gAudioSilence();}catch(_){}   // 選單／暫停：迴圈音先歸零，之後由 fxDrive 依狀態設定
+ try{fxLevels(ctx);}catch(_){}try{updateAudio();}catch(_){}
+ try{if(siren!==null&&on&&state==='run')g23SirenOn(siren);}catch(_){}
+ if(ctx.state!=='running')try{gAudioQuiet(ctx.resume());}catch(_){}
+ gAudioTouchArm();return true;}
+// 重建後下一次觸碰／按鍵再 resume 一次（不管聲音開關，resume 沒有聲音的 context 也無害）
+function gAudioTouchArm(){if(GAU25.armed)return;GAU25.armed=true;const ev=['pointerdown','touchend','click','keydown'];
+ const h=()=>{for(const e of ev)document.removeEventListener(e,h,true);GAU25.armed=false;GAU25.taps++;
+  for(const c of gAudioCtxs())if(c.state!=='closed')try{gAudioQuiet(c.resume());}catch(_){}
+  setTimeout(()=>{try{if(gAudioNeeds())gAudioArm();}catch(_){}},250);};
+ for(const e of ev)document.addEventListener(e,h,true);}
+// 防抖：短時間內多個「回到前景」事件只重建一次；force（原生：中斷結束、媒體服務重置）不受間隔限制
+function gAudioForeground(why,force){GAU25.req=why||'';if(force)GAU25.force=true;if(GAU25.t)return;
+ GAU25.t=setTimeout(()=>{GAU25.t=0;const f=GAU25.force;GAU25.force=false;if(document.hidden)return;const now=performance.now();
+  if(!f&&now-GAU25.at<700){gAudioTouchArm();return;}GAU25.at=now;gAudioFresh(GAU25.req);},120);}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){GAU25.hid=true;return;}if(GAU25.hid){GAU25.hid=false;gAudioForeground('visible');}});
+addEventListener('pagehide',()=>{GAU25.hid=true;});
+addEventListener('pageshow',e=>{if(e&&e.persisted||GAU25.hid){GAU25.hid=false;gAudioForeground('pageshow');}});
+addEventListener('starlightforeground',()=>gAudioForeground('native'));
+addEventListener('starlightaudio',()=>gAudioForeground('native-audio',true));
+try{const cap=gCap(),AP=cap&&cap.Plugins&&cap.Plugins.App;if(AP&&AP.addListener){gAudioQuiet(AP.addListener('resume',()=>gAudioForeground('cap-resume')));gAudioQuiet(AP.addListener('appStateChange',s=>{if(s&&s.isActive)gAudioForeground('cap-active');}));}}catch(e){}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{Object.assign(window.__dojo,{GAU25,gAudioFresh,gAudioForeground});Object.assign(window.__dojo.g22,{GAU25,gAudioFresh,gAudioForeground});}catch(e){}return r;};}
 
 /* ===== [VIS] v22 畫面升級：品質調節、天空反射、接觸陰影、路面細節、反光導標、玩家車雨刷、除雪車 =====
    全部是純視覺（不改物理、碰撞、AI、GAME_VERSION）。THREE 物件建立時 Math.random 暫時換成自己的序列（遊戲與測試的亂數不變）。
@@ -11540,27 +11585,48 @@ function iapErrMsg(e,what){const m=String(e&&e.message||e||'');
  if(/cannot find product|product.*(not found|unavailable|invalid)|invalid product|no product/i.test(m)){IAP.pFail=true;IAP.pEmpty=true;return IAP_NOPROD;}
  if(/not allowed|cannot make payments|restricted|parental/i.test(m))return '這台裝置目前不能購買（可能開啟了「內容與隱私權限制」）。';
  return what==='restore'?'恢復購買沒有完成，請稍後再試一次。':'購買沒有完成，請稍後再試一次。';}
-function iapLocked(key){return IAP.active&&!IAP.owned&&!!key&&!IAP_FREE.has(key);}
+function iapPaid(key){return !!key&&!IAP_FREE.has(key);}   // 這一關屬於完整版（不管有沒有買）；對照表也用它算，和 iapLocked() 一致
+function iapLocked(key){return IAP.active&&!IAP.owned&&iapPaid(key);}
 function iapLvLocked(i){const lv=LEVELS[i];return !!lv&&iapLocked(lv.key);}
 function iapGrant(via,quiet){const was=IAP.owned;IAP.owned=true;iapSave(true,via);IAP.msg='';IAP.pFail=false;iapRefresh();
  if(!was&&!quiet){const el=$('iapSheet');const want=IAPB.want;if(el&&!el.hidden){iapClose();if(want!=null&&LEVELS[want]){try{openBrief(want);}catch(e){__elog(e,'iap go');}}}gameSfx('star');try{gameHaptic('pass');}catch(e){}try{const F=gFX();if(F&&F.celebrate)F.celebrate('A',true);}catch(e){}iapToast('已解鎖完整版：全部關卡、路線、題庫和證書都可以用了');}}
 function iapToast(t){const d=gameEl('div','iap-toast',null,document.body);d.textContent=t;d.setAttribute('role','status');setTimeout(()=>d.classList.add('out'),2600);setTimeout(()=>d.remove(),3200);}
 /* ---------- 解鎖完整版 sheet ---------- */
-function iapCounts(){const n=f=>LEVELS.filter(l=>!IAP_FREE.has(l.key)&&f(l)).length;const g=l=>gameGroupOf(l);
+function iapCounts(){const n=f=>LEVELS.filter(l=>iapPaid(l.key)&&f(l)).length;const g=l=>gameGroupOf(l);
  return{snow:n(l=>g(l)==='snow'||g(l)==='snowadv'&&!l.pad&&!l.free&&!l.endless),trip:n(l=>g(l)==='trip'),quiz:n(l=>!!l.quiz),book:BOOK.filter(c=>!IAP_BOOK_FREE.includes(c[0])).length};}
+// 免費版／完整版對照表：數字全部從 LEVELS（gameGroupOf 分組）、BOOK、G19_CERT 算，關卡用 iapPaid()（＝iapLocked 的判斷）
+// 每列：[項目, 免費數, 總數, 單位（null＝只顯示 ✓／—）, 免費的項目名稱]。號誌圖鑑、行前清單不上鎖；證書在 gameCertOpen 整個上鎖
+function iapRows(){const g=l=>gameGroupOf(l),prac=l=>g(l)==='snowadv'&&!!(l.pad||l.endless||l.key==='free');
+ const lv=(label,f,unit,short)=>{const a=LEVELS.filter(f),fr=a.filter(l=>!iapPaid(l.key));return[label,fr.length,a.length,unit,fr.length<a.length?fr.map(short||(l=>l.name)):[]];};
+ const bf=BOOK.filter(c=>IAP_BOOK_FREE.includes(c[0])).length,nc=Object.keys(G19_CERT).length;
+ return[lv('暖身與基礎必練',l=>g(l)==='basic',null),
+  lv('雪地關卡',l=>(g(l)==='snow'||g(l)==='snowadv')&&!prac(l),'關'),
+  lv('熱門路線',l=>g(l)==='trip','條',l=>g20RegionName(l)||l.name),
+  lv('無限雪路、打滑練習場、自由練習',prac,null),
+  lv('題庫',l=>!!l.quiz,'套',l=>l.name.replace(/^出發前的判斷：/,'')),
+  ['號誌圖鑑',1,1,null,[]],['行前清單',1,1,null,[]],
+  ['大補帖',bf,BOOK.length,'章',[]],
+  ['行前練習完成證明',0,nc,'種證明',[]]];}
+function iapCell(n,N,unit,full){if(full){if(n>=N||!unit)return['✓','y'];return[unit==='種證明'?N+' 種證明':'全部 '+N+' '+unit,'y'];}
+ if(n<=0)return['—','n'];if(n>=N)return['✓','y'];return[n+'/'+N+' '+(unit==='種證明'?'種':unit||'項'),'p'];}
 function iapSheetEl(){let el=$('iapSheet');if(el)return el;el=gameEl('div','overlay gm-book iap-ov',null,$('app'));el.id='iapSheet';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','iapT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">Full version</div><h2 class="title" id="iapT">解鎖完整版</h2></div><button class="btn" type="button" id="iapX">關閉</button></div>'+
-  '<p class="lede iap-lead">暖身、基礎必練、雪坡起步、沖繩路線、一般駕駛題庫、號誌圖鑑、行前清單和大補帖 7 章都可以免費使用。解鎖後還有：</p><ul class="iap-inc" id="iapInc"></ul>'+
+  '<p class="lede iap-lead" id="iapLead"></p><div class="iap-cmp" role="table" aria-labelledby="iapT"><div class="iap-cmph" role="rowgroup"><div class="iap-row iap-hd" role="row"><span role="columnheader">項目</span><span role="columnheader">免費</span><span role="columnheader" class="iap-fullh">完整版<small class="iap-own">已解鎖</small></span></div><div class="iap-row iap-hd iap-hd2" role="row" aria-hidden="true"><span>項目</span><span>免費</span><span class="iap-fullh">完整版<small class="iap-own">已解鎖</small></span></div></div><div class="iap-inc" id="iapInc" role="rowgroup"></div></div>'+
   '<div class="iap-buy"><div class="iap-price" id="iapPrice"></div><p class="iap-st" id="iapSt" role="status" aria-live="polite"></p><p class="fine iap-consent" id="iapConsent">「解鎖完整版」是數位內容，購買完成後立即提供。點「購買」即表示你同意立即提供，並了解依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，購買後不適用七日解除權。退款請向 Apple 申請。</p><button class="btn primary" type="button" id="iapBuy" aria-describedby="iapConsent">購買</button><button class="btn" type="button" id="iapRestore">恢復購買</button><button class="btn iap-retry" type="button" id="iapRetry" hidden>重新整理</button></div>'+
   '<p class="fine iap-note">一次購買，永久使用，之後的更新也包含在內。付款由 Apple 處理；同一個 Apple ID 的其他裝置可用「恢復購買」解鎖。</p></div>';
  $('iapX').addEventListener('click',iapClose);$('iapBuy').addEventListener('click',iapBuy);$('iapRestore').addEventListener('click',iapRestore);$('iapRetry').addEventListener('click',iapPriceRetry);
  el.addEventListener('click',e=>{if(e.target===el)iapClose();});try{ui22Deco();}catch(e){}return el;}
-function iapSheetSync(){const el=$('iapSheet');if(!el)return;const C=iapCounts();const inc=$('iapInc');inc.textContent='';
- for(const t of[(C.snow)+' 個雪地關卡（ABS、鏡面冰、甩尾、黑冰橋、大雪…）',C.trip+' 條熱門路線（北海道、長野、岐阜、九州…）','無限雪路、打滑練習場、自由練習',C.quiz+' 套題庫（冬季、交通規則）','大補帖全部 '+BOOK.length+' 章（多 '+C.book+' 章）','兩種「行前練習完成證明」'])gameEl('li','',t,inc);
+function iapSheetSync(){const el=$('iapSheet');if(!el)return;const inc=$('iapInc');const R=iapRows(),sig=JSON.stringify(R)+IAP.owned;
+ if(inc.dataset.sig!==sig){inc.dataset.sig=sig;inc.textContent='';   // 內容沒變就不重畫（購買中會一直 sync）
+ $('iapLead').textContent=IAP.owned?'你已解鎖完整版，下表的內容全部可以使用。':'免費版可以先練基礎；解鎖完整版就能使用下表全部內容。';el.classList.toggle('iap-owned',!!IAP.owned);
+ const half=Math.ceil(R.length/2);R.forEach(([t,n,N,unit,names],i)=>{const r=gameEl('div','iap-row'+(i>=half?' iap-c2':''),null,inc);r.setAttribute('role','row');gameEl('span','iap-k',t,r).setAttribute('role','rowheader');
+  for(const full of[false,true]){const[v,c]=iapCell(n,N,unit,full);const d=gameEl('span','iap-v iap-'+c,null,r);d.setAttribute('role','cell');gameEl('b','',v,d);
+   if(!full&&c==='p'&&names.length){const sm=gameEl('small','iap-nm',null,d);for(const x of names)gameEl('span','',x,sm);}}});
+ inc.style.setProperty('--iap-half',String(half));}
  const pf=IAP.pFail&&!IAP.price&&!IAP.owned;$('iapPrice').textContent=IAP.owned?'已解鎖':(IAP.price||(pf?(IAP.pEmpty?'暫時無法取得價格':'目前無法連線到 App Store'):'價格讀取中'));const b=$('iapBuy');b.textContent=IAP.owned?'已購買':IAP.busy?'處理中…':(IAP.price?'購買 '+IAP.price:'購買');b.disabled=IAP.owned||IAP.busy||!IAP.price;b.setAttribute('aria-disabled',String(b.disabled));$('iapRestore').setAttribute('aria-disabled',String(IAP.busy));$('iapRestore').disabled=IAP.busy;$('iapRetry').hidden=!pf;$('iapSt').textContent=IAP.msg||'';$('iapSheet').classList.toggle('iap-pfail',pf);}
 const IAPB={back:null,ov:[],want:null};
 function iapOpen(want){const el=iapSheetEl();if(state==='run')pause();IAPB.want=Number.isInteger(want)?want:null;IAPB.back=['menu','brief','result','pause','demoEnd'].filter(o=>$(o)&&!$(o).hidden);for(const o of IAPB.back)$(o).hidden=true;
- IAPB.ov=[];for(const id of['gmCert','gmBook','gmSigns','v24Routes','v24Story','v24Badges'])if($(id)&&!$(id).hidden){$(id).hidden=true;IAPB.ov.push(id);}
+ IAPB.ov=[];for(const id of['gmCert','gmBook','gmSigns','v24Routes','v24Story','v24Badges','gmSettings','gmAbout'])if($(id)&&!$(id).hidden){$(id).hidden=true;IAPB.ov.push(id);}
  IAP.msg='';el.hidden=false;el.scrollTop=0;iapSheetSync();if(!IAP.price){iapPrice();iapPriceWatch();}try{ui22Deco();}catch(e){}setTimeout(()=>{const b=$('iapX');if(b)b?.focus?.({preventScroll:true});},30);}
 function iapClose(){const el=$('iapSheet');if(!el||el.hidden)return;el.hidden=true;clearTimeout(IAP.pT);IAPB.want=null;const b=IAPB.back||[];for(const o of b)$(o).hidden=false;
  const ov=IAPB.ov||[];IAPB.ov=[];let back=false;for(const id of ov){const x=$(id);if(x){x.hidden=false;back=true;}else if(id==='gmBook'&&typeof gameBookOpen==='function'){try{gameBookOpen();back=true;}catch(e){__elog(e,'iap book back');}}}   // 從大補帖等頁面打開的：回到那一頁
@@ -11613,9 +11679,9 @@ function iapNextFix(res){const nb=$('rsNext');if(!nb)return;nb.classList.remove(
    el.querySelectorAll('.gm-chips a').forEach((a,i)=>{if(BOOK[i]&&!IAP_BOOK_FREE.includes(BOOK[i][0]))a.classList.add('iap-locked');});}catch(e){__elog(e,'iap book');}}return el;};}
 /* ---------- 設定、關於：狀態與恢復購買 ---------- */
 function iapAboutSync(){document.querySelectorAll('.iap-about').forEach(box=>{const s=box.querySelector('.iap-astat');if(s)s.textContent=IAP.owned?'完整版：已解鎖，謝謝支持！':'完整版：尚未解鎖（免費內容可以直接使用）';const u=box.querySelector('.iap-aunlock');if(u)u.hidden=IAP.owned;const m=box.querySelector('.iap-amsg');if(m)m.textContent=IAP.msg||'';});}
-function iapAboutBox(host,id){if(!IAP.active||!host||$(id))return;const s=gameEl('section','panel iap-about',null,null);s.id=id;s.innerHTML='<h2>完整版</h2><p class="iap-astat"></p><div class="actions"><button class="btn primary iap-aunlock" type="button">解鎖完整版</button><button class="btn" type="button">恢復購買</button></div><p class="fine iap-amsg" role="status" aria-live="polite"></p>';
- s.querySelector('.iap-aunlock').addEventListener('click',iapOpen);s.querySelectorAll('.btn')[1].addEventListener('click',iapRestore);return s;}
-{const _ae=gameAboutEl;gameAboutEl=function(){const el=_ae.apply(this,arguments);try{if(!el.querySelector('.iap-rating')){const l=el.querySelector('.sheet > .lede');if(l){const p=gameEl('p','fine iap-rating','遊戲分級：普遍級',null);l.after(p);}}}catch(e){}try{if(IAP.active&&!$('iapAbout')){const s=iapAboutBox(el,'iapAbout');const lede=el.querySelector('.sheet > .lede');if(s)(lede||el.querySelector('.gm-bhead')).after(s);iapAboutSync();}}catch(e){__elog(e,'iap about');}return el;};}
+function iapAboutBox(host,id){if(!IAP.active||!host||$(id))return;const s=gameEl('section','panel iap-about',null,null);s.id=id;s.innerHTML='<h2>完整版</h2><p class="iap-astat"></p><div class="actions"><button class="btn primary iap-aunlock" type="button">解鎖完整版</button><button class="btn" type="button">恢復購買</button></div><button class="btn iap-acmp" type="button">免費版和完整版差在哪</button><p class="fine iap-amsg" role="status" aria-live="polite"></p>';
+ s.querySelector('.iap-aunlock').addEventListener('click',iapOpen);s.querySelectorAll('.btn')[1].addEventListener('click',iapRestore);s.querySelector('.iap-acmp').addEventListener('click',()=>iapOpen());return s;}
+{const _ae=gameAboutEl;gameAboutEl=function(){const el=_ae.apply(this,arguments);try{if(!el.querySelector('.iap-rating')){const l=el.querySelector('.sheet > .lede');if(l){const p=gameEl('p','fine iap-rating','年齡分級：依 App Store 標示',null);l.after(p);}}}catch(e){}try{if(IAP.active&&!$('iapAbout')){const s=iapAboutBox(el,'iapAbout');const lede=el.querySelector('.sheet > .lede');if(s)(lede||el.querySelector('.gm-bhead')).after(s);iapAboutSync();}}catch(e){__elog(e,'iap about');}return el;};}
 {const _se=gameSettingsEl;gameSettingsEl=function(){const el=_se.apply(this,arguments);try{if(IAP.active&&!$('iapSet')){const sec=el.querySelector('#gmSec_data')||el.querySelector('.gm-sbody');const s=iapAboutBox(el,'iapSet');if(s&&sec)sec.appendChild(s);iapAboutSync();}}catch(e){__elog(e,'iap settings');}return el;};}
 // 授權與隱私：App 版加上外掛授權、付款說明
 {const _lh=gameLicenseHTML;gameLicenseHTML=function(){const h=_lh.apply(this,arguments);return GAPP?h+'<h3>@capgo/native-purchases</h3><p>Mozilla Public License 2.0（App 內購買功能）。原始碼：<a href="https://github.com/Cap-go/capacitor-native-purchases" target="_blank" rel="noopener">github.com/Cap-go/capacitor-native-purchases</a></p>':h;};}
@@ -11625,19 +11691,24 @@ gameCss('.iap-lk{display:inline-block;width:14px;height:14px;flex:none;vertical-
  '.gm-hcard.iap-locked{position:relative}.gm-hcard.iap-locked>.iap-lk{position:absolute;top:10px;right:10px;margin:0;width:16px;height:16px}.u24-rgo.iap-locked>.iap-lk{position:absolute;right:14px;bottom:14px;margin:0}.u24-rgo.iap-locked{position:relative}'+
  '.g19-qbtns .btn.iap-locked>.iap-lk{margin-left:auto;margin-right:6px}.gm-chips a.iap-locked{opacity:.55}'+
  '.iap-more{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:8px;padding-top:10px;border-top:1px dashed var(--line);font-size:14px;color:var(--muted)}.iap-more .btn{min-height:44px;padding:6px 16px;font-size:14px}'+
- '.iap-ov>.sheet{max-width:560px}.iap-inc{margin:0;padding:0;list-style:none;display:grid;gap:8px}.iap-inc li{position:relative;padding:10px 12px 10px 38px;border-radius:12px;background:var(--u-card,#13202c);border:1px solid var(--u-line,rgba(190,215,235,.14));font-size:15px;line-height:1.45}'+
- '.iap-inc li::before{content:"";position:absolute;left:14px;top:15px;width:10px;height:10px;background:#ffd100;transform:rotate(45deg)}'+
+ '.iap-ov>.sheet{max-width:560px}.iap-cmp{border-radius:12px;background:var(--u-card,#13202c);border:1px solid var(--u-line,rgba(190,215,235,.14));overflow:hidden}'+
+ '.iap-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(4.6em,26%) minmax(4.6em,26%);align-items:center;column-gap:6px;padding:8px 10px;font-size:15px;line-height:1.35;min-width:0}.iap-row>span{min-width:0;overflow-wrap:anywhere}'+
+ '.iap-inc{margin:0;padding:0;display:grid}.iap-inc>.iap-row{border-top:1px solid var(--u-line,rgba(190,215,235,.14))}.iap-k{font-weight:700}'+
+ '.iap-hd{font-size:13px;font-weight:800;color:var(--u-dim,#b8c6d2);background:rgba(255,255,255,.04);padding-top:7px;padding-bottom:7px}.iap-hd>span:not(:first-child),.iap-v{text-align:center}.iap-hd2{display:none}'+
+ '.iap-fullh{color:#ffd100}.iap-own{display:none;font-size:11px;font-weight:700;line-height:1.2;color:#9fe0a8}.iap-owned .iap-own{display:block}'+
+ '.iap-v b{display:block;font-weight:800;font-variant-numeric:tabular-nums}.iap-y b{color:#9fe0a8}.iap-n b{color:var(--u-dim,#8a99a6);font-weight:600}.iap-p b{color:#ffd9a8}.iap-v:last-child b{color:#ffd100}.iap-v:last-child.iap-y b{color:#ffd100}'+
+ '.iap-nm{display:block;font-size:12px;line-height:1.3;color:var(--u-dim,#b8c6d2)}.iap-nm>span+span::before{content:" · "}'+
  '.iap-buy{display:grid;gap:8px;position:sticky;bottom:0;z-index:4;padding:10px 0 calc(var(--sab,env(safe-area-inset-bottom,0px)) + 10px);background:var(--u-bar,#0e1822);box-shadow:0 0 0 100vmax var(--u-bar,#0e1822);clip-path:inset(-1px -100vmax 0)}'+
- '@media (orientation:landscape) and (max-height:560px){.iap-inc{grid-template-columns:1fr 1fr}.iap-inc li{font-size:14px;padding:8px 10px 8px 34px}.iap-buy{grid-template-columns:auto 1fr 1fr;align-items:center}.iap-price{font-size:20px}.iap-ov .iap-lead{font-size:14px}}'+
+ '@media (orientation:landscape) and (max-height:560px){.iap-cmph,.iap-inc{grid-template-columns:1fr 1fr;column-gap:0}.iap-cmph{display:grid}.iap-hd2{display:grid}.iap-inc{grid-auto-flow:column;grid-template-rows:repeat(var(--iap-half,5),auto)}.iap-hd2,.iap-inc>.iap-c2{border-left:1px solid var(--u-line,rgba(190,215,235,.14))}.iap-row{font-size:14px;line-height:1.3;padding:5px 10px}.iap-hd{padding-top:4px;padding-bottom:4px}.iap-nm{font-size:11.5px;line-height:1.2}.iap-buy{grid-template-columns:auto 1fr 1fr;align-items:center}.iap-price{font-size:20px}.iap-ov .iap-lead{font-size:14px}}'+
  '.iap-buy .iap-consent{margin:0;font-size:12px;line-height:1.35;text-align:center;color:var(--u-dim,#b8c6d2)}@media (orientation:landscape) and (max-height:560px){.iap-buy .iap-consent{grid-column:1/-1;order:-1;font-size:11.5px}}.iap-buy-x{display:none}.iap-price{font:800 26px/1.2 var(--num,inherit);text-align:center}.iap-buy .btn{min-height:52px;font-size:17px}.iap-st{margin:0;min-height:1.4em;text-align:center;font-size:14px;color:#ffd9a8}.iap-note{text-align:center}'+
  '.iap-buy .iap-retry{grid-column:1/-1}.iap-pfail .iap-price{font-size:18px;color:#ffd9a8}'+
  '.iap-buy .iap-st:empty{display:none}.iap-buy .iap-st{padding:6px 10px;border-radius:10px;background:rgba(255,217,168,.12);border:1px solid rgba(255,217,168,.35);font-weight:700;line-height:1.4}'+
  '.iap-buy .btn:disabled,.iap-buy .btn[aria-disabled="true"]{opacity:.45;filter:grayscale(1);cursor:default;box-shadow:none}'+
  '#iapSheet .iap-buy .iap-consent{font-size:13px!important;line-height:1.35}'+
  '@media (orientation:landscape) and (max-height:560px){.iap-ov>.sheet{max-width:min(720px,100%)}.iap-buy .iap-st{grid-column:1/-1;order:-2;font-size:13px;padding:4px 8px}.iap-buy{gap:6px;padding-top:6px}.iap-buy .btn{min-height:44px}.iap-pfail .iap-buy{grid-template-columns:auto 1fr 1fr 1fr}.iap-pfail .iap-buy .iap-retry{grid-column:auto}.iap-pfail .iap-price{max-width:8.5em;font-size:15px;line-height:1.25}#iapSheet.iap-pfail .iap-consent{display:none}}'+
- '@media (orientation:portrait) and (max-height:760px){.iap-buy{grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}.iap-buy>.iap-price,.iap-buy>.iap-st,.iap-buy>.iap-consent,.iap-buy>.iap-retry{grid-column:1/-1}.iap-price{font-size:20px}.iap-pfail .iap-price{font-size:16px}#iapSheet .iap-buy .btn{min-height:46px;font-size:15px;padding-left:6px;padding-right:6px;line-height:1.2}#iapSheet.iap-pfail .iap-consent{display:none}.iap-buy .iap-consent{font-size:11px;line-height:1.3}.iap-buy .iap-st{font-size:13px;padding:4px 8px}.iap-ov .iap-lead{font-size:14px;margin-bottom:8px}.iap-inc{gap:6px}.iap-inc li{padding:7px 10px 7px 32px;font-size:14px}.iap-inc li::before{left:12px;top:12px;width:8px;height:8px}}'+
+ '@media (orientation:portrait) and (max-height:760px){.iap-buy{grid-template-columns:1fr 1fr;gap:6px;padding-top:8px}.iap-buy>.iap-price,.iap-buy>.iap-st,.iap-buy>.iap-consent,.iap-buy>.iap-retry{grid-column:1/-1}.iap-price{font-size:20px}.iap-pfail .iap-price{font-size:16px}#iapSheet .iap-buy .btn{min-height:46px;font-size:15px;padding-left:6px;padding-right:6px;line-height:1.2}#iapSheet.iap-pfail .iap-consent{display:none}.iap-buy .iap-consent{font-size:11px;line-height:1.3}.iap-buy .iap-st{font-size:13px;padding:4px 8px}.iap-ov .iap-lead{font-size:14px;margin-bottom:8px}.iap-row{font-size:14px;padding:6px 8px}.iap-nm{font-size:11.5px}}'+
  '#rsNext.iap-locked>.iap-lk{color:currentColor;margin:0 6px 0 0}.gm-certcard.iap-locked{position:relative}.gm-certcard.iap-locked>small{padding-right:22px}.gm-certcard.iap-locked>.iap-lk{position:absolute;top:10px;right:10px;margin:0;width:16px;height:16px}'+
- '.iap-about .actions{gap:8px}.iap-about .btn{min-height:44px}.iap-astat{margin:0 0 8px;font-weight:700}'+
+ '.iap-about .actions{gap:8px}.iap-about .btn{min-height:44px}.iap-about .iap-acmp{display:flex;align-items:center;justify-content:center;width:100%;margin-top:8px}.iap-astat{margin:0 0 8px;font-weight:700}'+
  '.iap-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 24px);transform:translateX(-50%);z-index:30000;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;background:#ffd100;color:#111;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.4);transition:opacity .5s;pointer-events:none}.iap-toast.out{opacity:0}');
 {const _gb=gameBoot;gameBoot=function(){iapInit();const r=_gb.apply(this,arguments);try{iapRefresh();Object.assign(window.__dojo,{IAP,iapOpen,iapClose,iapLocked,iapRefresh,iapVerify,iapGrant,iapRevoke,iapPriceRetry,iapErrMsg,IAP_FREE,IAP_BOOK_FREE});}catch(e){__elog(e,'iap boot');}return r;};}
 /* [IAP] v24 end */
@@ -13415,6 +13486,26 @@ const I18N_EN=Object.assign({
 "{0} 套題庫（冬季、交通規則）":"{0} quiz sets (winter, traffic rules)",
 "大補帖全部":"Full handbook:",
 "大補帖全部 {0} 章（多 {1} 章）":"Full handbook: {0} chapters (+{1} more)",
+"免費版可以先練基礎；解鎖完整版就能使用下表全部內容。":"Start with the basics for free. Unlock the Full Version to get everything below.",
+"你已解鎖完整版，下表的內容全部可以使用。":"You've unlocked the Full Version. Everything below is yours to use.",
+"項目":"Feature",
+"免費":"Free",
+"暖身與基礎必練":"Warm-up & Basics",
+"雪地關卡":"Snow levels",
+"大補帖":"Handbook",
+"{0}/{1} 關":"{0}/{1} levels",
+"{0}/{1} 條":"{0}/{1} routes",
+"{0}/{1} 套":"{0}/{1} sets",
+"{0}/{1} 章":"{0}/{1} chapters",
+"{0}/{1} 項":"{0}/{1} items",
+"{0}/{1} 種":"{0}/{1} types",
+"全部 {0} 關":"All {0} levels",
+"全部 {0} 條":"All {0} routes",
+"全部 {0} 套":"All {0} sets",
+"全部 {0} 章":"All {0} chapters",
+"全部 {0} 項":"All {0} items",
+"{0} 種證明":"{0} certificates",
+"免費版和完整版差在哪":"Free vs. Full Version",
 "章（多":"chapters (+",
 "章）":"more)",
 "兩種「行前練習完成證明」":"Both \"Pre-Trip Practice Certificates\"",
@@ -13468,7 +13559,7 @@ const I18N_EN=Object.assign({
 "下一關（完整版）：{0}":"Next level (Full Version): {0}",
 "先跳過，改練：{0}":"Skip for now, try: {0}",
 "解鎖完整版即可領取":"Unlock Full Version to claim",
-"遊戲分級：普遍級":"Taiwan game rating: General audience",
+"年齡分級：依 App Store 標示":"Age rating: see the App Store listing",
 "<b>請勿在駕駛中或行進中的車內操作本 App。</b>":"<b>Do not use this app while driving or in a moving vehicle.</b>",
 "請勿在駕駛中或行進中的車內操作本 App。":"Do not use this app while driving or in a moving vehicle.",
 "雪坡起步":"Snowy hill start",
@@ -15452,8 +15543,7 @@ $('mStart').addEventListener('click',()=>tutDone()?openBrief(0):startTutorial())
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 const coarse=matchMedia('(pointer: coarse)').matches;if(coarse){$('touch').hidden=false;$('keys').hidden=true;$('app').classList.add('touch-mode');}
 addEventListener('visibilitychange',()=>{last=performance.now();
- if(document.hidden){pause();Object.assign(touch,{steer:0,steerOn:false,gas:0,brk:0,gasOn:false,brkOn:false});for(const k in keys)keys[k]=false;if(audio.ctx)audio.ctx.suspend();}
- else if(audio.ctx&&audio.on)audio.ctx.resume();});
+ if(document.hidden){pause();Object.assign(touch,{steer:0,steerOn:false,gas:0,brk:0,gasOn:false,brkOn:false});for(const k in keys)keys[k]=false;if(audio.ctx)try{const p=audio.ctx.suspend();if(p&&p.catch)p.catch(()=>{});}catch(e){}}});   // 回到前景：v25 音效區塊重建 AudioContext
 
 window.__dojo={toggleRev,padIceSurf,iceInit,padMode,padKickReq,padDemoReq,padFinish,padCoachPolicy,PADC,PADAV,KICK,cam,impacts:()=>impactCount,guide,coachPolicy,startDemo,startPractice,pickDemoStart,TR,CARS,VEH,car:()=>car,setCar:t=>{settings.car=t;ensurePlayerCar();},seed:v=>{endlessSeedNext=v;},endlessFinish,trafficReset,
  coachText:()=>coachText,totalLen:()=>totalLen,L:()=>L,levelIdx:()=>levelIdx,

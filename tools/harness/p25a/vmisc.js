@@ -43,6 +43,9 @@ const w2=pg=>pg.waitForTimeout(300);const AFTER=`$('rsNext').click();await w(900
  ok('privacy-link-label',pv.line&&(EN?/^Full privacy policy: /.test(pv.line):/^完整隱私權政策：/.test(pv.line))&&!pv.any,pv);await L.shot(pg,'m_'+T+'_privacy');
  const tm=await L.ev(pg,`D.gameDocClose();await w(300);D.gameAboutOpen();await w(600);const el=$('gmAbout');const tx=el?el.innerText:'';return{iap:/free to download|本 App 可免費下載/i.test(tx),old:/一經下載即提供|delivered as soon as it is downloaded/.test(tx),ver:/2026-10-21\\.1/.test(tx),snip:(tx.match(/.{0,40}(免費下載|free to download).{0,80}/i)||[''])[0]}`);
  ok('terms-iap-wording',tm.iap&&!tm.old&&tm.ver,tm);
+ // 年齡分級：不寫死級別，對齊 App Store（13+）
+ const rt=await L.ev(pg,`const r=$('gmAbout')&&$('gmAbout').querySelector('.iap-rating');return r?r.textContent:null`);
+ ok('about-rating',EN?rt==='Age rating: see the App Store listing':rt==='年齡分級：依 App Store 標示',rt);
  // buy -> cert card / next button back to normal
  await L.ev(pg,`D.gameAboutClose();await w(300);D.iapOpen();await w(600);$('iapBuy').click();await w(1200);`);
  c=await L.ev(pg,cert);await L.shot(pg,'m_'+T+'_home_cert_owned');

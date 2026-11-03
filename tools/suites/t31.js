@@ -268,15 +268,15 @@ if(want('audio')){const[ctx,pg]=await open(null,{tag:'audio',mobile:true});
   AC.suspend=()=>{S='suspended';AC.dispatchEvent(new Event('statechange'));return Promise.resolve();};AC.resume=()=>{if(!block)S='running';return Promise.resolve();};
   let H=false;Object.defineProperty(document,'hidden',{get:()=>H,configurable:true});Object.defineProperty(document,'visibilityState',{get:()=>H?'hidden':'visible',configurable:true});
   H=true;document.dispatchEvent(new Event('visibilitychange',{bubbles:true}));await wait(400);o.hiddenState=D.audio.ctx.state;
-  H=false;document.dispatchEvent(new Event('visibilitychange',{bubbles:true}));await wait(800);o.visibleState=D.audio.ctx.state;
+  H=false;document.dispatchEvent(new Event('visibilitychange',{bubbles:true}));await wait(800);o.visibleState=D.audio.ctx.state;o.fgNewCtx=D.audio.ctx!==AC;   // v25：回到前景一律重建 context
   // 前景時被系統暫停（interrupted／suspended）→ 下一次點擊恢復
   block=true;S='interrupted';AC.dispatchEvent(new Event('statechange'));D.gAudioWake();await wait(400);o.stillInt=S;o.armed=D.GAU.armed;block=false;document.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));await wait(800);o.afterTap=D.audio.ctx.state;
   // context 被關掉 → 重建，聲音開關保留
-  const on0=D.audio.on;const old=D.audio.ctx;S='closed';AC.dispatchEvent(new Event('statechange'));await wait(300);D.gAudioWake();await wait(800);o.rebuilt={n:D.GAU.rebuilt,newCtx:D.audio.ctx!==old,state:D.audio.ctx&&D.audio.ctx.state,on:D.audio.on===on0};
+  const on0=D.audio.on;const old=D.audio.ctx;let S2='running';Object.defineProperty(old,'state',{get:()=>S2,configurable:true});S2='closed';old.dispatchEvent(new Event('statechange'));await wait(300);D.gAudioWake();await wait(800);o.rebuilt={n:D.GAU.rebuilt,newCtx:D.audio.ctx!==old,state:D.audio.ctx&&D.audio.ctx.state,on:D.audio.on===on0};
   return o;});
  ok('iOS-brakeRelease',r.brkDown>0&&!r.brkUp.on&&r.brkUp.b===0&&!r.brkLeave.on&&!r.touchEnd.on&&r.touchEnd.b===0,r);
  ok('iOS-absSound',r.absGain===0&&r.absGainOn>0.05&&r.paused[0]===0&&r.paused[1]===0,{abs:r.absGain,paused:r.paused});
- ok('iOS-audioResume',r.hiddenState==='suspended'&&r.visibleState==='running'&&r.stillInt==='interrupted'&&r.armed&&r.afterTap==='running'&&r.rebuilt.n>=1&&r.rebuilt.newCtx&&r.rebuilt.state==='running'&&r.rebuilt.on,r);
+ ok('iOS-audioResume',r.hiddenState==='suspended'&&r.visibleState==='running'&&r.fgNewCtx&&r.stillInt==='interrupted'&&r.armed&&r.afterTap==='running'&&r.rebuilt.n>=1&&r.rebuilt.newCtx&&r.rebuilt.state==='running'&&r.rebuilt.on,r);
  await ctx.close();}
 
 
