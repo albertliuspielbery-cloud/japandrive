@@ -28,6 +28,7 @@ cd tools && npm install          # 只需要 playwright-core 1.47.0
 | `run_all.sh` | 依序跑全部測試 |
 | `snd/render.js`＋`snd/analyze.py` | 引擎聲錄音：OfflineAudioContext 跑遊戲本身的音訊鏈，12 台車各錄「怠速 → 加速到 60 → 鬆油門」6.5 秒 wav；analyze 算點火頻率、頻譜重心、RMS、音色距離，畫 12 列頻譜圖、合成 `all_cars.m4a`。`flock /home/claude/wk/chromium.lock node tools/snd/render.js tools/work/snd_shots`（加 `cockpit` 錄車內）→ `python3 tools/snd/analyze.py tools/work/snd_shots [改前資料夾]`；`TUNE=x.json` 可試調參數不用重建 |
 | `hq2/` | 1.1 畫質：`func.js`（畫質設定、自動降級）、`check_r4lvl.js`（夜景燈數跟等級連動）、`perf_all.js <tag> <off|on|ultra> [關卡]`＋`perf_cmp.py`（各關 draw call／三角形，`APP_HTML` 指到 main 可比較）、`diffobj.js`（一幀畫了哪些物件）、`final_shots.js`＋`compose_final.py`（總對照圖，輸出 `work/hq2_shots/final/`）。`hq/check2.js`、`hq/night.js`、`hq/dbg_zf.js`（射線找重疊面）、`hq/dbg_shop.js`（店前亮區俯視） |
+| `rev/` | 1.1 審查補的檢查：`bench.js`（自動畫質第一次效能測試在沒開過極高時也會完成並存檔，模擬真機機型上限）、`postfb.js`（極高 RT 建不起來時退回 FXAA → 無深度 → 關後處理，畫面不黑）、`mem.js [ultra|on|off]`（換關 10 次＋切畫質 20 次，renderer.info.memory／programs 不增加） |
 | `shots/cap25.js` | App Store 截圖原始畫面（`lib.js`、`runlv.js` 是它用的） |
 | `shots/compose24.py` | 原始畫面加背景、外框、標題，輸出 1320×2868 |
 

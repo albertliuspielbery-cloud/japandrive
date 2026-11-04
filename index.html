@@ -10874,7 +10874,8 @@ function g24Pulse(cv){const N=2048,H=640,x=new Float32Array(N),n=cv.cyl,w=cv.pw/
  for(let i=0;i<n;i++){const c0=(i+(cv.po[i]||0))/n,a=cv.pa[i]||1;for(let j=0;j<N;j++){let tau=j/N-c0;tau-=Math.floor(tau);if(tau>w*6+d*6)continue;
    x[j]+=a*(1-Math.exp(-tau/(w*.35)))*Math.exp(-tau/Math.max(1e-4,d));}}
  let m=0;for(let j=0;j<N;j++)m+=x[j];m/=N;const re=new Float32Array(H+1),im=new Float32Array(H+1);
- for(let k=1;k<=H;k++){let a=0,b=0;const s=2*Math.PI*k/N;for(let j=0;j<N;j++){const v=x[j]-m;if(v===0)continue;a+=v*Math.cos(s*j);b+=v*Math.sin(s*j);}re[k]=2*a/N;im[k]=2*b/N;}return{re,im};}
+ const cs=new Float64Array(N),sn=new Float64Array(N);for(let j=0;j<N;j++){cs[j]=Math.cos(2*Math.PI*j/N);sn[j]=Math.sin(2*Math.PI*j/N);}   // 查表（原本每次算 cos/sin 約 130 萬次，手機上換車第一幀會頓一下）
+ for(let k=1;k<=H;k++){let a=0,b=0;for(let j=0;j<N;j++){const v=x[j]-m;if(v===0)continue;const q=(k*j)%N;a+=v*cs[q];b+=v*sn[q];}re[k]=2*a/N;im[k]=2*b/N;}return{re,im};}
 // 雜訊開關：以點火頻率重複的窄脈衝（寬 dd），平均值 0，配合 cgate 的底值 dd → 開關在 0～1 之間
 function g24Gate(dd){const H=24,re=new Float32Array(H+1),im=new Float32Array(H+1);for(let k=1;k<=H;k++){const sg=Math.sin(Math.PI*k/(H+1))/(Math.PI*k/(H+1));re[k]=2/(Math.PI*k)*Math.sin(Math.PI*k*dd)*sg;}return{re,im};}
 function g24Waves(ctx,cv){const C=ctx.__g24w||(ctx.__g24w={});if(C[cv.key])return C[cv.key];const p=g24Pulse(cv),g=g24Gate(cv.nD);
@@ -17933,7 +17934,7 @@ function hqCockpitUpdate(dt){const C=HQC.ck;if(!C||!hqOn()||!VCK.grp.visible)ret
  set(C.nd[0],ang(kmh/180));set(C.nd[1],ang(C.pw));
  const now=performance.now(),gear=(Math.abs(sim.speed||0)<.05&&state!=='run')?'P':(sim.gear||'D'),k=Math.round(kmh);
  if(now-C.last>180&&(k!==C.kmh||gear!==C.gear||hyb!==C.hybrid)){C.last=now;C.kmh=k;C.gear=gear;C.hybrid=hyb;
-  hqCkCluster(C.ctx,C.ct.width,C.ct.height,{kmh:k,gear,hybrid:hyb,nav:'300 m',temp:hqWinter()?'外氣 -3°C':'外氣 18°C'});C.ctex.needsUpdate=true;}
+  hqCkCluster(C.ctx,C.ct.width,C.ct.height,{kmh:k,gear,hybrid:hyb,nav:'300 m',temp:hqWinter()?'外気 -3°C':'外気 18°C'});C.ctex.needsUpdate=true;}
  if(now-(C.lastN||0)>500){C.lastN=now;hqCkNav(C.nctx,C.nc.width,C.nc.height,(sim.s||0)*.2);C.ntex.needsUpdate=true;}
  const day=TOD.key==='day';C.sc.material.color.setScalar(day?.9:.62);}
 if(typeof visCockpitUpdate==='function'){const _vu=visCockpitUpdate;visCockpitUpdate=function(dt,P,wk){const r=_vu(dt,P,wk);try{if(hqOn()&&(!HQC.ck||!HQC.ck.grp.visible))hqCockpitSync();hqCockpitUpdate(dt);}catch(e){__elog(e,'hq cockpit');}return r;};}
@@ -18547,7 +18548,7 @@ if(hqOn())setTimeout(()=>{try{hqSkySet(true);}catch(e){__elog(e,'hq on');}},0);
    自動（settings.hq＝'auto'）：
      1 機型上限 hqCeil()：沒有 Capacitor Device 外掛（app/package.json 沒裝，不新增原生外掛），改用
        WebGL renderer 字串（軟體繪圖 SwiftShader／llvmpipe → 標準）＋ iPhone 螢幕點數尺寸＋devicePixelRatio 推估世代：
-         2x 螢幕（SE、8、XR、11）→ 標準；375×812、390×844、428×926（X～14、13 mini）→ 最高「高畫質」；
+         2x 螢幕（SE、8、XR、11）→ 標準；375×812、414×896@3x、390×844、428×926（X～14、XS Max／11 Pro Max、13 mini）→ 最高「高畫質」；
          393×852、430×932、402×874、420×912、440×956（14 Pro 以後）→ 最高「極高」；同尺寸不同晶片（12 對 13、15 對 15 Pro）交給效能測試分。
        iPad → 最高高畫質；其他觸控裝置 → 最高高畫質；桌機 → 極高。非 iOS 才看 hardwareConcurrency（≤2 → 標準、≤4 → 最高高畫質）；
        iOS 的 WebKit 這個值不可靠，不用。
@@ -18569,7 +18570,7 @@ function hqCeil(){let ren='';try{const gl=renderer.getContext(),x=gl.getExtensio
  const ua=navigator.userAgent||'',ipad=/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),iph=/iPhone|iPod/.test(ua);
  const sw=Math.min(screen.width,screen.height),sh=Math.max(screen.width,screen.height),dpr=window.devicePixelRatio||1,k=sw+'x'+sh;
  if(iph){if(dpr<2.5)return{c:0,why:'iPhone 2x '+k};
-  const T={'375x812':1,'390x844':1,'428x926':1,'393x852':2,'430x932':2,'402x874':2,'420x912':2,'440x956':2};
+  const T={'375x812':1,'414x896':1,'390x844':1,'428x926':1,'393x852':2,'430x932':2,'402x874':2,'420x912':2,'440x956':2};
   return{c:T[k]!=null?T[k]:(sh>=852?2:0),why:'iPhone '+k};}
  if(ipad)return{c:1,why:'iPad '+k};
  const hc=navigator.hardwareConcurrency||4;let c=IS_TOUCH?1:2;if(hc<=2)c=0;else if(hc<=4)c=Math.min(c,1);
@@ -18587,16 +18588,22 @@ function hqBenchSave(lvl,C,ms){HQL.rec={v:2,lvl,ceil:C.c,why:C.why,ms:ms==null?n
  try{localStorage.setItem('snowdojo.hqAuto',JSON.stringify(HQL.rec));}catch(e){}hqRefresh();}
 function hqBenchMaybe(){if(settings.hq!=='auto'||HQL.rec||HQB.on)return;const C=hqCeil();HQL.ceil=C;if(C.c===0){hqBenchSave(0,C,null);return;}
  if(state!=='menu'||document.hidden||!window.__bootOK){if(++HQB.tries<200)setTimeout(hqBenchMaybe,2000);return;}
- HQB.on=true;HQB.C=C;HQB.ms=[];HQB.t0=performance.now();hqUiSync();}
-function hqBenchDone(){HQB.on=false;const a=HQB.ms.slice(4).sort((x,y)=>x-y);const C=HQB.C;
- if(a.length<5){hqBenchSave(Math.min(C.c,1),C,null);return;}const med=a[a.length>>1];const b=med<=7?2:med<=12?1:0;hqBenchSave(Math.min(C.c,b),C,med);}
+ hqBenchHook();HQB.on=true;HQB.C=C;HQB.ms=[];HQB.t0=performance.now();hqUiSync();clearTimeout(HQB.wd);HQB.wd=setTimeout(()=>{if(HQB.on)hqBenchDone();},9000);}
+// 效能測試量時用的 render 包裝：獨立安裝（原本放在極高後處理的包裝裡，沒開過極高時永遠量不到 → 一直顯示「效能測試中…」、自動永遠是標準）
+function hqBenchHook(){if(HQB.hook)return;HQB.hook=true;const _r=renderer.render;
+ renderer.render=function(sc,cm){if(!HQB.on||sc!==scene)return _r.apply(this,arguments);const t0=performance.now(),r=_r.apply(this,arguments);
+  try{const gl=this.getContext();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,HQB.px||(HQB.px=new Uint8Array(4)));}catch(e){}
+  HQB.ms.push(performance.now()-t0);if(state!=='menu'||performance.now()-HQB.t0>6000||(performance.now()-HQB.t0>2500&&HQB.ms.length>=16))hqBenchDone();return r;};}
+function hqBenchDone(){HQB.on=false;clearTimeout(HQB.wd);let a=HQB.ms.slice(4).sort((x,y)=>x-y);const C=HQB.C;
+ if(a.length<5&&HQB.ms.length&&state==='menu'&&!document.hidden)a=HQB.ms.slice().sort((x,y)=>x-y);   /* 一直在選單、時間到了還是沒幾幀＝很慢 → 用全部樣本（會判成標準） */
+ if(a.length<1||(a.length<5&&(state!=='menu'||document.hidden))){hqUiSync();if(++HQB.tries<200)setTimeout(hqBenchMaybe,4000);return;}   /* 樣本不夠（測試中就進關卡、切到背景）：不存猜測值，回選單後再測 */const med=a[a.length>>1];const b=med<=7?2:med<=12?1:0;hqBenchSave(Math.min(C.c,b),C,med);}
 /* ---------- 執行中自動降級 ---------- */
 const HQW={last:0,acc:0,n:0,low:0,pow:0,t0:0,run:false};
 function hqWatch(now){const W=HQW,ok=settings.hq==='auto'&&HQL.eff>0&&state==='run'&&!document.hidden&&!(window.__dojo&&window.__dojo.manual);
  if(!ok){W.last=0;W.acc=W.n=W.low=W.pow=0;W.run=false;return;}
  if(!W.run){W.run=true;W.t0=now;W.last=now;return;}const dt=now-W.last;W.last=now;if(now-W.t0<3000||!(dt>0)||dt>500){W.acc=W.n=0;return;}   // 開始 3 秒內、切換頁面的停頓不算
  W.acc+=dt;W.n++;if(W.acc<1000)return;const fps=1000*W.n/W.acc,sec=W.acc/1000;W.acc=W.n=0;
- const cap30=settings.fpsCap==='30',tgt=cap30?30:60;W.low=fps<tgt*2/3?W.low+sec:0;
+ let cap30=settings.fpsCap==='30'||settings.lowpower==='on';try{cap30=cap30||(G23P.on&&G23P.reason==='battery');}catch(e){}const tgt=cap30?30:60;   /* 使用者開省電模式、電量低自動鎖 30 fps 時目標是 30（不然 10 秒後誤判太慢、把自動畫質永久降級）；手機吃力鎖 30 仍照 60 判斷 → 降級*/W.low=fps<tgt*2/3?W.low+sec:0;
  let p30=false;try{p30=!cap30&&G24P.vsOK&&g24Is30Hz();}catch(e){}W.pow=p30?W.pow+sec:0;
  if(W.low>=10){W.low=W.pow=0;W.t0=now;HQL.auto=Math.max(0,HQL.eff-1);HQL.drop=0;if(HQL.rec){HQL.rec.lvl=HQL.auto;HQL.rec.slow=(HQL.rec.slow||0)+1;try{localStorage.setItem('snowdojo.hqAuto',JSON.stringify(HQL.rec));}catch(e){}}hqRefresh();hqToast('已自動降低畫質');}
  else if(W.pow>=10){W.low=W.pow=0;W.t0=now;HQL.drop++;hqRefresh();hqToast('已自動降低畫質');}}
@@ -18648,12 +18655,11 @@ void main(){vec3 c=fx>.5?fxaa(vUv):texture2D(tC,vUv).rgb;
  canvas.addEventListener('webglcontextrestored',()=>{try{HQP.rt.dispose();HQP.ao.dispose();}catch(e){}HQP.w=HQP.h=0;},false);
  const _v=new THREE.Vector2(),_r=renderer.render;
  renderer.render=function(sc,cm){
-  if(HQB.on&&sc===scene){const t0=performance.now(),r=_r.call(this,sc,cm);try{const gl=this.getContext();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,HQB.px||(HQB.px=new Uint8Array(4)));}catch(e){}
-   HQB.ms.push(performance.now()-t0);if(state!=='menu'||performance.now()-HQB.t0>6000||(performance.now()-HQB.t0>2500&&HQB.ms.length>=16))hqBenchDone();return r;}
   if(!HQP.on||sc!==scene||cm!==camera||this.getRenderTarget()!==null)return _r.call(this,sc,cm);
   try{if(this.getContext().isContextLost())return _r.call(this,sc,cm);}catch(e){}
   this.getDrawingBufferSize(_v);const w=_v.x|0,h=_v.y|0;if(w<8||h<8)return _r.call(this,sc,cm);
-  if(w!==HQP.w||h!==HQP.h){HQP.w=w;HQP.h=h;HQP.rt.setSize(w,h);HQP.ao.setSize(Math.ceil(w/2),Math.ceil(h/2));}
+  if(w!==HQP.w||h!==HQP.h){HQP.w=w;HQP.h=h;HQP.rt.setSize(w,h);HQP.ao.setSize(Math.ceil(w/2),Math.ceil(h/2));HQP.chk=3;}
+  if(HQP.chk>0&&!hqPostCheck(this))return _r.call(this,sc,cm);
   let out;try{this.setRenderTarget(HQP.rt);out=_r.call(this,sc,cm);}catch(e){this.setRenderTarget(null);if(!HQP.err++)__elog(e,'hq post scene');return _r.call(this,sc,cm);}
   const ar=this.info.autoReset;this.info.autoReset=false;
   try{const ao=HQP.depth&&HQP.aoOn,P=cm.projectionMatrix.elements;
@@ -18665,7 +18671,19 @@ void main(){vec3 c=fx>.5?fxaa(vUv):texture2D(tC,vUv).rgb;
   catch(e){this.setRenderTarget(null);if(!HQP.err++)__elog(e,'hq post');}
   finally{this.info.autoReset=ar;}
   return out;};}
-function hqPostSet(on){on=!!on;if(on)hqPostInstall();HQP.on=on&&HQP.inst;
+/* 1.1 審查：極高的 RT 在某些 GPU／iOS 版本建不起來（MSAA＋深度貼圖、深度 blit）時不要黑畫面：
+   每次建立／改尺寸後前 3 幀檢查 framebuffer 狀態與 GL 錯誤 → 失敗先改用一般 RT＋FXAA，再失敗就關掉後處理（畫面照高畫質畫）。 */
+function hqPostRebuild(){const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true,stencilBuffer:false};
+ try{HQP.rt.dispose();if(HQP.rt.depthTexture)HQP.rt.depthTexture.dispose();}catch(e){}const rt=new THREE.WebGLRenderTarget(4,4,o);rt.texture.encoding=THREE.sRGBEncoding;rt.texture.generateMipmaps=false;
+ if(HQP.depth){const d=new THREE.DepthTexture(4,4);d.format=THREE.DepthFormat;d.type=renderer.capabilities.isWebGL2?THREE.UnsignedIntType:THREE.UnsignedShortType;rt.depthTexture=d;}
+ HQP.rt=rt;HQP.w=HQP.h=0;}
+function hqPostCheck(R){const gl=R.getContext();let ok=true;try{const e0=gl.getError();R.setRenderTarget(HQP.rt);ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;R.setRenderTarget(null);
+  if(ok&&HQP.chk<3)ok=e0===gl.NO_ERROR;}catch(e){ok=false;try{R.setRenderTarget(null);}catch(_){}}
+ if(ok){HQP.chk--;return true;}
+ __elog('hq post rt fail ms'+HQP.ms+' d'+(HQP.depth?1:0),'hq post');HQP.chk=0;
+ if(HQP.ms){HQP.ms=0;HQP.fx=true;HQP.forceFxaa=true;hqPostRebuild();}else if(HQP.depth){HQP.depth=false;hqPostRebuild();}else{HQP.on=false;HQP.dead=true;}
+ return false;}
+function hqPostSet(on){on=!!on;if(on)hqPostInstall();HQP.on=on&&HQP.inst&&!HQP.dead;
  if(HQP.pr0==null)HQP.pr0=QL.tiers[0].pr;const want=on?Math.max(HQP.pr0,Math.min(DPR,2)):HQP.pr0;
  if(QL.tiers[0].pr!==want){QL.tiers[0].pr=want;if(QL.lvl===0){QL.pr=want;renderer.setPixelRatio(want);}}
  if(!on&&HQP.inst&&HQP.w){HQP.rt.dispose();HQP.ao.dispose();HQP.w=HQP.h=0;}}   // 關掉時釋放 RT 記憶體（下次開再建）
