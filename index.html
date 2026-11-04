@@ -2447,7 +2447,7 @@ function updateCarVisual(dt,now){const c=sim;
   const B=car.userData.body;B.rotation.x=susp.p;B.rotation.z=susp.r;B.position.y=0.5+susp.h-Math.abs(susp.p)*0.4;}
  const w=car.userData.wheels;const spinRate=c.lock?0:(c.spin?Math.sign(c.u||1)*30:c.u/0.33);
  for(let i=0;i<4;i++){w[i].children[0].rotation.x+=spinRate*dt;if(i<2)w[i].rotation.y=c.steer*0.6*0.6;}
- const bOn=c.brk>0.05;for(const s of brakeGlow)s.material.opacity=bOn?0.85:0;if(car.userData.tl)car.userData.tl.color.setHex(bOn?0xff2a1a:car.userData.tlBase);
+ const bOn=c.brk>0.05;let bK=.85;try{if(TOD.key==='day')bK=.4;}catch(e){}for(const s of brakeGlow)s.material.opacity=bOn?bK:0;if(car.userData.tl)car.userData.tl.color.setHex(bOn?0xff2a1a:car.userData.tlBase);
  const hz=c.haz&&Math.floor(now/450)%2===0;for(const s of hazGlow)s.material.opacity=hz?0.9:0;
  if(car.userData.revGlow)car.userData.revGlow.material.opacity=c.gear==='R'?0.95:0;}
 
@@ -17561,8 +17561,8 @@ function hqEnv(){if(!HQC.env){HQC.env=hqEnvMake(false);HQC.envS=hqEnvMake(true);
 /* ---------- 車漆（沿用原本 shader，加強清漆反射與高光；雪泥） ---------- */
 function hqPaintHook(sh){carPaintHook.call(this,sh);sh.uniforms.uSlush=HQC.uSlush;
  sh.uniforms.uEnvK=HQC.uEnvK;let f=sh.fragmentShader;f='uniform float uSlush,uEnvK;\n'+f;
- f=f.replace('vDt*.85+(nz-.5)*.9','vDt*(.85+uSlush*.75)+(nz-.5)*.9').replace('min(1.,vDt*1.6)','min(1.,vDt*(1.6+uSlush*2.2))')
-  .replace('diffuseColor.rgb=mix(diffuseColor.rgb,dirtC,dm*.62);}','{float sp=carVN(vec2(vOP.z*9.+vOP.y*3.,vOP.y*38.+vOP.x*2.))*.6+carVN(vec2(vOP.z*27.-vOP.y*9.,vOP.y*71.+vOP.x*5.))*.4;vec3 sl=mix(mix(dirtC,vec3(.36,.37,.38),uSlush*.6),vec3(.8,.82,.85),uSlush*smoothstep(.42,.72,sp));dm*=mix(.25,1.,uSlush);diffuseColor.rgb=mix(diffuseColor.rgb,sl,dm*mix(.62,.86,uSlush));}}')
+ f=f.replace('vDt*.85+(nz-.5)*.9','vDt*(.85+uSlush*.3)+(nz-.5)*(.9+uSlush*.45)').replace('min(1.,vDt*1.6)','min(1.,vDt*(1.6+uSlush*1.1))')
+  .replace('diffuseColor.rgb=mix(diffuseColor.rgb,dirtC,dm*.62);}','{float sp=carVN(vec2(vOP.z*9.+vOP.y*3.,vOP.y*38.+vOP.x*2.))*.6+carVN(vec2(vOP.z*27.-vOP.y*9.,vOP.y*71.+vOP.x*5.))*.4;vec3 sl=mix(mix(dirtC,vec3(.38,.38,.37),uSlush*.65),vec3(.64,.65,.66),uSlush*.7*smoothstep(.52,.74,sp));dm*=mix(.25,1.,uSlush)*mix(1.,(.5+.5*smoothstep(.12,.62,abs(vOP.x)))*mix(.6,1.,vPm),uSlush);diffuseColor.rgb=mix(diffuseColor.rgb,sl,dm*mix(.62,.74,uSlush));}}')
   .replace('float reflP=mix(mix(.05,.3,pow(grz,4.)),mix(reflectivity,coat,pow(grz,3.5)),vPm);','float reflP=mix(mix(.05,.32,pow(grz,3.)),mix(.11,coat*.82,pow(grz,2.6)),vPm)*(1.-dm*mix(.35,.9,uSlush))*uEnvK;');
  sh.fragmentShader=f;}
 function hqPaint(color){if(HQC.paint[color])return HQC.paint[color];const base=_hqCarPaint(color);
@@ -17576,10 +17576,10 @@ function hqGlassHook(sh){carGlassHook.call(this,sh);sh.uniforms.uRain=HQC.uRain;
  sh.fragmentShader='uniform float uRain;\n'+CAR_NOISE+sh.fragmentShader.replace('\t ins*=vOP.z<vIr1.y?.36:1.;diffuseColor.rgb=ins*vec3(.8,.9,1.);}',
   '\t ins*=vOP.z<vIr1.y?.36:1.;diffuseColor.rgb=ins*vec3(.8,.9,1.);\n'+
   '\t if(uRain>.01){vec2 q=vec2(vOP.x+vOP.z,vOP.y+vOP.z*.45)*17.;vec2 ci=floor(q),cf=fract(q);float dr=0.,hl=0.;\n'+
-  '\t  for(int k=0;k<2;k++){vec2 o=vec2(carH2(ci+float(k)*7.1),carH2(ci.yx+float(k)*3.3));float r=.1+.26*carH2(ci+vec2(5.,9.)+float(k));if(carH2(ci+vec2(1.7,4.2)+float(k))>uRain*1.1)continue;\n'+
+  '\t  for(int k=0;k<2;k++){vec2 o=vec2(carH2(ci+float(k)*7.1),carH2(ci.yx+float(k)*3.3));float r=.1+.26*carH2(ci+vec2(5.,9.)+float(k));if(carH2(ci+vec2(1.7,4.2)+float(k))>uRain*.75)continue;\n'+
   '\t   vec2 d=cf-(.2+.6*o);d.y*=1.25;float L=length(d);float m=smoothstep(r,r*.75,L);dr=max(dr,m);hl=max(hl,m*smoothstep(.0,-.5,d.x+d.y)*smoothstep(r*.2,r*.9,L));}\n'+
-  '\t  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.18,.21),dr*.55)+vec3(.7,.75,.8)*hl*1.2;}}')
-  .replace('float reflG=vGw>.5?mix(.1,.92,pow(1.-cosG,3.)):reflectivity;','float reflG=vGw>.5?mix(.14,.95,pow(1.-cosG,2.6)):reflectivity;');}
+  '\t  float fd=mix(.3,1.,smoothstep(9.,3.,length(vViewPosition)));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.16,.18,.21),dr*.32*fd)+vec3(.7,.75,.8)*hl*.6*fd;}}')
+  .replace('float reflG=vGw>.5?mix(.1,.92,pow(1.-cosG,3.)):reflectivity;','float reflG=vGw>.5?mix(.12,.82,pow(1.-cosG,2.8)):reflectivity*.5;');}
 function hqHl(){if(!HQC.hl){const SH=carShared();HQC.hl=new THREE.MeshBasicMaterial({color:SH.hl.color.getHex(),vertexColors:true});HQC.hl.userData.shared=true;}return HQC.hl;}
 function hqGlass(){if(HQC.glass)return HQC.glass;const m=new THREE.MeshPhongMaterial({vertexColors:true,shininess:140,specular:0xa0b0c0,envMap:hqEnv(),combine:THREE.MixOperation,reflectivity:.42});
  m.userData.shared=true;m.onBeforeCompile=hqGlassHook;m.customProgramCacheKey=()=>'carglassHQ1';return HQC.glass=m;}
@@ -17859,7 +17859,7 @@ function hqCkBuild(){const C=HQC.ck={grp:new THREE.Group(),wheel:new THREE.Group
  b.geo(BX(.03,.022,.24,.33,.12,-.62,-.5,0,0),L('#3a3c40'));   // grab handle on the driver A-pillar
  b.geo(CM.cyl([-.44,.33,-.62],[-.44,.27,-.57],.008,.01,6),BLK);b.geo(BX(.26,.072,.035,-.44,.245,-.55,.12,.1,0),BLK);
  const mt=hqTex(hqCanvas(128,40,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#a9b9cc');gr.addColorStop(.55,'#d6dde4');gr.addColorStop(.6,'#5a5f66');gr.addColorStop(1,'#3a3d42');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#2b2f35';g.fillRect(w*.1,h*.35,w*.12,h*.3);g.fillRect(w*.72,h*.3,w*.16,h*.35);}));
- const mirror=new THREE.Mesh(T(new THREE.PlaneGeometry(.24,.06),-.44,.245,-.531,.12,.1,0),new THREE.MeshBasicMaterial({map:mt,color:0xb8b8b8}));
+ const mirror=new THREE.Mesh(T(new THREE.PlaneGeometry(.24,.06),-.44,.245,-.531,.12,.1,0),new THREE.MeshBasicMaterial({map:mt,color:0xb8b8b8}));(window.__hqMir=window.__hqMir||[]).push(mirror.material);   // 審查 2：夜裡後照鏡跟著變暗
  b.geo(BX(.07,.045,.04,-.44,.29,-.6,.12,0,0),L('#1a1b1d'));b.geo(T(new THREE.CylinderGeometry(.011,.011,.01,10),-.44,.285,-.625,Math.PI/2,0,0),L('#3b4a5c'));   // dash-cam behind the mirror
  b.geo(BX(.06,.02,.035,-.6,.31,-.64,.5,0,0),L('#16171a'));   // ETC antenna on the glass
  // dash top (soft) with stitch line and a satin trim strip
@@ -18028,7 +18028,7 @@ function hq2CkBuild(){const C=HQC.ck={grp:new THREE.Group(),wheel:new THREE.Grou
  b.geo(BX(.03,.022,.24,.33,.12,-.62,-.5,0,0),L('#3a3c40'));
  b.geo(CM.cyl([-.44,.33,-.62],[-.44,.27,-.57],.008,.01,8),BLK);b.geo(T(hq2RR(.26,.072,.025,.02,.006),-.44,.245,-.567,.12,.1,0),PIANO);
  const mt=hqTex(hqCanvas(128,40,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#a9b9cc');gr.addColorStop(.55,'#d6dde4');gr.addColorStop(.6,'#5a5f66');gr.addColorStop(1,'#3a3d42');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#2b2f35';g.fillRect(w*.1,h*.35,w*.12,h*.3);g.fillRect(w*.72,h*.3,w*.16,h*.35);}));
- const mirror=new THREE.Mesh(T(new THREE.PlaneGeometry(.24,.06),-.44,.245,-.531,.12,.1,0),new THREE.MeshBasicMaterial({map:mt,color:0xb8b8b8}));
+ const mirror=new THREE.Mesh(T(new THREE.PlaneGeometry(.24,.06),-.44,.245,-.531,.12,.1,0),new THREE.MeshBasicMaterial({map:mt,color:0xb8b8b8}));(window.__hqMir=window.__hqMir||[]).push(mirror.material);   // 審查 2：夜裡後照鏡跟著變暗
  b.geo(BX(.07,.045,.04,-.44,.29,-.6,.12,0,0),L('#1a1b1d'));b.geo(T(new THREE.CylinderGeometry(.011,.011,.01,12),-.44,.285,-.625,Math.PI/2,0,0),L('#3b4a5c',2));
  b.geo(BX(.06,.02,.035,-.6,.31,-.64,.5,0,0),L('#16171a'));
  // 儀表板曲面＋擋風玻璃下緣黑邊與除霜出風口
@@ -18082,7 +18082,7 @@ hqCkBuild=hq2CkBuild;
 
 /* ---------- 擋風玻璃水珠（車內視角）：shader 畫，雨刷掃過的扇形年齡歸零，之後依雨量慢慢長回來 ---------- */
 function hq2DropMesh(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));
- g.setAttribute('gv',new THREE.BufferAttribute(new Float32Array([-.72,0,.72,0,-.72,.8,.72,.8]),2));g.setIndex([0,1,2,1,3,2]);
+ g.setAttribute('gv',new THREE.BufferAttribute(new Float32Array([-.72,0,.72,0,-.72,.73,.72,.73]),2));g.setIndex([0,1,2,1,3,2]);
  const m=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,
   uniforms:{uRain:{value:0},uW:{value:HQ2.wAge},uP0:{value:new THREE.Vector2()},uP1:{value:new THREE.Vector2()},uL:{value:new THREE.Vector2(.56,.6)},uLum:{value:1},uSpd:{value:0},uSky:HQ2.uSky},
   vertexShader:'attribute vec2 gv;varying vec2 vG;void main(){vG=gv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -18091,12 +18091,12 @@ function hq2DropMesh(){const g=new THREE.BufferGeometry();g.setAttribute('positi
    'float wA(vec2 g,vec2 P,float len,int o){vec2 d=g-P;float r=length(d);if(r>len||r<.015)return 1e3;float th=atan(d.y,-d.x);if(th<-.06||th>1.92)return 1e3;\n'+
    ' float f=clamp(th/1.85,0.,1.)*31.;int i=int(floor(f));int j=i<31?i+1:31;return mix(uW[o+i],uW[o+j],fract(f));}\n'+
    'void main(){vec2 g=vG;float age=min(wA(g,uP0,uL.x,0),wA(g,uP1,uL.y,32));float fill=mix(9.,2.2,uRain);vec4 acc=vec4(0.);float st=clamp(uSpd/22.,0.,1.);\n'+
-   ' for(int k=0;k<2;k++){float sc=k==0?34.:21.;vec2 q=g*sc+float(k)*7.3;vec2 ci=floor(q),cf=fract(q);float h=h1(ci+float(k)*13.1),h2=h1(ci.yx+3.1+float(k)),h3=h1(ci+9.7);\n'+
-   '  float dens=(k==0?.6:.3)*clamp(uRain*1.3,0.,1.);if(h3>dens)continue;float ts=h*fill;float vis=smoothstep(ts,ts+.4,age);if(vis<=0.)continue;\n'+
+   ' for(int k=0;k<2;k++){float sc=k==0?30.:19.;vec2 q=g*sc+float(k)*7.3;vec2 ci=floor(q),cf=fract(q);float h=h1(ci+float(k)*13.1),h2=h1(ci.yx+3.1+float(k)),h3=h1(ci+9.7);\n'+
+   '  float dens=(k==0?.3:.17)*clamp(uRain*1.3,0.,1.);if(h3>dens)continue;float ts=h*fill;float vis=smoothstep(ts,ts+.4,age);if(vis<=0.)continue;\n'+
    '  vec2 c=.28+.44*vec2(h2,fract(h*7.13));vec2 d=cf-c;d.y*=1.12-.45*st;d.x*=1.+.2*st;float r=(.12+.2*h2)*(k==0?1.:.9)*mix(.55,1.,vis);float l=length(d);\n'+
    '  float m=smoothstep(r,r*.8,l);if(m<=0.)continue;float rim=smoothstep(r*.45,r,l),top=clamp(d.y/r,0.,1.);\n'+
-   '  vec3 col=mix(uSky*1.25,vec3(.1,.105,.11),top*.6)*uLum;col=mix(col,vec3(.02,.022,.025),rim*.5);\n'+
-   '  float sp=smoothstep(.3*r,0.,length(d-vec2(-.3*r,.38*r)));col+=vec3(.9)*sp*mix(.35,1.,uLum);float a=m*(.1+.32*rim*rim+.5*sp);acc=vec4(mix(acc.rgb,col,a),max(acc.a,a));}\n'+
+   '  vec3 col=mix(uSky*1.25,vec3(.1,.105,.11),top*.6)*uLum;col=mix(col,vec3(.02,.022,.025),rim*.28);\n'+
+   '  float sp=smoothstep(.3*r,0.,length(d-vec2(-.3*r,.38*r)));col+=vec3(.9)*sp*mix(.35,1.,uLum);float a=m*(.07+.2*rim*rim+.45*sp)*mix(.6,1.,uLum);acc=vec4(mix(acc.rgb,col,a),max(acc.a,a));}\n'+
    ' if(acc.a<.01)discard;gl_FragColor=vec4(acc.rgb,acc.a*.92);}'});
  const p=new THREE.Mesh(g,m);p.frustumCulled=false;p.renderOrder=8;p.visible=false;VCK.grp.add(p);return HQ2.drop=p;}
 function hq2DropUpdate(dt){const on=hqOn()&&VIEW.cockpit&&state==='run'&&VCK.grp.visible;
@@ -18172,7 +18172,7 @@ function hq2Frame(dt){if(!hqOn())return;const lvl=hqLevel(),kmh=Math.abs(sim.spe
  HQ2.uEnvKP.value=cube?.48:HQC.uEnvK.value;HQ2.uCube.value=cube?1:0;HQ2.uCk.value=VIEW.cockpit?1:0;
  for(const k in HQ2.paintP)if(HQ2.paintP[k].envMap!==env)HQ2.paintP[k].envMap=env;if(HQ2.glassP&&HQ2.glassP.envMap!==env)HQ2.glassP.envMap=env;}
 {const _f=hqCarFrame;hqCarFrame=function(dt){_f(dt);try{hq2Frame(dt);}catch(e){if(!HQ2.err){HQ2.err=1;__elog(e,'hq2 frame');}}};}
-{const _u=hqCockpitUpdate;hqCockpitUpdate=function(dt){_u(dt);try{if(hqOn()&&scene.fog){const k=TOD.key;HQ2.uSky.value.copy(scene.fog.color).multiplyScalar(k==='day'?.75:k==='night'?.22:.45);}hq2DropUpdate(dt||1/60);}catch(e){if(!HQ2.err2){HQ2.err2=1;__elog(e,'hq2 cockpit');}}};}
+{const _u=hqCockpitUpdate;hqCockpitUpdate=function(dt){_u(dt);try{if(hqOn()&&scene.fog){const k=TOD.key;HQ2.uSky.value.copy(scene.fog.color).multiplyScalar(k==='day'?.75:k==='night'?.22:.45);if(window.__hqMir)for(const mm of window.__hqMir)mm.color.setScalar(k==='day'?.72:k==='night'?.17:.42);}hq2DropUpdate(dt||1/60);}catch(e){if(!HQ2.err2){HQ2.err2=1;__elog(e,'hq2 cockpit');}}};}
 {const _s=startRun;startRun=function(){HQ2.uBlow.value=0;HQ2.R.face=0;HQ2.R.ready=0;HQ2.wAge.fill(30);HQ2.wT=0;return _s.apply(this,arguments);};}
 
 /* ---------- 積雪：時速 40 以上從前往後被吹掉（邊緣不規則、剩下的邊稍微變薄） ---------- */
@@ -18189,8 +18189,8 @@ hqSnowMat=function(){if(HQC.snowMat)return HQC.snowMat;const m=new THREE.MeshLam
 /* ---------- 雪泥／髒污：方格狀 value noise → 旋轉＋扭曲的分形雜訊 ---------- */
 const HQ2_FBM='float hq2Fbm(vec2 p){vec2 w=vec2(carVN(p*.55+vec2(3.7,1.3)),carVN(p*.55+vec2(8.1,5.9)))-.5;p+=w*2.6;mat2 R=mat2(.8,.6,-.6,.8);float a=carVN(p)*.5;p=R*p*2.03+11.;a+=carVN(p)*.3;p=R*p*2.01+5.;a+=carVN(p)*.2;return a;}\n';
 {const _h=hqPaintHook;hqPaintHook=function(sh){_h.call(this,sh);sh.fragmentShader=sh.fragmentShader.replace('void main()',HQ2_FBM+'void main()')
-  .replace('carVN(vec2(vOP.z*6.,vOP.y*10.))*.6+carVN(vec2(vOP.z*21.+vOP.x*4.,vOP.y*33.))*.4','hq2Fbm(vec2(vOP.z*6.+vOP.x*1.7,vOP.y*11.))')
-  .replace('float sp=carVN(vec2(vOP.z*9.+vOP.y*3.,vOP.y*38.+vOP.x*2.))*.6+carVN(vec2(vOP.z*27.-vOP.y*9.,vOP.y*71.+vOP.x*5.))*.4;','float sp=hq2Fbm(vec2(vOP.z*10.+vOP.x*2.3,vOP.y*30.)+3.);');};}
+  .replace('carVN(vec2(vOP.z*6.,vOP.y*10.))*.6+carVN(vec2(vOP.z*21.+vOP.x*4.,vOP.y*33.))*.4','hq2Fbm(vec2(vOP.z*5.+vOP.x*4.5,vOP.y*8.+vOP.x*1.3))')
+  .replace('float sp=carVN(vec2(vOP.z*9.+vOP.y*3.,vOP.y*38.+vOP.x*2.))*.6+carVN(vec2(vOP.z*27.-vOP.y*9.,vOP.y*71.+vOP.x*5.))*.4;','float sp=hq2Fbm(vec2(vOP.z*15.+vOP.x*15.,vOP.y*19.)+3.);');};}
 
 /* ---------- 撞車凹陷：高畫質時玻璃／頭燈／尾燈／車牌／積雪跟車身一起位移 ---------- */
 {const _vp=v21dParts;v21dParts=function(){const out=_vp();if(!out||!hqOn()||!car)return out;const have=new Set(out.map(p=>p.o)),b=car.userData.body;
@@ -18408,7 +18408,7 @@ void main(){vec3 d=normalize(vP);float y=max(d.y,0.);
  c+=glow*pow(sd,12.)+hglow*glow*.7*pow(sd,2.5)*(1.-smoothstep(0.,.4,d.y));
  c+=hz*exp(-y*7.);
  c+=sunC*sunK*(pow(sd,8.)*.12+pow(sd,90.)*.5+smoothstep(.99955,.9998,sd)*3.);
- if(stars*starK>0.){vec3 q=floor(d*300.);float s=fract(sin(dot(q,vec3(12.9898,78.233,45.164)))*43758.5453);c+=stars*starK*step(.9968,s)*smoothstep(.03,.25,d.y)*vec3(.5,.55,.68)*(.35+.65*fract(s*913.7));}
+ if(stars*starK>0.){vec3 q=floor(d*400.);float s=fract(sin(dot(q,vec3(12.9898,78.233,45.164)))*43758.5453);c+=stars*starK*step(.998,s)*smoothstep(.03,.25,d.y)*vec3(.7,.75,.9)*(.35+.65*fract(s*913.7));}
  if(d.y>.005&&cov>0.){vec2 uv=d.xz/(d.y+.1)*.16+vec2(cT,cT*.37);
   float n=texture2D(cTex,uv).r*.62+texture2D(cTex,uv*2.7+vec2(.31,.17)).r*.38;
   float a=smoothstep(1.-cov,1.-cov+.3,n)*smoothstep(.005,.1,d.y);
@@ -18481,7 +18481,7 @@ function hqSkyFrame(){const S=hqScene(),P=S.P,H=HQ_P[S.key]||HQ_P.day,dt=VIS.dt|
  const fd=scene.fog.density,fmul=S.white>.2||S.heavy?1:_hqL(H.fogMul,1,over*.8);
  if(fmul!==1)hqRec(scene.fog,'density',fd*fmul);   // camera.far 不放大（多畫的東西＝多 draw call）；遠處本來就幾乎全霧
  _hqC.copy(scene.fog.color);_hqC2.setRGB(...H.fogT);if(S.key==='night'&&!S.winter)_hqC2.setRGB(.07,.065,.075);if(S.key==='night'&&S.rain)_hqC2.setRGB(.06,.06,.07);
- _hqC.lerp(_hqC2,H.fogK*(1-.5*over*(S.key==='night'?0:1)));hqRec(scene.fog,'color',_hqC);hqRec(scene,'background',_hqC);
+ _hqC.lerp(_hqC2,H.fogK*(1-.85*over*(S.key==='night'?0:1)));hqRec(scene.fog,'color',_hqC);hqRec(scene,'background',_hqC);
  // 天空
  const du=HQ.dome.uniforms,tu=du.top.value;_hqC.copy(tu).lerp(_hqC2.setRGB(...H.top),H.topK*(1-over*.85));hqRec(du.top,'value',_hqC);
  du.mid.value.setRGB(...H.mid).lerp(scene.fog.color,.35+.55*over);
@@ -18508,9 +18508,9 @@ function hqSkyFrame(){const S=hqScene(),P=S.P,H=HQ_P[S.key]||HQ_P.day,dt=VIS.dt|
 // 光源收集：路燈、店家燈、車流車燈、玩家車燈 → 光暈＋倒影
 const HQ_LAMP=[1,.86,.62],HQ_TAIL=[1,.07,.03],HQ_HEAD=[1,.94,.82];
 function hqLights(S,P,dt){const G=HQ.glow,Rf=HQ.refl;if(QL.lvl>=3){G.visible=Rf.visible=false;return;}   // 自動降畫質到低檔時先拿掉光暈／倒影
- const ga=G.geometry.attributes,night=S.key==='night'?1:S.key==='dusk'?.55:S.key==='dawn'?.35:0;
+ const ga=G.geometry.attributes,night=S.key==='night'?1:S.key==='dusk'?.55:S.key==='dawn'?.2:0;
  const scat=1+.6*Math.min(1,S.rain+(S.snowing?.6:0)+(S.heavy?.4:0));   // 雨雪裡光暈大一點
- const wetK=S.rain>0?1:(S.winter&&night>0)?.55:S.key==='dusk'?.25:0,rough=S.rain>0?.45:.85;
+ const wetK=S.rain>0?1:(S.winter&&night>0)?.32:S.key==='dusk'?.15:0,rough=S.rain>0?.45:.85;
  const L0=[],cx=camera.position.x,cz=camera.position.z;
  const add=(x,y,z,c,k,sz,gy,rf)=>{const dx=x-cx,dz=z-cz,d2=dx*dx+dz*dz;if(d2>230*230||k<=.01)return;L0.push({x,y,z,c,k,sz,gy,rf,d2});};
  if(P.lamp>0&&L&&world){for(const h of VISL.list){if(h._gy==null)h._gy=L.pad?h.y-10.5:posAt(clamp(h.s,0,totalLen),0).y;add(h.x,h.y-.15,h.z,HQ_LAMP,P.lamp,4.2,h._gy,1);}}
@@ -18704,6 +18704,7 @@ Object.assign(I18N_EN,{'畫質':'Graphics','流暢度':'Smoothness','標準':'St
  '自動判斷：效能測試中…':'Auto: testing performance…','自動判斷：標準':'Auto: Standard','自動判斷：高畫質':'Auto: High','自動判斷：極高':'Auto: Ultra',
  '房子與街景會在下一關開始時套用。':'Houses and streets change from the next level.',
  '已自動降低畫質':'Graphics quality lowered automatically'});
+{const st=document.createElement('style');st.textContent='#gmSettings .seg button{padding-left:3px;padding-right:3px;overflow-wrap:normal;word-break:keep-all}';document.head.appendChild(st);}   // 審查 2：英文 375 寬「Random」不再斷成 Rando／m
 if(HQL.eff>=2)setTimeout(()=>{try{hqPostSet(true);}catch(e){__elog(e,'hq post init');}},0);
 setTimeout(function w(){if(window.__bootOK)setTimeout(hqBenchMaybe,1500);else setTimeout(w,500);},0);
 {const _bw=buildWorld;buildWorld=function(){const r=_bw.apply(this,arguments);try{HQC.uSnowD.value=0;HQC.uSlush.value=0;}catch(e){}return r;};}   // 換關卡：車頂積雪從 0 開始（不帶上一關的雪）
