@@ -15,7 +15,7 @@ const SHOTS={
 (async()=>{const {br,pg,errs}=await open(430,932,1);const info={};try{
  for(const k of Object.keys(SHOTS)){if(!ONLY.includes(k))continue;const S=SHOTS[k];
   const r=await pg.evaluate(async([S,HQ])=>{const D=window.__dojo,E=window.__ev;
-   if(E('typeof hqSet')==='function')E('hqSet')(!!HQ);
+   if(E('typeof hqSetLevel')==='function')E('hqSetLevel')(HQ?'on':'off');
    const st=E('settings');st.car=S.car;st.weather=S.wx;st.tod='day';
    D.manual=true;D.camHook=null;E('visSetView')(S.cam==='cockpit');
    const i=D.LEVELS.findIndex(l=>l.key===S.lv);D.startLevel(i);

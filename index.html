@@ -427,7 +427,7 @@ function gSanBest(b){const o={};if(!gIsObj(b))return o;const num=(x,lo,hi,int)=>
  return o;}
 const GSET_ENUM={tires:['stud','summer'],drive:['4wd','ff'],abs:['on','off'],vsc:['on','off'],haptics:['on','off'],pedalSwap:['on','off'],quality:['auto','high','mid','low'],fontScale:['std','l','xl'],
  fpsCap:['auto','30','60'],lowpower:['on','off'],tilt:['on','off'],lookAuto:['on','off'],lookSwipe:['auto','on','off'],voice:['all','danger','off'],tod:['dawn','day','dusk','night','random'],weather:['auto','clear','light','heavy'],
- holdPref:['landscape','portrait'],ghost:['on','off'],season:['winter','other']};
+ holdPref:['landscape','portrait'],ghost:['on','off'],season:['winter','other'],hq:['auto','off','on','ultra']};
 const GSET_NUM={volMaster:[0,1],volEngine:[0,1],volSfx:[0,1],volVoice:[0,1],steerSens:[0.6,1.6]};
 function gSanSettings(D0){for(const k in GSET_ENUM){if(settings[k]==null)continue;if(!GSET_ENUM[k].includes(String(settings[k]))){if(k in D0)settings[k]=D0[k];else delete settings[k];}else settings[k]=String(settings[k]);}
  for(const k in GSET_NUM){if(settings[k]==null)continue;const n=+settings[k];if(!isFinite(n)||n<GSET_NUM[k][0]||n>GSET_NUM[k][1])delete settings[k];else settings[k]=n;}
@@ -6991,7 +6991,7 @@ function gameSettingsEl(){let el=$('gmSettings');if(el)return el;el=gameEl('div'
  if(IS_TOUCH)sC.appendChild(gameSegRow('拿手機的方式','holdPref',[['landscape','橫拿'],['portrait','直拿']],'直拿時不會再提醒你把手機轉橫。'));
  sC.appendChild(gameSegRow('踏板左右對調','pedalSwap',[['off','煞車左・油門右'],['on','油門左・煞車右']],'給習慣左手踩油門的人；只換位置，操作方式不變。',()=>gamePedalSwap()));
  // 畫面
- const sV=sec('view','畫面');sV.appendChild(gameSegRow('畫質','quality',[['auto','自動'],['high','高'],['mid','中'],['low','低']],'自動：依手機效能自動調整。手動鎖定後不會再自動改變。',v=>{if(v==='auto')QL.cool=0;else gameQualityApply();}));
+ const sV=sec('view','畫面');sV.appendChild(gameSegRow('流暢度','quality',[['auto','自動'],['high','高'],['mid','中'],['low','低']],'自動：依手機效能自動調整。手動鎖定後不會再自動改變。',v=>{if(v==='auto')QL.cool=0;else gameQualityApply();}));
  // 文字
  const sT=sec('text','文字');sT.appendChild(gameSegRow('字級','fontScale',[['std','標準'],['l','大'],['xl','特大']],'作用在選單、教練提示與駕駛畫面的文字。',()=>gameFontApply()));
  // 車輛
@@ -12033,9 +12033,18 @@ window.__v25=V25;
    ・路邊樹（杉、櫻、椰子、福木依地區）、草叢、花圃：亂數散佈（不排成一列）。
    效能：房子和院子全部併進 v25 的區塊網格（同一份圖集材質，不增加 draw call），樹用共用幾何的 InstancedMesh（每 200 m 每樹種一個，逐幀視錐＋距離剔除、遠處換低面數）。
    圖集：v25 圖集沒用到的角落加畫 HQ 格子（只在 HQ 開時畫）。所有招牌都是虛構名稱，沒有真實品牌、標誌或品牌配色。 */
-/* 共用畫質開關（暫定，整合代理會補上「自動」與機型偵測）：0＝標準、1＝高畫質、2＝極高 */
-function hqLevel(){try{const v=settings&&settings.hq;return v==='ultra'?2:v==='on'?1:0;}catch(e){return 0;}}
-function hqOn(){return hqLevel()>=1;}
+/* 共用畫質開關：0＝標準、1＝高畫質、2＝極高。settings.hq＝'auto'／'off'／'on'／'ultra'。
+   'auto'＝HQL.auto（機型推估＋第一次啟動的效能測試，存在 localStorage snowdojo.hqAuto），執行中太慢或省電／過熱會再降（HQL.drop）。
+   HQL.eff 只在 hqRefresh()（檔尾「[R1] 畫質分級整合」）裡改，其他段落一律只讀 hqLevel()／hqOn()。 */
+const HQL={eff:0,auto:0,drop:0,rec:null,ceil:null,why:''};
+try{const raw=JSON.parse(localStorage.getItem('snowdojo.settings')||'null');   // 舊版車子段另存的 snowdojo.hq＝on：沒選過新設定時沿用
+ if((!raw||raw.hq==null)&&localStorage.getItem('snowdojo.hq')==='on')settings.hq='on';}catch(e){}
+if(!['auto','off','on','ultra'].includes(settings.hq))settings.hq='auto';
+try{const r=JSON.parse(localStorage.getItem('snowdojo.hqAuto')||'null');if(r&&r.v===2&&r.lvl>=0&&r.lvl<=2){HQL.rec=r;HQL.auto=r.lvl|0;}}catch(e){}
+function hqBase(){const v=settings.hq;return v==='ultra'?2:v==='on'?1:v==='off'?0:HQL.auto;}
+HQL.eff=Math.max(0,hqBase()-HQL.drop);
+function hqLevel(){return HQL.eff;}
+function hqOn(){return HQL.eff>=1;}
 const HQ_={on:false,reg:'',trees:[],ims:[],stats:null,geo:{},mat:null,R:null};
 /* ---------- 圖集的 HQ 格子 ---------- */
 const HQ_CELL={hBlock:[512,704],cbWall:[640,704],bamboo:[768,704],hedge:[896,704],snowF:[512,832],logV:[640,832],mSid:[768,832],stone:[896,832],konGlass:[0,896],flower:[128,896],pump:[256,896],price:[384,896]};
@@ -17121,8 +17130,7 @@ addEventListener('visibilitychange',()=>{last=performance.now();
    - 天氣：玩家車雪天車頂／引擎蓋積雪（1 個網格，只在下雪時畫）；雨天玻璃水珠
    - 車流：同樣的 HQ 外型，4 個輪子合成 1 個網格（每台少 3 個 draw call）
    - 車內：右駕儀表板重做（雙錶：時速＋功率／轉速、中間小螢幕導航、浮動中控螢幕、儀表板排檔、ETC 機、行車記錄器、A 柱、遮陽板）、方向盤三輻＋氣囊蓋、擋風玻璃上的雨刷片 */
-if(settings.hq!=='on')settings.hq='off';
-try{if(localStorage.getItem('snowdojo.hq')==='on')settings.hq='on';}catch(e){}
+/* settings.hq 的讀取、舊值 snowdojo.hq 的沿用都統一在 [VIS] HQ 街景原型段（HQL），這裡不再改 settings.hq */
 /* hqOn() 已統一定義在 [VIS] HQ 街景原型 段落 */
 const HQC={parts:{},wmerge:{},paint:{},player:false,env:null,envS:null,wtex:{},wmat:{},wgeo:{},glass:null,plateW:null,plateK:null,
  uSnowD:{value:0},uEnvK:{value:1},uSnowC:{value:1},uSlush:{value:0},uRain:{value:0},snowMat:null,ck:null};
@@ -17386,7 +17394,7 @@ function hqSnowMat(){if(HQC.snowMat)return HQC.snowMat;const m=new THREE.MeshLam
 
 /* ---------- 每幀：天氣 uniform、反射貼圖（白天／雪地／夜間） ---------- */
 function hqWinter(){if(!L||L.g19||L.season==='summer'||L.season==='autumn')return false;return typeof VISW!=='undefined'&&VISW.key!=='clear';}
-function hqFrame(dt){if(!hqOn())return;const win=hqWinter();
+function hqCarFrame(dt){if(!hqOn())return;const win=hqWinter();
  let d=0;if(win){try{d=visDepth();}catch(e){}}const want=win?clamp(.02+d*.0058,0,.085):0;HQC.uSnowD.value+=(want-HQC.uSnowD.value)*clamp((dt||.016)*2,0,1);
  HQC.uSnowC.value=clamp(.55+HQC.uSnowD.value*8,.55,1.1);HQC.uSlush.value=win?1:0;
  let rk=0;try{if(typeof V19!=='undefined')rk=Math.max(rk,V19.rain||0);if(L&&L.g19rain)rk=Math.max(rk,.75);if(typeof G23W!=='undefined'&&G23W.rain)rk=Math.max(rk,G23W.rain);}catch(e){}HQC.uRain.value=Math.max(rk,HQC.rainForce||0);
@@ -17394,21 +17402,18 @@ function hqFrame(dt){if(!hqOn())return;const win=hqWinter();
  const night=typeof TOD!=='undefined'&&TOD.P&&TOD.P.envN,env=night?VIS_ENV_N:(win?HQC.envS:hqEnv());
  HQC.uEnvK.value=night?.45:1;if(HQC.hl&&CAR_SH)HQC.hl.color.copy(CAR_SH.hl.color);
  for(const k in HQC.paint)if(HQC.paint[k].envMap!==env)HQC.paint[k].envMap=env;if(HQC.glass&&HQC.glass.envMap!==env)HQC.glass.envMap=env;}
-{const _ut=updateTracks;updateTracks=function(){const r=_ut.apply(this,arguments);try{hqFrame(1/60);}catch(e){}return r;};}
+{const _ut=updateTracks;updateTracks=function(){const r=_ut.apply(this,arguments);try{hqCarFrame(1/60);}catch(e){}return r;};}
 
 /* ---------- 開關 ---------- */
-function hqSet(on){const v=on?'on':'off';if(settings.hq===v&&!(on&&car&&!car.userData.hqSnow))return;settings.hq=v;try{persist();localStorage.setItem('snowdojo.hq',v);}catch(e){}hqApply();}
-function hqApply(){if(car){const t=car.userData.type;rebuildPlayerCar(t);if(typeof setPlayerPaint==='function')setPlayerPaint();}
+/* 舊的 hqSet（車子段）和光線段同名、整合後被蓋掉（車子的每幀 hqFrame 也一樣），改名 hqCarApply／hqCarFrame，由 hqSetLevel() 統一呼叫 */
+function hqCarApply(){if(car){const t=car.userData.type;rebuildPlayerCar(t);if(typeof setPlayerPaint==='function')setPlayerPaint();}
  const swap=o=>{const n=newCar(o.userData.hqCol!=null?o.userData.hqCol:0xb9bec4,false,o.userData.hqType||'yaris');n.visible=o.visible;n.position.copy(o.position);n.rotation.order=o.rotation.order;n.rotation.copy(o.rotation);n.userData.hqType=o.userData.hqType;
   if(o.parent){o.parent.add(n);o.parent.remove(o);}return n;};
  try{for(const t of TR.cars){t.obj.userData.hqType=t.type;const n=swap(t.obj);t.obj=n;t.tlBase=n.userData.tl?n.userData.tl.color.getHex():t.tlBase;}}catch(e){__elog(e,'hq traffic');}
  try{for(let i=0;i<G19.npc.length;i++){G19.npc[i]=swap(G19.npc[i]);}}catch(e){__elog(e,'hq g19');}
  if(typeof hqCockpitSync==='function')hqCockpitSync();}
 {const _nc=newCar;newCar=function(color,parked,type){const g=_nc(color,parked,type);g.userData.hqType=type;return g;};}
-{const box=document.querySelector('#menu .settings');if(box){const d=document.createElement('div');d.className='set';
- d.innerHTML='<label>高畫質（測試）</label><div class="seg" data-set="hq"><button data-v="off">關</button><button data-v="on">開</button></div><p>車子外觀細節、車漆反光、積雪與雨滴、車內儀表更精緻；手機比較耗電。</p>';
- box.appendChild(d);const seg=d.querySelector('.seg'),sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.hq)));sync();
- seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;hqSet(b.dataset.v==='on');sync();});}}
+/* 車子段原本的「高畫質（測試）」設定列已合併到設定 → 畫面 → 畫質（檔尾 [R1]） */
 
 /* ---------- 車內（HQ）：右駕儀表板、雙錶、方向盤、中控、排檔、ETC、A 柱 ---------- */
 function hqCkCluster(g,w,h,o){const L2=(a,b,c)=>a+(b-a)*c;g.clearRect(0,0,w,h);const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,'#05070a');bg.addColorStop(1,'#0d1116');g.fillStyle=bg;g.fillRect(0,0,w,h);
@@ -17532,7 +17537,7 @@ function hqCockpitUpdate(dt){const C=HQC.ck;if(!C||!hqOn()||!VCK.grp.visible)ret
  if(now-(C.lastN||0)>500){C.lastN=now;hqCkNav(C.nctx,C.nc.width,C.nc.height,(sim.s||0)*.2);C.ntex.needsUpdate=true;}
  const day=TOD.key==='day';C.sc.material.color.setScalar(day?.9:.62);}
 if(typeof visCockpitUpdate==='function'){const _vu=visCockpitUpdate;visCockpitUpdate=function(dt,P,wk){const r=_vu(dt,P,wk);try{if(hqOn()&&(!HQC.ck||!HQC.ck.grp.visible))hqCockpitSync();hqCockpitUpdate(dt);}catch(e){__elog(e,'hq cockpit');}return r;};}
-if(hqOn())setTimeout(()=>{try{hqApply();}catch(e){__elog(e,'hq init');}},0);
+if(hqOn())setTimeout(()=>{try{hqCarApply();}catch(e){__elog(e,'hq init');}},0);
 /* ===== [HQ] end ===== */
 window.__dojo={toggleRev,padIceSurf,iceInit,padMode,padKickReq,padDemoReq,padFinish,padCoachPolicy,PADC,PADAV,KICK,cam,impacts:()=>impactCount,guide,coachPolicy,startDemo,startPractice,pickDemoStart,TR,CARS,VEH,car:()=>car,setCar:t=>{settings.car=t;ensurePlayerCar();},seed:v=>{endlessSeedNext=v;},endlessFinish,trafficReset,
  coachText:()=>coachText,totalLen:()=>totalLen,L:()=>L,levelIdx:()=>levelIdx,
@@ -17804,13 +17809,13 @@ function hqInstall(){if(HQ.inst)return;HQ.inst=true;
  sky.traverse(o=>{if(o.isMesh&&o.material===HQ.mtn0)HQ.mtnMeshes.push(o);});
  HQ.sea=hqMakeSea();sky.add(HQ.sea);HQ.sea.visible=false;
  HQ.glow=hqMakeGlow();scene.add(HQ.glow);HQ.glow.visible=false;HQ.refl=hqMakeRefl();scene.add(HQ.refl);HQ.refl.visible=false;
- const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);if(HQ.on)try{hqFrame();}catch(e){if(!HQ.err){HQ.err=1;__elog(e,'hq frame');console.error(e);}}return r;};
+ const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);if(HQ.on)try{hqSkyFrame();}catch(e){if(!HQ.err){HQ.err=1;__elog(e,'hq frame');console.error(e);}}return r;};
  const _r=renderer.render;renderer.render=function(sc,cm){if(sc!==scene||!HQ.rec.length)return _r.call(this,sc,cm);try{return _r.call(this,sc,cm);}finally{hqUndo();HQ.info=VIS.info;if(HQ.projDirty){HQ.projDirty=false;camera.updateProjectionMatrix();}}};}
-function hqSet(on){on=!!on;if(on)hqInstall();HQ.on=on;if(!HQ.inst)return;
+function hqSkySet(on){on=!!on;if(on)hqInstall();HQ.on=on;if(!HQ.inst)return;
  visDome.material=on?HQ.dome:HQ.dome0;if(HQ.mtn)for(const m of HQ.mtnMeshes)m.material=on?HQ.mtn:HQ.mtn0;
  if(!on){HQ.glow.visible=HQ.refl.visible=HQ.sea.visible=false;hqUndo();}}
 const _hqL=(a,b,t)=>a+(b-a)*t;
-function hqFrame(){const S=hqScene(),P=S.P,H=HQ_P[S.key]||HQ_P.day,dt=VIS.dt||1/60;HQ.t+=dt;HQ.par=S;
+function hqSkyFrame(){const S=hqScene(),P=S.P,H=HQ_P[S.key]||HQ_P.day,dt=VIS.dt||1/60;HQ.t+=dt;HQ.par=S;
  const wet=S.rain>0?1:S.white>.3?0:0,clouds=S.rain>0||S.snowing,over=S.rain>0||S.heavy?1:S.snowing?.7:0;
  // 霧：白天清爽（變薄、略偏藍＝大氣透視），雨雪不變薄
  const fd=scene.fog.density,fmul=S.white>.2||S.heavy?1:_hqL(H.fogMul,1,over*.8);
@@ -17873,14 +17878,160 @@ function hqLights(S,P,dt){const G=HQ.glow,Rf=HQ.refl;if(QL.lvl>=3){G.visible=Rf.
   for(let q=0;q<4;q++)ra.col.setXYZ(b+q,l.c[0]*k,l.c[1]*k,l.c[2]*k);m++;}
  Rf.geometry.setDrawRange(0,m*6);ra.position.needsUpdate=ra.uvp.needsUpdate=ra.col.needsUpdate=true;Rf.visible=m>0;
  const ru=Rf.material.uniforms;ru.fogD.value=scene.fog.density;ru.t.value=HQ.t;ru.rough.value=rough;}
-// 設定（時段／天氣那一區下面）：高畫質（測試中）關／開
-{const sec=$('todPanel');if(!['off','on'].includes(settings.hq))settings.hq='off';
- if(sec){sec.insertAdjacentHTML('beforeend','<h2 style="margin-top:14px">高畫質（測試中）</h2><div class="set"><div class="seg" data-set="hq" role="group" aria-label="高畫質（測試中）"><button data-v="off">關</button><button data-v="on">開</button></div><p id="hqDesc" class="fine" style="margin-top:8px">天空雲層、遠景、濕路倒影、燈光光暈。較耗電，手機變燙時請關掉。</p></div>');
-  const seg=sec.querySelector('[data-set="hq"]'),sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.hq)));sync();
-  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.hq=b.dataset.v;persist();sync();hqSet(settings.hq==='on');});}
- Object.assign(I18N_EN,{'高畫質（測試中）':'High quality (beta)','天空雲層、遠景、濕路倒影、燈光光暈。較耗電，手機變燙時請關掉。':'Clouds, distant scenery, wet-road reflections and light glow. Uses more battery; turn it off if your phone gets hot.'});
- if(settings.hq==='on')setTimeout(()=>{try{hqSet(true);}catch(e){__elog(e,'hq on');}},0);
- Object.assign(window.__dojo,{HQ,hqSet});}
+// 光線段原本在「時段／天氣」下面的「高畫質（測試中）」已合併到設定 → 畫面 → 畫質（下面 [R1]）
+if(hqOn())setTimeout(()=>{try{hqSkySet(true);}catch(e){__elog(e,'hq on');}},0);
+
+/* ===== [R1] 畫質分級整合：一個設定「畫質：自動／標準／高畫質／極高」、自動偵測、執行中自動降級、極高的後處理 =====
+   入口：hqSetLevel('auto'|'off'|'on'|'ultra') → hqRefresh() → hqApplyAll(舊等級, 新等級)：
+     光線段 hqSkySet()（立即）、車子段 hqCarApply()（立即重建玩家車、車流、車內）、後處理 hqPostSet()（立即）、
+     街景段（房子、院子、路邊樹）在建關卡時判斷 → 下一關生效（設定頁會寫出來）。
+   自動（settings.hq＝'auto'）：
+     1 機型上限 hqCeil()：沒有 Capacitor Device 外掛（app/package.json 沒裝，不新增原生外掛），改用
+       WebGL renderer 字串（軟體繪圖 SwiftShader／llvmpipe → 標準）＋ iPhone 螢幕點數尺寸＋devicePixelRatio 推估世代：
+         2x 螢幕（SE、8、XR、11）→ 標準；375×812、390×844、428×926（X～14、13 mini）→ 最高「高畫質」；
+         393×852、430×932、402×874、420×912、440×956（14 Pro 以後）→ 最高「極高」；同尺寸不同晶片（12 對 13、15 對 15 Pro）交給效能測試分。
+       iPad → 最高高畫質；其他觸控裝置 → 最高高畫質；桌機 → 極高。非 iOS 才看 hardwareConcurrency（≤2 → 標準、≤4 → 最高高畫質）；
+       iOS 的 WebKit 這個值不可靠，不用。
+     2 第一次啟動（選單畫面、開機 1.5 秒後）做約 2.5 秒效能測試：每畫一幀後 readPixels 1 個像素（等 GPU 畫完），取中位數毫秒數
+       （選單背景場景、標準畫質）：≤7 ms → 極高、≤12 ms → 高畫質、其他 → 標準；結果＝min(機型上限, 測試)。存在 localStorage snowdojo.hqAuto（v:2）。
+       ※ 門檻是推估值，要用真機校正（window.__dojo.HQL.rec 看得到測試毫秒數）。
+     3 執行中（開車時）：每秒算平均幀率，連續 10 秒低於目標的 2/3（60 fps 目標＝40 fps；鎖 30 fps＝20 fps）→ 降一級，
+       並把自動結果永久降一級；量到螢幕被系統鎖 30 Hz（省電模式／過熱，g24Is30Hz）連續 10 秒 → 這次開啟期間降一級。右上角短暫提示。
+     手動選標準／高畫質／極高時不會自動改（遊戲原本的「流暢度」自動調解析度照舊）。
+   極高的後處理（只在 hqLevel()>=2）：
+     場景先畫到 render target（WebGL2：4x MSAA＋深度貼圖；WebGL1：一般 RT＋FXAA），再
+     ① 半解析度 AO（10 取樣螺旋、由深度重建法線、遠處淡出、天空不算）② 全螢幕合成：AO＋FXAA（只在沒有 MSAA 時）＋柔和色調曲線，畫到畫面。
+     多 2 個 draw call；全螢幕 pass：1 次全解析度＋1 次 1/4 像素；MSAA 解析（blit）1 次。
+     解析度：極高時 QL 最高檔的 pixelRatio 從 min(DPR,1.5) 提高到 min(DPR,2)（原生 3x 像素量是 1.5x 的 4 倍，加 MSAA 記憶體太大，不採用）。
+     RT 用 sRGB 編碼的 8-bit：寫進去的值和直接畫到畫面完全一樣（自訂 shader 不用改），所以色調是顯示端曲線，不是 HDR 色調映射。 */
+const HQ_LVN=['標準','高畫質','極高'];
+function hqCeil(){let ren='';try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');ren=String((x&&gl.getParameter(x.UNMASKED_RENDERER_WEBGL))||gl.getParameter(gl.RENDERER)||'');}catch(e){}
+ if(/swiftshader|llvmpipe|softpipe|software|basic render/i.test(ren))return{c:0,why:'軟體繪圖 '+ren.slice(0,40)};
+ const ua=navigator.userAgent||'',ipad=/iPad/.test(ua)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1),iph=/iPhone|iPod/.test(ua);
+ const sw=Math.min(screen.width,screen.height),sh=Math.max(screen.width,screen.height),dpr=window.devicePixelRatio||1,k=sw+'x'+sh;
+ if(iph){if(dpr<2.5)return{c:0,why:'iPhone 2x '+k};
+  const T={'375x812':1,'390x844':1,'428x926':1,'393x852':2,'430x932':2,'402x874':2,'420x912':2,'440x956':2};
+  return{c:T[k]!=null?T[k]:(sh>=852?2:0),why:'iPhone '+k};}
+ if(ipad)return{c:1,why:'iPad '+k};
+ const hc=navigator.hardwareConcurrency||4;let c=IS_TOUCH?1:2;if(hc<=2)c=0;else if(hc<=4)c=Math.min(c,1);
+ return{c,why:(IS_TOUCH?'觸控 ':'桌機 ')+'hc'+hc};}
+function hqRefresh(){const n=Math.max(0,hqBase()-(settings.hq==='auto'?HQL.drop:0)),o=HQL.eff;if(n!==o){HQL.eff=n;hqApplyAll(o,n);}hqUiSync();}
+function hqApplyAll(o,n){
+ try{if(n>=1||HQ.inst)hqSkySet(n>=1);}catch(e){__elog(e,'hq sky');}
+ try{if((o>=1)!==(n>=1))hqCarApply();}catch(e){__elog(e,'hq car');}
+ try{hqPostSet(n>=2);}catch(e){__elog(e,'hq post');}}
+function hqSetLevel(v){if(!['auto','off','on','ultra'].includes(v))return;settings.hq=v;HQL.drop=0;try{persist();}catch(e){}if(v==='auto')hqBenchMaybe();hqRefresh();}
+function hqStreetPending(){try{return !!L&&typeof HQ_!=='undefined'&&HQ_.on!==hqOn();}catch(e){return false;}}
+/* ---------- 第一次啟動的效能測試 ---------- */
+const HQB={on:false,t0:0,ms:[],C:null,tries:0};
+function hqBenchSave(lvl,C,ms){HQL.rec={v:2,lvl,ceil:C.c,why:C.why,ms:ms==null?null:Math.round(ms*10)/10,t:Date.now()};HQL.auto=lvl;HQL.drop=0;
+ try{localStorage.setItem('snowdojo.hqAuto',JSON.stringify(HQL.rec));}catch(e){}hqRefresh();}
+function hqBenchMaybe(){if(settings.hq!=='auto'||HQL.rec||HQB.on)return;const C=hqCeil();HQL.ceil=C;if(C.c===0){hqBenchSave(0,C,null);return;}
+ if(state!=='menu'||document.hidden||!window.__bootOK){if(++HQB.tries<200)setTimeout(hqBenchMaybe,2000);return;}
+ HQB.on=true;HQB.C=C;HQB.ms=[];HQB.t0=performance.now();hqUiSync();}
+function hqBenchDone(){HQB.on=false;const a=HQB.ms.slice(4).sort((x,y)=>x-y);const C=HQB.C;
+ if(a.length<5){hqBenchSave(Math.min(C.c,1),C,null);return;}const med=a[a.length>>1];const b=med<=7?2:med<=12?1:0;hqBenchSave(Math.min(C.c,b),C,med);}
+/* ---------- 執行中自動降級 ---------- */
+const HQW={last:0,acc:0,n:0,low:0,pow:0,t0:0,run:false};
+function hqWatch(now){const W=HQW,ok=settings.hq==='auto'&&HQL.eff>0&&state==='run'&&!document.hidden&&!(window.__dojo&&window.__dojo.manual);
+ if(!ok){W.last=0;W.acc=W.n=W.low=W.pow=0;W.run=false;return;}
+ if(!W.run){W.run=true;W.t0=now;W.last=now;return;}const dt=now-W.last;W.last=now;if(now-W.t0<3000||!(dt>0)||dt>500){W.acc=W.n=0;return;}   // 開始 3 秒內、切換頁面的停頓不算
+ W.acc+=dt;W.n++;if(W.acc<1000)return;const fps=1000*W.n/W.acc,sec=W.acc/1000;W.acc=W.n=0;
+ const cap30=settings.fpsCap==='30',tgt=cap30?30:60;W.low=fps<tgt*2/3?W.low+sec:0;
+ let p30=false;try{p30=!cap30&&G24P.vsOK&&g24Is30Hz();}catch(e){}W.pow=p30?W.pow+sec:0;
+ if(W.low>=10){W.low=W.pow=0;W.t0=now;HQL.auto=Math.max(0,HQL.eff-1);HQL.drop=0;if(HQL.rec){HQL.rec.lvl=HQL.auto;HQL.rec.slow=(HQL.rec.slow||0)+1;try{localStorage.setItem('snowdojo.hqAuto',JSON.stringify(HQL.rec));}catch(e){}}hqRefresh();hqToast('已自動降低畫質');}
+ else if(W.pow>=10){W.low=W.pow=0;W.t0=now;HQL.drop++;hqRefresh();hqToast('已自動降低畫質');}}
+{const _f=frame;frame=function(now){try{hqWatch(now);}catch(e){}return _f.apply(this,arguments);};}
+function hqToast(msg){let t=$('hqToast');if(!t){t=document.createElement('div');t.id='hqToast';t.setAttribute('role','status');
+  t.style.cssText='position:fixed;right:calc(12px + env(safe-area-inset-right,0px));top:calc(64px + env(safe-area-inset-top,0px));z-index:60;background:rgba(12,21,29,.88);color:#fff;font:600 13px/1.3 var(--body,system-ui,sans-serif);padding:7px 11px;border-radius:9px;pointer-events:none;opacity:0;transition:opacity .35s';
+  ($('app')||document.body).appendChild(t);}
+ try{if(I18N.on&&typeof i18nT==='function')msg=i18nT(msg);}catch(e){}t.textContent=msg;t.style.opacity='1';clearTimeout(t._h);t._h=setTimeout(()=>{t.style.opacity='0';},2800);}
+/* ---------- 極高：後處理 ---------- */
+const HQP={on:false,inst:false,rt:null,ao:null,ms:0,depth:false,fx:false,w:0,h:0,pr0:null,cam:null,aoS:null,cS:null,aoM:null,cM:null,forceFxaa:false,aoOn:true,err:0};
+const HQP_VS='varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}';
+function hqPostInstall(){if(HQP.inst)return;HQP.inst=true;const R=renderer,w2=R.capabilities.isWebGL2;
+ HQP.depth=w2||!!R.extensions.get('WEBGL_depth_texture');HQP.ms=(w2&&!HQP.forceFxaa)?Math.min(4,R.capabilities.maxSamples||4):0;HQP.fx=!HQP.ms;
+ const o={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:true,stencilBuffer:false};
+ const rt=HQP.ms?new THREE.WebGLMultisampleRenderTarget(4,4,o):new THREE.WebGLRenderTarget(4,4,o);if(HQP.ms)rt.samples=HQP.ms;
+ rt.texture.encoding=THREE.sRGBEncoding;rt.texture.generateMipmaps=false;
+ if(HQP.depth){const d=new THREE.DepthTexture(4,4);d.format=THREE.DepthFormat;d.type=w2?THREE.UnsignedIntType:THREE.UnsignedShortType;rt.depthTexture=d;}
+ HQP.rt=rt;HQP.ao=new THREE.WebGLRenderTarget(2,2,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false,stencilBuffer:false});HQP.ao.texture.generateMipmaps=false;
+ HQP.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);const geo=new THREE.PlaneBufferGeometry(2,2);
+ const quad=m=>{const s=new THREE.Scene(),q=new THREE.Mesh(geo,m);q.frustumCulled=false;s.add(q);s.autoUpdate=false;return s;};
+ HQP.aoM=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tD:{value:null},cn:{value:.1},cf:{value:900},pj:{value:new THREE.Vector2(1,1)},px:{value:new THREE.Vector2()},R:{value:.9},K:{value:1.15},fd:{value:new THREE.Vector2(35,90)}},
+  vertexShader:HQP_VS,fragmentShader:`uniform sampler2D tD;uniform float cn,cf,R,K;uniform vec2 pj,px,fd;varying vec2 vUv;
+float vz(vec2 u){float d=texture2D(tD,u).x;return(cn*cf)/((cf-cn)*d-cf);}
+vec3 vp(vec2 u){float z=vz(u);return vec3((u*2.-1.)/pj*(-z),z);}
+void main(){float d0=texture2D(tD,vUv).x;if(d0>=.99995){gl_FragColor=vec4(1.);return;}
+ vec3 p=vp(vUv);float dist=-p.z,fade=1.-smoothstep(fd.x,fd.y,dist);if(fade<=0.){gl_FragColor=vec4(1.);return;}
+ vec3 a=vp(vUv+vec2(px.x,0.))-p,b=p-vp(vUv-vec2(px.x,0.)),c=vp(vUv+vec2(0.,px.y))-p,e=p-vp(vUv-vec2(0.,px.y));
+ vec3 n=normalize(cross(abs(a.z)<abs(b.z)?a:b,abs(c.z)<abs(e.z)?c:e));
+ vec2 rr=min(vec2(.5*R)*pj/dist,vec2(.12));
+ float ang=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.06711056,.00583715))));
+ float s=0.,R2=R*R;
+ for(int i=0;i<10;i++){float t=(float(i)+.5)/10.;float an=ang+t*19.;vec2 o=vec2(cos(an),sin(an))*t*rr;
+  vec3 q=vp(vUv+o)-p;float vv=dot(q,q);float vn=(dot(q,n)-max(.03,.004*dist))*inversesqrt(vv+1e-4);s+=max(0.,vn-.2)*max(0.,1.-vv/R2);}
+ float ao=clamp(1.-K*s/10.,0.,1.);gl_FragColor=vec4(vec3(mix(1.,ao,fade)),1.);}`});
+ HQP.cM=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{tC:{value:null},tA:{value:null},tD:{value:null},px:{value:new THREE.Vector2()},apx:{value:new THREE.Vector2()},fx:{value:0},aoK:{value:1},useD:{value:1},tone:{value:1},dbg:{value:0}},
+  vertexShader:HQP_VS,fragmentShader:`uniform sampler2D tC,tA,tD;uniform vec2 px,apx;uniform float fx,aoK,useD,tone,dbg;varying vec2 vUv;
+const vec3 LU=vec3(.299,.587,.114);
+vec3 fxaa(vec2 uv){vec3 nw=texture2D(tC,uv+vec2(-1.,-1.)*px).rgb,ne=texture2D(tC,uv+vec2(1.,-1.)*px).rgb,sw=texture2D(tC,uv+vec2(-1.,1.)*px).rgb,se=texture2D(tC,uv+vec2(1.,1.)*px).rgb,m=texture2D(tC,uv).rgb;
+ float lnw=dot(nw,LU),lne=dot(ne,LU),lsw=dot(sw,LU),lse=dot(se,LU),lm=dot(m,LU),lmin=min(lm,min(min(lnw,lne),min(lsw,lse))),lmax=max(lm,max(max(lnw,lne),max(lsw,lse)));
+ vec2 dir=vec2(-((lnw+lne)-(lsw+lse)),((lnw+lsw)-(lne+lse)));float red=max((lnw+lne+lsw+lse)*(.25/8.),1./128.),rcp=1./(min(abs(dir.x),abs(dir.y))+red);
+ dir=clamp(dir*rcp,-8.,8.)*px;vec3 A=.5*(texture2D(tC,uv+dir*(1./3.-.5)).rgb+texture2D(tC,uv+dir*(2./3.-.5)).rgb);
+ vec3 B=A*.5+.25*(texture2D(tC,uv-dir*.5).rgb+texture2D(tC,uv+dir*.5).rgb);float lb=dot(B,LU);return(lb<lmin||lb>lmax)?A:B;}
+void main(){vec3 c=fx>.5?fxaa(vUv):texture2D(tC,vUv).rgb;
+ if(aoK>0.){float a=.25*(texture2D(tA,vUv+vec2(-.5,-.5)*apx).r+texture2D(tA,vUv+vec2(.5,-.5)*apx).r+texture2D(tA,vUv+vec2(-.5,.5)*apx).r+texture2D(tA,vUv+vec2(.5,.5)*apx).r);
+  if(useD>.5&&texture2D(tD,vUv).x>=.99995)a=1.;if(dbg>.5){gl_FragColor=vec4(vec3(a),1.);return;}c*=mix(1.,a,aoK);}   // 在 sRGB 值上乘（≈ 線性乘 a^2.2 的 1/2.2 次方，比線性柔和）
+ if(tone>0.){c=clamp(c,0.,1.);c=mix(c,c*c*(3.-2.*c),.14*tone);float y=dot(c,vec3(.2126,.7152,.0722));c=max(mix(vec3(y),c,1.+.07*tone),0.);}
+ gl_FragColor=vec4(c,1.);}`});
+ HQP.aoS=quad(HQP.aoM);HQP.cS=quad(HQP.cM);
+ canvas.addEventListener('webglcontextrestored',()=>{try{HQP.rt.dispose();HQP.ao.dispose();}catch(e){}HQP.w=HQP.h=0;},false);
+ const _v=new THREE.Vector2(),_r=renderer.render;
+ renderer.render=function(sc,cm){
+  if(HQB.on&&sc===scene){const t0=performance.now(),r=_r.call(this,sc,cm);try{const gl=this.getContext();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,HQB.px||(HQB.px=new Uint8Array(4)));}catch(e){}
+   HQB.ms.push(performance.now()-t0);if(state!=='menu'||performance.now()-HQB.t0>6000||(performance.now()-HQB.t0>2500&&HQB.ms.length>=16))hqBenchDone();return r;}
+  if(!HQP.on||sc!==scene||cm!==camera||this.getRenderTarget()!==null)return _r.call(this,sc,cm);
+  try{if(this.getContext().isContextLost())return _r.call(this,sc,cm);}catch(e){}
+  this.getDrawingBufferSize(_v);const w=_v.x|0,h=_v.y|0;if(w<8||h<8)return _r.call(this,sc,cm);
+  if(w!==HQP.w||h!==HQP.h){HQP.w=w;HQP.h=h;HQP.rt.setSize(w,h);HQP.ao.setSize(Math.ceil(w/2),Math.ceil(h/2));}
+  let out;try{this.setRenderTarget(HQP.rt);out=_r.call(this,sc,cm);}catch(e){this.setRenderTarget(null);if(!HQP.err++)__elog(e,'hq post scene');return _r.call(this,sc,cm);}
+  const ar=this.info.autoReset;this.info.autoReset=false;
+  try{const ao=HQP.depth&&HQP.aoOn,P=cm.projectionMatrix.elements;
+   if(ao){const u=HQP.aoM.uniforms;u.tD.value=HQP.rt.depthTexture;u.cn.value=cm.near;u.cf.value=cm.far;u.pj.value.set(P[0],P[5]);u.px.value.set(2/w,2/h);
+    u.R.value=(typeof VIEW!=='undefined'&&VIEW.cockpit)?.35:.9;this.setRenderTarget(HQP.ao);_r.call(this,HQP.aoS,HQP.cam);}
+   const c=HQP.cM.uniforms;c.tC.value=HQP.rt.texture;c.tA.value=HQP.ao.texture;c.tD.value=HQP.depth?HQP.rt.depthTexture:null;c.useD.value=HQP.depth?1:0;c.aoK.value=ao?1:0;c.fx.value=HQP.fx?1:0;
+   c.px.value.set(1/w,1/h);c.apx.value.set(1/HQP.ao.width,1/HQP.ao.height);
+   this.setRenderTarget(null);_r.call(this,HQP.cS,HQP.cam);}
+  catch(e){this.setRenderTarget(null);if(!HQP.err++)__elog(e,'hq post');}
+  finally{this.info.autoReset=ar;}
+  return out;};}
+function hqPostSet(on){on=!!on;if(on)hqPostInstall();HQP.on=on&&HQP.inst;
+ if(HQP.pr0==null)HQP.pr0=QL.tiers[0].pr;const want=on?Math.max(HQP.pr0,Math.min(DPR,2)):HQP.pr0;
+ if(QL.tiers[0].pr!==want){QL.tiers[0].pr=want;if(QL.lvl===0){QL.pr=want;renderer.setPixelRatio(want);}}
+ if(!on&&HQP.inst&&HQP.w){HQP.rt.dispose();HQP.ao.dispose();HQP.w=HQP.h=0;}}   // 關掉時釋放 RT 記憶體（下次開再建）
+/* ---------- 設定頁：畫面 → 畫質 ---------- */
+const HQ_OPTS=[['auto','自動'],['off','標準'],['on','高畫質'],['ultra','極高']];
+function hqUiRow(){const d=gameSegRow('畫質','hq',HQ_OPTS,'自動：依手機機型和第一次啟動的效能測試選擇，開車時太慢或手機變燙會自動降一級。高畫質：天空雲層、街景房子、車子細節。極高：再加抗鋸齒、陰影細節（環境光遮蔽）、色調與較高解析度，最耗電。',v=>hqSetLevel(v));
+ d.id='hqRow';for(const id of['hqState','hqPend']){const p=document.createElement('p');p.className='fine';p.id=id;p.hidden=true;d.appendChild(p);}const _s=d._sync;d._sync=()=>{_s();hqUiSync();};return d;}
+function hqUiSync(){const st=$('hqState'),pd=$('hqPend');if(!st||!pd)return;
+ const t=settings.hq!=='auto'?'':HQB.on?'自動判斷：效能測試中…':'自動判斷：'+HQ_LVN[HQL.eff],p=hqStreetPending()?'房子與街景會在下一關開始時套用。':'';
+ if(st._t!==t){st._t=t;st.textContent=t;}st.hidden=!t;if(pd._t!==p){pd._t=p;pd.textContent=p;}pd.hidden=!p;
+ const seg=document.querySelector('#hqRow .seg');if(seg)seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.hq)));}
+{const _e=gameSettingsEl;gameSettingsEl=function(){const had=!!$('gmSettings'),el=_e.apply(this,arguments);
+ if(!had)try{const sV=$('gmSec_view');if(sV&&!$('hqRow')){const r=hqUiRow(),h=sV.querySelector('h2');if(h&&h.nextSibling)sV.insertBefore(r,h.nextSibling);else sV.appendChild(r);}}catch(e){__elog(e,'hq ui');}
+ return el;};}
+Object.assign(I18N_EN,{'畫質':'Graphics','流暢度':'Smoothness','標準':'Standard','高畫質':'High','極高':'Ultra',
+ '自動：依手機機型和第一次啟動的效能測試選擇，開車時太慢或手機變燙會自動降一級。高畫質：天空雲層、街景房子、車子細節。極高：再加抗鋸齒、陰影細節（環境光遮蔽）、色調與較高解析度，最耗電。':
+  'Auto: picked from your phone model and a quick test on first launch; lowered one step if driving gets slow or the phone gets hot. High: clouds, detailed houses and streets, car details. Ultra: adds anti-aliasing, ambient occlusion, color grading and higher resolution; uses the most battery.',
+ '自動判斷：效能測試中…':'Auto: testing performance…','自動判斷：標準':'Auto: Standard','自動判斷：高畫質':'Auto: High','自動判斷：極高':'Auto: Ultra',
+ '房子與街景會在下一關開始時套用。':'Houses and streets change from the next level.',
+ '已自動降低畫質':'Graphics quality lowered automatically'});
+if(HQL.eff>=2)setTimeout(()=>{try{hqPostSet(true);}catch(e){__elog(e,'hq post init');}},0);
+setTimeout(function w(){if(window.__bootOK)setTimeout(hqBenchMaybe,1500);else setTimeout(w,500);},0);
+{const _bw=buildWorld;buildWorld=function(){const r=_bw.apply(this,arguments);try{HQC.uSnowD.value=0;HQC.uSlush.value=0;}catch(e){}return r;};}   // 換關卡：車頂積雪從 0 開始（不帶上一關的雪）
+Object.assign(window.__dojo,{HQ,HQL,HQP,HQB,hqSet:on=>hqSetLevel(on?'on':'off'),hqSetLevel,hqRefresh,hqLevel,hqCeil,hqSkySet,hqCarApply,hqPostSet});
+
 
 })();
 </script>
