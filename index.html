@@ -3688,10 +3688,12 @@ function visWindowSetup(lv){VIS2.win.length=0;VIS2.wires=null;VIS2.lastWinS=-1e9
   o.geometry.setAttribute('sw',new THREE.BufferAttribute(sw,1));o.material.onBeforeCompile=visWindWire;o.frustumCulled=false;VIS2.wires={o,ss,n};});
  world.traverse(o=>{if(o.isInstancedMesh&&o.material&&o.material.map===arrowTex)o.material.onBeforeCompile=visWindArrow;});}
 function visLower(S,v){let a=0,b=S.length;while(a<b){const m=(a+b)>>1;if(S[m]<v)a=m+1;else b=m;}return a;}
+// 1.1：市區沿街的舊方塊房子（gameTownBuild）被 f24TownDress 換成細節房子後會設成隱藏；這裡原本每 10 m 又把它設回 visible → 舊方塊和新房子的牆面重疊閃爍（z-fighting）
+function visWinHidden(o){try{return !!(F24.townHidden&&F24.townHidden.includes(o));}catch(e){return false;}}
 function visWindowFrame(){if(!VIS2.win.length&&!VIS2.wires)return;const s=sim.s;if(Math.abs(s-VIS2.lastWinS)<10&&VIS2.winOn===VIS2.lastWinOn)return;VIS2.lastWinS=s;VIS2.lastWinOn=VIS2.winOn;
  const s0=VIS2.winOn?s-VIS_WIN_BACK:-1e9,s1=VIS2.winOn?s+VIS_WIN_AHEAD:1e9;
  for(const w of VIS2.win){const a=visLower(w.SS,s0),b=visLower(w.SS,s1),n=b-a,o=w.o;o.instanceMatrix.array.set(w.MS.subarray(a*16,b*16),0);o.instanceMatrix.needsUpdate=true;
-  if(w.CS&&o.instanceColor){o.instanceColor.array.set(w.CS.subarray(a*3,b*3),0);o.instanceColor.needsUpdate=true;}o.count=n;o.visible=n>0;}
+  if(w.CS&&o.instanceColor){o.instanceColor.array.set(w.CS.subarray(a*3,b*3),0);o.instanceColor.needsUpdate=true;}o.count=n;o.visible=n>0&&!visWinHidden(o);}
  if(VIS2.wires){const W=VIS2.wires;const a=Math.floor(visLower(W.ss,s0)/2)*2,b=Math.ceil(visLower(W.ss,s1)/2)*2;W.o.geometry.setDrawRange(a,Math.max(0,b-a));}}
 // trees: third tier (> 200 m) = one open cone per conifer
 const VIS_TREE_ULO=(()=>{const g=new THREE.ConeGeometry(2.1,7.2,5,1,true).toNonIndexed(),p=g.attributes.position,col=[],dk=new THREE.Color(0x2a4335),sn=new THREE.Color(0xe9eef2);
@@ -6754,7 +6756,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='24.2';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='25.0';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -7180,7 +7182,7 @@ function gameCertMake(name){const out=$('gmCertOut');out.innerHTML='';const F=gF
 {const st=document.createElement('style');st.textContent='@media (max-width:430px){.gm-tab{font-size:13px;letter-spacing:-.3px}}';document.head.appendChild(st);}
 
 /* ===== [GAME] v18 App 模式（Capacitor／WKWebView）：原生震動、證書分享、安全區、啟動畫面、外部連結、存檔備份 ===== */
-const GAPP=!!window.__APP,APP_VERSION='1.0.1';
+const GAPP=!!window.__APP,APP_VERSION='1.1.0';
 const gCap=()=>window.Capacitor||null;
 const gPlug=n=>{const cap=gCap();try{return cap&&((cap.Plugins&&cap.Plugins[n])||(cap.registerPlugin&&cap.registerPlugin(n)))||null;}catch(e){return null;}};
 function gAppErr(e,where){try{__elog(e,where);}catch(_){}}
@@ -14937,8 +14939,8 @@ const I18N_EN=Object.assign({
 "購買":"Buy",
 "恢復購買":"Restore Purchases",
 "兌換優惠代碼":"Redeem offer code",
-"兌換後通常會自動解鎖；若沒有解鎖，請按「恢復購買」。":"Usually unlocks automatically. If not, tap “Restore purchase”.",
-"還沒解鎖嗎？請按「恢復購買」解鎖完整版。":"Not unlocked yet? Tap “Restore purchase” to unlock the Full Version.",
+"兌換後通常會自動解鎖；若沒有解鎖，請按「恢復購買」。":"Usually unlocks automatically. If not, tap “Restore Purchases”.",
+"還沒解鎖嗎？請按「恢復購買」解鎖完整版。":"Not unlocked yet? Tap “Restore Purchases” to unlock the Full Version.",
 "優惠代碼請在 iPhone App 內兌換。":"Offer codes can be redeemed in the iPhone app.",
 "兌換完成，已解鎖完整版":"Code redeemed. Full Version unlocked",
 "需要 iOS 16.3 以上才能兌換優惠代碼。":"Redeeming offer codes requires iOS 16.3 or later.",
@@ -16866,7 +16868,7 @@ Object.assign(I18N_EN,{
 "✓ 已換成":"✓ Switched to",
 "一次買斷，不是訂閱":"One-time purchase, not a subscription",
 "付款前 Apple 會要求 Face ID 或密碼確認":"Apple asks for Face ID or your passcode before you pay",
-"已經買過？恢復購買":"Already bought? Restore purchase",
+"已經買過？恢復購買":"Already bought? Restore Purchases",
 "免費版可以先練基礎和沖繩路線；解鎖完整版就能使用下表全部內容。看這頁不會扣款。":"The free version covers the basics and the Okinawa route. Unlock the Full Version for everything below. Viewing this page doesn't charge you.",
 "關卡分類":"Level groups",
 "成田、東京一帶租車不一定標配，訂車時就要指定。":"rentals around Narita and Tokyo don't always come with them as standard, so request them when you book.",
@@ -17945,7 +17947,7 @@ if(hqOn())setTimeout(()=>{try{hqCarApply();}catch(e){__elog(e,'hq init');}},0);
    4. 雨天車內：擋風玻璃水珠改成 shader（1 個平面），雨刷掃過的扇形清掉、之後依雨量慢慢再長回來；雪天：時速 40 以上車頂積雪從前往後被吹掉、雪泥改成不規則紋理
    5. 撞車凹陷：高畫質時玻璃、頭燈、尾燈、車牌、積雪跟著車身一起位移 */
 const HQ2={ckMat:null,uSky:{value:new THREE.Color(.55,.6,.66)},drop:null,wAge:new Float32Array(64).fill(30),th0:[0,0],wT:0,
- uBlow:{value:0},uZr:{value:new THREE.Vector2(-2,2)},paintP:{},glassP:null,uCk:{value:0},uEnvKP:{value:1},
+ uBlow:{value:0},uZr:{value:new THREE.Vector2(-2,2)},paintP:{},glassP:null,uCk:{value:0},uEnvKP:{value:1},uCube:{value:0},
  R:{rt:null,cam:null,face:0,ready:0,busy:false,pts:[],ptsT:0,calls:0,tris:0,n:0,order:[0,1,4,5,2,3]}};
 HQC.uBlow=HQ2.uBlow;
 
@@ -18097,7 +18099,8 @@ function hq2DropMesh(){const g=new THREE.BufferGeometry();g.setAttribute('positi
    ' if(acc.a<.01)discard;gl_FragColor=vec4(acc.rgb,acc.a*.92);}'});
  const p=new THREE.Mesh(g,m);p.frustumCulled=false;p.renderOrder=8;p.visible=false;VCK.grp.add(p);return HQ2.drop=p;}
 function hq2DropUpdate(dt){const on=hqOn()&&VIEW.cockpit&&state==='run'&&VCK.grp.visible;
- if(typeof V23!=='undefined'&&V23.drop&&V23.drop.p)V23.drop.p.material.visible=!hqOn();
+ if(!hqOn()&&!HQ2.dropHid&&!HQ2.drop)return;   // 1.1 整合：標準畫質完全不碰（不再每幀把 V23 雨滴材質設成可見）
+ if(typeof V23!=='undefined'&&V23.drop&&V23.drop.p&&(hqOn()||HQ2.dropHid)){V23.drop.p.material.visible=!hqOn();HQ2.dropHid=hqOn();}
  let rk=0;try{rk=HQC.uRain.value||0;if(typeof V23!=='undefined')rk=Math.max(rk,V23.rainK||0);}catch(e){}
  if(!on||(rk<.03&&!HQ2.drop)){if(HQ2.drop)HQ2.drop.visible=false;return;}
  const D=HQ2.drop||hq2DropMesh();D.visible=rk>.03;
@@ -18127,8 +18130,9 @@ function hq2SpinMat(base,dummy){const m=base.clone();m.userData={hq2spin:1};
 /* ---------- 玩家車專用車漆／玻璃（極高：即時反射；車內視角：引擎蓋斜看不再整片反白） ---------- */
 function hq2PaintP(color){if(HQ2.paintP[color])return HQ2.paintP[color];const b=hqPaint(color),m=new THREE.MeshPhongMaterial({vertexColors:true,shininess:170,specular:0xa8a8a8,envMap:b.envMap,combine:THREE.MixOperation,reflectivity:.11});
  m.userData={paintC:b.userData.paintC,flop:b.userData.flop,pearlC:b.userData.pearlC,coat:b.userData.coat,shared:true,hq:1,player:1};
- m.onBeforeCompile=function(sh){hqPaintHook.call(this,sh);sh.uniforms.uEnvK=HQ2.uEnvKP;sh.uniforms.uCk=HQ2.uCk;
-  sh.fragmentShader='uniform float uCk;\n'+sh.fragmentShader.replace('*uEnvK;','*uEnvK*(1.-uCk*.7*smoothstep(.45,.92,grz));')
+ m.onBeforeCompile=function(sh){hqPaintHook.call(this,sh);sh.uniforms.uEnvK=HQ2.uEnvKP;sh.uniforms.uCk=HQ2.uCk;sh.uniforms.uCube=HQ2.uCube;
+  // 1.1：即時反射（極高）時，朝上的面（車頂、引擎蓋）正面看會整片映出最亮的天空 → 依世界法線朝上的程度＋菲涅耳壓低（斜看仍保留反射）
+  sh.fragmentShader='uniform float uCk,uCube;\n'+sh.fragmentShader.replace('*uEnvK;','*uEnvK*(1.-uCk*.7*smoothstep(.45,.92,grz))*mix(1.,.28+.42*pow(grz,1.6),uCube*smoothstep(.25,.85,inverseTransformDirection(normalize(vNormal),viewMatrix).y));')
    .replace('#include <lights_phong_fragment>','#include <lights_phong_fragment>\n\tmaterial.specularStrength*=1.-uCk*.6*smoothstep(.5,.95,grz);');};
  m.customProgramCacheKey=()=>'carpaintHQ2P';return HQ2.paintP[color]=m;}
 function hq2GlassP(){if(HQ2.glassP)return HQ2.glassP;const b=hqGlass(),m=new THREE.MeshPhongMaterial({vertexColors:true,shininess:140,specular:0xa0b0c0,envMap:b.envMap,combine:THREE.MixOperation,reflectivity:.42});
@@ -18140,11 +18144,15 @@ function hq2PlayerMats(){HQ2.uBlow.value=0;if(!hqOn()||!car)return;const col=car
 {const _sp=setPlayerPaint;setPlayerPaint=function(){const r=_sp.apply(this,arguments);try{if(hqOn()&&car){const m=hq2PaintP(carColorHex());car.traverse(o=>{if(o.isMesh&&o.material&&o.material.userData&&o.material.userData.paintC&&o.material.userData.hq)o.material=m;});}}catch(e){__elog(e,'hq2 paint');}return r;};}
 
 /* ---------- 即時反射（hqLevel()>=2）：玩家車上方 CubeCamera 128²，在主畫面 render 開始前每幀畫 1 面 ---------- */
+function hq2PostRT(rt){try{return HQP.on&&rt===HQP.rt;}catch(e){return false;}}   // 1.1 整合：極高時主畫面先畫進 [R1] 後處理的 RT，那也算主畫面
 function hq2ReflInit(){const R=HQ2.R;if(R.rt)return;
  R.rt=new THREE.WebGLCubeRenderTarget(128,{format:THREE.RGBAFormat,generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,encoding:THREE.sRGBEncoding});
  R.cam=new THREE.CubeCamera(.4,600,R.rt);const prev=scene.onBeforeRender;
- scene.onBeforeRender=function(r,sc,cm,rt){if(prev)prev.apply(this,arguments);if(cm===camera&&!R.busy&&!rt){try{hq2ReflFace();}catch(e){R.busy=false;if(!R.err){R.err=1;__elog(e,'hq2 refl');}}}};}
-function hq2ReflFace(){const R=HQ2.R;if(hqLevel()<2||!car||!R.rt)return;
+ scene.onBeforeRender=function(r,sc,cm,rt){if(prev)prev.apply(this,arguments);if(cm===camera&&!R.busy&&(!rt||hq2PostRT(rt))){try{hq2ReflFace();}catch(e){R.busy=false;if(!R.err){R.err=1;__elog(e,'hq2 refl');}}}};}
+/* 1.1：即時反射的更新頻率。桌機每幀 1 面；手機（觸控）每 2 幀 1 面；自動畫質正在掉幀（[R1] HQW.low 累積 3 秒以上）或這次開啟已降過級 → 再慢一倍。
+   還沒畫滿 6 面前（剛開始、換關卡）每幀都畫，避免一開始反射是黑的。 */
+function hq2ReflEvery(){let n=IS_TOUCH?2:1;try{if(settings.hq==='auto'&&(HQW.low>=3||HQL.drop>0))n*=2;if(QL.lvl>=2)n*=2;}catch(e){}return n;}
+function hq2ReflFace(){const R=HQ2.R;if(hqLevel()<2||!car||!R.rt)return;R.tick=(R.tick||0)+1;R.every=hq2ReflEvery();if(R.ready&&R.tick%R.every)return;
  car.updateMatrixWorld(true);const p=_hq2V2.set(0,1.15,0);car.localToWorld(p);R.cam.position.copy(p);
  const f=R.order[R.face%6],fc=R.cam.children[f];if(fc.far!==camera.far){for(const c of R.cam.children){c.far=Math.max(150,camera.far);c.updateProjectionMatrix();}}R.cam.updateMatrixWorld(true);
  const now=performance.now();if(now-R.ptsT>2000){R.ptsT=now;R.pts.length=0;scene.traverse(o=>{if((o.isPoints||o.isSprite)&&o!==car)R.pts.push(o);});}
@@ -18160,7 +18168,7 @@ function hq2Frame(dt){if(!hqOn())return;const lvl=hqLevel(),kmh=Math.abs(sim.spe
  if(state==='run'){if(kmh>40)HQ2.uBlow.value=Math.min(1,HQ2.uBlow.value+dt*(kmh-40)/650);else if(kmh<10&&hqWinter())HQ2.uBlow.value=Math.max(0,HQ2.uBlow.value-dt*.006);}
  if(lvl>=2)hq2ReflInit();const R=HQ2.R,cube=lvl>=2&&R.ready;
  const night=typeof TOD!=='undefined'&&TOD.P&&TOD.P.envN,fixed=night?VIS_ENV_N:(hqWinter()?HQC.envS:hqEnv()),env=cube?R.rt.texture:fixed;
- HQ2.uEnvKP.value=cube?.48:HQC.uEnvK.value;HQ2.uCk.value=VIEW.cockpit?1:0;
+ HQ2.uEnvKP.value=cube?.48:HQC.uEnvK.value;HQ2.uCube.value=cube?1:0;HQ2.uCk.value=VIEW.cockpit?1:0;
  for(const k in HQ2.paintP)if(HQ2.paintP[k].envMap!==env)HQ2.paintP[k].envMap=env;if(HQ2.glassP&&HQ2.glassP.envMap!==env)HQ2.glassP.envMap=env;}
 {const _f=hqCarFrame;hqCarFrame=function(dt){_f(dt);try{hq2Frame(dt);}catch(e){if(!HQ2.err){HQ2.err=1;__elog(e,'hq2 frame');}}};}
 {const _u=hqCockpitUpdate;hqCockpitUpdate=function(dt){_u(dt);try{if(hqOn()&&scene.fog){const k=TOD.key;HQ2.uSky.value.copy(scene.fog.color).multiplyScalar(k==='day'?.75:k==='night'?.22:.45);}hq2DropUpdate(dt||1/60);}catch(e){if(!HQ2.err2){HQ2.err2=1;__elog(e,'hq2 cockpit');}}};}
@@ -18697,7 +18705,7 @@ const HQN={inst:false,on:false,lvl:-1,gmat:null,tmat:null,shop:null,shopW:null,r
 const _hqnV=new THREE.Vector3(),_hqnF=new THREE.Vector3(),_hqnM=new THREE.Matrix4(),_hqnC=new THREE.Color();
 function hqnGroundMat(){const U=visGroundMat.uniforms,A=(n,f)=>Array.from({length:n},f);
  const u=Object.assign({},U,{lq:{value:A(HQN.NLQ,()=>new THREE.Vector4())},lqc:{value:A(HQN.NLQ,()=>new THREE.Vector3())},lqd:{value:A(HQN.NLQ,()=>new THREE.Vector2(0,1))},
-  cp:{value:A(HQN.NC,()=>new THREE.Vector4())},cf:{value:A(HQN.NC,()=>new THREE.Vector4())},ct:{value:A(HQN.NC,()=>new THREE.Vector4())},hlc:{value:new THREE.Color(1,.96,.9)},
+  cp:{value:A(HQN.NC,()=>new THREE.Vector4())},cf:{value:A(HQN.NC,()=>new THREE.Vector4())},ct:{value:A(HQN.NC,()=>new THREE.Vector4())},hlc:{value:new THREE.Color(1,.9,.74)},
   rainK:{value:0},pnz:{value:hqCloudTex},rtex:{value:null},rtOn:{value:0},res:{value:new THREE.Vector2(1,1)},skyC:{value:new THREE.Color()},nightK:{value:0}});
  // 以目前的地面光層 shader（含後面幾輪加上的積雪層）為底，只換掉燈光段、加水窪；任何一段對不上就不用 HQ 版（回傳 null）
  let fs=visGroundMat.fragmentShader;const R=(a,b)=>{if(fs.indexOf(a)<0)throw new Error('hq2 ground: '+a.slice(0,40));fs=fs.replace(a,b);};
@@ -18720,7 +18728,7 @@ void main(){vec3 L=vec3(0.);float ad=abs(vLd);
      float core=hi*exp(-x*x/pow(.6+f*.07,2.))*(9./(f+9.)+.2)*(1.-smoothstep(60.,110.,f));
      float lobe=1.+.25*exp(-pow(abs(x)-.72,2.)*9.)*(1.-smoothstep(1.5,7.,f));
      float up=1.-smoothstep(.9,2.4,vW.y-cp[i].y);
-     L+=hlc*cp[i].w*smoothstep(.6,5.5,f)*(lat*fall+core)*lobe*up*(min(vAlb,.6)+pm*.1+.04);}}
+     L+=hlc*cp[i].w*.5*smoothstep(.8,7.,f)*(lat*fall+core)*lobe*up*(min(vAlb,.45)+pm*.1+.03);}}   // 1.1：整體 0.5 倍、車頭前 7 m 內漸入、反照率上限 .45 → 不再把路面洗白
    if(cf[i].w>0.){vec2 r=vW.xz-ct[i].xz;float b=-dot(r,F),x=dot(r,Lf);
     L+=vec3(1.,.05,.025)*cf[i].w*exp(-x*x/1.5-b*b/(3.+ct[i].w*6.))*smoothstep(-.4,.6,b)*(vAlb*.8+vGls*.5+pm*.6);}}}
  if(false)`);
@@ -18760,13 +18768,13 @@ function hqnTq(geo,N){if(geo.attributes.tq)return;const a=new Float32Array(N*6*4
 function hqnShopBuild(){const S=HQN.shop;if(S){S.parent&&S.parent.remove(S);S.geometry.dispose();HQN.shop=null;}HQN.shopW=world;
  const L0=(VIS2.hqSites||[]).filter(x=>x[0]==='konbini'||x[0]==='gas');if(!L0.length||!world||!L||L.pad)return;
  const P=[],U=[],C=[],id=[];const wt=typeof V25!=='undefined'&&V25.winter;
- for(const[k,s,sd]of L0){const kon=k==='konbini',p=posAt(s,0),lx=Math.cos(p.h),lz=-Math.sin(p.h),fx=Math.sin(p.h),fz=Math.cos(p.h);
-  const dc=sd*(kon?8.6:16.2),hc=kon?5.4:5.2,hl=kon?10.5:6.8,gy=(typeof V21S!=='undefined'&&V21S.gy?V21S.gy(s,dc):posAt(s,dc).y)+(kon?.1:.05);
-  const cx=p.x+lx*dc,cz=p.z+lz*dc,b=P.length/3;
-  for(const[u,v]of[[-1,-1],[1,-1],[-1,1],[1,1]]){P.push(cx+fx*u*hl+lx*v*hc*sd,gy,cz+fz*u*hl+lz*v*hc*sd);U.push(u,v,kon?0:1);C.push(wt?.62:kon?.11:.2);}
+ // 用和 hqSites → v21sProp 完全相同的座標系（店中心 d＝sd*17／17.5、Z 軸朝馬路），亮區＝hqKonbini 的停車場（x ±9、z 4.5～12.5）、hqGas 的加油棚下（x ±5.5、z −2.75～5.75）
+ for(const[k,s,sd]of L0){const kon=k==='konbini',d=sd*(kon?17:17.5),p=posAt(s,d),side=d>=0?1:-1,lx=Math.cos(p.h),lz=-Math.sin(p.h),Zx=-side*lx,Zz=-side*lz,Xx=Zz,Xz=-Zx;
+  const y0=(typeof V21S!=='undefined'&&V21S.gy?V21S.gy(s,d):p.y)+(kon?.075:.05),hx=kon?9:5.5,z0=kon?4.5:-2.75,z1=kon?12.5:5.75,zc=(z0+z1)/2,hz=(z1-z0)/2,b=P.length/3;
+  for(const[u,v]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const ax=u*hx,az=zc-v*hz;P.push(p.x+ax*Xx+az*Zx,y0,p.z+ax*Xz+az*Zz);U.push(u,v,kon?0:1);C.push(wt?.62:kon?.11:.2);}   // v＝+1 靠店（z0）
   id.push(b,b+2,b+1,b+1,b+2,b+3);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uvk',new THREE.Float32BufferAttribute(U,3));g.setAttribute('alb',new THREE.Float32BufferAttribute(C,1));g.setIndex(id);
- const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,
   uniforms:{k:{value:0},fogD:{value:.009},cK:{value:new THREE.Color(.92,.97,1)},cG:{value:new THREE.Color(1,.98,.94)}},
   vertexShader:'attribute vec3 uvk;attribute float alb;varying vec3 vU;varying float vA,vF;uniform float fogD;void main(){vU=uvk;vA=alb;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float d=-mv.z;vF=exp(-fogD*fogD*d*d);}',
   fragmentShader:`uniform float k;uniform vec3 cK,cG;varying vec3 vU;varying float vA,vF;

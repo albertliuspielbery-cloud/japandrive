@@ -20,13 +20,13 @@ const CONSENT='「解鎖完整版」是數位內容，購買完成後立即提�
  for(const lang of['zh','en'])for(const[vw,vh]of[[430,932],[932,430]]){const T=lang+'_'+vw+'x'+vh;const[ctx,pg]=await open(T,{vw,vh,lang});
   await L.ev(pg,`D.iapOpen(D.LEVELS.findIndex(l=>l.key==='abs'));await w(1200);`);const s=await L.ev(pg,ST);
   await pg.screenshot({path:OUT+'/redeem_'+T+'.png'});
-  ok(T+' button',s.btn&&s.h>=44&&s.inView&&!s.note&&s.hint&&(lang==='en'?/Usually unlocks automatically\. If not, tap “Restore purchase”/.test(s.hintTxt):/兌換後通常會自動解鎖；若沒有解鎖，請按「恢復購買」/.test(s.hintTxt))&&(lang==='en'?/Redeem offer code/.test(s.txt):s.txt==='兌換優惠代碼'),s);
+  ok(T+' button',s.btn&&s.h>=44&&s.inView&&!s.note&&s.hint&&(lang==='en'?/Usually unlocks automatically\. If not, tap “Restore Purchases”/.test(s.hintTxt):/兌換後通常會自動解鎖；若沒有解鎖，請按「恢復購買」/.test(s.hintTxt))&&(lang==='en'?/Redeem offer code/.test(s.txt):s.txt==='兌換優惠代碼'),s);
   if(lang==='en')ok(T+' no-han-in-bar',!HAN.test(s.barTxt),s.barTxt);else ok(T+' consent-unchanged',s.consent===CONSENT);
   const au=await pg.evaluate(L.AUDIT);ok(T+' layout',!au.hscroll&&!au.offR.length&&!au.clip.length,au);
   // 兌換畫面關閉、還沒偵測到解鎖 → 提示按「恢復購買」
   await pg.evaluate(()=>{const s=window.__fakeIAP.st();s.rmode='none';window.__fakeIAP.sv(s);});await L.ev(pg,`$('iapRedeem').click();await w(900);`);const a0=await L.ev(pg,ST);await pg.waitForTimeout(5600);const a=await L.ev(pg,ST);
   await pg.screenshot({path:OUT+'/redeem_'+T+'_ask.png'});
-  ok(T+' ask-after-check',!a0.ask&&/查詢|Checking/.test(a0.msg)&&a.ask&&!a.msg&&a.askInView&&!a.hint&&(lang==='en'?/Not unlocked yet\? Tap “Restore purchase”/.test(a.askTxt)&&!HAN.test(a.askTxt):/還沒解鎖嗎？請按「恢復購買」解鎖完整版/.test(a.askTxt)),a);
+  ok(T+' ask-after-check',!a0.ask&&/查詢|Checking/.test(a0.msg)&&a.ask&&!a.msg&&a.askInView&&!a.hint&&(lang==='en'?/Not unlocked yet\? Tap “Restore Purchases”/.test(a.askTxt)&&!HAN.test(a.askTxt):/還沒解鎖嗎？請按「恢復購買」解鎖完整版/.test(a.askTxt)),a);
   const au2=await pg.evaluate(L.AUDIT);ok(T+' layout-ask',!au2.hscroll&&!au2.offR.length&&!au2.clip.length,au2);
   await ctx.close();}
  // 2 兌換成功（transactionUpdated 先到）→ 解鎖、關頁、提示「兌換完成」

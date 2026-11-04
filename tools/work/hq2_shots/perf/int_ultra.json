@@ -1,0 +1,467 @@
+{
+ "start": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 96,
+  "callsMax": 112,
+  "trisAvg": 128802,
+  "trisMax": 141820,
+  "calls": [
+   94,
+   93,
+   93,
+   94,
+   95,
+   112,
+   93,
+   94
+  ]
+ },
+ "abs": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 108,
+  "callsMax": 121,
+  "trisAvg": 144563,
+  "trisMax": 156346,
+  "calls": [
+   104,
+   102,
+   110,
+   108,
+   106,
+   121,
+   109,
+   106
+  ]
+ },
+ "down": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 106,
+  "callsMax": 122,
+  "trisAvg": 132057,
+  "trisMax": 150756,
+  "calls": [
+   102,
+   102,
+   105,
+   101,
+   104,
+   122,
+   107,
+   103
+  ]
+ },
+ "cross": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 126,
+  "callsMax": 155,
+  "trisAvg": 161176,
+  "trisMax": 185534,
+  "calls": [
+   120,
+   120,
+   123,
+   123,
+   126,
+   155,
+   121,
+   122
+  ]
+ },
+ "under": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 106,
+  "callsMax": 125,
+  "trisAvg": 144943,
+  "trisMax": 159572,
+  "calls": [
+   102,
+   100,
+   103,
+   114,
+   105,
+   125,
+   102,
+   99
+  ]
+ },
+ "over": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 114,
+  "callsMax": 140,
+  "trisAvg": 158217,
+  "trisMax": 177108,
+  "calls": [
+   108,
+   106,
+   110,
+   112,
+   111,
+   140,
+   111,
+   110
+  ]
+ },
+ "bridge": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 117,
+  "callsMax": 151,
+  "trisAvg": 145961,
+  "trisMax": 160272,
+  "calls": [
+   101,
+   98,
+   106,
+   116,
+   117,
+   151,
+   122,
+   123
+  ]
+ },
+ "white": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 82,
+  "callsMax": 95,
+  "trisAvg": 95027,
+  "trisMax": 112360,
+  "calls": [
+   76,
+   75,
+   80,
+   81,
+   80,
+   95,
+   83,
+   86
+  ]
+ },
+ "free": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 130,
+  "callsMax": 165,
+  "trisAvg": 158219,
+  "trisMax": 193344,
+  "calls": [
+   121,
+   122,
+   127,
+   123,
+   123,
+   165,
+   127,
+   135
+  ]
+ },
+ "endless": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 119,
+  "callsMax": 146,
+  "trisAvg": 151936,
+  "trisMax": 184614,
+  "calls": [
+   115,
+   114,
+   114,
+   118,
+   115,
+   146,
+   116,
+   117
+  ]
+ },
+ "pad": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 110,
+  "callsMax": 132,
+  "trisAvg": 404795,
+  "trisMax": 460732,
+  "calls": [
+   113,
+   101,
+   105,
+   104,
+   115,
+   132,
+   101,
+   105
+  ]
+ },
+ "karuizawa": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 133,
+  "callsMax": 164,
+  "trisAvg": 274699,
+  "trisMax": 304170,
+  "calls": [
+   129,
+   128,
+   128,
+   129,
+   129,
+   164,
+   128,
+   132
+  ]
+ },
+ "sapporo": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 129,
+  "callsMax": 155,
+  "trisAvg": 210201,
+  "trisMax": 239726,
+  "calls": [
+   125,
+   124,
+   124,
+   125,
+   125,
+   155,
+   124,
+   128
+  ]
+ },
+ "judge": {
+  "lvl": 2,
+  "n": 1,
+  "callsAvg": 139,
+  "callsMax": 139,
+  "trisAvg": 231896,
+  "trisMax": 231896,
+  "calls": [
+   139
+  ]
+ },
+ "judge2": {
+  "lvl": 2,
+  "n": 1,
+  "callsAvg": 110,
+  "callsMax": 110,
+  "trisAvg": 140138,
+  "trisMax": 140138,
+  "calls": [
+   110
+  ]
+ },
+ "rules": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 72,
+  "callsMax": 111,
+  "trisAvg": 81611,
+  "trisMax": 115188,
+  "calls": [
+   111,
+   91,
+   81,
+   58,
+   58,
+   57,
+   58,
+   62
+  ]
+ },
+ "citysnow": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 88,
+  "callsMax": 105,
+  "trisAvg": 82295,
+  "trisMax": 103895,
+  "calls": [
+   103,
+   102,
+   105,
+   78,
+   78,
+   78,
+   78,
+   79
+  ]
+ },
+ "mtnsnow": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 104,
+  "callsMax": 123,
+  "trisAvg": 110560,
+  "trisMax": 127792,
+  "calls": [
+   98,
+   98,
+   100,
+   102,
+   107,
+   123,
+   101,
+   105
+  ]
+ },
+ "okinawa": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 150,
+  "callsMax": 167,
+  "trisAvg": 499894,
+  "trisMax": 575000,
+  "calls": [
+   150,
+   145,
+   146,
+   144,
+   149,
+   167,
+   148,
+   151
+  ]
+ },
+ "biei": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 115,
+  "callsMax": 135,
+  "trisAvg": 212237,
+  "trisMax": 238674,
+  "calls": [
+   111,
+   111,
+   112,
+   114,
+   112,
+   135,
+   114,
+   112
+  ]
+ },
+ "gifu": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 104,
+  "callsMax": 131,
+  "trisAvg": 254674,
+  "trisMax": 288266,
+  "calls": [
+   98,
+   98,
+   98,
+   100,
+   98,
+   131,
+   106,
+   106
+  ]
+ },
+ "kyushu": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 138,
+  "callsMax": 154,
+  "trisAvg": 456293,
+  "trisMax": 488984,
+  "calls": [
+   134,
+   133,
+   134,
+   137,
+   136,
+   154,
+   137,
+   141
+  ]
+ },
+ "hwy": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 133,
+  "callsMax": 182,
+  "trisAvg": 216985,
+  "trisMax": 264156,
+  "calls": [
+   127,
+   118,
+   125,
+   122,
+   134,
+   182,
+   123,
+   129
+  ]
+ },
+ "city": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 163,
+  "callsMax": 207,
+  "trisAvg": 346323,
+  "trisMax": 395958,
+  "calls": [
+   157,
+   158,
+   155,
+   155,
+   155,
+   207,
+   157,
+   158
+  ]
+ },
+ "park": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 139,
+  "callsMax": 198,
+  "trisAvg": 135416,
+  "trisMax": 179769,
+  "calls": [
+   198,
+   114,
+   116,
+   117,
+   198,
+   134,
+   114,
+   120
+  ]
+ },
+ "rain": {
+  "lvl": 2,
+  "n": 8,
+  "callsAvg": 131,
+  "callsMax": 153,
+  "trisAvg": 230658,
+  "trisMax": 276732,
+  "calls": [
+   127,
+   125,
+   125,
+   126,
+   127,
+   153,
+   129,
+   133
+  ]
+ },
+ "judge3": {
+  "lvl": 2,
+  "n": 1,
+  "callsAvg": 131,
+  "callsMax": 131,
+  "trisAvg": 239820,
+  "trisMax": 239820,
+  "calls": [
+   131
+  ]
+ }
+}

@@ -17,7 +17,7 @@ const SHOTS={
 (async()=>{const {br,pg,errs}=await open(430,932,1);const info={};try{
  for(const k of Object.keys(SHOTS)){if(!ONLY.includes(k))continue;const S=SHOTS[k];
   const r=await pg.evaluate(async([S,HQV,DBG])=>{const D=window.__dojo,E=window.__ev;
-   E('renderer').debug.checkShaderErrors=true;const st=E('settings');st.hq=HQV;st.weather=S.wx;if(E('typeof hqSet')==='function')E('hqSet')(HQV!=='off');
+   E('renderer').debug.checkShaderErrors=true;const st=E('settings');st.hq=HQV;st.weather=S.wx;if(E('typeof hqSetLevel')==='function')E('hqSetLevel')(HQV);else if(E('typeof hqSet')==='function')E('hqSet')(HQV!=='off');
    D.manual=true;D.camHook=null;if(E('typeof HQN')!=='undefined')E('HQN').fadeT=S.fadeT||0;E('visSetView')(false);
    const i=D.LEVELS.findIndex(l=>l.key===S.lv);D.LEVELS[i].tod=S.tod;D.startLevel(i);
    for(let n=0;n<20;n++)D.runFrame(1/60,D.coachPolicy());
