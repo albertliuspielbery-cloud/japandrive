@@ -1,6 +1,7 @@
 // node tools/shots/cap25.js VW VH DPR OUTDIR LANG(zh|en) [sessions=ABC]
 // App Store 6.9 吋：440 956 3 → 1320x2868。頁面用 tools/work/appT.html／en_appT.html（先跑 gen_pages.js）。
-// 場次 A＝首頁（免費版）、B＝沖繩＋ETC、C＝付費關卡的雪地／講評／示範／號誌／證明。
+// 場次 A＝市區開車＋選車（免費版）、B＝沖繩、C＝付費關卡的雪地／講評／示範／號誌／證明。
+// 1.0.1 起：第一張換成市區路口街景（開車畫面），原本的首頁換成選車視窗（4_car，有車款小圖），ETC 併入沖繩那張的標語。
 const CWD0=process.cwd();process.env.PAGE=process.argv[6]==='en'?'en_appT.html':'appT.html';
 const {open,frames,clickText,clickLast}=require('./lib');const run=require('./runlv');const fs=require('fs');
 const [VW,VH,DPR,OUT,LG,SES]=[+process.argv[2],+process.argv[3],+process.argv[4],require('path').resolve(CWD0,process.argv[5]),process.argv[6],process.argv[7]||'ABC'];fs.mkdirSync(OUT,{recursive:true});
@@ -15,12 +16,14 @@ async function sess(iap,season,body){const {br,pg,errs}=await open(VW,VH,DPR,{in
 (async()=>{
  if(SES.includes('A'))await sess('window.__IAP_FORCE=1;','winter',async(pg,shot)=>{   // free state: basics done, locks on paid cards
   for(const k of['rules','hwy','city','park','rain']){console.log(await run(pg,k));await pg.waitForTimeout(2500);}
-  await pg.evaluate(()=>{const D=window.__dojo;D.openMenu();D.gameMenuTab('home');const s=document.querySelector('#menu .sheet');if(s)s.scrollTop=0;});await shot('1_home',3500);});
+  await pg.evaluate(()=>{const D=window.__dojo;D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key==='city'));let t=0;while(D.state()==='run'&&t<35){D.runFrame(1/60,D.coachPolicy());t+=1/60;}});
+  await shot('1_city',2500,1);   // 市區路口：號誌、斑馬線、行人、腳踏車
+  console.log(await run(pg,'city'));await pg.waitForTimeout(2500);
+  await pg.evaluate(()=>{const D=window.__dojo;D.openMenu();D.gameMenuTab('home');});await pg.waitForTimeout(2000);
+  await pg.evaluate(()=>window.__dojo.gameCarPickOpen());await shot('4_car',2000);});
  if(SES.includes('B'))await sess('window.__IAP_FORCE=1;','other',async(pg,shot)=>{   // Okinawa is free
   await pg.waitForTimeout(2500);
-  console.log(await pg.evaluate(()=>{const D=window.__dojo;D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key==='okinawa'));let t=0;while(D.state()==='run'&&t<400&&D.sim.s<694){D.runFrame(1/60,D.coachPolicy());t+=1/60;}return 'oki s='+D.sim.s.toFixed(0)+' v='+(D.sim.speed*3.6).toFixed(0);}));
-  await shot('4_etc',2500,1);
-  console.log(await pg.evaluate(()=>{const D=window.__dojo;let t=0;while(D.state()==='run'&&t<400&&D.sim.s<2468){D.runFrame(1/60,D.coachPolicy());t+=1/60;}return 'oki s='+D.sim.s.toFixed(0)+' '+D.state();}));
+  console.log(await pg.evaluate(()=>{const D=window.__dojo;D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key==='okinawa'));let t=0;while(D.state()==='run'&&t<14){D.runFrame(1/60,D.coachPolicy());t+=1/60;}return 'oki s='+D.sim.s.toFixed(0)+' v='+(D.sim.speed*3.6).toFixed(0);}));   // 起點附近：椰子樹、花、海，教練提示靠左
   await shot('3_okinawa',2500,1);});
  if(SES.includes('C'))await sess('window.__IAP_TEST_UNLOCK=1;','winter',async(pg,shot)=>{   // full version scenes
   for(const k of['rules','hwy','city','park','rain']){console.log(await run(pg,k));await pg.waitForTimeout(2500);}
@@ -34,7 +37,12 @@ async function sess(iap,season,body){const {br,pg,errs}=await open(VW,VH,DPR,{in
   await pg.waitForTimeout(3000);
   console.log(await pg.evaluate(()=>{const D=window.__dojo;D.startDemo(false);let t=0;while(D.state()==='run'&&t<4.2){D.runFrame(1/60,D.coachPolicy());t+=1/60;}return 'demo '+D.guide.demo+' s='+D.sim.s.toFixed(0);}));
   await shot('6_demo',3500,1);
-  await pg.evaluate(()=>{window.__dojo.openMenu();});await pg.waitForTimeout(2500);await pg.evaluate(()=>window.__dojo.gameMenuTab('guide'));await pg.waitForTimeout(800);console.log('signs',await pg.evaluate(()=>{const D=window.__dojo;if(D.gameSignsOpen){D.gameSignsOpen();return 'api';}const b=document.getElementById('gmBookSigns');if(b){b.click();return 'btn';}return 'none';}));await shot('7_signs',1800);
+  await pg.evaluate(()=>{window.__dojo.openMenu();});await pg.waitForTimeout(2500);await pg.evaluate(()=>window.__dojo.gameMenuTab('guide'));await pg.waitForTimeout(800);console.log('signs',await pg.evaluate(()=>{const D=window.__dojo;if(D.gameSignsOpen){D.gameSignsOpen();return 'api';}const b=document.getElementById('gmBookSigns');if(b){b.click();return 'btn';}return 'none';}));await pg.waitForTimeout(1200);
+  if(LG==='en')console.log('signs scroll',await pg.evaluate(()=>{   // 英文版捲到「徐行」那張：第一張「止まれ」的說明有中文字「停」
+   const ov=document.getElementById('gmSignsX').closest('.overlay');const w=document.createTreeWalker(ov,NodeFilter.SHOW_TEXT);let t=null;while(w.nextNode())if(w.currentNode.nodeValue.trim().startsWith('徐行')){t=w.currentNode.parentElement;break;}
+   let c=t;while(c.parentElement&&c.getBoundingClientRect().height<150)c=c.parentElement;
+   ov.scrollTop+=c.getBoundingClientRect().top-ov.querySelector('.gm-bhead').getBoundingClientRect().bottom-12;return ov.scrollTop;}));
+  await shot('7_signs',1800);
   await pg.evaluate(()=>{const x=document.getElementById('gmSignsX');if(x)x.click();});await pg.waitForTimeout(800);
   await pg.evaluate(()=>{window.__dojo.openMenu();});await pg.waitForTimeout(1500);await pg.evaluate(()=>window.__dojo.gameCertOpen('basic'));await pg.waitForTimeout(1500);
   await pg.evaluate(n=>{const i=document.getElementById('gmCertName');i.value=n;i.dispatchEvent(new Event('input',{bubbles:true}));document.getElementById('gmCertMake').click();},T.name);

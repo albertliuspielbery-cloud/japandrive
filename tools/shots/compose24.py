@@ -7,18 +7,18 @@ os.makedirs(out,exist_ok=True)
 FD=os.environ.get('CJK_FONT_DIR','/usr/share/fonts/opentype/noto')  # Noto Sans CJK（apt: fonts-noto-cjk fonts-noto-cjk-extra）
 FB=FD+'/NotoSansCJK-Black.ttc';FM=FD+'/NotoSansCJK-Medium.ttc';FBo=FD+'/NotoSansCJK-Bold.ttc'
 PAID={'2_snow','5_result','6_demo','8_cert'}
-ZH=[('1_home','第一次在日本自駕？','出發前先練：選季節，推薦該練的關卡'),
+ZH=[('1_city','第一次在日本自駕？','靠左行駛、路口號誌、行人，出發前先在手機上練'),
    ('2_snow','雪地、結冰路面','先在手機上體驗，教練即時提示'),
-   ('3_okinawa','沖繩海邊公路','夏天也能練：靠左行駛、閃過路邊臨停車'),
-   ('4_etc','高速公路匯入、ETC','ETC 柵欄時速 20 以下，一次學會'),
+   ('3_okinawa','沖繩海邊公路','夏天也能練：靠左行駛、ETC 柵欄減速'),
+   ('4_car','選你要租的車','輕自動車到七人座，雪胎、四驅照季節建議'),
    ('5_result','教練講評＋三星','每一關都告訴你哪裡做得好、哪裡要改'),
    ('6_demo','失誤了？看教練怎麼開','從失誤前接手示範，再從同一點重練'),
    ('7_signs','和台灣不一樣的號誌','號誌圖鑑與交通規則重點，出發前複習'),
    ('8_cert','行前練習完成證明','練完拿一張分享給旅伴（完整版，非官方證明）')]
-EN=[('1_home','First time driving in Japan?','Pick your season and practice what matters before you go'),
+EN=[('1_city','First time driving in Japan?','Keep left, read the signals, watch for pedestrians before you go'),
    ('2_snow','Snow & ice','Try it on your phone first, with live coach tips'),
-   ('3_okinawa','Okinawa coast roads','Summer trips too: keep left, pass parked cars safely'),
-   ('4_etc','Expressway merges & ETC','Merge smoothly and pass ETC gates under 20 km/h'),
+   ('3_okinawa','Okinawa coast roads','Summer trips too: keep left and slow down for ETC gates'),
+   ('4_car','Pick the car you will rent','Kei cars to 7-seaters, with snow tire and 4WD tips by season'),
    ('5_result','Coach feedback + 3 stars','Every level shows what you did well and what to fix'),
    ('6_demo','Made a mistake? Watch the coach','See the coach drive it, then retry from the same spot'),
    ('7_signs',"Japan's road rules & signs",'Sign guide and key rules to review before your trip'),

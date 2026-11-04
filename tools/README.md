@@ -92,7 +92,9 @@ cp out_zh/*.png ../../appstore/screenshots/zh-Hant/
 cp out_en/*.png ../../appstore/screenshots/en-US/
 ```
 
-場次：A＝1_home（免費版）；B＝3_okinawa、4_etc；C＝2_snow、5_result、6_demo、7_signs、8_cert；其中 2_snow、5_result、6_demo、8_cert 標「完整版」，7_signs 號誌圖鑑免費不標。
+場次：A＝1_city、4_car（免費版）；B＝3_okinawa；C＝2_snow、5_result、6_demo、7_signs、8_cert；其中 2_snow、5_result、6_demo、8_cert 標「完整版」，7_signs 號誌圖鑑免費不標。
+1.0.1 起：第一張改成市區路口開車畫面（1_city，街景、號誌、行人），原本的首頁換成選車視窗（4_car，車款小圖），原本的 4_etc 拿掉、ETC 寫進沖繩那張的標語；沖繩改拍起點附近（椰子樹、花）。英文 7_signs 會捲到「徐行」那張，因為「止まれ」的說明裡有中文字「停」。
+總覽圖（不進 git）：`tools/work/asc_overview_zh.png`、`asc_overview_en.png`。
 放進去之前先看過每張圖（車子位置、提示有沒有蓋到畫面）。某一張不好就只重拍那個場次，再重跑 compose。
 
 ## 已知問題（v24 正式版也一樣，或屬時好時壞）
