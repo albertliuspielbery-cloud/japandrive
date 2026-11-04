@@ -16859,6 +16859,189 @@ PERF.p2=PERF2;PERF.p2Skip=perf2Skip;PERF.p2Saver=perf2Saver;PERF.p2V23=PERF2_V23
  document.addEventListener('click',()=>setTimeout(()=>{deco();if(!document.querySelector('.gm-tabhint'))hint();},300),true);
 })();
 
+/* ===== [HQ] 高畫質（原型，預設關）：天空雲層／太陽光暈、距離霧與遠山分層、遠方海平線、濕路與冰面長條倒影、路燈車燈光暈、整體色調 =====
+   原則：關的時候什麼都不做（第一次打開才建物件、才包 visFrame／renderer.render），畫面與效能和原本完全一樣。
+   開的時候：每幀在遊戲自己的 visFrame 之後才改霧、燈光、天空參數，畫完立刻還原（只還原「還是我們設的值」的那些，別的模組暫時改過的不碰）；
+   多出的 draw call：倒影 1、光暈 1、沖繩遠海 1；天空、遠山是換同一個 mesh 的材質（不增加）。不做全螢幕後製。 */
+const HQ={on:false,inst:false,rec:[],dome0:null,dome:null,mtn0:null,mtn:null,mtnMeshes:[],glow:null,refl:null,sea:null,t:0,info:null,
+ NG:64,NRF:40,par:null};
+const _hqC=new THREE.Color(),_hqC2=new THREE.Color(),_hqV=new THREE.Vector3(),_hqV2=new THREE.Vector3();
+// 可平鋪的雲雜訊（256²，程式產生）：週期性 value noise 疊 5 層
+const hqCloudTex=(()=>{const S=256,D=new Uint8Array(S*S*4);
+ const hh=(i,j,s)=>{let h=Math.imul(i,374761393)+Math.imul(j,668265263)+Math.imul(s,982451653);h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296;};
+ const vn=(x,y,g,s)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy),w=k=>((k%g)+g)%g;
+  const a=hh(w(i),w(j),s),b=hh(w(i+1),w(j),s),c=hh(w(i),w(j+1),s),d=hh(w(i+1),w(j+1),s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;};
+ for(let y=0;y<S;y++)for(let x=0;x<S;x++){let t=0,n=0,a=.55;for(let o=0;o<5;o++){const g=4<<o;t+=a*vn(x/S*g,y/S*g,g,o*7+3);n+=a;a*=.5;}
+  const v=Math.max(0,Math.min(255,Math.round((t/n-.5)*1.9*255+128))),k=(y*S+x)*4;D[k]=D[k+1]=D[k+2]=v;D[k+3]=255;}
+ const t=new THREE.DataTexture(D,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t;})();
+// 時段參數（顏色都是線性值，與遊戲其他顏色一致）
+const HQ_P={
+ dawn:{fogMul:.85,fogT:[.86,.78,.8],fogK:.18,mid:[.62,.6,.72],top:[.3,.4,.64],topK:.35,cov:.45,cLit:[1.05,.86,.82],cDark:[.52,.5,.6],sunK:.9,sunC:[1,.72,.5],hz:[.05,.02,0],
+  ap:.0012,apC:[.66,.66,.78],sunMul:1.08,sunTint:[1,.93,.86],hemiTint:[.98,.94,1],hemiMul:1.04,snowN:0,spk:1.3},
+ day:{fogMul:.82,fogT:[.66,.77,.9],fogK:.3,mid:[.5,.64,.84],top:[.13,.3,.68],topK:.8,cov:.5,cLit:[1.04,1.04,1.04],cDark:[.66,.7,.78],sunK:1,sunC:[1,.94,.82],hz:[0,0,0],
+  ap:.0011,apC:[.6,.71,.86],sunMul:1.12,sunTint:[1,.98,.94],hemiTint:[.96,.99,1.04],hemiMul:1.02,snowN:0,spk:1.5},
+ dusk:{fogMul:.8,fogT:[.95,.66,.5],fogK:.32,mid:[.78,.52,.46],top:[.16,.2,.42],topK:.45,cov:.42,cLit:[1.25,.7,.46],cDark:[.36,.3,.4],sunK:1.25,sunC:[1,.6,.3],hz:[.12,.04,0],
+  ap:.0012,apC:[.62,.5,.56],sunMul:1.1,sunTint:[1,.88,.74],hemiTint:[1.05,.94,.9],hemiMul:1,snowN:0,spk:1.2},
+ night:{fogMul:1,fogT:[.05,.075,.13],fogK:.45,mid:[.03,.045,.08],top:[.008,.012,.03],topK:.4,cov:.35,cLit:[.06,.07,.1],cDark:[.025,.03,.045],sunK:0,sunC:[0,0,0],hz:[.05,.05,.07],
+  ap:.0007,apC:[.03,.045,.08],sunMul:1,sunTint:[1,1,1],hemiTint:[.88,.96,1.18],hemiMul:1.25,snowN:1,spk:1}};
+function hqRec(o,k,v){const b=o[k];if(b&&b.isColor){HQ.rec.push([o[k],b.clone(),v.clone()]);b.copy(v);}else{HQ.rec.push([o,k,b,v]);o[k]=v;}}
+function hqUndo(){const R=HQ.rec;for(let i=R.length-1;i>=0;i--){const r=R[i];if(r.length===3){if(r[0].equals(r[2]))r[0].copy(r[1]);}else if(r[0][r[1]]===r[3])r[0][r[1]]=r[2];}R.length=0;}
+function hqScene(){   // 目前場景的狀態：時段、冬季、雨、海、天氣
+ const P=TOD.P||TOD_P.day,key=P.key||TOD.key,lv=L;const sea=typeof v19Sea==='function'&&lv?v19SeaN(lv):0;
+ const rain=Math.max(typeof V23!=='undefined'&&V23.rainK||0,typeof V19!=='undefined'&&V19.rain||0,lv&&lv.g19rain?.8:0);
+ const wx=typeof VISW!=='undefined'?VISW.key:'light',white=lv&&(lv.whiteout||lv.endless)?whiteK():0;
+ const snowing=!sea&&!rain&&wx!=='clear',heavy=wx==='heavy'||white>.3;
+ return {P,key,sea,rain,snowing,heavy,white,winter:!sea&&!(lv&&lv.g19&&settings.season&&settings.season!=='winter')};}
+/* ---- 天空：同一個 dome，換成 HQ 材質（共用原本的 uniform 物件，遊戲照常寫入） ---- */
+function hqMakeDome(){const d0=visDome.material,u=Object.assign({},d0.uniforms,{cTex:{value:hqCloudTex},cov:{value:.4},cT:{value:0},mid:{value:new THREE.Color()},
+  cLit:{value:new THREE.Color()},cDark:{value:new THREE.Color()},sunC:{value:new THREE.Color()},sunK:{value:1},hz:{value:new THREE.Color()},starK:{value:1},cHaze:{value:.6}});
+ return new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,depthTest:false,fog:false,uniforms:u,vertexShader:d0.vertexShader,
+  fragmentShader:`uniform vec3 hor,top,sunD,glow,mid,cLit,cDark,sunC,hz;uniform float stars,hglow,cov,cT,sunK,starK,cHaze;uniform sampler2D cTex;varying vec3 vP;
+void main(){vec3 d=normalize(vP);float y=max(d.y,0.);
+ vec3 c=mix(hor,mid,smoothstep(0.,.16,y));c=mix(c,top,smoothstep(.1,.75,y));
+ float sd=max(dot(d,sunD),0.);
+ c+=glow*pow(sd,12.)+hglow*glow*.7*pow(sd,2.5)*(1.-smoothstep(0.,.4,d.y));
+ c+=hz*exp(-y*7.);
+ c+=sunC*sunK*(pow(sd,8.)*.12+pow(sd,90.)*.5+smoothstep(.99955,.9998,sd)*3.);
+ if(stars*starK>0.){vec3 q=floor(d*300.);float s=fract(sin(dot(q,vec3(12.9898,78.233,45.164)))*43758.5453);c+=stars*starK*step(.9968,s)*smoothstep(.03,.25,d.y)*vec3(.5,.55,.68)*(.35+.65*fract(s*913.7));}
+ if(d.y>.005&&cov>0.){vec2 uv=d.xz/(d.y+.1)*.16+vec2(cT,cT*.37);
+  float n=texture2D(cTex,uv).r*.62+texture2D(cTex,uv*2.7+vec2(.31,.17)).r*.38;
+  float a=smoothstep(1.-cov,1.-cov+.3,n)*smoothstep(.005,.1,d.y);
+  float th=smoothstep(1.-cov+.1,1.,n);
+  vec3 cc=mix(cLit,cDark,th*.85);cc+=sunC*sunK*pow(sd,5.)*(1.-th)*.7;
+  cc=mix(cc,hor,(1.-smoothstep(.0,.3,d.y))*cHaze);
+  c=mix(c,cc,a*.92);}
+ gl_FragColor=linearToOutputTexel(vec4(c,1.));}`});}
+/* ---- 遠山：同樣換材質；距離大氣透視（遠的偏藍、淡）、夜間雪頂反月光、海那一側把山壓到海平面下 ---- */
+function hqMakeMtn(){const m0=sky.userData.mtnMat,u=Object.assign({},m0.uniforms,{apK:{value:.0025},apC:{value:new THREE.Color()},snowN:{value:0},snowC:{value:new THREE.Color(.2,.25,.36)},
+  seaA:{value:new THREE.Vector3(0,0,0)},con:{value:1},deh:{value:1},hz0:{value:new THREE.Color(0xb4c1cf).convertSRGBToLinear()}});
+ const fs=m0.fragmentShader.replace('varying vec3 vC;','varying vec3 vC;varying float vD;uniform float apK,snowN,con,deh;uniform vec3 hz0;uniform vec3 apC,snowC;')
+  .replace(/gl_FragColor=linearToOutputTexel\(vec4\(mix\(c,hor,mix\(\.1,1\.,h\)\),1\.\)\);/,
+   'c=max(mix(hz0*mix(mSh,mLit,.5),c,deh),vec3(0.));c=pow(c,vec3(con))*mix(1.,1.1,step(1.01,con));float sn=smoothstep(.5,.78,dot(vC,vec3(.3,.5,.2)))*snowN;c=mix(c,snowC*(.75+.35*l),sn);float ap=clamp(1.-exp(-max(vD-250.,0.)*apK),0.,.88);c=mix(c,apC,ap);gl_FragColor=linearToOutputTexel(vec4(mix(c,hor,mix(.03,1.,h)),1.));');
+ if(fs===m0.fragmentShader)return null;
+ return new THREE.ShaderMaterial({vertexColors:true,side:THREE.DoubleSide,depthWrite:false,fog:false,uniforms:u,
+  vertexShader:'uniform vec3 seaA;varying vec3 vC;varying float vD;void main(){vC=color;vec3 p=position;float r=length(p.xz);vD=r;'+
+   'if(seaA.z>0.){float k=dot(p.xz/max(r,1.),seaA.xy);float m=smoothstep(.15,.55,k)*seaA.z;p.y=mix(p.y,-60.,m);}'+
+   'gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',fragmentShader:fs});}
+/* ---- 沖繩：遠海一圈（300～690 m，只在海那一側），有清楚的海平線＋夕陽倒影 ---- */
+function hqMakeSea(){const N=48,M=6,P=[],idx=[];for(let i=0;i<=N;i++){const a=(i/N-.5)*Math.PI*1.3;for(let j=0;j<M;j++){const r=260+j/(M-1)*440;P.push(a,r,0);}}
+ for(let i=0;i<N;i++)for(let j=0;j<M-1;j++){const a=i*M+j,b=a+M;idx.push(a,b,a+1,a+1,b,b+1);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(idx);
+ const m=new THREE.ShaderMaterial({depthWrite:false,depthTest:false,fog:false,side:THREE.DoubleSide,
+  uniforms:{seaD:{value:new THREE.Vector2(1,0)},y0:{value:-5},deep:{value:new THREE.Color(.05,.18,.28)},hor:{value:scene.fog.color},sunD:{value:new THREE.Vector3()},sunC:{value:new THREE.Color()},sunK:{value:0},t:{value:0},cTex:{value:hqCloudTex}},
+  vertexShader:'uniform vec2 seaD;uniform float y0;varying vec3 vP;varying float vE;void main(){float a=atan(seaD.y,seaD.x)+position.x;vec3 p=vec3(cos(a)*position.y,y0,sin(a)*position.y);vP=p;'+
+   'vE=1.-smoothstep(.55,.65,abs(position.x)/1.3*2.);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}',
+  fragmentShader:`uniform vec3 deep,hor,sunD,sunC;uniform float sunK,t;uniform sampler2D cTex;varying vec3 vP;varying float vE;
+void main(){vec3 d=normalize(vP);float fr=pow(1.-clamp(-d.y*9.,0.,1.),3.);vec3 c=mix(deep,hor*.82,fr*.85);
+ vec3 r=reflect(d,vec3(0.,1.,0.));float sd=max(dot(r,sunD),0.);
+ float n=texture2D(cTex,vP.xz*.004+vec2(t*.01,t*.004)).r*texture2D(cTex,vP.xz*.013-vec2(t*.013,0.)).r;
+ float az=1.-smoothstep(0.,.09,abs(normalize(d.xz).x*sunD.z-normalize(d.xz).y*sunD.x)/max(length(sunD.xz),.01));
+ c+=sunC*sunK*(pow(sd,30.)*.5+az*smoothstep(.12,.42,n)*1.4*smoothstep(-.12,-.005,d.y));
+ gl_FragColor=linearToOutputTexel(vec4(c,vE));}`,transparent:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor});   // 跟雲帶一樣放在不透明清單：畫在世界之前
+ const ms=new THREE.Mesh(g,m);ms.frustumCulled=false;ms.renderOrder=-1.9;return ms;}
+/* ---- 光暈：路燈、店家燈、車頭燈／尾燈（1 個 Points，加法混色；大、淡、霧或雨雪中更大） ---- */
+function hqMakeGlow(){const n=HQ.NG,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));
+ g.setAttribute('col',new THREE.BufferAttribute(new Float32Array(n*3),3));g.setAttribute('sz',new THREE.BufferAttribute(new Float32Array(n),1));g.setDrawRange(0,0);
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,blending:THREE.AdditiveBlending,uniforms:{px:{value:400},fogD:{value:.009}},
+  vertexShader:'attribute vec3 col;attribute float sz;uniform float px,fogD;varying vec3 vC;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float d=-mv.z;'+
+   'gl_PointSize=clamp(px*sz/max(d,1.),0.,300.);float f=exp(-fogD*fogD*d*d*.55);vC=col*f*smoothstep(1.5,5.,d);}',
+  fragmentShader:'varying vec3 vC;void main(){vec2 c=gl_PointCoord-.5;float r=length(c)*2.;if(r>1.)discard;float a=exp(-r*r*7.)*.55+exp(-r*3.2)*.22*(1.-r);gl_FragColor=vec4(vC*a,1.);}'});
+ const p=new THREE.Points(g,m);p.frustumCulled=false;p.renderOrder=4;return p;}
+/* ---- 濕路／冰面倒影：每個光源一條貼地長條（從燈下往鏡頭方向拉長，亮點在鏡面反射點），1 個 mesh ---- */
+function hqMakeRefl(){const n=HQ.NRF,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*12),3));
+ g.setAttribute('uvp',new THREE.BufferAttribute(new Float32Array(n*12),3));g.setAttribute('col',new THREE.BufferAttribute(new Float32Array(n*12),3));
+ const id=[];for(let i=0;i<n;i++){const a=i*4;id.push(a,a+1,a+2,a+2,a+1,a+3);}g.setIndex(id);g.setDrawRange(0,0);
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,
+  uniforms:{fogD:{value:.009},t:{value:0},rough:{value:.5}},
+  vertexShader:'attribute vec3 uvp,col;uniform float fogD;varying vec3 vU,vC;varying vec2 vW;void main(){vU=uvp;vW=position.xz;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float d=-mv.z;vC=col*exp(-fogD*fogD*d*d*.7);}',
+  fragmentShader:`uniform float t,rough;varying vec3 vU,vC;varying vec2 vW;
+void main(){float u=vU.x,v=vU.y,pk=vU.z;float w=exp(-u*u*4.5);float al=v<pk?smoothstep(0.,pk,v):1.-smoothstep(pk,1.,v);al=al*al*(3.-2.*al);
+ float rip=.62+.38*sin(vW.x*5.3+vW.y*4.1+t*7.)*sin(v*31.-t*3.+vW.x*.7);float core=exp(-pow(abs(v-pk)/(.06+.18*rough),2.))*.6;
+ gl_FragColor=vec4(vC*w*(al*mix(1.,rip,rough)+core*w),1.);}`});
+ const ms=new THREE.Mesh(g,m);ms.frustumCulled=false;ms.renderOrder=2;return ms;}
+function hqInstall(){if(HQ.inst)return;HQ.inst=true;
+ HQ.dome0=visDome.material;HQ.dome=hqMakeDome();HQ.mtn0=sky.userData.mtnMat;HQ.mtn=hqMakeMtn();
+ sky.traverse(o=>{if(o.isMesh&&o.material===HQ.mtn0)HQ.mtnMeshes.push(o);});
+ HQ.sea=hqMakeSea();sky.add(HQ.sea);HQ.sea.visible=false;
+ HQ.glow=hqMakeGlow();scene.add(HQ.glow);HQ.glow.visible=false;HQ.refl=hqMakeRefl();scene.add(HQ.refl);HQ.refl.visible=false;
+ const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);if(HQ.on)try{hqFrame();}catch(e){if(!HQ.err){HQ.err=1;__elog(e,'hq frame');console.error(e);}}return r;};
+ const _r=renderer.render;renderer.render=function(sc,cm){if(sc!==scene||!HQ.rec.length)return _r.call(this,sc,cm);try{return _r.call(this,sc,cm);}finally{hqUndo();HQ.info=VIS.info;if(HQ.projDirty){HQ.projDirty=false;camera.updateProjectionMatrix();}}};}
+function hqSet(on){on=!!on;if(on)hqInstall();HQ.on=on;if(!HQ.inst)return;
+ visDome.material=on?HQ.dome:HQ.dome0;if(HQ.mtn)for(const m of HQ.mtnMeshes)m.material=on?HQ.mtn:HQ.mtn0;
+ if(!on){HQ.glow.visible=HQ.refl.visible=HQ.sea.visible=false;hqUndo();}}
+const _hqL=(a,b,t)=>a+(b-a)*t;
+function hqFrame(){const S=hqScene(),P=S.P,H=HQ_P[S.key]||HQ_P.day,dt=VIS.dt||1/60;HQ.t+=dt;HQ.par=S;
+ const wet=S.rain>0?1:S.white>.3?0:0,clouds=S.rain>0||S.snowing,over=S.rain>0||S.heavy?1:S.snowing?.7:0;
+ // 霧：白天清爽（變薄、略偏藍＝大氣透視），雨雪不變薄
+ const fd=scene.fog.density,fmul=S.white>.2||S.heavy?1:_hqL(H.fogMul,1,over*.8);
+ if(fmul!==1)hqRec(scene.fog,'density',fd*fmul);   // camera.far 不放大（多畫的東西＝多 draw call）；遠處本來就幾乎全霧
+ _hqC.copy(scene.fog.color);_hqC2.setRGB(...H.fogT);if(S.key==='night'&&!S.winter)_hqC2.setRGB(.07,.065,.075);if(S.key==='night'&&S.rain)_hqC2.setRGB(.06,.06,.07);
+ _hqC.lerp(_hqC2,H.fogK*(1-.5*over*(S.key==='night'?0:1)));hqRec(scene.fog,'color',_hqC);hqRec(scene,'background',_hqC);
+ // 天空
+ const du=HQ.dome.uniforms,tu=du.top.value;_hqC.copy(tu).lerp(_hqC2.setRGB(...H.top),H.topK*(1-over*.85));hqRec(du.top,'value',_hqC);
+ du.mid.value.setRGB(...H.mid).lerp(scene.fog.color,.35+.55*over);
+ du.cov.value=_hqL(H.cov,S.rain>0?.98:S.heavy?.95:.8,over);du.cT.value=(HQ.t*.0022)%1;
+ du.cLit.value.setRGB(...H.cLit);du.cDark.value.setRGB(...H.cDark);if(over>0){du.cLit.value.lerp(_hqC2.copy(scene.fog.color).multiplyScalar(1.02),over*.6);du.cDark.value.lerp(_hqC2.copy(scene.fog.color).multiplyScalar(.7),over*.75);}
+ du.cHaze.value=S.key==='night'?.3:.55;
+ du.sunC.value.setRGB(...H.sunC);du.sunK.value=H.sunK*(1-over*.85);du.starK.value=over>0?0:1;
+ du.hz.value.setRGB(...H.hz);if(S.key==='night'){if(S.winter&&!S.rain)du.hz.value.setRGB(.075,.07,.08);else du.hz.value.setRGB(.09,.072,.06);if(over>0)du.hz.value.multiplyScalar(1.2);
+  du.cLit.value.setRGB(.05,.05,.06).lerp(du.hz.value,.6);du.cDark.value.setRGB(.02,.022,.03);}
+ // 遠山
+ if(HQ.mtn){const mu=HQ.mtn.uniforms;mu.apK.value=H.ap*(S.sea?.7:1);mu.apC.value.setRGB(...H.apC).lerp(scene.fog.color,.35+.45*over);
+  mu.snowN.value=S.winter&&S.key==='night'&&!S.rain?1:0;mu.con.value=S.key==='night'?1:1.12;mu.deh.value=S.key==='night'?1:_hqL(1.55,1.15,over);mu.snowC.value.setRGB(.17,.21,.31);
+  if(S.sea&&L){const p=posAt(clamp(sim.s,0,totalLen),0);mu.seaA.value.set(Math.cos(p.h),-Math.sin(p.h),1);}else mu.seaA.value.z=0;}
+ // 遠海
+ if(S.sea&&L&&L.sea){const p=posAt(clamp(sim.s,0,totalLen),0),su=HQ.sea.material.uniforms;su.seaD.value.set(Math.cos(p.h),-Math.sin(p.h));
+  su.y0.value=(L.sea.y||-2.3)-camera.position.y;su.sunD.value.copy(VIS.sunDir||_hqV.set(.4,.6,.3));su.sunC.value.setRGB(...H.sunC);su.sunK.value=H.sunK*(1-over*.85)*(S.key==='day'?.5:1);su.t.value=HQ.t;
+  su.deep.value.setRGB(.04,.16,.26).lerp(scene.fog.color,S.key==='night'?.6:.25);HQ.sea.visible=true;}else HQ.sea.visible=false;
+ // 色調（光的顏色＝色溫）：白天清爽、雪夜偏藍、傍晚偏暖
+ _hqC.copy(sun.color).multiply(_hqC2.setRGB(...H.sunTint));hqRec(sun,'color',_hqC);hqRec(sun,'intensity',sun.intensity*H.sunMul);
+ _hqC.copy(hemi.color).multiply(_hqC2.setRGB(...H.hemiTint));if(S.key==='night'&&!S.winter)_hqC.multiply(_hqC2.setRGB(1.06,1,.92));hqRec(hemi,'color',_hqC);
+ hqRec(hemi,'intensity',hemi.intensity*(S.key==='night'&&!S.winter?1.1:H.hemiMul));
+ if(typeof VIS_SPK!=='undefined'&&VIS_SPK.spK)hqRec(VIS_SPK.spK,'value',VIS_SPK.spK.value*H.spk);
+ hqLights(S,P,dt);}
+// 光源收集：路燈、店家燈、車流車燈、玩家車燈 → 光暈＋倒影
+const HQ_LAMP=[1,.86,.62],HQ_TAIL=[1,.07,.03],HQ_HEAD=[1,.94,.82];
+function hqLights(S,P,dt){const G=HQ.glow,Rf=HQ.refl;if(QL.lvl>=3){G.visible=Rf.visible=false;return;}   // 自動降畫質到低檔時先拿掉光暈／倒影
+ const ga=G.geometry.attributes,night=S.key==='night'?1:S.key==='dusk'?.55:S.key==='dawn'?.35:0;
+ const scat=1+.6*Math.min(1,S.rain+(S.snowing?.6:0)+(S.heavy?.4:0));   // 雨雪裡光暈大一點
+ const wetK=S.rain>0?1:(S.winter&&night>0)?.55:S.key==='dusk'?.25:0,rough=S.rain>0?.45:.85;
+ const L0=[],cx=camera.position.x,cz=camera.position.z;
+ const add=(x,y,z,c,k,sz,gy,rf)=>{const dx=x-cx,dz=z-cz,d2=dx*dx+dz*dz;if(d2>230*230||k<=.01)return;L0.push({x,y,z,c,k,sz,gy,rf,d2});};
+ if(P.lamp>0&&L&&world){for(const h of VISL.list){if(h._gy==null)h._gy=L.pad?h.y-10.5:posAt(clamp(h.s,0,totalLen),0).y;add(h.x,h.y-.15,h.z,HQ_LAMP,P.lamp,4.2,h._gy,1);}}
+ for(const h of VIS2.lights){const k=Math.max(P.lamp,P.key==='day'?0:.35)*(h.w||.5);add(h.x,h.y,h.z,h.col||HQ_LAMP,k*1.2,3.4,null,.8);}
+ const head=P.head>0?Math.max(P.head,.4):0;
+ if(head>0&&TR.built)for(const t of TR.cars){const o=t.obj;if(!t.active||!o.visible)continue;const D=o.userData.dims;if(!D)continue;o.updateMatrixWorld();
+  for(const sd of[-1,1]){if(t.dir>0){_hqV.set(sd*D.tailX,D.tailY,-(D.rear+.05));o.localToWorld(_hqV);add(_hqV.x,_hqV.y,_hqV.z,HQ_TAIL,t.brake?1.4:.75,t.brake?2.2:1.5,o.position.y,1);}
+   else{_hqV.set(sd*(D.wid/2-.28),D.height*.45,D.front+.1);o.localToWorld(_hqV);add(_hqV.x,_hqV.y,_hqV.z,HQ_HEAD,1.3,3.6,o.position.y,1.2);}}}
+ if(head>0&&car&&car.visible&&car.userData.dims){const D=car.userData.dims;car.updateMatrixWorld();for(const sd of[-1,1]){_hqV.set(sd*D.tailX,D.tailY,-(D.rear+.05));car.localToWorld(_hqV);add(_hqV.x,_hqV.y,_hqV.z,HQ_TAIL,.7,1.3,car.position.y,.32);}}
+ L0.sort((a,b)=>a.d2-b.d2);
+ // 光暈
+ let n=0;if(night>0)for(const l of L0){if(n>=HQ.NG)break;_hqV.set(cx-l.x,camera.position.y-l.y,cz-l.z).normalize().multiplyScalar(.35);
+  ga.position.setXYZ(n,l.x+_hqV.x,l.y+_hqV.y,l.z+_hqV.z);ga.col.setXYZ(n,l.c[0]*l.k*night*.9,l.c[1]*l.k*night*.9,l.c[2]*l.k*night*.9);ga.sz.setX(n,l.sz*scat);n++;}
+ G.geometry.setDrawRange(0,n);ga.position.needsUpdate=ga.col.needsUpdate=ga.sz.needsUpdate=true;G.visible=n>0;
+ G.material.uniforms.px.value=renderer.domElement.height*.5;G.material.uniforms.fogD.value=scene.fog.density;
+ // 倒影：鏡面點在燈與鏡頭的水平距離 × hc/(hc+h)；從燈下拉到鏡面點再往鏡頭延伸一點
+ const ra=Rf.geometry.attributes;let m=0;const cy=camera.position.y;
+ if(wetK>0&&night>0&&L&&!L.pad)for(const l of L0){if(m>=HQ.NRF)break;if(l.gy==null)continue;const gy=l.gy,h=l.y-gy,hc=cy-gy;if(h<.2||hc<.3)continue;
+  const dx=cx-l.x,dz=cz-l.z,D=Math.hypot(dx,dz);if(D<3)continue;const ux=dx/D,uz=dz/D,spec=D*h/(hc+h);
+  const len=Math.min(D*.8,Math.max(4,spec*1.2)),pk=.4,nf=h>3?clamp((D-10)/22,0,1):1;if(nf<=0)continue;   // 頭頂附近的路燈不畫（亮點會跑到車子底下）
+  const wd=(.28+.035*h)*(S.rain>0?1:1.6)*(1+D*.004),k=l.k*l.rf*wetK*night*(S.rain>0?.55:.5)*nf*(1+Math.min(D,120)/90)*(HQ.rk||1);
+  const x0=l.x-ux*1.2,z0=l.z-uz*1.2,x1=l.x+ux*len,z1=l.z+uz*len,y1=_hqL(gy,sim.y||gy,Math.min(1,len/D))+.06,y0=gy+.06,px=-uz*wd,pz=ux*wd,b=m*4;
+  ra.position.setXYZ(b,x0+px,y0,z0+pz);ra.position.setXYZ(b+1,x0-px,y0,z0-pz);ra.position.setXYZ(b+2,x1+px,y1,z1+pz);ra.position.setXYZ(b+3,x1-px,y1,z1-pz);
+  ra.uvp.setXYZ(b,1,0,pk);ra.uvp.setXYZ(b+1,-1,0,pk);ra.uvp.setXYZ(b+2,1,1,pk);ra.uvp.setXYZ(b+3,-1,1,pk);
+  for(let q=0;q<4;q++)ra.col.setXYZ(b+q,l.c[0]*k,l.c[1]*k,l.c[2]*k);m++;}
+ Rf.geometry.setDrawRange(0,m*6);ra.position.needsUpdate=ra.uvp.needsUpdate=ra.col.needsUpdate=true;Rf.visible=m>0;
+ const ru=Rf.material.uniforms;ru.fogD.value=scene.fog.density;ru.t.value=HQ.t;ru.rough.value=rough;}
+// 設定（時段／天氣那一區下面）：高畫質（測試中）關／開
+{const sec=$('todPanel');if(!['off','on'].includes(settings.hq))settings.hq='off';
+ if(sec){sec.insertAdjacentHTML('beforeend','<h2 style="margin-top:14px">高畫質（測試中）</h2><div class="set"><div class="seg" data-set="hq" role="group" aria-label="高畫質（測試中）"><button data-v="off">關</button><button data-v="on">開</button></div><p id="hqDesc" class="fine" style="margin-top:8px">天空雲層、遠景、濕路倒影、燈光光暈。較耗電，手機變燙時請關掉。</p></div>');
+  const seg=sec.querySelector('[data-set="hq"]'),sync=()=>seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.hq)));sync();
+  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;settings.hq=b.dataset.v;persist();sync();hqSet(settings.hq==='on');});}
+ Object.assign(I18N_EN,{'高畫質（測試中）':'High quality (beta)','天空雲層、遠景、濕路倒影、燈光光暈。較耗電，手機變燙時請關掉。':'Clouds, distant scenery, wet-road reflections and light glow. Uses more battery; turn it off if your phone gets hot.'});
+ if(settings.hq==='on')setTimeout(()=>{try{hqSet(true);}catch(e){__elog(e,'hq on');}},0);
+ Object.assign(window.__dojo,{HQ,hqSet});}
+
 })();
 </script>
 </body>
