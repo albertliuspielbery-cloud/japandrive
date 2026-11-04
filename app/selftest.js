@@ -45,7 +45,11 @@
  async function startLevel(key){
   const d=D();const lv=d.LEVELS.find(l=>l.key===key);if(!lv){L('FAIL','level not found',key);return false}
   tab('levels');await W(900);
-  const b=[...document.querySelectorAll('#menu button')].find(x=>vis(x)&&x.textContent.includes(lv.name));
+  // v26：關卡分成「基礎／雪地／路線…」分段，先切到這關所在的分段
+  const has=x=>{const d=D();const t=x.querySelector('.t');const src=t&&d&&d.gameTxt?d.gameTxt(t):'';return src===lv.name||x.textContent.includes(lv.name)};
+  {const row=[...document.querySelectorAll('#levels .lv')].find(has);const grp=row&&row.closest('.gm-lvgrp');
+   if(grp&&grp.classList.contains('u26-off')){const sb=document.querySelector('#u26LvSeg button[data-g="'+grp.dataset.g+'"]');if(sb){tap(sb,'segment '+grp.dataset.g);await W(600)}}}
+  const b=[...document.querySelectorAll('#levels .lv')].find(x=>vis(x)&&has(x))||[...document.querySelectorAll('#menu button')].find(x=>vis(x)&&x.textContent.includes(lv.name));
   if(!tap(b,'level '+key))return false;await W(1200);
   ok(vis($('brief')),'brief opens',lv.name);return true}
  async function run1(){
@@ -71,7 +75,7 @@
    tap($('rsMenu'),'back to menu');await W(1500)}
   // 設定頁
   step('settings');tab('settings');await W(1500);
-  ok(vis($('gmSettings'))||!!btnText(/方向盤靈敏度|畫質/),'settings page shows');await shot('08settings');
+  ok(vis($('gmSettings'))||vis($('gmPane_settings'))||!!btnText(/方向盤靈敏度|畫質/),'settings page shows');await shot('08settings');
   closeSettings();await W(800);ok(!vis($('gmSettings')),'settings closes');tab('home');await W(800);
   localStorage.setItem('selftest_keys',JSON.stringify(Object.keys(localStorage).filter(k=>!k.startsWith('selftest_'))));
   localStorage.setItem('selftest_phase','2');
