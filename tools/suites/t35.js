@@ -126,7 +126,7 @@ const PD=await ev(async()=>{const D=window.__dojo,X=D.g24;D.manual=true;const id
  // 撞牆：1 秒後拉回安全位置
  X.placeSim(200,104,50/3.6,1.2);tm=0;let wall0=st().wallN;while(tm<5&&D.state()==='run'){D.runFrame(1/60,{thr:0.3,brk:0,steer:0});tm+=1/60;}
  o.wall={wallN:st().wallN-wall0,resetN:st().resetN||0,x:+c().x.toFixed(1),z:+c().z.toFixed(1),speed:+c().speed.toFixed(2),state:D.state()};
- // 卡住 12 秒：拉回
+ // 卡住約 2 秒：拉回（v24.2 起；舊版 12 秒）
  X.placeSim(355.5,0,0.5,0);const r0=st().resetN||0;tm=0;while(tm<14&&D.state()==='run'){D.runFrame(1/60,{thr:0.6,brk:0,steer:0});tm+=1/60;}
  o.stuck={resetN:(st().resetN||0)-r0,z:+c().z.toFixed(1),state:D.state()};
  // 三種練習都還在：甩尾救援（教練示範）、繞圈、緊急閃避

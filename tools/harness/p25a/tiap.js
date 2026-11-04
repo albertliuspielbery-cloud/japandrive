@@ -24,7 +24,7 @@ const idxJS="const D=window.__dojo,$=id=>document.getElementById(id),idx=k=>D.LE
 // 1 鎖定狀態
 {const[ctx,pg]=await open('locked',[seed({}),CAP,FAKE({owned:false})]);
  const r=await pg.evaluate(new Function('return (async()=>{'+idxJS+`const o={};D.openMenu();D.gameMenuTab('levels');await w(200);
-  o.active=D.IAP.active;o.owned=D.IAP.owned;const card=k=>[...document.querySelectorAll('#levels .lv')].find(b=>b.children[1]&&b.children[1].textContent===D.LEVELS[idx(k)].name);
+  o.active=D.IAP.active;o.owned=D.IAP.owned;const card=k=>[...document.querySelectorAll('#levels .lv')].find(b=>(b.querySelector(".t")||b.children[1])&&(b.querySelector(".t")||b.children[1]).textContent===D.LEVELS[idx(k)].name);
   o.lockAbs=!!card('abs').querySelector('.iap-lk');o.lockRules=!!card('rules').querySelector('.iap-lk');o.lockStart=!!card('start').querySelector('.iap-lk');o.lockOk=!!card('okinawa').querySelector('.iap-lk');o.lockKz=!!card('karuizawa').querySelector('.iap-lk');
   o.locked=D.LEVELS.filter(l=>D.iapLocked(l.key)).map(l=>l.key).sort().join(',');o.free=D.LEVELS.filter(l=>!D.iapLocked(l.key)).map(l=>l.key).sort().join(',');
   D.openBrief(idx('abs'));await w(100);o.absSheet=!$('iapSheet').hidden&&D.state()!=='brief';await w(300);o.price=$('iapPrice').textContent;o.buyTxt=$('iapBuy').textContent;o.inc=$('iapInc').children.length;o.note=/一次購買，永久使用，之後的更新也包含在內/.test($('iapSheet').textContent);

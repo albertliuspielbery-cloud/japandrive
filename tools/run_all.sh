@@ -13,9 +13,9 @@ run(){ name=$1; shift; s=$(date +%s); env "$@" > "$O/$name.txt" 2>&1; echo "$nam
 node "$T/gen_pages.js" || exit 1
 (cd "$R/app" && python3 mkapp.py | tail -1) || exit 1   # App 打包 app/www（tl10n_full 不用；p25a／p25b 用）
 
-for t in ${SUITES-t2 t11 t15 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t35 t36 t37 ts1 ts19 tview tap2 tapp tfx tclose t23ui tiap tcrash}; do
+for t in ${SUITES-t2 t11 t15 t20 t21 t22 t23 t24 t25 t26 t27 t28 t29 t30 t31 t32 t33 t35 t36 t37 ts1 ts19 tview tap2 tapp tfx tclose t23ui tiap tcrash tmerge}; do
   run $t timeout 1800 node "$T/suites/$t.js"; done
-for t in ${ENSUITES-t23ui t30 t31 t32 t35 t36 t37 tclose tiap tview tcrash}; do
+for t in ${ENSUITES-t23ui t30 t31 t32 t35 t36 t37 tclose tiap tview tcrash tmerge}; do
   run $t@en TF=en_test.html timeout 1800 node "$T/suites/$t.js"; done
 [ -z "${NOL10N:-}" ] && run tl10n_full TF=en_appT.html timeout 3000 node "$T/suites/tl10n_full.js" "$O/l10n_full"
 

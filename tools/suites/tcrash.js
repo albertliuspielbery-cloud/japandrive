@@ -34,7 +34,7 @@ const R=await pg.evaluate(async()=>{const D=window.__dojo,X=D.g22,c=()=>D.sim,id
  // 5 卡進雪牆、踩油門：2 秒內出提示卡
  const stuckRun=(k,gearR,thr,lim)=>{start(k);const g=towardWall(300,2.0);X.placeSim(300,3.3,14/3.6,g*0.9);let tStop=null,t=0;
   while(t<(lim||8)&&D.state()==='run'){const sp=c().speed*3.6;if(tStop==null&&sp<2&&t>0.2)tStop=t;
-   if(gearR&&tStop!=null&&c().gear!=='R'&&sp<1)D.toggleRev();D.runFrame(1/60,{thr:tStop!=null?thr:0,brk:0,steer:0});t+=1/60;}
+   if(gearR&&tStop!=null&&c().gear!=='R'&&sp<1)D.toggleRev();const ts=tStop!=null?t-tStop:-1;D.runFrame(1/60,typeof thr==='function'?thr(ts):{thr:tStop!=null?thr:0,brk:0,steer:0});t+=1/60;}
   return{tStop:tStop&&+tStop.toFixed(2),tCard:+t.toFixed(2),after:tStop!=null?+(t-tStop).toFixed(2):null,state:D.state(),card:card(),pen:+c().wallPen.toFixed(2),kind:D.CRX.kind,gear:c().gear};};
  o.stuckGas=stuckRun('free',false,0.6);
  // 卡片內容、按鈕
@@ -45,9 +45,13 @@ const R=await pg.evaluate(async()=>{const D=window.__dojo,X=D.g22,c=()=>D.sim,id
  // 7 倒車也退不出來（R 檔踩油門）
  o.stuckRev=stuckRun('free',true,0.8);
  document.getElementById('crRetry').click();o.retry={state:D.state(),card:card(),rescue:D.CRX.rescueN,t:+D.stats().t.toFixed(2)};
- // 8 停在雪牆裡什麼都不踩：約 2.5 秒出卡
- o.stuckIdle=stuckRun('free',false,0);
+ // 8 卡進雪牆、踩油門 0.4 秒沒動就放開：約 2.5 秒出卡（1.0.1：最近 4 秒踩過油門才累計）
+ o.stuckIdle=stuckRun('free',false,ts=>({thr:ts>=0&&ts<0.4?0.6:0,brk:0,steer:0}));
  document.getElementById('crSelf').click();o.self={state:D.state(),card:card()};
+ // 8b 1.0.1：貼著雪牆停好、踩煞車 5 秒（或從頭到尾沒踩油門）不出卡
+ o.parkBrake=stuckRun('free',false,ts=>({thr:0,brk:ts>=0?1:0,steer:0}),6);
+ o.parkIdle=stuckRun('free',false,0,6);
+ o.gasThenBrake=stuckRun('free',false,ts=>({thr:ts>=0&&ts<0.4?0.6:0,brk:ts>=0.4?1:0,steer:0}),6);
  // 9 從失誤前重練（基礎關有快照）：卡住前先正常開 8 秒
  start('white');run(8,()=>({thr:c().speed*3.6<25?0.3:0,brk:0,steer:0}));const g9=towardWall(c().s+2,2.0);X.placeSim(c().s+2,3.3,14/3.6,g9*0.9);
  run(6,{thr:0.6,brk:0,steer:0});o.practice={card:card(),btn:!document.getElementById('crPractice').hidden,label:document.getElementById('crPractice').textContent};
@@ -67,6 +71,8 @@ const R=await pg.evaluate(async()=>{const D=window.__dojo,X=D.g22,c=()=>D.sim,id
  // 14 結算：有輕微擦撞 → A 變 B、講評有說明
  start('free');D.CRX.bumpN=1;D.finish({grade:'A',title:'t',stats:[],lines:['a']});const r14=D.lastResult();o.grade={g:r14.grade,lines:r14.lines};
  // 15 分級
+ D.guide.demo=true;o.minorDemo=D.crIsMinor('追撞前車',1.5);D.guide.demo=false;
+ o.minorTot={slow:D.crIsMinor('和對向車擦撞',1.0,20/3.6),fast:D.crIsMinor('和對向車擦撞',1.0,45/3.6)};
  o.minor={a:D.crIsMinor('追撞前車',1.5),b:D.crIsMinor('追撞前車',3),c:D.crIsMinor('撞到行人',0.5),d:D.crIsMinor('左轉時撞到自行車',0.5),e:D.crIsMinor('被火車撞上',0.1),f:D.crIsMinor('追撞除雪車',1),rail:+(D.WALL.rail.thr*3.6).toFixed(1)};
  D.openMenu();return o;});
 ok('snow-brush-continue',R.snowBrush.wall&&R.snowBrush.state==='run'&&!R.snowBrush.pend&&!R.snowBrush.crash,R.snowBrush);
@@ -80,6 +86,11 @@ ok('back-on-road',R.road.state==='run'&&!R.road.card&&Math.abs(R.road.d-1.5)<0.0
 ok('stuck-reverse-card',R.stuckRev.card&&R.stuckRev.gear==='R'&&R.stuckRev.after!=null&&R.stuckRev.after<=2.0,R.stuckRev);
 ok('retry',R.retry.state==='run'&&!R.retry.card&&R.retry.rescue===0&&R.retry.t<0.1,R.retry);
 ok('stuck-idle-card',R.stuckIdle.card&&R.stuckIdle.after!=null&&R.stuckIdle.after<=3.0,R.stuckIdle);
+ok('park-brake-no-card',R.parkBrake.tStop!=null&&!R.parkBrake.card&&R.parkBrake.state==='run'&&R.parkBrake.after>=4.5,R.parkBrake);
+ok('park-idle-no-card',R.parkIdle.tStop!=null&&!R.parkIdle.card&&R.parkIdle.state==='run'&&R.parkIdle.after>=4.5,R.parkIdle);
+ok('gas-then-brake-no-card',!R.gasThenBrake.card&&R.gasThenBrake.state==='run',R.gasThenBrake);
+ok('minor-not-in-demo',R.minorDemo===false,R.minorDemo);
+ok('minor-total-speed-cap',R.minorTot.slow===true&&R.minorTot.fast===false,R.minorTot);
 ok('self-dismiss',R.self.state==='run'&&!R.self.card,R.self);
 ok('practice-from-snap',R.practice.card&&R.practice.btn&&R.practice.after&&R.practice.after.state==='run'&&R.practice.after.practice&&!R.practice.after.onWall,R.practice);
 ok('demo-no-card',!R.demo.card&&R.demo.state==='run',R.demo);

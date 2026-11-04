@@ -21,7 +21,7 @@ cd tools && npm install          # 只需要 playwright-core 1.47.0
 |---|---|
 | `gen_pages.js` | 從 `index.html` 產生測試頁到 `tools/work/`：`test.html`（中文、略過同意卡）、`testC.html`（保留同意流程）、`appT.html`（App 模式）、`en_*.html`（英文）、`ens_*.html`（英文＋`__I18N_SRC_READ`） |
 | `lib/env.js` | 共用路徑（Chromium、three.js、index.html、App 打包、工作資料夾）。被 require 時會把工作目錄切到 `tools/work` |
-| `suites/` | 回歸測試 t2、t11、t15、t20–t37（沒有 t34，已移除；t37＝v25 效能：選單 20 fps、120 Hz 限 60、省電 tier 1、陰影取樣快取、路人模型預建）、ts1、ts19、tview、tap2、tapp、tfx、tclose、t23ui、tiap、tcrash（v24.2 碰撞分輕重、卡住提示卡）、tl10n_full（v24.1 送審前的版本；部分 @en 預期值還是 v24 的，見下方「已知問題」；t30、t31、t35 寫死 GAME_VERSION '24.1'，升版要一起改）。`tapp.js` 也提供假 Capacitor 給其他測試；`fxstub.js` 給 t28；`l10n_ok.json` 是英文裡刻意保留的日文詞 |
+| `suites/` | 回歸測試 t2、t11、t15、t20–t37（沒有 t34，已移除；t37＝v25 效能：選單 20 fps、120 Hz 限 60、省電 tier 1、陰影取樣快取、路人模型預建）、ts1、ts19、tview、tap2、tapp、tfx、tclose、t23ui、tiap、tcrash（v24.2 碰撞分輕重、卡住提示卡；1.0.1 加：貼牆踩煞車／停好不出卡、總相對速度 >30 km/h 算事故、示範不算輕撞）、tmerge（1.0.1 整合：卡住卡 × v26 關閉、暫停／結果頁、重播／示範構圖、選單 20 fps × 分頁、路人預建；`VW`／`VH` 換尺寸）、tl10n_full（v24.1 送審前的版本；部分 @en 預期值還是 v24 的，見下方「已知問題」；t30、t31、t35 寫死 GAME_VERSION '24.1'，升版要一起改）。`tapp.js` 也提供假 Capacitor 給其他測試；`fxstub.js` 給 t28；`l10n_ok.json` 是英文裡刻意保留的日文詞 |
 | `harness/p25a/` | App 打包（`app/www/index.html`）上的檢查：`tiap.js`（內購）、`vsheet.js`（內購視窗版面，`LOC=zh-TW/en-US`）、`vmisc.js`（關於頁等，`LOC`、`SZ=874x402`）、`vcss.js` |
 | `harness/p25b/` | 英文版面檢查：`tv.js`（分頁提示／教練提示位置）、`tsw.js`（英文殘留中文）、`tc.js`（教練提示截斷）、`tm.js`（教練提示溢出，`FS=xl` 大字）。tc、tm 要用插樁版 |
 | `build_instr.sh`＋`instr.py` | 做插樁版 App 打包到 `tools/work/instr/`，最後一行印出要設的 `APP_HTML=…` |
@@ -75,7 +75,7 @@ flock /home/claude/wk/chromium.lock node tools/carimg/shots.js zh  # 檢查截�
 
 ## 介面簡化第二版（v26）對測試的影響
 
-- 關閉鈕統一成右上「✕ 關閉」膠囊（class `u26-cap`）。`tclose` 的選擇器大多不變（`.u22-back`、`#gmSetX` 等仍在）；改了：暫停改用 `#psGo`（暫停不放 ✕，另檢查沒有 ✕），結果頁的 ✕ 晚 1 秒出現所以等 1.3 秒；新增選車（`#gmPickX`）、直拿往下滑關閉（大補帖、選車、說明頁、暫停＝繼續）；每個關閉鈕都要是寫「關閉」的膠囊。
+- 關閉鈕統一成右上「✕ 關閉」膠囊（class `u26-cap`）。`tclose` 的選擇器大多不變（`.u22-back`、`#gmSetX` 等仍在）；改了：暫停改用 `#psGo`（暫停不放 ✕，另檢查沒有 ✕），結果頁的 ✕ 在結果頁出現後 1 秒才出現（1.0.1 起從結果頁真的出現時起算，不是從結算），所以等 `#result.u26-xok`；新增選車（`#gmPickX`）、直拿往下滑關閉（大補帖、選車、說明頁、暫停＝繼續）；每個關閉鈕都要是寫「關閉」的膠囊。
 - 「設定」是一般分頁（`#gmPane_settings`），`gameMenuTab('settings')` 不再打開設定覆蓋頁；「更多」才開 `gameSettingsOpen()`。`gameMenuTab('check')` 會切到「學習」並捲到行前清單。
 - 截圖（中英、直橫）放在 `tools/work/v2shots/`（不進 git）。
 
