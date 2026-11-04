@@ -10817,95 +10817,141 @@ window.__v24pad={size:{w:2*PADX.hw,len:PADX.s1-PADX.s0,area:2*PADX.hw*(PADX.s1-P
  painted:true};
 
 /* ---------- ⑤ 引擎聲：每台車一種聲音設定（仍是合成音，但音色不同） ----------
-   kei3 三缸高轉、嗡嗡聲；hatch 小型車四缸；suv 休旅四缸；hybrid 油電：低速幾乎無聲（電動馬達高頻），引擎會自己啟動／熄火；
-   minivan 廂型 MPV；v6 大型豪華保母車：低沉平順；diesel 柴油廂型車：怠速喀啦聲；boxer 水平對臥：不規則的低沉隆隆聲。大部分車是 CVT 式轉速。 */
+   kei3 三缸高轉、嗡嗡聲；hatch 小型車；hybrid 油電：低速幾乎無聲（電動馬達高頻），引擎會自己啟動／熄火；
+   minivan 廂型 MPV；v6 大型豪華保母車：低沉平順；diesel 柴油廂型車：怠速喀啦聲＋渦輪；boxer 水平對臥：不規則的低沉隆隆聲。
+   v26 音色重做（每台一聽就分得出來，節點數不變）：
+   ・主振盪器 o1 改成「一個完整引擎循環（曲軸兩圈）」的自訂波形：每缸一個爆發脈衝，脈衝的大小、時間差（不規則點火）、寬窄（柴油尖、V6 圓）每台不同，
+     所以點火頻率、諧波組成、水平對臥的不規則感都由波形本身產生（PeriodicWave，跟原本的鋸齒波一樣只是查表，不多花效能）
+   ・雜訊通道（原本只給柴油喀啦聲）：以點火頻率的窄脈衝開關，柴油＝敲擊聲，其他車＝很小的進氣聲
+   ・油電車的馬達振盪器，在柴油車上改當渦輪哨音；鬆油門有一聲洩壓
+   ・油電車：引擎啟動時轉速先低再衝上去，加一聲「咚」；引擎運轉時轉速主要跟油門（e-CVT 持續嗡聲），加速時也聽得到一點馬達聲
+   ・轉速：每台自己的 CVT 拉轉速曲線或檔位（豪華保母車 8 速、柴油 6 速、四驅休旅重踩時模擬換檔），轉速上限不同；怠速抖動（三缸、柴油明顯，V6 幾乎沒有）
+   ・車內視角：保母車、豪華車隔音好（高頻、進氣聲壓得多），輕自動車隔音差 */
 const G24_SND={
- kei3:  {cyl:3,rpmK:1.3,max:7200,idle:900,saw:.6,sin:.25,sub:.18,bright:1.45,drive:.55,lump:.06,lumpF:.5,clat:0,ev:0,a:.85,cvt:1},
- hatch: {cyl:4,rpmK:1.0,max:6200,idle:800,saw:.5,sin:.35,sub:.25,bright:1.1,drive:.2,lump:.03,lumpF:.5,clat:0,ev:0,a:.95,cvt:1},
- suv:   {cyl:4,rpmK:.92,max:6000,idle:780,saw:.45,sin:.4,sub:.4,bright:.9,drive:.15,lump:.05,lumpF:.5,clat:0,ev:0,a:1.05,cvt:1},
- hybrid:{cyl:4,rpmK:.9,max:5200,idle:1000,saw:.35,sin:.45,sub:.25,bright:.85,drive:.05,lump:.02,lumpF:.5,clat:0,ev:1,a:.8,cvt:1},
- minivan:{cyl:4,rpmK:.95,max:5800,idle:750,saw:.45,sin:.4,sub:.35,bright:.95,drive:.1,lump:.04,lumpF:.5,clat:0,ev:0,a:1,cvt:1},
- v6:    {cyl:6,rpmK:.72,max:6000,idle:650,saw:.22,sin:.6,sub:.5,bright:.72,drive:0,lump:.01,lumpF:.5,clat:0,ev:0,a:1.05,cvt:0},
- diesel:{cyl:4,rpmK:.7,max:3800,idle:720,saw:.55,sin:.3,sub:.55,bright:.7,drive:.3,lump:.08,lumpF:1,clat:1,ev:0,a:1.15,cvt:0},
- boxer: {cyl:4,rpmK:.9,max:6200,idle:780,saw:.45,sin:.3,sub:.75,bright:.8,drive:.25,lump:.45,lumpF:.5,clat:0,ev:0,a:1.05,cvt:1}};
+ kei3:  {cyl:3,max:7200,idle:900,saw:.6,sin:.25,sub:.18,bright:1.45,drive:.55,lump:.06,lumpF:.5,clat:0,ev:0,a:.85,cvt:1},
+ hatch: {cyl:4,max:6200,idle:800,saw:.5,sin:.35,sub:.25,bright:1.1,drive:.2,lump:.03,lumpF:.5,clat:0,ev:0,a:.95,cvt:1},
+ hybrid:{cyl:4,max:5200,idle:1000,saw:.35,sin:.45,sub:.25,bright:.85,drive:.05,lump:.02,lumpF:.5,clat:0,ev:1,a:.8,cvt:1},
+ minivan:{cyl:4,max:5800,idle:750,saw:.45,sin:.4,sub:.35,bright:.95,drive:.1,lump:.04,lumpF:.5,clat:0,ev:0,a:1,cvt:1},
+ v6:    {cyl:6,max:6000,idle:650,saw:.22,sin:.6,sub:.5,bright:.72,drive:0,lump:.01,lumpF:.5,clat:0,ev:0,a:1.05,cvt:0},
+ diesel:{cyl:4,max:3800,idle:720,saw:.55,sin:.3,sub:.55,bright:.7,drive:.3,lump:.08,lumpF:1,clat:1,ev:0,a:1.15,cvt:0,turbo:1},
+ boxer: {cyl:4,max:6200,idle:780,saw:.45,sin:.3,sub:.75,bright:.8,drive:.25,lump:.45,lumpF:.5,clat:0,ev:0,a:1.05,cvt:1}};
 const G24_CARSND={kei:'kei3',yaris:'hatch',fit:'hatch',aqua:'hybrid',prius:'hybrid',forester:'boxer',freed:'minivan',sienta:'minivan',noah:'minivan',serena:'minivan',alphard:'v6',hiace:'diesel'};
 const G24A={rpm:800,engOn:true,engK:1,prof:'',lastT:0};
 function g24Prof(){const k=G24_CARSND[VEH.type]||'hatch';return G24_SND[k]?k:'hatch';}
-// 每台車在家族音色上的個性：pitch 音高、saw/sin/sub 諧波、idle 怠速、bright 進氣亮度、q 進氣共鳴、exh 排氣低音、rpmK 轉速、thrK CVT 油門拉轉速、lump 抖動、drive 粗糙
+// 每台車的個性：
+//  pa 各缸脈衝大小、po 各缸點火時間差（點火間隔的比例）、pw 脈衝寬（點火間隔的比例，小＝尖銳）、pd 脈衝收尾（小＝短促）
+//  vK／tK CVT：每 m/s 加多少轉、全油門加多少轉；gv 有段變速各檔換檔車速（m/s）、gs 每檔轉速範圍、sh 換檔時間（秒）；step 重踩油門時 CVT 模擬換檔
+//  nF／nQ／nA／nD 雜訊（進氣聲或柴油敲擊）的頻率、Q、音量、脈衝寬；jit 怠速抖動；ins 隔音（車內視角）；evP 馬達音高；sw 渦輪哨音
+//  pitch 音高微調、saw／sin／sub 諧波、bright 低通亮度、q 共鳴、exh 排氣低音、drive 粗糙失真、lump 抖動
 const G24_CARX={
- kei:     {pitch:1.00,idle:950, q:1.6,exh:.9, thrK:1.15},
- yaris:   {cyl:3,pitch:1.03,saw:.55,sin:.3,sub:.22,idle:820,bright:1.15,q:1.3,exh:1.0,rpmK:1.02,thrK:1.05,lump:.05,drive:.3},
- fit:     {pitch:1.07,saw:.48,sin:.38,sub:.2,idle:760,bright:1.25,q:.8,exh:.85,rpmK:1.06,thrK:1.1,drive:.16},
- aqua:    {pitch:1.06,saw:.32,sin:.48,sub:.22,idle:1050,bright:.9,q:1.0,exh:.85,rpmK:.92,thrK:.95,evP:1.12},
- prius:   {pitch:.95,saw:.36,sin:.44,sub:.3,idle:980,bright:.8,q:.7,exh:1.0,rpmK:.88,thrK:.9,evP:.92},
- forester:{pitch:1.00,idle:780,q:1.1,exh:1.2,thrK:1.0},
- freed:   {pitch:1.06,saw:.47,sin:.37,sub:.3,idle:780,bright:1.05,q:1.0,exh:.9,rpmK:1.0,thrK:1.08,lump:.03,drive:.12},
- sienta:  {pitch:1.02,saw:.4,sin:.48,sub:.32,idle:760,bright:.98,q:1.25,exh:.95,rpmK:.97,thrK:1.0,lump:.05,drive:.08},
- noah:    {pitch:.95,saw:.44,sin:.4,sub:.42,idle:720,bright:.9,q:.85,exh:1.1,rpmK:.92,thrK:.92,lump:.045,drive:.1},
- serena:  {pitch:.98,saw:.52,sin:.32,sub:.36,idle:740,bright:1.02,q:.65,exh:1.0,rpmK:.96,thrK:1.18,lump:.035,drive:.15},
- alphard: {pitch:1.00,idle:650,q:.7,exh:1.15,thrK:1.0},
- hiace:   {pitch:1.00,idle:720,q:1.0,exh:1.2,thrK:1.0}};
-// 手機喇叭的音色：f1／f2 共振頻率（Hz）、q1／q2、h1／h2 音量、loud 整體音量（各車拉到差不多大聲）
-const G24_VOX={kei:{f1:1150,f2:2300,q1:3.5,q2:5,h1:2.4,h2:1.2,loud:1.5},yaris:{f1:820,f2:1850,q1:2.6,q2:4.5,h1:3.8,h2:1.6,loud:1.09},fit:{f1:1000,f2:2050,q1:2.4,q2:3.5,h1:2.3,h2:1.3,loud:1.2},
- aqua:{f1:760,f2:1500,q1:2.2,q2:3,h1:2.2,h2:.8,loud:1.94},prius:{f1:640,f2:1300,q1:2,q2:2.6,h1:2.4,h2:.7,loud:2.02},forester:{f1:520,f2:1150,q1:2.6,q2:3,h1:3.0,h2:1.1,loud:0.69},
- freed:{f1:820,f2:1650,q1:2.8,q2:3.8,h1:2.3,h2:1.0,loud:1.04},sienta:{f1:880,f2:1450,q1:3.0,q2:2.6,h1:3.0,h2:1.4,loud:1.15},noah:{f1:680,f2:1350,q1:2.4,q2:3.2,h1:2.7,h2:.9,loud:1.1},
- serena:{f1:740,f2:1950,q1:1.8,q2:4.2,h1:2.4,h2:1.3,loud:0.89},alphard:{f1:600,f2:1250,q1:1.6,q2:2.2,h1:3.4,h2:1.6,loud:0.7},hiace:{f1:950,f2:1800,q1:2.2,q2:3,h1:2.6,h2:1.2,loud:0.89}};
+ kei:     {pa:[1,.82,.93],po:[0,.03,-.02],pw:.16,pd:.5, vK:72,tK:3300,max:7200,idle:950, jit:.035,ins:0,  nF:2900,nQ:1.6,nA:.0045,nD:.35,pitch:1.04,saw:.62,sin:.2,sub:.12,bright:1.5,q:1.8,exh:.7,drive:.6,lump:.07},
+ yaris:   {cyl:3,pa:[1,.9,.95],po:[0,.015,-.01],pw:.22,pd:.8,vK:54,tK:2500,max:6400,idle:820,jit:.022,ins:.25,nF:1700,nQ:1.4,nA:.0035,nD:.4,pitch:.94,saw:.55,sin:.3,sub:.3,bright:1.05,q:1.3,exh:1.15,drive:.32,lump:.05},
+ fit:     {pa:[1,.95,.98,.93],po:[0,0,0,0],pw:.2,pd:.7,     vK:60,tK:2800,max:6600,idle:760,jit:.012,ins:.2, nF:2300,nQ:2.2,nA:.003,nD:.45,pitch:1.08,saw:.5,sin:.3,sub:.15,bright:1.3,q:1.0,exh:.75,drive:.18,lump:.03},
+ aqua:    {pa:[1,.96,.98,.95],po:[0,0,0,0],pw:.3,pd:1.1,    vK:22,tK:3000,max:5200,idle:1050,jit:.01,ins:.35,nF:1500,nQ:1.2,nA:.0015,nD:.5,evP:1.25,pitch:1.05,saw:.32,sin:.48,sub:.18,bright:.9,q:1.0,exh:.8},
+ prius:   {pa:[1,.97,.99,.96],po:[0,0,0,0],pw:.34,pd:1.3,   vK:18,tK:2700,max:5200,idle:980,jit:.01,ins:.45,nF:1200,nQ:1.0,nA:.0012,nD:.5,evP:.82,pitch:.93,saw:.36,sin:.46,sub:.3,bright:.78,q:.7,exh:1.0},
+ forester:{pa:[1,.58,.9,.5],po:[0,.1,-.04,.13],pw:.3,pd:1.2,vK:46,tK:2200,step:1,gv:[0,7,13,20,28,99],gs:2500,sh:.18,max:6200,idle:780,jit:.02,ins:.3,nF:900,nQ:1.2,nA:.003,nD:.5,pitch:.96,saw:.45,sin:.3,sub:.8,bright:.8,q:1.2,exh:1.3,drive:.25,lump:.42},
+ freed:   {pa:[1,.94,.97,.92],po:[0,0,0,0],pw:.22,pd:.8,    vK:52,tK:2500,max:6200,idle:780,jit:.012,ins:.45,nF:2000,nQ:1.8,nA:.002,nD:.45,pitch:1.06,saw:.48,sin:.36,sub:.25,bright:1.05,q:1.0,exh:.9,drive:.12,lump:.03},
+ sienta:  {pa:[1,.93,.97,.9],po:[0,.01,0,.01],pw:.26,pd:.9, vK:48,tK:2300,max:6000,idle:760,jit:.014,ins:.5, nF:1600,nQ:1.6,nA:.0018,nD:.45,pitch:1.0,saw:.4,sin:.48,sub:.3,bright:.95,q:1.25,exh:.95,drive:.08,lump:.05},
+ noah:    {pa:[1,.95,.98,.94],po:[0,0,0,0],pw:.3,pd:1.1,    vK:42,tK:2000,max:6000,idle:700,jit:.01,ins:.6, nF:1100,nQ:1.2,nA:.0015,nD:.5,pitch:.9,saw:.42,sin:.42,sub:.45,bright:.85,q:.85,exh:1.15,drive:.1,lump:.04},
+ serena:  {pa:[1,.95,.97,.94],po:[0,0,0,0],pw:.24,pd:.9,    vK:46,tK:2900,max:6200,idle:740,jit:.01,ins:.55,nF:1900,nQ:2.5,nA:.0015,nD:.5,pitch:.97,saw:.52,sin:.32,sub:.32,bright:1.0,q:.65,exh:1.0,drive:.15,lump:.035},
+ alphard: {pa:[1,.98,1,.97,.99,.98],po:[0,0,0,0,0,0],pw:.5,pd:1.6,gv:[0,4,8,12,16.5,22,28,99],gs:1500,sh:.3,max:6000,idle:640,jit:.003,ins:.8,nF:900,nQ:1,nA:.001,nD:.5,pitch:1.0,saw:.22,sin:.42,sub:.34,bright:.7,q:.7,exh:1.15,drive:0,lump:.01},
+ hiace:   {pa:[1,.9,.97,.86],po:[0,.02,-.015,.03],pw:.09,pd:.35,gv:[0,4.5,8.5,13.5,19,26,99],gs:1350,sh:.35,max:3800,idle:720,jit:.03,ins:.15,nF:2100,nQ:1.5,nA:.3,nD:.16,sw:1,pitch:1.0,saw:.55,sin:.3,sub:.45,bright:.7,q:1.0,exh:1.2,drive:.35,lump:.08}};
+// 手機喇叭的音色：f1／f2 共振頻率（Hz）、q1／q2、h1／h2 音量、loud 整體音量（各車拉到差不多大聲，用 tools/snd 量 RMS 校正）
+const G24_VOX={kei:{f1:1300,f2:2700,q1:3.5,q2:5,h1:2.7,h2:1.6,loud:1.85},yaris:{f1:700,f2:1500,q1:2.6,q2:3.5,h1:3.4,h2:1.0,loud:1.0},fit:{f1:1100,f2:2300,q1:2.4,q2:4.5,h1:2.2,h2:1.5,loud:1.34},
+ aqua:{f1:1000,f2:1550,q1:3,q2:3,h1:2.2,h2:.8,loud:1.5},prius:{f1:700,f2:1750,q1:2.6,q2:2.6,h1:2.4,h2:.6,loud:1.2},forester:{f1:480,f2:1050,q1:2.6,q2:3,h1:3.0,h2:1.0,loud:0.93},
+ freed:{f1:930,f2:1900,q1:2.8,q2:3.8,h1:2.3,h2:1.0,loud:1.35},sienta:{f1:800,f2:1300,q1:3.4,q2:2.6,h1:3.0,h2:1.2,loud:1.02},noah:{f1:560,f2:1450,q1:2.4,q2:3.2,h1:2.7,h2:.8,loud:1.0},
+ serena:{f1:720,f2:2250,q1:1.8,q2:5,h1:2.4,h2:1.4,loud:0.9},alphard:{f1:520,f2:1100,q1:1.6,q2:2.2,h1:4.0,h2:1.2,loud:0.6},hiace:{f1:850,f2:1650,q1:2.2,q2:3,h1:3.0,h2:1.2,loud:1.2}};
 const G24_SNDC={};
 function g24Snd(){const k=VEH.type||'yaris';if(G24_SNDC[k])return G24_SNDC[k];const b=G24_SND[G24_CARSND[k]||'hatch'],x=G24_CARX[k]||{};
- const c=Object.assign({pitch:1,q:.9,exh:1,thrK:1,evP:1},b,x,G24_VOX[k]||G24_VOX.yaris);c.key=k;c.prof=G24_CARSND[k]||'hatch';
- c.fp=[c.prof,c.cyl,c.pitch,c.saw,c.sin,c.sub,c.idle,c.bright,c.q,c.exh,c.rpmK,c.thrK,c.lump,c.drive,c.cvt,c.f1,c.f2,c.q1,c.q2,c.h1,c.h2,c.loud].join('|');return G24_SNDC[k]=c;}
+ const c=Object.assign({pitch:1,q:.9,exh:1,evP:1,vK:50,tK:2400,jit:.01,ins:.3,nF:1500,nQ:1.2,nA:0,nD:.5,pw:.25,pd:.9,sh:.25},b,x,G24_VOX[k]||G24_VOX.yaris);c.key=k;c.prof=G24_CARSND[k]||'hatch';
+ if(!c.pa||c.pa.length!==c.cyl){c.pa=new Array(c.cyl).fill(1);c.po=new Array(c.cyl).fill(0);}
+ c.fp=[c.prof,c.cyl,c.pitch,c.saw,c.sin,c.sub,c.idle,c.bright,c.q,c.exh,c.vK,c.tK,c.lump,c.drive,c.cvt,c.f1,c.f2,c.q1,c.q2,c.h1,c.h2,c.loud,c.pa.join(','),c.pw,c.nF].join('|');return G24_SNDC[k]=c;}
 function g24Curve(n){const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(x*(1+n*6))/Math.tanh(1+n*6);}return c;}
+// 一個引擎循環（曲軸兩圈）的波形：每缸一個「快起、慢收」的脈衝 → 前 H 個諧波（傅立葉係數）→ PeriodicWave。每個 context＋車款算一次（約 1 ms）
+function g24Pulse(cv){const N=2048,H=640,x=new Float32Array(N),n=cv.cyl,w=cv.pw/n,d=cv.pd*w;
+ for(let i=0;i<n;i++){const c0=(i+(cv.po[i]||0))/n,a=cv.pa[i]||1;for(let j=0;j<N;j++){let tau=j/N-c0;tau-=Math.floor(tau);if(tau>w*6+d*6)continue;
+   x[j]+=a*(1-Math.exp(-tau/(w*.35)))*Math.exp(-tau/Math.max(1e-4,d));}}
+ let m=0;for(let j=0;j<N;j++)m+=x[j];m/=N;const re=new Float32Array(H+1),im=new Float32Array(H+1);
+ for(let k=1;k<=H;k++){let a=0,b=0;const s=2*Math.PI*k/N;for(let j=0;j<N;j++){const v=x[j]-m;if(v===0)continue;a+=v*Math.cos(s*j);b+=v*Math.sin(s*j);}re[k]=2*a/N;im[k]=2*b/N;}return{re,im};}
+// 雜訊開關：以點火頻率重複的窄脈衝（寬 dd），平均值 0，配合 cgate 的底值 dd → 開關在 0～1 之間
+function g24Gate(dd){const H=24,re=new Float32Array(H+1),im=new Float32Array(H+1);for(let k=1;k<=H;k++){const sg=Math.sin(Math.PI*k/(H+1))/(Math.PI*k/(H+1));re[k]=2/(Math.PI*k)*Math.sin(Math.PI*k*dd)*sg;}return{re,im};}
+function g24Waves(ctx,cv){const C=ctx.__g24w||(ctx.__g24w={});if(C[cv.key])return C[cv.key];const p=g24Pulse(cv),g=g24Gate(cv.nD);
+ const ev=new Float32Array([0,1,.18,.32,0,.12]),z=new Float32Array(6);
+ return C[cv.key]={eng:ctx.createPeriodicWave(p.re,p.im),gate:ctx.createPeriodicWave(g.re,g.im,{disableNormalization:true}),ev:cv.sw?null:ctx.createPeriodicWave(z,ev)};}
 // 新節點全部放在 FXA.parts（g24 開頭），所以 v22 的重建、淡出、看門狗會一起處理
 {const _b=fxBuildCar;fxBuildCar=function(ctx){const had=FXA.parts;const P=_b(ctx);if(!P||P===had&&P.g24ok)return P;if(P.g24ok)return P;try{
-  // 失真（三缸的嗡嗡聲、柴油的粗糙）：saw → shaper → g24dg → elp
+  // 失真（三缸的嗡嗡聲、柴油的粗糙）：o1 → shaper → g24dg → elp
   P.g24ws=ctx.createWaveShaper();P.g24ws.curve=g24Curve(.5);P.g24dg=ctx.createGain();P.g24dg.gain.value=0;P.o1.connect(P.g24ws);P.g24ws.connect(P.g24dg);P.g24dg.connect(P.elp);
   // 不規則隆隆聲（水平對臥）：elp → g24am（音量被低頻調變）→ eg
   P.elp.disconnect();P.g24am=ctx.createGain();P.g24am.gain.value=1;P.elp.connect(P.g24am);P.g24am.connect(P.eg);
   P.g24lfo=ctx.createOscillator();P.g24lfo.type='sine';P.g24lfo.frequency.value=12;P.g24lfd=ctx.createGain();P.g24lfd.gain.value=0;P.g24lfo.connect(P.g24lfd);P.g24lfd.connect(P.g24am.gain);P.g24lfo.start();
-  // 低音（半階）＋ V6 的 1.5 階
+  // 低音（半階）
   P.g24sub=ctx.createOscillator();P.g24sub.type='sine';P.g24sg=ctx.createGain();P.g24sg.gain.value=0;P.g24sub.connect(P.g24sg);P.g24sg.connect(P.elp);P.g24sub.start();
-  // 柴油喀啦聲：雜訊 → 帶通 → 以點火頻率的方波開關
-  P.g24nz=ctx.createBufferSource();P.g24nz.buffer=fxNoiseBuf(ctx);P.g24nz.loop=true;P.g24cbp=ctx.createBiquadFilter();P.g24cbp.type='bandpass';P.g24cbp.frequency.value=3200;P.g24cbp.Q.value=2.5;
-  P.g24cgate=ctx.createGain();P.g24cgate.gain.value=0;P.g24cg=ctx.createGain();P.g24cg.gain.value=0;P.g24nz.connect(P.g24cbp);P.g24cbp.connect(P.g24cgate);P.g24cgate.connect(P.g24cg);P.g24cg.connect(P.eg);
+  // 雜訊通道（柴油敲擊聲／進氣聲）：雜訊 → 帶通 → 以點火頻率的窄脈衝開關（g24cgate 底值＋g24clk）→ g24cg
+  P.g24nz=ctx.createBufferSource();P.g24nz.buffer=fxNoiseBuf(ctx);P.g24nz.loop=true;P.g24cbp=ctx.createBiquadFilter();P.g24cbp.type='bandpass';P.g24cbp.frequency.value=1800;P.g24cbp.Q.value=1.6;
+  P.g24cgate=ctx.createGain();P.g24cgate.gain.value=.5;P.g24cg=ctx.createGain();P.g24cg.gain.value=0;P.g24nz.connect(P.g24cbp);P.g24cbp.connect(P.g24cgate);P.g24cgate.connect(P.g24cg);P.g24cg.connect(P.eg);
   P.g24clk=ctx.createOscillator();P.g24clk.type='square';P.g24clk.frequency.value=24;P.g24ckd=ctx.createGain();P.g24ckd.gain.value=.5;P.g24clk.connect(P.g24ckd);P.g24ckd.connect(P.g24cgate.gain);P.g24clk.start();P.g24nz.start();
-  // 油電：馬達的高頻聲（引擎熄火時聽到的）
+  // 油電：馬達的高頻聲（引擎熄火時聽到的）；柴油車：渦輪哨音
   P.g24ev=ctx.createOscillator();P.g24ev.type='sine';P.g24ev.frequency.value=700;P.g24evg=ctx.createGain();P.g24evg.gain.value=0;P.g24ev.connect(P.g24evg);P.g24evg.connect(P.eg.context===ctx?fxBus(ctx).eng:P.eg);P.g24ev.start();
-  // 手機喇叭聽得到的頻段（300–2000 Hz）：鋸齒波＋失真經過兩個共振（進氣、排氣），不經過低通，直接進音量（受隆隆調變）
+  // 手機喇叭聽得到的頻段（300–2000 Hz）：主波形＋失真經過兩個共振（進氣、排氣），不經過低通，直接進音量（受隆隆調變）
   P.g24bp1=ctx.createBiquadFilter();P.g24bp1.type='bandpass';P.g24bp1.frequency.value=800;P.g24bp1.Q.value=3;P.g24hg1=ctx.createGain();P.g24hg1.gain.value=0;
   P.g24bp2=ctx.createBiquadFilter();P.g24bp2.type='bandpass';P.g24bp2.frequency.value=1600;P.g24bp2.Q.value=4;P.g24hg2=ctx.createGain();P.g24hg2.gain.value=0;
   P.o1.connect(P.g24bp1);P.g24ws.connect(P.g24bp1);P.g24bp1.connect(P.g24hg1);P.g24hg1.connect(P.g24am);
   P.o1.connect(P.g24bp2);P.g24ws.connect(P.g24bp2);P.g24bp2.connect(P.g24hg2);P.g24hg2.connect(P.g24am);
-  // 柴油喀啦聲改成 1.2–2.5 kHz、大 15–20 dB（手機喇叭聽得到）
-  P.g24cbp.frequency.value=1800;P.g24cbp.Q.value=1.6;
+  P.g24car='';
   for(const k of['g24lfo','g24sub','g24nz','g24clk','g24ev']){const n=P[k];try{n.addEventListener('ended',()=>{if(FXA.parts===P)P.dead=true;});}catch(_){}}
   P.g24ok=true;}catch(e){__elog(e,'g24 snd build');}return P;};}
 for(const k of['g24evg','g24cg'])if(!G22_LOOPG.includes(k))G22_LOOPG.push(k);
+// 自己的亂數（不動 Math.random）：怠速抖動
+function g24Rnd(){G24A.rs=((G24A.rs||12345)*1103515245+12345)&0x7fffffff;return G24A.rs/0x7fffffff;}
 {const _fd=fxDrive;fxDrive=function(dt){_fd(dt);const ctx=audio.ctx,P=FXA.parts;if(!ctx||!P||!P.g24ok)return;try{
   const pk=g24Prof(),cv=g24Snd(),c=sim,run=state==='run',t=ctx.currentTime,T=.06,v=Math.abs(c.u||0),thr=run?(c.thr||0):0;
-  // 轉速：大部分 CVT（隨油門上升）；V6／柴油是有段變速（每檔轉速掉下來）
-  let tgt;if(c.gear==='R')tgt=1000+v*140;else if(cv.cvt)tgt=(1100+v*52*cv.rpmK+thr*2300*cv.rpmK*cv.thrK);else{const gearV=[0,6,11,17,24,32,99],g=gearV.findIndex(x=>x>v),lo=gearV[Math.max(0,g-1)],hi=gearV[g]||99;tgt=1100+(v-lo)/(hi-lo)*2200*cv.rpmK+thr*900*cv.rpmK;}
+  // 換車：換主波形、雜訊開關、馬達波形
+  if(P.g24car!==cv.key){const W=g24Waves(ctx,cv);P.o1.setPeriodicWave(W.eng);P.g24clk.setPeriodicWave(W.gate);P.g24ckd.gain.value=1;P.g24cgate.gain.value=cv.nD;
+   if(W.ev)P.g24ev.setPeriodicWave(W.ev);else P.g24ev.type='sine';P.g24car=cv.key;}
+  const dS=clamp((stats.t||0)-(G24A.simT??(stats.t||0)),0,0.1)||(run?0:dt);G24A.simT=stats.t||0;const dR=run&&dS>0?dS:dt;
+  // 轉速：CVT（隨車速與油門上升，每台曲線不同）或有段變速（每檔轉速掉下來；四驅休旅重踩油門時 CVT 模擬換檔）
+  const stepped=!cv.cvt||(cv.step&&thr>.6);let tgt,gi=0;
+  if(c.gear==='R')tgt=1000+v*140;
+  else if(stepped&&cv.gv){const gv=cv.gv;gi=Math.max(1,gv.findIndex(x=>x>v));const lo=gv[gi-1],hi=gv[gi];tgt=1150+clamp((v-lo)/(hi-lo),0,1)*cv.gs+thr*cv.gs*.35;}
+  else tgt=1100+v*cv.vK+thr*cv.tK;
   if(c.gear==='B'&&v>2)tgt=Math.max(tgt,1900+v*35);if(v<.4&&thr<.05)tgt=cv.idle;tgt=Math.min(tgt,cv.max);
+  // 換檔：升檔時短暫收油（音量小一下）
+  if(stepped&&cv.gv){if(G24A.gi&&gi>G24A.gi&&thr>.2)G24A.shT=cv.sh;G24A.gi=gi;}else G24A.gi=0;G24A.shT=Math.max(0,(G24A.shT||0)-dR);const shK=cv.sh?G24A.shT/cv.sh:0;
   // 油電：低速、輕油門時引擎熄火（馬達驅動），需要力量或高速時引擎啟動
-  const dS=clamp((stats.t||0)-(G24A.simT??(stats.t||0)),0,0.1)||(run?0:dt);G24A.simT=stats.t||0;
-  if(cv.ev){const need=thr>.45||v>16||(c.gear==='B'&&v>3);const idleOff=v<16&&thr<.3;if(G24A.engOn&&idleOff&&!need)G24A.offT=(G24A.offT||0)+dS;else G24A.offT=0;if(G24A.engOn&&G24A.offT>.8)G24A.engOn=false;if(!G24A.engOn&&need)G24A.engOn=true;}else G24A.engOn=true;
-  G24A.engK+=((G24A.engOn?1:0)-G24A.engK)*Math.min(1,Math.max(dt,dS)*(G24A.engOn?4:2.5));
-  if(G24A.prof!==cv.key){G24A.prof=cv.key;G24A.rpm=cv.idle;}
-  const dR=run&&dS>0?dS:dt;G24A.rpm+=(tgt-G24A.rpm)*Math.min(1,dR*(tgt>G24A.rpm?5:3));const rpm=G24A.rpm,f0=rpm/60*cv.cyl/2*cv.pitch;
+  if(cv.ev){const need=thr>.45||v>16||(c.gear==='B'&&v>3);const idleOff=v<16&&thr<.3;if(G24A.engOn&&idleOff&&!need)G24A.offT=(G24A.offT||0)+dS;else G24A.offT=0;
+   if(G24A.engOn&&G24A.offT>.8)G24A.engOn=false;if(!G24A.engOn&&need){G24A.engOn=true;G24A.stT=.45;G24A.rpm=Math.min(G24A.rpm,cv.idle*.45);
+    // 引擎啟動的「咚」一下（一次性，不常駐）
+    try{const B=fxBus(ctx);if(run)fxVoice(ctx,B.eng,tt=>[fxTone(ctx,B.eng,tt,{type:'sine',f0:62,f1:36,dur:.28,a:.05*cv.loud,att:.02}),fxNoise(ctx,B.eng,tt,{type:'lowpass',f:420,Q:.8,dur:.22,a:.025*cv.loud,att:.01})]);}catch(_){}}
+   if(!G24A.engOn)tgt=260;}else G24A.engOn=true;
+  G24A.stT=Math.max(0,(G24A.stT||0)-dR);if(G24A.stT>0)tgt=Math.max(tgt,cv.idle*1.3);
+  G24A.engK+=((G24A.engOn?1:0)-G24A.engK)*Math.min(1,Math.max(dt,dS)*(G24A.engOn?5:2.5));
+  if(G24A.prof!==cv.key){G24A.prof=cv.key;G24A.rpm=cv.idle;G24A.boost=0;G24A.gi=0;}
+  G24A.rpm+=(tgt-G24A.rpm)*Math.min(1,dR*(tgt>G24A.rpm?(G24A.stT>0||cv.ev?9:5):(G24A.shT>0?7:3)));
+  // 怠速抖動：慢慢飄的亂數，轉速越接近怠速越明顯
+  G24A.jv=(G24A.jv||0)*.9+(g24Rnd()-.5)*.6;const idK=clamp(1-(G24A.rpm-cv.idle)/1400,0,1);
+  const rpm=G24A.rpm*(1+cv.jit*G24A.jv*idK),f0=rpm/60*cv.cyl/2*cv.pitch,fc=f0*2/cv.cyl;
   const set=(prm,val,tc)=>{prm.cancelScheduledValues(t);prm.setTargetAtTime(val,t,tc);};
-  set(P.o1.frequency,f0,T);set(P.o2.frequency,f0*2,T);set(P.o3.frequency,f0*(cv.cyl===6?1.5:.5),T);
+  const ck=VIEW.cockpit?cv.ins:0;
+  set(P.o1.frequency,fc,T);set(P.o2.frequency,f0*2,T);set(P.o3.frequency,f0*.5,T);
   set(P.g1.gain,cv.saw,.2);set(P.g2.gain,cv.sin,.2);set(P.g3.gain,cv.sub*.8,.2);set(P.g24dg.gain,cv.drive*(.6+thr*.6),.1);
   set(P.g24sub.frequency,f0*.5,T);set(P.g24sg.gain,cv.sub*.5*cv.exh,.2);set(P.elp.Q,cv.q,.2);
-  set(P.elp.frequency,(650+thr*1400+rpm*.17)*cv.bright,T);
-  {const rk=clamp(rpm/6000,0,1);set(P.g24bp1.frequency,cv.f1*(.85+.35*rk),T);set(P.g24bp1.Q,cv.q1,.2);set(P.g24bp2.frequency,cv.f2*(.85+.3*rk),T);set(P.g24bp2.Q,cv.q2,.2);
-   set(P.g24hg1.gain,cv.h1*(1.1+thr*.5),.1);set(P.g24hg2.gain,cv.h2*(.4+thr*.9+rk*.4),.1);}
+  set(P.elp.frequency,(650+thr*1400+rpm*.17)*cv.bright*(1-.45*ck),T);
+  {const rk=clamp(rpm/6000,0,1),ld=thr*(1-shK*.7);set(P.g24bp1.frequency,cv.f1*(.85+.35*rk),T);set(P.g24bp1.Q,cv.q1,.2);set(P.g24bp2.frequency,cv.f2*(.85+.3*rk),T);set(P.g24bp2.Q,cv.q2,.2);
+   set(P.g24hg1.gain,cv.h1*(1.1+ld*.5)*(1-.3*ck),.1);set(P.g24hg2.gain,cv.h2*(.4+ld*.9+rk*.4)*(1-.75*ck),.1);}
   set(P.g24lfo.frequency,Math.max(2,rpm/60*cv.lumpF),T);set(P.g24lfd.gain,cv.lump,.2);
-  // 柴油：怠速時最明顯的喀啦聲，轉速上升變小
-  const clat=cv.clat?clamp(1.25-rpm/2600,.25,1)*(.5+thr*.4):0;set(P.g24clk.frequency,Math.max(8,f0),T);set(P.g24cg.gain,clat*.45,.08);
+  // 雜訊：柴油敲擊聲（怠速最明顯，轉速上升變小）；其他車是很小的進氣聲（踩油門才明顯）
+  const nzA=cv.clat?clamp(1.25-rpm/2600,.25,1)*(.5+thr*.4)*cv.nA:cv.nA*(.08+thr*.92)*clamp(rpm/2500,.4,1.6);
+  set(P.g24cbp.frequency,cv.nF*(1+(cv.clat?0:clamp(rpm/6000,0,1)*.4)),T);set(P.g24cbp.Q,cv.nQ,.2);set(P.g24clk.frequency,Math.max(8,f0),T);set(P.g24cg.gain,nzA*(1-.6*ck),.08);
   // 音量：原本的 fxDrive 設了 eg；這裡乘上車種與油電啟動狀態
-  const eA=(run||state==='pause'?(.055+thr*.08+(c.gear==='B'&&v>2&&thr<.05?.025:0)):(state==='menu'?0:.02))*cv.a*cv.loud*(state==='pause'?0:1)*(VIEW.cockpit?.8:1);
+  const eA=(run||state==='pause'?(.055+thr*.08*(1-shK*.6)+(c.gear==='B'&&v>2&&thr<.05?.025:0)):(state==='menu'?0:.02))*cv.a*cv.loud*(state==='pause'?0:1)*(VIEW.cockpit?.8:1);
   const eng=cv.ev?eA*(.04+.96*G24A.engK):eA;set(P.eg.gain,eng,.08);
-  const evA=cv.ev&&(run)?(1-G24A.engK)*(.004+clamp(v/14,0,1)*.012):0;set(P.g24ev.frequency,(500+v*95)*cv.evP,T);set(P.g24evg.gain,evA,.1);
-  G24A.lastT=t;G24A.f0=f0;G24A.fp=cv.fp;G24A.car=cv.key;G24A.rpmNow=rpm;G24A.tgt=tgt;G24A.thr=thr;G24A.v=v;}catch(e){__elog(e,'g24 snd drive');}};}
+  // 馬達聲（油電）／渦輪哨音（柴油）：同一個振盪器
+  if(cv.sw){const bt=clamp((rpm-1300)/1700,0,1)*(.25+thr*.75);const pb=G24A.boost||0;G24A.boost=pb+(bt-pb)*Math.min(1,dR*(bt>pb?1.6:2.5));const b=G24A.boost;
+   if(run&&pb>.45&&(G24A.thrP||0)>.5&&thr<.1){try{const B=fxBus(ctx);fxVoice(ctx,B.eng,tt=>[fxNoise(ctx,B.eng,tt,{type:'bandpass',f:2600,f1:900,Q:1.4,dur:.4,a:.02*cv.loud,att:.02})]);}catch(_){}}
+   set(P.g24ev.frequency,1900+b*3600,.12);set(P.g24evg.gain,run?b*b*.0065*cv.loud*(1-.5*ck)*(state==='pause'?0:1):0,.12);}
+  else{const evA=cv.ev&&(run)?(1-G24A.engK)*(.004+clamp(v/14,0,1)*.012)+G24A.engK*thr*.007*clamp(v/6,.3,1):0;set(P.g24ev.frequency,(500+v*95)*cv.evP,T);set(P.g24evg.gain,evA,.1);}
+  G24A.thrP=thr;G24A.lastT=t;G24A.f0=f0;G24A.fp=cv.fp;G24A.car=cv.key;G24A.rpmNow=rpm;G24A.tgt=tgt;G24A.thr=thr;G24A.v=v;}catch(e){__elog(e,'g24 snd drive');}};}
 
 /* ---------- v24 RC 修正：① 品質調節看「螢幕更新率」與「每幀實際花的時間」，60 Hz 也升得回去、30 fps 鎖定時不再誤降　② 自動 30 fps 與「手機吃力」省電在負載下降後會解除
    ③ 規則練習失敗後也有教練示範與從失誤前重練　④ 跟車距離的文字統一（至少 2 秒，建議 3 秒；下雨再多 1 秒）　⑤ 每台車的引擎聲指紋放進 FX17.stats() ---------- */
@@ -10951,6 +10997,10 @@ function g24PerfRelease(dt){const P=G24P,light=P.costN>=20&&P.costE<=P.vs*1.2+0.
    for(const sp of GRU.spots){const end=sp.s+(sp.len||0)+(sp.R?sp.R+12:6);if(end<sim.s-2)Object.assign(sp.st,{done:true,passed:true,stopped:true,entered:true,said:true,okSaid:true,alarmDone:true,spawned:true});}}}catch(e){__elog(e,'rules restore');}return r;};}
 // 引擎聲指紋（測試用）
 {const _st=FX17.stats;FX17.stats=function(){const r=_st.apply(this,arguments);try{const c=g24Snd();r.engine={car:c.key,prof:c.prof,fp:c.fp,rpm:Math.round(G24A.rpmNow||0),f0:+(G24A.f0||0).toFixed(1)};}catch(e){}return r;};}
+// 引擎聲錄音測試用（tools/snd/render.js）：OfflineAudioContext 跑同一條音訊鏈
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{window.__dojo.snd={audio,FXA,sim,VEH,VIEW,G24A,stats:()=>stats,setState:s=>{state=s;},state:()=>state,
+  build:c=>fxBuildCar(c),bus:c=>fxBus(c),levels:c=>fxLevels(c),drive:dt=>fxDrive(dt),mute:()=>{updateAudio=function(){};},cfg:()=>g24Snd(),
+  tune:(k,o)=>{Object.assign(G24_CARX[k],o.x||{});Object.assign(G24_VOX[k],o.v||{});delete G24_SNDC[k];}};}catch(e){__elog(e,'snd hooks');}return r;};}
 
 /* ---------- v24 RC 修正（玩家評審）：① 停住踩著煞車不再自動排 R（只用 R 鈕／V 鍵；鍵盤可在設定 autoR='on' 時長按 1.5 秒），倒車時畫面上有明顯的「R 倒車中」＋倒車嗶聲
    ② 追車鏡頭不穿進路邊：鏡頭保持在道路走廊內、高於地形，車子到鏡頭的視線被地形擋住就把鏡頭升高（平順）　③ 車身相對輪子的位移、角度有上限（撞擊震動不累積）

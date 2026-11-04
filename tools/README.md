@@ -26,6 +26,7 @@ cd tools && npm install          # 只需要 playwright-core 1.47.0
 | `harness/p25b/` | 英文版面檢查：`tv.js`（分頁提示／教練提示位置）、`tsw.js`（英文殘留中文）、`tc.js`（教練提示截斷）、`tm.js`（教練提示溢出，`FS=xl` 大字）。tc、tm 要用插樁版 |
 | `build_instr.sh`＋`instr.py` | 做插樁版 App 打包到 `tools/work/instr/`，最後一行印出要設的 `APP_HTML=…` |
 | `run_all.sh` | 依序跑全部測試 |
+| `snd/render.js`＋`snd/analyze.py` | 引擎聲錄音：OfflineAudioContext 跑遊戲本身的音訊鏈，12 台車各錄「怠速 → 加速到 60 → 鬆油門」6.5 秒 wav；analyze 算點火頻率、頻譜重心、RMS、音色距離，畫 12 列頻譜圖、合成 `all_cars.m4a`。`flock /home/claude/wk/chromium.lock node tools/snd/render.js tools/work/snd_shots`（加 `cockpit` 錄車內）→ `python3 tools/snd/analyze.py tools/work/snd_shots [改前資料夾]`；`TUNE=x.json` 可試調參數不用重建 |
 | `shots/cap25.js` | App Store 截圖原始畫面（`lib.js`、`runlv.js` 是它用的） |
 | `shots/compose24.py` | 原始畫面加背景、外框、標題，輸出 1320×2868 |
 
