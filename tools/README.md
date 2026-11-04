@@ -112,3 +112,17 @@ cp out_en/*.png ../../appstore/screenshots/en-US/
   2026-10-21 在 repo 複本重跑時多出 1 筆「Pre-trip judgment: 交通規則（C）」（題庫按鈕名稱後面接了成績，index.html 約 7678 行 `l.name+(best[k]?'（'+best[k]+'）':'')`，可搜尋 `G19_ORDER.quiz`），
   要看隨機作答拿到的成績才會出現，是程式真的漏翻，尚未修。
 - 正常會看到的警告：three.js 的 `toNonIndexed` 警告。
+
+## 高畫質原型對照圖（`tools/hq/`）
+
+`index.html` 的 `[HQ]` 區塊（`settings.hq`，判斷集中在 `hqOn()`，預設關）：車子外觀細節、車漆反射、積雪／雪泥／雨滴、車流 HQ 外型、車內重做。關的時候不改任何東西。
+
+```bash
+python3 app/mkapp.py
+flock /home/claude/wk/chromium.lock node tools/hq/shots.js          # 現在 → tools/work/hq_shots/raw/0_*.png＋info_0.json（renderer.info）
+HQ=1 flock /home/claude/wk/chromium.lock node tools/hq/shots.js     # 高畫質 → raw/1_*.png＋info_1.json（ONLY=a,c 只拍部分）
+python3 tools/hq/compose.py                                         # compare_*.png、overview_car.png
+```
+
+- `lib.js` 用 App 打包的副本（`app/www/__hq.html`），在遊戲 IIFE 裡掛 `window.__ev`（直接 eval 讀寫內部變數），只在截圖用。
+- 7 個鏡頭：a 追車、b 側面近看、c 雪天、d 車內、e 三車款、f 市區車流、g 雨天；a、e、f 有放大框。
