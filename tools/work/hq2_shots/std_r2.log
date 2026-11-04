@@ -1,0 +1,10 @@
+city {"meshes":345,"tris":277469,"inst":729,"mats":"MeshBasicMaterial,MeshLambertMaterial,MeshPhongMaterial,ShaderMaterial","calls":112,"rtris":114341}
+okinawa {"meshes":492,"tris":798391,"inst":7845,"mats":"MeshBasicMaterial,MeshLambertMaterial,MeshPhongMaterial,MeshStandardMaterial,ShaderMaterial","calls":86,"rtris":248696}
+sapporo {"meshes":542,"tris":515469,"inst":4069,"mats":"MeshBasicMaterial,MeshLambertMaterial,MeshPhongMaterial,MeshStandardMaterial,ShaderMaterial","calls":54,"rtris":106732}
+karuizawa {"meshes":583,"tris":531379,"inst":4917,"mats":"MeshBasicMaterial,MeshLambertMaterial,MeshPhongMaterial,MeshStandardMaterial,ShaderMaterial","calls":59,"rtris":124396}
+kyushu {"meshes":457,"tris":797066,"inst":5365,"mats":"MeshBasicMaterial,MeshLambertMaterial,MeshPhongMaterial,MeshStandardMaterial,ShaderMaterial","calls":55,"rtris":210646}
+citysnow {"meshes":393,"tris":337725,"inst":1345,"mats":"MeshBasicMaterial,MeshLambertMaterial,MeshPhongMaterial,MeshStandardMaterial,ShaderMaterial","calls":42,"rtris":40873}
+park {"meshes":345,"tris":248720,"inst":149,"mats":"MeshBasicMaterial,MeshLambertMaterial,MeshPhongMaterial,ShaderMaterial","calls":58,"rtris":38458}
+rain {"meshes":336,"tris":399053,"inst":1749,"mats":"MeshBasicMaterial,MeshLambertMaterial,MeshPhongMaterial,MeshStandardMaterial,ShaderMaterial","calls":64,"rtris":120777}
+hwy {"meshes":434,"tris":442447,"inst":1976,"mats":"MeshBasicMaterial,MeshLambertMaterial,MeshPhongMaterial,ShaderMaterial","calls":69,"rtris":111693}
+errs 0 []
