@@ -12033,7 +12033,9 @@ window.__v25=V25;
    ・路邊樹（杉、櫻、椰子、福木依地區）、草叢、花圃：亂數散佈（不排成一列）。
    效能：房子和院子全部併進 v25 的區塊網格（同一份圖集材質，不增加 draw call），樹用共用幾何的 InstancedMesh（每 200 m 每樹種一個，逐幀視錐＋距離剔除、遠處換低面數）。
    圖集：v25 圖集沒用到的角落加畫 HQ 格子（只在 HQ 開時畫）。所有招牌都是虛構名稱，沒有真實品牌、標誌或品牌配色。 */
-function hqOn(){try{if(typeof window!=='undefined'&&window.HQ!=null)return!!window.HQ;return!!(settings&&settings.hq);}catch(e){return false;}}
+/* 共用畫質開關（暫定，整合代理會補上「自動」與機型偵測）：0＝標準、1＝高畫質、2＝極高 */
+function hqLevel(){try{const v=settings&&settings.hq;return v==='ultra'?2:v==='on'?1:0;}catch(e){return 0;}}
+function hqOn(){return hqLevel()>=1;}
 const HQ_={on:false,reg:'',trees:[],ims:[],stats:null,geo:{},mat:null,R:null};
 /* ---------- 圖集的 HQ 格子 ---------- */
 const HQ_CELL={hBlock:[512,704],cbWall:[640,704],bamboo:[768,704],hedge:[896,704],snowF:[512,832],logV:[640,832],mSid:[768,832],stone:[896,832],konGlass:[0,896],flower:[128,896],pump:[256,896],price:[384,896]};
@@ -17121,7 +17123,7 @@ addEventListener('visibilitychange',()=>{last=performance.now();
    - 車內：右駕儀表板重做（雙錶：時速＋功率／轉速、中間小螢幕導航、浮動中控螢幕、儀表板排檔、ETC 機、行車記錄器、A 柱、遮陽板）、方向盤三輻＋氣囊蓋、擋風玻璃上的雨刷片 */
 if(settings.hq!=='on')settings.hq='off';
 try{if(localStorage.getItem('snowdojo.hq')==='on')settings.hq='on';}catch(e){}
-function hqOn(){return settings.hq==='on';}
+/* hqOn() 已統一定義在 [VIS] HQ 街景原型 段落 */
 const HQC={parts:{},wmerge:{},paint:{},player:false,env:null,envS:null,wtex:{},wmat:{},wgeo:{},glass:null,plateW:null,plateK:null,
  uSnowD:{value:0},uEnvK:{value:1},uSnowC:{value:1},uSlush:{value:0},uRain:{value:0},snowMat:null,ck:null};
 const HQ_STYLE={kei:'cap',hiace:'steel',aqua:'aero',fit:'aero',prius:'aero',yaris:'spoke',forester:'spoke',freed:'spoke',sienta:'aero',noah:'spoke',serena:'spoke',alphard:'multi'};
