@@ -12489,7 +12489,8 @@ function iapPaid(key){return !!key&&!IAP_FREE.has(key);}   // 這一關屬於完
 function iapLocked(key){return IAP.active&&!IAP.owned&&iapPaid(key);}
 function iapLvLocked(i){const lv=LEVELS[i];return !!lv&&iapLocked(lv.key);}
 function iapGrant(via,quiet){const was=IAP.owned;IAP.owned=true;iapSave(true,via);IAP.msg='';IAP.pFail=false;iapRefresh();
- if(!was&&!quiet){const el=$('iapSheet');const want=IAPB.want;if(el&&!el.hidden){iapClose();if(want!=null&&LEVELS[want]){try{openBrief(want);}catch(e){__elog(e,'iap go');}}}gameSfx('star');try{gameHaptic('pass');}catch(e){}try{const F=gFX();if(F&&F.celebrate)F.celebrate('A',true);}catch(e){}iapToast('已解鎖完整版：全部關卡、路線、題庫和證書都可以用了');}}
+ const rd=!!IAP.rdUntil&&Date.now()<IAP.rdUntil;if(rd&&!was)IAP.rdUntil=0;   // 兌換優惠代碼後的解鎖（不管是 transactionUpdated 還是 iapVerify 先到）：一樣關頁、慶祝，提示改成「兌換完成」
+ if(!was&&(!quiet||rd)){const el=$('iapSheet');const want=IAPB.want;if(el&&!el.hidden){iapClose();if(want!=null&&LEVELS[want]){try{openBrief(want);}catch(e){__elog(e,'iap go');}}}gameSfx('star');try{gameHaptic('pass');}catch(e){}try{const F=gFX();if(F&&F.celebrate)F.celebrate('A',true);}catch(e){}iapToast(rd?IAP_RDM_OK:'已解鎖完整版：全部關卡、路線、題庫和證書都可以用了');}}
 function iapToast(t){const d=gameEl('div','iap-toast',null,document.body);d.textContent=t;d.setAttribute('role','status');setTimeout(()=>d.classList.add('out'),2600);setTimeout(()=>d.remove(),3200);}
 /* ---------- 解鎖完整版 sheet ---------- */
 function iapCounts(){const n=f=>LEVELS.filter(l=>iapPaid(l.key)&&f(l)).length;const g=l=>gameGroupOf(l);
@@ -12512,9 +12513,9 @@ function iapCell(n,N,unit,full){if(full){if(n>=N||!unit)return['✓','y'];return
 function iapSheetEl(){let el=$('iapSheet');if(el)return el;el=gameEl('div','overlay gm-book iap-ov',null,$('app'));el.id='iapSheet';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','iapT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">Full version</div><h2 class="title" id="iapT">解鎖完整版</h2></div><button class="btn" type="button" id="iapX">關閉</button></div>'+
   '<p class="lede iap-lead" id="iapLead"></p><div class="iap-cmp" role="table" aria-labelledby="iapT"><div class="iap-cmph" role="rowgroup"><div class="iap-row iap-hd" role="row"><span role="columnheader">項目</span><span role="columnheader">免費</span><span role="columnheader" class="iap-fullh">完整版<small class="iap-own">已解鎖</small></span></div><div class="iap-row iap-hd iap-hd2" role="row" aria-hidden="true"><span>項目</span><span>免費</span><span class="iap-fullh">完整版<small class="iap-own">已解鎖</small></span></div></div><div class="iap-inc" id="iapInc" role="rowgroup"></div></div>'+
-  '<div class="iap-buy"><div class="iap-price" id="iapPrice"></div><p class="iap-st" id="iapSt" role="status" aria-live="polite"></p><p class="fine iap-consent" id="iapConsent">「解鎖完整版」是數位內容，購買完成後立即提供。點「購買」即表示你同意立即提供，並了解依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，購買後不適用七日解除權。退款請向 Apple 申請。</p><button class="btn primary" type="button" id="iapBuy" aria-describedby="iapConsent">購買</button><button class="btn" type="button" id="iapRestore">恢復購買</button><button class="btn iap-retry" type="button" id="iapRetry" hidden>重新整理</button></div>'+
+  '<div class="iap-buy"><div class="iap-price" id="iapPrice"></div><p class="iap-st" id="iapSt" role="status" aria-live="polite"></p><p class="fine iap-consent" id="iapConsent">「解鎖完整版」是數位內容，購買完成後立即提供。點「購買」即表示你同意立即提供，並了解依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，購買後不適用七日解除權。退款請向 Apple 申請。</p><button class="btn primary" type="button" id="iapBuy" aria-describedby="iapConsent">購買</button><button class="btn" type="button" id="iapRestore">恢復購買</button><button class="btn iap-retry" type="button" id="iapRetry" hidden>重新整理</button><button class="btn iap-redeem" type="button" id="iapRedeem" hidden aria-describedby="iapRdHint">兌換優惠代碼</button><p class="fine iap-rdhint" id="iapRdHint" hidden>兌換後通常會自動解鎖；若沒有解鎖，請按「恢復購買」。</p><div class="iap-rdask" id="iapRdAsk" role="status" aria-live="polite" hidden><p>還沒解鎖嗎？請按「恢復購買」解鎖完整版。</p><button class="btn primary" type="button" id="iapRdRestore">恢復購買</button></div><p class="fine iap-rdnote" id="iapRdNote" hidden>優惠代碼請在 iPhone App 內兌換。</p></div>'+
   '<p class="fine iap-note">一次購買，永久使用，之後的更新也包含在內。付款由 Apple 處理；同一個 Apple ID 的其他裝置可用「恢復購買」解鎖。</p></div>';
- $('iapX').addEventListener('click',iapClose);$('iapBuy').addEventListener('click',iapBuy);$('iapRestore').addEventListener('click',iapRestore);$('iapRetry').addEventListener('click',iapPriceRetry);
+ $('iapX').addEventListener('click',iapClose);$('iapBuy').addEventListener('click',iapBuy);$('iapRestore').addEventListener('click',iapRestore);$('iapRetry').addEventListener('click',iapPriceRetry);$('iapRedeem').addEventListener('click',iapRedeem);$('iapRdRestore').addEventListener('click',()=>{IAP.rdAsk=false;iapRestore();});
  el.addEventListener('click',e=>{if(e.target===el)iapClose();});try{ui22Deco();}catch(e){}return el;}
 function iapSheetSync(){const el=$('iapSheet');if(!el)return;const inc=$('iapInc');const R=iapRows(),sig=JSON.stringify(R)+IAP.owned;
  if(inc.dataset.sig!==sig){inc.dataset.sig=sig;inc.textContent='';   // 內容沒變就不重畫（購買中會一直 sync）
@@ -12523,12 +12524,12 @@ function iapSheetSync(){const el=$('iapSheet');if(!el)return;const inc=$('iapInc
   for(const full of[false,true]){const[v,c]=iapCell(n,N,unit,full);const d=gameEl('span','iap-v iap-'+c,null,r);d.setAttribute('role','cell');gameEl('b','',v,d);
    if(!full&&c==='p'&&names.length){const sm=gameEl('small','iap-nm',null,d);for(const x of names)gameEl('span','',x,sm);}}});
  inc.style.setProperty('--iap-half',String(half));}
- const pf=IAP.pFail&&!IAP.price&&!IAP.owned;$('iapPrice').textContent=IAP.owned?'已解鎖':(IAP.price||(pf?(IAP.pEmpty?'暫時無法取得價格':'目前無法連線到 App Store'):'價格讀取中'));const b=$('iapBuy');b.textContent=IAP.owned?'已購買':IAP.busy?'處理中…':(IAP.price?'購買 '+IAP.price:'購買');b.disabled=IAP.owned||IAP.busy||!IAP.price;b.setAttribute('aria-disabled',String(b.disabled));$('iapRestore').setAttribute('aria-disabled',String(IAP.busy));$('iapRestore').disabled=IAP.busy;$('iapRetry').hidden=!pf;$('iapSt').textContent=IAP.msg||'';$('iapSheet').classList.toggle('iap-pfail',pf);}
+ const pf=IAP.pFail&&!IAP.price&&!IAP.owned;$('iapPrice').textContent=IAP.owned?'已解鎖':(IAP.price||(pf?(IAP.pEmpty?'暫時無法取得價格':'目前無法連線到 App Store'):'價格讀取中'));const b=$('iapBuy');b.textContent=IAP.owned?'已購買':IAP.busy?'處理中…':(IAP.price?'購買 '+IAP.price:'購買');b.disabled=IAP.owned||IAP.busy||!IAP.price;b.setAttribute('aria-disabled',String(b.disabled));$('iapRestore').setAttribute('aria-disabled',String(IAP.busy));$('iapRestore').disabled=IAP.busy;$('iapRetry').hidden=!pf;$('iapSt').textContent=IAP.msg||'';$('iapSheet').classList.toggle('iap-pfail',pf);iapRedeemSync();}
 const IAPB={back:null,ov:[],want:null};
 function iapOpen(want){const el=iapSheetEl();if(state==='run')pause();IAPB.want=Number.isInteger(want)?want:null;IAPB.back=['menu','brief','result','pause','demoEnd'].filter(o=>$(o)&&!$(o).hidden);for(const o of IAPB.back)$(o).hidden=true;
  IAPB.ov=[];for(const id of['gmCert','gmBook','gmSigns','v24Routes','v24Story','v24Badges','gmSettings','gmAbout'])if($(id)&&!$(id).hidden){$(id).hidden=true;IAPB.ov.push(id);}
  IAP.msg='';el.hidden=false;el.scrollTop=0;iapSheetSync();if(!IAP.price){iapPrice();iapPriceWatch();}try{ui22Deco();}catch(e){}setTimeout(()=>{const b=$('iapX');if(b)b?.focus?.({preventScroll:true});},30);}
-function iapClose(){const el=$('iapSheet');if(!el||el.hidden)return;el.hidden=true;clearTimeout(IAP.pT);IAPB.want=null;const b=IAPB.back||[];for(const o of b)$(o).hidden=false;
+function iapClose(){const el=$('iapSheet');if(!el||el.hidden)return;el.hidden=true;IAP.rdAsk=false;clearTimeout(IAP.pT);IAPB.want=null;const b=IAPB.back||[];for(const o of b)$(o).hidden=false;
  const ov=IAPB.ov||[];IAPB.ov=[];let back=false;for(const id of ov){const x=$(id);if(x){x.hidden=false;back=true;}else if(id==='gmBook'&&typeof gameBookOpen==='function'){try{gameBookOpen();back=true;}catch(e){__elog(e,'iap book back');}}}   // 從大補帖等頁面打開的：回到那一頁
  if(!b.length&&!back)show('menu');}
 addEventListener('keydown',e=>{const el=$('iapSheet');if(e.key==='Escape'&&el&&!el.hidden){e.stopImmediatePropagation();e.preventDefault();iapClose();}},true);
@@ -12538,7 +12539,7 @@ async function iapBuy(){const P=iapPlugin();if(IAP.busy||IAP.owned)return;if(!P)
   if(t&&(t.productIdentifier===IAP.pid||!t.productIdentifier))iapGrant('purchase');else{IAP.msg='購買沒有完成，請稍後再試一次。';iapSheetSync();}}
  catch(e){IAP.busy=false;IAP.msg=iapErrMsg(e,'buy');if(!/cancel|pending|deferred/i.test(String(e&&e.message||e)))__elog(e,'iap buy');
   iapSheetSync();}}
-async function iapRestore(){const P=iapPlugin();if(IAP.busy)return;if(!P){IAP.msg='這個版本無法恢復購買，請更新 App 後再試。';iapSheetSync();return;}IAP.busy=true;IAP.msg='正在向 App Store 查詢…';iapSheetSync();iapAboutSync();
+async function iapRestore(){const P=iapPlugin();if(IAP.busy)return;IAP.rdAsk=false;if(!P){IAP.msg='這個版本無法恢復購買，請更新 App 後再試。';iapSheetSync();return;}IAP.busy=true;IAP.msg='正在向 App Store 查詢…';iapSheetSync();iapAboutSync();
  const tk=IAP.rTk=(IAP.rTk||0)+1;   // 看門狗：App Store 一直沒回應時，按鈕恢復可用（原本的請求不取消，晚到的結果只用來解鎖）
  const wd=setTimeout(()=>{if(IAP.rTk!==tk)return;IAP.rTk++;IAP.busy=false;IAP.msg=IAP_RTIMEOUT;__elog('iap restore timeout','iap restore');iapSheetSync();iapAboutSync();},window.__IAP_RESTORE_MS||30000);
  try{if(P.restorePurchases)await P.restorePurchases();const r=await P.getPurchases({productType:'inapp',onlyCurrentEntitlements:true});clearTimeout(wd);const late=IAP.rTk!==tk;if(!late)IAP.busy=false;
@@ -12546,6 +12547,30 @@ async function iapRestore(){const P=iapPlugin();if(IAP.busy)return;if(!P){IAP.ms
   else if(!late)IAP.msg='這個 Apple ID 沒有找到「解鎖完整版」的購買紀錄。';}
  catch(e){clearTimeout(wd);if(IAP.rTk===tk){IAP.busy=false;IAP.msg=iapErrMsg(e,'restore');}if(!/cancel/i.test(String(e&&e.message||e)))__elog(e,'iap restore');}
  if(IAP.rTk===tk)IAP.rTk++;iapSheetSync();iapAboutSync();}
+/* ---------- 兌換優惠代碼（Apple Offer Code） ----------
+   審核指南 3.1.1：不能用 App 自己的序號解鎖，只能用 Apple 的優惠代碼。代碼在 App Store Connect 替「完整版」內購建立（一次性代碼／自訂代碼）。
+   外掛 @capgo/native-purchases 8.6.0 起有 presentOfferCodeRedeemSheet()（iOS：StoreKit 2 AppStore.presentOfferCodeRedeemSheet(in:)，iOS 16.0+；
+   非消耗型商品的優惠代碼要 iOS 16.3+）。兌換成功的交易走 Transaction.updates → 外掛的 transactionUpdated → iapGrant('update')；
+   兌換畫面關閉後再主動 iapVerify()（立刻、1.5 秒、4 秒後各一次，已解鎖就停）。兌換後 20 秒內的解鎖都顯示「兌換完成，已解鎖完整版」；查完仍沒解鎖才在購買區上方提示按「恢復購買」（附按鈕）。取消或出錯不提示。
+   網頁版或外掛沒有這個方法：按鈕隱藏，改顯示「優惠代碼請在 iPhone App 內兌換。」
+   測試：window.__IAP_REDEEM_MS 看門狗（預設 120 秒，畫面一直沒回應時按鈕恢復可按）、window.__IAP_REDEEM_GRACE（預設 20 秒） */
+const IAP_RDM_OK='兌換完成，已解鎖完整版';
+function iapCanRedeem(){const P=iapPlugin();return !!(window.__APP&&P&&typeof P.presentOfferCodeRedeemSheet==='function');}
+function iapRedeemSync(){const b=$('iapRedeem'),n=$('iapRdNote');if(!b)return;const can=iapCanRedeem();b.hidden=!can||!!IAP.owned;b.disabled=!!(IAP.busy||IAP.rdOpen);b.setAttribute('aria-disabled',String(b.disabled));if(n)n.hidden=can||!!IAP.owned;
+ const h=$('iapRdHint');if(h)h.hidden=b.hidden||!!IAP.rdAsk;if(IAP.owned)IAP.rdAsk=false;const a=$('iapRdAsk');if(a){a.hidden=!IAP.rdAsk;const rb=$('iapRdRestore');if(rb)rb.disabled=!!IAP.busy;}}
+async function iapRedeem(){if(IAP.busy||IAP.rdOpen||IAP.owned)return;const P=iapPlugin();
+ if(!iapCanRedeem()){IAP.msg='優惠代碼請在 iPhone App 內兌換。';iapSheetSync();return;}
+ IAP.rdOpen=true;IAP.rdAsk=false;IAP.rdUntil=Date.now()+600000;IAP.msg='';iapSheetSync();
+ const tk=IAP.rdTk=(IAP.rdTk||0)+1;const wd=setTimeout(()=>{if(IAP.rdTk===tk){IAP.rdOpen=false;iapSheetSync();}},window.__IAP_REDEEM_MS||120000);
+ let err=null;try{await P.presentOfferCodeRedeemSheet();}catch(e){err=e;}
+ clearTimeout(wd);if(IAP.rdTk!==tk)return;IAP.rdOpen=false;if(!IAP.owned)IAP.rdUntil=Date.now()+(window.__IAP_REDEEM_GRACE||20000);
+ if(err){const m=String(err&&err.message||err);if(!/cancel/i.test(m)){__elog(err,'iap redeem');
+  IAP.msg=/iOS ?1[0-6]|requires iOS|or later/i.test(m)?'需要 iOS 16.3 以上才能兌換優惠代碼。':(navigator.onLine===false||/network|offline|internet|connection|timed? ?out/i.test(m))?IAP_OFFLINE:'兌換畫面沒有開啟，請稍後再試一次。';}}
+ const chk=!err&&!IAP.owned;if(chk&&!IAP.msg)IAP.msg='正在向 App Store 查詢…';iapSheetSync();
+ for(const d of[0,1500,4000]){if(IAP.owned||IAP.rdTk!==tk)break;if(d)await new Promise(r=>setTimeout(r,d));if(IAP.owned||IAP.rdTk!==tk)break;await iapVerify();}
+ if(IAP.rdTk!==tk)return;if(chk&&IAP.msg==='正在向 App Store 查詢…')IAP.msg='';
+ if(chk&&!IAP.owned)IAP.rdAsk=true;   // 先自動查（立刻、1.5 秒、4 秒後）；解鎖了 iapGrant 會關頁並提示「兌換完成，已解鎖完整版」；查完仍沒解鎖才提示按「恢復購買」（附按鈕）
+ iapSheetSync();}
 /* ---------- 鎖：關卡卡片、路線卡、題庫、證書、大補帖 ---------- */
 function iapRefresh(){try{document.querySelectorAll('.iap-lk').forEach(x=>x.remove());document.querySelectorAll('.iap-locked').forEach(x=>x.classList.remove('iap-locked'));
  document.querySelectorAll('.gm-certcard[data-iap0]').forEach(b=>{b.children[0].textContent=b.dataset.iap0;b.children[1].textContent=b.dataset.iap1;delete b.dataset.iap0;delete b.dataset.iap1;b.removeAttribute('aria-label');});
@@ -12601,6 +12626,7 @@ gameCss('.iap-lk{display:inline-block;width:14px;height:14px;flex:none;vertical-
  '.iap-buy{display:grid;gap:8px;position:sticky;bottom:0;z-index:4;padding:10px 0 calc(var(--sab,env(safe-area-inset-bottom,0px)) + 10px);background:var(--u-bar,#0e1822);box-shadow:0 0 0 100vmax var(--u-bar,#0e1822);clip-path:inset(-1px -100vmax 0)}'+
  '@media (orientation:landscape) and (max-height:560px){.iap-cmph,.iap-inc{grid-template-columns:1fr 1fr;column-gap:0}.iap-cmph{display:grid}.iap-hd2{display:grid}.iap-inc{grid-auto-flow:column;grid-template-rows:repeat(var(--iap-half,5),auto)}.iap-hd2,.iap-inc>.iap-c2{border-left:1px solid var(--u-line,rgba(190,215,235,.14))}.iap-row{font-size:14px;line-height:1.3;padding:5px 10px}.iap-hd{padding-top:4px;padding-bottom:4px}.iap-nm{font-size:11.5px;line-height:1.2}.iap-buy{grid-template-columns:auto 1fr 1fr;align-items:center}.iap-price{font-size:20px}.iap-ov .iap-lead{font-size:14px}}'+
  '.iap-buy .iap-consent{margin:0;font-size:12px;line-height:1.35;text-align:center;color:var(--u-dim,#b8c6d2)}@media (orientation:landscape) and (max-height:560px){.iap-buy .iap-consent{grid-column:1/-1;order:-1;font-size:11.5px}}.iap-buy-x{display:none}.iap-price{font:800 26px/1.2 var(--num,inherit);text-align:center}.iap-buy .btn{min-height:52px;font-size:17px}.iap-st{margin:0;min-height:1.4em;text-align:center;font-size:14px;color:#ffd9a8}.iap-note{text-align:center}'+
+ '.iap-buy .iap-redeem,.iap-buy .iap-rdnote,.iap-buy .iap-rdhint{grid-column:1/-1;order:2}.iap-buy .iap-rdhint{margin:-6px 0 0;text-align:center;font-size:13px;line-height:1.35;color:var(--u-dim,#b8c6d2)}.iap-buy .iap-rdask{grid-column:1/-1;order:-3;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:center;padding:8px 10px;border-radius:12px;background:rgba(143,211,255,.12);border:1px solid rgba(143,211,255,.45)}.iap-buy .iap-rdask[hidden]{display:none}.iap-rdask p{margin:0;flex:1 1 12em;font-weight:700;font-size:15px;line-height:1.4;color:#d8f0ff}#iapSheet .iap-rdask .btn{min-height:44px;font-size:15px;padding:6px 16px;flex:none}@media (orientation:landscape) and (max-height:560px){#iapSheet .iap-buy{grid-template-columns:auto minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr)}#iapSheet.iap-pfail .iap-buy{grid-template-columns:auto 1fr 1fr 1fr 1fr}.iap-buy .iap-redeem{grid-column:auto;order:0}.iap-buy .iap-rdhint{margin:0;font-size:12.5px}.iap-rdask p{font-size:14px}#iapSheet .iap-rdask{padding:4px 10px}}#iapSheet .iap-buy .iap-redeem{min-height:44px;padding:4px 10px;font-size:15px;font-weight:700;background:transparent;border:0;box-shadow:none;color:#8fd3ff;text-decoration:underline;text-underline-offset:3px}.iap-buy .iap-rdnote{margin:0;text-align:center;font-size:13px;color:var(--u-dim,#b8c6d2)}'+
  '.iap-buy .iap-retry{grid-column:1/-1}.iap-pfail .iap-price{font-size:18px;color:#ffd9a8}'+
  '.iap-buy .iap-st:empty{display:none}.iap-buy .iap-st{padding:6px 10px;border-radius:10px;background:rgba(255,217,168,.12);border:1px solid rgba(255,217,168,.35);font-weight:700;line-height:1.4}'+
  '.iap-buy .btn:disabled,.iap-buy .btn[aria-disabled="true"]{opacity:.45;filter:grayscale(1);cursor:default;box-shadow:none}'+
@@ -12610,7 +12636,7 @@ gameCss('.iap-lk{display:inline-block;width:14px;height:14px;flex:none;vertical-
  '#rsNext.iap-locked>.iap-lk{color:currentColor;margin:0 6px 0 0}.gm-certcard.iap-locked{position:relative}.gm-certcard.iap-locked>small{padding-right:22px}.gm-certcard.iap-locked>.iap-lk{position:absolute;top:10px;right:10px;margin:0;width:16px;height:16px}'+
  '.iap-about .actions{gap:8px}.iap-about .btn{min-height:44px}.iap-about .iap-acmp{display:flex;align-items:center;justify-content:center;width:100%;margin-top:8px}.iap-astat{margin:0 0 8px;font-weight:700}'+
  '.iap-toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 24px);transform:translateX(-50%);z-index:30000;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:14px;background:#ffd100;color:#111;font-weight:800;box-shadow:0 6px 20px rgba(0,0,0,.4);transition:opacity .5s;pointer-events:none}.iap-toast.out{opacity:0}');
-{const _gb=gameBoot;gameBoot=function(){iapInit();const r=_gb.apply(this,arguments);try{iapRefresh();Object.assign(window.__dojo,{IAP,iapOpen,iapClose,iapLocked,iapRefresh,iapVerify,iapGrant,iapRevoke,iapPriceRetry,iapErrMsg,IAP_FREE,IAP_BOOK_FREE});}catch(e){__elog(e,'iap boot');}return r;};}
+{const _gb=gameBoot;gameBoot=function(){iapInit();const r=_gb.apply(this,arguments);try{iapRefresh();Object.assign(window.__dojo,{IAP,iapOpen,iapClose,iapLocked,iapRefresh,iapVerify,iapGrant,iapRevoke,iapRedeem,iapCanRedeem,iapPriceRetry,iapErrMsg,IAP_FREE,IAP_BOOK_FREE});}catch(e){__elog(e,'iap boot');}return r;};}
 /* [IAP] v24 end */
 /* ===== [UI] v24.2 重播／示範畫面不擋車：鏡頭構圖對準控制列之間的可見區、橫拿時控制列壓扁成兩列、示範時收起駕駛操作 ===== */
 const RV={dy:0,W:0,H:0,v:null};
@@ -14536,6 +14562,13 @@ const I18N_EN=Object.assign({
 "暖身、基礎必練、雪坡起步、沖繩路線、一般駕駛題庫、號誌圖鑑、行前清單和大補帖 7 章都可以免費使用。解鎖後還有：":"Warm-up, Basics, the snowy hill start, the Okinawa route, the general driving quiz, the sign guide, the pre-trip checklist, and 7 handbook chapters are all free. Unlocking adds:",
 "購買":"Buy",
 "恢復購買":"Restore Purchases",
+"兌換優惠代碼":"Redeem offer code",
+"兌換後通常會自動解鎖；若沒有解鎖，請按「恢復購買」。":"Usually unlocks automatically. If not, tap “Restore purchase”.",
+"還沒解鎖嗎？請按「恢復購買」解鎖完整版。":"Not unlocked yet? Tap “Restore purchase” to unlock the Full Version.",
+"優惠代碼請在 iPhone App 內兌換。":"Offer codes can be redeemed in the iPhone app.",
+"兌換完成，已解鎖完整版":"Code redeemed. Full Version unlocked",
+"需要 iOS 16.3 以上才能兌換優惠代碼。":"Redeeming offer codes requires iOS 16.3 or later.",
+"兌換畫面沒有開啟，請稍後再試一次。":"The redemption screen didn't open. Please try again later.",
 "一次購買，永久使用，之後的更新也包含在內。付款由 Apple 處理；同一個 Apple ID 的其他裝置可用「恢復購買」解鎖。":"One-time purchase. Yours to keep, including future updates. Payment is handled by Apple. On other devices with the same Apple ID, use \"Restore Purchases\" to unlock.",
 "個雪地關卡（ABS、鏡面冰、甩尾、黑冰橋、大雪…）":"snow levels (ABS, glare ice, slide recovery, black-ice bridge, heavy snow…)",
 "{0} 個雪地關卡（ABS、鏡面冰、甩尾、黑冰橋、大雪…）":"{0} snow levels (ABS, glare ice, slide recovery, black-ice bridge, heavy snow…)",
