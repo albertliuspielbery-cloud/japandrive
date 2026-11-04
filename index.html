@@ -3622,6 +3622,7 @@ function visTerrY(s,d){const r=clamp(Math.round(s),0,pts.length-1),p=pts[r],o=VI
   for(let c=0;c<o.cols;c++){const q=(r*o.cols+c)*3,vd=Math.abs((o.pos[q]-p.x)*ch-(o.pos[q+2]-p.z)*sh),vy=o.pos[q+1];if(vd>=ad)return c===0?vy:lerp(py,vy,(ad-pd)/Math.max(vd-pd,1e-3));pd=vd;py=vy;}return py;}
  return p.y+.3;}
 function visBuildRoadside(lv){VIS2.lights.length=0;VIS2.sites=0;VIS2.siteList=[];if(lv.pad||!pts.length)return;
+ VIS2.hqSites=[];const HQS=typeof hqOn==='function'&&hqOn()&&typeof v25Want==='function'&&v25Want(lv);   // [VIS] HQ：便利商店、加油站、販賣機改由 HQ 街景建（hqSites）
  const VB=new CM.Buf(),TP=[],TU=[],R=rng(lv.key.length*577+(lv.route&&lv.route.seed||0)),M=new THREE.Matrix4(),V3=new THREE.Vector3(),ZERO=new THREE.Matrix4().makeScale(0,0,0),clear=[];
  const C=CM.raw,CREAM=C(0xb9ad97),ROOF=C(0x3c4046),SNW=C(0xe8edf2),GRAY=C(0x7d848b),DK=C(0x23262a),RED=C(0xa8161e),NAVY=C(0x1b264b),LGRAY=C(0xa3a8ad),CONC=C(0x8f9294),WH=C(0xc4c8cc);
  const frame=(s,d,sd)=>{const p=posAt(s,d),h=p.h,X=new THREE.Vector3(Math.cos(h),0,-Math.sin(h)).multiplyScalar(sd),Z=new THREE.Vector3(Math.sin(h),0,Math.cos(h)).multiplyScalar(sd);
@@ -3635,17 +3636,17 @@ function visBuildRoadside(lv){VIS2.lights.length=0;VIS2.sites=0;VIS2.siteList=[]
  const light=(F,x,y,z,col,w)=>{V3.set(x,y,z).applyMatrix4(F);VIS2.lights.push({s:0,x:V3.x,y:V3.y,z:V3.z,col,w,shop:true});};
  const clr=(F,x,z,rad)=>{V3.set(x,0,z).applyMatrix4(F);clear.push([V3.x,V3.z,rad]);};
  const site={
-  konbini(s,sd){VIS2.siteList.push(['konbini',s,sd]);const F=frame(s,sd*10,sd);vbox(F,9,4.6,14,6.5,1.9,0,CREAM);vbox(F,9.4,.25,14.4,6.5,4.25,0,ROOF);vbox(F,9.2,.4,14.2,6.5,4.55,0,SNW);
+  konbini(s,sd){if(HQS){VIS2.siteList.push(['konbini',s,sd]);VIS2.hqSites.push(['konbini',s,sd]);return;}VIS2.siteList.push(['konbini',s,sd]);const F=frame(s,sd*10,sd);vbox(F,9,4.6,14,6.5,1.9,0,CREAM);vbox(F,9.4,.25,14.4,6.5,4.25,0,ROOF);vbox(F,9.2,.4,14.2,6.5,4.55,0,SNW);
    qFront(F,1.97,0,3.6,13.6,1.0,VIS_RG.kSign);qFront(F,1.96,-1,1.45,11,2.2,VIS_RG.kWin);vbox(F,.5,.12,4.6,1.7,2.85,3.6,ROOF);
    vcyl(F,.13,6.4,-3,3.2,-8.5,GRAY);vbox(F,.3,1.5,1.6,-3,6.1,-8.5,DK);qZ(F,-8.5-.16,-3,6.1,1.5,1.4,VIS_RG.kLogo,true);qZ(F,-8.5+.16,-3,6.1,1.5,1.4,VIS_RG.kLogo,false);qFront(F,-3.16,-8.5,6.1,1.5,1.4,VIS_RG.kLogo);
    vcyl(F,.22,1.1,1.2,.55,6.4,RED,10);vcyl(F,.24,.1,1.2,1.12,6.4,SNW,10);qFront(F,.97,6.4,.82,.3,.15,VIS_RG.post);
    for(const z of[-6.5,6.8])vcyl(F,.9,.5,-1.2,.1,z,SNW,7);
    site.vending(s,sd,F,1.7,8.6,3);light(F,-1.5,3.4,0,[.92,.97,1],1);clr(F,6,0,13);clr(F,-3,-8.5,3);},
-  vending(s,sd,F0,x0,z0,n){n=n||3;if(!F0)VIS2.siteList.push(['vending',s,sd]);const F=F0||frame(s,sd*7.2,sd);x0=x0??0;z0=z0??-(n-1)*.55;
+  vending(s,sd,F0,x0,z0,n){n=n||3;if(!F0&&HQS){VIS2.siteList.push(['vending',s,sd]);VIS2.hqSites.push(['vending',s,sd]);return;}if(!F0)VIS2.siteList.push(['vending',s,sd]);const F=F0||frame(s,sd*7.2,sd);x0=x0??0;z0=z0??-(n-1)*.55;
    for(let i=0;i<n;i++){const z=z0+i*1.1,k=(R()*3)|0;vbox(F,.8,1.85,1.04,x0+.4,.92,z,i%2?LGRAY:WH);qFront(F,x0-.005,z,.98,.94,1.78,VIS_RG.vend[k]);vbox(F,.9,.14,1.08,x0+.4,1.92,z,SNW);}
    if(!F0){vbox(F,1.4,.12,n*1.1+.6,x0+.5,2.35,z0+(n-1)*.55,ROOF);vbox(F,1.45,.18,n*1.1+.7,x0+.5,2.47,z0+(n-1)*.55,SNW);for(const z of[z0-.75,z0+(n-1)*1.1+.75])vcyl(F,.05,2.35,x0+1.0,1.17,z,GRAY,6);
     light(F,x0-1.2,1.6,z0+(n-1)*.55,[.85,.93,1],.6);clr(F,x0+.4,z0+(n-1)*.55,3.5);}},
-  gas(s,sd){VIS2.siteList.push(['gas',s,sd]);const F=frame(s,sd*9,sd);vbox(F,8,.5,12,7,4.6,0,NAVY);vbox(F,8.2,.32,12.2,7,5.0,0,SNW);qFront(F,2.98,0,4.6,12,.5,VIS_RG.gasBand);qZ(F,-6.02,7,4.6,8,.5,VIS_RG.gasBand,true);qZ(F,6.02,7,4.6,8,.5,VIS_RG.gasBand,false);
+  gas(s,sd){if(HQS){VIS2.siteList.push(['gas',s,sd]);VIS2.hqSites.push(['gas',s,sd]);return;}VIS2.siteList.push(['gas',s,sd]);const F=frame(s,sd*9,sd);vbox(F,8,.5,12,7,4.6,0,NAVY);vbox(F,8.2,.32,12.2,7,5.0,0,SNW);qFront(F,2.98,0,4.6,12,.5,VIS_RG.gasBand);qZ(F,-6.02,7,4.6,8,.5,VIS_RG.gasBand,true);qZ(F,6.02,7,4.6,8,.5,VIS_RG.gasBand,false);
    for(const x of[4.5,9.5])for(const z of[-3.8,3.8])vcyl(F,.17,4.4,x,2.2,z,LGRAY);
    for(const z of[-2.2,2.2]){vbox(F,1,.22,3.2,7,.11,z,CONC);vbox(F,.55,1.6,.7,7,.9,z-.7,WH);vbox(F,.55,1.6,.7,7,.9,z+.8,WH);vbox(F,.58,.18,.74,7,1.75,z-.7,NAVY);vbox(F,.58,.18,.74,7,1.75,z+.8,NAVY);}
    for(const x of[5.2,8.8])for(const z of[-3,3])quad(F,[[x-1,4.33,z-1.2],[x+1,4.33,z-1.2],[x+1,4.33,z+1.2],[x-1,4.33,z+1.2]],VIS_RG.light);
@@ -12021,6 +12022,421 @@ function v25Frame(){const k=TOD.key,night=k==='night'||k==='dusk',dawn=k==='dawn
  if(V25.hm){const on=(night||dawn)&&QL.lvl<3&&E>=1;V25.hm.visible=on;if(on){const u=V25.hm.material.uniforms;u.px.value=renderer.domElement.height*.5;u.fogD.value=scene.fog?scene.fog.density:.009;u.k.value=k==='night'?.45:k==='dusk'?.32:.2;}}}
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{v25Frame();}catch(e){}return r;};}
 window.__v25=V25;
+/* ===== [VIS] HQ 街景原型（「高畫質」開關，預設關）：房子造型多樣化、地區風格、便利商店／加油站／販賣機、路邊樹與庭院 =====
+   開關：hqOn()（window.HQ 優先，否則 settings.hq；兩者都沒設＝關）。關的時候這一段只包了幾個函式、一律直接呼叫原本的版本，畫面與效能和原本完全一樣。
+   開的時候（建關卡時判斷）：
+   ・房子：切妻／寄棟／片流れ／平屋根，L 形的平屋附屋、二樓陽台、玄關遮雨棚；アパート有外廊下和側邊鐵樓梯；市區有窄長三層住宅（一樓車庫或店面）。
+   ・地區：輕井澤＝林中散落的木造別墅（陡切妻、深出簷、木平台、石煙囪）；北海道＝方形雪國住宅（無落雪平頂、金屬外牆、高基礎、風除室、灯油桶）、鎮外防雪柵；
+     沖繩＝水泥平頂屋＋屋頂水塔、花ブロック屏風牆、牆角石碑（無字）；其他＝一般郊區住宅、市區窄長住宅。
+   ・院子：圍牆（水泥磚、竹籬、生垣、花ブロック）、門柱、停車位（輕自動車）、小庭院（庭木、灌木、盆栽、花圃）。
+   ・便利商店（虛構「まちかどストア」）、加油站（虛構「ユキノ石油」）、自動販賣機（含回收箱、雨棚）。
+   ・路邊樹（杉、櫻、椰子、福木依地區）、草叢、花圃：亂數散佈（不排成一列）。
+   效能：房子和院子全部併進 v25 的區塊網格（同一份圖集材質，不增加 draw call），樹用共用幾何的 InstancedMesh（每 200 m 每樹種一個，逐幀視錐＋距離剔除、遠處換低面數）。
+   圖集：v25 圖集沒用到的角落加畫 HQ 格子（只在 HQ 開時畫）。所有招牌都是虛構名稱，沒有真實品牌、標誌或品牌配色。 */
+function hqOn(){try{if(typeof window!=='undefined'&&window.HQ!=null)return!!window.HQ;return!!(settings&&settings.hq);}catch(e){return false;}}
+const HQ_={on:false,reg:'',trees:[],ims:[],stats:null,geo:{},mat:null,R:null};
+/* ---------- 圖集的 HQ 格子 ---------- */
+const HQ_CELL={hBlock:[512,704],cbWall:[640,704],bamboo:[768,704],hedge:[896,704],snowF:[512,832],logV:[640,832],mSid:[768,832],stone:[896,832],konGlass:[0,896],flower:[128,896],pump:[256,896],price:[384,896]};
+const HQ_UV={};for(const k in HQ_CELL){const[x,y]=HQ_CELL[k];HQ_UV[k]=v25UVr(x,y,128,128);}HQ_UV.konSign=v25UVr(512,960,256,64);HQ_UV.gasSign=v25UVr(768,960,256,64);for(const k in HQ_UV)if(!V25_UV[k])V25_UV[k]=HQ_UV[k];
+function hqTexCells(t){if(!t||t.hq)return;t.hq=1;const JP='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Noto Sans TC",sans-serif';
+ for(const[T,mode]of[[t.d,'d'],[t.e,'e']]){const cv=T.image;if(!cv||!cv.getContext)continue;const g=cv.getContext('2d'),k=cv.width/1024,D=mode==='d',R=rng(9090);g.setTransform(k,0,0,k,0,0);
+  const cell=(xy,w,h,f)=>{g.save();g.translate(xy[0],xy[1]);g.beginPath();g.rect(0,0,w,h);g.clip();g.clearRect(0,0,w,h);if(!D){g.fillStyle='#000';g.fillRect(0,0,w,h);}f();g.restore();};
+  const noise=(w,h,n,a)=>{for(let q=0;q<n;q++){g.fillStyle=R()<.5?'rgba(0,0,0,'+(a*R())+')':'rgba(255,255,255,'+(a*R())+')';g.fillRect(R()*w,R()*h,1+R()*2,1+R()*2);}};
+  const stain=(a)=>{const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(40,36,30,'+a+')');g.fillStyle=gr;g.fillRect(0,0,128,128);};
+  const txt=(s,x,y,sz,col,wt)=>{g.fillStyle=col;g.font=(wt||800)+' '+sz+'px '+JP;g.textAlign='center';g.textBaseline='middle';g.fillText(s,x,y);};
+  if(D){
+   // 花ブロック：每塊 32 px，中間挖出四瓣花（alpha 鏤空）
+   cell(HQ_CELL.hBlock,128,128,()=>{for(let y=0;y<128;y+=32)for(let x=0;x<128;x+=32){const v=222+R()*16|0;g.fillStyle='rgb('+v+','+(v-4)+','+(v-14)+')';g.fillRect(x+1,y+1,30,30);
+     g.globalCompositeOperation='destination-out';for(const[a,b]of[[9,9],[23,9],[9,23],[23,23]]){g.beginPath();g.arc(x+a,y+b,5.6,0,7);g.fill();}g.beginPath();g.moveTo(x+16,y+11);g.lineTo(x+21,y+16);g.lineTo(x+16,y+21);g.lineTo(x+11,y+16);g.closePath();g.fill();
+     g.globalCompositeOperation='source-over';g.fillStyle='rgba(0,0,0,.12)';g.fillRect(x+1,y+29,30,2);}noise(128,128,300,.08);});
+   // 水泥磚牆
+   cell(HQ_CELL.cbWall,128,128,()=>{g.fillStyle='#8f8d87';g.fillRect(0,0,128,128);for(let r=0;r<8;r++)for(let x=(r%2)*16-16;x<128;x+=32){const v=178+R()*20|0;g.fillStyle='rgb('+v+','+(v-2)+','+(v-8)+')';g.fillRect(x+1,r*16+1,30,14);}
+    noise(128,128,700,.1);stain(.35);for(let q=0;q<4;q++){g.fillStyle='rgba(60,70,50,'+(.08+R()*.1)+')';g.fillRect(R()*128,96+R()*20,10+R()*20,30);}});
+   // 竹垣
+   cell(HQ_CELL.bamboo,128,128,()=>{for(let x=0;x<128;x+=8){const gr=g.createLinearGradient(x,0,x+8,0);gr.addColorStop(0,'#8c7c4a');gr.addColorStop(.4,'#cdbd84');gr.addColorStop(1,'#7a6a3c');g.fillStyle=gr;g.fillRect(x,0,8,128);
+     g.fillStyle='rgba(60,50,30,.5)';for(let y=(x*7)%30;y<128;y+=30)g.fillRect(x,y,8,1.5);}g.fillStyle='#3a3226';g.fillRect(0,30,128,5);g.fillRect(0,92,128,5);g.fillStyle='#5a4a36';g.fillRect(0,0,128,4);stain(.25);});
+   // 生垣（上緣不規則，alpha）
+   cell(HQ_CELL.hedge,128,128,()=>{g.fillStyle='#2c4424';g.fillRect(0,14,128,114);for(let x=0;x<128;x+=6){g.beginPath();g.arc(x+3,14+R()*4,5+R()*3,0,7);g.fill();}
+    for(let q=0;q<900;q++){const l=22+R()*26|0,h=88+R()*30|0;g.fillStyle='hsl('+h+',38%,'+l+'%)';g.beginPath();g.ellipse(R()*128,12+R()*116,1.5+R()*2.2,1+R()*1.4,R()*3,0,7);g.fill();}
+    const gr=g.createLinearGradient(0,0,0,128);gr.addColorStop(0,'rgba(255,255,230,.12)');gr.addColorStop(1,'rgba(0,0,0,.3)');g.fillStyle=gr;g.globalCompositeOperation='source-atop';g.fillRect(0,0,128,128);g.globalCompositeOperation='source-over';});
+   // 防雪柵（橫板＋縫，alpha）
+   cell(HQ_CELL.snowF,128,128,()=>{for(let y=4;y<124;y+=20){g.fillStyle='#7e8488';g.fillRect(0,y,128,13);g.fillStyle='#a2a8ac';g.fillRect(0,y,128,2);g.fillStyle='#5a6064';g.fillRect(0,y+12,128,1);}
+    g.fillStyle='#5c6266';g.fillRect(0,0,6,128);g.fillRect(122,0,6,128);noise(128,128,300,.1);});
+   // 木造別墅外牆（直向板＋壓條）
+   cell(HQ_CELL.logV,128,128,()=>{g.fillStyle='#cdbfae';g.fillRect(0,0,128,128);for(let x=0;x<128;x+=16){const v=190+R()*30|0;g.fillStyle='rgb('+v+','+(v-12)+','+(v-28)+')';g.fillRect(x,0,16,128);
+     g.fillStyle='rgba(0,0,0,.08)';for(let q=0;q<5;q++)g.fillRect(x+R()*14,R()*128,1,20+R()*40);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(x+13,0,3,128);g.fillStyle='rgba(255,255,255,.18)';g.fillRect(x+12,0,1,128);}stain(.3);});
+   // 金屬直向浪板（北海道）
+   cell(HQ_CELL.mSid,128,128,()=>{g.fillStyle='#e6e6e2';g.fillRect(0,0,128,128);for(let x=0;x<128;x+=10){g.fillStyle='#f8f8f6';g.fillRect(x,0,2,128);g.fillStyle='#bdbdb8';g.fillRect(x+6,0,2,128);}noise(128,128,400,.05);stain(.18);});
+   // 石材
+   cell(HQ_CELL.stone,128,128,()=>{g.fillStyle='#5a5852';g.fillRect(0,0,128,128);for(let y=0;y<128;y+=18)for(let x=-(y%36?12:0);x<128;){const w=18+R()*20,v=120+R()*50|0;g.fillStyle='rgb('+v+','+(v-3)+','+(v-10)+')';
+     g.beginPath();g.moveTo(x+2,y+2+R()*2);g.lineTo(x+w-2,y+1+R()*3);g.lineTo(x+w-1,y+16-R()*2);g.lineTo(x+1,y+16);g.closePath();g.fill();x+=w;}noise(128,128,600,.12);});
+   // 便利商店的玻璃（亮的店內、貨架、海報）
+   cell(HQ_CELL.konGlass,128,128,()=>{const R2=rng(4242);g.fillStyle='#f3f4ef';g.fillRect(0,0,128,128);g.fillStyle='#fffef6';for(let x=8;x<128;x+=30)g.fillRect(x,8,22,4);
+    g.filter='blur(1px)';for(let row=0;row<3;row++){const y=34+row*26;g.fillStyle='#b8bcc0';g.fillRect(4,y+18,120,3);for(let x=4;x<124;x+=3+R2()*4){const h=7+R2()*9;g.fillStyle='hsl('+(R2()*360|0)+','+(35+R2()*35|0)+'%,'+(45+R2()*25|0)+'%)';g.fillRect(x,y+18-h,2.5+R2()*3,h);}}g.filter='none';
+    g.fillStyle='rgba(255,255,255,.25)';g.beginPath();g.moveTo(30,0);g.lineTo(52,0);g.lineTo(24,128);g.lineTo(2,128);g.closePath();g.fill();
+    for(const[x,c]of[[10,'#e8c440'],[34,'#d8584a'],[96,'#4a8ac8']]){g.fillStyle=c;g.fillRect(x,96,18,24);g.fillStyle='rgba(255,255,255,.7)';g.fillRect(x+3,100,12,3);}
+    g.fillStyle='#9aa0a6';g.fillRect(0,0,128,4);g.fillRect(0,124,128,4);g.fillRect(0,0,3,128);g.fillRect(125,0,3,128);g.fillRect(62,0,4,128);});
+   // 花圃（alpha）
+   cell(HQ_CELL.flower,128,128,()=>{for(let q=0;q<500;q++){const x=R()*128,y=50+R()*78;g.fillStyle='hsl('+(85+R()*40|0)+',40%,'+(20+R()*22|0)+'%)';g.beginPath();g.ellipse(x,y,2+R()*3,3+R()*5,R()*3,0,7);g.fill();}
+    const cols=['#e04a5a','#f08aa8','#f4d24a','#f6f2ea','#a06ad0','#f08a3a'];for(let q=0;q<170;q++){const x=4+R()*120,y=46+R()*60;g.fillStyle=cols[R()*cols.length|0];g.beginPath();g.arc(x,y,2+R()*2.4,0,7);g.fill();g.fillStyle='rgba(255,240,180,.8)';g.fillRect(x-.5,y-.5,1,1);}});
+   // 加油機
+   cell(HQ_CELL.pump,128,128,()=>{g.fillStyle='#eceeee';g.fillRect(0,0,128,128);g.fillStyle='#22305e';g.fillRect(0,0,128,22);g.fillStyle='#b7d433';g.fillRect(0,22,128,6);
+    g.fillStyle='#1a1c1e';g.fillRect(20,36,88,28);g.fillStyle='#ffb02e';g.font='700 15px monospace';g.textAlign='center';g.fillText('00.00',64,55);g.fillStyle='#c9ccd0';g.fillRect(14,72,100,40);
+    for(const[x,c]of[[24,'#d8402a'],[56,'#e8c020'],[88,'#2a7a3a']]){g.fillStyle=c;g.fillRect(x,76,18,10);g.fillStyle='#2a2c2e';g.fillRect(x+4,88,10,20);}noise(128,128,200,.06);});
+   // 價格看板
+   cell(HQ_CELL.price,128,128,()=>{g.fillStyle='#22305e';g.fillRect(0,0,128,128);g.fillStyle='#b7d433';g.fillRect(0,0,128,18);txt('ユキノ',64,10,13,'#22305e');
+    [['レギュラー','168'],['ハイオク','179'],['軽油','151']].forEach(([n,p],i)=>{const y=32+i*33;txt(n,64,y,11,'#fff',700);g.fillStyle='#0b0d10';g.fillRect(14,y+7,100,19);txt(p,64,y+17,17,'#ffb02e',800);});});
+   // 招牌（虛構名稱）
+   cell([512,960],256,64,()=>{g.fillStyle='#f6f4ee';g.fillRect(0,0,256,64);g.fillStyle='#7a2a3a';g.fillRect(0,0,256,46);g.fillStyle='#d8a848';g.fillRect(0,46,256,6);g.fillStyle='#7a2a3a';g.fillRect(0,52,256,12);
+    txt('まちかどストア',128,24,30,'#fbf6e8');});
+   cell([768,960],256,64,()=>{g.fillStyle='#22305e';g.fillRect(0,0,256,64);g.fillStyle='#b7d433';g.fillRect(0,48,256,16);txt('ユキノ石油',128,25,30,'#fff');});}
+  else{ // 夜間發光：店內玻璃、招牌、價格數字
+   cell(HQ_CELL.konGlass,128,128,()=>{g.fillStyle='#e8ebe2';g.fillRect(4,4,120,120);});
+   cell(HQ_CELL.price,128,128,()=>{g.fillStyle='#b8d040';g.fillRect(0,0,128,18);for(let i=0;i<3;i++){g.fillStyle='#ffb02e';g.fillRect(40,39+i*33,48,19);}});
+   cell(HQ_CELL.pump,128,128,()=>{g.fillStyle='#ffb02e';g.fillRect(34,40,60,20);});
+   cell([512,960],256,64,()=>{g.fillStyle='#c86a7a';g.fillRect(0,0,256,46);txt('まちかどストア',128,24,30,'#fff8e8');});
+   cell([768,960],256,64,()=>{g.fillStyle='#4a5a9e';g.fillRect(0,0,256,48);g.fillStyle='#c8e040';g.fillRect(0,48,256,16);txt('ユキノ石油',128,25,30,'#fff');});}
+  T.needsUpdate=true;}}
+{const _t=v25Tex;v25Tex=function(){const t=_t.apply(this,arguments);try{if(hqOn())hqTexCells(t);}catch(e){console.warn('[HQ] tex',e);}return t;};}
+/* ---------- 小工具 ---------- */
+const hqc=h=>v25c(h);
+const hqPick=(R,a)=>a[R()*a.length|0];
+// 子座標：平移＋繞 y 轉（不鏡像）
+function hqSub(C,dx,dz,yaw,dy){const c=Math.cos(yaw||0),s=Math.sin(yaw||0),T0=C.T,y=dy||0;return Object.assign({},C,{T:a=>T0([dx+a[0]*c+a[2]*s,a[1]+y,dz-a[0]*s+a[2]*c])});}
+function hqBuf(C,p){if(!V25.ch||C.s==null)return{T:C.TB,L:C.L9};const ch=v25Chunk(C.s),q=Math.max(C.prio||0,p);return{T:ch.T[q],L:ch.L[q]};}
+// 有厚度的貼圖牆段（沿任意方向），長度方向每 seg 公尺重複一次貼圖
+function hqSlab(C,B,ax,az,bx,bz,y0,y1,cell,tint,seg,th,top){const L=Math.hypot(bx-ax,bz-az);if(L<.05)return;const ux=(bx-ax)/L,uz=(bz-az)/L,nx=-uz*th/2,nz=ux*th/2,n=Math.max(1,Math.round(L/(seg||1.6))),u=HQ_UV[cell]||V25_UV[cell];
+ const kb=v25k(tint,.8);for(let i=0;i<n;i++){const t0=i/n*L,t1=(i+1)/n*L,p0=[ax+ux*t0,az+uz*t0],p1=[ax+ux*t1,az+uz*t1];
+  for(const sg of[1,-1]){const ox=nx*sg,oz=nz*sg;v25Q(C,B,[p0[0]+ox,y0,p0[1]+oz],[p1[0]+ox,y0,p1[1]+oz],[p1[0]+ox,y1,p1[1]+oz],[p0[0]+ox,y1,p0[1]+oz],u,kb,tint,[(ax+bx)/2,(y0+y1)/2,(az+bz)/2]);}}
+ const tc=top||tint;v25Q(C,B,[ax+nx,y1,az+nz],[bx+nx,y1,bz+nz],[bx-nx,y1,bz-nz],[ax-nx,y1,az-nz],V25_UV.white,tc,tc,[(ax+bx)/2,y0,(az+bz)/2]);
+ for(const[px,pz]of[[ax,az],[bx,bz]])v25Q(C,B,[px+nx,y0,pz+nz],[px-nx,y0,pz-nz],[px-nx,y1,pz-nz],[px+nx,y1,pz+nz],u,kb,tint,[(ax+bx)/2,(y0+y1)/2,(az+bz)/2]);}
+function hqGround(C,B,x0,z0,x1,z1,col,y){v21sFlat(C,B,x0,z0,x1,z1,y||.05,col);}
+/* ---------- 植物（併進區塊網格） ---------- */
+const HQ_ICO0=(()=>{const g=new THREE.IcosahedronGeometry(1,0),p=g.attributes.position,o=[];for(let i=0;i<p.count;i++)o.push([p.getX(i),p.getY(i),p.getZ(i)]);g.dispose();return o;})();
+// low-poly blob (20 triangles): shrubs, pots, snow mounds
+function hqBlob(C,B,x,y,z,rx,ry,rz,col,sd){const T=C.T,o=T([x,y,z]);for(let i=0;i<HQ_ICO0.length;i+=3){const P=[0,1,2].map(j=>{const v=HQ_ICO0[i+j],n=1+.12*Math.sin(v[0]*5.3+sd)*Math.cos(v[2]*4.1+v[1]*3.2+sd);return T([x+v[0]*rx*n,y+v[1]*ry*n,z+v[2]*rz*n]);});
+ const vy=(HQ_ICO0[i][1]+HQ_ICO0[i+1][1]+HQ_ICO0[i+2][1])/3,k=.74+.34*vy;v21sTri(B,P[0],P[1],P[2],[col[0]*k,col[1]*k,col[2]*k],o);}}
+function hqShrub(C,B,x,z,s,col,R){hqBlob(C,B,x,.42*s,z,.75*s,.55*s,.7*s,col,R()*9);hqBlob(C,B,x+.2*s,.5*s,z-.1*s,.55*s,.45*s,.55*s,v25k(col,1.12),R()*9);}
+function hqNiwaki(C,B,x,z,R,k){k=k||1;v21sCyl(C,B,x,z,-.2,1.3*k,.09,.06,5,hqc('#5a4636'));const g=hqPick(R,['#2f5a2c','#3a6332','#2a4e2a']),c=v25c(g);
+ for(const[dx,y,r]of[[0,1.5,.8],[.45,2.1,.55],[-.35,2.5,.5]])f24Blob(C,B,x+dx*k,y*k,z+(R()-.5)*.4,r*k*1.15,r*k*.55,r*k,c,R()*9);}
+function hqPots(C,B,x,z,n,R){for(let i=0;i<n;i++){const xx=x+i*.38,h=.22+R()*.12;v21sCyl(C,B,xx,z,0,h,.12,.15,6,hqc(hqPick(R,['#a8603a','#8a5a3e','#6a6c70','#c8b8a0'])));hqBlob(C,B,xx,h+.12,z,.16,.14,.16,v25c(hqPick(R,['#4a7a3a','#3a6a32','#c84a5a','#5a8a3a'])),R()*9);}}
+function hqFlowerBed(C,B,x0,x1,z,dep,R){const u=HQ_UV.flower,uT=[u[0],u[1],u[2],u[1]+(u[3]-u[1])*.5];v25Box(C,B,x0,-.1,z-dep/2,x1,.16,z+dep/2,v25c('#b0a696'),v25c('#4a3c2e'));
+ const n=Math.max(1,Math.round((x1-x0)/1.0));for(let i=0;i<n;i++){const a=x0+(x1-x0)*i/n,b=x0+(x1-x0)*(i+1)/n;
+  v25Q(C,B,[a,.14,z+dep/2-.04],[b,.14,z+dep/2-.04],[b,.42,z],[a,.42,z],uT,V25_W,V25_W,[(a+b)/2,0,z]);v25Q(C,B,[b,.14,z-dep/2+.04],[a,.14,z-dep/2+.04],[a,.42,z],[b,.42,z],uT,V25_W,V25_W,[(a+b)/2,0,z]);}}
+function hqGrass(C,B,x,z,R){const u=HQ_UV.flower,w=v25c(hqPick(R,['#7a9a5a','#8aa860','#6a8a4a'])),s=.5+R()*.5,a=R()*3;for(let k=0;k<2;k++){const c=Math.cos(a+k*1.57)*s,d=Math.sin(a+k*1.57)*s;
+  v25Q(C,B,[x-c,0,z-d],[x+c,0,z+d],[x+c,.5*s+.2,z+d],[x-c,.5*s+.2,z-d],[u[0],u[1],u[2],u[1]+(u[3]-u[1])*.55],w,w,null);}}
+/* ---------- 車（停車位用；不進物理） ---------- */
+function hqCar(C,B,x,z,yaw,R,kind){const C2=hqSub(C,x,z,yaw),k=kind||(R()<.6?'kei':'cmp'),col=v25c(hqPick(R,k==='kei'?['#f2f0ea','#e8dcc4','#bcd6cc','#c8ccd0','#2a2c30','#d8c0b4','#9ab0c8']:['#f2f2f0','#c8ccd0','#2a2c30','#6a1e24','#3a4a5e','#8a9096'])),dk=v25c('#202428'),gl=v25c('#2a3440'),
+  L0=k==='kei'?1.7:2.2,W=k==='kei'?.74:.86,H=k==='kei'?1.72:1.48,cf=k==='kei'?1.05:.75,cr=k==='kei'?-1.62:-1.85,T=C2.T,O=T([0,1.1,0]),q=(a,b,c,d,cl)=>v21sQuad(B,T(a),T(b),T(c),T(d),cl,O);
+ v21sBox(C2,B,-L0,.3,-W,L0,.92,W,col,col);
+ q([cr,.92,W-.06],[cf,.92,W-.06],[cf-.18,H,W-.1],[cr+.05,H,W-.1],col);q([cf,.92,-W+.06],[cr,.92,-W+.06],[cr+.05,H,-W+.1],[cf-.18,H,-W+.1],col);
+ q([cr+.05,H,W-.1],[cf-.18,H,W-.1],[cf-.18,H,-W+.1],[cr+.05,H,-W+.1],col);
+ q([cf,.92,-W+.06],[cf,.92,W-.06],[cf-.18,H,W-.1],[cf-.18,H,-W+.1],gl);q([cr,.92,W-.06],[cr,.92,-W+.06],[cr+.05,H,-W+.1],[cr+.05,H,W-.1],gl);
+ for(const sz of[1,-1]){const zz=sz*(W-.05);v21sQuad(B,T([cr+.15,1.0,zz+sz*.012]),T([cf-.12,1.0,zz+sz*.012]),T([cf-.26,H-.1,zz+sz*.006]),T([cr+.18,H-.1,zz+sz*.006]),gl,T([0,1.1,zz-sz]));}
+ for(const wx of[-L0+.55,L0-.6])for(const sz of[1,-1])v21sBox(C2,B,wx-.3,0,sz*W-.11,wx+.3,.58,sz*W+.11,dk);
+ for(const sz of[1,-1]){v21sBox(C2,B,L0-.02,.7,sz*(W-.32)-.13,L0+.03,.84,sz*(W-.32)+.13,v25c('#f2f0e0'));v21sBox(C2,B,-L0-.03,.68,sz*(W-.2)-.1,-L0+.02,.86,sz*(W-.2)+.1,v25c('#b02a2a'));}
+ v21sBox(C2,B,L0-.02,.3,-W+.05,L0+.06,.48,W-.05,v25c('#3a3c40'));v21sBox(C2,B,-L0-.06,.3,-W+.05,-L0+.02,.48,W-.05,v25c('#3a3c40'));}
+/* ---------- 圍牆／院子 ---------- */
+function hqFence(C,B,ax,az,bx,bz,style,o){o=o||{};const snow=o.snow,tw=o.tint;
+ if(style==='cb'){hqSlab(C,B,ax,az,bx,bz,-.4,1.15,'cbWall',tw||v25c('#d8d6d0'),1.5,.15);hqSlab(C,B,ax,az,bx,bz,1.15,1.25,'white',v25c('#8a8884'),9,.2);}
+ else if(style==='cbH'){hqSlab(C,B,ax,az,bx,bz,-.4,.6,'cbWall',tw||v25c('#d8d6d0'),1.5,.15);hqSlab(C,B,ax,az,bx,bz,.6,1.55,'hedge',V25_W,1.4,.55,v25c('#3a5a2e'));}
+ else if(style==='hedge')hqSlab(C,B,ax,az,bx,bz,-.2,1.35,'hedge',V25_W,1.4,.7,v25c('#3e5e30'));
+ else if(style==='bamboo'){hqSlab(C,B,ax,az,bx,bz,-.1,1.7,'bamboo',V25_W,1.6,.06);const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(L/1.8));
+  for(let i=0;i<=n;i++){const t=i/n,x=ax+(bx-ax)*t,z=az+(bz-az)*t;v25Box(C,B,x-.05,-.2,z-.05,x+.05,1.8,z+.05,v25c('#4a3a28'));}}
+ else if(style==='hana'){hqSlab(C,B,ax,az,bx,bz,-.4,.55,'cbWall',tw||v25c('#e2ded6'),1.5,.15);hqSlab(C,B,ax,az,bx,bz,.55,1.35,'hBlock',tw||v25c('#f2ece0'),.8,.12);hqSlab(C,B,ax,az,bx,bz,1.35,1.45,'white',v25c('#d8d2c6'),9,.2);}
+ else if(style==='rail'){const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(L/2.2)),wd=v25c('#6a5038');for(let i=0;i<=n;i++){const t=i/n;v25Box(C,B,ax+(bx-ax)*t-.06,-.2,az+(bz-az)*t-.06,ax+(bx-ax)*t+.06,.95,az+(bz-az)*t+.06,wd);}
+  for(const y of[.45,.85])hqSlab(C,B,ax,az,bx,bz,y,y+.09,'white',wd,9,.06);}
+ else if(style==='snowf'){const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.round(L/3));hqSlab(C,B,ax,az,bx,bz,.5,3.3,'snowF',V25_W,3,.04);
+  for(let i=0;i<=n;i++){const t=i/n;v25Box(C,B,ax+(bx-ax)*t-.07,-.3,az+(bz-az)*t-.07,ax+(bx-ax)*t+.07,3.4,az+(bz-az)*t+.07,v25c('#5c6266'));}}
+ if(snow&&style!=='snowf'&&style!=='rail'){const y=style==='cbH'?1.55:style==='bamboo'?1.7:style==='hedge'?1.35:style==='hana'?1.45:1.25;hqSlab(C,B,ax,az,bx,bz,y,y+.14,'snow',V25_W,3,.26);}}
+// 前院：邊界牆（留門與車道缺口）、門柱、地面、植物、車
+function hqLot(C,R,o){const B=C.TB,Bq=hqBuf(C,1),B2=hqBuf(C,2),hw=o.w/2,hd=o.dp/2,far=o.yard>14&&!o.open,yd=far?3:o.open?Math.max(3,o.yard-.4):Math.min(o.yard,7.5),lite=far;if(yd<.9)return;if(C.s!=null)V25.dbg.push(['lot',Math.round(C.s),Math.round(o.yard*10)/10,o.style||'']);   // 圍牆離房子最多 7.5 m；後排（離路很遠）只做 3 m 的小前院
+ const zb=hd+yd-.25,lw=o.lotW||o.w+1.6,xL=-lw/2,xR=lw/2,gate=o.gateX!=null?o.gateX:(R()<.5?-hw+1.2:hw-1.2),st=o.style,snow=o.snow;
+ const carOK=yd>=5.3&&o.car!==false,dW=3.1,dx=carOK?(gate<0?Math.min(xR-dW/2-.2,hw-dW/2):Math.max(xL+dW/2+.2,-hw+dW/2)):null;
+ // ground: gravel / concrete / packed snow
+ const gcol=snow?v25c('#dfe5ea'):v25c(hqPick(R,o.reg==='oki'?['#d8d2c2','#cfc9b8']:['#a8a296','#9c968a','#b0aa9c']));hqGround(C,Bq.L,xL,hd,xR,zb,gcol,.04);
+ if(carOK&&!snow)hqGround(C,Bq.L,dx-dW/2,hd,dx+dW/2,zb+.25,v25c('#b8b6b0'),.07);
+ if(!snow&&!lite){const px=gate;for(let z=hd+.5;z<zb-.2;z+=.75)v21sBox(C,B2.L,px-.36,-.1,z-.22,px+.36,.09,z+.22,v25c(hqPick(R,['#8a8680','#9a948c','#7e7a74'])));}
+ // boundary
+ if(st&&st!=='none'){const gaps=[[gate-.6,gate+.6]];if(carOK)gaps.push([dx-dW/2,dx+dW/2]);gaps.sort((a,b)=>a[0]-b[0]);let x=xL;
+  for(const[a,b]of gaps){if(a-x>.3)hqFence(C,Bq.T,x,zb,a,zb,st,{snow,tint:o.wallTint});x=Math.max(x,b);}if(xR-x>.3)hqFence(C,Bq.T,x,zb,xR,zb,st,{snow,tint:o.wallTint});
+  if(o.sides!==false&&st!=='rail')for(const sx of[xL,xR])hqFence(C,Bq.T,sx,zb,sx,hd-.2,st==='hana'?'hana':st==='bamboo'?'bamboo':st==='hedge'?'hedge':'cb',{snow,tint:o.wallTint});
+  // gate posts with name plate / intercom / post box
+  if(st!=='rail'&&st!=='hedge'){const pc=st==='hana'?v25c('#e8e2d6'):v25c(hqPick(R,['#c9c4ba','#8a8680','#b8a890','#5a5650']));for(const sx of[-.62,.62]){v25Box(C,B,gate+sx-.14,-.3,zb-.16,gate+sx+.14,1.35,zb+.16,pc,v25k(pc,.9));if(snow)v25Box(C,B,gate+sx-.16,1.35,zb-.18,gate+sx+.16,1.48,zb+.18,v25c('#eef2f6'));}
+   v25Box(C,B,gate+.5,.95,zb+.16,gate+.74,1.15,zb+.19,v25c('#e8e4da'));v25Box(C,B,gate-.76,.7,zb+.16,gate-.5,1.02,zb+.26,v25c(hqPick(R,['#3a3c40','#8a6a4a','#c8c4bc'])));
+   if(o.reg==='oki'&&R()<.8)for(const sx of[-.62,.62])hqBlob(C,B2.L,gate+sx,1.5,zb,.13,.16,.13,v25c('#b8603a'),R()*9);}}
+ // garden
+ if(lite){if(!snow&&R()<.6)hqNiwaki(C,Bq.L,(R()<.5?-1:1)*(hw-1.0),hd+1.4,R,.8);return;}
+ if(!snow){const side=gate<0?1:-1,gx=carOK?(dx<0?xR-1.1:xL+1.1):side*(hw-1.0),gz=Math.min(zb-.9,hd+yd*.55);
+  if(o.reg==='oki'){hqShrub(C,Bq.L,gx,gz,1.4,v25c('#2e6a2e'),R);if(R()<.7)hqFlowerBed(C,B2.T,gx-1.0,gx+1.0,zb-.55,.5,R);}
+  else if(R()<.75)hqNiwaki(C,Bq.L,gx,gz,R,.85+R()*.3);else hqShrub(C,Bq.L,gx,gz,1.2,v25c('#3a6232'),R);
+  for(let i=0,n=1+(R()*2|0);i<n;i++){const x=xL+.6+R()*(lw-1.2);if(carOK&&Math.abs(x-dx)<dW/2+.3)continue;if(Math.abs(x-gate)<.9)continue;hqShrub(C,B2.L,x,zb-.55,.7+R()*.4,v25c(hqPick(R,['#3e6a34','#4a7a3a','#56803e','#2f5a2c'])),R);}
+  if(R()<.7)hqPots(C,B2.L,gate+(gate<0?.6:-1.4),hd+.45,1+(R()*3|0),R);
+  if(R()<.45&&st!=='hedge'){const a=gate<0?gate+.8:xL+.4,b=gate<0?(carOK?dx-dW/2-.2:xR-.4):gate-.8;if(b-a>1.2)hqFlowerBed(C,B2.T,a,b,zb-.45,.45,R);}}
+ else{for(const sx of[-1,1])if(R()<.6)hqBlob(C,B2.L,sx*(hw-.8),.2,zb-.8,1.0,.55,.8,v25c('#eef2f6'),R()*9);}
+ if(carOK&&R()<(o.carP!=null?o.carP:.85))hqCar(C,Bq.L,dx,hd+yd*.5,Math.PI/2*(R()<.5?1:-1),R);}
+/* ---------- 房子本體 ---------- */
+const HQ_ROOF_T=['#3b3f45','#43474e','#4e4640','#363c46','#5a524a','#2f3338'];
+const HQ_WALL_T=['#ece8de','#e4dfd4','#d9d3c6','#cfc8ba','#bdb6a8','#a8a294','#8e877a','#9aa3aa','#c8ccce','#e8e2d2','#6a6660','#4a4c50'];
+// 一般郊區住宅：主屋 2F＋（L 形）平屋附屋、陽台、玄關雨棚
+function hqSuburb(C,R,w,dp,fl,o){o=o||{};const B=C.TB,hw=w/2,hd=dp/2,fam=o.fam||hqPick(R,['wSid','wSid','wSid','wPla','wTile']),tint=o.tint||v25c(hqPick(R,HQ_WALL_T.slice(0,10))),rt=v25c(hqPick(R,HQ_ROOF_T)),r=R();
+ const roof=o.roof||(r<.45?'gable':r<.8?'hip':'shed'),aw=w>=7.5&&R()<.65?2.8+R()*1.4:0,asd=R()<.5?-1:1;
+ const mw=aw?w-aw*.6:w,mx=aw?-asd*aw*.3:0;
+ const res=v25Bldg(hqSub(C,mx,0,0),R,{w:mw,dp,fl:Math.max(1,fl),fam,tint,balcony:fl>=2&&R()<.65,ground:R()<.18?'garage':'house',roof,roofTint:rt,roofCell:'rKawa',snow:o.snow});
+ if(aw){const adp=dp*(.55+R()*.15),C2=hqSub(C,mx+asd*(mw/2+aw/2-.05),-hd+adp/2+.2,0);v25Bldg(C2,R,{w:aw,dp:adp,fl:1,fam,tint:v25k(tint,.97),ground:'none',roof:R()<.6?'hip':'shed',roofTint:rt,detail:false,snow:o.snow});
+  v25Win(C2,B,0,.95,Math.min(1.7,aw-.6),1.2,adp/2+.02,R()<.4?'win0L':'win0');}
+ return res;}
+// アパート：外廊下＋鐵樓梯
+function hqApart(C,R,w,dp,fl,o){o=o||{};const B=C.TB,hw=w/2,hd=dp/2,fh=2.8,tint=v25c(hqPick(R,['#e2ded5','#d7cfc2','#c9d0d6','#e8e2d6','#d5c8b8','#b7c1c4'])),fam=hqPick(R,['wSid','wTile','wSid']),ht=fh*2+.35,O=[0,ht/2,0];
+ fl=2;v25Box(C,B,-hw-.03,-1.6,-hd-.03,hw+.03,.35,hd+.03,v25c('#8e8c86'));for(const[a,b,c,d]of[[-hw,hd,hw,hd],[hw,-hd,-hw,-hd],[-hw,-hd,-hw,hd],[hw,hd,hw,-hd]])v25Wall(C,B,a,b,c,d,.35,ht,fam,tint,fh,O);
+ const nu=Math.max(2,Math.round(w/3.6)),uw=w/nu,cz=hd+1.25,stl=v25c(hqPick(R,['#e8e4d8','#5a6068','#8a7a68','#c8ccd0'])),lit=()=>R()<.35;
+ for(let f=0;f<2;f++){const y=.35+f*fh;for(let i=0;i<nu;i++){const x=-hw+(i+.5)*uw;v25Win(C,B,x-uw*.22,y+.02,.85,2.0,hd+.02,lit()?'doorL':'door',false);v25Win(C,B,x+uw*.2,y+1.05,.95,.75,hd+.02,lit()?'win2L':'win2');
+   v25Box(C,B,x-uw*.22+.5,y+1.2,hd,x-uw*.22+.72,y+1.55,hd+.12,v25c('#c9cbc8'));}}
+ // corridor slab, parapet, posts, ceiling
+ const y2=.35+fh;v25Box(C,B,-hw-.2,y2-.22,hd,hw+1.4,y2,cz,v25c('#a8a6a0'),v25c('#bdbab4'));v25Box(C,B,-hw-.2,y2,cz-.08,hw+1.4,y2+1.05,cz,stl);
+ v25Q(C,B,[-hw-.2,y2+1.0,cz+.01],[hw+1.4,y2+1.0,cz+.01],[hw+1.4,y2+1.12,cz+.01],[-hw-.2,y2+1.12,cz+.01],V25_UV.white,v25k(stl,.8),v25k(stl,.8),null);
+ for(const x of[-hw-.1,hw+1.3,0])v25Box(C,B,x-.08,0,cz-.16,x+.08,y2-.2,cz,stl);
+ // roof: low hip or parapet
+ if(R()<.55)v25Hip(C,B,-hw,hw,-hd,hd,ht,1.2,.5,'rMetal',v25c(hqPick(R,['#5a6068','#6a5a4e','#4a5a6a'])),{snow:o.snow});else v25Box(C,B,-hw-.05,ht,-hd-.05,hw+.05,ht+.5,hd+.05,v25k(tint,.9),o.snow?v25c('#eef2f6'):v25c('#9a9894'));
+ // outside steel stair along the side wall (x = hw+.15..hw+1.2), from the corridor end down toward the back
+ const x0=hw+.2,x1=hw+1.25,n=14,zt=hd+.2,zg=hd-4.2;for(let i=0;i<n;i++){const t=i/n,z=zt+(zg-zt)*t,y=y2-(y2)*t;v25Box(C,B,x0,y-.06,z-.32,x1,y,z,v25k(stl,.85));}
+ for(const xe of[x1+.02,x0-.02])v25Q(C,B,[xe,y2-.35,zt],[xe,-.1,zg-.3],[xe,.25,zg-.3],[xe,y2+.05,zt],V25_UV.white,v25k(stl,.7),stl,[hw,1,hd]);
+ v25Q(C,B,[x1+.03,y2+.85,zt],[x1+.03,.85,zg-.3],[x1+.03,.95,zg-.3],[x1+.03,y2+.95,zt],V25_UV.white,stl,stl,[hw,1,hd]);v25Box(C,B,x0,y2-.22,zt,x1+.2,y2,cz,v25c('#a8a6a0'));
+ v25Box(C,B,x1-.05,0,zg-.4,x1+.12,y2+.95,zg-.25,stl);
+ // mailboxes, bikes
+ const Bq=hqBuf(C,2);v25Box(C,Bq.T,-hw+.3,.6,hd+.05,-hw+1.5,1.3,hd+.35,v25c('#b8bcc0'));if(!o.snow&&typeof f24Scooter==='function'){for(let i=0;i<2+(R()*2|0);i++)f24Scooter({...C,L:Bq.L},R,-hw+2.2+i*.7,hd+2.0,Math.PI/2+(R()-.5)*.3);}
+ return{ht,tint};}
+// 市區窄長住宅：寬 5–6.5 m、三層、片流れ或平頂，一樓車庫＋玄關或店面
+function hqNarrow(C,R,w,dp,o){o=o||{};const shop=o.shop||R()<.22,r=v25Bldg(C,R,{w,dp,fl:3,fh:2.75,fam:hqPick(R,['wSid','wSid','wPla','wTile']),tint:v25c(hqPick(R,['#ece8de','#d9d3c6','#bdb6a8','#6a6660','#4a4c50','#8e877a','#c8ccce','#e4dfd4'])),
+  ground:shop?'shop':'garage',roof:R()<.6?'shed':'flat',roofTint:v25c(hqPick(R,['#3b3f45','#5a6068','#2f3338'])),balcony:R()<.7,snow:o.snow,litP:.35});
+ if(shop&&!o.snow){const hd=dp/2;v25Awn(C,-w/2+.2,w/2-.2,3.2,hd+.06,.9,hqPick(R,['awnA','awnB','awnC']));const ci=V25_SHOPH[R()*V25_SHOPH.length|0];v25Sign(C,-1.3,3.3,1.3,3.85,hd+.1,'H',ci);}
+ return r;}
+// 輕井澤：木造別墅（陡切妻、深出簷、山牆朝路、木平台、石煙囪、高基礎）
+function hqVilla(C,R,o){o=o||{};const B=C.TB,w=o.w||8+R()*3,dp=o.dp||8+R()*2.5,hw=w/2,hd=dp/2,fb=.9,fh=2.7,ht=fb+fh+.2,rh=dp*.48,snow=o.snow;
+ const tint=v25c(hqPick(R,['#8a6a4a','#6e5640','#9a8268','#5e5a4e','#e2ddd0','#7a6450','#a8977e'])),rt=v25c(hqPick(R,['#3e5a4a','#5a4436','#33373c','#6a3a32','#3a4a5a'])),O=[0,ht/2,0];
+ v25Box(C,B,-hw-.05,-1.4,-hd-.05,hw+.05,fb,hd+.05,v25c('#7a7670'));hqSlab(C,B,-hw-.06,hd+.06,hw+.06,hd+.06,-.4,fb,'stone',v25c('#c8c4bc'),1.6,.02);
+ for(const[a,b,c,d]of[[-hw,hd,hw,hd],[hw,-hd,-hw,-hd],[-hw,-hd,-hw,hd],[hw,hd,hw,-hd]])v25Wall(C,B,a,b,c,d,fb,ht,'logV',tint,fh,O);
+ // roof: ridge along z → gable faces the road
+ const Cr=hqSub(C,0,0,Math.PI/2);v25Gable(Cr,B,-hd,hd,-hw,hw,ht,rh,.9,'rMetal',rt,{snow,wallCell:'logV',wallTint:tint,fascia:v25c('#3a3028')});
+ // big glazing on the front, gable window, side windows
+ const z=hd+.02;v25Win(C,B,-hw*.35,fb+.15,Math.min(3.2,w*.42),2.2,z,R()<.3?'win3L':'win3',false);v25Win(C,B,hw*.5,fb+.9,1.2,1.3,z,'win1');
+ v25Win(C,B,0,ht+.35,1.6,Math.min(1.7,rh*.5),z,R()<.3?'win1L':'win1');for(const sx of[-1,1])v25WinX(C,B,sx*hw,(R()-.5)*dp*.3,fb+1.0,1.1,1.1,sx,'win1');
+ v25Box(C,B,-.15,ht+rh*.78,hd+.6,.15,ht+rh*.84,hd+.9,v25c('#3a3028'));
+ // deck with rail and steps
+ const dz1=hd+2.4,wd=v25c('#7a5e44');v25Box(C,B,-hw+.1,fb-.18,hd,hw-.1,fb,dz1,wd,snow?v25c('#eef2f6'):v25c('#8a6c50'));for(const x of[-hw+.2,hw-.2,0])v21sBox(C,C.L9,x-.08,-.6,dz1-.18,x+.08,fb,dz1-.02,v25c('#5a4632'));
+ hqFence(C,B,-hw+.15,dz1-.08,hw*.25,dz1-.08,'rail',{});hqFence(C,B,-hw+.15,dz1-.08,-hw+.15,hd+.1,'rail',{});hqFence(C,B,hw-.15,dz1-.08,hw-.15,hd+.1,'rail',{});
+ for(let i=0;i<4;i++)v25Box(C,B,hw*.3,fb-.22*(i+1),dz1+i*.3,hw-.2,fb-.22*i,dz1+(i+1)*.3,wd);
+ // stone chimney
+ const cx=R()<.5?-hw+.9:hw-.9,cz=-hd*.3;hqSlab(C,B,cx-.45,cz,cx+.45,cz,-.2,ht+rh*.9+.9,'stone',v25c('#d0ccc4'),1.2,.9);v25Box(C,B,cx-.55,ht+rh*.9+.9,cz-.55,cx+.55,ht+rh*.9+1.05,cz+.55,v25c('#4a4844'),snow?v25c('#eef2f6'):null);
+ // firewood stack under the eave
+ v25Box(C,B,-hw-.9,0,-hd*.6,-hw-.1,1.3,hd*.3,v25c('#7a5a3e'),snow?v25c('#eef2f6'):v25c('#6a4e36'));
+ if(snow){const s=V25_UV.snow;for(const sx of[-1,1])v25Q(C,B,[sx*(hw+1.0),-.05,-hd],[sx*(hw+1.0),-.05,hd],[sx*(hw+.02),.7,hd],[sx*(hw+.02),.7,-hd],s,v25c('#dfe6ec'),V25_W,[0,-2,0]);}
+ return{ht,w,dp};}
+// 北海道：方形雪國住宅（無落雪平頂或緩斜、金屬外牆、高基礎、風除室、灯油桶）；高床式＝一樓車庫＋外樓梯
+function hqHokkaido(C,R,o){o=o||{};const B=C.TB,w=o.w||7.5+R()*2.5,dp=o.dp||7.5+R()*2,hw=w/2,hd=dp/2,raised=R()<.35,fb=raised?2.6:1.0,fh=2.7,fl=raised?1:2,ht=fb+fl*fh,O=[0,ht/2,0];
+ const tint=v25c(hqPick(R,['#c9b8a0','#9fb4c4','#7a6a5a','#d8d4c8','#6a7a86','#b8a48a','#8a9a8a','#e0dcd2'])),t2=v25k(tint,.78),snow=true;
+ v25Box(C,B,-hw-.04,-1.4,-hd-.04,hw+.04,fb,hd+.04,v25c('#9a9890'));
+ if(raised){v25Win(C,B,-hw*.35,.05,Math.min(2.8,w*.45),2.25,hd+.05,'shutter',false);v25Win(C,B,hw*.55,.2,.8,.8,hd+.05,'win2');}
+ for(const[a,b,c,d]of[[-hw,hd,hw,hd],[hw,-hd,-hw,-hd],[-hw,-hd,-hw,hd],[hw,hd,hw,-hd]])v25Wall(C,B,a,b,c,d,fb,ht,'mSid',tint,fh,O);
+ if(!raised&&R()<.6)v25Wall(C,B,-hw-.01,hd+.01,hw+.01,hd+.01,fb,fb+fh,'mSid',t2,fh,O);
+ const lit=()=>R()<.3;for(let f=0;f<fl;f++){const y=fb+f*fh,n=Math.max(2,Math.round(w/2.6));for(let i=0;i<n;i++){const x=-hw+(i+.5)*w/n;if(f===0&&!raised&&i===0)continue;v25Win(C,B,x,y+.85,Math.min(1.25,w/n-.6),1.15,hd+.02,lit()?'win1L':'win1');}}
+ for(const sx of[-1,1])v25WinX(C,B,sx*hw,(R()-.5)*dp*.3,fb+.9,.9,1.0,sx,'win1');
+ // roof: 無落雪 (flat, inward slope, thick metal fascia) or low shed
+ if(R()<.7){v25Box(C,B,-hw-.12,ht,-hd-.12,hw+.12,ht+.55,hd+.12,v25c(hqPick(R,['#4a4e54','#6a5a4c','#3a4a5a','#8a8c8e'])),v25c('#eef2f6'));v25Box(C,B,-hw+.1,ht+.55,-hd+.1,hw-.1,ht+.75,hd-.1,v25c('#f2f5f8'));}
+ else v25Shed(C,B,-hw,hw,-hd,hd,ht,.8,.5,v25c(hqPick(R,['#5a6068','#7a4a3a','#3e5a6a'])),true);
+ // entrance: 風除室 (glass porch) or outside stair (raised)
+ if(raised){const xs=hw-.2,n=12;for(let i=0;i<n;i++){const t=i/n;v25Box(C,B,xs-1.1,fb*(1-t)-.06,hd+.3+t*3.0,xs,fb*(1-t),hd+.3+(t+1/n)*3.0,v25c('#6a6e72'));}
+  v25Box(C,B,xs-1.15,fb-.08,hd,xs+.05,fb,hd+.4,v25c('#6a6e72'));v25Win(C,B,xs-.6,fb,.9,2.0,hd+.03,'door',false);v25Q(C,B,[xs+.02,fb+.9,hd+.3],[xs+.02,.9,hd+3.3],[xs+.02,1.0,hd+3.3],[xs+.02,fb+1.0,hd+.3],V25_UV.white,v25c('#4a4e52'),v25c('#4a4e52'),null);}
+ else{const ex=-hw+1.3,pw=1.0;v25Box(C,B,ex-pw,0,hd,ex+pw,2.45,hd+1.3,v25c('#c8ccd0'),v25c('#eef2f6'),V25_UV.win1);v25Box(C,B,ex-pw-.1,2.45,hd-.05,ex+pw+.1,2.65,hd+1.4,v25c('#5a5e62'),v25c('#f2f5f8'));
+  for(const sx of[-1,1])v25Q(C,B,[ex+sx*pw*1.002,.1,hd+.1],[ex+sx*pw*1.002,.1,hd+1.2],[ex+sx*pw*1.002,2.3,hd+1.2],[ex+sx*pw*1.002,2.3,hd+.1],V25_UV.win1,V25_W,V25_W,[ex,1,hd+.6]);}
+ // kerosene tank on a stand + pipe
+ const kx=(R()<.5?-1:1)*(hw+.75),kz=-hd*.2,kc=v25c(hqPick(R,['#d8dccc','#a8c4a8','#e8e4d4','#c4ccd4']));for(const dx of[-.3,.3])for(const dz of[-.3,.3])v21sBox(C,C.L9,kx+dx-.04,-.3,kz+dz-.04,kx+dx+.04,.55,kz+dz+.04,v25c('#6a6e72'));
+ v21sCyl(C,C.L9,kx,kz,.55,1.55,.45,.45,8,kc,v25k(kc,.9));v21sBox(C,C.L9,kx-.04,.6,kz-.04,(kx>0?hw:-hw)+.0+(kx>0?.02:-.02),.68,kz+.04,v25c('#8a8c8e'));v21sCyl(C,C.L9,kx,kz,1.55,1.75,.46,.35,8,v25c('#eef2f6'),v25c('#f2f5f8'));
+ // snow piled along the walls and the front
+ const s=V25_UV.snow;for(const sx of[-1,1])v25Q(C,B,[sx*(hw+1.1),-.05,-hd],[sx*(hw+1.1),-.05,hd],[sx*(hw+.02),.8,hd],[sx*(hw+.02),.8,-hd],s,v25c('#dfe6ec'),V25_W,[0,-2,0]);
+ v25Q(C,B,[-hw,-.05,-hd-1.2],[hw,-.05,-hd-1.2],[hw,.9,-hd-.02],[-hw,.9,-hd-.02],s,v25c('#dfe6ec'),V25_W,[0,-2,0]);
+ return{ht,w,dp,raised};}
+// 沖繩：水泥平頂屋＋屋頂水塔（台架）、花ブロック屏風、屋頂外樓梯
+function hqOkinawa(C,R,w,dp,fl,o){o=o||{};const B=C.TB,hw=w/2,hd=dp/2,fh=2.8,tint=v25c(hqPick(R,['#ecebe6','#e4e2dc','#dad6cc','#f0ece0','#e8e0d0','#d8dcd8'])),red=o.red;
+ const r=v25Bldg(C,R,{w,dp,fl:Math.max(1,fl),fh,fam:'wCon',tint,ground:'house',roof:red?'hip':'flat',roofCell:'rKawa',roofTint:v25c(hqPick(R,['#a8664e','#9c5c46','#b0705a'])),balcony:false,tank:false});
+ const ht=r.ht;
+ if(!red){// parapet rail + water tanks on a steel stand + rooftop stair house corner
+  const tx=(R()-.5)*w*.35,tz=-hd*.3,st=v25c('#7a7e82');for(const dx of[-.55,.55])for(const dz of[-.55,.55])v21sBox(C,C.L9,tx+dx-.05,ht+.45,tz+dz-.05,tx+dx+.05,ht+1.35,tz+dz+.05,st);v21sBox(C,C.L9,tx-.7,ht+1.3,tz-.7,tx+.7,ht+1.4,tz+.7,st);
+  const tk=v25c(hqPick(R,['#dfe2e2','#c8ccd0','#e8e4d8','#b8c4cc']));v21sCyl(C,C.L9,tx,tz,ht+1.4,ht+2.55,.62,.62,10,tk,v25k(tk,.92));v21sCyl(C,C.L9,tx,tz,ht+2.55,ht+2.75,.62,.2,10,v25k(tk,.95));
+  if(R()<.5){const t2=tx+(tx>0?-1.6:1.6);v21sCyl(C,C.L9,t2,tz+.2,ht+.45,ht+1.45,.42,.42,8,tk,v25k(tk,.9));}
+  if(R()<.6){const sx=(R()<.5?-1:1),x0=sx>0?hw-1.6:-hw+.2;v25Box(C,B,x0,ht+.45,-hd+.2,x0+1.4,ht+2.6,-hd+2.0,v25k(tint,.95),v25c('#a8a49c'));v25Win(C,B,x0+.7,ht+.45,.75,1.9,-hd+2.02,'door',false);}}
+ // 花ブロック screen in front of the ground-floor windows (one bay)
+ if(R()<.75){const sx=R()<.5?-1:1,x0=sx>0?hw-3.2:-hw+.2;hqSlab(C,B,x0,hd+.9,x0+3.0,hd+.9,0,2.3,'hBlock',v25k(tint,1.02),.8,.14);v25Box(C,B,x0-.05,2.3,hd,x0+3.05,2.42,hd+1.05,v25k(tint,.95));}
+ // window hoods (庇) over upper windows: concrete slabs
+ for(let f=1;f<Math.max(1,fl);f++)v25Box(C,B,-hw,.35+f*fh+2.25,hd,hw,.35+f*fh+2.35,hd+.55,v25k(tint,.92));
+ // shisa pair on the roof edge (terracotta blobs), for red-tile houses on the ridge
+ if(red)for(const x of[-.3,.3])hqBlob(C,C.L9,x,ht+Math.min(2.2,dp*.28)+.25,0,.16,.2,.16,v25c('#b8603a'),R()*9);
+ return r;}
+/* ---------- 便利商店（虛構「まちかどストア」） ---------- */
+function hqKonbini(C,R,o){o=o||{};const zc=o.zc||0,C2=hqSub(C,0,zc,0),B=C.TB,Bq=hqBuf(C,1),B2=hqBuf(C,2),w=13,dp=9,h=4.3,hw=w/2,hd=dp/2,snow=o.snow,wall=v25c('#efefea');
+ v25Box(C2,B,-hw,-1.5,-hd,hw,h,hd,wall,snow?v25c('#eef2f6'):v25c('#b8bcc0'));
+ const gx0=-hw+.35,gx1=hw-.35,nb=6;for(let i=0;i<nb;i++){const a=gx0+(gx1-gx0)*i/nb,b=gx0+(gx1-gx0)*(i+1)/nb;v25Q(C2,B,[a,.12,hd+.02],[b,.12,hd+.02],[b,2.75,hd+.02],[a,2.75,hd+.02],HQ_UV.konGlass,V25_W,V25_W,[0,1,0]);}
+ for(let i=0;i<=nb;i++){const x=gx0+(gx1-gx0)*i/nb;v25Box(C2,B,x-.05,.1,hd,x+.05,2.8,hd+.08,v25c('#9aa0a6'));}v25Box(C2,B,-hw,2.75,hd,hw,2.95,hd+.08,v25c('#9aa0a6'));
+ // fascia: sign band across the front + colour stripes on the sides
+ v25Box(C2,B,-hw-.05,3.0,hd-.02,hw+.05,4.0,hd+.14,v25c('#f2f0ea'));v25Box(C2,B,-hw-.05,3.0,hd-.02,hw+.05,3.22,hd+.15,v25c('#7a2a3a'));v25Box(C2,B,-hw-.05,3.22,hd-.02,hw+.05,3.3,hd+.155,v25c('#d8a848'));const sg=HQ_UV.konSign;v25Q(C2,B,[-2.6,3.32,hd+.16],[2.6,3.32,hd+.16],[2.6,3.98,hd+.16],[-2.6,3.98,hd+.16],[sg[0],sg[1]+(sg[3]-sg[1])*.27,sg[2],sg[3]],V25_W,V25_W,[0,3,0]);
+ for(const sx of[-1,1]){v25Q(C2,B,[sx*(hw+.01),3.3,sx>0?hd:-hd],[sx*(hw+.01),3.3,sx>0?-hd:hd],[sx*(hw+.01),3.9,sx>0?-hd:hd],[sx*(hw+.01),3.9,sx>0?hd:-hd],V25_UV.white,v25c('#7a2a3a'),v25c('#7a2a3a'),[0,3,0]);
+  v25Q(C2,B,[sx*(hw+.012),3.15,sx>0?hd:-hd],[sx*(hw+.012),3.15,sx>0?-hd:hd],[sx*(hw+.012),3.28,sx>0?-hd:hd],[sx*(hw+.012),3.28,sx>0?hd:-hd],V25_UV.white,v25c('#d8a848'),v25c('#d8a848'),[0,3,0]);}
+ // rooftop units, entrance mat, bollards, bins, vending pair, bike rack
+ for(const x of[-3,1.5])v25Box(C2,B,x,h,-1.5,x+1.6,h+.9,-.3,v25c('#d8d8d4'),null,V25_UV.ac);
+ v25Box(C2,B,hw-3.2,.0,hd+.02,hw-1.2,.04,hd+1.2,v25c('#3a3c40'));for(const x of[-4.5,-1.5,1.5])v21sCyl(C2,Bq.L,x,hd+1.1,0,.85,.09,.09,6,v25c('#e8c040'),v25c('#3a3a3a'));
+ v25Box(C2,B,-hw+.6,0,hd+.25,-hw+2.2,1.05,hd+.8,v25c('#d8d8d2'),v25c('#7a2a3a'));for(let i=0;i<3;i++)v25Box(C2,B2.T,-hw+.68+i*.52,.7,hd+.81,-hw+1.1+i*.52,.9,hd+.83,v25c('#3a3c40'));
+ for(let i=0;i<2;i++){const x=hw+.6+i*1.0;v25Box(C2,B,x-.46,0,hd-1.0,x+.46,1.85,hd-.3,v25c('#dcdddc'),v25c('#c8c9c8'),V25_UV.vend);}
+ // parking: asphalt, white lines, wheel stops, a couple of cars, curb
+ const pz0=hd,pz1=hd+(o.lot||8.5),asp=snow?v25c('#d6dce1'):v25c('#55595e');v21sFlat(C2,Bq.L,-hw-2.5,pz0,hw+2.5,pz1,.06,asp);
+ if(!snow)for(let x=-hw+.2,i=0;x<=hw-2;x+=2.6,i++){v21sFlat(C2,Bq.L,x,pz0+1.8,x+.12,pz1-.8,.08,v25c('#e8e8e2'));if(i<5)v21sBox(C2,B2.L,x+.7,0,pz0+2.0,x+1.9,.14,pz0+2.25,v25c('#b8b4aa'));}
+ v21sBox(C2,Bq.L,-hw-2.5,0,pz1-.15,-1.5,.18,pz1,v25c('#a8a49c'));v21sBox(C2,Bq.L,3.5,0,pz1-.15,hw+2.5,.18,pz1,v25c('#a8a49c'));
+ if(!snow){hqShrub(C2,B2.L,-hw-1.8,pz1-1.0,1.1,v25c('#3e6a34'),R);hqShrub(C2,B2.L,hw+1.8,pz1-1.2,1.0,v25c('#4a7a3a'),R);}
+ const nc=snow?1:1+(R()*2|0);for(let i=0;i<nc;i++){const x=-hw+1.5+(i*2+(R()*2|0))*2.6;hqCar(C2,Bq.L,x,pz0+2.9,Math.PI/2,R);}
+ // pole sign with the store name (two faces) and 24h panel
+ const px=o.poleX!=null?o.poleX:-hw-1.6,pz=pz1-.6,ph=6.4;v21sCyl(C2,Bq.L,px,pz,-.4,ph,.13,.11,6,v25c('#9a9d9f'));v25Box(C2,B,px-1.0,ph-1.5,pz-.22,px+1.0,ph,pz+.22,v25c('#f2f0ea'));
+ for(const sz of[1,-1])v25Q(C2,B,[px-sz*.95,ph-1.0,pz+sz*.23],[px+sz*.95,ph-1.0,pz+sz*.23],[px+sz*.95,ph-.05,pz+sz*.23],[px-sz*.95,ph-.05,pz+sz*.23],[sg[0],sg[1],sg[0]+(sg[2]-sg[0])*.999,sg[3]],V25_W,V25_W,[px,ph-.5,pz]);
+ v25Box(C2,B,px-.7,ph-1.5,pz-.23,px+.7,ph-1.05,pz+.23,v25c('#7a2a3a'));
+ const c=C2.T([0,3.5,hd+.4]),cc=new THREE.Color('#d88a9a').convertSRGBToLinear();V25.halo.push([c[0],c[1],c[2],2.4,cc.r*.5+.4,cc.g*.5+.4,cc.b*.5+.4]);}
+/* ---------- 加油站（虛構「ユキノ石油」） ---------- */
+function hqGas(C,R,o){o=o||{};const B=C.TB,Bq=hqBuf(C,1),snow=o.snow,nv=v25c('#22305e'),lm=v25c('#b7d433'),cw=11,cd=8.5,cy=5.0,cz=1.5;
+ // canopy: thin roof with a sign band all round, ceiling lights
+ v25Box(C,B,-cw/2,cy,cz-cd/2,cw/2,cy+.75,cz+cd/2,v25c('#f2f2ee'),snow?v25c('#eef2f6'):v25c('#c8ccd0'));const gs=HQ_UV.gasSign;
+ for(let i=0;i<3;i++){const a=-cw/2+i*cw/3,b=a+cw/3;v25Q(C,B,[a,cy+.02,cz+cd/2+.01],[b,cy+.02,cz+cd/2+.01],[b,cy+.73,cz+cd/2+.01],[a,cy+.73,cz+cd/2+.01],gs,V25_W,V25_W,[0,cy,cz]);}
+ for(const sx of[-1,1]){const x=sx*(cw/2+.01);v25Q(C,B,[x,cy+.05,cz+(sx>0?cd/2:-cd/2)],[x,cy+.05,cz-(sx>0?cd/2:-cd/2)],[x,cy+.7,cz-(sx>0?cd/2:-cd/2)],[x,cy+.7,cz+(sx>0?cd/2:-cd/2)],V25_UV.white,nv,nv,[0,cy,cz]);
+  v25Q(C,B,[x*1.0005,cy+.05,cz+(sx>0?cd/2:-cd/2)],[x*1.0005,cy+.05,cz-(sx>0?cd/2:-cd/2)],[x*1.0005,cy+.2,cz-(sx>0?cd/2:-cd/2)],[x*1.0005,cy+.2,cz+(sx>0?cd/2:-cd/2)],V25_UV.white,lm,lm,[0,cy,cz]);}
+ v25Q(C,B,[-cw/2,cy-.01,cz-cd/2],[cw/2,cy-.01,cz-cd/2],[cw/2,cy-.01,cz+cd/2],[-cw/2,cy-.01,cz+cd/2],V25_UV.white,v25c('#e8e8e4'),v25c('#e8e8e4'),[0,cy+1,cz]);
+ for(const x of[-2.75,2.75])for(const z of[cz-1.2,cz+1.2])v25Box(C,B,x-.7,cy-.03,z-.25,x+.7,cy-.01,z+.25,v25c('#fffdf6'));
+ for(const x of[-2.75,2.75]){v25Box(C,B,x-.22,0,cz-.22,x+.22,cy,cz+.22,v25c('#c8ccd0'));
+  // island: curb + 2 pumps back to back
+  v25Box(C,B,x-.6,0,cz-2.4,x+.6,.22,cz+2.4,v25c('#b8b4aa'),v25c('#d8d4ca'));v21sBox(C,Bq.L,x-.62,0,cz-2.45,x+.62,.25,cz-2.3,v25c('#e8c040'));
+  for(const z of[cz-1.3,cz+1.3]){v25Box(C,B,x-.4,.22,z-.35,x+.4,2.0,z+.35,v25c('#eceeee'),nv);v25Q(C,B,[x-.401,.3,z+(z>cz?-.33:.33)],[x-.401,.3,z+(z>cz?.33:-.33)],[x-.401,1.95,z+(z>cz?.33:-.33)],[x-.401,1.95,z+(z>cz?-.33:.33)],HQ_UV.pump,V25_W,V25_W,[x,1,z]);
+   v25Q(C,B,[x+.401,.3,z+(z>cz?.33:-.33)],[x+.401,.3,z+(z>cz?-.33:.33)],[x+.401,1.95,z+(z>cz?-.33:.33)],[x+.401,1.95,z+(z>cz?.33:-.33)],HQ_UV.pump,V25_W,V25_W,[x,1,z]);}}
+ // office / car-wash box behind
+ const oz=cz-cd/2-3.2;v25Box(C,B,-4.5,-1.2,oz-2.5,2.5,3.3,oz+2.5,v25c('#eceae4'),snow?v25c('#eef2f6'):v25c('#b8bcc0'));for(let i=0;i<3;i++)v25Win(C,B,-3.6+i*1.6,.2,1.45,2.4,oz+2.52,i===1?'shop1':'shop0',false);
+ v25Box(C,B,-4.55,2.8,oz+2.45,2.55,3.3,oz+2.6,nv);v25Box(C,B,-4.55,2.68,oz+2.45,2.55,2.8,oz+2.6,lm);
+ v25Box(C,B,3.2,-1.2,oz-2.5,7.2,4.0,oz+2.5,v25c('#d8dadc'),snow?v25c('#eef2f6'):v25c('#a8acb0'));v25Win(C,B,5.2,.1,3.4,3.3,oz+2.52,'shutter',false);
+ // apron
+ v21sFlat(C,Bq.L,-cw/2-3,oz+2.5,cw/2+3,cz+cd/2+3.5,.06,snow?v25c('#d6dce1'):v25c('#8a8c8a'));
+ // price pole sign
+ const px=o.poleX!=null?o.poleX:cw/2+2.2,pz=cz+cd/2+2.6;v21sCyl(C,Bq.L,px,pz,-.4,3.2,.1,.1,6,v25c('#8a8c8e'));v25Box(C,B,px-.7,3.2,pz-.18,px+.7,5.6,pz+.18,nv);
+ for(const sz of[1,-1])v25Q(C,B,[px-sz*.62,3.3,pz+sz*.19],[px+sz*.62,3.3,pz+sz*.19],[px+sz*.62,5.5,pz+sz*.19],[px-sz*.62,5.5,pz+sz*.19],HQ_UV.price,V25_W,V25_W,[px,4,pz]);
+ if(!snow)hqCar(C,Bq.L,-2.75+1.6,cz,0,R);
+ const c=C.T([0,cy+.4,cz+cd/2]),cc=new THREE.Color('#5a6ab8').convertSRGBToLinear();V25.halo.push([c[0],c[1],c[2],2.6,cc.r*.5+.4,cc.g*.5+.4,cc.b*.5+.4]);}
+/* ---------- 自動販賣機（含回收箱、小雨棚） ---------- */
+function hqVend(C,R,n,o){o=o||{};const B=C.TB,Bq=hqBuf(C,2),bodies=['#f0f0ec','#c8322f','#2d5fa8','#2f7d4f','#e8e4d8','#3a3c40'];n=n||2;const x0=-(n-1)*.5;
+ v21sFlat(C,Bq.L,x0-1.0,-.6,x0+n*1.0,.9,.05,o.snow?v25c('#e2e8ec'):v25c('#8a8884'));
+ for(let i=0;i<n;i++){const x=x0+i*1.0,c=v25c(hqPick(R,bodies));v25Box(C,B,x-.46,0,-.4,x+.46,1.83,.3,c,v25k(c,.9),V25_UV.vend);v25Box(C,B,x-.47,1.83,-.42,x+.47,1.9,.32,v25k(c,.8));
+  v25Box(C,B,x-.3,.08,.3,x+.3,.28,.36,v25c('#2a2c30'));}
+ for(let i=0;i<2;i++){const x=x0+n*1.0-.1+i*.5;v21sCyl(C,Bq.L,x,.05,0,.9,.21,.2,8,v25c(i?'#3a6a9a':'#e8e8e2'),v25c('#2a3a4a'));}
+ if(o.roof!==false){v25Box(C,B,x0-.7,2.3,-.6,x0+(n-1)*1.0+.7,2.4,.75,v25c('#8a8c8e'),o.snow?v25c('#eef2f6'):null);for(const x of[x0-.6,x0+(n-1)+.6])v21sCyl(C,Bq.L,x,-.5,0,2.3,.04,.04,5,v25c('#8a8c8e'));}}
+/* ---------- 樹（InstancedMesh，共用幾何） ---------- */
+function hqTreeGeo(sp){if(HQ_.geo[sp])return HQ_.geo[sp];let G;
+ if(sp==='sakura')G=f24NR(()=>({hi:f24TB(0,(b,l)=>{const bark=f24L('#4a3a32');f24Trunk(b,l,[[0,0,0],[.2,2.0,0],[.6,3.4,.2]],.28,.16,bark);f24Trunk(b,l,[[.2,2.0,0],[-.8,3.3,-.3]],.16,.1,bark);
+   const A=f24L('#e8a8b8'),Bc=f24L('#f8dce4');for(const[x,z,y,r,h]of[[0,0,4.4,2.6,1.4],[1.4,.4,4.9,1.8,1.1],[-1.4,.2,4.8,1.8,1.1],[.2,-1.3,5.0,1.7,1.0],[0,.2,5.8,1.6,1.0]])f24TBlob(b,l,x,y,z,r,h,r*.95,A,Bc,x*3+y);}),
+  lo:f24TB(1,(b,l)=>{f24Trunk(b,l,[[0,0,0],[.3,3.2,0]],.26,.14,f24L('#4a3a32'));const A=f24L('#e8a8b8'),Bc=f24L('#f8dce4');for(const[x,z,y,r,h]of[[0,0,4.6,2.8,1.6],[0,0,5.6,1.8,1.1]])f24TBlob(b,l,x,y,z,r,h,r,A,Bc,y);})}));
+ else if(sp==='larch')G=f24NR(()=>({hi:f24TB(0,(b,l)=>{f24Trunk(b,l,[[0,0,0],[0,11,0]],.22,.05,f24L('#5a4636'));const A=f24L('#2e4a30'),Bc=f24L('#5a7448');
+   for(let i=0;i<7;i++){const t=i/7,y0=2.6+t*8,r=1.7*(1-t*.8),h=1.6;const g=new THREE.ConeGeometry(r,h,8,1,false);g.translate(0,y0+h/2,0);g.computeVertexNormals();b.geo(g,(X,Y,Z)=>new THREE.Color().copy(A).lerp(Bc,clamp((Y-y0)/h,0,1)*.6));}}),
+  lo:f24TB(1,(b,l)=>{f24Trunk(b,l,[[0,0,0],[0,11,0]],.2,.05,f24L('#5a4636'));const g=new THREE.ConeGeometry(1.6,8.4,6,1,false);g.translate(0,2.6+4.2,0);b.geo(g,f24L('#3a5a3a'));})}));
+ else G=f24TreeGeo(sp);
+ return HQ_.geo[sp]=G;}
+function hqTreeMat(){if(HQ_.mat)return HQ_.mat;const m=new THREE.MeshLambertMaterial({vertexColors:true});m.userData.shared=true;return HQ_.mat=m;}
+function hqTree(sp,x,y,z,k){HQ_.trees.push({sp,x,y,z,k:k||1});}
+function hqTreeAt(s,d,sp,k){const p=posAt(s,d);hqTree(sp,p.x,V21S.gy(s,d),p.z,k);V21S.mark(s,d,1.2);}
+function hqTreesBuild(){if(!HQ_.trees.length||!world)return 0;const M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),E=new THREE.Euler(),Cc=new THREE.Color(),R=rng(7171),groups=new Map();let hint=0,n=0;
+ for(const t of HQ_.trees){const lc=locate(t.x,t.z,hint);hint=lc.i;const ck=Math.floor(lc.s/200)+':'+t.sp;let a=groups.get(ck);if(!a)groups.set(ck,a=[]);a.push(t);}
+ const mat=hqTreeMat();
+ for(const[ck,a]of groups){const sp=ck.split(':')[1],G=hqTreeGeo(sp),im=new THREE.InstancedMesh(G.hi,mat,a.length),box=new THREE.Box3();let ms=1;
+  a.forEach((t,i)=>{E.set((R()-.5)*.08,R()*6.28,(R()-.5)*.08);Q.setFromEuler(E);P.set(t.x,t.y-.15,t.z);S.setScalar(t.k);M.compose(P,Q,S);im.setMatrixAt(i,M);const v=.88+R()*.24;im.setColorAt(i,Cc.setRGB(v,v,v));box.expandByPoint(P);ms=Math.max(ms,t.k);});
+  const sph=box.getBoundingSphere(new THREE.Sphere());sph.radius+=7*ms;im.frustumCulled=false;im.userData.hq={hi:G.hi,lo:G.lo,sph};im.userData.g8=true;world.add(im);HQ_.ims.push(im);n+=a.length;}
+ return n;}
+const _hqFr=new THREE.Frustum(),_hqPM=new THREE.Matrix4(),_hqIV=new THREE.Matrix4();
+function hqTreeFrame(){if(!HQ_.ims.length)return;const c=camera.position,lim=QL.lvl>=2?45:70,far=QL.lvl>=3?220:320;camera.updateMatrixWorld();_hqIV.copy(camera.matrixWorld).invert();_hqPM.multiplyMatrices(camera.projectionMatrix,_hqIV);_hqFr.setFromProjectionMatrix(_hqPM);
+ for(const im of HQ_.ims){if(!im.parent){continue;}const u=im.userData.hq,bs=u.sph,d=Math.hypot(bs.center.x-c.x,bs.center.z-c.z)-bs.radius;im.visible=d<far&&_hqFr.intersectsSphere(bs);if(!im.visible)continue;const want=d+bs.radius*.5>lim?u.lo:u.hi;if(im.geometry!==want)im.geometry=want;}}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(HQ_.ims.length)hqTreeFrame();}catch(e){}return r;};}
+/* ---------- 窗與立面細節（HQ）：鋁窗框有厚度、窗上小庇、雨戸戸袋、小窗面格子、樓層腰帶 ---------- */
+function hqH(x,y,z){const v=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return v-Math.floor(v);}
+function hqWinDeco(C,B,x,y,w,h,z,cell){const r=hqH(x,y,z),fc=r<.55?v25c('#a4a8aa'):v25c('#4a4440'),t=.06,d=.07;
+ const W=V25_UV.white,zf=z+d,O=[x,y+h/2,z-1],fq=(a0,b0,a1,b1)=>v25Q(C,B,[a0,b0,zf],[a1,b0,zf],[a1,b1,zf],[a0,b1,zf],W,fc,fc,O);fq(x-w/2-t,y-t,x+w/2+t,y);fq(x-w/2-t,y+h,x+w/2+t,y+h+t);fq(x-w/2-t,y,x-w/2,y+h);fq(x+w/2,y,x+w/2+t,y+h);
+ if(cell.startsWith('win0')||cell.startsWith('win3')){if(r>.3&&r<.75)v25Box(C,B,x-w/2-.18,y+h+.1,z,x+w/2+.18,y+h+.17,z+.42,v25c('#5a5c60'),v25c('#6a6c70'));
+  if(r>.62&&w>1.2){const sx=r>.81?1:-1,a=x+sx*(w/2+.06),b=a+sx*.52;v25Box(C,B,Math.min(a,b),y-.02,z,Math.max(a,b),y+h+.04,z+.15,v25c(r>.7?'#d8d4c8':'#8a8478'));}}
+ else if(cell.startsWith('win2')&&r<.65){const n=Math.max(3,Math.round(w/.18));for(let i=1;i<n;i++){const xx=x-w/2+w*i/n;v25Box(C,B,xx-.012,y,z+.08,xx+.012,y+h,z+.1,v25c('#b8bcbe'));}
+  v25Box(C,B,x-w/2,y+h*.5-.012,z+.08,x+w/2,y+h*.5+.012,z+.1,v25c('#b8bcbe'));}}
+{const _w=v25Win;v25Win=function(C,B,x,y,w,h,z,cell,sill){const r=_w.apply(this,arguments);if(HQ_.on&&/^win/.test(cell||'')){try{hqWinDeco(C,B,x,y,w,h,z,cell);}catch(e){}}return r;};}
+{const _b=v25Bldg;v25Bldg=function(C,R,o){const r=_b.apply(this,arguments);if(HQ_.on&&o&&o.fl>1&&o.w>3){try{const hw=o.w/2,hd=o.dp/2,fh=o.fh||2.8,tc=v25k(r.tint||v25c('#d8d4cc'),.86);
+   for(let f=1;f<o.fl;f++){const y=.35+f*fh-.06;v25Box(C,C.TB,-hw-.04,y,-hd-.04,hw+.04,y+.16,hd+.04,tc);}
+   for(const sx of[-1,1])v25Box(C,C.TB,sx*hw-.06,.35,hd-.02,sx*hw+.06,r.ht,hd+.04,v25k(tc,.95));}catch(e){}}return r;};}
+/* ---------- 地區與配置 ---------- */
+function hqRegion(lv){const k=lv.key;if(k==='karuizawa')return'karu';if(k==='sapporo'||k==='biei'||lv._reg23==='hokkaido')return'hok';if(k==='okinawa'||lv._reg23==='okinawa')return'oki';return'town';}
+function hqTreeSp(R){const g=HQ_.reg;if(g==='oki')return R()<.55?'palm':'fukugi';if(g==='karu')return R()<.6?'larch':'cedar';if(g==='hok')return R()<.7?'larch':'cedar';return R()<.45?'sakura':R()<.6?'broad':'cedar';}
+// 路邊綠化：亂數位置的樹、灌木叢、花圃、草叢（不排成一列）
+function hqGreen(a,b,R,o){o=o||{};const snow=V25.winter;
+ for(let s=a+R()*12;s<b;s+=6+R()*16){const side=R()<.5?1:-1,d=side*((o.d0||6.6)+R()*(o.dd||3.0));if(!V21S.ok(s,d,.9))continue;const t=R();
+  if(t<(o.tree!=null?o.tree:.32)){hqTreeAt(s,d,hqTreeSp(R),.75+R()*.45);continue;}
+  if(snow)continue;
+  v21sProp(s,d,t<.7?1:2,C=>{const B=hqBuf(C,C.prio);if(t<.62){for(let i=0,n=2+(R()*2|0);i<n;i++)hqShrub(C,B.L,(R()-.5)*2.2,(R()-.5)*1.2,.6+R()*.6,v25c(hqPick(R,HQ_.reg==='oki'?['#2e6a2e','#3a7a32','#4a8a3a']:['#3e6a34','#4a7a3a','#56803e','#2f5a2c'])),R);
+    if(HQ_.reg==='oki'&&R()<.6)hqFlowerBed(C,B.T,-1,1,.2,.5,R);}
+   else if(t<.72)hqFlowerBed(C,B.T,-1.0,1.0,0,.6,R);else for(let i=0;i<4;i++)hqGrass(C,B.T,(R()-.5)*2,(R()-.5)*1.2,R);},(R()-.5)*.6);V21S.mark(s,d,1.0);}}
+function hqKaruizawa(lv,R){const urban=v25Urban(lv);const hyd=(a,b)=>{for(let s=a+15+R()*20;s<b-10;s+=60+R()*40){const side=R()<.7?-1:1;for(const dd of[5.5,6.0,6.6])if(v25PutHydrant(s,side,dd,{snow:true}))break;}};
+ for(const[a,b]of urban){hyd(a,b);
+  for(const side of[1,-1]){let s=a+20+R()*30;while(s<b-30){const t=R();
+    if(t<.12){if(v25PutStore(s,side,8,R,{snow:true}))s+=30;else s+=8;continue;}
+    if(t<.3){const n=v25PutArcade(s,s+14+R()*10,side,R,{snow:true,dF:9.2,edge:6.2,tone:2});s+=n?28:8;continue;}
+    const w=8+R()*3,dp=8+R()*2.5,d=side*(11+R()*14+dp/2+2.4),yaw=(R()-.5)*.7,rad=Math.max(w,dp)*.62+1.2;
+    if(V21S.ok(s,d,rad)){const gg=[[-w/2,-dp/2],[w/2,-dp/2],[-w/2,dp/2],[w/2,dp/2]].map(([x,z])=>V21S.gy(s+x,d+z*side));
+     if(Math.max(...gg)-Math.min(...gg)<2.4){v21sProp(s,d,0,C=>{hqVilla(C,R,{w,dp,snow:true});const Bq=hqBuf(C,1);if(R()<.7)hqCar(C,Bq.L,(R()<.5?-1:1)*(w/2+2.2),dp/2+1,Math.PI/2+(R()-.5)*.4,R,'cmp');},yaw);V25.dbg.push(['villa',Math.round(s),Math.round(d)]);V21S.mark(s,d,rad);
+      for(let i=0,n=7+(R()*6|0);i<n;i++){const ts=s+(R()-.5)*(w+18),td=d+side*(R()-.2)*20;if(V21S.ok(ts,td,1.2))hqTreeAt(ts,td,R()<.6?'larch':'cedar',.75+R()*.55);}
+      s+=w+6+R()*18;continue;}}
+    s+=6+R()*8;}}
+  hqGreen(a,b,R,{tree:.8,d0:7.5,dd:6});}}
+function hqSapporo(lv,R){const urban=v25Urban(lv);const hyd=(a,b)=>{for(let s=a+15+R()*20;s<b-10;s+=55+R()*40){const side=R()<.7?-1:1;for(const dd of[5.5,6.0,6.6])if(v25PutHydrant(s,side,dd,{snow:true,tall:true}))break;}};
+ for(const[a,b]of urban){hyd(a,b);
+  for(const side of[1,-1]){let s=a+15+R()*20;while(s<b-20){const t=R();
+    if(t<.08){if(v25PutStore(s,side,8,R,{snow:true}))s+=30;else s+=8;continue;}
+    if(t<.2){const n=v25PutArcade(s,s+12+R()*12,side,R,{snow:true,dF:9.2,edge:6.2,tone:1});s+=n?26:8;continue;}
+    const apt=t<.32,w=apt?10+R()*3:7.5+R()*2.5,dp=apt?7.5:7.5+R()*2,d=side*(10.2+R()*3.5+dp/2),rad=Math.max(w,dp)*.6;
+    if(V21S.ok(s,d,rad)){v21sProp(s,d,0,C=>{if(apt)hqApart(C,R,w,dp,2,{snow:true});else hqHokkaido(C,R,{w,dp});},(R()-.5)*.1);V25.dbg.push(['hok',Math.round(s),Math.round(d)]);V21S.mark(s,d,rad);s+=w+2+R()*5;continue;}
+    s+=5+R()*6;}}
+  // snow fences on the open stretches just outside the town
+  for(const[x0,x1]of[[a-420,a-40],[b+40,b+380]])for(const side of[1,-1])for(let s=x0+R()*40;s<x1;s+=60+R()*80){const L=24+R()*30,d=side*(8.6+R()*1.2);let ok=true;for(let x=0;x<=L;x+=4)if(!V21S.ok(s+x,d,.6)){ok=false;break;}if(!ok)continue;
+   v21sProp(s+L/2,d,1,C=>{hqFence(C,hqBuf(C,1).T,-L/2,0,L/2,0,'snowf',{});},0);for(let x=0;x<=L;x+=4)V21S.mark(s+x,d,.6);V25.dbg.push(['snowf',Math.round(s),side]);}
+  hqGreen(a,b,R,{tree:.3,d0:8.0,dd:3});}}
+function hqSites(lv,R){const L0=VIS2.hqSites||[];for(const[k,s,sd]of L0){
+ if(k==='konbini')v21sProp(s,sd*17,0,C=>hqKonbini(C,R,{snow:V25.winter,lot:8}),0);
+ else if(k==='gas')v21sProp(s,sd*17.5,0,C=>hqGas(C,R,{snow:V25.winter}),0);
+ else if(k==='vending')v21sProp(s,sd*7.7,1,C=>hqVend(C,R,2+(R()*2|0),{snow:V25.winter}),0);V25.dbg.push(['hq'+k,Math.round(s),sd]);}}
+/* ---------- 掛勾（HQ 關時一律走原本的函式） ---------- */
+{const _b=v25Begin;v25Begin=function(lv){const r=_b.apply(this,arguments);HQ_.on=!!(hqOn()&&V25.on);HQ_.reg=HQ_.on?hqRegion(lv):'';HQ_.trees.length=0;HQ_.ims.length=0;HQ_.stats=null;return r;};}
+{const _vb=v25Build;v25Build=function(lv){if(!HQ_.on)return _vb.apply(this,arguments);const R=V25.R,k=lv.key,t0=performance.now();
+  try{v25Tex();if(k==='karuizawa'){v25Known();if(V25.cb.length)v25CityDress(R,V25.winter);hqKaruizawa(lv,R);}else if(k==='sapporo'){v25Known();if(V25.cb.length)v25CityDress(R,V25.winter);hqSapporo(lv,R);}
+   else{_vb.apply(this,arguments);for(const[a,b]of v25Urban(lv))hqGreen(a,b,R,{});if(lv.town)hqGreen(20,totalLen-20,R,{d0:6.4,dd:2.2,tree:.38});}
+   hqSites(lv,R);}catch(e){console.error('[HQ] build',e);}
+  HQ_.ms=Math.round(performance.now()-t0);};}
+{const _vm=v25Meshes;v25Meshes=function(){const r=_vm.apply(this,arguments);if(HQ_.on){try{const n=hqTreesBuild();HQ_.stats={trees:n,treeMeshes:HQ_.ims.length,ms:HQ_.ms,v25:V25.stats};}catch(e){console.error('[HQ] trees',e);}}return r;};}
+// 房子：鄉村／二排（V21P.house）
+{const _h=V21P.house;V21P.house=function(C,R0,kind,w,dp,fl,sea){if(!HQ_.on||!C.TB)return _h.apply(this,arguments);const R=V25.R||R0;const yd=hqYard(C,dp),op=hqOpen(C,dp,yd);
+  if(HQ_.reg==='oki'&&(kind==='oki'||kind==='flat')){hqOkinawa(C,R,w,dp,fl,{red:kind==='oki'});hqLot(C,R,{w,dp,yard:yd,open:op,style:hqPick(R,['hana','hana','cb','hedge']),reg:'oki',wallTint:v25c('#e6e0d4')});if(R()<.7)hqStoneCorner(C,w,dp,yd);return;}
+  if(kind==='jp'&&R()<.25)return v25Minka(C,R,w,dp,{noWall:true});
+  hqSuburb(C,R,w,dp,Math.max(2,fl),{});hqLot(C,R,{w,dp,yard:yd,open:op,style:hqPick(R,['cb','cbH','hedge','bamboo','cb']),reg:HQ_.reg});};}
+{const _w=V21P.wall;V21P.wall=function(C){if(HQ_.on&&C.TB)return;return _w.apply(this,arguments);};}
+{const _c=V21P.car;V21P.car=function(C,R,yaw){if(HQ_.on&&C.TB){hqCar(C,C.L9,0,0,yaw||0,R);return;}return _c.apply(this,arguments);};}
+{const _k=V21P.konbini;V21P.konbini=function(C,R,band){if(HQ_.on&&C.TB){hqKonbini(C,V25.R||R,{zc:-4,lot:8.5});return;}return _k.apply(this,arguments);};}
+// 石敢當風格的牆角：前院角落一塊灰石板（不寫字）
+function hqStoneCorner(C,w,dp,yd){const x=w/2+.6,z=dp/2+yd-.25;v25Box(C,C.TB,x-.22,0,z-.1,x+.22,.7,z+.06,v25c('#b8b4aa'),v25c('#a8a49a'),HQ_UV.stone);}
+// 前院深度：房子正面到路邊（路緣約 6.3 m）
+// 後排房子前面如果是空地（沒有前排房子），院子就一路延伸到路邊
+function hqOpen(C,dp,yd){try{if(yd<=7.5||C.s==null)return false;const p=posAt(C.s,0),d=(C.x-p.x)*Math.cos(p.h)-(C.z-p.z)*Math.sin(p.h),sg=Math.sign(d)||1,f=Math.abs(d)-dp/2;
+ for(const t of[3,yd*.5,yd-2])if(!V21S.ok(C.s,sg*(f-t),1.6))return false;return true;}catch(e){return false;}}
+function hqYard(C,dp){try{const s=C.s!=null?C.s:locate(C.x,C.z,0).s,p=posAt(s,0),d=(C.x-p.x)*Math.cos(p.h)-(C.z-p.z)*Math.sin(p.h);return Math.max(0,Math.abs(d)-dp/2-6.3);}catch(e){return 2;}}
+// 市區：前排房子、アパート、店（f24 → v25 的 pick 會呼叫這些）
+{const _h=v25House;v25House=function(C,R,w,dp,fl,o){if(!HQ_.on)return _h.apply(this,arguments);const yd=hqYard(C,dp);
+  if(HQ_.reg==='oki'){const r=hqOkinawa(C,R,w,dp,fl,{red:R()<.3});hqLot(C,R,{w,dp,yard:yd,style:'hana',reg:'oki'});return r;}
+  if(w<8.5&&R()<.5){const r=hqNarrow(C,R,Math.min(w,6.6),dp,{});hqLot(C,R,{w:Math.min(w,6.6),dp,yard:yd,style:R()<.5?'cb':'none',car:false,sides:false,reg:HQ_.reg});return r;}
+  const r=hqSuburb(C,R,w,dp,fl,o);hqLot(C,R,{w,dp,yard:yd,style:hqPick(R,['cb','cbH','hedge','bamboo','cb','cbH']),reg:HQ_.reg});return r;};}
+{const _a=v25Apart;v25Apart=function(C,R,w,dp,fl){if(!HQ_.on)return _a.apply(this,arguments);const yd=hqYard(C,dp);const r=hqApart(C,R,w,dp,fl,{});hqLot(C,R,{w,dp,yard:yd,style:'cb',car:false,reg:HQ_.reg,gateX:-w/2+1.0});return r;};}
+{const _s=v25Store;v25Store=function(C,R,o){if(!HQ_.on)return _s.apply(this,arguments);o=o||{};hqKonbini(C,R,{zc:-4.2,snow:o.snow,lot:8.2});};}
+{const _bw=buildWorld;buildWorld=function(){HQ_.on=false;return _bw.apply(this,arguments);};}   // 換關時先關掉，等 v25Begin 依開關重新判斷
+window.__hq={get stats(){return HQ_.stats;},HQ_,on:hqOn};
+
 
 /* [IAP] v24 免費下載＋一次性內購「解鎖完整版」（非消耗型 tw.starlight.japandrive.full）
    只在 App 模式（window.__APP＋Capacitor 外掛 NativePurchases，@capgo/native-purchases）啟用；網頁版、測試頁全部解鎖。
