@@ -32,7 +32,7 @@ for(const[k,sea]of runs){const t0=Date.now();try{
   if(D.state()==='run'){D.pause();await w(200);R.scan();const pe=$('psEnd');if(pe&&!pe.hidden)pe.click();else if(lv.pad&&D.padFinish)D.padFinish();else if(D.endlessFinish)D.endlessFinish();}
   await w(900);R.scan();const res=D.lastResult()||{};
   // 失敗一次：油門全開＋打方向
-  let fail=null;if(!lv.endless&&!lv.pad&&'${k}'!=='free'){D.startLevel(i);let m=0;while(D.state()==='run'&&m<60*90){D.runFrame(1/60,{thr:1,brk:0,steer:m>120?0.8:0});m++;if(m%600===0){await w(0);R.scan();}}await w(900);R.scan();fail=(D.lastResult()||{}).grade;}
+  let fail=null;if(!lv.endless&&!lv.pad&&'${k}'!=='free'){D.startLevel(i);if(D.CRX)D.CRX.mute=1e9;/* v24.2 起卡住會先跳提示卡（英文卡片由 tcrash 檢查），這裡關掉，讓失敗路徑跑到結算、掃失敗講評 */let m=0;while(D.state()==='run'&&m<60*90){D.runFrame(1/60,{thr:1,brk:0,steer:m>120?0.8:0});m++;if(m%600===0){await w(0);R.scan();}}await w(900);R.scan();fail=(D.lastResult()||{}).grade;}
   D.manual=false;return{state:D.state(),grade:res.grade,sec:(n/60)|0,fail};`);
  log.push(k+' '+sea+' '+JSON.stringify(r)+' '+Math.round((Date.now()-t0)/1000)+'s');console.log(log[log.length-1]);
 }catch(e){log.push(k+' EXC '+e.message.slice(0,200));console.log(log[log.length-1]);}}
