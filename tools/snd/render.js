@@ -12,6 +12,7 @@ function wav(f32,sr){const n=f32.length,b=Buffer.alloc(44+n*2);b.write('RIFF',0)
 (async()=>{const br=await chromium.launch({executablePath:env.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});
  const errs=[];const pg=await (await br.newContext({viewport:{width:402,height:874}})).newPage();
  pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console: '+m.text());});
+ await pg.addInitScript('window.__SND_TEST=1;');   // 遊戲只在測試頁掛 window.__dojo.snd
  await pg.goto('file://'+env.app,{timeout:600000,waitUntil:'domcontentloaded'});
  await pg.waitForFunction(()=>window.__bootOK&&window.__dojo,null,{timeout:600000});await pg.waitForTimeout(800);
  const trace={};const TUNE=process.env.TUNE?JSON.parse(fs.readFileSync(process.env.TUNE,'utf8')):null;
