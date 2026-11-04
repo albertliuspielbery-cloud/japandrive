@@ -17882,6 +17882,155 @@ function hqLights(S,P,dt){const G=HQ.glow,Rf=HQ.refl;if(QL.lvl>=3){G.visible=Rf.
  if(settings.hq==='on')setTimeout(()=>{try{hqSet(true);}catch(e){__elog(e,'hq on');}},0);
  Object.assign(window.__dojo,{HQ,hqSet});}
 
+/* ===== [HQ2-R4] 第二輪：夜景燈光與天氣互動（hqLevel()>=1 才動；標準畫質時這段只包了幾個函式、一律直接走原本的版本） =====
+   ・頭燈光束：玩家車＋最近的 NPC（高畫質 4 台、極高 7 台）在路面算出光束形狀（近光／遠光看得出差別；近光左側＝路肩側照得較遠），
+     尾燈／煞車燈在車後路面有淡紅反光。全部算在原本的「地面光層」網格（visGround，1 draw call）的 HQ 版材質裡，不加任何即時光源。
+   ・路燈：每盞燈下沿路方向拉長的一圈光（蝙蝠翼配光），高畫質 16 盞、極高 24 盞，同一個 shader。
+   ・便利商店／加油站：店前停車場、加油棚下的地面亮區（所有店共用 1 個 mesh，1 draw call）。
+   ・雪地胎痕：玩家與 NPC 的胎痕換成 HQ 材質：胎紋、兩側推起的雪埂、隨時間漸淡（下雪越大淡得越快）。同一個 mesh、不加 draw call。
+   ・雨天：路面積水小水窪（路肩、輪跡）。高畫質＝水窪裡燈光變成清楚的亮點；極高＝另外把路燈／車燈光暈用鏡像相機畫進 1/4 解析度貼圖，水窪取樣（加 1～4 draw call）。
+   切回標準：材質換回原本的、店面亮區隱藏，畫面與 draw call 和原本一樣。 */
+const HQN={inst:false,on:false,lvl:-1,gmat:null,tmat:null,shop:null,shopW:null,rt:null,rcam:null,rtCalls:0,fadeT:0,fadeMul:1,wid:1.7,t0:0,err:0,
+ NLQ:24,NC:8};
+const _hqnV=new THREE.Vector3(),_hqnF=new THREE.Vector3(),_hqnM=new THREE.Matrix4(),_hqnC=new THREE.Color();
+function hqnGroundMat(){const U=visGroundMat.uniforms,A=(n,f)=>Array.from({length:n},f);
+ const u=Object.assign({},U,{lq:{value:A(HQN.NLQ,()=>new THREE.Vector4())},lqc:{value:A(HQN.NLQ,()=>new THREE.Vector3())},lqd:{value:A(HQN.NLQ,()=>new THREE.Vector2(0,1))},
+  cp:{value:A(HQN.NC,()=>new THREE.Vector4())},cf:{value:A(HQN.NC,()=>new THREE.Vector4())},ct:{value:A(HQN.NC,()=>new THREE.Vector4())},hlc:{value:new THREE.Color(1,.96,.9)},
+  rainK:{value:0},pnz:{value:hqCloudTex},rtex:{value:null},rtOn:{value:0},res:{value:new THREE.Vector2(1,1)},skyC:{value:new THREE.Color()},nightK:{value:0}});
+ // 以目前的地面光層 shader（含後面幾輪加上的積雪層）為底，只換掉燈光段、加水窪；任何一段對不上就不用 HQ 版（回傳 null）
+ let fs=visGroundMat.fragmentShader;const R=(a,b)=>{if(fs.indexOf(a)<0)throw new Error('hq2 ground: '+a.slice(0,40));fs=fs.replace(a,b);};
+ R('void main(){vec3 L=vec3(0.);',`uniform vec4 lq[NLQ];uniform vec3 lqc[NLQ];uniform vec2 lqd[NLQ];uniform vec4 cp[NC];uniform vec4 cf[NC];uniform vec4 ct[NC];uniform vec3 hlc,skyC;
+uniform float rainK,rtOn,nightK;uniform vec2 res;uniform sampler2D pnz,rtex;
+void main(){vec3 L=vec3(0.);float ad=abs(vLd);
+ float pm=0.;   // 水窪：路肩（低處）與輪跡上較容易積水
+ if(rainK>0.&&ad<3.9&&vGls>.3){float n=texture2D(pnz,vW.xz*.035).r*.6+texture2D(pnz,vW.xz*.11+.37).r*.4;
+  float pref=max(smoothstep(2.1,2.9,ad),.55*exp(-pow(ad-2.25,2.)*6.)+.45*exp(-pow(ad-.75,2.)*6.));
+  pm=smoothstep(.6-.17*pref,.66-.17*pref,n)*rainK*smoothstep(.3,.6,vGls);}
+ if(litOn>0.){
+  for(int i=0;i<NLQ;i++){if(lq[i].w<=0.)continue;vec3 d=lq[i].xyz-vW;float h=max(d.y,.6);float a=dot(d.xz,lqd[i]),c=dot(d.xz,vec2(-lqd[i].y,lqd[i].x));
+   float r2=dot(d,d),cs=h*inversesqrt(r2);float bat=exp(-a*a/(h*h*1.)-c*c/(h*h*.5));
+   L+=lqc[i]*lq[i].w*(min(vAlb,.5)+pm*.15)*(.26*bat+.08*cs*cs*cs*cs);}
+  for(int i=0;i<NC;i++){vec2 F=cf[i].xy;if(dot(F,F)<.5)continue;vec2 Lf=vec2(F.y,-F.x);
+   if(cp[i].w>0.){vec2 r=vW.xz-cp[i].xz;float f=dot(r,F),x=dot(r,Lf),hi=cf[i].z;
+    if(f>0.&&f<120.){float Rr=mix(34.,92.,hi)*(1.+(1.-hi)*.38*smoothstep(.2,2.6,x));
+     float w=mix(.7+f*.22,.6+f*.13,hi);float lat=exp(-x*x/(w*w));
+     float fall=6./(f+5.)*(1.-smoothstep(Rr*.5,Rr*1.05,f));
+     float core=hi*exp(-x*x/pow(.6+f*.07,2.))*(9./(f+9.)+.2)*(1.-smoothstep(60.,110.,f));
+     float lobe=1.+.25*exp(-pow(abs(x)-.72,2.)*9.)*(1.-smoothstep(1.5,7.,f));
+     float up=1.-smoothstep(.9,2.4,vW.y-cp[i].y);
+     L+=hlc*cp[i].w*smoothstep(.6,5.5,f)*(lat*fall+core)*lobe*up*(min(vAlb,.6)+pm*.1+.04);}}
+   if(cf[i].w>0.){vec2 r=vW.xz-ct[i].xz;float b=-dot(r,F),x=dot(r,Lf);
+    L+=vec3(1.,.05,.025)*cf[i].w*exp(-x*x/1.5-b*b/(3.+ct[i].w*6.))*smoothstep(-.4,.6,b)*(vAlb*.8+vGls*.5+pm*.6);}}}
+ if(false)`);
+ R('float g=smoothstep(.1,1.,vGls),se=mix(.15,.05,g),','float g=mix(smoothstep(.1,1.,vGls),1.,pm),se=mix(mix(.15,.05,g),.012,pm),sk=mix(1.,.3,pm),pk=mix(1.,4.,pm)*(1.-rtOn*pm*.85),');
+ R('sa=.0035+.45/(lb+10.);','sa=(.0035+.45/(lb+10.))*sk;');
+ R('L+=rcs[i]*rp[i].w*g*fr*exp(','L+=rcs[i]*rp[i].w*g*fr*pk*exp(');
+ R('\tgl_FragColor=vec4(oc+L*(1.-.5*cov),oa);}',`	if(pm>0.){vec3 V=normalize(cameraPosition-vW);float fr=.25+.75*pow(1.-max(V.y,0.),5.),fo=1.-vFog;
+	 vec2 rip=vec2(sin(vW.x*7.1+tm*5.3)*sin(vW.z*6.3-tm*4.1),sin(vW.z*8.3+tm*4.7)*sin(vW.x*5.9-tm*3.3));
+	 float pa=pm*.38*fo;vec3 P=linearToOutputTexel(vec4(skyC,1.)).rgb*pm*fr*.8;
+	 if(rtOn>0.)P+=texture2D(rtex,gl_FragCoord.xy/res+rip*.006).rgb*pm*fr*1.6;
+	 P+=vec3(.06,.07,.09)*pm*fr*rip.x*rip.y*nightK;
+	 oc=oc*(1.-pa)+P*fo;oa=oa+pa-oa*pa;}
+	gl_FragColor=vec4(oc+L*(1.-.5*cov),oa);}`);
+ const m=visGroundMat.clone();m.uniforms=u;m.fragmentShader=fs;m.defines=Object.assign({},m.defines,{NLQ:16,NC:5});return m;}
+/* 胎痕 HQ 材質：同一個 ring buffer，多一個 tq 屬性（左右位置、產生時間、行進方向） */
+function hqnTrackMat(){return new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,vertexColors:true,
+ uniforms:{lit:{value:trkMat.color},op:{value:.5},now:{value:0},fadeT:{value:90}},
+ vertexShader:'attribute vec4 tq;varying vec4 vQ;varying vec3 vC,vW;void main(){vQ=tq;vC=color;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
+ fragmentShader:`uniform vec3 lit;uniform float op,now,fadeT;varying vec4 vQ;varying vec3 vC,vW;
+void main(){float v=vQ.x,age=vQ.y<0.?fadeT*.35:max(now-vQ.y,0.);float fade=1.-smoothstep(fadeT*.3,fadeT,age);if(fade<=0.)discard;
+ vec2 dir=vQ.zw;float al=dot(vW.xz,dir),av=abs(v);
+ float t=fract(al*3.2+av*.55);float lug=smoothstep(.12,.22,t)-smoothstep(.55,.65,t);
+ float berm=smoothstep(.6,.78,av)*(1.-smoothstep(.86,1.,av));
+ vec3 c=vC*(.8+.2*lug);c=mix(c,vec3(1.06,1.07,1.09),berm);
+ float a=op*fade*((1.-smoothstep(.5,.66,av))*(.95+.35*lug)+berm*.7);
+ gl_FragColor=linearToOutputTexel(vec4(c*lit,a));}`});}
+function hqnStamp(geo,N,i0,i1){const tq=geo.attributes.tq;if(!tq||i0===i1)return;const P=geo.attributes.position.array,A=tq.array,now=hqnNow(),S=[1,1,-1,-1,1,-1];
+ let i=i0,g=0;while(i!==i1&&g++<N){const q=i*18;const lx=(P[q]+P[q+6])/2,lz=(P[q+2]+P[q+8])/2,cx=(P[q+3]+P[q+15])/2,cz=(P[q+5]+P[q+17])/2;let dx=cx-lx,dz=cz-lz;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;
+  for(const[v0,m0]of[[0,6],[3,15]]){for(const[o0,o1]of[[v0,m0]]){const mx=(P[q+o0]+P[q+o1])/2,mz=(P[q+o0+2]+P[q+o1+2])/2;for(const o of[o0,o1]){P[q+o]=mx+(P[q+o]-mx)*HQN.wid;P[q+o+2]=mz+(P[q+o+2]-mz)*HQN.wid;}}}
+  for(const o of[9,12]){const src=o===9?6:3;P[q+o]=P[q+src];P[q+o+1]=P[q+src+1];P[q+o+2]=P[q+src+2];}
+  for(let v=0;v<6;v++){const o=(i*6+v)*4;A[o]=S[v];A[o+1]=now;A[o+2]=dx;A[o+3]=dz;}i=(i+1)%N;}tq.needsUpdate=true;geo.attributes.position.needsUpdate=true;}
+function hqnNow(){return typeof stats==='object'&&stats&&stats.t!=null?stats.t:performance.now()/1000;}
+function hqnTq(geo,N){if(geo.attributes.tq)return;const a=new Float32Array(N*6*4);for(let i=1;i<a.length;i+=4)a[i]=-1;geo.setAttribute('tq',new THREE.BufferAttribute(a,4));}
+{const _u=updateTracks;updateTracks=function(){const i0=trkI;const r=_u.apply(this,arguments);if(hqLevel()>=1&&(hqnInstall(),1)&&trkI!==i0)hqnStamp(trkGeo,TRK,i0,trkI);return r;};}
+{const _u=visTrafficFx;visTrafficFx=function(){const i0=visTtI;const r=_u.apply(this,arguments);if(hqLevel()>=1&&(hqnInstall(),1)&&visTtI!==i0)hqnStamp(visTtGeo,VIS_TT,i0,visTtI);return r;};}
+/* 便利商店前停車場、加油棚下的地面亮區：每間店一塊貼地四邊形（全部 1 個 mesh） */
+function hqnShopBuild(){const S=HQN.shop;if(S){S.parent&&S.parent.remove(S);S.geometry.dispose();HQN.shop=null;}HQN.shopW=world;
+ const L0=(VIS2.hqSites||[]).filter(x=>x[0]==='konbini'||x[0]==='gas');if(!L0.length||!world||!L||L.pad)return;
+ const P=[],U=[],C=[],id=[];const wt=typeof V25!=='undefined'&&V25.winter;
+ for(const[k,s,sd]of L0){const kon=k==='konbini',p=posAt(s,0),lx=Math.cos(p.h),lz=-Math.sin(p.h),fx=Math.sin(p.h),fz=Math.cos(p.h);
+  const dc=sd*(kon?8.6:16.2),hc=kon?5.4:5.2,hl=kon?10.5:6.8,gy=(typeof V21S!=='undefined'&&V21S.gy?V21S.gy(s,dc):posAt(s,dc).y)+(kon?.1:.05);
+  const cx=p.x+lx*dc,cz=p.z+lz*dc,b=P.length/3;
+  for(const[u,v]of[[-1,-1],[1,-1],[-1,1],[1,1]]){P.push(cx+fx*u*hl+lx*v*hc*sd,gy,cz+fz*u*hl+lz*v*hc*sd);U.push(u,v,kon?0:1);C.push(wt?.62:kon?.11:.2);}
+  id.push(b,b+2,b+1,b+1,b+2,b+3);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uvk',new THREE.Float32BufferAttribute(U,3));g.setAttribute('alb',new THREE.Float32BufferAttribute(C,1));g.setIndex(id);
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6,
+  uniforms:{k:{value:0},fogD:{value:.009},cK:{value:new THREE.Color(.92,.97,1)},cG:{value:new THREE.Color(1,.98,.94)}},
+  vertexShader:'attribute vec3 uvk;attribute float alb;varying vec3 vU;varying float vA,vF;uniform float fogD;void main(){vU=uvk;vA=alb;vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float d=-mv.z;vF=exp(-fogD*fogD*d*d);}',
+  fragmentShader:`uniform float k;uniform vec3 cK,cG;varying vec3 vU;varying float vA,vF;
+void main(){float u=abs(vU.x),v=vU.y;float e;vec3 c;
+ if(vU.z<.5){e=(1.-smoothstep(.55,1.,u))*(1.-smoothstep(.45,1.,abs(v)))*(.35+.65*smoothstep(-1.,.85,v));e+=exp(-pow((v-.78)*5.,2.))*(1.-smoothstep(.3,.75,u))*.6;c=cK;}
+ else{e=(1.-smoothstep(.6,1.,u))*(1.-smoothstep(.6,1.,abs(v)))*1.15;c=cG;}
+ gl_FragColor=vec4(c*e*k*vA*2.3*vF,1.);}`});
+ const ms=new THREE.Mesh(g,m);ms.frustumCulled=false;ms.renderOrder=2;world.add(ms);HQN.shop=ms;}
+/* 極高：水窪反射用的鏡像相機（只畫路燈、店燈、車燈的光暈點） */
+function hqnReflPass(){const sc=.25,W=Math.max(2,Math.round(renderer.domElement.width*sc)),H=Math.max(2,Math.round(renderer.domElement.height*sc));
+ if(!HQN.rt){HQN.rt=new THREE.WebGLRenderTarget(W,H,{depthBuffer:false,stencilBuffer:false,generateMipmaps:false,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});HQN.rcam=new THREE.PerspectiveCamera();HQN.rcam.matrixAutoUpdate=false;}
+ if(HQN.rt.width!==W||HQN.rt.height!==H)HQN.rt.setSize(W,H);
+ const rc=HQN.rcam,gy=car?car.position.y:sim.y||0;camera.updateMatrixWorld();
+ _hqnM.set(1,0,0,0, 0,-1,0,2*gy, 0,0,1,0, 0,0,0,1);rc.matrixWorld.multiplyMatrices(_hqnM,camera.matrixWorld);rc.matrixWorldInverse.copy(rc.matrixWorld).invert();rc.projectionMatrix.copy(camera.projectionMatrix);rc.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
+ const objs=[typeof HQ!=='undefined'&&HQ.glow,VISL.glow,VIS_TG,typeof V21C!=='undefined'&&V21C.pts,VIS3.tail].filter(o=>o&&o.visible&&o.parent);
+ const prevT=renderer.getRenderTarget(),ac=renderer.autoClear;renderer.getClearColor(_hqnC);const ca=renderer.getClearAlpha();
+ renderer.setRenderTarget(HQN.rt);renderer.setClearColor(0x000000,1);renderer.clear(true,false,false);renderer.autoClear=false;HQN.rtCalls=0;
+ try{for(const o of objs){const u=o.material.uniforms,px=u&&u.px?u.px.value:null;if(px!=null)u.px.value=px*sc;o.updateMatrixWorld();
+   try{const mr=o.matrixAutoUpdate;o.matrixAutoUpdate=false;const par=o.parent;renderer.render(o,rc);o.matrixAutoUpdate=mr;}finally{if(px!=null)u.px.value=px;}HQN.rtCalls++;}}
+ finally{renderer.autoClear=ac;renderer.setRenderTarget(prevT);renderer.setClearColor(_hqnC,ca);}
+ const u=HQN.gmat.uniforms;u.rtex.value=HQN.rt.texture;u.res.value.set(renderer.domElement.width,renderer.domElement.height);}
+function hqnInstall(){if(HQN.inst)return;HQN.inst=true;try{HQN.gmat=hqnGroundMat();}catch(e){console.warn('[HQ2]',e.message);HQN.gmat=null;}HQN.tmat=hqnTrackMat();hqnTq(trkGeo,TRK);hqnTq(visTtGeo,VIS_TT);}
+function hqnOff(){HQN.on=false;if(!HQN.inst)return;if(VISG.mesh&&VISG.mesh.material===HQN.gmat)VISG.mesh.material=visGroundMat;
+ if(tracks.material===HQN.tmat)tracks.material=trkMat;if(visTt.material===HQN.tmat)visTt.material=trkMat;if(HQN.shop)HQN.shop.visible=false;if(HQN.gmat)HQN.gmat.uniforms.rtOn.value=0;}
+function hqnFrame(){const lv=hqLevel();if(lv<1){if(HQN.on)hqnOff();return;}hqnInstall();HQN.on=true;
+ const P=TOD.P,S=typeof hqScene==='function'?hqScene():{rain:0,snowing:false,heavy:false,key:P.key},gm=HQN.gmat,u=gm&&gm.uniforms;
+ if(gm&&HQN.lvl!==lv){HQN.lvl=lv;gm.defines.NLQ=lv>=2?24:16;gm.defines.NC=lv>=2?8:5;gm.needsUpdate=true;}
+ const NLQ=gm?gm.defines.NLQ:0,NC=gm?gm.defines.NC:0;
+ // 地面光層：換 HQ 材質（網格重建時重新加屬性）
+ const m=VISG.mesh;
+ if(m&&gm){if(m.material!==gm)m.material=gm;
+  const rainK=L&&!L.pad&&S.rain>0?Math.min(1,S.rain*1.25):0;u.rainK.value=QL.lvl>=3?0:rainK;
+  if(!m.visible&&rainK>0&&L&&world){m.visible=true;if(VISG.dirty||Math.abs(sim.s-VISG.s0)>8)visGroundFill();u.fogD.value=scene.fog.density;u.tm.value=VIS.t;}
+  if(VISG.dirty&&m.visible)visGroundFill();
+  u.skyC.value.copy(scene.fog.color);const night=P.key==='night'?1:P.key==='dusk'?.55:P.key==='dawn'?.35:0;u.nightK.value=night;
+  // 路燈／店燈：鏡頭前方最近的 NLQ 盞
+  const near=[];if(L&&world){const all=VISL.list.concat(VIS2.lights);const cs=sim.s+40;
+   for(const h of all){const dd=VISG.flat?Math.hypot(h.x-sim.x,h.z-sim.z):Math.abs((h.s||0)-cs)+(h.shop&&!h.s?Math.hypot(h.x-sim.x,h.z-sim.z)*.5:0);if(dd<150)near.push([dd,h]);}near.sort((a,b)=>a[0]-b[0]);}
+  let n=0;for(const[,h]of near){if(n>=NLQ)break;const k=h.shop?Math.max(P.lamp,P.key==='day'?0:.35)*h.w*1.2:P.lamp;if(k<=0)continue;
+   if(!h._hqd){const hh=h.s!=null&&!VISG.flat?posAt(clamp(h.s,0,totalLen),0).h:0;h._hqd=[Math.sin(hh),Math.cos(hh)];}
+   u.lqc.value[n].set(...(h.col||[VIS_LAMP_COL.r,VIS_LAMP_COL.g,VIS_LAMP_COL.b]));u.lqd.value[n].set(h._hqd[0],h._hqd[1]);u.lq.value[n++].set(h.x,h.y,h.z,k*1.05);}
+  for(;n<HQN.NLQ;n++)u.lq.value[n].w=0;
+  // 車燈：玩家＋最近的 NPC
+  const head=P.head>0?Math.max(P.head,.45):0,tailK=head>0?.32:0;let c=0;
+  for(let i=0;i<HQN.NC;i++){u.cp.value[i].w=0;u.cf.value[i].set(0,0,0,0);}
+  const put=(o,D,hk,hi,brake)=>{if(c>=NC)return;o.updateMatrixWorld();const e=o.matrixWorld.elements;_hqnF.set(e[8],0,e[10]);if(_hqnF.lengthSq()<1e-6)return;_hqnF.normalize();
+   const gy=o.position.y;_hqnV.set(0,0,D.front-.1).applyMatrix4(o.matrixWorld);u.cp.value[c].set(_hqnV.x,gy,_hqnV.z,hk);
+   _hqnV.set(0,0,-D.rear).applyMatrix4(o.matrixWorld);const tk=(brake?1.1:0)*Math.max(night,.25)+tailK;u.ct.value[c].set(_hqnV.x,gy,_hqnV.z,brake?1:0);u.cf.value[c].set(_hqnF.x,_hqnF.z,hi,tk);c++;};
+  if(car&&car.userData.dims&&state!=='menu'){let hl=1;if(L&&L.g19hl&&typeof G19!=='undefined')hl=G19.hl;const hk=hl===0?0:head*(hl===2?1.15:1)*(P.key==='night'?1:.6);
+   put(car,car.userData.dims,hk,hl===2?1:0,(sim.brk||0)>.05);}
+  if(head>0||P.key!=='day'){const cand=[];
+   if(TR.built)for(const t of TR.cars){const o=t.obj;if(t.active&&o.visible&&o.userData.dims)cand.push([o.position.distanceToSquared(camera.position),o,!!t.brake]);}
+   if(typeof v21cList==='function')for(const o of v21cList()){if(o.visible&&o.userData.dims&&o!==car){const tl=o.userData.tl;cand.push([o.position.distanceToSquared(camera.position),o,!!(tl&&tl.color&&tl.color.getHex()===0xff2a1a)]);}}
+   cand.sort((a,b)=>a[0]-b[0]);for(const[d2,o,br]of cand){if(c>=NC||d2>140*140)break;put(o,o.userData.dims,head*.85,0,br);}}
+  // 雨：水窪反射（極高：鏡像相機貼圖）
+  const wantRt=lv>=2&&rainK>0&&night>0&&m.visible&&QL.lvl<3;u.rtOn.value=wantRt?1:0;HQN.rtCalls=0;
+  if(wantRt)try{hqnReflPass();}catch(e){u.rtOn.value=0;if(HQN.err++<3)console.warn('[HQ2] refl',e);}}
+ // 胎痕
+ {const tm=HQN.tmat;if(tracks.material!==tm)tracks.material=tm;if(visTt.material!==tm)visTt.material=tm;
+  tm.uniforms.now.value=hqnNow();tm.uniforms.fadeT.value=(HQN.fadeT||(S.heavy?28:S.snowing?55:110))*HQN.fadeMul;}
+ // 店前亮區
+ if(HQN.shopW!==world)hqnShopBuild();
+ if(HQN.shop){const k=P.key==='day'?0:Math.max(P.lamp||0,.45);HQN.shop.visible=k>0&&QL.lvl<3;const su=HQN.shop.material.uniforms;su.k.value=k;su.fogD.value=scene.fog.density;}}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);if(HQN.on||hqLevel()>=1){try{hqnFrame();}catch(e){if(HQN.err++<3){console.error('[HQ2]',e);if(typeof __elog==='function')__elog(e,'hq2 frame');}}}return r;};}
+Object.assign(window.__dojo,{HQN});
+
 })();
 </script>
 </body>
