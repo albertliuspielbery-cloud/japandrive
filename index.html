@@ -17858,7 +17858,7 @@ function hqCkBuild(){const C=HQC.ck={grp:new THREE.Group(),wheel:new THREE.Group
  b.geo(BX(.03,.022,.24,.33,.12,-.62,-.5,0,0),L('#3a3c40'));   // grab handle on the driver A-pillar
  b.geo(CM.cyl([-.44,.33,-.62],[-.44,.27,-.57],.008,.01,6),BLK);b.geo(BX(.26,.072,.035,-.44,.245,-.55,.12,.1,0),BLK);
  const mt=hqTex(hqCanvas(128,40,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#a9b9cc');gr.addColorStop(.55,'#d6dde4');gr.addColorStop(.6,'#5a5f66');gr.addColorStop(1,'#3a3d42');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#2b2f35';g.fillRect(w*.1,h*.35,w*.12,h*.3);g.fillRect(w*.72,h*.3,w*.16,h*.35);}));
- const mirror=new THREE.Mesh(T(new THREE.PlaneGeometry(.24,.06),-.44,.245,-.531,.12,.1,0),new THREE.MeshBasicMaterial({map:mt,color:0xb8b8b8}));
+ const mirror=new THREE.Mesh(T(new THREE.PlaneGeometry(.24,.06),-.44,.245,-.531,.12,.1,0),new THREE.MeshBasicMaterial({map:mt,color:0xb8b8b8}));(window.__hqMir=window.__hqMir||[]).push(mirror.material);   // 審查 2：夜裡後照鏡跟著變暗
  b.geo(BX(.07,.045,.04,-.44,.29,-.6,.12,0,0),L('#1a1b1d'));b.geo(T(new THREE.CylinderGeometry(.011,.011,.01,10),-.44,.285,-.625,Math.PI/2,0,0),L('#3b4a5c'));   // dash-cam behind the mirror
  b.geo(BX(.06,.02,.035,-.6,.31,-.64,.5,0,0),L('#16171a'));   // ETC antenna on the glass
  // dash top (soft) with stitch line and a satin trim strip
@@ -18027,7 +18027,7 @@ function hq2CkBuild(){const C=HQC.ck={grp:new THREE.Group(),wheel:new THREE.Grou
  b.geo(BX(.03,.022,.24,.33,.12,-.62,-.5,0,0),L('#3a3c40'));
  b.geo(CM.cyl([-.44,.33,-.62],[-.44,.27,-.57],.008,.01,8),BLK);b.geo(T(hq2RR(.26,.072,.025,.02,.006),-.44,.245,-.567,.12,.1,0),PIANO);
  const mt=hqTex(hqCanvas(128,40,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#a9b9cc');gr.addColorStop(.55,'#d6dde4');gr.addColorStop(.6,'#5a5f66');gr.addColorStop(1,'#3a3d42');g.fillStyle=gr;g.fillRect(0,0,w,h);g.fillStyle='#2b2f35';g.fillRect(w*.1,h*.35,w*.12,h*.3);g.fillRect(w*.72,h*.3,w*.16,h*.35);}));
- const mirror=new THREE.Mesh(T(new THREE.PlaneGeometry(.24,.06),-.44,.245,-.531,.12,.1,0),new THREE.MeshBasicMaterial({map:mt,color:0xb8b8b8}));HQ2.mirM=mirror.material;   // 審查 2：夜裡後照鏡跟著變暗
+ const mirror=new THREE.Mesh(T(new THREE.PlaneGeometry(.24,.06),-.44,.245,-.531,.12,.1,0),new THREE.MeshBasicMaterial({map:mt,color:0xb8b8b8}));(window.__hqMir=window.__hqMir||[]).push(mirror.material);   // 審查 2：夜裡後照鏡跟著變暗
  b.geo(BX(.07,.045,.04,-.44,.29,-.6,.12,0,0),L('#1a1b1d'));b.geo(T(new THREE.CylinderGeometry(.011,.011,.01,12),-.44,.285,-.625,Math.PI/2,0,0),L('#3b4a5c',2));
  b.geo(BX(.06,.02,.035,-.6,.31,-.64,.5,0,0),L('#16171a'));
  // 儀表板曲面＋擋風玻璃下緣黑邊與除霜出風口
@@ -18171,7 +18171,7 @@ function hq2Frame(dt){if(!hqOn())return;const lvl=hqLevel(),kmh=Math.abs(sim.spe
  HQ2.uEnvKP.value=cube?.48:HQC.uEnvK.value;HQ2.uCube.value=cube?1:0;HQ2.uCk.value=VIEW.cockpit?1:0;
  for(const k in HQ2.paintP)if(HQ2.paintP[k].envMap!==env)HQ2.paintP[k].envMap=env;if(HQ2.glassP&&HQ2.glassP.envMap!==env)HQ2.glassP.envMap=env;}
 {const _f=hqCarFrame;hqCarFrame=function(dt){_f(dt);try{hq2Frame(dt);}catch(e){if(!HQ2.err){HQ2.err=1;__elog(e,'hq2 frame');}}};}
-{const _u=hqCockpitUpdate;hqCockpitUpdate=function(dt){_u(dt);try{if(hqOn()&&scene.fog){const k=TOD.key;HQ2.uSky.value.copy(scene.fog.color).multiplyScalar(k==='day'?.75:k==='night'?.22:.45);if(HQ2.mirM)HQ2.mirM.color.setScalar(k==='day'?.72:k==='night'?.17:.42);}hq2DropUpdate(dt||1/60);}catch(e){if(!HQ2.err2){HQ2.err2=1;__elog(e,'hq2 cockpit');}}};}
+{const _u=hqCockpitUpdate;hqCockpitUpdate=function(dt){_u(dt);try{if(hqOn()&&scene.fog){const k=TOD.key;HQ2.uSky.value.copy(scene.fog.color).multiplyScalar(k==='day'?.75:k==='night'?.22:.45);if(window.__hqMir)for(const mm of window.__hqMir)mm.color.setScalar(k==='day'?.72:k==='night'?.17:.42);}hq2DropUpdate(dt||1/60);}catch(e){if(!HQ2.err2){HQ2.err2=1;__elog(e,'hq2 cockpit');}}};}
 {const _s=startRun;startRun=function(){HQ2.uBlow.value=0;HQ2.R.face=0;HQ2.R.ready=0;HQ2.wAge.fill(30);HQ2.wT=0;return _s.apply(this,arguments);};}
 
 /* ---------- 積雪：時速 40 以上從前往後被吹掉（邊緣不規則、剩下的邊稍微變薄） ---------- */
