@@ -18,7 +18,7 @@ const CONSENT='「解鎖完整版」是數位內容，購買完成後立即提�
  const open=(tag,{vw,vh,lang,fake,redeem=true,extra=[]})=>L.open(tag,{vw,vh,locale:lang==='en'?'en-US':'zh-TW',init:[L.seed({'snowdojo.settings':SET}),L.FAKE(fake||{}),...(redeem?[REDEEM]:[]),`window.__LANG='${lang}';window.__IAP_REDEEM_GRACE=8000;`,...extra]});
  // 1 截圖：直拿 430×932、橫拿 932×430，中英文
  for(const lang of['zh','en'])for(const[vw,vh]of[[430,932],[932,430]]){const T=lang+'_'+vw+'x'+vh;const[ctx,pg]=await open(T,{vw,vh,lang});
-  await L.ev(pg,`D.iapOpen(D.LEVELS.findIndex(l=>l.key==='abs'));await w(1200);`);const s=await L.ev(pg,ST);
+  await L.ev(pg,`D.iapOpen(D.LEVELS.findIndex(l=>l.key==='abs'));await w(1200);${vh>vw?"$('iapRedeem').scrollIntoView({block:'center'});await w(100);":''}`);const s=await L.ev(pg,ST);   // 1.1 起直拿購買區接在表格後面：先捲到兌換鈕
   await pg.screenshot({path:OUT+'/redeem_'+T+'.png'});
   ok(T+' button',s.btn&&s.h>=44&&s.inView&&!s.note&&s.hint&&(lang==='en'?/Usually unlocks automatically\. If not, tap “Restore Purchases”/.test(s.hintTxt):/兌換後通常會自動解鎖；若沒有解鎖，請按「恢復購買」/.test(s.hintTxt))&&(lang==='en'?/Redeem offer code/.test(s.txt):s.txt==='兌換優惠代碼'),s);
   if(lang==='en')ok(T+' no-han-in-bar',!HAN.test(s.barTxt),s.barTxt);else ok(T+' consent-unchanged',s.consent===CONSENT);
@@ -44,9 +44,9 @@ const CONSENT='「解鎖完整版」是數位內容，購買完成後立即提�
   // 之後（寬限期過了）才從別處解鎖：照舊的提示，不是「兌換完成」
   const r2=await L.ev(pg,`await w(2000);window.__fakeIAP.emit('transactionUpdated',{productIdentifier:'tw.starlight.japandrive.full',transactionId:'9'});await w(300);return (()=>{${ST}})();`);
   ok('later-grant-normal-toast',r2.owned&&/已解鎖完整版：/.test(r2.toast)&&!/兌換完成/.test(r2.toast),r2);await ctx.close();}
- // 4b 提示裡的「恢復購買」→ 執行恢復購買並解鎖（兌換完成的提示）
+ // 4b 提示（1.1 起只是一行字，不另放按鈕；原本的「恢復購買」框起來）→ 按「恢復購買」解鎖（兌換完成的提示）
  {const[ctx,pg]=await open('askrestore',{vw:430,vh:932,lang:'zh',fake:{rmode:'none',restorable:true}});
-  const r=await L.ev(pg,`D.iapOpen();await w(800);$('iapRedeem').click();await w(6500);const a=!$('iapRdAsk').hidden;$('iapRdRestore').click();await w(700);const o=(()=>{${ST}})();o.a=a;return o;`);
+  const r=await L.ev(pg,`D.iapOpen();await w(800);$('iapRedeem').click();await w(6500);const a=!$('iapRdAsk').hidden&&!$('iapRdAsk').querySelector('button')&&$('iapSheet').classList.contains('iap-asking');$('iapRestore').click();await w(700);const o=(()=>{${ST}})();o.a=a;return o;`);
   ok('ask-restore',r.a&&r.owned&&!r.open&&/restore/.test(r.log)&&/兌換完成，已解鎖完整版/.test(r.toast),r);await ctx.close();}
  // 5 取消（不提示）、舊 iOS（說明）
  {const[ctx,pg]=await open('cancel',{vw:430,vh:932,lang:'zh',fake:{rmode:'cancel'}});
