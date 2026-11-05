@@ -19,11 +19,11 @@ How to test the In-App Purchase (sandbox)
 
 Offer codes (new in 1.1)
 - The purchase sheet has a secondary button "Redeem offer code" (兌換優惠代碼). It only opens Apple's own redemption sheet (StoreKit 2 AppStore.presentOfferCodeRedeemSheet). There are no app-specific codes or serial numbers (Guideline 3.1.1). Offer codes for this non-consumable need iOS 16.3 or later.
-- To test: in App Store Connect, create a sandbox offer code for tw.starlight.japandrive.full. On the device (signed in with a sandbox account), tap a locked level, tap "Redeem offer code" and enter the code. After the sheet closes, the app re-checks ownership with StoreKit; the locks disappear and "Code redeemed. Full Version unlocked" appears. If it has not unlocked yet, the sheet shows "Not unlocked yet? Tap Restore Purchases" with a Restore Purchases button.
+- To test: in App Store Connect, create a sandbox offer code for tw.starlight.japandrive.full. On the device (signed in with a sandbox account), tap a locked level, tap "Redeem offer code" and enter the code. After the sheet closes, the app re-checks ownership with StoreKit; the locks disappear and "Code redeemed. Full Version unlocked" appears. If it has not unlocked yet, the sheet shows the hint "Not unlocked yet? Tap Restore Purchases to unlock the Full Version" and highlights the Restore Purchases button.
 - The button is hidden after the Full Version is owned.
 
 Graphics (new in 1.1)
-Settings > Display > Graphics: Auto, Standard, High or Ultra. Auto picks a level from the device and steps down if the game runs slowly or the device gets hot. This is a visual setting only; it does not unlock or lock content.
+Settings > Display > Graphics: Auto, Standard, High or Ultra. Auto picks a level from the device and steps down one level if the game runs slowly or the system throttles the device (for example, when it overheats). This is a visual setting only; it does not unlock or lock content.
 
 How to review (about 3 minutes)
 1. First launch: the "Terms of Use and Disclaimer" sheet appears. Tap "I understand and agree".

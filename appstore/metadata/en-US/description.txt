@@ -1,4 +1,4 @@
-First time driving in Japan? Japan Drive Dojo lets you practice driving on the left, Japanese traffic rules, and real road situations in 3D on your phone before you go. Heading to snow country? Try snowy and icy roads before you pick up the car.
+First time driving in Japan? Japan Drive Dojo lets you practice keeping left, Japanese traffic rules, and real road situations in 3D before you go. Heading to snow country? Try snowy and icy roads before you pick up the car.
 
 Made for drivers from Taiwan and useful to anyone new to driving in Japan: rule notes compare Japan with Taiwan, and the license checklist covers a Taiwanese license with its Japanese translation. Pick your season for suggested levels and tires.
 
@@ -9,30 +9,30 @@ Free: the warm-up, 5 Basics levels, the snowy hill start, the Okinawa route (Nah
 THE BASICS
 • 30-second warm-up: steering, gas, and brake
 • Traffic rules: driving on the left, stopping at 止まれ (STOP) signs and railroad crossings, yielding on turns
-• Expressways: merging and exiting, ETC toll gates, rest areas
+• Expressways: merging, exiting, ETC toll gates, rest areas
 • City intersections and pedestrians, parking and refueling, rain and night driving
 
 SNOW BASICS AND SNOW EXPERT
 • 8 technique levels: snowy hill start, ABS braking, low gear downhill, glare ice at intersections, understeer, skid recovery, a black-ice bridge, a ground blizzard
 • 2 heavy-snow levels: city streets at dusk and a mountain road
-• Skid pad and endless snow road: practice as much as you like
+• Skid pad and endless snow road: unlimited practice
 
 POPULAR ROUTES
 6 condensed, illustrative routes: Narita to Karuizawa, New Chitose to Sapporo, Asahikawa to Biei and Furano, Nagoya to Shirakawa-go (winter); Naha Airport to Motobu and Churaumi (summer); Fukuoka to Yufuin and Beppu (fall).
 
 LEARNING TOOLS
-• 3 quiz sets (winter, traffic rules, general driving), every answer explained
+• 3 quiz sets (winter, traffic rules, general driving) with explanations
 • Road sign guide and driving handbook for quick review
 • Pre-trip checklist: license papers, insurance, rental pickup checks
 • Coach demo: watch the coach drive it, then retry from the same spot
-• Replay: rewatch the last 45 seconds
+• Replay the last 45 seconds
 • 3-star grades and two practice certificates to share (not an official license)
 
-GRAPHICS AND SOUND
-• Graphics: Auto, Standard, High, or Ultra (Auto steps down if your phone gets slow or hot)
-• High: clouds, wet-road reflections, and local streets (Karuizawa villas, Sapporo snow homes, Okinawa flat-roofed concrete houses)
+GRAPHICS AND SOUND (most visuals need High or Ultra)
+• Graphics: Auto, Standard, High, or Ultra. Auto steps down if it gets choppy or the system throttles the phone (e.g. overheating)
+• Clouds and local streets (Karuizawa villas, Sapporo snow homes, Okinawa flat-roof concrete homes)
 • Snow on the roof, raindrops and wipers, a new dashboard; Ultra adds real-time reflections and anti-aliasing
-• Night: headlights on the road, streetlight glow, snow tire tracks, puddle reflections
+• Night: headlights on the road, streetlight glow, snow tire tracks, light reflections on wet roads
 • Each of the 12 cars has its own engine sound
 
 CONTROLS
@@ -41,7 +41,7 @@ CONTROLS
 • English and Traditional Chinese
 
 PRIVACY
-No account, no ads, no personal data collected. Apple handles payment; we never see your details. Settings and scores stay on your device. Practice works offline; buying, restoring, or redeeming a code needs a connection.
+No account, no ads, no personal data collected. Apple handles payment; we never see your payment details. Settings and scores stay on your device. Practice works offline; buying, restoring, or redeeming a code needs a connection.
 
 PLEASE NOTE
 • Not a driving course or certification; no substitute for real lessons.

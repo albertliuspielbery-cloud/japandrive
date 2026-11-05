@@ -2,10 +2,12 @@ What's new in 1.1
 
 NEW GRAPHICS SETTING
 - Settings > Display > Graphics: Auto, Standard, High, or Ultra
-- Auto picks a level for your phone and steps down one level if driving gets choppy or the phone gets hot
+- Auto picks a level for your phone and steps down one level if driving gets choppy or the system slows the phone down (for example, when it overheats)
+
+Most visual upgrades below need High or Ultra graphics.
 
 HIGH-QUALITY STREETS
-- Clouds in the sky, layered distant hills and scenery, and reflections on wet roads
+- Clouds in the sky, and layered distant hills and scenery
 - More house styles, with a local look: wooden villas in Karuizawa, snow-country homes in Sapporo, flat-roofed concrete houses in Okinawa
 - Garden walls, plus roadside convenience stores and gas stations (fictional signs)
 - Textured walls and road surfaces

@@ -9,10 +9,10 @@ const VW=+(process.env.VW||440),VH=+(process.env.VH||956),DPR=+(process.env.DPR|
 // lv＝關卡、tod／wx＝時段／天氣、s＝傳送到路線上的位置（0＝不傳送）、t＝教練開幾秒、ck＝車內視角、hl＝頭燈（1 遠光）
 const SHOTS={
  '1_city':   {lv:'city',    tod:'day',  wx:'clear',s:0,  t:30},
- '2_snow':   {lv:'karuizawa',tod:'day', wx:'light',s:420,t:3},
+ '2_snow':   {lv:'karuizawa',tod:'day', wx:'light',s:1700,t:3},   // 碓氷軽井沢 IC 前的雪路；s=420 時英文 HUD「Next: Before 碓氷…」被截成只剩日文漢字
  '3_okinawa':{lv:'okinawa', tod:'day',  wx:'clear',s:0,  t:14},
  '4_night':  {lv:'city',    tod:'night',wx:'clear',s:0,  t:30,hl:0},
- '5_rain':   {lv:'rain',    tod:'night',wx:'clear',s:300,t:2.5},
+ '5_rain':   {lv:'rain',    tod:'night',wx:'clear',s:300,t:2.5,hide:'#g19hl'},   // 頭燈按鈕「燈：近光」不入鏡
  '6_cockpit':{lv:'sapporo', tod:'day',  wx:'light',s:420,t:3,ck:1},
  '7_car':    {pick:1},
  '8_result': {lv:'cross',   tod:'day',  wx:'clear',s:0,  t:400,res:1},
@@ -39,10 +39,17 @@ const INIT=`window.__LANG=${JSON.stringify(LG)};window.__seed=s=>{Math.random=fu
     return{lvl:E('hqLevel()'),st:D.state(),s:Math.round(E('sim.s')),res:S.res?JSON.stringify(D.lastResult()&&D.lastResult().grade):undefined};},[S]);
    await pg.waitForTimeout(S.res?6000:S.pick?1500:2500);
    if(!S.res&&!S.pick)await pg.evaluate(()=>{window.__dojo.cam.init=false;});
+   // HUD 次要元件 4.5 秒沒操作會淡成 18%（v23-calm），截圖前喚醒，看起來才不像停用
+   await pg.evaluate(([S])=>{const E=window.__ev;try{if(!S.pick&&!S.res)E('ui23Wake')(600000);}catch(e){}
+    if(S.hide){let st=document.getElementById('__asc11hide');if(!st){st=document.createElement('style');st.id='__asc11hide';document.head.appendChild(st);}st.textContent=S.hide+'{visibility:hidden!important}';}
+    if(S.res){const ov=[...document.querySelectorAll('.overlay:not([hidden])')].pop()||document;const b=[...ov.querySelectorAll('button,a,[role=button]')].find(b=>/^(收起|Less)$/.test(b.textContent.trim()));if(b)b.click();
+     for(const e of ov.querySelectorAll('*'))if(e.scrollHeight>e.clientHeight+4)e.scrollTop=0;}},[S]);
+   await pg.waitForTimeout(600);
    await pg.evaluate(()=>{const m=document.getElementById('m9moreBtn');if(m)m.classList.remove('gm-lpbadge');for(const e of document.querySelectorAll('.gm-tabhint'))e.remove();});
    await frames(pg,12);const lv2=await pg.evaluate(()=>window.__ev('hqLevel()'));
    if(lv2!==2)console.log('WARN',k,'hqLevel',lv2);
    await pg.screenshot({path:path.join(OUT,k+'.png'),timeout:300000});
+   await pg.evaluate(()=>{const st=document.getElementById('__asc11hide');if(st)st.textContent='';});
    if(S.pick)await pg.evaluate(()=>{const x=[...document.querySelectorAll('.overlay:not([hidden]) .btn')].find(b=>/關閉|Close/.test(b.textContent));if(x)x.click();});
    if(S.res||S.pick)await pg.evaluate(async()=>{const D=window.__dojo;try{D.openMenu();}catch(e){}await new Promise(r=>setTimeout(r,1500));});
    console.log(k,JSON.stringify(r),'lvl',lv2,((Date.now()-t0)/1000|0)+'s');}

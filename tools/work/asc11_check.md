@@ -11,16 +11,16 @@
 | subtitle | 30 | 17 | 28 |
 | keywords（逗號分隔、無空格） | 100 | 67 | 99 |
 | promotional_text | 170 | 70 | 165 |
-| description | 4000 | 1599 | 3976 |
-| release_notes | 4000 | 491 | 1531 |
+| description | 4000 | 1625 | 3988 |
+| release_notes | 4000 | 518 | 1608 |
 
 ## 2. release notes 每一句對應的程式
 
 | 說明 | 程式／測試 |
 |---|---|
 | 畫質：自動／標準／高畫質／極高，位置「設定 → 畫面 → 畫質」 | `HQ_OPTS`、`hqUiRow()`（約 18730），插在 `gmSec_view`（「畫面」／Display）；英文 Graphics／Auto／Standard／High／Ultra（18740）；測試 `tools/hq2/func.js` |
-| 自動依手機效能選、太卡或變燙降一級（只有「自動」會降） | `hqCeil()` 機型上限、`hqBenchMaybe()` 第一次效能測試、`HQL.drop` 執行中降級（18579–18621，註解「手動選標準／高畫質／極高時不會自動改」）；`tools/rev/bench.js` |
-| 天空雲層、遠景分層、濕路倒影 | `[HQ]` 段（18401）；commit 72f8cc7 |
+| 自動依手機效能選、太卡或系統降速（例如過熱）降一級（只有「自動」會降；App 內說明寫「開車時太慢或手機變燙會自動降一級」，意思相同） | `hqCeil()` 機型上限、`hqBenchMaybe()` 第一次效能測試、`HQL.drop` 執行中降級（18579–18621，註解「手動選標準／高畫質／極高時不會自動改」）；`tools/rev/bench.js` |
+| 天空雲層、遠景分層（高畫質以上；release notes／description 都標明「需高畫質以上」） | `[HQ]` 段（18401）；commit 72f8cc7 |
 | 房子造型、輕井澤別墅、札幌雪國住宅、沖繩水泥平頂屋、圍牆 | 12091 地區風格註解、`[R2]` 段（12512）；commit f1f7f85、68d9d4f |
 | 便利商店、加油站（虛構招牌） | 3585「虛構『コンビニ』配色」、8133「超商（無品牌：白牆＋色帶＋空白招牌）」 |
 | 材質凹凸 | `[R2]` bump（12512） |
@@ -52,7 +52,9 @@
 - 沒寫價格（價格只由 App Store 顯示）✓
 - 新增：畫面與聲音一段、優惠代碼一句、隱私段「兌換優惠代碼需要連網」、操作段補「流暢度」（1.1 原本的「畫質」改名流暢度）。
 - 中文補上「遊戲手把」（`pollPad()` 2331，英文原本就有）。
-- 英文刪掉「Coach voice」以外的冗詞以符合 4000 字；「Age rating」一句刪掉（App Store 本來就顯示）。
+- 英文精簡以符合 4000 字；「Age rating」一句刪掉（App Store 本來就顯示）。
+- 審查後：畫面段標明需「高畫質」以上（英文段名 GRAPHICS AND SOUND (most visuals need High or Ultra)）；「濕路倒影」改成「雨夜路面映出燈光」；英文隱私句改回 we never see your payment details。
+- review/notes.txt 的「還沒解鎖」提示先寫成方案 B 的字串，購買頁方案 B 合併時要再核對。
 
 ## 4. 截圖
 
@@ -71,8 +73,8 @@
 | 7_car | 選車視窗（遊戲內通用車名） | 選你要租的車 | Pick the car you will rent | 無 |
 | 8_result | 路口鏡面冰結算（A、三星、教練講評） | 教練講評＋三星 | Coach feedback + 3 stars | 有 |
 
+- 審查後修正：截圖前呼叫 `ui23Wake()`，HUD 次要元件不再是 4.5 秒後淡成 18% 的樣子；5_rain 隱藏頭燈按鈕「燈：近光」；8_result 收起「路線回顧」並捲到頂，標題、教練講評、底部按鈕都完整；2_snow 改拍 s=1700（碓氷軽井沢 IC 前的雪路），英文 HUD 不再只露出「碓氷」。
 - 舊版 7_signs、8_cert 拿掉（說明文字仍有號誌圖鑑、證明，功能還在）。舊 4_car 副標「到七人座」改成「到 10 人座」（遊戲有 10 人座廂型車）。
-- 英文 2_snow 的 HUD 下一段地名顯示「碓氷」日文漢字，是遊戲原本刻意保留的地名，不是殘留中文。
 
 ## 5. 沒有真實品牌
 
@@ -96,14 +98,14 @@ zh-Hant name: 6/30 OK
 zh-Hant subtitle: 17/30 OK
 zh-Hant keywords: 67/100 OK
 zh-Hant promotional_text: 70/170 OK
-zh-Hant description: 1599/4000 OK
-zh-Hant release_notes: 491/4000 OK
+zh-Hant description: 1625/4000 OK
+zh-Hant release_notes: 518/4000 OK
 en-US name: 16/30 OK
 en-US subtitle: 28/30 OK
 en-US keywords: 99/100 OK
 en-US promotional_text: 165/170 OK
-en-US description: 3976/4000 OK
-en-US release_notes: 1531/4000 OK
+en-US description: 3988/4000 OK
+en-US release_notes: 1608/4000 OK
 zh-Hant screenshots: 8 張 {(1320, 2868)} OK
 en-US screenshots: 8 張 {(1320, 2868)} OK
 品牌掃描： 0 筆 OK
