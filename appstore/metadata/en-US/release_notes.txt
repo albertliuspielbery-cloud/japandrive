@@ -1,9 +1,36 @@
-What's new in 1.0.1
-- Simpler layout: four tabs (Home, Levels, Learn, Settings). Close is always at the top right, or swipe down.
-- Car picker now shows a picture of each car, with the usual Hokkaido winter setup chosen for you.
-- A light bump now just leaves a dent and you keep driving. If you get stuck, a prompt appears quickly and one tap puts you back on the road.
-- Replays and the coach demo car are no longer hidden behind buttons.
-- More detailed streets: wall textures, window frames, air conditioners, signs, and red-tiled roofs in Okinawa.
-- Uses less battery and runs cooler; no more stutter the first time pedestrians appear.
-- Fixed missing sound after switching back to the app.
-- The full-version page now compares the free and full versions.
+What's new in 1.1
+
+NEW GRAPHICS SETTING
+- Settings > Display > Graphics: Auto, Standard, High, or Ultra
+- Auto picks a level for your phone and steps down one level if driving gets choppy or the system slows the phone down (for example, when it overheats)
+
+Most visual upgrades below need High or Ultra graphics.
+
+HIGH-QUALITY STREETS
+- Clouds in the sky, and layered distant hills and scenery
+- More house styles, with a local look: wooden villas in Karuizawa, snow-country homes in Sapporo, flat-roofed concrete houses in Okinawa
+- Garden walls, plus roadside convenience stores and gas stations (fictional signs)
+- Textured walls and road surfaces
+
+MORE DETAILED CARS
+- Side mirrors, lights, and wheels
+- Snow builds up on the roof and slush sticks to the body; in rain, drops bead on the windshield and the wipers clear them
+- Redesigned dashboard and steering wheel
+- Ultra: real-time reflections on the car body and smoother edges (anti-aliasing)
+
+NIGHT DRIVING
+- Headlights light up the road ahead, with pools of light under streetlights
+- Tire tracks in the snow; puddles reflect the lights on rainy nights
+
+ENGINE SOUNDS
+- All 12 cars sound different: a three-cylinder kei car, a hybrid running on electric power at low speed, a turbo diesel van, and more
+
+PURCHASE PAGE
+- New "Redeem offer code" button (Apple offer codes, iOS 16.3 or later)
+- The Free vs. Full Version table now comes first, so you can compare before you buy
+
+FIXES
+- Tunnel walls too bright at night
+- Utility and light poles glowing white at night
+- Rain streaks showing through the roof in the cockpit view
+- Other visual fixes
