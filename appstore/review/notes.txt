@@ -1,42 +1,34 @@
-Japan Drive Dojo (日本自駕道場) is a free-to-download 3D practice simulator for people preparing for their first road trip in Japan: driving on the left, traffic rules and signs, expressways, parking and refueling, rain and night, and snow and ice. It is made mainly for drivers from Taiwan (rule and sign notes compare Japan with Taiwan; the license checklist covers a Taiwanese license with a Japanese translation).
+Japan Drive Dojo (日本自駕道場) is a free 3D practice simulator for a first road trip in Japan: driving on the left, rules and signs, expressways, parking, refueling, rain, night, snow and ice. Made mainly for drivers from Taiwan.
 
-Network: practice works fully offline. Buying, Restore Purchases, redeeming an offer code and the launch ownership check use the App Store and need a connection.
-
-Language: the UI follows the device language (English or Traditional Chinese). It can be changed in Settings > Text > Language.
+Network: practice works offline. Buying, Restore Purchases, redeeming an offer code and the launch ownership check need a connection.
+Language: follows the device (English or Traditional Chinese); Settings > Text > Language.
 
 Account / payment / data
-- No account or login, no ads, no external payment links.
-- One non-consumable In-App Purchase, "Unlock Full Version" (解鎖完整版), product ID tw.starlight.japandrive.full. It unlocks the remaining snow levels, 5 more routes, endless/free/skid-pad practice, 2 more quiz sets, 6 more handbook chapters and the practice certificates.
-- Free without purchase: warm-up, the 5 Basics levels, the "Snowy hill start" level, the Okinawa route, the general driving quiz, the sign guide, the pre-trip checklist and 7 of 13 handbook chapters.
-- StoreKit 2 only. "Restore Purchases" is on the purchase sheet, in Settings, and in Settings > About. Ownership is re-checked with StoreKit at every launch and cached on the device for offline use. If the price can't be loaded, the sheet shows "Can't reach the App Store" (offline) or "Price unavailable" (product not returned by the App Store) with a Retry button; Restore Purchases stays available.
-- No data collection: no analytics, tracking or advertising SDKs, no network calls of our own. Settings and scores stay on the device.
+- No account, no ads, no external payment links, no data collection (no analytics/tracking SDKs). Data stays on the device.
+- One non-consumable IAP "Unlock Full Version", ID tw.starlight.japandrive.full (StoreKit 2). Unlocks the remaining snow levels, 5 more routes, endless/free/skid-pad practice, 2 more quiz sets, 6 more handbook chapters and certificates.
+- Free: warm-up, 5 Basics levels, "Snowy hill start", the Okinawa route, the general quiz, sign guide, checklist, 7 of 13 handbook chapters.
+- Restore Purchases: on the purchase sheet and in Settings > About. Ownership is re-checked at every launch. If the price can't load, the sheet shows a message with Retry.
 
-How to test the In-App Purchase (sandbox)
-1. Open the "Levels" tab (關卡). Locked cards show a small lock icon. Tap a locked level, e.g. "ABS emergency stop".
-2. The "Unlock Full Version" sheet shows the price from the App Store. Tap "Buy" and confirm with the sandbox account.
-3. The locks disappear immediately, a confirmation message appears, and the level you tapped opens.
-4. Restore: delete and reinstall the app, then tap "Restore Purchases" on the sheet or in Settings > About. (Ownership is also restored automatically at launch.)
+Test the IAP (sandbox)
+1. "Levels" tab: tap a locked level (lock icon), e.g. "ABS emergency stop".
+2. The sheet shows the price; tap "Buy" and confirm.
+3. Locks disappear and the level opens.
+4. Restore: reinstall, then tap "Restore Purchases".
 
-Offer codes (new in 1.1)
-- The purchase sheet has a secondary button "Redeem offer code" (兌換優惠代碼). It only opens Apple's own redemption sheet (StoreKit 2 AppStore.presentOfferCodeRedeemSheet). There are no app-specific codes or serial numbers (Guideline 3.1.1). Offer codes for this non-consumable need iOS 16.3 or later.
-- To test: in App Store Connect, create a sandbox offer code for tw.starlight.japandrive.full. On the device (signed in with a sandbox account), tap a locked level, tap "Redeem offer code" and enter the code. After the sheet closes, the app re-checks ownership with StoreKit; the locks disappear and "Code redeemed. Full Version unlocked" appears. If it has not unlocked yet, the sheet shows the hint "Not unlocked yet? Tap “Restore Purchases” to unlock the Full Version." and highlights the Restore Purchases button.
-- The button is hidden after the Full Version is owned.
-
-Graphics (new in 1.1)
-Settings > Display > Graphics: Auto, Standard, High or Ultra. Auto picks a level from the device and steps down one level if the game runs slowly or the system throttles the device (for example, when it overheats). This is a visual setting only; it does not unlock or lock content.
+New in 1.1
+- "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (no app-specific codes, Guideline 3.1.1). Needs iOS 16.3+. Test with a sandbox offer code for tw.starlight.japandrive.full; after the sheet closes the app re-checks ownership and unlocks. Hidden once the Full Version is owned.
+- Settings > Display > Graphics: Auto/Standard/High/Ultra. Visual only; does not lock or unlock content.
 
 How to review (about 3 minutes)
-1. First launch: the "Terms of Use and Disclaimer" sheet appears. Tap "I understand and agree".
-2. Choose "Landscape" or "Portrait", then the season of your trip.
-3. Home tab: tap the 30-second warm-up. Left: steering wheel. Right: brake and gas pedals.
-4. Or open "Levels", pick a free level (e.g. "Expressway: merging, ETC, rest areas" or the "Naha Airport → Motobu / Churaumi" route) and tap "Start driving".
-5. After a level: grade, coach comments, replay and a coach demo.
-6. Other tabs: "Learn" (sign guide, handbook, quizzes, checklist) and "Settings".
+1. First launch: accept "Terms of Use and Disclaimer".
+2. Choose Landscape or Portrait, then the season.
+3. Home: 30-second warm-up. Left: steering wheel. Right: brake and gas.
+4. Or "Levels": pick a free level and tap "Start driving".
+5. After a level: grade, coach comments, replay, coach demo.
+6. Other tabs: "Learn" and "Settings".
 
-Native features
-Haptics, system share sheet for the certificate image, local progress backup file, optional tilt-to-steer (device motion), coach voice via built-in iOS text-to-speech. No camera, microphone, location or photo-library read access. NSPhotoLibraryAddUsageDescription is used only if the user picks "Save Image" in the share sheet.
+Native features: haptics, share sheet for the certificate image, local backup file, optional tilt-to-steer, coach voice via iOS text-to-speech. No camera, microphone, location or photo-library read access (photo add only if the user picks "Save Image").
 
-Safety and third parties
-"Do not use this app while driving or in a moving vehicle" appears in the first-launch terms, the About page and the description. It is a simplified practice simulation, not a driving course or certification; certificates are labeled non-official. Public organizations (JAF, NEXCO) are cited only as data sources with a no-affiliation statement. No real car brands, logos or model names.
+Safety: "Do not use this app while driving" appears in the terms, About and description. A simplified simulation, not a driving course; certificates are non-official. JAF and NEXCO are cited only as data sources, no affiliation. No real car brands, logos or model names.
 
 Support: starlight.kids.app@gmail.com
