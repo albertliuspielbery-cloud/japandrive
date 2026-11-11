@@ -242,7 +242,7 @@ if(want('ios')){const ctx=await br.newContext({viewport:{width:390,height:844},d
   let abs=0;for(let k=0;k<600;k++){D.runFrame(1/60,{thr:0,brk:0.6,steer:D.coachPolicy().steer,analog:true,steerAnalog:true});if(D.sim.absOn)abs++;}o.absMid=abs;
   let still=0;for(let k=0;k<120;k++){D.runFrame(1/60,{thr:0,brk:1,steer:0,analog:true,steerAnalog:true});if(D.sim.absOn)still++;}o.absStill=still;D.setCar('yaris');return o;});
  ok('iOS-brakeMap',b.map.b05>=0.15&&b.map.b05<=0.25&&b.map.b25>0.25&&b.map.b25<=0.35&&b.map.b50>0.4&&b.map.b50<0.7&&b.map.b95>=0.95&&b.down<0.35&&b.move>0.9&&b.up===0,b);
- ok('iOS-brakeMarks',b.ems.join(',')==='輕,重',b.ems);
+ ok('iOS-brakeMarks',/^(輕,重|Light,Hard)$/.test(b.ems.join(',')),b.ems);   // [1.2-N3] 英文頁是 Light／Hard
  ok('iOS-absDry',b.absMid===0&&b.absStill===0,{mid:b.absMid,still:b.absStill});
  await ctx.close();}
 ok('iOS-stuckHint',has(' if(mask&&c.speed<1){if(c.thr>0.1)c.stuckT+=dt;}')&&has('function stuckCoach(){const c=sim;if(c.stuckT>2.5&&'));
@@ -292,7 +292,7 @@ if(want('practice')){const[ctx,pg]=await open(CAP,{tag:'practice',mobile:true});
     coach:(document.getElementById('coach')||{}).textContent||'',demoBtn:!document.getElementById('rsDemo').hidden};
    D.openMenu();}
   return o;});
- for(const k of Object.keys(r)){const x=r[k];ok('iOS-practice-'+k,x.grade==='X'&&x.vis&&/從失誤前 \d+ 秒重練/.test(x.lab)&&x.st==='run'&&x.practice&&x.t>=x.failT-6.6&&x.t<=x.failT-1.5&&x.s<x.failS&&x.s>15&&/從失誤前 \d+ 秒重練/.test(x.coach),x);}
+ for(const k of Object.keys(r)){const x=r[k];ok('iOS-practice-'+k,x.grade==='X'&&x.vis&&/從失誤前 \d+ 秒重練|Retry from \d+ s before the mistake/.test(x.lab)&&x.st==='run'&&x.practice&&x.t>=x.failT-6.6&&x.t<=x.failT-1.5&&x.s<x.failS&&x.s>15&&/從失誤前 \d+ 秒重練|Retry from \d+ s before the mistake/.test(x.coach),x);}
  await ctx.close();}
 
 

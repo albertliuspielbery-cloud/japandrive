@@ -2,7 +2,7 @@
 const {chromium}=require('playwright-core');const fs=require('fs');
 const exe=require('../lib/env').exe;
 const route=async pg=>{await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(require('../lib/env').three,'utf8'),contentType:'application/javascript'}));await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));};
-const TF=process.env.TF||'test.html',TC=TF.replace('test.html','testC.html'),IDX=require('../lib/env').index;
+const TF=process.env.TF||'test.html',EN=/(^|\/)en_/.test(TF),TC=TF.replace('test.html','testC.html'),IDX=require('../lib/env').index;
 const CAP=fs.readFileSync(require('../lib/env').tapp,'utf8').match(/const CAP=`([\s\S]*?)`;/)[1];
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond,info]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(14),info==null?'':JSON.stringify(info).slice(0,300));};
 (async()=>{const br=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
@@ -49,7 +49,7 @@ const open=async(file,vw,vh,mobile,init)=>{const ctx=await br.newContext(mobile?
   D.openBrief(idx('okinawa'));t.okinawa=D.settings.tires;D.openBrief(idx('hwy'));t.hwy=D.settings.tires;D.openMenu();t.menu=D.settings.tires;o.tires=t;
   // 簡報：手動換夏季胎 → 警示
   D.openBrief(idx('abs'));D.gameSettingsOpen('car');document.querySelector('#gmSettings .seg[data-set="tires"] [data-v="summer"]').click();D.gameSettingsClose();await wait(50);
-  const w=document.getElementById('g20tw');o.briefWarn=!!w&&!w.hidden&&/夏季胎/.test(w.textContent);o.globalKept=(D.openMenu(),D.settings.tires);
+  const w=document.getElementById('g20tw');o.briefWarn=!!w&&!w.hidden&&/夏季胎|Summer tires/.test(w.textContent);o.globalKept=(D.openMenu(),D.settings.tires);
   D.openBrief(idx('abs'));o.levelKept=D.settings.tires;D.manual=true;document.getElementById('brGo').click();await wait(30);D.updateHud();o.hudWarn=/⚠/.test(document.getElementById('hMu').textContent);
   // 冬用タイヤ規制 路線夏季胎最高 B
   const fake={boards:[{lines:['冬用タイヤ規制','x']}],evaluate:()=>({grade:'A',lines:[]})};D.settings.tires='summer';window.__dojo.G20&&0;
@@ -64,7 +64,7 @@ const open=async(file,vw,vh,mobile,init)=>{const ctx=await br.newContext(mobile?
   // r3-4 題庫按鈕
   D.openBrief(idx('judge3'));await wait(700);o.quizGo=document.getElementById('brGo').textContent;D.openMenu();
   // r3-7／10 下一關、關數
-  localStorage.setItem('snowdojo.tut','1');D.openMenu();D.gameMenuTab('home');o.homeNext=document.querySelector('.g19-next b').textContent;o.homeTag=document.querySelector('.g19-next small').textContent;
+  localStorage.setItem('snowdojo.tut','1');D.openMenu();D.gameMenuTab('home');if(document.documentElement.lang==='en')await wait(400);/* [1.2-N3] 英文翻譯是 DOM 變動後才換，等一下再讀 */o.homeNext=document.querySelector('.g19-next b').textContent;o.homeTag=document.querySelector('.g19-next small').textContent;
   const nx=document.querySelector('#levels .lv.next');o.levelsNext=nx&&nx.querySelector('.t').textContent;o.nextBadge=nx&&getComputedStyle(nx,'::before').content;
   o.basicHead=document.querySelector('.gm-lvgrp[data-g="basic"] h3').textContent;o.lede=document.querySelector('#menu .lede').textContent;o.certMiss=document.querySelector('.g19-certs .gm-hcard b').textContent;
   o.prog=document.getElementById('gmProgAll').textContent;
@@ -88,18 +88,18 @@ const open=async(file,vw,vh,mobile,init)=>{const ctx=await br.newContext(mobile?
  ok('r2-E2',r.gapOk===2,r.gapOk);ok('r2-E3',r.gapBiei===4&&r.gapKz===4&&r.gapOther===3,[r.gapBiei,r.gapKz,r.gapOther]);
  ok('r2-E4',/護欄/.test(r.e4.reason)&&/護欄/.test(r.e4.lines[0])&&!/雪/.test(r.e4.lines.join('')),r.e4);
  ok('r2-D4',r.gifuSurf.every(k=>k!=='slush'),r.gifuSurf);
- ok('r3-4',r.quizGo==='開始作答',r.quizGo);
- ok('r3-7',r.homeNext===r.levelsNext&&/下一關/.test(r.nextBadge),{home:r.homeNext,levels:r.levelsNext,badge:r.nextBadge});
- ok('r3-10',/已完成 0／5/.test(r.homeTag)&&/0\/5/.test(r.basicHead)&&/基礎必練 5 關/.test(r.lede)&&/還差 5 關/.test(r.certMiss),{tag:r.homeTag,head:r.basicHead,cert:r.certMiss,prog:r.prog});
+ ok('r3-4',r.quizGo===(EN?'Start quiz':'開始作答'),r.quizGo);
+ ok('r3-7',r.homeNext===r.levelsNext&&/下一關|Next/.test(r.nextBadge),{home:r.homeNext,levels:r.levelsNext,badge:r.nextBadge});
+ ok('r3-10',/已完成 0／5|第 1 關（共 5 關）|level 1 of 5/.test(r.homeTag)&&/0\/5/.test(r.basicHead)&&/基礎必練 5 關|5 Basics levels/.test(r.lede)&&/還差 5 關|5 more to go/.test(r.certMiss),{tag:r.homeTag,head:r.basicHead,cert:r.certMiss,prog:r.prog});
  ok('r3-8',r.briefBar.pos==='fixed'&&r.briefBar.bottom<=1&&r.resultBar.pos==='fixed'&&r.resultBar.bottom<=1,{b:r.briefBar,r:r.resultBar});
- ok('r3-11',/挑戰 1 次/.test(r.rsBest||'')&&!/完成 1 次/.test(r.rsBest||''),r.rsBest);
+ ok('r3-11',/挑戰 1 次|\b1 attempts?\b/.test(r.rsBest||'')&&!/完成 1 次|complet/i.test(r.rsBest||''),r.rsBest);
  ok('r4-1-3b',r.terms.some(t=>/除星光工作室有故意或重大過失/.test(t)));
  ok('r4-1-4',r.terms.some(t=>/第 2 條第 5 款/.test(t)&&/七日解除權/.test(t)));
  ok('r4-publisher',r.terms.some(t=>/星光工作室 Starlight Studio（個人開發者）/.test(t))&&/發行：星光工作室 Starlight Studio（個人開發者）/.test(r.about),{});
  ok('r4-privacy',['傾斜','回覆'].every(k=>r.priv.some(t=>t.includes(k))));
  ok('r4-web-fonts',/Noto Sans TC/.test(r.font)&&!/Capacitor/.test(r.lic));
  ok('r3-quote',/<b>/.test(r.qres)&&!/「「/.test(r.qres),r.qres);
- ok('r3-hud-text',r.snowBtn==='雪地模式'&&/日本自駕/.test(r.canvasLabel||''),[r.snowBtn,r.canvasLabel]);
+ ok('r3-hud-text',r.snowBtn===(EN?'SNOW mode':'雪地模式')&&/日本自駕|Japan Drive Dojo/.test(r.canvasLabel||''),[r.snowBtn,r.canvasLabel]);
  ok('r3-warm',r.tutLevel==='city',r.tutLevel);
  await ctx.close();}
 // ---------- 同意 → 聲音（testC） ----------

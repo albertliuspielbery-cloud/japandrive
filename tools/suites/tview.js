@@ -20,7 +20,7 @@ async function matrix(pg,entries,tag){const out={};const states=await pg.evaluat
  for(const st of states){out[st]={};for(const e of entries){const r=await pg.evaluate(([SETUP,st,e])=>{const D=window.__dojo,S=eval(SETUP);
   const fire=e=>{if(e==='bView')document.getElementById('bView').click();else if(e==='keyF')document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'f',code:'KeyF',bubbles:true}));
    else if(e==='keyIME')document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Process',code:'KeyF',bubbles:true}));
-   else if(e==='pauseItem'){if(D.GR.on){const v=D.GR.view==='cockpit'?'chase':'cockpit';document.querySelector('#gmRep [data-v="'+v+'"]').click();return;}D.pause();const it=[...document.querySelectorAll('#pause button')].find(b=>/視角/.test(b.textContent)&&b.offsetParent);if(!it)throw new Error('no pause item');it.click();D.resume();}
+   else if(e==='pauseItem'){if(D.GR.on){const v=D.GR.view==='cockpit'?'chase':'cockpit';document.querySelector('#gmRep [data-v="'+v+'"]').click();return;}D.pause();const it=[...document.querySelectorAll('#pause button')].find(b=>/視角|\bview\b/i.test(b.textContent)&&b.offsetParent);if(!it)throw new Error('no pause item');it.click();D.resume();}
    else if(e==='repBtn'){const v=D.GR.view==='cockpit'?'chase':'cockpit';const b=document.querySelector('#gmRep [data-v="'+v+'"]');if(!b)throw new Error('no rep btn');b.click();}};
   const inV=x=>D.GR.on?x.rv==='cockpit':x.ck,outV=x=>D.GR.on?x.rv!=='cockpit':!x.ck;
   try{D.visSetView(false);S[st]();D.visSetView(false);const a=D.camStep(2);fire(e);const b=D.camStep(2);fire(e);const c=D.camStep(2);

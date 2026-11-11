@@ -48,6 +48,6 @@ for(const[vw,vh,app]of[[402,874,false],[874,402,true]]){const tag=vw+'x'+vh+(app
   window.__v23trace={key:'hwy',pts};window.__v23mistakes=[{t:5,s:100,kind:'rule',sev:2,txt:'沒打方向燈'},{t:9,kind:'hit',sev:3,txt:'擦撞護欄'}];
   D.finish({grade:'B',title:'t',stats:[],lines:['a']});await w(300);const cols=[...document.querySelectorAll('#result .v23-map polyline')].map(p=>p.getAttribute('stroke'));
   const o={src:document.querySelector('#result .v23-mapbox h2 small').textContent,cols:[...new Set(cols)],mk:document.querySelectorAll('#result .v23-mk').length};delete window.__v23trace;delete window.__v23mistakes;D.manual=false;D.openMenu();return o;});
- ok(tag+' stub-api',s.src==='整段路線'&&s.cols.includes('#6fd6a0')&&s.cols.includes('#ffb020')&&s.cols.includes('#ff5b4f')&&s.mk>=1,s);
+ ok(tag+' stub-api',/^(整段路線|Full route)$/.test(s.src)&&s.cols.includes('#6fd6a0')&&s.cols.includes('#ffb020')&&s.cols.includes('#ff5b4f')&&s.mk>=1,s);
  await ctx.close();}
 const f=res.filter(x=>!x[1]);console.log('\nSUMMARY',res.length-f.length+'/'+res.length,f.length?'FAIL: '+f.map(x=>x[0]).join(','):'');console.log('errs',JSON.stringify(errs));await br.close();})();

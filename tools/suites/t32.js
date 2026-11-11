@@ -109,7 +109,7 @@ const TL=await pg.evaluate(async()=>{const D=window.__dojo,X=D.g22,o={};const wa
  o.win=[0,90,-90,180].map(w=>one(w,null,false));o.iosBoth=[[90,-90],[-90,90],[0,0],[180,180]].map(([w,a])=>one(w,a,false));
  delete window.orientation;Object.defineProperty(window,'orientation',{get:()=>undefined,configurable:true});o.fallback=[[0,0],[90,90],[-90,270],[180,180]].map(([w,a])=>{SA=a;D.settings.tiltRev='off';X.GTL.got=false;const k=((w%360)+360)%360;ev(...base[k]);ev(base[k][0]+left[k][0],base[k][1]+left[k][1]);return +D.gameTiltSteer().toFixed(2);});
  Object.defineProperty(window,'orientation',{get:()=>WO,configurable:true});o.rev=one(90,null,true);D.settings.tiltRev='off';ev(10,0);const g1=X.GTL.got;window.dispatchEvent(new Event('orientationchange'));o.recenter=g1&&!X.GTL.got;D.gameTiltOff();
- D.gameSettingsOpen('ctrl');await wait(50);o.row=!!document.querySelector('.g22-tiltrev')&&/往左傾就是左轉/.test(document.querySelector('.g22-tiltrev').textContent);D.gameSettingsClose();return o;});
+ D.gameSettingsOpen('ctrl');await wait(50);o.row=!!document.querySelector('.g22-tiltrev')&&/往左傾就是左轉|tilt left to turn left/.test(document.querySelector('.g22-tiltrev').textContent);D.gameSettingsClose();return o;});
 ok('tilt-sign',TL.win.every(x=>x>0.3)&&TL.iosBoth.every(x=>x>0.3)&&TL.fallback.every(x=>x>0.3),TL);
 ok('tilt-reverse',TL.rev<-0.3&&TL.row&&TL.recenter,{rev:TL.rev,row:TL.row,recenter:TL.recenter});
 

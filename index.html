@@ -6450,7 +6450,7 @@ function gameCarPickOpen(){if(state!=='menu'&&state!=='brief')return;const el=ga
  GPICK.back=['menu','brief'].filter(o=>$(o)&&!$(o).hidden);for(const o of GPICK.back)$(o).hidden=true;
  // 篩選回到「全部」，目前的車放在看得到的地方
  const all=el.querySelector('.gm-cfilt [data-f="all"]');if(all)all.click();gameCarsSync();el.hidden=false;el.scrollTop=0;
- setTimeout(()=>{const c=el.querySelector('.gm-car[aria-checked="true"]');if(c){const r=c.getBoundingClientRect();if(r.bottom>innerHeight-80)c.scrollIntoView({block:'center'});}const b=$('gmPickX');if(b)b.focus({preventScroll:true});},30);
+ setTimeout(()=>{const c=el.querySelector('.gm-car[aria-checked="true"]');if(c)n3PickReveal(el,c);const b=$('gmPickX');if(b)b.focus({preventScroll:true});},30);
  try{gameSfx('tap');}catch(e){}}
 function gameCarPickClose(){const el=$('gmCarPick');if(!el||el.hidden)return;el.hidden=true;for(const o of GPICK.back)if($(o))$(o).hidden=false;GPICK.back=[];
  gameMyCarSync();let f=GPICK.focus;GPICK.focus=null;if(f&&!f.isConnected)f=document.querySelector('#menu:not([hidden]) .gm-mc-go');if(f&&f.isConnected&&f.focus)setTimeout(()=>f.focus({preventScroll:true}),0);}
@@ -7811,7 +7811,7 @@ function g20WrapEval(lv){if(!lv||lv._g20ev||!(lv.boards||[]).some(b=>/冬用タ�
 {const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];g20WrapEval(lv);const r=_sr.apply(this,arguments);if(!tut&&g20SummerInWinter(lv))coach('⚠ '+G20_TW,'danger',5,4);return r;};}
 /* ---------- r3：下一關（首頁和關卡頁同一個判斷，卡片右上角徽章）、暖身不算關數 ---------- */
 function g20NextMark(){document.querySelectorAll('#levels .lv.next,#gmQuizHost .lv.next').forEach(b=>b.classList.remove('next'));const n=g19Next();let b=null;
- if(n&&n.warm)b=document.querySelector('#levels .gm-warm');else if(n&&n.lv)b=[...document.querySelectorAll('#levels .lv')].find(x=>x.children[1]&&gameTxt(x.children[1])===n.lv.name);
+ if(n&&n.warm)b=document.querySelector('#levels .gm-warm');else if(n&&n.lv)b=[...document.querySelectorAll('#levels .lv')].find(x=>{const t=x.querySelector(':scope>.t')||x.children[1];return t&&gameTxt(t)===n.lv.name;});   // [1.2-N3] v26 在列前插了成績格（u26-gr），children[1] 不再是關卡名 → 英文版「下一關」標記消失
  if(b)b.classList.add('next');const w=document.querySelector('#levels .gm-warm');if(w&&w.children[0])w.children[0].textContent='0';}
 {const _rl=renderLevels;renderLevels=function(){const r=_rl();try{g20NextMark();}catch(e){__elog(e,'g20 next');}return r;};}
 /* ---------- r3：行前清單依季節（可以打勾，只存在這台裝置） ---------- */
@@ -17351,6 +17351,36 @@ function u26PickSync(){const el=$('gmCarPick');if(!el)return;const G=GCARS[setti
 {const _o=gameCarPickOpen;gameCarPickOpen=function(){const r=_o.apply(this,arguments);try{u26Pick();u26Deco();}catch(e){}return r;};}
 {const _s=gameSelectCar;gameSelectCar=function(k){const was=settings.car;const r=_s.apply(this,arguments);try{const el=$('gmCarPick');if(el&&!el.hidden&&k!==was&&GCARS[k]){document.querySelectorAll('.u26-toast').forEach(x=>x.remove());u26Toast([['✓ 已換成',0],[GCARS[k].n,1]]);}u26PickSync();u26SetSync();}catch(e){}return r;};}
 {const _c=gameCarsSync;gameCarsSync=function(){const r=_c.apply(this,arguments);try{u26PickSync();}catch(e){}return r;};}
+/* ===== [1.2-N3] 選車視窗：橫拿時季節／輪胎／驅動和車款清單同時看得到，打開時不再自動捲走 =====
+   原因：打開時若目前的車在畫面下方就 scrollIntoView({block:'center'})；橫拿畫面矮（375–430），季節／輪胎／驅動三排佔掉大半，
+   幾乎每台車都在下方 → 一打開就捲到中間，三排被捲出畫面。
+   改法：① 提示＋三排包進 .n3-pside；橫拿（高 ≤ 520）時改左右兩欄：左欄（提示＋三排，標籤在上、按鈕在下）黏在標題列下方不動，右欄是篩選＋車款，整頁捲動時左欄一直看得到。
+        ② 打開時只在目前的車看不到時才捲，而且只捲到剛好看得到（n3PickReveal），不置中。直拿也一樣（三排盡量留在畫面上）。 */
+function n3PickReveal(el,c){try{const hd=el.querySelector('.gm-bhead'),top=hd?hd.getBoundingClientRect().bottom:0,r=c.getBoundingClientRect();
+ let sab=0;try{sab=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--u-sab'))||0;}catch(e){}const bot=innerHeight-sab-12;
+ if(r.top>=top+4&&r.bottom<=bot)return;   // 已經看得到：不動
+ const d=r.bottom>bot&&r.height<=bot-top-8?r.bottom-bot:r.top-top-8;el.scrollTop+=d;}catch(e){}}
+function n3PickLayout(){const el=$('gmCarPick');if(!el)return;const sh=el.querySelector('.sheet'),tip=$('u26PickTip'),rows=sh&&sh.querySelector('.u26-prows');if(!sh||!tip||!rows)return;
+ let side=sh.querySelector('.n3-pside');if(!side){side=gameEl('div','n3-pside',null,null);tip.before(side);side.appendChild(tip);side.appendChild(rows);}
+ n3PickHH();}
+function n3PickHH(){const el=$('gmCarPick');if(!el||el.hidden)return;const hd=el.querySelector('.gm-bhead');if(hd)el.style.setProperty('--n3-hh',Math.round(hd.getBoundingClientRect().height)+'px');}
+{const _o=gameCarPickOpen;gameCarPickOpen=function(){const r=_o.apply(this,arguments);try{n3PickLayout();}catch(e){__elog(e,'n3 pick');}return r;};}
+addEventListener('resize',()=>{try{n3PickHH();}catch(e){}});
+{const st=document.createElement('style');st.id='n3pick';st.textContent=
+ '#gmCarPick .n3-pside{display:grid;gap:inherit}'+
+ '@media (orientation:landscape) and (max-height:520px){'+
+  '#gmCarPick>.sheet{display:grid!important;grid-template-columns:minmax(0,5fr) minmax(0,6fr);column-gap:16px;row-gap:10px!important;align-items:start}'+
+  '#gmCarPick>.sheet>*{grid-column:1/-1;min-width:0}'+
+  '#gmCarPick>.sheet>.n3-pside{grid-column:1;position:sticky;top:calc(var(--n3-hh,52px) + 8px);align-self:start;gap:8px;z-index:2}'+
+  '#gmCarPick>.sheet>.gm-pick-body{grid-column:2}'+
+  '#gmCarPick .n3-pside .u26-ptip{font-size:13.5px;line-height:1.4;padding:7px 10px}'+
+  '#gmCarPick .n3-pside .u26-prows{gap:6px}'+
+  '#gmCarPick .n3-pside .u26-prow{display:grid;grid-template-columns:1fr;gap:2px}'+
+  '#gmCarPick .n3-pside .u26-prow .u26-rl{width:auto!important;font-size:13px;color:var(--u-mut)}'+
+  '#gmCarPick .n3-pside .u26-onoff button{min-height:44px;font-size:14px;padding-left:4px;padding-right:4px}'+
+  '#gmCarPick .gm-pick-body .gm-cgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))!important}'+
+  '#gmCarPick .gm-pick-body .gm-cfilt{gap:5px}#gmCarPick .gm-pick-body .gm-cfilt button{min-height:44px;padding:4px 10px}'+
+ '}';document.head.appendChild(st);}
 /* ---------- 中文介面：拿掉裝飾英文 ---------- */
 function u26NoDeco(){if(I18N.on)return;document.querySelectorAll('.eyebrow,#menu header h1 .jp').forEach(e=>{const t=gameTxt(e);if(t&&!I18N_HAN.test(t)){e.classList.add('u26-deco');}});}
 /* ---------- 同步入口 ---------- */
@@ -18792,6 +18822,47 @@ if(HQL.eff>=2)setTimeout(()=>{try{hqPostSet(true);}catch(e){__elog(e,'hq post in
 setTimeout(function w(){if(window.__bootOK)setTimeout(hqBenchMaybe,1500);else setTimeout(w,500);},0);
 {const _bw=buildWorld;buildWorld=function(){const r=_bw.apply(this,arguments);try{HQC.uSnowD.value=0;HQC.uSlush.value=0;}catch(e){}return r;};}   // 換關卡：車頂積雪從 0 開始（不帶上一關的雪）
 Object.assign(window.__dojo,{HQ,HQL,HQP,HQB,hqSet:on=>hqSetLevel(on?'on':'off'),hqSetLevel,hqRefresh,hqLevel,hqCeil,hqSkySet,hqCarApply,hqPostSet});
+/* ===== [1.2-N3] 自動畫質回升：降級後若一直很順，安全地升回一級 =====
+   只在 settings.hq＝'auto'。開車中（state run）每秒量平均幀率：
+     ≥ 55 fps（60 fps 目標的 92%）、沒有系統鎖 30 Hz（g24Is30Hz）、沒有省電（G23P）、使用者沒開 30 fps／省電、
+     「流暢度」解析度在最高檔（QL.lvl 0、目標 60 fps）→ 算「好的一秒」；任何一秒不符合就歸零。
+   上次畫質改變後先等冷卻（開車 120 秒，每失敗一次加倍），再連續 60 秒好 → 記下「可以升」；
+   真的升級要等不會卡頓的時機（暫停、回選單、簡報、結算；不在開車中），所以不會在開車時重建車子。
+   升回順序：先還原這次開啟期間的過熱／省電降級（HQL.drop），再把自動結果升一級（HQL.auto），最多到第一次偵測的結果（hquTop）。
+   防反覆：每次開啟最多升 2 次；升級後開車 300 秒內又被降級＝失敗，記在 snowdojo.hqAuto 的 upFail，累計 2 次就不再自動升。 */
+const HQU={good:0,drv:0,since:0,ready:false,n:0,upDrv:-1,fail:0,last:0,acc:0,cnt:0,t0:0,run:false};
+const HQU_C={good:60,cool:120,maxN:2,failMax:2,failWin:300,ok:.92};
+// 升回上限＝第一次偵測的結果（lvl0）；1.1 存的紀錄沒有 lvl0 → 用存下的效能測試毫秒數和機型上限重算
+function hquTop(){const r=HQL.rec;if(!r)return 0;if(r.lvl0>=0&&r.lvl0<=2)return r.lvl0|0;
+ const c=r.ceil>=0&&r.ceil<=2?r.ceil|0:0,b=r.ms==null?c:(r.ms<=7?2:r.ms<=12?1:0);return Math.min(c,b);}
+function hquSave(){try{if(HQL.rec)localStorage.setItem('snowdojo.hqAuto',JSON.stringify(HQL.rec));}catch(e){}}
+function hquCan(){if(settings.hq!=='auto'||!HQL.rec||HQB.on||HQL.pend)return false;
+ if(HQU.n>=HQU_C.maxN||(HQL.rec.upFail||0)>=HQU_C.failMax)return false;
+ return HQL.drop>0||HQL.auto<hquTop();}
+function hquReset(){HQU.good=0;HQU.ready=false;}
+function hquDown(){hquReset();HQU.since=HQU.drv;
+ if(HQU.upDrv>=0&&HQU.drv-HQU.upDrv<HQU_C.failWin){HQU.fail++;if(HQL.rec){HQL.rec.upFail=(HQL.rec.upFail||0)+1;hquSave();}}
+ HQU.upDrv=-1;}
+function hquApply(){if(!hquCan()){hquReset();return false;}
+ if(HQL.drop>0)HQL.drop--;else{HQL.auto=Math.min(hquTop(),HQL.auto+1);HQL.rec.lvl=HQL.auto;HQL.rec.up=(HQL.rec.up||0)+1;hquSave();}
+ HQU.n++;HQU.upDrv=HQU.drv;HQU.since=HQU.drv;hquReset();hqRefresh();hqToast('已自動提高畫質');return true;}
+function hquTick(now){const U=HQU;
+ if(U.ready&&['menu','brief','pause','result'].includes(state)&&!document.hidden){hquApply();return;}
+ const on=settings.hq==='auto'&&state==='run'&&!document.hidden&&!(window.__dojo&&window.__dojo.manual)&&!!HQL.rec;   // 開車秒數一律累計（判斷「升級後多久又降」要用）
+ if(!on){U.run=false;U.acc=U.cnt=0;return;}
+ if(!U.run){U.run=true;U.t0=U.last=now;return;}const dt=now-U.last;U.last=now;if(now-U.t0<3000||!(dt>0)||dt>500){U.acc=U.cnt=0;return;}
+ U.acc+=dt;U.cnt++;if(U.acc<1000)return;const fps=1000*U.cnt/U.acc,sec=U.acc/1000;U.acc=U.cnt=0;U.drv+=sec;
+ let calm=settings.fpsCap!=='30'&&settings.lowpower!=='on';
+ try{calm=calm&&!G23P.on;}catch(e){}try{calm=calm&&!(G24P.vsOK&&g24Is30Hz());}catch(e){}
+ try{calm=calm&&QL.lvl===0&&QL.target<1/50;}catch(e){}
+ if(!hquCan()||U.drv-U.since<HQU_C.cool*Math.pow(2,U.fail)){U.good=0;return;}   // 已在上限／不能升、冷卻中
+ U.good=calm&&fps>=60*HQU_C.ok?U.good+sec:0;if(U.good>=HQU_C.good)U.ready=true;}
+{const _bs=hqBenchSave;hqBenchSave=function(lvl){const r=_bs.apply(this,arguments);try{if(HQL.rec){HQL.rec.lvl0=lvl;hquSave();}}catch(e){}return r;};}
+{const _w=hqWatch;hqWatch=function(now){const a0=HQL.auto,d0=HQL.drop;const r=_w.apply(this,arguments);
+ try{if(settings.hq==='auto'&&(HQL.auto<a0||HQL.drop>d0))hquDown();hquTick(now);}catch(e){}return r;};}
+{const _s=hqSetLevel;hqSetLevel=function(){const r=_s.apply(this,arguments);hquReset();HQU.since=HQU.drv;return r;};}
+Object.assign(I18N_EN,{'已自動提高畫質':'Graphics quality raised automatically'});
+Object.assign(window.__dojo,{HQU,hquTop,hquApply,hqSetLevel});
 
 
 /* ===== [HQ2-R4] 第二輪：夜景燈光與天氣互動（hqLevel()>=1 才動；標準畫質時這段只包了幾個函式、一律直接走原本的版本） =====
