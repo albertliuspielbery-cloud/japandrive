@@ -1,0 +1,6 @@
+okinawa winter {"state":"result","grade":"A","sec":323,"fail":"X"} 14s
+biei winter {"state":"result","grade":"A","sec":394,"fail":"X"} 10s
+gifu winter {"state":"result","grade":"A","sec":383,"fail":"X"} 7s
+kyushu winter {"state":"result","grade":"A","sec":331,"fail":"X"} 9s
+SUMMARY leftovers 0 runs 4 exceptions 0 pageerrors 0
+errs []

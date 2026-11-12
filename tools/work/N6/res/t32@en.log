@@ -1,0 +1,58 @@
+PASS  reactDelay-dry-gap8 {"delays":[],"hit":true,"minG":-0.5}
+PASS  outcome-dry-gap8   {"hit":true,"vHit":19.8,"need":21.1,"mu":0.85,"minG":-0.52,"sw":0,"ev":[]}
+PASS  road-dry-gap8      {"wall":false,"off":false,"dEnd":-1.5}
+PASS  reactDelay-dry-gap15 {"delays":[0.77],"hit":true,"minG":-0.5}
+PASS  outcome-dry-gap15  {"hit":true,"vHit":9.1,"need":21.1,"mu":0.85,"minG":-0.47,"sw":0.71,"ev":["onc:swerve:hit"]}
+PASS  road-dry-gap15     {"wall":false,"off":false,"dEnd":-2.21}
+PASS  reactDelay-dry-gap25 {"delays":[0.77],"hit":false,"minG":5.3}
+PASS  outcome-dry-gap25  {"hit":false,"vHit":null,"need":21.1,"mu":0.85,"minG":5.27,"sw":1.15,"ev":["onc:swerve"]}
+PASS  road-dry-gap25     {"wall":false,"off":false,"dEnd":-2.65}
+PASS  reactDelay-dry-gap40 {"delays":[0.77],"hit":false,"minG":5.7}
+PASS  outcome-dry-gap40  {"hit":false,"vHit":null,"need":21.1,"mu":0.85,"minG":5.72,"sw":1.11,"ev":["onc:swerve"]}
+PASS  road-dry-gap40     {"wall":false,"off":false,"dEnd":-2.54}
+PASS  reactDelay-dry-gap60 {"delays":[0.77],"hit":false,"minG":5.9}
+PASS  outcome-dry-gap60  {"hit":false,"vHit":null,"need":21.1,"mu":0.85,"minG":5.9,"sw":1.11,"ev":["onc:swerve"]}
+PASS  road-dry-gap60     {"wall":false,"off":false,"dEnd":-2.34}
+PASS  reactDelay-snow-gap8 {"delays":[],"hit":true,"minG":-0.5}
+PASS  outcome-snow-gap8  {"hit":true,"vHit":19.8,"need":35.4,"mu":0.3,"minG":-0.52,"sw":0,"ev":[]}
+PASS  road-snow-gap8     {"wall":false,"off":false,"dEnd":-1.5}
+PASS  reactDelay-snow-gap15 {"delays":[0.77],"hit":true,"minG":-0.4}
+PASS  outcome-snow-gap15 {"hit":true,"vHit":16.6,"need":35.4,"mu":0.3,"minG":-0.4,"sw":0,"ev":["onc:brake:hit"]}
+PASS  road-snow-gap15    {"wall":false,"off":false,"dEnd":-1.5}
+PASS  reactDelay-snow-gap25 {"delays":[0.77],"hit":true,"minG":-0.4}
+PASS  outcome-snow-gap25 {"hit":true,"vHit":9.8,"need":35.4,"mu":0.3,"minG":-0.42,"sw":0,"ev":["onc:brake:hit"]}
+PASS  road-snow-gap25    {"wall":false,"off":false,"dEnd":-1.5}
+PASS  reactDelay-snow-gap40 {"delays":[0.77],"hit":false,"minG":4.4}
+PASS  outcome-snow-gap40 {"hit":false,"vHit":null,"need":35.4,"mu":0.3,"minG":4.44,"sw":0,"ev":["onc:brake"]}
+PASS  road-snow-gap40    {"wall":false,"off":false,"dEnd":-1.5}
+PASS  reactDelay-snow-gap60 {"delays":[],"hit":false,"minG":21.4}
+PASS  outcome-snow-gap60 {"hit":false,"vHit":null,"need":35.4,"mu":0.3,"minG":21.38,"sw":0,"ev":[]}
+PASS  road-snow-gap60    {"wall":false,"off":false,"dEnd":-1.5}
+PASS  reduced-impact     [{"gap":8,"mu":0.85,"vHit":19.8},{"gap":15,"mu":0.85,"vHit":9.1},{"gap":8,"mu":0.3,"vHit":19.8},{"gap":15,"mu":0.3,"vHit":16.6},{"gap":25,"mu":0.3,"vHit":9.8}]
+PASS  swerveOnDry        ["0.00","0.71","1.15","1.11","1.11"]
+PASS  snowLonger         {"dryHits":[8,15],"snowHits":[8,15,25]}
+PASS  recover-ttc2       {"react":0.78,"hit":false,"dEnd":-1.5,"vEnd":15.7,"ev":["onc:swerve"]}
+PASS  recover-ttc3       {"react":1.28,"hit":false,"dEnd":-1.5,"vEnd":18.8,"ev":["onc:swerve"]}
+PASS  recover-ttc5       {"react":null,"hit":false,"dEnd":-1.5,"vEnd":40,"ev":[]}
+PASS  demoNoReact        {"gap":40,"kmh":40,"mu":0.85,"react":null,"minG":40,"minLat":99,"maxSw":0,"wall":false,"off":false,"hit":false,"vHit":null,"dEnd":-1.5,"vEnd":40,"ev":[],"delays":[],"state":"demoend","delay":null,"v0":11.11111111111111,"need":21.1,"mustAvoid":true,"cantAvoid":false}
+PASS  deterministic      ["0.78|5.27|false|1.15","0.78|5.27|false|1.15"]
+PASS  sameDirBrake       {"minG":3.65,"hit":false,"ev":[],"vEnd":3.2}
+PASS  critique           {"n":1,"grade":"B","stats":["對向車緊急閃避／煞車:1 次"],"lines":["對向車緊急閃避／煞車 1 次：你越過中央線，對向車只能急煞或閃到路肩。日本靠左行駛，看到對向有車就不要越線（越過中央線算違規）。","對方煞不住撞上了：雪地煞車距離是乾燥路的好幾倍，越線時間再短都可能出事。"]}
+PASS  truckReact         {"react":true,"hit":false,"minG":5.2,"wall":false,"ev":["onc:swerve:truck"]}
+PASS  g19React           {"react":true,"hit":false,"minG":13.8,"ev":["onc:swerve"]}
+PASS  merge-300          {"ev":"","mergeAt":300,"cut":false,"spawnGap":-69.5,"bsmN":547,"bsmBefore":false,"vMin":81.3,"hit":null,"state":"run","res":"t"}
+PASS  merge-330          {"ev":"","mergeAt":330,"cut":false,"spawnGap":-69.5,"bsmN":590,"bsmBefore":true,"vMin":79,"hit":null,"state":"run","res":"t"}
+PASS  merge-360          {"ev":"","mergeAt":360,"cut":false,"spawnGap":-69.5,"bsmN":616,"bsmBefore":true,"vMin":78,"hit":null,"state":"run","res":"t"}
+PASS  merge-390          {"ev":"","mergeAt":390,"cut":false,"spawnGap":-69.5,"bsmN":628,"bsmBefore":true,"vMin":77.8,"hit":null,"state":"run","res":"t"}
+PASS  merge-cutIn        {"ev":"","mergeAt":0,"cut":true,"spawnGap":-69.5,"bsmN":58,"bsmBefore":false,"vMin":71,"hit":{"visible":true,"inScene":true,"len":4.64,"dimLen":4.6,"wid":2.06,"dimWid":1.78,"title":"匯入時撞到主線的車"},"state":"result","res":"匯入時撞到主線的車"}
+PASS  park-coachA        {"steps":[1,2,3,4],"grade":"A","title":"停車場與加油站：四步都完成","stats":["違規:0 次","完成步驟:4／4","入口取票:有停","5 號車位:停好","停車準度:30 cm・1°","壓線:0 次","停車用時:39 秒","出口繳費:有停","加油步驟:全對","後方行人:有等","用時:98 秒"],"brief":"① 加油：一般汽油是「レギュラー」（紅色油槍）。「軽油」是柴油（綠色），加錯會讓引擎損壞。② 入口：開到閘門前、停在發券機旁邊，取票後柵欄才會打開。③ 5 號車位：先往前開過發光的車位一點點、停住，排 R（右側「R」鈕），看後方慢慢倒進白線裡，車頭朝外。④ 出口：停在精算機旁繳費，柵欄打開再走。倒車前和倒車中都要看後方：有人經過就停下來等。四個步驟：① 自助加油選レギュラー（紅色油槍）② 入口閘門停車取票 ③ 倒車停進亮起的 5 號車位 ④ 出口繳費離場。","prog":null}
+PASS  park-brief         
+PASS  park-gateViol      {"prog":["第 1/4 步：加油選レギュラー","第 2/4 步：入口停車取票","第 3/4 步：倒進 5 號車位"],"viol":["gate"]}
+PASS  tilt-sign          {"win":[0.77,0.77,0.77,0.77],"iosBoth":[0.77,0.77,0.77,0.77],"fallback":[0.77,0.77,0.77,0.77],"rev":-0.77,"recenter":true,"row":false}
+FAIL  tilt-reverse       {"rev":-0.77,"row":false,"recenter":true}
+PASS  audio-hideResume   [{"hid":{"st":"suspended","g":0.09,"run":"pause"},"after":{"st":"running","same":true,"dead":false,"g":0.09,"run":"run"}},{"hid":{"st":"suspended","g":0.09,"run":"pause"},"after":{"st":"running","same":true,"dead":false,"g":0.09,"run":"run"}},{"hid":{"st":"suspended","g":0.09,"run":"pause"},"after":{"st":"running","same":true,"dead":false,"g":0.09,"run":"run"}}]
+PASS  audio-interrupted  {"after":{"st":"running","same":true,"dead":false,"g":0.09,"run":"run"},"rebuilt":4,"why":"fg:visible"}
+PASS  audio-ctxRebuilt   {"newCtx":true,"after":{"st":"running","same":true,"dead":false,"g":0.09,"run":"run"}}
+PASS  audio-watchdog     {"after":{"st":"running","same":true,"dead":false,"g":0.09,"run":"run"},"dog":1}
+SUMMARY 55/56 pass tilt-reverse
+errs []

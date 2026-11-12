@@ -1,0 +1,9 @@
+white winter {"state":"result","grade":"A","sec":112,"fail":"X"} 7s
+free winter {"state":"pause","grade":"X","sec":90,"fail":null} 5s
+endless winter {"state":"result","grade":"B","sec":70,"fail":null} 4s
+endless other {"state":"result","grade":"B","sec":70,"fail":null} 7s
+pad winter {"state":"result","grade":"—","sec":60,"fail":null} 5s
+citysnow winter {"state":"result","grade":"A","sec":181,"fail":"X"} 6s
+mtnsnow winter {"state":"result","grade":"A","sec":215,"fail":"X"} 5s
+SUMMARY leftovers 0 runs 7 exceptions 0 pageerrors 0
+errs []

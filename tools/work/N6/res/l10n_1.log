@@ -1,0 +1,12 @@
+day EXC page.evaluate: TypeError: Cannot read properties of undefined (reading 'tod')
+    at openBrief (file:///home/claude/wk/N6/tools/work/en_appT.html:3400:117)
+    at openBrief (file:///home/claude/wk/N6/
+start winter {"state":"result","grade":"A","sec":25,"fail":"X"} 5s
+abs winter {"state":"result","grade":"A","sec":12,"fail":"X"} 6s
+down winter {"state":"result","grade":"A","sec":73,"fail":"X"} 4s
+cross winter {"state":"result","grade":"A","sec":30,"fail":"X"} 3s
+under winter {"state":"result","grade":"A","sec":38,"fail":"X"} 3s
+over winter {"state":"result","grade":"A","sec":39,"fail":"X"} 4s
+bridge winter {"state":"result","grade":"A","sec":49,"fail":"X"} 5s
+SUMMARY leftovers 0 runs 8 exceptions 1 pageerrors 0
+errs []
