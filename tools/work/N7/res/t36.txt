@@ -1,0 +1,43 @@
+PASS  gov-table                {"u60":"up","d60":"down","m60":null,"capUp":"up","capHold":null,"capMiss":"down","u120":"up","hz30":"up"}
+PASS  gov-60HzRecovers         {"prCap":9,"ext":2}
+PASS  gov-heavyDrops           {"prCap":9,"ext":1}
+PASS  gov-capNoFalseDrop       {"prCap":9,"ext":2}
+PASS  gov-capUsesWorkTime      {"prCap":9,"ext":2}
+PASS  gov-capMissDrops         {"prCap":9,"ext":1}
+PASS  gov-resetOnStart         {"prCap":9,"ext":2}
+PASS  ql-gpuBusyNot30Hz        {"gpuBusy60":60,"real30":30,"fast":60,"vs60":16.7,"vs30":33.3,"vs120":8.3}
+PASS  ql-vsyncMeasure          {"gpuBusy60":60,"real30":30,"fast":60,"vs60":16.7,"vs30":33.3,"vs120":8.3}
+PASS  rel-autoCap              {"capReleased":true,"capHeldWhenHeavy":true,"powReleased":true,"batteryKept":true}
+PASS  rel-power                {"capReleased":true,"capHeldWhenHeavy":true,"powReleased":true,"batteryKept":true}
+PASS  sign-fast                {"max":21.8,"total":53.9,"cpu":true,"judge2":32}
+PASS  sign-judge2Build         {"max":21.8,"total":53.9,"cpu":true,"judge2":32}
+PASS  ice-noAlloc              {"ms200k":10,"bad":0,"same":true,"noLoop":true}
+PASS  hud-noRewrite            {"m9":true,"who":[],"hiddenWrites":0,"rects":6,"portrait":true}
+PASS  hud-layoutCached         {"m9":true,"who":[],"hiddenWrites":0,"rects":6,"portrait":true}
+PASS  fol-stop3to5m            [["dry",50,1.5,4.22],["wet",40,1.5,4.22],["snow",25,1.5,4.27],["ice",15,1.5,4.33],["dry",30,1.5,4.23],["dry",40,0.3,4.27],["snow",25,0.3,4.29]]
+PASS  fol-overtakes            [["dry",50,7.4,true],["wet",40,7.9,true],["snow",25,8.7,true],["ice",15,11.2,true],["dry",30,7,true]]
+PASS  fol-noOvertakeNoRoom     [["dry",null],["snow",null]]
+PASS  fol-noRear               [[0,"run"],[0,"run"],[0,"run"],[0,"run"],[0,"run"],[0,"run"],[0,"run"]]
+PASS  rules-failShowsGuide     {"sBefore":225,"grade":"X","state":"result","guide":true,"demo":true,"practice":true,"label":"從失誤前 5 秒重練","afterPractice":{"state":"run","s":185,"v":0,"vBefore":0,"done":3,"spots":11},"practiceEnd":{"state":"run","grade":"X","s":526},"demoStarted":true,"demoEnd":"demoend"}
+PASS  rules-practiceFromMistake {"state":"run","s":185,"v":0,"vBefore":0,"done":3,"spots":11}
+PASS  rules-demo               {"d":true,"e":"demoend"}
+PASS  snd-12fingerprints       {"kei":"kei3|3|1.04|0.62|0.2|0.12|950|1.5|1.8|0.7|72|3300|0.07|0.6|1|1300|2700|3.5|5|2.7|1.6|1.85|1,0.82,0.93|0.16|2900|0","yaris":"hatch|3|0.94|0.55|0.3|0.3|820|1.05|1.3|1.15|54|2500|0.05|0.32|1|700|1500|2.6|3.5|3.4|1|1|1,0.9,0.95|0.22|1700|0","fit":"hatch|4|1.08|0.5|0.3|0.15|760|1.3|1|0.75|60|2800|0.03|0.18|1|1100|2300|2.4|4.5|2.2|1.5|1.34|1,0.95,0.98,0.93|0.2|2300|0","aqua":"hybrid|4|1.05|0.32|0.48|0.18|1050|0.9|1|0.8|22|3000|0.02|0.05|1|1000|1550|3|3|2.2|0.8|1.5|1,0.96,0.98,0.95|0.3|1500|0","prius":"hybrid|4|0.93|0.36|0.46|0.3|980|0.78|0.7|1|18|2700|0.02|0.05|1|700|1750|2.6|2.6|2.4|0.6|1.2|1,0.97,0.99,0.96|0.34|1200|0","forester":"boxer|4|0.96|0.45|0.3|0.8|780|0.9|1.2|1.3|46|2200|0.42|0.
+PASS  snd-familyDiffers        {"kei":80.5,"yaris":61.3,"fit":100.2,"aqua":80.9,"prius":67.1,"forester":77.1,"freed":99.1,"sienta":94.5,"noah":63.7,"serena":78.5,"alphard":99.4,"hiace":47.9}
+PASS  txt-unified              {"old":[],"newN":20,"sum":true,"gapLim":2}
+PASS  txt-english              ["Keep at least a 2-second following distance, 3 seconds recommended (add 1 more in rain): when the car ahead passes a sign, count to at least 2 before you pass it.","Keep at least 2 seconds behind, 3 recommended (add 1 more in rain): after the car ahead passes a sign, count to at least 2 before you pass it.","Too close: at least 2 seconds, 3 recommended (add 1 more in rain): count to at least 2 after the car ahead passes a sign","At least 2 seconds, 3 recommended (add 1 more in rain).","Expressway speed limit 80: stay in the left lane, keep at least 2 seconds of following distance, 3 recommended (add 1 more in rain)","Keep at least a 2-second following distance, 3 recommended (add 1 more in
+PASS  autoR-off                {"gear":"D","ds":1.02,"rHud":true,"back":-0.77,"rHudOff":true,"oldText":[]}
+PASS  autoR-hud                {"gear":"D","ds":1.02,"rHud":true,"back":-0.77,"rHudOff":true,"oldText":[]}
+PASS  autoR-texts              []
+PASS  cam-noClip               {"okinawa":{"n":3000,"bad":0,"minClr":3.59,"fixes":149},"kyushu":{"n":3000,"bad":0,"minClr":3.81,"fixes":0},"prop":{"d0":11.47,"d1":4.41,"toTree":5.74},"forced":{"d":1.77,"clr":3.98}}
+PASS  cam-propsPullIn          {"d0":11.47,"d1":4.41,"toTree":5.74}
+PASS  body-onWheels            {"max":[0.053,0.105,0.105]}
+PASS  rail-dentBelowBreak      {"dent":{"s":281.8,"side":1,"impact":6.31,"impactKmh":22.7,"dent":true,"d":3.8,"t":0.08,"level":"bridge"},"breaks":0,"title":"撞上橋的護欄","speed":["時速","40 km/h"]}
+PASS  result-impactSpeed       ["時速","40 km/h"]
+PASS  endless-tailTraffic      {"summer":{"sum":true,"seen":15,"behind":2856,"stopG":3.09,"rear":0,"acc":0,"state":"run"},"winter":{"sum":false,"seen":18.1,"behind":2301,"stopG":3.07,"rear":0,"acc":0,"state":"run"}}
+PASS  snowBtn-nonSnowHidden    {"okinawa":false,"city":false,"rain":false,"mtnsnow":true,"start":true}
+FAIL  spec-phoneBand           {"kei":[0.547,0.831],"yaris":[0.695,0.798],"fit":[0.585,0.663],"aqua":[0.649,0.535],"prius":[0.518,0.563],"forester":[0.475,0.62],"freed":[0.547,0.769],"sienta":[0.614,0.667],"noah":[0.51,0.692],"serena":[0.606,0.787],"alphard":[0.471,0.323],"hiace":[0.388,0.893]}
+PASS  spec-loudnessBalanced    {"kei":-29.6,"yaris":-30,"fit":-30.1,"aqua":-32.3,"prius":-32.4,"forester":-26.4,"freed":-30,"sienta":-31,"noah":-29.4,"serena":-30.5,"alphard":-28.5,"hiace":-28}
+PASS  spec-allDistinct         {"same":[],"cen":{"kei":[747,1167],"yaris":[1031,700],"fit":[730,1044],"aqua":[1045,930],"prius":[924,635],"forester":[552,493],"freed":[537,1092],"sienta":[1044,971],"noah":[873,497],"serena":[508,685],"alphard":[606,553],"hiace":[596,720]}}
+PASS  leak-texturesFlat        {"city":[36,37,37,37,37],"rules":[37,37,37,37,37],"citysnow":[40,40,40,40,40],"okinawa":[42,42,42,42,42]}
+PASS  noPageErrors             []
+SUMMARY 41/42 pass spec-phoneBand
