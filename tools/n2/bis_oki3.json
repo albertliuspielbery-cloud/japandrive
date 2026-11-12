@@ -1,0 +1,5 @@
+{"lv":"okinawa","s":420,"cam":[0,2.7,-7.6,0,1.1,14,55],"steps":[
+ {"name":"s1_blobOpacity0","js":"window.__op=E('shadowMat').opacity;E('shadowMat').opacity=0;","undo":"window.__ev('shadowMat').opacity=window.__op;"},
+ {"name":"s2_listCar","js":"const L=[];E('car').children.forEach((o,i)=>L.push(i+' '+o.type+' '+(o.geometry?o.geometry.type:'')+' '+(o.material===E('shadowMat'))+' v'+o.visible));window.__carL=L;"},
+ {"name":"s3_noLensFx","js":"const sc=E('scene');window.__x=[];sc.traverse(o=>{if(o.material&&o.material.transparent&&o!==sc&&!o.isSprite){const p=new window.THREE.Vector3();o.getWorldPosition(p);if(p.distanceTo(E('car').position)<6&&o.visible){o.visible=false;window.__hid.push(o);window.__x.push(o.type+':'+(o.geometry&&o.geometry.type)+':'+(o.parent===E('car')));}}});window.__carL=(window.__carL||[]).concat(window.__x);"}
+]}
