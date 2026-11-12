@@ -1,0 +1,20 @@
+n4new_on abs {"lvl":1,"n":4,"callsAvg":78,"callsMax":80,"trisAvg":101383,"trisMax":106204,"calls":[77,78,78,80]} 9s
+n4new_on city {"lvl":1,"n":4,"callsAvg":122,"callsMax":122,"trisAvg":180980,"trisMax":184517,"calls":[122,122,122,122]} 8s
+n4new_on citysnow {"lvl":1,"n":4,"callsAvg":75,"callsMax":76,"trisAvg":63859,"trisMax":66635,"calls":[73,75,76,76]} 11s
+n4new_on mtnsnow {"lvl":1,"n":4,"callsAvg":78,"callsMax":79,"trisAvg":82238,"trisMax":85979,"calls":[76,78,78,79]} 5s
+errs []
+n4base_on abs {"lvl":1,"n":4,"callsAvg":78,"callsMax":80,"trisAvg":101383,"trisMax":106204,"calls":[77,78,78,80]} 5s
+n4base_on city {"lvl":1,"n":4,"callsAvg":122,"callsMax":122,"trisAvg":180980,"trisMax":184517,"calls":[122,122,122,122]} 12s
+n4base_on citysnow {"lvl":1,"n":4,"callsAvg":75,"callsMax":76,"trisAvg":66085,"trisMax":67345,"calls":[74,75,76,76]} 9s
+n4base_on mtnsnow {"lvl":1,"n":4,"callsAvg":78,"callsMax":79,"trisAvg":82238,"trisMax":85979,"calls":[76,78,78,79]} 6s
+errs []
+n4new_ultra abs {"lvl":2,"n":4,"callsAvg":98,"callsMax":106,"trisAvg":126431,"trisMax":140386,"calls":[102,102,106,82]} 6s
+n4new_ultra city {"lvl":2,"n":4,"callsAvg":153,"callsMax":162,"trisAvg":302120,"trisMax":333590,"calls":[162,161,162,125]} 15s
+n4new_ultra citysnow {"lvl":2,"n":4,"callsAvg":96,"callsMax":103,"trisAvg":90393,"trisMax":102434,"calls":[102,101,103,78]} 18s
+n4new_ultra mtnsnow {"lvl":2,"n":4,"callsAvg":94,"callsMax":98,"trisAvg":99559,"trisMax":106264,"calls":[98,98,98,81]} 9s
+errs []
+n4base_ultra abs {"lvl":2,"n":4,"callsAvg":98,"callsMax":106,"trisAvg":126431,"trisMax":140386,"calls":[102,102,106,82]} 6s
+n4base_ultra city {"lvl":2,"n":4,"callsAvg":153,"callsMax":162,"trisAvg":302120,"trisMax":333590,"calls":[162,161,162,125]} 11s
+n4base_ultra citysnow {"lvl":2,"n":4,"callsAvg":96,"callsMax":103,"trisAvg":89994,"trisMax":102434,"calls":[102,101,103,78]} 9s
+n4base_ultra mtnsnow {"lvl":2,"n":4,"callsAvg":94,"callsMax":98,"trisAvg":99599,"trisMax":106264,"calls":[98,98,98,82]} 9s
+errs []

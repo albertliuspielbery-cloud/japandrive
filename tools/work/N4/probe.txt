@@ -1,0 +1,28 @@
+start      {}
+abs        {"obstacle:deer":1}
+down       {}
+cross      {"obstacle:car":1}
+under      {}
+over       {}
+bridge     {}
+white      {}
+free       {"TR:fit":1,"ev23:xwalk":1,"ev23:amb":1,"ev23:animal:boar":1,"TR:freed":1,"TR:serena":1}
+endless    {"TR:fit":1,"ev23:animal:fox":1,"ev23:amb":1,"route.deerS":2,"TR:serena":1,"TR:freed":1,"DEER(makeDeer)":1,"GT:salt":1}
+pad        {}
+karuizawa  {"obstacle:car":1,"TR:fit":1,"lv.truck:plow":1,"lv.truck:salt":1,"TR:freed":1,"TR:serena":1}
+sapporo    {"obstacle:car":1,"TR:fit":1,"ev23:animal:fox":1,"ev23:child":1,"lv.deer":1,"lv.truck:plow":1,"lv.truck:salt":1,"TR:freed":1,"DEER(makeDeer)":1,"TR:serena":1,"GT:plow":1,"GT:salt":1,"g23:park":1}
+judge      {"obstacle:car":1,"ev23:animal:fox":1,"ev23:child":1,"lv.deer":1,"lv.truck:plow":1,"lv.truck:salt":1}
+judge2     {"obstacle:car":1,"ev23:animal:fox":1,"ev23:child":1,"lv.deer":1,"lv.truck:plow":1,"lv.truck:salt":1}
+rules      {"GN.car1":1,"GN.car2":1,"GN.car3":1}
+citysnow   {"VIS3:w#":1,"VIS3:bus":1,"VIS3:p#":1,"VIS3:pk#":1,"VIS3:xc":1}
+mtnsnow    {"VIS3:t#":1,"VIS3:stk":1}
+okinawa    {"VIS3:m#":1,"VIS3:pk#":1,"VIS3:ok#":1,"TR:fit":1,"v22 crowd":1,"ev23:animal:chicken":1,"ev23:amb":1,"GN.car1":1,"GN.car2":1,"GN.car3":1,"TR:freed":1}
+biei       {"obstacle:car":1,"TR:fit":1,"ev23:xwalk":1,"ev23:animal:deer":1,"ev23:child":1,"ev23:amb":1,"lv.deer":1,"lv.truck:salt":1,"TR:freed":1,"DEER(makeDeer)":1,"GT:salt":1}
+gifu       {"VIS3:gf#":1,"TR:fit":1,"ev23:animal:serow":1,"ev23:amb":1,"lv.truck:plow":1,"TR:freed":1}
+kyushu     {"VIS3:ky#":1,"TR:fit":1,"ev23:xwalk":1,"ev23:amb":1,"ev23:child":1,"ev23:animal:tanuki":1,"g23:park":1,"TR:freed":1}
+hwy        {"v23:chicken":9,"v23:cat":3,"VIS3:ky#":1,"G19.npc0":1,"G19.npc1":1}
+city       {"VIS3:ky#":1,"v22 crowd":18,"v22 bikes":11,"G19.ped":1,"G19.npc2":1,"GN.car1":1,"GN.car2":1,"GN.car3":1,"G19.npc3":1}
+park       {"v23:chicken":30,"v23:cat":9,"VIS3:ky#":1}
+rain       {"v23:chicken":7,"v23:cat":8,"VIS3:ky#":1,"G19.npc2":1,"G19.npc3":1,"G19.npc1":1}
+judge3     {"v23:chicken":8,"v23:cat":4,"VIS3:ky#":1}
+errs []

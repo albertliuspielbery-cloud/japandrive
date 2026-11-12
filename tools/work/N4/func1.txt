@@ -1,0 +1,16 @@
+off {"nobrake":{"trigN":500,"hitN":718,"brkN":-1,"n":790,"state":"result","s":181.797,"u":9.7756,"react":null,"grade":"X","pos":[-2.216,185.906],"hqDeer":false,"kids":2},"brake":{"trigN":500,"hitN":-1,"brkN":542,"n":766,"state":"result","s":158.792,"u":0,"react":null,"grade":"A","pos":[1.5,172],"hqDeer":false,"kids":2},"lvl":0}
+on {"nobrake":{"trigN":500,"hitN":718,"brkN":-1,"n":790,"state":"result","s":181.797,"u":9.7756,"react":null,"grade":"X","pos":[-1.579,186.061],"hqDeer":true,"kids":2},"brake":{"trigN":500,"hitN":-1,"brkN":542,"n":766,"state":"result","s":158.792,"u":0,"react":null,"grade":"A","pos":[1.5,172],"hqDeer":true,"kids":2},"lvl":1}
+ultra {"nobrake":{"trigN":500,"hitN":718,"brkN":-1,"n":790,"state":"result","s":181.797,"u":9.7756,"react":null,"grade":"X","pos":[0.416,186.353],"hqDeer":true,"kids":2},"brake":{"trigN":500,"hitN":-1,"brkN":542,"n":766,"state":"result","s":158.792,"u":0,"react":null,"grade":"A","pos":[1.5,172],"hqDeer":true,"kids":2},"lvl":2}
+PASS abs-nobrake-same [{"trigN":500,"hitN":718,"brkN":-1,"n":790,"state":"result","s":181.797,"u":9.7756,"react":null,"grade":"X","pos":[-2.216,185.906],"hqDeer":false,"kids":2},{"trigN":500,"hitN":718,"brkN":-1,"n":790,"state":"result","s":181.797,"u":9.7756,"react":null,"grade":"X","pos":[-1.579,186.061],"hqDeer":true,"kids":2},{"trigN":500,"hitN":718,"brkN":-1,"n":790,"state":"result","s":181.797,"u":9.7756,"react":null,"grade":"X","pos":[0.416,186.353],"hqDeer":true,"kids":2}]
+PASS abs-brake-same [{"trigN":500,"hitN":-1,"brkN":542,"n":766,"state":"result","s":158.792,"u":0,"react":null,"grade":"A","pos":[1.5,172],"hqDeer":false,"kids":2},{"trigN":500,"hitN":-1,"brkN":542,"n":766,"state":"result","s":158.792,"u":0,"react":null,"grade":"A","pos":[1.5,172],"hqDeer":true,"kids":2},{"trigN":500,"hitN":-1,"brkN":542,"n":766,"state":"result","s":158.792,"u":0,"react":null,"grade":"A","pos":[1.5,172],"hqDeer":true,"kids":2}]
+PASS abs-hit-when-no-brake 
+PASS hq-deer-model 
+{"off":["adult:6","down:2","kid:2","coat:4","umbrella:1","deer:1","cat:6","chicken:4"],"on":["adult:4","down:1","kid:1","coat:2","cat:6","chicken:4","adult@n4S:6","down@n4S:2","kid@n4S:2","elder@n4S:3","umbrella@n4S:1","coat@n4S:3","deer@n4:1"]}
+PASS hq-ped-types ["adult:4","down:1","kid:1","coat:2","cat:6","chicken:4","adult@n4S:6","down@n4S:2","kid@n4S:2","elder@n4S:3","umbrella@n4S:1","coat@n4S:3","deer@n4:1"]
+PASS std-ped-types-unchanged ["adult:6","down:2","kid:2","coat:4","umbrella:1","deer:1","cat:6","chicken:4"]
+{"bus_off":{"n4":0,"dims":[10.8,2.45]},"bus_on":{"n4":1,"dims":[10.8,2.45]},"t2_off":{"n4":0,"dims":[8.8,2.48]},"t2_on":{"n4":1,"dims":[8.8,2.48]},"t1_off":{"n4":0,"dims":null},"t1_on":{"n4":1,"dims":null}}
+PASS veh-bus {"bus_off":{"n4":0,"dims":[10.8,2.45]},"bus_on":{"n4":1,"dims":[10.8,2.45]},"t2_off":{"n4":0,"dims":[8.8,2.48]},"t2_on":{"n4":1,"dims":[8.8,2.48]},"t1_off":{"n4":0,"dims":null},"t1_on":{"n4":1,"dims":null}}
+PASS veh-truck 
+PASS veh-plow 
+PASS no-page-errors []
+SUMMARY pass 10 fail 0

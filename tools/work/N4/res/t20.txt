@@ -1,0 +1,12 @@
+replay           {"result":"X 撞到鹿了","samples":408,"spanSec":13.57,"maxStepSec":0.033,"fields":"t,x,y,z,psi,s,d,roadH,i,u,v,r,ax,speed,beta,thr,brk,steer,abs,spin,lock,slide,under,over,gear,haz,keyF,keyR,g","events":["trig:鹿出現@8.33","fail:撞到鹿了@12.77","hit:撞擊（碰撞）@12.78"],"annotations":["ev:鹿出現@8.33","brake:這裡才踩煞車：比教練晚 1.4 秒@10.05","hit:撞擊：撞到鹿了@12.77"],"expectedLate":1.42,"replayBtnVisible":true}
+replayOpen       {"state":"replay","overlay":true,"t":0.016666666666666666,"t0":0.016666666666666666,"t1":13.583333333333588,"anns":3}
+drag             {"at25":0.25,"at50":0.5,"at75":0.75,"pausedWhileDragging":true,"resumedAfter":true,"carMovedTo":148.8}
+views            {"top":"true","side":"true","chase":"true","rate":0.5,"rate2":1,"afterClose":{"state":"result","resultShown":true,"simRestored":"171.05"}}
+replayRebuild    {"recorded":"abs","builtInBetween":"start","opened":true,"replayLevel":"abs","posOnRoadErr":0.001,"stateAfter":"result"}
+padReplay        {"attempts":1,"buttonVisible":true,"stateInReplay":"replay","startsAtKickMinus":1.45,"annotations":["車尾甩出","這裡反打方向盤：和教練一樣快","這裡開始側滑（滑移角 6°）"],"stateAfter":"run","simBack":true}
+ghost            {"under":{"frames":"1990/1990","diffFrames":0,"maxAbsDiff":0,"endState":"C/C","ghost":{"active":true,"ghostS":189.9,"playerS":194.5,"hud":"","objVisible":true}},"over":{"frames":"2103/2103","diffFrames":0,"maxAbsDiff":0,"endState":"B/B","ghost":{"active":true,"ghostS":180.5,"playerS":184.1,"hud":"","objVisible":true}},"down":{"frames":"2400/2400","diffFrames":0,"maxAbsDiff":0,"endState":"run/run","ghost":{"active":true,"ghostS":179.5,"playerS":190.2,"hud":"","objVisible":true}}}
+ghostRules       {"ghostS":359.3,"playerS":4,"ghostMemDone":2,"playerViol":0,"hud":""}
+practiceGhost    {"firstRun":"B","practiceGhostStart":{"mode":"coach","dS":0},"after5s":{"ghostS":193.7,"playerS":193.7},"demoGhostMode":"rec"}
+tiltSupported    {"center":2,"steerByGamma":{"2":0,"4":0,"10":-0.227,"15":-0.455,"27":-1,"40":-1,"-8":0.318,"-23":1},"readInputSteer":0,"analog":true,"stillOn":true}
+tiltUnsupported  {"onRightAfterClick":true,"onAfter1700ms":false,"unsupported":true,"setting":"off","note":"這個環境不支援動作感應；把網頁放到自己的網址（HTTPS）就能用","segHidden":true,"hudBtnHidden":true,"toast":"這個環境不支援動作感應；把網頁放到自己的網址（HTTPS）就能用","steerUnaffected":0}
+errs []
