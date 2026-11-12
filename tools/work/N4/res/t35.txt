@@ -1,0 +1,43 @@
+PASS  version                
+PASS  fol-cases>=50          {"n":90,"all":90}
+PASS  fol-noRearEnd          []
+PASS  fol-stopBehind         []
+PASS  fol-surfaces           ["dry","wet","snow","ice"]
+PASS  fol-partlyAcross       30
+PASS  fol-allSystems         ["tr","g19","npc"]
+PASS  fol-overtake           {"otk":28,"n":26}
+PASS  fol-brakeCheckPhysics  [{"sys":"tr","sf":"ice","mu":0.15,"pd":1.5,"kmh":30,"k":0.35,"gap":10.2,"need":26.2,"minG":-1.54,"rear":1,"fail":"被後車追撞","otk":false,"vEnd":10.4},{"sys":"tr","sf":"snow","mu":0.4,"pd":1.5,"kmh":40,"k":0.35,"gap":7.1,"need":17.5,"minG":-1.55,"rear":1,"fail":"被後車追撞","otk":false,"vEnd":11.4}]
+PASS  fol-endless            [{"sea":"summer","mu":0.95,"seen":15,"behind":2772,"minG":2.97,"stopG":3.08,"rear":0,"acc":0,"state":"run"},{"sea":"winter","mu":0.4,"seen":18.1,"behind":2727,"minG":2.97,"stopG":3.07,"rear":0,"acc":0,"state":"run"}]
+PASS  onc-closePassQuiet     [{"pd":1.5,"ev":0,"flash":false,"sw":0},{"pd":0.9,"ev":0,"flash":false,"sw":0},{"pd":0.5,"ev":0,"flash":false,"sw":0.13},{"pd":0.3,"ev":0,"flash":false,"sw":0.33},{"pd":0.2,"ev":0,"flash":false,"sw":0.41}]
+PASS  onc-noSwerveInLane     [[1.5,0,-1.5],[0.9,0,-1.5],[0.5,0.13,-1.5],[0.3,0.33,-1.5],[0.2,0.41,-1.5]]
+PASS  onc-encroachReacts     [[60,false,[{"k":"onc","r":"swerve","horn":false,"ttc":1.73,"ov":1.82,"hit":false}]],[60,false,[{"k":"onc","r":"swerve","horn":false,"ttc":1.73,"ov":0.92,"hit":false}]],[30,false,[{"k":"onc","r":"swerve","horn":false,"ttc":1.73,"ov":1.82,"hit":false}]],[14,true,[{"k":"onc","r":"swerve","horn":true,"ttc":0.48,"ov":1.82,"hit":true}]],[8,true,[]]]
+PASS  onc-ttcGate            [{"gap":60,"gr":19.3,"ev":{"k":"onc","r":"swerve","horn":false,"ttc":1.73,"ov":1.82,"hit":false}},{"gap":60,"gr":19.3,"ev":{"k":"onc","r":"swerve","horn":false,"ttc":1.73,"ov":0.92,"hit":false}},{"gap":30,"gr":19.3,"ev":{"k":"onc","r":"swerve","horn":false,"ttc":1.73,"ov":1.82,"hit":false}},{"gap":14,"gr":5.3,"ev":{"k":"onc","r":"swerve","horn":true,"ttc":0.48,"ov":1.82,"hit":true}},{"gap":8,"gr":null}]
+PASS  onc-smallSmoothSwerve  [[1.11,1.3],[1.1,1.3],[1.11,1.3],[0.55,1.3],[0,0],[1.18,1.23]]
+PASS  onc-hornRare           [[false],[false],[false],[true],[]]
+PASS  onc-unavoidableHits    {"close":true,"far":false,"ttc":2.52}
+PASS  onc-snowEarlier        {"snow":{"pd":-1.5,"gap":60,"mu":0.4,"maxSw":1.1826956133887885,"maxVd":1.225862400000004,"hit":false,"flash":true,"react":2.88,"gapAtReact":28,"ev":[{"k":"onc","r":"swerve","horn":false,"ttc":2.52,"ov":1.82,"hit":false}],"state":"run","dEnd":-2.34},"dry":19.3}
+PASS  rail-break             {"key":"bridge","kmh":70,"ev":[{"s":282.09,"side":1,"impact":36.9,"d":3.8,"s0":277.09,"s1":287.09,"t":0.07,"level":"bridge","kmh":69.9}],"state":"result","title":"撞斷護欄衝出去","lines":["你以很快的速度撞上護欄（撞擊時速約 37），護欄被撞斷，車子衝了出去。","雪地的極限速度比你想的低很多：先降速，彎裡和冰上不要做大動作。"],"maxD":4.82,"minD":0,"wall":null}
+PASS  rail-accident          {"t":"撞斷護欄衝出去","l":["你以很快的速度撞上護欄（撞擊時速約 37），護欄被撞斷，車子衝了出去。","雪地的極限速度比你想的低很多：先降速，彎裡和冰上不要做大動作。"]}
+PASS  rail-api               ["break:1","dent:1"]
+PASS  rail-belowNoBreak      {"mid":["撞上橋的護欄",2.2,0],"lo":[null,2.92,"run"]}
+PASS  rail-midCrash          "撞上橋的護欄"
+PASS  rail-resetOnRestart    ["break:1","dent:1","reset","dent:1","break:-1","dent:-1","reset"]
+PASS  rail-hwyMedian         {"ev":[{"s":504.26,"side":-1,"impact":35.1,"d":-4.25,"s0":499.26,"s1":509.26,"t":0.13,"level":"hwy","kmh":89.9}],"t":"撞斷護欄衝出去","minD":-4.72}
+PASS  pad-3x                 {"w":240,"len":350,"area":84000}
+PASS  pad-surfMix            {"snow":0.646,"mixed":0.112,"ice":0.199,"mirror":0.043}
+PASS  pad-coneRingSlalom     {"n":34,"ring":true,"sl":["mixed","ice","mixed","snow","mixed","mixed","ice","ice","mixed","mixed"]}
+PASS  pad-markings           {"W":1024,"H":1494,"blue":833,"red":1378}
+PASS  pad-spinNoReset        {"spun":true,"state":"run","jump":0.21,"resetN":0,"spinN":1,"att":[]}
+PASS  pad-wallReset          {"wallN":1,"resetN":1,"x":104.8,"z":205.2,"speed":2.34,"state":"run"}
+PASS  pad-stuckReset         {"resetN":1,"z":301.6,"state":"run"}
+PASS  pad-drills             {"kick":{"demo":1,"mode":1},"avoid":{"avN":1,"mode":3},"circle":{"lap":0.86}}
+PASS  pad-finish             {"title":"打滑練習場成績","stats":6}
+PASS  snd-allMapped          {"profs":["kei3","hatch","hybrid","boxer","minivan","v6","diesel"],"map":{"kei":"kei3","yaris":"hatch","fit":"hatch","aqua":"hybrid","prius":"hybrid","forester":"boxer","freed":"minivan","sienta":"minivan","noah":"minivan","serena":"minivan","alphard":"v6","hiace":"diesel"}}
+PASS  snd-timbreDiffers      {"kei":[25.1,79.3,3093],"yaris":[19.3,60.4,2604],"fit":[27.3,99.3,2778],"aqua":[10.3,9.3,260],"prius":[9,8.2,260],"forester":[25.1,76.4,2404],"freed":[27.7,89.7,2576],"sienta":[25.3,80.8,2460],"noah":[20.9,67.6,2286],"serena":[24,83.8,2612],"alphard":[32,96.5,1957],"hiace":[23.8,45.8,1409]}
+PASS  snd-dieselClatter      {"hiace":0.1464,"kei":0.0001}
+PASS  snd-boxerLumpy         {"forester":0.312,"v6":0.017}
+PASS  snd-keiBuzzy           {"kei":0.346,"v6":0.01}
+PASS  snd-hybridCutsInOut    {"aqua":{"prof":"hybrid","ok":true,"idleF":10.3,"clat":0.0001,"lump":0.023,"drive":0.038,"f50":9.3,"rpm50":260,"dbg":[0.3,14,"run","D"],"lowOn":false,"lowEng":0.003,"lowEv":0.008,"hiOn":true,"hiEng":0.1508},"prius":{"prof":"hybrid","ok":true,"idleF":9,"clat":0.0001,"lump":0.02,"drive":0.032,"f50":8.2,"rpm50":260,"dbg":[0.3,14,"run","D"],"lowOn":false,"lowEng":0.0024,"lowEv":0.008,"hiOn":true,"hiEng":0.1208}}
+PASS  snd-rebuildCovers      {"r":{"newParts":true,"ok":true,"same":true},"w":{"dead":false,"ok":true,"newParts":true}}
+PASS  noPageErrors           []
+SUMMARY 42/42 pass 

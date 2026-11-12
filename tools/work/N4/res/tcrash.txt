@@ -1,0 +1,28 @@
+PASS  snow-brush-continue    {"wall":true,"state":"run","pend":null,"crash":""}
+PASS  rail-brush-continue    {"sB":248,"rw":true,"kind":"rail","state":"run","pend":null,"crash":""}
+PASS  rail-hard-crash        {"pend":"撞斷護欄衝出去","state":"run"}
+PASS  light-bump-continue    {"bumpN":1,"state":"run","pend":null,"card":false,"after":2.1,"state2":"run"}
+PASS  hard-hit-fails         {"tHit":1.95,"tEnd":3.17,"wait":1.22,"state":"result","grade":"X","title":"追撞前車","bumpN":0}
+PASS  stuck-gas-card<2s      {"tStop":0.22,"tCard":1.73,"after":1.52,"state":"pause","card":true,"pen":1.39,"kind":"snow","gear":"D"}
+PASS  card-buttons           ["crRoad","crRetry","crSelf"]
+PASS  back-on-road           {"state":"run","card":false,"d":1.5,"speed":0,"rescue":1,"gear":"D","psi":0,"after":8.4,"state2":"run","card2":false}
+PASS  stuck-reverse-card     {"tStop":0.22,"tCard":1.73,"after":1.52,"state":"pause","card":true,"pen":1.38,"kind":"snow","gear":"R"}
+PASS  retry                  {"state":"run","card":false,"rescue":0,"t":0}
+PASS  stuck-idle-card        {"tStop":0.22,"tCard":2.73,"after":2.52,"state":"pause","card":true,"pen":1.32,"kind":"snow","gear":"D"}
+PASS  park-brake-no-card     {"tStop":0.22,"tCard":6.02,"after":5.8,"state":"run","card":false,"pen":1.5,"kind":"","gear":"D"}
+PASS  park-idle-no-card      {"tStop":0.22,"tCard":6.02,"after":5.8,"state":"run","card":false,"pen":1.16,"kind":"","gear":"D"}
+PASS  gas-then-brake-no-card {"tStop":0.22,"tCard":6.02,"after":5.8,"state":"run","card":false,"pen":1.39,"kind":"","gear":"D"}
+PASS  minor-not-in-demo      false
+PASS  minor-total-speed-cap  {"slow":true,"fast":false}
+PASS  self-dismiss           {"state":"run","card":false}
+PASS  practice-from-snap     {"card":true,"btn":true,"label":"從失誤前 5 秒重練","after":{"state":"run","practice":true,"card":false,"onWall":false}}
+PASS  demo-no-card           {"card":false,"state":"run"}
+PASS  pad-pullback           {"t":3.82,"reset":1,"card":false,"state":"run"}
+PASS  endless-tow            {"t":1.53,"wreck":true,"acc":0,"card":false}
+PASS  city-minor             {"state":"run","pend":null,"bumpN":1}
+PASS  city-fast-fails        "追撞前車"
+PASS  city-ped-fails         "撞到行人"
+PASS  grade-cap              {"g":"B","lines":["a","輕微擦撞 1 次（車身有凹痕）。在日本再小的擦撞都要停車、報警（110），租車也要通知租車公司，保險才會理賠。","有擦撞或卡住，這次最高 B。"]}
+PASS  classify               {"a":true,"b":false,"c":false,"d":false,"e":false,"f":true,"rail":20}
+PASS  no-page-errors         []
+SUMMARY 27/27 PASS

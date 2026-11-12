@@ -1,0 +1,96 @@
+SELFTEST INFO navigator.language zh-TW ui zh-Hant-TW 
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+SELFTEST STEP consent 6.9s
+SELFTEST PASS app flag
+SELFTEST PASS three.js r128 loaded locally 128
+SELFTEST PASS game loaded state menu
+SELFTEST PASS no external resources 
+SELFTEST PASS Barlow Condensed font available
+SELFTEST INFO body font "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-
+SELFTEST INFO viewport 430x932 dpr 1 touch true
+SELFTEST INFO capacitor none share - filesystem - haptics - navigator.share false
+SELFTEST NOTE not native, NativePurchases check skipped
+SELFTEST INFO tts voices 0 zh 0 ja 0
+SELFTEST INFO safe area top 0px bottom 0px left 0px
+SELFTEST PASS first launch shows terms & disclaimer
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+SELFTEST SHOT 01consent
+SELFTEST PASS consent closes after agree
+SELFTEST STEP hold 13.5s
+SELFTEST PASS asks how you hold the phone
+SELFTEST SHOT 02hold
+SELFTEST STEP season 19.5s
+SELFTEST PASS asks the season of the trip
+SELFTEST SHOT 02season
+SELFTEST PASS season closes after choice winter
+SELFTEST STEP home 25.5s
+SELFTEST SHOT 03home
+SELFTEST PASS menu state menu
+SELFTEST STEP warmup 31.5s
+SELFTEST PASS warm-up runs run
+SELFTEST SHOT 04warmup
+SELFTEST STEP level 47.5s
+SELFTEST PASS brief opens 雪坡起步
+SELFTEST SHOT 05brief
+SELFTEST PASS level runs run
+SELFTEST SHOT 06drive
+CONSOLE ERROR Blocked call to navigator.vibrate because user hasn't tapped on the frame or any embedded frame yet: https://www.chromestatus.com/feature/5644273861001216.
+SELFTEST PASS result page shows state result sim 25.5s grade A title 穩穩起步
+SELFTEST SHOT 07result
+SELFTEST STEP settings 73.4s
+SELFTEST PASS settings page shows
+SELFTEST SHOT 08settings
+SELFTEST PASS settings closes
+SELFTEST PASS page loaded only once in phase 1 (one extra reload allowed after switching language) 1
+SELFTEST PHASE1 DONE
+SELFTEST STEP relaunch 6.6s
+SELFTEST PASS app flag
+SELFTEST PASS three.js r128 loaded locally 128
+SELFTEST PASS game loaded state menu
+SELFTEST PASS no external resources 
+SELFTEST PASS Barlow Condensed font available
+SELFTEST INFO body font "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-
+SELFTEST INFO viewport 430x932 dpr 1 touch true
+SELFTEST INFO capacitor none share - filesystem - haptics - navigator.share false
+SELFTEST NOTE not native, NativePurchases check skipped
+SELFTEST INFO tts voices 0 zh 0 ja 0
+SELFTEST INFO safe area top 0px bottom 0px left 0px
+SELFTEST PASS agreement remembered after relaunch
+SELFTEST PASS hold choice remembered after relaunch portrait
+SELFTEST PASS saved data survives relaunch keys 11 missing 
+SELFTEST NOTE landscape after rotate 430x932
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+CONSOLE ERROR Failed to load resource: net::ERR_FAILED
+SELFTEST SHOT L1home
+SELFTEST PASS brief opens 雪坡起步
+SELFTEST PASS level runs in landscape run
+SELFTEST SHOT L2drive
+SELFTEST SHOT L3settings
+SELFTEST PHASE2 DONE
+SUMMARY pass 28 fail 0
