@@ -1,0 +1,12 @@
+module.exports={"oki":{"lv":"okinawa","tod":"day","s":420,"t":2,"cam":[0,2.7,-7.6,0,1.1,14,55]},
+ "okitop":{"lv":"okinawa","tod":"day","s":420,"t":2,"cam":[0,9,-16,0,0,2,55]},
+ "tunA":{"lv":"rain","tod":"night","s":330,"t":1,"cam":[0,3.6,-10,0,.2,24,55],"hl":2,"stop":1},
+ "tunB":{"lv":"rain","tod":"day","s":370,"t":1,"cam":[14,8,-6,0,4,52,55],"stop":1},
+ "tunC":{"lv":"rain","tod":"day","s":620,"t":1,"cam":[-10,7,8,0,4,-38,55],"stop":1},
+ "gtun":{"lv":"gifu","tod":"day","s":720,"t":1,"cam":[10,7,-8,0,4,80,55],"stop":1},
+ "gside":{"lv":"gifu","tod":"day","wx":"heavy","s":300,"t":4,"cam":[3.6,1.15,4.4,.1,.72,.75,34],"snowT":150},
+ "gnear":{"lv":"gifu","tod":"day","wx":"heavy","s":300,"t":4,"cam":[-2.9,3.3,-4.8,0,.95,.1,44],"snowT":150},
+ "kz":{"lv":"karuizawa","tod":"day","wx":"light","s":420,"t":2,"cam":[0,2.7,-7.6,0,1.1,14,55]},
+ "kzside":{"lv":"karuizawa","tod":"day","wx":"light","s":420,"t":2,"cam":[0,2.2,-4,-14,1.5,10,60]},
+ "rainck":{"lv":"rain","tod":"night","s":300,"t":6,"ck":1}
+}
