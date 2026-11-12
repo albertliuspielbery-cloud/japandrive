@@ -1,0 +1,5 @@
+PASS  spec-phoneBand           {"kei":[0.378,0.675],"yaris":[0.492,0.621],"fit":[0.533,0.709],"aqua":[0.692,0.721],"prius":[0.665,0.631],"forester":[0.44,0.63],"freed":[0.568,0.767],"sienta":[0.552,0.629],"noah":[0.519,0.778],"serena":[0.632,0.594],"alphard":[0.396,0.375],"hiace":[0.451,0.873]}
+PASS  spec-loudnessBalanced    {"kei":-29.7,"yaris":-30,"fit":-30.1,"aqua":-32.4,"prius":-32.3,"forester":-26.6,"freed":-29.6,"sienta":-29.7,"noah":-29.2,"serena":-30.1,"alphard":-28.6,"hiace":-29.5}
+PASS  spec-allDistinct         {"same":[],"cen":{"kei":[752,1158],"yaris":[1021,700],"fit":[730,1043],"aqua":[1045,930],"prius":[926,635],"forester":[553,493],"freed":[526,878],"sienta":[843,776],"noah":[716,531],"serena":[534,690],"alphard":[624,550],"hiace":[593,714]}}
+PASS  noPageErrors             []
+SUMMARY 4/4 pass 

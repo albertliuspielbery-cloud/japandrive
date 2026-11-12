@@ -10847,6 +10847,8 @@ function g24Prof(){const k=G24_CARSND[VEH.type]||'hatch';return G24_SND[k]?k:'ha
 //  vK／tK CVT：每 m/s 加多少轉、全油門加多少轉；gv 有段變速各檔換檔車速（m/s）、gs 每檔轉速範圍、sh 換檔時間（秒）；step 重踩油門時 CVT 模擬換檔
 //  nF／nQ／nA／nD 雜訊（進氣聲或柴油敲擊）的頻率、Q、音量、脈衝寬；jit 怠速抖動；ins 隔音（車內視角）；evP 馬達音高；sw 渦輪哨音
 //  pitch 音高微調、saw／sin／sub 諧波、bright 低通亮度、q 共鳴、exh 排氣低音、drive 粗糙失真、lump 抖動
+//  [1.2-N7] 四台保母車彼此拉開（音色距離最近 4.1 → 7 dB，其他 8 台沒動）：freed 最輕最亮（脈衝尖、共振高）；sienta 窄共振的鼻音、轉速較高；noah 最低沉厚；
+//   serena CVT 拉轉（一踩油門轉速就上去、之後幾乎持平）＋一點嗡聲（hum 音量、humR 音高＝轉速的倍數，用非油電車閒置的馬達振盪器，不加節點）
 const G24_CARX={
  kei:     {pa:[1,.82,.93],po:[0,.03,-.02],pw:.16,pd:.5, vK:72,tK:3300,max:7200,idle:950, jit:.035,ins:0,  nF:2900,nQ:1.6,nA:.0045,nD:.35,pitch:1.04,saw:.62,sin:.2,sub:.12,bright:1.5,q:1.8,exh:.7,drive:.6,lump:.07},
  yaris:   {cyl:3,pa:[1,.9,.95],po:[0,.015,-.01],pw:.22,pd:.8,vK:54,tK:2500,max:6400,idle:820,jit:.022,ins:.25,nF:1700,nQ:1.4,nA:.0035,nD:.4,pitch:.94,saw:.55,sin:.3,sub:.3,bright:1.05,q:1.3,exh:1.15,drive:.32,lump:.05},
@@ -10854,22 +10856,22 @@ const G24_CARX={
  aqua:    {pa:[1,.96,.98,.95],po:[0,0,0,0],pw:.3,pd:1.1,    vK:22,tK:3000,max:5200,idle:1050,jit:.01,ins:.35,nF:1500,nQ:1.2,nA:.0015,nD:.5,evP:1.25,pitch:1.05,saw:.32,sin:.48,sub:.18,bright:.9,q:1.0,exh:.8},
  prius:   {pa:[1,.97,.99,.96],po:[0,0,0,0],pw:.34,pd:1.3,   vK:18,tK:2700,max:5200,idle:980,jit:.01,ins:.45,nF:1200,nQ:1.0,nA:.0012,nD:.5,evP:.82,pitch:.93,saw:.36,sin:.46,sub:.3,bright:.78,q:.7,exh:1.0},
  forester:{pa:[1,.58,.9,.5],po:[0,.1,-.04,.13],pw:.3,pd:1.2,vK:46,tK:2200,step:1,gv:[0,7,13,20,28,99],gs:2500,sh:.18,max:6200,idle:780,jit:.02,ins:.3,nF:900,nQ:1.2,nA:.003,nD:.5,pitch:.96,saw:.45,sin:.3,sub:.8,bright:.9,q:1.2,exh:1.3,drive:.25,lump:.42},
- freed:   {pa:[1,.94,.97,.92],po:[0,0,0,0],pw:.22,pd:.8,    vK:52,tK:2500,max:6200,idle:780,jit:.012,ins:.45,nF:2000,nQ:1.8,nA:.002,nD:.45,pitch:1.06,saw:.48,sin:.36,sub:.25,bright:1.05,q:1.0,exh:.9,drive:.12,lump:.03},
- sienta:  {pa:[1,.93,.97,.9],po:[0,.01,0,.01],pw:.26,pd:.9, vK:48,tK:2300,max:6000,idle:760,jit:.014,ins:.5, nF:1600,nQ:1.6,nA:.0018,nD:.45,pitch:1.0,saw:.4,sin:.48,sub:.3,bright:.95,q:1.25,exh:.95,drive:.08,lump:.05},
- noah:    {pa:[1,.95,.98,.94],po:[0,0,0,0],pw:.3,pd:1.1,    vK:42,tK:2000,max:6000,idle:700,jit:.01,ins:.6, nF:1100,nQ:1.2,nA:.0015,nD:.5,pitch:.9,saw:.42,sin:.42,sub:.45,bright:.85,q:.85,exh:1.15,drive:.1,lump:.04},
- serena:  {pa:[1,.95,.97,.94],po:[0,0,0,0],pw:.24,pd:.9,    vK:46,tK:2900,max:6200,idle:740,jit:.01,ins:.55,nF:1900,nQ:2.5,nA:.0015,nD:.5,pitch:.97,saw:.52,sin:.32,sub:.32,bright:1.0,q:.65,exh:1.0,drive:.15,lump:.035},
+ freed:   {pa:[1,.94,.97,.92],po:[0,0,0,0],pw:.13,pd:.45,    vK:44,tK:2400,max:6200,idle:780,jit:.012,ins:.45,nF:3200,nQ:1.8,nA:.004,nD:.45,pitch:1.22,saw:.55,sin:.3,sub:.14,bright:1.5,q:1,exh:.75,drive:.12,lump:.03},
+ sienta:  {pa:[1,.93,.97,.9],po:[0,.01,0,.01],pw:.24,pd:.9, vK:66,tK:2700,max:6000,idle:820,jit:.014,ins:.5, nF:1600,nQ:1.6,nA:.0018,nD:.45,pitch:1,saw:.4,sin:.48,sub:.22,bright:.75,q:1.6,exh:.8,drive:.08,lump:.05},
+ noah:    {pa:[1,.95,.98,.94],po:[0,0,0,0],pw:.34,pd:1.3,    vK:38,tK:1800,max:6000,idle:700,jit:.01,ins:.6, nF:1100,nQ:1.2,nA:.0015,nD:.5,pitch:.88,saw:.38,sin:.46,sub:.45,bright:.78,q:.85,exh:1.15,drive:.1,lump:.04},
+ serena:  {pa:[1,.95,.97,.94],po:[0,0,0,0],pw:.24,pd:.9,    vK:20,tK:3500,max:6200,idle:740,jit:.01,ins:.55,nF:1900,nQ:2.5,nA:.0015,nD:.5,pitch:.97,saw:.52,sin:.32,sub:.32,bright:1,q:.65,exh:1.0,drive:.15,lump:.035,hum:.04,humR:20},
  alphard: {pa:[1,.98,1,.97,.99,.98],po:[0,0,0,0,0,0],pw:.5,pd:1.6,gv:[0,4,8,12,16.5,22,28,99],gs:1500,sh:.3,max:6000,idle:640,jit:.003,ins:.8,nF:900,nQ:1,nA:.001,nD:.5,pitch:1.0,saw:.22,sin:.42,sub:.3,bright:.86,q:.7,exh:1.15,drive:0,lump:.01},
  hiace:   {pa:[1,.9,.97,.86],po:[0,.02,-.015,.03],pw:.09,pd:.35,gv:[0,4.5,8.5,13.5,19,26,99],gs:1350,sh:.35,max:3800,idle:720,jit:.03,ins:.15,nF:2100,nQ:1.5,nA:.3,nD:.16,sw:1,pitch:1.0,saw:.55,sin:.3,sub:.4,bright:.86,q:1.0,exh:1.2,drive:.35,lump:.08}};
 // 手機喇叭的音色：f1／f2 共振頻率（Hz）、q1／q2、h1／h2 音量、loud 整體音量（各車拉到差不多大聲，用 tools/snd 量 RMS 校正）
 const G24_VOX={kei:{f1:1300,f2:2700,q1:3.5,q2:5,h1:2.7,h2:1.6,loud:1.85},yaris:{f1:700,f2:1500,q1:2.6,q2:3.5,h1:3.4,h2:1.0,loud:1.0},fit:{f1:1100,f2:2300,q1:2.4,q2:4.5,h1:2.2,h2:1.5,loud:1.34},
  aqua:{f1:1000,f2:1550,q1:3,q2:3,h1:2.2,h2:.8,loud:1.5},prius:{f1:700,f2:1750,q1:2.6,q2:2.6,h1:2.4,h2:.6,loud:1.2},forester:{f1:480,f2:1050,q1:2.6,q2:3,h1:4.2,h2:1.6,loud:0.85},
- freed:{f1:930,f2:1900,q1:2.8,q2:3.8,h1:2.3,h2:1.0,loud:1.35},sienta:{f1:800,f2:1300,q1:3.4,q2:2.6,h1:3.0,h2:1.2,loud:1.02},noah:{f1:560,f2:1450,q1:2.4,q2:3.2,h1:2.7,h2:.8,loud:1.0},
- serena:{f1:720,f2:2250,q1:1.8,q2:5,h1:2.4,h2:1.4,loud:0.9},alphard:{f1:520,f2:1100,q1:1.6,q2:2.2,h1:4.8,h2:1.6,loud:0.57},hiace:{f1:850,f2:1650,q1:2.2,q2:3,h1:3.7,h2:1.45,loud:1.15}};
+ freed:{f1:1150,f2:3000,q1:2.6,q2:4,h1:2,h2:2.2,loud:1.45},sienta:{f1:950,f2:1500,q1:8,q2:9,h1:5,h2:2.6,loud:1.02},noah:{f1:520,f2:1150,q1:2.2,q2:3,h1:3.4,h2:.7,loud:.78},
+ serena:{f1:720,f2:2250,q1:1.8,q2:5,h1:2.4,h2:1.4,loud:.87},alphard:{f1:520,f2:1100,q1:1.6,q2:2.2,h1:4.8,h2:1.6,loud:0.57},hiace:{f1:850,f2:1650,q1:2.2,q2:3,h1:3.7,h2:1.45,loud:1.15}};
 const G24_SNDC={};
 function g24Snd(){const k=VEH.type||'yaris';if(G24_SNDC[k])return G24_SNDC[k];const b=G24_SND[G24_CARSND[k]||'hatch'],x=G24_CARX[k]||{};
  const c=Object.assign({pitch:1,q:.9,exh:1,evP:1,vK:50,tK:2400,jit:.01,ins:.3,nF:1500,nQ:1.2,nA:0,nD:.5,pw:.25,pd:.9,sh:.25},b,x,G24_VOX[k]||G24_VOX.yaris);c.key=k;c.prof=G24_CARSND[k]||'hatch';
  if(!c.pa||c.pa.length!==c.cyl){c.pa=new Array(c.cyl).fill(1);c.po=new Array(c.cyl).fill(0);}
- c.fp=[c.prof,c.cyl,c.pitch,c.saw,c.sin,c.sub,c.idle,c.bright,c.q,c.exh,c.vK,c.tK,c.lump,c.drive,c.cvt,c.f1,c.f2,c.q1,c.q2,c.h1,c.h2,c.loud,c.pa.join(','),c.pw,c.nF].join('|');return G24_SNDC[k]=c;}
+ c.fp=[c.prof,c.cyl,c.pitch,c.saw,c.sin,c.sub,c.idle,c.bright,c.q,c.exh,c.vK,c.tK,c.lump,c.drive,c.cvt,c.f1,c.f2,c.q1,c.q2,c.h1,c.h2,c.loud,c.pa.join(','),c.pw,c.nF,c.hum||0].join('|');return G24_SNDC[k]=c;}
 function g24Curve(n){const c=new Float32Array(1024);for(let i=0;i<1024;i++){const x=i/511.5-1;c[i]=Math.tanh(x*(1+n*6))/Math.tanh(1+n*6);}return c;}
 // 一個引擎循環（曲軸兩圈）的波形：每缸一個「快起、慢收」的脈衝 → 前 H 個諧波（傅立葉係數）→ PeriodicWave。每個 context＋車款算一次（約 1 ms）
 function g24Pulse(cv){const N=2048,H=640,x=new Float32Array(N),n=cv.cyl,w=cv.pw/n,d=cv.pd*w;
@@ -10955,6 +10957,8 @@ function g24Rnd(){G24A.rs=((G24A.rs||12345)*1103515245+12345)&0x7fffffff;return 
   if(cv.sw){const bt=clamp((rpm-1300)/1700,0,1)*(.25+thr*.75);const pb=G24A.boost||0;G24A.boost=pb+(bt-pb)*Math.min(1,dR*(bt>pb?1.6:2.5));const b=G24A.boost;
    if(run&&pb>.45&&(G24A.thrP||0)>.5&&thr<.1){try{const B=fxBus(ctx);fxVoice(ctx,B.eng,tt=>[fxNoise(ctx,B.eng,tt,{type:'bandpass',f:2600,f1:900,Q:1.4,dur:.4,a:.02*cv.loud,att:.02})]);}catch(_){}}
    set(P.g24ev.frequency,1900+b*3600,.12);set(P.g24evg.gain,run?b*b*.0065*cv.loud*(1-.5*ck)*(state==='pause'?0:1):0,.12);}
+  else if(cv.hum){   // [1.2-N7] CVT 嗡聲（中型保母車 8人）：同一個振盪器（非油電車本來閒置），音高跟轉速走、踩油門才明顯，車內隔音壓掉一半
+   const hA=run&&state!=='pause'?cv.hum*(.25+thr*.75)*clamp(v/6,.15,1)*(1-.5*ck):0;set(P.g24ev.frequency,rpm/60*cv.humR,T);set(P.g24evg.gain,hA,.1);}
   else{const evA=cv.ev&&(run)?(1-G24A.engK)*(.004+clamp(v/14,0,1)*.012)+G24A.engK*thr*.007*clamp(v/6,.3,1):0;set(P.g24ev.frequency,(500+v*95)*cv.evP,T);set(P.g24evg.gain,evA,.1);}
   G24A.thrP=thr;G24A.lastT=t;G24A.f0=f0;G24A.fp=cv.fp;G24A.car=cv.key;G24A.rpmNow=rpm;G24A.tgt=tgt;G24A.thr=thr;G24A.v=v;}catch(e){__elog(e,'g24 snd drive');}};}
 

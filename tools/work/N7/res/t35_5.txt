@@ -1,0 +1,10 @@
+PASS  version                
+PASS  snd-allMapped          {"profs":["kei3","hatch","hybrid","boxer","minivan","v6","diesel"],"map":{"kei":"kei3","yaris":"hatch","fit":"hatch","aqua":"hybrid","prius":"hybrid","forester":"boxer","freed":"minivan","sienta":"minivan","noah":"minivan","serena":"minivan","alphard":"v6","hiace":"diesel"}}
+PASS  snd-timbreDiffers      {"kei":[24.9,79.4,3093],"yaris":[19.4,60.3,2604],"fit":[27.3,98.5,2778],"aqua":[10.3,9.3,260],"prius":[9,8.1,260],"forester":[25.3,75.9,2404],"freed":[31.9,97.6,2434],"sienta":[27.3,93.2,2831],"noah":[20.6,62.8,2170],"serena":[24.1,77.3,2429],"alphard":[32,96.6,1957],"hiace":[23.5,46.1,1409]}
+PASS  snd-dieselClatter      {"hiace":0.1412,"kei":0.0001}
+PASS  snd-boxerLumpy         {"forester":0.312,"v6":0.01}
+PASS  snd-keiBuzzy           {"kei":0.36,"v6":0}
+PASS  snd-hybridCutsInOut    {"aqua":{"prof":"hybrid","ok":true,"idleF":10.3,"clat":0.0001,"lump":0.023,"drive":0.038,"f50":9.3,"rpm50":260,"dbg":[0.3,14,"run","D"],"lowOn":false,"lowEng":0.003,"lowEv":0.008,"hiOn":true,"hiEng":0.1509},"prius":{"prof":"hybrid","ok":true,"idleF":9,"clat":0.0001,"lump":0.02,"drive":0.032,"f50":8.1,"rpm50":260,"dbg":[0.3,14,"run","D"],"lowOn":false,"lowEng":0.0024,"lowEv":0.008,"hiOn":true,"hiEng":0.1207}}
+PASS  snd-rebuildCovers      {"r":{"newParts":true,"ok":true,"same":true},"w":{"dead":false,"ok":true,"newParts":true}}
+PASS  noPageErrors           []
+SUMMARY 9/9 pass 

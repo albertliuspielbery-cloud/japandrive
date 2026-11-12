@@ -4,7 +4,7 @@
 const {chromium}=require('playwright-core');const fs=require('fs'),path=require('path');
 const env=require('../lib/env');
 const OUT=path.resolve(process.argv[2]||path.join(env.WORK,'snd_shots'));const CK=process.argv[3]==='cockpit';
-const CARS=['kei','yaris','fit','aqua','prius','forester','freed','sienta','noah','serena','alphard','hiace'];
+const CARS=process.env.CARS?process.env.CARS.split(','):['kei','yaris','fit','aqua','prius','forester','freed','sienta','noah','serena','alphard','hiace'];   // CARS=freed,noah 只錄部分車
 fs.mkdirSync(OUT,{recursive:true});
 function wav(f32,sr){const n=f32.length,b=Buffer.alloc(44+n*2);b.write('RIFF',0);b.writeUInt32LE(36+n*2,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);
  b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(n*2,40);
@@ -44,5 +44,5 @@ function wav(f32,sr){const n=f32.length,b=Buffer.alloc(44+n*2);b.write('RIFF',0)
   const f=new Float32Array(new Uint8Array(Buffer.from(r.b64,'base64')).buffer);
   fs.writeFileSync(path.join(OUT,car+'.f32'),Buffer.from(f.buffer));fs.writeFileSync(path.join(OUT,car+'.wav'),wav(f,44100));
   trace[car]={tr:r.tr,nodes:r.nodes,src:r.src};let pk=0;for(const x of f)pk=Math.max(pk,Math.abs(x));console.log(car,'nodes',r.nodes,'src',r.src,'peak',pk.toFixed(3));}
- fs.writeFileSync(path.join(OUT,'trace.json'),JSON.stringify(trace));
+ {const tp=path.join(OUT,'trace.json');let old={};try{if(process.env.CARS)old=JSON.parse(fs.readFileSync(tp,'utf8'));}catch(e){}fs.writeFileSync(tp,JSON.stringify(Object.assign(old,trace)));}
  console.log('errs',JSON.stringify(errs));await br.close();})().catch(e=>{console.error(e);process.exit(1);});
