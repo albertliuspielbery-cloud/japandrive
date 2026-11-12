@@ -130,3 +130,9 @@ python3 tools/hq/compose.py                                         # compare_*.
 
 - `lib.js` 用 App 打包的副本（`app/www/__hq.html`），在遊戲 IIFE 裡掛 `window.__ev`（直接 eval 讀寫內部變數），只在截圖用。
 - 7 個鏡頭：a 追車、b 側面近看、c 雪天、d 車內、e 三車款、f 市區車流、g 雨天；a、e、f 有放大框。
+
+## 1.2 高畫質動態模型（`tools/n4/`，[1.2-N4]）
+- `probe.js`：各關卡實際出現的動態／路邊模型盤點（鹿、行人、車輛）。
+- `func.js`：標準／高畫質／極高下 ABS 鹿關判定一致（撞擊幀、位置、煞車結果完全相同）、HQ 行人／鹿／車模型有建出來、沒有頁面錯誤。
+- `shots.js <tag> <on|ultra|off> [場景]`：鹿／行人／各車種特寫與車流全景（`APP_HTML` 指到 main 打包可拍改前）；`compose.py` 合成前後對照 `tools/work/N4/compare_*.png`。
+- `batch1.sh`～`batch3.sh`：依序排隊跑（每次拿鎖 ≤15 分鐘）；效能用 `tools/hq2/perf_all.js` 與 `perf_cmp.py`。
