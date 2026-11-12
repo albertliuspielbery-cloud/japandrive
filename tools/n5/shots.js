@@ -14,6 +14,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'win
    for(const t of D.TR.cars){t.active=false;t.obj.visible=false;t.wait=1e9;}
    const sim=E('sim');let tgt=null;
    if(S.npc){const T=D.TR.cars[0];T.s=S.npc[0];T.d=S.npc[1];T.v=0;T.slowUntil=1e9;T.slowV=0;T.nextSlow=1e9;T.active=true;T.obj.visible=true;T.wait=0;D.runFrame(1/60,{thr:0,brk:1,steer:0});const q=D.posAt(T.s,T.d);T.obj.position.set(q.x,q.y,q.z);T.obj.rotation.y=q.h;tgt={x:q.x,z:q.z};}
+   if(S.pool){E('g19Pool')();const nc=E('G19.npc[1]');const q=D.posAt(S.pool[0],S.pool[1]);nc.visible=true;nc.position.set(q.x,q.y,q.z);nc.rotation.set(0,q.h,0);tgt={x:q.x,z:q.z};S.s0=S.pool[0];}
    if(S.at){const p=D.posAt(S.at[0],S.at[1]);tgt={x:p.x,z:p.z};}
    if(S.xz)tgt={x:S.xz[0],z:S.xz[1]};
    if(S.rail){let sB=null;for(let s=20;s<D.totalLen()-20;s+=2)if(D.g22.wallAt(s,3.82)){sB=s;break;}const p=D.posAt(sB+S.rail,3.9);tgt={x:p.x,z:p.z};S.s0=sB+S.rail;}
