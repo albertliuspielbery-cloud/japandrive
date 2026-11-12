@@ -1,0 +1,12 @@
+city winter {"state":"result","grade":"A","sec":136,"fail":"X"} 12s
+park winter {"state":"run","grade":"A","sec":98,"fail":"A"} 5s
+rain winter {"state":"result","grade":"A","sec":103,"fail":"X"} 6s
+judge3 winter {"quiz":true,"q":13,"state":"result"} 5s
+st EXC page.evaluate: TypeError: Cannot read properties of undefined (reading 'tod')
+    at openBrief (file:///home/claude/wk/N6/tools/work/en_appT.html:3400:117)
+    at openBrief (file:///home/claude/wk/N6/
+amb EXC page.evaluate: TypeError: Cannot read properties of undefined (reading 'tod')
+    at openBrief (file:///home/claude/wk/N6/tools/work/en_appT.html:3400:117)
+    at openBrief (file:///home/claude/wk/N6/
+SUMMARY leftovers 0 runs 6 exceptions 2 pageerrors 0
+errs []

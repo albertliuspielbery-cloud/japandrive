@@ -1,0 +1,75 @@
+PASS  ver              
+PASS  B1-bestString    {"boot":true,"cards":28,"best":"{\"__rec\":{}}","bad":["snowdojo.best.bad"],"menuOK":true,"stars":""}
+PASS  B2-badKey        ["snowdojo.best.bad"]
+PASS  B1-bestNumber    {"boot":true,"cards":28,"best":"{\"__rec\":{}}","bad":["snowdojo.best.bad"],"menuOK":true,"stars":""}
+PASS  B1-bestArray     {"boot":true,"cards":28,"best":"{\"__rec\":{}}","bad":["snowdojo.best.bad"],"menuOK":true,"stars":""}
+PASS  B1-bestRecBad    {"boot":true,"cards":28,"best":"{\"__rec\":{\"abs\":{\"n\":0,\"s\":3},\"down\":{\"n\":2,\"s\":0}},\"cross\":\"A\"}","bad":[],"menuOK":true,"stars":"★★★|☆☆☆　挑戰 2 次"}
+PASS  B1-recSan        "{\"__rec\":{\"abs\":{\"n\":0,\"s\":3},\"down\":{\"n\":2,\"s\":0}},\"cross\":\"A\"}"
+PASS  B2-keepBest      {"after":"{\"__rec\":{\"start\":{\"n\":1,\"s\":3,\"t\":33.7,\"g\":\"A\"}},\"start\":\"A\",\"abs\":\"B\"}","raw":"{\"car\":\"prius\","}
+PASS  B7-whitelist     {"boot":true,"cards":28,"best":"{\"__rec\":{}}","bad":[],"menuOK":true,"stars":"","s":{"tires":"stud","drive":"4wd","abs":"on","vsc":"on","q":"auto","font":"std","fps":"auto","vol":1,"ve":1,"ss":1,"ps":"off","hp":"on"},"coach":"A"}
+PASS  B7-done          []
+PASS  B1-gStarStr      {"a":"☆☆☆","b":"★★★","c":"★★☆","d":""}
+PASS  B2-appRestore    {"restored":"1","car":"prius","bad":"{\"car\":\"prius\",","best":"{\"start\":\"A\",\"abs\":\"B\"}"}
+PASS  B2-noMirror      {"writes":0,"bad":["snowdojo.settings"],"best":"{\"__rec\":{\"start\":{\"n\":1,\"s\":3,\"t\":33.7,\"g\":\"A\"}},\"start\":\"A\",\"abs\":\"B\"}"}
+PASS  ver-app          "App 版本 1.1.0　·　發行：星光工作室 Starlight Studio（個人開發者）內容版本 25.0"
+PASS  B3-menu          {"st":"menu","menu":true,"result":false}
+PASS  B3-retry         {"st":"run","hud":true,"result":false}
+PASS  B5-wheel         {"s1":0.31635738822500753,"s2":0.31635738822500753,"on":true,"s3":0.6264605747183016}
+PASS  B5-pedal         {"on":true,"g":null}
+PASS  B7-touchClear    {"gasOn":false,"gas":0,"newFinger":true}
+PASS  B7-demoMenu      {"demo":false,"cls":false,"bar":false}
+PASS  B7-saveWarn      {"n":1,"txt":"進度無法儲存，請檢查手機儲存空間（這次的成績可能不會留下來）。"}
+PASS  C6-optLen        {"n":41,"longest":14,"bad":[]}
+PASS  C6-notLongest    {"n":41,"longest":14,"bad":[]}
+PASS  C6-fuelShuffle   {"orders":["120","021"],"grade":"A"}
+PASS  C6-stars         {"A":3,"B":2,"C":1,"goal":["答對 8 成以上是 A（★★★）、7 成以上是 B（★★）、6 成以上是 C（★）；不到 6 成不算通過。","答對 8 成以上是 A（★★★）、7 成以上是 B（★★）、6 成以上是 C（★）；不到 6 成不算通過。","答對 8 成以上是 A（★★★）、7 成以上是 B（★★）、6 成以上是 C（★）；不到 6 成不算通過。"]}
+PASS  C7-summerText    {"ok":false,"ky":false,"hwy":false,"start":true}
+PASS  C7-q4            "台灣用紅線、黃線表示禁停；日本主要看「駐車禁止」「駐停車禁止」標誌，路緣的黃線也有意義：黃色實線＝駐停車禁止，黃色虛線＝駐車禁止。法律還直接規定很多地方不能停（"
+PASS  C7-numbers       {"ok":"安全抵達停車場、沒有違規。ETC 柵欄 20 以下（≤22 仍算 A）、匯入時速 60 以上、陣雨中時速 40 左右（≤52 仍算 A）且車距 3 秒以上、經過路邊停車 30 以下是 A。","biei":"安全抵達、沒有違規。冰上 ≤30、地吹雪中降到 30 左右（≤35 仍算 A）、下坡 B 檔 50% 以上、跟車 4 秒以上是 A。","gifu":"安全抵達觀光停車場、沒有違規。出隧道 ≤45、ETC 20 以下（≤22 仍算 A）、冰上 ≤30、下坡 B 檔 50% 以上、讓行人是 A。","ky":"安全抵達溫泉街停車場、沒有違規。ETC 20 以下（≤22 仍算 A）、彎道不超速、（有霧時）霧中 ≤40、下坡 B 檔 50% 以上、讓行人是 A。","white":"開完 770 公尺不衝出路面。最高時速 30 以下是 A、40 以下是 B（各容許 1 km/h
+PASS  S-brief3         {"vis":3,"more":true}
+PASS  S-quizDup        ["在高速公路上車子故障，停到了路肩。","要右轉或變換車道時，方向燈什麼時候打？"]
+PASS  S-stuck12        
+PASS  C7-oncoming      
+PASS  C7-train         
+PASS  S-etcIsland      
+PASS  C1-bike          [{"k":"city+0.3","g":"A","maxWait":6.6,"viol":[]},{"k":"city+0.45","g":"A","maxWait":6.7,"viol":[]},{"k":"rules+0.3","g":"A","maxWait":5.9,"viol":[]},{"k":"rules+0.45","g":"A","maxWait":6,"viol":[]}]
+PASS  C2-snow30        {"yaris":"A","alphard":"A","hiace":"A","kei":"A"}
+PASS  C2-bandB         "B"
+PASS  C2-msgLow        {"g":"X","title":"時間到","line":"油門再多一點：雪地模式下踩到 30～50% 也不太會空轉，穩穩加上去。"}
+PASS  C2-msgHigh       "油門要更輕：鍵盤 Shift+↑ 是 30%，手機把油門條踩在下面三分之一；或開雪地模式。"
+PASS  C3-over          {"yaris":"A","kei":"A","hiace":"A","alphard":"A","prius":"A"}
+PASS  C4-under         {"bike":[{"k":"city+0.3","g":"A","maxWait":6.6,"viol":[]},{"k":"city+0.45","g":"A","maxWait":6.7,"viol":[]},{"k":"rules+0.3","g":"A","maxWait":5.9,"viol":[]},{"k":"rules+0.45","g":"A","maxWait":6,"viol":[]}],"start":{"yaris":"A","alphard":"A","hiace":"A","kei":"A"},"startB":"B","startLow":{"g":"X","title":"時間到","line":"油門再多一點：雪地模式下踩到 30～50% 也不太會空轉，穩穩加上去。"},"startHi":"油門要更輕：鍵盤 Shift+↑ 是 30%，手機把油門條踩
+PASS  C5-bridge        {"b":{"g":"A","st":"上橋時速:25|橋上重踩煞車:0.0 秒"},"b32":"A","brakeAt":208}
+PASS  S-kzIce          "A"
+PASS  A1-demoNoWrite   {"dm":true,"st":"demoend","best":"A","n":1,"g0":"A","n0":1,"full":"demoend","n2":1}
+PASS  A2-endless       {"stats":"總里程0.00 km|平均時速0 km/h|事故次數0 次|ABS 作動0.0 秒|車距過近0.0 秒|最高時速0|交通規則違規0 次","todo":"這次距離太短還不能評分：至少開 0.5 公里；零事故開滿 3 公里是 A。","lines":"這次開了 0.0 公里，平均時速 0。距離太短還不能評分，至少開 0.5 公里。沒有發生事故，很好。車距保持得不錯。交通規則：沒有違規（止まれ、平交道、靠左、速限都做到了）。"}
+PASS  A3-toast         "none"
+PASS  A4-touchText     {"start":"","down":"","pad":"","endless":"","sapporo":"","rain":"","abs":""}
+PASS  A5-padTodo       "想拿 A：甩尾救援練 5 次以上：成功率 80%、反打 1 秒內、滑動中不踩煞車是 A。"
+PASS  A6-season        ["白天：陽光強、路面乾燥。午後常有短暫陣雨，路面會突然變濕、變滑。","清晨：氣溫低，橋面和背陰的彎道可能結冰，先輕踩煞車試試路面。"]
+PASS  A8-quiz0         {"g":"X","best":null,"pr":true,"todo":"答對不到 6 成，這次不算通過。看完下面的說明再試一次。"}
+PASS  A9-dry           {"ice":false,"dry":true,"absDry":false,"crash":"衝出路面，撞上路邊","lines":"車子衝出路面，撞上路邊。彎前的直線就把速度降下來，彎裡不要急煞、不要急打方向；濕路面的抓地力只剩乾燥時的七成左右。"}
+PASS  A10-resultPad    {"guideBottom":231,"barTop":325,"hidden":false}
+PASS  A11-menuPad      {"lastBottom":114,"tabsTop":0,"rail":true,"lastLeft":477,"tabsRight":96,"vh":390}
+PASS  A-min-abs        "想體驗沒有 ABS 的感覺，到「設定 → 車輛」把 ABS 關掉再試一次。"
+PASS  A-min-unit       
+PASS  A-min-check      
+PASS  A-min-rep        
+PASS  A7-endlessRules  {"v":[],"t":300}
+PASS  iOS-resize       {"p0":{"w":390,"h":844,"bw":585,"bh":1266,"pr":1.5,"n":1,"vw":390,"vh":844},"p1":{"w":844,"h":390,"bw":1266,"bh":585,"pr":1.5,"n":4,"vw":844,"vh":390},"st":{"fixed":true}}
+PASS  iOS-brakeMap     {"map":{"b05":0.18333333333333335,"b25":0.31666666666666665,"b50":0.5058316702203873,"b95":1},"down":0.21666666666666673,"move":1,"up":0,"ems":["Light","Hard"],"absMid":0,"absStill":0}
+FAIL  iOS-brakeMarks   ["Light","Hard"]
+PASS  iOS-absDry       {"mid":0,"still":0}
+PASS  iOS-stuckHint    
+PASS  iOS-brakeRelease {"st0":"running","brkDown":1,"brkUp":{"on":false,"b":0},"brkLeave":{"on":false,"b":0},"touchEnd":{"on":false,"b":0},"absGain":0,"absGainOn":0.11,"paused":[0,0],"hiddenState":"suspended","visibleState":"running","fgNewCtx":true,"stillInt":"interrupted","armed":true,"afterTap":"running","rebuilt":{"n":2,"newCtx":true,"state":"running","on":true}}
+PASS  iOS-absSound     {"abs":0,"paused":[0,0]}
+PASS  iOS-audioResume  {"st0":"running","brkDown":1,"brkUp":{"on":false,"b":0},"brkLeave":{"on":false,"b":0},"touchEnd":{"on":false,"b":0},"absGain":0,"absGainOn":0.11,"paused":[0,0],"hiddenState":"suspended","visibleState":"running","fgNewCtx":true,"stillInt":"interrupted","armed":true,"afterTap":"running","rebuilt":{"n":2,"newCtx":true,"state":"running","on":true}}
+FAIL  iOS-practice-abs {"grade":"X","title":"撞到鹿了","failT":12,"lab":"Retry from 5 s before the mistake","vis":true,"st":"run","practice":true,"t":6.9,"s":104,"failS":170,"coach":"Retry from 5 s before the mistake","demoBtn":true}
+FAIL  iOS-practice-cross {"grade":"X","title":"追撞前車","failT":9.8,"lab":"Retry from 5 s before the mistake","vis":true,"st":"run","practice":true,"t":4.8,"s":86,"failS":217,"coach":"Retry from 5 s before the mistake","demoBtn":true}
+FAIL  iOS-practice-kyushu {"grade":"X","title":"撞斷護欄衝出去","failT":46.1,"lab":"Retry from 5 s before the mistake","vis":true,"st":"run","practice":true,"t":41,"s":661,"failS":765,"coach":"Retry from 5 s before the mistake","demoBtn":false}
+PASS  Prog-402x874     {"rem":[3400,3400,3300,3200,"…",2400],"txt":"剩 3.4 km · 下一段：湯布院 IC","rc":[23,140,171,155],"overlap":[],"practice":{"rem":3500,"s":8.00000065342047,"failS":1095.9734800773126,"txt":"剩 3.5 km · 下一段：湯布院 IC"},"endless":"已開 49 m"}
+PASS  Prog-874x402     {"rem":[3400,3400,3300,3200,"…",2400],"txt":"剩 3.4 km · 下一段：湯布院 IC","rc":[23,90,164,105],"overlap":[],"practice":{"rem":3500,"s":8.00000065342047,"failS":1095.9734800773126,"txt":"剩 3.5 km · 下一段：湯布院 IC"},"endless":"已開 49 m"}
+FAIL  B6-tex           {"hwy":[28,29,29,29,29,29,29],"city":[33,33,33,33,33,33,33],"endless":[34,34,35,35,35,35,37],"plates":["下り坂 6%","6%"]}
+PASS  B4-restart       {"early":false,"btn":true,"after":true}
+SUMMARY 68/73 pass iOS-brakeMarks,iOS-practice-abs,iOS-practice-cross,iOS-practice-kyushu,B6-tex
+errs []

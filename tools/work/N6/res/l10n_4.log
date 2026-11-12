@@ -1,0 +1,8 @@
+karuizawa winter {"state":"result","grade":"A","sec":526,"fail":"X"} 13s
+sapporo winter {"state":"result","grade":"A","sec":472,"fail":"X"} 9s
+judge winter {"quiz":true,"q":13,"state":"result"} 7s
+rules winter {"state":"result","grade":"A","sec":208,"fail":"X"} 5s
+judge2 winter {"quiz":true,"q":15,"state":"result"} 6s
+hwy winter {"state":"result","grade":"A","sec":125,"fail":"X"} 5s
+SUMMARY leftovers 0 runs 6 exceptions 0 pageerrors 0
+errs []

@@ -1,0 +1,24 @@
+BROWSER PID ?
+PASS  next-locked-labelled               {"st0":"run","state":"result","result":true,"next":"Next level (Full Version)","nextKey":"abs","lock":true,"aria":"Next level (Full Version): ABS emergency stop","todo":"Passed! Next level: \"ABS emergency stop\": Packed snow at 50 km/h, and a deer bolts out."}
+PASS  next-locked-opens-sheet            {"state":"result","brief":false,"iap":true,"lv":0,"briefTitle":false}
+PASS  okinawa-next-locked-labelled       {"st0":"run","state":"result","result":true,"next":"Next level (Full Version)","nextKey":"biei","lock":true,"aria":"Next level (Full Version): Asahikawa → Biei / Furano","todo":"Passed! Next level: \"Asahikawa → Biei / Furano\": Snowfields and rolling hills (the Patchwork Road), snow fences and 矢羽根 arrows, long straight downhills, ground blizzards, deer, and darkness by around 4 PM."}
+PASS  free-next-unchanged                {"st0":"run","state":"result","result":true,"next":"Next levelExpressway: merging, ETC, rest areas","nextKey":"hwy","lock":false,"aria":null,"todo":"Passed! Next level: \"Expressway: merging, ETC, rest areas\": ETC lane (20 km/h or less, stop if the gate doesn't open), merging from the acceleration lane, keeping to the left lane, returning left after passing, the deceleration lane, and parking at a parking area (PA)."}
+PASS  skip-not-paywall                   {"st0":"quiz","state":"result","result":true,"next":"Skip this level for now","nextKey":"hwy","lock":false,"aria":"Skip for now, try: Expressway: merging, ETC, rest areas","todo":"Under 60% correct, so this doesn't count as a pass. Read the explanations below and try again."}
+PASS  skip-opens-free-brief              {"state":"brief","brief":true,"iap":false,"lv":0,"briefTitle":"Expressway: merging, ETC, rest areas"}
+PASS  start-fail-skip-free               {"st0":"run","state":"result","result":true,"next":"Skip this level for now","nextKey":"judge3","lock":false,"aria":"Skip for now, try: Pre-trip judgment: general driving","todo":"Next time: 測試二"}
+PASS  start-skip-opens-free-brief        {"state":"brief","brief":true,"iap":false,"lv":0,"briefTitle":"Pre-trip judgment: general driving"}
+cert before [{"t":"Basics certificate · Full Version A on all 5 basics · 4 to go 1 /5","lock":true,"lockVis":true},{"t":"Snow certificate · Full Version A on all 4 snow levels · 3 to go 1 /4","lock":true,"lockVis":true}]
+PASS  cert-card-full-version             [{"t":"Basics certificate · Full Version Unlock Full Version to claim All 5 basics at A 5 /5","lock":true,"lockVis":true},{"t":"Snow certificate · Full Version A on all 4 snow levels · 3 to go 1 /4","lock":true,"lockVis":true}]
+PASS  about-version                      {"lede":"App version 1.1.0 · Publisher: Starlight Studio (independent developer)Content version 25.0","build":"Content version 25.0","top":"ABOUT\nJapan Drive Dojo\nClose\n\nApp version 1.1.0 · Publisher: Starlight Studio (independent developer)\nContent version 25.0\n\nFull Version\n\nFull Version: not unlocked yet (free content is ready to use)\n\nUnlock Full Version\nRestore Purchases\nFree vs. Full Version"}
+PASS  privacy-link-label                 {"line":"Full privacy policy: https://albertliuspielbery-cloud.github.io/japandrive-site/privacy_en.html","any":false}
+PASS  terms-iap-wording                  {"iap":true,"old":false,"ver":true,"snip":"This app is free to download. \"Unlock Full Version\" is a one-time in-app purchase of digital content. When y"}
+PASS  about-rating                       "Age rating: see the App Store listing"
+PASS  cert-card-owned-normal             [{"t":"Basics certificate · Unlocked Claim your certificate All 5 basics at A 5 /5","lock":false,"lockVis":false},{"t":"Snow certificate A on all 4 snow levels · 3 to go 1 /4","lock":false,"lockVis":false}]
+PASS  owned-next-normal                  {"st0":"run","state":"result","result":true,"next":"Next levelABS emergency stop","nextKey":"abs","lock":false,"aria":null,"todo":"Passed! Next level: \"ABS emergency stop\": Packed snow at 50 km/h, and a deer bolts out."}
+PASS  owned-skip-normal                  {"st0":"quiz","state":"result","result":true,"next":"Skip this level for now","nextKey":"judge2","lock":false,"aria":null,"todo":"Under 60% correct, so this doesn't count as a pass. Read the explanations below and try again."}
+i18n miss ["過關","測試一","測試二"]
+
+SUMMARY 16/16 
+PAGEERR []
+CONSOLE ["en_402x874 [warning]: THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed."]
+NET []
