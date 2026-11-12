@@ -866,7 +866,8 @@ const MAT={
 
 
 
-const shadowTex=canvasTex(64,128,(g,w,h)=>{const gr=g.createRadialGradient(32,64,4,32,64,40);gr.addColorStop(0,'rgba(0,0,0,.9)');gr.addColorStop(.7,'rgba(0,0,0,.6)');gr.addColorStop(1,'rgba(0,0,0,0)');g.save();g.scale(1,1.9);g.translate(0,-30);g.fillStyle=gr;g.fillRect(0,0,w,h);g.restore();});
+// [1.2-N2] 沖繩車後方形明暗：原本漸層半徑 40 px 超出 64×128 畫布（橫向半寬 32、縱向 64/1.9），四邊還有約 40% 不透明度 → 地面看到 3.0×5.8 m 的方框。半徑改 31.5（剛好收在畫布內），中段停點調亮一點讓車底深度大致不變
+const shadowTex=canvasTex(64,128,(g,w,h)=>{const gr=g.createRadialGradient(32,64,4,32,64,31.5);gr.addColorStop(0,'rgba(0,0,0,.9)');gr.addColorStop(.7,'rgba(0,0,0,.62)');gr.addColorStop(1,'rgba(0,0,0,0)');g.save();g.scale(1,1.9);g.translate(0,-30);g.fillStyle=gr;g.fillRect(0,0,w,h);g.restore();});
 const shadowMat=new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,opacity:.62,fog:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const shadowGeo=new THREE.PlaneGeometry(3.0,5.8);shadowGeo.rotateX(-Math.PI/2);
 function addShadow(g,sx,sz){const m=new THREE.Mesh(shadowGeo,shadowMat);m.scale.set(sx||1,1,sz||1);m.position.y=0.06;m.renderOrder=1;g.add(m);return m;}
@@ -7489,6 +7490,41 @@ function g19TunnelBuild(grp,s0,s1){const wall=new THREE.MeshBasicMaterial({verte
  lamps.forEach((p,k)=>{E.set(0,p.h,0);Q.setFromEuler(E);V.set(p.x,p.y+5.2,p.z);Mx.compose(V,Q,S);im.setMatrixAt(k,Mx);});grp.add(im);
  for(const s of[s0,s1]){const p=posAt(s,0),face=new THREE.Mesh(new THREE.BoxGeometry(16,8,0.8),new THREE.MeshLambertMaterial({color:0x6d6a63}));face.position.set(p.x,p.y+4+5.2,p.z);face.rotation.y=p.h;grp.add(face);}
  G19.tun=[s0,s1];}
+/* ===== [1.2-N2] 雨天關隧道口：原本洞口上方是一塊浮在半空的灰板（16×8 m，下面兩側空的、後面沒有山）。
+   改成從地面做起的洞門牆（拱形開口跟隧道斷面一致）、兩側翼牆（往外 22 m 漸低），上面和兩側用土坡蓋住整段隧道；
+   土坡範圍內的樹（instanced）收起來。所有畫質都一樣（修 bug），多 2 個 draw call、約 1.3k 三角形 ===== */
+{const _tb=g19TunnelBuild;g19TunnelBuild=function(grp,s0,s1){const r=_tb.apply(this,arguments);try{g19TunHill(grp,s0,s1);}catch(e){console.warn('[1.2-N2] tunnel',e);}return r;};}
+const G19TH={W:5.2,H:5.6,PW:8.6,PH:15,WL:22,E:34,D:52};
+function g19TunHgt(s,d,s0,s1){const T=G19TH,ad=Math.abs(d),e=s<s0?s0-s:s>s1?s-s1:0;let h=15.2*(1-CM.ss(7,T.D,ad))-.6;
+ if(e>0){if(ad<T.PW-.01)return null;h=Math.min(h*(1-CM.ss(0,T.E,e)),T.PH*Math.max(0,1-e/T.WL)-.4+(ad-T.PW)*.9);}return Math.max(-.6,h);}
+function g19TunHill(grp,s0,s1){const T=G19TH;
+ for(const o of grp.children.slice())if(o.isMesh&&o.geometry&&o.geometry.type==='BoxGeometry'&&o.geometry.parameters.width===16&&o.geometry.parameters.height===8){grp.remove(o);o.geometry.dispose();o.material.dispose();}
+ // 土坡：規則網格（列＝沿路、欄＝橫向），平滑法線；洞口外 |d|<PW 不放（路從這裡出去）
+ const cols=[-52,-44,-36,-29,-23,-18,-14,-11,-T.PW,-6,-3,0,3,6,T.PW,11,14,18,23,29,36,44,52],rowsS=[];for(let s=s0-T.E;s<s1+T.E+.01;s+=4)rowsS.push(s);for(const x of[s0,s1])if(!rowsS.includes(x))rowsS.push(x);rowsS.sort((a,b)=>a-b);
+ const nx=cols.length,P=[],C=[],idx=[],id=new Int32Array(rowsS.length*nx).fill(-1);
+ rowsS.forEach((s,r)=>cols.forEach((d,c)=>{const h=g19TunHgt(s,d,s0,s1);if(h==null)return;const p=posAt(s,d);id[r*nx+c]=P.length/3;P.push(p.x,p.y+h,p.z);
+  const n=hash2(Math.round(s),c,11),cut=Math.abs(d)<T.PW+1&&(s<s0||s>s1),k=.85+.25*n;C.push(...(cut?[.5*k,.46*k,.36*k]:[.4*k,.54*k,.3*k]));}));
+ for(let r=0;r<rowsS.length-1;r++)for(let c=0;c<nx-1;c++){const a=id[r*nx+c],b=id[r*nx+c+1],cc=id[(r+1)*nx+c],dd=id[(r+1)*nx+c+1];if(a<0||b<0||cc<0||dd<0)continue;idx.push(a,b,cc,b,dd,cc);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(idx);g.computeVertexNormals();
+ {const N=g.attributes.normal;for(let i=0;i<N.count;i++)if(N.getY(i)<0)N.setXYZ(i,-N.getX(i),-N.getY(i),-N.getZ(i));}g.computeBoundingSphere();
+ const hill=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));hill.receiveShadow=true;grp.add(hill);
+ // 洞門牆（U 形，開口＝隧道橢圓斷面）＋頂部壓頂＋翼牆
+ const b=new CM.Buf(),CON=CM.raw(0x8b8880),CAP=CM.raw(0x9c9990),WNG=CM.raw(0x7f7c75);
+ const sh=new THREE.Shape();sh.moveTo(-T.PW,-.5);sh.lineTo(-T.W,-.5);sh.lineTo(-T.W,0);for(let k=1;k<24;k++){const a=Math.PI-k/24*Math.PI;sh.lineTo(Math.cos(a)*T.W,Math.sin(a)*T.H);}
+ sh.lineTo(T.W,0);sh.lineTo(T.W,-.5);sh.lineTo(T.PW,-.5);sh.lineTo(T.PW,T.PH);sh.lineTo(-T.PW,T.PH);sh.closePath();
+ for(const[S0,dir]of[[s0,-1],[s1,1]]){const p=posAt(S0,0),F=new THREE.Matrix4().makeRotationY(p.h).setPosition(p.x,p.y,p.z);
+  const w=new THREE.ExtrudeGeometry(sh,{depth:.8,bevelEnabled:false});w.translate(0,0,dir>0?-.2:-.6);w.applyMatrix4(F);b.geo(w,CON);
+  const cp=new THREE.BoxGeometry(T.PW*2+.4,.45,1.2);cp.translate(0,T.PH+.2,dir*.2);cp.applyMatrix4(F);b.geo(cp,CAP);
+  for(const sd of[1,-1]){const d=sd*T.PW;for(let e=0;e<T.WL;e+=2){const sa=S0+dir*e,sb=S0+dir*(e+2),A=posAt(sa,d),B=posAt(sb,d),ha=g19TunHgt(sa,d,s0,s1)+.3,hb=Math.max(-.5,g19TunHgt(sb,d,s0,s1)+.3);
+    b.quad([A.x,A.y-.5,A.z],[B.x,B.y-.5,B.z],[A.x,A.y+ha,A.z],[B.x,B.y+hb,B.z],WNG,[-sd*Math.cos(p.h),0,sd*Math.sin(p.h)]);}}}
+ const wm=new THREE.Mesh(b.build(),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));grp.add(wm);
+ G19.tunHill={hill,wm,s0,s1};g19TunTrees();}
+// 土坡範圍裡的樹（世界建好後才有）收起來：建隧道當下做一次，第一幀再做一次
+function g19TunTrees(){const H=G19.tunHill;if(!H||!world)return;const M=new THREE.Matrix4(),V=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);let n=0;
+ for(const o of world.children){if(!o.isInstancedMesh||o.material===MAT.white)continue;if(!(treeIMs.includes(o)||o.userData.v19))continue;let ch=false;
+  for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0)continue;V.setFromMatrixPosition(M);const lc=locate(V.x,V.z,0);if(lc.s<H.s0-G19TH.E-2||lc.s>H.s1+G19TH.E+2)continue;
+   const h=g19TunHgt(lc.s,lc.d,H.s0,H.s1);if(h==null||h<.4)continue;o.setMatrixAt(i,Z);ch=true;n++;}if(ch)o.instanceMatrix.needsUpdate=true;}H.trees=(H.trees||0)+n;}
+/* ===== [1.2-N2] end ===== */
 /* ---------- 夏天的地面：雪的白色換成草地、邊坡（只對 v19 一般駕駛關卡；冬季關卡不變） ---------- */
 function g19Summer(lv){if(!lv||!lv.g19||lv.quiz||!world)return;const grass=[0.33,0.47,0.24],soil=[0.46,0.43,0.36];
  const fixCol=(r,g,b)=>{const mx=Math.max(r,g,b),mn=Math.min(r,g,b);return mx>0.7&&mx-mn<0.12;};
@@ -12804,7 +12840,11 @@ function r2Hokkaido(C,R,o){o=o||{};const B=C.TB,Q1=hqBuf(C,1),B1=Q1.T,w=o.w||7.5
   const Rh=rng(((Math.round(C.x*7.3)*73856093)^(Math.round(C.z*7.3)*19349663))>>>0);return r2Hokkaido(C,Rh,o);};}
 /* ---------- 輕井澤：落葉松／杉林加密 ---------- */
 {const _k=hqKaruizawa;hqKaruizawa=function(lv,R){const r=_k.apply(this,arguments);if(!R2.on)return r;try{let n=0;const R3=rng(3301);
-   for(const[a,b]of v25Urban(lv))for(const side of[1,-1])for(let s=a-140+R3()*6;s<b+140;s+=2.4+R3()*2.8){const d=side*(13+R3()*R3()*44);if(!V21S.ok(s,d,1.25))continue;hqTreeAt(s,d,R3()<.62?'larch':'cedar',.7+R3()*.6);n++;}
+   // [1.2-N2] 別墅前留空（別墅跟路之間、左右各多 5 m 不種）、路邊 20 m 內只種約四成（近處看得到林間），林子往後退一點保持密度
+   const vil=(V25.dbg||[]).filter(v=>v[0]==='villa');
+   for(const[a,b]of v25Urban(lv))for(const side of[1,-1])for(let s=a-140+R3()*6;s<b+140;s+=2.4+R3()*2.8){const d=side*(14+R3()*R3()*46),ad=Math.abs(d),sp=R3()<.62?'larch':'cedar',sc=.7+R3()*.6,kp=R3();
+    if(ad<20&&kp>.2+.2*(ad-14)/6)continue;if(vil.some(v=>Math.sign(v[2])===side&&Math.abs(v[1]-s)<11&&ad<Math.abs(v[2])+1))continue;
+    if(!V21S.ok(s,d,1.25))continue;hqTreeAt(s,d,sp,sc);n++;}
    (R2.dbgN||(R2.dbgN={})).forest=n;}catch(e){console.error('[R2] forest',e);}return r;};}
 /* ---------- 人行道：地磚、導盲磚改用圖集（有凹凸），三角形數不變 ---------- */
 function r2SidePal(){const hx={kerb:'#c2bfb8',p0:'#a39b90',p1:'#9a9388',p2:'#aca59a',tac:'#c9a23a'},P=[];for(const k in hx)P.push([k,f24c(hx[k])]);
@@ -17829,11 +17869,19 @@ function hqSnowGeo(body,zF,yRf,zWs,hy){const p=body.attributes.position,n=body.a
  // 車頭：頭燈頂上 6 cm 以內不放雪
  if(hy>-1e8)for(let q=0;q<NN;q++){const z=z0+Math.floor(q/NX)*S;if(Y[q]>-1e8&&z>zWs&&Y[q]<hy+.06)Y[q]=-1e9;}
  // 到「沒有車身」格子的距離（兩次 chamfer）
- const D=new Float32Array(NN),SD=S*1.4142;for(let q=0;q<NN;q++)D[q]=Y[q]>-1e8&&NY[q*3+1]>=.78?1e9:0;   // 比 38° 陡的面（車頂側邊往下彎到窗框）雪會滑掉，當作邊
+ const D=new Float32Array(NN),SD=S*1.4142;for(let q=0;q<NN;q++)D[q]=Y[q]>-1e8&&NY[q*3+1]>=.9?1e9:0;   // [1.2-N2] .78→.9：車頂兩側往下彎的斜邊（車頂架外側到窗框上緣）不再留一條細雪
+   // 比 38° 陡的面（車頂側邊往下彎到窗框）雪會滑掉，當作邊
+ // [1.2-N2] 車頂架：比左右 8 cm 外的車頂高出 1.8 cm 以上的格子當作邊（雪不從架子底下連到車頂外緣）
+ for(let q=0;q<NN;q++){if(!D[q])continue;const i=q%NX,l=i>1&&Y[q-2]>-1e8?Y[q]-Y[q-2]:null,r=i<NX-2&&Y[q+2]>-1e8?Y[q]-Y[q+2]:null;if(l!=null&&r!=null&&l>.018&&r>.018)D[q]=0;}
  // 高度突然變（車頂和側邊窗框上緣、車頂架）也算邊：不在不同高度的面之間連成一片
  for(let q=0;q<NN;q++){if(!D[q])continue;const i=q%NX;for(const n of[i>0?q-1:-1,i<NX-1?q+1:-1,q-NX,q+NX]){if(n<0||n>=NN)continue;if(Y[n]>-1e8&&Math.abs(Y[n]-Y[q])>.05){D[q]=S*.5;break;}}}
  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const q=j*NX+i;if(!D[q])continue;let d=D[q];if(i>0)d=Math.min(d,D[q-1]+S);if(j>0){d=Math.min(d,D[q-NX]+S);if(i>0)d=Math.min(d,D[q-NX-1]+SD);if(i<NX-1)d=Math.min(d,D[q-NX+1]+SD);}if(i===0||j===0)d=0;D[q]=d;}
  for(let j=NZ-1;j>=0;j--)for(let i=NX-1;i>=0;i--){const q=j*NX+i;if(!D[q])continue;let d=D[q];if(i<NX-1)d=Math.min(d,D[q+1]+S);if(j<NZ-1){d=Math.min(d,D[q+NX]+S);if(i<NX-1)d=Math.min(d,D[q+NX+1]+SD);if(i>0)d=Math.min(d,D[q+NX-1]+SD);}if(i===NX-1||j===NZ-1)d=0;D[q]=d;}
+ // [1.2-N2] 去掉太窄的長條（側面窗框上緣、車頂飾條：寬不到約 20 cm）：只留離「內部格」（到邊 ≥10 cm）10 cm 以內的格子（形態學 opening），車頂／引擎蓋的形狀不變
+ {const R0=.12,G=new Float32Array(NN);for(let q=0;q<NN;q++)G[q]=D[q]>=R0?0:1e9;
+  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){const q=j*NX+i;let d=G[q];if(i>0)d=Math.min(d,G[q-1]+S);if(j>0){d=Math.min(d,G[q-NX]+S);if(i>0)d=Math.min(d,G[q-NX-1]+SD);if(i<NX-1)d=Math.min(d,G[q-NX+1]+SD);}G[q]=d;}
+  for(let j=NZ-1;j>=0;j--)for(let i=NX-1;i>=0;i--){const q=j*NX+i;let d=G[q];if(i<NX-1)d=Math.min(d,G[q+1]+S);if(j<NZ-1){d=Math.min(d,G[q+NX]+S);if(i<NX-1)d=Math.min(d,G[q+NX+1]+SD);if(i>0)d=Math.min(d,G[q+NX-1]+SD);}G[q]=d;}
+  for(let q=0;q<NN;q++)if(Y[q]>-1e8&&G[q]>R0+S*.5){D[q]=0;Y[q]=-1e9;}}
  const E0=new Float32Array(NN),E=new Float32Array(NN);
  for(let q=0;q<NN;q++){const x=x0+(q%NX)*S,z=z0+Math.floor(q/NX)*S;E0[q]=Y[q]>-1e8?D[q]-M+(vn(x*3.2+7,z*3.2)-.5)*.07+(vn(x*9+3,z*9+5)-.5)*.03:-M;}
  for(let j=0;j<NZ;j++)for(let i=0;i<NX;i++){let a=0,k=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=i+di,jj=j+dj;if(ii<0||jj<0||ii>=NX||jj>=NZ){a-=M;k++;continue;}a+=E0[jj*NX+ii];k++;}E[j*NX+i]=a/k;}
@@ -18162,9 +18210,9 @@ hqCkBuild=hq2CkBuild;
 function hq2DropMesh(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(12),3));
  g.setAttribute('gv',new THREE.BufferAttribute(new Float32Array([-.72,0,.72,0,-.72,.73,.72,.73]),2));g.setIndex([0,1,2,1,3,2]);
  const m=new THREE.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,side:THREE.DoubleSide,
-  uniforms:{uRain:{value:0},uW:{value:HQ2.wAge},uP0:{value:new THREE.Vector2()},uP1:{value:new THREE.Vector2()},uL:{value:new THREE.Vector2(.56,.6)},uLum:{value:1},uSpd:{value:0},uSky:HQ2.uSky},
+  uniforms:{uRain:{value:0},uW:{value:HQ2.wAge},uP0:{value:new THREE.Vector2()},uP1:{value:new THREE.Vector2()},uL:{value:new THREE.Vector2(.56,.6)},uLum:{value:1},uSpd:{value:0},uSky:HQ2.uSky,uHl:{value:0}},
   vertexShader:'attribute vec2 gv;varying vec2 vG;void main(){vG=gv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform float uRain,uLum,uSpd;uniform float uW[64];uniform vec2 uP0,uP1,uL;uniform vec3 uSky;varying vec2 vG;\n'+
+  fragmentShader:'uniform float uRain,uLum,uSpd,uHl;uniform float uW[64];uniform vec2 uP0,uP1,uL;uniform vec3 uSky;varying vec2 vG;\n'+
    'float h1(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}\n'+
    'float wA(vec2 g,vec2 P,float len,int o){vec2 d=g-P;float r=length(d);if(r>len||r<.015)return 1e3;float th=atan(d.y,-d.x);if(th<-.06||th>1.92)return 1e3;\n'+
    ' float f=clamp(th/1.85,0.,1.)*31.;int i=int(floor(f));int j=i<31?i+1:31;return mix(uW[o+i],uW[o+j],fract(f));}\n'+
@@ -18172,10 +18220,14 @@ function hq2DropMesh(){const g=new THREE.BufferGeometry();g.setAttribute('positi
    ' for(int k=0;k<2;k++){float sc=k==0?30.:19.;vec2 q=g*sc+float(k)*7.3;vec2 ci=floor(q),cf=fract(q);float h=h1(ci+float(k)*13.1),h2=h1(ci.yx+3.1+float(k)),h3=h1(ci+9.7);\n'+
    '  float dens=(k==0?.3:.17)*clamp(uRain*1.3,0.,1.);if(h3>dens)continue;float ts=h*fill;float vis=smoothstep(ts,ts+.4,age);if(vis<=0.)continue;\n'+
    '  vec2 c=.28+.44*vec2(h2,fract(h*7.13));vec2 d=cf-c;d.y*=1.12-.45*st;d.x*=1.+.2*st;float r=(.12+.2*h2)*(k==0?1.:.9)*mix(.55,1.,vis);float l=length(d);\n'+
-   '  float m=smoothstep(r,r*.8,l);if(m<=0.)continue;float rim=smoothstep(r*.45,r,l),top=clamp(d.y/r,0.,1.);\n'+
-   '  vec3 col=mix(uSky*1.25,vec3(.1,.105,.11),top*.6)*uLum;col=mix(col,vec3(.02,.022,.025),rim*.28);\n'+
-   '  float sp=smoothstep(.3*r,0.,length(d-vec2(-.3*r,.38*r)));col+=vec3(.9)*sp*mix(.35,1.,uLum);float a=m*(.07+.2*rim*rim+.45*sp)*mix(.6,1.,uLum);acc=vec4(mix(acc.rgb,col,a),max(acc.a,a));}\n'+
-   ' if(acc.a<.01)discard;gl_FragColor=vec4(acc.rgb,acc.a*.92);}'});
+   // [1.2-N2] 水珠像小透鏡：看到上下顛倒的背景（上半部映出下方被大燈照亮的路面、下半部映出天空），邊緣全反射變暗、下緣有聚光亮邊；顏色跟著天色／大燈；改用預乘累積（不再把背景壓暗成圓點）
+   '  float m=smoothstep(r,r*.82,l);if(m<=0.)continue;vec2 n=d/r;float rr=l/r;float gy=clamp(g.y/.73,0.,1.),fy=clamp(gy-n.y*.45,0.,1.);\n'+
+   '  vec3 sky=uSky*1.3,road=uSky*.75+vec3(.3,.25,.18)*uHl;vec3 col=mix(road,sky,smoothstep(.2,.8,fy))*(1.2+.3*(1.-rr*rr));\n'+
+   '  float edge=smoothstep(.6,.96,rr);col*=1.-.7*edge*clamp(.55+n.y*.6,0.,1.);\n'+
+   '  float cau=smoothstep(.5,.84,rr)*smoothstep(1.,.86,rr)*clamp(-n.y*1.3,0.,1.);col+=(sky*1.4+vec3(.16,.155,.14)*(.3+.7*uLum)+vec3(.22,.17,.1)*uHl)*cau;\n'+
+   '  float sp=smoothstep(.24,0.,length(n-vec2(-.3,.42)));col+=vec3(.95)*sp*mix(.6,1.,uLum);float a=m*(.1+.28*edge+.4*cau+.55*sp);\n'+
+   '  acc.rgb=acc.rgb*(1.-a)+col*a;acc.a=acc.a*(1.-a)+a;}\n'+
+   ' if(acc.a<.01)discard;gl_FragColor=vec4(acc.rgb/acc.a,acc.a*.92);}'});
  const p=new THREE.Mesh(g,m);p.frustumCulled=false;p.renderOrder=8;p.visible=false;VCK.grp.add(p);return HQ2.drop=p;}
 function hq2DropUpdate(dt){const on=hqOn()&&VIEW.cockpit&&state==='run'&&VCK.grp.visible;
  if(!hqOn()&&!HQ2.dropHid&&!HQ2.drop)return;   // 1.1 整合：標準畫質完全不碰（不再每幀把 V23 雨滴材質設成可見）
@@ -18189,7 +18241,7 @@ function hq2DropUpdate(dt){const on=hqOn()&&VIEW.cockpit&&state==='run'&&VCK.grp
  for(let k=0;k<2;k++){const w=VCK.wip[k],a0=Math.min(HQ2.th0[k],w.th),a1=Math.max(HQ2.th0[k],w.th);if(a1-a0>1e-4||VCK.wOn){for(let i=0;i<32;i++){const th=i/31*1.85;if(th>=a0-.07&&th<=a1+.07)A[k*32+i]=0;}}HQ2.th0[k]=w.th;}
  const P=D.geometry.attributes.position,g=D.geometry.attributes.gv,v=_hq2V;for(let i=0;i<4;i++){visGlassPt(g.getX(i),g.getY(i),v).addScaledVector(VCK.N,.003);P.setXYZ(i,v.x,v.y,v.z);}P.needsUpdate=true;
  const u=D.material.uniforms,w0=VCK.wip[0],w1=VCK.wip[1];u.uRain.value=clamp(rk,0,1);u.uP0.value.set(w0.u,w0.v);u.uP1.value.set(w1.u,w1.v);u.uL.value.set(w0.len,w1.len);
- const k=TOD.key;u.uLum.value=k==='day'?1:k==='night'?.4:.65;u.uSpd.value=Math.abs(sim.speed||0);}
+ const k=TOD.key;u.uLum.value=k==='day'?1:k==='night'?.4:.65;u.uSpd.value=Math.abs(sim.speed||0);u.uHl.value=clamp((visHL.visible?visHL.intensity:0)/9,0,1)*(k==='day'?.2:1);}
 const _hq2V=new THREE.Vector3(),_hq2V2=new THREE.Vector3();
 
 /* ---------- 車流車輪子會轉（每台車一份材質複本，shader 依角度旋轉；網格與 draw call 不變） ---------- */
