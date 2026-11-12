@@ -19007,9 +19007,10 @@ function n1State(C,pose){const s=pose.s,M=C.M,fin=C.fin;let nx=null;for(const m 
  const base={day:10*60+24,dusk:16*60+12,night:20*60+40,dawn:6*60+35}[(typeof TOD!=='undefined'&&TOD.key)||'day']||624,now=base+Math.floor(((stats&&stats.t)||0)/60);
  const v=road[2]==='exp'?80:road[2]==='nat'?50:35,eta=now+Math.max(1,Math.ceil(rem/1000/v*60));
  const odo=lv.endless&&lv._st?Math.max(0,(lv._st.odoBase||0)+(s-(lv._st.s0||0))):null;
- const fol=nx.k==='follow'||(dist>2000&&nx.k!=='dest');return{s,x:pose.x,z:pose.z,psi:pose.psi,nx,dist,road,lim,rem,now,eta,fol,exp:road[2]==='exp',endless:!!lv.endless,odo,end};}
+ const fol=nx.k==='follow'||(dist>2000&&nx.k!=='dest');return{s,x:pose.x,z:pose.z,psi:pose.psi,nx,dist:lv.pad?null:dist,pad:!!lv.pad,road,lim,rem,now,eta,fol,exp:road[2]==='exp',endless:!!lv.endless,odo,end};}
 const n1hm=m=>{m=((m%1440)+1440)%1440;return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');};
-const n1fmtD=d=>d>=1000?[(d/1000).toFixed(d>=10000?0:1),'km']:[String(d>=300?Math.round(d/50)*50:Math.max(0,Math.round(d/10)*10)),'m'];
+const n1fmtD0=d=>d>=1000?[(d/1000).toFixed(d>=10000?0:1),'km']:[String(d>=300?Math.round(d/50)*50:Math.max(0,Math.round(d/10)*10)),'m'];
+const n1fmtD=d=>d==null?['','']:n1fmtD0(d);
 const N1_KTXT={right:['右轉','Turn right'],left:['左轉','Turn left'],exit:['左側出口','Exit left'],end:['高速終點','End of expwy'],enter:['上高速公路','Enter expwy'],etc:['ETC 車道','ETC lane'],merge:['匯入主線','Merge right'],dest:['目的地','Destination'],straight:['直行','Go straight'],follow:['沿道路直行','Continue']};
 /* ---------- 圖示 ---------- */
 function n1Arrow(g,p,w,col,head){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.lineJoin='round';g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();
@@ -19088,7 +19089,7 @@ function n1DrawScreen(g,w,h,S,C){const P=n1Pal(),t0=performance.now();g.save();g
  // 下方資訊列：目前道路／剩餘距離・分鐘・抵達時刻（無限模式：已開距離）
  g.fillStyle=P.bar;g.fillRect(0,h-bh,w,bh);const by=h-bh/2;g.textBaseline='middle';
  let rx=w-h*.04;{g.textAlign='right';if(S.endless){const o=n1fmtD(S.odo||0);g.fillStyle=P.text;g.font='700 '+(bh*.46|0)+'px '+N1_NUMF;const t1=o[0]+' '+o[1];g.fillText(t1,rx,by);rx-=g.measureText(t1).width+3;g.fillStyle=P.sub;g.font='600 '+(bh*.32|0)+'px '+N1_JPF;const t2=n1EN()?'Driven ':'已開 ';g.fillText(t2,rx,by);rx-=g.measureText(t2).width+h*.05;}
-  else{const rm=n1fmtD(S.rem),mins=S.eta-S.now;g.fillStyle=P.text;g.font='700 '+(bh*.46|0)+'px '+N1_NUMF;const t1=n1hm(S.eta);g.fillText(t1,rx,by);rx-=g.measureText(t1).width+2;
+  else if(!S.pad){const rm=n1fmtD(S.rem),mins=S.eta-S.now;g.fillStyle=P.text;g.font='700 '+(bh*.46|0)+'px '+N1_NUMF;const t1=n1hm(S.eta);g.fillText(t1,rx,by);rx-=g.measureText(t1).width+2;
    g.fillStyle=P.sub;g.font='600 '+(bh*.32|0)+'px '+N1_JPF;const t2=n1EN()?'ETA ':'抵達 ';g.fillText(t2,rx,by);rx-=g.measureText(t2).width+h*.05;
    g.fillStyle=P.text;g.font='700 '+(bh*.42|0)+'px '+N1_NUMF;const t3=rm[0]+' '+rm[1]+' · '+mins+(n1EN()?' min':' 分');g.fillText(t3,rx,by);rx-=g.measureText(t3).width+h*.05;}}
  {const r=S.road,nm=n1tx(r[3]);let x=h*.04;if(r[2]==='nat'&&r[4]){n1Shield(g,x+bh*.36,by,bh*.62,r[4],P);x+=bh*.8;}else if(r[2]==='exp'||r[2]==='ramp'){g.fillStyle=P.exp;n1RR(g,x,by-bh*.28,bh*.56,bh*.56,bh*.1);g.fill();g.fillStyle='#fff';g.font='800 '+(bh*.3|0)+'px '+N1_NUMF;g.textAlign='center';g.fillText(n1EN()?'EX':'高',x+bh*.28,by);x+=bh*.7;}
@@ -19159,7 +19160,7 @@ try{const add=a=>{if(Array.isArray(a)&&typeof a[0]==='string'&&a[1]&&!I18N_EN[a[
 Object.assign(window.__dojo,{N1V,n1:{frame:n1Frame,state:()=>N1V.last,cache:()=>N1C,build:()=>n1Build(L),db:N1NAV_DB,
  at(s){const C=n1Cache();if(!C)return null;const p=posAt(clamp(s,0,totalLen),0);const S=n1State(C,{s,x:p.x,z:p.z,psi:p.h});return{k:S.nx.k,ns:S.nx.s,dist:S.dist,fol:S.fol,ban:n1Ban(S),to:n1tx(S.nx.to),at:n1tx(S.nx.at),road:n1tx(S.road[3]),rtype:S.road[2],rem:S.rem};},
  view:v=>visSetView(v),GR:()=>GR,coach:(t,k,h)=>coach(t,k||'info',h||3,5),hud:()=>N1HUD?{vis:N1HUD.m.visible,rect:n1HudRect(N1HUD)}:null,mem:()=>Object.assign({},renderer.info.memory),tex:()=>{const T=n1Target();return T?{w:T.c.width,h:T.c.height,strip:T.strip,hq:T.hq}:null;},
- dbg(){const S=N1V.last;return S?{nx:{k:S.nx.k,s:Math.round(S.nx.s),to:n1tx(S.nx.to),at:n1tx(S.nx.at)},dist:Math.round(S.dist),road:n1tx(S.road[3]),rem:Math.round(S.rem),ban:n1Ban(S),hud:N1V.hudOn,buildMs:N1V.buildMs,predraw:N1V.predraw,draws:N1V.draws,avgMs:+(N1V.ms/Math.max(1,N1V.draws)).toFixed(2),
+ dbg(){const S=N1V.last;return S?{nx:{k:S.nx.k,s:Math.round(S.nx.s),to:n1tx(S.nx.to),at:n1tx(S.nx.at)},dist:S.dist==null?null:Math.round(S.dist),road:n1tx(S.road[3]),rem:Math.round(S.rem),ban:n1Ban(S),hud:N1V.hudOn,buildMs:N1V.buildMs,predraw:N1V.predraw,draws:N1V.draws,avgMs:+(N1V.ms/Math.max(1,N1V.draws)).toFixed(2),
   M:N1C.M&&N1C.M.map(m=>m.k+'@'+Math.round(m.s)).join(' ')}:null;},
  snap(){const o={};n1Frame(true);const T=n1Target();if(T)o.screen=T.c.toDataURL();if(N1HUD){n1DrawHud(N1HUD.g,N1HUD.c.width,N1HUD.c.height,N1V.last);o.hud=N1HUD.c.toDataURL();}if(T&&T.hq&&HQC.ck&&HQC.ck.ct)o.cluster=HQC.ck.ct.toDataURL();
   const big=document.createElement('canvas');big.width=960;big.height=560;n1DrawScreen(big.getContext('2d'),960,560,N1V.last,N1C);o.big=big.toDataURL();return o;},

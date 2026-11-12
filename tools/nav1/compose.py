@@ -116,8 +116,8 @@ for f in sorted(glob.glob(os.path.join(RAW,'n_*_big.png'))):
   b=os.path.basename(f)[2:-8].split('_');hq,sz,lang,k,tod=b[0],b[1],b[2],b[3],b[4]
   c.append((f,f'{TODN.get(tod,tod)}｜{LN.get(lang,lang)}｜{SCN.get(k,k)}','N'))
 r+=grid(c,2)
-c=[(f,'HUD｜'+SCN.get(os.path.basename(f)[2:].split('_')[4],''),'N') for f in sorted(glob.glob(os.path.join(RAW,'n_*_hud.png')))][:8]
+c=[(f,'HUD｜'+SCN.get(os.path.basename(f)[2:].split('_')[3],''),'N') for f in sorted(glob.glob(os.path.join(RAW,'n_*_hud.png')))][:8]
 r+=grid(c,2)
-c=[(f,'高畫質儀表｜'+SCN.get(os.path.basename(f)[2:].split('_')[4],''),'N') for f in sorted(glob.glob(os.path.join(RAW,'n_*_cluster.png')))][:6]
+c=[(f,'高畫質儀表｜'+SCN.get(os.path.basename(f)[2:].split('_')[3],''),'N') for f in sorted(glob.glob(os.path.join(RAW,'n_*_cluster.png')))][:6]
 r+=grid(c,2)
 save('nav_closeup',r)
