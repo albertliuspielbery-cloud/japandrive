@@ -6757,7 +6757,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='25.0';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='26.0';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -7183,7 +7183,7 @@ function gameCertMake(name){const out=$('gmCertOut');out.innerHTML='';const F=gF
 {const st=document.createElement('style');st.textContent='@media (max-width:430px){.gm-tab{font-size:13px;letter-spacing:-.3px}}';document.head.appendChild(st);}
 
 /* ===== [GAME] v18 App 模式（Capacitor／WKWebView）：原生震動、證書分享、安全區、啟動畫面、外部連結、存檔備份 ===== */
-const GAPP=!!window.__APP,APP_VERSION='1.1.0';
+const GAPP=!!window.__APP,APP_VERSION='1.2.0';
 const gCap=()=>window.Capacitor||null;
 const gPlug=n=>{const cap=gCap();try{return cap&&((cap.Plugins&&cap.Plugins[n])||(cap.registerPlugin&&cap.registerPlugin(n)))||null;}catch(e){return null;}};
 function gAppErr(e,where){try{__elog(e,where);}catch(_){}}
@@ -9856,7 +9856,8 @@ function g23Xwalk(e,c,dt,fb){const X=e.s;if(!e.init){e.init=true;e.side=((X*13)|
 // 路邊停車後面竄出的小孩
 function g23Child(e,c,dt,fb){const X=e.s,P=g23Pool();
  if(!e.init){e.init=true;e.d=3.4;e.ph='hide';}
- if(c.s>X-120&&c.s<X+30){g23Place(P.park,X,2.75,0);P.park.visible=true;e.parkOn=true;}else if(e.parkOn&&(c.s>X+30||c.s<X-130)){P.park.visible=false;e.parkOn=false;}
+ if(c.s>X-120&&c.s<X+30){g23Place(P.park,X,3.35,0);   // [M12] 2.75→3.35：原本車身伸進車道 0.45 m（1.1 是直接穿過去），1.2 N5 碰撞變實體後照車道開會撞上路邊停車
+ P.park.visible=true;e.parkOn=true;}else if(e.parkOn&&(c.s>X+30||c.s<X-130)){P.park.visible=false;e.parkOn=false;}
  if(e.ph==='hide'&&fb>X-Math.max(14,c.speed*2.2)&&fb<X+2){e.ph='out';e.pid=g23Spawn('ped','child',{});e.kmh=g23Kmh();G23.stats.childKmh=Math.round(e.kmh);if(!guide.demo)coach('小孩從停著的車後面衝出來！','danger',2,6);gameRecEv('trig','小孩從路邊車後衝出');}
  if(e.pid!=null){if(e.ph==='out'){e.d-=2.2*dt;if(e.d<=0.9){e.d=0.9;e.ph='freeze';e.ft=0;}}else if(e.ph==='freeze'){e.ft+=dt;if(e.ft>1.6)e.ph='back';}else if(e.ph==='back'){e.d+=1.8*dt;if(e.d>4.2){g23Rm(e.pid);e.pid=null;e.ph='gone';}}
   if(e.pid!=null){const p=posAt(X+3.2,e.d);g23Upd(e.pid,{x:p.x,y:p.y,z:p.z,h:p.h+(e.ph==='back'?-Math.PI/2:Math.PI/2),anim:e.ph==='freeze'?'idle':'run',dt});
@@ -13417,7 +13418,10 @@ function n5PtsTick(S,dt,grav,drag){if(!S||!S.any){if(S)S.o.visible=false;return;
 function n5Flash(){N5.flashN++;try{let el=N5.flash;if(!el){el=document.createElement('div');el.id='n5Flash';el.setAttribute('aria-hidden','true');el.style.cssText='position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40';($('app')||document.body).appendChild(el);N5.flash=el;}
   const rm=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,a=rm?0.35:0.7;if(el.animate)el.animate([{opacity:a},{opacity:0}],{duration:180,easing:'ease-out'});}catch(e){}}
 /* 安全氣囊（車內視角、高畫質以上） */
-function n5Airbag(){try{if(!VCK||!VCK.wheel||!VCK.wheel.parent)return;if(!N5.ab){const g=new THREE.SphereGeometry(0.2,18,12),m=new THREE.MeshLambertMaterial({color:0xe8e5de});const o=new THREE.Mesh(g,m);o.renderOrder=13;o.visible=false;o.position.set(0,0.01,0.1);VCK.wheel.parent.add(o);N5.ab=o;}
+function n5Airbag(){try{if(!VCK||!VCK.wheel||!VCK.wheel.parent)return;if(!N5.ab){const g=new THREE.SphereGeometry(0.2,18,12),m=new THREE.MeshLambertMaterial({color:0xc9c4ba});const o=new THREE.Mesh(g,m);o.renderOrder=13;o.visible=false;o.position.set(0,0.01,0.1);VCK.wheel.parent.add(o);N5.ab=o;}
+  // [M12] 高畫質車內（HQC.ck）在清掉深度後才畫（renderOrder 100+），掛在舊方向盤上的氣囊會被新儀表板蓋掉 → 改掛到高畫質方向盤、排在它後面畫
+  try{const C=typeof HQC!=='undefined'&&HQC.ck,hq=C&&C.grp.visible&&C.wheel.parent,par=hq?C.wheel.parent:VCK.wheel.parent,m=N5.ab.material;
+   if(N5.ab.parent!==par){par.add(N5.ab);N5.ab.renderOrder=hq?105:13;m.transparent=!!hq;m.depthTest=true;m.depthWrite=true;m.needsUpdate=true;N5.ab.frustumCulled=!hq;}}catch(e){}
   N5.abT=0;N5.ab.visible=true;N5.ab.scale.set(0.01,0.01,0.01);N5.abN=(N5.abN||0)+1;}catch(e){}}
 function n5AirbagTick(dt){const o=N5.ab;if(!o||N5.abT<0)return;N5.abT+=dt;const t=N5.abT;let k=t<0.05?t/0.05:t<0.35?1:Math.max(0.55,1-(t-0.35)/1.4*0.45);
  o.scale.set(1.35*k,1.15*k,0.85*k);o.position.y=0.01-(t>0.35?(1-k)*0.12:0);}
@@ -19129,6 +19133,8 @@ function hquTick(now){const U=HQU;
  try{if(settings.hq==='auto'&&(HQL.auto<a0||HQL.drop>d0))hquDown();hquTick(now);}catch(e){}return r;};}
 {const _s=hqSetLevel;hqSetLevel=function(){const r=_s.apply(this,arguments);hquReset();HQU.since=HQU.drv;return r;};}
 Object.assign(I18N_EN,{'已自動提高畫質':'Graphics quality raised automatically'});
+// [M12] 結果頁「想拿 A：」接的是 goal 去掉第一句後的剩餘部分；札幌兩關的剩餘句子字典裡沒有（tl10n_full 隨機成績非 A 時出現）
+Object.assign(I18N_EN,{'鏡面冰路口進冰時速 ≤15、其他冰面 ≤30（超過 30 累計 2.5 秒內仍算 A）、跟車 4 秒以上是 A。':'Enter glare ice at intersections at ≤15 km/h, other ice at ≤30 (up to 2.5 seconds total over 30 still counts as an A), and keep 4+ seconds of following distance.'});
 Object.assign(window.__dojo,{HQU,hquTop,hquApply,hqSetLevel});
 
 

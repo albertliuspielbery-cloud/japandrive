@@ -1,36 +1,28 @@
-What's new in 1.1
+What's new in 1.2
 
-NEW GRAPHICS SETTING
-- Settings > Display > Graphics: Auto, Standard, High, or Ultra
-- Auto picks a level for your phone and steps down one level if driving gets choppy or the system slows the phone down (for example, when it overheats)
+IN-CAR NAVIGATION
+- The center-screen navigation follows your route, with early prompts for turns, exits, and ramps
+- In portrait, a head-up display shows directions in front of you
 
-Most visual upgrades below need High or Ultra graphics.
+MORE REALISTIC CRASHES
+- You no longer drive through cars, poles, pedestrians, or animals
+- Light, medium, and heavy impacts, each with its own haptics and sound; heavy crashes flash the screen
+- High or Ultra: debris, sparks, and an airbag in the cockpit view
 
-HIGH-QUALITY STREETS
-- Clouds in the sky, and layered distant hills and scenery
-- More house styles, with a local look: wooden villas in Karuizawa, snow-country homes in Sapporo, flat-roofed concrete houses in Okinawa
-- Garden walls, plus roadside convenience stores and gas stations (fictional signs)
-- Textured walls and road surfaces
+MORE DETAILED ROAD LIFE (High or Ultra)
+- Deer turn to look at your car, and their eyes shine at night
+- Pedestrians of all ages, dressed for the season, with umbrellas in the rain
+- Redesigned buses, trucks, kei trucks, taxi roof signs, and ambulance light bars (fictional plates, no brands)
 
-MORE DETAILED CARS
-- Side mirrors, lights, and wheels
-- Snow builds up on the roof and slush sticks to the body; in rain, drops bead on the windshield and the wipers clear them
-- Redesigned dashboard and steering wheel
-- Ultra: real-time reflections on the car body and smoother edges (anti-aliasing)
-
-NIGHT DRIVING
-- Headlights light up the road ahead, with pools of light under streetlights
-- Tire tracks in the snow; puddles reflect the lights on rainy nights
-
-ENGINE SOUNDS
-- All 12 cars sound different: a three-cylinder kei car, a hybrid running on electric power at low speed, a turbo diesel van, and more
-
-PURCHASE PAGE
-- New "Redeem offer code" button (Apple offer codes, iOS 16.3 or later)
-- The Free vs. Full Version table now comes first, so you can compare before you buy
+OTHER IMPROVEMENTS
+- More distinct engine sound for the minivan
+- In landscape, the car picker uses two columns so season and tires are always visible
+- After Auto graphics steps down, it steps back up when driving is smooth again
+- English text rewritten for international visitors
 
 FIXES
-- Tunnel walls too bright at night
-- Utility and light poles glowing white at night
-- Rain streaks showing through the roof in the cockpit view
-- Other visual fixes
+- A box showing behind the car in Okinawa
+- Tunnel entrances in the rain
+- A white line in roof snow
+- Trees blocking the villas in Karuizawa
+- Water drops on the windshield at night

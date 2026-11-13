@@ -128,6 +128,11 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `lib.js` 用 App 打包的副本（`app/www/__hq.html`），在遊戲 IIFE 裡掛 `window.__ev`（直接 eval 讀寫內部變數），只在截圖用。
 - 7 個鏡頭：a 追車、b 側面近看、c 雪天、d 車內、e 三車款、f 市區車流、g 雨天；a、e、f 有放大框。
 
+## 1.2 合併（M12）注意
+- `tools/n5/section.js`＋`sync.py` 是 N5 開發時用的；合併後已把 section.js 同步成 index.html 現況，**不要再跑 sync.py**，直接改 index.html。
+- 版本：GAME_VERSION 26.0、APP_VERSION／MARKETING_VERSION 1.2.0；t30、t31、t35、vmisc 寫死的版本已改。
+- `tclose` 的購買頁只檢查「購買」鈕存在（1.1 表格優先，要捲動才看得到；捲到後可見可點由 `tbuy` 檢查）。`t30` r1-E1 改成「湯布院 IC」≥5 次（N1 導航地名表多了幾處）。
+
 ## 1.2 高畫質動態模型（`tools/n4/`，[1.2-N4]）
 - `probe.js`：各關卡實際出現的動態／路邊模型盤點（鹿、行人、車輛）。
 - `func.js`：標準／高畫質／極高下 ABS 鹿關判定一致（撞擊幀、位置、煞車結果完全相同）、HQ 行人／鹿／車模型有建出來、沒有頁面錯誤。

@@ -214,7 +214,10 @@ function n5PtsTick(S,dt,grav,drag){if(!S||!S.any){if(S)S.o.visible=false;return;
 function n5Flash(){N5.flashN++;try{let el=N5.flash;if(!el){el=document.createElement('div');el.id='n5Flash';el.setAttribute('aria-hidden','true');el.style.cssText='position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40';($('app')||document.body).appendChild(el);N5.flash=el;}
   const rm=matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,a=rm?0.35:0.7;if(el.animate)el.animate([{opacity:a},{opacity:0}],{duration:180,easing:'ease-out'});}catch(e){}}
 /* 安全氣囊（車內視角、高畫質以上） */
-function n5Airbag(){try{if(!VCK||!VCK.wheel||!VCK.wheel.parent)return;if(!N5.ab){const g=new THREE.SphereGeometry(0.2,18,12),m=new THREE.MeshLambertMaterial({color:0xe8e5de});const o=new THREE.Mesh(g,m);o.renderOrder=13;o.visible=false;o.position.set(0,0.01,0.1);VCK.wheel.parent.add(o);N5.ab=o;}
+function n5Airbag(){try{if(!VCK||!VCK.wheel||!VCK.wheel.parent)return;if(!N5.ab){const g=new THREE.SphereGeometry(0.2,18,12),m=new THREE.MeshLambertMaterial({color:0xc9c4ba});const o=new THREE.Mesh(g,m);o.renderOrder=13;o.visible=false;o.position.set(0,0.01,0.1);VCK.wheel.parent.add(o);N5.ab=o;}
+  // [M12] 高畫質車內（HQC.ck）在清掉深度後才畫（renderOrder 100+），掛在舊方向盤上的氣囊會被新儀表板蓋掉 → 改掛到高畫質方向盤、排在它後面畫
+  try{const C=typeof HQC!=='undefined'&&HQC.ck,hq=C&&C.grp.visible&&C.wheel.parent,par=hq?C.wheel.parent:VCK.wheel.parent,m=N5.ab.material;
+   if(N5.ab.parent!==par){par.add(N5.ab);N5.ab.renderOrder=hq?105:13;m.transparent=!!hq;m.depthTest=true;m.depthWrite=true;m.needsUpdate=true;N5.ab.frustumCulled=!hq;}}catch(e){}
   N5.abT=0;N5.ab.visible=true;N5.ab.scale.set(0.01,0.01,0.01);N5.abN=(N5.abN||0)+1;}catch(e){}}
 function n5AirbagTick(dt){const o=N5.ab;if(!o||N5.abT<0)return;N5.abT+=dt;const t=N5.abT;let k=t<0.05?t/0.05:t<0.35?1:Math.max(0.55,1-(t-0.35)/1.4*0.45);
  o.scale.set(1.35*k,1.15*k,0.85*k);o.position.y=0.01-(t>0.35?(1-k)*0.12:0);}

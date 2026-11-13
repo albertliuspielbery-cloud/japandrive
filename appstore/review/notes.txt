@@ -1,4 +1,4 @@
-Japan Drive Dojo (日本自駕道場) is a free 3D practice simulator for a first road trip in Japan: driving on the left, rules and signs, expressways, parking, refueling, rain, night, snow and ice. Made mainly for drivers from Taiwan.
+Japan Drive Dojo (日本自駕道場) is a free 3D practice simulator for a first road trip in Japan: driving on the left, rules and signs, expressways, parking, refueling, rain, night, snow and ice. Made for visiting drivers (Traditional Chinese and English).
 
 Network: practice works offline. Buying, Restore Purchases, redeeming an offer code and the launch ownership check need a connection.
 Language: follows the device (English or Traditional Chinese); Settings > Text > Language.
@@ -15,7 +15,9 @@ Test the IAP (sandbox)
 3. Locks disappear and the level opens.
 4. Restore: reinstall, then tap "Restore Purchases".
 
-New in 1.1
+New in 1.2: in-car navigation and portrait head-up display; solid collisions (no driving through objects, light/medium/heavy impacts, haptics, cockpit airbag on High+); more detailed deer, pedestrians and trucks on High+. Gameplay and IAP unchanged.
+
+From 1.1
 - "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (no app-specific codes, Guideline 3.1.1). Needs iOS 16.3+. Test with a sandbox offer code for tw.starlight.japandrive.full; after the sheet closes the app re-checks ownership and unlocks. Hidden once the Full Version is owned.
 - Settings > Display > Graphics: Auto/Standard/High/Ultra. Visual only; does not lock or unlock content.
 
