@@ -19588,55 +19588,71 @@ function n4EyeFrag(sh){sh.fragmentShader='varying float vN4E;\n'+sh.fragmentShad
    .replace('(aKind>.5&&aKind<1.5&&aLimb.x>1.2)','(((aKind>.5&&aKind<1.5)||(aKind>4.5&&aKind<5.5))&&aLimb.x>1.2)')
    .replace('#include <project_vertex>','#include <project_vertex>'+N4_EYE_V);n4EyeFrag(sh);};return m;};}
 // 鹿（單隻）用的材質：同一套關節，參數用 uniform（每隻鹿一份 uniform、程式共用）
-function n4DeerMat(){const m=new THREE.MeshLambertMaterial({vertexColors:true}),U={uPh:{value:0},uAm:{value:0},uLk:{value:0}};m.userData.n4U=U;
+// [1.2-deer] 改 MeshStandard（逐像素打光、粗糙毛面，夜裡跟著場景變暗，只有眼睛反光）；加呼吸（aKind 0 胸腔）與耳朵抖動（aKind 9）
+function n4DeerMat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.93,metalness:0,envMapIntensity:.2}),U={uPh:{value:0},uAm:{value:0},uLk:{value:0},uBr:{value:0},uEar:{value:new THREE.Vector2()}};m.userData.n4U=U;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.uniforms.uN4Eye=N4.eye;
-  sh.vertexShader='attribute float aSlot,aKind;attribute vec4 aLimb;uniform float uPh,uAm,uLk,uN4Eye;varying float vN4E;\n'+sh.vertexShader
+  sh.vertexShader='attribute float aSlot,aKind;attribute vec4 aLimb;uniform float uPh,uAm,uLk,uBr,uN4Eye;uniform vec2 uEar;varying float vN4E;\n'+sh.vertexShader
    .replace('#include <begin_vertex>',`#include <begin_vertex>
+	if(aKind<.5){float b=uBr*smoothstep(-.5,.25,transformed.z)*(1.-smoothstep(.45,.62,transformed.z));transformed.x*=1.+b;transformed.y=.98+(transformed.y-.98)*(1.+b*.8);}
+	if(aKind>8.5){float sd=transformed.x>0.?1.:-1.;vec3 pe=vec3(sd*.1,1.71,.73);float a=(sd>0.?uEar.x:uEar.y)*sd;vec3 p=transformed-pe;float c=cos(a),s=sin(a);transformed=vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z)+pe;}
 	if(aKind>.5&&aKind<1.5){float a=uAm*aLimb.z*sin(uPh+aLimb.w*1.5708);vec3 p=transformed-vec3(0.,aLimb.x,aLimb.y);float c=cos(a),s=sin(a);transformed=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c)+vec3(0.,aLimb.x,aLimb.y);}`+n4LimbGLSL('uPh','uAm','uLk')+`
 	transformed.y+=abs(sin(uPh))*.04*uAm;`)
-   .replace('#include <project_vertex>','#include <project_vertex>'+N4_EYE_V);n4EyeFrag(sh);};
- m.customProgramCacheKey=()=>'n4deer';return m;}
+   .replace('#include <project_vertex>','#include <project_vertex>'+N4_EYE_V);n4EyeFrag(sh);
+  // 夜裡（uN4Eye＝夜間程度）壓縮直射光：毛皮在頭燈下不會亮成米白塑膠，眼睛反光照舊
+  sh.fragmentShader='uniform float uN4Eye;\n'+sh.fragmentShader.replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n\treflectedLight.directDiffuse/=1.+reflectedLight.directDiffuse*uN4Eye*3.;reflectedLight.directSpecular*=1.-.7*uN4Eye;');};
+ m.customProgramCacheKey=()=>'n4deer2';return m;}
 
-/* ---------- 2. 鹿的幾何（V23B：頂點帶 aSlot／aKind／aLimb） ---------- */
+/* ---------- 2. 鹿的幾何（V23B：頂點帶 aSlot／aKind／aLimb） ----------
+   [1.2-deer] エゾシカ擬真化：暖棕冬毛＋深背線＋淺腹＋白臀斑黑邊＋深口鼻＋深蹄＋耳內淺色；兩層頂點色雜訊（毛色不平）；
+   頸較粗、胸較深、腿較細且腕／飛節／球節有關節凸起、頭形（額寬、口鼻收窄）、耳較大；鹿角灰棕、基部粗、4 叉（眉叉、中叉、頂端分叉）。
+   仍是 1 個合併網格（draw call 不變）。 */
 function n4Tube(pts,rad,seg,colF){const b=new CM.Buf();CM.tube(pts,rad,seg,colF,b);return b.build();}
 function n4DeerGeo(){if(N4.geo.deer)return N4.geo.deer;return N4.geo.deer=n4NR(()=>{const B=new V23B(),{lin,ss}=CM,mix=(a,b,t)=>a.clone().lerp(b,Math.max(0,Math.min(1,t)));
- const BACK=lin(0x4b3f33),FLANK=lin(0x6a5946),BELLY=lin(0xa3957f),WHITE=lin(0xf3efe7),BLACK=lin(0x17130f),LEGC=lin(0x6b5c4b),HOOF=lin(0x15120e),HEAD=lin(0x5e4f40),
-  MUZ=lin(0x2b2420),ANT=lin(0xdccdab),ANTD=lin(0x5e4c36),MANE=lin(0x35291f),EAR=lin(0x8a7a66);
+ const BACK=lin(0x4e3a2a),DORS=lin(0x2b2018),FLANK=lin(0x6e5440),BELLY=lin(0xb3a28a),WHITE=lin(0xece6da),BLACK=lin(0x1a1410),LEGC=lin(0x5c4838),LEGLO=lin(0x7a6553),
+  HOOF=lin(0x141110),HEAD=lin(0x634c3a),FACE=lin(0x4b382a),MUZ=lin(0x1f1915),CHIN=lin(0xcabfae),MANE=lin(0x33261c),EAR=lin(0x5a4636),EARIN=lin(0xc9bba6),
+  ANTD=lin(0x3d3127),ANT=lin(0x7f705d),ANTT=lin(0xb0a287),RING=lin(0xb9ab95);
  const hsh=(x,y,z)=>{const v=Math.sin(x*91.7+y*47.3+z*73.1)*43758.5;return v-Math.floor(v);};
- const fur=(c,x,y,z)=>c.clone().multiplyScalar(.93+.12*hsh(x,y,z));
- const NK=[8,1.0,.40,0,0],HD=NK;   // 頸＋頭：pivot 在頸根（y 1.0, z .40）
- // 身體：22 段 × 24 邊（臀部白斑＋黑邊、背線深、腹部淺）
- const S0=[[-.65,1.0,0,0],[-.645,1.0,.07,.1],[-.625,1.0,.13,.18],[-.59,.995,.17,.225],[-.54,.99,.195,.252],[-.47,.982,.205,.264],[-.38,.975,.206,.262],[-.27,.968,.202,.252],[-.15,.965,.197,.242],[-.03,.966,.196,.238],
-  [.09,.972,.203,.247],[.2,.982,.212,.262],[.3,.992,.216,.278],[.38,1.0,.21,.284],[.45,1.005,.197,.276],[.51,1.005,.176,.258],[.56,1.003,.147,.226],[.6,1.0,.11,.178],[.625,1.0,.065,.11],[.638,1.0,0,0]];
- const bodyCol=(x,y,z,s)=>{let c=mix(BELLY,FLANK,(s+.75)/.5);c=mix(c,BACK,(s-.35)/.5);if(s>.85)c=mix(c,MANE,.35);
-  const rump=ss(-.55,-.615,z)*ss(-.42,-.05,s)*(1-ss(.82,.97,s));const rim=(1-rump)*ss(-.47,-.545,z)*ss(-.2,.25,s);c=mix(c,BLACK,rim*.85);c=mix(c,WHITE,rump*1.25);return rump>.5?c:fur(c,x,y,z);};
- {const bb=new CM.Buf(),rings=S0.map(([z,cy,rx,ry])=>{const r=[];for(let k=0;k<24;k++){const a=Math.PI/2+k/24*Math.PI*2,c=Math.cos(a),s=Math.sin(a);const x=rx*c*(1-.12*s),y=cy+ry*s*(s<0?1.0:.95);r.push([x,y,z,bodyCol(x,y,z,s),0]);}return r;});
+ const low=(x,y,z)=>.5+.25*Math.sin(x*13.1+z*7.3+1.7)+.25*Math.sin(y*17.3-z*11.7+x*5.2);
+ const fur=(c,x,y,z)=>c.clone().multiplyScalar(.78+.22*low(x,y,z)+.1*hsh(x,y,z)+.05*Math.sin(z*42+y*27));
+ const NK=[8,1.0,.40,0,0],HD=NK,EK=[9,1.0,.40,0,0];   // 頸＋頭：pivot 在頸根（y 1.0, z .40）；耳 aKind 9（先抖耳再跟頭轉）
+ // 身體：胸較深（胸下緣降到 y .67），細分成 39 環 × 28 邊
+ const S0=[[-.65,1.0,0,0],[-.645,1.0,.07,.1],[-.625,1.0,.13,.18],[-.59,.995,.17,.228],[-.54,.99,.195,.255],[-.47,.982,.203,.264],[-.38,.975,.202,.26],[-.27,.968,.197,.252],[-.15,.962,.195,.248],[-.03,.958,.198,.252],
+  [.09,.958,.207,.268],[.2,.962,.216,.29],[.3,.97,.218,.305],[.38,.98,.212,.31],[.45,.99,.198,.3],[.51,.995,.176,.278],[.56,1.0,.147,.24],[.6,1.0,.11,.186],[.625,1.0,.065,.112],[.638,1.0,0,0]];
+ const S1=[];for(let i=0;i<S0.length;i++){S1.push(S0[i]);if(i<S0.length-1&&i>0&&i<S0.length-2){const a=S0[i],b=S0[i+1];S1.push(a.map((v,k)=>(v+b[k])/2));}}
+ const bodyCol=(x,y,z,s)=>{let c=mix(BELLY,FLANK,(s+.88)/.28);c=mix(c,LEGC,(1-Math.abs(s+.55)/.12)*.35);c=mix(c,BACK,(s-.35)/.5);c=mix(c,DORS,(s-.9)/.1*.9);
+  const rump=ss(-.55,-.615,z)*ss(-.42,-.05,s)*(1-ss(.82,.97,s));const rim=(1-rump)*ss(-.47,-.545,z)*ss(-.2,.25,s);c=mix(c,BLACK,rim*.85);c=mix(c,WHITE,rump*1.25);
+  return rump>.5?c.multiplyScalar(.95+.05*hsh(x,y,z)):fur(c,x,y,z);};
+ {const bb=new CM.Buf(),rings=S1.map(([z,cy,rx,ry])=>{const r=[];for(let k=0;k<28;k++){const a=Math.PI/2+k/28*Math.PI*2,c=Math.cos(a),s=Math.sin(a);const x=rx*c*(1-.12*s),y=cy+ry*s*(s<0?1.0:.95);r.push([x,y,z,bodyCol(x,y,z,s),0]);}return r;});
   CM.loft(rings,true,[bb]);B.add(bb.build(),null,0,[0,0,0,0,0]);}
- // 頸（冬毛鬃）＋頭
- B.add(n4Tube([[0,.95,.27],[0,1.05,.4],[0,1.2,.53],[0,1.36,.64],[0,1.5,.72],[0,1.6,.76]],[[.19,.25],[.155,.215],[.115,.165],[.093,.13],[.078,.1],[.066,.084]],14,
-  (x,y,z,s)=>fur(mix(mix(BELLY,FLANK,(s+.9)/.6),MANE,(s-.1)/.6),x,y,z)),null,0,NK);
- B.add(n4Tube([[0,1.6,.68],[0,1.63,.72],[0,1.645,.79],[0,1.625,.87],[0,1.58,.95],[0,1.535,1.01],[0,1.51,1.05],[0,1.5,1.075]],[[0,0],[.058,.07],[.073,.085],[.067,.076],[.052,.06],[.042,.047],[.035,.037],[0,0]],14,
-  (x,y,z,s,i)=>i>=6?MUZ:i===5&&s<.1?mix(WHITE,HEAD,.4):mix(mix(BELLY,HEAD,(s+.8)/.5),BACK,(s-.4)/.5)),null,0,HD);
- B.add(CM.T(new THREE.SphereGeometry(1,8,6),0,1.52,1.07,0,0,0,.028,.02,.012),'#120f0d',0,HD);                                                  // 鼻頭
+ // 頸（較粗，冬毛深色鬃、喉部淺）＋頭
+ B.add(n4Tube([[0,.93,.27],[0,1.04,.4],[0,1.2,.53],[0,1.36,.635],[0,1.5,.71],[0,1.6,.75]],[[.205,.27],[.175,.245],[.14,.195],[.112,.158],[.094,.125],[.082,.104]],16,
+  (x,y,z,s)=>fur(mix(mix(mix(mix(FLANK,BELLY,.35),FLANK,(s+.9)/.35),BACK,(s-.2)/.5),MANE,(s-.55)/.4),x,y,z)),null,0,NK);
+ B.add(n4Tube([[0,1.61,.66],[0,1.645,.7],[0,1.66,.77],[0,1.645,.84],[0,1.605,.91],[0,1.565,.97],[0,1.535,1.02],[0,1.52,1.05],[0,1.51,1.078],[0,1.505,1.088]],
+  [[0,0],[.064,.074],[.08,.088],[.074,.08],[.058,.066],[.047,.056],[.041,.048],[.04,.044],[.03,.032],[0,0]],16,
+  (x,y,z,s,i)=>{if(i>=7)return MUZ;let c=mix(mix(BELLY,HEAD,(s+.7)/.5),FACE,(s-.3)/.5);if(i>=3&&s<-.35)c=mix(c,CHIN,.75);if(i===6)c=mix(c,MUZ,s<-.3?.2:.6);
+   const de=Math.hypot(Math.abs(x)-.068,y-1.648,z-.855);if(de<.045)c=mix(c,RING,(1-de/.045)*.55);return fur(c,x,y,z);}),null,0,HD);
+ B.add(CM.T(new THREE.SphereGeometry(1,8,6),0,1.515,1.079,0,0,0,.03,.022,.014),'#0e0c0b',0,HD);                                                 // 鼻頭
  for(const s of[1,-1]){
-  B.add(CM.T(new THREE.SphereGeometry(1,10,8),s*.063,1.645,.855,0,0,0,.019,.02,.022),'#0d0b0a',5,HD);                                          // 眼（slot 5：夜間反光）
-  B.add(CM.T(new THREE.SphereGeometry(1,6,4),s*.058,1.63,.9,0,0,0,.012,.008,.03),'#2a2018',0,HD);                                               // 眼前的淚腺
-  const eg=CM.T(new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI*.62),0,0,0,0,0,0,.05,.11,.025);CM.T(eg,s*.12,1.715,.745,-.15,s*.45,s*-1.05);
-  B.add(eg,'#6a5847',0,HD);B.add(CM.T(new THREE.SphereGeometry(1,8,5),s*.118,1.712,.752,-.15,s*.45,s*-1.05,.036,.085,.012),'#a89880',0,HD);   // 耳＋耳內
-  // 鹿角：主幹＋眉叉＋中叉＋頂端分叉（4 叉）
-  const beam=[[s*.045,1.69,.77],[s*.105,1.81,.715],[s*.19,1.955,.64],[s*.25,2.08,.6],[s*.275,2.2,.625]],br=[[.032,.032],[.027,.027],[.023,.023],[.019,.019],[.015,.015]],ac=(x,y)=>mix(ANTD,ANT,(y-1.7)/.38);
-  B.add(n4Tube(beam,br,7,ac),null,0,HD);
-  B.add(n4Tube([[s*.075,1.745,.75],[s*.105,1.8,.84],[s*.115,1.835,.93]],[[.017,.017],[.012,.012],[.003,.003]],6,ac),null,0,HD);
-  B.add(n4Tube([[s*.19,1.95,.64],[s*.235,2.03,.735],[s*.25,2.075,.81]],[[.016,.016],[.011,.011],[.003,.003]],6,ac),null,0,HD);
-  B.add(n4Tube([[s*.275,2.2,.625],[s*.283,2.27,.7],[s*.28,2.315,.765]],[[.014,.014],[.01,.01],[.003,.003]],6,ac),null,0,HD);
-  B.add(n4Tube([[s*.275,2.2,.625],[s*.298,2.27,.56],[s*.31,2.305,.5]],[[.014,.014],[.01,.01],[.003,.003]],6,ac),null,0,HD);
-  B.add(CM.T(new THREE.SphereGeometry(1,7,5),s*.045,1.695,.772,0,0,0,.034,.024,.034),ANTD,0,HD);                                              // 角座
-  // 腿：上段（擺）＋下段（關節彎）；4 拍步態相位 LH 0、LF 1、RH 2、RF 3
-  const x=s*.115,lc=(i,n,y)=>i>=n-2?HOOF:mix(LEGC,FLANK,(y-.45)/.4),phF=s>0?1:3,phH=s>0?0:2;
-  B.add(n4Tube([[x,1.0,.42],[x,.84,.405],[x,.68,.392],[x,.52,.396],[x,.47,.4]],[[.092,.105],[.078,.088],[.056,.06],[.04,.042],[.037,.039]],10,(a,y,c,d,i)=>lc(i,9,y)),null,0,[1,.96,.41,1,phF]);
-  B.add(n4Tube([[x,.49,.4],[x,.44,.402],[x,.36,.406],[x,.13,.42],[x,.06,.43],[x,.025,.445],[x,0,.455]],[[.038,.04],[.034,.036],[.028,.03],[.022,.024],[.026,.027],[.03,.03],[0,0]],10,(a,y,c,d,i)=>i>=5?HOOF:mix(LEGC,FLANK,(y-.45)/.4)),null,0,[6,.96,.41,1,phF]);
-  B.add(n4Tube([[x,1.03,-.42],[x,.86,-.36],[x,.7,-.33],[x,.56,-.42],[x,.5,-.47]],[[.1,.16],[.092,.135],[.066,.088],[.046,.06],[.036,.045]],10,(a,y,c,d,i)=>mix(LEGC,FLANK,(y-.45)/.35)),null,0,[1,1.0,-.42,1,phH]);
-  B.add(n4Tube([[x,.52,-.465],[x,.46,-.5],[x,.38,-.505],[x,.13,-.49],[x,.06,-.477],[x,.025,-.465],[x,0,-.455]],[[.036,.044],[.03,.036],[.027,.03],[.022,.024],[.026,.027],[.03,.03],[0,0]],10,(a,y,c,d,i)=>i>=5?HOOF:LEGC),null,0,[7,1.0,-.42,1,phH]);}
+  B.add(CM.T(new THREE.SphereGeometry(1,10,8),s*.067,1.648,.855,0,0,0,.019,.02,.022),'#0d0b0a',5,HD);                                          // 眼（slot 5：夜間反光）
+  B.add(CM.T(new THREE.SphereGeometry(1,6,4),s*.06,1.628,.9,0,0,0,.012,.008,.03),'#22190f',0,HD);                                               // 眼前的淚腺
+  const eg=CM.T(new THREE.SphereGeometry(1,10,6,0,Math.PI*2,0,Math.PI*.62),0,0,0,0,0,0,.064,.138,.03);CM.T(eg,s*.118,1.72,.73,-.15,s*.45,s*-1.05);
+  B.add(eg,'#5a4636',0,EK);B.add(CM.T(new THREE.SphereGeometry(1,8,5),s*.116,1.717,.737,-.15,s*.45,s*-1.05,.047,.108,.013),'#c9bba6',0,EK);   // 耳（大一點）＋耳內淺色
+  // 鹿角：灰棕、基部粗、表面有顆粒；主幹往後外彎再往前，眉叉＋中叉＋頂端分叉＝4 叉
+  const ac=(x,y,z,ss2,i,n)=>{let c=mix(ANTD,ANT,(y-1.72)/.4);if(i>=(n||9)-2)c=mix(c,ANTT,.7);return c.clone().multiplyScalar(.85+.25*hsh(x,y,z)*(y<1.95?1:.4));};
+  const beam=[[s*.05,1.71,.76],[s*.1,1.82,.71],[s*.17,1.95,.65],[s*.22,2.06,.62],[s*.245,2.16,.635],[s*.25,2.24,.67],[s*.255,2.31,.73]];
+  B.add(n4Tube(beam,[[.04,.04],[.032,.032],[.027,.027],[.022,.022],[.018,.018],[.012,.012],[.003,.003]],8,(x,y,z,s2,i)=>ac(x,y,z,s2,i,7)),null,0,HD);
+  B.add(n4Tube([[s*.065,1.75,.745],[s*.08,1.8,.83],[s*.085,1.85,.9]],[[.02,.02],[.013,.013],[.003,.003]],6,(x,y,z,s2,i)=>ac(x,y,z,s2,i,3)),null,0,HD);
+  B.add(n4Tube([[s*.17,1.95,.65],[s*.2,2.03,.73],[s*.205,2.08,.79]],[[.018,.018],[.012,.012],[.003,.003]],6,(x,y,z,s2,i)=>ac(x,y,z,s2,i,3)),null,0,HD);
+  B.add(n4Tube([[s*.245,2.16,.635],[s*.27,2.25,.56],[s*.275,2.3,.52]],[[.016,.016],[.011,.011],[.003,.003]],6,(x,y,z,s2,i)=>ac(x,y,z,s2,i,3)),null,0,HD);
+  B.add(CM.T(new THREE.SphereGeometry(1,8,5),s*.05,1.71,.762,0,0,0,.048,.024,.048),ANTD,0,HD);                                               // 角座（珍珠狀角環）
+  // 腿：上段（擺）＋下段（關節彎）；腿較細，腕／飛節、球節有凸起；4 拍步態相位 LH 0、LF 1、RH 2、RF 3
+  const x=s*.11,phF=s>0?1:3,phH=s>0?0:2,ul=(a,y,c)=>fur(mix(LEGC,FLANK,(y-.5)/.35),a,y,c),dl=(a,y,c,i,n)=>i>=n-3?HOOF:fur(mix(LEGLO,LEGC,(y-.2)/.3),a,y,c);
+  B.add(n4Tube([[x,1.0,.42],[x,.86,.41],[x,.72,.4],[x,.58,.398],[x,.5,.4],[x,.47,.4]],[[.088,.1],[.074,.084],[.05,.056],[.034,.037],[.036,.038],[.034,.036]],10,(a,y,c)=>ul(a,y,c)),null,0,[1,.96,.41,1,phF]);
+  B.add(n4Tube([[x,.5,.4],[x,.47,.402],[x,.42,.404],[x,.25,.412],[x,.15,.418],[x,.12,.42],[x,.07,.43],[x,.04,.44],[x,.01,.452],[x,0,.455]],
+   [[.034,.036],[.036,.038],[.026,.028],[.02,.022],[.019,.021],[.026,.026],[.022,.024],[.027,.03],[.03,.032],[0,0]],10,(a,y,c,d,i)=>dl(a,y,c,i,10)),null,0,[6,.96,.41,1,phF]);
+  B.add(n4Tube([[x,1.03,-.42],[x,.88,-.37],[x,.72,-.335],[x,.58,-.4],[x,.52,-.45]],[[.1,.17],[.09,.14],[.06,.08],[.036,.046],[.03,.036]],10,(a,y,c)=>ul(a,y,c)),null,0,[1,1.0,-.42,1,phH]);
+  B.add(n4Tube([[x,.54,-.455],[x,.5,-.48],[x,.44,-.49],[x,.25,-.485],[x,.14,-.478],[x,.11,-.475],[x,.07,-.468],[x,.04,-.462],[x,.01,-.457],[x,0,-.455]],
+   [[.032,.04],[.03,.044],[.022,.028],[.018,.021],[.018,.02],[.024,.025],[.021,.023],[.026,.029],[.029,.031],[0,0]],10,(a,y,c,d,i)=>dl(a,y,c,i,10)),null,0,[7,1.0,-.42,1,phH]);}
  // 尾：白色、上面一條黑線
  B.add(n4Tube([[0,1.07,-.6],[0,1.035,-.655],[0,.96,-.675],[0,.9,-.665]],[[.036,.03],[.042,.036],[.032,.026],[0,0]],10,(x,y,z,s)=>s>.6?BLACK:WHITE),null,0,[1,1.06,-.6,.2,0]);
  return B.build();},12011);}
@@ -19656,9 +19672,17 @@ function n4DeerTick(g){const u=g.userData.n4,now=performance.now()/1000,dt=Math.
  const v=u.v,stride=v>3?2.6:1.9;u.ph+=dt*v/stride*Math.PI*2;U.uPh.value=u.ph;U.uAm.value=fly?0:Math.min(.75,v>.05?.35+v*.1:0);
  // 轉頭看車（玩家車在 45 m 內、在前方左右 100° 內）
  let want=0;if(typeof car!=='undefined'&&car&&!fly){const dx=car.position.x-_n4V.x,dz=car.position.z-_n4V.z,d=Math.hypot(dx,dz);if(d<45){let a=Math.atan2(dx,dz)-g.rotation.y;while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;if(Math.abs(a)<1.75)want=Math.max(-1.0,Math.min(1.0,a))*(v>2.5?.45:1);}}
- u.look+=(want-u.look)*Math.min(1,dt*5);U.uLk.value=u.look;}
+ // [1.2-deer] 站著沒在看車時：慢慢左右張望；呼吸；耳朵每 2–5 秒抖一下（只改 uniform 數值，不配置記憶體）
+ const idle=v<.3&&!fly;if(idle&&want===0)want=.55*Math.sin(now*.37+(u.seed||0))*Math.sin(now*.13+1.3);
+ if(U.uBr){U.uBr.value=fly?0:.014*Math.sin(now*(idle?1.6:2.6))*(idle?1:.4);
+  if(u.ef==null){u.rs=12011;u.ef=1.5;u.es=1;}u.ef-=dt;let ea=0;if(u.ef<0){const k=-u.ef/.28;if(k>=1){u.rs=u.rs*16807%2147483647;const r=u.rs/2147483647;u.ef=2+r*3;u.es=r*7%1<.5?1:-1;}else ea=.5*Math.sin(Math.PI*k)*Math.sin(Math.PI*2*k+.5);}
+  U.uEar.value.x=u.es>0?ea:ea*.3;U.uEar.value.y=u.es<0?ea:ea*.3;}
+ u.look+=(want-u.look)*Math.min(1,dt*(idle?2:5));U.uLk.value=u.look;}
 // 換畫質後：還沒出現的 DEER 換成對應等級的模型
-function n4DeerSwap(){if(typeof DEER==='undefined'||!DEER||DEER.visible)return;const hq=n4HQ();if(!!DEER.userData.n4hq===hq)return;scene.remove(DEER);DEER=makeDeer();DEER.visible=false;scene.add(DEER);}
+// [1.2-deer] 換掉的舊鹿：釋放它自己的幾何／材質（共用的陰影 shadowGeo／shadowMat、快取的 N4.geo.* 不釋放）
+function n4DeerDispose(o){try{const keep=new Set(Object.values(N4.geo));o.traverse(c=>{if(!c.isMesh)return;if(c.geometry&&c.geometry!==shadowGeo&&!keep.has(c.geometry))c.geometry.dispose();
+ for(const m of[].concat(c.material||[]))if(m&&m!==shadowMat)m.dispose();});}catch(e){if(N4.err++<3)console.warn('[1.2-deer] dispose',e);}}
+function n4DeerSwap(){if(typeof DEER==='undefined'||!DEER||DEER.visible)return;const hq=n4HQ();if(!!DEER.userData.n4hq===hq)return;scene.remove(DEER);n4DeerDispose(DEER);DEER=makeDeer();DEER.visible=false;scene.add(DEER);}
 
 /* ---------- 3. 行人（V23B；同一個 InstancedMesh 架構） ---------- */
 // v：adult 一般、down 羽絨、coat 長大衣、kid 學童、umbrella 撐傘、elder 高齡者；sea：W 冬、M 春秋、S 夏
