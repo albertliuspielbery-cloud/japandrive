@@ -35,3 +35,4 @@ FIXES
 - Water drops on the windshield at night
 - Side-by-side scrapes are no longer counted as being rear-ended
 - Double-tap and pinch no longer zoom the screen
+- A rare case where a car ahead could not be seen but could still be hit

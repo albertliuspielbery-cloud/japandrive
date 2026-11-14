@@ -12,7 +12,7 @@ const open=async(init,opt={})=>{const ctx=await br.newContext(opt.mobile?{viewpo
  await pg.waitForFunction(()=>(window.__bootOK&&window.__dojo&&window.__dojo.G21)||window.__bootFailed,null,{timeout:900000});await pg.waitForTimeout(800);return[ctx,pg];};
 const seed=o=>`(()=>{if(sessionStorage.getItem('__seeded'))return;sessionStorage.setItem('__seeded','1');localStorage.clear();const o=${JSON.stringify(o)};for(const k in o)localStorage.setItem(k,o[k]);})();`;
 const GOOD='{"__rec":{"start":{"n":1,"g":"A","s":3,"t":33.7}},"start":"A","abs":"B"}';
-ok('ver',has("const GAME_VERSION='27.0'"));
+ok('ver',has("const GAME_VERSION='27.1'"));
 
 // ================= B1／B2／B7：存檔損壞 =================
 if(want('data')){

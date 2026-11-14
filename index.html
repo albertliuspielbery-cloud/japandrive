@@ -2661,7 +2661,7 @@ function startRun(){initAudio();const lv=LEVELS[levelIdx];ensurePlayerCar();
  resetSim();cam.init=false;stats=newStats();signSaid={};lv._st={};if(lv.endless)endlessInit(lv);else{deerHide();fadeEl.style.opacity=0;}clearTracks();Object.assign(susp,{p:0,pv:0,r:0,rv:0,h:0,hv:0});
  if(!tut&&(lv.free||lv.endless))trafficReset(true);else trafficHide();
  $('padBar').hidden=!lv.pad||!!tut;$('hud').classList.toggle('pad',!!lv.pad);if(lv.pad&&!tut)padInit(lv);
- resetObstaclePose();if(lv.obstacle&&lv.obstacle.trigger>0)showObstacle(false);
+ resetObstaclePose();if(lv.obstacle)showObstacle(!(lv.obstacle.trigger>0));   /* [1.2.1-GHOST] 重來時紅燈前車要再顯示（上一次它開走後被藏起來，位置放回原處卻還是隱形→撞到看不見的車） */
  $('hTag').textContent=lv.tag;$('hName').textContent=lv.name;$('hGoal').textContent=lv.goal;
  state='run';show('hud');$('coach').hidden=true;coachUntil=0;
  if(lv.hold)coach('教練維持時速 '+lv.hold.kmh+'（真實雪路不要開定速）','info',4.6,1);
@@ -6757,7 +6757,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='27.0';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='27.1';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -20211,6 +20211,31 @@ addEventListener('resize',()=>requestAnimationFrame(u121TabPad));addEventListene
 Object.assign(I18N_EN,{'關於模擬的限制':'About the simulation’s limits'});
 try{Object.assign(window.__dojo||{},{u121Levels,u121TabPad,u121Title,u121Cel:(g,r)=>fxCelebrate(g,r)});}catch(e){}
 /* ===== [1.2.1-UI] end ===== */
+
+/* ===== [1.2.1-GHOST] 幽靈車（使用者回報「撞到突然出現的車」）=====
+   主因（修在 startLevel 的 showObstacle）：路線關（美瑛／札幌／輕井澤）紅燈前的前車綠燈開走後會被藏起來；同一關「重來」時位置放回路口，
+   卻沒有重新顯示 → 看不見但撞得到，跟著撒鹽車慢慢開過去就撞上。下面是同一情境的第二個問題：
+   除雪車／撒鹽車會排隊：不再直接穿過停著的車。原本：除雪車／撒鹽車（GT.truck）一直用固定速度往前開，完全不看前面的車。
+   路口紅燈前停著的前車（L.obstacle，美瑛／札幌／輕井澤）或在平交道、止まれ前等的車流（TR），會被大車「穿過去」包在車身裡；
+   玩家跟在大車後面時看不到那台車（被大車蓋住，再加上大車噴的雪），大車開走後那台車才在眼前冒出來，煞不住就撞上。
+   修正：大車跟一般車一樣，前方同車道有車（前車、車流）就減速，停在它後面約 3 公尺；前車走了再照原速度開。
+   紅燈前車起步的條件（玩家停在前車後方 30 m 內）加上中間排隊車子的長度，大車排在中間時一樣會綠燈。 */
+function ghTruckLead(T){let best=null;const o=L&&L.obstacle;
+ if(o&&o.kind==='car'&&typeof obstacleObj!=='undefined'&&obstacleObj&&o.s<1e8&&(o.trigger===0||(L._st&&L._st.trig))&&Math.abs((o.d??LANE)-T.d)<1.9&&o.s>T.s){
+  const D=obstacleObj.userData.dims;best={s:o.s-(D?D.len/2:2.2),v:(L._st&&L._st.green)?(L._st.obsV||0):0};}
+ if(typeof TR!=='undefined')for(const t of TR.cars){if(!t.active||t.dir<0||t.s<=T.s||Math.abs((t.d??LANE)-T.d)>1.9)continue;const r=t.s-t.half;if(!best||r<best.s)best={s:r,v:t.v};}
+ return best;}
+{const _gt=gameTruckTick;gameTruckTick=function(lv,st,c,dt){const T=GT.truck;
+ try{if(T&&T.active&&!T.pull&&dt>0){if(T.v0==null)T.v0=T.v;const ld=ghTruckLead(T);let vt=T.v0;
+   if(ld){const gap=ld.s-(T.s+T.half)-3;vt=Math.min(vt,gap<=0?0:Math.max(ld.v,0)+Math.sqrt(2*1.5*gap));}
+   T.v=vt<T.v?Math.max(vt,T.v-4*dt):Math.min(vt,T.v+0.8*dt);T.queued=!!ld&&T.v<0.3;}}catch(e){__elog(e,'ghost truck');}
+ return _gt.apply(this,arguments);};}
+// 紅燈前車：玩家和前車之間排著大車時，30 m 的範圍加上大車長度
+{const _rt=gameRouteTick;gameRouteTick=function(lv,st,c,dt){try{const o=lv&&lv.obstacle,T=GT.truck;
+  if(o&&st&&!st.green&&obstacleObj&&T&&T.active&&T.queued&&T.s>c.s&&T.s<o.s&&c.speed<0.3&&o.s-c.s>=30){const gap=o.s-c.s-T.half*2-3;if(gap>0&&gap<30){st.waitT=(st.waitT||0)+dt;if(st.waitT>2.5){st.green=true;coach('綠燈了：前車起步後保持距離，慢慢起步（鏡面冰上油門要很輕）','info',3,4);}}}}catch(e){}
+ return _rt.apply(this,arguments);};}
+try{Object.assign(window.__dojo||{},{ghTruckLead,GT});}catch(e){}
+/* ===== [1.2.1-GHOST] end ===== */
 
 
 })();
