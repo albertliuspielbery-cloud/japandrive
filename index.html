@@ -17148,6 +17148,7 @@ Object.assign(I18N_EN,{
 "其他季節：":"Other seasons: ",
 "一般胎、兩驅就可以；要上山或去下雪的地方再選雪胎＋四驅。":"regular tires and 2WD are fine; pick winter tires + 4WD for mountains or snow.",
 "✓ 已換成":"✓ Switched to",
+"就開這台":"Drive this car",
 "一次買斷，不是訂閱":"One-time purchase, not a subscription",
 "付款前 Apple 會要求 Face ID 或密碼確認":"Apple asks for Face ID or your passcode before you pay",
 "已經買過？恢復購買":"Already bought? Restore Purchases",
@@ -17653,6 +17654,76 @@ addEventListener('resize',()=>{try{n3PickHH();}catch(e){}});
   '#gmCarPick .gm-pick-body .gm-cgrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))!important}'+
   '#gmCarPick .gm-pick-body .gm-cfilt{gap:5px}#gmCarPick .gm-pick-body .gm-cfilt button{min-height:44px;padding:4px 10px}'+
  '}';document.head.appendChild(st);}
+/* ===== [1.2.1-UX] 選車介面改版：點一下就選好、底部固定列（目前的車＋車色＋「就開這台」） =====
+   原本：點車後要自己找右上「關閉」；車色只在設定頁最下面，選車時看不到。
+   現在：① 點卡片＝立刻選（卡片黃框＋✓、底部列的車名和小圖跟著換）；② 底部固定列（安全區內）：小圖＋車名＋8 色色票（每格 ≥44px）＋「就開這台」＝確定並關閉；
+        ③ 右上 ✕ 關閉、往下滑、點外面、Esc＝取消：車和車色回到打開前；④ 小圖用 CSS 遮罩疊色（不重畫 3D），選中的卡片和底部列都看得到選的顏色；
+        ⑤ 卡片說明 3 行，選中的那張整段顯示。橫拿沿用 N3 左右兩欄，底部列改單排。只改選車視窗，設定頁不動。 */
+const UXP={orig:null,commit:false};
+function uxTint(k){const c=CAR_COLORS.find(x=>x.k===k)||CAR_COLORS[4];if(k==='silver')return{bg:'transparent',bm:'normal'};if(k==='pearl')return{bg:'rgba(255,255,255,.5)',bm:'screen'};
+ const h=c.css.slice(1),f=1/0.72,ch=i=>Math.min(255,Math.round(parseInt(h.substr(i,2),16)*f));return{bg:'rgb('+ch(0)+','+ch(2)+','+ch(4)+')',bm:'multiply'};}
+function uxTintEl(w,car,col){if(!w)return;const src=gameCarImg(car);const t=uxTint(col);w.style.setProperty('--ux-m',src?'url("'+src+'")':'none');w.style.setProperty('--ux-c',t.bg);w.style.setProperty('--ux-bm',t.bm);}
+function uxPickBuild(){const el=$('gmCarPick');if(!el||$('uxPickBar'))return;const sh=el.querySelector('.sheet');if(!sh)return;
+ // 卡片小圖包一層，好疊顏色
+ for(const c of el.querySelectorAll('.gm-car')){const im=c.querySelector('.gm-cimg');if(im&&!im.parentNode.classList.contains('ux-cw')){const w=gameEl('span','ux-cw',null,null);im.before(w);w.appendChild(im);}}
+ const bar=gameEl('div','ux-pbar',null,sh);bar.id='uxPickBar';
+ bar.innerHTML='<div class="ux-pb-car"><span class="ux-cw ux-pb-cw">'+gameCarImgTag('ux-pb-img')+'</span><div class="ux-pb-t"><b></b><small></small></div></div>'+
+  '<div class="ux-pb-sw" role="radiogroup"></div><button class="btn primary" id="uxPickGo" type="button"></button>';
+ const sw=bar.querySelector('.ux-pb-sw');sw.setAttribute('aria-label',i18nT('車色'));
+ for(const c of CAR_COLORS){const b=gameEl('button','ux-sw',null,sw);b.type='button';b.setAttribute('role','radio');b.dataset.v=c.k;b.setAttribute('aria-label',i18nT(c.n));b.title=i18nT(c.n);
+  const d=gameEl('span','ux-dot',null,b);d.style.background=c.k==='pearl'?'radial-gradient(circle at 35% 30%,#fff,#ece9e2 55%,#d9d3e0)':c.css;
+  b.addEventListener('click',()=>{settings.carColor=c.k;persist();try{setPlayerPaint();}catch(e){}uxPickSync();try{gameSfx('tap');}catch(e){}});}
+ const go=$('uxPickGo');go.textContent=i18nT('就開這台');go.addEventListener('click',()=>{UXP.commit=true;const ch=UXP.orig&&UXP.orig.car!==settings.car;gameCarPickClose();
+  if(ch&&GCARS[settings.car])u26Toast([['✓ 已換成',0],[GCARS[settings.car].n,1]]);});
+ for(const c of el.querySelectorAll('.gm-car'))c.addEventListener('click',()=>{c.classList.remove('ux-pop');void c.offsetWidth;c.classList.add('ux-pop');const p=bar.querySelector('.ux-pb-car');p.classList.remove('ux-pop');void p.offsetWidth;p.classList.add('ux-pop');});}
+function uxPickSync(){const el=$('gmCarPick');const bar=$('uxPickBar');if(!el||!bar)return;const k=GCARS[settings.car]?settings.car:'yaris',G=GCARS[k];const C=CAR_COLORS.find(x=>x.k===settings.carColor)||CAR_COLORS[4];
+ const im=bar.querySelector('.ux-pb-img'),src=gameCarImg(k);if(im&&im.getAttribute('src')!==src){if(src)im.src=src;else im.removeAttribute('src');}
+ uxTintEl(bar.querySelector('.ux-pb-cw'),k,C.k);
+ const t=bar.querySelector('.ux-pb-t');u26Txt(t.querySelector('b'),G.n);u26Txt(t.querySelector('small'),C.n);
+ bar.querySelectorAll('.ux-sw').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.v===C.k)));
+ for(const c of el.querySelectorAll('.gm-car')){const w=c.querySelector('.ux-cw');if(!w)continue;if(c.dataset.v===k)uxTintEl(w,k,C.k);else w.style.setProperty('--ux-c','transparent');}
+ // 設定頁的車色鈕跟著（只更新勾選狀態）
+ document.querySelectorAll('.csw button').forEach(b=>b.setAttribute('aria-checked',String(b.dataset.v===settings.carColor)));}
+{const _o=gameCarPickOpen;gameCarPickOpen=function(){const was=$('gmCarPick')&&!$('gmCarPick').hidden;const r=_o.apply(this,arguments);try{const el=$('gmCarPick');if(el&&!el.hidden&&!was){UXP.orig={car:settings.car,color:settings.carColor};UXP.commit=false;uxPickBuild();uxPickSync();document.documentElement.classList.add('ux-pick-on');}}catch(e){__elog(e,'ux pick');}return r;};}
+{const _c=gameCarPickClose;gameCarPickClose=function(){const el=$('gmCarPick');const open=el&&!el.hidden;const r=_c.apply(this,arguments);try{if(open){document.documentElement.classList.remove('ux-pick-on');document.querySelectorAll('.u26-toast').forEach(x=>x.remove());const o=UXP.orig;UXP.orig=null;
+  if(o&&!UXP.commit){if(o.color!==settings.carColor){settings.carColor=o.color;persist();try{setPlayerPaint();}catch(e){}}if(o.car!==settings.car&&CARS[o.car])gameSelectCar(o.car);uxPickSync();gameMyCarSync();}UXP.commit=false;}}catch(e){__elog(e,'ux pick close');}return r;};}
+{const _s=gameCarsSync;gameCarsSync=function(){const r=_s.apply(this,arguments);try{uxPickSync();}catch(e){}return r;};}
+// 打開時：目前的車只要上緣露出（底部列上方還有一截）就不捲，免得季節／輪胎列被捲走；整張被底部列蓋住才捲到剛好看得到
+{const _rv=n3PickReveal;n3PickReveal=function(el,c){const bar=$('uxPickBar');if(!bar)return _rv(el,c);try{const hd=el.querySelector('.gm-bhead'),top=hd?hd.getBoundingClientRect().bottom:0,r=c.getBoundingClientRect(),bot=bar.getBoundingClientRect().top-8;
+ if(r.top>=top+4&&r.top<=bot-56)return;el.scrollTop+=(r.bottom>bot&&r.height<=bot-top-8?r.bottom-bot:r.top-top-8);}catch(e){}};}
+{const st=document.createElement('style');st.id='uxpick';st.textContent=
+ 'html.ux-pick-on .u26-toast{display:none}.u26-toast>span{flex:none;white-space:nowrap}.u26-toast>b{min-width:0}'+
+ /* 卡片：名稱 → 座位／驅動 → 說明（3 行，選中整段） */
+ '#gmCarPick .gm-car{position:relative;gap:3px!important;padding:8px 10px 10px!important;border-radius:12px;transition:border-color .15s,background-color .15s}'+
+ '#gmCarPick .gm-car b{font-size:16px;line-height:1.25}#gmCarPick .gm-car[aria-checked="true"] b::after{content:none}'+
+ '#gmCarPick .gm-cmeta{font-size:13px}#gmCarPick .gm-cnote{font-size:13px;line-height:1.45;-webkit-line-clamp:3}'+
+ '#gmCarPick .gm-car[aria-checked="true"]{border-color:var(--u-y);box-shadow:0 0 0 1px var(--u-y);background:#1b2a1f;background:linear-gradient(180deg,rgba(255,209,0,.12),rgba(255,209,0,.03)) ,#13202c}'+
+ '#gmCarPick .gm-car[aria-checked="true"] .gm-cnote{-webkit-line-clamp:unset;display:block;color:#dfe8ef}'+
+ '#gmCarPick .gm-car[aria-checked="true"]::after{content:"✓";position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:50%;background:var(--u-y);color:#0b131b;font:800 15px/24px var(--body);text-align:center}'+
+ '#gmCarPick .gm-car.ux-pop{animation:uxPop .22s ease-out}@keyframes uxPop{0%{transform:scale(.97)}100%{transform:none}}'+
+ /* 小圖疊色：遮罩＝車的輪廓，只染車身 */
+ '.ux-cw{position:relative;display:block;isolation:isolate;width:max-content;max-width:100%;margin:0 auto}.ux-cw>img{display:block}'+
+ '.ux-cw::after{content:"";position:absolute;inset:0;pointer-events:none;background:var(--ux-c,transparent);mix-blend-mode:var(--ux-bm,multiply);-webkit-mask:var(--ux-m) center/contain no-repeat;mask:var(--ux-m) center/contain no-repeat}'+
+ '#gmCarPick .gm-car .ux-cw .gm-cimg{margin:-2px auto 0}'+
+ /* 底部固定列 */
+ '#gmCarPick .ux-pbar{position:sticky;bottom:0;z-index:6;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"car go" "sw sw";align-items:center;gap:6px 10px;margin:4px -10px 0;padding:10px 4px calc(var(--u-sab) + 10px);background:var(--u-bar);box-shadow:0 0 0 100vmax var(--u-bar),0 -1px 0 100vmax var(--u-line2);clip-path:inset(-1px -100vmax 0)}'+
+ '#gmCarPick .ux-pb-car{grid-area:car;margin-left:6px;min-height:58px;display:flex;align-items:center;gap:10px;min-width:0}#gmCarPick .ux-pb-cw{flex:none;margin:0}#gmCarPick .ux-pb-img{display:block;width:76px;height:auto}'+
+ '#gmCarPick .ux-pb-t{display:grid;min-width:0}#gmCarPick .ux-pb-t b{font-size:16px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}#gmCarPick .ux-pb-t small{font-size:13.5px;color:var(--u-mut)}'+
+ '#gmCarPick .ux-pb-car.ux-pop{animation:uxPop .22s ease-out}'+
+ '#uxPickGo{grid-area:go;margin-right:6px;min-height:50px;padding:0 20px;font-size:17px;font-weight:800;white-space:nowrap;border-radius:12px}'+
+ '#gmCarPick .ux-pb-sw{grid-area:sw;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:0}'+
+ '#gmCarPick .ux-sw{display:flex;align-items:center;justify-content:center;min-height:44px;min-width:0;padding:0;background:transparent;border:0;border-radius:50%;cursor:pointer}'+
+ '#gmCarPick .ux-dot{width:30px;height:30px;border-radius:50%;box-shadow:inset 0 -5px 9px rgba(0,0,0,.28),inset 0 3px 5px rgba(255,255,255,.28),0 0 0 1px rgba(255,255,255,.25);transition:transform .12s}'+
+ '#gmCarPick .ux-sw[aria-checked="true"] .ux-dot{transform:scale(1.08);box-shadow:inset 0 -5px 9px rgba(0,0,0,.28),inset 0 3px 5px rgba(255,255,255,.28),0 0 0 3px var(--u-bar),0 0 0 5px var(--u-y)}'+
+ '#gmCarPick .ux-sw:focus-visible{outline:2px solid var(--u-y);outline-offset:-2px}'+
+ '@media (max-width:360px){#gmCarPick .ux-pb-img{width:60px}#uxPickGo{padding:0 14px;font-size:16px}}'+
+ /* 橫拿（N3 左右兩欄）：底部列單排 */
+ '@media (orientation:landscape) and (max-height:520px){#gmCarPick>.sheet>.ux-pbar{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"car sw go";padding-top:6px;padding-bottom:calc(var(--u-sab) + 6px)}'+
+  '#gmCarPick .n3-pside .u26-prow{display:flex!important;align-items:center;gap:8px}#gmCarPick .n3-pside .u26-prow .u26-rl{flex:none;width:2.6em!important}html[lang="en"] #gmCarPick .n3-pside .u26-prow .u26-rl{width:3.6em!important}#gmCarPick .n3-pside .u26-ptip{font-size:13px!important;padding:6px 10px!important}'+
+  '#gmCarPick .ux-pb-sw{grid-template-columns:repeat(8,44px)}#gmCarPick .ux-pb-img{width:60px}#uxPickGo{min-height:46px}}'+
+ '@media (orientation:landscape) and (max-height:520px) and (max-width:720px){#gmCarPick .ux-pb-cw{display:none}#gmCarPick .n3-pside .u26-onoff button{font-size:13px;white-space:nowrap;padding-left:2px;padding-right:2px}}'+
+ '@media (prefers-reduced-motion:reduce){#gmCarPick .ux-pop{animation:none!important}}';
+ document.head.appendChild(st);}
 /* ---------- 中文介面：拿掉裝飾英文 ---------- */
 function u26NoDeco(){if(I18N.on)return;document.querySelectorAll('.eyebrow,#menu header h1 .jp').forEach(e=>{const t=gameTxt(e);if(t&&!I18N_HAN.test(t)){e.classList.add('u26-deco');}});}
 /* ---------- 同步入口 ---------- */
