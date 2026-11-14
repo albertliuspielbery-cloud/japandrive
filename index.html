@@ -6757,7 +6757,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='26.0';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='26.1';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -10603,10 +10603,12 @@ function g24TrClear(t){t.g24otk=null;t.g24slow=0;t.g24v0=null;t.g24wait=0;t.g24h
 {const _s=spawnLead;spawnLead=function(t,c){g24TrClear(t);return _s.apply(this,arguments);};}
 {const _s=spawnOncoming;spawnOncoming=function(t,c){g24TrClear(t);return _s.apply(this,arguments);};}
 // 後車撞上玩家（不是玩家追撞前車）：原因與講評改成「被後車追撞」
-function g24RearHit(){const c=sim;if(c.hitX==null)return false;const lx=(c.hitX-c.x)*Math.sin(c.psi)+(c.hitZ-c.z)*Math.cos(c.psi);return lx<-0.3;}
+function g24HitDir(){const c=sim;if(c.hitX==null)return'front';const dx=c.hitX-c.x,dz=c.hitZ-c.z,lx=dx*Math.sin(c.psi)+dz*Math.cos(c.psi),ly=dx*Math.cos(c.psi)-dz*Math.sin(c.psi);if(Math.abs(ly)>0.45&&Math.abs(ly)>Math.abs(lx)*0.9)return'side';return lx<-0.3?'rear':'front';}
+function g24RearHit(){return g24HitDir()==='rear';}
+const G24_SIDE_LINES=['你和旁邊車道的車擦撞了：兩台車並排時距離太近。','超車時速度差不要太大，和旁邊的車保持橫向距離；對方煞車或偏移時，並排最危險。日本左側是行車道、右側是超車道：看後照鏡和盲點、打方向燈，超過去後在後照鏡看到對方整台車才切回。'];
 const G24_REAR_LINES=['你在車道上停下來（或急煞），後車煞不住撞上來了。','後車需要反應時間和距離才停得住，雪地、結冰路面更長。要停車：先看後照鏡、打方向燈、提早慢慢減速，停到路邊安全的地方；不要在車道中間急停。'];
-{const _pf=pendFail;pendFail=function(reason,lines){try{if(reason==='追撞前車'&&g24RearHit()){G24.rearN++;return _pf.call(this,'被後車追撞',G24_REAR_LINES.slice());}}catch(e){}return _pf.apply(this,arguments);};}
-{const _ea=endlessAccident;endlessAccident=function(why,towOnly){try{if(why==='追撞前車'&&g24RearHit()){G24.rearN++;why='被後車追撞';}if(sim.railBreak&&/護欄/.test(why||''))why='撞斷護欄';}catch(e){}return _ea.call(this,why,towOnly);};}
+{const _pf=pendFail;pendFail=function(reason,lines){try{if(reason==='追撞前車'){const d=g24HitDir();if(d==='rear'){G24.rearN++;return _pf.call(this,'被後車追撞',G24_REAR_LINES.slice());}if(d==='side')return _pf.call(this,'和旁邊的車擦撞',G24_SIDE_LINES.slice());}}catch(e){}return _pf.apply(this,arguments);};}
+{const _ea=endlessAccident;endlessAccident=function(why,towOnly){try{if(why==='追撞前車'){const d=g24HitDir();if(d==='rear'){G24.rearN++;why='被後車追撞';}else if(d==='side')why='和旁邊的車擦撞';}if(sim.railBreak&&/護欄/.test(why||''))why='撞斷護欄';}catch(e){}return _ea.call(this,why,towOnly);};}
 
 /* ---------- ② 對向車的反應：只有玩家真的侵入牠的車道（重疊 > 0.3 m）而且 TTC 短才反應 ----------
    TTC 門檻 = 反應 1.2 秒＋煞停時間＋0.6 秒，至少 2.5 秒、最多 5 秒（乾燥約 2.6 秒；雪地需要更早）。重疊 0～0.3 m：不按喇叭、不閃燈，只是往自己左邊平順讓一點。
@@ -11089,7 +11091,7 @@ const G24TX={run:new Set()};
 {const _ct=canvasTex;canvasTex=function(w,h,draw){const t=_ct(w,h,draw);try{if(state!=='menu'&&!(typeof PERF!=='undefined'&&PERF.texBuild))G24TX.run.add(t);}catch(e){}return t;};}
 {const _dw=disposeWorld;disposeWorld=function(){const r=_dw.apply(this,arguments);try{for(const t of G24TX.run)if(!(typeof perfCachedTex==='function'&&perfCachedTex(t)))t.dispose();G24TX.run.clear();}catch(e){}return r;};}
 /* ---------- 測試掛勾 ---------- */
-{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{window.__dojo.g24={G24,G24R,G24A,G24_SND,G24_CARSND,PADX,ICE,PAD_RING,g24Prof,g24FolList,g22PlayerP:()=>g22PlayerP(),
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{window.__dojo.g24={G24,G24R,G24A,G24_SND,G24_CARSND,PADX,ICE,PAD_RING,g24Prof,g24FolList,g24HitDir,g24Sim:()=>sim,g22PlayerP:()=>g22PlayerP(),
   placeSim:(s,d,u,dpsi)=>placeSim(s,d,dpsi||0,u||0),surfAt:(s,d)=>surfAt(s,d),wallAt:(s,d)=>{const r=wallAt(s,d);return r?{kind:WA.kind,p:WA.p,sgn:WA.sgn}:null;},g22Mu:s=>g22Mu(s),
   st:()=>L&&L._st,lv:()=>L,TR,G22,G19,VIS3,VEH:()=>VEH,setCar:k=>{settings.car=k;ensurePlayerCar();resetSim();},padIceSurf:(s,d)=>padIceSurf(s,d),PADC,PADAV,FXA,audio,
   padTex:()=>PAD_TEX&&{W:PAD_TEX.W,H:PAD_TEX.H},crashReason:c=>crashReason(c||sim),
@@ -14514,7 +14516,7 @@ const I18N_EN=Object.assign({
 "路線回顧":"Route review",
 "和教練差不多":"Close to the coach",
 "偏快":"A bit fast",
-"被後車追撞":"Rear-ended by the car behind",
+"被後車追撞":"Rear-ended by the car behind","和旁邊的車擦撞":"Sideswiped the car next to you","你和旁邊車道的車擦撞了：兩台車並排時距離太近。":"You sideswiped a car in the next lane: the two cars were too close side by side.","超車時速度差不要太大，和旁邊的車保持橫向距離；對方煞車或偏移時，並排最危險。日本左側是行車道、右側是超車道：看後照鏡和盲點、打方向燈，超過去後在後照鏡看到對方整台車才切回。":"When passing, keep the speed difference small and leave side clearance; running alongside is most dangerous if the other car brakes or drifts. In Japan the left lane is for driving and the right lane is for passing: check mirrors and blind spot, signal, and move back only when you can see the whole car in your mirror.",
 "撞斷護欄":"Broke through the guardrail",
 "對向車閃避！馬上回到左側車道":"Oncoming car swerving! Get back in the left lane now",
 "撞斷護欄衝出去":"Broke through the guardrail and went off the road",
