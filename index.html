@@ -6757,7 +6757,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='26.1';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='27.0';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -7183,7 +7183,7 @@ function gameCertMake(name){const out=$('gmCertOut');out.innerHTML='';const F=gF
 {const st=document.createElement('style');st.textContent='@media (max-width:430px){.gm-tab{font-size:13px;letter-spacing:-.3px}}';document.head.appendChild(st);}
 
 /* ===== [GAME] v18 App 模式（Capacitor／WKWebView）：原生震動、證書分享、安全區、啟動畫面、外部連結、存檔備份 ===== */
-const GAPP=!!window.__APP,APP_VERSION='1.2.0';
+const GAPP=!!window.__APP,APP_VERSION='1.2.1';
 const gCap=()=>window.Capacitor||null;
 const gPlug=n=>{const cap=gCap();try{return cap&&((cap.Plugins&&cap.Plugins[n])||(cap.registerPlugin&&cap.registerPlugin(n)))||null;}catch(e){return null;}};
 function gAppErr(e,where){try{__elog(e,where);}catch(_){}}
@@ -20004,6 +20004,85 @@ function n4Frame(){const now=performance.now(),dt=Math.min(.1,(now-(N4.lastT||no
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{n4Frame();}catch(e){if(N4.err++<3){console.error('[1.2-N4]',e);if(typeof __elog==='function')__elog(e,'n4 frame');}}return r;};}
 Object.assign(window.__dojo,{N4,n4DeerGeo,n4HumanGeo,n4Bus,n4Truck});
 /* ===== [1.2-N4] end ===== */
+/* ===== [1.2.1-DIFF] 難度：新手／標準／真實（settings.diff，預設 std） =====
+   真實＝原本的行為，一律直接呼叫原本的函式。標準＝物理不變，只加「太快」提醒與偶爾的煞車距離提示。
+   新手（只在玩家自己開、非示範）：觸控／搖桿踏板漸進（輕踩也有中等力道、不再全有全無）、方向盤限速並隨車速減量、
+   雪地與冰面抓地力 ×1.25（乾燥／濕路不變；只作用在 physStep 裡）、太快時時速閃紅＋提示音、
+   前方有彎道／停止點等（教練建議速度低於速限）且遠超建議速度時輕踩煞車（最多 0.35，降到建議 +15 km/h 就放開，不會停車）。
+   成績、評等、關卡內容不變；結果頁與重播摘要標示難度。每幀不配置物件（輸入重用 DIFF.o）。 */
+const DIFF={g:false,run:false,bT:0,tT:0,st:0,acc:0,ref:99,base:99,over:false,assist:0,lastWarn:-1e9,lastHint:-1e9,lastAst:-1e9,hints:0,warnN:0,fl:false,err:0,
+ o:{thr:0,brk:0,steer:0,analog:true,steerAnalog:true},MU:1.25};
+if(!['easy','std','real'].includes(settings.diff))settings.diff='std';
+const DIFF_OPTS=[['easy','新手'],['std','標準'],['real','真實']],DIFF_NAME={easy:'新手',std:'標準',real:'真實'};
+function diffLog(e,w){if(DIFF.err++<3){try{__elog(e,'diff '+w);}catch(_){}}}
+function diffActive(){return state==='run'&&!guide.demo&&!guide.quiet&&!tut&&!!L&&!L.pad&&!L.quiz;}
+function diffReset(){DIFF.bT=DIFF.tT=DIFF.st=DIFF.acc=0;DIFF.over=false;DIFF.assist=0;DIFF.lastWarn=DIFF.lastHint=DIFF.lastAst=-1e9;DIFF.hints=DIFF.warnN=0;diffFlash(false);}
+function diffFlash(on){if(DIFF.fl===on)return;DIFF.fl=on;const e=$('hSpd');if(e)e.classList.toggle('diff-fl',on);}
+function diffChime(){try{if(!audio.ctx||!audio.on||!audio.master)return;const a=audio.ctx,t=a.currentTime,v=0.09*(settings.volSfx!=null?+settings.volSfx:1);if(!(v>0))return;
+ const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.setValueAtTime(880,t);o.frequency.setValueAtTime(1320,t+0.12);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+0.01);g.gain.setValueAtTime(v,t+0.2);g.gain.linearRampToValueAtTime(0,t+0.28);o.connect(g);g.connect(audio.master);o.start(t);o.stop(t+0.3);}catch(e){diffLog(e,'chime');}}
+// 停車距離（真實路面 μ，不含新手加成）：v²／(2·0.75μg)，四捨五入到 5 m
+function diffStopM(kmh,mu){const v=kmh/KMH;return Math.max(5,Math.round(v*v/(2*0.75*Math.max(0.05,mu)*G)/5)*5);}
+function diffSurfTpl(k){return k==='snow'||k==='fresh'?'雪地時速{0} 約 {1} m 停住':k==='wet'?'濕路時速{0} 約 {1} m 停住':k==='dry'?'乾路時速{0} 約 {1} m 停住':'冰面時速{0} 約 {1} m 停住';}   // 觸控時教練提示只顯示 18 字
+// 每 0.25 秒：教練建議速度（與行車軌跡同一套 g23Vref）
+function diffTick(dt){const d=settings.diff;if(d==='real'||!diffActive()){if(DIFF.over){DIFF.over=false;DIFF.assist=0;}diffFlash(false);return;}
+ DIFF.acc+=dt;if(DIFF.acc>=0.25){DIFF.acc=0;const c=sim,kmh=c.speed*KMH;
+  DIFF.ref=g23Vref(c.s)*KMH;DIFF.base=(GRU&&GRU.limit?GRU.limit:L.endless?(L._sum23?50:45):60);
+  DIFF.over=kmh>DIFF.ref+8&&kmh>20&&c.gear!=='R';
+  DIFF.assist=d==='easy'&&kmh>DIFF.ref+15&&kmh>25&&DIFF.ref<DIFF.base-5&&c.gear!=='R'?Math.min(0.35,Math.max(0.12,(kmh-DIFF.ref-15)/30)):0;
+  const now=stats.t;
+  if(DIFF.over&&now-DIFF.lastWarn>3){DIFF.lastWarn=now;const k=c.keyF;
+   const r=Math.round(kmh/10)*10,sm=SURF[k]?diffStopM(r,muOf(k)):0;DIFF.warnN++;
+   if(DIFF.warnN>=2&&DIFF.hints<3&&now-DIFF.lastHint>45&&sm>0&&sm<1000){DIFF.lastHint=now;DIFF.hints++;coach(i18nT(diffSurfTpl(k),{0:r,1:sm}),'warn',2.6,3);}
+   else coach(i18nT('太快！建議 {0} km/h 以下',{0:Math.max(5,Math.round(DIFF.ref/5)*5)}),'warn',1.6,3);
+   if(d==='easy')diffChime();}
+  if(DIFF.assist>0&&now-DIFF.lastAst>8){DIFF.lastAst=now;coach('新手輔助：前面要減速，幫你輕踩煞車','info',1.6,2);}}
+ diffFlash(settings.diff==='easy'&&DIFF.over&&Math.floor(performance.now()/180)%2===0);}
+// 新手：輸入整形（只有觸控／搖桿的類比輸入做漸進；煞車輔助所有輸入都有）
+function diffEasyInput(dt,inp){const o=DIFF.o,c=sim,kmh=Math.abs(c.u)*KMH;let thr=inp.thr,brk=inp.brk,steer=inp.steer;
+ if(inp.analog){
+  if(brk>0.02){DIFF.bT+=dt;brk=Math.min(Math.max(0.45,Math.pow(brk,0.7)),0.7+0.3*clamp(DIFF.bT/0.3,0,1));}else{DIFF.bT=0;brk=0;}
+  if(thr>0.02){DIFF.tT+=dt;thr=Math.min(thr,0.3+0.7*clamp(DIFF.tT/1.0,0,1));}else{DIFF.tT=0;thr=0;}}
+ if(inp.steerAnalog){const tgt=steer*lerp(1,0.6,clamp((kmh-25)/55,0,1)),out=Math.abs(tgt)>Math.abs(DIFF.st)&&Math.sign(tgt)===Math.sign(DIFF.st||tgt);
+  const rate=(out?2.2:4)*dt;DIFF.st+=clamp(tgt-DIFF.st,-rate,rate);steer=DIFF.st;}else DIFF.st=c.steer;
+ if(DIFF.assist>0&&brk<DIFF.assist){brk=DIFF.assist;thr=0;}
+ o.thr=thr;o.brk=brk;o.steer=steer;o.analog=inp.analog;o.steerAnalog=inp.steerAnalog;return o;}
+{const _mu=muOf;muOf=function(k){const m=_mu(k);return DIFF.g&&k!=='dry'&&k!=='wet'?m*DIFF.MU:m;};}
+{const _ps=physStep;physStep=function(dt,inp){if(!DIFF.run)return _ps(dt,inp);DIFF.g=true;try{return _ps(dt,inp);}finally{DIFF.g=false;}};}
+{const _rf=runFrame;runFrame=function(dt,inp){
+  try{diffTick(dt);}catch(e){diffLog(e,'tick');}
+  if(settings.diff!=='easy'||!inp||!diffActive())return _rf.apply(this,arguments);
+  let o=inp;try{o=diffEasyInput(dt,inp);}catch(e){diffLog(e,'input');o=inp;}
+  DIFF.run=true;try{return _rf.call(this,dt,o);}finally{DIFF.run=false;}};
+ if(window.__dojo&&window.__dojo.runFrame===_rf)window.__dojo.runFrame=runFrame;}
+{const _sr=startRun;startRun=function(){try{diffReset();}catch(e){}return _sr.apply(this,arguments);};}
+// 結果頁＋重播摘要：標示難度（成績照算）
+{const _fi=finish;finish=function(res){const demo=guide.demo;const r=_fi.apply(this,arguments);
+  try{if(!demo&&res){const d=settings.diff,tag='難度：'+DIFF_NAME[d];res.diff=d;if(G23T.result)G23T.result.diff=d;
+   let e=$('diffRs');if(!e){e=document.createElement('div');e.id='diffRs';e.className='diff-rs';const t=$('rsTitle');if(t&&t.parentNode)t.parentNode.insertBefore(e,t.nextSibling);}
+   e.className='diff-rs diff-'+d;e.textContent=tag;e.hidden=false;
+   const u=document.querySelector('#result .u22-ttl');if(u&&u.textContent&&u.textContent.indexOf('難度')<0)u.textContent+=' · '+tag;}
+   else{const e=$('diffRs');if(e)e.hidden=true;}diffFlash(false);}catch(e){diffLog(e,'result');}return r;};}
+// 設定頁：操作 → 難度（第一列）
+function diffUiRow(){const d=gameSegRow('難度','diff',DIFF_OPTS,null,()=>{try{diffReset();}catch(e){}});d.id='diffRow';
+ for(const t of['新手：踏板和方向盤比較柔和，雪地、冰面多一點抓地力；太快會閃燈、響提示音，必要時輕踩煞車。','標準：原本的車子反應，太快時提醒，偶爾提示煞車距離。','真實：原本的車子反應，不加額外提醒。']){const p=document.createElement('p');p.className='fine';p.textContent=t;d.appendChild(p);}return d;}
+{const _e=gameSettingsEl;gameSettingsEl=function(){const el=_e.apply(this,arguments);
+  try{const s=el&&el.querySelector('#gmSec_ctrl');if(s&&!s.querySelector('#diffRow')){const r=diffUiRow(),h=s.querySelector('h2');if(h&&h.nextSibling)s.insertBefore(r,h.nextSibling);else s.appendChild(r);}
+   const r=el&&el.querySelector('#diffRow');if(r&&r._sync)r._sync();}catch(e){diffLog(e,'ui');}return el;};}
+{const st=document.createElement('style');st.textContent='#hSpd.diff-fl{color:#ff4d3d!important;text-shadow:0 0 10px rgba(255,60,40,.85)}'+
+ '#diffRow .fine{margin:2px 0 0}.diff-rs{display:inline-block;margin-top:4px;padding:1px 8px;border-radius:999px;font:700 12px/1.6 var(--body,sans-serif);background:rgba(127,127,127,.18);color:inherit}.diff-rs.diff-easy{background:rgba(60,170,90,.22)}';document.head.appendChild(st);}
+Object.assign(I18N_EN,{'難度':'Difficulty','新手':'Beginner','真實':'Realistic',
+ '新手：踏板和方向盤比較柔和，雪地、冰面多一點抓地力；太快會閃燈、響提示音，必要時輕踩煞車。':'Beginner: softer pedals and steering, a little more grip on snow and ice; flashes and chimes when you are too fast, and brakes gently if needed.',
+ '標準：原本的車子反應，太快時提醒，偶爾提示煞車距離。':'Standard: normal car response, with a too-fast warning and an occasional stopping-distance tip.',
+ '真實：原本的車子反應，不加額外提醒。':'Realistic: normal car response, no extra warnings.',
+ '太快！建議 {0} km/h 以下':'Too fast! Keep under {0} km/h',
+ '雪地時速{0} 約 {1} m 停住':'Snow, {0} km/h: about {1} m to stop','冰面時速{0} 約 {1} m 停住':'Ice, {0} km/h: about {1} m to stop',
+ '濕路時速{0} 約 {1} m 停住':'Wet road, {0} km/h: about {1} m to stop','乾路時速{0} 約 {1} m 停住':'Dry road, {0} km/h: about {1} m to stop',
+ '新手輔助：前面要減速，幫你輕踩煞車':'Beginner assist: slowing for what is ahead, braking gently for you',
+ '難度：新手':'Difficulty: Beginner','難度：標準':'Difficulty: Standard','難度：真實':'Difficulty: Realistic'});
+try{Object.assign(window.__dojo||{},{DIFF,diffStopM});}catch(e){}
+/* ===== [1.2.1-DIFF] end ===== */
+
 
 })();
 </script>

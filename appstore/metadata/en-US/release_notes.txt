@@ -1,4 +1,7 @@
-What's new in 1.2
+What's new in 1.2.1
+
+DIFFICULTY OPTION
+- New in Settings > Controls: Difficulty - Beginner, Standard, or Realistic. Beginner softens the pedals and steering, adds a little grip on snow, and warns you and gently helps brake when you're too fast
 
 IN-CAR NAVIGATION
 - The center-screen navigation follows your route, with early prompts for turns, exits, and ramps

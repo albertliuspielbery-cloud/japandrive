@@ -133,6 +133,11 @@ python3 tools/hq/compose.py                                         # compare_*.
 - 版本：GAME_VERSION 26.0、APP_VERSION／MARKETING_VERSION 1.2.0；t30、t31、t35、vmisc 寫死的版本已改。
 - `tclose` 的購買頁只檢查「購買」鈕存在（1.1 表格優先，要捲動才看得到；捲到後可見可點由 `tbuy` 檢查）。`t30` r1-E1 改成「湯布院 IC」≥5 次（N1 導航地名表多了幾處）。
 
+## 1.2.1 難度（`tools/diff/`，[1.2.1-DIFF]）
+- `settings.diff`＝`easy`（新手）／`std`（標準，預設）／`real`（真實）。設定 → 操作 第一列。標準、真實的物理與 1.2 完全相同；新手只在玩家自己開（非示範）時改輸入與雪冰抓地力（×1.25）。
+- `diff/check.js`：雪地 80 km/h 煞車距離（新手 vs 標準）、標準／真實與 main 的行駛軌跡逐位相同、設定頁中英、標準「太快」截圖（輸出 `tools/work/diff/`）。要先產生 main 基準頁，見檔頭註解。
+- 版本：GAME_VERSION 27.0、APP_VERSION／MARKETING_VERSION 1.2.1；t30、t31、t35、vmisc 寫死的版本已改。
+
 ## 1.2 高畫質動態模型（`tools/n4/`，[1.2-N4]）
 - `probe.js`：各關卡實際出現的動態／路邊模型盤點（鹿、行人、車輛）。
 - `func.js`：標準／高畫質／極高下 ABS 鹿關判定一致（撞擊幀、位置、煞車結果完全相同）、HQ 行人／鹿／車模型有建出來、沒有頁面錯誤。
