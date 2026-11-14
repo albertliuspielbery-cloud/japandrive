@@ -3,6 +3,10 @@ What's new in 1.2.1
 DIFFICULTY OPTION
 - New in Settings > Controls: Difficulty - Beginner, Standard, or Realistic. Beginner softens the pedals and steering, adds a little grip on snow, and warns you and gently helps brake when you're too fast
 
+NEW LOOK
+- Car picker: tap a car to choose it; colors and "Drive this car" stay at the bottom
+- New title on the home screen, plus a cleaner home screen, results screen, and level list
+
 IN-CAR NAVIGATION
 - The center-screen navigation follows your route, with early prompts for turns, exits, and ramps
 - In portrait, a head-up display shows directions in front of you
@@ -13,7 +17,7 @@ MORE REALISTIC CRASHES
 - High or Ultra: debris, sparks, and an airbag in the cockpit view
 
 MORE DETAILED ROAD LIFE (High or Ultra)
-- Deer turn to look at your car, and their eyes shine at night
+- More realistic deer that turn to look at your car, and their eyes shine at night
 - Pedestrians of all ages, dressed for the season, with umbrellas in the rain
 - Redesigned buses, trucks, kei trucks, taxi roof signs, and ambulance light bars (fictional plates, no brands)
 
@@ -29,3 +33,5 @@ FIXES
 - A white line in roof snow
 - Trees blocking the villas in Karuizawa
 - Water drops on the windshield at night
+- Side-by-side scrapes are no longer counted as being rear-ended
+- Double-tap and pinch no longer zoom the screen
