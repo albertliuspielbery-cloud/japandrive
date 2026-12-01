@@ -144,3 +144,10 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `func.js`：標準／高畫質／極高下 ABS 鹿關判定一致（撞擊幀、位置、煞車結果完全相同）、HQ 行人／鹿／車模型有建出來、沒有頁面錯誤。
 - `shots.js <tag> <on|ultra|off> [場景]`：鹿／行人／各車種特寫與車流全景（`APP_HTML` 指到 main 打包可拍改前）；`compose.py` 合成前後對照 `tools/work/N4/compare_*.png`。
 - `batch1.sh`～`batch3.sh`：依序排隊跑（每次拿鎖 ≤15 分鐘）；效能用 `tools/hq2/perf_all.js` 與 `perf_cmp.py`。
+
+## 1.3 街景小物件與路面細節（`tools/street/`，[1.3-STREET]）
+- 只在高畫質（hqLevel≥1）建：電線桿＋電線（輕井澤、札幌等原本沒有的路線）、カーブミラー、矢羽根（北海道雪地練習關、市區大雪）、郵筒、公車站牌（旁邊偶爾一組販賣機）、護欄反光標（高速公路中央護欄、橋）；路面貼花（人孔蓋、手孔、修補、裂縫填封、停止線／斑馬線輪跡磨損、雪路車轍、雨天水漬）；夜間販賣機／便利商店地面光暈。
+- 全部併成每 150 m 一塊網格（視錐＋前 260 m／後 70 m 視窗），貼花、光暈各 1 個網格（drawRange 視窗）。內部狀態 `ST`（`ST.stats`、`ST.dbg`＝每個物件 [種類,s,d]、`ST.boxes`＝碰撞盒）。
+- `probe.js [hq] [關卡]`：各關原本已有的路邊物件盤點＋`ST.stats` → `work/street_probe_<hq>.json`。
+- `shots.js <tag> <hq> <out> [pos.json]`：改前／改後截圖（城市、鄉間、雪地、夜間、雨天）；改後先拍存位置，改前 `APP_HTML=<main 打包>` 用同一個 pos 檔。`compose.py <shots> <out>`：對照圖＋效能表（讀 `work/hq2_shots/perf/main_*.json`、`new_*.json`）。
+- 測試 `suites/tstreet.js`（App 打包）：每關高畫質有建、標準畫質沒有、draw call 差 ≤8、60 m 內可撞物件都畫得出來且位置相同、撞得到、中途切標準畫質後碰撞一起拿掉。
