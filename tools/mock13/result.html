@@ -1,0 +1,100 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>結果頁設計稿</title><link rel="stylesheet" href="mock.css">
+<style>
+/* [1.3-UIMOCK] 結果頁：只強調「這次最重要的一個問題」，點一下直接跳到重播那一刻；其他資訊收起來
+   ?plan=A（重點卡）｜B（重播當主角） &o=p|l &v=1|2（2＝三種玩家審查後的修正版） &state=x|open|a */
+body.p{--sat:47px;--sab:34px}body.l{--sat:0px;--sab:21px;--sal:47px;--sar:47px}
+.wrap{position:absolute;left:0;right:0;top:calc(var(--sat) + 50px);bottom:calc(var(--sab) + 64px);overflow:hidden;padding:12px 16px 0}
+body.l .wrap{left:var(--sal);right:var(--sar);top:50px;padding:8px 10px 0}
+body.l .rtop{padding:0 calc(var(--sar) + 8px) 0 calc(var(--sal) + 10px);height:50px}
+body.l .bar{padding:8px calc(var(--sar) + 8px) calc(var(--sab) + 4px) calc(var(--sal) + 8px);grid-template-columns:1.4fr 1fr 1fr}
+body.l .bar .btn{min-height:44px}
+.hd{display:flex;align-items:center;gap:12px}
+.hd .grade{width:54px;height:54px;font-size:17px}
+.hd h1{margin:0;font-size:23px;line-height:1.2}
+.hd .m{font-size:13px;color:var(--u-mut);margin-top:3px}
+.key{margin-top:12px;padding:12px;border-radius:16px;background:linear-gradient(180deg,rgba(255,91,79,.16),rgba(255,91,79,.06));border:1.5px solid rgba(255,91,79,.55)}
+.key .eyebrow{color:#ffb4ac;display:flex;align-items:center;gap:6px}
+.key .eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--danger)}
+.thumb{position:relative;margin-top:10px;border-radius:12px;overflow:hidden;aspect-ratio:16/7.4;background:#000 center/cover no-repeat;border:1px solid rgba(255,255,255,.18)}
+.thumb .pl{position:absolute;left:84%;top:50%;width:68px;height:68px;margin:-34px 0 0 -34px;border-radius:50%;background:rgba(11,19,27,.72);border:2px solid #fff;display:grid;place-items:center}
+.thumb .pl::before{content:"";margin-left:6px;border-left:22px solid #fff;border-top:14px solid transparent;border-bottom:14px solid transparent}
+.thumb .tc{position:absolute;left:8px;bottom:8px;padding:4px 9px;border-radius:999px;background:rgba(11,19,27,.82);font-size:12.5px;font-weight:800}
+.thumb .ring{position:absolute;transform:translate(-50%,-50%);width:84px;height:84px;border-radius:50%;border:3px solid var(--danger);box-shadow:0 0 0 3px rgba(0,0,0,.35),0 0 18px rgba(255,91,79,.8)}
+.key h2{margin:12px 0 4px;font-size:21px;line-height:1.3}
+.key p{margin:0;font-size:15px;line-height:1.55;color:#e3eaf0}
+.key p b{color:#fff}
+.key .go{margin-top:12px;width:100%;min-height:54px;font-size:17px;gap:10px;background:var(--danger);border-color:var(--danger);color:#fff}
+.key .go::before{content:"";border-left:13px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent}
+.key .sub{margin-top:8px;display:flex;gap:8px}
+.key .sub .btn{flex:1;min-height:46px;font-size:14.5px;background:rgba(11,19,27,.4)}.key .sub .btn.go{background:var(--danger)}
+.more{margin-top:12px;display:flex;align-items:center;gap:10px;min-height:54px;padding:0 14px;border-radius:14px;background:var(--u-card);border:1px solid var(--u-line)}
+.more .t{font-weight:800;font-size:15.5px}.more .s{font-size:12.5px;color:var(--u-mut);margin-top:2px}
+.more .chev{margin-left:auto;font-size:15px;color:var(--u-mut);font-weight:800;white-space:nowrap}
+.morelist{margin-top:8px;border-radius:14px;background:var(--u-card);border:1px solid var(--u-line);overflow:hidden}
+.morelist .row{min-height:52px}
+/* Plan B：重播畫面當主角 */
+.hero{position:absolute;left:0;right:0;top:0;height:calc(var(--sat) + 330px);background:#000 center/cover no-repeat}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,19,27,.55) 0,rgba(11,19,27,0) 30%,rgba(11,19,27,0) 62%,rgba(11,19,27,.95) 100%)}
+.hero .pl{position:absolute;left:50%;top:52%;transform:translate(-50%,-50%);z-index:2;display:flex;align-items:center;gap:10px;padding:12px 20px 12px 16px;border-radius:999px;background:rgba(11,19,27,.78);border:2px solid #fff;font-weight:800;font-size:16px}
+.hero .pl::before{content:"";border-left:18px solid #fff;border-top:11px solid transparent;border-bottom:11px solid transparent}
+.tl{position:absolute;left:16px;right:16px;bottom:12px;z-index:2}
+.tl .trk{position:relative;height:8px;border-radius:4px;background:rgba(255,255,255,.22)}
+.tl .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:rgba(255,255,255,.55)}
+.tl .mk{position:absolute;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;display:grid;place-items:center;font:800 12px/1 var(--body);color:#fff;border:2px solid #0b131b}
+.tl .lb{display:flex;justify-content:space-between;font-size:12px;color:#dfe7ee;margin-top:8px;font-weight:700}
+.bwrap{position:absolute;left:0;right:0;top:calc(var(--sat) + 318px);bottom:calc(var(--sab) + 64px);padding:0 16px;overflow:hidden;z-index:3}
+.chip{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:var(--danger);color:#fff;font-weight:800;font-size:14px}
+.bwrap h2{margin:10px 0 6px;font-size:22px;line-height:1.3}
+.bwrap p{margin:0;font-size:15px;line-height:1.55;color:#e3eaf0}
+.todo{margin-top:12px;padding:10px 12px;border-left:4px solid var(--u-y);background:rgba(255,209,0,.08);border-radius:0 10px 10px 0;font-size:15px;line-height:1.5}
+.todo b{color:var(--u-y)}
+/* 橫拿 */
+body.l .grid{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:12px;height:100%}
+body.l .key{margin:0;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:12px;padding:10px;align-items:start}
+body.l .key .thumb{margin:0;aspect-ratio:auto;height:100%}
+body.l .hd .grade{width:38px;height:38px;font-size:13.5px}body.l .hd .m{display:none}
+body.l .hd h1{font-size:19px}
+body.l .key h2{font-size:18px;margin:8px 0 3px}
+body.l .key p{font-size:13.5px;line-height:1.45}
+body.l .key .go{min-height:46px;font-size:15.5px;margin-top:8px}
+body.l .key .sub .btn{min-height:42px;font-size:13.5px}
+.v2tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:6px;background:rgba(255,209,0,.18);color:var(--u-y);font-size:12px;font-weight:800;vertical-align:2px}
+.why2{display:flex;gap:8px;margin-top:8px}
+.why2 span{flex:1;padding:8px 6px;border-radius:10px;background:rgba(11,19,27,.45);text-align:center;font-size:12.5px;color:var(--u-mut);line-height:1.3}
+.why2 span b{display:block;font:700 22px/1.1 var(--num);color:#fff}
+.why2 span b.bad{color:#ff8a80}
+</style></head><body>
+<script>
+const Q=new URLSearchParams(location.search),PLAN=Q.get('plan')||'A',O=Q.get('o')||'p',V=+(Q.get('v')||1),ST=Q.get('state')||'x';
+document.body.className=O;
+const IMG='img/'+O+'_replay_frame.jpg',BG='img/'+O+'_menubg.jpg';
+const H=[];const w=s=>H.push(s);
+w('<div class="scr"><div class="bgimg" style="background-image:url('+BG+')"></div><div class="dim"></div>');
+w('<div class="rtop"><span class="lt">雪地 2 · 煞車 · ABS 緊急煞車 · 難度：標準</span><span class="cap">關閉</span></div>');
+// 失誤一句話（v2：先講「發生什麼」，數字放大，給新手和手不方便的人都能一眼看懂）
+const head=V>=2?'鹿出現後 <span class="num" style="font-size:1.15em">1.6</span> 秒才踩煞車':'鹿衝出來後 1.6 秒才踩煞車';
+const why=V>=2?'':'<p>反應慢 1 秒，車子就多跑 <b>14 公尺</b>。看到就一腳踩到底、不要放。</p>';
+const why2=V>=2?'<div class="why2"><span><b class="bad">1.6 秒</b>你的反應</span><span><b>1 秒內</b>拿 A 要</span><span><b class="bad">22 m</b>反應時跑掉</span></div><p style="margin-top:8px">下次：<b>看到就一腳踩到底，一直踩住。</b></p>':'';
+const moreS=V>=2?'數據・路線回顧・教練講評・整段重播':'數據、路線回顧、教練講評、整段重播';
+const moreRows=[['成績數據','時速 19 km/h・時間 13.4 秒'],['路線回顧','2 個失誤標記：撞擊、煞車太晚'],['教練講評','3 點'],['看整段重播','13 秒']];
+if(PLAN==='A'){
+ const thumb='<div class="thumb" style="background-image:url('+IMG+');background-position:center '+(O==='p'?'20%':'center')+'"><span class="ring" style="'+(O==='p'?'left:48%;top:42%':'left:47%;top:42%')+'"></span><span class="pl"></span><span class="tc">'+(V>=2?'▶ 從撞到前 2 秒播放・慢動作':'撞到前 2 秒')+'</span></div>';
+ const keyBody='<h2>'+head+'</h2>'+why+why2+'<button class="btn go">'+(V>=2?'看那一刻（重播）':'看那一刻的重播')+'</button><div class="sub"><button class="btn">從失誤前 5 秒重練</button>'+(V>=2?'<button class="btn">看教練怎麼做</button>':'')+'</div>';
+ const hd='<div class="hd"><div class="grade">未過</div><div><h1>撞到鹿了</h1><div class="m">雪地必練 0/4・挑戰 1 次</div></div></div>';
+ const more=ST==='open'?'<div class="more"><div><div class="t">其他資訊</div></div><span class="chev">收起 ▴</span></div><div class="morelist">'+moreRows.map(r=>'<div class="row"><div><div class="t">'+r[0]+'</div><div class="s">'+r[1]+'</div></div><span class="chev">›</span></div>').join('')+'</div>'
+  :'<div class="more"><div><div class="t">其他資訊</div><div class="s">'+moreS+'</div></div><span class="chev">展開 ▾</span></div>';
+ if(O==='p'){w('<div class="wrap" style="'+(ST==='open'?'top:calc(var(--sat) + 50px - 380px)':'')+'">'+hd+'<div class="key"><div class="eyebrow">這次最重要的一個問題</div>'+thumb+keyBody+'</div>'+more+'</div>');}
+ else{w('<div class="wrap"><div class="grid"><div style="display:flex;flex-direction:column;gap:8px">'+thumb.replace('class="thumb"','class="thumb" style="margin:0;height:auto;aspect-ratio:16/8.3;border:1.5px solid rgba(255,91,79,.7);background-image:url('+IMG+')"')+'<div class="more" style="margin:0;min-height:44px"><div class="t">其他資訊</div><span class="chev">展開 ▾</span></div></div><div style="display:flex;flex-direction:column;min-height:0">'+hd+'<div class="key" style="display:block;margin-top:8px;padding:10px 12px"><div class="eyebrow">這次最重要的一個問題</div><h2>'+head+'</h2><p>'+(V>=2?'你 <b>1.6 秒</b>，拿 A 要 1 秒內。<br>下次：<b>看到就一腳踩到底。</b>':'反應慢 1 秒，車子就多跑 <b>14 公尺</b>。')+'</p><div class="sub" style="margin-top:8px"><button class="btn go" style="margin:0;flex:1.3;min-height:44px;font-size:15px">看那一刻</button><button class="btn" style="min-height:44px">從失誤前重練</button></div></div>'+'</div></div></div>');}
+}else{
+ if(O==='p'){
+  w('<div class="hero" style="background-image:url('+IMG+')"><span class="pl">從撞到前 2 秒看</span><div class="tl"><div class="trk"><i style="width:62%"></i><span class="mk" style="left:58%;background:#ffb020">1</span><span class="mk" style="left:96%;background:var(--danger)">✕</span></div><div class="lb"><span>0:00</span><span>整段重播</span><span>0:13</span></div></div></div>');
+  w('<div class="bwrap"><span class="chip">未過・撞到鹿了</span><h2>'+head+'</h2><p>反應慢 1 秒，車子就多跑 14 公尺。</p><div class="todo"><b>下次這樣做：</b>看到就一腳踩到底、一直踩住，ABS 會震不要放。</div><div class="more"><div><div class="t">看完整成績與講評</div><div class="s">'+moreS+'</div></div><span class="chev">展開 ▾</span></div></div>');
+ }else{
+  w('<div class="hero" style="height:auto;top:50px;bottom:calc(var(--sab) + 60px);left:var(--sal);right:50%;border-radius:0 14px 14px 0;background-image:url('+IMG+')"><span class="pl">從撞到前 2 秒看</span><div class="tl"><div class="trk"><i style="width:62%"></i><span class="mk" style="left:58%;background:#ffb020">1</span><span class="mk" style="left:96%;background:var(--danger)">✕</span></div></div></div>');
+  w('<div class="bwrap" style="top:58px;left:50%;right:var(--sar);bottom:calc(var(--sab) + 60px)"><span class="chip">未過・撞到鹿了</span><h2 style="font-size:19px">'+head+'</h2><p style="font-size:14px">反應慢 1 秒，車子就多跑 14 公尺。</p><div class="todo" style="font-size:14px;margin-top:8px"><b>下次：</b>看到就一腳踩到底、一直踩住。</div><div class="more" style="margin-top:8px;min-height:46px"><div><div class="t">看完整成績與講評</div></div><span class="chev">展開 ▾</span></div></div>');
+ }
+}
+w('<div class="bar"><button class="btn primary">再試一次</button><button class="btn">先跳過這關</button><button class="btn">回關卡</button></div>');
+w('</div>');document.write(H.join(''));
+</script></body></html>

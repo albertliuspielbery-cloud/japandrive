@@ -22,17 +22,21 @@ cd tools && npm install          # 只需要 playwright-core 1.47.0
 | `gen_pages.js` | 從 `index.html` 產生測試頁到 `tools/work/`：`test.html`（中文、略過同意卡）、`testC.html`（保留同意流程）、`appT.html`（App 模式）、`en_*.html`（英文）、`ens_*.html`（英文＋`__I18N_SRC_READ`） |
 | `lib/env.js` | 共用路徑（Chromium、three.js、index.html、App 打包、工作資料夾）。被 require 時會把工作目錄切到 `tools/work` |
 | `suites/` | 回歸測試 t2、t11、t15、t20–t37（沒有 t34，已移除；t37＝v25 效能：選單 20 fps、120 Hz 限 60、省電 tier 1、陰影取樣快取、路人模型預建）、ts1、ts19、tview、tap2、tapp、tfx、tclose、t23ui、tiap、tcrash（v24.2 碰撞分輕重、卡住提示卡；1.0.1 加：貼牆踩煞車／停好不出卡、總相對速度 >30 km/h 算事故、示範不算輕撞）、tmerge（1.0.1 整合：卡住卡 × v26 關閉、暫停／結果頁、重播／示範構圖、選單 20 fps × 分頁、路人預建；`VW`／`VH` 換尺寸）、tl10n_full（v24.1 送審前的版本；部分 @en 預期值還是 v24 的，見下方「已知問題」；t30、t31、t35 寫死 GAME_VERSION '24.1'，升版要一起改）。`tapp.js` 也提供假 Capacitor 給其他測試；`fxstub.js` 給 t28；`l10n_ok.json` 是英文裡刻意保留的日文詞 |
+| `suites/tfuji.js` | 1.3 新路線「東京 → 富士山・河口湖」：關卡建得起來（熱門路線、完整版、地區、湖、富士山、落葉）、教練從頭開到終點停進停車格（要 A）、評分項目（出隧道、觀光區、入彎、落葉／結霜、違規停車、沒停好）、導航地名與出口看板、標準／高畫質／極高沒有錯誤、英文沒漏翻。用 App 打包，`ONLY=build,drive,eval,nav,hq,en` 只跑部分。截圖：`tools/fuji/shots.js`＋`compose.py`（輸出 /home/claude/out13/fuji/）；`tools/fuji/batch1.sh` 依序跑（每段各自拿鎖） |
 | `suites/tghost.js` | 1.2.1 幽靈車：路線三關（美瑛／札幌／輕井澤）× 三種畫質，撒鹽車排在紅燈前車後面不穿過、重來同一關前車看得到；全部關卡 × 畫質（中途切換）時玩家 60 m 內撞得到的車都畫得出來（在場景、整條可見、有網格、畫的位置＝碰撞位置、沒被別台車包住）。用 App 打包（先 `python3 app/mkapp.py`），`LV=biei,free` 只跑部分，約 10 分鐘 |
 | `harness/p25a/` | App 打包（`app/www/index.html`）上的檢查：`tiap.js`（內購）、`vsheet.js`（內購視窗版面，`LOC=zh-TW/en-US`）、`vmisc.js`（關於頁等，`LOC`、`SZ=874x402`）、`vcss.js`、`tredeem.js`（兌換優惠代碼）、`tbuy.js`（1.1 購買頁「表格優先」：各尺寸只要看得到「購買」，同意文字就整段看得到沒被蓋、購買點得到、只有一顆恢復購買；`LANGS=zh`／`en` 分兩次跑，`SHOTS=1` 拍 `tools/work/fin/final/`，總覽 `python3 tools/fin/iap_final_compose.py`） |
 | `harness/p25b/` | 英文版面檢查：`tv.js`（分頁提示／教練提示位置）、`tsw.js`（英文殘留中文）、`tc.js`（教練提示截斷）、`tm.js`（教練提示溢出，`FS=xl` 大字）。tc、tm 要用插樁版 |
 | `build_instr.sh`＋`instr.py` | 做插樁版 App 打包到 `tools/work/instr/`，最後一行印出要設的 `APP_HTML=…` |
 | `run_all.sh` | 依序跑全部測試 |
 | `snd/render.js`＋`snd/analyze.py` | 引擎聲錄音：OfflineAudioContext 跑遊戲本身的音訊鏈（遊戲只在頁面先設 `window.__SND_TEST` 時才掛 `window.__dojo.snd`，render.js 會設），12 台車各錄「怠速 → 加速到 60 → 鬆油門」6.5 秒 wav；analyze 算點火頻率、頻譜重心、RMS、音色距離，畫 12 列頻譜圖、合成 `all_cars.m4a`。`flock /home/claude/wk/chromium.lock node tools/snd/render.js tools/work/snd_shots`（加 `cockpit` 錄車內）→ `python3 tools/snd/analyze.py tools/work/snd_shots [改前資料夾]`；`TUNE=x.json` 可試調參數不用重建 |
+| `snd/road.js`＋`snd/road.py` | 1.3 整車聲音（[1.3-SND]）：引擎＋胎噪／路噪＋風切＋效果音全部接上，每台車×路面錄「怠速 → 加速到 60 → 巡航 60 → 鬆油門」12 秒。`flock … node tools/snd/road.js <資料夾>`；`CARS=prius,yaris,alphard,hiace`、`SURFS=dry,snow`（可加 wet,ice,gravel）、`CK=1` 車內、`PART=eng,road`（只留引擎／只留路噪，逗號分開一次錄多種）、`SFX=1`（SFX=only 只錄有效果音的；巡航中放撞擊、喇叭、盲點嗶聲、速度提示音）、`STEPK=12` 錄得快一點；`APP_HTML` 指到 main 的打包＝改前。`python3 tools/snd/road.py <改前> <改後> <輸出>`：各段音量、引擎對路噪、高頻比例、效果音比背景大多少（road_table.md）、每組一個 m4a（改前 → 1 秒靜音 → 改後）、直式頻譜對照圖 |
+| `suites/tsnd13.js` | 1.3 聲音：路噪隨車速、各路面大小、車內隔音、油電低速只剩胎噪、燃油車巡航退到背景、效果音響時路噪壓低、暫停靜音、節點數（約 2 分鐘） |
 | `n3/` | 1.2（N3）：`pick.js <zh／en> <tag> [尺寸]`（選車視窗橫拿：季節／輪胎／驅動與目前的車是否都看得到、打開後不再跳；`WORK=` 指到修正前的測試頁）、`lvnext.js <tag> [en／zh]`（關卡分頁「下一關」標記）、`probe_en.js`（英文頁同步讀與等 300 ms 後讀的差別）、`compose.py`（前後對照總覽 → `work/N3/overview_*.png`） |
 | `hq2/` | 1.1 畫質：`func.js`（畫質設定、自動降級、1.2 自動回升）、`check_r4lvl.js`（夜景燈數跟等級連動）、`perf_all.js <tag> <off|on|ultra> [關卡]`＋`perf_cmp.py`（各關 draw call／三角形，`APP_HTML` 指到 main 可比較）、`diffobj.js`（一幀畫了哪些物件）、`final_shots.js`＋`compose_final.py`（總對照圖，輸出 `work/hq2_shots/final/`）。`hq/check2.js`、`hq/night.js`、`hq/dbg_zf.js`（射線找重疊面）、`hq/dbg_shop.js`（店前亮區俯視） |
 | `rev/` | 1.1 審查補的檢查：`bench.js`（自動畫質第一次效能測試在沒開過極高時也會完成並存檔，模擬真機機型上限）、`postfb.js`（極高 RT 建不起來時退回 FXAA → 無深度 → 關後處理，畫面不黑）、`mem.js [ultra|on|off]`（換關 10 次＋切畫質 20 次，renderer.info.memory／programs 不增加） |
 | `fin/` | 1.1 最終修正：`shots.js <tag> <off|on|ultra> <WxH> [場景]`（修正前後截圖，多了隧道 tun／tunck、岐阜車頭 gifufront／gifunear；`APP_HTML` 指到 main 也能拍；`POST=` 可在截圖後執行除錯程式）、`compose.py`（修正前後對照 → `work/fin/fix_compare*.png`）、`compose_overview.py`（10 組總對照，左 1.0.1 右 1.1 極高 → `work/fin/overview_*.png`）、`iap_prop.js <cur|A|B>`（購買頁改版提案：在 App 打包副本上加 CSS 拍中英直橫＋「還沒解鎖」狀態，檢查同意文字完整可見、字不變；不改 index.html）＋`iap_compose.py` |
 | `nav1/` | 1.2 車內導航（方案 A）：`shots.js <tag> <off|on|ultra> <WxH> <zh|en> <場景…|all>`（車內截圖；`TODS=day,night`、`CLOSE=1` 另存導航畫布原圖、`PERF=1` 量重畫成本、`CARS=kei,…` 換車）、`compose.py`（總覽 → `work/N1/nav_*.png`）、`slots.sh A B C …`（全部截圖＋回歸，分成每段 ≤15 分鐘的時段，各自拿鎖）、`dump.js`（傾印每關道路資料，做地名表用）。測試在 `suites/tnav.js`（轉彎同步、出口看板時機、出口點＝匝道、每關都建得起來、HUD 顯示規則、換關貼圖不增加；`TF=en_test.html` 另查英文沒有中日文） |
+| `mock13/` | 1.3 介面設計稿（不改 index.html）：`shots_now.js <p|l>`（改前截圖）、`shots_raw.js <p|l>`（沒有 HUD 的駕駛畫面、失誤重播畫面）、`result.html`／`hud.html`／`map.html`（靜態設計稿，`?plan=A|B&o=p|l&v=2`）、`japan.js`（手寫頂點的簡化日本地圖）、`render.js <清單.json> <資料夾>`（截設計稿）、`make_boards.py`＋`compose.py`（改前／改後對照圖）；實作後 `shots_impl.js <p|l>`（實際畫面）＋`make_impl.py`（設計稿對實作）。測試在 `suites/tui13.js`（[1.3-UI] 結果頁重點卡與跳轉、駕駛畫面配置保存／安全區／恢復預設／左手／靈敏度、關卡地圖點選進關／鍵盤／列表切換；`TF=en_test.html` 另查新介面沒有中文） |
 | `shots/cap25.js` | App Store 截圖原始畫面（`lib.js`、`runlv.js` 是它用的） |
 | `shots/compose24.py` | 原始畫面加背景、外框、標題，輸出 1320×2868 |
 
@@ -138,6 +142,11 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `lib.js` 用 App 打包的副本（`app/www/__hq.html`），在遊戲 IIFE 裡掛 `window.__ev`（直接 eval 讀寫內部變數），只在截圖用。
 - 7 個鏡頭：a 追車、b 側面近看、c 雪天、d 車內、e 三車款、f 市區車流、g 雨天；a、e、f 有放大框。
 
+## 1.3 介面（[1.3-UI]）注意
+- 結果頁「其他資訊」預設收起（`#result.u13-fold`），數據、路線回顧、講評、看重播鈕都 `display:none`；要量這些元素的測試先點 `#u13More`（t23ui 已改）。
+- 關卡頁預設顯示地圖（`#gmPane_levels.u13-mapmode`，原本的列表藏起來）；`settings.lvview`（＝`list` 或點「列表」切回；也寫一份 `localStorage snowdojo.lvview`）。
+- 駕駛畫面配置存在 `settings.hud13`（`l`／`p` 各一套，位移是畫面寬高的比例）與 `settings.hudLH`；套用時用 transform，沒動過的按鈕不加。
+
 ## 1.2 合併（M12）注意
 - `tools/n5/section.js`＋`sync.py` 是 N5 開發時用的；合併後已把 section.js 同步成 index.html 現況，**不要再跑 sync.py**，直接改 index.html。
 - 版本：GAME_VERSION 26.0、APP_VERSION／MARKETING_VERSION 1.2.0；t30、t31、t35、vmisc 寫死的版本已改。
@@ -153,3 +162,18 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `func.js`：標準／高畫質／極高下 ABS 鹿關判定一致（撞擊幀、位置、煞車結果完全相同）、HQ 行人／鹿／車模型有建出來、沒有頁面錯誤。
 - `shots.js <tag> <on|ultra|off> [場景]`：鹿／行人／各車種特寫與車流全景（`APP_HTML` 指到 main 打包可拍改前）；`compose.py` 合成前後對照 `tools/work/N4/compare_*.png`。
 - `batch1.sh`～`batch3.sh`：依序排隊跑（每次拿鎖 ≤15 分鐘）；效能用 `tools/hq2/perf_all.js` 與 `perf_cmp.py`。
+
+## 1.3 碰撞損壞（`tools/dmg/`、`suites/tdmg.js`，[1.3-DMG]）
+- `suites/tdmg.js`：用 App 打包（先 `python3 app/mkapp.py`），標準／高畫質／極高（`HQS=off,on,ultra`）各跑：貼護欄磨過的刮痕（標準＝車身頂點烤漆遮罩、高畫質以上＝貼花）與重來清除、側面擦撞停著的車留刮痕、
+  追撞後對方車凹（自己的幾何複本、共用幾何的檢查碼不變、同款新車／其他車仍用共用幾何）、頭燈／尾燈破、晚上破燈的聚光燈與車流光暈點關掉、
+  重來後全部還原且那台車再出現時看得到（畫的位置＝道路位置）、高畫質以上刮痕貼花 shader 在關卡開始時已預先編好（第一次刮痕不再編譯）、車被回收（隱藏）後還原、美瑛紅燈前車撞凹→重來還原、碰撞前後 draw call 差 ≤3。
+- `dmg/shots.js <before|after> [on|ultra|off]`：側面擦撞（scrape）、追撞前車（rear）、夜間車燈破（night）截圖；`APP_HTML` 指到 main 打包拍改前。`dmg/compose.py` 合成改前／改後直式對照圖。
+- `dmg/probe.js`、`dmg/dbg.js`：開發用盤點。
+
+## 1.3 街景小物件與路面細節（`tools/street/`，[1.3-STREET]）
+- 只在高畫質（hqLevel≥1）建：電線桿＋電線（輕井澤、札幌等原本沒有的路線）、カーブミラー、矢羽根（北海道雪地練習關、市區大雪）、郵筒、公車站牌（旁邊偶爾一組販賣機）、護欄反光標（高速公路中央護欄、橋）；路面貼花（人孔蓋、手孔、修補、裂縫填封、停止線／斑馬線輪跡磨損、雪路車轍、雨天水漬）；夜間販賣機／便利商店地面光暈。
+- 全部併成每 150 m 一塊網格（視錐＋前 260 m／後 70 m 視窗），貼花、光暈各 1 個網格（drawRange 視窗）。內部狀態 `ST`（`ST.stats`、`ST.dbg`＝每個物件 [種類,s,d]、`ST.boxes`＝碰撞盒）。
+- `probe.js [hq] [關卡]`：各關原本已有的路邊物件盤點＋`ST.stats` → `work/street_probe_<hq>.json`。
+- `shots.js <tag> <hq> <out> [pos.json]`：改前／改後截圖（城市、鄉間、雪地、夜間、雨天）；改後先拍存位置，改前 `APP_HTML=<main 打包>` 用同一個 pos 檔。`compose.py <shots> <out>`：對照圖＋效能表（讀 `work/hq2_shots/perf/fmain_*.json`、`fnew_*.json`：`FIX=1` 量的）。
+- 測試 `suites/tstreet.js`（App 打包）：每關高畫質有建、標準畫質沒有、draw call 差 ≤8、60 m 內可撞物件都畫得出來且位置相同、撞得到、中途切標準畫質後碰撞一起拿掉。
+- 效能比較：`FIX=1 node tools/hq2/perf_all.js <tag> <on|ultra|off> <關卡…>`（[1.3] 加：無限雪路固定種子、關掉依幀時間的自動畫質）；有 `ST` 時結果多記 `stCalls`／`stTris`（街景新網格這一幀實際畫的次數／三角形）。整個畫面的總數在機器忙時（極高的深度／AO 依幀時間）兩次量會差 20～40，新增多少看 `stCalls`。
