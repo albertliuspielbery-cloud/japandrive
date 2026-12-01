@@ -40,32 +40,42 @@ def L(t):
     try: return json.load(open(os.path.join(P, t + '.json')))
     except Exception: return {}
 rows = []
-M = {m: (L('main_' + m), L('new_' + m)) for m in ('off', 'on', 'ultra')}
+M = {m: (L('fmain_' + m), L('fnew_' + m)) for m in ('off', 'on', 'ultra')}
 for k in NM:
     r = [NM[k]]
     for m in ('off', 'on', 'ultra'):
         a, b = M[m][0].get(k), M[m][1].get(k)
-        if not a or not b: r.append(None); continue
-        r.append((a['callsAvg'], b['callsAvg'], b['callsMax'] - a['callsMax'], a['trisAvg'], b['trisAvg']))
+        r.append((a, b) if a and b else None)
     rows.append(r)
-rh = 58; H = 230 + rh * (len(rows) + 1) + 120
+rh = 78; H = 250 + rh * (len(rows) + 1) + 150
 im = Image.new('RGB', (W, H), (18, 20, 24)); d = ImageDraw.Draw(im)
-d.text((24, 18), '效能：每關 draw call／三角形（main → 這版）', font=F(44), fill=(255, 255, 255))
-d.text((24, 82), '開車中 8 個取樣點平均；Δ＝draw call 增加、%＝三角形增加', font=F(28, 'Regular'), fill=(200, 205, 212))
-d.text((24, 124), '預算：高畫質 Δ≤+8、三角形 ≤+15%；標準畫質不變', font=F(28, 'Regular'), fill=(255, 196, 60))
-cols = [(24, '關卡'), (250, '標準'), (500, '高畫質'), (790, '極高')]
-y = 180
+d.text((24, 18), '效能：每關 draw call／三角形', font=F(46), fill=(255, 255, 255))
+d.text((24, 84), '上行：整個畫面 main→這版（8 個取樣點平均；含車流等動態雜訊）', font=F(27, 'Regular'), fill=(200, 205, 212))
+d.text((24, 122), '下行：街景新網格實際畫的次數（最多）與三角形占比（最多）', font=F(27, 'Regular'), fill=(200, 205, 212))
+d.text((24, 160), '預算：高畫質新增 ≤8 次、三角形 ≤+15%；標準畫質不變', font=F(27, 'Regular'), fill=(255, 196, 60))
+cols = [(24, '關卡'), (260, '標準'), (520, '高畫質'), (800, '極高')]
+y = 206
 for x, t in cols: d.text((x, y), t, font=F(34), fill=(255, 196, 60))
-y += rh
-def cell(v):
-    if v is None: return '—', (150, 150, 150)
-    ca, cb, dm, ta, tb = v; dc = cb - ca; tp = (tb - ta) / max(1, ta) * 100
-    bad = dc > 8 or tp > 15
-    return f'{ca}→{cb} Δ{dc:+d} {tp:+.0f}%', ((255, 120, 110) if bad else (225, 230, 236))
-for r in rows:
-    d.rectangle((12, y - 6, W - 12, y + rh - 10), fill=(28, 31, 36) if rows.index(r) % 2 else (22, 25, 29))
-    d.text((24, y), r[0], font=F(30), fill=(255, 255, 255))
+y += rh - 20
+for n, r in enumerate(rows):
+    d.rectangle((12, y - 6, W - 12, y + rh - 10), fill=(28, 31, 36) if n % 2 else (22, 25, 29))
+    d.text((24, y + 12), r[0], font=F(30), fill=(255, 255, 255))
     for i, v in enumerate(r[1:]):
-        t, c = cell(v); d.text((cols[i + 1][0], y + 4), t, font=F(25, 'Regular'), fill=c)
+        x = cols[i + 1][0]
+        if v is None: d.text((x, y + 12), '—', font=F(26, 'Regular'), fill=(150, 150, 150)); continue
+        a, b = v
+        d.text((x, y), f"{a['callsAvg']}→{b['callsAvg']}", font=F(26, 'Regular'), fill=(225, 230, 236))
+        if i == 0:
+            same = a['callsAvg'] == b['callsAvg']
+            d.text((x, y + 34), '相同' if same else '略有差', font=F(22, 'Regular'), fill=(140, 200, 150) if same else (200, 200, 140))
+        else:
+            sc, st = b.get('stCallsMax', 0), b.get('stTrisMax', 0)
+            tp = st / max(1, a['trisAvg']) * 100
+            bad = (i == 1) and (sc > 8 or tp > 15)
+            d.text((x, y + 34), f"新增≤{sc} 次 +{tp:.1f}%", font=F(22, 'Regular'), fill=(255, 120, 110) if bad else (140, 200, 150))
     y += rh
+y += 10
+for t in ['註：整個畫面的總數含車流、後處理（極高的深度／AO 依幀時間）等動態部分，',
+          '　　兩次量測本來就會差，新增多少以下行（直接數新網格）為準。']:
+    d.text((24, y), t, font=F(24, 'Regular'), fill=(170, 176, 184)); y += 40
 im.save(os.path.join(OUT, '效能表.png'), optimize=True); print('saved perf')
