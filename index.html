@@ -20459,9 +20459,9 @@ function dmgTick(dt){if(DMG.p&&DMG.p.dirty)dmgPFlush(false);
 {const _s=restoreSnap;restoreSnap=function(){try{dmgNpcResetAll();}catch(e){__elog(e,'dmg npc reset');}return _s.apply(this,arguments);};}
 {const _s=gameRepOpen;gameRepOpen=function(){try{dmgNpcResetAll();}catch(e){__elog(e,'dmg npc reset');}return _s.apply(this,arguments);};}
 {const _h=visHeadlight;visHeadlight=function(P){const r=_h.apply(this,arguments);try{const f=dmgHeadK();if(f<1){visHL.intensity*=f;VIS_SPK.hlK.value*=f;}}catch(e){}return r;};}
-// visFrame 在 renderer.render 裡、真正繪製之前呼叫，各車燈系統都在它裡面更新 → 最外層包一層，最後再關掉破燈的光
-{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);DMG.fid++;if(DMG.lampN)try{dmgPSprites();const f=dmgHeadK();if(f<1&&typeof VIS3!=='undefined'&&VIS3.beam){if(f<=0)VIS3.beam.visible=false;else VIS3.beam.material.uniforms.k.value*=f;}
-  dmgKill();}catch(e){if(!DMG.kErr){DMG.kErr=1;__elog(e,'dmg kill');}}return r;};}
+// 各車燈系統在 visFrame（以及高畫質第一次開啟時才掛上的 visFrame 包裝）裡更新 → 破燈的光在 scene.onBeforeRender（three.js 真正繪製前）才關，順序不會被後掛的包裝蓋掉
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);DMG.fid++;if(DMG.lampN)try{dmgPSprites();const f=dmgHeadK();if(f<1&&typeof VIS3!=='undefined'&&VIS3.beam){if(f<=0)VIS3.beam.visible=false;else VIS3.beam.material.uniforms.k.value*=f;}}catch(e){}return r;};}
+{const prev=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cm,rt){if(prev)prev.apply(this,arguments);if(DMG.lampN&&cm===camera)try{dmgKill();}catch(e){if(!DMG.kErr){DMG.kErr=1;__elog(e,'dmg kill');}}};}
 try{Object.assign(window.__dojo||{},{DMG,dmgNpcHit,dmgFindNpc,dmgScr,dmgPFlush,dmgKill,dmgLampCount,dmgNpcResetAll});}catch(e){}
 /* ===== [1.3-DMG] end ===== */
 
