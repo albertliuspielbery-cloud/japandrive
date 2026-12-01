@@ -33,6 +33,7 @@ cd tools && npm install          # 只需要 playwright-core 1.47.0
 | `rev/` | 1.1 審查補的檢查：`bench.js`（自動畫質第一次效能測試在沒開過極高時也會完成並存檔，模擬真機機型上限）、`postfb.js`（極高 RT 建不起來時退回 FXAA → 無深度 → 關後處理，畫面不黑）、`mem.js [ultra|on|off]`（換關 10 次＋切畫質 20 次，renderer.info.memory／programs 不增加） |
 | `fin/` | 1.1 最終修正：`shots.js <tag> <off|on|ultra> <WxH> [場景]`（修正前後截圖，多了隧道 tun／tunck、岐阜車頭 gifufront／gifunear；`APP_HTML` 指到 main 也能拍；`POST=` 可在截圖後執行除錯程式）、`compose.py`（修正前後對照 → `work/fin/fix_compare*.png`）、`compose_overview.py`（10 組總對照，左 1.0.1 右 1.1 極高 → `work/fin/overview_*.png`）、`iap_prop.js <cur|A|B>`（購買頁改版提案：在 App 打包副本上加 CSS 拍中英直橫＋「還沒解鎖」狀態，檢查同意文字完整可見、字不變；不改 index.html）＋`iap_compose.py` |
 | `nav1/` | 1.2 車內導航（方案 A）：`shots.js <tag> <off|on|ultra> <WxH> <zh|en> <場景…|all>`（車內截圖；`TODS=day,night`、`CLOSE=1` 另存導航畫布原圖、`PERF=1` 量重畫成本、`CARS=kei,…` 換車）、`compose.py`（總覽 → `work/N1/nav_*.png`）、`slots.sh A B C …`（全部截圖＋回歸，分成每段 ≤15 分鐘的時段，各自拿鎖）、`dump.js`（傾印每關道路資料，做地名表用）。測試在 `suites/tnav.js`（轉彎同步、出口看板時機、出口點＝匝道、每關都建得起來、HUD 顯示規則、換關貼圖不增加；`TF=en_test.html` 另查英文沒有中日文） |
+| `mock13/` | 1.3 介面設計稿（不改 index.html）：`shots_now.js <p|l>`（改前截圖）、`shots_raw.js <p|l>`（沒有 HUD 的駕駛畫面、失誤重播畫面）、`result.html`／`hud.html`／`map.html`（靜態設計稿，`?plan=A|B&o=p|l&v=2`）、`japan.js`（手寫頂點的簡化日本地圖）、`render.js <清單.json> <資料夾>`（截設計稿）、`make_boards.py`＋`compose.py`（改前／改後對照圖） |
 | `shots/cap25.js` | App Store 截圖原始畫面（`lib.js`、`runlv.js` 是它用的） |
 | `shots/compose24.py` | 原始畫面加背景、外框、標題，輸出 1320×2868 |
 

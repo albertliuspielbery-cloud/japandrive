@@ -1,0 +1,136 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>關卡地圖設計稿</title><link rel="stylesheet" href="mock.css"><script src="japan.js"></script>
+<style>
+/* [1.3-UIMOCK] 關卡地圖：關卡畫在程式繪製的簡化日本地圖上；開過亮起、拿 A 有標記、點地點進關卡
+   ?plan=A（地區＋清單）｜B（每個地點都上地圖、北海道放大框） &o=p|l &v=1|2 &state=map|sheet */
+body.p{--sat:47px;--sab:34px}body.l{--sat:0px;--sab:21px;--sal:47px;--sar:47px}
+.hdr{position:absolute;left:0;right:0;top:0;padding:calc(var(--sat) + 14px) 18px 0;display:flex;align-items:flex-end;justify-content:space-between}
+.hdr h1{margin:0;font-size:30px;line-height:1}
+.hdr .sc{font-weight:800;font-size:16px}
+.vt{position:absolute;display:flex;padding:3px;border-radius:12px;background:rgba(255,255,255,.08)}
+.vt b{height:36px;padding:0 16px;display:flex;align-items:center;gap:6px;border-radius:9px;font-size:14.5px;font-weight:800;color:#d5dfe7}.vt b.on{background:var(--u-y);color:#111}
+.mapbox{position:absolute;overflow:hidden}
+svg text{font-family:var(--body);font-weight:800}
+.pin{position:absolute;width:0;height:0;pointer-events:none}.pin .c{position:absolute;left:0;top:0;transform:translate(-50%,-50%)}
+.pin .n{position:absolute;left:0;top:26px;transform:translateX(-50%)}.pin.sm .n{top:21px}.pin.dr .n{left:28px;top:0;transform:translateY(-50%)}.pin.dl .n{left:auto;right:28px;top:0;transform:translateY(-50%)}.pin.dt .n{top:auto;bottom:26px}.pin.sm.dr .n{left:22px}.pin.sm.dl .n{right:22px}
+.pin .c{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;box-sizing:border-box;font:700 15px/1 var(--num);border:2.5px solid #6f8396;background:#13202c;color:#c3d0db;position:relative}
+.pin.lit .c{border-color:var(--u-y);background:#2a2610;color:var(--u-y);box-shadow:0 0 0 4px rgba(255,209,0,.18),0 0 18px rgba(255,209,0,.55)}
+.pin.next .c{border-color:var(--u-y);background:var(--u-y);color:#111;box-shadow:0 0 0 6px rgba(255,209,0,.25)}
+.pin.sm .c{width:34px;height:34px;font-size:13px}
+.pin .n{padding:2px 8px;border-radius:7px;background:rgba(11,19,27,.88);font-size:13.5px;font-weight:800;white-space:nowrap;border:1px solid rgba(255,255,255,.12)}
+.pin .n small{font-weight:600;color:var(--u-mut);margin-left:4px;font-size:11.5px}
+.pin .a{position:absolute;right:-12px;top:-8px;min-width:24px;height:22px;padding:0 5px;border-radius:11px;background:var(--ok);color:#0b131b;font:700 14px/22px var(--num);text-align:center;border:2px solid #0b131b}
+.pin .a.gold{background:#ffd76a}
+.pin .ring{position:absolute;inset:-4px;border-radius:50%}
+.dock{position:absolute;padding:10px 12px;border-radius:14px;background:rgba(19,32,44,.95);border:1px solid var(--u-line2)}
+.dock .t{font-weight:800;font-size:15px;display:flex;align-items:center;gap:6px}
+.dock .s{font-size:12.5px;color:var(--u-mut);margin-top:2px;line-height:1.4}
+.nextc{position:absolute;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:rgba(42,38,16,.95);border:2px solid var(--u-y)}
+.nextc .pb{width:44px;height:44px;border-radius:10px;background:var(--u-y);display:grid;place-items:center;flex:none}.nextc .pb::before{content:"";margin-left:4px;border-left:15px solid #111;border-top:10px solid transparent;border-bottom:10px solid transparent}
+.nextc .t{font-weight:800;font-size:16px}.nextc .s{font-size:12.5px;color:#e8dca0;margin-top:2px}
+.lg{position:absolute;display:flex;gap:12px;font-size:12.5px;color:var(--u-mut);font-weight:700;flex-wrap:wrap}
+.lg span{display:inline-flex;align-items:center;gap:5px}.lg i{width:14px;height:14px;border-radius:50%;display:inline-block}
+/* 底部清單（點地區後） */
+.sheet{position:absolute;left:0;right:0;border-radius:20px 20px 0 0;background:#101c27;border-top:1px solid var(--u-line2);box-shadow:0 -10px 30px rgba(0,0,0,.5);padding:8px 14px 0}
+.sheet .grab{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.3);margin:0 auto 8px}
+.sheet h2{margin:0;font-size:21px;display:flex;align-items:center;gap:8px}
+.sheet .sub{font-size:13px;color:var(--u-mut);margin-top:2px}
+.lv{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px;min-height:58px;padding:6px 10px;border-radius:12px;background:var(--u-card);border:1px solid var(--u-line);margin-top:7px}
+.lv .g{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font:700 22px/1 var(--num);border:1.5px dashed rgba(255,255,255,.3);color:transparent}
+.lv .g.ga{border:0;background:rgba(111,214,160,.2);color:#8ff0bd}.lv .g.gb{border:0;background:rgba(143,211,255,.2);color:#8fd3ff}.lv .g.gc{border:0;background:rgba(255,160,90,.2);color:#ffb37a}
+.lv .g.nx{border:0;background:var(--u-y);color:#111;font-size:17px}
+.lv.nx{border:2px solid var(--u-y);background:rgba(255,209,0,.07)}
+.lv .t{font-weight:800;font-size:15.5px}.lv .s{font-size:12.5px;color:var(--u-mut);margin-top:1px}
+.lv .pl{font-size:12px;font-weight:800;color:var(--ice);white-space:nowrap}
+.grp{margin-top:10px;font-size:12.5px;font-weight:800;color:var(--u-mut)}
+.chipf{display:inline-block;padding:1px 7px;border-radius:6px;font-size:11.5px;font-weight:800;margin-left:6px;vertical-align:1px}
+</style></head><body>
+<script>
+const Q=new URLSearchParams(location.search),PLAN=Q.get('plan')||'A',O=Q.get('o')||'p',V=+(Q.get('v')||1),ST=Q.get('state')||'map';
+document.body.className=O;const VW=O==='l'?844:390,VH=O==='l'?390:844;
+// 假設的進度（設計稿用）：玩過 暖身、交通規則 A、高速公路 B、雪坡起步 A、ABS B、路口鏡面冰 C、新千歲→札幌 A、成田→輕井澤 B
+const G={rules:'A',hwy:'B',start:'A',abs:'B',cross:'C',sapporo:'A',karuizawa:'B'};const NEXT='city';
+// 地區（依關卡說明裡的實際地點）
+const REG=[
+ {k:'hok',n:'北海道',ssn:'冬',sub:'雪地',lon:142.75,lat:43.35,lv:['sapporo','biei','start','abs','down','cross','under','over','bridge','white','citysnow','pad','free','endless']},
+ {k:'nag',dir:'dr',n:'輕井澤・碓氷',ssn:'冬',sub:'長野・群馬',lon:138.6,lat:36.35,lv:['karuizawa','mtnsnow']},
+ {k:'gifu',dir:'dl',n:'白川鄉',ssn:'冬',sub:'岐阜',lon:136.9,lat:36.26,lv:['gifu']},
+ {k:'kyu',dir:'dr',n:'由布院・別府',ssn:'秋',sub:'大分',lon:131.4,lat:33.27,lv:['kyushu']},
+ {k:'oki',dir:'dl',n:'本部・美麗海',ssn:'夏',sub:'沖繩',lon:127.88,lat:26.65,lv:['okinawa'],inset:1}];
+const PRE=['rules','hwy','city','park','rain','judge3','judge2','judge'];
+const NM={sapporo:['新千歲 → 札幌','路線・國道 36 號、地吹雪、鹿'],biei:['旭川 → 美瑛・富良野','路線・拼布之路、矢羽根'],start:['雪坡起步','起步處結了薄冰'],abs:['ABS 緊急煞車','北海道郊外・鹿衝出來'],down:['長下坡：用 B 檔','8% 下坡、坡底結冰'],cross:['路口鏡面冰','札幌市區・紅燈前'],under:['彎道：車頭轉不過去','壓雪急彎'],over:['車尾滑出怎麼救','彎中結冰'],bridge:['黑冰橋','清晨的橋上右彎'],white:['地吹雪・白茫茫','道東平原・能見度 30 m'],citysnow:['市區大雪','傍晚的札幌街道'],pad:['打滑練習場','無限次'],free:['自由練習','各種路面'],endless:['無限雪路','每次都是新路線'],
+ karuizawa:['成田 → 輕井澤','路線・關越道、上信越道'],mtnsnow:['山路大雪','碓氷的傍晚'],gifu:['名古屋 → 白川鄉','路線・東海北陸道、長隧道'],kyushu:['福岡 → 由布院・別府','路線・九州道、紅葉山路'],okinawa:['那霸機場 → 本部','路線・夏天、ETC、海邊國道'],
+ rules:['日本交通規則練習','止まれ、平交道、右轉'],hwy:['高速公路','匯入・ETC・休息區'],city:['市區路口與行人','斑馬線、綠色箭頭'],park:['停車場與加油站','自助加油、投幣停車'],rain:['雨天與夜間','大燈、隧道'],judge3:['出發前的判斷：一般駕駛','題庫'],judge2:['出發前的判斷：交通規則','題庫'],judge:['出發前的判斷：冬季','題庫']};
+const st=keys=>{const d=keys.filter(k=>G[k]).length,a=keys.filter(k=>G[k]==='A').length;return {d,a,n:keys.length,next:keys.includes(NEXT)};};
+const H=[];const w=s=>H.push(s);
+w('<div class="scr"><div class="bgimg" style="background-image:url(img/'+O+'_menubg.jpg)"></div><div class="dim"></div>');
+// 版面
+let MX,MY,MW,MH,INS,HOKI=null;
+if(O==='p'){w('<div class="hdr"><h1>關卡</h1><span class="sc">拿 A：<span class="num" style="font-size:19px">3</span>／27</span></div>');
+ w('<div class="vt" style="left:16px;top:calc(var(--sat) + 56px)"><b class="on">🗾 地圖</b><b>☰ 列表</b></div>');
+ if(V>=2)w('<div class="lg" style="right:16px;top:calc(var(--sat) + 66px)"><span><i style="background:#13202c;border:2px solid #6f8396"></i>還沒開</span><span><i style="background:#2a2610;border:2px solid var(--u-y)"></i>開過</span><span><i style="background:var(--ok)"></i>A</span></div>');
+ MX=0;MY=145;MW=390;MH=440;INS={x:250,y:MY+318,w:132,h:112};
+ if(PLAN==='B')HOKI={x:8,y:MY+2,w:214,h:196};}
+else{w('<div class="rail"><b>⌂ 首頁</b><b class="on">▦ 關卡</b><b>▤ 學習</b><b>✲ 設定</b></div>');
+ w('<div class="hdr" style="left:121px;right:var(--sar);padding:12px 14px 0"><h1 style="font-size:24px">關卡</h1><span class="sc">拿 A：3／27</span></div>');
+ w('<div class="vt" style="left:240px;top:8px"><b class="on">🗾 地圖</b><b>☰ 列表</b></div>');
+ MX=121;MY=46;MW=380;MH=344;INS={x:MX+262,y:MY+250,w:110,h:84};if(PLAN==='B')HOKI={x:MX+6,y:MY+4,w:150,h:140};}
+const P=JMAP.mkProj([129.4,146.0,31.0,45.6],MW,MH,8);
+const PI=JMAP.mkProj([127.55,128.45,25.95,26.95],INS.w,INS.h,8);
+let svg='<svg width="'+VW+'" height="'+VH+'" style="position:absolute;left:0;top:0">';
+svg+='<defs><linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a556c"/><stop offset="1" stop-color="#2b4255"/></linearGradient></defs>';
+svg+='<g transform="translate('+MX+','+MY+')">';
+const land=(n,pr,fill)=>'<path d="'+JMAP.path(n,pr)+'" fill="'+fill+'" stroke="#6f8aa0" stroke-width="1.4" stroke-linejoin="round"/>';
+svg+=land('honshu',P,'#22384a')+land('shikoku',P,'#22384a')+land('kyushu',P,'#22384a')+land('hokkaido',P,'url(#snow)');
+// 路線（起點 → 終點）
+const ROUTES=[['sapporo',[[141.65,42.78],[141.35,43.06]],'新千歲','札幌'],['biei',[[142.37,43.77],[142.47,43.55],[142.38,43.34]],'旭川',''],['karuizawa',[[140.39,35.77],[139.6,36.1],[138.6,36.35]],'成田',''],['gifu',[[136.9,35.18],[136.85,35.8],[136.9,36.26]],'名古屋',''],['kyushu',[[130.4,33.6],[130.9,33.4],[131.37,33.26],[131.5,33.28]],'','']];
+for(const [k,pts,s0] of ROUTES){const q=pts.map(P);const d='M'+q.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L');const on=!!G[k];
+ svg+='<path d="'+d+'" fill="none" stroke="'+(on?'#ffd100':'rgba(220,235,245,.55)')+'" stroke-width="'+(on?4:2.5)+'" stroke-linecap="round" '+(on?'':'stroke-dasharray="5 5"')+' '+(on?'filter="drop-shadow(0 0 4px rgba(255,209,0,.8))"':'')+'/>';
+ svg+='<circle cx="'+q[0][0]+'" cy="'+q[0][1]+'" r="4.5" fill="'+(on?'#ffd100':'#c3d0db')+'"/>';
+ if(s0&&!(PLAN==='A'&&k==='sapporo')&&!(PLAN==='A'&&k==='biei')&&!(HOKI&&(k==='sapporo'||k==='biei')))svg+='<text x="'+(q[0][0]+(k==='kyushu'?4:k==='karuizawa'?0:7))+'" y="'+(q[0][1]+(k==='kyushu'?-9:k==='karuizawa'?18:4))+'" font-size="12" fill="#dfe7ee" text-anchor="'+(k==='kyushu'?'middle':k==='karuizawa'?'middle':'start')+'" stroke="#0b131b" stroke-width="3" paint-order="stroke">'+s0+'</text>';}
+svg+='</g>';
+// 沖繩框
+svg+='<g transform="translate('+INS.x+','+INS.y+')"><rect width="'+INS.w+'" height="'+INS.h+'" rx="10" fill="rgba(11,19,27,.6)" stroke="rgba(190,215,235,.35)" stroke-dasharray="4 4"/>'+land('okinawa',PI,'#24404a');
+{const q=[[127.68,26.2],[127.8,26.5],[127.88,26.65]].map(PI);svg+='<path d="M'+q.map(p=>p.join(' ')).join(' L')+'" fill="none" stroke="rgba(220,235,245,.55)" stroke-width="2.5" stroke-dasharray="5 5"/><circle cx="'+q[0][0]+'" cy="'+q[0][1]+'" r="4" fill="#c3d0db"/><text x="'+(q[0][0]-6)+'" y="'+(q[0][1]+4)+'" font-size="11" fill="#dfe7ee" text-anchor="end" stroke="#0b131b" stroke-width="3" paint-order="stroke">那霸</text>';}
+svg+='<text x="8" y="16" font-size="11.5" fill="#9fb2c2">沖繩</text></g>';
+// 北海道放大框（Plan B）
+let PH=null;if(HOKI){PH=JMAP.mkProj([139.7,145.9,41.3,45.6],HOKI.w,HOKI.h,8);const hc=P([142.5,43.4]);
+ svg+='<line x1="'+(HOKI.x+HOKI.w)+'" y1="'+(HOKI.y+HOKI.h/2)+'" x2="'+(MX+hc[0]-30)+'" y2="'+(MY+hc[1])+'" stroke="rgba(190,215,235,.35)" stroke-dasharray="4 4"/>';
+ svg+='<g transform="translate('+HOKI.x+','+HOKI.y+')"><rect width="'+HOKI.w+'" height="'+HOKI.h+'" rx="12" fill="rgba(11,19,27,.82)" stroke="rgba(190,215,235,.45)"/>'+land('hokkaido',PH,'url(#snow)');
+ for(const [k,pts] of ROUTES.slice(0,2)){const q=pts.map(PH);const on=!!G[k];svg+='<path d="M'+q.map(p=>p.join(' ')).join(' L')+'" fill="none" stroke="'+(on?'#ffd100':'rgba(220,235,245,.6)')+'" stroke-width="'+(on?3.5:2)+'" '+(on?'':'stroke-dasharray="4 4"')+'/>';}
+ svg+='<text x="8" y="16" font-size="11.5" fill="#dfe7ee">北海道（放大）</text></g>';}
+svg+='</svg>';w(svg);
+// 地區圖釘
+const pinHTML=(x,y,label,sub,s,cls)=>{const lit=s.d>0;const c=(s.next?'next':lit?'lit':'')+' '+(cls||'');
+ const inner=s.next?'▶':(s.n>1?s.d+'/'+s.n:(lit?'✓':''));
+ return '<div class="pin '+c+'" style="left:'+x+'px;top:'+y+'px"><div class="c">'+inner+(s.a?'<span class="a'+(s.a===s.n?' gold':'')+'">A'+(s.n>1?'×'+s.a:'')+'</span>':'')+'</div><div class="n">'+label+(sub?'<small>'+sub+'</small>':'')+'</div></div>';};
+if(PLAN==='A'){
+ for(const r of REG){let x,y;if(r.inset){const q=PI([r.lon,r.lat]);x=INS.x+q[0]+6;y=INS.y+q[1]+4;}else{const q=P([r.lon,r.lat]);x=MX+q[0];y=MY+q[1];}
+  if(r.k==='gifu'){x-=4;y+=6;}if(r.k==='nag'){x+=16;y-=2;}
+  w(pinHTML(x,y,r.n,V>=2?r.ssn:'',st(r.lv),(r.inset?'sm ':'')+(r.dir||'')));}
+}else{
+ // 每個地點一個圖釘
+ const PTS=[['sapporo',141.35,43.06,'札幌',['sapporo','cross','citysnow']],['biei',142.45,43.5,'美瑛',['biei']],['white',144.5,43.35,'道東',['white']],['dojo',142.9,42.75,'雪地練習',['start','abs','down','under','over','bridge','pad','free','endless']]];
+ const DIR={sapporo:'dl',biei:'dt',white:'',dojo:''};for(const [k,lon,lat,n,lv] of PTS){const q=PH([lon,lat]);w(pinHTML(HOKI.x+q[0],HOKI.y+q[1],n,'',st(lv),'sm '+DIR[k]));}
+ for(const r of REG.slice(1)){let x,y;if(r.inset){const q=PI([r.lon,r.lat]);x=INS.x+q[0]+6;y=INS.y+q[1]+4;}else{const q=P([r.lon,r.lat]);x=MX+q[0];y=MY+q[1];}if(r.k==='nag'){x+=16;}if(r.k==='gifu'){x-=4;y+=6;}
+  w(pinHTML(x,y,r.n,'',st(r.lv),'sm '+(r.dir||'')));}
+ {const q=P([142.75,43.35]);w('<div class="pin" style="left:'+(MX+q[0])+'px;top:'+(MY+q[1])+'px"><div class="c" style="width:30px;height:30px;font-size:12px">4/14</div></div>');}
+}
+// 出發前（沒有固定地點的基礎關與題庫）
+const ps=st(PRE);
+if(O==='p'){
+ w('<div class="dock" style="left:12px;top:'+(PLAN==='B'?MY+330:MY+150)+'px;width:'+(PLAN==='B'?150:150)+'px"><div class="t">✈ 出發前</div><div class="s">基礎 5 關＋題庫 3<br>不分地點・<b style="color:#fff">'+ps.d+'/'+ps.n+'</b>'+(ps.a?' <span class="chipf" style="background:var(--ok);color:#0b131b">A×'+ps.a+'</span>':'')+'</div><div class="s" style="color:var(--u-y);font-weight:800;margin-top:4px">▶ 下一關在這裡</div></div>');
+ if(ST!=='sheet')w('<div class="nextc" style="left:12px;right:12px;bottom:calc(var(--sab) + 88px)"><span class="pb"></span><div><div class="t">下一關：市區路口與行人</div><div class="s">出發前・基礎 3・斑馬線、綠色箭頭</div></div></div>');
+}else{
+ w('<div class="dock" style="left:'+(PLAN==='B'?MX+162:MX+8)+'px;top:'+(PLAN==='B'?MY+4:MY+110)+'px;width:'+(PLAN==='B'?104:130)+'px"><div class="t">✈ 出發前</div><div class="s">基礎 5＋題庫 3<br>'+ps.d+'/'+ps.n+(ps.a?' <span class="chipf" style="background:var(--ok);color:#0b131b">A×'+ps.a+'</span>':'')+'</div><div class="s" style="color:var(--u-y);font-weight:800">▶ 下一關</div></div>');
+}
+// 底部清單／橫拿右側清單
+const lvRow=k=>{const g=G[k];const nx=k===NEXT;return '<div class="lv '+(nx?'nx':'')+'"><span class="g '+(nx?'nx':g?'g'+g.toLowerCase():'')+'">'+(nx?'▶':g||'')+'</span><div><div class="t">'+NM[k][0]+'</div><div class="s">'+NM[k][1]+'</div></div><span class="pl"></span></div>';};
+if(ST==='sheet'||O==='l'){const r=REG[0],s=st(r.lv);
+ const body='<h2>北海道 <span class="chipf" style="background:rgba(255,255,255,.1);font-size:12.5px">雪地・冬季</span></h2><div class="sub">14 關・開過 '+s.d+'・拿 A '+s.a+'</div>'+
+  '<div class="grp">路線</div>'+lvRow('sapporo')+lvRow('biei')+'<div class="grp">雪地技巧（北海道一帶）</div>'+lvRow('start')+lvRow('abs')+lvRow('cross')+lvRow('down');
+ if(O==='p')w('<div class="sheet" style="top:'+(MY+230)+'px;bottom:0"><div class="grab"></div>'+body+'</div>');
+ else w('<div class="sheet" style="left:'+(MX+MW+6)+'px;right:var(--sar);top:46px;bottom:0;border-radius:16px 16px 0 0;overflow:hidden">'+body+'</div>');}
+if(O==='p')w('<div class="tabs"><b><i>⌂</i>首頁</b><b class="on"><i>▦</i>關卡</b><b><i>▤</i>學習</b><b><i>✲</i>設定</b></div>');
+w('</div>');document.write(H.join(''));
+</script></body></html>

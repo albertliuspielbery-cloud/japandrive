@@ -1,0 +1,153 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>駕駛畫面自訂設計稿</title><link rel="stylesheet" href="mock.css">
+<style>
+/* [1.3-UIMOCK] 駕駛畫面可自訂：按鈕大小、位置（拖曳）、左手模式、方向盤靈敏度；放在設定裡，有預覽和「恢復預設」
+   ?plan=A（全螢幕直接在駕駛畫面上調）｜B（設定頁裡的小預覽＋預設組合） &o=p|l &v=1|2 &screen=editor|entry &lh=1（左手模式） */
+body.p{--sat:47px;--sab:34px;--sal:0px;--sar:0px}body.l{--sat:0px;--sab:21px;--sal:47px;--sar:47px}
+.stage{position:absolute;inset:0;overflow:hidden}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:24px 24px}
+.shade{position:absolute;inset:0;background:rgba(6,12,18,.38)}
+/* 遊戲的方向盤、踏板（照 index.html v26 樣式） */
+.whl{position:absolute;border-radius:50%;border:2px solid rgba(255,255,255,.75);background:radial-gradient(circle,rgba(10,20,29,.18) 40%,rgba(10,20,29,.5));box-shadow:0 0 0 2px rgba(10,20,29,.45);display:grid;place-items:center}
+.whl svg{width:62%;height:62%}
+.ped{position:absolute;border-radius:14px;overflow:hidden;border:1px solid}
+.ped.brk{background:rgba(255,91,79,.2);border-color:rgba(255,140,130,.7)}.ped.gas{background:rgba(111,214,160,.2);border-color:rgba(150,230,190,.7)}
+.ped span{position:absolute;top:8px;left:0;right:0;text-align:center;font-weight:700;font-size:13px}
+.ped em{position:absolute;left:0;right:0;border-top:1px dashed rgba(255,255,255,.35);font-style:normal;font-size:10px;color:#dfe7ee;text-align:right;padding-right:5px}
+.ped.brk i{position:absolute;left:0;right:0;bottom:0;height:30%;background:rgba(255,91,79,.55)}
+.rdb{position:absolute;display:grid;grid-template-columns:repeat(3,1fr);border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.3);background:rgba(60,70,80,.6)}
+.rdb b{display:grid;place-items:center;font:700 17px/1 var(--num);color:#c3d0db}.rdb b.on{background:#eef3f7;color:#111}
+.topb{position:absolute;display:flex;gap:5px}.topb b{height:36px;padding:0 9px;display:grid;place-items:center;border-radius:9px;background:rgba(30,38,48,.92);border:1px solid rgba(255,255,255,.15);font-size:13px;font-weight:800}
+.spd{position:absolute;display:flex;align-items:baseline;gap:6px;padding:4px 12px;border-radius:12px;background:rgba(30,38,48,.85);border:1px solid rgba(255,255,255,.15)}
+.spd b{font:700 26px/1 var(--num)}.spd small{font-size:11px;color:var(--u-mut)}
+/* 編輯中的外框 */
+.ed{outline:2px dashed rgba(255,209,0,.85);outline-offset:5px}
+.sel{outline:3px solid var(--u-y);outline-offset:6px;box-shadow:0 0 0 2px rgba(10,20,29,.45),0 0 0 999px rgba(0,0,0,0)}
+.hdl{position:absolute;width:18px;height:18px;border-radius:5px;background:var(--u-y);border:2px solid #111}
+.tag{position:absolute;padding:4px 9px;border-radius:999px;background:var(--u-y);color:#111;font-weight:800;font-size:12.5px;white-space:nowrap}
+.ghost{position:absolute;border:2px dashed rgba(255,255,255,.45);border-radius:50%}
+.lock{opacity:.45}
+.mv{position:absolute;width:30px;height:30px;border-radius:50%;background:var(--u-y);color:#111;display:grid;place-items:center;font-size:17px;font-weight:900;border:2px solid #111}
+/* 編輯面板 */
+.pn{position:absolute;padding:10px 12px;border-radius:16px;background:rgba(14,24,34,.94);border:1px solid var(--u-line2);box-shadow:0 8px 24px rgba(0,0,0,.45)}
+.pn h3{margin:0 0 6px;font-size:13px;color:var(--u-mut);font-weight:800}
+.pr{display:flex;align-items:center;gap:8px;min-height:44px}
+.pr>label{font-weight:800;font-size:14.5px;flex:none;min-width:74px}
+.pr .seg{flex:1;padding:3px}.pr .seg b{height:36px;font-size:13.5px}
+.sl{flex:1;position:relative;height:36px;display:flex;align-items:center}
+.sl i{position:absolute;left:0;right:0;height:6px;border-radius:3px;background:rgba(255,255,255,.18)}
+.sl i u{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--u-y)}
+.sl s{position:absolute;width:26px;height:26px;margin-left:-13px;border-radius:50%;background:#fff;border:3px solid var(--u-y)}
+.sv{font:700 17px/1 var(--num);min-width:44px;text-align:right}
+.stp{display:flex;align-items:center;gap:6px}.stp b{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:var(--u-card2);border:1px solid var(--u-line2);font-size:20px;font-weight:800}
+.stp span{font:700 19px/1 var(--num);min-width:50px;text-align:center}
+.tg{width:52px;height:30px;border-radius:15px;background:rgba(255,255,255,.2);position:relative;flex:none}.tg::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff}
+.tg.on{background:var(--ok)}.tg.on::after{left:25px}
+.tbar{position:absolute;display:flex;gap:8px;align-items:center}
+.tbar .btn{min-height:42px;padding:6px 14px;font-size:14.5px}
+.hint{position:absolute;padding:7px 12px;border-radius:999px;background:rgba(14,24,34,.9);border:1px solid var(--u-line2);font-size:13px;font-weight:700;white-space:nowrap}
+.arc{position:absolute;pointer-events:none}
+.fine{font-size:12px;color:var(--u-mut);line-height:1.45;margin:2px 0 0}
+/* Plan B 設定頁 */
+.sh{position:absolute;inset:0;background:rgba(11,19,27,.97)}
+.shd{position:absolute;left:0;right:0;top:0;padding:calc(var(--sat) + 8px) 14px 8px 16px;display:flex;align-items:center;justify-content:space-between}
+.shd h2{margin:0;font-size:22px}
+.chips{display:flex;gap:6px;overflow:hidden;padding:0 16px}.chips b{flex:none;height:34px;padding:0 12px;display:grid;place-items:center;border-radius:999px;border:1px solid var(--u-line2);font-size:14px;font-weight:700}.chips b.on{background:var(--u-y);color:#111;border-color:var(--u-y)}
+.sbody{position:absolute;left:0;right:0;bottom:0;overflow:hidden;padding:0 12px}
+.card{border-radius:var(--u-r);background:var(--u-card);border:1px solid var(--u-line);padding:12px}
+.card h4{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:6px}.card h4::before{content:"◆";color:var(--u-y);font-size:12px}
+.mini{position:relative;border-radius:14px;border:3px solid #2a3a48;overflow:hidden;background:#000 center/cover}
+.pre{display:flex;gap:6px;margin-top:8px}.pre b{flex:1;min-height:44px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--u-line2);font-size:13.5px;font-weight:800;text-align:center;line-height:1.2;background:var(--u-card2)}
+.pre b.on{border:2px solid var(--u-y);color:var(--u-y);background:rgba(255,209,0,.1)}
+.entry{display:flex;gap:12px;align-items:center}
+</style></head><body>
+<script>
+const Q=new URLSearchParams(location.search),PLAN=Q.get('plan')||'A',O=Q.get('o')||'l',V=+(Q.get('v')||1),SCR=Q.get('screen')||'editor',LH=Q.get('lh')==='1';
+document.body.className=O;const VW=O==='l'?844:390,VH=O==='l'?390:844;
+const SCENE='img/'+O+'_scene.jpg';
+const WSVG='<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#eef3f7" stroke-width="7"/><circle cx="50" cy="50" r="9" fill="#eef3f7"/><path d="M8 50h33M59 50h33M50 59v33" stroke="#eef3f7" stroke-width="7"/><rect x="46" y="4" width="8" height="10" fill="#ffd100"/></svg>';
+// 預設位置（量自 1.2.1 實機截圖）；k＝整體縮放
+function layout(o,lh,big){const L=o==='l'?{wh:{cx:131,cy:290,d:136},pb:{x:637,y:175,w:70,h:182},pg:{x:715,y:175,w:70,h:182},rdb:{x:635,y:68,w:150,h:40},top:{x:271,y:8},spd:{x:340,y:318}}
+ :{wh:{cx:73,cy:742,d:116},pb:{x:228,y:688,w:70,h:112},pg:{x:308,y:688,w:70,h:112},rdb:{x:226,y:113,w:152,h:44},top:{x:63,y:53},spd:{x:12,y:113}};
+ const W=o==='l'?844:390;if(big){const k=big;L.wh.d*=k;L.wh.cy-=(k-1)*L.wh.d/2*0.4;L.wh.cx+=(k-1)*L.wh.d/2*0.5;for(const p of['pb','pg']){L[p].w*=k;L[p].h*=k;L[p].y-=L[p].h-L[p].h/k;}L.pb.x-=(L.pb.w-L.pb.w/k)*2;L.pg.x-=(L.pg.w-L.pg.w/k);}
+ if(lh){L.wh.cx=W-L.wh.cx;const a=L.pb,b=L.pg;const ax=W-(b.x+b.w),bx=W-(a.x+a.w);L.pb={...a,x:bx};L.pg={...b,x:ax};L.rdb={...L.rdb,x:W-L.rdb.x-L.rdb.w};}
+ return L;}
+function controls(L,opt={}){let s='';const k=opt.k||1,ox=opt.ox||0,oy=opt.oy||0,sc=v=>v*k;
+ const wd=sc(L.wh.d);s+='<div class="whl '+(opt.selW?'sel':opt.ed?'ed':'')+'" style="left:'+(ox+sc(L.wh.cx)-wd/2)+'px;top:'+(oy+sc(L.wh.cy)-wd/2)+'px;width:'+wd+'px;height:'+wd+'px">'+WSVG+'</div>';
+ for(const [p,c,t] of [['pb','brk','煞車'],['pg','gas','油門 ↑']]){const r=L[p];s+='<div class="ped '+c+' '+(opt.ed?'ed':'')+'" style="left:'+(ox+sc(r.x))+'px;top:'+(oy+sc(r.y))+'px;width:'+sc(r.w)+'px;height:'+sc(r.h)+'px;'+(k<0.6?'border-radius:6px':'')+'">'+(k<0.6?'':'<span>'+t+'</span><em style="bottom:30%">輕</em><em style="bottom:60%">重</em>')+'<i></i></div>';}
+ const r=L.rdb;s+='<div class="rdb '+(opt.ed?'ed':'')+'" style="left:'+(ox+sc(r.x))+'px;top:'+(oy+sc(r.y))+'px;width:'+sc(r.w)+'px;height:'+sc(r.h)+'px">'+(k<0.6?'<b></b><b class="on"></b><b></b>':'<b>R</b><b class="on">D</b><b>B</b>')+'</div>';
+ if(k>=0.6&&!opt.noFixed){s+='<div class="topb '+(opt.lockTop?'lock':'')+'" style="left:'+(ox+sc(L.top.x))+'px;top:'+(oy+sc(L.top.y))+'px"><b>雪地模式</b><b>視角</b><b>聲音：開</b><b>❚❚</b><b>⋯</b></div>';
+  s+='<div class="spd '+(opt.lockTop?'lock':'')+'" style="left:'+(ox+sc(L.spd.x))+'px;top:'+(oy+sc(L.spd.y))+'px"><b>36</b><small>km/h</small><b style="font-size:18px;color:var(--u-y)">D</b></div>';}
+ return s;}
+const H=[];const w=s=>H.push(s);
+const sl=(p,val)=>'<div class="sl"><i><u style="width:'+p+'%"></u></i><s style="left:'+p+'%"></s></div><span class="sv">'+val+'</span>';
+if(PLAN==='A'&&SCR==='editor'){
+ const big=V>=2&&Q.get('big')?+Q.get('big'):0;
+ const L=layout(O,LH,big);w('<div class="stage"><div class="bgimg" style="background-image:url('+SCENE+')"></div><div class="shade"></div><div class="grid"></div>');
+ // 預設位置的虛線（拖走後看得到原本在哪）
+ const D=layout(O,LH,0);const moved={...L.wh};if(!LH){moved.cx=L.wh.cx+(O==='l'?34:20);moved.cy=L.wh.cy-(O==='l'?18:40);}
+ const L2={...L,wh:moved};
+ w('<div class="ghost" style="left:'+(D.wh.cx-D.wh.d/2)+'px;top:'+(D.wh.cy-D.wh.d/2)+'px;width:'+D.wh.d+'px;height:'+D.wh.d+'px"></div>');
+ w(controls(L2,{ed:1,selW:1,lockTop:1,noFixed:V>=2}));
+ const wd=L2.wh.d;const wl=L2.wh.cx-wd/2,wt=L2.wh.cy-wd/2;
+ w('<div class="tag" style="left:'+(wl+wd/2-46)+'px;top:'+(wt-40)+'px">方向盤 115%</div>');
+ const hs=V>=2?28:18;for(const [hx,hy] of [[wl-hs+3,wt-hs+3],[wl+wd-3,wt-hs+3],[wl-hs+3,wt+wd-3],[wl+wd-3,wt+wd-3]])w('<span class="hdl" style="left:'+hx+'px;top:'+hy+'px;width:'+hs+'px;height:'+hs+'px"></span>');
+ // 工具列
+ if(O==='l'){
+  w('<div class="tbar" style="left:calc(var(--sal) + 8px);top:10px"><button class="btn">取消</button></div>');
+  w('<div class="tbar" style="right:calc(var(--sar) + 8px);top:10px"><button class="btn">恢復預設</button><button class="btn primary">完成</button></div>');
+  w('<div class="hint" style="left:50%;transform:translateX(-50%);top:58px">'+(V>=2?'拖曳按鈕移動・拉黃色角改大小':'拖曳按鈕到順手的位置')+'</div>');
+ }else{
+  w('<div class="tbar" style="left:12px;top:calc(var(--sat) + 4px)"><button class="btn">取消</button></div>');
+  w('<div class="tbar" style="right:12px;top:calc(var(--sat) + 4px)"><button class="btn">恢復預設</button><button class="btn primary">完成</button></div>');
+  w('<div class="hint" style="left:50%;transform:translateX(-50%);top:calc(var(--sat) + 120px)">'+(V>=2?'拖曳按鈕移動・拉黃色角改大小':'拖曳按鈕到順手的位置')+'</div>');
+ }
+ // 設定面板
+ const pnStyle=O==='l'?'left:50%;transform:translateX(-50%);top:'+(V>=2?92:100)+'px;width:'+(V>=2?330:340)+'px':'left:16px;right:16px;top:calc(var(--sat) + 168px)';
+ let pn='<div class="pn" style="'+pnStyle+'">';
+ if(V>=2)pn+='<div class="pr" style="justify-content:space-between;min-height:30px"><b style="font-size:13px;color:var(--u-mut)">駕駛畫面配置</b><span style="font-size:13px;font-weight:800;color:var(--u-y)">收起面板 ▾</span></div><div class="pr"><label>所選：方向盤</label><div class="stp" style="margin-left:auto"><b>−</b><span>115%</span><b>＋</b></div></div><div class="pr"><label>快速套用</label><div class="seg"><b class="on">標準</b><b>大按鈕</b><b>拇指近</b></div></div>';
+ if(V<2)pn+='<div class="pr"><label>所有按鈕</label><div class="seg"><b>小</b><b class="on">標準</b><b>大</b><b>特大</b></div></div>';
+ pn+='<div class="pr"><label>左手模式</label><span class="fine" style="flex:1;margin:0">'+(V>=2?'方向盤移到右邊、踏板到左邊（跟日本右駕無關）':'方向盤在右、踏板在左')+'</span><span class="tg '+(LH?'on':'')+'"></span></div>';
+ pn+='<div class="pr"><label>方向盤<br>靈敏度</label>'+sl(V>=2?52:40,V>=2?'×1.15':'×1.00')+'</div>';
+ if(V>=2){pn+='<div style="display:flex;gap:10px;align-items:center;margin-top:4px"><svg width="86" height="54" viewBox="0 0 86 54" style="flex:none;border-radius:8px;background:rgba(255,255,255,.05)"><rect x="37" y="38" width="12" height="16" rx="3" fill="#ff5b4f"/><path d="M43 38 Q44 18 70 8" stroke="rgba(255,255,255,.55)" stroke-width="2.5" fill="none" stroke-dasharray="4 4"/><path d="M43 38 Q46 22 80 18" stroke="#ffd100" stroke-width="3.5" fill="none"/></svg><p class="fine" style="margin:0">方向盤轉一樣多，<b style="color:#ffd100">黃線</b>是現在會轉的幅度，灰線是預設。轉轉看左下的方向盤。</p></div>';}
+ else pn+='<p class="fine">轉轉看方向盤，車頭的轉彎線會跟著變。</p>';
+ pn+='</div>';
+ w(pn);
+ // 靈敏度預覽：路上的轉彎線
+ const cx=O==='l'?422:195,cy=O==='l'?238:640;
+ if(V<2)w('<svg class="arc" style="left:0;top:0" width="'+VW+'" height="'+VH+'"><path d="M'+cx+' '+cy+' Q '+(cx+6)+' '+(cy-90)+' '+(cx+70)+' '+(cy-150)+'" stroke="rgba(255,255,255,.55)" stroke-width="4" fill="none" stroke-dasharray="8 7"/><path d="M'+cx+' '+cy+' Q '+(cx+8)+' '+(cy-80)+' '+(cx+105)+' '+(cy-122)+'" stroke="#ffd100" stroke-width="5" fill="none"/></svg>');
+ w('</div>');
+}else if(PLAN==='A'&&SCR==='entry'){
+ // 設定 → 操作：新的一列「駕駛畫面配置」
+ w('<div class="sh"></div><div class="shd"><h2>設定</h2><span class="cap">關閉</span></div>');
+ const top=O==='l'?52:(47+54);
+ w('<div class="chips" style="position:absolute;top:'+top+'px;left:'+(O==='l'?47:0)+'px;right:0"><b>聲音</b><b>震動</b><b class="on">操作</b><b>畫面</b><b>文字</b><b>車輛</b><b>資料</b></div>');
+ w('<div class="sbody" style="top:'+(top+46)+'px;'+(O==='l'?'left:47px;right:47px':'')+'"><div class="card"><h4>操作</h4>');
+ w('<div class="pr"><label>難度</label><div class="seg"><b>新手</b><b class="on">標準</b><b>真實</b></div></div>');
+ const L=layout('l',false,0);
+ w('<div style="position:relative;margin:10px 0 4px;padding:10px;border-radius:12px;border:2px solid var(--u-y);background:rgba(255,209,0,.06)"><div class="entry"><div class="mini" style="width:150px;height:69px;flex:none;background-image:url(img/l_scene.jpg)">'+controls(L,{k:150/844})+'</div><div style="flex:1;min-width:0"><div style="font-weight:800;font-size:16px">駕駛畫面配置</div><div class="fine" style="font-size:13px">按鈕大小、位置、左手模式、方向盤靈敏度</div><div style="font-size:13px;color:var(--u-y);font-weight:700;margin-top:3px">目前：標準・×1.00</div></div><span style="font-size:22px;color:var(--u-mut)">›</span></div></div>');
+ w('<div class="pr"><label>拿手機的方式</label><div class="seg"><b class="on">橫拿</b><b>直拿</b></div></div><div class="pr"><label>手機傾斜轉向</label><div class="seg"><b class="on">關</b><b>開</b></div></div>');
+ w('<p class="fine">原本的「方向盤靈敏度」「踏板左右對調」搬進「駕駛畫面配置」（左手模式會一起對調踏板）。</p></div></div>');
+}else{
+ // Plan B：設定頁裡直接調（小預覽＋預設組合）
+ w('<div class="sh"></div><div class="shd"><h2>設定</h2><span class="cap">關閉</span></div>');
+ const top=O==='l'?52:(47+54);
+ w('<div class="chips" style="position:absolute;top:'+top+'px;left:'+(O==='l'?47:0)+'px;right:0"><b>聲音</b><b>震動</b><b class="on">操作</b><b>畫面</b><b>文字</b><b>車輛</b><b>資料</b></div>');
+ const L=layout('l',LH,0);
+ if(O==='p'){
+  const mw=358-24,k=mw/844,mh=390*k;
+  w('<div class="sbody" style="top:'+(top+46)+'px"><div class="card"><h4>駕駛畫面</h4><div class="mini" style="width:'+mw+'px;height:'+mh+'px;background-image:url(img/l_scene.jpg)">'+controls(L,{k,ed:1})+'<span class="mv" style="left:'+(131*k+14)+'px;top:'+(290*k-14)+'px">✥</span></div><p class="fine">在預覽上拖曳可以移動按鈕。</p>');
+  w('<div class="pre"><b class="on">標準</b><b>左手</b><b>大按鈕</b><b>拇指近<br><small style="font-weight:600">手小</small></b></div>');
+  w('<div class="pr" style="margin-top:6px"><label>按鈕大小</label>'+sl(36,'100%')+'</div>');
+  w('<div class="pr"><label>左手模式</label><span class="fine" style="flex:1;margin:0">方向盤在右、踏板在左</span><span class="tg"></span></div>');
+  w('<div class="pr"><label>方向盤<br>靈敏度</label>'+sl(40,'×1.00')+'</div>');
+  w('<div style="display:flex;gap:8px;margin-top:6px"><button class="btn" style="flex:1">恢復預設</button><button class="btn" style="flex:1">開一段試試 ›</button></div></div></div>');
+ }else{
+  const mw=380,k=mw/844,mh=390*k;
+  w('<div class="sbody" style="top:'+(top+46)+'px;left:47px;right:47px"><div class="card" style="display:grid;grid-template-columns:'+mw+'px 1fr;gap:12px"><div><h4>駕駛畫面</h4><div class="mini" style="width:'+mw+'px;height:'+mh+'px;background-image:url(img/l_scene.jpg)">'+controls(L,{k,ed:1})+'</div><p class="fine">在預覽上拖曳可以移動按鈕。</p></div><div>');
+  w('<div class="pre" style="margin-top:0"><b class="on">標準</b><b>左手</b><b>大按鈕</b><b>拇指近</b></div>');
+  w('<div class="pr"><label>按鈕大小</label>'+sl(36,'100%')+'</div><div class="pr"><label>左手模式</label><span class="tg"></span></div><div class="pr"><label>靈敏度</label>'+sl(40,'×1.00')+'</div><div style="display:flex;gap:8px"><button class="btn" style="flex:1;min-height:42px">恢復預設</button><button class="btn" style="flex:1;min-height:42px">開一段試試</button></div></div></div></div>');
+ }
+}
+document.write(H.join(''));
+</script></body></html>
