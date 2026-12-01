@@ -20236,6 +20236,433 @@ function ghTruckLead(T){let best=null;const o=L&&L.obstacle;
  return _rt.apply(this,arguments);};}
 try{Object.assign(window.__dojo||{},{ghTruckLead,GT});}catch(e){}
 /* ===== [1.2.1-GHOST] end ===== */
+/* ===== [1.3-FUJI] 新路線「東京 → 富士山・河口湖」（秋天清晨；熱門路線 group:'trip'，完整版才能玩） =====
+   路線照 v19 的四條路線做（v19Lv：ROUTE_COMMON＋visLv:'trip'），盡量重用現有系統：
+   - 高速公路 lv.hw、ETC 柵欄 lv.etc、匯入 lv.MERGE（主線車 m1／m2，照沖繩）、v19 隧道（明暗、出口白光）、電光看板 boards、路標 signs、速限 rules；
+   - 紅燈前車 lv.obstacle（[1.2.1-GHOST] 同一套）、斑馬線 lv.CW（v19 行人 ky1／ky2）、v21 非雪季街景、F24 路邊樹、N1 車內導航（N1NAV_DB.fuji）。
+   新增（都只在 key==='fuji' 生效，其他關卡完全不變）：
+   - 路面：濕落葉（leaves）、結霜（frost；只在清晨／夜間，白天是濕路）。
+   - 河口湖：湖面（v19 海面材質，1 個 mesh）、湖岸斷面（步道＋石岸）、湖上不長樹；富士山（天空層，程式產生的雪頂火山錐，1 個 draw call）；
+     湖面倒影（把富士山頂點投影到湖面上，跟著鏡頭移動，1 個 draw call，只在湖邊路段顯示）。
+   - 綠色方向看板（大月 JCT、河口湖 IC；日文漢字），隧道 LED 改成「横風注意」，隧道頂的雪改成秋天山色。
+   - 觀光區事件：停著的觀光巴士＋從巴士前面走出來的人、路邊臨停拍照的車、自行車（超車要留 1 公尺）、山路對向大型巴士；
+   - 終點：展望台停車場，要停進黃色框的停車格（GX 區段＝沒有路肩牆，左側 8.7 m 有車擋）。
+   - 評分：匯入、出隧道減速、觀光區速度、禮讓行人、超自行車間隔、入彎速度、落葉／結霜速度、不在禁止處停車、停好、ETC、車距。
+   載入時建立的 THREE 物件走 visNoRand／自己的 rng，不吃遊戲的 Math.random。 */
+const FJ={fuji:null,refl:null,lakeY:0,lake:null,az:0,err:0,leafMat:null,signMat:null};
+// 路面：濕落葉、結霜（夏季胎 su；雪胎 s）
+SURF.leaves={n:'濕落葉',s:0.52,su:0.45,rr:0.014,c:[0.25,0.215,0.185],mark:true};
+SURF.frost={n:'結霜',s:0.42,su:0.30,rr:0.012,c:[0.58,0.62,0.67],mark:true,gloss:true};
+VIS_GLOSS.leaves=.3;VIS_GLOSS.frost=.45;
+// 樹種：秋天的富士五湖（楓、闊葉、白樺；針葉＝落葉松（金黃）＋杉）
+VIS4_MIX.fuji={con:[[0,.45],[6,.4],[5,.15]],toDec:.35,dec:[[15,.7],[16,.3]],und:[[21,.5],[24,.3],[22,.2]],snow:0};
+F24_SP.larch=lod=>f24TB(lod,(b,l)=>{f24Trunk(b,l,[[0,0,0],[0,8.6,0]],.2,.05,f24L('#5a4030'));const A=f24L('#a86a1c'),B=f24L('#e0b040'),n=l?3:5;
+ for(let i=0;i<n;i++){const t=i/n,y0=2.0+t*6.6,r=1.6*(1-t*.75),h=2.4*(1-t*.3);const g=new THREE.ConeGeometry(r,h,l?6:8,1,false);g.translate(0,y0+h/2,0);g.computeVertexNormals();
+  b.geo(g,(X,Y,Z)=>new THREE.Color().copy(A).lerp(B,clamp((Y-y0)/h,0,1)*.8).multiplyScalar(.8+.25*clamp((Y-y0)/h,0,1)));}});
+F24_SP.ginkgo=lod=>f24TB(lod,(b,l)=>{const bark=f24L('#5e4e40');f24Trunk(b,l,[[0,0,0],[.1,3,0],[0,4.6,.2]],.26,.14,bark);const A=f24L('#c8901c'),B=f24L('#f0d040');
+ for(const[x,z,y,r,h]of[[0,0,5.4,2.5,1.6],[1,.5,6.6,1.7,1.3],[-1,.3,6.5,1.7,1.3],[0,0,7.8,1.3,1.1]])f24TBlob(b,l,x,y,z,r,h,r,A,B,y+x);});
+F24_REG.fuji={con:[['larch',.55],['cedar',.45]],brd:[['maple',.55],['ginkgo',.3],['broad',.15]]};
+{const _r=f24Region;f24Region=function(lv){if(lv&&lv.key==='fuji')return'fuji';return _r(lv);};}
+// 選單：地區名、教學主題、操作
+G20_REGION.fuji='山梨';GTOPIC.fuji='山梨';USE.fuji=['油門','煞車','方向盤'];
+/* ---------- 路線資料 ---------- */
+const FJ_LEAF=[[3290,3385],[3560,3665]],FJ_FROST=[[3440,3505],[3720,3790]];
+const FJ_EV={BUS:2662,PARK:[2988,2997.5],CYC:3060,CYC_END:3700,ONC:3470,X:2520,CW:2860,LAKE:[2380,3330],TOWN:[2450,3250],LOT:[3888,3978],SLOT:{s:3936,d:6.4}};
+function fjFrosty(){const t=gameTod();return t==='dawn'||t==='night';}
+function fjSurf(s){for(const r of FJ_LEAF)if(s>=r[0]&&s<r[1])return'leaves';for(const r of FJ_FROST)if(s>=r[0]&&s<r[1])return fjFrosty()?'frost':'wet';return'dry';}
+function fjCurves(lv){const out=[];let a=0;for(const sg of lv.segs){if(sg.r&&Math.abs(sg.r)<=200&&a>3200)out.push({s:a,r:sg.r});a+=sg.len;}return out;}
+const FJ_PROF={D:[3.85,4.0,5.0,6.0,6.8,7.6,9,14,20,30,60,95],H:[.06,.2,.2,.06,-.35,-1.55,-2.1,-2.7,-3.1,-3.5,-4.4,-5]};   // 湖岸：步道 → 草 → 石岸 → 湖底（水面在路面下 1.25 m）
+function fjRoutes(){const E=FJ_EV;
+ const FUJI=v19Lv({key:'fuji',name:'東京 → 富士山・河口湖',tag:'路線 · 山梨',cardN:'F',region:'fuji',lat:35.51,lng:138.76,season:'autumn',tod:'dawn',weather:'clear',
+  short:'秋天清晨的富士五湖：首都高・中央道的 ETC 與匯入、速限 100、長隧道出口的強光與側風、河口湖畔的觀光客與巴士、紅葉山路的濕落葉和結霜，最後停進展望台停車場。',
+  segs:[{len:200},{len:120,r:500},{len:380},{len:250,r:-1200},{len:200},{len:400},{len:150},{len:200,r:900},{len:250},{len:120,r:160},{len:80},{len:100,r:-100},
+        {len:150},{len:200,r:-600},{len:150},{len:150,r:500},{len:150},
+        {len:60,r:-110},{len:50},{len:80,r:100},{len:50},{len:90,r:-150},{len:60},{len:80,r:100},{len:60},{len:100,r:-400},{len:110}],
+  hw:[[60,2350]],tunnel:{s0:1150,s1:1550},crossings:[E.X],shade:FJ_FROST.concat(FJ_LEAF),surf:fjSurf,
+  grade:s=>s<1150?0.003:s<1550?0.004:s<2150?0.008:s<2350?0.004:s<3250?0:s<3880?0.05:0,
+  obstacle:{s:E.X-5.5,d:LANE,trigger:0,kind:'car'},startS:8,finishS:E.SLOT.s+20,parkS:E.LOT[0]-6,slot:E.SLOT,MERGE:430,PARK:E.PARK,CW:E.CW,fj:E,
+  urban:[[0,560],[2350,2450]],cityBlocks:true,blockK:.8,roofCol:0x5a5e63,gpCol:0x6a5c3c,lot:[E.LOT[0]+2,E.LOT[1]-2,9.2,26],
+  etc:[{s:140},{s:2310}],lake:{s0:E.LAKE[0],s1:E.LAKE[1],near:6.9},
+  land:(s,side)=>s<560?'urban':s<1150?(side>0?(s>760&&s<1000?'cut':'grass'):(s>800&&s<1050?'fill':'grass')):s<1560?'cut':
+   s<2150?(side>0?(Math.floor(s/150)%2?'cut':'grass'):(Math.floor(s/170)%2?'fill':'grass')):s<2450?(s>2350?'urban':'grass'):
+   s<3250?(side>0?'coast':(s<2700||(s>2820&&s<2950)?'urban':'grass')):s<3880?(side>0?'fill':'cut'):'urban',
+  v19v:s=>s<190?36:s<700?76:s<1060?92:s<1420?76:s<1570?64:s<2080?76:s<2150?56:s<2350?36:s<3250?36:s<3880?32:16,
+  signs:[{s:70,sym:'slow',plate:'ETC 20km/h',say:'前方 ETC 柵欄：開始減速到 20'},{s:2085,sym:'curveL',plate:'河口湖 IC',say:'前方下交流道（河口湖 IC）：匝道左彎先減速，ETC 柵欄 20 以下'},
+         {s:2575,sym:'nostop',plate:'駐停車禁止',say:'「駐停車禁止」：湖畔這一段連臨時停車拍照都不行，想拍富士山請開進停車場'},{s:2790,sym:'xwalk',plate:'横断歩道',say:'前方斑馬線：觀光客多，有人就停車'},
+         {s:3232,sym:'slip',plate:'落葉注意',say:'路標「落葉注意」：山路的濕落葉很滑，彎前就減速'},{s:3412,sym:'slip',plate:'凍結注意',say:'路標「凍結注意」：清晨背陰處可能結霜，看到路面發白就放慢'}],
+  boards:[{s:600,lines:['中央道','100 km/h'],say:'中央道速限 100：走左側車道，超車才用右側；車距至少 2 秒，建議 3 秒'},{s:1000,lines:['トンネル出口','横風注意'],say:'電光看板「横風注意」：隧道出口外的山谷風大，出口前就鬆油門、握穩方向盤'}],
+  zones:[{s:0,name:'首都高 → 中央道：ETC 與匯入',say:'從都內上中央道：入口的 ETC 柵欄 20 以下，看到柵欄打開才通過；之後在加速車道加速、匯入主線'},
+         {s:330,name:'加速車道：匯入主線',say:'加速車道上把速度加到 70～80，看右後照鏡、打方向燈，找空檔匯入'},
+         {s:700,name:'中央道（速限 100）',say:'速限 100 的路段：走左側車道，超車才用右側；車距至少 2 秒，建議 3 秒'},
+         {s:1100,name:'長隧道',say:'進隧道：開頭燈、不變換車道、保持車距。出口外光線突然變亮，山谷間還常有側風，出口前就鬆油門'},
+         {s:1560,name:'隧道出口：強光與側風',say:'出隧道：眼睛要一下才適應強光，山谷間常有側風。握穩方向盤，不要急打方向'},
+         {s:1680,name:'大月 JCT（往河口湖）',say:'大月 JCT：往河口湖・富士吉田走左邊，照綠色方向看板走；直走是往甲府'},
+         {s:2120,name:'河口湖 IC',say:'下交流道：匝道左彎先減速，ETC 柵欄 20 以下'},
+         {s:2420,name:'河口湖畔（觀光區）',say:'湖畔觀光區：速限 40，觀光客多、會突然穿越馬路，路邊有臨停的車和觀光巴士。看得到富士山也別分心，想拍照就開進停車場'},
+         {s:3240,name:'往展望台的紅葉山路',say:'彎道多的上坡山路：彎前直線就減速、彎裡不煞車。背陰處的濕落葉和清晨的霜很滑，對向可能有大型觀光巴士'},
+         {s:3860,name:'展望台停車場',say:'快到了：前方左側是展望台停車場。慢慢開，停進黃色框的停車格'}],
+  rulesKeepLeft:true,rulesFirstS:2360,rulesFirstSay:'下交流道了：一般道路靠左行駛（中央線左邊）',
+  rules:[{k:'limit',s:20,v:40},{k:'limit',s:190,v:80},{k:'limit',s:720,v:100},{k:'limit',s:1070,v:80},{k:'limit',s:2165,v:40},{k:'limit',s:3255,v:30}],
+  scene:'秋天清晨從東京都內租車，走首都高・中央道到河口湖：入口的 ETC 柵欄、加速車道匯入、速限 100 的中央道、長隧道（出口光線突然變亮、山谷有側風）、在大月 JCT 往河口湖・富士吉田方向、河口湖 IC 下交流道。接著是看得到富士山的湖畔觀光區（觀光巴士、斑馬線的觀光客、路邊臨停拍照的車、自行車），最後是紅葉山路：背陰處的濕落葉和清晨的霜很滑，對向常有大型觀光巴士。終點是展望台停車場。預設夏季胎。',
+  tips:['ETC 柵欄：時速 20 以下，看到柵欄打開才通過；萬一沒開就停車，不要倒車。','匯入：在加速車道上加速到主線速度（約 70～80），看右後照鏡、打方向燈再匯入。',
+        '長隧道：開頭燈、不變換車道；出口前就鬆油門，出口的強光和山谷側風會讓車子晃。','觀光區：速限 40；停著的巴士前後常有人突然走出來，斑馬線有人就停車。',
+        '超越自行車至少留 1 公尺（最好 1.5 公尺）；對向有車就先跟在後面。','紅葉山路：彎前直線就減速；看到落葉或路面發白（結霜）降到 40 以下，不急煞、不急打方向。',
+        '不能隨便停在路邊拍富士山：高速公路、隧道、「駐停車禁止」路段、彎道都不能停，要開進停車場。'],
+  goal:'安全抵達展望台停車場並停進停車格、沒有違規。匯入時速 60 以上、出隧道 ≤72、觀光區 ≤45（經過停著的巴士 ≤25）、讓行人、超越自行車留 1 公尺以上、入彎 ≤42、落葉／結霜路面 ≤40、不在禁止處停車是 A。',
+  evalParts:[V19E.merge,FJE_tun,FJE_town,FJE_curve,FJE_slip,FJE_slot,V19E.ped,V19E.park,FJE_cyc,FJE_stop,V19E.etc,V19E.close],
+  v19extra(lv){fjBuild(lv);}});
+ FUJI.curves=fjCurves(FUJI);return FUJI;}
+/* ---------- 評分 ---------- */
+function FJE_tun(st){const m=st.tunV??0;return{line:'出隧道時速 '+m.toFixed(0)+'。'+(m<=72?'出口前就鬆油門，很好：出隧道時光線突然變亮，山谷間也常有側風。':'太快了：出隧道時眼睛還沒適應強光，山谷間又常有側風，出口前就要鬆油門、降到 70 左右。'),stat:['出隧道時速',m.toFixed(0)],a:m<=72,b:m<=85};}
+function FJE_town(st){const m=st.lakeMax||0,b=st.busV||0,ok=m<=45&&b<=25;return{line:'湖畔觀光區最高時速 '+m.toFixed(0)+'，經過停著的觀光巴士時速 '+b.toFixed(0)+'。'+(ok?'有放慢，很好：觀光客常邊走邊拍照，巴士前後也可能有人走出來。':'太快了：觀光區速限 40，經過停著的巴士要放慢到 20 左右，巴士前後常有人突然走出來。'),stat:['觀光區最高時速',m.toFixed(0)],a:ok,b:m<=55&&b<=35};}
+function FJE_curve(st){const m=st.curveMax||0;return{line:'山路入彎最高時速 '+m.toFixed(0)+'。'+(m<=42?'彎前直線就減速，很好。':'太快了：彎前直線就把速度降到 40 以下，彎裡不煞車、不急打方向。'),stat:['入彎最高時速',m.toFixed(0)],a:m<=42,b:m<=52};}
+function FJE_slip(st){const m=st.slipMax||0;return{line:'濕落葉／結霜路面最高時速 '+m.toFixed(0)+'。'+(m<=40?'有放慢，很好：背陰處和落葉下面最容易打滑。':'太快了：看到路面有落葉或發白（結霜）就降到 40 以下，不要急煞、急打方向。'),stat:['落葉・結霜最高時速',m.toFixed(0)],a:m<=40,b:m<=50};}
+function FJE_slot(st){const ok=!!st.parked;return{line:ok?'停進了停車格，很好。':'沒有停進黃色框的停車格：停車場裡慢慢開，對準停車格再停。',stat:['停車',ok?'停好 ✓':'沒停好'],a:ok};}
+function FJE_cyc(st){if(!st.cycSeen)return null;const g=st.cycGap;if(g==null)return{line:'一直跟在自行車後面、沒有硬超，很好。',stat:['超車側向間隔','—']};
+ return{line:'超越自行車時最小側向間隔 '+g.toFixed(1)+' 公尺。'+(g>=1?'保持 1 公尺以上，很好。':'太近了：至少留 1 公尺（最好 1.5 公尺），對向有車就先跟在後面。'),stat:['超車側向間隔',g.toFixed(1)+' m'],a:g>=1,b:g>=.5};}
+function FJE_stop(st){const n=st.badStop||0;return{line:n?'在不能停車的地方停了 '+n+' 次（高速公路、隧道、「駐停車禁止」路段、山路彎道）。想拍富士山就開進停車場。':'沒有在禁止停車的地方停車，很好。',stat:['違規停車',n+' 次'],a:!n,b:n<=1};}
+/* ---------- NPC：主線車、觀光巴士＋走出來的人、臨停的車、自行車、對向巴士 ---------- */
+function fjBikeGeo(){const b=new CM.Buf(),R0=CM.raw,DK=R0(0x24272b),FR=R0(0x2a8a6a),CO=R0(0xe06a2a),SK=R0(0xd9b28c),HE=R0(0xf2f2f2),PA=R0(0x2b3340);
+ for(const x of[-.55,.55]){const w=new THREE.CylinderGeometry(.33,.33,.05,12);w.rotateX(Math.PI/2);w.translate(x,.33,0);b.geo(w,DK);}   // 車頭朝 −x（行人的姿勢角度是路的方向＋90°）
+ b.geo(CM.cyl([.55,.33,0],[0,.62,0],.025,.025,5),FR);b.geo(CM.cyl([0,.62,0],[-.42,.86,0],.025,.025,5),FR);b.geo(CM.cyl([-.55,.33,0],[-.42,.86,0],.025,.025,5),FR);b.geo(CM.cyl([0,.62,0],[.1,.92,0],.025,.025,5),FR);
+ b.geo(CM.cyl([-.42,.98,-.25],[-.42,.98,.25],.02,.02,5),DK);
+ b.geo(CM.cyl([.08,1.0,0],[-.18,1.48,0],.17,.15,8),CO);b.geo(CM.T(new THREE.SphereGeometry(.12,8,6),-.26,1.64,0),SK);b.geo(CM.T(new THREE.SphereGeometry(.135,8,5,0,Math.PI*2,0,Math.PI/2),-.26,1.67,0),HE);
+ for(const z of[-.1,.1]){b.geo(CM.cyl([.08,.98,z],[-.05,.62,z*1.3],.06,.05,6),PA);b.geo(CM.cyl([-.05,.62,z*1.3],[.02,.25,z*1.3],.05,.045,6),PA);}
+ for(const z of[-.18,.18])b.geo(CM.cyl([-.16,1.38,z],[-.42,.98,z*1.3],.04,.035,5),CO);
+ const g=b.build();g.userData.shared=true;return g;}
+visNoRand(()=>{VIS3_GEO.fj3=visPedGeo(0xc8903a,0);VIS3_GEO.fjc=fjBikeGeo();});
+{const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!lv||lv.key!=='fuji')return o;const E=lv.fj;
+ o.push({id:'m1',kind:'car',s:0,d:-LANE,dir:1,v:0,ph:'wait',hide:1,at:lv.MERGE-130,delay:0},{id:'m2',kind:'car',s:0,d:-LANE,dir:1,v:0,ph:'wait',hide:1,at:lv.MERGE-130,delay:4.5},
+  {id:'fb1',kind:'bus',s:E.BUS,d:3.4,dir:1,v:0,park:1,hide:1},{id:'fj3',kind:'ped',s:E.BUS+6.6,d:3.3,v:0,vw:1.25,ph:'wait',to:-4.8,hide:1},
+  {id:'fp1',kind:'car',s:E.PARK[0],d:2.95,dir:1,v:0,park:1,hide:1},{id:'fp2',kind:'car',s:E.PARK[1],d:2.95,dir:1,v:0,park:1,hide:1},
+  {id:'fjc',kind:'ped',s:1e5,d:2.65,v:0,ph:'wait',hide:1},{id:'fb2',kind:'bus',s:1e5,d:-LANE,dir:-1,v:0,ph:'wait',hide:1});
+ return o;};}
+// 對向近處有沒有車（TR 車流、對向巴士）
+function fjOnc(c,dist){for(const t of TR.cars)if(t.active&&t.dir<0&&t.s-c.s>-10&&t.s-c.s<dist)return true;const st=L._st;if(st&&st.npc)for(const n of st.npc)if(n.id==='fb2'&&n.ph==='go'&&n.s-c.s>-10&&n.s-c.s<dist)return true;return false;}
+// 這裡停車可不可以（有理由停：前車、行人、自行車、紅燈、ETC、停車場）
+function fjStopOk(lv,st,c,front){const E=lv.fj;if(c.s>E.LOT[0]-4||c.s<25)return true;for(const G of lv.etc||[])if(Math.abs(G.s-front)<45)return true;
+ const o=lv.obstacle;if(o&&o.s<1e8&&o.s-front>-2&&o.s-front<38)return true;if(Math.abs(E.X-front)<30)return true;if(TR.lead&&TR.lead.dist<32)return true;
+ for(const n of st.npc||[]){if(n.hide||n.park)continue;const rel=n.s-front;if(rel>-12&&rel<40&&(n.kind!=='ped'||n.ph==='walk'||n.ph==='ride'))return true;}
+ if(Math.abs(E.CW-front)<25||Math.abs(E.BUS+6-front)<25)return true;return false;}
+function fjTick(lv,st,c,dt){const E=lv.fj,npc={};for(const n of st.npc)npc[n.id]=n;const[lf,lr,hw]=carCorners(),front=c.s+lf,kmh=c.speed*KMH;
+ // 匯入（照沖繩）
+ for(const id of['m1','m2']){const m=npc[id];if(!m)continue;if(m.ph==='wait'&&c.s>m.at){if(m.delay>0){m.delay-=dt;continue;}m.ph='go';m.hide=0;m.s=Math.max(5,c.s-70);m.v=86/KMH;if(id==='m1')coach('主線車從右後方過來：在加速車道上加速，看右後照鏡，找空檔匯入','warn',3.2,4);}
+  if(m.ph==='go'){m.s+=m.v*dt;if(m.s>c.s+230||m.s>totalLen-30){m.ph='gone';m.hide=1;}}}
+ if(st.mergeV==null&&front>=lv.MERGE){st.mergeV=kmh;coach(kmh>=60?'匯入時速 '+Math.round(kmh)+' ✓ 和主線車流差不多':'匯入時速只有 '+Math.round(kmh)+'：太慢，主線車要煞車閃你','info',2.4,3);}
+ // 隧道出口（v19 原本的出口提示講結冰；這條路線改講強光與側風）
+ const T=lv.tunnel;if(T&&st.tunV==null&&front>=T.s1){st.tunV=kmh;coach(kmh<=72?'出隧道時速 '+Math.round(kmh)+' ✓ 有先鬆油門，強光和側風都比較好應付':'出隧道時速 '+Math.round(kmh)+'：太快了，出口前就要鬆油門','info',2.4,3);}
+ // 觀光巴士＋從巴士前面走出來的人
+ if(!st.busSaid&&front>E.BUS-95&&front<E.BUS-40){st.busSaid=1;coach('前方左側停著觀光巴士：巴士前後可能有人走出來，放慢到 20 左右','warn',3,4);}
+ const bp=npc.fj3;if(bp){if(bp.ph==='wait'&&front>E.BUS-24&&c.s<E.BUS+4){bp.ph='walk';coach('巴士前面有人走出來！停車讓他過','danger',2.4,5);}
+  if(bp.ph==='walk'){bp.v=-bp.vw;bp.d+=bp.v*dt;if(bp.d<=bp.to){bp.d=bp.to;bp.v=0;bp.ph='done';}}
+  const on=bp.ph==='walk'&&Math.abs(bp.d)<3.3;if(on&&front>bp.s-.5&&c.s-lr<bp.s+.5&&c.speed>.5&&!st.bpNow){st.bpNow=1;st.pedViol=(st.pedViol||0)+1;coach('前面有行人：要停下來讓他先過！','danger',2,5);}if(!on)st.bpNow=0;}
+ if(c.s>E.BUS-15&&c.s<E.BUS+12)st.busV=Math.max(st.busV||0,kmh);
+ // 路邊臨停拍照的車
+ if(!st.parkSaid&&front>E.PARK[0]-70&&front<E.PARK[0]-20){st.parkSaid=1;coach('路邊有臨停拍照的車：可能突然開門或起步，放慢、往路中間一點','warn',2.8,4);}
+ if(c.s>E.PARK[0]-25&&c.s<E.PARK[1]+6)st.parkMax=Math.max(st.parkMax||0,kmh);
+ // 自行車：時速 15，靠左騎；超車要留 1 公尺以上
+ const cy=npc.fjc;if(cy){if(cy.ph==='wait'&&cy.s>9e4&&front>E.CYC-70&&front<E.CYC){cy.ph='ride';cy.hide=0;cy.s=E.CYC;}
+  if(cy.ph==='ride'){const gp=(c.s-lr)-(cy.s+.9);cy.v=c.s>cy.s+1&&Math.abs(c.d-cy.d)<hw+.5?(gp<1.5?0:gp<8?Math.min(4.2,(gp-1.5)*.7):4.2):4.2;cy.s+=cy.v*dt;cy.v=0;const rel=cy.s-c.s;st.cycSeen=1;   // 自行車不會撞上停在前面的車
+
+   if(!st.cySaid&&rel<60){st.cySaid=1;coach('前方有自行車：超車要和它保持 1 公尺以上，對向有車就先跟在後面','warn',3,4);}
+   if(Math.abs(rel)<(lf+lr)/2+.9){const gap=(cy.d-.32)-(c.d+hw);if(gap<2.5)st.cycGap=Math.min(st.cycGap??9,Math.max(0,gap));}
+   const p=posAt(clamp(cy.s,0,totalLen),cy.d);if(!guide.quiet&&obbHit(playerOBB(),mkOBB(p.x,p.z,p.h,.9,.32))){c.hitVn=Math.max(c.hitVn,c.speed*.5);c.hitKind='deer';c.hitX=p.x;c.hitZ=p.z;c.hitY=c.y+.8;pendFail('撞到自行車',v19Fail('cyc'));return true;}
+   else if(guide.quiet&&obbHit(playerOBB(),mkOBB(p.x,p.z,p.h,.9,.32))){st.vHit=1;return true;}
+   if(rel<-30||cy.s>E.CYC_END&&rel>60){cy.ph='wait';cy.s=1e5;cy.hide=1;}}}
+ // 山路對向大型巴士：彎道裡會壓到中線
+ const ob=npc.fb2;if(ob){if(ob.ph==='wait'&&front>E.ONC-170&&front<E.ONC){ob.ph='go';ob.hide=0;ob.s=Math.min(totalLen-10,c.s+190);ob.v=28/KMH;}
+  if(ob.ph==='go'){ob.s-=ob.v*dt;const cv=Math.abs(pts[clamp(Math.round(ob.s),0,pts.length-1)].curv);ob.d=-LANE+Math.min(.55,cv*60);const rel=ob.s-c.s;
+   if(!st.obSaid&&rel<120){st.obSaid=1;coach('對向來了大型觀光巴士：彎道裡它會壓到中線，靠左、放慢，必要時停下來讓它過','warn',3.2,5);}
+   if(rel>-8&&rel<14)st.obV=Math.max(st.obV||0,kmh);if(ob.s<c.s-45||ob.s<5){ob.ph='gone';ob.hide=1;}}}
+ // 湖畔速度、入彎速度、落葉／結霜
+ if(c.s>E.TOWN[0]&&c.s<E.TOWN[1])st.lakeMax=Math.max(st.lakeMax||0,kmh);
+ if(!st.ce)st.ce=[];(lv.curves||[]).forEach((q,i)=>{if(st.ce[i]==null&&front>=q.s){st.ce[i]=kmh;st.curveMax=Math.max(st.curveMax||0,kmh);}});
+ const sk=surfAt(c.s,c.d);if(sk==='leaves'||sk==='frost')st.slipMax=Math.max(st.slipMax||0,kmh);
+ FJ_LEAF.forEach((z,i)=>{const k='lz'+i;if(!st[k]&&front>z[0]-70&&front<z[0]){st[k]=1;coach('前方路面有濕落葉：還在乾的路面就減速到 40 以下，彎裡不煞車','warn',3,4);}});
+ if(fjFrosty())FJ_FROST.forEach((z,i)=>{const k='fz'+i;if(!st[k]&&front>z[0]-70&&front<z[0]){st[k]=1;coach('前方背陰處結霜（路面發白）：先減速，經過時不急煞、不急打方向','warn',3,4);}});
+ // 不在禁止處停車（停超過 5 秒、又沒有停車的理由）
+ if(!guide.demo&&!guide.quiet&&kmh<1&&!fjStopOk(lv,st,c,front)){st.stopT=(st.stopT||0)+dt;if(st.stopT>5&&!st.stopSaid){st.stopSaid=1;st.badStop=(st.badStop||0)+1;
+   coach(c.s>E.TOWN[0]&&c.s<E.TOWN[1]?'這裡是「駐停車禁止」：不能停在路邊拍照，請開到停車場':'這裡不能停車：高速公路、隧道、彎道停車很容易被追撞','warn',3.2,5);}}
+ else{st.stopT=0;if(kmh>8)st.stopSaid=0;}
+ // 終點：停進停車格
+ const S=lv.slot;if(!st.slotSaid&&front>S.s-90){st.slotSaid=1;coach('展望台停車場：慢慢開進左側，停進黃色框的停車格','info',3.5,4);}
+ const inS=Math.abs(c.s-S.s)<1.6&&Math.abs(c.d-S.d)<.8&&Math.abs(wrapA(c.psi-c.roadH))<.35;
+ if(inS&&kmh<.5){st.inT=(st.inT||0)+dt;if(st.inT>1){st.parked=1;st.fjDone=1;return true;}}else st.inT=0;
+ if(c.s>S.s+16){st.parkMiss=1;st.fjDone=1;return true;}
+ return false;}
+{const _t=v19Tick;v19Tick=function(lv,st,c,dt){if(!lv||lv.key!=='fuji')return _t(lv,st,c,dt);if(!st.npc)st.npc=v19NpcInit(lv);
+ let stop=false;try{stop=fjTick(lv,st,c,dt);}catch(e){if(FJ.err++<3)__elog(e,'fuji tick');}
+ if(st.fjDone)return{done:true};if(stop||st.pend)return null;
+ const T=lv.tunnel;lv.tunnel=null;try{return _t(lv,st,c,dt);}finally{lv.tunnel=T;}};}   // 隧道出口自己處理（不講結冰）
+/* ---------- 教練（示範）：巴士、臨停、自行車、對向巴士、停車格 ---------- */
+function fjCoach(r,lv){const c=sim,st=lv._st||{},E=lv.fj,[lf]=carCorners(),front=c.s+lf,npc={};for(const n of st.npc||[])npc[n.id]=n;
+ if(/^車尾滑出/.test(guide.say||''))return r;let cap=1e9,say=null,laneD=null;
+ const muNow=Math.max(.05,Math.min(muOf(surfAt(c.s,LANE)),c.muR||1)),aB=Math.max(.35,.42*muNow*G+G*Math.min(0,lv.grade(c.s)));
+ const capAt=(dist,v,why)=>{const a=Math.sqrt(v*v+2*aB*Math.max(dist,0));if(a<cap){cap=a;say=why;}};
+ const stopAt=(sStop,why)=>{const D=sStop-front;const v=D<=.15?0:Math.sqrt(2*.4*muNow*G*Math.max(D-.3,0));if(v<cap){cap=v;say=why;}};
+ if(front>E.BUS-80&&c.s<E.BUS+14){capAt(E.BUS-30-front,19/KMH,'停著的觀光巴士：放慢到 20，巴士前面可能有人走出來');if(c.s>E.BUS-28)laneD=.75;}   // 巴士停在路肩、車尾還佔一點車道：往中線靠一點（不越過中線，對向有車也過得去）
+
+ const bp=npc.fj3;if(bp&&bp.ph==='walk'&&bp.d>-2.7&&bp.s>front-1.5&&bp.s-front<45)stopAt(bp.s-3.4,'有人從巴士前面走出來：停車讓他過');
+ if(c.s>E.PARK[0]-45&&c.s<E.PARK[1]+10){capAt(E.PARK[0]-45-c.s,24/KMH,'路邊臨停的車：放慢、往路中間一點');if(c.s>E.PARK[0]-22)laneD=.85;}
+ const cy=npc.fjc;if(cy&&cy.ph==='ride'){const rel=cy.s-c.s;if(rel>-8&&rel<60){   // 決定超車後就超完（已經並排時不會再回到自行車旁邊）
+   if(!st._cyPass&&rel<28&&!fjOnc(c,120))st._cyPass=1;
+   if(st._cyPass){laneD=.25;capAt(0,30/KMH,'超越自行車：往右一點，留 1 公尺以上');}
+   else{const v=4.2+Math.max(0,(rel-9)/2.5);if(v<cap){cap=v;say='對向有車：先跟在自行車後面，等對向過了再超';}}}else st._cyPass=0;}
+ const ob=npc.fb2;if(ob&&ob.ph==='go'){const rel=ob.s-c.s;if(rel>-8&&rel<140){laneD=2.05;capAt(rel-45,22/KMH,'對向大型巴士：靠左、放慢');}}
+ const S=lv.slot;if(c.s>S.s-55){const k=clamp((c.s-(S.s-48))/24,0,1);laneD=lerp(LANE,S.d,k);capAt(S.s-48-front,12/KMH,'停進黃色框的停車格');stopAt(S.s+lf-.1,'停進停車格：踩住煞車');}
+ let thr=r.thr,brk=r.brk,steer=r.steer;
+ if(cap<1e8){const err=c.speed-cap;if(err>.3){thr=0;brk=Math.max(brk,clamp(err*.3,.08,.85));}else if(err>-.3)thr=Math.min(thr,.04);}
+ if(cap<.05&&c.speed<.5){thr=0;brk=Math.max(brk,.25);}if(c.speed*KMH<1.2&&c.gear!=='R')brk=Math.min(brk,.28);
+ if(laneD!=null){const look=7+Math.max(c.u,0)*.7,a=posAt(Math.min(c.s+look,totalLen-1),laneD),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);steer=clamp(ang*2.2+(c.speed>4?c.beta*2.5:0),-1,1);}
+ if(say&&(brk>0||cap<c.speed+.5))guide.say=say;
+ return Object.assign({},r,{thr,brk,steer});}
+{const _c=v19Coach;v19Coach=function(r,lv){if(!lv||lv.key!=='fuji')return _c(r,lv);const T=lv.tunnel;lv.tunnel=null;let o;try{o=_c(r,lv);}finally{lv.tunnel=T;}
+ try{return fjCoach(o,lv);}catch(e){if(FJ.err++<3)__elog(e,'fuji coach');return o;}};}
+const FJ_FAIL={cyc:['你撞到了自行車。','超越自行車要和它保持 1 公尺以上（最好 1.5 公尺），對向有車就先跟在後面，等對向過了再超。'],
+ bus:['你撞上了觀光巴士。','山路彎道裡大型巴士會壓到中線：看到對向有大車就靠左、放慢，必要時停下來讓它先過。']};
+{const _f=v19Fail;v19Fail=function(kind){if(L&&L.key==='fuji'&&FJ_FAIL[kind])return FJ_FAIL[kind];return _f(kind);};}
+{const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(lv&&lv.key==='fuji'){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent='秋天的河口湖：平地和高速公路用夏季胎即可；11 月起清晨背陰處可能結霜，山上可能下雪，租車時可以問有沒有冬季胎。摩擦係數用同一張表，只是換胎。';}}catch(e){}return r;};}
+/* ---------- 世界 ---------- */
+// 湖岸斷面（v19 的 coast 斷面在沖繩是沙灘；這條路線換成步道＋石岸）
+{const _t=v19Terrain;v19Terrain=function(lv){if(!lv||lv.key!=='fuji')return _t(lv);const k=V19_PROF.coast;V19_PROF.coast=FJ_PROF;try{return _t(lv);}finally{V19_PROF.coast=k;}};}
+{const _t=v19TerrAt;v19TerrAt=function(lv,s,d){if(!lv||lv.key!=='fuji')return _t(lv,s,d);const k=V19_PROF.coast;V19_PROF.coast=FJ_PROF;try{return _t(lv,s,d);}finally{V19_PROF.coast=k;}};}
+{const _c=v19Col;v19Col=function(kind,c,sea,n,hRel){if(kind==='coast'&&L&&L.key==='fuji'){const C=V19_COL;if(c===0)return C.curb;if(c<=2)return C.walk;if(c===3)return n>.5?C.autG:C.autG2;if(c===4)return mixC(C.rock,C.autG2,.35);if(c===5)return mixC(C.rock,[.3,.3,.27],.5);return[.22,.26,.22];}return _c(kind,c,sea,n,hRel);};}
+// 停車場：GX 區段（沒有路肩牆），左側 8.7 m 有車擋、右側照路肩
+{const _rc=gameRulesCompile;gameRulesCompile=function(lv){const out=_rc(lv);if(lv&&lv.key==='fuji'){GX.r.push([lv.fj.LOT[0],lv.fj.LOT[1]]);GX.n=GX.r.length;}return out;};}
+{const _w=v19Wall;v19Wall=function(s,d){const lv=L;if(lv&&lv.key==='fuji'&&s>=lv.fj.LOT[0]&&s<=lv.fj.LOT[1]){if(d>8.7){WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(d<-BANK){WA.ax=0;WA.sgn=-1;WA.p=-d-BANK;WA.kind='rail';return true;}return false;}return _w(s,d);};}
+// 隧道：LED 看板改「横風注意」、洞口與山頂的雪改成秋天山色
+const FJ_TUN_TEX=canvasTex(512,128,(g)=>{const JP='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Noto Sans TC",sans-serif';g.fillStyle='#0b0d0f';g.fillRect(0,0,512,128);g.fillStyle='#ffb02e';g.textAlign='center';g.textBaseline='middle';
+ g.font='700 46px '+JP;g.fillText('出口付近 横風注意',256,44);g.font='700 32px '+JP;g.fillText('速度落とせ',256,98);});
+{const _tb=v19TunnelBuild;v19TunnelBuild=function(lv){const n0=world.children.length;const r=_tb(lv);if(lv&&lv.key==='fuji'){for(const o of world.children.slice(n0)){if(!o.isMesh||!o.material)continue;
+   if(o.material.map===V19_TUN_TEX){o.material.map=FJ_TUN_TEX;o.material.needsUpdate=true;}else if(o.material.isMeshLambertMaterial&&o.material.vertexColors&&o.geometry.attributes.color)v19Desnow(o.geometry,[.34,.25,.13]);}}return r;};}
+// 富士山（天空層；雪頂、火口的平頂、雪形的條紋；頂點色＝日照＋大氣透視）
+const FJ_MTN_MAT=(()=>{const mu=sky.userData.mtnMat.uniforms;return new THREE.ShaderMaterial({vertexColors:true,side:THREE.DoubleSide,depthWrite:false,fog:false,uniforms:{hor:mu.hor,haze:mu.haze,mLit:mu.mLit,mSh:mu.mSh},
+ vertexShader:'varying vec3 vC;void main(){vC=color;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform vec3 hor,mLit,mSh;uniform float haze;varying vec3 vC;void main(){float h=clamp((haze-.45)/.55,0.,1.);float l=dot(vC,vec3(.3,.5,.2));vec3 c=vC*mix(mSh,mLit,smoothstep(.12,.55,l));gl_FragColor=linearToOutputTexel(vec4(mix(c,hor,mix(.08,1.,h)),1.));}'});})();
+FJ_MTN_MAT.userData.shared=true;
+FJ.fuji=(()=>{const N=96,M=18,R=340,TOP=104,BASE=-44,P=[],C=[],idx=[],cc=new THREE.Color(),sunN=sun.position.clone().normalize(),nv=new THREE.Vector3();
+ const lin=h=>new THREE.Color(h).convertSRGBToLinear(),SNOW=lin(0xf2f5fa),SNOWB=lin(0xb9c6da),ROCK=lin(0x5a4a58),ROCK2=lin(0x7a5e5a),FOR=lin(0x26362e),FOR2=lin(0x3e4a3a),HAZE=lin(0xaebccc);
+ const hf=t=>{const tt=Math.max(t,.05);return Math.pow((1-tt)/.95,1.6);};
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2;for(let j=0;j<M;j++){const t=Math.pow(j/(M-1),1.25),r=t*R;let h=hf(t)*(1+.025*Math.sin(a*9+1.1)*t+.03*(vnoise(Math.cos(a)*3,Math.sin(a)*3+t*4,57)-.5)*t);
+   if(j===0)h-=.012;const y=BASE+(TOP-BASE)*h;P.push(Math.cos(a)*r,y,Math.sin(a)*r);}}
+ for(let i=0;i<N;i++)for(let j=0;j<M-1;j++){const i2=(i+1)%N,a=i*M+j,b=i2*M+j,c=a+1,d=b+1;idx.push(a,b,c,c,b,d);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(idx);g.computeVertexNormals();const Nm=g.attributes.normal;
+ for(let v=0;v<N*M;v++){const i=Math.floor(v/M),a=i/N*Math.PI*2,y=P[v*3+1],hr=clamp((y-BASE)/(TOP-BASE),0,1);nv.set(Nm.getX(v),Nm.getY(v),Nm.getZ(v));if(nv.y<0)nv.negate();
+  const gully=Math.pow(Math.max(0,Math.sin(a*23+2*Math.sin(a*5))),6),sl=.7+.04*Math.sin(a*3+.7)+.07*(vnoise(Math.cos(a)*4,Math.sin(a)*4,91)-.5)-.17*gully;
+  if(hr>sl)cc.copy(SNOW).lerp(SNOWB,clamp((nv.y-.55)*-1.5,0,.6));else if(hr>.36)cc.copy(ROCK).lerp(ROCK2,vnoise(Math.cos(a)*7,Math.sin(a)*7+hr*6,93)).lerp(SNOW,clamp((hr-sl+.05)/.05,0,1)*.5);
+  else cc.copy(FOR).lerp(FOR2,vnoise(Math.cos(a)*9,Math.sin(a)*9,95)).lerp(ROCK,clamp((hr-.26)/.1,0,1)*.6);
+  const lit=nv.dot(sunN),lam=.5+.75*Math.max(0,lit)+.15*nv.y;cc.multiplyScalar(lam);if(lit<.1){cc.r*=.9;cc.g*=.94;cc.b*=1.05;}
+  cc.lerp(HAZE,.1+.22*(1-hr));C.push(cc.r,cc.g,cc.b);}
+ g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.deleteAttribute('normal');g.computeBoundingSphere();
+ const m=new THREE.Mesh(g,FJ_MTN_MAT);m.renderOrder=-2.05;m.frustumCulled=false;m.visible=false;sky.add(m);return m;})();
+// 遠山（天空層的三圈山脈）：這條路線上壓低到 0.6 倍，不會有遠山比富士山高（離開路線就還原）
+FJ.rings=sky.children.filter(m=>m.isMesh&&m!==FJ.fuji&&m!==V19_YUFU&&m.material===sky.userData.mtnMat);
+// 湖面倒影：富士山每個頂點（仰角 e）→ 湖面上 hw/tan(e) 的位置（hw＝鏡頭離水面的高度，每幀用 scale 帶入）
+// 倒影是跟著鏡頭走的單一 mesh：放在 scene（不放 world，世界裡的物件不一定每幀都畫）；換關時只換幾何
+function fjReflBuild(){const G=FJ.fuji.geometry,P=G.attributes.position,C=G.attributes.color,ox=FJ.fuji.position.x,oz=FJ.fuji.position.z,n=P.count,Q=new Float32Array(n*3),K=new Float32Array(n*3);
+ for(let i=0;i<n;i++){const X=P.getX(i)+ox,Y=P.getY(i),Z=P.getZ(i)+oz,rho=Math.hypot(X,Z)||1,te=Math.max(Y/rho,.0075),dist=1/te;Q[i*3]=X/rho*dist;Q[i*3+1]=0;Q[i*3+2]=Z/rho*dist;
+  K[i*3]=C.getX(i)*.5+.02;K[i*3+1]=C.getY(i)*.55+.05;K[i*3+2]=C.getZ(i)*.6+.08;}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(Q,3));g.setAttribute('color',new THREE.BufferAttribute(K,3));g.setIndex(G.index.clone());g.computeBoundingSphere();
+ if(FJ.refl){FJ.refl.geometry.dispose();FJ.refl.geometry=g;return FJ.refl;}
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.75,depthWrite:false,fog:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));
+ m.renderOrder=2;m.frustumCulled=false;m.visible=false;m.userData.fjRefl=1;scene.add(m);return m;}
+// 湖面：v19 海面材質（法線貼圖會動）＋湖的顏色
+function fjLakeBuild(lv){const K=lv.lake,rows=[];for(let s=K.s0;s<=K.s1;s+=10)rows.push(s);const DD=[0,25,70,160,330,650],P=[],C=[],U=[],idx=[],y=FJ.lakeY;
+ for(const s of rows){const p=posAt(s,0),ch=Math.cos(p.h),sh=Math.sin(p.h),e=CM.ss(K.s0,K.s0+120,s)*CM.ss(K.s1,K.s1-120,s);
+  for(const dd of DD){const d=K.near+dd*(.4+.6*e);P.push(p.x+d*ch,y,p.z-d*sh);U.push(d/30,s/30);const t=CM.ss(0,240,dd);C.push(lerp(.13,.05,t),lerp(.27,.15,t),lerp(.27,.27,t));}}
+ const nc=DD.length;for(let r=0;r<rows.length-1;r++)for(let c=0;c<nc-1;c++){const a=r*nc+c,b=a+1,e=a+nc,f=e+1;idx.push(a,e,b,b,e,f);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,V19_SEA_MAT);m.frustumCulled=false;m.receiveShadow=false;m.userData.fjLake=1;world.add(m);FJ.lake=m;}
+// 路上的落葉（一個 InstancedMesh，每片顏色不同）
+const FJ_LEAF_TEX=canvasTex(64,64,(g)=>{g.fillStyle='#fff';g.translate(32,34);for(let k=0;k<5;k++){const a=-Math.PI/2+(k-2)*.62,L0=k===2?26:k%2?22:17;g.beginPath();g.moveTo(0,0);g.lineTo(Math.cos(a-.24)*L0*.55,Math.sin(a-.24)*L0*.55);g.lineTo(Math.cos(a)*L0,Math.sin(a)*L0);g.lineTo(Math.cos(a+.24)*L0*.55,Math.sin(a+.24)*L0*.55);g.closePath();g.fill();}
+ g.beginPath();g.arc(0,0,8,0,7);g.fill();g.fillRect(-1.5,0,3,14);});
+function fjLeaves(lv){const R=rng(13301),list=[];const add=(s,d)=>list.push([s,d,R()*6.28,.55+R()*.5,R()]);
+ for(const[a,b]of FJ_LEAF)for(let s=a-10;s<b+10;s+=.25){const e=CM.ss(a-10,a+8,s)*CM.ss(b+10,b-8,s);if(R()>e*.95)continue;const k=R();add(s+R()*.25,k<.55?(R()<.5?1:-1)*(2.2+R()*1.6):(R()-.5)*4.4);}
+ for(let s=FJ_EV.TOWN[0];s<FJ_EV.TOWN[1];s+=1.1)if(R()<.5)add(s,(R()<.7?1:-1)*(3.1+R()*.7));
+ for(let s=3250;s<3880;s+=.9)if(R()<.45)add(s,(R()<.5?1:-1)*(3.0+R()*.8));
+ const geo=new THREE.PlaneGeometry(.6,.6);geo.rotateX(-Math.PI/2);if(!FJ.leafMat){FJ.leafMat=new THREE.MeshLambertMaterial({map:FJ_LEAF_TEX,alphaTest:.5,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});FJ.leafMat.userData.shared=true;}
+ const im=new THREE.InstancedMesh(geo,FJ.leafMat,list.length),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),S=new THREE.Vector3(),V=new THREE.Vector3(),C=new THREE.Color();
+ const cols=[[.85,.16,.06],[.95,.42,.08],[.95,.7,.15],[.55,.3,.14],[.75,.22,.1]];
+ list.forEach(([s,d,rot,sc,k],i)=>{const p=posAt(s,d);E.set((R()-.5)*.2,rot,(R()-.5)*.2);Q.setFromEuler(E);S.set(sc,1,sc);V.set(p.x,p.y+.035,p.z);M.compose(V,Q,S);im.setMatrixAt(i,M);const q=cols[(k*cols.length)|0];im.setColorAt(i,C.setRGB(q[0],q[1],q[2]));});
+ im.frustumCulled=false;im.userData.fjLeaf=1;world.add(im);}
+// 綠色方向看板（日文）：大月 JCT、河口湖 IC（一張 atlas、所有看板合成 1 個 mesh；門架合成 1 個 mesh）
+const FJ_SIGN_TEX=canvasTex(1024,512,(g)=>{const JP='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Noto Sans TC",sans-serif';
+ const cell=(k,fn)=>{g.save();g.translate((k%2)*512,Math.floor(k/2)*256);g.fillStyle='#13703d';g.fillRect(0,0,512,256);g.strokeStyle='#fff';g.lineWidth=6;g.strokeRect(8,8,496,240);g.fillStyle='#fff';g.strokeStyle='#fff';g.textBaseline='middle';fn();g.restore();};
+ const T=(s,x,y,px,al)=>{g.font='700 '+px+'px '+JP;g.textAlign=al||'center';g.fillText(s,x,y);};
+ const arrow=(x,y,ang,len)=>{g.save();g.translate(x,y);g.rotate(ang);g.lineWidth=12;g.beginPath();g.moveTo(0,len*.5);g.lineTo(0,-len*.5);g.stroke();g.beginPath();g.moveTo(-18,-len*.5+18);g.lineTo(0,-len*.5-6);g.lineTo(18,-len*.5+18);g.closePath();g.fill();g.restore();};
+ cell(0,()=>{T('大月 JCT',150,52,46);T('1 km',400,52,40);g.fillRect(24,90,464,3);T('河口湖',150,140,50);T('富士吉田',150,200,44);arrow(320,170,-.5,90);T('甲府',440,150,48);arrow(440,205,0,50);});
+ cell(1,()=>{T('大月 JCT',256,50,52);g.fillRect(24,90,464,3);T('河口湖',140,140,50);T('富士吉田',140,200,44);arrow(300,170,-.6,96);T('甲府',420,140,48);T('名古屋',420,200,40);});
+ cell(2,()=>{T('河口湖 IC',200,58,52);T('1 km',430,58,40);g.fillRect(24,96,464,3);T('富士吉田',200,150,46);T('河口湖',200,206,46);T('出口',430,180,48);});
+ cell(3,()=>{g.fillStyle='#fff';g.fillRect(24,24,170,80);g.fillStyle='#13703d';T('出口',109,66,52);g.fillStyle='#fff';T('EXIT',109,126,30);T('河口湖 IC',330,66,50);T('河口湖',300,150,44);T('富士吉田',300,206,40);arrow(450,176,-.6,100);});});
+function fjGuideSigns(lv){const L0=[[1620,0],[1752,1],[1960,2],[2128,3]],faces=[],posts=[];
+ for(const[s,k]of L0){const p=posAt(s,0),h=p.h,F=new THREE.Matrix4().makeRotationY(h).setPosition(p.x,p.y,p.z),off=gameOff(lv,s);
+  for(const d of[5.0,-4.35]){const g=new THREE.CylinderGeometry(.16,.2,7.4,8);g.translate(d,3.7,0);g.applyMatrix4(F);posts.push(g);}
+  const bm=new THREE.BoxGeometry(9.8,.4,.4);bm.translate(.3,7.0,0);bm.applyMatrix4(F);posts.push(bm);const bk=new THREE.BoxGeometry(5.0,2.6,.18);bk.translate(1.6,5.6,.12);bk.applyMatrix4(F);posts.push(bk);
+  const pl=new THREE.PlaneGeometry(4.8,2.4);pl.rotateY(Math.PI);pl.translate(1.6,5.6,.02);const uv=pl.attributes.uv,u0=(k%2)*.5,v0=1-Math.floor(k/2)*.5;
+  for(let i=0;i<uv.count;i++){uv.setXY(i,u0+uv.getX(i)*.5,v0-.5+uv.getY(i)*.5);}pl.applyMatrix4(F);faces.push(pl);}
+ const pm=new THREE.Mesh(mergeGeo(posts),MAT.pole);world.add(pm);
+ if(!FJ.signMat){FJ.signMat=new THREE.MeshBasicMaterial({map:FJ_SIGN_TEX});FJ.signMat.userData.shared=true;}const fm=new THREE.Mesh(mergeGeo(faces),FJ.signMat);world.add(fm);}
+// 停車格（近排 4 格，目標格黃框＋P；一張貼圖、1 個 mesh）
+const FJ_SLOT_TEX=canvasTex(128,512,(g)=>{g.clearRect(0,0,128,512);g.fillStyle='#f2f2ee';for(let k=0;k<=4;k++)g.fillRect(0,k*128-(k?3:0),128,3);g.fillRect(0,0,4,512);
+ g.strokeStyle='#ffd200';g.lineWidth=7;g.strokeRect(7,256+7,114,114);g.fillStyle='#ffd200';g.font='900 70px Arial,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('P',64,320);});
+function fjSlotBuild(lv){const S=lv.slot,P=[],U=[],n=8;   // 4 格 × 6.5 m，目標格是第 3 格（S.s 在格子中央）
+ const s0=S.s-2*6.5-3.25;for(let i=0;i<n;i++){const a=s0+i*26/n,b=s0+(i+1)*26/n;for(const[s,d,u,v]of[[a,S.d-1.35,0,1-i/n],[a,S.d+1.35,1,1-i/n],[b,S.d-1.35,0,1-(i+1)/n],[b,S.d-1.35,0,1-(i+1)/n],[a,S.d+1.35,1,1-i/n],[b,S.d+1.35,1,1-(i+1)/n]]){
+   const p=posAt(s,d);P.push(p.x,p.y+.045,p.z);U.push(u,v);}}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:FJ_SLOT_TEX,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));m.renderOrder=3;world.add(m);}
+function fjBuild(lv){FJ.lakeY=posAt((lv.fj.TOWN[0]+lv.fj.TOWN[1])/2,0).y-1.25;
+ // 富士山的方位：湖畔最後一段直路的方向往左 0.35 rad（湖畔看得到、在湖的那一邊；高速公路後段和展望台停車場也在前方）
+ const h=posAt(3175,0).h;FJ.az=h+.35;FJ.fuji.position.set(Math.sin(FJ.az)*560,0,Math.cos(FJ.az)*560);FJ.fuji.visible=true;
+ FJ.refl=fjReflBuild();FJ.reflOn=true;
+ fjLakeBuild(lv);fjLeaves(lv);fjGuideSigns(lv);fjSlotBuild(lv);
+ // 湖畔步道和山路的楓樹（v19 樹種 6＝楓、15＝闊葉；之後 F24 換成本地區的樹種）
+ const R=rng(9137),mp=[];
+ // 湖畔的楓樹放在 6.2 m 外、縮小：N5 用樹冠下緣算碰撞盒，太靠近路肩會變成車開得到的「建築」
+ for(let s=FJ_EV.TOWN[0]+20;s<FJ_EV.TOWN[1];s+=13+R()*9){if(Math.abs(s-FJ_EV.BUS)<25||Math.abs(s-FJ_EV.CW)<15||Math.abs(s-FJ_EV.X)<20)continue;const d=6.2+R()*.25,p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.1,z:p.z,sc:.6+R()*.12,sy:1,tint:.85+R()*.25,sp:6,h:R(),ry:R()*6.3});}
+ for(let s=3260;s<3870;s+=8+R()*7)for(const sd of[1,-1]){if(R()<.3)continue;const d=sd*(8+R()*10),p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.15,z:p.z,sc:.85+R()*.35,sy:1,tint:.85+R()*.25,sp:R()<.75?6:5,h:R(),ry:R()*6.3});}
+ v19Inst(TREE_GEO,MAT.tree,mp);}
+// 街景（v21）：都內、中央道沿線、IC、湖畔的旅館和土產店、山路、停車場
+{const _vb=v21sBuild;v21sBuild=function(lv){const r=_vb.apply(this,arguments);if(lv&&lv.key==='fuji'){try{fjScenery(lv);}catch(e){__elog(e,'fuji scenery');console.error(e);}}return r;};}
+function fjScenery(lv){const R=V21S.R,E=lv.fj;
+ v21sVillage(lv,20,540,1,{kinds:['flat','jp','flat'],d0:9.5,d1:14,two:.8,gap0:1.5,gap1:3,car:.3,tree:.3,vend:.3,post:.15});
+ v21sVillage(lv,20,540,-1,{kinds:['flat','jp'],d0:20,d1:26,two:.8,gap0:2,gap1:4,car:.3,tree:.3});
+ for(let s=600;s<1100;s+=80+R()*60){const side=R()<.5?1:-1;v21sVillage(lv,s,s+50+R()*30,side,{kinds:['jp','jp'],d0:(side>0?16:22)+R()*20,d1:50+R()*20,two:.5,gap0:3,gap1:6,car:.4,tree:.6});}
+ for(const side of[1,-1]){v21sForest(lv,600,1140,side,side>0?40:46,110,30,2);v21sForest(lv,1570,2140,side,side>0?14:24,90,18,1);}
+ v21sPut(2405,-17,10,0,C=>V21P.konbini(C,R,'#3a7d44'));
+ v21sVillage(lv,2455,2700,-1,{kinds:['jp','jp','flat'],d0:9.5,d1:14,two:.7,gap0:1.5,gap1:4,car:.3,tree:.4,vend:.5,post:.2});
+ v21sVillage(lv,2820,2950,-1,{kinds:['jp','flat'],d0:9.5,d1:14,two:.7,gap0:2,gap1:5,car:.3,tree:.4,vend:.4});
+ v21sVillage(lv,2960,3240,-1,{kinds:['jp','jp'],d0:12,d1:20,two:.5,gap0:6,gap1:14,car:.3,tree:.7,vend:.2});
+ v21sWires(lv,2460,3240,-6.4,1);
+ for(const s of[E.BUS+11,E.BUS-14])if(v21sPut(s,6.1,1.0,0,C=>V21P.bus(C,R),0)||v21sPut(s,-7.4,1.2,0,C=>V21P.bus(C,R),0))break;
+ for(const side of[1,-1])v21sForest(lv,3260,3870,side,side>0?14:11,32,12,1);
+ v21sMirrors(lv,3250,3880);
+ // 停車場：車擋（8.7 m）
+ const curb=v21sCol('#b9b7b0');for(let s=E.LOT[0]+3;s<E.LOT[1]-3;s+=2.2)v21sProp(s,8.85,1,C=>v21sBox(C,C.L,-1.0,0,-.12,1.0,.14,.12,curb),0);
+}
+// 世界建好之後（v19／VIS／v21／F24 都做完）：湖上的樹與小物移除、路口灰板改成柏油色、富士山只在這條路線顯示
+function fjPost(lv){const on=!!(lv&&lv.key==='fuji'&&world);FJ.fuji.visible=on;for(const m of FJ.rings)m.scale.y=on?.6:1;if(!on){FJ.reflOn=false;if(FJ.refl)FJ.refl.visible=false;FJ.lake=null;return;}
+ for(const o of world.children)if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width===10&&o.geometry.parameters.height===90&&o.material&&o.material.color&&o.material.color.getHex()===0xc9d0d7)o.material.color.setHex(0x55585c);
+ const K=lv.lake,coarse=[];for(let s=K.s0-60;s<=K.s1+60;s+=8)coarse.push(Math.round(s));const M=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);let n=0;
+ const inLake=(x,z)=>{let b=coarse[0],bd=1e18;for(const i of coarse){const q=pts[i],dd=(q.x-x)**2+(q.z-z)**2;if(dd<bd){bd=dd;b=i;}}if(bd>700*700)return false;const lc=locate(x,z,b);
+  if(lc.s<K.s0||lc.s>K.s1||lc.d<K.near-.4)return false;return lv.land(lc.s,1)==='coast';};
+ world.traverse(o=>{if(!o.isInstancedMesh||o.userData.fjLeaf)return;let ch=false;const cnt=o.userData.full||o.instanceMatrix.count;for(let i=0;i<cnt;i++){o.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0)continue;P.setFromMatrixPosition(M);if(inLake(P.x,P.z)){o.setMatrixAt(i,Z);ch=true;n++;}}if(ch)o.instanceMatrix.needsUpdate=true;});
+ FJ.cleared=n;}
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{fjPost(lv);}catch(e){__elog(e,'fuji post');console.error(e);}return r;};});
+// 每幀：湖面波紋、倒影跟著鏡頭（只在湖邊路段）
+function fjFrame(){const lv=L,on=!!(lv&&lv.key==='fuji'&&world&&FJ.refl&&FJ.reflOn);if(!on){if(FJ.refl)FJ.refl.visible=false;return;}V19_SEA_N.offset.set((VIS.t*.003)%1,(VIS.t*.006)%1);
+ const s=sim.s,R=FJ.refl,K=lv.lake,vis=s>K.s0-120&&s<K.s1+250&&camera.position.y>FJ.lakeY+.3;R.visible=vis;if(!vis)return;
+ const hw=camera.position.y-FJ.lakeY;R.position.set(camera.position.x,FJ.lakeY+.04,camera.position.z);R.scale.set(hw,1,hw);
+ const k=TOD.key==='night'?.22:TOD.key==='dusk'?.6:TOD.key==='dawn'?.9:1;R.material.color.setScalar(k);R.material.opacity=.75*(1-.7*clamp(((VISW&&VISW.key!=='clear')?1:0),0,1));}
+{const _f=v19Frame;v19Frame=function(P){const r=_f(P);try{fjFrame();}catch(e){if(FJ.err++<3)__elog(e,'fuji frame');}return r;};}
+// 導航：大月 JCT（往河口湖＝左側分岔）
+{const _b0=n1Build0;n1Build0=function(lv,C){const r=_b0(lv,C);try{if(lv&&lv.key==='fuji'&&C.M){C.M.push({s:1760,k:'exit',at:['大月 JCT','Otsuki JCT'],to:['河口湖・富士吉田方面','Kawaguchiko / Fujiyoshida']});C.M.sort((a,b)=>a.s-b.s);
+   const h=n1HeadAt(1750),p=posAt(1760,-4);C.EX.push({x0:p.x,z0:p.z,h:h-.25,len:700,curve:-.0006});}}catch(e){__elog(e,'fuji nav');}return r;};}
+N1NAV_DB.fuji={dest:['河口湖 展望台駐車場','Lake Kawaguchi viewpoint parking'],exitS:2150,
+ roads:[[0,190,'ramp',['首都高 入口','Shuto Expwy on-ramp']],[190,1760,'exp',['中央自動車道','Chuo Expwy']],[1760,2150,'exp',['中央道 富士吉田線','Chuo Expwy Fujiyoshida Line']],
+        [2150,2350,'ramp',['河口湖 IC','Kawaguchiko IC']],[2350,3250,'gen',['河口湖畔','Lake Kawaguchi shore']],[3250,9e9,'gen',['展望台方面','To the viewpoint']]],
+ pts:[{s:60,at:['首都高 入口','Shuto Expwy on-ramp'],to:['中央道 八王子方面','Chuo Expwy (Hachioji)']},{s:140,at:['首都高 入口','Shuto Expwy on-ramp'],to:['中央道 八王子方面','Chuo Expwy (Hachioji)']},
+      {s:430,to:['中央道 本線','Chuo Expwy main line']},{s:2150,at:['河口湖 IC','Kawaguchiko IC'],to:['河口湖方面','Lake Kawaguchi']},{s:2310,at:['河口湖 IC','Kawaguchiko IC'],to:['河口湖方面','Lake Kawaguchi']}],
+ fac:[{s:1760,n:['大月 JCT','Otsuki JCT']},{s:2150,n:['河口湖 IC','Kawaguchiko IC']},{s:2900,n:['河口湖','Lake Kawaguchi']}]};
+// 路況事件（設定打開時）：不要和湖畔的事件疊在一起
+{const _g=g23RouteEv;g23RouteEv=function(lv){const ev=_g(lv);if(!lv||lv.key!=='fuji')return ev;const E=lv.fj;return ev.filter(e=>![E.X,E.BUS,E.CW,E.PARK[0],E.CYC,E.ONC,E.SLOT.s].some(x=>Math.abs(e.s-x)<160));};}
+// 加進 LEVELS（v19 四條路線之後；microtask 依序執行，所以排在 v19 後面）
+queueMicrotask(()=>{if(LEVELS.some(l=>l.key==='fuji'))return;const F=fjRoutes();LEVELS.push(F);if(window.__dojo)Object.assign(window.__dojo,{FJ,fjFUJI:F});
+ try{if(state==='menu'&&typeof renderLevels==='function')renderLevels();}catch(e){}});
+/* ---------- 英文 ---------- */
+Object.assign(I18N_EN,{
+'東京 → 富士山・河口湖':'Tokyo → Mt. Fuji / Lake Kawaguchi','路線 · 山梨':'Route · Yamanashi','山梨':'Yamanashi','濕落葉':'Wet leaves','結霜':'Frost',
+'秋天清晨的富士五湖：首都高・中央道的 ETC 與匯入、速限 100、長隧道出口的強光與側風、河口湖畔的觀光客與巴士、紅葉山路的濕落葉和結霜，最後停進展望台停車場。':'Fuji Five Lakes on an autumn morning: ETC gates and merging on the Shuto and Chuo Expressways, a 100 km/h limit, glare and crosswinds at a long tunnel exit, tourists and buses at Lake Kawaguchi, wet leaves and frost on an autumn-color mountain road, then parking at the viewpoint.',
+'秋天清晨從東京都內租車，走首都高・中央道到河口湖：入口的 ETC 柵欄、加速車道匯入、速限 100 的中央道、長隧道（出口光線突然變亮、山谷有側風）、在大月 JCT 往河口湖・富士吉田方向、河口湖 IC 下交流道。接著是看得到富士山的湖畔觀光區（觀光巴士、斑馬線的觀光客、路邊臨停拍照的車、自行車），最後是紅葉山路：背陰處的濕落葉和清晨的霜很滑，對向常有大型觀光巴士。終點是展望台停車場。預設夏季胎。':'Pick up a rental car in central Tokyo on an autumn morning and take the Shuto and Chuo Expressways to Lake Kawaguchi: the ETC gate at the on-ramp, merging from the acceleration lane, the 100 km/h Chuo Expressway, a long tunnel (sudden bright light and valley crosswinds at the exit), the Kawaguchiko / Fujiyoshida branch at Otsuki JCT, and the Kawaguchiko IC exit. Then the lakeside tourist area with Mt. Fuji in view (tour buses, tourists at crosswalks, cars stopped for photos, cyclists), and finally an autumn-color mountain road where wet leaves in the shade and morning frost are slippery and big tour buses come the other way. The goal is the viewpoint parking lot. Summer tires by default.',
+'匯入：在加速車道上加速到主線速度（約 70～80），看右後照鏡、打方向燈再匯入。':'Merging: speed up to traffic speed (about 70–80) in the acceleration lane, check the right mirror, signal, then merge.',
+'長隧道：開頭燈、不變換車道；出口前就鬆油門，出口的強光和山谷側風會讓車子晃。':'Long tunnels: headlights on, no lane changes. Ease off before the exit; the glare and valley crosswinds there can push the car.',
+'觀光區：速限 40；停著的巴士前後常有人突然走出來，斑馬線有人就停車。':'Tourist area: 40 km/h limit. People often step out in front of or behind parked buses; stop for anyone at a crosswalk.',
+'超越自行車至少留 1 公尺（最好 1.5 公尺）；對向有車就先跟在後面。':'Give cyclists at least 1 m when passing (1.5 m is better); if traffic is coming the other way, stay behind.',
+'紅葉山路：彎前直線就減速；看到落葉或路面發白（結霜）降到 40 以下，不急煞、不急打方向。':'Autumn mountain road: slow down on the straight before each curve. On leaves or white (frosty) pavement keep under 40, with no hard braking or sharp steering.',
+'不能隨便停在路邊拍富士山：高速公路、隧道、「駐停車禁止」路段、彎道都不能停，要開進停車場。':'Don\'t just pull over to photograph Mt. Fuji: no stopping on expressways, in tunnels, in 駐停車禁止 (no stopping) zones or on curves. Use a parking lot.',
+'安全抵達展望台停車場並停進停車格、沒有違規。匯入時速 60 以上、出隧道 ≤72、觀光區 ≤45（經過停著的巴士 ≤25）、讓行人、超越自行車留 1 公尺以上、入彎 ≤42、落葉／結霜路面 ≤40、不在禁止處停車是 A。':'Reach the viewpoint lot safely, park in the bay, no violations. Grade A: merge at 60+, tunnel exit ≤72, tourist area ≤45 (≤25 past the parked bus), yield to pedestrians, at least 1 m when passing the cyclist, curve entry ≤42, wet leaves / frost ≤40, no stopping where it\'s prohibited.',
+'河口湖 IC':'河口湖 IC (Kawaguchiko)','前方下交流道（河口湖 IC）：匝道左彎先減速，ETC 柵欄 20 以下':'Kawaguchiko IC exit ahead: slow for the left-hand ramp; ETC gate under 20',
+'「駐停車禁止」：湖畔這一段連臨時停車拍照都不行，想拍富士山請開進停車場':'駐停車禁止 (No stopping): not even a quick photo stop on this lakeside stretch. Use a parking lot to photograph Mt. Fuji',
+'前方斑馬線：觀光客多，有人就停車':'Crosswalk ahead: lots of tourists. Stop if anyone is crossing',
+'落葉注意':'落葉注意 (Fallen leaves)','路標「落葉注意」：山路的濕落葉很滑，彎前就減速':'Sign 落葉注意 (fallen leaves): wet leaves on mountain roads are slippery. Slow before the curves',
+'路標「凍結注意」：清晨背陰處可能結霜，看到路面發白就放慢':'Sign 凍結注意 (icy road): shaded spots can be frosty in the morning. Slow down if the pavement looks white',
+'中央道':'中央道 (Chuo Expwy)','中央道速限 100：走左側車道，超車才用右側；車距至少 2 秒，建議 3 秒':'Chuo Expressway, 100 km/h: keep to the left lane and use the right only to pass. At least a 2-second gap, 3 is better',
+'トンネル出口':'トンネル出口 (Tunnel exit)','横風注意':'横風注意 (Crosswinds)','電光看板「横風注意」：隧道出口外的山谷風大，出口前就鬆油門、握穩方向盤':'Sign 横風注意 (crosswinds): strong valley winds outside the tunnel. Ease off before the exit and hold the wheel firmly',
+'首都高 → 中央道：ETC 與匯入':'Shuto → Chuo Expwy: ETC and merging','從都內上中央道：入口的 ETC 柵欄 20 以下，看到柵欄打開才通過；之後在加速車道加速、匯入主線':'Onto the Chuo Expressway from central Tokyo: ETC gate under 20, go only when the bar opens. Then speed up in the acceleration lane and merge',
+'加速車道：匯入主線':'Acceleration lane: merging','中央道（速限 100）':'Chuo Expwy (100 km/h)','速限 100 的路段：走左側車道，超車才用右側；車距至少 2 秒，建議 3 秒':'100 km/h section: keep left and use the right lane only to pass. At least a 2-second gap, 3 is better',
+'進隧道：開頭燈、不變換車道、保持車距。出口外光線突然變亮，山谷間還常有側風，出口前就鬆油門':'Into the tunnel: headlights on, no lane changes, keep your distance. Outside the exit the light jumps and valley crosswinds are common, so ease off before the exit',
+'隧道出口：強光與側風':'Tunnel exit: glare and crosswinds','出隧道：眼睛要一下才適應強光，山谷間常有側風。握穩方向盤，不要急打方向':'Leaving the tunnel: your eyes need a moment for the glare, and valley crosswinds are common. Hold the wheel firmly; no sudden steering',
+'大月 JCT（往河口湖）':'Otsuki JCT (to Kawaguchiko)','大月 JCT：往河口湖・富士吉田走左邊，照綠色方向看板走；直走是往甲府':'Otsuki JCT: keep left for Kawaguchiko / Fujiyoshida, following the green signs. Straight on goes to Kofu',
+'下交流道：匝道左彎先減速，ETC 柵欄 20 以下':'Exit: slow for the left-hand ramp; ETC gate under 20',
+'河口湖畔（觀光區）':'Lake Kawaguchi shore (tourist area)','湖畔觀光區：速限 40，觀光客多、會突然穿越馬路，路邊有臨停的車和觀光巴士。看得到富士山也別分心，想拍照就開進停車場':'Lakeside tourist area: 40 km/h limit. Lots of tourists who cross suddenly, cars stopped by the road and tour buses. Mt. Fuji is in view, but don\'t get distracted; to take photos, use a parking lot',
+'往展望台的紅葉山路':'Autumn mountain road to the viewpoint','彎道多的上坡山路：彎前直線就減速、彎裡不煞車。背陰處的濕落葉和清晨的霜很滑，對向可能有大型觀光巴士':'Winding uphill road: slow on the straights, no braking in curves. Wet leaves in the shade and morning frost are slippery, and big tour buses may come the other way',
+'展望台停車場':'Viewpoint parking lot','快到了：前方左側是展望台停車場。慢慢開，停進黃色框的停車格':'Almost there: the viewpoint lot is ahead on the left. Drive in slowly and park in the yellow bay',
+'出隧道時速 {0}。出口前就鬆油門，很好：出隧道時光線突然變亮，山谷間也常有側風。':'Tunnel exit speed: {0} km/h. Good, you eased off before the exit: the light changes suddenly there and valley crosswinds are common.',
+'出隧道時速 {0}。太快了：出隧道時眼睛還沒適應強光，山谷間又常有側風，出口前就要鬆油門、降到 70 左右。':'Tunnel exit speed: {0} km/h. Too fast: your eyes haven\'t adjusted to the glare yet and valley crosswinds are common. Ease off before the exit, to about 70.',
+'湖畔觀光區最高時速 {0}，經過停著的觀光巴士時速 {1}。有放慢，很好：觀光客常邊走邊拍照，巴士前後也可能有人走出來。':'Top speed in the lakeside tourist area: {0} km/h; past the parked tour bus: {1} km/h. Good, you slowed down: tourists walk while taking photos, and people may step out around buses.',
+'湖畔觀光區最高時速 {0}，經過停著的觀光巴士時速 {1}。太快了：觀光區速限 40，經過停著的巴士要放慢到 20 左右，巴士前後常有人突然走出來。':'Top speed in the lakeside tourist area: {0} km/h; past the parked tour bus: {1} km/h. Too fast: the limit is 40, and you should slow to about 20 past a parked bus because people often step out around it.',
+'觀光區最高時速':'Top speed, tourist area',
+'山路入彎最高時速 {0}。彎前直線就減速，很好。':'Fastest curve entry on the mountain road: {0} km/h. Good, you slowed on the straight first.',
+'山路入彎最高時速 {0}。太快了：彎前直線就把速度降到 40 以下，彎裡不煞車、不急打方向。':'Fastest curve entry on the mountain road: {0} km/h. Too fast: get below 40 on the straight before the curve, with no braking or sharp steering in the curve.',
+'入彎最高時速':'Fastest curve entry',
+'濕落葉／結霜路面最高時速 {0}。有放慢，很好：背陰處和落葉下面最容易打滑。':'Top speed on wet leaves / frost: {0} km/h. Good, you slowed down: shaded spots and leaf-covered pavement are where cars slide.',
+'濕落葉／結霜路面最高時速 {0}。太快了：看到路面有落葉或發白（結霜）就降到 40 以下，不要急煞、急打方向。':'Top speed on wet leaves / frost: {0} km/h. Too fast: when the road has leaves or looks white (frost), get below 40 and avoid hard braking or sharp steering.',
+'落葉・結霜最高時速':'Top speed, leaves / frost',
+'停進了停車格，很好。':'You parked in the bay. Nice.','沒有停進黃色框的停車格：停車場裡慢慢開，對準停車格再停。':'You didn\'t park in the yellow bay: drive slowly in the lot and line up with the bay before stopping.',
+'停好 ✓':'Parked ✓','沒停好':'Not parked',
+'一直跟在自行車後面、沒有硬超，很好。':'You stayed behind the cyclist instead of squeezing past. Nice.','超車側向間隔':'Passing clearance',
+'超越自行車時最小側向間隔 {0} 公尺。保持 1 公尺以上，很好。':'Closest gap while passing the cyclist: {0} m. Good, at least 1 m.',
+'超越自行車時最小側向間隔 {0} 公尺。太近了：至少留 1 公尺（最好 1.5 公尺），對向有車就先跟在後面。':'Closest gap while passing the cyclist: {0} m. Too close: leave at least 1 m (1.5 m is better), and stay behind if traffic is coming.',
+'在不能停車的地方停了 {0} 次（高速公路、隧道、「駐停車禁止」路段、山路彎道）。想拍富士山就開進停車場。':'You stopped {0} times where stopping isn\'t allowed (expressway, tunnel, 駐停車禁止 zone, mountain curves). To photograph Mt. Fuji, use a parking lot.',
+'沒有在禁止停車的地方停車，很好。':'You never stopped where stopping is prohibited. Nice.','違規停車':'Illegal stops',
+'出隧道時速 {0} ✓ 有先鬆油門，強光和側風都比較好應付':'Tunnel exit speed {0} km/h ✓ eased off first',
+'出隧道時速 {0}：太快了，出口前就要鬆油門':'Tunnel exit speed {0} km/h: too fast, ease off before the exit',
+'前方左側停著觀光巴士：巴士前後可能有人走出來，放慢到 20 左右':'Tour bus parked ahead on the left: people may step out around it. Slow to about 20',
+'巴士前面有人走出來！停車讓他過':'Someone is stepping out in front of the bus! Stop and let them cross',
+'前面有行人：要停下來讓他先過！':'Pedestrian ahead: stop and let them cross!',
+'路邊有臨停拍照的車：可能突然開門或起步，放慢、往路中間一點':'Cars stopped for photos: doors may open or they may pull out. Slow down and move toward the center',
+'前方有自行車：超車要和它保持 1 公尺以上，對向有車就先跟在後面':'Cyclist ahead: give at least 1 m when passing; stay behind if traffic is coming',
+'撞到自行車':'Hit a cyclist',
+'對向來了大型觀光巴士：彎道裡它會壓到中線，靠左、放慢，必要時停下來讓它過':'Big tour bus coming the other way: it will cross the center line in the curve. Keep left, slow down, and stop to let it pass if needed',
+'前方路面有濕落葉：還在乾的路面就減速到 40 以下，彎裡不煞車':'Wet leaves ahead: get below 40 while still on dry pavement; no braking in the curve',
+'前方背陰處結霜（路面發白）：先減速，經過時不急煞、不急打方向':'Frost in the shade ahead (white pavement): slow down first, then no hard braking or sharp steering',
+'這裡是「駐停車禁止」：不能停在路邊拍照，請開到停車場':'This is a 駐停車禁止 (no stopping) zone: no roadside photo stops. Drive on to a parking lot',
+'這裡不能停車：高速公路、隧道、彎道停車很容易被追撞':'No stopping here: stopping on expressways, in tunnels or on curves invites rear-end crashes',
+'展望台停車場：慢慢開進左側，停進黃色框的停車格':'Viewpoint lot: pull in slowly on the left and park in the yellow bay',
+'停著的觀光巴士：放慢到 20，巴士前面可能有人走出來':'Parked tour bus: slow to 20; someone may step out in front of it',
+'有人從巴士前面走出來：停車讓他過':'Someone is stepping out in front of the bus: stop for them',
+'路邊臨停的車：放慢、往路中間一點':'Cars stopped by the road: slow down, move toward the center',
+'對向有車：先跟在自行車後面，等對向過了再超':'Oncoming traffic: stay behind the cyclist until it passes',
+'超越自行車：往右一點，留 1 公尺以上':'Passing the cyclist: move right, leave at least 1 m',
+'對向大型巴士：靠左、放慢':'Oncoming tour bus: keep left, slow down',
+'停進黃色框的停車格':'Park in the yellow bay','停進停車格：踩住煞車':'In the bay: hold the brake',
+'你撞到了自行車。':'You hit a cyclist.','超越自行車要和它保持 1 公尺以上（最好 1.5 公尺），對向有車就先跟在後面，等對向過了再超。':'Give a cyclist at least 1 m when passing (1.5 m is better). If traffic is coming the other way, stay behind until it has passed.',
+'你撞上了觀光巴士。':'You hit a tour bus.','山路彎道裡大型巴士會壓到中線：看到對向有大車就靠左、放慢，必要時停下來讓它先過。':'On mountain curves, big buses cross the center line. When one is coming, keep left, slow down, and stop to let it pass if needed.',
+'秋天的河口湖：平地和高速公路用夏季胎即可；11 月起清晨背陰處可能結霜，山上可能下雪，租車時可以問有沒有冬季胎。摩擦係數用同一張表，只是換胎。':'Lake Kawaguchi in autumn: summer tires are fine on flat roads and expressways. From November, shaded spots can be frosty in the early morning and it may snow higher up, so ask the rental company about winter tires. Same friction table, just different tires.',
+'出口付近 横風注意':'出口付近 横風注意 (Crosswinds near exit)','速度落とせ':'速度落とせ (Slow down)',
+'河口湖 展望台駐車場':'河口湖 展望台駐車場 (Lake Kawaguchi viewpoint parking)'});
+Object.assign(I18N_EN_COACH,{
+'從都內上中央道：入口的 ETC 柵欄 20 以下，看到柵欄打開才通過；之後在加速車道加速、匯入主線':'Chuo Expwy on-ramp: ETC under 20, then speed up and merge',
+'中央道速限 100：走左側車道，超車才用右側；車距至少 2 秒，建議 3 秒':'Chuo Expwy, 100 km/h: keep left; at least a 2-second gap',
+'速限 100 的路段：走左側車道，超車才用右側；車距至少 2 秒，建議 3 秒':'100 km/h: keep left; at least a 2-second gap',
+'電光看板「横風注意」：隧道出口外的山谷風大，出口前就鬆油門、握穩方向盤':'Crosswinds at the tunnel exit: ease off, hold the wheel',
+'進隧道：開頭燈、不變換車道、保持車距。出口外光線突然變亮，山谷間還常有側風，出口前就鬆油門':'Tunnel: lights on, no lane changes; ease off before the exit',
+'出隧道：眼睛要一下才適應強光，山谷間常有側風。握穩方向盤，不要急打方向':'Tunnel exit: glare and crosswinds. Hold the wheel steady',
+'大月 JCT：往河口湖・富士吉田走左邊，照綠色方向看板走；直走是往甲府':'Otsuki JCT: keep left for Kawaguchiko (green signs)',
+'湖畔觀光區：速限 40，觀光客多、會突然穿越馬路，路邊有臨停的車和觀光巴士。看得到富士山也別分心，想拍照就開進停車場':'Lakeside: 40 km/h, tourists crossing, parked cars and buses',
+'彎道多的上坡山路：彎前直線就減速、彎裡不煞車。背陰處的濕落葉和清晨的霜很滑，對向可能有大型觀光巴士':'Mountain curves: slow before them; wet leaves and frost; buses',
+'快到了：前方左側是展望台停車場。慢慢開，停進黃色框的停車格':'Viewpoint lot ahead on the left: park in the yellow bay',
+'「駐停車禁止」：湖畔這一段連臨時停車拍照都不行，想拍富士山請開進停車場':'No stopping here, not even for photos. Use a parking lot',
+'對向來了大型觀光巴士：彎道裡它會壓到中線，靠左、放慢，必要時停下來讓它過':'Oncoming tour bus over the center line: keep left, slow down',
+'前方有自行車：超車要和它保持 1 公尺以上，對向有車就先跟在後面':'Cyclist ahead: pass with 1 m+ only when the road is clear',
+'路邊有臨停拍照的車：可能突然開門或起步，放慢、往路中間一點':'Cars stopped for photos: slow down, move toward the center',
+'前方左側停著觀光巴士：巴士前後可能有人走出來，放慢到 20 左右':'Parked tour bus ahead: slow to about 20',
+'這裡是「駐停車禁止」：不能停在路邊拍照，請開到停車場':'No stopping here: drive on to a parking lot',
+'這裡不能停車：高速公路、隧道、彎道停車很容易被追撞':'No stopping here: you could be rear-ended',
+'前方背陰處結霜（路面發白）：先減速，經過時不急煞、不急打方向':'Frost ahead in the shade: slow down, no hard inputs',
+'前方路面有濕落葉：還在乾的路面就減速到 40 以下，彎裡不煞車':'Wet leaves ahead: below 40 before them, no braking in the curve'});
+try{if(typeof I18N!=='undefined'&&I18N){I18N.pats=null;if(I18N.memo)I18N.memo.clear();}}catch(e){}
+try{Object.assign(window.__dojo||{},{FJ,fjTick,fjCoach,FJ_EV});}catch(e){}
+/* ===== [1.3-FUJI] end ===== */
 
 
 })();
