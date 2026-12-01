@@ -5,21 +5,23 @@
 //   flock /home/claude/wk/chromium.lock timeout 880 node tools/cars13/render.js scenes [車,車…] [場景,場景…]   # 遊戲關卡裡的情境：雪地、夜晚城市、車內駕駛視角
 // 車款定義在 tools/cars13/models.js（在遊戲 IIFE 裡 eval，不改 index.html）。輸出 tools/work/cars13/raw/
 const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('path');const env=require('../lib/env');
-const OUT=path.join(env.WORK,'cars13','raw2');fs.mkdirSync(OUT,{recursive:true});   // v2（概念車）；v1 的圖在 raw/
+const V3=process.env.VSET!=='v2';   // 預設 v3（電影感流星）；VSET=v2 拍 v2 四台概念車
+const OUT=path.join(env.WORK,'cars13',V3?'raw3':'raw2');fs.mkdirSync(OUT,{recursive:true});   // v1 的圖在 raw/
 const MODELS=fs.readFileSync(path.join(__dirname,'models.js'),'utf8');
 const PART=process.argv[2]||'studio';
-const TYPES=['ryusei_a','ryusei_b','hokushin_a','hokushin_b'];
+const TYPES=V3?['ryusei_c','ryusei_d']:['ryusei_a','ryusei_b','hokushin_a','hokushin_b'];
 // 每台車的主色與車色變化（色票定義在 models.js）
-const MAIN={ryusei_a:'r_lava',ryusei_b:'r_lava',hokushin_a:'h_polar',hokushin_b:'h_polar'};
+const MAIN={ryusei_a:'r_lava',ryusei_b:'r_lava',hokushin_a:'h_polar',hokushin_b:'h_polar',ryusei_c:'r_liquid',ryusei_d:'r_volt'};
 const RP=['r_lava','r_volt','r_liquid','r_white'],HP=['h_polar','h_snow','h_violet','h_amber'];
-const PALETTE={ryusei_a:RP,ryusei_b:RP,hokushin_a:HP,hokushin_b:HP};
+const RP3=['r_liquid','r_volt','r_lava','r_space'];
+const PALETTE={ryusei_a:RP,ryusei_b:RP,hokushin_a:HP,hokushin_b:HP,ryusei_c:RP3,ryusei_d:RP3};
 const save=(name,url)=>fs.writeFileSync(path.join(OUT,name+'.png'),Buffer.from(url.split(',')[1],'base64'));
 const SET=(car,col,land)=>JSON.stringify({agreed:'2026-10-21.1',holdPref:land?'landscape':'portrait',season:'winter',tires:'stud',quality:'high',hq:'ultra',car,carColor:col});
 
 async function studio(){
  const {br,pg,errs}=await open(600,400,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(SET('yaris','silver',true))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');`});
  try{await pg.evaluate(src=>window.__ev(src),MODELS);
-  const info=await pg.evaluate(([TYPES,MAIN,PALETTE])=>{const E=window.__ev;
+  const info=await pg.evaluate(([TYPES,MAIN,PALETTE,V3])=>{const E=window.__ev;
    const {makeCar,HQC,CAR_COLORS,hqLevel}=E('({makeCar,HQC,CAR_COLORS,hqLevel})');const hexOf=k=>CAR_COLORS.find(c=>c.k===k).hex;
    const mk=(type,hex)=>{HQC.player=true;try{return makeCar(hex,false,type);}finally{HQC.player=false;}};
    const tri=g=>{let t=0,m=0;g.traverse(o=>{if(o.isMesh&&o.geometry&&o.renderOrder!==-1){const gg=o.geometry;t+=(gg.index?gg.index.count:gg.attributes.position.count)/3;m++;}});return{tri:Math.round(t),mesh:m};};
@@ -33,7 +35,8 @@ async function studio(){
    const shc=document.createElement('canvas');shc.width=shc.height=128;{const x=shc.getContext('2d'),g2=x.createRadialGradient(64,64,0,64,64,64);g2.addColorStop(0,'rgba(0,0,0,.6)');g2.addColorStop(.6,'rgba(0,0,0,.3)');g2.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g2;x.fillRect(0,0,128,128);}
    const shMat=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shc),transparent:true,depthWrite:false});
    HQC.uSlush.value=0;
-   const prep=g=>{g.updateMatrixWorld(true);const D=g.userData.dims,zr=D.rear<0?D.rear:-D.rear;
+   const prep=g=>{for(const o of[...g.children])if(o.userData.glow)g.remove(o);   // 白天棚拍不放底盤光
+    g.updateMatrixWorld(true);const D=g.userData.dims,zr=D.rear<0?D.rear:-D.rear;
     // 棚拍用乾淨的車：車身的路面髒污權重（dt）歸零（只在這份圖）
     for(const o of g.children)if(o.isMesh&&o.geometry.attributes.dt){o.geometry=o.geometry.clone();o.geometry.attributes.dt.array.fill(0);}
     g.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)&&o.material.transparent&&o.material!==shMat){o.material=o.material.clone();o.material.transparent=false;o.material.opacity=1;}});
@@ -57,16 +60,32 @@ async function studio(){
     out.shots[t+'_rear']=shoot(g,bb,Math.PI,.07,.82,900,760);
     sc.remove(g);
     for(const k of PALETTE[t]){const g2=mk(t,hexOf(k));const b2=prep(g2);sc.add(g2);out.shots[t+'_col_'+k]=shoot(g2,b2,Math.PI*.28,.13,.86,900,560);sc.remove(g2);}}
+   if(V3){// 暗棚主視覺（底盤光、燈線、發光輪圈）＋輪圈特寫比較
+    const s2=new THREE.Scene();s2.add(new THREE.HemisphereLight(0x9fb4d8,0x101218,.16));const k2=new THREE.DirectionalLight(0xbfd4ff,.35);k2.position.set(-4,6,-8);s2.add(k2);
+    const k3=new THREE.DirectionalLight(0xffffff,.12);k3.position.set(6,3,6);s2.add(k3);
+    const fl=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.MeshLambertMaterial({color:0x0b0d12}));fl.rotation.x=-Math.PI/2;s2.add(fl);
+    r.setClearColor(0x05070b,1);
+    const dark=(t,hex,style)=>{const g=mk(t,hex);for(const o of[...g.children])if(o.isMesh&&(o.material===HQC.plateW||o.material===HQC.plateK))g.remove(o);
+     for(const o of g.children)if(o.isMesh&&o.geometry.attributes.dt){o.geometry=o.geometry.clone();o.geometry.attributes.dt.array.fill(0);}
+     g.userData.tl.color.setHex(0xff2a1a);if(style)for(const p of g.userData.wheels){const m=p.children[0];if(m&&m.isMesh)m.material=E('hqWheelMat')(style);}g.updateMatrixWorld(true);return g;};
+    const shootAt=(g,pos,tgt,fov,w,h)=>{r.setSize(w,h,false);cam.fov=fov;cam.aspect=w/h;cam.updateProjectionMatrix();cam.position.copy(pos);cam.lookAt(tgt);cam.updateMatrixWorld();r.render(s2,cam);return cv.toDataURL('image/png');};
+    for(const t of TYPES){const g=dark(t,hexOf(MAIN[t]));s2.add(g);const D=g.userData.dims,zr=D.rear<0?D.rear:-D.rear,cz=(D.front+zr)/2;
+     out.shots[t+'_hero']=shootAt(g,new THREE.Vector3(4.2,.8,cz+4.9),new THREE.Vector3(0,.36,cz+.2),24,1600,900);
+     out.shots[t+'_hero_r']=shootAt(g,new THREE.Vector3(3.9,1.0,cz-5.1),new THREE.Vector3(0,.38,cz-.3),24,1600,900);s2.remove(g);}
+    const t0=TYPES[1],hm=new THREE.HemisphereLight(0xdfe8ff,0x303540,.55);s2.add(hm);   // 輪圈特寫：用前輪沒包覆的「流光」，補一點光看得到輪圈細節
+    for(const st of['halo','aerodisc','prism']){const g=dark(t0,hexOf(MAIN[t0]),st);s2.add(g);const S=E('CAR_SPECS')[t0];
+     out.shots['wheel_'+st]=shootAt(g,new THREE.Vector3(S.trk+1.75,.5,S.axF+.35),new THREE.Vector3(S.trk,.36,S.axF+.02),26,900,700);s2.remove(g);}s2.remove(hm);
+    r.setClearColor(0,0);cam.fov=22;}
    // 同級現有車款的三角形數（同樣是高畫質玩家車）
-   for(const t of['kei','aqua','yaris','forester','prius']){const g=mk(t,0xaeb3b8);out.tri[t]=tri(g);}
+   for(const t of['kei','aqua','yaris','forester','prius',...(V3?['ryusei_b']:[])]){const g=mk(t,0xaeb3b8);out.tri[t]=tri(g);}
    // 尺寸對照：正交側面，每公尺固定像素（新車四台＋遊戲現有的輕自動車、小休旅、常時四驅休旅）
    const PPM=150,oc=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);out.dims={};
-   for(const t of[...TYPES,'prius','yaris','forester']){const g=mk(t,TYPES.includes(t)?hexOf(MAIN[t]):0xaeb3b8);const bb=prep(g);for(const o of[...g.children])if(o.renderOrder===-1)g.remove(o);sc.add(g);const D=g.userData.dims;out.dims[t]={len:+D.len.toFixed(3),wid:D.wid,h:D.height};
+   for(const t of[...TYPES,...(V3?['ryusei_b']:[]),'prius','yaris','forester']){const g=mk(t,TYPES.includes(t)?hexOf(MAIN[t]):0xaeb3b8);const bb=prep(g);for(const o of[...g.children])if(o.renderOrder===-1)g.remove(o);sc.add(g);const D=g.userData.dims;out.dims[t]={len:+D.len.toFixed(3),wid:D.wid,h:D.height};
     const w=Math.ceil((bb.max.z-bb.min.z+.3)*PPM),h=Math.ceil(2.0*PPM);r.setSize(w,h,false);const cz=(bb.max.z+bb.min.z)/2;
     oc.left=-w/2/PPM;oc.right=w/2/PPM;oc.top=2.0-.05;oc.bottom=-.05;oc.position.set(20,0,cz);oc.lookAt(0,0,cz);oc.updateProjectionMatrix();oc.updateMatrixWorld();
     // 正交相機的上下以 y=0（地面）為基準：相機在 y=0 看 +x→ 上方 1.95 m、下方 0.05 m
     r.render(sc,oc);out.shots['dim_'+t]=cv.toDataURL('image/png');sc.remove(g);}
-   r.dispose();return out;},[TYPES,MAIN,PALETTE]);
+   r.dispose();return out;},[TYPES,MAIN,PALETTE,V3]);
   for(const k in info.shots)save(k,info.shots[k]);
   fs.writeFileSync(path.join(OUT,'info.json'),JSON.stringify({tri:info.tri,dims:info.dims,hq:info.hq},null,1));
   console.log('hq',info.hq,'tri',JSON.stringify(info.tri),'dims',JSON.stringify(info.dims));
@@ -80,10 +99,12 @@ const SC={
  night2:{lv:'city',tod:'night',wx:'clear',s:340,t:2,cam:[2.7,1.2,5.6,0,.62,.2,38]},
  snowr:{lv:'biei',tod:'day',wx:'light',s:400,t:2,cam:[-3.3,1.5,6.4,0,.72,-.3,38]},
  nightr:{lv:'sapporo',tod:'night',wx:'clear',s:2150,t:2,cam:[-3.4,1.45,6.6,0,.75,-.4,40]},
+ nightlow:{lv:'sapporo',tod:'night',wx:'clear',s:2150,t:2,cam:[-3.2,.7,5.8,0,.5,-.6,34]},
+ nightside:{lv:'sapporo',tod:'night',wx:'clear',s:2150,t:2,cam:[-5.4,.95,.4,0,.42,-.1,46]},
  ck:{lv:'biei',tod:'day',wx:'light',s:400,t:3,ck:1,yaw:0,pitch:-.06},
 };
 async function scenes(){
- const types=(PART==='scenes'&&process.argv[3]||TYPES.join(',')).split(','),only=(PART==='scenes'&&process.argv[4]||'snow,snowr,night,nightr,ck').split(',');
+ const types=(PART==='scenes'&&process.argv[3]||TYPES.join(',')).split(','),only=(PART==='scenes'&&process.argv[4]||(V3?'snowr,nightr,nightlow,nightside,ck':'snow,snowr,night,nightr,ck')).split(',');
  const SZ=[960,600],DPR=1.5;
  const {br,pg,errs}=await open(SZ[0],SZ[1],DPR,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET('yaris','silver',true))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
  try{await pg.evaluate(src=>window.__ev(src),MODELS);

@@ -229,10 +229,110 @@ function camMirrors(P,S){const g=P.body,A=g.attributes,p=A.position,N=p.count/3|
  out.computeBoundingSphere();g.dispose();ex.dispose();P.body=out;}
 {const _bk=carBake;carBake=function(P,type){if(SPECS[type]&&!P.__cap){P.__cap=1;capRemesh(P,SPECS[type]);if(SPECS[type].noMirHQ)camMirrors(P,SPECS[type]);}return _bk(P,type);};}
 
+/* ===================== v3 電影感：流星 RYUSEI 「星環」／「流光」（以乙「彗」為底） =====================
+   共同：更低更長、加密的斷面（更平滑）、無縫的黑色玻璃泡座艙（整片同一種深色玻璃，沒有柱子、沒有雨刷）、
+   細長燈線從車頭繞到側面再到車尾（一圈光帶）、車底發光線＋投到地面的底盤光、輪拱包緊。 */
+const steps=(a,b,d)=>{const o=[];for(let z=a;z<=b+1e-6;z+=d)o.push(+z.toFixed(3));return o;};
+// 側面光帶：高度 y、厚 h，z0→z1；經過半包覆輪拱時貼在裙板外面
+function ringLine(buf,S,z0,z1,y,h,col,skirts){const n=Math.max(2,Math.ceil(Math.abs(z1-z0)/.05)),xo=S.trk+S.tw/2+.015;
+ const xAt=z=>{let x=sxAt(S,z,y)+.007;for(const zc of skirts){const r=S.arR+.01,dz=z-zc;if(Math.abs(dz)<r&&y<=S.rW+Math.sqrt(r*r-dz*dz))x=Math.max(x,xo+.005);}return x;};
+ for(const s of[1,-1])for(let i=0;i<n;i++){const za=lerp(z0,z1,i/n),zb=lerp(z0,z1,(i+1)/n),xa=s*xAt(za),xb=s*xAt(zb);buf.quad([xa,y-h/2,za],[xb,y-h/2,zb],[xa,y+h/2,za],[xb,y+h/2,zb],col,[s,0,0]);}}
+// 車底發光線：沿著側裙下緣、朝下
+function underLine(buf,S,z0,z1,col){const n=Math.ceil(Math.abs(z1-z0)/.1);for(const s of[1,-1])for(let i=0;i<n;i++){const za=lerp(z0,z1,i/n),zb=lerp(z0,z1,(i+1)/n),y=S.yF+.004;
+ const xa=s*(sxAt(S,za,S.sill(za))*.93),xb=s*(sxAt(S,zb,S.sill(zb))*.93);buf.quad([xa,y,za],[xb,y,zb],[xa-s*.03,y,za],[xb-s*.03,y,zb],col,[0,-1,0]);}}
+const BK=CM.lin(0x07080b);   // 座艙黑色玻璃（整片同一色）
+SPECS.ryusei_c={wid:2.0,ht:1.1,ZF:2.42,ZR:-2.48,axF:1.5,axR:-1.48,rW:.36,arR:.395,trk:.855,tw:.275,H0:1.0,flushH:1,noMirHQ:1,glow:0xcfe2ff,
+ cF:[.8,.4],cR:[.7,.3],sh:[.92,.96],top:[.38,.72,.86],xbF:.74,
+ sill:z=>.19+.04*ss(-2.1,-2.48,z)+.05*ss(2.1,2.42,z),yF:.1,
+ belt:z=>z>.4?.74-.22*Math.pow((z-.4)/2.02,1.7):.74+.02*ss(-.4,-2.3,z),
+ warp:(y,z)=>{let d=0;if(z>1.7){const t=ss(1.7,2.42,z);d-=t*(.22*Math.pow(cl((y-.3)/.22,0,1),1.7)+.05*cl((.22-y)/.1,0,1));}
+  if(z<-2.1){const t=ss(-2.1,-2.48,z);d+=t*(.1*cl((.48-y)/.3,0,1));}return d;},
+ SIDE:[[.66,.99],[.56,1],[.46,.98],[.36,.95],[.28,.93]],cladY:CARX.arch(1.5,-1.48,.36,.395,.24,.015),cladCol:'DARK',cy:.44,darkF:.24,darkR:.34,
+ doorZ:[.7,-.7],rail:null,zx:steps(-2.3,2.3,.15),
+ zRf:-.35,zRr:-.75,yRoof:CARX.roof(.62,.78,-.35,1.098,-.75,1.09,-2.3,.8,1.05,.95,.004),
+ gz:[-2.3,-2.26,-2.2,...steps(-2.1,.5,.13),.62],
+ xr:z=>.6-.24*ss(-.8,-2.3,z)-.08*ss(-.1,.62,z),
+ bands:[[-2.31,.63,'b']],wsW:-1,blW:-1,aCol:BK,cCol:BK,roofCol:BK,beltCol:BK,
+ mir:.5,mirY:-.02,plF:.28,plR:.42,tailY:.72,tailX:.8,hoodZ:1.4,hoodTilt:.25,
+ details(c){const {C,body,lampB,headB,ribbon,patch,onEnd,S}=c;const SK=[1.5,-1.48];
+  // 一圈光帶：車頭細燈線往兩側繞，沿側面（經過前後輪的半包覆裙板）一路接到車尾紅燈線
+  ribbon(headB,1,.466,.476,onEnd(0,.44),.007,C.WHT);ribbon(headB,1,.448,.454,onEnd(.36,.3),.007,C.WHT);
+  ringLine(headB,S,1.98,-.6,.471,.01,C.WHT,SK);ringLine(lampB,S,-.6,-2.05,.471,.01,LED,SK);
+  ribbon(lampB,-1,.466,.476,onEnd(0,.44),.007,LED);
+  halfSkirt(body,S,1.5,.4,.41,C.PAINT);halfSkirt(body,S,-1.48,.4,.41,C.PAINT);                        // 前後輪都包住上半部
+  patch(body,1,...fw(S,1,.78),.14,.34,.004,C.DARK,4);patch(body,1,...fw(S,1,.92),.1,.122,.02,C.DARK,1);
+  // 車尾：浮在車身後面的發光翼片（兩根細支柱），下方擴散器
+  patch(body,-1,...fw(S,-1,.88),.1,.34,.004,C.DARK,3);for(const x of[-.4,-.2,0,.2,.4])body.geo(CM.box([x,.19,-2.4],[x,.19,-2.08],.01,.15),C.BLK);
+  patch(body,-1,...fw(S,-1,.25),.52,.66,.004,C.BLK,1);
+  for(const x of[.5,-.5])body.geo(CM.box([x,.74,-2.2],[x,.86,-2.52],.016,.03),C.BLK);
+  body.geo(CM.box([0,.875,-2.4],[0,.86,-2.6],1.7,.018),C.PAINT);{const g=new THREE.BoxGeometry(1.7,.008,.01);g.translate(0,.866,-2.605);lampB.geo(g,LED);}
+  underLine(headB,S,1.0,-1.0,C.WHT);}};
+
+SPECS.ryusei_d={wid:2.02,ht:1.04,ZF:2.5,ZR:-2.55,axF:1.52,axR:-1.55,rW:.36,arR:.395,trk:.865,tw:.28,H0:1.01,flushH:1,noMirHQ:1,glow:0xd6ccff,
+ cF:[.9,.46],cR:[.8,.36],sh:[.92,.96],top:[.38,.72,.86],xbF:.72,
+ sill:z=>.18+.04*ss(-2.2,-2.55,z)+.05*ss(2.2,2.5,z),yF:.09,
+ belt:z=>z>.3?.7-.2*Math.pow((z-.3)/2.2,1.8):.7+.02*ss(-.3,-2.4,z),
+ warp:(y,z)=>{let d=0;if(z>1.8){const t=ss(1.8,2.5,z);d-=t*(.2*Math.pow(cl((y-.28)/.2,0,1),1.8)+.05*cl((.2-y)/.1,0,1));}
+  if(z<-2.2){const t=ss(-2.2,-2.55,z);d+=t*(.12*cl((.46-y)/.3,0,1));}return d;},
+ SIDE:[[.62,.99],[.53,1],[.44,.98],[.34,.95],[.26,.93]],cladY:CARX.arch(1.52,-1.55,.36,.395,.22,.015),cladCol:'DARK',cy:.42,darkF:.22,darkR:.3,
+ doorZ:[.6,-.8],rail:null,zx:steps(-2.4,2.4,.15),
+ zRf:-.2,zRr:-.6,yRoof:CARX.roof(.52,.74,-.2,1.038,-.6,1.03,-2.42,.76,1.0,.9,.004),
+ gz:[-2.42,-2.38,-2.32,...steps(-2.22,.42,.13),.52],
+ xr:z=>.58-.26*ss(-.7,-2.42,z)-.1*ss(-.1,.52,z),
+ bands:[[-2.43,.53,'b']],wsW:-1,blW:-1,aCol:BK,cCol:BK,roofCol:BK,beltCol:BK,
+ mir:.42,mirY:-.02,plF:.26,plR:.4,tailY:.68,tailX:.82,hoodZ:1.4,hoodTilt:.22,
+ details(c){const {C,body,lampB,headB,ribbon,patch,onEnd,S}=c;const SK=[-1.55];
+  ribbon(headB,1,.43,.438,onEnd(0,.44),.007,C.WHT);                                                       // 一條極細的燈線
+  ringLine(headB,S,2.06,-.4,.434,.008,C.WHT,SK);ringLine(lampB,S,-.4,-2.11,.434,.008,LED,SK);ribbon(lampB,-1,.43,.438,onEnd(0,.44),.007,LED);
+  halfSkirt(body,S,-1.55,.4,.41,C.PAINT);
+  patch(body,1,...fw(S,1,.78),.12,.32,.004,C.DARK,4);patch(body,1,...fw(S,1,.92),.09,.11,.02,C.DARK,1);
+  // 車尾中間做成深色「鏤空」，兩側各一片往後伸出、分離的發光翼片
+  patch(body,-1,...fw(S,-1,.55),.3,.64,.004,C.BLK,3);patch(body,-1,...fw(S,-1,.9),.09,.3,.004,C.DARK,3);
+  for(const x of[-.3,-.1,.1,.3])body.geo(CM.box([x,.18,-2.47],[x,.18,-2.15],.01,.14),C.BLK);
+  for(const s of[1,-1]){const x=s*.78;body.geo(CM.box([x,.6,-2.2],[x,.64,-2.85],.018,.12),C.PAINT);
+   {const g=CM.box([x,.6,-2.84],[x,.65,-2.86],.022,.13);lampB.geo(g,LED);}{const g=CM.box([x,.665,-2.25],[x,.665,-2.85],.02,.006);lampB.geo(g,LED);}}
+  underLine(headB,S,1.05,-1.1,C.WHT);}};
+for(const k of['ryusei_c','ryusei_d'])CAR_SPECS[k]=SPECS[k];
+Object.assign(CAR_INT,{ryusei_c:[-.55,-99,-99,.92,.38,-.9],ryusei_d:[-.5,-99,-99,.88,.38,-.9]});
+Object.assign(F24_CARFAM,{ryusei_c:'wagon4',ryusei_d:'wagon4'});
+Object.assign(F24_CARX,{ryusei_c:{meter:'sport',screen:'small',theme:'blue',wheel:{sp:2,r:.17,t:.024,sport:1}},ryusei_d:{meter:'sport',screen:'small',theme:'blue',wheel:{sp:2,r:.17,t:.024,sport:1}}});
+Object.assign(HQ_STYLE,{ryusei_c:'halo',ryusei_d:'aerodisc'});
+
+/* ---------- 未來輪圈（3 種，高畫質）：halo＝無輪轂環形輪（中間是深色空洞、邊緣發光環）；aerodisc＝全包覆空力碟片＋發光細縫；
+   prism＝半透明多層葉片。發光的部分用 emissiveMap，夜裡會亮 ---------- */
+const WGLOW={halo:'#fff1dc',aerodisc:'#c9c0ff',prism:'#dff2ff'};   // 不用霓虹青／橘（避開科幻電影光速機車的招牌配色）
+function fwDraw(g,style,bump,glow){const C=(col,b)=>glow?'#000':bump?b:col,G=c=>glow?c:null;g.save();g.translate(256,256);
+ const ring=(r,col,b)=>{g.fillStyle=C(col,b);g.beginPath();g.arc(0,0,r,0,7);g.fill();};
+ const stroke=(r,w,col,b,gc)=>{g.strokeStyle=gc&&glow?gc:C(col,b);g.lineWidth=w;g.beginPath();g.arc(0,0,r,0,7);g.stroke();};
+ ring(252,'#a8afb6','#bbb');ring(242,'#dfe3e7','#fff');
+ if(style==='halo'){const gr=g.createRadialGradient(0,0,10,0,0,232);gr.addColorStop(0,'#000000');gr.addColorStop(.7,'#06070a');gr.addColorStop(1,'#20242a');g.fillStyle=glow?'#000':bump?'#202020':gr;g.beginPath();g.arc(0,0,232,0,7);g.fill();
+  for(const r of[180,130,80])stroke(r,2,'#15181c','#303030');stroke(222,10,'#bfc6cd','#ddd');stroke(212,5,'#f4ead8','#eee',WGLOW.halo);}
+ else if(style==='aerodisc'){const gr=g.createRadialGradient(-70,-80,20,0,0,236);gr.addColorStop(0,'#5d636b');gr.addColorStop(1,'#1b1e23');g.fillStyle=glow?'#000':bump?'#cfcfcf':gr;g.beginPath();g.arc(0,0,236,0,7);g.fill();
+  g.lineCap='round';for(let k=0;k<5;k++){g.save();g.rotate(k/5*Math.PI*2);g.strokeStyle=glow?WGLOW.aerodisc:C('#b9b0ff','#555');g.lineWidth=7;g.beginPath();g.moveTo(0,-80);g.quadraticCurveTo(70,-130,60,-205);g.stroke();g.restore();}
+  stroke(226,4,'#8e959c','#aaa');ring(46,'#2b2f34','#888');stroke(30,4,'#a99cff','#999',WGLOW.aerodisc);}
+ else{ring(236,'#0c0e12','#222');
+  const layer=(n,rot,fill,b,w0,w1)=>{for(let k=0;k<n;k++){g.save();g.rotate(k/n*Math.PI*2+rot);g.fillStyle=glow?'#000':bump?b:fill;g.beginPath();g.moveTo(-w0,-50);g.quadraticCurveTo(w1,-140,w1*.6,-226);g.lineTo(w1*.6+26,-222);g.quadraticCurveTo(w1+34,-130,w0,-50);g.closePath();g.fill();g.restore();}};
+  layer(7,0,'rgba(120,140,170,.55)','#777',10,40);layer(7,.22,'rgba(200,210,225,.45)','#aaa',8,30);layer(7,.45,'rgba(150,190,220,.35)','#999',6,24);
+  stroke(222,6,'#c9ced3','#ddd');ring(58,'#1a1c20','#555');stroke(40,6,'#dff2ff','#aaa',WGLOW.prism);}
+ g.restore();}
+{const _d=hqWheelDraw;hqWheelDraw=function(g,style,bump){if(!WGLOW[style])return _d(g,style,bump);_d(g,'aero',bump);fwDraw(g,style,bump,false);};}
+{const _m=hqWheelMat;hqWheelMat=function(style){if(!WGLOW[style]||HQC.wmat[style])return _m(style);const m=_m(style);
+ m.emissive=new THREE.Color(1,1,1);m.emissiveMap=hqTex(hqCanvas(1024,512,g=>{g.fillStyle='#000';g.fillRect(0,0,1024,512);fwDraw(g,style,false,true);}));m.needsUpdate=true;return m;};}
+
+/* ---------- 底盤光：車底一片往地面投的光（加色、半透明、不寫深度） ---------- */
+function glowTex(){if(HQC.__glowT)return HQC.__glowT;const c=hqCanvas(256,512,(g,w,h)=>{const id=g.createImageData(w,h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+ const u=Math.abs(x/w-.5)*2,v=Math.abs(y/h-.5)*2,d=Math.max(Math.pow(u,3),Math.pow(v,6)),a=Math.max(0,1-d)*Math.max(0,1-Math.pow(u,1.5)*.6);const i=(y*w+x)*4;id.data[i]=id.data[i+1]=id.data[i+2]=255;id.data[i+3]=a*a*255|0;}g.putImageData(id,0,0);});
+ return HQC.__glowT=hqTex(c,false);}
+{const _mk=makeCar;makeCar=function(color,parked,type){const g=_mk(color,parked,type);const S=SPECS[type];if(S&&S.glow){const D=g.userData.dims,zr=D.rear<0?D.rear:-D.rear;
+ const m=new THREE.Mesh(new THREE.PlaneGeometry(D.wid*1.25,D.len*1.05),new THREE.MeshBasicMaterial({map:glowTex(),color:S.glow,transparent:true,opacity:.75,blending:THREE.AdditiveBlending,depthWrite:false}));
+ m.rotation.x=-Math.PI/2;m.position.set(0,.012,(D.front+zr)/2);m.renderOrder=2;m.userData.glow=1;g.add(m);}return g;};}
+
 /* ---------- 選車資料（物理參數照同級車；原點在重心下方，所以 a、b 就是到前後軸的距離） ---------- */
 const G={
  ryusei_a:{n:'流星 RYUSEI 甲「刃」（未來電動超跑）',seats:2,lay:'awd',d:'電動四驅',m:1780,Iz:2600,a:1.42,b:1.36,h:.42,Fmax:7000,P:250000,grp:[2],note:'楔形電動超跑：重心很低、加速極快，雪地一樣要輕踩油門、早點煞車。'},
  ryusei_b:{n:'流星 RYUSEI 乙「彗」（未來電動超跑）',seats:2,lay:'awd',d:'電動四驅',m:1820,Iz:2750,a:1.40,b:1.40,h:.43,Fmax:7000,P:240000,grp:[2],note:'長尾水滴電動超跑：高速很穩，但車頭低、深雪容易卡。'},
+ ryusei_c:{n:'流星 RYUSEI「星環」（電影感概念超跑）',seats:2,lay:'awd',d:'電動四驅',m:1800,Iz:2900,a:1.5,b:1.48,h:.41,Fmax:7000,P:250000,grp:[2],note:'一圈光帶的電影感電動超跑：極低重心，雪地一樣要輕踩油門。'},
+ ryusei_d:{n:'流星 RYUSEI「流光」（電影感概念超跑）',seats:2,lay:'awd',d:'電動四驅',m:1820,Iz:3050,a:1.52,b:1.55,h:.4,Fmax:7000,P:250000,grp:[2],note:'更低更長的流線電動超跑：車頭很低，深雪容易卡。'},
  hokushin_a:{n:'北辰 HOKUSHIN 甲「浮」（概念跨界車）',seats:4,lay:'awd',d:'電動四驅',m:2100,Iz:3500,a:1.50,b:1.50,h:.6,Fmax:5800,P:150000,grp:[2,'h'],note:'可變離地的懸浮車身概念車：雪地升高、市區降低；車重，一樣煞不短。'},
  hokushin_b:{n:'北辰 HOKUSHIN 乙「殼」（雪原探查概念車）',seats:4,lay:'awd',d:'電動四驅',m:2150,Iz:3300,a:1.45,b:1.45,h:.66,Fmax:5600,P:140000,grp:[2,'h'],note:'大輪外露的雪原探查車：離地 30 cm、深雪也過得去；車高，側風和彎道要慢。'}};
 for(const k in G){GCARS[k]=G[k];const g=G[k];CARS[k]={m:g.m,Iz:g.Iz,a:g.a,b:g.b,h:g.h,Fmax:g.Fmax,P:g.P};CAR_DESC[k]=g.n+'：'+g.note;}
@@ -243,6 +343,7 @@ const COL=[
  {k:'r_volt',n:'電光藍',hex:0x1d55c8,css:'#1d55c8',flop:.45,pearl:0x020a30,coat:.95},
  {k:'r_liquid',n:'流星銀',hex:0xbfc5cc,css:'#bfc5cc',flop:.35,pearl:0x0a0e18,coat:.95},
  {k:'r_white',n:'星塵白',hex:0xf1f1f3,css:'#f1f1f3',flop:.95,pearl:0x281e3a,coat:.9},
+ {k:'r_space',n:'深空黑',hex:0x0d111a,css:'#0d111a',flop:.9,pearl:0x0a1840,coat:1},
  {k:'h_polar',n:'極地青',hex:0x2c8d88,css:'#2c8d88',flop:.5,pearl:0x00201c,coat:.9},
  {k:'h_snow',n:'雪原白',hex:0xeef1f3,css:'#eef1f3',flop:.95,pearl:0x10203a,coat:.9},
  {k:'h_violet',n:'星夜紫',hex:0x45367a,css:'#45367a',flop:.45,pearl:0x100830,coat:.95},

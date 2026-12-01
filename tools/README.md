@@ -69,6 +69,7 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 - `models.js`：v2 概念車，兩款四個造型（流星 RYUSEI 甲／乙、北辰 HOKUSHIN 甲／乙）的 `CAR_SPECS` 規格＋細節（側面面板、半包覆輪拱、外露輪擋泥板、尾翼）、隱藏式門把、攝影機後視鏡、新輪框樣式、端面重新分格、高畫質零件與車內（包一層的寫法）。v1 實用車版本（螢／白峰）在 commit bd0b4fc。在遊戲 IIFE 裡 eval，不改 `index.html`；要放進遊戲時整段搬到檔尾 `[1.3-CARS]` 段落。
 - `render.js studio|scenes|all`：用遊戲本身的 `makeCar`（高畫質玩家車）棚拍前 3/4、側面、後 3/4、正前／正後、車色、正交側面尺寸對照，並量三角形數；`scenes` 在關卡裡拍雪地（美瑛）、夜晚城市（札幌／市區）、車內。先 `python3 app/mkapp.py`，用 `flock /home/claude/wk/chromium.lock` 跑。輸出 `tools/work/cars13/raw2/`
 - `preview.js`＋`preview.py`：不開瀏覽器的快速預覽（從 index.html 取出建模程式在 Node 建模，平面著色畫圖），改比例時用。
+- v3（電影感流星「星環」`ryusei_c`／「流光」`ryusei_d`）：`render.js` 預設拍 v3（`VSET=v2` 拍 v2 四台），多了暗棚主視覺、三種未來輪圈特寫（`halo`／`aerodisc`／`prism`，發光部分用 emissiveMap）、夜景低角度與側面，輸出 `tools/work/cars13/raw3/`；總覽 `python3 tools/cars13/compose_v3.py` → `/home/claude/out13/cars/v3/`。底盤光是 `makeCar` 包一層加的加色平面（`SPECS[type].glow`）。
 - `compose.py [輸出資料夾]`：手機直式總覽（每個造型一張＋兩款並排一張），預設輸出 `/home/claude/out13/cars/v2/`。
 
 ## 選車小圖（`tools/carimg/`）
