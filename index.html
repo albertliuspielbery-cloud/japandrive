@@ -20240,7 +20240,7 @@ try{Object.assign(window.__dojo||{},{ghTruckLead,GT});}catch(e){}
 /* ===== [1.3-DMG] 碰撞損壞更真實：刮痕／掉漆、被撞的車也會凹、車燈真的破（使用者核准的 3 項）=====
    1 刮痕與掉漆（玩家車）：側面擦撞別台車、擦過路邊實體、貼著護欄磨過去時，在接觸的位置沿著摩擦方向留一條刮痕帶。
      標準畫質：只改車身頂點（烤漆遮罩 pm 降低、顏色變暗＝露出底漆），不加任何網格；
-     高畫質／極高：另外把接觸範圍附近的車身三角形複製一份當貼花（1 個網格、1 個 draw call），貼程式畫的刮痕貼圖，沿摩擦方向拉長。
+     高畫質／極高：另外把接觸範圍附近的車身三角形複製一份當貼花（1 個網格、1 個 draw call），貼程式畫的刮痕貼圖，沿摩擦方向拉長，兩端 0.18 m 淡出。
      雪牆是軟的：不留刮痕。重新開始、從失誤前重練、重播開始、換車時清掉（掛在 v21dReset）。
    2 被撞的對方車也會凹：撞到的那一台（車流、紅燈前車、市區／路線 NPC…，newCar 建的）在碰撞點往車內凹，
      用自己的幾何複本（共用的 CAR_PARTS 幾何、材質都不動，同款其他車不受影響）；最多同時 3 台，超過就把最早的還原。
@@ -20294,27 +20294,30 @@ function dmgTex(){if(DMG.tex)return DMG.tex;const c=document.createElement('canv
   g.fillStyle='rgba(4,4,6,.75)';for(let k=0;k<4;k++){const a=R()*7,d=6+R()*24;g.beginPath();g.moveTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d);for(let q=0;q<4;q++)g.lineTo(cx+Math.cos(a+q*.5)*(d+6+R()*10),cy+Math.sin(a+q*.5)*(d+6+R()*10));g.fill();}}
  g.restore();
  const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return DMG.tex=t;}
-function dmgMat(){if(!DMG.mat){DMG.mat=new THREE.MeshLambertMaterial({map:dmgTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});DMG.mat.userData.shared=true;}return DMG.mat;}
+// 每個頂點多一個淡出值 fa（刮痕兩端 0.18 m 內漸漸透明，近看沒有三角形鋸齒）
+function dmgMat(){if(!DMG.mat){const m=new THREE.MeshLambertMaterial({map:dmgTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});m.userData.shared=true;
+  m.onBeforeCompile=sh=>{sh.vertexShader='attribute float fa;\nvarying float vFa;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvFa=fa;');
+   sh.fragmentShader='varying float vFa;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n\tdiffuseColor.a*=vFa;');};m.customProgramCacheKey=()=>'dmgdecal';DMG.mat=m;}return DMG.mat;}
 function dmgDecalMesh(rec,ref,cap){if(rec.dec&&rec.dec.parent===ref.parent)return rec.dec;
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(cap*3),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(cap*3),3));
- g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(cap*2),2));g.setDrawRange(0,0);const m=new THREE.Mesh(g,dmgMat());m.frustumCulled=false;m.renderOrder=2;m.userData.dmg=1;m.userData.cap=cap;
+ g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(cap*2),2));g.setAttribute('fa',new THREE.BufferAttribute(new Float32Array(cap),1));g.setDrawRange(0,0);const m=new THREE.Mesh(g,dmgMat());m.frustumCulled=false;m.renderOrder=2;m.userData.dmg=1;m.userData.cap=cap;
  m.position.copy(ref.position);m.quaternion.copy(ref.quaternion);m.scale.copy(ref.scale);ref.parent.add(m);rec.dec=m;return m;}
 function dmgDecalFree(rec){const m=rec.dec;if(!m)return;if(m.parent)m.parent.remove(m);m.geometry.dispose();rec.dec=null;}
 // 重建貼花：每條刮痕／每顆破燈各掃一次來源三角形（只在碰撞／摩擦時）
 function dmgDecalBuild(rec,ref,cap){const S=rec.st||[],LS=rec.ls||[];if(!S.length&&!LS.length){if(rec.dec)rec.dec.visible=false;return;}
- const m=dmgDecalMesh(rec,ref,cap),G=m.geometry,P=G.attributes.position.array,NO=G.attributes.normal.array,UV=G.attributes.uv.array;let n=0;
- const put=(A,NN,o,u,v)=>{if(n>=cap)return;P[n*3]=A[o];P[n*3+1]=A[o+1];P[n*3+2]=A[o+2];NO[n*3]=NN[o];NO[n*3+1]=NN[o+1];NO[n*3+2]=NN[o+2];UV[n*2]=u;UV[n*2+1]=v;n++;};
+ const m=dmgDecalMesh(rec,ref,cap),G=m.geometry,P=G.attributes.position.array,NO=G.attributes.normal.array,UV=G.attributes.uv.array,FA=G.attributes.fa.array;let n=0;
+ const put=(A,NN,o,u,v,f)=>{if(n>=cap)return;FA[n]=f==null?1:f;P[n*3]=A[o];P[n*3+1]=A[o+1];P[n*3+2]=A[o+2];NO[n*3]=NN[o];NO[n*3+1]=NN[o+1];NO[n*3+2]=NN[o+2];UV[n*2]=u;UV[n*2+1]=v;n++;};
  for(const s of S){const g=s.part.o.geometry,A=g.attributes.position.array,NN=g.attributes.normal.array,T=A.length/9;
   const ex=[s.ax+s.tx*s.lo,s.ax+s.tx*s.hi],ez=[s.az+s.tz*s.lo,s.az+s.tz*s.hi],x0=Math.min(...ex)-.15,x1=Math.max(...ex)+.15,z0=Math.min(...ez)-.15,z1=Math.max(...ez)+.15,y0=s.yb-s.h-.04,y1=s.yb+s.h+.04;
   for(let i=0;i<T&&n<cap-3;i++){const o=i*9,cx=(A[o]+A[o+3]+A[o+6])/3,cy=(A[o+1]+A[o+4]+A[o+7])/3,cz=(A[o+2]+A[o+5]+A[o+8])/3;
    if(cx<x0||cx>x1||cz<z0||cz>z1||cy<y0||cy>y1)continue;const nx=NN[o]+NN[o+3]+NN[o+6],nz=NN[o+2]+NN[o+5]+NN[o+8],ny=NN[o+1]+NN[o+4]+NN[o+7];
-   if((nx*s.ox+nz*s.oz)<.3*Math.hypot(nx,ny,nz))continue;const al=(cx-s.ax)*s.tx+(cz-s.az)*s.tz;if(al<s.lo-.03||al>s.hi+.03)continue;
-   for(let j=0;j<3;j++){const q=o+j*3,a=(A[q]-s.ax)*s.tx+(A[q+2]-s.az)*s.tz;put(A,NN,q,s.u0+a/.7,.75+clamp((A[q+1]-s.yb)/s.h,-1.1,1.1)*.22);}}}
+   if((nx*s.ox+nz*s.oz)<.3*Math.hypot(nx,ny,nz))continue;const al=(cx-s.ax)*s.tx+(cz-s.az)*s.tz;if(al<s.lo-.1||al>s.hi+.1)continue;
+   for(let j=0;j<3;j++){const q=o+j*3,a=(A[q]-s.ax)*s.tx+(A[q+2]-s.az)*s.tz,fe=clamp(Math.min(a-s.lo,s.hi-a)/.18,0,1);put(A,NN,q,s.u0+a/.7,.75+clamp((A[q+1]-s.yb)/s.h,-1.1,1.1)*.22,fe*fe*(3-2*fe));}}}
  for(const l of LS){const g=l.part.o.geometry,A=g.attributes.position.array,NN=g.attributes.normal.array,T=A.length/9,c=dmgLampC(l.part.g0)[l.k];
   const w=Math.max(.05,c.x1-c.x0),h=Math.max(.04,c.y1-c.y0);
   for(let i=0;i<T&&n<cap-3;i++){const o=i*9,cx=(A[o]+A[o+3]+A[o+6])/3;if((cx<0?0:1)!==l.k)continue;
    for(let j=0;j<3;j++){const q=o+j*3;put(A,NN,q,.02+clamp((A[q]-c.x0)/w,0,1)*.96,.03+clamp((A[q+1]-c.y0)/h,0,1)*.44);}}}
- G.setDrawRange(0,n);G.attributes.position.needsUpdate=G.attributes.normal.needsUpdate=G.attributes.uv.needsUpdate=true;m.visible=n>0;rec.decN=n/3;}
+ G.setDrawRange(0,n);G.attributes.position.needsUpdate=G.attributes.normal.needsUpdate=G.attributes.uv.needsUpdate=G.attributes.fa.needsUpdate=true;m.visible=n>0;rec.decN=n/3;}
 /* ---- 玩家 ---- */
 function dmgP(){if(!car)return null;if(!DMG.p||DMG.p.car!==car)DMG.p={car,st:[],ls:[],cur:null,dec:null,br:{h:[0,0],t:[0,0]},hid:[],sv:null,pm0:null,c0:null,dirty:false,railD:0,flushT:-1};return DMG.p;}
 function dmgPParts(){if(!car||!car.userData.body)return null;if(!V21D.parts){V21D.parts=v21dParts();if(!V21D.parts)return null;for(const p of V21D.parts){const g=p.g0.clone();g.userData={};p.o.geometry=g;}}return V21D.parts;}
@@ -20333,7 +20336,7 @@ function dmgScrVert(P,s){const g=s.part.o.geometry,A=g.attributes.position,NN=g.
  const ex=[s.ax+s.tx*s.lo,s.ax+s.tx*s.hi],ez=[s.az+s.tz*s.lo,s.az+s.tz*s.hi],x0=Math.min(...ex)-.12,x1=Math.max(...ex)+.12,z0=Math.min(...ez)-.12,z1=Math.max(...ez)+.12;let ch=false;
  for(let i=0;i<A.count;i++){const x=A.getX(i),z=A.getZ(i);if(x<x0||x>x1||z<z0||z>z1)continue;const y=A.getY(i),dy=(y-s.yb)/s.h;if(dy*dy>=1)continue;
   if(NN.getX(i)*s.ox+NN.getZ(i)*s.oz<.3)continue;const al=(x-s.ax)*s.tx+(z-s.az)*s.tz;if(al<s.lo||al>s.hi)continue;
-  const fe=Math.min(1,(al-s.lo)/.08,(s.hi-al)/.08),a=(1-dy*dy)*fe*s.k*(.5+.5*dmgH(Math.floor(y*70)+s.seed));if(a<=P.sv[i])continue;P.sv[i]=a;
+  const fe0=Math.min(1,(al-s.lo)/.15,(s.hi-al)/.15),fe=fe0*fe0*(3-2*fe0),a=(1-dy*dy)*fe*s.k*(.5+.5*dmgH(Math.floor(y*70)+s.seed));if(a<=P.sv[i])continue;P.sv[i]=a;
   PM.setX(i,P.pm0[i]*(1-.9*a));const f=1-.42*a;C.setXYZ(i,P.c0[i*3]*f,P.c0[i*3+1]*f,P.c0[i*3+2]*f);ch=true;}
  if(ch){PM.needsUpdate=true;C.needsUpdate=true;}}
 function dmgPFlush(force){const P=DMG.p;if(!P||!P.dirty||!car||P.car!==car)return;const now=performance.now();if(!force&&now-P.flushT<120)return;P.flushT=now;P.dirty=false;
