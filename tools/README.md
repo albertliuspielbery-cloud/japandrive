@@ -77,6 +77,10 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 - `compose.py [輸出資料夾]`：手機直式總覽（每個造型一張＋兩款並排一張），預設輸出 `/home/claude/out13/cars/v2/`。
 - v4（流星甲「刃」`ryusei_a4`／乙「彗」`ryusei_b4`，以 v2 為底的設計優化版）：大輪圈薄胎（`lowProGeo`，輪圈半徑 0.262／外徑 0.338，前後各自的胎寬與輪距 `tw`/`twR`/`trkR`，只改畫面）、輪拱貼緊、翼子板稜線＋引擎蓋凹谷與後輪肌肉（`buildCarGen` 包一層後做平滑位移 `sculpt`，法線用雅可比矩陣修正，不增加三角形）、兩種輪圈 `ryoko`「稜光」／`shingetsu`「新月」。草圖：`VSET=v4 SKETCH=1 node tools/cars13/render.js studio`（→ `raw4/`，v2 對照圖讀 `raw2/`）→ `python3 tools/cars13/compose_v4.py` → `/home/claude/out13/cars/v4/草圖/`。草圖第二版（分開的大圖，每張 ≤1080×1920）：`VSET=v4 SKETCH=2 node tools/cars13/render.js studio`（2 倍解析度，→ `raw4h/`，含正交側面每公尺 480 px、輪圈白天／夜裡特寫、`ryusei_a4f` 平引擎蓋比較版）→ `python3 tools/cars13/compose_v4b.py` → `/home/claude/out13/cars/v4/草圖2/`。
 
+- 放進遊戲（[1.3-CARS]，流星＝v4 甲「刃」`ryusei`、北辰＝v2 乙「殼」`hokushin`，完整版車款）：原始碼 `tools/cars13/game13.js`（models.js 是設計稿），`python3 tools/cars13/inject.py` 放到 index.html 檔尾 [1.3-FUJI] end 之後（已有就整段換掉）。選車小圖在 `thumbs.js`（`tools/carimg/render.js` 會一起畫新車，再用同樣的縮圖方式寫成 `Object.assign(GCAR_IMG,…)`；`pack.py` 只改原本 12 台那一行）。
+- `tools/suites/tcars13.js`：選車（卡片、小圖、8 色色票、就開這台、換回一般車時車色修正、英文）、完整版上鎖（`__IAP_FORCE`：卡片鎖頭、點了開解鎖頁、對照表多一列、買了解鎖）、各畫質開得動（2WD／4WD／新手、雪地全油門流星比一般車容易甩尾）、三角形、車內、發光件跟車燈（雨天夜間 g19 燈號）、碰撞損壞（凹痕、燈破、刮痕、重來還原）、聲音（OfflineAudioContext：沒有引擎聲、低速只剩胎噪、流星加速聲浪）。`PART=ui,lock,drive,snd`、`HQS=off,on,ultra`。
+- `tools/hq2/perf_all.js` 加 `CAR=ryusei` 換玩家車量。
+
 ## 選車小圖（`tools/carimg/`）
 
 `index.html` 的 `GCAR_IMG`（12 張 240×150 @2x PNG，data URI）是用遊戲本身的車模型 `newCar()`→`makeCar(color,parked,type)` 畫的，`gameCarImg(k)` 取圖。

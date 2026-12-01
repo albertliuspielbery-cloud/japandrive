@@ -1,11 +1,11 @@
 // 1.1 效能表：各關 draw calls、三角形（開車中取樣 N 幀：平均／最大）
-// 用法：flock /home/claude/wk/chromium.lock timeout 900 node tools/hq2/perf_all.js <tag> <off|on|ultra> [關卡 key,逗號分隔]
+// 用法：flock /home/claude/wk/chromium.lock timeout 900 node tools/hq2/perf_all.js <tag> <off|on|ultra> [關卡 key,逗號分隔]（CAR=ryusei 換玩家車）
 //   APP_HTML=<main 的 app/www/index.html> 量 main。FIX=1：無限雪路固定種子＋不依幀時間自動調畫質（[1.3] 加，比較用）。輸出 tools/work/hq2_shots/perf/<tag>.json（同 tag 會合併）
 const {open}=require('../hq/lib');const fs=require('fs'),path=require('path');const env=require('../lib/env');
 const tag=process.argv[2]||'x',HQV=process.argv[3]||'off',ONLY=process.argv[4]?process.argv[4].split(','):null;
 const FIX=!!process.env.FIX,NS=+(process.env.NS||8),GAP=+(process.env.GAP||45),WARM=+(process.env.WARM||120);
 const OUT=path.join(env.WORK,'hq2_shots','perf');fs.mkdirSync(OUT,{recursive:true});
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:HQV,car:'yaris'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:HQV,car:process.env.CAR||'yaris'});   // [1.3] CAR＝換玩家車量
 (async()=>{const {br,pg,errs}=await open(430,932,1,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
  const f=path.join(OUT,tag+'.json');let res={};try{res=JSON.parse(fs.readFileSync(f,'utf8'));}catch(e){}
  try{
