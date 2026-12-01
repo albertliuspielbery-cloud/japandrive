@@ -32,6 +32,7 @@ for(const[vw,vh,app]of[[402,874,false],[874,402,true]]){const tag=vw+'x'+vh+(app
  // 6／7. 結果頁（備援：重播緩衝）
  await pg.waitForTimeout(400);
  const r=await pg.evaluate(async()=>{const D=window.__dojo,w=t=>new Promise(r=>setTimeout(r,t));D.manual=true;const i=D.LEVELS.findIndex(l=>l.key==='abs');D.openBrief(i);D.startLevel(i);let t=0;while(D.state()==='run'&&t<120){const f=D.coachPolicy();if(t>4){f.brk=0;f.thr=1;}D.runFrame(1/60,f);t+=1/60;}D.manual=false;await w(1300);
+  {const um=document.getElementById('u13More');if(um&&document.getElementById('result').classList.contains('u13-fold'))um.click();}   // [1.3-UI] 其他資訊預設收起，先展開再量小地圖
   const o={grade:D.lastResult().grade,map:!!document.querySelector('#result .v23-map svg'),mk:document.querySelectorAll('#result .v23-mk').length,jump:!!document.getElementById('v23Jump'),segs:document.querySelectorAll('#result .v23-map polyline').length};
   const mk=document.querySelector('#result .v23-mk');if(mk){const q=mk.getBoundingClientRect();o.mkSize=[Math.round(q.width),Math.round(q.height)];mk.click();const pop=document.querySelector('#result .v23-pop');o.pop=!pop.hidden&&pop.textContent.slice(0,40);
    const rb=[...pop.querySelectorAll('button')].find(b=>b.textContent==='看這段重播');rb.click();await w(300);o.repOn=D.GR.on;o.repT=+D.GR.t.toFixed(2);o.mT=+D.UI23.rcur.t.toFixed(2);
