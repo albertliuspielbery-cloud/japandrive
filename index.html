@@ -20237,6 +20237,109 @@ function ghTruckLead(T){let best=null;const o=L&&L.obstacle;
 try{Object.assign(window.__dojo||{},{ghTruckLead,GT});}catch(e){}
 /* ===== [1.2.1-GHOST] end ===== */
 
+/* ===== [1.3-SND] 聲音更真實：路噪／胎噪／風切、油電馬達變小變柔、燃油車降刺耳高頻 =====
+   使用者回饋「電動車嗡的聲音太大了，燃油車太高亢」。
+   ① 路噪：原本只有一個帶通胎噪＋低通風聲，音量小、跟車速幾乎線性。改成真車的比例：胎噪 ∝ 車速^1.6、低頻路噪（車身傳進來的隆隆聲）∝ 車速^1.3、
+      風切 ∝ 車速^2.6（100 km/h 以上才明顯）；40 km/h 以上路噪就比巡航的引擎大。依路面：乾柏油（中頻沙沙）、濕路（高頻水花嘶聲）、
+      壓雪（低速嘎吱、高速悶聲）、新雪（更悶）、冰面（很安靜）、碎石（夏秋關卡開出路面外：細碎的喀啦聲）。
+      「嘎吱／喀啦」用原本胎噪的調變振盪器換成不規則波形（PeriodicWave，一個週期裡大小不一的脈衝），不多加節點。
+      車內視角依各車隔音 ins 壓低（高頻壓得比低頻多）。
+   ② 油電車：馬達聲音量約剩 1/6，音高降低、帶少量諧波，經過低通（新節點 s13evf）變柔；只在起步和加速（踩油門）時聽得到；
+      低速純電時引擎完全關掉（原本留 4%），幾乎只剩胎噪。
+   ③ 燃油車：引擎輸出多一個高頻棚架濾波（s13ehs，2 kHz 以上 −7 dB，重踩油門時少壓一點）、兩個共振（進氣／排氣）與低通亮度降低、排氣低音加大；
+      巡航（輕油門）時引擎音量往下退，重踩油門才明顯。各車的音色設定（G24_CARX／G24_VOX）不動，用 tools/snd/analyze.py 量音色距離。
+   ④ 音量平衡：路噪／胎噪／風切匯到一個路噪匯流排（s13bus → amb），撞擊、喇叭、盲點嗶聲、速度提示音、效果音響時路噪暫時壓低 6～12 dB（約 0.6 秒後回來），
+      不會被蓋掉。
+   新增常駐節點 5 個（s13rlp、s13rg、s13bus、s13evf、s13ehs），每幀多設約 20 個 AudioParam（跟原本 fxDrive 同一個量級）。
+   測試：tools/snd/road.js（整車錄音，PART／SFX／CK）＋tools/snd/road.py（改前改後對照、頻譜圖、效果音比路噪大多少）。 */
+const S13={ov:null,duckN:0};
+// 路面聲音（60 km/h 車外目標：乾路路噪合計約 −27 dBFS、壓雪約 −28（較悶）、冰面約 −35，巡航引擎約 −33；用 tools/snd/road.js PART=road 量）：f／Q 胎噪帶通（f1＝60 km/h 時）、a 胎噪音量、am 嘎吱調變深度、lf 調變基本頻率（Hz，+lv×車速）、r 低頻路噪音量、rf 路噪低通、w 風切倍率
+const S13_ROAD={
+ dry:   {f:850, f1:1000,Q:.9, a:.39, am:0,  lf:2,  lv:0,  r:.67, rf:240,w:1},
+ wet:   {f:2700,f1:3600,Q:.6, a:.28, am:.22,lf:1.2,lv:.06,r:.62, rf:280,w:1},
+ aqua:  {f:2300,f1:3000,Q:.4, a:.30, am:.35,lf:1.1,lv:.05,r:.72, rf:260,w:1},
+ slush: {f:720, f1:900, Q:.8, a:.44, am:.5, lf:.9, lv:.04,r:.78, rf:220,w:1},
+ snow:  {f:1300,f1:650, Q:1.1,a:.38, am:.7, lf:1.1, lv:.07,r:.75, rf:180,w:1},
+ fresh: {f:620, f1:420, Q:1,  a:.34, am:.55,lf:.8, lv:.05,r:.8,  rf:150,w:1},
+ mixed: {f:1100,f1:800, Q:1,  a:.31, am:.5, lf:1.2, lv:.07,r:.73, rf:200,w:1},
+ ice:   {f:1700,f1:1900,Q:.5, a:.066,am:.08,lf:1,   lv:.03,r:.25, rf:220,w:1},
+ gravel:{f:2100,f1:2600,Q:.8, a:.37, am:.85,lf:3,   lv:.15,r:.71, rf:340,w:1}};
+// 音效用路面：碎石＝夏秋關卡（非冬季）開到路面外（側溝外的碎石路肩）
+function s13Key(c){if(S13.ov)return S13.ov;const k=c.keyF;
+ try{if(L&&L.season&&L.season!=='winter'&&!L.padSurf&&Math.abs(c.d||0)>EDGE+.4&&(k==='dry'||k==='wet'||!k))return'gravel';}catch(e){}
+ if(k==='fresh'||k==='deepsnow')return'fresh';if(k==='aqua')return'aqua';if(k==='dry'||k==='wet'||k==='slush'||k==='mixed')return k;
+ if(k==='ice'||k==='black'||k==='mirror'||k==='thinice')return'ice';return'snow';}
+// 不規則的調變波形：一個週期（約 0.6–1 秒）裡十幾個大小、間隔不一的脈衝 → 聽起來是隨機的嘎吱／喀啦，而不是固定節奏
+function s13CrunchWave(ctx){const C=ctx.__s13w;if(C)return C;const H=28,re=new Float32Array(H+1),im=new Float32Array(H+1);let s=13013;
+ const R=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};
+ for(let k=1;k<=H;k++){const w=(k<4?.25:1)*Math.exp(-k/22),ph=R()*Math.PI*2,a=w*(.4+R()*.8);re[k]=a*Math.cos(ph);im[k]=a*Math.sin(ph);}
+ return ctx.__s13w=ctx.createPeriodicWave(re,im);}
+// 馬達波形（油電）：基音＋少量 2、3 次諧波（不是純音，也不尖）
+function s13MotorWave(ctx){const C=ctx.__s13m;if(C)return C;const re=new Float32Array([0,0,0,0,0]),im=new Float32Array([0,1,.22,.1,.04]);return ctx.__s13m=ctx.createPeriodicWave(re,im);}
+{const _b=fxBuildCar;fxBuildCar=function(ctx){const P=_b(ctx);if(!P||P.s13ok||!P.g24ok)return P;try{
+  const B=fxBus(ctx);
+  // 路噪匯流排（效果音響時壓低）：胎噪、低頻路噪、風切都接這裡 → amb（效果音量）
+  P.s13bus=ctx.createGain();P.s13bus.gain.value=1;P.s13bus.connect(B.amb);
+  P.tg.disconnect();P.tg.connect(P.s13bus);P.wg.disconnect();P.wg.connect(P.s13bus);
+  // 低頻路噪：同一個雜訊來源 → 低通 → 音量
+  P.s13rlp=ctx.createBiquadFilter();P.s13rlp.type='lowpass';P.s13rlp.frequency.value=220;P.s13rlp.Q.value=.6;P.s13rg=ctx.createGain();P.s13rg.gain.value=0;
+  P.nz.connect(P.s13rlp);P.s13rlp.connect(P.s13rg);P.s13rg.connect(P.s13bus);
+  // 胎噪調變：方波 → 不規則波形
+  P.lfo.setPeriodicWave(s13CrunchWave(ctx));
+  // 馬達／渦輪／CVT 嗡聲：g24evg → 低通 → 引擎匯流排
+  P.s13evf=ctx.createBiquadFilter();P.s13evf.type='lowpass';P.s13evf.frequency.value=20000;P.s13evf.Q.value=.5;
+  P.g24evg.disconnect();P.g24evg.connect(P.s13evf);P.s13evf.connect(B.eng);
+  // 引擎高頻棚架：g24am → s13ehs → eg
+  P.s13ehs=ctx.createBiquadFilter();P.s13ehs.type='highshelf';P.s13ehs.frequency.value=2000;P.s13ehs.gain.value=-7;
+  P.g24am.disconnect();P.g24am.connect(P.s13ehs);P.s13ehs.connect(P.eg);
+  P.s13car='';P.s13ok=true;}catch(e){__elog(e,'s13 build');}return P;};}
+if(!G22_LOOPG.includes('s13rg'))G22_LOOPG.push('s13rg');
+{const _fd=fxDrive;fxDrive=function(dt){_fd(dt);const ctx=audio.ctx,P=FXA.parts;if(!ctx||!P||!P.s13ok)return;try{
+  const cv=g24Snd(),c=sim,run=state==='run',t=ctx.currentTime,T=.06,v=Math.abs(c.u||0),thr=run?(c.thr||0):0,ck=VIEW.cockpit?cv.ins:0,pz=state==='pause'?0:1;
+  const set=(prm,val,tc)=>{prm.cancelScheduledValues(t);prm.setTargetAtTime(val,t,tc);};
+  if(P.s13car!==cv.key){P.s13car=cv.key;if(cv.ev&&!cv.sw&&!cv.hum)P.g24ev.setPeriodicWave(s13MotorWave(ctx));}
+  // ---- 引擎 ----
+  const rpm=G24A.rpmNow||cv.idle,rk=clamp(rpm/6000,0,1),shK=cv.sh&&G24A.shT?G24A.shT/cv.sh:0,ld=thr*(1-shK*.7);
+  // 巡航時引擎退到背景：停車怠速維持原本音量，開起來後底值往下降，音量主要跟油門（重踩差約 9 dB）
+  const base=.055-.027*clamp(v/12,0,1),bG=c.gear==='B'&&v>2&&thr<.05?.022:0;
+  const eA=(run||state==='pause'?(base+Math.pow(thr,1.3)*.1*(1-shK*.6)+bG):(state==='menu'?0:.02))*cv.a*cv.loud*pz*(VIEW.cockpit?.8:1);
+  set(P.eg.gain,cv.ev?eA*G24A.engK:eA,.08);   // 油電：引擎關掉時完全沒有引擎聲（原本留 4%）
+  set(P.elp.frequency,(520+thr*1150+rpm*.13)*cv.bright*(1-.45*ck),T);
+  set(P.g24hg1.gain,cv.h1*(.72+ld*.5)*(1-.3*ck),.1);set(P.g24hg2.gain,cv.h2*(.2+ld*.62+rk*.17)*(1-.75*ck),.1);
+  set(P.g24dg.gain,cv.drive*(.35+thr*.75),.1);set(P.g24sg.gain,cv.sub*.5*cv.exh*2,.2);set(P.g3.gain,cv.sub*.8*1.3,.2);
+  set(P.s13ehs.gain,-7+3.5*ld-4*ck,.15);
+  // ---- 馬達（油電）：小、柔、只在起步與加速；渦輪哨音（柴油）頂端柔一點；CVT 嗡聲不變 ----
+  if(cv.sw){set(P.s13evf.frequency,3800,.2);}
+  else if(cv.hum){set(P.s13evf.frequency,20000,.2);}
+  else if(cv.ev){const acc=run&&pz?Math.pow(thr,1.2)*clamp(v/2.5,.35,1)*(1-.6*clamp((v-12)/10,0,1)):0;
+   const evA=acc*.0032*(1-.5*ck)+(run&&pz?.0004*clamp(v/10,0,1)*(1-G24A.engK):0);
+   set(P.g24ev.frequency,(260+v*60)*cv.evP,T);set(P.g24evg.gain,evA,.15);set(P.s13evf.frequency,(700+v*40)*(1-.3*ck),.2);}
+  // ---- 路噪／胎噪／風切 ----
+  const key=s13Key(c),R=S13_ROAD[key]||S13_ROAD.snow,sp=clamp(v/16.7,0,2.4)*(run?1:0),on=clamp((v-.8)/2,0,1)*(run?1:0)*pz,sx=clamp(sp,0,1);
+  const cb=VIEW.cockpit?.85:1,ckH=cb*(1-.6*ck),ckL=cb*(1-.25*ck);   // 車內：車身本身先壓一點（輕自動車 ins 0 也有），再依隔音 ins；高頻壓得多、低頻壓得少
+  const tyA=R.a*Math.pow(sp,1.6)*on*ckH;
+  set(P.tbp.frequency,(R.f+(R.f1-R.f)*sx)*(1-.25*ck),.15);set(P.tbp.Q,R.Q,.15);set(P.tg.gain,tyA,.08);
+  const am=R.am*(1-.45*sx);set(P.tam.gain,1-am*.5,.08);set(P.lfoD.gain,am*.5,.08);set(P.lfo.frequency,R.lf+R.lv*v,.1);
+  set(P.s13rlp.frequency,R.rf*(1+.4*sx),.2);set(P.s13rg.gain,R.r*Math.pow(sp,1.3)*on*ckL,.1);
+  // 風切：車速^2.6，加上暴風雪的風聲（停著也有）；選單維持原本的小環境音
+  if(run){const hv=(typeof VISW!=='undefined'&&VISW.heavy)?1:0,wk=whiteK();
+   const wA=(.12*Math.pow(sp,2.6)*R.w+.01*sx+hv*.12+wk*.12)*(1-.5*ck)*pz;set(P.wg.gain,wA,.3);set(P.wlp.frequency,(300+v*32+hv*200)*(1-.3*ck),.3);}
+  }catch(e){__elog(e,'s13 drive');}};}
+// 效果音響時，路噪匯流排壓低（喇叭、撞擊、FX17 效果音 −6 dB；盲點嗶聲、速度提示音在胎噪的頻帶裡，壓 −12 dB），約 0.6 秒後回來
+function s13Duck(hold,depth){try{const ctx=audio.ctx,P=FXA.parts;if(!ctx||!P||!P.s13bus)return;const g=P.s13bus.gain,t=ctx.currentTime;S13.duckN++;
+  g.cancelScheduledValues(t);g.setTargetAtTime(depth||.5,t,.012);g.setTargetAtTime(1,t+(hold||.35),.22);}catch(e){}}
+{const _f=thud;thud=function(){s13Duck(.45);return _f.apply(this,arguments);};}
+{const _f=g22Horn;g22Horn=function(){s13Duck(.45);return _f.apply(this,arguments);};}
+{const _f=gBsmBeep;gBsmBeep=function(){s13Duck(.3,.25);return _f.apply(this,arguments);};}
+{const _f=diffChime;diffChime=function(){s13Duck(.35,.25);return _f.apply(this,arguments);};}
+{const _f=FX17.sfx;FX17.sfx=function(){s13Duck(.3);return _f.apply(this,arguments);};}
+// 錄音測試用（tools/snd/road.js）：路面覆寫、效果音
+function s13Hooks(){try{const S=window.__dojo&&window.__dojo.snd;if(!S||S.fx)return;S.surf13=k=>{if(k!==undefined)S13.ov=k;return S13.ov;};S.key13=()=>s13Key(sim);S.S13=S13;S.S13_ROAD=S13_ROAD;S.loopG=G22_LOOPG;
+  S.fx={thud:a=>{const sb=audio.buf,ss=FXA.sink;if(!audio.buf)audio.buf=fxNoiseBuf(audio.ctx);FXA.sink=audio.ctx.createGain();try{thud(a);}finally{audio.buf=sb;FXA.sink=ss;}},horn:(x,z)=>g22Horn(x,z),bsm:()=>gBsmBeep(),chime:()=>diffChime()};}catch(e){__elog(e,'s13 hooks');}}
+s13Hooks();   // gameBoot 在這段之前已經跑過（跟 [1.2.1-GHOST] 一樣直接掛）；還沒跑的話等它跑完再掛
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);s13Hooks();return r;};}
+/* ===== [1.3-SND] end ===== */
+
 
 })();
 </script>
