@@ -62,7 +62,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    start('free');const T2=D.TR.cars[0],sh2=bodyOf(T2.obj);T2.s=318;T2.d=1.5;T2.v=0;T2.active=true;T2.obj.visible=true;T2.wait=0;hold.push(T2);place(318-T2.half-D.car().userData.dims.front-1.2,1.5,0,12/3.6);
    let h2=false;run(4,{thr:.08,brk:0,steer:0},()=>{h2=DMG.npc.has(T2.obj);return h2;});run(.1,{thr:0,brk:1,steer:0});const had=DMG.npc.has(T2.obj),st2=D.state();
    T2.active=false;T2.obj.visible=false;run(.5,{thr:0,brk:1,steer:0});
-   o.recycle={st2,had,after:DMG.npc.has(T2.obj),shared:bodyOf(T2.obj)===sh2,visFlag:T2.obj.visible};
+   o.recycle={st2,st3:D.state(),had,after:DMG.npc.has(T2.obj),shared:bodyOf(T2.obj)===sh2,visFlag:T2.obj.visible};
    // 6 紅燈前車（美瑛）：撞凹 → 重來 → 看得到、幾何還原
    o.route=null;const bi=idx('biei');if(bi>=0){D.startLevel(bi);D.runFrame(1/60,{thr:0,brk:1,steer:0});const lv=D.L(),ob=E('obstacleObj');
     if(lv.obstacle&&ob&&lv.obstacle.kind==='car'){const os=lv.obstacle.s,od=lv.obstacle.d??E('LANE');ob.visible=true;lv.obstacle.trigger=0;
@@ -73,7 +73,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    o.perf=null;{start('free');const R=D.renderer||E('renderer');const THREE=window.THREE;
     const T3=D.TR.cars[1];T3.s=318;T3.d=1.5;T3.v=0;T3.active=true;T3.obj.visible=true;T3.wait=0;hold.push(T3);
     const p0=E('posAt')(306,4.5),p1=E('posAt')(314,0);D.camHook=cam=>{cam.position.set(p0.x,p0.y+2.2,p0.z);cam.up.set(0,1,0);cam.lookAt(p1.x,p1.y+.6,p1.z);cam.fov=55;};   // 固定鏡頭：只比較碰撞造成的差
-    // [1.3-MERGE] 合併後追撞前車會直接結算，結算後同一個鏡頭多畫約 40 個路邊／地形網格（跟損壞無關，看取樣時機）：
+    // [1.3-MERGE] park() 把車速歸零後就結算（main 本來的行為）；合併版多出約 40 個繪製來自 [1.3-STREET] 在 s180–450 的路邊物件（跟損壞無關）：
     //   另外只數「損壞相關」的繪製（貼花 userData.dmg、被撞的車、玩家車），判定用這個；整體數字留著參考
     const own=o=>{for(let p=o;p;p=p.parent){if(p.userData&&p.userData.dmg)return true;if(p===T3.obj||p===E('car'))return true;}return false;};let dc=null;
     const rbd=R.renderBufferDirect;R.renderBufferDirect=function(c,s,g,m,o){if(dc&&own(o))dc.n++;return rbd.apply(this,arguments);};

@@ -20627,7 +20627,7 @@ function dmgDecalBuild(rec,ref,cap){const S=rec.st||[],LS=rec.ls||[];if(!S.lengt
 function dmgP(){if(!car)return null;if(!DMG.p||DMG.p.car!==car)DMG.p={car,st:[],ls:[],cur:null,dec:null,br:{h:[0,0],t:[0,0]},hid:[],sv:null,pm0:null,c0:null,dirty:false,railD:0,flushT:-1};return DMG.p;}
 function dmgPParts(){if(!car||!car.userData.body)return null;if(!V21D.parts){V21D.parts=v21dParts();if(!V21D.parts)return null;for(const p of V21D.parts){const g=p.g0.clone();g.userData={};p.o.geometry=g;}}return V21D.parts;}
 function dmgPReset(){const P=DMG.p;if(!P)return;const parts=V21D.parts;if(parts)for(const p of parts)if(p.m0&&p.o.material!==p.m0){p.o.material=p.m0;p.m0=null;}
- dmgDecalFree(P);for(const s of P.hid){s.visible=true;}DMG.p=null;dmgLampCount();}
+ dmgDecalFree(P);for(const s of P.hid){if(VIEW.cockpit&&VIEW.hidden&&VIEW.hidden.length){if(!VIEW.hidden.includes(s))VIEW.hidden.push(s);}else s.visible=true;}DMG.p=null;   /* 審查修正：車內視角時放回車內隱藏清單，不直接顯示 */dmgLampCount();}
 // 刮痕帶：沿 (tx,tz) 方向、原點 (ax,az)、範圍 lo..hi，高度 yb±h，朝外方向 (ox,oz)（都是車身座標）
 function dmgScr(src,ax,az,tx,tz,lo,hi,yb,h,ox,oz,k){const P=dmgP();if(!P)return;const parts=dmgPParts();if(!parts)return;const body=parts.find(p=>p.kind==='body');if(!body)return;
  const t=stats.t||0;let s=P.cur;
@@ -21493,7 +21493,7 @@ const FJ_SIGN_TEX=canvasTex(1024,512,(g)=>{const JP='"Hiragino Sans","Noto Sans 
  cell(3,()=>{g.fillStyle='#fff';g.fillRect(24,24,170,80);g.fillStyle='#13703d';T('出口',109,66,52);g.fillStyle='#fff';T('EXIT',109,126,30);T('河口湖 IC',330,66,50);T('河口湖',300,150,44);T('富士吉田',300,206,40);arrow(450,176,-.6,100);});});
 function fjGuideSigns(lv){const L0=[[1620,0],[1752,1],[1960,2],[2128,3]],faces=[],posts=[];
  for(const[s,k]of L0){const p=posAt(s,0),h=p.h,F=new THREE.Matrix4().makeRotationY(h).setPosition(p.x,p.y,p.z),off=gameOff(lv,s);
-  for(const d of[5.0,-4.35]){const g=new THREE.CylinderGeometry(.16,.2,7.4,8);g.translate(d,3.7,0);g.applyMatrix4(F);posts.push(g);}
+  for(const d of[5.0,-4.5]){const g=new THREE.CylinderGeometry(.16,.2,7.4,8);   /* 審查修正：-4.35→-4.5，柱子完全在護欄外 */g.translate(d,3.7,0);g.applyMatrix4(F);posts.push(g);}
   const bm=new THREE.BoxGeometry(9.8,.4,.4);bm.translate(.3,7.0,0);bm.applyMatrix4(F);posts.push(bm);const bk=new THREE.BoxGeometry(5.0,2.6,.18);bk.translate(1.6,5.6,.12);bk.applyMatrix4(F);posts.push(bk);
   const pl=new THREE.PlaneGeometry(4.8,2.4);pl.rotateY(Math.PI);pl.translate(1.6,5.6,.02);const uv=pl.attributes.uv,u0=(k%2)*.5,v0=1-Math.floor(k/2)*.5;
   for(let i=0;i<uv.count;i++){uv.setXY(i,u0+uv.getX(i)*.5,v0-.5+uv.getY(i)*.5);}pl.applyMatrix4(F);faces.push(pl);}
@@ -22083,6 +22083,7 @@ const C13_BEV={ryusei:{ev:.007,f0:150,fv:38,fut:1},hokushin:{ev:.005,f0:120,fv:3
 function c13FutBuild(ctx,P){if(P.c13f)return P.c13f;const o1=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
  o1.type='sine';o2.type='triangle';o2.detune.value=4;lp.type='lowpass';lp.frequency.value=900;lp.Q.value=.4;g.gain.value=0;
  const g2=ctx.createGain();g2.gain.value=.45;o1.connect(g);o2.connect(g2);g2.connect(g);g.connect(lp);lp.connect(P.s13ed||P.eg);o1.start();o2.start();
+ P.c13o1=o1;P.c13o2=o2;   /* 審查修正：掛到 P 第一層，gLoopRebuild 重建時才會 stop／disconnect */
  return P.c13f={o1,o2,g,lp};}
 {const _fd=fxDrive;fxDrive=function(dt){const B=C13_BEV[VEH.type];if(B){G24A.engOn=true;G24A.offT=0;G24A.stT=0;}   // 沒有引擎：不會「啟動引擎」那一下
  _fd(dt);const ctx=audio.ctx,P=FXA.parts;if(!ctx||!P||!P.s13ok)return;
@@ -22120,7 +22121,7 @@ function c13Cards(){for(const grid of document.querySelectorAll('.gm-cgrid'))for
 
 /* ---------- 開機時：存檔裡的新車／新車色（原本的檢查在這段之前，那時還不認得） ---------- */
 try{const s0=JSON.parse(localStorage.getItem('snowdojo.settings')||'null');if(s0){let ch=false;
-  if(C13.paid.has(s0.car)&&settings.car!==s0.car){settings.car=s0.car;ch=true;}
+  if(C13.paid.has(s0.car)&&settings.car!==s0.car&&!c13Locked(s0.car)){settings.car=s0.car;ch=true;}   /* 審查修正：沒買（退款、匯入備份）就不還原新車 */
   if(CAR_COLORS.some(c=>c.k===s0.carColor)&&settings.carColor!==s0.carColor&&c13Pal(settings.car).includes(s0.carColor)){settings.carColor=s0.carColor;ch=true;}
   if(ch){applyCar(settings.car);try{ensurePlayerCar();}catch(e){}try{setPlayerPaint();}catch(e){}}}}catch(e){c13Log(e,'restore');}
 try{gameCarsSync();}catch(e){}
