@@ -20248,9 +20248,9 @@ try{Object.assign(window.__dojo||{},{ghTruckLead,GT});}catch(e){}
       低速純電時引擎完全關掉（原本留 4%），幾乎只剩胎噪。
    ③ 燃油車：引擎輸出多一個高頻棚架濾波（s13ehs，2 kHz 以上 −7 dB，重踩油門時少壓一點）、兩個共振（進氣／排氣）與低通亮度降低、排氣低音加大；
       巡航（輕油門）時引擎音量往下退，重踩油門才明顯。各車的音色設定（G24_CARX／G24_VOX）不動，用 tools/snd/analyze.py 量音色距離。
-   ④ 音量平衡：路噪／胎噪／風切匯到一個路噪匯流排（s13bus → amb），撞擊、喇叭、盲點嗶聲、速度提示音、效果音響時路噪暫時壓低 6～12 dB（約 0.6 秒後回來），
-      不會被蓋掉。
-   新增常駐節點 5 個（s13rlp、s13rg、s13bus、s13evf、s13ehs），每幀多設約 20 個 AudioParam（跟原本 fxDrive 同一個量級）。
+   ④ 音量平衡：路噪／胎噪／風切匯到一個路噪匯流排（s13bus → amb），撞擊、喇叭、盲點嗶聲、速度提示音、效果音響時路噪暫時壓低 6 dB；安全提示音（盲點嗶聲、速度提示音）
+      響時路噪 −23 dB、引擎 −12 dB（s13ed），乾路巡航時每台車都比背景大 12 dB 以上（約 0.6 秒後回來）。
+   新增常駐節點 6 個（s13rlp、s13rg、s13bus、s13evf、s13ehs、s13ed），每幀多設約 20 個 AudioParam（跟原本 fxDrive 同一個量級）。
    測試：tools/snd/road.js（整車錄音，PART／SFX／CK）＋tools/snd/road.py（改前改後對照、頻譜圖、效果音比路噪大多少）。 */
 const S13={ov:null,duckN:0};
 // 路面聲音（60 km/h 車外目標：乾路路噪合計約 −27 dBFS、壓雪約 −28（較悶）、冰面約 −35，巡航引擎約 −33；用 tools/snd/road.js PART=road 量）：f／Q 胎噪帶通（f1＝60 km/h 時）、a 胎噪音量、am 嘎吱調變深度、lf 調變基本頻率（Hz，+lv×車速）、r 低頻路噪音量、rf 路噪低通、w 風切倍率
@@ -20288,7 +20288,9 @@ function s13MotorWave(ctx){const C=ctx.__s13m;if(C)return C;const re=new Float32
   P.lfo.setPeriodicWave(s13CrunchWave(ctx));
   // 馬達／渦輪／CVT 嗡聲：g24evg → 低通 → 引擎匯流排
   P.s13evf=ctx.createBiquadFilter();P.s13evf.type='lowpass';P.s13evf.frequency.value=20000;P.s13evf.Q.value=.5;
-  P.g24evg.disconnect();P.g24evg.connect(P.s13evf);P.s13evf.connect(B.eng);
+  // 引擎總音量後面再一個增益（安全提示音響時把引擎壓低；eg 每幀被 fxDrive 設定，所以另外一個節點）
+  P.s13ed=ctx.createGain();P.s13ed.gain.value=1;P.eg.disconnect();P.eg.connect(P.s13ed);P.s13ed.connect(B.eng);
+  P.g24evg.disconnect();P.g24evg.connect(P.s13evf);P.s13evf.connect(P.s13ed);
   // 引擎高頻棚架：g24am → s13ehs → eg
   P.s13ehs=ctx.createBiquadFilter();P.s13ehs.type='highshelf';P.s13ehs.frequency.value=2000;P.s13ehs.gain.value=-7;
   P.g24am.disconnect();P.g24am.connect(P.s13ehs);P.s13ehs.connect(P.eg);
@@ -20325,16 +20327,19 @@ if(!G22_LOOPG.includes('s13rg'))G22_LOOPG.push('s13rg');
   if(run){const hv=(typeof VISW!=='undefined'&&VISW.heavy)?1:0,wk=whiteK();
    const wA=(.12*Math.pow(sp,2.6)*R.w+.01*sx+hv*.12+wk*.12)*(1-.5*ck)*pz;set(P.wg.gain,wA,.3);set(P.wlp.frequency,(300+v*32+hv*200)*(1-.3*ck),.3);}
   }catch(e){__elog(e,'s13 drive');}};}
-// 效果音響時，路噪匯流排壓低（喇叭、撞擊、FX17 效果音 −6 dB；盲點嗶聲、速度提示音在胎噪的頻帶裡，壓 −12 dB），約 0.6 秒後回來
-function s13Duck(hold,depth){try{const ctx=audio.ctx,P=FXA.parts;if(!ctx||!P||!P.s13bus)return;const g=P.s13bus.gain,t=ctx.currentTime;S13.duckN++;
-  g.cancelScheduledValues(t);g.setTargetAtTime(depth||.5,t,.012);g.setTargetAtTime(1,t+(hold||.35),.22);}catch(e){}}
+// 效果音響時，路噪匯流排壓低（喇叭、撞擊、FX17 效果音 −6 dB），約 0.6 秒後回來。
+// 安全提示音（盲點嗶聲、速度提示音）一定要清楚：路噪 −23 dB，引擎也壓低（一般 −12 dB，柴油 −14 dB；輕自動車、小型掀背、小型保母車的引擎共振剛好在提示音頻帶）；
+// 乾路 60 km/h 巡航時，12 台車的提示音在自己頻帶裡都比背景大 12 dB 以上（tools/suites/tsnd13.js alert-clear）
+function s13Duck(hold,depth,edepth,tc){try{const ctx=audio.ctx,P=FXA.parts;if(!ctx||!P||!P.s13bus)return;const t=ctx.currentTime;S13.duckN++;
+  for(const [n,d] of [[P.s13bus,depth||.5],[P.s13ed,edepth||1]]){if(!n)continue;const g=n.gain;g.cancelScheduledValues(t);g.setTargetAtTime(d,t,tc||.012);g.setTargetAtTime(1,t+(hold||.35),.22);}}catch(e){}}
+function s13DuckAlert(hold){let ed=.25;try{ed=g24Snd().clat?.2:.25;}catch(e){}s13Duck(hold,.07,ed,.004);}   // 提示音一響就要壓下去（約 10 ms 到 −17 dB）
 {const _f=thud;thud=function(){s13Duck(.45);return _f.apply(this,arguments);};}
 {const _f=g22Horn;g22Horn=function(){s13Duck(.45);return _f.apply(this,arguments);};}
-{const _f=gBsmBeep;gBsmBeep=function(){s13Duck(.3,.25);return _f.apply(this,arguments);};}
-{const _f=diffChime;diffChime=function(){s13Duck(.35,.25);return _f.apply(this,arguments);};}
+{const _f=gBsmBeep;gBsmBeep=function(){s13DuckAlert(.3);return _f.apply(this,arguments);};}
+{const _f=diffChime;diffChime=function(){s13DuckAlert(.38);return _f.apply(this,arguments);};}
 {const _f=FX17.sfx;FX17.sfx=function(){s13Duck(.3);return _f.apply(this,arguments);};}
 // 錄音測試用（tools/snd/road.js）：路面覆寫、效果音
-function s13Hooks(){try{const S=window.__dojo&&window.__dojo.snd;if(!S||S.fx)return;S.surf13=k=>{if(k!==undefined)S13.ov=k;return S13.ov;};S.key13=()=>s13Key(sim);S.S13=S13;S.S13_ROAD=S13_ROAD;S.loopG=G22_LOOPG;
+function s13Hooks(){try{const S=window.__dojo&&window.__dojo.snd;if(!S||S.fx)return;S.surf13=k=>{if(k!==undefined)S13.ov=k;return S13.ov;};S.key13=()=>s13Key(sim);S.S13=S13;S.S13_ROAD=S13_ROAD;S.loopG=G22_LOOPG;S.duck13=k=>k==='alert'?s13DuckAlert(.38):s13Duck(.45);
   S.fx={thud:a=>{const sb=audio.buf,ss=FXA.sink;if(!audio.buf)audio.buf=fxNoiseBuf(audio.ctx);FXA.sink=audio.ctx.createGain();try{thud(a);}finally{audio.buf=sb;FXA.sink=ss;}},horn:(x,z)=>g22Horn(x,z),bsm:()=>gBsmBeep(),chime:()=>diffChime()};}catch(e){__elog(e,'s13 hooks');}}
 s13Hooks();   // gameBoot 在這段之前已經跑過（跟 [1.2.1-GHOST] 一樣直接掛）；還沒跑的話等它跑完再掛
 {const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);s13Hooks();return r;};}
