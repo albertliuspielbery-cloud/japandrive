@@ -1,4 +1,4 @@
-// [1.3-SND] 聲音更真實：路噪／胎噪／風切隨車速與路面、車內隔音、油電低速只剩胎噪、馬達變小、燃油車巡航退到背景、效果音響時路噪壓低、安全提示音比背景大 12 dB 以上（12 台車）、節點數、暫停靜音
+// [1.3-SND] 聲音更真實：路噪／胎噪／風切隨車速與路面（含 [1.3-MERGE] 落葉、結霜）、時速 40 聽得到胎噪、車內隔音、油電低速只剩胎噪、馬達變小、燃油車巡航退到背景、效果音響時路噪壓低、安全提示音比背景大 12 dB 以上（12 台車）、節點數、暫停靜音
 // 用法：node tools/suites/tsnd13.js（先 node tools/gen_pages.js）。每個量測用 OfflineAudioContext 跑遊戲本身的音訊鏈幾秒，取最後 0.6 秒的 RMS
 const {chromium}=require('playwright-core');const fs=require('fs');const env=require('../lib/env');
 const route=async pg=>{await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(env.three,'utf8'),contentType:'application/javascript'}));await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await pg.route('https://fonts.gstatic.com/**',r=>r.abort());};
@@ -34,7 +34,9 @@ const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond,info]);console.log((c
   // 1 路噪隨車速（乾路、車外）
   o.spd={};for(const kmh of[0,20,40,60,100])o.spd[kmh]=await r('v'+kmh,{car:'yaris',surf:'dry',kmh,thr:.2,part:'road'});
   // 2 路面
-  o.surf={};for(const s of['dry','wet','snow','ice','gravel'])o.surf[s]=await r('s_'+s,{car:'yaris',surf:s,kmh:60,thr:.2,part:'road'});
+  o.surf={};for(const s of['dry','wet','snow','ice','gravel','leaves','frost'])o.surf[s]=await r('s_'+s,{car:'yaris',surf:s,kmh:60,thr:.2,part:'road'});
+  // 2b [1.3-MERGE] 時速 40 還聽得到輪胎聲：胎噪頻帶（700–1400 Hz）裡路噪比引擎大
+  o.tyre40={};for(const c of['yaris','prius','alphard','hiace']){const rd=await r(c+'t40r',{car:c,surf:'dry',kmh:40,thr:.2,part:'road',band:[700,1400]}),en=await r(c+'t40e',{car:c,surf:'dry',kmh:40,thr:.2,part:'eng',band:[700,1400]});o.tyre40[c]=+(rd-en).toFixed(1);}
   // 3 車內隔音：豪華保母車（ins .8）壓得比輕自動車（ins 0）多
   o.ins={alOut:await r('alo',{car:'alphard',surf:'dry',kmh:60,thr:.2,part:'road'}),alIn:await r('ali',{car:'alphard',surf:'dry',kmh:60,thr:.2,part:'road',ck:1}),
    keiOut:await r('ko',{car:'kei',surf:'dry',kmh:60,thr:.2,part:'road'}),keiIn:await r('ki',{car:'kei',surf:'dry',kmh:60,thr:.2,part:'road',ck:1})};
@@ -57,11 +59,12 @@ const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond,info]);console.log((c
     for(const c of['kei','yaris','fit','aqua','prius','forester','freed','sienta','noah','serena','alphard','hiace']){const bg=(await rend({car:c,surf:'dry',kmh:60,thr:.2,alert:k,noSound:1,band:AL[k].band,win:AL[k].win,dur:1.6})).db;o.alert[k+':'+c]=+(sig-bg).toFixed(1);}}}
   o.nodes={n:o.v0.n,keys:o.v0.keys,s13:o.v0.s13};o.loopG=window.__dojo.g22&&true;
   return o;});
- const d=R.spd;ok('road-speed',d[0]<-80&&d[20]<d[40]-6&&d[40]<d[60]-2&&d[60]<d[100]-4&&d[60]>-30&&d[60]<-22,d);
- const s=R.surf;ok('road-surface',s.ice<s.dry-6&&s.ice<s.snow-5&&s.snow<s.dry+1&&s.wet>s.dry-2&&s.gravel>s.dry-2&&Math.abs(s.wet-s.snow)>.5,s);
+ const d=R.spd;ok('road-speed',d[0]<-80&&d[20]<d[40]-6&&d[40]<d[60]-2&&d[60]<d[100]-4&&d[60]>-34&&d[60]<-26,d);
+ const s=R.surf;ok('road-surface',s.ice<s.dry-6&&s.ice<s.snow-5&&s.snow<s.dry+1&&s.wet>s.dry-2&&s.gravel>s.dry-2&&Math.abs(s.wet-s.snow)>.5&&s.frost<s.dry-4&&s.frost>s.ice&&s.leaves<s.dry+1&&s.leaves>s.frost+2,s);
+ ok('tyre-audible-40',Object.entries(R.tyre40).every(([c,x])=>x>=(c==='hiace'?-6:0)),R.tyre40);   // [1.3-MERGE] 胎噪頻帶（700–1400 Hz）：汽油／油電車路噪不小於引擎；柴油車引擎聲本來就在這個頻帶，路噪不被蓋過 6 dB 以上
  const i=R.ins;ok('cockpit-insulation',i.alOut-i.alIn>3&&i.alOut-i.alIn>i.keiOut-i.keiIn+2&&i.keiOut-i.keiIn>.5&&i.keiOut-i.keiIn<3,i);
  const h=R.hyb;ok('hybrid-ev-quiet',h.engK<.05&&h.evEng<h.evRoad-15&&h.accEng>h.evEng+20,h);
- const g=R.gas;ok('gas-cruise-recede',Object.values(g).every(x=>x.wot-x.cru>6&&x.road>x.cru+3&&x.wot>x.road-12),g);
+ const g=R.gas;/* [1.3-MERGE] 路噪降約 5 dB 後：巡航時路噪不小於引擎（原本 +3 dB） */ok('gas-cruise-recede',Object.values(g).every(x=>x.wot-x.cru>6&&x.road>x.cru&&x.wot>x.road-12),g);
  ok('sfx-duck',R.duck[0]>.9&&R.duck[1]<.2,R.duck);
  ok('pause-silent',R.pause.rg<.002&&R.pause.tg<.002&&R.pause.db<-45&&R.pause.loopG,R.pause);   // 風聲在真的暫停時由 gLoopFade 立刻淡掉（s13rg 也在名單裡）
  ok('nodes',R.nodes.s13&&R.nodes.keys<=49,R.nodes);

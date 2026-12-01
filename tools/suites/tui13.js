@@ -110,10 +110,15 @@ let pass=0,fail=0;const ok=(name,c,info)=>{if(c)pass++;else fail++;console.log((
    const keys=[].concat(...D.U13_REG.map(r=>D.u13RegKeys(r))).filter(k=>k!=='warm');
    return{map:P.classList.contains('u13-mapmode'),pins:pins.length,labels:pins.map(p=>p.getAttribute('aria-label')),listHidden:getComputedStyle(document.getElementById('levels').closest('section')||document.getElementById('levels')).display==='none',
     all:D.LEVELS.every(l=>keys.includes(l.key)),dup:keys.length!==new Set(keys).size,next:!!document.getElementById('u13Next'),svg:!!document.querySelector('#u13Map svg path'),img:document.querySelectorAll('#u13Map img').length,
-    pinMin:Math.min(...pins.map(p=>p.querySelector('.c').getBoundingClientRect().width)),tyo:D.u13RegKeys(D.U13_REG.find(r=>r.k==='tyo'))};});
+    pinMin:Math.min(...pins.map(p=>p.querySelector('.c').getBoundingClientRect().width)),tyo:D.u13RegKeys(D.U13_REG.find(r=>r.k==='tyo')),
+    // [1.3-MERGE] 富士山路線：自己一個地區（不在北海道），圖釘和名字不和其他圖釘疊在一起
+    fuji:D.u13RegKeys(D.U13_REG.find(r=>r.k==='fuji')||{keys:[]}),hokFuji:D.u13RegKeys(D.U13_REG.find(r=>r.k==='hok')).includes('fuji'),
+    overlap:(()=>{const R=[];for(const p of pins)for(const s of['.c','.n']){const r=p.querySelector(s).getBoundingClientRect();R.push([p.dataset.r+s,r]);}const o=[];
+     for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const[a,x]=R[i],[b,y]=R[j];if(a.split('.')[0]===b.split('.')[0])continue;if(x.left<y.right-1&&y.left<x.right-1&&x.top<y.bottom-1&&y.top<x.bottom-1)o.push(a+'×'+b);}return o;})()};});
   await leak(pm,'關卡地圖','#u13Map,.u13-vt');
   ok('C1 關卡頁預設顯示地圖（程式畫的 SVG、沒有圖片）',c1.map&&c1.listHidden&&c1.svg&&c1.img===0,c1);
-  ok('C2 每一關都在某個地區、不重複；圖釘至少 44 px、有 aria-label',c1.all&&!c1.dup&&c1.pins===6&&c1.pinMin>=43.5&&c1.labels.every(l=>l&&l.length>4),{pins:c1.pins,pinMin:c1.pinMin,labels:c1.labels});
+  ok('C2 每一關都在某個地區、不重複；圖釘至少 44 px、有 aria-label',c1.all&&!c1.dup&&c1.pins===7&&c1.pinMin>=43.5&&c1.labels.every(l=>l&&l.length>4),{pins:c1.pins,pinMin:c1.pinMin,labels:c1.labels});
+  ok('C2b 富士山自己一個圖釘（不在北海道），圖釘和名字都沒疊到別的圖釘',c1.fuji.length===1&&c1.fuji[0]==='fuji'&&!c1.hokFuji&&!c1.overlap.length,{fuji:c1.fuji,overlap:c1.overlap});
   ok('C3 東京・出發前：暖身＋基礎 5 關＋題庫 3 套',c1.tyo.length===9&&c1.tyo[0]==='warm',c1.tyo);
   // 假裝玩過幾關：開過亮、拿 A 有標記
   const c2=await pm.evaluate(()=>{const D=window.__dojo,b=D.best();b.sapporo='A';b.abs='B';b.karuizawa='C';D.gameMenuTab('home');D.gameMenuTab('levels');const pin=k=>document.querySelector('#u13Map .u13-pin[data-r="'+k+'"]');

@@ -9,7 +9,7 @@ const ONLY=(process.env.ONLY||'1,2,3,4,5').split(',');
 const pg=await br.newPage({viewport:{width:900,height:560}});pg.on('pageerror',e=>errs.push(e.message));await route(pg);
 await pg.goto('file://'+process.cwd()+'/'+TF,{timeout:900000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__bootOK&&window.__dojo&&window.__dojo.g24,null,{timeout:900000});await pg.waitForTimeout(800);
 const ev=fn=>pg.evaluate(fn);
-ok('version',await ev(()=>window.__dojo.GAME_VERSION==='27.1'||/GAME_VERSION='27\.1'/.test(document.documentElement.innerHTML)));
+ok('version',await ev(()=>window.__dojo.GAME_VERSION==='28.0'||/GAME_VERSION='28\.0'/.test(document.documentElement.innerHTML)));
 
 // ================= ① 同向車：玩家停在車道（含壓到一部分）上，乾燥／濕／雪／冰，後車煞停或超車；物理上夠的距離 0 次追撞 =================
 if(ONLY.includes('1')){
@@ -171,7 +171,7 @@ ok('snd-timbreDiffers',new Set(Object.values(C).map(a=>a.f50)).size>=6&&C.kei.rp
 ok('snd-dieselClatter',C.hiace.clat>0.02&&Object.entries(C).filter(([k])=>k!=='hiace').every(([k,a])=>a.clat<0.005),{hiace:C.hiace.clat,kei:C.kei.clat});
 ok('snd-boxerLumpy',C.forester.lump>0.3&&C.alphard.lump<0.05,{forester:C.forester.lump,v6:C.alphard.lump});
 ok('snd-keiBuzzy',C.kei.drive>C.alphard.drive&&C.kei.drive>C.prius.drive,{kei:C.kei.drive,v6:C.alphard.drive});
-ok('snd-hybridCutsInOut',['aqua','prius'].every(k=>C[k].lowOn===false&&C[k].lowEv>0.003&&C[k].lowEng<C[k].hiEng*0.3&&C[k].hiOn===true),{aqua:C.aqua,prius:C.prius});
+/* [1.3-SND] 油電低速的馬達聲刻意改小（約剩 1/6，使用者回饋「電動車嗡的聲音太大」）：門檻 0.003 → 0.0002（還聽得到、但很小） */ok('snd-hybridCutsInOut',['aqua','prius'].every(k=>C[k].lowOn===false&&C[k].lowEv>0.0002&&C[k].lowEng<C[k].hiEng*0.3&&C[k].hiOn===true),{aqua:C.aqua,prius:C.prius});
 ok('snd-rebuildCovers',AU.rebuild.newParts&&AU.rebuild.ok&&AU.rebuild.same&&AU.watch.ok,{r:AU.rebuild,w:AU.watch});
 }
 ok('noPageErrors',errs.length===0,errs.slice(0,5));

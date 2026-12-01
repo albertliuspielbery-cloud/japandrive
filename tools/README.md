@@ -168,3 +168,9 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `shots.js <tag> <hq> <out> [pos.json]`：改前／改後截圖（城市、鄉間、雪地、夜間、雨天）；改後先拍存位置，改前 `APP_HTML=<main 打包>` 用同一個 pos 檔。`compose.py <shots> <out>`：對照圖＋效能表（讀 `work/hq2_shots/perf/fmain_*.json`、`fnew_*.json`：`FIX=1` 量的）。
 - 測試 `suites/tstreet.js`（App 打包）：每關高畫質有建、標準畫質沒有、draw call 差 ≤8、60 m 內可撞物件都畫得出來且位置相同、撞得到、中途切標準畫質後碰撞一起拿掉。
 - 效能比較：`FIX=1 node tools/hq2/perf_all.js <tag> <on|ultra|off> <關卡…>`（[1.3] 加：無限雪路固定種子、關掉依幀時間的自動畫質）；有 `ST` 時結果多記 `stCalls`／`stTris`（街景新網格這一幀實際畫的次數／三角形）。整個畫面的總數在機器忙時（極高的深度／AO 依幀時間）兩次量會差 20～40，新增多少看 `stCalls`。
+
+## 1.3 合併（M13）注意
+- 版本：GAME_VERSION 28.0、APP_VERSION／MARKETING_VERSION 1.3.0、ios-metadata.yml `--app_version 1.3.0`；t30、t31、t35、vmisc 寫死的版本已改。
+- `[1.3-MERGE]`（檔尾，[1.3-FUJI] 之後）：關卡地圖加「富士山・河口湖」圖釘（`U13_REG`，tui13 C2 圖釘 7 個、C2b 不疊）、富士關不重複放反射鏡、門架看板前後不放東西、落葉／結霜／停車格不貼人孔蓋。
+- 路噪整體降約 5 dB（`S13_ROAD`：胎噪 ×0.668、低頻路噪 ×0.376、風切 ×0.5），另加 `leaves`、`frost` 兩種路面聲音。tsnd13：`road-speed` 60 km/h 範圍改 −34～−26、`gas-cruise-recede` 改成路噪不小於巡航引擎、新增 `tyre-audible-40`。
+- 全套測試每個指令 ≤15 分鐘：tl10n_full 與 p25b tc 用 `KEYS` 分 4 段跑（關卡清單寫在 `work/l10n_keys.txt`、`work/tc_keys.txt`）。

@@ -18,28 +18,30 @@ SNOW BASICS AND SNOW EXPERT
 • Skid pad and endless snow road: unlimited practice
 
 POPULAR ROUTES
-6 condensed, illustrative routes: Narita to Karuizawa, New Chitose to Sapporo, Asahikawa to Biei and Furano, Nagoya to Shirakawa-go (winter); Naha Airport to Motobu and Churaumi (summer); Fukuoka to Yufuin and Beppu (fall).
+7 condensed routes: Narita to Karuizawa, New Chitose to Sapporo, Asahikawa to Biei and Furano, Nagoya to Shirakawa-go (winter); Naha Airport to Motobu and Churaumi (summer); Fukuoka to Yufuin and Beppu, Tokyo to Mt. Fuji and Lake Kawaguchi (fall).
 
 LEARNING TOOLS
 • 3 quiz sets (winter, traffic rules, general driving) with explanations
-• Road sign guide and driving handbook for quick review
+• Road sign guide and driving handbook
 • Pre-trip checklist: license papers, insurance, rental pickup checks
-• Coach demo: watch the coach drive it, then retry from the same spot
-• Replay the last 45 seconds
+• Coach demo, then retry from the same spot
+• Results show what mattered most; replay the last 45 seconds
+• A map of Japan shows your progress
 • 3-star grades and two practice certificates to share (not an official license)
 
 GRAPHICS AND SOUND (most visuals need High or Ultra)
-• Graphics: Auto, Standard, High, or Ultra. Auto adjusts to keep driving smooth
-• Clouds and local streets (Karuizawa villas, Sapporo snow homes, Okinawa concrete homes)
-• Detailed deer, pedestrians, buses, and trucks
-• Roof snow, raindrops and wipers, a new dashboard; Ultra adds reflections and anti-aliasing
+• Graphics: Auto, Standard, High, or Ultra
+• Clouds, local homes, poles, vending machines, and manholes
+• Detailed deer, pedestrians, and buses
+• Roof snow, raindrops and wipers, a detailed dashboard; Ultra adds reflections
 • Night: headlights, streetlight glow, snow tire tracks, reflections on wet roads
-• Each of the 12 cars has its own engine sound
+• 12 distinct engine sounds; road noise follows speed and surface
 • In-car navigation that follows your route; head-up display in portrait
-• Crashes feel solid: no driving through cars or poles, three impact levels, haptics, and airbags (High+)
+• Solid crashes with haptics, airbags (High+), scratches, dents, and broken lights
 
 CONTROLS
 • Portrait or landscape; touch wheel and pedals, tilt steering, or a game controller
+• Move and resize the wheel, pedals, and gear; left-hand mode
 • Adjustable steering, graphics, power saver, text size, volume, haptics
 • English and Traditional Chinese
 

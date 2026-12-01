@@ -73,14 +73,18 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    o.perf=null;{start('free');const R=D.renderer||E('renderer');const THREE=window.THREE;
     const T3=D.TR.cars[1];T3.s=318;T3.d=1.5;T3.v=0;T3.active=true;T3.obj.visible=true;T3.wait=0;hold.push(T3);
     const p0=E('posAt')(306,4.5),p1=E('posAt')(314,0);D.camHook=cam=>{cam.position.set(p0.x,p0.y+2.2,p0.z);cam.up.set(0,1,0);cam.lookAt(p1.x,p1.y+.6,p1.z);cam.fov=55;};   // 固定鏡頭：只比較碰撞造成的差
-    const calls=async()=>{for(let i=0;i<3;i++)await raf();R.info.autoReset=false;R.info.reset();await new Promise(r=>requestAnimationFrame(r));const n=R.info.render.calls;R.info.autoReset=true;return n;};
+    // [1.3-MERGE] 合併後追撞前車會直接結算，結算後同一個鏡頭多畫約 40 個路邊／地形網格（跟損壞無關，看取樣時機）：
+    //   另外只數「損壞相關」的繪製（貼花 userData.dmg、被撞的車、玩家車），判定用這個；整體數字留著參考
+    const own=o=>{for(let p=o;p;p=p.parent){if(p.userData&&p.userData.dmg)return true;if(p===T3.obj||p===E('car'))return true;}return false;};let dc=null;
+    const rbd=R.renderBufferDirect;R.renderBufferDirect=function(c,s,g,m,o){if(dc&&own(o))dc.n++;return rbd.apply(this,arguments);};
+    const calls=async()=>{for(let i=0;i<3;i++)await raf();R.info.autoReset=false;R.info.reset();dc={n:0};await new Promise(r=>requestAnimationFrame(r));const n=R.info.render.calls;R.info.autoReset=true;(window.__dmgC=window.__dmgC||[]).push(dc.n);dc=null;return n;};window.__dmgC=[];
     const park=()=>{place(306,1.5,0,0);T3.s=318;run(.1,{thr:0,brk:1,steer:0});};
     park();const b0=await calls();place(300,1.5,0,22/3.6);let h3=false;run(3,{thr:.3,brk:0,steer:0},()=>{h3=DMG.npc.has(T3.obj);return h3;});run(.3,{thr:0,brk:1,steer:0});
     park();const b1=await calls();E('V21D').live.length=0;
     // 1.2-N5 本來就有的短暫效果（雙黃燈閃爍、火花、白煙、氣囊）先收掉，只比較這次加的東西
     {const N=E('N5');for(const[o]of N.haz){for(const q of o.userData.n5haz||[])q.visible=false;}N.haz.clear();N.stmT=0;for(const k of['spk','stm'])if(N[k]){N[k].L.fill(0);N[k].any=false;N[k].o.visible=false;}if(N.ab)N.ab.visible=false;}
     run(.05,{thr:0,brk:1,steer:0});const b2=await calls();D.camHook=null;
-    o.perf={before:b0,afterImmediate:b1,after:b2,hit:h3,pDec:pDecal().n,nDec:(DMG.npc.get(T3.obj)||{}).decN||0};}
+    R.renderBufferDirect=rbd;o.perf={dmgBefore:window.__dmgC[0],dmgAfter:window.__dmgC[2],before:b0,afterImmediate:b1,after:b2,hit:h3,pDec:pDecal().n,nDec:(DMG.npc.get(T3.obj)||{}).decN||0};}
    o.errlog=window.__errlog.buf.filter(e=>/dmg/.test(e.where)).map(e=>e.where+': '+e.msg);
    start('free');return o;},HQ);
   const t=HQ+' ';const sumAny=a=>a?a[0]+a[1]:0;
@@ -99,7 +103,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
   ok(t+'restart-visible',r.reset.again.vis&&r.reset.again.dx<.05,r.reset.again);
   ok(t+'recycle-restore',r.recycle.had&&!r.recycle.after&&r.recycle.shared&&r.recycle.visFlag===false,r.recycle);
   ok(t+'route-obstacle',!r.route||(r.route.hit&&r.route.back&&r.route.vis&&r.route.npc===0),r.route);
-  ok(t+'perf-drawcalls',r.perf&&r.perf.hit&&r.perf.after-r.perf.before<=3,r.perf);
+  ok(t+'perf-drawcalls',r.perf&&r.perf.hit&&r.perf.dmgAfter-r.perf.dmgBefore<=3,r.perf);
   ok(t+'no-dmg-errors',r.errlog.length===0,r.errlog);
  }
  ok('page-errors',errs.length===0,errs.slice(0,5));

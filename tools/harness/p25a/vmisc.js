@@ -36,7 +36,7 @@ const w2=pg=>pg.waitForTimeout(300);const AFTER=`$('rsNext').click();await w(900
  ok('cert-card-full-version',c.length===2&&c.every(x=>x.lock&&x.lockVis)&&c.every(x=>EN?/Full Version/.test(x.t)&&!/Unlocked/.test(x.t):/完整版/.test(x.t)&&!/已解鎖/.test(x.t))&&(EN?/Unlock Full Version to claim/.test(c[0].t):/解鎖完整版即可領取/.test(c[0].t)),c);
  // about page version
  const ab=await L.ev(pg,`D.gameAboutOpen();await w(600);const s=$('gmAbout');const t=s.querySelector('.sheet > .lede').textContent;const b=s.querySelector('.gm-build');const r={lede:t,build:b&&b.textContent,top:s.innerText.slice(0,260)};return r`);
- await L.shot(pg,'m_'+T+'_about');ok('about-version',(EN?/App version 1\.2\.1 · Publisher/.test(ab.lede)&&/^Content version 27\.1$/.test(ab.build):/App 版本 1\.2\.1　·　發行/.test(ab.lede)&&ab.build==='內容版本 27.1')&&!/game v|遊戲 v/.test(ab.top),ab);
+ await L.shot(pg,'m_'+T+'_about');ok('about-version',(EN?/App version 1\.3\.0 · Publisher/.test(ab.lede)&&/^Content version 28\.0$/.test(ab.build):/App 版本 1\.3\.0　·　發行/.test(ab.lede)&&ab.build==='內容版本 28.0')&&!/game v|遊戲 v/.test(ab.top),ab);
  await L.ev(pg,`D.gameAboutClose();await w(300)`);
  // privacy + terms text
  const pv=await L.ev(pg,`D.gameDocOpen('gmPrivacy');await w(600);const el=$('gmPrivacy');const tx=el?el.innerText:'';const li=[...el.querySelectorAll('li,p')].find(x=>x.querySelector('a[href*="privacy"]'));return{line:li&&li.textContent.slice(0,140),any:/Full version:|完整版：/.test(tx)}`);

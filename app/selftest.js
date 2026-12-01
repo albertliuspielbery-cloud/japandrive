@@ -45,6 +45,12 @@
  async function startLevel(key){
   const d=D();const lv=d.LEVELS.find(l=>l.key===key);if(!lv){L('FAIL','level not found',key);return false}
   tab('levels');await W(900);
+  // 1.3：關卡頁預設是日本地圖（列表藏起來）→ 照使用者的做法：點這關所在地區的圖釘，再點清單裡的這一關
+  {const d=D(),m=$('u13Map');if(m&&vis(m)&&d.U13_REG&&d.u13RegKeys){const sel='#u13Sheet .u13-lv[data-k="'+key+'"]';
+    if(!vis(document.querySelector(sel))){const pin=[...document.querySelectorAll('#u13Map .u13-pin')].find(p=>{const r=d.U13_REG.find(r=>r.k===p.dataset.r);return r&&d.u13RegKeys(r).includes(key)});
+     if(!tap(pin,'map pin '+key))return false;await W(600)}
+    if(!tap(document.querySelector(sel),'level '+key))return false;await W(1200);
+    ok(vis($('brief')),'brief opens',lv.name);return true}}
   // v26：關卡分成「基礎／雪地／路線…」分段，先切到這關所在的分段
   const has=x=>{const d=D();const t=x.querySelector('.t');const src=t&&d&&d.gameTxt?d.gameTxt(t):'';return src===lv.name||x.textContent.includes(lv.name)};
   {const row=[...document.querySelectorAll('#levels .lv')].find(has);const grp=row&&row.closest('.gm-lvgrp');

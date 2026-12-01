@@ -1,38 +1,24 @@
-What's new in 1.2.1
+What's new in 1.3
 
-DIFFICULTY OPTION
-- New in Settings > Controls: Difficulty - Beginner, Standard, or Realistic. Beginner softens the pedals and steering, adds a little grip on snow, and warns you and gently helps brake when you're too fast
+NEW ROUTE: TOKYO TO MT. FUJI AND LAKE KAWAGUCHI (FALL, FULL VERSION)
+- Leave Tokyo at dawn: ETC gates, merging, the 100 km/h Chuo Expressway, and bright light and crosswinds at a long tunnel exit
+- Lakeside tourist area: tour buses, visitors crossing the road, cars stopped for photos, and cyclists
+- Wet leaves and frost on an autumn mountain road, then park in a marked space at the viewpoint
 
-NEW LOOK
-- Car picker: tap a car to choose it; colors and "Drive this car" stay at the bottom
-- New title on the home screen, plus a cleaner home screen, results screen, and level list
+MORE REALISTIC CRASH DAMAGE
+- Scrapes leave scratches and chipped paint, and the car you hit dents too
+- Broken lights stop shining
 
-IN-CAR NAVIGATION
-- The center-screen navigation follows your route, with early prompts for turns, exits, and ramps
-- In portrait, a head-up display shows directions in front of you
+MORE REALISTIC SOUND
+- Road, tire, and wind noise change with speed and surface
+- Hybrids are quieter, and gas engines are less harsh
+- Blind-spot and speed warnings are easier to hear
 
-MORE REALISTIC CRASHES
-- You no longer drive through cars, poles, pedestrians, or animals
-- Light, medium, and heavy impacts, each with its own haptics and sound; heavy crashes flash the screen
-- High or Ultra: debris, sparks, and an airbag in the cockpit view
+STREET DETAILS (High or Ultra)
+- Utility poles, curve mirrors, mailboxes, bus stops, vending machines, and manholes
+- At night the ground glows in front of vending machines and convenience stores
 
-MORE DETAILED ROAD LIFE (High or Ultra)
-- More realistic deer that turn to look at your car, and their eyes shine at night
-- Pedestrians of all ages, dressed for the season, with umbrellas in the rain
-- Redesigned buses, trucks, kei trucks, taxi roof signs, and ambulance light bars (fictional plates, no brands)
-
-OTHER IMPROVEMENTS
-- More distinct engine sound for the minivan
-- In landscape, the car picker uses two columns so season and tires are always visible
-- After Auto graphics steps down, it steps back up when driving is smooth again
-- English text rewritten for international visitors
-
-FIXES
-- A box showing behind the car in Okinawa
-- Tunnel entrances in the rain
-- A white line in roof snow
-- Trees blocking the villas in Karuizawa
-- Water drops on the windshield at night
-- Side-by-side scrapes are no longer counted as being rear-ended
-- Double-tap and pinch no longer zoom the screen
-- A rare case where a car ahead could not be seen but could still be hit
+NEW SCREENS
+- Results focus on the one thing that mattered most; tap to replay that moment
+- Customize the driving screen: size and position of the wheel, pedals, and gear selector, plus a left-hand mode
+- Levels now appear on a map of Japan, so you can see your progress in each region

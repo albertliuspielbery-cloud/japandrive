@@ -18,6 +18,7 @@ R.replay=await pg.evaluate(()=>{const D=window.__dojo;D.manual=true;const wrapA=
   events:D.GR.ev.map(e=>e.k+':'+e.txt+'@'+e.t.toFixed(2)),annotations:ann.map(a=>a.k+':'+a.txt+'@'+a.t.toFixed(2)),
   expectedLate:trigEv&&firstBrk?+(firstBrk.t-trigEv.t-0.3).toFixed(2):null,replayBtnVisible:!document.getElementById('gmRepBtn').hidden};});
 await pg.waitForTimeout(1200);
+await pg.evaluate(()=>{const R=document.getElementById('result'),m=document.getElementById('u13More');if(R&&m&&R.classList.contains('u13-fold'))m.click();});   // [1.3-UI] 結果頁「其他資訊」預設收起，重播鈕在裡面
 await pg.click('#gmRepBtn');await pg.waitForTimeout(600);
 R.replayOpen=await pg.evaluate(()=>{const D=window.__dojo;return{state:D.state(),overlay:!document.getElementById('gmRep').hidden,t:D.GR.t,t0:D.GR.buf[0].t,t1:D.GR.buf[D.GR.buf.length-1].t,anns:document.querySelectorAll('#grAnns .gr-ann').length};});
 // timeline drag with the mouse: press at 25 %, drag to 75 %

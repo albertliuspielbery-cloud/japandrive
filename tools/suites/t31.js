@@ -12,7 +12,7 @@ const open=async(init,opt={})=>{const ctx=await br.newContext(opt.mobile?{viewpo
  await pg.waitForFunction(()=>(window.__bootOK&&window.__dojo&&window.__dojo.G21)||window.__bootFailed,null,{timeout:900000});await pg.waitForTimeout(800);return[ctx,pg];};
 const seed=o=>`(()=>{if(sessionStorage.getItem('__seeded'))return;sessionStorage.setItem('__seeded','1');localStorage.clear();const o=${JSON.stringify(o)};for(const k in o)localStorage.setItem(k,o[k]);})();`;
 const GOOD='{"__rec":{"start":{"n":1,"g":"A","s":3,"t":33.7}},"start":"A","abs":"B"}';
-ok('ver',has("const GAME_VERSION='27.1'"));
+ok('ver',has("const GAME_VERSION='28.0'"));
 
 // ================= B1／B2／B7：存檔損壞 =================
 if(want('data')){
@@ -54,7 +54,7 @@ if(want('data')){
   ok('B2-noMirror',r.writes===0&&r.bad.includes('snowdojo.settings')&&/"abs":"B"/.test(r.best),r);await ctx.close();}
  // App 版本文字
  {const[ctx,pg]=await open(CAP,{tag:'appAbout',mobile:true});const t=await pg.evaluate(()=>{const el=window.__dojo.gameAboutEl();const l=el.querySelector('.lede');return l&&l.textContent;});
-  ok('ver-app',/App 版本 1\.2\.1　·　發行[\s\S]*內容版本 27\.1/.test(t||''),t);await ctx.close();}
+  ok('ver-app',/App 版本 1\.3\.0　·　發行[\s\S]*內容版本 28\.0/.test(t||''),t);await ctx.close();}
 }
 
 // ================= 行為：一般頁 =================
@@ -189,7 +189,7 @@ if(want('qaA')){const[ctx,pg]=await open(null,{tag:'qaA',mobile:true});
   const g=document.getElementById('rsGuide').getBoundingClientRect(),bar=document.querySelector('#result .g20-bar');o.a10={guideBottom:Math.round(g.bottom),barTop:bar?Math.round(bar.getBoundingClientRect().top):null,hidden:document.getElementById('rsGuide').hidden};
   // A11 關卡頁：最後一張卡能捲到分頁列上方
   D.openMenu();D.gameMenuTab('levels');await wait(200);D.g21Pad();const m=document.getElementById('menu');m.scrollTop=1e5;const ms=m.querySelector('.sheet');if(ms)ms.scrollTop=1e5;await wait(100);
-  const cards=[...document.querySelectorAll('#menu .lv')].filter(b=>b.offsetParent);const last=cards[cards.length-1];const tabs=document.getElementById('gmTabs');{const lr=last&&last.getBoundingClientRect(),tr=tabs&&tabs.getBoundingClientRect();o.a11={lastBottom:lr&&Math.round(lr.bottom),tabsTop:tr&&Math.round(tr.top),rail:!!tr&&tr.height>tr.width,lastLeft:lr&&Math.round(lr.left),tabsRight:tr&&Math.round(tr.right),vh:innerHeight};}   // v26：橫拿時分頁列在左側直欄
+  const cards=[...document.querySelectorAll('#menu .lv,#u13Map .u13-stage,#u13Map .u13-next,#u13Map .u13-lv')].filter(b=>b.offsetParent);const last=cards.sort((x,y)=>x.getBoundingClientRect().bottom-y.getBoundingClientRect().bottom)[cards.length-1];const tabs=document.getElementById('gmTabs');   /* [1.3-MERGE] 關卡頁預設是地圖（[1.3-UI]）：列表卡片藏起來，改看地圖／下一關按鈕的最下緣 */{const lr=last&&last.getBoundingClientRect(),tr=tabs&&tabs.getBoundingClientRect();o.a11={lastBottom:lr&&Math.round(lr.bottom),tabsTop:tr&&Math.round(tr.top),rail:!!tr&&tr.height>tr.width,lastLeft:lr&&Math.round(lr.left),tabsRight:tr&&Math.round(tr.right),vh:innerHeight};}   // v26：橫拿時分頁列在左側直欄
   // A3 提示框不擋點擊；傾斜轉向不會因為滑動轉頭被關掉
   const toast=document.createElement('div');toast.className='gm-toast';document.getElementById('app').appendChild(toast);o.a3pe=getComputedStyle(toast).pointerEvents;toast.remove();
   // A4 觸控版簡報沒有鍵盤操作說明
