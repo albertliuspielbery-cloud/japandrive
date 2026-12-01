@@ -540,11 +540,13 @@ SPECS.ryusei_b4=Object.assign({},V4C,{wid:2.03,ht:1.14,ZF:2.26,ZR:-2.36,axF:1.42
   body.geo(CM.box([0,1.025,-2.07],[0,1.005,-2.35],1.56,.02),C.PAINT);{const hm=new THREE.BoxGeometry(1.1,.009,.01);hm.translate(0,1.012,-2.355);lampB.geo(hm,LED);}}});
 SPECS.ryusei_b4.belt=z=>{const S=SPECS.ryusei_b4,w=S.wedge(z);return w+sp_(crest(S,z)-w,.035);};
 SPECS.ryusei_b4.cladY=CARX.arch(1.42,-1.42,.36,.38,.25,.012);
-for(const k of['ryusei_a4','ryusei_b4']){SPECS[k].sculpt=mkSculpt(SPECS[k]);CAR_SPECS[k]=SPECS[k];}
-Object.assign(CAR_INT,{ryusei_a4:[-.45,-99,-99,.93,.38,-.6],ryusei_b4:[-.5,-99,-99,.95,.38,-.7]});
+// 比較用：甲的「平引擎蓋」版（翼子板稜線照樣有，引擎蓋不凹，整片和稜線一樣高）— 給使用者選，不是正式車款
+SPECS.ryusei_a4f=Object.assign({},SPECS.ryusei_a4,{vDepth:0});
+for(const k of['ryusei_a4','ryusei_b4','ryusei_a4f']){SPECS[k].sculpt=mkSculpt(SPECS[k]);CAR_SPECS[k]=SPECS[k];}
+Object.assign(CAR_INT,{ryusei_a4f:[-.45,-99,-99,.93,.38,-.6],ryusei_a4:[-.45,-99,-99,.93,.38,-.6],ryusei_b4:[-.5,-99,-99,.95,.38,-.7]});
 Object.assign(F24_CARFAM,{ryusei_a4:'wagon4',ryusei_b4:'wagon4'});
 Object.assign(F24_CARX,{ryusei_a4:F24_CARX.ryusei_a,ryusei_b4:F24_CARX.ryusei_b});
-Object.assign(HQ_STYLE,{ryusei_a4:'ryoko',ryusei_b4:'shingetsu'});
+Object.assign(HQ_STYLE,{ryusei_a4:'ryoko',ryusei_b4:'shingetsu',ryusei_a4f:'ryoko'});
 {const G4={ryusei_a4:{n:'流星 RYUSEI 甲「刃」（未來電動超跑）',seats:2,lay:'awd',d:'電動四驅',m:1790,Iz:2650,a:1.45,b:1.38,h:.41,Fmax:7200,P:250000,grp:[2],note:G.ryusei_a.note},
  ryusei_b4:{n:'流星 RYUSEI 乙「彗」（未來電動超跑）',seats:2,lay:'awd',d:'電動四驅',m:1820,Iz:2800,a:1.42,b:1.42,h:.42,Fmax:7200,P:240000,grp:[2],note:G.ryusei_b.note}};
  for(const k in G4){GCARS[k]=G4[k];const g=G4[k];CARS[k]={m:g.m,Iz:g.Iz,a:g.a,b:g.b,h:g.h,Fmax:g.Fmax,P:g.P};CAR_DESC[k]=g.n+'：'+g.note;}}

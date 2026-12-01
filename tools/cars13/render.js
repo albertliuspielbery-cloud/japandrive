@@ -6,8 +6,9 @@
 // 車款定義在 tools/cars13/models.js（在遊戲 IIFE 裡 eval，不改 index.html）。輸出 tools/work/cars13/raw/
 const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('path');const env=require('../lib/env');
 const VS=process.env.VSET||'v3',V3=VS==='v3',V4=VS==='v4';   // 預設 v3（電影感流星）；VSET=v2 拍 v2 四台概念車；VSET=v4 拍 v4 設計優化版
-const SKETCH=V4&&process.env.SKETCH==='1';   // v4 草圖：只拍前 3/4、側面、後 3/4、輪圈特寫、尺寸對照（和 v2 比）
-const OUT=path.join(env.WORK,'cars13',V4?'raw4':V3?'raw3':'raw2');fs.mkdirSync(OUT,{recursive:true});   // v1 的圖在 raw/
+const SKETCH=V4&&process.env.SKETCH==='1';
+const HIRES=V4&&process.env.SKETCH==='2';   // v4 草圖第二版：大圖（2 倍解析度，之後縮成手機一頁）   // v4 草圖：只拍前 3/4、側面、後 3/4、輪圈特寫、尺寸對照（和 v2 比）
+const OUT=path.join(env.WORK,'cars13',HIRES?'raw4h':V4?'raw4':V3?'raw3':'raw2');fs.mkdirSync(OUT,{recursive:true});   // v1 的圖在 raw/
 const MODELS=fs.readFileSync(path.join(__dirname,'models.js'),'utf8');
 const PART=process.argv[2]||'studio';
 const TYPES=V4?['ryusei_a4','ryusei_b4']:V3?['ryusei_c','ryusei_d']:['ryusei_a','ryusei_b','hokushin_a','hokushin_b'];
@@ -22,7 +23,7 @@ const SET=(car,col,land)=>JSON.stringify({agreed:'2026-10-21.1',holdPref:land?'l
 async function studio(){
  const {br,pg,errs}=await open(600,400,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(SET('yaris','silver',true))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');`});
  try{await pg.evaluate(src=>window.__ev(src),MODELS);
-  const info=await pg.evaluate(([TYPES,MAIN,PALETTE,V3,V4,SKETCH])=>{const E=window.__ev;
+  const info=await pg.evaluate(([TYPES,MAIN,PALETTE,V3,V4,SKETCH,HIRES])=>{const E=window.__ev;
    const {makeCar,HQC,CAR_COLORS,hqLevel}=E('({makeCar,HQC,CAR_COLORS,hqLevel})');const hexOf=k=>CAR_COLORS.find(c=>c.k===k).hex;
    const mk=(type,hex)=>{HQC.player=true;try{return makeCar(hex,false,type);}finally{HQC.player=false;}};
    const tri=g=>{let t=0,m=0;g.traverse(o=>{if(o.isMesh&&o.geometry&&o.renderOrder!==-1){const gg=o.geometry;t+=(gg.index?gg.index.count:gg.attributes.position.count)/3;m++;}});return{tri:Math.round(t),mesh:m};};
@@ -52,7 +53,26 @@ async function studio(){
      let x0=1,x1=-1,y0=1,y1=-1;for(const v of cs){const p=v.clone().project(cam);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);y0=Math.min(y0,p.y);y1=Math.max(y1,p.y);}
      const e=Math.max((x1-x0)/2,(y1-y0)/2*1.0);dist*=1+(e/fit-1)*.7;ty+=((y0+y1)/2)*.3*(bb.max.y-bb.min.y);}
     r.render(sc,cam);return cv.toDataURL('image/png');};
-   const out={shots:{},tri:{},hq:hqLevel()};
+   const out={shots:{},tri:{},hq:hqLevel(),dims:{}};
+   if(HIRES){// 大圖：前 3/4（v2／v4／平引擎蓋）、v4 後 3/4、v4 正交側面（每公尺 480 px，給標註用）、輪圈特寫、兩種輪圈整車
+    const lava=hexOf('r_lava'),setW=(g,st)=>{for(const p of g.userData.wheels){const m=p.children[0];if(m&&m.isMesh)m.material=E('hqWheelMat')(st);}};
+    for(const t of['ryusei_a','ryusei_b','ryusei_a4','ryusei_b4','ryusei_a4f']){const g=mk(t,lava);const bb=prep(g);sc.add(g);out.tri[t]=tri(g);
+     out.shots[t+'_f34']=shoot(g,bb,Math.PI*.28,.12,.95,2400,1300);
+     if(t.endsWith('4')){out.shots[t+'_r34']=shoot(g,bb,Math.PI*.74,.14,.95,2400,1300);
+      // 正交側面：相機在 +x，畫面右邊＝車尾；每公尺 480 px，地面在 y＝0.05 m
+      const P=480,oc=new THREE.OrthographicCamera(-1,1,1,-1,.1,100),w=Math.ceil((bb.max.z-bb.min.z+.5)*P),h=Math.ceil(1.45*P),cz=(bb.max.z+bb.min.z)/2;
+      for(const o of[...g.children])if(o.renderOrder===-1)o.visible=false;
+      r.setSize(w,h,false);oc.left=-w/2/P;oc.right=w/2/P;oc.top=1.3;oc.bottom=-.15;oc.position.set(20,0,cz);oc.lookAt(0,0,cz);oc.updateProjectionMatrix();oc.updateMatrixWorld();
+      r.render(sc,oc);out.shots[t+'_ortho']=cv.toDataURL('image/png');out.dims[t]={cz,w,h,P,top:1.3};
+      for(const o of g.children)o.visible=true;
+      for(const st of['ryoko','shingetsu']){setW(g,st);out.shots['wf34_'+t+'_'+st]=shoot(g,bb,Math.PI*.36,.06,.95,2400,1200);
+       const S=E('CAR_SPECS')[t];r.setSize(1600,1600,false);cam.fov=20;cam.aspect=1;cam.updateProjectionMatrix();cam.position.set(S.trk+2.0,.42,S.axF+.25);cam.lookAt(S.trk,.36,S.axF+.02);cam.updateMatrixWorld();
+       r.render(sc,cam);out.shots['wheel_'+t+'_'+st]=cv.toDataURL('image/png');
+       // 夜間版：燈光壓到 12%、深色背景，看得到輪圈發光
+       const Ls=[];sc.traverse(o=>{if(o.isLight){Ls.push([o,o.intensity]);o.intensity*=.12;}});r.setClearColor(0x06080c,1);r.render(sc,cam);out.shots['wheelN_'+t+'_'+st]=cv.toDataURL('image/png');
+       for(const[o,i]of Ls)o.intensity=i;r.setClearColor(0,0);cam.fov=22;}}
+     sc.remove(g);}
+    r.dispose();return out;}
    for(const t of TYPES){const g=mk(t,hexOf(MAIN[t]));const bb=prep(g);sc.add(g);out.tri[t]=tri(g);
     out.shots[t+'_f34']=shoot(g,bb,Math.PI*.28,.13,.86,1400,860);
     out.shots[t+'_side']=shoot(g,bb,Math.PI*.5,.02,.9,1400,620);
@@ -93,7 +113,7 @@ async function studio(){
     oc.left=-w/2/PPM;oc.right=w/2/PPM;oc.top=2.0-.05;oc.bottom=-.05;oc.position.set(20,0,cz);oc.lookAt(0,0,cz);oc.updateProjectionMatrix();oc.updateMatrixWorld();
     // 正交相機的上下以 y=0（地面）為基準：相機在 y=0 看 +x→ 上方 1.95 m、下方 0.05 m
     r.render(sc,oc);out.shots['dim_'+t]=cv.toDataURL('image/png');out.dims[t].bbz=[+bb.min.z.toFixed(3),+bb.max.z.toFixed(3)];out.dims[t].w=w;sc.remove(g);}
-   r.dispose();return out;},[TYPES,MAIN,PALETTE,V3,V4,SKETCH]);
+   r.dispose();return out;},[TYPES,MAIN,PALETTE,V3,V4,SKETCH,HIRES]);
   for(const k in info.shots)save(k,info.shots[k]);
   fs.writeFileSync(path.join(OUT,'info.json'),JSON.stringify({tri:info.tri,dims:info.dims,hq:info.hq},null,1));
   console.log('hq',info.hq,'tri',JSON.stringify(info.tri),'dims',JSON.stringify(info.dims));
