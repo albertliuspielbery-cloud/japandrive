@@ -20237,6 +20237,342 @@ function ghTruckLead(T){let best=null;const o=L&&L.obstacle;
 try{Object.assign(window.__dojo||{},{ghTruckLead,GT});}catch(e){}
 /* ===== [1.2.1-GHOST] end ===== */
 
+/* ===== [1.3-UI] 1.3 介面（設計稿在 tools/mock13/，使用者核准「照建議」）：只加包裝、CSS、新元素，不改原函式
+   A 結果頁重點卡：只放「這次最重要的一個問題」（撞擊＞違規＞煞車太晚／太快＞打滑，一樣嚴重取最早），點縮圖或紅鈕直接從出事前 2 秒慢動作重播；
+     沒有失誤時換成綠框「做得好的地方＋離滿分差什麼」；其他資訊（數據、路線回顧、教練講評、整段重播…）收成一列「其他資訊」，點了才展開。
+     縮圖：出事那一刻（G23T 記到新的事件／超速段）在下一次畫到螢幕之後，從畫布縮一張 320 寬的 JPEG（只在出事時做，不是每幀）。
+   B 駕駛畫面配置：設定 → 操作 →「駕駛畫面配置」，在真的駕駛畫面上拖曳移動、改大小（±、拉角、快速套用）、左手模式（整組鏡像）、方向盤靈敏度（settings.steerSens，
+     原本 readInput 包裝就會套用）；直拿／橫拿各存一套在 settings.hud13，左手模式 settings.hudLH。套用時用 transform 位移／縮放，並夾在安全區內（瀏海、Home 條）。
+   C 關卡地圖：關卡頁預設顯示程式畫的簡化日本地圖（手寫少量經緯度頂點，不用地圖圖資），可切換成原本的列表（localStorage snowdojo.lvview）。
+     一個地區一個圖釘：開過亮黃色、拿 A 綠色標記；基礎 5 關＋題庫 3 套＋暖身做成「東京・出發前」。點圖釘在下方（橫拿在右邊）列出該地區關卡，點了進關。 */
+const U13={cap:[],capN:0,capPend:false,ed:null,mapSel:null};
+{const st=document.createElement('style');st.id='u13css';st.textContent=
+ /* ---------- A 結果頁 ---------- */
+ '#result .u13-key{margin-top:12px;padding:12px;border-radius:16px;background:linear-gradient(180deg,rgba(255,91,79,.16),rgba(255,91,79,.06));border:1.5px solid rgba(255,91,79,.55)}'+
+ '#result .u13-key.good{background:linear-gradient(180deg,rgba(111,214,160,.16),rgba(111,214,160,.05));border-color:rgba(111,214,160,.6)}'+
+ '#result .u13-eb{display:flex;align-items:center;gap:6px;font:800 13px/1.2 var(--body);letter-spacing:.04em;color:#ffb4ac}#result .u13-eb::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--danger);flex:none}'+
+ '#result .u13-key.good .u13-eb{color:#9ff0c6}#result .u13-key.good .u13-eb::before{background:var(--ok)}'+
+ '#result .u13-th{position:relative;display:block;width:100%;margin-top:10px;padding:0;border-radius:12px;overflow:hidden;aspect-ratio:16/6.6;border:1px solid rgba(255,255,255,.2);background:#0b141c;cursor:pointer;color:#fff}'+
+ '#result .u13-th img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}'+
+ '#result .u13-th .u13-fb{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:4px;background:radial-gradient(circle at 50% 45%,rgba(255,91,79,.28),rgba(11,20,28,.95) 70%);font:800 30px/1 var(--num)}'+
+ '#result .u13-th .u13-fb small{font:700 13px/1.3 var(--body);color:#ffd9d5}'+
+ '#result .u13-th .u13-pl{position:absolute;right:14px;top:50%;width:60px;height:60px;margin-top:-30px;border-radius:50%;background:rgba(11,19,27,.75);border:2px solid #fff;display:grid;place-items:center}'+
+ '#result .u13-th .u13-pl::before{content:"";margin-left:5px;border-left:20px solid #fff;border-top:12px solid transparent;border-bottom:12px solid transparent}'+
+ '#result .u13-th .u13-tc{position:absolute;left:8px;bottom:8px;padding:4px 9px;border-radius:999px;background:rgba(11,19,27,.85);font:800 12.5px/1.3 var(--body)}'+
+ '#result .u13-key h3{margin:12px 0 4px;font-size:20px;line-height:1.35}#result .u13-key p{margin:6px 0 0;font-size:15px;line-height:1.55;color:#e3eaf0}#result .u13-key p.u13-todo{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}#result .u13-key p b{color:#fff}'+
+ '#result .u13-nums{display:flex;gap:8px;margin-top:8px}#result .u13-nums span{flex:1;min-width:0;padding:8px 6px;border-radius:10px;background:rgba(11,19,27,.45);text-align:center;font-size:12.5px;color:var(--u-mut,#c3d0db);line-height:1.3}'+
+ '#result .u13-nums b{display:block;font:700 21px/1.15 var(--num);color:#fff;overflow-wrap:anywhere}'+
+ '#result .u13-go{display:flex!important;align-items:center;justify-content:center;width:100%;margin-top:12px;min-height:54px;font-size:17px;gap:10px;background:var(--danger)!important;border-color:var(--danger)!important;color:#fff!important}'+
+ '#result .u13-go::before{content:"";border-left:13px solid #fff;border-top:8px solid transparent;border-bottom:8px solid transparent}#result .u13-go[disabled]{opacity:.5}'+
+ '#result .u13-sub{display:flex;gap:8px;margin-top:8px}#result .u13-sub .btn{flex:1;min-height:46px;font-size:14.5px;background:rgba(11,19,27,.4)}#result .u13-sub:empty{display:none}'+
+ '#result .u13-more{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;min-height:54px;padding:6px 14px;border-radius:14px;background:var(--u-card,#13202c);border:1px solid var(--u-line,rgba(190,215,235,.2));color:inherit;text-align:left;cursor:pointer}'+
+ '#result .u13-more b{display:block;font-size:15.5px}#result .u13-more small{display:block;font-size:12.5px;color:var(--u-mut,#c3d0db);margin-top:2px}#result .u13-more i{margin-left:auto;font-style:normal;font-weight:800;color:var(--u-mut,#c3d0db);white-space:nowrap}'+
+ '#result.u13-fold .sheet>*:not(.reshead):not(.u13-key):not(.u13-more):not(.actions:last-child){display:none!important}'+
+ '#result.u13-fold .gm-rsprog{display:none!important}#result .u13-key h3{margin-top:10px}#result .u13-nums span{padding:6px}'+
+ '@media (orientation:landscape) and (max-height:560px){#result.u13-on .sheet.brief{display:block}#result.u13-fold .gm-rsprog,#result.u13-fold .gm-rsstars,#result.u13-fold .u13-nums{display:none!important}#result .u13-key>.u13-sub{display:none}#result.u13-on .u13-key{margin-top:8px;padding:10px}#result.u13-on .reshead .grade{width:48px;height:48px;font-size:26px}#result.u13-on .reshead .grade.X{font-size:16px}#result.u13-on .title{font-size:19px}'+
+ '#result .u13-key{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);column-gap:12px;align-items:start}#result .u13-key>.u13-eb{grid-column:1/-1}#result .u13-key>.u13-th{grid-row:2 / span 6;margin-top:8px;aspect-ratio:16/9}'+
+ '#result .u13-key>:not(.u13-eb):not(.u13-th){grid-column:2}#result .u13-key h3{margin-top:8px;font-size:18px}#result .u13-key p{font-size:14px}#result .u13-key p.u13-todo{-webkit-line-clamp:2}#result .u13-key{grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr)}#result .u13-go{min-height:46px;margin-top:8px;font-size:15.5px}#result .u13-more{min-height:46px}}'+
+ /* ---------- B 駕駛畫面配置 ---------- */
+ '#app.u13-meas #hud{visibility:hidden!important}#gmSettings [data-gkey="steerSens"]{display:none!important}'+
+ '.u13-hrow{display:flex;align-items:center;gap:12px;width:100%;margin:8px 0 4px;padding:10px;border-radius:12px;border:2px solid var(--u-y,#ffd100);background:rgba(255,209,0,.06);color:inherit;text-align:left;cursor:pointer}'+
+ '.u13-hrow svg{flex:none;width:96px;height:46px;border-radius:8px;background:rgba(255,255,255,.06)}.u13-hrow b{display:block;font-size:16px}.u13-hrow small{display:block;font-size:13px;color:var(--u-mut,#c3d0db);line-height:1.4}.u13-hrow em{display:block;font-style:normal;font-size:13px;font-weight:700;color:var(--u-y,#ffd100);margin-top:2px}.u13-hrow>i{margin-left:auto;font-style:normal;font-size:22px;color:var(--u-mut,#c3d0db)}'+
+ '#u13Ed{position:fixed;inset:0;z-index:60;touch-action:none;background:rgba(6,12,18,.38);background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:24px 24px;font-family:var(--body);color:var(--fg,#eef3f7)}'+
+ '#u13Ed[hidden]{display:none}#u13Ed .u13-tb{position:absolute;display:flex;gap:8px}#u13Ed .btn{min-height:44px;padding:6px 14px;font-size:15px}'+
+ '#u13Ed .u13-hint{position:absolute;left:50%;transform:translateX(-50%);padding:7px 12px;border-radius:999px;background:rgba(14,24,34,.9);border:1px solid rgba(190,215,235,.36);font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none}'+
+ '#u13Ed .u13-it{position:absolute;padding:0;border:0;background:none;color:inherit;cursor:grab;touch-action:none;outline:2px dashed rgba(255,209,0,.85);outline-offset:5px;border-radius:14px}'+
+ '#u13Ed .u13-it.sel{outline:3px solid var(--u-y,#ffd100);outline-offset:6px}#u13Ed .u13-it:focus-visible{outline:3px solid #fff}'+
+ '#u13Ed .u13-it.wh{border-radius:50%;border:2px solid rgba(255,255,255,.75);background:radial-gradient(circle,rgba(10,20,29,.18) 40%,rgba(10,20,29,.5))}#u13Ed .u13-it.wh svg{position:absolute;left:19%;top:19%;width:62%;height:62%}'+
+ '#u13Ed .u13-it.pd{display:flex;gap:10px}#u13Ed .u13-it.pd span{flex:1;border-radius:14px;border:1px solid;font-weight:700;font-size:13px;padding-top:8px;text-align:center}'+
+ '#u13Ed .u13-it.pd .b{background:rgba(255,91,79,.2);border-color:rgba(255,140,130,.7)}#u13Ed .u13-it.pd .g{background:rgba(111,214,160,.2);border-color:rgba(150,230,190,.7)}'+
+ '#u13Ed .u13-it.gr{display:flex;border-radius:10px;overflow:hidden;border:1px solid rgba(255,255,255,.3);background:rgba(60,70,80,.6)}#u13Ed .u13-it.gr span{flex:1;display:grid;place-items:center;font:700 17px/1 var(--num);color:#c3d0db}#u13Ed .u13-it.gr span.on{background:#eef3f7;color:#111}'+
+ '#u13Ed .u13-ghost{position:absolute;border:2px dashed rgba(255,255,255,.45);border-radius:14px;pointer-events:none}#u13Ed .u13-ghost.wh{border-radius:50%}'+
+ '#u13Ed .u13-hd{position:absolute;width:28px;height:28px;border-radius:6px;background:var(--u-y,#ffd100);border:2px solid #111;touch-action:none;padding:0}'+
+ '#u13Ed .u13-tag{position:absolute;padding:4px 9px;border-radius:999px;background:var(--u-y,#ffd100);color:#111;font-weight:800;font-size:12.5px;white-space:nowrap;pointer-events:none;transform:translate(-50%,-100%)}'+
+ '#u13Ed .u13-pn{position:absolute;padding:8px 12px 10px;border-radius:16px;background:rgba(14,24,34,.95);border:1px solid rgba(190,215,235,.36);box-shadow:0 8px 24px rgba(0,0,0,.45);touch-action:auto}'+
+ '#u13Ed .u13-pn.min>:not(.u13-ph){display:none}#u13Ed .u13-ph{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}#u13Ed .u13-ph b{font-size:13px;color:var(--u-mut,#c3d0db)}'+
+ '#u13Ed .u13-ph button{background:none;border:0;color:var(--u-y,#ffd100);font-weight:800;font-size:13.5px;min-height:40px;padding:0 4px;cursor:pointer}'+
+ '#u13Ed .u13-pr{display:flex;align-items:center;gap:8px;min-height:46px}#u13Ed .u13-pr>label,#u13Ed .u13-pr>span.l{font-weight:800;font-size:14.5px;flex:none;min-width:72px}'+
+ '#u13Ed .u13-stp{display:flex;align-items:center;gap:6px;margin-left:auto}#u13Ed .u13-stp button{width:44px;height:44px;border-radius:10px;border:1px solid rgba(190,215,235,.36);background:#182837;color:inherit;font-size:21px;font-weight:800}#u13Ed .u13-stp output{font:700 19px/1 var(--num);min-width:52px;text-align:center}'+
+ '#u13Ed .seg{flex:1}#u13Ed .seg button{min-height:40px;font-size:13.5px}'+
+ '#u13Ed .u13-sw{margin-left:auto;width:54px;height:32px;border-radius:16px;border:0;background:rgba(255,255,255,.22);position:relative;flex:none;padding:0}#u13Ed .u13-sw::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:left .15s}'+
+ '#u13Ed .u13-sw[aria-checked="true"]{background:var(--ok,#6fd6a0)}#u13Ed .u13-sw[aria-checked="true"]::after{left:25px}'+
+ '#u13Ed .u13-note{font-size:12px;color:var(--u-mut,#c3d0db);line-height:1.4;margin:0;flex:1}'+
+ '#u13Ed input[type=range]{flex:1;min-width:0;accent-color:var(--u-y,#ffd100);height:36px}#u13Ed .u13-sv{font:700 17px/1 var(--num);min-width:46px;text-align:right}'+
+ '#u13Ed .u13-dia{display:flex;gap:10px;align-items:center;margin-top:4px}#u13Ed .u13-dia svg{flex:none;border-radius:8px;background:rgba(255,255,255,.05)}'+
+ /* ---------- C 關卡地圖 ---------- */
+ '.u13-vt{display:flex;gap:4px;padding:3px;margin:8px 0 6px;border-radius:12px;background:rgba(255,255,255,.08);width:max-content}.u13-vt button{min-height:40px;padding:0 16px;border:0;border-radius:9px;background:none;color:#d5dfe7;font-weight:800;font-size:14.5px;cursor:pointer}'+
+ '.u13-vt button[aria-pressed="true"]{background:var(--u-y,#ffd100);color:#111}'+
+ '#gmPane_levels.u13-mapmode>:not(.u26-phead):not(.u13-vt):not(#u13Map){display:none!important}#gmPane_levels:not(.u13-mapmode)>#u13Map{display:none}'+
+ '#u13Map{position:relative}#u13Map .u13-lg{display:flex;gap:12px;justify-content:flex-end;font-size:12.5px;font-weight:700;color:var(--u-mut,#c3d0db);flex-wrap:wrap;margin:-4px 0 4px}#u13Map .u13-lg span{display:inline-flex;align-items:center;gap:5px}#u13Map .u13-lg i{width:13px;height:13px;border-radius:50%;display:inline-block;box-sizing:border-box}'+
+ '#u13Map .u13-wrap{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}#u13Map{min-width:0;max-width:100%;overflow-x:clip}#u13Map .u13-wrap>*{min-width:0}#gmPane_levels.u13-mapmode{min-width:0;max-width:100%;overflow-x:clip}'+
+ '#u13Map .u13-stage{position:relative;width:min(100%,480px);aspect-ratio:360/400;margin:0 auto}#u13Map .u13-stage>svg{position:absolute;inset:0;width:100%;height:100%;display:block}'+
+ '#u13Map .u13-pin{position:absolute;width:0;height:0;padding:0;border:0;background:none;color:inherit;cursor:pointer}'+
+ '#u13Map .u13-pin .c{position:absolute;left:-22px;top:-22px;width:44px;height:44px;box-sizing:border-box;border-radius:50%;display:grid;place-items:center;font:700 15px/1 var(--num);border:2.5px solid #6f8396;background:#13202c;color:#c3d0db}'+
+ '#u13Map .u13-pin.lit .c{border-color:var(--u-y,#ffd100);background:#2a2610;color:var(--u-y,#ffd100);box-shadow:0 0 0 4px rgba(255,209,0,.18),0 0 16px rgba(255,209,0,.5)}'+
+ '#u13Map .u13-pin.next .c{border-color:var(--u-y,#ffd100);background:var(--u-y,#ffd100);color:#111;box-shadow:0 0 0 6px rgba(255,209,0,.25)}#u13Map .u13-pin.on .c{outline:3px solid #fff;outline-offset:3px}'+
+ '#u13Map .u13-pin:focus-visible .c{outline:3px solid #fff;outline-offset:3px}#u13Map .u13-pin:focus{outline:none}'+
+ '#u13Map .u13-pin .a{position:absolute;right:-12px;top:-8px;min-width:24px;height:22px;padding:0 5px;border-radius:11px;background:var(--ok,#6fd6a0);color:#0b131b;font:700 14px/22px var(--num);text-align:center;border:2px solid #0b131b;box-sizing:border-box}#u13Map .u13-pin .a.gold{background:#ffd76a}'+
+ '#u13Map .u13-pin .n{position:absolute;left:0;top:26px;transform:translateX(-50%);padding:2px 8px;border-radius:7px;background:rgba(11,19,27,.88);border:1px solid rgba(255,255,255,.12);font-size:13.5px;font-weight:800;white-space:nowrap}'+
+ '#u13Map .u13-pin .n small{font-weight:600;color:var(--u-mut,#c3d0db);margin-left:4px;font-size:11.5px}#u13Map .u13-pin.dr .n{left:28px;top:0;transform:translateY(-50%)}#u13Map .u13-pin.dl .n{left:auto;right:28px;top:0;transform:translateY(-50%)}'+
+ '#u13Map .u13-next{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:14px;background:rgba(42,38,16,.95);border:2px solid var(--u-y,#ffd100);color:inherit;text-align:left;cursor:pointer;min-height:60px}'+
+ '#u13Map .u13-next .pb{width:42px;height:42px;border-radius:10px;background:var(--u-y,#ffd100);display:grid;place-items:center;flex:none}#u13Map .u13-next .pb::before{content:"";margin-left:4px;border-left:15px solid #111;border-top:10px solid transparent;border-bottom:10px solid transparent}'+
+ '#u13Map .u13-next>span:last-child{min-width:0}#u13Map .u13-next b{display:block;font-size:16px}#u13Map .u13-next small{display:block;font-size:12.5px;color:#e8dca0;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'+
+ '#u13Map .u13-sheet{border-radius:16px;background:#101c27;border:1px solid rgba(190,215,235,.36);padding:10px 12px 12px}#u13Map .u13-sheet[hidden]{display:none}'+
+ '#u13Map .u13-sh{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}#u13Map .u13-sh h3{margin:0;font-size:20px;white-space:nowrap}#u13Map .u13-sh small{font-size:12.5px;color:var(--u-mut,#c3d0db)}#u13Map .u13-sh button{margin-left:auto}'+
+ '#u13Map .u13-grp{margin:10px 0 2px;font-size:12.5px;font-weight:800;color:var(--u-mut,#c3d0db)}'+
+ '#u13Map .u13-lv{display:grid;grid-template-columns:42px 1fr auto;align-items:center;gap:10px;width:100%;min-height:58px;padding:6px 10px;margin-top:7px;border-radius:12px;background:var(--u-card,#13202c);border:1px solid var(--u-line,rgba(190,215,235,.2));color:inherit;text-align:left;cursor:pointer}'+
+ '#u13Map .u13-lv.nx{border:2px solid var(--u-y,#ffd100);background:rgba(255,209,0,.07)}#u13Map .u13-lv b{display:block;font-size:15.5px}#u13Map .u13-lv small{display:block;font-size:12.5px;color:var(--u-mut,#c3d0db);margin-top:1px}'+
+ '#u13Map .u13-g{width:42px;height:42px;border-radius:10px;display:grid;place-items:center;font:700 22px/1 var(--num);border:1.5px dashed rgba(255,255,255,.3);box-sizing:border-box}'+
+ '#u13Map .u13-g.ga{border:0;background:rgba(111,214,160,.2);color:#8ff0bd}#u13Map .u13-g.gb{border:0;background:rgba(143,211,255,.2);color:#8fd3ff}#u13Map .u13-g.gc{border:0;background:rgba(255,160,90,.2);color:#ffb37a}#u13Map .u13-g.gd{border:0;background:rgba(111,214,160,.2);color:#8ff0bd;font-size:18px}#u13Map .u13-g.nx{border:0;background:var(--u-y,#ffd100);color:#111;font-size:17px}'+
+ '@media (orientation:landscape) and (max-height:600px){#u13Map .u13-wrap{grid-template-columns:min(48%,calc((100vh - 100px)*.9)) minmax(0,1fr);align-items:start}#u13Map .u13-stage{width:100%}#u13Map .u13-next{grid-column:1}#u13Map .u13-sheet{grid-column:2;grid-row:1 / span 2}}';
+ document.head.appendChild(st);}
+
+/* ================= A 結果頁 ================= */
+function u13CapCount(){try{return G23T.ev.length+G23T.spots.length;}catch(e){return 0;}}
+// 出事那一刻：G23T 多了一筆就排一張縮圖，等下一次畫到螢幕（render target＝null）之後立刻從畫布縮圖
+function u13Cap(){const t=U13.capPend;U13.capPend=false;try{const c=renderer.domElement;if(!c.width||!c.height)return;const w=320,h=Math.max(1,Math.round(w*c.height/c.width));
+ const k=document.createElement('canvas');k.width=w;k.height=h;k.getContext('2d').drawImage(c,0,0,w,h);U13.cap.push({t,url:k.toDataURL('image/jpeg',0.72)});if(U13.cap.length>8)U13.cap.shift();u13ThumbFix();}catch(e){}}
+// 結束那一刻才出事（撞到就結算）：縮圖在結果頁出來之後才拿到，補進去
+function u13ThumbFix(){const th=$('u13Thumb'),m=U13.m;if(!th||!m||th.querySelector('img'))return;const url=u13Thumb(m.t);if(!url)return;const fb=th.querySelector('.u13-fb');if(fb)fb.remove();const im=document.createElement('img');im.alt='';im.src=url;th.insertBefore(im,th.firstChild);}
+// 下一幀（主迴圈畫完之後）自己再畫一張到螢幕、立刻縮圖：只有出事時才做
+function u13CapReq(t){U13.capPend=t;if(U13.capRaf)return;U13.capRaf=requestAnimationFrame(()=>{U13.capRaf=0;if(U13.capPend===false)return;try{renderer.setRenderTarget(null);renderer.render(scene,camera);}catch(e){}u13Cap();});}
+{const _rf=runFrame;runFrame=function(){const r=_rf.apply(this,arguments);try{if(!guide.demo){const n=u13CapCount();if(n>U13.capN&&stats)u13CapReq(+stats.t);U13.capN=n;}}catch(e){}return r;};}
+{const _sr=startRun;startRun=function(){U13.cap=[];U13.capN=0;U13.capPend=false;const r=_sr.apply(this,arguments);try{U13.capN=u13CapCount();u13HudApply();}catch(e){}return r;};}
+function u13Thumb(t){let b=null;for(const c of U13.cap){const d=Math.abs(c.t-t);if(d<=2.5&&(!b||d<b.d))b={d,url:c.url};}return b&&b.url;}
+function u13Pick(M){let w=null;for(const m of M)if(!w||m.sev>w.sev||(m.sev===w.sev&&m.rep&&!w.rep))w=m;return w;}
+// 跳到重播：出事前 2 秒、慢動作
+function u13Jump(m){if(!m||!m.rep)return false;try{ui23Rep(m);const B=GR.buf;if(!GR.on||!B.length)return false;GR.t=Math.max(B[0].t,m.t-2);GR.rate=0.5;GR.play=true;cam.init=false;gameRepApply(true);gameRepUI();return true;}catch(e){__elog(e,'u13 jump');return false;}}
+function u13Result(res){try{const R=$('result');if(!R)return;const sh=R.querySelector('.sheet');if(!sh)return;sh.querySelectorAll('.u13-key,.u13-more').forEach(e=>e.remove());
+ const lv=LEVELS[levelIdx];if(!lv||lv.quiz||guide.demo||R.hidden&&state!=='result'){R.classList.remove('u13-fold','u13-on');return;}
+ res=res||U13.res||{};U13.res=res;
+ let M=[];try{M=ui23Mistakes();}catch(e){M=[];}const m=u13Pick(M);U13.m=m;
+ const key=gameEl('section','u13-key'+(m?'':' good'),null,null);key.setAttribute('aria-label',m?'這次最重要的一個問題':'這次做得好');
+ gameEl('div','u13-eb',m?'這次最重要的一個問題':'這次做得好',key);
+ const todo=$('rsTodo');const todoT=todo?(gameTxt(todo)||'').replace(/^\s*(下次這樣做|下次|想拿 A)[：:]\s*/,'').trim():'';
+ const stats3=(Array.isArray(res.stats)?res.stats:[]).filter(s=>Array.isArray(s)&&s.length>=2&&String(s[1]).trim()&&s[1]!=='—').slice(0,3);
+ const nums=()=>{if(!stats3.length)return;const n=gameEl('div','u13-nums',null,key);for(const s of stats3){const sp=gameEl('span','',null,n);gameEl('b','',null,sp).textContent=String(s[1]);sp.appendChild(document.createTextNode(String(s[0])));}};
+ if(m){const th=gameEl('button','u13-th',null,key);th.type='button';th.id='u13Thumb';const url=u13Thumb(m.t);
+  if(url){const im=gameEl('img','',null,th);im.alt='';im.src=url;}else{const fb=gameEl('span','u13-fb',null,th);fb.textContent=m.kind==='hit'?'✕':'!';gameEl('small','',null,fb).textContent=UI23_KN[m.kind]||'失誤';}
+  gameEl('span','u13-pl',null,th);const tc=gameEl('span','u13-tc',null,th);tc.textContent=m.rep?'從出事前 2 秒・慢動作播放':'超出重播範圍（只保留最後 45 秒）';
+  th.setAttribute('aria-label',i18nT('看那一刻的重播：{0}',{0:i18nT(UI23_KN[m.kind]||'失誤')}));th.disabled=!m.rep;th.addEventListener('click',()=>u13Jump(m));
+  const h=gameEl('h3','',null,key);h.textContent=i18nT(UI23_KN[m.kind]||'失誤')+(I18N.on?': ':'：')+i18nT(String(m.txt||'').replace(/^撞擊[：:]/,''));
+  nums();if(todoT){const p=gameEl('p','u13-todo',null,key);p.textContent='下次：';gameEl('b','',null,p).textContent=todoT;}
+  const go=gameEl('button','btn u13-go',null,key);go.type='button';go.id='u13Go';go.textContent='看那一刻（重播）';go.disabled=!m.rep;go.addEventListener('click',()=>u13Jump(m));
+  const sub=gameEl('div','u13-sub',null,key);const g=$('rsGuide');
+  for(const[id,t]of[['rsPractice','從失誤前重練'],['rsDemo','看教練怎麼做']]){const o=$(id);if(!o||!g||g.hidden||o.hidden)continue;const b=gameEl('button','btn',null,sub);b.type='button';b.textContent=t;b.addEventListener('click',()=>o.click());}}
+ else{const h=gameEl('h3','',null,key);h.textContent=String(res.title||'');const L1=(Array.isArray(res.lines)?res.lines:[]).find(x=>x&&!/簡化模型/.test(x));
+  if(L1){const p=gameEl('p','',null,key);p.textContent='做得好的地方：';gameEl('b','',null,p).textContent=String(L1);}
+  nums();const p2=gameEl('p','',null,key);p2.textContent='離滿分差什麼：';
+  gameEl('b','',null,p2).textContent=res.grade==='A'||res.grade==='—'?'已經是 A。可以換「真實」難度或換季節再挑戰。':(todoT||lv.goal||'');
+  const rp=$('gmRepBtn');if(rp&&!rp.hidden){const sub=gameEl('div','u13-sub',null,key);const b=gameEl('button','btn',null,sub);b.type='button';b.textContent='看整段重播';b.addEventListener('click',()=>rp.click());}}
+ const head=sh.querySelector('.reshead');(head||sh.firstChild).after(key);
+ const more=gameEl('button','u13-more','<span><b>其他資訊</b><small>數據・路線回顧・教練講評・整段重播</small></span><i></i>',null);more.type='button';more.id='u13More';key.after(more);
+ const set=f=>{R.classList.toggle('u13-fold',f);more.setAttribute('aria-expanded',String(!f));more.querySelector('i').textContent=f?'展開 ▾':'收起 ▴';};
+ more.addEventListener('click',()=>{set(!R.classList.contains('u13-fold'));try{gameSfx('tap');}catch(e){}});
+ R.classList.add('u13-on');set(true);}catch(e){__elog(e,'u13 result');}}
+{const _fi=finish;finish=function(res){const r=_fi.apply(this,arguments);try{if(!guide.demo&&state==='result'){U13.res=res;u13Result(res);const m=U13.m;if(m&&!u13Thumb(m.t)&&stats&&Math.abs(stats.t-m.t)<=2.5)u13CapReq(+stats.t);   // 撞到就結算：結束這一幀就是出事那一刻
+   setTimeout(()=>{if(state==='result'&&!$('result').hidden&&!$('result').querySelector('.u13-key'))u13Result(res);},0);}}catch(e){__elog(e,'u13 finish');}return r;};}
+
+/* ================= B 駕駛畫面配置 ================= */
+const U13_IT=[['wh','#wheelpad','方向盤'],['pd','#touch .pedalpad','踏板'],['gr','#m9gear','檔位']];
+const U13_PRE={std:{},big:{wh:{s:1.25},pd:{s:1.25},gr:{s:1.15}},near:{wh:{x:0.04,y:-0.06,s:0.95},pd:{x:-0.04,y:-0.06,s:0.95},gr:{x:-0.04,y:0.02,s:1}}};
+const u13N=(v,lo,hi,d)=>{v=+v;return isFinite(v)?clamp(v,lo,hi):d;};
+function u13Ori(){return innerWidth>innerHeight?'l':'p';}
+function u13LayOf(src){const r={};for(const[k]of U13_IT){const c=src&&src[k]||{};r[k]={x:u13N(c.x,-0.6,0.6,0),y:u13N(c.y,-0.6,0.6,0),s:u13N(c.s,0.7,1.5,1)};}return r;}
+function u13Lay(o){return u13LayOf(settings.hud13&&settings.hud13[o]);}
+function u13IsDef(L){return U13_IT.every(([k])=>!L[k].x&&!L[k].y&&L[k].s===1);}
+// 讀進來的設定先整理（壞掉的值丟掉）
+try{const h=settings.hud13;if(h!=null){if(!gIsObj(h))delete settings.hud13;else settings.hud13={l:u13LayOf(h.l),p:u13LayOf(h.p)};}if(settings.hudLH!=null&&settings.hudLH!=='on'&&settings.hudLH!=='off')delete settings.hudLH;if(settings.lvview!=null&&settings.lvview!=='map'&&settings.lvview!=='list')delete settings.lvview;}catch(e){}
+function u13Safe(){let p=$('u13Safe');if(!p){p=gameEl('div','',null,document.body);p.id='u13Safe';p.setAttribute('aria-hidden','true');p.style.cssText='position:fixed;left:var(--sal,0px);right:var(--sar,0px);top:var(--sat,0px);bottom:var(--sab,0px);visibility:hidden;pointer-events:none;z-index:-1';}
+ const r=p.getBoundingClientRect();return{l:r.left,t:r.top,r:r.right,b:r.bottom};}
+// 原本（沒位移）的位置：HUD 沒顯示時暫時打開量（看不見）
+function u13Base(){const hud=$('hud'),app=$('app');const was=hud.hidden;if(was){app.classList.add('u13-meas');hud.hidden=false;}const out={};
+ try{for(const[k,sel]of U13_IT){const e=document.querySelector(sel);if(!e)continue;const t=e.style.transform;e.style.transform='none';const r=e.getBoundingClientRect();e.style.transform=t;if(r.width>0&&r.height>0)out[k]={x:r.left,y:r.top,w:r.width,h:r.height};}}
+ finally{if(was){hud.hidden=true;app.classList.remove('u13-meas');}}return out;}
+// 算出每個按鈕要放的位置（左手模式先鏡像，再加自訂位移，最後夾在安全區內）
+function u13Place(base,L,lh){const W=innerWidth,H=innerHeight,S=u13Safe(),m=6,out={};
+ for(const[k]of U13_IT){const b=base[k];if(!b)continue;const c=L[k];let cx=b.x+b.w/2,cy=b.y+b.h/2;if(lh)cx=W-cx;cx+=(lh?-1:1)*c.x*W;cy+=c.y*H;const w=b.w*c.s,h=b.h*c.s;
+  const cust=lh||!!c.x||!!c.y||c.s!==1;   // 沒動過的按鈕維持原本 CSS 的位置；動過（或左手鏡像）才夾進安全區
+  const fit=(v,lo,hi)=>lo>hi?(lo+hi)/2:clamp(v,lo,hi);if(cust){cx=fit(cx,S.l+m+w/2,S.r-m-w/2);cy=fit(cy,S.t+m+h/2,S.b-m-h/2);}
+  out[k]={cx,cy,w,h,s:c.s,cust,tx:cx-(b.x+b.w/2),ty:cy-(b.y+b.h/2)};}return out;}
+function u13HudApply(){try{if(!$('app').classList.contains('touch-mode'))return;const o=u13Ori(),L=u13Lay(o),lh=settings.hudLH==='on';u13PedalOrder();
+ const els=U13_IT.map(([k,sel])=>[k,document.querySelector(sel)]);if(!lh&&u13IsDef(L)){for(const[,e]of els)if(e&&e.style.transform){e.style.transform='';e.style.transformOrigin='';}return;}
+ const P=u13Place(u13Base(),L,lh);for(const[k,e]of els){if(!e||!P[k])continue;const p=P[k];if(!p.cust){if(e.style.transform){e.style.transform='';e.style.transformOrigin='';}continue;}e.style.transformOrigin='50% 50%';e.style.transform='translate('+p.tx.toFixed(1)+'px,'+p.ty.toFixed(1)+'px)'+(p.s!==1?' scale('+p.s.toFixed(3)+')':'');}}catch(e){__elog(e,'u13 hud');}}
+function u13PedalOrder(){const pp=document.querySelector('#touch .pedalpad');if(pp)pp.classList.toggle('gm-swap',(settings.pedalSwap==='on')!==(settings.hudLH==='on'));}
+{const _ps=gamePedalSwap;gamePedalSwap=function(){const r=_ps.apply(this,arguments);try{u13PedalOrder();}catch(e){}return r;};}
+{let T=0;const re=()=>{clearTimeout(T);T=setTimeout(()=>{u13HudApply();if(U13.ed&&!$('u13Ed').hidden)u13EdDraw(true);},120);};addEventListener('resize',re);addEventListener('orientationchange',re);}
+{const _rs=resume;resume=function(){const r=_rs.apply(this,arguments);try{u13HudApply();}catch(e){}return r;};}
+setTimeout(()=>{try{u13PedalOrder();}catch(e){}},0);
+const U13_WSVG='<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" fill="none" stroke="#eef3f7" stroke-width="7"/><circle cx="50" cy="50" r="9" fill="#eef3f7"/><path d="M8 50h33M59 50h33M50 59v33" stroke="#eef3f7" stroke-width="7"/><rect x="46" y="4" width="8" height="10" fill="#ffd100"/></svg>';
+function u13PreName(){const lh=settings.hudLH==='on';const L=u13Lay(u13Ori());return[lh?i18nT('左手'):null,i18nT(u13IsDef(L)?'標準':'自訂'),'×'+(+settings.steerSens||1).toFixed(2)].filter(Boolean).join(I18N.on?' · ':'・');}
+function u13RowSync(){const r=$('u13HudRow');if(!r)return;r.querySelector('em').textContent=i18nT('目前：{0}',{0:u13PreName()});
+ const lh=settings.hudLH==='on';const sv=r.querySelector('svg');sv.innerHTML=lh?'<rect x="8" y="12" width="9" height="26" rx="2" fill="rgba(111,214,160,.55)"/><rect x="19" y="12" width="9" height="26" rx="2" fill="rgba(255,91,79,.55)"/><circle cx="76" cy="29" r="12" fill="none" stroke="#eef3f7" stroke-width="2.5"/>'
+  :'<circle cx="20" cy="29" r="12" fill="none" stroke="#eef3f7" stroke-width="2.5"/><rect x="68" y="12" width="9" height="26" rx="2" fill="rgba(255,91,79,.55)"/><rect x="79" y="12" width="9" height="26" rx="2" fill="rgba(111,214,160,.55)"/>';}
+// 設定 → 操作：入口
+{const _e=gameSettingsEl;gameSettingsEl=function(){const el=_e.apply(this,arguments);try{const s=el&&el.querySelector('#gmSec_ctrl');if(s&&!$('u13HudRow')){
+  const b=gameEl('button','u13-hrow','<svg viewBox="0 0 96 46" aria-hidden="true"></svg><span><b>駕駛畫面配置</b><small>按鈕大小、位置、左手模式、方向盤靈敏度</small><em></em></span><i aria-hidden="true">›</i>',null);b.type='button';b.id='u13HudRow';
+  const d=$('diffRow');if(d)d.after(b);else{const h=s.querySelector('h2');if(h)h.after(b);else s.appendChild(b);}b.addEventListener('click',()=>u13EdOpen());b.hidden=!$('app').classList.contains('touch-mode');}
+  u13RowSync();}catch(e){__elog(e,'u13 row');}return el;};}
+{const _so=gameSettingsOpen;gameSettingsOpen=function(){const r=_so.apply(this,arguments);try{u13RowSync();}catch(e){}return r;};}
+// 編輯畫面
+function u13EdOpen(){try{if(!$('app').classList.contains('touch-mode'))return false;const o=u13Ori();
+ U13.ed={o,L:u13Lay(o),lh:settings.hudLH==='on',sens:+settings.steerSens||1,sel:'wh',min:false,back:[]};
+ let el=$('u13Ed');if(!el){el=gameEl('div','',null,$('app'));el.id='u13Ed';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','駕駛畫面配置');
+  el.addEventListener('keydown',u13EdKey);}
+ for(const id of['gmSettings','menu','brief','result','pause']){const e=$(id);if(e&&!e.hidden){U13.ed.back.push(id);e.hidden=true;}}
+ el.hidden=false;u13EdDraw(true);setTimeout(()=>{const b=el.querySelector('.u13-it.sel');if(b)b.focus({preventScroll:true});},30);return true;}catch(e){__elog(e,'u13 ed open');return false;}}
+function u13EdClose(save){const E=U13.ed,el=$('u13Ed');if(!E||!el)return;if(save){const h=settings.hud13&&gIsObj(settings.hud13)?settings.hud13:{};settings.hud13={l:u13LayOf(h.l),p:u13LayOf(h.p)};settings.hud13[E.o]=u13LayOf(E.L);
+  settings.hudLH=E.lh?'on':'off';settings.steerSens=+E.sens.toFixed(2);persist();try{const r=document.querySelector('#gmSettings [data-gkey="steerSens"]');if(r&&r._sync)r._sync();}catch(e){}}
+ el.hidden=true;for(const id of E.back){const e=$(id);if(e)e.hidden=false;}U13.ed=null;u13HudApply();u13RowSync();setTimeout(()=>{const b=$('u13HudRow');if(b&&!b.hidden)b.focus({preventScroll:true});},30);}
+function u13EdKey(e){const E=U13.ed;if(!E)return;if(e.key==='Escape'){e.preventDefault();e.stopPropagation();u13EdClose(false);return;}
+ const it=e.target&&e.target.closest&&e.target.closest('.u13-it');if(!it)return;const k=it.dataset.k,c=E.L[k];const st=e.shiftKey?0.05:0.015,d=(E.lh?-1:1);
+ if(e.key==='ArrowLeft')c.x=clamp(c.x-st*d,-0.6,0.6);else if(e.key==='ArrowRight')c.x=clamp(c.x+st*d,-0.6,0.6);else if(e.key==='ArrowUp')c.y=clamp(c.y-st,-0.6,0.6);else if(e.key==='ArrowDown')c.y=clamp(c.y+st,-0.6,0.6);
+ else if(e.key==='+'||e.key==='=')c.s=clamp(+(c.s+0.05).toFixed(2),0.7,1.5);else if(e.key==='-')c.s=clamp(+(c.s-0.05).toFixed(2),0.7,1.5);else return;e.preventDefault();E.sel=k;u13EdDraw(false,k);}
+// 位置換成真正會放的位置（夾過安全區）再存回位移，畫面和存的一致
+function u13EdNorm(P,base){const E=U13.ed,W=innerWidth,H=innerHeight;for(const[k]of U13_IT){const p=P[k],b=base[k];if(!p||!b||!p.cust)continue;let cx=b.x+b.w/2;if(E.lh)cx=W-cx;E.L[k].x=+(((p.cx-cx)*(E.lh?-1:1))/W).toFixed(4);E.L[k].y=+((p.cy-(b.y+b.h/2))/H).toFixed(4);}}
+function u13EdDraw(full,focusK){const E=U13.ed,el=$('u13Ed');if(!E||!el)return;const o=u13Ori();if(o!==E.o){E.o=o;E.L=u13Lay(o);}
+ const base=u13Base();E.base=base;const P=u13Place(base,E.L,E.lh);u13EdNorm(P,base);const D=u13Place(base,u13LayOf({}),E.lh);const land=o==='l';
+ if(full){el.innerHTML='';
+  const tl=gameEl('div','u13-tb',null,el);tl.style.cssText='left:calc(var(--sal,0px) + 10px);top:calc(var(--sat,0px) + 8px)';const cx=gameEl('button','btn','取消',tl);cx.type='button';cx.id='u13EdX';cx.addEventListener('click',()=>u13EdClose(false));
+  const tr=gameEl('div','u13-tb',null,el);tr.style.cssText='right:calc(var(--sar,0px) + 10px);top:calc(var(--sat,0px) + 8px)';const rs=gameEl('button','btn','恢復預設',tr);rs.type='button';rs.id='u13EdReset';
+  rs.addEventListener('click',()=>{E.L=u13LayOf({});E.lh=false;E.sens=1;u13EdDraw(true);try{gameSfx('tap');}catch(e){}});
+  const ok=gameEl('button','btn primary','完成',tr);ok.type='button';ok.id='u13EdOK';ok.addEventListener('click',()=>u13EdClose(true));
+  const hint=gameEl('div','u13-hint','拖曳按鈕移動・拉黃色角改大小',el);hint.style.top=land?'calc(var(--sat,0px) + 60px)':'calc(var(--sat,0px) + 116px)';
+  gameEl('div','u13-lay',null,el);
+  const pn=gameEl('div','u13-pn',null,el);pn.id='u13Pn';pn.style.cssText=land?'left:50%;transform:translateX(-50%);top:calc(var(--sat,0px) + 96px);width:min(340px,46vw)':'left:calc(var(--sal,0px) + 14px);right:calc(var(--sar,0px) + 14px);top:calc(var(--sat,0px) + 160px)';
+  pn.innerHTML='<div class="u13-ph"><b>駕駛畫面配置</b><button type="button" class="u13-min" aria-expanded="true">收起面板 ▾</button></div>'+
+   '<div class="u13-pr"><span class="l u13-seln"></span><div class="u13-stp"><button type="button" class="u13-sm" aria-label="縮小">−</button><output class="u13-sz"></output><button type="button" class="u13-bg" aria-label="放大">＋</button></div></div>'+
+   '<div class="u13-pr"><span class="l">快速套用</span><div class="seg u13-pre" role="group" aria-label="快速套用"><button type="button" data-p="std">標準</button><button type="button" data-p="big">大按鈕</button><button type="button" data-p="near">拇指近</button></div></div>'+
+   '<div class="u13-pr"><span class="l" id="u13LhL">左手模式</span><p class="u13-note">方向盤移到右邊、踏板到左邊（跟日本右駕無關）</p><button type="button" class="u13-sw" id="u13Lh" role="switch" aria-labelledby="u13LhL"></button></div>'+
+   '<div class="u13-pr"><label for="u13Sens">方向盤靈敏度</label><input type="range" id="u13Sens" min="0.6" max="1.6" step="0.05"><output class="u13-sv"></output></div>'+
+   '<div class="u13-dia"><svg width="86" height="54" viewBox="0 0 86 54" aria-hidden="true"><rect x="37" y="38" width="12" height="16" rx="3" fill="#ff5b4f"/><path d="M43 38 Q44 18 70 8" stroke="rgba(255,255,255,.55)" stroke-width="2.5" fill="none" stroke-dasharray="4 4"/><path class="u13-arc" stroke="#ffd100" stroke-width="3.5" fill="none"/></svg><p class="u13-note">方向盤轉一樣多，黃線是現在會轉的幅度，灰線是預設。</p></div>';
+  pn.querySelector('.u13-min').addEventListener('click',e=>{E.min=!E.min;pn.classList.toggle('min',E.min);e.currentTarget.textContent=E.min?'展開面板 ▴':'收起面板 ▾';e.currentTarget.setAttribute('aria-expanded',String(!E.min));});
+  const sz=d=>{const c=E.L[E.sel];c.s=clamp(+(c.s+d).toFixed(2),0.7,1.5);u13EdDraw(false,E.sel);};pn.querySelector('.u13-sm').addEventListener('click',()=>sz(-0.05));pn.querySelector('.u13-bg').addEventListener('click',()=>sz(0.05));
+  pn.querySelector('.u13-pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;E.L=u13LayOf(U13_PRE[b.dataset.p]);E.pre=b.dataset.p;u13EdDraw(false);try{gameSfx('tap');}catch(_){}});
+  pn.querySelector('#u13Lh').addEventListener('click',()=>{E.lh=!E.lh;u13EdDraw(false);try{gameSfx('tap');}catch(_){}});
+  const rg=pn.querySelector('#u13Sens');rg.addEventListener('input',()=>{E.sens=u13N(rg.value,0.6,1.6,1);u13EdPanel();});}
+ // 預設位置虛線＋可拖曳的按鈕
+ const lay=el.querySelector('.u13-lay');lay.innerHTML='';
+ for(const[k,,name]of U13_IT){const p=P[k],d=D[k];if(!p)continue;
+  if(d){const g=gameEl('div','u13-ghost '+k,null,lay);Object.assign(g.style,{left:(d.cx-d.w/2)+'px',top:(d.cy-d.h/2)+'px',width:d.w+'px',height:d.h+'px'});}
+  const b=gameEl('button','u13-it '+k+(E.sel===k?' sel':''),null,lay);b.type='button';b.dataset.k=k;b.setAttribute('aria-label',i18nT('{0}：用方向鍵移動，加減號改大小（{1}%）',{0:i18nT(name),1:Math.round(p.s*100)}));
+  Object.assign(b.style,{left:(p.cx-p.w/2)+'px',top:(p.cy-p.h/2)+'px',width:p.w+'px',height:p.h+'px'});
+  if(k==='wh')b.innerHTML=U13_WSVG;else if(k==='pd'){const sw=(settings.pedalSwap==='on')!==E.lh;b.innerHTML=sw?'<span class="g">油門 ↑</span><span class="b">煞車</span>':'<span class="b">煞車</span><span class="g">油門 ↑</span>';}
+  else b.innerHTML='<span>R</span><span class="on">D</span><span>B</span>';
+  u13EdDrag(b,k);
+  if(E.sel===k){const tg=gameEl('div','u13-tag',null,lay);tg.textContent=i18nT(name)+' '+Math.round(p.s*100)+'%';Object.assign(tg.style,{left:p.cx+'px',top:(p.cy-p.h/2-12)+'px'});
+   for(const[sx,sy]of[[-1,-1],[1,-1],[-1,1],[1,1]]){const h=gameEl('button','u13-hd',null,lay);h.type='button';h.tabIndex=-1;h.setAttribute('aria-hidden','true');Object.assign(h.style,{left:(p.cx+sx*(p.w/2+6)-14)+'px',top:(p.cy+sy*(p.h/2+6)-14)+'px'});u13EdResize(h,k,sx,sy);}}}
+ u13EdPanel();if(focusK){const f=lay.querySelector('.u13-it[data-k="'+focusK+'"]');if(f)f.focus({preventScroll:true});}}
+function u13EdPanel(){const E=U13.ed,pn=$('u13Pn');if(!E||!pn)return;const nm=(U13_IT.find(x=>x[0]===E.sel)||[])[2]||'';pn.querySelector('.u13-seln').textContent=i18nT('所選：{0}',{0:i18nT(nm)});pn.querySelector('.u13-sz').textContent=Math.round(E.L[E.sel].s*100)+'%';
+ pn.querySelectorAll('.u13-pre button').forEach(b=>{const T=u13LayOf(U13_PRE[b.dataset.p]);b.setAttribute('aria-pressed',String(U13_IT.every(([k])=>Math.abs(T[k].x-E.L[k].x)<0.002&&Math.abs(T[k].y-E.L[k].y)<0.002&&Math.abs(T[k].s-E.L[k].s)<0.002)));});
+ pn.querySelector('#u13Lh').setAttribute('aria-checked',String(E.lh));const rg=pn.querySelector('#u13Sens');if(+rg.value!==E.sens)rg.value=E.sens;pn.querySelector('.u13-sv').textContent='×'+E.sens.toFixed(2);
+ const k=(E.sens-0.6)/1.0;pn.querySelector('.u13-arc').setAttribute('d','M43 38 Q'+(44+4*k).toFixed(1)+' '+(26-10*k).toFixed(1)+' '+(62+20*k).toFixed(1)+' '+(16-6*k+8*(1-k)).toFixed(1));}
+function u13EdDrag(b,k){let id=null,x0=0,y0=0,c0=null,moved=false;
+ b.addEventListener('pointerdown',e=>{const E=U13.ed;if(!E||id!==null)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;c0=Object.assign({},E.L[k]);moved=false;try{b.setPointerCapture(id);}catch(_){}
+  if(E.sel!==k){E.sel=k;const lay=$('u13Ed').querySelector('.u13-lay');lay.querySelectorAll('.u13-it').forEach(x=>x.classList.toggle('sel',x===b));lay.querySelectorAll('.u13-tag,.u13-hd').forEach(x=>x.remove());u13EdPanel();}e.preventDefault();});   // 不重畫（重畫會換掉正在拖的元素）
+ b.addEventListener('pointermove',e=>{const E=U13.ed;if(!E||e.pointerId!==id)return;const dx=e.clientX-x0,dy=e.clientY-y0;if(!moved&&Math.hypot(dx,dy)<3)return;moved=true;
+  E.L[k].x=clamp(c0.x+(E.lh?-1:1)*dx/innerWidth,-0.6,0.6);E.L[k].y=clamp(c0.y+dy/innerHeight,-0.6,0.6);const it=$('u13Ed').querySelector('.u13-it[data-k="'+k+'"]');
+  const P=u13Place(E.base,E.L,E.lh)[k];if(it&&P)Object.assign(it.style,{left:(P.cx-P.w/2)+'px',top:(P.cy-P.h/2)+'px'});});
+ const up=e=>{if(e.pointerId!==id)return;id=null;u13EdDraw(false,k);};b.addEventListener('pointerup',up);b.addEventListener('pointercancel',up);}
+function u13EdResize(h,k,sx,sy){let id=null,x0=0,y0=0,s0=1;
+ h.addEventListener('pointerdown',e=>{const E=U13.ed;if(!E)return;id=e.pointerId;x0=e.clientX;y0=e.clientY;s0=E.L[k].s;try{h.setPointerCapture(id);}catch(_){}e.preventDefault();e.stopPropagation();});
+ h.addEventListener('pointermove',e=>{const E=U13.ed;if(!E||e.pointerId!==id)return;const b=E.base[k];if(!b)return;const d=((e.clientX-x0)*sx+(e.clientY-y0)*sy)/2;E.L[k].s=clamp(+(s0+d*2/Math.max(b.w,b.h)).toFixed(2),0.7,1.5);u13EdPanel();
+  const it=$('u13Ed').querySelector('.u13-it[data-k="'+k+'"]');const P=u13Place(E.base,E.L,E.lh)[k];if(it&&P)Object.assign(it.style,{left:(P.cx-P.w/2)+'px',top:(P.cy-P.h/2)+'px',width:P.w+'px',height:P.h+'px'});});
+ const up=e=>{if(e.pointerId!==id)return;id=null;u13EdDraw(false,k);};h.addEventListener('pointerup',up);h.addEventListener('pointercancel',up);}
+
+/* ================= C 關卡地圖 ================= */
+// 簡化日本地圖：手寫的少量經緯度頂點（不是地圖圖資），平滑後畫成 SVG；沖繩另框
+const U13_ISL={hok:[[141.94,45.52],[142.6,45.0],[143.3,44.4],[144.3,44.05],[145.0,44.1],[145.35,44.35],[145.05,43.75],[145.35,43.55],[145.82,43.38],[145.2,43.18],[144.3,42.98],[143.6,42.6],[143.25,41.92],[142.4,42.25],[141.6,42.6],[140.97,42.32],[140.6,42.5],[140.4,42.25],[140.73,41.77],[140.05,41.42],[139.85,41.9],[140.0,42.3],[140.2,42.8],[140.4,43.35],[141.0,43.2],[141.3,43.25],[141.65,43.9],[141.65,44.4],[141.8,44.9]],
+ hon:[[140.9,41.53],[141.45,41.42],[141.4,40.9],[141.5,40.55],[141.95,39.9],[142.05,39.55],[141.6,38.9],[141.5,38.35],[141.0,38.25],[140.95,37.5],[140.8,36.8],[140.6,36.3],[140.85,35.75],[140.4,35.25],[139.9,34.92],[139.95,35.45],[139.8,35.62],[139.65,35.3],[139.15,35.25],[138.85,34.62],[138.75,35.08],[138.5,35.0],[138.2,34.6],[137.4,34.65],[137.0,34.58],[136.85,35.0],[136.6,34.62],[136.85,34.3],[136.3,34.12],[135.75,33.45],[135.1,33.9],[135.15,34.3],[135.45,34.65],[135.0,34.66],[134.2,34.65],[133.4,34.45],[132.5,34.3],[131.85,33.95],[130.9,33.95],[131.0,34.35],[131.6,34.68],[132.5,35.4],[133.3,35.55],[134.2,35.55],[135.2,35.75],[135.6,35.5],[136.05,35.68],[136.0,36.0],[136.7,36.8],[136.75,37.1],[137.3,37.52],[137.0,36.85],[137.6,36.95],[138.25,37.15],[139.0,37.9],[139.5,38.5],[139.85,39.0],[140.0,39.6],[139.7,39.95],[140.05,40.6],[139.9,40.62],[140.3,41.2],[140.65,41.18],[140.7,40.85],[141.15,40.9],[141.2,41.25]],
+ shi:[[134.6,34.25],[134.05,34.35],[133.5,34.3],[133.0,34.1],[132.75,33.85],[132.0,33.35],[132.6,33.0],[133.0,32.72],[133.3,33.35],[133.55,33.5],[133.9,33.4],[134.17,33.25],[134.7,33.8]],
+ kyu:[[130.95,33.9],[130.4,33.62],[130.0,33.45],[129.7,33.3],[129.6,33.05],[129.85,32.75],[130.2,32.62],[130.25,32.1],[130.15,31.4],[130.4,31.25],[130.66,31.0],[130.75,31.45],[131.1,31.35],[131.45,31.6],[131.4,31.95],[131.7,32.6],[131.95,32.9],[132.0,33.2],[131.7,33.25],[131.5,33.3],[131.75,33.65],[131.0,33.75]],
+ oki:[[127.65,26.2],[127.75,26.45],[127.88,26.62],[127.85,26.7],[127.95,26.72],[128.27,26.87],[128.3,26.65],[127.95,26.4],[127.85,26.15],[127.7,26.08]]};
+function u13Proj(box,W,H,pad){const K=Math.cos(36*Math.PI/180),[l0,l1,b0,b1]=box,sw=(l1-l0)*K,sh=b1-b0,s=Math.min((W-2*pad)/sw,(H-2*pad)/sh),ox=(W-sw*s)/2,oy=(H-sh*s)/2;return([lon,lat])=>[ox+(lon-l0)*K*s,oy+(b1-lat)*s];}
+function u13Path(pts){const n=pts.length;let d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);for(let i=0;i<n;i++){const p0=pts[(i-1+n)%n],p1=pts[i],p2=pts[(i+1)%n],p3=pts[(i+2)%n],t=0.18;
+ d+='C'+(p1[0]+(p2[0]-p0[0])*t).toFixed(1)+' '+(p1[1]+(p2[1]-p0[1])*t).toFixed(1)+' '+(p2[0]-(p3[0]-p1[0])*t).toFixed(1)+' '+(p2[1]-(p3[1]-p1[1])*t).toFixed(1)+' '+p2[0].toFixed(1)+' '+p2[1].toFixed(1);}return d+'Z';}
+// 地區：pin＝圖釘位置、at＝真正的地點（不一樣時畫引線）；關卡依說明裡的實際地點分
+const U13_REG=[
+ {k:'hok',n:'北海道',ssn:'冬',pin:[142.6,43.4],keys:['sapporo','biei','start','abs','down','cross','under','over','bridge','white','citysnow','pad','free','endless']},
+ {k:'nag',n:'輕井澤・碓氷',ssn:'冬',pin:[139.1,37.05],at:[138.6,36.35],dir:'dr',keys:['karuizawa','mtnsnow']},
+ {k:'tyo',n:'東京・出發前',ssn:'',pin:[141.55,34.7],at:[139.75,35.68],dir:'',keys:['warm','rules','hwy','city','park','rain','judge3','judge2','judge']},
+ {k:'gifu',n:'白川鄉',ssn:'冬',pin:[136.25,36.95],at:[136.9,36.26],dir:'dl',keys:['gifu']},
+ {k:'kyu',n:'由布院・別府',ssn:'秋',pin:[131.8,33.0],at:[131.4,33.27],dir:'',keys:['kyushu']},
+ {k:'oki',n:'本部・美麗海',ssn:'夏',pin:[127.88,26.65],inset:1,dir:'',keys:['okinawa']}];
+const U13_ROUTE=[['sapporo',[[141.65,42.78],[141.35,43.06]]],['biei',[[142.37,43.77],[142.47,43.55],[142.38,43.34]]],['karuizawa',[[140.39,35.77],[139.6,36.1],[138.6,36.35]],'成田'],['gifu',[[136.9,35.18],[136.85,35.8],[136.9,36.26]],'名古屋'],['kyushu',[[130.4,33.6],[130.9,33.4],[131.37,33.26],[131.5,33.28]]]];
+const U13_SEGN={basic:'基礎',snow:'雪地必練',trip:'路線',quiz:'題庫',snowadv:'雪地進階'};
+function u13RegKeys(r){const known=new Set(LEVELS.map(l=>l.key));known.add('warm');let ks=r.keys.filter(k=>known.has(k));
+ // 新加的關卡沒列到：雪地類放北海道、基礎／題庫放東京
+ const all=new Set([].concat(...U13_REG.map(x=>x.keys)));for(const l of LEVELS){if(all.has(l.key))continue;const g=gameGroupOf(l);if((r.k==='tyo'&&(g==='basic'||g==='quiz'))||(r.k==='hok'&&g!=='basic'&&g!=='quiz'))ks.push(l.key);}return ks;}
+function u13Done(k){try{return gameIsDone(k);}catch(e){return k==='warm'?tutDone():!!best[k];}}
+function u13Grade(k){const g=k==='warm'?(tutDone()?'—':''):best[k];return typeof g==='string'?g:'';}
+function u13Stat(ks,nk){const d=ks.filter(u13Done).length,a=ks.filter(k=>u13Grade(k)==='A').length;return{n:ks.length,d,a,next:!!nk&&ks.includes(nk)};}
+function u13NextKey(){try{const n=g19Next();if(!n)return null;return n.warm?'warm':n.lv&&n.lv.key;}catch(e){return null;}}
+function u13SegOf(k){if(k==='warm')return'basic';for(const g of document.querySelectorAll('#levels .gm-lvgrp[data-g]')){for(const t of g.querySelectorAll('.lv .t')){const lv=LEVELS.find(l=>l.name===gameTxt(t));if(lv&&lv.key===k)return g.dataset.g;}}const l=LEVELS.find(x=>x.key===k);return l?gameGroupOf(l):'basic';}
+function u13Open(k){if(k==='warm'){const w=document.querySelector('#levels .gm-warm');if(w)w.click();return;}const i=LEVELS.findIndex(l=>l.key===k);if(i>=0)openBrief(i);}
+function u13View(){let v=settings.lvview;if(v!=='map'&&v!=='list'){try{v=localStorage.getItem('snowdojo.lvview')||'map';}catch(e){v='map';}}return v==='list'?'list':'map';}
+function u13SetView(v,user){if(user){settings.lvview=v;persist();try{localStorage.setItem('snowdojo.lvview',v);}catch(e){}}const p=$('gmPane_levels');if(!p)return;p.classList.toggle('u13-mapmode',v==='map');
+ p.querySelectorAll('.u13-vt button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));if(v==='map')u13Map();}
+function u13Map(){try{const pane=$('gmPane_levels');if(!pane)return;let vt=pane.querySelector('.u13-vt');const hd=pane.querySelector('.u26-phead');
+ if(!vt){vt=gameEl('div','u13-vt',null,null);vt.setAttribute('role','group');vt.setAttribute('aria-label','顯示方式');for(const[v,t]of[['map','地圖'],['list','列表']]){const b=gameEl('button','',t,vt);b.type='button';b.dataset.v=v;b.addEventListener('click',()=>{u13SetView(v,true);try{gameSfx('tap');}catch(e){}});}
+  if(hd)hd.after(vt);else pane.insertBefore(vt,pane.firstChild);}
+ let box=$('u13Map');if(!box){box=gameEl('section','',null,null);box.id='u13Map';box.setAttribute('aria-label','關卡地圖');vt.after(box);}
+ const v=u13View();pane.classList.toggle('u13-mapmode',v==='map');vt.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));if(v!=='map')return;
+ const nk=u13NextKey();const W=360,H=400;const P=u13Proj([129.4,146.0,31.0,45.6],W,H,6);const INS={x:150,y:332,w:96,h:52};const PI=u13Proj([127.55,128.45,25.95,26.95],INS.w,INS.h,8);
+ const land=(n,pr,f)=>'<path d="'+u13Path(U13_ISL[n].map(pr))+'" fill="'+f+'" stroke="#6f8aa0" stroke-width="1.4" stroke-linejoin="round"/>';
+ let svg='<svg viewBox="0 0 '+W+' '+H+'" aria-hidden="true" focusable="false"><defs><linearGradient id="u13Snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a556c"/><stop offset="1" stop-color="#2b4255"/></linearGradient></defs>'+land('hon',P,'#22384a')+land('shi',P,'#22384a')+land('kyu',P,'#22384a')+land('hok',P,'url(#u13Snow)');
+ for(const[k,pts,s0]of U13_ROUTE){if(!LEVELS.some(l=>l.key===k))continue;const q=pts.map(P),on=u13Done(k);svg+='<path d="M'+q.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')+'" fill="none" stroke="'+(on?'#ffd100':'rgba(220,235,245,.55)')+'" stroke-width="'+(on?3.5:2.2)+'" stroke-linecap="round"'+(on?'':' stroke-dasharray="5 5"')+'/><circle cx="'+q[0][0].toFixed(1)+'" cy="'+q[0][1].toFixed(1)+'" r="4" fill="'+(on?'#ffd100':'#c3d0db')+'"/>';
+  if(s0)svg+='<text x="'+q[0][0].toFixed(1)+'" y="'+(q[0][1]+17).toFixed(1)+'" font-size="11.5" font-weight="800" fill="#dfe7ee" text-anchor="middle" stroke="#0b131b" stroke-width="3" paint-order="stroke">'+i18nT(s0)+'</text>';}
+ for(const r of U13_REG)if(r.at&&!r.inset){const a=P(r.at),b=P(r.pin);svg+='<line x1="'+a[0].toFixed(1)+'" y1="'+a[1].toFixed(1)+'" x2="'+b[0].toFixed(1)+'" y2="'+b[1].toFixed(1)+'" stroke="rgba(220,235,245,.5)" stroke-width="1.5"/><circle cx="'+a[0].toFixed(1)+'" cy="'+a[1].toFixed(1)+'" r="3.5" fill="#dfe7ee"/>';}
+ svg+='<g transform="translate('+INS.x+','+INS.y+')"><rect width="'+INS.w+'" height="'+INS.h+'" rx="10" fill="rgba(11,19,27,.6)" stroke="rgba(190,215,235,.35)" stroke-dasharray="4 4"/>'+land('oki',PI,'#24404a');
+ {const on=u13Done('okinawa');const q=[[127.68,26.2],[127.8,26.5],[127.88,26.65]].map(PI);svg+='<path d="M'+q.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')+'" fill="none" stroke="'+(on?'#ffd100':'rgba(220,235,245,.55)')+'" stroke-width="2.2"'+(on?'':' stroke-dasharray="5 5"')+'/><circle cx="'+q[0][0].toFixed(1)+'" cy="'+q[0][1].toFixed(1)+'" r="3.5" fill="#c3d0db"/>';}
+ svg+='</g></svg>';
+ box.innerHTML='<div class="u13-lg" aria-hidden="true"><span><i style="background:#13202c;border:2px solid #6f8396"></i>還沒開</span><span><i style="background:#2a2610;border:2px solid #ffd100"></i>開過</span><span><i style="background:#6fd6a0"></i>A</span></div><div class="u13-wrap"><div class="u13-stage">'+svg+'</div></div>';
+ const stage=box.querySelector('.u13-stage'),wrap=box.querySelector('.u13-wrap');
+ for(const r of U13_REG){const ks=u13RegKeys(r);if(!ks.length)continue;const s=u13Stat(ks,nk);let x,y;if(r.inset){const q=PI(r.pin);x=INS.x+q[0];y=INS.y+q[1];}else[x,y]=P(r.pin);
+  const b=gameEl('button','u13-pin '+(s.next?'next ':s.d?'lit ':'')+(r.dir||'')+(U13.mapSel===r.k?' on':''),null,stage);b.type='button';b.dataset.r=r.k;b.style.left=(x/W*100).toFixed(2)+'%';b.style.top=(y/H*100).toFixed(2)+'%';
+  const c=gameEl('span','c',null,b);c.setAttribute('aria-hidden','true');c.textContent=s.next?'▶':s.n>1?s.d+'/'+s.n:s.d?'✓':'';if(s.a){const a=gameEl('span','a'+(s.a===s.n?' gold':''),null,c);a.textContent=s.n>1?'A×'+s.a:'A';}
+  const n=gameEl('span','n',null,b);n.setAttribute('aria-hidden','true');n.textContent=r.n;if(r.ssn)gameEl('small','',r.ssn,n);
+  b.setAttribute('aria-label',i18nT('{0}：{1} 關，開過 {2} 關，拿 A {3} 關',{0:i18nT(r.n),1:s.n,2:s.d,3:s.a})+(s.next?i18nT('，下一關在這裡'):''));b.setAttribute('aria-expanded',String(U13.mapSel===r.k));b.setAttribute('aria-controls','u13Sheet');
+  b.addEventListener('click',()=>{U13.mapSel=U13.mapSel===r.k?null:r.k;u13Map();const sh=$('u13Sheet');if(sh&&!sh.hidden){const f=sh.querySelector('.u13-lv');if(f)f.focus({preventScroll:true});const st=document.querySelector('#u13Map .u13-stage');if(st&&sh.getBoundingClientRect().top>=st.getBoundingClientRect().bottom-2)sh.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});}else{const p=document.querySelector('#u13Map .u13-pin[data-r="'+r.k+'"]');if(p)p.focus({preventScroll:true});}try{gameSfx('tap');}catch(e){}});}
+ // 下一關
+ if(nk){const lv=nk==='warm'?null:LEVELS.find(l=>l.key===nk);const reg=U13_REG.find(r=>u13RegKeys(r).includes(nk));const nb=gameEl('button','u13-next','<span class="pb" aria-hidden="true"></span><span><b></b><small></small></span>',wrap);nb.type='button';nb.id='u13Next';
+  nb.querySelector('b').textContent=i18nT('下一關：{0}',{0:i18nT(lv?lv.name:'暖身 30 秒')});nb.querySelector('small').textContent=[reg?i18nT(reg.n):'',lv&&lv.short?i18nT(lv.short):''].filter(Boolean).join(I18N.on?' · ':'・');nb.addEventListener('click',()=>u13Open(nk));}
+ // 地區清單
+ const sh=gameEl('div','u13-sheet',null,wrap);sh.id='u13Sheet';sh.setAttribute('role','region');sh.hidden=!U13.mapSel;
+ const r=U13_REG.find(x=>x.k===U13.mapSel);if(r){const ks=u13RegKeys(r),s=u13Stat(ks,nk);sh.setAttribute('aria-label',r.n);
+  const hh=gameEl('div','u13-sh','<h3></h3><small></small><button type="button" class="u26-cap" id="u13SheetX">關閉</button>',sh);hh.querySelector('h3').textContent=r.n;hh.querySelector('small').textContent=i18nT('{0} 關・開過 {1}・拿 A {2}',{0:s.n,1:s.d,2:s.a});
+  hh.querySelector('button').addEventListener('click',()=>{const k=U13.mapSel;U13.mapSel=null;u13Map();const p=document.querySelector('#u13Map .u13-pin[data-r="'+k+'"]');if(p)p.focus({preventScroll:true});});
+  sh.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();$('u13SheetX').click();}});
+  let last=null;for(const k of ks){const g=u13SegOf(k);if(g!==last){gameEl('div','u13-grp',null,sh).textContent=U13_SEGN[g]||'';last=g;}
+   const lv=k==='warm'?null:LEVELS.find(l=>l.key===k);const gr=u13Grade(k),nx=k===nk;const b=gameEl('button','u13-lv'+(nx?' nx':''),'<span class="u13-g" aria-hidden="true"></span><span><b></b><small></small></span>',sh);b.type='button';b.dataset.k=k;
+   const gg=b.querySelector('.u13-g');gg.className='u13-g '+(nx&&!gr?'nx':gr==='A'?'ga':gr==='B'?'gb':gr==='C'?'gc':gr?'gd':'');gg.textContent=nx&&!gr?'▶':gr==='—'?'✓':gr;
+   b.querySelector('b').textContent=lv?lv.name:'暖身 30 秒';b.querySelector('small').textContent=lv?(lv.short||''):'方向盤、油門、煞車怎麼用';
+   b.setAttribute('aria-label',i18nT(lv?lv.name:'暖身 30 秒')+(gr&&gr!=='—'?i18nT('，成績 {0}',{0:gr}):u13Done(k)?i18nT('，完成'):'')+(nx?i18nT('，下一關'):''));b.addEventListener('click',()=>u13Open(k));}}
+ }catch(e){__elog(e,'u13 map');}}
+{const _ul=u26Levels;u26Levels=function(){const r=_ul.apply(this,arguments);try{u13Map();}catch(e){}return r;};}
+{const _mt=gameMenuTab;gameMenuTab=function(k){const r=_mt.apply(this,arguments);try{if(k==='levels')u13Map();}catch(e){}return r;};}
+{const o={
+ '這次最重要的一個問題':'The one thing to fix this time','這次做得好':'What went well','從出事前 2 秒・慢動作播放':'Plays in slow motion from 2 s before',
+ '超出重播範圍（只保留最後 45 秒）':'Outside the replay (only the last 45 s are kept)','看那一刻的重播：{0}':'Replay that moment: {0}','看那一刻（重播）':'Replay that moment',
+ '看教練怎麼做':'See how the coach does it','做得好的地方：':'Done well: ','離滿分差什麼：':'To get full marks: ','已經是 A。可以換「真實」難度或換季節再挑戰。':'Already an A. Try Realistic difficulty or another season.',
+ '看整段重播':'Watch the whole replay','其他資訊':'More details','數據・路線回顧・教練講評・整段重播':'Stats, route review, coach notes, full replay','展開 ▾':'Show ▾','收起 ▴':'Hide ▴','下次：':'Next time: ',
+ '駕駛畫面配置':'Driving controls layout','按鈕大小、位置、左手模式、方向盤靈敏度':'Button size and position, left-hand mode, steering sensitivity','目前：{0}':'Current: {0}',
+ '標準':'Standard','自訂':'Custom','左手・':'Left-hand · ','拖曳按鈕移動・拉黃色角改大小':'Drag to move · drag the yellow corners to resize','恢復預設':'Reset to default','完成':'Done','取消':'Cancel',
+ '收起面板 ▾':'Hide panel ▾','展開面板 ▴':'Show panel ▴','所選：{0}':'Selected: {0}','快速套用':'Presets','大按鈕':'Big buttons','拇指近':'Near thumbs','左手模式':'Left-hand mode',
+ '方向盤移到右邊、踏板到左邊（跟日本右駕無關）':'Wheel on the right, pedals on the left (not related to right-hand drive in Japan)','方向盤靈敏度':'Steering sensitivity',
+ '方向盤轉一樣多，黃線是現在會轉的幅度，灰線是預設。':'For the same wheel turn, the yellow line is how much the car turns now; the grey line is the default.',
+ '縮小':'Smaller','放大':'Bigger','方向盤':'Steering wheel','踏板':'Pedals','檔位':'Gear','{0}：用方向鍵移動，加減號改大小（{1}%）':'{0}: arrow keys to move, plus/minus to resize ({1}%)',
+ '顯示方式':'View','地圖':'Map','列表':'List','關卡地圖':'Level map','還沒開':'Not played','開過':'Played',
+ '北海道':'Hokkaido','輕井澤・碓氷':'Karuizawa / Usui','東京・出發前':'Tokyo · Before you go','白川鄉':'Shirakawa-go','由布院・別府':'Yufuin / Beppu','本部・美麗海':'Motobu / Churaumi',
+ '冬':'Winter','秋':'Autumn','夏':'Summer','成田':'Narita','名古屋':'Nagoya',
+ '{0}：{1} 關，開過 {2} 關，拿 A {3} 關':'{0}: {1} levels, {2} played, {3} A','，下一關在這裡':', next level is here','{0} 關・開過 {1}・拿 A {2}':'{0} levels · {1} played · {2} A',
+ '下一關：{0}':'Next: {0}','暖身 30 秒':'30-second warm-up','方向盤、油門、煞車怎麼用':'How to use the wheel, accelerator and brake','，成績 {0}':', grade {0}','，完成':', done','，下一關':', next level',
+ '基礎':'Basics','雪地必練':'Snow essentials','路線':'Routes','題庫':'Quizzes','雪地進階':'Advanced snow','左手':'Left-hand'};
+ for(const k in o)if(!(k in I18N_EN))I18N_EN[k]=o[k];}   // 已經有的翻譯不蓋掉
+try{Object.assign(window.__dojo||{},{U13,u13CapReq,u13Result,u13Jump,u13HudApply,u13EdOpen,u13EdClose,u13Lay,u13Base,u13Place,u13Map,u13SetView,U13_REG,u13RegKeys});}catch(e){}
+/* ===== [1.3-UI] end ===== */
+
+
 
 })();
 </script>

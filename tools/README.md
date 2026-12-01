@@ -33,7 +33,7 @@ cd tools && npm install          # 只需要 playwright-core 1.47.0
 | `rev/` | 1.1 審查補的檢查：`bench.js`（自動畫質第一次效能測試在沒開過極高時也會完成並存檔，模擬真機機型上限）、`postfb.js`（極高 RT 建不起來時退回 FXAA → 無深度 → 關後處理，畫面不黑）、`mem.js [ultra|on|off]`（換關 10 次＋切畫質 20 次，renderer.info.memory／programs 不增加） |
 | `fin/` | 1.1 最終修正：`shots.js <tag> <off|on|ultra> <WxH> [場景]`（修正前後截圖，多了隧道 tun／tunck、岐阜車頭 gifufront／gifunear；`APP_HTML` 指到 main 也能拍；`POST=` 可在截圖後執行除錯程式）、`compose.py`（修正前後對照 → `work/fin/fix_compare*.png`）、`compose_overview.py`（10 組總對照，左 1.0.1 右 1.1 極高 → `work/fin/overview_*.png`）、`iap_prop.js <cur|A|B>`（購買頁改版提案：在 App 打包副本上加 CSS 拍中英直橫＋「還沒解鎖」狀態，檢查同意文字完整可見、字不變；不改 index.html）＋`iap_compose.py` |
 | `nav1/` | 1.2 車內導航（方案 A）：`shots.js <tag> <off|on|ultra> <WxH> <zh|en> <場景…|all>`（車內截圖；`TODS=day,night`、`CLOSE=1` 另存導航畫布原圖、`PERF=1` 量重畫成本、`CARS=kei,…` 換車）、`compose.py`（總覽 → `work/N1/nav_*.png`）、`slots.sh A B C …`（全部截圖＋回歸，分成每段 ≤15 分鐘的時段，各自拿鎖）、`dump.js`（傾印每關道路資料，做地名表用）。測試在 `suites/tnav.js`（轉彎同步、出口看板時機、出口點＝匝道、每關都建得起來、HUD 顯示規則、換關貼圖不增加；`TF=en_test.html` 另查英文沒有中日文） |
-| `mock13/` | 1.3 介面設計稿（不改 index.html）：`shots_now.js <p|l>`（改前截圖）、`shots_raw.js <p|l>`（沒有 HUD 的駕駛畫面、失誤重播畫面）、`result.html`／`hud.html`／`map.html`（靜態設計稿，`?plan=A|B&o=p|l&v=2`）、`japan.js`（手寫頂點的簡化日本地圖）、`render.js <清單.json> <資料夾>`（截設計稿）、`make_boards.py`＋`compose.py`（改前／改後對照圖） |
+| `mock13/` | 1.3 介面設計稿（不改 index.html）：`shots_now.js <p|l>`（改前截圖）、`shots_raw.js <p|l>`（沒有 HUD 的駕駛畫面、失誤重播畫面）、`result.html`／`hud.html`／`map.html`（靜態設計稿，`?plan=A|B&o=p|l&v=2`）、`japan.js`（手寫頂點的簡化日本地圖）、`render.js <清單.json> <資料夾>`（截設計稿）、`make_boards.py`＋`compose.py`（改前／改後對照圖）；實作後 `shots_impl.js <p|l>`（實際畫面）＋`make_impl.py`（設計稿對實作）。測試在 `suites/tui13.js`（[1.3-UI] 結果頁重點卡與跳轉、駕駛畫面配置保存／安全區／恢復預設／左手／靈敏度、關卡地圖點選進關／鍵盤／列表切換；`TF=en_test.html` 另查新介面沒有中文） |
 | `shots/cap25.js` | App Store 截圖原始畫面（`lib.js`、`runlv.js` 是它用的） |
 | `shots/compose24.py` | 原始畫面加背景、外框、標題，輸出 1320×2868 |
 
@@ -129,6 +129,11 @@ python3 tools/hq/compose.py                                         # compare_*.
 
 - `lib.js` 用 App 打包的副本（`app/www/__hq.html`），在遊戲 IIFE 裡掛 `window.__ev`（直接 eval 讀寫內部變數），只在截圖用。
 - 7 個鏡頭：a 追車、b 側面近看、c 雪天、d 車內、e 三車款、f 市區車流、g 雨天；a、e、f 有放大框。
+
+## 1.3 介面（[1.3-UI]）注意
+- 結果頁「其他資訊」預設收起（`#result.u13-fold`），數據、路線回顧、講評、看重播鈕都 `display:none`；要量這些元素的測試先點 `#u13More`（t23ui 已改）。
+- 關卡頁預設顯示地圖（`#gmPane_levels.u13-mapmode`，原本的列表藏起來）；`settings.lvview`（＝`list` 或點「列表」切回；也寫一份 `localStorage snowdojo.lvview`）。
+- 駕駛畫面配置存在 `settings.hud13`（`l`／`p` 各一套，位移是畫面寬高的比例）與 `settings.hudLH`；套用時用 transform，沒動過的按鈕不加。
 
 ## 1.2 合併（M12）注意
 - `tools/n5/section.js`＋`sync.py` 是 N5 開發時用的；合併後已把 section.js 同步成 index.html 現況，**不要再跑 sync.py**，直接改 index.html。
