@@ -148,6 +148,6 @@ python3 tools/hq/compose.py                                         # compare_*.
 ## 1.3 碰撞損壞（`tools/dmg/`、`suites/tdmg.js`，[1.3-DMG]）
 - `suites/tdmg.js`：用 App 打包（先 `python3 app/mkapp.py`），標準／高畫質／極高（`HQS=off,on,ultra`）各跑：貼護欄磨過的刮痕（標準＝車身頂點烤漆遮罩、高畫質以上＝貼花）與重來清除、側面擦撞停著的車留刮痕、
   追撞後對方車凹（自己的幾何複本、共用幾何的檢查碼不變、同款新車／其他車仍用共用幾何）、頭燈／尾燈破、晚上破燈的聚光燈與車流光暈點關掉、
-  重來後全部還原且那台車再出現時看得到（畫的位置＝道路位置）、車被回收（隱藏）後還原、美瑛紅燈前車撞凹→重來還原、碰撞前後 draw call 差 ≤3。
+  重來後全部還原且那台車再出現時看得到（畫的位置＝道路位置）、高畫質以上刮痕貼花 shader 在關卡開始時已預先編好（第一次刮痕不再編譯）、車被回收（隱藏）後還原、美瑛紅燈前車撞凹→重來還原、碰撞前後 draw call 差 ≤3。
 - `dmg/shots.js <before|after> [on|ultra|off]`：側面擦撞（scrape）、追撞前車（rear）、夜間車燈破（night）截圖；`APP_HTML` 指到 main 打包拍改前。`dmg/compose.py` 合成改前／改後直式對照圖。
 - `dmg/probe.js`、`dmg/dbg.js`：開發用盤點。

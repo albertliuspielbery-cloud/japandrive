@@ -24,8 +24,11 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    // 1 刮痕：貼著護欄磨（bridge），時速 40、法向 6 km/h
    start('bridge');let sB=null;for(let s=20;s<D.totalLen()-20;s+=2)if(D.wallAt(s,3.82)){sB=s;break;}
    place(sB+8,2.5,0.3,3);D.runFrame(1/60,{thr:0,brk:0,steer:0});const d0=c().d;D.runFrame(1/60,{thr:0,brk:0,steer:0});const sg=c().d>d0?1:-1;
-   start('bridge');place(sB+8,3.0,sg*Math.asin(6/40),40/3.6);let rail=false;run(1.6,{thr:.25,brk:0,steer:0},()=>{if(c().onWall&&c().wallKind==='rail')rail=true;return false;});
-   E('dmgPFlush')(true);const P=DMG.p;o.rail={rail,st:P?P.st.length:0,src:P?P.st.map(s=>s.src):[],pm:pmChanged(),dec:pDecal(),state:D.state()};
+   start('bridge');
+   // 高畫質以上：關卡開始後貼花 shader 已預先編好（第一次刮痕不再編譯）
+   const R0=E('renderer');let warm=null;if(o.lvl>=1){for(let i=0;i<3;i++)await raf();const mp=DMG.mat?R0.properties.get(DMG.mat):null;warm={n0:mp&&mp.programs?mp.programs.size:0,ms:DMG.warmMs,n:DMG.warmN};}
+   place(sB+8,3.0,sg*Math.asin(6/40),40/3.6);let rail=false;run(1.6,{thr:.25,brk:0,steer:0},()=>{if(c().onWall&&c().wallKind==='rail')rail=true;return false;});
+   E('dmgPFlush')(true);if(warm){for(let i=0;i<3;i++)await raf();const mp=R0.properties.get(DMG.mat);warm.n1=mp.programs?mp.programs.size:0;warm.reused=mp.programs?[...mp.programs.values()].includes(mp.currentProgram):false;}o.warm=warm;const P=DMG.p;o.rail={rail,st:P?P.st.length:0,src:P?P.st.map(s=>s.src):[],pm:pmChanged(),dec:pDecal(),state:D.state()};
    start('bridge');o.railReset={p:!!DMG.p,dec:pDecal(),pm:pmChanged(),bodyShared:!!(bodyOf(D.car()).userData.shared)};
    // 2 側面擦撞停著的車（free）：並排、側面重疊 4 cm，時速 15 往前擦過
    start('free');const T0=D.TR.cars[0];T0.s=306;T0.d=1.5;T0.v=0;T0.active=true;T0.obj.visible=true;T0.wait=0;hold.push(T0);
@@ -83,6 +86,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
   const t=HQ+' ';const sumAny=a=>a?a[0]+a[1]:0;
   console.log(t,'lvl',r.lvl);
   ok(t+'rail-scratch',r.rail.rail&&r.rail.st>0&&r.rail.src.includes('rail')&&(r.lvl>=1?r.rail.dec.n>0&&r.rail.dec.vis:r.rail.pm>0),r.rail);
+  ok(t+'shader-prewarmed',r.lvl<1||(r.warm&&r.warm.n0>=1&&r.warm.n1===r.warm.n0&&r.warm.reused),r.warm);
   ok(t+'rail-reset',!r.railReset.p&&r.railReset.dec.n===0&&r.railReset.pm===0&&r.railReset.bodyShared,r.railReset);
   ok(t+'swipe-scratch',r.swipe.st.includes('car')&&(r.lvl>=1?r.swipe.dec.n>0:r.swipe.pm>0),r.swipe);
   ok(t+'npc-dent',r.rear.hit&&r.rear.cloned&&r.rear.mv>.02&&r.rear.visible,r.rear);

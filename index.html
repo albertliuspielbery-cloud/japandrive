@@ -20465,7 +20465,17 @@ function dmgTick(dt){if(DMG.p&&DMG.p.dirty)dmgPFlush(false);
 // 各車燈系統在 visFrame（以及高畫質第一次開啟時才掛上的 visFrame 包裝）裡更新 → 破燈的光在 scene.onBeforeRender（three.js 真正繪製前）才關，順序不會被後掛的包裝蓋掉
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);DMG.fid++;if(DMG.lampN)try{dmgPSprites();const f=dmgHeadK();if(f<1&&typeof VIS3!=='undefined'&&VIS3.beam){if(f<=0)VIS3.beam.visible=false;else VIS3.beam.material.uniforms.k.value*=f;}}catch(e){}return r;};}
 {const prev=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cm,rt){if(prev)prev.apply(this,arguments);if(DMG.lampN&&cm===camera)try{dmgKill();}catch(e){if(!DMG.kErr){DMG.kErr=1;__elog(e,'dmg kill');}}};}
-try{Object.assign(window.__dojo||{},{DMG,dmgNpcHit,dmgFindNpc,dmgScr,dmgPFlush,dmgKill,dmgLampCount,dmgNpcResetAll});}catch(e){}
+/* ---- 預先編譯貼花 shader（第一次出現刮痕不頓）：高畫質以上在場景裡放一個看不見的小網格（不畫、不花效能），
+   renderer.compile 會連看不見的物件一起編譯 → 選單／簡報的 visPrewarm 就會順便編好；換畫質、直接開始關卡（沒經過簡報）時，下一幀自己編一次 ---- */
+function dmgWarmMesh(){if(DMG.wm)return DMG.wm;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute([0,0,0,.01,0,0,0,.01,0],3));g.setAttribute('normal',new THREE.Float32BufferAttribute([0,0,1,0,0,1,0,0,1],3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,0,1],2));g.setAttribute('fa',new THREE.Float32BufferAttribute([1,1,1],1));const m=new THREE.Mesh(g,dmgMat());m.visible=false;m.frustumCulled=false;m.userData.dmg=1;m.name='dmgWarm';return DMG.wm=m;}
+function dmgWarmEnsure(){const on=dmgHq()>=1;if(on){const m=dmgWarmMesh();if(m.parent!==scene)scene.add(m);}else if(DMG.wm&&DMG.wm.parent)DMG.wm.parent.remove(DMG.wm);return on;}
+function dmgWarmKey(){return(world?world.uuid:'')+'|'+dmgHq()+'|'+(renderer.shadowMap.enabled?1:0);}
+function dmgWarm(){try{if(!dmgWarmEnsure())return;const k=dmgWarmKey();if(DMG.warmKey===k)return;const t0=performance.now();renderer.compile(scene,camera);DMG.warmKey=k;DMG.warmMs=+(performance.now()-t0).toFixed(1);DMG.warmN=(DMG.warmN||0)+1;}catch(e){__elog(e,'dmg warm');}}
+{const _p=visPrewarm;visPrewarm=function(){try{dmgWarmEnsure();}catch(e){}const was=VIS2.warmFor;const r=_p.apply(this,arguments);try{if(VIS2.warmFor===world&&was!==world&&dmgHq()>=1)DMG.warmKey=dmgWarmKey();}catch(e){}return r;};}
+{const _a=hqApplyAll;hqApplyAll=function(o,n){const r=_a.apply(this,arguments);try{dmgWarmEnsure();if(n>=1)requestAnimationFrame(()=>requestAnimationFrame(dmgWarm));}catch(e){}return r;};}
+{const _s=startRun;startRun=function(){const r=_s.apply(this,arguments);try{requestAnimationFrame(dmgWarm);}catch(e){}return r;};}
+try{Object.assign(window.__dojo||{},{dmgWarm,DMG,dmgNpcHit,dmgFindNpc,dmgScr,dmgPFlush,dmgKill,dmgLampCount,dmgNpcResetAll});}catch(e){}
 /* ===== [1.3-DMG] end ===== */
 
 
