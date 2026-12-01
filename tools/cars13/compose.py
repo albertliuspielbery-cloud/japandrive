@@ -4,8 +4,8 @@
 import os, sys, json
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
-RAW = os.path.join(HERE, '..', 'work', 'cars13', 'raw')
-OUT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/out13/cars'
+RAW = os.path.join(HERE, '..', 'work', 'cars13', 'raw2')   # v2 概念車
+OUT = sys.argv[1] if len(sys.argv) > 1 else '/home/claude/out13/cars/v2'
 os.makedirs(OUT, exist_ok=True)
 FD = os.environ.get('CJK_FONT_DIR', '/usr/share/fonts/opentype/noto')
 def font(sz, w='Bold'): return ImageFont.truetype(os.path.join(FD, f'NotoSansCJK-{w}.ttc'), sz, index=3)
@@ -15,22 +15,22 @@ SNOW = os.environ.get('SNOW', '_snowr'); NIGHT = os.environ.get('NIGHT', '_night
 W = 1080
 BG = (243, 244, 246); INK = (24, 28, 34); SUB = (92, 100, 112); NAVY = (20, 30, 46); ACC = (96, 170, 150)
 
-COLN = {'m_snow': ('雪見白', '#eeede7'), 'm_leaf': ('若草綠', '#8db39a'), 'm_sakura': ('薄櫻', '#d8b4ae'), 'm_mist': ('霧藍灰', '#7b8e9f'),
-        'm_peak': ('白峰白', '#e6e9ea'), 'm_glacier': ('冰河藍', '#5d7e95'), 'm_forest': ('深林綠', '#2e483d'), 'm_copper': ('夕燒銅', '#8b4c33')}
-PAL = {'hotaru': ['m_snow', 'm_leaf', 'm_sakura', 'm_mist'], 'shira': ['m_peak', 'm_glacier', 'm_forest', 'm_copper']}
+COLN = {'r_lava': ('熔岩橙', '#d0541c'), 'r_volt': ('電光藍', '#1d55c8'), 'r_liquid': ('流星銀', '#bfc5cc'), 'r_white': ('星塵白', '#f1f1f3'),
+        'h_polar': ('極地青', '#2c8d88'), 'h_snow': ('雪原白', '#eef1f3'), 'h_violet': ('星夜紫', '#45367a'), 'h_amber': ('琥珀金', '#c4922e')}
+PAL = {'ryusei': ['r_lava', 'r_volt', 'r_liquid', 'r_white'], 'hokushin': ['h_polar', 'h_snow', 'h_violet', 'h_amber']}
 META = {
- 'hotaru_a': dict(model='螢 HOTARU', jp='ほたる', var='甲「方圓」', kind='未來輕型電動車（黃牌輕自動車規格）',
-   feat=['短車頭、高車頂，車頂和柱子是一整片黑色玻璃，看起來像浮在車身上的膠囊座艙；窗線往前斜，視野大。', '一條全寬細燈線＋兩端短燈線（雙線燈），隱藏式門把、平滑碟形輪框。窄巷好鑽，雪國小路也好停。'],
-   wb=2.51, gc=14, seats='4 人', drive='前驅／電動四驅'),
- 'hotaru_b': dict(model='螢 HOTARU', jp='ほたる', var='乙「水滴」', kind='未來小型電動車（白牌小型車規格）',
-   feat=['一筆畫的蛋形車身，擋風玻璃又斜又長，車頂往後滑到斜斜的後窗；比甲大一號，可坐 5 人。', '左右分開的雙線燈，隱藏式門把、平滑碟形輪框；車身色車頂，看起來比較柔和。'],
-   wb=2.70, gc=15, seats='5 人', drive='前驅／電動四驅'),
- 'shira_a': dict(model='白峰 SHIRAMINE', jp='しらみね', var='甲「稜線」', kind='未來電動跨界休旅（雪地四驅）',
-   feat=['方正高車身、座艙往前移的短車頭、平車頂加貼平車頂架；離地 21 cm、厚實黑色護弧，深雪和碎冰路不怕。', '全寬細燈線＋兩端短燈線，下方銀色護板，隱藏式門把、刀片輻條輪框。'],
-   wb=2.70, gc=21, seats='5 人', drive='電動四驅'),
- 'shira_b': dict(model='白峰 SHIRAMINE', jp='しらみね', var='乙「流線」', kind='未來電動跨界休旅（斜背四驅）',
-   feat=['低一點、長一點的斜背車身，車頂從前座一路滑到車尾鴨尾；風阻小、高速穩，後座頭部空間比甲小。', '左右分開的雙線燈，離地 19 cm、隱藏式門把、刀片輻條輪框。'],
-   wb=2.80, gc=19, seats='5 人', drive='電動四驅'),
+ 'ryusei_a': dict(model='流星 RYUSEI', jp='りゅうせい', var='甲「刃」', kind='未來電動超跑（概念車）',
+   feat=['刀鋒般的楔形車頭、座艙往前推，車頂到車尾是一整片深色玻璃罩；車身又低又寬，看起來就很快。', '兩條燈線橫貫車頭車尾、門後大進氣導流＋發光線、擴散器鰭片、固定式大尾翼、渦輪葉片輪框。'],
+   wb=2.78, gc='10', seats='2 人', drive='電動四驅'),
+ 'ryusei_b': dict(model='流星 RYUSEI', jp='りゅうせい', var='乙「彗」', kind='未來電動超跑（概念車）',
+   feat=['像彗星的水滴座艙，車尾拉長收窄；後輪上半部包起來，側面一道空力溝加一條發光線。', '兩條全寬燈線、擴散器鰭片、可升降尾翼（圖中是升起狀態），碟形輪框。'],
+   wb=2.80, gc='10', seats='2 人', drive='電動四驅'),
+ 'hokushin_a': dict(model='北辰 HOKUSHIN', jp='ほくしん', var='甲「浮」', kind='概念跨界車（雪地四驅）',
+   feat=['整片深色玻璃的膠囊座艙蓋在車身上，車身下緣往內收，加一條發光「懸浮線」，看起來像浮在深色底盤上。', '黑色面罩車頭裡兩條燈線、前輪發光輪拱、後輪半包覆；可變離地高度，雪地升高、市區降低。'],
+   wb=3.00, gc='18–30', seats='4 人', drive='電動四驅'),
+ 'hokushin_b': dict(model='北辰 HOKUSHIN', jp='ほくしん', var='乙「殼」', kind='雪原探查概念車（雪地四驅）',
+   feat=['大玻璃泡座艙坐在窄車身上，四個大輪子露在車身外，各有一片獨立的弧形擋泥板，前緣發光。', '離地最高 36 cm，深雪也過得去；兩條全寬燈線、車身側面懸浮線、刀片輻條輪框。'],
+   wb=2.90, gc='24–36', seats='4 人', drive='電動四驅'),
 }
 
 def load(name):
@@ -83,14 +83,14 @@ def header(t, pad=44):
             d.text((pad, y), l, font=font(32, 'Regular'), fill=(232, 236, 242)); y += 46
         y += 6
     y += 10
-    chips = [f"長 {D['len']*1000:,.0f}", f"寬 {D['wid']*1000:,.0f}", f"高 {D['h']*1000:,.0f} mm", f"軸距 {m['wb']*1000:,.0f}", f"離地 {m['gc']} cm", m['seats'], m['drive']]
+    chips = [f"長 {D['len']*1000:,.0f}", f"寬 {D['wid']*1000:,.0f}", f"高 {D['h']*1000:,.0f} mm", f"軸距 {m['wb']*1000:,.0f}", f"離地 {m['gc']} cm", m['seats'], m['drive']]   # 寬：含外露車輪
     x = pad
     for c in chips:
         f = font(30); tw = d.textlength(c, font=f)
         if x + tw + 36 > W - pad: x = pad; y += 62
         d.rounded_rectangle([x, y, x + tw + 30, y + 50], 25, fill=(40, 56, 80)); d.text((x + 15, y + 6), c, font=f, fill=(255, 255, 255)); x += tw + 44
     y += 76
-    ref = ('kei', '現有輕自動車') if t.startswith('hotaru') else ('forester', '現有常時四驅休旅')
+    ref = ('prius', '現有油電轎車') if t.startswith('ryusei') else ('forester', '現有常時四驅休旅')
     d.text((pad, y), 'three.js 程式建模（和遊戲車款同一套做法，可直接放進遊戲）', font=font(26, 'Regular'), fill=(170, 186, 206)); y += 40
     d.text((pad, y), f"高畫質玩家車 {tri:,} 個三角形（{ref[1]} {INFO['tri'][ref[0]]['tri']:,}）", font=font(26, 'Regular'), fill=(170, 186, 206)); y += 58
     return im.crop((0, 0, W, y))
@@ -112,7 +112,7 @@ def stack(parts, gap=0):
 
 def variant_page(t, fn):
     fam = t.split('_')[0]; parts = [header(t)]
-    parts += [section('外觀　前 3/4'), label(fit(load(t + '_f34'), W), '前 3/4')]
+    parts += [section('外觀　前 3/4（概念車展示，不掛車牌）'), label(fit(load(t + '_f34'), W), '前 3/4')]
     parts += [label(fit(load(t + '_side'), W), '側面'), label(fit(load(t + '_r34'), W), '後 3/4')]
     parts += [section('車內　駕駛座視角（右駕）'), label(fit(load(t + '_ck'), W), '車內')]
     parts += [section('情境　放進遊戲的關卡裡'), label(fit(load(t + SNOW), W), '雪地（北海道美瑛的國道）'), Image.new('RGB', (W, 10), BG), label(fit(load(t + NIGHT), W), '夜晚城市（雪後的札幌市區）')]
@@ -130,11 +130,11 @@ def overview(fn):
     pad = 44; parts = []
     im = Image.new('RGB', (W, 400), NAVY); d = ImageDraw.Draw(im); y = 34
     d.text((pad, y), '星光工作室 Starlight Studio｜' + DATE, font=font(26, 'Regular'), fill=(170, 186, 206)); y += 52
-    d.text((pad, y), '未來自創車款　兩款並排', font=font(60), fill=(255, 255, 255)); y += 92
-    for l in wrap(d, '兩款各兩個造型變化，請選一個（或混搭，例如「甲的燈＋乙的車身」）。全部是原創造型，沒有標誌、沒有水箱罩，對外只掛星光工作室。', font(30, 'Regular'), W - pad * 2):
+    d.text((pad, y), '未來概念車　兩款並排', font=font(60), fill=(255, 255, 255)); y += 92
+    for l in wrap(d, '車展概念車等級，兩款各兩個造型變化，請選一個（或混搭）。全部是原創造型，沒有標誌、沒有水箱罩，對外只掛星光工作室。棚拍不掛車牌，遊戲情境照常有車牌。', font(30, 'Regular'), W - pad * 2):
         d.text((pad, y), l, font=font(30, 'Regular'), fill=(232, 236, 242)); y += 44
     parts.append(im.crop((0, 0, W, y + 26)))
-    for fam, title, sub in [('hotaru', '螢 HOTARU', '未來小型電動車：日本都市、窄巷、雪國'), ('shira', '白峰 SHIRAMINE', '未來電動跨界休旅：雪地四驅、高離地')]:
+    for fam, title, sub in [('ryusei', '流星 RYUSEI', '未來電動超跑'), ('hokushin', '北辰 HOKUSHIN', '概念跨界車：雪地也能開')]:
         parts.append(section(f'{title}　{sub}'))
         cw = (W - 30) // 2; row = Image.new('RGB', (W, int(cw * .66) + 150), BG); d = ImageDraw.Draw(row)
         for i, v in enumerate(['a', 'b']):
@@ -146,12 +146,12 @@ def overview(fn):
         parts.append(row)
         sc = Image.new('RGB', (W, int(cw * .62) + 56), BG); d = ImageDraw.Draw(sc)
         for i, v in enumerate(['a', 'b']):
-            t = f'{fam}_{v}'; ph = fit(load(t + (SNOW if fam == 'shira' else NIGHT)), cw, int(cw * .62)); x = 10 + i * (cw + 10); sc.paste(ph, (x, 0))
-            d.text((x + 6, ph.height + 6), ('雪地' if fam == 'shira' else '夜晚城市') + '　' + META[t]['var'], font=font(28, 'Regular'), fill=SUB)
+            t = f'{fam}_{v}'; ph = fit(load(t + (SNOW if fam == 'hokushin' else NIGHT)), cw, int(cw * .62)); x = 10 + i * (cw + 10); sc.paste(ph, (x, 0))
+            d.text((x + 6, ph.height + 6), ('雪地' if fam == 'hokushin' else '夜晚城市') + '　' + META[t]['var'], font=font(28, 'Regular'), fill=SUB)
         parts.append(sc)
     # 尺寸對照（正交側面、同一比例）：新車＋遊戲現有車款（灰色）
     parts.append(section('大小對照（同一比例的側面；灰色是遊戲現有車款）'))
-    order = [('kei', '現有：輕自動車', 1), ('hotaru_a', '螢 甲', 0), ('hotaru_b', '螢 乙', 0), ('yaris', '現有：小型休旅', 1), ('shira_a', '白峰 甲', 0), ('shira_b', '白峰 乙', 0), ('forester', '現有：常時四驅休旅', 1)]
+    order = [('prius', '現有：油電轎車', 1), ('ryusei_a', '流星 甲', 0), ('ryusei_b', '流星 乙', 0), ('yaris', '現有：小型休旅', 1), ('hokushin_a', '北辰 甲', 0), ('hokushin_b', '北辰 乙', 0), ('forester', '現有：常時四驅休旅', 1)]
     PPM = 150; X0 = 290; scale = (W - X0 - 20) / (4.75 * PPM)
     rows = []
     for t, n, old in order:
@@ -173,5 +173,5 @@ def overview(fn):
 
 if __name__ == '__main__':
     overview('00_兩款並排總覽.png')
-    for i, t in enumerate(['hotaru_a', 'hotaru_b', 'shira_a', 'shira_b']):
+    for i, t in enumerate(['ryusei_a', 'ryusei_b', 'hokushin_a', 'hokushin_b']):
         variant_page(t, f"0{i+1}_{META[t]['model'].split()[0]}_{META[t]['var'][0]}.png")

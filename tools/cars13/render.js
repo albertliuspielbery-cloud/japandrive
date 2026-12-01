@@ -5,13 +5,14 @@
 //   flock /home/claude/wk/chromium.lock timeout 880 node tools/cars13/render.js scenes [車,車…] [場景,場景…]   # 遊戲關卡裡的情境：雪地、夜晚城市、車內駕駛視角
 // 車款定義在 tools/cars13/models.js（在遊戲 IIFE 裡 eval，不改 index.html）。輸出 tools/work/cars13/raw/
 const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('path');const env=require('../lib/env');
-const OUT=path.join(env.WORK,'cars13','raw');fs.mkdirSync(OUT,{recursive:true});
+const OUT=path.join(env.WORK,'cars13','raw2');fs.mkdirSync(OUT,{recursive:true});   // v2（概念車）；v1 的圖在 raw/
 const MODELS=fs.readFileSync(path.join(__dirname,'models.js'),'utf8');
 const PART=process.argv[2]||'studio';
-const TYPES=['hotaru_a','hotaru_b','shira_a','shira_b'];
+const TYPES=['ryusei_a','ryusei_b','hokushin_a','hokushin_b'];
 // 每台車的主色與車色變化（色票定義在 models.js）
-const MAIN={hotaru_a:'m_leaf',hotaru_b:'m_leaf',shira_a:'m_glacier',shira_b:'m_glacier'};
-const PALETTE={hotaru_a:['m_snow','m_leaf','m_sakura','m_mist'],hotaru_b:['m_snow','m_leaf','m_sakura','m_mist'],shira_a:['m_peak','m_glacier','m_forest','m_copper'],shira_b:['m_peak','m_glacier','m_forest','m_copper']};
+const MAIN={ryusei_a:'r_lava',ryusei_b:'r_lava',hokushin_a:'h_polar',hokushin_b:'h_polar'};
+const RP=['r_lava','r_volt','r_liquid','r_white'],HP=['h_polar','h_snow','h_violet','h_amber'];
+const PALETTE={ryusei_a:RP,ryusei_b:RP,hokushin_a:HP,hokushin_b:HP};
 const save=(name,url)=>fs.writeFileSync(path.join(OUT,name+'.png'),Buffer.from(url.split(',')[1],'base64'));
 const SET=(car,col,land)=>JSON.stringify({agreed:'2026-10-21.1',holdPref:land?'landscape':'portrait',season:'winter',tires:'stud',quality:'high',hq:'ultra',car,carColor:col});
 
@@ -37,6 +38,7 @@ async function studio(){
     for(const o of g.children)if(o.isMesh&&o.geometry.attributes.dt){o.geometry=o.geometry.clone();o.geometry.attributes.dt.array.fill(0);}
     g.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)&&o.material.transparent&&o.material!==shMat){o.material=o.material.clone();o.material.transparent=false;o.material.opacity=1;}});
     for(const o of[...g.children])if(o.isMesh&&o.renderOrder===1&&o.geometry&&o.geometry.type==='PlaneGeometry')g.remove(o);
+    for(const o of[...g.children])if(o.isMesh&&(o.material===HQC.plateW||o.material===HQC.plateK))g.remove(o);   // 概念車棚拍不掛車牌（遊戲情境照常有）
     const m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),shMat);m.rotation.x=-Math.PI/2;m.scale.set(D.wid*1.4,D.len*1.15,1);m.position.set(0,.005,(D.front+zr)/2);m.renderOrder=-1;g.add(m);
     const bb=new THREE.Box3();g.traverse(o=>{if(o.isMesh&&o.renderOrder!==-1){o.geometry.computeBoundingBox();bb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});return bb;};
    const cam=new THREE.PerspectiveCamera(22,W/H,.3,200);
@@ -59,7 +61,7 @@ async function studio(){
    for(const t of['kei','aqua','yaris','forester','prius']){const g=mk(t,0xaeb3b8);out.tri[t]=tri(g);}
    // 尺寸對照：正交側面，每公尺固定像素（新車四台＋遊戲現有的輕自動車、小休旅、常時四驅休旅）
    const PPM=150,oc=new THREE.OrthographicCamera(-1,1,1,-1,.1,100);out.dims={};
-   for(const t of[...TYPES,'kei','yaris','forester']){const g=mk(t,TYPES.includes(t)?hexOf(MAIN[t]):0xaeb3b8);const bb=prep(g);for(const o of[...g.children])if(o.renderOrder===-1)g.remove(o);sc.add(g);const D=g.userData.dims;out.dims[t]={len:+D.len.toFixed(3),wid:D.wid,h:D.height};
+   for(const t of[...TYPES,'prius','yaris','forester']){const g=mk(t,TYPES.includes(t)?hexOf(MAIN[t]):0xaeb3b8);const bb=prep(g);for(const o of[...g.children])if(o.renderOrder===-1)g.remove(o);sc.add(g);const D=g.userData.dims;out.dims[t]={len:+D.len.toFixed(3),wid:D.wid,h:D.height};
     const w=Math.ceil((bb.max.z-bb.min.z+.3)*PPM),h=Math.ceil(2.0*PPM);r.setSize(w,h,false);const cz=(bb.max.z+bb.min.z)/2;
     oc.left=-w/2/PPM;oc.right=w/2/PPM;oc.top=2.0-.05;oc.bottom=-.05;oc.position.set(20,0,cz);oc.lookAt(0,0,cz);oc.updateProjectionMatrix();oc.updateMatrixWorld();
     // 正交相機的上下以 y=0（地面）為基準：相機在 y=0 看 +x→ 上方 1.95 m、下方 0.05 m

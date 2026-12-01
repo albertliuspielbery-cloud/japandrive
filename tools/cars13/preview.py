@@ -3,9 +3,9 @@
 import sys, os, numpy as np
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..', 'work', 'cars13', 'prev')
-types = (sys.argv[1] if len(sys.argv) > 1 else 'hotaru_a,hotaru_b,shira_a,shira_b,kei,forester').split(',')
+types = (sys.argv[1] if len(sys.argv) > 1 else 'ryusei_a,ryusei_b,hokushin_a,hokushin_b,kei,forester').split(',')
 views = (sys.argv[2] if len(sys.argv) > 2 else 'f34,side,r34,front,rear').split(',')
-PAINT = {'hotaru': (0.55, 0.70, 0.60), 'shira': (0.36, 0.50, 0.60)}
+PAINT = {'ryusei': (0.80, 0.33, 0.11), 'hokushin': (0.17, 0.55, 0.53)}
 AZ = {'f34': (0.28, 0.13), 'side': (0.5, 0.02), 'r34': (0.74, 0.15), 'front': (0.0, 0.05), 'rear': (1.0, 0.07)}
 W, H, SS = 700, 430, 2
 def render(t, v):
@@ -36,7 +36,7 @@ def render(t, v):
         elif k == 2: base = C[i]
         elif k == 4: base = np.array([0.85, 0.12, 0.1])
         elif k == 5: base = np.array([1.2, 1.25, 1.3])
-        elif k == 6: base = np.array([0.95, 0.9, 0.6]) if 'kei' in t or t == 'hotaru_a' else np.array([0.95, 0.95, 0.92])
+        elif k == 6: base = np.array([0.95, 0.9, 0.6]) if 'kei' in t else np.array([0.95, 0.95, 0.92])
         elif k == 7: base = np.array([0.7, 0.72, 0.75])
         else: base = np.array([0.05, 0.05, 0.06])
         col[i] = base * (1 if k == 5 else sh[i])
