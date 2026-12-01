@@ -64,6 +64,13 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 
 `exit 0` 只代表腳本跑完；有沒有過要看輸出的 PASS/FAIL、SUMMARY、`errs []`。t2、t11、t20–t29 等輸出數值，時速／秒數本來就每次略有不同（沒有固定亂數）。
 
+## 未來自創車款造型圖（`tools/cars13/`，1.3 原型，還沒放進遊戲）
+
+- `models.js`：兩款四個造型（螢 HOTARU 甲／乙、白峰 SHIRAMINE 甲／乙）的 `CAR_SPECS` 規格＋細節、隱藏式門把、新輪框樣式、高畫質零件與車內（包一層的寫法）。在遊戲 IIFE 裡 eval，不改 `index.html`；要放進遊戲時整段搬到檔尾 `[1.3-CARS]` 段落。
+- `render.js studio|scenes|all`：用遊戲本身的 `makeCar`（高畫質玩家車）棚拍前 3/4、側面、後 3/4、正前／正後、車色、正交側面尺寸對照，並量三角形數；`scenes` 在關卡裡拍雪地（美瑛）、夜晚城市（札幌／市區）、車內。先 `python3 app/mkapp.py`，用 `flock /home/claude/wk/chromium.lock` 跑。輸出 `tools/work/cars13/raw/`
+- `preview.js`＋`preview.py`：不開瀏覽器的快速預覽（從 index.html 取出建模程式在 Node 建模，平面著色畫圖），改比例時用。
+- `compose.py [輸出資料夾]`：手機直式總覽（每個造型一張＋兩款並排一張），預設輸出 `/home/claude/out13/cars/`。
+
 ## 選車小圖（`tools/carimg/`）
 
 `index.html` 的 `GCAR_IMG`（12 張 240×150 @2x PNG，data URI）是用遊戲本身的車模型 `newCar()`→`makeCar(color,parked,type)` 畫的，`gameCarImg(k)` 取圖。
