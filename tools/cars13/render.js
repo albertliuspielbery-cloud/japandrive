@@ -8,10 +8,10 @@ const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('pa
 const VS=process.env.VSET||'v3',V3=VS==='v3',V4=VS==='v4';   // 預設 v3（電影感流星）；VSET=v2 拍 v2 四台概念車；VSET=v4 拍 v4 設計優化版
 const SKETCH=V4&&process.env.SKETCH==='1';
 const HIRES=V4&&process.env.SKETCH==='2';   // v4 草圖第二版：大圖（2 倍解析度，之後縮成手機一頁）   // v4 草圖：只拍前 3/4、側面、後 3/4、輪圈特寫、尺寸對照（和 v2 比）
-const OUT=path.join(env.WORK,'cars13',HIRES?'raw4h':V4?'raw4':V3?'raw3':'raw2');fs.mkdirSync(OUT,{recursive:true});   // v1 的圖在 raw/
+const OUT=path.join(env.WORK,'cars13',process.env.RAWDIR||(HIRES?'raw4h':V4?'raw4':V3?'raw3':'raw2'));fs.mkdirSync(OUT,{recursive:true});   // v1 的圖在 raw/
 const MODELS=fs.readFileSync(path.join(__dirname,'models.js'),'utf8');
 const PART=process.argv[2]||'studio';
-const TYPES=V4?['ryusei_a4','ryusei_b4']:V3?['ryusei_c','ryusei_d']:['ryusei_a','ryusei_b','hokushin_a','hokushin_b'];
+const TYPES=process.env.TYPES?process.env.TYPES.split(','):V4?['ryusei_a4','ryusei_b4']:V3?['ryusei_c','ryusei_d']:['ryusei_a','ryusei_b','hokushin_a','hokushin_b'];
 // 每台車的主色與車色變化（色票定義在 models.js）
 const MAIN={ryusei_a:'r_lava',ryusei_b:'r_lava',hokushin_a:'h_polar',hokushin_b:'h_polar',ryusei_c:'r_liquid',ryusei_d:'r_volt',ryusei_a4:'r_lava',ryusei_b4:'r_lava'};
 const RP=['r_lava','r_volt','r_liquid','r_white'],HP=['h_polar','h_snow','h_violet','h_amber'];
