@@ -20237,6 +20237,234 @@ function ghTruckLead(T){let best=null;const o=L&&L.obstacle;
 try{Object.assign(window.__dojo||{},{ghTruckLead,GT});}catch(e){}
 /* ===== [1.2.1-GHOST] end ===== */
 
+/* ===== [1.3-DMG] 碰撞損壞更真實：刮痕／掉漆、被撞的車也會凹、車燈真的破（使用者核准的 3 項）=====
+   1 刮痕與掉漆（玩家車）：側面擦撞別台車、擦過路邊實體、貼著護欄磨過去時，在接觸的位置沿著摩擦方向留一條刮痕帶。
+     標準畫質：只改車身頂點（烤漆遮罩 pm 降低、顏色變暗＝露出底漆），不加任何網格；
+     高畫質／極高：另外把接觸範圍附近的車身三角形複製一份當貼花（1 個網格、1 個 draw call），貼程式畫的刮痕貼圖，沿摩擦方向拉長。
+     雪牆是軟的：不留刮痕。重新開始、從失誤前重練、重播開始、換車時清掉（掛在 v21dReset）。
+   2 被撞的對方車也會凹：撞到的那一台（車流、紅燈前車、市區／路線 NPC…，newCar 建的）在碰撞點往車內凹，
+     用自己的幾何複本（共用的 CAR_PARTS 幾何、材質都不動，同款其他車不受影響）；最多同時 3 台，超過就把最早的還原。
+     車輛回收（隱藏 0.25 秒以上，或一幀內跳 25 m 以上＝被重新擺到別處）、重新開始、從失誤前重練、重播開始時還原。
+     只換幾何、材質，不動 visible／位置／碰撞（[1.2.1-GHOST] 的教訓：看得到的位置＝碰撞的位置）。
+   3 車燈真的破：玩家車與被撞車，碰撞點附近（依撞擊速度決定範圍，法向速度 ≥2 m/s）的頭燈／尾燈判定破掉：
+     燈罩頂點顏色變暗、碎裂狀斑駁（標準畫質頭燈原本的材質沒有頂點色 → 換成共用的「有頂點色」版本，和尾燈同一個 shader，不會多編譯）；
+     不再發光：玩家頭燈聚光燈／地面光斑依破掉的數量減弱（兩顆都破＝全關），燈旁光暈 sprite 隱藏；
+     NPC 與玩家的夜間燈光暈、地面光斑（各車燈系統的 Points／uniform）在繪製前把破燈位置的那一點關掉。
+     高畫質以上：燈罩加碎裂貼花，地上掉幾片透明／紅色碎片（沿用 v21dDebris 的 InstancedMesh，容量 14→24，不多 draw call）。
+   效能：只在碰撞那一刻（impactFx）與摩擦中（每 0.12 秒最多一次）運算；平常開車只多幾個「有沒有損壞」的判斷。
+   亂數用自己的 rng（不吃 Math.random）。 */
+const DMG={p:null,npc:new Map(),R:rng(5311),tex:null,mat:null,hlVC:null,lc:new WeakMap(),fid:0,kfid:-1,lampN:0,
+ cnt:{scr:0,npc:0,lamp:0,kill:0,restore:0},log:[]};
+const DMG_NPC_MAX=3,DMG_LAMP_VN=2.0,DMG_SCR_VT=1.0;
+if(!V21D.deb)V21D.debN=24;
+function dmgHq(){try{return hqLevel();}catch(e){return 0;}}
+function dmgH(i){const s=Math.sin(i*12.9898+78.233)*43758.5453;return s-Math.floor(s);}
+const _dmgV=new THREE.Vector3(),_dmgW=new THREE.Vector3(),_dmgN=new THREE.Vector3();
+/* ---- 共用：燈的位置（依原始幾何，左右各一；快取在共用幾何上） ---- */
+function dmgLampC(g){let r=DMG.lc.get(g);if(r)return r;const A=g.attributes.position;r=[0,1].map(()=>({n:0,x:0,y:0,z:0,x0:1e9,x1:-1e9,y0:1e9,y1:-1e9,z0:1e9,z1:-1e9}));
+ for(let i=0;i<A.count;i++){const x=A.getX(i),y=A.getY(i),z=A.getZ(i),c=r[x<0?0:1];c.n++;c.x+=x;c.y+=y;c.z+=z;if(x<c.x0)c.x0=x;if(x>c.x1)c.x1=x;if(y<c.y0)c.y0=y;if(y>c.y1)c.y1=y;if(z<c.z0)c.z0=z;if(z>c.z1)c.z1=z;}
+ for(const c of r)if(c.n){c.x/=c.n;c.y/=c.n;c.z/=c.n;}DMG.lc.set(g,r);return r;}
+// 撞擊點（零件本身座標）附近的燈：回傳 [[part,side],…]，並記在 br
+function dmgLampHit(parts,lp,vn,br,kind){if(vn<(kind==='deer'?4:DMG_LAMP_VN)||kind==='snow')return[];const out=[],r=.3+.25*clamp(vn/6,0,1);
+ for(const p of parts){if(p.kind!=='head'&&p.kind!=='lamp')continue;const C=dmgLampC(p.g0),key=p.kind==='head'?'h':'t',q=lp(p);
+  for(let k=0;k<2;k++){const c=C[k];if(!c.n||br[key][k])continue;const dx=Math.max(c.x0-q.x,0,q.x-c.x1),dz=Math.max(c.z0-q.z,0,q.z-c.z1),dy=Math.max(c.y0-q.y,0,q.y-c.y1);
+   if(Math.hypot(dx,dz,dy*.5)<r){br[key][k]=1;out.push([p,k]);}}}
+ return out;}
+// 燈罩變碎：該側頂點顏色變暗、斑駁（少數保留原亮度＝碎片反光）
+function dmgLampBreak(p,k){const g=p.o.geometry,A=g.attributes.position,C=g.attributes.color;if(!C)return;
+ for(let i=0;i<A.count;i++){if((A.getX(i)<0?0:1)!==k)continue;const h=dmgH(i*1.7+k*31),f=h>.9?.95:.14+.24*h;C.setXYZ(i,C.getX(i)*f,C.getY(i)*f,C.getZ(i)*f);}
+ C.needsUpdate=true;
+ if(CAR_SH&&p.o.material===CAR_SH.hl){if(!DMG.hlVC){DMG.hlVC=new THREE.MeshBasicMaterial({color:CAR_SH.hl.color.getHex(),vertexColors:true});DMG.hlVC.userData.shared=true;}if(!p.m0)p.m0=p.o.material;p.o.material=DMG.hlVC;}}
+/* ---- 凹陷（NPC 用；玩家沿用 v21dDent）：上下範圍收窄成扁的凹痕（車對車撞在保險桿到腰線），不會凹到車窗、車頂 ---- */
+function dmgDentGeo(g,hp,nx,nz,depth,rad,move,lowEnd){const A=g.attributes.position,N=g.attributes.normal;let ch=false;
+ for(let i=0;i<A.count;i++){const dx=A.getX(i)-hp.x,dy=(A.getY(i)-hp.y)*2,dz=A.getZ(i)-hp.z,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>rad)continue;
+  const w=(1-d/rad)**1.5,k=move?depth*w:0;A.setXYZ(i,A.getX(i)+nx*k,A.getY(i)-(lowEnd&&move?w*depth*.35:0),A.getZ(i)+nz*k);
+  if(N&&d>1e-4){const t=1.6*w*(1-w);_dmgN.set(N.getX(i)-dx/d*t,N.getY(i)-dy/d*t,N.getZ(i)-dz/d*t).normalize();N.setXYZ(i,_dmgN.x,_dmgN.y,_dmgN.z);}ch=true;}
+ if(ch){A.needsUpdate=true;if(N)N.needsUpdate=true;g.computeBoundingSphere();}return ch;}
+/* ---- 貼花（高畫質以上）：刮痕帶＋燈罩碎裂，同一張程式畫的貼圖（上半刮痕、可左右重複；下半碎裂） ---- */
+function dmgTex(){if(DMG.tex)return DMG.tex;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=rng(5313);g.lineCap='round';
+ const ln=(x,y,l,w,col,a,dy)=>{for(const o of[0,-256,256]){g.strokeStyle='rgba('+col+','+a.toFixed(3)+')';g.lineWidth=w;g.beginPath();g.moveTo(x+o,y);g.lineTo(x+o+l,y+dy);g.stroke();}};
+ for(let i=0;i<260;i++){const y=14+R()*100,e=Math.pow(Math.max(0,1-Math.abs(y-64)/52),.6),t=R();
+  const col=t<.42?'206,209,213':t<.78?'120,124,130':'238,238,234';ln(R()*256,y,24+R()*200,.6+R()*1.7,col,(.4+R()*.55)*e,(R()-.5)*2.5);}
+ for(let i=0;i<14;i++){const y=30+R()*68;ln(R()*256,y,14+R()*60,2.5+R()*4,'48,46,46',.18+R()*.2,(R()-.5)*1.5);}
+ g.save();g.beginPath();g.rect(5,137,246,110);g.clip();g.fillStyle='rgba(14,16,20,.5)';g.fillRect(0,128,256,128);
+ for(const[cx,cy]of[[90+R()*30,180+R()*20],[170+R()*30,200+R()*20]]){g.strokeStyle='rgba(236,240,246,.85)';
+  for(let k=0;k<13;k++){let a=k/13*Math.PI*2+R()*.4,x=cx,y=cy;g.lineWidth=.8+R()*1.1;g.beginPath();g.moveTo(x,y);for(let s=0;s<5;s++){a+=(R()-.5)*.7;const l=8+R()*16;x+=Math.cos(a)*l;y+=Math.sin(a)*l;g.lineTo(x,y);}g.stroke();}
+  for(const rr of[10,22,36]){g.lineWidth=.8;for(let k=0;k<8;k++){const a=k/8*Math.PI*2+R()*.4;g.beginPath();g.arc(cx,cy,rr+R()*5,a,a+.35+R()*.4);g.stroke();}}
+  g.fillStyle='rgba(4,4,6,.75)';for(let k=0;k<4;k++){const a=R()*7,d=6+R()*24;g.beginPath();g.moveTo(cx+Math.cos(a)*d,cy+Math.sin(a)*d);for(let q=0;q<4;q++)g.lineTo(cx+Math.cos(a+q*.5)*(d+6+R()*10),cy+Math.sin(a+q*.5)*(d+6+R()*10));g.fill();}}
+ g.restore();
+ const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return DMG.tex=t;}
+function dmgMat(){if(!DMG.mat){DMG.mat=new THREE.MeshLambertMaterial({map:dmgTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});DMG.mat.userData.shared=true;}return DMG.mat;}
+function dmgDecalMesh(rec,ref,cap){if(rec.dec&&rec.dec.parent===ref.parent)return rec.dec;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(cap*3),3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(cap*3),3));
+ g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(cap*2),2));g.setDrawRange(0,0);const m=new THREE.Mesh(g,dmgMat());m.frustumCulled=false;m.renderOrder=2;m.userData.dmg=1;m.userData.cap=cap;
+ m.position.copy(ref.position);m.quaternion.copy(ref.quaternion);m.scale.copy(ref.scale);ref.parent.add(m);rec.dec=m;return m;}
+function dmgDecalFree(rec){const m=rec.dec;if(!m)return;if(m.parent)m.parent.remove(m);m.geometry.dispose();rec.dec=null;}
+// 重建貼花：每條刮痕／每顆破燈各掃一次來源三角形（只在碰撞／摩擦時）
+function dmgDecalBuild(rec,ref,cap){const S=rec.st||[],LS=rec.ls||[];if(!S.length&&!LS.length){if(rec.dec)rec.dec.visible=false;return;}
+ const m=dmgDecalMesh(rec,ref,cap),G=m.geometry,P=G.attributes.position.array,NO=G.attributes.normal.array,UV=G.attributes.uv.array;let n=0;
+ const put=(A,NN,o,u,v)=>{if(n>=cap)return;P[n*3]=A[o];P[n*3+1]=A[o+1];P[n*3+2]=A[o+2];NO[n*3]=NN[o];NO[n*3+1]=NN[o+1];NO[n*3+2]=NN[o+2];UV[n*2]=u;UV[n*2+1]=v;n++;};
+ for(const s of S){const g=s.part.o.geometry,A=g.attributes.position.array,NN=g.attributes.normal.array,T=A.length/9;
+  const ex=[s.ax+s.tx*s.lo,s.ax+s.tx*s.hi],ez=[s.az+s.tz*s.lo,s.az+s.tz*s.hi],x0=Math.min(...ex)-.15,x1=Math.max(...ex)+.15,z0=Math.min(...ez)-.15,z1=Math.max(...ez)+.15,y0=s.yb-s.h-.04,y1=s.yb+s.h+.04;
+  for(let i=0;i<T&&n<cap-3;i++){const o=i*9,cx=(A[o]+A[o+3]+A[o+6])/3,cy=(A[o+1]+A[o+4]+A[o+7])/3,cz=(A[o+2]+A[o+5]+A[o+8])/3;
+   if(cx<x0||cx>x1||cz<z0||cz>z1||cy<y0||cy>y1)continue;const nx=NN[o]+NN[o+3]+NN[o+6],nz=NN[o+2]+NN[o+5]+NN[o+8],ny=NN[o+1]+NN[o+4]+NN[o+7];
+   if((nx*s.ox+nz*s.oz)<.3*Math.hypot(nx,ny,nz))continue;const al=(cx-s.ax)*s.tx+(cz-s.az)*s.tz;if(al<s.lo-.03||al>s.hi+.03)continue;
+   for(let j=0;j<3;j++){const q=o+j*3,a=(A[q]-s.ax)*s.tx+(A[q+2]-s.az)*s.tz;put(A,NN,q,s.u0+a/.7,.75+clamp((A[q+1]-s.yb)/s.h,-1.1,1.1)*.22);}}}
+ for(const l of LS){const g=l.part.o.geometry,A=g.attributes.position.array,NN=g.attributes.normal.array,T=A.length/9,c=dmgLampC(l.part.g0)[l.k];
+  const w=Math.max(.05,c.x1-c.x0),h=Math.max(.04,c.y1-c.y0);
+  for(let i=0;i<T&&n<cap-3;i++){const o=i*9,cx=(A[o]+A[o+3]+A[o+6])/3;if((cx<0?0:1)!==l.k)continue;
+   for(let j=0;j<3;j++){const q=o+j*3;put(A,NN,q,.02+clamp((A[q]-c.x0)/w,0,1)*.96,.03+clamp((A[q+1]-c.y0)/h,0,1)*.44);}}}
+ G.setDrawRange(0,n);G.attributes.position.needsUpdate=G.attributes.normal.needsUpdate=G.attributes.uv.needsUpdate=true;m.visible=n>0;rec.decN=n/3;}
+/* ---- 玩家 ---- */
+function dmgP(){if(!car)return null;if(!DMG.p||DMG.p.car!==car)DMG.p={car,st:[],ls:[],cur:null,dec:null,br:{h:[0,0],t:[0,0]},hid:[],sv:null,pm0:null,c0:null,dirty:false,railD:0,flushT:-1};return DMG.p;}
+function dmgPParts(){if(!car||!car.userData.body)return null;if(!V21D.parts){V21D.parts=v21dParts();if(!V21D.parts)return null;for(const p of V21D.parts){const g=p.g0.clone();g.userData={};p.o.geometry=g;}}return V21D.parts;}
+function dmgPReset(){const P=DMG.p;if(!P)return;const parts=V21D.parts;if(parts)for(const p of parts)if(p.m0&&p.o.material!==p.m0){p.o.material=p.m0;p.m0=null;}
+ dmgDecalFree(P);for(const s of P.hid){s.visible=true;}DMG.p=null;dmgLampCount();}
+// 刮痕帶：沿 (tx,tz) 方向、原點 (ax,az)、範圍 lo..hi，高度 yb±h，朝外方向 (ox,oz)（都是車身座標）
+function dmgScr(src,ax,az,tx,tz,lo,hi,yb,h,ox,oz,k){const P=dmgP();if(!P)return;const parts=dmgPParts();if(!parts)return;const body=parts.find(p=>p.kind==='body');if(!body)return;
+ const t=stats.t||0;let s=P.cur;
+ if(s&&s.src===src&&t-s.t<.4&&Math.abs(s.tx*tx+s.tz*tz)>.85&&Math.abs(s.yb-yb)<.12&&Math.abs((ax-s.ax)*s.tz-(az-s.az)*s.tx)<.3){const sg=Math.sign(s.tx*tx+s.tz*tz),a0=(ax-s.ax)*s.tx+(az-s.az)*s.tz;
+  const l0=a0+lo*sg,l1=a0+hi*sg;s.lo=Math.min(s.lo,l0,l1);s.hi=Math.max(s.hi,l0,l1);s.hi=Math.min(s.hi,s.lo+3.2);s.k=Math.max(s.k,k);s.t=t;s.dirty=true;}
+ else{s={src,ax,az,tx,tz,lo,hi,yb,h,ox,oz,k,t,part:body,seed:DMG.R()*97|0,u0:DMG.R(),dirty:true};P.st.push(s);if(P.st.length>14)P.st.shift();P.cur=s;DMG.cnt.scr++;}
+ P.dirty=true;}
+// 標準畫質：頂點烤漆遮罩／顏色（max 累積，不會越磨越黑）
+function dmgScrVert(P,s){const g=s.part.o.geometry,A=g.attributes.position,NN=g.attributes.normal,PM=g.attributes.pm,C=g.attributes.color;if(!PM||!C)return;
+ if(!P.sv||P.svG!==g){P.svG=g;P.sv=new Float32Array(A.count);P.pm0=PM.array.slice();P.c0=C.array.slice();}
+ const ex=[s.ax+s.tx*s.lo,s.ax+s.tx*s.hi],ez=[s.az+s.tz*s.lo,s.az+s.tz*s.hi],x0=Math.min(...ex)-.12,x1=Math.max(...ex)+.12,z0=Math.min(...ez)-.12,z1=Math.max(...ez)+.12;let ch=false;
+ for(let i=0;i<A.count;i++){const x=A.getX(i),z=A.getZ(i);if(x<x0||x>x1||z<z0||z>z1)continue;const y=A.getY(i),dy=(y-s.yb)/s.h;if(dy*dy>=1)continue;
+  if(NN.getX(i)*s.ox+NN.getZ(i)*s.oz<.3)continue;const al=(x-s.ax)*s.tx+(z-s.az)*s.tz;if(al<s.lo||al>s.hi)continue;
+  const fe=Math.min(1,(al-s.lo)/.08,(s.hi-al)/.08),a=(1-dy*dy)*fe*s.k*(.5+.5*dmgH(Math.floor(y*70)+s.seed));if(a<=P.sv[i])continue;P.sv[i]=a;
+  PM.setX(i,P.pm0[i]*(1-.9*a));const f=1-.42*a;C.setXYZ(i,P.c0[i*3]*f,P.c0[i*3+1]*f,P.c0[i*3+2]*f);ch=true;}
+ if(ch){PM.needsUpdate=true;C.needsUpdate=true;}}
+function dmgPFlush(force){const P=DMG.p;if(!P||!P.dirty||!car||P.car!==car)return;const now=performance.now();if(!force&&now-P.flushT<120)return;P.flushT=now;P.dirty=false;
+ const parts=V21D.parts;if(!parts)return;const body=parts.find(p=>p.kind==='body');if(!body)return;
+ if(dmgHq()>=1)dmgDecalBuild(P,body.o,9000);else for(const s of P.st)if(s.dirty){s.dirty=false;dmgScrVert(P,s);}}
+// 側面擦撞（車、路邊實體）：n5Solve 解開後，切向相對速度夠大就記一段刮痕
+function dmgContact(h,rvx,rvz,B,mB){if(!car||state!=='run'||guide.quiet||!h||h.depth==null)return;if(mB===Infinity&&!B.kind)return;   // 行人／動物的固定圓柱不算
+ const vn=rvx*h.nx+rvz*h.nz,tx=rvx-vn*h.nx,tz=rvz-vn*h.nz,vt=Math.hypot(tx,tz);if(vt<DMG_SCR_VT)return;
+ const c=sim,cp=Math.cos(c.psi),sp=Math.sin(c.psi),ox=-(h.nx*cp-h.nz*sp),oz=-(h.nx*sp+h.nz*cp);
+ // 接觸的那一面：沿著這一面取 11 點，落在對方盒子裡（含 5 cm）的範圍＝這一幀磨到的長度
+ const[lf,lr,hw]=carCorners(),side=Math.abs(ox)>=Math.abs(oz),sg=side?Math.sign(ox)||1:Math.sign(oz)||1;let lo=1e9,hi=-1e9;
+ for(let i=0;i<=10;i++){const q=side?-lr+(lf+lr)*i/10:-hw+2*hw*i/10,lx=side?sg*hw:q,lz=side?q:(sg>0?lf:-lr);
+  const wx=c.x+lx*cp+lz*sp,wz=c.z-lx*sp+lz*cp,dx=wx-B.x,dz=wz-B.z;if(Math.abs(dx*B.fx+dz*B.fz)<B.hl+.05&&Math.abs(dx*B.lx+dz*B.lz)<B.hw+.05){lo=Math.min(lo,q);hi=Math.max(hi,q);}}
+ const dx=h.px-c.x,dz=h.pz-c.z,lx=dx*cp-dz*sp,lz=dx*sp+dz*cp,q0=side?lz:lx;if(lo>hi){lo=q0-.15;hi=q0+.15;}else{lo-=.08;hi+=.08;}
+ const k=clamp(.45+vt*.08,.45,1);
+ if(side)dmgScr(B.kind?'st':'car',sg*hw,0,0,1,lo,hi,B.kind==='pole'?.6:.6,.12,sg,0,k);else dmgScr(B.kind?'st':'car',0,sg>0?lf:-lr,1,0,lo,hi,.55,.1,0,sg,k);}
+// 貼著護欄磨：依接觸的角（wcMask）決定車側的範圍，越磨越長
+function dmgRail(dt){const c=sim,P=DMG.p;if(!(c.onWall&&c.wallKind==='rail'&&c.speed>2.5&&state==='run')||!car){if(P)P.railD=0;return;}
+ const m=c.wcMask|0,l=(m&1?1:0)+(m&4?1:0),r=(m&2?1:0)+(m&8?1:0);if(!l&&!r)return;const sd=r>l?1:-1,F=m&(sd<0?1:2),Rr=m&(sd<0?4:8);
+ const Q=dmgP();if(!Q)return;Q.railD+=c.speed*dt;const D=car.userData.dims,ext=.35+Math.min(1.8,Q.railD*.08);
+ let z0,z1;if(F&&Rr){z0=-D.rear+.25;z1=D.front-.25;}else if(F){z1=D.front-.12;z0=z1-ext;}else{z0=-D.rear+.12;z1=z0+ext;}
+ dmgScr('rail',sd*D.wid/2,0,0,1,z0,z1,.6,.085,sd,0,clamp(.55+c.speed*.03,.55,1));}
+/* ---- 被撞的 NPC ---- */
+function dmgNpcParts(o){const out=[],SH=CAR_SH,HC=typeof HQC!=='undefined'?HQC:{},H2=typeof HQ2!=='undefined'?HQ2:{};
+ o.traverse(q=>{if(!q.isMesh||q.isSprite||!q.geometry||q.geometry===shadowGeo||!q.geometry.attributes.position||(q.userData&&(q.userData.dmg||q.userData.v21||q.userData.n5)))return;const m=q.material;
+  const kind=m&&m.userData&&m.userData.paintC?'body':m===o.userData.tl?'lamp':(SH&&m===SH.hl)||(m===HC.hl&&m)?'head':(SH&&m===SH.glass)||(m===HC.glass&&m)||(m===H2.glassP&&m)?'glass':(SH&&(m===SH.plateW||m===SH.plateK))||(HC.plateW&&m===HC.plateW)||(HC.plateK&&m===HC.plateK)?'plate':null;
+  if(kind)out.push({o:q,kind,g0:q.geometry,m0:null});});return out;}
+function dmgNpcRestore(rec){for(const p of rec.parts){if(p.o.geometry!==p.g0){p.o.geometry.dispose();p.o.geometry=p.g0;}if(p.m0&&p.o.material!==p.m0)p.o.material=p.m0;}
+ dmgDecalFree(rec);for(const s of rec.hid)s.visible=true;rec.hid.length=0;DMG.cnt.restore++;}
+function dmgNpcResetAll(){for(const[,rec]of DMG.npc)dmgNpcRestore(rec);DMG.npc.clear();dmgLampCount();}
+// 撞擊點附近的 NPC 車（盒子距離 <0.9 m）
+// 車流（TR）的畫面位置在每幀繪製前（trafficVisual）才更新：判定時暫時擺到它的道路位置（和碰撞同一個），做完放回原樣（不改其他程式看到的狀態）
+function dmgTrPush(){const S=[];if(typeof TR==='undefined'||!TR.built)return S;for(const t of TR.cars){if(!t.active)continue;const o=t.obj,p=posAt(t.s,t.d);S.push([o,o.position.x,o.position.y,o.position.z,o.rotation.y]);o.position.set(p.x,p.y,p.z);o.rotation.y=p.h+(t.dir<0?Math.PI:0);o.updateMatrixWorld(true);}return S;}
+function dmgTrPop(S){for(const[o,x,y,z,r]of S){o.position.set(x,y,z);o.rotation.y=r;o.updateMatrixWorld(true);}}
+function dmgFindNpc(x,z){let best=null,bd=.9;for(let i=N5.cars.length-1;i>=0;i--){const o=N5.cars[i].deref();if(!o||o===car||o===GG.objB||o===GG.objR)continue;const D=o.userData.dims;if(!D||!o.userData.wheels||!n5Root(o))continue;
+  o.updateWorldMatrix(true,false);_dmgV.set(x,(o.matrixWorld.elements[13]||0)+.5,z);o.worldToLocal(_dmgV);
+  const hw=(D.wid||1.7)/2,dx=Math.max(Math.abs(_dmgV.x)-hw,0),dz=Math.max(_dmgV.z-D.front,-D.rear-_dmgV.z,0),d=Math.hypot(dx,dz);if(d<bd){bd=d;best=o;}}
+ return best;}
+function dmgNpcHit(o,x,y,z,vn,kind){let rec=DMG.npc.get(o);
+ if(!rec){if(DMG.npc.size>=DMG_NPC_MAX){const[k0,r0]=DMG.npc.entries().next().value;dmgNpcRestore(r0);DMG.npc.delete(k0);}
+  const parts=dmgNpcParts(o);if(!parts.some(p=>p.kind==='body'))return null;for(const p of parts){const g=p.g0.clone();g.userData={};p.o.geometry=g;}
+  const P0=n5Pos(o);rec={o,parts,br:{h:[0,0],t:[0,0]},ls:[],st:[],dec:null,hid:[],lx:P0.x,lz:P0.z,inv:0,t:stats.t,dent:0};DMG.npc.set(o,rec);DMG.cnt.npc++;}
+ o.updateMatrixWorld(true);const D=o.userData.dims,hw=(D.wid||1.7)/2,fr=D.front,rr=D.rear;
+ // 撞擊點 → 這台車的座標，貼到車身外框上
+ const lp=o.worldToLocal(_dmgV.set(x,y,z)).clone();let px=clamp(lp.x,-hw,hw),pz=clamp(lp.z,-rr,fr);
+ const fx=hw-Math.abs(px),ff=fr-pz,fb=pz+rr,mn=Math.min(fx,ff,fb);if(mn===fx)px=Math.sign(px||1)*hw;else if(mn===ff)pz=fr;else pz=-rr;
+ const hp=new THREE.Vector3(px,clamp(lp.y,.35,.75),pz);   // 車對車的接觸高度約在保險桿到腰線
+ const soft=kind==='deer'?.35:1,depth=clamp((vn-.8)*.042,0,.13)*soft,rad=.4+.3*clamp(vn/6,0,1),follow=dmgHq()>=1;
+ const cz=(fr-rr)/2;_dmgW.set(-hp.x,0,cz-hp.z);if(_dmgW.lengthSq()<1e-6)_dmgW.set(0,0,1);_dmgW.normalize();const lowEnd=hp.y<.75&&(hp.z>fr-.7||hp.z<-rr+.7);
+ const toPart=p=>{p.o.updateWorldMatrix(true,false);return p.o.worldToLocal(o.localToWorld(_dmgV.copy(hp)));};
+ if(depth>=.004)for(const p of rec.parts){const q=toPart(p).clone();if(dmgDentGeo(p.o.geometry,q,_dmgW.x,_dmgW.z,depth,rad,p.kind==='body'||(follow&&p.kind!=='glass')/* 玻璃不跟著凹（會露出車內、像破洞） */,lowEnd))rec.dent+=p.kind==='body'?depth:0;}
+ const hits=dmgLampHit(rec.parts,p=>toPart(p),vn,rec.br,kind);
+ for(const[p,k]of hits){dmgLampBreak(p,k);DMG.cnt.lamp++;if(follow)rec.ls.push({part:p,k});dmgShards(x,y,z,p.kind==='lamp',5,o.position.y);
+  if(p.kind==='lamp')o.traverse(s=>{if(s.isSprite&&!(s.userData&&s.userData.n5)&&s.position.z<0&&(s.position.x<0?0:1)===k&&s.visible){s.visible=false;rec.hid.push(s);}});}
+ if(follow&&rec.ls.length){const body=rec.parts.find(p=>p.kind==='body');if(body)dmgDecalBuild(rec,body.o,3000);}
+ rec.lx=NaN;dmgLampCount();   // 下一幀再記位置（車流的畫面位置每幀繪製前才更新）
+ DMG.log.push({t:+(stats.t||0).toFixed(2),npc:o.userData.type||'',vn:+vn.toFixed(2),lamps:hits.map(([p,k])=>p.kind+k)});if(DMG.log.length>30)DMG.log.shift();return rec;}
+// 碎片：透明（淡藍白）／紅色燈罩，高畫質以上
+function dmgShards(x,y,z,red,n,gy){if(dmgHq()<1)return;try{v21dDebris(x,y,z,0);}catch(e){return;}const R=DMG.R;
+ for(let k=0;k<n;k++){if(V21D.live.length>=V21D.debN)V21D.live.shift();V21D.live.push({x:x+(R()-.5)*.3,y,z:z+(R()-.5)*.3,vx:(R()-.5)*2.2,vy:.6+R()*1.4,vz:(R()-.5)*2.2,rx:R()*6,ry:R()*6,s:.035+R()*.04,age:0,life:5+R()*2,
+  col:red?(R()<.7?[.62,.05,.04]:[.85,.35,.1]):(R()<.5?[.86,.9,.96]:[.68,.74,.8]),gy:(gy==null?sim.y:gy)+.02});}}
+/* ---- 玩家被撞到的燈 ---- */
+function dmgPLamps(x,y,z,vn,kind){if(!car)return;const parts=V21D.parts||dmgPParts();if(!parts)return;const P=dmgP();const c=sim,dx=x-c.x,dz=z-c.z,cp=Math.cos(c.psi),sp=Math.sin(c.psi);
+ const hp={x:dx*cp-dz*sp,y:y-c.y,z:dx*sp+dz*cp};const hits=dmgLampHit(parts,()=>hp,vn,P.br,kind);if(!hits.length)return;
+ for(const[p,k]of hits){dmgLampBreak(p,k);DMG.cnt.lamp++;if(dmgHq()>=1){P.ls.push({part:p,k});P.dirty=true;}dmgShards(x,y,z,p.kind==='lamp',5);}
+ dmgPSprites();dmgLampCount();if(P.dirty)dmgPFlush(true);}
+// 玩家燈旁光暈 sprite：破掉那一側藏起來（車內視角的隱藏清單也一併處理）
+function dmgPSprites(){const P=DMG.p;if(!P||!car||P.car!==car||!car.userData.body)return;
+ const hide=s=>{if(s.visible){s.visible=false;P.hid.push(s);}else{const i=VIEW.hidden.indexOf(s);if(i>=0){VIEW.hidden.splice(i,1);P.hid.push(s);}}};
+ for(const s of car.userData.body.children){if(!s.isSprite)continue;const k=s.position.x<0?0:1;
+  if(P.br.h[k]&&s.material&&s.material.color&&s.material.color.getHex()===0xfff3d6&&s.position.z>0)hide(s);}
+ for(const s of brakeGlow){const k=s.position.x<0?0:1;if(P.br.t[k])hide(s);}}
+function dmgLampCount(){let n=0;const P=DMG.p;if(P&&P.car===car)n+=P.br.h[0]+P.br.h[1]+P.br.t[0]+P.br.t[1];for(const[,r]of DMG.npc)n+=r.br.h[0]+r.br.h[1]+r.br.t[0]+r.br.t[1];DMG.lampN=n;return n;}
+function dmgHeadK(){const P=DMG.p;if(!P||P.car!==car)return 1;return 1-(P.br.h[0]+P.br.h[1])/2;}
+/* ---- 繪製前：破燈位置的光暈點關掉、地面光斑減弱（只有在有破燈時才跑） ---- */
+const _dmgK=[],_dmgM=new THREE.Matrix4();
+function dmgKill(){if(!DMG.lampN)return;const W=_dmgK;W.length=0;const add=(o,br,D)=>{o.updateMatrixWorld();
+  for(let k=0;k<2;k++){const sd=k?1:-1;if(br.h[k]){_dmgV.set(sd*(D.wid/2-.28),D.height*.45,D.front+.05).applyMatrix4(o.matrixWorld);W.push(_dmgV.x,_dmgV.y,_dmgV.z);}
+   if(br.t[k]){_dmgV.set(sd*D.tailX,D.tailY,-(D.rear+.08)).applyMatrix4(o.matrixWorld);W.push(_dmgV.x,_dmgV.y,_dmgV.z);}}};
+ const P=DMG.p,cars=[];if(P&&P.car===car&&car&&car.userData.dims)cars.push([car,P.br]);for(const[o,r]of DMG.npc)if(o.userData.dims)cars.push([o,r.br]);
+ for(const[o,br]of cars)add(o,br,o.userData.dims);if(!W.length)return;
+ // 被撞車的雙黃燈（[1.2-N5]）：燈組破掉那一角不閃
+ for(const[o,r]of DMG.npc){const H=o.userData.n5haz;if(H)for(const q of H){const k=q.position.x<0?0:1;if(q.position.z>0?r.br.h[k]:r.br.t[k])q.visible=false;}}
+ const bufs=[typeof V21C!=='undefined'&&V21C.pts,typeof VIS_TG!=='undefined'&&VIS_TG,typeof VIS3!=='undefined'&&VIS3.tail,typeof HQ!=='undefined'&&HQ.glow];
+ for(const b of bufs){if(!b||!b.visible||!b.geometry)continue;   // 0.6 m 內（高畫質光暈點會往鏡頭方向挪 0.35 m）
+const A=b.geometry.attributes,pos=A.position,sz=A.sz;if(!pos||!sz)continue;const n=Math.min(pos.count,b.geometry.drawRange.count);let ch=false;
+  for(let i=0;i<n;i++){if(sz.getX(i)<=0)continue;const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);for(let j=0;j<W.length;j+=3){const dx=x-W[j],dy=y-W[j+1],dz=z-W[j+2];if(dx*dx+dy*dy+dz*dz<.36){sz.setX(i,0);ch=true;DMG.cnt.kill++;break;}}}
+  if(ch)sz.needsUpdate=true;}
+ const near2=(x,z)=>{for(let j=0;j<W.length;j+=3){if((x-W[j])**2+(z-W[j+2])**2<.35*.35)return true;}return false;};
+ // 濕路倒影：高畫質光柱（每 4 點一條，燈在起點往前 1.2 m）、v23 路面反光條（InstancedMesh，位置＝燈下）
+ try{const Rf=typeof HQ!=='undefined'&&HQ.refl;if(Rf&&Rf.visible){const A=Rf.geometry.attributes,P=A.position,C=A.col,nq=Math.floor(Rf.geometry.drawRange.count/6);let ch=false;
+   for(let q=0;q<nq;q++){const b=q*4,x0=(P.getX(b)+P.getX(b+1))/2,z0=(P.getZ(b)+P.getZ(b+1))/2,x1=(P.getX(b+2)+P.getX(b+3))/2,z1=(P.getZ(b+2)+P.getZ(b+3))/2,l=Math.hypot(x1-x0,z1-z0)||1;
+    if(near2(x0+(x1-x0)/l*1.2,z0+(z1-z0)/l*1.2)){for(let k=0;k<4;k++)C.setXYZ(b+k,0,0,0);ch=true;}}if(ch)C.needsUpdate=true;}}catch(e){}
+ try{const im=typeof V23!=='undefined'&&V23.str;if(im&&im.visible&&im.count){let ch=false;for(let i=0;i<im.count;i++){im.getMatrixAt(i,_dmgM);const e=_dmgM.elements;if(near2(e[12],e[14])){_dmgM.makeScale(0,0,0);im.setMatrixAt(i,_dmgM);ch=true;}}if(ch)im.instanceMatrix.needsUpdate=true;}}catch(e){}
+ if(DMG.kfid===DMG.fid)return;DMG.kfid=DMG.fid;
+ // 地面光斑：前方（頭燈）／後方（尾燈）位置對得上的那一筆乘上剩下的比例
+ const scale=(arr,o,front,f,wIdx)=>{if(!arr||f>=1)return;const D=o.userData.dims;_dmgV.set(0,0,front?D.front:-D.rear).applyMatrix4(o.matrixWorld);
+  for(let i=0;i<arr.length;i++){const v=arr[i];if(!v)continue;if((v.x-_dmgV.x)**2+(v.z-_dmgV.z)**2<1.2*1.2){const t=wIdx?wIdx[i]:v;t.w*=f;}}};
+ const hp=typeof visGroundMat!=='undefined'&&visGroundMat.uniforms&&visGroundMat.uniforms.hp?visGroundMat.uniforms.hp.value:null;
+ const hu=typeof HQN!=='undefined'&&HQN.gmat&&HQN.gmat.uniforms?HQN.gmat.uniforms:null;
+ // 濕路／雪面倒影來源（visGroundMat 的 rp：燈本身的位置）
+ if(typeof visGroundMat!=='undefined'&&visGroundMat.uniforms&&visGroundMat.uniforms.rp)for(const v of visGroundMat.uniforms.rp.value){if(!(v.w>0))continue;for(let j=0;j<W.length;j+=3)if((v.x-W[j])**2+(v.z-W[j+2])**2<.25&&Math.abs(v.y-W[j+1])<.8){v.w=0;break;}}
+ for(const[o,br]of cars){const fh=1-(br.h[0]+br.h[1])/2,ft=1-(br.t[0]+br.t[1])/2;scale(hp,o,true,fh);
+  if(hu&&hu.cp){scale(hu.cp.value,o,true,fh);if(hu.ct&&hu.cf){scale(hu.ct.value,o,false,ft,hu.cf.value);scale(hu.ct.value,o,false,ft);}}}}
+/* ---- 每幀（只有在有損壞時做事） ---- */
+function dmgTick(dt){if(DMG.p&&DMG.p.dirty)dmgPFlush(false);
+ if(DMG.npc.size){for(const[o,rec]of DMG.npc){if(!n5Root(o)){rec.inv+=dt;if(rec.inv>.25){dmgNpcRestore(rec);DMG.npc.delete(o);dmgLampCount();}continue;}rec.inv=0;
+  const p=n5Pos(o),j=isNaN(rec.lx)?0:Math.hypot(p.x-rec.lx,p.z-rec.lz);rec.lx=p.x;rec.lz=p.z;if(j>25){dmgNpcRestore(rec);DMG.npc.delete(o);dmgLampCount();}}}}
+/* ---- 掛勾 ---- */
+{const _f=impactFx;impactFx=function(){const c=sim,vn=c.hitVn,k=c.hitKind,x=c.hitX,y=c.hitY==null?c.y+.6:c.hitY,z=c.hitZ;const r=_f.apply(this,arguments);
+  try{if(vn>=1&&state==='run'&&!guide.quiet&&!(window.__dojo&&window.__dojo.noDent)&&x!=null&&isFinite(x)&&k!=='snow'){
+    dmgPLamps(x,y,z,vn,k);
+    if(k==='car'){const S=dmgTrPush();try{const o=dmgFindNpc(x,z);if(o)dmgNpcHit(o,x,y,z,vn,k);}finally{dmgTrPop(S);}}
+    if(DMG.p&&DMG.p.dec&&DMG.p.car===car){DMG.p.dirty=true;dmgPFlush(true);}}}catch(e){__elog(e,'dmg impact');}return r;};}
+{const _s=n5Solve;n5Solve=function(B,mB,vBx,vBz,e){let rv=null;try{if(state==='run'&&car){const[vx,vz]=playerVW();rv=[vx-(vBx||0),vz-(vBz||0)];}}catch(err){}
+  const h=_s.apply(this,arguments);if(h&&rv)try{dmgContact(h,rv[0],rv[1],B,mB);}catch(err){__elog(err,'dmg contact');}return h;};}
+{const _s=bodyImpulse;bodyImpulse=function(B,mB,vBx,vBz,e){let rv=null;try{if(state==='run'&&car&&!guide.quiet){const[vx,vz]=playerVW();rv=[vx-(vBx||0),vz-(vBz||0)];}}catch(err){}
+  const h=_s.apply(this,arguments);if(h&&rv)try{dmgContact(h,rv[0],rv[1],B,mB);}catch(err){__elog(err,'dmg contact');}return h;};}
+{const _w=n5WallTick;n5WallTick=function(dt){const r=_w.apply(this,arguments);try{dmgRail(dt);}catch(e){__elog(e,'dmg rail');}return r;};}
+{const _n=n5Frame;n5Frame=function(dt){const r=_n.apply(this,arguments);try{dmgTick(dt);}catch(e){__elog(e,'dmg tick');}return r;};}
+{const _r=v21dReset;v21dReset=function(){try{dmgPReset();}catch(e){__elog(e,'dmg reset');}return _r.apply(this,arguments);};}
+{const _s=startRun;startRun=function(){try{dmgNpcResetAll();}catch(e){__elog(e,'dmg npc reset');}return _s.apply(this,arguments);};}
+{const _s=restoreSnap;restoreSnap=function(){try{dmgNpcResetAll();}catch(e){__elog(e,'dmg npc reset');}return _s.apply(this,arguments);};}
+{const _s=gameRepOpen;gameRepOpen=function(){try{dmgNpcResetAll();}catch(e){__elog(e,'dmg npc reset');}return _s.apply(this,arguments);};}
+{const _h=visHeadlight;visHeadlight=function(P){const r=_h.apply(this,arguments);try{const f=dmgHeadK();if(f<1){visHL.intensity*=f;VIS_SPK.hlK.value*=f;}}catch(e){}return r;};}
+// visFrame 在 renderer.render 裡、真正繪製之前呼叫，各車燈系統都在它裡面更新 → 最外層包一層，最後再關掉破燈的光
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);DMG.fid++;if(DMG.lampN)try{dmgPSprites();const f=dmgHeadK();if(f<1&&typeof VIS3!=='undefined'&&VIS3.beam){if(f<=0)VIS3.beam.visible=false;else VIS3.beam.material.uniforms.k.value*=f;}
+  dmgKill();}catch(e){if(!DMG.kErr){DMG.kErr=1;__elog(e,'dmg kill');}}return r;};}
+try{Object.assign(window.__dojo||{},{DMG,dmgNpcHit,dmgFindNpc,dmgScr,dmgPFlush,dmgKill,dmgLampCount,dmgNpcResetAll});}catch(e){}
+/* ===== [1.3-DMG] end ===== */
+
 
 })();
 </script>

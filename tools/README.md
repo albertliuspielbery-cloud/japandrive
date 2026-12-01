@@ -144,3 +144,10 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `func.js`：標準／高畫質／極高下 ABS 鹿關判定一致（撞擊幀、位置、煞車結果完全相同）、HQ 行人／鹿／車模型有建出來、沒有頁面錯誤。
 - `shots.js <tag> <on|ultra|off> [場景]`：鹿／行人／各車種特寫與車流全景（`APP_HTML` 指到 main 打包可拍改前）；`compose.py` 合成前後對照 `tools/work/N4/compare_*.png`。
 - `batch1.sh`～`batch3.sh`：依序排隊跑（每次拿鎖 ≤15 分鐘）；效能用 `tools/hq2/perf_all.js` 與 `perf_cmp.py`。
+
+## 1.3 碰撞損壞（`tools/dmg/`、`suites/tdmg.js`，[1.3-DMG]）
+- `suites/tdmg.js`：用 App 打包（先 `python3 app/mkapp.py`），標準／高畫質／極高（`HQS=off,on,ultra`）各跑：貼護欄磨過的刮痕（標準＝車身頂點烤漆遮罩、高畫質以上＝貼花）與重來清除、側面擦撞停著的車留刮痕、
+  追撞後對方車凹（自己的幾何複本、共用幾何的檢查碼不變、同款新車／其他車仍用共用幾何）、頭燈／尾燈破、晚上破燈的聚光燈與車流光暈點關掉、
+  重來後全部還原且那台車再出現時看得到（畫的位置＝道路位置）、車被回收（隱藏）後還原、美瑛紅燈前車撞凹→重來還原、碰撞前後 draw call 差 ≤3。
+- `dmg/shots.js <before|after> [on|ultra|off]`：側面擦撞（scrape）、追撞前車（rear）、夜間車燈破（night）截圖；`APP_HTML` 指到 main 打包拍改前。`dmg/compose.py` 合成改前／改後直式對照圖。
+- `dmg/probe.js`、`dmg/dbg.js`：開發用盤點。
