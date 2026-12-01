@@ -68,6 +68,19 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 
 `exit 0` 只代表腳本跑完；有沒有過要看輸出的 PASS/FAIL、SUMMARY、`errs []`。t2、t11、t20–t29 等輸出數值，時速／秒數本來就每次略有不同（沒有固定亂數）。
 
+## 未來自創車款造型圖（`tools/cars13/`，1.3 原型，還沒放進遊戲）
+
+- `models.js`：v2 概念車，兩款四個造型（流星 RYUSEI 甲／乙、北辰 HOKUSHIN 甲／乙）的 `CAR_SPECS` 規格＋細節（側面面板、半包覆輪拱、外露輪擋泥板、尾翼）、隱藏式門把、攝影機後視鏡、新輪框樣式、端面重新分格、高畫質零件與車內（包一層的寫法）。v1 實用車版本（螢／白峰）在 commit bd0b4fc。在遊戲 IIFE 裡 eval，不改 `index.html`；要放進遊戲時整段搬到檔尾 `[1.3-CARS]` 段落。
+- `render.js studio|scenes|all`：用遊戲本身的 `makeCar`（高畫質玩家車）棚拍前 3/4、側面、後 3/4、正前／正後、車色、正交側面尺寸對照，並量三角形數；`scenes` 在關卡裡拍雪地（美瑛）、夜晚城市（札幌／市區）、車內。先 `python3 app/mkapp.py`，用 `flock /home/claude/wk/chromium.lock` 跑。輸出 `tools/work/cars13/raw2/`
+- `preview.js`＋`preview.py`：不開瀏覽器的快速預覽（從 index.html 取出建模程式在 Node 建模，平面著色畫圖），改比例時用。
+- v3（電影感流星「星環」`ryusei_c`／「流光」`ryusei_d`）：`render.js` 預設拍 v3（`VSET=v2` 拍 v2 四台），多了暗棚主視覺、三種未來輪圈特寫（`halo`／`aerodisc`／`prism`，發光部分用 emissiveMap）、夜景低角度與側面，輸出 `tools/work/cars13/raw3/`；總覽 `python3 tools/cars13/compose_v3.py` → `/home/claude/out13/cars/v3/`。底盤光是 `makeCar` 包一層加的加色平面（`SPECS[type].glow`）。
+- `compose.py [輸出資料夾]`：手機直式總覽（每個造型一張＋兩款並排一張），預設輸出 `/home/claude/out13/cars/v2/`。
+- v4（流星甲「刃」`ryusei_a4`／乙「彗」`ryusei_b4`，以 v2 為底的設計優化版）：大輪圈薄胎（`lowProGeo`，輪圈半徑 0.262／外徑 0.338，前後各自的胎寬與輪距 `tw`/`twR`/`trkR`，只改畫面）、輪拱貼緊、翼子板稜線＋引擎蓋凹谷與後輪肌肉（`buildCarGen` 包一層後做平滑位移 `sculpt`，法線用雅可比矩陣修正，不增加三角形）、兩種輪圈 `ryoko`「稜光」／`shingetsu`「新月」。草圖：`VSET=v4 SKETCH=1 node tools/cars13/render.js studio`（→ `raw4/`，v2 對照圖讀 `raw2/`）→ `python3 tools/cars13/compose_v4.py` → `/home/claude/out13/cars/v4/草圖/`。草圖第二版（分開的大圖，每張 ≤1080×1920）：`VSET=v4 SKETCH=2 node tools/cars13/render.js studio`（2 倍解析度，→ `raw4h/`，含正交側面每公尺 480 px、輪圈白天／夜裡特寫、`ryusei_a4f` 平引擎蓋比較版）→ `python3 tools/cars13/compose_v4b.py` → `/home/claude/out13/cars/v4/草圖2/`。
+
+- 放進遊戲（[1.3-CARS]，流星＝v4 甲「刃」`ryusei`、北辰＝v2 乙「殼」`hokushin`，完整版車款）：原始碼 `tools/cars13/game13.js`（models.js 是設計稿），`python3 tools/cars13/inject.py` 放到 index.html 檔尾 [1.3-FUJI] end 之後（已有就整段換掉）。選車小圖在 `thumbs.js`（`tools/carimg/render.js` 會一起畫新車，再用同樣的縮圖方式寫成 `Object.assign(GCAR_IMG,…)`；`pack.py` 只改原本 12 台那一行）。
+- `tools/suites/tcars13.js`：選車（卡片、小圖、8 色色票、就開這台、換回一般車時車色修正、英文）、完整版上鎖（`__IAP_FORCE`：卡片鎖頭、點了開解鎖頁、對照表多一列、買了解鎖）、各畫質開得動（2WD／4WD／新手、雪地全油門流星比一般車容易甩尾）、三角形、車內、發光件跟車燈（雨天夜間 g19 燈號）、碰撞損壞（凹痕、燈破、刮痕、重來還原）、聲音（OfflineAudioContext：沒有引擎聲、低速只剩胎噪、流星加速聲浪）。`PART=ui,lock,drive,snd`、`HQS=off,on,ultra`。
+- `tools/hq2/perf_all.js` 加 `CAR=ryusei` 換玩家車量。
+
 ## 選車小圖（`tools/carimg/`）
 
 `index.html` 的 `GCAR_IMG`（12 張 240×150 @2x PNG，data URI）是用遊戲本身的車模型 `newCar()`→`makeCar(color,parked,type)` 畫的，`gameCarImg(k)` 取圖。
