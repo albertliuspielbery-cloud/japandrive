@@ -71,6 +71,7 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 - `preview.js`＋`preview.py`：不開瀏覽器的快速預覽（從 index.html 取出建模程式在 Node 建模，平面著色畫圖），改比例時用。
 - v3（電影感流星「星環」`ryusei_c`／「流光」`ryusei_d`）：`render.js` 預設拍 v3（`VSET=v2` 拍 v2 四台），多了暗棚主視覺、三種未來輪圈特寫（`halo`／`aerodisc`／`prism`，發光部分用 emissiveMap）、夜景低角度與側面，輸出 `tools/work/cars13/raw3/`；總覽 `python3 tools/cars13/compose_v3.py` → `/home/claude/out13/cars/v3/`。底盤光是 `makeCar` 包一層加的加色平面（`SPECS[type].glow`）。
 - `compose.py [輸出資料夾]`：手機直式總覽（每個造型一張＋兩款並排一張），預設輸出 `/home/claude/out13/cars/v2/`。
+- v4（流星甲「刃」`ryusei_a4`／乙「彗」`ryusei_b4`，以 v2 為底的設計優化版）：大輪圈薄胎（`lowProGeo`，輪圈半徑 0.262／外徑 0.338，前後各自的胎寬與輪距 `tw`/`twR`/`trkR`，只改畫面）、輪拱貼緊、翼子板稜線＋引擎蓋凹谷與後輪肌肉（`buildCarGen` 包一層後做平滑位移 `sculpt`，法線用雅可比矩陣修正，不增加三角形）、兩種輪圈 `ryoko`「稜光」／`shingetsu`「新月」。草圖：`VSET=v4 SKETCH=1 node tools/cars13/render.js studio`（→ `raw4/`，v2 對照圖讀 `raw2/`）→ `python3 tools/cars13/compose_v4.py` → `/home/claude/out13/cars/v4/草圖/`。
 
 ## 選車小圖（`tools/carimg/`）
 

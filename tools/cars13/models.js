@@ -409,5 +409,179 @@ const isF=()=>car&&SPECS[car.userData.type];
  if(!VCK.grp.visible)return;const C=FCK[fam];if(!C)return;
  C.wheel.rotation.z=VCK.wheel.rotation.z;const k=Math.round(Math.abs(sim.speed||0)*KMH),gear=(Math.abs(sim.speed||0)<.05&&state!=='run')?'P':(sim.gear||'D'),now=performance.now();
  if(now-C.last>180&&(k!==C.kmh||gear!==C.gear)){C.last=now;C.kmh=k;C.gear=gear;fckCluster(C,k,gear);C.ctex.needsUpdate=true;}};}
+/* ===================== v4：流星 甲「刃」／乙「彗」設計優化版（以 v2 為底，使用者選的造型不變） =====================
+   1. 大輪圈薄胎：輪胎外徑 72 cm、輪圈約 22 吋、胎壁約 7.7 cm（≈ 輪圈直徑的 1/7.4）；前後不同胎寬、後輪距加寬
+   2. 輪拱貼緊（輪胎頂到拱邊約 2 cm）、拱邊改車身色小外擴；下緣另加深色側裙刀片
+   3. 前輪上方做出「翼子板稜線」（比引擎蓋高，引擎蓋中間凹下去），解決 v2 前輪拱上翹的破面
+   4. 後輪上方肌肉（haunch）往外鼓 2.5 cm，腰線往後上揚
+   5. 側面斷面改成單一凸弧（v2 在 y≈.42 有內凹折，反光會斷）
+   做法：buildCarGen 包一層，建好之後對車身做平滑位移（sculpt），法線用位移的雅可比矩陣修正，不增加三角形 */
+const sp_=(d,k)=>d<=-k?0:d>=k?d:(d+k)*(d+k)/(4*k);   // 平滑的 max(0,d)，k 以外完全為 0（端面重新分格時不受影響）
+// 輪拱上方的稜線高度：橢圓，最高點＝輪拱頂＋crR（buildCarGen 的拱邊帶寬 7.5 cm＋腰線下 4 cm 需要的空間）；
+// crA＝[[前輪往前, 前輪往後],[後輪往前, 後輪往後]] 的半長：前輪往車頭那側短，車頭的楔形能早點開始往下
+function crest(S,z){let y=-9;[[S.axF,S.crA[0]],[S.axR,S.crA[1]]].forEach(([zc,A])=>{const d=z-zc,a=d>0?A[0]:A[1],b=S.arR+S.crR;if(Math.abs(d)<a)y=Math.max(y,S.rW+b*Math.sqrt(1-(d/a)*(d/a)));});return y;}
+function sculpt(P,S){const F=S.sculpt,h=.003,f=[0,0,0],a=[0,0,0],b=[0,0,0];
+ for(const k of['body','glass','lamp','head','plate','snow']){const g=P[k];if(!g||!g.attributes||!g.attributes.position)continue;
+  const p=g.attributes.position,n=g.attributes.normal;
+  for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);F(x,y,z,f);if(!f[0]&&!f[1]&&!f[2])continue;
+   // 雅可比 J（每欄＝對 x、y、z 偏微分），新法線＝(I+J)^-T n
+   const M=[[1,0,0],[0,1,0],[0,0,1]];for(let c=0;c<3;c++){const q=[x,y,z];q[c]+=h;F(q[0],q[1],q[2],a);q[c]-=2*h;F(q[0],q[1],q[2],b);for(let r=0;r<3;r++)M[r][c]+=(a[r]-b[r])/(2*h);}
+   p.setXYZ(i,x+f[0],y+f[1],z+f[2]);
+   if(n){const nx=n.getX(i),ny=n.getY(i),nz=n.getZ(i);   // 餘因子矩陣（＝det·M^-T）乘 n
+    const C=[[M[1][1]*M[2][2]-M[1][2]*M[2][1],M[1][2]*M[2][0]-M[1][0]*M[2][2],M[1][0]*M[2][1]-M[1][1]*M[2][0]],
+     [M[0][2]*M[2][1]-M[0][1]*M[2][2],M[0][0]*M[2][2]-M[0][2]*M[2][0],M[0][1]*M[2][0]-M[0][0]*M[2][1]],
+     [M[0][1]*M[1][2]-M[0][2]*M[1][1],M[0][2]*M[1][0]-M[0][0]*M[1][2],M[0][0]*M[1][1]-M[0][1]*M[1][0]]];
+    const ox=C[0][0]*nx+C[0][1]*ny+C[0][2]*nz,oy=C[1][0]*nx+C[1][1]*ny+C[1][2]*nz,oz=C[2][0]*nx+C[2][1]*ny+C[2][2]*nz,l=Math.hypot(ox,oy,oz)||1;n.setXYZ(i,ox/l,oy/l,oz/l);}}
+  p.needsUpdate=true;if(n)n.needsUpdate=true;g.computeBoundingSphere();}}
+{const _b=buildCarGen;buildCarGen=function(S){const P=_b(S);if(S.sculpt)sculpt(P,S);return P;};}
+// 共用的位移場：引擎蓋凹谷（前輪稜線之間）＋後輪肌肉往外鼓
+function mkSculpt(S){const bump=(d,w)=>Math.abs(d)<w?Math.pow(Math.cos(Math.PI*d/(2*w)),2):0;
+ return (x,y,z,o)=>{o[0]=o[1]=o[2]=0;const H=S.H0,ax=Math.abs(x)/H;
+  const V=S.belt(z)-S.wedge(z);
+  if(V>1e-6&&z>0){const vx=1-ss(S.vx[0],S.vx[1],ax),ty=ss(S.belt(z)-.075,S.belt(z)-.015,y);o[1]=-V*S.vDepth*vx*ty;}
+  const g=S.haunch*bump(z-S.axR,S.hW)*ss(.2,.36,y);if(g)o[0]=x*g;};}
+// 前後輪各自的輪距與胎寬（只影響畫面；物理照原本）、薄胎輪子幾何
+const LP={};
+function lowProGeo(side,seg){const k=side+'_'+seg;if(LP[k])return LP[k];
+ const RR=.262,TR=.338,prof=[[-.08,0,'s'],[-.098,.24,'s'],[-.106,.3,'s'],[-.104,.326,'S'],
+  [-.104,.326,'t'],[-.098,.334,'t'],[-.05,.338,'t'],[.05,.338,'t'],[.098,.334,'t'],[.104,.326,'t'],
+  [.104,.326,'S'],[.106,.31,'s'],[.105,.288,'s'],[.1,.27,'s'],
+  [.1,.268,'r'],[.096,.264,'r'],[.088,.262,'r'],[.088,.25,'r'],[.082,.16,'r'],[.08,.07,'r'],[.086,.045,'r'],[.088,0,'r']];
+ const P=[],U=[],I=[];
+ prof.forEach(([x,r,kk])=>{for(let j=0;j<=seg;j++){const a=j/seg*Math.PI*2,y=Math.cos(a)*r,z=Math.sin(a)*r;P.push(x,y,z);
+  if(kk==='t')U.push(.5+.5*j/seg,1-.5*(x+.104)/.208);
+  else if(kk==='r')U.push(.25+.245*y/RR,.5+.49*z/RR);
+  else U.push(.5+.5*j/seg,.02+.46*CM.cl((r-RR)/(TR-RR),0,1));}});
+ for(let i=0;i<prof.length-1;i++)for(let j=0;j<seg;j++){const a=i*(seg+1)+j,b=a+1,c=a+seg+1,d=c+1;I.push(a,b,c,b,d,c);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();
+ if(side<0)g.rotateY(Math.PI);g.userData.shared=true;return LP[k]=g;}
+{const _mk=makeCar;makeCar=function(color,parked,type){const g=_mk(color,parked,type);const S=SPECS[type];
+ if(S&&S.lowPro&&g.userData.wheels)for(const piv of g.userData.wheels){const m=piv.children[0];if(!m||!m.isMesh)continue;
+  const side=piv.position.x>0?1:-1,seg=Math.round(m.geometry.attributes.position.count/21)-1,rear=piv.position.z<0;
+  m.geometry=lowProGeo(side,seg>=24?32:18);if(rear)piv.position.x=side*S.trkR;m.scale.x=(rear?S.twR:S.tw)/.208;}
+ return g;};}
+// 後輪半包覆（乙）：用後輪的輪距／胎寬算外側
+function skirtR(buf,S,yCut,col){const zc=S.axR,r=S.arR+.008,pts=[];for(let i=0;i<=24;i++){const a=Math.PI*i/24,y=S.rW+r*Math.sin(a);if(y>=yCut)pts.push([zc+r*Math.cos(a),y]);}
+ pts.unshift([pts[0][0],yCut]);pts.push([pts[pts.length-1][0],yCut]);const xo=(S.trkR+S.twR/2+.012)/(1+S.haunch);   // 位移前的位置（之後 sculpt 會往外推）
+ for(const s of[1,-1]){const Q=pts.map(([z,y])=>[s*Math.max(sxAt(S,z,y)+.004,xo),y,z]);for(let i=1;i<Q.length-1;i++)buf.tri(Q[0],Q[i],Q[i+1],col,[s,0,0]);}
+ // 包覆板下緣一道細的深色切線（看起來是另一片零件）
+ for(const s of[1,-1]){const z0=pts[0][0],z1=pts[pts.length-1][0];buf.quad([s*(xo+.002),yCut-.006,z0],[s*(xo+.002),yCut-.006,z1],[s*(xo+.002),yCut+.004,z0],[s*(xo+.002),yCut+.004,z1],CM.lin(0x0d0e10),[s,0,0]);}}
+// 側面面板（四邊形，z/y 雙線性），切成細格貼著側面斷面走（v4 的側面是凸弧，平的大三角形會陷進車身）
+function sidePanelQ(buf,S,q,col,off,nu=12,nv=6){const at=(u,v)=>{const a=[lerp(q[0][0],q[1][0],u),lerp(q[0][1],q[1][1],u)],b=[lerp(q[3][0],q[2][0],u),lerp(q[3][1],q[2][1],u)];return[lerp(a[0],b[0],v),lerp(a[1],b[1],v)];};
+ for(const s of[1,-1])for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const P=[[i,j],[i+1,j],[i,j+1],[i+1,j+1]].map(([a,b])=>{const[z,y]=at(a/nu,b/nv);return[s*(sxAt(S,z,y)+off),y,z];});buf.quad(P[0],P[1],P[2],P[3],col,[s,0,0]);}}
+const hsAt=(S,z)=>S.H0-rnd_(z-S.ZR,S.cR[0],S.cR[1])-rnd_(S.ZF-z,S.cF[0],S.cF[1]);
+// 共用細節：燈線後面的深色燈槽（燈看起來有厚度）、進氣口中間的車身色導流片、深色側裙刀片
+function lampChannel(c,end,y0,y1,keep){c.ribbon(c.body,end,y0,y1,keep,.003,c.C.BLK);}
+function sideBlade(c,S,z0,z1){const{body,C}=c,n=Math.max(2,Math.ceil(Math.abs(z1-z0)/.06));   // 側裙最外緣在 .99·H＋1.2 cm（buildCarGen 的下緣外擴），刀片再外 1 cm
+ const X=z=>.99*hsAt(S,z)+.022,Y=z=>S.sill(z);
+ for(const s of[1,-1])for(let i=0;i<n;i++){const za=lerp(z0,z1,i/n),zb=lerp(z0,z1,(i+1)/n),xa=s*X(za),xb=s*X(zb),ya=Y(za),yb=Y(zb);
+  body.quad([xa,ya,za],[xb,yb,zb],[xa,ya+.068,za],[xb,yb+.068,zb],C.BLK,[s,0,0]);
+  body.quad([xa+s*.002,ya+.066,za],[xb+s*.002,yb+.066,zb],[xa+s*.002,ya+.073,za],[xb+s*.002,yb+.073,zb],C.SIL,[s,0,0]);
+  body.quad([xa-s*.03,ya,za],[xb-s*.03,yb,zb],[xa,ya,za],[xb,yb,zb],C.BLK,[0,-1,0]);}}
+function sideBlades(c,S){const g=S.arR+.03;sideBlade(c,S,S.ZF-.12,S.axF+g);sideBlade(c,S,S.axF-g,S.axR+g);sideBlade(c,S,S.axR-g,S.ZR+.1);}
+
+const V4C={rW:.36,arR:.38,crR:.125,crA:[[.56,.8],[.72,.72]],tw:.29,twR:.32,lowPro:1,flushH:1,noMirHQ:1,vx:[.3,.76]};
+SPECS.ryusei_a4=Object.assign({},V4C,{wid:2.03,ht:1.12,ZF:2.28,ZR:-2.2,axF:1.45,axR:-1.38,trk:.84,trkR:.852,H0:.99,haunch:.025,hW:.8,vDepth:.55,
+ cF:[.72,.32],cR:[.3,.12],sh:[.9,.95],top:[.4,.72,.86],xbF:.78,
+ sill:z=>.2+.03*ss(-1.88,-2.2,z)+.05*ss(1.98,2.28,z),yF:.1,
+ wedge:z=>z>.6?.8-.26*Math.pow((z-.6)/1.68,1.15):.8+.03*ss(-.6,-2.0,z),
+ warp:(y,z)=>{let d=0;if(z>1.68){const t=ss(1.68,2.28,z);d-=t*(.25*Math.pow(cl((y-.3)/.25,0,1),1.2)+.04*cl((.22-y)/.1,0,1));}
+  if(z<-1.88){const t=ss(-1.88,-2.2,z);d+=t*(.12*cl((.55-y)/.35,0,1));}return d;},
+ SIDE:[[.72,.985],[.58,1.0],[.46,.985],[.36,.955],[.28,.93]],cladCol:'PAINT',cy:.45,darkF:.26,darkR:.4,
+ doorZ:[.85,-.55],rail:null,zx:[2.0,2.15,-2.0,-2.1,-1.0,.3,1.95,1.75,-.95,-1.85],
+ zRf:-.05,zRr:-.55,yRoof:CARX.roof(.85,.83,-.05,1.1,-.55,1.083,-2.03,.86,1.15,1.25,.006),
+ gz:[-2.03,-1.98,-1.9,-1.7,-1.45,-1.2,-.9,-.6,-.55,-.3,-.05,.15,.35,.55,.7,.85],
+ xr:z=>.6-.18*ss(-.6,-2.03,z)-.06*ss(.2,.85,z),
+ bands:[[-2.04,-.6,'b'],[-.6,.8,'g']],wsW:.893,blW:0,aCol:'BLK',cCol:'GLS',roofCol:'GLS',beltCol:'BLK',
+ mir:.62,mirY:-.02,plF:.3,plR:.52,tailY:.74,tailX:.85,hoodZ:1.2,hoodTilt:.3,
+ details(c){const {C,body,lampB,headB,ribbon,patch,K,onEnd,S}=c;
+  // 車頭：雙線燈放進深色燈槽（上 2.2 cm、下 1.2 cm），兩端往側面拉成刀鋒
+  lampChannel(c,1,.438,.5,onEnd(.06,.3));ribbon(headB,1,.47,.492,onEnd(0,.3),.008,C.WHT);ribbon(headB,1,.446,.458,onEnd(.5,.2),.008,C.WHT);
+  patch(body,1,...fw(S,1,.78),.14,.37,.004,C.DARK,4);patch(body,1,...fw(S,1,.74),.248,.262,.012,C.PAINT,1);   // 大進氣口＋中間一片車身色導流片
+  patch(body,1,...fw(S,1,.94),.1,.122,.022,C.DARK,1);                                                       // 前下擾流（再往外伸一點）
+  // 側面：門後進氣導流（上緣發光線接到腰線），深色側裙刀片
+  sidePanelQ(body,S,[[-.36,.71],[-.92,.62],[-.92,.3],[-.5,.3]],C.BLK,.005);sidePanelQ(headB,S,[[-.34,.724],[-.94,.633],[-.94,.621],[-.34,.711]],C.WHT,.007,12,1);
+  sideBlades(c,S);
+  // 車尾：雙紅燈線放進深色燈槽、擴散器鰭片、固定尾翼（降低、翼片變薄、端板往後掠）
+  ribbon(body,-1,.7,.78,onEnd(0,.12),.003,C.BLK);ribbon(lampB,-1,.744,.76,onEnd(0,.11),.008,LED);ribbon(lampB,-1,.716,.727,onEnd(.42,.09),.008,LED);
+  patch(body,-1,...fw(S,-1,.9),.1,.38,.004,C.DARK,3);
+  for(const x of[-.5,-.25,0,.25,.5])body.geo(CM.box([x,.2,-2.13],[x,.2,-1.83],.01,.16),C.BLK);
+  patch(body,-1,K(-.2),K(.2),.43,.61,.004,C.BLK,1);
+  for(const x of[.46,-.46])body.geo(CM.box([x,.84,-1.92],[x,.985,-2.05],.025,.08),C.BLK);
+  body.geo(CM.box([0,1.0,-1.86],[0,.985,-2.17],1.84,.02),C.BLK);for(const s of[1,-1])body.geo(CM.box([s*.92,1.03,-1.88],[s*.92,.95,-2.2],.01,.1),C.BLK);
+  {const hm=new THREE.BoxGeometry(1.3,.01,.01);hm.translate(0,.992,-2.175);lampB.geo(hm,LED);}}});
+SPECS.ryusei_a4.belt=z=>{const S=SPECS.ryusei_a4,w=S.wedge(z);return w+sp_(crest(S,z)-w,.035);};
+SPECS.ryusei_a4.cladY=CARX.arch(1.45,-1.38,.36,.38,.25,.012);
+
+SPECS.ryusei_b4=Object.assign({},V4C,{wid:2.03,ht:1.14,ZF:2.26,ZR:-2.36,axF:1.42,axR:-1.42,trk:.84,trkR:.852,H0:.99,haunch:.025,hW:.85,vDepth:.45,
+ cF:[.7,.38],cR:[.6,.26],sh:[.92,.96],top:[.4,.73,.87],xbF:.76,
+ sill:z=>.2+.04*ss(-1.98,-2.36,z)+.05*ss(1.96,2.26,z),yF:.1,
+ wedge:z=>z>.5?.78-.22*Math.pow((z-.5)/1.76,1.6):.78+.04*ss(-.5,-2.2,z),
+ warp:(y,z)=>{let d=0;if(z>1.58){const t=ss(1.58,2.26,z);d-=t*(.2*Math.pow(cl((y-.32)/.25,0,1),1.6)+.05*cl((.22-y)/.1,0,1));}
+  if(z<-1.98){const t=ss(-1.98,-2.36,z);d+=t*(.08*cl((.5-y)/.3,0,1));}return d;},
+ SIDE:[[.7,.985],[.56,1.0],[.45,.99],[.36,.965],[.28,.94]],cladCol:'PAINT',cy:.45,darkF:.25,darkR:.4,
+ doorZ:[.75,-.6],rail:null,zx:[2.0,2.12,-2.08,-2.22,-.9,.2,1.9,1.72,-.98,-1.9],
+ zRf:-.25,zRr:-.6,yRoof:CARX.roof(.7,.82,-.25,1.12,-.6,1.11,-2.18,.86,1.1,1.0,.006),
+ gz:[-2.18,-2.13,-2.03,-1.9,-1.7,-1.45,-1.2,-.95,-.75,-.6,-.4,-.25,-.05,.15,.35,.55,.7],
+ xr:z=>.62-.22*ss(-.7,-2.18,z)-.07*ss(0,.7,z),
+ bands:[[-2.19,-.75,'b'],[-.75,.65,'g']],wsW:.893,blW:0,aCol:'BLK',cCol:'GLS',roofCol:'GLS',beltCol:'BLK',
+ mir:.55,mirY:-.02,plF:.3,plR:.5,tailY:.76,tailX:.8,hoodZ:1.15,hoodTilt:.25,
+ details(c){const {C,body,lampB,headB,ribbon,patch,K,onEnd,S}=c;
+  lampChannel(c,1,.458,.514,onEnd(.04,.27));ribbon(headB,1,.49,.508,onEnd(0,.26),.008,C.WHT);ribbon(headB,1,.464,.476,onEnd(0,.22),.008,C.WHT);
+  patch(body,1,...fw(S,1,.75),.14,.35,.004,C.DARK,4);patch(body,1,...fw(S,1,.7),.24,.252,.012,C.PAINT,1);patch(body,1,...fw(S,1,.94),.1,.122,.022,C.DARK,1);
+  // 側面空力溝：前窄後寬（前 4 cm → 後 17 cm），一路通到後輪前緣，像把風送進後輪；上緣發光線
+  sidePanelQ(body,S,[[.95,.47],[-.98,.535],[-.98,.36],[.95,.43]],C.BLK,.005,16,4);sidePanelQ(headB,S,[[.97,.478],[-.98,.545],[-.98,.535],[.97,.468]],C.WHT,.007,16,1);
+  sideBlades(c,S);
+  skirtR(body,S,.53,C.PAINT);                                                                                  // 後輪半包覆只蓋上緣（v2 蓋到輪心上方）
+  ribbon(body,-1,.72,.8,onEnd(0,.14),.003,C.BLK);ribbon(lampB,-1,.765,.781,onEnd(0,.13),.008,LED);ribbon(lampB,-1,.738,.75,onEnd(0,.11),.008,LED);
+  patch(body,-1,...fw(S,-1,.9),.1,.38,.004,C.DARK,3);for(const x of[-.4,-.2,0,.2,.4])body.geo(CM.box([x,.2,-2.25],[x,.2,-1.93],.01,.16),C.BLK);
+  patch(body,-1,K(-.2),K(.2),.42,.6,.004,C.BLK,1);
+  for(const x of[.36,-.36])body.geo(CM.box([x,.82,-2.15],[x,1.01,-2.23],.018,.045),C.BLK);
+  body.geo(CM.box([0,1.025,-2.07],[0,1.005,-2.35],1.56,.02),C.PAINT);{const hm=new THREE.BoxGeometry(1.1,.009,.01);hm.translate(0,1.012,-2.355);lampB.geo(hm,LED);}}});
+SPECS.ryusei_b4.belt=z=>{const S=SPECS.ryusei_b4,w=S.wedge(z);return w+sp_(crest(S,z)-w,.035);};
+SPECS.ryusei_b4.cladY=CARX.arch(1.42,-1.42,.36,.38,.25,.012);
+for(const k of['ryusei_a4','ryusei_b4']){SPECS[k].sculpt=mkSculpt(SPECS[k]);CAR_SPECS[k]=SPECS[k];}
+Object.assign(CAR_INT,{ryusei_a4:[-.45,-99,-99,.93,.38,-.6],ryusei_b4:[-.5,-99,-99,.95,.38,-.7]});
+Object.assign(F24_CARFAM,{ryusei_a4:'wagon4',ryusei_b4:'wagon4'});
+Object.assign(F24_CARX,{ryusei_a4:F24_CARX.ryusei_a,ryusei_b4:F24_CARX.ryusei_b});
+Object.assign(HQ_STYLE,{ryusei_a4:'ryoko',ryusei_b4:'shingetsu'});
+{const G4={ryusei_a4:{n:'流星 RYUSEI 甲「刃」（未來電動超跑）',seats:2,lay:'awd',d:'電動四驅',m:1790,Iz:2650,a:1.45,b:1.38,h:.41,Fmax:7200,P:250000,grp:[2],note:G.ryusei_a.note},
+ ryusei_b4:{n:'流星 RYUSEI 乙「彗」（未來電動超跑）',seats:2,lay:'awd',d:'電動四驅',m:1820,Iz:2800,a:1.42,b:1.42,h:.42,Fmax:7200,P:240000,grp:[2],note:G.ryusei_b.note}};
+ for(const k in G4){GCARS[k]=G4[k];const g=G4[k];CARS[k]={m:g.m,Iz:g.Iz,a:g.a,b:g.b,h:g.h,Fmax:g.Fmax,P:g.P};CAR_DESC[k]=g.n+'：'+g.note;}}
+
+/* ---------- v4 輪圈（2 種，高畫質；發光部分用 emissiveMap，暖白色，不用霓虹青）
+   shingetsu「新月」：從 v3「月蝕」改。平滑空力碟，外圈亮銀、內圈石墨，外圈五道新月形細開孔（看得到後面的煞車碟），開孔內緣一道暖白發光弧
+   ryoko「稜光」：從 v3「稜鏡」改。十片切面刀刃輻條（亮面＋暗面像稜鏡切角）不碰輪圈，外圈深色空隙裡一道發光環，輻條像浮在光環裡；後面看得到打孔煞車碟 ---------- */
+const W4GLOW={shingetsu:'#ffe8cc',ryoko:'#f3eee6'};
+function fw4Draw(g,style,bump,glow){const C=(col,b)=>glow?'#000':bump?b:col;g.save();g.translate(256,256);
+ const ring=(r,col,b)=>{g.fillStyle=C(col,b);g.beginPath();g.arc(0,0,r,0,7);g.fill();};
+ const stroke=(r,w,col,b,gc,a0=0,a1=7)=>{if(glow&&!gc){return;}g.strokeStyle=glow?gc:C(col,b);g.lineWidth=w;g.beginPath();g.arc(0,0,r,a0,a1);g.stroke();};
+ const rotor=()=>{ring(236,'#121417','#202020');ring(214,'#4a4e53','#707070');ring(150,'#2a2d31','#404040');   // 煞車碟（看得到的時候）
+  if(!glow){g.fillStyle=C('#2c2f33','#505050');for(let k=0;k<48;k++){const a=k/48*Math.PI*2;for(const r of[166,186,204]){g.beginPath();g.arc(Math.cos(a+r*.002)*r,Math.sin(a+r*.002)*r,2.6,0,7);g.fill();}}}};
+ ring(254,'#8f969d','#bbb');ring(246,'#e3e7eb','#fff');stroke(240,2,'#5c6268','#777');   // 外緣亮邊（輪圈唇）
+ if(style==='shingetsu'){
+  // 平滑空力碟：外圈亮銀、內圈石墨；外圈上五道新月形細開孔（中間寬、兩端尖），開孔裡看得到煞車碟，內緣一道暖白發光弧
+  const gr=g.createRadialGradient(-60,-80,10,0,0,236);gr.addColorStop(0,'#4a5058');gr.addColorStop(.66,'#262a2f');gr.addColorStop(.672,'#c3c9cf');gr.addColorStop(1,'#eef1f3');
+  g.fillStyle=glow?'#000':bump?'#c8c8c8':gr;g.beginPath();g.arc(0,0,236,0,7);g.fill();
+  const slot=k=>{const a0=k/5*Math.PI*2+.1,a1=a0+.92,am=(a0+a1)/2;g.beginPath();g.arc(0,0,214,a0,a1);g.quadraticCurveTo(Math.cos(am)*150,Math.sin(am)*150,Math.cos(a0)*214,Math.sin(a0)*214);g.closePath();return am;};
+  for(let k=0;k<5;k++){g.save();slot(k);g.clip();rotor();g.restore();}
+  for(let k=0;k<5;k++){const a0=k/5*Math.PI*2+.1,a1=a0+.92,am=(a0+a1)/2;g.strokeStyle=glow?W4GLOW.shingetsu:C('#f3e4cf','#eee');g.lineWidth=glow?6:3;g.lineCap='round';
+   g.beginPath();g.moveTo(Math.cos(a1)*213,Math.sin(a1)*213);g.quadraticCurveTo(Math.cos(am)*150,Math.sin(am)*150,Math.cos(a0)*213,Math.sin(a0)*213);g.stroke();}
+  stroke(156,2,'#8a9198','#999');ring(52,'#1b1e22','#666');stroke(38,5,'#e9edf0','#ccc',W4GLOW.shingetsu);ring(22,'#c9ced3','#eee');}
+ else{rotor();
+  // 十片切面刀刃輻條（亮面＋暗面），只到 r=196，不碰輪圈；外面一圈深色空隙裡一道發光環 → 輻條像浮在光環裡
+  for(let k=0;k<10;k++){g.save();g.rotate(k/10*Math.PI*2);
+   g.fillStyle=C('#e6eaee','#fff');g.beginPath();g.moveTo(-6,-56);g.lineTo(8,-58);g.quadraticCurveTo(26,-130,40,-196);g.lineTo(20,-197);g.quadraticCurveTo(8,-130,-6,-56);g.closePath();g.fill();
+   g.fillStyle=C('#5a6168','#888');g.beginPath();g.moveTo(8,-58);g.lineTo(20,-57);g.quadraticCurveTo(42,-130,58,-192);g.lineTo(40,-196);g.quadraticCurveTo(26,-130,8,-58);g.closePath();g.fill();g.restore();}
+  stroke(198,3,'#9aa1a8','#bbb');stroke(212,10,'#0e1013','#111');stroke(212,3,'#f1e9dc','#ccc',W4GLOW.ryoko);stroke(226,6,'#b7bdc3','#ddd');
+  ring(60,'#262a2f','#777');stroke(46,3,'#aeb4ba','#bbb');ring(28,'#d5d9dd','#eee');stroke(36,3,'#15181c','#222',W4GLOW.ryoko);}
+ g.restore();
+ // 薄胎胎壁：深色、一道護圈線、細字（沒有品牌）
+ if(!glow){g.fillStyle=C('#1e2023','#707070');g.fillRect(512,262,512,244);g.fillStyle=C('#2b2e32','#9a9a9a');g.fillRect(512,300,512,6);
+  g.fillStyle=C('#3a3d41','#c8c8c8');g.font='700 22px "Barlow Condensed",Arial,sans-serif';g.textBaseline='middle';for(let x=540;x<1024;x+=256)g.fillText('305/30 R22   STUDLESS',x,400);}}
+{const _d=hqWheelDraw;hqWheelDraw=function(g,style,bump){if(!W4GLOW[style])return _d(g,style,bump);_d(g,'aero',bump);fw4Draw(g,style,bump,false);};}
+{const _m=hqWheelMat;hqWheelMat=function(style){if(!W4GLOW[style]||HQC.wmat[style])return _m(style);const m=_m(style);
+ m.emissive=new THREE.Color(1,1,1);m.emissiveMap=hqTex(hqCanvas(1024,512,g=>{g.fillStyle='#000';g.fillRect(0,0,1024,512);fw4Draw(g,style,false,true);}));m.needsUpdate=true;return m;};}
+
 window.__cars13={SPECS:Object.keys(SPECS),COL};
 })();
