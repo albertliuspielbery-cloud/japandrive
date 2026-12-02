@@ -16,7 +16,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
    D.manual=true;D.camHook=null;E('visSetView')(false);
    const i=D.LEVELS.findIndex(l=>l.key===S.key);if(S.tod)D.LEVELS[i].tod=S.tod;
    if(!same){window.__seed(1000+i);D.startLevel(i);for(let n=0;n<20;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});}
-   D.teleport(S.s,(S.u||0)/3.6);
+   D.teleport(S.s,(S.u||0)/3.6);if(S.d!=null)E('placeSim('+S.s+','+S.d+',0,0)');
    for(let n=0;n<(S.t||1)*60;n++)D.runFrame(1/60,S.u?D.coachPolicy():{thr:0,brk:1,steer:0});
    const car=E('car');car.visible=!S.nocar;const THREE=window.THREE;const V=new THREE.Vector3(),Tt=new THREE.Vector3(),c=S.cam;
    if(c)D.camHook=cam=>{car.updateMatrixWorld(true);V.set(c[0],c[1],c[2]);car.localToWorld(V);Tt.set(c[3],c[4],c[5]);car.localToWorld(Tt);cam.position.copy(V);cam.up.set(0,1,0);cam.lookAt(Tt);cam.fov=c[6];cam.updateProjectionMatrix();};
