@@ -5,6 +5,9 @@ NEW ROUTE: TOKYO TO MT. FUJI AND LAKE KAWAGUCHI (FALL, FULL VERSION)
 - Lakeside tourist area: tour buses, visitors crossing the road, cars stopped for photos, and cyclists
 - Wet leaves and frost on an autumn mountain road, then park in a marked space at the viewpoint
 
+TWO ALL-NEW CONCEPT CARS (FULL VERSION)
+- RYUSEI and HOKUSHIN, original designs by Starlight Studio
+
 MORE REALISTIC CRASH DAMAGE
 - Scrapes leave scratches and chipped paint, and the car you hit dents too
 - Broken lights stop shining
@@ -18,7 +21,13 @@ STREET DETAILS (High or Ultra)
 - Utility poles, curve mirrors, mailboxes, bus stops, vending machines, and manholes
 - At night the ground glows in front of vending machines and convenience stores
 
+SMOOTHER, MORE COMFORTABLE DRIVING
+- Shadows no longer shimmer while you drive
+- Less smoke after a crash, and it clears faster so you can see the road
+- More realistic trees and houses on levels without snow (High or Ultra)
+
 NEW SCREENS
 - Results focus on the one thing that mattered most; tap to replay that moment
 - Customize the driving screen: size and position of the wheel, pedals, and gear selector, plus a left-hand mode
 - Levels now appear on a map of Japan, so you can see your progress in each region
+- New "Graphics & smoothness" setting: one tap to trade detail for a smoother game if your phone runs hot or slow
