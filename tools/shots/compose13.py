@@ -106,7 +106,8 @@ def main():
         if inst:
             for f in os.listdir(shots):
                 if f.endswith('.png'):os.remove(os.path.join(shots,f))
-            for n in ORDER:shutil.copyfile(os.path.join(out,n+'.png'),os.path.join(shots,n+'.png'))
-            assert sorted(f for f in os.listdir(shots) if f.endswith('.png'))==sorted(n+'.png' for n in ORDER)
+            pad=lambda n:'%02d_%s'%(int(n.split('_')[0]),n.split('_',1)[1])   # 01_…10_：上架工具照檔名字母排序，10_ 不補 0 會排到第 2 張
+            for n in ORDER:shutil.copyfile(os.path.join(out,n+'.png'),os.path.join(shots,pad(n)+'.png'))
+            assert sorted(f for f in os.listdir(shots) if f.endswith('.png'))==[pad(n)+'.png' for n in ORDER]
             print('installed',shots)
 main()
