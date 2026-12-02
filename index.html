@@ -3521,7 +3521,7 @@ function visShadowFrame(P){const tierOK=settings.lowpower!=='on'&&!VIS2.forceOff
  const d=VIS.sunDir||VIS_DAY.sunPos.clone().normalize();
  if(act){const fx=Math.sin(sim.psi),fz=Math.cos(sim.psi),C=VIS2.center.set(sim.x+fx*7,sim.y,sim.z+fz*7);
   // snap the shadow box to its texel grid in light space (no crawling edges while driving)
-  _vsX.set(0,1,0).cross(d);if(_vsX.lengthSq()<1e-6)_vsX.set(1,0,0);_vsX.normalize();_vsY.crossVectors(d,_vsX);const tx=48/1024;
+  _vsX.set(0,1,0).cross(d);if(_vsX.lengthSq()<1e-6)_vsX.set(1,0,0);_vsX.normalize();_vsY.crossVectors(d,_vsX);const tx=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x;   // [1.3-SHADOW] 修 bug：原本寫死 48/1024，QL≥1 陰影圖改 512 時只對齊半個 texel，靜態影子邊緣每次更新都在跳
   const a=C.dot(_vsX),b=C.dot(_vsY);C.addScaledVector(_vsX,Math.round(a/tx)*tx-a).addScaledVector(_vsY,Math.round(b/tx)*tx-b);
   sun.target.position.copy(C);}
  else sun.target.position.set(sim.x||0,sim.y||0,sim.z||0);
@@ -21577,7 +21577,7 @@ Object.assign(I18N_EN,{
 '紅葉山路：彎前直線就減速；看到落葉或路面發白（結霜）降到 40 以下，不急煞、不急打方向。':'Autumn mountain road: slow down on the straight before each curve. On leaves or white (frosty) pavement keep under 40, with no hard braking or sharp steering.',
 '不能隨便停在路邊拍富士山：高速公路、隧道、「駐停車禁止」路段、彎道都不能停，要開進停車場。':'Don\'t just pull over to photograph Mt. Fuji: no stopping on expressways, in tunnels, in 駐停車禁止 (no stopping) zones or on curves. Use a parking lot.',
 '安全抵達展望台停車場並停進停車格、沒有違規。匯入時速 60 以上、出隧道 ≤72、觀光區 ≤45（經過停著的巴士 ≤25）、讓行人、超越自行車留 1 公尺以上、入彎 ≤42、落葉／結霜路面 ≤40、不在禁止處停車是 A。':'Reach the viewpoint lot safely, park in the bay, no violations. Grade A: merge at 60+, tunnel exit ≤72, tourist area ≤45 (≤25 past the parked bus), yield to pedestrians, at least 1 m when passing the cyclist, curve entry ≤42, wet leaves / frost ≤40, no stopping where it\'s prohibited.',
-'河口湖 IC':'河口湖 IC (Kawaguchiko)','前方下交流道（河口湖 IC）：匝道左彎先減速，ETC 柵欄 20 以下':'Kawaguchiko IC exit ahead: slow for the left-hand ramp; ETC gate under 20',
+'河口湖 IC':'河口湖 IC (Kawaguchiko)','河口湖':'Lake Kawaguchi','匯入時速 60 以上、出隧道 ≤72、觀光區 ≤45（經過停著的巴士 ≤25）、讓行人、超越自行車留 1 公尺以上、入彎 ≤42、落葉／結霜路面 ≤40、不在禁止處停車是 A。':'merge at 60+, tunnel exit ≤72, tourist area ≤45 (≤25 past the parked bus), yield to pedestrians, at least 1 m when passing the cyclist, curve entry ≤42, wet leaves / frost ≤40, and no stopping where it\'s prohibited.','前方下交流道（河口湖 IC）：匝道左彎先減速，ETC 柵欄 20 以下':'Kawaguchiko IC exit ahead: slow for the left-hand ramp; ETC gate under 20',
 '「駐停車禁止」：湖畔這一段連臨時停車拍照都不行，想拍富士山請開進停車場':'駐停車禁止 (No stopping): not even a quick photo stop on this lakeside stretch. Use a parking lot to photograph Mt. Fuji',
 '前方斑馬線：觀光客多，有人就停車':'Crosswalk ahead: lots of tourists. Stop if anyone is crossing',
 '落葉注意':'落葉注意 (Fallen leaves)','路標「落葉注意」：山路的濕落葉很滑，彎前就減速':'Sign 落葉注意 (fallen leaves): wet leaves on mountain roads are slippery. Slow before the curves',
@@ -21665,6 +21665,7 @@ try{Object.assign(window.__dojo||{},{FJ,fjTick,fjCoach,FJ_EV});}catch(e){}
       pin＝圖釘位置（東京的圖釘和名字已經佔了富士山南邊，所以往西南放到紀伊半島外海、原本沖繩小框的位置，畫一條引線；沖繩小框移到左上角），
       名字用短的「富士山」（「富士山・河口湖」在橫拿時會和其他名字疊在一起）；位置用 tools 的搜尋腳本在直拿 430×932、375×667、橫拿 874×402 × 中英量過，
       直拿都不和其他圖釘、名字、地名、小框重疊（橫拿 874×402 地圖很小，富士山和由布院的名字會碰到一點；由布院的名字本來就超出地圖左邊）。
+      （[1.3-MAPFIX] 已修：地名改成依可用空間自動擺放、換行、縮字，橫拿也不碰、不超出地圖。）
       路線（東京 → 大月 → 河口湖）照其他路線畫虛線／實線。
       沒有這段時，富士山路線（group 'trip'）會被 u13RegKeys 當成「新加的關卡」丟到北海道。
    ② 街景（[1.3-STREET]）在富士關：カーブミラー [1.3-FUJI] 已在山路放了（v21sMirrors 3250–3880），不再加；
@@ -22141,6 +22142,259 @@ Object.assign(I18N_EN,{'流星 RYUSEI（未來電動超跑）':'Ryusei (future e
  '未來概念車':'Future concept cars','全部 {0} 台':'All {0} cars',
  '熔岩橙':'Lava orange','電光藍':'Volt blue','流星銀':'Meteor silver','星塵白':'Stardust white','極地青':'Polar teal','雪原白':'Snowfield white','星夜紫':'Starry violet','琥珀金':'Amber gold'});
 /* ===== [1.3-CARS] end ===== */
+/* ===== [1.3-SMOKE] 撞車後的白煙：時間縮短、變淡、不擋視線（使用者回饋「車子撞到後一直冒煙，會妨礙視線」）=====
+   原因（[1.2-N5] n5Fx／n5SteamEmit，只在 hqLevel()>=1）：
+   ① 太久：正面撞擊後輕撞持續噴 3.5 秒、重撞 7 秒，每顆煙再飄 1.4–2.6 秒 → 看得到約 5.5／9.3 秒；
+     每次撞擊都把剩餘時間拉回 3.5／7 秒，貼著別台車連續碰（每 0.4 秒一下、8 秒）會冒將近 14 秒。
+   ② 煙留在原地（世界座標，不跟車走）：撞完繼續開，車子穿過自己的煙，追車視角整團煙在鏡頭與車之間、蓋住畫面中央。
+   ③ 有些情況沒清掉：自由練習事故拖回車道、「放回車道」後還繼續噴（剩餘的 6 秒照噴）；開重播時煙停在畫面上（重播不更新粒子）；回選單也留著。
+   ④ 太濃：0.9 m 的點、不透明度 0.32、每秒 14 顆，煙柱從引擎蓋正上方冒，車內視角正好擋在前方視野（中央區平均遮蓋約 35–45%）。
+   修法（標準畫質本來就沒有白煙，行為不變；碎片 v21dDebris、火花、撞擊雪花 sprayBurst 都在 3 秒內消失，不動）：
+   ・時間：輕撞 1.5 秒、重撞 3 秒（N5.stmT 仍是剩餘秒數，舊測試照用），最後 0.5 秒整體淡出，時間到全部清掉；
+     同一次冒煙從開始算最多 3 秒（連撞不再延長）；一連串的撞擊（前一下在 1.5 秒內）冒完就不再重新冒。
+   ・變淡、變少：改用自己的 Points（每顆有自己的透明度），最大不透明度 0.16（原 0.32），每秒 6 顆（極高 8 顆，原 14），每顆 0.8–1.2 秒；
+     從引擎蓋左右兩側冒出，往上、往外側飄；跟著車子移動（帶 92% 的車子位移），車子繼續開也不會往後飄到擋風玻璃／鏡頭前。
+   ・追車視角：比車中心更靠近鏡頭的煙漸隱（車中心前 0.6 m 開始淡、前 2.2 m 全透明）；離鏡頭 3 m 內也淡掉。
+   ・車內視角：每秒顆數減半、不透明度再 ×0.5，視線正前方（左右約 ±15°、上下約 ±11°）的煙再 ×0.25。
+   ・結果頁：撞完直接結算時，原本煙停在畫面上直到重來；現在在結果頁照樣淡出結束（暫停時停住、繼續後照常結束）。
+   ・清除：重新開始／換關（startRun）、從失誤前重練／教練示範（restoreSnap）—— 原本 n5Clear 就有，這裡一起清自己的粒子；
+     另外加：開重播（gameRepApply）、回選單、放回車道（crToRoad）、自由練習事故拖回車道（endlessRespawn）。
+   效能：1 個 Points（1 draw call，只在冒煙那 1.5–3 秒看得到），每幀最多 32 顆的 JS 計算；不冒煙時不做事。 */
+const SMK={N:32,pts:null,list:[],acc:0,t0:-99,lastHit:-99,cx:NaN,cz:NaN,cnt:{ep:0,ext:0,skip:0,clear:0}};
+const SMK_DUR=[0,0,1.5,3],SMK_CAP=3,SMK_QUIET=1.5,SMK_FADE=0.5,SMK_OP=0.16;
+const _smkV=new THREE.Vector3();
+function smkPts(){if(SMK.pts)return SMK.pts;const N=SMK.N,g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));g.setAttribute('a',new THREE.BufferAttribute(new Float32Array(N*2),2));
+ const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog]);u.px={value:500};u.map={value:flakeTex};u.col={value:new THREE.Color(0xeef1f4)};
+ const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:true,uniforms:u,
+  vertexShader:'attribute vec2 a;varying float vA;uniform float px;\n#include <fog_pars_vertex>\nvoid main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;vA=a.x;gl_PointSize=a.x>0.?px*a.y/max(-mvPosition.z,.3):0.;\n#include <fog_vertex>\n}',
+  fragmentShader:'uniform sampler2D map;uniform vec3 col;varying float vA;\n#include <fog_pars_fragment>\nvoid main(){gl_FragColor=vec4(col,texture2D(map,gl_PointCoord).a*vA);\n#include <fog_fragment>\n}'});
+ const p=new THREE.Points(g,m);p.frustumCulled=false;p.renderOrder=4;p.visible=false;scene.add(p);SMK.pts=p;return p;}
+function smkClear(){SMK.list.length=0;SMK.acc=0;SMK.t0=-99;SMK.lastHit=-99;SMK.cx=NaN;N5.stmT=0;SMK.cnt.clear++;
+ if(SMK.pts){const a=SMK.pts.geometry.attributes.a;a.array.fill(0);a.needsUpdate=true;SMK.pts.visible=false;}
+ if(N5.stm){N5.stm.L.fill(0);N5.stm.P.fill(-999);N5.stm.any=false;N5.stm.o.visible=false;}}
+// 正面撞擊（原本的 n5Fx 把 N5.stmT 設成 3.5／7）→ 換成 1.5／3 秒；同一次冒煙從開始算最多 3 秒；
+// 一連串的撞擊（前一下在 1.5 秒內，例如貼著別台車磨）冒完就不再重新冒，要安靜 1.5 秒以上的下一次撞擊才會再冒
+function smkHit(tier,before){const now=stats.t,dur=SMK_DUR[tier]||1.5,prev=SMK.lastHit;SMK.lastHit=now;
+ if(before>0&&now>=SMK.t0){const end=Math.min(Math.max(now+before,now+dur),SMK.t0+SMK_CAP);N5.stmT=Math.max(before,end-now);SMK.cnt.ext++;}
+ else if(now>=prev&&now-prev<SMK_QUIET){N5.stmT=0;SMK.cnt.skip++;}
+ else{SMK.t0=now;N5.stmT=dur;SMK.cnt.ep++;}}
+{const _f=n5Fx;n5Fx=function(vn,kind,x,y,z){const b=N5.stmT;const r=_f.apply(this,arguments);try{if(N5.stmT!==b)smkHit(N5.stmT>=7?3:2,b);}catch(e){__elog(e,'smoke hit');}return r;};}
+// 取代原本的 n5SteamEmit（runFrame 掛勾裡，state==='run' 時每幀呼叫）：噴＋更新自己的粒子；N5.stm 不再建立
+n5SteamEmit=function(dt){try{smkTick(dt);}catch(e){__elog(e,'smoke');}};
+function smkTick(dt){const c=sim;if(N5.stmT>0)N5.stmT=Math.max(0,N5.stmT-dt);
+ if(!(N5.stmT>0)||!car){if(SMK.list.length||(SMK.pts&&SMK.pts.visible)){const lh=SMK.lastHit;smkClear();SMK.cnt.clear--;SMK.lastHit=lh;}return;}
+ const hq=n5Hq();if(hq<1){if(SMK.list.length)SMK.list.length=0;if(SMK.pts)SMK.pts.visible=false;return;}
+ const S=SMK,R=Math.random,ck=!!(typeof VIEW!=='undefined'&&VIEW.cockpit),D=car.userData.dims||{},fx=Math.sin(c.psi),fz=Math.cos(c.psi),lx=fz,lz=-fx;
+ // 跟著車移動：這一幀車子的位移 ×0.92 加到每顆煙（瞬移 >3 m＝被放到別處 → 不跟）
+ let mx=0,mz=0;if(isFinite(S.cx)){mx=c.x-S.cx;mz=c.z-S.cz;if(mx*mx+mz*mz>9){mx=0;mz=0;}}S.cx=c.x;S.cz=c.z;
+ // 噴：最後 0.3 秒不再噴（讓整體淡出乾淨）
+ if(N5.stmT>0.3){S.acc+=dt*(hq>=2?8:6)*(ck?0.5:1);const f=(D.front||2)-0.55,hw=Math.max(0.35,(D.wid||1.7)/2-(ck?0.12:0.3));
+  while(S.acc>=1){S.acc--;if(S.list.length>=S.N)S.list.shift();const sd=R()<.5?-1:1,ls=(ck?0.9:0.5)+R()*0.6;
+   S.list.push({x:c.x+fx*(f+(R()-.5)*.3)+lx*sd*hw*(0.6+R()*0.4),y:c.y+0.85,z:c.z+fz*(f+(R()-.5)*.3)+lz*sd*hw*(0.6+R()*0.4),
+    vx:lx*sd*ls+fx*(R()-.3)*0.3,vy:0.5+R()*0.5,vz:lz*sd*ls+fz*(R()-.3)*0.3,age:0,life:0.8+R()*0.4,s0:0.42+R()*0.14,ea:0,es:0});}}
+ // 更新＋每顆的透明度：生命週期（0.2 秒浮現、之後線性淡）× 整體淡出（最後 0.5 秒）× 視角
+ camera.updateMatrixWorld();const inv=camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+ _smkV.set(c.x,c.y+0.6,c.z).applyMatrix4(inv);const dc=-_smkV.z,g=clamp(N5.stmT/SMK_FADE,0,1),base=SMK_OP*(ck?0.5:1);
+ const P=smkPts(),A=P.geometry.attributes,pa=A.position.array,aa=A.a.array;let n=0;
+ for(let i=S.list.length-1;i>=0;i--){const p=S.list[i];p.age+=dt;if(p.age>=p.life){S.list.splice(i,1);continue;}
+  const dr=Math.exp(-0.9*dt);p.vx*=dr;p.vz*=dr;p.vy+=0.25*dt;p.x+=p.vx*dt+mx*0.92;p.y+=p.vy*dt;p.z+=p.vz*dt+mz*0.92;}
+ for(const p of S.list){const t=p.age/p.life,lf=Math.min(1,t/0.2)*Math.min(1,(1-t)/0.8);
+  _smkV.set(p.x,p.y,p.z).applyMatrix4(inv);const dep=-_smkV.z;let vf=clamp((dep-1.5)/1.5,0,1);
+  if(!ck)vf*=clamp((dep-(dc-2.2))/1.6,0,1);   // 追車：鏡頭與車之間的煙漸隱
+  else if(dep>0){const ax=Math.abs(_smkV.x)/dep,ay=Math.abs(_smkV.y)/dep,kx=clamp((ax-0.18)/0.1,0,1),ky=clamp((ay-0.13)/0.08,0,1);vf*=1-0.75*(1-kx)*(1-ky);}   // 車內：正前方再淡
+  p.ea=base*lf*g*vf;p.es=p.s0*(1+t*1.2);
+  pa[n*3]=p.x;pa[n*3+1]=p.y;pa[n*3+2]=p.z;aa[n*2]=p.ea;aa[n*2+1]=p.es;n++;}
+ for(let i=n;i<S.N;i++)aa[i*2]=0;A.position.needsUpdate=true;A.a.needsUpdate=true;P.material.uniforms.px.value=renderer.domElement.height*0.5;P.visible=n>0;}
+// 清除：n5Clear（startRun／startPractice／restoreSnap 已經在呼叫）＋重播、回選單、放回車道、無盡模式拖回車道
+// 撞完直接進結果頁（課程關、自由練習）：原本粒子停在畫面上直到重來；改成在結果頁／示範結束頁照樣跑完（最多 3 秒）。暫停、重播時不跑（重播已清掉）
+{const _u=updateCarVisual;updateCarVisual=function(dt){const r=_u.apply(this,arguments);try{if(state!=='run'&&state!=='pause'&&state!=='replay'&&(SMK.list.length||N5.stmT>0))smkTick(Math.min(0.05,dt||0));}catch(e){__elog(e,'smoke idle');}return r;};}
+{const _c=n5Clear;n5Clear=function(){const r=_c.apply(this,arguments);smkClear();return r;};}
+// 重播：gameRepApply 每幀都會被呼叫（開重播時也是）；__dojo.gameRepOpen 等是舊的參照，所以掛在這裡
+{const _a=gameRepApply;gameRepApply=function(){if(SMK.list.length||N5.stmT>0||(SMK.pts&&SMK.pts.visible))smkClear();return _a.apply(this,arguments);};}
+{const _o=openMenu;openMenu=function(){smkClear();return _o.apply(this,arguments);};}
+{const _t=crToRoad;crToRoad=function(){smkClear();return _t.apply(this,arguments);};}
+{const _e=endlessRespawn;endlessRespawn=function(){smkClear();return _e.apply(this,arguments);};}
+try{Object.assign(window.__dojo,{SMK,smkClear,n5Fx});}catch(e){}   // gameBoot 已經跑過（__dojo.n5Fx 換成包過的）
+/* ===== [1.3-SMOKE] end ===== */
+
+/* ===== [1.3-SHADOW] 開車時影子不晃 =====
+   使用者回報（1.3 iPhone，札幌路線，流星車）：「開車時影子一直晃，很暈，所有車都一樣」。原因：
+   1. 手機常自動降到效能等級 QL 1：陰影圖改 512、每 2 幀才更新一次（f24TierFrame）。車每幀都在動，車影卻每 2 幀才跟上
+      → 車影一頓一頓落後車身（時速 45、60 fps 每幀差 0～0.2 m；30 fps 時加倍）。路上其他車也一樣。
+   2. 陰影框對齊 texel 的步距寫死 48/1024，陰影圖變 512 時只對齊到半個 texel → 靜態物件的影子邊緣每次更新都跳半格（原處已修）。
+   3. 車子剛好在 26 m 邊界上時「真陰影／圓形暗影」會來回切換（加遲滯：25 m 內才開、27.5 m 外才關）。
+   修法：陰影圖降頻更新時，會動的東西（玩家車、路上車輛、作業車、障礙物、鹿）不進陰影圖，改畫每幀跟著車身走的「太陽方向地面暗影」：
+   車身、車艙兩個盒子沿太陽方向掃出的形狀（片段著色器算距離、邊緣柔和），方向與長度跟真陰影一樣、濃淡依當下光照算。
+   一台車一個 draw call（取代原本的圓形暗影），陰影 pass 反而少畫整台車。停著的車、路邊物件照舊進陰影圖（對齊 texel 後完全不動）。
+   QL 0（陰影圖每幀更新）維持真陰影，不變；QL 2 以上不畫陰影圖，白天會動的車也改用這個地面暗影（取代圓形暗影，draw call 一樣），夜間、省電模式維持圓形暗影。 */
+const SHD13={mat:null,map:new WeakMap(),live:new Set(),n:0,err:0,U:{shU:{value:new THREE.Vector3(1,0,1)},shA:{value:.5}},
+ _m:new THREE.Matrix4(),_m2:new THREE.Matrix4(),_b:new THREE.Box3(),_c:new THREE.Box3(),_t:new THREE.Box3(),_v:new THREE.Vector3()};
+function shd13Log(e,w){if(SHD13.err++<3){console.warn('[1.3-SHADOW]',w,e);try{__elog(e,'shadow13 '+w);}catch(_){}}}
+const SHD13_VS=`
+ vec2 u13=vec2(dot(normalize(modelMatrix[0].xyz),shU),dot(normalize(modelMatrix[2].xyz),shU));   // 太陽方向（每公尺高度的影子位移）換到車的座標
+ vec2 a0=u13*sb2.x,a1=u13*sb2.y,c0=u13*sb2.z,c1=u13*sb2.w;
+ vec2 lo=min(sb0.xy-sb0.zw+min(a0,a1),sb1.xy-sb1.zw+min(c0,c1))-.45,hi=max(sb0.xy+sb0.zw+max(a0,a1),sb1.xy+sb1.zw+max(c0,c1))+.45;
+ vec2 q13=mix(lo,hi,position.xz+.5);
+ vec3 transformed=vec3(q13.x,.07,q13.y);
+ vB0=sb0;vB1=sb1;vB2=sb2;vQU=vec4(q13,u13);`;
+const SHD13_FS=`uniform float shA;varying vec4 vB0,vB1,vB2,vQU;
+float s13Box(vec2 p,vec2 h){vec2 d=abs(p)-h;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+float s13Seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/max(dot(ba,ba),1e-6),0.,1.));}
+// 點 q 到「盒子（中心 c、半寬 h）沿 u 從高度 y0 掃到 y1」的距離（線段對盒子：相交＝0，否則取端點到盒子、盒角到線段的最小值）
+float s13Sw(vec2 q,vec2 c,vec2 h,vec2 u,float y0,float y1){vec2 p0=q-c-u*y0,p1=q-c-u*y1,dd=p1-p0;float t0=0.,t1=1.;
+ if(abs(dd.x)>1e-5){float a=(-h.x-p0.x)/dd.x,b=(h.x-p0.x)/dd.x;t0=max(t0,min(a,b));t1=min(t1,max(a,b));}else if(abs(p0.x)>h.x)t0=2.;
+ if(abs(dd.y)>1e-5){float a=(-h.y-p0.y)/dd.y,b=(h.y-p0.y)/dd.y;t0=max(t0,min(a,b));t1=min(t1,max(a,b));}else if(abs(p0.y)>h.y)t0=2.;
+ if(t0<=t1)return 0.;
+ float d=min(s13Box(p0,h),s13Box(p1,h));
+ return min(d,min(min(s13Seg(h,p0,p1),s13Seg(-h,p0,p1)),min(s13Seg(vec2(h.x,-h.y),p0,p1),s13Seg(vec2(-h.x,h.y),p0,p1))));}
+`;
+function shd13Mat(){if(SHD13.mat)return SHD13.mat;
+ const m=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ m.userData.shared=true;m.customProgramCacheKey=()=>'shd13';
+ m.onBeforeCompile=sh=>{sh.uniforms.shU=SHD13.U.shU;sh.uniforms.shA=SHD13.U.shA;
+  sh.vertexShader='attribute vec4 sb0;attribute vec4 sb1;attribute vec4 sb2;uniform vec3 shU;varying vec4 vB0,vB1,vB2,vQU;\n'+sh.vertexShader.replace('#include <begin_vertex>',SHD13_VS);
+  sh.fragmentShader=SHD13_FS+sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );',
+   'float ab13=1.-smoothstep(0.,.24,s13Sw(vQU.xy,vB0.xy,max(vB0.zw-.1,.05),vQU.zw,vB2.x,vB2.y));float ac13=1.-smoothstep(0.,.36,s13Sw(vQU.xy,vB1.xy,max(vB1.zw-.15,.05),vQU.zw,vB2.z,vB2.w));\n'+
+   'vec4 diffuseColor = vec4( diffuse, opacity*max(ab13,ac13*.9)*shA );if(diffuseColor.a<.004)discard;')
+   .replace('#include <fog_fragment>',THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );','gl_FragColor.a *= 1.0 - fogFactor;'));};   // 霧裡變淡（不是變成霧的顏色）
+ return SHD13.mat=m;}
+// 量車身：車身盒子（地面到車窗下緣）、車艙盒子（車窗玻璃的範圍到車頂），車的座標
+function shd13Fit(o,mesh){o.updateMatrixWorld(true);const inv=SHD13._m.copy(o.matrixWorld).invert(),B=SHD13._b.makeEmpty(),C=SHD13._c.makeEmpty(),T=SHD13._t,M=SHD13._m2;
+ const glass=[typeof CAR_SH!=='undefined'&&CAR_SH&&CAR_SH.glass,typeof HQ2!=='undefined'&&HQ2.glassP].filter(Boolean);
+ o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.geometry||m.geometry===shadowGeo||!m.geometry.attributes.position||!m.material||Array.isArray(m.material))return;
+  let p=m,v=true;while(p&&p!==o){if(!p.visible)v=false;p=p.parent;}if(!v||m.material.blending===THREE.AdditiveBlending||m.material.visible===false)return;
+  if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();T.copy(m.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,m.matrixWorld));if(T.isEmpty())return;(glass.includes(m.material)?C:B).union(T);});
+ if(B.isEmpty()){const D=o.userData.dims||{wid:1.7,len:4.2,front:2.1,rear:2.1};const zf=D.front||D.len/2,zr=D.rearZ!=null?-D.rearZ:(D.rear||D.len/2);B.set(SHD13._v.set(-D.wid/2,0,-zr),new THREE.Vector3(D.wid/2,D.height?D.height/.62:1.5,zf));}
+ const H=Math.max(B.max.y,C.isEmpty()?0:C.max.y,.4),bx=(B.min.x+B.max.x)/2,bz=(B.min.z+B.max.z)/2,hx=(B.max.x-B.min.x)/2*.94,hz=(B.max.z-B.min.z)/2;
+ let c=[bx,bz,hx,hz],y=[0,H*.6,H*.6,H];
+ if(!C.isEmpty()&&C.max.y-C.min.y>.15&&C.min.y<H-.1)c=[(C.min.x+C.max.x)/2,(C.min.z+C.max.z)/2,(C.max.x-C.min.x)/2,(C.max.z-C.min.z)/2*.9],y=[0,C.min.y,C.min.y,H];
+ const g=mesh.geometry,a=[[bx,bz,hx,hz],c,y];['sb0','sb1','sb2'].forEach((k,i)=>{const at=g.attributes[k];for(let j=0;j<4;j++)at.setXYZW(j,...a[i]);at.needsUpdate=true;});
+ mesh.userData.fit={key:shd13Key(o),t:VIS.t,box:a};}
+function shd13Key(o){let n=0;o.traverse(m=>{if(m.isMesh&&m.visible)n++;});return n+'|'+(o.userData.type||'')+'|'+(o.userData.gType||'');}
+function shd13Of(o){return SHD13.map.get(o)||null;}
+function shd13Get(o){let m=SHD13.map.get(o);if(m)return m;
+ const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);for(const k of['sb0','sb1','sb2'])g.setAttribute(k,new THREE.Float32BufferAttribute(new Float32Array(16),4));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),12);
+ m=new THREE.Mesh(g,shd13Mat());m.name='shd13';m.matrixAutoUpdate=false;m.renderOrder=1;m.visible=false;m.userData.tgt=o;
+ m.onBeforeRender=function(){const t=this.userData.tgt;if(t)this.matrixWorld.copy(t.matrixWorld);};   // 畫的當下才抄車的世界矩陣：跟車身同一幀，不會差一幀
+ scene.add(m);SHD13.map.set(o,m);SHD13.live.add(m);shd13Fit(o,m);return m;}
+function shd13InScene(o){let p=o;while(p){if(!p.visible)return false;if(p===scene)return true;p=p.parent;}return false;}
+// 光照：太陽方向（影子往哪裡、多長）、陰影濃淡（跟真陰影一樣：地面少了直射光，天空光也乘上 visShK；畫面是 sRGB，所以開 1/2.2 次方）
+function shd13Light(){const d=VIS.sunDir||VIS_DAY.sunPos.clone().normalize(),y=Math.max(d.y,.22);SHD13.U.shU.value.set(-d.x/y,0,-d.z/y);
+ const lum=c=>.2126*c.r+.7152*c.g+.0722*c.b,S=lum(sun.color)*sun.intensity*Math.max(d.y,0),Hm=lum(hemi.color)*hemi.intensity,A=visAmb?lum(visAmb.color)*visAmb.intensity:0,k=VIS_SPK.visShK.value;
+ const r=(Hm*(1-k)+A)/Math.max(1e-3,S+Hm+A);SHD13.U.shA.value=clamp(1-Math.pow(clamp(r,0,1),1/2.2),0,.7);}
+function shd13Frame(){const list=VIS2.shObjs;if(!list)return;SHD13.n++;
+ const act=!!VIS2.shAct,dec=act&&sun.castShadow&&renderer.shadowMap.enabled&&!renderer.shadowMap.autoUpdate,v=SHD13._v;
+ // QL2 以上不畫陰影圖：白天也用同樣的太陽方向地面暗影取代圓形暗影（一台車一個 draw call，跟圓形暗影一樣），各畫質車影一致
+ const lo=!act&&QL.lvl>=2&&!!car&&!!L&&TOD.P&&TOD.P.key!=='night'&&settings.lowpower!=='on'&&!VIS2.forceOff;
+ let C=VIS2.center;if(lo){const fx=Math.sin(sim.psi),fz=Math.cos(sim.psi);C=SHD13.c||(SHD13.c=new THREE.Vector3());C.set(sim.x+fx*7,sim.y,sim.z+fz*7);}   // 不畫陰影時 VIS2.center 不更新，自己算
+ if(dec||lo)shd13Light();
+ for(const o of list){if(!o)continue;const ci=o.userData.visCast;if(!ci)continue;o.getWorldPosition(v);const d2=v.distanceToSquared(C);
+  const inR=ci.r13?d2<27.5*27.5:d2<25*25;ci.r13=inR;   // 遲滯：25 m 內才開、27.5 m 外才關（原本 26 m 一刀切，在邊界上會來回閃）
+  const dyn=!VIS2.parked.includes(o),mode=lo?(o.visible&&inR&&dyn?'sun':'blob'):!(act&&o.visible&&inR)?'blob':(dec&&dyn)?'sun':'real';
+  if(mode!==ci.m13||ci.on!==ci.o13){for(const m of ci.cast)m.castShadow=mode==='real';if(ci.blob)ci.blob.visible=mode==='blob';ci.m13=mode;ci.o13=ci.on;}
+  if(mode==='sun'){const m=shd13Get(o);const f=m.userData.fit;if(!f||VIS.t-f.t>2){if(!f||shd13Key(o)!==f.key)shd13Fit(o,m);else f.t=VIS.t;}m.visible=shd13InScene(o);m.userData.f13=SHD13.n;m.matrix.copy(o.matrixWorld);m.matrixWorldNeedsUpdate=true;}}   // 視錐剔除用（球半徑 12 m，差一幀沒關係；畫的當下 onBeforeRender 再抄精確的）
+ for(const m of SHD13.live){if(m.userData.f13!==SHD13.n&&m.visible)m.visible=false;
+  const t=m.userData.tgt;if(t&&!t.parent){scene.remove(m);m.geometry.dispose();SHD13.live.delete(m);SHD13.map.delete(t);m.userData.tgt=null;}}}   // 換車後舊車已移出場景：一起清掉
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{shd13Frame();}catch(e){shd13Log(e,'frame');}return r;};}
+// 極高的即時反射（cube camera）畫的時候玩家車是藏起來的，玩家車的地面暗影也一起藏（不然反射裡多一塊影子、多一個 draw call）
+{const _rf=hq2ReflFace;hq2ReflFace=function(){const m=car?SHD13.map.get(car):null,v=!!(m&&m.visible);if(v)m.visible=false;try{return _rf.apply(this,arguments);}finally{if(v)m.visible=true;}};}
+// 測試用：地面暗影跟車身的世界矩陣差多少（m，畫完之後量；0＝完全跟著車）
+function shd13Err(o){const m=shd13Of(o);if(!m||!m.visible)return null;const a=m.matrixWorld.elements,b=o.matrixWorld.elements;let e=0;for(let i=0;i<16;i++)e=Math.max(e,Math.abs(a[i]-b[i]));return e;}
+try{Object.assign(window.__dojo||{},{SHD13,shd13Of,shd13Err});}catch(e){}
+/* ===== [1.3-SHADOW] end ===== */
+/* ===== [1.3-MAPFIX] 關卡地圖地名不被切、不互相重疊（[1.3-UI] u13Map 的包裝）=====
+   問題：地名標籤用固定的 px 字、固定方向（下方置中／dr 右邊／dl 左邊），地圖（.u13-stage）縮小時會超出地圖被切
+   （英文直拿：「Shirakawa-go Winter」左邊、「Karuizawa / Usui Winter」右邊、「Yufuin / Beppu」左邊；橫拿 874×402 地圖只剩約 272 px 寬，
+   「富士山」和「由布院・別府」的名字碰在一起）。
+   作法：圖釘位置、引線都不動，只重新擺地名。u13Map 畫完後（和地圖尺寸改變、字型載入後）量每個地名，對每個地名列出候選擺法：
+   ① 樣式：原本一行 13.5 px → 季節換到第二行 → 12.5 px → 地名在「・」「 / 」「 · 」後換行 → 11.5 → 10.5 px（越後面成本越高）；
+   ② 位置：下方（置中／往右長／往左長）、上方（同）、右邊、左邊（上下微調）；靠地圖邊的自動往內推（靠左邊的往右、靠右的往左），文字也跟著靠左／靠右對齊。
+   硬條件：整個標籤在地圖內、不壓到別的圖釘（含 A 角標、選取外框）、標籤之間留 2 px；
+   軟條件（加成本）：壓到路線起點名稱（成田、名古屋）、沖繩小框、別的地區的真正地點小圓點、引線。
+   用分支定界找總成本最小的組合（有節點上限；找不到全部合格的組合時退回逐一挑最不糟的）。
+   標準畫質、高畫質都一樣（純 DOM 排版，只在地圖重畫／尺寸改變時算一次，7 個標籤 × 最多 7 種樣式的量測）。 */
+// 樣式：f 字級、b 季節換行、w 地名在「・」「 / 」「 · 」後換行、ns＝不顯示季節（最後手段；地區清單標題、aria-label 仍是全名）、c 成本
+const U13F={vs:[{f:13.5,b:0,w:0,c:0},{f:13.5,b:1,w:0,c:2},{f:12.5,b:0,w:0,c:4},{f:12.5,b:1,w:0,c:5},{f:12.5,b:1,w:1,c:7},{f:11.5,b:0,w:1,c:9},{f:11.5,b:1,w:1,c:10},
+ {f:10.5,b:0,w:0,c:13},{f:10.5,b:0,w:1,c:14},{f:10.5,b:1,w:1,c:15},{f:11.5,b:0,w:0,ns:1,c:18},{f:10.5,b:0,w:1,ns:1,c:21}],ro:null,st:null,raf:0,last:null};
+{const st=document.createElement('style');st.id='u13fcss';st.textContent=
+ '#u13Map .u13-pin .n.u13f{transform:none;right:auto;line-height:1.22;font-size:var(--u13f,13.5px);text-align:var(--u13a,center)}#u13Map .u13-pin .n.u13f small{font-size:.85em}'+
+ '#u13Map .u13-pin .n.u13b small{display:block;margin-left:0}#u13Map .u13-pin .n.u13w .m>span{display:block}#u13Map .u13-pin .n.u13ns small{display:none}';
+ document.head.appendChild(st);}
+// 地名 DOM：<span class="m"><span>輕井澤・</span><span>碓氷</span></span><small>冬</small>（英文直接放翻好的字，不等 DOM 翻譯）
+function u13FLabel(n,reg){const nm=i18nT(reg.n),ss=reg.ssn?i18nT(reg.ssn):'';if(n.dataset.u13f===nm+'|'+ss)return;n.dataset.u13f=nm+'|'+ss;n.textContent='';
+ const m=document.createElement('span');m.className='m';const sp=/^(.*?(?:\s[\/·]\s*|・))(.+)$/.exec(nm);for(const t of sp?[sp[1],sp[2]]:[nm]){const s=document.createElement('span');s.textContent=t;m.appendChild(s);}n.appendChild(m);
+ if(ss){const s=document.createElement('small');s.textContent=ss;n.appendChild(s);}}
+function u13MapFit(){try{const T0=performance.now();
+ const st=document.querySelector('#u13Map .u13-stage');if(!st)return null;const S=st.getBoundingClientRect(),SW=S.width,SH=S.height;if(SW<40||SH<40)return null;
+ const M=2,G=1.5,IN=2;   // 地圖邊距、標籤間距、圖釘障礙外擴
+ const ov=(a,b,g)=>a.l<b.r+g&&b.l<a.r+g&&a.t<b.b+g&&b.t<a.b+g;
+ const rel=r=>({l:r.left-S.left,t:r.top-S.top,r:r.right-S.left,b:r.bottom-S.top});
+ const inf=(r,d)=>({l:r.l-d,t:r.t-d,r:r.r+d,b:r.b+d});
+ const segHit=(R,x1,y1,x2,y2)=>{   // 線段和矩形相交（取樣，夠用）
+  for(let i=0;i<=12;i++){const x=x1+(x2-x1)*i/12,y=y1+(y2-y1)*i/12;if(x>R.l&&x<R.r&&y>R.t&&y<R.b)return true;}return false;};
+ const sv=st.querySelector('svg');const vb=sv&&sv.viewBox&&sv.viewBox.baseVal;const kx=vb&&vb.width?SW/vb.width:1,ky=vb&&vb.height?SH/vb.height:1;
+ // 軟障礙：路線起點名稱、沖繩小框、引線、真正地點小圓點
+ const soft=[];if(sv){for(const t of sv.querySelectorAll('text'))soft.push({r:rel(t.getBoundingClientRect()),c:3});
+  for(const g of sv.querySelectorAll('g>rect'))soft.push({r:rel(g.getBoundingClientRect()),c:3,ins:1});}
+ const lines=sv?[...sv.querySelectorAll(':scope>line')].map(L=>[L.x1.baseVal.value*kx,L.y1.baseVal.value*ky,L.x2.baseVal.value*kx,L.y2.baseVal.value*ky]):[];
+ const pins=[...st.querySelectorAll('.u13-pin')].map(p=>{const reg=U13_REG.find(r=>r.k===p.dataset.r)||{n:'',ssn:''};const n=p.querySelector('.n'),c=p.querySelector('.c'),a=c&&c.querySelector('.a');
+  const pr=p.getBoundingClientRect(),cr=rel(c.getBoundingClientRect());return{p,n,reg,px:pr.left-S.left,py:pr.top-S.top,ob:inf(cr,IN),ab:a?inf(rel(a.getBoundingClientRect()),1):null,dir:reg.dir||''};});
+ if(!pins.length)return null;
+ // 每個地名量各種樣式的大小
+ for(const q of pins){const n=q.n;u13FLabel(n,q.reg);n.classList.add('u13f');n.style.left='0px';n.style.top='0px';const hasS=!!n.querySelector('small'),hasW=n.querySelectorAll('.m>span').length>1;q.dims=[];const seen=new Set();
+  for(const v of U13F.vs){if(v.ns&&!hasS)continue;const b=!!v.b&&hasS,w=v.w&&hasW?1:0;n.style.setProperty('--u13f',v.f+'px');n.classList.toggle('u13ns',!!v.ns);n.classList.toggle('u13b',b);n.classList.toggle('u13w',w===1);
+   const r=n.getBoundingClientRect(),key=Math.round(r.width*2)+'x'+Math.round(r.height*2)+'|'+v.f+'|'+!!v.ns;if(seen.has(key))continue;seen.add(key);q.dims.push({v,b,w,W:r.width,H:r.height});}}
+ // 候選
+ const lead=i=>lines.filter(L=>{const q=pins[i];return Math.hypot(L[2]-q.px,L[3]-q.py)<2;});
+ for(let i=0;i<pins.length;i++){const q=pins[i],own=lead(i),C=[];const hard=pins.filter((o,j)=>j!==i).map(o=>o.ob).concat(pins.map(o=>o.ab).filter(Boolean));   // 別的圖釘＋所有 A 角標（自己的角標也不能壓）
+  const pc=k=>({b:q.dir===''?0:1,a:3,r:q.dir==='dr'?0:1.5,l:q.dir==='dl'?0:1.5,br:1.5,bl:1.5,tr:2.5,tl:2.5}[k]);
+  for(const d of q.dims){const w=d.W,h=d.H,cx=q.px,cy=q.py;const ps=[];
+   for(const[an,ac]of[['c',0],['s',.6],['e',.6]]){const x=an==='c'?cx-w/2:an==='s'?cx-22:cx+22-w;
+    ps.push(['b',x,cy+26,ac]);ps.push(['a',x,cy-(q.ab?32:26)-h,ac]);}
+   for(const dy of[0,7,-7]){const yc=cy-h/2+dy,ac=dy?.5:0;ps.push(['r',cx+28,yc,ac]);ps.push(['l',cx-28-w,yc,ac]);}
+   // 右邊有自己的 A 角標（右上角）：標籤上緣放到角標下面，或整個移到角標右邊
+   if(q.ab){ps.push(['r',cx+28,q.ab.b+1,.3],['r',q.ab.r+1,cy-h/2,.6]);}
+   // 斜角（標籤的一角貼著圖釘外圈 45° 的地方）
+   ps.push(['br',cx+17,cy+17,.8],['bl',cx-17-w,cy+17,.8],['tr',cx+17,cy-17-h,1.2],['tl',cx-17-w,cy-17-h,1.2]);
+   for(const[k,x0,y0,ac]of ps){let x=x0,y=y0;
+    // 靠邊往內推：上下標籤左右推、左右標籤上下推（不能推到離開圖釘那一欄／那一列）
+    if(k==='b'||k==='a'){x=Math.min(Math.max(x,M),SW-M-w);if(x>cx-8||x+w<cx+8)continue;}else if(k==='r'||k==='l'){y=Math.min(Math.max(y,M),SH-M-h);if(y>cy-6||y+h<cy+6)continue;}
+    const R={l:x,t:y,r:x+w,b:y+h};if(R.l<M-0.01||R.t<M-0.01||R.r>SW-M+0.01||R.b>SH-M+0.01)continue;
+    let bad=false;for(const H of hard)if(H&&ov(R,H,0)){bad=true;break;}if(bad)continue;
+    let cost=d.v.c+pc(k)+ac+Math.abs(x-x0)/60+Math.abs(y-y0)/60;
+    for(const s of soft)if(ov(R,s.r,1)&&!(s.ins&&q.reg.inset))cost+=s.c;
+    for(const L of lines)if(segHit(R,...L))cost+=own.includes(L)?1:1.5;
+    for(const L of lines){const ax=L[0],ay=L[1];if(ax>R.l-4&&ax<R.r+4&&ay>R.t-4&&ay<R.b+4)cost+=2;}
+    // 看得出是哪個圖釘的名字：別的圖釘離標籤明顯比自己的圖釘近就扣分
+    {const dp=(x,y)=>Math.hypot(Math.max(R.l-x,0,x-R.r),Math.max(R.t-y,0,y-R.b)),dOwn=dp(cx,cy);let amb=0;for(const o of pins)if(o!==q){const d=dp(o.px,o.py);amb=Math.max(amb,d+3<dOwn?12:d<dOwn+4?3:0);}cost+=amb;}   // 明顯比較近 +12、差不多近 +3
+    const al=k==='r'||k==='br'||k==='tr'?'left':k==='l'||k==='bl'||k==='tl'?'right':Math.abs(x+w/2-cx)<2?'center':x+w/2>cx?'left':'right';
+    C.push({R,cost,d,al});}}
+  C.sort((a,b)=>a.cost-b.cost);q.C=C;}
+ // 分支定界：限制最緊的先排
+ const ord=pins.map((q,i)=>i).sort((a,b)=>pins[a].C.length-pins[b].C.length);const minC=ord.map(i=>pins[i].C.length?pins[i].C[0].cost:0);
+ const rest=ord.map((_,k)=>minC.slice(k).reduce((s,x)=>s+x,0));let best=null,bestCost=Infinity,nodes=0;const cur=new Array(pins.length);
+ const dfs=(k,acc)=>{if(++nodes>20000)return;if(k===ord.length){if(acc<bestCost){bestCost=acc;best=cur.slice();}return;}if(acc+rest[k]>=bestCost)return;
+  const i=ord[k];for(const c of pins[i].C){if(acc+c.cost+(k+1<ord.length?rest[k+1]:0)>=bestCost)break;let bad=false;for(let m=0;m<k;m++){if(ov(c.R,cur[ord[m]].R,G)){bad=true;break;}}if(bad)continue;cur[i]=c;dfs(k+1,acc+c.cost);if(nodes>20000)return;}};
+ // 先用貪婪法找一組當上限，再分支定界（每個地名只看最便宜的 40 種）
+ for(const q of pins)if(q.C.length>40)q.C.length=40;
+ {const g=new Array(pins.length);let gc=0,okk=true;for(const i of ord){const c=pins[i].C.find(c=>ord.every(j=>!g[j]||!ov(c.R,g[j].R,G)));if(!c){okk=false;break;}g[i]=c;gc+=c.cost;}if(okk){best=g;bestCost=gc+1e-6;}}
+ if(ord.every(i=>pins[i].C.length))dfs(0,0);
+ if(!best){best=[];for(const i of ord){const q=pins[i];let pick=null,pv=Infinity;for(const c of q.C){let v=c.cost;for(const j of ord){const o=best[j];if(o&&ov(c.R,o.R,G))v+=1000;}if(v<pv){pv=v;pick=c;}}
+   best[i]=pick||{R:{l:q.px-q.dims[q.dims.length-1].W/2,t:q.py+26},d:q.dims[q.dims.length-1],al:'center',cost:999};}}
+ // 套用（相對圖釘中心的 px）
+ pins.forEach((q,i)=>{const c=best[i],n=q.n;n.style.setProperty('--u13f',c.d.v.f+'px');n.classList.toggle('u13b',c.d.b);n.classList.toggle('u13w',c.d.w===1);n.classList.toggle('u13ns',!!c.d.v.ns);n.style.setProperty('--u13a',c.al);
+  n.style.left=(c.R.l-q.px).toFixed(1)+'px';n.style.top=(c.R.t-q.py).toFixed(1)+'px';});
+ U13F.last={W:Math.round(SW),ms:+(performance.now()-T0).toFixed(1),nodes,nc:pins.map(q=>q.reg.k+':'+q.C.length),cost:+bestCost.toFixed(2),pick:pins.map((q,i)=>q.reg.k+':'+best[i].d.v.f+(best[i].d.b?'b':'')+(best[i].d.w?'w':'')+(best[i].d.v.ns?'ns':'')+'@'+best[i].al)};return U13F.last;
+}catch(e){__elog(e,'u13 mapfit');return null;}}
+// 地圖重畫後排一次；地圖尺寸改變（轉向、視窗大小）、字型載入後再排
+function u13MapFitWatch(){const st=document.querySelector('#u13Map .u13-stage');if(!st)return;u13MapFit();
+ if(U13F.st!==st&&typeof ResizeObserver!=='undefined'){if(!U13F.ro)U13F.ro=new ResizeObserver(()=>{cancelAnimationFrame(U13F.raf);U13F.raf=requestAnimationFrame(u13MapFit);});U13F.ro.disconnect();U13F.ro.observe(st);U13F.st=st;}}
+{const _m=u13Map;u13Map=function(){const r=_m.apply(this,arguments);try{u13MapFitWatch();}catch(e){__elog(e,'u13 mapfit');}return r;};}
+addEventListener('resize',()=>{cancelAnimationFrame(U13F.raf);U13F.raf=requestAnimationFrame(u13MapFit);});
+try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>u13MapFit());}catch(e){}
+try{Object.assign(window.__dojo||{},{u13Map,u13MapFit,U13F});}catch(e){}
+/* ===== [1.3-MAPFIX] end ===== */
 /* ===== [1.3-STREET2] 非雪地關卡的街景：樹和房子更真實（原型；hqLevel()>=1 才用，標準畫質完全不經過） =====
    適用關卡（沒有雪）：v21sOn(lv) 的關卡＝沖繩 okinawa、九州 kyushu、富士 fuji、高速公路 hwy、市區 city、停車 park、雨天夜間 rain。
    A. 樹（換外觀，位置不變）：
