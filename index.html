@@ -22395,39 +22395,45 @@ addEventListener('resize',()=>{cancelAnimationFrame(U13F.raf);U13F.raf=requestAn
 try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>u13MapFit());}catch(e){}
 try{Object.assign(window.__dojo||{},{u13Map,u13MapFit,U13F});}catch(e){}
 /* ===== [1.3-MAPFIX] end ===== */
-/* ===== [1.3-QTIP] 畫質與流暢度：告訴玩家可以調、在哪裡調（設計稿原型，給使用者選方案） =====
-   使用者回饋：「UIUX 要找個地方跟大家說可以調整畫質與流暢度」。
-   這一段只在頁面先設 window.__QTIP_PLAN（'A'、'B'、'C' 或組合，例如 'AB'、'ABC'）時才安裝；沒設時一個函式都不包，
-   畫面、效能、設定值都和原本完全一樣。截圖：tools/qtip/shots.js；對照圖：tools/qtip/compose.py → /home/claude/out13/qtip/
-   A 設定頁：「畫質與流暢度」一區放最前面（三個預設＋怎麼選＋現在的狀態＋省電），原本四個細項收進「自己調（進階）」；
-     底部「設定」分頁也加一列快捷（三段切換＋連到說明）。
-   B 不擋路的提示條：第一次回到選單一次；開車中自動調低畫質時一次（取代原本右上角小字「已自動降低畫質」）。
-     「去調整」→ 設定 → 畫質與流暢度；按過「去調整」或已經自己選過預設，就不再出現。
-   C 暫停選單加「畫質」三段切換：馬上套用，暫停時背後畫面照樣在畫，看得到差別（開車中切換會重建車子、頓一下，所以放暫停）。
-   預設對應（只用既有設定值，不新增畫質等級，也不改原本的自動判斷）：
-     流暢優先＝畫質 標準（off）＋流暢度 自動＋畫面更新 自動
-     平衡（建議）＝畫質 自動＋流暢度 自動＋畫面更新 自動（＝出廠預設）
-     畫面優先＝畫質 依機型上限（hqCeil 判斷可到極高 → 極高，其他 → 高畫質）＋流暢度 自動＋畫面更新 自動
-     省電模式維持獨立開關（它管手機燙、耗電，不是畫質偏好）。其他組合顯示「自訂」。 */
-const QTIP={plan:String((typeof window!=='undefined'&&window.__QTIP_PLAN)||'').toUpperCase(),fps:null,acc:0,n:0,last:0,run:false,bar:null,barT:0,dropN:0};
-function qtipHas(k){return QTIP.plan.indexOf(k)>=0;}
+/* ===== [1.3-QTIP] 畫質與流暢度：告訴玩家可以調、在哪裡調（使用者選「依建議」＝方案 A＋B） =====
+   使用者回饋：「UIUX 要找個地方跟大家說可以調整畫質與流暢度」。設計稿與對照圖：tools/qtip/（shots.js、compose.py）。
+   A 設定頁第一區「畫質與流暢度」：三個預設（流暢優先／平衡（建議）／畫面優先）＋怎麼選＋省電模式＋現在的狀態；
+     原本的畫質、流暢度（改名「解析度與雪花量」）、畫面更新收進「自己調（進階）」，組合不符預設時顯示「自訂」。
+     底部「設定」分頁也加一列三選一快捷＋連到這一區。
+   B 不擋路的提示條（總共最多 2 次；按過「調整」或自己選過預設就不再出現）：
+     ① 第一次練完一關回到首頁：首頁標題下面一張卡（不浮在畫面上、不蓋按鈕）。
+     ② 開車中 App 自動降畫質（[R1] hqWatch 的「已自動降低畫質」，或流暢度自動降到低檔 QL≥3）：工具列下面／方向盤上面一條，
+        取代原本右上角小字；每次開 App 最多 1 次，9 秒自動消失；「調整」＝暫停並打開 A。用完次數後照原本的小字提示。
+   預設對應（只用既有設定值，不新增畫質等級，不改原本的自動判斷）：
+     流暢優先＝hq 'off'＋quality 'auto'＋fpsCap 'auto'
+     平衡（建議）＝hq 'auto'＋quality 'auto'＋fpsCap 'auto'（＝出廠預設）
+     畫面優先＝hq 依機型上限（hqCeil 判斷可到極高 → 'ultra'，其他 → 'on'）＋quality 'auto'＋fpsCap 'auto'
+     省電模式（lowpower）是獨立開關，不算在預設裡。
+   舊存檔相容：預設是從既有的 hq／quality／fpsCap 值「算出來」的，打開設定頁不會改任何值；
+     其他組合（例如鎖流暢度「低」、畫面更新 30、手選和機型上限不同的高畫質）顯示「自訂」，原本的設定照舊。
+   每秒張數：開車時實際量（state run、頁面在前景），離開開車時記下這一趟的平均；沒有資料（還沒開過、開不到 3 秒）時不顯示這一列。 */
+const QTIP={fps:null,acc:0,n:0,last:0,run:false,bar:null,barT:0,dropN:0,done:false,firstT:0};
 const QTIP_PRE=[['fast','流暢優先'],['bal','平衡（建議）'],['best','畫面優先']];
 const QTIP_DESC={fast:'少一點街景、雲和車子細節，畫面比較順',bal:'依手機自動調；太吃力時自動降一級',best:'街景、雲、車子細節全開；比較燙、比較耗電'};
 const QTIP_TIPS=[['畫面卡卡、不順','選「流暢優先」'],['手機發燙、電量少','打開下面的「省電模式」'],['手機比較新、想看漂亮街景','選「畫面優先」'],['不確定','選「平衡」，App 會自己調']];
 const QTIP_QLN=['最高','高','中','低','最低'];   // QL 0～4（跟進階的「高／中／低」同一套說法）
+const QTIP_MAX=2;   // 提示條總共最多出現幾次
 function qtipStore(){try{return JSON.parse(localStorage.getItem('snowdojo.qtip')||'{}')||{};}catch(e){return {};}}
 function qtipSave(o){try{localStorage.setItem('snowdojo.qtip',JSON.stringify(Object.assign(qtipStore(),o)));}catch(e){}}
+function qtipCanHint(){const S=qtipStore();return !S.go&&(S.n||0)<QTIP_MAX;}
 function qtipBestHq(){let c=1;try{const C=HQL.ceil||hqCeil();c=C.c;}catch(e){}return c>=2?'ultra':'on';}
+// 目前的設定屬於哪個預設（只讀，不改任何值）
 function qtipCur(){const h=settings.hq,q=settings.quality||'auto',f=settings.fpsCap||'auto';if(q!=='auto'||f!=='auto')return 'custom';
- if(h==='off')return 'fast';if(h==='auto')return 'bal';if(h===qtipBestHq())return 'best';return 'custom';}
-function qtipSet(k){const hq=k==='fast'?'off':k==='best'?qtipBestHq():'auto';settings.quality='auto';try{QL.cool=0;}catch(e){}settings.fpsCap='auto';try{PERF.cap=false;}catch(e){}
+ if(h==='off')return 'fast';if(h==='auto'||h==null)return 'bal';if(h===qtipBestHq())return 'best';return 'custom';}
+function qtipSet(k){if(!QTIP_PRE.some(x=>x[0]===k))return;const hq=k==='fast'?'off':k==='best'?qtipBestHq():'auto';
+ settings.quality='auto';try{QL.cool=0;}catch(e){}settings.fpsCap='auto';try{PERF.cap=false;}catch(e){}
  hqSetLevel(hq);try{persist();}catch(e){}if(k!=='bal')qtipSave({go:1});qtipSyncAll();}
-// 開車時量平均幀率（只量，不做任何調整）；離開開車（暫停、結算）時記下「剛剛」的平均
-function qtipFps(now){const on=state==='run'&&!document.hidden;if(!on){if(QTIP.run&&QTIP.acc>3000)QTIP.fps=Math.round(1000*QTIP.n/QTIP.acc);QTIP.run=false;return;}
+// 開車時量平均幀率（只量，不做任何調整）；離開開車（暫停、結算、回選單）時記下這一趟的平均
+function qtipFps(now){const on=state==='run'&&!document.hidden;if(!on){if(QTIP.run&&QTIP.acc>3000){QTIP.fps=Math.round(1000*QTIP.n/QTIP.acc);try{qtipStateEl($('qtState'));}catch(e){}}QTIP.run=false;return;}
  if(!QTIP.run){QTIP.run=true;QTIP.last=now;QTIP.acc=QTIP.n=0;return;}const dt=now-QTIP.last;QTIP.last=now;if(dt>0&&dt<500){QTIP.acc+=dt;QTIP.n++;}}
 function qtipTxt(el,s){if(!el)return;const v=i18nT(s);if(el._qt!==v){el._qt=v;el.textContent=v;}}
 // 現在的狀態（白話）：每列［名稱, 值］
-function qtipState(){const R=[];let hq;try{hq=settings.hq==='auto'?i18nT('自動 → {v}',{v:i18nT(HQ_LVN[HQL.eff])}):i18nT(HQ_LVN[{off:0,on:1,ultra:2}[settings.hq]]);}catch(e){hq='—';}
+function qtipState(){const R=[];let hq='—';try{hq=settings.hq==='auto'?i18nT('自動 → {v}',{v:i18nT(HQ_LVN[HQL.eff])}):i18nT(HQ_LVN[{off:0,on:1,ultra:2}[settings.hq]]);}catch(e){}
  R.push(['畫質',hq]);
  let ql='—';try{ql=i18nT(QTIP_QLN[QL.lvl]||'—')+(settings.quality==='auto'?i18nT('（自動調整）'):i18nT('（固定）'));}catch(e){}R.push(['解析度與雪花量',ql]);
  let cap=false;try{cap=perfCapWanted();}catch(e){}R.push(['每秒最多',i18nT('{n} 張',{n:cap?30:60})+(settings.lowpower==='on'?i18nT('（省電）'):cap?i18nT('（手機吃力，自動限制）'):'')]);
@@ -22436,131 +22442,125 @@ function qtipState(){const R=[];let hq;try{hq=settings.hq==='auto'?i18nT('自動
 function qtipStateEl(host){if(!host)return;if(!host.firstChild){gameEl('div','qt-sth','現在的狀態',host);gameEl('dl','',null,host);}
  const dl=host.querySelector('dl'),R=qtipState();while(dl.children.length>R.length*2)dl.lastChild.remove();
  R.forEach((r,i)=>{let dt=dl.children[i*2],dd=dl.children[i*2+1];if(!dt){dt=gameEl('dt','',null,dl);dd=gameEl('dd','',null,dl);}qtipTxt(dt,r[0]);qtipTxt(dd,r[1]);});}
-function qtipPresetEl(compact){const g=gameEl('div','qt-pre'+(compact?' qt-cmp':''),null,null);g.setAttribute('role','radiogroup');g.setAttribute('aria-label',i18nT('畫質與流暢度'));
+function qtipPresetEl(){const g=gameEl('div','qt-pre',null,null);g.setAttribute('role','radiogroup');g.setAttribute('aria-label',i18nT('畫質與流暢度'));
  for(const[k,t]of QTIP_PRE){const b=gameEl('button','qt-pb',null,g);b.type='button';b.dataset.v=k;b.setAttribute('role','radio');
-  gameEl('b','',compact&&k==='bal'?'平衡':t,b);if(!compact)gameEl('span','',QTIP_DESC[k],b);
-  b.addEventListener('click',()=>{const was=qtipCur();qtipSet(k);try{gameSfx('tap');}catch(e){}if(compact&&was!==k)qtipPauseNote(k);});}
+  gameEl('b','',t,b);gameEl('span','',QTIP_DESC[k],b);b.addEventListener('click',()=>{qtipSet(k);try{gameSfx('tap');}catch(e){}});}
  return g;}
 function qtipSyncAll(){const cur=qtipCur();document.querySelectorAll('.qt-pre .qt-pb').forEach(b=>{const on=b.dataset.v===cur;b.setAttribute('aria-checked',String(on));b.classList.toggle('on',on);});
  document.querySelectorAll('.qt-custom').forEach(p=>p.hidden=cur!=='custom');qtipStateEl($('qtState'));
- const ps=$('qtPsNow');if(ps)qtipTxt(ps,QTIP.fps?i18nT('剛剛：平均每秒約 {n} 張',{n:QTIP.fps}):'');
  try{const sp=$('gmSec_perf');if(sp)sp.querySelectorAll('.gm-srow').forEach(r=>r._sync&&r._sync());const fs=$('fpsCapSeg');if(fs)fs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.fpsCap)));
   const lp=document.querySelector('#gmSettings [data-set="lowpower"]');if(lp)lp.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.lowpower)));}catch(e){}
- const pv=document.querySelector('.qt-u26 .u26-rv');if(pv)qtipTxt(pv,cur==='custom'?'自訂':'');
+ const pv=document.querySelector('.qt-u26 .u26-link .u26-rv');if(pv)qtipTxt(pv,cur==='custom'?'自訂':'');
  try{u26SetSync();}catch(e){}}
 /* ---------- A：設定頁一區「畫質與流暢度」 ---------- */
 function qtipSection(el){if(!el||$('gmSec_perf'))return;const body=el.querySelector('.gm-sbody'),chips=el.querySelector('.gm-schips');if(!body||!chips)return;
  const s=gameEl('section','panel gm-ssec qt-sec',null,null);s.id='gmSec_perf';body.insertBefore(s,body.firstChild);s.innerHTML='<h2></h2>';s.children[0].textContent='畫質與流暢度';
  const chip=gameEl('button','gm-schip','畫質',null);chip.type='button';chips.insertBefore(chip,chips.firstChild);chip.addEventListener('click',()=>s.scrollIntoView({block:'start',behavior:'smooth'}));
  gameEl('p','qt-lead','玩起來卡卡、手機發燙，或想要畫面更漂亮，都在這裡調。',s);
- s.appendChild(qtipPresetEl(false));gameEl('p','fine qt-custom','現在是自訂組合（在下面「自己調」改過）。點上面任一個就換回預設。',s).hidden=true;
+ s.appendChild(qtipPresetEl());const cu=gameEl('p','fine qt-custom','現在是自訂組合（在下面「自己調」改過）。點上面任一個就換回預設。',s);cu.hidden=true;
  const tp=gameEl('div','qt-tips',null,s);gameEl('div','qt-sth','怎麼選',tp);const ul=gameEl('ul','',null,tp);for(const[a,b]of QTIP_TIPS){const li=gameEl('li','',null,ul);gameEl('span','',a,li);gameEl('b','',b,li);}
  const lp=gameEl('div','qt-lp',null,s);lp.id='qtLpHost';
  const st=gameEl('div','qt-state',null,s);st.id='qtState';
  const det=gameEl('details','qt-adv',null,s);det.id='qtAdv';gameEl('summary','','自己調（進階）',det);gameEl('p','fine','畫質、解析度與雪花量、畫面更新分開調；跟上面三個預設不一樣時，上面會顯示「自訂」。',det);
- det.addEventListener('toggle',()=>qtipSyncAll());}
+ det.addEventListener('toggle',()=>qtipSyncAll());
+ // 進階裡改了任何一項 → 預設、狀態跟著更新
+ s.addEventListener('click',e=>{if(e.target.closest('.seg'))setTimeout(qtipSyncAll,0);});}
+// 把散在「畫面」區的省電、畫質、流暢度、畫面更新搬進來（每次開設定頁都做：原本的 gameSettingsAdopt 會把省電、畫面更新搬回「畫面」區）
 function qtipAdopt(){const s=$('gmSec_perf');if(!s)return;const lp=$('qtLpHost'),adv=$('qtAdv');
  const rowOf=k=>{const x=document.querySelector('#gmSettings [data-set="'+k+'"],#menu [data-set="'+k+'"]');return x?x.closest('.set'):null;};
  const l=rowOf('lowpower');if(l&&l.parentNode!==lp)lp.appendChild(l);
- for(const n of[$('hqRow'),document.querySelector('#gmSettings [data-gkey="quality"]'),$('fpsCapSet')])if(n&&n.parentNode!==adv)adv.appendChild(n);
- const q=document.querySelector('#gmSettings [data-gkey="quality"]');if(q&&!q._qt){q._qt=1;q.children[0].textContent='解析度與雪花量（原「流暢度」）';gameEl('p','fine','「高」是畫面最細、最吃力；「低」最順。',q);}}
+ const q=document.querySelector('#gmSettings [data-gkey="quality"]');
+ for(const n of[$('hqRow'),q,$('fpsCapSet')])if(n&&n.parentNode!==adv)adv.appendChild(n);
+ if(q&&!q._qt){q._qt=1;q.children[0].textContent='解析度與雪花量';const sg=q.querySelector('.seg');if(sg)sg.setAttribute('aria-label',i18nT('解析度與雪花量'));gameEl('p','fine','「高」是畫面最細、最吃力；「低」最順。',q);}}   // 原名「流暢度」：「高」其實最吃力，名字和效果相反
 /* 設定分頁（底部「設定」）：一列快捷 */
 function qtipPane(sp){if(!sp||sp.querySelector('.qt-u26'))return;const h=gameEl('h3','u26-gh','畫質與流暢度',null),g=gameEl('div','u26-group qt-u26',null,null);
  const ref=sp.querySelectorAll('.u26-gh')[0];if(ref){sp.insertBefore(h,ref);sp.insertBefore(g,ref);}else{sp.appendChild(h);sp.appendChild(g);}
  const r=u26Row(g,'畫質');u26OnOff(r,()=>qtipCur(),v=>{qtipSet(v);},[['fast','流暢優先'],['bal','平衡'],['best','畫面優先']]);
  gameEl('p','qt-u26n','畫面卡卡 → 流暢優先；想看漂亮街景 → 畫面優先。',g);
- u26Link(g,'說明、省電與進階','',()=>gameSettingsOpen('perf'));}
+ u26Link(g,'說明、省電與進階','',()=>gameSettingsOpen('perf'));qtipSyncAll();}
 /* ---------- B：不擋路的提示條 ---------- */
 const QTIP_ICON='<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M3.5 16a8.5 8.5 0 1 1 17 0" fill="none" stroke="#ffd100" stroke-width="2.2" stroke-linecap="round"/><path d="M12 16l4.2-5.2" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/><circle cx="12" cy="16" r="1.9" fill="#fff"/></svg>';
 function qtipBarHide(){const b=QTIP.bar;QTIP.bar=null;clearTimeout(QTIP.barT);if(b){b.classList.add('out');setTimeout(()=>b.remove(),260);}}
-function qtipBar(kind){qtipBarHide();const drive=kind==='drop';const pane=drive?null:document.querySelector('#menu .gm-pane:not([hidden])');
- const b=gameEl('div','qt-bar'+(drive?' qt-drive':pane?' qt-inline':''),null,pane?null:($('app')||document.body));
- if(pane){const hd=pane.querySelector(':scope > header');if(hd)hd.appendChild(b);else pane.insertBefore(b,pane.firstChild);}   // 首頁是 grid 版面（hd／hero／car…），放進標題區最後＝「下一步」卡片正上面b.setAttribute('role','status');
- b.innerHTML=QTIP_ICON+'<div class="qt-bt"><b></b><span></span></div><div class="qt-bb"><button type="button" class="qt-go"></button><button type="button" class="qt-no"></button></div>';
- const T=drive?['畫面吃力，已自動調低畫質','']:['畫面卡卡、手機發燙？','可到「設定 → 畫質與流暢度」調整'];
- qtipTxt(b.querySelector('b'),T[0]);qtipTxt(b.querySelector('.qt-bt span'),T[1]);if(drive)b.querySelector('.qt-bt span').remove();qtipTxt(b.querySelector('.qt-go'),drive?'調整':'去調整');qtipTxt(b.querySelector('.qt-no'),drive?'✕':'知道了');
- if(drive)b.querySelector('.qt-no').setAttribute('aria-label',i18nT('知道了'));
- b.querySelector('.qt-go').addEventListener('click',()=>{qtipSave({go:1});qtipBarHide();try{if(state==='run')pause();}catch(e){}gameSettingsOpen('perf');});
- b.querySelector('.qt-no').addEventListener('click',()=>{qtipBarHide();});
+function qtipBar(kind){qtipBarHide();const drive=kind==='drop';const pane=drive?null:$('gmPane_home');
+ const b=gameEl('div','qt-bar'+(drive?' qt-drive':' qt-inline'),null,drive?($('app')||document.body):null);b.setAttribute('role','status');b.dataset.kind=kind;
+ if(!drive){const hd=pane&&pane.querySelector(':scope > header');if(hd)hd.appendChild(b);else if(pane)pane.insertBefore(b,pane.firstChild);else return null;}   // 首頁是 grid 版面（hd／hero／car…）：放進標題區最後＝「下一步」卡片正上面
+ b.innerHTML=QTIP_ICON+'<div class="qt-bt"><b></b>'+(drive?'':'<span></span>')+'</div><div class="qt-bb"><button type="button" class="qt-go"></button><button type="button" class="qt-no"></button></div>';
+ qtipTxt(b.querySelector('b'),drive?'畫面吃力，已自動調低畫質':'畫面卡卡、手機發燙？');if(!drive)qtipTxt(b.querySelector('.qt-bt span'),'可到「設定 → 畫質與流暢度」調整');
+ qtipTxt(b.querySelector('.qt-go'),drive?'調整':'去調整');qtipTxt(b.querySelector('.qt-no'),drive?'✕':'知道了');if(drive)b.querySelector('.qt-no').setAttribute('aria-label',i18nT('知道了'));
+ b.querySelector('.qt-go').addEventListener('click',()=>{qtipSave({go:1});qtipBarHide();try{if(state==='run')pause();}catch(e){}gameSettingsOpen('perf');});   // 先暫停再開設定
+ b.querySelector('.qt-no').addEventListener('click',()=>qtipBarHide());
  QTIP.bar=b;qtipPlace();if(drive)QTIP.barT=setTimeout(qtipBarHide,9000);return b;}
-// 位置：選單＝底部分頁列上面；開車橫拿＝上方工具列正下方置中；開車直拿＝方向盤／踏板上面（不蓋速度、導航、教練提示、踏板）
-function qtipPlace(){const b=QTIP.bar;if(!b||b.classList.contains('qt-inline'))return;const W=innerWidth,H=innerHeight,r=e=>{if(!e)return null;const q=e.getBoundingClientRect();return q.width>0&&q.height>0&&getComputedStyle(e).visibility!=='hidden'?q:null;};b.style.top=b.style.bottom='';
- if(b.classList.contains('qt-drive')){if(W>H){const bw=b.getBoundingClientRect().width,L0=(W-bw)/2,R0=L0+bw;let top=8;
-   for(const e of document.querySelectorAll('#hud > *, #hud .hud-btns, #touch > *')){if(e===b||e.hidden)continue;const q=r(e);if(!q||q.top>H*0.4||q.bottom>H*0.45)continue;if(q.right<L0||q.left>R0)continue;top=Math.max(top,q.bottom+8);}
-   b.style.top=top+'px';}
-  else{let top=H;for(const e of[$('wheelpad'),$('pBrk'),$('pGas')]){const q=r(e);if(q)top=Math.min(top,q.top);}b.style.bottom=(H-top+12)+'px';}}
- else{const t=r($('gmTabs'));b.style.bottom=((t?H-t.top:0)+12)+'px';}}
-function qtipFirst(force){const S=qtipStore();if(!force&&(S.first||S.go))return;qtipSave({first:1});qtipBar('first');}
-function qtipDrop(force){const S=qtipStore();if(!force&&(S.go||(S.drop||0)>=2||QTIP.dropN||state!=='run'||tut))return;QTIP.dropN++;qtipSave({drop:(S.drop||0)+1});qtipBar('drop');}
-/* ---------- C：暫停選單「畫質」 ---------- */
-function qtipPauseEl(){const P=$('pause');if(!P)return;const sh=P.querySelector('.sheet');if(!sh)return;let d=sh.querySelector('.qt-pause');
- if(!d){d=gameEl('div','qt-pause',null,null);const row=sh.querySelector('.m9-prow')||sh.querySelector('.actions');sh.insertBefore(d,row);
-  const hd=gameEl('div','qt-ph',null,d);gameEl('b','','畫質',hd);const n=gameEl('span','',null,hd);n.id='qtPsNow';d.appendChild(qtipPresetEl(true));
-  const p=gameEl('p','fine',null,d);p.id='qtPsNote';}
- qtipTxt($('qtPsNote'),'畫面卡選「流暢優先」；手機夠新可選「畫面優先」。按了馬上換，背後畫面看得到差別。');qtipSyncAll();}
-function qtipPauseNote(k){const nm=i18nT(k==='bal'?'平衡':(QTIP_PRE.find(x=>x[0]===k)||[0,''])[1]);let s=i18nT('已換成「{v}」：車子、天空、光影馬上換。',{v:nm});
- try{if(hqStreetPending())s+=i18nT('房子與街景會在下一關開始時套用。');}catch(e){}qtipTxt($('qtPsNote'),s);}
-/* ---------- 安裝（只在有設 __QTIP_PLAN 時） ---------- */
-if(QTIP.plan){
- {const _f=frame;frame=function(now){try{qtipFps(now);}catch(e){}return _f.apply(this,arguments);};}
- if(qtipHas('A')){
-  {const _e=gameSettingsEl;gameSettingsEl=function(){const had=!!$('gmSettings'),el=_e.apply(this,arguments);if(!had)try{qtipSection(el);}catch(e){__elog(e,'qtip sec');}return el;};}
-  {const _a=gameSettingsAdopt;gameSettingsAdopt=function(){const r=_a.apply(this,arguments);try{qtipAdopt();}catch(e){__elog(e,'qtip adopt');}return r;};}
-  {const _o=gameSettingsOpen;gameSettingsOpen=function(){const r=_o.apply(this,arguments);try{qtipAdopt();qtipSyncAll();}catch(e){}return r;};}
-  {const _b=u26SetBuild;u26SetBuild=function(sp){const r=_b.apply(this,arguments);try{qtipPane(sp);}catch(e){__elog(e,'qtip pane');}return r;};}
-  try{const sp=$('gmPane_settings');if(sp)qtipPane(sp);}catch(e){}
- }
- if(qtipHas('B')){
-  {const _t=hqToast;hqToast=function(msg){if(msg==='已自動降低畫質'){const S=qtipStore();if(!S.go&&(S.drop||0)<2&&!QTIP.dropN){qtipDrop();return;}}return _t.apply(this,arguments);};}
-  {const _ap=QL.apply;QL.apply=function(i){const o=this.lvl,r=_ap.apply(this,arguments);try{if(i>=3&&o<3&&state==='run'&&settings.quality==='auto')qtipDrop();}catch(e){}return r;};}
-  addEventListener('resize',()=>{try{qtipPlace();}catch(e){}});
-  {const _ss=startRun;startRun=function(){qtipBarHide();return _ss.apply(this,arguments);};}
- }
- if(qtipHas('C')){const P=$('pause');if(P)new MutationObserver(()=>{if(!P.hidden)try{qtipPauseEl();}catch(e){__elog(e,'qtip pause');}}).observe(P,{attributes:true,attributeFilter:['hidden']});}   // 暫停鈕在更早就綁了 pause，包函式抓不到 → 看暫停面板出現
- const st=document.createElement('style');st.textContent=
-  '.qt-sec .qt-lead{margin:2px 0 12px;font-size:15px;line-height:1.55;color:#d5dfe7}'+
-  '#gmSettings .gm-bhead,#gmSettings .gm-schips{min-width:0;max-width:100%}.qt-sec{min-width:0}.qt-pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px;min-width:0}'+
-  '.qt-pb{white-space:normal;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:64px;padding:12px 14px 12px 42px;position:relative;text-align:left;border-radius:14px;border:1.5px solid rgba(190,215,235,.26);background:rgba(255,255,255,.04);color:#e8eef3;font:inherit;cursor:pointer}'+
-  '.qt-pb:before{content:"";position:absolute;left:14px;top:15px;width:16px;height:16px;border-radius:50%;border:2px solid #9fb2c2;box-sizing:border-box}'+
-  '.qt-pb.on{border-color:#ffd100;background:rgba(255,209,0,.12)}.qt-pb.on:before{border:5px solid #ffd100;background:#13202c}'+
-  '.qt-pb b{font-size:17px;line-height:1.25}.qt-pb.on b{color:#ffd100}.qt-pb span{font-size:14px;line-height:1.45;color:#b8c7d3}'+
-  '.qt-cmp{grid-template-columns:repeat(3,1fr);gap:6px}.qt-cmp .qt-pb{min-height:48px;padding:8px 6px;align-items:center;justify-content:center;text-align:center}.qt-cmp .qt-pb:before{display:none}.qt-cmp .qt-pb b{font-size:16px}'+
-  '.qt-sth{font-weight:700;font-size:15px;color:#ffd100;margin:0 0 6px}'+
-  '.qt-tips{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(190,215,235,.14)}'+
-  '.qt-tips ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.qt-tips li{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:15px;line-height:1.45}.qt-tips li span{color:#c3d0db}.qt-tips li span:after{content:" →";color:#9fb2c2}.qt-tips li b{color:#fff}'+
-  '.qt-state{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:#0e1822;border:1px solid rgba(190,215,235,.14)}'+
-  '.qt-state dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:15px;line-height:1.45}.qt-state dt{color:#9fb2c2}.qt-state dd{margin:0;color:#fff;font-weight:600}'+
-  '.qt-lp .set{margin:12px 0 4px!important}'+
-  '.qt-adv{margin-top:12px;border-top:1px solid rgba(190,215,235,.14);padding-top:6px}.qt-adv>summary{min-height:48px;display:flex;align-items:center;font-weight:700;font-size:16px;cursor:pointer;color:#d5dfe7}'+
-  '.qt-u26 .u26-onoff button{min-height:44px}.qt-u26n{margin:0;padding:0 14px 10px;font-size:14px;line-height:1.45;color:#9fb2c2}'+
-  '.qt-bar{position:fixed;left:50%;transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:10px;width:min(480px,calc(100vw - 32px));box-sizing:border-box;padding:10px 10px 10px 14px;border-radius:16px;background:rgba(19,32,44,.96);border:1.5px solid rgba(255,209,0,.55);box-shadow:0 8px 28px rgba(0,0,0,.45);color:#fff;transition:opacity .25s}'+
-  '#gmPane_home.u26-home #gmHome>.qt-bar.qt-inline,#menu .qt-bar.qt-inline{display:flex!important}.qt-bar.qt-inline{position:relative;left:auto;transform:none;width:auto;margin:4px 0 14px;z-index:auto}.qt-bar.out{opacity:0}.qt-bar svg{flex:none}.qt-bt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.qt-bt b{font-size:16px;line-height:1.3}.qt-bt span{font-size:14px;line-height:1.35;color:#c3d0db}'+
-  '.qt-bb{display:flex;gap:6px;flex:none}.qt-bb button{min-height:44px;min-width:44px;padding:0 12px;border-radius:11px;border:1px solid rgba(190,215,235,.3);background:rgba(255,255,255,.06);color:#fff;font:700 15px/1 var(--body,system-ui,sans-serif);cursor:pointer}.qt-bb .qt-go{background:#ffd100;border-color:#ffd100;color:#111}'+
-  '@media (max-width:440px){.qt-bar:not(.qt-drive){flex-wrap:wrap}.qt-bar:not(.qt-drive) .qt-bb{width:100%;justify-content:flex-end}.qt-bar:not(.qt-drive) .qt-bb button{flex:1}}'+
-  '.qt-drive{width:min(380px,calc(100vw - 32px));padding:6px 6px 6px 12px}.qt-drive .qt-bt b{font-size:15px}'+
-  '.qt-pause{display:grid;gap:8px;padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(190,215,235,.2)}.qt-ph{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.qt-ph b{font-size:17px}.qt-ph span{font-size:14px;color:#9fb2c2}.qt-pause .fine{margin:0;font-size:14px;line-height:1.45}';
- document.head.appendChild(st);
-}
+// 開車時的位置：橫拿＝工具列正下方，放在左邊（導航等）和右邊（檔位等）元件中間的空隙，空隙窄就換行、拿掉圖示；
+//   空隙太窄（<220）才往下放到這些元件下面。直拿＝方向盤／踏板上面（不蓋速度、導航、教練提示、踏板）
+function qtipPlace(){const b=QTIP.bar;if(!b||!b.classList.contains('qt-drive'))return;const W=innerWidth,H=innerHeight,r=e=>{if(!e||e.hidden)return null;const q=e.getBoundingClientRect();return q.width>0&&q.height>0&&getComputedStyle(e).visibility!=='hidden'?q:null;};
+ b.style.top=b.style.bottom=b.style.left=b.style.width=b.style.transform='';b.classList.remove('qt-narrow');
+ if(W>H){const tb=r(document.querySelector('#hud .hud-btns')),top0=(tb?tb.bottom:8)+8,bandB=top0+64;let L=16,R=W-16;const obs=[];
+  for(const e of document.querySelectorAll('#hud > *, #touch > *')){if(e===b||e===(tb&&document.querySelector('#hud .hud-btns')))continue;if(e.id==='count'||!(e.textContent||'').trim())continue;const q=r(e);if(!q||q.width>W*0.6||q.height>H*0.8)continue;obs.push(q);
+   if(q.bottom<=top0||q.top>=bandB)continue;if(q.left+q.width/2<W/2)L=Math.max(L,q.right+8);else R=Math.min(R,q.left-8);}
+  let w=Math.min(380,R-L);
+  if(w>=220){if(w<330)b.classList.add('qt-narrow');b.style.width=w+'px';b.style.left=(L+(R-L-w)/2)+'px';b.style.transform='none';b.style.top=top0+'px';}
+  else{w=Math.min(380,W-32);const x0=(W-w)/2;let top=top0;for(const q of obs)if(q.right>x0&&q.left<x0+w&&q.top<H*0.5)top=Math.max(top,q.bottom+8);b.style.top=top+'px';}}
+ else{let top=H;for(const e of[$('wheelpad'),$('pBrk'),$('pGas')]){const q=r(e);if(q)top=Math.min(top,q.top);}b.style.bottom=(H-top+12)+'px';}}
+// ① 第一次練完一關回到首頁
+function qtipFirst(force){const S=qtipStore();if(!force&&(S.first||!qtipCanHint()))return false;const b=qtipBar('first');if(!b)return false;if(!force)qtipSave({first:1,n:(S.n||0)+1});return true;}
+function qtipFirstCheck(){if(!QTIP.done||QTIP.firstT)return;const m=$('menu'),p=$('gmPane_home');if(!m||m.hidden||!p||p.hidden||state!=='menu')return;
+ QTIP.firstT=setTimeout(()=>{QTIP.firstT=0;const m=$('menu'),p=$('gmPane_home');if(m&&!m.hidden&&p&&!p.hidden&&state==='menu'&&qtipFirst())QTIP.done=false;},700);}
+// ② 開車中自動降畫質；回傳 true＝提示條已顯示（原本的小字就不再顯示）
+function qtipDrop(force){if(!force){if(QTIP.dropN||state!=='run'||tut||!qtipCanHint())return false;const S=qtipStore();qtipSave({n:(S.n||0)+1});}
+ QTIP.dropN++;qtipBar('drop');return true;}
+/* ---------- 安裝 ---------- */
+{const _f=frame;frame=function(now){try{qtipFps(now);}catch(e){}return _f.apply(this,arguments);};}
+{const _e=gameSettingsEl;gameSettingsEl=function(){const had=!!$('gmSettings'),el=_e.apply(this,arguments);if(!had)try{qtipSection(el);}catch(e){__elog(e,'qtip sec');}return el;};}
+{const _a=gameSettingsAdopt;gameSettingsAdopt=function(){const r=_a.apply(this,arguments);try{qtipAdopt();qtipSyncAll();}catch(e){__elog(e,'qtip adopt');}return r;};}   // 開設定頁時原本的 gameSettingsOpen 會叫這個（__dojo 裡的 gameSettingsOpen 是舊參照，包它不一定會跑到）
+{const _o=gameSettingsOpen;gameSettingsOpen=function(){const r=_o.apply(this,arguments);try{qtipAdopt();qtipSyncAll();}catch(e){__elog(e,'qtip open');}return r;};}
+{const _b=u26SetBuild;u26SetBuild=function(sp){const r=_b.apply(this,arguments);try{qtipPane(sp);}catch(e){__elog(e,'qtip pane');}return r;};}
+try{const sp=$('gmPane_settings');if(sp)qtipPane(sp);}catch(e){}
+{const _t=hqToast;hqToast=function(msg){if(msg==='已自動降低畫質'){try{if(qtipDrop())return;}catch(e){}}return _t.apply(this,arguments);};}
+{const _ap=QL.apply;QL.apply=function(i){const o=this.lvl,r=_ap.apply(this,arguments);try{if(i>=3&&o<3&&state==='run'&&(settings.quality||'auto')==='auto'&&settings.lowpower!=='on'&&!(window.__dojo&&window.__dojo.manual))qtipDrop();}catch(e){}return r;};}   // 流暢度自動降到低檔也算（畫質已是標準時 hqWatch 不會再降）
+{const _ss=startRun;startRun=function(){qtipBarHide();return _ss.apply(this,arguments);};}
+addEventListener('resize',()=>{try{qtipPlace();}catch(e){}});
+// 練完一關＝結果頁出現過；之後回到首頁時出第一次提示
+try{const R=$('result');if(R)new MutationObserver(()=>{if(!R.hidden)QTIP.done=true;}).observe(R,{attributes:true,attributeFilter:['hidden']});
+ const M=$('menu');if(M)new MutationObserver(()=>{try{qtipFirstCheck();}catch(e){}}).observe(M,{attributes:true,subtree:true,attributeFilter:['hidden']});}catch(e){__elog(e,'qtip obs');}
+{const st=document.createElement('style');st.textContent=
+ '#gmSettings .gm-bhead,#gmSettings .gm-schips{min-width:0;max-width:100%}.qt-sec{min-width:0}'+   // 多一個「畫質」頁籤時，頁籤列不能把設定頁撐寬
+ '.qt-sec .qt-lead{margin:2px 0 12px;font-size:15px;line-height:1.55;color:#d5dfe7}'+
+ '.qt-pre{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr));gap:8px;min-width:0}'+
+ '.qt-pb{white-space:normal;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:64px;padding:12px 14px 12px 42px;position:relative;text-align:left;border-radius:14px;border:1.5px solid rgba(190,215,235,.26);background:rgba(255,255,255,.04);color:#e8eef3;font:inherit;cursor:pointer}'+
+ '.qt-pb:before{content:"";position:absolute;left:14px;top:15px;width:16px;height:16px;border-radius:50%;border:2px solid #9fb2c2;box-sizing:border-box}'+
+ '.qt-pb.on{border-color:#ffd100;background:rgba(255,209,0,.12)}.qt-pb.on:before{border:5px solid #ffd100;background:#13202c}'+
+ '.qt-pb b{font-size:17px;line-height:1.25}.qt-pb.on b{color:#ffd100}.qt-pb span{font-size:14px;line-height:1.45;color:#b8c7d3}'+
+ '.qt-sth{font-weight:700;font-size:15px;color:#ffd100;margin:0 0 6px}'+
+ '.qt-tips{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(190,215,235,.14)}'+
+ '.qt-tips ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}.qt-tips li{display:flex;flex-wrap:wrap;gap:2px 8px;font-size:15px;line-height:1.45}.qt-tips li span{color:#c3d0db}.qt-tips li span:after{content:" →";color:#9fb2c2}.qt-tips li b{color:#fff}'+
+ '.qt-state{margin:12px 0 4px;padding:12px 14px;border-radius:14px;background:#0e1822;border:1px solid rgba(190,215,235,.14)}'+
+ '.qt-state dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:15px;line-height:1.45}.qt-state dt{color:#9fb2c2}.qt-state dd{margin:0;color:#fff;font-weight:600}'+
+ '.qt-lp .set{margin:12px 0 4px!important}'+
+ '#gmSec_perf .qt-adv>p.fine{font-size:14px!important;line-height:1.5;color:#9fb2c2;margin:0 0 6px}.qt-adv{margin-top:12px;border-top:1px solid rgba(190,215,235,.14);padding-top:6px}.qt-adv>summary{min-height:48px;display:flex;align-items:center;font-weight:700;font-size:16px;cursor:pointer;color:#d5dfe7}'+
+ '.qt-u26 .u26-onoff button{min-height:44px}.qt-u26n{margin:0;padding:0 14px 10px;font-size:14px;line-height:1.45;color:#9fb2c2}'+
+ '.qt-bar{position:fixed;left:50%;transform:translateX(-50%);z-index:55;display:flex;align-items:center;gap:10px;width:min(480px,calc(100vw - 32px));box-sizing:border-box;padding:10px 10px 10px 14px;border-radius:16px;background:rgba(19,32,44,.96);border:1.5px solid rgba(255,209,0,.55);box-shadow:0 8px 28px rgba(0,0,0,.45);color:#fff;transition:opacity .25s}'+
+ '#gmPane_home.u26-home #gmHome>.qt-bar.qt-inline,#menu .qt-bar.qt-inline{display:flex!important}.qt-bar.qt-inline{position:relative;left:auto;transform:none;width:auto;margin:14px 0 2px;z-index:auto}.qt-bar.out{opacity:0}.qt-bar svg{flex:none}'+
+ '.qt-bt{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.qt-bt b{font-size:16px;line-height:1.3}.qt-bt span{font-size:14px;line-height:1.35;color:#c3d0db}'+
+ '.qt-bb{display:flex;gap:6px;flex:none}.qt-bb button{min-height:44px;min-width:44px;padding:0 12px;border-radius:11px;border:1px solid rgba(190,215,235,.3);background:rgba(255,255,255,.06);color:#fff;font:700 15px/1 var(--body,system-ui,sans-serif);cursor:pointer}.qt-bb .qt-go{background:#ffd100;border-color:#ffd100;color:#111}'+
+ '@media (max-width:440px){.qt-bar.qt-inline{flex-wrap:wrap}.qt-bar.qt-inline .qt-bb{width:100%;justify-content:flex-end}.qt-bar.qt-inline .qt-bb button{flex:1}}'+
+ '.qt-drive{width:min(380px,calc(100vw - 32px));padding:6px 6px 6px 12px}.qt-drive .qt-bt b{font-size:15px}.qt-narrow{gap:6px;padding-left:10px}.qt-narrow svg{display:none}.qt-narrow .qt-bt b{font-size:14px;line-height:1.25}';
+ document.head.appendChild(st);}
 Object.assign(I18N_EN,{'流暢優先':'Smooth first','平衡（建議）':'Balanced (recommended)','平衡':'Balanced','畫面優先':'Visuals first','畫質與流暢度':'Graphics & smoothness',
  '少一點街景、雲和車子細節，畫面比較順':'Fewer street, cloud and car details for smoother motion',
  '依手機自動調；太吃力時自動降一級':'Adjusts to your phone; steps down one level if it struggles',
  '街景、雲、車子細節全開；比較燙、比較耗電':'Full street, cloud and car detail; runs warmer and uses more battery',
  '畫面卡卡、不順':'Choppy or laggy','選「流暢優先」':'choose “Smooth first”','手機發燙、電量少':'Phone hot or battery low','打開下面的「省電模式」':'turn on Power saving below',
  '手機比較新、想看漂亮街景':'Newer phone, want nicer streets','選「畫面優先」':'choose “Visuals first”','不確定':'Not sure','選「平衡」，App 會自己調':'choose “Balanced” and the app adjusts itself',
- '最高':'Highest','最低':'Lowest','（自動調整）':' (auto)','（固定）':' (fixed)','解析度與雪花量':'Resolution & snow','每秒最多':'Max frame rate',
+ '最高':'Highest','最低':'Lowest','（自動調整）':' (auto)','（固定）':' (fixed)','解析度與雪花量':'Resolution & snow detail','每秒最多':'Max frame rate',
  '{n} 張':'{n} fps','（省電）':' (power saving)','（手機吃力，自動限制）':' (limited: phone struggling)','剛剛開車':'Last drive','平均每秒約 {n} 張':'about {n} fps on average',
  '自動 → {v}':'Auto → {v}','現在的狀態':'Current status','怎麼選':'How to choose','玩起來卡卡、手機發燙，或想要畫面更漂亮，都在這裡調。':'Choppy, phone getting hot, or want it to look better? Adjust it here.',
  '現在是自訂組合（在下面「自己調」改過）。點上面任一個就換回預設。':'You have a custom mix (changed under Fine-tune below). Tap any option above to go back to a preset.',
- '自己調（進階）':'Fine-tune (advanced)','畫質、解析度與雪花量、畫面更新分開調；跟上面三個預設不一樣時，上面會顯示「自訂」。':'Adjust graphics, resolution & snow and frame rate separately; if they don’t match a preset, it shows as Custom.',
+ '自己調（進階）':'Fine-tune (advanced)','畫質、解析度與雪花量、畫面更新分開調；跟上面三個預設不一樣時，上面會顯示「自訂」。':'Adjust graphics, resolution & snow detail and frame rate separately; if they don’t match a preset, it shows as Custom.',
  '「高」是畫面最細、最吃力；「低」最順。':'“High” is the most detailed and most demanding; “Low” is the smoothest.',
- '自訂':'Custom','解析度與雪花量（原「流暢度」）':'Resolution & snow (was “Smoothness”)','畫面卡卡 → 流暢優先；想看漂亮街景 → 畫面優先。':'Choppy → Smooth first; want nicer streets → Visuals first.','說明、省電與進階':'Details, power saving & advanced',
+ '自訂':'Custom','畫面卡卡 → 流暢優先；想看漂亮街景 → 畫面優先。':'Choppy → Smooth first; want nicer streets → Visuals first.','說明、省電與進階':'Details, power saving & advanced',
  '畫面吃力，已自動調低畫質':'Running slow — graphics lowered automatically','調整':'Adjust',
- '畫面卡卡、手機發燙？':'Choppy, or phone getting hot?','可到「設定 → 畫質與流暢度」調整':'Adjust in Settings → Graphics & smoothness','去調整':'Adjust','知道了':'Got it',
- '剛剛：平均每秒約 {n} 張':'Last drive: about {n} fps','畫面卡選「流暢優先」；手機夠新可選「畫面優先」。按了馬上換，背後畫面看得到差別。':'Choppy? Pick Smooth first; newer phone? Visuals first. It applies right away — you can see the difference behind this panel.',
- '已換成「{v}」：車子、天空、光影馬上換。':'Switched to “{v}”: car, sky and lighting change right away. '});
-try{Object.assign(window.__dojo||{},{QTIP,qtipSet,qtipCur});}catch(e){}
-window.__qtip={first:()=>qtipFirst(true),drop:()=>qtipDrop(true),hide:qtipBarHide,openDetail:()=>{const d=$('qtAdv');if(d){d.open=true;d.scrollIntoView({block:'start'});}},
- pick:k=>{const b=document.querySelector('.qt-pause .qt-pb[data-v="'+k+'"]');if(b)b.click();},fps:n=>{QTIP.fps=n;qtipSyncAll();},sync:()=>qtipSyncAll(),toast:m=>hqToast(m)};   // 測試／截圖用（沒設方案時呼叫的是原本的提示）
+ '畫面卡卡、手機發燙？':'Choppy, or phone getting hot?','可到「設定 → 畫質與流暢度」調整':'Adjust in Settings → Graphics & smoothness','去調整':'Adjust','知道了':'Got it'});
+try{Object.assign(window.__dojo||{},{QTIP,qtipSet,qtipCur,qtipBestHq,qtipStore,qtipFirst,qtipDrop,qtipBarHide,qtipState,qtipSyncAll,hqToast:m=>hqToast(m)});}catch(e){}
 /* ===== [1.3-QTIP] end ===== */
 
 
