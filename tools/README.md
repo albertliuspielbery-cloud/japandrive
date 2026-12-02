@@ -206,3 +206,13 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `tstuck13` 的 `ONLY=align`（標準畫質，沖繩／九州／富士／輕井澤每 8 m 兩側）：碰撞線和水平射線（0.12／0.3／0.7 m）打到的第一個網格差 ≤0.05 m，比碰撞線近的東西要有 N5 碰撞盒；`ALV=` 換關卡。約 5 分鐘。改前（main）沖繩左 308／898 點不合、九州左 304、富士左 342。
 - `stuck_shots.js <tag> <資料夾> <關卡:s:側[:top|side]>…`（`APP_HTML` 指 main＝改前）＋`stuck_compose.py <資料夾> <輸出>`：路邊護欄改前／改後對照圖（/home/claude/out13/stuck/）。
 - `tcrash` 的 `stuck-reverse-card`（倒車也退不出來 → 出卡）改成 `stuck-reverse-escapes`（倒車 2 秒內離開雪牆、不出卡）。
+## 1.3 直角路口（`tools/turn/`，[1.3-TURN] 原型，還沒合併）
+
+- `turn13.js`：段落原始碼；`python3 tools/turn/inject.py` 放到 index.html 檔尾 [1.3-MERGE2] end 之後（已有就整段換掉）。
+- 內容：路口前的案内標識（方面及び方向の予告，藍底）、沖繩的警戒標識 201-A＋補助「この先50m」與紅白視線誘導柱、斑馬線、「◇」（所有畫質，1 個網格）；
+  高畫質以上路口四周的街廓（STREET2 的關卡用它的房子套件畫進同一個區塊，其他用自己的簡單樓房）、直走支路延長到 220 m、人行道、地面＋裙邊；
+  追車視角右上「下一個路口」卡、100 m 前教練提示。可撞的新物件（|d|≤30 且沒有牆）都有碰撞盒，只在畫得出來時有效。內部狀態 `TN`（`TN.stats`、`TN.dbg`、`TN.boxes`）。
+- `shots.js <tag> <off|on|ultra> [轉彎,…] [鏡頭,…]`：直拿 393×852 截圖（接近 100／50／20／0 m 追車＋車內、開過頭 10／20／30 m、特寫 zg／zw、俯視 zt）；
+  `APP_HTML` 指到 main 打包＝改前。`batch.sh` 依序拍改前／改後；`compose.py` → `/home/claude/out13/turn/`（每張 ≤1080×1920＋總覽）。
+- `probe.js`（直角轉彎盤點、直直開過頭的 s／d）、`probe2.js <關卡> <hq>`（直走方向地面高度、TN 統計）。
+- 測試 `suites/tturn13.js`（App 打包）：沖繩／市區／交通規則 × 標準／高畫質／極高：建出來、draw call、碰撞盒＝畫得出來、開得到的房子都有碰撞、撞得到、中途切標準畫質、提示卡與教練提示。`LV=`、`HQS=`。
