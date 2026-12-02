@@ -20,7 +20,8 @@ const MEASURE=()=>{const D=window.__dojo,st=document.querySelector('#u13Map .u13
  const regs=D.U13_REG.filter(r=>r.at&&!r.inset&&D.u13RegKeys(r).length);
  const lead=regs.map((r,i)=>{const L=lines[i];if(!L)return{k:r.k,miss:1};const p=pins.find(q=>q.k===r.k);const cx=(p.c.l+p.c.r)/2,cy=(p.c.t+p.c.b)/2;
   return{k:r.k,d:+Math.hypot(L.x2.baseVal.value*sx-cx,L.y2.baseVal.value*sy-cy).toFixed(1)};});
- return{W:+S.width.toFixed(1),H:+S.height.toFixed(1),pins,lead,en:!!(window.I18N&&I18N.on)};};
+ const stx=[...sv.querySelectorAll('text')].map(t=>({t:t.textContent,hid:getComputedStyle(t).display==='none',fs:+t.getAttribute('font-size'),r:rr(t.getBoundingClientRect())}));
+ return{W:+S.width.toFixed(1),H:+S.height.toFixed(1),pins,lead,stx,en:!!(window.I18N&&I18N.on)};};
 const check=(tag,m)=>{const ov=(x,y)=>x.l<y.r-0.5&&y.l<x.r-0.5&&x.t<y.b-0.5&&y.t<x.b-0.5;
  const out=m.pins.filter(p=>p.n.l<-0.5||p.n.t<-0.5||p.n.r>m.W+0.5||p.n.b>m.H+0.5).map(p=>({k:p.k,n:p.n,W:m.W,H:m.H}));
  const cut=m.pins.filter(p=>p.cut).map(p=>p.k);
@@ -31,6 +32,8 @@ const check=(tag,m)=>{const ov=(x,y)=>x.l<y.r-0.5&&y.l<x.r-0.5&&x.t<y.b-0.5&&y.t
  ok(tag+' 地名都在地圖內、字沒被切',!out.length&&!cut.length,{out,cut});
  ok(tag+' 地名互不重疊、不壓到別的圖釘',!lab.length&&!pin.length,{lab,pin});
  ok(tag+' 引線指到自己的圖釘；字不小於 10 px'+(m.en?'；英文沒中文':''),!lead.length&&!small.length&&!han.length&&m.pins.length===7,{lead,small,han,n:m.pins.length});
+ const stx=[];for(const x of m.stx){if(x.hid){if(m.W>=360)stx.push(x.t+':hidden@'+m.W);continue;}if(x.r.l<-0.5||x.r.t<-0.5||x.r.r>m.W+0.5||x.r.b>m.H+0.5)stx.push(x.t+':out');for(const q of m.pins)if(ov(x.r,q.c)||(q.a&&ov(x.r,q.a)))stx.push(x.t+'→'+q.k);}
+ ok(tag+' 路線起點名稱（成田、名古屋）不被圖釘或 A 角標蓋住、不超出地圖（直拿一定要顯示，橫拿太擠可藏）',!stx.length&&m.stx.length===2,{stx,n:m.stx.length,fs:m.stx.map(x=>x.t+':'+(x.hid?'hid':x.fs))});
  return{out,cut,lab,pin};};
 (async()=>{const br=await chromium.launch({executablePath:env.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--force-color-profile=srgb']});const errs=[];
  const open=async(TF,vw,vh)=>{const ctx=await br.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:SHOT?2:1,isMobile:true,hasTouch:true});const pm=await ctx.newPage();pm.on('pageerror',e=>errs.push(TF+vw+':'+e.message));

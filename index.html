@@ -22337,6 +22337,20 @@ function u13MapFit(){try{const T0=performance.now();
  const segHit=(R,x1,y1,x2,y2)=>{   // 線段和矩形相交（取樣，夠用）
   for(let i=0;i<=12;i++){const x=x1+(x2-x1)*i/12,y=y1+(y2-y1)*i/12;if(x>R.l&&x<R.r&&y>R.t&&y<R.b)return true;}return false;};
  const sv=st.querySelector('svg');const vb=sv&&sv.viewBox&&sv.viewBox.baseVal;const kx=vb&&vb.width?SW/vb.width:1,ky=vb&&vb.height?SH/vb.height:1;
+ /* 路線起點名稱（成田、名古屋，SVG 文字）不要被圖釘或 A 角標蓋住：依序試 下方置中／左邊／右邊／上方，挑第一個不碰的（英文 Narita 原本被東京的 A×2 蓋住半個字） */
+ if(sv){const obs=[];for(const c of st.querySelectorAll('.u13-pin .c')){obs.push(inf(rel(c.getBoundingClientRect()),2));const a=c.querySelector('.a');if(a)obs.push(inf(rel(a.getBoundingClientRect()),2));}
+  const dots=[...sv.querySelectorAll('circle')].map(c=>inf(rel(c.getBoundingClientRect()),1));   /* 路線的小圓點：能避就避（軟條件） */
+  const area=(a,b)=>Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.max(0,Math.min(a.b,b.b)-Math.max(a.t,b.t));
+  for(const t of sv.querySelectorAll('text')){if(t.dataset.x0==null){t.dataset.x0=t.getAttribute('x');t.dataset.y0=t.getAttribute('y');}
+   const x0=+t.dataset.x0,y0=+t.dataset.y0;let bestP=null;t.style.display='';
+   /* 先用原字級，都碰到再試小一號；還是碰到（橫拿地圖很小時）就不顯示這個起點名稱，路線線條照樣在 */
+   let bestS=Infinity;
+   for(const fs of['11.5','9.5']){t.setAttribute('font-size',fs);
+    for(const[x,y,an]of[[x0,y0,'middle'],[x0-7,y0-13,'end'],[x0+7,y0-13,'start'],[x0,y0-27,'middle'],[x0-6,y0-25,'end'],[x0+6,y0-25,'start'],[x0-6,y0-1,'end'],[x0+6,y0-1,'start'],[x0,y0+7,'middle']]){t.setAttribute('x',x.toFixed(1));t.setAttribute('y',y.toFixed(1));t.setAttribute('text-anchor',an);
+     const R=rel(t.getBoundingClientRect());let v=(R.l<0||R.t<0||R.r>SW||R.b>SH)?1e5:0;for(const o of obs)v+=area(R,o);if(v>0)continue;
+     let sc=0;for(const o of dots)sc+=area(R,o);if(sc<bestS){bestS=sc;bestP=[x,y,an,fs];}if(sc===0)break;}
+    if(bestP)break;}
+   if(bestP){t.setAttribute('font-size',bestP[3]);t.setAttribute('x',bestP[0].toFixed(1));t.setAttribute('y',bestP[1].toFixed(1));t.setAttribute('text-anchor',bestP[2]);}else t.style.display='none';}}
  // 軟障礙：路線起點名稱、沖繩小框、引線、真正地點小圓點
  const soft=[];if(sv){for(const t of sv.querySelectorAll('text'))soft.push({r:rel(t.getBoundingClientRect()),c:3});
   for(const g of sv.querySelectorAll('g>rect'))soft.push({r:rel(g.getBoundingClientRect()),c:3,ins:1});}
@@ -22991,7 +23005,7 @@ const QTIP_QLN=['最高','高','中','低','最低'];   // QL 0～4（跟進階�
 const QTIP_MAX=2;   // 提示條總共最多出現幾次
 // 第二輪整合修正：localStorage 不能用（私密模式等）時原本每次都讀到 {} → 提示沒有上限；改成記憶體裡也存一份（這次開 App 期間有效）
 const QTIP_MEM={};
-function qtipStore(){let o={};try{o=JSON.parse(localStorage.getItem('snowdojo.qtip')||'{}')||{};}catch(e){}return Object.assign({},QTIP_MEM,o);}
+function qtipStore(){let o={};try{o=JSON.parse(localStorage.getItem('snowdojo.qtip')||'{}')||{};}catch(e){}return Object.assign({},o,QTIP_MEM);}
 function qtipSave(o){Object.assign(QTIP_MEM,o);try{localStorage.setItem('snowdojo.qtip',JSON.stringify(Object.assign(qtipStore(),o)));}catch(e){}}
 function qtipCanHint(){const S=qtipStore();return !S.go&&(S.n||0)<QTIP_MAX;}
 function qtipBestHq(){let c=1;try{const C=HQL.ceil||hqCeil();c=C.c;}catch(e){}return c>=2?'ultra':'on';}
