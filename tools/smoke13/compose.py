@@ -66,7 +66,7 @@ if JB and JA:
         nm = {'toRoad': '放回車道', 'respawn': '事故拖回車道', 'replay': '重播', 'menu': '回選單'}
         okA = all(x['n'] == 0 for k, x in ja[hq]['clear'].items() if k != 'pause')
         rows.append(('沒清掉的情況', f'{len(bad)} 種', '0 種' if okA else '有'))
-        if bad: rows.append(('NOTE', '改前：' + '、'.join(nm.get(k, k) for k in bad) + '後還繼續冒（重來、換關、從失誤前重練原本就會清）', None))
+        if bad: rows.append(('NOTE', '改前：' + '、'.join(nm.get(k, k) for k in bad) + '後還在冒', None))
         if hq == 'on': rows = rows[:1] + rows[1:]
     # 極高只列幾個主要數字（其餘趨勢相同）
     rows = [r for r in rows]
