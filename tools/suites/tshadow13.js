@@ -54,7 +54,7 @@ window.__shm=function(W){const S=window.__SH,sh=sun.shadow,M=sh.matrix,ms=sh.map
   if(BASE)console.log('BASE ',id.padEnd(12),JSON.stringify(r));
   else{const b=(()=>{try{return JSON.parse(fs.readFileSync(path.join(path.dirname(OUT),'tshadow13_base.json'),'utf8'))[id];}catch(e){return null;}})();
    ok('static '+id,!r.shAct||r.staticJumpMax<.01,{jump:r.staticJumpMax,n:r.staticJumpFrames,base:b&&b.staticJumpMax});
-   ok('car '+id,r.carLagMax<.02&&r.flip===0&&r.frames>100&&r.state==='run',{lagMax:r.carLagMax,jit:r.carJitter,real:r.carReal,blob:r.carBlob,flip:r.flip,base:b&&[b.carLagMax,b.carJitter],kmh:r.kmh});
+   ok('car '+id,r.carLagMax<.02&&r.flip===0&&r.frames>=FPS*3&&r.state==='run',{lagMax:r.carLagMax,jit:r.carJitter,real:r.carReal,blob:r.carBlob,flip:r.flip,base:b&&[b.carLagMax,b.carJitter],kmh:r.kmh});
    ok('npc '+id,r.npcLagMax<.02,{lag:r.npcLagMax,base:b&&b.npcLagMax});
    ok('cost '+id,!b||(r.shPassPerFrame<=b.shPassPerFrame+.01&&r.shCallsPerFrame<=b.shCallsPerFrame+.5&&r.callsPerFrame<=b.callsPerFrame+2),{pass:r.shPassPerFrame,shCalls:r.shCallsPerFrame,calls:r.callsPerFrame,base:b&&[b.shPassPerFrame,b.shCallsPerFrame,b.callsPerFrame]});}}
  fs.writeFileSync(OUT,JSON.stringify(all,null,1));
