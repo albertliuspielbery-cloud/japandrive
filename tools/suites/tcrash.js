@@ -32,18 +32,19 @@ const R=await pg.evaluate(async()=>{const D=window.__dojo,X=D.g22,c=()=>D.sim,id
  let tHit=null,tm=0;while(tm<6&&D.state()==='run'){D.runFrame(1/60,{thr:0.3,brk:0,steer:0});tm+=1/60;if(tHit==null&&pend())tHit=tm;}
  const lr=D.lastResult();o.hardHit={tHit:tHit&&+tHit.toFixed(2),tEnd:+tm.toFixed(2),wait:tHit!=null?+(tm-tHit).toFixed(2):null,state:D.state(),grade:lr&&lr.grade,title:lr&&lr.title,bumpN:D.CRX.bumpN};
  // 5 卡進雪牆、踩油門：2 秒內出提示卡
- const stuckRun=(k,gearR,thr,lim)=>{start(k);const g=towardWall(300,2.0);X.placeSim(300,3.3,14/3.6,g*0.9);let tStop=null,t=0;
-  while(t<(lim||8)&&D.state()==='run'){const sp=c().speed*3.6;if(tStop==null&&sp<2&&t>0.2)tStop=t;
+ const stuckRun=(k,gearR,thr,lim)=>{start(k);const g=towardWall(300,2.0);X.placeSim(300,3.3,14/3.6,g*0.9);let tStop=null,t=0,tOff=null;
+  while(t<(lim||8)&&D.state()==='run'){const sp=c().speed*3.6;if(tStop==null&&sp<2&&t>0.2)tStop=t;if(tStop!=null&&tOff==null&&t-tStop>0.1&&!c().onWall)tOff=t;
    if(gearR&&tStop!=null&&c().gear!=='R'&&sp<1)D.toggleRev();const ts=tStop!=null?t-tStop:-1;D.runFrame(1/60,typeof thr==='function'?thr(ts):{thr:tStop!=null?thr:0,brk:0,steer:0});t+=1/60;}
-  return{tStop:tStop&&+tStop.toFixed(2),tCard:+t.toFixed(2),after:tStop!=null?+(t-tStop).toFixed(2):null,state:D.state(),card:card(),pen:+c().wallPen.toFixed(2),kind:D.CRX.kind,gear:c().gear};};
+  return{off:tOff!=null&&tStop!=null?+(tOff-tStop).toFixed(2):null,tStop:tStop&&+tStop.toFixed(2),tCard:+t.toFixed(2),after:tStop!=null?+(t-tStop).toFixed(2):null,state:D.state(),card:card(),pen:+c().wallPen.toFixed(2),kind:D.CRX.kind,gear:c().gear};};
  o.stuckGas=stuckRun('free',false,0.6);
  // 卡片內容、按鈕
  await new Promise(r=>setTimeout(r,60));const el=document.getElementById('crStuck');o.cardTxt=el?el.innerText:'';o.btns=[...el.querySelectorAll('button')].filter(b=>!b.hidden).map(b=>b.id);
  // 6 「回到路上」：放回車道、停住、記一次失誤，之後能往前開
  document.getElementById('crRoad').click();o.road={state:D.state(),card:card(),d:+c().d.toFixed(2),speed:+c().speed.toFixed(2),rescue:D.CRX.rescueN,gear:c().gear,psi:+(c().psi-c().roadH).toFixed(2)};
  const s2=c().s;run(4,{thr:0.4,brk:0,steer:0});o.road.after=+(c().s-s2).toFixed(1);o.road.state2=D.state();o.road.card2=card();
- // 7 倒車也退不出來（R 檔踩油門）
- o.stuckRev=stuckRun('free',true,0.8);
+ // 7 [1.3-STUCK] 倒車退得出來（R 檔踩油門）：以前這裡是「倒車也退不出來 → 出卡」，使用者回報卡住出不來後改成要退得出來、不出卡
+ //   （只開到停下後 2.4 秒：一直踩著倒車會倒過整條路撞到對面雪牆，那是另一次撞）
+ o.stuckRev=stuckRun('free',true,0.8,2.6);
  document.getElementById('crRetry').click();o.retry={state:D.state(),card:card(),rescue:D.CRX.rescueN,t:+D.stats().t.toFixed(2)};
  // 8 卡進雪牆、踩油門 0.4 秒沒動就放開：約 2.5 秒出卡（1.0.1：最近 4 秒踩過油門才累計）
  o.stuckIdle=stuckRun('free',false,ts=>({thr:ts>=0&&ts<0.4?0.6:0,brk:0,steer:0}));
@@ -83,7 +84,7 @@ ok('hard-hit-fails',R.hardHit.grade==='X'&&R.hardHit.state==='result'&&R.hardHit
 ok('stuck-gas-card<2s',R.stuckGas.card&&R.stuckGas.state==='pause'&&R.stuckGas.after!=null&&R.stuckGas.after<=2.0,R.stuckGas);
 ok('card-buttons',R.btns.includes('crRoad')&&R.btns.includes('crRetry')&&R.btns.includes('crSelf'),R.btns);
 ok('back-on-road',R.road.state==='run'&&!R.road.card&&Math.abs(R.road.d-1.5)<0.05&&R.road.speed===0&&R.road.rescue===1&&R.road.gear==='D'&&Math.abs(R.road.psi)<0.05&&R.road.after>5&&R.road.state2==='run'&&!R.road.card2,R.road);
-ok('stuck-reverse-card',R.stuckRev.card&&R.stuckRev.gear==='R'&&R.stuckRev.after!=null&&R.stuckRev.after<=2.0,R.stuckRev);
+ok('stuck-reverse-escapes',!R.stuckRev.card&&R.stuckRev.gear==='R'&&R.stuckRev.off!=null&&R.stuckRev.off<=2.0&&R.stuckRev.state==='run',R.stuckRev);
 ok('retry',R.retry.state==='run'&&!R.retry.card&&R.retry.rescue===0&&R.retry.t<0.1,R.retry);
 ok('stuck-idle-card',R.stuckIdle.card&&R.stuckIdle.after!=null&&R.stuckIdle.after<=3.0,R.stuckIdle);
 ok('park-brake-no-card',R.parkBrake.tStop!=null&&!R.parkBrake.card&&R.parkBrake.state==='run'&&R.parkBrake.after>=4.5,R.parkBrake);

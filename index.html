@@ -2168,8 +2168,8 @@ function wallForce(c,u,v,r,dpsi,loc,dt){_wf[0]=_wf[1]=_wf[2]=0;
   const W=WALL[WA.kind],cu=u-r*w,cv=v+r*l,vs=cu*cs-cv*sn,vd=cu*sn+cv*cs;
   const vn=WA.sgn*(WA.ax?vs:vd),vt=WA.ax?vd:vs;
   // snow is plastic: full spring + damping only while being pushed in; once dented it barely pushes back
-  let F=(WA.kind==='snow'&&vn<0)?0.02*W.k*WA.p:W.k*WA.p+W.c*vn;if(F<0)F=0;
-  const Ft=-(W.mu*F*Math.tanh(vt/0.5)+W.plow*WA.p*vt);
+  let F=(WA.kind==='snow'&&(vn<0||(c.stkEsc&&vn<STK.VN)))?0.02*W.k*WA.p:W.k*WA.p+W.c*vn;if(F<0)F=0;   /* [1.3-STUCK] 修 bug：玩家往外開時，停在雪裡的車角不再被整根彈簧頂回（見檔尾 [1.3-STUCK]） */
+  const Ft=-(W.mu*F*Math.tanh(vt/0.5)+W.plow*WA.p*vt*(c.stkEsc?STK.PLOW:1));   /* [1.3-STUCK] 修 bug：往外開時推雪阻力變小，不會只能以每秒幾公分爬 */
   // body-frame unit vectors of road axes: e_s=(cs,-sn), e_d=(sn,cs)
   const nX=WA.ax?cs:sn,nY=WA.ax?-sn:cs,tX=WA.ax?sn:cs,tY=WA.ax?cs:-sn;
   const bx=-WA.sgn*F*nX+Ft*tX,by=-WA.sgn*F*nY+Ft*tY;
@@ -2279,7 +2279,8 @@ function physStep(dt,inp){
   if(pedalNow>0.6&&c.speed<0.6)c.dig=Math.min(1.5,c.dig+0.6*dt);
   else if(pedalNow>0.05)c.pack=Math.min(1,c.pack+0.04*dt);
   if(pedalNow>0.05){const dd=rev?-1:1;if(c.lastDD&&dd!==c.lastDD&&++c.flips>=2){c.pack=Math.min(1,c.pack+0.3);c.dig=Math.max(0,c.dig-0.3);}c.lastDD=dd;}   // a rock = going both ways
-  const T=V.m*G*0.5*clamp((c.wallPen-0.08)/0.3,0,1)*(1+1.5*c.dig)*(1-0.7*c.pack);
+  let T=V.m*G*0.5*clamp((c.wallPen-0.08)/0.3,0,1)*(1+1.5*c.dig)*(1-0.7*c.pack);
+  T=stkTrapT(c,T,Fdrive);   /* [1.3-STUCK] 修 bug：往外開（倒車、打方向盤離開）時雪不再把車鎖死，見檔尾 [1.3-STUCK] */
   if(Math.abs(u)<0.15){if(Math.abs(Fx)<=T){Fx=0;trapHold=true;}else Fx-=Math.sign(Fx)*T;}else Fx-=Math.sign(u)*T;}
  // ---- static hold
  const speed0=Math.hypot(u,v);
@@ -6757,7 +6758,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='28.2';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='28.3';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -23170,6 +23171,55 @@ function m13bLpOff(){try{if(gameLpHintT){clearTimeout(gameLpHintT);gameLpHintT=0
 {const _qb=qtipBar;qtipBar=function(kind){const b=_qb.apply(this,arguments);if(b&&kind==='drop'){M13B.drop=true;m13bLpOff();}return b;};}
 try{Object.assign(window.__dojo||{},{M13B});}catch(e){}
 /* ===== [1.3-MERGE2] end ===== */
+/* ===== [1.3-STUCK] 撞到雪牆／路邊後開得出來（使用者回報「基本上撞到雪牆或水溝都出不來」；使用者說之前版本就出不來，1.2.1 實測結果相同） =====
+   原因（兩個一起把車鎖死）：
+     ① physStep 的「雪包住車角」阻力 T＝0.5·m·g·(吃進深度−0.08)/0.3·(1+1.5·dig)·(1−0.7·pack)：吃進 0.2 m 約 2.5 kN、0.38 m 以上 6 kN，
+        不分方向（往牆裡推、倒車、打方向盤往外開都一樣），油門踩重還會 dig 再 ×3.25；前輪在路肩新雪上的驅動力只有約 2 kN（μ 0.30）。
+     ② wallForce 的雪牆是「塑性」：車角往外退時只剩 2% 彈力，但車停著（法向速度 0）時算成「往裡推」，整根彈簧 k·p（0.45 m 約 18 kN）
+        頂著車角；低速時側向那一半被運動學混合丟掉，只剩沿車身往後推的那一半（約 3～6 kN），大過驅動力 →
+        打方向盤往外、踩油門，車子反而慢慢往後滑，車頭轉得更進去。
+     結果：10°～30° 擦進雪牆，倒車、打方向盤往外開幾乎都動不了，1.5 秒後跳「卡住了」卡。
+     護欄（非雪地路邊／水溝那一側的碰撞線）沒有這兩個問題，倒車大多 1～2 秒出得來，但打方向盤離開要 6～7 秒（見下方 stkRailFix）。
+   做法（原處只改三行：wallForce 兩行、physStep 一行，都加註解指到這裡）：
+     ・stkEsc：照「現在的檔位、油門、方向盤」用低速運動學算每個貼牆車角往牆裡的速度；全部都往外（或幾乎不往裡，≤ STK.IN／每 1 m/s）
+       → 這一步是玩家在脫困（倒車、打方向盤離開都算；直直往牆裡踩不算）。
+     ・脫困時：雪包住的阻力最多剩驅動力的 STK.CAP（還是慢、還有雪的感覺）；停著的車角不再被整根彈簧頂回（照塑性雪處理），
+       但車角往牆裡速度 ≥ STK.VN 時照舊整根彈簧＋阻尼；推雪（plow，∝ 深度×沿牆速度）阻力 × STK.PLOW
+       （原本 0.68 m 深時每 1 m/s 要 10 kN，前輪只推得動每秒幾公分）。
+     ・不是脫困（繼續往牆裡推）→ 完全照舊：推不進去、也不會穿過。
+   另外兩個一起修的（實測也會卡）：護欄低速時當硬邊界、R 檔貼牆不自動跳 D（見下方）。
+   牆本身（位置、雪牆彈簧、護欄、碰撞範圍）不動；不新增任何物件（沒有看不到的碰撞、也沒有看得到卻穿得過的東西）。 */
+const STK={CAP:0.05,IN:0.05,VN:0.25,PLOW:0.05,VMAX:15/KMH,n:0,last:null};
+function stkEsc(c,dpsi,loc){
+ if(!c.wcMask||!(c.thr>0.05)||c.speed>STK.VMAX)return false;
+ const[lf,lr,hw]=carCorners(),sn=Math.sin(dpsi),cs=Math.cos(dpsi),u=c.gear==='R'?-1:1,r=u*Math.tan(c.steer*0.6)/VEH.L,v=VEH.b*r;
+ let worst=-9;
+ for(let i=0;i<4;i++){if(!(c.wcMask&(1<<i)))continue;const l=i<2?lf:-lr,w=(i&1)?hw:-hw;
+  if(!wallAt(loc.s+l*cs-w*sn,loc.d+l*sn+w*cs))continue;
+  const cu=u-r*w,cv=v+r*l,vs=cu*cs-cv*sn,vd=cu*sn+cv*cs,vn=WA.sgn*(WA.ax?vs:vd);if(vn>worst)worst=vn;}
+ STK.last={worst:+worst.toFixed(3),gear:c.gear,steer:+c.steer.toFixed(2)};
+ return worst>-9&&worst<=STK.IN;}
+{const _wf=wallForce;wallForce=function(c,u,v,r,dpsi,loc,dt){let e=false;try{e=stkEsc(c,dpsi,loc);}catch(err){__elog(err,'stuck esc');}c.stkEsc=e;if(e)STK.n++;return _wf.apply(this,arguments);};}
+/* 護欄（非雪地路邊、水溝那一側的碰撞線、橋、高速中央護欄）：低速（< STK.RV）時物理是運動學（側向速度、轉向照方向盤算，牆的側推力被丟掉），
+   打方向盤離開時車尾外甩壓進護欄，護欄很硬（k 400000）→ 壓進幾公分就是幾十 kN、摩擦把車拖住，只能每秒幾公分爬（實測 6～7 秒才離開）。
+   做法：低速時護欄當硬邊界，壓進去的車角直接沿護欄法線推回護欄面（位置修正，不加速度）；車子沿著護欄滑開。護欄位置不動、照樣擋住。 */
+STK.RV=3;STK.rail=0;
+function stkRailFix(){const c=sim;if(!c.wcMask||!(c.speed<STK.RV)||!car)return;
+ const loc=locate(c.x,c.z,c.i),dpsi=wrapA(c.psi-loc.h),[lf,lr,hw]=carCorners(),sn=Math.sin(dpsi),cs=Math.cos(dpsi);let pm=0,sg=0;
+ for(let i=0;i<4;i++){const l=i<2?lf:-lr,w=(i&1)?hw:-hw;if(!wallAt(loc.s+l*cs-w*sn,loc.d+l*sn+w*cs)||WA.kind!=='rail'||WA.ax)continue;if(WA.p>pm){pm=WA.p;sg=WA.sgn;}}
+ if(pm<0.002)return;const a=posAt(loc.s,loc.d),b=posAt(loc.s,loc.d-sg*pm);c.x+=b.x-a.x;c.z+=b.z-a.z;STK.rail++;}
+{const _ps=physStep;physStep=function(dt,inp){const r=_ps.apply(this,arguments);try{stkRailFix();}catch(e){__elog(e,'stuck rail');}return r;};}
+/* R 檔貼著牆時不自動跳回 D：原本「倒車動過、停住、還踩著油門 0.3 秒 → 自動排 D」，倒車時車尾一碰到東西停住就跳 D、再踩就往牆裡衝；
+   還會在停住的那 0.3 秒把油門歸零。貼牆時先不算「倒車動過」，要回 D 用 R 鈕（離開牆以後照舊自動回 D）。 */
+{const _gl=gearLogic;gearLogic=function(dt,inp){const c=sim;if(c.gear==='R'&&c.wcMask)c.revMoved=false;return _gl.apply(this,arguments);};}
+/* 卡住提示卡：玩家正在往外開、車子也在動（只是慢，例如車頭吃進雪牆 30° 以上、方向盤打到底慢慢轉出來）時，
+   計時以 1/4 速度累計（原本 1.5 秒沒離開 0.4 m 就跳卡，打斷正在成功的脫困）；真的動不了（速度 ≈0）照原本速度累計。 */
+STK.TICK=0.25;
+{const _t=crStuckTick;crStuckTick=function(dt,inp){return _t.call(this,(sim.stkEsc&&sim.speed>0.05)?dt*STK.TICK:dt,inp);};}
+/* physStep 原處呼叫：脫困時雪的阻力上限＝驅動力 × STK.CAP */
+function stkTrapT(c,T,Fdrive){return c.stkEsc&&T>0?Math.min(T,STK.CAP*Math.abs(Fdrive)):T;}
+try{Object.assign(window.__dojo||{},{STK});}catch(e){}
+/* ===== [1.3-STUCK] end ===== */
 
 
 })();
