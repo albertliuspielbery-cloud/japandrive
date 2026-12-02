@@ -22991,7 +22991,7 @@ const QTIP_QLN=['最高','高','中','低','最低'];   // QL 0～4（跟進階�
 const QTIP_MAX=2;   // 提示條總共最多出現幾次
 // 第二輪整合修正：localStorage 不能用（私密模式等）時原本每次都讀到 {} → 提示沒有上限；改成記憶體裡也存一份（這次開 App 期間有效）
 const QTIP_MEM={};
-function qtipStore(){let o={};try{o=JSON.parse(localStorage.getItem('snowdojo.qtip')||'{}')||{};}catch(e){}return Object.assign({},QTIP_MEM,o);}
+function qtipStore(){let o={};try{o=JSON.parse(localStorage.getItem('snowdojo.qtip')||'{}')||{};}catch(e){}return Object.assign({},o,QTIP_MEM);}
 function qtipSave(o){Object.assign(QTIP_MEM,o);try{localStorage.setItem('snowdojo.qtip',JSON.stringify(Object.assign(qtipStore(),o)));}catch(e){}}
 function qtipCanHint(){const S=qtipStore();return !S.go&&(S.n||0)<QTIP_MAX;}
 function qtipBestHq(){let c=1;try{const C=HQL.ceil||hqCeil();c=C.c;}catch(e){}return c>=2?'ultra':'on';}
