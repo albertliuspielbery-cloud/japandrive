@@ -154,6 +154,8 @@ function s2FrontLit(sh){sh.fragmentShader=sh.fragmentShader.replace(/\( gl_Front
 function s2Mat(){if(S2.mat)return S2.mat;return s2NR(s2Mat0);}
 function s2Mat0(){s2Tex();const m=new THREE.MeshLambertMaterial({vertexColors:true,map:S2.tex,emissive:0xffffff,emissiveMap:S2.emi,emissiveIntensity:0,alphaTest:.5,side:THREE.DoubleSide});
  m.onBeforeCompile=s2FrontLit;m.customProgramCacheKey=()=>'s2house';m.userData.shared=true;return S2.mat=m;}
+// 樹不投影（castShadow=false；目前只有車會投影）；萬一之後要投影，深度材質也用同一張圖集的 alphaTest（葉影不會是方塊）
+function s2TreeDepth(){if(S2.tdep)return S2.tdep;s2Tex();return S2.tdep=s2NR(()=>{const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking,map:S2.tex,alphaTest:.3,side:THREE.DoubleSide});m.userData.shared=true;return m;});}
 function s2TreeMat(){if(S2.tmat)return S2.tmat;return s2NR(s2TreeMat0);}
 function s2TreeMat0(){s2Tex();const m=new THREE.MeshLambertMaterial({vertexColors:true,map:S2.tex,alphaTest:.3,side:THREE.DoubleSide});
  m.onBeforeCompile=sh=>{s2FrontLit(sh);sh.uniforms.s2t=S2.t;sh.vertexShader='uniform float s2t;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
@@ -302,7 +304,8 @@ function s2Hip(B,T,x0,x1,z0,z1,y,h,ov,rc,cell,o){o=o||{};const hd=(z1-z0)/2,zm=(
  for(const[e,r]of[[E[0],r0],[E[1],r1],[E[2],r1],[E[3],r0]]){const dx=r[0]-e[0],dz=r[2]-e[2],l=Math.hypot(dx,dz)||1,px=-dz/l*rw,pz=dx/l*rw,lift=o.red?.09:.06;
   s2Quad(B,T([e[0]-px,e[1]+lift,e[2]-pz]),T([e[0]+px,e[1]+lift,e[2]+pz]),T([r[0]+px,r[1]+lift,r[2]+pz]),T([r[0]-px,r[1]+lift,r[2]-pz]),rid,W,[0,1,0]);}}
 // 院子的牆：ブロック塀（含壓頂）／生垣／板塀／石牆＋花ブロック；gx＝門口位置（留空）
-function s2Fence(B,T,R,x0,x1,z,style,o){o=o||{};const segs=[];if(o.gate!=null){const g0=o.gate-1.05,g1=o.gate+1.05;if(g0>x0+.3)segs.push([x0,g0]);if(g1<x1-.3)segs.push([g1,x1]);}else segs.push([x0,x1]);
+function s2Fence(B,T,R,x0,x1,z,style,o){o=o||{};let segs=[[x0,x1]];const gaps=(o.gate!=null?[[o.gate-1.05,o.gate+1.05]]:[]).concat(o.gaps||[]);
+ for(const[g0,g1]of gaps){const n=[];for(const[a,b]of segs){if(g1<=a||g0>=b){n.push([a,b]);continue;}if(g0>a+.3)n.push([a,g0]);if(g1<b-.3)n.push([g1,b]);}segs=n;}
  for(const[a,b]of segs){if(style==='hedge'){const hc=s2c(o.hc||'#5a8a3c');s2Box(B,T,a,-.3,z-.38,b,1.05,z+.38,hc,'hedge',{tw:1.6,sh:y=>.72+.28*clamp((y+.3)/1.35,0,1)});
    if(S2.lvl>=2)for(let x=a+.3;x<b;x+=.6)s2Card(B,T([x+(R()-.5)*.2,1.05+R()*.15,z+(R()-.5)*.3]),[0,1,(R()-.5)],.75,'leafB',s2k(hc,.9+R()*.3),R,[0,1,0]);}
   else if(style==='wood'){s2Box(B,T,a,-.3,z-.06,b,1.6,z+.06,s2c('#d0c4b4'),'wood',{tw:1.4,th:2});s2Box(B,T,a-.02,1.6,z-.09,b+.02,1.68,z+.09,s2c('#5a4a3a'),'white');}
@@ -327,7 +330,7 @@ function s2House(B,T,R,kind,w,dp,fl,o){o=o||{};const hw=w/2,hd=dp/2,U=S2.lvl>=2,
   s2Hip(B,T,-hw,hw,-hd,hd,ht,1.15,.75,s2c('#ffffff'),'rRed',{red:true,fascia:s2c('#e6e0d2')});
   const nw=Math.max(2,Math.round(w/2.6));for(let i=0;i<nw;i++){const x=-hw+(i+.5)*w/nw;if(i===0)s2Box(B,T,x-.75,F,hd,x+.75,F+2.1,hd+.02,s2c('#ffffff'),'koshi',{noBack:true,front:'koshi'});else s2Win(B,T,R,x,F+.85,1.5,1.25,hd,{kind:R()<.6?'B':'A',tobu:U&&R()<.4?1:0,wall});}
   for(const sx of[-1,1])if(R()<.8)s2Win(B,s2Side(T,sx,sx*hw),R,(R()-.5)*dp*.3,F+1.0,1.2,1.0,0,{kind:'B'});s2AC(B,s2Back(T),hw-.9,hd+.2,F,true);
-  if(yd>.8)s2Fence(B,T,R,-hw-.6,hw+.6,hd+yd,'stone',{gate:-hw+(w/nw)/2,hana:true});return;}
+  if(yd>.8)s2Fence(B,T,R,-hw-.6,hw+.6,hd+yd,'stone',{gate:-hw+(w/nw)/2,hana:true,gaps:(o.cars||[]).map(c=>[c[0]-1.6,c[0]+1.6])});return;}
  if(kind==='flat'){const ht=F+fl*2.9,wall=s2c(s2Pick(R,S2_WALL.con));s2Box(B,T,-hw,F,-hd,hw,ht,hd,wall,'wCon',{tw:2.6,top:'wCon',sh:shW});
   s2Box(B,T,-hw-.05,ht,-hd-.05,hw+.05,ht+.5,hd+.05,s2k(wall,.96),'wCon',{tw:2.6,top:'white',tcol:s2k(wall,.8)});
   if(o.oki!==false){const tx=(R()-.5)*w*.4;s2Box(B,T,tx-.55,ht,-.55,tx+.55,ht+.6,.55,s2c('#8d9093'),'white');s2Trunk({P:B.P,N:B.N,C:B.C,U:B.U},[T([tx,ht+.6,0]),T([tx,ht+1.6,0])],.68,.68,10,s2c('#e8ecef'),'white');s2Box(B,T,tx-.6,ht+1.6,-.6,tx+.6,ht+1.65,.6,s2c('#d0d6db'),'white');}
@@ -335,7 +338,7 @@ function s2House(B,T,R,kind,w,dp,fl,o){o=o||{};const hw=w/2,hd=dp/2,U=S2.lvl>=2,
     s2Win(B,T,R,x,y+.85,Math.min(1.6,w/nw*.6),1.2,hd,{kind:R()<.55?'B':'A',hisashi:U&&R()<.6,fr:S2_FR[2]});}}
   for(const sx of[-1,1])s2Win(B,s2Side(T,sx,sx*hw),R,(R()-.5)*dp*.3,F+1.0,1.0,1.0,0,{kind:'B'});s2AC(B,T,-hw+.8,hd+.2,F,true);
   if(fl>=2&&R()<.6){s2Box(B,T,hw,F+2.85,-hd,hw+1.1,F+3.0,hd,s2c('#9fa3a7'),'white');s2Quad(B,T([hw+1.1,F+3,hd]),T([hw+1.1,F+3,-hd]),T([hw+1.1,F+4.0,-hd]),T([hw+1.1,F+4.0,hd]),[1,1,1],s2UV('rail'),[1,0,0]);}
-  if(yd>.8)s2Fence(B,T,R,-hw-.5,hw+.5,hd+yd,o.oki===false?'block':'block',{gate:hw-.5,hana:o.oki!==false});return;}
+  if(yd>.8)s2Fence(B,T,R,-hw-.5,hw+.5,hd+yd,'block',{gate:hw-.5,hana:o.oki!==false,gaps:(o.cars||[]).map(c=>[c[0]-1.6,c[0]+1.6])});return;}
  if(kind==='apart'){const flr=Math.max(2,fl),ht=F+flr*2.85,wall=s2c(s2Pick(R,['#e4ded2','#d8d0c2','#cfd4d8','#e6e0d4','#c8bca8']));s2Box(B,T,-hw,F,-hd,hw,ht,hd,wall,R()<.5?'wTil':'wSid',{tw:2.5,top:'white',tcol:s2c('#a8aaa8'),sh:shW});
   s2Box(B,T,-hw-.08,ht,-hd-.08,hw+.08,ht+.4,hd+.08,s2k(wall,.9),'wMor',{tw:2.5,top:'white',tcol:s2c('#9a9c9a')});const nu=Math.max(2,Math.round(w/3.3)),uw=w/nu;
   for(let f=0;f<flr;f++)for(let u=0;u<nu;u++){const y=F+f*2.85,x0=-hw+u*uw+.15,x1=x0+uw-.3,xm=(x0+x1)/2;s2Quad(B,T([x0+.25,y+.1,hd+.02]),T([x1-.25,y+.1,hd+.02]),T([x1-.25,y+2.2,hd+.02]),T([x0+.25,y+2.2,hd+.02]),[1,1,1],s2UV(R()<.45?'winAL':'winA'));
@@ -349,13 +352,13 @@ function s2House(B,T,R,kind,w,dp,fl,o){o=o||{};const hw=w/2,hd=dp/2,U=S2.lvl>=2,
  // ---- 木造住宅／農舍／商店 ----
  const farm=kind==='farm',shop=kind==='shop',mw=farm?w-3.4:w,mx=farm?-1.7:0,mhw=mw/2;
  const T2=a=>T([a[0]+mx,a[1],a[2]]);
- const two=fl>=2,ht=F+fl*fh,fam=farm?'wWood':shop?'wMor':R()<.55?'wSid':R()<.7?'wMor':'wWood',wall=fam==='wWood'?s2c('#ffffff',.95):s2c(s2Pick(R,S2_WALL.jp)),wall2=R()<.35&&fam!=='wWood'?s2c(s2Pick(R,S2_WALL.jp)):wall;
- if(two&&wall2!==wall){s2Box(B,T2,-mhw,F,-hd,mhw,F+fh,hd,wall,fam,{tw:2.5,top:false,sh:shW});s2Box(B,T2,-mhw,F+fh,-hd,mhw,ht,hd,wall2,fam==='wWood'?'wSid':fam,{tw:2.5,top:false});}
+ const two=fl>=2,ht=F+fl*fh,fam=(farm||o.trad)?'wWood':shop?'wMor':R()<.55?'wSid':R()<.7?'wMor':'wWood',wall=fam==='wWood'?s2c('#ffffff',.95):s2c(s2Pick(R,S2_WALL.jp)),wall2=o.trad?s2c(s2Pick(R,['#ece6d8','#e4dccb','#e8e2d2'])):R()<.35&&fam!=='wWood'?s2c(s2Pick(R,S2_WALL.jp)):wall;
+ if(two&&wall2!==wall){s2Box(B,T2,-mhw,F,-hd,mhw,F+fh,hd,wall,fam,{tw:2.5,top:false,sh:shW});s2Box(B,T2,-mhw,F+fh,-hd,mhw,ht,hd,wall2,fam==='wWood'?(o.trad?'wMor':'wSid'):fam,{tw:2.5,top:false});}
  else s2Box(B,T2,-mhw,F,-hd,mhw,ht,hd,wall,fam,{tw:2.5,top:false,sh:shW});
  if(two)s2Box(B,T2,-mhw-.04,F+fh-.06,-hd-.04,mhw+.04,F+fh+.08,hd+.04,s2k(wall2,.82),'white',{top:false});
- const roofK=R(),rcell=farm||roofK<.62?'rKawa':roofK<.82?'rSlt':'rMet',rc=s2c(s2Pick(R,rcell==='rKawa'?S2_ROOF.kawa:rcell==='rSlt'?S2_ROOF.slt:S2_ROOF.met)),pitch=rcell==='rMet'?.45:.55;
+ const roofK=R(),rcell=farm||o.trad||roofK<.62?'rKawa':roofK<.82?'rSlt':'rMet',rc=s2c(s2Pick(R,rcell==='rKawa'?S2_ROOF.kawa:rcell==='rSlt'?S2_ROOF.slt:S2_ROOF.met)),pitch=rcell==='rMet'?.45:.55;
  const fascia=R()<.5?s2c('#3a3a38'):s2c('#e8e6e0');
- if(farm||R()<.6)s2Gable(B,T2,-mhw,mhw,-hd,hd,ht,hd*pitch*(farm?1.15:1),.6,rc,rcell,wall2,fam==='wWood'?'wWood':fam,{fascia});
+ if(farm||o.trad||R()<.6)s2Gable(B,T2,-mhw,mhw,-hd,hd,ht,hd*pitch*(farm?1.15:1),.6,rc,rcell,wall2,fam==='wWood'?'wWood':fam,{fascia});
  else s2Hip(B,T2,-mhw,mhw,-hd,hd,ht,hd*pitch,.6,rc,rcell,{fascia});
  const lit=o.lit,fr=S2_FR[R()<.7?0:1];
  // 一樓正面：門（右或左）、窗或店面
@@ -367,7 +370,7 @@ function s2House(B,T,R,kind,w,dp,fl,o){o=o||{};const hw=w/2,hd=dp/2,U=S2.lvl>=2,
   if(U){s2Box(B,T2,mhw+.2,F-.4,hd-.3,mhw+1.12,F+1.4,hd+.4,s2c(s2Pick(R,['#e8e8e4','#c8322f','#2d5fa8'])),'white',{front:'white'});}}
  else{s2Quad(B,T2([dx-.48,F,hd+.03]),T2([dx+.48,F,hd+.03]),T2([dx+.48,F+2.05,hd+.03]),T2([dx-.48,F+2.05,hd+.03]),[1,1,1],s2UV('door'));
   s2Box(B,T2,dx-.75,F+2.2,hd,dx+.75,F+2.28,hd+.85,s2c('#e0deda'),'white',{noBack:true,top:'rMet',tcol:s2c('#8a8e92')});s2Box(B,T2,dx-.7,F-.45,hd,dx+.7,F-.05,hd+.7,s2c('#b0aca4'),'white');
-  const big=!farm&&R()<.55;for(let x=-mhw+1.0;x<mhw-.8;x+=big?2.6:2.2){if(Math.abs(x-dx)<1.5)continue;if(big)s2Win(B,T2,R,x,F+.05,1.75,1.95,hd,{kind:'A',fr,tobu:R()<.5?(x<0?-1:1):0,wall});
+  const big=!farm&&!o.trad&&R()<.55;for(let x=-mhw+1.0;x<mhw-.8;x+=big?2.6:2.2){if(Math.abs(x-dx)<1.5)continue;if(o.trad){s2Box(B,T2,x-.85,F+.05,hd,x+.85,F+2.0,hd+.04,s2c('#ffffff'),'koshi',{noBack:true,front:'koshi',top:'white'});continue;}if(big)s2Win(B,T2,R,x,F+.05,1.75,1.95,hd,{kind:'A',fr,tobu:R()<.5?(x<0?-1:1):0,wall});
    else s2Win(B,T2,R,x,F+.9,1.45,1.15,hd,{kind:R()<.25?'B':'A',fr,hisashi:U&&R()<.45,tobu:R()<.3?(x<0?-1:1):0,wall});}
   if(two&&!farm&&R()<.35)s2Box(B,T2,-mhw-.3,F+2.45,hd,mhw+.3,F+2.53,hd+.7,s2c('#5a5e62'),'white',{noBack:true,top:'rMet',tcol:s2k(rc,.9)});}
  // 二樓：陽台＋晾衣，或窗
@@ -391,7 +394,7 @@ function s2House(B,T,R,kind,w,dp,fl,o){o=o||{};const hw=w/2,hd=dp/2,U=S2.lvl>=2,
   s2Gable(B,T,x0,x1,z0,z1,sh2,.55,.35,s2c(s2Pick(R,S2_ROOF.met)),'rMet',mc,'wMet',{fascia:s2c('#6a6e72')});
   if(U)for(let k=0;k<2;k++)s2Trunk(B,[T([x1-.6-k*.7,0,z1+.6]),T([x1-.6-k*.7,.9,z1+.6])],.3,.3,8,s2c(k?'#3a5a8a':'#8a3a2a'),'white');}
  // 院子：圍牆／生垣、門柱、盆栽、腳踏車
- if(yd>.8){const st=o.style||(farm?(R()<.5?'hedge':'none'):s2Pick(R,['block','block','hedge','wood','hedge']));if(st!=='none')s2Fence(B,T,R,-hw-.5,hw+.5,hd+yd,st,{gate:dx+mx,hc:o.aut&&R()<.3?'#7a8a3c':'#4f8034'});
+ if(yd>.8){const st=o.style||(farm?(R()<.5?'hedge':'none'):s2Pick(R,['block','block','hedge','wood','hedge']));const gaps=(o.cars||[]).map(c=>[c[0]-1.6,c[0]+1.6]);if(st!=='none')s2Fence(B,T,R,-hw-.5,hw+.5,hd+yd,st,{gate:dx+mx,gaps,hc:o.aut&&R()<.3?'#7a8a3c':'#4f8034'});
   if(U&&!farm){for(let i=0,n=2+(R()*3|0);i<n;i++)s2Pot(B,T,R,dx+mx+(i%2?1:-1)*(.85+(i>>1)*.45),hd+.35+R()*.3,1);if(R()<.4)s2Bike(B,T,dx+mx+(dx>0?-2.0:2.0),hd+.6,0);}}}
 /* ---------- 區塊、放置 ---------- */
 function s2Chunk(s){const k=Math.floor(s/S2.CH);let b=S2.ch.get(k);if(!b)S2.ch.set(k,b={k,B:s2B()});return b.B;}
@@ -409,20 +412,28 @@ function s2Paddy(C,w,dp,sea){const B=s2Chunk(C.s2s),T=C.T,aut=sea===2,rid=s2c(au
  s2Face(B,T,[-w/2+.35,aut?.42:.12,dp/2-.35],[1,0,0],[0,0,-1],w-.7,dp-.7,[1,1,1],aut?'padA':'padS',4,4);
  if(aut)for(const[o,ex,L]of[[[-w/2+.35,0,dp/2-.35],[1,0,0],w-.7],[[w/2-.35,0,-dp/2+.35],[-1,0,0],w-.7],[[-w/2+.35,0,-dp/2+.35],[0,0,1],dp-.7],[[w/2-.35,0,dp/2-.35],[0,0,-1],dp-.7]])s2Face(B,T,o,ex,[0,1,0],L,.42,s2c('#c8a858'),'padA',4,0);
  for(const[x0,z0,x1,z1]of[[-w/2,-dp/2,w/2,-dp/2+.35],[-w/2,dp/2-.35,w/2,dp/2],[-w/2,-dp/2,-w/2+.35,dp/2],[w/2-.35,-dp/2,w/2,dp/2]])s2Box(B,T,x0,-.2,z0,x1,.28,z1,rid,'hedge',{tw:2,th:2,sh:y=>.7+.3*clamp(y+.2,0,1)});}
-function s2HouseAt(C,kind,w,dp,fl){const lv=S2.lv,B=s2Chunk(C.s2s),R=s2Rng(C),ad=Math.abs(C.s2d),front=ad-dp/2,oki=lv.key==='okinawa'||lv._reg23==='okinawa',aut=v21sSeason(lv)===2;
+function s2HouseAt(C,kind,w,dp,fl,o2){const lv=S2.lv,B=s2Chunk(C.s2s),R=s2Rng(C),ad=Math.abs(C.s2d),front=ad-dp/2,oki=lv.key==='okinawa'||lv._reg23==='okinawa',aut=v21sSeason(lv)===2;
  let k=kind;const rural=front>13&&!lv.town&&['kyushu','hwy','rain','fuji'].includes(lv.key);
- if(kind==='jp'){const r=R();k=rural&&r<.3?'farm':(!rural&&r<.1)?'shop':(!rural&&fl>=2&&r<.2)?'apart':'jp';}
+ if(o2&&o2.force)k=o2.force;else if(kind==='jp'){const r=R();k=rural&&r<.3?'farm':(!rural&&r<.1)?'shop':(!rural&&fl>=2&&r<.2)?'apart':'jp';}
  else if(kind==='flat'&&!oki){k=front<13&&R()<.35?'shop':'apart';}
- const yard=clamp(front-6.9,0,3.2);s2House(B,C.T,R,k,w,dp,fl,{yard,oki,aut});
+ const yard=clamp(front-6.9,0,3.2);s2House(B,C.T,R,k,w,dp,fl,{yard,oki,aut,cars:(S2.cars||[]).slice(),trad:o2&&o2.trad});S2.cars=[];
  if(S2.walk&&front<12.5&&front>7.2){const side=Math.sign(C.s2d)||1;s2Walk(C,C.s2s-w/2-1.2,C.s2s+w/2+1.2,side);}}
 /* ---------- 乾跑：原本的函式照樣執行（亂數照樣消耗、配置不變），但寫到丟棄的緩衝 ---------- */
-function s2Dry(C,f){const D=Object.assign({},C,{s:null,TB:[],L9:[],L:[],E:[],W:[]});S2.dry++;try{f(D);}finally{S2.dry--;}}
+function s2Dry(C,f){const D=Object.assign({},C,{s:null,TB:[],L9:[],L:[],E:[],W:[]});if(!S2.dry){S2.realC=C;S2.dryD=D;S2.cars=[];}S2.dry++;try{f(D);}finally{S2.dry--;if(!S2.dry){S2.realC=null;S2.dryD=null;}}}
+// 乾跑裡原本院子停的車（hqCar）照樣畫進真的區塊（同位置、同車款、同顏色，亂數一樣）；記下位置給新院子的圍牆留開口
+{const _h=hqCar;hqCar=function(C,B,x,z,yaw,R,kind){if(!S2.dry||!S2.realC||S2.realC.s==null)return _h.apply(this,arguments);const rc=S2.realC,q=hqBuf(Object.assign({},C,{s:rc.s,prio:rc.prio,TB:rc.TB,L9:rc.L9}),1);
+  if(C===S2.dryD)S2.cars.push([x,z]);S2.cnt.car=(S2.cnt.car||0)+1;return _h.call(this,C,q.L,x,z,yaw,R,kind);};}
 const s2Use=C=>S2.on&&!S2.dry&&C&&C.s2s!=null&&S2.ch;
 {const _p=v21sProp;v21sProp=function(s,d,prio,fn,yaw){if(!S2.on)return _p.apply(this,arguments);return _p.call(this,s,d,prio,C=>{C.s2s=s;C.s2d=d;return fn(C);},yaw);};}
 {const _h=V21P.house;V21P.house=function(C,R,kind,w,dp,fl,sea){if(!s2Use(C))return _h.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_h.apply(this,a);});s2HouseAt(C,kind,w,dp,fl);};}
 {const _f=f24House;f24House=function(C,R,w,dp,fl,o){if(!s2Use(C))return _f.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_f.apply(this,a);});s2HouseAt(C,o&&o.oki?'oki':'jp',w,dp,fl);};}
 {const _f=f24Shop;f24Shop=function(C,R,w,dp,fl){if(!s2Use(C))return _f.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_f.apply(this,a);});s2House(s2Chunk(C.s2s),C.T,s2Rng(C),'shop',w,dp,Math.max(2,fl),{yard:clamp(Math.abs(C.s2d)-dp/2-6.9,0,3.2),oki:S2.lv.key==='okinawa'});};}
 {const _f=f24Apart;f24Apart=function(C,R,w,dp,fl){if(!s2Use(C))return _f.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_f.apply(this,a);});s2House(s2Chunk(C.s2s),C.T,s2Rng(C),'apart',w,dp,fl,{});};}
+// 市區前排商店街（f24TownDress → v25 的商店、公寓、住宅、民家）、高速公路等遠處的民家（v25PutMinka）：同樣乾跑＋新套件
+{const _f=v25ArcShop;v25ArcShop=function(C,R,w,dp,fl){if(!s2Use(C))return _f.apply(this,arguments);let r;const a=[...arguments];s2Dry(C,D=>{a[0]=D;r=_f.apply(this,a);});s2HouseAt(C,'shop',w,dp,Math.max(2,fl|0),{force:'shop'});S2.cnt.town=(S2.cnt.town||0)+1;return r;};}
+{const _f=v25Apart;v25Apart=function(C,R,w,dp,fl){if(!s2Use(C))return _f.apply(this,arguments);let r;const a=[...arguments];s2Dry(C,D=>{a[0]=D;r=_f.apply(this,a);});s2HouseAt(C,'apart',w,dp,Math.max(2,fl|0),{force:'apart'});S2.cnt.town=(S2.cnt.town||0)+1;return r;};}
+{const _f=v25House;v25House=function(C,R,w,dp,fl){if(!s2Use(C))return _f.apply(this,arguments);let r;const a=[...arguments];s2Dry(C,D=>{a[0]=D;r=_f.apply(this,a);});s2HouseAt(C,'jp',w,dp,Math.max(1,fl|0),{force:'jp'});S2.cnt.town=(S2.cnt.town||0)+1;return r;};}
+{const _f=v25Minka;v25Minka=function(C,R,w,dp){if(!s2Use(C))return _f.apply(this,arguments);let r;const a=[...arguments];s2Dry(C,D=>{a[0]=D;r=_f.apply(this,a);});s2HouseAt(C,'jp',w,dp,2,{force:'jp',trad:true});S2.cnt.minka=(S2.cnt.minka||0)+1;return r;};}
 {const _p=V21P.paddy;V21P.paddy=function(C,R,w,dp,sea){if(!s2Use(C))return _p.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_p.apply(this,a);});s2Paddy(C,w,dp,sea);S2.cnt.paddy=(S2.cnt.paddy||0)+1;};}
 {const _c=V21P.cedar;V21P.cedar=function(C,R,x,z,k){if(!s2Use(C))return _c.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_c.apply(this,a);});const r=s2Rng({x:C.x+x*3.1,z:C.z+z*2.7}),sp=S2.lv.key==='fuji'&&r()<.5?'larch':'cedar';
   s2Bake(s2Chunk(C.s2s),C.T,s2TreeGeo(sp).lo,x,z,(k||1)*(1.05+r()*.3),r()*6.28,s2k([1,1,1],.9+r()*.2));S2.cnt.cedar=(S2.cnt.cedar||0)+1;};}
@@ -432,8 +443,8 @@ function s2SpMap(sp){const lv=S2.lv||L,aut=lv&&v21sSeason(lv)===2,town=lv&&lv.to
 function s2TagF24(){for(const im of F24.trees.ims){const u=im.userData;if(u.s2sp)continue;const G=F24.trees.geo;for(const sp in G)if(G[sp].hi===u.f24.hi){u.s2sp=s2SpMap(sp);break;}u.s2m0=im.material;}}
 function s2F24Frame(){const T=F24.trees;if(!T.ims.length)return;const on=S2.elig&&hqLevel()>=1&&S2.world===world;
  for(const im of T.ims){const u=im.userData;if(!u.s2sp)continue;
-  if(on){const G=s2TreeGeo(u.s2sp),want=im.geometry===u.f24.lo?G.lo:im.geometry===u.f24.hi?G.hi:im.geometry;if(im.geometry!==want)im.geometry=want;if(im.material!==S2.tmat)im.material=s2TreeMat();}
-  else{if(im.material!==u.s2m0)im.material=u.s2m0;const G=S2.geo[u.s2sp];if(G){if(im.geometry===G.hi)im.geometry=u.f24.hi;else if(im.geometry===G.lo)im.geometry=u.f24.lo;}}}}
+  if(on){const G=s2TreeGeo(u.s2sp),want=im.geometry===u.f24.lo?G.lo:im.geometry===u.f24.hi?G.hi:im.geometry;if(im.geometry!==want)im.geometry=want;if(im.material!==S2.tmat){im.material=s2TreeMat();im.customDepthMaterial=s2TreeDepth();}}
+  else{if(im.material!==u.s2m0){im.material=u.s2m0;im.customDepthMaterial=undefined;}const G=S2.geo[u.s2sp];if(G){if(im.geometry===G.hi)im.geometry=u.f24.hi;else if(im.geometry===G.lo)im.geometry=u.f24.lo;}}}}
 {const _g=hqTreeGeo;hqTreeGeo=function(sp){if(S2.on)return s2TreeGeo(s2SpMap(sp));return _g.apply(this,arguments);};
  const _m=hqTreeMat;hqTreeMat=function(){if(S2.on)return s2TreeMat();return _m.apply(this,arguments);};}
 // 新樹的 InstancedMesh：每 300 m × 樹種一個（不放進 treeIMs；自己做視錐＋距離剔除、遠近換幾何、畫質開關）
@@ -443,7 +454,7 @@ function s2MakeIMs(inst){const R=rng(31300+inst.length),M=new THREE.Matrix4(),P=
  for(const[ck,a]of groups){const sp=ck.split(':')[1],G=s2TreeGeo(sp),im=new THREE.InstancedMesh(G.hi,mat,a.length),box=new THREE.Box3();let ms=1;
   a.forEach((t,i)=>{const k=t.sc*(.94+R()*.12);E.set((R()-.5)*.06,R()*6.28,(R()-.5)*.06);Q.setFromEuler(E);P.set(t.x,t.y,t.z);S.setScalar(k);M.compose(P,Q,S);im.setMatrixAt(i,M);
    const v=.86+R()*.28,w=(R()-.5)*.12;im.setColorAt(i,Cc.setRGB(v*(1+w),v,v*(1-w*.5)));box.expandByPoint(P);ms=Math.max(ms,k);});
-  const sph=box.getBoundingSphere(new THREE.Sphere());sph.radius+=8*ms;im.frustumCulled=false;im.visible=false;im.count=0;im.userData.s2t={hi:G.hi,lo:G.lo,sph,full:a.length,sp};im.userData.g8=true;
+  const sph=box.getBoundingSphere(new THREE.Sphere());sph.radius+=8*ms;im.frustumCulled=false;im.visible=false;im.count=0;im.castShadow=false;im.customDepthMaterial=s2TreeDepth();im.userData.s2t={hi:G.hi,lo:G.lo,sph,full:a.length,sp};im.userData.g8=true;
   world.add(im);S2.gims.push(im);n+=a.length;}
  return n;}
 const s2Pk=(R,list)=>{let r=R(),acc=0;for(const[k,w]of list){acc+=w;if(r<acc)return k;}return list[list.length-1][0];};
@@ -500,7 +511,8 @@ function s2End(lv){return s2NR(()=>s2End0(lv));}
 function s2End0(lv){S2.world=world;if(!S2.elig||!world)return;try{s2TagF24();}catch(e){}if(!S2.on){S2.ch=null;return;}
  const grp=new THREE.Group();grp.name='s2';grp.userData.s2=1;grp.userData.g8=true;let tris=0;const mat=s2Mat();
  for(const c of S2.ch.values()){const B=c.B;if(!B.P.length)continue;const g=s2Geo(B);g.userData.shared=false;g.computeBoundingBox();const m=new THREE.Mesh(g,mat);m.matrixAutoUpdate=false;m.updateMatrix();m.userData.s2={s0:c.k*S2.CH,s1:(c.k+1)*S2.CH};
-  m.castShadow=false;m.receiveShadow=false;grp.add(m);S2.meshes.push(m);tris+=B.P.length/9;}
+  m.castShadow=false;m.receiveShadow=true;grp.add(m);S2.meshes.push(m);   // 收車影（[1.3-SHADOW] 真陰影落在新房子前的地磚上不會被切掉）
+ tris+=B.P.length/9;}
  S2.ch=null;let gt=0;try{gt=lv.v19?s2V19Swap(lv):s2G19Swap(lv);}catch(e){__elog(e,'1.3 street2 trees');console.error(e);}S2.swOn=null;
  if(S2.meshes.length)world.add(grp);S2.grp=grp;
  S2.stats={meshes:S2.meshes.length,tris:Math.round(tris),cnt:S2.cnt,swapTrees:gt,treeIMs:S2.gims.length,f24:F24.trees.ims.filter(m=>m.userData.s2sp&&!m.userData.s2own).length,ms:+(performance.now()-S2.t0).toFixed(1),lvl:S2.lvl};}
