@@ -23188,6 +23188,7 @@ try{Object.assign(window.__dojo||{},{M13B});}catch(e){}
        （原本 0.68 m 深時每 1 m/s 要 10 kN，前輪只推得動每秒幾公分）。
      ・不是脫困（繼續往牆裡推）→ 完全照舊：推不進去、也不會穿過。
    另外兩個一起修的（實測也會卡）：護欄低速時當硬邊界、R 檔貼牆不自動跳 D（見下方）。
+   第二輪（主控）：非雪季路邊碰撞線移到看得到的護欄板面、鋪側溝蓋；中央護欄、高速公路橋右側對齊（見下方「碰撞線＝看得到的護欄面」）。
    牆本身（位置、雪牆彈簧、護欄、碰撞範圍）不動；不新增任何物件（沒有看不到的碰撞、也沒有看得到卻穿得過的東西）。 */
 const STK={CAP:0.05,IN:0.05,VN:0.25,PLOW:0.05,VMAX:15/KMH,n:0,last:null};
 function stkEsc(c,dpsi,loc){
@@ -23218,6 +23219,84 @@ STK.TICK=0.25;
 {const _t=crStuckTick;crStuckTick=function(dt,inp){return _t.call(this,(sim.stkEsc&&sim.speed>0.05)?dt*STK.TICK:dt,inp);};}
 /* physStep 原處呼叫：脫困時雪的阻力上限＝驅動力 × STK.CAP */
 function stkTrapT(c,T,Fdrive){return c.stkEsc&&T>0?Math.min(T,STK.CAP*Math.abs(Fdrive)):T;}
+/* ---------- 碰撞線＝看得到的護欄面（主控決定：差 0.45 m 的碰撞線等於看不到的牆，違反「撞得到就看得到」） ----------
+   原本：非雪季路線（沖繩、九州、富士…）路邊碰撞線在 BANK 3.85 m（v19Wall），但 v19Rails 畫的護欄板在 4.3 m、柱子以 4.3 m 為中心（內側 4.24～4.25），
+         中間 4.03～4.38 是側溝 → 車停在護欄前 0.45 m 的空氣牆，看起來像「卡在水溝」。
+         高速公路中央護欄（gameWall，雪地關卡也有）碰撞 4.25 m、柱子內側 4.30、護欄板 4.35；高速公路上的橋，右側畫的是 3.8 m 的橋欄杆，
+         碰撞卻是中央護欄的 4.25 m（看得到的欄杆穿得過 0.45 m）。
+   做法：
+     ① v19Rails（包一層）：柱子轉成順著道路、移到護欄板後面（柱子內側＝護欄板面），護欄板面就是唯一的內側面；
+        同一個迴圈條件記下每 2 m、每一側有沒有畫護欄（lv._stkBar），v19Wall（包一層）照表把碰撞線放在護欄板面 4.3 m。
+        市區、海邊（海邊的護欄在 5.1 m，前面有路緣石）：碰撞放在路緣石面 3.90 m（3.85→4.0 m、高 6→18 cm）；橋（欄杆 3.8 m）、路口（沒有牆）照舊。
+        高速公路右側漸變段（gameHwK 0.05～0.99，40 m）：中央分隔帶只高 3 cm、原本沒畫中央護欄，碰撞卻在 3.85 或 4.25 m → 中央護欄延伸畫過去，碰撞 4.30 m。
+     ② 側溝蓋：碰撞線外移後外側輪子會壓到 4.0～4.4 m 的側溝 → 有護欄的路段整段鋪混凝土側溝蓋（每 0.5 m 一塊、有接縫和提手孔），
+        每 20 m 一格鋼製格柵蓋（和原本 f24 的格柵位置一致）。全關一個網格、一張共用貼圖（＋1 draw call），各畫質都有（碰撞各畫質都一樣）。
+     ③ 中央護欄（gameWall 包一層）：碰撞線移到柱子內側 4.30（護欄板 4.35，差 0.05），非雪季路線漸變段也延伸；
+        高速公路上的橋（畫了橋欄杆的那段），右側碰撞改成橋欄杆 3.8 m。
+     ④ ETC 收費站安全島：照畫的位置加盒子碰撞（原本沒有碰撞）。 */
+STK.RAIL_D=4.3;STK.CURB=3.90;STK.LID=[3.96,4.44,0.07];STK.HWR=4.30;
+const STK_LID_TEX=(()=>{const c=document.createElement('canvas');c.width=256;c.height=128;const g=c.getContext('2d');
+ /* 上半：混凝土側溝蓋 4 塊（每塊 0.5 m），下半：鋼製格柵蓋 */
+ for(let k=0;k<4;k++){const x=k*64;g.fillStyle='#a9a7a1';g.fillRect(x,0,64,64);for(let i=0;i<90;i++){const v=150+Math.random()*40|0;g.fillStyle=`rgba(${v},${v-2},${v-6},.35)`;g.fillRect(x+Math.random()*64,Math.random()*64,2,2);}
+  g.fillStyle='#5f5d59';g.fillRect(x,0,2,64);g.fillStyle='#c4c2bc';g.fillRect(x+2,0,1,64);
+  g.fillStyle='#3e3d3a';g.fillRect(x+28,22,8,4);g.fillRect(x+28,40,8,4);}
+ g.fillStyle='#4b4e52';g.fillRect(0,64,256,64);g.fillStyle='#2a2c2f';for(let x=4;x<256;x+=9)g.fillRect(x,66,5,60);g.fillStyle='#6a6e73';g.fillRect(0,64,256,3);g.fillRect(0,125,256,3);
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;})();
+const STK_LID_MAT=new THREE.MeshLambertMaterial({map:STK_LID_TEX});
+/* v19Rails 的迴圈（同條件、同順序）＝原本畫的護欄；另外列出高速公路右側漸變段（右側地形外移 0～8.6 m、原本沒有護欄也沒有中央護欄的地方） */
+function stkRailSegs(lv){const out=[];for(const side of[1,-1])for(let s=2;s<totalLen-4;s+=2){const k=lv.land(s,side);
+  if(k==='urban'||inCrossing(s)||inCrossing(s+2)||inBridge(s)||inBridge(s+2))continue;if(side<0&&gameHwK(lv,s)>0.05)continue;if(lv.noRail&&lv.noRail(s,side))continue;
+  out.push({s,side,k,d:side*(k==='coast'?5.1:4.3)});}return out;}
+function stkRailPost(lv){const segs=stkRailSegs(lv),n=Math.ceil(totalLen/2)+2,T=[new Float32Array(n),new Float32Array(n)];
+ /* 1) 柱子：v19Rails 剛加的那個 InstancedMesh（MAT.pole），照同順序重設：順著道路、放到護欄板後面 */
+ let im=null;for(let i=world.children.length-1;i>=0&&i>=world.children.length-3;i--){const o=world.children[i];if(o.isInstancedMesh&&o.material===MAT.pole){im=o;break;}}
+ const posts=segs.filter(q=>q.s%4===0);const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Y=new THREE.Vector3(0,1,0),PV=new THREE.Vector3(),S1=new THREE.Vector3(1,1,1);
+ const postM=(s,d,side)=>{const p=posAt(s,d+side*0.055);Q.setFromAxisAngle(Y,p.h);PV.set(p.x,p.y+.47,p.z);return M.compose(PV,Q,S1);};
+ if(im&&im.count===posts.length){posts.forEach((q,i)=>im.setMatrixAt(i,postM(q.s,q.d,q.side)));im.instanceMatrix.needsUpdate=true;STK.postsFixed=posts.length;}else STK.postsFixed=-1;
+ /* 2) 碰撞表（左右各一，每 2 m）＋側溝蓋 */
+ const P=[],U=[],[d0,d1,hh]=STK.LID;
+ const quad=(a,b,c,d,ua,ub,va,vb)=>{P.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z,a.x,a.y,a.z,c.x,c.y,c.z,d.x,d.y,d.z);U.push(ua,va,ub,va,ub,vb,ua,va,ub,vb,ua,vb);};
+ const lid=(s0,sd)=>{const s1=s0+2,v0=(s0%20===0)?0:0.5,v1=v0+0.5;   /* 貼圖 v：0～.5 格柵、.5～1 混凝土 */
+  const A=posAt(s0,sd*d0),B=posAt(s1,sd*d0),C=posAt(s1,sd*d1),D=posAt(s0,sd*d1);for(const o of[A,B,C,D])o.y+=hh;
+  if(sd>0)quad(A,B,C,D,0,1,v0,v1);else quad(B,A,D,C,1,0,v0,v1);
+  const A2=posAt(s0,sd*d0),B2=posAt(s1,sd*d0);A2.y-=0.03;B2.y-=0.03;   /* 靠路那一側的立面（蓋子厚度） */
+  if(sd>0)quad(A2,B2,B,A,0,1,v1-.02,v1);else quad(B2,A2,A,B,1,0,v1-.02,v1);};
+ for(const q of segs){const i=q.s/2|0,j=q.side>0?0:1;if(q.k==='coast'){T[j][i]=STK.CURB;continue;}T[j][i]=STK.RAIL_D;lid(q.s,q.side);}
+ /* 市區（v19Rails 不畫護欄）：路緣石 3.85→4.0 m、高 6→18 cm 是看得到的實體邊 → 碰撞放在路緣石面 */
+ for(const side of[1,-1])for(let s=2;s<totalLen-4;s+=2){if(lv.land(s,side)!=='urban'||inCrossing(s)||inCrossing(s+2)||inBridge(s)||inBridge(s+2))continue;if(side<0&&gameHwK(lv,s)>0.05)continue;T[side>0?0:1][s/2|0]=STK.CURB;}
+ lv._stkBar=T;STK.lidSegs=P.length/36;
+ if(P.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();
+  const m=new THREE.Mesh(g,STK_LID_MAT);m.frustumCulled=false;m.userData.stkLid=true;world.add(m);}
+}
+/* 高速公路右側漸變段（gameHwK 從 1 降到 0 的 40 m）：中央分隔帶只高 3 cm、原本只在 gameHwK ≥ 0.99 畫中央護欄，
+   但碰撞在 gameHwK > 0.5 就有（雪地關卡也是）→ 看不到的牆。照 gameRouteBuild 的樣子（4.35 m、兩條板、柱子每 4 m）把中央護欄延伸畫過去：
+   雪地關卡畫到 gameHwK > 0.5（碰撞原本就到這裡；再往外是雪牆，照舊）；非雪季路線畫到 gameHwK > 0.05，碰撞也延伸（gameWall 包一層）。 */
+function stkMedianExt(lv){if(!lv.hw)return;const k0=v19Sea(lv)?0.05:0.5,B=[],Pp=[];
+ for(let s=0;s<totalLen-1;s++){const k=gameHwK(lv,s);if(!(k>k0&&k<0.99)||inCrossing(s)||inCrossing(s+1))continue;
+  const A=posAt(s,-4.35),C=posAt(s+1,-4.35);for(const y of[0.55,0.92])B.push(A.x,A.y+y,A.z,C.x,C.y+y,C.z,A.x,A.y+y+0.3,A.z,A.x,A.y+y+0.3,A.z,C.x,C.y+y,C.z,C.x,C.y+y+0.3,C.z);if(s%4===0)Pp.push(posAt(s,-4.35));}
+ STK.medSegs=B.length/36;if(!B.length)return;
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B,3));g.computeVertexNormals();const m=new THREE.Mesh(g,MAT.railD);m.userData.stkRail=true;world.add(m);
+ const pim=new THREE.InstancedMesh(new THREE.BoxGeometry(0.1,1.3,0.1),MAT.rail,Pp.length),M2=new THREE.Matrix4();Pp.forEach((p,i)=>{M2.makeTranslation(p.x,p.y+0.65,p.z);pim.setMatrixAt(i,M2);});world.add(pim);}
+{const _r=gameRouteBuild;gameRouteBuild=function(lv){const r=_r.apply(this,arguments);try{stkMedianExt(lv);}catch(e){__elog(e,'stuck median');}return r;};}
+{const _r=v19Rails;v19Rails=function(lv){const r=_r.apply(this,arguments);try{stkRailPost(lv);}catch(e){__elog(e,'stuck rails');}return r;};}
+function stkBarLim(lv,s,side){const T=lv._stkBar;return T?T[side>0?0:1][s/2|0]:0;}
+{const _w=v19Wall;v19Wall=function(s,d){const r=_w(s,d);if(r!==true||WA.kind!=='rail'||WA.ax)return r;const lv=L;if(!lv||!lv._stkBar||!v19Sea(lv)||inBridge(s))return r;
+  const side=d>0?1:-1;if(lv.hw&&side<0&&gameHwK(lv,s)>0.05)return r;const lim=stkBarLim(lv,s,side);if(!(lim>0))return r;
+  const ad=Math.abs(d);if(ad<=lim)return false;WA.p=ad-lim;return true;};}
+/* 中央護欄（gameWall）：碰撞面＝柱子內側 4.30 m；非雪季路線的漸變段（0.05 < gameHwK ≤ 0.5，原本 gameWall 不管、碰撞在 3.85 m）也算中央護欄（上面補畫了）；
+   高速公路上的橋（真的畫了橋欄杆的那段）右側＝3.8 m 橋欄杆 */
+function stkOnBridge(s){for(const b of BR)if(s>=b[0]&&s<=b[1])return true;return false;}
+{const _g=gameWall;gameWall=function(s,d){let r=_g(s,d);const lv=L;
+  if(r==null){if(!(lv&&lv.hw&&lv._stkBar&&v19Sea(lv))||d>0||s<0||s>totalLen||inCrossing(s)||!(gameHwK(lv,s)>0.05))return r;r=-d>STK.HWR;if(r){WA.ax=0;WA.sgn=-1;WA.kind='rail';}}
+  const ad=-d;if(stkOnBridge(s)){if(ad<=3.8)return false;WA.ax=0;WA.sgn=-1;WA.p=ad-3.8;WA.kind='rail';return true;}
+  if(r===true){if(ad<=STK.HWR)return false;WA.p=ad-STK.HWR;}return r;};}
+/* ETC 收費站的安全島（v19EtcBuild 畫的混凝土島：左 4.25～5.35 m、右 −5.05～−3.95 m 長 14 m；中央 −0.6～0 m 長 12 m）原本沒有碰撞 → 看得到穿得過。
+   照畫的位置加順著道路的盒子碰撞（kind 'rail'＝硬的）；從哪一面進去就從哪一面推出來。 */
+const STK_ETC=[[4.25,5.35,7],[-5.05,-3.95,7],[-0.6,0,6]];
+{const _w=wallAt;wallAt=function(s,d){const lv=L;if(lv&&lv.etc&&lv.etc.length&&!lv.padWalls)for(const G of lv.etc){const ds=s-G.s;if(ds<-7.5||ds>7.5)continue;
+   for(const[a,b,h]of STK_ETC){if(ds<=-h||ds>=h||d<=a||d>=b)continue;const P=[[d-a,0,1],[b-d,0,-1],[ds+h,1,1],[h-ds,1,-1]];let m=P[0];for(const q of P)if(q[0]<m[0])m=q;
+    WA.p=m[0];WA.ax=m[1];WA.sgn=m[2];WA.kind='rail';return true;}}
+  return _w(s,d);};}
 try{Object.assign(window.__dojo||{},{STK});}catch(e){}
 /* ===== [1.3-STUCK] end ===== */
 
