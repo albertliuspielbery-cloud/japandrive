@@ -21665,6 +21665,7 @@ try{Object.assign(window.__dojo||{},{FJ,fjTick,fjCoach,FJ_EV});}catch(e){}
       pin＝圖釘位置（東京的圖釘和名字已經佔了富士山南邊，所以往西南放到紀伊半島外海、原本沖繩小框的位置，畫一條引線；沖繩小框移到左上角），
       名字用短的「富士山」（「富士山・河口湖」在橫拿時會和其他名字疊在一起）；位置用 tools 的搜尋腳本在直拿 430×932、375×667、橫拿 874×402 × 中英量過，
       直拿都不和其他圖釘、名字、地名、小框重疊（橫拿 874×402 地圖很小，富士山和由布院的名字會碰到一點；由布院的名字本來就超出地圖左邊）。
+      （[1.3-MAPFIX] 已修：地名改成依可用空間自動擺放、換行、縮字，橫拿也不碰、不超出地圖。）
       路線（東京 → 大月 → 河口湖）照其他路線畫虛線／實線。
       沒有這段時，富士山路線（group 'trip'）會被 u13RegKeys 當成「新加的關卡」丟到北海道。
    ② 街景（[1.3-STREET]）在富士關：カーブミラー [1.3-FUJI] 已在山路放了（v21sMirrors 3250–3880），不再加；
@@ -22141,6 +22142,98 @@ Object.assign(I18N_EN,{'流星 RYUSEI（未來電動超跑）':'Ryusei (future e
  '未來概念車':'Future concept cars','全部 {0} 台':'All {0} cars',
  '熔岩橙':'Lava orange','電光藍':'Volt blue','流星銀':'Meteor silver','星塵白':'Stardust white','極地青':'Polar teal','雪原白':'Snowfield white','星夜紫':'Starry violet','琥珀金':'Amber gold'});
 /* ===== [1.3-CARS] end ===== */
+/* ===== [1.3-MAPFIX] 關卡地圖地名不被切、不互相重疊（[1.3-UI] u13Map 的包裝）=====
+   問題：地名標籤用固定的 px 字、固定方向（下方置中／dr 右邊／dl 左邊），地圖（.u13-stage）縮小時會超出地圖被切
+   （英文直拿：「Shirakawa-go Winter」左邊、「Karuizawa / Usui Winter」右邊、「Yufuin / Beppu」左邊；橫拿 874×402 地圖只剩約 272 px 寬，
+   「富士山」和「由布院・別府」的名字碰在一起）。
+   作法：圖釘位置、引線都不動，只重新擺地名。u13Map 畫完後（和地圖尺寸改變、字型載入後）量每個地名，對每個地名列出候選擺法：
+   ① 樣式：原本一行 13.5 px → 季節換到第二行 → 12.5 px → 地名在「・」「 / 」「 · 」後換行 → 11.5 → 10.5 px（越後面成本越高）；
+   ② 位置：下方（置中／往右長／往左長）、上方（同）、右邊、左邊（上下微調）；靠地圖邊的自動往內推（靠左邊的往右、靠右的往左），文字也跟著靠左／靠右對齊。
+   硬條件：整個標籤在地圖內、不壓到別的圖釘（含 A 角標、選取外框）、標籤之間留 2 px；
+   軟條件（加成本）：壓到路線起點名稱（成田、名古屋）、沖繩小框、別的地區的真正地點小圓點、引線。
+   用分支定界找總成本最小的組合（有節點上限；找不到全部合格的組合時退回逐一挑最不糟的）。
+   標準畫質、高畫質都一樣（純 DOM 排版，只在地圖重畫／尺寸改變時算一次，7 個標籤 × 最多 7 種樣式的量測）。 */
+// 樣式：f 字級、b 季節換行、w 地名在「・」「 / 」「 · 」後換行、ns＝不顯示季節（最後手段；地區清單標題、aria-label 仍是全名）、c 成本
+const U13F={vs:[{f:13.5,b:0,w:0,c:0},{f:13.5,b:1,w:0,c:2},{f:12.5,b:0,w:0,c:4},{f:12.5,b:1,w:0,c:5},{f:12.5,b:1,w:1,c:7},{f:11.5,b:0,w:1,c:9},{f:11.5,b:1,w:1,c:10},
+ {f:10.5,b:0,w:0,c:13},{f:10.5,b:0,w:1,c:14},{f:10.5,b:1,w:1,c:15},{f:11.5,b:0,w:0,ns:1,c:18},{f:10.5,b:0,w:1,ns:1,c:21}],ro:null,st:null,raf:0,last:null};
+{const st=document.createElement('style');st.id='u13fcss';st.textContent=
+ '#u13Map .u13-pin .n.u13f{transform:none;right:auto;line-height:1.22;font-size:var(--u13f,13.5px);text-align:var(--u13a,center)}#u13Map .u13-pin .n.u13f small{font-size:.85em}'+
+ '#u13Map .u13-pin .n.u13b small{display:block;margin-left:0}#u13Map .u13-pin .n.u13w .m>span{display:block}#u13Map .u13-pin .n.u13ns small{display:none}';
+ document.head.appendChild(st);}
+// 地名 DOM：<span class="m"><span>輕井澤・</span><span>碓氷</span></span><small>冬</small>（英文直接放翻好的字，不等 DOM 翻譯）
+function u13FLabel(n,reg){const nm=i18nT(reg.n),ss=reg.ssn?i18nT(reg.ssn):'';if(n.dataset.u13f===nm+'|'+ss)return;n.dataset.u13f=nm+'|'+ss;n.textContent='';
+ const m=document.createElement('span');m.className='m';const sp=/^(.*?(?:\s[\/·]\s*|・))(.+)$/.exec(nm);for(const t of sp?[sp[1],sp[2]]:[nm]){const s=document.createElement('span');s.textContent=t;m.appendChild(s);}n.appendChild(m);
+ if(ss){const s=document.createElement('small');s.textContent=ss;n.appendChild(s);}}
+function u13MapFit(){try{const T0=performance.now();
+ const st=document.querySelector('#u13Map .u13-stage');if(!st)return null;const S=st.getBoundingClientRect(),SW=S.width,SH=S.height;if(SW<40||SH<40)return null;
+ const M=2,G=1.5,IN=2;   // 地圖邊距、標籤間距、圖釘障礙外擴
+ const ov=(a,b,g)=>a.l<b.r+g&&b.l<a.r+g&&a.t<b.b+g&&b.t<a.b+g;
+ const rel=r=>({l:r.left-S.left,t:r.top-S.top,r:r.right-S.left,b:r.bottom-S.top});
+ const inf=(r,d)=>({l:r.l-d,t:r.t-d,r:r.r+d,b:r.b+d});
+ const segHit=(R,x1,y1,x2,y2)=>{   // 線段和矩形相交（取樣，夠用）
+  for(let i=0;i<=12;i++){const x=x1+(x2-x1)*i/12,y=y1+(y2-y1)*i/12;if(x>R.l&&x<R.r&&y>R.t&&y<R.b)return true;}return false;};
+ const sv=st.querySelector('svg');const vb=sv&&sv.viewBox&&sv.viewBox.baseVal;const kx=vb&&vb.width?SW/vb.width:1,ky=vb&&vb.height?SH/vb.height:1;
+ // 軟障礙：路線起點名稱、沖繩小框、引線、真正地點小圓點
+ const soft=[];if(sv){for(const t of sv.querySelectorAll('text'))soft.push({r:rel(t.getBoundingClientRect()),c:3});
+  for(const g of sv.querySelectorAll('g>rect'))soft.push({r:rel(g.getBoundingClientRect()),c:3,ins:1});}
+ const lines=sv?[...sv.querySelectorAll(':scope>line')].map(L=>[L.x1.baseVal.value*kx,L.y1.baseVal.value*ky,L.x2.baseVal.value*kx,L.y2.baseVal.value*ky]):[];
+ const pins=[...st.querySelectorAll('.u13-pin')].map(p=>{const reg=U13_REG.find(r=>r.k===p.dataset.r)||{n:'',ssn:''};const n=p.querySelector('.n'),c=p.querySelector('.c'),a=c&&c.querySelector('.a');
+  const pr=p.getBoundingClientRect(),cr=rel(c.getBoundingClientRect());return{p,n,reg,px:pr.left-S.left,py:pr.top-S.top,ob:inf(cr,IN),ab:a?inf(rel(a.getBoundingClientRect()),1):null,dir:reg.dir||''};});
+ if(!pins.length)return null;
+ // 每個地名量各種樣式的大小
+ for(const q of pins){const n=q.n;u13FLabel(n,q.reg);n.classList.add('u13f');n.style.left='0px';n.style.top='0px';const hasS=!!n.querySelector('small'),hasW=n.querySelectorAll('.m>span').length>1;q.dims=[];const seen=new Set();
+  for(const v of U13F.vs){if(v.ns&&!hasS)continue;const b=!!v.b&&hasS,w=v.w&&hasW?1:0;n.style.setProperty('--u13f',v.f+'px');n.classList.toggle('u13ns',!!v.ns);n.classList.toggle('u13b',b);n.classList.toggle('u13w',w===1);
+   const r=n.getBoundingClientRect(),key=Math.round(r.width*2)+'x'+Math.round(r.height*2)+'|'+v.f+'|'+!!v.ns;if(seen.has(key))continue;seen.add(key);q.dims.push({v,b,w,W:r.width,H:r.height});}}
+ // 候選
+ const lead=i=>lines.filter(L=>{const q=pins[i];return Math.hypot(L[2]-q.px,L[3]-q.py)<2;});
+ for(let i=0;i<pins.length;i++){const q=pins[i],own=lead(i),C=[];const hard=pins.filter((o,j)=>j!==i).map(o=>o.ob).concat(pins.map(o=>o.ab).filter(Boolean));   // 別的圖釘＋所有 A 角標（自己的角標也不能壓）
+  const pc=k=>({b:q.dir===''?0:1,a:3,r:q.dir==='dr'?0:1.5,l:q.dir==='dl'?0:1.5,br:1.5,bl:1.5,tr:2.5,tl:2.5}[k]);
+  for(const d of q.dims){const w=d.W,h=d.H,cx=q.px,cy=q.py;const ps=[];
+   for(const[an,ac]of[['c',0],['s',.6],['e',.6]]){const x=an==='c'?cx-w/2:an==='s'?cx-22:cx+22-w;
+    ps.push(['b',x,cy+26,ac]);ps.push(['a',x,cy-(q.ab?32:26)-h,ac]);}
+   for(const dy of[0,7,-7]){const yc=cy-h/2+dy,ac=dy?.5:0;ps.push(['r',cx+28,yc,ac]);ps.push(['l',cx-28-w,yc,ac]);}
+   // 右邊有自己的 A 角標（右上角）：標籤上緣放到角標下面，或整個移到角標右邊
+   if(q.ab){ps.push(['r',cx+28,q.ab.b+1,.3],['r',q.ab.r+1,cy-h/2,.6]);}
+   // 斜角（標籤的一角貼著圖釘外圈 45° 的地方）
+   ps.push(['br',cx+17,cy+17,.8],['bl',cx-17-w,cy+17,.8],['tr',cx+17,cy-17-h,1.2],['tl',cx-17-w,cy-17-h,1.2]);
+   for(const[k,x0,y0,ac]of ps){let x=x0,y=y0;
+    // 靠邊往內推：上下標籤左右推、左右標籤上下推（不能推到離開圖釘那一欄／那一列）
+    if(k==='b'||k==='a'){x=Math.min(Math.max(x,M),SW-M-w);if(x>cx-8||x+w<cx+8)continue;}else if(k==='r'||k==='l'){y=Math.min(Math.max(y,M),SH-M-h);if(y>cy-6||y+h<cy+6)continue;}
+    const R={l:x,t:y,r:x+w,b:y+h};if(R.l<M-0.01||R.t<M-0.01||R.r>SW-M+0.01||R.b>SH-M+0.01)continue;
+    let bad=false;for(const H of hard)if(H&&ov(R,H,0)){bad=true;break;}if(bad)continue;
+    let cost=d.v.c+pc(k)+ac+Math.abs(x-x0)/60+Math.abs(y-y0)/60;
+    for(const s of soft)if(ov(R,s.r,1)&&!(s.ins&&q.reg.inset))cost+=s.c;
+    for(const L of lines)if(segHit(R,...L))cost+=own.includes(L)?1:1.5;
+    for(const L of lines){const ax=L[0],ay=L[1];if(ax>R.l-4&&ax<R.r+4&&ay>R.t-4&&ay<R.b+4)cost+=2;}
+    // 看得出是哪個圖釘的名字：別的圖釘離標籤明顯比自己的圖釘近就扣分
+    {const dp=(x,y)=>Math.hypot(Math.max(R.l-x,0,x-R.r),Math.max(R.t-y,0,y-R.b)),dOwn=dp(cx,cy);let amb=0;for(const o of pins)if(o!==q){const d=dp(o.px,o.py);amb=Math.max(amb,d+3<dOwn?12:d<dOwn+4?3:0);}cost+=amb;}   // 明顯比較近 +12、差不多近 +3
+    const al=k==='r'||k==='br'||k==='tr'?'left':k==='l'||k==='bl'||k==='tl'?'right':Math.abs(x+w/2-cx)<2?'center':x+w/2>cx?'left':'right';
+    C.push({R,cost,d,al});}}
+  C.sort((a,b)=>a.cost-b.cost);q.C=C;}
+ // 分支定界：限制最緊的先排
+ const ord=pins.map((q,i)=>i).sort((a,b)=>pins[a].C.length-pins[b].C.length);const minC=ord.map(i=>pins[i].C.length?pins[i].C[0].cost:0);
+ const rest=ord.map((_,k)=>minC.slice(k).reduce((s,x)=>s+x,0));let best=null,bestCost=Infinity,nodes=0;const cur=new Array(pins.length);
+ const dfs=(k,acc)=>{if(++nodes>20000)return;if(k===ord.length){if(acc<bestCost){bestCost=acc;best=cur.slice();}return;}if(acc+rest[k]>=bestCost)return;
+  const i=ord[k];for(const c of pins[i].C){if(acc+c.cost+(k+1<ord.length?rest[k+1]:0)>=bestCost)break;let bad=false;for(let m=0;m<k;m++){if(ov(c.R,cur[ord[m]].R,G)){bad=true;break;}}if(bad)continue;cur[i]=c;dfs(k+1,acc+c.cost);if(nodes>20000)return;}};
+ // 先用貪婪法找一組當上限，再分支定界（每個地名只看最便宜的 40 種）
+ for(const q of pins)if(q.C.length>40)q.C.length=40;
+ {const g=new Array(pins.length);let gc=0,okk=true;for(const i of ord){const c=pins[i].C.find(c=>ord.every(j=>!g[j]||!ov(c.R,g[j].R,G)));if(!c){okk=false;break;}g[i]=c;gc+=c.cost;}if(okk){best=g;bestCost=gc+1e-6;}}
+ if(ord.every(i=>pins[i].C.length))dfs(0,0);
+ if(!best){best=[];for(const i of ord){const q=pins[i];let pick=null,pv=Infinity;for(const c of q.C){let v=c.cost;for(const j of ord){const o=best[j];if(o&&ov(c.R,o.R,G))v+=1000;}if(v<pv){pv=v;pick=c;}}
+   best[i]=pick||{R:{l:q.px-q.dims[q.dims.length-1].W/2,t:q.py+26},d:q.dims[q.dims.length-1],al:'center',cost:999};}}
+ // 套用（相對圖釘中心的 px）
+ pins.forEach((q,i)=>{const c=best[i],n=q.n;n.style.setProperty('--u13f',c.d.v.f+'px');n.classList.toggle('u13b',c.d.b);n.classList.toggle('u13w',c.d.w===1);n.classList.toggle('u13ns',!!c.d.v.ns);n.style.setProperty('--u13a',c.al);
+  n.style.left=(c.R.l-q.px).toFixed(1)+'px';n.style.top=(c.R.t-q.py).toFixed(1)+'px';});
+ U13F.last={W:Math.round(SW),ms:+(performance.now()-T0).toFixed(1),nodes,nc:pins.map(q=>q.reg.k+':'+q.C.length),cost:+bestCost.toFixed(2),pick:pins.map((q,i)=>q.reg.k+':'+best[i].d.v.f+(best[i].d.b?'b':'')+(best[i].d.w?'w':'')+(best[i].d.v.ns?'ns':'')+'@'+best[i].al)};return U13F.last;
+}catch(e){__elog(e,'u13 mapfit');return null;}}
+// 地圖重畫後排一次；地圖尺寸改變（轉向、視窗大小）、字型載入後再排
+function u13MapFitWatch(){const st=document.querySelector('#u13Map .u13-stage');if(!st)return;u13MapFit();
+ if(U13F.st!==st&&typeof ResizeObserver!=='undefined'){if(!U13F.ro)U13F.ro=new ResizeObserver(()=>{cancelAnimationFrame(U13F.raf);U13F.raf=requestAnimationFrame(u13MapFit);});U13F.ro.disconnect();U13F.ro.observe(st);U13F.st=st;}}
+{const _m=u13Map;u13Map=function(){const r=_m.apply(this,arguments);try{u13MapFitWatch();}catch(e){__elog(e,'u13 mapfit');}return r;};}
+addEventListener('resize',()=>{cancelAnimationFrame(U13F.raf);U13F.raf=requestAnimationFrame(u13MapFit);});
+try{if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>u13MapFit());}catch(e){}
+try{Object.assign(window.__dojo||{},{u13Map,u13MapFit,U13F});}catch(e){}
+/* ===== [1.3-MAPFIX] end ===== */
 
 
 })();
