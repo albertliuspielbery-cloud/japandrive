@@ -6757,7 +6757,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='28.0';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='28.1';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -17935,7 +17935,8 @@ $('psEnd').addEventListener('click',()=>LEVELS[levelIdx].pad?padFinish():endless
 $('mPad').addEventListener('click',()=>openBrief(LEVELS.findIndex(l=>l.key==='pad')));
 document.querySelectorAll('#padBar [data-m]').forEach(b=>b.addEventListener('click',e=>{padMode(+b.dataset.m);b.blur();}));
 $('pdKick').addEventListener('click',e=>{padKickReq();e.currentTarget.blur();});$('pdDemo').addEventListener('click',e=>{padDemoReq();e.currentTarget.blur();});
-$('brGo').addEventListener('click',startRun);$('brBack').addEventListener('click',openMenu);
+$('brGo').addEventListener('click',()=>startRun());   /* 第二輪整合修正：原本直接綁 startRun 當下的參照，之後（[1.2.1]、[1.3-DMG]／[1.3-CARS]／[1.3-QTIP] 等）包的 startRun 在簡介頁按「開始」時都不會跑；改成每次叫最新的 startRun */
+$('brBack').addEventListener('click',openMenu);
 $('rsRetry').addEventListener('click',()=>{show('hud');startRun();});
 $('rsDemo').addEventListener('click',()=>startDemo(lastResult&&lastResult.grade!=='X'));$('rsPractice').addEventListener('click',()=>gPracticeStart());
 $('deTry').addEventListener('click',startPractice);$('deAgain').addEventListener('click',()=>startDemo(guide.full));$('deBack').addEventListener('click',()=>{if(state!=='demoend')return;state='result';show('result');});
@@ -22295,7 +22296,9 @@ function shd13Frame(){const list=VIS2.shObjs;if(!list)return;SHD13.n++;
   if(mode!==ci.m13||ci.on!==ci.o13){for(const m of ci.cast)m.castShadow=mode==='real';if(ci.blob)ci.blob.visible=mode==='blob';ci.m13=mode;ci.o13=ci.on;}
   if(mode==='sun'){const m=shd13Get(o);const f=m.userData.fit;if(!f||VIS.t-f.t>2){if(!f||shd13Key(o)!==f.key)shd13Fit(o,m);else f.t=VIS.t;}m.visible=shd13InScene(o);m.userData.f13=SHD13.n;m.matrix.copy(o.matrixWorld);m.matrixWorldNeedsUpdate=true;}}   // 視錐剔除用（球半徑 12 m，差一幀沒關係；畫的當下 onBeforeRender 再抄精確的）
  for(const m of SHD13.live){if(m.userData.f13!==SHD13.n&&m.visible)m.visible=false;
-  const t=m.userData.tgt;if(t&&!t.parent){scene.remove(m);m.geometry.dispose();SHD13.live.delete(m);SHD13.map.delete(t);m.userData.tgt=null;}}}   // 換車後舊車已移出場景：一起清掉
+  const t=m.userData.tgt;if(t&&!shd13Rooted(t)){scene.remove(m);m.geometry.dispose();SHD13.live.delete(m);SHD13.map.delete(t);m.userData.tgt=null;}}}   // 換車後舊車已移出場景：一起清掉
+// 第二輪整合修正：原本只看 !t.parent，障礙物等掛在舊 world 底下的東西換關後 parent 還是舊 world → 暗影網格跟整個舊 world 永遠不放。改成往上找到最上層，不是 scene 就清
+function shd13Rooted(o){let p=o;while(p.parent)p=p.parent;return p===scene;}
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{shd13Frame();}catch(e){shd13Log(e,'frame');}return r;};}
 // 極高的即時反射（cube camera）畫的時候玩家車是藏起來的，玩家車的地面暗影也一起藏（不然反射裡多一塊影子、多一個 draw call）
 {const _rf=hq2ReflFace;hq2ReflFace=function(){const m=car?SHD13.map.get(car):null,v=!!(m&&m.visible);if(v)m.visible=false;try{return _rf.apply(this,arguments);}finally{if(v)m.visible=true;}};}
@@ -22859,20 +22862,23 @@ function s2F24Frame(){const T=F24.trees;if(!T.ims.length)return;const on=S2.elig
 function s2MakeIMs(inst){const R=rng(31300+inst.length),M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),E=new THREE.Euler(),Cc=new THREE.Color();
  const groups=new Map();let hint=0;for(const t of inst){const lc=locate(t.x,t.z,hint);hint=lc.i;const ck=Math.floor(lc.s/300)+':'+t.sp;let a=groups.get(ck);if(!a)groups.set(ck,a=[]);a.push(t);}
  const mat=s2TreeMat();let n=0;
- for(const[ck,a]of groups){const sp=ck.split(':')[1],G=s2TreeGeo(sp),im=new THREE.InstancedMesh(G.hi,mat,a.length),box=new THREE.Box3();let ms=1;
+ for(const[ck,a]of groups){if(a[0].q)a.sort((p,q)=>(p.q[0]+.5)/p.q[1]-(q.q[0]+.5)/q.q[1]);   // 第二輪整合：依「QL.trees 到多少才出現」排序 → 任何 QL.trees 下要畫的都是前面一段
+  const sp=ck.split(':')[1],G=s2TreeGeo(sp),im=new THREE.InstancedMesh(G.hi,mat,a.length),box=new THREE.Box3();let ms=1;
   a.forEach((t,i)=>{const k=t.sc*(.94+R()*.12);E.set((R()-.5)*.06,R()*6.28,(R()-.5)*.06);Q.setFromEuler(E);P.set(t.x,t.y,t.z);S.setScalar(k);M.compose(P,Q,S);im.setMatrixAt(i,M);
    const v=.86+R()*.28,w=(R()-.5)*.12;im.setColorAt(i,Cc.setRGB(v*(1+w),v,v*(1-w*.5)));box.expandByPoint(P);ms=Math.max(ms,k);});
-  const sph=box.getBoundingSphere(new THREE.Sphere());sph.radius+=8*ms;im.frustumCulled=false;im.visible=false;im.count=0;im.castShadow=false;im.customDepthMaterial=s2TreeDepth();im.userData.s2t={hi:G.hi,lo:G.lo,sph,full:a.length,sp};im.userData.g8=true;
+  const sph=box.getBoundingSphere(new THREE.Sphere());sph.radius+=8*ms;im.frustumCulled=false;im.visible=false;im.count=0;im.castShadow=false;im.customDepthMaterial=s2TreeDepth();im.userData.s2t={hi:G.hi,lo:G.lo,sph,full:a.length,sp,q:a[0].q?a.map(t=>t.q):null,qc:-1,qn:a.length};im.userData.g8=true;
   world.add(im);S2.gims.push(im);n+=a.length;}
  return n;}
 const s2Pk=(R,list)=>{let r=R(),acc=0;for(const[k,w]of list){acc+=w;if(r<acc)return k;}return list[list.length-1][0];};
 // 一般駕駛關卡（高速公路、雨天）：原本的 VIS4 樹（同一批 instance 的位置與大小）→ 新樹種；原本的留著（高畫質時從場景拿掉，標準畫質放回去）
-function s2G19Swap(lv){const R=rng(31300+lv.key.length*17),M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();const seen=new Set(),inst=[],old=[];
+function s2G19Swap(lv){const R=rng(31300+lv.key.length*17),M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();const seen=new Map(),inst=[],old=[];
  const CON=[['cedar',.55],['hinoki',.45]],BRD=lv.town?[['street',.6],['camphor',.2],['broad',.2]]:[['broad',.45],['camphor',.25],['hinoki',.15],['cedar',.15]];
  for(const im of treeIMs){const u=im.userData;if(u.f24||u.r2t||!im.parent)continue;const g=u.visHi||im.geometry,pa=g.attributes.position;if(!pa)continue;
   const con=pa===TREE_GEO.attributes.position,crown=typeof BIRCH_CROWN!=='undefined'&&pa===BIRCH_CROWN.attributes.position,trunk=typeof BIRCH_TRUNK!=='undefined'&&pa===BIRCH_TRUNK.attributes.position;if(!con&&!crown&&!trunk)continue;
-  const n=u.full||im.instanceMatrix.count;for(let i=0;i<n;i++){im.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0)continue;M.decompose(P,Q,S);const key=Math.round(P.x*2)+','+Math.round(P.z*2);if(seen.has(key))continue;seen.add(key);
-   if(S.y<.45)continue;inst.push({x:P.x,y:P.y-.1,z:P.z,sc:clamp(S.y,.6,1.5),sp:s2Pk(R,con?CON:BRD)});}old.push(im);}
+  const n=u.full||im.instanceMatrix.count;for(let i=0;i<n;i++){im.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0)continue;M.decompose(P,Q,S);const key=Math.round(P.x*2)+','+Math.round(P.z*2),q=[i,n];const was=seen.get(key);if(was){if((i+.5)/n<(was.q[0]+.5)/was.q[1])was.q=q;continue;}
+   /* 第二輪整合修正：原本的 IM 依 QL.trees 只畫前 round(full×QL.trees) 棵（N5 碰撞也掃這一批）；新樹要畫同一批 → 記下原本的序號 q=[i,full]，s2MakeIMs 依門檻排序、s2TreeFrame 算同一批。
+      原本 S.y<.45 的小樹略過不換 → 高畫質時看不到但撞得到；改成也換（大小照原本，最小 .3） */
+   const t={x:P.x,y:P.y-.1,z:P.z,sc:clamp(S.y,.3,1.5),sp:s2Pk(R,con?CON:BRD),q};seen.set(key,t);inst.push(t);}old.push(im);}
  if(!inst.length)return 0;S2.swOld.push(...old);return s2MakeIMs(inst);}
 // 路線關卡另外種的樹（v19：沖繩的椰子、九州山路的楓／闊葉樹）：換成新樹；原本的 instance 在高畫質時縮成 0（保留一份原本的矩陣，標準畫質還原）
 function s2V19Swap(lv){const oki=lv.key==='okinawa'||lv._reg23==='okinawa',aut=v21sSeason(lv)===2,R=rng(31900+lv.key.length*13),M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();
@@ -22895,7 +22901,10 @@ function s2TreeFrame(){if(!S2.gims.length)return;const on=S2.elig&&hqLevel()>=1&
  const c=camera.position,lim=QL.lvl>=2?70:(S2.lvl>=2?115:90),far=QL.lvl>=3?260:QL.lvl>=2?340:460,qt=(typeof QL!=='undefined'&&QL.trees)||1;
  camera.updateMatrixWorld();_s2IV.copy(camera.matrixWorld).invert();_s2PM.multiplyMatrices(camera.projectionMatrix,_s2IV);_s2Fr.setFromProjectionMatrix(_s2PM);
  for(const im of S2.gims){const u=im.userData.s2t,bs=u.sph,d=Math.hypot(bs.center.x-c.x,bs.center.z-c.z)-bs.radius;im.visible=d<far&&_s2Fr.intersectsSphere(bs);if(!im.visible)continue;
-  const want=d+bs.radius*.4>lim?u.lo:u.hi;if(im.geometry!==want)im.geometry=want;const n=Math.round(u.full*qt);if(im.count!==n)im.count=n;}}
+  const want=d+bs.radius*.4>lim?u.lo:u.hi;if(im.geometry!==want)im.geometry=want;const n=s2TreeN(u,qt);if(im.count!==n)im.count=n;}}
+// 第二輪整合修正：原本新樹一律畫前 round(full×QL.trees) 棵，跟原本 IM 畫的（也是 N5 碰撞掃的）不是同一批 → 可能看得到撞不到、撞得到看不到。
+//   改成：每棵樹在原本 IM 的序號 i（共 full 棵）滿足 i < round(full×QL.trees) 才畫，跟原本完全同一批；v19 換來的（原本不減量）全畫
+function s2TreeN(u,qt){if(!u.q)return u.full;if(u.qc===qt)return u.qn;let n=0;while(n<u.q.length&&u.q[n][0]<Math.round(u.q[n][1]*qt))n++;u.qc=qt;u.qn=n;return n;}
 // 路線的市區方塊樓（visCityBuildings；富士等沒有 R2 改建的關卡）→ 公寓／商店（同位置、同大小）
 function s2Frame2(s,d,y0){const p=posAt(s,d),side=d>=0?1:-1,lx=Math.cos(p.h),lz=-Math.sin(p.h),Zx=-side*lx,Zz=-side*lz,Xx=Zz,Xz=-Zx;return{T:a=>[p.x+a[0]*Xx+a[2]*Zx,y0+a[1],p.z+a[0]*Xz+a[2]*Zz],x:p.x,z:p.z,s2s:s,s2d:d};}
 {const _cb=visCityBuildings;visCityBuildings=function(lv){if(!S2.on||!S2.ch||!world||(typeof v25Want==='function'&&v25Want(S2.lv)))return _cb.apply(this,arguments);   // V25／R2 有的關卡（沖繩、九州）由 R2 改建，不重複
@@ -22912,7 +22921,8 @@ function s2Blob(C,x,y,z,rx,ry,rz,col){const B=s2Chunk(C.s2s),R=s2Rng({x:C.x+x*7.
 {const _b=f24Blob;f24Blob=function(C,B,x,y,z,rx,ry,rz,col,sd){if(!s2Use(C))return _b.apply(this,arguments);s2Blob(C,x,y,z,rx,ry,rz,col);};}
 {const _b=hqBlob;hqBlob=function(C,B,x,y,z,rx,ry,rz,col,sd){if(!s2Use(C))return _b.apply(this,arguments);s2Blob(C,x,y,z,rx,ry,rz,col);};}
 /* ---------- 建網格、每幀 ---------- */
-function s2Clear(){for(const m of S2.meshes){if(m.parent)m.parent.remove(m);m.geometry.dispose();}S2.meshes.length=0;for(const im of S2.gims){if(im.parent)im.parent.remove(im);im.dispose();}S2.gims.length=0;S2.swOld.length=0;S2.swV19.length=0;S2.swOn=null;S2.grp=null;S2.ch=null;S2.stats=null;S2.lastS=-1e9;}
+function s2Clear(){if(S2.swOn&&S2.world&&S2.world===world)try{s2SwapApply(false);}catch(e){}   // 第二輪整合修正：被換掉的原本 VIS4 樹 IM 先放回舊 world，換關時跟著舊 world 一起釋放（原本留在場景外，GPU 緩衝不放）
+ for(const m of S2.meshes){if(m.parent)m.parent.remove(m);m.geometry.dispose();}S2.meshes.length=0;for(const im of S2.gims){if(im.parent)im.parent.remove(im);im.dispose();}S2.gims.length=0;S2.swOld.length=0;S2.swV19.length=0;S2.swOn=null;S2.grp=null;S2.ch=null;S2.stats=null;S2.lastS=-1e9;}
 function s2Begin(lv){s2Clear();S2.lv=lv;S2.elig=!!(lv&&typeof v21sOn==='function'&&v21sOn(lv)&&!lv.quiz&&!lv.pad);S2.on=s2Want(lv);S2.lvl=S2.on?hqLevel():0;S2.cnt={};S2.t0=performance.now();
  S2.walk=S2.on&&!!(lv.key==='fuji'||lv.key==='okinawa'||lv.key==='rain'||lv.key==='kyushu');if(S2.on){S2.ch=new Map();s2Tex();}}
 function s2End(lv){return s2NR(()=>s2End0(lv));}
@@ -22933,8 +22943,28 @@ queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{
 // N5 換關掃描：房子區塊不掃（同原本 V21 的房子：不登記碰撞）；F24 路線樹用原本的幾何掃（碰撞與原本完全一樣）
 {const _sb=n5StatBuild;n5StatBuild=function(){const g=S2.grp,v=g&&g.visible,sw=[],so=S2.swOn;if(g)g.visible=false;
   try{for(const im of F24.trees.ims){const u=im.userData;if(!u.s2sp||!u.f24)continue;sw.push([im,im.geometry]);im.geometry=u.f24.hi;}if(so)s2SwapApply(false);}catch(e){}
-  try{return _sb.apply(this,arguments);}finally{if(g)g.visible=v;for(const[im,geo]of sw)im.geometry=geo;if(so)s2SwapApply(true);}};}
-try{Object.assign(window.__dojo||{},{S2,s2TreeGeo});}catch(e){}
+  try{return _sb.apply(this,arguments);}finally{if(g)g.visible=v;for(const[im,geo]of sw)im.geometry=geo;if(so){s2SwapApply(true);N5.statKids=world?world.children.length:-1;}}};}   // 第二輪整合修正：掃描時暫時放回的舊樹又拿掉 → world.children 數量變了，原本會被當成「晚建的街景」再掃 2 次（第 3、5 秒小頓）
+/* ---------- 第二輪整合修正：院子的東西（圍牆／生垣／板塀、盆栽、腳踏車）車開得到的就不畫 ----------
+   這些都是純視覺（不登記碰撞），原本最近離路中心 6.9 m；沒有護欄、雪牆的地方（路口前後、gameWall 開放的路段）車開得到 → 看得到撞不到。
+   做法：照原本產生（亂數照樣消耗，後面的配置不變），但先寫到暫存緩衝；建完整關（wallAt 用到的 gameWall 都設好了）再逐點檢查，
+   每一點都「車開不到」（跟 N5 碰撞掃描同一個判斷：|d|>OPEN_D+3、或有牆擋）才併進區塊，否則整件不畫。不新增任何碰撞。 */
+S2.yardPend=[];
+function s2Reach(s,d){if(s<-3||s>totalLen+3||Math.abs(d)>OPEN_D+3)return false;let w=wallAt(s,d);if(w&&WA.kind==='snow'&&WA.p<0.45)w=false;return !w;}
+for(const k of['s2Fence','s2Pot','s2Bike']){const f={s2Fence,s2Pot,s2Bike}[k];
+ const w=function(B){if(!S2.on||!S2.ch||S2.dry)return f.apply(this,arguments);const tmp=s2B(),a=[...arguments];a[0]=tmp;const r=f.apply(this,a);if(tmp.P.length)S2.yardPend.push({B,tmp});return r;};
+ if(k==='s2Fence')s2Fence=w;else if(k==='s2Pot')s2Pot=w;else s2Bike=w;}
+function s2YardFlush(){const P=S2.yardPend;S2.yardPend=[];if(S2.dbg)S2.dbgYard=[];if(!P.length||!S2.ch||!pts||pts.length<2)return;const kOf=new Map();for(const c of S2.ch.values())kOf.set(c.B,c.k);let keep=0,drop=0;
+ for(const y of P){const k=kOf.get(y.B);if(k==null)continue;let hint=clamp(Math.round(k*S2.CH+S2.CH/2),0,pts.length-1),ok=true;const A=y.tmp.P;
+  {let bd=1e18;const lo=Math.max(0,k*S2.CH-60),hi=Math.min(pts.length-1,(k+1)*S2.CH+60);for(let j=lo;j<=hi;j++){const q=pts[j],dd=(q.x-A[0])**2+(q.z-A[2])**2;if(dd<bd){bd=dd;hint=j;}}}   // 起點：區塊範圍內最近的路點（hill-climb 才不會卡在彎道的局部最小）
+  for(let i=0;i<A.length&&ok;i+=3){const l=locate(A[i],A[i+2],hint);hint=l.i;if(s2Reach(l.s,l.d))ok=false;}
+  if(!ok){drop++;continue;}keep++;const B=y.B,T=y.tmp;for(const v of T.P)B.P.push(v);for(const v of T.N)B.N.push(v);for(const v of T.C)B.C.push(v);for(const v of T.U)B.U.push(v);if(S2.dbg)(S2.dbgYard||(S2.dbgYard=[])).push(T.P);}   // S2.dbg：測試用，留下併進去的院子頂點
+ S2.cnt.yardKeep=keep;S2.cnt.yardDrop=drop;}
+{const _e=s2End0;s2End0=function(lv){try{if(S2.on&&S2.ch)s2YardFlush();}catch(e){__elog(e,'1.3 street2 yard');}S2.yardPend=[];return _e.apply(this,arguments);};}
+{const _c=s2Clear;s2Clear=function(){S2.yardPend=[];return _c.apply(this,arguments);};}
+// 第二輪整合修正：直接 disposeWorld（不經 buildWorld）時也先把換掉的原本樹 IM 放回去，跟 world 一起釋放 GPU 緩衝
+{const _dw=disposeWorld;disposeWorld=function(){try{if(S2.swOn&&S2.world&&S2.world===world)s2SwapApply(false);}catch(e){}return _dw.apply(this,arguments);};}
+
+try{Object.assign(window.__dojo||{},{S2,s2TreeGeo,s2Reach});}catch(e){}
 /* ===== [1.3-STREET2] end ===== */
 /* ===== [1.3-QTIP] 畫質與流暢度：告訴玩家可以調、在哪裡調（使用者選「依建議」＝方案 A＋B） =====
    使用者回饋：「UIUX 要找個地方跟大家說可以調整畫質與流暢度」。設計稿與對照圖：tools/qtip/（shots.js、compose.py）。
@@ -22959,8 +22989,10 @@ const QTIP_DESC={fast:'少一點街景、雲和車子細節，畫面比較順',b
 const QTIP_TIPS=[['畫面卡卡、不順','選「流暢優先」'],['手機發燙、電量少','打開下面的「省電模式」'],['手機比較新、想看漂亮街景','選「畫面優先」'],['不確定','選「平衡」，App 會自己調']];
 const QTIP_QLN=['最高','高','中','低','最低'];   // QL 0～4（跟進階的「高／中／低」同一套說法）
 const QTIP_MAX=2;   // 提示條總共最多出現幾次
-function qtipStore(){try{return JSON.parse(localStorage.getItem('snowdojo.qtip')||'{}')||{};}catch(e){return {};}}
-function qtipSave(o){try{localStorage.setItem('snowdojo.qtip',JSON.stringify(Object.assign(qtipStore(),o)));}catch(e){}}
+// 第二輪整合修正：localStorage 不能用（私密模式等）時原本每次都讀到 {} → 提示沒有上限；改成記憶體裡也存一份（這次開 App 期間有效）
+const QTIP_MEM={};
+function qtipStore(){let o={};try{o=JSON.parse(localStorage.getItem('snowdojo.qtip')||'{}')||{};}catch(e){}return Object.assign({},QTIP_MEM,o);}
+function qtipSave(o){Object.assign(QTIP_MEM,o);try{localStorage.setItem('snowdojo.qtip',JSON.stringify(Object.assign(qtipStore(),o)));}catch(e){}}
 function qtipCanHint(){const S=qtipStore();return !S.go&&(S.n||0)<QTIP_MAX;}
 function qtipBestHq(){let c=1;try{const C=HQL.ceil||hqCeil();c=C.c;}catch(e){}return c>=2?'ultra':'on';}
 // 目前的設定屬於哪個預設（只讀，不改任何值）
@@ -22968,10 +23000,12 @@ function qtipCur(){const h=settings.hq,q=settings.quality||'auto',f=settings.fps
  if(h==='off')return 'fast';if(h==='auto'||h==null)return 'bal';if(h===qtipBestHq())return 'best';return 'custom';}
 function qtipSet(k){if(!QTIP_PRE.some(x=>x[0]===k))return;const hq=k==='fast'?'off':k==='best'?qtipBestHq():'auto';
  settings.quality='auto';try{QL.cool=0;}catch(e){}settings.fpsCap='auto';try{PERF.cap=false;}catch(e){}
- hqSetLevel(hq);try{persist();}catch(e){}if(k!=='bal')qtipSave({go:1});qtipSyncAll();}
+ hqSetLevel(hq);try{persist();}catch(e){}qtipSave({go:1});qtipSyncAll();}   // 第二輪整合修正：選「平衡」也算自己選過（原本只有流暢／畫面優先記 go）
 // 開車時量平均幀率（只量，不做任何調整）；離開開車（暫停、結算、回選單）時記下這一趟的平均
+// 第二輪整合修正：原本數 rAF 次數，ProMotion（120 Hz）上 perf2Skip 跳過的幀也算進去 → 顯示 120 但其實最多畫 60；改數主畫面真的畫出來的張數（QTIP.rn，renderer.render 主場景＋主鏡頭＋畫到螢幕）
 function qtipFps(now){const on=state==='run'&&!document.hidden;if(!on){if(QTIP.run&&QTIP.acc>3000){QTIP.fps=Math.round(1000*QTIP.n/QTIP.acc);try{qtipStateEl($('qtState'));}catch(e){}}QTIP.run=false;return;}
- if(!QTIP.run){QTIP.run=true;QTIP.last=now;QTIP.acc=QTIP.n=0;return;}const dt=now-QTIP.last;QTIP.last=now;if(dt>0&&dt<500){QTIP.acc+=dt;QTIP.n++;}}
+ if(!QTIP.run){QTIP.run=true;QTIP.last=now;QTIP.acc=QTIP.n=0;QTIP.rn=0;return;}const dt=now-QTIP.last,rn=QTIP.rn||0;QTIP.last=now;QTIP.rn=0;if(dt>0&&dt<500){QTIP.acc+=dt;QTIP.n+=rn;}}
+{const _rr=renderer.render;renderer.render=function(sc,cm){if(sc===scene&&cm===camera&&!this.getRenderTarget())QTIP.rn=(QTIP.rn||0)+1;return _rr.apply(this,arguments);};}
 function qtipTxt(el,s){if(!el)return;const v=i18nT(s);if(el._qt!==v){el._qt=v;el.textContent=v;}}
 // 現在的狀態（白話）：每列［名稱, 值］
 function qtipState(){const R=[];let hq='—';try{hq=settings.hq==='auto'?i18nT('自動 → {v}',{v:i18nT(HQ_LVN[HQL.eff])}):i18nT(HQ_LVN[{off:0,on:1,ultra:2}[settings.hq]]);}catch(e){}
@@ -23050,7 +23084,10 @@ function qtipFirstCheck(){if(!QTIP.done||QTIP.firstT)return;const m=$('menu'),p=
 function qtipDrop(force){if(!force){if(QTIP.dropN||state!=='run'||tut||!qtipCanHint())return false;const S=qtipStore();qtipSave({n:(S.n||0)+1});}
  QTIP.dropN++;qtipBar('drop');return true;}
 /* ---------- 安裝 ---------- */
-{const _f=frame;frame=function(now){try{qtipFps(now);}catch(e){}return _f.apply(this,arguments);};}
+{const _f=frame;frame=function(now){try{qtipFps(now);qtipDriveGone();}catch(e){}return _f.apply(this,arguments);};}
+// 第二輪整合修正：開車中的提示條原本只在 startRun 和 9 秒到時收，暫停／結算／回選單時會留著蓋在暫停頁按鈕上（z-index 55 高過全畫面頁）。
+//   pause／openMenu 等在選單接線時就綁了當下的參照（包它們不一定跑得到），所以改在每幀檢查：不在開車、或任何全畫面頁（.overlay）打開了就收
+function qtipDriveGone(){const b=QTIP.bar;if(!b||!b.classList.contains('qt-drive'))return;let ov=false;for(const o of document.querySelectorAll('#app > .overlay'))if(!o.hidden&&o.getClientRects().length){ov=true;break;}if(state!=='run'||ov)qtipBarHide();}
 {const _e=gameSettingsEl;gameSettingsEl=function(){const had=!!$('gmSettings'),el=_e.apply(this,arguments);if(!had)try{qtipSection(el);}catch(e){__elog(e,'qtip sec');}return el;};}
 {const _a=gameSettingsAdopt;gameSettingsAdopt=function(){const r=_a.apply(this,arguments);try{qtipAdopt();qtipSyncAll();}catch(e){__elog(e,'qtip adopt');}return r;};}   // 開設定頁時原本的 gameSettingsOpen 會叫這個（__dojo 裡的 gameSettingsOpen 是舊參照，包它不一定會跑到）
 {const _o=gameSettingsOpen;gameSettingsOpen=function(){const r=_o.apply(this,arguments);try{qtipAdopt();qtipSyncAll();}catch(e){__elog(e,'qtip open');}return r;};}
@@ -23103,6 +23140,20 @@ Object.assign(I18N_EN,{'流暢優先':'Smooth first','平衡（建議）':'Balan
  '畫面卡卡、手機發燙？':'Choppy, or phone getting hot?','可到「設定 → 畫質與流暢度」調整':'Adjust in Settings → Graphics & smoothness','去調整':'Adjust','知道了':'Got it'});
 try{Object.assign(window.__dojo||{},{QTIP,qtipSet,qtipCur,qtipBestHq,qtipStore,qtipFirst,qtipDrop,qtipBarHide,qtipState,qtipSyncAll,hqToast:m=>hqToast(m)});}catch(e){}
 /* ===== [1.3-QTIP] end ===== */
+/* ===== [1.3-MERGE2] 第二輪整合（SMOKE／SHADOW／MAPFIX／STREET2／QTIP 合併後的銜接）=====
+   舊的低階手機省電提示（v11：開車 8 秒後「⋯」變黃點＋r3 教練一句「畫面卡卡的？點黃色的「⋯」…」）和 [1.3-QTIP] 開車中的提示條，
+   同一次開車只出現其中一個，提示條優先：
+     ・這一趟已經出過提示條 → 舊提示不排、排了的計時取消（不記成「看過」，之後別趟還能出）。
+     ・舊提示先出了、後來提示條出現 → 拿掉黃點；教練那句還在畫面上就收掉。 */
+const M13B={drop:false};   // 這一趟開車是否出過 QTIP 開車提示條（startRun 時歸零）
+function m13bLpOff(){try{if(gameLpHintT){clearTimeout(gameLpHintT);gameLpHintT=0;}}catch(e){}
+ const m=$('m9moreBtn');if(m&&m.classList.contains('gm-lpbadge')){m.classList.remove('gm-lpbadge');m.removeAttribute('aria-label');
+  if(!coachEl.hidden&&/⋯|省電|[Pp]ower sav/.test(coachText||'')){coachUntil=0;coachEl.hidden=true;}}}
+{const _ss=startRun;startRun=function(){M13B.drop=false;return _ss.apply(this,arguments);};}
+{const _lh=gameLowpowerHint;gameLowpowerHint=function(){if(M13B.drop)return;return _lh.apply(this,arguments);};}
+{const _qb=qtipBar;qtipBar=function(kind){const b=_qb.apply(this,arguments);if(b&&kind==='drop'){M13B.drop=true;m13bLpOff();}return b;};}
+try{Object.assign(window.__dojo||{},{M13B});}catch(e){}
+/* ===== [1.3-MERGE2] end ===== */
 
 
 })();

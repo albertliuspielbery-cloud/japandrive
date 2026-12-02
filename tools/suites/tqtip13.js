@@ -9,9 +9,9 @@ const INIT0="try{for(const k of['lpTip','lpHint','tabhint','rotHint','tut'])loca
 let pass=0,fail=0;const ok=(name,c,info)=>{if(c)pass++;else fail++;console.log((c?'PASS ':'FAIL ')+name+(info!==undefined?'  '+JSON.stringify(info):''));};
 (async()=>{const br=await chromium.launch({executablePath:env.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
  // seed：第一次載入時寫進 localStorage 的內容（重新整理不再覆寫）
- const open=async(vw,vh,seed)=>{const ctx=await br.newContext({viewport:{width:vw,height:vh},isMobile:true,hasTouch:true});const pm=await ctx.newPage();pm.on('pageerror',e=>errs.push(vw+':'+e.message));
+ const open=async(vw,vh,seed,extra)=>{const ctx=await br.newContext({viewport:{width:vw,height:vh},isMobile:true,hasTouch:true});const pm=await ctx.newPage();pm.on('pageerror',e=>errs.push(vw+':'+e.message));
   const S=JSON.stringify(seed||{'snowdojo.settings':JSON.stringify(Object.assign({},BASE,{holdPref:vw>vh?'landscape':'portrait'}))});
-  await pm.addInitScript(STUB);await pm.addInitScript(`if(!sessionStorage.getItem('__seed')){sessionStorage.setItem('__seed','1');try{const S=${S};for(const k in S)localStorage.setItem(k,S[k]);}catch(e){}}`+INIT0);
+  await pm.addInitScript(STUB);await pm.addInitScript(`if(!sessionStorage.getItem('__seed')){sessionStorage.setItem('__seed','1');try{const S=${S};for(const k in S)localStorage.setItem(k,S[k]);}catch(e){}}`+INIT0+(extra||''));
   await pm.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(env.three,'utf8'),contentType:'application/javascript'}));await pm.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
   await pm.goto('file://'+env.WORK+'/'+TF,{timeout:240000,waitUntil:'domcontentloaded'});await pm.waitForFunction(()=>window.__dojo&&window.__dojo.qtipCur&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pm.waitForTimeout(1200);
   await pm.evaluate(()=>{window.__dojo.QL.sample=()=>{};});return[ctx,pm];};
@@ -127,7 +127,19 @@ let pass=0,fail=0;const ok=(name,c,info)=>{if(c)pass++;else fail++;console.log((
   // 自己選過預設也不再提示
   {const[ctx,pm]=await open(393,852);const r=await pm.evaluate(()=>{const D=window.__dojo;D.qtipSet('best');D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key==='karuizawa'));let t=0;while(D.state()!=='run'&&t<10){D.runFrame(1/60,D.coachPolicy());t+=1/60;}
     D.hqToast('已自動降低畫質');const o={bar:!!document.querySelector('.qt-bar.qt-drive'),store:D.qtipStore()};D.qtipSet('bal');return o;});
-   ok('H11 自己選過預設就不再提示',!r.bar&&r.store.go===1,r);await ctx.close();}}
+   ok('H11 自己選過預設就不再提示',!r.bar&&r.store.go===1,r);await ctx.close();}
+  // [1.3-MERGE2] 舊的低階手機省電提示（「⋯」黃點＋教練一句）和開車中提示條，同一次開車只出一個（提示條優先）
+  {const LOW="try{for(const k of['lpTip','lpHint'])localStorage.removeItem('snowdojo.'+k);Object.defineProperty(navigator,'hardwareConcurrency',{get:()=>4});}catch(e){}";
+   const[ctx,pm]=await open(393,852,null,LOW);
+   const r=await pm.evaluate(async()=>{const D=window.__dojo,w=t=>new Promise(r=>setTimeout(r,t)),m=()=>document.getElementById('m9moreBtn'),badge=()=>!!(m()&&m().classList.contains('gm-lpbadge'));
+    const go=()=>{D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key==='karuizawa'));let t=0;while(D.state()!=='run'&&t<10){D.runFrame(1/60,D.coachPolicy());t+=1/60;}};const o={};
+    // ① 先出提示條 → 這一趟不出黃點，也不記成看過
+    go();D.qtipDrop(true);await w(9000);o.a={badge:badge(),lpHint:localStorage.getItem('snowdojo.lpHint'),drop:D.M13B.drop};D.qtipBarHide();
+    // ② 下一趟：舊提示照常出現；之後提示條出現 → 黃點拿掉、教練那句收掉
+    go();o.b0=D.M13B.drop;await w(9000);o.b1=badge();await w(300);const ce=document.getElementById('coach');o.coach1=ce.hidden?'':ce.textContent;
+    D.qtipDrop(true);await w(100);o.b2={badge:badge(),coachHidden:ce.hidden||!/⋯|省電|ower sav/.test(ce.textContent),bar:!!document.querySelector('.qt-bar.qt-drive')};D.qtipBarHide();return o;});
+   ok('H12 提示條先出 → 同一趟不出舊的「⋯」黃點（也不記成看過）',!r.a.badge&&r.a.lpHint!=='1'&&r.a.drop,r.a);
+   ok('H13 下一趟舊提示照常；提示條後出 → 黃點拿掉、教練那句收掉',!r.b0&&r.b1&&r.b2.badge===false&&r.b2.coachHidden&&r.b2.bar,r);await ctx.close();}}
  // ---------- 開車中提示條不蓋駕駛資訊 ----------
  if(ONLY.includes('pos')){for(const[vw,vh]of[[393,852],[852,393],[375,667],[667,375]]){const[ctx,pm]=await open(vw,vh);
    const r=await pm.evaluate(async()=>{const D=window.__dojo;D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key==='karuizawa'));let t=0;while(D.state()!=='run'&&t<10){D.runFrame(1/60,D.coachPolicy());t+=1/60;}for(let i=0;i<300;i++)D.runFrame(1/60,D.coachPolicy());
