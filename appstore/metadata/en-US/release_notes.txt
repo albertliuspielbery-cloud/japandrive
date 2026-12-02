@@ -13,7 +13,7 @@ MORE REALISTIC CRASH DAMAGE
 - Broken lights stop shining
 
 MORE REALISTIC SOUND
-- Road, tire, and wind noise change with speed and surface
+- Road, tire, and wind noise change with speed and surface, and are quieter on long drives
 - Hybrids are quieter, and gas engines are less harsh
 - Blind-spot and speed warnings are easier to hear
 
@@ -22,6 +22,10 @@ STREET DETAILS (High or Ultra)
 - At night the ground glows in front of vending machines and convenience stores
 
 SMOOTHER, MORE COMFORTABLE DRIVING
+- After hitting a snow wall or the roadside, reverse or steer away to drive out
+- No more stutter at the moment of a crash
+- Right-angle junctions in Okinawa and the city now have Japanese direction signs, warning signs, and road markings, so turns are easier to spot, plus streets beyond them (High or Ultra)
+- Your car stops against the guardrail you can see, not short of it
 - Shadows no longer shimmer while you drive
 - Less smoke after a crash, and it clears faster so you can see the road
 - More realistic trees and houses on levels without snow (High or Ultra)
