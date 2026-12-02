@@ -41,7 +41,7 @@ function install(){const E=window.__ev,D=window.__dojo;if(window.__H)return;
  for(const[n,c]of[['impactFx','imp'],['v21dDent','dmg'],['dmgNpcHit','dmg'],['dmgPLamps','dmg'],['dmgPFlush','dmg'],['dmgFindNpc','dmg'],
   ['v21dDent','d_v21'],['dmgNpcHit','d_npc'],['dmgPLamps','d_plamp'],['dmgPFlush','d_flush'],['dmgFindNpc','d_find'],['dmgNpcParts','d_nparts'],['dmgDentGeo','d_dentgeo'],
   ['dmgDecalBuild','d_decal'],['v21dParts','d_v21parts'],['dmgLampBreak','d_lbreak'],['dmgShards','d_shards'],['dmgTrPush','d_trpush'],['dmgContact','d_contact'],['dmgRail','d_rail'],['dmgTick','d_tick'],['n5Frame','n5frame'],
-  ['f24RailHit','railhit'],['physStep','physStep'],['runTick','runTick'],['guideRecord','guideRec'],['gameRecEv','recEv'],['crStuckTick','crStuck'],['g19Crash','npcCrash'],['gameNpcCrash','npcCrash'],['n5WallTick','n5wall'],['updateFlyers','flyers'],['g23Tick','g23'],['gameCourseTick','course'],
+  ['f24RailHit','railhit'],['i18nDom','i18nDom'],['i18nText','i18nTxt'],['i18nEl','i18nEl'],['physStep','physStep'],['runTick','runTick'],['guideRecord','guideRec'],['gameRecEv','recEv'],['crStuckTick','crStuck'],['g19Crash','npcCrash'],['gameNpcCrash','npcCrash'],['n5WallTick','n5wall'],['updateFlyers','flyers'],['g23Tick','g23'],['gameCourseTick','course'],
   ['n5Fx','n5'],['n5Spark','n5part'],['v21dDebris','n5part'],['n5Airbag','n5part'],['smkTick','smoke'],['sprayBurst','spray'],
   ['thud','snd'],['n5Snd','snd'],['s13Duck','snd'],['updateAudio','sndUpd'],['n5Haptic','hap'],['gameHaptic','hap'],
   ['n5Flash','dom'],['coach','dom'],['pendFail','dom'],['fail','fail'],['crStuck','dom'],['updateHud','hud'],
@@ -53,10 +53,10 @@ function install(){const E=window.__ev,D=window.__dojo;if(window.__H)return;
   const st=window.setTimeout.bind(window);window.setTimeout=(cb,ms,...a)=>st(typeof cb==='function'?(...b)=>{const q=now();try{cb(...b);}finally{H.addT=(H.addT||0)+(now()-q);}}:cb,ms,...a);}
  // 包 frame：先物理（和非 manual 時一樣），再原本的 frame
  E(`frame=(function(F){return function(t){const H=window.__H;if(!H.on)return F(t);H.fr=true;
-   const pc=H.cur;if(pc){pc.timers=H.addT||0;H.addT=0;H.rec.push(pc);}
+   const pc=H.cur;if(pc){pc.timers=H.addT||0;H.addT=0;pc.totM=pc.tot+(pc.micro||0);H.rec.push(pc);}
    const a=performance.now();const c=H.cur={i:H.rec.length,imp0:impactCount,st:state,t0:a};
    if(state==='run'&&H.drive){if(H.pre)H.pre();const b=performance.now();window.__dojo.runFrame(1/60,H.inp());c.phys=performance.now()-b;if(state==='run'){const h=performance.now();updateHud(t);c.hud=(c.hud||0)+performance.now()-h;}}
-   c.imp1=impactCount;const b2=performance.now();try{return F(t);}finally{const e=performance.now();c.vis_frame=e-b2;c.tot=e-a;c.t1=e;c.prog=renderer.info.programs.length;}};})(frame)`);
+   c.imp1=impactCount;const b2=performance.now();try{return F(t);}finally{const e=performance.now();c.vis_frame=e-b2;c.tot=e-a;c.t1=e;queueMicrotask(()=>{c.micro=performance.now()-e;});c.prog=renderer.info.programs.length;}};})(frame)`);
 }
 
 function scenario(name,first){/* 頁內執行：回傳 {frames, crashIdx, info} */

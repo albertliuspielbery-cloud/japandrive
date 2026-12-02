@@ -23186,7 +23186,10 @@ try{Object.assign(window.__dojo||{},{M13B});}catch(e){}
         簡報頁 visPrewarm／開始關卡 dmgWarm 那次 renderer.compile 一起編好；刮痕貼圖先傳到 GPU。之後撞擊不再編譯 shader。
      ④ 玩家車幾何的複本（第一次撞擊才複製整台車）改在開始關卡時先複製好備用；共用幾何的外框、燈的位置也先算好。
      ⑤ 撞擊程式平常不跑、第一次執行很慢：預先編譯時用自己的小幾何把凹痕／貼花迴圈各跑幾十次（不碰遊戲狀態）。
-   沒改：聲音（n5Snd 每次撞擊建十幾個一次性節點，約 1–4 ms）、被撞的車的幾何複本（每台約 1–2 ms）、物理。 */
+     ⑥ 撞擊音效 n5Snd 的音訊節點（重撞 46 個）改成平常先建好「全新、沒連線」的節點，撞擊時拿來用；呼叫順序、參數、排程和原本完全相同
+        （thitch13 比對全部 Web Audio 呼叫紀錄，只有雜訊的音效再比對離線錄音每個取樣點）。重撞 n5Snd 中位數 0.9 → 0.3 ms。
+   沒改：英文模式的 i18n 翻譯（量過撞擊幀加後 10 幀只花 0.2–0.9 ms，都在同一幀內做完、不會閃中文）、被撞的車的幾何複本（每台約 1–2 ms）、
+        擋風玻璃裂痕貼圖、物理。 */
 const HITCH={warmN:0,fast:0,slow:0,off:false};   /* off：測試用，走原本的函式比對結果 */
 const _hitchC=new THREE.Color(1,1,1);
 // 預先建好撞擊才會用到的粒子／碎片物件（看不見）；之後的 renderer.compile 會一起編譯
@@ -23318,7 +23321,24 @@ function hitchPrep(){const t0=performance.now();try{hitchJitWarm();hitchTexWarm(
 // 掛在預先編譯上（簡報頁 visPrewarm 每個 world 一次；開始關卡 dmgWarm 每次）：先建好物件再讓原本的 compile 一起編
 {const _p=visPrewarm;visPrewarm=function(){const w=VIS2.warmFor;hitchWarmObjs();const r=_p.apply(this,arguments);if(w!==VIS2.warmFor)hitchPrep();return r;};}
 {const _w=dmgWarm;dmgWarm=function(){hitchWarmObjs();const r=_w.apply(this,arguments);hitchPrep();return r;};}
-try{Object.assign(window.__dojo||{},{HITCH,hitchWarmObjs,hitchPrep});}catch(e){}
+/* ---- 撞擊音效的音訊節點：n5Snd 重撞一次建 14 組「雜訊源＋濾波器＋音量」和 2 組「振盪器＋音量」（46 個節點）。
+   改成平常（不在撞擊那一幀）先建好「全新、沒用過、沒連線」的節點放著，撞擊時拿來用；設定、連線、排程和原本一模一樣
+   （沒連線的節點不處理聲音、狀態是零、參數是預設值，和當下才建的一樣），用過就丟（一次性，和原本一樣播完 disconnect）。
+   節點數上限：雜訊源／濾波器 16、音量 20、振盪器 4；之後每幀最多補 6 個，撞擊後 0.3 秒內不補。換了 AudioContext 就全部不用。 ---- */
+const HSND={ctx:null,src:[],fl:[],g:[],osc:[],last:-1e9,take:0,miss:0,made:0};
+const HSND_N={src:16,fl:16,g:20,osc:4},HSND_MK={src:'createBufferSource',fl:'createBiquadFilter',g:'createGain',osc:'createOscillator'};
+function hsndGet(ctx,k){HSND.last=performance.now();if(HSND.ctx===ctx&&HSND[k].length){HSND.take++;return HSND[k].pop();}HSND.miss++;return ctx[HSND_MK[k]]();}
+function hsndFill(max){const ctx=typeof audio!=='undefined'&&audio.ctx;if(!ctx||HITCH.off)return;if(HSND.ctx!==ctx){HSND.ctx=ctx;for(const k in HSND_N)HSND[k].length=0;}
+ if(ctx.state==='closed')return;let n=0;for(const k in HSND_N)while(HSND[k].length<HSND_N[k]&&n<max){HSND[k].push(ctx[HSND_MK[k]]());n++;HSND.made++;}return n;}
+function hsndTick(){if(performance.now()-HSND.last<300)return;try{hsndFill(6);}catch(e){__elog(e,'hitch snd fill');}}
+// 和 [1.2-N5] n5Noise／n5Tone 相同，只有節點從備好的拿
+{const _n=n5Noise;n5Noise=function(bus,t0,type,f,q,peak,att,dec){if(HITCH.off)return _n.apply(this,arguments);const ctx=audio.ctx,s=hsndGet(ctx,'src');s.buffer=audio.buf;const fl=hsndGet(ctx,'fl');fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const g=hsndGet(ctx,'g');
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(Math.max(0.0002,peak),t0+att);g.gain.exponentialRampToValueAtTime(0.0001,t0+att+dec);
+  s.connect(fl).connect(g).connect(bus);s.start(t0,Math.random()*1.2,att+dec+0.05);s.onended=()=>{try{s.disconnect();fl.disconnect();g.disconnect();}catch(e){}};};}
+{const _t=n5Tone;n5Tone=function(bus,t0,type,f0,f1,peak,dec){if(HITCH.off)return _t.apply(this,arguments);const ctx=audio.ctx,o=hsndGet(ctx,'osc'),g=hsndGet(ctx,'g');o.type=type;o.frequency.setValueAtTime(f0,t0);o.frequency.exponentialRampToValueAtTime(f1,t0+dec);
+  g.gain.setValueAtTime(0.0001,t0);g.gain.exponentialRampToValueAtTime(peak,t0+0.006);g.gain.exponentialRampToValueAtTime(0.0001,t0+dec);o.connect(g).connect(bus);o.start(t0);o.stop(t0+dec+0.03);o.onended=()=>{try{o.disconnect();g.disconnect();}catch(e){}};};}
+{const _u=updateAudio;updateAudio=function(){const r=_u.apply(this,arguments);if(audio.ctx&&audio.on)hsndTick();return r;};}
+try{Object.assign(window.__dojo||{},{HITCH,hitchWarmObjs,hitchPrep,HSND,hsndFill});}catch(e){}
 /* ===== [1.3-HITCH] end ===== */
 
 
