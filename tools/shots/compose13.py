@@ -1,8 +1,7 @@
-# [1.3-ASC] 1.3 App Store 截圖：10 張（Apple 上限）＝沿用 1.2.1 的 5 張（改檔名）＋ cap13.js 新拍的 5 張（同 compose121.py 版型合成）
+# [1.3-ASC] 1.3 App Store 截圖：10 張（Apple 上限），全部在 1.3 正式版用 cap13.js 重拍，同 compose121.py 版型合成
 # 用法（repo 根目錄，先跑完 cap13.js drive／ui，中英各一次）：
 #   python3 tools/shots/compose13.py                 → tools/work/asc13/out_<zh|en>/1_snow.png … 10_result.png（1320×2868）＋ /home/claude/out13/shots/ 預覽
 #   python3 tools/shots/compose13.py --install       → 另外把 10 張放進 appstore/screenshots/{zh-Hant,en-US}/，刪掉舊檔名（每個資料夾剛好 10 張 PNG）
-# 沿用的 5 張讀 appstore/screenshots 裡 1.2.1 的成品（舊檔名，見 KEEP）；已經裝成新檔名時改讀新檔名。
 import sys,os,shutil
 from PIL import Image,ImageDraw,ImageFont,ImageFilter
 R=os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -11,22 +10,31 @@ FD=os.environ.get('CJK_FONT_DIR','/usr/share/fonts/opentype/noto')
 FB=FD+'/NotoSansCJK-Black.ttc';FM=FD+'/NotoSansCJK-Medium.ttc';FBo=FD+'/NotoSansCJK-Bold.ttc'
 PREV=os.environ.get('PREVIEW_DIR','/home/claude/out13/shots')
 ORDER=['1_snow','2_fuji','3_nav','4_deer','5_okinawa','6_rain','7_crash','8_car','9_map','10_result']
-KEEP={'1_snow':'1_snow','3_nav':'2_nav','4_deer':'3_deer','5_okinawa':'4_okinawa','6_rain':'5_rain'}   # 新檔名：1.2.1 舊檔名
-RAW={'2_fuji':'fuji','7_crash':'crash','8_car':'car','9_map':'map','10_result':'result'}
-PAID={'2_fuji','7_crash','8_car','10_result'}
+RAW={'1_snow':'snow','2_fuji':'fuji','3_nav':'nav','4_deer':'deer','5_okinawa':'okinawa','6_rain':'rain','7_crash':'crash','8_car':'drive','9_map':'map','10_result':'result'}
+PAID={'1_snow','2_fuji','3_nav','4_deer','7_crash','8_car'}   # 只有完整版才能玩的關卡／車（IAP_FREE：hwy、rain、okinawa 等免費）
 # 標題：中文主標 ≤12 字；英文自然寫法。只寫 App 做得到的事（碎片、刮痕貼花等是高畫質以上的效果，副標不寫，說明文字另外標「高畫質以上」）
-ZH={'2_fuji':('富士山・河口湖新路線','秋天清晨從東京出發，湖畔、紅葉山路一路開'),
+ZH={'1_snow':('第一次在日本自駕？','雪地、高速公路、靠左行駛，出發前先在手機上練'),
+    '3_nav':('車內導航跟著路線走','轉彎、出口提前提示，直拿手機時有抬頭顯示'),
+    '4_deer':('夜間雪路，突然有鹿','看到動物先減速，練習 ABS 緊急煞車'),
+    '5_okinawa':('沖繩夏天也能開','椰子樹、紅瓦屋的街道，練習靠左行駛'),
+    '6_rain':('雨天、夜間也要會開','從駕駛座看路：開燈、放慢、注意路況'),
+    '2_fuji':('富士山・河口湖新路線','秋天清晨從東京出發，湖畔、紅葉山路一路開'),
     '7_crash':('撞到會凹、車燈會破','自己的車和被撞的車都會留下損壞'),
-    '8_car':('新車：流星、北辰','兩台未來概念電動車加入，共 14 款車可選'),
+    '8_car':('兩台全新概念車','流星、北辰兩台未來電動車，加上 12 款常見租車'),
     '9_map':('在日本地圖上選關','點地區圖釘看路線，新增富士山'),
     '10_result':('一眼看出要改哪裡','只列最重要的一個問題，點一下就看重播')}
-EN={'2_fuji':('New route: Mt. Fuji','Leave Tokyo on an autumn morning for the lake and maple-lined hills'),
+EN={'1_snow':('First time driving in Japan?','Practice keeping left and snowy expressways before you go'),
+    '3_nav':('In-car navigation','Early turn and exit prompts, plus a head-up display in portrait'),
+    '4_deer':('Deer on a snowy road at night','Slow down early and practice ABS emergency braking'),
+    '5_okinawa':('Summer in Okinawa','Keep left through streets of palm trees and red-tile roofs'),
+    '6_rain':('Rain and night driving','Practice from the driver\'s seat: lights on, slow down, look ahead'),
+    '2_fuji':('New route: Mt. Fuji','Leave Tokyo on an autumn morning for the lake and maple-lined hills'),
     '7_crash':('Crashes leave a mark','Dents and broken lights, on your car and the one you hit'),
-    '8_car':('Two new concept cars','Meet Ryusei and Hokushin, two futuristic EVs, plus 12 everyday rentals'),
+    '8_car':('Two all-new concept cars','Meet Ryusei and Hokushin, two futuristic EVs, plus 12 everyday rentals'),
     '9_map':('Pick levels on a map','Tap a region to see its routes, including the new Mt. Fuji drive'),
     '10_result':('See what to fix first','One key mistake per run, and one tap to replay that moment')}
-LB={'zh':['1 雪地（沿用）','2 富士山新路線','3 導航（沿用）','4 鹿（沿用）','5 沖繩（沿用）','6 雨夜（沿用）','7 碰撞損壞','8 兩台新車','9 日本地圖選關','10 新結果頁'],
-    'en':['1 Snow（沿用）','2 Mt. Fuji','3 Nav（沿用）','4 Deer（沿用）','5 Okinawa（沿用）','6 Rain（沿用）','7 Crash damage','8 New cars','9 Map','10 Result']}
+LB={'zh':['1 雪地','2 富士山','3 導航','4 鹿','5 沖繩','6 雨夜','7 碰撞','8 新車','9 地圖','10 結果頁'],
+    'en':['1 Snow','2 Mt. Fuji','3 Nav','4 Deer','5 Okinawa','6 Rain','7 Crash','8 New cars','9 Map','10 Result']}
 k=W/1320
 def font(p,sz):return ImageFont.truetype(p,int(sz),index=3)
 def fit(d,txt,path,sz,minsz,maxw):
@@ -85,22 +93,16 @@ def main():
         S=EN if lg=='en' else ZH;raw=os.path.join(R,'tools','work','asc13','raw_'+lg);out=os.path.join(R,'tools','work','asc13','out_'+lg);os.makedirs(out,exist_ok=True)
         shots=os.path.join(R,'appstore','screenshots',dname)
         for n in ORDER:
-            if n in KEEP:
-                src=os.path.join(shots,KEEP[n]+'.png')
-                if not os.path.exists(src) or (KEEP[n]!=n and os.path.exists(os.path.join(shots,n+'.png'))):src=os.path.join(shots,n+'.png')
-                shutil.copyfile(src,os.path.join(out,n+'.png'))
-            else:
-                rp=os.path.join(raw,RAW[n]+'.png');assert os.path.exists(rp),('缺原始畫面',rp)
-                im=compose(rp,n,*S[n],lg);im.save(os.path.join(out,n+'.png'),optimize=True)
+            rp=os.path.join(raw,RAW[n]+'.png');assert os.path.exists(rp),('缺原始畫面',rp)
+            compose(rp,n,*S[n],lg).save(os.path.join(out,n+'.png'),optimize=True)
             im=Image.open(os.path.join(out,n+'.png'));assert im.size==(W,H),(n,im.size)
         print(lg,'10 張 →',out)
-        # 預覽
-        if lg=='zh':
-            new=[n for n in ORDER if n in RAW]
-            grid([os.path.join(out,n+'.png') for n in new],[LB['zh'][ORDER.index(n)] for n in new],3,340,'1.3 上架截圖：中文新圖 5 張（預覽）',os.path.join(PREV,'00_中文新圖5張總覽.png'))
-            for n in new:
-                im=Image.open(os.path.join(out,n+'.png')).convert('RGB');s=1920/H;im.resize((int(W*s),1920),Image.LANCZOS).save(os.path.join(PREV,'%s_%s.png'%(n.split('_')[0].zfill(2),LB['zh'][ORDER.index(n)].split(' ',1)[1])),optimize=True)
-        grid([os.path.join(out,n+'.png') for n in ORDER],LB[lg],5,240,'1.3 上架截圖：%s 全套 10 張（預覽）'%('中文' if lg=='zh' else '英文'),os.path.join(PREV,'%s_%s全套10張總覽.png'%('20' if lg=='zh' else '30','中文' if lg=='zh' else '英文')))
+        # 預覽：每個語言一張總覽（5 欄 × 2 列，≤1080×1920）；中文另外每張一個縮小版（≤1080×1920）
+        L='中文' if lg=='zh' else '英文'
+        grid([os.path.join(out,n+'.png') for n in ORDER],LB[lg],5,194,'日本自駕道場 1.3 上架截圖（%s，10 張）'%L,os.path.join(PREV,'%s_%s總覽.png'%('00' if lg=='zh' else '01',L)))
+        sub=os.path.join(PREV,'單張_'+lg);os.makedirs(sub,exist_ok=True)
+        for n in ORDER:
+            im=Image.open(os.path.join(out,n+'.png')).convert('RGB');sc=1920/H;im.resize((int(W*sc),1920),Image.LANCZOS).save(os.path.join(sub,n+'.png'),optimize=True)
         if inst:
             for f in os.listdir(shots):
                 if f.endswith('.png'):os.remove(os.path.join(shots,f))
