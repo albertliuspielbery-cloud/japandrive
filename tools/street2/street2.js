@@ -19,12 +19,12 @@
       ・院子：ブロック塀／生垣／板塀、門柱、盆栽、腳踏車、電錶箱、冷氣室外機。
    B2. 路線市區的方塊樓（visCityBuildings；富士等沒有 R2 改建的關卡）→ 同位置、同大小的公寓／商店。
    C. 其他：稻田（水面＋秧苗列／秋天金黃）、杉林與灌木（原本 V21 的錐形換成葉片卡）、聚落前的人行道與路緣石（只在房子正前方、路肩外）。
-   效能：房子、院子、稻田、杉林都併進每 200 m 一塊的網格（1 個材質：頂點色×圖集＋夜間發光圖），只畫鏡頭前 420 m、後 120 m 內的區塊，
+   效能：房子、院子、稻田、杉林都併進每 300 m 一塊的網格（1 個材質：頂點色×圖集＋夜間發光圖），只畫鏡頭前 320 m、後 60 m 內的區塊，
       其餘視錐剔除 → 同時約 2～3 個 draw call。被取代的原本網格不再產生（乾跑），所以三角形是「換」不是「加」。
       高畫質（hqLevel 1）：沒有盆栽、晾衣、窗上小庇、腳踏車；極高（hqLevel 2）才全部。
    碰撞：全部純視覺，不登記任何碰撞（房子在原本的位置、院子不超過原本的佔地＋前院，都在護欄／路緣外）。
    亂數：建造細節用自己的 rng（以位置為種子），不吃遊戲與 V21S／V25 的亂數。招牌店名全部自創，沒有真實品牌、商標或連鎖店配色。 */
-const S2={swOld:[],swV19:[],swOn:null,on:false,lv:null,lvl:0,dry:0,tex:null,emi:null,mat:null,tmat:null,ch:null,CH:200,meshes:[],geo:{},stats:null,old:[],gims:[],lastS:-1e9,BACK:120,AHEAD:420,t:{value:0},cnt:null};
+const S2={swOld:[],swV19:[],swOn:null,on:false,lv:null,lvl:0,dry:0,tex:null,emi:null,mat:null,tmat:null,ch:null,CH:300,meshes:[],geo:{},stats:null,old:[],gims:[],lastS:-1e9,BACK:60,AHEAD:320,t:{value:0},cnt:null};
 const S2_AT=1024,S2_C=128,S2_U=rng(77013);
 // 建 THREE 物件（uuid 會用 Math.random）時換成自己的序列：遊戲的亂數不受影響（同一個種子的路上車流、測試結果不變）
 function s2NR(f){const m=Math.random;Math.random=S2_U;try{return f();}finally{Math.random=m;}}
@@ -36,7 +36,7 @@ const S2_CELL={wSid:[0,0],wWood:[1,0],wMor:[2,0],wCon:[3,0],wMet:[4,0],wBlk:[5,0
  shop:[0,3,2,1],awnG:[2,3],awnR:[3,3],sign0:[4,3,2,.5],sign1:[4,3.5,2,.5],sign2:[6,3,2,.5],sign3:[6,3.5,2,.5],
  leafA:[0,4],leafB:[1,4],needle:[2,4],bamboo:[3,4],bloom:[4,4],hedge:[5,4],bark:[6,4],palmT:[7,4],
  frond:[0,5,2,1],maple:[2,5],grass:[3,5],rail:[4,5],ac:[5,5],meter:[6,5],wood:[7,5],
- aDoor:[0,6],pot:[1,6],bike:[2,6],net:[3,6],hana:[4,6],koshi:[5,6],laundry:[6,6],white:[7,7]};
+ aDoor:[0,6],pot:[1,6],bike:[2,6],net:[3,6],hana:[4,6],koshi:[5,6],laundry:[6,6],vendW:[0,7],vendB:[1,7],white:[7,7]};
 function s2UV(k,u0,v0,u1,v1){const c=S2_CELL[k]||S2_CELL.white,W=(c[2]||1)*S2_C,H=(c[3]||1)*S2_C,X=c[0]*S2_C+2,Y=c[1]*S2_C+2,w=W-4,h=H-4;
  u0=u0==null?0:u0;v0=v0==null?0:v0;u1=u1==null?1:u1;v1=v1==null?1:v1;return[(X+u0*w)/S2_AT,1-(Y+(1-v0)*h)/S2_AT,(X+u1*w)/S2_AT,1-(Y+(1-v1)*h)/S2_AT];}
 function s2Tex(){if(S2.tex)return;return s2NR(s2Tex0);}
@@ -147,6 +147,15 @@ function s2Tex0(){const JP='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sa
    g.fillStyle='rgba(0,0,0,.08)';for(let y=0;y<h;y+=32)g.fillRect(0,y,w,1.5);});
  at(g,'koshi',(w,h)=>{g.fillStyle='#2a2420';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=6){g.fillStyle='#7a5a3e';g.fillRect(x,0,4,h);}g.fillStyle='#6a4e36';g.fillRect(0,0,w,5);g.fillRect(0,h-5,w,5);});
  clr('laundry');at(g,'laundry',(w,h)=>{const cols=['#f4f4f0','#7aa0c8','#e8a0a0','#3a3d42','#e8d27a','#9ac89a','#f4f4f0','#c8b0d8'];let x=4;while(x<w-10){const ww=10+R()*14,hh=40+R()*60;g.fillStyle=cols[R()*cols.length|0];g.fillRect(x,4,ww,hh);g.fillStyle='rgba(0,0,0,.15)';g.fillRect(x,4,ww,3);x+=ww+2+R()*4;}g.fillStyle='#b8bcc0';g.fillRect(0,0,w,4);});
+ // 自動販賣機正面（無品牌）：上方燈箱、三排飲料展示格（每格下面有按鈕）、右下投幣口與退幣鈕、下方取物口
+ const vend=(body,acc)=>(w,h)=>{g.fillStyle=body;g.fillRect(0,0,w,h);g.fillStyle=acc;g.fillRect(0,0,w,10);g.fillStyle='#f4f6f8';g.fillRect(8,13,w-16,12);
+  g.fillStyle='#dfe8ee';g.fillRect(8,28,w-16,54);const r=rng(body.length*31+acc.length);
+  for(let row=0;row<3;row++)for(let i=0;i<7;i++){const x=11+i*15.6,y=31+row*17;g.fillStyle='hsl('+((r()*360)|0)+','+(40+r()*40|0)+'%,'+(40+r()*30|0)+'%)';g.fillRect(x,y,8,11);g.fillStyle='rgba(255,255,255,.5)';g.fillRect(x+1,y+1,2,9);
+   g.fillStyle=row<2?'#2f6fd0':'#d23a2a';g.fillRect(x,y+12.5,8,2.5);}
+  g.fillStyle='#2a2c30';g.fillRect(w*.66,86,w*.26,20);g.fillStyle='#9aa0a6';g.fillRect(w*.72,90,4,10);g.fillStyle='#c8322f';g.beginPath();g.arc(w*.86,95,3,0,6.283);g.fill();
+  g.fillStyle='#3a3e44';g.fillRect(w*.1,88,w*.42,12);g.fillStyle='#1b1d20';g.fillRect(10,110,w-20,13);g.fillStyle='#4a4e54';g.fillRect(12,112,w-24,4);};
+ at(g,'vendW',vend('#eeeeea','#2d5fa8'));at(g,'vendB',vend('#2d5fa8','#e8e8e4'));
+ for(const k of['vendW','vendB'])at(ge,k,(w,h)=>{ge.fillStyle='#f4f8ff';ge.fillRect(8,13,w-16,12);ge.fillStyle='#d8e4f0';ge.fillRect(8,28,w-16,54);ge.fillStyle='#606a74';ge.fillRect(w*.66,86,w*.26,20);});
  at(g,'white',(w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);});
  const td=new THREE.CanvasTexture(cd),te=new THREE.CanvasTexture(ce);for(const t of[td,te]){t.encoding=THREE.sRGBEncoding;t.anisotropy=4;}S2.tex=td;S2.emi=te;}
 /* ---------- 材質：雙面，但背面也用正面的光照（葉片卡、欄杆從兩邊看都一樣亮） ---------- */
@@ -367,7 +376,7 @@ function s2House(B,T,R,kind,w,dp,fl,o){o=o||{};const hw=w/2,hd=dp/2,U=S2.lvl>=2,
   const aw=R()<.5?'awnG':'awnR';s2Quad(B,T2([sx0-.1,F+2.95,hd+.02]),T2([sx1+.1,F+2.95,hd+.02]),T2([sx1+.1,F+2.45,hd+1.25]),T2([sx0-.1,F+2.45,hd+1.25]),[1,1,1],s2UV(aw),[0,.8,.6]);
   s2Quad(B,T2([sx0-.1,F+2.45,hd+1.25]),T2([sx1+.1,F+2.45,hd+1.25]),T2([sx1+.1,F+2.2,hd+1.25]),T2([sx0-.1,F+2.2,hd+1.25]),[1,1,1],s2UV(aw,0,.6,1,1),[0,0,1]);
   const sg=o.oki?'sign3':s2Pick(R,['sign0','sign1','sign2']);s2Box(B,T2,-mhw+.5,F+3.05,hd,mhw-.5,F+3.85,hd+.1,s2c('#3a3c40'),'white',{noBack:true,front:sg,fcol:[1,1,1]});
-  if(U){s2Box(B,T2,mhw+.2,F-.4,hd-.3,mhw+1.12,F+1.4,hd+.4,s2c(s2Pick(R,['#e8e8e4','#c8322f','#2d5fa8'])),'white',{front:'white'});}}
+  if(U){const vb=R()<.6;s2Box(B,T2,mhw+.2,F-.4,hd-.3,mhw+1.12,F+1.4,hd+.4,s2c(vb?'#eeeeea':'#2d5fa8'),'white',{front:vb?'vendW':'vendB',fcol:[1,1,1]});s2Box(B,T2,mhw+.18,F+1.4,hd-.32,mhw+1.14,F+1.47,hd+.43,s2c('#8a8e92'),'white');}}
  else{s2Quad(B,T2([dx-.48,F,hd+.03]),T2([dx+.48,F,hd+.03]),T2([dx+.48,F+2.05,hd+.03]),T2([dx-.48,F+2.05,hd+.03]),[1,1,1],s2UV('door'));
   s2Box(B,T2,dx-.75,F+2.2,hd,dx+.75,F+2.28,hd+.85,s2c('#e0deda'),'white',{noBack:true,top:'rMet',tcol:s2c('#8a8e92')});s2Box(B,T2,dx-.7,F-.45,hd,dx+.7,F-.05,hd+.7,s2c('#b0aca4'),'white');
   const big=!farm&&!o.trad&&R()<.55;for(let x=-mhw+1.0;x<mhw-.8;x+=big?2.6:2.2){if(Math.abs(x-dx)<1.5)continue;if(o.trad){s2Box(B,T2,x-.85,F+.05,hd,x+.85,F+2.0,hd+.04,s2c('#ffffff'),'koshi',{noBack:true,front:'koshi',top:'white'});continue;}if(big)s2Win(B,T2,R,x,F+.05,1.75,1.95,hd,{kind:'A',fr,tobu:R()<.5?(x<0?-1:1):0,wall});
@@ -419,7 +428,9 @@ function s2HouseAt(C,kind,w,dp,fl,o2){const lv=S2.lv,B=s2Chunk(C.s2s),R=s2Rng(C)
  const yard=clamp(front-6.9,0,3.2);s2House(B,C.T,R,k,w,dp,fl,{yard,oki,aut,cars:(S2.cars||[]).slice(),trad:o2&&o2.trad});S2.cars=[];
  if(S2.walk&&front<12.5&&front>7.2){const side=Math.sign(C.s2d)||1;s2Walk(C,C.s2s-w/2-1.2,C.s2s+w/2+1.2,side);}}
 /* ---------- 乾跑：原本的函式照樣執行（亂數照樣消耗、配置不變），但寫到丟棄的緩衝 ---------- */
-function s2Dry(C,f){const D=Object.assign({},C,{s:null,TB:[],L9:[],L:[],E:[],W:[]});if(!S2.dry){S2.realC=C;S2.dryD=D;S2.cars=[];}S2.dry++;try{f(D);}finally{S2.dry--;if(!S2.dry){S2.realC=null;S2.dryD=null;}}}
+// 乾跑的 C 保留 s（hqOpen／hqYard 等依 s 走的分支和真的一樣 → 亂數消耗完全一樣），只把緩衝換成丟棄的；hqBuf 看到 s2dry 就回傳丟棄的緩衝
+{const _b=hqBuf;hqBuf=function(C,p){if(C&&C.s2dry)return{T:C.TB,L:C.L9};return _b.apply(this,arguments);};}
+function s2Dry(C,f){const D=Object.assign({},C,{s2dry:true,TB:[],L9:[],L:[],E:[],W:[]});if(!S2.dry){S2.realC=C;S2.dryD=D;S2.cars=[];}S2.dry++;try{f(D);}finally{S2.dry--;if(!S2.dry){S2.realC=null;S2.dryD=null;}}}
 // 乾跑裡原本院子停的車（hqCar）照樣畫進真的區塊（同位置、同車款、同顏色，亂數一樣）；記下位置給新院子的圍牆留開口
 {const _h=hqCar;hqCar=function(C,B,x,z,yaw,R,kind){if(!S2.dry||!S2.realC||S2.realC.s==null)return _h.apply(this,arguments);const rc=S2.realC,q=hqBuf(Object.assign({},C,{s:rc.s,prio:rc.prio,TB:rc.TB,L9:rc.L9}),1);
   if(C===S2.dryD)S2.cars.push([x,z]);S2.cnt.car=(S2.cnt.car||0)+1;return _h.call(this,C,q.L,x,z,yaw,R,kind);};}
@@ -429,11 +440,11 @@ const s2Use=C=>S2.on&&!S2.dry&&C&&C.s2s!=null&&S2.ch;
 {const _f=f24House;f24House=function(C,R,w,dp,fl,o){if(!s2Use(C))return _f.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_f.apply(this,a);});s2HouseAt(C,o&&o.oki?'oki':'jp',w,dp,fl);};}
 {const _f=f24Shop;f24Shop=function(C,R,w,dp,fl){if(!s2Use(C))return _f.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_f.apply(this,a);});s2House(s2Chunk(C.s2s),C.T,s2Rng(C),'shop',w,dp,Math.max(2,fl),{yard:clamp(Math.abs(C.s2d)-dp/2-6.9,0,3.2),oki:S2.lv.key==='okinawa'});};}
 {const _f=f24Apart;f24Apart=function(C,R,w,dp,fl){if(!s2Use(C))return _f.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_f.apply(this,a);});s2House(s2Chunk(C.s2s),C.T,s2Rng(C),'apart',w,dp,fl,{});};}
-// 市區前排商店街（f24TownDress → v25 的商店、公寓、住宅、民家）、高速公路等遠處的民家（v25PutMinka）：同樣乾跑＋新套件
-{const _f=v25ArcShop;v25ArcShop=function(C,R,w,dp,fl){if(!s2Use(C))return _f.apply(this,arguments);let r;const a=[...arguments];s2Dry(C,D=>{a[0]=D;r=_f.apply(this,a);});s2HouseAt(C,'shop',w,dp,Math.max(2,fl|0),{force:'shop'});S2.cnt.town=(S2.cnt.town||0)+1;return r;};}
-{const _f=v25Apart;v25Apart=function(C,R,w,dp,fl){if(!s2Use(C))return _f.apply(this,arguments);let r;const a=[...arguments];s2Dry(C,D=>{a[0]=D;r=_f.apply(this,a);});s2HouseAt(C,'apart',w,dp,Math.max(2,fl|0),{force:'apart'});S2.cnt.town=(S2.cnt.town||0)+1;return r;};}
-{const _f=v25House;v25House=function(C,R,w,dp,fl){if(!s2Use(C))return _f.apply(this,arguments);let r;const a=[...arguments];s2Dry(C,D=>{a[0]=D;r=_f.apply(this,a);});s2HouseAt(C,'jp',w,dp,Math.max(1,fl|0),{force:'jp'});S2.cnt.town=(S2.cnt.town||0)+1;return r;};}
-{const _f=v25Minka;v25Minka=function(C,R,w,dp){if(!s2Use(C))return _f.apply(this,arguments);let r;const a=[...arguments];s2Dry(C,D=>{a[0]=D;r=_f.apply(this,a);});s2HouseAt(C,'jp',w,dp,2,{force:'jp',trad:true});S2.cnt.minka=(S2.cnt.minka||0)+1;return r;};}
+// 市區前排商店街（v25ArcShop／v25Apart）、住宅（v25House）、民家（v25Minka）：比對後原本的 v25 版本比較真（騎樓、三層樓、一樓雨遮），維持原樣不換
+// 路邊的自動販賣機（V21P.vend；F24 版是頂點色方塊）→ 有正面貼圖的販賣機（展示格、按鈕、投幣口、燈箱，夜間發光）＋回收箱
+{const _v=V21P.vend;V21P.vend=function(C,R,x,z,n){if(!s2Use(C))return _v.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_v.apply(this,a);});const B=s2Chunk(C.s2s),Q=s2Rng(C),T=C.T;n=n||1;
+  for(let i=0;i<n;i++){const xx=x-i*1.0,vb=Q()<.6;s2Box(B,T,xx-.46,-.4,z-.36,xx+.46,1.83,z+.36,s2c(vb?'#eeeeea':'#2d5fa8'),'white',{front:vb?'vendW':'vendB',fcol:[1,1,1]});s2Box(B,T,xx-.48,1.83,z-.38,xx+.48,1.9,z+.38,s2c('#8a8e92'),'white');}
+  s2Trunk(B,[T([x+.75,-.3,z+.1]),T([x+.75,.85,z+.1])],.24,.24,8,s2c('#3a6a9a'),'white');S2.cnt.vend=(S2.cnt.vend||0)+n;};}
 {const _p=V21P.paddy;V21P.paddy=function(C,R,w,dp,sea){if(!s2Use(C))return _p.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_p.apply(this,a);});s2Paddy(C,w,dp,sea);S2.cnt.paddy=(S2.cnt.paddy||0)+1;};}
 {const _c=V21P.cedar;V21P.cedar=function(C,R,x,z,k){if(!s2Use(C))return _c.apply(this,arguments);const a=[...arguments];s2Dry(C,D=>{a[0]=D;_c.apply(this,a);});const r=s2Rng({x:C.x+x*3.1,z:C.z+z*2.7}),sp=S2.lv.key==='fuji'&&r()<.5?'larch':'cedar';
   s2Bake(s2Chunk(C.s2s),C.T,s2TreeGeo(sp).lo,x,z,(k||1)*(1.05+r()*.3),r()*6.28,s2k([1,1,1],.9+r()*.2));S2.cnt.cedar=(S2.cnt.cedar||0)+1;};}
@@ -475,13 +486,13 @@ function s2V19Swap(lv){const oki=lv.key==='okinawa'||lv._reg23==='okinawa',aut=v
  for(const im of ims){if(im.material===MAT.twig)continue;const A=im.geometry.attributes.vtp.array,isCon=im.material===MAT.tree,arr=im.instanceMatrix.array,orig=arr.slice(),mod=arr.slice();let ch=0;
   for(let i=0;i<im.count;i++){const sp=A[i*4],to=map(sp,isCon);if(!to)continue;im.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0)continue;M.decompose(P,Q,S);
    inst.push({x:P.x,y:P.y-.05,z:P.z,sc:clamp(S.x,.6,1.5),sp:to});done.add(key(P.x,P.z));mod.fill(0,i*16,i*16+16);ch++;}
-  if(ch)S2.swV19.push({im,orig,mod});}
+  if(ch)S2.swV19.push({im,orig,mod,all:ch>=im.count});}
  for(const im of ims){if(im.material!==MAT.twig)continue;const A=im.geometry.attributes.vtp.array,arr=im.instanceMatrix.array,orig=arr.slice(),mod=arr.slice();let ch=0;
   for(let i=0;i<im.count;i++){const sp=A[i*4];if(sp>16.5)continue;im.getMatrixAt(i,M);M.decompose(P,Q,S);if(!done.has(key(P.x,P.z)))continue;mod.fill(0,i*16,i*16+16);ch++;}
-  if(ch)S2.swV19.push({im,orig,mod});}
+  if(ch)S2.swV19.push({im,orig,mod,all:ch>=im.count});}
  return inst.length?s2MakeIMs(inst):0;}
 function s2SwapApply(on){S2.swOn=on;for(const im of S2.swOld){if(on){if(im.parent)im.parent.remove(im);}else if(!im.parent&&S2.world===world&&world)world.add(im);}
- for(const q of S2.swV19){q.im.instanceMatrix.array.set(on?q.mod:q.orig);q.im.instanceMatrix.needsUpdate=true;}if(!on)for(const im of S2.gims)im.visible=false;}
+ for(const q of S2.swV19){q.im.instanceMatrix.array.set(on?q.mod:q.orig);q.im.instanceMatrix.needsUpdate=true;if(q.all)q.im.visible=!on;}if(!on)for(const im of S2.gims)im.visible=false;}   // 整批都換掉的原本 IM（q.all）直接不畫，少一個 draw call
 const _s2Fr=new THREE.Frustum(),_s2PM=new THREE.Matrix4(),_s2IV=new THREE.Matrix4();
 function s2TreeFrame(){if(!S2.gims.length)return;const on=S2.elig&&hqLevel()>=1&&S2.world===world;if(on!==S2.swOn)s2SwapApply(on);if(!on)return;
  const c=camera.position,lim=QL.lvl>=2?70:(S2.lvl>=2?115:90),far=QL.lvl>=3?260:QL.lvl>=2?340:460,qt=(typeof QL!=='undefined'&&QL.trees)||1;
