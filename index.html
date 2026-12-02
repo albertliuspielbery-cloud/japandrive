@@ -22148,8 +22148,11 @@ Object.assign(I18N_EN,{'流星 RYUSEI（未來電動超跑）':'Ryusei (future e
         樹幹有分枝、樹皮貼圖；顏色上淺下深、外亮內暗（球形法線＋頂點色），季節色：夏綠、秋紅黃（楓、銀杏、落葉松）、
         沖繩椰子（羽狀葉）、福木、榕樹（氣根）、竹林、杉林、行道樹（修剪過的圓冠）、櫻。
       ・近景高面數、遠景低面數（少量葉片卡＋內核）；F24 路線樹（沖繩／九州／富士）每幀依畫質換幾何與材質（標準畫質＝原本的樹）；
-        HQ 街景樹（R2，市區等）建關時換；一般駕駛關卡（高速公路、雨天）建關時把原本的 VIS4 樹換成同位置的新樹（同 F24 的做法）。
-      ・樹和房子共用一張圖集（1024²），樹 1 個材質（有風擺），不增加 draw call（同一批 InstancedMesh）。
+        HQ 街景樹（R2，市區等）建關時換；一般駕駛關卡（高速公路、雨天）的 VIS4 樹、路線另外種的 v19 樹（沖繩椰子、九州山路楓）
+        換成同位置、同大小的新樹（每 300 m × 樹種一個 InstancedMesh）；原本的保留，標準畫質時放回去。
+      ・原本的低面數葉團（f24Blob／hqBlob：灌木、庭木、生垣頂）也換成葉片卡＋內核。
+      ・樹和房子共用一張圖集（1024²），樹 1 個材質（有風擺）。
+      ・N5 碰撞掃描時暫時換回原本的樹與房子 → 碰撞盒和原本完全一樣（看到的樹幹在同一個位置）。
    B. 房子（V21 聚落、F24 小聚落；位置、大小、亂數序列不變）：
       ・原本的函式先「乾跑」（寫到丟棄的緩衝，亂數照樣消耗 → 後面的配置完全一樣），再用新的房子套件畫在同一位置：
         木造兩層住宅（瓦屋頂有瓦溝、出簷有厚度、封簷板、屋脊、一樓雨遮、二樓陽台＋晾衣、鋁窗框、雨戸戸袋、窗上小庇、外牆：
@@ -22157,6 +22160,7 @@ Object.assign(I18N_EN,{'流星 RYUSEI（未來電動超跑）':'Ryusei (future e
         農舍＋倉庫（浪板、拉門）、沖繩紅瓦平房（白灰泥屋脊、石牆、花ブロック）、沖繩水泥平頂屋（水塔、欄杆）。
       ・外牆、屋瓦、窗、門、招牌全部是程式畫的貼圖（不下載素材）；窗戶夜間亮燈（發光圖，約一半亮）。
       ・院子：ブロック塀／生垣／板塀、門柱、盆栽、腳踏車、電錶箱、冷氣室外機。
+   B2. 路線市區的方塊樓（visCityBuildings；富士等沒有 R2 改建的關卡）→ 同位置、同大小的公寓／商店。
    C. 其他：稻田（水面＋秧苗列／秋天金黃）、杉林與灌木（原本 V21 的錐形換成葉片卡）、聚落前的人行道與路緣石（只在房子正前方、路肩外）。
    效能：房子、院子、稻田、杉林都併進每 200 m 一塊的網格（1 個材質：頂點色×圖集＋夜間發光圖），只畫鏡頭前 420 m、後 120 m 內的區塊，
       其餘視錐剔除 → 同時約 2～3 個 draw call。被取代的原本網格不再產生（乾跑），所以三角形是「換」不是「加」。
@@ -22164,7 +22168,9 @@ Object.assign(I18N_EN,{'流星 RYUSEI（未來電動超跑）':'Ryusei (future e
    碰撞：全部純視覺，不登記任何碰撞（房子在原本的位置、院子不超過原本的佔地＋前院，都在護欄／路緣外）。
    亂數：建造細節用自己的 rng（以位置為種子），不吃遊戲與 V21S／V25 的亂數。招牌店名全部自創，沒有真實品牌、商標或連鎖店配色。 */
 const S2={swOld:[],swV19:[],swOn:null,on:false,lv:null,lvl:0,dry:0,tex:null,emi:null,mat:null,tmat:null,ch:null,CH:200,meshes:[],geo:{},stats:null,old:[],gims:[],lastS:-1e9,BACK:120,AHEAD:420,t:{value:0},cnt:null};
-const S2_AT=1024,S2_C=128;
+const S2_AT=1024,S2_C=128,S2_U=rng(77013);
+// 建 THREE 物件（uuid 會用 Math.random）時換成自己的序列：遊戲的亂數不受影響（同一個種子的路上車流、測試結果不變）
+function s2NR(f){const m=Math.random;Math.random=S2_U;try{return f();}finally{Math.random=m;}}
 function s2Want(lv){try{return !!(lv&&hqLevel()>=1&&typeof v21sOn==='function'&&v21sOn(lv)&&!lv.quiz&&!lv.pad);}catch(e){return false;}}
 /* ---------- 圖集：每格 128 px（[欄,列,寬,高]，以格為單位） ---------- */
 const S2_CELL={wSid:[0,0],wWood:[1,0],wMor:[2,0],wCon:[3,0],wMet:[4,0],wBlk:[5,0],wStn:[6,0],wTil:[7,0],
@@ -22176,7 +22182,8 @@ const S2_CELL={wSid:[0,0],wWood:[1,0],wMor:[2,0],wCon:[3,0],wMet:[4,0],wBlk:[5,0
  aDoor:[0,6],pot:[1,6],bike:[2,6],net:[3,6],hana:[4,6],koshi:[5,6],laundry:[6,6],white:[7,7]};
 function s2UV(k,u0,v0,u1,v1){const c=S2_CELL[k]||S2_CELL.white,W=(c[2]||1)*S2_C,H=(c[3]||1)*S2_C,X=c[0]*S2_C+2,Y=c[1]*S2_C+2,w=W-4,h=H-4;
  u0=u0==null?0:u0;v0=v0==null?0:v0;u1=u1==null?1:u1;v1=v1==null?1:v1;return[(X+u0*w)/S2_AT,1-(Y+(1-v0)*h)/S2_AT,(X+u1*w)/S2_AT,1-(Y+(1-v1)*h)/S2_AT];}
-function s2Tex(){if(S2.tex)return;const JP='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Noto Sans TC",sans-serif',R=rng(13031);
+function s2Tex(){if(S2.tex)return;return s2NR(s2Tex0);}
+function s2Tex0(){const JP='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Noto Sans TC",sans-serif',R=rng(13031);
  const mk=()=>{const c=document.createElement('canvas');c.width=c.height=S2_AT;return c;};
  const cd=mk(),ce=mk(),g=cd.getContext('2d'),ge=ce.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,S2_AT,S2_AT);ge.fillStyle='#000';ge.fillRect(0,0,S2_AT,S2_AT);
  const at=(G,k,f)=>{const c=S2_CELL[k],x=c[0]*S2_C,y=c[1]*S2_C,w=(c[2]||1)*S2_C,h=(c[3]||1)*S2_C;G.save();G.beginPath();G.rect(x,y,w,h);G.clip();G.translate(x,y);f(w,h);G.restore();};
@@ -22287,9 +22294,11 @@ function s2Tex(){if(S2.tex)return;const JP='"Hiragino Sans","Hiragino Kaku Gothi
  const td=new THREE.CanvasTexture(cd),te=new THREE.CanvasTexture(ce);for(const t of[td,te]){t.encoding=THREE.sRGBEncoding;t.anisotropy=4;}S2.tex=td;S2.emi=te;}
 /* ---------- 材質：雙面，但背面也用正面的光照（葉片卡、欄杆從兩邊看都一樣亮） ---------- */
 function s2FrontLit(sh){sh.fragmentShader=sh.fragmentShader.replace(/\( gl_FrontFacing \) \? vIndirectFront : vIndirectBack/g,'vIndirectFront').replace(/\( gl_FrontFacing \) \? vLightFront : vLightBack/g,'vLightFront');}
-function s2Mat(){if(S2.mat)return S2.mat;s2Tex();const m=new THREE.MeshLambertMaterial({vertexColors:true,map:S2.tex,emissive:0xffffff,emissiveMap:S2.emi,emissiveIntensity:0,alphaTest:.5,side:THREE.DoubleSide});
+function s2Mat(){if(S2.mat)return S2.mat;return s2NR(s2Mat0);}
+function s2Mat0(){s2Tex();const m=new THREE.MeshLambertMaterial({vertexColors:true,map:S2.tex,emissive:0xffffff,emissiveMap:S2.emi,emissiveIntensity:0,alphaTest:.5,side:THREE.DoubleSide});
  m.onBeforeCompile=s2FrontLit;m.customProgramCacheKey=()=>'s2house';m.userData.shared=true;return S2.mat=m;}
-function s2TreeMat(){if(S2.tmat)return S2.tmat;s2Tex();const m=new THREE.MeshLambertMaterial({vertexColors:true,map:S2.tex,alphaTest:.5,side:THREE.DoubleSide});
+function s2TreeMat(){if(S2.tmat)return S2.tmat;return s2NR(s2TreeMat0);}
+function s2TreeMat0(){s2Tex();const m=new THREE.MeshLambertMaterial({vertexColors:true,map:S2.tex,alphaTest:.3,side:THREE.DoubleSide});
  m.onBeforeCompile=sh=>{s2FrontLit(sh);sh.uniforms.s2t=S2.t;sh.vertexShader='uniform float s2t;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 	#ifdef USE_INSTANCING
 	{vec2 ip=instanceMatrix[3].xz;float k=max(0.,transformed.y-1.5)*.014;float w=sin(s2t*1.3+ip.x*.11)+.35*sin(s2t*3.1+ip.y*.2+transformed.y*.7);transformed.x+=w*k;transformed.z+=cos(s2t*1.1+ip.y*.13)*k*.7;}
@@ -22346,8 +22355,8 @@ function s2Geo(B){const g=new THREE.BufferGeometry();g.setAttribute('position',n
 // 闊葉樹的通用形：樹幹＋分枝＋幾團樹冠
 function s2Broad(B,R,lod,o){const bark=o.bark||s2c('#6a5a4a'),tr=o.trunk||[[0,0,0],[.06,1.7,0],[.12,o.th||3.0,.06]];s2Trunk(B,tr,o.tr0||.26,o.tr1||.15,lod?4:6,bark);const top=tr[tr.length-1];
  for(const L of o.lobes){const[x,y,z,rx,ry,rz]=L;if(!lod&&Math.hypot(x,z)>.6)s2Trunk(B,[top,[x*.55,y-ry*.55,z*.55],[x*.8,y-ry*.2,z*.8]],.12,.05,4,bark);
-  s2Core(B,x,y,z,rx*(lod?.86:.66),ry*(lod?.86:.66),rz*(lod?.86:.66),s2k(o.cBot,.8),R);
-  const n=Math.max(lod?3:6,Math.round((lod?1.6:o.dens||5.2)*rx*ry));s2Lobe(B,R,[x,y,z],[rx,ry,rz],n,o.cells,o.cTop,o.cBot,(lod?1.9:1.3)*(o.cs||1),{alt:o.alt,up:o.up});}}
+  s2Core(B,x,y,z,rx*(lod?.62:.6),ry*(lod?.62:.6),rz*(lod?.62:.6),s2k(o.cBot,lod?.6:.62),R);
+  const n=Math.max(lod?4:6,Math.round((lod?2.9:o.dens||5.2)*rx*ry));s2Lobe(B,R,[x,y,z],[rx,ry,rz],n,o.cells,o.cTop,o.cBot,(lod?2.0:1.3)*(o.cs||1),{alt:o.alt,up:o.up});}}
 // 針葉樹（杉、落葉松）：直立樹幹、一層層往下垂的枝葉卡、圓錐內核
 function s2Conifer(B,R,lod,o){const H=o.H||10.8,y0=o.y0||2.2,rb=o.rb||1.7;s2Trunk(B,[[0,0,0],[0,H*.5,0],[0,H,0]],o.tr0||.26,.05,lod?4:6,o.bark||s2c('#6a4434'));
  {const n=lod?5:8,W=s2UV('white'),w=[(W[0]+W[2])/2,(W[1]+W[3])/2];for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,r=rb*(o.core||.62),c0=Math.cos(a),s0=Math.sin(a),c1=Math.cos(b),s1=Math.sin(b);
@@ -22385,7 +22394,7 @@ const S2_SP={
   lobes:[[0,5.0,0,3.3,2.0,3.3],[1.9,5.8,.7,2.2,1.5,2.2],[-1.8,5.7,.4,2.2,1.5,2.2],[.3,6.0,-1.8,2.1,1.4,2.1],[.2,7.3,.2,1.9,1.3,1.9],[-.4,4.6,1.8,1.8,1.2,1.8]]}),
  street:(B,R,l)=>s2Broad(B,R,l,{trunk:[[0,0,0],[0,1.8,0],[0,3.3,0]],tr0:.2,tr1:.15,cells:['leafB','leafA'],cTop:s2c('#94b050'),cBot:s2c('#2e5024'),cs:.85,dens:6.5,
   lobes:[[0,4.7,0,1.55,1.45,1.55],[0,5.9,0,1.15,1.0,1.15],[.7,4.4,.4,1.0,.9,1.0]]}),
- fukugi:(B,R,l)=>s2Broad(B,R,l,{trunk:[[0,0,0],[0,2.4,0]],tr0:.22,tr1:.17,cells:['leafB'],cTop:s2c('#6f9a40'),cBot:s2c('#1c401e'),dens:6.5,cs:.9,
+ fukugi:(B,R,l)=>s2Broad(B,R,l,{trunk:[[0,0,0],[0,2.4,0]],tr0:.22,tr1:.17,cells:['leafB'],cTop:s2c('#6f9a40'),cBot:s2c('#1c401e'),dens:8.5,cs:.85,
   lobes:[[0,3.4,0,1.75,1.4,1.7],[0,5.0,0,1.85,1.6,1.8],[0,6.6,0,1.5,1.4,1.5],[0,8.0,0,1.0,1.0,1.0]]}),
  maple:(B,R,l)=>s2Broad(B,R,l,{trunk:[[0,0,0],[.1,2.4,0],[0,3.6,.1]],tr0:.2,tr1:.12,bark:s2c('#5e5048'),cells:['maple','maple','leafA'],cTop:s2c('#f04a20'),cBot:s2c('#c87a26'),alt:[.12,s2c('#e8c040')],up:.25,
   lobes:[[0,4.7,0,2.4,1.5,2.4],[1.0,5.6,.5,1.6,1.1,1.6],[-1.0,5.5,.3,1.6,1.1,1.6],[0,6.5,0,1.2,.9,1.2],[.4,4.2,-1.3,1.4,1.0,1.4]]}),
@@ -22398,7 +22407,7 @@ const S2_SP={
  larch:(B,R,l)=>s2Conifer(B,R,l,{cTop:s2c('#f0c448'),cBot:s2c('#a8701c'),rb:1.6,H:9.2,core:.42,per:5,step:.6,droop:.45,bark:s2c('#6a4a38'),tr0:.2}),
  palm:s2Palm,bamboo:s2Bamboo,banyan:s2Banyan};
 function s2TreeGeo(sp){if(!S2_SP[sp])sp='broad';if(S2.geo[sp])return S2.geo[sp];const mk=l=>{const B=s2B(),R=rng(5150+sp.length*131+sp.charCodeAt(0)*7+l);S2_SP[sp](B,R,l);return s2Geo(B);};
- return S2.geo[sp]={hi:mk(0),lo:mk(1),sp};}
+ return S2.geo[sp]=s2NR(()=>({hi:mk(0),lo:mk(1),sp}));}
 /* ---------- 房子套件（局部座標：x＝沿路、z＝朝路（正面）、y＝上，原點在地面） ---------- */
 const S2_WALL={jp:['#e9e2d4','#ddd5c4','#cfc6b4','#c4baa4','#e6e3dc','#d2d6d6','#b8c0c2','#dcd0bc','#efe9dc','#c9bfa8'],oki:['#f2efe6','#ece6d8','#f4f0e2','#e6e2d4'],con:['#e4e2dc','#dad8d0','#e8e4da','#d0d0ca']};
 const S2_ROOF={kawa:['#9aa0a8','#8a9098','#6e7680','#a6a29a','#7a7068','#5a6a80'],met:['#5a4a40','#3e4a44','#4a5058','#6a3a30','#8a8e92'],slt:['#7a7e84','#5e6266','#6a5e54']};
@@ -22570,9 +22579,9 @@ function s2F24Frame(){const T=F24.trees;if(!T.ims.length)return;const on=S2.elig
   else{if(im.material!==u.s2m0)im.material=u.s2m0;const G=S2.geo[u.s2sp];if(G){if(im.geometry===G.hi)im.geometry=u.f24.hi;else if(im.geometry===G.lo)im.geometry=u.f24.lo;}}}}
 {const _g=hqTreeGeo;hqTreeGeo=function(sp){if(S2.on)return s2TreeGeo(s2SpMap(sp));return _g.apply(this,arguments);};
  const _m=hqTreeMat;hqTreeMat=function(){if(S2.on)return s2TreeMat();return _m.apply(this,arguments);};}
-// 新樹的 InstancedMesh：每 150 m × 樹種一個（不放進 treeIMs；自己做視錐＋距離剔除、遠近換幾何、畫質開關）
+// 新樹的 InstancedMesh：每 300 m × 樹種一個（不放進 treeIMs；自己做視錐＋距離剔除、遠近換幾何、畫質開關）
 function s2MakeIMs(inst){const R=rng(31300+inst.length),M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),E=new THREE.Euler(),Cc=new THREE.Color();
- const groups=new Map();let hint=0;for(const t of inst){const lc=locate(t.x,t.z,hint);hint=lc.i;const ck=Math.floor(lc.s/150)+':'+t.sp;let a=groups.get(ck);if(!a)groups.set(ck,a=[]);a.push(t);}
+ const groups=new Map();let hint=0;for(const t of inst){const lc=locate(t.x,t.z,hint);hint=lc.i;const ck=Math.floor(lc.s/300)+':'+t.sp;let a=groups.get(ck);if(!a)groups.set(ck,a=[]);a.push(t);}
  const mat=s2TreeMat();let n=0;
  for(const[ck,a]of groups){const sp=ck.split(':')[1],G=s2TreeGeo(sp),im=new THREE.InstancedMesh(G.hi,mat,a.length),box=new THREE.Box3();let ms=1;
   a.forEach((t,i)=>{const k=t.sc*(.94+R()*.12);E.set((R()-.5)*.06,R()*6.28,(R()-.5)*.06);Q.setFromEuler(E);P.set(t.x,t.y,t.z);S.setScalar(k);M.compose(P,Q,S);im.setMatrixAt(i,M);
@@ -22630,7 +22639,8 @@ function s2Blob(C,x,y,z,rx,ry,rz,col){const B=s2Chunk(C.s2s),R=s2Rng({x:C.x+x*7.
 function s2Clear(){for(const m of S2.meshes){if(m.parent)m.parent.remove(m);m.geometry.dispose();}S2.meshes.length=0;for(const im of S2.gims){if(im.parent)im.parent.remove(im);im.dispose();}S2.gims.length=0;S2.swOld.length=0;S2.swV19.length=0;S2.swOn=null;S2.grp=null;S2.ch=null;S2.stats=null;S2.lastS=-1e9;}
 function s2Begin(lv){s2Clear();S2.lv=lv;S2.elig=!!(lv&&typeof v21sOn==='function'&&v21sOn(lv)&&!lv.quiz&&!lv.pad);S2.on=s2Want(lv);S2.lvl=S2.on?hqLevel():0;S2.cnt={};S2.t0=performance.now();
  S2.walk=S2.on&&!!(lv.key==='fuji'||lv.key==='okinawa'||lv.key==='rain'||lv.key==='kyushu');if(S2.on){S2.ch=new Map();s2Tex();}}
-function s2End(lv){S2.world=world;if(!S2.elig||!world)return;try{s2TagF24();}catch(e){}if(!S2.on){S2.ch=null;return;}
+function s2End(lv){return s2NR(()=>s2End0(lv));}
+function s2End0(lv){S2.world=world;if(!S2.elig||!world)return;try{s2TagF24();}catch(e){}if(!S2.on){S2.ch=null;return;}
  const grp=new THREE.Group();grp.name='s2';grp.userData.s2=1;grp.userData.g8=true;let tris=0;const mat=s2Mat();
  for(const c of S2.ch.values()){const B=c.B;if(!B.P.length)continue;const g=s2Geo(B);g.userData.shared=false;g.computeBoundingBox();const m=new THREE.Mesh(g,mat);m.matrixAutoUpdate=false;m.updateMatrix();m.userData.s2={s0:c.k*S2.CH,s1:(c.k+1)*S2.CH};
   m.castShadow=false;m.receiveShadow=false;grp.add(m);S2.meshes.push(m);tris+=B.P.length/9;}

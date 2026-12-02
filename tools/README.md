@@ -187,3 +187,9 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `[1.3-MERGE]`（檔尾，[1.3-FUJI] 之後）：關卡地圖加「富士山・河口湖」圖釘（`U13_REG`，tui13 C2 圖釘 7 個、C2b 不疊）、富士關不重複放反射鏡、門架看板前後不放東西、落葉／結霜／停車格不貼人孔蓋。
 - 路噪整體降約 5 dB（`S13_ROAD`：胎噪 ×0.668、低頻路噪 ×0.376、風切 ×0.5），另加 `leaves`、`frost` 兩種路面聲音。tsnd13：`road-speed` 60 km/h 範圍改 −34～−26、`gas-cruise-recede` 改成路噪不小於巡航引擎、新增 `tyre-audible-40`。
 - 全套測試每個指令 ≤15 分鐘：tl10n_full 與 p25b tc 用 `KEYS` 分 4 段跑（關卡清單寫在 `work/l10n_keys.txt`、`work/tc_keys.txt`）。
+
+## 1.3 街景第二輪（`tools/street2/`，[1.3-STREET2] 原型，還沒合併）
+
+- `street2.js`：段落原始碼；`python3 tools/street2/inject.py` 放到 index.html 檔尾 [1.3-CARS] end 之後（已有就整段換掉）。
+- `shots.js <tag> <off|on|ultra> <場景.json> [場景,…]`：同位置同鏡頭截圖（`SZ=540x430 DPR=2`；`APP_HTML` 指到 main 的打包＝改前）；場景檔 `final.json`（5 關＋特寫）、`night.json`；`compose.py` → `/home/claude/out13/street2/`。
+- `probe.js`、`lvinfo.js`、`stat.js`：盤點非雪地關卡的房子與樹、S2 統計（區塊、三角形、房子種類）。
