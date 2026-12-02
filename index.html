@@ -23242,7 +23242,7 @@ const STK_LID_TEX=(()=>{const c=document.createElement('canvas');c.width=256;c.h
   g.fillStyle='#3e3d3a';g.fillRect(x+28,22,8,4);g.fillRect(x+28,40,8,4);}
  g.fillStyle='#4b4e52';g.fillRect(0,64,256,64);g.fillStyle='#2a2c2f';for(let x=4;x<256;x+=9)g.fillRect(x,66,5,60);g.fillStyle='#6a6e73';g.fillRect(0,64,256,3);g.fillRect(0,125,256,3);
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;return t;})();
-const STK_LID_MAT=new THREE.MeshLambertMaterial({map:STK_LID_TEX});
+const STK_LID_MAT=new THREE.MeshLambertMaterial({map:STK_LID_TEX});STK_LID_MAT.userData.shared=true;   /* 審查修正：共用材質，換關時 disposeWorld 不釋放（同 TN.mat、V25.mat），不用每關重編 shader */
 /* v19Rails 的迴圈（同條件、同順序）＝原本畫的護欄；另外列出高速公路右側漸變段（右側地形外移 0～8.6 m、原本沒有護欄也沒有中央護欄的地方） */
 function stkRailSegs(lv){const out=[];for(const side of[1,-1])for(let s=2;s<totalLen-4;s+=2){const k=lv.land(s,side);
   if(k==='urban'||inCrossing(s)||inCrossing(s+2)||inBridge(s)||inBridge(s+2))continue;if(side<0&&gameHwK(lv,s)>0.05)continue;if(lv.noRail&&lv.noRail(s,side))continue;
@@ -23462,7 +23462,7 @@ function tnStreets(lv,G){const s2=!!(S2.on&&S2.ch),oki=lv.key==='okinawa'||lv._r
   flat(J.R+4.6+90,-7.9,stubEnd+22,7.9,y+.03,GR);skirt(J.P(stubEnd+22,-32),J.P(stubEnd+22,32));flat(J.R-32,J.side*60.5,J.R+32,J.side*76,yl,GR);skirt(J.P(J.R-32,J.side*76),J.P(J.R+32,J.side*76));
   // 房子：四個方向兩側各一排
   const arms=[{u:[1,0],t0:7.8,t1:stubEnd-J.R+2},{u:[0,J.side],t0:7.8,t1:62},{u:[0,-J.side],t0:7.8,t1:38},{u:[-1,0],t0:7.8,t1:36}];
-  const place=(cxi,cla,uxi,ula,w,dp,front,fl,kindOv)=>{const nxi=-ula,nla=uxi;   // 房子的 X 沿著道路（u），Z 朝道路
+  const place=(cxi,cla,uxi,ula,w,dp,front,fl,kindOv)=>{const nxi=-ula,nla=uxi;   /* 房子的 X 沿著道路（u），Z 朝道路 */
    const P0=J.P(cxi,cla),zl=J.W(-front[0],-front[1]),xl=[zl[1],-zl[0]],hw=w/2,hd=dp/2,cs=[[1,1],[1,-1],[-1,1],[-1,-1],[0,0]];
    let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const[a,b]of cs){const x=P0.x+xl[0]*hw*a+zl[0]*hd*b,z=P0.z+xl[1]*hw*a+zl[1]*hd*b;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);if(!tnClear(J,x,z))return false;}
    if(!tnFree(x0-.4,z0-.4,x1+.4,z1+.4))return false;void nxi;void nla;
@@ -23511,7 +23511,7 @@ function tnHudPos(e){const ref=document.getElementById('tGear');let top=118,righ
  e.style.top=top+'px';e.style.right=right+'px';}
 function tnHud(){const J=(state==='run'&&L&&TN.J.length&&!(typeof GR!=='undefined'&&GR.on)&&!guide.demo)?tnNext():null;let show=!!J;
  try{if(show&&typeof N1V!=='undefined'&&N1V.hudOn&&VIEW.cockpit)show=false;}catch(e){}
- if(J&&state==='run'&&!guide.demo&&!guide.quiet&&!TN.said[J.s]&&sim.s>J.s-118&&sim.s<J.s-70){const t=J.dir>0?TN_SAY.R:TN_SAY.L;coach(t,'info',3.2,2);if(coachText===t)TN.said[J.s]=1;}   // 別的提示正在顯示時，這一區間內下一幀再試
+ if(J&&state==='run'&&!guide.demo&&!guide.quiet&&!TN.said[J.s]&&sim.s>J.s-118&&sim.s<J.s-70){const t=J.dir>0?TN_SAY.R:TN_SAY.L;coach(t,'info',3.2,2);if(coachText===t)TN.said[J.s]=1;}   /* 別的提示正在顯示時，這一區間內下一幀再試 */
  if(!show){if(TN.el&&!TN.el.hidden)TN.el.hidden=true;TN.lastNx='';return;}
  const e=tnHudEl(),en=typeof n1EN==='function'&&n1EN(),dist=Math.max(0,Math.round((J.s-sim.s)/10)*10),nm=en?J.dest.T[1]:J.dest.T[0],key=J.s+'|'+dist+'|'+en;
  if(key!==TN.lastNx){TN.lastNx=key;const r=J.dir>0;e.querySelector('.tn-a').setAttribute('d',r?'M13 36 V18 H28':'M27 36 V18 H12');e.querySelector('.tn-h').setAttribute('d',r?'M27 10 L37 18 L27 26 Z':'M13 10 L3 18 L13 26 Z');
