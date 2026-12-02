@@ -3521,7 +3521,7 @@ function visShadowFrame(P){const tierOK=settings.lowpower!=='on'&&!VIS2.forceOff
  const d=VIS.sunDir||VIS_DAY.sunPos.clone().normalize();
  if(act){const fx=Math.sin(sim.psi),fz=Math.cos(sim.psi),C=VIS2.center.set(sim.x+fx*7,sim.y,sim.z+fz*7);
   // snap the shadow box to its texel grid in light space (no crawling edges while driving)
-  _vsX.set(0,1,0).cross(d);if(_vsX.lengthSq()<1e-6)_vsX.set(1,0,0);_vsX.normalize();_vsY.crossVectors(d,_vsX);const tx=48/1024;
+  _vsX.set(0,1,0).cross(d);if(_vsX.lengthSq()<1e-6)_vsX.set(1,0,0);_vsX.normalize();_vsY.crossVectors(d,_vsX);const tx=(sun.shadow.camera.right-sun.shadow.camera.left)/sun.shadow.mapSize.x;   // [1.3-SHADOW] 修 bug：原本寫死 48/1024，QL≥1 陰影圖改 512 時只對齊半個 texel，靜態影子邊緣每次更新都在跳
   const a=C.dot(_vsX),b=C.dot(_vsY);C.addScaledVector(_vsX,Math.round(a/tx)*tx-a).addScaledVector(_vsY,Math.round(b/tx)*tx-b);
   sun.target.position.copy(C);}
  else sun.target.position.set(sim.x||0,sim.y||0,sim.z||0);
@@ -22141,6 +22141,87 @@ Object.assign(I18N_EN,{'流星 RYUSEI（未來電動超跑）':'Ryusei (future e
  '未來概念車':'Future concept cars','全部 {0} 台':'All {0} cars',
  '熔岩橙':'Lava orange','電光藍':'Volt blue','流星銀':'Meteor silver','星塵白':'Stardust white','極地青':'Polar teal','雪原白':'Snowfield white','星夜紫':'Starry violet','琥珀金':'Amber gold'});
 /* ===== [1.3-CARS] end ===== */
+
+/* ===== [1.3-SHADOW] 開車時影子不晃 =====
+   使用者回報（1.3 iPhone，札幌路線，流星車）：「開車時影子一直晃，很暈，所有車都一樣」。原因：
+   1. 手機常自動降到效能等級 QL 1：陰影圖改 512、每 2 幀才更新一次（f24TierFrame）。車每幀都在動，車影卻每 2 幀才跟上
+      → 車影一頓一頓落後車身（時速 45、60 fps 每幀差 0～0.2 m；30 fps 時加倍）。路上其他車也一樣。
+   2. 陰影框對齊 texel 的步距寫死 48/1024，陰影圖變 512 時只對齊到半個 texel → 靜態物件的影子邊緣每次更新都跳半格（原處已修）。
+   3. 車子剛好在 26 m 邊界上時「真陰影／圓形暗影」會來回切換（加遲滯：25 m 內才開、27.5 m 外才關）。
+   修法：陰影圖降頻更新時，會動的東西（玩家車、路上車輛、作業車、障礙物、鹿）不進陰影圖，改畫每幀跟著車身走的「太陽方向地面暗影」：
+   車身、車艙兩個盒子沿太陽方向掃出的形狀（片段著色器算距離、邊緣柔和），方向與長度跟真陰影一樣、濃淡依當下光照算。
+   一台車一個 draw call（取代原本的圓形暗影），陰影 pass 反而少畫整台車。停著的車、路邊物件照舊進陰影圖（對齊 texel 後完全不動）。
+   QL 0（陰影圖每幀更新）維持真陰影，不變；QL 2 以上本來就不畫陰影圖（圓形暗影），不變。 */
+const SHD13={mat:null,map:new WeakMap(),live:new Set(),n:0,err:0,U:{shU:{value:new THREE.Vector3(1,0,1)},shA:{value:.5}},
+ _m:new THREE.Matrix4(),_m2:new THREE.Matrix4(),_b:new THREE.Box3(),_c:new THREE.Box3(),_t:new THREE.Box3(),_v:new THREE.Vector3()};
+function shd13Log(e,w){if(SHD13.err++<3){console.warn('[1.3-SHADOW]',w,e);try{__elog(e,'shadow13 '+w);}catch(_){}}}
+const SHD13_VS=`
+ vec2 u13=vec2(dot(normalize(modelMatrix[0].xyz),shU),dot(normalize(modelMatrix[2].xyz),shU));   // 太陽方向（每公尺高度的影子位移）換到車的座標
+ vec2 a0=u13*sb2.x,a1=u13*sb2.y,c0=u13*sb2.z,c1=u13*sb2.w;
+ vec2 lo=min(sb0.xy-sb0.zw+min(a0,a1),sb1.xy-sb1.zw+min(c0,c1))-.45,hi=max(sb0.xy+sb0.zw+max(a0,a1),sb1.xy+sb1.zw+max(c0,c1))+.45;
+ vec2 q13=mix(lo,hi,position.xz+.5);
+ vec3 transformed=vec3(q13.x,.07,q13.y);
+ vB0=sb0;vB1=sb1;vB2=sb2;vQU=vec4(q13,u13);`;
+const SHD13_FS=`uniform float shA;varying vec4 vB0,vB1,vB2,vQU;
+float s13Box(vec2 p,vec2 h){vec2 d=abs(p)-h;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+float s13Seg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;return length(pa-ba*clamp(dot(pa,ba)/max(dot(ba,ba),1e-6),0.,1.));}
+// 點 q 到「盒子（中心 c、半寬 h）沿 u 從高度 y0 掃到 y1」的距離（線段對盒子：相交＝0，否則取端點到盒子、盒角到線段的最小值）
+float s13Sw(vec2 q,vec2 c,vec2 h,vec2 u,float y0,float y1){vec2 p0=q-c-u*y0,p1=q-c-u*y1,dd=p1-p0;float t0=0.,t1=1.;
+ if(abs(dd.x)>1e-5){float a=(-h.x-p0.x)/dd.x,b=(h.x-p0.x)/dd.x;t0=max(t0,min(a,b));t1=min(t1,max(a,b));}else if(abs(p0.x)>h.x)t0=2.;
+ if(abs(dd.y)>1e-5){float a=(-h.y-p0.y)/dd.y,b=(h.y-p0.y)/dd.y;t0=max(t0,min(a,b));t1=min(t1,max(a,b));}else if(abs(p0.y)>h.y)t0=2.;
+ if(t0<=t1)return 0.;
+ float d=min(s13Box(p0,h),s13Box(p1,h));
+ return min(d,min(min(s13Seg(h,p0,p1),s13Seg(-h,p0,p1)),min(s13Seg(vec2(h.x,-h.y),p0,p1),s13Seg(vec2(-h.x,h.y),p0,p1))));}
+`;
+function shd13Mat(){if(SHD13.mat)return SHD13.mat;
+ const m=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,depthWrite:false,fog:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+ m.userData.shared=true;m.customProgramCacheKey=()=>'shd13';
+ m.onBeforeCompile=sh=>{sh.uniforms.shU=SHD13.U.shU;sh.uniforms.shA=SHD13.U.shA;
+  sh.vertexShader='attribute vec4 sb0;attribute vec4 sb1;attribute vec4 sb2;uniform vec3 shU;varying vec4 vB0,vB1,vB2,vQU;\n'+sh.vertexShader.replace('#include <begin_vertex>',SHD13_VS);
+  sh.fragmentShader=SHD13_FS+sh.fragmentShader.replace('vec4 diffuseColor = vec4( diffuse, opacity );',
+   'float ab13=1.-smoothstep(0.,.24,s13Sw(vQU.xy,vB0.xy,max(vB0.zw-.1,.05),vQU.zw,vB2.x,vB2.y));float ac13=1.-smoothstep(0.,.36,s13Sw(vQU.xy,vB1.xy,max(vB1.zw-.15,.05),vQU.zw,vB2.z,vB2.w));\n'+
+   'vec4 diffuseColor = vec4( diffuse, opacity*max(ab13,ac13*.9)*shA );if(diffuseColor.a<.004)discard;')
+   .replace('#include <fog_fragment>',THREE.ShaderChunk.fog_fragment.replace('gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor );','gl_FragColor.a *= 1.0 - fogFactor;'));};   // 霧裡變淡（不是變成霧的顏色）
+ return SHD13.mat=m;}
+// 量車身：車身盒子（地面到車窗下緣）、車艙盒子（車窗玻璃的範圍到車頂），車的座標
+function shd13Fit(o,mesh){o.updateMatrixWorld(true);const inv=SHD13._m.copy(o.matrixWorld).invert(),B=SHD13._b.makeEmpty(),C=SHD13._c.makeEmpty(),T=SHD13._t,M=SHD13._m2;
+ const glass=[typeof CAR_SH!=='undefined'&&CAR_SH&&CAR_SH.glass,typeof HQ2!=='undefined'&&HQ2.glassP].filter(Boolean);
+ o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.geometry||m.geometry===shadowGeo||!m.geometry.attributes.position||!m.material||Array.isArray(m.material))return;
+  let p=m,v=true;while(p&&p!==o){if(!p.visible)v=false;p=p.parent;}if(!v||m.material.blending===THREE.AdditiveBlending||m.material.visible===false)return;
+  if(!m.geometry.boundingBox)m.geometry.computeBoundingBox();T.copy(m.geometry.boundingBox).applyMatrix4(M.multiplyMatrices(inv,m.matrixWorld));if(T.isEmpty())return;(glass.includes(m.material)?C:B).union(T);});
+ if(B.isEmpty()){const D=o.userData.dims||{wid:1.7,len:4.2,front:2.1,rear:2.1};const zf=D.front||D.len/2,zr=D.rearZ!=null?-D.rearZ:(D.rear||D.len/2);B.set(SHD13._v.set(-D.wid/2,0,-zr),new THREE.Vector3(D.wid/2,D.height?D.height/.62:1.5,zf));}
+ const H=Math.max(B.max.y,C.isEmpty()?0:C.max.y,.4),bx=(B.min.x+B.max.x)/2,bz=(B.min.z+B.max.z)/2,hx=(B.max.x-B.min.x)/2*.94,hz=(B.max.z-B.min.z)/2;
+ let c=[bx,bz,hx,hz],y=[0,H*.6,H*.6,H];
+ if(!C.isEmpty()&&C.max.y-C.min.y>.15&&C.min.y<H-.1)c=[(C.min.x+C.max.x)/2,(C.min.z+C.max.z)/2,(C.max.x-C.min.x)/2,(C.max.z-C.min.z)/2*.9],y=[0,C.min.y,C.min.y,H];
+ const g=mesh.geometry,a=[[bx,bz,hx,hz],c,y];['sb0','sb1','sb2'].forEach((k,i)=>{const at=g.attributes[k];for(let j=0;j<4;j++)at.setXYZW(j,...a[i]);at.needsUpdate=true;});
+ mesh.userData.fit={key:shd13Key(o),t:VIS.t,box:a};}
+function shd13Key(o){let n=0;o.traverse(m=>{if(m.isMesh&&m.visible)n++;});return n+'|'+(o.userData.type||'')+'|'+(o.userData.gType||'');}
+function shd13Of(o){return SHD13.map.get(o)||null;}
+function shd13Get(o){let m=SHD13.map.get(o);if(m)return m;
+ const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);for(const k of['sb0','sb1','sb2'])g.setAttribute(k,new THREE.Float32BufferAttribute(new Float32Array(16),4));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),12);
+ m=new THREE.Mesh(g,shd13Mat());m.name='shd13';m.frustumCulled=false;m.matrixAutoUpdate=false;m.renderOrder=1;m.visible=false;m.userData.tgt=o;
+ m.onBeforeRender=function(){const t=this.userData.tgt;if(t)this.matrixWorld.copy(t.matrixWorld);};   // 畫的當下才抄車的世界矩陣：跟車身同一幀，不會差一幀
+ scene.add(m);SHD13.map.set(o,m);SHD13.live.add(m);shd13Fit(o,m);return m;}
+function shd13InScene(o){let p=o;while(p){if(!p.visible)return false;if(p===scene)return true;p=p.parent;}return false;}
+// 光照：太陽方向（影子往哪裡、多長）、陰影濃淡（跟真陰影一樣：地面少了直射光，天空光也乘上 visShK；畫面是 sRGB，所以開 1/2.2 次方）
+function shd13Light(){const d=VIS.sunDir||VIS_DAY.sunPos.clone().normalize(),y=Math.max(d.y,.22);SHD13.U.shU.value.set(-d.x/y,0,-d.z/y);
+ const lum=c=>.2126*c.r+.7152*c.g+.0722*c.b,S=lum(sun.color)*sun.intensity*Math.max(d.y,0),Hm=lum(hemi.color)*hemi.intensity,A=visAmb?lum(visAmb.color)*visAmb.intensity:0,k=VIS_SPK.visShK.value;
+ const r=(Hm*(1-k)+A)/Math.max(1e-3,S+Hm+A);SHD13.U.shA.value=clamp(1-Math.pow(clamp(r,0,1),1/2.2),0,.7);}
+function shd13Frame(){const list=VIS2.shObjs;if(!list)return;SHD13.n++;
+ const act=!!VIS2.shAct,dec=act&&sun.castShadow&&renderer.shadowMap.enabled&&!renderer.shadowMap.autoUpdate,C=VIS2.center,v=SHD13._v;
+ if(dec)shd13Light();
+ for(const o of list){if(!o)continue;const ci=o.userData.visCast;if(!ci)continue;o.getWorldPosition(v);const d2=v.distanceToSquared(C);
+  const inR=ci.r13?d2<27.5*27.5:d2<25*25;ci.r13=inR;   // 遲滯：25 m 內才開、27.5 m 外才關（原本 26 m 一刀切，在邊界上會來回閃）
+  const mode=!(act&&o.visible&&inR)?'blob':(dec&&!VIS2.parked.includes(o))?'sun':'real';
+  if(mode!==ci.m13||ci.on!==ci.o13){for(const m of ci.cast)m.castShadow=mode==='real';if(ci.blob)ci.blob.visible=mode==='blob';ci.m13=mode;ci.o13=ci.on;}
+  if(mode==='sun'){const m=shd13Get(o);const f=m.userData.fit;if(!f||VIS.t-f.t>2){if(!f||shd13Key(o)!==f.key)shd13Fit(o,m);else f.t=VIS.t;}m.visible=shd13InScene(o);m.userData.f13=SHD13.n;}}
+ for(const m of SHD13.live){if(m.userData.f13!==SHD13.n&&m.visible)m.visible=false;
+  const t=m.userData.tgt;if(t&&!t.parent){scene.remove(m);m.geometry.dispose();SHD13.live.delete(m);SHD13.map.delete(t);m.userData.tgt=null;}}}   // 換車後舊車已移出場景：一起清掉
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{shd13Frame();}catch(e){shd13Log(e,'frame');}return r;};}
+// 測試用：地面暗影跟車身的世界矩陣差多少（m，畫完之後量；0＝完全跟著車）
+function shd13Err(o){const m=shd13Of(o);if(!m||!m.visible)return null;const a=m.matrixWorld.elements,b=o.matrixWorld.elements;let e=0;for(let i=0;i<16;i++)e=Math.max(e,Math.abs(a[i]-b[i]));return e;}
+try{Object.assign(window.__dojo||{},{SHD13,shd13Of,shd13Err});}catch(e){}
+/* ===== [1.3-SHADOW] end ===== */
 
 
 })();
