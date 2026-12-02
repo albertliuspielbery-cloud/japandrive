@@ -23170,6 +23170,156 @@ function m13bLpOff(){try{if(gameLpHintT){clearTimeout(gameLpHintT);gameLpHintT=0
 {const _qb=qtipBar;qtipBar=function(kind){const b=_qb.apply(this,arguments);if(b&&kind==='drop'){M13B.drop=true;m13bLpOff();}return b;};}
 try{Object.assign(window.__dojo||{},{M13B});}catch(e){}
 /* ===== [1.3-MERGE2] end ===== */
+/* ===== [1.3-HITCH] 撞車瞬間手機頓一下（使用者回報「突然撞車 手機會頓一下」）=====
+   量法：tools/hitch/probe.js（無頭瀏覽器逐幀量 CPU：物理／損壞／火花白煙／聲音／震動／DOM／繪製＋WebGL compileShader 次數）。
+   原因（桌機無頭、高畫質／極高，平常一幀約 5 ms）：撞擊那一幀 28–52 ms，其中
+     ① 凹痕（[VIS] v21 v21dDent 玩家車、[1.3-DMG] dmgDentGeo 被撞的車）每次撞擊都把整台車的頂點（車身 26,676 點＋玻璃、燈…約 3.7 萬點）
+        用 BufferAttribute.getX／setXYZ 一點一點掃一遍：玩家 7–25 ms、被撞的車 4–20 ms（撞擊程式平常不跑、沒被 JIT 優化，函式呼叫很貴）；
+     ② 第一次撞擊（正面）才建立的白煙 Points（[1.3-SMOKE] smkPts，自己的 ShaderMaterial）在那一幀才編譯 shader（iPhone 上編譯＋連結一個程式常常要幾十 ms）；
+        碎片 InstancedMesh（v21dDebris）、火花 Points（n5Spark）也是第一次撞擊才建。
+   修法（畫面結果完全相同，不改碰撞、不改看得到什麼；thitch13 逐位元比對原本函式與新版本的頂點／法線／顏色／貼花）：
+     ① 凹痕、燈罩變碎改成直接讀寫 Float32Array，算式、順序、捨入都和原本一樣；再用「每 48 點一塊的外框」只掃撞擊點附近的塊
+        （外框到撞擊點已經超過半徑的塊，裡面每一點原本也都會跳過）。v21dDent 原本被 [HQ2] 包一層（設 V21D.follow），這裡一起照做；
+        不是一般 BufferAttribute（交錯、itemSize 不是 3）或 HITCH.off（測試用）就走原本的函式。
+     ② 刮痕貼花（dmgDecalBuild）用同一份外框跳過整塊不可能落在刮痕範圍的三角形（順序不變，結果相同）。
+     ③ 白煙 Points、碎片 InstancedMesh（含 instanceColor）、火花 Points 在預先編譯前就建好（看不見、不畫、不碰撞），
+        簡報頁 visPrewarm／開始關卡 dmgWarm 那次 renderer.compile 一起編好；刮痕貼圖先傳到 GPU。之後撞擊不再編譯 shader。
+     ④ 玩家車幾何的複本（第一次撞擊才複製整台車）改在開始關卡時先複製好備用；共用幾何的外框、燈的位置也先算好。
+     ⑤ 撞擊程式平常不跑、第一次執行很慢：預先編譯時用自己的小幾何把凹痕／貼花迴圈各跑幾十次（不碰遊戲狀態）。
+   沒改：聲音（n5Snd 每次撞擊建十幾個一次性節點，約 1–4 ms）、被撞的車的幾何複本（每台約 1–2 ms）、物理。 */
+const HITCH={warmN:0,fast:0,slow:0,off:false};   /* off：測試用，走原本的函式比對結果 */
+const _hitchC=new THREE.Color(1,1,1);
+// 預先建好撞擊才會用到的粒子／碎片物件（看不見）；之後的 renderer.compile 會一起編譯
+function hitchWarmObjs(){try{
+  if(!V21D.deb){v21dDebris(0,0,0,0);HITCH.warmN++;}
+  const im=V21D.deb;if(im&&!im.instanceColor){im.setColorAt(0,_hitchC);im.count=0;im.visible=false;}   /* instanceColor 先建：shader 有沒有 instancingColor 會不同 */
+  if(dmgHq()>=1){if(!SMK.pts){smkPts();HITCH.warmN++;}if(!N5.spk){N5.spk=n5Pts(120,0.13,0xffb347,true,1);HITCH.warmN++;}}
+ }catch(e){__elog(e,'hitch warm');}}
+// 一般（非交錯）BufferAttribute、itemSize 3
+function hitchPlain(a){return !!a&&!a.isInterleavedBufferAttribute&&a.itemSize===3&&a.array&&a.array.length>=a.count*3;}
+/* ---- 頂點分塊外框：每 48 個頂點一塊，記 x/y/z 最小最大值。凹痕只掃「外框到撞擊點的距離 ≤ 半徑」的塊，
+   其他塊裡每一點的距離一定大於半徑（原本也會跳過），所以結果和整台掃一遍完全相同。
+   外框跟著 position 的 version：只有這裡改頂點時才更新外框並記下 version；別的程式改過（version 對不上）就整台掃、重建外框。
+   共用幾何（g0，不會被改）的外框在預先編譯時先算好；剛複製出來（version 0、點數相同）的複本直接拿 g0 的外框。 ---- */
+const HITCH_CH=48,_hitchBox=new WeakMap();   /* 48 點＝16 個三角形（不帶索引的幾何），貼花也能用同一份外框 */
+function hitchBoxBuild(PA,n){const nc=Math.ceil(n/HITCH_CH),B=new Float64Array(nc*6);
+ for(let c=0;c<nc;c++){let x0=Infinity,y0=Infinity,z0=Infinity,x1=-Infinity,y1=-Infinity,z1=-Infinity;const e=Math.min(n,(c+1)*HITCH_CH);
+  for(let i=c*HITCH_CH;i<e;i++){const j=i*3,x=PA[j],y=PA[j+1],z=PA[j+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
+  const o=c*6;B[o]=x0;B[o+1]=y0;B[o+2]=z0;B[o+3]=x1;B[o+4]=y1;B[o+5]=z1;}return B;}
+function hitchBoxG0(g0){const A=g0&&g0.attributes.position;if(!hitchPlain(A))return null;let r=_hitchBox.get(A);
+ if(!r||r.v!==A.version||r.n!==A.count){r={v:A.version,n:A.count,B:hitchBoxBuild(A.array,A.count)};_hitchBox.set(A,r);HITCH.boxN=(HITCH.boxN||0)+1;}return r;}
+function hitchBoxFor(g,g0){const A=g.attributes.position;let r=_hitchBox.get(A);if(r&&r.v===A.version&&r.n===A.count)return r;
+ if(!r&&g0&&g0!==g&&A.version===0){const A0=g0.attributes.position;if(A0&&A0.count===A.count){const r0=hitchBoxG0(g0);if(r0){r={v:0,n:A.count,B:r0.B.slice()};_hitchBox.set(A,r);return r;}}}
+ return null;}
+// 這一塊可不可能有距離 ≤ rad 的點（y 方向乘 sy；留一點捨入餘裕，只會多掃、不會少掃）
+function hitchNear(B,o,hx,hy,hz,sy,r2){const dx=B[o]>hx?B[o]-hx:hx>B[o+3]?hx-B[o+3]:0,dy=(B[o+1]>hy?B[o+1]-hy:hy>B[o+4]?hy-B[o+4]:0)*sy,dz=B[o+2]>hz?B[o+2]-hz:hz>B[o+5]?hz-B[o+5]:0;
+ return dx*dx+dy*dy+dz*dz<=r2;}
+function hitchGrow(B,o,x,y,z){if(x<B[o])B[o]=x;if(x>B[o+3])B[o+3]=x;if(y<B[o+1])B[o+1]=y;if(y>B[o+4])B[o+4]=y;if(z<B[o+2])B[o+2]=z;if(z>B[o+5])B[o+5]=z;}
+// 凹一個幾何（兩種凹痕共用的逐點算式在 vtx 裡，和原本一樣）：回傳有沒有改
+// mode 0＝玩家（v21dDent：dy×0.8、燈罩變暗）；1＝NPC（dmgDentGeo：dy×2）
+function hitchDentRun(g,g0,mode,hx,hy,hz,rad,nx,nz,depth,move,lowY,lampC,V){const A=g.attributes.position,N=g.attributes.normal,Cc=lampC?g.attributes.color:null;
+ const PA=A.array,NA=N?N.array:null,CA=Cc?Cc.array:null,n=A.count,sy=mode?2:.8,box=hitchBoxFor(g,g0),B=box?box.B:null,r2=rad*rad*(1+1e-9)+1e-12;let ch=false;
+ const nc=Math.ceil(n/HITCH_CH);HITCH.scan=(HITCH.scan||0)+(B?0:n);
+ for(let c=0;c<nc;c++){const o=c*6;if(B&&!hitchNear(B,o,hx,hy,hz,sy,r2))continue;const e=Math.min(n,(c+1)*HITCH_CH);if(B)HITCH.scan+=e-c*HITCH_CH;
+  for(let i=c*HITCH_CH;i<e;i++){const j=i*3,dx=PA[j]-hx;if(dx>rad||dx<-rad)continue;const dy=(PA[j+1]-hy)*sy,dz=PA[j+2]-hz,d=Math.sqrt(dx*dx+dy*dy+dz*dz);if(d>rad)continue;
+   const w=(1-d/rad)**1.5,k=move?depth*w:0;const ax=PA[j]+nx*k,ay=PA[j+1]-(lowY?w*depth*.35:0),az=PA[j+2]+nz*k;PA[j]=ax;PA[j+1]=ay;PA[j+2]=az;if(B)hitchGrow(B,o,PA[j],PA[j+1],PA[j+2]);
+   if(NA&&d>1e-4){const t=1.6*w*(1-w);V.set(NA[j]-dx/d*t,NA[j+1]-dy/d*t,NA[j+2]-dz/d*t).normalize();NA[j]=V.x;NA[j+1]=V.y;NA[j+2]=V.z;}
+   if(CA&&w>.25){const f=1-.55*w;CA[j]=CA[j]*f;CA[j+1]=CA[j+1]*f;CA[j+2]=CA[j+2]*f;}
+   ch=true;}}
+ if(ch){A.needsUpdate=true;if(N)N.needsUpdate=true;if(Cc)Cc.needsUpdate=true;g.computeBoundingSphere();}
+ // 外框：有就記下新 version；沒有（整台掃過）就用現在的頂點重建
+ if(B)box.v=A.version;else if(hitchPlain(A))_hitchBox.set(A,{v:A.version,n,B:hitchBoxBuild(PA,n)});
+ return ch;}
+// 玩家車凹痕：和 v21dDent 相同（[VIS] v21）
+function hitchV21Dent(x,y,z,vn,kind){if(!car||!car.userData.body)return;const soft=kind==='snow'||kind==='deer'?.35:1;
+ const depth=clamp((vn-.8)*.045,0,.15)*soft;if(depth<.004)return;
+ if(!V21D.parts){hitchPPartsInit();if(!V21D.parts)return;}   /* 原本：v21dParts()＋每個零件 g0.clone()（現在先用備用複本） */
+ const rad=.4+.3*clamp(vn/6,0,1);
+ for(const p of V21D.parts){const g=p.o.geometry;
+  const s0=sim,dx0=x-s0.x,dz0=z-s0.z,cp=Math.cos(s0.psi),sp=Math.sin(s0.psi);
+  const hx=dx0*cp-dz0*sp,hy=y-s0.y,hz=dx0*sp+dz0*cp;
+  const D=car.userData.dims,cz=(D.front-D.rear)/2;_v21dN.set(-hx,0,cz-hz);if(_v21dN.lengthSq()<1e-6)_v21dN.set(0,0,1);_v21dN.normalize();
+  const lowEnd=hy<.75&&(hz>D.front-.7||hz<-D.rear+.7);
+  /* 原本：k＝(車身或 follow)?depth*w:0；y 下垂只看 lowEnd（不看 k） */
+  hitchDentRun(g,p.g0,0,hx,hy,hz,rad,_v21dN.x,_v21dN.z,depth,p.kind==='body'||V21D.follow,lowEnd,p.kind==='lamp',_v21dC);}
+ V21D.dmg+=depth;V21D.n=(V21D.n||0)+1;
+ const n=Math.round(clamp(vn*1.6,3,10)*(soft<1?.5:1));v21dDebris(x,y,z,n);
+ if(vn>4&&kind!=='snow')V21D.crackOn=1;}
+function hitchV21Ok(){const P=V21D.parts||(car&&car.userData.body?v21dParts():null);if(!P||!P.length)return false;
+ return P.every(p=>{const a=(V21D.parts?p.o.geometry:p.g0).attributes;return hitchPlain(a.position)&&(!a.normal||hitchPlain(a.normal))&&(!a.color||hitchPlain(a.color));});}
+{const _d=v21dDent;v21dDent=function(x,y,z,vn,kind){let ok=false;try{ok=!HITCH.off&&hitchV21Ok();}catch(e){}
+  if(!ok){HITCH.slow++;return _d.apply(this,arguments);}
+  HITCH.fast++;V21D.follow=hqOn();try{return hitchV21Dent(x,y,z,vn,kind);}finally{V21D.follow=false;}};}   /* 和 [HQ2] 那層一樣：高畫質時燈罩、車牌也跟著凹 */
+// 被撞的車凹痕：和 dmgDentGeo（[1.3-DMG]）相同；共用幾何從 DMG.npc 的零件找（找不到就整台掃，結果一樣）
+function hitchG0Of(g){for(const[,rec]of DMG.npc)for(const p of rec.parts)if(p.o.geometry===g)return p.g0;return null;}
+{const _g=dmgDentGeo;dmgDentGeo=function(g,hp,nx,nz,depth,rad,move,lowEnd){const A=g.attributes.position,N=g.attributes.normal;
+  if(HITCH.off||!hitchPlain(A)||(N&&!hitchPlain(N))){HITCH.slow++;return _g.apply(this,arguments);}HITCH.fast++;
+  /* 原本：y 下垂要 lowEnd 且 move */
+  return hitchDentRun(g,hitchG0Of(g),1,hp.x,hp.y,hp.z,rad,nx,nz,depth,move,lowEnd&&move,false,_dmgN);};}
+// 貼花重建：和 dmgDecalBuild（[1.3-DMG]）相同；刮痕帶那段先用分塊外框跳過「整塊三角形的重心都不可能在範圍內」的塊（順序不變，結果相同）
+function hitchDecalBuild(rec,ref,cap){const S=rec.st||[],LS=rec.ls||[];if(!S.length&&!LS.length){if(rec.dec)rec.dec.visible=false;return;}
+ const m=dmgDecalMesh(rec,ref,cap),G=m.geometry,P=G.attributes.position.array,NO=G.attributes.normal.array,UV=G.attributes.uv.array,FA=G.attributes.fa.array;let n=0;
+ const put=(A,NN,o,u,v,f)=>{if(n>=cap)return;FA[n]=f==null?1:f;P[n*3]=A[o];P[n*3+1]=A[o+1];P[n*3+2]=A[o+2];NO[n*3]=NN[o];NO[n*3+1]=NN[o+1];NO[n*3+2]=NN[o+2];UV[n*2]=u;UV[n*2+1]=v;n++;};
+ for(const s of S){const g=s.part.o.geometry,A=g.attributes.position.array,NN=g.attributes.normal.array,T=A.length/9;
+  const ex=[s.ax+s.tx*s.lo,s.ax+s.tx*s.hi],ez=[s.az+s.tz*s.lo,s.az+s.tz*s.hi],x0=Math.min(...ex)-.15,x1=Math.max(...ex)+.15,z0=Math.min(...ez)-.15,z1=Math.max(...ez)+.15,y0=s.yb-s.h-.04,y1=s.yb+s.h+.04;
+  const PA=g.attributes.position,box=hitchPlain(PA)&&PA.array.length===PA.count*3?hitchBoxFor(g,s.part.g0):null,B=box?box.B:null,TC=HITCH_CH/3,e=1e-6;
+  for(let i=0;i<T&&n<cap-3;i++){
+   if(B&&i%TC===0){const b=(i/TC)*6;if(B[b+3]<x0-e||B[b]>x1+e||B[b+5]<z0-e||B[b+2]>z1+e||B[b+4]<y0-e||B[b+1]>y1+e){i+=TC-1;continue;}}   /* 整塊 16 個三角形跳過 */
+   const o=i*9,cx=(A[o]+A[o+3]+A[o+6])/3,cy=(A[o+1]+A[o+4]+A[o+7])/3,cz=(A[o+2]+A[o+5]+A[o+8])/3;
+   if(cx<x0||cx>x1||cz<z0||cz>z1||cy<y0||cy>y1)continue;const nx=NN[o]+NN[o+3]+NN[o+6],nz=NN[o+2]+NN[o+5]+NN[o+8],ny=NN[o+1]+NN[o+4]+NN[o+7];
+   if((nx*s.ox+nz*s.oz)<.3*Math.hypot(nx,ny,nz))continue;const al=(cx-s.ax)*s.tx+(cz-s.az)*s.tz;if(al<s.lo-.1||al>s.hi+.1)continue;
+   for(let j=0;j<3;j++){const q=o+j*3,a=(A[q]-s.ax)*s.tx+(A[q+2]-s.az)*s.tz,fe=clamp(Math.min(a-s.lo,s.hi-a)/.18,0,1);put(A,NN,q,s.u0+a/.7,.75+clamp((A[q+1]-s.yb)/s.h,-1.1,1.1)*.22,fe*fe*(3-2*fe));}}}
+ for(const l of LS){const g=l.part.o.geometry,A=g.attributes.position.array,NN=g.attributes.normal.array,T=A.length/9,c=dmgLampC(l.part.g0)[l.k];
+  const w=Math.max(.05,c.x1-c.x0),h=Math.max(.04,c.y1-c.y0);
+  for(let i=0;i<T&&n<cap-3;i++){const o=i*9,cx=(A[o]+A[o+3]+A[o+6])/3;if((cx<0?0:1)!==l.k)continue;
+   for(let j=0;j<3;j++){const q=o+j*3;put(A,NN,q,.02+clamp((A[q]-c.x0)/w,0,1)*.96,.03+clamp((A[q+1]-c.y0)/h,0,1)*.44);}}}
+ G.setDrawRange(0,n);G.attributes.position.needsUpdate=G.attributes.normal.needsUpdate=G.attributes.uv.needsUpdate=G.attributes.fa.needsUpdate=true;m.visible=n>0;rec.decN=n/3;}
+{const _b=dmgDecalBuild;dmgDecalBuild=function(){if(HITCH.off)return _b.apply(this,arguments);return hitchDecalBuild.apply(this,arguments);};}
+// 燈罩變碎：和 dmgLampBreak 相同，只把逐點存取換成陣列
+{const _l=dmgLampBreak;dmgLampBreak=function(p,k){const g=p.o.geometry,A=g.attributes.position,C=g.attributes.color;
+  if(HITCH.off||!C||!hitchPlain(A)||!hitchPlain(C))return _l.apply(this,arguments);const PA=A.array,CA=C.array;
+  for(let i=0,n=A.count;i<n;i++){const j=i*3;if((PA[j]<0?0:1)!==k)continue;const h=dmgH(i*1.7+k*31),f=h>.9?.95:.14+.24*h;CA[j]=CA[j]*f;CA[j+1]=CA[j+1]*f;CA[j+2]=CA[j+2]*f;}
+  C.needsUpdate=true;
+  if(CAR_SH&&p.o.material===CAR_SH.hl){if(!DMG.hlVC){DMG.hlVC=new THREE.MeshBasicMaterial({color:CAR_SH.hl.color.getHex(),vertexColors:true});DMG.hlVC.userData.shared=true;}if(!p.m0)p.m0=p.o.material;p.o.material=DMG.hlVC;}};}
+/* ---- 玩家車幾何的備用複本：原本第一次撞擊／刮到時才把整台車（約 3.7 萬點、十幾種屬性）複製一份，
+   改成開始關卡時先複製好放著（內容和那時候複製的完全一樣；共用幾何的 version 變了就不用、重新複製）。只有玩家車一份。 ---- */
+const _hitchSpare=new Map();
+function hitchGeoSig(g){let v=0;for(const k in g.attributes)v+=g.attributes[k].version+1;return v+(g.index?g.index.version:0)*1e3;}
+function hitchSpareFill(){if(!car||!car.userData.body||HITCH.off)return;const P=V21D.parts||v21dParts();if(!P)return;const keep=new Set(P.map(p=>p.g0));
+ for(const[g0,sp]of _hitchSpare)if(!keep.has(g0)){sp.g.dispose();_hitchSpare.delete(g0);}
+ if(V21D.parts)return;   /* 這一趟已經複製過了 */
+ for(const p of P)if(!_hitchSpare.has(p.g0)){const g=p.g0.clone();g.userData={};_hitchSpare.set(p.g0,{g,sig:hitchGeoSig(p.g0)});}}
+function hitchCloneP(g0){const sp=_hitchSpare.get(g0);if(sp){_hitchSpare.delete(g0);if(sp.sig===hitchGeoSig(g0)){HITCH.spareUse=(HITCH.spareUse||0)+1;return sp.g;}sp.g.dispose();}
+ const g=g0.clone();g.userData={};return g;}
+function hitchPPartsInit(){if(V21D.parts||HITCH.off)return;const P=v21dParts();if(!P)return;V21D.parts=P;for(const p of P)p.o.geometry=hitchCloneP(p.g0);}
+{const _pp=dmgPParts;dmgPParts=function(){try{if(car&&car.userData.body)hitchPPartsInit();}catch(e){__elog(e,'hitch spare');}return _pp.apply(this,arguments);};}
+/* ---- 撞擊程式平常不跑：第一次撞擊時是「冷的」（JS 引擎還沒最佳化，同樣的迴圈慢好幾倍）。
+   預先編譯時拿一個自己的小幾何（不在場景裡、用完就丟）把凹痕、貼花迴圈各跑幾十次，讓引擎先最佳化好。不碰遊戲狀態、不吃遊戲亂數。 ---- */
+function hitchJitWarm(){if(HITCH.jit)return;HITCH.jit=1;const t0=performance.now(),sc=HITCH.scan||0;
+ try{const R=rng(77001),n=480,mk=()=>{const g=new THREE.BufferGeometry();for(const k of['position','normal','color']){const a=new Float32Array(n*3);for(let i=0;i<a.length;i++)a[i]=k==='color'?R():R()-.5;g.setAttribute(k,new THREE.BufferAttribute(a,3));}return g;};
+  const g0=mk(),g=g0.clone(),V=new THREE.Vector3();hitchBoxG0(g0);
+  for(let k=0;k<24;k++)hitchDentRun(g,g0,k&1,R()-.5,R()-.5,R()-.5,.3+R()*.3,.6,.8,.01,!!(k&2),!!(k&4),!!(k&8),V);
+  const cap=300,dg=new THREE.BufferGeometry();dg.setAttribute('position',new THREE.BufferAttribute(new Float32Array(cap*3),3));dg.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(cap*3),3));
+  dg.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(cap*2),2));dg.setAttribute('fa',new THREE.BufferAttribute(new Float32Array(cap),1));const grp=new THREE.Group(),dm=new THREE.Mesh(dg);grp.add(dm);
+  const part={o:{geometry:g},g0};
+  for(let k=0;k<12;k++){const rec={st:[{ax:R()-.5,az:R()-.5,tx:0,tz:1,lo:-.4,hi:.4,yb:R()-.5,h:.2,ox:1,oz:0,u0:R(),part}],ls:[],dec:dm};hitchDecalBuild(rec,{parent:grp},cap);}
+  for(const x of[g0,g,dg])x.dispose();
+ }catch(e){__elog(e,'hitch jit');}HITCH.scan=sc;HITCH.jitMs=+(performance.now()-t0).toFixed(1);}
+// 貼花貼圖先傳到 GPU（原本第一次刮到才上傳）
+function hitchTexWarm(){if(HITCH.texOk||dmgHq()<1)return;try{renderer.initTexture(dmgTex());HITCH.texOk=1;}catch(e){__elog(e,'hitch tex');}}
+// 預先算好共用幾何的分塊外框、燈的位置（玩家車、車流、紅燈前車、市區 NPC）：撞擊那一刻不用再整台掃
+function hitchPrepCar(o,player){if(!o)return;const parts=player?v21dParts():dmgNpcParts(o);if(!parts)return;
+ for(const p of parts){const A=p.g0.attributes.position;if(!hitchPlain(A))continue;hitchBoxG0(p.g0);if(p.kind==='head'||p.kind==='lamp')dmgLampC(p.g0);}}
+function hitchPrep(){const t0=performance.now();try{hitchJitWarm();hitchTexWarm();hitchPrepCar(car,true);hitchSpareFill();
+  if(typeof TR!=='undefined')for(const t of TR.cars)hitchPrepCar(t.obj,false);
+  if(typeof obstacleObj!=='undefined'&&obstacleObj&&obstacleObj.userData&&obstacleObj.userData.dims)hitchPrepCar(obstacleObj,false);
+  for(const w of N5.cars){const o=w.deref();if(o&&o!==car&&o.userData&&o.userData.dims&&o.userData.wheels)hitchPrepCar(o,false);}
+ }catch(e){__elog(e,'hitch prep');}HITCH.prepMs=+(performance.now()-t0).toFixed(1);}
+// 掛在預先編譯上（簡報頁 visPrewarm 每個 world 一次；開始關卡 dmgWarm 每次）：先建好物件再讓原本的 compile 一起編
+{const _p=visPrewarm;visPrewarm=function(){const w=VIS2.warmFor;hitchWarmObjs();const r=_p.apply(this,arguments);if(w!==VIS2.warmFor)hitchPrep();return r;};}
+{const _w=dmgWarm;dmgWarm=function(){hitchWarmObjs();const r=_w.apply(this,arguments);hitchPrep();return r;};}
+try{Object.assign(window.__dojo||{},{HITCH,hitchWarmObjs,hitchPrep});}catch(e){}
+/* ===== [1.3-HITCH] end ===== */
 
 
 })();
