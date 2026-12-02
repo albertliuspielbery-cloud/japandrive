@@ -5,6 +5,7 @@
 //  npc     路上其他車同上（m）
 //  flip    車在「真陰影／地面暗影」之間切換的次數（邊界來回跳會閃）
 //  shPass  每幀陰影 pass 次數、陰影 pass 的 draw call、整幀 draw call（不能比 main 多）
+// 亂數固定（路上車款每次一樣），改前改後 draw call 才能比。
 // 用法：node tools/suites/tshadow13.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）
 //   APP_HTML=<main 的打包> BASE=1 只量不判定（改前數字）；HQS=off,on,ultra LVLS=0,1,2 LV=sapporo DT=60（每秒幀數）OUT=<json>
 const fs=require('fs'),path=require('path');process.chdir(__dirname+'/../work');
@@ -24,7 +25,7 @@ window.__shm=function(W){const S=window.__SH,sh=sun.shadow,M=sh.matrix,ms=sh.map
  const lag=o=>{if(real(o)){if(!o.userData.__shP)return null;const p=new THREE.Vector3().setFromMatrixPosition(o.matrixWorld);return Math.hypot(p.x-o.userData.__shP.x,p.z-o.userData.__shP.z);}return sun13(o);};
  out.car=lag(car);for(const t of TR.cars){if(!t.active)continue;const l=lag(t.obj);if(l!=null)out.npc=Math.max(out.npc,l);}
  out.carOn=real(car);out.carBlob=sun13(car)!=null;return out;};`;
-(async()=>{const {br,pg,errs}=await open(390,844,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
+(async()=>{const {br,pg,errs}=await open(390,844,1,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
  await pg.evaluate(c=>window.__ev(c),PROBE);const all={};
  for(const hq of HQS)for(const lvl of LVLS){
   const r=await pg.evaluate(([hq,lvl,LV,FPS])=>{const E=window.__ev,D=window.__dojo;D.manual=true;const st=E('settings');st.weather='clear';st.tod='day';
@@ -36,6 +37,7 @@ window.__shm=function(W){const S=window.__SH,sh=sun.shadow,M=sh.matrix,ms=sh.map
    // 路上一定有車：一台前車（同車道前方 16 m）、一台對向車（前方 60 m 迎面而來）
    E(`buildTraffic();TR.on=true;for(const t of TR.cars){t.active=false;t.obj.visible=false;t.wait=1e9;}
     {const a=TR.cars.find(t=>t.dir>0),b=TR.cars.find(t=>t.dir<0);a.s=sim.s+16;a.v=45/KMH;a.active=true;a.obj.visible=true;a.nextSlow=1e9;b.s=sim.s+60;b.vBase=b.v=40/KMH;b.active=true;b.obj.visible=true;}`);
+   E("if(typeof HQ2!=='undefined'&&HQ2.R){HQ2.R.tick=0;HQ2.R.face=0;}");   // 極高即時反射每幀畫哪一面固定（draw call 才能比）
    for(let i=0;i<20;i++)step({thr:.2,brk:0,steer:0});   // 暖機
    const p0=E('[sim.x,sim.y,sim.z]'),W=[[p0[0]+6,p0[1],p0[2]+4],[p0[0]-9,p0[1],p0[2]+15],[p0[0]+20,p0[1],p0[2]-11]];
    const fr=[];let t=0,flip=0,prevOn=null;const N=Math.round(FPS*3.2);
@@ -54,9 +56,9 @@ window.__shm=function(W){const S=window.__SH,sh=sun.shadow,M=sh.matrix,ms=sh.map
   if(BASE)console.log('BASE ',id.padEnd(12),JSON.stringify(r));
   else{const b=(()=>{try{return JSON.parse(fs.readFileSync(path.join(path.dirname(OUT),'tshadow13_base.json'),'utf8'))[id];}catch(e){return null;}})();
    ok('static '+id,!r.shAct||r.staticJumpMax<.01,{jump:r.staticJumpMax,n:r.staticJumpFrames,base:b&&b.staticJumpMax});
-   ok('car '+id,r.carLagMax<.02&&r.flip===0&&r.frames>=FPS*3&&r.state==='run',{lagMax:r.carLagMax,jit:r.carJitter,real:r.carReal,blob:r.carBlob,flip:r.flip,base:b&&[b.carLagMax,b.carJitter],kmh:r.kmh});
+   ok('car '+id,(r.ql<2||r.carBlob===r.frames)&&r.carLagMax<.02&&r.flip===0&&r.frames>=FPS*3&&r.state==='run',{lagMax:r.carLagMax,jit:r.carJitter,real:r.carReal,blob:r.carBlob,flip:r.flip,base:b&&[b.carLagMax,b.carJitter],kmh:r.kmh});
    ok('npc '+id,r.npcLagMax<.02,{lag:r.npcLagMax,base:b&&b.npcLagMax});
    ok('cost '+id,!b||(r.shPassPerFrame<=b.shPassPerFrame+.01&&r.shCallsPerFrame<=b.shCallsPerFrame+.5&&r.callsPerFrame<=b.callsPerFrame+2),{pass:r.shPassPerFrame,shCalls:r.shCallsPerFrame,calls:r.callsPerFrame,base:b&&[b.shPassPerFrame,b.shCallsPerFrame,b.callsPerFrame]});}}
- fs.writeFileSync(OUT,JSON.stringify(all,null,1));
+ {let prev={};try{prev=JSON.parse(fs.readFileSync(OUT,'utf8'));}catch(e){}fs.writeFileSync(OUT,JSON.stringify(Object.assign(prev,all),null,1));}   // 分次跑（HQS／LVLS）時合併
  if(!BASE)ok('no page errors',!errs.length,errs.slice(0,5));else console.log('errs',JSON.stringify(errs.slice(0,5)));
  const nf=res.filter(r=>!r[1]).length;console.log(`tshadow13: ${res.length-nf}/${res.length} PASS → ${OUT}`);await br.close();process.exit(nf?1:0);})();

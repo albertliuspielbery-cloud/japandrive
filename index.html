@@ -22151,7 +22151,7 @@ Object.assign(I18N_EN,{'流星 RYUSEI（未來電動超跑）':'Ryusei (future e
    修法：陰影圖降頻更新時，會動的東西（玩家車、路上車輛、作業車、障礙物、鹿）不進陰影圖，改畫每幀跟著車身走的「太陽方向地面暗影」：
    車身、車艙兩個盒子沿太陽方向掃出的形狀（片段著色器算距離、邊緣柔和），方向與長度跟真陰影一樣、濃淡依當下光照算。
    一台車一個 draw call（取代原本的圓形暗影），陰影 pass 反而少畫整台車。停著的車、路邊物件照舊進陰影圖（對齊 texel 後完全不動）。
-   QL 0（陰影圖每幀更新）維持真陰影，不變；QL 2 以上本來就不畫陰影圖（圓形暗影），不變。 */
+   QL 0（陰影圖每幀更新）維持真陰影，不變；QL 2 以上不畫陰影圖，白天會動的車也改用這個地面暗影（取代圓形暗影，draw call 一樣），夜間、省電模式維持圓形暗影。 */
 const SHD13={mat:null,map:new WeakMap(),live:new Set(),n:0,err:0,U:{shU:{value:new THREE.Vector3(1,0,1)},shA:{value:.5}},
  _m:new THREE.Matrix4(),_m2:new THREE.Matrix4(),_b:new THREE.Box3(),_c:new THREE.Box3(),_t:new THREE.Box3(),_v:new THREE.Vector3()};
 function shd13Log(e,w){if(SHD13.err++<3){console.warn('[1.3-SHADOW]',w,e);try{__elog(e,'shadow13 '+w);}catch(_){}}}
@@ -22199,7 +22199,7 @@ function shd13Key(o){let n=0;o.traverse(m=>{if(m.isMesh&&m.visible)n++;});return
 function shd13Of(o){return SHD13.map.get(o)||null;}
 function shd13Get(o){let m=SHD13.map.get(o);if(m)return m;
  const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);for(const k of['sb0','sb1','sb2'])g.setAttribute(k,new THREE.Float32BufferAttribute(new Float32Array(16),4));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),12);
- m=new THREE.Mesh(g,shd13Mat());m.name='shd13';m.frustumCulled=false;m.matrixAutoUpdate=false;m.renderOrder=1;m.visible=false;m.userData.tgt=o;
+ m=new THREE.Mesh(g,shd13Mat());m.name='shd13';m.matrixAutoUpdate=false;m.renderOrder=1;m.visible=false;m.userData.tgt=o;
  m.onBeforeRender=function(){const t=this.userData.tgt;if(t)this.matrixWorld.copy(t.matrixWorld);};   // 畫的當下才抄車的世界矩陣：跟車身同一幀，不會差一幀
  scene.add(m);SHD13.map.set(o,m);SHD13.live.add(m);shd13Fit(o,m);return m;}
 function shd13InScene(o){let p=o;while(p){if(!p.visible)return false;if(p===scene)return true;p=p.parent;}return false;}
@@ -22208,16 +22208,21 @@ function shd13Light(){const d=VIS.sunDir||VIS_DAY.sunPos.clone().normalize(),y=M
  const lum=c=>.2126*c.r+.7152*c.g+.0722*c.b,S=lum(sun.color)*sun.intensity*Math.max(d.y,0),Hm=lum(hemi.color)*hemi.intensity,A=visAmb?lum(visAmb.color)*visAmb.intensity:0,k=VIS_SPK.visShK.value;
  const r=(Hm*(1-k)+A)/Math.max(1e-3,S+Hm+A);SHD13.U.shA.value=clamp(1-Math.pow(clamp(r,0,1),1/2.2),0,.7);}
 function shd13Frame(){const list=VIS2.shObjs;if(!list)return;SHD13.n++;
- const act=!!VIS2.shAct,dec=act&&sun.castShadow&&renderer.shadowMap.enabled&&!renderer.shadowMap.autoUpdate,C=VIS2.center,v=SHD13._v;
- if(dec)shd13Light();
+ const act=!!VIS2.shAct,dec=act&&sun.castShadow&&renderer.shadowMap.enabled&&!renderer.shadowMap.autoUpdate,v=SHD13._v;
+ // QL2 以上不畫陰影圖：白天也用同樣的太陽方向地面暗影取代圓形暗影（一台車一個 draw call，跟圓形暗影一樣），各畫質車影一致
+ const lo=!act&&QL.lvl>=2&&!!car&&!!L&&TOD.P&&TOD.P.key!=='night'&&settings.lowpower!=='on'&&!VIS2.forceOff;
+ let C=VIS2.center;if(lo){const fx=Math.sin(sim.psi),fz=Math.cos(sim.psi);C=SHD13.c||(SHD13.c=new THREE.Vector3());C.set(sim.x+fx*7,sim.y,sim.z+fz*7);}   // 不畫陰影時 VIS2.center 不更新，自己算
+ if(dec||lo)shd13Light();
  for(const o of list){if(!o)continue;const ci=o.userData.visCast;if(!ci)continue;o.getWorldPosition(v);const d2=v.distanceToSquared(C);
   const inR=ci.r13?d2<27.5*27.5:d2<25*25;ci.r13=inR;   // 遲滯：25 m 內才開、27.5 m 外才關（原本 26 m 一刀切，在邊界上會來回閃）
-  const mode=!(act&&o.visible&&inR)?'blob':(dec&&!VIS2.parked.includes(o))?'sun':'real';
+  const dyn=!VIS2.parked.includes(o),mode=lo?(o.visible&&inR&&dyn?'sun':'blob'):!(act&&o.visible&&inR)?'blob':(dec&&dyn)?'sun':'real';
   if(mode!==ci.m13||ci.on!==ci.o13){for(const m of ci.cast)m.castShadow=mode==='real';if(ci.blob)ci.blob.visible=mode==='blob';ci.m13=mode;ci.o13=ci.on;}
-  if(mode==='sun'){const m=shd13Get(o);const f=m.userData.fit;if(!f||VIS.t-f.t>2){if(!f||shd13Key(o)!==f.key)shd13Fit(o,m);else f.t=VIS.t;}m.visible=shd13InScene(o);m.userData.f13=SHD13.n;}}
+  if(mode==='sun'){const m=shd13Get(o);const f=m.userData.fit;if(!f||VIS.t-f.t>2){if(!f||shd13Key(o)!==f.key)shd13Fit(o,m);else f.t=VIS.t;}m.visible=shd13InScene(o);m.userData.f13=SHD13.n;m.matrix.copy(o.matrixWorld);m.matrixWorldNeedsUpdate=true;}}   // 視錐剔除用（球半徑 12 m，差一幀沒關係；畫的當下 onBeforeRender 再抄精確的）
  for(const m of SHD13.live){if(m.userData.f13!==SHD13.n&&m.visible)m.visible=false;
   const t=m.userData.tgt;if(t&&!t.parent){scene.remove(m);m.geometry.dispose();SHD13.live.delete(m);SHD13.map.delete(t);m.userData.tgt=null;}}}   // 換車後舊車已移出場景：一起清掉
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{shd13Frame();}catch(e){shd13Log(e,'frame');}return r;};}
+// 極高的即時反射（cube camera）畫的時候玩家車是藏起來的，玩家車的地面暗影也一起藏（不然反射裡多一塊影子、多一個 draw call）
+{const _rf=hq2ReflFace;hq2ReflFace=function(){const m=car?SHD13.map.get(car):null,v=!!(m&&m.visible);if(v)m.visible=false;try{return _rf.apply(this,arguments);}finally{if(v)m.visible=true;}};}
 // 測試用：地面暗影跟車身的世界矩陣差多少（m，畫完之後量；0＝完全跟著車）
 function shd13Err(o){const m=shd13Of(o);if(!m||!m.visible)return null;const a=m.matrixWorld.elements,b=o.matrixWorld.elements;let e=0;for(let i=0;i<16;i++)e=Math.max(e,Math.abs(a[i]-b[i]));return e;}
 try{Object.assign(window.__dojo||{},{SHD13,shd13Of,shd13Err});}catch(e){}
