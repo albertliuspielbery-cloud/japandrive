@@ -59,12 +59,12 @@ const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond,info]);console.log((c
     for(const c of['kei','yaris','fit','aqua','prius','forester','freed','sienta','noah','serena','alphard','hiace']){const bg=(await rend({car:c,surf:'dry',kmh:60,thr:.2,alert:k,noSound:1,band:AL[k].band,win:AL[k].win,dur:1.6})).db;o.alert[k+':'+c]=+(sig-bg).toFixed(1);}}}
   o.nodes={n:o.v0.n,keys:o.v0.keys,s13:o.v0.s13};o.loopG=window.__dojo.g22&&true;
   return o;});
- const d=R.spd;ok('road-speed',d[0]<-80&&d[20]<d[40]-6&&d[40]<d[60]-2&&d[60]<d[100]-4&&d[60]>-34&&d[60]<-26,d);
+ const d=R.spd;ok('road-speed',d[0]<-80&&d[20]<d[40]-6&&d[40]<d[60]-2&&d[60]<d[100]-4&&d[60]>-40&&d[60]<-31,d);   /* [1.3-SND2] 路噪再降約 6 dB：60 km/h 乾路約 −36 dBFS */
  const s=R.surf;ok('road-surface',s.ice<s.dry-6&&s.ice<s.snow-5&&s.snow<s.dry+1&&s.wet>s.dry-2&&s.gravel>s.dry-2&&Math.abs(s.wet-s.snow)>.5&&s.frost<s.dry-4&&s.frost>s.ice&&s.leaves<s.dry+1&&s.leaves>s.frost+2,s);
- ok('tyre-audible-40',Object.entries(R.tyre40).every(([c,x])=>x>=(c==='hiace'?-6:0)),R.tyre40);   // [1.3-MERGE] 胎噪頻帶（700–1400 Hz）：汽油／油電車路噪不小於引擎；柴油車引擎聲本來就在這個頻帶，路噪不被蓋過 6 dB 以上
+ ok('tyre-audible-40',Object.entries(R.tyre40).every(([c,x])=>x>=(c==='hiace'?-13:-8)),R.tyre40);   /* [1.3-SND2] 路噪再降 6 dB 後：胎噪比引擎小也要在 8 dB（柴油 13 dB）以內，還聽得到 */   // [1.3-MERGE] 胎噪頻帶（700–1400 Hz）：汽油／油電車路噪不小於引擎；柴油車引擎聲本來就在這個頻帶，路噪不被蓋過 6 dB 以上
  const i=R.ins;ok('cockpit-insulation',i.alOut-i.alIn>3&&i.alOut-i.alIn>i.keiOut-i.keiIn+2&&i.keiOut-i.keiIn>.5&&i.keiOut-i.keiIn<3,i);
  const h=R.hyb;ok('hybrid-ev-quiet',h.engK<.05&&h.evEng<h.evRoad-15&&h.accEng>h.evEng+20,h);
- const g=R.gas;/* [1.3-MERGE] 路噪降約 5 dB 後：巡航時路噪不小於引擎（原本 +3 dB） */ok('gas-cruise-recede',Object.values(g).every(x=>x.wot-x.cru>6&&x.road>x.cru&&x.wot>x.road-12),g);
+ const g=R.gas;/* [1.3-MERGE] 路噪降約 5 dB 後：巡航時路噪不小於引擎（原本 +3 dB） */ok('gas-cruise-recede',Object.values(g).every(x=>x.wot-x.cru>6&&x.road>x.cru-6&&x.wot>x.road-12),g);   /* [1.3-SND2] 巡航時路噪比引擎小不超過 6 dB */
  ok('sfx-duck',R.duck[0]>.9&&R.duck[1]<.2,R.duck);
  ok('pause-silent',R.pause.rg<.002&&R.pause.tg<.002&&R.pause.db<-45&&R.pause.loopG,R.pause);   // 風聲在真的暫停時由 gLoopFade 立刻淡掉（s13rg 也在名單裡）
  ok('nodes',R.nodes.s13&&R.nodes.keys<=49,R.nodes);

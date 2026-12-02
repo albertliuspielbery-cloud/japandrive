@@ -12,7 +12,7 @@ const open=async(init,opt={})=>{const ctx=await br.newContext(opt.mobile?{viewpo
  await pg.waitForFunction(()=>(window.__bootOK&&window.__dojo&&window.__dojo.G21)||window.__bootFailed,null,{timeout:900000});await pg.waitForTimeout(800);return[ctx,pg];};
 const seed=o=>`(()=>{if(sessionStorage.getItem('__seeded'))return;sessionStorage.setItem('__seeded','1');localStorage.clear();const o=${JSON.stringify(o)};for(const k in o)localStorage.setItem(k,o[k]);})();`;
 const GOOD='{"__rec":{"start":{"n":1,"g":"A","s":3,"t":33.7}},"start":"A","abs":"B"}';
-ok('ver',has("const GAME_VERSION='28.1'"));
+ok('ver',has("const GAME_VERSION='28.2'"));
 
 // ================= B1／B2／B7：存檔損壞 =================
 if(want('data')){
@@ -54,7 +54,7 @@ if(want('data')){
   ok('B2-noMirror',r.writes===0&&r.bad.includes('snowdojo.settings')&&/"abs":"B"/.test(r.best),r);await ctx.close();}
  // App 版本文字
  {const[ctx,pg]=await open(CAP,{tag:'appAbout',mobile:true});const t=await pg.evaluate(()=>{const el=window.__dojo.gameAboutEl();const l=el.querySelector('.lede');return l&&l.textContent;});
-  ok('ver-app',/App 版本 1\.3\.0　·　發行[\s\S]*內容版本 28\.1/.test(t||''),t);await ctx.close();}
+  ok('ver-app',/App 版本 1\.3\.0　·　發行[\s\S]*內容版本 28\.2/.test(t||''),t);await ctx.close();}
 }
 
 // ================= 行為：一般頁 =================
