@@ -1,0 +1,33 @@
+// [1.4-PED] 路人截圖（改前／改後）：在市區關的人行道上放一群人（用 window.__v23ped 資料介面，改前改後同一群人），鏡頭固定
+// 用法：flock /home/claude/wk/chromium.lock timeout 880 node tools/ped14/shots.js <tag> <off|on|ultra> [場景,…]（APP_HTML 指到改前的打包＝改前）
+// 場景：crowd（白天，16 人）、near（近看 6 人）、night（夜裡）。輸出 tools/work/ped14/<tag>_<hq>_<場景>.png、<tag>_<hq>_info.json
+const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('path');const env=require('../lib/env');
+const TAG=process.argv[2]||'x',HQV=process.argv[3]||'ultra',DPR=+(process.env.DPR||1.4);
+const SC={crowd:{s:118,tod:'day',cam:[-7,-.5,2.3],look:[7,5.6,.8],fov:44,n:16},near:{s:118,tod:'day',cam:[-1.5,1.2,1.7],look:[4.5,5.8,.85],fov:40,n:16},
+ dusk:{s:118,tod:'dusk',cam:[-3,1.0,1.8],look:[5,5.8,.6],fov:46,n:16,car:9},
+ night:{s:118,tod:'night',cam:[-7,-.5,2.3],look:[7,5.6,.8],fov:44,n:16}};
+const ONLY=(process.argv[4]||'crowd,near').split(',');
+const OUT=path.join(env.WORK,'ped14');fs.mkdirSync(OUT,{recursive:true});
+const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'other',tires:'summer',quality:'high',hq:HQV,car:'yaris'});
+(async()=>{const {br,pg,errs}=await open(932,430,DPR,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
+ const info={};try{await pg.waitForTimeout(1500);await pg.waitForFunction(()=>window.__dojo&&window.__ev,null,{timeout:120000});
+ for(const k of ONLY){const S=SC[k];if(!S)continue;
+  const r=await pg.evaluate(async S=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE;E('renderer').debug.checkShaderErrors=true;const st=E('settings');st.weather='clear';st.tod=S.tod;D.manual=true;D.camHook=null;E('visSetView')(false);
+   const i=D.LEVELS.findIndex(l=>l.key==='city'),lv=D.LEVELS[i],t0=lv.tod;lv.tod=S.tod;window.__seed(1000+i);D.startLevel(i);for(let n=0;n<20;n++)D.runFrame(1/60,D.coachPolicy());D.teleport(S.s+(S.car!=null?S.car:-14),0);
+   for(let n=0;n<30;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});lv.tod=t0;E('coachEl').hidden=true;const posAt=E('posAt');
+   // 一群人：人行道上走路、站著聊天；型別輪流（大人、羽絨、大衣、小孩）
+   const T=['adult','adult','coat','down','adult','kid','adult','coat','adult','down','adult','adult','coat','adult','kid','adult'],L=[];
+   // 人行道的高度：往下打一條射線找地面（只在截圖工具裡做；遊戲裡的人由街景產生時就帶正確的高度）
+   const objs=[];E('world').traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&o.geometry&&o.geometry.attributes.position&&o.visible)objs.push(o);});const rc=new THREE.Raycaster();rc.camera=E('camera');
+   const gy=p=>{rc.set(new THREE.Vector3(p.x,p.y+3,p.z),new THREE.Vector3(0,-1,0));const h=rc.intersectObjects(objs,false).find(h=>h.face&&h.face.normal.y>.5);return h?h.point.y:p.y;};
+   for(let j=0;j<S.n;j++){const ds=(j%8)*1.7+(j>7?.8:0),dd=j>7?6.6:5.4,p=posAt(S.s+ds,dd+(j%3)*.15);const walk=j%3!==1;L.push({id:900+j,type:T[j%T.length],x:p.x,z:p.z,y:gy(p),heading:p.h+(j%2?Math.PI:0),anim:walk?'walk':'stand',speed:walk?1.2:0});}
+   window.__v23ped=L;const rf=n=>new Promise(r=>{let k=0;const f=()=>{if(++k>=n)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});
+   const a=posAt(S.s+S.cam[0],S.cam[1]),b=posAt(S.s+S.look[0],S.look[1]),cp=new THREE.Vector3(a.x,a.y+S.cam[2],a.z),tp=new THREE.Vector3(b.x,b.y+S.look[2],b.z);
+   D.camHook=cam=>{cam.position.copy(cp);cam.up.set(0,1,0);cam.lookAt(tp);cam.fov=S.fov;cam.updateProjectionMatrix();};
+   let s2=document.getElementById('__hqhide');if(!s2){s2=document.createElement('style');s2.id='__hqhide';document.head.appendChild(s2);}s2.textContent='*{visibility:hidden!important}canvas{visibility:visible!important}';
+   E('renderer').shadowMap.needsUpdate=true;await rf(12);const R=E('renderer');R.info.autoReset=false;R.info.reset();await rf(1);const calls=R.info.render.calls,tris=R.info.render.triangles;R.info.autoReset=true;
+   return{calls,tris,p14:D.p14?D.p14.stats():null,lvl:E('hqLevel()'),shAct:E('VIS2.shAct')};},S);
+  await frames(pg,3);await pg.screenshot({path:path.join(OUT,`${TAG}_${HQV}_${k}.png`),timeout:240000});
+  await pg.evaluate(()=>{window.__dojo.camHook=null;window.__v23ped=null;const h=document.getElementById('__hqhide');if(h)h.textContent='';});info[k]=r;console.log(k,JSON.stringify(r));}
+ fs.writeFileSync(path.join(OUT,`${TAG}_${HQV}_info.json`),JSON.stringify(info,null,1));
+ }finally{console.log('errs',JSON.stringify(errs.slice(0,8)));await br.close();}})();
