@@ -455,7 +455,7 @@ const SURF={
 function muOf(k){const S=SURF[k];return settings.tires==='stud'?S.s:S.su;}
 
 /* ================= levels ================= */
-function ranges(list,def){return s=>{for(const r of list)if(s>=r[0]&&s<r[1])return r[2];return def;};}
+function ranges(list,def){return s=>{for(let i=0;i<list.length;i++){const r=list[i];if(s>=r[0]&&s<r[1])return r[2];}return def;};}   /* [1.4-OPT] 修頓一下（GC）：路面查詢每個物理步好幾次，for…of 改索引迴圈（不建迭代器），結果相同 */
 const LANE=1.5, EDGE=3.0, BANK=3.85, CRASH_D=3.25;
 
 const LEVELS=[
@@ -2159,7 +2159,8 @@ function wallAt(s,d){WA.p=0;
  if(s<0||s>totalLen||inCrossing(s))return false;
  const br=inBridge(s),lim=br?3.8:BANK,ad=Math.abs(d);if(ad<=lim)return false;
  WA.ax=0;WA.sgn=d>0?1:-1;WA.p=ad-lim;WA.kind=br?'rail':'snow';return true;}
-function carCorners(){const D=car.userData.dims,ov=Math.max(0.45,(D.len-VEH.L)/2);return[VEH.a+ov,VEH.b+ov,D.wid/2];}
+const _CC=[0,0,0];   /* [1.4-OPT] 修頓一下（GC）：carCorners 每個物理步呼叫好幾次，改回傳同一個陣列；所有呼叫端都是立刻解構或取值，不會留著 */
+function carCorners(){const D=car.userData.dims,ov=Math.max(0.45,(D.len-VEH.L)/2);_CC[0]=VEH.a+ov;_CC[1]=VEH.b+ov;_CC[2]=D.wid/2;return _CC;}
 function wallForce(c,u,v,r,dpsi,loc,dt){_wf[0]=_wf[1]=_wf[2]=0;
  const[lf,lr,hw]=carCorners(),sn=Math.sin(dpsi),cs=Math.cos(dpsi),sp=Math.sin(c.psi),cp=Math.cos(c.psi);let mask=0,pen=0;
  for(let i=0;i<4;i++){const l=i<2?lf:-lr,w=(i&1)?hw:-hw;
@@ -3109,12 +3110,13 @@ function visGroundFill(){const L0=L;if(!L0||!world)return;const g=VISG.mesh.geom
  else{const N=pts.length,s0=clamp(Math.floor(sim.s)-20,0,Math.max(0,N-VISG.rows));VISG.s0=sim.s;const T=VISG.terr;
   for(let r=0;r<VISG.rows;r++){const ri=Math.min(N-1,s0+r),p=pts[ri],key=L0.surf(p.s),S=SURF[key]||SURF.snow,alb=(S.c[0]+S.c[1]+S.c[2])/3,gl=VIS_GLOSS[key]||.05,br=inBridge(p.s);
    let k=r*VISG.cols;const ch=Math.cos(p.h),sh=Math.sin(p.h);
-   const side=(sd)=>{const t=T[sd>0?0:1];const nc=t?t.useCols:0;const order=sd<0?[...Array(nc).keys()].reverse():[...Array(nc).keys()];
-    for(const c of order){const q=(ri*t.cols+c)*3,a=t.pos;P[k*3]=a[q];P[k*3+1]=a[q+1]+.015;P[k*3+2]=a[q+2];AL[k]=br?.5:.9;GL[k]=br?gl:.03;k++;}};
-   side(-1);
+   k=visGFSide(P,AL,GL,k,T[1],ri,-1,br,gl);   /* [1.4-OPT] 修頓一下（GC）：原本每列新建閉包 side 和 [...Array(nc).keys()] 陣列，改成下面的 visGFSide（順序、數值相同） */
    for(const d of VIS_RC){P[k*3]=p.x+d*ch;P[k*3+1]=p.y+(Math.abs(d)>=EDGE?.06:.02)+.012;P[k*3+2]=p.z-d*sh;AL[k]=Math.abs(d)>=EDGE&&!br?.7:alb;GL[k]=Math.abs(d)>=EDGE&&!br?.04:gl;k++;}
-   side(1);}}
+   k=visGFSide(P,AL,GL,k,T[0],ri,1,br,gl);}}
  g.attributes.position.needsUpdate=true;g.attributes.alb.needsUpdate=true;g.attributes.gls.needsUpdate=true;VISG.dirty=false;}
+/* [1.4-OPT] visGroundFill 一側的地形欄（左側 sd<0 由外往內＝欄號倒著走）；回傳下一個頂點編號 */
+function visGFSide(P,AL,GL,k,t,ri,sd,br,gl){const nc=t?t.useCols:0;
+ for(let j=0;j<nc;j++){const c=sd<0?nc-1-j:j,q=(ri*t.cols+c)*3,a=t.pos;P[k*3]=a[q];P[k*3+1]=a[q+1]+.015;P[k*3+2]=a[q+2];AL[k]=br?.5:.9;GL[k]=br?gl:.03;k++;}return k;}
 
 /* ---------- [VIS] 雪牆凹痕：撞擊／擦撞位置把地形雪牆頂點往外推、往下壓（塑性），顏色略暗 ---------- */
 const VIS_DENT_W=[.35,.9,1,.85,.55,.25,.06],VIS_DENT_RIM=[0,0,0,0,.18,.3,.12];   // rim: snow shoved up behind the dent
@@ -3564,10 +3566,17 @@ void main(){vec3 L=vec3(0.);
 const VIS_C={tail:[1,.06,.03],brake:[1,.08,.04],head:[1,.95,.84],sig:[1,.18,.1],beacon:[1,.62,.1]};
 const _vr=new THREE.Vector3();
 function visWetNear(){if(!L||!L.surf||L.pad)return !!(L&&L.pad);for(let x=sim.s-10;x<sim.s+150;x+=10){const g=VIS_GLOSS[L.surf(Math.max(0,x))]||0;if(g>=.25)return true;}return false;}
+/* [1.4-OPT] 修頓一下（GC）：visGroundLamps 每幀跑，原本每幀 concat 整份燈表、每盞近燈新建 [距離,燈] 陣列、比較函式、預設顏色陣列。
+   改成重複使用同一組陣列（VGL）；挑燈的順序、結果完全相同（同樣的插入順序＋同樣的穩定排序）。回傳的 near 只在同一幀給 visReflSources 讀。
+   註：lcs 是 THREE.Color，r128 的 Color.set 只看第一個參數（數字→setHex），原本傳三個數字的寫法照舊保留（不改畫面）。 */
+const VGL={near:[],pool:[],m:0,cmp:(a,b)=>a[0]-b[0]};
 function visGroundLamps(P,u){   // pools: street lamps + shop lights (per-lamp colour)
- const near=[];const all=VISL.list.concat(VIS2.lights);
- for(const h of all){const dd=VISG.flat?Math.hypot(h.x-sim.x,h.z-sim.z):Math.abs(h.s-(sim.s+50));if(dd<(VISG.flat?110:115))near.push([dd,h]);}near.sort((a,b)=>a[0]-b[0]);
- let n=0;for(const[,h]of near){if(n>=VIS_NL)break;const k=h.shop?Math.max(P.lamp,P.key==='day'?0:.35)*h.w:P.lamp;if(k<=0)continue;u.lcs.value[n].set(...(h.col||[VIS_LAMP_COL.r,VIS_LAMP_COL.g,VIS_LAMP_COL.b]));u.lp.value[n++].set(h.x,h.y,h.z,k);}
+ const near=VGL.near,pool=VGL.pool,flat=VISG.flat,lim=flat?110:115;let m=0;
+ for(let li=0;li<2;li++){const A=li?VIS2.lights:VISL.list;for(let i=0;i<A.length;i++){const h=A[i],dd=flat?Math.hypot(h.x-sim.x,h.z-sim.z):Math.abs(h.s-(sim.s+50));
+  if(dd<lim){let e=pool[m];if(!e)e=pool[m]=[0,null];e[0]=dd;e[1]=h;near[m++]=e;}}}
+ for(let i=m;i<VGL.m;i++)pool[i][1]=null;VGL.m=m;near.length=m;near.sort(VGL.cmp);
+ let n=0;for(let i=0;i<m;i++){const h=near[i][1];if(n>=VIS_NL)break;const k=h.shop?Math.max(P.lamp,P.key==='day'?0:.35)*h.w:P.lamp;if(k<=0)continue;const C=h.col;
+  if(C)u.lcs.value[n].set(C[0],C[1],C[2]);else u.lcs.value[n].set(VIS_LAMP_COL.r,VIS_LAMP_COL.g,VIS_LAMP_COL.b);u.lp.value[n++].set(h.x,h.y,h.z,k);}
  for(;n<VIS_NL;n++)u.lp.value[n].w=0;return near;}
 function visReflSources(P,u,near){const R=[];const k=P.reflK||0;
  const push=(x,y,z,w,c,pri)=>{if(w>.01)R.push([pri,x,y,z,w*k,c]);};
@@ -5110,9 +5119,9 @@ const TOD_NOTE={dawn:'清晨：橋面、濕路和背陰處結成黑冰；壓雪�
  dusk:'黃昏：開始再結凍，濕路面逐漸變成薄冰。',night:'夜間：大面積再結凍，濕路面變成黑冰；視線也差。'};
 const TOD_NAME={dawn:'清晨',day:'白天',dusk:'黃昏',night:'夜間'};
 // shaded stretch (山側・樹多): level-marked ranges, otherwise ~25 % of the road from a noise along s
-function gameShaded(lv,s){if(lv.shade){for(const r of lv.shade)if(s>=r[0]&&s<r[1])return true;return false;}
+function gameShaded(lv,s){if(lv.shade){const S=lv.shade;for(let i=0;i<S.length;i++){const r=S[i];if(s>=r[0]&&s<r[1])return true;}return false;}   /* [1.4-OPT] 修頓一下（GC）：每次查路面都會跑，for…of 改索引迴圈（不建迭代器），結果相同 */
  return vnoise(s/70,3.1,(lv.key||'x').length*131+7)>0.66;}
-function gameOnBridge(lv,s){for(const b of bridgesOf(lv))if(s>=b[0]-2&&s<=b[1]+2)return true;return false;}
+function gameOnBridge(lv,s){const B=lv.bridges;if(B){for(const b of B)if(s>=b[0]-2&&s<=b[1]+2)return true;return false;}const b=lv.bridge;return !!b&&s>=b[0]-2&&s<=b[1]+2;}   /* [1.4-OPT] 修頓一下（GC）：每次查路面都會呼叫，不再經 bridgesOf 新建 [] 或 [lv.bridge]；判斷結果相同 */
 /* key = surface of the level at s (day value); returns the surface for the current time of day.
    The 8 original course levels, free and endless are unchanged at 'day'; routes (lv.todDay) also change by day. */
 function surfAdjust(key,s,d,lv){lv=lv||L;const t=gameTod();if(t==='day'&&!lv.todDay)return key;
@@ -10298,21 +10307,25 @@ function v23Gather(){const out=V23C.out;out.length=0;V23C.pi=0;
  if(typeof VIS3!=='undefined')for(const id in VIS3.objs){const o=VIS3.objs[id];if(o&&o.isMesh&&id.charCodeAt(0)===112)v23GTake(out,o,o.userData.v23k||(o.userData.v23k='v3'+id));}
  if(typeof G19!=='undefined'){const P=G19.ped;for(let i=0;i<P.length;i++){const o=P[i];if(o)v23GTake(out,o,o.userData.v23k||(o.userData.v23k='g19'+i));}}
  const st=V23C.stat;if(st)for(let i=0;i<st.length;i++)out.push(st[i]);return out;}
+/* [1.4-OPT] 修頓一下（GC）：v23Chars 每幀對每個行人／動物都新建一個閉包 f=k=>(st.var*k)%1、'auto' 類型的候選陣列、每型一個 [near,far]；
+   改用 v23Fr(st.var,k)、常數 V23_AUTO、兩次迴圈。數值、順序完全相同。 */
+const V23_AUTO=['adult','down','coat','adult','kid'];
+function v23Fr(v,k){return(v*k)%1;}
 function v23Chars(){const list=v23Gather(),cam=camera.position,dt=V23.dt,low=QL.lvl>=3,used={};
  for(const k in V23C.types){const T=V23C.types[k];T.near.count=0;T.far.count=0;}
  const rain=V23.rainK>.25;
  for(const a of list){let st=a.key?V23C.st.get(a.key):null;if(!st){st={ph:V23.R()*6.28,x:a.x,z:a.z,v:0,var:V23.R()};if(a.key)V23C.st.set(a.key,st);}
-  if(a.type==='auto'){a.type=rain?'umbrella':['adult','down','coat','adult','kid'][(st.var*5)|0];}
+  if(a.type==='auto'){a.type=rain?'umbrella':V23_AUTO[(st.var*5)|0];}
   const dx=a.x-st.x,dz=a.z-st.z,mv=dt>0?Math.hypot(dx,dz)/dt:0;st.x=a.x;st.z=a.z;st.v=st.v*.8+Math.min(mv,12)*.2;
   let sp=a.sp!=null?a.sp:a.anim==='auto'?st.v:(a.anim==='run'?3.5:a.anim==='walk'?1.3:0);if(a.anim==='stand'||a.anim==='stare'||a.down)sp=0;
   const S=V23_ANIM_SPEC[a.type]||V23_ANIM_SPEC.adult;st.ph+=dt*sp/S.stride*Math.PI*2;
   const amp=sp>.05?Math.min(1,S.amp*(.6+sp*.25)):0,look=a.anim==='stare'?(a.look!=null?a.look:.5*Math.sin(V23.t*.7+st.var*6)):(a.look||0);
   const dist=Math.hypot(a.x-cam.x,a.z-cam.z);if(dist>(low?120:180))continue;const T=v23Type(a.type),im=(dist<(low?28:55))?T.near:T.far;if(im.count>=T.N)continue;
-  const i=im.count++;_v23Q.setFromAxisAngle(_v23Y,a.h);let y=a.y;if(y==null){const lc=locate(a.x,a.z,st.si!=null?st.si:Math.round(sim.s));st.si=lc.i;y=lc.y;}_v23P.set(a.x,y,a.z);const hum=V23_HUMS.has(a.type),f=k=>(st.var*k)%1;let code=10;if(hum){const ks=a.type==='kid'?.66:1,sy=ks*(.93+.13*f(13.7)),sw=ks*(.9+.22*f(29.3));_v23S.set(sw,sy,sw*(.94+.1*f(5.1)));const skirt=a.skirt!=null?a.skirt:f(41.9)<(a.type==='down'?.2:.32),lh=f(53.1)<(skirt?.7:.15);code=1+(skirt?1:0)+(lh?2:0);}else{const k=.88+.24*f(17.1);_v23S.set(k,k,k);}_v23M.compose(_v23P,_v23Q,_v23S);_v23S.set(1,1,1);im.setMatrixAt(i,_v23M);
+  const i=im.count++;_v23Q.setFromAxisAngle(_v23Y,a.h);let y=a.y;if(y==null){const lc=locate(a.x,a.z,st.si!=null?st.si:Math.round(sim.s));st.si=lc.i;y=lc.y;}_v23P.set(a.x,y,a.z);const hum=V23_HUMS.has(a.type),sv=st.var;let code=10;if(hum){const ks=a.type==='kid'?.66:1,sy=ks*(.93+.13*v23Fr(sv,13.7)),sw=ks*(.9+.22*v23Fr(sv,29.3));_v23S.set(sw,sy,sw*(.94+.1*v23Fr(sv,5.1)));const skirt=a.skirt!=null?a.skirt:v23Fr(sv,41.9)<(a.type==='down'?.2:.32),lh=v23Fr(sv,53.1)<(skirt?.7:.15);code=1+(skirt?1:0)+(lh?2:0);}else{const k=.88+.24*v23Fr(sv,17.1);_v23S.set(k,k,k);}_v23M.compose(_v23P,_v23Q,_v23S);_v23S.set(1,1,1);im.setMatrixAt(i,_v23M);
   const A=im.geometry.attributes;A.iA.setXYZW(i,st.ph,amp,look,code);const c1=a.c1!=null?a.c1:V23_COATS[(st.var*V23_COATS.length)|0],c2=a.c2!=null?a.c2:V23_PANTS[(st.var*7.3*V23_PANTS.length|0)%V23_PANTS.length];
-  if(hum){_v23Col.setHex(c1).convertSRGBToLinear();A.iC1.setXYZ(i,_v23Col.r,_v23Col.g,_v23Col.b);}else{const b=.84+.3*f(7.7),w=(f(3.3)-.5)*.12;A.iC1.setXYZ(i,b*(1+w),b,b*(1-w));}_v23Col.setHex(c2).convertSRGBToLinear();A.iC2.setXYZ(i,_v23Col.r,_v23Col.g,_v23Col.b);}
+  if(hum){_v23Col.setHex(c1).convertSRGBToLinear();A.iC1.setXYZ(i,_v23Col.r,_v23Col.g,_v23Col.b);}else{const b=.84+.3*v23Fr(sv,7.7),w=(v23Fr(sv,3.3)-.5)*.12;A.iC1.setXYZ(i,b*(1+w),b,b*(1-w));}_v23Col.setHex(c2).convertSRGBToLinear();A.iC2.setXYZ(i,_v23Col.r,_v23Col.g,_v23Col.b);}
  const shA=typeof VIS2!=='undefined'&&!!VIS2.shAct;   // near models join the sun shadow pass (long shadows at a low sun)
- for(const k in V23C.types){const T=V23C.types[k];T.near.castShadow=shA;for(const im of[T.near,T.far]){im.visible=im.count>0;if(im.count){im.instanceMatrix.needsUpdate=true;const A=im.geometry.attributes;A.iA.needsUpdate=A.iC1.needsUpdate=A.iC2.needsUpdate=true;}}}}
+ for(const k in V23C.types){const T=V23C.types[k];T.near.castShadow=shA;for(let j=0;j<2;j++){const im=j?T.far:T.near;im.visible=im.count>0;if(im.count){im.instanceMatrix.needsUpdate=true;const A=im.geometry.attributes;A.iA.needsUpdate=A.iC1.needsUpdate=A.iC2.needsUpdate=true;}}}}
 // v22 roadside crowd → these models (standing, a little idle sway); bikes stay in the v22 mesh
 if(typeof v22sPeopleMesh==='function'){const _p=v22sPeopleMesh;v22sPeopleMesh=function(lv){const ppl=V22S.people||[];V22S.people=[];const r=_p.apply(this,arguments);V22S.people=ppl;
   V23C.stat=ppl.map((q,i)=>({key:'st'+i,type:q.umb?'umbrella':['adult','down','coat','adult','kid'][q.v%5],x:q.x,z:q.z,y:q.y,h:q.yaw,anim:'stand',c1:V23_COATS[q.v%V23_COATS.length]}));return r;};}
@@ -23198,7 +23211,7 @@ function stkEsc(c,dpsi,loc){
  for(let i=0;i<4;i++){if(!(c.wcMask&(1<<i)))continue;const l=i<2?lf:-lr,w=(i&1)?hw:-hw;
   if(!wallAt(loc.s+l*cs-w*sn,loc.d+l*sn+w*cs))continue;
   const cu=u-r*w,cv=v+r*l,vs=cu*cs-cv*sn,vd=cu*sn+cv*cs,vn=WA.sgn*(WA.ax?vs:vd);if(vn>worst)worst=vn;}
- STK.last={worst:+worst.toFixed(3),gear:c.gear,steer:+c.steer.toFixed(2)};
+ {const S=STK.last||(STK.last={worst:0,gear:'',steer:0});S.worst=+worst.toFixed(3);S.gear=c.gear;S.steer=+c.steer.toFixed(2);}   /* [1.4-OPT] 修頓一下（GC）：貼牆時每個物理步都會跑，重複使用同一個 STK.last（只是診斷用） */
  return worst>-9&&worst<=STK.IN;}
 {const _wf=wallForce;wallForce=function(c,u,v,r,dpsi,loc,dt){let e=false;try{e=stkEsc(c,dpsi,loc);}catch(err){__elog(err,'stuck esc');}c.stkEsc=e;if(e)STK.n++;return _wf.apply(this,arguments);};}
 /* 護欄（非雪地路邊、水溝那一側的碰撞線、橋、高速中央護欄）：低速（< STK.RV）時物理是運動學（側向速度、轉向照方向盤算，牆的側推力被丟掉），
@@ -23696,6 +23709,13 @@ function hsndTick(){if(performance.now()-HSND.last<300)return;try{hsndFill(6);}c
 {const _u=updateAudio;updateAudio=function(){const r=_u.apply(this,arguments);if(audio.ctx&&audio.on)hsndTick();return r;};}
 try{Object.assign(window.__dojo||{},{HITCH,hitchWarmObjs,hitchPrep,HSND,hsndFill});}catch(e){}
 /* ===== [1.3-HITCH] end ===== */
+/* ===== [1.4-OPT] 開一陣子會頓一下（GC）：遊玩中每幀／每物理步不再新建暫時物件 =====
+   量法與數字：tools/hitch/gcprobe.js（--trace-gc 每秒配置量、GC 次數與最長暫停；PROF=1 每幀配置熱點）。
+   都是修 bug（使用者回報的頓一下），改在原處、各加 [1.4-OPT] 註解；遊戲行為、畫面不變（數值、順序相同）：
+     carCorners（回傳同一個陣列）、gameOnBridge（不經 bridgesOf 新建陣列）、gameShaded／ranges（for…of 改索引迴圈）、visGroundFill（visGFSide 取代每列的閉包與 [...Array(n).keys()]）、
+     visGroundLamps（VGL 重複使用近燈陣列，不再每幀 concat 整份燈表）、v23Chars（v23Fr、V23_AUTO 取代每個行人每幀新建的閉包與陣列）、
+     [1.3-STUCK] stkEsc（重複使用 STK.last）。 */
+/* ===== [1.4-OPT] end ===== */
 
 
 })();
