@@ -86,6 +86,11 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 - `tools/suites/tcars13.js`：選車（卡片、小圖、8 色色票、就開這台、換回一般車時車色修正、英文）、完整版上鎖（`__IAP_FORCE`：卡片鎖頭、點了開解鎖頁、對照表多一列、買了解鎖）、各畫質開得動（2WD／4WD／新手、雪地全油門流星比一般車容易甩尾）、三角形、車內、發光件跟車燈（雨天夜間 g19 燈號）、碰撞損壞（凹痕、燈破、刮痕、重來還原）、聲音（OfflineAudioContext：沒有引擎聲、低速只剩胎噪、流星加速聲浪）。`PART=ui,lock,drive,snd`、`HQS=off,on,ultra`。
 - `tools/hq2/perf_all.js` 加 `CAR=ryusei` 換玩家車量。
 
+## 1.4 原型：熊與每台車的車內（設計圖階段，還沒放進 index.html）
+
+- `bear14/bear.js`：ヒグマ／ツキノワグマ模型（高畫質 V23B＋走路 shader、標準畫質簡化版）、菱形「クマ注意」與自治體式「クマ出没注意！」看板（在遊戲 IIFE 裡 eval）。`bear14/shots.js [studio|road|all]`（棚拍側面／正面／斜前方、路上情境；`ONLY=` 只拍部分）→ `tools/work/bear14/`；`python3 tools/bear14/compose.py` → `/home/claude/out14/models/熊*.png`（`OUT14=` 可改）。
+- `cabin14/cabin.js`：高畫質以上每台車自己的車內（規格表 `CK14_SPEC`，包一層 `hqCkBuild`／`hqCockpitSync`／`hqCockpitUpdate`／`hqCkCluster`，換車只留目前這台）。`cabin14/shots.js <tag> <off|on|ultra> [車…|all]`（`PROTO=<cabin.js 絕對路徑>` 載入原型；`VIEWS=main,over`，over＝往後拉看整個儀表板）→ `tools/work/cabin14/`；`python3 tools/cabin14/compose.py` → `/home/claude/out14/models/內裝*.png`（需要 now_ultra、now_off、new_ultra 三組）。共用拼版在 `bear14/board.py`。
+
 ## 選車小圖（`tools/carimg/`）
 
 `index.html` 的 `GCAR_IMG`（12 張 240×150 @2x PNG，data URI）是用遊戲本身的車模型 `newCar()`→`makeCar(color,parked,type)` 畫的，`gameCarImg(k)` 取圖。
