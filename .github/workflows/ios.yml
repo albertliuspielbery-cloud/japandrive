@@ -33,8 +33,8 @@ jobs:
           sudo xcode-select -s "$X/Contents/Developer"
           xcodebuild -version
           V=$(xcrun --sdk iphoneos --show-sdk-version)
-          echo "iOS SDK：$V（$X）"
-          case "$V" in 27*|28*|29*) ;; *) echo "::error::iOS SDK 是 $V，不是 27 以上"; exit 1;; esac
+          echo "iOS SDK：${V}（${X}）"   # macOS 的 bash 3.2 會把全形字當成變數名稱的一部分，要加大括號
+          case "$V" in 27*|28*|29*) ;; *) echo "::error::iOS SDK 是 ${V}，不是 27 以上"; exit 1;; esac
           echo "::notice::打包用 $(xcodebuild -version | head -1)，iOS SDK $V"
       - uses: actions/setup-node@v4
         with:
