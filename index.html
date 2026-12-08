@@ -23696,28 +23696,37 @@ function hsndTick(){if(performance.now()-HSND.last<300)return;try{hsndFill(6);}c
 {const _u=updateAudio;updateAudio=function(){const r=_u.apply(this,arguments);if(audio.ctx&&audio.on)hsndTick();return r;};}
 try{Object.assign(window.__dojo||{},{HITCH,hitchWarmObjs,hitchPrep,HSND,hsndFill});}catch(e){}
 /* ===== [1.3-HITCH] end ===== */
-/* ===== [1.4-KYOTO] 新路線「京都 → 嵐山」（原型：第一階段只做設計預覽，使用者核准後再做完整實作） =====
-   照 [1.3-FUJI] 的作法：v19Lv（ROUTE_COMMON＋visLv:'trip'，熱門路線 group 'trip'）；key 'kyoto' 不在 IAP_FREE＝完整版才能玩。秋天白天，預設夏季胎（非雪季路線）。
+/* ===== [1.4-KYOTO] 新路線「京都 → 嵐山」（秋天平日、白天；熱門路線 group:'trip'，完整版才能玩） =====
+   照 [1.3-FUJI] 的作法：v19Lv（ROUTE_COMMON＋visLv:'trip'）；key 'kyoto' 不在 IAP_FREE＝完整版。預設夏季胎、不下雪。
    路段（遊戲內壓縮版，約 2.3 公里）：
-   ① 0–500     京都站前・五条通（國道 9 號）往西：號誌路口、公車站、右轉進住宅區（右轉讓對向直行）
-   ② 500–1160  住宅區窄巷（生活道路）：沒有中央線、路側帶白線、電線桿貼著路邊、行人走在車道邊、「止まれ」兩處、
-               一方通行（自転車を除く：腳踏車可以逆向騎過來）、私鐵平交道（踏切：一定停、開窗聽）
-   ③ 1160–1980 沿桂川的嵯峨街道：左轉出來先看左後方腳踏車；河在左邊（河岸步道＋護欄）
-   ④ 1980–2160 渡月橋北詰左轉 → 渡月橋（155 m、木欄杆、兩側人行道，人潮多，時速 20 以下）
+   ① 0–500     京都站前・五条通（國道 9 號）往西：號誌路口（紅燈前車）、公車打方向燈要出站（讓它先走）、右轉進住宅區（右轉讓對向直行）
+   ② 500–1160  住宅區窄巷（生活道路，速限 30）：沒有中央線、路側帶白線、咖啡色電線桿在路邊、沿路邊走的行人、從房子前走出來的小孩、
+               「止まれ」兩處、一方通行（自転車を除く：迎面騎來的腳踏車）、並排的腳踏車（跟著或留 1 公尺超越）、私鐵平交道（踏切：一定停，教練提醒開窗聽）
+   ③ 1160–1980 沿桂川的嵯峨街道（速限 40）：左轉先看左後方腳踏車、路邊臨停的貨車（對向沒車才從右邊超過）
+   ④ 1980–2160 渡月橋北詰：斑馬線上的觀光客、路邊等客人的人力車；左轉上渡月橋（155 m、木欄杆、兩側人行道），橋上時速 20 以下，有人站到車道邊拍照
    ⑤ 2160–2290 中之島：停車場，停進黃框
-   原型只做看得到的部分（路線、路面、窄巷街景、河、橋、嵐山、靜止的人和腳踏車）；
-   碰撞（電線桿、橋欄杆、人力車）、事件與教練、評分、英文、導航、效能分級留到完整實作。載入時建 THREE 物件走自己的 rng。 */
-const KY={err:0,water:null,hill:null,bank:null,quads:null};
-const KY_EV={X:380,BUS:250,T1:486,NAR:[500,1160],STOP1:616,RAIL:900,STOP2:1040,T2:1160,RIV:[1230,1980],CW:1950,T3:1980,BR:[2005,2160],LOT:[2190,2275],SLOT:{s:2245,d:6.4},WY:-2.2,RW:178};
+   碰撞（不能有幽靈物件）：
+   ・車道上會動的人、腳踏車、人力車、公車、貨車都是 v19 NPC（行人：id 以 p 開頭 → 畫的是遊戲現有的人形 v23，碰撞用 NPC 位置）；
+     腳踏車、人力車另外用和模型一樣大的盒子判定（照富士的自行車）。
+   ・靜止的人潮（v23 人形）只放在人行道／橋的人行道上（牆外，車開不到）；電線桿、盆栽、停著的腳踏車、犬矢来都在路緣石（3.9 m）外，車開不到。
+   效能：人潮依畫質分級（標準 16、高畫質 30、極高 44）；町家格子、虫籠窓是一張貼圖、一個網格；窄巷房子後面和河上不種樹；嵐山低面數。
+   另外修的（全部路線）：路線標誌 lv.signs 的「徐行」「駐停車禁止」「横断歩道」等日本標誌原本畫成空白黃色菱形 → 改用 [GAME] 的日本標誌圖，
+   背板形狀跟著改（倒三角／圓／方）；一方通行加「往前（↑）」的版本。
+   載入時建立的 THREE 物件走自己的 rng，不吃遊戲的 Math.random。 */
+const KY={err:0,water:null,bank:null,quads:null,lat:null,crowd:[],crowdBase:null,crowdLvl:-1,boxes:[],cleared:0,crowdN:0};
+const KY_EV={X:160,BUS:300,T1:486,NAR:[500,1160],STOP1:616,RAIL:900,ALLEY:886,STOP2:1040,T2:1160,RIV:[1230,1980],TRUCK:1430,CW:1950,RICK:1964,T3:1980,BR:[2005,2160],LOT:[2190,2275],SLOT:{s:2245,d:6.4},WY:-2.2,RW:178,KID:835};
 // 樹種：京都的秋天（楓多、竹林、杉）
 VIS4_MIX.kyoto={con:[[0,.35],[6,.5],[5,.15]],toDec:.35,dec:[[15,.85],[16,.15]],und:[[21,.5],[24,.3],[22,.2]],snow:0};
 F24_REG.kyoto={con:[['cedar',1]],brd:[['maple',.45],['bamboo',.3],['ginkgo',.1],['broad',.15]]};
 {const _r=f24Region;f24Region=function(lv){if(lv&&lv.key==='kyoto')return'kyoto';return _r(lv);};}
 G20_REGION.kyoto='京都';GTOPIC.kyoto='京都';USE.kyoto=['油門','煞車','方向盤'];
+// 直角路口的方向牌（[1.3-TURN]）：直走 S、轉進去 T、對面 O
+TN_DEST.kyoto={486:{S:['亀岡','Kameoka'],T:['嵐山','Arashiyama'],O:['桂','Katsura']},1160:{S:['太秦','Uzumasa'],T:['嵐山','Arashiyama'],O:['松尾','Matsuo']},
+ 1980:{S:['亀山公園','Kameyama Park'],T:['渡月橋','Togetsukyo'],O:['嵯峨野','Sagano']}};
 /* ---------- 路線資料 ---------- */
 function kyRoute(){const E=KY_EV,Q=V19_Q;
  const KYOTO=v19Lv({key:'kyoto',name:'京都 → 嵐山',tag:'路線 · 京都',cardN:'KY',region:'kyoto',lat:35.01,lng:135.68,season:'autumn',tod:'day',weather:'clear',
-  short:'秋天的京都：靠左、右轉讓對向、住宅區窄巷的電線桿和行人、一方通行逆向來的腳踏車、「止まれ」、平交道一定停，最後慢慢開過人潮滿滿的渡月橋。',
+  short:'秋天的京都：靠左、右轉讓對向、公車出站要讓、住宅區窄巷的電線桿和行人、一方通行迎面來的腳踏車、「止まれ」、平交道一定停，最後慢慢開過人潮滿滿的渡月橋。',
   segs:[{len:180},{len:120,r:-900},{len:186},{len:14,r:-14/Q},
         {len:116},{len:150},{len:60,r:-150},{len:124},{len:90},{len:120},{len:9,r:9/Q},
         {len:200},{len:150,r:-700},{len:200},{len:120,r:500},{len:141},{len:9,r:9/Q},
@@ -23726,34 +23735,46 @@ function kyRoute(){const E=KY_EV,Q=V19_Q;
   startS:8,finishS:E.SLOT.s+20,parkS:E.LOT[0]-6,slot:E.SLOT,ky:E,
   urban:[[0,E.T1-30]],cityBlocks:true,blockK:.45,roofCol:0x45484d,gpCol:0x4f5a40,gpY:-2.6,lot:[E.LOT[0]+2,E.LOT[1]-2,9.2,26],
   land:(s,side)=>s>=E.RIV[0]&&s<E.T3&&side>0?'coast':'urban',
-  v19v:s=>s<E.T1-40?40:s<E.T1+20?15:s<E.T2?25:s<E.T2+20?15:s<E.CW-30?38:s<E.BR[1]?15:10,
-  signs:[],
+  v19v:s=>s<E.T1-40?40:s<E.T1+16?15:s<E.T2-20?26:s<E.T2+12?14:s<E.CW-40?38:s<E.BR[1]?15:10,
+  signs:[{s:E.CW-28,sym:'xwalk',plate:'横断歩道',say:'前方斑馬線：渡月橋北詰觀光客很多，有人要過就停車'},{s:E.BR[0]-6,sym:'slow',plate:'渡月橋',say:'「徐行」：渡月橋上人多，隨時能停住的速度慢慢過'}],
   zones:[{s:0,name:'京都站前・五条通（國道 9 號）',say:'京都市區：靠左行駛、速限 40。公車打方向燈要從站牌開出來時，讓它先走'},
          {s:470,name:'右轉進住宅區',say:'右轉＝台灣的左轉：等對向直行車過完再轉，轉的時候不要切到對向車道'},
          {s:505,name:'住宅區窄巷（生活道路）',say:'沒有中央線的窄巷：速限 30。電線桿就在路邊，行人走在白線外側，小孩和老人會突然走出來'},
-         {s:630,name:'一方通行（自転車を除く）',say:'一方通行：汽車只能往箭頭方向開，但腳踏車可以逆向騎過來。迎面來的腳踏車，放慢、靠左錯車'},
+         {s:630,name:'一方通行（自転車を除く）',say:'一方通行：汽車只能往前開，但腳踏車可以迎面騎過來。迎面來的腳踏車，放慢、靠左錯車'},
          {s:860,name:'平交道（踏切）',say:'平交道一定要停：停止線前完全停車，打開車窗聽、看左右，確認對面有空間才過'},
-         {s:1170,name:'嵯峨街道（沿桂川）',say:'有中央線的雙向道路，速限 40：路邊臨停的貨車、並排騎的腳踏車、對向的公車'},
+         {s:1170,name:'嵯峨街道（沿桂川）',say:'有中央線的雙向道路，速限 40：路邊臨停的貨車，對向沒車才從右邊超過去'},
          {s:1900,name:'渡月橋北詰',say:'嵐山的中心：觀光客、人力車、腳踏車非常多。左轉上渡月橋前，先停讓斑馬線上的行人'},
-         {s:1995,name:'渡月橋',say:'渡月橋：時速 20 以下慢慢過。行人會走到車道邊拍照，對向有公車'},
+         {s:1995,name:'渡月橋',say:'渡月橋：時速 20 以下慢慢過。行人會走到車道邊拍照，對向有車'},
          {s:2165,name:'中之島・停車場',say:'過了橋：左側是停車場，慢慢開，停進黃色框的停車格'}],
   rulesKeepLeft:true,rulesFirstS:20,rulesFirstSay:'京都市區：日本靠左行駛，開在中央線「左邊」',
   rules:[{k:'limit',s:20,v:40},{k:'rturn',s:E.T1},{k:'limit',s:512,v:30},{k:'stop',s:E.STOP1,cross:true,oneway:true},{k:'rail',s:E.RAIL,alarm:true},
          {k:'stop',s:E.STOP2,cross:true},{k:'lturn',s:E.T2},{k:'limit',s:1185,v:40},{k:'lturn',s:E.T3}],
-  scene:'秋天從京都站附近租車，往西開到嵐山：五条通的公車和號誌路口、右轉進住宅區的窄巷（電線桿、行人、一方通行、「止まれ」、私鐵平交道），沿桂川的嵯峨街道，最後在渡月橋北詰左轉，慢慢開過人潮滿滿的渡月橋，停進中之島的停車場。預設夏季胎。',
-  tips:['右轉＝台灣的左轉：等對向直行車過完。','窄巷沒有中央線：速限 30，電線桿就在路邊，行人走在白線外側。','一方通行（自転車を除く）：腳踏車可以逆向騎過來，迎面來的放慢靠左。',
-        '「止まれ」：停止線前完全停住，左右確認再走。','平交道（踏切）：一律停車，打開車窗聽、看左右；警報響了就等。','渡月橋：時速 20 以下，行人會走到車道邊拍照。'],
-  goal:'（原型）安全抵達中之島的停車場。',
-  evalParts:[V19E.ped,V19E.close],
+  scene:'秋天平日從京都站附近租車，往西開到嵐山：五条通的號誌路口和要出站的公車、右轉進住宅區的窄巷（電線桿、沿路邊走的行人、一方通行、迎面騎來和並排的腳踏車、「止まれ」、私鐵平交道），沿桂川的嵯峨街道（路邊臨停的貨車），最後在渡月橋北詰左轉，慢慢開過人潮滿滿的渡月橋，停進中之島的停車場。預設夏季胎。',
+  tips:['右轉＝台灣的左轉：等對向直行車過完。','公車打方向燈要從站牌開出來時，後面的車要讓它先走。','窄巷沒有中央線：速限 30，電線桿就在路邊，行人走在白線外側。',
+        '一方通行「自転車を除く」：腳踏車可以迎面騎過來，放慢、靠左錯車；並排的腳踏車跟在後面，留得出 1 公尺才超。',
+        '「止まれ」：停止線前完全停住，左右確認再走。','平交道（踏切）：一律停車，打開車窗聽、看左右；警報響了就等，對面沒空間不要進去。',
+        '路邊臨停的貨車：對向沒車才從右邊超過，超車時放慢，可能有人從車後走出來。','渡月橋一帶：斑馬線有人就停，人力車旁慢慢過，橋上時速 20 以下。'],
+  goal:'安全抵達中之島的停車場並停進停車格、沒有違規。讓公車出站、窄巷 ≤32、經過行人 ≤20、迎面的腳踏車旁 ≤20、超越腳踏車留 1 公尺以上（或一直跟著）、經過貨車 ≤30、讓行人、人力車旁 ≤20、橋上 ≤20 是 A。',
+  evalParts:[KYE_bus,KYE_nar,KYE_walk,KYE_onc,KYE_cyc,KYE_truck,V19E.ped,KYE_rick,KYE_br,FJE_slot],
   v19extra(lv){kyBuild(lv);}});
  return KYOTO;}
-/* ---------- 世界：河岸斷面 ---------- */
+/* ---------- 評分 ---------- */
+function KYE_bus(st){if(!st.busSeen)return null;const v=!!st.busViol;return{line:v?'公車打方向燈要出站時你超過去了：日本規定後面的車要讓公車先走（突然加速超過去很危險）。':'公車要出站時有停下來讓它先走，很好。',stat:['讓公車出站',v?'沒有讓':'有讓 ✓'],a:!v,b:true};}
+function KYE_nar(st){const m=st.narMax||0;return{line:'住宅區窄巷最高時速 '+m.toFixed(0)+'。'+(m<=32?'沒超過速限 30，很好：窄巷的電線桿、行人、腳踏車都很近。':'太快了：沒有中央線的窄巷速限 30，房子擋住視線，行人和腳踏車隨時會出來。'),stat:['窄巷最高時速',m.toFixed(0)],a:m<=32,b:m<=40};}
+function KYE_walk(st){if(st.walkV==null)return null;const m=st.walkV;return{line:'經過路邊行人時最高時速 '+m.toFixed(0)+'。'+(m<=20?'有放慢、拉開距離，很好。':'太快了：窄巷的行人就走在車道邊，經過時放慢到 20 以下、往右讓一點。'),stat:['經過行人時速',m.toFixed(0)],a:m<=20,b:m<=28};}
+function KYE_onc(st){if(st.oncV==null)return null;const m=st.oncV;return{line:'和迎面騎來的腳踏車錯車時時速 '+m.toFixed(0)+'。'+(m<=20?'有放慢、靠左，很好：一方通行的路腳踏車可以逆向騎。':'太快了：一方通行「自転車を除く」的路，腳踏車會迎面騎來，錯車時放慢到 20 以下、靠左。'),stat:['錯車時速',m.toFixed(0)],a:m<=20,b:m<=28};}
+function KYE_cyc(st){if(!st.cycSeen)return null;const g=st.cycGap;if(g==null)return{line:'一直跟在腳踏車後面、沒有硬超，很好。',stat:['超車側向間隔','—']};
+ return{line:'超越腳踏車時最小側向間隔 '+g.toFixed(1)+' 公尺。'+(g>=1?'保持 1 公尺以上，很好。':'太近了：至少留 1 公尺；並排騎的時候先跟在後面，等他們排成一列、路寬夠再超。'),stat:['超車側向間隔',g.toFixed(1)+' m'],a:g>=1,b:g>=.5};}
+function KYE_truck(st){if(st.truckV==null)return null;const m=st.truckV;return{line:'超過路邊臨停的貨車時時速 '+m.toFixed(0)+'。'+(m<=30?'有放慢，很好：貨車後面可能有人搬貨走出來。':'太快了：超過臨停的貨車要放慢到 30 以下，貨車前後可能有人走出來，對向也要沒車才超。'),stat:['超過貨車時速',m.toFixed(0)],a:m<=30,b:m<=40};}
+function KYE_rick(st){if(st.rickV==null)return null;const m=st.rickV;return{line:'經過人力車時時速 '+m.toFixed(0)+'。'+(m<=20?'有放慢，很好。':'太快了：人力車和車夫就在車道邊，經過時放慢到 20 以下、往右讓一點。'),stat:['人力車旁時速',m.toFixed(0)],a:m<=20,b:m<=28};}
+function KYE_br(st){const m=st.brMax||0;return{line:'渡月橋上最高時速 '+m.toFixed(0)+'。'+(m<=20?'慢慢過，很好：橋上人多，有人會走到車道邊拍照。':'太快了：渡月橋上人潮多，時速 20 以下，隨時能停住。'),stat:['橋上最高時速',m.toFixed(0)],a:m<=20,b:m<=28};}
+/* ---------- 世界：河岸斷面、停車場 ---------- */
 // 河岸：步道（4.0–5.6，有護欄）→ 石砌護岸 → 河床（水面在路面下 2.2 m）
 const KY_PROF={D:[3.85,4.0,5.0,5.6,6.2,7.5,9,12,18,30,60,95],H:[.06,.2,.2,.2,-.4,-1.7,-2.6,-2.9,-3.1,-3.3,-3.6,-3.8]};
 {const _t=v19Terrain;v19Terrain=function(lv){if(!lv||lv.key!=='kyoto')return _t(lv);const k=V19_PROF.coast;V19_PROF.coast=KY_PROF;try{return _t(lv);}finally{V19_PROF.coast=k;}};}
 {const _t=v19TerrAt;v19TerrAt=function(lv,s,d){if(!lv||lv.key!=='kyoto')return _t(lv,s,d);const k=V19_PROF.coast;V19_PROF.coast=KY_PROF;try{return _t(lv,s,d);}finally{V19_PROF.coast=k;}};}
 {const _c=v19Col;v19Col=function(kind,c,sea,n,hRel){if(kind==='coast'&&L&&L.key==='kyoto'){const C=V19_COL;if(c===0)return C.curb;if(c<=3)return mixC(C.walk,[.55,.5,.42],.35);if(c<=6)return mixC(C.rock,[.45,.44,.4],n*.5);return mixC([.36,.34,.28],C.autG2,.25);}return _c(kind,c,sea,n,hRel);};}
-// 停車場：GX 區段（沒有路肩牆），左側 8.7 m 有車擋（照 [1.3-FUJI]）
+// 停車場：GX 區段（沒有路肩牆），左側 8.7 m 有車擋（照 [1.3-FUJI]，車擋在 kyScenery 畫）
 {const _rc=gameRulesCompile;gameRulesCompile=function(lv){const out=_rc(lv);if(lv&&lv.key==='kyoto'){GX.r.push([lv.ky.LOT[0],lv.ky.LOT[1]]);GX.n=GX.r.length;}return out;};}
 {const _w=v19Wall;v19Wall=function(s,d){const lv=L;if(lv&&lv.key==='kyoto'&&s>=lv.ky.LOT[0]&&s<=lv.ky.LOT[1]){if(d>8.7){WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(d<-BANK){WA.ax=0;WA.sgn=-1;WA.p=-d-BANK;WA.kind='rail';return true;}return false;}return _w(s,d);};}
 /* ---------- 河、對岸、嵐山 ---------- */
@@ -23769,14 +23790,14 @@ function kyWaterBuild(lv){const E=lv.ky,{rows,out}=kyRiverQuads(lv);KY.quads=out
  const nc=DD.length;for(let r=0;r<rows.length-1;r++)for(let c=0;c<nc-1;c++){const a=r*nc+c,b=a+1,e=a+nc,f=e+1;idx.push(a,e,b,b,e,f);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(idx);g.computeVertexNormals();
  const m=new THREE.Mesh(g,V19_SEA_MAT);m.frustumCulled=false;m.receiveShadow=false;m.userData.kyWater=1;world.add(m);KY.water=m;
- // 對岸（RW 之外）：平的地面，略低於中之島的路面；上游兩岸是山
+ // 對岸（RW 之外）：石砌護岸＋平的地面（略低於中之島的路面）；上游兩岸是山
  const B=[],BC=[],bi=[],BD=[[E.RW-7,-2.5,[.4,.39,.35]],[E.RW-2,-.08,[.42,.4,.36]],[E.RW+.5,-.08,[.27,.25,.16]],[E.RW+120,-.08,[.25,.24,.15]],[E.RW+700,-.08,[.24,.24,.16]]],nb=BD.length;
- rows.forEach((p,r)=>{for(const[dd,yy,cc]of BD){const x=p.x+dd*Math.cos(p.h),z=p.z-dd*Math.sin(p.h);B.push(x,p.y+yy,z);BC.push(...cc);}});
+ rows.forEach(p=>{for(const[dd,yy,cc]of BD){const x=p.x+dd*Math.cos(p.h),z=p.z-dd*Math.sin(p.h);B.push(x,p.y+yy,z);BC.push(...cc);}});
  for(let r=0;r<rows.length-1;r++)for(let c=0;c<nb-1;c++){const a=r*nb+c,b=a+1,e=a+nb,f=e+1;bi.push(a,e,b,b,e,f);}
  const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(B,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(BC,3));bg.setIndex(bi);bg.computeVertexNormals();
  const bm=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));bm.userData.kyBank=1;world.add(bm);KY.bank=bm;}
-// 嵐山：程式產生的紅葉山（一個 mesh、頂點色；楓紅／銀杏黃／常綠交錯，背陰處較暗）
-function kyHillGeo(rd,rk,H,seed){const N=56,M=12,P=[],C=[],idx=[],c=new THREE.Color(),lin=h=>new THREE.Color(h).convertSRGBToLinear();
+// 嵐山：程式產生的紅葉山（一個 mesh、頂點色；楓紅／銀杏黃／常綠交錯）；低面數（40×9）
+function kyHillGeo(rd,rk,H,seed){const N=40,M=9,P=[],C=[],idx=[],c=new THREE.Color(),lin=h=>new THREE.Color(h).convertSRGBToLinear();
  const RED=lin(0xa82a14),ORG=lin(0xc25a16),YEL=lin(0xb88a22),GRN=lin(0x22381f),GRN2=lin(0x34462a),RK=lin(0x5a5248);
  for(let i=0;i<N;i++){const a=i/N*Math.PI*2;for(let j=0;j<M;j++){const t=j/(M-1);let h=Math.pow(Math.max(0,1-t*t),.9)*(1+.14*(vnoise(Math.cos(a)*2.2+3,Math.sin(a)*2.2+t*3,seed)-.5)+.05*Math.sin(a*5+seed));if(j===M-1)h=-.03;
    P.push(Math.cos(a)*t*rd,h*H,Math.sin(a)*t*rk);}}
@@ -23788,9 +23809,9 @@ function kyHillGeo(rd,rk,H,seed){const N=56,M=12,P=[],C=[],idx=[],c=new THREE.Co
  g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeBoundingSphere();return g;}
 function kyHills(lv){const E=lv.ky,e=posAt(E.T3-2,0),fx=Math.sin(e.h),fz=Math.cos(e.h),lx=Math.cos(e.h),lz=-Math.sin(e.h),mat=new THREE.MeshLambertMaterial({vertexColors:true});
  // 嵐山（對岸上游）、小倉山（這岸上游）
- for(const[k,d,rk,rd,H,sd]of[[300,470,330,240,165,7],[420,-190,230,200,120,13]]){const g=kyHillGeo(rd,rk,H,sd);g.rotateY(e.h);g.computeVertexNormals();
-  const m=new THREE.Mesh(g,mat);m.position.set(e.x+fx*k+lx*d,e.y-1.2,e.z+fz*k+lz*d);m.userData.kyHill=1;world.add(m);}}
-/* ---------- 渡月橋：兩側人行道（4.0–5.6）、木欄杆、混凝土橋面側板、橋墩；原本的金屬欄杆在 kyPost 拿掉 ---------- */
+ const gs=[];for(const[k,d,rk,rd,H,sd]of[[300,470,330,240,165,7],[420,-190,230,200,120,13]]){const g=kyHillGeo(rd,rk,H,sd);g.rotateY(e.h);g.translate(e.x+fx*k+lx*d,e.y-1.2,e.z+fz*k+lz*d);gs.push(g);}
+ const g=mergeGeo(gs);g.computeBoundingSphere();const m=new THREE.Mesh(g,mat);m.userData.kyHill=1;world.add(m);}   // 兩座山合成 1 個網格
+/* ---------- 渡月橋：兩側人行道（4.0–5.6）、木欄杆、混凝土側板、橋墩；原本的金屬欄杆在 kyPost 拿掉 ---------- */
 function kyBridge(lv){const[b0,b1]=lv.ky.BR,B=new CM.Buf(),R0=CM.raw,WOOD=R0(0x6b4a30),WOOD2=R0(0x5a3c26),CON=R0(0xa9a59c),WALK=R0(0x9c968a),PIER=R0(0x8d8a82);
  const strip=(s0,s1,d0,d1,y0,y1,col)=>{const a=posAt(s0,d0),b=posAt(s1,d0),c=posAt(s1,d1),e=posAt(s0,d1);const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.Float32BufferAttribute([a.x,a.y+y0,a.z,b.x,b.y+y0,b.z,c.x,c.y+y1,c.z,a.x,a.y+y0,a.z,c.x,c.y+y1,c.z,e.x,e.y+y1,e.z],3));g.computeVertexNormals();B.geo(g,col);};
@@ -23799,62 +23820,78 @@ function kyBridge(lv){const[b0,b1]=lv.ky.BR,B=new CM.Buf(),R0=CM.raw,WOOD=R0(0x6
    strip(s,s1,sd*3.85,sd*4.0,.02,.2,CON);strip(s,s1,sd*4.0,sd*5.6,.2,.2,WALK);strip(s,s1,sd*5.6,sd*5.6,-.95,.2,CON);   // 緣石、人行道、側板（立面）
    for(const[y,t]of[[1.02,.09],[.62,.06]])box(s+1,sd*5.55,.1,t,2.0,y,WOOD);}                                    // 欄杆橫木
   for(let s=b0-2;s<=b1+2;s+=2)box(s,sd*5.55,.14,1.15,.14,.18,WOOD2);                                              // 欄杆柱
-  for(let s=b0+6;s<b1;s+=10){for(const d of[2.6,-2.6,5.0,-5.0])if(Math.sign(d)===sd){const p=posAt(s,d),g=new THREE.CylinderGeometry(.32,.38,3.2,8);g.translate(p.x,p.y-2.4,p.z);B.geo(g,PIER);}}}
+  for(let s=b0+6;s<b1;s+=10){for(const d of[2.6,5.0]){const p=posAt(s,sd*d),g=new THREE.CylinderGeometry(.32,.38,3.2,8);g.translate(p.x,p.y-2.4,p.z);B.geo(g,PIER);}}}
  const m=new THREE.Mesh(B.build(),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));m.userData.kyBridge=1;world.add(m);
  // 窄巷：路側帶白線（d ±2.35），路口、平交道前後不畫
  const E=lv.ky,P=[];const q=(s0,s1,d0,d1)=>{const a=posAt(s0,d0),b=posAt(s0,d1),c=posAt(s1,d0),e=posAt(s1,d1);for(const v of[a,c,b,b,c,e])P.push(v.x,v.y+.036,v.z);};
  for(let s=E.NAR[0]+10;s<E.NAR[1]-6;s+=1){if(inCrossing(s)||inCrossing(s+1))continue;q(s,s+1,2.3,2.45);q(s,s+1,-2.45,-2.3);}
  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const lm=new THREE.Mesh(lg,MAT.mark);lm.userData.kyDone=1;world.add(lm);}
-// 標誌（[GAME] 的日本標誌貼圖）：斑馬線、徐行；一方通行下面的「自転車を除く」
+// 一方通行下面的「自転車を除く」補助標識
 function kySigns(lv){const E=lv.ky,grp=new THREE.Group();grp.userData.g8=true;world.add(grp);
- gSignPost(grp,posAt(E.CW-28,4.3),posAt(E.CW-28,0).h,'xwalk',.9,2.7);gSignPost(grp,posAt(E.BR[0]-6,4.1),posAt(E.BR[0]-6,0).h,'slow',.9,2.7);
  const p=posAt(E.STOP1+12.4,4.6),pl=new THREE.Mesh(new THREE.PlaneGeometry(.8,.24),new THREE.MeshBasicMaterial({map:plateTex('自転車を除く')}));pl.position.set(p.x,p.y+1.78,p.z);pl.rotation.y=p.h+Math.PI;grp.add(pl);}
 function kyBuild(lv){const E=lv.ky;
  kyWaterBuild(lv);kyHills(lv);kyBridge(lv);kySigns(lv);fjSlotBuild(lv);
  // 河岸步道的楓樹（v19 樹種 6＝楓）
- const R=rng(14401),mp=[];for(let s=E.RIV[0]+15;s<E.T3-20;s+=11+R()*7){const d=5.9+R()*.2,p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.1,z:p.z,sc:.62+R()*.12,sy:1,tint:.85+R()*.25,sp:6,h:R(),ry:R()*6.3});}
- v19Inst(TREE_GEO,MAT.tree,mp);}
-/* ---------- 街景（v21 合併網格）：窄巷的京町家、電線桿＋電線、盆栽、腳踏車；嵯峨街道的房子；北詰的店 ---------- */
+ const R=rng(14401),mp=[];for(let s=E.RIV[0]+15;s<E.T3-20;s+=20+R()*10){const d=5.9+R()*.2,p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.1,z:p.z,sc:.62+R()*.12,sy:1,tint:.85+R()*.25,sp:6,h:R(),ry:R()*6.3});}
+ const im=v19Inst(TREE_GEO,MAT.tree,mp);im.userData.kyKeep=1;}
+/* ---------- 町家格子／虫籠窓的貼圖（一張、一個網格）：上半＝千本格子、下半＝虫籠窓；橫向重複 ---------- */
+const KY_LAT_TEX=(()=>{const t=canvasTex(64,128,(g)=>{g.fillStyle='#17110d';g.fillRect(0,0,64,64);for(let i=0;i<4;i++){g.fillStyle='#4a3426';g.fillRect(i*16+1,0,8,64);g.fillStyle='#5a4130';g.fillRect(i*16+1,0,2,64);}
+  g.fillStyle='#d8cdb8';g.fillRect(0,64,64,64);g.fillStyle='#2a221c';for(let i=0;i<5;i++)g.fillRect(i*13+3,72,6,48);});t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;return t;})();
+function kyLatQuad(C,x0,x1,y0,y1,z,kind){const L0=KY.lat;if(!L0)return;const A=C.T([x0,y0,z]),B=C.T([x1,y0,z]),Cc=C.T([x1,y1,z]),D=C.T([x0,y1,z]),u=(x1-x0)/.64,v0=kind?0:.5,v1=kind?.5:1;
+ for(const[p,uu,vv]of[[A,0,v0],[B,u,v0],[Cc,u,v1],[A,0,v0],[Cc,u,v1],[D,0,v1]]){L0.P.push(p[0],p[1],p[2]);L0.U.push(uu,vv);}}
+/* ---------- 街景（v21 合併網格）：窄巷的京町家、電線桿＋電線、盆栽、犬矢来、停著的腳踏車；嵯峨街道的房子；北詰的店 ---------- */
 const KYP={
- // 京町家：一樓深色木格子＋小庇，二樓灰泥牆＋虫籠窓，瓦屋頂（屋脊和路平行）
- machiya(C,R,w,dp,fl){const hw=w/2,hd=dp/2,WD=v21sCol(['#3b2a1f','#4a3426','#33261d'][R()*3|0]),PL=v21sCol(['#e6dfd0','#d8cdb8','#cfc4ae'][R()*3|0]),RF=v21sCol(['#3b3f45','#44484e','#373a3f'][R()*3|0]),K=v21sCol('#1f1a16');
+ // 京町家：一樓深色木作＋千本格子（貼圖）＋小庇，二樓灰泥牆＋虫籠窓（貼圖），瓦屋頂（屋脊和路平行）
+ machiya(C,R,w,dp,fl){const hw=w/2,hd=dp/2,WD=v21sCol(['#3b2a1f','#4a3426','#33261d'][R()*3|0]),PL=v21sCol(['#e6dfd0','#d8cdb8','#cfc4ae'][R()*3|0]),RF=v21sCol(['#3b3f45','#44484e','#373a3f'][R()*3|0]);
   const h1=3.0,h2=fl>1?5.6:3.0;C.wall=PL;v21sBox(C,C.L,-hw,-1.2,-hd,hw,h2,hd,PL,PL);v21sBox(C,C.L,-hw+.02,-1.2,hd-.02,hw-.02,h1,hd+.06,WD,WD,WD);   // 一樓木作立面
-  for(let x=-hw+.25;x<hw-.2;x+=.16)v21sQuad(C.L,C.T([x,.25,hd+.1]),C.T([x+.05,.25,hd+.1]),C.T([x+.05,2.35,hd+.1]),C.T([x,2.35,hd+.1]),K,C.T([x,1,hd]));   // 格子（只畫正面，省三角形）
+  kyLatQuad(C,-hw+.25,hw-(R()<.5?1.5:.25),.25,2.35,hd+.09,0);                                                        // 千本格子
   v21sBox(C,C.L,-hw-.1,h1,hd-.2,hw+.1,h1+.12,hd+.75,RF);                                                          // 一樓的庇
-  if(fl>1){v21sBox(C,C.L,-hw*.6,h1+.9,hd,hw*.6,h1+1.6,hd+.04,PL.map(v=>v*.92));for(let x=-hw*.55;x<hw*.55;x+=.22)v21sQuad(C.L,C.T([x,h1+.95,hd+.06]),C.T([x+.08,h1+.95,hd+.06]),C.T([x+.08,h1+1.55,hd+.06]),C.T([x,h1+1.55,hd+.06]),K,C.T([x,h1+1.2,hd]));}   // 虫籠窓
+  if(fl>1)kyLatQuad(C,-hw*.6,hw*.6,h1+.9,h1+1.6,hd+.04,1);                                                       // 虫籠窓
   v21sGable(C,C.L,-hw,hw,-hd,hd,h2,1.5,.45,RF);if(R()<.5)v21sQuad(C.E,C.T([hw-1.4,.05,hd+.13]),C.T([hw-.4,.05,hd+.13]),C.T([hw-.4,2.1,hd+.13]),C.T([hw-1.4,2.1,hd+.13]),v21sCol(R()<.5?'#2d3f63':'#6b2a24'));   // 暖簾
   C.wall=null;},
  pole(C,R,brown){const g=v21sCol(brown?'#7d6e5e':'#9fa2a3');v21sCyl(C,C.L,0,0,-.5,9.4,.16,.12,7,g);v21sBox(C,C.L,-.06,8.3,-.8,.06,8.42,.8,v21sCol('#5e5f60'));
-  v21sCyl({...C,T:a=>C.T([a[0]+.3,a[1],a[2]+.2])},C.L,0,0,6.3,7.2,.27,.27,8,v21sCol('#8d9295'),v21sCol('#7a7f82'));v21sBox(C,C.L,-.18,2.0,-.18,.18,2.6,.18,v21sCol('#f2d23a'));},   // 黃色名牌
- pot(C,R){const g=v21sCol(R()<.5?'#3d6a2f':'#557a35');v21sCyl(C,C.L,0,0,-.05,.45,.22,.26,7,v21sCol('#8a5a3c'));v21sCone(C,C.L,0,0,.35,.9+R()*.5,.35,6,g);},
+  v21sCyl({...C,T:a=>C.T([a[0]+.3,a[1],a[2]-.25])},C.L,0,0,6.3,7.2,.27,.27,8,v21sCol('#8d9295'),v21sCol('#7a7f82'));v21sBox(C,C.L,-.18,2.0,-.18,.18,2.6,.18,v21sCol('#f2d23a'));},   // 黃色名牌
+ pot(C,R){const g=v21sCol(R()<.5?'#3d6a2f':'#557a35');v21sCyl(C,C.L,0,0,-.05,.45,.18,.21,7,v21sCol('#8a5a3c'));v21sCone(C,C.L,0,0,.35,.9+R()*.5,.3,6,g);},
+ // 犬矢来：町家牆腳的弧形竹籬（深色）
+ inuyarai(C,w){const K=v21sCol('#3a2c20'),n=6;let pa=null;for(let i=0;i<=n;i++){const t=i/n,y=t*.9,z=.45*(1-Math.sin(t*Math.PI/2));const row=[C.T([-w/2,y,z]),C.T([w/2,y,z])];if(pa)v21sQuad(C.L,pa[0],pa[1],row[1],row[0],K,C.T([0,.3,-.5]));pa=row;}},
  shop(C,R,w,dp){KYP.machiya(C,R,w,dp,2);const hd=dp/2,c=v21sCol(['#6b2a24','#2d3f63','#3d5a3a','#7a6a3a'][R()*4|0]);v21sBox(C,C.L,-w/2+.3,2.15,hd+.1,w/2-.3,2.95,hd+.18,c,c,c);}};
+// 電線桿一排（d 在路緣石外 4.08 m：車開不到）＋三條電線
 function kyPoleRow(lv,a,b,d,brown,skip){const R=V21S.R;let prev=null;for(let s=a;s<=b;s+=26+R()*8){if(skip(s)){prev=null;continue;}
-  const C=v21sProp(s,d,0,C=>KYP.pole(C,R,brown));const tops=[C.T([0,8.45,-.66]),C.T([0,8.45,.66]),C.T([.3,7.3,0])];
+  const C=v21sProp(s,d,0,C=>KYP.pole(C,R,brown));const tops=[C.T([0,8.45,-.66]),C.T([0,8.45,.66]),C.T([.3,7.3,-.25])];
   if(prev&&s-prev.s<40){const ch=v21sChunk(s).L[0],w=v21sCol('#25282b');for(let k=0;k<3;k++){const A=prev.tops[k],Bp=tops[k];let pa=A;for(let i=1;i<=5;i++){const t=i/5,sag=Math.sin(t*Math.PI)*.5,pb=[A[0]+(Bp[0]-A[0])*t,A[1]+(Bp[1]-A[1])*t-sag,A[2]+(Bp[2]-A[2])*t];
      const e=.022;v21sQuad(ch,[pa[0],pa[1]-e,pa[2]],[pb[0],pb[1]-e,pb[2]],[pb[0],pb[1]+e,pb[2]],[pa[0],pa[1]+e,pa[2]],w,null);const dx=pb[0]-pa[0],dz=pb[2]-pa[2],l=Math.hypot(dx,dz)||1,nx=-dz/l*e,nz=dx/l*e;v21sQuad(ch,[pa[0]-nx,pa[1],pa[2]-nz],[pb[0]-nx,pb[1],pb[2]-nz],[pb[0]+nx,pb[1],pb[2]+nz],[pa[0]+nx,pa[1],pa[2]+nz],w,null);pa=pb;}}}
   prev={s,tops};V21S.mark(s,d,.4);}}
+// 一排房子：正面在 front（窄巷 4.5 m），門口的盆栽、犬矢来、腳踏車在 3.95–4.5（路緣石 3.9 m 外，車開不到）
 function kyRow(lv,a,b,side,front,kind,skip){const R=V21S.R;let s=a+R()*3;while(s<b){const w=kind==='house'?7+R()*2.5:5.2+R()*2.6,dp=8+R()*3;if(skip(s-w/2)||skip(s+w/2)){s+=3;continue;}
   const fl=R()<.8?2:1,d=side*(front+dp/2),k=kind==='house'&&R()<.6?'jp':kind;
   v21sProp(s,d,0,C=>{if(k==='jp')V21P.house(C,R,'jp',w,dp,fl,2);else if(k==='shop')KYP.shop(C,R,w,dp);else KYP.machiya(C,R,w,dp,fl);});V21S.mark(s,d,Math.max(w,dp)*.5);
-  if(kind!=='house'&&R()<.45)v21sProp(s+w/2-.6,side*(front-.3),1,C=>KYP.pot(C,R));
-  if(kind!=='house'&&R()<.22)v21sProp(s-w/2+.8,side*(front-.45),1,C=>v22sBike(C,0,0,Math.PI/2,['#c7c9cc','#3b5fa0','#a22a2a','#e8e6e0'][R()*4|0]));
+  if(kind==='machiya'){const r=R();
+   if(r<.35)v21sProp(s,side*(front-.02),0,C=>KYP.inuyarai(C,w-.6));
+   else if(r<.7)v21sProp(s+w/2-.6,side*(front-.3),0,C=>KYP.pot(C,R));
+   else if(r<.85)v21sProp(s-w/2+.8,side*(front-.3),0,C=>v22sBike(C,0,0,Math.PI/2,['#c7c9cc','#3b5fa0','#a22a2a','#e8e6e0'][R()*4|0]));}
   s+=w+.15+(R()<.15?2.5+R()*3:0);}}
-function kyScenery(lv){const E=lv.ky,R=V21S.R;
- const nearX=(s,m)=>[E.STOP1,E.STOP2,E.RAIL].some(x=>s>x-m&&s<x+14+m)||s<E.NAR[0]+16||s>E.NAR[1]-12,signL=s=>Math.abs(s-(E.RAIL-110))<4;
- // 窄巷：兩側京町家／住宅貼著路（正面在 4.1 m）、電線桿在右側路邊（−3.55，京都常見的咖啡色），左側隔一段也有
- kyRow(lv,E.NAR[0],E.NAR[1],1,4.1,'machiya',s=>nearX(s,1.5)||signL(s));kyRow(lv,E.NAR[0],E.NAR[1],-1,4.1,'machiya',s=>nearX(s,1.5));
- kyPoleRow(lv,E.NAR[0]+14,E.NAR[1]-14,-3.55,true,s=>nearX(s,4));kyPoleRow(lv,E.NAR[0]+30,E.NAR[1]-14,3.6,true,s=>nearX(s,4)||(s>700&&s<830));
+function kyScenery(lv){const E=lv.ky,R=V21S.R;KY.lat={P:[],U:[]};
+ const nearX=(s,m)=>[E.STOP1,E.STOP2,E.RAIL].some(x=>s>x-m&&s<x+14+m)||s<E.NAR[0]+16||s>E.NAR[1]-12,signL=s=>Math.abs(s-(E.RAIL-110))<4,alley=s=>s>E.ALLEY-4&&s<E.ALLEY+6;
+ // 窄巷：兩側京町家／住宅（正面 4.5 m）、咖啡色電線桿在路緣石外（右側 −4.08，左側隔一段 4.08）
+ kyRow(lv,E.NAR[0],E.NAR[1],1,4.5,'machiya',s=>nearX(s,1.5)||signL(s)||alley(s));kyRow(lv,E.NAR[0],E.NAR[1],-1,4.5,'machiya',s=>nearX(s,1.5));
+ kyPoleRow(lv,E.NAR[0]+14,E.NAR[1]-14,-4.08,true,s=>nearX(s,4));kyPoleRow(lv,E.NAR[0]+30,E.NAR[1]-14,4.08,true,s=>nearX(s,4)||alley(s)||(s>700&&s<830));
  // 五条通：公車站（左）、超商
  v21sPut(E.BUS+9,6.1,1.0,0,C=>V21P.bus(C,R),0);v21sPut(150,-17,10,0,C=>V21P.konbini(C,R,'#2a7f8a'));
- // 嵯峨街道：右側住宅（正面 5.2 m）、電線桿；北詰：土產店
- kyRow(lv,E.T2+24,E.CW-30,-1,5.2,'house',s=>false);kyPoleRow(lv,E.T2+30,E.CW-40,-4.6,false,s=>false);
- kyRow(lv,E.CW-26,E.T3-10,-1,6.0,'shop',s=>false);}
+ // 嵯峨街道：右側住宅（正面 5.2 m）、電線桿；北詰：土產店（正面 6 m，前面是人行道）
+ kyRow(lv,E.T2+24,E.CW-30,-1,5.2,'house',s=>Math.abs(s-E.TRUCK)<14);kyPoleRow(lv,E.T2+30,E.CW-40,-4.6,false,s=>false);
+ kyRow(lv,E.CW-26,E.T3-10,-1,6.0,'shop',s=>false);
+ // 停車場：車擋（8.85 m）
+ const curb=v21sCol('#b9b7b0');for(let s=E.LOT[0]+3;s<E.LOT[1]-3;s+=2.2)v21sProp(s,8.85,1,C=>v21sBox(C,C.L,-1.0,0,-.12,1.0,.14,.12,curb),0);}
 // F24 的白色護欄管（市區每 2.4 m）：橋上（自己有木欄杆）和窄巷（房子貼著路、沒有人行道）不放
 {const _p=f24Pipes;f24Pipes=function(lv){if(!lv||lv.key!=='kyoto')return _p(lv);const E=lv.ky,land=lv.land;return _p(Object.assign(Object.create(lv),{land:(s,side)=>(s>E.BR[0]-3&&s<E.BR[1]+3)||(s>E.NAR[0]&&s<E.NAR[1])?'kyx':land(s,side)}));};}
 {const _vb=v21sBuild;v21sBuild=function(lv){const r=_vb.apply(this,arguments);if(lv&&lv.key==='kyoto'){try{kyScenery(lv);}catch(e){__elog(e,'kyoto scenery');console.error(e);}}return r;};}
-/* ---------- 人、腳踏車、人力車（原型：靜止擺好，給預覽圖用） ---------- */
-function kyRickGeo(){const b=new CM.Buf(),R0=CM.raw,K=R0(0x1c1c1e),RD=R0(0x8a1f1f),WD=R0(0x6b4a30),SK=R0(0xd9b28c),HP=R0(0x1f2c44),ST=R0(0xc9a86a);   // 車頭朝 −x
- for(const z of[-.62,.62]){const w=new THREE.TorusGeometry(.62,.04,5,18);w.translate(.35,.66,z);b.geo(w,K);b.geo(CM.cyl([.35,.66,z],[.35,.66,-z],.03,.03,5),K);}
+// 格子貼圖網格：v21 街景建完之後建（跟著 v21 群組一起清掉）
+function kyLatBuild(){const L0=KY.lat;KY.lat=null;if(!L0||!L0.P.length||!world)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(L0.P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(L0.U,2));g.computeVertexNormals();g.computeBoundingSphere();
+ if(!KY.latMat){KY.latMat=new THREE.MeshLambertMaterial({map:KY_LAT_TEX,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});KY.latMat.userData.shared=true;}
+ const m=new THREE.Mesh(g,KY.latMat);m.userData.kyLat=1;m.userData.g8=true;m.frustumCulled=false;world.add(m);}
+/* ---------- NPC：公車、行人（v23 人形）、腳踏車、人力車、貨車 ---------- */
+function kyRickGeo(){const b=new CM.Buf(),R0=CM.raw,K=R0(0x1c1c1e),RD=R0(0x8a1f1f),WD=R0(0x6b4a30),SK=R0(0xd9b28c),HP=R0(0x1f2c44),ST=R0(0xc9a86a);   // 車頭（車夫）朝 −x
+ for(const z of[-.62,.62]){const w=new THREE.TorusGeometry(.62,.04,5,18);w.translate(.35,.66,z);b.geo(w,K);}b.geo(CM.cyl([.35,.66,-.62],[.35,.66,.62],.03,.03,5),K);
  b.geo(CM.T(new THREE.BoxGeometry(.9,.12,1.1),.3,.95,0),RD);b.geo(CM.T(new THREE.BoxGeometry(.12,.6,1.1),.72,1.25,0),RD);b.geo(CM.T(new THREE.BoxGeometry(.5,.08,1.0),.1,.72,0),WD);
  b.geo(CM.T(new THREE.SphereGeometry(.75,10,6,0,Math.PI,0,Math.PI/2),.5,1.5,0,0,Math.PI/2,0,1,.9,1.1),K);                                         // 折疊車篷
  for(const z of[-.5,.5])b.geo(CM.cyl([.0,.95,z],[-1.9,.95,z],.03,.03,5),WD);b.geo(CM.cyl([-1.9,.95,-.5],[-1.9,.95,.5],.03,.03,5),WD);
@@ -23862,45 +23899,328 @@ function kyRickGeo(){const b=new CM.Buf(),R0=CM.raw,K=R0(0x1c1c1e),RD=R0(0x8a1f1
  b.geo(CM.T(new THREE.SphereGeometry(.11,8,6),-2.2,1.63,0),SK);b.geo(CM.T(new THREE.ConeGeometry(.3,.16,10),-2.2,1.78,0),ST);
  const g=b.build();g.userData.shared=true;return g;}
 visNoRand(()=>{const g=fjBikeGeo();for(const k of['kyc1','kyc2','kyc3'])VIS3_GEO[k]=g;VIS3_GEO.kyr1=kyRickGeo();});
-{const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!lv||lv.key!=='kyoto')return o;
- o.push({id:'kyc1',kind:'ped',s:752,d:-2.0,v:-3.6,ph:'ride',hide:0},{id:'kyc2',kind:'ped',s:722,d:2.05,v:3.4,ph:'ride',hide:0},{id:'kyc3',kind:'ped',s:722.8,d:1.2,v:3.4,ph:'ride',hide:0},
-  {id:'kyr1',kind:'ped',s:1965,d:3.3,v:.01,ph:'ride',hide:0},{id:'kyb1',kind:'bus',s:lv.ky.BUS+14,d:3.3,dir:1,v:0,park:1,ph:'signal',hide:0});return o;};}   // 公車站：停著、打方向燈要開出來
-// 路人（v23 的路人模型，instanced）：窄巷的行人、北詰和橋上的人潮
-function kyCrowd(lv){const E=lv.ky,R=rng(20261),out=[];let n=0;const add=(s,d,face,anim,type)=>{const p=posAt(s,d),br=s>E.BR[0]-2&&s<E.BR[1]+2,y=Math.abs(d)>3.9?(br?p.y+.2:v19TerrAt(lv,s,d)):p.y+.02;out.push({key:'kyp'+(n++),type:type||['adult','down','coat','adult','kid'][R()*5|0],x:p.x,z:p.z,y,h:p.h+face,anim:anim||'walk',c1:V23_COATS[R()*V23_COATS.length|0]});};
- add(700,3.2,0,'walk');add(712,3.35,0,'walk','kid');add(758,-3.25,Math.PI,'walk','coat');add(830,3.3,Math.PI,'stand');
- for(let s=E.CW-22;s<E.T3-2;s+=2.2+R()*2)add(s,-(4.2+R()*1.5),R()<.5?0:Math.PI,R()<.7?'walk':'stand');
- for(let s=E.CW-16;s<E.T3;s+=3+R()*3)add(s,4.25+R()*.5,R()<.5?0:Math.PI,'walk');
- for(let s=E.CW+.5;s<E.CW+3.5;s+=1.1)add(s,-1.5+R()*3,R()<.5?Math.PI/2:-Math.PI/2,'walk');
- for(let s=E.BR[0];s<E.BR[1];s+=2.6+R()*3.2){const sd=R()<.5?1:-1;add(s,sd*(4.35+R()*.9),R()<.5?0:Math.PI,R()<.75?'walk':'stand');}
- for(const s of[E.BR[0]+40,E.BR[0]+95])add(s,3.45,Math.PI/2,'stand');            // 走到車道邊拍照的人
- V23C.stat=(V23C.stat||[]).concat(out);KY.crowd=out.length;}
-/* ---------- 世界建好之後：金屬橋欄杆換掉、路口灰板改柏油色、河上的樹拿掉、窄巷沒有中央線 ---------- */
-function kyPost(lv){if(!lv||lv.key!=='kyoto'||!world)return;const[b0,b1]=lv.ky.BR,n=b1-b0;
+// 自訂位置：n.kyP(n) → {x,y,z,h}（沿路走的行人、轉進巷子的腳踏車、直走過路口的公車）；碰撞（visNpcOBB）也用同一個位置
+{const _p=visNpcPose;visNpcPose=function(n){if(n.kyP)return n.kyP(n);return _p(n);};}
+const KY_PED=(face)=>n=>{const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y,z:p.z,h:p.h+(n.face??face)};};   // 人形面向 +z：沿路往前＝h、往回＝h+π
+const KY_BIKE=n=>{const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y,z:p.z,h:p.h+(n.v<0?-Math.PI/2:Math.PI/2)+(n.turn||0)};};   // 車頭朝 −x
+function kyBusP(n){const E=L.ky;if(n.ext>0){const B=posAt(E.T1,0),h=pts[Math.min(Math.round(E.T1),pts.length-1)].h,q=gAt(B,h,n.ext,n.d);return{x:q.x,y:B.y,z:q.z,h};}const p=posAt(n.s,n.d);return{x:p.x,y:p.y,z:p.z,h:p.h};}
+{const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!lv||lv.key!=='kyoto')return o;const E=lv.ky;
+ o.push({id:'kyb1',kind:'bus',s:E.BUS,d:3.3,dir:1,v:0,ph:'stop',hide:0,ext:0,kyP:kyBusP},
+  {id:'pkn1',kind:'ped',s:650,d:3.2,v:0,vw:1.15,ph:'wait',hide:1,face:0,kyP:KY_PED(0)},{id:'pkn2',kind:'ped',s:790,d:-3.2,v:0,vw:-1.0,ph:'wait',hide:1,face:Math.PI,kyP:KY_PED(Math.PI)},
+  {id:'pkk1',kind:'ped',s:E.KID,d:3.6,v:0,ph:'wait',hide:1,face:-Math.PI/2,kyP:KY_PED(-Math.PI/2)},
+  {id:'kyc1',kind:'ped',s:1e5,d:-2.05,v:-3.3,ph:'wait',hide:1,kyP:KY_BIKE},{id:'kyc2',kind:'ped',s:1e5,d:2.05,v:3.6,ph:'wait',hide:1,kyP:KY_BIKE},{id:'kyc3',kind:'ped',s:1e5,d:1.2,v:3.6,ph:'wait',hide:1,kyP:KY_BIKE},
+  {id:'kyt1',kind:'truck',s:E.TRUCK,d:2.9,dir:1,v:0,park:1,hide:1},
+  {id:'pkx1',kind:'ped',s:E.CW+1.2,d:-5.4,v:0,ph:'wait',hide:1,delay:0,kyP:KY_PED(Math.PI/2)},{id:'pkx2',kind:'ped',s:E.CW+2.4,d:-5.8,v:0,ph:'wait',hide:1,delay:1.3,kyP:KY_PED(Math.PI/2)},{id:'pkx3',kind:'ped',s:E.CW+3.3,d:-5.2,v:0,ph:'wait',hide:1,delay:2.8,kyP:KY_PED(Math.PI/2)},
+  {id:'kyr1',kind:'ped',s:E.RICK,d:3.25,v:.01,ph:'stand',hide:1,kyP:KY_BIKE},
+  {id:'pkb1',kind:'ped',s:E.BR[0]+40,d:3.45,v:0,ph:'stand',hide:1,kyP:KY_PED(Math.PI/2)},{id:'pkb2',kind:'ped',s:E.BR[0]+95,d:-3.45,v:0,ph:'stand',hide:1,kyP:KY_PED(-Math.PI/2)});   // 面向河（往外）拍照
+ return o;};}
+// 車流：京都不出前車（窄巷、北詰的人潮和 NPC 都在車道上）；對向車不進一方通行的窄巷
+{const _sl=spawnLead;spawnLead=function(t,c){if(L&&L.key==='kyoto')return false;return _sl(t,c);};}
+{const _so=spawnOncoming;spawnOncoming=function(t,c){if(!L||L.key!=='kyoto')return _so(t,c);const E=L.ky,other=TR.cars.find(o=>o!==t&&o.dir<0&&o.active);
+  const s=c.s+rnd(220,320);if(s>totalLen-5)return false;if(other&&Math.abs(other.s-s)<50)return false;if(!(c.s>E.NAR[1]-10||s<E.NAR[0]-30))return false;
+  t.s=s;t.vBase=rnd(30,38)/KMH;t.v=aiSpeedCap(s,-1,t.vBase);t.active=true;t.obj.visible=true;return true;};}
+function kyOnc(c,dist){for(const t of TR.cars)if(t.active&&t.dir<0&&t.s-c.s>-10&&t.s-c.s<dist)return true;return false;}
+function kyHit(st,c,x,z,h,hl,hw,kind,reason){if(st.pend)return false;const B=mkOBB(x,z,h,hl,hw);if(!obbHit(playerOBB(),B))return false;if(guide.quiet){st.vHit=1;return true;}
+ c.hitVn=Math.max(c.hitVn,c.speed*.5);c.hitKind='deer';c.hitX=x;c.hitZ=z;c.hitY=c.y+.8;pendFail(reason,v19Fail(kind));return true;}
+/* ---------- 每幀：事件、評分數字 ---------- */
+function kyTick(lv,st,c,dt){const E=lv.ky,npc={};for(const n of st.npc)npc[n.id]=n;const[lf,lr,hw]=carCorners(),front=c.s+lf,rear=c.s-lr,kmh=c.speed*KMH;
+ // ① 公車出站：看到方向燈 → 停在後面；公車開出去、直走過路口（右轉的路口），開遠了才收起來
+ const bus=npc.kyb1;if(bus&&bus.ph!=='gone'){const bf=bus.s+5.45,br=bus.s-5.45;
+  if(bus.ph==='stop'&&front>E.BUS-75){bus.ph='signal';bus.t=0;st.busSeen=1;coach('前方公車打方向燈要從站牌開出來：放慢，讓公車先走','warn',3,4);}
+  if(bus.ph==='signal'){bus.t+=dt;const behind=front<br-3,ahead=rear>bf+3;if(bus.t>2.2&&(behind||ahead)&&(front>br-30||bus.t>6)){bus.ph='pull';bus.s0=bus.s;bus.v=0;}}
+  if(bus.ph==='pull'||bus.ph==='go'){bus.v=Math.min(bus.v+1.3*dt,34/KMH);if(bus.ph==='go'){const ld=(bus.ext>0?E.T1+bus.ext:bus.s)-5.45-(front);if(c.s<bus.s+2&&ld<2)bus.v=Math.max(bus.v,c.speed);}
+   const u=bus.v*dt;if(bus.s<E.T1-1e-3){bus.s=Math.min(E.T1,bus.s+u);}else bus.ext+=u;
+   if(bus.ph==='pull'){bus.d=lerp(3.3,LANE,clamp((bus.s-bus.s0)/18,0,1));if(bus.s-bus.s0>=18)bus.ph='go';}
+   if(bus.ext>85||(bus.ext>40&&c.s>E.T1+10)){bus.ph='gone';bus.hide=1;}}
+  // 公車要出站（方向燈、開出來）時從旁邊超過去＝沒有讓
+  if((bus.ph==='signal'||bus.ph==='pull')&&!st.busViol&&front>bus.s&&rear<bf&&kmh>3){st.busViol=1;gameViol('bus','公車出站時沒有讓','公車打方向燈要出站：後面的車要讓它先走，不要超過去！');}}
+ // ② 窄巷：速度、行人、小孩、腳踏車
+ const inNar=c.s>E.NAR[0]+10&&c.s<E.NAR[1]-5;if(inNar)st.narMax=Math.max(st.narMax||0,kmh);
+ for(const id of['pkn1','pkn2']){const p=npc[id];if(!p)continue;if(p.ph==='wait'&&front>p.s-110)p.ph='walk';if(p.ph==='walk'){p.s+=p.vw*dt;if(p.s>E.RAIL-16||p.s<E.STOP1+18)p.ph='stand';}
+  if(p.ph!=='wait'&&Math.abs(p.s-c.s)<(lf+lr)/2+.6&&Math.abs(p.d-c.d)<hw+1.9)st.walkV=Math.max(st.walkV||0,kmh);}
+ const kid=npc.pkk1;if(kid){if(kid.ph==='wait'&&front>E.KID-24){kid.ph='out';kid.t=0;coach('房子前面的小孩走到路上了！放慢、往右讓','danger',2.6,5);}
+  if(kid.ph==='out'){kid.t+=dt;kid.d=kid.t<1?lerp(3.6,2.75,kid.t):kid.t<3.6?2.75:Math.min(3.6,2.75+(kid.t-3.6)*.9);kid.face=kid.t<3.6?-Math.PI/2:Math.PI/2;if(kid.t>4.6){kid.ph='done';kid.d=3.6;}}
+  if(kid.ph!=='wait'&&Math.abs(kid.s-c.s)<(lf+lr)/2+.6&&Math.abs(kid.d-c.d)<hw+1.9)st.walkV=Math.max(st.walkV||0,kmh);}
+ // 迎面騎來的腳踏車（一方通行・自転車を除く）
+ const k1=npc.kyc1;if(k1){if(k1.ph==='wait'&&front>E.STOP1+20&&front<E.STOP1+60){k1.ph='ride';k1.hide=0;k1.s=790;st.oncSeen=1;}
+  if(k1.ph==='ride'){k1.s+=k1.v*dt;const rel=k1.s-c.s;if(!st.oncSaid&&rel<55){st.oncSaid=1;coach('一方通行，但腳踏車可以迎面騎來：放慢、靠左錯車','warn',3,4);}
+   if(Math.abs(rel)<(lf+lr)/2+1)st.oncV=Math.max(st.oncV||0,kmh);
+   const p=posAt(clamp(k1.s,0,totalLen),k1.d);if(kyHit(st,c,p.x,p.z,p.h,.9,.32,'cyc','撞到腳踏車'))return true;
+   if(rel<-30||k1.s<E.STOP1+2){k1.ph='gone';k1.hide=1;k1.s=1e5;}}}
+ // 並排的腳踏車：跟在後面一陣子會排成一列；到巷口左轉進巷子
+ const k2=npc.kyc2,k3=npc.kyc3;if(k2&&k3){
+  if(k2.ph==='wait'&&front>E.STOP1+10&&front<E.STOP1+40){for(const k of[k2,k3]){k.ph='ride';k.hide=0;}k2.s=700;k3.s=700.6;k2.d=2.05;k3.d=1.2;st.cycSeen=1;}
+  if(k2.ph==='ride'||k2.ph==='turn'){const pair=k3.d<1.8,lead=Math.min(k2.s,k3.s);
+   if(pair&&front<lead-1&&lead-front<14){st.cycFol=(st.cycFol||0)+dt;if(st.cycFol>1.5){k3.ph='file';if(!st.cycFileSaid){st.cycFileSaid=1;coach('腳踏車排成一列了：路寬夠、前面沒有來車，再留 1 公尺超過去','info',2.6,3);}}}
+   if(!st.cySaid&&k2.s-c.s<60){st.cySaid=1;coach('前面兩台腳踏車並排騎：先跟在後面，不要硬擠過去','warn',3,4);}
+   for(const k of[k2,k3]){if(k.ph==='ride'||k.ph==='file'){let v=3.6;const g2=rear-(k.s+.9);if(c.s>k.s+1&&Math.abs(c.d-k.d)<hw+.5)v=g2<1.5?0:g2<8?Math.min(3.6,(g2-1.5)*.7):3.6;k.s+=v*dt;
+     if(k===k3&&k.ph==='file'){k.d=Math.min(2.05,k.d+.4*dt);const tgt=k2.s-2.4;if(k.s>tgt)k.s=Math.max(tgt,k.s-1.2*dt);}
+     if(k.s>=E.ALLEY-1)k.ph='turn';}
+    if(k.ph==='turn'){k.turn=Math.min(Math.PI/2,(k.turn||0)+1.6*dt);k.s+=3*Math.cos(k.turn)*dt;k.d+=3*Math.sin(k.turn)*dt;if(k.d>15){k.ph='gone';k.hide=1;k.s=1e5;}}
+    if(k.ph==='gone')continue;const rel=k.s-c.s;
+    if(Math.abs(rel)<(lf+lr)/2+.9&&k.d>c.d){const gap=(k.d-.32)-(c.d+hw);if(gap<2.5)st.cycGap=Math.min(st.cycGap??9,Math.max(0,gap));}
+    const p=posAt(clamp(k.s,0,totalLen),k.d);if(kyHit(st,c,p.x,p.z,p.h+(k.turn||0),.9,.32,'cyc','撞到腳踏車'))return true;
+    if(rel<-40&&k.ph!=='turn'){k.ph='gone';k.hide=1;k.s=1e5;}}
+   if(k2.ph==='gone'&&k3.ph==='gone')k2.ph=k3.ph='gone';}}
+ // ③ 嵯峨街道：路邊臨停的貨車
+ const tk=npc.kyt1;if(tk){const rel=tk.s-c.s;if(!st.tkSaid&&rel<90&&rel>20){st.tkSaid=1;coach('前方路邊停著貨車：對向沒車才從右邊超過，放慢，貨車後面可能有人走出來','warn',3.2,4);}
+  if(Math.abs(rel)<(lf+lr)/2+4.5)st.truckV=Math.max(st.truckV||0,kmh);}
+ // ④ 北詰：斑馬線的觀光客（三個人陸續走過去）、人力車
+ const ws=['pkx1','pkx2','pkx3'].map(id=>npc[id]).filter(Boolean);for(const p of ws){if(p.ph==='wait'&&front>E.CW-60){p.ph='delay';p.hide=0;}
+  if(p.ph==='delay'){p.delay-=dt;if(p.delay<=0)p.ph='walk';}
+  if(p.ph==='walk'){p.d+=1.15*dt;if(p.d>=5.6){p.d=5.6;p.ph='done';}}
+  const on=p.ph==='walk'&&Math.abs(p.d)<3.4;if(on&&front>p.s-.5&&rear<p.s+.5&&c.speed>.5&&!p.viol){p.viol=1;st.pedViol=(st.pedViol||0)+1;coach('斑馬線上有行人：要停下來讓他先過！','danger',2,5);}}
+ // 對向車不撞進斑馬線上的人：有人在對向車道那一半時，對向車停在斑馬線前
+ if(ws.some(p=>p.ph==='walk'&&p.d<.5)||['ky1','ky2'].some(id=>npc[id]&&npc[id].ph==='walk'))for(const t of TR.cars)if(t.active&&t.dir<0&&t.s>E.CW+4&&t.s<E.CW+22){t.s=Math.max(t.s,E.CW+9);t.v=0;}
+ const rk=npc.kyr1;if(rk){if(Math.abs(rk.s-c.s)<220)rk.hide=0;const rel=rk.s-c.s;if(!st.rkSaid&&rel<60&&rel>8){st.rkSaid=1;coach('路邊停著人力車：放慢、往右讓一點，車夫可能會走出來','warn',3,4);}
+  if(Math.abs(rel+.69)<(lf+lr)/2+1.8)st.rickV=Math.max(st.rickV||0,kmh);
+  const p=posAt(clamp(rk.s+.69,0,totalLen),rk.d);if(kyHit(st,c,p.x,p.z,p.h,1.66,.68,'rick','撞到人力車'))return true;}   // 模型：車夫在前 2.35 m、車輪在後 0.97 m → 盒子中心在前 0.69 m
+ for(const id of['pkb1','pkb2']){const p=npc[id];if(p&&Math.abs(p.s-c.s)<220)p.hide=0;}
+ // ⑤ 渡月橋上的速度
+ if(c.s>E.BR[0]&&c.s<E.BR[1])st.brMax=Math.max(st.brMax||0,kmh);
+ if(!st.brSaid&&front>E.BR[0]-8){st.brSaid=1;coach('上了渡月橋：時速 20 以下，有人站在車道邊拍照','warn',3,4);}
+ // 終點：停進停車格（照富士）
+ const S=lv.slot;if(!st.slotSaid&&front>S.s-90){st.slotSaid=1;coach('中之島停車場：慢慢開進左側，停進黃色框的停車格','info',3.5,4);}
+ const inS=Math.abs(c.s-S.s)<1.6&&Math.abs(c.d-S.d)<.8&&Math.abs(wrapA(c.psi-c.roadH))<.35;
+ if(inS&&kmh<.5){st.inT=(st.inT||0)+dt;if(st.inT>1){st.parked=1;st.kyDone=1;return true;}}else st.inT=0;
+ if(c.s>S.s+16){st.parkMiss=1;st.kyDone=1;return true;}
+ return false;}
+{const _t=v19Tick;v19Tick=function(lv,st,c,dt){if(!lv||lv.key!=='kyoto')return _t(lv,st,c,dt);if(!st.npc)st.npc=v19NpcInit(lv);
+ let stop=false;try{stop=kyTick(lv,st,c,dt);}catch(e){if(KY.err++<3)__elog(e,'kyoto tick');}
+ if(st.kyDone)return{done:true};if(stop||st.pend)return null;return _t(lv,st,c,dt);};}
+/* ---------- 教練（示範） ---------- */
+function kyCoach(r,lv){const c=sim,st=lv._st||{},E=lv.ky,[lf,lr,hw]=carCorners(),front=c.s+lf,rear=c.s-lr,npc={};for(const n of st.npc||[])npc[n.id]=n;
+ if(/^車尾滑出/.test(guide.say||''))return r;let cap=1e9,say=null,laneD=null;
+ const muNow=Math.max(.05,Math.min(muOf(surfAt(c.s,LANE)),c.muR||1)),aB=Math.max(.35,.42*muNow*G);
+ const capAt=(dist,v,why)=>{const a=Math.sqrt(v*v+2*aB*Math.max(dist,0));if(a<cap){cap=a;say=why;}};
+ const stopAt=(sStop,why)=>{const D=sStop-front;const v=D<=.15?0:Math.sqrt(2*.4*muNow*G*Math.max(D-.3,0));if(v<cap){cap=v;say=why;}};
+ // 公車出站
+ const bus=npc.kyb1;if(bus&&(bus.ph==='signal'||bus.ph==='pull')&&front<bus.s)stopAt(bus.s-5.45-4,'公車要出站：停在後面讓它先走');
+ if(bus&&bus.ph==='go'){const bs=bus.ext>0?E.T1+bus.ext:bus.s,gap=bs-5.45-front;if(gap>-2&&gap<40)capAt(gap-8,bus.v,'跟在公車後面，保持距離');}
+ // 窄巷：行人、小孩
+ if(c.s>E.NAR[0]&&c.s<E.NAR[1])capAt(0,27/KMH,'窄巷速限 30：保持時速 25 左右');
+ for(const id of['pkn1','pkn2','pkk1']){const p=npc[id];if(!p||p.ph==='wait'||p.hide)continue;const rel=p.s-c.s;if(rel>-4&&rel<35){capAt(rel-8,(id==='pkk1'&&p.ph==='out'?9:17)/KMH,id==='pkk1'?'小孩走到路上：放慢、往右讓':'路邊有行人：放慢、拉開距離');if(rel<16&&Math.abs(p.d)>2&&Math.sign(p.d)>0)laneD=Math.min(laneD??9,p.d-1.95-hw);}}
+ // 腳踏車
+ const k1=npc.kyc1;if(k1&&k1.ph==='ride'){const rel=k1.s-c.s;if(rel>-5&&rel<45){capAt(rel-10,17/KMH,'迎面騎來的腳踏車：放慢、靠左錯車');laneD=Math.max(laneD??-9,1.6);}}
+ const k2=npc.kyc2,k3=npc.kyc3;if(k2&&k3&&(k2.ph==='ride'||k3.ph==='ride'||k3.ph==='file')){const lead=Math.min(k2.s,k3.s),rel=lead-c.s,pair=k3.d<1.8;
+  const oncNear=k1&&k1.ph==='ride'&&k1.s-c.s>-6&&k1.s-c.s<45;
+  if(rel>-6&&rel<60){if(!st._cyPass&&!pair&&!oncNear&&rel<20)st._cyPass=1;
+   if(st._cyPass){laneD=-.35;capAt(0,20/KMH,'超越腳踏車：往右一點，留 1 公尺以上');}
+   else{const v=3.6+Math.max(0,(rel-.9-lf-5)/2);if(v<cap){cap=v;say=pair?'兩台腳踏車並排：先跟在後面':'前面來車：先跟在腳踏車後面';}}}
+  else if(rel<-6)st._cyPass=0;}
+ // 貨車：對向沒車才超
+ const tk=npc.kyt1;if(tk){const rel=tk.s-c.s;if(rel>-8&&rel<70){const pass=st._tkPass||(rel<32&&!kyOnc(c,150));if(pass){st._tkPass=1;laneD=-.15;capAt(0,26/KMH,'超過臨停的貨車：對向沒車，從右邊慢慢過');
+    if(c.d>.45)capAt(tk.s-4.5-2.5-front,5/KMH,'超過臨停的貨車：對向沒車，從右邊慢慢過');}   // 還沒移出來就先別往前（從停著的地方起步時）
+   else stopAt(tk.s-4.5-9,'對向有車：停在貨車後面等');}else if(rel<-8)st._tkPass=0;}   // 停在貨車後面 9 m，留空間轉出去
+ // 斑馬線的觀光客
+ const ws=['pkx1','pkx2','pkx3'].map(id=>npc[id]).filter(Boolean);if(front<E.CW+.2&&ws.some(p=>p.ph==='delay'||(p.ph==='walk'&&p.d<3.8)||(p.ph==='wait'&&front>E.CW-75)))stopAt(E.CW-2.6,'斑馬線有行人：停在線前讓他們先過');
+ // 人力車
+ const rk=npc.kyr1;if(rk){const rel=rk.s-c.s;if(rel>-5&&rel<40){capAt(rel-8,14/KMH,'人力車：放慢、往右讓一點');if(rel<20)laneD=Math.min(laneD??9,1.0);}}
+ if(c.s>E.BR[0]-10&&c.s<E.BR[1])capAt(0,17/KMH,'渡月橋：時速 20 以下');
+ // 停車格
+ const S=lv.slot;if(c.s>S.s-55){const k=clamp((c.s-(S.s-48))/24,0,1);laneD=lerp(LANE,S.d,k);capAt(S.s-48-front,12/KMH,'停進黃色框的停車格');stopAt(S.s+lf-.1,'停進停車格：踩住煞車');}
+ let thr=r.thr,brk=r.brk,steer=r.steer;
+ if(cap<1e8){const err=c.speed-cap;if(err>.3){thr=0;brk=Math.max(brk,clamp(err*.3,.08,.85));}else if(err>-.3)thr=Math.min(thr,.04);}
+ if(cap<.05&&c.speed<.5){thr=0;brk=Math.max(brk,.25);}if(c.speed*KMH<1.2&&c.gear!=='R')brk=Math.min(brk,.28);
+ if(laneD!=null){const look=7+Math.max(c.u,0)*.7,a=posAt(Math.min(c.s+look,totalLen-1),laneD),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);steer=clamp(ang*2.2+(c.speed>4?c.beta*2.5:0),-1,1);}
+ if(say&&(brk>0||cap<c.speed+.5))guide.say=say;
+ // 教練的「保持時速」不超過這一段的目標速度（窄巷 25、橋上 15）
+ if(guide.say&&/保持時速 \d+/.test(guide.say))guide.say=guide.say.replace(/保持時速 (\d+)/,(m,n)=>'保持時速 '+Math.min(+n,Math.round(lv.v19v(c.s))));
+ return Object.assign({},r,{thr,brk,steer});}
+{const _c=v19Coach;v19Coach=function(r,lv){if(!lv||lv.key!=='kyoto')return _c(r,lv);const o=_c(r,lv);try{return kyCoach(o,lv);}catch(e){if(KY.err++<3)__elog(e,'kyoto coach');return o;}};}
+const KY_FAIL={cyc:['你撞到了腳踏車。','窄巷的腳踏車很近：迎面騎來的放慢、靠左錯車；並排的先跟在後面，排成一列、路寬夠時才超，至少留 1 公尺。'],
+ rick:['你撞上了人力車。','嵐山的人力車常停在路邊等客人，車夫也會走到車道上：經過時放慢到 20 以下、往右讓一點。'],
+ ped:['你撞到了行人。','京都的窄巷沒有人行道，行人走在路邊白線外；觀光區的人會邊走邊看、突然停下來拍照。經過時放慢、拉開距離，斑馬線有人就停車。'],
+ bus:['你撞上了公車。','公車打方向燈要從站牌開出來時，後面的車要讓它先走（日本法規），不要從旁邊超過去。']};
+{const _f=v19Fail;v19Fail=function(kind){if(L&&L.key==='kyoto'&&KY_FAIL[kind])return KY_FAIL[kind];return _f(kind);};}
+{const _f=visLvFail;visLvFail=function(kind){if(L&&L.key==='kyoto'&&KY_FAIL[kind])return KY_FAIL[kind];return _f(kind);};}
+{const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(lv&&lv.key==='kyoto'){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent='秋天的京都：市區很少結冰，用夏季胎即可。這條路線設定在平日；秋天假日嵐山常有臨時交通管制（單行、禁止進入），出發前查京都府警的公告。';}}catch(e){}return r;};}
+// 路況事件（設定打開時）：窄巷整段、和這條路線的事件不重疊
+{const _g=g23RouteEv;g23RouteEv=function(lv){const ev=_g(lv);if(!lv||lv.key!=='kyoto')return ev;const E=lv.ky;return ev.filter(e=>!(e.s>E.NAR[0]-60&&e.s<E.NAR[1]+60)&&![E.X,E.BUS,E.TRUCK,E.CW,E.RICK,E.T1,E.T3,E.SLOT.s].some(x=>Math.abs(e.s-x)<160)&&e.s<E.CW-160);};}
+/* ---------- 世界建好之後：金屬橋欄杆換掉、路口灰板改柏油色、河上／窄巷房子後面的樹和燈拿掉、窄巷沒有中央線、人潮 ---------- */
+function kyZeroInst(test){const M=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);let n=0;const wins=new Map();for(const w of VIS2.win)wins.set(w.o,w);
+ // 拿掉的 instance 要真的移除（縮成 0 的 instance 一樣會送三角形）：有 userData.full 的（樹）把留下的往前搬、full／count 變小；VIS 視窗的副本也一起縮
+ world.traverse(o=>{if(!o.isInstancedMesh||o.userData.kyKeep||o.userData.fjLeaf)return;if(!o.userData.full){let p=o.parent;while(p&&p!==world){if(p.userData&&p.userData.g8)return;p=p.parent;}}   // 規則事件的群組（平交道枕木…）不動；F24 的樹（userData.full）在 g8 群組裡也要清
+  const full=o.userData.full,cnt=full||o.instanceMatrix.count,keep=[];let ch=false;
+  for(let i=0;i<cnt;i++){o.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0){keep.push(i);continue;}P.setFromMatrixPosition(M);if(test(P.x,P.z)){o.setMatrixAt(i,Z);ch=true;n++;}else keep.push(i);}
+  if(ch&&full&&!wins.has(o)){const A=[o.instanceMatrix];if(o.instanceColor)A.push(o.instanceColor);for(const k in o.geometry.attributes){const at=o.geometry.attributes[k];if(at.isInstancedBufferAttribute)A.push(at);}
+   for(const at of A){const sz=at.itemSize,arr=at.array;keep.forEach((j,i)=>{if(i!==j)arr.copyWithin(i*sz,j*sz,j*sz+sz);});at.needsUpdate=true;}
+   o.userData.full=keep.length;o.count=Math.min(o.count,keep.length);if(typeof QL!=='undefined'&&QL.trees!=null)o.count=Math.round(keep.length*QL.trees);}
+  if(ch)o.instanceMatrix.needsUpdate=true;
+  const w=wins.get(o);if(w){const kk=[];for(let k=0;k<w.n;k++){const x=w.MS[k*16+12],z=w.MS[k*16+14];if((x||z)&&test(x,z)){n++;continue;}kk.push(k);}
+   if(kk.length<w.n){const MS=new Float32Array(kk.length*16),SS=new Float32Array(kk.length),CS=w.CS?new Float32Array(kk.length*3):null;kk.forEach((k,i)=>{MS.set(w.MS.subarray(k*16,k*16+16),i*16);SS[i]=w.SS[k];if(CS)CS.set(w.CS.subarray(k*3,k*3+3),i*3);});
+    w.MS=MS;w.SS=SS;w.CS=CS;w.n=kk.length;}}});
+ VIS2.lastWinS=-1e9;return n;}
+function kyPost(lv){if(!lv||lv.key!=='kyoto'||!world)return;const E=lv.ky,[b0,b1]=E.BR,n=b1-b0;
  for(const o of world.children.slice()){const gp=o.geometry&&o.geometry.parameters;   // 原本的金屬橋欄杆（F24 會把材質換成複製品，所以用幾何認）
   if(o.isMesh&&!o.isInstancedMesh&&o.material&&(o.material===MAT.railD||(o.material.userData&&o.material.userData.f24rail))&&o.geometry.attributes.position.count===n*6){o.visible=false;continue;}
-  if(o.isInstancedMesh&&o.geometry.type==='BoxGeometry'&&gp&&gp.width===.08&&gp.height===1.12&&o.instanceMatrix.count===Math.floor(n/2)){o.instanceMatrix.array.fill(0);o.instanceMatrix.needsUpdate=true;   // 欄杆柱：VIS 遠景分級會依鏡頭位置重設 count／visible → 直接把矩陣歸零
+  if(o.isInstancedMesh&&o.geometry.type==='BoxGeometry'&&gp&&gp.width===.08&&gp.height===1.12&&o.instanceMatrix.count===Math.floor(n/2)){o.instanceMatrix.array.fill(0);o.instanceMatrix.needsUpdate=true;   // 欄杆柱：VIS 遠景分級會依鏡頭位置重設 → 矩陣和它的副本都歸零
    for(const w of VIS2.win)if(w.o===o)w.MS.fill(0);continue;}
-  if(o.isMesh&&o.geometry&&o.geometry.type==='BoxGeometry'&&o.material===MAT.concrete&&o.geometry.parameters.width===.55){o.visible=false;continue;}
+  if(o.isMesh&&o.geometry&&o.geometry.type==='BoxGeometry'&&o.material===MAT.concrete&&gp&&gp.width===.55){o.visible=false;continue;}
   if(o.isMesh&&o.material===MAT.bronze){o.visible=false;continue;}
-  if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width===10&&o.geometry.parameters.height===90&&o.material&&o.material.color&&o.material.color.getHex()===0xc9d0d7)o.material.color.setHex(0x55585c);}
+  if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&gp&&gp.width===10&&gp.height===90&&o.material&&o.material.color&&o.material.color.getHex()===0xc9d0d7)o.material.color.setHex(0x55585c);}
  // 窄巷：拿掉中央線與車道外側線（車道標線網格裡，落在窄巷範圍的三角形縮成一點）
- const E=lv.ky;for(const o of world.children){if(!o.isMesh||o.material!==MAT.mark||o.userData.kyDone)continue;const A=o.geometry.attributes.position;if(A.count<6000)continue;let hint=0,ch=0;
+ for(const o of world.children){if(!o.isMesh||o.material!==MAT.mark||o.userData.kyDone)continue;const A=o.geometry.attributes.position;if(A.count<6000)continue;let hint=0,ch=0;
   for(let i=0;i<A.count;i+=3){const x=(A.getX(i)+A.getX(i+1)+A.getX(i+2))/3,z=(A.getZ(i)+A.getZ(i+1)+A.getZ(i+2))/3,lc=locate(x,z,hint);hint=lc.i;
    if(lc.s>E.NAR[0]+8&&lc.s<E.NAR[1]-4&&(Math.abs(lc.d)<.3||Math.abs(lc.d)>2.6)){for(const k of[1,2])A.setXYZ(i+k,A.getX(i),A.getY(i),A.getZ(i));ch++;}}
   if(ch){A.needsUpdate=true;o.userData.kyDone=1;}}
- // 河上、對岸近處的樹和小物移除
- const M=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);let cl=0;
- world.traverse(o=>{if(!o.isInstancedMesh)return;let ch=false;const cnt=o.userData.full||o.instanceMatrix.count;for(let i=0;i<cnt;i++){o.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0)continue;P.setFromMatrixPosition(M);if(kyInRiver(P.x,P.z)){o.setMatrixAt(i,Z);ch=true;cl++;}}if(ch)o.instanceMatrix.needsUpdate=true;});
- KY.cleared=cl;if(V23C.stat)V23C.stat=V23C.stat.filter(a=>a.type!=='chicken');kyCrowd(lv);}   // 京都市區沒有雞
+ // 河上、窄巷房子後面（看不到、省三角形）、北詰的店後面：樹和路燈拿掉
+ const box=(a,b,m)=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let s=a;s<=b;s+=4){const q=pts[Math.round(s)];x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z);}return[x0-m,x1+m,z0-m,z1+m];};
+ const B1=box(E.NAR[0]-8,E.NAR[1]+8,165),B2=box(E.CW-60,E.T3+4,165),inB=(B,x,z)=>x>B[0]&&x<B[1]&&z>B[2]&&z<B[3];
+ const coarse=[];for(let s=E.NAR[0]-60;s<=E.T3+60;s+=6)coarse.push(Math.round(s));
+ const loc=(x,z)=>{let b=0,bd=1e18;for(const i of coarse){const q=pts[i],dd=(q.x-x)**2+(q.z-z)**2;if(dd<bd){bd=dd;b=i;}}return locate(x,z,b);};
+ KY.cleared=kyZeroInst((x,z)=>{if(kyInRiver(x,z))return true;if(!inB(B1,x,z)&&!inB(B2,x,z))return false;const l=loc(x,z);if(l.s>E.NAR[0]-8&&l.s<E.NAR[1]+8&&Math.abs(l.d)<160&&Math.abs(l.d)>3.9)return true;if(l.s>E.CW-60&&l.s<E.T3+4&&l.d<-5&&l.d>-160)return true;return false;});
+ if(V23C.stat)V23C.stat=V23C.stat.filter(a=>a.type!=='chicken');   // 京都市區沒有雞
+ kyLatBuild();kyCrowd(lv);}
 queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{kyPost(lv);}catch(e){__elog(e,'kyoto post');console.error(e);}return r;};});
-{const _f=v19Frame;v19Frame=function(P){const r=_f(P);try{if(L&&L.key==='kyoto'&&world)V19_SEA_N.offset.set((VIS.t*.002)%1,(VIS.t*.009)%1);}catch(e){}return r;};}
+/* ---------- 人潮（v23 人形，靜止或原地走路）：只在人行道上（牆外）；依畫質分級 標準 16／高畫質 30／極高 44 ---------- */
+function kyCrowd(lv){const E=lv.ky,R=rng(20261),out=[];let n=0;
+ const add=(s,d,face,anim,type)=>{if(inCrossing(s-1)||inCrossing(s+1))return;   // 路口裡沒有牆（車開得到）→ 不放靜止的人
+ const p=posAt(s,d),br=s>E.BR[0]-2&&s<E.BR[1]+2,y=br?p.y+.2:v19TerrAt(lv,s,d);out.push({key:'kyp'+(n++),type:type||['adult','down','coat','adult'][R()*4|0],x:p.x,z:p.z,y,h:p.h+face,anim:anim||'walk',c1:V23_COATS[R()*V23_COATS.length|0],tier:0});};
+ for(let s=E.CW-22;s<E.T3-2;s+=2.2+R()*2)add(s,-(4.25+R()*1.4),R()<.5?0:Math.PI,R()<.7?'walk':'stand');            // 北詰右側人行道
+ for(let s=E.CW-16;s<E.T3;s+=3+R()*3)add(s,4.25+R()*.5,R()<.5?0:Math.PI,'walk');                                    // 河邊步道
+ for(let s=E.BR[0];s<E.BR[1];s+=2.6+R()*3.2){const sd=R()<.5?1:-1;add(s,sd*(4.4+R()*.85),R()<.5?0:Math.PI,R()<.75?'walk':'stand');}   // 橋的人行道
+ // 分級（量過：每個人約 2.6k 三角形、極高加影子約 4k）：標準 16、高畫質 30、極高 44 人，平均分散在北詰、河邊、橋上；其他的不畫
+ const pick=(m,free)=>{const r=[];for(let k=0;k<m&&free.length;k++){const j=Math.min(free.length-1,Math.floor(k*free.length/m));r.push(free.splice(j,1)[0]);}return r;};
+ const free=out.map((a,i)=>i);for(const[m,t]of[[16,0],[14,1],[14,2]])for(const i of pick(m,free))out[i].tier=t;for(const i of free)out[i].tier=9;KY.crowd=out;KY.crowdBase=V23C.stat||[];KY.crowdLvl=-1;kyCrowdTier();}
+function kyCrowdTier(){if(!KY.crowdBase||!L||L.key!=='kyoto')return;const lv=hqLevel();if(lv===KY.crowdLvl)return;KY.crowdLvl=lv;const c=KY.crowd.filter(a=>a.tier<=lv);KY.crowdN=c.length;V23C.stat=KY.crowdBase.concat(c);}
+{const _f=v19Frame;v19Frame=function(P){const r=_f(P);try{if(L&&L.key==='kyoto'&&world){V19_SEA_N.offset.set((VIS.t*.002)%1,(VIS.t*.009)%1);kyCrowdTier();}}catch(e){}return r;};}
+// 直角路口的街廓（[1.3-TURN]）不放在河上、橋上
+{const _o=tnOcc;tnOcc=function(J0){const r=_o.apply(this,arguments);try{if(L&&L.key==='kyoto'&&r&&r.occ&&KY.quads){const C=r.C;for(const q of KY.quads){let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const v of q){x0=Math.min(x0,v[0]);x1=Math.max(x1,v[0]);z0=Math.min(z0,v[1]);z1=Math.max(z1,v[1]);}
+   for(let x=Math.floor(x0/C);x<=Math.floor(x1/C);x++)for(let z=Math.floor(z0/C);z<=Math.floor(z1/C);z++)if(kyInQuad(q,(x+.5)*C,(z+.5)*C))r.occ.add(x+','+z);}
+  const E=L.ky;for(let s=E.T3;s<E.BR[1]+40;s+=1.5)for(let d=-60;d<=60;d+=1.5){const p=posAt(s,d);r.occ.add(Math.floor(p.x/C)+','+Math.floor(p.z/C));}}}catch(e){__elog(e,'kyoto tnOcc');}return r;};}
+// 靠左行駛的判定：一方通行的路可以用整個路寬（道路交通法第 17 條第 5 項）、超過臨停的貨車和人力車時要往右，不算「沒有靠左」
+{const _k=g23KlExempt;g23KlExempt=function(){const r=_k();if(r||!L||L.key!=='kyoto')return r;const E=L.ky,s=sim.s;return(s>E.STOP1+12&&s<E.NAR[1]-12)||Math.abs(s-E.TRUCK)<16||Math.abs(s-E.RICK)<12;};}
+// 一方通行：京都的窄巷是「開進一方通行的路」→ 用往前（↑）的版本
+{const _g=gSignPost;gSignPost=function(grp,p,h,sym,size,height){if(sym==='oneway'&&L&&L.key==='kyoto')sym='onewayU';return _g(grp,p,h,sym,size,height);};}
+/* ---------- 導航 ---------- */
+N1NAV_DB.kyoto={dest:['嵐山 中之島 駐車場','Arashiyama Nakanoshima parking'],
+ roads:[[0,500,'nat',['国道9号（五条通）','Route 9 (Gojo-dori)'],'9'],[500,1166,'gen',['住宅街','Residential street']],[1166,1986,'gen',['嵯峨街道','Saga-kaido']],
+        [1986,2166,'gen',['渡月橋','Togetsukyo Bridge']],[2166,9e9,'gen',['中之島','Nakanoshima']]],
+ pts:[{s:160,at:['五条通','Gojo-dori'],to:['嵐山方面','Arashiyama']},{s:486,at:['五条通','Gojo-dori'],to:['嵐山方面','Arashiyama']},
+      {s:1160,at:['嵯峨街道','Saga-kaido'],to:['嵐山方面','Arashiyama']},{s:1980,at:['渡月橋北詰','Togetsukyo north end'],to:['渡月橋・中之島','Togetsukyo / Nakanoshima']}],
+ fac:[{s:900,n:['踏切','Level crossing']},{s:1980,n:['渡月橋','Togetsukyo']},{s:2245,n:['中之島','Nakanoshima']}]};
 // 加進 LEVELS（排在富士之後）；關卡地圖：京都・嵐山圖釘
-queueMicrotask(()=>{if(LEVELS.some(l=>l.key==='kyoto'))return;const K=kyRoute();LEVELS.push(K);if(window.__dojo)Object.assign(window.__dojo,{KY,kyKYOTO:K,KY_EV});
+queueMicrotask(()=>{if(LEVELS.some(l=>l.key==='kyoto'))return;const K=kyRoute();LEVELS.push(K);if(window.__dojo)Object.assign(window.__dojo,{KY,kyKYOTO:K,KY_EV,kyTick,kyCoach});
  try{if(state==='menu'&&typeof renderLevels==='function')renderLevels();}catch(e){}});
 U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='kyu')),0,{k:'kyoto',n:'嵐山',ssn:'秋',pin:[135.68,35.01],dir:'',keys:['kyoto']});
 U13_ROUTE.push(['kyoto',[[135.76,34.99],[135.68,35.01]]]);
-Object.assign(I18N_EN,{'京都 → 嵐山':'Kyoto → Arashiyama','路線 · 京都':'Route · Kyoto','京都':'Kyoto','嵐山':'Arashiyama'});
+/* ---------- 修 bug：路線標誌（lv.signs）的日本標誌 ----------
+   原本 signTex 只畫得出黃色菱形的 slip／deer／curveL／curveR／down，富士、沖繩路線的「徐行」「駐停車禁止」「横断歩道」畫成空白的黃色菱形。
+   → 這些符號改用 [GAME] 的日本標誌圖（gameSignCanvas，程式原創繪製），建完世界後把它的背板換成同形狀（倒三角／圓／方／長方），沒有菱形背板露出來。
+   KYS.off＝true 時照舊（只給改前／改後對照圖用）。 */
+const KYS={off:false,tex:{},back:{},shape:{stop:'tri',slow:'tri',noentry:'circ',novehicle:'circ',nopark:'circ',nostop:'circ',dironly:'circ',xwalk:'sq',prio:'sq',onewayU:'sq',oneway:'rect',rail:'dia',animal:'dia',rock:'dia'}};
+{const _sc=gameSignCanvas;gameSignCanvas=function(sym,S){if(sym!=='onewayU')return _sc(sym,S);S=S||256;const cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d',{willReadFrequently:true});g.scale(S/256,S/256);
+  const BLUE='#1f4fae',W='#ffffff';g.fillStyle=BLUE;g.fillRect(14,14,228,228);g.strokeStyle=W;g.lineWidth=6;g.strokeRect(24,24,208,208);
+  g.fillStyle=W;g.beginPath();g.moveTo(128,36);g.lineTo(190,104);g.lineTo(150,104);g.lineTo(150,176);g.lineTo(106,176);g.lineTo(106,104);g.lineTo(66,104);g.closePath();g.fill();
+  g.textAlign='center';g.textBaseline='middle';let fs=40;g.font='900 '+fs+'px '+GSIGN_FONT;while(g.measureText('一方通行').width>184&&fs>14){fs-=2;g.font='900 '+fs+'px '+GSIGN_FONT;}g.fillText('一方通行',128,206);return cv;};}
+{const _st=signTex;signTex=function(sym){const sh=KYS.shape[sym];if(KYS.off||!sh)return _st(sym);if(!KYS.tex[sym])KYS.tex[sym]=gameSignTex(sym);return KYS.tex[sym];};}
+function kySignBack(sh){if(KYS.back[sh])return KYS.back[sh];const b=new CM.Buf(),R0=CM.raw,GAL=R0(0x9aa1a8),ALU=R0(0xb4b9be),BAND=R0(0x6a7077);const k=.88/256,X=px=>(px-128)*k,Y=py=>2.38-(py-128)*k;
+ b.geo(CM.T(new THREE.CylinderGeometry(.0305,.0305,2.78,8),0,1.37,0),GAL);b.geo(CM.T(new THREE.CylinderGeometry(.036,.034,.03,8),0,2.765,0),BAND);
+ b.geo(CM.T(new THREE.BoxGeometry(.78,.23,.01),0,1.82,.048),ALU);for(const y of[2.2,2.56,1.82]){b.geo(CM.T(new THREE.CylinderGeometry(.039,.039,.045,8),0,y,0),BAND);b.geo(CM.T(new THREE.BoxGeometry(.1,.04,.03),0,y,.03),BAND);}
+ b.geo(CM.T(new THREE.CylinderGeometry(.06,.07,.08,8),0,.03,0),R0(0x7d8389));
+ const s=new THREE.Shape();if(sh==='tri'){s.moveTo(X(4),Y(23));s.lineTo(X(252),Y(23));s.lineTo(X(128),Y(244));s.closePath();}
+ else if(sh==='circ'){s.absarc(0,2.38,119*k,0,Math.PI*2,false);}else if(sh==='sq'){s.moveTo(X(12),Y(12));s.lineTo(X(244),Y(12));s.lineTo(X(244),Y(244));s.lineTo(X(12),Y(244));s.closePath();}
+ else{s.moveTo(X(2),Y(68));s.lineTo(X(254),Y(68));s.lineTo(X(254),Y(188));s.lineTo(X(2),Y(188));s.closePath();}
+ const eg=new THREE.ExtrudeGeometry(s,{depth:.012,bevelEnabled:false,curveSegments:16});eg.translate(0,0,.04);b.geo(eg,ALU);b.geo(CM.T(new THREE.BoxGeometry(.05,.5,.018),0,2.38,.035),BAND);
+ const g=b.build();g.userData.shared=true;return KYS.back[sh]=g;}
+function kySignPost(lv){if(KYS.off||!lv||!lv.signs||!lv.signs.length||!world)return;const inv=new Map();for(const k in KYS.tex)inv.set(KYS.tex[k],k);let n=0;
+ world.traverse(o=>{if(!o.isGroup||o.children.length<2)return;const f=o.children[1];if(!f||!f.isMesh||!f.material||!inv.has(f.material.map))return;const sh=KYS.shape[inv.get(f.material.map)];if(!sh||sh==='dia')return;
+  const b=o.children[0];if(b&&b.isMesh&&b.geometry!==KYS.back[sh]){b.geometry=kySignBack(sh);n++;}});KYS.n=n;}
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{kySignPost(lv);}catch(e){__elog(e,'sign back');}return r;};});
+/* ---------- 英文 ---------- */
+Object.assign(I18N_EN,{
+'京都 → 嵐山':'Kyoto → Arashiyama','路線 · 京都':'Route · Kyoto','京都':'Kyoto','嵐山':'Arashiyama',
+'秋天的京都：靠左、右轉讓對向、公車出站要讓、住宅區窄巷的電線桿和行人、一方通行迎面來的腳踏車、「止まれ」、平交道一定停，最後慢慢開過人潮滿滿的渡月橋。':'Kyoto in autumn: keep left, yield to oncoming traffic when turning right, let buses pull out, utility poles and pedestrians in narrow residential lanes, cyclists coming the wrong way on a one-way street, 止まれ (stop) signs, always stop at level crossings, and finally a slow drive across the crowded Togetsukyo Bridge.',
+'秋天平日從京都站附近租車，往西開到嵐山：五条通的號誌路口和要出站的公車、右轉進住宅區的窄巷（電線桿、沿路邊走的行人、一方通行、迎面騎來和並排的腳踏車、「止まれ」、私鐵平交道），沿桂川的嵯峨街道（路邊臨停的貨車），最後在渡月橋北詰左轉，慢慢開過人潮滿滿的渡月橋，停進中之島的停車場。預設夏季胎。':'Pick up a rental car near Kyoto Station on an autumn weekday and drive west to Arashiyama: a signalized junction and a bus pulling out on Gojo-dori, a right turn into narrow residential lanes (utility poles, people walking along the edge, a one-way street, cyclists coming toward you and riding side by side, 止まれ stop signs, a private-railway level crossing), Saga-kaido along the Katsura River (a delivery truck stopped at the roadside), then a left turn at the north end of Togetsukyo, a slow crossing of the crowded bridge, and parking on Nakanoshima. Summer tires by default.',
+'右轉＝台灣的左轉：等對向直行車過完。':'A right turn in Japan is like a left turn in Taiwan: wait for oncoming traffic to clear.',
+'公車打方向燈要從站牌開出來時，後面的車要讓它先走。':'When a bus signals to pull out from a stop, traffic behind it must let it go first.',
+'窄巷沒有中央線：速限 30，電線桿就在路邊，行人走在白線外側。':'Narrow lanes have no center line: 30 km/h limit, utility poles right at the edge, pedestrians walking outside the white line.',
+'一方通行「自転車を除く」：腳踏車可以迎面騎過來，放慢、靠左錯車；並排的腳踏車跟在後面，留得出 1 公尺才超。':'One-way "自転車を除く" (except bicycles): cyclists may come toward you, so slow down and keep left to pass them. Stay behind cyclists riding side by side; pass only when you can leave 1 m.',
+'「止まれ」：停止線前完全停住，左右確認再走。':'止まれ (Stop): come to a full stop at the line, check both ways, then go.',
+'平交道（踏切）：一律停車，打開車窗聽、看左右；警報響了就等，對面沒空間不要進去。':'Level crossings (踏切): always stop, open the window to listen, look both ways. Wait while the alarm rings, and don\'t enter if there\'s no room on the other side.',
+'路邊臨停的貨車：對向沒車才從右邊超過，超車時放慢，可能有人從車後走出來。':'Truck stopped at the roadside: pass on the right only when nothing is coming, and slow down; someone may step out from behind it.',
+'渡月橋一帶：斑馬線有人就停，人力車旁慢慢過，橋上時速 20 以下。':'Around Togetsukyo: stop for anyone at the crosswalk, pass rickshaws slowly, stay under 20 on the bridge.',
+'安全抵達中之島的停車場並停進停車格、沒有違規。讓公車出站、窄巷 ≤32、經過行人 ≤20、迎面的腳踏車旁 ≤20、超越腳踏車留 1 公尺以上（或一直跟著）、經過貨車 ≤30、讓行人、人力車旁 ≤20、橋上 ≤20 是 A。':'Reach the Nakanoshima lot safely, park in the bay, no violations. Grade A: let the bus pull out, narrow lanes ≤32, ≤20 past pedestrians and oncoming cyclists, at least 1 m when passing cyclists (or stay behind), ≤30 past the parked truck, yield to pedestrians, ≤20 past the rickshaw and on the bridge.',
+'讓公車出站、窄巷 ≤32、經過行人 ≤20、迎面的腳踏車旁 ≤20、超越腳踏車留 1 公尺以上（或一直跟著）、經過貨車 ≤30、讓行人、人力車旁 ≤20、橋上 ≤20 是 A。':'let the bus pull out, narrow lanes ≤32, ≤20 past pedestrians and oncoming cyclists, at least 1 m when passing cyclists (or stay behind), ≤30 past the parked truck, yield to pedestrians, ≤20 past the rickshaw and on the bridge.',
+'京都站前・五条通（國道 9 號）':'Kyoto Station area: Gojo-dori (Route 9)','京都市區：靠左行駛、速限 40。公車打方向燈要從站牌開出來時，讓它先走':'Central Kyoto: keep left, 40 km/h. When a bus signals to pull out from a stop, let it go first',
+'右轉進住宅區':'Right turn into a residential area','右轉＝台灣的左轉：等對向直行車過完再轉，轉的時候不要切到對向車道':'A right turn here is like a left turn in Taiwan: wait for oncoming traffic, and don\'t cut into the oncoming lane',
+'住宅區窄巷（生活道路）':'Narrow residential lane','沒有中央線的窄巷：速限 30。電線桿就在路邊，行人走在白線外側，小孩和老人會突然走出來':'Narrow lane without a center line: 30 km/h. Utility poles at the edge, pedestrians outside the white line; children and elderly people may step out suddenly',
+'一方通行（自転車を除く）':'One-way (自転車を除く: except bicycles)','一方通行：汽車只能往前開，但腳踏車可以迎面騎過來。迎面來的腳踏車，放慢、靠左錯車':'One-way: cars may only go forward, but bicycles can come toward you. Slow down and keep left to pass them',
+'平交道（踏切）':'Level crossing (踏切)','平交道一定要停：停止線前完全停車，打開車窗聽、看左右，確認對面有空間才過':'Always stop at a level crossing: full stop at the line, open the window to listen, look both ways, and cross only if there\'s room on the other side',
+'嵯峨街道（沿桂川）':'Saga-kaido (along the Katsura River)','有中央線的雙向道路，速限 40：路邊臨停的貨車，對向沒車才從右邊超過去':'Two-way road with a center line, 40 km/h: a truck stopped at the roadside; pass on the right only when nothing is coming',
+'渡月橋北詰':'Togetsukyo north end','嵐山的中心：觀光客、人力車、腳踏車非常多。左轉上渡月橋前，先停讓斑馬線上的行人':'Central Arashiyama: lots of tourists, rickshaws and cyclists. Before turning left onto the bridge, stop for people on the crosswalk',
+'渡月橋':'Togetsukyo Bridge','渡月橋：時速 20 以下慢慢過。行人會走到車道邊拍照，對向有車':'Togetsukyo: cross slowly, under 20 km/h. People step to the road edge to take photos, and there is oncoming traffic',
+'中之島・停車場':'Nakanoshima parking','過了橋：左側是停車場，慢慢開，停進黃色框的停車格':'Over the bridge: the parking lot is on the left. Drive in slowly and park in the yellow bay',
+'京都市區：日本靠左行駛，開在中央線「左邊」':'Central Kyoto: Japan drives on the left; stay left of the center line',
+'前方斑馬線：渡月橋北詰觀光客很多，有人要過就停車':'Crosswalk ahead: lots of tourists at the north end of Togetsukyo; stop if anyone is crossing',
+'「徐行」：渡月橋上人多，隨時能停住的速度慢慢過':'徐行 (Go slow): the bridge is crowded; drive slowly enough to stop at any moment',
+'公車要出站時有停下來讓它先走，很好。':'You stopped to let the bus pull out. Nice.','公車打方向燈要出站時你超過去了：日本規定後面的車要讓公車先走（突然加速超過去很危險）。':'You passed the bus while it was signaling to pull out. In Japan the cars behind must let the bus go first (speeding past it is dangerous).',
+'讓公車出站':'Let the bus pull out','有讓 ✓':'Yielded ✓','沒有讓':'Didn\'t yield',
+'住宅區窄巷最高時速 {0}。沒超過速限 30，很好：窄巷的電線桿、行人、腳踏車都很近。':'Top speed in the narrow lanes: {0} km/h. Good, within the 30 limit: poles, pedestrians and cyclists are all close.',
+'住宅區窄巷最高時速 {0}。太快了：沒有中央線的窄巷速限 30，房子擋住視線，行人和腳踏車隨時會出來。':'Top speed in the narrow lanes: {0} km/h. Too fast: the limit is 30, houses block the view, and pedestrians or cyclists can appear at any moment.',
+'窄巷最高時速':'Top speed, narrow lanes',
+'經過路邊行人時最高時速 {0}。有放慢、拉開距離，很好。':'Top speed passing pedestrians: {0} km/h. Good, you slowed down and gave them room.',
+'經過路邊行人時最高時速 {0}。太快了：窄巷的行人就走在車道邊，經過時放慢到 20 以下、往右讓一點。':'Top speed passing pedestrians: {0} km/h. Too fast: they walk right at the road edge; slow below 20 and move right a little.',
+'經過行人時速':'Speed passing pedestrians',
+'和迎面騎來的腳踏車錯車時時速 {0}。有放慢、靠左，很好：一方通行的路腳踏車可以逆向騎。':'Speed passing the oncoming cyclist: {0} km/h. Good, you slowed and kept left: bicycles may ride against the flow on this one-way street.',
+'和迎面騎來的腳踏車錯車時時速 {0}。太快了：一方通行「自転車を除く」的路，腳踏車會迎面騎來，錯車時放慢到 20 以下、靠左。':'Speed passing the oncoming cyclist: {0} km/h. Too fast: on a one-way street marked 自転車を除く, cyclists come toward you; slow below 20 and keep left.',
+'錯車時速':'Speed passing oncoming cyclist',
+'一直跟在腳踏車後面、沒有硬超，很好。':'You stayed behind the cyclists instead of squeezing past. Nice.',
+'超越腳踏車時最小側向間隔 {0} 公尺。保持 1 公尺以上，很好。':'Closest gap while passing the cyclists: {0} m. Good, at least 1 m.',
+'超越腳踏車時最小側向間隔 {0} 公尺。太近了：至少留 1 公尺；並排騎的時候先跟在後面，等他們排成一列、路寬夠再超。':'Closest gap while passing the cyclists: {0} m. Too close: leave at least 1 m. When they ride side by side, stay behind until they form a single file and there\'s room.',
+'超過路邊臨停的貨車時時速 {0}。有放慢，很好：貨車後面可能有人搬貨走出來。':'Speed passing the parked truck: {0} km/h. Good, you slowed down: someone unloading may step out from behind it.',
+'超過路邊臨停的貨車時時速 {0}。太快了：超過臨停的貨車要放慢到 30 以下，貨車前後可能有人走出來，對向也要沒車才超。':'Speed passing the parked truck: {0} km/h. Too fast: slow below 30, people may step out around it, and only pass when nothing is coming.',
+'超過貨車時速':'Speed passing truck',
+'經過人力車時時速 {0}。有放慢，很好。':'Speed passing the rickshaw: {0} km/h. Good, you slowed down.',
+'經過人力車時時速 {0}。太快了：人力車和車夫就在車道邊，經過時放慢到 20 以下、往右讓一點。':'Speed passing the rickshaw: {0} km/h. Too fast: the rickshaw and its puller are at the road edge; slow below 20 and move right a little.',
+'人力車旁時速':'Speed past rickshaw',
+'渡月橋上最高時速 {0}。慢慢過，很好：橋上人多，有人會走到車道邊拍照。':'Top speed on Togetsukyo: {0} km/h. Good, nice and slow: the bridge is crowded and people step to the road edge for photos.',
+'渡月橋上最高時速 {0}。太快了：渡月橋上人潮多，時速 20 以下，隨時能停住。':'Top speed on Togetsukyo: {0} km/h. Too fast: the bridge is crowded; stay under 20 so you can stop at any moment.',
+'橋上最高時速':'Top speed on bridge',
+'公車出站時沒有讓':'Didn\'t let the bus pull out','公車打方向燈要出站：後面的車要讓它先走，不要超過去！':'The bus is signaling to pull out: let it go first, don\'t pass it!',
+'前方公車打方向燈要從站牌開出來：放慢，讓公車先走':'Bus ahead signaling to pull out: slow down and let it go first',
+'房子前面的小孩走到路上了！放慢、往右讓':'A child stepped into the road! Slow down and move right',
+'一方通行，但腳踏車可以迎面騎來：放慢、靠左錯車':'One-way, but cyclists may come toward you: slow down and keep left',
+'撞到腳踏車':'Hit a cyclist','撞到人力車':'Hit a rickshaw',
+'腳踏車排成一列了：路寬夠、前面沒有來車，再留 1 公尺超過去':'The cyclists are in single file: pass with 1 m to spare once there\'s room and nothing is coming',
+'前面兩台腳踏車並排騎：先跟在後面，不要硬擠過去':'Two cyclists riding side by side ahead: stay behind, don\'t squeeze past',
+'前方路邊停著貨車：對向沒車才從右邊超過，放慢，貨車後面可能有人走出來':'Truck stopped at the roadside ahead: pass on the right only when nothing is coming, and slow down; someone may step out from behind it',
+'斑馬線上有行人：要停下來讓他先過！':'Pedestrian on the crosswalk: stop and let them cross!',
+'路邊停著人力車：放慢、往右讓一點，車夫可能會走出來':'Rickshaw stopped at the roadside: slow down and move right a little; the puller may step out',
+'上了渡月橋：時速 20 以下，有人站在車道邊拍照':'On Togetsukyo: under 20, people are standing at the road edge taking photos',
+'中之島停車場：慢慢開進左側，停進黃色框的停車格':'Nakanoshima lot: pull in slowly on the left and park in the yellow bay',
+'公車要出站：停在後面讓它先走':'Bus pulling out: stop behind it and let it go','跟在公車後面，保持距離':'Following the bus: keep your distance',
+'窄巷速限 30：保持時速 25 左右':'Narrow lane, 30 km/h: keep to about 25','小孩走到路上：放慢、往右讓':'Child in the road: slow down, move right','路邊有行人：放慢、拉開距離':'Pedestrians at the edge: slow down, give them room',
+'迎面騎來的腳踏車：放慢、靠左錯車':'Oncoming cyclist: slow down, keep left','超越腳踏車：往右一點，留 1 公尺以上':'Passing the cyclists: move right, leave at least 1 m',
+'兩台腳踏車並排：先跟在後面':'Cyclists side by side: stay behind','前面來車：先跟在腳踏車後面':'Someone coming: stay behind the cyclists',
+'超過臨停的貨車：對向沒車，從右邊慢慢過':'Passing the parked truck: clear ahead, go around slowly on the right','對向有車：停在貨車後面等':'Oncoming traffic: wait behind the truck',
+'斑馬線有行人：停在線前讓他們先過':'People on the crosswalk: stop at the line and let them cross','人力車：放慢、往右讓一點':'Rickshaw: slow down, move right a little',
+'渡月橋：時速 20 以下':'Togetsukyo: under 20',
+'你撞到了腳踏車。':'You hit a cyclist.','窄巷的腳踏車很近：迎面騎來的放慢、靠左錯車；並排的先跟在後面，排成一列、路寬夠時才超，至少留 1 公尺。':'Cyclists are close in narrow lanes: slow down and keep left for oncoming ones; stay behind riders side by side and pass only when they\'re in single file and there\'s room, leaving at least 1 m.',
+'你撞上了人力車。':'You hit a rickshaw.','嵐山的人力車常停在路邊等客人，車夫也會走到車道上：經過時放慢到 20 以下、往右讓一點。':'Rickshaws in Arashiyama often wait at the roadside, and their pullers step into the road. Slow below 20 and move right a little when passing.',
+'你撞到了行人。':'You hit a pedestrian.','京都的窄巷沒有人行道，行人走在路邊白線外；觀光區的人會邊走邊看、突然停下來拍照。經過時放慢、拉開距離，斑馬線有人就停車。':'Kyoto\'s narrow lanes have no sidewalks; people walk outside the white edge line, and tourists wander and stop suddenly for photos. Slow down and give them room, and stop for anyone at a crosswalk.',
+'你撞上了公車。':'You hit a bus.','公車打方向燈要從站牌開出來時，後面的車要讓它先走（日本法規），不要從旁邊超過去。':'When a bus signals to pull out from a stop, traffic behind must let it go first (Japanese law). Don\'t pass it.',
+'秋天的京都：市區很少結冰，用夏季胎即可。這條路線設定在平日；秋天假日嵐山常有臨時交通管制（單行、禁止進入），出發前查京都府警的公告。':'Kyoto in autumn: roads rarely freeze in the city, so summer tires are fine. This route is set on a weekday; on autumn weekends and holidays Arashiyama often has temporary traffic controls (one-way sections, no-entry), so check the Kyoto Prefectural Police notices before you go.',
+'嵐山 中之島 駐車場':'嵐山 中之島 駐車場 (Arashiyama Nakanoshima parking)','横断歩道':'横断歩道 (Crosswalk)','自転車を除く':'自転車を除く (Except bicycles)'});
+Object.assign(I18N_EN_COACH,{
+'京都市區：靠左行駛、速限 40。公車打方向燈要從站牌開出來時，讓它先走':'Kyoto: keep left, 40 km/h; let buses pull out',
+'右轉＝台灣的左轉：等對向直行車過完再轉，轉的時候不要切到對向車道':'Right turn: wait for oncoming traffic first',
+'沒有中央線的窄巷：速限 30。電線桿就在路邊，行人走在白線外側，小孩和老人會突然走出來':'Narrow lane, 30 km/h: poles, pedestrians at the edge',
+'一方通行：汽車只能往前開，但腳踏車可以迎面騎過來。迎面來的腳踏車，放慢、靠左錯車':'One-way, but bikes may come at you: slow, keep left',
+'平交道一定要停：停止線前完全停車，打開車窗聽、看左右，確認對面有空間才過':'Level crossing: stop, open the window, listen, look',
+'有中央線的雙向道路，速限 40：路邊臨停的貨車，對向沒車才從右邊超過去':'40 km/h: pass the parked truck only when clear',
+'嵐山的中心：觀光客、人力車、腳踏車非常多。左轉上渡月橋前，先停讓斑馬線上的行人':'Arashiyama: crowds; stop for the crosswalk',
+'渡月橋：時速 20 以下慢慢過。行人會走到車道邊拍照，對向有車':'Togetsukyo: under 20, people at the road edge',
+'過了橋：左側是停車場，慢慢開，停進黃色框的停車格':'Lot on the left: park in the yellow bay',
+'前方公車打方向燈要從站牌開出來：放慢，讓公車先走':'Bus pulling out ahead: let it go first',
+'一方通行，但腳踏車可以迎面騎來：放慢、靠左錯車':'Oncoming cyclist: slow down, keep left',
+'腳踏車排成一列了：路寬夠、前面沒有來車，再留 1 公尺超過去':'Single file now: pass with 1 m when clear',
+'前方路邊停著貨車：對向沒車才從右邊超過，放慢，貨車後面可能有人走出來':'Parked truck ahead: pass only when clear',
+'路邊停著人力車：放慢、往右讓一點，車夫可能會走出來':'Rickshaw at the edge: slow down, move right',
+'公車打方向燈要出站：後面的車要讓它先走，不要超過去！':'Let the bus pull out, don\'t pass it!'});
 try{if(typeof I18N!=='undefined'&&I18N){I18N.pats=null;if(I18N.memo)I18N.memo.clear();}}catch(e){}
+try{Object.assign(window.__dojo||{},{KY,KYS,KY_EV});}catch(e){}
 /* ===== [1.4-KYOTO] end ===== */
 
 
