@@ -313,10 +313,12 @@ if(want('prog')){for(const[vw,vh] of[[402,874],[874,402]]){const ctx=await br.ne
  ok('Prog-'+vw+'x'+vh,r.vis&&mono&&r.rem.length>=8&&r.overlap.length===0&&r.rc[3]<r.vh*0.5&&/下一段：|終點：/.test(r.txt[0])&&r.afterPractice.rem!=null&&/已開 [\d.]+ k?m/.test(r.endless),{rem:r.rem.slice(0,4).concat(['…',r.rem[r.rem.length-1]]),txt:r.txt[0],rc:r.rc,overlap:r.overlap,practice:r.afterPractice,endless:r.endless});
  await ctx.close();}}
 
-// ================= B6 貼圖：反覆進出持平（7 輪進出：後 3 輪不超過前 4 輪的最大值；無限雪路每次路線不同，貼圖數會上下） =================
+// ================= B6 貼圖：反覆進出持平（7 輪進出：後 3 輪不超過前 4 輪的最大值） =================
+// [1.4-OPT] 修偶爾誤報：無限雪路原本每次進去都是新的亂數路線，路線上的標誌等貼圖每次不同，貼圖數會慢慢多 1～2 張（不是漏，是路線不同）。
+//   改成每輪都用同一個路線種子（D.seed），每輪內容相同；真的有漏的話照樣會一輪比一輪多。
 if(want('tex')){const[ctx,pg]=await open(null,{tag:'tex'});
  const r=await pg.evaluate(async()=>{const D=window.__dojo,o={};const idx=k=>D.LEVELS.findIndex(l=>l.key===k);const wait=t=>new Promise(r=>setTimeout(r,t));D.QL.sample=()=>{};
-  for(const k of['hwy','city','endless']){const T=[];for(let n=0;n<7;n++){D.manual=false;D.startLevel(idx(k));await wait(900);D.openMenu();await wait(500);T.push(D.renderer.info.memory.textures);}o[k]=T;}
+  for(const k of['hwy','city','endless']){const T=[];for(let n=0;n<7;n++){D.manual=false;if(k==='endless')D.seed(20261208);D.startLevel(idx(k));await wait(900);D.openMenu();await wait(500);T.push(D.renderer.info.memory.textures);}o[k]=T;}
   o.plates=Object.keys(D.plateCache).filter(x=>/\d/.test(x));return o;});
  ok('B6-tex',['hwy','city','endless'].every(k=>Math.max(...r[k].slice(4))<=Math.max(...r[k].slice(0,4))),r);await ctx.close();}
 

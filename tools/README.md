@@ -26,7 +26,7 @@ cd tools && npm install          # 只需要 playwright-core 1.47.0
 | `suites/tsmoke13.js` | 1.3 撞車白煙（[1.3-SMOKE]）：三種畫質 × 追車／車內，輕撞／重撞（停下、繼續開）後白煙持續時間、最大不透明度、畫面中央遮蓋（依 shader 公式算的格子遮蓋）、鏡頭與車之間的粒子數、連撞上限、重來／換關／重練／重播／回選單／放回車道／拖回車道清除、暫停、真的撞進結果頁後會淡出。`APP_HTML` 指到改前打包可量改前數字（判定會 FAIL），`JSON=` 存數字。截圖：`tools/smoke13/shots.js <tag> [on]`（撞後 0.5／1.5／3／5 秒，頁內畫有煙／沒煙兩次量中央像素遮蓋）＋`compose.py <改前> <改後> <輸出> [改前 JSON] [改後 JSON]` → /home/claude/out13/smoke/ |
 | `suites/tghost.js` | 1.2.1 幽靈車：路線三關（美瑛／札幌／輕井澤）× 三種畫質，撒鹽車排在紅燈前車後面不穿過、重來同一關前車看得到；全部關卡 × 畫質（中途切換）時玩家 60 m 內撞得到的車都畫得出來（在場景、整條可見、有網格、畫的位置＝碰撞位置、沒被別台車包住）。用 App 打包（先 `python3 app/mkapp.py`），`LV=biei,free` 只跑部分，約 10 分鐘 |
 | `suites/tshadow13.js` | 1.3 開車影子不晃（[1.3-SHADOW]）：札幌、流星、前車＋對向車，直行＋左右轉，標準／高畫質／極高 × QL 0／1／2，逐幀量靜態影子的 texel 小數位置跳動、玩家車影／路上車影離車身多少（m）、真陰影／暗影切換次數、陰影 pass 次數與 draw call（跟 `tshadow13_base.json` 比，不能比 main 多）。改前：`APP_HTML=<main 打包> BASE=1`；`HQS`、`LVLS`、`DT=30`（30 fps）。對照影片：`shadow13/shots.js <資料夾> [QL] [畫質] [幀數] [FPS]`（`APP_HTML` 指 main＝改前）＋`shadow13/compose.py <改前> <改後> <輸出>`（並排 mp4 正常／慢動作、GIF、連拍圖） |
-| `suites/thitch13.js`＋`hitch/` | 1.3 撞車瞬間不頓（[1.3-HITCH]）：`thitch13`：eq＝逐位元比對凹痕／燈罩／貼花的快速版本和原本函式（`HITCH.off`）結果相同（標準／高畫質／極高）；snd＝撞擊音效用備好的節點和原本當下建的節點，Web Audio 呼叫紀錄完全相同、只有雜訊的音效離線錄音逐點相同；crash＝每種畫質開新頁追撞停著的車、撞護欄，撞擊那一幀與後 10 幀不編譯 shader、撞擊幀繪製以外 CPU ≤ 平常幀中位數 ×7（至少 15、最多 35 ms）、損壞 ≤ 24 ms；en＝英文頁追撞：微任務（i18n）≤ 3 ms、教練提示與結果卡片沒有中文（`PART=eq,snd,crash,en`、`HQS=on,ultra`，約 3 分鐘，預設 215×466 小視窗）。`hitch/sndbench.js`：n5Snd 原本／備好節點的 CPU。`hitch/probe.js [輸出.json]`：逐幀量 CPU（物理／損壞各段／火花白煙／聲音／震動／DOM／繪製＋WebGL compileShader、bufferData 次數與時間），`SCEN=parked,oncoming,rail,deer`、`REPS`、`VW`/`VH`、`POSTN`、`APP_HTML` 指 main＝改前；`hitch/compare.py 改前.json 改後.json` 摘要；`hitch/prof.js`（CDP 取樣撞擊幀的函式 self time）、`hitch/micro.js`（損壞各函式單獨計時）、`hitch/loadtime.js`（簡報頁預先編譯＋[1.3-HITCH] 準備多花的時間）。量的時候用 zh-TW（英文模式另有 i18n DOM 翻譯的成本） |
+| `suites/thitch13.js`＋`hitch/` | 1.3 撞車瞬間不頓（[1.3-HITCH]）：`thitch13`：eq＝逐位元比對凹痕／燈罩／貼花的快速版本和原本函式（`HITCH.off`）結果相同（標準／高畫質／極高）；snd＝撞擊音效用備好的節點和原本當下建的節點，Web Audio 呼叫紀錄完全相同、只有雜訊的音效離線錄音逐點相同；crash＝每種畫質開新頁追撞停著的車、撞護欄，撞擊那一幀與後 10 幀不編譯 shader、撞擊幀繪製以外 CPU ≤ 平常幀中位數 ×7（至少 15、最多 35 ms）、損壞 ≤ 24 ms；en＝英文頁追撞：微任務（i18n）≤ 3 ms、教練提示與結果卡片沒有中文（`PART=eq,snd,crash,en`、`HQS=on,ultra`，約 3 分鐘，預設 215×466 小視窗）。`hitch/sndbench.js`：n5Snd 原本／備好節點的 CPU。`hitch/probe.js [輸出.json]`：逐幀量 CPU（物理／損壞各段／火花白煙／聲音／震動／DOM／繪製＋WebGL compileShader、bufferData 次數與時間），`SCEN=parked,oncoming,rail,deer`、`REPS`、`VW`/`VH`、`POSTN`、`APP_HTML` 指 main＝改前；`hitch/compare.py 改前.json 改後.json` 摘要；`hitch/prof.js`（CDP 取樣撞擊幀的函式 self time）、`hitch/micro.js`（損壞各函式單獨計時）、`hitch/loadtime.js`（簡報頁預先編譯＋[1.3-HITCH] 準備多花的時間）。量的時候用 zh-TW（英文模式另有 i18n DOM 翻譯的成本）。`hitch/gcprobe.js [輸出.json]`（[1.4-OPT] 開一陣子會頓一下＝GC）：manual 模式沿車道自動開 `SEC` 遊戲秒（預設 30），用 `--trace-gc` 算每遊戲秒配置量、scavenge 次數與最長暫停、major GC 次數與最長暫停（`LV=sapporo,free`、`HQ=off`、`KMH`、`APP_HTML` 指 main＝改前）；`PROF=1` 改用配置追蹤列每幀配置最多的函式（次數、平均大小；平均約 12 B＝V8 的數字裝箱，iPhone 的 JavaScriptCore 數字不配置，看的時候要分開），很慢、這時 GC 數字不能比 |
 | `harness/p25a/` | App 打包（`app/www/index.html`）上的檢查：`tiap.js`（內購）、`vsheet.js`（內購視窗版面，`LOC=zh-TW/en-US`）、`vmisc.js`（關於頁等，`LOC`、`SZ=874x402`）、`vcss.js`、`tredeem.js`（兌換優惠代碼）、`tbuy.js`（1.1 購買頁「表格優先」：各尺寸只要看得到「購買」，同意文字就整段看得到沒被蓋、購買點得到、只有一顆恢復購買；`LANGS=zh`／`en` 分兩次跑，`SHOTS=1` 拍 `tools/work/fin/final/`，總覽 `python3 tools/fin/iap_final_compose.py`） |
 | `harness/p25b/` | 英文版面檢查：`tv.js`（分頁提示／教練提示位置）、`tsw.js`（英文殘留中文）、`tc.js`（教練提示截斷）、`tm.js`（教練提示溢出，`FS=xl` 大字）。tc、tm 要用插樁版 |
 | `build_instr.sh`＋`instr.py` | 做插樁版 App 打包到 `tools/work/instr/`，最後一行印出要設的 `APP_HTML=…` |
@@ -128,7 +128,15 @@ cp out_en/*.png ../../appstore/screenshots/en-US/
 
 ## 已知問題（v24 正式版也一樣，或屬時好時壞）
 
-- 時好時壞：`tiap` 的 `purchase`（重開後 owned=false，約 4 次有 1 次）；`tclose@en`（偶爾當掉，重跑通常 149/149）；`t31` 的 `B6-tex`。
+- 時好時壞：`tclose@en`（偶爾當掉，重跑通常 149/149）。
+- 1.4（[1.4-OPT]）已修好的偶爾誤報（都是測試本身，不是遊戲 bug）：
+  `tiap` purchase（Playwright context 的 localStorage 只在瀏覽器記憶體，reload 那一瞬間沒有同來源頁面開著時 Chromium 會卸載儲存區，還沒寫回的購買紀錄偶爾不見；重開時另開一個同來源空白頁撐著，假 StoreKit 與種資料記號改放 localStorage，實測 14/14）、
+  `t31` B6-tex（無限雪路每輪換新路線，改成每輪同一個種子 `D.seed`）、
+  `t32` tilt（新版 Chromium 也有 `DeviceOrientationEvent.requestPermission()`，沒授權回 'prompt' → 遊戲關掉傾斜；測試先授權、等到真的在聽）、
+  `t37` v23pre-built（requestIdleCallback 沒 timeout，軟體繪圖忙時一直沒閒置；測試補 timeout 1 秒）、
+  `tdmg` recycle-restore（時速 12 不是輕微擦撞，會判追撞、停住 0.3 秒就結算，機器忙時先結算；改時速 6 輕微擦撞、回收後不立刻再生車）。
+- `t36` spec：已修掉時序部分（自己設 manual、量 16×70 ms、換車拔掉舊節點、兩台電動概念車不算引擎聲）→ loudnessBalanced、allDistinct 穩定通過；
+  **spec-phoneBand 不是偶爾失敗**：[1.3-SND] 之後多數車怠速 300 Hz 以上能量只有 0.1～0.45（門檻 0.35），每次都會有幾台不到，要決定門檻或重調怠速聲音。
 - 1.2（N3）已把英文頁拿中文字比對的測試改成中英都認（`TF=en_*` 時用英文預期字，或等 DOM 翻譯完再讀）：`t30`、`t31`、`t32`、`t23ui`、`tview`、`tiap`。
   其中找到 1 個真的英文 bug：「關卡」分頁的「下一關」標記（▶、黃框）在英文版不見（`g20NextMark` 用 `children[1]` 找關卡名，v26 在列前插成績格後找錯；已改用 `.t`）。
   `t30` r3-10、`tiap` price-unavailable／sheet-close 中文也一直是舊預期（v26 首頁「下一步」卡改字、1.1「暫時無法取得價格」、1.1 購買頁表格優先＝購買鈕在表格下面），一起更新。

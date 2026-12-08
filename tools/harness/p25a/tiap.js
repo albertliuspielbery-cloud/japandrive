@@ -5,8 +5,8 @@ const exe=require('../../lib/env').exe;
 const CAP=fs.readFileSync(require('../../lib/env').tapp,'utf8').match(/const CAP=`([\s\S]*?)`;/)[1];
 const PID='tw.starlight.japandrive.full';
 const FAKE=o=>`(()=>{const O=${JSON.stringify(o)};window.__iapLog=[];const L=s=>window.__iapLog.push(s);
- const st=()=>{try{return JSON.parse(sessionStorage.getItem('__fakeiap')||'{}')}catch(e){return{}}};const sv=x=>sessionStorage.setItem('__fakeiap',JSON.stringify(x));
- if(sessionStorage.getItem('__fakeiap')==null)sv(O);const lis={};
+ const st=()=>{try{return JSON.parse(localStorage.getItem('__fakeiap')||'{}')}catch(e){return{}}};const sv=x=>localStorage.setItem('__fakeiap',JSON.stringify(x));
+ if(localStorage.getItem('__fakeiap')==null)sv(O);const lis={};
  const P={getProducts:async()=>{L('getProducts');if(st().offline)throw new Error('The Internet connection appears to be offline.');return{products:[{identifier:'${PID}',priceString:'NT$190',price:190,currencyCode:'TWD',title:'解鎖完整版'}]};},
   getPurchases:async()=>{L('getPurchases');const s=st();if(s.offline)throw new Error('StoreKit unavailable');if(s.revoked)return{purchases:[{productIdentifier:'${PID}',transactionId:'1',revocationDate:'2026-10-20T00:00:00Z'}]};return{purchases:s.owned?[{productIdentifier:'${PID}',transactionId:'1000001'}]:[]};},
   purchaseProduct:async x=>{L('purchase:'+x.productIdentifier);const s=st();await new Promise(r=>setTimeout(r,150));if(s.mode==='cancel')throw new Error('User cancelled');if(s.mode==='pending')throw new Error('Transaction pending');if(s.mode==='fail')throw new Error('Payment failed');s.owned=true;sv(s);return{productIdentifier:x.productIdentifier,transactionId:'1000002'};},
@@ -19,7 +19,11 @@ const route=async pg=>{await pg.route('**/three.min.js',r=>r.fulfill({body:fs.re
 const open=async(tag,init,file,vw,vh)=>{const ctx=await br.newContext({viewport:{width:vw||402,height:vh||874},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale:'zh-TW'});const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(tag+': '+e.message));
  for(const s of init||[])await pg.addInitScript(s);await route(pg);await pg.goto('file://'+process.cwd()+'/'+(file||process.env.TF||'test.html'),{timeout:240000,waitUntil:'domcontentloaded'});
  await pg.waitForFunction(()=>window.__bootOK&&window.__dojo&&window.__dojo.IAP,null,{timeout:240000});await pg.waitForTimeout(900);return[ctx,pg];};
-const seed=o=>`(()=>{if(sessionStorage.getItem('__seed'))return;sessionStorage.setItem('__seed','1');localStorage.clear();const o=${JSON.stringify(o)};for(const k in o)localStorage.setItem(k,o[k]);})();`;
+// [1.4-OPT] 修偶爾誤報（約 4 次有 1 次「重開後 owned=false」）：Playwright 的 context 像無痕視窗，localStorage 只放在瀏覽器記憶體；
+//   reload 那一瞬間如果沒有任何同來源的頁面開著，Chromium 會把這個儲存區卸載再重載，還沒寫回的變更偶爾不見，退回到剛開頁時的內容
+//   （實測重開後只剩 __seed、__fakeiap 的初始值：購買紀錄、遊戲寫的設定都不見；sessionStorage 也會）。不是遊戲的問題（App 是 WKWebView，重開還會向 StoreKit 確認）。
+//   做法：重開時另外開一個同來源的空白頁撐著（見下方 3）；假 StoreKit 的狀態和種資料記號改放 localStorage；新 context 本來就是空的，seed 不再 clear。
+const seed=o=>`(()=>{if(localStorage.getItem('__seed'))return;localStorage.setItem('__seed','1');const o=${JSON.stringify(o)};for(const k in o)localStorage.setItem(k,o[k]);})();`;
 const idxJS="const D=window.__dojo,$=id=>document.getElementById(id),idx=k=>D.LEVELS.findIndex(l=>l.key===k),w=t=>new Promise(r=>setTimeout(r,t));";
 // 1 鎖定狀態
 {const[ctx,pg]=await open('locked',[seed({}),CAP,FAKE({owned:false})]);
@@ -51,8 +55,10 @@ const idxJS="const D=window.__dojo,$=id=>document.getElementById(id),idx=k=>D.LE
 // 3 購買成功 → 立即解鎖，重開後仍解鎖
 {const[ctx,pg]=await open('buy',[seed({}),CAP,FAKE({owned:false})]);
  const r=await pg.evaluate(new Function('return (async()=>{'+idxJS+`const o={};D.openBrief(idx('karuizawa'));await w(400);$('iapBuy').click();await w(600);o.owned=D.IAP.owned;o.closed=$('iapSheet').hidden;o.toast=(document.querySelector('.iap-toast')||{}).textContent||'';o.locks=document.querySelectorAll('.iap-lk').length;o.log=window.__iapLog.join(',');return o;})()`));
+ // [1.4-OPT] 重開時開著一個同來源空白頁，localStorage 儲存區不會在 reload 那一瞬間被卸載（原因見檔頭 seed 的說明）
+ const bf=require('path').join(process.cwd(),'__blank_iap.html');fs.writeFileSync(bf,'<!doctype html><meta charset="utf-8"><title>x</title>');const keep=await ctx.newPage();await keep.goto('file://'+bf);
  await pg.reload({waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__bootOK&&window.__dojo&&window.__dojo.IAP,null,{timeout:240000});await pg.waitForTimeout(900);
- const r2=await pg.evaluate(()=>({owned:window.__dojo.IAP.owned,locks:document.querySelectorAll('.iap-lk').length}));
+ const r2=await pg.evaluate(()=>({owned:window.__dojo.IAP.owned,locks:document.querySelectorAll('.iap-lk').length,ls:localStorage.getItem('snowdojo.iap')}));await keep.close();
  ok('purchase',r.owned&&r.closed&&/已解鎖/.test(r.toast)&&r.locks===0&&/purchase:tw\.starlight\.japandrive\.full/.test(r.log)&&r2.owned&&r2.locks===0,{r,r2});await ctx.close();}
 // 4 恢復購買（設定 → 關於）
 {const[ctx,pg]=await open('restore',[seed({}),CAP,FAKE({owned:false,restorable:true})]);

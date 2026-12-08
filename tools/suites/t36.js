@@ -160,11 +160,14 @@ if(want('tail')){const T=await ev(()=>{const D=window.__dojo,X=D.g24,o={};for(co
  ok('endless-tailTraffic',['summer','winter'].every(k=>T[k].seen!=null&&T[k].behind>60&&T[k].stopG!=null&&T[k].stopG>=1.0&&T[k].rear===0&&T[k].acc===0),T);}
 if(want('snowbtn')){const S=await ev(()=>{const D=window.__dojo,X=D.g24,o={};for(const k of['okinawa','city','rain','mtnsnow','start']){const j=D.LEVELS.findIndex(l=>l.key===k);D.openBrief(j);D.startLevel(j);D.runFrame(1/60,{thr:0,brk:1,steer:0});X.updateHud(performance.now()+100);o[k]=!document.getElementById('tSnow').hidden;}D.openMenu();return o;});
  ok('snowBtn-nonSnowHidden',!S.okinawa&&!S.city&&!S.rain&&S.mtnsnow&&S.start,S);}
-if(want('spec')){const SP=await ev(async()=>{const D=window.__dojo,X=D.g24,wait=t=>new Promise(r=>setTimeout(r,t));const i=D.LEVELS.findIndex(l=>l.key==='free');D.openBrief(i);D.startLevel(i);D.initAudio();if(!D.audio.on)D.initAudio();await wait(300);const ctx=D.audio.ctx,o={st:ctx.state};
+// [1.4-OPT] 修偶爾誤報：① 這段原本沒有自己設 manual，靠前面的段落留下 manual=true；單獨跑（ONLY=spec）時遊戲迴圈會在等待時繼續開車、減速，量到的不是設定的狀態。
+//   ② 只量 6×70 ms：怠速轉速抖動（慢慢飄的亂數）、油電引擎熄火淡出都比這長，同一台車每次 hf 差很多（例：0.52～0.85）→ 改成 16×70 ms。
+//   ③ 換車重建音訊節點時，舊的 eg 沒有從分析器拔掉。④ [1.3-CARS] 兩台未來概念車是電動車（eg 這條引擎聲是靜音的），不算進引擎聲頻譜檢查。
+if(want('spec')){const SP=await ev(async()=>{const D=window.__dojo,X=D.g24,wait=t=>new Promise(r=>setTimeout(r,t));D.manual=true;const i=D.LEVELS.findIndex(l=>l.key==='free');D.openBrief(i);D.startLevel(i);D.initAudio();if(!D.audio.on)D.initAudio();await wait(300);const ctx=D.audio.ctx,o={st:ctx.state};
  const an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0.6;let P=X.FXA.parts;P.eg.connect(an);const buf=new Float32Array(an.frequencyBinCount);
- const meas=async()=>{const bw=ctx.sampleRate/an.fftSize;let e=0,eh=0,cen=0;for(let n=0;n<6;n++){an.getFloatFrequencyData(buf);for(let k=1;k<buf.length;k++){const f=k*bw;if(f>6000)break;const p=Math.pow(10,buf[k]/10);e+=p;if(f>300){eh+=p;cen+=p*f;}}await wait(70);}return{hf:+(eh/e).toFixed(3),cen:Math.round(cen/Math.max(eh,1e-30)),dbh:+(10*Math.log10(eh/6+1e-20)).toFixed(1)};};
+ const meas=async()=>{const bw=ctx.sampleRate/an.fftSize;let e=0,eh=0,cen=0;for(let n=0;n<16;n++){an.getFloatFrequencyData(buf);for(let k=1;k<buf.length;k++){const f=k*bw;if(f>6000)break;const p=Math.pow(10,buf[k]/10);e+=p;if(f>300){eh+=p;cen+=p*f;}}await wait(70);}return{hf:+(eh/e).toFixed(3),cen:Math.round(cen/Math.max(eh,1e-30)),dbh:+(10*Math.log10(eh/6+1e-20)).toFixed(1)};};
  const step=async(n,f)=>{for(let k=0;k<n;k++){D.runFrame(1/60,f);if(k%6===0)D.updateAudioNow();}D.updateAudioNow();await wait(450);D.updateAudioNow();await wait(150);};
- for(const k of['warmup',...Object.keys(X.G24_CARX)]){X.setCar(k==='warmup'?'yaris':k);if(X.FXA.parts!==P){P=X.FXA.parts;P.eg.connect(an);}for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});
+ for(const k of['warmup',...Object.keys(X.G24_CARX).filter(k=>k!=='ryusei'&&k!=='hokushin')]){X.setCar(k==='warmup'?'yaris':k);if(X.FXA.parts!==P){try{P.eg.disconnect(an);}catch(_){}P=X.FXA.parts;P.eg.connect(an);}for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});
   X.placeSim(300,1.5,0);D.sim.gear='D';await step(60,{thr:0,brk:0,steer:0});const idle=await meas();X.placeSim(300,1.5,50/3.6);D.sim.gear='D';await step(40,{thr:0.5,brk:0,steer:0});const m50=await meas();if(k!=='warmup')o[k]={idle,m50};}
  D.openMenu();return o;});
  const cars=Object.keys(SP).filter(k=>k!=='st');const db=cars.map(k=>SP[k].m50.dbh).sort((a,b)=>a-b),med=db[db.length>>1];

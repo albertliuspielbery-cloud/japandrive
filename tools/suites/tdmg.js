@@ -59,10 +59,13 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    const pp=E('posAt')(T.s,T.d);o.reset.again={active:T.active,vis:E('n5Root')(T.obj),dx:+Math.hypot(T.obj.position.x-pp.x,T.obj.position.z-pp.z).toFixed(3)};
    st.tod='day';E('setTimeOfDay')('day');
    // 5 回收：輕撞（時速 12，不算事故、繼續開）凹了以後車子被收走（隱藏）→ 還原
-   start('free');const T2=D.TR.cars[0],sh2=bodyOf(T2.obj);T2.s=318;T2.d=1.5;T2.v=0;T2.active=true;T2.obj.visible=true;T2.wait=0;hold.push(T2);place(318-T2.half-D.car().userData.dims.front-1.2,1.5,0,12/3.6);
+   // [1.4-OPT] 修偶爾誤報（全套一起跑時三種畫質都 st3:'result'）：原本時速 12 撞停著的車，≥ 8 km/h 不算輕微擦撞（CRX.MINOR_KMH）→ 遊戲判「追撞前車」，
+   //   撞後車子停住 0.3 秒就結算。單獨跑時車子撞後還在滑（> 1 km/h）、結算要等 1.2 秒，剛好在回收檢查之後；機器忙時接觸早晚差幾幀、撞後停住 → 先結算，回收沒跑到。
+   //   改成時速 6 輕微擦撞（照樣會凹、遊戲繼續開），回收還原的檢查不再看時機；回收時 wait 設很大，不讓車流在 0.5 秒內又把它生出來。
+   start('free');const T2=D.TR.cars[0],sh2=bodyOf(T2.obj);T2.s=318;T2.d=1.5;T2.v=0;T2.active=true;T2.obj.visible=true;T2.wait=0;hold.push(T2);place(318-T2.half-D.car().userData.dims.front-1.2,1.5,0,6/3.6);
    let h2=false;run(4,{thr:.08,brk:0,steer:0},()=>{h2=DMG.npc.has(T2.obj);return h2;});run(.1,{thr:0,brk:1,steer:0});const had=DMG.npc.has(T2.obj),st2=D.state();
-   T2.active=false;T2.obj.visible=false;run(.5,{thr:0,brk:1,steer:0});
-   o.recycle={st2,st3:D.state(),had,after:DMG.npc.has(T2.obj),shared:bodyOf(T2.obj)===sh2,visFlag:T2.obj.visible};
+   T2.active=false;T2.obj.visible=false;T2.wait=1e9;run(.5,{thr:0,brk:1,steer:0});   // [1.4-OPT] 回收後不要馬上又生出來（原本靠「已判撞車、等結算」時車流不生車）
+   o.recycle={st2,st3:D.state(),had,after:DMG.npc.has(T2.obj),shared:bodyOf(T2.obj)===sh2,visFlag:T2.obj.visible,why:D.state()==='result'?((D.lastResult()||{}).title||'?'):null,hit:+(c().hitVn*3.6).toFixed(1),bumps:(E('CRX').bumps||[]).map(b=>b.why+':'+b.kmh)};
    // 6 紅燈前車（美瑛）：撞凹 → 重來 → 看得到、幾何還原
    o.route=null;const bi=idx('biei');if(bi>=0){D.startLevel(bi);D.runFrame(1/60,{thr:0,brk:1,steer:0});const lv=D.L(),ob=E('obstacleObj');
     if(lv.obstacle&&ob&&lv.obstacle.kind==='car'){const os=lv.obstacle.s,od=lv.obstacle.d??E('LANE');ob.visible=true;lv.obstacle.trigger=0;

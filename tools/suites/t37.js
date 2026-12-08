@@ -56,8 +56,12 @@ if(want('shadow')){for(const k of(process.env.SHLV||'karuizawa,start').split(','
  ok('shadow-same-'+k,R.used>0&&R.shadow&&R.dAC===0&&R.dAB===0,R);}}
 
 // ---- 5 路人／動物模型在簡報頁閒置時先建好（開車中不再第一次建模） ----
-if(want('v23pre')){await ev(()=>{const D=window.__dojo;D.openMenu();D.openBrief(D.LEVELS.findIndex(l=>l.key==='citysnow'));});
- let V=null;for(let k=0;k<60;k++){await pg.waitForTimeout(500);V=await ev(()=>{const T=window.__dojo.V23C.types,L=window.__perf.p2V23;return{have:L.filter(k=>T[k]).length,n:L.length,ms:+(window.__perf.p2.v23ms||0).toFixed(0),st:window.__dojo.state()};});if(V.have===V.n)break;}
+// [1.4-OPT] 修偶爾誤報：預建走 requestIdleCallback（沒給 timeout）；無頭 Chromium 用軟體繪圖、機器忙的時候，簡報頁每張畫面都畫不完，
+//   一直沒有「閒置」，30 秒內一種都沒建（have 0、ms 0）。iPhone 上一張只要幾毫秒，閒置時間很多，不是遊戲的問題。
+//   測試裡把 requestIdleCallback 包一層、補上 timeout 1 秒（還是排在閒置時做，只是不會被餓死）；另外記下預建時的錯誤，失敗時看得到原因。
+if(want('v23pre')){await ev(()=>{const D=window.__dojo;if(window.requestIdleCallback&&!window.__t37ric){const ric=window.requestIdleCallback.bind(window);window.__t37ric=1;window.requestIdleCallback=(cb,o)=>ric(cb,Object.assign({timeout:1000},o||{}));}
+  D.openMenu();D.openBrief(D.LEVELS.findIndex(l=>l.key==='citysnow'));});
+ let V=null;for(let k=0;k<60;k++){await pg.waitForTimeout(500);V=await ev(()=>{const T=window.__dojo.V23C.types,L=window.__perf.p2V23;const el=window.__errlog;return{have:L.filter(k=>T[k]).length,n:L.length,ms:+(window.__perf.p2.v23ms||0).toFixed(0),st:window.__dojo.state(),err:el&&el.buf?el.buf.filter(x=>/v23/.test(JSON.stringify(x))).slice(0,2):[]};});if(V.have===V.n)break;}
  await ev(()=>window.__dojo.openMenu());ok('v23pre-built',V.have===V.n&&V.st==='brief',V);}
 
 ok('noPageErrors',errs.length===0,errs.slice(0,5));
