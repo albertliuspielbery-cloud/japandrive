@@ -48,8 +48,8 @@ else{SC=JSON.parse(fs.readFileSync(MODE,'utf8'));const only=process.argv[4];if(o
       sh.vertexShader='uniform float uBase;varying float vWY;varying float vB;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;vB=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).y;\n#else\n vB=uBase;\n#endif\n vWY=(modelMatrix*wq).y;');
       sh.fragmentShader='varying float vWY;varying float vB;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(vWY<vB+.15)discard;');};m.customProgramCacheKey=()=>'ovw'+(inst?1:0)+(skin?1:0)+'_'+base.toFixed(3);return m;};
     const swap=[],SW=new Set();for(const a of acts){if(!a.visible)continue;const bb=new THREE.Box3().setFromObject(a),base=a===car?car.position.y:bb.min.y;
-     a.traverse(o=>{const om=Array.isArray(o.material)?o.material[0]:o.material;if(!SW.has(o)&&(o.isSprite||o.isPoints||o.isLine||(o.isMesh&&om&&om.transparent))){SW.add(o);sv.push([o,o.visible]);o.visible=false;return;}   // 車燈光暈、光束、玻璃之類半透明的不算車身（透過去看到的是地面）
-      if(o.isMesh&&om&&!SW.has(o)&&(om.isShaderMaterial||(o.userData&&o.userData.v23))){SW.add(o);return;}   // 自己的著色器（行人動作、特殊車身）：照原樣畫（不切腳底）
+     a.traverse(o=>{const om=Array.isArray(o.material)?o.material[0]:o.material;if(!SW.has(o)&&(o.isSprite||o.isPoints||o.isLine||(o.isMesh&&om&&(om.transparent||om.isShaderMaterial||(om.blending!=null&&om.blending!==THREE.NormalBlending))))){SW.add(o);sv.push([o,o.visible]);o.visible=false;return;}   // 車燈光暈、光束、雪痕、玻璃之類半透明或特效著色器的不算車身（透過去看到的是地面）
+      if(o.isMesh&&om&&!SW.has(o)&&o.userData&&o.userData.v23){SW.add(o);return;}   // 行人（自己的動作著色器）：照原樣畫（不切腳底）
       if(o.isMesh&&o.material&&!SW.has(o)){SW.add(o);swap.push([o,o.material]);o.material=mkW(isFinite(base)?base:-1e4,!!o.isInstancedMesh,!!o.isSkinnedMesh);}});}
     const Dm=rd();const LM=[];for(const a of acts)a.traverse(o=>{LM.push([o,o.layers.mask]);o.layers.set(31);});const D0=rd();for(const[o,m]of LM)o.layers.mask=m;for(const[o,v]of sv)o.visible=v;   // D0：用圖層藏（遊戲每次畫之前會重設 visible）
     for(const[o,m]of swap){o.material.dispose();o.material=m;}rt.dispose();

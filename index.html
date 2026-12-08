@@ -24964,7 +24964,8 @@ function lbShTex(){if(LB_SHTEX)return LB_SHTEX;const C=128,SW=C*4,SH=C*2,c=docum
    let a=(x<3||y<3||x>C-4||y>C-4)?0:f(u,v);a=Math.max(0,Math.min(1,a));const i=((oy+y)*SW+ox+x)*4;D[i]=D[i+1]=D[i+2]=Math.round(a*255);D[i+3]=255;}};
  lbCellF().forEach((f,k)=>cell(k,f));
  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;return LB_SHTEX=t;}
-function lbShMat(){const m=new THREE.MeshBasicMaterial({color:0x000000,alphaMap:lbShTex(),transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
+// 深度偏移的斜率倍數用小的（-0.5，原本 v22 是 -2）：遠處斜看時斜率偏移會把影子拉到前面、蓋到遠方車子、行人的下半身；影子本來就離地 4 cm
+function lbShMat(){const m=new THREE.MeshBasicMaterial({color:0x000000,alphaMap:lbShTex(),transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-.5,polygonOffsetUnits:-2});
  m.userData.shared=true;m.customProgramCacheKey=()=>'lbsh';
  m.onBeforeCompile=sh=>{sh.uniforms.uSh=LB.uSh;sh.uniforms.uE=LB.uE;
   sh.vertexShader='attribute float aK;attribute float aA;attribute vec4 aV;uniform float uSh;uniform float uE;varying float vA;\n'+sh.vertexShader.replace('#include <uv_vertex>',
