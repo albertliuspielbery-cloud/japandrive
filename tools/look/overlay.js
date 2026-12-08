@@ -1,5 +1,5 @@
 // [1.4-LOOKB] 影子有沒有畫到車、人、動物身上：比遊戲真正畫出來的畫面（含後製，遊戲停住只開關地面影子）
-//   影子開、關交錯各抓 5 幀；剪影＝只畫車、NPC、行人、熊、鹿（白色、離地 0.15 m 以上，其他全藏）和連它們也藏的兩張比，再往內縮 1 像素。
+//   影子開、關照 ABBA 交錯各抓 5 幀（下雪、雨的粒子先不畫）；剪影＝只畫車、NPC、行人、熊、鹿（白色、離地 0.15 m 以上，其他全藏）和連它們也藏的兩張比，再往內縮 1 像素。
 //   剪影裡「開」的最亮值比「關」的最暗值還暗 18（RGB 加總）以上＝影子蓋到它們身上；每個場景 ≤ 5 像素才算過。
 // 用法：node tools/look/overlay.js <off|on|ultra> sweep <關卡,…>        各關 4 個位置 × 2 個鏡頭（跟車、斜上方）
 //       node tools/look/overlay.js <off|on|ultra> <場景檔.json> [場景,…]  （格式同 shots.js）；OVDBG=<資料夾> 存 A｜B｜剪影
@@ -33,7 +33,8 @@ else{SC=JSON.parse(fs.readFileSync(MODE,'utf8'));const only=process.argv[4];if(o
     const gl=R.getContext(),raf=()=>new Promise(r=>requestAnimationFrame(r));if(!R.__ovWrap){const orig=R.render.bind(R);R.render=function(a,b){orig(a,b);if(window.__cap&&R.getRenderTarget()===null){const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,buf=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,buf);window.__capB={buf,W,H};}};R.__ovWrap=1;}
     const grab=async()=>{window.__capB=null;window.__cap=1;await raf();window.__cap=0;return window.__capB;};
     // 影子開、關各抓 5 幀：每個像素「開」的最亮值還比「關」的最暗值暗 18（RGB 加總）以上，才算被影子蓋到（車身微動、閃爍不會誤判）
-    const LBo=E('LB'),FA=[],FB=[];await raf();for(let k=0;k<5;k++){LBo.on=true;FA.push(await grab());LBo.on=false;FB.push(await grab());}LBo.on=true;await raf();   // 開關交錯抓（車身慢慢晃也不會誤判）
+    const PT=[];scene.traverse(o=>{if(o.isPoints||o.isSprite){PT.push([o,o.layers.mask]);o.layers.set(31);}});   // 下雪、雨的粒子先不畫（每幀亂飄）
+    const LBo=E('LB'),FA=[],FB=[];await raf();for(const on of[1,0,0,1,1,0,0,1,1,0]){LBo.on=!!on;(on?FA:FB).push(await grab());}LBo.on=true;for(const[o,m]of PT)o.layers.mask=m;await raf();   // 開關 ABBA 交錯抓（車身慢慢晃、輪子轉也不會誤判）
     if(FA.some(x=>!x)||FB.some(x=>!x))return{skip:'nocap'};const w=FA[0].W,h=FA[0].H,A=FA[0].buf,B=FB[0].buf;
     const LA=new Int16Array(w*h).fill(-1),LBm=new Int16Array(w*h).fill(9999);for(const F of FA){const b=F.buf;for(let p=0;p<w*h;p++){const v=b[p*4]+b[p*4+1]+b[p*4+2];if(v>LA[p])LA[p]=v;}}
     for(const F of FB){const b=F.buf;for(let p=0;p<w*h;p++){const v=b[p*4]+b[p*4+1]+b[p*4+2];if(v<LBm[p])LBm[p]=v;}}
@@ -47,7 +48,7 @@ else{SC=JSON.parse(fs.readFileSync(MODE,'utf8'));const only=process.argv[4];if(o
       sh.vertexShader='uniform float uBase;varying float vWY;varying float vB;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\n wq=instanceMatrix*wq;vB=(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).y;\n#else\n vB=uBase;\n#endif\n vWY=(modelMatrix*wq).y;');
       sh.fragmentShader='varying float vWY;varying float vB;\n'+sh.fragmentShader.replace('void main() {','void main() {\n if(vWY<vB+.15)discard;');};m.customProgramCacheKey=()=>'ovw'+(inst?1:0)+(skin?1:0)+'_'+base.toFixed(3);return m;};
     const swap=[],SW=new Set();for(const a of acts){if(!a.visible)continue;const bb=new THREE.Box3().setFromObject(a),base=a===car?car.position.y:bb.min.y;
-     a.traverse(o=>{const om=Array.isArray(o.material)?o.material[0]:o.material;if(o.isMesh&&om&&!SW.has(o)&&om.transparent&&om.depthWrite===false){SW.add(o);sv.push([o,o.visible]);o.visible=false;return;}   // 車燈光束之類的效果不算車身
+     a.traverse(o=>{const om=Array.isArray(o.material)?o.material[0]:o.material;if(!SW.has(o)&&(o.isSprite||o.isPoints||o.isLine||(o.isMesh&&om&&om.transparent))){SW.add(o);sv.push([o,o.visible]);o.visible=false;return;}   // 車燈光暈、光束、玻璃之類半透明的不算車身（透過去看到的是地面）
       if(o.isMesh&&om&&!SW.has(o)&&(om.isShaderMaterial||(o.userData&&o.userData.v23))){SW.add(o);return;}   // 自己的著色器（行人動作、特殊車身）：照原樣畫（不切腳底）
       if(o.isMesh&&o.material&&!SW.has(o)){SW.add(o);swap.push([o,o.material]);o.material=mkW(isFinite(base)?base:-1e4,!!o.isInstancedMesh,!!o.isSkinnedMesh);}});}
     const Dm=rd();const LM=[];for(const a of acts)a.traverse(o=>{LM.push([o,o.layers.mask]);o.layers.set(31);});const D0=rd();for(const[o,m]of LM)o.layers.mask=m;for(const[o,v]of sv)o.visible=v;   // D0：用圖層藏（遊戲每次畫之前會重設 visible）
