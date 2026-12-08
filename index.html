@@ -23696,6 +23696,212 @@ function hsndTick(){if(performance.now()-HSND.last<300)return;try{hsndFill(6);}c
 {const _u=updateAudio;updateAudio=function(){const r=_u.apply(this,arguments);if(audio.ctx&&audio.on)hsndTick();return r;};}
 try{Object.assign(window.__dojo||{},{HITCH,hitchWarmObjs,hitchPrep,HSND,hsndFill});}catch(e){}
 /* ===== [1.3-HITCH] end ===== */
+/* ===== [1.4-KYOTO] 新路線「京都 → 嵐山」（原型：第一階段只做設計預覽，使用者核准後再做完整實作） =====
+   照 [1.3-FUJI] 的作法：v19Lv（ROUTE_COMMON＋visLv:'trip'，熱門路線 group 'trip'）；key 'kyoto' 不在 IAP_FREE＝完整版才能玩。秋天白天，預設夏季胎（非雪季路線）。
+   路段（遊戲內壓縮版，約 2.3 公里）：
+   ① 0–500     京都站前・五条通（國道 9 號）往西：號誌路口、公車站、右轉進住宅區（右轉讓對向直行）
+   ② 500–1160  住宅區窄巷（生活道路）：沒有中央線、路側帶白線、電線桿貼著路邊、行人走在車道邊、「止まれ」兩處、
+               一方通行（自転車を除く：腳踏車可以逆向騎過來）、私鐵平交道（踏切：一定停、開窗聽）
+   ③ 1160–1980 沿桂川的嵯峨街道：左轉出來先看左後方腳踏車；河在左邊（河岸步道＋護欄）
+   ④ 1980–2160 渡月橋北詰左轉 → 渡月橋（155 m、木欄杆、兩側人行道，人潮多，時速 20 以下）
+   ⑤ 2160–2290 中之島：停車場，停進黃框
+   原型只做看得到的部分（路線、路面、窄巷街景、河、橋、嵐山、靜止的人和腳踏車）；
+   碰撞（電線桿、橋欄杆、人力車）、事件與教練、評分、英文、導航、效能分級留到完整實作。載入時建 THREE 物件走自己的 rng。 */
+const KY={err:0,water:null,hill:null,bank:null,quads:null};
+const KY_EV={X:380,BUS:250,T1:486,NAR:[500,1160],STOP1:616,RAIL:900,STOP2:1040,T2:1160,RIV:[1230,1980],CW:1950,T3:1980,BR:[2005,2160],LOT:[2190,2275],SLOT:{s:2245,d:6.4},WY:-2.2,RW:178};
+// 樹種：京都的秋天（楓多、竹林、杉）
+VIS4_MIX.kyoto={con:[[0,.35],[6,.5],[5,.15]],toDec:.35,dec:[[15,.85],[16,.15]],und:[[21,.5],[24,.3],[22,.2]],snow:0};
+F24_REG.kyoto={con:[['cedar',1]],brd:[['maple',.45],['bamboo',.3],['ginkgo',.1],['broad',.15]]};
+{const _r=f24Region;f24Region=function(lv){if(lv&&lv.key==='kyoto')return'kyoto';return _r(lv);};}
+G20_REGION.kyoto='京都';GTOPIC.kyoto='京都';USE.kyoto=['油門','煞車','方向盤'];
+/* ---------- 路線資料 ---------- */
+function kyRoute(){const E=KY_EV,Q=V19_Q;
+ const KYOTO=v19Lv({key:'kyoto',name:'京都 → 嵐山',tag:'路線 · 京都',cardN:'KY',region:'kyoto',lat:35.01,lng:135.68,season:'autumn',tod:'day',weather:'clear',
+  short:'秋天的京都：靠左、右轉讓對向、住宅區窄巷的電線桿和行人、一方通行逆向來的腳踏車、「止まれ」、平交道一定停，最後慢慢開過人潮滿滿的渡月橋。',
+  segs:[{len:180},{len:120,r:-900},{len:186},{len:14,r:-14/Q},
+        {len:116},{len:150},{len:60,r:-150},{len:124},{len:90},{len:120},{len:9,r:9/Q},
+        {len:200},{len:150,r:-700},{len:200},{len:120,r:500},{len:141},{len:9,r:9/Q},
+        {len:16},{len:155},{len:130}],
+  surf:()=>'dry',grade:()=>0,shade:[],bridge:E.BR,crossings:[E.X],CW:E.CW,obstacle:{s:E.X-5.5,d:LANE,trigger:0,kind:'car'},
+  startS:8,finishS:E.SLOT.s+20,parkS:E.LOT[0]-6,slot:E.SLOT,ky:E,
+  urban:[[0,E.T1-30]],cityBlocks:true,blockK:.45,roofCol:0x45484d,gpCol:0x4f5a40,gpY:-2.6,lot:[E.LOT[0]+2,E.LOT[1]-2,9.2,26],
+  land:(s,side)=>s>=E.RIV[0]&&s<E.T3&&side>0?'coast':'urban',
+  v19v:s=>s<E.T1-40?40:s<E.T1+20?15:s<E.T2?25:s<E.T2+20?15:s<E.CW-30?38:s<E.BR[1]?15:10,
+  signs:[],
+  zones:[{s:0,name:'京都站前・五条通（國道 9 號）',say:'京都市區：靠左行駛、速限 40。公車打方向燈要從站牌開出來時，讓它先走'},
+         {s:470,name:'右轉進住宅區',say:'右轉＝台灣的左轉：等對向直行車過完再轉，轉的時候不要切到對向車道'},
+         {s:505,name:'住宅區窄巷（生活道路）',say:'沒有中央線的窄巷：速限 30。電線桿就在路邊，行人走在白線外側，小孩和老人會突然走出來'},
+         {s:630,name:'一方通行（自転車を除く）',say:'一方通行：汽車只能往箭頭方向開，但腳踏車可以逆向騎過來。迎面來的腳踏車，放慢、靠左錯車'},
+         {s:860,name:'平交道（踏切）',say:'平交道一定要停：停止線前完全停車，打開車窗聽、看左右，確認對面有空間才過'},
+         {s:1170,name:'嵯峨街道（沿桂川）',say:'有中央線的雙向道路，速限 40：路邊臨停的貨車、並排騎的腳踏車、對向的公車'},
+         {s:1900,name:'渡月橋北詰',say:'嵐山的中心：觀光客、人力車、腳踏車非常多。左轉上渡月橋前，先停讓斑馬線上的行人'},
+         {s:1995,name:'渡月橋',say:'渡月橋：時速 20 以下慢慢過。行人會走到車道邊拍照，對向有公車'},
+         {s:2165,name:'中之島・停車場',say:'過了橋：左側是停車場，慢慢開，停進黃色框的停車格'}],
+  rulesKeepLeft:true,rulesFirstS:20,rulesFirstSay:'京都市區：日本靠左行駛，開在中央線「左邊」',
+  rules:[{k:'limit',s:20,v:40},{k:'rturn',s:E.T1},{k:'limit',s:512,v:30},{k:'stop',s:E.STOP1,cross:true,oneway:true},{k:'rail',s:E.RAIL,alarm:true},
+         {k:'stop',s:E.STOP2,cross:true},{k:'lturn',s:E.T2},{k:'limit',s:1185,v:40},{k:'lturn',s:E.T3}],
+  scene:'秋天從京都站附近租車，往西開到嵐山：五条通的公車和號誌路口、右轉進住宅區的窄巷（電線桿、行人、一方通行、「止まれ」、私鐵平交道），沿桂川的嵯峨街道，最後在渡月橋北詰左轉，慢慢開過人潮滿滿的渡月橋，停進中之島的停車場。預設夏季胎。',
+  tips:['右轉＝台灣的左轉：等對向直行車過完。','窄巷沒有中央線：速限 30，電線桿就在路邊，行人走在白線外側。','一方通行（自転車を除く）：腳踏車可以逆向騎過來，迎面來的放慢靠左。',
+        '「止まれ」：停止線前完全停住，左右確認再走。','平交道（踏切）：一律停車，打開車窗聽、看左右；警報響了就等。','渡月橋：時速 20 以下，行人會走到車道邊拍照。'],
+  goal:'（原型）安全抵達中之島的停車場。',
+  evalParts:[V19E.ped,V19E.close],
+  v19extra(lv){kyBuild(lv);}});
+ return KYOTO;}
+/* ---------- 世界：河岸斷面 ---------- */
+// 河岸：步道（4.0–5.6，有護欄）→ 石砌護岸 → 河床（水面在路面下 2.2 m）
+const KY_PROF={D:[3.85,4.0,5.0,5.6,6.2,7.5,9,12,18,30,60,95],H:[.06,.2,.2,.2,-.4,-1.7,-2.6,-2.9,-3.1,-3.3,-3.6,-3.8]};
+{const _t=v19Terrain;v19Terrain=function(lv){if(!lv||lv.key!=='kyoto')return _t(lv);const k=V19_PROF.coast;V19_PROF.coast=KY_PROF;try{return _t(lv);}finally{V19_PROF.coast=k;}};}
+{const _t=v19TerrAt;v19TerrAt=function(lv,s,d){if(!lv||lv.key!=='kyoto')return _t(lv,s,d);const k=V19_PROF.coast;V19_PROF.coast=KY_PROF;try{return _t(lv,s,d);}finally{V19_PROF.coast=k;}};}
+{const _c=v19Col;v19Col=function(kind,c,sea,n,hRel){if(kind==='coast'&&L&&L.key==='kyoto'){const C=V19_COL;if(c===0)return C.curb;if(c<=3)return mixC(C.walk,[.55,.5,.42],.35);if(c<=6)return mixC(C.rock,[.45,.44,.4],n*.5);return mixC([.36,.34,.28],C.autG2,.25);}return _c(kind,c,sea,n,hRel);};}
+// 停車場：GX 區段（沒有路肩牆），左側 8.7 m 有車擋（照 [1.3-FUJI]）
+{const _rc=gameRulesCompile;gameRulesCompile=function(lv){const out=_rc(lv);if(lv&&lv.key==='kyoto'){GX.r.push([lv.ky.LOT[0],lv.ky.LOT[1]]);GX.n=GX.r.length;}return out;};}
+{const _w=v19Wall;v19Wall=function(s,d){const lv=L;if(lv&&lv.key==='kyoto'&&s>=lv.ky.LOT[0]&&s<=lv.ky.LOT[1]){if(d>8.7){WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(d<-BANK){WA.ax=0;WA.sgn=-1;WA.p=-d-BANK;WA.kind='rail';return true;}return false;}return _w(s,d);};}
+/* ---------- 河、對岸、嵐山 ---------- */
+// 河面：沿嵯峨街道左側（d 6 → RW），過了北詰再往上游延伸 420 m；渡月橋從北詰跨過去
+function kyRiverQuads(lv){const E=lv.ky,out=[],rows=[];for(let s=E.RIV[0];s<=E.T3-2;s+=10)rows.push(posAt(s,0));
+ const e=posAt(E.T3-2,0),fx=Math.sin(e.h),fz=Math.cos(e.h);for(let k=20;k<=420;k+=20)rows.push({x:e.x+fx*k,z:e.z+fz*k,y:e.y,h:e.h});
+ const L0=(p,d)=>[p.x+d*Math.cos(p.h),p.z-d*Math.sin(p.h)];
+ for(let i=0;i<rows.length-1;i++){const a=rows[i],b=rows[i+1];out.push([L0(a,6),L0(b,6),L0(b,E.RW),L0(a,E.RW)]);}return{rows,out};}
+function kyInQuad(q,x,z){let sg=0;for(let i=0;i<4;i++){const a=q[i],b=q[(i+1)%4],c=(b[0]-a[0])*(z-a[1])-(b[1]-a[1])*(x-a[0]);if(c===0)continue;const s=c>0?1:-1;if(!sg)sg=s;else if(s!==sg)return false;}return true;}
+function kyInRiver(x,z){const Q=KY.quads;if(!Q)return false;for(const q of Q)if(kyInQuad(q,x,z))return true;return false;}
+function kyWaterBuild(lv){const E=lv.ky,{rows,out}=kyRiverQuads(lv);KY.quads=out;const y=E.WY,P=[],C=[],U=[],idx=[],DD=[6,20,50,90,130,E.RW];
+ rows.forEach((p,r)=>{for(const dd of DD){const x=p.x+dd*Math.cos(p.h),z=p.z-dd*Math.sin(p.h);P.push(x,p.y+y,z);U.push(dd/30,r*10/30);const t=CM.ss(0,80,Math.min(dd,E.RW-dd));C.push(lerp(.2,.09,t),lerp(.27,.2,t),lerp(.22,.2,t));}});
+ const nc=DD.length;for(let r=0;r<rows.length-1;r++)for(let c=0;c<nc-1;c++){const a=r*nc+c,b=a+1,e=a+nc,f=e+1;idx.push(a,e,b,b,e,f);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,V19_SEA_MAT);m.frustumCulled=false;m.receiveShadow=false;m.userData.kyWater=1;world.add(m);KY.water=m;
+ // 對岸（RW 之外）：平的地面，略低於中之島的路面；上游兩岸是山
+ const B=[],BC=[],bi=[],BD=[[E.RW-7,-2.5,[.4,.39,.35]],[E.RW-2,-.08,[.42,.4,.36]],[E.RW+.5,-.08,[.27,.25,.16]],[E.RW+120,-.08,[.25,.24,.15]],[E.RW+700,-.08,[.24,.24,.16]]],nb=BD.length;
+ rows.forEach((p,r)=>{for(const[dd,yy,cc]of BD){const x=p.x+dd*Math.cos(p.h),z=p.z-dd*Math.sin(p.h);B.push(x,p.y+yy,z);BC.push(...cc);}});
+ for(let r=0;r<rows.length-1;r++)for(let c=0;c<nb-1;c++){const a=r*nb+c,b=a+1,e=a+nb,f=e+1;bi.push(a,e,b,b,e,f);}
+ const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(B,3));bg.setAttribute('color',new THREE.Float32BufferAttribute(BC,3));bg.setIndex(bi);bg.computeVertexNormals();
+ const bm=new THREE.Mesh(bg,new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));bm.userData.kyBank=1;world.add(bm);KY.bank=bm;}
+// 嵐山：程式產生的紅葉山（一個 mesh、頂點色；楓紅／銀杏黃／常綠交錯，背陰處較暗）
+function kyHillGeo(rd,rk,H,seed){const N=56,M=12,P=[],C=[],idx=[],c=new THREE.Color(),lin=h=>new THREE.Color(h).convertSRGBToLinear();
+ const RED=lin(0xa82a14),ORG=lin(0xc25a16),YEL=lin(0xb88a22),GRN=lin(0x22381f),GRN2=lin(0x34462a),RK=lin(0x5a5248);
+ for(let i=0;i<N;i++){const a=i/N*Math.PI*2;for(let j=0;j<M;j++){const t=j/(M-1);let h=Math.pow(Math.max(0,1-t*t),.9)*(1+.14*(vnoise(Math.cos(a)*2.2+3,Math.sin(a)*2.2+t*3,seed)-.5)+.05*Math.sin(a*5+seed));if(j===M-1)h=-.03;
+   P.push(Math.cos(a)*t*rd,h*H,Math.sin(a)*t*rk);}}
+ for(let i=0;i<N;i++)for(let j=0;j<M-1;j++){const i2=(i+1)%N,a=i*M+j,b=i2*M+j,cc=a+1,d=b+1;idx.push(a,cc,b,cc,d,b);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(idx);g.computeVertexNormals();const Nm=g.attributes.normal;
+ for(let v=0;v<N*M;v++){const x=P[v*3],y=P[v*3+1],z=P[v*3+2],n1=vnoise(x*.025,z*.025,seed+11),n2=vnoise(x*.06,z*.06,seed+23);
+  if(n1<.24)c.copy(GRN).lerp(GRN2,n2);else if(n1<.58)c.copy(RED).lerp(ORG,n2*.7);else if(n1<.78)c.copy(ORG).lerp(YEL,n2);else c.copy(GRN2).lerp(RED,.4+n2*.6);
+  if(y>H*.88&&n2>.7)c.lerp(RK,.4);c.multiplyScalar(.8+.3*vnoise(x*.15,z*.15,seed+31)-.12*(1-Nm.getY(v)));C.push(c.r,c.g,c.b);}
+ g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.computeBoundingSphere();return g;}
+function kyHills(lv){const E=lv.ky,e=posAt(E.T3-2,0),fx=Math.sin(e.h),fz=Math.cos(e.h),lx=Math.cos(e.h),lz=-Math.sin(e.h),mat=new THREE.MeshLambertMaterial({vertexColors:true});
+ // 嵐山（對岸上游）、小倉山（這岸上游）
+ for(const[k,d,rk,rd,H,sd]of[[300,470,330,240,165,7],[420,-190,230,200,120,13]]){const g=kyHillGeo(rd,rk,H,sd);g.rotateY(e.h);g.computeVertexNormals();
+  const m=new THREE.Mesh(g,mat);m.position.set(e.x+fx*k+lx*d,e.y-1.2,e.z+fz*k+lz*d);m.userData.kyHill=1;world.add(m);}}
+/* ---------- 渡月橋：兩側人行道（4.0–5.6）、木欄杆、混凝土橋面側板、橋墩；原本的金屬欄杆在 kyPost 拿掉 ---------- */
+function kyBridge(lv){const[b0,b1]=lv.ky.BR,B=new CM.Buf(),R0=CM.raw,WOOD=R0(0x6b4a30),WOOD2=R0(0x5a3c26),CON=R0(0xa9a59c),WALK=R0(0x9c968a),PIER=R0(0x8d8a82);
+ const strip=(s0,s1,d0,d1,y0,y1,col)=>{const a=posAt(s0,d0),b=posAt(s1,d0),c=posAt(s1,d1),e=posAt(s0,d1);const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute([a.x,a.y+y0,a.z,b.x,b.y+y0,b.z,c.x,c.y+y1,c.z,a.x,a.y+y0,a.z,c.x,c.y+y1,c.z,e.x,e.y+y1,e.z],3));g.computeVertexNormals();B.geo(g,col);};
+ const box=(s,d,w,h,dp,y,col)=>{const p=posAt(s,d),g=new THREE.BoxGeometry(dp,h,w);g.rotateY(p.h+Math.PI/2);g.translate(p.x,p.y+y+h/2,p.z);B.geo(g,col);};
+ for(const sd of[1,-1]){for(let s=b0-2;s<b1+2;s+=2){const s1=Math.min(s+2,b1+2);
+   strip(s,s1,sd*3.85,sd*4.0,.02,.2,CON);strip(s,s1,sd*4.0,sd*5.6,.2,.2,WALK);strip(s,s1,sd*5.6,sd*5.6,-.95,.2,CON);   // 緣石、人行道、側板（立面）
+   for(const[y,t]of[[1.02,.09],[.62,.06]])box(s+1,sd*5.55,.1,t,2.0,y,WOOD);}                                    // 欄杆橫木
+  for(let s=b0-2;s<=b1+2;s+=2)box(s,sd*5.55,.14,1.15,.14,.18,WOOD2);                                              // 欄杆柱
+  for(let s=b0+6;s<b1;s+=10){for(const d of[2.6,-2.6,5.0,-5.0])if(Math.sign(d)===sd){const p=posAt(s,d),g=new THREE.CylinderGeometry(.32,.38,3.2,8);g.translate(p.x,p.y-2.4,p.z);B.geo(g,PIER);}}}
+ const m=new THREE.Mesh(B.build(),new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));m.userData.kyBridge=1;world.add(m);
+ // 窄巷：路側帶白線（d ±2.35），路口、平交道前後不畫
+ const E=lv.ky,P=[];const q=(s0,s1,d0,d1)=>{const a=posAt(s0,d0),b=posAt(s0,d1),c=posAt(s1,d0),e=posAt(s1,d1);for(const v of[a,c,b,b,c,e])P.push(v.x,v.y+.036,v.z);};
+ for(let s=E.NAR[0]+10;s<E.NAR[1]-6;s+=1){if(inCrossing(s)||inCrossing(s+1))continue;q(s,s+1,2.3,2.45);q(s,s+1,-2.45,-2.3);}
+ const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const lm=new THREE.Mesh(lg,MAT.mark);lm.userData.kyDone=1;world.add(lm);}
+// 標誌（[GAME] 的日本標誌貼圖）：斑馬線、徐行；一方通行下面的「自転車を除く」
+function kySigns(lv){const E=lv.ky,grp=new THREE.Group();grp.userData.g8=true;world.add(grp);
+ gSignPost(grp,posAt(E.CW-28,4.3),posAt(E.CW-28,0).h,'xwalk',.9,2.7);gSignPost(grp,posAt(E.BR[0]-6,4.1),posAt(E.BR[0]-6,0).h,'slow',.9,2.7);
+ const p=posAt(E.STOP1+12.4,4.6),pl=new THREE.Mesh(new THREE.PlaneGeometry(.8,.24),new THREE.MeshBasicMaterial({map:plateTex('自転車を除く')}));pl.position.set(p.x,p.y+1.78,p.z);pl.rotation.y=p.h+Math.PI;grp.add(pl);}
+function kyBuild(lv){const E=lv.ky;
+ kyWaterBuild(lv);kyHills(lv);kyBridge(lv);kySigns(lv);fjSlotBuild(lv);
+ // 河岸步道的楓樹（v19 樹種 6＝楓）
+ const R=rng(14401),mp=[];for(let s=E.RIV[0]+15;s<E.T3-20;s+=11+R()*7){const d=5.9+R()*.2,p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.1,z:p.z,sc:.62+R()*.12,sy:1,tint:.85+R()*.25,sp:6,h:R(),ry:R()*6.3});}
+ v19Inst(TREE_GEO,MAT.tree,mp);}
+/* ---------- 街景（v21 合併網格）：窄巷的京町家、電線桿＋電線、盆栽、腳踏車；嵯峨街道的房子；北詰的店 ---------- */
+const KYP={
+ // 京町家：一樓深色木格子＋小庇，二樓灰泥牆＋虫籠窓，瓦屋頂（屋脊和路平行）
+ machiya(C,R,w,dp,fl){const hw=w/2,hd=dp/2,WD=v21sCol(['#3b2a1f','#4a3426','#33261d'][R()*3|0]),PL=v21sCol(['#e6dfd0','#d8cdb8','#cfc4ae'][R()*3|0]),RF=v21sCol(['#3b3f45','#44484e','#373a3f'][R()*3|0]),K=v21sCol('#1f1a16');
+  const h1=3.0,h2=fl>1?5.6:3.0;C.wall=PL;v21sBox(C,C.L,-hw,-1.2,-hd,hw,h2,hd,PL,PL);v21sBox(C,C.L,-hw+.02,-1.2,hd-.02,hw-.02,h1,hd+.06,WD,WD,WD);   // 一樓木作立面
+  for(let x=-hw+.25;x<hw-.2;x+=.16)v21sQuad(C.L,C.T([x,.25,hd+.1]),C.T([x+.05,.25,hd+.1]),C.T([x+.05,2.35,hd+.1]),C.T([x,2.35,hd+.1]),K,C.T([x,1,hd]));   // 格子（只畫正面，省三角形）
+  v21sBox(C,C.L,-hw-.1,h1,hd-.2,hw+.1,h1+.12,hd+.75,RF);                                                          // 一樓的庇
+  if(fl>1){v21sBox(C,C.L,-hw*.6,h1+.9,hd,hw*.6,h1+1.6,hd+.04,PL.map(v=>v*.92));for(let x=-hw*.55;x<hw*.55;x+=.22)v21sQuad(C.L,C.T([x,h1+.95,hd+.06]),C.T([x+.08,h1+.95,hd+.06]),C.T([x+.08,h1+1.55,hd+.06]),C.T([x,h1+1.55,hd+.06]),K,C.T([x,h1+1.2,hd]));}   // 虫籠窓
+  v21sGable(C,C.L,-hw,hw,-hd,hd,h2,1.5,.45,RF);if(R()<.5)v21sQuad(C.E,C.T([hw-1.4,.05,hd+.13]),C.T([hw-.4,.05,hd+.13]),C.T([hw-.4,2.1,hd+.13]),C.T([hw-1.4,2.1,hd+.13]),v21sCol(R()<.5?'#2d3f63':'#6b2a24'));   // 暖簾
+  C.wall=null;},
+ pole(C,R,brown){const g=v21sCol(brown?'#7d6e5e':'#9fa2a3');v21sCyl(C,C.L,0,0,-.5,9.4,.16,.12,7,g);v21sBox(C,C.L,-.06,8.3,-.8,.06,8.42,.8,v21sCol('#5e5f60'));
+  v21sCyl({...C,T:a=>C.T([a[0]+.3,a[1],a[2]+.2])},C.L,0,0,6.3,7.2,.27,.27,8,v21sCol('#8d9295'),v21sCol('#7a7f82'));v21sBox(C,C.L,-.18,2.0,-.18,.18,2.6,.18,v21sCol('#f2d23a'));},   // 黃色名牌
+ pot(C,R){const g=v21sCol(R()<.5?'#3d6a2f':'#557a35');v21sCyl(C,C.L,0,0,-.05,.45,.22,.26,7,v21sCol('#8a5a3c'));v21sCone(C,C.L,0,0,.35,.9+R()*.5,.35,6,g);},
+ shop(C,R,w,dp){KYP.machiya(C,R,w,dp,2);const hd=dp/2,c=v21sCol(['#6b2a24','#2d3f63','#3d5a3a','#7a6a3a'][R()*4|0]);v21sBox(C,C.L,-w/2+.3,2.15,hd+.1,w/2-.3,2.95,hd+.18,c,c,c);}};
+function kyPoleRow(lv,a,b,d,brown,skip){const R=V21S.R;let prev=null;for(let s=a;s<=b;s+=26+R()*8){if(skip(s)){prev=null;continue;}
+  const C=v21sProp(s,d,0,C=>KYP.pole(C,R,brown));const tops=[C.T([0,8.45,-.66]),C.T([0,8.45,.66]),C.T([.3,7.3,0])];
+  if(prev&&s-prev.s<40){const ch=v21sChunk(s).L[0],w=v21sCol('#25282b');for(let k=0;k<3;k++){const A=prev.tops[k],Bp=tops[k];let pa=A;for(let i=1;i<=5;i++){const t=i/5,sag=Math.sin(t*Math.PI)*.5,pb=[A[0]+(Bp[0]-A[0])*t,A[1]+(Bp[1]-A[1])*t-sag,A[2]+(Bp[2]-A[2])*t];
+     const e=.022;v21sQuad(ch,[pa[0],pa[1]-e,pa[2]],[pb[0],pb[1]-e,pb[2]],[pb[0],pb[1]+e,pb[2]],[pa[0],pa[1]+e,pa[2]],w,null);const dx=pb[0]-pa[0],dz=pb[2]-pa[2],l=Math.hypot(dx,dz)||1,nx=-dz/l*e,nz=dx/l*e;v21sQuad(ch,[pa[0]-nx,pa[1],pa[2]-nz],[pb[0]-nx,pb[1],pb[2]-nz],[pb[0]+nx,pb[1],pb[2]+nz],[pa[0]+nx,pa[1],pa[2]+nz],w,null);pa=pb;}}}
+  prev={s,tops};V21S.mark(s,d,.4);}}
+function kyRow(lv,a,b,side,front,kind,skip){const R=V21S.R;let s=a+R()*3;while(s<b){const w=kind==='house'?7+R()*2.5:5.2+R()*2.6,dp=8+R()*3;if(skip(s-w/2)||skip(s+w/2)){s+=3;continue;}
+  const fl=R()<.8?2:1,d=side*(front+dp/2),k=kind==='house'&&R()<.6?'jp':kind;
+  v21sProp(s,d,0,C=>{if(k==='jp')V21P.house(C,R,'jp',w,dp,fl,2);else if(k==='shop')KYP.shop(C,R,w,dp);else KYP.machiya(C,R,w,dp,fl);});V21S.mark(s,d,Math.max(w,dp)*.5);
+  if(kind!=='house'&&R()<.45)v21sProp(s+w/2-.6,side*(front-.3),1,C=>KYP.pot(C,R));
+  if(kind!=='house'&&R()<.22)v21sProp(s-w/2+.8,side*(front-.45),1,C=>v22sBike(C,0,0,Math.PI/2,['#c7c9cc','#3b5fa0','#a22a2a','#e8e6e0'][R()*4|0]));
+  s+=w+.15+(R()<.15?2.5+R()*3:0);}}
+function kyScenery(lv){const E=lv.ky,R=V21S.R;
+ const nearX=(s,m)=>[E.STOP1,E.STOP2,E.RAIL].some(x=>s>x-m&&s<x+14+m)||s<E.NAR[0]+16||s>E.NAR[1]-12,signL=s=>Math.abs(s-(E.RAIL-110))<4;
+ // 窄巷：兩側京町家／住宅貼著路（正面在 4.1 m）、電線桿在右側路邊（−3.55，京都常見的咖啡色），左側隔一段也有
+ kyRow(lv,E.NAR[0],E.NAR[1],1,4.1,'machiya',s=>nearX(s,1.5)||signL(s));kyRow(lv,E.NAR[0],E.NAR[1],-1,4.1,'machiya',s=>nearX(s,1.5));
+ kyPoleRow(lv,E.NAR[0]+14,E.NAR[1]-14,-3.55,true,s=>nearX(s,4));kyPoleRow(lv,E.NAR[0]+30,E.NAR[1]-14,3.6,true,s=>nearX(s,4)||(s>700&&s<830));
+ // 五条通：公車站（左）、超商
+ v21sPut(E.BUS+9,6.1,1.0,0,C=>V21P.bus(C,R),0);v21sPut(150,-17,10,0,C=>V21P.konbini(C,R,'#2a7f8a'));
+ // 嵯峨街道：右側住宅（正面 5.2 m）、電線桿；北詰：土產店
+ kyRow(lv,E.T2+24,E.CW-30,-1,5.2,'house',s=>false);kyPoleRow(lv,E.T2+30,E.CW-40,-4.6,false,s=>false);
+ kyRow(lv,E.CW-26,E.T3-10,-1,6.0,'shop',s=>false);}
+// F24 的白色護欄管（市區每 2.4 m）：橋上（自己有木欄杆）和窄巷（房子貼著路、沒有人行道）不放
+{const _p=f24Pipes;f24Pipes=function(lv){if(!lv||lv.key!=='kyoto')return _p(lv);const E=lv.ky,land=lv.land;return _p(Object.assign(Object.create(lv),{land:(s,side)=>(s>E.BR[0]-3&&s<E.BR[1]+3)||(s>E.NAR[0]&&s<E.NAR[1])?'kyx':land(s,side)}));};}
+{const _vb=v21sBuild;v21sBuild=function(lv){const r=_vb.apply(this,arguments);if(lv&&lv.key==='kyoto'){try{kyScenery(lv);}catch(e){__elog(e,'kyoto scenery');console.error(e);}}return r;};}
+/* ---------- 人、腳踏車、人力車（原型：靜止擺好，給預覽圖用） ---------- */
+function kyRickGeo(){const b=new CM.Buf(),R0=CM.raw,K=R0(0x1c1c1e),RD=R0(0x8a1f1f),WD=R0(0x6b4a30),SK=R0(0xd9b28c),HP=R0(0x1f2c44),ST=R0(0xc9a86a);   // 車頭朝 −x
+ for(const z of[-.62,.62]){const w=new THREE.TorusGeometry(.62,.04,5,18);w.translate(.35,.66,z);b.geo(w,K);b.geo(CM.cyl([.35,.66,z],[.35,.66,-z],.03,.03,5),K);}
+ b.geo(CM.T(new THREE.BoxGeometry(.9,.12,1.1),.3,.95,0),RD);b.geo(CM.T(new THREE.BoxGeometry(.12,.6,1.1),.72,1.25,0),RD);b.geo(CM.T(new THREE.BoxGeometry(.5,.08,1.0),.1,.72,0),WD);
+ b.geo(CM.T(new THREE.SphereGeometry(.75,10,6,0,Math.PI,0,Math.PI/2),.5,1.5,0,0,Math.PI/2,0,1,.9,1.1),K);                                         // 折疊車篷
+ for(const z of[-.5,.5])b.geo(CM.cyl([.0,.95,z],[-1.9,.95,z],.03,.03,5),WD);b.geo(CM.cyl([-1.9,.95,-.5],[-1.9,.95,.5],.03,.03,5),WD);
+ b.geo(CM.cyl([-2.25,0,-.1],[-2.25,.85,-.1],.07,.06,6),HP);b.geo(CM.cyl([-2.25,0,.1],[-2.25,.85,.1],.07,.06,6),HP);b.geo(CM.T(new THREE.CylinderGeometry(.18,.21,.68,8),-2.2,1.2,0),HP);
+ b.geo(CM.T(new THREE.SphereGeometry(.11,8,6),-2.2,1.63,0),SK);b.geo(CM.T(new THREE.ConeGeometry(.3,.16,10),-2.2,1.78,0),ST);
+ const g=b.build();g.userData.shared=true;return g;}
+visNoRand(()=>{const g=fjBikeGeo();for(const k of['kyc1','kyc2','kyc3'])VIS3_GEO[k]=g;VIS3_GEO.kyr1=kyRickGeo();});
+{const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!lv||lv.key!=='kyoto')return o;
+ o.push({id:'kyc1',kind:'ped',s:752,d:-2.0,v:-3.6,ph:'ride',hide:0},{id:'kyc2',kind:'ped',s:722,d:2.05,v:3.4,ph:'ride',hide:0},{id:'kyc3',kind:'ped',s:722.8,d:1.2,v:3.4,ph:'ride',hide:0},
+  {id:'kyr1',kind:'ped',s:1965,d:3.3,v:.01,ph:'ride',hide:0},{id:'kyb1',kind:'bus',s:lv.ky.BUS+14,d:3.3,dir:1,v:0,park:1,ph:'signal',hide:0});return o;};}   // 公車站：停著、打方向燈要開出來
+// 路人（v23 的路人模型，instanced）：窄巷的行人、北詰和橋上的人潮
+function kyCrowd(lv){const E=lv.ky,R=rng(20261),out=[];let n=0;const add=(s,d,face,anim,type)=>{const p=posAt(s,d),br=s>E.BR[0]-2&&s<E.BR[1]+2,y=Math.abs(d)>3.9?(br?p.y+.2:v19TerrAt(lv,s,d)):p.y+.02;out.push({key:'kyp'+(n++),type:type||['adult','down','coat','adult','kid'][R()*5|0],x:p.x,z:p.z,y,h:p.h+face,anim:anim||'walk',c1:V23_COATS[R()*V23_COATS.length|0]});};
+ add(700,3.2,0,'walk');add(712,3.35,0,'walk','kid');add(758,-3.25,Math.PI,'walk','coat');add(830,3.3,Math.PI,'stand');
+ for(let s=E.CW-22;s<E.T3-2;s+=2.2+R()*2)add(s,-(4.2+R()*1.5),R()<.5?0:Math.PI,R()<.7?'walk':'stand');
+ for(let s=E.CW-16;s<E.T3;s+=3+R()*3)add(s,4.25+R()*.5,R()<.5?0:Math.PI,'walk');
+ for(let s=E.CW+.5;s<E.CW+3.5;s+=1.1)add(s,-1.5+R()*3,R()<.5?Math.PI/2:-Math.PI/2,'walk');
+ for(let s=E.BR[0];s<E.BR[1];s+=2.6+R()*3.2){const sd=R()<.5?1:-1;add(s,sd*(4.35+R()*.9),R()<.5?0:Math.PI,R()<.75?'walk':'stand');}
+ for(const s of[E.BR[0]+40,E.BR[0]+95])add(s,3.45,Math.PI/2,'stand');            // 走到車道邊拍照的人
+ V23C.stat=(V23C.stat||[]).concat(out);KY.crowd=out.length;}
+/* ---------- 世界建好之後：金屬橋欄杆換掉、路口灰板改柏油色、河上的樹拿掉、窄巷沒有中央線 ---------- */
+function kyPost(lv){if(!lv||lv.key!=='kyoto'||!world)return;const[b0,b1]=lv.ky.BR,n=b1-b0;
+ for(const o of world.children.slice()){const gp=o.geometry&&o.geometry.parameters;   // 原本的金屬橋欄杆（F24 會把材質換成複製品，所以用幾何認）
+  if(o.isMesh&&!o.isInstancedMesh&&o.material&&(o.material===MAT.railD||(o.material.userData&&o.material.userData.f24rail))&&o.geometry.attributes.position.count===n*6){o.visible=false;continue;}
+  if(o.isInstancedMesh&&o.geometry.type==='BoxGeometry'&&gp&&gp.width===.08&&gp.height===1.12&&o.instanceMatrix.count===Math.floor(n/2)){o.instanceMatrix.array.fill(0);o.instanceMatrix.needsUpdate=true;   // 欄杆柱：VIS 遠景分級會依鏡頭位置重設 count／visible → 直接把矩陣歸零
+   for(const w of VIS2.win)if(w.o===o)w.MS.fill(0);continue;}
+  if(o.isMesh&&o.geometry&&o.geometry.type==='BoxGeometry'&&o.material===MAT.concrete&&o.geometry.parameters.width===.55){o.visible=false;continue;}
+  if(o.isMesh&&o.material===MAT.bronze){o.visible=false;continue;}
+  if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width===10&&o.geometry.parameters.height===90&&o.material&&o.material.color&&o.material.color.getHex()===0xc9d0d7)o.material.color.setHex(0x55585c);}
+ // 窄巷：拿掉中央線與車道外側線（車道標線網格裡，落在窄巷範圍的三角形縮成一點）
+ const E=lv.ky;for(const o of world.children){if(!o.isMesh||o.material!==MAT.mark||o.userData.kyDone)continue;const A=o.geometry.attributes.position;if(A.count<6000)continue;let hint=0,ch=0;
+  for(let i=0;i<A.count;i+=3){const x=(A.getX(i)+A.getX(i+1)+A.getX(i+2))/3,z=(A.getZ(i)+A.getZ(i+1)+A.getZ(i+2))/3,lc=locate(x,z,hint);hint=lc.i;
+   if(lc.s>E.NAR[0]+8&&lc.s<E.NAR[1]-4&&(Math.abs(lc.d)<.3||Math.abs(lc.d)>2.6)){for(const k of[1,2])A.setXYZ(i+k,A.getX(i),A.getY(i),A.getZ(i));ch++;}}
+  if(ch){A.needsUpdate=true;o.userData.kyDone=1;}}
+ // 河上、對岸近處的樹和小物移除
+ const M=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);let cl=0;
+ world.traverse(o=>{if(!o.isInstancedMesh)return;let ch=false;const cnt=o.userData.full||o.instanceMatrix.count;for(let i=0;i<cnt;i++){o.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0)continue;P.setFromMatrixPosition(M);if(kyInRiver(P.x,P.z)){o.setMatrixAt(i,Z);ch=true;cl++;}}if(ch)o.instanceMatrix.needsUpdate=true;});
+ KY.cleared=cl;if(V23C.stat)V23C.stat=V23C.stat.filter(a=>a.type!=='chicken');kyCrowd(lv);}   // 京都市區沒有雞
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{kyPost(lv);}catch(e){__elog(e,'kyoto post');console.error(e);}return r;};});
+{const _f=v19Frame;v19Frame=function(P){const r=_f(P);try{if(L&&L.key==='kyoto'&&world)V19_SEA_N.offset.set((VIS.t*.002)%1,(VIS.t*.009)%1);}catch(e){}return r;};}
+// 加進 LEVELS（排在富士之後）；關卡地圖：京都・嵐山圖釘
+queueMicrotask(()=>{if(LEVELS.some(l=>l.key==='kyoto'))return;const K=kyRoute();LEVELS.push(K);if(window.__dojo)Object.assign(window.__dojo,{KY,kyKYOTO:K,KY_EV});
+ try{if(state==='menu'&&typeof renderLevels==='function')renderLevels();}catch(e){}});
+U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='kyu')),0,{k:'kyoto',n:'嵐山',ssn:'秋',pin:[135.68,35.01],dir:'',keys:['kyoto']});
+U13_ROUTE.push(['kyoto',[[135.76,34.99],[135.68,35.01]]]);
+Object.assign(I18N_EN,{'京都 → 嵐山':'Kyoto → Arashiyama','路線 · 京都':'Route · Kyoto','京都':'Kyoto','嵐山':'Arashiyama'});
+try{if(typeof I18N!=='undefined'&&I18N){I18N.pats=null;if(I18N.memo)I18N.memo.clear();}}catch(e){}
+/* ===== [1.4-KYOTO] end ===== */
 
 
 })();
