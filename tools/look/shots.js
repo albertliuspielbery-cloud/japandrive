@@ -37,7 +37,7 @@ const DPR=+(process.env.DPR||2);
    let s2=document.getElementById('__hqhide');if(!s2){s2=document.createElement('style');s2.id='__hqhide';document.head.appendChild(s2);}
    s2.textContent=S.ui?'#count{display:none!important}':'*{visibility:hidden!important}canvas{visibility:visible!important}';
    const T=getT();const R=E('renderer');return{lvl:E('hqLevel()'),s:Math.round(E('sim.s')),kmh:Math.round(D.sim.speed*3.6),tgt:T?{vis:T.visible,p:[T.position.x|0,T.position.z|0]}:null,state:D.state(),calls:R.info.render.calls,tris:R.info.render.triangles};},[S,HQV]);
-  await frames(pg,3);const f=path.join(OUT,`${HQV}_${k}.png`);await pg.screenshot({path:f,timeout:240000});
+  await frames(pg,3);const f=path.join(OUT,`${process.env.TAG?process.env.TAG+'_':''}${HQV}_${k}.png`);await pg.screenshot({path:f,timeout:240000});
   await pg.evaluate(()=>{const h=document.getElementById('__hqhide');if(h)h.textContent='';window.__dojo.camHook=null;});
   console.log(k,JSON.stringify(r),((Date.now()-t0)/1000|0)+'s');
   }catch(e){console.log('ERR',k,e.message.slice(0,300));}}

@@ -258,3 +258,9 @@ python3 tools/hq/compose.py                                         # compare_*.
   `APP_HTML` 指到 main 打包＝改前。`batch.sh` 依序拍改前／改後；`compose.py` → `/home/claude/out13/turn/`（每張 ≤1080×1920＋總覽）。
 - `probe.js`（直角轉彎盤點、直直開過頭的 s／d）、`probe2.js <關卡> <hq>`（直走方向地面高度、TN 統計）。
 - 測試 `suites/tturn13.js`（App 打包）：沖繩／市區／交通規則 × 標準／高畫質／極高：建出來、draw call、碰撞盒＝畫得出來、開得到的房子都有碰撞、撞得到、中途切標準畫質、提示卡與教練提示。`LV=`、`HQS=`。
+
+## 1.4 畫面盤點與街景／影子（`tools/look/`，[1.4-LOOK]／[1.4-LOOKB]）
+- 盤點：`inv.js <off|on|ultra> <關卡,…> [取樣點數]`（每幀依種類統計 draw call／三角形、陰影 pass 的投影物件，輸出 `work/look/inv_*.json`）、`shots.js <場景.json> <hq> [場景,…]`（同位置同鏡頭截圖；`TAG=old APP_HTML=<改前打包>` 拍改前）、`compose.py`（盤點圖）、`probe.js <關卡> <hq> <s> [R] [D0] [D1]`（某位置附近有哪些網格）。
+- [1.4-LOOKB] 原始碼在 `look/lookb.js`，`python3 tools/look/inject.py` 放到 index.html 檔尾 [1.4-PED] end 之後（已有就整段換掉）。內容：靜態物件的地面影子（跟 v22 接觸陰影併成 1 個 InstancedMesh、只畫鏡頭附近）、規則關房子（標準：外牆貼圖＋彩色鐵皮屋頂；高畫質：f24 房子套件雪國版，原本方塊留著當碰撞）、雪地針葉樹（標準：樹冠外緣；高畫質：45 m 內近景群組）、高速公路關 ETC、隧道內壁、PA 休憩所。測試掛勾 `window.__dojo.lb.stats()`。
+- `chk.js <hq> <關卡,…>`：各關建得起來＋統計；`t.sh build tghost1 tghost2 tstreet tview t31 selftest`（依序、各自拿鎖，輸出 `work/look/t/`）。
+- 改前／改後對照：`compose_after.py`（讀 `work/look/shots/old_*`、`new_*` 與 `work/look/perf_final.json`）→ `/home/claude/out14/look/after/`。效能：`FIX=1 node tools/hq2/perf_all.js`（極高的後處理依幀時間變動，用 `NS=3` 比較才公平）。
