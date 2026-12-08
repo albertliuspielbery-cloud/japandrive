@@ -1,0 +1,3 @@
+const {open}=require('../hq/lib');
+(async()=>{const {br,pg,errs}=await open(430,932,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'on',car:'yaris'}));localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
+ try{const r=await pg.evaluate(()=>{const D=window.__dojo;return D.LEVELS.filter(l=>l.etc&&l.etc.length).map(l=>l.key+':'+JSON.stringify(l.etc).slice(0,200));});console.log(r.join('\n'));}finally{await br.close();}})();
