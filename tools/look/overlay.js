@@ -51,10 +51,10 @@ else{SC=JSON.parse(fs.readFileSync(MODE,'utf8'));const only=process.argv[4];if(o
      a.traverse(o=>{const om=Array.isArray(o.material)?o.material[0]:o.material;if(!SW.has(o)&&(o.isSprite||o.isPoints||o.isLine||(o.isMesh&&om&&(om.transparent||om.isShaderMaterial||(om.blending!=null&&om.blending!==THREE.NormalBlending))))){SW.add(o);sv.push([o,o.visible]);o.visible=false;return;}   // 車燈光暈、光束、雪痕、玻璃之類半透明或特效著色器的不算車身（透過去看到的是地面）
       if(o.isMesh&&om&&!SW.has(o)&&o.userData&&o.userData.v23){SW.add(o);return;}   // 行人（自己的動作著色器）：照原樣畫（不切腳底）
       if(o.isMesh&&o.material&&!SW.has(o)){SW.add(o);swap.push([o,o.material]);o.material=mkW(isFinite(base)?base:-1e4,!!o.isInstancedMesh,!!o.isSkinnedMesh);}});}
-    const Dm=rd();const LM=[];for(const a of acts)a.traverse(o=>{LM.push([o,o.layers.mask]);o.layers.set(31);});const D0=rd();for(const[o,m]of LM)o.layers.mask=m;for(const[o,v]of sv)o.visible=v;   // D0：用圖層藏（遊戲每次畫之前會重設 visible）
+    const Dm=rd(),Dm2=rd();const LM=[];for(const a of acts)a.traverse(o=>{LM.push([o,o.layers.mask]);o.layers.set(31);});const D0=rd(),D02=rd();   // 各畫兩次：每次畫都會動的（雪痕）不算剪影for(const[o,m]of LM)o.layers.mask=m;for(const[o,v]of sv)o.visible=v;   // D0：用圖層藏（遊戲每次畫之前會重設 visible）
     for(const[o,m]of swap){o.material.dispose();o.material=m;}rt.dispose();
     // 剪影往內縮 1 像素（邊緣反鋸齒不算）
-    const IN=new Uint8Array(w*h);for(let p=0;p<w*h;p++){const q=p*4;IN[p]=Math.abs(Dm[q]-D0[q])+Math.abs(Dm[q+1]-D0[q+1])+Math.abs(Dm[q+2]-D0[q+2])>=30?1:0;}
+    const IN=new Uint8Array(w*h);for(let p=0;p<w*h;p++){const q=p*4;const st=Math.abs(Dm[q]-Dm2[q])+Math.abs(Dm[q+1]-Dm2[q+1])+Math.abs(Dm[q+2]-Dm2[q+2])+Math.abs(D0[q]-D02[q])+Math.abs(D0[q+1]-D02[q+1])+Math.abs(D0[q+2]-D02[q+2]);IN[p]=st<9&&Math.abs(Dm[q]-D0[q])+Math.abs(Dm[q+1]-D0[q+1])+Math.abs(Dm[q+2]-D0[q+2])>=30?1:0;}
     const ER=new Uint8Array(w*h);for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const p=y*w+x;ER[p]=IN[p]&IN[p-1]&IN[p+1]&IN[p-w]&IN[p+w];}
     let mask=0,hit=0,mx=0;const hx=[],HM=[];for(let p=0;p<w*h;p++){if(!ER[p])continue;mask++;const d=LBm[p]-LA[p];if(d>18){hit++;if(window.__OVDBG)HM.push(p);if(hx.length<5)hx.push([p%w,h-1-(p/w|0),d]);}mx=Math.max(mx,d);}
     let shPx=0;for(let p=0;p<w*h;p++)if(LBm[p]-LA[p]>18)shPx++;
