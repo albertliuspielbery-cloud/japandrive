@@ -85,8 +85,39 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 - v4（流星甲「刃」`ryusei_a4`／乙「彗」`ryusei_b4`，以 v2 為底的設計優化版）：大輪圈薄胎（`lowProGeo`，輪圈半徑 0.262／外徑 0.338，前後各自的胎寬與輪距 `tw`/`twR`/`trkR`，只改畫面）、輪拱貼緊、翼子板稜線＋引擎蓋凹谷與後輪肌肉（`buildCarGen` 包一層後做平滑位移 `sculpt`，法線用雅可比矩陣修正，不增加三角形）、兩種輪圈 `ryoko`「稜光」／`shingetsu`「新月」。草圖：`VSET=v4 SKETCH=1 node tools/cars13/render.js studio`（→ `raw4/`，v2 對照圖讀 `raw2/`）→ `python3 tools/cars13/compose_v4.py` → `/home/claude/out13/cars/v4/草圖/`。草圖第二版（分開的大圖，每張 ≤1080×1920）：`VSET=v4 SKETCH=2 node tools/cars13/render.js studio`（2 倍解析度，→ `raw4h/`，含正交側面每公尺 480 px、輪圈白天／夜裡特寫、`ryusei_a4f` 平引擎蓋比較版）→ `python3 tools/cars13/compose_v4b.py` → `/home/claude/out13/cars/v4/草圖2/`。
 
 - 放進遊戲（[1.3-CARS]，流星＝v4 甲「刃」`ryusei`、北辰＝v2 乙「殼」`hokushin`，完整版車款）：原始碼 `tools/cars13/game13.js`（models.js 是設計稿），`python3 tools/cars13/inject.py` 放到 index.html 檔尾 [1.3-FUJI] end 之後（已有就整段換掉）。選車小圖在 `thumbs.js`（`tools/carimg/render.js` 會一起畫新車，再用同樣的縮圖方式寫成 `Object.assign(GCAR_IMG,…)`；`pack.py` 只改原本 12 台那一行）。
-- `tools/suites/tcars13.js`：選車（卡片、小圖、8 色色票、就開這台、換回一般車時車色修正、英文）、完整版上鎖（`__IAP_FORCE`：卡片鎖頭、點了開解鎖頁、對照表多一列、買了解鎖）、各畫質開得動（2WD／4WD／新手、雪地全油門流星比一般車容易甩尾）、三角形、車內、發光件跟車燈（雨天夜間 g19 燈號）、碰撞損壞（凹痕、燈破、刮痕、重來還原）、聲音（OfflineAudioContext：沒有引擎聲、低速只剩胎噪、流星加速聲浪）。`PART=ui,lock,drive,snd`、`HQS=off,on,ultra`。
+- `tools/suites/tcars13.js`：選車（卡片、小圖、8 色色票、就開這台、換回一般車時車色修正、英文）、完整版上鎖（`__IAP_FORCE`：卡片鎖頭、點了開解鎖頁、對照表多一列、買了解鎖）、各畫質開得動（2WD／4WD／新手、雪地全油門流星比一般車容易甩尾）、三角形、車內、發光件跟車燈（雨天夜間 g19 燈號）、碰撞損壞（凹痕、燈破、刮痕、重來還原）、聲音（OfflineAudioContext：沒有引擎聲、低速流星馬達不比胎噪大／北辰小 6 dB 以上、流星加速聲浪跟胎噪差不多大；1.3 路噪 −6 dB 後 [1.4] 更新門檻，原因寫在測試註解）。`PART=ui,lock,drive,snd`、`HQS=off,on,ultra`。
 - `tools/hq2/perf_all.js` 加 `CAR=ryusei` 換玩家車量。
+
+## 1.4：熊、每台車的車內、路人（`[1.4-BEAR]`、`[1.4-CABIN]`、`[1.4-PED]`）
+
+- 熊（`[1.4-BEAR]`）：出現路線在 `B14_LV`（美瑛＝ヒグマ；白川鄉、輕井澤、碓氷、河口湖＝ツキノワグマ；冬季路線機率 10～12%、河口湖 40%），無限模式在 `ENDLESS.regen` 決定（雪路 20%、其他季節北海道／中部 50%）。測試掛勾 `window.__dojo.b14`：`force({on,sp,side,pause,v,s})` 強制出熊、`st()` 目前狀態、`makeBear(sp)`。路上的動物（熊、路線／無限雪路的鹿 `L._st.deer`、g23 事件動物）在路面上時，兩個方向的車流都會在牠前面停住（`aiSpeedCap` 慢慢減速＋`trafficTick` 之後的保險：車頭不越過動物前 1.5 m，後面的車依序排隊），走了再開。
+  - `suites/tbear14.js`：路線設定（不在高速公路／市區、冬季機率低）、各路線出熊＋標誌＋看板、沒有幽靈（看得到才撞得到、碰撞框跟著模型）、教練會停下等熊走過、直開會撞到 → 「撞到熊了」、無限模式路線帶熊、熊比鹿少、題庫、英文、車流在鹿前停住不穿過（deer：美瑛與無限雪路，同向／對向各一台剛好會碰上的車；`BASE=1 APP_HTML=<改前打包>` 只跑這項看改前）（`HQS=off,ultra`、`ONLY=cfg,route,coach,hit,endless,en,deer`）。
+  - `bear14/shots.js [studio|road|game]`（棚拍、路上情境、實際遊戲畫面）→ `tools/work/bear14/`；`bear14/compose.py` → `/home/claude/out14/models/熊*.png`。
+- 車內（`[1.4-CABIN]`）：規格表 `CK14_SPEC`（12 台一般車；流星／北辰保留 [1.3-CARS] 的車內，只換 A 柱）。`cabin14/shots.js <tag> <off|on|ultra> [車…|all]`（`VIEWS=main,over`）→ `tools/work/cabin14/`；`cabin14/compose.py`（設計圖拼版）、`cabin14/compose_pillar.py`（A 柱改前／改後）。測試掛勾 `window.__dojo.ck14`。
+- 路人（`[1.4-PED]`）：`ped14/shots.js <tag> <off|on|ultra> [crowd,near,dusk,night]`（`APP_HTML` 指改前的打包＝改前）；`ped14/compose.py`（路人改前／改後）。共用拼版在 `bear14/board.py`。
+
+## 人形共用系統（京都等新路線的人潮請用這套）
+
+遊戲裡所有人形都由 `[VIS] v23` 的 instanced 角色系統畫（`v23Chars`），`[1.4-PED]` 接在它後面加影子、造型與投影。新的人潮**不要自己建模型**，用下面兩種介面之一：
+
+1. 代理物件（每個人一個空的 Group，自己移動）：
+   ```js
+   const o=window.__v23vis.makePed('adult');   // adult／down（羽絨）／coat（大衣）／kid／umbrella（撐傘）／elder；別名 child→kid、dark→深色衣
+   scene.add(o);                                // 或加到 world（換關會跟著清掉）
+   o.position.set(x,y,z);                       // y＝腳底的地面高度：人行道要給人行道的高度，不給就會用路面高度（會陷進人行道約 20 cm）
+   o.rotation.y=heading;                        // 0＝面向 +z
+   window.__v23vis.animate(o,'walk');           // walk／run／stand／stare（看車）
+   o.visible=false;                             // 藏起來（影子也一起不見）；不要了就從場景移除
+   ```
+2. 資料陣列（每幀讀，可以是陣列或回傳陣列的函式）：
+   `window.__v23ped=[{id,type,x,z,y,heading,anim:'walk',speed:1.3,coat:0xRRGGBB?,pants:0xRRGGBB?}]`——`id` 要固定，走路相位、顏色、造型才不會每幀換。
+
+自動套用（不用另外呼叫）：
+- 所有畫質：每個畫出來的人腳下一塊接地柔影（全部 1 個 InstancedMesh＝1 個 draw call，最多 400 人），跟著人走，人沒畫（藏起來、太遠、超過上限）就沒有影子。
+- 高畫質以上：近景人形的造型變化（髮色 6 種、短髮／長髮／包頭／鴨舌帽／毛帽、後背包／斜背包／手提袋、邊走邊看手機、身高差異），由每個人自己的縮放值算雜湊決定，同一個人不會閃。
+- 太陽陰影開著時（白天／清晨／傍晚，條件同改前 `VIS2.shAct`）：跟改前一樣，55 m 內的近景人形全部真的投影；其中離玩家車最近的人（標準 8、高畫質 10、極高 12 人，`P14.CASTQ`）影子跟畫面同一套走路姿勢與造型，其他人是站姿影子。55 m 外和沒開陰影時只有柔影。陰影 pass 的 draw call 跟改前一樣（每種人 1 個）。
+- 上限：每種型別近景／遠景各 48 人（`v23Type` 的 InstancedMesh 大小），距離 180 m（低畫質 120 m）以外不畫。人潮很密時要分散型別（adult／coat／down／kid…），不然同一型別超過 48 人的部分不會畫。
+- 測試掛勾：`window.__dojo.p14.stats()` → `{blobs（柔影數）, cast（走路姿勢影子人數）, r（走路姿勢影子半徑 m）, ims, casters, shN（進陰影 pass 的人數）}`。
 
 ## 選車小圖（`tools/carimg/`）
 

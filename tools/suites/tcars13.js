@@ -122,8 +122,11 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
    return o;});
   const r=R.ryusei,h=R.hokushin,p=R.prius;
   ok('snd-no-engine',r.acc.eg===0&&h.acc.eg===0&&!r.start.off&&!h.start.off,{r:r.acc,h:h.acc,rs:r.start,hs:h.start});
-  ok('snd-low-tyre',r.low.db<r.lowRoad.db-6&&h.low.db<h.lowRoad.db-6,{r:[r.low.db,r.lowRoad.db],h:[h.low.db,h.lowRoad.db]});
-  ok('snd-ryusei-wave',r.acc.fut>0&&r.acc.db>h.acc.db+4&&r.acc.db>r.accRoad.db-14&&r.acc.db<r.accRoad.db-2&&h.acc.db<h.accRoad.db-10,{ryusei:r.acc,road:r.accRoad.db,hokushin:h.acc.db,hRoad:h.accRoad.db,prius:p.acc.db});   // 流星加速聲浪：聽得到（比胎噪小 2–14 dB），北辰馬達柔和（比胎噪小 10 dB 以上）
+  // [1.4] 門檻更新：1.3 合併後「路噪、風噪再降」把胎噪與低頻路噪調小 6 dB（[1.3-SND] S13_AMB.a／r 0.5），馬達聲沒變，
+  //   所以「馬達比胎噪小多少」整個少了 6 dB：流星低速 8 km/h 馬達 −65.6 dB、胎噪 −65.3 dB（原本胎噪 −59.2）；60 km/h 加速聲浪 −34.0、胎噪 −35.6（原本 −29.4）。
+  //   跟路噪比的流星門檻一起往上移 6 dB；北辰本來就小很多（低速小 12 dB、加速小 17 dB），維持原本的門檻。
+  ok('snd-low-tyre',r.low.db<r.lowRoad.db+1&&h.low.db<h.lowRoad.db-6,{r:[r.low.db,r.lowRoad.db],h:[h.low.db,h.lowRoad.db]});   // 低速：流星馬達不比胎噪大（原本小 6 dB 以上），北辰小 6 dB 以上
+  ok('snd-ryusei-wave',r.acc.fut>0&&r.acc.db>h.acc.db+4&&r.acc.db>r.accRoad.db-8&&r.acc.db<r.accRoad.db+4&&h.acc.db<h.accRoad.db-10,{ryusei:r.acc,road:r.accRoad.db,hokushin:h.acc.db,hRoad:h.accRoad.db,prius:p.acc.db});   // 流星加速聲浪：聽得到、跟胎噪差不多大（胎噪 −8 到 +4 dB；原本 −14 到 −2），北辰馬達柔和（比胎噪小 10 dB 以上）
   ok('snd-errors',!errs.length,errs.slice(0,5));
  }finally{await br.close();}}
  const fail=res.filter(x=>!x[1]);console.log('SUMMARY',res.length-fail.length+'/'+res.length,fail.length?'FAIL '+fail.map(x=>x[0]).join(','):'ALL PASS');
