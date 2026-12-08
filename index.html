@@ -23852,9 +23852,23 @@ function b14Tick(lv,st,c,dt){if(guide.quiet||!st)return;if(!st.b14||st.b14.key!=
 {const _fc=gameFollowCoach;gameFollowCoach=function(f){_fc(f);try{const c=sim,b=L&&L._st&&L._st.b14;if(!b||!b.on||b.hit)return;const ds=b.s-c.s;if(ds<-2||ds>100)return;
  const onRoad=Math.abs(b.d)<4.2||(Math.sign(b.d)===-Math.sign(b.dir)&&Math.abs(b.d)<6);if(!onRoad)return;const v=Math.max(0,(ds-16)/3);
  if(c.speed>v+.3){f.thr=0;f.brk=Math.max(f.brk,clamp((c.speed-v)*.3+.08,.08,.8));guide.say='熊：停在遠處，等牠走過';}else if(c.speed>v-.5)f.thr=Math.min(f.thr,.04);}catch(e){}};}
-// 路上的車流也會停下來等熊走過（不會穿過熊）：熊在路上時，往熊開過去的車在熊前約 9 m 停住
-{const _ac=aiSpeedCap;aiSpeedCap=function(s,dir,v){const r=_ac.apply(this,arguments);try{const b=L&&L._st&&L._st.b14;if(!b||!b.on||b.hit||Math.abs(b.d)>4.6)return r;
- const ds=dir>0?b.s-s:s-b.s;if(ds>-2&&ds<55)return Math.min(r,Math.max(0,(ds-9)/2.5));}catch(e){}return r;};}
+// 路上的車流也會停下來等動物走過（不會穿過去）：熊、鹿（路線／無限雪路的 st.deer）、[1.2] g23 事件動物（鹿、山豬、カモシカ、猴子…）
+//   動物在路面上（|d|＜4.2，熊 4.6）時，兩個方向往牠開過去的車：遠處照 aiSpeedCap 慢慢減速，在動物前約 9 m 停住；
+//   突然出現在近處時再加一道保險（trafficTick 之後）：最多 3 m/s² 減速，車頭絕不越過動物前 1.5 m（不往後拉、只停住）。已經開到動物旁邊的車不攔。
+B14.ani=[];
+function b14RoadAni(){const out=B14.ani;out.length=0;try{const st=L&&L._st;if(!st)return out;
+ const b=st.b14;if(b&&b.on&&!b.hit&&Math.abs(b.d)<4.6)out.push({s:b.s,h:1.1});
+ const dr=st.deer;if(dr&&!dr.hit&&typeof DEER!=='undefined'&&DEER&&DEER.visible&&Math.abs(dr.d)<4.2)out.push({s:dr.s,h:.8});
+ if(typeof G23!=='undefined'&&G23.ev)for(const e of G23.ev)if(e.k==='animal'&&e.id!=null&&!e.hit&&e.ph!=='gone'&&e.ph!=='wait'&&Math.abs(e.d)<4.2)out.push({s:e.as,h:.8});}catch(e){}return out;}
+{const _ac=aiSpeedCap;aiSpeedCap=function(s,dir,v){const r=_ac.apply(this,arguments);try{let m=r;for(const a of B14.ani){const ds=dir>0?a.s-s:s-a.s;if(ds>2.5&&ds<55)m=Math.min(m,Math.max(0,(ds-9)/2.5));}return m;}catch(e){}return r;};}
+{const _tt=trafficTick;trafficTick=function(dt){const A=b14RoadAni();if(!TR.on||!A.length)return _tt.apply(this,arguments);const pre=new Map();for(const t of TR.cars)pre.set(t,t.s);const r=_tt.apply(this,arguments);
+ try{for(const a of A)for(const dir of[1,-1]){const q=[];
+   for(const t of TR.cars){const p0=pre.get(t);if(!t.active||p0==null||(t.dir>0?1:-1)!==dir||Math.abs(t.s-a.s)>150)continue;if(dir*(p0-(a.s-dir*(a.h+(t.half||2.2))))>.3)continue;q.push(t);}   // 上一幀車頭已經到動物旁邊（或過了）：不攔
+   q.sort((x,y)=>dir*(y.s-x.s));let line=a.s-dir*(a.h+1.5);   // 離動物最近的先排；line＝車頭不能越過的位置，後面的車排在前一台車後 1.5 m
+   for(const t of q){const hf=t.half||2.2,p0=pre.get(t),stop=line-dir*hf,dist=dir*(stop-t.s);
+    if(dist<60){const vm=Math.sqrt(2*3*Math.max(0,dist));if(t.v>vm){t.v=vm;t.brake=true;}}
+    if(dist<0){t.s=dir>0?Math.min(t.s,Math.max(stop,p0)):Math.max(t.s,Math.min(stop,p0));t.v=0;t.brake=true;}
+    line=t.s-dir*(hf+1.5);}}}catch(e){if(B14.err++<3)__elog(e,'b14 traffic');}return r;};}
 // 結果頁：遇到熊時有沒有減速（只在順利完成時加一行）
 {const _fi=finish;finish=function(res){try{const b=L&&L._st&&L._st.b14;if(res&&res.grade!=='X'&&b&&b.seen&&!b.hit&&Array.isArray(res.lines)){const v=b.minV<1e8?b.minV*KMH:0;
  res.lines.unshift(v<=20?B14_SAY.good:B14_SAY.bad.replace('{0}',Math.round(v)));}}catch(e){}return _fi.apply(this,arguments);};}
@@ -24206,17 +24220,18 @@ function ck14FckPil(){const t=car&&car.userData.type,F=CK14_FCKPIL[t];if(!F||!hq
 {const _u=hqCockpitUpdate;hqCockpitUpdate=function(dt){_u(dt);try{if(VCK.grp.visible)ck14FckPil();}catch(e){if(CK14.err++<3)console.warn('[1.4-CABIN] fck pillar',e);}};}
 if(window.__dojo)window.__dojo.ck14={CK14,CK14_SPEC,cur:()=>HQC.ck&&HQC.ck.k14type||null,build:t=>ck14Build(t)};
 /* ===== [1.4-CABIN] end ===== */
-/* ===== [1.4-PED] 路人（全遊戲的人形）：接地柔影、高畫質造型變化、極高畫質最近的人真的投影 =====
+/* ===== [1.4-PED] 路人（全遊戲的人形）：接地柔影、高畫質造型變化、離車最近的人真的投影 =====
    全遊戲的人形都經過 [VIS] v23 的 instanced 角色系統（v23Chars）：g23 事件行人（__v23vis.makePed 代理）、資料型 window.__v23ped、
    v19／VIS3 關卡行人、g19 市區行人（原物件縮成 0，只讀位置）、v22 路邊人群（V23C.stat）。這一段都接在那裡，不另外建人：
    1. 所有畫質：每個畫出來的人腳下一塊柔和的接地陰影（1 個 InstancedMesh＝1 個 draw call），每幀照人的位置／大小放，人沒畫就沒有影子。
-      原本 55 m 內的人會進太陽陰影（每種人 1 個陰影 draw call、又是靜止姿勢），改成：標準／高畫質只用柔影。
    2. 高畫質以上：近景模型（n4HumanGeo）加造型變化——髮色（6 種）、髮型（短髮／長髮／包頭／鴨舌帽／毛帽）、包包（後背包／斜背包／手提袋／沒有）、
       身高再多一點差異、姿勢（邊走邊看手機：前臂抬起、低頭），配色另有包包與帽子色。變化由每個人自己的縮放值算雜湊（不加 CPU 工作、不閃爍）。
-   3. 極高畫質（太陽陰影開著時）：離車子最近的 12 個人真的投影（陰影 pass 用跟畫面同一套變形／變化，只留這 12 人），其他人維持柔影；這 12 人的柔影淡一點。
+   3. 太陽陰影開著時（白天／清晨／傍晚、QL 0–1，跟改前同一個條件 VIS2.shAct）：離車子最近的人真的投影——標準 8 人、高畫質 10 人、極高 12 人
+      （P14.CASTQ），其他人維持柔影；投影的人柔影淡一點。改前是 55 m 內的近景人形全部進陰影 pass、而且是靜止姿勢；
+      改後陰影 pass 的 draw call 數一樣（每種人 1 個），影子改成跟畫面同一套走路姿勢與造型，只留最近的幾人。
    ── 給其他區塊（例如京都路線的人潮）的用法：見 tools/README.md「人形共用系統」：window.__v23vis.makePed(type) 代理或每幀的 window.__v23ped 陣列；
       影子、造型、投影自動套用；window.__dojo.p14 給測試看數字。 */
-const P14={blob:null,ims:[],imsN:-1,uCar:{value:new THREE.Vector2()},uR:{value:0},uK:{value:1},n:0,cast:0,dist:new Float32Array(512),err:0,MAXB:400,CASTN:12};
+const P14={blob:null,ims:[],imsN:-1,uCar:{value:new THREE.Vector2()},uR:{value:0},uK:{value:1},n:0,cast:0,dist:new Float32Array(512),err:0,MAXB:400,CASTQ:[8,10,12]};
 // 調色盤（線性色，寫進 shader）
 const P14_HAIR=['#1b1816','#33261d','#4a3828','#6e5038','#3a3836','#241f1c'],P14_BAG=['#2a3550','#1d1e21','#8a7a5a','#5a3e2a','#8a2a26','#5a5f66','#b8a888'],P14_HAT=['#2a3550','#1d1e21','#6a6e74','#c9bfa8','#a83a30','#3d5a44'];
 function p14Pal(name,list){const v=list.map(h=>{const c=CM.lin(h);return'vec3('+c.r.toFixed(4)+','+c.g.toFixed(4)+','+c.b.toFixed(4)+')';});
@@ -24284,7 +24299,7 @@ function p14BlobMat(){const m=new THREE.MeshBasicMaterial({color:0x000000,transp
  m.customProgramCacheKey=()=>'p14blob';return m;}
 function p14Blob(){if(P14.blob)return P14.blob;const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const im=new THREE.InstancedMesh(g,p14BlobMat(),P14.MAXB);
  im.count=0;im.frustumCulled=false;im.renderOrder=1;im.visible=false;im.userData.p14=1;scene.add(im);return P14.blob=im;}
-// 陰影 pass 用的深度材質：同一串角色變形與造型（所以影子的姿勢、包包、帽子跟畫面一樣），只留離車最近的 CASTN 人
+// 陰影 pass 用的深度材質：同一串角色變形與造型（所以影子的姿勢、包包、帽子跟畫面一樣），只留離車最近的 CASTQ[畫質] 人
 function p14DepthMat(){if(P14.dmat)return P14.dmat;const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),cm=v23CharMat();
  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 color;vec4 vColor;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <color_vertex>\n\tvec3 transformedNormal=vec3(0.,0.,1.);\n\t#include <begin_vertex>');   // 深度 shader 沒有法線／顏色：補上角色 shader 會用到的變數
   cm.onBeforeCompile.call(cm,sh);sh.uniforms.uCar=P14.uCar;sh.uniforms.uR=P14.uR;
@@ -24293,17 +24308,18 @@ function p14DepthMat(){if(P14.dmat)return P14.dmat;const m=new THREE.MeshDepthMa
 function p14HumIMs(){const keys=Object.keys(V23C.types);if(keys.length===P14.imsN)return P14.ims;const S=new Set(),N=new Set();
  for(const k of keys){const b=k.split('@')[0];if(!V23_HUMS.has(b))continue;const T=V23C.types[k];S.add(T.near);S.add(T.far);N.add(T.near);}P14.ims=[...S];P14.near=N;P14.imsN=keys.length;return P14.ims;}
 const _p14M=new THREE.Matrix4(),_p14P=new THREE.Vector3(),_p14Q=new THREE.Quaternion(),_p14S=new THREE.Vector3(),_p14Y=new THREE.Vector3(0,1,0);
+function p14CastN(){const q=hqLevel();return P14.CASTQ[q>=2?2:q>=1?1:0];}
 function p14Frame(){const B=p14Blob(),ims=p14HumIMs(),cx=car?car.position.x:camera.position.x,cz=car?car.position.z:camera.position.z;let n=0,nd=0;const D=P14.dist;
  for(const im of ims){if(!im.visible||!im.count)continue;const e=im.instanceMatrix.array;
   for(let i=0;i<im.count&&n<P14.MAXB;i++){const o=i*16,x=e[o+12],y=e[o+13],z=e[o+14],sx=Math.hypot(e[o],e[o+1],e[o+2])||1,h=Math.atan2(e[o+8],e[o+10]);
    _p14P.set(x,y+.03,z);_p14Q.setFromAxisAngle(_p14Y,h);_p14S.set(.78*sx,1,.92*sx);_p14M.compose(_p14P,_p14Q,_p14S);B.setMatrixAt(n++,_p14M);if(nd<D.length)D[nd++]=Math.hypot(x-cx,z-cz);}}
  B.count=n;B.visible=n>0;if(n)B.instanceMatrix.needsUpdate=true;P14.n=n;P14.uCar.value.set(cx,cz);
  const night=typeof TOD!=='undefined'&&TOD.key==='night';B.material.opacity=night?.45:.72;
- // 極高＋太陽陰影：最近 12 人真的投影，其他人柔影；其餘畫質：人都不進陰影 pass
- const cast=hqLevel()>=2&&!!(typeof VIS2!=="undefined"&&VIS2.shAct)&&sun.castShadow;let R=0;
- if(cast&&nd){const a=Array.prototype.slice.call(D,0,nd).sort((p,q)=>p-q);R=Math.min(55,(a[Math.min(nd,P14.CASTN)-1]||0)+.05);}
- P14.uR.value=R;P14.uK.value=.38;P14.cast=cast?Math.min(nd,P14.CASTN):0;const dm=cast?p14DepthMat():null;
- for(const im of ims){const on=cast&&im.visible&&im.count>0&&P14.near.has(im);im.castShadow=on;   // 只有近景進陰影 pass（最近 12 人一定在 55 m 內）
+ // 太陽陰影開著（條件同改前）：最近的 N 人真的投影（標準 8／高畫質 10／極高 12），其他人柔影；夜裡、QL≥2、省電：人都不進陰影 pass
+ const cast=!!(typeof VIS2!=="undefined"&&VIS2.shAct)&&sun.castShadow,CN=p14CastN();let R=0;
+ if(cast&&nd){const a=Array.prototype.slice.call(D,0,nd).sort((p,q)=>p-q);R=Math.min(55,(a[Math.min(nd,CN)-1]||0)+.05);}
+ P14.uR.value=R;P14.uK.value=.38;P14.cast=cast?Math.min(nd,CN):0;const dm=cast?p14DepthMat():null;
+ for(const im of ims){const on=cast&&im.visible&&im.count>0&&P14.near.has(im);im.castShadow=on;   // 只有近景進陰影 pass（跟改前一樣；最近 N 人在 55 m 內）
  if(on&&im.customDepthMaterial!==(dm||undefined))im.customDepthMaterial=dm||undefined;}}
 {const _vc=v23Chars;v23Chars=function(){const r=_vc.apply(this,arguments);try{p14Frame();}catch(e){if(P14.err++<3)__elog(e,'p14 frame');}return r;};}
 // 換關：影子收起來（下一幀照新的人重放）

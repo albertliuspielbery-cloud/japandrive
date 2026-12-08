@@ -1,11 +1,27 @@
-// [1.4-BEAR] 熊：出現路線、警告牌、橫越、碰撞（看得到才撞得到）、教練會減速、撞到算失敗／事故、題庫、英文
-// 用法（先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tbear14.js；HQS=off,on,ultra；ONLY=route,coach,hit,endless,cfg,en
+// [1.4-BEAR] 熊：出現路線、警告牌、橫越、碰撞（看得到才撞得到）、教練會減速、撞到算失敗／事故、題庫、英文；車流在熊／鹿前停住（deer）
+// 用法（先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tbear14.js；HQS=off,on,ultra；ONLY=route,coach,hit,endless,cfg,en,deer
 const {open}=require('../hq/lib');
-const HQS=(process.env.HQS||'off,ultra').split(','),ONLY=(process.env.ONLY||'cfg,route,coach,hit,endless,en').split(',');
+const HQS=(process.env.HQS||'off,ultra').split(','),ONLY=(process.env.ONLY||'cfg,route,coach,hit,endless,en,deer').split(',');
 let pass=0,fail=0;const ok=(c,n,x)=>{if(c)pass++;else fail++;console.log((c?'PASS ':'FAIL ')+n+(x!=null?' '+(typeof x==='string'?x:JSON.stringify(x)):''));};
 const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'winter',tires:'stud',quality:'high',hq,car:'yaris'});
-async function page(hq){const r=await open(640,360,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(hq))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
+async function page(hq){if(process.env.BASE)return pageBase(hq);const r=await open(640,360,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(hq))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
  await r.pg.waitForTimeout(1500);await r.pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.b14,null,{timeout:120000});return r;}
+// BASE=1（APP_HTML 指到改前的打包）：只跑 deer，看改前是不是真的會穿過去
+async function pageBase(hq){const r=await open(640,360,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(hq))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
+ await r.pg.waitForTimeout(1500);await r.pg.waitForFunction(()=>window.__dojo&&window.__ev,null,{timeout:120000});return r;}
+// 頁面內（鹿）：開路線／無限雪路，開到鹿出現，玩家煞停；把車流清掉，放兩台時速 40 的車：同向車在鹿前 25 m、對向車在鹿後 57 m
+//   （沒處理的話，剛好在鹿走到牠們車道時經過）。每幀檢查車身和鹿有沒有重疊（路面座標：前後 < 半車長＋0.5 m、左右 < 1.3 m）、車有沒有停在鹿前、鹿走了以後有沒有繼續開
+const DEER=`async(k)=>{const D=window.__dojo,E=window.__ev;D.manual=true;E('settings').season='winter';if(D.b14)D.b14.force(null);const i=D.LEVELS.findIndex(l=>l.key===k),lv=D.LEVELS[i];D.startLevel(i);
+ for(let n=0;n<6;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});const ds=k==='endless'?lv.route.deerS[0]:lv.deer.s;D.teleport(ds-72,4);
+ let n=0;for(;n<400&&!E('L._st.deer');n++)D.runFrame(1/60,{thr:.25,brk:0,steer:-E('sim').d*.03,analog:true,steerAnalog:true});const dr=E('L._st.deer');if(!dr)return{noDeer:true,s:E('sim.s'),ds};
+ const TR=E('TR');if(!TR.on)return{noTraffic:true};const LANE=E('LANE');for(const t of TR.cars){t.active=false;t.obj.visible=false;t.wait=999;}
+ const put=(dir,s)=>{const t=TR.cars.find(o=>(o.dir>0)===(dir>0)&&!o.used14);t.used14=1;Object.assign(t,{active:true,s,d:dir>0?LANE:-LANE,v:40/3.6,vBase:40/3.6,nextSlow:1e9,slowUntil:0,brake:false});t.obj.visible=true;return t;};
+ const cars=[put(1,dr.s-25),put(-1,dr.s+57)];const rec={ghost:0,minGap:[1e9,1e9],stopOnRoad:[0,0],vEnd:[0,0],frames:0,state:null};
+ for(n=0;n<900;n++){D.runFrame(1/60,{thr:0,brk:1,steer:0});const d=E('L._st.deer');rec.frames=n;if(E('state')!=='run'){rec.state=E('state');break;}
+  if(d&&!d.hit){for(const t of TR.cars){if(!t.active)continue;if(Math.abs(t.s-d.s)<(t.half||2.2)+.5&&Math.abs(t.d-d.d)<1.3)rec.ghost++;}
+   cars.forEach((t,j)=>{if(!t.active)return;const g=(t.dir>0?d.s-t.s:t.s-d.s)-(t.half||2.2);if(g>-1)rec.minGap[j]=Math.min(rec.minGap[j],+g.toFixed(2));if(Math.abs(d.d)<4.2&&t.v<.2&&g>0)rec.stopOnRoad[j]=1;});}
+  if(!d&&n>60)break;}
+ for(n=0;n<240;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});cars.forEach((t,j)=>rec.vEnd[j]=+(t.v*3.6).toFixed(1));for(const t of TR.cars)delete t.used14;return rec;}`;
 // 頁面內：開一關、強制出熊、把車放到熊前 dist 公尺、用 policy 開（'coach'＝教練、數字＝固定時速 km/h 直開），回傳過程
 const RUN=`async([k,o])=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.findIndex(l=>l.key===k);D.b14.force(Object.assign({on:true},o.force||{}));D.manual=true;
  if(o.summer!=null)E('settings').season=o.summer?'other':'winter';D.startLevel(i);for(let n=0;n<6;n++)D.runFrame(1/60,D.coachPolicy());
@@ -21,6 +37,7 @@ const RUN=`async([k,o])=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.f
  const b=D.b14.st();rec.done=!!(b&&b.done);rec.hit=!!(b&&b.hit);rec.endS=+E('sim.s').toFixed(1);rec.kmhEnd=+(E('sim').u*KMH).toFixed(1);rec.err=E('B14.err');rec.wreck=E('L._st.wreck')||0;
  rec.board=0;E('world').traverse(q=>{if(q.userData&&q.userData.b14board)rec.board++;});rec.sign=(E('L.signs')||[]).filter(q=>q.sym==='bear14').length;D.b14.force(null);return rec;}`;
 (async()=>{for(const hq of HQS){const {br,pg,errs}=await page(hq);try{
+ if(process.env.BASE){for(const k of['biei','endless'])console.log('BASE',k,JSON.stringify(await pg.evaluate(eval(DEER),k)));continue;}
  if(ONLY.includes('cfg')&&hq===HQS[0]){const r=await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev,LV=D.b14.B14_LV;const out={};
    for(const k in LV){const lv=D.LEVELS.find(l=>l.key===k);out[k]=lv?{hw:(lv.hw||[]).some(h=>LV[k].a<h[1]&&LV[k].b>h[0]),urban:(lv.urban||[]).some(u=>LV[k].a<u[1]&&LV[k].b>u[0]),len:lv.finishS||0,p:LV[k].p,win:LV[k].win}:null;}
    out.none=['okinawa','kyushu','sapporo','city','hwy','abs','free','pad','rules'].filter(k=>LV[k]);out.quiz=E('JUDGE_Q3').some(q=>/熊/.test(q.q));return out;});
@@ -42,6 +59,8 @@ const RUN=`async([k,o])=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.f
    ok(r&&r.signs===1&&(sum?['higuma','tsuki'].includes(r.b.sp):r.b.sp==='higuma')&&!!r.b.win===!sum,'['+hq+'] 無限'+(sum?'自駕路（'+(r&&r.reg)+'）':'雪路')+'：路線帶熊＋標誌、種類對',r&&{sp:r.b.sp,s:r.b.s,win:r.b.win,sd:r.sd});}
   const cnt=await pg.evaluate(()=>{const lv=window.__dojo.LEVELS.find(l=>l.key==='endless');window.__ev('settings').season='winter';let n=0,deer=0;for(let sd=1;sd<=200;sd++){const r=lv.regen(sd);if(lv._b14)n++;deer+=(r.deerS||[]).length;}return{bear:n,deer};});
   ok(cnt.bear<cnt.deer/4,'['+hq+'] 無限雪路 200 條路線：熊遠比鹿少',cnt);}
+ if(ONLY.includes('deer')&&hq===HQS[0])for(const k of['biei','endless']){const r=await pg.evaluate(eval(DEER),k);
+  ok(r.ghost===0&&r.stopOnRoad[0]&&r.stopOnRoad[1]&&r.vEnd[0]>5&&r.vEnd[1]>5,`[${hq}] ${k} 鹿：同向／對向車在鹿前停住、不穿過鹿，鹿走了再開`,r);}
  if(ONLY.includes('en')&&hq===HQS[0]){const r=await pg.evaluate(()=>{const E=window.__ev,I=E('I18N_EN'),q=E('JUDGE_Q3').find(q=>/熊/.test(q.q)),S=E('B14_SAY');
    const keys=[S.sign,S.spawn,S.spawnW,S.near,S.fail,S.endless,S.rep,S.good,S.bad,...S.lines,q.q,q.e,...q.o];return keys.filter(k=>!I[k]);});
   ok(r.length===0,'英文：熊的教練提示、失敗講評、題庫都有翻譯',r);}
