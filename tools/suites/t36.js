@@ -110,7 +110,8 @@ const RU=await ev(async()=>{const D=window.__dojo,X=D.g24,o={};const wait=t=>new
 
 // ---- 8d 引擎聲：12 台車 12 種指紋（同家族也不同），FX17.stats() 看得到 ----
 if(want('snd')){const SN=await ev(async()=>{const D=window.__dojo,X=D.g24,o={fp:{},f50:{}};const wait=t=>new Promise(r=>setTimeout(r,t));const i=D.LEVELS.findIndex(l=>l.key==='free');D.openBrief(i);D.startLevel(i);D.initAudio();if(!D.audio.on)D.initAudio();await wait(300);
- for(const k of Object.keys(X.G24_CARX)){X.setCar(k);for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});X.placeSim(300,1.5,50/3.6);D.sim.gear='D';
+ // [1.4-OPT] 1.3 加了兩台電動概念車（流星 ryusei、北辰 hokushin），G24_CARX 變 14 台，這項一直不過；它們沒有引擎（理由同下方 spec ④），引擎聲指紋只比 12 台燃油／油電車。
+ for(const k of Object.keys(X.G24_CARX).filter(k=>k!=='ryusei'&&k!=='hokushin')){X.setCar(k);for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});X.placeSim(300,1.5,50/3.6);D.sim.gear='D';
   for(let n=0;n<60;n++){D.runFrame(1/60,{thr:0.3,brk:0,steer:0});if(n%6===0)D.updateAudioNow();}D.updateAudioNow();const st=window.FX17.stats();o.fp[k]=st.engine&&st.engine.fp;o.f50[k]=st.engine&&st.engine.f0;}
  X.setCar('yaris');D.openMenu();return o;});
  const fps=Object.values(SN.fp);ok('snd-12fingerprints',fps.length===12&&fps.every(Boolean)&&new Set(fps).size===12&&SN.fp.noah!==SN.fp.serena,SN.fp);
@@ -160,15 +161,22 @@ if(want('tail')){const T=await ev(()=>{const D=window.__dojo,X=D.g24,o={};for(co
  ok('endless-tailTraffic',['summer','winter'].every(k=>T[k].seen!=null&&T[k].behind>60&&T[k].stopG!=null&&T[k].stopG>=1.0&&T[k].rear===0&&T[k].acc===0),T);}
 if(want('snowbtn')){const S=await ev(()=>{const D=window.__dojo,X=D.g24,o={};for(const k of['okinawa','city','rain','mtnsnow','start']){const j=D.LEVELS.findIndex(l=>l.key===k);D.openBrief(j);D.startLevel(j);D.runFrame(1/60,{thr:0,brk:1,steer:0});X.updateHud(performance.now()+100);o[k]=!document.getElementById('tSnow').hidden;}D.openMenu();return o;});
  ok('snowBtn-nonSnowHidden',!S.okinawa&&!S.city&&!S.rain&&S.mtnsnow&&S.start,S);}
-if(want('spec')){const SP=await ev(async()=>{const D=window.__dojo,X=D.g24,wait=t=>new Promise(r=>setTimeout(r,t));const i=D.LEVELS.findIndex(l=>l.key==='free');D.openBrief(i);D.startLevel(i);D.initAudio();if(!D.audio.on)D.initAudio();await wait(300);const ctx=D.audio.ctx,o={st:ctx.state};
+// [1.4-OPT] 修偶爾誤報：① 這段原本沒有自己設 manual，靠前面的段落留下 manual=true；單獨跑（ONLY=spec）時遊戲迴圈會在等待時繼續開車、減速，量到的不是設定的狀態。
+//   ② 只量 6×70 ms：怠速轉速抖動（慢慢飄的亂數）、油電引擎熄火淡出都比這長，同一台車每次 hf 差很多（例：0.52～0.85）→ 改成 16×70 ms。
+//   ③ 換車重建音訊節點時，舊的 eg 沒有從分析器拔掉。
+//   ④ [1.3-CARS] 兩台未來概念車（流星 ryusei、北辰 hokushin）是電動車、沒有引擎：這裡量的 eg 是引擎聲那一條，它們量到 −70～−140 dB（等於靜音），
+//      兩台讀起來一模一樣、音量也比其他車小 40 dB 以上，三項引擎聲檢查（phoneBand、loudnessBalanced、allDistinct）對它們沒有意義，所以不算；也因此車數仍是 12。
+if(want('spec')){const SP=await ev(async()=>{const D=window.__dojo,X=D.g24,wait=t=>new Promise(r=>setTimeout(r,t));D.manual=true;const i=D.LEVELS.findIndex(l=>l.key==='free');D.openBrief(i);D.startLevel(i);D.initAudio();if(!D.audio.on)D.initAudio();await wait(300);const ctx=D.audio.ctx,o={st:ctx.state};
  const an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0.6;let P=X.FXA.parts;P.eg.connect(an);const buf=new Float32Array(an.frequencyBinCount);
- const meas=async()=>{const bw=ctx.sampleRate/an.fftSize;let e=0,eh=0,cen=0;for(let n=0;n<6;n++){an.getFloatFrequencyData(buf);for(let k=1;k<buf.length;k++){const f=k*bw;if(f>6000)break;const p=Math.pow(10,buf[k]/10);e+=p;if(f>300){eh+=p;cen+=p*f;}}await wait(70);}return{hf:+(eh/e).toFixed(3),cen:Math.round(cen/Math.max(eh,1e-30)),dbh:+(10*Math.log10(eh/6+1e-20)).toFixed(1)};};
+ const meas=async()=>{const bw=ctx.sampleRate/an.fftSize;let e=0,eh=0,cen=0;for(let n=0;n<16;n++){an.getFloatFrequencyData(buf);for(let k=1;k<buf.length;k++){const f=k*bw;if(f>6000)break;const p=Math.pow(10,buf[k]/10);e+=p;if(f>300){eh+=p;cen+=p*f;}}await wait(70);}return{hf:+(eh/e).toFixed(3),cen:Math.round(cen/Math.max(eh,1e-30)),dbh:+(10*Math.log10(eh/6+1e-20)).toFixed(1)};};
  const step=async(n,f)=>{for(let k=0;k<n;k++){D.runFrame(1/60,f);if(k%6===0)D.updateAudioNow();}D.updateAudioNow();await wait(450);D.updateAudioNow();await wait(150);};
- for(const k of['warmup',...Object.keys(X.G24_CARX)]){X.setCar(k==='warmup'?'yaris':k);if(X.FXA.parts!==P){P=X.FXA.parts;P.eg.connect(an);}for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});
+ for(const k of['warmup',...Object.keys(X.G24_CARX).filter(k=>k!=='ryusei'&&k!=='hokushin')]){X.setCar(k==='warmup'?'yaris':k);if(X.FXA.parts!==P){try{P.eg.disconnect(an);}catch(_){}P=X.FXA.parts;P.eg.connect(an);}for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});
   X.placeSim(300,1.5,0);D.sim.gear='D';await step(60,{thr:0,brk:0,steer:0});const idle=await meas();X.placeSim(300,1.5,50/3.6);D.sim.gear='D';await step(40,{thr:0.5,brk:0,steer:0});const m50=await meas();if(k!=='warmup')o[k]={idle,m50};}
  D.openMenu();return o;});
  const cars=Object.keys(SP).filter(k=>k!=='st');const db=cars.map(k=>SP[k].m50.dbh).sort((a,b)=>a-b),med=db[db.length>>1];
- ok('spec-phoneBand',SP.st==='running'&&cars.length===12&&cars.every(k=>SP[k].idle.hf>=0.35&&SP[k].m50.hf>=0.35),Object.fromEntries(cars.map(k=>[k,[SP[k].idle.hf,SP[k].m50.hf]])));
+ // [1.4-OPT] phoneBand 只檢查行駛中（時速 50、油門 0.5），不檢查怠速：1.3 使用者要求汽油引擎聲低一點（[1.3-SND]），怠速本來就以 300 Hz 以下為主（實測 0.1～0.45），這是設計不是 bug。
+//   行駛中大型保母車（alphard）最低，實測 0.34～0.42；門檻 0.25＝至少四分之一的能量在手機喇叭放得出來的頻段，保留低音的設計又不會在手機上聽不到。怠速數值照樣列在輸出裡參考。
+ok('spec-phoneBand',SP.st==='running'&&cars.length===12&&cars.every(k=>SP[k].m50.hf>=0.25),Object.fromEntries(cars.map(k=>[k,[SP[k].idle.hf,SP[k].m50.hf]])));
  ok('spec-loudnessBalanced',cars.every(k=>Math.abs(SP[k].m50.dbh-med)<=6),Object.fromEntries(cars.map(k=>[k,SP[k].m50.dbh])));
  let same=[];for(let a=0;a<cars.length;a++)for(let b=a+1;b<cars.length;b++){const A=SP[cars[a]],B=SP[cars[b]];const dC=Math.max(Math.abs(A.idle.cen-B.idle.cen),Math.abs(A.m50.cen-B.m50.cen)),dH=Math.max(Math.abs(A.idle.hf-B.idle.hf),Math.abs(A.m50.hf-B.m50.hf));if(dC<20&&dH<0.03)same.push(cars[a]+'='+cars[b]);}
  ok('spec-allDistinct',same.length===0,{same,cen:Object.fromEntries(cars.map(k=>[k,[SP[k].idle.cen,SP[k].m50.cen]]))});}

@@ -14,10 +14,23 @@ env:
   BUNDLE_ID: tw.starlight.japandrive
 jobs:
   selftest:
-    runs-on: macos-15
+    # [1.4-OPT] 跟打包一樣用 Xcode 27（iOS 27 SDK、iOS 27 模擬器）
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - name: 用 Xcode 27（跟上架打包同一版）
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$X" ] || { echo "::error::這台雲端電腦沒有正式版 Xcode 27"; exit 1; }
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+          V=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          echo "iOS 模擬器 SDK：${V}（${X}）"   # macOS 的 bash 3.2 會把全形字當成變數名稱的一部分，要加大括號
+          case "$V" in 27*|28*|29*) ;; *) echo "::error::iOS SDK 是 ${V}，不是 27 以上"; exit 1;; esac
+          xcrun simctl list runtimes
+          echo "::notice::自我測試用 $(xcodebuild -version | head -1)，iOS SDK $V"
       - uses: actions/setup-node@v4
         with:
           node-version: 22

@@ -117,7 +117,7 @@ let pass=0,fail=0;const ok=(name,c,info)=>{if(c)pass++;else fail++;console.log((
      for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const[a,x]=R[i],[b,y]=R[j];if(a.split('.')[0]===b.split('.')[0])continue;if(x.left<y.right-1&&y.left<x.right-1&&x.top<y.bottom-1&&y.top<x.bottom-1)o.push(a+'×'+b);}return o;})()};});
   await leak(pm,'關卡地圖','#u13Map,.u13-vt');
   ok('C1 關卡頁預設顯示地圖（程式畫的 SVG、沒有圖片）',c1.map&&c1.listHidden&&c1.svg&&c1.img===0,c1);
-  ok('C2 每一關都在某個地區、不重複；圖釘至少 44 px、有 aria-label',c1.all&&!c1.dup&&c1.pins===7&&c1.pinMin>=43.5&&c1.labels.every(l=>l&&l.length>4),{pins:c1.pins,pinMin:c1.pinMin,labels:c1.labels});
+  ok('C2 每一關都在某個地區、不重複；圖釘至少 44 px、有 aria-label',c1.all&&!c1.dup&&c1.pins===8&&c1.pinMin>=43.5&&c1.labels.every(l=>l&&l.length>4),{pins:c1.pins,pinMin:c1.pinMin,labels:c1.labels});
   ok('C2b 富士山自己一個圖釘（不在北海道），圖釘和名字都沒疊到別的圖釘',c1.fuji.length===1&&c1.fuji[0]==='fuji'&&!c1.hokFuji&&!c1.overlap.length,{fuji:c1.fuji,overlap:c1.overlap});
   ok('C3 東京・出發前：暖身＋基礎 5 關＋題庫 3 套',c1.tyo.length===9&&c1.tyo[0]==='warm',c1.tyo);
   // 假裝玩過幾關：開過亮、拿 A 有標記

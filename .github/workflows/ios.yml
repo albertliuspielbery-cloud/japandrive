@@ -18,17 +18,24 @@ env:
   PROFILE_NAME: JapanDrive AppStore CI      # ← 每個 App 不一樣就好
 jobs:
   build:
-    runs-on: macos-15
+    # [1.4-OPT] 2027 年 4 月起 App Store 規定要用 iOS 27 SDK 打包。Xcode 27 要 macOS 26.6 以上，
+    #   舊的 macos-15 機器裝不了；GitHub 把 Xcode 27 放在獨立的「xcode-27」機器（macOS 27、Apple 晶片）。
+    runs-on: xcode-27
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: 用 Xcode 26（App Store 規定要用 iOS 26 SDK 打包）
+      - name: 用 Xcode 27（App Store 規定 2027 年 4 月起要用 iOS 27 SDK 打包）
         run: |
           ls -d /Applications/Xcode*.app
-          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
-          [ -n "$X" ] || { echo "::error::這台雲端電腦沒有 Xcode 26"; exit 1; }
+          # 挑最新的正式版 Xcode 27（beta 版打包的 App 不能送審，所以排除）
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$X" ] || { echo "::error::這台雲端電腦沒有正式版 Xcode 27"; exit 1; }
           sudo xcode-select -s "$X/Contents/Developer"
           xcodebuild -version
+          V=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iOS SDK：${V}（${X}）"   # macOS 的 bash 3.2 會把全形字當成變數名稱的一部分，要加大括號
+          case "$V" in 27*|28*|29*) ;; *) echo "::error::iOS SDK 是 ${V}，不是 27 以上"; exit 1;; esac
+          echo "::notice::打包用 $(xcodebuild -version | head -1)，iOS SDK $V"
       - uses: actions/setup-node@v4
         with:
           node-version: 22

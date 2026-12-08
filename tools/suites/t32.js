@@ -101,17 +101,21 @@ const PK2=await pg.evaluate(()=>{const D=window.__dojo,X=D.g22;D.manual=true;con
  return{prog,viol:D.GRU.v.map(v=>v.k)};});
 ok('park-gateViol',PK2.viol.includes('gate')&&PK2.prog.some(x=>/^第 2\/4 步/.test(x))&&PK2.prog.some(x=>/^第 3\/4 步/.test(x)),PK2);
 // ================= 傾斜轉向：各螢幕方向往左傾都是左轉 =================
+// [1.4-OPT] 修偶爾誤報：新版 Chromium 也有 DeviceOrientationEvent.requestPermission()（以前只有 iPhone Safari 有），
+//   無頭瀏覽器沒授權時回 'prompt' → 遊戲當成不支援、關掉傾斜，全部 0；有授權時是非同步的（約 0.1～0.2 秒），只等 50 ms 有時還沒開始聽。
+//   改成：先授權動作感應，開啟後等到真的在聽（最多 3 秒）；設定頁那一列也等到出現。
+await pg.context().grantPermissions(['accelerometer','gyroscope','magnetometer']);
 const TL=await pg.evaluate(async()=>{const D=window.__dojo,X=D.g22,o={};const wait=t=>new Promise(r=>setTimeout(r,t));
  let WO=0,SA=null;Object.defineProperty(window,'orientation',{get:()=>WO,configurable:true});Object.defineProperty(screen,'orientation',{get:()=>SA==null?undefined:{angle:SA,type:'x',addEventListener(){}},configurable:true});
- D.gameTiltOn();await wait(50);const ev=(b,g)=>window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:b,gamma:g}));
+ D.gameTiltOn();for(let i=0;i<60&&!(X.GTL.listening&&X.GTL.on);i++)await wait(50);o.listen=X.GTL.listening&&X.GTL.on;const ev=(b,g)=>window.dispatchEvent(new DeviceOrientationEvent('deviceorientation',{alpha:0,beta:b,gamma:g}));
  const left={0:[0,-20],90:[-20,0],270:[20,0],180:[0,20]};const base={0:[10,0],90:[0,0],270:[0,0],180:[10,0]};
  const one=(wo,sa,rev)=>{WO=wo;SA=sa;D.settings.tiltRev=rev?'on':'off';X.GTL.got=false;const k=((wo%360)+360)%360;ev(...base[k]);ev(base[k][0]+left[k][0],base[k][1]+left[k][1]);return +D.gameTiltSteer().toFixed(2);};
  o.win=[0,90,-90,180].map(w=>one(w,null,false));o.iosBoth=[[90,-90],[-90,90],[0,0],[180,180]].map(([w,a])=>one(w,a,false));
  delete window.orientation;Object.defineProperty(window,'orientation',{get:()=>undefined,configurable:true});o.fallback=[[0,0],[90,90],[-90,270],[180,180]].map(([w,a])=>{SA=a;D.settings.tiltRev='off';X.GTL.got=false;const k=((w%360)+360)%360;ev(...base[k]);ev(base[k][0]+left[k][0],base[k][1]+left[k][1]);return +D.gameTiltSteer().toFixed(2);});
  Object.defineProperty(window,'orientation',{get:()=>WO,configurable:true});o.rev=one(90,null,true);D.settings.tiltRev='off';ev(10,0);const g1=X.GTL.got;window.dispatchEvent(new Event('orientationchange'));o.recenter=g1&&!X.GTL.got;D.gameTiltOff();
- D.gameSettingsOpen('ctrl');await wait(50);o.row=!!document.querySelector('.g22-tiltrev')&&/往左傾就是左轉|tilt left to turn left/.test(document.querySelector('.g22-tiltrev').textContent);D.gameSettingsClose();return o;});
+ D.gameSettingsOpen('ctrl');const rowOK=()=>!!document.querySelector('.g22-tiltrev')&&/往左傾就是左轉|tilt left to turn left/.test(document.querySelector('.g22-tiltrev').textContent);for(let i=0;i<60&&!rowOK();i++)await wait(50);o.row=rowOK();D.gameSettingsClose();return o;});
 ok('tilt-sign',TL.win.every(x=>x>0.3)&&TL.iosBoth.every(x=>x>0.3)&&TL.fallback.every(x=>x>0.3),TL);
-ok('tilt-reverse',TL.rev<-0.3&&TL.row&&TL.recenter,{rev:TL.rev,row:TL.row,recenter:TL.recenter});
+ok('tilt-reverse',TL.rev<-0.3&&TL.row&&TL.recenter,{rev:TL.rev,row:TL.row,recenter:TL.recenter,listen:TL.listen});
 
 // ================= 音效：切背景回來引擎聲要回來（多次 hidden→visible、suspended→interrupted→running、context 被關掉重建、來源節點 ended） =================
 const AU=await pg.evaluate(async()=>{const D=window.__dojo,X=D.g22,wait=t=>new Promise(r=>setTimeout(r,t));D.manual=true;const i=D.LEVELS.findIndex(l=>l.key==='free');D.openBrief(i);D.startLevel(i);
