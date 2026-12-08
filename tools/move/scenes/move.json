@@ -1,0 +1,348 @@
+{
+"tr_rules_near": {
+"lv": "rules",
+"s": 310,
+"u": 20,
+"t": 11.4,
+"tgt": "eval:(()=>{const E=window.__ev,T=window.THREE,tr=E('GN.train');const o=window.__mvF||(window.__mvF=new T.Object3D());let f=19.75;try{f=E('MV.tr.front')}catch(e){}o.position.set(0,0,f);if(o.parent!==tr)tr.add(o);return o;})()",
+"cam": [
+3.4,
+1.9,
+7.5,
+0,
+1.8,
+-4,
+50
+]
+},
+"tr_rules_game": {
+"lv": "rules",
+"s": 310,
+"u": 20,
+"t": 11.4,
+"cam": [
+0.4,
+3.6,
+-9.5,
+-0.4,
+1.5,
+14,
+60
+]
+},
+"tr_ky_near": {
+"lv": "kyoto",
+"s": 850,
+"u": 20,
+"t": 11.4,
+"tgt": "eval:(()=>{const E=window.__ev,T=window.THREE,tr=E('GN.train');const o=window.__mvF||(window.__mvF=new T.Object3D());let f=19.75;try{f=E('MV.tr.front')}catch(e){}o.position.set(0,0,f);if(o.parent!==tr)tr.add(o);return o;})()",
+"cam": [
+3.4,
+1.9,
+7.5,
+0,
+1.7,
+-4,
+50
+]
+},
+"tr_ky_game": {
+"lv": "kyoto",
+"s": 850,
+"u": 20,
+"t": 11.4,
+"cam": [
+0.4,
+3.6,
+-9.5,
+-0.4,
+1.5,
+14,
+60
+]
+},
+"tr_side": {
+"lv": "rules",
+"s": 310,
+"u": 20,
+"t": 11.0,
+"cam": [
+2.5,
+6.5,
+-6,
+-2,
+0,
+13,
+55
+]
+},
+"bk_ky_near": {
+"lv": "kyoto",
+"s": 688,
+"u": 18,
+"t": 1.6,
+"tgt": "npc:kyc2",
+"cam": [
+-3.0,
+1.4,
+-2.4,
+0,
+0.82,
+0,
+44
+],
+"set": {
+"kyc2": [
+712,
+2.05,
+"ride"
+],
+"kyc3": [
+712.6,
+1.2,
+"ride"
+],
+"kyc1": [
+742,
+-2.05,
+"ride"
+]
+}
+},
+"bk_ky_game": {
+"lv": "kyoto",
+"s": 688,
+"u": 18,
+"t": 1.6,
+"cam": [
+0,
+2.5,
+-7.2,
+0,
+1.3,
+22,
+58
+],
+"set": {
+"kyc2": [
+712,
+2.05,
+"ride"
+],
+"kyc3": [
+712.6,
+1.2,
+"ride"
+],
+"kyc1": [
+742,
+-2.05,
+"ride"
+]
+}
+},
+"bk_rules_near": {
+"lv": "rules",
+"s": 640,
+"u": 0,
+"t": 0.5,
+"idle": 1,
+"tgt": "bike",
+"cam": [
+2.7,
+1.4,
+-3.6,
+0,
+0.85,
+0,
+40
+],
+"post": "(()=>{const E=window.__ev,b=E('GN.bike'),P=E('posAt'),s=E('sim.s');b.visible=true;const p=P(s+8,2.2);b.position.set(p.x,p.y,p.z);b.rotation.set(0,p.h+0.4,0);})()"
+},
+"bk_rules_game": {
+"lv": "rules",
+"s": 640,
+"u": 0,
+"t": 0.5,
+"idle": 1,
+"cam": [
+0,
+2.7,
+-7.6,
+0,
+1.1,
+14,
+58
+],
+"post": "(()=>{const E=window.__ev,b=E('GN.bike'),P=E('posAt'),s=E('sim.s');b.visible=true;const p=P(s+9,2.2);b.position.set(p.x,p.y,p.z);b.rotation.set(0,p.h+0,0);})()"
+},
+"sh_bus": {
+"lv": "kyoto",
+"s": 280,
+"u": 10,
+"t": 1,
+"tgt": "npc:kyb1",
+"cam": [
+4.5,
+9,
+-15,
+0.5,
+0,
+1.5,
+50
+]
+},
+"sh_truck": {
+"lv": "kyoto",
+"s": 1405,
+"u": 10,
+"t": 1,
+"tgt": "npc:kyt1",
+"cam": [
+3.5,
+6.0,
+-8.0,
+1.5,
+0.3,
+0,
+50
+],
+"set": {
+"kyt1": [
+1430,
+2.9,
+""
+]
+}
+},
+"sh_rules_car": {
+"lv": "rules",
+"s": 220,
+"u": 0,
+"t": 0.4,
+"idle": 1,
+"cam": [
+1.2,
+3.4,
+-2.0,
+-2.0,
+0.2,
+12,
+52
+],
+"post": "(()=>{const E=window.__ev,o=E('GN.cars[1]'),P=E('posAt'),s=E('sim.s');o.visible=true;const p=P(s+13,-1.7);o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.h+Math.PI,0);})()"
+},
+"sh_bus_ql1": {
+"lv": "kyoto",
+"s": 280,
+"u": 10,
+"t": 1,
+"tgt": "npc:kyb1",
+"cam": [
+3.5,
+6.5,
+-8.5,
+1.5,
+0.3,
+0.5,
+50
+],
+"pre": "window.__ev('QL.apply(1);QL.cool=1e9')"
+},
+"rk_near": {
+"lv": "kyoto",
+"s": 1938,
+"u": 12,
+"t": 1,
+"tgt": "npc:kyr1",
+"cam": [
+-5.6,
+1.9,
+-4.4,
+-0.9,
+0.9,
+0,
+48
+],
+"set": {
+"kyr1": [
+1964,
+3.25,
+"stand"
+]
+}
+},
+"rk_game": {
+"lv": "kyoto",
+"s": 1947,
+"u": 8,
+"t": 1,
+"cam": [
+0,
+2.5,
+-7.2,
+0,
+1.3,
+22,
+58
+],
+"set": {
+"kyr1": [
+1964,
+3.25,
+"stand"
+]
+}
+},
+"sh_rules_car_ql1": {
+"lv": "rules",
+"s": 220,
+"u": 0,
+"t": 0.4,
+"idle": 1,
+"cam": [
+1.2,
+3.4,
+-2.0,
+-2.0,
+0.2,
+12,
+52
+],
+"post": "(()=>{const E=window.__ev,o=E('GN.cars[1]'),P=E('posAt'),s=E('sim.s');o.visible=true;const p=P(s+13,-1.7);o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.h+Math.PI,0);})()",
+"pre": "window.__ev('QL.apply(1);QL.cool=1e9')"
+},
+"dbg_ky_top": {
+"lv": "kyoto",
+"s": 688,
+"u": 18,
+"t": 1.6,
+"tgt": "npc:kyc2",
+"cam": [
+0.3,
+6,
+0.2,
+0,
+0,
+0,
+50
+],
+"set": {
+"kyc2": [
+712,
+2.05,
+"ride"
+],
+"kyc3": [
+712.6,
+1.2,
+"ride"
+],
+"kyc1": [
+742,
+-2.05,
+"ride"
+]
+}
+}
+}
