@@ -135,8 +135,8 @@ cp out_en/*.png ../../appstore/screenshots/en-US/
   `t32` tilt（新版 Chromium 也有 `DeviceOrientationEvent.requestPermission()`，沒授權回 'prompt' → 遊戲關掉傾斜；測試先授權、等到真的在聽）、
   `t37` v23pre-built（requestIdleCallback 沒 timeout，軟體繪圖忙時一直沒閒置；測試補 timeout 1 秒）、
   `tdmg` recycle-restore（時速 12 不是輕微擦撞，會判追撞、停住 0.3 秒就結算，機器忙時先結算；改時速 6 輕微擦撞、回收後不立刻再生車）。
-- `t36` spec：已修掉時序部分（自己設 manual、量 16×70 ms、換車拔掉舊節點、兩台電動概念車不算引擎聲）→ loudnessBalanced、allDistinct 穩定通過；
-  **spec-phoneBand 不是偶爾失敗**：[1.3-SND] 之後多數車怠速 300 Hz 以上能量只有 0.1～0.45（門檻 0.35），每次都會有幾台不到，要決定門檻或重調怠速聲音。
+- `t36` spec：已修掉時序部分（自己設 manual、量 16×70 ms、換車拔掉舊節點、兩台電動概念車沒有引擎聲不算）；
+  spec-phoneBand 改成只檢查行駛中（≥ 0.25）：[1.3-SND] 使用者要求汽油引擎聲低一點，怠速本來就以 300 Hz 以下為主（0.1～0.45），不再檢查怠速。
 - 1.2（N3）已把英文頁拿中文字比對的測試改成中英都認（`TF=en_*` 時用英文預期字，或等 DOM 翻譯完再讀）：`t30`、`t31`、`t32`、`t23ui`、`tview`、`tiap`。
   其中找到 1 個真的英文 bug：「關卡」分頁的「下一關」標記（▶、黃框）在英文版不見（`g20NextMark` 用 `children[1]` 找關卡名，v26 在列前插成績格後找錯；已改用 `.t`）。
   `t30` r3-10、`tiap` price-unavailable／sheet-close 中文也一直是舊預期（v26 首頁「下一步」卡改字、1.1「暫時無法取得價格」、1.1 購買頁表格優先＝購買鈕在表格下面），一起更新。

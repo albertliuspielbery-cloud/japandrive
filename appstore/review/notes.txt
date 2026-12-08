@@ -18,7 +18,7 @@ Test the IAP (sandbox)
 New in 1.2: in-car navigation and portrait head-up display; solid collisions (no driving through objects, light/medium/heavy impacts, haptics, cockpit airbag on High+); more detailed deer, pedestrians and trucks on High+. Gameplay and IAP unchanged.
 
 From 1.1
-- "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (no app-specific codes, Guideline 3.1.1). Needs iOS 16.3+. Test with a sandbox offer code for tw.starlight.japandrive.full; after the sheet closes the app re-checks ownership and unlocks. Hidden once the Full Version is owned.
+- "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (no app-specific codes, Guideline 3.1.1). Works on every iOS version this app supports (iOS 17 or later). Test with a sandbox offer code for tw.starlight.japandrive.full; after the sheet closes the app re-checks ownership and unlocks. Hidden once the Full Version is owned.
 - Settings > Display > Graphics: Auto/Standard/High/Ultra. Visual only; does not lock or unlock content.
 
 How to review (about 3 minutes)

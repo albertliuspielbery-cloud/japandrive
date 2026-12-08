@@ -3568,7 +3568,8 @@ const _vr=new THREE.Vector3();
 function visWetNear(){if(!L||!L.surf||L.pad)return !!(L&&L.pad);for(let x=sim.s-10;x<sim.s+150;x+=10){const g=VIS_GLOSS[L.surf(Math.max(0,x))]||0;if(g>=.25)return true;}return false;}
 /* [1.4-OPT] 修頓一下（GC）：visGroundLamps 每幀跑，原本每幀 concat 整份燈表、每盞近燈新建 [距離,燈] 陣列、比較函式、預設顏色陣列。
    改成重複使用同一組陣列（VGL）；挑燈的順序、結果完全相同（同樣的插入順序＋同樣的穩定排序）。回傳的 near 只在同一幀給 visReflSources 讀。
-   註：lcs 是 THREE.Color，r128 的 Color.set 只看第一個參數（數字→setHex），原本傳三個數字的寫法照舊保留（不改畫面）。 */
+   [1.4-OPT] 修 bug：lcs 是 THREE.Color，r128 的 Color.set 只看第一個參數（數字→setHex(1 或 0)），路燈地面光圈的顏色變成幾乎全黑、光圈看不到；
+   改用 setRGB。開關在檔尾 [1.4-OPT]（VGL.fixCol＝false 就完全退回原本的樣子）。 */
 const VGL={near:[],pool:[],m:0,cmp:(a,b)=>a[0]-b[0]};
 function visGroundLamps(P,u){   // pools: street lamps + shop lights (per-lamp colour)
  const near=VGL.near,pool=VGL.pool,flat=VISG.flat,lim=flat?110:115;let m=0;
@@ -3576,7 +3577,7 @@ function visGroundLamps(P,u){   // pools: street lamps + shop lights (per-lamp c
   if(dd<lim){let e=pool[m];if(!e)e=pool[m]=[0,null];e[0]=dd;e[1]=h;near[m++]=e;}}}
  for(let i=m;i<VGL.m;i++)pool[i][1]=null;VGL.m=m;near.length=m;near.sort(VGL.cmp);
  let n=0;for(let i=0;i<m;i++){const h=near[i][1];if(n>=VIS_NL)break;const k=h.shop?Math.max(P.lamp,P.key==='day'?0:.35)*h.w:P.lamp;if(k<=0)continue;const C=h.col;
-  if(C)u.lcs.value[n].set(C[0],C[1],C[2]);else u.lcs.value[n].set(VIS_LAMP_COL.r,VIS_LAMP_COL.g,VIS_LAMP_COL.b);u.lp.value[n++].set(h.x,h.y,h.z,k);}
+  const lc=u.lcs.value[n];if(VGL.fixCol){if(C)lc.setRGB(C[0],C[1],C[2]);else lc.copy(VIS_LAMP_COL);}else{if(C)lc.set(C[0],C[1],C[2]);else lc.set(VIS_LAMP_COL.r,VIS_LAMP_COL.g,VIS_LAMP_COL.b);}u.lp.value[n++].set(h.x,h.y,h.z,k);}
  for(;n<VIS_NL;n++)u.lp.value[n].w=0;return near;}
 function visReflSources(P,u,near){const R=[];const k=P.reflK||0;
  const push=(x,y,z,w,c,pri)=>{if(w>.01)R.push([pri,x,y,z,w*k,c]);};
@@ -23714,7 +23715,9 @@ try{Object.assign(window.__dojo||{},{HITCH,hitchWarmObjs,hitchPrep,HSND,hsndFill
    都是修 bug（使用者回報的頓一下），改在原處、各加 [1.4-OPT] 註解；遊戲行為、畫面不變（數值、順序相同）：
      carCorners（回傳同一個陣列）、gameOnBridge（不經 bridgesOf 新建陣列）、gameShaded／ranges（for…of 改索引迴圈）、visGroundFill（visGFSide 取代每列的閉包與 [...Array(n).keys()]）、
      visGroundLamps（VGL 重複使用近燈陣列，不再每幀 concat 整份燈表）、v23Chars（v23Fr、V23_AUTO 取代每個行人每幀新建的閉包與陣列）、
-     [1.3-STUCK] stkEsc（重複使用 STK.last）。 */
+     [1.3-STUCK] stkEsc（重複使用 STK.last）。
+   另外修一個畫面 bug：路燈照在地面的光圈顏色（visGroundLamps 的 lcs）原本被設成幾乎全黑，夜間路面看不到路燈光圈。 */
+VGL.fixCol=true;   // 路燈地面光圈顏色修正的開關：改成 false＝退回 1.3 的樣子（光圈幾乎看不到）。只改 uniform 的值，draw call 不變
 /* ===== [1.4-OPT] end ===== */
 
 
