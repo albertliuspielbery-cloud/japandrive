@@ -1,0 +1,224 @@
+{
+"ref_deer_near": {
+"lv": "sapporo",
+"s": 900,
+"u": 0,
+"t": 0.4,
+"idle": 1,
+"tgt": "deer",
+"cam": [
+-2.6,
+1.3,
+2.6,
+0,
+0.9,
+0,
+44
+],
+"post": "(()=>{const E=window.__ev,T=window.THREE;E('if(!DEER){DEER=makeDeer();scene.add(DEER);}');const D=E('DEER'),c=E('car');D.visible=true;const p=c.localToWorld(new T.Vector3(0.8,0,9));D.position.copy(p);D.rotation.set(0,c.rotation.y+Math.PI/2,0);})()"
+},
+"ref_deer_game": {
+"lv": "sapporo",
+"s": 900,
+"u": 0,
+"t": 0.4,
+"idle": 1,
+"cam": [
+0,
+2.7,
+-7.6,
+0,
+1.1,
+14,
+58
+],
+"post": "(()=>{const E=window.__ev,T=window.THREE;E('if(!DEER){DEER=makeDeer();scene.add(DEER);}');const D=E('DEER'),c=E('car');D.visible=true;const p=c.localToWorld(new T.Vector3(0.8,0,11));D.position.copy(p);D.rotation.set(0,c.rotation.y+Math.PI/2,0);})()"
+},
+"ref_bear_near": {
+"lv": "sapporo",
+"s": 900,
+"u": 0,
+"t": 0.4,
+"idle": 1,
+"tgt": "bear",
+"cam": [
+-2.6,
+1.2,
+2.8,
+0,
+0.7,
+0,
+44
+],
+"post": "(()=>{const E=window.__ev,T=window.THREE;const b=E('makeBear')('higuma');if(!b.parent)E('scene').add(b);b.visible=true;window.__ovAct=b;const c=E('car');const p=c.localToWorld(new T.Vector3(-1.2,0,9));b.position.copy(p);b.rotation.set(0,c.rotation.y-Math.PI/2,0);})()"
+},
+"ref_bear_game": {
+"lv": "sapporo",
+"s": 900,
+"u": 0,
+"t": 0.4,
+"idle": 1,
+"cam": [
+0,
+2.7,
+-7.6,
+0,
+1.1,
+14,
+58
+],
+"post": "(()=>{const E=window.__ev,T=window.THREE;const b=E('makeBear')('higuma');if(!b.parent)E('scene').add(b);b.visible=true;window.__ovAct=b;const c=E('car');const p=c.localToWorld(new T.Vector3(-1.2,0,11));b.position.copy(p);b.rotation.set(0,c.rotation.y-Math.PI/2,0);})()"
+},
+"ref_ped_near": {
+"lv": "kyoto",
+"s": 2030,
+"u": 12,
+"t": 1.2,
+"cam": [
+-2.6,
+1.6,
+2,
+-3.6,
+1.2,
+16,
+40
+]
+},
+"ref_ped_game": {
+"lv": "kyoto",
+"s": 2030,
+"u": 12,
+"t": 1.2,
+"cam": [
+-1.2,
+3.0,
+-8,
+0.4,
+1.3,
+22,
+62
+]
+},
+"ky_bus_near": {
+"lv": "kyoto",
+"s": 280,
+"u": 10,
+"t": 1,
+"tgt": "npc:kyb1",
+"cam": [
+3.8,
+2.0,
+7.5,
+0,
+1.5,
+0,
+48
+]
+},
+"ky_truck_near": {
+"lv": "kyoto",
+"s": 1405,
+"u": 10,
+"t": 1,
+"tgt": "npc:kyt1",
+"cam": [
+3.6,
+2.0,
+-6.5,
+0,
+1.4,
+0,
+48
+],
+"set": {
+"kyt1": [
+1430,
+2.9,
+""
+]
+}
+},
+"sh_city": {
+"lv": "city",
+"s": 185,
+"u": 30,
+"t": 1,
+"cam": [
+0,
+2.7,
+-7.6,
+0,
+1.1,
+14,
+58
+],
+"sz": "390x414",
+"post": "window.__ev('VISW.carK=0')"
+},
+"sh_carnear": {
+"lv": "city",
+"s": 185,
+"u": 30,
+"t": 1,
+"cam": [
+0.9,
+2.3,
+-4.4,
+0,
+0.8,
+1.5,
+50
+],
+"post": "window.__ev('VISW.carK=0')",
+"sz": "390x414"
+},
+"sh_kyu34": {
+"lv": "kyushu",
+"s": 714,
+"u": 30,
+"t": 1,
+"cam": [
+-7,
+10,
+-9,
+0,
+0,
+12,
+55
+],
+"sz": "390x414",
+"post": "window.__ev('VISW.carK=0')"
+},
+"sh_kyoto": {
+"lv": "kyoto",
+"s": 690,
+"u": 30,
+"t": 1,
+"cam": [
+0,
+2.7,
+-7.6,
+0,
+1.1,
+14,
+58
+],
+"sz": "390x414"
+},
+"sh_oki34": {
+"lv": "okinawa",
+"s": 748,
+"u": 30,
+"t": 1,
+"cam": [
+-7,
+10,
+-9,
+0,
+0,
+12,
+55
+],
+"sz": "390x414"
+}
+}

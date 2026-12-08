@@ -1,0 +1,102 @@
+{
+"ref_deer_near": {
+"lv": "sapporo",
+"s": 900,
+"u": 0,
+"t": 0.4,
+"idle": 1,
+"tgt": "deer",
+"cam": [
+-2.6,
+1.3,
+2.6,
+0,
+0.9,
+0,
+44
+],
+"post": "(()=>{const E=window.__ev,T=window.THREE;E('if(!DEER){DEER=makeDeer();scene.add(DEER);}');const D=E('DEER'),c=E('car');D.visible=true;const p=c.localToWorld(new T.Vector3(0.8,0,9));D.position.copy(p);D.rotation.set(0,c.rotation.y+Math.PI/2,0);})()"
+},
+"ref_deer_game": {
+"lv": "sapporo",
+"s": 900,
+"u": 0,
+"t": 0.4,
+"idle": 1,
+"cam": [
+0,
+2.7,
+-7.6,
+0,
+1.1,
+14,
+58
+],
+"post": "(()=>{const E=window.__ev,T=window.THREE;E('if(!DEER){DEER=makeDeer();scene.add(DEER);}');const D=E('DEER'),c=E('car');D.visible=true;const p=c.localToWorld(new T.Vector3(0.8,0,11));D.position.copy(p);D.rotation.set(0,c.rotation.y+Math.PI/2,0);})()"
+},
+"ref_bear_near": {
+"lv": "sapporo",
+"s": 900,
+"u": 0,
+"t": 0.4,
+"idle": 1,
+"tgt": "bear",
+"cam": [
+-2.6,
+1.2,
+2.8,
+0,
+0.7,
+0,
+44
+],
+"post": "(()=>{const E=window.__ev,T=window.THREE;const b=E('makeBear')('higuma');if(!b.parent)E('scene').add(b);b.visible=true;const c=E('car');const p=c.localToWorld(new T.Vector3(-1.2,0,9));b.position.copy(p);b.rotation.set(0,c.rotation.y-Math.PI/2,0);})()"
+},
+"ref_bear_game": {
+"lv": "sapporo",
+"s": 900,
+"u": 0,
+"t": 0.4,
+"idle": 1,
+"cam": [
+0,
+2.7,
+-7.6,
+0,
+1.1,
+14,
+58
+],
+"post": "(()=>{const E=window.__ev,T=window.THREE;const b=E('makeBear')('higuma');if(!b.parent)E('scene').add(b);b.visible=true;const c=E('car');const p=c.localToWorld(new T.Vector3(-1.2,0,11));b.position.copy(p);b.rotation.set(0,c.rotation.y-Math.PI/2,0);})()"
+},
+"ref_ped_game": {
+"lv": "kyoto",
+"s": 2030,
+"u": 12,
+"t": 1.2,
+"cam": [
+-1.2,
+3.0,
+-8,
+0.4,
+1.3,
+22,
+62
+]
+},
+"ref_ped_near": {
+"lv": "kyoto",
+"s": 2030,
+"u": 12,
+"t": 1.2,
+"cam": [
+-2.6,
+1.6,
+2,
+-3.6,
+1.2,
+16,
+40
+]
+}
+}

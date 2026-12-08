@@ -67,6 +67,8 @@ const st=lv._st;if(st&&st.npc)for(const n of st.npc){if(last[n.id]!==n.ph){ev.pu
     return{lvl:E('hqLevel()'),calls:out,state:D.state(),refl:E('FJ.refl&&FJ.refl.visible')};},hq);
    ok('hq-'+hq,errs.length===e0&&r.calls.every(c=>c>0),Object.assign(r,{errs:errs.slice(e0,e0+3)}));}}
  // ---- 6 英文：本路線用到的字都有翻譯 ----
+ // 允許的日文：路標本身的字（3D 標誌貼圖上就是日文，英文教練句照「Sign 落葉注意 (fallen leaves)」的寫法保留原文＋說明）。
+ // [1.4-MOVE] 加「クマ注意」：[1.4-BEAR] 的熊警告牌，教練句「路標「クマ注意」：…」已有英文（Sign: クマ注意 (Bears)…），保留的日文是牌子上的字
  if(want('en')){const r=await pg.evaluate(()=>{const E=window.__ev;const o=[];E("(()=>{const lv=LEVELS.find(l=>l.key==='fuji');return lv;})()");
    const lv=E("LEVELS.find(l=>l.key==='fuji')");const T=s=>{const was=E('I18N.on');E('I18N.on=true');try{return E('i18nT')(s);}finally{E('I18N.on='+was);}};const CJK=/[㐀-鿿]/;
    const strs=[lv.name,lv.tag,lv.short,lv.scene,lv.goal,...lv.tips,...lv.zones.flatMap(z=>[z.name,z.say]),...lv.signs.map(s=>s.say),...lv.boards.map(b=>b.say),E("g20RegionName(LEVELS.find(l=>l.key==='fuji'))")];
@@ -76,7 +78,7 @@ const st=lv._st;if(st&&st.npc)for(const n of st.npc){if(last[n.id]!==n.ph){ev.pu
    for(const k of['cyc','bus'])strs.push(...E('v19Fail')(k));
    const coachSrc=E("fjTick.toString()+fjCoach.toString()");const lits=[...coachSrc.matchAll(/'([^'\n]*[㐀-鿿][^'\n]*)'/g)].map(m=>m[1]).filter(s=>!/^[\s：✓]/.test(s)&&!/(時速|只有) $/.test(s));
    for(const s of lits)strs.push(s);
-   const bad=[];for(const s of strs){if(!s)continue;const t=T(s);if(CJK.test(t.replace(/[^㐀-鿿]*\([^)]*\)/g,'').replace(/[（(][^)）]*[)）]/g,''))&&!/駐停車禁止|落葉注意|凍結注意|横断歩道|河口湖|中央道|トンネル|横風|大月|甲府/.test(t))bad.push([s.slice(0,40),t.slice(0,60)]);}
+   const bad=[];for(const s of strs){if(!s)continue;const t=T(s);if(CJK.test(t.replace(/[^㐀-鿿]*\([^)]*\)/g,'').replace(/[（(][^)）]*[)）]/g,''))&&!/駐停車禁止|落葉注意|凍結注意|クマ注意|横断歩道|河口湖|中央道|トンネル|横風|大月|甲府/.test(t))bad.push([s.slice(0,40),t.slice(0,60)]);}
    const nums=['出隧道時速 71 ✓ 有先鬆油門，強光和側風都比較好應付','出隧道時速 90：太快了，出口前就要鬆油門','匯入時速 72 ✓ 和主線車流差不多','匯入時速只有 40：太慢，主線車要煞車閃你'].map(s=>[s,T(s)]).filter(x=>/[㐀-鿿]/.test(x[1]));
    return{n:strs.length,bad:bad.slice(0,12),nb:bad.length,nums};});
   ok('en-translated',r.nb===0&&!r.nums.length,r);}
