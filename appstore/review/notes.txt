@@ -5,7 +5,7 @@ Language: follows the device (English or Traditional Chinese); Settings > Text >
 
 Account / payment / data
 - No account, no ads, no external payment links, no data collection (no analytics/tracking SDKs). Data stays on the device.
-- One non-consumable IAP "Unlock Full Version", ID tw.starlight.japandrive.full (StoreKit 2). Unlocks the remaining snow levels, 5 more routes, endless/free/skid-pad practice, 2 more quiz sets, 6 more handbook chapters and certificates.
+- One non-consumable IAP "Unlock Full Version", ID tw.starlight.japandrive.full (StoreKit 2). Unlocks the remaining snow levels, 7 more routes (including the new Kyoto–Arashiyama route), endless/free/skid-pad practice, 2 more quiz sets, 6 more handbook chapters and certificates.
 - Free: warm-up, 5 Basics levels, "Snowy hill start", the Okinawa route, the general quiz, sign guide, checklist, 7 of 13 handbook chapters.
 - Restore Purchases: on the purchase sheet and in Settings > About. Ownership is re-checked at every launch. If the price can't load, the sheet shows a message with Retry.
 
