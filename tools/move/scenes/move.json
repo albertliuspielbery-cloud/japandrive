@@ -344,5 +344,183 @@
 "ride"
 ]
 }
+},
+"gr_rules_640": {
+"lv": "rules",
+"s": 640,
+"u": 0,
+"t": 0.5,
+"idle": 1,
+"tgt": "bike",
+"cam": [
+2.2,
+3.4,
+-3.0,
+0,
+0.2,
+0.2,
+48
+],
+"post": "(()=>{const E=window.__ev,b=E('GN.bike'),P=E('posAt'),s=E('sim.s');b.visible=true;const p=P(s+8,2.2);b.position.set(p.x,p.y,p.z);b.rotation.set(0,p.h,0);})()"
+},
+"gr_rules_snow": {
+"lv": "rules",
+"s": 1150,
+"u": 0,
+"t": 0.5,
+"idle": 1,
+"tgt": "bike",
+"cam": [
+2.2,
+3.4,
+-3.0,
+0,
+0.2,
+0.2,
+48
+],
+"post": "(()=>{const E=window.__ev,b=E('GN.bike'),P=E('posAt'),s=E('sim.s');b.visible=true;const p=P(s+8,2.2);b.position.set(p.x,p.y,p.z);b.rotation.set(0,p.h,0);})()"
+},
+"gr_kyoto": {
+"lv": "kyoto",
+"s": 688,
+"u": 18,
+"t": 1.6,
+"tgt": "npc:kyc2",
+"cam": [
+2.6,
+3.4,
+-2.4,
+0,
+0.2,
+0,
+48
+],
+"set": {
+"kyc2": [
+712,
+2.05,
+"ride"
+],
+"kyc3": [
+712.6,
+1.2,
+"ride"
+],
+"kyc1": [
+742,
+-2.05,
+"ride"
+]
+}
+},
+"gr_rules_640_old": {
+"lv": "rules",
+"s": 640,
+"u": 0,
+"t": 0.5,
+"idle": 1,
+"tgt": "bike",
+"cam": [
+2.2,
+3.4,
+-3.0,
+0,
+0.2,
+0.2,
+48
+],
+"post": "(()=>{const E=window.__ev,b=E('GN.bike'),P=E('posAt'),s=E('sim.s');b.visible=true;const p=P(s+8,2.2);b.position.set(p.x,p.y,p.z);b.rotation.set(0,p.h,0);})()",
+"pre": "window.__ev('mvGroundY=function(k,x,y,z){return y+.005}')"
+},
+"gr_rules_snow_old": {
+"lv": "rules",
+"s": 1150,
+"u": 0,
+"t": 0.5,
+"idle": 1,
+"tgt": "bike",
+"cam": [
+2.2,
+3.4,
+-3.0,
+0,
+0.2,
+0.2,
+48
+],
+"post": "(()=>{const E=window.__ev,b=E('GN.bike'),P=E('posAt'),s=E('sim.s');b.visible=true;const p=P(s+8,2.2);b.position.set(p.x,p.y,p.z);b.rotation.set(0,p.h,0);})()",
+"pre": "window.__ev('mvGroundY=function(k,x,y,z){return y+.005}')"
+},
+"gr_kyoto_old": {
+"lv": "kyoto",
+"s": 688,
+"u": 18,
+"t": 1.6,
+"tgt": "npc:kyc2",
+"cam": [
+2.6,
+3.4,
+-2.4,
+0,
+0.2,
+0,
+48
+],
+"set": {
+"kyc2": [
+712,
+2.05,
+"ride"
+],
+"kyc3": [
+712.6,
+1.2,
+"ride"
+],
+"kyc1": [
+742,
+-2.05,
+"ride"
+]
+},
+"pre": "window.__ev('mvGroundY=function(k,x,y,z){return y+.005}')"
+},
+"gr_rules_640_top": {
+"lv": "rules",
+"s": 640,
+"u": 0,
+"t": 0.5,
+"idle": 1,
+"tgt": "bike",
+"cam": [
+0.5,
+6.5,
+0.3,
+0,
+0,
+0.3,
+50
+],
+"post": "(()=>{const E=window.__ev,b=E('GN.bike'),P=E('posAt'),s=E('sim.s');b.visible=true;const p=P(s+8,2.2);b.position.set(p.x,p.y,p.z);b.rotation.set(0,p.h,0);})()"
+},
+"gr_rules_640_old_top": {
+"lv": "rules",
+"s": 640,
+"u": 0,
+"t": 0.5,
+"idle": 1,
+"tgt": "bike",
+"cam": [
+0.5,
+6.5,
+0.3,
+0,
+0,
+0.3,
+50
+],
+"post": "(()=>{const E=window.__ev,b=E('GN.bike'),P=E('posAt'),s=E('sim.s');b.visible=true;const p=P(s+8,2.2);b.position.set(p.x,p.y,p.z);b.rotation.set(0,p.h,0);})()",
+"pre": "window.__ev('mvGroundY=function(k,x,y,z){return y+.005}')"
 }
 }

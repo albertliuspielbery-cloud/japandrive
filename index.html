@@ -25285,18 +25285,30 @@ function mvShadowExtra(){const list=VIS2.shObjs,act=!!VIS2.shAct,had=MV.shSeen||
 {const _bm=p14BlobMat;p14BlobMat=function(){const m=_bm.apply(this,arguments),prev=m.onBeforeCompile;
  m.onBeforeCompile=function(sh,r){prev.call(this,sh,r);sh.vertexShader=sh.vertexShader.replace('vP14=uR>0.','float mvSY=length(instanceMatrix[1].xyz);vP14=mvSY>2.5?uK:mvSY>1.5?1.:uR>0.');};
  const k0=m.customProgramCacheKey;m.customProgramCacheKey=()=>(k0?k0():'')+'mv';return m;};}
+// 柔影要貼在「實際看到的地面」上（路面網格、路口鋪面、雪層都可能比代理的 y 高幾公分）：
+// 從上面往下打射線，取代理腳下 45 cm 內最高的面；每台移動 0.5 m 或過 1 秒才重打（換關、換畫質重建候選清單）
+const MV_GR={rc:new THREE.Raycaster(),o:new THREE.Vector3(),dn:new THREE.Vector3(0,-1,0),hits:[],cache:new Map(),w:null,list:null,n:-1,q:-1};
+function mvGroundList(){const q=mvQ();if(MV_GR.w===world&&MV_GR.list&&MV_GR.n===world.children.length&&MV_GR.q===q)return MV_GR.list;const out=[],skip=new Set();
+ if(typeof VIS3!=='undefined')for(const id in VIS3.objs)if(VIS3.objs[id])skip.add(VIS3.objs[id]);   // 會動的 NPC（人力車本身、公車…）不算地面
+ world.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.geometry||!m.geometry.attributes.position||!m.layers.test(MV_GR.rc.layers))return;const mt=m.material;if(!mt||Array.isArray(mt)||mt.visible===false||(mt.transparent&&mt.opacity<.3)||mt.blending===THREE.AdditiveBlending)return;
+  let p=m,v=true;while(p&&p!==world){if(!p.visible||skip.has(p))v=false;p=p.parent;}if(v)out.push(m);});
+ MV_GR.w=world;MV_GR.list=out;MV_GR.n=world.children.length;MV_GR.q=q;MV_GR.cache.clear();return out;}
+function mvGroundY(key,x,y,z){if(typeof world==='undefined'||!world)return y;const list=mvGroundList(),now=VIS.t||0;let e=MV_GR.cache.get(key);
+ if(e&&Math.abs(e.x-x)+Math.abs(e.z-z)<.5&&Math.abs(e.y-y)<.2&&now-e.t<1)return e.gy;
+ const rc=MV_GR.rc,H=MV_GR.hits;rc.set(MV_GR.o.set(x,y+1.2,z),MV_GR.dn);rc.near=0;rc.far=1.8;H.length=0;let gy=y;
+ try{rc.intersectObjects(list,false,H);for(const h of H){const hy=h.point.y;if(hy<=y+.45&&hy>gy)gy=hy;}}catch(err){mvLog(err,'ground');}
+ if(!e){e={};MV_GR.cache.set(key,e);}e.x=x;e.y=y;e.z=z;e.gy=gy;e.t=now;return gy;}
 const _mvQ=new THREE.Quaternion(),_mvS=new THREE.Vector3(),_mvY=new THREE.Vector3(0,1,0),_mvP=new THREE.Vector3(),_mvSh=new THREE.Vector3();
 // 太陽方向：每公尺高度的影子位移（跟 [1.3-SHADOW] 一樣）
 function mvSunU(){const d=VIS.sunDir||VIS_DAY.sunPos.clone().normalize(),y=Math.max(d.y,.22);return _mvSh.set(-d.x/y,0,-d.z/y);}
-function mvBlobAdd(B,n,x,y,z,h,w,l,hgt,faint){if(n>=P14.MAXB)return n;const night=TOD.key==='night';let ox=0,oz=0,k=1;
+function mvBlobAdd(B,n,x,y,z,h,w,l,hgt,faint,key){if(n>=P14.MAXB)return n;const gy=key?mvGroundY(key,x,y,z):y;const night=TOD.key==='night';let ox=0,oz=0,k=1;
  if(!night){const u=mvSunU(),L0=Math.hypot(u.x,u.z),s=Math.min(1.2,L0),f=L0>1e-4?s/L0:0;ox=u.x*f*hgt*.4;oz=u.z*f*hgt*.4;k=1+s*.3;}
- _mvP.set(x+ox,y+.07,z+oz);   // 路面上的雪層／路面網格比代理的 y 高幾公分：抬 7 cm（柔影有 polygonOffset，看不出浮起來）
- _mvQ.setFromAxisAngle(_mvY,h);_mvS.set(w*k,faint?3:2,l*k);_mvM.compose(_mvP,_mvQ,_mvS);B.setMatrixAt(n,_mvM);return n+1;}
+ _mvP.set(x+ox,gy+.03,z+oz);_mvQ.setFromAxisAngle(_mvY,h);_mvS.set(w*k,faint?3:2,l*k);_mvM.compose(_mvP,_mvQ,_mvS);B.setMatrixAt(n,_mvM);return n+1;}
 {const _pf=p14Frame;p14Frame=function(){const r=_pf.apply(this,arguments);try{mvBlobs();}catch(e){mvLog(e,'blob');}return r;};}
 function mvBlobs(){const B=P14.blob;if(!B)return;let n=B.count;const n0=n;
- const S=MV.bk;if(S&&S.drawn&&S.im.visible)for(const e of S.drawn){if(!mvInScene(e.o))continue;e.o.updateWorldMatrix(true,false);const me=e.o.matrixWorld.elements,h=Math.atan2(me[8],me[10])+(e.rot?-Math.PI/2:0);n=mvBlobAdd(B,n,me[12],me[13],me[14],h,.62,1.95,1.3,A_cast(e));}
+ const S=MV.bk;if(S&&S.drawn&&S.im.visible)for(const e of S.drawn){if(!mvInScene(e.o))continue;e.o.updateWorldMatrix(true,false);const me=e.o.matrixWorld.elements,h=Math.atan2(me[8],me[10])+(e.rot?-Math.PI/2:0);n=mvBlobAdd(B,n,me[12],me[13],me[14],h,.62,1.95,1.3,A_cast(e),e.key);}
  const K=MV.rk;if(K&&K.o&&mvInScene(K.o)){const ci=K.o.userData.visCast,real=ci&&ci.m13==='real',sunm=ci&&ci.m13==='sun';if(!sunm){K.o.updateWorldMatrix(true,false);_mvV.set(-.69,0,0).applyMatrix4(K.o.matrixWorld);
-  n=mvBlobAdd(B,n,_mvV.x,K.o.position.y,_mvV.z,K.o.rotation.y+Math.PI/2,1.45,3.6,1.4,real);}}
+  n=mvBlobAdd(B,n,_mvV.x,K.o.position.y,_mvV.z,K.o.rotation.y+Math.PI/2,1.45,3.6,1.4,real,'rk');}}
  if(n!==n0){B.count=n;B.visible=true;B.instanceMatrix.needsUpdate=true;}}
 function A_cast(e){const A=MV.bkI;return!!(A&&A.iBk2.getX(e.i)>.5);}
 

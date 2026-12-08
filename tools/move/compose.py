@@ -102,8 +102,19 @@ def perf_fig():
                       '單一物件：火車原本 8–9 個網格、規則關腳踏車 8 個 → 都變 1 個（＋影子）；公車、貨車、車子投影取代暗影（淨 0）。'], 27)
     save(stack([title_bar('⑤ 效能數字：改前／改後', 'draw call 與三角形（swiftshader 量的，數字只看相對變化）'), im, notes, foot()]), 'MOVE_5_效能.png')
 
+def ground_fig():
+    # 補：腳踏車柔影貼在實際地面上（改前＝回報時的固定高度：代理 y＋3.5 cm；改後＝射線取地面高度）
+    rows = [(('規則關・路口鋪面（從上面看）', '鋪面比路面高 6 cm，改前被蓋住'), 'gr_rules_640t', 420, .45), (('規則關・雪地', ''), 'gr_rules_snow', 400, .6), (('京都・柏油', ''), 'gr_kyoto', 400, .55)]
+    parts = [title_bar('②b 腳踏車柔影：貼在實際地面', '改前：代理高度＋3.5 cm；改後：射線取實際地面（含鋪面、雪層）＋3 cm')]
+    for (t, sub), fn, h, cy in rows:
+        a = crop_h(fitw(shot('v1b', f'on_{fn}.png'), PW), h, cy); tag_(a, '改前'); b = crop_h(fitw(shot('v2', f'on_{fn}.png'), PW), h, cy); tag_(b, '改後')
+        im = Image.new('RGB', (W, h), BG); im.paste(a, (0, 0)); im.paste(b, (PW + GAP, 0)); parts += [label(t, sub), im]
+    parts += [textrows(['每台每移動 0.5 m 或過 1 秒才重打一次射線（不算會動的 NPC），draw call 不變（柔影還是併在路人的柔影裡）。'], 28), foot()]
+    save(stack(parts), 'MOVE_2b_雪地柔影.png')
+
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'perf': perf_fig(); sys.exit()
+    if len(sys.argv) > 1 and sys.argv[1] == 'ground': ground_fig(); sys.exit()
     fig('MOVE_1_火車.png', '① 平交道的火車：改前／改後', '原創通勤電車（一般關 2 節、京都 1 節小型車）；1 個網格＋地面影子',
         [(('近看・一般關 2 節', '高畫質'), 'tr_rules_near', 430, .45),
          (('近看・京都 1 節小型電車', '高畫質'), 'tr_ky_near', 430, .45),
