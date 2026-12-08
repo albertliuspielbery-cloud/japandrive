@@ -24220,18 +24220,18 @@ function ck14FckPil(){const t=car&&car.userData.type,F=CK14_FCKPIL[t];if(!F||!hq
 {const _u=hqCockpitUpdate;hqCockpitUpdate=function(dt){_u(dt);try{if(VCK.grp.visible)ck14FckPil();}catch(e){if(CK14.err++<3)console.warn('[1.4-CABIN] fck pillar',e);}};}
 if(window.__dojo)window.__dojo.ck14={CK14,CK14_SPEC,cur:()=>HQC.ck&&HQC.ck.k14type||null,build:t=>ck14Build(t)};
 /* ===== [1.4-CABIN] end ===== */
-/* ===== [1.4-PED] 路人（全遊戲的人形）：接地柔影、高畫質造型變化、離車最近的人真的投影 =====
+/* ===== [1.4-PED] 路人（全遊戲的人形）：接地柔影、高畫質造型變化、近處的人真的投影（最近幾人帶走路姿勢） =====
    全遊戲的人形都經過 [VIS] v23 的 instanced 角色系統（v23Chars）：g23 事件行人（__v23vis.makePed 代理）、資料型 window.__v23ped、
    v19／VIS3 關卡行人、g19 市區行人（原物件縮成 0，只讀位置）、v22 路邊人群（V23C.stat）。這一段都接在那裡，不另外建人：
    1. 所有畫質：每個畫出來的人腳下一塊柔和的接地陰影（1 個 InstancedMesh＝1 個 draw call），每幀照人的位置／大小放，人沒畫就沒有影子。
    2. 高畫質以上：近景模型（n4HumanGeo）加造型變化——髮色（6 種）、髮型（短髮／長髮／包頭／鴨舌帽／毛帽）、包包（後背包／斜背包／手提袋／沒有）、
       身高再多一點差異、姿勢（邊走邊看手機：前臂抬起、低頭），配色另有包包與帽子色。變化由每個人自己的縮放值算雜湊（不加 CPU 工作、不閃爍）。
-   3. 太陽陰影開著時（白天／清晨／傍晚、QL 0–1，跟改前同一個條件 VIS2.shAct）：離車子最近的人真的投影——標準 8 人、高畫質 10 人、極高 12 人
-      （P14.CASTQ），其他人維持柔影；投影的人柔影淡一點。改前是 55 m 內的近景人形全部進陰影 pass、而且是靜止姿勢；
-      改後陰影 pass 的 draw call 數一樣（每種人 1 個），影子改成跟畫面同一套走路姿勢與造型，只留最近的幾人。
+   3. 太陽陰影開著時（白天／清晨／傍晚、QL 0–1，跟改前同一個條件 VIS2.shAct）：跟改前一樣，55 m 內的近景人形全部真的投影
+      （影子數量不比改前少）；其中離車子最近的人（標準 8、高畫質 10、極高 12 人，P14.CASTQ）的影子換成跟畫面同一套走路姿勢、包包、帽子，
+      其他人維持改前的站姿影子；55 m 外與沒開陰影時只有柔影。投影的人柔影淡一點。陰影 pass 的 draw call 跟改前一樣（每種人 1 個）。
    ── 給其他區塊（例如京都路線的人潮）的用法：見 tools/README.md「人形共用系統」：window.__v23vis.makePed(type) 代理或每幀的 window.__v23ped 陣列；
       影子、造型、投影自動套用；window.__dojo.p14 給測試看數字。 */
-const P14={blob:null,ims:[],imsN:-1,uCar:{value:new THREE.Vector2()},uR:{value:0},uK:{value:1},n:0,cast:0,dist:new Float32Array(512),err:0,MAXB:400,CASTQ:[8,10,12]};
+const P14={blob:null,ims:[],imsN:-1,uCar:{value:new THREE.Vector2()},uR:{value:0},uRb:{value:0},uK:{value:1},n:0,cast:0,dist:new Float32Array(512),err:0,MAXB:400,CASTQ:[8,10,12]};
 // 調色盤（線性色，寫進 shader）
 const P14_HAIR=['#1b1816','#33261d','#4a3828','#6e5038','#3a3836','#241f1c'],P14_BAG=['#2a3550','#1d1e21','#8a7a5a','#5a3e2a','#8a2a26','#5a5f66','#b8a888'],P14_HAT=['#2a3550','#1d1e21','#6a6e74','#c9bfa8','#a83a30','#3d5a44'];
 function p14Pal(name,list){const v=list.map(h=>{const c=CM.lin(h);return'vec3('+c.r.toFixed(4)+','+c.g.toFixed(4)+','+c.b.toFixed(4)+')';});
@@ -24243,9 +24243,11 @@ const P14_GLSL_BEGIN=`
 	float p14b=fract(p14h*7.31+.13),p14s=fract(p14h*13.7+.71),p14c=fract(p14h*29.3+.37),p14k=0.;
 	bool p14q=aP14>.5&&iA.w>.5&&iA.w<9.,p14ph=p14q&&p14h<.15;
 	float p14bag=p14b<.3?1.:p14b<.5?2.:p14b<.62?3.:0.,p14sty=p14s<.14?1.:p14s<.25?2.:p14s<.38?3.:0.;
+	vec3 p14T0=position;
 	if(p14q){
 	 if((aSlot>6.5&&aSlot<7.5&&p14sty!=1.)||(aSlot>7.5&&aSlot<8.5&&p14sty!=2.)||(aSlot>11.5&&aSlot<12.5&&p14sty!=3.)||(aSlot>12.5&&aSlot<13.5&&(vLh<.5||p14sty==3.))||
 	    (aSlot>8.5&&aSlot<9.5&&p14bag!=1.)||(aSlot>9.5&&aSlot<10.5&&p14bag!=2.)||(aSlot>10.5&&aSlot<11.5&&p14bag!=3.)||(aSlot>13.5&&aSlot<14.5&&!p14ph))transformed=vec3(0.,1.,0.);
+	 p14T0=transformed;   // 站姿（沒有走路動作）但造型已選好：陰影 pass 裡不是最近幾人的人用這個（跟改前的站姿影子一樣）
 	 if((aSlot>5.5&&aSlot<6.5)||(aSlot>11.5&&aSlot<13.5))vColor.xyz=p14Hair(p14c);
 	 else if(aSlot>8.5&&aSlot<11.5)vColor.xyz=p14Bag(fract(p14h*3.7+.21))*(.85+.15*color.x/max(.001,color.x));
 	 else if(aSlot>6.5&&aSlot<8.5)vColor.xyz=p14Hat(fract(p14h*5.3+.57));
@@ -24293,17 +24295,17 @@ function p14Var(G0,v,sea){const kid=v==='kid',umb=v==='umbrella',eld=v==='elder'
 /* ---------- 接地柔影：1 個 InstancedMesh（全部的人） ---------- */
 function p14BlobMat(){const m=new THREE.MeshBasicMaterial({color:0x000000,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,opacity:.6});
  // 柔影的形狀在 shader 裡算（中心深、邊緣淡出），不用貼圖
- m.onBeforeCompile=sh=>{sh.uniforms.uCar=P14.uCar;sh.uniforms.uR=P14.uR;sh.uniforms.uK=P14.uK;
+ m.onBeforeCompile=sh=>{sh.uniforms.uCar=P14.uCar;sh.uniforms.uR=P14.uRb;sh.uniforms.uK=P14.uK;
   sh.vertexShader='uniform vec2 uCar;uniform float uR,uK;varying float vP14;varying vec2 vP14uv;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvP14uv=uv;vec4 p14w=instanceMatrix*vec4(0.,0.,0.,1.);vP14=uR>0.&&distance(p14w.xz,uCar)<uR?uK:1.;');
   sh.fragmentShader='varying float vP14;varying vec2 vP14uv;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n\tfloat p14r=length(vP14uv-.5)*2.;diffuseColor.a*=vP14*(1.-smoothstep(.25,1.,p14r))*(.75+.25*(1.-smoothstep(0.,.45,p14r)));');};
  m.customProgramCacheKey=()=>'p14blob';return m;}
 function p14Blob(){if(P14.blob)return P14.blob;const g=new THREE.PlaneGeometry(1,1);g.rotateX(-Math.PI/2);const im=new THREE.InstancedMesh(g,p14BlobMat(),P14.MAXB);
  im.count=0;im.frustumCulled=false;im.renderOrder=1;im.visible=false;im.userData.p14=1;scene.add(im);return P14.blob=im;}
-// 陰影 pass 用的深度材質：同一串角色變形與造型（所以影子的姿勢、包包、帽子跟畫面一樣），只留離車最近的 CASTQ[畫質] 人
+// 陰影 pass 用的深度材質：同一串角色變形與造型。離車最近的 CASTQ[畫質] 人（uR 內）影子的走路姿勢、包包、帽子跟畫面一樣；其他人用站姿 p14T0（同改前）
 function p14DepthMat(){if(P14.dmat)return P14.dmat;const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking}),cm=v23CharMat();
  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 color;vec4 vColor;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <color_vertex>\n\tvec3 transformedNormal=vec3(0.,0.,1.);\n\t#include <begin_vertex>');   // 深度 shader 沒有法線／顏色：補上角色 shader 會用到的變數
   cm.onBeforeCompile.call(cm,sh);sh.uniforms.uCar=P14.uCar;sh.uniforms.uR=P14.uR;
-  sh.vertexShader='uniform vec2 uCar;uniform float uR;\n'+sh.vertexShader.replace('#include <project_vertex>','{vec4 p14w=instanceMatrix*vec4(0.,0.,0.,1.);if(distance(p14w.xz,uCar)>uR)transformed=vec3(0.,-1e4,0.);}\n\t#include <project_vertex>');};
+  sh.vertexShader='uniform vec2 uCar;uniform float uR;\n'+sh.vertexShader.replace('#include <project_vertex>','{vec4 p14w=instanceMatrix*vec4(0.,0.,0.,1.);if(distance(p14w.xz,uCar)>uR)transformed=p14T0;}\n\t#include <project_vertex>');};
  m.customProgramCacheKey=()=>"p14depth";return P14.dmat=m;}
 function p14HumIMs(){const keys=Object.keys(V23C.types);if(keys.length===P14.imsN)return P14.ims;const S=new Set(),N=new Set();
  for(const k of keys){const b=k.split('@')[0];if(!V23_HUMS.has(b))continue;const T=V23C.types[k];S.add(T.near);S.add(T.far);N.add(T.near);}P14.ims=[...S];P14.near=N;P14.imsN=keys.length;return P14.ims;}
@@ -24315,16 +24317,16 @@ function p14Frame(){const B=p14Blob(),ims=p14HumIMs(),cx=car?car.position.x:came
    _p14P.set(x,y+.03,z);_p14Q.setFromAxisAngle(_p14Y,h);_p14S.set(.78*sx,1,.92*sx);_p14M.compose(_p14P,_p14Q,_p14S);B.setMatrixAt(n++,_p14M);if(nd<D.length)D[nd++]=Math.hypot(x-cx,z-cz);}}
  B.count=n;B.visible=n>0;if(n)B.instanceMatrix.needsUpdate=true;P14.n=n;P14.uCar.value.set(cx,cz);
  const night=typeof TOD!=='undefined'&&TOD.key==='night';B.material.opacity=night?.45:.72;
- // 太陽陰影開著（條件同改前）：最近的 N 人真的投影（標準 8／高畫質 10／極高 12），其他人柔影；夜裡、QL≥2、省電：人都不進陰影 pass
+ // 太陽陰影開著（條件同改前）：近景（55 m 內）全部投影，最近的 N 人（標準 8／高畫質 10／極高 12）用走路姿勢＋造型，其他人站姿；夜裡、QL≥2、省電：人都不進陰影 pass
  const cast=!!(typeof VIS2!=="undefined"&&VIS2.shAct)&&sun.castShadow,CN=p14CastN();let R=0;
  if(cast&&nd){const a=Array.prototype.slice.call(D,0,nd).sort((p,q)=>p-q);R=Math.min(55,(a[Math.min(nd,CN)-1]||0)+.05);}
- P14.uR.value=R;P14.uK.value=.38;P14.cast=cast?Math.min(nd,CN):0;const dm=cast?p14DepthMat():null;
- for(const im of ims){const on=cast&&im.visible&&im.count>0&&P14.near.has(im);im.castShadow=on;   // 只有近景進陰影 pass（跟改前一樣；最近 N 人在 55 m 內）
+ P14.uR.value=R;P14.uRb.value=cast?55:0;P14.uK.value=.38;P14.cast=cast?Math.min(nd,CN):0;const dm=cast?p14DepthMat():null;
+ for(const im of ims){const on=cast&&im.visible&&im.count>0&&P14.near.has(im);im.castShadow=on;   // 近景全部進陰影 pass（跟改前一樣；最近 N 人在 55 m 內）
  if(on&&im.customDepthMaterial!==(dm||undefined))im.customDepthMaterial=dm||undefined;}}
 {const _vc=v23Chars;v23Chars=function(){const r=_vc.apply(this,arguments);try{p14Frame();}catch(e){if(P14.err++<3)__elog(e,'p14 frame');}return r;};}
 // 換關：影子收起來（下一幀照新的人重放）
 {const _bw=buildWorld;buildWorld=function(){const r=_bw.apply(this,arguments);try{if(P14.blob){P14.blob.count=0;P14.blob.visible=false;}P14.imsN=-1;}catch(e){}return r;};}
-if(window.__dojo)window.__dojo.p14={P14,frame:()=>p14Frame(),stats:()=>({blobs:P14.n,cast:P14.cast,r:+P14.uR.value.toFixed(2),ims:P14.ims.length,casters:P14.ims.filter(m=>m.castShadow).length})};
+if(window.__dojo)window.__dojo.p14={P14,frame:()=>p14Frame(),stats:()=>({blobs:P14.n,cast:P14.cast,r:+P14.uR.value.toFixed(2),ims:P14.ims.length,casters:P14.ims.filter(m=>m.castShadow).length,shN:P14.ims.reduce((a,m)=>a+(m.castShadow&&m.visible?m.count:0),0)})};
 /* ===== [1.4-PED] end ===== */
 
 

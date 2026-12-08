@@ -28,12 +28,13 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'oth
    let s2=document.getElementById('__hqhide');if(!s2){s2=document.createElement('style');s2.id='__hqhide';document.head.appendChild(s2);}s2.textContent='*{visibility:hidden!important}canvas{visibility:visible!important}';
    E('renderer').shadowMap.needsUpdate=true;await rf(12);const R=E('renderer');R.info.autoReset=false;R.info.reset();await rf(1);const calls=R.info.render.calls,tris=R.info.render.triangles;R.info.autoReset=true;
    // TIME=1：同一個畫面重畫 40 次（每次都重畫陰影圖），量每幀 GPU＋CPU 時間的中位數（headless 是軟體繪圖，只拿來比改前改後）
-   //   有 [1.4-PED] 時同一個畫面再量兩種：人都不進陰影 pass（noPed）、近景的人全部用預設深度材質投影（allNear＝改前的做法），只比陰影的成本
+   //   有 [1.4-PED] 時同一個畫面再量兩種：人都不進陰影 pass（noPed）、近景的人全部用預設深度材質的站姿影子（allNear＝改前的做法），只比陰影的成本
    let ms=null,msNoPed=null,msAllNear=null;if(S.time){const gl=R.getContext(),px=new Uint8Array(4),cam=E('camera'),sc=E('scene');
     const med=()=>{const t=[];for(let k=0;k<34;k++){D.camHook(cam);R.shadowMap.needsUpdate=true;const t0=performance.now();R.render(sc,cam);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);if(k>=4)t.push(performance.now()-t0);}t.sort((x,y)=>x-y);return +t[t.length>>1].toFixed(2);};
     ms=med();const P=D.p14&&D.p14.P14;if(P&&P.near){const ims=[...P.near],sv=ims.map(m=>[m.castShadow,m.customDepthMaterial]);
      ims.forEach(m=>m.castShadow=false);msNoPed=med();ims.forEach(m=>{m.castShadow=m.visible&&m.count>0;m.customDepthMaterial=undefined;});msAllNear=med();ims.forEach((m,i)=>{m.castShadow=sv[i][0];m.customDepthMaterial=sv[i][1];});}}
-   return{calls,tris,ms,msNoPed,msAllNear,p14:D.p14?D.p14.stats():null,lvl:E('hqLevel()'),shAct:E('VIS2.shAct')};},Object.assign({time:!!process.env.TIME},S));
+   const shN=E("Object.keys(V23C.types).filter(k=>V23_HUMS.has(k.split('@')[0])).reduce((a,k)=>{const m=V23C.types[k].near;return a+(m.castShadow&&m.visible?m.count:0);},0)");   // 進陰影 pass 的人數（改前改後同一算法）
+   return{calls,tris,shN,ms,msNoPed,msAllNear,p14:D.p14?D.p14.stats():null,lvl:E('hqLevel()'),shAct:E('VIS2.shAct')};},Object.assign({time:!!process.env.TIME},S));
   await frames(pg,3);await pg.screenshot({path:path.join(OUT,`${TAG}_${HQV}_${k}.png`),timeout:240000});
   await pg.evaluate(()=>{window.__dojo.camHook=null;window.__v23ped=null;const h=document.getElementById('__hqhide');if(h)h.textContent='';});info[k]=r;console.log(k,JSON.stringify(r));}
  fs.writeFileSync(path.join(OUT,`${TAG}_${HQV}_info.json`),JSON.stringify(info,null,1));
