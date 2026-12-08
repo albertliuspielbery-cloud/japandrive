@@ -119,6 +119,15 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 - 上限：每種型別近景／遠景各 48 人（`v23Type` 的 InstancedMesh 大小），距離 180 m（低畫質 120 m）以外不畫。人潮很密時要分散型別（adult／coat／down／kid…），不然同一型別超過 48 人的部分不會畫。
 - 測試掛勾：`window.__dojo.p14.stats()` → `{blobs（柔影數）, cast（走路姿勢影子人數）, r（走路姿勢影子半徑 m）, ims, casters, shN（進陰影 pass 的人數）}`。
 
+## 1.4：會動的東西（`[1.4-MOVE]`：火車、腳踏車＋騎士、車影、人力車＋車夫）
+
+- 原始碼在 `tools/move/move14.js`，`python3 tools/move/inject.py` 放到 index.html 檔尾（[1.4-PED] end 之後；已有就整段換掉）。改完照常 `node tools/gen_pages.js`、`python3 app/mkapp.py`。
+- 火車（`GN.train`，全遊戲平交道共用）：一般關 2 節（每節 19.5 m，碰撞照原本 ±10 m）、京都 1 節（14 m；`gameNpcHit`／`n5Bodies` 包一層，照實際車身）。測試掛勾 `window.__dojo.mv`：`stats()`、`ghost(R)`（看得到的代理都畫在同一個位置、火車碰撞盒＝車身；tghost 也會呼叫）、`trainGeo(kind,q)`、`bikeGeo(q)`、`rickGeo(q)`。
+- 腳踏車：原本的物件（`GN.bike`、`VIS3.objs` 裡幾何有 `userData.mvBike` 的）留著當代理（位置、碰撞、事件），只是不畫（layers 31）；全部畫在 `MV.bk.im`（1 個 InstancedMesh）。變體／種子在 `MV_BK_VAR`（0 媽媽車、1 學生、2 觀光）。
+- 車影：`visShadowFrame` 包一層，把 `GN.cars`、`G19.npc`、`G23.pool`、路線 NPC 車（car／bus／truck）、火車加進 `VIS2.shObjs`；只讓最大的網格投影（`mvCastInfo`）。人力車、腳踏車在標準／高畫質用柔影（併進 `P14.blob`，y 縮放 2＝全濃度、3＝跟路人一樣變淡），極高才真投影。
+- `suites/tmove14.js`：火車（每幀畫的車身＝碰撞、京都第 2 節的位置撞不到、draw call）、腳踏車（京都 3 台／富士／規則關：每個代理都有畫、代理本身不畫、會踩）、人力車（車身與車夫都在碰撞盒裡）、公車影子（QL0 真陰影、QL1 太陽方向地面影子、夜裡暗影）。`ONLY=train,bike,rick,shadow`、`HQS=off,on,ultra`。App 打包。
+- `move/shots.js <場景檔> <off|on|ultra> [場景,…]`（`TAG=before|after`，`APP_HTML` 指改前的打包＝改前；場景檔 `move/scenes/move.json`）→ `tools/work/move/shots/<TAG>/`；`move/unit.js <tag> <hq>`（單一物件的主畫面／陰影 pass draw call、三角形，QL 0／1）→ `tools/work/move/unit_<tag>_<hq>.json`；`move/probe.js <hq> '<js>'`（頁內跑一段 JS）；`move/compose.py`（對照圖 → /home/claude/out14/look/after/MOVE_*.png）。
+
 ## 選車小圖（`tools/carimg/`）
 
 `index.html` 的 `GCAR_IMG`（12 張 240×150 @2x PNG，data URI）是用遊戲本身的車模型 `newCar()`→`makeCar(color,parked,type)` 畫的，`gameCarImg(k)` 取圖。

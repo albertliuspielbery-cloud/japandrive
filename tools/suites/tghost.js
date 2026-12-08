@@ -18,6 +18,8 @@ const CHK=`window.__gchk=function(R){const out=[];const sc=scene,veh=[];
  if(GT.truck&&GT.truck.active){const T=GT.truck,p=posAt(T.s,T.d);chk('GT:'+T.kind,T.obj,p.x,p.z,T.s,T.d,T.half);}
  if(L&&L.obstacle&&obstacleObj&&(L.obstacle.trigger===0||(L._st&&L._st.trig))&&!(L._st&&L._st.deerHit)){const g=obstacleObj,o=L.obstacle;if(g.position.x<1e5&&o.s<1e8){const D=g.userData.dims;chk('OBS:'+o.kind,g,g.position.x,g.position.z,o.s,o.d??LANE,D?D.len/2:2.2);}}
  if(L&&L.visLv&&L._st&&L._st.npc)for(const n of L._st.npc){if(n.hide||n.kind==='ped')continue;const P=visNpcPose(n);chk('V3:'+n.id,VIS3.objs[n.id],P.x,P.z,null,null,0);}
+ // [1.4-MOVE] 腳踏車（instanced，代理不畫）、火車：看得到的代理都畫在同一個位置、火車碰撞盒＝車身
+ if(window.__dojo.mv)for(const x of window.__dojo.mv.ghost(R))out.push(x);
  // 被別台車包住（同車道、車身前後重疊）＝畫了也看不到
  for(const a of veh)for(const b of veh){if(a===b||a.s==null||b.s==null)continue;if(Math.abs(a.s-sim.s)>R)continue;if(Math.abs(a.d-b.d)<1.6&&Math.abs(a.s-b.s)<a.half+b.half-0.5&&a.name<b.name)out.push(a.name+':overlaps:'+b.name);}
  return out;}`;
