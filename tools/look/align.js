@@ -1,5 +1,6 @@
 // [1.4-LOOKB] 看得到的面 vs 碰撞面（照 tstuck13 align 的想法）：N5 的靜態碰撞盒，車開得到的每一面，
 //   從面外 1.5 m、離地 0.4／0.9／1.4 m 往盒子射水平射線，打到的第一個「看得到」的網格離碰撞面多遠。
+//   射線起點落在別的碰撞盒裡（車到不了）就不算。
 //   正＝看得到的面在碰撞面裡面（撞到看不到的牆）；負＝看得到的東西凸出碰撞面（看得到撞不到）。|差| ≤ 0.3 m 才算過。
 // 用法：node tools/look/align.js <off|on|ultra> <關卡,…>   （規則關＝房子；hwy＝ETC 收費亭、緩衝筒、PA）
 const {open}=require('../hq/lib');const HQV=process.argv[2]||'on',LVS=(process.argv[3]||'rules,hwy').split(',');
@@ -15,9 +16,9 @@ const {open}=require('../hq/lib');const HQV=process.argv[2]||'on',LVS=(process.a
    const rc=new THREE.Raycaster();rc.camera=E('camera');const cands=[];scene.traverse(o=>{if((o.isMesh||o.isInstancedMesh)&&!o.isSprite&&o.geometry&&ok({object:o}))cands.push(o);});const out={boxes:0,faces:0,rays:0,max:-9,min:9,bad:[],cats:{}};
    for(const B of st){if(!sel(B))continue;out.boxes++;const l0=loc(B.x,B.z,0);
     for(const[nx,nz,half,depth]of[[B.fx,B.fz,B.hw,B.hl],[-B.fx,-B.fz,B.hw,B.hl],[B.lx,B.lz,B.hl,B.hw],[-B.lx,-B.lz,B.hl,B.hw]]){
-     const tx=-nz,tz=nx;let faceN=0;
+     if(half*2<0.3)continue;/* 薄板的側邊（寬 < 0.3 m）：平行射線打不到平面，量不出來，本來就在容許範圍內 */const tx=-nz,tz=nx;let faceN=0;
      for(const t of[-.35,0,.35]){const fx=B.x+nx*depth+tx*half*t*2,fz=B.z+nz*depth+tz*half*t*2,px=fx+nx*1.5,pz=fz+nz*1.5;const l=loc(px,pz,l0.i);
-      if(Math.abs(l.d)>OPEN+3||l.s<0)continue;let w=wallAt(l.s,l.d);const WA=E('WA');if(w&&WA.kind==='snow'&&WA.p<.45)w=false;if(w)continue;
+      if(Math.abs(l.d)>OPEN+3||l.s<0)continue;if(st.some(B2=>B2!==B&&Math.abs((px-B2.x)*B2.fx+(pz-B2.z)*B2.fz)<B2.hl&&Math.abs((px-B2.x)*B2.lx+(pz-B2.z)*B2.lz)<B2.hw))continue;/* 起點在別的碰撞盒裡＝車到不了這一面（例：貼在房子正面的平面招牌，背面在房子裡） */let w=wallAt(l.s,l.d);const WA=E('WA');if(w&&WA.kind==='snow'&&WA.p<.45)w=false;if(w)continue;
       for(const hy of[.4,.9,1.4].filter(h=>h<(B.h||9)-.08)){rc.set(new THREE.Vector3(px,l.y+hy,pz),new THREE.Vector3(-nx,0,-nz));rc.far=6;const hs=rc.intersectObjects(cands,false);
        const dh=hs.length?hs[0].distance:99,diff=+(dh-1.5).toFixed(2);out.rays++;faceN++;out.max=Math.max(out.max,diff);out.min=Math.min(out.min,diff);
        const cat=B.kind+(B.h?'_h'+Math.round(B.h):'');const c=out.cats[cat]||(out.cats[cat]={rays:0,max:-9,min:9});c.rays++;c.max=Math.max(c.max,diff);c.min=Math.min(c.min,diff);
