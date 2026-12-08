@@ -110,7 +110,8 @@ const RU=await ev(async()=>{const D=window.__dojo,X=D.g24,o={};const wait=t=>new
 
 // ---- 8d 引擎聲：12 台車 12 種指紋（同家族也不同），FX17.stats() 看得到 ----
 if(want('snd')){const SN=await ev(async()=>{const D=window.__dojo,X=D.g24,o={fp:{},f50:{}};const wait=t=>new Promise(r=>setTimeout(r,t));const i=D.LEVELS.findIndex(l=>l.key==='free');D.openBrief(i);D.startLevel(i);D.initAudio();if(!D.audio.on)D.initAudio();await wait(300);
- for(const k of Object.keys(X.G24_CARX)){X.setCar(k);for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});X.placeSim(300,1.5,50/3.6);D.sim.gear='D';
+ // [1.4-OPT] 1.3 加了兩台電動概念車（流星 ryusei、北辰 hokushin），G24_CARX 變 14 台，這項一直不過；它們沒有引擎（理由同下方 spec ④），引擎聲指紋只比 12 台燃油／油電車。
+ for(const k of Object.keys(X.G24_CARX).filter(k=>k!=='ryusei'&&k!=='hokushin')){X.setCar(k);for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});X.placeSim(300,1.5,50/3.6);D.sim.gear='D';
   for(let n=0;n<60;n++){D.runFrame(1/60,{thr:0.3,brk:0,steer:0});if(n%6===0)D.updateAudioNow();}D.updateAudioNow();const st=window.FX17.stats();o.fp[k]=st.engine&&st.engine.fp;o.f50[k]=st.engine&&st.engine.f0;}
  X.setCar('yaris');D.openMenu();return o;});
  const fps=Object.values(SN.fp);ok('snd-12fingerprints',fps.length===12&&fps.every(Boolean)&&new Set(fps).size===12&&SN.fp.noah!==SN.fp.serena,SN.fp);
