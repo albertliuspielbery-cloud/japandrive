@@ -86,10 +86,36 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 - `tools/suites/tcars13.js`：選車（卡片、小圖、8 色色票、就開這台、換回一般車時車色修正、英文）、完整版上鎖（`__IAP_FORCE`：卡片鎖頭、點了開解鎖頁、對照表多一列、買了解鎖）、各畫質開得動（2WD／4WD／新手、雪地全油門流星比一般車容易甩尾）、三角形、車內、發光件跟車燈（雨天夜間 g19 燈號）、碰撞損壞（凹痕、燈破、刮痕、重來還原）、聲音（OfflineAudioContext：沒有引擎聲、低速只剩胎噪、流星加速聲浪）。`PART=ui,lock,drive,snd`、`HQS=off,on,ultra`。
 - `tools/hq2/perf_all.js` 加 `CAR=ryusei` 換玩家車量。
 
-## 1.4 原型：熊與每台車的車內（設計圖階段，還沒放進 index.html）
+## 1.4：熊、每台車的車內、路人（`[1.4-BEAR]`、`[1.4-CABIN]`、`[1.4-PED]`）
 
-- `bear14/bear.js`：ヒグマ／ツキノワグマ模型（高畫質 V23B＋走路 shader、標準畫質簡化版）、菱形「クマ注意」與自治體式「クマ出没注意！」看板（在遊戲 IIFE 裡 eval）。`bear14/shots.js [studio|road|all]`（棚拍側面／正面／斜前方、路上情境；`ONLY=` 只拍部分）→ `tools/work/bear14/`；`python3 tools/bear14/compose.py` → `/home/claude/out14/models/熊*.png`（`OUT14=` 可改）。
-- `cabin14/cabin.js`：高畫質以上每台車自己的車內（規格表 `CK14_SPEC`，包一層 `hqCkBuild`／`hqCockpitSync`／`hqCockpitUpdate`／`hqCkCluster`，換車只留目前這台）。`cabin14/shots.js <tag> <off|on|ultra> [車…|all]`（`PROTO=<cabin.js 絕對路徑>` 載入原型；`VIEWS=main,over`，over＝往後拉看整個儀表板）→ `tools/work/cabin14/`；`python3 tools/cabin14/compose.py` → `/home/claude/out14/models/內裝*.png`（需要 now_ultra、now_off、new_ultra 三組）。共用拼版在 `bear14/board.py`。
+- 熊（`[1.4-BEAR]`）：出現路線在 `B14_LV`（美瑛＝ヒグマ；白川鄉、輕井澤、碓氷、河口湖＝ツキノワグマ；冬季路線機率 10～12%、河口湖 40%），無限模式在 `ENDLESS.regen` 決定（雪路 20%、其他季節北海道／中部 50%）。測試掛勾 `window.__dojo.b14`：`force({on,sp,side,pause,v,s})` 強制出熊、`st()` 目前狀態、`makeBear(sp)`。
+  - `suites/tbear14.js`：路線設定（不在高速公路／市區、冬季機率低）、各路線出熊＋標誌＋看板、沒有幽靈（看得到才撞得到、碰撞框跟著模型）、教練會停下等熊走過、直開會撞到 → 「撞到熊了」、無限模式路線帶熊、熊比鹿少、題庫、英文（`HQS=off,ultra`、`ONLY=cfg,route,coach,hit,endless,en`）。
+  - `bear14/shots.js [studio|road|game]`（棚拍、路上情境、實際遊戲畫面）→ `tools/work/bear14/`；`bear14/compose.py` → `/home/claude/out14/models/熊*.png`。
+- 車內（`[1.4-CABIN]`）：規格表 `CK14_SPEC`（12 台一般車；流星／北辰保留 [1.3-CARS] 的車內，只換 A 柱）。`cabin14/shots.js <tag> <off|on|ultra> [車…|all]`（`VIEWS=main,over`）→ `tools/work/cabin14/`；`cabin14/compose.py`（設計圖拼版）、`cabin14/compose_pillar.py`（A 柱改前／改後）。測試掛勾 `window.__dojo.ck14`。
+- 路人（`[1.4-PED]`）：`ped14/shots.js <tag> <off|on|ultra> [crowd,near,dusk,night]`（`APP_HTML` 指改前的打包＝改前）；`ped14/compose.py`（路人改前／改後）。共用拼版在 `bear14/board.py`。
+
+## 人形共用系統（京都等新路線的人潮請用這套）
+
+遊戲裡所有人形都由 `[VIS] v23` 的 instanced 角色系統畫（`v23Chars`），`[1.4-PED]` 接在它後面加影子、造型與投影。新的人潮**不要自己建模型**，用下面兩種介面之一：
+
+1. 代理物件（每個人一個空的 Group，自己移動）：
+   ```js
+   const o=window.__v23vis.makePed('adult');   // adult／down（羽絨）／coat（大衣）／kid／umbrella（撐傘）／elder；別名 child→kid、dark→深色衣
+   scene.add(o);                                // 或加到 world（換關會跟著清掉）
+   o.position.set(x,y,z);                       // y＝腳底的地面高度：人行道要給人行道的高度，不給就會用路面高度（會陷進人行道約 20 cm）
+   o.rotation.y=heading;                        // 0＝面向 +z
+   window.__v23vis.animate(o,'walk');           // walk／run／stand／stare（看車）
+   o.visible=false;                             // 藏起來（影子也一起不見）；不要了就從場景移除
+   ```
+2. 資料陣列（每幀讀，可以是陣列或回傳陣列的函式）：
+   `window.__v23ped=[{id,type,x,z,y,heading,anim:'walk',speed:1.3,coat:0xRRGGBB?,pants:0xRRGGBB?}]`——`id` 要固定，走路相位、顏色、造型才不會每幀換。
+
+自動套用（不用另外呼叫）：
+- 所有畫質：每個畫出來的人腳下一塊接地柔影（全部 1 個 InstancedMesh＝1 個 draw call，最多 400 人），跟著人走，人沒畫（藏起來、太遠、超過上限）就沒有影子。
+- 高畫質以上：近景人形的造型變化（髮色 6 種、短髮／長髮／包頭／鴨舌帽／毛帽、後背包／斜背包／手提袋、邊走邊看手機、身高差異），由每個人自己的縮放值算雜湊決定，同一個人不會閃。
+- 極高（太陽陰影開著時）：離玩家車最近的 12 人真的投影（`P14.CASTN`），其他人只有柔影；標準／高畫質人形不進陰影 pass。
+- 上限：每種型別近景／遠景各 48 人（`v23Type` 的 InstancedMesh 大小），距離 180 m（低畫質 120 m）以外不畫。人潮很密時要分散型別（adult／coat／down／kid…），不然同一型別超過 48 人的部分不會畫。
+- 測試掛勾：`window.__dojo.p14.stats()` → `{blobs（柔影數）, cast（真投影人數）, r（投影半徑 m）, ims, casters}`。
 
 ## 選車小圖（`tools/carimg/`）
 

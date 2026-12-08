@@ -1,6 +1,6 @@
 // [1.4-CABIN] 每台車的車內預覽截圖（橫拿，白天晴天）：在 App 打包副本上拍（tools/hq/lib.js 掛 window.__ev）
 // 用法：flock /home/claude/wk/chromium.lock timeout 880 node tools/cabin14/shots.js <tag> <off|on|ultra> [車,車…|all]
-// 環境變數：PROTO=<js 檔>（在遊戲 IIFE 裡 eval 的原型程式）、LV=kyushu S=1200（關卡與位置）、VIEWS=main,low（low＝往左下看中控與排檔）、APP_HTML 指到別的打包
+// 環境變數：LV=kyushu S=1200（關卡與位置）、VIEWS=main,over（over＝鏡頭往後拉看整個儀表板，車內留在駕駛眼睛）、APP_HTML 指到別的打包（改前）
 // 輸出 tools/work/cabin14/<tag>_<hq>_<車>_<view>.png
 const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('path');const env=require('../lib/env');
 const TAG=process.argv[2]||'x',HQV=process.argv[3]||'ultra',DPR=+(process.env.DPR||1.2),VW=+(process.env.VW||932),VH=+(process.env.VH||430);
@@ -9,13 +9,12 @@ const CARS=(!process.argv[4]||process.argv[4]==='all')?ALL:process.argv[4].split
 const VIEWS=(process.env.VIEWS||'main,over').split(',');
 const LV=process.env.LV||'kyushu',S0=+(process.env.S||1200),TOD=process.env.TOD||'day',WX=process.env.WX||'clear';
 const OUT=path.join(env.WORK,'cabin14');fs.mkdirSync(OUT,{recursive:true});
-const PROTO=process.env.PROTO?fs.readFileSync(process.env.PROTO,'utf8'):null;
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'winter',tires:'stud',quality:'high',hq:HQV,car:CARS[0]});
 const VIEW={main:{yaw:0,pitch:-.06},over:{yaw:0,pitch:0,cam:{p:[-.1,.14,.52],t:[-.3,-.33,-.75],fov:62}}};
 // 預覽用：鏡頭搬到別的位置，但車內留在駕駛眼睛（window.__ck14cam={p,t,fov}，鏡頭空間座標）
 const CAMHOOK='// 預覽用：鏡頭搬到別的位置，但車內留在駕駛眼睛（window.__ck14cam={p:[x,y,z],t:[x,y,z],fov}，鏡頭空間座標）\n{const _vu=visCockpitUpdate;visCockpitUpdate=function(dt,P,wk){const r=_vu.apply(this,arguments);const o=window.__ck14cam;if(o&&VCK.grp.visible){const q=VCK.grp.quaternion,p=VCK.grp.position;\n const a=new THREE.Vector3(...o.p).applyQuaternion(q).add(p),t=new THREE.Vector3(...o.t).applyQuaternion(q).add(p),up=new THREE.Vector3(0,1,0).applyQuaternion(q);camera.position.copy(a);camera.up.copy(up);camera.lookAt(t);camera.fov=o.fov||70;camera.updateProjectionMatrix();camera.updateMatrixWorld();}return r;};}\n';
 (async()=>{const {br,pg,errs}=await open(VW,VH,DPR,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
- try{for(let k=0;k<5;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev,null,{timeout:300000});await pg.waitForTimeout(1500);if(!await pg.evaluate(()=>window.__ck14hook))await pg.evaluate(src=>{window.__ev(src);window.__ck14hook=1;},CAMHOOK);if(PROTO&&!await pg.evaluate(()=>window.__ck14n))await pg.evaluate(src=>window.__ev(src),PROTO);console.log('proto loads',await pg.evaluate(()=>window.__ck14n));break;}catch(e){console.log('retry',e.message.slice(0,80));}}
+ try{for(let k=0;k<5;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev,null,{timeout:300000});await pg.waitForTimeout(1500);if(!await pg.evaluate(()=>window.__ck14hook))await pg.evaluate(src=>{window.__ev(src);window.__ck14hook=1;},CAMHOOK);break;}catch(e){console.log('retry',e.message.slice(0,80));}}
   const info={};
   for(const car of CARS){const t0=Date.now();
    const r=await pg.evaluate(async([car,HQV,LV,S0,TOD,WX])=>{const D=window.__dojo,E=window.__ev;
