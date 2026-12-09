@@ -6768,7 +6768,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='29.0';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='29.1';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -7194,7 +7194,7 @@ function gameCertMake(name){const out=$('gmCertOut');out.innerHTML='';const F=gF
 {const st=document.createElement('style');st.textContent='@media (max-width:430px){.gm-tab{font-size:13px;letter-spacing:-.3px}}';document.head.appendChild(st);}
 
 /* ===== [GAME] v18 App 模式（Capacitor／WKWebView）：原生震動、證書分享、安全區、啟動畫面、外部連結、存檔備份 ===== */
-const GAPP=!!window.__APP,APP_VERSION='1.4.0';
+const GAPP=!!window.__APP,APP_VERSION='1.4.1';
 const gCap=()=>window.Capacitor||null;
 const gPlug=n=>{const cap=gCap();try{return cap&&((cap.Plugins&&cap.Plugins[n])||(cap.registerPlugin&&cap.registerPlugin(n)))||null;}catch(e){return null;}};
 function gAppErr(e,where){try{__elog(e,where);}catch(_){}}
@@ -26094,9 +26094,12 @@ function sigEtcFrame(){const lv=L;if(!lv||!lv.etc||!lv.etc.length)return;const s
  for(const G of lv.etc){if(!G.bars||G.bars.length<2)continue;const g=st['etc'+G.s];
   let S=G._sig,snap=false;if(!S||S.bars!==G.bars||S.st!==g){S=G._sig={bars:G.bars,st:g,lane:-1,o:[0,0],t:T};snap=true;}   // 新的一趟（重來、換關）
   const dt=T-S.t;S.t=T;if(dt<0||dt>.25)snap=true;   // 用遊戲時間（跟原本 stats.t 算開的程度一樣；暫停時不動）；跳很多（沒畫面時跑了好幾幀）就直接到位
-  if(!(g&&g.done)||S.lane<0)S.lane=sim.d>SIG_ETC.split?0:1;   // 還沒通過：跟著車子的橫向位置；通過後固定
+  const pl=S.lane;if(!(g&&g.done)||S.lane<0)S.lane=sim.d>SIG_ETC.split?0:1;   // 還沒通過：跟著車子的橫向位置；通過後固定
+  if(pl>=0&&pl!==S.lane&&g&&g.read)S.o[S.lane]=Math.max(S.o[S.lane],S.o[pl]);   // 讀卡後才換道（安全島只擋最後 6 m）：開的程度帶到新那道，不會從半開的柵欄下穿過（審查）
   const w0=g&&g.read?clamp((T-g.t0)/SIG_ETC.open,0,1):0,w=SIG_ETC.w;w[0]=w[1]=0;w[S.lane]=w0;
-  if(TR.on)for(let j=0;j<TR.cars.length;j++){const t=TR.cars[j];if(!t.active||t.dir<0)continue;const ds=G.s-t.s;if(ds<SIG_ETC.carAhead&&ds>-(t.half+3))w[t.d>SIG_ETC.split?0:1]=1;}
+  // 玩家還沒讀到卡、離柵欄 20 m 內：玩家那道不讓車流打開（判定只看玩家有沒有讀卡，開著卻判撞上＝看得到和判定不一致；審查）
+  const pd=G.s-sim.s,hold=!(g&&g.read)&&pd<20&&pd>-3;
+  if(TR.on)for(let j=0;j<TR.cars.length;j++){const t=TR.cars[j];if(!t.active||t.dir<0)continue;const ds=G.s-t.s;if(ds<SIG_ETC.carAhead&&ds>-(t.half+3)){const k=t.d>SIG_ETC.split?0:1;if(!(hold&&k===S.lane))w[k]=1;}}
   for(let i=0;i<2;i++){const o=S.o[i],tg=w[i];S.o[i]=snap?tg:tg>o?Math.min(tg,o+dt/SIG_ETC.open):Math.max(tg,o-dt/SIG_ETC.close);G.bars[i].rotation.z=-S.o[i]*1.45;}}}
 {const _f=v19Frame;v19Frame=function(P){const r=_f.apply(this,arguments);try{sigEtcFrame();}catch(e){__elog(e,'sig etc');}return r;};}
 queueMicrotask(()=>{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{sigFrame();}catch(e){if(!SIG.err){SIG.err=1;__elog(e,'sig frame');}}return r;};});   // 排在 v22（行人號誌顏色）之後
@@ -26787,10 +26790,10 @@ function pkSplit(s,en){const out=[],ch=[...s];let cur='';   // 切句（不用 l
   if(!en){out.push(cur);cur='';i=j-1;continue;}
   if(ch[j]===' '&&/[A-Z0-9(“"\u0001]/.test(ch[j+1]||'')){out.push(cur);cur='';i=j;continue;}i=j-1;}
  if(cur.trim())out.push(cur);return out;}
-function pkShort(g,s,maxW,font){const en=I18N.on;
+function pkShort(g,s,maxW,font,first){const en=I18N.on;
  const parts=pkSplit(s,en);
  const fits=t=>pkWrap(g,t,maxW,font).length<=2;
- let out=parts[0]||s;for(let i=1;i<parts.length;i++){const t=out+(en?' ':'')+parts[i];if(fits(t))out=t;else break;}
+ let out=parts[0]||s;for(let i=1;i<parts.length&&!first;i++){const t=out+(en?' ':'')+parts[i];if(fits(t))out=t;else break;}
  if(!fits(out)){const m=en?out.match(/^([\s\S]{12,}?):\s/):out.match(/^([\s\S]{6,}?)：/);if(m)out=m[1];}
  out=out.replace(/[；;]\s*$/,en?'.':'。');if(!/[。.！!？?）)」\u0002]$/.test(out.replace(/\u0002+$/,'')))out=out.replace(/(\u0002*)$/,(en?'.':'。')+'$1');
  return out;}
@@ -26827,9 +26830,11 @@ function pkBlocks(d){const g=pkCtx(),T=s=>i18nT(s),en=I18N.on,CW=PK.W-2*PK.MX,X=
     let ls=24*d;const lab=T(t[1]);g.font=pkFnt(ls,700);while(g.measureText(lab).width>tw-14*d&&ls>14){ls-=1;g.font=pkFnt(ls,700);}pkText(g,lab,tx+tw/2,ty+th*0.84);g.textAlign='left';});}});}
  // 規則：BOOK 裡標「和台灣不同」的條目；整章都沒有標的，取第一條
  {const sec=head('和台灣不同的規則',[1]);B.push(sec);const fs=fBody;
+  // 完整版才有的章節：每條只取第一句、最多 2 條（重點提示，不把付費內容整章搬出來；審查）
   for(const c of BOOK){if(!c||!Array.isArray(c[1]))continue;let its=c[1].filter(t=>/gm-tw/.test(t));if(!its.length&&c[1].length)its=[c[1][0]];if(!its.length)continue;
+   const lock=typeof IAP_BOOK_FREE!=='undefined'&&!IAP_BOOK_FREE.includes(c[0]);if(lock)its=its.slice(0,2);
    const ch=chap(T(c[0]),sec);B.push(ch);
-   for(const h of its){const s=pkRich(en?pkItemEn(h):h);B.push(item(pkShort(g,s,CW-34*d,fs),sec,ch));}}}
+   for(const h of its){const s=pkRich(en?pkItemEn(h):h);B.push(item(pkShort(g,s,CW-34*d,fs,lock),sec,ch));}}}
  // 號誌：SIGNS（示意圖＋日文名＋一行意思）；兩欄
  {const sec=head('日本常見號誌',[2],{brk:true});B.push(sec);B.push(item(T('圖為示意繪製，實際牌子的細節可能略有不同。'),sec,null,{nobullet:true,ind:0,mt:8}));
   const gap=22*d,cw=(CW-gap)/2,ts=118*d,pad=14*d,tx=cw-ts-pad*3,jsz=29*d,msz=25*d;
@@ -26945,7 +26950,7 @@ function pkEl(){let el=$('gmPack');if(el)return el;el=gameEl('div','overlay gm-b
 function pkClose(){const el=$('gmPack');if(el)el.hidden=true;try{gameBookOpen();}catch(e){show('menu');}}
 async function pkOpen(){const el=pkEl();for(const o of['gmBook','gmSigns','menu','brief','result','pause','demoEnd']){const x=$(o);if(x)x.hidden=true;}el.hidden=false;el.scrollTop=0;
  const lede=$('gmPackLede'),box=$('gmPackPages'),note=$('gmPackNote');if(note)note.textContent='';
- try{if(!PK.blobs||PK.lang!==I18N.lang){lede.textContent=i18nT('正在產生…');box.innerHTML='';}
+ try{if(!PK.blobs||PK.lang!==I18N.lang){lede.textContent=i18nT('正在產生…');for(const im of box.querySelectorAll('img'))try{URL.revokeObjectURL(im.src);}catch(e){}box.innerHTML='';}   // 換語言重產時釋放舊預覽圖（審查）
   await pkPrepare();
   lede.textContent=i18nT('台灣駕駛最容易搞錯的規則、號誌、緊急電話和出處，共 {n} 頁、免費。存到手機，在日本沒有網路也能看。',{n:PK.blobs.length});
   if(!box.children.length)PK.blobs.forEach((b,i)=>{const im=document.createElement('img');im.alt=i18nT('第 {n} 頁',{n:i+1});im.src=URL.createObjectURL(b);im.loading='lazy';box.appendChild(im);});

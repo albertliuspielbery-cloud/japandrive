@@ -36,7 +36,7 @@ ok('r4-1-5',has('行前檢定',0)&&has('行前練習完成證明'));
 ok('r4-1-3',has('除星光工作室有故意或重大過失')&&!has('對因使用本 App 所生之損害不負賠償責任'));
 ok('r4-terms',has("TERMS_VERSION='2026-10-16.2'")||has("TERMS_VERSION='2026-10-20.1'")||has("TERMS_VERSION='2026-10-21.1'"));   // l10n2：IAP 事先同意，條款升版
 ok('r5-text',!has('開車時可按')&&!has('手機或電腦內建'),{});
-ok('ver',has("const GAME_VERSION='29.0'"));   // v21：版本號更新
+ok('ver',has("const GAME_VERSION='29.1'"));   // v21：版本號更新
 const open=async(file,vw,vh,mobile,init)=>{const ctx=await br.newContext(mobile?{viewport:{width:vw,height:vh},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:vw||1000,height:vh||640}});const pg=await ctx.newPage();
  pg.on('pageerror',e=>errs.push(e.message));if(init)await pg.addInitScript(init);await route(pg);await pg.goto('file://'+process.cwd()+'/'+file,{timeout:240000,waitUntil:'domcontentloaded'});
  await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen&&window.__dojo.LEVELS.some(l=>l.key==='hwy'),null,{timeout:240000});await pg.waitForTimeout(1500);return[ctx,pg];};
@@ -120,7 +120,7 @@ const open=async(file,vw,vh,mobile,init)=>{const ctx=await br.newContext(mobile?
   return{lic:D.gameLicenseHTML(),font:D.gameFontLine(),priv:D.GPRIVACY.join('|'),about,padTips:D.LEVELS.find(l=>l.key==='pad').tips.join('|'),look:[...document.querySelectorAll('#gmSettings p')].map(p=>p.textContent).filter(t=>/環顧/.test(t)).join('|')};});
  ok('r4-1-6',/Capacitor/.test(r.lic)&&/Drifty/.test(r.lic)&&!/Noto Sans/.test(r.lic)&&/Barlow/.test(r.lic)&&!/Noto/.test(r.font),{font:r.font});
  ok('r4-priv-app',/iCloud/.test(r.priv));
- ok('app-about',/App 版本 1\.4\.0　·　發行[\s\S]*內容版本 29\.0/.test(r.about));
+ ok('app-about',/App 版本 1\.4\.1　·　發行[\s\S]*內容版本 29\.1/.test(r.about));
  ok('r5-keyboard',!/鍵盤/.test(r.padTips)&&!/桌機/.test(r.look),{look:r.look});
  await ctx.close();}
 const f=res.filter(x=>!x[1]);console.log('\nSUMMARY',res.length-f.length+'/'+res.length,'pass',f.length?'FAIL: '+f.map(x=>x[0]).join(','):'');

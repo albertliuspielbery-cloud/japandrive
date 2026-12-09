@@ -1,22 +1,18 @@
-What's new in 1.4
+What's new in 1.4.1
 
-NEW ROUTE: KYOTO TO ARASHIYAMA (FALL WEEKDAY, FULL VERSION)
-- Start near Kyoto Station: yield to oncoming cars when turning right, and let buses pull out from their stops
-- Narrow back streets with no center line, utility poles at the edge, people walking, and children stepping out
-- Oncoming bikes on a one-way street, and a full stop at the railroad crossing
-- Follow the Katsura River to Arashiyama, cross the busy Togetsukyo Bridge slowly, and park on Nakanoshima
+CLEARER TO SEE
+- Brighter traffic lights you can read from far away
+- ETC gates now open only the lane you drive through
+- Expressway lane lines use the real Japanese dash pattern, so they look different from a two-way center line
+- Hard braking and slides on dry asphalt leave skid marks
 
-WATCH FOR BEARS
-- Bears may appear on mountain roads in Biei, Shirakawa-go, Karuizawa, Usui, and Lake Kawaguchi, and on the endless road (less often in winter)
+MORE TO LEARN
+- New free handbook chapter on road markings: white center lines, yellow lines, and same-direction lane lines
+- The road sign guide now has 40 signs
+- Free travel cheat sheet: key rules, emergency numbers and official sources, saved as a PDF for offline use
+- On your first drive, the coach points out that the white dashed line is the center line, with oncoming traffic on its right
 
-EVERY CAR HAS ITS OWN INTERIOR (HIGH OR ULTRA)
-- When you switch cars, the inside changes too
-
-MORE REALISTIC SCENERY
-- Redesigned trains, houses, bikes and riders, rickshaws, snowy trees, ETC toll gates, tunnels, and rest areas
-- Pedestrians, cars, and houses now cast shadows on the ground, and pedestrians wear more varied clothes
-- Cars ahead of you stop for deer and bears
-
-SMOOTHER DRIVING
-- Fixed an occasional stutter after driving for a while
-- Fixed streetlight glow on the road and how Japanese road signs look on routes
+SMOOTHER
+- No more stutter when leaving tunnels
+- Visual fixes: brake-light reflections in night rain, the Mt. Fuji tunnel wall, distant trees, the opposite expressway carriageway, and houses and night sky at Standard quality
+- Intersection signals in free practice and on the endless road turn green as you approach
