@@ -56,24 +56,34 @@ jobs:
             (set.app_previews || []).each { |p| puts "刪除舊影片 #{locale} #{p.file_name}"; p.delete! }
             puts "上傳 #{locale} #{File.basename(path)}（#{(File.size(path) / 1048576.0).round(1)} MB）"
             p = Spaceship::ConnectAPI::AppPreview.create(app_preview_set_id: set.id, path: path, wait_for_processing: false)
-            # 等 Apple 處理完（最多 20 分鐘），再把封面設在第 1 秒
+            # 等 Apple 處理完（狀態 COMPLETE，最多 20 分鐘；videoUrl 會比 COMPLETE 早出現，不能拿來判斷），再把封面設在第 1 秒
             state = nil
             40.times do
               p = Spaceship::ConnectAPI::AppPreview.get(app_preview_id: p.id)
               state = (p.asset_delivery_state || {})['state']
-              break if p.video_url || state == 'FAILED'
+              puts "  #{locale} 處理狀態：#{state}"
+              break if state == 'COMPLETE' || state == 'FAILED'
               sleep 30
             end
             if state == 'FAILED'
               errs = ((p.asset_delivery_state || {})['errors'] || []).map { |e| e['description'] || e['code'] }.join('；')
               fail!("#{locale} 影片處理失敗", errs)
             end
-            if p.video_url
-              p.update(attributes: { previewFrameTimeCode: ENV['POSTER'] })
-              out << "#{locale}：處理完成，封面 #{ENV['POSTER']}"
-            else
-              out << "#{locale}：已上傳，Apple 還在處理（封面請之後在 App Store Connect 選）"
+            # 封面：處理完成後有時還要再等一下才能改，最多試 10 次；改不了不算失敗（影片已經上去了，封面可在 App Store Connect 自己選）
+            poster = false
+            if state == 'COMPLETE'
+              10.times do
+                begin
+                  p.update(attributes: { previewFrameTimeCode: ENV['POSTER'] })
+                  poster = true
+                  break
+                rescue => e
+                  puts "  封面還不能設定，30 秒後再試（#{e.message[0, 120]}）"
+                  sleep 30
+                end
+              end
             end
+            out << "#{locale}：#{state == 'COMPLETE' ? '處理完成' : 'Apple 還在處理'}，" + (poster ? "封面 #{ENV['POSTER']}" : '封面請之後在 App Store Connect 選')
           end
           puts "::notice title=App Store Connect 預覽影片::" + out.join('%0A')
           RB
