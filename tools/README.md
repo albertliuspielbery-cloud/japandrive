@@ -314,3 +314,10 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 大補帖頂端列下方的「出國懶人包」→ 預覽頁（`#gmPack`）→「儲存或分享 PDF」／「存成圖片」。頁面每次從 `BOOK`（標「和台灣不同」的條目，沒標的章取第一條；每條只取第一句）、`SIGNS`、固定的緊急電話／駕照／ETC／事故資料（`PK_TEL`、`PK_INFO`）和出處 `PK_SRC` 產生，1080×1920、≤6 頁（放不下就縮字級）。QR 碼與 PDF 都是自己寫的（`pkQr`：byte 模式、糾錯 M、版本 1～5；`pkPdf`：每頁一張 JPEG）。測試掛勾 `window.__dojo.pack`（`make()`、`info()`、`log()`、`qr()`、`pdf()`）。
 - `suites/tpack141.js`：中英文頁面、英文沒漏翻（日文只能出現在號誌名稱）、出處頁（每個網址、整理日期、免責）、每頁品牌頁尾、文字不超出邊界、QR 用測試自己的解碼器（格式碼、遮罩、Reed-Solomon 症狀值、byte 模式）解得出 App Store 網址、網頁下載的 PDF（自己解析 xref＋`qpdf --check`＋`pdfinfo`）與 PNG 有效、App 模式（假 Capacitor）寫 CACHE 再分享、取消、號誌加到 42 個＋多一章仍 ≤6 頁。`ONLY=zh,en,dl,app,grow`。
 - `pack141/shots.js all zh|en`（標題列改前／改後、預覽頁、每頁原圖 → `work/pack141/`）、`pack141/compose.py`（→ `/home/claude/out141/pack/`）、`pack141/batch.sh tpack141 t27 tiap tview l10n1 l10n2 l10n3 l10n4 selftest`（依序、各自拿鎖，輸出 `work/pack141/t/`）。
+
+## 1.4.1 畫質稽核修正（`[1.4.1-FIX]`，`tools/fix141/`）
+
+- 程式在 index.html 檔尾 [1.4.1-FIX]，參數 `FX`（`window.__dojo.fx`）：夜雨煞車倒影（HQN 地面光層尾燈項改成每盞燈一條窄倒影、亮度上限）＋尾燈光暈 ×0.6；隧道牆外地形壓平；標準畫質也建 [1.3-TURN] 的路口街廓（沖繩）；樹的霧距離 ×0.6；標準畫質雨雪夜不顯示星星；分隔道路的對向車道／標線／右側地形三角形順序反過來（原本朝下被剔除）；簡報頁預熱 NPC 車材質（carwheelHQspin）；自由練習／無限雪路（冬）路口號誌開近變綠；追越し禁止圓牌裡的車和箭頭改藍色。
+- `shots.js <off|on|ultra> <場景,…>`（`SCFILE=tools/fix141/scenes.js`，`TAG=before|after`，改前 `APP_HTML` 指改前的打包）→ `work/fix141/<TAG>/`；`signshot.js`（追越し禁止圖）；`compose.py` → `/home/claude/out141/fix/`。
+- `compprobe.js`：簡報頁預熱後沿路放車跑幾幀，列出開車中新編譯的程式與用到它的物件（`HQS`、`LV`、`STEP`、`FR`；每個 HQ 開新頁，`LV` 的第一關＝開 App 後第一關）。
+- `batch.sh tghost hcrash htun tfuji ts19 t33 tshadow13 tstreet tturn13 tview t2 t21 comp selftest`（依序、各自拿鎖，輸出 `work/fix141/t/`）。

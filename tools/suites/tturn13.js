@@ -51,8 +51,9 @@ const HELP=`window.__tt={
   const r=await pg.evaluate(([key,hq])=>{const E=window.__ev,T=window.__tt;const lvl=T.start(key,hq);const TN=E('TN');const J=TN.J[0];
    const st=TN.stats,srcs={};for(const B of TN.boxes)srcs[B.tn]=(srcs[B.tn]||0)+1;
    const sgn=!!(TN.sgn&&T.inScene(TN.sgn)),hqm=!!(TN.hqm&&TN.hqm.parent);T.at(J.s-50);const dc=T.calls();
-   const ck=T.check(),rc=T.reach();return{lvl,J:TN.J.length,st,srcs,sgn,hqm,dc,ck,rc};},[key,hq]);
-  ok(`${key} ${hq} built`,r.J===EXP[key]&&r.sgn&&(r.lvl>=1?r.hqm:!r.hqm)&&(r.lvl>=1||Object.keys(r.srcs).every(k=>k==='all')),{lvl:r.lvl,J:r.J,st:r.st,srcs:r.srcs,hqm:r.hqm});
+   const ck=T.check(),rc=T.reach();const fx=!!(window.__dojo.fx&&window.__dojo.fx.FX.town[key]);return{lvl,J:TN.J.length,st,srcs,sgn,hqm,dc,ck,rc,fx};},[key,hq]);
+  // [1.4.1-FIX] 沖繩（FX.town）標準畫質也建街廓（使用者核准）：標準畫質時 hqm 要有、房子的碰撞盒是 'own'
+  ok(`${key} ${hq} built`,r.J===EXP[key]&&r.sgn&&(r.lvl>=1||r.fx?r.hqm:!r.hqm)&&(r.lvl>=1||r.fx||Object.keys(r.srcs).every(k=>k==='all')),{lvl:r.lvl,J:r.J,st:r.st,srcs:r.srcs,hqm:r.hqm,fx:r.fx});
   ok(`${key} ${hq} drawcalls<=2`,r.dc<=2,{dc:r.dc});
   ok(`${key} ${hq} collide=visible`,r.ck.nb===0&&(r.ck.n>0||(r.lvl===0&&key!=='okinawa')),r.ck);
   ok(`${key} ${hq} reachable→box`,!r.rc.bad.length,r.rc);
