@@ -26,9 +26,9 @@ const DEER=`async(k)=>{const D=window.__dojo,E=window.__ev;D.manual=true;E('sett
 const RUN=`async([k,o])=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.findIndex(l=>l.key===k);D.b14.force(Object.assign({on:true},o.force||{}));D.manual=true;
  if(o.summer!=null)E('settings').season=o.summer?'other':'winter';D.startLevel(i);for(let n=0;n<6;n++)D.runFrame(1/60,D.coachPolicy());
  const st=D.b14.st();const plan=st&&st.plan;if(!plan)return{noPlan:true};D.teleport(plan.s-(o.dist||110),0);const KMH=3.6;
- if(o.kmh){E('sim').u=o.kmh/KMH;}
+ if(o.kmh){E('sim').u=o.kmh/KMH;const TR=E('TR');if(TR&&TR.on)for(const t of TR.cars){t.active=false;if(t.obj)t.obj.visible=false;t.wait=999;}const V3=E('typeof VIS3!=="undefined"?VIS3.objs:null');for(const n of(E('L._st').npc||[])){n.hide=1;n.s=1e5;n.ph='done';if(V3&&V3[n.id])V3[n.id].visible=false;}}
  const rec={spawn:null,ghost:0,visFrames:0,hitFrames:0,maxOnRoad:0,minDist:1e9,said:[],state:null,reason:null,lie:false};const cs=E('coach');
- for(let n=0;n<(o.frames||1500);n++){const inp=o.kmh?{thr:E('sim').u*KMH<o.kmh?.35:0,brk:0,steer:-E('sim').d*.03,analog:true,steerAnalog:true}:D.coachPolicy();D.runFrame(1/60,inp);
+ for(let n=0;n<(o.frames||1500);n++){const cp=D.coachPolicy();const inp=o.kmh?Object.assign(cp,{thr:E('sim').u*KMH<o.kmh?.35:0,brk:0}):cp;D.runFrame(1/60,inp);
   const b=D.b14.st();if(b&&b.on){const g=D.b14.B14.cur;if(!rec.spawn)rec.spawn={carS:+E('sim.s').toFixed(1),s:+b.s.toFixed(1),d:+b.d.toFixed(2)};
    const vis=!!g&&g.visible&&!!g.parent;if(vis)rec.visFrames++;if(!vis&&!b.hit)rec.ghost++;rec.minDist=Math.min(rec.minDist,Math.abs(b.s-E('sim.s')));if(Math.abs(b.d)<3.5)rec.maxOnRoad++;
    // 碰撞框中心＝模型位置（前移一點），看得到才撞得到（熊的模型在 B14.cur，st.b14 只存數字）
@@ -50,7 +50,9 @@ const RUN=`async([k,o])=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.f
   ok(r.ghost===0,`[${hq}] ${k} 沒有幽靈（在場景、看得到、碰撞框跟著模型）`,{ghost:r.ghost,vis:r.visFrames});
   ok(!r.hit&&r.maxOnRoad>20,`[${hq}] ${k} 教練開：減速讓熊走過、沒撞到`,{hit:r.hit,onRoad:r.maxOnRoad,minDist:r.minDist,state:r.state,end:r.endS,kmh:r.kmhEnd});
   ok(errs.length===0&&r.err===0,`[${hq}] ${k} 沒有錯誤`,errs.slice(0,3));}
- if(ONLY.includes('hit')){const r=await pg.evaluate(eval(RUN),['fuji',{dist:60,kmh:30,frames:900,force:{side:-1,pause:9}}]);
+ // 不減速直開：方向照教練（守住自己的車道），油門自己踩、不煞車；熊從左邊（自己車道這側）走上來、停在路中線旁邊＝一定在車道上
+ //   （原本熊從右邊來、停在對向車道那半邊，車只往路中間慢慢修，彎道上常從熊旁邊開過去＝沒撞到，測試不穩）
+ if(ONLY.includes('hit')){const r=await pg.evaluate(eval(RUN),['fuji',{dist:60,kmh:30,frames:900,force:{side:1,pause:9}}]);
   ok(r.hit&&r.reason==='撞到熊了','['+hq+'] 不減速直開會撞到 → 失敗「撞到熊了」',{hit:r.hit,reason:r.reason,state:r.state,spawn:r.spawn});}
  if(ONLY.includes('endless')){for(const sum of[false,true]){const r=await pg.evaluate(async(sum)=>{const D=window.__dojo,E=window.__ev;E('settings').season=sum?'other':'winter';const lv=D.LEVELS.find(l=>l.key==='endless');
     // 找一個有熊的種子（每條路線 20%／50%）

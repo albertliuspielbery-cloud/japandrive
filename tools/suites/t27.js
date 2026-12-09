@@ -10,7 +10,7 @@ const count=(s)=>{const o={};for(const w of WORDS){const n=s.split(w).length-1;i
  // ---- runtime DOM／資料文字
  {const pg=await br.newPage({viewport:{width:1100,height:760}});pg.on('pageerror',e=>errs.push(e.message));await route(pg);await pg.goto('file://'+process.cwd()+'/test.html',{timeout:120000});await pg.waitForTimeout(2000);
   const txt=await pg.evaluate(()=>{const D=window.__dojo;const out=[];D.openMenu();document.querySelectorAll('#menu details').forEach(d=>d.open=true);out.push(document.body.textContent);
-   for(const b of[...document.querySelectorAll('#menu button')].filter(b=>/大補帖|號誌圖鑑/.test(b.textContent))){b.click();out.push(document.body.textContent);D.openMenu();}
+   for(const b of[...document.querySelectorAll('#menu button')].filter(b=>/大補帖|號誌圖鑑/.test(b.textContent)||b.id==='gmBookBtn'||b.id==='gmSignsBtn')){b.click();out.push(document.body.textContent);D.openMenu();}
    D.gameAboutOpen();out.push(document.getElementById('gmAbout').textContent);D.gameAboutClose();D.gameDocOpen('gmPrivacy');out.push(document.getElementById('gmPrivacy').textContent);D.gameDocClose();D.gameDocOpen('gmLicense');out.push(document.getElementById('gmLicense').textContent);D.gameDocClose();
    for(const lv of D.LEVELS)out.push(JSON.stringify({n:lv.name,s:lv.short,sc:lv.scene,g:lv.goal,t:lv.tips,tag:lv.tag,signs:lv.signs}));
    for(const k in D.GCARS)out.push(D.GCARS[k].n+' '+D.GCARS[k].note+' '+D.GCARS[k].d);
@@ -29,7 +29,7 @@ const count=(s)=>{const o={};for(const w of WORDS){const n=s.split(w).length-1;i
    D.startLevel(idx('free'));D.finish({grade:'—',title:'練習結束',stats:[],lines:['a']});o.afterFree={prog:document.getElementById('gmRsProg').textContent};
    D.openMenu();o.menu={all:document.getElementById('gmProgAll').textContent,heads:[...document.querySelectorAll('.gm-lvgrp h3')].map(h=>h.textContent),freeMark:[...document.querySelectorAll('#levels .lv')].filter(b=>/自由練習/.test(b.textContent)).map(b=>b.children[2].textContent)};
    const nb=document.getElementById('rsNext');D.startLevel(idx('start'));D.finish({grade:'B',title:'t',stats:[],lines:['a','b']});nb.click();o.nextOpensBrief={state:D.state(),level:D.LEVELS[D.levelIdx()].key};
-   o.asof={book:(()=>{const b=[...document.querySelectorAll('#menu button')].find(b=>/大補帖/.test(b.textContent));D.openMenu();b.click();return(document.querySelector('#gmBook .gm-asof')||{}).textContent;})()};
+   o.asof={book:(()=>{const b=document.getElementById('gmBookBtn')||[...document.querySelectorAll('#menu button')].find(b=>/大補帖/.test(b.textContent));D.openMenu();b.click();return(document.querySelector('#gmBook .gm-asof')||{}).textContent;})()};
    o.privacyContact=(()=>{D.gameDocOpen('gmPrivacy');const t=/客服信箱：待公布/.test(document.getElementById('gmPrivacy').textContent);D.gameDocClose();return t;})();
    o.aboutVersion=D.GAME_VERSION;o.routeScene=/示意壓縮/.test(D.LEVELS[idx('karuizawa')].scene)&&/示意壓縮/.test(D.LEVELS[idx('sapporo')].scene);
    try{localStorage.removeItem('snowdojo.done');localStorage.removeItem('snowdojo.best');}catch(e){}return o;});

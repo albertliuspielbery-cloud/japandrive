@@ -17314,7 +17314,8 @@ function i18nPat(k,html){if(!I18N.pats)i18nCompile();for(const p of I18N.pats){i
 function i18nCore(k){const q=c=>I18N_EN[c]||i18nPat(c);
  const p=/^([^㐀-鿿぀-ヿ]+)([㐀-鿿぀-ヿ][\s\S]*)$/.exec(k);if(p){const v=q(p[2]);if(v)return p[1]+v;}   // 只剝前面（「7. 高速公路與 ETC」）
  const m=/^([^㐀-鿿぀-ヿ]*)([㐀-鿿぀-ヿ][\s\S]*[㐀-鿿぀-ヿ」』）)]|[㐀-鿿぀-ヿ])([^㐀-鿿぀-ヿ]*)$/.exec(k);if(!m||(!m[1]&&!m[3]))return null;
- const v=q(m[2]);return v?m[1]+v+m[3]:null;}
+ // 前後剝下來的全形驚嘆號／問號，接在英文後面要換成半形（「追撞前車！」→「Rear-ended the car ahead!」）
+ const v=q(m[2]);const hw=t=>t.replace(/！/g,'!').replace(/？/g,'?');return v?hw(m[1])+v+hw(m[3]):null;}
 // 用分隔符號串起來的（「長野 · 冬」「路線名｜路段」）：每段分開翻
 function i18nSplit(k){for(const[sep,en]of[['　·　',' · '],[' · ',' · '],['｜',' | '],['　',' '],['：',': '],['，',', '],['・',' · ']]){if(k.indexOf(sep)<0)continue;const ps=k.split(sep);if(ps.length<2)continue;let ch=false;const out=ps.map(p=>{const q=p.trim();if(!q||!I18N_HAN.test(q))return p;const v=i18nLookup(q);if(v!=null){ch=true;return p.replace(q,v);}return p;});if(ch)return out.join(en);}return null;}
 // 只有全形標點、沒有中日文字（「前驅／四驅」「（0/5）」「2／2」）：換成半形
@@ -25310,7 +25311,8 @@ function lbTownFrame(){const T=LB.town;if(!T)return;if(!T.fac.parent){LB.town=nu
 lbNR(()=>{const p=TREE_GEO.attributes.position,c=TREE_GEO.attributes.color,tk=TREE_GEO.attributes.vtk;const R=rng(77);
  for(let i=0;i<p.count;i++){if(tk&&tk.getX(i)>.5)continue;const x=p.getX(i),y=p.getY(i),z=p.getZ(i),r=Math.hypot(x,z);if(r<.25)continue;
   const a=Math.atan2(z,x),lum=c.getX(i)*.3+c.getY(i)*.5+c.getZ(i)*.2;const rim=lum<.3;   // 暗色＝每層下緣
-  if(rim){const k=1+.16*Math.sin(a*7+y*2.1)+.1*Math.sin(a*13+y*5.3);p.setXYZ(i,x*k,y-.22*Math.max(0,Math.sin(a*6+y*3.3))-.08,z*k);}
+  // 最下層的下緣（離地 1 m 內）不往外擴：碰撞框是用「離地 1.2 m 內的頂點」算的，擴了樹的碰撞框會變大（富士湖畔路邊的大樹，框角伸到車道邊、會車往左讓時擦到）；只往下垂，佔地和 1.3 一樣＝碰撞不變
+  if(rim){const k=y<1?1:1+.16*Math.sin(a*7+y*2.1)+.1*Math.sin(a*13+y*5.3);p.setXYZ(i,x*k,y-.22*Math.max(0,Math.sin(a*6+y*3.3))-.08,z*k);}
   else{const k=1+.05*Math.sin(a*9+y*4);p.setXYZ(i,x*k,y,z*k);}}
  p.needsUpdate=true;TREE_GEO.computeVertexNormals();});
 // 高畫質：有枝層的高細節針葉樹（樹幹同一根 → vtk、碰撞不變）
