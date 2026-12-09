@@ -12,6 +12,11 @@ WATCH FOR BEARS
 EVERY CAR HAS ITS OWN INTERIOR (HIGH OR ULTRA)
 - When you switch cars, the inside changes too
 
+MORE REALISTIC SCENERY
+- Redesigned trains, houses, bikes and riders, rickshaws, snowy trees, ETC toll gates, tunnels, and rest areas
+- Pedestrians, cars, and houses now cast shadows on the ground, and pedestrians wear more varied clothes
+- Cars ahead of you stop for deer and bears
+
 SMOOTHER DRIVING
 - Fixed an occasional stutter after driving for a while
 - Fixed streetlight glow on the road and how Japanese road signs look on routes
