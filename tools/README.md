@@ -187,6 +187,9 @@ cp out_en/*.png ../../appstore/screenshots/en-US/
 - `tl10n_full`：有 4 筆字典查不到的字串（和 v24 相同）；未翻譯 0、例外 0、頁面錯誤 0 才算正常。
   2026-10-21 在 repo 複本重跑時多出 1 筆「Pre-trip judgment: 交通規則（C）」（題庫按鈕名稱後面接了成績，index.html 約 7678 行 `l.name+(best[k]?'（'+best[k]+'）':'')`，可搜尋 `G19_ORDER.quiz`），
   要看隨機作答拿到的成績才會出現，是程式真的漏翻，尚未修。
+- `tmerge` v23pre-from-u26brief、replay-car-visible：1.3（main）就失敗（測試沒跟上 1.3 的關卡地圖／列表切換、結果頁重播縮圖；1.4 已改成會切列表、認 `#u13Thumb`，但重播仍走 api、簡報頁 v23 預建在測試機上 16 秒內沒做完），中英都是 22/24。
+- `p25b` 的 tc／tm／tsw 沒有通過／失敗判定，要和 main 比：1.4 與 1.3 相同（tm 標準 clipped 1、大字每種尺寸 1 筆兩行以上；tsw 18 筆長句節錄）。
+- 看結果要 grep 各檔的 `FAIL`／`SUMMARY`：`status.txt` 的 exit 0 只代表腳本跑完，不代表全部通過。
 - 正常會看到的警告：three.js 的 `toNonIndexed` 警告。
 
 ## 高畫質原型對照圖（`tools/hq/`）
