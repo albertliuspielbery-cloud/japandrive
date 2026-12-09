@@ -1,14 +1,18 @@
 // [1.3-HITCH] 撞車瞬間不頓：① 凹痕／貼花／燈罩的快速版本和原本逐點結果完全相同 ② 撞擊那一幀 CPU 時間在預算內 ③ 第一次撞擊不再編譯 shader
 // 用法（先 node tools/gen_pages.js && python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/thitch13.js
-//   PART=eq,snd,crash,en（預設都跑）；HQS=on,ultra（crash 用；eq 另外跑 off,on,ultra）；APP_HTML 指到 main 的打包＝改前（判定會 FAIL，只看數字）
+//   PART=eq,snd,crash,en,tun（預設都跑）；HQS=on,ultra（crash 用；eq 另外跑 off,on,ultra）；APP_HTML 指到 main 的打包＝改前（判定會 FAIL，只看數字）
 // eq：同一個關卡、同樣的撞擊點，HITCH.off＝true（原本的函式）和 false（快速版本）各跑一次，比對玩家車／被撞的車所有零件的頂點、法線、顏色、
 //     貼花（位置、法線、uv、淡出、繪製範圍）是不是每個位元都一樣。
 // crash：每種畫質開一個新頁面（第一次撞擊才算數），走簡報頁 → 開始，manual 模式每幀跑物理＋原本的 frame（含繪製），
 //     追撞停著的車、撞護欄各一次：撞擊那一幀與之後 10 幀 WebGL compileShader 次數＝0；撞擊那一幀繪製以外的 CPU ≤ 平常幀中位數 ×7（至少 15 ms）且 ≤ 35 ms；其中損壞 ≤ 24 ms（桌機無頭、215×466；第一次撞擊每頁只能量一次，雜訊約 ±10 ms，這兩項只擋大退步）。
 //     改前（main）：第一次追撞 41–44 ms（約 8 倍）、損壞 25–26 ms、編譯 1 個 shader；改後約 31–36 ms、損壞 14–17 ms、不編譯。
+// tun（[1.4.1-TUN] 出隧道白光會卡）：每種畫質（TUNHQ，預設 off,ultra）開新頁＝第一次出隧道，岐阜・白川鄉 40 km/h 自動駕駛，記出口前 60 m～出口後 80 m（tools/hitch/tunprobe.js）：
+//     ① 這段 WebGL compileShader／linkProgram＝0（除雪車在簡報頁先建、先編譯）；② 碰撞表沒有整個重掃（n5StatBuild 0 次：雪堆不是碰撞物）；
+//     ③ 繪製以外的 CPU 每幀 ≤ 中位數 ×7（至少 20 ms）且 ≤ 35 ms（只擋大退步）；④ 白光有出現、是在 WebGL 裡畫的（#v19adapt 不在畫面上，白光的幀都有多畫那一層）。
+//     改前（1.4.0）：出口後 40 m 那兩幀 40–50＋23–44 ms（除雪車第一次建＋編譯 1 個程式、碰撞表重掃 19–31 ms）。
 if(!process.env.VW){process.env.VW='215';process.env.VH='466';}   // 小視窗：軟體繪圖的執行緒少搶一點 CPU，量 JS 時間比較穩
 const {open,install,scenario}=require('../hitch/probe');
-const PART=(process.env.PART||'eq,snd,crash,en').split(',');
+const PART=(process.env.PART||'eq,snd,crash,en,tun').split(',');
 const OKW=require('./l10n_ok.json');
 const HQS=(process.env.HQS||'on,ultra').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,600));};
@@ -100,6 +104,21 @@ function sndRun(){const E=window.__ev,D=window.__dojo;
     ok('en coach-english',txt.coach.length>0&&!txt.coach.some(han),txt.coach);
     ok('en result-english',txt.state==='result'&&txt.result.length>20&&!han(txt.result),{state:txt.state,result:txt.result.slice(0,160)});
     ok('en page-errors',errs.length===0,errs.slice(0,3));}finally{await br.close();}}
+  if(PART.includes('tun')){const {installTun,tunRun}=require('../hitch/tunprobe');
+   for(const HQ of (process.env.TUNHQ||'off,ultra').split(',')){const {br,pg,errs}=await open();
+    try{await pg.evaluate(HQ=>{window.__ev('hqSetLevel')(HQ);const st=window.__ev('settings');st.tod='day';st.weather='clear';window.__ev('setTimeOfDay')('day');window.__dojo.manual=true;window.__dojo.camHook=null;},HQ);
+     await pg.evaluate(install);await pg.evaluate(installTun);
+     const r=await pg.evaluate(tunRun,['gifu',40,60,80]);const F=r.frames,T=r.info.T||{};
+     const cpu=f=>(f.tot||0)-(f.render||0),cs=F.map(cpu).sort((a,b)=>a-b),med=cs[cs.length>>1]||0,mx=F.reduce((m,f)=>cpu(f)>cpu(m)?f:m,{tot:0});
+     const sum=k=>F.reduce((a,f)=>a+(f[k]||0),0),fl=F.filter(f=>f.ad>0&&f.cs>T.s1-20),tn=F.length?F[F.length-1].tn-F[0].tn:0;
+     const st=await pg.evaluate(()=>{const t=window.__dojo.tun;return{dom:!!document.getElementById('v19adapt'),warmObj:t?t.TUN.warmObj:null,warmN:t?t.TUN.warmN:null,bermSkip:t?t.TUN.bermSkip:null,truck:window.__ev('GT.truck?GT.truck.kind:null')};});
+     const info={frames:F.length,state:r.info.state,imp:r.info.imp,comp:sum('gl_compile'),link:sum('gl_link'),stat:+sum('n5stat').toFixed(1),cpuMed:+med.toFixed(1),cpuMax:+cpu(mx).toFixed(1),at:mx.cs!=null?+(mx.cs-T.s1).toFixed(1):null,flash:fl.length,drawn:tn,newProg:r.info.newProg.length,owner:(r.info.progOwner||[]).slice(0,3),...st};
+     ok(HQ+' tun drove-through',F.length>150&&r.info.state==='run'&&!r.info.imp&&st.truck==='plow',info);
+     ok(HQ+' tun no-shader-compile',F.length>150&&info.comp===0&&info.link===0,info);
+     ok(HQ+' tun no-collider-rescan',F.length>150&&info.stat===0&&st.bermSkip>=1&&st.warmObj>=1,info);
+     ok(HQ+' tun frame-budget',F.length>150&&info.cpuMax<=Math.min(35,Math.max(7*med,20)),info);
+     ok(HQ+' tun webgl-flash',fl.length>=8&&!st.dom&&tn>=fl.length*.8&&st.warmN!=null,info);
+     ok(HQ+' tun page-errors',errs.length===0,errs.slice(0,3));}finally{await br.close();}}}
   if(PART.includes('crash'))for(const HQ of HQS){const {br,pg,errs,loadMs}=await open();
    try{await pg.evaluate(HQ=>{window.__ev('hqSetLevel')(HQ);const st=window.__ev('settings');st.tod='day';st.weather='clear';window.__ev('setTimeOfDay')('day');window.__dojo.manual=true;window.__dojo.camHook=null;},HQ);
     await pg.evaluate(()=>{window.__POSTN=12;});await pg.evaluate(install);
