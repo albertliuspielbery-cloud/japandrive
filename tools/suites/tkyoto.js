@@ -1,5 +1,5 @@
 // [1.4-KYOTO] 新路線「京都 → 嵐山」：關卡建得起來、教練從頭開到終點（停進停車格、要 A）、評分項目、導航、各畫質、英文、NPC 看得到＝撞得到、標誌
-// 用法：node tools/suites/tkyoto.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,nav,hq,en,npc,sign 只跑部分
+// 用法：node tools/suites/tkyoto.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,nav,hq,en,npc,snap,sign 只跑部分
 const fs=require('fs');process.chdir(__dirname+'/../work');
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(28),info==null?'':JSON.stringify(info).slice(0,1200));};
@@ -89,6 +89,23 @@ const ONLY=(process.env.ONLY||'').split(',').filter(Boolean),want=k=>!ONLY.lengt
    for(const a of E('KY.crowd')){const l=E('locate')(a.x,a.z,0);const L2=E('locate');let best=null,bd=1e9;for(let s=0;s<D.totalLen();s+=4){const p=D.posAt(s,0),dd=(p.x-a.x)**2+(p.z-a.z)**2;if(dd<bd){bd=dd;best=s;}}const q=L2(a.x,a.z,best);if(!E(`wallAt(${q.s},${q.d}+Math.sign(${q.d})*-.3)`)&&!E(`wallAt(${q.s},${q.d})`))bad.push([a.key,+q.s.toFixed(1),+q.d.toFixed(2)]);}
    return{n:E('KY.crowd.length'),bad:bad.slice(0,8),nb:bad.length};});
   ok('crowd-behind-walls',w.n>0&&w.nb===0,w);}
+ // ---- 6b 快照（指導模式用 JSON 複製 L._st）：st.npc 沒有函式；還原後公車（過了路口）、行人、轉進巷子的腳踏車位置朝向不變，畫的位置＝碰撞用的位置 ----
+ if(want('snap')){const r=await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.findIndex(l=>l.key==='kyoto');D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});const lv=D.LEVELS[i],K=lv.ky;
+   const N=id=>lv._st.npc.find(n=>n.id===id);D.teleport(K.ALLEY-40,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});
+   Object.assign(N('kyb1'),{ph:'go',s:K.T1,ext:22,d:1.5,v:5,hide:0});Object.assign(N('kyc2'),{ph:'turn',s:K.ALLEY-1,d:3.2,turn:.8,hide:0});Object.assign(N('pkn1'),{ph:'walk',s:700,hide:0});
+   Object.assign(N('pkk1'),{ph:'out',t:2,d:2.75,face:-Math.PI/2,hide:0});Object.assign(N('pkb2'),{hide:0});Object.assign(N('pkx2'),{ph:'walk',d:-1,hide:0});
+   const ids=['kyb1','kyc2','pkn1','pkk1','pkb2','pkx2'],P=E('visNpcPose'),pose=()=>{const o={};for(const id of ids){const q=P(N(id));o[id]=[q.x,q.z,q.h];}return o;};
+   const fn=lv._st.npc.filter(n=>Object.values(n).some(v=>typeof v==='function')).map(n=>n.id);const before=pose();
+   const sn=E('snapshot()');E('restoreSnap')(sn,true);const after=pose(),bad=[];
+   for(const id of ids){const a=before[id],b=after[id];const e=Math.hypot(a[0]-b[0],a[1]-b[1]),dh=Math.abs(Math.atan2(Math.sin(a[2]-b[2]),Math.cos(a[2]-b[2])));if(e>1e-6||dh>1e-6)bad.push(id+':pose+'+e.toFixed(2)+'/'+dh.toFixed(2));}
+   // 畫的位置＝碰撞的位置（visLvPose 畫 VIS3 物件；腳踏車 kyHit 用 posAt(s,d).h＋turn，模型車頭朝 −x → 畫的朝向−π/2）
+   E('updateCarVisual(1/60,performance.now());visLvPose(L._st.npc,L)');E('scene').updateMatrixWorld(true);const THREE=window.THREE;
+   for(const id of ids){const n=N(id),o=E('VIS3.objs')[id];if(!o){bad.push(id+':noObj');continue;}const q=P(n),w=new THREE.Vector3();o.getWorldPosition(w);if(Math.hypot(w.x-q.x,w.z-q.z)>.3)bad.push(id+':drawnAt+'+Math.hypot(w.x-q.x,w.z-q.z).toFixed(2));}
+   const k=N('kyc2'),kp=D.posAt(k.s,k.d),kh=kp.h+(k.turn||0),dh=Math.atan2(Math.sin(E('VIS3.objs').kyc2.rotation.y-Math.PI/2-kh),Math.cos(E('VIS3.objs').kyc2.rotation.y-Math.PI/2-kh));if(Math.abs(dh)>1e-3)bad.push('kyc2:heading+'+dh.toFixed(2));
+   const bp=P(N('kyb1')),bt=D.posAt(K.T1,0);const busPast=Math.hypot(bp.x-bt.x,bp.z-bt.z)>15;
+   for(let k2=0;k2<20;k2++)D.runFrame(1/60,{thr:0,brk:1,steer:0});
+   return{fn,bad,busPast,state:D.state(),err:E('KY.err')};});
+  ok('snapshot-restore',!r.fn.length&&!r.bad.length&&r.busPast&&r.state==='run'&&r.err===0,r);}
  // ---- 7 英文 ----
  if(want('en')){const r=await pg.evaluate(()=>{const E=window.__ev;const lv=E("LEVELS.find(l=>l.key==='kyoto')");const T=s=>{const was=E('I18N.on');E('I18N.on=true');try{return E('i18nT')(s);}finally{E('I18N.on='+was);}};
    const strs=[lv.name,lv.tag,lv.short,lv.scene,lv.goal,...lv.tips,...lv.zones.flatMap(z=>[z.name,z.say]),...lv.signs.map(s=>s.say),E("g20RegionName(LEVELS.find(l=>l.key==='kyoto'))"),'嵐山','自転車を除く'];

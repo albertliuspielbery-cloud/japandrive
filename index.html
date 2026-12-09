@@ -23799,7 +23799,22 @@ const KY_PROF={D:[3.85,4.0,5.0,5.6,6.2,7.5,9,12,18,30,60,95],H:[.06,.2,.2,.2,-.4
 {const _c=v19Col;v19Col=function(kind,c,sea,n,hRel){if(kind==='coast'&&L&&L.key==='kyoto'){const C=V19_COL;if(c===0)return C.curb;if(c<=3)return mixC(C.walk,[.55,.5,.42],.35);if(c<=6)return mixC(C.rock,[.45,.44,.4],n*.5);return mixC([.36,.34,.28],C.autG2,.25);}return _c(kind,c,sea,n,hRel);};}
 // 停車場：GX 區段（沒有路肩牆），左側 8.7 m 有車擋（照 [1.3-FUJI]，車擋在 kyScenery 畫）
 {const _rc=gameRulesCompile;gameRulesCompile=function(lv){const out=_rc(lv);if(lv&&lv.key==='kyoto'){GX.r.push([lv.ky.LOT[0],lv.ky.LOT[1]]);GX.n=GX.r.length;}return out;};}
-{const _w=v19Wall;v19Wall=function(s,d){const lv=L;if(lv&&lv.key==='kyoto'&&s>=lv.ky.LOT[0]&&s<=lv.ky.LOT[1]){if(d>8.7){WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(d<-BANK){WA.ax=0;WA.sgn=-1;WA.p=-d-BANK;WA.kind='rail';return true;}return false;}return _w(s,d);};}
+{const _w=v19Wall;v19Wall=function(s,d){const lv=L;if(lv&&lv.key==='kyoto'&&s>=lv.ky.LOT[0]&&s<=lv.ky.LOT[1]){if(d>8.7){WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(d<-BANK){WA.ax=0;WA.sgn=-1;WA.p=-d-BANK;WA.kind='rail';return true;}return false;}
+  // 審查 3：渡月橋上原本的金屬護欄拿掉了（kyPost），看得到的是 3.85→4.0 m 的路緣石（高 2→20 cm），外面是人行道和人潮、木欄杆在 5.55 m。
+  //   碰撞原本照舊是 3.8 m 的「橋的護欄」→ 改成路緣石面 STK.CURB（3.90 m，和市區路緣石同一條線、和橋頭兩端接得起來）；車開不上人行道，木欄杆、人潮在路緣石外碰不到。
+  if(lv&&lv.key==='kyoto'&&inBridge(s)&&!inCrossing(s)&&s>=0&&s<=totalLen){const ad=Math.abs(d),lim=STK.CURB;if(ad<=lim)return false;WA.ax=0;WA.sgn=d>0?1:-1;WA.p=ad-lim;WA.kind='rail';return true;}
+  return _w(s,d);};}
+// 渡月橋的路緣石：撞上／擦到的訊息照實際撞到的東西說；不會像護欄一樣「撞斷衝出去」（G24R），也不噴護欄碎片（f24RailHit）
+function kyBrCurb(s){const lv=L;return!!(lv&&lv.key==='kyoto'&&lv.ky&&s>lv.ky.BR[0]-5&&s<lv.ky.BR[1]+5);}
+const KY_CURB={crash:'撞上渡月橋的路緣石',scrape:'高速擦撞渡月橋的路緣石',brush:'擦到路緣石了：鬆油門、方向盤小幅回正，不要貼著路邊',
+ lines:['車輪撞上了渡月橋的路緣石。','橋上兩側是人行道，路緣石外就是行人：時速 20 以下，開在車道中間，不要貼著路邊。']};
+{const _c=crashReason;crashReason=function(c){const r=_c.apply(this,arguments);try{if(c&&c.crashKind==='rail'&&!c.railBreak&&/護欄/.test(r)&&kyBrCurb(c.s))return c.crashScrape?KY_CURB.scrape:KY_CURB.crash;}catch(e){}return r;};}
+{const _f=failLines;failLines=function(kind){const r=_f.apply(this,arguments);try{if(kind==='crash'&&sim.crashKind==='rail'&&!sim.railBreak&&kyBrCurb(sim.s))return KY_CURB.lines.slice();}catch(e){}return r;};}
+{const _co=coach;coach=function(text){if(text==='擦到護欄了：鬆油門、方向盤小幅回正，不要猛打'&&kyBrCurb(sim.s))arguments[0]=KY_CURB.brush;return _co.apply(this,arguments);};}
+GSHORT.unshift([/^擦到路緣石了/,'擦到路緣石：鬆油門小幅回正']);   // 手機精簡提示（同「擦到護欄：鬆油門小幅回正」）
+{const _k=crKindNow;crKindNow=function(){const k=_k.apply(this,arguments);return k==='rail'&&kyBrCurb(sim.s)?'bank':k;};}   // 卡住提示卡：「卡在路邊」，不說護欄
+{const _wf=wallForce;wallForce=function(c){if(c===sim&&kyBrCurb(c.s)){const b=G24R.BREAK,dn=G24R.DENT;G24R.BREAK=G24R.DENT=1e9;try{return _wf.apply(this,arguments);}finally{G24R.BREAK=b;G24R.DENT=dn;}}return _wf.apply(this,arguments);};}
+{const _h=f24RailHit;f24RailHit=function(e){if(kyBrCurb(e&&e.s!=null?+e.s:sim.s))return;return _h.apply(this,arguments);};}
 /* ---------- 河、對岸、嵐山 ---------- */
 // 河面：沿嵯峨街道左側（d 6 → RW），過了北詰再往上游延伸 420 m；渡月橋從北詰跨過去
 function kyRiverQuads(lv){const E=lv.ky,out=[],rows=[];for(let s=E.RIV[0];s<=E.T3-2;s+=10)rows.push(posAt(s,0));
@@ -23921,32 +23936,49 @@ function kyRickGeo(){const b=new CM.Buf(),R0=CM.raw,K=R0(0x1c1c1e),RD=R0(0x8a1f1
  b.geo(CM.cyl([-2.25,0,-.1],[-2.25,.85,-.1],.07,.06,6),HP);b.geo(CM.cyl([-2.25,0,.1],[-2.25,.85,.1],.07,.06,6),HP);b.geo(CM.T(new THREE.CylinderGeometry(.18,.21,.68,8),-2.2,1.2,0),HP);
  b.geo(CM.T(new THREE.SphereGeometry(.11,8,6),-2.2,1.63,0),SK);b.geo(CM.T(new THREE.ConeGeometry(.3,.16,10),-2.2,1.78,0),ST);
  const g=b.build();g.userData.shared=true;return g;}
-visNoRand(()=>{const g=fjBikeGeo();for(const k of['kyc1','kyc2','kyc3'])VIS3_GEO[k]=g;VIS3_GEO.kyr1=kyRickGeo();});
-// 自訂位置：n.kyP(n) → {x,y,z,h}（沿路走的行人、轉進巷子的腳踏車、直走過路口的公車）；碰撞（visNpcOBB）也用同一個位置
-{const _p=visNpcPose;visNpcPose=function(n){if(n.kyP)return n.kyP(n);return _p(n);};}
+visNoRand(()=>{const g=fjBikeGeo();for(const k of['kyc1','kyc2','kyc3'])VIS3_GEO[k]=g;});
+// 人力車模型：[1.4-MOVE] 載入時就換成自己的 mvRickGeo → 這裡不先建（審查 12：原本建好立刻被換掉、白建一次）；沒被換掉時第一次用到才建
+Object.defineProperty(VIS3_GEO,'kyr1',{configurable:true,enumerable:true,
+ get(){const g=visNoRand(kyRickGeo);Object.defineProperty(VIS3_GEO,'kyr1',{value:g,writable:true,configurable:true,enumerable:true});return g;},
+ set(v){Object.defineProperty(VIS3_GEO,'kyr1',{value:v,writable:true,configurable:true,enumerable:true});}});
+// 自訂位置：依 NPC id 查 KY_POSE → {x,y,z,h}（沿路走的行人、轉進巷子的腳踏車、直走過路口的公車）；碰撞（visNpcOBB）也用同一個位置。
+// 審查 2：函式不放在 st.npc 裡（指導模式的快照用 JSON 複製，函式會不見 → 還原後畫面和碰撞對不上）；st.npc 只存數字、字串
 const KY_PED=(face)=>n=>{const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y,z:p.z,h:p.h+(n.face??face)};};   // 人形面向 +z：沿路往前＝h、往回＝h+π
 const KY_BIKE=n=>{const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y,z:p.z,h:p.h+(n.v<0?-Math.PI/2:Math.PI/2)+(n.turn||0)};};   // 車頭朝 −x
 function kyBusP(n){const E=L.ky;if(n.ext>0){const B=posAt(E.T1,0),h=pts[Math.min(Math.round(E.T1),pts.length-1)].h,q=gAt(B,h,n.ext,n.d);return{x:q.x,y:B.y,z:q.z,h};}const p=posAt(n.s,n.d);return{x:p.x,y:p.y,z:p.z,h:p.h};}
+const KY_POSE={kyb1:kyBusP,pkn1:KY_PED(0),pkn2:KY_PED(Math.PI),pkk1:KY_PED(-Math.PI/2),kyc1:KY_BIKE,kyc2:KY_BIKE,kyc3:KY_BIKE,
+ pkx1:KY_PED(Math.PI/2),pkx2:KY_PED(Math.PI/2),pkx3:KY_PED(Math.PI/2),kyr1:KY_BIKE,pkb1:KY_PED(Math.PI/2),pkb2:KY_PED(-Math.PI/2)};   // pkb：面向河（往外）拍照
+{const _p=visNpcPose;visNpcPose=function(n){if(L&&L.key==='kyoto'){const f=KY_POSE[n.id];if(f)return f(n);}return _p(n);};}
 {const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!lv||lv.key!=='kyoto')return o;const E=lv.ky;
- o.push({id:'kyb1',kind:'bus',s:E.BUS,d:3.3,dir:1,v:0,ph:'stop',hide:0,ext:0,kyP:kyBusP},
-  {id:'pkn1',kind:'ped',s:650,d:3.2,v:0,vw:1.15,ph:'wait',hide:1,face:0,kyP:KY_PED(0)},{id:'pkn2',kind:'ped',s:790,d:-3.2,v:0,vw:-1.0,ph:'wait',hide:1,face:Math.PI,kyP:KY_PED(Math.PI)},
-  {id:'pkk1',kind:'ped',s:E.KID,d:3.6,v:0,ph:'wait',hide:1,face:-Math.PI/2,kyP:KY_PED(-Math.PI/2)},
-  {id:'kyc1',kind:'ped',s:1e5,d:-2.05,v:-3.3,ph:'wait',hide:1,kyP:KY_BIKE},{id:'kyc2',kind:'ped',s:1e5,d:2.05,v:3.6,ph:'wait',hide:1,kyP:KY_BIKE},{id:'kyc3',kind:'ped',s:1e5,d:1.2,v:3.6,ph:'wait',hide:1,kyP:KY_BIKE},
+ o.push({id:'kyb1',kind:'bus',s:E.BUS,d:3.3,dir:1,v:0,ph:'stop',hide:0,ext:0},
+  {id:'pkn1',kind:'ped',s:650,d:3.2,v:0,vw:1.15,ph:'wait',hide:1,face:0},{id:'pkn2',kind:'ped',s:790,d:-3.2,v:0,vw:-1.0,ph:'wait',hide:1,face:Math.PI},
+  {id:'pkk1',kind:'ped',s:E.KID,d:3.6,v:0,ph:'wait',hide:1,face:-Math.PI/2},
+  {id:'kyc1',kind:'ped',s:1e5,d:-2.05,v:-3.3,ph:'wait',hide:1},{id:'kyc2',kind:'ped',s:1e5,d:2.05,v:3.6,ph:'wait',hide:1},{id:'kyc3',kind:'ped',s:1e5,d:1.2,v:3.6,ph:'wait',hide:1},
   {id:'kyt1',kind:'truck',s:E.TRUCK,d:2.9,dir:1,v:0,park:1,hide:1},
-  {id:'pkx1',kind:'ped',s:E.CW+1.2,d:-5.4,v:0,ph:'wait',hide:1,delay:0,kyP:KY_PED(Math.PI/2)},{id:'pkx2',kind:'ped',s:E.CW+2.4,d:-5.8,v:0,ph:'wait',hide:1,delay:1.3,kyP:KY_PED(Math.PI/2)},{id:'pkx3',kind:'ped',s:E.CW+3.3,d:-5.2,v:0,ph:'wait',hide:1,delay:2.8,kyP:KY_PED(Math.PI/2)},
-  {id:'kyr1',kind:'ped',s:E.RICK,d:3.25,v:.01,ph:'stand',hide:1,kyP:KY_BIKE},
-  {id:'pkb1',kind:'ped',s:E.BR[0]+40,d:3.45,v:0,ph:'stand',hide:1,kyP:KY_PED(Math.PI/2)},{id:'pkb2',kind:'ped',s:E.BR[0]+95,d:-3.45,v:0,ph:'stand',hide:1,kyP:KY_PED(-Math.PI/2)});   // 面向河（往外）拍照
+  {id:'pkx1',kind:'ped',s:E.CW+1.2,d:-5.4,v:0,ph:'wait',hide:1,delay:0},{id:'pkx2',kind:'ped',s:E.CW+2.4,d:-5.8,v:0,ph:'wait',hide:1,delay:1.3},{id:'pkx3',kind:'ped',s:E.CW+3.3,d:-5.2,v:0,ph:'wait',hide:1,delay:2.8},
+  {id:'kyr1',kind:'ped',s:E.RICK,d:3.25,v:.01,ph:'stand',hide:1},
+  {id:'pkb1',kind:'ped',s:E.BR[0]+40,d:3.45,v:0,ph:'stand',hide:1},{id:'pkb2',kind:'ped',s:E.BR[0]+95,d:-3.45,v:0,ph:'stand',hide:1});
  return o;};}
+// 審查 16：從房子前走出來的小孩（pkk1）指定畫成小孩（原本交給 v23 'auto' 隨機外觀，多半畫成大人）
+{const _t=v23GTake;v23GTake=function(out,o,key){const n=out.length;_t(out,o,key);if(key==='v3pkk1'&&out.length>n)out[n].type='kid';};}
 // 車流：京都不出前車（窄巷、北詰的人潮和 NPC 都在車道上）；對向車不進一方通行的窄巷
 {const _sl=spawnLead;spawnLead=function(t,c){if(L&&L.key==='kyoto')return false;return _sl(t,c);};}
 {const _so=spawnOncoming;spawnOncoming=function(t,c){if(!L||L.key!=='kyoto')return _so(t,c);const E=L.ky,other=TR.cars.find(o=>o!==t&&o.dir<0&&o.active);
   const s=c.s+rnd(220,320);if(s>totalLen-5)return false;if(other&&Math.abs(other.s-s)<50)return false;if(!(c.s>E.NAR[1]-10||s<E.NAR[0]-30))return false;
   t.s=s;t.vBase=rnd(30,38)/KMH;t.v=aiSpeedCap(s,-1,t.vBase);t.active=true;t.obj.visible=true;return true;};}
 function kyOnc(c,dist){for(const t of TR.cars)if(t.active&&t.dir<0&&t.s-c.s>-10&&t.s-c.s<dist)return true;return false;}
-function kyHit(st,c,x,z,h,hl,hw,kind,reason){if(st.pend)return false;const B=mkOBB(x,z,h,hl,hw);if(!obbHit(playerOBB(),B))return false;if(guide.quiet){st.vHit=1;return true;}
+// 審查 8：碰撞盒重複使用兩個物件（內容和 mkOBB／playerOBB 一樣），10 m 外直接不算（車半長＜3 m、盒子半長＜1.7 m，碰不到）
+const KY_OA={x:0,z:0,fx:0,fz:1,lx:1,lz:0,hl:0,hw:0},KY_OB={x:0,z:0,fx:0,fz:1,lx:1,lz:0,hl:0,hw:0};
+function kyOBB(o,x,z,h,hl,hw){const sn=Math.sin(h),cs=Math.cos(h);o.x=x;o.z=z;o.fx=sn;o.fz=cs;o.lx=cs;o.lz=-sn;o.hl=hl;o.hw=hw;return o;}
+function kyHit(st,c,x,z,h,hl,hw,kind,reason){if(st.pend)return false;const dx=x-c.x,dz=z-c.z;if(dx*dx+dz*dz>100)return false;
+ const[lf,lr,cw]=carCorners(),off=(lf-lr)/2;kyOBB(KY_OA,c.x+Math.sin(c.psi)*off,c.z+Math.cos(c.psi)*off,c.psi,(lf+lr)/2,cw);   // ＝playerOBB()
+ if(!obbHit(KY_OA,kyOBB(KY_OB,x,z,h,hl,hw)))return false;if(guide.quiet){st.vHit=1;return true;}
  c.hitVn=Math.max(c.hitVn,c.speed*.5);c.hitKind='deer';c.hitX=x;c.hitZ=z;c.hitY=c.y+.8;pendFail(reason,v19Fail(kind));return true;}
+// NPC 依 id 的對照表：只在 st.npc 換了（開新關、還原快照）才重建，不用每幀新建
+function kyNpcMap(st){const a=st.npc;if(KY.nmA!==a){const m={};if(a)for(const n of a)m[n.id]=n;KY.nmA=a;KY.nm=m;}return KY.nm;}
+const KY_IDN=['pkn1','pkn2'],KY_IDP=['pkn1','pkn2','pkk1'],KY_IDX=['pkx1','pkx2','pkx3'],KY_IDB=['pkb1','pkb2'],KY_RE_SLIDE=/^車尾滑出/,KY_RE_KEEP=/保持時速 \d+/;
 /* ---------- 每幀：事件、評分數字 ---------- */
-function kyTick(lv,st,c,dt){const E=lv.ky,npc={};for(const n of st.npc)npc[n.id]=n;const[lf,lr,hw]=carCorners(),front=c.s+lf,rear=c.s-lr,kmh=c.speed*KMH;
+function kyTick(lv,st,c,dt){const E=lv.ky,npc=kyNpcMap(st);const[lf,lr,hw]=carCorners(),front=c.s+lf,rear=c.s-lr,kmh=c.speed*KMH;
  // ① 公車出站：看到方向燈 → 停在後面；公車開出去、直走過路口（右轉的路口），開遠了才收起來
  const bus=npc.kyb1;if(bus&&bus.ph!=='gone'){const bf=bus.s+5.45,br=bus.s-5.45;
   if(bus.ph==='stop'&&front>E.BUS-75){bus.ph='signal';bus.t=0;st.busSeen=1;coach('前方公車打方向燈要從站牌開出來：放慢，讓公車先走','warn',3,4);}
@@ -23959,7 +23991,7 @@ function kyTick(lv,st,c,dt){const E=lv.ky,npc={};for(const n of st.npc)npc[n.id]
   if((bus.ph==='signal'||bus.ph==='pull')&&!st.busViol&&front>bus.s&&rear<bf&&kmh>3){st.busViol=1;gameViol('bus','公車出站時沒有讓','公車打方向燈要出站：後面的車要讓它先走，不要超過去！');}}
  // ② 窄巷：速度、行人、小孩、腳踏車
  const inNar=c.s>E.NAR[0]+10&&c.s<E.NAR[1]-5;if(inNar)st.narMax=Math.max(st.narMax||0,kmh);
- for(const id of['pkn1','pkn2']){const p=npc[id];if(!p)continue;if(p.ph==='wait'&&front>p.s-110)p.ph='walk';if(p.ph==='walk'){p.s+=p.vw*dt;if(p.s>E.RAIL-16||p.s<E.STOP1+18)p.ph='stand';}
+ for(let i=0;i<2;i++){const p=npc[KY_IDN[i]];if(!p)continue;if(p.ph==='wait'&&front>p.s-110)p.ph='walk';if(p.ph==='walk'){p.s+=p.vw*dt;if(p.s>E.RAIL-16||p.s<E.STOP1+18)p.ph='stand';}
   if(p.ph!=='wait'&&Math.abs(p.s-c.s)<(lf+lr)/2+.6&&Math.abs(p.d-c.d)<hw+1.9)st.walkV=Math.max(st.walkV||0,kmh);}
  const kid=npc.pkk1;if(kid){if(kid.ph==='wait'&&front>E.KID-24){kid.ph='out';kid.t=0;coach('房子前面的小孩走到路上了！放慢、往右讓','danger',2.6,5);}
   if(kid.ph==='out'){kid.t+=dt;kid.d=kid.t<1?lerp(3.6,2.75,kid.t):kid.t<3.6?2.75:Math.min(3.6,2.75+(kid.t-3.6)*.9);kid.face=kid.t<3.6?-Math.PI/2:Math.PI/2;if(kid.t>4.6){kid.ph='done';kid.d=3.6;}}
@@ -23968,7 +24000,7 @@ function kyTick(lv,st,c,dt){const E=lv.ky,npc={};for(const n of st.npc)npc[n.id]
  const k1=npc.kyc1;if(k1){if(k1.ph==='wait'&&front>E.STOP1+20&&front<E.STOP1+60){k1.ph='ride';k1.hide=0;k1.s=790;st.oncSeen=1;}
   if(k1.ph==='ride'){k1.s+=k1.v*dt;const rel=k1.s-c.s;if(!st.oncSaid&&rel<55){st.oncSaid=1;coach('一方通行，但腳踏車可以迎面騎來：放慢、靠左錯車','warn',3,4);}
    if(Math.abs(rel)<(lf+lr)/2+1)st.oncV=Math.max(st.oncV||0,kmh);
-   const p=posAt(clamp(k1.s,0,totalLen),k1.d);if(kyHit(st,c,p.x,p.z,p.h,.9,.32,'cyc','撞到腳踏車'))return true;
+   if(Math.abs(rel)<14){const p=posAt(clamp(k1.s,0,totalLen),k1.d);if(kyHit(st,c,p.x,p.z,p.h,.9,.32,'cyc','撞到腳踏車'))return true;}
    if(rel<-30||k1.s<E.STOP1+2){k1.ph='gone';k1.hide=1;k1.s=1e5;}}}
  // 並排的腳踏車：跟在後面一陣子會排成一列；到巷口左轉進巷子
  const k2=npc.kyc2,k3=npc.kyc3;if(k2&&k3){
@@ -23976,29 +24008,30 @@ function kyTick(lv,st,c,dt){const E=lv.ky,npc={};for(const n of st.npc)npc[n.id]
   if(k2.ph==='ride'||k2.ph==='turn'){const pair=k3.d<1.8,lead=Math.min(k2.s,k3.s);
    if(pair&&front<lead-1&&lead-front<14){st.cycFol=(st.cycFol||0)+dt;if(st.cycFol>1.5){k3.ph='file';if(!st.cycFileSaid){st.cycFileSaid=1;coach('腳踏車排成一列了：路寬夠、前面沒有來車，再留 1 公尺超過去','info',2.6,3);}}}
    if(!st.cySaid&&k2.s-c.s<60){st.cySaid=1;coach('前面兩台腳踏車並排騎：先跟在後面，不要硬擠過去','warn',3,4);}
-   for(const k of[k2,k3]){if(k.ph==='ride'||k.ph==='file'){let v=3.6;const g2=rear-(k.s+.9);if(c.s>k.s+1&&Math.abs(c.d-k.d)<hw+.5)v=g2<1.5?0:g2<8?Math.min(3.6,(g2-1.5)*.7):3.6;k.s+=v*dt;
+   for(let j=0;j<2;j++){const k=j?k3:k2;if(k.ph==='ride'||k.ph==='file'){let v=3.6;const g2=rear-(k.s+.9);if(c.s>k.s+1&&Math.abs(c.d-k.d)<hw+.5)v=g2<1.5?0:g2<8?Math.min(3.6,(g2-1.5)*.7):3.6;k.s+=v*dt;
      if(k===k3&&k.ph==='file'){k.d=Math.min(2.05,k.d+.4*dt);const tgt=k2.s-2.4;if(k.s>tgt)k.s=Math.max(tgt,k.s-1.2*dt);}
      if(k.s>=E.ALLEY-1)k.ph='turn';}
     if(k.ph==='turn'){k.turn=Math.min(Math.PI/2,(k.turn||0)+1.6*dt);k.s+=3*Math.cos(k.turn)*dt;k.d+=3*Math.sin(k.turn)*dt;if(k.d>15){k.ph='gone';k.hide=1;k.s=1e5;}}
     if(k.ph==='gone')continue;const rel=k.s-c.s;
     if(Math.abs(rel)<(lf+lr)/2+.9&&k.d>c.d){const gap=(k.d-.32)-(c.d+hw);if(gap<2.5)st.cycGap=Math.min(st.cycGap??9,Math.max(0,gap));}
-    const p=posAt(clamp(k.s,0,totalLen),k.d);if(kyHit(st,c,p.x,p.z,p.h+(k.turn||0),.9,.32,'cyc','撞到腳踏車'))return true;
+    if(Math.abs(rel)<14){const p=posAt(clamp(k.s,0,totalLen),k.d);if(kyHit(st,c,p.x,p.z,p.h+(k.turn||0),.9,.32,'cyc','撞到腳踏車'))return true;}
     if(rel<-40&&k.ph!=='turn'){k.ph='gone';k.hide=1;k.s=1e5;}}
    if(k2.ph==='gone'&&k3.ph==='gone')k2.ph=k3.ph='gone';}}
  // ③ 嵯峨街道：路邊臨停的貨車
  const tk=npc.kyt1;if(tk){const rel=tk.s-c.s;if(!st.tkSaid&&rel<90&&rel>20){st.tkSaid=1;coach('前方路邊停著貨車：對向沒車才從右邊超過，放慢，貨車後面可能有人走出來','warn',3.2,4);}
   if(Math.abs(rel)<(lf+lr)/2+4.5)st.truckV=Math.max(st.truckV||0,kmh);}
  // ④ 北詰：斑馬線的觀光客（三個人陸續走過去）、人力車
- const ws=['pkx1','pkx2','pkx3'].map(id=>npc[id]).filter(Boolean);for(const p of ws){if(p.ph==='wait'&&front>E.CW-60){p.ph='delay';p.hide=0;}
+ let xw=false;for(let i=0;i<3;i++){const p=npc[KY_IDX[i]];if(!p)continue;if(p.ph==='wait'&&front>E.CW-60){p.ph='delay';p.hide=0;}
   if(p.ph==='delay'){p.delay-=dt;if(p.delay<=0)p.ph='walk';}
   if(p.ph==='walk'){p.d+=1.15*dt;if(p.d>=5.6){p.d=5.6;p.ph='done';}}
-  const on=p.ph==='walk'&&Math.abs(p.d)<3.4;if(on&&front>p.s-.5&&rear<p.s+.5&&c.speed>.5&&!p.viol){p.viol=1;st.pedViol=(st.pedViol||0)+1;coach('斑馬線上有行人：要停下來讓他先過！','danger',2,5);}}
+  const on=p.ph==='walk'&&Math.abs(p.d)<3.4;if(on&&front>p.s-.5&&rear<p.s+.5&&c.speed>.5&&!p.viol){p.viol=1;st.pedViol=(st.pedViol||0)+1;coach('斑馬線上有行人：要停下來讓他先過！','danger',2,5);}
+  if(p.ph==='walk'&&p.d<.5)xw=true;}
  // 對向車不撞進斑馬線上的人：有人在對向車道那一半時，對向車停在斑馬線前
- if(ws.some(p=>p.ph==='walk'&&p.d<.5)||['ky1','ky2'].some(id=>npc[id]&&npc[id].ph==='walk'))for(const t of TR.cars)if(t.active&&t.dir<0&&t.s>E.CW+4&&t.s<E.CW+22){t.s=Math.max(t.s,E.CW+9);t.v=0;}
+ if(xw||(npc.ky1&&npc.ky1.ph==='walk')||(npc.ky2&&npc.ky2.ph==='walk'))for(let i=0;i<TR.cars.length;i++){const t=TR.cars[i];if(t.active&&t.dir<0&&t.s>E.CW+4&&t.s<E.CW+22){t.s=Math.max(t.s,E.CW+9);t.v=0;}}
  const rk=npc.kyr1;if(rk){if(Math.abs(rk.s-c.s)<220)rk.hide=0;const rel=rk.s-c.s;if(!st.rkSaid&&rel<60&&rel>8){st.rkSaid=1;coach('路邊停著人力車：放慢、往右讓一點，車夫可能會走出來','warn',3,4);}
   if(Math.abs(rel+.69)<(lf+lr)/2+1.8)st.rickV=Math.max(st.rickV||0,kmh);
-  const p=posAt(clamp(rk.s+.69,0,totalLen),rk.d);if(kyHit(st,c,p.x,p.z,p.h,1.66,.68,'rick','撞到人力車'))return true;}   // 模型：車夫在前 2.35 m、車輪在後 0.97 m → 盒子中心在前 0.69 m
- for(const id of['pkb1','pkb2']){const p=npc[id];if(p&&Math.abs(p.s-c.s)<220)p.hide=0;}
+  if(Math.abs(rel+.69)<14){const p=posAt(clamp(rk.s+.69,0,totalLen),rk.d);if(kyHit(st,c,p.x,p.z,p.h,1.66,.68,'rick','撞到人力車'))return true;}}   // 模型：車夫在前 2.35 m、車輪在後 0.97 m → 盒子中心在前 0.69 m
+ for(let i=0;i<2;i++){const p=npc[KY_IDB[i]];if(p&&Math.abs(p.s-c.s)<220)p.hide=0;}
  // ⑤ 渡月橋上的速度
  if(c.s>E.BR[0]&&c.s<E.BR[1])st.brMax=Math.max(st.brMax||0,kmh);
  if(!st.brSaid&&front>E.BR[0]-8){st.brSaid=1;coach('上了渡月橋：時速 20 以下，有人站在車道邊拍照','warn',3,4);}
@@ -24012,44 +24045,47 @@ function kyTick(lv,st,c,dt){const E=lv.ky,npc={};for(const n of st.npc)npc[n.id]
  let stop=false;try{stop=kyTick(lv,st,c,dt);}catch(e){if(KY.err++<3)__elog(e,'kyoto tick');}
  if(st.kyDone)return{done:true};if(stop||st.pend)return null;return _t(lv,st,c,dt);};}
 /* ---------- 教練（示範） ---------- */
-function kyCoach(r,lv){const c=sim,st=lv._st||{},E=lv.ky,[lf,lr,hw]=carCorners(),front=c.s+lf,rear=c.s-lr,npc={};for(const n of st.npc||[])npc[n.id]=n;
- if(/^車尾滑出/.test(guide.say||''))return r;let cap=1e9,say=null,laneD=null;
+// 審查 8：capAt／stopAt 不再每幀建閉包 → 共用狀態 KYC（cap＝目前最低限速、say＝理由）
+const KYC={cap:1e9,say:null,front:0,aB:0,mu:0};
+function kyCapAt(dist,v,why){const a=Math.sqrt(v*v+2*KYC.aB*Math.max(dist,0));if(a<KYC.cap){KYC.cap=a;KYC.say=why;}}
+function kyStopAt(sStop,why){const D=sStop-KYC.front;const v=D<=.15?0:Math.sqrt(2*.4*KYC.mu*G*Math.max(D-.3,0));if(v<KYC.cap){KYC.cap=v;KYC.say=why;}}
+function kyCoach(r,lv){const c=sim,st=lv._st||{},E=lv.ky,[lf,lr,hw]=carCorners(),front=c.s+lf,rear=c.s-lr,npc=kyNpcMap(st);
+ if(KY_RE_SLIDE.test(guide.say||''))return r;let laneD=null;
  const muNow=Math.max(.05,Math.min(muOf(surfAt(c.s,LANE)),c.muR||1)),aB=Math.max(.35,.42*muNow*G);
- const capAt=(dist,v,why)=>{const a=Math.sqrt(v*v+2*aB*Math.max(dist,0));if(a<cap){cap=a;say=why;}};
- const stopAt=(sStop,why)=>{const D=sStop-front;const v=D<=.15?0:Math.sqrt(2*.4*muNow*G*Math.max(D-.3,0));if(v<cap){cap=v;say=why;}};
+ KYC.cap=1e9;KYC.say=null;KYC.front=front;KYC.aB=aB;KYC.mu=muNow;const capAt=kyCapAt,stopAt=kyStopAt;
  // 公車出站
  const bus=npc.kyb1;if(bus&&(bus.ph==='signal'||bus.ph==='pull')&&front<bus.s)stopAt(bus.s-5.45-4,'公車要出站：停在後面讓它先走');
  if(bus&&bus.ph==='go'){const bs=bus.ext>0?E.T1+bus.ext:bus.s,gap=bs-5.45-front;if(gap>-2&&gap<40)capAt(gap-8,bus.v,'跟在公車後面，保持距離');}
  // 窄巷：行人、小孩
  if(c.s>E.NAR[0]&&c.s<E.NAR[1])capAt(0,27/KMH,'窄巷速限 30：保持時速 25 左右');
- for(const id of['pkn1','pkn2','pkk1']){const p=npc[id];if(!p||p.ph==='wait'||p.hide)continue;const rel=p.s-c.s;if(rel>-4&&rel<35){capAt(rel-8,(id==='pkk1'&&p.ph==='out'?9:17)/KMH,id==='pkk1'?'小孩走到路上：放慢、往右讓':'路邊有行人：放慢、拉開距離');if(rel<16&&Math.abs(p.d)>2&&Math.sign(p.d)>0)laneD=Math.min(laneD??9,p.d-1.95-hw);}}
+ for(let i=0;i<3;i++){const id=KY_IDP[i],p=npc[id];if(!p||p.ph==='wait'||p.hide)continue;const rel=p.s-c.s;if(rel>-4&&rel<35){capAt(rel-8,(id==='pkk1'&&p.ph==='out'?9:17)/KMH,id==='pkk1'?'小孩走到路上：放慢、往右讓':'路邊有行人：放慢、拉開距離');if(rel<16&&Math.abs(p.d)>2&&Math.sign(p.d)>0)laneD=Math.min(laneD??9,p.d-1.95-hw);}}
  // 腳踏車
  const k1=npc.kyc1;if(k1&&k1.ph==='ride'){const rel=k1.s-c.s;if(rel>-5&&rel<45){capAt(rel-10,17/KMH,'迎面騎來的腳踏車：放慢、靠左錯車');laneD=Math.max(laneD??-9,1.6);}}
  const k2=npc.kyc2,k3=npc.kyc3;if(k2&&k3&&(k2.ph==='ride'||k3.ph==='ride'||k3.ph==='file')){const lead=Math.min(k2.s,k3.s),rel=lead-c.s,pair=k3.d<1.8;
   const oncNear=k1&&k1.ph==='ride'&&k1.s-c.s>-6&&k1.s-c.s<45;
   if(rel>-6&&rel<60){if(!st._cyPass&&!pair&&!oncNear&&rel<20)st._cyPass=1;
    if(st._cyPass){laneD=-.35;capAt(0,20/KMH,'超越腳踏車：往右一點，留 1 公尺以上');}
-   else{const v=3.6+Math.max(0,(rel-.9-lf-5)/2);if(v<cap){cap=v;say=pair?'兩台腳踏車並排：先跟在後面':'前面來車：先跟在腳踏車後面';}}}
+   else{const v=3.6+Math.max(0,(rel-.9-lf-5)/2);if(v<KYC.cap){KYC.cap=v;KYC.say=pair?'兩台腳踏車並排：先跟在後面':'前面來車：先跟在腳踏車後面';}}}
   else if(rel<-6)st._cyPass=0;}
  // 貨車：對向沒車才超
  const tk=npc.kyt1;if(tk){const rel=tk.s-c.s;if(rel>-8&&rel<70){const pass=st._tkPass||(rel<32&&!kyOnc(c,150));if(pass){st._tkPass=1;laneD=-.15;capAt(0,26/KMH,'超過臨停的貨車：對向沒車，從右邊慢慢過');
     if(c.d>.45)capAt(tk.s-4.5-2.5-front,5/KMH,'超過臨停的貨車：對向沒車，從右邊慢慢過');}   // 還沒移出來就先別往前（從停著的地方起步時）
    else stopAt(tk.s-4.5-9,'對向有車：停在貨車後面等');}else if(rel<-8)st._tkPass=0;}   // 停在貨車後面 9 m，留空間轉出去
  // 斑馬線的觀光客
- const ws=['pkx1','pkx2','pkx3'].map(id=>npc[id]).filter(Boolean);if(front<E.CW+.2&&ws.some(p=>p.ph==='delay'||(p.ph==='walk'&&p.d<3.8)||(p.ph==='wait'&&front>E.CW-75)))stopAt(E.CW-2.6,'斑馬線有行人：停在線前讓他們先過');
+ if(front<E.CW+.2){let any=false;for(let i=0;i<3&&!any;i++){const p=npc[KY_IDX[i]];if(p&&(p.ph==='delay'||(p.ph==='walk'&&p.d<3.8)||(p.ph==='wait'&&front>E.CW-75)))any=true;}if(any)stopAt(E.CW-2.6,'斑馬線有行人：停在線前讓他們先過');}
  // 人力車
  const rk=npc.kyr1;if(rk){const rel=rk.s-c.s;if(rel>-5&&rel<40){capAt(rel-8,14/KMH,'人力車：放慢、往右讓一點');if(rel<20)laneD=Math.min(laneD??9,1.0);}}
  if(c.s>E.BR[0]-10&&c.s<E.BR[1])capAt(0,17/KMH,'渡月橋：時速 20 以下');
  // 停車格
  const S=lv.slot;if(c.s>S.s-55){const k=clamp((c.s-(S.s-48))/24,0,1);laneD=lerp(LANE,S.d,k);capAt(S.s-48-front,12/KMH,'停進黃色框的停車格');stopAt(S.s+lf-.1,'停進停車格：踩住煞車');}
- let thr=r.thr,brk=r.brk,steer=r.steer;
+ const cap=KYC.cap,say=KYC.say;let thr=r.thr,brk=r.brk,steer=r.steer;
  if(cap<1e8){const err=c.speed-cap;if(err>.3){thr=0;brk=Math.max(brk,clamp(err*.3,.08,.85));}else if(err>-.3)thr=Math.min(thr,.04);}
  if(cap<.05&&c.speed<.5){thr=0;brk=Math.max(brk,.25);}if(c.speed*KMH<1.2&&c.gear!=='R')brk=Math.min(brk,.28);
  if(laneD!=null){const look=7+Math.max(c.u,0)*.7,a=posAt(Math.min(c.s+look,totalLen-1),laneD),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);steer=clamp(ang*2.2+(c.speed>4?c.beta*2.5:0),-1,1);}
  if(say&&(brk>0||cap<c.speed+.5))guide.say=say;
  // 教練的「保持時速」不超過這一段的目標速度（窄巷 25、橋上 15）
- if(guide.say&&/保持時速 \d+/.test(guide.say))guide.say=guide.say.replace(/保持時速 (\d+)/,(m,n)=>'保持時速 '+Math.min(+n,Math.round(lv.v19v(c.s))));
- return Object.assign({},r,{thr,brk,steer});}
+ if(guide.say&&KY_RE_KEEP.test(guide.say))guide.say=guide.say.replace(/保持時速 (\d+)/,(m,n)=>'保持時速 '+Math.min(+n,Math.round(lv.v19v(c.s))));
+ r.thr=thr;r.brk=brk;r.steer=steer;return r;}   // r 是 v19Coach 這一幀新給的物件，直接改（不再多建兩個物件）
 {const _c=v19Coach;v19Coach=function(r,lv){if(!lv||lv.key!=='kyoto')return _c(r,lv);const o=_c(r,lv);try{return kyCoach(o,lv);}catch(e){if(KY.err++<3)__elog(e,'kyoto coach');return o;}};}
 const KY_FAIL={cyc:['你撞到了腳踏車。','窄巷的腳踏車很近：迎面騎來的放慢、靠左錯車；並排的先跟在後面，排成一列、路寬夠時才超，至少留 1 公尺。'],
  rick:['你撞上了人力車。','嵐山的人力車常停在路邊等客人，車夫也會走到車道上：經過時放慢到 20 以下、往右讓一點。'],
@@ -24220,6 +24256,10 @@ Object.assign(I18N_EN,{
 '超過臨停的貨車：對向沒車，從右邊慢慢過':'Passing the parked truck: clear ahead, go around slowly on the right','對向有車：停在貨車後面等':'Oncoming traffic: wait behind the truck',
 '斑馬線有行人：停在線前讓他們先過':'People on the crosswalk: stop at the line and let them cross','人力車：放慢、往右讓一點':'Rickshaw: slow down, move right a little',
 '渡月橋：時速 20 以下':'Togetsukyo: under 20',
+'撞上渡月橋的路緣石':'Hit the curb on Togetsukyo','高速擦撞渡月橋的路緣石':'Scraped the curb on Togetsukyo at speed',
+'擦到路緣石了：鬆油門、方向盤小幅回正，不要貼著路邊':'Brushed the curb: ease off, steer back gently, don\'t hug the edge','擦到路緣石：鬆油門小幅回正':'Scraped the curb: lift off, ease back',
+'車輪撞上了渡月橋的路緣石。':'Your wheel hit the curb on Togetsukyo.',
+'橋上兩側是人行道，路緣石外就是行人：時速 20 以下，開在車道中間，不要貼著路邊。':'Both sides of the bridge are sidewalks with people right past the curb. Stay under 20, keep to the middle of the lane, and don\'t hug the edge.',
 '你撞到了腳踏車。':'You hit a cyclist.','窄巷的腳踏車很近：迎面騎來的放慢、靠左錯車；並排的先跟在後面，排成一列、路寬夠時才超，至少留 1 公尺。':'Cyclists are close in narrow lanes: slow down and keep left for oncoming ones; stay behind riders side by side and pass only when they\'re in single file and there\'s room, leaving at least 1 m.',
 '你撞上了人力車。':'You hit a rickshaw.','嵐山的人力車常停在路邊等客人，車夫也會走到車道上：經過時放慢到 20 以下、往右讓一點。':'Rickshaws in Arashiyama often wait at the roadside, and their pullers step into the road. Slow below 20 and move right a little when passing.',
 '你撞到了行人。':'You hit a pedestrian.','京都的窄巷沒有人行道，行人走在路邊白線外；觀光區的人會邊走邊看、突然停下來拍照。經過時放慢、拉開距離，斑馬線有人就停車。':'Kyoto\'s narrow lanes have no sidewalks; people walk outside the white edge line, and tourists wander and stop suddenly for photos. Slow down and give them room, and stop for anyone at a crosswalk.',
@@ -24365,31 +24405,42 @@ function b14Cfg(lv){if(!lv||lv.quiz||lv.pad||lv.g19)return null;if(lv.endless)re
  return r;};}
 
 /* ---------- 執行：出現 → 從路邊林子走出來、橫越（中間停一下看車）→ 走進另一邊林子；碰撞；教練 ---------- */
+/* 審查 1：st.b14 只存數字、字串（指導模式每 0.25 s 用 JSON 複製 L._st 存快照；原本存了整隻熊的 THREE.Group → 每次序列化整個網格＋影子貼圖，
+   還原後 b.g 變普通物件，場景裡的熊沒收掉＝看得到撞不到）。熊的模型只放在 B14.cur；狀態和場景對不上時（還原快照後）照狀態重放或收掉（b14Sync）。 */
 function b14Init(lv,st){const C=b14Cfg(lv),F=B14.force;b14Hide();st.b14={plan:null,on:false,done:false,seen:false,minV:1e9,said:{},key:lv.endless&&lv.route?lv.route.seed:0};if(!C)return;
  const go=F?F.on!==false:B14.R()<C.p;if(!go)return;const s=F&&F.s!=null?F.s:lv.endless?C.s:C.a+B14.R()*(C.b-C.a);
  st.b14.plan={s,sp:F&&F.sp||C.sp,win:!!C.win,side:F&&F.side||(B14.R()<.5?1:-1),v:F&&F.v||.9+B14.R()*.4,pause:F&&F.pause||1.2+B14.R()*.8};}
-function b14Spawn(st,c){const P=st.b14.plan,g=makeBear(P.sp),u=g.userData.b14;scene.add(g);g.visible=true;g.rotation.set(0,0,0);g.position.set(0,0,0);
- B14.cur=g;Object.assign(st.b14,{on:true,s:P.s,d:P.side*5.6,dir:-P.side,v:P.v,pT:-1,ph:0,hit:false,g});B14.stat.spawn++;st.b14.seen=true;
+// 把這一種熊放進場景（目前畫質的模型）；換了別的模型就先收掉舊的；不在被撞飛的清單裡
+function b14Show(sp){const g=makeBear(sp);if(B14.cur&&B14.cur!==g)b14Hide();for(let i=FLY.length-1;i>=0;i--)if(FLY[i].obj===g)FLY.splice(i,1);if(!g.parent)scene.add(g);g.visible=true;B14.cur=g;return g;}
+function b14Spawn(st,c){const P=st.b14.plan,g=b14Show(P.sp);g.rotation.set(0,0,0);g.position.set(0,0,0);
+ Object.assign(st.b14,{on:true,s:P.s,d:P.side*5.6,dir:-P.side,v:P.v,pT:-1,ph:0,hit:false,h:0});b14Pose(st,0);B14.stat.spawn++;st.b14.seen=true;
  if(!guide.quiet&&!guide.demo)coach(P.win?B14_SAY.spawnW:B14_SAY.spawn,'danger',2.6,5);try{if(typeof gameRecEv==='function')gameRecEv('trig',B14_SAY.rep);}catch(e){}}
-function b14Pose(st,dt){const b=st.b14,g=b.g,u=g.userData.b14,p=posAt(clamp(b.s,0,totalLen-1),b.d);g.position.set(p.x,p.y,p.z);const h=p.h+(b.dir>0?Math.PI/2:-Math.PI/2);g.rotation.set(0,h,0);b.h=h;
+// 還原快照之後：熊在路上（沒撞到）→ 照存下來的位置放回場景；還沒出現／走掉了／撞到之後的快照 → 收掉（不重演被撞飛），不留幽靈
+function b14Sync(){const st=L&&L._st,b=st&&st.b14;if(!b||!b.on||!b.plan){if(B14.cur)b14Hide();return;}
+ if(b.hit){b14Hide();b.on=false;b.done=true;return;}
+ b14Show(b.plan.sp);b14Pose(st,0);}
+function b14Pose(st,dt){const b=st.b14,g=B14.cur,u=g.userData.b14,p=posAt(clamp(b.s,0,totalLen-1),b.d);g.position.set(p.x,p.y,p.z);const h=p.h+(b.dir>0?Math.PI/2:-Math.PI/2);g.rotation.set(0,h,0);b.h=h;
  const walking=b.v>.05&&!(b.pT>=0&&b.pT<b.pause);u.ph+=dt*(walking?b.v/(B14_SP[u.sp].len*.9)*Math.PI*2:0);
  let want=0;if(car){const dx=car.position.x-p.x,dz=car.position.z-p.z,d=Math.hypot(dx,dz);if(d<60){let a=Math.atan2(dx,dz)-h;while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;if(Math.abs(a)<1.8)want=Math.max(-1,Math.min(1,a))*(walking?.5:1);}}
  u.look+=(want-u.look)*Math.min(1,dt*3);const U=u.mesh.material.userData.b14U;if(U){U.uPh.value=u.ph;U.uAm.value+=((walking?.5:0)-U.uAm.value)*Math.min(1,dt*4);U.uLk.value=u.look;}
  else u.mesh.position.y=walking?Math.abs(Math.sin(u.ph))*.02:0;}
-function b14OBB(st){const b=st.b14,S=B14_SP[b.g.userData.b14.sp],x=b.g.position.x+Math.sin(b.h)*S.cz,z=b.g.position.z+Math.cos(b.h)*S.cz;return mkOBB(x,z,b.h,S.hl,S.hw);}
-function b14Hit(st){const b=st.b14,g=b.g,S=B14_SP[g.userData.b14.sp];b.hit=true;B14.stat.hit++;const[vx,vz]=playerVW(),sp=Math.hypot(vx,vz);
+function b14OBB(st){const b=st.b14,S=B14_SP[b.plan.sp],g=B14.cur,P=g?g.position:posAt(clamp(b.s,0,totalLen-1),b.d),h=b.h||0;return mkOBB(P.x+Math.sin(h)*S.cz,P.z+Math.cos(h)*S.cz,h,S.hl,S.hw);}
+function b14Hit(st){const b=st.b14,g=B14.cur,S=B14_SP[b.plan.sp];b.hit=true;B14.stat.hit++;const[vx,vz]=playerVW(),sp=Math.hypot(vx,vz);
  // 熊比鹿重得多：只被推開一點、倒地（不像鹿被拋起來）；車子減速比較多
  const ang=Math.atan2(vx,vz);launch(g,Math.sin(ang)*sp*.45,.6+sp*.04,Math.cos(ang)*sp*.45,(b.dir>0?1:-1)*1.5,g.position.y,Math.PI/2);
  const k=1-(1.15*S.m)/(VEH.m+S.m);setPlayerVW(vx*k,vz*k);sim.hitVn=Math.max(sim.hitVn,sp*.75);sim.hitKind='deer';sim.hitX=g.position.x;sim.hitZ=g.position.z;sim.hitY=sim.y+.8;}
 function b14Tick(lv,st,c,dt){if(guide.quiet||!st)return;if(!st.b14||st.b14.key!==(lv.endless&&lv.route?lv.route.seed:0))b14Init(lv,st);const b=st.b14;if(!b)return;
- if(!b.on){if(b.plan&&!b.done&&c.s>b.plan.s-75&&c.s<b.plan.s-20)b14Spawn(st,c);else if(b.plan&&!b.done&&c.s>=b.plan.s-20)b.done=true;return;}
- const g=b.g;if(!g||!g.parent){b.on=false;b.done=true;return;}
- if(b.hit){b.hitT=(b.hitT||0)+dt;if(c.s-b.s>80||(lv.endless&&b.hitT>1.1)){b.on=false;b.done=true;b14Hide();}return;}
+ if(!b.on){if(B14.cur)b14Hide();   // 熊不在路上，場景裡卻還有熊（還原快照後）：收掉
+  if(b.plan&&!b.done&&c.s>b.plan.s-75&&c.s<b.plan.s-20)b14Spawn(st,c);else if(b.plan&&!b.done&&c.s>=b.plan.s-20)b.done=true;return;}
+ let g=B14.cur;
+ if(b.hit){if(!g||!g.parent){b.on=false;b.done=true;return;}b.hitT=(b.hitT||0)+dt;if(c.s-b.s>80||(lv.endless&&b.hitT>1.1)){b.on=false;b.done=true;b14Hide();}return;}
+ if(!g||!g.parent||g.userData.b14.sp!==b.plan.sp)g=b14Show(b.plan.sp);   // 狀態說熊在路上、場景裡卻沒有（還原快照後）：照狀態重放
  // 走：到路中間停下來看車，再繼續走；走出路肩 → 進林子 → 消失
  if(b.pT<0&&Math.abs(b.d)<.8)b.pT=0;if(b.pT>=0&&b.pT<b.plan.pause)b.pT+=dt;else b.d+=b.dir*b.v*dt;
- b14Pose(st,dt);const ds=b.s-c.s;b.minV=Math.min(b.minV,Math.abs(ds)<25?c.speed:1e9);if(Math.abs(ds)<40)b.minV=Math.min(b.minV,Math.max(c.speed,0));
+ // 審查 15：「提早減速」只看熊在前方 40 m 內的最低速度（開過熊之後的減速不算；沒進 40 m 內＝沒有數字，結果頁不給評語）
+ b14Pose(st,dt);const ds=b.s-c.s;if(ds>=0&&ds<40)b.minV=Math.min(b.minV,Math.max(c.speed,0));
  if(!b.said.near&&ds>0&&ds<28&&c.speed<4&&Math.abs(b.d)<5){b.said.near=1;if(!guide.demo)coach(B14_SAY.near,'warn',3.6,5);}
- if(Math.abs(b.d)>9.5||ds<-45){b.on=false;b.done=true;g.visible=false;scene.remove(g);B14.cur=null;return;}
+ if(Math.abs(b.d)>9.5||ds<-45){b.on=false;b.done=true;b14Hide();return;}
  // 碰撞：看得到才撞得到
  if(g.visible&&Math.abs(b.d)<7&&Math.abs(ds)<6&&obbHit(playerOBB(),b14OBB(st))){b14Hit(st);if(lv.endless)endlessAccident(B14_SAY.endless);else pendFail(B14_SAY.fail,B14_SAY.lines.slice());}}
 {const _rt=runTick;runTick=function(dt){const r=_rt.apply(this,arguments);try{const lv=LEVELS[levelIdx];if(state==='run'&&lv&&lv._st&&!tut&&!lv.pad&&!(lv._st.pend)&&!(lv.endless&&lv._st.wreck>0))b14Tick(lv,lv._st,sim,dt);}catch(e){if(B14.err++<3)__elog(e,'b14 tick');}return r;};}
@@ -24404,22 +24455,30 @@ function b14Tick(lv,st,c,dt){if(guide.quiet||!st)return;if(!st.b14||st.b14.key!=
 // 路上的車流也會停下來等動物走過（不會穿過去）：熊、鹿（路線／無限雪路的 st.deer）、[1.2] g23 事件動物（鹿、山豬、カモシカ、猴子…）
 //   動物在路面上（|d|＜4.2，熊 4.6）時，兩個方向往牠開過去的車：遠處照 aiSpeedCap 慢慢減速，在動物前約 9 m 停住；
 //   突然出現在近處時再加一道保險（trafficTick 之後）：最多 3 m/s² 減速，車頭絕不越過動物前 1.5 m（不往後拉、只停住）。已經開到動物旁邊的車不攔。
-B14.ani=[];
-function b14RoadAni(){const out=B14.ani;out.length=0;try{const st=L&&L._st;if(!st)return out;
- const b=st.b14;if(b&&b.on&&!b.hit&&Math.abs(b.d)<4.6)out.push({s:b.s,h:1.1});
- const dr=st.deer;if(dr&&!dr.hit&&typeof DEER!=='undefined'&&DEER&&DEER.visible&&Math.abs(dr.d)<4.2)out.push({s:dr.s,h:.8});
- if(typeof G23!=='undefined'&&G23.ev)for(const e of G23.ev)if(e.k==='animal'&&e.id!=null&&!e.hit&&e.ph!=='gone'&&e.ph!=='wait'&&Math.abs(e.d)<4.2)out.push({s:e.as,h:.8});}catch(e){}return out;}
-{const _ac=aiSpeedCap;aiSpeedCap=function(s,dir,v){const r=_ac.apply(this,arguments);try{let m=r;for(const a of B14.ani){const ds=dir>0?a.s-s:s-a.s;if(ds>2.5&&ds<55)m=Math.min(m,Math.max(0,(ds-9)/2.5));}return m;}catch(e){}return r;};}
-{const _tt=trafficTick;trafficTick=function(dt){const A=b14RoadAni();if(!TR.on||!A.length)return _tt.apply(this,arguments);const pre=new Map();for(const t of TR.cars)pre.set(t,t.s);const r=_tt.apply(this,arguments);
- try{for(const a of A)for(const dir of[1,-1]){const q=[];
-   for(const t of TR.cars){const p0=pre.get(t);if(!t.active||p0==null||(t.dir>0?1:-1)!==dir||Math.abs(t.s-a.s)>150)continue;if(dir*(p0-(a.s-dir*(a.h+(t.half||2.2))))>.3)continue;q.push(t);}   // 上一幀車頭已經到動物旁邊（或過了）：不攔
-   q.sort((x,y)=>dir*(y.s-x.s));let line=a.s-dir*(a.h+1.5);   // 離動物最近的先排；line＝車頭不能越過的位置，後面的車排在前一台車後 1.5 m
-   for(const t of q){const hf=t.half||2.2,p0=pre.get(t),stop=line-dir*hf,dist=dir*(stop-t.s);
+// 審查 9：每幀不再新建物件——動物清單用重複使用的 {s,h}（B14.aniN＝這一幀幾隻）；車流前一幀的位置記在車子身上（_b14p，_b14f＝哪一幀記的）；
+//   排隊用重複使用的陣列＋插入排序（取代 Map、q 陣列、[1,-1]、sort 閉包）。判斷、順序和原本一樣。
+B14.ani=[];B14.aniN=0;B14.q=[];B14.fr=0;
+function b14AniPut(s,h){const A=B14.ani;let o=A[B14.aniN];if(!o)o=A[B14.aniN]={s:0,h:0};o.s=s;o.h=h;B14.aniN++;}
+function b14RoadAni(){B14.aniN=0;try{const st=L&&L._st;if(!st)return 0;
+ const b=st.b14;if(b&&b.on&&!b.hit&&Math.abs(b.d)<4.6)b14AniPut(b.s,1.1);
+ const dr=st.deer;if(dr&&!dr.hit&&typeof DEER!=='undefined'&&DEER&&DEER.visible&&Math.abs(dr.d)<4.2)b14AniPut(dr.s,.8);
+ if(typeof G23!=='undefined'&&G23.ev)for(let i=0;i<G23.ev.length;i++){const e=G23.ev[i];if(e.k==='animal'&&e.id!=null&&!e.hit&&e.ph!=='gone'&&e.ph!=='wait'&&Math.abs(e.d)<4.2)b14AniPut(e.as,.8);}}catch(e){}return B14.aniN;}
+{const _ac=aiSpeedCap;aiSpeedCap=function(s,dir,v){const r=_ac.apply(this,arguments);try{let m=r;for(let i=0;i<B14.aniN;i++){const a=B14.ani[i],ds=dir>0?a.s-s:s-a.s;if(ds>2.5&&ds<55)m=Math.min(m,Math.max(0,(ds-9)/2.5));}return m;}catch(e){}return r;};}
+{const _tt=trafficTick;trafficTick=function(dt){const nA=b14RoadAni();if(!TR.on||!nA)return _tt.apply(this,arguments);const fr=++B14.fr;let C=TR.cars;for(let i=0;i<C.length;i++){C[i]._b14p=C[i].s;C[i]._b14f=fr;}const r=_tt.apply(this,arguments);
+ try{C=TR.cars;const q=B14.q;for(let k=0;k<nA;k++){const a=B14.ani[k];for(let dir=1;dir>=-1;dir-=2){let m=0;
+   for(let i=0;i<C.length;i++){const t=C[i];if(!t.active||t._b14f!==fr||(t.dir>0?1:-1)!==dir||Math.abs(t.s-a.s)>150)continue;if(dir*(t._b14p-(a.s-dir*(a.h+(t.half||2.2))))>.3)continue;   // 上一幀車頭已經到動物旁邊（或過了）：不攔
+    let j=m++;while(j>0&&dir*q[j-1].s<dir*t.s){q[j]=q[j-1];j--;}q[j]=t;}   // 離動物最近的先排（dir×s 由大到小）
+   let line=a.s-dir*(a.h+1.5);   // line＝車頭不能越過的位置，後面的車排在前一台車後 1.5 m
+   for(let j=0;j<m;j++){const t=q[j],hf=t.half||2.2,p0=t._b14p,stop=line-dir*hf,dist=dir*(stop-t.s);
     if(dist<60){const vm=Math.sqrt(2*3*Math.max(0,dist));if(t.v>vm){t.v=vm;t.brake=true;}}
     if(dist<0){t.s=dir>0?Math.min(t.s,Math.max(stop,p0)):Math.max(t.s,Math.min(stop,p0));t.v=0;t.brake=true;}
-    line=t.s-dir*(hf+1.5);}}}catch(e){if(B14.err++<3)__elog(e,'b14 traffic');}return r;};}
+    line=t.s-dir*(hf+1.5);}
+   for(let j=0;j<m;j++)q[j]=null;}}}catch(e){if(B14.err++<3)__elog(e,'b14 traffic');}return r;};}
+// 還原快照（教練示範、從同一點練、教練試開）之後：熊照狀態放回或收掉
+{const _rs=restoreSnap;restoreSnap=function(){const r=_rs.apply(this,arguments);try{b14Sync();}catch(e){if(B14.err++<3)__elog(e,'b14 restore');}return r;};}
 // 結果頁：遇到熊時有沒有減速（只在順利完成時加一行）
-{const _fi=finish;finish=function(res){try{const b=L&&L._st&&L._st.b14;if(res&&res.grade!=='X'&&b&&b.seen&&!b.hit&&Array.isArray(res.lines)){const v=b.minV<1e8?b.minV*KMH:0;
+//   審查 15：沒開進熊前方 40 m 內（沒有數字）就不加評語，不再當成時速 0 說「有提早減速」
+{const _fi=finish;finish=function(res){try{const b=L&&L._st&&L._st.b14;if(res&&res.grade!=='X'&&b&&b.seen&&!b.hit&&b.minV<1e8&&Array.isArray(res.lines)){const v=b.minV*KMH;
  res.lines.unshift(v<=20?B14_SAY.good:B14_SAY.bad.replace('{0}',Math.round(v)));}}catch(e){}return _fi.apply(this,arguments);};}
 // 出發前判斷題庫（一般駕駛）：遇到熊怎麼辦
 JUDGE_Q3.push({q:'山路上，前方的熊慢慢走到車道中間，停下來看著你的車。',o:['減速、停在離熊遠一點的地方，待在車裡別按喇叭；等牠離開再慢慢開過去','按喇叭把牠嚇走，再加速通過','停車、下車拍照，熊很少攻擊人'],a:0,
