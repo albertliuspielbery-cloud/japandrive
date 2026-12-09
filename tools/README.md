@@ -280,3 +280,8 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `overlay.js <hq> sweep <關卡,…>`／`overlay.js <hq> <場景.json>`：遊戲真正畫面（含後製）開關地面影子交錯各抓 5 幀，比車、NPC、行人、熊、鹿的剪影（離地 0.15 m 以上）有沒有被影子蓋到；`scenes/ov.json` 是近看鹿、熊、行人、公車、卡車等場景。`align.js <hq> rules,hwy`：看得到的面 vs 碰撞面（≤ 0.3 m）。
 - `chk.js <hq> <關卡,…>`：各關建得起來＋統計（`lb.float`：整關影子的離地最大值、丟掉幾片；`lb.recv`：地面網格格子）；`t.sh build tghost1 tghost2 tstreet tview t31 selftest`（依序、各自拿鎖，輸出 `work/look/t/`）。
 - 改前／改後對照：`compose_after.py`（讀 `work/look/shots/old_*`、`new_*` 與 `work/look/perf_final.json`）→ `/home/claude/out14/look/after/`。效能：`FIX=1 node tools/hq2/perf_all.js`（極高的後處理依幀時間變動，用 `NS=3` 比較才公平）。
+
+## 1.4.1 紅綠燈遠處看得到＋ETC 只開自己那一道（`tools/sig141/`，[1.4.1-SIG]）
+- 程式在 index.html 檔尾 [1.4.1-SIG]：所有號誌（基本關路口直式、規則／一般駕駛關橫式＋箭頭、無限自駕路夏 g23、v22 行人號誌、平交道警報燈）建關後掃一次，亮的燈畫進同一個 Points（1 個材質、1 個 draw call，有最小畫面尺寸、近處變淡、霧只算一部分、有深度測試、只朝燈面方向亮）；熄燈鏡片變暗。可調參數在 `SIG`（`window.__dojo.sig`）。ETC（v19EtcBuild 兩道）只開玩家那一道，車流的車從另一道過才開那一道（`SIG_ETC`）。
+- `probe.js [關卡,…]`：各關掃到幾盞燈（種類）、ETC、前方等紅燈的車。`shots.js [場景,…]`（`TAG=before|after`，改前 `APP_HTML` 指 main 的打包；場景在 `scenes.js`）→ `work/sig141/<TAG>/`；`compose.py` → `/home/claude/out141/sig/`（白天、夜間、大雪近／遠，ETC 通過）。
+- `etcprobe.js [關卡,…]`：教練開過每個收費站（玩家那道、兩支柵欄角度、車流有沒有過）；`LANE=-2.2` 改成停在右道讀卡再過。`batch.sh perfmain perfnew t33 tkyoto tfuji tview selftest etc etcR`（依序、各自拿鎖，輸出 `work/sig141/t/`）。
