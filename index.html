@@ -25936,6 +25936,270 @@ try{if(window.__dojo)window.__dojo.mv={MV,ghost:mvGhost,trainGeo:mvTrainGeo,bike
  stats:()=>({train:MV.tr?{kind:MV.tr.kind,q:MV.tr.q,tris:MV.tr.mesh.geometry.attributes.position?MV.tr.mesh.geometry.attributes.position.count/3:0,cast:MV.tr.mesh.castShadow,blob:MV.tr.blob.visible}:null,
   bikes:MV.bk?{n:MV.bk.im.count,cast:MV.bk.cast,tris:MV.bk.im.geometry.userData.tris}:null,rick:MV.rk?{tris:MV.rk.o.geometry.attributes.position.count/3,puller:!!(MV.rk.p&&MV.rk.p.visible)}:null})};}catch(e){}
 /* ===== [1.4-MOVE] end ===== */
+/* ===== [1.4.1-MARK] 道路標線新章、號誌圖鑑擴充到 40 張、高速公路同向車道線（車線境界線） =====
+   使用者回報：台灣玩家分不出哪條路是雙向、哪條是同向（日本中央線多半是白色，台灣是黃色）。
+   1. 大補帖新章「道路標線」（放在第 2 章，免費：攸關安全）：中央線三種、車線境界線、怎麼分辨對向／同向、黃色車道線（進路変更禁止）、
+      停止線與路面文字、◇、導流帯、公車道、單行道線索；章首一張俯視示意圖（程式畫、圖上沒有字，說明用 HTML 才翻得到英文）。
+      「白線＝不一定同向」那句由 [1.4.1-LINE] 放在第 1 章，這裡不重複。
+   2. 號誌圖鑑：新增 21 張（共 40），圖用 canvas 原創繪製，顏色照「道路標識、区画線及び道路標示に関する命令」別表第二 備考一（三）：
+      禁制（転回禁止、車両横断禁止、各種通行止め、最低速度）＝白底、紅框紅斜帶、藍色圖案；指示（専用、警笛鳴らせ、進行方向別通行区分）＝藍底白圖；
+      警戒＝黃底黑圖菱形；補助標識＝白底黑字黑框。
+   3. 高速公路（lv.hw 分隔路段）自己車道中間那條線：原本畫成 5 m＋5 m（一般道路中央線的規格），改成車線境界線：
+      ・自動車専用道路／高速公路 8 m 線＋12 m 空；一般道路（札幌 國道 36 號的分隔路段）6 m＋9 m。
+        出處：建設省道路局「区画線の設置について」（昭和 49 年 12 月 26 日）表：車道中央線（破線）5.00／5.00 m；
+              車線境界線（破線）一般道路 6.00／9.00 m（5.00／5.00）、設計速度 80 km/h 以上の自動車専用道路 8.00／12.00 m
+              https://www.mlit.go.jp/road/sign/kijyun/pdf/19741226kukakusenn.pdf
+              NEXCO 東日本 ドラぷら「高速道路の白線って何メートル間隔なの?」：8 m の白線と 12 m の空白　https://www.driveplaza.com/safetydrive/mamechishiki/017.html
+      ・對向車道中間線（gameRouteBuild 畫的 6＋6）也改成同一規格；分隔路段橋上原本的黃線（雙向道路的「禁止超車」）改成白色車線境界線：
+        同向車道之間的黃線在日本是「進路変更禁止」，跟教練說的「超車走右側車道」矛盾。
+      ・一般道路中央線維持 5＋5。hwy 關加速車道（merge 粗虛線）那段不畫。路面箭頭不加：日本高速公路主線不會一路畫箭頭，
+        遊戲裡的多車道一般道路也沒有路口（札幌分隔路段沒有路口）。
+      ・標線不碰撞（純視覺），沒有動任何碰撞；直接改原本的標線網格（不加 draw call，三角形數幾乎不變），所有畫質一樣。 */
+const MK={C:{R:'#d3262c',B:'#1f4fae',Y:'#ffd100',K:'#151515',W:'#ffffff'},ART:{},LANE:{hw:[8,12],gen:[6,9]},GEN:{sapporo:1},stat:null,fig:null};
+/* ---------- 1. 號誌圖（gameSignCanvas 外包一層；新符號都用 j_ 開頭，不跟既有的撞名） ---------- */
+(()=>{const C=MK.C,A=MK.ART;
+ const txt=(g,t,x,y,sz,col,w)=>{g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';let fs=sz;g.font='900 '+fs+'px '+GSIGN_FONT;while(w&&g.measureText(t).width>w&&fs>10){fs-=2;g.font='900 '+fs+'px '+GSIGN_FONT;}g.fillText(t,x,y);};
+ const circ=(g,r,c)=>{g.fillStyle=c;g.beginPath();g.arc(128,128,r,0,7);g.fill();};
+ const ring=g=>{circ(g,118,C.W);circ(g,112,C.R);circ(g,90,C.W);};                         // 禁制：白底紅框
+ const slash=g=>{g.save();g.beginPath();g.arc(128,128,91,0,7);g.clip();g.strokeStyle=C.R;g.lineWidth=17;g.lineCap='butt';g.beginPath();g.moveTo(40,40);g.lineTo(216,216);g.stroke();g.restore();};   // 斜帶（左上→右下，蓋在圖案上）
+ const blue=g=>{circ(g,118,C.W);circ(g,112,C.B);};                                         // 指示：藍底白邊
+ const dia=g=>{g.save();g.translate(128,128);g.rotate(Math.PI/4);g.fillStyle=C.K;g.fillRect(-86,-86,172,172);g.fillStyle=C.Y;g.fillRect(-80,-80,160,160);g.fillStyle=C.K;g.fillRect(-73,-73,146,146);g.fillStyle=C.Y;g.fillRect(-69,-69,138,138);g.restore();};
+ const head=(g,x,y,a,s,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(x+Math.cos(a)*s,y+Math.sin(a)*s);g.lineTo(x+Math.cos(a+2.3)*s*.9,y+Math.sin(a+2.3)*s*.9);g.lineTo(x+Math.cos(a-2.3)*s*.9,y+Math.sin(a-2.3)*s*.9);g.closePath();g.fill();};
+ const ln=(g,p,w,col)=>{g.strokeStyle=col;g.lineWidth=w;g.lineCap='butt';g.lineJoin='round';g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=2)g.lineTo(p[i],p[i+1]);g.stroke();};
+ // 補助標識（白底黑字黑框）＋上面縮小的本標識
+ const plate=(g,t,f)=>{g.save();g.translate(128,96);g.scale(.74,.74);g.translate(-128,-128);f(g);g.restore();g.fillStyle=C.W;g.fillRect(40,196,176,54);g.strokeStyle=C.K;g.lineWidth=3;g.strokeRect(42,198,172,50);txt(g,t,128,224,34,C.K,156);};
+ const car=(g,cx,cy,s,col,bg)=>{g.fillStyle=col;g.beginPath();g.moveTo(cx-62*s,cy+14*s);g.lineTo(cx-62*s,cy-6*s);g.quadraticCurveTo(cx-60*s,cy-12*s,cx-46*s,cy-13*s);g.lineTo(cx-30*s,cy-14*s);g.lineTo(cx-18*s,cy-34*s);g.lineTo(cx+22*s,cy-34*s);g.lineTo(cx+38*s,cy-14*s);g.lineTo(cx+56*s,cy-12*s);g.quadraticCurveTo(cx+64*s,cy-10*s,cx+64*s,cy-2*s);g.lineTo(cx+64*s,cy+14*s);g.closePath();g.fill();
+  g.fillStyle=bg;g.beginPath();g.moveTo(cx-24*s,cy-15*s);g.lineTo(cx-14*s,cy-29*s);g.lineTo(cx-1*s,cy-29*s);g.lineTo(cx-1*s,cy-15*s);g.closePath();g.fill();g.beginPath();g.moveTo(cx+4*s,cy-15*s);g.lineTo(cx+4*s,cy-29*s);g.lineTo(cx+19*s,cy-29*s);g.lineTo(cx+31*s,cy-15*s);g.closePath();g.fill();
+  for(const x of[-36,38]){g.fillStyle=bg;g.beginPath();g.arc(cx+x*s,cy+15*s,16*s,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(cx+x*s,cy+15*s,12*s,0,7);g.fill();g.fillStyle=bg;g.beginPath();g.arc(cx+x*s,cy+15*s,4.5*s,0,7);g.fill();}};
+ const truck=(g,cx,cy,s,col,bg)=>{g.fillStyle=col;g.fillRect(cx-22*s,cy-44*s,90*s,50*s);
+  g.beginPath();g.moveTo(cx-68*s,cy+8*s);g.lineTo(cx-68*s,cy-18*s);g.lineTo(cx-58*s,cy-34*s);g.lineTo(cx-28*s,cy-34*s);g.lineTo(cx-28*s,cy+8*s);g.closePath();g.fill();g.fillRect(cx-68*s,cy+2*s,136*s,9*s);
+  g.fillStyle=bg;g.beginPath();g.moveTo(cx-62*s,cy-17*s);g.lineTo(cx-55*s,cy-28*s);g.lineTo(cx-36*s,cy-28*s);g.lineTo(cx-36*s,cy-17*s);g.closePath();g.fill();
+  for(const x of[-48,22,46]){g.fillStyle=bg;g.beginPath();g.arc(cx+x*s,cy+16*s,14*s,0,7);g.fill();g.fillStyle=col;g.beginPath();g.arc(cx+x*s,cy+16*s,11*s,0,7);g.fill();g.fillStyle=bg;g.beginPath();g.arc(cx+x*s,cy+16*s,4*s,0,7);g.fill();}};
+ const people=(g,cx,cy,s,col)=>{g.strokeStyle=col;g.fillStyle=col;g.lineCap='round';g.lineJoin='round';
+  g.beginPath();g.arc(cx-20*s,cy-50*s,10*s,0,7);g.fill();g.lineWidth=11*s;g.beginPath();g.moveTo(cx-20*s,cy-36*s);g.lineTo(cx-23*s,cy+2*s);g.stroke();                 // 大人
+  g.lineWidth=9*s;g.beginPath();g.moveTo(cx-23*s,cy);g.lineTo(cx-36*s,cy+36*s);g.moveTo(cx-23*s,cy);g.lineTo(cx-10*s,cy+34*s);g.moveTo(cx-21*s,cy-30*s);g.lineTo(cx-36*s,cy-8*s);g.moveTo(cx-21*s,cy-30*s);g.lineTo(cx-2*s,cy-10*s);g.stroke();
+  g.beginPath();g.arc(cx+20*s,cy-22*s,8*s,0,7);g.fill();g.lineWidth=9*s;g.beginPath();g.moveTo(cx+20*s,cy-12*s);g.lineTo(cx+19*s,cy+12*s);g.stroke();                  // 小孩（牽手）
+  g.lineWidth=7*s;g.beginPath();g.moveTo(cx+19*s,cy+10*s);g.lineTo(cx+10*s,cy+36*s);g.moveTo(cx+19*s,cy+10*s);g.lineTo(cx+29*s,cy+35*s);g.moveTo(cx+19*s,cy-7*s);g.lineTo(cx-2*s,cy-10*s);g.moveTo(cx+19*s,cy-7*s);g.lineTo(cx+33*s,cy+8*s);g.stroke();};
+ const bike=(g,cx,cy,s,col)=>{g.strokeStyle=col;g.lineWidth=6*s;g.lineCap='round';g.lineJoin='round';for(const x of[-30,30]){g.beginPath();g.arc(cx+x*s,cy+10*s,18*s,0,7);g.stroke();}
+  g.beginPath();g.moveTo(cx-30*s,cy+10*s);g.lineTo(cx-8*s,cy-14*s);g.lineTo(cx+20*s,cy-14*s);g.lineTo(cx+30*s,cy+10*s);g.moveTo(cx-30*s,cy+10*s);g.lineTo(cx-2*s,cy+10*s);g.lineTo(cx+20*s,cy-14*s);
+  g.moveTo(cx-2*s,cy+10*s);g.lineTo(cx-10*s,cy-22*s);g.moveTo(cx-19*s,cy-23*s);g.lineTo(cx-3*s,cy-23*s);g.moveTo(cx+20*s,cy-14*s);g.lineTo(cx+16*s,cy-27*s);g.lineTo(cx+27*s,cy-29*s);g.stroke();};
+ // 禁制（白底紅框、藍色圖案、紅斜帶）
+ A.j_nou=g=>{ring(g);g.strokeStyle=C.B;g.lineWidth=18;g.lineCap='butt';g.beginPath();g.moveTo(100,198);g.lineTo(100,118);g.arc(128,118,28,Math.PI,0,false);g.lineTo(156,150);g.stroke();head(g,156,160,Math.PI/2,27,C.B);slash(g);};
+ A.j_noxing=g=>{ring(g);g.strokeStyle=C.B;g.lineWidth=18;g.lineCap='butt';g.beginPath();g.moveTo(110,200);g.lineTo(110,128);g.quadraticCurveTo(110,104,134,104);g.lineTo(160,104);g.stroke();head(g,164,104,0,27,C.B);slash(g);};
+ A.j_nocar=g=>{ring(g);car(g,128,138,.95,C.B,C.W);slash(g);};
+ A.j_notruck=g=>{ring(g);truck(g,128,140,.92,C.B,C.W);slash(g);};
+ A.j_minspd=g=>{ring(g);g.fillStyle=C.B;g.textAlign='center';g.textBaseline='middle';g.font='700 118px "Barlow Condensed","Arial Narrow",Arial,sans-serif';g.save();g.translate(128,120);g.scale(.82,1.02);g.fillText('50',0,0);g.restore();g.fillRect(82,172,92,11);};
+ // 指示（藍底白圖）
+ A.j_carsonly=g=>{blue(g);car(g,128,138,1.02,C.W,C.B);};
+ A.j_walk=g=>plate(g,'7-9',g=>{blue(g);people(g,134,136,1.2,C.W);});
+ A.j_bikeped=g=>{blue(g);bike(g,128,82,.95,C.W);people(g,134,170,.62,C.W);};
+ A.j_bus=g=>plate(g,'7-9',g=>{g.fillStyle=C.W;g.fillRect(10,10,236,236);g.fillStyle=C.B;g.fillRect(16,16,224,224);txt(g,'バス専用',128,56,46,C.W,196);
+  ln(g,[40,90,40,228],6,C.W);ln(g,[216,90,216,228],6,C.W);for(let y=90;y<228;y+=32)ln(g,[128,y,128,y+18],6,C.W);ln(g,[84,98,84,186],20,C.W);head(g,84,192,Math.PI/2,30,C.W);});
+ A.j_lanedir=g=>{g.fillStyle=C.W;g.fillRect(6,40,244,176);g.fillStyle=C.B;g.fillRect(12,46,232,164);ln(g,[128,60,128,198],6,C.W);
+  g.strokeStyle=C.W;g.lineWidth=15;g.lineCap='butt';g.lineJoin='round';
+  g.beginPath();g.moveTo(80,200);g.lineTo(80,94);g.stroke();head(g,80,86,-Math.PI/2,22,C.W);                                         // 左車道：直行＋左轉
+  g.beginPath();g.moveTo(80,158);g.quadraticCurveTo(80,128,54,128);g.lineTo(46,128);g.stroke();head(g,40,128,Math.PI,22,C.W);
+  g.beginPath();g.moveTo(176,200);g.lineTo(176,150);g.quadraticCurveTo(176,118,204,118);g.lineTo(208,118);g.stroke();head(g,214,118,0,22,C.W);};   // 右車道：右轉
+ A.j_round=g=>{blue(g);g.strokeStyle=C.W;g.lineWidth=18;g.lineCap='butt';for(let k=0;k<3;k++){const a0=-Math.PI/2+k*2*Math.PI/3+.28,a1=a0+2*Math.PI/3-.86;g.beginPath();g.arc(128,128,54,a0,a1,false);g.stroke();
+  head(g,128+54*Math.cos(a1),128+54*Math.sin(a1),a1+Math.PI/2,24,C.W);}};                                                       // 順時針
+ A.j_horn=g=>{blue(g);g.fillStyle=C.W;g.beginPath();g.moveTo(66,119);g.lineTo(122,119);g.lineTo(180,84);g.lineTo(180,172);g.lineTo(122,137);g.lineTo(66,137);g.closePath();g.fill();g.beginPath();g.ellipse(180,128,12,46,0,0,7);g.fill();g.fillRect(56,110,14,36);};
+ // 案内（藍底白字）
+ A.j_taihi=g=>{g.fillStyle=C.W;g.fillRect(8,62,240,132);g.fillStyle=C.B;g.fillRect(14,68,228,120);txt(g,'待避所',128,129,66,C.W,204);};
+ // 警戒（黃色菱形、黑色圖案）
+ A.j_twoway=g=>{dia(g);ln(g,[106,188,106,96],16,C.K);head(g,106,86,-Math.PI/2,26,C.K);ln(g,[150,68,150,160],16,C.K);head(g,150,170,Math.PI/2,26,C.K);};   // 左上右下（靠左行駛）
+ A.j_merge=g=>{dia(g);ln(g,[148,190,148,66],16,C.K);g.strokeStyle=C.K;g.lineWidth=14;g.lineCap='butt';g.beginPath();g.moveTo(98,176);g.quadraticCurveTo(102,128,144,110);g.stroke();};   // 從左側匯入
+ A.j_lanes=g=>{dia(g);ln(g,[156,186,156,68],13,C.K);ln(g,[100,186,100,140,128,106,128,66],13,C.K);ln(g,[128,186,128,170],8,C.K);ln(g,[128,158,128,142],8,C.K);};
+ A.j_narrow=g=>{dia(g);ln(g,[98,184,98,142,114,112,114,70],13,C.K);ln(g,[158,184,158,142,142,112,142,70],13,C.K);};
+ A.j_works=g=>{dia(g);g.fillStyle=C.K;g.strokeStyle=C.K;g.lineCap='round';g.lineJoin='round';g.beginPath();g.arc(108,84,12,0,7);g.fill();
+  g.lineWidth=13;g.beginPath();g.moveTo(111,98);g.lineTo(120,136);g.stroke();g.lineWidth=10;g.beginPath();g.moveTo(120,136);g.lineTo(104,174);g.moveTo(120,136);g.lineTo(138,170);g.moveTo(113,106);g.lineTo(142,122);g.stroke();
+  g.lineWidth=6;g.beginPath();g.moveTo(130,102);g.lineTo(160,156);g.stroke();g.beginPath();g.moveTo(152,152);g.lineTo(170,146);g.lineTo(176,164);g.lineTo(160,170);g.closePath();g.fill();
+  g.beginPath();g.moveTo(138,184);g.quadraticCurveTo(160,150,180,176);g.closePath();g.fill();};
+ A.j_wind=g=>{dia(g);ln(g,[100,186,100,70],8,C.K);g.save();g.beginPath();g.moveTo(104,72);g.lineTo(172,84);g.lineTo(172,96);g.lineTo(104,106);g.closePath();g.fillStyle=C.K;g.fill();g.clip();g.fillStyle=C.Y;g.fillRect(126,60,9,60);g.fillRect(150,60,9,60);g.restore();};
+ A.j_down=g=>{dia(g);g.fillStyle=C.K;g.beginPath();g.moveTo(82,104);g.lineTo(82,164);g.lineTo(176,164);g.closePath();g.fill();txt(g,'10%',150,112,36,C.K,70);};
+ const _sc=gameSignCanvas;gameSignCanvas=function(sym,S){const f=A[sym];if(!f)return _sc(sym,S);S=S||256;const cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d',{willReadFrequently:true});g.scale(S/256,S/256);g.lineJoin='round';g.lineCap='round';
+  f(g);return cv;};
+ A.j_onewayBk=g=>plate(g,'自転車を除く',g=>g.drawImage(_sc('onewayU',256),0,0,256,256));})();   // 326-B（[1.4-KYOTO] 畫的直式）＋補助標識
+/* ---------- 號誌圖鑑：新增 21 張，依類別重新排序（禁制 → 指示 → 案內 → 警戒 → 冬季） ---------- */
+{const NEW=[
+ ['j_nocar','二輪の自動車以外の自動車通行止め','禁止汽車通行（機車可以）','汽車（包括租的小客車）不能進去；機車、自行車可以。','日本禁制標誌的圖案是<b>藍色</b>（台灣是黑色）；看清楚圖上畫的是哪種車。'],
+ ['j_notruck','大型貨物自動車等通行止め','禁止大貨車通行','大貨車、中型以上的貨車不能進去；一般小客車、租的車可以走。','圖是藍色貨車＋紅斜線；不要以為整條路都封了。'],
+ ['j_onewayBk','一方通行（自転車を除く）','單行道（自行車除外）','汽車只能往箭頭方向開；但<b>自行車可以雙向騎</b>，會有自行車迎面而來。','注意補助牌「自転車を除く」：這條規則不管自行車。'],
+ ['j_nou','転回禁止','禁止迴轉','這裡不能迴轉。高速公路上一律不能迴轉。','日本的箭頭是藍色、往右繞（靠左行駛）；台灣是黑色箭頭、往左繞。'],
+ ['j_noxing','車両横断禁止','禁止右轉橫越','不能右轉穿過對向車道，開進路邊的店家或停車場；要去的話開到前面路口再轉。','台灣沒有一樣的牌子；它不是「路口禁止右轉」，管的是穿越對向車道進出路邊。'],
+ ['j_minspd','最低速度','最低速限','數字下面有<b>底線</b>＝最低速度，不能開得比它慢（塞車、下雪等不得已時除外）。高速公路沒標示時原則是 50。','和最高速限牌長得一樣，只差數字下的底線；台灣的最低速限是藍底白字。'],
+ ['j_carsonly','自動車専用','汽車專用道路','高速公路、汽車專用道的入口：行人、自行車、125cc 以下機車不能進去。進去後不能停車、迴轉、倒車。','藍底白色汽車；看到就是要進入高速公路等級的道路了。'],
+ ['j_walk','歩行者専用','行人專用','只有行人能走；下面的時段（例如「7-9」）內車子不能開進去。商店街、學校附近常見。','台灣少見；看到藍底白色大人牽小孩就不要開進去，導航帶你走這條也一樣。'],
+ ['j_bikeped','自転車及び歩行者専用','自行車與行人專用','行人和自行車專用（常是人行道）：汽車不能開進去。從這種路出來的自行車多，經過出入口要小心。','藍底白圖；在日本自行車可以騎這種人行道。'],
+ ['j_bus','専用通行帯','公車專用道','牌子下的時段（例如「7-9」）內，一般車不能開這條車道（要左轉時可以進去）。寫「優先」的是公車優先道：可以開，公車來了要讓出。','路面也會寫「バス専用」；多半是最左側車道（台北多在路中央）。'],
+ ['j_lanedir','進行方向別通行区分','各車道行進方向','路口前每條車道只能照箭頭走：要右轉就提早進右側車道。進錯車道不要硬切，照箭頭走再繞回來。','右轉車道在<b>最右邊</b>（台灣左轉在最左）；路面也畫同樣的箭頭。'],
+ ['j_round','環状の交差点における右回り通行','圓環順時針行駛','圓環裡<b>順時針</b>繞；進去前讓圓環裡的車先走，出去時打左方向燈。','台灣的圓環是逆時針；日本靠左行駛所以是順時針。'],
+ ['j_horn','警笛鳴らせ','按喇叭','看不到前方的山路彎道等處：這裡<b>要按喇叭</b>提醒對向。','日本平常幾乎不按喇叭；這是少數規定要按的地方。'],
+ ['j_taihi','待避所','會車退避處','窄山路路邊的凹口：遇到對向車，靠近待避所的一方開進去讓車。不要停在裡面休息或拍照。','藍底白字；日本窄路會車就靠它，經過時記住位置。'],
+ ['j_twoway','二方向交通','雙向通行','前方變成<b>雙向道</b>（例如分隔道路、單行道到這裡結束）：對向車會從右邊來，靠左開。','日本的圖是左邊箭頭朝上、右邊朝下；台灣靠右，方向相反。'],
+ ['j_merge','合流交通あり','前方匯流','前方有車從左邊匯入：注意左側，必要時調整速度讓出空間。','黃色菱形；匯入多半從左邊來（台灣多從右邊）。'],
+ ['j_lanes','車線数減少','車道減少','前方車道變少：提早打方向燈，一台一台輪流併入，不要開到最後才硬切。','黃色菱形，台灣是三角形。'],
+ ['j_narrow','幅員減少','路面變窄','前方路變窄：減速，對向有大車時先停下來讓。','黃色菱形，台灣是三角形。'],
+ ['j_down','下り急勾配あり','前方陡下坡','長下坡：先減速，換低檔（B 檔）用引擎煞車，不要一路踩煞車。','數字是坡度（%）；黃色菱形，台灣是三角形。'],
+ ['j_works','道路工事中','道路施工','前方施工：減速，照引導員或臨時號誌指示，可能要單線輪流通行。','日本施工區常有引導員揮旗：紅旗停、白旗走。'],
+ ['j_wind','横風注意','注意側風','橋上、隧道出口、海邊容易被強風吹偏：握穩方向盤、減速。','黃色菱形，台灣是三角形。']];
+ const ORDER=['stop','slow','noentry','novehicle','j_nocar','j_notruck','oneway','j_onewayBk','dironly','j_nou','j_noxing','nopass','limit40','j_minspd','nopark','nostop',
+  'j_carsonly','j_walk','j_bikeped','j_bus','j_lanedir','j_round','j_horn','xwalk','prio','j_taihi',
+  'rail','j_twoway','j_merge','j_lanes','j_narrow','animal','slip','rock','j_down','j_works','j_wind','wtire','chain','board'];
+ const all=SIGNS.concat(NEW.filter(n=>!SIGNS.some(s=>s[0]===n[0]||s[1]===n[1])));const rank=s=>{const i=ORDER.indexOf(s[0]);return i<0?99:i;};
+ all.sort((a,b)=>rank(a)-rank(b));SIGNS.length=0;SIGNS.push(...all);}
+/* ---------- 2. 大補帖新章「道路標線」 ---------- */
+{const T='道路標線';const items=[
+ '<b>中央線</b>（分開對向車道）有三種：<b>白色虛線</b>＝必要時可以越線超車；<b>白色實線</b>＝單邊 6 公尺以上的寬路，不能越線超車；<b>黃色實線</b>＝禁止為了超車越到右側。兩種線並排時，看<b>自己這一側（左側）</b>那條。'+TW,
+ '<b>同方向車道之間的線（車線境界線）</b>也是白色虛線，可以變換車道。高速公路是 <b>8 公尺線＋12 公尺空白</b>（一組 20 公尺，可以拿來估車距）；一般道路的虛線和中央線差不多長，光看線分不出來。',
+ '<b>怎麼分辨對向還是同向</b>：看路面的<b>箭頭</b>（同向的車道箭頭都朝前）、對向車開在哪、有沒有<b>中央分隔島或護欄</b>、路口的「一方通行」牌。<b>不確定就當成對向車道</b>，開在最左邊的車道。'+TW,
+ '同方向車道之間的<b>黃色實線</b>＝<b>不能變換車道</b>（進路変更禁止），隧道裡、路口前常見；<b>黃線不代表旁邊是對向</b>。一邊黃實線一邊白虛線時，只有白虛線那一側可以變換。同向的<b>白色實線</b>法律上不算禁止，但表示最好不要變換。'+TW,
+ '<b>停止線</b>是白色粗橫線：紅燈、「止まれ」、平交道都停在線<b>前</b>。路面寫「<b>止まれ</b>」＝一時停止，要完全停住；「<b>速度落とせ</b>」是提醒減速；路面的數字（例如「30」）＝最高速限。',
+ '<b>◇（菱形）</b>：前方有斑馬線或自行車穿越道，多半在斑馬線前 <b>50 公尺和 30 公尺</b>各一個。看到就放慢，注意兩側有沒有人要過。',
+ '<b>白色斜紋區（導流帯）</b>：引導車流用，法律上沒有禁止開上去，但不要在裡面開或停；<b>黃線框起來的斜紋（立入り禁止部分）</b>禁止進入。台灣的槽化線禁止跨越，照台灣的習慣避開就對了。'+TW,
+ '<b>公車專用道</b>：路面寫「<b>バス専用</b>」、牌子標時段，時段內一般車不能開（要左轉時可以進去）；「<b>バス優先</b>」可以開，但公車來了要讓出。日本多半是<b>最左側</b>車道。'+TW,
+ '<b>單行道的線索</b>：入口有藍色「一方通行」箭頭牌，另一頭是紅底白槓的「車両進入禁止」；路上沒有中央線、路面箭頭全部朝同一方向。補助牌「自転車を除く」＝自行車可能迎面騎來。'];
+ if(!BOOK.some(c=>c[0]===T)){const at=BOOK.findIndex(c=>c[0]==='靠左與右駕');BOOK.splice(at>=0?at+1:1,0,[T,items]);}
+ // 免費：攸關安全（台灣駕駛最容易誤判雙向／同向）
+ try{if(!IAP_BOOK_FREE.includes(T))IAP_BOOK_FREE.push(T,'Road markings');}catch(e){}}
+// 章首示意圖：俯視三格（對向中央線 5＋5／同向車線境界線 8＋12 加中央護欄／黃色車道線不能變換），圖上不放字
+function mkFigURL(){if(MK.fig)return MK.fig;const W=900,H=420,cv=document.createElement('canvas');cv.width=W;cv.height=H;const g=cv.getContext('2d');
+ g.fillStyle='#16212b';g.fillRect(0,0,W,H);
+ const arrow=(x,y,dir)=>{g.fillStyle='#f4f6f8';g.save();g.translate(x,y);g.scale(1,dir);g.fillRect(-6,-8,12,46);g.beginPath();g.moveTo(0,-34);g.lineTo(17,-6);g.lineTo(-17,-6);g.closePath();g.fill();g.restore();};
+ const car=(x,y,dir,col)=>{g.save();g.translate(x,y);g.scale(1,dir);g.fillStyle='rgba(0,0,0,.35)';g.fillRect(-21,-37,46,80);g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(-23,-40,46,80,10):g.rect(-23,-40,46,80);g.fill();
+  g.fillStyle='#1d2a36';g.fillRect(-17,-24,34,14);g.fillRect(-16,18,32,9);g.fillStyle='#fff6c8';g.fillRect(-19,-40,9,4);g.fillRect(10,-40,9,4);g.restore();};
+ for(let p=0;p<3;p++){const x0=p*300,L=x0+50,R=x0+250,M=x0+150;
+  g.fillStyle='#3b4a3a';g.fillRect(x0+6,0,288,H);g.fillStyle='#4a4f55';g.fillRect(L,0,R-L,H);
+  g.fillStyle='#f4f6f8';g.fillRect(L+6,0,6,H);g.fillRect(R-12,0,6,H);
+  if(p===0){for(let y=-10;y<H;y+=72)g.fillRect(M-3,y,6,36);arrow(M-50,250,1);arrow(M+50,170,-1);car(M-50,345,1,'#3d7bd6');car(M+50,70,-1,'#d6573d');}
+  else if(p===1){for(let y=-30;y<H;y+=120)g.fillRect(M-3,y,6,48);g.fillStyle='#9aa1a8';g.fillRect(R,0,10,H);g.fillStyle='#c9ced3';g.fillRect(R+12,0,8,H);g.fillStyle='#6a7077';for(let y=10;y<H;y+=40)g.fillRect(R+11,y,10,6);
+   arrow(M-50,250,1);arrow(M+50,250,1);car(M-50,345,1,'#3d7bd6');car(M+50,95,1,'#e0e3e6');}
+  else{g.fillStyle='#ffd100';g.fillRect(M-4,0,8,H);arrow(M-50,250,1);arrow(M+50,250,1);car(M-50,330,1,'#3d7bd6');
+   g.strokeStyle='rgba(255,255,255,.85)';g.lineWidth=5;g.setLineDash([10,8]);g.beginPath();g.moveTo(M-50,282);g.quadraticCurveTo(M-40,200,M+44,150);g.stroke();g.setLineDash([]);
+   g.strokeStyle='#ff4b3e';g.lineWidth=11;g.lineCap='round';g.beginPath();g.moveTo(M-22,176);g.lineTo(M+20,218);g.moveTo(M+20,176);g.lineTo(M-22,218);g.stroke();}}
+ g.fillStyle='#0b1218';g.fillRect(297,0,6,H);g.fillRect(597,0,6,H);
+ return MK.fig=cv.toDataURL('image/png');}
+{const _be=gameBookEl;gameBookEl=function(){const had=!!$('gmBook');const el=_be.apply(this,arguments);if(!had){try{const i=BOOK.findIndex(c=>c[0]==='道路標線'),s=i>=0&&$('gmB'+i),h=s&&s.querySelector('h2');
+  if(h&&!s.querySelector('.mk-fig')){const f=gameEl('figure','mk-fig',null,null);f.innerHTML='<img alt="道路標線示意圖" src="'+mkFigURL()+'"><figcaption class="mk-cap"><span>對向：中央線</span><span>同向：車線境界線</span><span>黃線：不能變換車道</span></figcaption>';h.insertAdjacentElement('afterend',f);}}catch(e){__elog(e,'1.4.1 mark fig');}}return el;};}
+gameCss('.mk-fig{margin:4px 0 12px}.mk-fig img{display:block;width:100%;max-width:600px;height:auto;border-radius:10px}'+
+ '.mk-cap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;max-width:600px;margin-top:6px;font-size:13px;line-height:1.35;text-align:center;color:var(--muted);overflow-wrap:anywhere}');
+// 選單「交通規則」按鈕下的章數（原本寫死「13 章」）
+{const _mb=gameMenuBuild;gameMenuBuild=function(){const r=_mb.apply(this,arguments);try{const s=document.querySelector('#gmBookBtn small');if(s&&/^\d+ 章，看重點$/.test(s.textContent.trim())&&s.textContent.trim()!==BOOK.length+' 章，看重點')s.textContent=BOOK.length+' 章，看重點';}catch(e){}return r;};}
+/* ---------- 3. 高速公路分隔路段：自己車道和對向車道中間的線改成車線境界線（8＋12；一般道路 6＋9） ---------- */
+function mkLanePost(lv){MK.stat=null;if(!lv||!lv.hw||!world||!pts||pts.length<2)return;
+ const gen=!!MK.GEN[lv.key],pat=gen?MK.LANE.gen:MK.LANE.hw,on=pat[0],per=pat[0]+pat[1];
+ const div=s=>gameHwK(lv,s)>0.5,full=s=>gameHwK(lv,s)>=0.99;   // 跟 gameWall 同一個門檻（>0.5＝已經是分隔路段）；對向車道標線只在完全分開處（gameRouteBuild 同條件）
+ const skip=[];for(const r of lv.rules||[])if(r.k==='merge')skip.push([r.s-2,r.s+(r.len||0)+2]);const inSkip=s=>skip.some(q=>s>q[0]&&s<q[1]);
+ const DO=-(3.85+0.5225*HW_OFF);                                 // 對向車道中間線（gameRouteBuild：-(3.85+0.515～0.53×HW_OFF)）
+ const sf=s=>(typeof lv.surf==='function'?lv.surf(s):L.surf(s));
+ // 新的虛線（1 m 一格，跟原本一樣用 posAt、離路面 3.5 cm）
+ const add=[];const quad=(s0,s1,d0,d1)=>{const a=posAt(s0,d0),b=posAt(s0,d1),c=posAt(s1,d0),e=posAt(s1,d1),y0=a.y+0.035,y1=c.y+0.035;add.push(a.x,y0,a.z,c.x,y1,c.z,b.x,y0,b.z,b.x,y0,b.z,c.x,y1,c.z,e.x,y1,e.z);};
+ let nOwn=0,nOpp=0;
+ for(let s=0;s<totalLen-1;s++){if(s%per>=on)continue;
+  if(div(s)&&!inSkip(s)){const k=sf(s);if(SURF[k]&&SURF[k].mark&&!lv.whiteout){quad(s,s+1,-0.075,0.075);nOwn++;}}
+  if(full(s)){quad(s,s+1,-(3.85+0.515*HW_OFF),-(3.85+0.53*HW_OFF));nOpp++;}}
+ // 拿掉原本那兩條線在分隔路段的三角形（重建陣列，不留退化三角形）
+ let host=null,cut=0;
+ for(const o of world.children){if(!o.isMesh||o.isInstancedMesh||(o.material!==MAT.mark&&o.material!==MAT.markY)||o.userData.mkLane)continue;const g=o.geometry,P=g&&g.attributes&&g.attributes.position;
+  if(!P||g.index||P.count<60||Object.keys(g.attributes).length!==1)continue;
+  const a=P.array,out=[];let hint=0,ch=0;
+  for(let i=0;i<P.count;i+=3){const j=i*3,x=(a[j]+a[j+3]+a[j+6])/3,z=(a[j+2]+a[j+5]+a[j+8])/3,lc=locate(x,z,hint);hint=lc.i;
+   if((Math.abs(lc.d)<0.3&&div(lc.s))||(Math.abs(lc.d-DO)<0.2&&full(lc.s))){ch++;continue;}
+   for(let q=0;q<9;q++)out.push(a[j+q]);}
+  if(!host&&o.material===MAT.mark)host=o;
+  if(!ch&&o!==host)continue;cut+=ch;o.userData.mkOut=out;}
+ for(const o of world.children){const out=o.userData&&o.userData.mkOut;if(!out)continue;delete o.userData.mkOut;
+  const arr=o===host?out.concat(add):out,g=o.geometry;g.setAttribute('position',new THREE.Float32BufferAttribute(arr,3));g.boundingBox=null;g.boundingSphere=null;g.computeBoundingSphere();o.userData.mkLane=1;}
+ if(!host&&add.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(add,3));const m=new THREE.Mesh(g,MAT.mark);m.userData.mkLane=1;world.add(m);}
+ MK.stat={key:lv.key,pat:pat.join('+'),own:nOwn,opp:nOpp,cutTris:cut,host:!!host};}
+{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{mkLanePost(lv);}catch(e){__elog(e,'1.4.1 mark lane');}return r;};}
+try{if(window.__dojo)Object.assign(window.__dojo,{MK,mkLanePost,mkFigURL});}catch(e){}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{Object.assign(window.__dojo,{MK,mkLanePost,mkFigURL});}catch(e){}return r;};}
+/* ---------- 英文 ---------- */
+{const TWK='{0}',BK=[
+ ['<b>中央線</b>（分開對向車道）有三種：<b>白色虛線</b>＝必要時可以越線超車；<b>白色實線</b>＝單邊 6 公尺以上的寬路，不能越線超車；<b>黃色實線</b>＝禁止為了超車越到右側。兩種線並排時，看<b>自己這一側（左側）</b>那條。',
+  '<b>Center lines</b> (between opposing traffic) come in three kinds: <b>white dashed</b> = you may cross to overtake when necessary; <b>white solid</b> = a wide road (6 m or more per side), do not cross to overtake; <b>yellow solid</b> = no crossing to the right to overtake. Where two different lines run side by side, follow <b>the one on your side (the left)</b>.',1],
+ ['<b>同方向車道之間的線（車線境界線）</b>也是白色虛線，可以變換車道。高速公路是 <b>8 公尺線＋12 公尺空白</b>（一組 20 公尺，可以拿來估車距）；一般道路的虛線和中央線差不多長，光看線分不出來。',
+  '<b>Lines between lanes going the same way</b> — 車線境界線 (lane lines) — are white dashed too: you may change lanes. On expressways they are <b>8 m of line + 12 m of gap</b> (20 m per set, handy for judging following distance); on ordinary roads the dashes are about as long as a center line’s, so the line alone won’t tell you.',0],
+ ['<b>怎麼分辨對向還是同向</b>：看路面的<b>箭頭</b>（同向的車道箭頭都朝前）、對向車開在哪、有沒有<b>中央分隔島或護欄</b>、路口的「一方通行」牌。<b>不確定就當成對向車道</b>，開在最左邊的車道。',
+  '<b>Oncoming or same direction?</b> Look at the <b>arrows</b> painted on the road (same-direction lanes all point ahead), where oncoming cars are driving, whether there is a <b>median or guardrail</b>, and 一方通行 (One way) signs at intersections. <b>If unsure, treat it as an oncoming lane</b> and stay in the leftmost lane.',1],
+ ['同方向車道之間的<b>黃色實線</b>＝<b>不能變換車道</b>（進路変更禁止），隧道裡、路口前常見；<b>黃線不代表旁邊是對向</b>。一邊黃實線一邊白虛線時，只有白虛線那一側可以變換。同向的<b>白色實線</b>法律上不算禁止，但表示最好不要變換。',
+  'A <b>yellow solid line</b> between lanes going the same way = <b>no lane changes</b> — 進路変更禁止 (no lane change) — common in tunnels and before intersections; <b>a yellow line does not mean the next lane is oncoming</b>. Where yellow solid runs beside white dashed, you may change lanes only from the white-dashed side. A <b>white solid</b> lane line is not a legal ban, but it means better not to change lanes there.',1],
+ ['<b>停止線</b>是白色粗橫線：紅燈、「止まれ」、平交道都停在線<b>前</b>。路面寫「<b>止まれ</b>」＝一時停止，要完全停住；「<b>速度落とせ</b>」是提醒減速；路面的數字（例如「30」）＝最高速限。',
+  'A <b>stop line</b> is a thick white line across the lane: at a red light, a 「止まれ」 (STOP) sign or a railroad crossing, stop <b>before</b> it. 「<b>止まれ</b>」 painted on the road = stop completely; 「<b>速度落とせ</b>」 (slow down) is a reminder to slow down; a number on the road (e.g., 「30」) = speed limit.',0],
+ ['<b>◇（菱形）</b>：前方有斑馬線或自行車穿越道，多半在斑馬線前 <b>50 公尺和 30 公尺</b>各一個。看到就放慢，注意兩側有沒有人要過。',
+  '<b>◇ (diamond)</b>: a crosswalk or bicycle crossing ahead, usually one at <b>50 m and 30 m</b> before it. Slow down and watch both sides for people about to cross.',0],
+ ['<b>白色斜紋區（導流帯）</b>：引導車流用，法律上沒有禁止開上去，但不要在裡面開或停；<b>黃線框起來的斜紋（立入り禁止部分）</b>禁止進入。台灣的槽化線禁止跨越，照台灣的習慣避開就對了。',
+  '<b>White striped areas</b> (導流帯, guide zones) channel traffic: driving onto them isn’t illegal, but don’t drive or stop in them. <b>Stripes framed by a yellow line</b> (立入り禁止部分, no-entry area): do not enter. In many countries striped areas are simply off-limits — keeping out is the safe habit.',1],
+ ['<b>公車專用道</b>：路面寫「<b>バス専用</b>」、牌子標時段，時段內一般車不能開（要左轉時可以進去）；「<b>バス優先</b>」可以開，但公車來了要讓出。日本多半是<b>最左側</b>車道。',
+  '<b>Bus lanes</b>: 「<b>バス専用</b>」 (bus only) on the road plus posted hours — ordinary cars may not use it during those hours (you may enter it to turn left); 「<b>バス優先</b>」 (bus priority) lanes you may use, but move out when a bus comes. In Japan these are usually the <b>leftmost</b> lane.',1],
+ ['<b>單行道的線索</b>：入口有藍色「一方通行」箭頭牌，另一頭是紅底白槓的「車両進入禁止」；路上沒有中央線、路面箭頭全部朝同一方向。補助牌「自転車を除く」＝自行車可能迎面騎來。',
+  '<b>One-way street clues</b>: a blue 一方通行 (One way) arrow sign at the entrance and a red 車両進入禁止 (No Vehicle Entry) sign with a white bar at the other end; no center line, and all road arrows point the same way. A plate reading 「自転車を除く」 (except bicycles) = bicycles may come toward you.',0]];
+ const o={'道路標線':'Road markings','道路標線示意圖':'Road marking diagram: oncoming center line, same-direction lane line, yellow no-lane-change line','對向：中央線':'Oncoming: center line','同向：車線境界線':'Same direction: lane line','黃線：不能變換車道':'Yellow: no lane change',
+  '{0} 章，看重點':'{0} chapters, key points'};
+ for(const[zh,en,tw]of BK){o[zh]=en;if(tw)o[zh+TWK]=en+' {0}';}
+ Object.assign(o,{
+ '二輪の自動車以外の自動車通行止め':'二輪の自動車以外の自動車通行止め (No Motor Vehicles Except Motorcycles)','禁止汽車通行（機車可以）':'No cars (motorcycles OK)',
+ '汽車（包括租的小客車）不能進去；機車、自行車可以。':'Cars, including your rental car, may not enter; motorcycles and bicycles may.',
+ '日本禁制標誌的圖案是<b>藍色</b>（台灣是黑色）；看清楚圖上畫的是哪種車。':'In Japan the symbols on prohibition signs are <b>blue</b> (black in many countries); check which vehicle is shown.',
+ '大型貨物自動車等通行止め':'大型貨物自動車等通行止め (No Large Trucks)','禁止大貨車通行':'No large trucks',
+ '大貨車、中型以上的貨車不能進去；一般小客車、租的車可以走。':'Large and mid-size trucks may not enter; ordinary passenger cars, including rentals, may.',
+ '圖是藍色貨車＋紅斜線；不要以為整條路都封了。':'A blue truck with a red slash; it does not mean the whole road is closed.',
+ '一方通行（自転車を除く）':'一方通行 (One way) – 自転車を除く (except bicycles)','單行道（自行車除外）':'One way (bicycles excepted)',
+ '汽車只能往箭頭方向開；但<b>自行車可以雙向騎</b>，會有自行車迎面而來。':'Cars may only go the way of the arrow, but <b>bicycles may ride both ways</b>, so expect bicycles coming toward you.',
+ '注意補助牌「自転車を除く」：這條規則不管自行車。':'Watch for the plate 「自転車を除く」 (except bicycles): the rule doesn’t apply to bicycles.',
+ '転回禁止':'転回禁止 (No U-Turn)','這裡不能迴轉。高速公路上一律不能迴轉。':'No U-turns here. U-turns are never allowed on expressways.',
+ '日本的箭頭是藍色、往右繞（靠左行駛）；台灣是黑色箭頭、往左繞。':'The arrow is blue and loops to the right (Japan drives on the left); in right-hand-traffic countries it loops left and is usually black.',
+ '車両横断禁止':'車両横断禁止 (No Crossing for Vehicles)','禁止右轉橫越':'No right turns across traffic',
+ '不能右轉穿過對向車道，開進路邊的店家或停車場；要去的話開到前面路口再轉。':'Don’t turn right across oncoming traffic into a roadside shop or parking lot; go on to the next intersection and turn there.',
+ '台灣沒有一樣的牌子；它不是「路口禁止右轉」，管的是穿越對向車道進出路邊。':'Few countries have this sign: it isn’t a “no right turn at the junction” sign — it bans crossing oncoming traffic to get into or out of roadside places.',
+ '最低速度':'最低速度 (Minimum Speed)','最低速限':'Minimum speed',
+ '數字下面有<b>底線</b>＝最低速度，不能開得比它慢（塞車、下雪等不得已時除外）。高速公路沒標示時原則是 50。':'A number with a <b>line under it</b> = minimum speed: don’t drive slower (unless traffic or snow makes it impossible). On expressways without a sign it is 50 in principle.',
+ '和最高速限牌長得一樣，只差數字下的底線；台灣的最低速限是藍底白字。':'Looks just like the speed-limit sign except for the underline; in many countries a minimum-speed sign is blue with white numbers.',
+ '自動車専用':'自動車専用 (Motor Vehicles Only)','汽車專用道路':'Motor-vehicle road',
+ '高速公路、汽車專用道的入口：行人、自行車、125cc 以下機車不能進去。進去後不能停車、迴轉、倒車。':'At the entrance to expressways and motor-vehicle roads: no pedestrians, bicycles or motorcycles of 125 cc or less. Once on it, no stopping, U-turns or reversing.',
+ '藍底白色汽車；看到就是要進入高速公路等級的道路了。':'A white car on blue: you are about to enter an expressway-class road.',
+ '歩行者専用':'歩行者専用 (Pedestrians Only)','行人專用':'Pedestrians only',
+ '只有行人能走；下面的時段（例如「7-9」）內車子不能開進去。商店街、學校附近常見。':'Pedestrians only: vehicles may not enter during the hours shown underneath (e.g., 「7-9」). Common on shopping streets and near schools.',
+ '台灣少見；看到藍底白色大人牽小孩就不要開進去，導航帶你走這條也一樣。':'Rare in many countries. If you see a white adult and child on blue, don’t drive in — even if your navigation sends you there.',
+ '自転車及び歩行者専用':'自転車及び歩行者専用 (Bicycles and Pedestrians Only)','自行車與行人專用':'Bicycles and pedestrians only',
+ '行人和自行車專用（常是人行道）：汽車不能開進去。從這種路出來的自行車多，經過出入口要小心。':'For pedestrians and bicycles (often a sidewalk): cars may not enter. Many bicycles come out of these paths, so take care where they meet the road.',
+ '藍底白圖；在日本自行車可以騎這種人行道。':'White symbols on blue; in Japan, bicycles may ride on sidewalks marked this way.',
+ '専用通行帯':'専用通行帯 (Reserved Lane)','公車專用道':'Bus lane',
+ '牌子下的時段（例如「7-9」）內，一般車不能開這條車道（要左轉時可以進去）。寫「優先」的是公車優先道：可以開，公車來了要讓出。':'During the hours shown (e.g., 「7-9」), ordinary cars may not use this lane (you may enter it to turn left). A sign saying 「優先」 (priority) marks a bus-priority lane: you may use it, but move out when a bus comes.',
+ '路面也會寫「バス専用」；多半是最左側車道（台北多在路中央）。':'The road also says 「バス専用」 (bus only); it is usually the leftmost lane (in some cities bus lanes run down the middle).',
+ '進行方向別通行区分':'進行方向別通行区分 (Lane Use by Direction)','各車道行進方向':'Lane directions',
+ '路口前每條車道只能照箭頭走：要右轉就提早進右側車道。進錯車道不要硬切，照箭頭走再繞回來。':'Before the junction each lane must go the way its arrows show: move into the right lane early to turn right. If you end up in the wrong lane, don’t cut across — follow the arrows and find your way back.',
+ '右轉車道在<b>最右邊</b>（台灣左轉在最左）；路面也畫同樣的箭頭。':'The right-turn lane is on the <b>far right</b> (in right-hand-traffic countries the left-turn lane is on the far left); the same arrows are painted on the road.',
+ '環状の交差点における右回り通行':'環状の交差点における右回り通行 (Roundabout: Clockwise)','圓環順時針行駛':'Roundabout, clockwise',
+ '圓環裡<b>順時針</b>繞；進去前讓圓環裡的車先走，出去時打左方向燈。':'Go round <b>clockwise</b>; give way to traffic already in the roundabout before entering, and signal left when leaving.',
+ '台灣的圓環是逆時針；日本靠左行駛所以是順時針。':'Clockwise because Japan drives on the left; right-hand-traffic countries go counterclockwise.',
+ '警笛鳴らせ':'警笛鳴らせ (Sound Horn)','按喇叭':'Sound horn',
+ '看不到前方的山路彎道等處：這裡<b>要按喇叭</b>提醒對向。':'Blind mountain bends and similar spots: you <b>must sound your horn</b> here to warn oncoming traffic.',
+ '日本平常幾乎不按喇叭；這是少數規定要按的地方。':'Japanese drivers rarely use the horn; this is one of the few places where it is required.',
+ '待避所':'待避所 (Passing Place)','會車退避處':'Passing place',
+ '窄山路路邊的凹口：遇到對向車，靠近待避所的一方開進去讓車。不要停在裡面休息或拍照。':'A pull-in on narrow mountain roads: when you meet an oncoming car, whoever is nearer the passing place pulls in to let the other by. Don’t park in it to rest or take photos.',
+ '藍底白字；日本窄路會車就靠它，經過時記住位置。':'White text on blue; on narrow roads in Japan you rely on these to pass, so remember where the last one was.',
+ '二方向交通':'二方向交通 (Two-Way Traffic)','雙向通行':'Two-way traffic',
+ '前方變成<b>雙向道</b>（例如分隔道路、單行道到這裡結束）：對向車會從右邊來，靠左開。':'The road ahead becomes <b>two-way</b> (e.g., a divided road or one-way street ends): oncoming traffic will be on your right, so keep left.',
+ '日本的圖是左邊箭頭朝上、右邊朝下；台灣靠右，方向相反。':'In Japan the left arrow points up and the right one down; right-hand-traffic countries show the opposite.',
+ '合流交通あり':'合流交通あり (Merging Traffic)','前方匯流':'Merging traffic ahead',
+ '前方有車從左邊匯入：注意左側，必要時調整速度讓出空間。':'Traffic joins from the left ahead: watch your left and adjust your speed to leave room if needed.',
+ '黃色菱形；匯入多半從左邊來（台灣多從右邊）。':'Yellow diamond; merging traffic usually comes from the left (from the right in right-hand-traffic countries).',
+ '車線数減少':'車線数減少 (Lane Ends)','車道減少':'Lane ends ahead',
+ '前方車道變少：提早打方向燈，一台一台輪流併入，不要開到最後才硬切。':'Fewer lanes ahead: signal early and merge in turn, one car at a time; don’t race to the end and cut in.',
+ '幅員減少':'幅員減少 (Road Narrows)','路面變窄':'Road narrows',
+ '前方路變窄：減速，對向有大車時先停下來讓。':'The road narrows ahead: slow down, and stop to let large oncoming vehicles through.',
+ '下り急勾配あり':'下り急勾配あり (Steep Descent)','前方陡下坡':'Steep descent ahead',
+ '長下坡：先減速，換低檔（B 檔）用引擎煞車，不要一路踩煞車。':'Long downhill: slow down first and shift to a low gear (B) for engine braking; don’t ride the brakes all the way down.',
+ '數字是坡度（%）；黃色菱形，台灣是三角形。':'The number is the gradient (%); yellow diamond, where many countries use a triangle.',
+ '道路工事中':'道路工事中 (Road Works)','道路施工':'Road works',
+ '前方施工：減速，照引導員或臨時號誌指示，可能要單線輪流通行。':'Road works ahead: slow down and follow the flagger or temporary signals; traffic may take turns on one lane.',
+ '日本施工區常有引導員揮旗：紅旗停、白旗走。':'Japanese work zones often have flaggers: red flag = stop, white flag = go.',
+ '横風注意':'横風注意 (Crosswinds)','注意側風':'Crosswinds',
+ '橋上、隧道出口、海邊容易被強風吹偏：握穩方向盤、減速。':'On bridges, at tunnel exits and by the sea, strong gusts can push the car sideways: hold the wheel firmly and slow down.'});
+ for(const k in o)I18N_EN[k]=o[k];}
+try{if(typeof I18N!=='undefined'&&I18N){I18N.pats=null;if(I18N.memo)I18N.memo.clear();}}catch(e){}
+/* ===== [1.4.1-MARK] end ===== */
 
 
 })();
