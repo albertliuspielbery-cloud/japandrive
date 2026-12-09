@@ -24482,7 +24482,7 @@ function b14RoadAni(){B14.aniN=0;try{const st=L&&L._st;if(!st)return 0;
 {const _fi=finish;finish=function(res){try{const b=L&&L._st&&L._st.b14;if(res&&res.grade!=='X'&&b&&b.seen&&!b.hit&&b.minV<1e8&&Array.isArray(res.lines)){const v=b.minV*KMH;
  res.lines.unshift(v<=20?B14_SAY.good:B14_SAY.bad.replace('{0}',Math.round(v)));}}catch(e){}return _fi.apply(this,arguments);};}
 // 出發前判斷題庫（一般駕駛）：遇到熊怎麼辦
-JUDGE_Q3.push({q:'山路上，前方的熊慢慢走到車道中間，停下來看著你的車。',o:['減速、停在離熊遠一點的地方，待在車裡別按喇叭；等牠離開再慢慢開過去','按喇叭把牠嚇走，再加速通過','停車、下車拍照，熊很少攻擊人'],a:0,
+JUDGE_Q3.push({q:'山路上，前方的熊慢慢走到車道中間，停下來看著你的車。',o:['減速停遠一點，待在車裡別按喇叭，等牠走開','按喇叭把牠嚇走，再加速從熊旁邊開過去','停車、下車拍幾張照片再走，熊其實很少攻擊人'],a:0,
  e:'日本的熊（北海道的ヒグマ、本州的ツキノワグマ）近年常出沒，秋天和初冬特別多。環境省的建議：從車上看到熊，絕對不要下車，迅速離開。北海道ヒグマ對策室也提醒：按喇叭會刺激熊，很危險，也不要停車觀看。保持距離、待在車裡，等牠離開再慢慢開走。'});
 Object.assign(I18N_EN,{
  '路標「クマ注意」：這一帶有熊出沒，放慢、注意路邊的林子':'Sign: クマ注意 (Bears). Bears live around here. Slow down and watch the woods by the road',
@@ -24496,9 +24496,9 @@ Object.assign(I18N_EN,{
  '遇到熊：有提早減速、保持距離，很好。':'Bear on the road: you slowed early and kept your distance. Well done.',
  '遇到熊時時速還有 {0}：看到熊要先減速、保持距離，讓牠先過。':'You were still at {0} km/h near the bear. When you see a bear, slow down first, keep your distance, and let it cross.',
  '山路上，前方的熊慢慢走到車道中間，停下來看著你的車。':'On a mountain road, a bear ambles into the middle of your lane, stops, and stares at your car.',
- '減速、停在離熊遠一點的地方，待在車裡別按喇叭；等牠離開再慢慢開過去':'Slow down and stop well back. Stay in the car and don\'t honk; once it leaves, drive on slowly',
- '按喇叭把牠嚇走，再加速通過':'Honk to scare it off, then speed past',
- '停車、下車拍照，熊很少攻擊人':'Stop, get out, and take photos; bears rarely attack people',
+ '減速停遠一點，待在車裡別按喇叭，等牠走開':'Slow down and stop well back; stay in the car, don\'t honk, and wait for it to leave',
+ '按喇叭把牠嚇走，再加速從熊旁邊開過去':'Honk to scare it off, then speed past the bear',
+ '停車、下車拍幾張照片再走，熊其實很少攻擊人':'Stop, get out for a few photos, then go; bears rarely attack people',
  '日本的熊（北海道的ヒグマ、本州的ツキノワグマ）近年常出沒，秋天和初冬特別多。環境省的建議：從車上看到熊，絕對不要下車，迅速離開。北海道ヒグマ對策室也提醒：按喇叭會刺激熊，很危險，也不要停車觀看。保持距離、待在車裡，等牠離開再慢慢開走。':
   'Bears (brown bears/ヒグマ in Hokkaido, Asian black bears/ツキノワグマ on Honshu) have been showing up a lot in recent years, especially in autumn and early winter. Japan\'s Ministry of the Environment advises: if you see a bear from your car, never get out, and leave promptly. Hokkaido\'s brown bear office also warns that honking agitates bears and is dangerous, and that you shouldn\'t stop to watch. Keep your distance, stay in the car, and drive on slowly once it has gone.'});
 if(window.__dojo)window.__dojo.b14={B14,B14_LV,B14_SP,makeBear,b14Board,b14BoardTex,b14Hide,force:o=>{B14.force=o||null;},st:()=>L&&L._st&&L._st.b14,signTex:k=>signTex(k)};

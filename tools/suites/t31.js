@@ -54,7 +54,7 @@ if(want('data')){
   ok('B2-noMirror',r.writes===0&&r.bad.includes('snowdojo.settings')&&/"abs":"B"/.test(r.best),r);await ctx.close();}
  // App 版本文字
  {const[ctx,pg]=await open(CAP,{tag:'appAbout',mobile:true});const t=await pg.evaluate(()=>{const el=window.__dojo.gameAboutEl();const l=el.querySelector('.lede');return l&&l.textContent;});
-  ok('ver-app',/App 版本 1\.3\.0　·　發行[\s\S]*內容版本 28\.3/.test(t||''),t);await ctx.close();}
+  ok('ver-app',/App 版本 1\.4\.0　·　發行[\s\S]*內容版本 29\.0/.test(t||''),t);await ctx.close();}
 }
 
 // ================= 行為：一般頁 =================

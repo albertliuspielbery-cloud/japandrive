@@ -120,7 +120,7 @@ const open=async(file,vw,vh,mobile,init)=>{const ctx=await br.newContext(mobile?
   return{lic:D.gameLicenseHTML(),font:D.gameFontLine(),priv:D.GPRIVACY.join('|'),about,padTips:D.LEVELS.find(l=>l.key==='pad').tips.join('|'),look:[...document.querySelectorAll('#gmSettings p')].map(p=>p.textContent).filter(t=>/環顧/.test(t)).join('|')};});
  ok('r4-1-6',/Capacitor/.test(r.lic)&&/Drifty/.test(r.lic)&&!/Noto Sans/.test(r.lic)&&/Barlow/.test(r.lic)&&!/Noto/.test(r.font),{font:r.font});
  ok('r4-priv-app',/iCloud/.test(r.priv));
- ok('app-about',/App 版本 1\.3\.0　·　發行[\s\S]*內容版本 28\.3/.test(r.about));
+ ok('app-about',/App 版本 1\.4\.0　·　發行[\s\S]*內容版本 29\.0/.test(r.about));
  ok('r5-keyboard',!/鍵盤/.test(r.padTips)&&!/桌機/.test(r.look),{look:r.look});
  await ctx.close();}
 const f=res.filter(x=>!x[1]);console.log('\nSUMMARY',res.length-f.length+'/'+res.length,'pass',f.length?'FAIL: '+f.map(x=>x[0]).join(','):'');
