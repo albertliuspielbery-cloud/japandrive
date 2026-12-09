@@ -46,6 +46,8 @@ cd tools && npm install          # 只需要 playwright-core 1.47.0
 | `qtip/` | 1.3 畫質與流暢度（[1.3-QTIP]，使用者選方案 A＋B）：`base.sh [commit]`（改前測試頁 → `work/qtip_base`，掛 `__ev` 叫原本的小字提示）、`shots.js <p|l> <now|final> [zh|en]`（改前要加 `WORK=tools/work/qtip_base`）→ `work/qtip/<now|final>[_en]/`；`compose.py [截圖資料夾] [輸出]`（中英各一套改前／改後對照，預設 /home/claude/out13/qtip/final/）。測試 `suites/tqtip13.js`（預設對應、舊存檔相容、設定頁版面、設定分頁快捷、每秒張數實測、提示條次數與時機、「調整」流程、提示條不蓋駕駛資訊 4 種尺寸；`TF=en_test.html` 查英文；`ONLY=map,save,ui,hint,pos`） |
 | `shots/cap25.js` | App Store 截圖原始畫面（`lib.js`、`runlv.js` 是它用的） |
 | `shots/compose24.py` | 原始畫面加背景、外框、標題，輸出 1320×2868 |
+| `shots/cap14f.js`＋`compose14f.py` | 1.4 上架截圖（10 張 × 中英）：`cap14f.js drive|ui zh|en [場景]` 拍遊戲畫面（極高畫質；`FSNAP='rail=11.3'` 只拍某個時間點）→ `tools/work/asc14f/raw_<lang>/`；`compose14f.py [--install]` 合成 1320×2868（`--install` 換掉 `appstore/screenshots/`），預覽到 `/home/claude/out14/store/final/`。`cap14s.js`／`compose14s.py` 是第一階段提案版 |
+| `shots/vid14.js`＋`vid14.py` | 1.4 App 預覽影片：`vid14.js zh|en <段落…|ui>` 逐格錄遊戲（接管 rAF／performance.now／setTimeout 成虛擬時鐘，每格 1/30 秒，886×1920）→ `tools/work/vid14/<lang>/<段落>/`；`vid14.py zh|en` 加字幕、剪接、ffmpeg 輸出 H.264＋AAC（無聲）mp4。`overview14.py` 做核准用總覽圖；`probe14ice.js` 找甩尾段落的時間點 |
 
 App 打包本身用 `python3 app/mkapp.py`（在 repo 裡，輸出 `app/www/`）。
 

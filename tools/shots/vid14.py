@@ -13,8 +13,8 @@ W,H,FPS=886,1920,30
 FD=os.environ.get('CJK_FONT_DIR','/usr/share/fonts/opentype/noto');FB=FD+'/NotoSansCJK-Black.ttc';FBo=FD+'/NotoSansCJK-Bold.ttc';FM=FD+'/NotoSansCJK-Medium.ttc'
 YEL=(255,210,63)
 # 剪接表：(段落資料夾, 起始格, 格數, 字幕 key, 完整版?)；'ui:檔名' ＝靜止的介面畫面
-CUTS=[('oki',0,90,'left',0),('rail',0,90,'rail',0),('etc',6,84,'etc',0),('ice',0,150,'ice',1),('bear',0,90,'bear',1),
-      ('kyoto',0,42,'route',1),('fuji',0,39,'route',1),('gifu',0,39,'route',1),('rain',0,45,'rain',0),('crash',0,60,'crash',1),
+CUTS=[('oki',6,90,'left',0),('rail',3,90,'rail',0),('etc',6,84,'etc',0),('ice',0,150,'ice',1),('bear',4,90,'bear',1),
+      ('kyoto',2,42,'route',1),('fuji',1,39,'route',1),('gifu',1,39,'route',1),('rain',2,45,'rain',0),('crash',30,66,'crash',1),
       ('ui:result',0,57,'result',0),('ui:map',0,66,'end',0)]
 CAP={'zh':{'left':'日本是靠左開','rail':'平交道一定要停','etc':'高速公路 ETC、匯入','ice':'黑冰，先滑過一次','bear':'前方有熊：先減速',
            'route':'京都嵐山等 8 條熱門路線','rain':'雨夜跟著導航開','crash':'撞到會凹、車燈會破','result':'開完就知道最該改哪裡',

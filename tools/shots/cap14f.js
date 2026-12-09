@@ -39,8 +39,8 @@ const SC={
  bear_biei_ck:{lv:'biei',s:1515,kmh:40,wx:'light',car:'yaris',snow:1,ck:1,t:.2,bear:{s:1600,sp:'higuma',side:1,v:1.1,pause:4},snaps:[3.6,5,6.4]},
  bear_fuji:{lv:'fuji',s:3515,kmh:40,wx:'clear',car:'yaris',t:.2,bear:{s:3600,sp:'tsuki',side:-1,v:1.1,pause:4},snaps:[3,4.2,5.4,6.6]},
  // 第 2 輪：熊停在車前約 15～20 m（教練示範會停下來等），這時遊戲講的那一句；京都北詰停車讓斑馬線上的行人
- bear2:{lv:'biei',s:1515,kmh:40,wx:'light',car:'yaris',snow:1,t:.2,bear:{s:1600,sp:'higuma',side:1,v:1.1,pause:4},snaps:[7.6,8.4,9.2],coach:['別按喇叭、別下車：熊受刺激可能衝過來。待在車裡，等牠離開再慢慢開走','warn']},
- bear2_ck:{lv:'biei',s:1515,kmh:40,wx:'light',car:'yaris',snow:1,ck:1,t:.2,bear:{s:1600,sp:'higuma',side:1,v:1.1,pause:4},snaps:[7.6,8.6],coach:['別按喇叭、別下車：熊受刺激可能衝過來。待在車裡，等牠離開再慢慢開走','warn']},
+ bear2:{lv:'biei',s:1515,kmh:40,wx:'light',car:'yaris',snow:1,t:.2,bear:{s:1600,sp:'higuma',side:1,v:1.1,pause:4},snaps:[9.2],coach:['別按喇叭、別下車：熊受刺激可能衝過來。待在車裡，等牠離開再慢慢開走','warn']},
+ bear2_ck:{lv:'biei',s:1515,kmh:40,wx:'light',car:'yaris',snow:1,ck:1,t:.2,bear:{s:1600,sp:'higuma',side:1,v:1.1,pause:4},snaps:[8.6],coach:['別按喇叭、別下車：熊受刺激可能衝過來。待在車裡，等牠離開再慢慢開走','warn']},
  ky_kita2:{lv:'kyoto',s:1912,kmh:6,wx:'clear',car:'yaris',t:.5,npc:KY_F3,snaps:[3,4.5,6]},
  // 7 雨夜、導航（車內）
  rain:{lv:'rain',s:300,kmh:40,ck:1,car:'yaris'},
@@ -77,7 +77,8 @@ async function drive(){
      if(S.npc){RF(1/60,D.coachPolicy());for(const n of D.LEVELS[i]._st.npc||[]){const q=S.npc[n.id];if(q){n.s=q[0];n.d=q[1];n.ph=q[2];n.hide=0;if(n.id.startsWith('pkx'))n.delay=0;}}}
      for(let n=0;n<(S.t||2)*60;n++)RF(1/60,D.coachPolicy());}
     window.__tRun=S.t||2;},S);
-   const snaps=S.snaps||[null];
+   const FS=Object.fromEntries((process.env.FSNAP||'').split(',').filter(Boolean).map(x=>x.split('=')));   // FSNAP='rail=11.3,ky_kita2=6'：只拍這些時間點
+   const snaps=FS[k]?FS[k].split('/').map(Number):S.snaps||[null];
    for(const sn of snaps){
     if(sn!=null)await pg.evaluate(sn=>{const D=window.__dojo,RF=window.__ev('runFrame');const n=Math.max(0,Math.round((sn-window.__tRun)*60));for(let i=0;i<n&&D.state()==='run';i++)RF(1/60,D.coachPolicy());window.__tRun=sn;},sn);
     const r=await prep(S);await frames(pg,3);

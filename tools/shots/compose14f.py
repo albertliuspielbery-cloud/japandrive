@@ -19,10 +19,10 @@ TH={'oki':((10,72,86),(6,20,34)),'snow':((46,88,130),(10,20,38)),'kyoto':((112,4
 S=[
  dict(id='01_left',raw='oki_ck',th='oki',paid=False),
  dict(id='02_snow',raw='snow',th='snow',paid=True),
- dict(id='03_route',raw='ky_alley',th='kyoto',paid=True),
+ dict(id='03_route',raw='ky_kita2_6',th='kyoto',paid=True),
  dict(id='04_rules',raw='rail_11p3',th='rules',paid=False),
  dict(id='05_etc',raw='etc',th='etc',paid=False,zoom=((270,730,890,1030),1.5,(195,2230))),
- dict(id='06_bear',raw='bear_biei_4p2',th='bear',paid=True),
+ dict(id='06_bear',raw='bear2_ck_8p6',th='bear',paid=True,zoom=((380,995,740,1200),1.75,(345,2330))),
  dict(id='07_nav',raw='rain',th='rain',paid=False),
  dict(id='08_result',raw='result',th='ui',paid=False),
  dict(id='09_cars',raw='car',th='ui',paid=False),
@@ -50,7 +50,7 @@ EN={'01_left':(('Drive Japan','before you go'),'Keep left, Japanese road rules, 
     '08_result':(('Know what','to fix first'),'Results pick the one mistake that mattered, with a replay'),
     '09_cars':(('Pick the car','you will rent'),'From kei cars to 10-seat vans, each with its own interior'),
     '10_map':(('Track progress','on a Japan map'),'Plus a sign guide, 3 quiz sets, and a pre-trip checklist')}
-LB={'01_left':'1 靠左（沖繩車內）','02_snow':'2 雪地黑冰','03_route':'3 京都嵐山','04_rules':'4 平交道','05_etc':'5 高速 ETC',
+LB={'01_left':'1 靠左（沖繩）','02_snow':'2 雪地黑冰','03_route':'3 京都嵐山','04_rules':'4 平交道','05_etc':'5 高速 ETC',
     '06_bear':'6 熊','07_nav':'7 雨夜導航','08_result':'8 結果頁','09_cars':'9 選車','10_map':'10 地圖'}
 def font(p,sz):return ImageFont.truetype(p,int(sz),index=3)
 def fit(d,t,p,sz,mn,mw):

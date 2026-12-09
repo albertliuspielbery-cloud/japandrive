@@ -27,15 +27,15 @@ const KY_F1={kyc2:[722,2.05,'ride'],kyc3:[722.6,1.2,'ride'],kyc1:[760,-2.05,'rid
 // 段落：pre＝開始錄之前先跑幾秒（不錄）、n＝格數、slow＝[從第幾格起, 到第幾格]用 1/60 秒（半速）、其他同 cap14f.js
 const SEG={
  oki:{lv:'okinawa',s:4,kmh:35,wx:'clear',tod:'day',ck:1,car:'yaris',pre:.1,n:96},
- rail:{lv:'rules',s:300,kmh:25,wx:'clear',tod:'day',car:'yaris',pre:8.6,n:96},
+ rail:{lv:'rules',s:300,kmh:25,wx:'clear',tod:'day',car:'yaris',pre:9.6,n:96},   // 停在停止線前，電車從左邊通過
  etc:{lv:'hwy',s:8,kmh:22,wx:'clear',tod:'day',car:'yaris',pre:.2,n:96},
  ice:{lv:'over',s:128,kmh:42,wx:'light',car:'yaris',snow:1,pre:1.9,n:150,slow:[35,95]},   // probe14ice.js：照教練開，約 s=166 後輪上冰、車尾滑出約 10°，教練反打救回
- bear:{lv:'biei',s:1520,kmh:40,wx:'light',car:'yaris',snow:1,pre:2.2,n:96,bear:{s:1600,sp:'higuma',side:1,v:1.1,pause:4}},
+ bear:{lv:'biei',s:1520,kmh:40,wx:'light',car:'yaris',snow:1,ck:1,pre:4.2,n:100,bear:{s:1600,sp:'higuma',side:1,v:1.1,pause:4}},   // 車內：熊走到路中間停下來看車，教練減速停住
  kyoto:{lv:'kyoto',s:668,kmh:18,wx:'clear',car:'yaris',pre:.2,n:45,npc:KY_F1},
  fuji:{lv:'fuji',s:2530,kmh:30,wx:'clear',car:'yaris',pre:.5,n:40,look:[.5,.05]},
  gifu:{lv:'gifu',s:1700,kmh:60,wx:'light',tod:'day',car:'yaris',snow:1,pre:.5,n:40},
  rain:{lv:'rain',s:290,kmh:40,ck:1,car:'yaris',pre:.3,n:48},
- crash:{crash:1,n:66},
+ crash:{crash:1,n:90,look:[-.75,.08]},   // 追車視角＋玩家拖曳環顧（從左前方看撞上的那一角）
 };
 async function drive(pg,frames,k){const S=SEG[k],dir=path.join(ROOT,k);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});const t0=Date.now();
  const info=await pg.evaluate(async S=>{const D=window.__dojo,E=window.__ev,RF=E('runFrame');window.__VT.stop();
@@ -49,8 +49,9 @@ async function drive(pg,frames,k){const S=SEG[k],dir=path.join(ROOT,k);fs.rmSync
    for(const t of D.TR.cars){t.active=false;t.obj.visible=false;t.wait=1e9;}
    const f=E("hqLevel()>=1&&typeof hqTrafficCar==='function'?hqTrafficCar:newCar"),T=D.TR.cars[1],o=f(0xeeece6,false,'noah');o.rotation.order='YXZ';E('scene').add(o);try{E('n5Reg')(o);}catch(e){}
    T.obj.visible=false;T.obj=o;T.type='noah';T.half=o.userData.dims.len/2;if(o.userData.tl)T.tlBase=o.userData.tl.color.getHex();T.v=0;T.active=true;o.visible=true;T.wait=0;T.s=372;T.d=1.5;window.__held=[T];
-   {const m=E('carPaint')(0xeeece6);o.traverse(q=>{if(q.isMesh&&q.material&&q.material.userData&&q.material.userData.paintC)q.material=m;});}
-   E('placeSim')(352,1.5-1.65,0,30/3.6);E('cam').init=false;window.__pol={thr:.35,brk:0,steer:0};window.__crashT=0;
+   o.traverse(q=>{if(q.isMesh&&q.material&&q.material.userData&&q.material.userData.paintC){q.material=q.material.clone();q.material.color.setHex(0xeeece6);q.userData.__own=1;}});   /* 前車漆成白色（同 cap13.js） */
+   window.__yaw=S.yaw||0;window.__npc0=D.DMG&&D.DMG.cnt?D.DMG.cnt.npc:0;
+   E('placeSim')(352,1.5-1.2,0,30/3.6);   /* 1.4 偏 1.65 m 會擦過去沒撞到 → 偏 1.2 m（重疊約半個車寬） */E('cam').init=false;window.__pol={thr:.35,brk:0,steer:0};window.__crashT=0;
   }else{
    const i=D.LEVELS.findIndex(l=>l.key===S.lv);if(S.tod)D.LEVELS[i].tod=S.tod;window.__seed(1000+i);D.startLevel(i);
    for(let n=0;n<20;n++)RF(1/60,D.coachPolicy());
@@ -67,9 +68,9 @@ async function drive(pg,frames,k){const S=SEG[k],dir=path.join(ROOT,k);fs.rmSync
   last=await pg.evaluate(([slow,crash,f])=>{const D=window.__dojo,E=window.__ev,RF=E('runFrame');const n=slow?1:2;
    for(let i=0;i<n;i++){if(D.state()!=='run')break;for(const T of window.__held){T.v=0;T.vBase=0;}
     let p=window.__pol||D.coachPolicy();
-    if(crash){const c=D.sim;if(window.__hitT==null&&c.speed<4)window.__hitT=f;if(window.__hitT!=null)p={thr:0,brk:1,steer:0};}
+    if(crash){const c=D.sim;if(window.__hitT==null&&(c.speed<4||D.DMG&&D.DMG.cnt&&D.DMG.cnt.npc>window.__npc0))window.__hitT=f;if(window.__hitT!=null)p={thr:0,brk:1,steer:0};}
     RF(1/60,p);}
-   if(crash&&window.__hitT!=null&&f-window.__hitT>8){const LK=E('LOOK');LK.drag={};LK.ty=Math.min(.75,(f-window.__hitT-8)*.03);LK.tp=.06;}   // 撞停後慢慢環顧到車頭
+   if(crash&&window.__yaw&&window.__hitT!=null&&f-window.__hitT>2){const LK=E('LOOK'),k=Math.min(1,(f-window.__hitT-2)/18),y=window.__yaw*k*k*(3-2*k);LK.drag={};LK.ty=LK.yaw=y;LK.tp=LK.pitch=.08*k;}   // 撞到後環顧到撞到的那一角（玩家拖曳環顧，遊戲本身的功能）
    try{D.hud();}catch(e){}window.__VT.pump(slow?1000/60:1000/30);
    const b=D.b14&&D.b14.st();return{s:+E('sim.s').toFixed(1),kmh:Math.round(E('sim.speed')*3.6),st:D.state(),coach:((document.querySelector('.coach:not([hidden])')||{}).textContent||'').slice(0,30),bear:b&&b.on?+(b.s-E('sim.s')).toFixed(1):null};},[slow,!!S.crash,f]);
   await pg.screenshot({path:path.join(dir,String(f).padStart(5,'0')+'.jpg'),type:'jpeg',quality:JPGQ,timeout:240000});
