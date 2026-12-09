@@ -25936,6 +25936,118 @@ try{if(window.__dojo)window.__dojo.mv={MV,ghost:mvGhost,trainGeo:mvTrainGeo,bike
  stats:()=>({train:MV.tr?{kind:MV.tr.kind,q:MV.tr.q,tris:MV.tr.mesh.geometry.attributes.position?MV.tr.mesh.geometry.attributes.position.count/3:0,cast:MV.tr.mesh.castShadow,blob:MV.tr.blob.visible}:null,
   bikes:MV.bk?{n:MV.bk.im.count,cast:MV.bk.cast,tris:MV.bk.im.geometry.userData.tris}:null,rick:MV.rk?{tris:MV.rk.o.geometry.attributes.position.count/3,puller:!!(MV.rk.p&&MV.rk.p.visible)}:null})};}catch(e){}
 /* ===== [1.4-MOVE] end ===== */
+/* ===== [1.4.1-SIG] 紅綠燈遠處看得到＋ETC 只開自己車道的柵欄（使用者 1.4.0 實玩回饋）=====
+   A. 「紅綠燈，燈光要亮一些，遠處可以看到」
+      原因：燈只是 MeshBasic 小圓片（半徑 0.13～0.16 m），150 m 外只剩 1～2 px，又被場景霧吃掉（霧 0.0085 → 150 m 剩 20%、200 m 剩 4%）；
+      sRGB 輸出讓「熄燈」的暗色變成粉綠／粉紅，亮燈和熄燈差不多（基本關的綠燈熄燈色 0x2c7a4b 畫出來是淺綠）。
+      做法（全部畫質都有，這是看不看得到號誌的問題）：
+      ① 亮燈統一成日本 LED 號誌的顏色（青＝藍綠、黃、紅），熄燈改成真的暗的鏡片（夜裡再暗一點）。
+      ② 亮著的燈加一顆光點：全部號誌共用 1 個 Points（1 個材質、1 個 draw call、建關時掃一次、每幀不配置記憶體）。
+         點的大小＝燈的實際大小（世界單位），但有「最小畫面尺寸」→ 150～250 m 外還是一顆看得清楚的亮點；
+         近處（燈本身夠大）光暈淡掉；霧只算一部分（亮的燈在霧裡比物體看得遠）；有深度測試（被隧道、房子擋住就看不到）；
+         只有燈面朝著鏡頭時才亮（從側面、背面看不到）。白天用「蓋上去」的混合（天空亮也看得出顏色），夜裡用加法（發光）。
+      涵蓋：基本關路口號誌（直式，含市區關 X1 紅→綠、X2 閃紅；原本的紅色 Sprite 光暈改由這裡畫）、交通規則／一般駕駛關號誌（橫式＋綠色箭頭）、
+            無限自駕路（夏）號誌事件 g23、v22 行人號誌、平交道（踏切）警報燈（閃的時候）。路線關（京都等）用的是基本關路口號誌。
+   B. 「ETC閘門，不應該兩邊一起開閘門吧」
+      v19EtcBuild 有兩個車道、兩支柵欄，v19Frame 讀卡後兩支一起開。→ 只開玩家實際開的那一道（看車子在收費站前的橫向位置）；
+      另一道平常關著，車流的車從那一道過才為它打開。教練／判定（讀卡時間、柵欄開的程度）都不變。
+   可調參數都在 SIG（光點大小、亮度、各時段混合方式、顏色）。SIG.on=false＝不加光點（顏色在下次建關恢復）。 */
+const SIG={on:true,
+ hR:4.2,        // 光暈半徑＝燈半徑 × hR（燈半徑 0.14 → 光暈直徑約 1.2 m）
+ minH:.02,      // 光暈最小直徑（畫面高度的比例；932 px 高 → 19 px）
+ minC:.0068,    // 燈心最小直徑（畫面高度的比例；932 px 高 → 6.3 px）。燈本身比這大時燈心淡掉、看原本的燈
+ near:[10,45],  // 這段距離內光暈從 nrK 漸增到 1（近處燈本身夠大，不要一大團）
+ fogK:.45,      // 霧對光點的影響（場景霧密度的比例）
+ maxD:330,      // 超過這個距離不畫
+ face:[.06,.45],// 燈面朝向鏡頭的 cos：小於前者看不到，大於後者全亮
+ tod:{day:{aK:.8,hK:.7,nrK:.12,gain:1},dawn:{aK:.45,hK:.8,nrK:.3,gain:1.05},dusk:{aK:.4,hK:.85,nrK:.3,gain:1.1},night:{aK:0,hK:1.1,nrK:.45,gain:1.25}},
+ wetHK:.35,     // 下雨／濃霧時光暈再大一點（散射）
+ offNight:.45,offDusk:.7,   // 熄燈鏡片夜裡／黃昏再暗一點
+ // 顯示出來的顏色（sRGB），下面轉成線性
+ litHex:{g:0x12e0b0,y:0xffb21a,r:0xff2a1a},
+ offHex:{g:0x0e2a25,y:0x2c2412,r:0x2e1311,a:0x1c1e20},
+ followGreen:true,
+ N:64,reg:[],old:[],w:null,pts:null,ms:0,n:0,stat:null};
+const SIG_C={lit:{},off:{},glow:{},tmp:new THREE.Color()};
+for(const k in SIG.litHex){SIG_C.lit[k]=new THREE.Color(SIG.litHex[k]).convertSRGBToLinear();SIG_C.glow[k]=SIG_C.lit[k].clone();}
+for(const k in SIG.offHex)SIG_C.off[k]=new THREE.Color(SIG.offHex[k]).convertSRGBToLinear();
+// 種類 → 用哪個顏色、光點大小倍數（箭頭、行人號誌小一點）
+const SIG_K={g:['g',1],y:['y',1],r:['r',1],a:['g',.75],pr:['r',.6],pg:['g',.6],x:['r',1]};
+const SIG_MAT=new THREE.ShaderMaterial({transparent:true,depthWrite:false,depthTest:true,
+ blending:THREE.CustomBlending,blendEquation:THREE.AddEquation,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
+ uniforms:{px:{value:800},H:{value:932},fogD:{value:.009},fogK:{value:SIG.fogK},hR:{value:SIG.hR},minH:{value:SIG.minH},minC:{value:SIG.minC},nr0:{value:SIG.near[0]},nr1:{value:SIG.near[1]},nrK:{value:.12},hK:{value:.55},aK:{value:.8}},
+ vertexShader:'attribute float sz;attribute vec3 col;uniform float px,H,fogD,fogK,hR,minH,minC,nr0,nr1,nrK,hK;varying vec3 vC;varying float vCore,vCa,vH;\n'+
+  'void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float d=max(-mv.z,.1);\n'+
+  ' float lens=2.*sz*px/d,cm=minC*H,s=max(max(lens*hR,minH*H),cm*1.6);gl_PointSize=sz>0.?min(s,256.):0.;\n'+
+  ' vCore=max(lens,cm)/s;vCa=smoothstep(.8,1.3,cm/max(lens,.01));float f=d*fogD*fogK;vC=col*exp(-f*f);vH=hK*mix(nrK,1.,smoothstep(nr0,nr1,d));}',
+ fragmentShader:'uniform float aK;varying vec3 vC;varying float vCore,vCa,vH;\n'+
+  'void main(){vec2 q=gl_PointCoord*2.-1.;float r=length(q);if(r>1.)discard;\n'+
+  ' float core=(1.-smoothstep(vCore*.62,vCore,r))*vCa,halo=vH*exp(-r*r*5.)*(1.-r);\n'+
+  ' float a=clamp(core+halo,0.,1.);gl_FragColor=linearToOutputTexel(vec4(vC*(core*1.15+halo),1.));gl_FragColor.a=a*aK;}'});
+{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(SIG.N*3),3));g.setAttribute('sz',new THREE.BufferAttribute(new Float32Array(SIG.N),1));
+ g.setAttribute('col',new THREE.BufferAttribute(new Float32Array(SIG.N*3),3));g.setDrawRange(0,0);
+ const p=new THREE.Points(g,SIG_MAT);p.frustumCulled=false;p.renderOrder=3;p.userData.sig141=1;scene.add(p);SIG.pts=p;}   // 一直在場景裡（沒有燈時畫 0 個點）→ 開機畫第一幀就編譯好，開車中不會再編譯
+// 建關後掃一次：每盞燈記下網格、種類、世界位置、燈面方向
+function sigInW(o){for(;o;o=o.parent)if(o===world)return true;return false;}
+function sigScan(){const R=SIG.reg;R.length=0;SIG.old.length=0;SIG.w=world;if(!world)return;world.updateMatrixWorld(true);
+ const add=(m,k,r,own)=>{if(!m||!sigInW(m))return;m.updateMatrixWorld(true);const e=m.matrixWorld.elements,p=new THREE.Vector3(e[12],e[13],e[14]),n=new THREE.Vector3(0,0,1).transformDirection(m.matrixWorld);
+  R.push({m,k,r,own,p,n});};
+ const pedM=new Map();
+ world.traverse(o=>{
+  if(o.isMesh&&o.geometry){const gp=o.geometry.parameters||{};
+   // 基本關路口號誌（直式）：半徑 0.13 的圓片，燈箱 0.42×1.25
+   if(o.geometry.type==='CircleGeometry'&&Math.abs(gp.radius-.13)<1e-6&&o.parent&&o.parent.isGroup){const b=o.parent.children[0];
+    if(b&&b.geometry&&b.geometry.type==='BoxGeometry'&&Math.abs((b.geometry.parameters||{}).height-1.25)<1e-6){const y=o.position.y;add(o,y>.2?'r':y<-.2?'g':'y',.13,true);R[R.length-1].cr=1;}}
+   // v22 行人號誌（0.24 m 方片）
+   else if(o.geometry.type==='PlaneGeometry'&&Math.abs(gp.width-.24)<1e-6&&o.parent&&o.parent.userData.v22&&o.material&&o.material.isMeshBasicMaterial)pedM.set(o.material,o);}
+  // 基本關原本的紅色光暈 Sprite（lightTex、0xff4433）：改由這裡畫，原本的藏起來
+  else if(o.isSprite&&o.material&&o.material.map===lightTex&&o.material.color&&o.material.color.getHex()===0xff4433)SIG.old.push(o);});
+ try{for(const s of G19.sig||[]){add(s.L3.g,'g',.16,true);add(s.L3.y,'y',.16,true);add(s.L3.r,'r',.16,true);for(const a of s.arrows||[])add(a,'a',.15,true);}}catch(e){}
+ try{if((G23.ev||[]).some(e=>e.lamps)){const M=G23_MAT;for(const k of['green','yellow','red','off'])g23M(k);   // 共用材質（亮燈的是第一次亮才建 → 先建好）：改一次
+  M.green.color.copy(SIG_C.lit.g);M.yellow.color.copy(SIG_C.lit.y);M.red.color.copy(SIG_C.lit.r);M.off.color.setHex(0x1b1f22);}
+  for(const e of G23.ev||[])if(e.lamps)e.lamps.forEach((m,i)=>add(m,'gyr'[i],.14,false));}catch(e){}
+ try{for(const l of GRU.lamps||[])add(l.m,'x',.14,true);}catch(e){}
+ try{for(const p of V22S.ped||[]){add(pedM.get(p.red),'pr',.12,true);add(pedM.get(p.grn),'pg',.12,true);}}catch(e){}
+ // 前方紅燈有車在等的路口（lv.obstacle，路口前 5.5 m）：原本燈一直是紅的，前車起步、教練說「綠燈了」燈還是紅 → 跟著 st.green 變綠（SIG.followGreen）
+ const ob=L&&L.obstacle&&L.obstacle.kind==='car'&&!L.visLv?L.obstacle.s:null;let obX=null;if(ob!=null)for(const X of CR)if(Math.abs(ob-X)<12)obX=X;
+ for(const e of R)if(e.cr&&obX!=null){const lc=locate(e.p.x,e.p.z,Math.max(0,obX-20)|0);if(Math.abs(lc.s-obX)<16)e.ob=1;}
+ SIG.stat={lamps:R.length,old:SIG.old.length,kinds:R.reduce((o,e)=>(o[e.k]=(o[e.k]||0)+1,o),{})};}
+// 每幀（visFrame 最後、畫面前）：鏡片顏色統一、亮著的燈寫進光點
+function sigFrame(){const P=SIG.pts;if(!P)return;const t0=performance.now();
+ if(!SIG.on||!world){P.geometry.setDrawRange(0,0);return;}
+ if(SIG.w!==world)sigScan();
+ const A=P.geometry.attributes,pos=A.position.array,sz=A.sz.array,col=A.col.array,R=SIG.reg,cx=camera.position.x,cy=camera.position.y,cz=camera.position.z;
+ const tk=TOD.key,T=SIG.tod[tk]||SIG.tod.day,offK=tk==='night'?SIG.offNight:tk==='dusk'||tk==='dawn'?SIG.offDusk:1,md2=SIG.maxD*SIG.maxD,f0=SIG.face[0],f1=SIG.face[1];
+ let n=0;
+ for(let i=0;i<R.length;i++){const e=R[i],m=e.m,mt=m.material;if(!mt||!mt.color)continue;const c=mt.color,K=SIG_K[e.k];let lit=Math.max(c.r,c.g,c.b)>.55;
+  if(e.ob&&SIG.followGreen){const gr=!!(L._st&&L._st.green);lit=e.k==='g'?gr:e.k==='r'?!gr:false;}
+  if(e.own){if(lit)c.copy(SIG_C.lit[K[0]]);else c.copy(SIG_C.off[e.k==='a'?'a':K[0]]).multiplyScalar(offK);}   // 原本的程式每幀照狀態設亮／暗色 → 這裡換成統一的顏色（判斷亮不亮只看亮度，所以下一幀還是對的）
+  if(!lit||n>=SIG.N)continue;
+  let o=m,vis=true;for(;o&&o!==world;o=o.parent)if(!o.visible){vis=false;break;}if(!vis||o!==world)continue;
+  const dx=cx-e.p.x,dy=cy-e.p.y,dz=cz-e.p.z,d2=dx*dx+dy*dy+dz*dz;if(d2>md2)continue;const d=Math.sqrt(d2)||1e-3;
+  const f=(e.n.x*dx+e.n.y*dy+e.n.z*dz)/d;if(f<=f0)continue;const fk=f>=f1?1:(f-f0)/(f1-f0),k=fk*fk*(3-2*fk)*T.gain;
+  const G=SIG_C.glow[K[0]];pos[n*3]=e.p.x;pos[n*3+1]=e.p.y;pos[n*3+2]=e.p.z;sz[n]=e.r*K[1];col[n*3]=G.r*k;col[n*3+1]=G.g*k;col[n*3+2]=G.b*k;n++;}
+ for(let i=0;i<SIG.old.length;i++)SIG.old[i].visible=false;
+ if(n||SIG.n){A.position.needsUpdate=A.sz.needsUpdate=A.col.needsUpdate=true;}SIG.n=n;P.geometry.setDrawRange(0,n);
+ const u=SIG_MAT.uniforms,H=renderer.domElement.height;u.H.value=H;u.px.value=H*.5/Math.tan(camera.fov*Math.PI/360);u.fogD.value=scene.fog?scene.fog.density:0;
+ let wet=0;try{wet=Math.max(typeof V19!=='undefined'?V19.rain||0:0,VISW.heavy?1:0,scene.fog?clamp((scene.fog.density-.012)/.02,0,1):0);}catch(e){}
+ u.hK.value=T.hK*(1+SIG.wetHK*wet);u.aK.value=T.aK;u.nrK.value=T.nrK;u.fogK.value=SIG.fogK;u.hR.value=SIG.hR;u.minH.value=SIG.minH;u.minC.value=SIG.minC;u.nr0.value=SIG.near[0];u.nr1.value=SIG.near[1];
+ SIG.ms=SIG.ms*.95+(performance.now()-t0)*.05;}
+/* B. ETC：每支柵欄自己開關（v19Frame 原本把兩支設成一樣，這裡在它之後改回各自的角度） */
+const SIG_ETC={split:-.3,   // 車道分界＝中央安全島中線（v19EtcBuild：左道 0～4.25 m、右道 −3.95～−0.6 m，中央島 −0.6～0）
+ open:.7,close:1.2,carAhead:14,w:[0,0]};   // 玩家那道照原本 0.7 秒打開；車流的車在 14 m 前開始開；車走了 1.2 秒關回去
+function sigEtcFrame(){const lv=L;if(!lv||!lv.etc||!lv.etc.length)return;const st=lv._st||{},T=stats.t||0;
+ for(const G of lv.etc){if(!G.bars||G.bars.length<2)continue;const g=st['etc'+G.s];
+  let S=G._sig,snap=false;if(!S||S.bars!==G.bars||S.st!==g){S=G._sig={bars:G.bars,st:g,lane:-1,o:[0,0],t:T};snap=true;}   // 新的一趟（重來、換關）
+  const dt=T-S.t;S.t=T;if(dt<0||dt>.25)snap=true;   // 用遊戲時間（跟原本 stats.t 算開的程度一樣；暫停時不動）；跳很多（沒畫面時跑了好幾幀）就直接到位
+  if(!(g&&g.done)||S.lane<0)S.lane=sim.d>SIG_ETC.split?0:1;   // 還沒通過：跟著車子的橫向位置；通過後固定
+  const w0=g&&g.read?clamp((T-g.t0)/SIG_ETC.open,0,1):0,w=SIG_ETC.w;w[0]=w[1]=0;w[S.lane]=w0;
+  if(TR.on)for(let j=0;j<TR.cars.length;j++){const t=TR.cars[j];if(!t.active||t.dir<0)continue;const ds=G.s-t.s;if(ds<SIG_ETC.carAhead&&ds>-(t.half+3))w[t.d>SIG_ETC.split?0:1]=1;}
+  for(let i=0;i<2;i++){const o=S.o[i],tg=w[i];S.o[i]=snap?tg:tg>o?Math.min(tg,o+dt/SIG_ETC.open):Math.max(tg,o-dt/SIG_ETC.close);G.bars[i].rotation.z=-S.o[i]*1.45;}}}
+{const _f=v19Frame;v19Frame=function(P){const r=_f.apply(this,arguments);try{sigEtcFrame();}catch(e){__elog(e,'sig etc');}return r;};}
+queueMicrotask(()=>{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{sigFrame();}catch(e){if(!SIG.err){SIG.err=1;__elog(e,'sig frame');}}return r;};});   // 排在 v22（行人號誌顏色）之後
+try{if(window.__dojo)window.__dojo.sig={SIG,SIG_C,SIG_ETC,scan:sigScan,frame:sigFrame,etc:sigEtcFrame};}catch(e){}
+/* ===== [1.4.1-SIG] end ===== */
 
 
 })();
