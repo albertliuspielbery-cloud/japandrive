@@ -46,7 +46,7 @@ if(want('rate')){const n=async(ms)=>{await pg.waitForTimeout(600);const a=await 
 if(want('shadow')){for(const k of(process.env.SHLV||'karuizawa,start').split(',')){const R=await ev(k=>{const D=window.__dojo,V=window.__vis,lv=D.LEVELS.findIndex(l=>l.key===k);const q0=D.settings.quality;D.settings.quality='high';D.setTod('day');
   D.manual=true;D.openBrief(lv);D.startLevel(lv);D.teleport(D.totalLen()*0.35,30/3.6);for(let q=0;q<10;q++){D.runFrame(1/60,{thr:0.3,brk:0,steer:0});D.g24.carVis(1/60,performance.now());D.g24.camUpd(1/60);}
   // [1.4-LOOKB] 地面影子是分幀補算的（每次畫面最多 2.5 ms），同一畫面連畫幾次影子條數會變多：先一次算完，三次畫面才會一樣
-  if(D.lb&&D.lb.all)D.lb.all();
+  if(D.lb&&D.lb.all){D.lb.build();D.lb.all();}   // 畫質剛改成高畫質：先照新畫質重建一次（不然第一次畫面時才重建）
   const Rr=V.renderer,gl=Rr.getContext(),sc=V.scene,cam=V.camera;const pn=performance.now.bind(performance),T0=pn();performance.now=()=>T0;Rr.shadowMap.autoUpdate=false;Rr.shadowMap.needsUpdate=true;
   const grab=()=>{Rr.render(sc,cam);const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,p=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,p);return p;};
   const mats=[];sc.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m.onBeforeCompile&&/visShCache|visShadowHook|visSparkHook|_sh\(sh\)/.test(String(m.onBeforeCompile))&&!mats.includes(m))mats.push(m);});
