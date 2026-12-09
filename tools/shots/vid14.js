@@ -37,7 +37,7 @@ const SEG={
  rain:{lv:'rain',s:290,kmh:40,ck:1,car:'yaris',pre:.3,n:48},
  crash:{crash:1,n:90,look:[-.75,.08]},   // 追車視角＋玩家拖曳環顧（從左前方看撞上的那一角）
 };
-async function drive(pg,frames,k){const S=SEG[k],dir=path.join(ROOT,k);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});const t0=Date.now();
+async function drive(pg,frames,k){const S=SEG[k],dir=path.join(ROOT,k);if(!process.env.NOSHOT){fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});}const t0=Date.now();
  const info=await pg.evaluate(async S=>{const D=window.__dojo,E=window.__ev,RF=E('runFrame');window.__VT.stop();
   const st=E('settings');st.season=S.snow?'winter':'other';st.tires=S.snow?'stud':'summer';st.weather=S.wx||'clear';if(S.tod)st.tod=S.tod;st.car=S.car||'yaris';st.carColor='red';D.setCar(st.car);
   try{E('setPlayerPaint')();}catch(e){}if(E('hqLevel()')<2)E('hqSetLevel')('ultra');
@@ -72,11 +72,13 @@ async function drive(pg,frames,k){const S=SEG[k],dir=path.join(ROOT,k);fs.rmSync
     RF(1/60,p);}
    if(crash&&window.__yaw&&window.__hitT!=null&&f-window.__hitT>2){const LK=E('LOOK'),k=Math.min(1,(f-window.__hitT-2)/18),y=window.__yaw*k*k*(3-2*k);LK.drag={};LK.ty=LK.yaw=y;LK.tp=LK.pitch=.08*k;}   // 撞到後環顧到撞到的那一角（玩家拖曳環顧，遊戲本身的功能）
    try{D.hud();}catch(e){}window.__VT.pump(slow?1000/60:1000/30);
+   if(window.__LANG==='en'){window.__fw=window.__fw||new Set();const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const t=n.nodeValue;if(/[！？]/.test(t)&&n.parentElement&&n.parentElement.offsetParent!==null)window.__fw.add(t.trim().slice(0,80));}}   // 英文畫面上有沒有全形 ！？
    const b=D.b14&&D.b14.st();return{s:+E('sim.s').toFixed(1),kmh:Math.round(E('sim.speed')*3.6),st:D.state(),coach:((document.querySelector('.coach:not([hidden])')||{}).textContent||'').slice(0,30),bear:b&&b.on?+(b.s-E('sim.s')).toFixed(1):null};},[slow,!!S.crash,f]);
-  await pg.screenshot({path:path.join(dir,String(f).padStart(5,'0')+'.jpg'),type:'jpeg',quality:JPGQ,timeout:240000});
+  if(!process.env.NOSHOT)await pg.screenshot({path:path.join(dir,String(f).padStart(5,'0')+'.jpg'),type:'jpeg',quality:JPGQ,timeout:240000});   // NOSHOT=1：只跑一遍檢查（不截圖、不覆蓋已錄的格）
   if(f%15===0)console.log(k,f,JSON.stringify(last),((Date.now()-t0)/1000|0)+'s');}
  await pg.evaluate(()=>{window.__VT.stop();window.__dojo.camHook=null;window.__held=[];window.__pol=null;window.__hitT=null;try{window.__dojo.b14.force(null);}catch(e){}const LK=window.__ev('LOOK');LK.drag=null;LK.ty=LK.tp=0;});
- console.log('done',k,JSON.stringify(info),'→',JSON.stringify(last),((Date.now()-t0)/1000|0)+'s');}
+ const fw=await pg.evaluate(()=>{const a=[...(window.__fw||[])];window.__fw=new Set();return a;});
+ console.log('done',k,JSON.stringify(info),'→',JSON.stringify(last),((Date.now()-t0)/1000|0)+'s','全形！？',JSON.stringify(fw));}
 async function main(){
  if(WHICH.includes('ui'))return uiShots();
  const {open,frames}=require('../hq/lib');
