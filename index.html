@@ -26582,6 +26582,107 @@ Object.assign(I18N_EN,{'效能紀錄（給開發者）':'Performance log (for de
  '關卡與時間':'Level / time','平均 fps':'Avg fps','1% 低':'1% low'});
 try{Object.assign(window.__dojo||{},{PLOG,plogPanelOpen,plogExport,plogUnlock,plogEntrySync,plogLoad,plogStore,plogSnap,plogWrapFrame,plogDrawn,plogDetect});}catch(e){}
 /* ===== [1.4.1-PLOG] end ===== */
+/* ===== [1.4.1-SKID] 柏油路上的煞車痕／甩尾痕（乾燥柏油深、濕柏油淡） =====
+   觸發（用物理本身的量，每幀取最後一個物理步）：
+   - 鎖死（沒 ABS，stF／stR＝2）：又深又連續
+   - ABS 作動（＝3）：淡、斷斷續續（跟物理裡 ABS 的 8 Hz 脈動同步）
+   - 側滑：該軸側滑角超過抓地極限（甩尾、打轉、推頭）。撞車後 pend 階段物理照跑、車子被撞歪會側滑 → 也自動留痕
+   - 起步空轉（＝1 且踩油門）：低速最深，車速上來就淡掉
+   只畫在乾／濕柏油、而且在路面範圍內（|d|≤路緣；橋上、路口照實際路面；練習場照物理路面）；雪、冰、黑冰、落葉、結霜不畫（雪地原本就有胎轍）。
+   一個 ring buffer（索引網格，每段 4 頂點）＋一個 mesh：還沒留痕時 drawRange＝0（不算 draw call，但 shader 第一幀就編好，撞車那一刻不會編譯），
+   有痕跡時多 1 個 draw call。每幀不配置記憶體；只上傳寫到的那幾段（updateRange）。
+   標準：MeshBasicMaterial 頂點色＋頂點透明度（硬邊）。高畫質／極高：同一份幾何換 ShaderMaterial（柔邊、胎紋縱向條紋、斑駁、最舊的 15% 慢慢淡掉）。 */
+const SKID={N:1536,i:0,n:0,lo:-1,hi:-1,full:false,W:[],AMAX:.62,TW:.2,stat:{q:0,lock:0,abs:0,lat:0,spin:0,us:0,frames:0},mesh:null,geo:null,mStd:null,mHq:null,P:null,C:null,K:null};
+for(let j=0;j<4;j++)SKID.W.push({act:false,x:0,z:0,y:0,I:0,lx:0,lz:0,rx:0,rz:0,al:0});
+(function skidBuild(){const N=SKID.N,g=new THREE.BufferGeometry();
+ SKID.P=new Float32Array(N*12);SKID.C=new Float32Array(N*16);SKID.K=new Float32Array(N*12);const ix=new Uint16Array(N*6);
+ for(let q=0;q<N;q++){const b=q*4,o=q*6;ix[o]=b;ix[o+1]=b+2;ix[o+2]=b+1;ix[o+3]=b+1;ix[o+4]=b+2;ix[o+5]=b+3;}
+ for(let v=0;v<N*4;v++){SKID.C[v*4]=.05;SKID.C[v*4+1]=.05;SKID.C[v*4+2]=.056;}   // 橡膠色（偏冷的深灰）；透明度＝強度
+ g.setIndex(new THREE.BufferAttribute(ix,1));
+ const pa=new THREE.BufferAttribute(SKID.P,3),ca=new THREE.BufferAttribute(SKID.C,4),ka=new THREE.BufferAttribute(SKID.K,3);
+ for(const a of[pa,ca,ka])a.setUsage(THREE.DynamicDrawUsage);
+ g.setAttribute('position',pa);g.setAttribute('color',ca);g.setAttribute('sk',ka);g.setDrawRange(0,0);SKID.geo=g;
+ // 標準：跟雪地胎轍一樣的做法（不受光、跟著時段的亮度 trkMat.color、有霧）
+ const ms=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
+ ms.color=trkMat.color;SKID.mStd=ms;
+ // 高畫質／極高：sk＝(橫向 −1～1, 沿線距離 m, 段號)
+ const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog,{lit:{value:new THREE.Color(1,1,1)},head:{value:0},nq:{value:N}}]);u.lit.value=trkMat.color;
+ SKID.mHq=new THREE.ShaderMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,vertexColors:true,fog:true,uniforms:u,
+  vertexShader:`attribute vec3 sk;varying vec4 vC;varying vec3 vK;
+#include <fog_pars_vertex>
+void main(){vC=color;vK=sk;vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;
+#include <fog_vertex>
+}`,
+  fragmentShader:`uniform vec3 lit;uniform float head,nq;varying vec4 vC;varying vec3 vK;
+#include <fog_pars_fragment>
+void main(){float u=abs(vK.x);
+ float edge=1.-smoothstep(.5,1.,u);
+ float g=fract(vK.x*2.2+.5);float rib=mix(.74,1.,smoothstep(.05,.17,g)*(1.-smoothstep(.85,.95,g)));
+ float m=.82+.18*sin(vK.y*2.7+vK.x*1.3)*sin(vK.y*.83+1.7);
+ float age=mod(head-1.-vK.z+nq,nq)/nq;float fade=1.-smoothstep(.85,1.,age);
+ float a=vC.a*edge*rib*m*fade;if(a<.004)discard;
+ gl_FragColor=vec4(vC.rgb*lit,a);
+#include <encodings_fragment>
+#include <fog_fragment>
+}`});
+ const me=new THREE.Mesh(g,ms);me.frustumCulled=false;me.renderOrder=1;me.name='skidMarks';
+ me.onBeforeRender=function(){SKID.lo=SKID.hi=-1;SKID.full=false;};   // 這一幀已經上傳 → 清掉累積的範圍
+ scene.add(me);SKID.mesh=me;})();
+function skidClear(){SKID.i=SKID.n=0;SKID.lo=SKID.hi=-1;SKID.full=false;for(const W of SKID.W)W.act=false;SKID.geo.setDrawRange(0,0);}
+function skidEndAll(){for(const W of SKID.W)W.act=false;}
+// 一個軸的打滑強度 0～1（已乘路面：乾 1、濕 .45；其他路面 0）
+function skidAxle(c,front){const k=front?c.keyF:c.keyR,sf=k==='dry'?1:k==='wet'?.45:0;if(!sf)return 0;
+ const v=c.speed,vf=clamp((v-1.2)/4,0,1);if(vf<=0)return 0;
+ const st=front?c.stF:c.stR,a=Math.abs(front?c.aF:c.aR),mu=front?c.muF:c.muR;let I=0,why=0;
+ if(st===2&&c.brk>.02){I=.95;why=1;}                                                         // 鎖死
+ else if(st===3){I=.2+.32*clamp(Math.sin(c.t*50.27+(front?0:1.7))*1.4+.3,0,1);why=2;}       // ABS：淡的連續痕＋跟脈動同步的深一點的斷續段
+ else if(st===1&&c.thr>.05){I=.9*clamp(c.thr,0,1)*clamp(1.2-v/14,.25,1);why=4;}             // 空轉
+ const th=.045+.06*clamp(mu,.3,1),Ll=clamp((a-th)/.24,0,1)*.9;if(Ll>I){I=Ll;why=3;}         // 側滑（超過抓地極限的側滑角）
+ if(I>0){const S=SKID.stat;if(why===1)S.lock++;else if(why===2)S.abs++;else if(why===3)S.lat++;else S.spin++;}
+ return I*vf*sf;}
+function skidOnRoad(s,d){if(L.pad)return true;if(s<0||s>totalLen)return false;const ad=Math.abs(d);
+ if(ad<=EDGE+.15)return true;if(inBridge(s))return ad<=3.6;return GX.n>0&&ad<11.5&&gameInX(s);}
+function skidRoadY(s){const n=pts.length;if(n<2)return sim.y;const i=clamp(Math.floor(s),0,n-2),t=clamp(s-i,0,1);return pts[i].y+(pts[i+1].y-pts[i].y)*t;}
+function skidDirty(q){if(SKID.lo<0){SKID.lo=SKID.hi=q;return;}if(q===SKID.hi+1)SKID.hi=q;else SKID.full=true;}
+// 從 W 的上一個邊到 (x,z) 拉一段；寬度＝胎寬×cos(滑角)＋胎長×sin(滑角)（橫著滑痕跡變寬）
+function skidSeg(W,x,z,y,I,sp,cp){const dx=x-W.x,dz=z-W.z,l=Math.sqrt(dx*dx+dz*dz)||1e-6,ux=dx/l,uz=dz/l;
+ const ca=Math.abs(sp*ux+cp*uz),sa=Math.abs(sp*uz-cp*ux),hw=.5*(SKID.TW*ca+.15*sa),nx=uz*hw,nz=-ux*hw;
+ let plx=W.lx,plz=W.lz,prx=W.rx,prz=W.rz;if((plx-prx)*nx+(plz-prz)*nz<0){plx=W.rx;plz=W.rz;prx=W.lx;prz=W.lz;}   // 方向倒過來：左右對調，不會扭成蝴蝶結
+ const q=SKID.i,P=SKID.P,C=SKID.C,K=SKID.K,b=q*12,cb=q*16,al1=W.al+l,a0=W.I*SKID.AMAX,a1=I*SKID.AMAX;
+ P[b]=plx;P[b+1]=W.y;P[b+2]=plz;P[b+3]=prx;P[b+4]=W.y;P[b+5]=prz;P[b+6]=x+nx;P[b+7]=y;P[b+8]=z+nz;P[b+9]=x-nx;P[b+10]=y;P[b+11]=z-nz;
+ C[cb+3]=a0;C[cb+7]=a0;C[cb+11]=a1;C[cb+15]=a1;
+ K[b]=1;K[b+1]=W.al;K[b+2]=q;K[b+3]=-1;K[b+4]=W.al;K[b+5]=q;K[b+6]=1;K[b+7]=al1;K[b+8]=q;K[b+9]=-1;K[b+10]=al1;K[b+11]=q;
+ W.x=x;W.z=z;W.y=y;W.I=I;W.lx=x+nx;W.lz=z+nz;W.rx=x-nx;W.rz=z-nz;W.al=al1;
+ skidDirty(q);SKID.i=(q+1)%SKID.N;if(SKID.n<SKID.N)SKID.n++;SKID.stat.q++;}
+function skidStart(W,x,z,y,I,vx,vz,sp,cp){const l=Math.sqrt(vx*vx+vz*vz);let ux=sp,uz=cp;if(l>.3){ux=vx/l;uz=vz/l;}
+ const ca=Math.abs(sp*ux+cp*uz),sa=Math.abs(sp*uz-cp*ux),hw=.5*(SKID.TW*ca+.15*sa),nx=uz*hw,nz=-ux*hw;
+ W.act=true;W.x=x;W.z=z;W.y=y;W.I=I;W.lx=x+nx;W.lz=z+nz;W.rx=x-nx;W.rz=z-nz;W.al=0;}
+function skidUpdate(){const m=hqLevel()>=1?SKID.mHq:SKID.mStd;if(SKID.mesh.material!==m)SKID.mesh.material=m;
+ const c=sim,wh=car&&car.userData&&car.userData.wheels;
+ if(state!=='run'||!L||!wh||wh.length<4||!pts.length){skidEndAll();return;}
+ const t0=performance.now();
+ const sp=Math.sin(c.psi),cp=Math.cos(c.psi),dps=c.psi-c.roadH,sn=Math.sin(dps),cs=Math.cos(dps);
+ const If=skidAxle(c,true),Ir=skidAxle(c,false),vxc=c.u*sp+c.v*cp,vzc=c.u*cp-c.v*sp,sl=.3+c.speed*.012,sl2=sl*sl;
+ for(let j=0;j<4;j++){const W=SKID.W[j],w=wh[j],ox=w.position.x,oz=w.position.z;let I=j<2?If:Ir;
+  const sw=c.s+oz*cs-ox*sn,dw=c.d+oz*sn+ox*cs;if(I>0&&!skidOnRoad(sw,dw))I=0;
+  const X=oz*sp+ox*cp,Z=oz*cp-ox*sp,x=c.x+X,z=c.z+Z;
+  if(I<.02){if(W.act){const dx=x-W.x,dz=z-W.z,d2=dx*dx+dz*dz;if(d2>.01&&d2<9)skidSeg(W,x,z,skidRoadY(sw)+.04,0,sp,cp);W.act=false;}continue;}   // 收尾：淡出到 0
+  const y=skidRoadY(sw)+.04;
+  if(!W.act){skidStart(W,x,z,y,I*.45,vxc+c.r*Z,vzc-c.r*X,sp,cp);continue;}
+  const dx=x-W.x,dz=z-W.z,d2=dx*dx+dz*dz;
+  if(d2>9){skidStart(W,x,z,y,I*.45,vxc+c.r*Z,vzc-c.r*X,sp,cp);continue;}   // 瞬移／重設：重新開始
+  if(d2<sl2)continue;
+  skidSeg(W,x,z,y,I,sp,cp);}
+ if(SKID.lo>=0){const A=SKID.geo.attributes,pa=A.position,ca=A.color,ka=A.sk;
+  if(SKID.full){pa.updateRange.count=ca.updateRange.count=ka.updateRange.count=-1;}
+  else{const n=SKID.hi-SKID.lo+1;pa.updateRange.offset=ka.updateRange.offset=SKID.lo*12;pa.updateRange.count=ka.updateRange.count=n*12;ca.updateRange.offset=SKID.lo*16;ca.updateRange.count=n*16;}
+  pa.needsUpdate=ca.needsUpdate=ka.needsUpdate=true;SKID.geo.setDrawRange(0,SKID.n*6);}
+ SKID.mHq.uniforms.head.value=SKID.i;
+ SKID.stat.us+=performance.now()-t0;SKID.stat.frames++;}
+{const _u=updateTracks;updateTracks=function(){const r=_u.apply(this,arguments);try{skidUpdate();}catch(e){if(!SKID.err){SKID.err=1;__elog(e,'skid');}}return r;};}
+{const _c=clearTracks;clearTracks=function(){const r=_c.apply(this,arguments);try{skidClear();}catch(e){}return r;};}
+try{if(window.__dojo)window.__dojo.skid={SKID,clear:skidClear,axle:skidAxle,onRoad:skidOnRoad};}catch(e){}
+/* ===== [1.4.1-SKID] end ===== */
 
 
 })();
