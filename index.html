@@ -27004,6 +27004,151 @@ Object.assign(I18N_EN,{
  '國土交通省「交通事故にあったらまずどうする？」':'MLIT: What to do first after a traffic accident'});
 try{if(window.__dojo)window.__dojo.pack={PK,make:async()=>{await pkFontsReady();return pkMake();},info:()=>PK.info,log:()=>PK.log,qr:pkQr,pdf:pkPdf,open:pkOpen,save:pkSave,close:pkClose,prepare:pkPrepare,src:PK_SRC,short:pkShort,rich:pkRich,itemEn:pkItemEn};}catch(e){}
 /* ===== [1.4.1-PACK] end ===== */
+/* ===== [1.4.1-FIX] 畫質稽核修正（使用者核准：稽核第 1、2、3、4、7 項，加上對向車道、NPC 輪子預熱、自由練習／無限雪路號誌、追越し禁止配色） =====
+   全部是建關時做一次或改 shader 字串（跟原本同一個時間編譯），每幀只多幾個迴圈、不配置記憶體。可調參數都在 FX（window.__dojo.fx）。
+   1 夜雨煞車：高畫質／極高的地面光層（HQN，hqnGroundMat）原本在車尾畫一大片紅色光斑（橫向 ±1.2 m、往後好幾公尺，濕路／水窪再加倍），煞車時 ×4 → 整片紅。
+     改成每盞尾燈正下方一條窄的縱向倒影（往鏡頭方向延伸，橫向約 0.16 m），亮度有上限；煞車只多一點（FX.tail）。
+     尾燈光暈縮小約 4 成（FX.glowK）：玩家車的煞車光暈 Sprite、車流／路線 NPC／前車尾燈的光點（VIS_TG、V21C、VIS3.tail）、高畫質光暈（HQ.glow）。
+   2 富士（岐阜同一段程式）隧道：v19Mountain 把牆外 5.5 m 那一排地形拉到 3～8 m 高，牆內 4.5 m 那排是 0.2 m → 兩排之間的斜面穿過隧道牆（牆在 5.0 m）。
+     隧道範圍內，牆外 5.0～5.6 m 的地形頂點壓到路面＋0.2 m（牆和洞口擋住，外面看不到）；左右兩邊都做（右邊扣掉分隔路段的偏移）。地形不是碰撞物，碰撞不變。
+   3 標準畫質沖繩市區（那霸 420 m 右轉路口）：路口四周的街廓（人行道、直走支路延長到 220 m、四個方向兩側的房子）是 [1.3-TURN] 的 tnStreets，
+     原本只在高畫質建 → 標準畫質轉過去只看到草地。標準畫質也建同一批（位置、大小、亂數相同），用它自己的簡單樓房（tnBlock，沒有招牌細節），
+     全部在 1 個網格（+1 draw call，只有路口附近在畫面裡），不投影、不收影，夜裡跟街景一樣變暗；房子的碰撞盒照 [1.3-TURN] 原本的規則（網格看得到才有效）。
+   4 中距離的樹（50～200 m）被場景霧蓋成白色剪影，遠山（霧另外算，約 45%）反而比它前面的樹綠。樹的霧距離改成 FX.treeFog 倍（標準樹、白樺、高畫質的樹），
+     遠近的樹顏色一致、不再比後面的山白；濃霧區照樣看不見（只是同一密度下晚一點變白）。
+   7 標準畫質：雨天、下雪（含地吹雪）的夜晚不顯示星星（高畫質原本就這樣：hqSky 的 over＞0 → starK＝0），用同樣的條件。
+   8 分隔道路（沖繩、高速公路、輕井澤、札幌、岐阜、富士）：中央分隔帶＋對向車道（gameRouteBuild 的 gridMesh）、對向車道的標線、右側地形，
+     頂點順序是反的（法線朝下）→ 從上面看被背面剔除，看到的是底下的地平面（綠色）。分隔路段內把三角形順序反過來（法線重算）：
+     對向車道變成柏油（夏季路線照 v19RoadEdges 一樣壓暗 0.8，跟自己這側一致），中央線（8＋12，[1.4.1-MARK]）與兩側車道外側線看得到，右側地形接在對向車道外。
+     只改三角形順序與顏色，不加網格；碰撞不變（中央護欄本來就擋住）。
+   9 高畫質／極高：第一關開始後才出現的 NPC 車（車流、路線 NPC），輪子材質（carwheelHQspin）和車身材質在開車中第一次出現時才編譯。
+     簡報頁預先編譯（visPrewarm）前先放一台看不見的 NPC 車進場景（自己的亂數，不吃遊戲亂數），一起編譯後拿掉（之後重用）。
+   10 自由練習、無限雪路（冬）：路口號誌一直是紅燈，又沒有紅燈規則 → 玩家每次都闖紅燈。這兩關的路口號誌在玩家前方 FX.sigD 之內變綠燈（過了路口再變回紅燈），
+     濕路上的號誌倒影跟著變綠。其他關的路口號誌（前車等紅燈、市區 X1／X2、規則關）都不變。
+   11 追越し禁止（法定 314／314 の 2）：道路標識、区画線及び道路標示に関する命令 別表第二 備考一（三）3 (1)：
+      「文字及び記号を青色、斜めの帯及び枠を赤色、縁及び地を白色とする」（追越しのための右側部分はみ出し通行禁止、追越し禁止都在 (1)）
+      出處：https://www.city.otaru.lg.jp/docs/2020120800500/file_contents/hyousiki_kukaku-meirei.pdf
+      → 圓牌裡的兩台車和箭頭原本畫成黑色，改成藍色（MK.C.B）；補助標識「追越し禁止」照 二 補助標識板 (三)：地白、文字黑，原本就對、不改。
+   建 THREE 物件時用自己的亂數（不吃遊戲的 Math.random）。 */
+const FX={
+ tail:{x:.68,w:.16,len:2.6,brk:.18,cap:.22,capBrk:.35},   // 1 倒影：尾燈離車中線（m）、半寬（m）、往鏡頭方向的衰減長度（m）、煞車多加的亮度、亮度上限、煞車時上限多幾成
+ glowK:.6,                                                 // 1 尾燈光暈大小倍數
+ tunPad:.6,                                                // 2 隧道牆（離路緣 5.0 m）外再壓平的寬度（m）
+ town:{okinawa:1},                                         // 3 標準畫質補房子的關卡
+ treeFog:.6,                                               // 4 樹的霧距離倍數
+ sigD:[-30,240],                                           // 10 號誌在玩家前方這段距離（m）內是綠燈
+ stat:{},err:0,wc:null,wcL:-1,warmN:0};
+function fxLog(e,w){if(FX.err++<5){console.warn('[1.4.1-FIX]',w,e);try{__elog(e,'fix141 '+w);}catch(_){}}}
+function fxNR(seed,f){const mr=Math.random;Math.random=rng(seed);try{return f();}finally{Math.random=mr;}}
+/* ---------- 1 煞車倒影：HQN 地面光層的尾燈項換成每盞燈一條窄倒影 ---------- */
+function fxTailShader(m){const fs=m.fragmentShader,a=fs.indexOf('if(cf[i].w>0.){vec2 r=vW.xz-ct[i].xz;'),E='*(vAlb*.8+vGls*.5+pm*.6);}',b=a<0?-1:fs.indexOf(E,a);if(b<0){FX.stat.tail='miss';return;}
+ const T=FX.tail,f=v=>(+v).toFixed(4);
+ const src='if(cf[i].w>0.){float tk=max(cf[i].w-ct[i].w*1.1*max(nightK,.25),0.)+ct[i].w*'+f(T.brk)+';\n'+   // 尾燈本身的亮度（扣掉原本煞車加的）＋煞車只多一點
+  '    for(int k=0;k<2;k++){vec2 lp=ct[i].xz+Lf*(k==0?'+f(T.x)+':-'+f(T.x)+');vec2 cv=cameraPosition.xz-lp;float cl=max(length(cv),.01);cv/=cl;\n'+
+  '     vec2 rr=vW.xz-lp;float aa=dot(rr,cv),cc=dot(rr,vec2(cv.y,-cv.x)),ww='+f(T.w)+'+max(aa,0.)*.02;\n'+   // aa＝往鏡頭方向、cc＝橫向
+  '     float st=exp(-cc*cc/(ww*ww))*smoothstep(-.12,.2,aa)*exp(-max(aa,0.)/'+f(T.len)+')*(1.-smoothstep(cl*.6,cl*.85,aa));\n'+
+  '     L+=vec3(1.,.05,.025)*min(tk*st*(vAlb*.25+vGls*.9+pm*.9),'+f(T.cap)+'*(1.+ct[i].w*'+f(T.capBrk)+'));}}';
+ m.fragmentShader=fs.slice(0,a)+src+fs.slice(b+E.length);FX.stat.tail='ok';}
+{const _g=hqnGroundMat;hqnGroundMat=function(){const m=_g.apply(this,arguments);try{if(m)fxTailShader(m);}catch(e){fxLog(e,'tail shader');}return m;};}
+/* ---------- 1 尾燈光暈縮小：點精靈（只動紅色的尾燈點：g＜0.16r、b＜0.09r），在原本的函式剛寫完這一幀的大小之後（屬性 version 有變才動） ---------- */
+function fxTailPts(sz,col,n){const s=sz.array,c=col.array,k=FX.glowK;let ch=0;n=Math.min(n,sz.count);
+ for(let i=0;i<n;i++){const r=c[i*3];if(r>.01&&s[i]>0&&c[i*3+1]<r*.16&&c[i*3+2]<r*.09){s[i]*=k;ch=1;}}if(ch)sz.needsUpdate=true;}
+{const _f=hqLights;hqLights=function(){const G=HQ.glow,A=G&&G.geometry.attributes,v0=A?A.sz.version:0;const r=_f.apply(this,arguments);
+ try{if(A&&A.sz.version!==v0)fxTailPts(A.sz,A.col,G.geometry.drawRange.count);}catch(e){fxLog(e,'hq glow');}return r;};}
+{const _f=visTrafficLights;visTrafficLights=function(){const A=VIS_TG.geometry.attributes,v0=A.sz.version;const r=_f.apply(this,arguments);
+ try{if(A.sz.version!==v0)fxTailPts(A.sz,A.col,A.sz.count);}catch(e){fxLog(e,'tr glow');}return r;};}
+{const _f=v21cFrame;v21cFrame=function(){const P=V21C.pts,A=P&&P.geometry.attributes,v0=A?A.sz.version:0;const r=_f.apply(this,arguments);
+ try{const Q=V21C.pts,B=Q&&Q.geometry.attributes;if(B&&(Q!==P||B.sz.version!==v0))fxTailPts(B.sz,B.color,Q.geometry.drawRange.count);}catch(e){fxLog(e,'v21 glow');}return r;};}
+{const _f=visFrame3;visFrame3=function(){const T=VIS3.tail,A=T&&T.geometry.attributes,v0=A?A.sz.version:0;const r=_f.apply(this,arguments);
+ try{if(A&&A.sz.version!==v0)fxTailPts(A.sz,A.col,A.sz.count);}catch(e){fxLog(e,'vis3 glow');}return r;};}
+// 玩家車的煞車光暈（Sprite，所有畫質）：換車時重建 → 每次重建後縮一次
+function fxBrakeGlow(){for(const sp of brakeGlow){if(sp.userData.fx141)continue;sp.userData.fx141=1;sp.scale.x*=FX.glowK;sp.scale.y*=FX.glowK;}}
+{const _r=rebuildPlayerCar;rebuildPlayerCar=function(){const r=_r.apply(this,arguments);try{fxBrakeGlow();}catch(e){fxLog(e,'brake glow');}return r;};}
+try{fxBrakeGlow();}catch(e){fxLog(e,'brake glow0');}
+/* ---------- 2 隧道：牆外那一排地形壓平 ---------- */
+function fxTunTerrain(lv){FX.stat.tun=null;const T=lv&&lv.tunnel;if(!T||!world||!pts||pts.length<4)return;const N=pts.length,r0=Math.max(0,Math.floor(T.s0)-1),r1=Math.min(N-1,Math.ceil(T.s1)+1),lim=5+FX.tunPad;let n=0;
+ for(const g of world.children){if(!(g.isGroup&&g.children[0]&&g.children[0].material===MAT.terrain))continue;const geo=g.children[0].geometry,A=geo.attributes.position,cols=A.count/N;if(cols!==Math.round(cols))continue;
+  const P=A.array,vs=(typeof VISD!=='undefined'&&VISD.sides||[]).find(o=>o&&o.geo&&o.geo.attributes.position===A);let ch=0;
+  for(let r=r0;r<=r1;r++){const p=pts[r],off=gameOff(lv,p.s),ch0=Math.cos(p.h),sh0=Math.sin(p.h),y=p.y+.2;
+   for(let c=0;c<cols;c++){const q=(r*cols+c)*3,dd=(P[q]-p.x)*ch0-(P[q+2]-p.z)*sh0,ad=dd>0?dd:-dd-off;if(ad<=5||ad>=lim||P[q+1]<=y)continue;P[q+1]=y;if(vs&&vs.orig)vs.orig[q+1]=y;ch++;}}
+  if(ch){A.needsUpdate=true;if(typeof v19GridNormals==='function')v19GridNormals(geo,N,cols);n+=ch;}}
+ FX.stat.tun=n;}
+/* ---------- 8 分隔道路：對向車道、標線、右側地形的三角形順序反過來 ---------- */
+function fxNy(P,a,b,c){a*=3;b*=3;c*=3;return(P[b+2]-P[a+2])*(P[c]-P[a])-(P[b]-P[a])*(P[c+2]-P[a+2]);}   // (B−A)×(C−A) 的 y：<0＝朝下（從上面看是背面）
+function fxOpp(lv){FX.stat.opp=null;if(!lv||!lv.hw||!world||!pts||pts.length<4)return;const N=pts.length,band=r=>r>=0&&r<N&&gameOff(lv,pts[r].s)>0.05,st={road:0,mark:0,terr:0},sea=!!(typeof v19Sea==='function'&&v19Sea(lv));
+ for(const o of world.children){
+  // ① 中央分隔帶＋對向車道（gameRouteBuild：每段分隔路段一個 gridMesh，6 欄：分隔帶 2、車道 2、路肩 2）
+  if(o.isMesh&&!o.isInstancedMesh&&o.material===MAT.road&&o.geometry.index){const g=o.geometry,P=g.attributes.position.array,I=g.index.array;let dn=0,up=0;for(let t=0;t<I.length;t+=3){const y=fxNy(P,I[t],I[t+1],I[t+2]);if(y<-1e-6)dn++;else if(y>1e-6)up++;}   // 分隔帶和車道之間的小段差是垂直面（y＝0），不算
+   if(!dn||up*9>dn)continue;for(let t=0;t<I.length;t+=3){const x=I[t+1];I[t+1]=I[t+2];I[t+2]=x;}g.index.needsUpdate=true;g.computeVertexNormals();
+   const C=g.attributes.color;if(sea&&C&&C.count%6===0){for(let k=0;k<C.count;k++){const c=k%6;if(c===2||c===3){C.setXYZ(k,C.getX(k)*.8,C.getY(k)*.8,C.getZ(k)*.8);}}C.needsUpdate=true;}   // 夏季路線：自己這側由 v19RoadEdges 壓暗 0.8
+   st.road++;continue;}
+  // ② 標線（不帶索引）：對向那側朝下的三角形
+  if(o.isMesh&&!o.isInstancedMesh&&(o.material===MAT.mark||o.material===MAT.markY)&&!o.geometry.index){const g=o.geometry,A=g.attributes,P=A.position.array,n=A.position.count;let hint=0,ch=0;
+   for(let v=0;v<n;v+=3){if(fxNy(P,v,v+1,v+2)>=0)continue;const cx=(P[v*3]+P[v*3+3]+P[v*3+6])/3,cz=(P[v*3+2]+P[v*3+5]+P[v*3+8])/3,l=locate(cx,cz,hint);hint=l.i;
+    if(l.d>-3.8||!band(Math.round(l.s)))continue;for(const k in A){const B=A[k],sz=B.itemSize,a=B.array;for(let j=0;j<sz;j++){const i1=(v+1)*sz+j,i2=(v+2)*sz+j,x=a[i1];a[i1]=a[i2];a[i2]=x;}B.needsUpdate=true;}ch++;}
+   if(ch){st.mark+=ch;}continue;}
+  // ③ 右側地形（共用頂點的分塊網格）：分隔路段內、路的右側、朝下的三角形
+  if(o.isGroup&&o.children[0]&&o.children[0].material===MAT.terrain){const geo0=o.children[0].geometry,A=geo0.attributes.position,cols=A.count/N;if(cols!==Math.round(cols))continue;const P=A.array;let ch=0;
+   for(const m of o.children){const ix=m.geometry.index;if(!ix||m.geometry.attributes.position!==A)continue;const I=ix.array;let c1=0;
+    for(let t=0;t<I.length;t+=3){const r=Math.floor(Math.min(I[t],I[t+1],I[t+2])/cols);if(!band(r)||!band(r+1))continue;if(fxNy(P,I[t],I[t+1],I[t+2])>=0)continue;
+     const p=pts[r],cx=(P[I[t]*3]+P[I[t+1]*3]+P[I[t+2]*3])/3,cz=(P[I[t]*3+2]+P[I[t+1]*3+2]+P[I[t+2]*3+2])/3;if((cx-p.x)*Math.cos(p.h)-(cz-p.z)*Math.sin(p.h)>-3.8)continue;
+     const x=I[t+1];I[t+1]=I[t+2];I[t+2]=x;c1++;}
+    if(c1){ix.needsUpdate=true;ch+=c1;}}
+   if(ch){if(typeof v19GridNormals==='function')v19GridNormals(geo0,N,cols);st.terr+=ch;}}}
+ FX.stat.opp=st;}
+/* ---------- 10 自由練習／無限雪路（冬）：路口號誌跟著玩家變綠 ---------- */
+const FX_SIGR=VIS_C.sig,FX_SIGG=[.1,1,.7];
+function fxSigOn(lv){return !!(lv&&(lv.key==='free'||(lv.endless&&!lv._sum23)));}
+function fxSigLevel(lv){VIS_C.sig=fxSigOn(lv)?FX_SIGG:FX_SIGR;}   // 濕路上的號誌倒影（visReflSources）
+function fxSigPre(){if(!SIG.on||!world||!L||!fxSigOn(L)||!CR.length)return;if(SIG.w!==world)sigScan();const R=SIG.reg,s=sim.s,D0=FX.sigD[0],D1=FX.sigD[1];
+ for(let i=0;i<R.length;i++){const e=R[i];if(!e.cr||e.ob)continue;const c=e.m.material&&e.m.material.color;if(!c)continue;
+  if(e.fx141==null){const lc=locate(e.p.x,e.p.z,0);let bx=CR[0],bd=1e9;for(let j=0;j<CR.length;j++){const d=Math.abs(lc.s-CR[j]);if(d<bd){bd=d;bx=CR[j];}}e.fx141=bx;}
+  const ds=e.fx141-s,g=ds>D0&&ds<D1,K=e.k==='y'?'y':e.k==='g'?'g':'r',lit=e.k==='g'?g:e.k==='r'?!g:false;
+  c.copy(lit?SIG_C.lit[K]:SIG_C.off[K]);}}   // sigFrame 接著用亮度判斷亮不亮、畫光點（同一幀）
+{const _sf=sigFrame;sigFrame=function(){try{fxSigPre();}catch(e){fxLog(e,'sig');}return _sf.apply(this,arguments);};}
+/* ---------- 建關後（最外層，排在其他 microtask 包的 buildWorld 之後）：2、8、10 ---------- */
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);
+ try{fxTunTerrain(lv);}catch(e){fxLog(e,'tun terrain');}try{fxOpp(lv);}catch(e){fxLog(e,'opp');}try{fxSigLevel(lv);}catch(e){fxLog(e,'sig lv');}return r;};});
+/* ---------- 3 標準畫質：沖繩右轉路口四周的街廓（[1.3-TURN] tnStreets，原本只在高畫質建） ---------- */
+// 建關時讓 tnBuild 照高畫質的路徑建一次（hqLevel 暫時當 1）：標準畫質沒有 STREET2 → 走它自己的簡單樓房（tnBlock，1 個網格 TN.hqm），
+//   位置、大小、亂數和高畫質一樣；碰撞盒照原本的規則（'own'：TN.hqm 在場景裡而且看得到才有效）→ 看得到＝撞得到。不收影、不投影。
+{const _tb=tnBuild;tnBuild=function(lv){if(!(lv&&FX.town[lv.key]&&hqLevel()<1))return _tb.apply(this,arguments);
+ const hl=hqLevel;let r;hqLevel=function(){return 1;};try{r=_tb.apply(this,arguments);}finally{hqLevel=hl;}
+ try{const m=TN.hqm;FX.stat.town=null;if(m){m.receiveShadow=false;m.castShadow=false;m.userData.fx141=1;m.material=fxNR(14146,()=>m.material.clone());m.material.userData.fx141=1;FX.stat.town={tris:m.geometry.attributes.position.count/3|0,houses:TN.stats&&TN.stats.houses,boxes:TN.boxes.filter(B=>B.tn==='own').length};}}catch(e){fxLog(e,'town');}
+ return r;};}
+// 每幀 tnFrame 會照畫質把 TN.hqm 設成看得到／看不到：標準畫質建的那一份一直顯示（碰撞盒跟著有效）
+{const _f=tnFrame;tnFrame=function(){const r=_f.apply(this,arguments);try{const m=TN.hqm;if(m&&m.userData.fx141&&TN.world===world){if(!m.visible)m.visible=true;
+  const k=TOD.key,f=k==='night'?.55:k==='dusk'?.82:1;if(m.material.userData.fx141&&m.material.userData.f!==f){m.material.userData.f=f;m.material.color.setScalar(f);}}}catch(e){fxLog(e,'town frame');}return r;};}   // 夜裡變暗（同 v25Frame 的街景）
+/* ---------- 4 樹的霧：霧距離 × FX.treeFog（各材質原本的 shader 鍵後面加一段，不跟別的材質共用程式） ---------- */
+function fxFogSrc(){const k=FX.treeFog;return '#ifdef USE_FOG\n #ifdef FOG_EXP2\n  float fogFactor=1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth*'+(k*k).toFixed(4)+');\n #else\n  float fogFactor=smoothstep(fogNear,fogFar,fogDepth*'+k.toFixed(4)+');\n #endif\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif';}
+function fxTreeFog(m){if(!m||m.userData.fx141fog)return;m.userData.fx141fog=1;const p=m.onBeforeCompile,k0=m.customProgramCacheKey.call(m);
+ m.onBeforeCompile=function(sh,r){if(p)p.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <fog_fragment>',fxFogSrc());};m.customProgramCacheKey=function(){return k0+'|fx141fog';};m.needsUpdate=true;}
+for(const m of[MAT.tree,MAT.birch,MAT.twig])try{fxTreeFog(m);}catch(e){fxLog(e,'tree fog');}
+{const _t=s2TreeMat0;s2TreeMat0=function(){const m=_t.apply(this,arguments);try{fxTreeFog(m);}catch(e){fxLog(e,'s2 tree fog');}return m;};}
+/* ---------- 7 標準畫質：雨雪夜不顯示星星（條件同 hqScene → hqSky 的 over） ---------- */
+function fxStars(){if(hqLevel()>=1)return;const u=visDome.material.uniforms;if(!u||!u.stars||!(u.stars.value>0))return;const lv=L;
+ let rain=0;if(typeof V23!=='undefined')rain=Math.max(rain,V23.rainK||0);if(typeof V19!=='undefined')rain=Math.max(rain,V19.rain||0);if(lv&&lv.g19rain)rain=Math.max(rain,.8);
+ const sea=lv&&typeof v19SeaN==='function'?v19SeaN(lv):0,wx=typeof VISW!=='undefined'?VISW.key:'light',white=lv&&(lv.whiteout||lv.endless)&&typeof whiteK==='function'?whiteK():0;
+ if(rain>0||wx==='heavy'||white>.3||(!sea&&wx!=='clear'))u.stars.value=0;}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{fxStars();}catch(e){fxLog(e,'stars');}return r;};}
+/* ---------- 9 NPC 車材質（輪子 carwheelHQspin、車身）在簡報頁一起預先編譯 ---------- */
+function fxWarmCar(){const lv=hqLevel();if(lv<1||!scene)return null;
+ if(FX.wc&&FX.wcL!==lv){if(FX.wc.parent)FX.wc.parent.remove(FX.wc);try{disposeObj(FX.wc);}catch(e){}FX.wc=null;}
+ if(!FX.wc){FX.wc=fxNR(14145,()=>newCar(0xb9bec4,false,'yaris'));FX.wc.visible=false;FX.wcL=lv;}
+ scene.add(FX.wc);return FX.wc;}
+{const _p=visPrewarm;visPrewarm=function(){const w=VIS2.warmFor;let c=null;
+ if(w!==world&&world&&(state==='menu'||state==='brief'))try{c=fxWarmCar();}catch(e){fxLog(e,'warm car');}
+ try{return _p.apply(this,arguments);}finally{if(c){if(VIS2.warmFor!==w)FX.warmN++;if(c.parent)c.parent.remove(c);}}};}
+/* ---------- 11 追越し禁止：圓牌裡的車和箭頭改藍色（別表第二 備考一（三）3 (1)） ---------- */
+{const _sc=gameSignCanvas;gameSignCanvas=function(sym,S){const cv=_sc.apply(this,arguments);if(sym!=='nopass'||!cv||!cv.getContext)return cv;
+ try{const W=cv.width,k=W/256,g=cv.getContext('2d'),cx=128*k,cy=96*k,R=92*.78*k,x0=Math.max(0,Math.floor(cx-R)),y0=Math.max(0,Math.floor(cy-R)),w=Math.min(W,Math.ceil(cx+R))-x0,h=Math.min(cv.height,Math.ceil(cy+R))-y0;
+  const im=g.getImageData(x0,y0,w,h),d=im.data,B=[0x1f,0x4f,0xae];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const dx=x0+x+.5-cx,dy=y0+y+.5-cy;if(dx*dx+dy*dy>R*R)continue;const i=(y*w+x)*4,r=d[i],gg=d[i+1],b=d[i+2];
+   if(Math.max(r,gg,b)-Math.min(r,gg,b)>24)continue;const t=Math.min(1,Math.max(0,(255-(r+gg+b)/3)/(255-21)));if(t<=0)continue;   // 灰階（黑色圖案＋反鋸齒邊）→ 白～藍
+   d[i]=255+(B[0]-255)*t|0;d[i+1]=255+(B[1]-255)*t|0;d[i+2]=255+(B[2]-255)*t|0;}
+  g.putImageData(im,x0,y0);}catch(e){fxLog(e,'nopass');}return cv;};}
+try{if(window.__dojo)window.__dojo.fx={FX,tunTerrain:fxTunTerrain,opp:fxOpp,sigOn:fxSigOn};}catch(e){}
+/* ===== [1.4.1-FIX] end ===== */
 
 
 })();
