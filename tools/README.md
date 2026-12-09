@@ -309,3 +309,8 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 開關：TestFlight 和 App Store 是同一個檔案，網頁層分不出來，所以用點 7 下；網頁版網址加 `?plog=1`（或 `window.__PLOG_DEV=1`）也會顯示入口。測試掛勾 `window.__dojo.PLOG`、`plogExport()`、`plogUnlock(true|false)`。
 - 測試 `suites/tplog141.js`（App 打包）：環狀緩衝上限、10 趟／200 KB 上限、每幀成本（外層包裝開／關各 2 萬次，加上 runFrame／render 的 performance.now）、真的遊戲幀開／關交替的 CPU 中位數、點 6 下不開／7 下開／重新載入還在、真的開一趟後複製（navigator.clipboard、Capacitor Clipboard、文字框）、JSON 欄位、read.js 讀得懂、清除要兩下、沒有網路呼叫、英文沒有中文。`ONLY=ring,cost,unlock,copy,net,en`。
 - 截圖：`plog/shots.js <輸出> [before|after] [zh|en]`（`APP_HTML` 指 main＝改前）＋ `plog/compose.py` → `/home/claude/out141/plog/`。
+## 1.4.1 出國懶人包（`[1.4.1-PACK]`，`tools/pack141/`）
+
+- 大補帖頂端列下方的「出國懶人包」→ 預覽頁（`#gmPack`）→「儲存或分享 PDF」／「存成圖片」。頁面每次從 `BOOK`（標「和台灣不同」的條目，沒標的章取第一條；每條只取第一句）、`SIGNS`、固定的緊急電話／駕照／ETC／事故資料（`PK_TEL`、`PK_INFO`）和出處 `PK_SRC` 產生，1080×1920、≤6 頁（放不下就縮字級）。QR 碼與 PDF 都是自己寫的（`pkQr`：byte 模式、糾錯 M、版本 1～5；`pkPdf`：每頁一張 JPEG）。測試掛勾 `window.__dojo.pack`（`make()`、`info()`、`log()`、`qr()`、`pdf()`）。
+- `suites/tpack141.js`：中英文頁面、英文沒漏翻（日文只能出現在號誌名稱）、出處頁（每個網址、整理日期、免責）、每頁品牌頁尾、文字不超出邊界、QR 用測試自己的解碼器（格式碼、遮罩、Reed-Solomon 症狀值、byte 模式）解得出 App Store 網址、網頁下載的 PDF（自己解析 xref＋`qpdf --check`＋`pdfinfo`）與 PNG 有效、App 模式（假 Capacitor）寫 CACHE 再分享、取消、號誌加到 42 個＋多一章仍 ≤6 頁。`ONLY=zh,en,dl,app,grow`。
+- `pack141/shots.js all zh|en`（標題列改前／改後、預覽頁、每頁原圖 → `work/pack141/`）、`pack141/compose.py`（→ `/home/claude/out141/pack/`）、`pack141/batch.sh tpack141 t27 tiap tview l10n1 l10n2 l10n3 l10n4 selftest`（依序、各自拿鎖，輸出 `work/pack141/t/`）。
