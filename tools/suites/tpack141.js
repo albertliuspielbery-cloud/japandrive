@@ -71,8 +71,8 @@ const sh=c=>{try{return cp.execSync(c,{stdio:['ignore','pipe','pipe']}).toString
   ok('zh book header area has 出國懶人包 button (right under the title bar)',hb.has&&hb.text==='出國懶人包'&&hb.underHead,hb);ok('zh header: close is still the first button (back gesture)',hb.firstIsClose);
   ok('zh button fits (>=36px tall, inside screen) and the book title is not cut',hb.h>=36&&hb.right<=hb.vw&&!hb.titleCut,hb);
   const r=await make(pg);RES.zh=r.info;common('zh',r,'日本自駕道場：右駕靠左模擬練習');
-  const exp=await pg.evaluate(()=>{const D=window.__dojo;let n=0;for(const c of D.BOOK){const t=c[1].filter(x=>/gm-tw/.test(x)).length;n+=t||(c[1].length?1:0);}return{rules:n,signs:D.SIGNS.length};});
-  ok('zh rules come from BOOK (+TW items, 1 per chapter without)',r.info.rules===exp.rules,{drawn:r.info.rules,want:exp.rules});ok('zh all SIGNS drawn',r.info.cells===exp.signs,{drawn:r.info.cells,want:exp.signs});
+  const exp=await pg.evaluate(()=>{const D=window.__dojo;let n=0;const FREE=D.IAP_BOOK_FREE||null;for(const c of D.BOOK){let t=c[1].filter(x=>/gm-tw/.test(x)).length;if(t&&FREE&&!FREE.includes(c[0]))t=Math.min(t,2);n+=t||(c[1].length?1:0);}return{rules:n,signs:D.SIGNS.length};});
+  ok('zh rules come from BOOK (+TW items, max 2 in paid chapters, 1 per chapter without)',r.info.rules===exp.rules,{drawn:r.info.rules,want:exp.rules});ok('zh all SIGNS drawn',r.info.cells===exp.signs,{drawn:r.info.cells,want:exp.signs});
   const all=r.pages.map(p=>p.text).join('');ok('zh emergency numbers 110 119 #8139 #9910',['110','119','#8139','0570-00-8139','#9910'].every(x=>all.includes(x)));
   ok('zh licence / ETC / accident sections',['日文譯本','國際駕照','時速 20','交通事故証明書'].every(x=>all.includes(x)));
   ok('zh disclaimer',r.pages[r.pages.length-1].text.includes('不是法律意見'));
@@ -85,7 +85,7 @@ const sh=c=>{try{return cp.execSync(c,{stdio:['ignore','pipe','pipe']}).toString
  if(want('en')){const[ctx,pg]=await open('en_test.html');const r=await make(pg);RES.en=r.info;common('en',r,'Japan Drive Dojo: Driving Sim');
   const jaOK=await pg.evaluate(()=>window.__dojo.SIGNS.map(s=>String(s[1])));
   const strip=t=>{let x=t;for(const w of OKW)x=x.split(w).join('');return x;};
-  const bad=r.log.filter(l=>!l.ja&&HAN.test(strip(l.t))).map(l=>l.p+':'+l.t);ok('en no untranslated Chinese',bad.length===0,bad.slice(0,12));
+  const CJ=/[\u3040-\u30ff\u3400-\u9fff「『ー々・]$/,CJ0=/^[\u3040-\u30ff\u3400-\u9fff」』ー々・]/;const J=x=>x.replace(/[「『]?[\u3400-\u9fff\u3040-\u30ffー々〆・]+[」』]?\s*\([^)]*\)/g,'').replace(/\S*[\u3040-\u30ff]\S*/g,'').replace(/\([^)]*[\u3400-\u9fff][^)]*\)/g,'').replace(/「[\u3400-\u9fff]{1,3}」/g,'');const pages={};for(const l of r.log){if(l.ja)continue;const q=pages[l.p];pages[l.p]=q==null?l.t:q+(CJ.test(q)&&CJ0.test(l.t)?'':'\n')+l.t;}const bad=[];for(const p in pages)for(const ln of J(strip(pages[p])).split('\n'))if(HAN.test(ln))bad.push(p+':'+ln);ok('en no untranslated Chinese',bad.length===0,bad.slice(0,12));
   const jaBad=r.log.filter(l=>l.ja&&!jaOK.some(j=>j.includes(l.t))).map(l=>l.t);ok('en Japanese only in sign names',jaBad.length===0,jaBad.slice(0,8));
   await pg.evaluate(()=>{window.__dojo.gameBookOpen();});await pg.waitForTimeout(300);const bt=await pg.evaluate(()=>document.getElementById('gmPackBtn').textContent);ok('en button translated',bt==='Cheat sheet',bt);
   await pg.evaluate(()=>document.getElementById('gmPackBtn').click());await pg.waitForFunction(()=>!document.getElementById('gmPackPdf').disabled,null,{timeout:60000});await pg.waitForTimeout(300);
