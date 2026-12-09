@@ -280,3 +280,28 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `overlay.js <hq> sweep <關卡,…>`／`overlay.js <hq> <場景.json>`：遊戲真正畫面（含後製）開關地面影子交錯各抓 5 幀，比車、NPC、行人、熊、鹿的剪影（離地 0.15 m 以上）有沒有被影子蓋到；`scenes/ov.json` 是近看鹿、熊、行人、公車、卡車等場景。`align.js <hq> rules,hwy`：看得到的面 vs 碰撞面（≤ 0.3 m）。
 - `chk.js <hq> <關卡,…>`：各關建得起來＋統計（`lb.float`：整關影子的離地最大值、丟掉幾片；`lb.recv`：地面網格格子）；`t.sh build tghost1 tghost2 tstreet tview t31 selftest`（依序、各自拿鎖，輸出 `work/look/t/`）。
 - 改前／改後對照：`compose_after.py`（讀 `work/look/shots/old_*`、`new_*` 與 `work/look/perf_final.json`）→ `/home/claude/out14/look/after/`。效能：`FIX=1 node tools/hq2/perf_all.js`（極高的後處理依幀時間變動，用 `NS=3` 比較才公平）。
+
+## 1.4.1 效能紀錄（給開發者）（`tools/plog/`、`suites/tplog141.js`，[1.4.1-PLOG]）
+iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直開著一份很省的紀錄：每趟記平均 fps、1% low、>34／>100 ms 的幀數、最慢 5 幀的位置，
+慢幀（>34 ms；30 fps 模式下 >50 ms）或很慢（>100 ms）時記一筆事件（位置 s、時速、狀態、畫質、上一張的 CPU 分段、WebGL 程式／貼圖／幾何的變化、發生的事）。
+只存在手機的 localStorage（`jddPlog.v1`，最多 10 趟、約 200 KB），**不會從網路送出**，也不含個人資料。
+
+**給 App 擁有者（在 iPhone 上）**
+1. 打開：首頁下面「設定」→「關於、條款與隱私」→ 連點最上面的版本文字「App 版本 …」**7 下**（1.5 秒內連續點）。出現「已開啟效能紀錄」就好了（只要開一次，之後一直在）。
+2. 開車：照平常開會頓的那條路線（開完、失敗、中途回選單都可以；每一趟都會自動記）。
+3. 複製：「設定」→「其他」→「效能紀錄（給開發者）」→ 看到最近幾趟的平均 fps、慢幀次數 → 按「複製紀錄」。
+   （開車中也可以按「⋯」→「設定」→ 最下面「資料」→「效能紀錄（給開發者）」。）
+   沒辦法自動複製時會出現一個文字框：長按 → 全選 → 拷貝。
+4. 貼上：貼到給開發者（Claude）的訊息裡。紀錄可能有幾萬字：LINE 一則最多 1 萬字會被截斷，請用 Claude 對話、備忘錄或郵件。
+5. 「清除」要按兩下才會清掉；清掉不影響遊戲進度。
+
+**給開發者**
+- 讀：把貼上的文字存成檔案，`node tools/plog/read.js <檔案>`（`-` 讀 stdin；`TOP=8` 每關列幾個、`RUN=<序號>` 只看一趟、`ALL=1` 全部事件）。
+  印出裝置（UA、GPU、DPR、螢幕）、每一趟（fps、1% low、p99、慢幀數、平均 CPU／runFrame／render、畫質 hq／QL 的變化、30 fps 目標、vsync）、
+  每趟最慢 5 幀、每關最卡的事件（附「←CPU」＝上一張 JS 做太久、「←不是 JS」＝GPU／系統／GC）和最常卡的路段（每 100 m）、每趟的設定。
+- 欄位：`cols`＝`t`（這趟第幾秒）、`ms`（和上一張的間隔）、`cpu`／`run`／`rnd`（上一張的整幀／runFrame／render CPU）、`s`、`kmh`、`st`（`sts` 的索引）、
+  `hqL`、`ql`、`dProg`／`dTex`／`dGeo`（從上一張開始到這張開始 WebGL 程式數／貼圖／幾何的變化；dProg>0＝當時才編譯 shader）、`heapMB`（iPhone 沒有＝-1）、`tags`（`tags` 的位元：進出隧道、撞擊、天氣、重建場景、教練提示、context lost／restored、自動畫質換級、畫質等級、倒數、示範、重播）。
+- 120 Hz（ProMotion）：開車時 [PERF] v25 每兩個 vsync 畫一張，只算真的畫了的那張；`q.vs` 是量到的 vsync（8.3＝120 Hz）。iPhone 的 performance.now 精度可能只有 1 ms。
+- 開關：TestFlight 和 App Store 是同一個檔案，網頁層分不出來，所以用點 7 下；網頁版網址加 `?plog=1`（或 `window.__PLOG_DEV=1`）也會顯示入口。測試掛勾 `window.__dojo.PLOG`、`plogExport()`、`plogUnlock(true|false)`。
+- 測試 `suites/tplog141.js`（App 打包）：環狀緩衝上限、10 趟／200 KB 上限、每幀成本（外層包裝開／關各 2 萬次，加上 runFrame／render 的 performance.now）、真的遊戲幀開／關交替的 CPU 中位數、點 6 下不開／7 下開／重新載入還在、真的開一趟後複製（navigator.clipboard、Capacitor Clipboard、文字框）、JSON 欄位、read.js 讀得懂、清除要兩下、沒有網路呼叫、英文沒有中文。`ONLY=ring,cost,unlock,copy,net,en`。
+- 截圖：`plog/shots.js <輸出> [before|after] [zh|en]`（`APP_HTML` 指 main＝改前）＋ `plog/compose.py` → `/home/claude/out141/plog/`。

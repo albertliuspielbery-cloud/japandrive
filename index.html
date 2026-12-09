@@ -25936,6 +25936,198 @@ try{if(window.__dojo)window.__dojo.mv={MV,ghost:mvGhost,trainGeo:mvTrainGeo,bike
  stats:()=>({train:MV.tr?{kind:MV.tr.kind,q:MV.tr.q,tris:MV.tr.mesh.geometry.attributes.position?MV.tr.mesh.geometry.attributes.position.count/3:0,cast:MV.tr.mesh.castShadow,blob:MV.tr.blob.visible}:null,
   bikes:MV.bk?{n:MV.bk.im.count,cast:MV.bk.cast,tris:MV.bk.im.geometry.userData.tris}:null,rick:MV.rk?{tris:MV.rk.o.geometry.attributes.position.count/3,puller:!!(MV.rk.p&&MV.rk.p.visible)}:null})};}catch(e){}
 /* ===== [1.4-MOVE] end ===== */
+/* ===== [1.4.1-PLOG] 效能紀錄（給開發者）：實機開一趟，記下哪裡掉幀、當時的狀態與畫質，複製給開發者看 =====
+   為什麼：iPhone 上的頓一下在無頭 Chrome 重現不出來；App 擁有者同意在 TestFlight 版加這份紀錄。
+   隱私（重要）：這份紀錄「絕對不會經由網路送出」——這段程式沒有任何 fetch／XHR／sendBeacon／WebSocket，也不呼叫會上傳的外掛。
+     只存在這支手機的 localStorage（jddPlog.v1，約 200 KB 上限；不是 snowdojo.* 開頭，所以也不會被存檔備份複製）。
+     只有玩家自己在面板按「複製紀錄」才會放到剪貼簿，貼給誰由玩家自己決定。
+     內容不含個人資料：只有遊戲內的數字（關卡代號、位置 s、時速、狀態、畫質設定、每幀毫秒數、WebGL 物件數、JS heap）
+     和裝置型號類資訊（userAgent、螢幕大小、devicePixelRatio、GPU 名稱、App 版本）；不記證書姓名、購買、帳號或任何玩家輸入的文字。
+   成本：一直開著。每幀只更新幾個數字（直方圖一格、加總、最差 5 幀），沒有配置新物件；
+     慢幀（>34 ms；在 30 fps 模式下每幀本來就 33 ms，改用 >50 ms＝掉一張）或很慢（>100 ms）才寫進預先配好的固定大小環狀緩衝（typed array）。
+     每幀多 6 次 performance.now（整幀、runFrame、render 各一對），量起來每幀約 1–3 µs（tools/suites/tplog141.js）。
+   幀的定義：外層包 frame（和 [1.3-HITCH]／tools/hitch/probe.js 一樣的結構）；只有真的畫了主場景（renderer.render(scene)）的那次 rAF 才算一幀，
+     120 Hz（ProMotion）開車時 [PERF] v25 每兩個 vsync 才畫一張，被跳過的 rAF 不算。幀間隔＝這張和上一張的 rAF 時間差；
+     間隔很長通常是「上一張」做太久（CPU）或 GPU／系統來不及，所以事件記的是「上一張」的 CPU 分段（整幀／runFrame／render）、
+     從上一張開始到這張開始之間 WebGL 程式數／貼圖／幾何的變化，以及這段時間發生的事（進出隧道、撞擊、天氣、重建場景、教練提示、context lost…）。
+     iPhone 的 performance.now 精度可能只有 1 ms，CPU 分段看大小就好。
+   一趟＝startRun／startDemo／startPractice 到回選單或簡報頁（中間的暫停、結果頁也算在同一趟，但只有開車中的幀進統計）。
+     最多留 10 趟；太大就丟最舊的。切到背景、關閉面板前會先存一份進行中的這趟。
+   怎麼打開：關於頁連點版本文字 7 下（1.5 秒內連續點）→ 設定分頁「其他」、詳細設定「資料」出現「效能紀錄（給開發者）」。
+     網頁層分不出 TestFlight 和 App Store（同一個檔案），所以不靠偵測；網址加 ?plog=1 或 window.__PLOG_DEV=1 也會顯示（開發用）。
+   讀紀錄：node tools/plog/read.js <貼上的檔案>（說明在 tools/README.md「效能紀錄」）。 */
+const PLOG_EVN=120,PLOG_HB=200;   /* 每趟最多 120 個事件（環狀，留最新的）；直方圖每格 1 ms，最後一格＝199 ms 以上 */
+const PLOG_TAGS=['tunIn','tunOut','crash','weather','rebuild','coach','ctxLost','ctxRestored','ql','hq','countdown','demo','replay'];
+const PLOG_STS=['run','pause','result','demoend','menu','brief','quiz','other'];
+const PLOG_COLS=['t','ms','cpu','run','rnd','s','kmh','st','hqL','ql','dProg','dTex','dGeo','heapMB','tags'];
+const PLOG={on:true,unlock:false,dev:false,KEY:'jddPlog.v1',UKEY:'jddPlog.unlock',MAXRUNS:10,MAXB:200000,
+ run:null,t0:0,lastNow:-1,lastSt:'',reset:true,drawN:0,rd:0,aRun:0,aRnd:0,pCpu:0,pRun:0,pRnd:0,rP:0,rT:0,rG:0,acc:0,tg:0,
+ ic:0,tin:false,rain:false,wk:'',ql:0,hq:0,
+ n:0,sum:0,sCpu:0,sRun:0,sRnd:0,n34:0,n100:0,nGap:0,nBig:0,sBig:0,cap30:0,qlSteps:0,qlMax:0,hqMin:9,lost:0,rest:0,heap0:-1,heapPk:-1,first:-1,
+ hist:new Uint32Array(PLOG_HB),
+ W:{n:0,ms:new Float32Array(5),s:new Float32Array(5),kmh:new Float32Array(5),t:new Float32Array(5),cpu:new Float32Array(5),tag:new Uint16Array(5)},
+ E:{i:0,n:0,tot:0,drop:0,t:new Float32Array(PLOG_EVN),ms:new Float32Array(PLOG_EVN),cpu:new Float32Array(PLOG_EVN),run:new Float32Array(PLOG_EVN),rnd:new Float32Array(PLOG_EVN),
+  s:new Float32Array(PLOG_EVN),kmh:new Float32Array(PLOG_EVN),st:new Uint8Array(PLOG_EVN),hq:new Int8Array(PLOG_EVN),ql:new Int8Array(PLOG_EVN),
+  dp:new Int16Array(PLOG_EVN),dt:new Int16Array(PLOG_EVN),dg:new Int16Array(PLOG_EVN),heap:new Float32Array(PLOG_EVN),tag:new Uint16Array(PLOG_EVN)},
+ saveN:0,saveErr:0,devInfo:null};
+try{PLOG.unlock=localStorage.getItem(PLOG.UKEY)==='1';}catch(e){}
+try{PLOG.dev=/[?&]plog=1(&|$)/.test(location.search)||window.__PLOG_DEV===1;}catch(e){}
+function plogHeap(){const m=performance.memory;return m&&m.usedJSHeapSize?m.usedJSHeapSize/1048576:-1;}   /* 只有 Chromium 有；iPhone 是 -1 */
+function plogSt(S){const i=PLOG_STS.indexOf(S);return i<0?7:i;}
+// 30 fps 模式（手動 30、自動降到 30、省電、系統 30 Hz）：每幀本來就 33 ms
+function plogIs30(){try{return perfCapWanted()||QL.target>1/45||(G24P.vsOK&&G24P.vs>25);}catch(e){return false;}}
+// 每次 rAF 一開始：這段時間發生了什麼（只比較幾個數字，不配置）
+function plogDetect(){let g=0;
+ if(impactCount!==PLOG.ic){PLOG.ic=impactCount;g|=4;}
+ const ti=V19.tin>=.5;if(ti!==PLOG.tin){PLOG.tin=ti;g|=ti?1:2;}
+ const rn=!!V19_RAIN.visible;if(rn!==PLOG.rain){PLOG.rain=rn;g|=8;}
+ if(VISW.key!==PLOG.wk){PLOG.wk=VISW.key;g|=8;}
+ if(QL.lvl!==PLOG.ql){PLOG.ql=QL.lvl;g|=256;if(PLOG.run){PLOG.qlSteps++;if(QL.lvl>PLOG.qlMax)PLOG.qlMax=QL.lvl;}}
+ const h=HQL.eff;if(h!==PLOG.hq){PLOG.hq=h;g|=512;if(PLOG.run&&h<PLOG.hqMin)PLOG.hqMin=h;}
+ PLOG.tg|=g;}
+function plogWorst(ms,now,tags){const W=PLOG.W;let k=W.n;
+ if(k<5)W.n++;else{k=0;for(let j=1;j<5;j++)if(W.ms[j]<W.ms[k])k=j;if(ms<=W.ms[k])return;}
+ W.ms[k]=ms;W.s[k]=sim.s||0;W.kmh[k]=(sim.speed||0)*3.6;W.t[k]=(now-PLOG.t0)/1000;W.cpu[k]=PLOG.pCpu;W.tag[k]=tags;}
+function plogEv(ms,now,S,tags,sp,st,sg){const E=PLOG.E,i=E.i;
+ E.t[i]=(now-PLOG.t0)/1000;E.ms[i]=ms;E.cpu[i]=PLOG.pCpu;E.run[i]=PLOG.pRun;E.rnd[i]=PLOG.pRnd;E.s[i]=sim.s||0;E.kmh[i]=(sim.speed||0)*3.6;
+ E.st[i]=plogSt(S);E.hq[i]=HQL.eff;E.ql[i]=QL.lvl;E.dp[i]=sp-PLOG.rP;E.dt[i]=st-PLOG.rT;E.dg[i]=sg-PLOG.rG;const hp=plogHeap();E.heap[i]=hp;if(hp>PLOG.heapPk)PLOG.heapPk=hp;E.tag[i]=tags;
+ E.i=(i+1)%PLOG_EVN;if(E.n<PLOG_EVN)E.n++;else E.drop++;E.tot++;}
+// 畫了一張之後：算和上一張的間隔
+function plogDrawn(now,cpu,sp,st,sg){const S=state;
+ if(PLOG.run&&(S==='menu'||S==='brief'))plogEnd(S);
+ if(PLOG.run&&PLOG.lastNow>=0){const ms=now-PLOG.lastNow;
+  if(PLOG.reset||S!==PLOG.lastSt){if(S==='run'&&PLOG.first<0)PLOG.first=ms;}   /* 一趟的第一張（含開始那一下的準備）、暫停後回來：不算 */
+  else if(ms>0){let tags=PLOG.acc;if(cd>0)tags|=1024;if(guide.demo)tags|=2048;if(GR.on)tags|=4096;
+   if(S==='run'){
+    if(ms>2000)PLOG.nGap++;   /* 2 秒以上（系統畫面蓋住、切 App 沒觸發 visibilitychange）：記事件、不進統計 */
+    else{PLOG.n++;PLOG.sum+=ms;PLOG.sCpu+=PLOG.pCpu;PLOG.sRun+=PLOG.pRun;PLOG.sRnd+=PLOG.pRnd;
+     const b=ms>=PLOG_HB-1?PLOG_HB-1:ms|0;PLOG.hist[b]++;if(b===PLOG_HB-1){PLOG.nBig++;PLOG.sBig+=ms;}
+     if(ms>34)PLOG.n34++;if(ms>100)PLOG.n100++;plogWorst(ms,now,tags);}
+    if(ms>34){const c30=plogIs30();if(c30)PLOG.cap30++;if(ms>50||!c30)plogEv(ms,now,S,tags,sp,st,sg);}}
+   else if(ms>100)plogEv(ms,now,S,tags,sp,st,sg);}}
+ PLOG.reset=false;PLOG.lastNow=now;PLOG.lastSt=S;PLOG.pCpu=cpu;PLOG.pRun=PLOG.aRun;PLOG.pRnd=PLOG.aRnd;PLOG.rP=sp;PLOG.rT=st;PLOG.rG=sg;PLOG.acc=0;}
+// 外層包 frame：記開始時的 WebGL 計數，呼叫原本的 frame，有畫才記
+function plogWrapFrame(F){return function(now){if(!PLOG.on)return F.call(this,now);
+  const t0=performance.now();try{plogDetect();}catch(e){}PLOG.acc|=PLOG.tg;PLOG.tg=0;
+  const inf=renderer.info,sp=inf.programs?inf.programs.length:0,st=inf.memory.textures,sg=inf.memory.geometries,d0=PLOG.drawN;PLOG.aRun=0;PLOG.aRnd=0;
+  try{return F.call(this,now);}finally{if(PLOG.drawN!==d0)try{plogDrawn(now,performance.now()-t0,sp,st,sg);}catch(e){__elog(e,'plog frame');}}};}
+frame=plogWrapFrame(frame);
+{const _rf=runFrame;runFrame=function(dt,inp){if(!PLOG.on)return _rf.call(this,dt,inp);const a=performance.now();try{return _rf.call(this,dt,inp);}finally{PLOG.aRun+=performance.now()-a;}};}
+{const _r=renderer.render;renderer.render=function(sc,cm){if(!PLOG.on||PLOG.rd)return _r.call(this,sc,cm);PLOG.rd=1;const a=performance.now();
+  try{return _r.call(this,sc,cm);}finally{PLOG.rd=0;PLOG.aRnd+=performance.now()-a;if(sc===scene)PLOG.drawN++;}};}
+// 這段時間發生的事：重建場景、教練提示、WebGL context
+{const _bw=buildWorld;buildWorld=function(){PLOG.tg|=16;return _bw.apply(this,arguments);};}
+{const _c=coach;coach=function(){PLOG.tg|=32;return _c.apply(this,arguments);};}
+canvas.addEventListener('webglcontextlost',()=>{PLOG.tg|=64;PLOG.lost++;},false);
+canvas.addEventListener('webglcontextrestored',()=>{PLOG.tg|=128;PLOG.rest++;},false);
+document.addEventListener('visibilitychange',()=>{PLOG.reset=true;if(document.hidden)plogSnap();});
+addEventListener('pagehide',()=>{plogSnap();});
+/* ---------- 一趟的開始與結束 ---------- */
+function plogDate(){const d=new Date(),p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+' '+p(d.getHours())+':'+p(d.getMinutes());}
+function plogBegin(kind){if(PLOG.run)plogEnd(kind==='run'?'restart':kind);
+ PLOG.run={id:Date.now(),k:kind,lv:(L&&L.key)||'',t:plogDate()};PLOG.t0=performance.now();PLOG.reset=true;
+ for(const k of['n','sum','sCpu','sRun','sRnd','n34','n100','nGap','nBig','sBig','cap30','qlSteps','lost','rest'])PLOG[k]=0;
+ PLOG.hist.fill(0);PLOG.W.n=0;const E=PLOG.E;E.i=E.n=E.tot=E.drop=0;PLOG.first=-1;
+ PLOG.ic=impactCount;PLOG.ql=QL.lvl;PLOG.qlMax=QL.lvl;PLOG.hq=HQL.eff;PLOG.hqMin=HQL.eff;PLOG.run.ql0=QL.lvl;PLOG.run.hq0=HQL.eff;PLOG.heap0=plogHeap();PLOG.heapPk=PLOG.heap0;}
+{const _f=finish;finish=function(res){try{if(PLOG.run&&res)PLOG.run.g=String(res.grade||'');}catch(e){}return _f.apply(this,arguments);};}
+{const _s=startRun;startRun=function(){const r=_s.apply(this,arguments);try{plogBegin('run');}catch(e){__elog(e,'plog begin');}return r;};}
+{const _s=startDemo;startDemo=function(){const r=_s.apply(this,arguments);try{if(state==='run'&&guide.demo)plogBegin('demo');}catch(e){__elog(e,'plog begin');}return r;};}
+{const _s=startPractice;startPractice=function(){const r=_s.apply(this,arguments);try{if(state==='run'&&guide.practice)plogBegin('practice');}catch(e){__elog(e,'plog begin');}return r;};}
+const plogR1=v=>Math.round(v*10)/10;
+// 統計 → 一趟的摘要（只在一趟結束或存檔時跑，不在每幀）
+function plogRec(why){const r=PLOG.run;if(!r||(PLOG.n<30&&!PLOG.E.tot))return null;const H=PLOG.hist,N=PLOG.n;
+ // 1% low：最慢的 1% 幀平均間隔換成 fps；中位數、p99 從直方圖算
+ let k=Math.max(1,Math.ceil(N*.01)),need=k,sw=0,p50=0,p99=0;
+ for(let b=PLOG_HB-1;b>=0&&need>0;b--){const c=Math.min(H[b],need);if(!c)continue;sw+=c*(b===PLOG_HB-1?PLOG.sBig/Math.max(1,PLOG.nBig):b+.5);need-=c;}
+ {let a=0;for(let b=0;b<PLOG_HB;b++){a+=H[b];if(!p50&&a>=N*.5)p50=b+.5;if(a>=N*.99){p99=b+.5;break;}}}
+ const W=PLOG.W,wi=[...Array(W.n).keys()].sort((a,b)=>W.ms[b]-W.ms[a]);
+ const E=PLOG.E,ev=[];for(let j=0;j<E.n;j++){const i=(E.i-E.n+j+PLOG_EVN)%PLOG_EVN;
+  ev.push([plogR1(E.t[i]),plogR1(E.ms[i]),plogR1(E.cpu[i]),plogR1(E.run[i]),plogR1(E.rnd[i]),plogR1(E.s[i]),plogR1(E.kmh[i]),E.st[i],E.hq[i],E.ql[i],E.dp[i],E.dt[i],E.dg[i],E.heap[i]<0?-1:plogR1(E.heap[i]),E.tag[i]]);}
+ const S=settings,set={};for(const x of['hq','quality','fpsCap','lowpower','car','season','tires','drive','abs','vsc','tod','weather','diff','holdPref','fontScale','ghost','hud','voice'])if(S[x]!=null)set[x]=S[x];
+ set.view=VIEW.cockpit?'in':'out';
+ const cv=renderer.domElement,hp=plogHeap();
+ return{id:r.id,k:r.k,lv:r.lv,t:r.t,end:why||'',g:r.g||'',
+  dur:plogR1(PLOG.sum/1000),fr:N,fps:N?plogR1(N*1000/PLOG.sum):0,low1:sw?plogR1(1000/(sw/k)):0,p50,p99,n34:PLOG.n34,n100:PLOG.n100,nGap:PLOG.nGap,
+  cpu:N?plogR1(PLOG.sCpu/N):0,run:N?plogR1(PLOG.sRun/N):0,rnd:N?plogR1(PLOG.sRnd/N):0,first:PLOG.first<0?-1:plogR1(PLOG.first),
+  worst:wi.map(i=>[plogR1(W.ms[i]),plogR1(W.s[i]),plogR1(W.kmh[i]),plogR1(W.t[i]),plogR1(W.cpu[i]),W.tag[i]]),
+  q:{hq:S.hq,hqL0:r.hq0,hqL:HQL.eff,hqMin:PLOG.hqMin,hqDrop:HQL.drop,hqAuto:HQL.auto,ql0:r.ql0,ql:QL.lvl,qlMax:PLOG.qlMax,qlSteps:PLOG.qlSteps,qlFloor:QL.floor,
+   fpsTarget:QL.target>1/45?30:60,cap30:PLOG.cap30,saver:typeof PERF2!=='undefined'&&PERF2.saver?1:0,vs:G24P.vsOK?plogR1(G24P.vs):-1,pr:plogR1(renderer.getPixelRatio()*100)/100,px:[cv.width,cv.height]},
+  set,ctx:[PLOG.lost,PLOG.rest],heap:PLOG.heap0<0&&hp<0?null:[plogR1(PLOG.heap0),plogR1(PLOG.heapPk),plogR1(hp)],evN:E.tot,evDrop:E.drop,ev};}
+function plogDev(){if(PLOG.devInfo)return PLOG.devInfo;let gpu='';
+ try{const gl=renderer.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');gpu=x?String(gl.getParameter(x.UNMASKED_RENDERER_WEBGL)):String(gl.getParameter(gl.RENDERER));}catch(e){}
+ const n=navigator;return PLOG.devInfo={ua:String(n.userAgent||''),dpr:window.devicePixelRatio||1,scr:[screen.width,screen.height],vp:[innerWidth,innerHeight],gpu,cores:n.hardwareConcurrency||0,
+  app:APP_VERSION,game:GAME_VERSION,gapp:GAPP?1:0,lang:I18N.lang,touch:IS_TOUCH?1:0};}
+function plogLoad(){try{const s=localStorage.getItem(PLOG.KEY);const o=s?JSON.parse(s):null;if(o&&o.v===1&&Array.isArray(o.runs))return o;}catch(e){}return{v:1,runs:[]};}
+// 存一趟（同一個 id 就取代）：最多 10 趟、JSON 約 200 KB 以內，超過就丟最舊的
+function plogStore(rec){if(!rec)return false;const o=plogLoad();const i=o.runs.findIndex(x=>x.id===rec.id);if(i>=0)o.runs[i]=rec;else o.runs.push(rec);
+ while(o.runs.length>PLOG.MAXRUNS)o.runs.shift();
+ Object.assign(o,{cols:PLOG_COLS,tags:PLOG_TAGS,sts:PLOG_STS,dev:plogDev()});
+ let s=JSON.stringify(o);while(s.length>PLOG.MAXB&&o.runs.length>1){o.runs.shift();s=JSON.stringify(o);}
+ while(s.length>PLOG.MAXB&&o.runs[0]&&o.runs[0].ev.length){o.runs[0].ev.splice(0,Math.ceil(o.runs[0].ev.length/4)+1);s=JSON.stringify(o);}
+ try{localStorage.setItem(PLOG.KEY,s);PLOG.saveN++;return true;}catch(e){PLOG.saveErr++;return false;}}
+function plogEnd(why){if(!PLOG.run)return null;let rec=null;try{rec=plogRec(why);}catch(e){__elog(e,'plog rec');}PLOG.run=null;
+ if(rec)setTimeout(()=>{try{plogStore(rec);}catch(e){__elog(e,'plog store');}},400);return rec;}
+// 進行中的這趟先存一份（切背景、打開面板、複製前）
+function plogSnap(){try{if(PLOG.run)return plogStore(plogRec('open'));}catch(e){__elog(e,'plog snap');}return false;}
+function plogExport(){plogSnap();const o=plogLoad();Object.assign(o,{cols:PLOG_COLS,tags:PLOG_TAGS,sts:PLOG_STS,dev:plogDev()});
+ return JSON.stringify(Object.assign({plog:'japan-drive-dojo',exported:plogDate()},o));}
+/* ---------- 介面：解鎖（關於頁版本點 7 下）、設定裡的入口、面板 ---------- */
+gameCss('#gmAbout .lede{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}'+
+ '#gmPlog .plog-note{margin:0 0 10px}.plog-cap{margin:12px 0 6px;font-size:13.5px;color:var(--muted)}'+
+ '.plog-tb{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}.plog-tb th{font-size:12px;font-weight:700;color:var(--muted)}'+
+ '.plog-tb th,.plog-tb td{padding:7px 4px;text-align:right;border-bottom:1px solid var(--line);vertical-align:top;white-space:nowrap}.plog-tb th:first-child,.plog-tb td:first-child{text-align:left;white-space:normal}'+
+ '.plog-tb td small{display:block;color:var(--muted);font-size:12px;font-weight:400}.plog-tb .plog-bad{color:#ffb347;font-weight:800}'+
+ '#plogTxt{display:block;width:100%;box-sizing:border-box;height:140px;margin-top:8px;padding:8px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.3);color:var(--fg);font:12px/1.4 ui-monospace,Menlo,monospace}#plogTxt[hidden]{display:none}'+
+ '#plogMsg:empty{display:none}#plogMsg{color:#8fe3b0}#plogSetRow{margin-top:10px}');
+function plogShow(){return PLOG.unlock||PLOG.dev;}
+function plogUnlock(on){PLOG.unlock=!!on;try{if(on)localStorage.setItem(PLOG.UKEY,'1');else localStorage.removeItem(PLOG.UKEY);}catch(e){}plogEntrySync();}
+const PLOG_TAP={n:0,t:-1e9};
+function plogTap(){const T=PLOG_TAP,now=performance.now();if(now-T.t>1500)T.n=0;T.t=now;if(++T.n<7)return;T.n=0;
+ if(PLOG.unlock){plogPanelOpen();return;}plogUnlock(true);try{u26Toast('已開啟效能紀錄（設定 → 其他）');}catch(e){}}
+{const _a=gameAboutEl;gameAboutEl=function(){const el=_a.apply(this,arguments);try{const l=el&&el.querySelector('.lede');if(l&&!l.dataset.plog){l.dataset.plog='1';l.addEventListener('click',plogTap);}}catch(e){}return el;};}
+// 入口：設定分頁「其他」（清除練習紀錄上面）、詳細設定「資料」最下面；沒解鎖就拿掉
+function plogEntrySync(){const show=plogShow();
+ const sp=$('gmPane_settings'),rs=sp&&sp.querySelector('.u26-reset');let a=$('plogTabBtn');
+ if(show&&rs&&!a){a=u26Link(rs.parentNode,'效能紀錄（給開發者）','',()=>plogPanelOpen(),'plog-link');a.id='plogTabBtn';rs.parentNode.insertBefore(a,rs);}
+ else if(!show&&a)a.remove();
+ const sd=$('gmSec_data');let b=$('plogSetRow');
+ if(show&&sd&&!b){b=gameEl('div','actions',null,sd);b.id='plogSetRow';const x=gameEl('button','btn','效能紀錄（給開發者）',b);x.type='button';x.id='plogSetBtn';x.addEventListener('click',()=>plogPanelOpen());}
+ else if(!show&&b)b.remove();}
+{const _s=u26SetSync;u26SetSync=function(){const r=_s.apply(this,arguments);try{plogEntrySync();}catch(e){}return r;};}
+{const _s=gameSettingsOpen;gameSettingsOpen=function(){try{gameSettingsEl();plogEntrySync();}catch(e){}return _s.apply(this,arguments);};}
+function plogPanelEl(){let el=$('gmPlog');if(el)return el;
+ el=gameDocEl('gmPlog','效能紀錄（給開發者）','Developer','<p class="fine plog-note">每次開車都會在這支手機記下掉幀的位置和當時的畫質設定。紀錄只存在這支手機裡，不會上傳。</p>'+
+  '<p class="fine plog-note">開完一趟後按「複製紀錄」，貼到訊息裡傳給開發者。</p><div id="plogList"></div>'+
+  '<div class="actions"><button class="btn primary" id="plogCopy" type="button">複製紀錄</button><button class="btn" id="plogClear" type="button">清除</button></div>'+
+  '<p class="fine" id="plogMsg" role="status"></p><textarea id="plogTxt" readonly hidden aria-label="效能紀錄"></textarea>');
+ $('plogCopy').addEventListener('click',()=>plogCopy());
+ let armT=-1e9;$('plogClear').addEventListener('click',e=>{const b=e.currentTarget;if(performance.now()-armT>5000){armT=performance.now();b.textContent='再按一次確認清除';b.classList.add('gm-danger');
+   setTimeout(()=>{if(performance.now()-armT>=4900){b.textContent='清除';b.classList.remove('gm-danger');}},5000);return;}
+  armT=-1e9;try{localStorage.removeItem(PLOG.KEY);}catch(_){}b.textContent='清除';b.classList.remove('gm-danger');$('plogTxt').hidden=true;$('plogMsg').textContent='已清除';plogPanelFill();});
+ return el;}
+function plogPanelFill(){const box=$('plogList');if(!box)return;const runs=plogLoad().runs.slice().reverse();
+ if(!runs.length){box.innerHTML='<p class="plog-cap">還沒有紀錄：開一趟再回來看。</p>';return;}
+ const nm=k=>{const l=LEVELS.find(x=>x.key===k);return l?l.name:k;},esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c]);
+ let h='<p class="plog-cap">最近 '+runs.length+' 趟（新的在上面）</p><table class="plog-tb"><thead><tr><th>關卡與時間</th><th>平均 fps</th><th>1% 低</th><th>&gt;34 ms</th><th>&gt;100 ms</th></tr></thead><tbody>';
+ for(const r of runs)h+='<tr><td><b>'+esc(nm(r.lv))+'</b><small>'+esc(String(r.t).slice(5))+'</small></td><td>'+r.fps+'</td><td>'+r.low1+'</td><td class="'+(r.n34?'plog-bad':'')+'">'+r.n34+'</td><td class="'+(r.n100?'plog-bad':'')+'">'+r.n100+'</td></tr>';
+ box.innerHTML=h+'</tbody></table>';}
+function plogPanelOpen(){plogSnap();const el=plogPanelEl();$('plogMsg').textContent='';$('plogTxt').hidden=true;plogPanelFill();gameDocOpen('gmPlog');el.scrollTop=0;}
+// 複製：Capacitor Clipboard（有裝才用；目前 App 沒裝）→ navigator.clipboard → 顯示文字框讓玩家自己長按全選複製
+function plogCopy(){const txt=plogExport(),msg=$('plogMsg'),ta=$('plogTxt');PLOG.lastCopy=txt;
+ const done=ok=>{msg.textContent=ok?'已複製，可以貼到訊息裡了。':'沒辦法自動複製：請長按下面的文字，全選後拷貝。';ta.value=txt;ta.hidden=ok;if(!ok){try{ta.focus();ta.select();}catch(e){}}};
+ const manual=()=>{try{ta.hidden=false;ta.value=txt;ta.focus();ta.select();if(document.execCommand&&document.execCommand('copy')){done(true);return;}}catch(e){}done(false);};
+ try{const cap=gCap();if(cap&&cap.isPluginAvailable&&cap.isPluginAvailable('Clipboard')){const CB=gPlug('Clipboard');return Promise.resolve(CB.write({string:txt})).then(()=>done(true),()=>manual());}}catch(e){}
+ try{if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(txt).then(()=>done(true),()=>manual());}catch(e){}
+ manual();return Promise.resolve();}
+Object.assign(I18N_EN,{'效能紀錄（給開發者）':'Performance log (for developer)','效能紀錄':'Performance log','已開啟效能紀錄（設定 → 其他）':'Performance log enabled (Settings → Other)',
+ '每次開車都會在這支手機記下掉幀的位置和當時的畫質設定。紀錄只存在這支手機裡，不會上傳。':'Each drive records where frames dropped and the graphics settings at the time. The log stays on this phone and is never uploaded.',
+ '開完一趟後按「複製紀錄」，貼到訊息裡傳給開發者。':'After a drive, tap “Copy log” and paste it into a message to the developer.',
+ '複製紀錄':'Copy log','清除':'Clear','再按一次確認清除':'Tap again to clear','已複製，可以貼到訊息裡了。':'Copied. You can paste it into a message now.',
+ '沒辦法自動複製：請長按下面的文字，全選後拷貝。':'Couldn’t copy automatically. Press and hold the text below, Select All, then Copy.',
+ '還沒有紀錄：開一趟再回來看。':'No log yet. Drive once, then come back.','最近 {0} 趟（新的在上面）':'Recent runs: {0} (newest first)',
+ '關卡與時間':'Level / time','平均 fps':'Avg fps','1% 低':'1% low'});
+try{Object.assign(window.__dojo||{},{PLOG,plogPanelOpen,plogExport,plogUnlock,plogEntrySync,plogLoad,plogStore,plogSnap,plogWrapFrame,plogDrawn,plogDetect});}catch(e){}
+/* ===== [1.4.1-PLOG] end ===== */
 
 
 })();
