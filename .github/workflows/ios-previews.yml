@@ -1,0 +1,80 @@
+# 日本自駕道場：把 App 預覽影片（繁中、英文各一支，886×1920）傳到 App Store Connect 上可編輯的版本
+# 影片放在 appstore-previews 分支的 previews/（檔案大，不放 main）；同語言 6.9 吋的舊影片會先刪掉再傳
+# 只換影片，不會送審；送審要在 App Store Connect 自己按
+name: App Store 預覽影片
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  BUNDLE_ID: tw.starlight.japandrive        # ← 跟 ios.yml 一樣
+  APP_VERSION: 1.4.0
+  POSTER: '00:00:01:00'                     # 封面停在第 1 秒（沖繩車內「日本是靠左開」）
+jobs:
+  previews:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: appstore-previews
+      - name: 檢查影片
+        run: |
+          ls -la previews
+          for f in previews/preview_zh-Hant.mp4 previews/preview_en-US.mp4; do
+            test -s "$f" || { echo "::error title=缺影片::$f"; exit 1; }
+          done
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.3'
+      - name: 安裝 fastlane
+        run: gem install fastlane --no-document
+      - name: 上傳預覽影片
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 - <<'PY'
+          import json,os
+          json.dump({"key_id":os.environ["ASC_KEY_ID"],"issuer_id":os.environ["ASC_ISSUER_ID"],"key":os.environ["ASC_KEY_P8"],"in_house":False},open(os.environ["RUNNER_TEMP"]+"/asc.json","w"))
+          PY
+          trap 'rm -f "$RUNNER_TEMP/asc.json"' EXIT
+          cat > "$RUNNER_TEMP/up.rb" <<'RB'
+          require 'spaceship'
+          def fail!(t, m) puts "::error title=#{t}::#{m}"; exit 1 end
+          Spaceship::ConnectAPI.token = Spaceship::ConnectAPI::Token.from(filepath: ENV['RUNNER_TEMP'] + '/asc.json')
+          app = Spaceship::ConnectAPI::App.find(ENV['BUNDLE_ID']) or fail!('找不到 App', ENV['BUNDLE_ID'])
+          v = app.get_edit_app_store_version(platform: Spaceship::ConnectAPI::Platform::IOS) or fail!('找不到可編輯的版本', '請先在 App Store Connect 建好版本')
+          fail!('版本不對', "可編輯的是 #{v.version_string}，不是 #{ENV['APP_VERSION']}") unless v.version_string == ENV['APP_VERSION']
+          type = Spaceship::ConnectAPI::AppPreviewSet::PreviewType::IPHONE_67   # 6.9 吋，886×1920
+          locs = v.get_app_store_version_localizations
+          out = []
+          { 'zh-Hant' => 'previews/preview_zh-Hant.mp4', 'en-US' => 'previews/preview_en-US.mp4' }.each do |locale, path|
+            loc = locs.find { |l| l.locale == locale } or fail!('缺語言', locale)
+            set = loc.get_app_preview_sets.find { |s| s.preview_type == type } || loc.create_app_preview_set(attributes: { previewType: type })
+            (set.app_previews || []).each { |p| puts "刪除舊影片 #{locale} #{p.file_name}"; p.delete! }
+            puts "上傳 #{locale} #{File.basename(path)}（#{(File.size(path) / 1048576.0).round(1)} MB）"
+            p = Spaceship::ConnectAPI::AppPreview.create(app_preview_set_id: set.id, path: path, wait_for_processing: false)
+            # 等 Apple 處理完（最多 20 分鐘），再把封面設在第 1 秒
+            state = nil
+            40.times do
+              p = Spaceship::ConnectAPI::AppPreview.get(app_preview_id: p.id)
+              state = (p.asset_delivery_state || {})['state']
+              break if p.video_url || state == 'FAILED'
+              sleep 30
+            end
+            if state == 'FAILED'
+              errs = ((p.asset_delivery_state || {})['errors'] || []).map { |e| e['description'] || e['code'] }.join('；')
+              fail!("#{locale} 影片處理失敗", errs)
+            end
+            if p.video_url
+              p.update(attributes: { previewFrameTimeCode: ENV['POSTER'] })
+              out << "#{locale}：處理完成，封面 #{ENV['POSTER']}"
+            else
+              out << "#{locale}：已上傳，Apple 還在處理（封面請之後在 App Store Connect 選）"
+            end
+          end
+          puts "::notice title=App Store Connect 預覽影片::" + out.join('%0A')
+          RB
+          ruby "$RUNNER_TEMP/up.rb"
