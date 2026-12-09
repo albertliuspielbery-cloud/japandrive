@@ -24927,7 +24927,10 @@ function p14Frame(){const B=p14Blob(),ims=p14HumIMs(),cx=car?car.position.x:came
  const night=typeof TOD!=='undefined'&&TOD.key==='night';B.material.opacity=night?.45:.72;
  // 太陽陰影開著（條件同改前）：近景（55 m 內）全部投影，最近的 N 人（標準 8／高畫質 10／極高 12）用走路姿勢＋造型，其他人站姿；夜裡、QL≥2、省電：人都不進陰影 pass
  const cast=!!(typeof VIS2!=="undefined"&&VIS2.shAct)&&sun.castShadow,CN=p14CastN();let R=0;
- if(cast&&nd){const a=Array.prototype.slice.call(D,0,nd).sort((p,q)=>p-q);R=Math.min(55,(a[Math.min(nd,CN)-1]||0)+.05);}
+ // [1.4-FIXB] 只要第 K 近的距離：插入排序挑前 K 名放進預先配好的陣列（原本每幀 slice＋sort＋閉包），結果相同
+ if(cast&&nd){const K=Math.min(nd,CN),T=P14.top||(P14.top=new Float32Array(16));let m=0;
+  for(let i=0;i<nd;i++){const v=D[i];if(m<K){let j=m++;while(j>0&&T[j-1]>v){T[j]=T[j-1];j--;}T[j]=v;}else if(v<T[K-1]){let j=K-1;while(j>0&&T[j-1]>v){T[j]=T[j-1];j--;}T[j]=v;}}
+  R=Math.min(55,(T[K-1]||0)+.05);}
  P14.uR.value=R;P14.uRb.value=cast?55:0;P14.uK.value=.38;P14.cast=cast?Math.min(nd,CN):0;const dm=cast?p14DepthMat():null;
  for(const im of ims){const on=cast&&im.visible&&im.count>0&&P14.near.has(im);im.castShadow=on;   // 近景全部進陰影 pass（跟改前一樣；最近 N 人在 55 m 內）
  if(on&&im.customDepthMaterial!==(dm||undefined))im.customDepthMaterial=dm||undefined;}}
@@ -24953,6 +24956,9 @@ if(window.__dojo)window.__dojo.p14={P14,frame:()=>p14Frame(),stats:()=>({blobs:P
 const LB={err:0,on:true,sh:null,w:null,hq:-1,sunKey:'',src:[],inst:[],lastS:-1e9,lastF:0,frame:0,stats:{},town:null,tree:null,uSh:{value:0},uE:{value:2},grid:null,bar:null};
 function lbLog(e,w){if(LB.err++<5){console.warn('[1.4-LOOKB]',w,e);try{__elog(e,'lookb '+w);}catch(_){}}}
 function lbNR(fn,seed){const mr=Math.random;Math.random=rng(seed||14014);try{return fn();}finally{Math.random=mr;}}
+// [1.4-FIXB] 從場景拿掉的網格：釋放幾何與材質（共用的 shared、MAT 裡的、keep 不動；keep＝true 只釋放幾何；貼圖是快取的，不動）
+function lbFree(o,keep){try{const g=o.geometry;if(g&&!(g.userData&&g.userData.shared))g.dispose();
+ if(keep===true)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(!m||m===keep||(m.userData&&m.userData.shared))continue;let inMat=false;for(const k in MAT)if(MAT[k]===m){inMat=true;break;}if(!inMat)m.dispose();}}catch(e){lbLog(e,'free');}}
 const lbLin=h=>new THREE.Color(h).convertSRGBToLinear();
 /* ---------- 共用：位置 → 道路座標（用格子找最近的路點當起點，避免 locate 從頭爬） ---------- */
 function lbGrid(){if(LB.grid&&LB.grid.p===pts)return LB.grid;const G=new Map();for(let i=0;i<pts.length;i+=2){const p=pts[i],k=Math.floor(p.x/16)+','+Math.floor(p.z/16);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(i);}return LB.grid={p:pts,G};}
@@ -24967,7 +24973,10 @@ function lbGy(s,d){try{if(Math.abs(d)<3.9)return posAt(s,d).y;return visTerrYsaf
    市區、小鎮的人行道、空地是另外疊上去的網格，地形函數在那裡不準（差 1～2 m），所以影子要貼「看得到的」那一層。
    網格第一次被問到才整理（只留路兩側的朝上三角形、分 32 m 塊，塊第一次被問到才建 2 m 細格）；問的時候取 (x,z) 底下、高度 ≤ lim 的最高一面。 */
 const LBR={w:null,hq:-1,list:[],G:null,big:[],tris:0,ms:0,gms:0,gn:0,cor:null};
-function lbRecvInit(){if(LBR.w===world&&LBR.hq===hqLevel())return;const t0=performance.now();LBR.w=world;LBR.hq=hqLevel();LBR.list=[];LBR.G=new Map();LBR.big=[];LBR.tris=0;LBR.gms=0;LBR.gn=0;if(!world)return;
+// [1.4-FIXB] 畫質只分「標準／高畫質以上」兩類：高畫質和極高的靜態場景一樣（差在後製、反射、真投影），「自動」開車中極高→高不必重建；
+//   開車中（run）就算類別變了也先用舊的，等暫停、結算、下一關再重建（不在開車中同步重建、不頓）
+function lbHqK(){return hqLevel()>=1?1:0;}
+function lbRecvInit(){const hk=lbHqK();if(LBR.w===world&&(LBR.hq===hk||(state==='run'&&LBR.G)))return;const t0=performance.now();LBR.w=world;LBR.hq=hk;LBR.list=[];LBR.G=new Map();LBR.big=[];LBR.tris=0;LBR.gms=0;LBR.gn=0;if(!world)return;
  const skipR=new Set([car,obstacleObj,typeof DEER!=='undefined'?DEER:null].filter(Boolean));if(typeof VIS3!=='undefined')for(const id in VIS3.objs)if(VIS3.objs[id])skipR.add(VIS3.objs[id]);
  if(typeof GN!=='undefined')for(const o of[GN.train,GN.bike,...(GN.all||[])])if(o)skipR.add(o);
  world.updateMatrixWorld(true);const bb=new THREE.Box3();
@@ -25024,7 +25033,9 @@ function lbShTex(){if(LB_SHTEX)return LB_SHTEX;const C=128,SW=C*4,SH=C*2,c=docum
  lbCellF().forEach((f,k)=>cell(k,f));
  g.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;t.magFilter=THREE.LinearFilter;return LB_SHTEX=t;}
 // 深度偏移的斜率倍數用小的（-0.5，原本 v22 是 -2）：遠處斜看時斜率偏移會把影子拉到前面、蓋到遠方車子、行人的下半身；影子本來就離地 4 cm
-function lbShMat(){const m=new THREE.MeshBasicMaterial({color:0x000000,alphaMap:lbShTex(),transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-.5,polygonOffsetUnits:-2});
+// [1.4-FIXB] 材質只建一次（標 shared：換關不釋放、也不再每關新建一個）
+let LB_SHMAT=null;
+function lbShMat(){if(LB_SHMAT)return LB_SHMAT;const m=LB_SHMAT=new THREE.MeshBasicMaterial({color:0x000000,alphaMap:lbShTex(),transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-.5,polygonOffsetUnits:-2});
  m.userData.shared=true;m.customProgramCacheKey=()=>'lbsh';
  m.onBeforeCompile=sh=>{sh.uniforms.uSh=LB.uSh;sh.uniforms.uE=LB.uE;
   sh.vertexShader='attribute float aK;attribute float aA;attribute vec4 aV;uniform float uSh;uniform float uE;varying float vA;\n'+sh.vertexShader.replace('#include <uv_vertex>',
@@ -25139,7 +25150,8 @@ function lbShInst(src,sun,gc){const out=[],U=Math.hypot(sun.ux,sun.uz),ex=sun.ux
 // 分格（每 20 m 一格）、用到才算：開場只算鏡頭附近幾格，往前每幀最多補一格；太陽換方向時一格一格重算（不會一次卡住）
 const LB_BK=20;
 function lbBi(s){return Math.max(0,Math.floor((s+60)/LB_BK));}
-function lbShBuild(){LB.sh&&LB.sh.parent&&LB.sh.parent.remove(LB.sh);LB.sh=null;LB.bk=[];LB.src=[];LB.w=world;LB.hq=hqLevel();LB.lastS=-1e9;
+function lbShBuild(){if(LB.sh){const o=LB.sh;o.parent&&o.parent.remove(o);try{o.geometry.dispose();o.dispose();}catch(e){}}   // [1.4-FIXB] 舊網格釋放（材質共用、不釋放）
+ LB.sh=null;LB.bk=[];LB.src=[];LB.w=world;LB.hq=lbHqK();LB.lastS=-1e9;
  if(!world||!L||L.pad||L.quiz||!pts||pts.length<4)return;const t0=performance.now();
  // 原本的接觸陰影（v22）：讀出來併進同一個網格，原本的藏起來
  const blobs=[],M=new THREE.Matrix4(),P=new THREE.Vector3();
@@ -25186,7 +25198,7 @@ function lbShWindow(force){const m=LB.sh;if(!m||!LB.bk||!LB.bk.length)return;con
 function lbShPrefetch(){if(!LB.bk||!LB.bk.length)return;const S=sim&&isFinite(sim.s)?sim.s:0,N=LB.bk.length-1,b0=Math.min(N,lbBi(S-45)),bw=Math.min(N,lbBi(S+230)),b1=Math.min(N,lbBi(S+330));
  let pick=-1;for(let b=b0;b<=bw&&pick<0;b++)if(!LB.bk[b].list)pick=b;for(let b=b0;b<=bw&&pick<0;b++)if(LB.bk[b].key!==LB.sunKey)pick=b;for(let b=bw+1;b<=b1&&pick<0;b++)if(!LB.bk[b].list||LB.bk[b].key!==LB.sunKey)pick=b;
  if(pick<0)return;if(lbShStep(pick,2.5)&&pick<=bw)lbShWindow(true);}
-function lbShFrame(){if(LB.w!==world||LB.hq!==hqLevel()){lbShBuild();}const m=LB.sh;if(!m)return;
+function lbShFrame(){if(LB.w!==world||(LB.hq!==lbHqK()&&!(state==='run'&&LB.sh))){lbShBuild();}const m=LB.sh;if(!m)return;   // [1.4-FIXB] 只在換關、跨過標準／高畫質時重建；開車中延到非 run
  const E=typeof V22!=='undefined'?V22.E:2;LB.uE.value=E;m.visible=E>=1&&LB.on;if(V22.dec&&V22.dec.visible)V22.dec.visible=false;if(V22.decT&&V22.decT.visible)V22.decT.visible=false;
  if((LB.frame%30)===0){LB.uSh.value=lbShStrength();const sun=lbSun();if(sun.key!==LB.sunKey){LB.sunKey=sun.key;LB.sun=sun;}}
  lbShWindow(false);lbShPrefetch();}
@@ -25254,7 +25266,7 @@ function lbTownBuild(lv){if(typeof f24Sum==='function'&&f24Sum(lv))return;   // 
  LB.town={fac,roof,signs,houses,hqG:null,hqOn:null};lbTownQ();}
 // 高畫質：房子套件（雪國版）。每 200 m 一塊網格；原本的方塊留著當碰撞（材質不畫）
 function lbTownHQBuild(){const T=LB.town;if(!T||T.hqG)return;const t0=performance.now();v21sMats();
- const mat=V21S.mat.clone();mat.userData.shared=true;const chunks=new Map(),R=rng(9191),EYE=v21sCol('#f6f8fb');
+ const mat=LB.townMat||(LB.townMat=V21S.mat.clone());mat.userData.shared=true;const chunks=new Map(),R=rng(9191),EYE=v21sCol('#f6f8fb');   // [1.4-FIXB] 夜間調暗用的材質只建一次（原本每關 clone 又標 shared、永不釋放）
  const chunk=s=>{const k=Math.floor(s/200);let c=chunks.get(k);if(!c)chunks.set(k,c={L:[],W:[]});return c;};
  for(const q of T.houses){const l=lbLoc(q.x,q.z);if(!l)continue;const p=posAt(l.s,0),side=l.d>=0?1:-1,lx=Math.cos(p.h),lz=-Math.sin(p.h);
   // 房子的「朝路」方向：原本的方塊沒有方向（四面一樣），照它的位置朝路
@@ -25327,15 +25339,24 @@ function lbTreeSetup(){const T=LB.tree;if(T&&T.w===world)return T;if(T&&T.im&&T.
  return LB.tree={w:world,im,src,list,lent:[],last:0,n:0};}
 function lbTreeFrame(){if(!world||!L)return;const hq=hqLevel()>=1&&V22.E>=1;let T=LB.tree;if(!hq&&!(T&&T.lent.length))return;if(!T||T.w!==world){if(!hq)return;T=lbTreeSetup();}
  if(!T.list.length)return;LB.frame%8||lbTreeUpdate(T,hq);}
-function lbTreeUpdate(T,hq){const cx=camera.position.x,cz=camera.position.z,R2=45*45;const Z=new THREE.Matrix4().makeScale(0,0,0).elements,touched=new Set();
- // 先還回去
- for(const o of T.lent){o.im.instanceMatrix.array.set(o.m,o.i*16);touched.add(o.im);}T.lent.length=0;
- const im=T.im,mat=im.instanceMatrix.array,vtp=im.geometry.attributes.vtp.array,col=im.instanceColor.array;let n=0;
- if(hq)for(const o of T.list){if(n>=160)break;const dx=o.x-cx,dz=o.z-cz;if(dx*dx+dz*dz>R2)continue;if(o.i>=o.im.count)continue;   // 這個畫質（QL）本來就沒畫的不借
+// [1.4-FIXB] 每 8 幀：先挑這次要借的（同改前的順序、條件），跟上次借的一樣就什麼都不動；不一樣才只還／借有變的那幾棵，
+//   只上傳真的有變的原本區塊；不再每次新建 Matrix4、Set（陣列重複使用）。畫出來的結果跟改前一樣
+const LB_TZ=new Float32Array(16);LB_TZ[15]=1;   // makeScale(0,0,0)
+function lbTreeUpdate(T,hq){const cx=camera.position.x,cz=camera.position.z,R2=45*45,nl=T.nl||(T.nl=[]),tc=T.tc||(T.tc=[]),Ls=T.list,old=T.lent;nl.length=0;
+ if(hq)for(let j=0;j<Ls.length&&nl.length<160;j++){const o=Ls[j],dx=o.x-cx,dz=o.z-cz;if(dx*dx+dz*dz>R2)continue;if(o.i>=o.im.count)continue;nl.push(o);}   // 這個畫質（QL）本來就沒畫的不借
+ let same=old.length===nl.length;for(let j=0;same&&j<nl.length;j++)if(old[j]!==nl[j])same=false;
+ const im=T.im;if(same){if(!nl.length)im.visible=false;return;}
+ const st=T.st=(T.st|0)+1;tc.length=0;
+ for(let j=0;j<nl.length;j++)nl[j].lbN=st;
+ // 還回去：上次借、這次不借的
+ for(let j=0;j<old.length;j++){const o=old[j];if(o.lbN===st)continue;o.im.instanceMatrix.array.set(o.m,o.i*16);o.lbL=0;if(o.im.userData.lbTc!==st){o.im.userData.lbTc=st;tc.push(o.im);}}
+ const mat=im.instanceMatrix.array,vtp=im.geometry.attributes.vtp.array,col=im.instanceColor.array;let n=0;
+ for(let j=0;j<nl.length;j++){const o=nl[j];
   mat.set(o.m,n*16);const sv=(o.im.userData.visHi||o.im.geometry).attributes.vtp;vtp[n*4]=sv.getX(o.i);vtp[n*4+1]=sv.getY(o.i);vtp[n*4+2]=sv.getZ(o.i);vtp[n*4+3]=sv.getW(o.i);
   if(o.im.instanceColor){col[n*3]=o.im.instanceColor.getX(o.i);col[n*3+1]=o.im.instanceColor.getY(o.i);col[n*3+2]=o.im.instanceColor.getZ(o.i);}else{col[n*3]=col[n*3+1]=col[n*3+2]=1;}
-  o.im.instanceMatrix.array.set(Z,o.i*16);touched.add(o.im);T.lent.push(o);n++;}
- for(const s of touched)s.instanceMatrix.needsUpdate=true;im.count=n;im.instanceMatrix.needsUpdate=true;im.geometry.attributes.vtp.needsUpdate=true;im.instanceColor.needsUpdate=true;im.visible=n>0;T.n=n;}
+  if(!o.lbL){o.im.instanceMatrix.array.set(LB_TZ,o.i*16);o.lbL=1;if(o.im.userData.lbTc!==st){o.im.userData.lbTc=st;tc.push(o.im);}}n++;}   // 新借的：原本那棵縮成 0
+ for(let j=0;j<tc.length;j++)tc[j].instanceMatrix.needsUpdate=true;im.count=n;im.instanceMatrix.needsUpdate=true;im.geometry.attributes.vtp.needsUpdate=true;im.instanceColor.needsUpdate=true;im.visible=n>0;T.n=n;
+ T.lent=nl;T.nl=old;}
 
 /* =====================================================================
    ④ 高速公路關的 ETC
@@ -25345,7 +25366,7 @@ function lbEtcBuild(lv,grp){if(!grp)return;for(const sp of GRU.spots){if(sp.k!==
  const near=(o,s,d,r)=>{const p=posAt(s,d);return Math.hypot(o.position.x-p.x,o.position.z-p.z)<r;};const gp=o=>o.geometry&&o.geometry.parameters||{};
  const old=[];for(const o of grp.children){if(!o.isMesh)continue;const q=gp(o);
   if(o.geometry.type==='BoxGeometry'&&((q.width===12&&q.height===.7)||(q.width===1.2&&q.height===.25)||(q.width===1&&q.height===2.4)||(q.width===.3&&q.height===5.2))&&near(o,X,0,9))old.push(o);}
- if(old.length<5)continue;for(const o of old){grp.remove(o);}
+ if(old.length<5)continue;for(const o of old){grp.remove(o);lbFree(o);}   // [1.4-FIXB] 拿掉的舊方塊釋放（原本只 remove，換關時 disposeWorld 走不到 → 洩漏）
  const B=posAt(X,0),F=(s,d,y)=>{const p=posAt(X+s,d);return[p.x,p.y+y,p.z];};
  const mkF=(s,d)=>{const p=posAt(X+s,d);return new THREE.Matrix4().makeRotationY(p.h).setPosition(p.x,p.y,p.z);};   // 局部：x＝橫向（+＝左）、z＝沿路
  const box=(b,Fm,x0,y0,z0,x1,y1,z1,col)=>{const g=new THREE.BoxGeometry(Math.abs(x1-x0),y1-y0,Math.abs(z1-z0));g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);g.applyMatrix4(Fm);b.geo(g,col);};
@@ -25431,7 +25452,7 @@ function lbPaBuild(lv,grp){if(!lv.g19lot||lv.key!=='hwy'||!grp)return;const[s0,s
  (LB.extra=LB.extra||[]).push({t:'box',x:p.x,z:p.z,y:F.elements[13],H:4.6,h0:0,hx:4.5,hz:10,r:10,yaw:p.h});
  // 停車格的白線（原本每條一個網格）→ 一個網格
  const S=lv.slot;if(!S)return;const lines=grp.children.filter(o=>o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&(()=>{const l=lbLoc(o.position.x,o.position.z);return l&&Math.abs(l.s-S.s)<20&&Math.abs(l.d-S.d)<2.2&&o.material&&o.material.isMeshBasicMaterial&&!o.material.map;})());
- if(lines.length>2){const parts=[];for(const o of lines){o.updateMatrix();const g=o.geometry.clone();g.applyMatrix4(o.matrix);parts.push(g);grp.remove(o);}const mg=mergeGeo(parts);const mm=new THREE.Mesh(mg,lines[0].material);mm.renderOrder=lines[0].renderOrder;grp.add(mm);LB.paLines=lines.length;}}
+ if(lines.length>2){const parts=[];for(const o of lines){o.updateMatrix();const g=o.geometry.clone();g.applyMatrix4(o.matrix);parts.push(g);grp.remove(o);lbFree(o,true);}const mg=mergeGeo(parts);const mm=new THREE.Mesh(mg,lines[0].material);mm.renderOrder=lines[0].renderOrder;grp.add(mm);LB.paLines=lines.length;}}   // [1.4-FIXB] 拿掉的白線：幾何釋放（材質合併後照用、其他標線也在用，不動）
 
 /* ---------- 掛勾 ---------- */
 {const _t=gameTownBuild;gameTownBuild=function(lv){const r=_t.apply(this,arguments);try{lbNR(()=>lbTownBuild(lv),7310);}catch(e){lbLog(e,'town');}return r;};}
@@ -25439,7 +25460,7 @@ function lbPaBuild(lv,grp){if(!lv.g19lot||lv.key!=='hwy'||!grp)return;const[s0,s
   if(grp){lbNR(()=>{lbEtcBuild(lv,grp);lbPaBuild(lv,grp);},7320);for(const o of grp.children)if(o.isMesh&&o.material&&o.material.isMeshBasicMaterial&&o.material.vertexColors&&o.material.side===THREE.DoubleSide&&G19.tun)lbTunApply(o,G19.tun[0],G19.tun[1],false);}}catch(e){lbLog(e,'g19');}return r;};}
 {const _t=v19TunnelBuild;v19TunnelBuild=function(lv){const n0=world?world.children.length:0;const r=_t.apply(this,arguments);try{const T=lv.tunnel;for(const o of world.children.slice(n0))if(o.isMesh&&o.material&&o.material.isMeshBasicMaterial&&o.material.vertexColors&&o.geometry.index){lbTunApply(o,T.s0,T.s1,true);break;}}catch(e){lbLog(e,'v19 tunnel');}return r;};}
 // N5 碰撞掃描時：借出去的樹先還回原本的區塊、近景群組藏起來（碰撞盒跟原本完全一樣）
-function lbTreeRestore(){const T=LB.tree;if(!T)return;const touched=new Set();for(const o of T.lent){o.im.instanceMatrix.array.set(o.m,o.i*16);touched.add(o.im);}T.lent.length=0;for(const s of touched)s.instanceMatrix.needsUpdate=true;if(T.im){T.im.count=0;T.im.visible=false;}}
+function lbTreeRestore(){const T=LB.tree;if(!T)return;const touched=new Set();for(const o of T.lent){o.im.instanceMatrix.array.set(o.m,o.i*16);o.lbL=0;touched.add(o.im);}T.lent.length=0;for(const s of touched)s.instanceMatrix.needsUpdate=true;if(T.im){T.im.count=0;T.im.visible=false;}}   // [1.4-FIXB] lbL＝借出去的記號
 {const _n=n5StatBuild;n5StatBuild=function(){try{lbTreeRestore();}catch(e){}const im=LB.tree&&LB.tree.im,v=im&&im.visible;if(im)im.visible=false;try{return _n.apply(this,arguments);}finally{if(im)im.visible=!!v;}};}
 // 換關：清掉上一關的額外影子來源（ETC、PA 在 g19Build 時重新登記）
 {const _bw=buildWorld;buildWorld=function(lv){for(const m of LB.tunMats||[])try{m.dispose();}catch(e){}LB.tunMats=[];LB.extra=[];LB.town=null;LB.etc=null;LB.paLines=0;LB.tun=0;return _bw.apply(this,arguments);};}
@@ -25474,6 +25495,8 @@ const MV={err:0,tr:null,bk:null,rk:null,ext:[],t:0,dt:0,last:0,R:null};
 function mvLog(e,w){if(MV.err++<4){console.warn('[1.4-MOVE]',w,e);try{__elog(e,'move14 '+w);}catch(_){}}}
 function mvQ(){try{return hqLevel();}catch(e){return 0;}}
 function mvNR(fn,seed){const mr=Math.random;Math.random=rng(seed||14141);try{return fn();}finally{Math.random=mr;}}
+// [1.4-FIXB] 遊玩中用的亂數：自己的固定種子序列（跟 BEAR 一樣不吃 Math.random → 固定種子的測試不受影響、可重現）
+function mvR(){return(MV.R||(MV.R=rng(14142)))();}
 const MVL=h=>CM.lin(h);
 // 幾何：CM.Buf 加一個每頂點的 vec4 屬性 aMv（零件、轉軸／配色、變體遮罩、旗標）
 function MvB(){this.b=new CM.Buf();this.A=[];this.cur=[0,0,0,0];}
@@ -25757,7 +25780,7 @@ function mvBkSys(){if(MV.bk)return MV.bk;const q=mvQ()>=1?1:0,im=new THREE.Insta
  im.customDepthMaterial=mvBkDepth();scene.add(im);return MV.bk={im,q,st:new Map(),list:[],near:0};}
 function mvByD(a,b){return a.d-b.d;}
 function mvInScene(o){let p=o;while(p){if(!p.visible)return false;if(p===scene)return true;p=p.parent;}return false;}
-function mvHide(o){o.traverse(m=>{if(m.layers.mask!==(1<<31))m.layers.set(31);});}
+function mvHide(o){if(o.layers.mask!==(1<<31))o.layers.set(31);const C=o.children;for(let i=0;i<C.length;i++)mvHide(C[i]);}   // [1.4-FIXB] 每幀呼叫：遞迴不建閉包（原本 traverse＋閉包），結果相同
 const _mvM=new THREE.Matrix4(),_mvR=new THREE.Matrix4().makeRotationY(-Math.PI/2),_mvV=new THREE.Vector3(),_mvV2=new THREE.Vector3();
 // 這一幀要畫的腳踏車：[{o, rot（車頭朝 −x 的代理要轉）, key}]
 const MV_BK_ENT=new Map();
@@ -25770,7 +25793,7 @@ function mvBkFrame(dt){const S=mvBkSys(),q=mvQ(),qq=q>=1?1:0;if(S.q!==qq){S.q=qq
  const list=mvBkGather(S.list),A=mvBikeInst(),cx=car?car.position.x:0,cz=car?car.position.z:0;let n=0;
  const real=q>=2&&!!VIS2.shAct&&sun.castShadow&&renderer.shadowMap.autoUpdate!==false;S.cast=0;
  const ds=S.ds||(S.ds=[]);ds.length=0;
- for(const e of list){if(n>=MV_BK.MAX)break;const o=e.o;o.updateWorldMatrix(true,false);let st=S.st.get(e.key);if(!st){st={w:0,c:Math.random()*6.28,x:0,z:0,v:0,init:false};S.st.set(e.key,st);}
+ for(const e of list){if(n>=MV_BK.MAX)break;const o=e.o;o.updateWorldMatrix(true,false);let st=S.st.get(e.key);if(!st){st={w:0,c:mvR()*6.28,x:0,z:0,v:0,init:false};S.st.set(e.key,st);}   /* [1.4-FIXB] 自己的亂數（不吃 Math.random） */
   const me=o.matrixWorld.elements,x=me[12],z=me[14];if(st.init&&dt>0){const v=Math.min(12,Math.hypot(x-st.x,z-st.z)/dt);st.v=st.v*.75+v*.25;}st.init=true;st.x=x;st.z=z;
   st.w=(st.w+st.v/.35*dt)%(Math.PI*2);st.c=(st.c+st.v/(.35*2.4)*dt)%(Math.PI*2);
   _mvM.copy(o.matrixWorld);if(e.rot)_mvM.multiply(_mvR);S.im.setMatrixAt(n,_mvM);
@@ -25820,15 +25843,16 @@ function mvMergeGeo(list){const out=new THREE.BufferGeometry();for(const k of['p
 // 車夫：人形代理（深色衣），在梶棒前面；偶爾左右走兩步、站著時轉頭看車
 function mvRickFrame(dt){const lv=L;if(!lv||lv.key!=='kyoto'||typeof VIS3==='undefined'){if(MV.rk&&MV.rk.p&&MV.rk.p.parent)MV.rk.p.parent.remove(MV.rk.p);return;}
  const o=VIS3.objs.kyr1;if(!o)return;let K=MV.rk;
- if(!K||K.o!==o){if(K&&K.p&&K.p.parent)K.p.parent.remove(K.p);K=MV.rk={o,p:null,z:0,tz:0,t:2+Math.random()*2,walk:false};}
+ if(!K||K.o!==o){if(K&&K.p&&K.p.parent)K.p.parent.remove(K.p);const R=rng(14143);K=MV.rk={o,p:null,z:0,tz:0,t:2+R()*2,walk:false,R};}   /* [1.4-FIXB] 每台人力車自己的亂數 */
  const q=mvQ()>=1?1:0;if(K.q!==q){K.q=q;o.geometry=mvRickGeo(q);if(q){o.material=n4VehMat();}else o.material=VIS3_MAT.body;}
  if(!K.p||!K.p.parent){try{K.p=window.__v23vis.makePed('dark');world.add(K.p);}catch(e){mvLog(e,'puller');return;}}
  const vis=mvInScene(o);K.p.visible=vis;if(!vis)return;
  // 走動：站 3.5～6 秒 → 走到另一邊（z ±0.35），時速約 0.7 m/s
- K.t-=dt;if(K.walk){const d=K.tz-K.z,st=.7*dt;if(Math.abs(d)<=st){K.z=K.tz;K.walk=false;K.t=3.5+Math.random()*2.5;}else K.z+=Math.sign(d)*st;}
+ // [1.4-FIXB] dt＝遊戲時間（只有 run 的時候前進；暫停、結果頁 0 → 不走）
+ K.t-=dt;if(K.walk){const d=K.tz-K.z,st=.7*dt;if(Math.abs(d)<=st){K.z=K.tz;K.walk=false;K.t=3.5+K.R()*2.5;}else K.z+=Math.sign(d)*st;}
  else if(K.t<=0){K.tz=K.z>0?-.3:.3;K.walk=true;}
  o.updateWorldMatrix(true,false);_mvV.set(-2.12,0,K.z).applyMatrix4(o.matrixWorld);const ry=o.rotation.y;
- K.p.position.set(_mvV.x,o.position.y,_mvV.z);K.p.rotation.y=K.walk?(K.tz>K.z?ry:ry+Math.PI):ry+Math.PI*1.08;window.__v23vis.animate(K.p,K.walk?'walk':'stare');}
+ K.p.position.set(_mvV.x,o.position.y,_mvV.z);K.p.rotation.y=K.walk?(K.tz>K.z?ry:ry+Math.PI):ry+Math.PI*1.08;window.__v23vis.animate(K.p,K.walk?(dt>0?'walk':'stand'):'stare');}   // 暫停在半路：站著（腳不原地踏）
 // 換成新的人力車模型（原本的車夫在模型裡，現在由人形系統畫）
 try{if(typeof VIS3_GEO!=='undefined'){VIS3_GEO.kyr1=mvRickGeo(0);if(VIS3_GEO.fjc)VIS3_GEO.fjc.userData.mvBike=1;if(VIS3_GEO.kyc1)VIS3_GEO.kyc1.userData.mvBike=1;}}catch(e){mvLog(e,'geo');}
 
@@ -25839,20 +25863,22 @@ function mvCastInfo(o){const u=o.userData;let ci=u.visCast;if(ci&&!ci.mvSel)retu
  let n=0,best=null,bn=-1;o.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||m.geometry===shadowGeo||!m.geometry||!m.geometry.attributes.position||m.material&&m.material.transparent)return;let p=m,v=true;while(p&&p!==o){if(!p.visible)v=false;p=p.parent;}if(!v)return;n++;const c=m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count;if(c>bn){bn=c;best=m;}});
  const key=n+':'+(best?best.id:0);if(key!==ci.mvKey){for(const m of ci.cast)m.castShadow=false;ci.cast.length=0;if(best)ci.cast.push(best);ci.mvKey=key;ci.on=null;ci.m13=null;}return ci;}
 const MV_SH_KINDS={car:1,xcar:1,bus:1,truck:1,stk:1};
-function mvShadowList(){const out=MV.ext;out.length=0;const add=o=>{if(o)out.push(o);};
- if(typeof GN!=='undefined'){for(const o of GN.cars)add(o);}
- if(typeof G19!=='undefined')for(const o of G19.npc)add(o);
- if(typeof G23!=='undefined'&&G23.pool)for(const k of['amb','fire','onc','park'])add(G23.pool[k]);
- const st=L&&L._st;if(typeof VIS3!=='undefined'&&st&&st.npc)for(const n of st.npc){if(MV_SH_KINDS[n.kind])add(VIS3.objs[n.id]);}
+// [1.4-FIXB] 每幀呼叫：不建閉包、陣列（索引迴圈、常數 key 表、MV.ext 重複使用），結果相同
+const MV_G23K=['amb','fire','onc','park'];
+function mvShadowList(){const out=MV.ext;out.length=0;let o;
+ if(typeof GN!=='undefined'){const A=GN.cars;for(let i=0;i<A.length;i++)if(o=A[i])out.push(o);}
+ if(typeof G19!=='undefined'){const A=G19.npc;for(let i=0;i<A.length;i++)if(o=A[i])out.push(o);}
+ if(typeof G23!=='undefined'&&G23.pool)for(let i=0;i<MV_G23K.length;i++)if(o=G23.pool[MV_G23K[i]])out.push(o);
+ const st=L&&L._st;if(typeof VIS3!=='undefined'&&st&&st.npc){const A=st.npc;for(let i=0;i<A.length;i++){const n=A[i];if(MV_SH_KINDS[n.kind]&&(o=VIS3.objs[n.id]))out.push(o);}}
  return out;}
 {const _sf=visShadowFrame;visShadowFrame=function(P){const r=_sf.apply(this,arguments);try{mvShadowExtra();}catch(e){mvLog(e,'shadow');}return r;};}
-function mvShadowExtra(){const list=VIS2.shObjs,act=!!VIS2.shAct,had=MV.shSeen||(MV.shSeen=new Set());had.clear();for(const o of list)had.add(o);
- const add=[];for(const o of mvShadowList()){if(had.has(o))continue;had.add(o);mvCastInfo(o);add.push(o);}
+function mvShadowExtra(){const list=VIS2.shObjs,act=!!VIS2.shAct,had=MV.shSeen||(MV.shSeen=new Set());had.clear();for(let i=0;i<list.length;i++)had.add(list[i]);
+ const add=MV.shAdd||(MV.shAdd=[]),sl=mvShadowList();add.length=0;for(let i=0;i<sl.length;i++){const o=sl[i];if(had.has(o))continue;had.add(o);mvCastInfo(o);add.push(o);}   // [1.4-FIXB] add 重複使用
  const T=MV.tr;if(T&&T.obj&&!had.has(T.obj)){had.add(T.obj);add.push(T.obj);}
  // 人力車：極高才真投影（標準、高畫質用柔影＝0 call）
  const K=MV.rk;if(K&&K.o&&mvQ()<2&&K.o.userData.visCast){K.o.castShadow=false;K.o.userData.visCast=null;}   // 降回高畫質／標準：不再投影、改回柔影
  if(K&&K.o&&mvQ()>=2&&!had.has(K.o)){if(!K.o.userData.visCast||K.o.userData.visCast.rk!==K.o.geometry)K.o.userData.visCast={cast:[K.o],blob:null,on:null,rk:K.o.geometry};had.add(K.o);add.push(K.o);}
- for(const o of add){const ci=o.userData.visCast;if(!ci)continue;o.getWorldPosition(_mvV2);const on=act&&o.visible&&_mvV2.distanceToSquared(VIS2.center)<26*26;
+ for(let i=0;i<add.length;i++){const o=add[i],ci=o.userData.visCast;if(!ci)continue;o.getWorldPosition(_mvV2);const on=act&&o.visible&&_mvV2.distanceToSquared(VIS2.center)<26*26;
   if(ci.on!==on){for(const m of ci.cast)m.castShadow=on;if(ci.blob)ci.blob.visible=!on;ci.on=on;}list.push(o);}}
 
 /* ---------- 柔影：腳踏車、人力車併進路人的接地柔影（同 1 個 draw call） ----------
@@ -25861,17 +25887,12 @@ function mvShadowExtra(){const list=VIS2.shObjs,act=!!VIS2.shAct,had=MV.shSeen||
  m.onBeforeCompile=function(sh,r){prev.call(this,sh,r);sh.vertexShader=sh.vertexShader.replace('vP14=uR>0.','float mvSY=length(instanceMatrix[1].xyz);vP14=mvSY>2.5?uK:mvSY>1.5?1.:uR>0.');};
  const k0=m.customProgramCacheKey;m.customProgramCacheKey=()=>(k0?k0():'')+'mv';return m;};}
 // 柔影要貼在「實際看到的地面」上（路面網格、路口鋪面、雪層都可能比代理的 y 高幾公分）：
-// 從上面往下打射線，取代理腳下 45 cm 內最高的面；每台移動 0.5 m 或過 1 秒才重打（換關、換畫質重建候選清單）
-const MV_GR={rc:new THREE.Raycaster(),o:new THREE.Vector3(),dn:new THREE.Vector3(0,-1,0),hits:[],cache:new Map(),w:null,list:null,n:-1,q:-1};
-function mvGroundList(){const q=mvQ();if(MV_GR.w===world&&MV_GR.list&&MV_GR.n===world.children.length&&MV_GR.q===q)return MV_GR.list;const out=[],skip=new Set();
- if(typeof VIS3!=='undefined')for(const id in VIS3.objs)if(VIS3.objs[id])skip.add(VIS3.objs[id]);   // 會動的 NPC（人力車本身、公車…）不算地面
- world.traverse(m=>{if(!m.isMesh||m.isInstancedMesh||!m.geometry||!m.geometry.attributes.position||!m.layers.test(MV_GR.rc.layers))return;const mt=m.material;if(!mt||Array.isArray(mt)||mt.visible===false||(mt.transparent&&mt.opacity<.3)||mt.blending===THREE.AdditiveBlending)return;
-  let p=m,v=true;while(p&&p!==world){if(!p.visible||skip.has(p))v=false;p=p.parent;}if(v)out.push(m);});
- MV_GR.w=world;MV_GR.list=out;MV_GR.n=world.children.length;MV_GR.q=q;MV_GR.cache.clear();return out;}
-function mvGroundY(key,x,y,z){if(typeof world==='undefined'||!world)return y;const list=mvGroundList(),now=VIS.t||0;let e=MV_GR.cache.get(key);
+// 取代理腳下 45 cm 內最高的面（比代理低就用代理的 y）；每台移動 0.5 m 或過 1 秒才重查（換關清掉）
+// [1.4-FIXB] 改用 [1.4-LOOKB] 的地面格子（lbRecvY：世界裡靜態網格朝上的三角形，分 2 m 細格），不再對整個 world 打射線（r128 逐三角形、每次數 ms）
+const MV_GR={cache:new Map(),w:null};
+function mvGroundY(key,x,y,z){if(typeof world==='undefined'||!world)return y;if(MV_GR.w!==world){MV_GR.w=world;MV_GR.cache.clear();}const now=VIS.t||0;let e=MV_GR.cache.get(key);
  if(e&&Math.abs(e.x-x)+Math.abs(e.z-z)<.5&&Math.abs(e.y-y)<.2&&now-e.t<1)return e.gy;
- const rc=MV_GR.rc,H=MV_GR.hits;rc.set(MV_GR.o.set(x,y+1.2,z),MV_GR.dn);rc.near=0;rc.far=1.8;H.length=0;let gy=y;
- try{rc.intersectObjects(list,false,H);for(const h of H){const hy=h.point.y;if(hy<=y+.45&&hy>gy)gy=hy;}}catch(err){mvLog(err,'ground');}
+ let gy=y;try{lbRecvInit();const r=lbRecvY(x,z,y+.45);if(r!==null&&r>gy)gy=r;}catch(err){mvLog(err,'ground');}
  if(!e){e={};MV_GR.cache.set(key,e);}e.x=x;e.y=y;e.z=z;e.gy=gy;e.t=now;return gy;}
 const _mvQ=new THREE.Quaternion(),_mvS=new THREE.Vector3(),_mvY=new THREE.Vector3(0,1,0),_mvP=new THREE.Vector3(),_mvSh=new THREE.Vector3();
 // 太陽方向：每公尺高度的影子位移（跟 [1.3-SHADOW] 一樣）
@@ -25882,14 +25903,23 @@ function mvBlobAdd(B,n,x,y,z,h,w,l,hgt,faint,key){if(n>=P14.MAXB)return n;const 
 {const _pf=p14Frame;p14Frame=function(){const r=_pf.apply(this,arguments);try{mvBlobs();}catch(e){mvLog(e,'blob');}return r;};}
 function mvBlobs(){const B=P14.blob;if(!B)return;let n=B.count;const n0=n;
  const S=MV.bk;if(S&&S.drawn&&S.im.visible)for(const e of S.drawn){if(!mvInScene(e.o))continue;e.o.updateWorldMatrix(true,false);const me=e.o.matrixWorld.elements,h=Math.atan2(me[8],me[10])+(e.rot?-Math.PI/2:0);n=mvBlobAdd(B,n,me[12],me[13],me[14],h,.62,1.95,1.3,A_cast(e),e.key);}
- const K=MV.rk;if(K&&K.o&&mvInScene(K.o)){const ci=K.o.userData.visCast,real=ci&&ci.m13==='real',sunm=ci&&ci.m13==='sun';if(!sunm){K.o.updateWorldMatrix(true,false);_mvV.set(-.69,0,0).applyMatrix4(K.o.matrixWorld);
-  n=mvBlobAdd(B,n,_mvV.x,K.o.position.y,_mvV.z,K.o.rotation.y+Math.PI/2,1.45,3.6,1.4,real,'rk');}}
+ const K=MV.rk;if(K&&K.o&&mvInScene(K.o)){const ci=K.o.userData.visCast,real=ci&&ci.m13==='real',sunm=ci&&ci.m13==='sun';if(!sunm){K.o.updateWorldMatrix(true,false);_mvV.set(mvRkBlobX(K.o),0,0).applyMatrix4(K.o.matrixWorld);
+  n=mvBlobAdd(B,n,_mvV.x,K.o.position.y,_mvV.z,K.o.rotation.y+Math.PI/2,1.45,MV_RK_BL,1.4,real,'rk');}}
  if(n!==n0){B.count=n;B.visible=true;B.instanceMatrix.needsUpdate=true;}}
 function A_cast(e){const A=MV.bkI;return!!(A&&A.iBk2.getX(e.i)>.5);}
+// [1.4-FIXB] 人力車柔影只蓋車身（局部 x −1.6～1.11），不再蓋到前面的車夫（車夫自己有路人柔影 → 原本腳下兩塊疊在一起特別黑）。
+//   太陽方向會把柔影拉長（×k）、往太陽反方向偏：中心往後挪到「前緣不超過 −1.6」（往後偏、往旁邊偏照舊）
+const MV_RK_F=-1.6,MV_RK_B=1.11,MV_RK_BL=MV_RK_B-MV_RK_F;
+function mvRkBlobX(o){let c=(MV_RK_F+MV_RK_B)/2;if(TOD.key==='night')return c;
+ const u=mvSunU(),L0=Math.hypot(u.x,u.z),s=Math.min(1.2,L0),f=L0>1e-4?s/L0:0,k=1+s*.3,me=o.matrixWorld.elements,ax=me[0],az=me[2],al=Math.hypot(ax,az)||1;
+ const pf=-(u.x*f*1.4*.4*ax+u.z*f*1.4*.4*az)/al;   // 偏移量往車頭（局部 −x）的分量（跟 mvBlobAdd 同一個算法，hgt 1.4）
+ return c+Math.max(0,MV_RK_BL*(k-1)/2+pf);}
 
 /* ---------- 每幀 ---------- */
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const now=performance.now(),dt=Math.min(.1,Math.max(0,(now-(MV.last||now))/1000));MV.last=now;
-  mvTrainFrame(dt);mvBkFrame(dt);mvRickFrame(dt);}catch(e){mvLog(e,'frame');}return r;};}
+  // [1.4-FIXB] 車夫用遊戲時間（stats.t，只有 run 前進；教練離線模擬會改 stats.t → 夾在 0～0.1）
+  const gt=stats&&stats.t||0,gdt=state==='run'&&MV.gt!=null?Math.min(.1,Math.max(0,gt-MV.gt)):0;MV.gt=gt;
+  mvTrainFrame(dt);mvBkFrame(dt);mvRickFrame(gdt);}catch(e){mvLog(e,'frame');}return r;};}
 // 測試掛勾：幽靈檢查（看得到＝撞得到）、數字
 function mvGhost(R){const out=[];try{const c=sim,S=MV.bk;
   // 腳踏車：每個看得到的代理都有一台畫在同一個位置
