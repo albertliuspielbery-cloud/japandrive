@@ -25936,6 +25936,60 @@ try{if(window.__dojo)window.__dojo.mv={MV,ghost:mvGhost,trainGeo:mvTrainGeo,bike
  stats:()=>({train:MV.tr?{kind:MV.tr.kind,q:MV.tr.q,tris:MV.tr.mesh.geometry.attributes.position?MV.tr.mesh.geometry.attributes.position.count/3:0,cast:MV.tr.mesh.castShadow,blob:MV.tr.blob.visible}:null,
   bikes:MV.bk?{n:MV.bk.im.count,cast:MV.bk.cast,tris:MV.bk.im.geometry.userData.tris}:null,rick:MV.rk?{tris:MV.rk.o.geometry.attributes.position.count/3,puller:!!(MV.rk.p&&MV.rk.p.visible)}:null})};}catch(e){}
 /* ===== [1.4-MOVE] end ===== */
+/* ===== [1.4.1-TUN] 出隧道白光會卡（使用者 iPhone 實測 1.4.0「出隧道 白光會卡」）=====
+   量法：tools/hitch/tunprobe.js（無頭瀏覽器，出口前 60 m～後 80 m 逐幀量 CPU＋WebGL compileShader／linkProgram／貼圖上傳）。
+   ① 實測（岐阜・白川鄉）：出口後 40 m 除雪車出現（lv.trucks s:1760，c.s>1540 才建）——第一次出現才建模型、編譯噴雪粒子的 shader（1 個程式），
+      上傳 17 個緩衝區（40–50 ms 一幀）；它留下的雪堆網格（v22Berm）加進 world → world.children 數量變了 → 下一幀 n5StatBuild 把整關的碰撞表重掃一遍（19–31 ms）。
+      連續兩幀 40–50＋23–44 ms（桌機無頭；iPhone 編譯／連結 shader 更慢），在白光剛退完的時候（時速 40 約出口後 3.6 秒、時速 80 約 1.8 秒）。
+      1.3.0 一樣（52–56＋35–44 ms），不是 1.4 才有的。富士的出口沒有這件事（無頭量不到尖峰、不編譯）。
+      改後（同樣量法）：那兩幀 16–21 ms、不編譯、不重掃。
+      改法：這一關會出現的除雪車／撒鹽車在簡報頁先建好（看不見、不畫、不碰撞），跟其他東西一起在 visPrewarm 預先編譯；
+        雪堆不是碰撞物（高 0.3 m、長上百公尺，n5StatBuild 本來就略過 >30 m 的東西），所以加雪堆時把碰撞表記的物件數跟著加上，不再整個重掃（碰撞結果相同）。
+   ② 推論（無頭 Chrome 量不到 iOS 的合成成本，不是實測）：隧道進出的「眼睛適應」（岐阜、富士、一般道路隨機路線的隧道）：進隧道黑一下（0.6→0，約 0.5 秒）、
+      出隧道白一下（0.8→0，約 1.1 秒），原本是蓋在 WebGL 畫布上的全螢幕 DOM（#v19adapt），v19Frame 每幀改它的 opacity。
+      iPhone（WKWebView）上 WebGL 畫布是另外合成的圖層，上面多一整片每幀變透明度的 DOM 圖層＝每幀都要用原生解析度重新合成「畫布＋全螢幕半透明圖層」、
+      跟畫布同步送出；正好在出口那一秒（隧道外的山、樹、雪、影子一下子全進畫面，GPU 最忙的時候）→ 白光一格一格地退。
+      改法：DOM 那層從畫面拿掉（元素還在記憶體裡，v19Frame 照舊寫它的 opacity／background，時間曲線完全沒改；不在畫面上就沒有合成成本）；
+        每幀 frame() 畫完主畫面（含極高的後處理）之後，在同一個畫布上再畫一個全螢幕四邊形：顏色、不透明度取自那個 DOM 元素，
+        混色跟瀏覽器疊 DOM 一樣（sRGB 值上 src×a＋dst×(1−a)），所以 3D 畫面看起來一樣；只有 HUD（速度、按鈕、教練提示）不再一起被蓋白／蓋黑。
+        只在白光／黑幕還沒退完的幀多畫 1 個 draw call（2 個三角形），其他時間完全不經過。shader 在簡報頁先編譯。
+        TUN.dom＝true 可切回原本的 DOM（量測、對照用：tunDom(true)）。
+   建 THREE 物件時用自己的亂數（不吃遊戲的 Math.random）。 */
+const TUN={dom:false,main:false,sc:null,cam:null,mat:null,bk:null,w:false,n:0,warmN:0,warmObj:0,bermSkip:0,err:0};
+function tunLog(e,w){if(TUN.err++<3){console.warn('[1.4.1-TUN]',w,e);try{__elog(e,'tun '+w);}catch(_){}}}
+/* ---------- ① 除雪車／撒鹽車先建、雪堆不重掃碰撞表 ---------- */
+function tunTruckKinds(lv){const k=new Set();if(!lv||lv._sum23)return k;for(const t of lv.trucks||[])if(t&&t.kind)k.add(t.kind);if(lv.endless){k.add('plow');k.add('salt');}return k;}
+// visPrewarm 編譯之前：這一關會出現的車先建好（GT.objs 快取，之後 gameTruckSpawn 直接用；放在 scene、看不見，不改 world 的物件數）
+function tunWarmObjs(){try{if(typeof GT==='undefined'||!world||VIS2.warmFor===world||!(state==='menu'||state==='brief'))return;
+ for(const k of tunTruckKinds(L)){if(GT.objs[k])continue;const mr=Math.random;Math.random=rng(14102);try{gameTruckObj(k);if(k==='salt')v22NR(v22tRemodel);}finally{Math.random=mr;}TUN.warmObj++;}}catch(e){tunLog(e,'warm objs');}}
+{const _b=v22Berm;v22Berm=function(T){const B0=V22.berm,n0=world?world.children.length:-1;const r=_b.apply(this,arguments);
+ try{if(r&&r!==B0&&world&&typeof N5!=='undefined'&&N5.statW===world&&N5.statKids===n0&&world.children.length===n0+1){N5.statKids=n0+1;TUN.bermSkip++;}}catch(e){tunLog(e,'berm');}return r;};}
+/* ---------- ② 白光／黑幕畫在 WebGL 裡 ---------- */
+function tunInit(){if(TUN.sc)return;const mr=Math.random;Math.random=rng(14101);try{
+  TUN.mat=new THREE.ShaderMaterial({uniforms:{c:{value:new THREE.Vector3()},a:{value:0}},
+   vertexShader:'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+   fragmentShader:'uniform vec3 c;uniform float a;void main(){gl_FragColor=vec4(c,a);}',   // 顏色直接是 sRGB 值（#fff＝1、#000＝0），跟 DOM 一樣在 sRGB 值上混色
+   transparent:true,depthTest:false,depthWrite:false,fog:false,lights:false,toneMapped:false});
+  TUN.mat.userData.shared=true;
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),TUN.mat);m.frustumCulled=false;m.matrixAutoUpdate=false;
+  TUN.sc=new THREE.Scene();TUN.sc.autoUpdate=false;TUN.sc.add(m);TUN.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);}finally{Math.random=mr;}}
+// DOM 那層：平常從畫面拿掉；tunDom(true)＝放回原處（畫布後面、z-index 1），WebGL 這層不畫
+function tunDom(on){TUN.dom=!!on;try{const cv=renderer.domElement;if(on){if(!V19_OV.parentNode&&cv.parentNode)cv.parentNode.insertBefore(V19_OV,cv.nextSibling);}else if(V19_OV.parentNode)V19_OV.parentNode.removeChild(V19_OV);}catch(e){tunLog(e,'dom');}}
+// 這一幀的 frame() 畫過主畫面（含極高的後處理，後處理是開極高時才包上去的、在最外層）之後才疊：不透明度、顏色＝v19Frame 剛寫進 DOM 元素的值。
+//   只疊在 frame() 畫的那一張（結果頁截圖 u13CapReq 等另外畫的不疊：原本的 DOM 也不在截圖裡）
+function tunDraw(R){if(!TUN.mat||R.getRenderTarget()!==null)return;const st=V19_OV.style,o=+st.opacity||0;if(!(o>.0005))return;
+ const b=st.background;if(b!==TUN.bk){TUN.bk=b;TUN.w=/255|#fff|white/i.test(b);}
+ const u=TUN.mat.uniforms,k=TUN.w?1:0;u.a.value=Math.min(o,1);u.c.value.set(k,k,k);
+ const ac=R.autoClear,ar=R.info.autoReset;R.autoClear=false;R.info.autoReset=false;   // 不清畫面；draw call 統計累加（不歸零）
+ try{R.render(TUN.sc,TUN.cam);TUN.n++;}finally{R.autoClear=ac;R.info.autoReset=ar;}}
+// 簡報頁先編譯（每個新 world 一次；已編譯過就只是查快取）
+function tunWarm(){try{tunInit();const n0=renderer.info.programs.length;renderer.compile(TUN.sc,TUN.cam);TUN.warmN+=renderer.info.programs.length-n0;}catch(e){tunLog(e,'warm');}}
+try{tunInit();tunDom(false);
+ {const _r=renderer.render;renderer.render=function(sc,cm){if(sc===scene&&cm===camera)TUN.main=true;return _r.apply(this,arguments);};}
+ {const _f=frame;frame=function(){TUN.main=false;const r=_f.apply(this,arguments);if(TUN.main&&!TUN.dom)try{tunDraw(renderer);}catch(e){tunLog(e,'draw');}return r;};}
+ {const _p=visPrewarm;visPrewarm=function(){const w=VIS2.warmFor;tunWarmObjs();const r=_p.apply(this,arguments);if(w!==VIS2.warmFor)tunWarm();return r;};}
+ if(window.__dojo)window.__dojo.tun={TUN,tunDom,tunWarm,tunTruckKinds};}catch(e){tunLog(e,'init');}
+/* ===== [1.4.1-TUN] end ===== */
 
 
 })();
