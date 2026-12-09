@@ -1,37 +1,17 @@
-What's new in 1.3
+What's new in 1.4
 
-NEW ROUTE: TOKYO TO MT. FUJI AND LAKE KAWAGUCHI (FALL, FULL VERSION)
-- Leave Tokyo at dawn: ETC gates, merging, the 100 km/h Chuo Expressway, and bright light and crosswinds at a long tunnel exit
-- Lakeside tourist area: tour buses, visitors crossing the road, cars stopped for photos, and cyclists
-- Wet leaves and frost on an autumn mountain road, then park in a marked space at the viewpoint
+NEW ROUTE: KYOTO TO ARASHIYAMA (FALL WEEKDAY, FULL VERSION)
+- Start near Kyoto Station: yield to oncoming cars when turning right, and let buses pull out from their stops
+- Narrow back streets with no center line, utility poles at the edge, people walking, and children stepping out
+- Oncoming bikes on a one-way street, and a full stop at the railroad crossing
+- Follow the Katsura River to Arashiyama, cross the busy Togetsukyo Bridge slowly, and park on Nakanoshima
 
-TWO ALL-NEW CONCEPT CARS (FULL VERSION)
-- RYUSEI and HOKUSHIN, original designs by Starlight Studio
+WATCH FOR BEARS
+- Bears may appear on mountain roads in Biei, Shirakawa-go, Karuizawa, Usui, and Lake Kawaguchi, and on the endless road (less often in winter)
 
-MORE REALISTIC CRASH DAMAGE
-- Scrapes leave scratches and chipped paint, and the car you hit dents too
-- Broken lights stop shining
+EVERY CAR HAS ITS OWN INTERIOR (HIGH OR ULTRA)
+- When you switch cars, the inside changes too
 
-MORE REALISTIC SOUND
-- Road, tire, and wind noise change with speed and surface, and are quieter on long drives
-- Hybrids are quieter, and gas engines are less harsh
-- Blind-spot and speed warnings are easier to hear
-
-STREET DETAILS (High or Ultra)
-- Utility poles, curve mirrors, mailboxes, bus stops, vending machines, and manholes
-- At night the ground glows in front of vending machines and convenience stores
-
-SMOOTHER, MORE COMFORTABLE DRIVING
-- After hitting a snow wall or the roadside, reverse or steer away to drive out
-- No more stutter at the moment of a crash
-- Right-angle junctions in Okinawa and the city now have Japanese direction signs, warning signs, and road markings, so turns are easier to spot, plus streets beyond them (High or Ultra)
-- Your car stops against the guardrail you can see, not short of it
-- Shadows no longer shimmer while you drive
-- Less smoke after a crash, and it clears faster so you can see the road
-- More realistic trees and houses on levels without snow (High or Ultra)
-
-NEW SCREENS
-- Results focus on the one thing that mattered most; tap to replay that moment
-- Customize the driving screen: size and position of the wheel, pedals, and gear selector, plus a left-hand mode
-- Levels now appear on a map of Japan, so you can see your progress in each region
-- New "Graphics & smoothness" setting: one tap to trade detail for a smoother game if your phone runs hot or slow
+SMOOTHER DRIVING
+- Fixed an occasional stutter after driving for a while
+- Fixed streetlight glow on the road and how Japanese road signs look on routes
