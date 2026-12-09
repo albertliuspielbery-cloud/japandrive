@@ -38,7 +38,7 @@ ZH={'01_left':(('租車之前，','先開一趟日本'),'右駕靠左、日本�
     '06_bear':(('前方有熊！','你會怎麼做？'),'山路可能遇到熊和鹿：先減速、保持距離、不要下車'),
     '07_nav':(('雨夜、隧道','跟著導航開'),'車內導航提前提示轉彎與出口，雨刷、頭燈都會動'),
     '08_result':(('開完就知道','最該改哪裡'),'教練講評只挑最重要的一件事，點一下看那一刻的重播'),
-    '09_cars':(('選你要租的車','開起來不一樣'),'輕自動車、保母車到 10 人座廂型車，每台車內都不同'),
+    '09_cars':(('選你要租的車','開起來不一樣'),'輕自動車、保母車到 10 人座廂型車，每台車內都不同（高畫質）'),
     '10_map':(('日本地圖上','看你練到哪'),'另有號誌圖鑑、3 套題庫、行前清單（駕照譯本）')}
 EN={'01_left':(('Drive Japan','before you go'),'Keep left, Japanese road rules, snow and ice, all in 3D'),
     '02_snow':(('Try snow and','black ice first'),'8 technique levels: ABS stops, low gear downhill, skid recovery'),
@@ -48,7 +48,7 @@ EN={'01_left':(('Drive Japan','before you go'),'Keep left, Japanese road rules, 
     '06_bear':(('Bear ahead!','What do you do?'),'Bears and deer on mountain roads: slow down and stay in the car'),
     '07_nav':(('Rain, night,','and tunnels'),'In-car navigation calls out turns and exits early'),
     '08_result':(('Know what','to fix first'),'Results pick the one mistake that mattered, with a replay'),
-    '09_cars':(('Pick the car','you will rent'),'From kei cars to 10-seat vans, each with its own interior'),
+    '09_cars':(('Pick the car','you will rent'),'From kei cars to 10-seat vans, each with its own interior on High'),
     '10_map':(('Track progress','on a Japan map'),'Plus a sign guide, 3 quiz sets, and a pre-trip checklist')}
 LB={'01_left':'1 靠左（沖繩）','02_snow':'2 雪地黑冰','03_route':'3 京都嵐山','04_rules':'4 平交道','05_etc':'5 高速 ETC',
     '06_bear':'6 熊','07_nav':'7 雨夜導航','08_result':'8 結果頁','09_cars':'9 選車','10_map':'10 地圖'}

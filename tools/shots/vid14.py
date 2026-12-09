@@ -14,13 +14,13 @@ FD=os.environ.get('CJK_FONT_DIR','/usr/share/fonts/opentype/noto');FB=FD+'/NotoS
 YEL=(255,210,63)
 # 剪接表：(段落資料夾, 起始格, 格數, 字幕 key, 完整版?)；'ui:檔名' ＝靜止的介面畫面
 CUTS=[('oki',6,90,'left',0),('rail',3,90,'rail',0),('etc',6,84,'etc',0),('ice',0,150,'ice',1),('bear',4,90,'bear',1),
-      ('kyoto',2,42,'route',1),('fuji',1,39,'route',1),('gifu',1,39,'route',1),('rain',2,45,'rain',0),('crash',30,66,'crash',1),
-      ('ui:result',0,57,'result',0),('ui:map',0,66,'end',0)]
+      ('kyoto',2,42,'route',1),('fuji',1,39,'route',1),('gifu',1,39,'route',1),('rain',2,45,'rain',0),('crash',22,42,'crash',1),
+      ('crash#89',0,57,'result',1),('ui:map',0,66,'end',0)]   # 追撞 → 遊戲接著跳出的結果頁（同一趟，停在最後一格）
 CAP={'zh':{'left':'日本是靠左開','rail':'平交道一定要停','etc':'高速公路 ETC、匯入','ice':'黑冰，先滑過一次','bear':'前方有熊：先減速',
-           'route':'京都嵐山等 8 條熱門路線','rain':'雨夜跟著導航開','crash':'撞到會凹、車燈會破','result':'開完就知道最該改哪裡',
+           'route':'京都嵐山等 8 條熱門路線','rain':'雨夜跟著導航開','crash':'追撞前車，會怎樣？','result':'開完就知道最該改哪裡',
            'end':('日本自駕道場','租車之前，先開一趟日本')},
      'en':{'left':'Japan drives on the left','rail':'Always stop at rail crossings','etc':'ETC gates and merging','ice':'Feel black ice first','bear':'Bear ahead: slow down',
-           'route':'8 popular routes, now with Kyoto','rain':'Rain, night, and navigation','crash':'Crashes leave real damage','result':'Know what to fix first',
+           'route':'8 popular routes, now with Kyoto','rain':'Rain, night, and navigation','crash':'What happens if you crash?','result':'Know what to fix first',
            'end':('Japan Drive Dojo','Drive Japan before you go')}}
 TAG={'zh':'完整版','en':'Full Version'}
 def font(p,sz):return ImageFont.truetype(p,int(sz),index=3)
@@ -42,6 +42,8 @@ def endcard(im,t1,t2,k):
     d.text((W/2,H*0.40+200),'星光工作室 Starlight Studio',font=font(FM,34),fill=(200,210,224,a),anchor='mm')
     return Image.alpha_composite(im.convert('RGBA'),o).convert('RGB')
 def frames_of(seg,start,n):
+    if '#' in seg:   # 某一段的某一格停住 n 格（結果頁是靜止的介面）
+        sg,i=seg.split('#');im=Image.open(os.path.join(SRC,sg,'%05d.jpg'%int(i))).convert('RGB');return [im]*n
     if seg.startswith('ui:'):
         p=os.path.join(SRC,'ui',seg[3:]+'.png');im=Image.open(p).convert('RGB')
         if im.size!=(W,H):im=im.resize((W,H),Image.LANCZOS)
@@ -62,7 +64,7 @@ def main():
     out=os.path.join(R,'tools','work','vid14',LG+'_preview.mp4')
     cmd=['ffmpeg','-y','-loglevel','error','-framerate',str(FPS),'-i',os.path.join(TMP,'%05d.jpg'),'-f','lavfi','-i','anullsrc=r=48000:cl=stereo',
          '-map','0:v','-map','1:a','-shortest','-c:v','libx264','-profile:v','high','-level','4.0','-pix_fmt','yuv420p','-r',str(FPS),
-         '-b:v','11M','-maxrate','12M','-bufsize','24M','-c:a','aac','-b:a','256k','-ar','48000','-ac','2','-movflags','+faststart',out]
+         '-b:v','11M','-minrate','11M','-maxrate','11M','-bufsize','22M','-x264-params','nal-hrd=cbr','-c:a','aac','-b:a','256k','-ar','48000','-ac','2','-movflags','+faststart',out]
     subprocess.run(cmd,check=True);print('mp4',out,os.path.getsize(out)//1024,'KB')
     os.makedirs(FINAL,exist_ok=True);shutil.copyfile(out,os.path.join(FINAL,'預覽影片_%s.mp4'%('中文' if LG=='zh' else '英文')))
     import json;json.dump(idx,open(os.path.join(R,'tools','work','vid14',LG+'_cuts.json'),'w'))   # 每段在成片的起始格（總覽圖用）

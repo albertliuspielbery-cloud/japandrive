@@ -8,7 +8,7 @@ FD='/usr/share/fonts/opentype/noto';FB=FD+'/NotoSansCJK-Black.ttc';FBo=FD+'/Noto
 def font(p,s):return ImageFont.truetype(p,int(s),index=3)
 SH=['01_left','02_snow','03_route','04_rules','05_etc','06_bear','07_nav','08_result','09_cars','10_map']
 LB=['1 靠左','2 雪地','3 京都','4 平交道','5 ETC','6 熊','7 雨夜','8 結果頁','9 選車','10 地圖']
-VS=[('oki',45,'靠左'),('rail',45,'平交道'),('etc',45,'ETC'),('ice',100,'黑冰'),('bear',60,'熊'),('kyoto',20,'京都'),('rain',22,'雨夜'),('crash',50,'碰撞'),('ui/result',0,'結果頁'),('ui/map',0,'結尾')]
+VS=[('oki',45,'靠左'),('rail',45,'平交道'),('etc',45,'ETC'),('ice',100,'黑冰'),('bear',60,'熊'),('kyoto',20,'京都'),('rain',22,'雨夜'),('crash',30,'追撞'),('crash#89',0,'結果頁'),('ui/map',30,'結尾')]
 W=1080;g=14;bgc=(236,240,244);ink=(20,26,34);mut=(84,96,110)
 o=Image.new('RGB',(W,1920),bgc);d=ImageDraw.Draw(o)
 d.rectangle([0,0,W,112],fill=(16,24,38));d.text((28,40),'日本自駕道場 1.4 上架截圖與預覽影片',font=font(FB,40),fill=(255,255,255),anchor='lm')
@@ -22,7 +22,7 @@ for i,(k,lb) in enumerate(zip(SH,LB)):
     if os.path.exists(p):o.paste(Image.open(p).convert('RGB').resize((tw,th),Image.LANCZOS),(x,yy+34))
 y+=2*(th+44)+8
 d.text((28,y+18),'預覽影片（28 秒，全部是遊戲實際畫面）',font=font(FBo,30),fill=ink,anchor='lm');y+=46
-vw=(W-11*g)//10*2;vw=(W-6*g)//5;vh=int(vw*1920/886);sc=.72;vw2=int(vw*sc);vh2=int(vh*sc);gx=(W-5*vw2)//6
+vw=(W-11*g)//10*2;vw=(W-6*g)//5;vh=int(vw*1920/886);sc=.62;vw2=int(vw*sc);vh2=int(vh*sc);gx=(W-5*vw2)//6
 for i,(seg,f,lb) in enumerate(VS):
     x=gx+(i%5)*(vw2+gx);yy=y+(i//5)*(vh2+40)
     d.text((x,yy+15),'%d %s'%(i+1,lb),font=font(FBo,22),fill=ink,anchor='lm')
