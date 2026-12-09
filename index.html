@@ -26102,6 +26102,30 @@ function sigEtcFrame(){const lv=L;if(!lv||!lv.etc||!lv.etc.length)return;const s
 queueMicrotask(()=>{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{sigFrame();}catch(e){if(!SIG.err){SIG.err=1;__elog(e,'sig frame');}}return r;};});   // 排在 v22（行人號誌顏色）之後
 try{if(window.__dojo)window.__dojo.sig={SIG,SIG_C,SIG_ETC,scan:sigScan,frame:sigFrame,etc:sigEtcFrame};}catch(e){}
 /* ===== [1.4.1-SIG] end ===== */
+/* ===== [1.4.1-LINE] 中央線教學：日本的中央線多半是白色（台灣是黃色） =====
+   一邊一線、路不寬的雙向路，中央線就是白虛線（畫 5 m、空 5 m，和遊戲裡一樣），台灣駕駛常以為兩邊是同方向的車道。
+   ① 第一次上路（「靠左」那句之後約 4 秒）教練補一句；只在有標線的一般道路（不在高速公路段、不是示範）；這支手機最多講 3 次。
+   ② 大補帖「靠左與右駕」第 3 條後面補一條（中央線顏色、白虛線右邊是對向、黃實線、同向車道線、一方通行）。 */
+{const LN={pend:null,said:false,KEY:'snowdojo.cl141'};
+ const cnt=()=>{try{return +localStorage.getItem(LN.KEY)||0;}catch(e){return 0;}};
+ const _gt=gameRulesTick;gameRulesTick=function(dt){const was=GRU.first;const r=_gt.apply(this,arguments);
+  try{const lv=L;
+   if(!was&&GRU.first&&!guide.demo&&!LN.said&&cnt()<3)LN.pend=stats.t+4.2;
+   // 等教練空下來（沒有別的提示在顯示）才講；25 秒內一直沒空就這次不講（不算次數）
+   if(LN.pend!=null&&stats.t>=LN.pend){if(stats.t>LN.pend+25)LN.pend=null;else if(performance.now()>=coachUntil){const k=lv&&lv.surf?lv.surf(sim.s):null;
+    const hw=!!(lv&&lv.hw&&typeof gameHwK==='function'&&gameHwK(lv,sim.s)>0),marked=!(lv&&lv.whiteout)&&(!k||!SURF[k]||SURF[k].mark);
+    if(state==='run'&&!guide.demo&&!hw&&marked){const T='白虛線＝中央線：右邊是對向車道';const u0=coachUntil;coach(T,'info',4.5,2);
+     if(coachUntil>u0){LN.pend=null;LN.said=true;try{localStorage.setItem(LN.KEY,String(cnt()+1));}catch(e){}}}}}
+  }catch(e){__elog(e,'line141');}return r;};
+ const _gr=gameRulesReset;gameRulesReset=function(){LN.pend=null;LN.said=false;return _gr.apply(this,arguments);};
+ BOOK[0][1].splice(3,0,'日本的<b>中央線多半是白色</b>（台灣是黃色）。一邊只有一線的雙向路，中間的<b>白虛線</b>就是中央線，右邊是<b>對向車道</b>；<b>黃實線</b>＝不能越線超車。同方向的多車道也用白虛線分隔，但路通常比較寬、地上有箭頭；單行道入口有藍色「一方通行」牌。'+TW);
+ Object.assign(I18N_EN,{
+  '白虛線＝中央線：右邊是對向車道':'White dashed line = center line: oncoming lane on its right',
+  '日本的<b>中央線多半是白色</b>（台灣是黃色）。一邊只有一線的雙向路，中間的<b>白虛線</b>就是中央線，右邊是<b>對向車道</b>；<b>黃實線</b>＝不能越線超車。同方向的多車道也用白虛線分隔，但路通常比較寬、地上有箭頭；單行道入口有藍色「一方通行」牌。':"In Japan the <b>center line is usually white</b>. On a two-way road with one lane each way, the <b>white dashed line</b> in the middle is the center line, and the lane to its right is <b>oncoming traffic</b>; a <b>solid yellow line</b> means no crossing it to overtake. Lanes going the same way are also split by white dashed lines, but those roads are usually wider with arrows painted on the lanes; one-way streets have a blue 「一方通行」 sign at the entrance.",
+  '日本的<b>中央線多半是白色</b>（台灣是黃色）。一邊只有一線的雙向路，中間的<b>白虛線</b>就是中央線，右邊是<b>對向車道</b>；<b>黃實線</b>＝不能越線超車。同方向的多車道也用白虛線分隔，但路通常比較寬、地上有箭頭；單行道入口有藍色「一方通行」牌。{0}':"In Japan the <b>center line is usually white</b>. On a two-way road with one lane each way, the <b>white dashed line</b> in the middle is the center line, and the lane to its right is <b>oncoming traffic</b>; a <b>solid yellow line</b> means no crossing it to overtake. Lanes going the same way are also split by white dashed lines, but those roads are usually wider with arrows painted on the lanes; one-way streets have a blue 「一方通行」 sign at the entrance. {0}"});
+ Object.assign(I18N_EN_COACH,{'白虛線＝中央線：右邊是對向車道':'Dashed center line: oncoming lane on the right'});
+}
+/* ===== [1.4.1-LINE] end ===== */
 
 
 })();
