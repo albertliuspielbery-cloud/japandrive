@@ -22385,7 +22385,8 @@ function u13MapFit(){try{const T0=performance.now();
  for(let i=0;i<pins.length;i++){const q=pins[i],own=lead(i),C=[];const hard=pins.filter((o,j)=>j!==i).map(o=>o.ob).concat(pins.map(o=>o.ab).filter(Boolean));   // 別的圖釘＋所有 A 角標（自己的角標也不能壓）
   const pc=k=>({b:q.dir===''?0:1,a:3,r:q.dir==='dr'?0:1.5,l:q.dir==='dl'?0:1.5,br:1.5,bl:1.5,tr:2.5,tl:2.5}[k]);
   for(const d of q.dims){const w=d.W,h=d.H,cx=q.px,cy=q.py;const ps=[];
-   for(const[an,ac]of[['c',0],['s',.6],['e',.6]]){const x=an==='c'?cx-w/2:an==='s'?cx-22:cx+22-w;
+   // s2／e2：標籤的左緣／右緣只超出圖釘中心 8 px（[1.4] 京都加入後橫拿地圖很擠：京都的名字要塞在九州和富士山的圖釘中間）
+   for(const[an,ac]of[['c',0],['s',.6],['e',.6],['s2',.8],['e2',.8]]){const x=an==='c'?cx-w/2:an==='s'?cx-22:an==='e'?cx+22-w:an==='s2'?cx-8:cx+8-w;
     ps.push(['b',x,cy+26,ac]);ps.push(['a',x,cy-(q.ab?32:26)-h,ac]);}
    for(const dy of[0,7,-7]){const yc=cy-h/2+dy,ac=dy?.5:0;ps.push(['r',cx+28,yc,ac]);ps.push(['l',cx-28-w,yc,ac]);}
    // 右邊有自己的 A 角標（右上角）：標籤上緣放到角標下面，或整個移到角標右邊

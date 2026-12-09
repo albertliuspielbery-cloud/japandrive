@@ -24,6 +24,8 @@ const swipe=(sel,dy)=>ev(([sel,dy])=>{const el=document.querySelector(sel);if(!e
  ok('menu20-tabs',Object.values(tabs).every(v=>v>=0&&v<300)&&fps<=24,{tabs,fps,before});
  // 關卡分頁 → 點第一個非暖身的關卡列（v26 一行）
  await pg.click('#gmTabs .gm-tab[data-tab="levels"]');await pg.waitForTimeout(300);
+ // 1.3 起關卡分頁預設是地圖：切到「列表」才有關卡列（結果頁的重播改成縮圖 #u13Thumb，上面也一起認）
+ await ev(()=>{const b=document.querySelector('.u13-vt button[data-v="list"]');if(b&&b.offsetParent)b.click();});await pg.waitForTimeout(300);
  const clicked=await ev(()=>{const b=[...document.querySelectorAll('#levels .lv')].find(b=>b.offsetParent&&!b.classList.contains('gm-warm')&&!b.classList.contains('iap-locked'));if(!b)return null;b.click();return b.querySelector('.t')&&b.querySelector('.t').textContent;});
  let V=null;for(let k=0;k<40;k++){await pg.waitForTimeout(400);V=await ev(()=>({have:window.__perf.p2V23.filter(k=>window.__dojo.V23C.types[k]).length,n:window.__perf.p2V23.length,st:window.__dojo.state(),u26:!!document.querySelector('#brief .u26-scene')}));if(V.have===V.n)break;}
  ok('v23pre-from-u26brief',V&&V.st==='brief'&&V.u26&&V.have===V.n,{clicked,V,before:before.n});}
@@ -100,7 +102,7 @@ const cardInfo=()=>ev(()=>{const el=document.getElementById('crStuck'),D=window.
  ok('result-retry-primary',r.grade==='A'||R.bt[0].pri,R.bt.map(b=>b.id+':'+b.pri));
  ok('result-no-hscroll',!R.hscroll,null);
  // ---- H × L：重播構圖（車在上下控制列之間、不被關閉膠囊擋到） ----
- const how=await ev(()=>{const b=document.getElementById('gmRepBtn');if(b&&b.offsetParent){b.click();return 'repBtn';}const j=document.getElementById('v23Jump');if(j&&j.offsetParent){j.click();return 'jump';}window.__dojo.gameRepOpen();return 'api';});
+ const how=await ev(()=>{const t=document.getElementById('u13Thumb');if(t&&t.offsetParent&&!t.disabled){t.click();return 'thumb';}const b=document.getElementById('gmRepBtn');if(b&&b.offsetParent){b.click();return 'repBtn';}const j=document.getElementById('v23Jump');if(j&&j.offsetParent){j.click();return 'jump';}window.__dojo.gameRepOpen();return 'api';});
  await pg.waitForTimeout(1200);
  const meas=()=>ev(()=>{const D=window.__dojo,cam=D.camera3(),car=D.car();const p=car.getWorldPosition(new THREE.Vector3());p.y+=0.7;cam.updateMatrixWorld();const v=p.clone().project(cam);
   const H=innerHeight,W=innerWidth;const y=(1-v.y)/2*H,x=(v.x+1)/2*W;const tp=document.querySelector('#gmRep .gr-top').getBoundingClientRect(),bt=document.querySelector('#gmRep .gr-bot').getBoundingClientRect();
