@@ -280,3 +280,9 @@ python3 tools/hq/compose.py                                         # compare_*.
 - `overlay.js <hq> sweep <關卡,…>`／`overlay.js <hq> <場景.json>`：遊戲真正畫面（含後製）開關地面影子交錯各抓 5 幀，比車、NPC、行人、熊、鹿的剪影（離地 0.15 m 以上）有沒有被影子蓋到；`scenes/ov.json` 是近看鹿、熊、行人、公車、卡車等場景。`align.js <hq> rules,hwy`：看得到的面 vs 碰撞面（≤ 0.3 m）。
 - `chk.js <hq> <關卡,…>`：各關建得起來＋統計（`lb.float`：整關影子的離地最大值、丟掉幾片；`lb.recv`：地面網格格子）；`t.sh build tghost1 tghost2 tstreet tview t31 selftest`（依序、各自拿鎖，輸出 `work/look/t/`）。
 - 改前／改後對照：`compose_after.py`（讀 `work/look/shots/old_*`、`new_*` 與 `work/look/perf_final.json`）→ `/home/claude/out14/look/after/`。效能：`FIX=1 node tools/hq2/perf_all.js`（極高的後處理依幀時間變動，用 `NS=3` 比較才公平）。
+
+## 1.4.1 出國懶人包（`[1.4.1-PACK]`，`tools/pack141/`）
+
+- 大補帖頂端列下方的「出國懶人包」→ 預覽頁（`#gmPack`）→「儲存或分享 PDF」／「存成圖片」。頁面每次從 `BOOK`（標「和台灣不同」的條目，沒標的章取第一條；每條只取第一句）、`SIGNS`、固定的緊急電話／駕照／ETC／事故資料（`PK_TEL`、`PK_INFO`）和出處 `PK_SRC` 產生，1080×1920、≤6 頁（放不下就縮字級）。QR 碼與 PDF 都是自己寫的（`pkQr`：byte 模式、糾錯 M、版本 1～5；`pkPdf`：每頁一張 JPEG）。測試掛勾 `window.__dojo.pack`（`make()`、`info()`、`log()`、`qr()`、`pdf()`）。
+- `suites/tpack141.js`：中英文頁面、英文沒漏翻（日文只能出現在號誌名稱）、出處頁（每個網址、整理日期、免責）、每頁品牌頁尾、文字不超出邊界、QR 用測試自己的解碼器（格式碼、遮罩、Reed-Solomon 症狀值、byte 模式）解得出 App Store 網址、網頁下載的 PDF（自己解析 xref＋`qpdf --check`＋`pdfinfo`）與 PNG 有效、App 模式（假 Capacitor）寫 CACHE 再分享、取消、號誌加到 42 個＋多一章仍 ≤6 頁。`ONLY=zh,en,dl,app,grow`。
+- `pack141/shots.js all zh|en`（標題列改前／改後、預覽頁、每頁原圖 → `work/pack141/`）、`pack141/compose.py`（→ `/home/claude/out141/pack/`）、`pack141/batch.sh tpack141 t27 tiap tview l10n1 l10n2 l10n3 l10n4 selftest`（依序、各自拿鎖，輸出 `work/pack141/t/`）。

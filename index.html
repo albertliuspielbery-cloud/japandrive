@@ -25936,6 +25936,327 @@ try{if(window.__dojo)window.__dojo.mv={MV,ghost:mvGhost,trainGeo:mvTrainGeo,bike
  stats:()=>({train:MV.tr?{kind:MV.tr.kind,q:MV.tr.q,tris:MV.tr.mesh.geometry.attributes.position?MV.tr.mesh.geometry.attributes.position.count/3:0,cast:MV.tr.mesh.castShadow,blob:MV.tr.blob.visible}:null,
   bikes:MV.bk?{n:MV.bk.im.count,cast:MV.bk.cast,tris:MV.bk.im.geometry.userData.tris}:null,rick:MV.rk?{tris:MV.rk.o.geometry.attributes.position.count/3,puller:!!(MV.rk.p&&MV.rk.p.visible)}:null})};}catch(e){}
 /* ===== [1.4-MOVE] end ===== */
+/* ===== [1.4.1-PACK] 出國懶人包（使用者核准）：大補帖「和台灣不同」重點＋號誌＋緊急電話、駕照譯本、ETC、事故處理，畫成手機直式頁面（canvas 1080×1920，4～6 頁）；附出處、App 名稱、星光工作室、下載連結與 QR 碼；存成 PDF 或圖片、離線看、分享。免費（每條只取第一句，不等於整本大補帖） =====
+   內容每次從 BOOK、SIGNS 產生：之後新增的章節、號誌會自動進來（頁數超過 6 頁時自動縮小字級）。
+   入口：大補帖頂端列「出國懶人包」。App：Filesystem（CACHE）＋Share；網頁：下載 PDF／PNG。測試：tools/suites/tpack141.js */
+const PK={W:1080,H:1920,TOP:150,BOT:132,MX:64,MAXP:6,url:'https://apps.apple.com/app/id6823452470',short:'apps.apple.com/app/id6823452470',asof:'2026-12',
+ app:'日本自駕道場：右駕靠左模擬練習',d:1,cur:0,log:[],qr:null,blobs:null,jpg:null,lang:null,busy:false,info:null};
+const PK_NUM='"Barlow Condensed","Roboto Condensed","Arial Narrow",Arial,sans-serif';
+function pkF(){return I18N.on?'-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Arial,"Noto Sans TC","Noto Sans CJK TC","PingFang TC","Hiragino Sans",sans-serif':'"Noto Sans TC","Noto Sans CJK TC","PingFang TC","Hiragino Sans","Microsoft JhengHei",sans-serif';}
+// 出處（2026-12 查證）：[標題, 網址]；頁面用 [編號] 引用
+const PK_SRC=[
+ ['警察庁「交通安全のための情報」：交通の方法に関する教則','https://www.npa.go.jp/bureau/traffic/koutsuuannzennjyouhou.html'],
+ ['國土交通省「道路標識等」（道路標識、区画線及び道路標示に関する命令）','https://www.mlit.go.jp/road/sign/sign/'],
+ ['日本政府觀光局 JNTO「Staying Safe in Japan」（110、訪日旅客熱線）','https://www.japan.travel/en/plan/emergencies/'],
+ ['總務省消防廳「訪日外国人のための救急車利用ガイド」（119）','https://www.fdma.go.jp/publication/portal/post1.html'],
+ ['JAF「Call Road Service」（#8139、0570-00-8139）','https://english.jaf.or.jp/call-road-service/call-jaf'],
+ ['國土交通省「道路緊急ダイヤル（#9910）」','https://www.mlit.go.jp/road/dia/'],
+ ['日本政府觀光局 JNTO：租車須知（駕照譯本、ETC 卡）','https://www.japan.travel/tw/plan/getting-around/cars/'],
+ ['警視廳：外國駕照在日本開車（台灣，譯本發行單位）','https://www.keishicho.metro.tokyo.lg.jp/multilingual/other/taiwanese/index.files/gaikokumenkyo_taiwan.pdf'],
+ ['JAF：駕照日語譯本申請','https://jaf.or.jp/common/visitor-procedures/about-dltas'],
+ ['台北駐日經濟文化代表處：臺灣駕照日文譯本','https://www.roc-taiwan.org/jp/post/25008.html'],
+ ['我的E政府「駕照日文譯本申請」（監理所站）','https://www.gov.tw/News_Content_2_376856'],
+ ['NEXCO西日本「ETC安全運転のお願い」','https://www.w-nexco.co.jp/etc/etc_info/safety/safety.html'],
+ ['國土交通省「交通事故にあったらまずどうする？」','https://www.mlit.go.jp/jidosha/jibaiseki/accident/correspondence/index.html']];
+// 緊急電話：[號碼, 說明, 出處]
+const PK_TEL=[['110','警察：發生事故（再小都要報）、事件',3],['119','救護車、消防',4],['#8139','JAF 道路救援，24 小時（也可以撥 0570-00-8139）；租車請先打租車公司的救援電話',5],
+ ['#9910','道路緊急ダイヤル：路上掉落物、坑洞等道路異常，24 小時、免費',6],['050-3816-2787','日本政府觀光局 訪日旅客熱線，24 小時',3]];
+// 第 1 頁的四格：[號碼, 短說明, 顏色]
+const PK_TILE=[['110','警察・事故','#d3262c'],['119','救護車・消防','#d3262c'],['#8139','JAF 道路救援','#1f4fae'],['#9910','道路異常通報','#1f4fae']];
+// 實用資訊：[標題, [出處…], [條目 html…]]
+const PK_INFO=[
+ ['駕照：台灣駕照＋日文譯本',[7,8,9,10,11],['帶<b>台灣駕照正本＋日文譯本</b>，還有護照。',
+  '譯本在台灣的<b>監理所站</b>（臨櫃或線上）申請；到了日本也可以向 <b>JAF</b> 或<b>台北駐日經濟文化代表處</b>申請。',
+  '<b>台灣核發的國際駕照在日本不能用</b>（日本只認日內瓦公約的國際駕照）。','入境日本後 <b>1 年內</b>可以用譯本開車。']],
+ ['ETC 卡與收費站',[7,12],['ETC 卡向租車公司借，開車前插好；過路費還車時結算。','ETC 車道（紫色）減速到<b>時速 20 以下</b>。','柵欄沒開：<b>不要倒車、不要迴轉</b>，慢慢停住，照工作人員指示。']],
+ ['發生事故時',[13,1],['停車、開雙黃燈，移到安全的地方；高速公路上放三角警示牌，人到護欄外。','有人受傷打 <b>119</b>。',
+  '<b>再小的事故都要打 110 報警</b>（法律義務）。沒報警就拿不到<b>交通事故証明書</b>（自動車安全運転センター核發），保險理賠要用。',
+  '通知租車公司；記下對方姓名、車牌、保險公司，拍照記錄。','不要私下和解，不要在現場簽文件或答應付錢。']]];
+
+/* ---------- 1. QR 碼：自己寫的編碼器（byte 模式、糾錯 M、版本 1～5；不用外部程式庫） ---------- */
+const PKQ={ECC:[0,10,16,26,18,24],BLK:[0,1,1,1,2,2]};
+function pkGf(x,y){let z=0;for(let i=7;i>=0;i--){z=(z<<1)^((z>>>7)*0x11D);z^=((y>>>i)&1)*x;}return z&255;}
+function pkRsDiv(n){const r=new Array(n).fill(0);r[n-1]=1;let root=1;for(let i=0;i<n;i++){for(let j=0;j<n;j++){r[j]=pkGf(r[j],root);if(j+1<n)r[j]^=r[j+1];}root=pkGf(root,2);}return r;}
+function pkRsRem(data,div){const r=new Array(div.length).fill(0);for(const b of data){const f=b^r.shift();r.push(0);div.forEach((c,i)=>{r[i]^=pkGf(c,f);});}return r;}
+function pkQrRaw(v){let r=(16*v+128)*v+64;if(v>=2){const na=Math.floor(v/7)+2;r-=(25*na-10)*na-55;}return r;}   // 可放資料的模組數（版本 1～6）
+function pkQrPen(M){const N=M.length;let p=0;
+ const runs=get=>{for(let a=0;a<N;a++){let run=1;for(let b=1;b<=N;b++){if(b<N&&get(a,b)===get(a,b-1))run++;else{if(run>=5)p+=run-2;run=1;}}}};runs((a,b)=>M[a][b]);runs((a,b)=>M[b][a]);
+ for(let y=0;y<N-1;y++)for(let x=0;x<N-1;x++){const c=M[y][x];if(c===M[y][x+1]&&c===M[y+1][x]&&c===M[y+1][x+1])p+=3;}
+ const P1=[1,0,1,1,1,0,1,0,0,0,0],P2=[0,0,0,0,1,0,1,1,1,0,1];
+ const pat=get=>{for(let a=0;a<N;a++)for(let b=0;b+11<=N;b++){let m1=true,m2=true;for(let k=0;k<11;k++){const c=get(a,b+k)?1:0;if(c!==P1[k])m1=false;if(c!==P2[k])m2=false;}if(m1)p+=40;if(m2)p+=40;}};pat((a,b)=>M[a][b]);pat((a,b)=>M[b][a]);
+ let dark=0;for(const r of M)for(const c of r)if(c)dark++;return p+Math.floor(Math.abs(dark*20/(N*N)-10))*10;}
+function pkQr(text){const bytes=[...new TextEncoder().encode(text)];let v=1;
+ for(;v<=5;v++){const cap=Math.floor(pkQrRaw(v)/8)-PKQ.ECC[v]*PKQ.BLK[v];if(12+bytes.length*8<=cap*8)break;}if(v>5)return null;
+ const raw=Math.floor(pkQrRaw(v)/8),ecc=PKQ.ECC[v],nb=PKQ.BLK[v],cap=raw-ecc*nb;
+ const bits=[],put=(val,n)=>{for(let i=n-1;i>=0;i--)bits.push((val>>>i)&1);};
+ put(4,4);put(bytes.length,8);bytes.forEach(b=>put(b,8));put(0,Math.min(4,cap*8-bits.length));while(bits.length%8)bits.push(0);
+ const data=[];for(let i=0;i<bits.length;i+=8){let b=0;for(let j=0;j<8;j++)b=b<<1|bits[i+j];data.push(b);}for(let p=0xEC;data.length<cap;p^=0xEC^0x11)data.push(p);
+ const nShort=nb-raw%nb,shortLen=Math.floor(raw/nb),div=pkRsDiv(ecc),blocks=[];
+ for(let i=0,k=0;i<nb;i++){const len=shortLen-ecc+(i<nShort?0:1),d=data.slice(k,k+len);k+=len;const e=pkRsRem(d,div);if(i<nShort)d.push(0);blocks.push(d.concat(e));}
+ const cw=[];for(let i=0;i<blocks[0].length;i++)blocks.forEach((b,j)=>{if(i!==shortLen-ecc||j>=nShort)cw.push(b[i]);});
+ const N=17+4*v,M=[],F=[];for(let y=0;y<N;y++){M.push(new Array(N).fill(false));F.push(new Array(N).fill(false));}
+ const set=(x,y,d)=>{M[y][x]=d;F[y][x]=true;};
+ for(let i=0;i<N;i++){set(6,i,i%2===0);set(i,6,i%2===0);}
+ const finder=(cx,cy)=>{for(let dy=-4;dy<=4;dy++)for(let dx=-4;dx<=4;dx++){const x=cx+dx,y=cy+dy;if(x<0||y<0||x>=N||y>=N)continue;const d=Math.max(Math.abs(dx),Math.abs(dy));set(x,y,d!==2&&d!==4);}};
+ finder(3,3);finder(N-4,3);finder(3,N-4);
+ if(v>=2){const c=N-7;for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)set(c+dx,c+dy,Math.max(Math.abs(dx),Math.abs(dy))!==1);}
+ const fmt=mask=>{const d=mask;let r=d;for(let i=0;i<10;i++)r=(r<<1)^((r>>>9)*0x537);const b=((d<<10)|r)^0x5412,g=i=>((b>>>i)&1)===1;   // 糾錯 M 的格式碼＝00
+  for(let i=0;i<=5;i++)set(8,i,g(i));set(8,7,g(6));set(8,8,g(7));set(7,8,g(8));for(let i=9;i<15;i++)set(14-i,8,g(i));
+  for(let i=0;i<8;i++)set(N-1-i,8,g(i));for(let i=8;i<15;i++)set(8,N-15+i,g(i));set(8,N-8,true);};
+ fmt(0);
+ let k=0;for(let right=N-1;right>=1;right-=2){if(right===6)right=5;for(let vert=0;vert<N;vert++)for(let j=0;j<2;j++){const x=right-j,up=((right+1)&2)===0,y=up?N-1-vert:vert;
+  if(!F[y][x]&&k<cw.length*8){M[y][x]=((cw[k>>>3]>>>(7-(k&7)))&1)===1;k++;}}}
+ const MASK=[(x,y)=>(x+y)%2===0,(x,y)=>y%2===0,(x,y)=>x%3===0,(x,y)=>(x+y)%3===0,(x,y)=>(Math.floor(x/3)+Math.floor(y/2))%2===0,(x,y)=>x*y%2+x*y%3===0,(x,y)=>(x*y%2+x*y%3)%2===0,(x,y)=>((x+y)%2+x*y%3)%2===0];
+ const apply=m=>{for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(!F[y][x]&&MASK[m](x,y))M[y][x]=!M[y][x];};
+ let best=0,bp=1e9;for(let m=0;m<8;m++){apply(m);fmt(m);const p=pkQrPen(M);if(p<bp){bp=p;best=m;}apply(m);}
+ apply(best);fmt(best);return{v,N,M,mask:best};}
+
+/* ---------- 2. 文字：<b> 粗體、斷行（中日文一字一斷、英文一字一詞；標點不放行首） ---------- */
+const PKB1='\u0001',PKB0='\u0002';
+function pkRich(html){const d=document.createElement('div');d.innerHTML=String(html).replace(/<span class="gm-tw">[\s\S]*?<\/span>/g,'').replace(/<b>/g,PKB1).replace(/<\/b>/g,PKB0);
+ return d.textContent.replace(/\s+/g,' ').trim().replace(/^\u0001?\d+\.\s*/,m=>m.indexOf(PKB1)>=0?PKB1:'');}   // 去掉「3. 」這種步驟編號
+function pkVis(s){return s.replace(/[\u0001\u0002]/g,'');}
+const PK_CJK=/[⺀-鿿豈-﫿＀-￯　-〿]/,PK_CL=/[，。、：；！？）」』】〉》,.:;!?)\]%…ー・～]/,PK_OP=/[（「『【〈《(\[]/;
+function pkUnits(s,chars){const cs=[];let b=false;for(const ch of s){if(ch===PKB1){b=true;continue;}if(ch===PKB0){b=false;continue;}cs.push({c:ch,b});}
+ const out=[];let u=[];
+ for(let i=0;i<cs.length;i++){const x=cs[i],p=cs[i-1];let brk=false;
+  if(i>0){if(chars)brk=true;else if(p.c===' ')brk=true;else if((PK_CJK.test(x.c)||PK_CJK.test(p.c))&&!PK_CL.test(x.c)&&!PK_OP.test(p.c))brk=true;}
+  if(brk&&u.length){out.push(u);u=[];}u.push(x);}
+ if(u.length)out.push(u);return out;}
+function pkRuns(cs){const r=[];for(const x of cs){const l=r[r.length-1];if(l&&l.b===x.b)l.t+=x.c;else r.push({t:x.c,b:x.b});}return r;}
+// font(b) → 字型字串；回傳 [[{t,b}…]…]（每行的粗細段）
+function pkWrap(g,s,maxW,font,chars){const lines=[];let line=[],w=0;
+ const wid=u=>{let t=0;for(const r of pkRuns(u)){g.font=font(r.b);t+=g.measureText(r.t).width;}return t;};
+ for(const u of pkUnits(s,chars)){const uw=wid(u.filter((x,i)=>!(i===u.length-1&&x.c===' ')));
+  if(line.length&&w+uw>maxW){lines.push(line);line=[];w=0;}
+  if(!line.length&&u.every(x=>x.c===' '))continue;line.push(...u);w+=wid(u);}
+ if(line.length)lines.push(line);
+ return lines.map(l=>{while(l.length&&l[l.length-1].c===' ')l.pop();return pkRuns(l);});}
+function pkText(g,t,x,y,ja){g.fillText(t,x,y);const w=g.measureText(t).width,al=g.textAlign;PK.log.push({p:PK.cur,t,ja:!!ja,x0:Math.round(al==='center'?x-w/2:al==='right'?x-w:x),x1:Math.round(al==='center'?x+w/2:al==='right'?x:x+w)});}
+function pkLines(g,lines,x,y,lh,font,col,bcol){let yy=y;for(const ln of lines){let xx=x;for(const r of ln){g.font=font(r.b);g.fillStyle=r.b&&bcol?bcol:col;pkText(g,r.t,xx,yy);xx+=g.measureText(r.t).width;}yy+=lh;}}
+// 一條摘要：取第一句（加得下就再多一句），超過兩行就切在第一個冒號前
+function pkSplit(s,en){const out=[],ch=[...s];let cur='';   // 切句（不用 lookbehind：iOS 15 不支援）
+ for(let i=0;i<ch.length;i++){const c=ch[i];cur+=c;if(!(en?'.;!?':'。；！？').includes(c))continue;let j=i+1;while(j<ch.length&&ch[j]===PKB0){cur+=ch[j];j++;}
+  if(!en){out.push(cur);cur='';i=j-1;continue;}
+  if(ch[j]===' '&&/[A-Z0-9(“"\u0001]/.test(ch[j+1]||'')){out.push(cur);cur='';i=j;continue;}i=j-1;}
+ if(cur.trim())out.push(cur);return out;}
+function pkShort(g,s,maxW,font){const en=I18N.on;
+ const parts=pkSplit(s,en);
+ const fits=t=>pkWrap(g,t,maxW,font).length<=2;
+ let out=parts[0]||s;for(let i=1;i<parts.length;i++){const t=out+(en?' ':'')+parts[i];if(fits(t))out=t;else break;}
+ if(!fits(out)){const m=en?out.match(/^([\s\S]{12,}?):\s/):out.match(/^([\s\S]{6,}?)：/);if(m)out=m[1];}
+ out=out.replace(/[；;]\s*$/,en?'.':'。');if(!/[。.！!？?）)」\u0002]$/.test(out.replace(/\u0002+$/,'')))out=out.replace(/(\u0002*)$/,(en?'.':'。')+'$1');
+ return out;}
+// 大補帖一條的英文：用和 DOM 翻譯同一套字典（整段含 <b> 的 key）
+function pkItemEn(html){try{const li=document.createElement('li');li.innerHTML=html;const k=i18nNorm(li.innerHTML);let v=I18N_EN[k]||i18nPat(k,true);
+  if(!v){const k2=k.replace(/<span class="gm-tw">[\s\S]*?<\/span>/g,'').trim();v=I18N_EN[k2]||i18nPat(k2,true);}
+  if(!v){const t=pkVis(pkRich(html));v=i18nLookup(t);}
+  return v?i18nFix(v):html;}catch(e){return html;}}
+
+/* ---------- 3. 版面：區塊（量好高度）→ 分頁 → 畫 ---------- */
+function pkCtx(){return PK.mc||(PK.mc=document.createElement('canvas').getContext('2d'));}
+function pkFnt(px,w){return (w||400)+' '+Math.round(px)+'px '+pkF();}
+function pkBlocks(d){const g=pkCtx(),T=s=>i18nT(s),en=I18N.on,CW=PK.W-2*PK.MX,X=PK.MX,B=[];
+ const INK='#14202b',SUB='#4a5866',MUT='#6b7885',BLUE='#1f4fae',RED='#d3262c';
+ const fBody=b=>pkFnt(33*d,b?700:400);
+ const head=(title,cites,o)=>{const sz=40*d,cite=cites&&cites.length?T('出處')+' '+cites.map(n=>'['+n+']').join(''):'';
+  const mk=(tt)=>{let ts=sz;g.font=pkFnt(ts,800);while(g.measureText(tt).width>CW-22*d&&ts>20){ts-=1;g.font=pkFnt(ts,800);}const tw=g.measureText(tt).width;g.font=pkFnt(22*d,500);
+   const two=!!cite&&22*d+tw+16*d+g.measureText(cite).width>CW;   // 出處放不下就換到標題下一行
+   return{kind:'head',h:sz*1.25+14*d+(two?30*d:0),mt:34*d,keep:true,brk:!!(o&&o.brk),draw:(g,y)=>{g.textBaseline='alphabetic';g.textAlign='left';g.fillStyle=RED;g.fillRect(X,y+4*d,8*d,sz*1.05);
+    g.font=pkFnt(ts,800);g.fillStyle=INK;pkText(g,tt,X+22*d,y+sz);if(cite){g.font=pkFnt(22*d,500);g.fillStyle=BLUE;if(two)pkText(g,cite,X+22*d,y+sz+32*d);else pkText(g,cite,X+22*d+tw+16*d,y+sz-2*d);}}};};
+  const hb=mk(T(title));hb.cont=()=>mk(T(title)+T('（續）'));return hb;};
+ const chap=(label,sec)=>{const sz=25*d,h=sz+22*d;const mk=()=>({kind:'chap',h,mt:22*d,keep:true,sec,draw:(g,y)=>{g.font=pkFnt(sz,700);const w=g.measureText(label).width+28*d;g.fillStyle='#e8eef8';pkRR(g,X,y,w,h,h/2);g.fill();g.fillStyle=BLUE;pkText(g,label,X+14*d,y+h/2+sz*0.36);}});
+  const c=mk();c.clone=mk;return c;};
+ const item=(s,sec,ch,o)=>{const ind=(o&&o.ind!=null?o.ind:34)*d,lh=33*d*1.42,lines=pkWrap(g,s,CW-ind,fBody);
+  return{kind:'item',h:lines.length*lh,mt:(o&&o.mt!=null?o.mt:12)*d,sec,chap:ch,draw:(g,y)=>{g.textAlign='left';g.textBaseline='alphabetic';if(!(o&&o.nobullet)){g.fillStyle=o&&o.bcol||RED;g.beginPath();g.arc(X+10*d,y+lh*0.5,6*d,0,7);g.fill();}
+   pkLines(g,lines,X+ind,y+33*d*1.05,lh,fBody,SUB,INK);}};};
+ // 封面（第 1 頁開頭）：標題、說明、四個緊急電話
+ {const tsz=62*d,ssz=29*d,sub=pkWrap(g,T('台灣駕駛最容易搞錯的規則、號誌和緊急電話；存在手機，沒網路也能看。'),CW,b=>pkFnt(ssz,400)),th=150*d;
+  B.push({kind:'cover',h:tsz*1.2+12*d+sub.length*ssz*1.45+26*d+th,mt:0,draw:(g,y)=>{g.textAlign='left';g.textBaseline='alphabetic';g.font=pkFnt(tsz,900);g.fillStyle=INK;pkText(g,T('日本自駕 出國懶人包'),X,y+tsz);
+   pkLines(g,sub,X,y+tsz*1.2+12*d+ssz,ssz*1.45,b=>pkFnt(ssz,400),SUB);
+   const ty=y+tsz*1.2+12*d+sub.length*ssz*1.45+26*d,gap=16*d,tw=(CW-gap*3)/4;
+   PK_TILE.forEach((t,i)=>{const tx=X+i*(tw+gap);g.fillStyle=t[2];pkRR(g,tx,ty,tw,th,18*d);g.fill();g.textAlign='center';g.fillStyle='#fff';
+    let ns=70*d;g.font='700 '+Math.round(ns)+'px '+PK_NUM;while(g.measureText(t[0]).width>tw-16*d&&ns>30){ns-=2;g.font='700 '+Math.round(ns)+'px '+PK_NUM;}pkText(g,t[0],tx+tw/2,ty+th*0.52);
+    let ls=24*d;const lab=T(t[1]);g.font=pkFnt(ls,700);while(g.measureText(lab).width>tw-14*d&&ls>14){ls-=1;g.font=pkFnt(ls,700);}pkText(g,lab,tx+tw/2,ty+th*0.84);g.textAlign='left';});}});}
+ // 規則：BOOK 裡標「和台灣不同」的條目；整章都沒有標的，取第一條
+ {const sec=head('和台灣不同的規則',[1]);B.push(sec);const fs=fBody;
+  for(const c of BOOK){if(!c||!Array.isArray(c[1]))continue;let its=c[1].filter(t=>/gm-tw/.test(t));if(!its.length&&c[1].length)its=[c[1][0]];if(!its.length)continue;
+   const ch=chap(T(c[0]),sec);B.push(ch);
+   for(const h of its){const s=pkRich(en?pkItemEn(h):h);B.push(item(pkShort(g,s,CW-34*d,fs),sec,ch));}}}
+ // 號誌：SIGNS（示意圖＋日文名＋一行意思）；兩欄
+ {const sec=head('日本常見號誌',[2],{brk:true});B.push(sec);B.push(item(T('圖為示意繪製，實際牌子的細節可能略有不同。'),sec,null,{nobullet:true,ind:0,mt:8}));
+  const gap=22*d,cw=(CW-gap)/2,ts=118*d,pad=14*d,tx=cw-ts-pad*3,jsz=29*d,msz=25*d;
+  const cell=s=>{const ja=String(s[1]),mean=pkWrap(g,T(s[2]),tx,b=>pkFnt(msz,400)).slice(0,2),jw=pkWrap(g,ja,tx,b=>pkFnt(jsz,700)).slice(0,2);
+   return{s,ja,jw,mean,h:Math.max(ts,jw.length*jsz*1.3+6*d+mean.length*msz*1.35)+pad*2};};
+  const list=SIGNS.filter(s=>s&&s[0]);
+  for(let i=0;i<list.length;i+=2){const cs=[cell(list[i])].concat(list[i+1]?[cell(list[i+1])]:[]),h=Math.max(...cs.map(c=>c.h));
+   B.push({kind:'signs',n:cs.length,h,mt:16*d,sec,draw:(g,y)=>{cs.forEach((c,k)=>{const x0=X+k*(cw+gap);g.fillStyle='#f3f6fa';pkRR(g,x0,y,cw,h,16*d);g.fill();
+     try{const sc=gameSignCanvas(c.s[0],256);g.drawImage(sc,x0+pad,y+(h-ts)/2,ts,ts);}catch(e){}
+     const lx=x0+pad*2+ts,th=c.jw.length*jsz*1.3+6*d+c.mean.length*msz*1.35;let ly=y+pad+Math.max(0,(h-2*pad-th)/2)+jsz;g.textAlign='left';g.textBaseline='alphabetic';
+     for(const ln of c.jw){g.font=pkFnt(jsz,700);g.fillStyle=INK;let xx=lx;for(const r of ln){pkText(g,r.t,xx,ly,true);xx+=g.measureText(r.t).width;}ly+=jsz*1.3;}
+     ly+=6*d-jsz*1.3+msz*1.1;pkLines(g,c.mean,lx,ly,msz*1.35,b=>pkFnt(msz,400),SUB);});}});}}
+ // 緊急電話（表格）
+ {const sec=head('緊急電話',null,{brk:true});B.push(sec);const nw=300*d,dsz=27*d,lh=dsz*1.42;
+  PK_TEL.forEach((t,i)=>{const lines=pkWrap(g,T(t[1])+' ['+t[2]+']',CW-nw,b=>pkFnt(dsz,400)),h=Math.max(58*d,lines.length*lh+8*d);
+   B.push({kind:'tel',h,mt:12*d,sec,draw:(g,y)=>{g.textAlign='left';g.textBaseline='alphabetic';let ns=(t[0].length>6?42:54)*d;g.font='700 '+Math.round(ns)+'px '+PK_NUM;while(g.measureText(t[0]).width>nw-24*d&&ns>24){ns-=2;g.font='700 '+Math.round(ns)+'px '+PK_NUM;}
+    g.fillStyle=i<2?RED:BLUE;pkText(g,t[0],X,y+Math.min(h,58*d)*0.5+ns*0.36);pkLines(g,lines,X+nw,y+dsz*1.1,lh,b=>pkFnt(dsz,400),SUB);
+    g.fillStyle='#e3e7ec';g.fillRect(X,y+h+6*d,CW,2);}});});}
+ // 駕照、ETC、事故
+ for(const s of PK_INFO){const sec=head(s[0],s[1]);B.push(sec);for(const h of s[2])B.push(item(pkRich(T(h)),sec,null,{bcol:BLUE}));}
+ // 出處、整理日期、免責、下載
+ {const sec=head('出處（可以自己查證）',null,{brk:true});B.push(sec);const tsz=24*d,usz=21*d;
+  PK_SRC.forEach((s,i)=>{const tl=pkWrap(g,'['+(i+1)+'] '+T(s[0]),CW,b=>pkFnt(tsz,b?700:500)),ul=pkWrap(g,s[1],CW-34*d,b=>pkFnt(usz,400),true);
+   B.push({kind:'src',h:tl.length*tsz*1.35+ul.length*usz*1.3+4*d,mt:12*d,sec,draw:(g,y)=>{g.textAlign='left';g.textBaseline='alphabetic';pkLines(g,tl,X,y+tsz,tsz*1.35,b=>pkFnt(tsz,500),INK);
+    pkLines(g,ul,X+34*d,y+tl.length*tsz*1.35+usz,usz*1.3,b=>pkFnt(usz,400),BLUE);}});});
+  const dsz=23*d,dl=[[{t:T('整理日期')+' '+PK.asof,b:true}]].concat(pkWrap(g,T('這份懶人包是重點整理，不是法律意見；規定可能變更，請以日本當地最新法規、現場標誌和警察指示為準。號誌圖為示意繪製。'),CW,b=>pkFnt(dsz,400)));
+  B.push({kind:'note',h:dl.length*dsz*1.45+20*d,mt:20*d,sec,draw:(g,y)=>{g.fillStyle='#fff6d6';pkRR(g,X-12*d,y-4*d,CW+24*d,dl.length*dsz*1.45+24*d,12*d);g.fill();pkLines(g,dl,X,y+dsz*1.1,dsz*1.45,b=>pkFnt(dsz,b?700:400),'#5a4a10');}});
+  const q=pkQr(PK.url),mod=q?Math.max(4,Math.floor(8*d)):0,qs=q?(q.N+8)*mod:0,bh=Math.max(qs,250*d)+36*d;
+  B.push({kind:'dl',h:bh,mt:24*d,sec,draw:(g,y)=>{g.fillStyle='#0c151d';pkRR(g,X-12*d,y,CW+24*d,bh,20*d);g.fill();const qx=Math.round(X+6*d),qy=Math.round(y+18*d);
+    if(q){pkQrDraw(g,q,qx,qy,mod);PK.qr={page:PK.cur,x:qx,y:qy,mod,n:q.N,quiet:4,v:q.v,mask:q.mask};}
+    const lx=X+(q?qs+30*d:24*d),lw=CW-(lx-X)-6*d;let ly=y+58*d;g.textAlign='left';g.textBaseline='alphabetic';
+    const fit=(t,sz,w,col)=>{let s=sz;g.font=pkFnt(s,w);while(g.measureText(t).width>lw&&s>12){s-=1;g.font=pkFnt(s,w);}g.fillStyle=col;pkText(g,t,lx,ly);return s;};
+    fit(T('下載 App，出發前先練習'),26*d,500,'#ffd100');ly+=48*d;
+    const an=pkWrap(g,T(PK.app),lw,b=>pkFnt(32*d,800));pkLines(g,an,lx,ly,32*d*1.25,b=>pkFnt(32*d,800),'#ffffff');ly+=an.length*32*d*1.25+8*d;
+    fit(T('星光工作室 Starlight Studio'),24*d,500,'#c3d0db');ly+=40*d;fit('App Store: '+PK.short,23*d,700,'#9cc3ff');ly+=36*d;
+    fit(T('掃描 QR 碼或打開網址下載'),21*d,400,'#9fb2c2');}});}
+ return B;}
+function pkRR(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
+function pkQrDraw(g,q,x,y,mod){const Z=4;g.fillStyle='#ffffff';g.fillRect(x,y,(q.N+2*Z)*mod,(q.N+2*Z)*mod);g.fillStyle='#000000';
+ for(let r=0;r<q.N;r++)for(let c=0;c<q.N;c++)if(q.M[r][c])g.fillRect(x+(c+Z)*mod,y+(r+Z)*mod,mod,mod);}
+function pkLayout(B){const pages=[],top=PK.TOP,bot=PK.H-PK.BOT-24;let cur=null,y=0;const np=()=>{cur={bl:[],over:false};pages.push(cur);y=top;};np();
+ for(let i=0;i<B.length;i++){const b=B[i];if(b.brk&&cur.bl.length)np();
+  const nx=B[i+1];let need=(cur.bl.length?b.mt:0)+b.h+(b.keep&&nx&&!nx.brk?nx.mt+nx.h:0);
+  if(y+need>bot&&cur.bl.length){np();if(b.sec&&b.kind!=='head'){const c=b.sec.cont();cur.bl.push({b:c,y});y+=c.h;if(b.kind==='item'&&b.chap){const k=b.chap.clone();y+=k.mt;cur.bl.push({b:k,y});y+=k.h;}}}
+  y+=cur.bl.length?b.mt:0;cur.bl.push({b,y});y+=b.h;if(y>bot)cur.over=true;}
+ return pages;}
+function pkHeader(g,i,n){const T=s=>i18nT(s);g.fillStyle='#0c151d';g.fillRect(0,0,PK.W,104);g.textBaseline='alphabetic';g.textAlign='left';
+ g.fillStyle='#d3262c';g.beginPath();g.moveTo(PK.MX,36);g.lineTo(PK.MX+42,36);g.lineTo(PK.MX+21,72);g.closePath();g.fill();
+ g.font=pkFnt(32,800);g.fillStyle='#ffffff';const a=T('日本自駕道場');pkText(g,a,PK.MX+58,64);const w=g.measureText(a).width;g.font=pkFnt(32,500);g.fillStyle='#ffd100';pkText(g,T('出國懶人包'),PK.MX+58+w+18,64);
+ g.textAlign='right';g.font='600 36px '+PK_NUM;g.fillStyle='#9fb2c2';pkText(g,(i+1)+' / '+n,PK.W-PK.MX,66);g.textAlign='left';}
+function pkFooter(g){const T=s=>i18nT(s),y0=PK.H-PK.BOT;g.fillStyle='#f1f4f7';g.fillRect(0,y0,PK.W,PK.BOT);g.fillStyle='#d6dce3';g.fillRect(0,y0,PK.W,2);g.textBaseline='alphabetic';g.textAlign='left';
+ g.font=pkFnt(28,800);g.fillStyle='#14202b';pkText(g,T(PK.app),PK.MX,y0+52);
+ g.font=pkFnt(22,400);g.fillStyle='#4a5866';pkText(g,T('星光工作室 Starlight Studio')+'  ·  App Store: '+PK.short,PK.MX,y0+92);
+ g.textAlign='right';g.font=pkFnt(22,400);g.fillStyle='#6b7885';pkText(g,T('整理日期')+' '+PK.asof,PK.W-PK.MX,y0+52);g.textAlign='left';}
+// 產生頁面（canvas 陣列）；頁數超過上限或有頁面放不下就縮小字級再排
+function pkMake(){let pages=null;for(const d of[1,.95,.9,.85,.8,.75]){PK.d=d;pages=pkLayout(pkBlocks(d));if(pages.length<=PK.MAXP&&!pages.some(p=>p.over))break;}
+ PK.log=[];PK.qr=null;const out=pages.map((p,i)=>{const cv=document.createElement('canvas');cv.width=PK.W;cv.height=PK.H;const g=cv.getContext('2d');PK.cur=i;
+  g.fillStyle='#ffffff';g.fillRect(0,0,PK.W,PK.H);pkHeader(g,i,pages.length);for(const{b,y}of p.bl){g.save();try{b.draw(g,y);}catch(e){__elog(e,'pack draw '+b.kind);}g.restore();}pkFooter(g);return cv;});
+ PK.info={pages:out.length,d:PK.d,over:pages.filter(p=>p.over).length,lang:I18N.lang,signs:SIGNS.length,rules:pages.reduce((n,p)=>n+p.bl.filter(x=>x.b.kind==='item'&&x.b.chap).length,0),cells:pages.reduce((n,p)=>n+p.bl.reduce((m,x)=>m+(x.b.kind==='signs'?x.b.n:0),0),0),qr:PK.qr};
+ return out;}
+async function pkFontsReady(){try{if(document.fonts&&document.fonts.load){const F=pkF();await Promise.race([Promise.all(['400 33px '+F,'700 33px '+F,'800 40px '+F,'700 54px "Barlow Condensed"'].map(f=>document.fonts.load(f,'日本Aa1').catch(()=>{}))),new Promise(r=>setTimeout(r,1500))]);}}catch(e){}}
+
+/* ---------- 4. 匯出：PDF（自己寫的最小 PDF：每頁一張 JPEG）、PNG ---------- */
+function pkB64(u8){let s='';for(let i=0;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s);}
+function pkUnB64(b){const s=atob(b),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u;}
+function pkPdfStr(s){let h='FEFF';for(const c of String(s)){const n=c.codePointAt(0);const u=n>0xffff?[0xD800+((n-0x10000)>>10),0xDC00+((n-0x10000)&0x3ff)]:[n];for(const x of u)h+=x.toString(16).toUpperCase().padStart(4,'0');}return'<'+h+'>';}
+// jpgs：[{w,h,bytes}]；回傳 Uint8Array（PDF 1.4；每頁大小＝像素×0.375 pt，1080 寬＝405 pt）
+function pkPdf(jpgs,title){const parts=[],offs=[];let len=0;
+ const put=x=>{let b=x;if(typeof x==='string'){b=new Uint8Array(x.length);for(let i=0;i<x.length;i++)b[i]=x.charCodeAt(i)&255;}parts.push(b);len+=b.length;};
+ const obj=(id,body)=>{offs[id]=len;put(id+' 0 obj\n');if(typeof body==='function')body();else put(body);put('\nendobj\n');};
+ put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');const n=jpgs.length;
+ obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids ['+jpgs.map((j,i)=>(3+i*3)+' 0 R').join(' ')+'] /Count '+n+' >>');
+ jpgs.forEach((j,i)=>{const pid=3+i*3,pw=(j.w*0.375).toFixed(2),ph=(j.h*0.375).toFixed(2),cs='q '+pw+' 0 0 '+ph+' 0 0 cm /Im'+i+' Do Q';
+  obj(pid,'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 '+pw+' '+ph+'] /Resources << /XObject << /Im'+i+' '+(pid+2)+' 0 R >> /ProcSet [/PDF /ImageC] >> /Contents '+(pid+1)+' 0 R >>');
+  obj(pid+1,'<< /Length '+cs.length+' >>\nstream\n'+cs+'\nendstream');
+  obj(pid+2,()=>{put('<< /Type /XObject /Subtype /Image /Width '+j.w+' /Height '+j.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+j.bytes.length+' >>\nstream\n');put(j.bytes);put('\nendstream');});});
+ const info=3+n*3,dt=new Date(),p2=x=>String(x).padStart(2,'0'),stamp='D:'+dt.getFullYear()+p2(dt.getMonth()+1)+p2(dt.getDate())+p2(dt.getHours())+p2(dt.getMinutes())+p2(dt.getSeconds());
+ obj(info,'<< /Title '+pkPdfStr(title)+' /Author '+pkPdfStr('星光工作室 Starlight Studio')+' /Subject '+pkPdfStr(PK.url)+' /Creator (Japan Drive Dojo) /Producer (Japan Drive Dojo) /CreationDate ('+stamp+') >>');
+ const xref=len;let x='xref\n0 '+(info+1)+'\n0000000000 65535 f \n';for(let i=1;i<=info;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';put(x);
+ put('trailer\n<< /Size '+(info+1)+' /Root 1 0 R /Info '+info+' 0 R >>\nstartxref\n'+xref+'\n%%EOF\n');
+ const out=new Uint8Array(len);let o=0;for(const b of parts){out.set(b,o);o+=b.length;}return out;}
+const pkBlob=(cv,type,q)=>new Promise((res,rej)=>{try{cv.toBlob(b=>b?res(b):rej(new Error('toBlob')),type,q);}catch(e){rej(e);}});
+const pkBuf=b=>b.arrayBuffer?b.arrayBuffer():new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsArrayBuffer(b);});
+async function pkBlobB64(b){return pkB64(new Uint8Array(await pkBuf(b)));}
+// 產生並保留 PNG／JPEG（canvas 用完就放掉，省記憶體）
+async function pkPrepare(){if(PK.blobs&&PK.lang===I18N.lang)return;await pkFontsReady();const cvs=pkMake();const png=[],jpg=[];
+ for(const cv of cvs){png.push(await pkBlob(cv,'image/png'));const jb=await pkBlob(cv,'image/jpeg',0.9);jpg.push({w:cv.width,h:cv.height,bytes:new Uint8Array(await pkBuf(jb))});cv.width=cv.height=1;}
+ PK.blobs=png;PK.jpg=jpg;PK.lang=I18N.lang;}
+function pkName(ext,i){return'JapanDriveDojo_cheatsheet_'+(I18N.on?'en':'zh')+(i!=null?'_'+(i+1):'')+'.'+ext;}
+function pkDownload(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.rel='noopener';document.body.appendChild(a);a.click();setTimeout(()=>{try{URL.revokeObjectURL(a.href);a.remove();}catch(e){}},4000);}
+function pkShareInfo(){return{title:i18nT('日本自駕道場 出國懶人包'),text:i18nT('日本自駕出國懶人包：台灣駕駛最容易搞錯的規則、號誌和緊急電話。')+' '+PK.url};}
+async function pkSave(kind){const note=$('gmPackNote');if(PK.busy)return;PK.busy=true;const say=t=>{if(note)note.textContent=i18nT(t);};
+ try{await pkPrepare();
+  if(kind==='pdf'){const pdf=pkPdf(PK.jpg,i18nT('日本自駕道場 出國懶人包'));PK.lastPdf=pdf;
+   if(GAPP){const FS=gPlug('Filesystem'),SH=gPlug('Share');if(!FS||!SH)throw new Error('沒有分享功能（Filesystem／Share 外掛未載入）');
+    const w=await FS.writeFile({path:pkName('pdf'),data:pkB64(pdf),directory:'CACHE'});if(!w||!w.uri)throw new Error('寫入暫存檔失敗');
+    await SH.share(Object.assign(pkShareInfo(),{files:[w.uri],dialogTitle:i18nT('儲存或分享出國懶人包')}));say('完成。');}
+   else{pkDownload(new Blob([pdf],{type:'application/pdf'}),pkName('pdf'));say('已下載 PDF。');}}
+  else{if(GAPP){const FS=gPlug('Filesystem'),SH=gPlug('Share');if(!FS||!SH)throw new Error('沒有分享功能（Filesystem／Share 外掛未載入）');const uris=[];
+    for(let i=0;i<PK.blobs.length;i++){const w=await FS.writeFile({path:pkName('png',i),data:await pkBlobB64(PK.blobs[i]),directory:'CACHE'});if(!w||!w.uri)throw new Error('寫入暫存檔失敗');uris.push(w.uri);}
+    await SH.share(Object.assign(pkShareInfo(),{files:uris,dialogTitle:i18nT('儲存或分享出國懶人包')}));say('完成。');}
+   else{for(let i=0;i<PK.blobs.length;i++){pkDownload(PK.blobs[i],pkName('png',i));await new Promise(r=>setTimeout(r,350));}if(note)note.textContent=i18nT('已下載 {n} 張圖片。',{n:PK.blobs.length});}}}
+ catch(e){const msg=String(e&&e.message||e);if(/cancel/i.test(msg))say('已取消。');else{__elog(e,'pack save '+kind);say('沒有辦法儲存或分享，請再試一次。');}}
+ finally{PK.busy=false;}}
+
+/* ---------- 5. 畫面：大補帖頂端列的小按鈕 → 懶人包預覽頁 ---------- */
+function pkEl(){let el=$('gmPack');if(el)return el;el=gameEl('div','overlay gm-book pk-ov',null,$('app'));el.id='gmPack';el.hidden=true;
+ el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">Travel cheat sheet</div><h2 class="title">出國懶人包</h2></div><button class="btn" id="gmPackX" type="button">關閉</button></div>'+
+  '<p class="lede" id="gmPackLede">正在產生…</p><div class="actions pk-acts"><button class="btn primary" id="gmPackPdf" type="button" disabled>儲存或分享 PDF</button><button class="btn" id="gmPackImg" type="button" disabled>存成圖片</button></div>'+
+  '<p class="fine" id="gmPackNote" aria-live="polite"></p><div class="pk-pages" id="gmPackPages"></div></div>';
+ $('gmPackX').addEventListener('click',pkClose);$('gmPackPdf').addEventListener('click',()=>pkSave('pdf'));$('gmPackImg').addEventListener('click',()=>pkSave('img'));
+ try{ui22Deco();}catch(e){}return el;}
+function pkClose(){const el=$('gmPack');if(el)el.hidden=true;try{gameBookOpen();}catch(e){show('menu');}}
+async function pkOpen(){const el=pkEl();for(const o of['gmBook','gmSigns','menu','brief','result','pause','demoEnd']){const x=$(o);if(x)x.hidden=true;}el.hidden=false;el.scrollTop=0;
+ const lede=$('gmPackLede'),box=$('gmPackPages'),note=$('gmPackNote');if(note)note.textContent='';
+ try{if(!PK.blobs||PK.lang!==I18N.lang){lede.textContent=i18nT('正在產生…');box.innerHTML='';}
+  await pkPrepare();
+  lede.textContent=i18nT('台灣駕駛最容易搞錯的規則、號誌、緊急電話和出處，共 {n} 頁、免費。存到手機，在日本沒有網路也能看。',{n:PK.blobs.length});
+  if(!box.children.length)PK.blobs.forEach((b,i)=>{const im=document.createElement('img');im.alt=i18nT('第 {n} 頁',{n:i+1});im.src=URL.createObjectURL(b);im.loading='lazy';box.appendChild(im);});
+  $('gmPackPdf').disabled=false;$('gmPackImg').disabled=false;
+  if(note)note.textContent=i18nT(GAPP?'在分享面板選「儲存到檔案」或「圖書」，就能離線看。':'PDF 和圖片會下載到這台裝置。');}
+ catch(e){__elog(e,'pack open');lede.textContent=i18nT('沒有辦法產生懶人包，請再試一次。');}}
+{const _be=gameBookEl;gameBookEl=function(){const had=!!$('gmBook');const el=_be.apply(this,arguments);
+  try{if(!had&&!$('gmPackBtn')){const h=el.querySelector('.gm-bhead');   // 放在頂端列正下方（放進頂端列會把「日本交通規則大補帖」擠成「日本交通規…」）
+    if(h){const w=gameEl('div','pk-hw',null,null);const b=gameEl('button','pk-hbtn','出國懶人包',w);b.id='gmPackBtn';b.type='button';gameEl('span','pk-hsub','重點整理，存下來離線看・免費',w);
+     b.addEventListener('click',()=>{try{gameSfx('tap');}catch(e){}pkOpen();});h.after(w);}}}
+  catch(e){__elog(e,'pack btn');}return el;};}
+addEventListener('keydown',e=>{if(e.key!=='Escape')return;const el=$('gmPack');if(el&&!el.hidden){e.stopImmediatePropagation();pkClose();}},true);
+gameCss('.pk-hw{display:flex;align-items:center;gap:10px;margin:0;min-width:0}.pk-hsub{flex:1;min-width:0;font-size:13px;line-height:1.35;color:var(--u-mut,#9fb2c2)}'+
+ '.pk-hbtn{flex:none;min-height:40px;padding:7px 14px;border-radius:999px;border:1px solid rgba(255,209,0,.6);background:rgba(255,209,0,.12);color:#ffe17a;font:700 14px/1.1 var(--body);letter-spacing:.02em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}'+
+ '.pk-hbtn:active{transform:scale(.97);background:rgba(255,209,0,.22)}.pk-hbtn:focus-visible{outline:2px solid #ffd100;outline-offset:2px}'+
+ '.pk-ov .pk-acts{margin:0}.pk-ov #gmPackNote{margin:-6px 0 0;min-height:1.2em}'+
+ '.pk-pages{display:grid;gap:14px;margin:0 auto;width:100%;max-width:520px}.pk-pages img{display:block;width:100%;height:auto;border-radius:12px;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35)}'+
+ '@media (orientation:landscape) and (max-height:560px){.pk-pages{grid-template-columns:repeat(3,1fr);max-width:none}}');
+Object.assign(I18N_EN,{
+ '出國懶人包':'Cheat sheet','正在產生…':'Making the pages…','儲存或分享 PDF':'Save or share PDF','存成圖片':'Save as images',
+ '台灣駕駛最容易搞錯的規則、號誌、緊急電話和出處，共 {n} 頁、免費。存到手機，在日本沒有網路也能看。':'The rules, signs and emergency numbers Taiwanese drivers most often get wrong, with sources. {n} pages, free. Save it to your phone to read offline in Japan.',
+ '在分享面板選「儲存到檔案」或「圖書」，就能離線看。':'In the share sheet, choose "Save to Files" or Books to read it offline.','PDF 和圖片會下載到這台裝置。':'The PDF and images download to this device.',
+ '已下載 PDF。':'PDF downloaded.','已下載 {n} 張圖片。':'Downloaded {n} images.','第 {n} 頁':'Page {n}','沒有辦法產生懶人包，請再試一次。':"Couldn't make the cheat sheet. Please try again.",
+ '儲存或分享出國懶人包':'Save or share the cheat sheet','日本自駕道場 出國懶人包':'Japan Drive Dojo cheat sheet',
+ '日本自駕出國懶人包：台灣駕駛最容易搞錯的規則、號誌和緊急電話。':'Japan driving cheat sheet: the rules, signs and emergency numbers Taiwanese drivers most often get wrong.',
+ '日本自駕道場：右駕靠左模擬練習':'Japan Drive Dojo: Driving Sim',
+ '日本自駕 出國懶人包':'Driving in Japan: cheat sheet','台灣駕駛最容易搞錯的規則、號誌和緊急電話；存在手機，沒網路也能看。':'The rules, signs and emergency numbers Taiwanese drivers most often get wrong. Keep it on your phone; it works offline.',
+ '重點整理，存下來離線看・免費':'Key points to save and read offline. Free.',
+ '警察・事故':'Police, accidents','救護車・消防':'Ambulance, fire','JAF 道路救援':'JAF road service','道路異常通報':'Road hazards',
+ '和台灣不同的規則':'Rules that differ from Taiwan','出處':'Sources','（續）':' (cont.)','日本常見號誌':'Common road signs in Japan','圖為示意繪製，實際牌子的細節可能略有不同。':'Signs are illustrations; real signs may differ in detail.',
+ '緊急電話':'Emergency numbers','警察：發生事故（再小都要報）、事件':'Police: any accident (even minor ones) or incident','救護車、消防':'Ambulance, fire',
+ 'JAF 道路救援，24 小時（也可以撥 0570-00-8139）；租車請先打租車公司的救援電話':'JAF road service, 24 h (or 0570-00-8139); with a rental car, call the rental company\'s roadside line first',
+ '道路緊急ダイヤル：路上掉落物、坑洞等道路異常，24 小時、免費':'Road emergency line: debris, potholes and other road hazards, 24 h, free','日本政府觀光局 訪日旅客熱線，24 小時':'JNTO Japan Visitor Hotline, 24 h',
+ '駕照：台灣駕照＋日文譯本':'Licence: Taiwan licence + Japanese translation','帶<b>台灣駕照正本＋日文譯本</b>，還有護照。':'Bring your <b>original Taiwan licence + its Japanese translation</b>, and your passport.',
+ '譯本在台灣的<b>監理所站</b>（臨櫃或線上）申請；到了日本也可以向 <b>JAF</b> 或<b>台北駐日經濟文化代表處</b>申請。':'Get the translation from a Taiwan <b>motor vehicles office</b> (in person or online); in Japan, <b>JAF</b> or the <b>Taipei Economic and Cultural Representative Office</b> can also issue it.',
+ '<b>台灣核發的國際駕照在日本不能用</b>（日本只認日內瓦公約的國際駕照）。':'<b>A Taiwan-issued International Driving Permit is not valid in Japan</b> (Japan accepts only Geneva Convention permits).',
+ '入境日本後 <b>1 年內</b>可以用譯本開車。':'You can drive on the translation for <b>up to 1 year</b> after entering Japan.',
+ 'ETC 卡與收費站':'ETC cards and toll gates','ETC 卡向租車公司借，開車前插好；過路費還車時結算。':'Rent an ETC card from the rental company and insert it before you set off; tolls are settled when you return the car.',
+ 'ETC 車道（紫色）減速到<b>時速 20 以下</b>。':'Slow to <b>20 km/h or less</b> in ETC lanes (purple).','柵欄沒開：<b>不要倒車、不要迴轉</b>，慢慢停住，照工作人員指示。':'If the bar stays closed: <b>do not reverse or U-turn</b>; stop gently and follow the staff\'s instructions.',
+ '發生事故時':'If you have an accident','停車、開雙黃燈，移到安全的地方；高速公路上放三角警示牌，人到護欄外。':'Stop, turn on the hazard lights and move somewhere safe; on expressways, set out the warning triangle and wait behind the guardrail.',
+ '有人受傷打 <b>119</b>。':'If anyone is hurt, call <b>119</b>.',
+ '<b>再小的事故都要打 110 報警</b>（法律義務）。沒報警就拿不到<b>交通事故証明書</b>（自動車安全運転センター核發），保險理賠要用。':'<b>Call the police (110) for every accident, however minor</b> (it is the law). Without a police report you can\'t get the <b>accident certificate</b> (issued by the Japan Safe Driving Center) that insurance claims need.',
+ '通知租車公司；記下對方姓名、車牌、保險公司，拍照記錄。':'Tell the rental company; note the other driver\'s name, plate and insurer, and take photos.','不要私下和解，不要在現場簽文件或答應付錢。':'Don\'t settle privately, sign anything or agree to pay at the scene.',
+ '出處（可以自己查證）':'Sources (check them yourself)','整理日期':'Compiled',
+ '這份懶人包是重點整理，不是法律意見；規定可能變更，請以日本當地最新法規、現場標誌和警察指示為準。號誌圖為示意繪製。':'This cheat sheet is a summary, not legal advice. Rules can change; always follow current Japanese law, the signs on the road and police instructions. Sign images are illustrations.',
+ '下載 App，出發前先練習':'Get the app and practise before you go','掃描 QR 碼或打開網址下載':'Scan the QR code or open the link',
+ '警察庁「交通安全のための情報」：交通の方法に関する教則':'National Police Agency (Japan): Rules of the Road (Kotsu no Hoho ni Kansuru Kyosoku)',
+ '國土交通省「道路標識等」（道路標識、区画線及び道路標示に関する命令）':'MLIT: Road signs (Order on Road Signs, Lane Lines and Road Markings)',
+ '日本政府觀光局 JNTO「Staying Safe in Japan」（110、訪日旅客熱線）':'JNTO: Staying Safe in Japan (110, Japan Visitor Hotline)',
+ '總務省消防廳「訪日外国人のための救急車利用ガイド」（119）':'Fire and Disaster Management Agency: Ambulance guide for visitors (119)',
+ 'JAF「Call Road Service」（#8139、0570-00-8139）':'JAF: Call Road Service (#8139, 0570-00-8139)','國土交通省「道路緊急ダイヤル（#9910）」':'MLIT: Road emergency line (#9910)',
+ '日本政府觀光局 JNTO：租車須知（駕照譯本、ETC 卡）':'JNTO: Things to know when renting a car (licence translation, ETC card)',
+ '警視廳：外國駕照在日本開車（台灣，譯本發行單位）':'Tokyo Metropolitan Police: Driving in Japan on a Taiwan licence (translation issuers)',
+ 'JAF：駕照日語譯本申請':'JAF: Japanese translation of foreign licences','台北駐日經濟文化代表處：臺灣駕照日文譯本':'Taipei Economic and Cultural Representative Office in Japan: Japanese translation of Taiwan licences',
+ '我的E政府「駕照日文譯本申請」（監理所站）':'Taiwan e-Government: Applying for a Japanese translation of your licence','NEXCO西日本「ETC安全運転のお願い」':'NEXCO West: Using ETC lanes safely',
+ '國土交通省「交通事故にあったらまずどうする？」':'MLIT: What to do first after a traffic accident'});
+try{if(window.__dojo)window.__dojo.pack={PK,make:async()=>{await pkFontsReady();return pkMake();},info:()=>PK.info,log:()=>PK.log,qr:pkQr,pdf:pkPdf,open:pkOpen,save:pkSave,close:pkClose,prepare:pkPrepare,src:PK_SRC,short:pkShort,rich:pkRich,itemEn:pkItemEn};}catch(e){}
+/* ===== [1.4.1-PACK] end ===== */
 
 
 })();
