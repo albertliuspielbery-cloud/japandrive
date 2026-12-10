@@ -1,23 +1,30 @@
-What's new in 1.4.1
+What's new in 1.5
 
-CLEARER TO SEE
-- Brighter traffic lights you can read from far away
-- ETC gates now open only the lane you drive through
-- Expressway lane lines use the real Japanese dash pattern, so they look different from a two-way center line
-- Hard braking and slides on dry asphalt leave skid marks
+NEW ROUTE: NIKKO IROHA-ZAKA (Full Version)
+- Two levels: the uphill 2nd Iroha-zaka at dawn and the downhill 1st Iroha-zaka at dusk, with an original "Iroha" sign at each of the 48 hairpins
+- Tour buses using both lanes in hairpins, a full car park queue at Akechidaira, a tunnel, wet leaves, frost and fog; practice using B on the long descent
+- Japanese macaques on the road: sitting on guardrails and crossing; drive too fast and they bolt. Keep your windows shut and never feed them
 
-MORE TO LEARN
-- New free handbook chapter on road markings: white center lines, yellow lines, and same-direction lane lines
-- The road sign guide now has 40 signs, with corrected labels
-- Free travel cheat sheet: key rules, emergency numbers and official sources, saved as a PDF for offline use
-- On your first drive, the coach points out that the white dashed line is the center line, with oncoming traffic on its right
+NEW RENTAL CARS
+- Compact EV: lift off to regenerate and slow down, with battery and range display; range drops in winter
+- Convertible roadster: rear-wheel drive, and you can open or close the roof when parked
+- Camper (6 seats, Full Version): about 3.1 m tall, so learn to read the "height limit" sign; a new railway bridge in Traffic Rules practice
 - The 10-seat van now notes that a standard licence (IDP category B) only covers up to 9 seats
 
-SMOOTHER
-- No more stutter when leaving tunnels
-- No more sudden hitches mid-drive: visual effects are prepared in advance
+MORE TO LEARN
+- New free handbook chapter on road markings
+- New signs in the sign guide, including winding road, monkey crossing and height limit, with corrected labels
+- Free travel cheat sheet: key rules, emergency numbers and official sources, saved as a PDF for offline use
+- On your first drive, the coach points out that the white dashed line is the center line, with oncoming traffic on its right
+
+CLEARER TO SEE
+- Brighter traffic lights; ETC gates open only the lane you drive through
+- Expressway lane lines use the real Japanese dash pattern; hard braking on dry asphalt leaves skid marks
 - Hills and terrain on the right side of the road are now visible
 - Sign posts no longer cover the numbers on signs, and signs next to snow walls are mounted higher
 - Fuller city blocks in City and Traffic Rules practice, with darker nights
+
+SMOOTHER
+- No more sudden hitches mid-drive (visual effects are prepared in advance) and no stutter when leaving tunnels
 - Visual fixes: brake-light reflections in night rain, the Mt. Fuji tunnel wall, distant trees, the opposite expressway carriageway, and houses and night sky at Standard quality
 - Intersection signals in free practice and on the endless road turn green as you approach

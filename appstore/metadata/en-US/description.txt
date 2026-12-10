@@ -1,5 +1,5 @@
 First time driving in Japan? Before you pick up the rental car, drive Japan on your phone: keeping left, Japanese road rules, expressway ETC gates, snow and black ice, all in 3D.
-23 levels, including 8 condensed popular routes from Okinawa and Hokkaido to Mt. Fuji and Kyoto, built on situations you will really meet.
+25 levels, including 9 condensed popular routes from Okinawa and Hokkaido to Mt. Fuji, Kyoto and Nikko, built on situations you will really meet.
 After every drive, the coach points out the one thing that mattered most, and one tap replays that moment.
 
 Pick your travel season and the app suggests levels and tires.
@@ -9,7 +9,6 @@ THE MISTAKES VISITORS MAKE MOST
 • Full stops at 止まれ (STOP) signs and every railroad crossing
 • Yielding on right turns, bikes on left turns, speed limits
 • Kyoto back streets: no center line, oncoming bikes on one-way streets, buses pulling out
-• The coach flags a violation the moment it happens
 
 EXPRESSWAYS AND CITY
 • ETC lanes, merging, keeping left, rest-area parking
@@ -21,23 +20,22 @@ SNOW AND ICE
 • Skid pad and endless snow road for unlimited practice
 
 POPULAR ROUTES
-8 condensed routes: Narita to Karuizawa, New Chitose to Sapporo, Asahikawa to Biei and Furano, Nagoya to Shirakawa-go (winter); Naha Airport to Motobu (summer); Fukuoka to Yufuin and Beppu, Tokyo to Mt. Fuji and Lake Kawaguchi, Kyoto Station to Arashiyama (fall).
-Bears may appear on mountain roads in Biei, Shirakawa-go, Karuizawa, Usui, and Lake Kawaguchi, and on the endless road (less often in winter).
+9 condensed routes: Narita to Karuizawa, New Chitose to Sapporo, Asahikawa to Biei and Furano, Nagoya to Shirakawa-go (winter); Naha Airport to Motobu (summer); Fukuoka to Yufuin and Beppu, Tokyo to Mt. Fuji and Lake Kawaguchi, Kyoto Station to Arashiyama, and Nikko's Iroha-zaka up and down (fall).
+Iroha-zaka: 48 hairpins, tour buses and wild macaques on the road.
+Bears may appear on some mountain roads and the endless road.
 
 LEARN AND PREPARE
-• Results focus on the one key mistake, with a replay of that moment
 • Watch the coach drive, then retry from the same spot
 • 3-star grades, progress on a map of Japan, two shareable practice certificates (not an official license)
-• 3 quiz sets with explanations, a 40-sign road sign guide, a driving handbook with a road markings chapter
+• 3 quiz sets with explanations, a 43-sign road sign guide, a driving handbook with a road markings chapter
 • A free travel cheat sheet with key rules, emergency numbers and sources, saved as a PDF for offline use
 • Pre-trip checklist: license papers, insurance, rental pickup checks
 
 FEELS LIKE DRIVING IN JAPAN
-• 14 cars, from kei cars to a 10-seat van, plus two original concept cars; each drives differently
+• 17 cars, from kei cars and a 10-seat van to an EV, a convertible and a camper, plus two original concept cars
 • In-car navigation with early turn and exit prompts
 • 12 engine sounds; road noise follows speed and surface
-• Crashes leave scratches, dents, and broken lights
-• Graphics from Standard to Ultra; High and above add each car's own interior, streetscapes, roof snow, wipers, and night lighting
+• Standard to Ultra graphics; High adds car interiors, streetscapes, roof snow, wipers and night lighting
 
 CONTROLS
 • Portrait or landscape; touch, tilt, or a game controller
@@ -46,7 +44,7 @@ CONTROLS
 
 WHAT YOU CAN PLAY WITHOUT BUYING
 The warm-up, 5 Basics levels, the snowy hill start, the Okinawa route, the general driving quiz, the sign guide, the pre-trip checklist, 8 of 14 handbook chapters, and the travel cheat sheet.
-"Unlock Full Version" (one-time in-app purchase) adds the other snow levels and routes, endless snow road, skid pad, free practice, the other quizzes, all handbook chapters, certificates, and the concept cars. Updates included. Restore Purchases and Apple offer codes are on the purchase sheet.
+"Unlock Full Version" (one-time in-app purchase) adds the other snow levels and routes, endless snow road, skid pad, free practice, the other quizzes, all handbook chapters, certificates, the concept cars and the camper. Updates included. Restore Purchases and Apple offer codes are on the purchase sheet.
 
 PRIVACY
 No account, no ads, no personal data collected; Apple handles payment. Practice works offline; buying, restoring, or redeeming a code needs a connection.
@@ -54,10 +52,10 @@ No account, no ads, no personal data collected; Apple handles payment. Practice 
 PLEASE NOTE
 • Not a driving course or certification; no substitute for real lessons.
 • Simplified physics; real ice may be more slippery.
-• Rules and signs are current as of October 2026; the latest local notices take precedence.
+• Rules and signs are current as of October 2026; local notices take precedence.
 • Not affiliated with or endorsed by any carmaker, automobile association, or road authority.
 • Do not use this app while driving or in a moving vehicle.
-• "Unlock Full Version" is digital content delivered right after purchase with your consent, so Taiwan's 7-day cancellation right does not apply. Refunds follow App Store rules.
+• "Unlock Full Version" is digital content delivered on purchase with your consent, so Taiwan's 7-day cancellation right does not apply; refunds follow App Store rules.
 • Take regular breaks.
 
 Support: starlight.kids.app@gmail.com
