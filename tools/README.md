@@ -333,6 +333,15 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 截圖場景（給 `fix141/shots.js` 的 `SCFILE`）：`scenes.js`（每關往右前方看，對照圖用；無限雪路固定種子）、`hot.js`／`hot2.js`／`hot3.js`（盤點找到的可疑位置）、`tun.js`（隧道）、`band.js`（分隔路段頭尾俯視）、`lr.js`（同位置左右比）。改前 `APP_HTML` 指改前打包、`TAG=rs_before`；改後 `TAG=rs_after`。
 - `compose.py` → `/home/claude/out141/rside/`（標準／高畫質各 2 張）；`batch.sh build tghost1 tghost2 tghost3 tview selftest tfuji tkyoto tturn13 tstreet tshadow13 ts19 thitch13`（輸出 `work/rside/t/`）。
 
+## 1.4.1 路邊標誌的支柱不再蓋住牌面（`[1.4.1-SIGNPOLE]`，`tools/signpole/`）
+
+- 程式在 index.html 檔尾 [1.4.1-SIGNPOLE]（`window.__dojo.sgp`）：gSignPost 牌面挪到支柱前面；雪牆埋住的牌子拉高；警告牌和規則號誌同一點時警告牌往前挪；WARM 加鹿材質、路面 bump 另一種。P 標誌、踏切 ×、京都補助標誌、停車場發券機標示在原處修（有註解）。
+- `probe.js [輸出.json]`：逐關從自己車道（牌前 25 m、12 m）對每個牌面中間 5×5 點打射線，列出被什麼擋住（自己的支柱 self、2 m 內 near、更遠 far）；`LV`、`HQ`；`APP_HTML` 指改前的打包＝改前（要放在 `app/www/` 底下）。
+- `shots.js <tag> <off|on|ultra> <關卡:s:lat:y:back:fov[:eyeLat:eyeH],…>`：駕駛視角看牌子（`SW`／`SH`；加 eyeLat、eyeH 從雪牆上方看支柱底有沒有浮空）；`compose.py` → `/home/claude/out141/signpole/`。
+- `deerdiag.js`、`compdiag.js`：札幌開車中編譯的程式完整 cacheKey、跟現有程式差在哪個參數（路面 bump 是第 22 個 bumpMap）。
+- `swapdiag.js`：無限雪路起點與換段逐幀記 shader 編譯次數（`SGP.comp`＝換世界那一下 renderer.compile 新增幾個程式、花幾 ms）。
+- `batch.sh perfbase perfnew tfuji tkyoto tghost comp tview selftest`（依序、各自拿鎖，輸出 `work/signpole/t/`）。
+
 ## 1.5 日光いろは坂（`[1.5-NIKKO]`）
 
 - 兩關（各約 5 分鐘）：`nikko`「いろは坂・上山」（清晨；馬返 → 第二いろは坂 20 彎い～ね → 明智平 → 隧道（還是上山單行）→ 中禪寺溫泉（這一小段才雙向、右邊看得到湖）→ 華嚴瀑布停車場）、`nikko2`「いろは坂・下山」（傍晚；中禪寺溫泉 → 第一いろは坂 28 彎な～ん → 馬返 → 清滝 → 日光市區停車場）。完整版、熱門路線，地圖一個「日光」圖釘（兩關）。

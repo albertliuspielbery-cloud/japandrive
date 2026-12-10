@@ -5293,7 +5293,8 @@ function gameRouteBuild(lv){const N=pts.length,R=rng(lv.key.length*311+5);
  // 4) parking sign
  if(lv.parkS){const p=posAt(lv.parkS,4.6),tex=canvasTex(128,128,g=>{g.fillStyle='#1d55b8';g.fillRect(0,0,128,128);g.fillStyle='#fff';g.font='700 96px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('P',64,70);});
   const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,2.6,8),MAT.pole);pole.position.set(p.x,p.y+1.3,p.z);world.add(pole);
-  const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.9),new THREE.MeshBasicMaterial({map:tex}));pl.position.set(p.x,p.y+2.6,p.z);pl.rotation.y=p.h+Math.PI;world.add(pl);}
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.9),new THREE.MeshBasicMaterial({map:tex}));pl.position.set(p.x,p.y+2.6,p.z);pl.rotation.y=p.h+Math.PI;world.add(pl);
+  pl.position.x-=Math.sin(p.h)*.075;pl.position.z-=Math.cos(p.h)*.075;   /* [1.4.1-SIGNPOLE] 修 bug：牌面原本在支柱中心線上，支柱前半邊蓋住「P」的下半 → 牌面往來車方向挪 7.5 cm（支柱半徑 5 cm），支柱在牌子後面；支柱不動＝碰撞照舊 */}
  // 5) 矢羽根 (Hokkaido): board on an arm, left shoulder everywhere, right shoulder where the road is undivided
  if(lv.arrows){const fg=new THREE.PlaneGeometry(0.3,1.2),am=new THREE.MeshBasicMaterial({map:arrowTex,transparent:true,side:THREE.DoubleSide,alphaTest:0.5});
   const pg=new THREE.CylinderGeometry(.06,.075,6.2,8);pg.translate(0,2.5,0);const list=[];
@@ -5787,6 +5788,7 @@ function gameRulesBuild(lv){const spots=GRU.spots;if(!spots.length)return;const 
     for(const side of[1,-1]){const sAt=side>0?X+1.3:X+7.7,p=posAt(sAt,side*4.45);
      const post=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.09,3.4,10),stripeM);post.position.set(p.x,p.y+1.7,p.z);grp.add(post);
      const xb=new THREE.Mesh(new THREE.PlaneGeometry(1.15,1.15),new THREE.MeshBasicMaterial({map:gameCrossbuckTex(),transparent:true,alphaTest:0.4,side:THREE.DoubleSide}));xb.position.set(p.x,p.y+3.15,p.z);xb.rotation.y=side>0?h+Math.PI:h;grp.add(xb);
+     xb.position.x+=Math.sin(xb.rotation.y)*.13;xb.position.z+=Math.cos(xb.rotation.y)*.13;   /* [1.4.1-SIGNPOLE] 修 bug：踏切警標（×）原本在柱子中心線上，柱子和升起的遮斷桿從 × 中間穿過 → 往看它的方向挪 13 cm（柱半徑 9 cm、桿半寬 5.5 cm），柱子在警標後面；柱子、桿不動＝碰撞照舊 */
      for(const o of[-0.28,0.28]){const lm=new THREE.Mesh(new THREE.CircleGeometry(0.14,16),new THREE.MeshBasicMaterial({color:lampOff}));const[lx,lz]=gLeft(h),[fx,fz]=gFwd(h),q=side>0?-1:1;
       lm.position.set(p.x+lx*o-fx*0.1*q*-1,p.y+2.45,p.z+lz*o-fz*0.1*q*-1);lm.rotation.y=side>0?h+Math.PI:h;grp.add(lm);GRU.lamps.push({m:lm,sp,ph:o>0?0:1});}
      const piv=new THREE.Group();piv.position.set(p.x,p.y+1.05,p.z);piv.rotation.y=h;const arm=new THREE.Group();piv.add(arm);
@@ -8833,7 +8835,7 @@ function g22ParkBuild(lv){if(!lv||lv.key!=='park'||!world)return;const grp=new T
   const lab=sign('赤 レギュラー\n黃 ハイオク\n綠 軽油','#ffffff','#1b1b1b',s0,d0+0.29,1.55,0.7,0.55);lab.material.map.needsUpdate=true;
   B(7,0.3,10,M(0xf3f3f1),s0,0.6,4.6);for(const[ds,dd]of[[-4,-2.3],[4,-2.3]])B(0.3,4.5,0.3,grey,s0+ds,dd,2.25);sign('セルフ','#d62a20','#ffffff',s0,-2.3,4.0,2.2,0.7);}
  // 閘門：發券機／精算機（右側＝駕駛座這邊）＋柵欄（黃黑條紋）＋入口／出口標誌
- const gate=(X,key,label,mach)=>{B(0.55,1.35,0.5,M(mach==='pay'?0x2b6cb0:0x2e8b57),X-0.6,-0.05,0.68);sign(mach==='pay'?'精算':'駐車券','#ffffff','#1b1b1b',X-0.6,0.24,1.15,0.5,0.3);
+ const gate=(X,key,label,mach)=>{B(0.55,1.35,0.5,M(mach==='pay'?0x2b6cb0:0x2e8b57),X-0.6,-0.05,0.68);sign(mach==='pay'?'精算':'駐車券','#ffffff','#1b1b1b',X-0.6,0.24,1.52,0.5,0.3);   /* [1.4.1-SIGNPOLE] 修 bug：標示原本 y 1.15，一半埋在機器裡（機器高 1.36 m）只看得到「駐車」→ 改到機器上方（下緣 1.37 m）；支柱細、高度仍低於 1.6 m＝照舊不擋車 */
   B(0.18,1.1,0.18,dark,X,0.35,0.55);const p=posAt(X,0.35),piv=new THREE.Group();piv.position.set(p.x,p.y+1.0,p.z);piv.rotation.y=p.h;grp.add(piv);
   const arm=new THREE.Mesh(new THREE.BoxGeometry(3.3,0.09,0.09),new THREE.MeshLambertMaterial({map:gameStripeTex()}));arm.position.x=-1.65;piv.add(arm);O.bars[key]=piv;
   sign(label,'#1d55b8','#ffffff',X-1.5,-1.4,2.7,1.6,0.8);g19Text(grp,label,X-7,LANE,0.056,2.2,0.9);};
@@ -23873,7 +23875,8 @@ function kyBridge(lv){const[b0,b1]=lv.ky.BR,B=new CM.Buf(),R0=CM.raw,WOOD=R0(0x6
  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(P,3));const lm=new THREE.Mesh(lg,MAT.mark);lm.userData.kyDone=1;world.add(lm);}
 // 一方通行下面的「自転車を除く」補助標識
 function kySigns(lv){const E=lv.ky,grp=new THREE.Group();grp.userData.g8=true;world.add(grp);
- const p=posAt(E.STOP1+12.4,4.6),pl=new THREE.Mesh(new THREE.PlaneGeometry(.8,.24),new THREE.MeshBasicMaterial({map:plateTex('自転車を除く')}));pl.position.set(p.x,p.y+1.78,p.z);pl.rotation.y=p.h+Math.PI;grp.add(pl);}
+ const p=posAt(E.STOP1+12.4,4.6),pl=new THREE.Mesh(new THREE.PlaneGeometry(.8,.24),new THREE.MeshBasicMaterial({map:plateTex('自転車を除く')}));pl.position.set(p.x,p.y+1.78,p.z);pl.rotation.y=p.h+Math.PI;grp.add(pl);
+ pl.position.x-=Math.sin(p.h)*.06;pl.position.z-=Math.cos(p.h)*.06;}   /* [1.4.1-SIGNPOLE] 修 bug：「自転車を除く」補助標誌和一方通行的支柱同一點，支柱從字中間穿過 → 跟主標誌一樣挪到支柱前面 6 cm */
 function kyBuild(lv){const E=lv.ky;
  kyWaterBuild(lv);kyHills(lv);kyBridge(lv);kySigns(lv);fjSlotBuild(lv);
  // 河岸步道的楓樹（v19 樹種 6＝楓）
@@ -27299,6 +27302,104 @@ function rsKyRiver(lv){RS.stat.ky=0;if(!lv||lv.key!=='kyoto'||!KY.quads||!world)
 queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{rsKyRiver(lv);}catch(e){rsLog(e,'ky river');}return r;};});
 try{if(window.__dojo)window.__dojo.rs={RS,flipGeo:rsFlipGeo};}catch(e){}
 /* ===== [1.4.1-RSIDE] end ===== */
+/* ===== [1.4.1-SIGNPOLE] 路邊標誌的支柱不再蓋住牌面（使用者回報：富士關速限牌的杆子蓋到數字；1.0 起所有關卡都一樣）＋雪牆埋住的牌子拉高＋札幌鹿的 shader 預熱 =====
+   原因：交通規則的路邊號誌（gSignPost：速限、止まれ、一方通行、平交道預告、斑馬線）把牌面放在支柱的中心線上（同一個 x、z），
+   支柱是實心圓柱，前半邊（3.5 cm）在牌面前面，從車上看是一條灰線從牌子下緣穿過中間到 0.8 高（速限 100 的中間那個 0、80 的中縫、止まれ的字、一方通行的箭頭）。
+   同樣做法的還有：P 停車場標誌、平交道的 ×（踏切警標，柱子＋升起的遮斷桿從 × 中間穿過）、京都「自転車を除く」補助標誌（這三個在原處修，有註解）；
+   停車場練習關的「駐車券／精算」標示一半埋在機器裡（原處修）。
+   改法：
+   ① gSignPost 包一層：牌面往來車方向（牌面正面）挪 6 cm，支柱在牌子後面。支柱不動＝碰撞照舊（碰撞是掃支柱離地 1.2 m 內的外框，牌面離地 1.8 m 以上本來就不算）。
+   ② 雪牆比牌子高（岐阜開頭的速限牌整個埋在雪牆裡、下坡關菱形牌的補助牌、熊出沒看板一部分）：建完世界後，量牌子前 6 m～後 1 m、路緣到牌子之間的雪牆（地形）最高點，
+      從自己車道看過去、視線越過牆頂看不到牌面下緣往上 15% 的地方，就把牌子拉高到看得到（日本多雪地區的標誌本來就裝得比較高）：
+      gSignPost 的支柱跟著加長（底部不動）；菱形警告牌、熊看板整組往上（支柱底仍在雪裡）。位置 x、z 不動＝碰撞照舊。
+      地形網格沒畫出來的關卡（市區）、雪牆不高的地方不會動。每次建世界做一次（雪量、天氣換了會重建世界），每幀不做事。
+      菱形警告牌和止まれ等規則號誌擺在同一點的（自由練習 600 m：凍結注意的補助牌被止まれ整個擋住）：警告牌往來車方向挪 10 m（只動畫面，教練提示照舊）。
+   ③ 札幌（高畫質／極高）開車中才編譯鹿的材質（n4DeerMat，cacheKey 'n4deer2'）：路線關的鹿在簡報頁預熱之後才依畫質換成高畫質版（新材質）→ 加進 [1.4.1-WARM] 的預熱清單：
+      照原本的函式另建一份材質（不釋放，程式留在快取），掛在 WARM 的假物件上（看不見、只在預熱那一下進場景、沒有 onBeforeRender＝不跑 n4DeerTick、用 WARM 自己的亂數）。
+   ④ 同一趟量到：高畫質以上路面骨材 bump 跟著腳下雪路／乾路開關（r2RoadBump），切換時路面材質重新編譯 → 有／沒有 bump 兩種都預熱、常駐（見下面）；熊（b14bear）也一起預熱。
+   ⑤ 無限雪路：開車前、換段時換世界，舊材質延後釋放、建完新世界馬上 renderer.compile（見下面），編譯集中在按開始那一下和換段淡出那一幀。 */
+const SGP={list:[],OFF:.06,raised:0,err:0};
+function sgpLog(e,w){if(SGP.err++<5){console.warn('[1.4.1-SIGNPOLE]',w,e);try{__elog(e,'signpole '+w);}catch(_){}}}
+// 牌面沿著自己的正面（旋轉後的 +Z）挪 d 公尺
+function sgpFront(m,d){const a=m.rotation.y;m.position.x+=Math.sin(a)*d;m.position.z+=Math.cos(a)*d;}
+{const _g=gSignPost;gSignPost=function(grp,p,h,sym,size,height){const n0=grp.children.length;const pl=_g.apply(this,arguments);
+ try{sgpFront(pl,SGP.OFF);const post=grp.children[n0];   // 原本先加支柱、再加牌面
+  if(post&&post.isMesh&&post!==pl)SGP.list.push({k:'post',post,pl,h0:height,base:post.position.y-height/2,bot:pl.position.y-size/2,fh:size,x:pl.position.x,z:pl.position.z});}catch(e){sgpLog(e,'post');}
+ return pl;};}
+// 牌子附近的雪牆頂（相對路面）：牌子前 6 m～後 1 m，路緣（3.8 m）到牌子外 0.15 m 之間的地形最高點；地形網格沒畫出來（市區等）＝0
+function sgpNear(x,z){let r0=0,bd=1e18;for(let i=0;i<pts.length;i++){const q=pts[i],d=(q.x-x)**2+(q.z-z)**2;if(d<bd){bd=d;r0=i;}}return r0;}
+function sgpTerrShown(o){if(o.sgpVis!=null&&o.sgpW===world)return o.sgpVis;let v=false;const P=o.geo&&o.geo.attributes.position;
+ if(P)world.traverseVisible(m=>{if(!v&&m.isMesh&&m.geometry&&m.geometry.attributes.position===P)v=true;});o.sgpW=world;return o.sgpVis=v;}
+function sgpWallTop(x,z){const R={W:0,lat:0};if(typeof VISD==='undefined'||!VISD.sides||!pts||pts.length<4)return R;
+ const r0=sgpNear(x,z),p=pts[r0],lat=(x-p.x)*Math.cos(p.h)-(z-p.z)*Math.sin(p.h),o=VISD.sides[lat>=0?0:1];R.lat=lat;if(!o||!o.pos||Math.abs(lat)>8||Math.abs(lat)<4||!sgpTerrShown(o))return R;
+ const ad=Math.abs(lat)+.15;let top=0;
+ for(let r=Math.max(0,r0-6);r<=Math.min(pts.length-1,r0+1);r++){const q=pts[r],ch=Math.cos(q.h),sh=Math.sin(q.h);
+  for(let c=0;c<o.cols;c++){const k=(r*o.cols+c)*3,vd=Math.abs((o.pos[k]-q.x)*ch-(o.pos[k+2]-q.z)*sh);if(vd>ad)break;if(vd<3.8)continue;top=Math.max(top,o.pos[k+1]-q.y);}}
+ R.W=top;return R;}
+// 要拉多高：從自己車道（離地 1.2 m）看過去，視線越過雪牆（路緣 3.9 m）時要高過牆頂 5 cm，才看得到牌面下緣往上 15% 的地方（字都在這上面）
+//   視線在牆上的高度＝1.2＋f×(牌面那點高度−1.2)，f＝(3.9−車道)/(牌子橫向−車道)，跟距離無關
+const SGP_MAX=3.2;
+// 支柱底（組內 y≈0）比地形高就把支柱網格底部（組內 y<lim 的頂點）往下拉到地形下 10 cm；回傳延伸了幾公尺
+function sgpFoot(g,feet,lim){const m=g.children[0];if(!m||!m.isMesh||!m.geometry)return 0;g.updateMatrixWorld(true);let ext=0;const v=new THREE.Vector3();
+ for(const[fx,fz]of feet){v.set(fx,0,fz);g.localToWorld(v);const r=sgpNear(v.x,v.z),q=pts[r],lat=(v.x-q.x)*Math.cos(q.h)-(v.z-q.z)*Math.sin(q.h),ty=visTerrYsafe(q.s,lat);ext=Math.max(ext,v.y-ty+.1);}
+ if(!(ext>.03))return 0;const geo=m.geometry.clone();geo.userData={};const P=geo.attributes.position;for(let i=0;i<P.count;i++)if(P.getY(i)<lim)P.setY(i,P.getY(i)-ext);
+ P.needsUpdate=true;geo.computeBoundingBox();geo.computeBoundingSphere();m.geometry=geo;return +ext.toFixed(2);}
+function sgpRaise(lv){if(!world)return;let n=0;SGP.up=[];
+ const need=(x,z,bot,fh)=>{const T=sgpWallTop(x,z);if(!(T.W>.3))return 0;const f=Math.min(1,Math.max(.5,(3.9-LANE)/(Math.abs(T.lat)-LANE)));
+  const d=1.2+(T.W+.05-1.2)/f-.15*fh-bot;return d>.02?Math.min(d,SGP_MAX):0;};
+ // ① gSignPost：支柱加長（底部不動）、牌面往上
+ for(const e of SGP.list){const P=e.post.parent;if(!P||!e.pl.parent)continue;P.updateMatrixWorld(true);
+  const wp=new THREE.Vector3(e.x,e.bot,e.z);P.localToWorld(wp);const dd=need(wp.x,wp.z,wp.y-pts[sgpNear(wp.x,wp.z)].y,e.fh);if(!dd)continue;
+  const H=e.h0+dd;e.post.scale.y=H/e.h0;e.post.position.y=e.base+H/2;e.pl.position.y+=dd;e.post.updateMatrix();e.pl.updateMatrix();n++;SGP.up.push(['post',sgpNear(wp.x,wp.z),+dd.toFixed(2)]);}
+ // ② 菱形警告牌（lv.signs：支柱＋菱形 0.88＋補助牌 0.78×0.23 一組）、熊出沒看板：整組往上
+ const sgOf=g=>{const s0=pts[sgpNear(g.position.x,g.position.z)].s;let b=null,bd=2;for(const sg of (lv&&lv.signs)||[]){const d=Math.abs(sg.s-s0);if(d<bd){bd=d;b=sg;}}return b;};
+ const dia=sym=>{const K=typeof KYS!=='undefined'?KYS:null;return !K||K.off||!K.shape[sym]||K.shape[sym]==='dia';};   // 京都起有些 lv.signs 換成圓／三角／方形的規制標誌，那些不挪
+ for(const g of world.children){if(!g.isGroup||g.userData.sgpUp)continue;let bot=null;
+  const c1=g.children[1],c2=g.children[2],gp1=c1&&c1.geometry&&c1.geometry.parameters,gp2=c2&&c2.geometry&&c2.geometry.parameters;
+  let fh=0;if(gp1&&gp2&&c1.material&&c1.material.map&&gp1.width===.88&&gp2.width===.78&&Math.abs(gp2.height-.23)<1e-6){bot=c2.position.y-.115;fh=.23;}   // 補助牌下緣（組內高度）
+  else if(g.userData.b14board){bot=1.62-.625;fh=1.25;}                                                                                                  // 看板下緣
+  if(bot==null)continue;
+  // 菱形警告牌和規則號誌（止まれ等）擺在同一點（自由練習 600 m：凍結注意的補助牌整個被止まれ擋住）→ 警告牌往來車方向挪 10 m（警告牌本來就放在危險地點前面）
+  //   只挪菱形警告牌（止まれ、横断歩道、徐行等規制／指示標誌要在原位）；sgpMv＝挪過了
+  if(fh===.23&&!g.userData.sgpMv){const sg=sgOf(g);if(sg&&dia(sg.sym))for(const e of SGP.list){if(!e.pl.parent)continue;e.pl.getWorldPosition(SGP.v||(SGP.v=new THREE.Vector3()));if((SGP.v.x-g.position.x)**2+(SGP.v.z-g.position.z)**2>9)continue;
+   const r0=sgpNear(g.position.x,g.position.z),q0=pts[r0],lat=(g.position.x-q0.x)*Math.cos(q0.h)-(g.position.z-q0.z)*Math.sin(q0.h),dy=g.position.y-posAt(q0.s,lat).y,np=posAt(Math.max(1,q0.s-10),lat);
+   g.position.set(np.x,np.y+dy,np.z);g.rotation.y=np.h+Math.PI;g.updateMatrix();g.userData.sgpMv=1;SGP.up.push(['move',r0,-10,sg.sym]);break;}}
+  const dd=need(g.position.x,g.position.z,g.position.y+bot-pts[sgpNear(g.position.x,g.position.z)].y,fh);if(!dd)continue;g.position.y+=dd;g.updateMatrix();g.userData.sgpUp=dd;n++;
+  // 拉高後支柱底不能浮空：支柱那一點的地形（雪牆）可能比牌子前後最高的牆頂低 → 支柱往下延伸到地形裡（複製這一組的支柱網格、底部頂點往下拉；draw call 不變）
+  const ext=sgpFoot(g,g.userData.b14board?[[-.42,-.04],[.42,-.04]]:[[0,0]],g.userData.b14board?.05:.1);
+  SGP.up.push([g.userData.b14board?'b14':'warn',sgpNear(g.position.x,g.position.z),+dd.toFixed(2),ext]);}
+ SGP.raised=n;}
+// 建完世界（所有包裝都做完、包括雪牆 v22w、大雪加高）後做一次；建之前清空這一關的清單
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){SGP.list.length=0;const r=_bw.apply(this,arguments);try{sgpRaise(lv);}catch(e){sgpLog(e,'raise');}return r;};});
+// ③ 鹿（高畫質以上的 N4 鹿材質）預熱：照原本的函式另建一份材質，掛在 WARM 的假物件上
+try{WARM_LIST.push({k:'deer',need:()=>typeof n4DeerMat==='function'&&n4HQ(),mk:()=>new THREE.Mesh(warmGeo(),n4DeerMat())});}catch(e){sgpLog(e,'warm');}
+// 熊（1.4 [B14]，高畫質以上 b14Mat，cacheKey 'b14bear'）：第一次出現熊才建材質（無限雪路 2340／2820 m 量到開車中編譯）→ 跟鹿一樣另建一份預熱
+try{WARM_LIST.push({k:'bear',need:()=>typeof b14Mat==='function'&&n4HQ(),mk:()=>new THREE.Mesh(warmGeo(),b14Mat())});}catch(e){sgpLog(e,'warm3');}
+// ④ 同一趟札幌量到的另一個（1.1 起就有）：高畫質以上，路面的骨材 bump 跟著車子腳下是不是雪路每幀開關（r2RoadBump），開或關的時候路面材質要重新編譯（札幌 1300 m 雪路→乾路）
+//    → 有 bump／沒有 bump 兩種都用路面材質的複製品預熱、常駐（掛同一個 onBeforeCompile／cacheKey＝同一個程式；複製品不釋放）：
+//      只留「另一種」的話，切換後原本那種的程式沒人用會被 three 釋放（usedTimes→0），切回來又要編譯（交叉審查）
+try{WARM_LIST.push({k:'rbump',need:()=>typeof r2RoadBump==='function'&&typeof r2AsphaltBump==='function'&&hqOn()&&!!MAT.road,key:()=>'rbump'+MAT.road.type,
+ mk:()=>{const g=new THREE.Group();
+  for(const t of[null,r2AsphaltBump()])for(const[k,s]of[['road',.012],['roadGloss',.008],['roadWet',.008]]){const m0=MAT[k];if(!m0)continue;const m=m0.clone();m.onBeforeCompile=m0.onBeforeCompile;m.customProgramCacheKey=m0.customProgramCacheKey;m.bumpMap=t;m.bumpScale=s;g.add(new THREE.Mesh(warmGeo(),m));}
+  return g;}});}catch(e){sgpLog(e,'warm2');}
+// ⑤ 無限雪路（主控追加）：開車前（startRun）才 regen＋建世界，簡報頁預熱的是舊世界；換世界時舊材質先釋放、程式跟著被 three 釋放（usedTimes→0），
+//    新世界第一幀起才陸續重新編譯（同樣的程式）；約 4000 m 換段（switchRoute，0.4 s 淡出淡入的中間）也一樣。
+//    → 換世界那一下：舊世界材質的 dispose 先延後，建完新世界馬上 renderer.compile(scene)（同樣的程式直接沿用、不用編譯），之後才真的釋放舊材質；
+//      只有新世界才有的材質在這一下編譯（起點那次在按開始、第一幀之前；換段那次在淡出全黑那一幀）。只在無限雪路做。
+function sgpCompileNow(why){if(typeof renderer==='undefined'||!renderer||!scene||!camera)return;const t0=performance.now(),n0=renderer.info.programs.length;
+ try{scene.updateMatrixWorld(true);renderer.compile(scene,camera);}catch(e){sgpLog(e,'compile '+why);}
+ SGP.comp={why,ms:+(performance.now()-t0).toFixed(1),n:renderer.info.programs.length-n0};}
+function sgpSwapWorld(fn,why){const P=THREE.Material.prototype,D=P.dispose,pend=[];let r;
+ P.dispose=function(){pend.push(this);};
+ try{r=fn();}finally{P.dispose=D;
+  try{sgpCompileNow(why);}catch(e){sgpLog(e,'swap '+why);}
+  for(const m of pend){try{m.dispose();}catch(e){sgpLog(e,'dispose');}}}
+ return r;}
+queueMicrotask(()=>{
+ const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];if(!(lv&&lv.endless))return _sr.apply(this,arguments);const a=arguments;return sgpSwapWorld(()=>_sr.apply(this,a),'start');};
+ const _sw=switchRoute;switchRoute=function(lv,st){const a=arguments;return sgpSwapWorld(()=>_sw.apply(this,a),'switch');};});
+try{if(window.__dojo)window.__dojo.sgp={SGP,sgpWallTop,sgpRaise};}catch(e){}
+/* ===== [1.4.1-SIGNPOLE] end ===== */
 /* ===== [1.5-MONKEY] 日本獼猴（ニホンザル）：坐在護欄／路邊、四腳走過馬路、被車逼近時跳開——出現、碰撞、教練、聲音、號誌、禁止餵猴告示 =====
    給路線代理用（[1.5-NIKKO] 日光いろは坂）：關卡定義放 lv.mk15=[{s,side,n,kind,…}]（或呼叫 mk15Spawn(lv,{…})）；沒放的關卡完全不經過（不建模型、不跑邏輯）。
    用法、參數見 tools/README.md 的 [1.5-MONKEY] 小節。
