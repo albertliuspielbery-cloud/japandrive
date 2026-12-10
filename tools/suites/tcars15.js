@@ -130,6 +130,23 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
       start('bridge');place(sB+20,-sg*(3.8-o.box.lr-.6),Math.PI/2,0);c().gear='R';let pen=-9;const lc=E('locate');   // runFrame 不更新車的 mesh：車尾位置用 sim 算（car.rotation.y＝psi，車頭朝 +z）
       run(4,{thr:.25,brk:0,steer:0},()=>{const q=c(),tx=q.x+zR*Math.sin(q.psi),tz=q.z+zR*Math.cos(q.psi);pen=Math.max(pen,Math.abs(lc(tx,tz,q.i).d)-3.8);});
       o.box.pen=+pen.toFixed(3);o.box.st=D.state();}}
+    // 鐵道橋（ガード下，日本交通規則練習）：梁底 3.5 m、橋台撞得到（車子的牆在橋台前 15 cm）、路堤範圍沒有房子、標誌所有車都看得到、教練只對露營車說
+    {const R=X.R15,sgOf=()=>(E('L.signs')||[]).filter(q=>/^j_height/.test(q.sym));
+     const seen=()=>{const tx=E('signTex')('j_height');let n=0;E('world').traverse(q=>{if(q.isMesh&&q.material&&q.material.map===tx){let v=true;for(let p=q;p;p=p.parent)if(p.visible===false)v=false;if(v)n++;}});return n;};
+     const ride=k=>{E('gameSelectCar')(k);start('rules');const L0=sgOf(),sg=L0[0],out={n:L0.length,s:sg?Math.round(sg.s):null,seen:seen(),said:false,empty:false};if(!sg)return out;
+      // 教練：記下 coach 被叫的內容（瞬移會跳過前面的路口，違規提示的優先順序比較高，畫面上可能被蓋掉，所以看呼叫）
+      E("(()=>{const _c=coach;window.__c15cl=[];window.__c15cr=()=>{coach=_c;};coach=function(t){window.__c15cl.push(t);return _c.apply(this,arguments);};})()");
+      D.teleport(sg.s-50,8);const ce=E('coachEl');run(9,{thr:.15,brk:0,steer:0},()=>{if(!ce.hidden&&ce.textContent==='')out.empty=true;});window.__c15cr();
+      const cl=window.__c15cl;out.said=cl.some(t=>/^「高さ制限 3\.3 m」/.test(t||''));out.blank=cl.filter(t=>t==='').length;out.past=c().s>sg.s;return out;};
+     o.rail={y:ride('yaris'),cm:ride('camper'),gb:+R.gb.toFixed(3),hit:R.hit,houseN:R.houseN,hid:R.hid};
+     const m=R.mesh,P=E('posAt'),p0=P(R.s,0),a=m.geometry.attributes.position;let lo=99;   // 梁底：橋在路面範圍（|x|<3.9）最低的點，比那裡的路面高多少
+     for(let i=0;i<a.count;i++){const x=a.getX(i),y=a.getY(i),z=a.getZ(i);if(Math.abs(x)>=3.9||y<1)continue;lo=Math.min(lo,y-(P(R.s+z,x).y-p0.y));}o.rail.lo=+lo.toFixed(3);
+     let wall=true;for(let s=R.s-R.half-.2;s<=R.s+R.half+.2;s+=.5)for(const sd of[1,-1])if(!D.wallAt(s,sd*3.86))wall=false;o.rail.wall=wall;   // 橋台範圍：車子的牆在 3.85 m
+     place(R.s-30,0,0.3,3);D.runFrame(1/60,{thr:0,brk:0,steer:0});const d0=c().d;D.runFrame(1/60,{thr:0,brk:0,steer:0});const sgn=c().d>d0?1:-1;   // +dpsi 讓車頭往哪一側
+     start('rules');place(R.s-2.4,2.6,sgn*.1,3);let ext=0;const cc=E('carCorners'),wr=E('wrapA');   // 斜著貼牆開進橋下：車身最外側不能超過橋台面（4.0 m）
+     const s1=c().s;let rs=0;for(let n=0;n<90;n++){if(D.state()==='pause'){E('resume()');rs++;}if(D.state()!=='run')break;D.runFrame(1/60,{thr:.3,brk:0,steer:0});   // 無頭瀏覽器失焦會自動暫停：接著跑
+      const q=c();if(Math.abs(q.s-R.s)<R.half+.5){const[lf,lr,hw]=cc(),an=Math.abs(wr(q.psi-q.roadH));ext=Math.max(ext,Math.abs(q.d)+hw*Math.cos(an)+Math.max(lf,lr)*Math.sin(an));}}
+     o.rail.ext=+ext.toFixed(3);o.rail.dbg={s1:+s1.toFixed(1),s2:+c().s.toFixed(1),d2:+c().d.toFixed(2),st:D.state(),sgn,rs};}
     // 雪地全油門＋小轉向（VSC 關）：後驅小跑車比前驅一般車容易甩尾；電動車開得動
     st.vsc='off';const drive=(k)=>{E('gameSelectCar')(k);start('free');run(3,{thr:1,brk:0,steer:0});const kmh=Math.round(c().speed*3.6);let bmax=0;
      const s0=c().s+5,d0=c().d;start('free');place(s0,d0,0,30/3.6);run(2,{thr:1,brk:0,steer:.05},()=>{bmax=Math.max(bmax,Math.abs(c().beta||0));});return{kmh,beta:+bmax.toFixed(2),drive:st.drive};};
@@ -147,8 +164,11 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
     E('gameSelectCar')('yaris');start('okinawa');run(.3,{thr:0,brk:1,steer:0});await raf();await raf();o.hudY=hb?hb.hidden:null;
     o.err=E('C15.err');o.msg=E('C15.msg');return o;},HQ);
    ok('drive-tri-'+HQ,r.tri.ev15<=r.tri.hiace&&r.tri.rs15<=r.tri.hiace&&r.tri.ev15<=r.tri.yaris*1.1&&r.tri.camper<=r.tri.hiace*1.05,r.tri);
-   ok('drive-camper-'+HQ,r.sign.cm===0&&r.sign.y===0&&!r.sign.spots.length&&r.cmKmh>10,{sign:{cm:r.sign.cm,y:r.sign.y,spots:r.sign.spots},kmh:r.cmKmh});
+   ok('drive-camper-'+HQ,r.sign.cm===0&&r.sign.y===0&&r.sign.spots.join()==='rules'&&r.cmKmh>10,{sign:{cm:r.sign.cm,y:r.sign.y,spots:r.sign.spots},kmh:r.cmKmh});
    ok('camper-box-'+HQ,r.box.lf>=r.box.zF-.01&&r.box.lf<=r.box.zF+.03&&r.box.lr>=r.box.zR-.01&&r.box.lr<=r.box.zR+.03&&r.box.xM<=r.box.hw+.03&&r.box.sB!=null&&r.box.pen<=.03&&r.box.pen>=-.1,r.box);   // 倒車撞欄杆：車尾貼著欄杆（不穿過、也不隔一段就撞到）
+   ok('rail-sign-'+HQ,r.rail.y.n===1&&r.rail.cm.n===1&&r.rail.y.seen>=1&&r.rail.cm.seen>=1&&!r.rail.y.said&&r.rail.cm.said&&r.rail.y.blank>=1&&!r.rail.y.empty&&!r.rail.cm.empty&&r.rail.y.past&&r.rail.cm.past,{y:r.rail.y,cm:r.rail.cm});   // 標誌所有車都有、教練只對露營車說
+   ok('rail-height-'+HQ,Math.abs(r.rail.gb-3.5)<.05&&r.rail.lo>=3.49&&r.rail.lo<=3.56,{gb:r.rail.gb,lo:r.rail.lo});
+   ok('rail-wall-houses-'+HQ,r.rail.wall&&r.rail.ext<=4.0&&r.rail.ext>=3.7&&r.rail.hit===0&&r.rail.houseN>0,{wall:r.rail.wall,ext:r.rail.ext,hit:r.rail.hit,houseN:r.rail.houseN,hid:r.rail.hid,dbg:r.rail.dbg});
    ok('height-sign-'+HQ,r.sign.fake.n===2&&r.sign.fake.s==='460,1660'&&r.sign.fake.sym==='j_height,j_height_35'&&r.sign.fake.sayY.every(t=>t==='')&&r.sign.fake.sayC.every(t=>/^「高さ制限 3\.[35] m」/.test(t))&&r.sign.art&&r.sign.ce,r.sign.fake);
    ok('height-book-'+HQ,r.sign.book.i>0&&r.sign.book.after==='j_minspd'&&r.sign.book.tw&&r.sign.book.en,r.sign.book);   // 圖鑑張數不寫死（猴子模組也會加卡）
    ok('drive-regen-'+HQ,r.dec.ev>r.dec.y*1.6&&r.dec.ev>r.dec.p*1.5&&r.dec.evB>r.dec.ev+.2,r.dec);   // m/s 每秒：電動車 D 約等於油電 B 檔，B 再多

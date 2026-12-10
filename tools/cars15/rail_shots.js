@@ -10,7 +10,7 @@ const S0=1205,SHOTS=[ // [名稱, 加橋, 位置, 車內, 寬, 高, 跑幾格]
 const ONLY=process.env.ONLY?process.env.ONLY.split(','):null;
 (async()=>{for(const [name,add,s,ck,w,h,nf] of SHOTS){if(ONLY&&!ONLY.includes(name))continue;
  const {br,pg,errs}=await open(w,h,1.5,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET('camper'))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.lpTip','1');window.__LANG='zh';`});
- try{if(add)await pg.evaluate(src=>window.__ev(src),SRC);   // 遊戲的變數在主程式的範圍裡：用 __ev 在那裡執行
+ try{if(add)await pg.evaluate(src=>{if(!(window.__dojo.c15&&window.__dojo.c15.R15))window.__ev(src);},SRC);   // 已經放進遊戲（game15.js）就不再加原型   // 遊戲的變數在主程式的範圍裡：用 __ev 在那裡執行
   const r=await pg.evaluate(async([s,ck,nf])=>{const D=window.__dojo,E=window.__ev;const st=E('settings');if(st.hq!=='ultra')E('hqSetLevel')('ultra');
    D.setCar('camper');E('visSetView')(ck===1);const i=D.LEVELS.findIndex(l=>l.key==='rules');window.__seed(1000+i);D.startLevel(i);D.manual=true;
    for(let n=0;n<20;n++)D.runFrame(1/60,D.coachPolicy());E('cd=0');document.getElementById('count').hidden=true;D.teleport(s,4);   // 開場倒數直接跳過for(let n=0;n<nf;n++)D.runFrame(1/60,{thr:.12,brk:0,steer:0});
@@ -18,7 +18,7 @@ const ONLY=process.env.ONLY?process.env.ONLY.split(','):null;
    if(ck===3){const P=E('posAt'),p=P(S1-60,0),q=P(S1,0);D.camHook=cam=>{cam.position.set(p.x,p.y+70,p.z);cam.lookAt(q.x,q.y,q.z);};}
    try{D.hud();}catch(e){}   // 手動跑格時 HUD 不會自己更新（速度）
    await new Promise(r=>{let n=0;const f=()=>{if(++n>=10)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});
-   const R=window.__r15||{};return{s:+D.sim.s.toFixed(1),d:+D.sim.d.toFixed(2),type:E('car.userData.type'),gb:R.gb,hid:R.hid,big:R.big,err:R.err,
+   const R=window.__r15||(D.c15&&D.c15.R15)||{};return{s:+D.sim.s.toFixed(1),d:+D.sim.d.toFixed(2),type:E('car.userData.type'),gb:R.gb,hid:R.hid,big:R.big,err:R.err,
     signs:(E('L.signs')||[]).filter(q=>q.c15).map(q=>q.s+'/'+q.sym+'/'+(q.say||'').slice(0,12)),calls:E('renderer.info.render.calls')};},[s,ck,nf]);
   await frames(pg,2);await pg.screenshot({path:path.join(OUT,name+'.png'),timeout:240000});console.log(name,JSON.stringify(r));
  }finally{console.log('errs',JSON.stringify(errs.slice(0,5)));await br.close();}}})();
