@@ -26,6 +26,8 @@ cd tools && npm install          # 只需要 playwright-core 1.47.0
 | `suites/tkyoto.js` | 1.4 新路線「京都 → 嵐山」：建得起來（熱門路線、完整版、河、橋、山、格子貼圖、一方通行↑、方向牌）、教練開到停車格要 A、事件都有發生（公車出站、行人、小孩、腳踏車、貨車、斑馬線、人力車）、評分（故意超公車、開快）、貨車遇對向車會等、撞人力車、導航、三種畫質＋人潮分級、NPC 看得到＝撞得到、靜止人潮都在牆外、英文、富士／沖繩標誌改成日本標誌。`ONLY=build,drive,eval,nav,hq,npc,en,sign` |
 | `kyoto/` | 1.4 新路線「京都 → 嵐山」（[1.4-KYOTO]）：`batch.sh tkyoto tghost tstreet tturn13 tui13 tfuji tview selftest`（依序跑、各自拿鎖，輸出 work/kyoto/t/）、`shots.js <tag> <hq> [WxH] [場景]`（F1–F4＝完成圖，有 HUD）、`signshot.js`（路線標誌改前／改後）、`perfpts.js <hq> [key] [s,…｜key:s,…]`（路線上定點量 draw call／三角形；`NOCROWD=1` 不畫人潮）、`tris.js <hq> <s>`（一幀三角形最多的物件）、`mapshot.js`、`probe.js`、`probe2.js <s> <d>`（某位置附近的物件）、`compose.py`（第一階段預覽圖） |
 | `suites/tsmoke13.js` | 1.3 撞車白煙（[1.3-SMOKE]）：三種畫質 × 追車／車內，輕撞／重撞（停下、繼續開）後白煙持續時間、最大不透明度、畫面中央遮蓋（依 shader 公式算的格子遮蓋）、鏡頭與車之間的粒子數、連撞上限、重來／換關／重練／重播／回選單／放回車道／拖回車道清除、暫停、真的撞進結果頁後會淡出。`APP_HTML` 指到改前打包可量改前數字（判定會 FAIL），`JSON=` 存數字。截圖：`tools/smoke13/shots.js <tag> [on]`（撞後 0.5／1.5／3／5 秒，頁內畫有煙／沒煙兩次量中央像素遮蓋）＋`compose.py <改前> <改後> <輸出> [改前 JSON] [改後 JSON]` → /home/claude/out13/smoke/ |
+| `nikko/` | 1.5 新路線「日光いろは坂」兩關（[1.5-NIKKO]，key `nikko` 上山／`nikko2` 下山）：原始碼 `nikko.js`，`python3 tools/nikko/inject.py` 放到 index.html 檔尾（已有就整段換掉）；`batch.sh tnikko tghost ts19 tmap l10n comp tview selftest`（依序、各自拿鎖，輸出 work/nikko/t/）；`shots.js <tag> <hq> [WxH] [場景]`（G1–G6＝完成圖；F1–F4＝設計預覽原型；`hp`／`sign`／`bus`／`at` 參數擺鏡頭、巴士）、`signshot.js`（標誌圖存 PNG）、`probe.js`／`probe2.js`／`probe3.js`（浮空物件、往下打射線看地面是誰、N5 路邊碰撞盒是誰）、`compose.py`（設計預覽圖）、`final.py`（完成圖 → /home/claude/out15/nikko/final/） |
+| `suites/tnikko.js` | 1.5 日光いろは坂兩關：建得起來（熱門路線、完整版、地區、20／28 彎與いろは字、牌 1 個 atlas、落葉、F24 樹、湖、明智平、一車道段拿掉中央線、沒有路燈、地圖圖釘）、教練從頭開到終點停進停車格要 A、事件（巴士、明智平排隊、公車停靠）、評分數字與講評、故意開快／彎道換車道／D 檔下坡／超巴士會扣、導航、三種畫質＋樹的分級、英文、別層路面上沒有地形。`ONLY=build,drive,eval,bad,nav,hq,en,terr`、`LV=nikko,nikko2` |
 | `suites/tghost.js` | 1.2.1 幽靈車：路線三關（美瑛／札幌／輕井澤）× 三種畫質，撒鹽車排在紅燈前車後面不穿過、重來同一關前車看得到；全部關卡 × 畫質（中途切換）時玩家 60 m 內撞得到的車都畫得出來（在場景、整條可見、有網格、畫的位置＝碰撞位置、沒被別台車包住）。用 App 打包（先 `python3 app/mkapp.py`），`LV=biei,free` 只跑部分，約 10 分鐘 |
 | `suites/tshadow13.js` | 1.3 開車影子不晃（[1.3-SHADOW]）：札幌、流星、前車＋對向車，直行＋左右轉，標準／高畫質／極高 × QL 0／1／2，逐幀量靜態影子的 texel 小數位置跳動、玩家車影／路上車影離車身多少（m）、真陰影／暗影切換次數、陰影 pass 次數與 draw call（跟 `tshadow13_base.json` 比，不能比 main 多）。改前：`APP_HTML=<main 打包> BASE=1`；`HQS`、`LVLS`、`DT=30`（30 fps）。對照影片：`shadow13/shots.js <資料夾> [QL] [畫質] [幀數] [FPS]`（`APP_HTML` 指 main＝改前）＋`shadow13/compose.py <改前> <改後> <輸出>`（並排 mp4 正常／慢動作、GIF、連拍圖） |
 | `suites/thitch13.js`＋`hitch/` | 1.3 撞車瞬間不頓（[1.3-HITCH]）：`thitch13`：eq＝逐位元比對凹痕／燈罩／貼花的快速版本和原本函式（`HITCH.off`）結果相同（標準／高畫質／極高）；snd＝撞擊音效用備好的節點和原本當下建的節點，Web Audio 呼叫紀錄完全相同、只有雜訊的音效離線錄音逐點相同；crash＝每種畫質開新頁追撞停著的車、撞護欄，撞擊那一幀與後 10 幀不編譯 shader、撞擊幀繪製以外 CPU ≤ 平常幀中位數 ×7（至少 15、最多 35 ms）、損壞 ≤ 24 ms；en＝英文頁追撞：微任務（i18n）≤ 3 ms、教練提示與結果卡片沒有中文（`PART=eq,snd,crash,en`、`HQS=on,ultra`，約 3 分鐘，預設 215×466 小視窗）。`hitch/sndbench.js`：n5Snd 原本／備好節點的 CPU。`hitch/probe.js [輸出.json]`：逐幀量 CPU（物理／損壞各段／火花白煙／聲音／震動／DOM／繪製＋WebGL compileShader、bufferData 次數與時間），`SCEN=parked,oncoming,rail,deer`、`REPS`、`VW`/`VH`、`POSTN`、`APP_HTML` 指 main＝改前；`hitch/compare.py 改前.json 改後.json` 摘要；`hitch/prof.js`（CDP 取樣撞擊幀的函式 self time）、`hitch/micro.js`（損壞各函式單獨計時）、`hitch/loadtime.js`（簡報頁預先編譯＋[1.3-HITCH] 準備多花的時間）。量的時候用 zh-TW（英文模式另有 i18n DOM 翻譯的成本）。[1.4.1-TUN] 出隧道白光會卡：`thitch13` 多一段 `PART=tun`（`TUNHQ=off,ultra`，每種畫質開新頁＝第一次出隧道，岐阜・白川鄉 40 km/h 自動駕駛，出口前 60 m～後 80 m：不編譯 shader、碰撞表不整個重掃、繪製以外 CPU ≤ 中位數 ×7（至少 20、最多 35 ms）、白光在 WebGL 裡畫，每頁約 4 分鐘）；`hitch/tunprobe.js [輸出.json]` 同樣的逐幀量測（`HQS=off,on,ultra`、`LV=gifu,fuji`、`KMH=gifu:40,fuji:60`、`PRE`／`POST`、`APP_HTML` 指 main＝改前），列出尖峰、新編譯的程式是誰的；`hitch/tunshots.js <tag> [資料夾]`（虛擬時鐘逐格開出隧道，拍白光前／白光 0、0.3、0.7 秒，另拍藏起 HUD 的版本算像素差；`APP_HTML` 指 main＝改前）＋`hitch/tuncompose.py <改前> <改後> <輸出.png>`（直式對照圖）`hitch/gcprobe.js [輸出.json]`（[1.4-OPT] 開一陣子會頓一下＝GC）：manual 模式沿車道自動開 `SEC` 遊戲秒（預設 30），用 `--trace-gc` 算每遊戲秒配置量、scavenge 次數與最長暫停、major GC 次數與最長暫停（`LV=sapporo,free`、`HQ=off`、`KMH`、`APP_HTML` 指 main＝改前）；`PROF=1` 改用配置追蹤列每幀配置最多的函式（次數、平均大小；平均約 12 B＝V8 的數字裝箱，iPhone 的 JavaScriptCore 數字不配置，看的時候要分開），很慢、這時 GC 數字不能比 |
@@ -347,3 +349,44 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `deerdiag.js`、`compdiag.js`：札幌開車中編譯的程式完整 cacheKey、跟現有程式差在哪個參數（路面 bump 是第 22 個 bumpMap）。
 - `swapdiag.js`：無限雪路起點與換段逐幀記 shader 編譯次數（`SGP.comp`＝換世界那一下 renderer.compile 新增幾個程式、花幾 ms）。
 - `batch.sh perfbase perfnew tfuji tkyoto tghost comp tview selftest`（依序、各自拿鎖，輸出 `work/signpole/t/`）。
+
+## 1.5 日光いろは坂（`[1.5-NIKKO]`）
+
+- 兩關（各約 5 分鐘）：`nikko`「いろは坂・上山」（清晨；馬返 → 第二いろは坂 20 彎い～ね → 明智平 → 隧道（還是上山單行）→ 中禪寺溫泉（這一小段才雙向、右邊看得到湖）→ 華嚴瀑布停車場）、`nikko2`「いろは坂・下山」（傍晚；中禪寺溫泉 → 第一いろは坂 28 彎な～ん → 馬返 → 清滝 → 日光市區停車場）。完整版、熱門路線，地圖一個「日光」圖釘（兩關）。
+- 幾何：`nkMake(spec)`＝前段＋髮夾彎（180° 圓弧、半徑 11～18 m）＋直線＋後段，`lv.nk.arcs`（s0、s1、i、k＝いろは第幾字、dir、R）。
+- 地形：`nkProf(lv)`（整片山坡一個高度函數 Hf，每點往兩側鋪到「兩層路中間／髮夾彎圓心／220 m」，相鄰點終點差 ≤4 m；市區、停車場、明智平左側用 urban 斷面，湖邊用富士的湖岸斷面）；`v19Terrain`、`v19TerrAt` 包一層。`land()` 回 grass／urban／coast，上坡側不放護欄。
+- 物件：いろは牌 48 面一張 atlas（`nkAtlas`，每關 2 個 draw call）、落葉 1 個 InstancedMesh、山坡樹用 F24 樹種＋每 `NK_CELL` 見方 × 樹種一組（`nkTreesAdd`，在 f24TreeSwap 之後加，f24TreeFrame 剔除與遠近精細度，`NK_TREE_NEAR`／`NK_TREE_FAR`；每組的樹打散，`NK_TREE_D0` 外越遠畫越少、到 `NK_TREE_FAR` 剩 `NK_TREE_KF`）、地形每 2 m 一列（`v19TerrAt` 在偶數列之間內插）；上山的隧道用 v19 隧道（`lv.tunnel`，LED 字換成「トンネル内 点灯／車線変更禁止」）；v19 的洞口方塊與山頂蓋板拿掉，改用 `nkTunHill`（混凝土洞門：拱形開口、壓頂帶；山頂蓋板跟兩側地形第 5 欄同一個頂點接起來），隧道前後的山在 `nkProf` 裡鋪（`nkTunZ`：洞口外切土坡、洞身上方填成山坡），`v19Mountain` 對日光不作用，標準畫質樹與落葉畫六成；湖 1 個；明智平（停車場、停的車、纜車站、閘門）2 個。山路不放路燈；不放 F24 小聚落、郵筒、公車站牌、販賣機。
+- NPC：`nkb1` 觀光巴士（上山：彎道裡 d≈0 用兩條車道，最後排在明智平隊尾；下山：一車道慢慢下山，停在馬返公車站）、`nkq1–3` 明智平排隊的車（左車道）。單行道段不生對向車、不檢查靠左。
+- 教練：`nkCoach`（跟巴士保持 ≥2.8 秒、明智平換右車道超過、停車格；方向盤用短前視點＋曲率前饋，髮夾彎才不會甩出去）。
+- 猴子（[1.5-MONKEY] 的 API）：`lv.mk15=[{s:lv.nk.MK,side,n,kind,rail:{d:4.3,y:.92}}]`（上山 mix 4 隻、下山 road 3 隻；`nkMonkeys` 依那裡有沒有護欄改 side／坐的高度）；つづら折り 206 用 `mk15Sign(s,'tsuR'|'tsuL')`、サル注意用 `mk15Sign(s,'monkey')`；禁止餵猴告示 `mk15PutBoard`（上山明智平、下山第一いろは坂入口前各一塊）；評分與「超過 15 不給 A」在猴子模組的 finish 包裝裡。
+- 量測：`FIX=1 node tools/hq2/perf_all.js <tag> <hq> nikko,nikko2,fuji,kyoto`；路線上定點 `node tools/kyoto/perfpts.js <hq> nikko 400,1500,2100`。髮夾彎最密處（上山 s≈320、下山 s≈640）高畫質／極高約 269k／496k、257k／458k 三角形（富士 s 3507 同樣量法 266k／468k）。
+- 測試與截圖一次跑：`tools/nikko/batch.sh tnikkoA tnikkoB tmk15 tghost tmap tpack l10n comp perf shots tview selftest`（log 在 `work/nikko/t/`）；`python3 tools/nikko/final.py` 合成完成圖。
+
+## 1.5 日本獼猴（`[1.5-MONKEY]`，`tools/mk15/`、`suites/tmk15.js`）
+
+給日光いろは坂路線（`[1.5-NIKKO]`）用的獨立模組；沒放猴子的關卡完全不經過（不建模型、不跑邏輯、0 個 draw call）。
+教學（使用者核准）：有猴子＝慢慢停、等牠走開；不開窗、不餵（日光禁止餵猴）。拿 A＝經過猴子時速 ≤15（`MK15.cfg.aKmh`）。
+
+**放一群猴子**（2～5 隻）：在關卡定義寫 `lv.mk15=[{…}]`，或建世界前呼叫 `mk15Spawn(lv,{…})`（回傳正規化後的設定）。
+- `s`：這群的位置（m）；`side`：`1`＝左側（d＞0，靠左行駛的那一側）、`-1`＝右側；`n`：2～5（3 隻以上會有一隻小猴）。
+- `kind`：`'rail'` 全部坐在護欄／路邊；`'cross'` 依序走過馬路（車子開到 55 m 內才出發，有車流靠近會先等）；`'road'` 1～2 隻坐在車道上（車子停下來 2 秒多、或很慢地靠近，牠才走開）、其餘坐路邊；`'mix'`（預設）約一半過馬路、其餘坐路邊。
+- `rail:{d,y}`：坐的位置＝|d|（m）與離路面高度（坐在護欄梁上就填梁頂高度；富士關的護欄量到 d 4.3、梁頂 0.92 m）。預設 `{d:3.6,y:0}`＝路肩外的地上。
+- `trig`：多遠出現（預設 90 m；沿路距離或水平距離其中一個進到 trig 內就出現，開過 70 m 而且水平離開 trig+20 m 才收，髮夾彎上下層不會突然冒出來／消失）；`p`：出現機率（預設 1）；`sign`：自動在 150 m 前放「サル注意」（預設 true；前 400 m 內已有就不重複）；`board`：自動在 100 m 前左側路邊放禁止餵猴告示（預設 false）。
+- 關掉「超過 15 不給 A」：`lv.mk15A=false`。
+
+**其他函式**（同一個 IIFE 裡直接呼叫）：
+- `mk15Sign(s,'monkey'|'tsuR'|'tsuL')` → 放進 `lv.signs` 的路標（`j_monkey`「サル注意」、`j_tsuR`／`j_tsuL`「つづら折り」＝警戒 206），教練會唸 `say`。
+- `mk15PutBoard(s,d=4.6,face=1)` → 在路邊放「サルに エサを与えないで！」告示牌（建世界之後呼叫，加進 `world`；`face=-1` 給反方向的車看）。`mk15Board()` 只建模型。
+- `mk15Grade(st)` → `{seen,pass,maxKmh,hit,ok}`（`ok`＝沒撞到且經過 ≤15）。結果頁評語與「超過 15 不給 A」已經包在 `finish` 裡，路線代理不用另外接。
+- 教練提示、事故文字在 `MK15_SAY`（中英都有）；教練示範／跟車：猴子在車道上或正在過馬路 → 停在約 10 m 前踩住煞車等，其他 → 時速 12 經過。車流（`[1.4-BEAR]` 的動物清單）也會停下來等。
+- 撞到 → 路線關卡 `pendFail('撞到猴子了')`、無限模式 `endlessAccident`；開太快逼近時猴子會跳開（「キャッ」叫聲，教練提醒「太快了…」）。
+- 測試掛勾 `window.__dojo.mk15`：`force({on,n,kind})`（強制出現）、`st()`、`mk15Spawn`、`mk15Grade`、`mk15OBB(m)`、`mk15Drawn(m)` 等。
+
+**模型**：原創寫實（灰褐毛、紅臉、短尾、紅屁股）；四腳（走、跳開由 vertex shader 擺腿）＋坐姿（頭轉向車）兩種網格，高畫質約 3,520／3,400 三角形、標準約 1,300／1,130（1.5 細修：眉骨、虹膜＋瞳孔、鼻樑、嘴、坐姿手搭膝蓋＋拇指／大拇趾、跳開分起跳／空中／落地三段（`iA.x`＝跳的進度）、材質裡的細毛絲明暗＋輪廓毛邊）；
+整群共用 3 個 InstancedMesh（四腳、坐姿、地面圓影，同一個 Lambert 材質），最多 `MK15.N`＝12 隻。建世界時兩種畫質的網格先建好並掛進場景（隱藏），另有 `WARM_LIST` 項目 `mk15`／`mk15sh`：開車中不建網格、不編譯 shader。
+
+**號誌圖鑑**：新增「右つづら折りあり」（206，放在踏切前）、「動物が飛び出すおそれあり（サル）」（放在動物注意後）；`[1.2]` g23 的「サル注意」路標（`a23_monkey`，原本像人形）也換成同一張猴子圖。
+
+**工具**：
+- `suites/tmk15.js`（`HQS=off,ultra`、`ONLY=none,coach,hit,fast,sign,en`；`LV`／`S` 換關卡與位置，預設富士關 s 3420）：沒放的關卡不受影響、教練拿得到 A（坐車道上那群會停下來等）、沒有幽靈（有狀態就有畫、畫的位置＝碰撞框）、車流不穿過、開車中不編譯 shader、時速 70 撞到 → 「撞到猴子了」、時速 30 經過 → 不給 A、圖鑑位置與第 5 欄標籤、英文。
+- `mk15/shots.js [studio|road|signs]`（`MK15OUT=<資料夾> APP_HTML=<改前的打包>` 拍改前，細修對照用）（棚拍三種動作、富士關路上情境、號誌與圖鑑頁；`ONLY=road_rail,…` 只拍某幾張）→ `work/mk15/`；`mk15/compose.py` → `/home/claude/out15/monkey/`（3 張預覽圖＋第 4 張細修改前／改後，改前讀 `work/mk15/before/`）。
