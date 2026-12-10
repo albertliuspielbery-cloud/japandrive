@@ -4,7 +4,7 @@
 // signs：號誌圖鑑新圖、告示牌貼圖、圖鑑頁面（中文）。輸出 tools/work/mk15/*.png、info.json（三角形數、draw call）
 const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('path');const env=require('../lib/env');
 const PART=process.argv[2]||'all';
-const OUT=path.join(env.WORK,'mk15');fs.mkdirSync(OUT,{recursive:true});
+const OUT=process.env.MK15OUT||path.join(env.WORK,'mk15');   // MK15OUT＋APP_HTML＝拍改前的打包（對照圖用）fs.mkdirSync(OUT,{recursive:true});
 const save=(name,url)=>fs.writeFileSync(path.join(OUT,name+'.png'),Buffer.from(url.split(',')[1],'base64'));
 const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'other',tires:'summer',quality:'high',hq,car:'yaris'});
 const INIT=hq=>`window.__LANG='zh';window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(hq))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lpTip','1');}`;
@@ -30,13 +30,16 @@ async function studio(){const {br,pg,errs}=await open(600,400,1,{init:INIT('ultr
     if(!lo){// 2) 走（斜前方近看臉）
      put(Q,0,0,0,0,Math.PI*.15,0,1,[2.3,.55,0,-.35]);shot('walk_q34',[1.25,.62,1.55],[0,.4,.1],18);
      // 3) 跳開（側面，空中）
-     put(Q,0,0,.35,0,Math.PI/2,-.3,1,[0,0,1,0]);shot('leap_side',[0,.55,-3.4],[0,.5,0],16);
+     put(Q,0,0,.35,0,Math.PI/2,0,1,[.5,0,1,0]);shot('leap_side',[0,.55,-3.4],[0,.5,0],16);
+     put(Q,0,0,.25,0,Math.PI/2,-.2,1,[.2,0,1,0]);shot('leap_take',[0,.5,-3.4],[0,.45,0],16);
+     put(Q,0,0,.3,0,Math.PI/2,.22,1,[.85,0,1,0]);shot('leap_land',[0,.5,-3.4],[0,.45,0],16);
      // 4) 坐（斜前方，頭轉向鏡頭）
      Q.count=0;S.count=1;put(S,0,0,0,0,-.35,0,1,[0,0,0,.3]);shot('sit_q34',[.55,.5,1.35],[0,.32,0],20);
      // 5) 坐（正面）
      put(S,0,0,0,0,0,0,1,[0,0,0,0]);shot('sit_front',[0,.42,1.6],[0,.3,0],18);
+     shot('face',[.1,.46,.78],[0,.425,.12],16);put(S,0,0,0,0,-.6,0,1,[0,0,0,0]);shot('sit_side',[.9,.4,.75],[0,.25,.05],22);
      // 6) 三種動作一起（棚拍總覽）：坐（大）、走（大）、跳開（小）
-     Q.count=2;S.count=1;put(S,0,-.85,0,.1,.5,0,1,[0,0,0,.4]);put(Q,0,0,0,0,Math.PI/2-.35,0,1,[1.1,.55,0,-.4]);put(Q,1,.9,.32,-.2,Math.PI/2+.25,-.3,.8,[0,0,1,0]);
+     Q.count=2;S.count=1;put(S,0,-.85,0,.1,.5,0,1,[0,0,0,.4]);put(Q,0,0,0,0,Math.PI/2-.35,0,1,[1.1,.55,0,-.4]);put(Q,1,.9,.32,-.2,Math.PI/2+.25,0,.8,[.45,0,1,0]);
      shot('group',[.1,.75,3.6],[0,.32,0],26);}
     else{Q.count=0;S.count=1;put(S,0,0,0,0,-.35,0,1,[0,0,0,.3]);shot('sit_q34_lo',[.55,.5,1.35],[0,.32,0],20);}
     sc.remove(Q,S);}

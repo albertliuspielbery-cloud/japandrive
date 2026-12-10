@@ -7,7 +7,7 @@ const HQS=(process.env.HQS||'off,ultra').split(','),ONLY=(process.env.ONLY||'non
 let pass=0,fail=0;const ok=(c,n,x)=>{if(c)pass++;else fail++;console.log((c?'PASS ':'FAIL ')+n+(x!=null?' '+(typeof x==='string'?x:JSON.stringify(x)):''));};
 const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'other',tires:'summer',quality:'high',hq,car:'yaris'});
 // 頁面內：放一群猴子（kind），簡報頁預熱，開始；policy 'coach'＝教練，數字＝固定時速直開（不煞車）；每 3 幀檢查幽靈、車流
-const RUN=`async([LV,S,o])=>{const D=window.__dojo,E=window.__ev,X=D.mk15,raf=()=>new Promise(r=>requestAnimationFrame(r));const i=D.LEVELS.findIndex(l=>l.key===LV),lv=D.LEVELS[i];
+const RUN=`async([LV,S,o])=>{const D=window.__dojo,E=window.__ev,X=D.mk15,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),raf=()=>new Promise(r=>requestAnimationFrame(r));const i=D.LEVELS.findIndex(l=>l.key===LV),lv=D.LEVELS[i];
  lv.mk15=[];delete lv._mk15sg;lv.signs=(lv.signs||[]).filter(q=>q.sym!=='j_monkey');X.mk15Spawn(lv,Object.assign({s:S,side:1,n:4,rail:{d:4.3,y:.93}},o.g));X.force({on:true});
  D.manual=false;E('openBrief')(i);const VIS2=E('VIS2');for(let k=0;k<300;k++){await raf();if(VIS2.warmFor===E('world')&&k>20)break;}D.manual=true;D.startLevel(i);
  const R=E('renderer'),gl=R.getContext();let comp=0;const f0=gl.compileShader;gl.compileShader=function(){comp++;return f0.apply(this,arguments);};
@@ -15,7 +15,8 @@ const RUN=`async([LV,S,o])=>{const D=window.__dojo,E=window.__ev,X=D.mk15,raf=()
  if(o.kmh){if(TR&&TR.on)for(const t of TR.cars){t.active=false;if(t.obj)t.obj.visible=false;t.wait=999;}}
  const rec={ghost:0,posErr:0,trOverlap:0,drawnMax:0,frames:0,state:null,reason:null,comp:0,maxDrawn:0,stopped:0,leaps:0};const v=new THREE.Vector3(),M=new THREE.Matrix4(),q=new THREE.Quaternion(),sc=new THREE.Vector3();
  for(let n=0;n<(o.frames||2600);n++){if(o.kmh&&TR&&TR.on)for(const t of TR.cars)if(t.active){t.active=false;if(t.obj)t.obj.visible=false;t.wait=999;}
-  const cp=D.coachPolicy();D.runFrame(1/60,o.kmh?Object.assign(cp,{thr:sim.u*KMH<o.kmh?.4:0,brk:0}):cp);rec.frames=n;if(o.trace){(rec.tr=rec.tr||[]).push([n,+sim.s.toFixed(1),+(sim.u*3.6).toFixed(1),+cp.thr.toFixed(2),+cp.brk.toFixed(2),+cp.steer.toFixed(2),+sim.d.toFixed(2),+(sim.r||0).toFixed(2),String(E('guide.say')||'').slice(0,12)]);if(rec.tr.length>50)rec.tr.shift();}
+  const cp=D.coachPolicy();if(o.aim){const g0=X.st()&&X.st().G[0],am=g0&&g0.m.find(m=>m.r===2&&m.st===0);if(am&&!g0.on)am.d=sim.d;}   // 坐在車道上的猴子放在車子正前方（出現前調整位置；測撞到）
+  D.runFrame(1/60,o.kmh?Object.assign(cp,{thr:sim.u*KMH<o.kmh?.4:0,brk:0}):cp);rec.frames=n;if(o.trace&&(!X.st()||!X.st().G[0]||X.st().G[0].m.some(m=>Math.abs(m.s-sim.s)<11))){(rec.tr=rec.tr||[]).push([n,+sim.s.toFixed(1),+(sim.u*3.6).toFixed(1),+cp.thr.toFixed(2),+cp.brk.toFixed(2),+cp.steer.toFixed(2),+sim.d.toFixed(2),+(sim.r||0).toFixed(2),String(E('guide.say')||'').slice(0,12),(X.st()&&X.st().G[0]?X.st().G[0].m.map(m=>[+(m.s-sim.s).toFixed(2),+m.d.toFixed(2),m.st,+(m.rt||0).toFixed(2),m.ix]):null)]);if(rec.tr.length>50)rec.tr.shift();}
   const st=X.st();if(n%3===0&&st){const I=E('MK15.im')[E('n4HQ()')?'hi':'lo'];for(const g of st.G){if(!g)continue;for(const m of g.m){const want=!!(g.on&&!g.done&&m.st!==3),drawn=X.mk15Drawn(m);
      if(want!==drawn){rec.ghost++;if(!rec.g1){const I2=E('MK15.im')[E('n4HQ()')?'hi':'lo'];rec.g1={n,on:g.on,done:g.done,st:m.st,ix:m.ix,pz2:m.pz2,q:[I2.quad.count,I2.quad.visible,I2.quad.parent===E('scene')],s:[I2.sit.count,I2.sit.visible],state:E('state'),lvOn:!!E('MK15.lvOn'),pend:!!E('L._st.pend')};}}if(drawn){const im=m.pz2===2?I.sit:I.quad;im.getMatrixAt(m.ix,M);M.decompose(v,q,sc);const p=posAt(m.s,m.d),ob=X.mk15OBB(m);if(Math.hypot(v.x-p.x,v.z-p.z,v.y-p.y-m.y)>.01||Math.hypot(ob.x-v.x,ob.z-v.z)>.01)rec.posErr++;}
      if(g.on&&!g.done&&m.st!==3&&m.st!==4&&m.y<.4&&Math.abs(m.d)<3.4&&TR&&TR.on)for(const t of TR.cars)if(t.active&&Math.abs(t.s-m.s)<(t.half||2.2)+.2&&Math.abs(t.d-m.d)<1.0){rec.trOverlap++;if(!rec.t1)rec.t1={n,ts:+t.s.toFixed(1),td:+t.d.toFixed(2),tv:+t.v.toFixed(1),dir:t.dir,ms:+m.s.toFixed(1),md:+m.d.toFixed(2),mst:m.st,mr:m.r,cs:+sim.s.toFixed(1)};}}}
@@ -40,7 +41,7 @@ const RUN=`async([LV,S,o])=>{const D=window.__dojo,E=window.__ev,X=D.mk15,raf=()
    ok(r.trOverlap===0,T+'coach: 車流沒有穿過路上的猴子',r.trOverlap);
    ok(r.comp===0,T+'coach: 開車中沒有編譯 shader（簡報頁已預熱）',r.comp);
    ok(w.sign===1&&w.board===1,T+'coach: 自動放了「サル注意」標誌和禁止餵猴告示',{sign:w.sign,board:w.board});ok(!r.err,T+'coach: 沒有錯誤',r.err);}
-  if(ONLY.includes('hit')){const r=await pg.evaluate(eval(RUN),[LV,S,{g:{kind:'road',n:2},kmh:70,dist:120,frames:900}]);console.log(T+'hit',JSON.stringify(r));
+  if(ONLY.includes('hit')){const r=await pg.evaluate(eval(RUN),[LV,S,{g:{kind:'road',n:2},kmh:70,dist:120,frames:900,aim:true,trace:!!process.env.TRACE}]);if(r.tr)for(const x of r.tr.slice(-30))console.log(JSON.stringify(x));console.log(T+'hit',JSON.stringify(r));
    ok(r.reason==='撞到猴子了'&&r.grade.hit&&r.stat.hit>=1,T+'hit: 時速 70 直開撞到路上的猴子 → 「撞到猴子了」',{reason:r.reason,stat:r.stat});ok(r.ghost===0&&r.posErr===0,T+'hit: 撞到前後都沒有幽靈',{ghost:r.ghost,posErr:r.posErr});}
   if(ONLY.includes('fast')){const r=await pg.evaluate(eval(RUN),[LV,S,{g:{kind:'rail',n:3},kmh:30,dist:120,frames:1400,past:30,fin:true}]);console.log(T+'fast',JSON.stringify(r));
    ok(!r.grade.hit&&r.grade.pass&&r.grade.maxKmh>=25&&!r.grade.ok,T+'fast: 時速 30 經過護欄上的猴子：沒撞到，但超過 15',r.grade);

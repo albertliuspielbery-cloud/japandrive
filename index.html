@@ -27305,7 +27305,8 @@ try{if(window.__dojo)window.__dojo.rs={RS,flipGeo:rsFlipGeo};}catch(e){}
    教學（使用者核准）：「有猴子：慢慢停，等牠走開；不開窗、不餵（日光禁止餵猴）」；拿 A＝經過猴子時速 ≤15 km/h（MK15.cfg.aKmh）。
      日光市是全國第一個訂「禁止餵猴」條例的地方（日光市サル餌付け禁止条例）。
    模型：原創寫實（灰褐色毛、紅臉、短尾、紅屁股），程式產生，不像任何卡通角色。兩種網格：
-     四腳（走路＝vertex shader 依每隻的步態相位擺腿、彎膝；跳開＝同一網格，前腳前伸、後腳後蹬，身體走拋物線）、坐姿（頭會轉向車子）。
+     四腳（走路＝vertex shader 依每隻的步態相位擺腿、彎膝；跳開＝同一網格，依跳的進度分起跳（後腳蹬、前腳收）、空中、落地前（前腳往下伸），身體走拋物線）、坐姿（頭會轉向車子）。
+     毛：材質片段裡的細毛絲明暗（遠到比像素細就淡掉、不閃）＋輪廓毛邊；高畫質四肢輪廓沿法線加不規則。
      標準畫質＝段數約減半；兩種畫質同一個 Lambert 材質（同一個 shader 程式）。
      每種網格一個 InstancedMesh（最多 MK15.N 隻）＋地面圓影一個 InstancedMesh：一群猴子最多 3 個 draw call；畫面上沒有猴子時全部隱藏（0 個）。
    碰撞：猴子畫出來（InstancedMesh 在場景、visible、這一隻有分到 instance）才撞得到，碰撞框中心＝畫的位置；
@@ -27317,13 +27318,13 @@ try{if(window.__dojo)window.__dojo.rs={RS,flipGeo:rsFlipGeo};}catch(e){}
 const MK15={geo:{},im:{},mat:null,R:rng((Date.now()&0xffff)^0x1505),err:0,force:null,lvOn:null,stat:{spawn:0,hit:0,leap:0,call:0},N:12,
  cfg:{aKmh:15,trig:90,cross:55,leapDs:8,railD:3.6,railY:0,walkV:1.3}};
 function mk15Log(e,w){if(MK15.err++<4)__elog(e,'mk15 '+w);}
-const MK15_COL={back:'#7a6a58',side:'#8b7a66',belly:'#988a76',crown:'#6e6255',cheek:'#a2927e',leg:'#76675a',hand:'#4c3f37',face:'#b3453f',faceD:'#8e3833',butt:'#c0625a',ear:'#a87c70',eye:'#2b190e',nose:'#7e3631'};
+const MK15_COL={back:'#7a6a58',side:'#8b7a66',belly:'#988a76',crown:'#6e6255',cheek:'#9d8d78',leg:'#76675a',hand:'#4c3f37',face:'#b3453f',faceD:'#8e3833',butt:'#c0625a',ear:'#a87c70',eye:'#2b190e',nose:'#7e3631',brow:'#8a3c36',iris:'#5b3a1c',pupil:'#0c0806',lip:'#6a2824'};
 // 四腳姿勢的外形（m）：身體各段 [z, 背頂 y, 腹底 y, 半寬]；頭各段同（臉朝 +z）
 const MK15_BODY=[[-.275,.44,.41,0],[-.27,.47,.345,.062],[-.25,.488,.305,.1],[-.21,.498,.282,.118],[-.15,.498,.27,.124],[-.08,.493,.27,.122],[-.01,.488,.275,.118],[.05,.486,.28,.115],[.1,.482,.29,.11],[.14,.474,.31,.1],[.17,.46,.335,.086],[.19,.443,.365,.062],[.2,.425,.395,0]];
 const MK15_HEAD=[[.15,.47,.39,.05],[.18,.505,.383,.07],[.215,.528,.386,.082],[.25,.536,.392,.086],[.28,.532,.398,.085],[.305,.522,.403,.08],[.323,.507,.405,.071],[.336,.49,.407,.06],[.346,.474,.41,.048],[.353,.46,.413,.037],[.358,.448,.418,.025],[.36,.44,.424,0]];
 function mk15Geo(pose,lo){const key=pose+(lo?'_lo':'');if(MK15.geo[key])return MK15.geo[key];return MK15.geo[key]=n4NR(()=>{
  const C={},mix=(a,b,t)=>a.clone().lerp(b,Math.max(0,Math.min(1,t)));for(const k in MK15_COL)C[k]=CM.lin(MK15_COL[k]);
- const B=new V23B(),RS=lo?10:20,HS=lo?10:18,LS=lo?5:8,sit=pose==='sit';
+ const B=new V23B(),RS=lo?10:20,HS=lo?10:18,LS=lo?5:8,sit=pose==='sit',L15=h=>CM.lin(h);
  const hsh=(x,y,z)=>{const v=Math.sin(x*91.7+y*47.3+z*73.1)*43758.5;return v-Math.floor(v);};
  const fur=(c,x,y,z)=>c.clone().multiplyScalar(.87+.08*Math.sin(x*41+z*29+y*17)+.1*hsh(x,y,z));
  const ring=(z,top,bot,w,n,colF,shag)=>{const cy=(top+bot)/2,ry=(top-bot)/2,r=[];for(let k=0;k<n;k++){const a=Math.PI/2+k/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
@@ -27331,13 +27332,19 @@ function mk15Geo(pose,lo){const key=pose+(lo?'_lo':'');if(MK15.geo[key])return M
  const smooth=a=>{const o=[];for(let i=0;i<a.length;i++){o.push(a[i]);if(i<a.length-1&&!lo)o.push(a[i].map((v,k)=>(v+a[i+1][k])/2));}return o;};
  // 身體：背深、側灰褐、腹淺；屁股（尾巴下方）紅色裸皮
  const bodyCol=(x,y,z,s)=>{if(z<-.24&&s<.15&&Math.abs(x)<.07)return C.butt.clone().multiplyScalar(.95+.1*hsh(x,y,z));let c=mix(C.belly,C.side,(s+.8)/.5);c=mix(c,C.back,(s-.1)/.6);return fur(c,x,y,z);};
- const body=()=>{const bb=new CM.Buf();CM.loft(smooth(MK15_BODY).map(([z,t,b,w])=>ring(z,t,b,w,RS,bodyCol,.016)),true,[bb]);return bb.build();};
+ const body=()=>{const bb=new CM.Buf();CM.loft(smooth(MK15_BODY).map(([z,t,b,w])=>ring(z,t,b,w,RS,bodyCol,z>-.05?.024:.018)),true,[bb]);return bb.build();};
  // 頭：頭頂毛深、臉頰毛淺（框住臉）、臉＝紅色裸皮（眼窩一圈較暗）
- const H=MK15_HEAD,headCol=(x,y,z,s)=>{if(z>.305&&y<.5&&Math.hypot(x/.064,(y-.455)/.052)<1){const eyeR=Math.abs(Math.abs(x)-.021)<.014&&Math.abs(y-.479)<.011;return(eyeR?C.faceD:C.face).clone().multiplyScalar(.95+.08*hsh(x,y,z));}
-  if(z>.27&&s<.25)return fur(C.cheek,x,y,z);return fur(mix(C.side,C.crown,(s+.2)/.6),x,y,z);};
+ const H=MK15_HEAD,headCol=(x,y,z,s)=>{const fe=Math.hypot(x/.064,(y-.455)/.052);if(z>.305&&y<.5&&fe<1){const eyeR=Math.hypot((Math.abs(x)-.021)/.016,(y-.479)/.012)<1;
+   let c=eyeR?C.faceD:C.face;if(!eyeR&&Math.abs(x)<.012&&y<.47)c=mix(C.face,L15('#c4574f'),.6);return c.clone().multiplyScalar(.95+.08*hsh(x,y,z));}
+  if(z>.28&&(s<.3||fe<1.22))return fur(C.cheek,x,y,z);return fur(mix(C.side,C.crown,(s+.2)/.6),x,y,z);};
  const head=()=>{const bb=new CM.Buf();CM.loft(smooth(H).map(([z,t,b,w])=>ring(z,t,b,w,HS,headCol,z<.3?.012:0)),true,[bb]);const g=bb.build();
   const B2=new V23B();B2.add(g,null,0,[0,0,0,0,0]);
-  for(const s of[1,-1]){B2.add(CM.T(new THREE.SphereGeometry(1,lo?5:8,lo?4:6),s*.021,.479,.341,0,0,0,.0085,.0075,.007),MK15_COL.eye,0,[0,0,0,0,0]);   // 眼睛（眉骨下，略凹）
+  const Z=[0,0,0,0,0],SG=(a,b)=>new THREE.SphereGeometry(1,a,b);
+  for(const s of[1,-1])B2.add(CM.T(SG(lo?5:6,3),s*.021,.4885,.3348,.2,0,0,.017,.0042,.005),'#a0403a',0,Z);   // 眉骨（兩眼上方各一道淺淺的突起）
+  if(!lo){B2.add(CM.T(SG(6,4),0,.4675,.35,-.15,0,0,.0058,.012,.0024),MK15_COL.face,0,Z);                             // 鼻樑
+   B2.add(CM.T(SG(6,4),0,.4365,.3555,0,0,0,.017,.0032,.0045),MK15_COL.lip,0,Z);}                                  // 嘴（細細一條）
+  for(const s of[1,-1]){B2.add(CM.T(SG(lo?5:8,lo?4:6),s*.021,.479,.341,0,0,0,.0085,.0075,.007),lo?MK15_COL.eye:MK15_COL.iris,0,Z);   // 眼睛（眉骨下，略凹；高畫質是褐色虹膜＋黑瞳孔）
+   if(!lo)B2.add(CM.T(SG(6,4),s*.021,.479,.3462,0,0,0,.0042,.0042,.003),MK15_COL.pupil,0,Z);
    B2.add(CM.T(new THREE.SphereGeometry(1,lo?6:8,lo?4:6),s*.08,.485,.255,0,s*.5,0,.018,.021,.008),MK15_COL.ear,0,[0,0,0,0,0]);                  // 耳朵（小、肉色，一半藏在毛裡）
    if(!lo)B2.add(CM.T(new THREE.SphereGeometry(1,5,4),s*.007,.452,.359,0,0,0,.0045,.003,.003),MK15_COL.nose,0,[0,0,0,0,0]);}                   // 鼻孔
   return B2;};
@@ -27347,7 +27354,8 @@ function mk15Geo(pose,lo){const key=pose+(lo?'_lo':'');if(MK15.geo[key])return M
  const cap=(pts,rad)=>{const ext=(i,j)=>{const a=pts[i],b=pts[j],l=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])||1,r=rad[i][0],u=[(a[0]-b[0])/l,(a[1]-b[1])/l,(a[2]-b[2])/l];
    return[[[a[0]+u[0]*r*.55,a[1]+u[1]*r*.55,a[2]+u[2]*r*.55],[rad[i][0]*.8,rad[i][1]*.8]],[[a[0]+u[0]*r*.95,a[1]+u[1]*r*.95,a[2]+u[2]*r*.95],[0,0]]];};
   const h=ext(0,1),t=ext(pts.length-1,pts.length-2);return[[h[1][0],h[0][0]].concat(pts,[t[0][0],t[1][0]]),[h[1][1],h[0][1]].concat(rad,[t[0][1],t[1][1]])];};
- const tube=(pts,rad,cf)=>{const[p,r]=cap(pts,rad);return v23Tube(p,r,LS,cf);};
+ const fuzz=(g,amt)=>{if(lo)return g;const P=g.attributes.position,N=g.attributes.normal;for(let i=0;i<P.count;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),j=amt*(hsh(x*5.3,y*4.1,z*6.7)-.35);P.setXYZ(i,x+N.getX(i)*j,y+N.getY(i)*j,z+N.getZ(i)*j);}return g;};
+ const tube=(pts,rad,cf)=>{const[p,r]=cap(pts,rad);return fuzz(v23Tube(p,r,LS,cf),.009);};
  const leg=(pts,rad,nUp,piv,knee,slot,hy)=>{const r=rad.map(v=>[v,v*1.05]),cf=limbCol(hy);
   B.add(tube(pts.slice(0,nUp+1),r.slice(0,nUp+1),cf),null,slot,[1,piv[0],piv[1],0,0]);
   B.add(tube(pts.slice(nUp),r.slice(nUp),cf),null,slot,[2,piv[0],piv[1],knee[0],knee[1]]);};
@@ -27369,13 +27377,18 @@ function mk15Geo(pose,lo){const key=pose+(lo?'_lo':'');if(MK15.geo[key])return M
   const bg=body();bg.applyMatrix4(new THREE.Matrix4().makeScale(1,1,.8));bg.applyMatrix4(new THREE.Matrix4().makeRotationX(-1.26));bg.computeBoundingBox();const bb=bg.boundingBox;bg.translate(0,.02-bb.min.y,-.03-(bb.min.z+bb.max.z)/2);bg.computeBoundingBox();
   const top=bg.boundingBox.max.y,fz=bg.boundingBox.max.z;B.add(bg,null,0,[0,0,0,0,0]);
   const hb=head(),hg=hb.build();hg.translate(0,top-.445,fz-.25);B.add(hg,null,0,[3,top,fz-.08,0,0]);
+  const dig=(x,y,z,rx,ry,sx,sy,sz)=>{if(!lo)B.add(CM.T(new THREE.SphereGeometry(1,6,4),x,y,z,rx,ry,0,sx,sy,sz),MK15_COL.hand,0,[0,0,0,0,0]);};
   for(const s of[1,-1]){
-   // 後腳：大腿往前上、膝蓋立在胸前兩側，小腿往下，腳掌平放
+   // 後腳：大腿往前上、膝蓋立在胸前兩側，小腿往下；腳掌長（靈長類的腳），大拇趾往內分開
    const hx=s*.078;B.add(tube([[hx,.075,-.04],[hx*1.2,.14,.04],[hx*1.32,.2,.11],[hx*1.25,.13,.135],[hx*1.12,.05,.13]],[[.068,.07],[.06,.063],[.044,.046],[.035,.036],[.026,.026]],limbCol(.2)),null,0,[0,0,0,0,0]);
-   pad(hx*1.1,.015,.17,.028,.015,.062,0);
-   // 前腳：從肩膀往前下，從兩膝中間垂到前面地上
-   const fx=s*.07;B.add(tube([[fx,top-.08,fz-.07],[fx*1.05,top-.17,fz-.02],[fx*.95,.2,fz+.02],[fx*.8,.1,fz+.06],[fx*.7,.035,fz+.09]],[[.048,.05],[.043,.045],[.034,.034],[.029,.029],[.021,.021]],limbCol(.25)),null,0,[0,0,0,0,0]);
-   pad(fx*.68,.012,fz+.115,.024,.012,.04,0);}
+   pad(hx*1.1,.016,.168,.027,.016,.068,0);dig(hx*1.1-s*.022,.012,.2,0,s*.55,.008,.008,.02);
+   const fx=s*.07;
+   if(s>0){// 左手：手肘靠在膝蓋外側，前臂搭在膝蓋上，手掌往下垂
+    B.add(tube([[fx,top-.08,fz-.07],[fx*1.45,top-.15,fz-.075],[.128,.222,fz-.065],[.122,.25,fz-.01],[.11,.268,fz+.035]],[[.048,.05],[.044,.046],[.036,.036],[.031,.031],[.025,.025]],limbCol(.25)),null,0,[0,0,0,0,0]);
+    B.add(CM.T(new THREE.SphereGeometry(1,LS,lo?4:6),.104,.243,fz+.058,.3,0,0,.022,.034,.013),MK15_COL.hand,0,[0,0,0,0,0]);dig(.09,.252,fz+.055,.45,0,.007,.016,.007);}
+   else{// 右手：從肩膀往前下，撐在前面地上（拇指往內）
+    B.add(tube([[fx,top-.08,fz-.07],[fx*1.05,top-.17,fz-.02],[fx*.95,.2,fz+.02],[fx*.8,.1,fz+.06],[fx*.7,.035,fz+.09]],[[.048,.05],[.043,.045],[.034,.034],[.029,.029],[.021,.021]],limbCol(.25)),null,0,[0,0,0,0,0]);
+    pad(fx*.68,.012,fz+.115,.024,.012,.04,0);dig(fx*.68+.019,.01,fz+.1,0,-.6,.007,.006,.015);}}
   B.add(tube([[0,.07,-.12],[0,.04,-.16],[0,.02,-.19]],[[.03,.03],[.024,.024],[.016,.016]],(x,y,z)=>fur(C.back,x,y,z)),null,0,[0,0,0,0,0]);
  }
  const out=B.build();out.computeBoundingSphere();return out;},15050+pose.length*7+(lo?1:0));}
@@ -27384,13 +27397,24 @@ function mk15Mat(){if(MK15.mat)return MK15.mat;const m=new THREE.MeshLambertMate
  m.onBeforeCompile=sh=>{sh.vertexShader='attribute float aSlot,aKind;attribute vec4 aLimb;attribute vec4 iA;\nvec3 mk15Rx(vec3 p,vec2 c,float a){p.yz-=c;float cs=cos(a),sn=sin(a);p.yz=vec2(p.y*cs-p.z*sn,p.y*sn+p.z*cs);p.yz+=c;return p;}\n'+sh.vertexShader
   .replace('#include <begin_vertex>',`#include <begin_vertex>
 	if(aKind>.5&&aKind<2.5){float lg=aSlot-1.,fr=mod(lg,2.),ph=iA.x+lg*1.5708;
-	 float sw=mix(iA.y*.5*sin(ph),fr>.5?.95:-.85,iA.z);
-	 float kn=mix(iA.y*.8*max(0.,cos(ph)),fr>.5?.2:-.3,iA.z)*(fr>.5?-1.:1.);
+	 float k=clamp(iA.x,0.,1.),lsw=fr>.5?.1+.6*smoothstep(.1,.7,k):-.95+1.15*smoothstep(.45,1.,k),lkn=fr>.5?.15+.95*(1.-smoothstep(.3,.85,k)):.1+.75*smoothstep(.35,.9,k);
+	 float sw=mix(iA.y*.5*sin(ph),lsw,iA.z);
+	 float kn=mix(iA.y*.8*max(0.,cos(ph)),lkn,iA.z)*(fr>.5?-1.:1.);
 	 if(aKind>1.5)transformed=mk15Rx(transformed,aLimb.zw,kn);
 	 transformed=mk15Rx(transformed,aLimb.xy,-sw);}
 	else if(aKind>2.5&&aKind<3.5){float cs=cos(iA.w),sn=sin(iA.w);vec2 p=vec2(transformed.x,transformed.z-aLimb.y);transformed.x=p.x*cs+p.y*sn;transformed.z=-p.x*sn+p.y*cs+aLimb.y;}
-	transformed.y+=abs(sin(iA.x))*.012*iA.y*(1.-iA.z);`);};
- m.customProgramCacheKey=()=>'mk15';m.userData.shared=true;return MK15.mat=m;}
+	transformed.y+=abs(sin(iA.x))*.012*iA.y*(1.-iA.z);vMkP=position;`)
+  .replace('#include <project_vertex>','#include <project_vertex>\n\tvMkN=normalize(transformedNormal);vMkV=-mvPosition.xyz;');
+  sh.vertexShader='varying vec3 vMkP,vMkN,vMkV;\n'+sh.vertexShader;
+  sh.fragmentShader='varying vec3 vMkP,vMkN,vMkV;\nfloat mk15H(vec3 q){return fract(sin(dot(q,vec3(12.9898,78.233,37.719)))*43758.5453);}\nfloat mk15N(vec3 q){vec3 i=floor(q),f=fract(q);f=f*f*(3.-2.*f);return mix(mix(mix(mk15H(i),mk15H(i+vec3(1,0,0)),f.x),mix(mk15H(i+vec3(0,1,0)),mk15H(i+vec3(1,1,0)),f.x),f.y),mix(mix(mk15H(i+vec3(0,0,1)),mk15H(i+vec3(1,0,1)),f.x),mix(mk15H(i+vec3(0,1,1)),mk15H(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+sh.fragmentShader
+   .replace('#include <color_fragment>',`#include <color_fragment>
+	float mkSk=smoothstep(1.7,2.4,vColor.r/max(vColor.g,.004));
+	vec3 mkQ=vMkP*vec3(300.,70.,300.);float mkF=1.-smoothstep(.5,1.4,length(fwidth(mkQ)));
+	float mkG=mix(1.,.78+.4*(.65*mk15N(mkQ)+.35*mk15N(mkQ*.45+.3)),mkF*(1.-.85*mkSk));
+	diffuseColor.rgb*=mkG;`)
+   .replace('#include <envmap_fragment>',`float mkR=pow(1.-abs(dot(normalize(vMkN),normalize(vMkV))),2.2);outgoingLight*=1.+mkR*.25*(1.-mkSk);
+	#include <envmap_fragment>`);};
+ m.extensions={derivatives:true};m.customProgramCacheKey=()=>'mk15';m.userData.shared=true;return MK15.mat=m;}
 // 一種畫質的三個 InstancedMesh（四腳、坐姿、地面圓影），建一次重複使用；常駐場景（只有有猴子的關卡掛上去）
 function mk15IMs(lo){const k=lo?'lo':'hi';if(MK15.im[k])return MK15.im[k];
  const mk=(geo)=>{const g=new THREE.InstancedBufferGeometry();for(const a in geo.attributes)g.setAttribute(a,geo.attributes[a]);g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(MK15.N*4),4));
@@ -27554,9 +27578,9 @@ function mk15Draw(st){const M=st&&st.mk15,I=MK15.lvOn&&MK15.im[n4HQ()?'hi':'lo']
  let nq=0,ns=0,nh=0;const Q=I.quad,S=I.sit,H=I.sh,qa=Q.geometry.attributes.iA,sa=S.geometry.attributes.iA;
  for(const g of M.G){if(!g)continue;for(const m of g.m){m.ix=-1;if(!g.on||g.done||m.st===3)continue;const sit=m.st===0||m.st===5;const im=sit?S:Q;const n=sit?ns:nq;if(n>=MK15.N)continue;
    const p=posAt(clamp(m.s,0,totalLen-1),m.d),h=p.h+m.a;let pitch=0,roll=0;
-   if(m.st===2){const k=Math.min(1,m.t/m.L[6]);pitch=-.45*Math.cos(Math.PI*k);}else if(m.st===4){pitch=m.L[5];roll=m.L[3];}
+   if(m.st===2){const k=Math.min(1,m.t/m.L[6]);pitch=-.3*Math.cos(Math.PI*k);}else if(m.st===4){pitch=m.L[5];roll=m.L[3];}
    _mk15E.set(pitch,h,roll,'YXZ');_mk15Q.setFromEuler(_mk15E);_mk15P.set(p.x,p.y+m.y,p.z);_mk15S.set(m.sc,m.sc,m.sc);_mk15M.compose(_mk15P,_mk15Q,_mk15S);im.setMatrixAt(n,_mk15M);
-   const a=sit?sa:qa;a.setXYZW(n,m.ph,m.st===1?.55:m.st===4?0:.0,m.st===2?m.lp:0,m.lk);m.ix=n;m.pz2=sit?2:1;if(sit)ns++;else nq++;
+   const a=sit?sa:qa;a.setXYZW(n,m.st===2?Math.min(1,m.t/m.L[6]):m.ph,m.st===1?.55:m.st===4?0:.0,m.st===2?m.lp:0,m.lk);m.ix=n;m.pz2=sit?2:1;if(sit)ns++;else nq++;
    if(m.y<.6&&nh<MK15.N){_mk15P.set(p.x,p.y+.04,p.z);_mk15E.set(0,h,0,'YXZ');_mk15Q.setFromEuler(_mk15E);const k=m.sc*(1-Math.min(.6,m.y));_mk15S.set(k*(sit?.1:.085),1,k*(sit?.06:.1));_mk15M.compose(_mk15P,_mk15Q,_mk15S);H.setMatrixAt(nh++,_mk15M);}}}
  for(const[im,n,a]of[[Q,nq,qa],[S,ns,sa],[H,nh,null]]){im.count=n;im.visible=n>0&&im.parent===scene;if(n){im.instanceMatrix.needsUpdate=true;if(a)a.needsUpdate=true;}}
  MK15.drawn=nq+ns;}
