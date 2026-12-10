@@ -408,7 +408,7 @@ function nkNav(lv){const E=lv.nk,D=N1NAV_DB[lv.key];if(!D||D._done===lv)return;D
 queueMicrotask(()=>{if(LEVELS.some(l=>l.key==='nikko'))return;const A=nkRoute1(),B=nkRoute2();LEVELS.push(A,B);nkNav(A);nkNav(B);
  if(window.__dojo)Object.assign(window.__dojo,{NK,nkNIKKO:A,nkNIKKO2:B,nkTick,nkCoach,nkProf});
  try{if(state==='menu'&&typeof renderLevels==='function')renderLevels();}catch(e){}});
-U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='gifu')),0,{k:'nikko',n:'日光',ssn:'秋',pin:[140.55,37.55],at:[139.55,36.74],dir:'dl',keys:['nikko','nikko2']});
+U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='gifu')),0,{k:'nikko',n:'日光',ssn:'秋',pin:[140.7,36.9],at:[139.55,36.74],dir:'dl',keys:['nikko','nikko2']});
 U13_ROUTE.push(['nikko',[[139.6,36.74],[139.5,36.74]]],['nikko2',[[139.5,36.74],[139.6,36.75]]]);
 /* ---------- 大補帖：單行道兩車道、長下坡 B 檔、猴子 ---------- */
 {const add=(title,txt)=>{const c=BOOK.find(b=>b[0]===title);if(c&&!c[1].includes(txt))c[1].push(txt);};

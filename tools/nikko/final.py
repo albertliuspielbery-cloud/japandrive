@@ -50,7 +50,7 @@ def pair(fname, title, sub, shots, items):
 def perf_page():
     im, g = page('いろは坂：俯瞰與效能', '路一層疊一層（上山第 15～17 彎）；效能＝開頭一段 8 幀的平均 draw call／三角形')
     s = Image.open(os.path.join(RAW, 'g_on_G2.png')).convert('RGB'); s = s.resize((1054, int(1054 * s.size[1] / s.size[0])), Image.LANCZOS)
-    s = s.crop((0, int(s.size[1] * .18), 1054, int(s.size[1] * .18) + 900)); im.paste(s, (13, 156))
+    top = max(0, s.size[1] - 900 - int(s.size[1] * .04)); s = s.crop((0, top, 1054, top + 900)); im.paste(s, (13, 156))
     y = 156 + 900 + 26
     rows = [('', '標準', '高畫質', '極高')]
     def cell(tag, k):
@@ -63,8 +63,8 @@ def perf_page():
         for j, t in enumerate(r): g.text((xs[j], y), t, font=font(32) if i == 0 or j == 0 else f, fill=ACC if i == 0 else FG)
         y += 50
     g.text((40, y + 6), 'draw call／千個三角形（越少越省）', font=font(26, 'Regular'), fill=SUB); y += 60
-    bullets(g, ['いろは牌 48 面一張貼圖、山坡的樹用 F24 樹種每 150 m 一組（看不到的整組不畫、遠的換低面數）；標準畫質樹與落葉畫六成。',
-                '山路不放路燈、小聚落、郵筒、販賣機；開車中不編譯 shader（compprobe 兩關 × 高畫質／極高）。'], 36, y, W - 60, font(28, 'Medium'))
+    bullets(g, ['いろは牌 48 面一張貼圖；山坡的樹用 F24 樹種、每 170 m 見方一組（看不到的整組不畫，32 m 外用低面數），樹畫 55%（標準）／80%（高畫質以上），拿掉原本沿路的樹。',
+                '山路不放路燈、小聚落、郵筒、販賣機。髮夾彎最密的地方（上山第 13 彎附近）三角形比富士山路多約兩成（見回報）。'], 36, y, W - 60, font(28, 'Medium'))
     im.save(os.path.join(OUT, '04_俯瞰與效能.png')); print('04')
 
 pair('01_上山_髮夾彎.png', 'いろは坂・上山：髮夾彎', '清晨・第二いろは坂（上山專用、兩車道）20 彎「い～ね」',

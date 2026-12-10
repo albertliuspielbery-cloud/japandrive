@@ -31,7 +31,7 @@ const check=(tag,m)=>{const ov=(x,y)=>x.l<y.r-0.5&&y.l<x.r-0.5&&x.t<y.b-0.5&&y.t
  const lead=m.lead.filter(x=>x.miss||x.d>1.5);const small=m.pins.filter(p=>p.fs<10).map(p=>p.k+':'+p.fs);
  ok(tag+' 地名都在地圖內、字沒被切',!out.length&&!cut.length,{out,cut});
  ok(tag+' 地名互不重疊、不壓到別的圖釘',!lab.length&&!pin.length,{lab,pin});
- ok(tag+' 引線指到自己的圖釘；字不小於 10 px'+(m.en?'；英文沒中文':''),!lead.length&&!small.length&&!han.length&&m.pins.length===8,{lead,small,han,n:m.pins.length});
+ ok(tag+' 引線指到自己的圖釘；字不小於 10 px'+(m.en?'；英文沒中文':''),!lead.length&&!small.length&&!han.length&&m.pins.length===9,{lead,small,han,n:m.pins.length});   // [1.5-NIKKO] 圖釘 8 → 9（加日光）
  const stx=[];for(const x of m.stx){if(x.hid){if(m.W>=360)stx.push(x.t+':hidden@'+m.W);continue;}if(x.r.l<-0.5||x.r.t<-0.5||x.r.r>m.W+0.5||x.r.b>m.H+0.5)stx.push(x.t+':out');for(const q of m.pins)if(ov(x.r,q.c)||(q.a&&ov(x.r,q.a)))stx.push(x.t+'→'+q.k);}
  ok(tag+' 路線起點名稱（成田、名古屋）不被圖釘或 A 角標蓋住、不超出地圖（直拿一定要顯示，橫拿太擠可藏）',!stx.length&&m.stx.length===2,{stx,n:m.stx.length,fs:m.stx.map(x=>x.t+':'+(x.hid?'hid':x.fs))});
  return{out,cut,lab,pin};};
