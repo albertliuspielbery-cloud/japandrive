@@ -6408,7 +6408,7 @@ const GCARS={
  noah:    {n:'中型保母車（7–8 人）',seats:8,lay:'ff',d:'前驅／電動四驅',m:1620,Iz:2900,a:1.17,b:1.68,h:.68,Fmax:4800,P:103000,grp:[5,8,'h'],note:'多人出遊常見：8 人座、行李放得下；重心高，側風和彎道要慢。'},
  serena:  {n:'中型保母車（8 人）',seats:8,lay:'ff',d:'前驅／四驅',m:1700,Iz:3000,a:1.18,b:1.69,h:.68,Fmax:4900,P:110000,grp:[5,8,'h'],note:'8 人座保母車：和 7–8 人的中型保母車同級，北海道多選四驅。'},
  alphard: {n:'大型豪華保母車',seats:7,lay:'ff',d:'前驅／電動四驅',grp:[5,8],note:'大型保母車：重 2.1 噸、重心高，煞車距離和下坡都要更早準備。'},
- hiace:   {n:'10 人座廂型車',seats:10,lay:'fr',d:'後驅／四驅',m:2200,Iz:4800,a:1.45,b:1.66,h:.80,Fmax:6200,P:110000,grp:[8],note:'10 人大團體：後驅，雪地起步和下坡要特別小心，車尾容易滑；一定要選四驅。'}};
+ hiace:   {n:'10 人座廂型車',seats:10,lay:'fr',d:'後驅／四驅',m:2200,Iz:4800,a:1.45,b:1.66,h:.80,Fmax:6200,P:110000,grp:[8],note:'要大客車駕照：台灣小型車駕照只能開 9 人座以下。10 人大團體、後驅，雪地起步和下坡要特別小心，車尾容易滑；一定要選四驅。'}};
 for(const k in GCARS){const G=GCARS[k];if(G.m&&!CARS[k])CARS[k]={m:G.m,Iz:G.Iz,a:G.a,b:G.b,h:G.h,Fmax:G.Fmax,P:G.P};if(!CAR_DESC[k])CAR_DESC[k]=G.n+'：'+G.note;}
 Object.assign(TMASS,{aqua:1130,fit:1200,freed:1400,noah:1620,serena:1700,forester:1640,hiace:2200,kei:920});
 {const _ap=applyCar;applyCar=function(type){_ap(type);const G=GCARS[VEH.type];VEH.layout=G?G.lay:'ff';};}
@@ -15645,7 +15645,7 @@ const I18N_EN=Object.assign({
 "多人出遊常見：8 人座、行李放得下；重心高，側風和彎道要慢。":"Common for groups: 8 seats with room for luggage. High center of gravity, so take crosswinds and curves slowly.",
 "8 人座保母車：和 7–8 人的中型保母車同級，北海道多選四驅。":"8-seat minivan: same class as midsize 7–8 seat minivans. In Hokkaido, most people choose 4WD.",
 "大型保母車：重 2.1 噸、重心高，煞車距離和下坡都要更早準備。":"Large van: weighs 2.1 t with a high center of gravity. Plan ahead even earlier for braking and downhills.",
-"10 人大團體：後驅，雪地起步和下坡要特別小心，車尾容易滑；一定要選四驅。":"Big group of 10: rear-wheel drive (FR), so be extra careful pulling away and going downhill on snow; the rear slides easily. Always choose 4WD.",
+"要大客車駕照：台灣小型車駕照只能開 9 人座以下。10 人大團體、後驅，雪地起步和下坡要特別小心，車尾容易滑；一定要選四驅。":"Needs a minibus licence (D1): a standard car licence (IDP category B) only covers up to 9 seats. Rear-wheel drive (FR), so be extra careful pulling away and going downhill on snow; the rear slides easily. Always choose 4WD.",
 "高速公路：匯入・ETC・休息區":"Expressway: merging, ETC, rest areas",
 "基礎 · 高速公路":"Basics · Expressway",
 "ETC 車道（時速 20 以下，柵欄沒開要停）、加速車道匯入、走左側車道、超車後回左、減速車道、進休息區（PA）停車。":"ETC lane (20 km/h or less, stop if the gate doesn't open), merging from the acceleration lane, keeping to the left lane, returning left after passing, the deceleration lane, and parking at a parking area (PA).",
