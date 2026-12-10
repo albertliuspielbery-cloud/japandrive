@@ -8,11 +8,16 @@ CLEARER TO SEE
 
 MORE TO LEARN
 - New free handbook chapter on road markings: white center lines, yellow lines, and same-direction lane lines
-- The road sign guide now has 40 signs
+- The road sign guide now has 40 signs, with corrected labels
 - Free travel cheat sheet: key rules, emergency numbers and official sources, saved as a PDF for offline use
 - On your first drive, the coach points out that the white dashed line is the center line, with oncoming traffic on its right
+- The 10-seat van now notes that a standard licence (IDP category B) only covers up to 9 seats
 
 SMOOTHER
 - No more stutter when leaving tunnels
+- No more sudden hitches mid-drive: visual effects are prepared in advance
+- Hills and terrain on the right side of the road are now visible
+- Sign posts no longer cover the numbers on signs, and signs next to snow walls are mounted higher
+- Fuller city blocks in City and Traffic Rules practice, with darker nights
 - Visual fixes: brake-light reflections in night rain, the Mt. Fuji tunnel wall, distant trees, the opposite expressway carriageway, and houses and night sky at Standard quality
 - Intersection signals in free practice and on the endless road turn green as you approach
