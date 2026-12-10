@@ -330,3 +330,11 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `scan.js <off|on|ultra> [關卡,…] [輸出.json]`：逐關盤點兩側物件跟地形（埋住／浮空、合併網格每 6 m 一群的埋住比例與浮空、地形蓋住水面／路面／人行道），右側跟左側比；`BUR=1.2` 改「埋住」的門檻。
 - 截圖場景（給 `fix141/shots.js` 的 `SCFILE`）：`scenes.js`（每關往右前方看，對照圖用；無限雪路固定種子）、`hot.js`／`hot2.js`／`hot3.js`（盤點找到的可疑位置）、`tun.js`（隧道）、`band.js`（分隔路段頭尾俯視）、`lr.js`（同位置左右比）。改前 `APP_HTML` 指改前打包、`TAG=rs_before`；改後 `TAG=rs_after`。
 - `compose.py` → `/home/claude/out141/rside/`（標準／高畫質各 2 張）；`batch.sh build tghost1 tghost2 tghost3 tview selftest tfuji tkyoto tturn13 tstreet tshadow13 ts19 thitch13`（輸出 `work/rside/t/`）。
+
+## 1.4.1 路邊標誌的支柱不再蓋住牌面（`[1.4.1-SIGNPOLE]`，`tools/signpole/`）
+
+- 程式在 index.html 檔尾 [1.4.1-SIGNPOLE]（`window.__dojo.sgp`）：gSignPost 牌面挪到支柱前面；雪牆埋住的牌子拉高；警告牌和規則號誌同一點時警告牌往前挪；WARM 加鹿材質、路面 bump 另一種。P 標誌、踏切 ×、京都補助標誌、停車場發券機標示在原處修（有註解）。
+- `probe.js [輸出.json]`：逐關從自己車道（牌前 25 m、12 m）對每個牌面中間 5×5 點打射線，列出被什麼擋住（自己的支柱 self、2 m 內 near、更遠 far）；`LV`、`HQ`；`APP_HTML` 指改前的打包＝改前（要放在 `app/www/` 底下）。
+- `shots.js <tag> <off|on|ultra> <關卡:s:lat:y:back:fov,…>`：駕駛視角看牌子（`SW`／`SH`）；`compose.py` → `/home/claude/out141/signpole/`。
+- `deerdiag.js`、`compdiag.js`：札幌開車中編譯的程式完整 cacheKey、跟現有程式差在哪個參數（路面 bump 是第 22 個 bumpMap）。
+- `batch.sh perfbase perfnew tfuji tkyoto tghost comp tview selftest`（依序、各自拿鎖，輸出 `work/signpole/t/`）。
