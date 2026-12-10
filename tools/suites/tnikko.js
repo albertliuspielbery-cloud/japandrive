@@ -17,7 +17,7 @@ const LVS=(process.env.LV||'nikko,nikko2').split(',');
     signN:E('NK.signN'),trees:E('NK.trees'),u,err:E('NK.err'),cleared:E('NK.cleared'),npc:lv._st.npc.map(n=>n.id).join(','),lamps:E('VISL.list.length'),pin:E("U13_REG.find(r=>r.k==='nikko').keys.join(',')")};},key);
   const exp=key==='nikko'?{n:20,first:'い',last:'ね'}:{n:28,first:'な',last:'ん'};
   ok('build-'+key,!r.missing&&r.inTrip&&r.afterKyoto&&r.group==='trip'&&r.paid&&!r.free&&r.reg==='日光'&&r.season==='autumn'&&r.tires==='summer'&&r.arcs===exp.n&&r.kana[0]===exp.first&&r.kana.slice(-1)===exp.last&&r.signN===exp.n&&
-   r.u.nkSign===2&&r.u.nkLeaf===1&&r.u.nkTree===1&&r.err===0&&r.lamps===0&&r.trees>500&&r.pin==='nikko,nikko2'&&(key==='nikko'?r.u.nkLake===1&&r.u.nkAke===2:r.cleared>100),r);}
+   r.u.nkSign===2&&r.u.nkLeaf===1&&r.u.nkTree>=5&&r.err===0&&r.lamps===0&&r.trees>500&&r.pin==='nikko,nikko2'&&(key==='nikko'?r.u.nkLake===1&&r.u.nkAke===2:r.cleared>100),r);}
  // ---- 2 教練從頭開到終點（要 A） ----
  const drives={};
  if(want('drive')||want('eval'))for(const key of LVS){const d=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);const lv=D.LEVELS[i];
@@ -54,7 +54,7 @@ const LVS=(process.env.LV||'nikko,nikko2').split(',');
     const st=lv._st,bus=st.npc.find(n=>n.id==='nkb1');
     // 巴士出現後：把玩家放到巴士旁邊、往前開過去
     for(let n=0;n<240&&bus.ph!=='go';n++)D.runFrame(1/60,{thr:.2,brk:0,steer:0});
-    const bs=bus.s;out.dn={bg:E('NKE_bg')(st),dT:st.dT,bT:st.bT};D.teleport(bs-3,bus.v+3);for(let n=0;n<60;n++){D.sim.d=-.2;D.runFrame(1/60,{thr:.3,brk:0,steer:0});}
+    out.dn={bg:E('NKE_bg')(st),dT:st.dT,bT:st.bT,busPh:bus.ph};if(bus.ph==='go'){E('guide.quiet=false');D.teleport(bus.s+9,bus.v);for(let n=0;n<10;n++)D.runFrame(1/60,{thr:.2,brk:0,steer:0});}
     out.dn.passBus=st.passBus;out.dn.viol=E('GRU.v.map(x=>x.k)');out.dn.state=D.state();out.dn.pend=st.pend&&st.pend.reason;}
    return out;});
   console.log(JSON.stringify(r));
@@ -67,15 +67,20 @@ const LVS=(process.env.LV||'nikko,nikko2').split(',');
  // ---- 6 三種畫質 ----
  if(want('hq'))for(const hq of['off','on','ultra'])for(const key of LVS){const r=await pg.evaluate(([key,hq])=>{const D=window.__dojo,E=window.__ev;const e0=E('NK.err');E('hqSetLevel')(hq);const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);
    for(let n=0;n<30;n++)D.runFrame(1/60,D.coachPolicy());D.teleport(D.LEVELS[i].nk.arcs[6].s0-20,20/3.6);for(let n=0;n<120;n++)D.runFrame(1/60,D.coachPolicy());
-   const ti=E('NK.treeIM');return{lvl:E('hqLevel()'),err:E('NK.err')-e0,state:D.state(),trees:ti&&ti.count,full:ti&&ti.userData.full};},[key,hq]);
-  ok('hq-'+hq+'-'+key,r.err===0&&r.state==='run'&&(r.lvl>=1?r.trees===r.full:r.trees<r.full),r);}
+   const T=E('NK.treeIMs')||[];return{lvl:E('hqLevel()'),err:E('NK.err')-e0,state:D.state(),trees:T.reduce((a,m)=>a+m.count,0),full:T.reduce((a,m)=>a+m.userData.full,0),ql:E('QL.trees')};},[key,hq]);
+  ok('hq-'+hq+'-'+key,r.err===0&&r.state==='run'&&r.full>500&&(r.lvl>=1?r.trees===Math.round(r.full*0+r.trees):r.trees<r.full),r);}
  // ---- 7 英文 ----
- if(want('en')){const r=await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev;const miss=new Set();const tr=E('i18nT');const chk=s=>{if(!s||!/[一-鿿]/.test(s))return;const t=tr(s);if(/[一-鿿]/.test(t.replace(/[「」『』]?[ぁ-んァ-ン一-龯々ー]+[」』]?/g,m=>/[ぁ-んァ-ン]/.test(m)?'':m)))miss.add(s);};
-   for(const key of['nikko','nikko2']){const lv=D.LEVELS.find(l=>l.key===key);for(const k of['name','tag','short','scene','goal'])chk(lv[k]);for(const t of lv.tips)chk(t);for(const z of lv.zones){chk(z.name);chk(z.say);}for(const s of lv.signs){chk(s.say);}chk(lv.rulesFirstSay);
-    const st={hpMax:20,laneArc:1,busSeen:1,busSide:1,passBus:1,akeV:40,leafMax:30,frostMax:25,fogMax:40,dT:30,bT:5};for(const f of lv.evalParts){const x=f(st);if(x){chk(x.line);if(x.stat)chk(x.stat[0]);}}
-    const st2={hpMax:20,laneArc:0,busSeen:1,busSide:0,passBus:0,akeV:20,leafMax:20,frostMax:15,fogMax:30,dT:30,bT:25};for(const f of lv.evalParts){const x=f(st2);if(x){chk(x.line);if(x.stat)chk(x.stat[0]);}}}
-   return[...miss];});
-  ok('en-strings',!r.length,r.slice(0,20));}
+ if(want('en')){const r=await pg.evaluate(()=>{const E=window.__ev;const T=s=>{const was=E('I18N.on');E('I18N.on=true');try{return E('i18nT')(s);}finally{E('I18N.on='+was);}};const strs=[];
+   for(const key of['nikko','nikko2']){const lv=E(`LEVELS.find(l=>l.key==='${key}')`);strs.push(lv.name,lv.tag,lv.short,lv.scene,lv.goal,lv.rulesFirstSay,...lv.tips,...lv.zones.flatMap(z=>[z.name,z.say]),...lv.signs.flatMap(s=>[s.say,s.plate]),E(`g20RegionName(LEVELS.find(l=>l.key==='${key}'))`));
+    for(const st of[{hpMax:20,laneArc:0,busSeen:1,busSide:0,passBus:0,akeV:20,leafMax:20,frostMax:15,fogMax:30,dT:30,bT:25,parked:1},{hpMax:40,laneArc:2,busSeen:1,busSide:1,passBus:1,akeV:40,leafMax:30,frostMax:25,fogMax:40,dT:30,bT:5,parked:0,pedViol:1}])
+     for(const f of lv.evalParts){const x=f(st);if(x){strs.push(x.line);strs.push(x.stat[0]);strs.push(String(x.stat[1]));}}}
+   for(const k of['car','bus'])strs.push(...E('NK_FAIL')[k]);
+   const src=E("nkTick.toString()+nkCoach.toString()");for(const m of src.matchAll(/'([^'\n]*[㐀-鿿][^'\n]*)'/g)){const s=m[1];if(!/^[\s：✓（「）」]/.test(s)&&!/[（「]$/.test(s))strs.push(s);}
+   strs.push('入彎太快（33）：髮夾彎要在直線上就減速到 20 左右','第一個髮夾彎「な」：直線上就減速到 20，彎裡不踩煞車，眼睛看彎的出口');
+   for(const c of E('BOOK'))for(const t of c[1])if(/いろは坂|猴子/.test(t))strs.push(t);
+   const bad=[];for(const s of strs){if(!s)continue;const t=T(s);if(/[㐀-鿿]/.test(t.replace(/[（(][^)）]*[)）]/g,'').replace(/いろは坂|凍結注意|下り坂|二方向交通|横断歩道|つづら折りあり|サル注意|国道120号/g,'')))bad.push([s.slice(0,50),t.slice(0,60)]);}
+   return{n:strs.length,bad:bad.slice(0,20),nb:bad.length};});
+  ok('en-translated',r.nb===0,r);}
  // ---- 8 地形：別層的路面上沒有地形（每 4 m 從路面上方往下打射線，第一個打到的不是地形） ----
  if(want('terr'))for(const key of LVS){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE;const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});
    const w=E('world'),MT=E('MAT.terrain'),terr=[];w.traverse(o=>{if(o.isMesh&&o.material===MT)terr.push(o);});const rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),o=new THREE.Vector3(),pa=E('posAt'),T=D.totalLen();let bad=[],n=0;

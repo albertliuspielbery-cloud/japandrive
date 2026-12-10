@@ -27496,6 +27496,9 @@ function nkOneWay(lv,s){return nkInR(lv.nk.oneWay,s);}
  t.s=s;t.vBase=rnd(30,38)/KMH;t.v=aiSpeedCap(s,-1,t.vBase);t.active=true;t.obj.visible=true;return true;};}
 // 靠左行駛：單行道（兩條車道都同方向／一車道）不檢查「沒有靠左」
 {const _k=g23KlExempt;g23KlExempt=function(){const r=_k();if(r||!nkIs(L))return r;const lv=L,E=lv.nk;return nkOneWay(lv,sim.s)||(E.AKE&&sim.s>E.AKE.Q-60&&sim.s<E.AKE.Q+50)||(E.STOP&&Math.abs(sim.s-E.STOP)<20);};}
+// 國家公園的山路：不放 F24 小聚落（只留市區／溫泉街）；[1.3-STREET] 不放郵筒、公車站牌、販賣機（反射鏡、路面修補照放）
+{const _s=f24Settle;f24Settle=function(lv){if(!nkIs(lv))return _s(lv);return _s(Object.assign(Object.create(lv),{land:(s,side)=>lv.land(s,side)==='urban'?'urban':'forest'}));};}
+{const _p=stPlan;stPlan=function(lv){const P=_p(lv);if(nkIs(lv)){P.mail=false;P.bus=false;P.vend=false;}return P;};}
 // 一般關卡的隨機事件（動物、路人…）不放在日光：猴子由 [1.5-MONKEY] 接
 {const _g=g23RouteEv;g23RouteEv=function(lv){const ev=_g(lv);if(nkIs(lv))return[];return ev;};}
 // 停車場：規則判定不算（照京都）；停車場那一段左側的牆退到 8.7 m
@@ -27520,11 +27523,11 @@ function nkAtlas(){if(NK.atlas)return NK.atlas;const{cw,ch,cols}=NK_ATL;
   g.beginPath();g.moveTo(102,88);g.lineTo(154,88);g.lineTo(128,50);g.closePath();g.fill();return cv;};}
 KYS.shape.n_zzR='dia';KYS.shape.n_zzL='dia';KYS.shape.j_twoway='dia';
 // いろは牌：每個髮夾彎外側、彎道 35% 處、護欄外，面向進彎的車。桿＋背板一個網格、牌面一個網格（atlas）
-function nkSigns(lv){const E=lv.nk,b=new CM.Buf(),R0=CM.raw,POLE=R0(0x6b5a48),BK=R0(0x3a2c20),P=[],U=[],idx=[];const{cw,ch,cols}=NK_ATL,AW=cw*cols,AH=1024;
+function nkSigns(lv){const E=lv.nk,b=new CM.Buf(),R0=CM.raw,POLE=R0(0x6b5a48),BK=R0(0x3a2c20),P=[],U=[],idx=[];const{cw,ch,cols}=NK_ATL,AW=cw*cols,AH=1024;NK.signs=[];
  for(const q of E.arcs){const s=q.s0+(q.s1-q.s0)*.35,d=-q.dir*5.2,p=posAt(s,d),v=posAt(Math.max(0,q.s0-12),LANE),y=v19TerrAt(lv,s,d),ry=Math.atan2(v.x-p.x,v.z-p.z);
   b.geo(CM.T(new THREE.CylinderGeometry(.05,.055,2.75,8),p.x-Math.sin(ry)*.09,y+1.375,p.z-Math.cos(ry)*.09),POLE);b.geo(CM.T(new THREE.BoxGeometry(.96,1.18,.05),p.x-Math.sin(ry)*.035,y+2.2,p.z-Math.cos(ry)*.035,0,ry,0),BK);
   const cs=Math.cos(ry),sn=Math.sin(ry),k=q.k,u0=(k%cols)*cw/AW,u1=u0+cw/AW,v1=1-Math.floor(k/cols)*ch/AH,v0=v1-ch/AH,o=P.length/3,fx=p.x+sn*.002,fz=p.z+cs*.002;
-  for(const[lx,ly,uu,vv]of[[-.45,1.6375,u0,v0],[.45,1.6375,u1,v0],[.45,2.7625,u1,v1],[-.45,2.7625,u0,v1]]){P.push(fx+lx*cs,y+ly,fz-lx*sn);U.push(uu,vv);}idx.push(o,o+1,o+2,o,o+2,o+3);}
+  for(const[lx,ly,uu,vv]of[[-.45,1.6375,u0,v0],[.45,1.6375,u1,v0],[.45,2.7625,u1,v1],[-.45,2.7625,u0,v1]]){P.push(fx+lx*cs,y+ly,fz-lx*sn);U.push(uu,vv);}idx.push(o,o+1,o+2,o,o+2,o+3);NK.signs.push({i:q.i,k:q.k,s,x:p.x,y,z:p.z});}
  const gb=b.build(),mb=new THREE.Mesh(gb,new THREE.MeshLambertMaterial({vertexColors:true}));mb.userData.nkSign=1;world.add(mb);
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(idx);g.computeVertexNormals();
  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({map:nkAtlas()}));m.userData.nkSign=2;world.add(m);NK.signN=E.arcs.length;}
@@ -27538,16 +27541,28 @@ function nkLeaves(lv){const E=lv.nk,R=rng(15071+lv.key.length),list=[];const add
  const cols=[[.85,.16,.06],[.95,.42,.08],[.95,.7,.15],[.55,.3,.14],[.75,.22,.1]];
  list.forEach(([s,d,rot,sc,k],i)=>{const p=posAt(s,d);Eu.set((R()-.5)*.2,rot,(R()-.5)*.2);Q.setFromEuler(Eu);S.set(sc,1,sc);V.set(p.x,p.y+.035,p.z);M.compose(V,Q,S);im.setMatrixAt(i,M);const c=cols[(k*cols.length)|0];im.setColorAt(i,C.setRGB(c[0],c[1],c[2]));});
  im.frustumCulled=false;im.userData.full=list.length;im.userData.nkLeaf=1;world.add(im);NK.leafIM=im;}
+// 山坡的樹：用 F24 的樹種（楓、杉、落葉松、銀杏、闊葉）＋F24 每 150 m 一組的視錐剔除與遠近兩種精細度（f24TreeFrame）
+//   在 f24TreeSwap（換掉原本的樹）之後才加（buildWorld 包裝裡），所以不會被當成「原本的樹」再換一次。
+const NK_SP=[['maple',.58],['cedar',.18],['larch',.12],['ginkgo',.06],['broad',.06]];
 function nkTrees(lv){const E=lv.nk,R=rng(15091+lv.key.length),P=nkProf(lv),mp=[];
  const G=new Map(),key=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);for(let k=0;k<pts.length;k+=2){const q=pts[k],kk=key(q.x,q.z);let a=G.get(kk);if(!a)G.set(kk,a=[]);a.push(q);}
  const far=(x,z)=>{const i=Math.floor(x/8),j=Math.floor(z/8);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const A=G.get(a+','+b);if(A)for(const q of A)if((q.x-x)**2+(q.z-z)**2<90)return false;}return true;};   // 樹冠下緣半徑可到 4 m：離任何一層路中心 ≥9.5 m，車開不到（N5 碰撞盒才不會伸到路肩）
+ const pick=()=>{let r=R(),a=0;for(const[k,w]of NK_SP){a+=w;if(r<a)return k;}return'maple';};
  for(let s=10;s<totalLen-4;s+=5+R()*4)for(const sd of[1,-1]){const r=clamp(Math.round(s),0,pts.length-1),F=P[sd>0?0:1][r];if(F.kind!=='grass')continue;const dm=Math.min(F.D[11]-1,45);if(dm<11)continue;
-  for(let n=0;n<2;n++){const d=sd*(9.5+R()*(dm-9.5)),pp=posAt(s,d);if(!far(pp.x,pp.z))continue;const sp=R()<.62?6:R()<.5?15:5;
-   mp.push({x:pp.x,y:v19TerrAt(lv,s,d)-.15,z:pp.z,sc:.8+R()*.4,sy:1,tint:.85+R()*.25,sp,h:R(),ry:R()*6.3});}}
- for(let i=mp.length-1;i>0;i--){const j=Math.floor(R()*(i+1)),t=mp[i];mp[i]=mp[j];mp[j]=t;}
- if(mp.length){const im=v19Inst(TREE_GEO,MAT.tree,mp);im.userData.full=mp.length;im.userData.nkTree=1;NK.treeIM=im;}NK.trees=mp.length;}
-// 標準畫質（hqLevel 0）楓樹、落葉只畫六成（打散過，少畫的平均分布）
-function nkQuality(){const k=hqLevel()>=1?1:.6;for(const im of[NK.treeIM,NK.leafIM])if(im&&im.parent)im.count=Math.round(im.userData.full*k);}
+  for(let n=0;n<2;n++){const d=sd*(9.5+R()*(dm-9.5)),pp=posAt(s,d);if(!far(pp.x,pp.z))continue;mp.push({x:pp.x,y:v19TerrAt(lv,s,d)-.12,z:pp.z,s,sc:.85+R()*.35,sp:pick()});}}
+ NK.trees=mp.length;return mp;}
+function nkTreesAdd(lv){if(!world)return;const mp=nkTrees(lv),R=rng(15111+lv.key.length),groups=new Map();
+ for(const t of mp){const ck=Math.floor(t.s/150)+':'+t.sp;let a=groups.get(ck);if(!a)groups.set(ck,a=[]);a.push(t);}
+ const mat=f24TreeMat(),M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Eu=new THREE.Euler(),C=new THREE.Color();NK.treeIMs=[];
+ for(const[ck,a]of groups){const sp=ck.split(':')[1],Gt=f24TreeGeo(sp),im=new THREE.InstancedMesh(Gt.hi,mat,a.length),box=new THREE.Box3();let ms=1;
+  a.forEach((t,i)=>{Eu.set((R()-.5)*.06,R()*6.28,(R()-.5)*.06);Q.setFromEuler(Eu);P.set(t.x,t.y,t.z);S.setScalar(t.sc);M.compose(P,Q,S);im.setMatrixAt(i,M);
+   const v=.86+R()*.28,w=(R()-.5)*.12;im.setColorAt(i,C.setRGB(v*(1+w),v,v*(1-w*.5)));box.expandByPoint(P);ms=Math.max(ms,t.sc);});
+  const sph=box.getBoundingSphere(new THREE.Sphere());sph.radius+=7*ms;
+  im.frustumCulled=false;im.userData.full=a.length;im.userData.f24={hi:Gt.hi,lo:Gt.lo,sph};im.userData.nkTree=1;im.userData.g8=true;world.add(im);F24.trees.ims.push(im);NK.treeIMs.push(im);}
+ nkQuality();}
+// 標準畫質（hqLevel 0）樹、落葉只畫六成（樹照 F24 的 QL.trees 再乘上去；打散過，少畫的平均分布）
+function nkQuality(){const k=hqLevel()>=1?1:.6;if(NK.leafIM&&NK.leafIM.parent)NK.leafIM.count=Math.round(NK.leafIM.userData.full*k);
+ for(const im of NK.treeIMs||[])if(im.parent)im.count=Math.round(im.userData.full*k*(QL.trees??1));}
 /* ---------- 湖（第 1 關終點右側的中禪寺湖） ---------- */
 function nkLake(lv){const E=lv.nk;if(!E.LAKE)return;const K={s0:E.LAKE[0],s1:E.LAKE[1]},rows=[];for(let s=K.s0;s<=K.s1;s+=10)rows.push(s);
  const DD=[0,25,70,160,330,650],P=[],C=[],U=[],idx=[],y=posAt((K.s0+K.s1)/2,0).y-1.25;
@@ -27580,7 +27595,7 @@ function nkAkechi(lv){const A=lv.nk.AKE;if(!A)return;const b=new CM.Buf(),R0=CM.
 function nkNoRail(lv,s,side){const A=lv.nk.AKE;if(A&&side>0&&s>A.GATE-1&&s<A.GATE+8.5)return true;return nkUp(lv,s,side);}
 /* ---------- 建世界 ---------- */
 function nkBuild(lv){try{nkSigns(lv);}catch(e){NK.err++;__elog(e,'nikko signs');}try{nkLeaves(lv);}catch(e){NK.err++;__elog(e,'nikko leaves');}
- try{nkTrees(lv);}catch(e){NK.err++;__elog(e,'nikko trees');}try{nkLake(lv);}catch(e){NK.err++;__elog(e,'nikko lake');}try{nkAkechi(lv);}catch(e){NK.err++;__elog(e,'nikko akechi');}
+try{nkLake(lv);}catch(e){NK.err++;__elog(e,'nikko lake');}try{nkAkechi(lv);}catch(e){NK.err++;__elog(e,'nikko akechi');}
  try{fjSlotBuild(lv);}catch(e){NK.err++;__elog(e,'nikko slot');}nkQuality();}
 // 世界建好後：第 2 關一車道的那段拿掉中央線（車道標線網格裡，落在範圍內、靠近路中心的三角形縮成一點）
 function nkPost(lv){if(!nkIs(lv)||!world||lv.nk.up)return;const E=lv.nk,a=E.HP0-90,b=E.TWO;let n=0;
@@ -27588,14 +27603,15 @@ function nkPost(lv){if(!nkIs(lv)||!world||lv.nk.up)return;const E=lv.nk,a=E.HP0-
   for(let i=0;i<A.count;i+=3){const x=(A.getX(i)+A.getX(i+1)+A.getX(i+2))/3,z=(A.getZ(i)+A.getZ(i+1)+A.getZ(i+2))/3,lc=locate(x,z,hint);hint=lc.i;
    if(lc.s>a&&lc.s<b&&Math.abs(lc.d)<.3){for(const k of[1,2])A.setXYZ(i+k,A.getX(i),A.getY(i),A.getZ(i));ch++;}}
   if(ch){A.needsUpdate=true;o.userData.nkDone=1;n+=ch;}}NK.cleared=n;}
-queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{nkPost(lv);}catch(e){NK.err++;__elog(e,'nikko post');}return r;};});
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{nkPost(lv);}catch(e){NK.err++;__elog(e,'nikko post');}try{if(nkIs(lv))f24NR(()=>nkTreesAdd(lv));}catch(e){NK.err++;__elog(e,'nikko trees');}return r;};});
 {const _f=v19Frame;v19Frame=function(P){const r=_f(P);try{if(nkIs(L)&&world)nkQuality();}catch(e){}return r;};}
 /* ---------- NPC：巴士、明智平排隊的車 ---------- */
 {const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!nkIs(lv))return o;const E=lv.nk;
  o.push({id:'nkb1',kind:'bus',s:1e5,d:LANE,dir:1,v:0,ph:'wait',hide:1});
  if(E.AKE)for(let i=0;i<3;i++)o.push({id:'nkq'+(i+1),kind:'car',s:E.AKE.Q+i*7,d:LANE,dir:1,v:0,park:1,hide:1});
  return o;};}
-function nkNpcMap(st){const a=st.npc;if(NK.nmA!==a){const m={};if(a)for(const n of a)m[n.id]=n;NK.nmA=a;NK.nm=m;}return NK.nm;}
+function nkNpcMap(st){const a=st.npc;if(!a)return NK_NONE;if(NK.nmA!==a){const m={};for(const n of a)m[n.id]=n;NK.nmA=a;NK.nm=m;}return NK.nm;}
+const NK_NONE={};
 const NK_BUSH=5.45;
 /* ---------- 每幀：事件、評分數字 ---------- */
 function nkTick(lv,st,c,dt){const E=lv.nk,npc=nkNpcMap(st),[lf,lr]=carCorners(),front=c.s+lf,rear=c.s-lr,kmh=c.speed*KMH,q=nkArcAt(lv,c.s);
@@ -27667,6 +27683,9 @@ function nkCoach(r,lv){const c=sim,st=lv._st||{},E=lv.nk,[lf]=carCorners(),front
 const NK_FAIL={car:['你撞上了前面的車。','髮夾彎前後常有慢車和排隊的車：跟車至少 2 秒，彎前就減速。'],bus:['你撞上了觀光巴士。','大巴士轉髮夾彎會用到整個路寬：跟在後面保持車距，等它轉完，不要從旁邊鑽過去。']};
 {const _f=v19Fail;v19Fail=function(kind){if(nkIs(L)&&NK_FAIL[kind])return NK_FAIL[kind];return _f(kind);};}
 {const _f=visLvFail;visLvFail=function(kind){if(nkIs(L)&&NK_FAIL[kind])return NK_FAIL[kind];return _f(kind);};}
+// 簡報頁：輪胎說明換成日光的（原本是九州的文字）
+const NK_TIRE='秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜，用夏季胎要放慢。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。';
+{const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(nkIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=NK_TIRE;}}catch(e){}return r;};}
 /* ---------- 導航 ---------- */
 N1NAV_DB.nikko={dest:['華厳の滝 駐車場','Kegon Falls parking'],
  roads:[[0,1e5,'nat',['国道120号（第二いろは坂）','Route 120 (2nd Irohazaka)'],'120']],
@@ -27772,7 +27791,8 @@ Object.assign(I18N_EN,{
 '公車停靠：放慢，往右讓一點':'Bus at the stop: slow down and move right a little',
 '你撞上了前面的車。':'You hit the car in front.','髮夾彎前後常有慢車和排隊的車：跟車至少 2 秒，彎前就減速。':'There are often slow and queuing cars around hairpins: keep at least 2 seconds behind and slow down before the bend.',
 '你撞上了觀光巴士。':'You hit the tour bus.','大巴士轉髮夾彎會用到整個路寬：跟在後面保持車距，等它轉完，不要從旁邊鑽過去。':'Big buses use the whole road to turn a hairpin: stay behind at a distance and wait until it\'s through. Don\'t squeeze past.',
-'国道120号（第二いろは坂）':'Route 120 (2nd Irohazaka)','国道120号（第一いろは坂）':'Route 120 (1st Irohazaka)',
+'国道120号（第二いろは坂）':'Route 120 (2nd Irohazaka)',
+'秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜，用夏季胎要放慢。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。':'Nikko in autumn: from late October, shaded spots on the upper Irohazaka can frost over in the early morning, so take it slowly on summer tires. From late November to March you need winter tires (or chains); normal tires are not allowed on the Irohazaka.','国道120号（第一いろは坂）':'Route 120 (1st Irohazaka)',
 '<b>單行道有兩條車道</b>時（例：日光的第二いろは坂），兩條都往同一方向，中間的白虛線是車道線：平常走左側，超車才用右側；<b>彎道裡不要換車道</b>。':'On a <b>one-way road with two lanes</b> (e.g. Nikko\'s 2nd Irohazaka), both lanes go the same way and the white dashed line between them is a lane line: use the left lane and the right one only to overtake; <b>don\'t change lanes in bends</b>.',
 '<b>長下坡</b>（山路、いろは坂）：下坡前換 <b>B 檔</b>（有的車是 S、2 或 L）用引擎煞車，不要一路踩煞車，煞車會過熱失靈。':'<b>Long descents</b> (mountain roads, the Irohazaka): shift to <b>B</b> (S, 2 or L on some cars) before going down and let the engine brake. Riding the brakes makes them overheat and fail.',
 '日光等觀光地的<b>猴子不要餵</b>：日光市有禁止餵猴的條例。猴子靠近時不要開窗、不要停在路上拍照。':'<b>Don\'t feed the monkeys</b> at tourist spots such as Nikko: Nikko has an ordinance against it. If monkeys come close, keep the windows shut and don\'t stop on the road for photos.'});
