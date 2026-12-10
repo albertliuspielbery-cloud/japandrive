@@ -45,11 +45,14 @@ const LVS=(process.env.LV||'nikko,nikko2').split(',');
    const drv=(lv,kmh,untilS,maxT,laneF)=>{let t=0;while(D.state()==='run'&&D.sim.s<untilS&&t<maxT){const c=D.sim,a=D.posAt(Math.min(c.s+7+Math.max(c.u,0)*.7,D.totalLen()-1),laneF?laneF(c.s):1.5);let ang=Math.atan2(a.x-c.x,a.z-c.z)-c.psi;while(ang>Math.PI)ang-=2*Math.PI;while(ang<-Math.PI)ang+=2*Math.PI;
      const v=c.speed*3.6;D.runFrame(1/60,{thr:v<kmh-2?.5:0,brk:v>kmh+3?Math.min(.8,(v-kmh)/15):0,steer:Math.max(-1,Math.min(1,ang*2.2+(c.speed>4?c.beta*2.5:0))),analog:true,steerAnalog:true});t+=1/60;}return t;};
    // 上山：彎道裡換到右車道、入彎 33
-   {const i=D.LEVELS.findIndex(l=>l.key==='nikko'),lv=D.LEVELS[i];D.manual=true;D.startLevel(i);const q=lv.nk.arcs[2];drv(lv,22,q.s0-30,120);drv(lv,33,q.s0+2,60);drv(lv,18,q.s1+5,60,s=>s>q.s0+10?-1.5:1.5);
+   {const i=D.LEVELS.findIndex(l=>l.key==='nikko'),lv=D.LEVELS[i];D.manual=true;D.startLevel(i);const q=lv.nk.arcs[3];D.teleport(q.s0-14,32/3.6);drv(lv,33,q.s0+2,60);   // 彎與彎之間縮短後直線加不到 30：直接用時速 32 放到第 4 彎前（避開第 7、8 彎之間的猴子）
+   drv(lv,18,q.s1+5,60);
+    // 換車道：時速 32 入彎時車會往外滑、到不了右車道，另外在第 5 彎用 18 入彎、彎裡換到右車道
+    const q2=lv.nk.arcs[4];D.teleport(q2.s0-10,18/3.6);drv(lv,18,q2.s1+5,60,s=>s>q2.s0+10?-1.5:1.5);
     const st=lv._st;out.up={hpMax:st.hpMax,laneArc:st.laneArc,state:D.state(),pend:st.pend&&st.pend.reason,parts:[E('NKE_hp')(st),E('NKE_lane')(st)].map(x=>x&&x.a)};}
    // 下山：一路 D 檔踩煞車、超過巴士
    {const i=D.LEVELS.findIndex(l=>l.key==='nikko2'),lv=D.LEVELS[i];D.manual=true;D.startLevel(i);const A=lv.nk.arcs;D.sim.gear='D';
-    let t=0;while(D.state()==='run'&&D.sim.s<A[13].s0-30&&t<400){D.sim.gear='D';const c=D.sim,a=D.posAt(Math.min(c.s+7,D.totalLen()-1),1.5);let ang=Math.atan2(a.x-c.x,a.z-c.z)-c.psi;while(ang>Math.PI)ang-=2*Math.PI;while(ang<-Math.PI)ang+=2*Math.PI;const v=c.speed*3.6,q=E('nkArcAt')(lv,c.s+8),k=q?18:28;
+    let t=0;while(D.state()==='run'&&D.sim.s<A[lv.nk.BUS].s0-30&&t<400){D.sim.gear='D';const c=D.sim,a=D.posAt(Math.min(c.s+7,D.totalLen()-1),1.5);let ang=Math.atan2(a.x-c.x,a.z-c.z)-c.psi;while(ang>Math.PI)ang-=2*Math.PI;while(ang<-Math.PI)ang+=2*Math.PI;const v=c.speed*3.6,q=E('nkArcAt')(lv,c.s+8),k=q?18:28;
      D.runFrame(1/60,{thr:v<k-2?.4:0,brk:v>k+2?Math.min(.8,(v-k)/12):0,steer:Math.max(-1,Math.min(1,ang*2.2+(c.speed>4?c.beta*2.5:0))),analog:true,steerAnalog:true});t+=1/60;}
     const st=lv._st,bus=st.npc.find(n=>n.id==='nkb1');
     // 巴士出現後：把玩家放到巴士旁邊、往前開過去
@@ -78,7 +81,7 @@ const LVS=(process.env.LV||'nikko,nikko2').split(',');
    const src=E("nkTick.toString()+nkCoach.toString()");for(const m of src.matchAll(/'([^'\n]*[㐀-鿿][^'\n]*)'/g)){const s=m[1];if(!/^[\s：✓（「）」]/.test(s)&&!/[（「]$/.test(s))strs.push(s);}
    strs.push('入彎太快（33）：髮夾彎要在直線上就減速到 20 左右','第一個髮夾彎「な」：直線上就減速到 20，彎裡不踩煞車，眼睛看彎的出口');
    for(const c of E('BOOK'))for(const t of c[1])if(/いろは坂|猴子/.test(t))strs.push(t);
-   const bad=[];for(const s of strs){if(!s)continue;const t=T(s);if(/[㐀-鿿]/.test(t.replace(/[（(][^)）]*[)）]/g,'').replace(/いろは坂|凍結注意|下り坂|二方向交通|横断歩道|つづら折りあり|サル注意|国道120号/g,'')))bad.push([s.slice(0,50),t.slice(0,60)]);}
+   const bad=[];for(const s of strs){if(!s)continue;const t=T(s);if(/[㐀-鿿]/.test(t.replace(/[（(][^)）]*[)）]/g,'').replace(/いろは坂|凍結注意|下り坂|二方向交通|横断歩道|[右左]?つづら折り(あり)?|サル注意|国道120号/g,'')))bad.push([s.slice(0,50),t.slice(0,60)]);}
    return{n:strs.length,bad:bad.slice(0,20),nb:bad.length};});
   ok('en-translated',r.nb===0,r);}
  // ---- 8 地形：別層的路面上沒有地形（每 4 m 從路面上方往下打射線，第一個打到的不是地形） ----

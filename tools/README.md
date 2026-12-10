@@ -338,11 +338,12 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 兩關（各約 5 分鐘）：`nikko`「いろは坂・上山」（清晨；馬返 → 第二いろは坂 20 彎い～ね → 明智平 → 隧道（還是上山單行）→ 中禪寺溫泉（這一小段才雙向、右邊看得到湖）→ 華嚴瀑布停車場）、`nikko2`「いろは坂・下山」（傍晚；中禪寺溫泉 → 第一いろは坂 28 彎な～ん → 馬返 → 清滝 → 日光市區停車場）。完整版、熱門路線，地圖一個「日光」圖釘（兩關）。
 - 幾何：`nkMake(spec)`＝前段＋髮夾彎（180° 圓弧、半徑 11～18 m）＋直線＋後段，`lv.nk.arcs`（s0、s1、i、k＝いろは第幾字、dir、R）。
 - 地形：`nkProf(lv)`（整片山坡一個高度函數 Hf，每點往兩側鋪到「兩層路中間／髮夾彎圓心／220 m」，相鄰點終點差 ≤4 m；市區、停車場、明智平左側用 urban 斷面，湖邊用富士的湖岸斷面）；`v19Terrain`、`v19TerrAt` 包一層。`land()` 回 grass／urban／coast，上坡側不放護欄。
-- 物件：いろは牌 48 面一張 atlas（`nkAtlas`，每關 2 個 draw call）、落葉 1 個 InstancedMesh、山坡樹用 F24 樹種＋每 `NK_CELL` 見方 × 樹種一組（`nkTreesAdd`，在 f24TreeSwap 之後加，f24TreeFrame 剔除與遠近精細度，`NK_TREE_NEAR`／`NK_TREE_FAR`）；上山的隧道用 v19 隧道（`lv.tunnel`，LED 字換成「トンネル内 点灯／車線変更禁止」），標準畫質樹與落葉畫六成；湖 1 個；明智平（停車場、停的車、纜車站、閘門）2 個。山路不放路燈；不放 F24 小聚落、郵筒、公車站牌、販賣機。
+- 物件：いろは牌 48 面一張 atlas（`nkAtlas`，每關 2 個 draw call）、落葉 1 個 InstancedMesh、山坡樹用 F24 樹種＋每 `NK_CELL` 見方 × 樹種一組（`nkTreesAdd`，在 f24TreeSwap 之後加，f24TreeFrame 剔除與遠近精細度，`NK_TREE_NEAR`／`NK_TREE_FAR`；每組的樹打散，`NK_TREE_D0` 外越遠畫越少、到 `NK_TREE_FAR` 剩 `NK_TREE_KF`）、地形每 2 m 一列（`v19TerrAt` 在偶數列之間內插）；上山的隧道用 v19 隧道（`lv.tunnel`，LED 字換成「トンネル内 点灯／車線変更禁止」），標準畫質樹與落葉畫六成；湖 1 個；明智平（停車場、停的車、纜車站、閘門）2 個。山路不放路燈；不放 F24 小聚落、郵筒、公車站牌、販賣機。
 - NPC：`nkb1` 觀光巴士（上山：彎道裡 d≈0 用兩條車道，最後排在明智平隊尾；下山：一車道慢慢下山，停在馬返公車站）、`nkq1–3` 明智平排隊的車（左車道）。單行道段不生對向車、不檢查靠左。
 - 教練：`nkCoach`（跟巴士保持 ≥2.8 秒、明智平換右車道超過、停車格；方向盤用短前視點＋曲率前饋，髮夾彎才不會甩出去）。
 - 猴子（[1.5-MONKEY] 的 API）：`lv.mk15=[{s:lv.nk.MK,side,n,kind,rail:{d:4.3,y:.92}}]`（上山 mix 4 隻、下山 road 3 隻；`nkMonkeys` 依那裡有沒有護欄改 side／坐的高度）；つづら折り 206 用 `mk15Sign(s,'tsuR'|'tsuL')`、サル注意用 `mk15Sign(s,'monkey')`；禁止餵猴告示 `mk15PutBoard`（上山明智平、下山第一いろは坂入口前各一塊）；評分與「超過 15 不給 A」在猴子模組的 finish 包裝裡。
-- 量測：`FIX=1 node tools/hq2/perf_all.js <tag> <hq> nikko,nikko2,fuji,kyoto`；路線上定點 `node tools/kyoto/perfpts.js <hq> nikko 400,1500,2100`。
+- 量測：`FIX=1 node tools/hq2/perf_all.js <tag> <hq> nikko,nikko2,fuji,kyoto`；路線上定點 `node tools/kyoto/perfpts.js <hq> nikko 400,1500,2100`。髮夾彎最密處（上山 s≈320、下山 s≈640）高畫質／極高約 269k／496k、257k／458k 三角形（富士 s 3507 同樣量法 266k／468k）。
+- 測試與截圖一次跑：`tools/nikko/batch.sh tnikkoA tnikkoB tmk15 tghost tmap tpack l10n comp perf shots tview selftest`（log 在 `work/nikko/t/`）；`python3 tools/nikko/final.py` 合成完成圖。
 
 ## 1.5 日本獼猴（`[1.5-MONKEY]`，`tools/mk15/`、`suites/tmk15.js`）
 

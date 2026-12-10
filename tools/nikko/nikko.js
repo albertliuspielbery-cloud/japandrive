@@ -179,15 +179,18 @@ function nkLand(lv,s,side){if(!pts.length)return'grass';const P=nkProf(lv);retur
 function nkUp(lv,s,side){if(!pts.length)return false;const P=nkProf(lv),F=P[side>0?0:1][clamp(Math.round(s),0,pts.length-1)];return F.up||F.kind==='urban';}
 // 秋天的林床：落葉（咖啡、橘）、苔綠；路邊 1 格是草
 const NK_FLOOR=[[.22,.16,.1],[.17,.12,.08],[.16,.19,.1],[.29,.18,.09],[.2,.2,.12]];
-function nkTerrain(lv){v19RmTerrain();const N=pts.length,sea=v19SeaN(lv),seed=lv.key.length*131+7,P=nkProf(lv);
+// 地形每 2 m 一列（原本 1 m）：髮夾彎疊好幾層，整片山坡同時在畫面裡；最急的彎內側半徑約 7 m，2 m 一段的弦高只有 7 cm
+function nkTerrain(lv){v19RmTerrain();const N=pts.length,sea=v19SeaN(lv),seed=lv.key.length*131+7,P=nkProf(lv),NR=Math.ceil((N-1)/2)+1;
  for(const side of[1,-1]){const si=side>0?0:1;
-  world.add(splitGrid(N,12,(r,c)=>{const p=pts[r],F=P[si][r],d=F.D[c],h=F.H[c],n2=vnoise(p.s*.12,c*1.3+si*5,seed+3),n3=vnoise(p.s*.05+c*.4,si*7+c,seed+9),k=.94+.08*n2;
+  world.add(splitGrid(NR,12,(r2,c)=>{const r=Math.min(r2*2,N-1),p=pts[r],F=P[si][r],d=F.D[c],h=F.H[c],n2=vnoise(p.s*.12,c*1.3+si*5,seed+3),n3=vnoise(p.s*.05+c*.4,si*7+c,seed+9),k=.94+.08*n2;
    let col;if(F.kind!=='grass')col=v19Col(F.kind,c,sea,n2,h);else if(c<=2)col=v19Col('grass',c,sea,n2,0);else if(c<=3)col=mixC([.42,.42,.27],NK_FLOOR[0],.35);
    else{const a=NK_FLOOR[(n3*NK_FLOOR.length)|0],b=NK_FLOOR[(n2*NK_FLOOR.length)|0];col=mixC(a,b,.5);}
-   return{x:p.x+side*d*Math.cos(p.h),y:p.y+h,z:p.z-side*d*Math.sin(p.h),c:col.map(v=>v*k),u:c/3,v:p.s/3};},MAT.terrain,160));}}
+   return{x:p.x+side*d*Math.cos(p.h),y:p.y+h,z:p.z-side*d*Math.sin(p.h),c:col.map(v=>v*k),u:c/3,v:p.s/3};},MAT.terrain,80));}}
 {const _t=v19Terrain;v19Terrain=function(lv){if(!nkIs(lv))return _t(lv);try{return nkTerrain(lv);}catch(e){NK.err++;__elog(e,'nikko terrain');return _t(lv);}};}
-{const _t=v19TerrAt;v19TerrAt=function(lv,s,d){if(!nkIs(lv)||!pts.length)return _t(lv,s,d);const P=nkProf(lv),r=clamp(Math.round(s),0,pts.length-1),F=P[d>=0?0:1][r],ad=Math.abs(d);
- let pd=0,ph=0;for(let c=0;c<12;c++){if(F.D[c]>=ad)return pts[r].y+(c===0?F.H[0]:lerp(ph,F.H[c],(ad-pd)/Math.max(F.D[c]-pd,1e-3)));pd=F.D[c];ph=F.H[c];}return pts[r].y+ph;};}
+// 地形網格只有偶數列：高度在前後兩個偶數列之間內插（樹、路邊的東西才貼得到網格）
+{const _t=v19TerrAt;const row=(P,r,d)=>{const F=P[d>=0?0:1][r],ad=Math.abs(d);let pd=0,ph=0;for(let c=0;c<12;c++){if(F.D[c]>=ad)return pts[r].y+(c===0?F.H[0]:lerp(ph,F.H[c],(ad-pd)/Math.max(F.D[c]-pd,1e-3)));pd=F.D[c];ph=F.H[c];}return pts[r].y+ph;};
+ v19TerrAt=function(lv,s,d){if(!nkIs(lv)||!pts.length)return _t(lv,s,d);const P=nkProf(lv),N=pts.length,r0=clamp(Math.floor(s/2)*2,0,N-1),r1=Math.min(r0+2,N-1),t=r1>r0?clamp((s-r0)/(r1-r0),0,1):0;
+  return lerp(row(P,r0,d),row(P,r1,d),t);};}
 // 山路沒有路燈（[VIS] 路燈每 45 m 一支是市區／幹道的樣子；市區段很短，也不放）
 {const _b=visBuildLamps;visBuildLamps=function(lv){if(nkIs(lv)){VISL.list.length=0;VISL.im=null;VISL.glow=null;return;}return _b.apply(this,arguments);};}
 // 車流：不出前車（巴士是 NPC）；對向車只在雙向的路段（第 1 關湖畔、第 2 關溫泉街與馬返以後）
@@ -254,18 +257,24 @@ function nkTreesAdd(lv){if(!world)return;
  const mp=nkTrees(lv),R=rng(15111+lv.key.length),groups=new Map();
  for(const t of mp){const ck=Math.floor(t.x/NK_CELL)+','+Math.floor(t.z/NK_CELL)+':'+t.sp;let a=groups.get(ck);if(!a)groups.set(ck,a=[]);a.push(t);}
  const mat=f24TreeMat(),M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Eu=new THREE.Euler(),C=new THREE.Color();NK.treeIMs=[];
- for(const[ck,a]of groups){const sp=ck.split(':')[1],Gt=f24TreeGeo(sp),im=new THREE.InstancedMesh(Gt.hi,mat,a.length),box=new THREE.Box3();let ms=1;
+ for(const[ck,a]of groups){for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}   // 打散：count 少畫時拿掉的樹平均分布，不會整段山坡空掉
+  const sp=ck.split(':')[1],Gt=f24TreeGeo(sp),im=new THREE.InstancedMesh(Gt.hi,mat,a.length),box=new THREE.Box3();let ms=1;
   a.forEach((t,i)=>{Eu.set((R()-.5)*.06,R()*6.28,(R()-.5)*.06);Q.setFromEuler(Eu);P.set(t.x,t.y,t.z);S.setScalar(t.sc);M.compose(P,Q,S);im.setMatrixAt(i,M);
    const v=.86+R()*.28,w=(R()-.5)*.12;im.setColorAt(i,C.setRGB(v*(1+w),v,v*(1-w*.5)));box.expandByPoint(P);ms=Math.max(ms,t.sc);});
   const sph=box.getBoundingSphere(new THREE.Sphere());sph.radius+=7*ms;
   im.frustumCulled=false;im.userData.full=a.length;im.userData.f24={hi:Gt.hi,lo:Gt.lo,sph};im.userData.nkTree=1;im.userData.g8=true;world.add(im);F24.trees.ims.push(im);NK.treeIMs.push(im);}
  nkQuality();}
 // 樹畫 55%（標準）／80%（高畫質、極高），落葉標準畫質畫六成（樹照 F24 的 QL.trees 再乘上去；打散過，少畫的平均分布）
-function nkQuality(){const k=hqLevel()>=1?1:.6,kt=hqLevel()>=1?.8:.55;if(NK.leafIM&&NK.leafIM.parent)NK.leafIM.count=Math.round(NK.leafIM.userData.full*k);
+function nkQuality(){const k=hqLevel()>=1?1:.6,kt=hqLevel()>=1?.8:.55;NK.kt=kt;if(NK.leafIM&&NK.leafIM.parent)NK.leafIM.count=Math.round(NK.leafIM.userData.full*k);
  for(const im of NK.treeIMs||[])if(im.parent)im.count=Math.round(im.userData.full*kt*(QL.trees??1));}
+// 遠處的樹畫少一點：整組離鏡頭 NK_TREE_D0 內照畫，之後越遠越少，到 NK_TREE_FAR 剩 NK_TREE_KF（霧裡的遠山坡；近的山坡不變）
+const NK_TREE_D0=60,NK_TREE_KF=.4;
+function nkTreeK(d){return d<=NK_TREE_D0?1:Math.max(NK_TREE_KF,1-(1-NK_TREE_KF)*(d-NK_TREE_D0)/(NK_TREE_FAR-NK_TREE_D0));}
 // 山坡的樹在髮夾彎裡同時看得到很多層：高面數只用在 NK_TREE_NEAR 內（F24 的門檻是 75／110 m），其餘用低面數；整組離鏡頭超過 NK_TREE_FAR 不畫（霧裡也看不清楚）
 {const _f=f24TreeFrame;f24TreeFrame=function(){const r=_f.apply(this,arguments);try{if(nkIs(L)&&NK.treeIMs&&NK.treeIMs.length){const c=camera.position;
- for(const im of NK.treeIMs){if(!im.visible)continue;const u=im.userData.f24,bs=u.sph,d=Math.hypot(bs.center.x-c.x,bs.center.z-c.z)-bs.radius;if(d>NK_TREE_FAR){im.visible=false;continue;}if(d+bs.radius*.4>NK_TREE_NEAR&&im.geometry!==u.lo)im.geometry=u.lo;}}}catch(e){}return r;};}
+ const kt=(NK.kt??.8)*(QL.trees??1);
+ for(const im of NK.treeIMs){if(!im.visible)continue;const u=im.userData.f24,bs=u.sph,d=Math.hypot(bs.center.x-c.x,bs.center.z-c.z)-bs.radius;if(d>NK_TREE_FAR){im.visible=false;continue;}if(d+bs.radius*.4>NK_TREE_NEAR&&im.geometry!==u.lo)im.geometry=u.lo;
+  im.count=Math.max(1,Math.round(im.userData.full*kt*nkTreeK(d)));}}}catch(e){}return r;};}
 /* ---------- 湖（第 1 關終點右側的中禪寺湖） ---------- */
 function nkLake(lv){const E=lv.nk;if(!E.LAKE)return;const K={s0:E.LAKE[0],s1:E.LAKE[1]},rows=[];for(let s=K.s0;s<=K.s1;s+=10)rows.push(s);
  const DD=[0,25,70,160,330,650],P=[],C=[],U=[],idx=[],y=posAt((K.s0+K.s1)/2,0).y-1.25;
