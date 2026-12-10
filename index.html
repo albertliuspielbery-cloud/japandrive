@@ -23471,8 +23471,10 @@ function tnStreets(lv,G){const s2=!!(S2.on&&S2.ch),oki=lv.key==='okinawa'||lv._r
   // 人行道＋路緣石：直走支路兩側、對面支路兩側
   const walk=(t0,t1,along)=>{for(const sd of[1,-1]){for(let t=t0;t<t1;t+=6){const ta=t,tb=Math.min(t+6,t1);let q0,q1;if(along==='S'){q0=J.P(J.R,J.side*ta);q1=J.P(J.R,J.side*tb);}else{q0=J.P(J.R+ta,0);q1=J.P(J.R+tb,0);}
     const mid=along==='S'?J.P(J.R+sd*5.8,J.side*(ta+tb)/2):J.P(J.R+(ta+tb)/2,sd*5.8);if(!tnClear(J,mid.x,mid.z)&&along!=='S'&&t>20)continue;
-    if(along==='S'){flatS(J.side*ta,J.R+sd*3.9,J.side*tb,J.R+sd*7.9,y+.14,SW);const a=J.P(J.R+sd*3.9,J.side*ta),b=J.P(J.R+sd*3.9,J.side*tb);tnQuad(G,[a.x,y,a.z],[b.x,y,b.z],[b.x,y+.14,b.z],[a.x,y+.14,a.z],[-l[0]*0+f[0]*-sd,0,f[1]*-sd],tnUV(TN_A.WH),CURB);}
-    else{flat(ta,sd*3.9,tb,sd*7.9,y+.14,SW);const a=J.P(ta,sd*3.9),b=J.P(tb,sd*3.9);tnQuad(G,[a.x,y,a.z],[b.x,y,b.z],[b.x,y+.14,b.z],[a.x,y+.14,a.z],[-l[0]*sd,0,-l[1]*sd],tnUV(TN_A.WH),CURB);}}}};
+    if(along==='S'){flatS(J.side*ta,J.R+sd*4.05,J.side*tb,J.R+sd*7.9,y+.14,SW);const a=J.P(J.R+sd*4.05,J.side*ta),b=J.P(J.R+sd*4.05,J.side*tb);/* [1.4.1-WARM] 對面支路寬 8 m（±4.0）：人行道內緣原本 3.9 → 壓到路邊 0.1 m，改 4.05 */tnQuad(G,[a.x,y,a.z],[b.x,y,b.z],[b.x,y+.14,b.z],[a.x,y+.14,a.z],[-l[0]*0+f[0]*-sd,0,f[1]*-sd],tnUV(TN_A.WH),CURB);}
+    else{flat(J.R+ta,sd*3.9,J.R+tb,sd*7.9,y+.14,SW);const a=J.P(J.R+ta,sd*3.9),b=J.P(J.R+tb,sd*3.9);tnQuad(G,[a.x,y,a.z],[b.x,y,b.z],[b.x,y+.14,b.z],[a.x,y+.14,a.z],[-l[0]*sd,0,-l[1]*sd],tnUV(TN_A.WH),CURB);}}}};
+  // [1.4.1-WARM] 修 bug（使用者回報「路不見了」）：直走支路兩側的人行道＋路緣石原本少加 J.R（t 是從路口中心 J.R 算的，上面 mid、下面的 t1＝stubEnd−J.R 都是），
+  //   整段往回退 J.R（5.7～8.9 m）→ 從 xi＝4.6 開始，蓋住右轉／左轉要進去的那條路和對面支路的路口（高畫質 [1.3-TURN] 起就有，標準畫質街廓跟著有）。改成從 J.R＋4.6 開始。
   walk(4.6,stubEnd-J.R,'X');walk(4.6,60,'S');
   // 支路兩側的地面（原本這裡是路線地形以外：沖繩是 6 m 下面的大地面，從路口直看像斷崖／天邊）＋外緣往下的裙邊
   const GR=oki?[.42,.46,.33]:[.6,.6,.57],SK=[.36,.38,.3],yl=y+.012,skirt=(a,b)=>{const n=[b.z-a.z,0,-(b.x-a.x)],L2=Math.hypot(n[0],n[2])||1;tnQuad(G,[a.x,y-7,a.z],[b.x,y-7,b.z],[b.x,yl,b.z],[a.x,yl,a.z],[n[0]/L2,0,n[2]/L2],tnUV(TN_A.WH),SK);};
