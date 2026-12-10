@@ -174,7 +174,7 @@ function nkProf(lv){if(NK.prof&&NK.ptsRef===pts&&NK.lvRef===lv)return NK.prof;NK
 function nkLand(lv,s,side){if(!pts.length)return'grass';const P=nkProf(lv);return P[side>0?0:1][clamp(Math.round(s),0,pts.length-1)].kind;}
 function nkUp(lv,s,side){if(!pts.length)return false;const P=nkProf(lv),F=P[side>0?0:1][clamp(Math.round(s),0,pts.length-1)];return F.up||F.kind==='urban';}
 // 秋天的林床：落葉（咖啡、橘）、苔綠；路邊 1 格是草
-const NK_FLOOR=[[.27,.2,.13],[.22,.16,.1],[.2,.23,.13],[.36,.23,.12],[.25,.25,.16]];
+const NK_FLOOR=[[.22,.16,.1],[.17,.12,.08],[.16,.19,.1],[.29,.18,.09],[.2,.2,.12]];
 function nkTerrain(lv){v19RmTerrain();const N=pts.length,sea=v19SeaN(lv),seed=lv.key.length*131+7,P=nkProf(lv);
  for(const side of[1,-1]){const si=side>0?0:1;
   world.add(splitGrid(N,12,(r,c)=>{const p=pts[r],F=P[si][r],d=F.D[c],h=F.H[c],n2=vnoise(p.s*.12,c*1.3+si*5,seed+3),n3=vnoise(p.s*.05+c*.4,si*7+c,seed+9),k=.94+.08*n2;
@@ -241,17 +241,20 @@ function nkLeaves(lv){const E=lv.nk,R=rng(15071+lv.key.length),list=[];const add
  list.forEach(([s,d,rot,sc,k],i)=>{const p=posAt(s,d);Eu.set((R()-.5)*.2,rot,(R()-.5)*.2);Q.setFromEuler(Eu);S.set(sc,1,sc);V.set(p.x,p.y+.035,p.z);M.compose(V,Q,S);im.setMatrixAt(i,M);const c=cols[(k*cols.length)|0];im.setColorAt(i,C.setRGB(c[0],c[1],c[2]));});
  im.frustumCulled=false;im.userData.full=list.length;im.userData.nkLeaf=1;world.add(im);NK.leafIM=im;}
 // 山坡的樹：用 F24 的樹種（楓、杉、落葉松、銀杏、闊葉）＋F24 每 150 m 一組的視錐剔除與遠近兩種精細度（f24TreeFrame）
-//   在 f24TreeSwap（換掉原本的樹）之後才加（buildWorld 包裝裡），所以不會被當成「原本的樹」再換一次。
-const NK_SP=[['maple',.58],['cedar',.18],['larch',.12],['ginkgo',.06],['broad',.06]];
+//   在 f24TreeSwap（換掉原本的樹）之後才加（buildWorld 包裝裡），所以不會被當成「原本的樹」再換一次。每 170 m 見方 × 樹種一組（照位置分：路疊在一起，照里程分會有很多組同時在畫面裡）。
+const NK_SP=[['maple',.62],['cedar',.18],['larch',.12],['broad',.08]];
 function nkTrees(lv){const E=lv.nk,R=rng(15091+lv.key.length),P=nkProf(lv),mp=[];
  const G=new Map(),key=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);for(let k=0;k<pts.length;k+=2){const q=pts[k],kk=key(q.x,q.z);let a=G.get(kk);if(!a)G.set(kk,a=[]);a.push(q);}
  const far=(x,z)=>{const i=Math.floor(x/8),j=Math.floor(z/8);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const A=G.get(a+','+b);if(A)for(const q of A)if((q.x-x)**2+(q.z-z)**2<90)return false;}return true;};   // 樹冠下緣半徑可到 4 m：離任何一層路中心 ≥9.5 m，車開不到（N5 碰撞盒才不會伸到路肩）
  const pick=()=>{let r=R(),a=0;for(const[k,w]of NK_SP){a+=w;if(r<a)return k;}return'maple';};
- for(let s=10;s<totalLen-4;s+=5+R()*4)for(const sd of[1,-1]){const r=clamp(Math.round(s),0,pts.length-1),F=P[sd>0?0:1][r];if(F.kind!=='grass')continue;const dm=Math.min(F.D[11]-1,45);if(dm<11)continue;
+ for(let s=10;s<totalLen-4;s+=4+R()*4)for(const sd of[1,-1]){const r=clamp(Math.round(s),0,pts.length-1),F=P[sd>0?0:1][r];if(F.kind!=='grass')continue;const dm=Math.min(F.D[11]-1,45);if(dm<11)continue;
   for(let n=0;n<2;n++){const d=sd*(9.5+R()*(dm-9.5)),pp=posAt(s,d);if(!far(pp.x,pp.z))continue;mp.push({x:pp.x,y:v19TerrAt(lv,s,d)-.12,z:pp.z,s,sc:.85+R()*.35,sp:pick()});}}
  NK.trees=mp.length;return mp;}
-function nkTreesAdd(lv){if(!world)return;const mp=nkTrees(lv),R=rng(15111+lv.key.length),groups=new Map();
- for(const t of mp){const ck=Math.floor(t.s/150)+':'+t.sp;let a=groups.get(ck);if(!a)groups.set(ck,a=[]);a.push(t);}
+function nkTreesAdd(lv){if(!world)return;
+ // 原本沿路種的樹（給一般兩車道的路，路疊起來時又多又擠）：F24 換好的那幾組整組拿掉，山坡只用下面這一套
+ for(const im of F24.trees.ims.splice(0)){const i=treeIMs.indexOf(im);if(i>=0)treeIMs.splice(i,1);if(im.parent)im.parent.remove(im);im.dispose();}
+ const mp=nkTrees(lv),R=rng(15111+lv.key.length),groups=new Map();
+ for(const t of mp){const ck=Math.floor(t.x/170)+','+Math.floor(t.z/170)+':'+t.sp;let a=groups.get(ck);if(!a)groups.set(ck,a=[]);a.push(t);}
  const mat=f24TreeMat(),M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Eu=new THREE.Euler(),C=new THREE.Color();NK.treeIMs=[];
  for(const[ck,a]of groups){const sp=ck.split(':')[1],Gt=f24TreeGeo(sp),im=new THREE.InstancedMesh(Gt.hi,mat,a.length),box=new THREE.Box3();let ms=1;
   a.forEach((t,i)=>{Eu.set((R()-.5)*.06,R()*6.28,(R()-.5)*.06);Q.setFromEuler(Eu);P.set(t.x,t.y,t.z);S.setScalar(t.sc);M.compose(P,Q,S);im.setMatrixAt(i,M);
@@ -259,9 +262,12 @@ function nkTreesAdd(lv){if(!world)return;const mp=nkTrees(lv),R=rng(15111+lv.key
   const sph=box.getBoundingSphere(new THREE.Sphere());sph.radius+=7*ms;
   im.frustumCulled=false;im.userData.full=a.length;im.userData.f24={hi:Gt.hi,lo:Gt.lo,sph};im.userData.nkTree=1;im.userData.g8=true;world.add(im);F24.trees.ims.push(im);NK.treeIMs.push(im);}
  nkQuality();}
-// 標準畫質（hqLevel 0）樹、落葉只畫六成（樹照 F24 的 QL.trees 再乘上去；打散過，少畫的平均分布）
-function nkQuality(){const k=hqLevel()>=1?1:.6;if(NK.leafIM&&NK.leafIM.parent)NK.leafIM.count=Math.round(NK.leafIM.userData.full*k);
- for(const im of NK.treeIMs||[])if(im.parent)im.count=Math.round(im.userData.full*k*(QL.trees??1));}
+// 樹畫 55%（標準）／80%（高畫質、極高），落葉標準畫質畫六成（樹照 F24 的 QL.trees 再乘上去；打散過，少畫的平均分布）
+function nkQuality(){const k=hqLevel()>=1?1:.6,kt=hqLevel()>=1?.8:.55;if(NK.leafIM&&NK.leafIM.parent)NK.leafIM.count=Math.round(NK.leafIM.userData.full*k);
+ for(const im of NK.treeIMs||[])if(im.parent)im.count=Math.round(im.userData.full*kt*(QL.trees??1));}
+// 山坡的樹在髮夾彎裡同時看得到很多層：高面數只用在 32 m 內（F24 的門檻是 75／110 m），其餘用低面數
+{const _f=f24TreeFrame;f24TreeFrame=function(){const r=_f.apply(this,arguments);try{if(nkIs(L)&&NK.treeIMs&&NK.treeIMs.length){const c=camera.position;
+ for(const im of NK.treeIMs){if(!im.visible)continue;const u=im.userData.f24,bs=u.sph,d=Math.hypot(bs.center.x-c.x,bs.center.z-c.z)-bs.radius;if(d+bs.radius*.4>32&&im.geometry!==u.lo)im.geometry=u.lo;}}}catch(e){}return r;};}
 /* ---------- 湖（第 1 關終點右側的中禪寺湖） ---------- */
 function nkLake(lv){const E=lv.nk;if(!E.LAKE)return;const K={s0:E.LAKE[0],s1:E.LAKE[1]},rows=[];for(let s=K.s0;s<=K.s1;s+=10)rows.push(s);
  const DD=[0,25,70,160,330,650],P=[],C=[],U=[],idx=[],y=posAt((K.s0+K.s1)/2,0).y-1.25;
@@ -327,6 +333,7 @@ function nkTick(lv,st,c,dt){const E=lv.nk,npc=nkNpcMap(st),[lf,lr]=carCorners(),
  if(gameFogAt(lv,c.s)>.015){st.fogMax=Math.max(st.fogMax||0,kmh);if(!st.fogSaid){st.fogSaid=1;coach('起霧了：開大燈、放慢到 30 左右，看路邊的白線','warn',3.2,4);}}
  // ③ 觀光巴士
  const bus=npc.nkb1;if(bus){const A=E.arcs,i0=E.BUS;
+  if(bus.ph==='wait'&&A[i0]&&front>A[i0].s0-40&&front>A[i0+1].s0-25){bus.ph='gone';}   // 已經開過巴士該出現的位置（例如重來時跳到後面）：不出
   if(bus.ph==='wait'&&A[i0]&&front>A[i0].s0-40){bus.ph='go';bus.hide=0;bus.s=A[i0+1].s0+(E.up?22:18);bus.v=(E.up?20:18)/KMH;bus.d=LANE;st.busSeen=1;
    coach(E.up?'前面有觀光巴士：大車轉髮夾彎會用到兩條車道，跟在後面，不要在彎道裡並排':'前面有慢慢下山的觀光巴士：一車道不能超車，跟在後面、保持車距','warn',3.4,4);}
   if(bus.ph==='go'){const bq=nkArcAt(lv,bus.s+2);let vt=(bq?(E.up?16:15):(E.up?28:26))/KMH;
