@@ -16,7 +16,7 @@ const W=+(process.env.W||960),H=+(process.env.H||600);
   const PAGE=path.join(env.WORK,'carimg','page.html');fs.writeFileSync(PAGE,src.replace(HOOK,'window.__ci={newCar,GCAR_ORDER,renderer};'+HOOK));
   await pg.goto('file://'+PAGE,{timeout:600000,waitUntil:'domcontentloaded'});
   await pg.waitForFunction(()=>window.__bootOK&&window.__dojo,null,{timeout:600000});await pg.waitForTimeout(500);
-  const shots=await pg.evaluate(([W,H,COLOR,FIT])=>{
+  const shots=await pg.evaluate(([W,H,COLOR,FIT,BIG])=>{
    const {newCar,GCAR_ORDER,renderer}=window.__ci,ORDER=GCAR_ORDER.slice(),cv=document.createElement('canvas');cv.width=W;cv.height=H;
    const r=new THREE.WebGLRenderer({canvas:cv,alpha:true,antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H,false);r.setClearColor(0x000000,0);
    r.outputEncoding=renderer.outputEncoding;r.toneMapping=renderer.toneMapping;r.toneMappingExposure=renderer.toneMappingExposure;
@@ -41,7 +41,7 @@ const W=+(process.env.W||960),H=+(process.env.H||600);
    const camera=new THREE.PerspectiveCamera(fov,W/H,0.5,200);const out={};
    const place=(c,dist,ty)=>{const t=new THREE.Vector3(c.x,ty,c.z);camera.position.set(t.x+dist*Math.sin(az)*Math.cos(el),t.y+dist*Math.sin(el),t.z+dist*Math.cos(az)*Math.cos(el));camera.lookAt(t);camera.updateMatrixWorld();};
    // 相機距離只算一次：最大的車（車長最長）投影後寬或高佔畫面 FIT（只算車身，不含陰影），而且上下置中；其他車用同一個距離、同一個地面中心高度
-   const big=ORDER.reduce((a,k)=>Math.max(cars[k].D.front+cars[k].D.rear,cars[a].D.front+cars[a].D.rear)===cars[k].D.front+cars[k].D.rear?k:a,ORDER[0]);
+   const big=BIG&&ORDER.includes(BIG)?BIG:ORDER.reduce((a,k)=>Math.max(cars[k].D.front+cars[k].D.rear,cars[a].D.front+cars[a].D.rear)===cars[k].D.front+cars[k].D.rear?k:a,ORDER[0]);
    const bb=new THREE.Box3();{const g=cars[big].g;g.updateMatrixWorld(true);g.traverse(o=>{if(o.isMesh&&o.renderOrder!==-1){o.geometry.computeBoundingBox();bb.union(o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld));}});}
    const corners=[];for(const x of[bb.min.x,bb.max.x])for(const y of[bb.min.y,bb.max.y])for(const z of[bb.min.z,bb.max.z])corners.push(new THREE.Vector3(x,y,z));
    let dist=12,ty=(bb.min.y+bb.max.y)/2;
@@ -52,7 +52,7 @@ const W=+(process.env.W||960),H=+(process.env.H||600);
     // 地面中心固定（底部對齊同一條線），只有車的大小不同
     place(c,dist,ty);
     r.render(sc,camera);out[k]={url:cv.toDataURL('image/png'),dims:{len:+(D.front+D.rear).toFixed(2),wid:+D.wid.toFixed(2),h:+D.height.toFixed(2)}};sc.remove(g);}
-   r.dispose();out._cam=window.__ciCam;return out;},[W,H,+(process.env.COLOR||0xaeb3b8),+(process.env.FIT||0.9)]);
+   r.dispose();out._cam=window.__ciCam;return out;},[W,H,+(process.env.COLOR||0xaeb3b8),+(process.env.FIT||0.9),process.env.BIG||'']);   // [1.5] BIG＝用這台決定相機距離（露營車比廂型車高，用原本的距離會切到車頂）
   console.log('camera',JSON.stringify(shots._cam));delete shots._cam;
   for(const k in shots){fs.writeFileSync(path.join(OUT,k+'.png'),Buffer.from(shots[k].url.split(',')[1],'base64'));console.log(k,JSON.stringify(shots[k].dims));}
  }finally{console.log('errs',errs);await br.close();}})();

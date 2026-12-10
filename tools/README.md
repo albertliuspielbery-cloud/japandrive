@@ -90,6 +90,14 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 - `tools/suites/tcars13.js`：選車（卡片、小圖、8 色色票、就開這台、換回一般車時車色修正、英文）、完整版上鎖（`__IAP_FORCE`：卡片鎖頭、點了開解鎖頁、對照表多一列、買了解鎖）、各畫質開得動（2WD／4WD／新手、雪地全油門流星比一般車容易甩尾）、三角形、車內、發光件跟車燈（雨天夜間 g19 燈號）、碰撞損壞（凹痕、燈破、刮痕、重來還原）、聲音（OfflineAudioContext：沒有引擎聲、低速流星馬達不比胎噪大／北辰小 6 dB 以上、流星加速聲浪跟胎噪差不多大；1.3 路噪 −6 dB 後 [1.4] 更新門檻，原因寫在測試註解）。`PART=ui,lock,drive,snd`、`HQS=off,on,ultra`。
 - `tools/hq2/perf_all.js` 加 `CAR=ryusei` 換玩家車量。
 
+## 1.5 新車設計預覽（`tools/cars15/`，[1.5-CARS] 原型，還沒放進遊戲）
+
+- `models.js`：小型電動車 `ev15`、敞篷小跑車 `rs15`（車頂關）／`rs15o`（車頂開）的 `CAR_SPECS`＋車內 `CK14_SPEC`＋儀表畫面（電量／轉速錶）＋候選車色＋物理參數方向（`GCARS`／`CARS`）。在遊戲 IIFE 裡 eval，不改 `index.html`；小跑車用 `S.c13`＋`S.sculpt` 借 [1.3-CARS] 的平滑位移，`carBake` 包一層修正低引擎蓋被輪拱暗化。10 人座廂型車沿用現有 `hiace`。
+- `render.js studio|cabin [車,…]`（先 `python3 app/mkapp.py`，用 `flock /home/claude/wk/chromium.lock` 跑）→ `tools/work/cars15/raw/`；`compose.py` → `/home/claude/out15/cars/`（4 張直式預覽圖）。`preview.js`＋`preview.py`：不開瀏覽器的快速預覽（同 cars13）。
+- 放進遊戲（[1.5-CARS]，使用者核准：名稱、主色冰河藍／紅照預覽；電動車只做電量表＋教練提醒，不做快充小任務；小跑車停車時可開關車頂、雪地也開放）：原始碼 `game15.js`＋`i18n15.js`（英文）＋`thumbs.js`（選車小圖），`python3 tools/cars15/inject.py` 放到檔尾最後一個段落之後（已有就整段換掉）。小圖：`node tools/carimg/render.js && python3 tools/cars15/thumbs.py`。測試掛勾 `window.__dojo.c15`（`C15`、`c15RoofSet`、`c15RoofToggle`、`c15Range`）。
+- `suites/tcars15.js`（`PART=ui,drive,snd`、`HQS=off,on,ultra`）：選車順序／卡片／小圖／車色、沒有四驅（自動改兩驅、換回還原）、行前說明、英文、大補帖；動能回收（D 比一般車減速多、B 再多）、冬天續航少 3～4 成、後驅雪地比一般車容易甩尾、三角形、車頂（開著車不能開關、幾何換掉、車內沒有車頂內襯）、電量 HUD；聲音（沒有引擎聲、20 km/h 以下有接近通報音、車頂開比較大聲）。`batch.sh tcars15 tcars13 tghost tview selftest`（輸出 `work/cars15/t/`）。`shots.js`（實際遊戲畫面 → `work/cars15/game/`）、`perfpt.js [hq] [關卡:位置,…]`（同一位置停住量每台車的 draw call／三角形，車外＋車內）。
+- 露營車（[1.5-CARS]，完整版車款，使用者核准預覽後放進遊戲）：模型、物理、柴油聲＋車廂家具喀啦聲、小貨車駕駛艙都在 `game15.js`（`camper.js` 是設計稿，預覽工具 `CAMPER=1 render.js`、`compose_camper.py`）。上鎖沿用 [1.3-CARS] 的鎖頭／徽章／解鎖頁（`c15Locked`），對照表多一列；「高さ制限」標誌（規制標識 321，`MK.ART.j_height`＋`KYS.shape`）只放在關卡 `lowClear:[{s,clr}]` 寫的低矮結構物前面（標示值＝模型淨高 −0.2 m，要在 3.1～3.8 m 之間；現有隧道、ETC、門架都高於 4.1 m，不放），所有車都看得到、只對露營車說；號誌圖鑑也有這張。「日本交通規則練習」s 1205 有一座低矮的鐵道橋（ガード下，`R15`／`r15Build`，梁底 3.5 m、標 3.3 m；原型與預覽工具 `rail15.js`、`rail_shots.js`、`compose_rail.py`）。露營車碰撞框用模型實際前後長度（`C15.cmpBox`）。選車小圖：露營車比廂型車高，`BIG=camper node tools/carimg/render.js` 另外拍一張只取 `camper.png`。完成圖：`shots.js`（`ONLY=camper_chase,camper_snow,camper_sign`）＋`pickshot.js`（App 沒買時的選車畫面）→ `compose_camper_done.py`。`tools/fix141/compprobe.js` 加 `CAR=`（換玩家車量開車中有沒有編譯 shader）。
+
 ## 1.4：熊、每台車的車內、路人（`[1.4-BEAR]`、`[1.4-CABIN]`、`[1.4-PED]`）
 
 - 熊（`[1.4-BEAR]`）：出現路線在 `B14_LV`（美瑛＝ヒグマ；白川鄉、輕井澤、碓氷、河口湖＝ツキノワグマ；冬季路線機率 10～12%、河口湖 40%），無限模式在 `ENDLESS.regen` 決定（雪路 20%、其他季節北海道／中部 50%）。測試掛勾 `window.__dojo.b14`：`force({on,sp,side,pause,v,s})` 強制出熊、`st()` 目前狀態、`makeBear(sp)`。路上的動物（熊、路線／無限雪路的鹿 `L._st.deer`、g23 事件動物）在路面上時，兩個方向的車流都會在牠前面停住（`aiSpeedCap` 慢慢減速＋`trafficTick` 之後的保險：車頭不越過動物前 1.5 m，後面的車依序排隊），走了再開。
