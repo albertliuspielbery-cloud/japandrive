@@ -27200,6 +27200,8 @@ const WARM_LIST=[
  {k:'v23str',need:()=>!!V23.str,mk:()=>{const im=warmIM(warmGeo(),V23.str.material);im.setColorAt(0,new THREE.Color(1,1,1));return im;}},
  {k:'taxi',need:()=>n4HQ(),mk:()=>new THREE.Mesh(warmGeo(),N4.taxi?N4.taxi.mat:warmSolo(()=>N4.taxi,v=>{N4.taxi=v;},()=>n4TaxiLamp()).mat)},
  {k:'veh',need:()=>n4HQ(),mk:()=>new THREE.Mesh(warmGeo(),N4.vmat||warmSolo(()=>N4.vmat,v=>{N4.vmat=v;},()=>n4VehMat()))},
+ // 腳踏車本體：畫質在簡報頁從標準切到高畫質以上時，mvBkFrame 開車後才換成 Phong（q=1）材質 → 先預熱（審查：切畫質後重新預熱）
+ {k:'mvbkm',need:()=>typeof mvQ==='function'&&!!MV.bk&&mvQ()>=1&&MV.bk.q!==1,key:()=>'mvbkm1',mk:()=>warmIM(warmGeo(),mvBkMat(1))},
  // ⑤ 陰影 pass 用（不放進場景）
  {k:'mvbk',sh:1,need:()=>hqLevel()>=2&&renderer.shadowMap.enabled&&sun.castShadow&&!!(MV.bk&&MV.bk.im&&MV.bk.im.customDepthMaterial),key:()=>'mvbk'+MV.bk.q,
   mk:()=>{const S=MV.bk.im,im=warmIM(S.geometry,S.material);im.customDepthMaterial=S.customDepthMaterial;im.castShadow=true;return im;}}];
@@ -27215,12 +27217,15 @@ function warmShadow(cam){const SM=renderer.shadowMap,list=[];
  if(!list.length)return;
  fxNR(14148,()=>{if(!WARM.sl){const l=new THREE.DirectionalLight(0xffffff,0);l.castShadow=true;l.shadow.mapSize.set(16,16);l.position.set(0,10,0);l.updateMatrixWorld(true);l.target.updateMatrixWorld(true);WARM.sl=l;WARM.sc=new THREE.Scene();}
   const sc=WARM.sc;for(const o of list)sc.add(o);sc.updateMatrixWorld(true);const nu=SM.needsUpdate,n0=renderer.info.programs.length;SM.needsUpdate=true;
-  try{SM.render([WARM.sl],sc,cam);}finally{SM.needsUpdate=nu;for(const o of list)sc.remove(o);WARM.sh+=renderer.info.programs.length-n0;}});}
+  const rt0=renderer.getRenderTarget(),cf0=renderer.getActiveCubeFace(),ml0=renderer.getActiveMipmapLevel();
+  try{SM.render([WARM.sl],sc,cam);}finally{try{renderer.setRenderTarget(rt0,cf0,ml0);}catch(e){}SM.needsUpdate=nu;for(const o of list)sc.remove(o);WARM.sh+=renderer.info.programs.length-n0;}});}
 {const _p=visPrewarm;visPrewarm=function(){if(!warmDue())return _p.apply(this,arguments);
  let g=null,done=false;const rc=renderer.compile,n0=renderer.info.programs.length;
  try{g=warmGroup();if(g)scene.add(g);
   renderer.compile=function(sc,cam){const r=rc.apply(this,arguments);if(sc===scene&&!done){done=true;try{warmShadow(cam);}catch(e){warmLog(e,'shadow');}}return r;};}catch(e){warmLog(e,'pre');}
  try{return _p.apply(this,arguments);}finally{renderer.compile=rc;if(g&&g.parent)g.parent.remove(g);WARM.n=renderer.info.programs.length-n0;}};}
+// ⑥ 切畫質（簡報頁、選單）後要重新預熱：高畫質以上才有的材質（計程車頂燈、車身、腳踏車陰影）原本只在建世界時預熱一次（審查）
+{const _h=hqApplyAll;hqApplyAll=function(o,n){const r=_h.apply(this,arguments);try{if(o!==n&&(state==='menu'||state==='brief'))VIS2.warmFor=null;}catch(e){warmLog(e,'hq');}return r;};}
 try{if(window.__dojo)window.__dojo.warm141={WARM};}catch(e){}
 /* ===== [1.4.1-WARM] end ===== */
 
