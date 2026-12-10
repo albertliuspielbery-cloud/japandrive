@@ -27299,6 +27299,325 @@ function rsKyRiver(lv){RS.stat.ky=0;if(!lv||lv.key!=='kyoto'||!KY.quads||!world)
 queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{rsKyRiver(lv);}catch(e){rsLog(e,'ky river');}return r;};});
 try{if(window.__dojo)window.__dojo.rs={RS,flipGeo:rsFlipGeo};}catch(e){}
 /* ===== [1.4.1-RSIDE] end ===== */
+/* ===== [1.5-MONKEY] 日本獼猴（ニホンザル）：坐在護欄／路邊、四腳走過馬路、被車逼近時跳開——出現、碰撞、教練、聲音、號誌、禁止餵猴告示 =====
+   給路線代理用（[1.5-NIKKO] 日光いろは坂）：關卡定義放 lv.mk15=[{s,side,n,kind,…}]（或呼叫 mk15Spawn(lv,{…})）；沒放的關卡完全不經過（不建模型、不跑邏輯）。
+   用法、參數見 tools/README.md 的 [1.5-MONKEY] 小節。
+   教學（使用者核准）：「有猴子：慢慢停，等牠走開；不開窗、不餵（日光禁止餵猴）」；拿 A＝經過猴子時速 ≤15 km/h（MK15.cfg.aKmh）。
+     日光市是全國第一個訂「禁止餵猴」條例的地方（日光市サル餌付け禁止条例）。
+   模型：原創寫實（灰褐色毛、紅臉、短尾、紅屁股），程式產生，不像任何卡通角色。兩種網格：
+     四腳（走路＝vertex shader 依每隻的步態相位擺腿、彎膝；跳開＝同一網格，前腳前伸、後腳後蹬，身體走拋物線）、坐姿（頭會轉向車子）。
+     標準畫質＝段數約減半；兩種畫質同一個 Lambert 材質（同一個 shader 程式）。
+     每種網格一個 InstancedMesh（最多 MK15.N 隻）＋地面圓影一個 InstancedMesh：一群猴子最多 3 個 draw call；畫面上沒有猴子時全部隱藏（0 個）。
+   碰撞：猴子畫出來（InstancedMesh 在場景、visible、這一隻有分到 instance）才撞得到，碰撞框中心＝畫的位置；
+     撞到 → 路線關卡失敗「撞到猴子了」、無限模式算事故。坐在護欄上（離地高）的照樣算：開得到那裡就撞得到。
+   狀態 st.mk15 只存數字、字串（指導模式每 0.25 s 用 JSON 複製 L._st 存快照）；每幀照狀態畫，還原快照後畫面跟碰撞自然一致。
+   亂數用自己的序列（MK15.R），不吃 Math.random（seeded 測試不變）。
+   預熱：建世界時（有猴子的關卡）先把兩種畫質的網格與 InstancedMesh 建好、放進場景（隱藏），簡報頁 renderer.compile 一起編譯；
+     另外放進 [1.4.1-WARM] 的 WARM_LIST（材質＋地面圓影的 instancing 版）。開車中不建網格、不編譯 shader。 */
+const MK15={geo:{},im:{},mat:null,R:rng((Date.now()&0xffff)^0x1505),err:0,force:null,lvOn:null,stat:{spawn:0,hit:0,leap:0,call:0},N:12,
+ cfg:{aKmh:15,trig:90,cross:55,leapDs:8,railD:3.6,railY:0,walkV:1.3}};
+function mk15Log(e,w){if(MK15.err++<4)__elog(e,'mk15 '+w);}
+const MK15_COL={back:'#7a6a58',side:'#8b7a66',belly:'#988a76',crown:'#6e6255',cheek:'#a2927e',leg:'#76675a',hand:'#4c3f37',face:'#b3453f',faceD:'#8e3833',butt:'#c0625a',ear:'#a87c70',eye:'#2b190e',nose:'#7e3631'};
+// 四腳姿勢的外形（m）：身體各段 [z, 背頂 y, 腹底 y, 半寬]；頭各段同（臉朝 +z）
+const MK15_BODY=[[-.275,.44,.41,0],[-.27,.47,.345,.062],[-.25,.488,.305,.1],[-.21,.498,.282,.118],[-.15,.498,.27,.124],[-.08,.493,.27,.122],[-.01,.488,.275,.118],[.05,.486,.28,.115],[.1,.482,.29,.11],[.14,.474,.31,.1],[.17,.46,.335,.086],[.19,.443,.365,.062],[.2,.425,.395,0]];
+const MK15_HEAD=[[.15,.47,.39,.05],[.18,.505,.383,.07],[.215,.528,.386,.082],[.25,.536,.392,.086],[.28,.532,.398,.085],[.305,.522,.403,.08],[.323,.507,.405,.071],[.336,.49,.407,.06],[.346,.474,.41,.048],[.353,.46,.413,.037],[.358,.448,.418,.025],[.36,.44,.424,0]];
+function mk15Geo(pose,lo){const key=pose+(lo?'_lo':'');if(MK15.geo[key])return MK15.geo[key];return MK15.geo[key]=n4NR(()=>{
+ const C={},mix=(a,b,t)=>a.clone().lerp(b,Math.max(0,Math.min(1,t)));for(const k in MK15_COL)C[k]=CM.lin(MK15_COL[k]);
+ const B=new V23B(),RS=lo?10:20,HS=lo?10:18,LS=lo?5:8,sit=pose==='sit';
+ const hsh=(x,y,z)=>{const v=Math.sin(x*91.7+y*47.3+z*73.1)*43758.5;return v-Math.floor(v);};
+ const fur=(c,x,y,z)=>c.clone().multiplyScalar(.87+.08*Math.sin(x*41+z*29+y*17)+.1*hsh(x,y,z));
+ const ring=(z,top,bot,w,n,colF,shag)=>{const cy=(top+bot)/2,ry=(top-bot)/2,r=[];for(let k=0;k<n;k++){const a=Math.PI/2+k/n*Math.PI*2,c=Math.cos(a),s=Math.sin(a);
+   let x=w*c,y=cy+ry*s;const j=lo?0:shag*(hsh(x*3.1,y*2.7,z*4.3)-.5);x+=c*j;y+=s*j;r.push([x,y,z,colF(x,y,z,s),0]);}return r;};
+ const smooth=a=>{const o=[];for(let i=0;i<a.length;i++){o.push(a[i]);if(i<a.length-1&&!lo)o.push(a[i].map((v,k)=>(v+a[i+1][k])/2));}return o;};
+ // 身體：背深、側灰褐、腹淺；屁股（尾巴下方）紅色裸皮
+ const bodyCol=(x,y,z,s)=>{if(z<-.24&&s<.15&&Math.abs(x)<.07)return C.butt.clone().multiplyScalar(.95+.1*hsh(x,y,z));let c=mix(C.belly,C.side,(s+.8)/.5);c=mix(c,C.back,(s-.1)/.6);return fur(c,x,y,z);};
+ const body=()=>{const bb=new CM.Buf();CM.loft(smooth(MK15_BODY).map(([z,t,b,w])=>ring(z,t,b,w,RS,bodyCol,.016)),true,[bb]);return bb.build();};
+ // 頭：頭頂毛深、臉頰毛淺（框住臉）、臉＝紅色裸皮（眼窩一圈較暗）
+ const H=MK15_HEAD,headCol=(x,y,z,s)=>{if(z>.305&&y<.5&&Math.hypot(x/.064,(y-.455)/.052)<1){const eyeR=Math.abs(Math.abs(x)-.021)<.014&&Math.abs(y-.479)<.011;return(eyeR?C.faceD:C.face).clone().multiplyScalar(.95+.08*hsh(x,y,z));}
+  if(z>.27&&s<.25)return fur(C.cheek,x,y,z);return fur(mix(C.side,C.crown,(s+.2)/.6),x,y,z);};
+ const head=()=>{const bb=new CM.Buf();CM.loft(smooth(H).map(([z,t,b,w])=>ring(z,t,b,w,HS,headCol,z<.3?.012:0)),true,[bb]);const g=bb.build();
+  const B2=new V23B();B2.add(g,null,0,[0,0,0,0,0]);
+  for(const s of[1,-1]){B2.add(CM.T(new THREE.SphereGeometry(1,lo?5:8,lo?4:6),s*.021,.479,.341,0,0,0,.0085,.0075,.007),MK15_COL.eye,0,[0,0,0,0,0]);   // 眼睛（眉骨下，略凹）
+   B2.add(CM.T(new THREE.SphereGeometry(1,lo?6:8,lo?4:6),s*.08,.485,.255,0,s*.5,0,.018,.021,.008),MK15_COL.ear,0,[0,0,0,0,0]);                  // 耳朵（小、肉色，一半藏在毛裡）
+   if(!lo)B2.add(CM.T(new THREE.SphereGeometry(1,5,4),s*.007,.452,.359,0,0,0,.0045,.003,.003),MK15_COL.nose,0,[0,0,0,0,0]);}                   // 鼻孔
+  return B2;};
+ // 管狀四肢：上段（kind 1，繞肩／髖擺）、下段（kind 2，先繞膝／肘彎、再跟上段一起擺）；aSlot＝腳的編號 1～4（後左、前左、後右、前右）
+ const limbCol=(hy)=>(x,y,z)=>fur(mix(C.hand,C.leg,(y-.02)/Math.max(.05,hy*.35)),x,y,z);
+ // 管子兩端加圓頭（不然從關節處看得進管子裡＝破洞）
+ const cap=(pts,rad)=>{const ext=(i,j)=>{const a=pts[i],b=pts[j],l=Math.hypot(a[0]-b[0],a[1]-b[1],a[2]-b[2])||1,r=rad[i][0],u=[(a[0]-b[0])/l,(a[1]-b[1])/l,(a[2]-b[2])/l];
+   return[[[a[0]+u[0]*r*.55,a[1]+u[1]*r*.55,a[2]+u[2]*r*.55],[rad[i][0]*.8,rad[i][1]*.8]],[[a[0]+u[0]*r*.95,a[1]+u[1]*r*.95,a[2]+u[2]*r*.95],[0,0]]];};
+  const h=ext(0,1),t=ext(pts.length-1,pts.length-2);return[[h[1][0],h[0][0]].concat(pts,[t[0][0],t[1][0]]),[h[1][1],h[0][1]].concat(rad,[t[0][1],t[1][1]])];};
+ const tube=(pts,rad,cf)=>{const[p,r]=cap(pts,rad);return v23Tube(p,r,LS,cf);};
+ const leg=(pts,rad,nUp,piv,knee,slot,hy)=>{const r=rad.map(v=>[v,v*1.05]),cf=limbCol(hy);
+  B.add(tube(pts.slice(0,nUp+1),r.slice(0,nUp+1),cf),null,slot,[1,piv[0],piv[1],0,0]);
+  B.add(tube(pts.slice(nUp),r.slice(nUp),cf),null,slot,[2,piv[0],piv[1],knee[0],knee[1]]);};
+ const pad=(x,y,z,sx,sy,sz,slot,piv,knee)=>B.add(CM.T(new THREE.SphereGeometry(1,LS,lo?4:6),x,y,z,0,0,0,sx,sy,sz),MK15_COL.hand,slot,[slot?2:0,piv?piv[0]:0,piv?piv[1]:0,knee?knee[0]:0,knee?knee[1]:0]);
+ if(!sit){
+  B.add(body(),null,0,[0,0,0,0,0]);
+  const hb=head();const g=hb.build();B.add(g,null,0,[3,.44,.15,0,0]);                   // 頭（kind 3：繞頸轉向）
+  for(const s of[1,-1]){const sl=s>0?0:2;
+   // 前腳：肩 → 肘（往後一點）→ 腕；手掌貼地
+   const fx=s*.074,fp=[[fx,.42,.115],[fx*1.15,.33,.098],[fx*1.17,.24,.082],[fx*1.1,.15,.098],[fx*1.03,.065,.124],[fx,.026,.138]];
+   leg(fp,[.056,.05,.038,.033,.027,.021],2,[.42,.115],[.24,.082],sl+2,.42);pad(fx,.014,.158,.027,.014,.044,sl+2,[.42,.115],[.24,.082]);
+   // 後腳：髖 → 膝（往前）→ 踝（往後，腳跟略抬）；腳掌貼地
+   const hx=s*.084,hp=[[hx,.41,-.19],[hx*1.14,.33,-.15],[hx*1.18,.25,-.105],[hx*1.12,.165,-.14],[hx*1.05,.08,-.185],[hx,.032,-.198]];
+   leg(hp,[.075,.07,.05,.038,.029,.022],2,[.41,-.19],[.25,-.105],sl+1,.41);pad(hx,.015,-.14,.028,.015,.068,sl+1,[.42,-.19],[.245,-.1]);}
+  // 短尾（約 9 cm，往後上翹再垂）
+  B.add(v23Tube([[0,.45,-.255],[0,.48,-.295],[0,.478,-.325],[0,.462,-.345]],[[.03,.03],[.025,.025],[.018,.018],[.006,.006]],LS,(x,y,z)=>fur(C.back,x,y,z)),null,0,[0,0,0,0,0]);
+ }else{
+  // 坐姿：身體立起來、駝背前傾（四腳姿勢的身體縮短、繞 x 軸轉 -72°），屁股坐在 y＝0；頭低、幾乎看不到脖子
+  const bg=body();bg.applyMatrix4(new THREE.Matrix4().makeScale(1,1,.8));bg.applyMatrix4(new THREE.Matrix4().makeRotationX(-1.26));bg.computeBoundingBox();const bb=bg.boundingBox;bg.translate(0,.02-bb.min.y,-.03-(bb.min.z+bb.max.z)/2);bg.computeBoundingBox();
+  const top=bg.boundingBox.max.y,fz=bg.boundingBox.max.z;B.add(bg,null,0,[0,0,0,0,0]);
+  const hb=head(),hg=hb.build();hg.translate(0,top-.445,fz-.25);B.add(hg,null,0,[3,top,fz-.08,0,0]);
+  for(const s of[1,-1]){
+   // 後腳：大腿往前上、膝蓋立在胸前兩側，小腿往下，腳掌平放
+   const hx=s*.078;B.add(tube([[hx,.075,-.04],[hx*1.2,.14,.04],[hx*1.32,.2,.11],[hx*1.25,.13,.135],[hx*1.12,.05,.13]],[[.068,.07],[.06,.063],[.044,.046],[.035,.036],[.026,.026]],limbCol(.2)),null,0,[0,0,0,0,0]);
+   pad(hx*1.1,.015,.17,.028,.015,.062,0);
+   // 前腳：從肩膀往前下，從兩膝中間垂到前面地上
+   const fx=s*.07;B.add(tube([[fx,top-.08,fz-.07],[fx*1.05,top-.17,fz-.02],[fx*.95,.2,fz+.02],[fx*.8,.1,fz+.06],[fx*.7,.035,fz+.09]],[[.048,.05],[.043,.045],[.034,.034],[.029,.029],[.021,.021]],limbCol(.25)),null,0,[0,0,0,0,0]);
+   pad(fx*.68,.012,fz+.115,.024,.012,.04,0);}
+  B.add(tube([[0,.07,-.12],[0,.04,-.16],[0,.02,-.19]],[[.03,.03],[.024,.024],[.016,.016]],(x,y,z)=>fur(C.back,x,y,z)),null,0,[0,0,0,0,0]);
+ }
+ const out=B.build();out.computeBoundingSphere();return out;},15050+pose.length*7+(lo?1:0));}
+// 材質：Lambert（兩種畫質共用）；腿依每隻的 iA 擺動：x＝步態相位、y＝走路幅度、z＝跳開（0～1）、w＝頭轉向（弧度）
+function mk15Mat(){if(MK15.mat)return MK15.mat;const m=new THREE.MeshLambertMaterial({vertexColors:true});
+ m.onBeforeCompile=sh=>{sh.vertexShader='attribute float aSlot,aKind;attribute vec4 aLimb;attribute vec4 iA;\nvec3 mk15Rx(vec3 p,vec2 c,float a){p.yz-=c;float cs=cos(a),sn=sin(a);p.yz=vec2(p.y*cs-p.z*sn,p.y*sn+p.z*cs);p.yz+=c;return p;}\n'+sh.vertexShader
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+	if(aKind>.5&&aKind<2.5){float lg=aSlot-1.,fr=mod(lg,2.),ph=iA.x+lg*1.5708;
+	 float sw=mix(iA.y*.5*sin(ph),fr>.5?.95:-.85,iA.z);
+	 float kn=mix(iA.y*.8*max(0.,cos(ph)),fr>.5?.2:-.3,iA.z)*(fr>.5?-1.:1.);
+	 if(aKind>1.5)transformed=mk15Rx(transformed,aLimb.zw,kn);
+	 transformed=mk15Rx(transformed,aLimb.xy,-sw);}
+	else if(aKind>2.5&&aKind<3.5){float cs=cos(iA.w),sn=sin(iA.w);vec2 p=vec2(transformed.x,transformed.z-aLimb.y);transformed.x=p.x*cs+p.y*sn;transformed.z=-p.x*sn+p.y*cs+aLimb.y;}
+	transformed.y+=abs(sin(iA.x))*.012*iA.y*(1.-iA.z);`);};
+ m.customProgramCacheKey=()=>'mk15';m.userData.shared=true;return MK15.mat=m;}
+// 一種畫質的三個 InstancedMesh（四腳、坐姿、地面圓影），建一次重複使用；常駐場景（只有有猴子的關卡掛上去）
+function mk15IMs(lo){const k=lo?'lo':'hi';if(MK15.im[k])return MK15.im[k];
+ const mk=(geo)=>{const g=new THREE.InstancedBufferGeometry();for(const a in geo.attributes)g.setAttribute(a,geo.attributes[a]);g.setAttribute('iA',new THREE.InstancedBufferAttribute(new Float32Array(MK15.N*4),4));
+  g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);g.userData.shared=true;const im=new THREE.InstancedMesh(g,mk15Mat(),MK15.N);im.count=0;im.frustumCulled=false;im.visible=false;im.userData.mk15=1;return im;};
+ const sh=new THREE.InstancedMesh(shadowGeo,shadowMat,MK15.N);sh.count=0;sh.frustumCulled=false;sh.visible=false;sh.renderOrder=1;sh.userData.mk15=1;
+ return MK15.im[k]={quad:mk(mk15Geo('quad',lo)),sit:mk(mk15Geo('sit',lo)),sh};}
+function mk15Attach(on){for(const lo of[false,true]){const I=on?mk15IMs(lo):MK15.im[lo?'lo':'hi'];if(!I)continue;for(const k of['quad','sit','sh']){const im=I[k];im.count=0;im.visible=false;if(on&&im.parent!==scene)scene.add(im);else if(!on&&im.parent)im.parent.remove(im);}}}
+function mk15Hide(){for(const k in MK15.im){const I=MK15.im[k];for(const n of['quad','sit','sh']){I[n].count=0;I[n].visible=false;}}MK15.drawn=0;}
+
+/* ---------- 號誌：右／左つづら折りあり（警戒 206）、動物が飛び出すおそれあり（214の2，猴子）；路邊告示「サルに餌を与えないで」 ---------- */
+function mk15Dia(g){const Y='#ffd100',K='#151515';g.save();g.translate(128,128);g.rotate(Math.PI/4);g.fillStyle=K;g.fillRect(-86,-86,172,172);g.fillStyle=Y;g.fillRect(-80,-80,160,160);g.fillStyle=K;g.fillRect(-73,-73,146,146);g.fillStyle=Y;g.fillRect(-69,-69,138,138);g.restore();}
+// 猴子側面剪影（四腳走、臉朝左）：圓頭（沒有長嘴、比背低）、屁股比肩高、長手臂肘往後彎、後腳膝蓋往前＋長腳掌平貼地、短尾——看得出是猴子（不是人、不是狗）
+function mk15MonkeySil(g,cx,cy,s,col){g.save();g.translate(cx,cy);g.scale(s,s);g.fillStyle=col;g.strokeStyle=col;g.lineCap='round';g.lineJoin='round';
+ g.beginPath();g.moveTo(-22,-20);g.bezierCurveTo(-10,-30,16,-34,30,-27);g.bezierCurveTo(38,-24,43,-16,41,-7);g.bezierCurveTo(39,2,32,6,25,6);
+ g.bezierCurveTo(10,10,-10,10,-22,6);g.bezierCurveTo(-28,5,-32,0,-31,-6);g.bezierCurveTo(-30,-14,-28,-19,-22,-20);g.closePath();g.fill();   // 身體（拱背、屁股高）
+ g.beginPath();g.arc(-40,-13,14,0,7);g.fill();g.beginPath();g.ellipse(-51,-6,6,5,.3,0,7);g.fill();                                           // 圓頭＋短口鼻
+ g.lineWidth=9;g.beginPath();g.moveTo(-24,0);g.lineTo(-19,19);g.lineTo(-29,37);g.stroke();g.beginPath();g.moveTo(-13,3);g.lineTo(-8,21);g.lineTo(-17,37);g.stroke();   // 前腳（肘往後）
+ g.lineWidth=5;g.beginPath();g.moveTo(-29,38);g.lineTo(-38,40);g.moveTo(-17,38);g.lineTo(-26,40);g.stroke();                                // 手掌（手指朝前）
+ g.lineWidth=10;g.beginPath();g.moveTo(31,-1);g.lineTo(16,18);g.lineTo(28,35);g.stroke();g.beginPath();g.moveTo(21,2);g.lineTo(7,20);g.lineTo(17,35);g.stroke();     // 後腳（膝往前）
+ g.lineWidth=6;g.beginPath();g.moveTo(30,39);g.lineTo(13,40);g.moveTo(19,39);g.lineTo(3,40);g.stroke();                                     // 長腳掌平貼地
+ g.lineWidth=6;g.beginPath();g.moveTo(39,-16);g.lineTo(49,-25);g.stroke();                                                                   // 短尾
+ g.restore();}
+// 206 つづら折り：黑色粗線從下往上連續三個急彎（右＝第一個彎往右），頂端箭頭
+function mk15Tsu(g,dir){g.save();g.translate(128,128);g.scale(dir,1);g.strokeStyle='#151515';g.fillStyle='#151515';g.lineWidth=13;g.lineCap='butt';g.lineJoin='round';
+ g.beginPath();g.moveTo(-6,66);g.lineTo(-6,46);g.bezierCurveTo(-6,30,30,34,30,18);g.bezierCurveTo(30,4,-30,8,-30,-8);g.bezierCurveTo(-30,-24,24,-18,24,-34);g.lineTo(20,-44);g.stroke();
+ g.beginPath();g.moveTo(10,-70);g.lineTo(38,-44);g.lineTo(4,-36);g.closePath();g.fill();g.restore();}
+{const _sc=gameSignCanvas;gameSignCanvas=function(sym,S){if(sym!=='j_tsuR'&&sym!=='j_tsuL'&&sym!=='j_monkey')return _sc(sym,S);S=S||256;const cv=document.createElement('canvas');cv.width=cv.height=S;const g=cv.getContext('2d',{willReadFrequently:true});g.scale(S/256,S/256);
+ mk15Dia(g);if(sym==='j_monkey')mk15MonkeySil(g,134,128,1.12,'#151515');else mk15Tsu(g,sym==='j_tsuR'?1:-1);return cv;};}
+// 3D 路標：這三個符號用圖鑑同一張圖；[1.2] g23 的「サル注意」（a23_monkey，原本畫得像人形）也換成同一張猴子圖
+{const _st=signTex;signTex=function(sym){const k=sym==='a23_monkey'?'j_monkey':sym;if(k!=='j_tsuR'&&k!=='j_tsuL'&&k!=='j_monkey')return _st(sym);return gameSignTex(k);};}
+// 號誌圖鑑：つづら折り放在「踏切あり」前面（警戒標識 206 在 207 之前），猴子放在「動物注意」後面；第 5 欄提到台灣才標「台灣」，否則標「重點」
+{const put=(row,after,before)=>{if(SIGNS.some(s=>s[0]===row[0]))return;let i=SIGNS.findIndex(s=>s[0]===(after||before));if(i<0)i=SIGNS.length-1;SIGNS.splice(after?i+1:i,0,row);};
+ put(['j_tsuR','右つづら折りあり','前方連續急彎（先往右）','前方有三個以上連續的急彎（髮夾彎），第一個往右；「左つづら折りあり」第一個往左。進彎前先減速，靠左走，不要切到對向車道。','台灣是三角形的「連續彎路」；日本是黃色菱形。'],null,'rail');
+ put(['j_monkey','動物が飛び出すおそれあり（サル）','注意猴子','猴子常坐在護欄上、走到路中間：慢慢停，等牠走開。不要開窗、不要餵（日光市有條例禁止餵猴）。','猴子不怕車，會靠近車子討食物；日光、箱根等山區常見。'],'animal');}
+let MK15_BTEX=null;
+// 告示牌（原創）：木框、米白底；上「サルに エサを 与えないで！」紅字，中間猴子＋食物的禁止圖，下面「餌付けは条例で禁止されています／車の窓を開けないで」，最下一行英文
+function mk15BoardTex(){if(MK15_BTEX)return MK15_BTEX;const JP='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP",sans-serif';
+ return MK15_BTEX=canvasTex(512,640,(g,w,h)=>{g.fillStyle='#5b3b22';g.fillRect(0,0,w,h);g.fillStyle='#f5f0e3';g.fillRect(20,20,w-40,h-40);
+  const fit=(t,y,sz,mw)=>{let f=sz;g.font='900 '+f+'px '+JP;while(g.measureText(t).width>mw&&f>20){f-=2;g.font='900 '+f+'px '+JP;}g.fillText(t,w/2,y);};
+  g.fillStyle='#b8231f';g.fillRect(20,20,w-40,150);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';fit('サルに',62,66,w-80);fit('エサを与えないで！',130,60,w-70);
+  // 禁止圖：紅圈斜線，裡面是坐著伸手的猴子（側面）和一根香蕉
+  const cx=w/2,cy=320,R=112;g.fillStyle='#fff';g.beginPath();g.arc(cx,cy,R,0,7);g.fill();
+  mk15MonkeySil(g,cx-6,cy+10,1.55,'#2a2420');
+  g.fillStyle='#e8b923';g.strokeStyle='#8a6a10';g.lineWidth=3;g.beginPath();g.moveTo(cx+30,cy-80);g.quadraticCurveTo(cx+88,cy-72,cx+82,cy-24);g.quadraticCurveTo(cx+70,cy-60,cx+30,cy-68);g.closePath();g.fill();g.stroke();
+  g.strokeStyle='#c8201e';g.lineWidth=20;g.beginPath();g.arc(cx,cy,R,0,7);g.stroke();g.beginPath();g.moveTo(cx-R*.7,cy-R*.7);g.lineTo(cx+R*.7,cy+R*.7);g.stroke();
+  g.fillStyle='#1a1a1a';g.font='800 38px '+JP;g.fillText('餌付けは条例で',w/2,476);g.fillText('禁止されています',w/2,520);
+  g.font='700 31px '+JP;g.fillStyle='#b8231f';g.fillText('車の窓を開けないで',w/2,566);
+  g.font='600 24px '+JP;g.fillStyle='#555';g.fillText('Do not feed the monkeys',w/2,602);});}
+const MK15_BGEO={};
+function mk15Board(){const grp=new THREE.Group();if(!MK15_BGEO.post){const b=new CM.Buf();for(const x of[-.44,.44])b.geo(CM.T(new THREE.BoxGeometry(.08,2.2,.08),x,1.1,-.05),CM.lin('#6a4a2e'));
+  b.geo(CM.T(new THREE.BoxGeometry(1.04,1.3,.04),0,1.55,-.03),CM.lin('#5b3b22'));MK15_BGEO.post=b.build();MK15_BGEO.post.userData.shared=true;
+  MK15_BGEO.face=new THREE.PlaneGeometry(1.0,1.25);MK15_BGEO.face.translate(0,1.55,-.005);MK15_BGEO.face.userData.shared=true;
+  MK15_BGEO.mp=new THREE.MeshLambertMaterial({vertexColors:true});MK15_BGEO.mf=new THREE.MeshLambertMaterial({map:mk15BoardTex()});MK15_BGEO.mp.userData.shared=MK15_BGEO.mf.userData.shared=true;}
+ grp.add(new THREE.Mesh(MK15_BGEO.post,MK15_BGEO.mp),new THREE.Mesh(MK15_BGEO.face,MK15_BGEO.mf));grp.userData.mk15board=1;return grp;}
+// 放一面告示牌到路邊：s（m）、d（左＋右－，預設 4.6＝左側路肩外）、face 1＝給往 +s 開的車看（預設）、-1＝給反方向的車看；回傳 Group（已加進 world）
+function mk15PutBoard(s,d,face){if(!world)return null;const p=posAt(clamp(s,0,totalLen-1),d==null?4.6:d),bd=mk15Board();bd.position.set(p.x,p.y+((L&&L.bankScale)??1)*.3,p.z);bd.rotation.y=p.h+(face===-1?0:Math.PI);world.add(bd);return bd;}
+
+/* ---------- 路線代理的接口 ---------- */
+const MK15_KIND={rail:1,cross:1,road:1,mix:1};
+// 一群猴子的設定（缺的補預設）。s＝這群的位置（m），side 1＝左側（d＞0）／-1＝右側，n＝2～5 隻，kind：
+//   'rail'＝全部坐在護欄／路邊；'cross'＝全部依序走過馬路；'road'＝1～2 隻坐在車道上、其餘坐路邊；'mix'（預設）＝約一半過馬路、其餘坐路邊
+//   rail:{d,y}＝坐的位置（|d|、離路面高度；預設路肩外 3.6 m、地上），trig＝多遠出現（m），sign＝自動在 150 m 前放「サル注意」，board＝自動在 100 m 前放禁止餵猴告示，p＝出現機率
+function mk15Norm(o){if(!o||o._n)return o;const r=o.rail||{};Object.assign(o,{_n:1,s:+o.s||0,side:o.side<0?-1:1,n:Math.max(2,Math.min(5,Math.round(o.n||3))),kind:MK15_KIND[o.kind]?o.kind:'mix',p:o.p==null?1:+o.p,
+  railD:Math.abs(r.d!=null?+r.d:MK15.cfg.railD),railY:r.y!=null?+r.y:MK15.cfg.railY,trig:+o.trig||MK15.cfg.trig,sign:o.sign!==false,board:!!o.board});return o;}
+function mk15Spawn(lv,o){if(!lv)return null;const e=mk15Norm(Object.assign({},o||{}));(lv.mk15||(lv.mk15=[])).push(e);lv.mk15.sort((a,b)=>a.s-b.s);return e;}
+function mk15Defs(lv){return lv&&!lv.quiz&&!lv.pad&&Array.isArray(lv.mk15)&&lv.mk15.length?lv.mk15:null;}
+// 路標資料（放進 lv.signs）：kind 'monkey'｜'tsuR'｜'tsuL'
+const MK15_SAY={
+ sign:'路標「サル注意」：這一帶有猴子，放慢、注意路邊和護欄上',
+ tsuR:'路標「右つづら折りあり」：前方連續急彎，第一個往右，先減速',
+ tsuL:'路標「左つづら折りあり」：前方連續急彎，第一個往左，先減速',
+ rail:'路邊有猴子：放慢到時速 15 以下慢慢經過；不開窗、不餵',
+ road:'前方路上有猴子：慢慢停，等牠走開',
+ near:'不要開窗、不要餵：日光禁止餵猴。待在車裡，等牠們自己走開',
+ fast:'太快了，猴子被嚇得跳開：經過猴子要放慢到時速 15 以下',
+ fail:'撞到猴子了',endless:'撞到猴子',rep:'猴子出現',
+ lines:['撞到猴子了：路上有猴子要慢慢停，等牠走開。','經過猴子旁邊時速 15 以下；不開窗、不餵（日光市禁止餵猴）。'],
+ good:'遇到猴子：有放慢經過（最高時速 {0}），很好。',wait:'遇到猴子：有停下來等牠們走開，很好。',
+ bad:'經過猴子時時速 {0}：有猴子要慢慢停、等牠走開，經過時 15 以下。',capA:'經過猴子時超過時速 15，不給 A。',
+ cStop:'猴子：慢慢停，等牠走開',cSlow:'有猴子：放慢到 15 以下經過'};
+function mk15Sign(s,kind){kind=kind||'monkey';return kind==='monkey'?{s,sym:'j_monkey',plate:'サル注意',say:MK15_SAY.sign}:{s,sym:kind==='tsuL'?'j_tsuL':'j_tsuR',plate:'つづら折り',say:MK15_SAY[kind==='tsuL'?'tsuL':'tsuR']};}
+// 結果：這一趟遇到猴子的情形 {seen, pass（有開過猴子旁邊）, maxKmh, hit, ok（可以拿 A）}
+function mk15Grade(st){st=st||(L&&L._st);const M=st&&st.mk15,o={seen:false,pass:false,maxKmh:0,hit:false,ok:true};if(!M)return o;
+ for(const g of M.G){if(!g)continue;if(g.seen)o.seen=true;if(g.pass){o.pass=true;o.maxKmh=Math.max(o.maxKmh,g.maxV);}if(g.hit)o.hit=true;}
+ o.maxKmh=Math.round(o.maxKmh);o.ok=!o.hit&&o.maxKmh<=MK15.cfg.aKmh;return o;}
+
+/* ---------- 建世界：有猴子的關卡掛上模型、放路標與告示牌 ---------- */
+{const _bw=buildWorld;buildWorld=function(lv){let D=null;try{mk15Hide();D=mk15Defs(lv);if(D)for(const e of D)mk15Norm(e);
+  if(D&&!lv._mk15sg){lv._mk15sg=1;const add=[];for(const e of D)if(e.sign&&!(lv.signs||[]).concat(add).some(q=>(q.sym==='j_monkey'||q.sym==='a23_monkey')&&q.s<e.s&&q.s>e.s-400))add.push(mk15Sign(Math.max(5,e.s-150)));
+   if(add.length)lv.signs=(lv.signs||[]).concat(add).sort((p,q)=>p.s-q.s);}}catch(e){mk15Log(e,'signs');}
+ const r=_bw.apply(this,arguments);
+ try{MK15.lvOn=D?lv:null;fxNR(15052,()=>mk15Attach(!!D));if(D&&world)for(const e of D)if(e.board)mk15PutBoard(e.s-100,4.6,1);}catch(e){mk15Log(e,'attach');}
+ return r;};}
+// 預熱：材質與地面圓影（instancing 版）在簡報頁一起編譯
+try{WARM_LIST.push({k:'mk15',need:()=>!!MK15.lvOn,mk:()=>warmIM(warmGeo(),mk15Mat())},{k:'mk15sh',need:()=>!!MK15.lvOn,mk:()=>warmIM(warmGeo(),shadowMat)});}catch(e){mk15Log(e,'warm');}
+
+/* ---------- 執行：狀態（只存數字）→ 動作 → 畫 → 碰撞 ---------- */
+// 猴子 m：r 角色（0 坐路邊／護欄、1 過馬路、2 坐在車道上），st 狀態（0 坐、1 走、2 跳、3 走掉了、4 被撞、5 坐著等過馬路），
+//   s／d／y 位置，a 面向（相對路的方向，弧度；+π/2＝面向 +d），v 速度，dir 走的方向（±1＝往 ±d），sc 大小，ph 步態相位，lk 頭轉向，dl 出發延遲，t 計時
+function mk15Group(e,gi){const R=MK15.R,F=MK15.force||{},n=F.n||e.n,side=e.side,kind=F.kind||e.kind,g={gi,s:e.s,side,kind,on:0,done:0,seen:0,said:{},maxV:0,pass:0,hit:0,stopT:0,leapFast:0,m:[]};
+ const roles=[];for(let i=0;i<n;i++)roles.push(kind==='rail'?0:kind==='cross'?1:kind==='road'?(i<(n>=4?2:1)?2:0):(i<Math.max(1,Math.floor(n/2))?1:0));
+ let sp=-(n-1)*.9;for(let i=0;i<n;i++){const r=roles[i],sc=i===n-1&&n>=3?.66+R()*.08:.86+R()*.18,m={r,st:r===1?5:0,s:e.s+sp+(R()-.5)*.6,d:0,y:0,a:0,v:0,dir:0,sc,ph:R()*6,lk:0,lp:0,dl:0,t:0,ix:-1,pz:0};sp+=1.4+R()*.9;
+  if(r===0){m.d=side*(e.railD+(R()-.5)*.2);m.y=e.railY;m.a=side>0?-Math.PI/2:Math.PI/2;m.a+=(R()-.5)*1.1;}
+  else if(r===1){m.d=side*(EDGE+1.1+R()*.9);m.a=side>0?-Math.PI/2:Math.PI/2;m.dir=-side;m.v=MK15.cfg.walkV*(.85+R()*.35);m.dl=0;}
+  else{m.d=(i===0?LANE:.3)+(R()-.5)*.6;m.a=(R()-.5)*2.4;m.dir=m.d>0?1:-1;m.v=1.0+R()*.3;}
+  g.m.push(m);}
+ // 過馬路：依序出發（最近的先走），一隻小的走到一半會坐下來停一下
+ const cr=g.m.filter(m=>m.r===1).sort((p,q)=>p.s-q.s);cr.forEach((m,i)=>{m.dl=i*1.5+R()*.7;if(i===1&&cr.length>=3)m.pz=1;});
+ for(const m of g.m)if(m.r===1)m.pz=m.pz||0;return g;}
+function mk15Init(lv,st){const D=mk15Defs(lv),F=MK15.force;st.mk15={key:lv.key||'',G:[]};if(!D)return;
+ D.forEach((e,gi)=>{mk15Norm(e);const go=F&&F.on!=null?!!F.on:MK15.R()<e.p;st.mk15.G.push(go?mk15Group(e,gi):null);});}
+function mk15Call(){try{if(guide.quiet)return;const bus=n5Bus();if(!bus)return;const A=audio.ctx,t=A.currentTime+.01,o=A.createOscillator(),f=A.createBiquadFilter(),g=A.createGain();
+ // 「キャッ、キャッ」：猴子受驚的短促尖叫（兩聲往上滑的高音）
+ o.type='sawtooth';f.type='bandpass';f.frequency.value=1900;f.Q.value=3;g.gain.value=.0001;
+ for(let k=0;k<2;k++){const t0=t+k*.17;o.frequency.setValueAtTime(950,t0);o.frequency.exponentialRampToValueAtTime(2300,t0+.05);o.frequency.exponentialRampToValueAtTime(1400,t0+.12);
+  g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.22,t0+.015);g.gain.exponentialRampToValueAtTime(.0001,t0+.13);}
+ o.connect(f);f.connect(g);g.connect(bus);o.start(t);o.stop(t+.42);MK15.stat.call++;}catch(e){}}
+function mk15AiNear(m,r){try{if(!TR.on)return null;for(const t of TR.cars){if(!t.active)continue;const ds=(m.s-t.s)*(t.dir>0?1:-1);if(ds<-(t.half||2.2)||ds>r+(t.half||2.2)||Math.abs(t.d-m.d)>1.8)continue;if(t.v<.5&&ds>(t.half||2.2)+1.2)continue;return t;}}catch(e){}return null;}
+// 跳開：從現在的位置跳到 d1（路外），0.5 秒，拋物線；落地後走進路邊林子
+function mk15Leap(m,d1,y1,why){m.st=2;m.t=0;m.L=[m.s,m.d,m.y,m.s+.3+MK15.R()*.6,d1,y1||0,.5];m.dir=d1>m.d?1:-1;MK15.stat.leap++;if(why)mk15Call();}
+function mk15Tick(lv,st,c,dt){if(guide.quiet||!st)return;if(!st.mk15||st.mk15.key!==(lv.key||''))mk15Init(lv,st);const M=st.mk15;if(!M.G.length)return;
+ const kmh=Math.max(0,c.speed)*KMH,A=MK15.cfg;
+ for(const g of M.G){if(!g||g.done)continue;
+  if(!g.on){if(c.s>g.s-(mk15Defs(lv)[g.gi].trig||A.trig)&&c.s<g.s+30){g.on=1;g.seen=1;MK15.stat.spawn++;
+    if(!guide.quiet&&!guide.demo){const road=g.m.some(m=>m.r!==0);coach(road?MK15_SAY.road:MK15_SAY.rail,road?'danger':'warn',3,5);}try{if(typeof gameRecEv==='function')gameRecEv('trig',MK15_SAY.rep);}catch(e){}}
+   else continue;}
+  let lo=1e9,hi=-1e9,alive=0;
+  for(const m of g.m){if(m.st===3)continue;m.t+=dt;const ds=m.s-c.s,near=Math.abs(m.d-c.d)<2.6&&ds>-1.5&&ds<A.leapDs,onRoad=Math.abs(m.d)<EDGE+.4;
+   if(m.st===4){m.L[6]+=dt;m.s+=m.L[0]*dt;m.d+=m.L[1]*dt;m.L[2]-=9.8*dt;m.y=Math.max(0,m.y+m.L[2]*dt);m.L[3]+=m.L[4]*dt;if(m.y<=0){m.L[0]*=.9;m.L[1]*=.9;}if(m.L[6]>1.4)m.st=3;continue;}
+   alive++;if(Math.abs(m.d)<7){lo=Math.min(lo,m.s);hi=Math.max(hi,m.s);}
+   if(m.st===2){const P=m.L,k=Math.min(1,m.t/P[6]);m.s=P[0]+(P[3]-P[0])*k;m.d=P[1]+(P[4]-P[1])*k;m.y=P[2]+(P[5]-P[2])*k+Math.sin(Math.PI*k)*.45;m.lp=Math.min(1,m.lp+dt*8);m.a=m.dir>0?Math.PI/2:-Math.PI/2;
+    if(k>=1){m.st=1;m.t=0;m.v=1.7;m.y=P[5];m.r=9;m.lp=0;}continue;}
+   m.lp=Math.max(0,m.lp-dt*6);
+   // 在車道上、車子開近而且快：跳開（反應 0.25 秒）；開太快的話教練提醒
+   if(onRoad&&m.y<.4&&(m.st===0||m.st===1||m.st===5)&&near&&c.speed>1.2){m.rt=(m.rt||0)+dt;if(m.rt>.25){const sg=Math.sign(m.d-c.d)||m.dir||g.side;mk15Leap(m,m.d+sg*(2.4+MK15.R()*.5),0,1);
+     if(kmh>A.aKmh&&!g.said.fast){g.said.fast=1;g.leapFast=1;if(!guide.demo)coach(MK15_SAY.fast,'danger',2.6,5);}continue;}}
+   // 坐在路邊（地上）、車子很近又快：往路外跳開
+   if(m.st===0&&m.r!==2&&Math.abs(m.d-c.d)<2.4&&ds>-1&&ds<5&&kmh>25){mk15Leap(m,Math.sign(m.d)*(Math.abs(m.d)+2.6),0,1);continue;}
+   // 路上的車（車流）開近：在車道上的猴子也會跳開；路邊等過馬路的，有車開近就先不走
+   const ai=mk15AiNear(m,onRoad?7:16);if(ai&&onRoad&&m.y<.4&&m.st!==2){mk15Leap(m,m.d+(Math.sign(m.d-ai.d)||g.side)*(2.4+MK15.R()*.5),0,0);continue;}
+   if(ai&&m.st===1&&m.r===1&&Math.abs(m.d)>EDGE+.2&&Math.abs(m.d)<EDGE+1.2&&Math.sign(m.d)===-m.dir){m.st=5;m.dl=1+MK15.R();}
+   if(m.st===5){if(c.s>g.s-A.cross&&!ai){m.dl-=dt;if(m.dl<=0){m.st=1;m.t=0;}}}
+   else if(m.st===0&&m.r===2){   // 坐在車道上：車子停下來等一下（或很慢地靠近）就自己走開
+    if((c.speed<.6&&ds<40&&g.stopT>2.2)||(ds<10&&kmh<=A.aKmh)){m.st=1;m.t=0;m.dir=Math.sign(m.d)||g.side;m.r=9;m.a=m.dir>0?Math.PI/2:-Math.PI/2;}}
+   if(m.st===1){
+    if(m.r===1&&m.pz===1&&Math.abs(m.d)<.9){m.pz=2;m.st=0;m.t=0;m.wt=1.8+MK15.R()*1.2;m.r=8;}   // 走到路中間坐下來看車
+    else{m.d+=m.dir*m.v*dt;m.a=m.dir>0?Math.PI/2:-Math.PI/2;m.ph+=dt*m.v/.42*Math.PI;if(Math.abs(m.d)>8.5){m.st=3;continue;}}}
+   if(m.st===0&&m.r===8&&m.t>m.wt){m.st=1;m.t=0;m.r=1;}
+   // 頭轉向車子（只在看得到車的時候）
+   let want=0;if(car&&m.st===0){const p=posAt(clamp(m.s,0,totalLen-1),m.d),h=p.h+m.a,dx=car.position.x-p.x,dz=car.position.z-p.z;if(dx*dx+dz*dz<1600){let a=Math.atan2(dx,dz)-h;while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;want=Math.max(-1.1,Math.min(1.1,a));}}
+   m.lk+=(want-m.lk)*Math.min(1,dt*3);}
+  if(c.speed<.6&&lo-c.s<40&&lo-c.s>-2)g.stopT+=dt;else g.stopT=0;
+  // 「經過猴子」：有猴子在前方 12 m 內到旁邊（左右 7 m 內）→ 記最高時速
+  if(hi>-1e9&&c.s>lo-12&&c.s<hi+4){g.pass=1;g.maxV=Math.max(g.maxV,kmh);}
+  if(!g.said.near&&g.stopT>.8&&!guide.demo){g.said.near=1;coach(MK15_SAY.near,'warn',3.6,5);}
+  if(!alive||c.s>g.s+70)g.done=1;}}
+const _mk15M=new THREE.Matrix4(),_mk15Q=new THREE.Quaternion(),_mk15E=new THREE.Euler(0,0,0,'YXZ'),_mk15P=new THREE.Vector3(),_mk15S=new THREE.Vector3();
+// 照狀態畫：每隻分到一個 instance（四腳或坐姿），記下 ix（-1＝沒畫）；碰撞只看有畫的
+function mk15Draw(st){const M=st&&st.mk15,I=MK15.lvOn&&MK15.im[n4HQ()?'hi':'lo'];if(!I||!M){mk15Hide();return;}
+ for(const k in MK15.im)if(MK15.im[k]!==I){const J=MK15.im[k];for(const n of['quad','sit','sh']){J[n].count=0;J[n].visible=false;}}
+ let nq=0,ns=0,nh=0;const Q=I.quad,S=I.sit,H=I.sh,qa=Q.geometry.attributes.iA,sa=S.geometry.attributes.iA;
+ for(const g of M.G){if(!g)continue;for(const m of g.m){m.ix=-1;if(!g.on||g.done||m.st===3)continue;const sit=m.st===0||m.st===5;const im=sit?S:Q;const n=sit?ns:nq;if(n>=MK15.N)continue;
+   const p=posAt(clamp(m.s,0,totalLen-1),m.d),h=p.h+m.a;let pitch=0,roll=0;
+   if(m.st===2){const k=Math.min(1,m.t/m.L[6]);pitch=-.45*Math.cos(Math.PI*k);}else if(m.st===4){pitch=m.L[5];roll=m.L[3];}
+   _mk15E.set(pitch,h,roll,'YXZ');_mk15Q.setFromEuler(_mk15E);_mk15P.set(p.x,p.y+m.y,p.z);_mk15S.set(m.sc,m.sc,m.sc);_mk15M.compose(_mk15P,_mk15Q,_mk15S);im.setMatrixAt(n,_mk15M);
+   const a=sit?sa:qa;a.setXYZW(n,m.ph,m.st===1?.55:m.st===4?0:.0,m.st===2?m.lp:0,m.lk);m.ix=n;m.pz2=sit?2:1;if(sit)ns++;else nq++;
+   if(m.y<.6&&nh<MK15.N){_mk15P.set(p.x,p.y+.04,p.z);_mk15E.set(0,h,0,'YXZ');_mk15Q.setFromEuler(_mk15E);const k=m.sc*(1-Math.min(.6,m.y));_mk15S.set(k*(sit?.1:.085),1,k*(sit?.06:.1));_mk15M.compose(_mk15P,_mk15Q,_mk15S);H.setMatrixAt(nh++,_mk15M);}}}
+ for(const[im,n,a]of[[Q,nq,qa],[S,ns,sa],[H,nh,null]]){im.count=n;im.visible=n>0&&im.parent===scene;if(n){im.instanceMatrix.needsUpdate=true;if(a)a.needsUpdate=true;}}
+ MK15.drawn=nq+ns;}
+// 碰撞框（跟畫的位置一樣）：四腳 0.55×0.26 m、坐姿 0.3×0.3 m，乘上大小
+function mk15OBB(m){const p=posAt(clamp(m.s,0,totalLen-1),m.d),h=p.h+m.a,sit=m.pz2===2;return mkOBB(p.x,p.z,h,(sit?.15:.28)*m.sc,(sit?.15:.13)*m.sc);}
+function mk15Drawn(m){const I=MK15.im[n4HQ()?'hi':'lo'];if(!I||m.ix<0)return false;const im=m.pz2===2?I.sit:I.quad;return im.visible&&im.parent===scene&&m.ix<im.count;}
+function mk15Hit(lv,g,m){const[vx,vz]=playerVW(),sp=Math.hypot(vx,vz),p=posAt(clamp(m.s,0,totalLen-1),m.d),h=sampleAt(clamp(sim.s,0,totalLen-1)).h,ang=Math.atan2(vx,vz)-h;
+ m.st=4;m.t=0;g.hit=1;MK15.stat.hit++;m.L=[Math.cos(ang)*sp*.55,Math.sin(ang)*sp*.35,1.2+sp*.12,0,(MK15.R()-.5)*8,(MK15.R()<.5?1:-1)*1.3,0];
+ const k=1-(1.15*11)/(VEH.m+11);setPlayerVW(vx*k,vz*k);sim.hitVn=Math.max(sim.hitVn,sp*.3);sim.hitKind='deer';sim.hitX=p.x;sim.hitZ=p.z;sim.hitY=sim.y+.6;
+ if(lv.endless)endlessAccident(MK15_SAY.endless);else pendFail(MK15_SAY.fail,MK15_SAY.lines.slice());}
+function mk15Collide(lv,st){const M=st&&st.mk15;if(!M)return;let P=null;for(const g of M.G){if(!g||!g.on||g.done)continue;for(const m of g.m){if(m.st===3||m.st===4||m.y>1.3)continue;
+  if(Math.abs(m.s-sim.s)>6||!mk15Drawn(m))continue;if(!P)P=playerOBB();if(obbHit(P,mk15OBB(m))){mk15Hit(lv,g,m);return;}}}}
+{const _rt=runTick;runTick=function(dt){const r=_rt.apply(this,arguments);try{const lv=LEVELS[levelIdx];if(MK15.lvOn&&state==='run'&&lv&&lv._st&&!tut&&!lv.pad){const st=lv._st;
+  if(!st.pend&&!(lv.endless&&st.wreck>0)){mk15Tick(lv,st,sim,dt);mk15Draw(st);mk15Collide(lv,st);}
+  else if(st.mk15){for(const g of st.mk15.G)if(g)for(const m of g.m)if(m.st===4){m.L[6]+=dt;m.s+=m.L[0]*dt;m.d+=m.L[1]*dt;m.L[2]-=9.8*dt;m.y=Math.max(0,m.y+m.L[2]*dt);m.L[3]+=m.L[4]*dt*(m.y>0?1:0);}mk15Draw(st);}}}catch(e){mk15Log(e,'tick');}return r;};}
+{const _om=openMenu;openMenu=function(){mk15Hide();return _om.apply(this,arguments);};}
+{const _ob=openBrief;openBrief=function(){mk15Hide();return _ob.apply(this,arguments);};}
+{const _r=resetSim;resetSim=function(){try{mk15Hide();}catch(e){}return _r.apply(this,arguments);};}
+// 還原快照之後：照狀態重畫（撞到之後的快照：被撞的那隻已經是「走掉了」就不畫）
+{const _rs=restoreSnap;restoreSnap=function(){const r=_rs.apply(this,arguments);try{if(MK15.lvOn&&L&&L._st)mk15Draw(L._st);}catch(e){mk15Log(e,'restore');}return r;};}
+// 教練示範／教練跟車：猴子在車道上（或正在過馬路）→ 在牠前面約 10 m 停住等；其他猴子在附近 → 時速 12 經過
+{const _fc=gameFollowCoach;gameFollowCoach=function(f){_fc(f);try{const c=sim,M=L&&L._st&&L._st.mk15;if(!M||!MK15.lvOn)return;let v=1e9,why='';
+ for(const g of M.G){if(!g||!g.on||g.done)continue;for(const m of g.m){if(m.st===3||m.st===4)continue;const ds=m.s-c.s;if(ds<-4||ds>100)continue;
+   const road=Math.abs(m.d)<EDGE+.4&&m.y<.4&&(Math.abs(m.d-c.d)<2.8||m.st===1||m.st===2),cross=m.st===5&&ds<70;
+   if((road||cross)&&ds>0){const vv=Math.max(0,(ds-10)/2.5);if(vv<v){v=vv;why=MK15_SAY.cStop;}}
+   else{const vv=ds<30?3.3:3.3+(ds-30)/3;if(vv<v){v=vv;why=MK15_SAY.cSlow;}}}}
+ if(v>=1e9)return;if(c.speed>v+.3){f.thr=0;f.brk=Math.max(f.brk,clamp((c.speed-v)*.3+.08,.08,.8));guide.say=why;}
+ else if(v<.4){f.thr=0;f.brk=Math.max(f.brk,.35);guide.say=why;}   // 停住等：踩住煞車（上坡不會往後溜）
+ else if(c.speed>v-.5)f.thr=Math.min(f.thr,.04);}catch(e){}};}
+// 路上的車流也停下來等猴子（[1.4-BEAR] 的動物清單加上路面上的猴子）
+{const _ra=b14RoadAni;b14RoadAni=function(){const n=_ra.apply(this,arguments);try{const M=MK15.lvOn&&L&&L._st&&L._st.mk15;if(!M)return n;
+ for(const g of M.G){if(!g||!g.on||g.done)continue;for(const m of g.m)if(m.st!==3&&m.st!==4&&m.y<.4&&Math.abs(m.d)<4.2)b14AniPut(m.s,.4);}}catch(e){}return B14.aniN;};}
+// 結果頁：遇到猴子的評語；經過時超過時速 15 → 不給 A（路線代理可設 lv.mk15A=false 關掉）
+{const _fi=finish;finish=function(res){try{const lv=L,o=mk15Grade();if(MK15.lvOn&&res&&res.grade!=='X'&&o.seen&&!o.hit&&Array.isArray(res.lines)){
+  res.lines.unshift(!o.pass?MK15_SAY.wait:o.ok?MK15_SAY.good.replace('{0}',o.maxKmh):MK15_SAY.bad.replace('{0}',o.maxKmh));
+  if(!o.ok&&res.grade==='A'&&!(lv&&lv.mk15A===false)){res.grade='B';res.lines.push(MK15_SAY.capA);}}}catch(e){mk15Log(e,'finish');}return _fi.apply(this,arguments);};}
+Object.assign(I18N_EN,{
+ '路標「サル注意」：這一帶有猴子，放慢、注意路邊和護欄上':'Sign: サル注意 (Monkeys). Monkeys live around here. Slow down and watch the roadside and guardrails',
+ '路標「右つづら折りあり」：前方連續急彎，第一個往右，先減速':'Sign: 右つづら折りあり (Winding road). A series of sharp bends ahead, the first to the right. Slow down first',
+ '路標「左つづら折りあり」：前方連續急彎，第一個往左，先減速':'Sign: 左つづら折りあり (Winding road). A series of sharp bends ahead, the first to the left. Slow down first',
+ '路邊有猴子：放慢到時速 15 以下慢慢經過；不開窗、不餵':'Monkeys by the road: slow to 15 km/h or less as you pass. Keep the windows shut and don\'t feed them',
+ '前方路上有猴子：慢慢停，等牠走開':'Monkeys on the road ahead: stop gently and wait for them to move off',
+ '不要開窗、不要餵：日光禁止餵猴。待在車裡，等牠們自己走開':'Keep the windows shut and don\'t feed them: feeding monkeys is banned in Nikko. Stay in the car and wait for them to leave',
+ '太快了，猴子被嚇得跳開：經過猴子要放慢到時速 15 以下':'Too fast: you startled the monkey into leaping away. Pass monkeys at 15 km/h or less',
+ '撞到猴子了':'Hit a monkey','撞到猴子':'Hit a monkey','猴子出現':'Monkeys appear',
+ '撞到猴子了：路上有猴子要慢慢停，等牠走開。':'You hit a monkey. When monkeys are on the road, stop gently and wait for them to move off.',
+ '經過猴子旁邊時速 15 以下；不開窗、不餵（日光市禁止餵猴）。':'Pass monkeys at 15 km/h or less. Keep the windows shut and don\'t feed them (feeding is banned in Nikko).',
+ '遇到猴子：有放慢經過（最高時速 {0}），很好。':'Monkeys: you slowed down to pass them (top speed {0} km/h). Well done.',
+ '遇到猴子：有停下來等牠們走開，很好。':'Monkeys: you stopped and waited for them to leave. Well done.',
+ '經過猴子時時速 {0}：有猴子要慢慢停、等牠走開，經過時 15 以下。':'You passed the monkeys at {0} km/h. When there are monkeys, stop gently, wait for them to leave, and pass at 15 km/h or less.',
+ '經過猴子時超過時速 15，不給 A。':'Passing the monkeys above 15 km/h means no A.',
+ '猴子：慢慢停，等牠走開':'Monkeys: stop gently and wait for them to move off','有猴子：放慢到 15 以下經過':'Monkeys: pass at 15 km/h or less',
+ '前方連續急彎（先往右）':'Winding road ahead (first bend to the right)',
+ '前方有三個以上連續的急彎（髮夾彎），第一個往右；「左つづら折りあり」第一個往左。進彎前先減速，靠左走，不要切到對向車道。':'Three or more sharp bends (hairpins) in a row ahead, the first to the right; on 左つづら折りあり the first goes left. Slow down before the bends, keep left, and don\'t cut into the oncoming lane.',
+ '台灣是三角形的「連續彎路」；日本是黃色菱形。':'Taiwan\'s "winding road" sign is a triangle; Japan\'s is a yellow diamond.',
+ '注意猴子':'Watch for monkeys','つづら折り':'つづら折り (Winding road)',
+ '猴子常坐在護欄上、走到路中間：慢慢停，等牠走開。不要開窗、不要餵（日光市有條例禁止餵猴）。':'Monkeys often sit on guardrails and wander into the road: stop gently and wait for them to move off. Keep the windows shut and don\'t feed them (Nikko has a bylaw banning it).',
+ '猴子不怕車，會靠近車子討食物；日光、箱根等山區常見。':'Monkeys aren\'t afraid of cars and come up to beg for food; common in mountain areas such as Nikko and Hakone.'});
+if(window.__dojo)window.__dojo.mk15={MK15,MK15_SAY,mk15Spawn,mk15Sign,mk15Board,mk15BoardTex,mk15PutBoard,mk15Grade,mk15Geo,mk15IMs,mk15Mat,mk15Hide,mk15OBB,mk15Drawn,
+ force:o=>{MK15.force=o||null;},st:()=>L&&L._st&&L._st.mk15};
+/* ===== [1.5-MONKEY] end ===== */
 /* ===== [1.5-NIKKO] 新路線「日光いろは坂」兩關：上山（第二いろは坂）＋下山（第一いろは坂）（秋天；熱門路線 group:'trip'，完整版才能玩） =====
    使用者核准方案 B（設計預覽 /home/claude/out15/nikko/）：兩關、48 彎全做（彎與彎之間縮短）、完整版、原創いろは牌、速限 40、第 2 關同一天傍晚。
    照 [1.3-FUJI]／[1.4-KYOTO] 的作法（v19Lv＝ROUTE_COMMON＋visLv:'trip'），key 'nikko'、'nikko2' 不在 IAP_FREE＝完整版。
