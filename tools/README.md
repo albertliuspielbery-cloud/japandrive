@@ -321,5 +321,13 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 程式在 index.html 檔尾 [1.4.1-FIX]，參數 `FX`（`window.__dojo.fx`）：夜雨煞車倒影（HQN 地面光層尾燈項改成每盞燈一條窄倒影、亮度上限）＋尾燈光暈 ×0.6；隧道牆外地形壓平；標準畫質也建 [1.3-TURN] 的路口街廓（沖繩）；樹的霧距離 ×0.6；標準畫質雨雪夜不顯示星星；分隔道路的對向車道／標線／右側地形三角形順序反過來（原本朝下被剔除）；簡報頁預熱 NPC 車材質（carwheelHQspin）；自由練習／無限雪路（冬）路口號誌開近變綠；追越し禁止圓牌裡的車和箭頭改藍色。
 - `shots.js <off|on|ultra> <場景,…>`（`SCFILE=tools/fix141/scenes.js`，`TAG=before|after`，改前 `APP_HTML` 指改前的打包）→ `work/fix141/<TAG>/`；`signshot.js`（追越し禁止圖）；`compose.py` → `/home/claude/out141/fix/`。
 - `compprobe.js`：簡報頁預熱後沿路放車跑幾幀，列出開車中新編譯的程式與用到它的物件（`HQS`、`LV`、`STEP`、`FR`、`TOD`；[1.4.1-WARM] 起每個 HQ×關卡各開新頁＝每關都是開 App 後第一關，`SAME=1` 改回同一頁依序開）。
-- [1.4.1-WARM]：`warmdiag.js`（開車中新編譯的程式跟預熱過的哪個最像、差在哪些參數、用到它的物件）、`sigprobe.js`（自由練習／無限雪路號誌變綠、燈對到的路口）、`tunrows.js`（隧道洞口外那一列地形高度）、`townscenes.js`＋`town_compose.py`（市區／交通規則標準畫質街廓改前／改後 → /home/claude/out141/town/；`APP_HTML` 指改前打包、`TAG=townB`／`townA`、`SCFILE`）。
+- [1.4.1-WARM]：`warmdiag.js`（開車中新編譯的程式跟預熱過的哪個最像、差在哪些參數、用到它的物件）、`sigprobe.js`（自由練習／無限雪路號誌變綠、燈對到的路口）、`tunrows.js`（隧道洞口外那一列地形高度）、`tnroad.js`（路口街廓有沒有蓋到路：街廓平面／房子跟路面畫到 0.5 m 格子數重疊，`LV`、`HQS`、`ALL=1` 列出位置）、`tndrive.js`（教練照路線開過每個街廓路口，不能撞到東西）、`townscenes.js`＋`town_compose.py`（市區／交通規則標準畫質街廓改前／改後 → /home/claude/out141/town/；`APP_HTML` 指改前打包、`TAG=townB`／`townA`、`SCFILE`）。
 - `batch.sh tghost hcrash htun tfuji ts19 t33 tshadow13 tstreet tturn13 tview t2 t21 comp selftest`（依序、各自拿鎖，輸出 `work/fix141/t/`）。
+
+## 1.4.1 路右側的地形（`[1.4.1-RSIDE]`，`tools/rside/`）
+
+- 程式在 index.html 檔尾 [1.4.1-RSIDE]（`window.__dojo.rs`）：建網格時把朝下的地形整片翻正；雪牆凹痕／v22 雪壁右側法線取反；冬季分隔路段 v22 唇口加偏移；京都北詰前右側地形壓到河面下。
+- `probe.js <off|on|ultra> [關卡,…]`：各關地形網格朝上／朝下的三角形數、法線朝下的頂點數、在哪一側、RS／FX 統計。
+- `scan.js <off|on|ultra> [關卡,…] [輸出.json]`：逐關盤點兩側物件跟地形（埋住／浮空、合併網格每 6 m 一群的埋住比例與浮空、地形蓋住水面／路面／人行道），右側跟左側比；`BUR=1.2` 改「埋住」的門檻。
+- 截圖場景（給 `fix141/shots.js` 的 `SCFILE`）：`scenes.js`（每關往右前方看，對照圖用；無限雪路固定種子）、`hot.js`／`hot2.js`／`hot3.js`（盤點找到的可疑位置）、`tun.js`（隧道）、`band.js`（分隔路段頭尾俯視）、`lr.js`（同位置左右比）。改前 `APP_HTML` 指改前打包、`TAG=rs_before`；改後 `TAG=rs_after`。
+- `compose.py` → `/home/claude/out141/rside/`（標準／高畫質各 2 張）；`batch.sh build tghost1 tghost2 tghost3 tview selftest tfuji tkyoto tturn13 tstreet tshadow13 ts19 thitch13`（輸出 `work/rside/t/`）。
