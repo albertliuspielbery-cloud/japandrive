@@ -27689,7 +27689,7 @@ function nkRoute1(){const R=[14,13,14,13,13,14,15,13,14,13,13,14,13,14,13,14,14,
  const G=nkMake({pre:[{len:45},{len:40,r:-260},{len:40}],R,leg,dir0:-1,kana0:0,post:[{len:L0},{len:AK},{len:C1,r:240},{len:TU},{len:C2,r:-260},{len:ON}]});
  const E={arcs:G.arcs,HP0:G.HP0,HPEND:G.HPEND,kana0:0,up:true};const P0=G.HPEND,PT=P0+L0+AK+C1;
  E.AKE={Q:P0+L0+30,P0:P0+L0+50,P1:P0+L0+105,GATE:P0+L0+44};   // 明智平：排隊的車停在左車道（Q～Q+14），停車場在左側
- E.TUN=[PT+12,PT+157];E.TWO=PT+TU+C2+20;E.LAKE=[E.TWO-10,G.total];E.LOT=[G.total-110,G.total-20];E.SLOT={s:G.total-60,d:6.4};
+ E.TUN=[2*Math.round((PT+12)/2),2*Math.round((PT+12)/2)+146];E.TWO=PT+TU+C2+20;E.LAKE=[E.TWO-10,G.total];E.LOT=[G.total-110,G.total-20];E.SLOT={s:G.total-60,d:6.4};
  E.MK=(G.arcs[6].s1+G.arcs[7].s0)/2;E.BUS=16;E.fog=[G.arcs[15].s0-20,E.AKE.P1+20];E.frost=[14,17];E.leafSkip=[];E.leafOn=[1,4,7,10,12,16,18];E.oneWay=[[0,E.TWO]];E.urban=[];E.urbanL=[[E.TWO-20,E.LOT[0]-6]];
  const gr=s=>{if(s<G.HP0-60)return .02;if(s<G.HP0)return .05;for(const q of G.arcs)if(s>=q.s0&&s<q.s1)return .035;if(s<G.HPEND)return .065;const t=s-G.HPEND;return t<L0?.05:t<L0+AK?.005:t<L0+AK+C1?.01:t<L0+AK+C1+TU?.02:t<L0+AK+C1+TU+C2?0:-.005;};
  const lv=v19Lv({key:'nikko',name:'いろは坂・上山',tag:'路線 · 日光',cardN:'N',region:'nikko',lat:36.74,lng:139.55,season:'autumn',tod:'dawn',weather:'clear',
@@ -27812,17 +27812,27 @@ function nkProf(lv){if(NK.prof&&NK.ptsRef===pts&&NK.lvRef===lv)return NK.prof;NK
   for(let si=0;si<2;si++){const side=si?-1:1,nx=side*ch,nz=-side*sh,kind=KIND[si][r];
    if(kind==='urban'||kind==='coast'){const B=kind==='urban'?V19_PROF.urban:FJ_PROF,D=B.D.map(d=>Math.min(d,Math.max(5,EE[si][r]))),H=B.H.slice();
     for(let c=0;c<12;c++){if(D[c]<=D[c-1])D[c]=D[c-1]+.05;if(inX&&D[c]<40)H[c]=c===0?.03:0;}P[si].push({D,H,up:false,kind});continue;}
-   const dEnd=EE[si][r],mid=MID[si][r],D=[3.85,4.05,4.5],H=[.04,-.12,.05];
-   for(let c=3;c<12;c++){const t=(c-2)/9,d=4.5+(dEnd-4.5)*Math.pow(t,1.3),x=p.x+nx*d,z=p.z+nz*d;let h=Hf(x,z)-p.y;
+   const dEnd=EE[si][r],mid=MID[si][r],D=[3.85,4.05,4.5],H=[.04,-.12,.05],tz=nkTunZ(E,p.s);
+   for(let c=3;c<12;c++){const t=(c-2)/9;let d=4.5+(dEnd-4.5)*Math.pow(t,1.3);if(tz&&c<11)d=Math.min(c===3&&tz.inT?5.02:NK_TCOL[c-3],dEnd-(11-c)*.5);const x=p.x+nx*d,z=p.z+nz*d;let h=Hf(x,z)-p.y;
     h=lerp(.05,h,CM.ss(4.5,9,d));const o=other(x,z,r,10);if(o<10)h-=(10-o)*.12;if(c>=4&&(c<11||!mid))h+=(vnoise(p.s*.035,c*.7+si*9,seed)-.5)*(c>=7?1.4:.5);
     if(c===11&&!mid&&dEnd>150)h=Math.min(h,floor-p.y);   // 往外鋪到底的那一欄拉到谷底（不留懸空的邊）
-    if(inX&&d<40)h=0;D.push(d);H.push(h);}
+    if(inX&&d<40)h=0;
+    if(tz&&c<11)h=tz.inT&&d<5.25?.2:Math.max(h,nkMtn(d)*tz.w,tz.f*(tz.hill+.12*(d-9)));
+    D.push(d);H.push(h);}
    P[si].push({D,H,up:H[6]>.6,kind});}}
  return NK.prof=P;}
 function nkLand(lv,s,side){if(!pts.length)return'grass';const P=nkProf(lv);return P[side>0?0:1][clamp(Math.round(s),0,pts.length-1)].kind;}
 function nkUp(lv,s,side){if(!pts.length)return false;const P=nkProf(lv),F=P[side>0?0:1][clamp(Math.round(s),0,pts.length-1)];return F.up||F.kind==='urban';}
 // 秋天的林床：落葉（咖啡、橘）、苔綠；路邊 1 格是草
 const NK_FLOOR=[[.22,.16,.1],[.17,.12,.08],[.16,.19,.1],[.29,.18,.09],[.2,.2,.12]];
+// 隧道穿過的山（第 1 關明智平之後）：洞口前 42 m 起兩側切土坡慢慢變高，洞身上方的山頂中間再隆起；
+//   這段地形改用靠路較密的欄（第 3 欄起 5.3／6.5／9／13／19／28／42／65 m，第 5 欄固定 9 m＝山頂蓋板 nkTunHill 接上的地方）
+const NK_TCOL=[5.3,6.5,9,13,19,28,42,65];
+const NK_MTN=[[5.25,0],[5.3,1.2],[6.5,4.5],[9,10.6],[13,14],[19,19.5],[28,26],[42,33],[65,38],[100,32],[160,15],[240,0]];
+function nkMtn(d){const A=NK_MTN;if(d<=A[0][0])return 0;for(let i=1;i<A.length;i++)if(d<=A[i][0])return lerp(A[i-1][1],A[i][1],(d-A[i-1][0])/(A[i][0]-A[i-1][0]));return 0;}
+// w＝洞口外切土坡的高低（洞口前 42 m 起變高）；洞身上方：f＝離洞口 18 m 內從切土的 V 形填平成山坡，hill＝山頂高（洞口 14 m、中間 36 m）
+function nkTunZ(E,s){const T=E.TUN;if(!T||s<T[0]-45||s>T[1]+42)return null;const inT=s>T[0]-1&&s<T[1]+1;
+ return{w:CM.ss(T[0]-42,T[0]-2,s)*(1-CM.ss(T[1]+2,T[1]+36,s)),inT,f:inT?CM.ss(T[0],T[0]+18,s)*CM.ss(T[1],T[1]-18,s):0,hill:14+22*CM.ss(T[0],T[0]+55,s)*CM.ss(T[1],T[1]-55,s)};}
 // 地形每 2 m 一列（原本 1 m）：髮夾彎疊好幾層，整片山坡同時在畫面裡；最急的彎內側半徑約 7 m，2 m 一段的弦高只有 7 cm
 function nkTerrain(lv){v19RmTerrain();const N=pts.length,sea=v19SeaN(lv),seed=lv.key.length*131+7,P=nkProf(lv),NR=Math.ceil((N-1)/2)+1;
  for(const side of[1,-1]){const si=side>0?0:1;
@@ -27892,8 +27902,10 @@ function nkTrees(lv){const E=lv.nk,R=rng(15091+lv.key.length),P=nkProf(lv),mp=[]
  const G=new Map(),key=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);for(let k=0;k<pts.length;k+=2){const q=pts[k],kk=key(q.x,q.z);let a=G.get(kk);if(!a)G.set(kk,a=[]);a.push(q);}
  const far=(x,z)=>{const i=Math.floor(x/8),j=Math.floor(z/8);for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const A=G.get(a+','+b);if(A)for(const q of A)if((q.x-x)**2+(q.z-z)**2<90)return false;}return true;};   // 樹冠下緣半徑可到 4 m：離任何一層路中心 ≥9.5 m，車開不到（N5 碰撞盒才不會伸到路肩）
  const pick=()=>{let r=R(),a=0;for(const[k,w]of NK_SP){a+=w;if(r<a)return k;}return'maple';};
- for(let s=10;s<totalLen-4;s+=4+R()*4)for(const sd of[1,-1]){if(E.TUN&&s>E.TUN[0]-100&&s<E.TUN[1]+100)continue;const r=clamp(Math.round(s),0,pts.length-1),F=P[sd>0?0:1][r];if(F.kind!=='grass')continue;const dm=Math.min(F.D[11]-1,45);if(dm<11)continue;
-  for(let n=0;n<2;n++){const d=sd*(9.5+R()*(dm-9.5)),pp=posAt(s,d);if(!far(pp.x,pp.z))continue;mp.push({x:pp.x,y:v19TerrAt(lv,s,d)-.12,z:pp.z,s,sc:.85+R()*.35,sp:pick()});}}
+ for(let s=10;s<totalLen-4;s+=4+R()*4)for(const sd of[1,-1]){const r=clamp(Math.round(s),0,pts.length-1),F=P[sd>0?0:1][r];if(F.kind!=='grass')continue;const dm=Math.min(F.D[11]-1,45);if(dm<11)continue;
+  // 隧道前後：切土坡、洞口、山頂蓋板上不種（離路中心 12 m 以上才種）
+  for(let n=0;n<2;n++){const d=sd*(9.5+R()*(dm-9.5)),pp=posAt(s,d);if(!far(pp.x,pp.z))continue;if(E.TUN&&s>E.TUN[0]-46&&s<E.TUN[1]+43&&Math.abs(d)<12)continue;
+   mp.push({x:pp.x,y:v19TerrAt(lv,s,d)-.12,z:pp.z,s,sc:.85+R()*.35,sp:pick()});}}
  NK.trees=mp.length;return mp;}
 function nkTreesAdd(lv){if(!world)return;
  // 原本沿路種的樹（給一般兩車道的路，路疊起來時又多又擠）：F24 換好的那幾組整組拿掉，山坡只用下面這一套
@@ -28050,8 +28062,39 @@ const NK_FAIL={car:['你撞上了前面的車。','髮夾彎前後常有慢車�
 // 隧道（第 1 關明智平之後）：LED 看板改「トンネル内 点灯」、洞口與山頂的雪改成秋天山色（照富士）；v19 原本的出口提示講結冰 → 不用，自己提醒開燈
 const NK_TUN_TEX=canvasTex(512,128,(g)=>{const JP='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Noto Sans TC",sans-serif';g.fillStyle='#0b0d0f';g.fillRect(0,0,512,128);g.fillStyle='#ffb02e';g.textAlign='center';g.textBaseline='middle';
  g.font='700 46px '+JP;g.fillText('トンネル内 点灯',256,44);g.font='700 32px '+JP;g.fillText('車線変更禁止',256,98);});
+// 洞口與山：v19 原本的洞口（兩塊方柱＋橫梁＋頂上一條雪）和山頂蓋板是給岐阜／富士那種每 1 m 一列、近路欄位密的地形用的；
+//   日光的地形另外算（nkProf 在隧道前後鋪山、nkTunZ），所以拿掉那一塊，改成 nkTunHill：混凝土洞門（拱形開口、頂上壓頂）＋
+//   洞身上方的山頂蓋板（跟兩側地形第 5 欄同一個頂點接起來，沒有縫）。碰撞照舊（v19Wall：洞口前後 2 m 內 |d|＞3.85 就是牆）。
+{const _m=v19Mountain;v19Mountain=function(lv){if(nkIs(lv))return;return _m.apply(this,arguments);};}
 {const _tb=v19TunnelBuild;v19TunnelBuild=function(lv){const n0=world.children.length;const r=_tb(lv);if(nkIs(lv)){for(const o of world.children.slice(n0)){if(!o.isMesh||!o.material)continue;
-   if(o.material.map===V19_TUN_TEX){o.material.map=NK_TUN_TEX;o.material.needsUpdate=true;}else if(o.material.isMeshLambertMaterial&&o.material.vertexColors&&o.geometry.attributes.color)v19Desnow(o.geometry,[.3,.24,.13]);}}return r;};}
+   if(o.material.map===V19_TUN_TEX){o.material.map=NK_TUN_TEX;o.material.needsUpdate=true;}else if(o.material.isMeshLambertMaterial&&o.material.vertexColors&&o.geometry.attributes.color&&!o.material.map){world.remove(o);o.geometry.dispose();o.material.dispose();}}
+  try{nkTunHill(lv);}catch(e){NK.err++;__elog(e,'nikko tunnel hill');}}return r;};}
+function nkTunHill(lv){const T=lv.tunnel,P=nkProf(lv),N=pts.length,seed=lv.key.length*131+7,t0=clamp(Math.round(T.s0),0,N-1),t1=clamp(Math.round(T.s1),0,N-1);NK.tunHill=[];
+ const W=s=>3.85+gameOff(lv,s)+1.15,colOf=(r,si)=>{const p=pts[r],c=5,n2=vnoise(p.s*.12,c*1.3+si*5,seed+3),n3=vnoise(p.s*.05+c*.4,si*7+c,seed+9),k=.94+.08*n2;
+  return mixC(NK_FLOOR[(n3*NK_FLOOR.length)|0],NK_FLOOR[(n2*NK_FLOOR.length)|0],.5).map(v=>v*k);};
+ // ① 山頂蓋板：每 2 m 一列（跟地形同一列），從右側第 5 欄橫過路面接到左側第 5 欄
+ const rows=[];for(let r=t0;r<=t1;r+=2)rows.push(r);if(rows[rows.length-1]!==t1)rows.push(t1);const NC=7;
+ const cap=gridMesh(rows.length,NC,(i,k)=>{const r=rows[i],p=pts[r],L0=P[0][r],R0=P[1][r],dl=L0.D[5],dr=R0.D[5],f=k/(NC-1),d=lerp(-dr,dl,f),y=lerp(R0.H[5],L0.H[5],f)+Math.sin(Math.PI*f)*1.2*CM.ss(t0,t0+20,r)*CM.ss(t1,t1-20,r);
+  const cR=colOf(r,1),cL=colOf(r,0),m=(k===0||k===NC-1)?1:.93+.12*vnoise(p.s*.1,k*1.7,seed+21);
+  return{x:p.x+d*Math.cos(p.h),y:p.y+y,z:p.z-d*Math.sin(p.h),c:mixC(cR,cL,f).map(v=>v*m),u:5/3+(1-Math.abs(2*f-1))*2,v:p.s/3};},MAT.terrain);
+ cap.userData.nkHill=1;world.add(cap);NK.tunHill.push(cap);
+ // ② 洞門：正面（拱形開口）、開口內側、頂上壓頂、背面上緣；一個 visSiteMat 網格（兩個洞口一起）
+ const b=new CM.Buf(),R0=CM.raw,CON=R0(0x8f9392),CDK=R0(0x6d7174),CTP=R0(0xa6a9a8),CBD=R0(0x7a7e7f);
+ for(const[r,dir]of[[t0,-1],[t1,1]]){const p=pts[r],ch=Math.cos(p.h),sh=Math.sin(p.h),w=W(p.s),dl=P[0][r].D[5]+.6,dr=P[1][r].D[5]+.6,hl=P[0][r].H[5]+.35,hr=P[1][r].H[5]+.35;
+  const V=(d,y,z)=>[p.x+d*ch+z*sh,p.y+y,p.z-d*sh+z*ch],top=d=>lerp(hr,hl,(d+dr)/(dl+dr)),zf=dir*.7,zb=-dir*.4,fw=[dir*sh,0,dir*ch];
+  const B=[[5,-.4],[5,4.2]];for(let k=1;k<=9;k++){const t=k/10,d=5-t*(5+w),cx=(5-w)/2,hw=(5+w)/2,e=(d-cx)/hw;B.push([d,4.2+3.2*Math.sqrt(Math.max(0,1-e*e))]);}B.push([-w,4.2],[-w,-.4]);
+  const O=B.map(([d,y],i)=>i===0?[dl,-.4]:i===B.length-1?[-dr,-.4]:i===1?[dl,top(dl)]:i===B.length-2?[-dr,top(-dr)]:[d,top(d)]);
+  const Ob=O.map(([d,y],i)=>i===0||i===O.length-1?[d,y]:[d,y-.6]),zc=zf+dir*.15;
+  for(let i=1;i<O.length-2;i++){b.quad(V(Ob[i][0],Ob[i][1],zc),V(Ob[i+1][0],Ob[i+1][1],zc),V(O[i][0],O[i][1],zc),V(O[i+1][0],O[i+1][1],zc),CBD,fw);   // 壓頂帶（正面上緣）
+   b.quad(V(Ob[i][0],Ob[i][1],zf),V(Ob[i+1][0],Ob[i+1][1],zf),V(Ob[i][0],Ob[i][1],zc),V(Ob[i+1][0],Ob[i+1][1],zc),CDK,[0,-1,0]);   // 壓頂帶底面
+   b.quad(V(O[i][0],O[i][1],zc),V(O[i+1][0],O[i+1][1],zc),V(O[i][0],O[i][1],zf),V(O[i+1][0],O[i+1][1],zf),CTP,[0,1,0]);}
+  for(let i=0;i<B.length-1;i++){b.quad(V(B[i][0],B[i][1],zf),V(B[i+1][0],B[i+1][1],zf),V(Ob[i][0],Ob[i][1],zf),V(Ob[i+1][0],Ob[i+1][1],zf),CON,fw);   // 正面
+   const mx=(B[i][0]+B[i+1][0])/2,my=(B[i][1]+B[i+1][1])/2,ix=-mx,iy=3.4-my,il=Math.hypot(ix,iy)||1;
+   b.quad(V(B[i][0],B[i][1],0),V(B[i+1][0],B[i+1][1],0),V(B[i][0],B[i][1],zf),V(B[i+1][0],B[i+1][1],zf),CDK,[ix/il*ch,iy/il,-ix/il*sh]);}   // 開口內側（洞門厚度）
+  for(let i=1;i<O.length-2;i++){b.quad(V(O[i][0],O[i][1],zf),V(O[i+1][0],O[i+1][1],zf),V(O[i][0],O[i][1],zb),V(O[i+1][0],O[i+1][1],zb),CTP,[0,1,0]);   // 壓頂
+   b.quad(V(O[i][0],O[i][1],zb),V(O[i+1][0],O[i+1][1],zb),V(O[i][0],O[i][1]-.8,zb),V(O[i+1][0],O[i+1][1]-.8,zb),CON,[-fw[0],0,-fw[2]]);}   // 背面上緣（山頂上往回看）
+  for(const[e,sg]of[[dl,1],[-dr,-1]])b.quad(V(e,-.4,zf),V(e,top(e),zf),V(e,-.4,zb),V(e,top(e),zb),CON,[sg*ch,0,-sg*sh]);}   // 兩端
+ const pm=new THREE.Mesh(b.build(),visSiteMat);pm.userData.nkPortal=1;world.add(pm);NK.tunHill.push(pm);}
 // 簡報頁：輪胎說明換成日光的（原本是九州的文字）
 const NK_TIRE='秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜，用夏季胎要放慢。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。';
 {const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(nkIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=NK_TIRE;}}catch(e){}return r;};}

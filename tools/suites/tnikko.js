@@ -87,8 +87,13 @@ const LVS=(process.env.LV||'nikko,nikko2').split(',');
  // ---- 8 地形：別層的路面上沒有地形（每 4 m 從路面上方往下打射線，第一個打到的不是地形） ----
  if(want('terr'))for(const key of LVS){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE;const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});
    const w=E('world'),MT=E('MAT.terrain'),terr=[];w.traverse(o=>{if(o.isMesh&&o.material===MT)terr.push(o);});const rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),o=new THREE.Vector3(),pa=E('posAt'),T=D.totalLen();let bad=[],n=0;
-   for(let s=5;s<T-5;s+=4)for(const d of[-2.5,0,2.5]){const p=pa(s,d);o.set(p.x,p.y+60,p.z);rc.set(o,dn);rc.far=59.9;const h=rc.intersectObjects(terr,false);n++;if(h.length&&h[0].point.y>p.y+.02&&bad.length<20)bad.push([s,d,+(h[0].point.y-p.y).toFixed(2)]);}
-   return{n,bad};},key);
-  ok('terrain-'+key,!r.bad.length,r);}
+   // 隧道裡：頭頂上是山（地形＝山頂蓋板，要高過洞頂 7.4 m），不算「路面上有地形」
+   const TU=D.LEVELS[i].tunnel;let tn=0;const tbad=[];
+   for(let s=5;s<T-5;s+=4)for(const d of[-2.5,0,2.5]){const p=pa(s,d);o.set(p.x,p.y+60,p.z);rc.set(o,dn);rc.far=59.9;const h=rc.intersectObjects(terr,false);n++;
+    if(TU&&s>TU.s0-1&&s<TU.s1+1){tn++;if(!(h.length&&h[0].point.y>p.y+7.6)&&tbad.length<20)tbad.push([s,d,h.length?+(h[0].point.y-p.y).toFixed(2):null]);continue;}
+    if(h.length&&h[0].point.y>p.y+.02&&bad.length<20)bad.push([s,d,+(h[0].point.y-p.y).toFixed(2)]);}
+   return{n,bad,tn,tbad,portal:(E('NK.tunHill')||[]).length};},key);
+  ok('terrain-'+key,!r.bad.length,r);
+  if(r.tn)ok('tunnel-hill-'+key,!r.tbad.length&&r.portal===2,{tn:r.tn,tbad:r.tbad,portal:r.portal});}
  }catch(e){console.log('ERR',e.stack);ok('no-exception',false,String(e));}
  finally{ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]).length;console.log('SUMMARY',res.length-f+'/'+res.length,f?'FAIL '+res.filter(r=>!r[1]).map(r=>r[0]).join(','):'');await br.close();}})();

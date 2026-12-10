@@ -31,6 +31,9 @@ const SHOTS={
  G5:{lv:'nikko2',at:'A[21].s0-5',u:15,t:.3,cam:[.4,2.6,-7.4,0,0,0,52],ui:1,sign:21},
  G6:{lv:'nikko',at:'lv.nk.TWO+20',u:24,t:3.4,cam:[-.7,2.9,-8,-3.2,1.2,30,58],ui:1},
  G7:{lv:'nikko',at:'lv.nk.TUN[0]-40',u:30,t:1.2,cam:[.3,2.6,-7.4,0,1.6,26,56],ui:1},
+ G7f:{lv:'nikko',at:'lv.nk.TUN[0]-80',u:0,t:.2,cam:[-6,16,-36,0,6,110,52]},
+ G7s:{lv:'nikko',at:'lv.nk.TUN[0]-30',u:0,t:.2,cam:[-26,22,-10,4,4,36,55]},
+ G7x:{lv:'nikko',at:'lv.nk.TUN[1]+30',u:0,t:.2,cam:[3,4,8,0,4,-40,55]},
 };
 const ONLY=(process.argv[5]||Object.keys(SHOTS).join(',')).split(',');
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQV,car:'yaris'});
