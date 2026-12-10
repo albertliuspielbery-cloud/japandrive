@@ -1,10 +1,11 @@
 // [1.5-CARS] 1.5 新車（小型電動車 ev15、敞篷小跑車 rs15）：選車（順序、卡片、小圖、車色、就開這台）、沒有四驅（自動改兩驅、換回還原）、
 // 開得動、動能回收（D 比一般車減速多、B 再多）、冬天續航短、後驅雪地比一般車容易甩尾、三角形數、車頂開關（只能停車、幾何換掉、車內沒有車頂內襯）、
-// 電量 HUD、行前說明、英文、聲音（電動車沒有引擎聲、低速有接近通報音、車頂開比較大聲）、各畫質沒有錯誤
+// 電量 HUD、行前說明（英文模式、簡報頁換車）、英文、聲音（電動車沒有引擎聲、低速有接近通報音、車頂開比較大聲）、各畫質沒有錯誤
+// [1.5] 露營車：卡片、4 色、完整版上鎖（App 沒買）、行前說明、限高標誌、開得動、三角形、柴油聲；重開 App 還原（車款、專屬色、車頂、四驅、原本車色）
 // 用法（repo 根目錄，先 node tools/gen_pages.js && python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tcars15.js
-//   PART=ui,drive,snd（預設全部）、HQS=off,on,ultra
+//   PART=ui,lock,restore,drive,snd（預設全部）、HQS=off,on,ultra
 const {open}=require('../hq/lib');const {chromium}=require('playwright-core');const fs=require('fs'),path=require('path');const env=require('../lib/env');
-const PART=(process.env.PART||'ui,drive,snd').split(','),HQS=(process.env.HQS||'off,on,ultra').split(',');
+const PART=(process.env.PART||'ui,lock,restore,drive,snd').split(','),HQS=(process.env.HQS||'off,on,ultra').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(28),info==null?'':JSON.stringify(info).slice(0,600));};
 const SET=c=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:c||'yaris',drive:'4wd',tod:'day',weather:'clear'});
 const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(c))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`+(x||'');
@@ -12,32 +13,71 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
  // ---------- 1 選車畫面、驅動、英文 ----------
  if(PART.includes('ui')){const {br,pg,errs}=await open(430,932,1,{init:init()});try{
   const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,o={};const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
-   const O=E('GCAR_ORDER');o.order=O.slice(O.indexOf('prius'),O.indexOf('prius')+4).join();o.last=O.slice(-2).join();o.img=['ev15','rs15'].map(k=>(E('gameCarImg')(k)||'').length);
+   const O=E('GCAR_ORDER');o.order=O.slice(O.indexOf('prius'),O.indexOf('prius')+4).join();o.last=O.slice(-3).join();o.img=['ev15','rs15','camper'].map(k=>(E('gameCarImg')(k)||'').length);
    E('gameCarPickOpen')();await raf();const el=document.getElementById('gmCarPick');const card=k=>el.querySelector('.gm-car[data-v="'+k+'"]');
-   o.cards=['ev15','rs15'].map(k=>{const c=card(k);return c?{n:c.querySelector('b').textContent,meta:c.querySelector('.gm-cmeta').textContent,img:!!(c.querySelector('img')||{}).src,prev:(c.previousElementSibling||{dataset:{}}).dataset.v}:null;});
+   o.cards=['ev15','rs15','camper'].map(k=>{const c=card(k);return c?{n:c.querySelector('b').textContent,meta:c.querySelector('.gm-cmeta').textContent,img:!!(c.querySelector('img')||{}).src,prev:(c.previousElementSibling||{dataset:{}}).dataset.v}:null;});
    const vis=()=>[...el.querySelectorAll('.ux-sw')].filter(b=>!b.hidden).map(b=>b.dataset.v);o.sw0=vis();
    const d4=()=>[...document.querySelectorAll('.u26-onoff[data-k="drive"] [data-v="4wd"],[data-set="drive"] [data-v="4wd"]')].map(b=>b.hidden);
    card('ev15').click();await raf();o.ev={car:E('settings.car'),col:E('settings.carColor'),sw:vis(),drive:E('settings.drive'),d4:d4()};
    el.querySelector('.ux-sw[data-v="e15_sage"]').click();await raf();o.ev.col2=E('settings.carColor');
-   card('rs15').click();await raf();o.rs={car:E('settings.car'),col:E('settings.carColor'),sw:vis(),drive:E('settings.drive'),d4:d4()};
+   card('rs15').click();await raf();o.rs={car:E('settings.car'),col:E('settings.carColor'),sw:vis(),drive:E('settings.drive'),d4:d4(),ffOn:(el.querySelector('.u26-onoff[data-k="drive"] [data-v="ff"]')||{getAttribute:()=>null}).getAttribute('aria-pressed')};
+   card('camper').click();await raf();o.cm={car:E('settings.car'),col:E('settings.carColor'),sw:vis(),drive:E('settings.drive'),d4:d4(),toast:[...document.querySelectorAll('.u26-toast')].map(t=>t.textContent).join('|')};card('rs15').click();await raf();   // 露營車珍珠白 → 小跑車也有珍珠白，就留著
    document.getElementById('uxPickGo').click();await raf();o.after=E('settings.car')+'/'+E('settings.carColor');o.bar=document.querySelector('#uxPickBar .ux-pb-t b').textContent;
-   // 行前說明：小跑車用自己的後驅句子
-   const i=D.LEVELS.findIndex(l=>l.key==='biei');E('openBrief')(i);await raf();o.brief=(document.getElementById('brNote')||{}).textContent||'';E('gameSelectCar')('hiace');await raf();o.briefH=(document.getElementById('brNote')||{}).textContent||'';
+   // 行前說明：小跑車用自己的後驅句子（英文模式：畫面英文，原文用 gameTxt 讀）
+   const i=D.LEVELS.findIndex(l=>l.key==='biei');E('openBrief')(i);await raf();const bt=()=>E('gameTxt')(document.getElementById('brNote'));o.briefSrc=bt();o.brief=(document.getElementById('brNote')||{}).textContent||'';E('gameSelectCar')('hiace');await raf();o.briefH=(document.getElementById('brNote')||{}).textContent||'';
+   // 簡報頁換車：四驅一般車 → 小跑車（改兩驅，出後驅提醒）→ 廂型車（還原四驅，不殘留）→ 露營車兩驅（自己的提醒）
+   E('gameSelectCar')('yaris');await raf();o.b0=bt();E('gameSelectCar')('rs15');await raf();o.b1=bt();o.b1en=(document.getElementById('brNote')||{}).textContent||'';E('gameSelectCar')('hiace');await raf();o.b2=bt();
+   E('settings').drive='ff';E('gameSelectCar')('camper');await raf();o.b3=bt();E('settings').drive='4wd';E('gameSelectCar')('yaris');
+   // 車色記憶：一般車卡其（電動車沒有這色）→ 電動車（冰河藍）→ 換回一般車還原卡其
+   E('settings').carColor='khaki';E('gameSelectCar')('ev15');o.mem0=E('settings.carColor');E('gameSelectCar')('fit');o.mem1=E('settings.carColor');E('settings').carColor='red';
    // 換回一般車：驅動還原四驅、專屬色不留
    E('gameSelectCar')('ev15');E('gameSelectCar')('forester');o.back={drive:E('settings.drive'),col:E('settings.carColor'),d4:d4()};
    const csw=()=>[...document.querySelectorAll('.csw button')].filter(b=>!b.hidden).map(b=>b.dataset.v);o.cswF=csw();E('gameSelectCar')('rs15');o.cswR=csw();E('gameSelectCar')('yaris');
    o.en=['小型電動車','敞篷小跑車','前驅（前馬達）','後驅（沒有四驅）','冰河藍','深林綠','電量 {p}%・{r} km','車頂：關（停車時可開）',E('window.__dojo.c15.R15_NOTE')].map(s=>E('i18nLookup')(s));
-   o.book=['停車與加油','冬季規制'].map(t=>(E('BOOK').find(c=>c[0]===t)||[0,[]])[1].some(x=>/CHAdeMO|後驅/.test(x)));
+   o.book=['停車與加油','冬季規制'].map(t=>(E('BOOK').find(c=>c[0]===t)||[0,[]])[1].some(x=>/快充（急速充電）|後驅/.test(x)));o.noTM=!E('BOOK').some(c=>c[1].some(x=>/CHAdeMO/.test(x)));
+   o.en.push(...['露營車（6 人座）',E('window.__dojo.c15.CMP_NOTE'),'租露營車先確認：'].map(s=>E('i18nLookup')(s)));
    o.err=E('C15.err');o.msg=E('C15.msg');return o;});
-  ok('ui-order',r.order==='prius,ev15,rs15,forester'&&r.last==='ryusei,hokushin'&&r.img.every(n=>n>1000),{order:r.order,last:r.last,img:r.img});
-  ok('ui-cards',r.cards.every(c=>c&&c.img&&/人座|seats/.test(c.meta))&&r.cards[0].prev==='prius'&&r.cards[1].prev==='ev15',r.cards);
-  ok('ui-colors',r.ev.col==='e15_ice'&&r.ev.sw.length===8&&r.ev.sw.includes('e15_ice')&&!r.ev.sw.includes('red')&&r.ev.col2==='e15_sage'&&r.rs.col==='red'&&r.rs.sw.includes('r15_sea')&&!r.sw0.includes('e15_ice')&&r.after==='rs15/red'&&/敞篷|roadster/i.test(r.bar),{ev:r.ev,rs:r.rs,sw0:r.sw0,after:r.after});
+  ok('ui-order',r.order==='prius,ev15,rs15,forester'&&r.last==='camper,ryusei,hokushin'&&r.img.every(n=>n>1000),{order:r.order,last:r.last,img:r.img});
+  ok('ui-cards',r.cards.every(c=>c&&c.img&&/人座|seats/.test(c.meta))&&r.cards[0].prev==='prius'&&r.cards[1].prev==='ev15'&&r.cards[2].prev==='hiace',r.cards);
+  ok('ui-camper',r.cm.car==='camper'&&r.cm.col==='pearl'&&r.cm.sw.length===4&&['pearl','silver','e15_sand','e15_sage'].every(x=>r.cm.sw.includes(x))&&r.cm.drive==='4wd'&&r.cm.d4.every(x=>!x)&&/9|3\.5/.test(r.cm.toast),r.cm);
+  ok('ui-drive-row',r.rs.ffOn==='true',{ffOn:r.rs.ffOn});
+  ok('ui-colors',r.ev.col==='e15_ice'&&r.ev.sw.length===8&&r.ev.sw.includes('e15_ice')&&!r.ev.sw.includes('red')&&r.ev.col2==='e15_sage'&&r.rs.col==='red'&&r.rs.sw.includes('r15_sea')&&!r.sw0.includes('e15_ice')&&r.after==='rs15/pearl'&&/敞篷|roadster/i.test(r.bar),{ev:r.ev,rs:r.rs,sw0:r.sw0,after:r.after});
   ok('ui-no4wd',r.ev.drive==='ff'&&r.rs.drive==='ff'&&r.ev.d4.every(x=>x)&&r.rs.d4.every(x=>x)&&r.back.drive==='4wd'&&r.back.d4.every(x=>!x),{ev:[r.ev.drive,r.ev.d4],rs:[r.rs.drive,r.rs.d4],back:r.back});
-  ok('ui-brief',/敞篷小跑車|convertible roadster/i.test(r.brief)&&!/10 人座|10-seat/i.test(r.brief)&&!/敞篷小跑車|convertible roadster/i.test(r.briefH),{brief:r.brief.slice(-80),hiace:r.briefH.slice(-60)});
+  ok('ui-brief',/敞篷小跑車|convertible roadster/i.test(r.brief)&&!/10 人座|10-seat/i.test(r.brief)&&!/敞篷小跑車|convertible roadster/i.test(r.briefH)&&/敞篷小跑車/.test(r.briefSrc),{brief:r.brief.slice(-80),hiace:r.briefH.slice(-60)});
+  ok('ui-brief-switch',!/後驅/.test(r.b0)&&/敞篷小跑車/.test(r.b1)&&!/[一-龥]{4}/.test(r.b1en.slice(-60))&&!/敞篷小跑車|10 人座/.test(r.b2)&&/露營車/.test(r.b3)&&!/10 人座/.test(r.b3),{b0:r.b0.slice(-40),b1:r.b1.slice(-40),b1en:r.b1en.slice(-50),b2:r.b2.slice(-40),b3:r.b3.slice(-50)});
+  ok('ui-color-memory',r.mem0==='e15_ice'&&r.mem1==='khaki',{ev:r.mem0,back:r.mem1});
   ok('ui-palette-fix',r.back.col==='red'&&r.cswF.length===8&&!r.cswF.includes('r15_sea')&&r.cswR.includes('r15_sea')&&r.cswR.length===8,{back:r.back.col,cswF:r.cswF,cswR:r.cswR});
-  ok('ui-i18n-book',r.en.every(s=>s&&!/[一-龥]/.test(s))&&r.book.every(x=>x),{en:r.en,book:r.book});
+  ok('ui-i18n-book',r.en.every(s=>s&&!/[一-龥]/.test(s))&&r.book.every(x=>x)&&r.noTM,{en:r.en,book:r.book,noTM:r.noTM});
   ok('ui-errors',!errs.length&&r.err===0,{errs:errs.slice(0,5),msg:r.msg});
  }finally{await br.close();}}
+ // ---------- 1b 完整版上鎖（App，沒買）：露營車鎖、電動車／小跑車不鎖 ----------
+ if(PART.includes('lock')){const {br,pg,errs}=await open(430,932,1,{init:init('camper','window.__APP=1;window.__IAP_FORCE=1;')});try{
+  const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,o={};const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+   o.active=E('IAP.active');o.boot=E('settings.car');
+   E('gameCarPickOpen')();await raf();const el=document.getElementById('gmCarPick');const card=k=>el.querySelector('.gm-car[data-v="'+k+'"]');
+   o.lock=['camper','ev15','rs15'].map(k=>card(k).classList.contains('iap-locked'));o.badge=!card('camper').querySelector('.c13-full').hidden;o.icon=!!card('camper').querySelector('.iap-lk');
+   card('camper').click();await raf();const sh=document.getElementById('iapSheet');o.sheet=!!sh&&!sh.hidden;o.car=E('settings.car');
+   o.row=E('iapRows()').find(q=>q[0]==='露營車（6 人座）');E('iapClose')();await raf();
+   card('ev15').click();await raf();o.ev=E('settings.car');
+   E('iapGrant')('test',true);await raf();o.lock2=card('camper').classList.contains('iap-locked');card('camper').click();await raf();o.car2=E('settings.car');
+   o.err=E('C15.err');o.msg=E('C15.msg');return o;});
+  ok('lock-boot',r.active&&r.boot!=='camper',{active:r.active,boot:r.boot});
+  ok('lock-cards',r.lock.join()==='true,false,false'&&r.badge&&r.icon,{lock:r.lock,badge:r.badge,icon:r.icon});
+  ok('lock-click',r.sheet&&r.car!=='camper'&&r.row&&r.row[1]===0&&r.row[2]===1&&r.ev==='ev15',{sheet:r.sheet,car:r.car,row:r.row,ev:r.ev});
+  ok('lock-grant',!r.lock2&&r.car2==='camper',{lock2:r.lock2,car2:r.car2});
+  ok('lock-errors',!errs.length&&r.err===0,{errs:errs.slice(0,5),msg:r.msg});
+ }finally{await br.close();}}
+ // ---------- 1c 重開 App 的還原：車款、專屬色、車頂開、四驅記號、原本的車色 ----------
+ if(PART.includes('restore')){for(const [car,col,roof] of[['rs15','r15_sea','1'],['ev15','e15_sage','0']]){
+  const set=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'on',car,carColor:col,drive:'ff',tod:'day',weather:'clear'});
+  const {br,pg,errs}=await open(430,932,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(set)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.roof15','${roof}');localStorage.setItem('snowdojo.c15was4','1');localStorage.setItem('snowdojo.c15col','blue');}`});try{
+  const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,o={};const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await raf();
+   o.car=E('settings.car');o.col=E('settings.carColor');o.open=E('C15.open');o.was4=E('C15.was4');o.type=D.car().userData.type;o.paint=E('carColorHex()')===E('CAR_COLORS').find(c=>c.k===E('settings.carColor')).hex;
+   let tri=0;D.car().traverse(q=>{if(q.isMesh&&q.geometry&&q.renderOrder!==-1)tri+=(q.geometry.index?q.geometry.index.count:q.geometry.attributes.position.count)/3;});o.tri=Math.round(tri);
+   o.openParts=!!E('CAR_PARTS.rs15o');
+   E('gameSelectCar')('forester');o.back={drive:E('settings.drive'),col:E('settings.carColor')};o.err=E('C15.err');o.msg=E('C15.msg');return o;});
+  ok('restore-'+car,r.car===car&&r.col===col&&r.type===car&&r.paint&&r.was4&&(car!=='rs15'||(r.open&&r.openParts))&&r.back.drive==='4wd'&&r.back.col==='blue'&&!errs.length&&r.err===0,Object.assign(r,{errs:errs.slice(0,3)}));
+ }finally{await br.close();}}}
  // ---------- 2 開車、回收、電量、甩尾、三角形、車頂、車內（各畫質） ----------
  if(PART.includes('drive')){const {br,pg,errs}=await open(430,932,1,{init:init()});try{
   for(const HQ of HQS){
@@ -47,13 +87,19 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
     const start=k=>{D.startLevel(idx(k));D.runFrame(1/60,{thr:0,brk:1,steer:0});for(const t of D.TR.cars){t.active=false;t.obj.visible=false;t.wait=1e9;}};
     const run=(sec,inp,f)=>{let t=0;while(t<sec&&D.state()==='run'){D.runFrame(1/60,typeof inp==='function'?inp(t):inp);if(f)f();t+=1/60;}return t;};
     const tri=g=>{let t=0;g.traverse(q=>{if(q.isMesh&&q.visible!==false&&q.renderOrder!==-1&&q.geometry&&!q.userData.dmg){const gg=q.geometry;t+=(gg.index?gg.index.count:gg.attributes.position.count)/3;}});return Math.round(t);};
-    o.tri={};for(const k of['yaris','hiace','ev15','rs15']){E('gameSelectCar')(k);o.tri[k]=tri(D.car());}
+    o.tri={};for(const k of['yaris','hiace','ev15','rs15','camper']){E('gameSelectCar')(k);o.tri[k]=tri(D.car());}
     // 放開油門的減速（沖繩夏天乾路，同一個位置 50 km/h 滑行 1 秒）
     const coast=(k,gear)=>{E('gameSelectCar')(k);start('okinawa');place(400,-1.5,0,50/3.6);c().gear=gear||'D';const u0=c().u;run(1,{thr:0,brk:0,steer:0});return +((u0-c().u)).toFixed(2);};
     o.dec={y:coast('yaris'),p:coast('prius'),ev:coast('ev15'),evB:coast('ev15','B')};
     // 電量：夏天／冬天的續航、開一段會掉
     E('gameSelectCar')('ev15');start('okinawa');const rS=X.c15Range(),b0=E('C15.bat');run(4,{thr:.8,brk:0,steer:0});o.bat={sum:rS,drop:+(b0-E('C15.bat')).toFixed(3)};
     start('biei');o.bat.win=X.c15Range();o.bat.winF=E('C15.win');
+    // 冬天的判斷：基礎關（g19）看設定的季節、沒季節的雪地關是冬天
+    st.season='summer';start('rain');o.bat.g19S=E('C15.win');st.season='winter';start('rain');o.bat.g19W=E('C15.win');st.season='summer';start('free');o.bat.free=E('C15.win');st.season='winter';
+    // 露營車：熱門路線有限高標誌（只有開露營車時）、雪地四驅開得動
+    E('gameSelectCar')('camper');st.drive='4wd';start('okinawa');o.sign={cm:(E('L.signs')||[]).filter(q=>q.sym==='j_height').map(q=>q.s),say:(E('L.signs')||[]).some(q=>q.sym==='j_height'&&/高さ制限/.test(q.say))};
+    E('gameSelectCar')('yaris');start('okinawa');o.sign.y=(E('L.signs')||[]).filter(q=>q.sym==='j_height').length;
+    E('gameSelectCar')('camper');start('free');run(3,{thr:1,brk:0,steer:0});o.cmKmh=Math.round(c().speed*3.6);
     // 雪地全油門＋小轉向（VSC 關）：後驅小跑車比前驅一般車容易甩尾；電動車開得動
     st.vsc='off';const drive=(k)=>{E('gameSelectCar')(k);start('free');run(3,{thr:1,brk:0,steer:0});const kmh=Math.round(c().speed*3.6);let bmax=0;
      const s0=c().s+5,d0=c().d;start('free');place(s0,d0,0,30/3.6);run(2,{thr:1,brk:0,steer:.05},()=>{bmax=Math.max(bmax,Math.abs(c().beta||0));});return{kmh,beta:+bmax.toFixed(2),drive:st.drive};};
@@ -70,9 +116,10 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
     E('gameSelectCar')('ev15');start('okinawa');run(1,{thr:.5,brk:0,steer:0});await raf();await raf();const hb=document.getElementById('c15bat');o.hud=hb?{hid:hb.hidden,t:hb.textContent}:null;
     E('gameSelectCar')('yaris');start('okinawa');run(.3,{thr:0,brk:1,steer:0});await raf();await raf();o.hudY=hb?hb.hidden:null;
     o.err=E('C15.err');o.msg=E('C15.msg');return o;},HQ);
-   ok('drive-tri-'+HQ,r.tri.ev15<=r.tri.hiace&&r.tri.rs15<=r.tri.hiace&&r.tri.ev15<=r.tri.yaris*1.1,r.tri);
+   ok('drive-tri-'+HQ,r.tri.ev15<=r.tri.hiace&&r.tri.rs15<=r.tri.hiace&&r.tri.ev15<=r.tri.yaris*1.1&&r.tri.camper<=r.tri.hiace*1.05,r.tri);
+   ok('drive-camper-'+HQ,r.sign.cm.length===1&&r.sign.say&&r.sign.y===0&&r.cmKmh>10,{sign:r.sign,kmh:r.cmKmh});
    ok('drive-regen-'+HQ,r.dec.ev>r.dec.y*1.6&&r.dec.ev>r.dec.p*1.5&&r.dec.evB>r.dec.ev+.2,r.dec);   // m/s 每秒：電動車 D 約等於油電 B 檔，B 再多
-   ok('drive-battery-'+HQ,r.bat.winF&&r.bat.win<r.bat.sum*.75&&r.bat.win>r.bat.sum*.55&&r.bat.drop>0,r.bat);   // 冬天續航少 3～4 成
+   ok('drive-battery-'+HQ,r.bat.winF&&r.bat.win<r.bat.sum*.75&&r.bat.win>r.bat.sum*.55&&r.bat.drop>0&&r.bat.g19S===false&&r.bat.g19W===true&&r.bat.free===true,r.bat);   // 冬天續航少 3～4 成
    ok('drive-snow-'+HQ,r.d.ev.kmh>15&&r.d.rs.kmh>10&&r.d.rs.drive==='ff'&&r.d.rs.beta>Math.max(r.d.y.beta,r.d.a.beta),r.d);
    ok('drive-roof-'+HQ,r.roof.moving===false&&r.roof.open&&r.roof.triO!==r.roof.triC&&r.roof.rebuilt&&r.roof.ckType==='rs15'&&r.roof.ckO<r.roof.ckC&&r.roof.btn&&r.roof.drive>8,r.roof);
    ok('drive-hud-'+HQ,r.hud&&!r.hud.hid&&/%/.test(r.hud.t)&&/km/.test(r.hud.t)&&r.hudY===true,{hud:r.hud,y:r.hudY});
@@ -101,12 +148,13 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
    const o={};
    o.evLow=await rend({car:'ev15',kmh:8,thr:.15,part:'eng'});o.evLowCk=await rend({car:'ev15',kmh:8,thr:.15,part:'eng',ck:1});o.evFast=await rend({car:'ev15',kmh:40,thr:.15,part:'eng'});
    o.evAcc=await rend({car:'ev15',kmh:60,thr:.9,part:'eng',engOn:false});o.road=await rend({car:'ev15',kmh:60,thr:.9,part:'road'});
-   o.rsC=await rend({car:'rs15',kmh:60,thr:.9,ck:1});o.rsO=await rend({car:'rs15',kmh:60,thr:.9,ck:1,open:1});o.rsEng=await rend({car:'rs15',kmh:60,thr:.9,part:'eng'});
+   o.rsC=await rend({car:'rs15',kmh:60,thr:.9,ck:1});o.rsO=await rend({car:'rs15',kmh:60,thr:.9,ck:1,open:1});o.rsEng=await rend({car:'rs15',kmh:60,thr:.9,part:'eng'});o.cm=await rend({car:'camper',kmh:40,thr:.6,part:'eng'});o.hi=await rend({car:'hiace',kmh:40,thr:.6,part:'eng'});
    return o;});
   ok('snd-ev-no-engine',R.evAcc.eg===0&&!R.evAcc.off&&R.evLow.eg===0,{acc:R.evAcc,low:R.evLow});
   ok('snd-ev-avas',R.evLow.avas>.005&&R.evFast.avas<.001&&R.evLowCk.avas<R.evLow.avas*.5&&R.evLow.db>R.evFast.db,{low:R.evLow,ck:R.evLowCk,fast:R.evFast});   // 20 km/h 以下車外聽得到、車內小聲
   ok('snd-ev-quiet',R.evAcc.db<R.road.db+2,{motor:R.evAcc.db,road:R.road.db});
   ok('snd-rs-roof',R.rsO.db>R.rsC.db+2&&R.rsEng.eg>0,{closed:R.rsC.db,open:R.rsO.db,eng:R.rsEng});
+  ok('snd-camper',R.cm.eg>0&&R.cm.db>-60&&Math.abs(R.cm.db-R.hi.db)<8,{camper:R.cm,hiace:R.hi});   // 柴油引擎聲，跟廂型車同級
   ok('snd-errors',!errs.length,errs.slice(0,5));
  }finally{await br.close();}}
  const fail=res.filter(x=>!x[1]);console.log('SUMMARY',res.length-fail.length+'/'+res.length,fail.length?'FAIL '+fail.map(x=>x[0]).join(','):'ALL PASS');

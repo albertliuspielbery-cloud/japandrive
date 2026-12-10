@@ -1,4 +1,16 @@
-Object.assign(I18N_EN,{'小型電動車':'Compact EV','敞篷小跑車':'Convertible roadster','前驅（前馬達）':'FWD (front motor)','後驅（沒有四驅）':'RWD (no 4WD)',
+Object.assign(I18N_EN,{
+ '露營車（6 人座）':'Camper (6 seats)',
+ '北海道常見的露營車：車高約 3.1 m、很重、後懸長；限高、側風、煞車距離都要多留意。租車先確認乘車 9 人以下、總重 3.5 噸以下。':'A camper of the kind often rented in Hokkaido: about 3.1 m tall, heavy, with a long rear overhang. Watch height limits, crosswinds and braking distances. When renting, check it seats 9 or fewer and weighs 3.5 t or less in total.',
+ '露營車（6 人座）：北海道常見的露營車：車高約 3.1 m、很重、後懸長；限高、側風、煞車距離都要多留意。租車先確認乘車 9 人以下、總重 3.5 噸以下。':'Camper (6 seats): the kind often rented in Hokkaido, about 3.1 m tall, heavy, with a long rear overhang. Watch height limits, crosswinds and braking distances. When renting, check it seats 9 or fewer and weighs 3.5 t or less in total.',
+ '你選的是後驅、兩驅的露營車：車很重、重心高，雪地起步油門要輕，下坡、彎中鬆油門時車尾容易滑出——北海道建議選四驅。':'You picked the camper in rear-wheel drive (2WD): it is heavy with a high centre of gravity, so be gentle on the accelerator when pulling away on snow; the tail can slide out downhill or when you lift off mid-corner. In Hokkaido, choose 4WD.',
+ '租露營車先確認：':'Before renting a camper, check: ','乘車 9 人以下、總重 3.5 噸以下（台灣小型車駕照）':'9 seats or fewer and 3.5 t or less gross weight (Taiwanese car licence)',
+ '露營車高約 3.1 m：看到「高さ制限」標誌、立體停車場入口（多半 2.1 m）都不要進去':'The camper is about 3.1 m tall: don\'t go under a “高さ制限” (height limit) sign that is lower, or into multi-storey car parks (usually 2.1 m)',
+ '車身側面大，橋上、海邊、隧道出口會被側風吹偏：高速公路開 80 以下':'The big flat sides catch crosswinds on bridges, by the sea and at tunnel exits: keep to 80 km/h or less on expressways',
+ '後懸很長：轉彎、出停車格時車尾會往外掃，倒車要看車尾':'Long rear overhang: the tail swings out when you turn or pull out of a parking space, so watch the rear when reversing',
+ '車廂比車頭寬：窄路會車、路邊樹枝和招牌要留空間':'The living box is wider than the cab: leave room for oncoming cars on narrow roads, and for branches and signs at the roadside',
+ '道の駅可以休息、小睡，但不能擺桌椅、炊事；過夜找 RV パーク或露營場':'Michi-no-eki are fine for a rest or a nap, but not for setting up tables and chairs or cooking; stay overnight at an RV park or campsite',
+ '「高さ制限 3.3 m」：前面的橋下或隧道比較低。露營車約 3.1 m 過得去，要慢；更低的就要改道':'“高さ制限 3.3 m” (height limit): a low bridge or tunnel is coming up. The camper (about 3.1 m) fits, so go slowly; if it were any lower you would have to take another road',
+'小型電動車':'Compact EV','敞篷小跑車':'Convertible roadster','前驅（前馬達）':'FWD (front motor)','後驅（沒有四驅）':'RWD (no 4WD)',
  '純電動、5 人座：放開油門會明顯減速（動能回收）、起步扭力大、很安靜；冬天電量掉得快。':'Fully electric, 5 seats: it slows noticeably when you lift off the accelerator (regenerative braking), pulls away with strong torque and is very quiet. The battery drains faster in winter.',
  '兩人座後驅敞篷車：很輕、座位低；雨天和雪地油門太大車尾會甩出去。停車時可以開關車頂。':'Two-seat rear-wheel-drive convertible: very light, with a low seat. In rain or snow, too much accelerator swings the tail out. You can open or close the roof when stopped.',
  '小型電動車：純電動、5 人座：放開油門會明顯減速（動能回收）、起步扭力大、很安靜；冬天電量掉得快。':'Compact EV: fully electric, 5 seats. It slows noticeably when you lift off the accelerator (regenerative braking), pulls away with strong torque and is very quiet. The battery drains faster in winter.',
@@ -20,8 +32,8 @@ Object.assign(I18N_EN,{'小型電動車':'Compact EV','敞篷小跑車':'Convert
  '後驅小跑車：雪地起步、彎中油門要非常輕，車尾容易甩出去':'Rear-drive roadster: be very gentle on the accelerator when pulling away and mid-corner on snow, or the tail will swing out',
  '座位很低：跟大車要拉開車距，才看得到前方和紅綠燈':'You sit very low: leave a bigger gap behind large vehicles so you can see ahead and the traffic lights',
  '停車時可以在「⋯」開關車頂':'When stopped, open or close the roof from “⋯”','停車時按 T 可以開關車頂':'When stopped, press T to open or close the roof',
- '租<b>電動車</b>：日本的快充多是 <b>CHAdeMO</b>（高速公路休息站、道の駅、便利商店、加油站都有），租車會附<b>充電卡</b>；快充一次多半限 <b>30 分鐘</b>、充到約 80%。冬天開暖氣續航會少 3～4 成，電量剩一半就開始找充電站。':
-  'Renting an <b>EV</b>: most fast chargers in Japan are <b>CHAdeMO</b> (at expressway rest areas, michi-no-eki, convenience stores and filling stations), and the rental comes with a <b>charging card</b>. A fast charge is usually limited to <b>30 minutes</b>, reaching about 80%. In winter the heater cuts the range by 30–40%, so start looking for a charger once you\'re down to half.',
+ '租<b>電動車</b>：日本的<b>快充（急速充電）</b>在高速公路休息站、道の駅、便利商店、加油站都有，租車會附<b>充電卡</b>；快充一次多半限 <b>30 分鐘</b>、充到約 80%。冬天開暖氣續航會少 3～4 成，電量剩一半就開始找充電站。':
+  'Renting an <b>EV</b>: Japan has <b>DC fast charging</b> (急速充電) at expressway rest areas, michi-no-eki, convenience stores and filling stations, and the rental comes with a <b>charging card</b>. A fast charge is usually limited to <b>30 minutes</b>, reaching about 80%. In winter the heater cuts the range by 30–40%, so start looking for a charger once you\'re down to half.',
  '<b>後驅</b>的車（敞篷小跑車、部分廂型車）在雪地最容易打滑：起步、彎中油門要很輕，鬆油門、下坡時車尾也會滑。冬天要租敞篷車，先確認有沒有雪胎。':
   '<b>Rear-wheel-drive</b> cars (convertible roadsters, some vans) slip most easily on snow: be very gentle on the accelerator when pulling away and mid-corner; the tail can also slide when you lift off or go downhill. If you rent a convertible in winter, check first that it has snow tyres.'});
 try{I18N.pats=null;if(I18N.memo&&I18N.memo.clear)I18N.memo.clear();}catch(e){}   // 新加的 {r}／{p} 句型要重新編譯

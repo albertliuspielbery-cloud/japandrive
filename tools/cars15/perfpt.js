@@ -2,7 +2,7 @@
 // 用法：flock /home/claude/wk/chromium.lock timeout 880 node tools/cars15/perfpt.js [hq] [關卡:位置,…]
 const {open}=require('../hq/lib');
 const HQ=process.argv[2]||'ultra',PTS=(process.argv[3]||'biei:400,kyushu:1200').split(',').map(x=>x.split(':'));
-const CARS=['yaris','alphard','hiace','ev15','rs15','rs15o'];
+const CARS=(process.env.CARS||'yaris,alphard,hiace,ev15,rs15,rs15o,camper').split(',');
 (async()=>{const {br,pg,errs}=await open(430,932,1,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};localStorage.setItem('snowdojo.settings','{"agreed":"2026-10-21.1","holdPref":"portrait","season":"winter","tires":"stud","quality":"high","hq":"${HQ}","car":"yaris","tod":"day","weather":"clear"}');localStorage.setItem('snowdojo.tut','1');`});
  try{const out={};for(const [lv,s] of PTS)for(const car0 of CARS)for(const ck of[0,1]){
   const r=await pg.evaluate(async([lv,s,car0,ck,HQ])=>{const D=window.__dojo,E=window.__ev,X=D.c15;const car=car0==='rs15o'?'rs15':car0;X.c15RoofSet(car0==='rs15o');
