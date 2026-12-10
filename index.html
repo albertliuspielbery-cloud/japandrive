@@ -28936,6 +28936,45 @@ Object.assign(I18N_EN,{
 '<b>長下坡</b>（山路、いろは坂）：下坡前換 <b>B 檔</b>（有的車是 S、2 或 L）用引擎煞車，不要一路踩煞車，煞車會過熱失靈。':'<b>Long descents</b> (mountain roads, the Irohazaka): shift to <b>B</b> (S, 2 or L on some cars) before going down and let the engine brake. Riding the brakes makes them overheat and fail.',
 '日光等觀光地的<b>猴子不要餵</b>：日光市有禁止餵猴的條例。猴子靠近時不要開窗、不要停在路上拍照。':'<b>Don\'t feed the monkeys</b> at tourist spots such as Nikko: Nikko has an ordinance against it. If monkeys come close, keep the windows shut and don\'t stop on the road for photos.'});
 /* ===== [1.5-NIKKO] end ===== */
+/* ===== [1.5-PERF] 效能：畫面不變的省幀（不改原本函式，全部包一層） =====
+   ① 看不見的透明物件不送 draw call：不透明度剛好 0、不寫深度、一般／相加混色、沒有自訂 shader 的內建材質
+      （玩家車的煞車燈／方向燈／倒車燈光暈熄著的時候、車內淡出完的面板等）。混色結果＝底下原本的顏色（src×0＋dst），
+      畫不畫一模一樣；不寫深度，所以後面畫的東西也不受影響。陰影 pass 用的是深度材質，不受影響；onBeforeRender 照常呼叫。
+   ② 一般駕駛關（g19）路面白線、黃線：斑馬線、停止線、合流虛線原本每一條是一個網格（市區一個路口 30 幾個 draw call），
+      同一個材質、平放在路面上、之後不會動的，每 120 m 見方併成一個網格。三角形、位置、材質完全一樣；平的標線不算碰撞（n5 高度 <0.8 m 不收），
+      地面影子接收面照樣讀得到（每格 120 m，不會變成「整關一個大網格」）。被別的程式記住的（G19.etc／sig／npc／ped 裡的）不動。
+   ③ 自動畫質兩個調節器不要因為同一段變慢各降一次：QL（流暢度分級，1 秒一次）跟 V22G（解析度上限，0.5 秒一次）
+      原本各自數「連續幾秒太慢」，同一段卡頓可能讓解析度 1.5 → 1.25（QL）再 → 1.0（V22G）連降兩格。
+      改成任一邊剛換過，另一邊的計數歸零重數（看換完之後的新幀時間再決定）；升級也一樣，不會一起往上跳。
+   測試掛勾 window.__dojo.pf15（on／merge／gov 可關掉比對）。 */
+const PF15={on:true,skip:0,log:null,merge:true,mg:{n:0,from:0,keep:null},gov:true,govN:0};
+{const R=renderer,_rbd=R.renderBufferDirect,MP=THREE.Material.prototype.onBeforeCompile,NB=THREE.NormalBlending,AB=THREE.AdditiveBlending;
+ R.renderBufferDirect=function(cm,sc,g,m,o,grp){
+  if(PF15.on&&m&&m.opacity===0&&m.transparent===true&&m.depthWrite===false&&(m.blending===NB||m.blending===AB)&&!m.isShaderMaterial&&m.onBeforeCompile===MP){PF15.skip++;if(PF15.log)PF15.log.push(o);return;}
+  return _rbd.apply(this,arguments);};}
+// ② g19 標線合併
+function pf15Refs(){const S=new Set(),add=v=>{if(!v||typeof v!=='object'||S.has(v))return;if(v.isObject3D){v.traverse(o=>S.add(o));return;}if(Array.isArray(v)){for(const x of v)add(x);return;}for(const k in v){const x=v[k];if(x&&typeof x==='object'&&(x.isObject3D||Array.isArray(x)))add(x);}};
+ try{for(const k of['etc','sig','npc','ped'])add(G19[k]);}catch(e){}return S;}
+function pf15MergeGrp(grp){if(!grp||!grp.children||!grp.children.length)return 0;const refs=pf15Refs(),OB=THREE.Object3D.prototype.onBeforeRender,by=new Map();
+ for(const o of grp.children){if(!o.isMesh||o.isInstancedMesh||o.children.length||refs.has(o)||!o.visible||o.renderOrder||o.castShadow||o.onBeforeRender!==OB)continue;
+  const m=o.material,g=o.geometry;if(!m||Array.isArray(m)||m.type!=='MeshBasicMaterial'||m.transparent||m.map||m.alphaMap||m.vertexColors||!g||!/^Plane(Buffer)?Geometry$/.test(g.type)||g.attributes.color)continue;
+  const key=m.uuid+'|'+Math.floor(o.position.x/120)+','+Math.floor(o.position.z/120);let a=by.get(key);if(!a)by.set(key,a=[]);a.push(o);}
+ let n=0;const keep=window.__PF15KEEP?[]:null;
+ for(const list of by.values()){if(list.length<2)continue;const gs=list.map(o=>{o.updateMatrix();return o.geometry.clone().applyMatrix4(o.matrix);});
+  const C=list[0].position.clone(),mg=mergeGeo(gs);for(const x of gs)x.dispose();mg.translate(-C.x,-C.y,-C.z);mg.computeBoundingSphere();mg.computeBoundingBox();   // 頂點以第一條為原點（座標小、精度跟原本一樣）
+  const mm=new THREE.Mesh(mg,list[0].material);mm.position.copy(C);mm.receiveShadow=list[0].receiveShadow;mm.userData.pf15=list.length;grp.add(mm);
+  for(const o of list){grp.remove(o);if(keep)keep.push(o);else o.geometry.dispose();}if(keep)keep.push({merged:mm,n:list.length});
+  n++;PF15.mg.from+=list.length;}
+ PF15.mg.n+=n;if(keep&&keep.length)PF15.mg.keep=(PF15.mg.keep||[]).concat(keep);return n;}
+{const _gb=g19Build;g19Build=function(lv){const n0=world?world.children.length:0;const r=_gb.apply(this,arguments);
+  try{if(PF15.merge&&world){PF15.mg.n=0;PF15.mg.from=0;PF15.mg.keep=null;for(const c of world.children.slice(n0))if(c.isGroup&&c.userData&&c.userData.g8)pf15MergeGrp(c);}}catch(e){__elog(e,'pf15 merge');}return r;};}
+// ③ QL 與 V22G 互相讓：一邊剛換過，另一邊重數
+{const _qa=QL.apply;QL.apply=function(i){const o=this.lvl;const r=_qa.apply(this,arguments);
+  try{if(PF15.gov&&i!==o&&typeof V22G!=='undefined'){V22G.hiT=0;V22G.loT=0;V22G.acc=0;V22G.n=0;V22G.t0=V22G.last||performance.now();PF15.govN++;}}catch(e){}return r;};}
+{const _g=v22Gov;v22Gov=function(now){const c0=V22G.prCap,e0=V22G.ext;const r=_g.apply(this,arguments);
+  try{if(PF15.gov&&(V22G.prCap!==c0||V22G.ext!==e0)){QL.bad=0;QL.good=0;QL.n=0;QL.sum=0;QL.cool=Math.max(QL.cool||0,1);PF15.govN++;}}catch(e){}return r;};}
+Object.assign(window.__dojo,{pf15:PF15});
+/* ===== [1.5-PERF] end ===== */
 
 
 })();
