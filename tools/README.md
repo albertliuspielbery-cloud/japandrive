@@ -351,7 +351,7 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - NPC：`nkb1` 觀光巴士（上山：彎道裡 d≈0 用兩條車道，最後排在明智平隊尾；下山：一車道慢慢下山，停在馬返公車站）、`nkq1–3` 明智平排隊的車（左車道）。單行道段不生對向車、不檢查靠左。
 - 教練：`nkCoach`（跟巴士保持 ≥2.8 秒、明智平換右車道超過、停車格；方向盤用短前視點＋曲率前饋，髮夾彎才不會甩出去）。
 - 猴子（[1.5-MONKEY] 的 API）：`lv.mk15=[{s:lv.nk.MK,side,n,kind,rail:{d:4.3,y:.92}}]`（上山 mix 4 隻、下山 road 3 隻；`nkMonkeys` 依那裡有沒有護欄改 side／坐的高度）；つづら折り 206 用 `mk15Sign(s,'tsuR'|'tsuL')`、サル注意用 `mk15Sign(s,'monkey')`；禁止餵猴告示 `mk15PutBoard`（上山明智平、下山第一いろは坂入口前各一塊）；評分與「超過 15 不給 A」在猴子模組的 finish 包裝裡。
-- 地圖：圖釘 `U13_REG` 的「日光」（9 個圖釘）；英文橫拿 874×402 在 [1.3-MAPFIX] 的節點上限 20000 內找不到地名全不重疊的組合 → `u13MapFit` 包一層：第一次找不到完整解才用 `U13F.nmax`＝30 萬再找一次（第一次就找到的中文、直拿結果不變）。
+- 地圖：「日光」圖釘放在東邊海上（`pin:[143.35,37.8]`，引線指回日光），直拿各尺寸其他圖釘不動。`nkPinSpread`（排地名之前）：地圖寬 ＜330 px（橫拿）時圖釘縮成 36 px，有重疊的圖釘（含進度角標 A×n）推開最小距離，推過的有 at 的引線終點跟著移、沒有的補引線＋小圓點指回原位置。`u13MapFit` 包一層：第一次找不到地名全不重疊的組合才放寬節點上限（`U13F.nmax`＝30 萬）再找；英文還找不到就把長地名縮短（`NK_MAP_SHORT`：Karuizawa、Tokyo、Motobu、Yufuin，只換地圖上的字）；橫拿時路線起點名稱（成田、名古屋）彼此碰到就藏後面那個。tmap13 加「圖釘彼此不重疊、進度角標不被蓋」；改前／改後對照 `python3 tools/nikko/pins.py <改前截圖> <改後截圖>`（截圖用 tmap13 的 `SHOT=`）。
 - 量測：`FIX=1 node tools/hq2/perf_all.js <tag> <hq> nikko,nikko2,fuji,kyoto`；路線上定點 `node tools/kyoto/perfpts.js <hq> nikko 400,1500,2100`。髮夾彎最密處（上山 s≈320、下山 s≈640）高畫質／極高約 269k／496k、257k／458k 三角形（富士 s 3507 同樣量法 266k／468k）。
 - 測試與截圖一次跑：`tools/nikko/batch.sh tnikkoA tnikkoB tmk15 tghost tmap tpack l10n comp perf shots tview selftest`（log 在 `work/nikko/t/`）；`python3 tools/nikko/final.py` 合成完成圖。
 

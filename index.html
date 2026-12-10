@@ -28245,9 +28245,50 @@ queueMicrotask(()=>{if(LEVELS.some(l=>l.key==='nikko'))return;const A=nkRoute1()
 // 地圖地名排版（[1.3-MAPFIX] u13MapFit）：加了日光變 9 個圖釘後，英文橫拿 874×402（地圖約 272×302 px）在節點上限 20000 內找不到
 //   全部不重疊的組合，退回「逐一挑最不糟」→ 北海道×沖繩、輕井澤×白川鄉、東京×富士山的地名重疊。只有「第一次找不到完整解」時才放寬到
 //   30 萬個節點再找一次（實測約 5.5 萬個節點、40 ms 內找到）；第一次就找到的（中文、直拿、其他尺寸）結果完全不變。
-{const _f=u13MapFit;u13MapFit=function(){const r=_f.apply(this,arguments);try{if(r&&!Number.isFinite(r.cost)&&!U13F.nmax){U13F.nmax=300000;try{return _f.apply(this,arguments);}finally{U13F.nmax=0;}}}catch(e){__elog(e,'nikko mapfit');}return r;};
+// 圖釘互疊（橫拿時地圖只剩約 272 px 寬、圖釘 44 px）：排地名之前先把重疊的圖釘推開一點（只動有重疊的，最小推開量），
+//   進度角標（A×n）也算在圖釘的範圍內（不被別的圖釘蓋住）。推過的圖釘：有 at 的引線終點跟著移、沒有 at 的補一條引線＋小圓點指回原位置。
+//   日光的圖釘本身放在東邊海上（at 引線指回日光），直拿各尺寸不用推；橫拿時白川鄉、嵐山、富士山三個原本就互相壓到的才會推開。
+//   地圖很小（橫拿，寬 ＜330 px）時圖釘縮成 36 px（數字 13 px），地名才排得下；直拿（寬 ≥330）不變。
+{const st=document.createElement('style');st.id='nkPinCss';st.textContent='#u13Map .u13-stage.nk-sm .u13-pin .c{left:-18px;top:-18px;width:36px;height:36px;font-size:13px;border-width:2px}#u13Map .u13-stage.nk-sm .u13-pin .a{right:-11px;top:-9px;min-width:22px;height:20px;font-size:13px;line-height:18px;padding:0 4px}';document.head.appendChild(st);}
+function nkPinSpread(){const st=document.querySelector('#u13Map .u13-stage');if(!st)return;let S=st.getBoundingClientRect();if(S.width<40||S.height<40)return;st.classList.toggle('nk-sm',S.width<330);S=st.getBoundingClientRect();const SW=S.width,SH=S.height;
+ const sv=st.querySelector('svg'),vb=sv&&sv.viewBox&&sv.viewBox.baseVal;if(!vb||!vb.width)return;const kx=SW/vb.width,ky=SH/vb.height,NS='http://www.w3.org/2000/svg';
+ for(const e of st.querySelectorAll('.nk-pinlead'))e.remove();
+ for(const L of sv.querySelectorAll(':scope>line'))if(L.dataset.x2!=null){L.setAttribute('x2',L.dataset.x2);L.setAttribute('y2',L.dataset.y2);}
+ const P=[...st.querySelectorAll('.u13-pin')].map(p=>{if(p.dataset.l0==null){p.dataset.l0=p.style.left;p.dataset.t0=p.style.top;}else{p.style.left=p.dataset.l0;p.style.top=p.dataset.t0;}
+  const c=p.querySelector('.c'),a=c&&c.querySelector('.a'),cr=c.getBoundingClientRect(),x=parseFloat(p.dataset.l0)/100*SW,y=parseFloat(p.dataset.t0)/100*SH,r=cr.width/2,ox=cr.left+r-S.left-x,oy=cr.top+r-S.top-y;
+  let A=null;if(a){const ar=a.getBoundingClientRect();A={l:ar.left-S.left-x,t:ar.top-S.top-y,r:ar.right-S.left-x,b:ar.bottom-S.top-y};}
+  return{p,x0:x,y0:y,x,y,r,ox,oy,A};});
+ const G=2,cx=q=>q.x+q.ox,cy=q=>q.y+q.oy,bx=q=>q.A&&{l:q.x+q.A.l,t:q.y+q.A.t,r:q.x+q.A.r,b:q.y+q.A.b};
+ const push=(q,dx,dy)=>{q.x+=dx;q.y+=dy;};let it=0,bad=1;
+ for(;it<300&&bad;it++){bad=0;
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j];let dx=cx(b)-cx(a),dy=cy(b)-cy(a),d=Math.hypot(dx,dy);if(d<1e-3){dx=1;dy=0;d=1;}
+   const need=a.r+b.r+G-d;if(need>0){bad=1;const k=(need/2+.05)/d;push(a,-dx*k,-dy*k);push(b,dx*k,dy*k);}
+   for(const[q,o]of[[a,b],[b,a]]){const B=bx(q);if(!B)continue;const X=cx(o),Y=cy(o),px=Math.min(Math.max(X,B.l),B.r),py=Math.min(Math.max(Y,B.t),B.b);let ex=X-px,ey=Y-py,e=Math.hypot(ex,ey);
+    if(e<o.r+G){bad=1;if(e<1e-3){ex=X-cx(q);ey=Y-cy(q);e=Math.hypot(ex,ey)||1;}const k=((o.r+G-e)/2+.05)/e;push(o,ex*k,ey*k);push(q,-ex*k,-ey*k);}}
+   const Ba=bx(a),Bb=bx(b);if(Ba&&Bb&&Ba.l<Bb.r+G&&Bb.l<Ba.r+G&&Ba.t<Bb.b+G&&Bb.t<Ba.b+G){bad=1;const k=(Math.min(Ba.r,Bb.r)-Math.max(Ba.l,Bb.l)<Math.min(Ba.b,Bb.b)-Math.max(Ba.t,Bb.t))?0:1;
+    const ov=k?(Math.min(Ba.b,Bb.b)-Math.max(Ba.t,Bb.t)+G):(Math.min(Ba.r,Bb.r)-Math.max(Ba.l,Bb.l)+G),sg=k?Math.sign(cy(b)-cy(a)||1):Math.sign(cx(b)-cx(a)||1);
+    if(k){push(a,0,-sg*(ov/2+.05));push(b,0,sg*(ov/2+.05));}else{push(a,-sg*(ov/2+.05),0);push(b,sg*(ov/2+.05),0);}}}
+  for(const q of P){const l=Math.max(q.r,q.A?-q.A.l:0)+2-q.ox,rr=Math.max(q.r,q.A?q.A.r:0)+2+q.ox,t=Math.max(q.r,q.A?-q.A.t:0)+2-q.oy,bb=q.r+2+q.oy;
+   q.x=Math.min(Math.max(q.x,l),SW-rr);q.y=Math.min(Math.max(q.y,t),SH-bb);}}
+ let n=0;for(const q of P){if(Math.hypot(q.x-q.x0,q.y-q.y0)<.25)continue;n++;q.p.style.left=(q.x/SW*100).toFixed(3)+'%';q.p.style.top=(q.y/SH*100).toFixed(3)+'%';
+  const reg=U13_REG.find(r=>r.k===q.p.dataset.r);if(!reg||reg.inset)continue;const X0=q.x0/kx,Y0=q.y0/ky,X1=q.x/kx,Y1=q.y/ky;let hit=false;
+  if(reg.at)for(const L of sv.querySelectorAll(':scope>line')){const x2=L.dataset.x2!=null?+L.dataset.x2:L.x2.baseVal.value,y2=L.dataset.y2!=null?+L.dataset.y2:L.y2.baseVal.value;
+   if(Math.hypot(x2-X0,y2-Y0)<.6){if(L.dataset.x2==null){L.dataset.x2=x2;L.dataset.y2=y2;}L.setAttribute('x2',X1.toFixed(1));L.setAttribute('y2',Y1.toFixed(1));hit=true;break;}}
+  if(!hit&&Math.hypot(q.x-q.x0,q.y-q.y0)>2){const L=document.createElementNS(NS,'line');L.setAttribute('class','nk-pinlead');for(const[k,v]of[['x1',X0],['y1',Y0],['x2',X1],['y2',Y1]])L.setAttribute(k,v.toFixed(1));L.setAttribute('stroke','rgba(220,235,245,.5)');L.setAttribute('stroke-width','1.5');sv.appendChild(L);
+   const C=document.createElementNS(NS,'circle');C.setAttribute('class','nk-pinlead');C.setAttribute('cx',X0.toFixed(1));C.setAttribute('cy',Y0.toFixed(1));C.setAttribute('r','3.5');C.setAttribute('fill','#dfe7ee');sv.appendChild(C);}}
+ NK.pinSpread={n,it,W:Math.round(SW)};}
+// 英文、地圖很小（橫拿）時，放寬節點上限還是排不下 → 再試一次把長地名縮短（只換地圖上的字；aria-label、地區清單仍是全名）
+const NK_MAP_SHORT={'輕井澤・碓氷':'Karuizawa','東京・出發前':'Tokyo','本部・美麗海':'Motobu','由布院・別府':'Yufuin'};
+{const _l=u13FLabel;u13FLabel=function(n,reg){if(NK.mapShort&&reg&&NK_MAP_SHORT[reg.n])reg=Object.assign({},reg,{n:NK_MAP_SHORT[reg.n]});return _l.call(this,n,reg);};}
+{const _f=u13MapFit;u13MapFit=function(){try{nkPinSpread();}catch(e){__elog(e,'nikko pins');}NK.mapShort=false;let r=_f.apply(this,arguments);
+  try{if(r&&!Number.isFinite(r.cost)&&!U13F.nmax){U13F.nmax=300000;try{r=_f.apply(this,arguments);
+     if(r&&!Number.isFinite(r.cost)&&I18N.on){NK.mapShort=true;r=_f.apply(this,arguments);}}finally{U13F.nmax=0;}}}catch(e){__elog(e,'nikko mapfit');}
+  // 路線起點名稱（成田、名古屋）彼此碰到：橫拿（地圖寬 ＜360）時藏後面那個（[1.3-MAPFIX] 的規則：直拿一定顯示、橫拿太擠可藏）
+  try{const st=document.querySelector('#u13Map .u13-stage'),sv=st&&st.querySelector('svg');if(sv&&st.getBoundingClientRect().width<360){const T=[...sv.querySelectorAll('text')].filter(t=>t.style.display!=='none');
+   for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){if(T[j].style.display==='none'||T[i].style.display==='none')continue;const a=T[i].getBoundingClientRect(),b=T[j].getBoundingClientRect();if(a.left<b.right+2&&b.left<a.right+2&&a.top<b.bottom&&b.top<a.bottom)T[j].style.display='none';}}}catch(e){__elog(e,'nikko mapfit txt');}
+  return r;};
  try{if(window.__dojo)window.__dojo.u13MapFit=u13MapFit;}catch(e){}}
-U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='gifu')),0,{k:'nikko',n:'日光',ssn:'秋',pin:[140.7,36.9],at:[139.55,36.74],dir:'dl',keys:['nikko','nikko2']});
+U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='gifu')),0,{k:'nikko',n:'日光',ssn:'秋',pin:[143.35,37.8],at:[139.55,36.74],dir:'',keys:['nikko','nikko2']});
 U13_ROUTE.push(['nikko',[[139.6,36.74],[139.5,36.74]]],['nikko2',[[139.5,36.74],[139.6,36.75]]]);
 /* ---------- 大補帖：單行道兩車道、長下坡 B 檔、猴子 ---------- */
 {const add=(title,txt)=>{const c=BOOK.find(b=>b[0]===title);if(c&&!c[1].includes(txt))c[1].push(txt);};
