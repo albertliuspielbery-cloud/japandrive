@@ -6107,10 +6107,11 @@ function gameBookEl(){let el=$('gmBook');if(el)return el;el=gameEl('div','overla
   '<div class="actions"><button class="btn primary" id="gmBookSigns">看號誌圖鑑</button><button class="btn" id="gmBookX2">回選單</button></div></div>';
  const close=()=>{el.hidden=true;show('menu');};$('gmBookX').addEventListener('click',close);$('gmBookX2').addEventListener('click',close);$('gmBookSigns').addEventListener('click',()=>{el.hidden=true;gameSignsOpen();});
  el.querySelectorAll('.gm-chips a').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();const t=$(a.getAttribute('href').slice(1));if(t)el.scrollTo({top:t.offsetTop-12,behavior:'smooth'});}));return el;}
+/* [1.4.1] 修正：號誌圖鑑第 5 欄有些是日本的補充說明（例：チェーン規制「2018 年起實施」），不是跟台灣比較；只有提到台灣的才標「台灣」，其他標「重點」 */
 function gameSignsEl(){let el=$('gmSigns');if(el)return el;el=gameEl('div','overlay gm-book',null,$('app'));el.id='gmSigns';el.hidden=true;
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">Road signs</div><h2 class="title">號誌圖鑑</h2></div><button class="btn" id="gmSignsX">關閉</button></div>'+
   '<p class="lede">日本常見、和台灣不一樣的號誌。圖是示意繪製，實際牌子的細節可能略有不同。</p><div class="gm-signs">'+
-  SIGNS.map(s=>'<article class="gm-sign"><img alt="'+s[1]+'" src="'+gameSignURL(s[0])+'"><div><h3>'+s[1]+'<small>'+s[2]+'</small></h3><p>'+s[3]+'</p><p class="gm-diff"><span class="gm-tw">台灣</span>'+s[4]+'</p></div></article>').join('')+
+  SIGNS.map(s=>'<article class="gm-sign"><img alt="'+s[1]+'" src="'+gameSignURL(s[0])+'"><div><h3>'+s[1]+'<small>'+s[2]+'</small></h3><p>'+s[3]+'</p><p class="gm-diff"><span class="gm-tw">'+(/台灣|台北/.test(s[4])?'台灣':'重點')+'</span>'+s[4]+'</p></div></article>').join('')+
   '</div><div class="actions"><button class="btn primary" id="gmSignsBook">看交通規則大補帖</button><button class="btn" id="gmSignsX2">回選單</button></div></div>';
  const close=()=>{el.hidden=true;show('menu');};$('gmSignsX').addEventListener('click',close);$('gmSignsX2').addEventListener('click',close);$('gmSignsBook').addEventListener('click',()=>{el.hidden=true;gameBookOpen();});return el;}
 function gameBookOpen(){const el=gameBookEl();for(const o of['menu','brief','result','pause','demoEnd'])$(o).hidden=true;el.hidden=false;el.scrollTop=0;setTimeout(()=>$('gmBookX')?.focus?.(),30);}
@@ -14858,6 +14859,8 @@ const I18N_EN=Object.assign({
 "日本常見、和台灣不一樣的號誌。圖是示意繪製，實際牌子的細節可能略有不同。":"Common Japanese signs that often surprise visitors. The images are illustrations; real signs may differ slightly in detail.",
 "看交通規則大補帖":"View driving handbook",
 "<span class=\"gm-tw\">台灣</span>{5}":"<span class=\"gm-tw\">Elsewhere</span> {5}",
+"<span class=\"gm-tw\">重點</span>{5}":"<span class=\"gm-tw\">Tip</span> {5}",
+"重點":"Tip",
 "台灣":"Elsewhere",
 "：「ETC」車道（紫色）要插好 ETC 卡；「一般」車道（綠色）由人員或機器處理。台灣是 eTag，沒有柵欄。{0}":": in 「ETC」 lanes (purple) you need an ETC card inserted; in 「一般 (General)」 lanes (green), staff or a machine handle payment. Slow down: the gate opens only after payment is confirmed. {0}",
 "料金所":"料金所 (toll booths)",
