@@ -319,5 +319,6 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 
 - 程式在 index.html 檔尾 [1.4.1-FIX]，參數 `FX`（`window.__dojo.fx`）：夜雨煞車倒影（HQN 地面光層尾燈項改成每盞燈一條窄倒影、亮度上限）＋尾燈光暈 ×0.6；隧道牆外地形壓平；標準畫質也建 [1.3-TURN] 的路口街廓（沖繩）；樹的霧距離 ×0.6；標準畫質雨雪夜不顯示星星；分隔道路的對向車道／標線／右側地形三角形順序反過來（原本朝下被剔除）；簡報頁預熱 NPC 車材質（carwheelHQspin）；自由練習／無限雪路（冬）路口號誌開近變綠；追越し禁止圓牌裡的車和箭頭改藍色。
 - `shots.js <off|on|ultra> <場景,…>`（`SCFILE=tools/fix141/scenes.js`，`TAG=before|after`，改前 `APP_HTML` 指改前的打包）→ `work/fix141/<TAG>/`；`signshot.js`（追越し禁止圖）；`compose.py` → `/home/claude/out141/fix/`。
-- `compprobe.js`：簡報頁預熱後沿路放車跑幾幀，列出開車中新編譯的程式與用到它的物件（`HQS`、`LV`、`STEP`、`FR`；每個 HQ 開新頁，`LV` 的第一關＝開 App 後第一關）。
+- `compprobe.js`：簡報頁預熱後沿路放車跑幾幀，列出開車中新編譯的程式與用到它的物件（`HQS`、`LV`、`STEP`、`FR`、`TOD`；[1.4.1-WARM] 起每個 HQ×關卡各開新頁＝每關都是開 App 後第一關，`SAME=1` 改回同一頁依序開）。
+- [1.4.1-WARM]：`warmdiag.js`（開車中新編譯的程式跟預熱過的哪個最像、差在哪些參數、用到它的物件）、`sigprobe.js`（自由練習／無限雪路號誌變綠、燈對到的路口）、`tunrows.js`（隧道洞口外那一列地形高度）、`townscenes.js`＋`town_compose.py`（市區／交通規則標準畫質街廓改前／改後 → /home/claude/out141/town/；`APP_HTML` 指改前打包、`TAG=townB`／`townA`、`SCFILE`）。
 - `batch.sh tghost hcrash htun tfuji ts19 t33 tshadow13 tstreet tturn13 tview t2 t21 comp selftest`（依序、各自拿鎖，輸出 `work/fix141/t/`）。
