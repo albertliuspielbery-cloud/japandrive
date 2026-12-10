@@ -1,12 +1,14 @@
 // [1.4.1-FIX] 開車中有沒有編譯 shader：簡報頁先預熱（openBrief → visPrewarm），再開始開，沿路每隔 STEP m 放車跑幾幀（manual，autopilot），
 //   列出開車中新編譯的程式與用到它的物件。用法：flock /home/claude/wk/chromium.lock node tools/fix141/compprobe.js
 //   HQS=on,ultra（預設）；LV=okinawa,karuizawa,hwy,city,kyoto,fuji（預設）；STEP=40；FR=6（每個點跑幾幀）；TOD=day
+//   [1.4.1-WARM] 每關各開新頁（＝開 App 後第一關）；SAME=1 改回同一頁依序開（第二關以後已有前一關編譯過的程式）
 const {open}=require('../hitch/probe');
 const HQS=(process.env.HQS||'on,ultra').split(','),LVS=(process.env.LV||'okinawa,karuizawa,hwy,city,kyoto,fuji').split(','),STEP=+process.env.STEP||40,FR=+process.env.FR||6;
 let fail=0;
-(async()=>{for(const HQ of HQS){const {br,pg,errs}=await open();
+const SAME=!!process.env.SAME,GROUPS=SAME?[LVS]:LVS.map(l=>[l]);
+(async()=>{for(const HQ of HQS)for(const LVG of GROUPS){const {br,pg,errs}=await open();
  try{await pg.evaluate(([HQ,TOD])=>{const E=window.__ev;E('hqSetLevel')(HQ);const st=E('settings');st.tod=TOD;st.weather='clear';window.__dojo.manual=true;},[HQ,process.env.TOD||'day']);
-  for(const LV of LVS){const r=await pg.evaluate(async([LV,STEP,FR])=>{const E=window.__ev,D=window.__dojo,THREE=window.THREE;const raf=()=>new Promise(r=>requestAnimationFrame(r));
+  for(const LV of LVG){const r=await pg.evaluate(async([LV,STEP,FR])=>{const E=window.__ev,D=window.__dojo,THREE=window.THREE;const raf=()=>new Promise(r=>requestAnimationFrame(r));
    const i=D.LEVELS.findIndex(l=>l.key===LV);if(i<0)return{err:'no level'};D.manual=false;
    E('openBrief')(i);const VIS2=E('VIS2');for(let k=0;k<300;k++){await raf();if(VIS2.warmFor===E('world')&&k>20)break;}
    const warm={ms:VIS2.warmMs|0,n:VIS2.warmN};D.manual=true;D.startLevel(i);
