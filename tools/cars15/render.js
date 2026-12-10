@@ -69,7 +69,7 @@ async function studio(){
 // 車內：在關卡裡（白天晴天）開一小段，駕駛視角＋鏡頭往後拉看整個儀表板（同 tools/cabin14/shots.js 的做法）
 const CAMHOOK='{const _vu=visCockpitUpdate;visCockpitUpdate=function(dt,P,wk){const r=_vu.apply(this,arguments);const o=window.__ck14cam;if(o&&VCK.grp.visible){const q=VCK.grp.quaternion,p=VCK.grp.position;\n const a=new THREE.Vector3(...o.p).applyQuaternion(q).add(p),t=new THREE.Vector3(...o.t).applyQuaternion(q).add(p),up=new THREE.Vector3(0,1,0).applyQuaternion(q);camera.position.copy(a);camera.up.copy(up);camera.lookAt(t);camera.fov=o.fov||70;camera.updateProjectionMatrix();camera.updateMatrixWorld();}return r;};}\n';
 async function cabin(){
- const CARS=(process.argv[3]||'ev15,hiace,rs15').split(','),VIEW={main:{yaw:0,pitch:-.06},over:{yaw:0,pitch:0,cam:{p:[-.1,.14,.52],t:[-.3,-.33,-.75],fov:62}}};
+ const CARS=(process.argv[3]||'ev15,hiace,rs15').split(','),VIEW={main:{yaw:0,pitch:-.06},over:{yaw:0,pitch:0,cam:{p:[-.1,.14,.52],t:[-.3,-.33,-.75],fov:62}},left:{yaw:1.25,pitch:.2},right:{yaw:-1.25,pitch:.2}},VIEWS=(process.env.VIEWS||'main,over').split(',');
  const {br,pg,errs}=await open(932,430,1.2,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET('yaris','silver',true))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
  try{await pg.evaluate(src=>window.__ev(src),MODELS);await pg.evaluate(src=>window.__ev(src),CAMHOOK);
   for(const car of CARS){const t0=Date.now();
@@ -83,7 +83,7 @@ async function cabin(){
     let s2=document.getElementById('__hqhide');if(!s2){s2=document.createElement('style');s2.id='__hqhide';document.head.appendChild(s2);}s2.textContent='*{visibility:hidden!important}canvas{visibility:visible!important}';
     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
     return{lvl:E('hqLevel()'),type:E('car.userData.type'),ck:E('HQC.ck&&HQC.ck.k14type'),kmh:Math.round(E('sim.speed')*3.6),eye:+E('camera.position.y').toFixed(2)};},car);
-   for(const v of['main','over']){const V=VIEW[v];
+   for(const v of VIEWS){const V=VIEW[v];
     await pg.evaluate(async V=>{const E=window.__ev;const LK=E('LOOK');LK.drag={};LK.ty=LK.yaw=V.yaw;LK.tp=LK.pitch=V.pitch;window.__ck14cam=V.cam||null;if(V.cam){LK.drag=null;LK.ty=LK.tp=LK.yaw=LK.pitch=0;}
      await new Promise(r=>{let n=0;const f=()=>{if(++n>=8)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});},V);
     await frames(pg,2);await pg.screenshot({path:path.join(OUT,`ck_${car}_${v}.png`),timeout:240000});}

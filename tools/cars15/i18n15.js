@@ -1,0 +1,27 @@
+Object.assign(I18N_EN,{'小型電動車':'Compact EV','敞篷小跑車':'Convertible roadster','前驅（前馬達）':'FWD (front motor)','後驅（沒有四驅）':'RWD (no 4WD)',
+ '純電動、5 人座：放開油門會明顯減速（動能回收）、起步扭力大、很安靜；冬天電量掉得快。':'Fully electric, 5 seats: it slows noticeably when you lift off the accelerator (regenerative braking), pulls away with strong torque and is very quiet. The battery drains faster in winter.',
+ '兩人座後驅敞篷車：很輕、座位低；雨天和雪地油門太大車尾會甩出去。停車時可以開關車頂。':'Two-seat rear-wheel-drive convertible: very light, with a low seat. In rain or snow, too much accelerator swings the tail out. You can open or close the roof when stopped.',
+ '小型電動車：純電動、5 人座：放開油門會明顯減速（動能回收）、起步扭力大、很安靜；冬天電量掉得快。':'Compact EV: fully electric, 5 seats. It slows noticeably when you lift off the accelerator (regenerative braking), pulls away with strong torque and is very quiet. The battery drains faster in winter.',
+ '敞篷小跑車：兩人座後驅敞篷車：很輕、座位低；雨天和雪地油門太大車尾會甩出去。停車時可以開關車頂。':'Convertible roadster: a two-seat rear-wheel-drive convertible, very light, with a low seat. In rain or snow, too much accelerator swings the tail out. You can open or close the roof when stopped.',
+ '冰河藍':'Glacier blue','霧綠':'Mist green','砂岩米':'Sandstone beige','海岸藍':'Coast blue','深林綠':'Forest green','奶油白':'Cream white',
+ '這台是前輪馬達的電動車（只有前驅）：起步扭力大，雪地油門要輕；放開油門會明顯減速。':'This EV has a front motor (FWD only): it has strong torque when pulling away, so be gentle on the accelerator on snow. It slows noticeably when you lift off.',
+ '這台只有後驅（沒有四驅）：雪地、雨天起步和彎中油門要很輕，車尾容易甩出去。':'This car is rear-wheel drive only (no 4WD): be very gentle on the accelerator when pulling away and mid-corner in snow or rain, or the tail will swing out.',
+ '你選的是後驅的敞篷小跑車（沒有四驅）：雪地、雨天起步和彎中油門要很輕，車尾容易甩出去。':'You picked the rear-wheel-drive convertible roadster (no 4WD): be very gentle on the accelerator when pulling away and mid-corner in snow or rain, or the tail will swing out.',
+ '回收太強，前輪在滑：雪地慢慢鬆油門，不要用 B 檔':'Regen is too strong and the front wheels are sliding: on snow, ease off the accelerator slowly and don\'t use B',
+ '先停車才能開關車頂':'Stop the car before opening or closing the roof',
+ '車頂打開了：風聲、排氣聲變大，聽得到周圍；下雨要停車關上':'Roof open: more wind and exhaust noise, and you can hear what\'s around you. If it rains, stop and close it',
+ '車頂關上了：後窗小、盲點大，換車道要轉頭確認':'Roof closed: the rear window is small and the blind spots are big, so turn your head before changing lanes',
+ '車頂：開（停車時可關）':'Roof: open (close it when stopped)','車頂：關（停車時可開）':'Roof: closed (open it when stopped)',
+ '續航 {r} km':'Range {r} km','電量 {p}%・{r} km':'Battery {p}% · {r} km','・回充':' · regen',
+ '下雨了：找安全的地方停車，把車頂關上':'It\'s raining: stop somewhere safe and close the roof',
+ '電動車：放開油門就會明顯減速（動能回收），跟車、下坡提早鬆油門；B 檔回收更強':'EV: it slows noticeably when you lift off (regenerative braking), so ease off early when following or going downhill. B gives even stronger regen',
+ '冬天開暖氣、低溫，電量掉得快：續航比夏天少約 3～4 成，出發前先看電量':'In winter the heater and the cold drain the battery fast: range is about 30–40% shorter than in summer, so check the charge before you set off',
+ '電動車很安靜：低速有接近通報音，但行人、腳踏車還是可能沒注意到你':'EVs are very quiet: there is an approach warning sound at low speed, but pedestrians and cyclists may still not notice you',
+ '後驅小跑車：雪地起步、彎中油門要非常輕，車尾容易甩出去':'Rear-drive roadster: be very gentle on the accelerator when pulling away and mid-corner on snow, or the tail will swing out',
+ '座位很低：跟大車要拉開車距，才看得到前方和紅綠燈':'You sit very low: leave a bigger gap behind large vehicles so you can see ahead and the traffic lights',
+ '停車時可以在「⋯」開關車頂':'When stopped, open or close the roof from “⋯”','停車時按 T 可以開關車頂':'When stopped, press T to open or close the roof',
+ '租<b>電動車</b>：日本的快充多是 <b>CHAdeMO</b>（高速公路休息站、道の駅、便利商店、加油站都有），租車會附<b>充電卡</b>；快充一次多半限 <b>30 分鐘</b>、充到約 80%。冬天開暖氣續航會少 3～4 成，電量剩一半就開始找充電站。':
+  'Renting an <b>EV</b>: most fast chargers in Japan are <b>CHAdeMO</b> (at expressway rest areas, michi-no-eki, convenience stores and filling stations), and the rental comes with a <b>charging card</b>. A fast charge is usually limited to <b>30 minutes</b>, reaching about 80%. In winter the heater cuts the range by 30–40%, so start looking for a charger once you\'re down to half.',
+ '<b>後驅</b>的車（敞篷小跑車、部分廂型車）在雪地最容易打滑：起步、彎中油門要很輕，鬆油門、下坡時車尾也會滑。冬天要租敞篷車，先確認有沒有雪胎。':
+  '<b>Rear-wheel-drive</b> cars (convertible roadsters, some vans) slip most easily on snow: be very gentle on the accelerator when pulling away and mid-corner; the tail can also slide when you lift off or go downhill. If you rent a convertible in winter, check first that it has snow tyres.'});
+try{I18N.pats=null;if(I18N.memo&&I18N.memo.clear)I18N.memo.clear();}catch(e){}   // 新加的 {r}／{p} 句型要重新編譯
