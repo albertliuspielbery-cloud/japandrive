@@ -48,7 +48,7 @@ def pair(fname, title, sub, shots, items):
     im.save(os.path.join(OUT, fname)); print(fname)
 
 def perf_page():
-    im, g = page('いろは坂：俯瞰與效能', '路一層疊一層（上山第 15～17 彎）；效能＝開頭一段 8 幀的平均 draw call／三角形')
+    im, g = page('いろは坂：俯瞰與效能', '上山第 16 彎附近（濕落葉、楓樹）；效能＝開頭一段 8 幀的平均 draw call／三角形')
     s = Image.open(os.path.join(RAW, 'g_on_G2.png')).convert('RGB'); s = s.resize((1054, int(1054 * s.size[1] / s.size[0])), Image.LANCZOS)
     top = max(0, s.size[1] - 900 - int(s.size[1] * .04)); s = s.crop((0, top, 1054, top + 900)); im.paste(s, (13, 156))
     y = 156 + 900 + 26
@@ -64,7 +64,7 @@ def perf_page():
         y += 50
     g.text((40, y + 6), 'draw call／千個三角形（越少越省）', font=font(26, 'Regular'), fill=SUB); y += 60
     bullets(g, ['いろは牌 48 面一張貼圖；山坡的樹用 F24 樹種、每 170 m 見方一組（看不到的整組不畫，32 m 外用低面數），樹畫 55%（標準）／80%（高畫質以上），拿掉原本沿路的樹。',
-                '山路不放路燈、小聚落、郵筒、販賣機。髮夾彎最密的地方（上山第 13 彎附近）三角形比富士山路多約兩成（見回報）。'], 36, y, W - 60, font(28, 'Medium'))
+                '山路不放路燈、小聚落、郵筒、販賣機。髮夾彎最密的地方（上山第 13 彎附近）三角形比富士山路多約三成（極高約四成）。'], 36, y, W - 60, font(28, 'Medium'))
     im.save(os.path.join(OUT, '04_俯瞰與效能.png')); print('04')
 
 pair('01_上山_髮夾彎.png', 'いろは坂・上山：髮夾彎', '清晨・第二いろは坂（上山專用、兩車道）20 彎「い～ね」',
