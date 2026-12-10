@@ -27129,7 +27129,7 @@ queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.app
  if(mt)try{mt.dispose();}catch(e){fxLog(e,'town dispose');}return r;};}
 // 每幀 tnFrame 會照畫質把 TN.hqm 設成看得到／看不到：標準畫質建的那一份一直顯示（碰撞盒跟著有效）
 {const _f=tnFrame;tnFrame=function(){const r=_f.apply(this,arguments);try{const m=TN.hqm;if(m&&m.userData.fx141&&TN.world===world){if(!m.visible)m.visible=true;
-  const k=TOD.key,f=k==='night'?.55:k==='dusk'?.82:1;if(m.material.userData.fx141&&m.material.userData.f!==f){m.material.userData.f=f;m.material.color.setScalar(f);}}}catch(e){fxLog(e,'town frame');}return r;};}   // 夜裡變暗（同 v25Frame 的街景）
+  const k=TOD.key,f=k==='night'?.4:k==='dusk'?.75:1;if(m.material.userData.fx141&&m.material.userData.f!==f){m.material.userData.f=f;m.material.color.setScalar(f);}}}catch(e){fxLog(e,'town frame');}return r;};}   // 夜裡變暗（同 v25Frame 的街景）
 /* ---------- 4 樹的霧：霧距離 × FX.treeFog（各材質原本的 shader 鍵後面加一段，不跟別的材質共用程式） ---------- */
 function fxFogSrc(){const k=FX.treeFog;return '#ifdef USE_FOG\n #ifdef FOG_EXP2\n  float fogFactor=1.0-exp(-fogDensity*fogDensity*fogDepth*fogDepth*'+(k*k).toFixed(4)+');\n #else\n  float fogFactor=smoothstep(fogNear,fogFar,fogDepth*'+k.toFixed(4)+');\n #endif\n gl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,fogFactor);\n#endif';}
 function fxTreeFog(m){if(!m||m.userData.fx141fog)return;m.userData.fx141fog=1;const p=m.onBeforeCompile,k0=m.customProgramCacheKey.call(m);
