@@ -3,12 +3,13 @@
 //   skip：正常畫一幀（開「透明度 0 不畫」），再只把這一幀省掉的物件照原本的材質疊畫上去（不清畫面）→ 像素逐一比對要完全相同（＝它們本來就看不見）；
 //         同一幀關掉時 draw call 要多（標準／高畫質／極高 × 車外／車內；踩煞車時煞車燈光暈照畫）
 //   merge：一般駕駛關標線：合併後的三角形（世界座標）跟原本的一樣；同鏡頭只畫原本的／只畫合併的，像素完全相同；遊戲畫面 draw call 變少；合併網格沒被碰撞（n5）收進去
-//   gov：模擬「解析度 1.5 時一幀 21.5 ms、越低越快」：同一段變慢只降一格（1.25），不會 QL＋V22G 連降到 1.0；關掉 PF15.gov 對照
+//   gov：模擬時鐘＋「畫素越少越快」：同一段變慢只降一格（1.25），不會 QL＋V22G 連降到 1.0（跟關掉 PF15.gov 比）；lvl3 輕、lvl2 重 → 停在 lvl3 不來回；
+//        省電模式拒絕升級時不重置 V22G；很重照降、很輕不降。mergeProd：正式路徑（不留原網格）合併數一樣、遊戲照跑
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond,info]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,600));};
 const ONLY=(process.env.ONLY||'skip,merge,gov').split(',');const want=k=>ONLY.includes(k);
 const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq,car:'yaris'});
-const INIT=hq=>`window.__PF15KEEP=1;window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(hq))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`;
+const INIT=(hq,keep=true)=>`${keep?'window.__PF15KEEP=1;':''}window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(hq))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`;
 // 頁面裡：同一個狀態畫兩次（反射不換面），讀像素比對
 const CMP=`window.__pfCmp=function(){const E=window.__ev,D=window.__dojo,R=E('renderer'),sc=E('scene'),cam=E('camera'),gl=R.getContext(),P=D.pf15;
  let RC=null;try{RC=E('HQ2.R');}catch(e){}const busy=RC&&RC.busy;if(RC)RC.busy=true;
@@ -69,19 +70,47 @@ const CMP=`window.__pfCmp=function(){const E=window.__ev,D=window.__dojo,R=E('re
     ok('merge-'+k+'-flat',o.maxH<0.8,{maxH:o.maxH});}
    ok('merge-any',any>=2,Object.fromEntries(Object.entries(r).map(([k,o])=>[k,o.groups+'/'+o.from])));
   }finally{await P.br.close();}}
- // ---- gov ----
+ // ---- merge（正式路徑：不留原網格）----
+ if(want('merge')){const P=await open(430,932,1,{init:INIT('on',false)});errs.push(...P.errs);
+  try{const r=await P.pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev;D.manual=true;E('QL.sample=function(){}');const raf=()=>new Promise(r=>requestAnimationFrame(r));const out={};
+   for(const lv of['city','hwy','park']){const i=D.LEVELS.findIndex(l=>l.key===lv);window.__seed(1000+i);D.startLevel(i);for(let n=0;n<10;n++)D.runFrame(1/60,D.coachPolicy());
+    let meshes=0,from=0;E('world').traverse(o=>{if(o.userData&&o.userData.pf15){meshes++;from+=o.userData.pf15;}});
+    E('visSetView')(false);D.teleport(lv==='city'?225:120,30/3.6);for(let n=0;n<20;n++){D.runFrame(1/60,D.coachPolicy());await raf();}
+    out[lv]={n:D.pf15.mg.n,from:D.pf15.mg.from,keep:!!D.pf15.mg.keep,meshes,meshFrom:from,state:E('state')};}return out;});
+   const want0={city:[7,52],hwy:[2,19],park:[1,12]};
+   for(const k in r){const o=r[k];ok('mergeProd-'+k,o.n===want0[k][0]&&o.from===want0[k][1]&&o.meshes===o.n&&o.meshFrom===o.from&&!o.keep&&o.state==='run',o);}
+  }finally{await P.br.close();}}
+ // ---- gov ----（模擬時鐘：performance.now 換成模擬的時間，QL「升級 6 秒內又降就鎖住」照真的時間軸判斷）
  if(want('gov')){const P=await open(430,932,1,{init:INIT('on')});errs.push(...P.errs);
   try{const r=await P.pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,QL=E('QL'),V=E('V22G'),R=E('renderer');const i=D.LEVELS.findIndex(l=>l.key==='free');D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});
-   const PR0=QL.tiers.map(t=>t.pr);const sim=(gov,base,secs,ph=0)=>{D.pf15.gov=gov;D.settings.quality='auto';[1.5,1.25,1,.8,.65].forEach((v,k)=>QL.tiers[k].pr=v);   // 跟 iPhone（DPR 3）一樣的分級
-    QL.floor=0;QL.apply(0);V.prCap=9;V.ext=2;V.hold=0;V.hiT=V.loT=0;V.last=0;V.acc=V.n=0;V.upT=-1e9;QL.apply(0);
-    QL.warm=new Array(90).fill(1/60);QL.target=1/60;QL.bad=QL.good=QL.n=QL.sum=0;QL.cool=0;QL.spike=0;QL.lastUp=-1e9;const G=E('G24P');G.vs=1000/60;G.vsOK=true;G.costN=0;
-    let t=performance.now()+1000;const t00=t;const tr=[];let minPr=9,ch=0,last=R.getPixelRatio();D.manual=false;
-    try{while(t<performance.now()+1000+secs*1000){const pr=R.getPixelRatio(),ms=Math.max(1000/60,base*(pr/1.5)**2);   // 畫素越少越快；最快一個 vsync
-      t+=ms;QL.sample(ms/1000);if(t>t00+ph*1000)E('v22Gov')(t);const p2=R.getPixelRatio();if(Math.abs(p2-last)>.01){ch++;tr.push([Math.round((t-performance.now()-1000)/100)/10,+p2.toFixed(2)]);last=p2;}minPr=Math.min(minPr,p2);}}
-    finally{D.manual=true;}return{minPr:+minPr.toFixed(2),endPr:+R.getPixelRatio().toFixed(2),ch,tr:tr.slice(0,12),ql:QL.lvl,cap:V.prCap,ext:V.ext};};
-   const o={on:[],off:[]};for(const ph of[0,.1,.2,.3,.4,.6,.8]){o.on.push(sim(true,24,30,ph));o.off.push(sim(false,24,30,ph));}o.heavyOn=sim(true,60,40);o.lightOn=sim(true,15,20);D.pf15.gov=true;PR0.forEach((v,k)=>QL.tiers[k].pr=v);QL.apply(0);V.prCap=9;V.ext=2;return o;});
-   ok('gov-oneStep',r.on.every(x=>x.minPr>=1.24),r.on.map(x=>x.minPr+'/'+x.endPr+' '+JSON.stringify(x.tr.slice(0,4))));
-   ok('gov-offForComparison',true,r.off.map(x=>x.minPr+'/'+x.endPr+' '+JSON.stringify(x.tr.slice(0,4))));
+   const PR0=QL.tiers.map(t=>t.pr),PN=performance.now;
+   // msOf(pr,lvl)：這一幀花幾 ms；ph：V22G 晚幾秒開始（兩個調節器的時間錯位）；pre：開始前要做的設定
+   const sim=(gov,msOf,secs,ph=0,pre)=>{D.pf15.gov=gov;D.settings.quality='auto';D.settings.lowpower='off';[1.5,1.25,1,.8,.65].forEach((v,k)=>QL.tiers[k].pr=v);   // 跟 iPhone（DPR 3）一樣的分級
+    let t=PN.call(performance)+1000;const t00=t;performance.now=()=>t;
+    try{QL.floor=0;QL.apply(0);V.prCap=9;V.ext=2;V.hold=0;V.hiT=V.loT=0;V.last=0;V.acc=V.n=0;V.upT=-1e9;QL.apply(0);
+     QL.warm=new Array(90).fill(1/60);QL.target=1/60;QL.bad=QL.good=QL.n=QL.sum=0;QL.cool=0;QL.spike=0;QL.lastUp=-1e9;const G=E('G24P');G.vs=1000/60;G.vsOK=true;G.costN=0;
+     if(pre)pre();const q0=D.pf15.govQ,v0=D.pf15.govV;const tr=[],lv=[];let minPr=9,ch=0,last=R.getPixelRatio(),lastL=QL.lvl,at3=-1,after3=0;D.manual=false;
+     while(t<t00+secs*1000){const pr=R.getPixelRatio(),ms=Math.max(1000/60,msOf(pr,QL.lvl));
+      t+=ms;QL.sample(ms/1000);if(t>t00+ph*1000)E('v22Gov')(t);const p2=R.getPixelRatio(),sec=Math.round((t-t00)/100)/10;
+      if(Math.abs(p2-last)>.01){ch++;tr.push([sec,+p2.toFixed(2)]);last=p2;}minPr=Math.min(minPr,p2);
+      if(QL.lvl!==lastL){lv.push([sec,QL.lvl]);if(at3>=0)after3++;if(QL.lvl===3&&at3<0)at3=sec;lastL=QL.lvl;}}
+     return{minPr:+minPr.toFixed(2),endPr:+R.getPixelRatio().toFixed(2),ch,tr:tr.slice(0,10),lv:lv.slice(0,14),ql:QL.lvl,floor:QL.floor,at3,after3,cap:V.prCap,ext:V.ext,govQ:D.pf15.govQ-q0,govV:D.pf15.govV-v0};}
+    finally{performance.now=PN;D.manual=true;D.settings.lowpower='off';}};
+   const px=b=>(pr)=>b*(pr/1.5)**2;   // 畫素越少越快
+   const o={on:[],off:[]};for(const ph of[0,.1,.2,.3,.4,.6,.8]){o.on.push(sim(true,px(24),30,ph));o.off.push(sim(false,px(24),30,ph));}
+   // 審查情境：lvl3（0.8）很輕、lvl2（1.0）很重 → 降到 lvl3 後試升一次失敗就鎖住，不能一直來回
+   o.l3on=sim(true,px(60),150);o.l3off=sim(false,px(60),150);
+   // 省電模式：QL 在 lvl3、很順 → 想升級被省電包裝拒絕（lvl 沒變）→ 不能去重置 V22G
+   o.low=sim(true,px(15),40,0,()=>{D.settings.lowpower='on';E('gameApplyLowpower')();QL.apply(3);});
+   o.heavyOn=sim(true,px(60),40);o.lightOn=sim(true,px(15),20);
+   D.pf15.gov=true;PR0.forEach((v,k)=>QL.tiers[k].pr=v);E('gameApplyLowpower')();QL.apply(0);V.prCap=9;V.ext=2;return o;});
+   const fmt=a=>a.map(x=>x.minPr+'/'+x.endPr+' '+JSON.stringify(x.tr.slice(0,4)));
+   ok('gov-oneStep',r.on.every(x=>x.minPr>=1.24),fmt(r.on));
+   console.log('INFO  gov-off（PF15.gov 關掉，對照）',JSON.stringify(fmt(r.off)));
+   ok('gov-onNotWorseThanOff',r.on.every((x,k)=>x.minPr>=r.off[k].minPr),{on:r.on.map(x=>x.minPr),off:r.off.map(x=>x.minPr)});
+   ok('gov-l3LightL2Heavy-locks',r.l3on.ql===3&&r.l3on.at3>=0&&r.l3on.after3<=2&&r.l3on.floor===3,{lv:r.l3on.lv,after3:r.l3on.after3,floor:r.l3on.floor});
+   console.log('INFO  gov-l3 off（對照）',JSON.stringify({lv:r.l3off.lv,after3:r.l3off.after3,floor:r.l3off.floor}));
+   ok('gov-lowpowerNoV22Reset',r.low.govQ===0&&r.low.ql===3,{govQ:r.low.govQ,govV:r.low.govV,ql:r.low.ql,lv:r.low.lv});
    ok('gov-heavyStillDrops',r.heavyOn.minPr<=0.81,r.heavyOn);
    ok('gov-lightNoDrop',r.lightOn.ch===0&&r.lightOn.endPr===1.5,r.lightOn);
   }finally{await P.br.close();}}

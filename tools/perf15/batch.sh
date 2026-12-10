@@ -17,6 +17,7 @@ for step in "$@"; do
   tcars15) flock $L timeout 880 node tools/suites/tcars15.js > $O/tcars15.log 2>&1;;
   ts19) flock $L timeout 880 node tools/suites/ts19.js > $O/ts19.log 2>&1;;
   t36) (cd tools/work && ONLY=gov,ql flock $L timeout 880 node ../suites/t36.js) > $O/t36.log 2>&1;;
+  compU) (cd tools/work && HQS=ultra LV=fuji,nikko flock $L timeout 880 node ../fix141/compprobe.js) > $O/compU.log 2>&1;;
   comp) (cd tools/work && LV=fuji,sapporo,nikko,endless flock $L timeout 880 node ../fix141/compprobe.js) > $O/comp.log 2>&1;;
   perf) for q in off on ultra; do FIX=1 flock $L timeout 880 node tools/hq2/perf_all.js after_$q $q > $O/perf_$q.log 2>&1; done;;
   selftest) SELFTEST=1 python3 app/mkapp.py >/dev/null && flock $L timeout 880 node tools/hq2/selftest_run.js > $O/selftest.log 2>&1; python3 app/mkapp.py >/dev/null;;
