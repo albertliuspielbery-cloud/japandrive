@@ -351,6 +351,7 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - NPC：`nkb1` 觀光巴士（上山：彎道裡 d≈0 用兩條車道，最後排在明智平隊尾；下山：一車道慢慢下山，停在馬返公車站）、`nkq1–3` 明智平排隊的車（左車道）。單行道段不生對向車、不檢查靠左。
 - 教練：`nkCoach`（跟巴士保持 ≥2.8 秒、明智平換右車道超過、停車格；方向盤用短前視點＋曲率前饋，髮夾彎才不會甩出去）。
 - 猴子（[1.5-MONKEY] 的 API）：`lv.mk15=[{s:lv.nk.MK,side,n,kind,rail:{d:4.3,y:.92}}]`（上山 mix 4 隻、下山 road 3 隻；`nkMonkeys` 依那裡有沒有護欄改 side／坐的高度）；つづら折り 206 用 `mk15Sign(s,'tsuR'|'tsuL')`、サル注意用 `mk15Sign(s,'monkey')`；禁止餵猴告示 `mk15PutBoard`（上山明智平、下山第一いろは坂入口前各一塊）；評分與「超過 15 不給 A」在猴子模組的 finish 包裝裡。
+- 地圖：圖釘 `U13_REG` 的「日光」（9 個圖釘）；英文橫拿 874×402 在 [1.3-MAPFIX] 的節點上限 20000 內找不到地名全不重疊的組合 → `u13MapFit` 包一層：第一次找不到完整解才用 `U13F.nmax`＝30 萬再找一次（第一次就找到的中文、直拿結果不變）。
 - 量測：`FIX=1 node tools/hq2/perf_all.js <tag> <hq> nikko,nikko2,fuji,kyoto`；路線上定點 `node tools/kyoto/perfpts.js <hq> nikko 400,1500,2100`。髮夾彎最密處（上山 s≈320、下山 s≈640）高畫質／極高約 269k／496k、257k／458k 三角形（富士 s 3507 同樣量法 266k／468k）。
 - 測試與截圖一次跑：`tools/nikko/batch.sh tnikkoA tnikkoB tmk15 tghost tmap tpack l10n comp perf shots tview selftest`（log 在 `work/nikko/t/`）；`python3 tools/nikko/final.py` 合成完成圖。
 

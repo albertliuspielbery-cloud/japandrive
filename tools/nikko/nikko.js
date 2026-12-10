@@ -490,6 +490,11 @@ function nkNav(lv){const E=lv.nk,D=N1NAV_DB[lv.key];if(!D||D._done===lv)return;D
 queueMicrotask(()=>{if(LEVELS.some(l=>l.key==='nikko'))return;const A=nkRoute1(),B=nkRoute2();LEVELS.push(A,B);nkNav(A);nkNav(B);
  if(window.__dojo)Object.assign(window.__dojo,{NK,nkNIKKO:A,nkNIKKO2:B,nkTick,nkCoach,nkProf});
  try{if(state==='menu'&&typeof renderLevels==='function')renderLevels();}catch(e){}});
+// 地圖地名排版（[1.3-MAPFIX] u13MapFit）：加了日光變 9 個圖釘後，英文橫拿 874×402（地圖約 272×302 px）在節點上限 20000 內找不到
+//   全部不重疊的組合，退回「逐一挑最不糟」→ 北海道×沖繩、輕井澤×白川鄉、東京×富士山的地名重疊。只有「第一次找不到完整解」時才放寬到
+//   30 萬個節點再找一次（實測約 5.5 萬個節點、40 ms 內找到）；第一次就找到的（中文、直拿、其他尺寸）結果完全不變。
+{const _f=u13MapFit;u13MapFit=function(){const r=_f.apply(this,arguments);try{if(r&&!Number.isFinite(r.cost)&&!U13F.nmax){U13F.nmax=300000;try{return _f.apply(this,arguments);}finally{U13F.nmax=0;}}}catch(e){__elog(e,'nikko mapfit');}return r;};
+ try{if(window.__dojo)window.__dojo.u13MapFit=u13MapFit;}catch(e){}}
 U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='gifu')),0,{k:'nikko',n:'日光',ssn:'秋',pin:[140.7,36.9],at:[139.55,36.74],dir:'dl',keys:['nikko','nikko2']});
 U13_ROUTE.push(['nikko',[[139.6,36.74],[139.5,36.74]]],['nikko2',[[139.5,36.74],[139.6,36.75]]]);
 /* ---------- 大補帖：單行道兩車道、長下坡 B 檔、猴子 ---------- */
