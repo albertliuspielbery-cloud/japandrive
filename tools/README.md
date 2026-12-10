@@ -90,6 +90,11 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 - `tools/suites/tcars13.js`：選車（卡片、小圖、8 色色票、就開這台、換回一般車時車色修正、英文）、完整版上鎖（`__IAP_FORCE`：卡片鎖頭、點了開解鎖頁、對照表多一列、買了解鎖）、各畫質開得動（2WD／4WD／新手、雪地全油門流星比一般車容易甩尾）、三角形、車內、發光件跟車燈（雨天夜間 g19 燈號）、碰撞損壞（凹痕、燈破、刮痕、重來還原）、聲音（OfflineAudioContext：沒有引擎聲、低速流星馬達不比胎噪大／北辰小 6 dB 以上、流星加速聲浪跟胎噪差不多大；1.3 路噪 −6 dB 後 [1.4] 更新門檻，原因寫在測試註解）。`PART=ui,lock,drive,snd`、`HQS=off,on,ultra`。
 - `tools/hq2/perf_all.js` 加 `CAR=ryusei` 換玩家車量。
 
+## 1.5 新車設計預覽（`tools/cars15/`，[1.5-CARS] 原型，還沒放進遊戲）
+
+- `models.js`：小型電動車 `ev15`、敞篷小跑車 `rs15`（車頂關）／`rs15o`（車頂開）的 `CAR_SPECS`＋車內 `CK14_SPEC`＋儀表畫面（電量／轉速錶）＋候選車色＋物理參數方向（`GCARS`／`CARS`）。在遊戲 IIFE 裡 eval，不改 `index.html`；小跑車用 `S.c13`＋`S.sculpt` 借 [1.3-CARS] 的平滑位移，`carBake` 包一層修正低引擎蓋被輪拱暗化。10 人座廂型車沿用現有 `hiace`。
+- `render.js studio|cabin [車,…]`（先 `python3 app/mkapp.py`，用 `flock /home/claude/wk/chromium.lock` 跑）→ `tools/work/cars15/raw/`；`compose.py` → `/home/claude/out15/cars/`（4 張直式預覽圖）。`preview.js`＋`preview.py`：不開瀏覽器的快速預覽（同 cars13）。
+
 ## 1.4：熊、每台車的車內、路人（`[1.4-BEAR]`、`[1.4-CABIN]`、`[1.4-PED]`）
 
 - 熊（`[1.4-BEAR]`）：出現路線在 `B14_LV`（美瑛＝ヒグマ；白川鄉、輕井澤、碓氷、河口湖＝ツキノワグマ；冬季路線機率 10～12%、河口湖 40%），無限模式在 `ENDLESS.regen` 決定（雪路 20%、其他季節北海道／中部 50%）。測試掛勾 `window.__dojo.b14`：`force({on,sp,side,pause,v,s})` 強制出熊、`st()` 目前狀態、`makeBear(sp)`。路上的動物（熊、路線／無限雪路的鹿 `L._st.deer`、g23 事件動物）在路面上時，兩個方向的車流都會在牠前面停住（`aiSpeedCap` 慢慢減速＋`trafficTick` 之後的保險：車頭不越過動物前 1.5 m，後面的車依序排隊），走了再開。
