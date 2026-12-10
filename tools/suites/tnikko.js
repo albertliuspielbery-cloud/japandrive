@@ -24,13 +24,13 @@ const LVS=(process.env.LV||'nikko,nikko2').split(',');
    const ev=[],last={};let t=0,maxKmh=0,stuckT=0,stuck=null,bumpN=0;const bumps=[],trace=[],says=new Set();
    while(D.state()==='run'&&t<1200){D.runFrame(1/60,D.coachPolicy());E('if(TR.on)trafficVisual(1/60)');t+=1/60;
     const st=lv._st;if(st&&st.npc)for(const n of st.npc){if(last[n.id]!==n.ph){ev.push(n.id+':'+n.ph+'@'+Math.round(D.sim.s));last[n.id]=n.ph;}}maxKmh=Math.max(maxKmh,D.sim.speed*3.6);
-    const g=E('guide.say');if(g)says.add(g);if(Math.round(t*60)%300===0&&trace.length<150)trace.push([Math.round(t),+D.sim.s.toFixed(1),+D.sim.d.toFixed(2),+(D.sim.speed*3.6).toFixed(1),D.sim.gear,g]);
+    const g=E('guide.say');if(g)says.add(g);if(Math.round(t*60)%120===0&&trace.length<400)trace.push([Math.round(t),+D.sim.s.toFixed(1),+D.sim.d.toFixed(2),+(D.sim.speed*3.6).toFixed(1),D.sim.gear,g]);
     const bn=E('CRX.bumpN');if(bn>bumpN){bumpN=bn;bumps.push({s:+D.sim.s.toFixed(1),d:+D.sim.d.toFixed(2)});}
     if(D.sim.speed<.3){stuckT+=1/60;if(stuckT>25&&!stuck)stuck={s:+D.sim.s.toFixed(1),d:+D.sim.d.toFixed(2),say:g,pend:st.pend&&st.pend.reason};}else stuckT=0;}
    const r=D.lastResult(),st=lv._st;return{state:D.state(),t:Math.round(t),s:Math.round(D.sim.s),pend:st&&st.pend?st.pend.reason:null,grade:r&&r.grade,title:r&&r.title,stats:r&&r.stats,lines:r&&r.lines,maxKmh:Math.round(maxKmh),
     st:{hpMax:st.hpMax,hpN:st.hpN,laneArc:st.laneArc,busSeen:st.busSeen,busSide:st.busSide,passBus:st.passBus,akeV:st.akeV,leafMax:st.leafMax,frostMax:st.frostMax,fogMax:st.fogMax,dT:st.dT,bT:st.bT,pedViol:st.pedViol,parked:st.parked,close:st.v19close},
     viol:E('GRU.v.map(x=>x.k+":"+x.txt)'),bw:E('JSON.stringify(CRX.bumps)'),stuck,bumps,trace,ev:ev.join(' '),says:[...says].slice(0,80)};},key);
-  drives[key]=d;console.log(key,JSON.stringify(d).slice(0,3000));if(d.state==='run'||d.grade!=='A')console.log('TRACE',JSON.stringify(d.trace));
+  drives[key]=d;try{fs.mkdirSync('nikko',{recursive:true});fs.writeFileSync('nikko/drive_'+key+'.json',JSON.stringify(d));}catch(e){}console.log(key,JSON.stringify(d).slice(0,3000));if(d.state==='run'||d.grade!=='A')console.log('TRACE',JSON.stringify(d.trace));
   ok('drive-complete-'+key,d.state!=='run'&&!d.pend&&d.title&&d.st.parked===1,{state:d.state,t:d.t,pend:d.pend,title:d.title,grade:d.grade,s:d.s,stuck:d.stuck});
   ok('drive-grade-A-'+key,d.grade==='A',{grade:d.grade,viol:d.viol,bumps:d.bumps,bw:d.bw,st:d.st,stats:d.stats});
   ok('events-'+key,key==='nikko'?/nkb1:go/.test(d.ev)&&/nkb1:queue/.test(d.ev)&&d.st.busSeen&&d.st.hpN===20:/nkb1:go/.test(d.ev)&&/nkb1:stop/.test(d.ev)&&d.st.busSeen&&d.st.hpN===28,{ev:d.ev,hpN:d.st.hpN});}

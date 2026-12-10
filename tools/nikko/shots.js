@@ -29,7 +29,8 @@ const SHOTS={
  G3:{lv:'nikko',at:'lv.nk.AKE.Q-40',u:22,t:.6,cam:[.6,2.7,-7.6,0,1.4,24,56],ui:1,bus:['lv.nk.AKE.Q-11',1.5,'queue']},
  G4:{lv:'nikko2',at:'A[3].s0-26',u:20,t:.4,cam:[.4,2.6,-7.4,0,1.5,24,56],ui:1,bus:['A[3].s0+6',0,'go']},
  G5:{lv:'nikko2',at:'A[21].s0-24',u:15,t:.3,cam:[.4,2.6,-7.4,0,0,0,52],ui:1,sign:21},
- G6:{lv:'nikko',at:'lv.nk.LAKE[0]+40',u:24,t:3.4,cam:[3.5,3.2,-9,-4,1.2,26,60],ui:1},
+ G6:{lv:'nikko',at:'lv.nk.TWO+20',u:24,t:3.4,cam:[0,2.7,-7.6,-1.2,1.4,26,58],ui:1},
+ G7:{lv:'nikko',at:'lv.nk.TUN[0]-40',u:30,t:1.2,cam:[.3,2.6,-7.4,0,1.6,26,56],ui:1},
 };
 const ONLY=(process.argv[5]||Object.keys(SHOTS).join(',')).split(',');
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQV,car:'yaris'});
@@ -53,7 +54,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
    await new Promise(r=>{let n=0;const f=()=>{if(++n>=14)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});
    let s2=document.getElementById('__hqhide');if(!s2){s2=document.createElement('style');s2.id='__hqhide';document.head.appendChild(s2);}
    s2.textContent=S.ui?'#count{display:none!important}':'*{visibility:hidden!important}canvas{visibility:visible!important}';
-   const NK=E('NK');return{lvl:E('hqLevel()'),s:Math.round(E('sim.s')),kmh:Math.round(D.sim.speed*3.6),say:E('guide.say'),state:D.state(),nkErr:NK.err,trees:NK.trees,len:Math.round(E('totalLen'))};},[S,HQV]);
+   const NK=E('NK');return{lvl:E('hqLevel()'),s:Math.round(E('sim.s')),d:+D.sim.d.toFixed(2),kmh:Math.round(D.sim.speed*3.6),say:E('guide.say'),state:D.state(),nkErr:NK.err,trees:NK.trees,len:Math.round(E('totalLen'))};},[S,HQV]);
   await frames(pg,3);const f=path.join(OUT,`${TAG}_${HQV}_${k}.png`);await pg.screenshot({path:f,timeout:240000});
   await pg.evaluate(()=>{const h=document.getElementById('__hqhide');if(h)h.textContent='';window.__dojo.camHook=null;});
   console.log(k,JSON.stringify(r),((Date.now()-t0)/1000|0)+'s');}
