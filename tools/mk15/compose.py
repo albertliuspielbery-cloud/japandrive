@@ -51,3 +51,21 @@ im = stack([title_bar('號誌圖鑑新增＋禁止餵猴告示牌', '「つづ�
             textrows(['つづら折り：黃色菱形、連續三個急彎的箭頭（右＝第一個彎往右）；圖鑑第 5 欄跟台灣比較，標「台灣」。',
                       '猴子：路上的「サル注意」標誌和圖鑑都換成四腳走的猴子（拱背、圓頭、長手臂、短尾）；第 5 欄不是跟台灣比較，標「重點」。'], 28), foot()], 8)
 save(im, '猴子3_號誌與告示牌.png')
+
+# ④ 細修對照（改前＝tools/work/mk15/before/，用改前的打包拍；改後＝tools/work/mk15/）
+BEF = os.path.join(RAW, 'before'); TB = json.load(open(os.path.join(BEF, 'info.json')))['tri']
+def ldb(n): return Image.open(os.path.join(BEF, n + '.png')).convert('RGB')
+def cell(im, h=292, cy=.5): return crop_h(fitw(im, 537), h, cy)
+def strip(l, r):
+    im = Image.new('RGB', (W, 44), (226, 229, 234)); d = ImageDraw.Draw(im); f = font(25)
+    d.text((14, 7), l, font=f, fill=(96, 104, 116)); d.text((543 + 14, 7), r, font=f, fill=INK); return im
+def pair(n, t, cy=.5): return stack([strip('改前', '改後：' + t), row([cell(ldb(n), cy=cy), cell(ld(n), cy=cy)], 6)])
+ph = stack([strip('改後：起跳（前腳收、後腳蹬）', '改後：落地前（前腳往下伸）'), row([cell(ld('studio_leap_take'), cy=.42), cell(ld('studio_leap_land'), cy=.42)], 6)])
+pct = lambda a: f"{TB[a]:,}→{TRI[a]:,}（+{(TRI[a] - TB[a]) * 100 / TB[a]:.0f}%）"
+im = stack([title_bar('猴子細修：改前／改後', '毛的質感、臉部細節、坐姿手腳、跳開姿勢｜遊戲引擎渲染'),
+            pair('studio_face', '眉骨、褐眼、鼻樑、嘴、頰毛'), pair('studio_sit_side', '手搭膝蓋、手掌下垂、腳趾分開'),
+            pair('studio_leap_side', '空中前腳彎（不像飛撲）', cy=.42), ph,
+            textrows([f"坐姿：一手前臂搭在膝蓋上、手掌往下垂，另一手撐在前面地上（有拇指），腳掌長、大拇趾分開。跳開分三段：起跳後腳蹬、空中前腳彎、落地前前腳往下伸。",
+                      f"毛：材質裡加細毛絲明暗（遠了自動淡掉、不閃）和輪廓毛邊；高畫質四肢輪廓毛毛的。同一個 shader，簡報頁預熱，開車中不編譯。",
+                      f"三角形（每隻）：高畫質 走 {pct('quad')}、坐 {pct('sit')}；標準 走 {pct('quad_lo')}、坐 {pct('sit_lo')}。draw call 不變（整群 3 個）。"], 26), foot()], 6)
+save(im, '猴子4_細修對照.png')
