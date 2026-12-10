@@ -339,3 +339,16 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `deerdiag.js`、`compdiag.js`：札幌開車中編譯的程式完整 cacheKey、跟現有程式差在哪個參數（路面 bump 是第 22 個 bumpMap）。
 - `swapdiag.js`：無限雪路起點與換段逐幀記 shader 編譯次數（`SGP.comp`＝換世界那一下 renderer.compile 新增幾個程式、花幾 ms）。
 - `batch.sh perfbase perfnew tfuji tkyoto tghost comp tview selftest`（依序、各自拿鎖，輸出 `work/signpole/t/`）。
+## 1.5 冬天路邊入口的雪牆開口（`[1.5-SNOWGAP]`，`tools/snowgap/`）
+
+- 原始碼 `tools/snowgap/snowgap.js`，`python3 tools/snowgap/inject.py` 放到 index.html 檔尾 [1.4.1-SIGNPOLE] end 之後（已有就整段換掉）。測試掛勾 `window.__dojo.sng`（`SNG`：`ents` 入口、`gaps` 開口、`skip` 開不了的、`boxes` 補的 N5 盒子、`ms`／`bms` 建關多花的時間；`check()`；`H(s,d)` 開口附近雪的高度）。
+- 入口：VIS2 便利商店／加油站（標準）、[HQ] 便利商店／加油站、v25 店家（有「駐車場」看板的停車場）、[HQ] 札幌北海道民宅的車庫。有停車場網格的店家建的時候放在路面高度＋10 cm（原本放在牆後地形上，停車場浮在半空）。
+- 碰撞：開口附近一段的雪牆改照網格的三角形算雪的高度（高出路面 0.3 m 以上＝雪，軟的），其他地方的 wallAt 不變；剷過的地方 surfAt 是壓雪（snow）。
+- 開口裡的東西：路燈、電線桿、矢羽根（實例）躲不開時往下接到地面（頂端不動）並補盒子；小東西、樹收起來；消火栓只能在斜坡上（四周留雪）；標誌一律躲開（[1.4.1-SIGNPOLE] 拉高的牌子改前改後相同）。
+  開口附近的靜態網格由這裡照三角形補 N5 盒子（≤30 m 的網格在 N5 掃描時藏起來，避免合併了好幾件東西的網格變成一個看不見的大盒子）；[1.3-STREET] 的東西不擺在開口與斜坡上（電線桿挪到開口外 0.9 m）。
+  開不了口的店家（標誌擋住）仍把停車場剷平（店放在路面高度，不能埋進雪裡），前面的雪牆留著（SNG.skip 有記）。
+- `batch.sh tsnowgap sgpbase sgpnew comp tghost tview tsmoke13 tstuck13 t31 perfbase perfnew cost selftest`（依序、各自拿鎖，輸出 `work/snowgap/t/`；改前＝`work/base/index.html`，main 的 App 打包自己放）、`batch_shots.sh`（改前／改後截圖）、`invlist.py`（tsnowgap 的 JSON → 盤點清單 CSV）、`what.js <hq> <關卡> <s> <d>`（某點附近有哪些網格與盒子）。
+- `inv.js [off|on] [關卡,…]`（盤點：每個入口前面的雪牆高度、碰撞擋住幾 %、附近的物件；`APP_HTML` 指 main＝改前）、`lvinfo.js`、`probe.js <hq> <關卡> '<js>'`、`cost.js <hq> [關卡,…]`（建關多花的時間）。
+- `shots.js <tag> <off|on|ultra> <關卡:s:d:back:eyeLat:eyeH:fov[:ty],…>`（同位置同鏡頭截圖；`APP_HTML` 指 main 打包＝改前）＋`compose.py <清單.json> <輸出>` → `/home/claude/out15/snowgap/`。
+- `sgpcmp.js <輸出.json> [off,on]`（每關 [1.4.1-SIGNPOLE] 拉高的牌子 SGP.up；改前用 `APP_HTML`）＋`sgpcmp.js --cmp 改前.json 改後.json`。
+- 測試 `suites/tsnowgap.js`（App 打包，`HQS=off,on`、`LV=`、`MAXG=`、`JSON=`）：每個開口 shape（往下打射線量到的雪高 ≥0.3 m ⇔ wallAt 是雪）、in90／in45（從路上開進去到離路中心 7.5 m 不碰雪牆）、ends（開口裡沿路前後撞兩端：碰得到、碰到的地方看得到雪、吃進 ≤0.8 m）、ghost（開口裡車開得到、離地 0.6～1.0 m 看得到的東西都有碰撞盒或是雪）。
