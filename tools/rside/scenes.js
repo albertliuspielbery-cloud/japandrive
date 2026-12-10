@@ -3,5 +3,5 @@
 const CAM=[0.3,2.4,-3,-24,-.6,15,70];
 const L={start:120,abs:200,down:640,cross:212,under:200,over:200,bridge:238,white:300,free:318,endless:2318,karuizawa:2300,sapporo:1128,judge:30,judge2:30,
  rules:400,citysnow:288,mtnsnow:600,okinawa:545,biei:1500,gifu:2222,kyushu:1672,hwy:312,city:300,park:150,rain:300,judge3:30,fuji:2333,kyoto:1992};
-const out={};for(const k in L)out['r_'+k]={lv:k,tod:k==='citysnow'?'night':'day',s:L[k],u:0,t:.3,cam:k==='kyoto'?[0.3,2.4,-3,-24,-4,10,70]:CAM};
+const out={};for(const k in L)out['r_'+k]={lv:k,tod:k==='citysnow'?'night':'day',s:L[k],u:0,t:.3,cam:k==='kyoto'?[0.3,2.4,-3,-24,-1.8,12,70]:CAM,pre:k==='endless'?"E('endlessSeedNext=424242')":undefined};   // 無限雪路固定種子（改前／改後同一條路）
 module.exports=out;
