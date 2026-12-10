@@ -2,7 +2,7 @@
    使用者核准設計預覽（tools/cars15/models.js 是設計稿；這一段是放進遊戲的版本，原始碼 tools/cars15/game15.js，用 tools/cars15/inject.py 放進來）。
    星光工作室原創造型，不仿任何真實品牌車款，車上沒有標誌。電動車、小跑車是一般租車車款；露營車要完整版（沿用 [1.3-CARS] 的上鎖方式：卡片鎖頭、點了開解鎖頁、對照表多一列）。
    露營車（6 人座，キャブコン）：小貨車駕駛艙＋比車頭寬、延伸到駕駛艙上方的居住車廂；4.99 × 2.05 × 約 3.1 m、總重約 3.35 t（台灣小型車駕照：乘車 9 人以下、總重 3.5 t 以下，可以開）。
-      玩法只做「高さ制限 標誌（熱門路線，開露營車時才放）＋教練提醒」（立體停車場、側風、後懸外掃、車廂比車頭寬、道の駅不能露營）；選車時提醒一次駕照限制。
+      玩法只做「高さ制限 標誌（只放在淨高真的不夠的結構物前面，所有車都看得到；現有路線沒有這種結構物）＋開露營車時的教練提醒」（立體停車場、側風、後懸外掃、車廂比車頭寬、道の駅不能露營）；選車時提醒一次駕照限制。
    ① 車身：buildCarGen 參數＋details；小跑車借 [1.3-CARS] 的 S.c13／S.sculpt 平滑位移（翼子板比引擎蓋高、後輪肌肉）。
       carBake 包一層：低車身朝上的面不套輪拱暗化（不然小跑車引擎蓋中間會出現一塊黑三角）。
    ② 車頂開關（rs15）：carParts 包一層，車頂開時改用 rs15o 的幾何（沒有車頂與側窗、看得到座椅與防滾架）；車種一直是 rs15（物理、聲音、選車都同一台）。
@@ -155,9 +155,10 @@ SPECS.camper={wid:2.05,ht:3.08,ZF:2.44,ZR:ZR-BV,axF:1.42,axR:-1.13,rW:.34,arR:.4
    win(-2.2,-1.3,1.75,2.35);win(.1,.85,1.75,2.3);win(1.35,1.95,2.4,2.7);
    if(s>0){// 左側（靠人行道）：入口門＋門窗＋上下車踏板、遮陽棚收納盒
     const xd=s*(HB+.0035);body.quad([xd,1.0,-1.1],[xd,1.0,-.42],[xd,2.6,-1.1],[xd,2.6,-.42],CM.lin(0xdfe2e3),[s,0,0]);win(-.98,-.54,1.95,2.35);
-    body.geo(CM.box([x+.03,1.55,-.5],[x+.03,1.75,-.5],.03,.03),CM.lin(0x9aa0a6));
-    body.geo(CM.T(new THREE.BoxGeometry(.3,.04,.68),x+.1,.72,-.76),SK);
-    body.geo(CM.box([x+.05,2.76,ZR+.4],[x+.05,2.76,1.6],.1,.1),CM.lin(0x8e949a));}
+    body.geo(CM.box([x+.01,1.55,-.5],[x+.01,1.75,-.5],.02,.03),CM.lin(0x9aa0a6));
+    // 審查修正：上下車踏板收在車底（原本伸到車外 25 cm、碰撞框外）；遮陽棚收納盒、門把只比車身多 0.5～1 cm（碰撞半寬 1.025 m）
+    body.geo(CM.T(new THREE.BoxGeometry(.3,.04,.68),x-.17,.72,-.76),SK);
+    body.geo(CM.box([x-.012,2.76,ZR+.4],[x-.012,2.76,1.6],.03,.1),CM.lin(0x8e949a));}
    else win(-.95,-.25,1.75,2.3);}
   // 車頂：冷氣機、天窗
   body.geo(CM.T(new THREE.BoxGeometry(.7,.15,.85),0,TOPY+BV+.075,-1.4),CM.lin(0xe4e6e8));body.geo(CM.T(new THREE.BoxGeometry(.45,.06,.45),0,TOPY+BV+.03,.4),CM.lin(0x3a3e44));
@@ -168,7 +169,8 @@ SPECS.camper={wid:2.05,ht:3.08,ZF:2.44,ZR:ZR-BV,axF:1.42,axR:-1.13,rW:.34,arR:.4
   for(const s of[1,-1])body.geo(CM.box([s*.75,1.05,zb-.04],[s*.75,2.88,zb-.04],.03,.03),Rk);for(let y=1.2;y<2.88;y+=.25)body.geo(CM.box([.75,y,zb-.04],[-.75,y,zb-.04],.025,.025),Rk);
   body.geo(CM.T(new THREE.CylinderGeometry(.32,.32,.1,20),0,1.35,zb-.05,Math.PI/2,0,0),Rk);
   body.geo(CM.T(new THREE.BoxGeometry(1.8,.14,.12),0,.62,ZR-BV+.02),C.DARK);   // 底盤後保桿（車廂比底盤長＝後懸很長）
- }};}
+ }};
+C15.cmpBox=[SPECS.camper.ZF+.025,-(ZR-BV-.006-.1)];}   // 碰撞框的前、後長度：車頭 2.44 m（保桿、車牌再凸出約 2 cm）、車尾最後面是備胎罩（zb−0.1）2.66 m
 for(const k in SPECS)CAR_SPECS[k]=SPECS[k];
 // 透過玻璃看到的座椅剪影：[前排 z, 第二排 z, 第三排 z, 頭枕 y, 頭枕 x, 後方深色玻璃 z]
 Object.assign(CAR_INT,{camper:[1.25,.1,-1.0,1.85,.45,.9],ev15:[-.4,-1.25,-99,1.22,.36,-.1],rs15:[-.69,-99,-99,1.02,.36,-1.03],rs15o:[-.69,-99,-99,1.02,.36,-1.03]});
@@ -218,7 +220,10 @@ for(const k in G15){const g=G15[k];GCARS[k]=g;CARS[k]={m:g.m,Iz:g.Iz,a:g.a,b:g.b
 function c15Cards(){for(const grid of document.querySelectorAll('.gm-cgrid'))for(const k of['ev15','rs15','camper']){if(grid.querySelector('.gm-car[data-v="'+k+'"]'))continue;const G=GCARS[k],b=gameEl('button','gm-car',null,null);b.type='button';b.dataset.v=k;b.setAttribute('role','radio');
   b.innerHTML=gameCarImgTag('gm-cimg')+'<b></b><span class="gm-cmeta"></span><span class="gm-cnote"></span>';b.querySelector('b').textContent=G.n;b.querySelector('.gm-cmeta').textContent=G.seats+' 人座 · '+G.d;b.querySelector('.gm-cnote').textContent=G.note;
   const im=b.querySelector('img');if(im)im.src=gameCarImg(k);b.addEventListener('click',()=>gameSelectCar(k));
-  const prev=GCAR_ORDER[GCAR_ORDER.indexOf(k)-1],pc=prev&&grid.querySelector('.gm-car[data-v="'+prev+'"]');if(pc)pc.after(b);else grid.appendChild(b);}}
+  const prev=GCAR_ORDER[GCAR_ORDER.indexOf(k)-1],pc=prev&&grid.querySelector('.gm-car[data-v="'+prev+'"]');if(pc)pc.after(b);else grid.appendChild(b);}
+ c15Imgs();}
+// 審查修正：開機時車款卡片比小圖資料（GCAR_IMG，接在這段後面；[1.3] 的流星／北辰也一樣）先建好，設定頁的小圖會空白 → 有資料了就補上
+function c15Imgs(){for(const im of document.querySelectorAll('.gm-car img')){if(im.getAttribute('src'))continue;const b=im.closest('.gm-car'),u=b&&gameCarImg(b.dataset.v);if(u)im.src=u;}}
 /* ---------- 驅動：這兩台沒有四驅（選了自動改兩驅；換回別台再還原原本的四驅） ---------- */
 const C15_NO4={ev15:1,rs15:1};
 function c15DriveFix(k){let ch=false;try{if(C15_NO4[k]){if(settings.drive==='4wd'){settings.drive='ff';C15.was4=true;ch=true;try{localStorage.setItem('snowdojo.c15was4','1');}catch(e){}persist();}}
@@ -244,7 +249,9 @@ function c15Locked(k){return C15_PAID.has(k)&&typeof IAP!=='undefined'&&IAP.acti
 function c15Marks(){const lk=typeof IAP!=='undefined'&&IAP.active&&!IAP.owned;
  for(const b of document.querySelectorAll('.gm-car')){const k=b.dataset.v;if(!C15_PAID.has(k))continue;b.classList.add('c13-car');b.classList.toggle('iap-locked',lk);
   let i=b.querySelector('.iap-lk');if(lk&&!i){i=gameEl('span','iap-lk','',b);i.setAttribute('aria-label','需要解鎖完整版');i.title='需要解鎖完整版';}else if(!lk&&i)i.remove();
-  let f=b.querySelector('.c13-full');if(!f){f=gameEl('span','c13-full','',b);f.textContent='完整版';}f.hidden=!lk;}}
+  let f=b.querySelector('.c13-full');if(!f){f=gameEl('span','c13-full','',b);f.textContent='完整版';}f.hidden=!lk;}
+ const n=document.querySelector('#gmCarPick .c13-note');if(n&&!n.dataset.c15){n.dataset.c15='1';n.textContent=C15_NOTE13;}}   // 審查修正：選車視窗的「屬於完整版」說明加上露營車
+const C15_NOTE13='流星、北辰（未來概念車）和露營車屬於完整版。';
 function c15Unpick(){settings.car='yaris';if(!['pearl','silver','black','gray','red','blue','mustard','khaki'].includes(settings.carColor))settings.carColor='red';persist();applyCar('yaris');try{ensurePlayerCar();setPlayerPaint();}catch(e){}try{gameCarsSync();}catch(e){}}
 {const _r=iapRefresh;iapRefresh=function(){const r=_r.apply(this,arguments);try{c15Marks();if(c15Locked(settings.car))c15Unpick();}catch(e){c15Log(e,'iap marks');}return r;};}
 {const _rw=iapRows;iapRows=function(){const R=_rw.apply(this,arguments);try{const i=R.findIndex(r=>r[0]==='大補帖');R.splice(i<0?R.length:i,0,['露營車（6 人座）',0,1,null,[]]);}catch(e){}return R;};}
@@ -254,8 +261,9 @@ function c15Unpick(){settings.car='yaris';if(!['pearl','silver','black','gray','
 function c15Pal0(k){try{const f=window.__dojo&&window.__dojo.c13Pal;if(f)return f(k);}catch(e){}return['pearl','silver','black','gray','red','blue','mustard','khaki'];}
 // 選到小跑車：先在空檔把車頂開的模型建好，第一次開頂不會頓一下
 function c15Prebuild(){if(C15.pre)return;C15.pre=1;setTimeout(()=>{try{carParts('rs15o');}catch(e){c15Log(e,'prebuild');}},0);}
-{const _s=gameSelectCar;gameSelectCar=function(k){if(c15Locked(k)){try{gameSfx('tap');}catch(e){}try{iapOpen();}catch(e){c15Log(e,'iap open');}return;}
-  const col=settings.carColor,prev=settings.car;if(C15_PAL[k]&&!C15_PAL[prev]){try{localStorage.setItem('snowdojo.c15col',col);}catch(e){}}
+{const _s=gameSelectCar;gameSelectCar=function(k){if(c15Locked(k)){try{gameSfx('tap');}catch(e){}try{const pk=$('gmCarPick');if(pk&&!pk.hidden)gameCarPickClose();}catch(e){c15Log(e,'pick close');}   // 審查修正：先關選車視窗，解鎖頁才不會被蓋住
+  try{iapOpen();}catch(e){c15Log(e,'iap open');}return;}
+  const col=settings.carColor,prev=settings.car;if(C15_PAL[k]&&!C15_PAL[prev]&&!C15.noMem){try{localStorage.setItem('snowdojo.c15col',col);}catch(e){}}
   const r=_s.apply(this,arguments);
   try{if(settings.car!==k)return r;c15DriveFix(k);const p=C15_PAL[k];
    if(p){const want=p.includes(col)?col:p[0];if(settings.carColor!==want){settings.carColor=want;persist();try{setPlayerPaint();}catch(e){}}}
@@ -263,6 +271,8 @@ function c15Prebuild(){if(C15.pre)return;C15.pre=1;setTimeout(()=>{try{carParts(
    if(k==='rs15')c15Prebuild();
    if(k==='camper'&&!C15.lic){C15.lic=1;try{u26Toast([['租露營車先確認：',1],['乘車 9 人以下、總重 3.5 噸以下（台灣小型車駕照）',0]]);}catch(e){c15Log(e,'lic');}}
    c15CswSync();c15SwSync();try{uxPickSync();}catch(e){}try{gameDriveLabel();}catch(e){}}catch(e){c15Log(e,'select');}return r;};}
+// 審查修正：選車視窗按「關閉」取消會用 gameSelectCar(原車) 還原；那不是玩家換車，不能把原車（例如露營車的珍珠白）寫進一般車的車色記憶
+{const _pc=gameCarPickClose;gameCarPickClose=function(){C15.noMem=1;try{return _pc.apply(this,arguments);}finally{C15.noMem=0;}};}
 {const _us=uxPickSync;uxPickSync=function(){const r=_us.apply(this,arguments);try{c15SwSync();}catch(e){}return r;};}
 {const _cs=gameCarsSync;gameCarsSync=function(){try{c15Cards();}catch(e){c15Log(e,'cards');}const r=_cs.apply(this,arguments);try{c15CswSync();c15SwSync();c15DriveBtns();c15Marks();}catch(e){c15Log(e,'sync');}return r;};}
 
@@ -406,26 +416,41 @@ function c15HudTick(){if(!C15.hud)c15HudInit();const ev=VEH.type==='ev15'&&(stat
 {const st=document.createElement('style');st.id='c15css';st.textContent='#app .m9-spd em.c15-bat{background:#163b2a;color:#c8f5dc;white-space:nowrap}#app .m9-spd em.c15-bat.on{background:#2f9a62;color:#fff}'+
  '#cluster .chip.c15-batd{background:#163b2a;color:#c8f5dc;border-color:#2b6b4a}#cluster .chip.c15-batd.on{background:#2f9a62;color:#fff}';document.head.appendChild(st);}
 
-/* ---------- 露營車：熱門路線上的「高さ制限」標誌（只在開露營車時放，進站前教練提醒） ----------
-   標誌照「道路標識、区画線及び道路標示に関する命令」高さ制限（323）：白底紅框、藍色數字、上下藍色小三角形（程式原創繪製）；路邊的圓形背板沿用 [1.4.1] KYS。 */
-try{MK.ART.j_height=g=>{const C=MK.C;g.fillStyle=C.W;g.beginPath();g.arc(128,128,118,0,7);g.fill();g.fillStyle=C.R;g.beginPath();g.arc(128,128,112,0,7);g.fill();g.fillStyle=C.W;g.beginPath();g.arc(128,128,90,0,7);g.fill();
+/* ---------- 「高さ制限」標誌（規制標識 321）：只放在關卡裡淨高真的不夠的結構物前面；對所有車都顯示，教練提醒只在開露營車時說 ----------
+   標誌照「道路標識、区画線及び道路標示に関する命令」別表第一 規制標識（321）高さ制限：白底紅圈、藍色數字、上下藍色小三角形（程式原創繪製）；路邊的圓形背板沿用 [1.4.1] KYS。
+   日本一般道路的車高上限 3.8 m（指定道路 4.1 m），結構物比這低才會掛這個標誌。現有關卡的上方結構物（照模型量，路面以上最低的地方）：
+     隧道（岐阜、富士，都在高速公路上）：兩側牆頂 4.2 m、車道上方 6.1 m 以上；ETC 柵欄：車道上的 ETC 牌底 4.5 m（g19 版 4.57 m），棚頂 5.05 m 以上；
+     電光看板門架：看板底 5.2 m；富士的門型方向看板：看板底 4.3 m。都高於 4.1 m，實際上不會掛高さ制限，換算的標示值也不在 3.3～3.8 m，所以現在沒有路線放這個標誌。
+   以後加了真的低矮結構物（鐵道橋下、跨線橋…）：關卡寫 lowClear:[{s:結構物入口,clr:模型淨高 m}]，標示值＝淨高 −0.2 m（取到 0.1 m），
+   大於 3.1 m（露營車過得去）且不超過 3.8 m 才放，放在結構物前 40 m。lowClear 只能寫真的有蓋出來的結構物（不能有只有標誌、沒有東西的地方）。 */
+const C15_HCAMP=3.1;
+function c15HDraw(g,v){const C=MK.C;g.fillStyle=C.W;g.beginPath();g.arc(128,128,118,0,7);g.fill();g.fillStyle=C.R;g.beginPath();g.arc(128,128,112,0,7);g.fill();g.fillStyle=C.W;g.beginPath();g.arc(128,128,90,0,7);g.fill();
  g.fillStyle=C.B;g.beginPath();g.moveTo(106,62);g.lineTo(150,62);g.lineTo(128,84);g.closePath();g.fill();g.beginPath();g.moveTo(106,194);g.lineTo(150,194);g.lineTo(128,172);g.closePath();g.fill();
- g.textAlign='center';g.textBaseline='middle';g.font='700 66px "Barlow Condensed","Arial Narrow",Arial,sans-serif';g.save();g.translate(120,130);g.scale(.9,1.08);g.fillText('3.3',0,0);g.restore();g.font='700 30px Arial,sans-serif';g.fillText('m',170,140);};
- KYS.shape.j_height='circ';}catch(e){c15Log(e,'sign art');}
-const C15_SIGN_SAY='「高さ制限 3.3 m」：前面的橋下或隧道比較低。露營車約 3.1 m 過得去，要慢；更低的就要改道';
-function c15SignLv(lv){return !!lv&&gameGroupOf(lv)==='trip'&&!lv.quiz&&!lv.endless&&!lv.pad;}
-function c15SignAt(lv){const segs=lv.segs||[];let a=0;const str=[];for(const sg of segs){const n=sg.len||0;if(!sg.r)str.push([a,a+n]);a+=n;}
- const end=Math.min(lv.finishS||a,a)-250,s0=(lv.startS||0)+420,near=(arr,x,d,f)=>(arr||[]).some(q=>Math.abs((f?f(q):q.s)-x)<d);
- for(const[p,q]of str)for(let x=Math.max(p+30,s0);x<Math.min(q-30,end);x+=10){if(near(lv.signs,x,60)||near(lv.rules,x,60)||near(lv.etc,x,200)||(lv.tunnel&&x>lv.tunnel.s0-120&&x<lv.tunnel.s1+60)||(lv.hw||[]).some(h=>x>h[0]-150&&x<h[1]+150)||(lv.MERGE&&Math.abs(lv.MERGE-x)<200)||(lv.crossings||[]).some(q=>Math.abs((q.s??q)-x)<80)||[lv.PARK,lv.lot].some(q=>q&&x>q[0]-80&&x<q[1]+80)||near(lv.boards,x,80))continue;return x;}
- return -1;}
-function c15SignK(lv){return lv?lv.key+':'+(settings.car==='camper'&&c15SignLv(lv)?1:0):'';}
-function c15Signs(lv){if(!lv)return;const had=(lv.signs||[]).some(q=>q.c15);if(had)lv.signs=lv.signs.filter(q=>!q.c15);
- if(settings.car==='camper'&&c15SignLv(lv)){const x=c15SignAt(lv);if(x>0)lv.signs=(lv.signs||[]).concat([{s:x,sym:'j_height',plate:'この先',say:C15_SIGN_SAY,c15:1}]);}C15.signK=c15SignK(lv);}
+ g.textAlign='center';g.textBaseline='middle';g.font='700 66px "Barlow Condensed","Arial Narrow",Arial,sans-serif';g.save();g.translate(120,130);g.scale(.9,1.08);g.fillText(v,0,0);g.restore();g.font='700 30px Arial,sans-serif';g.fillText('m',170,140);}
+try{MK.ART.j_height=g=>c15HDraw(g,'3.3');KYS.shape.j_height='circ';}catch(e){c15Log(e,'sign art');}   // 圖鑑用的樣張是 3.3 m
+function c15HVal(clr){return Math.floor((clr-.2)*10+1e-6)/10;}
+function c15HSym(v){if(Math.abs(v-3.3)<.01)return 'j_height';const k='j_height_'+Math.round(v*10);
+ try{if(!MK.ART[k]){MK.ART[k]=g=>c15HDraw(g,v.toFixed(1));KYS.shape[k]='circ';}}catch(e){c15Log(e,'sign art v');}return k;}
+function c15HSpots(lv){const out=[];for(const q of (lv&&lv.lowClear)||[]){const v=c15HVal(q.clr);if(v>C15_HCAMP&&v<=3.8)out.push({s:q.s,clr:q.clr,v});}return out;}
+function c15HSay(v){return '「高さ制限 '+v.toFixed(1)+' m」：前面的橋下或隧道比較低。露營車約 3.1 m 過得去，慢慢通過';}
+function c15Signs(lv){if(!lv)return;if((lv.signs||[]).some(q=>q.c15))lv.signs=lv.signs.filter(q=>!q.c15);const add=[];
+ for(const p of c15HSpots(lv)){let s=p.s-40;if((lv.signs||[]).some(q=>Math.abs(q.s-s)<20))s=p.s-70;
+  for(const b of bridgesOf(lv))if(s>b[0]-8&&s<b[1]+8)s=b[0]-8;   // 不要插在橋上（路邊是橋欄杆）
+  const o={s,sym:c15HSym(p.v),plate:'この先',c15:1,c15v:p.v};
+  Object.defineProperty(o,'say',{enumerable:true,get(){return VEH.type==='camper'?c15HSay(p.v):'';}});add.push(o);}   // 原本的路標迴圈照樣唸 sg.say：不是露營車就是空字串
+ if(add.length)lv.signs=(lv.signs||[]).concat(add);}
+/* ---------- 審查修正：露營車的碰撞框 ----------
+   原本 carCorners 把前後外懸平均分（前 2.62、後 2.37 m），露營車後懸長，整個框偏前 18 cm、車尾的備胎罩撞不到 → 用模型實際的前後長度（前 2.465、後 2.66 m）。 */
+{const _cc=carCorners;carCorners=function(){const r=_cc.apply(this,arguments);if(VEH.type==='camper'&&C15.cmpBox){r[0]=C15.cmpBox[0];r[1]=C15.cmpBox[1];}return r;};}
 {const _bw=buildWorld;buildWorld=function(lv){try{c15Signs(lv);}catch(e){c15Log(e,'signs');}return _bw.apply(this,arguments);};}
+{const _c=coach;coach=function(text){if(text==='')return;return _c.apply(this,arguments);};}   // 空字串＝這個路標對這台車沒有話要說，不要跳出空白的教練提示
+/* 號誌圖鑑加「高さ制限」，排在「最低速度」後面（禁制類）。第 5 欄的台灣部分：道路交通標誌標線號誌設置規則 第 83 條（車輛高度限制標誌「限3」）、第 57 條（限制標誌白底紅邊黑色圖案）。 */
+try{if(!SIGNS.some(q=>q[0]==='j_height')){const i=SIGNS.findIndex(q=>q[0]==='j_minspd');
+ SIGNS.splice(i<0?SIGNS.length:i+1,0,['j_height','高さ制限','高度限制','車高（包括車頂上的行李）<b>超過</b>牌子上的數字就不能往前開：前面的橋下、隧道比較低。開露營車、廂型車，或車頂裝了行李箱時，出發前先記住自己的車高。',
+  '數字和上下的小三角形是<b>藍色</b>；台灣的「車輛高度限制」（限3）是白底紅邊、<b>黑色</b>數字。兩邊都放在淨高不夠的橋下、隧道等結構物前面。']);}}catch(e){c15Log(e,'sign book');}
 
 /* ---------- 出發：電量、驅動、教練提醒 ---------- */
 {const _sr=startRun;startRun=function(){try{if(c15Locked(settings.car))c15Unpick();c15DriveFix(settings.car);}catch(e){c15Log(e,'start pre');}
-  try{const lv=LEVELS[levelIdx];if(lv&&world&&L===lv&&!lv.endless&&C15.signK!==c15SignK(lv))buildWorld(lv);}catch(e){c15Log(e,'start signs');}   // 換了車（露營車↔其他）：同一關的限高標誌要重建
   const r=_sr.apply(this,arguments);
   try{C15.said={};C15.win=c15Winter();C15.bat=82;C15.regen=0;const lv=LEVELS[levelIdx];
    if(state==='run'&&!tut&&lv&&!lv.quiz){let tip=null,kind='info';
@@ -435,7 +460,7 @@ function c15Signs(lv){if(!lv)return;const had=(lv.signs||[]).some(q=>q.c15);if(h
     else if(VEH.type==='rs15'){if(C15.open&&c15Rain()){tip='下雨了：找安全的地方停車，把車頂關上';kind='warn';C15.said.rain=1;}
      else if(C15.win){tip='後驅小跑車：雪地起步、彎中油門要非常輕，車尾容易甩出去';kind='warn';}
      else{const T=['座位很低：跟大車要拉開車距，才看得到前方和紅綠燈',document.getElementById('app').classList.contains('touch-mode')?'停車時可以在「⋯」開關車頂':'停車時按 T 可以開關車頂'];tip=T[C15.rsTipN++%T.length];}}
-    else if(VEH.type==='camper'){const T=['露營車高約 3.1 m：看到「高さ制限」標誌、立體停車場入口（多半 2.1 m）都不要進去','車身側面大，橋上、海邊、隧道出口會被側風吹偏：高速公路開 80 以下',
+    else if(VEH.type==='camper'){const T=['露營車高約 3.1 m：「高さ制限」的數字比 3.1 小就不能過；立體停車場入口（多半 2.1 m）也不要進去','車身側面大，橋上、海邊、隧道出口會被側風吹偏：高速公路開 80 以下',
       '後懸很長：轉彎、出停車格時車尾會往外掃，倒車要看車尾','車廂比車頭寬：窄路會車、路邊樹枝和招牌要留空間','道の駅可以休息、小睡，但不能擺桌椅、炊事；過夜找 RV パーク或露營場'];
      tip=T[(C15.cmN=(C15.cmN||0)+1)%T.length];}
     if(tip)coach(tip,kind,3.4,2);}}catch(e){c15Log(e,'start');}
@@ -453,5 +478,6 @@ try{const s0=JSON.parse(localStorage.getItem('snowdojo.settings')||'null');if(s0
   const p=C15_PAL[settings.car];if(p){const want=p.includes(s0.carColor)?s0.carColor:p.includes(settings.carColor)?settings.carColor:p[0];if(settings.carColor!==want){settings.carColor=want;ch=true;}}
   if(ch){applyCar(settings.car);try{ensurePlayerCar();}catch(e){}try{setPlayerPaint();}catch(e){}}}}catch(e){c15Log(e,'restore');}
 try{c15HudInit();c15Cards();gameCarsSync();if(settings.car==='rs15')c15Prebuild();}catch(e){c15Log(e,'init');}
-try{if(window.__dojo)window.__dojo.c15={C15,G15,C15_PAL,c15Range,c15RoofSet,c15RoofToggle,c15Winter,c15Locked,c15SignAt,c15Signs,R15_NOTE,CMP_NOTE};}catch(e){}
+queueMicrotask(()=>{try{c15Imgs();}catch(e){c15Log(e,'imgs');}});   // 這個 script 跑完（小圖資料補上）之後
+try{if(window.__dojo)window.__dojo.c15={C15,G15,C15_PAL,c15Range,c15RoofSet,c15RoofToggle,c15Winter,c15Locked,c15Signs,c15HSpots,c15HVal,c15HSay,R15_NOTE,CMP_NOTE};}catch(e){}
 })();
