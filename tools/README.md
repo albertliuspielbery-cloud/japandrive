@@ -335,6 +335,6 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 
 - 程式在 index.html 檔尾 [1.4.1-SIGNPOLE]（`window.__dojo.sgp`）：gSignPost 牌面挪到支柱前面；雪牆埋住的牌子拉高；警告牌和規則號誌同一點時警告牌往前挪；WARM 加鹿材質、路面 bump 另一種。P 標誌、踏切 ×、京都補助標誌、停車場發券機標示在原處修（有註解）。
 - `probe.js [輸出.json]`：逐關從自己車道（牌前 25 m、12 m）對每個牌面中間 5×5 點打射線，列出被什麼擋住（自己的支柱 self、2 m 內 near、更遠 far）；`LV`、`HQ`；`APP_HTML` 指改前的打包＝改前（要放在 `app/www/` 底下）。
-- `shots.js <tag> <off|on|ultra> <關卡:s:lat:y:back:fov,…>`：駕駛視角看牌子（`SW`／`SH`）；`compose.py` → `/home/claude/out141/signpole/`。
+- `shots.js <tag> <off|on|ultra> <關卡:s:lat:y:back:fov[:eyeLat:eyeH],…>`：駕駛視角看牌子（`SW`／`SH`；加 eyeLat、eyeH 從雪牆上方看支柱底有沒有浮空）；`compose.py` → `/home/claude/out141/signpole/`。
 - `deerdiag.js`、`compdiag.js`：札幌開車中編譯的程式完整 cacheKey、跟現有程式差在哪個參數（路面 bump 是第 22 個 bumpMap）。
 - `batch.sh perfbase perfnew tfuji tkyoto tghost comp tview selftest`（依序、各自拿鎖，輸出 `work/signpole/t/`）。
