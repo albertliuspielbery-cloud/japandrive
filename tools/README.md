@@ -96,7 +96,7 @@ python3 app/mkapp.py && node tools/harness/p25a/tiap.js
 - `render.js studio|cabin [車,…]`（先 `python3 app/mkapp.py`，用 `flock /home/claude/wk/chromium.lock` 跑）→ `tools/work/cars15/raw/`；`compose.py` → `/home/claude/out15/cars/`（4 張直式預覽圖）。`preview.js`＋`preview.py`：不開瀏覽器的快速預覽（同 cars13）。
 - 放進遊戲（[1.5-CARS]，使用者核准：名稱、主色冰河藍／紅照預覽；電動車只做電量表＋教練提醒，不做快充小任務；小跑車停車時可開關車頂、雪地也開放）：原始碼 `game15.js`＋`i18n15.js`（英文）＋`thumbs.js`（選車小圖），`python3 tools/cars15/inject.py` 放到檔尾最後一個段落之後（已有就整段換掉）。小圖：`node tools/carimg/render.js && python3 tools/cars15/thumbs.py`。測試掛勾 `window.__dojo.c15`（`C15`、`c15RoofSet`、`c15RoofToggle`、`c15Range`）。
 - `suites/tcars15.js`（`PART=ui,drive,snd`、`HQS=off,on,ultra`）：選車順序／卡片／小圖／車色、沒有四驅（自動改兩驅、換回還原）、行前說明、英文、大補帖；動能回收（D 比一般車減速多、B 再多）、冬天續航少 3～4 成、後驅雪地比一般車容易甩尾、三角形、車頂（開著車不能開關、幾何換掉、車內沒有車頂內襯）、電量 HUD；聲音（沒有引擎聲、20 km/h 以下有接近通報音、車頂開比較大聲）。`batch.sh tcars15 tcars13 tghost tview selftest`（輸出 `work/cars15/t/`）。`shots.js`（實際遊戲畫面 → `work/cars15/game/`）、`perfpt.js [hq] [關卡:位置,…]`（同一位置停住量每台車的 draw call／三角形，車外＋車內）。
-- 露營車設計預覽（還沒放進遊戲）：`camper.js`（`CAMPER=1 node tools/cars15/render.js studio|cabin` 會一起載入）。
+- 露營車（[1.5-CARS]，完整版車款，使用者核准預覽後放進遊戲）：模型、物理、柴油聲＋車廂家具喀啦聲、小貨車駕駛艙都在 `game15.js`（`camper.js` 是設計稿，預覽工具 `CAMPER=1 render.js`、`compose_camper.py`）。上鎖沿用 [1.3-CARS] 的鎖頭／徽章／解鎖頁（`c15Locked`），對照表多一列；熱門路線開露營車時放「高さ制限 3.3 m」標誌（`c15SignAt`，`MK.ART.j_height`＋`KYS.shape`）。選車小圖：露營車比廂型車高，`BIG=camper node tools/carimg/render.js` 另外拍一張只取 `camper.png`。完成圖：`shots.js`（`ONLY=camper_chase,camper_snow,camper_sign`）＋`pickshot.js`（App 沒買時的選車畫面）→ `compose_camper_done.py`。`tools/fix141/compprobe.js` 加 `CAR=`（換玩家車量開車中有沒有編譯 shader）。
 
 ## 1.4：熊、每台車的車內、路人（`[1.4-BEAR]`、`[1.4-CABIN]`、`[1.4-PED]`）
 

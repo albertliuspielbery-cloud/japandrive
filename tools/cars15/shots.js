@@ -6,7 +6,7 @@ const SET=c=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'w
 const SHOTS=[ // [名稱, 車, 車頂開, 畫質, 關卡, 位置, 車內, 寬, 高]
  ['rs_open_ck_ultra','rs15',1,'ultra','kyushu',1200,1,932,430],['rs_open_ck_off','rs15',1,'off','kyushu',1200,1,932,430],['rs_closed_ck_ultra','rs15',0,'ultra','kyushu',1200,1,932,430],
  ['rs_open_chase','rs15',1,'ultra','okinawa',600,0,430,932],['ev_hud','ev15',0,'ultra','biei',400,0,430,932],
- ['camper_chase','camper',0,'ultra','okinawa',292,0,430,932],['camper_sign','camper',0,'ultra','okinawa',310,1,932,430],['camper_ck','camper',0,'ultra','okinawa',292,1,932,430],['camper_snow','camper',0,'ultra','biei',400,0,430,932]];
+ ['camper_chase','camper',0,'ultra','okinawa',292,0,430,932],['camper_sign','camper',0,'ultra','okinawa',2607,1,932,430],['camper_ck','camper',0,'ultra','okinawa',292,1,932,430],['camper_snow','camper',0,'ultra','biei',400,0,430,932]];
 const ONLY=process.env.ONLY?process.env.ONLY.split(','):null;
 (async()=>{for(const [name,car,op,hq,lv,s,ck,w,h] of SHOTS){if(ONLY&&!ONLY.includes(name))continue;const {br,pg,errs}=await open(w,h,1.5,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(car))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.roof15','${op}');localStorage.setItem('snowdojo.lang','zh');`});
  try{const r=await pg.evaluate(async([car,hq,lv,s,ck])=>{const D=window.__dojo,E=window.__ev;const st=E('settings');if(st.hq!==hq)E('hqSetLevel')(hq);
