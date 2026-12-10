@@ -14,7 +14,10 @@ const LVS=(process.env.LV||'nikko,nikko2').split(',');
    E('world').traverse(o=>{const k=o.userData||{};for(const n of['nkSign','nkLeaf','nkTree','nkLake','nkAke'])if(k[n])u[n]=(u[n]||0)+1;});
    return{i,group:E(`gameGroupOf(LEVELS.find(l=>l.key==='${key}'))`),inTrip:S.trip.includes(key),afterKyoto:S.trip.indexOf(key)>S.trip.indexOf('kyoto'),paid:E(`iapPaid('${key}')`),free:E(`IAP_FREE.has('${key}')`),
     reg:E(`g20RegionName(LEVELS.find(l=>l.key==='${key}'))`),season:lv.season,tod:E('TOD.key'),tires:E('settings.tires'),total:Math.round(D.totalLen()),arcs:lv.nk.arcs.length,kana:lv.nk.arcs.map(q=>'いろはにほへとちりぬるをわかよたれそつねならむうゐのおくやまけふこえてあさきゆめみしゑひもせすん'[q.k]).join(''),
-    signN:E('NK.signN'),trees:E('NK.trees'),u,err:E('NK.err'),cleared:E('NK.cleared'),npc:lv._st.npc.map(n=>n.id).join(','),lamps:E('VISL.list.length'),pin:E("U13_REG.find(r=>r.k==='nikko').keys.join(',')")};},key);
+    signN:E('NK.signN'),trees:E('NK.trees'),u,err:E('NK.err'),cleared:E('NK.cleared'),npc:lv._st.npc.map(n=>n.id).join(','),lamps:E('VISL.list.length'),pin:E("U13_REG.find(r=>r.k==='nikko').keys.join(',')"),
+    vis:E('VISG.terr.map(o=>o?o.useCols+"/"+o.pos.length/(pts.length*o.cols*3):"-").join(",")')};},key);
+  // 車燈照地面（VISG.terr）／地形高度（VISD.sides）兩側都要有：每個路線點一列、照得到路外幾欄
+  ok('visterr-'+key,/^\d+\/1,\d+\/1$/.test(r.vis||'')&&!/^0\//.test(r.vis),r.vis);
   const exp=key==='nikko'?{n:20,first:'い',last:'ね'}:{n:28,first:'な',last:'ん'};
   ok('build-'+key,!r.missing&&r.inTrip&&r.afterKyoto&&r.group==='trip'&&r.paid&&!r.free&&r.reg==='日光'&&r.season==='autumn'&&r.tires==='summer'&&r.arcs===exp.n&&r.kana[0]===exp.first&&r.kana.slice(-1)===exp.last&&r.signN===exp.n&&
    r.u.nkSign===2&&r.u.nkLeaf===1&&r.u.nkTree>=5&&r.err===0&&r.lamps===0&&r.trees>500&&r.pin==='nikko,nikko2'&&(key==='nikko'?r.u.nkLake===1&&r.u.nkAke===2:r.cleared>100),r);}

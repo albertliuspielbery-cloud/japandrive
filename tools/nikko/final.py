@@ -77,6 +77,13 @@ pair('02_上山_明智平與湖.png', 'いろは坂・上山：明智平之後',
      ['紅葉季明智平停車場「満車」：排隊的車和巴士停在左車道，不進去就從右車道 30 以下慢慢超過。明智平一帶起霧（霧中 35 以下）。',
       '過了明智平仍是上山專用的單行道（2019 年 10 月起第二いろは坂全線上山專用），在山裡穿過隧道；到中禪寺溫泉才變雙向、右邊看得到中禪寺湖。',
       '溫泉街這一小段雙向：車子在中央虛線左邊（靠左行駛），終點停進華嚴瀑布停車場的停車格。'])
+# 02 下半：稍遠處看隧道口（洞口在山裡、上方和兩側都是山坡）
+def add_far(fname, raw, box, label, y0):
+    im = Image.open(os.path.join(OUT, fname)).convert('RGB'); g = ImageDraw.Draw(im)
+    s = Image.open(os.path.join(RAW, raw)).convert('RGB').crop(box); w = 1054; h = int(w * s.size[1] / s.size[0]); s = s.resize((w, h), Image.LANCZOS)
+    im.paste(s, (13, y0)); g.rectangle([13, y0 + h - 56, 13 + w, y0 + h], fill=(0, 0, 0)); g.text((25, y0 + h - 50), label, font=font(28), fill=ACC)
+    im.save(os.path.join(OUT, fname))
+add_far('02_上山_明智平與湖.png', 'g_on_G7f.png', (0, 560, 780, 1000), '稍遠處看：隧道從山裡穿過（混凝土洞門，上方和兩側是山坡）', 1240)
 pair('03_下山_B檔與巴士.png', 'いろは坂・下山：B 檔、巴士、最急的彎', '傍晚・第一いろは坂（下山專用、一車道）28 彎「な～ん」',
      [('g_on_G4.png', '一車道：跟著巴士、不能超'), ('g_on_G5.png', '最急的「し」彎：降到 15')],
      ['一路下坡：下坡前換 B 檔，B 檔時間六成以上才給 A；一車道段拿掉中央線，超巴士算違規。',

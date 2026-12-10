@@ -74,7 +74,7 @@ function nkRoute1(){const R=[14,13,14,13,13,14,15,13,14,13,13,14,13,14,13,14,14,
         '起霧：開大燈，放慢到 30 左右，看路邊的白線。',
         '明智平停車場滿了就不要停在路上等：不進去就從右車道慢慢超過排隊的車。',
         '日光的猴子不要餵、不要開窗，也不要停在路上拍照。'],
-  goal:'安全抵達華嚴瀑布停車場並停進停車格、沒有違規。髮夾彎入彎 ≤25、彎道裡不換車道、不和巴士在彎道並排、經過明智平排隊車 ≤30、濕落葉 ≤25、結霜 ≤20、霧中 ≤35 是 A。',
+  goal:'安全抵達華嚴瀑布停車場並停進停車格、沒有違規。髮夾彎入彎 ≤25、彎道裡不換車道、不和巴士在彎道並排、經過明智平排隊車 ≤30、濕落葉 ≤25、結霜 ≤20、霧中 ≤35、經過猴子 ≤15 是 A。',
   evalParts:[NKE_hp,NKE_lane,NKE_bus1,NKE_ake,NKE_leaf,NKE_frost,NKE_fog,FJE_slot,V19E.close],
   v19extra(lv){nkBuild(lv);}});
  lv.mk15=[{s:E.MK,side:1,n:4,kind:'mix',rail:{d:4.3,y:.92}}];
@@ -120,7 +120,7 @@ function nkRoute2(){const R=[12,12,12,13,12,12,12,12,13,12,12,12,12,12,13,12,12,
         '大巴士轉彎要用整個路寬：跟在後面，不要從旁邊鑽。',
         '傍晚起霧：開大燈、放慢到 30 左右，看路邊的白線。濕落葉很滑，彎前就減速。',
         '下到馬返之後是雙向道路：靠左行駛。市區斑馬線有人就停車。'],
-  goal:'安全抵達日光市區的停車場並停進停車格、沒有違規。髮夾彎入彎 ≤25、下坡 B 檔六成以上時間、沒有超車、濕落葉 ≤25、霧中 ≤35、讓行人是 A。',
+  goal:'安全抵達日光市區的停車場並停進停車格、沒有違規。髮夾彎入彎 ≤25、下坡 B 檔六成以上時間、沒有超車、濕落葉 ≤25、霧中 ≤35、經過猴子 ≤15、讓行人是 A。',
   evalParts:[NKE_hp,NKE_bg,NKE_bus2,NKE_leaf,NKE_fog,V19E.ped,FJE_slot,V19E.close],
   v19extra(lv){nkBuild(lv);}});
  lv.mk15=[{s:E.MK,side:1,n:3,kind:'road',rail:{d:4.3,y:.92}}];
@@ -140,7 +140,7 @@ function NKE_leaf(st){if(st.leafMax==null)return null;const m=st.leafMax;return{
 function NKE_frost(st){if(st.frostMax==null)return null;const m=st.frostMax;return{line:'結霜路面最高時速 '+m.toFixed(0)+'。'+(m<=20?'有放慢，很好。':'太快了：路面發白可能結霜，降到 20 以下，不急煞、不急打方向。'),stat:['結霜最高時速',m.toFixed(0)],a:m<=20,b:m<=28};}
 function NKE_fog(st){if(st.fogMax==null)return null;const m=st.fogMax;return{line:'霧中最高時速 '+m.toFixed(0)+'。'+(m<=35?'有放慢，很好。':'霧裡看不到彎道：開大燈，放慢到 30 左右，看路邊的白線。'),stat:['霧中最高時速',m.toFixed(0)],a:m<=35,b:m<=45};}
 function NKE_bg(st){if(!(st.dT>4))return null;const r=(st.bT||0)/st.dT;return{line:'下坡時 B 檔使用率 '+Math.round(r*100)+'%。'+(r>=.6?'很好，引擎幫你拖住了車速。':'太低了：長下坡一路踩煞車，煞車會過熱失靈。下坡前就換 B 檔。'),stat:['下坡 B 檔',Math.round(r*100)+'%'],a:r>=.6,b:r>=.3};}
-function NKE_bus2(st){if(!st.busSeen)return null;const v=!!st.passBus;return{line:v?'你在一車道的下山路上超過了巴士：第一いろは坂不能超車，前面慢就跟著。':'一直跟在慢慢下山的巴士後面，沒有硬超，很好。',stat:['超車',v?'有':'沒有 ✓'],a:!v,b:!v};}
+function NKE_bus2(st){if(!st.busSeen)return null;const v=!!st.passBus;return{line:v?'你在一車道的下山路上超過了巴士：第一いろは坂不能超車，前面慢就跟著。':'一直跟在慢慢下山的巴士後面，沒有硬超，很好。',stat:['超車',v?'有':'沒有 ✓'],a:!v,b:true};}   // b:true：違規（nopass）本身已經拿掉 A，不重複扣到 C（同京都 KYE_bus）
 /* ---------- 地形：整片山坡一個高度函數（路疊起來也不會互相穿過） ---------- */
 function nkInR(rs,s){for(const r of rs)if(s>=r[0]&&s<=r[1])return true;return false;}
 function nkProf(lv){if(NK.prof&&NK.ptsRef===pts&&NK.lvRef===lv)return NK.prof;NK.ptsRef=pts;NK.lvRef=lv;const E=lv.nk,N=pts.length,seed=lv.key.length*131+7;
@@ -196,6 +196,19 @@ function nkTerrain(lv){v19RmTerrain();const N=pts.length,sea=v19SeaN(lv),seed=lv
    let col;if(F.kind!=='grass')col=v19Col(F.kind,c,sea,n2,h);else if(c<=2)col=v19Col('grass',c,sea,n2,0);else if(c<=3)col=mixC([.42,.42,.27],NK_FLOOR[0],.35);
    else{const a=NK_FLOOR[(n3*NK_FLOOR.length)|0],b=NK_FLOOR[(n2*NK_FLOOR.length)|0];col=mixC(a,b,.5);}
    return{x:p.x+side*d*Math.cos(p.h),y:p.y+h,z:p.z-side*d*Math.sin(p.h),c:col.map(v=>v*k),u:c/3,v:p.s/3};},MAT.terrain,80));}}
+// 車燈照地面（VISG.terr）、地形高度（VISD.sides、visTerrY）：原本照「地形一列＝路線一個點」讀頂點；日光地形每 2 m 一列，
+//   所以另外做一份每個路線點一列的頂點（偶數列照抄網格、奇數列取前後兩列中點＝網格欄線上的點），給這些功能讀；
+//   geo 是不加進場景的替身（雪牆凹痕之類會寫頂點的功能只改到替身，日光秋天也用不到）
+{const _vf=visTerrainFind;visTerrainFind=function(lv){const r=_vf.apply(this,arguments);try{if(nkIs(lv)&&!lv.pad&&!VISD.sides[0]&&!VISD.sides[1])nkVisTerr(lv);}catch(e){NK.err++;__elog(e,'nikko visTerr');}return r;};}
+function nkVisTerr(lv){const N=pts.length,cols=12,sideD=[3.85,3.95,4.15,4.5,5.0,5.6,6.5,10,18,32,55];
+ const grps=world.children.filter(g=>g.isGroup&&g.children[0]&&g.children[0].material===MAT.terrain);
+ grps.slice(0,2).forEach((g,gi)=>{const sd=gi===0?1:-1,G0=g.children[0].geometry,SP=G0.attributes.position.array,SC=G0.attributes.color.array,NR=SP.length/3/cols;if(NR!==Math.round(NR))return;
+  const pos=new Float32Array(N*cols*3),col=new Float32Array(N*cols*3);
+  for(let r=0;r<N;r++){const a=Math.min(r>>1,NR-1),b=Math.min(a+1,NR-1),ia=Math.min(2*a,N-1),ib=Math.min(2*b,N-1),t=ib>ia?(r-ia)/(ib-ia):0;
+   for(let k=0;k<cols*3;k++){const qa=a*cols*3+k,qb=b*cols*3+k;pos[r*cols*3+k]=SP[qa]+(SP[qb]-SP[qa])*t;col[r*cols*3+k]=SC[qa]+(SC[qb]-SC[qa])*t;}}
+  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+  let minR=1e9;for(const p of pts)if(p.curv*sd>0)minR=Math.min(minR,1/Math.abs(p.curv));const cl=sideD.filter(d=>d<=Math.min(55,minR*.75)),useCols=Math.max(1,Math.min(cl.length,7));
+  const o={side:sd,geo,pos,cols,useCols,orig:pos.slice(),ocol:col.slice(),D:new Float32Array(N),dirty0:1e9,dirty1:-1,nk:1};VISD.sides[gi]=o;VISG.terr[gi]=o;});}
 {const _t=v19Terrain;v19Terrain=function(lv){if(!nkIs(lv))return _t(lv);try{return nkTerrain(lv);}catch(e){NK.err++;__elog(e,'nikko terrain');return _t(lv);}};}
 // 地形網格只有偶數列：高度在前後兩個偶數列之間內插（樹、路邊的東西才貼得到網格）
 {const _t=v19TerrAt;const row=(P,r,d)=>{const F=P[d>=0?0:1][r],ad=Math.abs(d);let pd=0,ph=0;for(let c=0;c<12;c++){if(F.D[c]>=ad)return pts[r].y+(c===0?F.H[0]:lerp(ph,F.H[c],(ad-pd)/Math.max(F.D[c]-pd,1e-3)));pd=F.D[c];ph=F.H[c];}return pts[r].y+ph;};
@@ -344,7 +357,8 @@ const NK_BUSH=5.45;
 /* ---------- 每幀：事件、評分數字 ---------- */
 function nkTick(lv,st,c,dt){const E=lv.nk,npc=nkNpcMap(st),[lf,lr]=carCorners(),front=c.s+lf,rear=c.s-lr,kmh=c.speed*KMH,q=nkArcAt(lv,c.s);
  // ① 髮夾彎：入彎時速、彎道裡換車道（第 1 關兩車道）、第一個彎／最急的彎提醒
- const nq=nkNextArc(lv,front-.5);if(nq&&st.hpLast!==nq.i&&front>=nq.s0){st.hpLast=nq.i;st.hpMax=Math.max(st.hpMax||0,kmh);st.hpN=(st.hpN||0)+1;st.laneIn=c.d>0?'L':'R';st.laneBad=0;
+ const nq=nkArcAt(lv,front);if(nq&&st.hpLast!==nq.i){   // 車頭進到還沒記過的彎就記（掉幀也不會漏）
+ st.hpLast=nq.i;st.hpMax=Math.max(st.hpMax||0,kmh);st.hpN=(st.hpN||0)+1;st.laneIn=c.d>0?'L':'R';st.laneBad=0;
   if(kmh>30)coach('入彎太快（'+Math.round(kmh)+'）：髮夾彎要在直線上就減速到 20 左右','warn',2.4,4);}
  if(!st.hpSaid&&E.arcs[0]&&front>E.arcs[0].s0-70){st.hpSaid=1;coach('第一個髮夾彎「'+NK_KANA[E.kana0]+'」：直線上就減速到 20，彎裡不踩煞車，眼睛看彎的出口','info',3.4,4);}
  if(E.SHARP&&!st.shSaid&&front>E.arcs[E.SHARP[0]].s0-60){st.shSaid=1;coach('前方是最急的「し」「ゑ」兩個彎：降到 15','warn',3,4);}
@@ -451,6 +465,12 @@ function nkTunHill(lv){const T=lv.tunnel,P=nkProf(lv),N=pts.length,seed=lv.key.l
    b.quad(V(O[i][0],O[i][1],zb),V(O[i+1][0],O[i+1][1],zb),V(O[i][0],O[i][1]-.8,zb),V(O[i+1][0],O[i+1][1]-.8,zb),CON,[-fw[0],0,-fw[2]]);}   // 背面上緣（山頂上往回看）
   for(const[e,sg]of[[dl,1],[-dr,-1]])b.quad(V(e,-.4,zf),V(e,top(e),zf),V(e,-.4,zb),V(e,top(e),zb),CON,[sg*ch,0,-sg*sh]);}   // 兩端
  const pm=new THREE.Mesh(b.build(),visSiteMat);pm.userData.nkPortal=1;world.add(pm);NK.tunHill.push(pm);}
+// 結果頁標題跟著最後的等第（通用修正）：路線關卡的標題在算成績時就寫成「關名：安全又守規矩」，之後外層包裝（猴子「經過 >15 不給 A」、
+//   [1.3] CRX「擦撞／放回車道最高 B」）把 A 降成 B 時標題沒改 → 標題改成看當下的等第（不是 A 就用「關名：抵達」，跟原本非 A 的寫法一樣）。
+//   這一層包在最外面、最先執行，所以只是把 title 換成跟著 grade 的 getter；之後有人直接改 title 就照改的。
+{const _fi=finish;finish=function(res){try{if(res&&res.grade==='A'&&typeof res.title==='string'&&res.title.endsWith('：安全又守規矩')){const t=res.title,base=t.slice(0,-7);
+  Object.defineProperty(res,'title',{configurable:true,enumerable:true,get(){return this.grade==='A'?t:base+'：抵達';},set(v){Object.defineProperty(this,'title',{value:v,writable:true,configurable:true,enumerable:true});}});}}catch(e){__elog(e,'nikko title');}
+ return _fi.apply(this,arguments);};}
 // 簡報頁：輪胎說明換成日光的（原本是九州的文字）
 const NK_TIRE='秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜，用夏季胎要放慢。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。';
 {const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(nkIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=NK_TIRE;}}catch(e){}return r;};}
@@ -524,8 +544,8 @@ Object.assign(I18N_EN,{
 '大巴士轉彎要用整個路寬：跟在後面，不要從旁邊鑽。':'Big buses use the whole road to turn: stay behind, don\'t squeeze past.',
 '傍晚起霧：開大燈、放慢到 30 左右，看路邊的白線。濕落葉很滑，彎前就減速。':'Evening fog: lights on, slow to about 30 and follow the white edge line. Wet leaves are slippery, slow down before the bend.',
 '下到馬返之後是雙向道路：靠左行駛。市區斑馬線有人就停車。':'After Umagaeshi the road is two-way: keep left. In town, stop for anyone at a crosswalk.',
-'安全抵達華嚴瀑布停車場並停進停車格、沒有違規。髮夾彎入彎 ≤25、彎道裡不換車道、不和巴士在彎道並排、經過明智平排隊車 ≤30、濕落葉 ≤25、結霜 ≤20、霧中 ≤35 是 A。':'Reach the Kegon Falls car park safely, park in the bay, no violations. Grade A: hairpin entry ≤25, no lane changes in bends, never beside the bus in a bend, ≤30 past the Akechidaira queue, ≤25 on wet leaves, ≤20 on frost, ≤35 in fog.',
-'安全抵達日光市區的停車場並停進停車格、沒有違規。髮夾彎入彎 ≤25、下坡 B 檔六成以上時間、沒有超車、濕落葉 ≤25、霧中 ≤35、讓行人是 A。':'Reach the Nikko town car park safely, park in the bay, no violations. Grade A: hairpin entry ≤25, B gear for at least 60% of the descent, no overtaking, ≤25 on wet leaves, ≤35 in fog, yield to pedestrians.',
+'安全抵達華嚴瀑布停車場並停進停車格、沒有違規。髮夾彎入彎 ≤25、彎道裡不換車道、不和巴士在彎道並排、經過明智平排隊車 ≤30、濕落葉 ≤25、結霜 ≤20、霧中 ≤35、經過猴子 ≤15 是 A。':'Reach the Kegon Falls car park safely, park in the bay, no violations. Grade A: hairpin entry ≤25, no lane changes in bends, never beside the bus in a bend, ≤30 past the Akechidaira queue, ≤25 on wet leaves, ≤20 on frost, ≤35 in fog, ≤15 past monkeys.',
+'安全抵達日光市區的停車場並停進停車格、沒有違規。髮夾彎入彎 ≤25、下坡 B 檔六成以上時間、沒有超車、濕落葉 ≤25、霧中 ≤35、經過猴子 ≤15、讓行人是 A。':'Reach the Nikko town car park safely, park in the bay, no violations. Grade A: hairpin entry ≤25, B gear for at least 60% of the descent, no overtaking, ≤25 on wet leaves, ≤35 in fog, ≤15 past monkeys, yield to pedestrians.',
 '髮夾彎入彎最高時速 {0}。每個彎前都有減速，很好。':'Top hairpin entry speed: {0} km/h. Good, you slowed before every bend.',
 '髮夾彎入彎最高時速 {0}。太快了：髮夾彎要在彎前的直線就減速到 20 左右，彎裡不踩煞車。':'Top hairpin entry speed: {0} km/h. Too fast: slow to about 20 on the straight before a hairpin and don\'t brake in it.',
 '入彎最高時速':'Top hairpin entry speed','在彎道裡換了 {0} 次車道：髮夾彎裡看不到旁邊的車，換車道要在直線上。':'Changed lanes in a bend {0} times: you can\'t see cars beside you in a hairpin. Change lanes on straights.',
