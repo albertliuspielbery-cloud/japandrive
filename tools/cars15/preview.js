@@ -18,7 +18,7 @@ const code=[
 const ctx={console,Math,Float32Array,Int32Array,Object,Array,Set,Map,JSON,window:{}};ctx.self=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(ROOT,'app','vendor','three.min.js'),'utf8'),ctx);
 const stubs='var CAR_SPECS_X;const F24_CARFAM={},F24_CARX={},HQ_STYLE={},GCARS={},CARS={},CAR_DESC={},CAR_COLORS=[];function hqWheelDraw(){}function hqBuildParts(){}function hqCockpitSync(){}function hqCockpitUpdate(){}function carBake(){}function hqSpecMirror(){}function hqWheelMat(){}function makeCar(){}const CK14_SPEC={},TMASS={},HQC={};function ck14Cluster(){}';
-const models=fs.readFileSync(path.join(__dirname,'models.js'),'utf8');
+const models=fs.readFileSync(process.env.MODELS||path.join(__dirname,'models.js'),'utf8');
 const types=(process.argv[2]||'ev15,rs15,rs15o,yaris,hiace').split(',');
 const OUT=path.join(ROOT,'tools','work','cars15','prev');fs.mkdirSync(OUT,{recursive:true});
 vm.runInContext(code+'\n'+stubs+'\n'+models+`

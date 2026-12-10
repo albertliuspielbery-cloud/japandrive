@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..', 'work', 'cars15', 'prev')
 types = (sys.argv[1] if len(sys.argv) > 1 else 'ev15,rs15,rs15o').split(',')
 views = (sys.argv[2] if len(sys.argv) > 2 else 'f34,side,r34,front,rear').split(',')
-PAINT = {'ev15': (0.53, 0.66, 0.72), 'rs15': (0.61, 0.11, 0.15), 'rs15o': (0.61, 0.11, 0.15)}
+PAINT = {'camper': (0.9, 0.9, 0.88), 'ev15': (0.53, 0.66, 0.72), 'rs15': (0.61, 0.11, 0.15), 'rs15o': (0.61, 0.11, 0.15)}
 AZ = {'f34': (0.28, 0.13), 'side': (0.5, 0.02), 'r34': (0.74, 0.15), 'front': (0.0, 0.05), 'rear': (1.0, 0.07)}
 W, H, SS = 700, 430, 2
 def render(t, v):
