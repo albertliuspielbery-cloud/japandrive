@@ -67,19 +67,31 @@ const PAGE=`window.__sgT=async function(LV,HQ,MAXG){const D=window.__dojo,E=wind
    let deep=null;for(let dd=10.6;dd<=14;dd+=.4){let okp=true;for(const ds of[-1.2,0,1.2])for(const d2 of[dd-2.4,dd,dd+2.4]){const h=H(cm+ds,sd*d2);if(h==null||h>=S.HC)okp=false;}if(okp){deep=dd;break;}}
    start();const v0=vio(),k0=kls(),ka0=vk0().length;place(cm,0,sd*88*Math.PI/180,1/3.6);const pin=path([[cm,sd*3],[cm,sd*7],[cm+.3,sd*(deep!=null?deep+1:11.5),1,6]],14);
    let pk=null;if(deep!=null){start();place(cm,sd*deep,sd*Math.PI/2,0);for(let i=0;i<60&&D.state()==='run';i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});pk={d:deep,state:D.state(),pend:(D.L()._st&&D.L()._st.pend)?D.L()._st.pend.reason:null,wall:c.onWall};}
+   // 停車場裡車頭轉超過 100° 不算打轉：調頭（車頭跟路反向，停著）、倒車入格（車頭朝路邊轉 130°、倒車 2 秒）
+   const pend=()=>(D.L()._st&&D.L()._st.pend)?D.L()._st.pend.reason:null,wr=()=>!!(D.L()._st&&D.L()._st.wreck>0);let ut=null,rv=null;
+   if(deep!=null&&pin.state!=='result'){start();place(cm,sd*deep,Math.PI,0);for(let i=0;i<60&&D.state()==='run';i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});ut={state:D.state(),pend:pend(),wreck:wr()};
+    start();place(cm-1.5,sd*6.5,-sd*2.3,0);c.gear='R';c.revMoved=true;for(let i=0;i<120&&D.state()==='run';i++)D.runFrame(1/60,{thr:.3,brk:0,steer:0});rv={state:D.state(),pend:pend(),wreck:wr(),d:+c.d.toFixed(2)};}
+   // 每關一次：店門口路上打轉照樣失敗；「從失誤前重練」「教練示範」重置停車場狀態（重練在停車場裡＝'in'）
+   if(!out.prac&&pin.state!=='result'){const P=out.prac={},lsn=()=>E('GRU').v.filter(x=>x.k==='lotstop').length;
+    start();place(cm,sd*1.5,2.0,0);for(let i=0;i<5&&D.state()==='run'&&!wr();i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});P.spin={state:D.state(),wreck:wr()};
+    start();place(cm-20,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});E('guide.snap=snapshot();guide.full=false;');Object.assign(S.lot,{ph:'in',minV:99,viol:[{k:'lotstop',txt:'x'}]});const g0=lsn();
+    E('startPractice()');for(let i=0;i<20&&D.state()==='run';i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});P.pr1={state:D.state(),ph:S.lot.ph,nv:S.lot.viol.length,dg:lsn()-g0};E('guide.practice=false;guide.snap=null;');
+    if(deep!=null){start();place(cm,sd*deep,sd*Math.PI/2,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});E('guide.snap=snapshot();guide.full=false;sngLotReset();startPractice();');P.pr2={ph:S.lot.ph,minV:S.lot.minV};E('guide.practice=false;guide.snap=null;');}
+    start();E('guide.start=snapshot();');S.lot.viol.push({k:'lotstop',txt:'x'});E('startDemo(true)');P.demo={demo:E('guide.demo'),nv:S.lot.viol.length};
+    E('guide.demo=false;guide.practice=false;$("hud").classList.remove("demo");$("demoBar").hidden=true;');}
    const nIn=vio()-v0,klIn=kls()-k0,kIn=vk0().slice(ka0);
    // 開出來沿路往前（+s）：前面有平交道／停止線等規則點就在它前 8 m 停住，太近（不到 9 m）就不測開出來
    const sp=E('GRU').spots.filter(q=>q.s>cm-2&&q.s<cm+34).map(q=>q.s).sort((a,b)=>a-b)[0],se=sp==null?cm+25:Math.min(cm+25,sp-8);
    // 開出來的出發點：開口中間，不行（腳本轉彎擦到開口端部、卡住）再往上游挪（窄的開口斜著開出去時車尾會掃到下游那一端的雪牆）
    const cand=[cm,cm-1.5,cm-3].filter(s0=>s0-g.c[0]>=1.6&&[8.5,6,4.7].every(dq=>{const h=H(s0,sd*dq);return h!=null&&h<S.HC;}));if(!cand.length)cand.push(cm);
    const okR=r=>r.wall<=20&&!r.crash&&r.state==='run'&&!r.pend&&r.i===r.n;
-   if(pin.state==='result'){G.park={pin,skipAll:'這關停車就結算'};}else if(se<cm+9){G.park={pin,pk,nIn,klIn,kIn,skipOut:'規則點太近 s='+sp};}else{
+   if(pin.state==='result'){G.park={pin,skipAll:'這關停車就結算'};}else if(se<cm+9){G.park={pin,pk,ut,rv,nIn,klIn,kIn,skipOut:'規則點太近 s='+sp};}else{
    // 出來：先停再開進左側車道
    const coachSeen=[];const _cs=()=>{const t=E('coachText');if(t&&!coachSeen.includes(t))coachSeen.push(t);};let pA,nA,kA,tip,pB,nB,vk;
    const sty=(sA,W0)=>[[...W0,[sA+7,1.5,0,8],[se,1.5,0,12]],[...W0,[sA+.5,sd*1.2,0,6],[sA+9,1.5,0,8],[se,1.5,0,12]]];   // 斜著開出去／先直直開到路上再轉
    out1:for(const sA of cand)for(const W of sty(sA,[[sA,sd*6],[sA,sd*4.7,1,5]])){start();coachSeen.length=0;const v1=vio();place(sA,sd*8.5,-sd*Math.PI/2,0);pA=path(W,20);_cs();pA.s0=sA;nA=vio()-v1;kA=[...E('GRU').v.slice(-2).map(x=>x.k+':'+x.txt),...S.lot.viol.map(x=>x.k)];tip=coachSeen.concat([E('coachText')]).some(t=>/出停車場/.test(t||''))||S.lot.n>0;if(okR(pA))break out1;}
    out2:for(const sA of cand)for(const W of sty(sA,[[sA,sd*5]])){start();const v2=vio();place(sA,sd*8.5,-sd*Math.PI/2,0);pB=path(W,20);pB.s0=sA;nB=vio()-v2;vk=[...E('GRU').v.slice(-3).map(x=>x.k),...S.lot.viol.map(x=>x.k)];if(okR(pB))break out2;}
-   G.park={pin,pk,nIn,klIn,kIn,pA,nA,kA,tip,pB,nB,vk};}}
+   G.park={pin,pk,ut,rv,nIn,klIn,kIn,pA,nA,kA,tip,pB,nB,vk};}}
   out.gaps.push(G);}
  // ghost：開口裡車開得到的格子有東西就要有碰撞
  start();D.runFrame(1/60,{thr:0,brk:1,steer:0});E('world').updateMatrixWorld(true);
@@ -118,6 +130,9 @@ const PAGE=`window.__sgT=async function(LV,HQ,MAXG){const D=window.__dojo,E=wind
   const LVS=(process.env.LV||keys.join(',')).split(',').filter(k=>keys.includes(k));const save={};
   for(const HQ of HQS)for(const LV of LVS){const r=await pg.evaluate(([LV,HQ,M])=>window.__sgT(LV,HQ,M),[LV,HQ,MAXG]);save[HQ+':'+LV]=r;
    const tag=`${LV}@${HQ}`;ok(`${tag} build`,!r.err,{ents:r.ents,gaps:r.gaps.length,skip:r.skip,ms:r.ms,bms:r.bms});
+   if(r.prac){const P=r.prac;ok(`${tag} spin-road`,P.spin.state!=='run'||P.spin.wreck,P.spin);
+    ok(`${tag} practice-reset`,P.pr1.state==='run'&&P.pr1.ph==='out'&&P.pr1.nv===0&&P.pr1.dg===0&&(!P.pr2||P.pr2.ph==='in'),{pr1:P.pr1,pr2:P.pr2});
+    ok(`${tag} demo-reset`,P.demo.nv===0,P.demo);}
    for(const G of r.gaps||[]){const t=`${tag} ${G.k}${G.hq?'(HQ)':''} ${G.s}${G.sd>0?'L':'R'}`;if(G.gone){ok(t+' world',false,'開口不見了（世界重建後不一樣）');continue;}
     ok(t+' shape',G.shape.bad===0&&G.shape.n>100,G.shape);
     ok(t+' in90',G.in90.wall===0&&!G.in90.crash&&Math.abs(G.in90.d)>=STOPD&&G.in90.state==='run'&&!G.in90.pend,G.in90);
@@ -125,6 +140,7 @@ const PAGE=`window.__sgT=async function(LV,HQ,MAXG){const D=window.__dojo,E=wind
     ok(t+' ends',G.ends.every(e=>(e.hit&&e.vis&&e.pen<=.8)||(!e.hit&&e.n5&&e.n5.kind==='static')),G.ends.map(e=>[e.ad,e.dir,e.hit,e.vis,e.pen,e.s,e.crash,e.n5&&e.n5.kind,e.t]));
     ok(t+' ghost',G.ghost&&G.ghost.unc===0,G.ghost);
     if(G.park&&G.park.skipAll){ok(t+' park(skip)',true,G.park.skipAll);}else if(G.park){const P=G.park,good=r=>r.wall===0&&!r.crash&&r.state==='run'&&!r.pend,goodOut=r=>r.wall<=20&&!r.crash&&r.state==='run'&&!r.pend;   // 開出來只看違規判定：腳本轉彎擦到開口端部的軟雪 ≤1/3 秒不算
+     const runOk=q=>!q||(q.state==='run'&&!q.pend&&!q.wreck);ok(t+' park-turn',runOk(P.ut)&&runOk(P.rv),{uturn:P.ut,rev:P.rv});
      ok(t+' park-in',good(P.pin)&&P.nIn===0&&P.klIn===0&&(!P.pk||(P.pk.state==='run'&&!P.pk.pend)),{in:P.pin,park:P.pk,viol:P.nIn,kl:P.klIn,k:P.kIn});
      if(P.skipOut){ok(t+' park-out(skip)',true,P.skipOut);}else{
      ok(t+' park-out-stop',goodOut(P.pA)&&P.pA.i===P.pA.n&&P.nA===0&&P.pA.maxDs<.6&&P.tip,{r:P.pA,viol:P.nA,k:P.kA,tip:P.tip});
