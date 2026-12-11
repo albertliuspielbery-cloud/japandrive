@@ -108,13 +108,14 @@ const RU=await ev(async()=>{const D=window.__dojo,X=D.g24,o={};const wait=t=>new
  ok('rules-practiceFromMistake',RU.afterPractice.state==='run'&&RU.afterPractice.s>50&&RU.afterPractice.v<=RU.afterPractice.vBefore&&RU.practiceEnd.state!=='run'||RU.practiceEnd.s>RU.afterPractice.s+100,RU.afterPractice);
  ok('rules-demo',RU.demoStarted&&RU.demoEnd==='demoend',{d:RU.demoStarted,e:RU.demoEnd});}
 
+// [1.5] 新車：小跑車 rs15、露營車 camper 有引擎聲，算進來（14 台）；小型電動車 ev15 沒有引擎（理由同 ④），rs15o 是小跑車開頂的同一顆引擎，兩者不算。
 // ---- 8d 引擎聲：12 台車 12 種指紋（同家族也不同），FX17.stats() 看得到 ----
 if(want('snd')){const SN=await ev(async()=>{const D=window.__dojo,X=D.g24,o={fp:{},f50:{}};const wait=t=>new Promise(r=>setTimeout(r,t));const i=D.LEVELS.findIndex(l=>l.key==='free');D.openBrief(i);D.startLevel(i);D.initAudio();if(!D.audio.on)D.initAudio();await wait(300);
  // [1.4-OPT] 1.3 加了兩台電動概念車（流星 ryusei、北辰 hokushin），G24_CARX 變 14 台，這項一直不過；它們沒有引擎（理由同下方 spec ④），引擎聲指紋只比 12 台燃油／油電車。
- for(const k of Object.keys(X.G24_CARX).filter(k=>k!=='ryusei'&&k!=='hokushin')){X.setCar(k);for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});X.placeSim(300,1.5,50/3.6);D.sim.gear='D';
+ for(const k of Object.keys(X.G24_CARX).filter(k=>!['ryusei','hokushin','ev15','rs15o'].includes(k))){X.setCar(k);for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});X.placeSim(300,1.5,50/3.6);D.sim.gear='D';
   for(let n=0;n<60;n++){D.runFrame(1/60,{thr:0.3,brk:0,steer:0});if(n%6===0)D.updateAudioNow();}D.updateAudioNow();const st=window.FX17.stats();o.fp[k]=st.engine&&st.engine.fp;o.f50[k]=st.engine&&st.engine.f0;}
  X.setCar('yaris');D.openMenu();return o;});
- const fps=Object.values(SN.fp);ok('snd-12fingerprints',fps.length===12&&fps.every(Boolean)&&new Set(fps).size===12&&SN.fp.noah!==SN.fp.serena,SN.fp);
+ const fps=Object.values(SN.fp);ok('snd-12fingerprints',fps.length===14&&fps.every(Boolean)&&new Set(fps).size===14&&SN.fp.noah!==SN.fp.serena,SN.fp);
  ok('snd-familyDiffers',SN.f50.noah!==SN.f50.serena&&SN.f50.freed!==SN.f50.sienta&&SN.f50.aqua!==SN.f50.prius&&SN.f50.fit!==SN.f50.yaris,SN.f50);}
 
 // ---- 9 跟車距離文字：統一成「至少 2 秒，建議 3 秒（下雨再多 1 秒）」，無限自駕路（夏）評分也是 2 秒 ----
@@ -170,13 +171,13 @@ if(want('spec')){const SP=await ev(async()=>{const D=window.__dojo,X=D.g24,wait=
  const an=ctx.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=0.6;let P=X.FXA.parts;P.eg.connect(an);const buf=new Float32Array(an.frequencyBinCount);
  const meas=async()=>{const bw=ctx.sampleRate/an.fftSize;let e=0,eh=0,cen=0;for(let n=0;n<16;n++){an.getFloatFrequencyData(buf);for(let k=1;k<buf.length;k++){const f=k*bw;if(f>6000)break;const p=Math.pow(10,buf[k]/10);e+=p;if(f>300){eh+=p;cen+=p*f;}}await wait(70);}return{hf:+(eh/e).toFixed(3),cen:Math.round(cen/Math.max(eh,1e-30)),dbh:+(10*Math.log10(eh/6+1e-20)).toFixed(1)};};
  const step=async(n,f)=>{for(let k=0;k<n;k++){D.runFrame(1/60,f);if(k%6===0)D.updateAudioNow();}D.updateAudioNow();await wait(450);D.updateAudioNow();await wait(150);};
- for(const k of['warmup',...Object.keys(X.G24_CARX).filter(k=>k!=='ryusei'&&k!=='hokushin')]){X.setCar(k==='warmup'?'yaris':k);if(X.FXA.parts!==P){try{P.eg.disconnect(an);}catch(_){}P=X.FXA.parts;P.eg.connect(an);}for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});
+ for(const k of['warmup',...Object.keys(X.G24_CARX).filter(k=>!['ryusei','hokushin','ev15','rs15o'].includes(k))]){X.setCar(k==='warmup'?'yaris':k);if(X.FXA.parts!==P){try{P.eg.disconnect(an);}catch(_){}P=X.FXA.parts;P.eg.connect(an);}for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});
   X.placeSim(300,1.5,0);D.sim.gear='D';await step(60,{thr:0,brk:0,steer:0});const idle=await meas();X.placeSim(300,1.5,50/3.6);D.sim.gear='D';await step(40,{thr:0.5,brk:0,steer:0});const m50=await meas();if(k!=='warmup')o[k]={idle,m50};}
  D.openMenu();return o;});
  const cars=Object.keys(SP).filter(k=>k!=='st');const db=cars.map(k=>SP[k].m50.dbh).sort((a,b)=>a-b),med=db[db.length>>1];
  // [1.4-OPT] phoneBand 只檢查行駛中（時速 50、油門 0.5），不檢查怠速：1.3 使用者要求汽油引擎聲低一點（[1.3-SND]），怠速本來就以 300 Hz 以下為主（實測 0.1～0.45），這是設計不是 bug。
 //   行駛中大型保母車（alphard）最低，實測 0.34～0.42；門檻 0.25＝至少四分之一的能量在手機喇叭放得出來的頻段，保留低音的設計又不會在手機上聽不到。怠速數值照樣列在輸出裡參考。
-ok('spec-phoneBand',SP.st==='running'&&cars.length===12&&cars.every(k=>SP[k].m50.hf>=0.25),Object.fromEntries(cars.map(k=>[k,[SP[k].idle.hf,SP[k].m50.hf]])));
+ok('spec-phoneBand',SP.st==='running'&&cars.length===14&&cars.every(k=>SP[k].m50.hf>=0.25),Object.fromEntries(cars.map(k=>[k,[SP[k].idle.hf,SP[k].m50.hf]])));
  ok('spec-loudnessBalanced',cars.every(k=>Math.abs(SP[k].m50.dbh-med)<=6),Object.fromEntries(cars.map(k=>[k,SP[k].m50.dbh])));
  let same=[];for(let a=0;a<cars.length;a++)for(let b=a+1;b<cars.length;b++){const A=SP[cars[a]],B=SP[cars[b]];const dC=Math.max(Math.abs(A.idle.cen-B.idle.cen),Math.abs(A.m50.cen-B.m50.cen)),dH=Math.max(Math.abs(A.idle.hf-B.idle.hf),Math.abs(A.m50.hf-B.m50.hf));if(dC<20&&dH<0.03)same.push(cars[a]+'='+cars[b]);}
  ok('spec-allDistinct',same.length===0,{same,cen:Object.fromEntries(cars.map(k=>[k,[SP[k].idle.cen,SP[k].m50.cen]]))});}

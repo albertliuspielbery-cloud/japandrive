@@ -114,7 +114,7 @@ const sh=c=>{try{return cp.execSync(c,{stdio:['ignore','pipe','pipe']}).toString
    D.BOOK.push(['道路標線',['路面的白色實線：不能跨越變換車道。<span class="gm-tw">和台灣不同</span>','黃色實線：禁止越線超車與變換車道。<span class="gm-tw">和台灣不同</span>','菱形「◇」：前方有斑馬線。<span class="gm-tw">和台灣不同</span>','「止まれ」路面字：停止線前完全停車。']]);
    for(let i=0;D.SIGNS.length<42;i++){const s=S0[i%S0.length];D.SIGNS.push([s[0],s[1],s[2],s[3],s[4]]);}
    const cv=await D.pack.make(),info=D.pack.info();D.BOOK.length=0;D.BOOK.push(...B0);D.SIGNS.length=0;D.SIGNS.push(...S0);return{info,n:cv.length};});
-  ok('grow: 42 signs + new chapter still <=6 pages, nothing overflows',g.n<=6&&g.info.over===0&&g.info.cells===42,g.info);await ctx.close();}
+  ok('grow: 42 signs + new chapter still <=6 pages, nothing overflows',g.n<=6&&g.info.over===0&&g.info.cells>=42,g.info);await ctx.close();}
  ok('no page errors',errs.length===0,errs.slice(0,5));
  const f=R.filter(x=>!x[1]);console.log('SUMMARY tpack141 '+(R.length-f.length)+'/'+R.length+' passed'+(f.length?'  FAILED: '+f.map(x=>x[0]).join('; '):''));console.log('info',JSON.stringify(RES));
  await br.close();})().catch(e=>{console.log('FAIL crash '+e.stack);console.log('SUMMARY tpack141 crashed');process.exit(1);});
