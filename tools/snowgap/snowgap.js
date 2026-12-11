@@ -276,8 +276,10 @@ function sngBoxes(){const t0=performance.now();SNG.bt=SNG.bc=SNG.bsm=0;SNG.boxes
 // [1.3-STREET]（高畫質的路邊小東西，建在開口之後）不要擺在開口和兩端斜坡上（電線桿、反射鏡、公車站牌擋在入口中間）
 {const _b=stBlockers;stBlockers=function(lv){const r=_b.apply(this,arguments);try{if(Array.isArray(r))for(const g of SNG.gaps)r.push([g.c[0]-SNG.RL-.5,g.c[1]+SNG.RL+.5]);}catch(e){sngLog(e,'st');}return r;};}
 //   電線桿（離路 6.2／6.4 m，一路每 30 多 m 一根，不看擋住的範圍）、矢羽根等落在開口地面上 → 挪到開口外 0.9 m（電線跟著柱子的位置，不斷）
-{const _b=stBuild;stBuild=function(){SNG.stb=1;try{return _b.apply(this,arguments);}finally{SNG.stb=0;}};}
-{const _f=stFrame;stFrame=function(s,d,y){if(SNG.stb&&SNG.gaps.length){const ad=Math.abs(d);if(ad>4.4&&ad<9){const g=sngGapAt(s,d);if(g&&s>g.c[0]-.9&&s<g.c[1]+.9){const m=(g.c[0]+g.c[1])/2;s=s<m?g.c[0]-.9:g.c[1]+.9;}}}return _f.apply(this,[s,d,y].concat([].slice.call(arguments,3)));};}
+{const _b=stBuild;stBuild=function(){SNG.stb=1;SNG.stSh=[];try{return _b.apply(this,arguments);}finally{SNG.stb=0;
+  // ST.dbg（[種類,s,d]，盤點／測試用）記的是挪之前的 s：改成挪過去的位置（跟網格、碰撞盒一致）
+  try{if(SNG.stSh.length&&ST.dbg)for(const e of ST.dbg){const i=SNG.stSh.findIndex(q=>Math.round(q[0])===e[1]&&+q[1].toFixed(2)===e[2]);if(i>=0){e[1]=+SNG.stSh[i][2].toFixed(1);SNG.stSh.splice(i,1);}}}catch(e){sngLog(e,'stdbg');}}};}
+{const _f=stFrame;stFrame=function(s,d,y){if(SNG.stb&&SNG.gaps.length){const ad=Math.abs(d);if(ad>4.4&&ad<9){const g=sngGapAt(s,d);if(g&&s>g.c[0]-.9&&s<g.c[1]+.9){const m=(g.c[0]+g.c[1])/2,s0=s;s=s<m?g.c[0]-.9:g.c[1]+.9;if(SNG.stSh)SNG.stSh.push([s0,d,s]);}}}return _f.apply(this,[s,d,y].concat([].slice.call(arguments,3)));};}
 // 盒子有效＝來源網格這一幀畫得出來（可見、畫質分級的 drawRange 包含這件東西）
 function sngBoxOn(B){if(B.inst)return n5Root(B.inst);for(const[o,vi]of B.src){if(!n5Root(o))continue;const dr=o.geometry.drawRange,I=o.geometry.index;if(dr.count===Infinity)return true;
   if(!I){if(vi>=dr.start&&vi<dr.start+dr.count)return true;}else return true;}return false;}
