@@ -347,8 +347,9 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 開口裡的東西：路燈、電線桿、矢羽根（實例）躲不開時往下接到地面（頂端不動）並補盒子；小東西、樹收起來；消火栓只能在斜坡上（四周留雪）；標誌一律躲開（[1.4.1-SIGNPOLE] 拉高的牌子改前改後相同）。
   開口附近的靜態網格由這裡照三角形補 N5 盒子（≤30 m 的網格在 N5 掃描時藏起來，避免合併了好幾件東西的網格變成一個看不見的大盒子）；[1.3-STREET] 的東西不擺在開口與斜坡上（電線桿挪到開口外 0.9 m）。
   開不了口的店家（標誌擋住）仍把停車場剷平（店放在路面高度，不能埋進雪裡），前面的雪牆留著（SNG.skip 有記）。
+- 停進去（⑥）：便利商店／加油站／店家停車場的開口（不含民宅車庫）往外開到 |d|≤22 m（`lotD`）不算衝出路面（openOff），停車場內不算靠左違規；標準版的店整組（網格頂點、燈）降到路面高度。停車場深處（路外 12 m 以後，含後面雪堆腳下）車開得到的柱子、樹幹補盒子，矮樹叢等小東西收起來。開出來到路邊前要先停車（速度 ≤3 km/h），沒停＝`lotstop`；沒有靠左規則的關卡另外看 10 秒靠左（`lotleft`）。教練提示一次（中英）。車流不進停車場（車流只走車道）。
 - `batch.sh tsnowgap sgpbase sgpnew comp tghost tview tsmoke13 tstuck13 t31 perfbase perfnew cost selftest`（依序、各自拿鎖，輸出 `work/snowgap/t/`；改前＝`work/base/index.html`，main 的 App 打包自己放）、`batch_shots.sh`（改前／改後截圖）、`invlist.py`（tsnowgap 的 JSON → 盤點清單 CSV）、`what.js <hq> <關卡> <s> <d>`（某點附近有哪些網格與盒子）。
 - `inv.js [off|on] [關卡,…]`（盤點：每個入口前面的雪牆高度、碰撞擋住幾 %、附近的物件；`APP_HTML` 指 main＝改前）、`lvinfo.js`、`probe.js <hq> <關卡> '<js>'`、`cost.js <hq> [關卡,…]`（建關多花的時間）。
 - `shots.js <tag> <off|on|ultra> <關卡:s:d:back:eyeLat:eyeH:fov[:ty],…>`（同位置同鏡頭截圖；`APP_HTML` 指 main 打包＝改前）＋`compose.py <清單.json> <輸出>` → `/home/claude/out15/snowgap/`。
 - `sgpcmp.js <輸出.json> [off,on]`（每關 [1.4.1-SIGNPOLE] 拉高的牌子 SGP.up；改前用 `APP_HTML`）＋`sgpcmp.js --cmp 改前.json 改後.json`。
-- 測試 `suites/tsnowgap.js`（App 打包，`HQS=off,on`、`LV=`、`MAXG=`、`JSON=`）：每個開口 shape（往下打射線量到的雪高 ≥0.3 m ⇔ wallAt 是雪）、in90／in45（從路上開進去到離路中心 7.5 m 不碰雪牆）、ends（開口裡沿路前後撞兩端：碰得到、碰到的地方看得到雪、吃進 ≤0.8 m）、ghost（開口裡車開得到、離地 0.6～1.0 m 看得到的東西都有碰撞盒或是雪）。
+- 測試 `suites/tsnowgap.js`（App 打包，`HQS=off,on`、`LV=`、`MAXG=`、`JSON=`）：每個開口 shape（往下打射線量到的雪高 ≥0.3 m ⇔ wallAt 是雪）、in90／in45（從路上開進去到離路中心 7.5 m 不碰雪牆）、ends（開口裡沿路前後撞兩端：碰得到、碰到的地方看得到雪、吃進 ≤0.8 m）、ghost（開口裡車開得到、離地 0.6～1.0 m 看得到的東西都有碰撞盒或是雪）、park（店家開口：停進去不扣分不衝出路面；開出來先停＝沒違規、有提示；沒停＝lotstop）。
