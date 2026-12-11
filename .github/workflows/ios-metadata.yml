@@ -35,9 +35,8 @@ jobs:
             --app_identifier "$BUNDLE_ID" \
             --app_version 1.5.0 --platform ios \
             --metadata_path appstore/metadata \
-            --screenshots_path appstore/screenshots \
             --skip_binary_upload true --skip_app_version_update false \
-            --overwrite_screenshots true \
+            --skip_screenshots true \
             --submit_for_review false --automatic_release false \
             --run_precheck_before_submit false \
             --force true 2>&1 | tee "$RUNNER_TEMP/deliver.log" || {
