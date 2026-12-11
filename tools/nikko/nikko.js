@@ -496,8 +496,14 @@ queueMicrotask(()=>{if(LEVELS.some(l=>l.key==='nikko'))return;const A=nkRoute1()
 // 圖釘互疊（橫拿時地圖只剩約 272 px 寬、圖釘 44 px）：排地名之前先把重疊的圖釘推開一點（只動有重疊的，最小推開量），
 //   進度角標（A×n）也算在圖釘的範圍內（不被別的圖釘蓋住）。推過的圖釘：有 at 的引線終點跟著移、沒有 at 的補一條引線＋小圓點指回原位置。
 //   日光的圖釘本身放在東邊海上（at 引線指回日光），直拿各尺寸不用推；橫拿時白川鄉、嵐山、富士山三個原本就互相壓到的才會推開。
-//   地圖很小（橫拿，寬 ＜330 px）時圖釘縮成 36 px（數字 13 px），地名才排得下；直拿（寬 ≥330）不變。
-{const st=document.createElement('style');st.id='nkPinCss';st.textContent='#u13Map .u13-stage.nk-sm .u13-pin .c{left:-18px;top:-18px;width:36px;height:36px;font-size:13px;border-width:2px}#u13Map .u13-stage.nk-sm .u13-pin .a{right:-11px;top:-9px;min-width:22px;height:20px;font-size:13px;line-height:18px;padding:0 4px}';document.head.appendChild(st);}
+//   地圖很小（橫拿，寬 ＜330 px）時圖釘「看起來」縮成 36 px（數字 13 px），地名才排得下；點擊範圍（.c）仍是 44×44 px（Apple 建議的最小點擊範圍），
+//   圓圈改用 ::before 畫在中間，外圈 4 px 透明。直拿（寬 ≥330）不變。
+{const st=document.createElement('style');st.id='nkPinCss';const P='#u13Map .u13-stage.nk-sm .u13-pin';
+ st.textContent=P+' .c{border-color:transparent!important;background:transparent!important;box-shadow:none!important;font-size:13px;isolation:isolate}'+
+  P+' .c::before{content:"";position:absolute;inset:4px;border-radius:50%;box-sizing:border-box;border:2px solid #6f8396;background:#13202c;z-index:-1}'+
+  P+'.lit .c::before{border-color:var(--u-y,#ffd100);background:#2a2610;box-shadow:0 0 0 4px rgba(255,209,0,.18),0 0 16px rgba(255,209,0,.5)}'+
+  P+'.next .c::before{border-color:var(--u-y,#ffd100);background:var(--u-y,#ffd100);box-shadow:0 0 0 6px rgba(255,209,0,.25)}'+
+  P+' .a{right:-8px;top:-5px;min-width:22px;height:20px;font-size:13px;line-height:16px;padding:0 4px}';document.head.appendChild(st);}
 function nkPinSpread(){const st=document.querySelector('#u13Map .u13-stage');if(!st)return;let S=st.getBoundingClientRect();if(S.width<40||S.height<40)return;st.classList.toggle('nk-sm',S.width<330);S=st.getBoundingClientRect();const SW=S.width,SH=S.height;
  const sv=st.querySelector('svg'),vb=sv&&sv.viewBox&&sv.viewBox.baseVal;if(!vb||!vb.width)return;const kx=SW/vb.width,ky=SH/vb.height,NS='http://www.w3.org/2000/svg';
  for(const e of st.querySelectorAll('.nk-pinlead'))e.remove();
@@ -536,7 +542,7 @@ const NK_MAP_SHORT={'輕井澤・碓氷':'Karuizawa','東京・出發前':'Tokyo
    for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){if(T[j].style.display==='none'||T[i].style.display==='none')continue;const a=T[i].getBoundingClientRect(),b=T[j].getBoundingClientRect();if(a.left<b.right+2&&b.left<a.right+2&&a.top<b.bottom&&b.top<a.bottom)T[j].style.display='none';}}}catch(e){__elog(e,'nikko mapfit txt');}
   return r;};
  try{if(window.__dojo)window.__dojo.u13MapFit=u13MapFit;}catch(e){}}
-U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='gifu')),0,{k:'nikko',n:'日光',ssn:'秋',pin:[143.35,37.8],at:[139.55,36.74],dir:'',keys:['nikko','nikko2']});
+U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='gifu')),0,{k:'nikko',n:'日光',ssn:'秋',pin:[144.0,38.9],at:[139.55,36.74],dir:'',keys:['nikko','nikko2']});
 U13_ROUTE.push(['nikko',[[139.6,36.74],[139.5,36.74]]],['nikko2',[[139.5,36.74],[139.6,36.75]]]);
 /* ---------- 大補帖：單行道兩車道、長下坡 B 檔、猴子 ---------- */
 {const add=(title,txt)=>{const c=BOOK.find(b=>b[0]===title);if(c&&!c[1].includes(txt))c[1].push(txt);};
