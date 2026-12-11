@@ -29251,6 +29251,17 @@ function sngInstances(){SNG.ipole=[];if(!SNG.gaps.length)return;const G=sngGridM
 
 /* ---------- ⑤ 開口內車開得到的合併網格補 N5 路邊盒子 ---------- */
 function sngSkipGrp(o){for(let p=o;p;p=p.parent){if(typeof ST!=='undefined'&&p===ST.grp)return true;if(typeof S2!=='undefined'&&p===S2.grp)return true;if(typeof TN!=='undefined'&&(p===TN.sgn||p===TN.hqm))return true;if(p.userData&&(p.userData.lbNo||p.userData.lbTree))return true;}return false;}
+// 外框四角換成道路座標，四角都在某個開口那側、離路中心 ≥3.85 m、在開口範圍（R0～R1）內才由這裡補盒子並在 N5 掃描時藏起來；
+// 其他（路肩上的牌柱、號誌桿、斜放外框延伸到對側的）照舊交給 N5
+function sngMineOk(o,BB){const C=[[BB.min.x,BB.min.z],[BB.min.x,BB.max.z],[BB.max.x,BB.min.z],[BB.max.x,BB.max.z]],V=new THREE.Vector3();
+ for(let i=0;i<SNG.gaps.length;i++){const g=SNG.gaps[i],f=SNG.fz[i];if(!(BB.max.x>f[0]&&BB.min.x<f[1]&&BB.max.z>f[2]&&BB.min.z<f[3]))continue;const hint=Math.round((g.R0+g.R1)/2);
+  const inG=l=>Math.sign(l.d)===g.sd&&Math.abs(l.d)>=3.85&&l.s>=g.R0&&l.s<=g.R1;
+  if(C.every(([x,z])=>inG(locate(x,z,hint))))return true;
+  // 外框是世界座標的軸向方框，路斜的時候四角會伸到路肩（例如店家整組合併的網格）：再逐點看實際的頂點
+  const P=o.geometry.attributes.position,M=o.matrixWorld;let h=hint,ok=true;
+  for(let k=0;k<P.count;k++){V.fromBufferAttribute(P,k).applyMatrix4(M);const l=locate(V.x,V.z,h);h=l.s;if(!inG(l)){ok=false;break;}}
+  if(ok)return true;}
+ return false;}
 function sngBoxes(){const t0=performance.now();SNG.bt=SNG.bc=SNG.bsm=0;SNG.boxes=[];SNG.bk.clear();SNG.mine=new Set();SNG.w=world;if(!SNG.gaps.length||!world)return;
  // 每個開口車開得到的範圍（世界座標外框）
  SNG.fz=SNG.gaps.map(g=>{let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let s=g.R0;s<=g.R1;s+=2)for(const d of[3.6,8,14,g.lotD?g.lotD+3:14]){const p=posAt(s,g.sd*d);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}return[x0-1,x1+1,z0-1,z1+1];});
@@ -29260,7 +29271,7 @@ function sngBoxes(){const t0=performance.now();SNG.bt=SNG.bc=SNG.bsm=0;SNG.boxes
   const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();BB.copy(g.boundingBox).applyMatrix4(o.matrixWorld);
   if(sngSkipGrp(o))return;for(let p=o;p&&p!==world;p=p.parent)if((p.userData&&p.userData.dims)||p===obstacleObj||(typeof DEER!=='undefined'&&p===DEER)||p===GG.objB||p===GG.objR)return;
   // 開口附近的靜態網格全部由這裡照三角形補盒子；≤30 m 的（[1.2-N5] 會把整個網格當一個盒子，合併了好幾件東西時會變成看不見的大盒子）在 N5 掃描時藏起來
-  if(!SNG.fz.some(f=>BB.max.x>f[0]&&BB.min.x<f[1]&&BB.max.z>f[2]&&BB.min.z<f[3]))return;meshes.push({o,BB:BB.clone()});if(!(BB.max.x-BB.min.x>30||BB.max.z-BB.min.z>30))SNG.mine.add(o);});
+  if(!SNG.fz.some(f=>BB.max.x>f[0]&&BB.min.x<f[1]&&BB.max.z>f[2]&&BB.min.z<f[3]))return;meshes.push({o,BB:BB.clone()});if(!(BB.max.x-BB.min.x>30||BB.max.z-BB.min.z>30)&&sngMineOk(o,BB))SNG.mine.add(o);});
  const DJ=SNG.DJ,QQ=SNG.gaps.map(g=>{const NJ=g.lotD?Math.ceil((g.lotD+3-3.85)/DJ):SNG.NJ-1;const m=Math.round((g.R0+g.R1)/2),p=posAt(m,g.sd*9),ns=(g.R1-g.R0)*4,free=new Uint8Array(ns*NJ),flo=new Float32Array(ns*NJ);
    for(let i=0;i<ns;i++)for(let j=0;j<NJ;j++){const h=sngH(g,g.R0+(i+.5)*.25,3.85+(j+.5)*DJ);free[i*NJ+j]=h<SNG.HC+.12?1:0;flo[i*NJ+j]=Math.min(h,SNG.HC);}
    {const rch=new Uint8Array(ns*NJ),st=[];for(let i=Math.max(0,Math.floor((g.c[0]-g.R0)*4));i<Math.min(ns,Math.ceil((g.c[1]-g.R0)*4));i++)for(let j=0;j<6;j++){const q=i*NJ+j;if(free[q]&&!rch[q]){rch[q]=1;st.push(q);}}
@@ -29325,7 +29336,8 @@ queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){SNG.pend=[];SNG
    開進停車場不扣分：在入口／停車場裡、或轉進轉出右側的店（穿過對向車道）時，原本的「靠左」判斷不累計。
    出來回到路上：開到路邊要先停（時速 3 以下）再開出去，出來後靠左；有交通規則的關卡記成違規（gameViol，跟原本的靠左同一套），
    其他關卡記在結果講評（有違規不給 A）。離開停車場時教練提示一次。車流、示範、教練離線模擬不受影響。 */
-function sngLotGap(s,d){if(!SNG.gaps.length)return null;const g=sngGapAt(s,d);return g&&g.lotD&&!g.noch&&s>=g.p[0]-.5&&s<=g.p[1]+.5&&Math.abs(d)<=g.lotD?g:null;}
+// 整個 bucket 找（相鄰的民宅車庫範圍可能伸進店家停車場，不能只看第一個開口）
+function sngLotGap(s,d){if(!SNG.gaps.length)return null;for(const g of SNG.gb.get(Math.floor(s/16))||[])if(g.sd===(d>0?1:-1)&&g.lotD&&!g.noch&&s>=g.p[0]-.5&&s<=g.p[1]+.5&&Math.abs(d)<=g.lotD)return g;return null;}
 {const _o=openOff;openOff=function(c){if(!_o(c))return false;return !sngLotGap(c.s,c.d);};}
 function sngLotExempt(c){for(const g of SNG.gaps){if(!g.lotD||g.noch||c.s<g.c[0]-10||c.s>g.c[1]+10)continue;
   if(Math.sign(c.d)===g.sd&&Math.abs(c.d)>EDGE)return true;                                   // 在入口／停車場裡
@@ -29349,6 +29361,20 @@ function sngLotTick(dt){if(state!=='run'||guide.demo||guide.quiet||!SNG.gaps.len
 // 每幀（開車中、不在示範）：接在 gameGhostStep 後面（[GAME] v8 的 runFrame 掛勾每幀都叫它；測試的 __dojo.runFrame 也走這條）
 {const _g=gameGhostStep;gameGhostStep=function(dt){const r=_g.apply(this,arguments);try{sngLotTick(dt);}catch(e){sngLog(e,'lot');}return r;};}
 {const _s=startRun;startRun=function(){sngLotReset();return _s.apply(this,arguments);};}
+// 「從失誤前重練」「教練示範」也要重置；重練時照快照還原後車的位置設階段（在停車場裡＝'in'，停著就算停過）
+{const _p=startPractice;startPractice=function(){sngLotReset();const r=_p.apply(this,arguments);try{sngLotReset();const c=sim,ad=Math.abs(c.d);
+  if(sngLotGap(c.s,c.d)&&ad>EDGE+.9){const K=SNG.lot;K.ph='in';K.n=1;K.lastD=ad;K.minV=ad>7.5?99:c.speed*KMH;}else SNG.lot.lastD=ad;}catch(e){sngLog(e,'practice');}return r;};}
+{const _d=startDemo;startDemo=function(){sngLotReset();const r=_d.apply(this,arguments);sngLotReset();return r;};}
+// 停車場裡調頭、倒車入格時車頭會轉超過 100°：原本的「打轉」（不看速度、位置）在停車場裡只算真的打滑（時速 >3 且側滑角 >60°）
+function sngSpinOk(){const c=sim;return !!(L&&SNG.gaps.length&&Math.abs(c.d)>EDGE&&sngLotGap(c.s,c.d))&&!(c.speed>3&&Math.abs(c.beta)>1.05);}   // 車中心在路外（停車場那側）才算
+{const _f=fail;fail=function(reason){if(reason==='車子打轉了'&&state==='run'&&sngSpinOk()){sngAfterSpin();return;}return _f.apply(this,arguments);};}
+// runTick 在打轉那行 return 了：後面原本要做的（時間到、車流、終點、教練）在這裡照做；前車／鹿只在路上，停車場裡不用看
+function sngAfterSpin(){const lv=L,c=sim,dt=c.dtAcc||1/60;
+ if(lv.timeLimit&&stats.t>lv.timeLimit)return fail('時間到',failLines('timeout'));
+ trafficTick(dt);if(state!=='run')return;
+ if(c.s>=lv.finishS){Object.assign(lv._st,stats);return finish(lv.evaluate(lv._st,lv));}
+ if(guide.demo)demoCaption();else liveCoach();}
+{const _a=endlessAccident;endlessAccident=function(why){if(why==='打轉'&&sngSpinOk())return;return _a.apply(this,arguments);};}
 // 沒有交通規則統計的關卡：結果講評加一句、有違規不給 A
 queueMicrotask(()=>{for(const lv of LEVELS){if(!lv||typeof lv.evaluate!=='function'||!sngWallLv(lv))continue;const _e=lv.evaluate;lv.evaluate=function(){const r=_e.apply(this,arguments);
   try{const V=SNG.lot.viol;if(r&&V.length){const a=V.filter(v=>v.k==='lotstop').length,b=V.length-a;if(Array.isArray(r.lines)){if(a)r.lines.push('從停車場出來沒有先停車：出停車場、加油站時，要在路邊先停，看左右來車再開出去。');
