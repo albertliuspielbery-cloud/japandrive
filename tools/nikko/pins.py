@@ -34,7 +34,7 @@ def wrap(t, w):
         else: cur += ch
     return out + [cur] if cur else out
 for t in ['日光的圖釘移到東邊海上（引線指回日光），直拿各尺寸其他圖釘都不動。',
-          '橫拿地圖很小時：圖釘縮成 36 px、重疊的圖釘推開一點（引線跟著指回原位置）；英文排不下時長地名縮短（Karuizawa、Tokyo、Motobu、Yufuin）。']:
+          '橫拿時圖釘看起來縮成 36 px（點擊範圍仍 44 px）、重疊的推開一點；英文排不下時長地名縮短（Karuizawa、Tokyo、Motobu、Yufuin）。']:
     g.text((40, yy), '•', font=f, fill=ACC)
     for ln in wrap(t, 980): g.text((70, yy), ln, font=f, fill=FG); yy += 36
 g.text((40, H - 40), '2026-12-10・星光工作室 Starlight Studio（日本自駕道場）', font=font(22, 'Regular'), fill=(120, 128, 138))
