@@ -50,9 +50,11 @@ if(want('shadow')){for(const k of(process.env.SHLV||'karuizawa,start').split(','
   const Rr=V.renderer,gl=Rr.getContext(),sc=V.scene,cam=V.camera;const pn=performance.now.bind(performance),T0=pn();performance.now=()=>T0;Rr.shadowMap.autoUpdate=false;Rr.shadowMap.needsUpdate=true;
   const grab=()=>{Rr.render(sc,cam);const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,p=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,p);return p;};
   const mats=[];sc.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m.onBeforeCompile&&/visShCache|visShadowHook|visSparkHook|_sh\(sh\)/.test(String(m.onBeforeCompile))&&!mats.includes(m))mats.push(m);});
-  grab();const a=grab();let used=0;
+  // [1.5] 連拍到畫面穩定再取（最多 8 次）：1.5 起偶爾第一兩次畫面還在補算，三張同設定的畫面 a、c 不一樣（中英文、有無 SNOWGAP 都會時好時壞）。只等穩定，不放寬「快取和不快取逐像素一樣」。
+  const stab=()=>{let p=grab();for(let i=0;i<8;i++){const q=grab();let same=true;for(let j=0;j<p.length;j++)if(p[j]!==q[j]){same=false;break;}p=q;if(same)break;}return p;};
+  const a=stab();let used=0;
   for(const m of mats){const ob=m.onBeforeCompile,key='t37nc'+m.id;m.__t37=ob;m.onBeforeCompile=function(sh,r){ob.call(this,sh,r);if(/visShDir\(\s*directionalShadowMap/.test(sh.fragmentShader))used++;sh.fragmentShader=sh.fragmentShader.replace(/visShDir\(\s*directionalShadowMap/g,'getShadow( directionalShadowMap');};m.customProgramCacheKey=()=>key;m.needsUpdate=true;}
-  grab();const b=grab();for(const m of mats){m.onBeforeCompile=m.__t37;delete m.__t37;delete m.customProgramCacheKey;m.needsUpdate=true;}grab();const c=grab();
+  const b=stab();for(const m of mats){m.onBeforeCompile=m.__t37;delete m.__t37;delete m.customProgramCacheKey;m.needsUpdate=true;}const c=stab();
   let dAB=0,dAC=0,mx=0;for(let j=0;j<a.length;j++){if(a[j]!==b[j]){dAB++;mx=Math.max(mx,Math.abs(a[j]-b[j]));}if(a[j]!==c[j])dAC++;}
   performance.now=pn;Rr.shadowMap.autoUpdate=true;D.settings.quality=q0;D.openMenu();return{k,mats:mats.length,used,shadow:Rr.shadowMap.enabled,dAB,mx,dAC};},k);
  ok('shadow-same-'+k,R.used>0&&R.shadow&&R.dAC===0&&R.dAB===0,R);}}
