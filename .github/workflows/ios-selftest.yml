@@ -5,9 +5,7 @@
 name: iOS 模擬器自我測試
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['index.html', 'app/selftest.js', 'app/mkapp.py', '.github/workflows/ios-selftest.yml']
+  # 省 GitHub 免費額度（Mac 機器每分鐘約 US$0.062，免費帳號每月 US$12）：推上 main 不再自動跑，只在手動按 Run workflow 時跑。
 permissions:
   contents: write
 env:

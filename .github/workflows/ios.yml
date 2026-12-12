@@ -10,9 +10,7 @@ on:
         description: '簽名並上傳到 App Store Connect（TestFlight）'
         type: boolean
         default: false
-  push:
-    branches: [main]
-    paths: ['index.html', 'app/**', '.github/workflows/ios.yml']
+  # 省 GitHub 免費額度（Mac 機器每分鐘約 US$0.062，免費帳號每月 US$12）：推上 main 不再自動跑，只在手動按 Run workflow 時跑。
 env:
   BUNDLE_ID: tw.starlight.japandrive        # ← 跟 ios-metadata.yml 一樣
   PROFILE_NAME: JapanDrive AppStore CI      # ← 每個 App 不一樣就好
