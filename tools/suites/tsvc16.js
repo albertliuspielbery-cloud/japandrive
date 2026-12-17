@@ -76,6 +76,8 @@ const PLAY=async(pg,k,wrong)=>pg.evaluate(async([k,wrong])=>{const D=window.__do
    const direct=V.svcOpen('night');if(iap)iap.hidden=true;D.gameBookOpen();document.querySelector('#gmBook .svc-card[data-k="fuel"]').click();await w(80);const freeOk=!document.getElementById('gmSvc').hidden;
    return{active:typeof IAP==='undefined'?null:true,lk,iapOn,svcOff,direct,freeOk};});
   ok('app unpaid: camper/night locked, fuel/park free',r.lk.join()==='fuel:false,park:false,camper:true,night:true',r.lk);ok('locked card opens purchase sheet',r.iapOn&&r.svcOff,r);ok('svcOpen refuses locked',r.direct===false);ok('free card opens in app',r.freeOk);
+const cmp=await pg.evaluate(async()=>{const V=window.__dojo.svc16;V.iapOpen();await new Promise(r=>setTimeout(r,120));const rows=[...document.querySelectorAll('#iapInc .iap-row')];const i=rows.findIndex(r=>r.querySelector('.iap-k').textContent==='情境練習');const prev=i>0?rows[i-1].querySelector('.iap-k').textContent:null;return{i,prev,txt:i>=0?rows[i].innerText.replace(/\n/g,' | '):null};});
+  ok('compare sheet: 情境練習 row after 大補帖, free 2/4 with names, full all',cmp.i>=0&&cmp.prev==='大補帖'&&/2\/4 項/.test(cmp.txt)&&/一般租車加油/.test(cmp.txt)&&/白天停車場/.test(cmp.txt)&&/全部 4 項/.test(cmp.txt),cmp);
   await ctx.close();}
  if(want('en')){const[ctx,pg]=await open('en_test.html');const miss=[];
   const card=await pg.evaluate(async()=>{window.__dojo.gameBookOpen();await new Promise(r=>setTimeout(r,60));return document.querySelector('#gmBook .svc-box').innerText;});
@@ -93,6 +95,8 @@ const PLAY=async(pg,k,wrong)=>pg.evaluate(async([k,wrong])=>{const D=window.__do
    miss.push(...bad(await visible()).map(l=>k+' result: '+l));}
   const u=[...new Set(miss.map(l=>l.replace(/^[^:]*: /,'')))];ok('en: no untranslated text in practice scenarios',u.length===0,u.slice(0,12));
   const smp=await pg.evaluate(async()=>{window.__dojo.svc16.svcOpen('fuel');await new Promise(r=>setTimeout(r,60));return document.querySelector('#svcBody .svc-prog').innerText+' | '+document.querySelector('#svcBody .svc-q').innerText;});console.log('en sample',smp);
+const cmpE=await pg.evaluate(async()=>{const V=window.__dojo.svc16;V.iapOpen();await new Promise(r=>setTimeout(r,120));const rows=[...document.querySelectorAll('#iapInc .iap-row')];const i=rows.findIndex(r=>r.querySelector('.iap-k').textContent==='Practice scenarios');const prev=i>0?rows[i-1].querySelector('.iap-k').textContent:null;return{i,prev,txt:i>=0?rows[i].innerText.replace(/\n/g,' | '):null};});
+  ok('en compare sheet row translated',cmpE.i>=0&&!HAN.test(cmpE.txt||'x'),cmpE);
   await ctx.close();}
  if(want('phone')){const[ctx,pg]=await open('test.html',null,{width:360,height:640});const out=[];
   for(const k of KS){const r=await pg.evaluate(async k=>{const V=window.__dojo.svc16,w=ms=>new Promise(r=>setTimeout(r,ms));V.svcOpen(k);const c=V.SVC_SC[k];const o=[];

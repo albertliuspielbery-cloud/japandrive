@@ -29598,7 +29598,12 @@ gameCss('.overlay.svc16{background:rgba(9,14,19,.97)}.svc-box{margin:4px 0 14px;
  '.svc-act{margin-top:12px}.svc-res{text-align:center;padding:8px 0 4px}.svc-grade{display:inline-flex;width:92px;height:92px;border-radius:50%;align-items:center;justify-content:center;font:900 52px/1 var(--display,sans-serif);color:#17212b;background:#ffd100}.svc-grade.gB{background:#9fd3ff}.svc-grade.gC{background:#ffb3a8}.svc-rl{font-size:17px;font-weight:700;margin:10px 0 4px}.svc-rm{font-size:14px;opacity:.8}.svc-tip p{font-size:15px;line-height:1.55}'+
  '@keyframes svcShake{0%,100%{transform:translateX(0)}15%{transform:translateX(-10px)}30%{transform:translateX(9px)}45%{transform:translateX(-7px)}60%{transform:translateX(5px)}80%{transform:translateX(-2px)}}.svc-shake{animation:svcShake .45s ease}'+
  '@media (prefers-reduced-motion:reduce){.svc-shake{animation:none}}');
-try{if(window.__dojo)window.__dojo.svc16={SVC,SVC_SC,SVC_FUEL,SVC_EN,svcOpen,svcClose,svcPick,svcKey,svcNext,svcLocked,svcJ,G19_FUEL:typeof G19_FUEL!=="undefined"?G19_FUEL:null};}catch(e){}
+// 「免費版和完整版差在哪」對照表：大補帖後面加一列「情境練習」（免費欄列出免費的兩個）
+const SVC_SHORT={fuel:S_('一般租車加油','Rental car refueling'),park:S_('白天停車場','Daytime parking'),camper:S_('露營車加油','Campervan refueling'),night:S_('夜間停車與最大料金','Night parking & caps')};
+try{for(const k in SVC_EN)if(!(k in I18N_EN))I18N_EN[k]=SVC_EN[k];}catch(e){}
+if(typeof iapRows==='function'){const _ir=iapRows;iapRows=function(){const R=_ir.apply(this,arguments);try{const fr=SVC_ORDER.filter(k=>SVC_SC[k].free);
+  const row=[SVC_UI.box,fr.length,SVC_ORDER.length,'項',fr.map(k=>SVC_SHORT[k])];const i=R.findIndex(r=>r[0]==='大補帖');R.splice(i>=0?i+1:R.length,0,row);}catch(e){__elog(e,'svc iap rows');}return R;};}
+try{if(window.__dojo)window.__dojo.svc16={SVC,SVC_SC,SVC_FUEL,SVC_EN,svcOpen,svcClose,svcPick,svcKey,svcNext,svcLocked,svcJ,iapOpen:typeof iapOpen==='function'?iapOpen:null,G19_FUEL:typeof G19_FUEL!=="undefined"?G19_FUEL:null};}catch(e){}
 /* ===== [1.6-SVC] end ===== */
 
 
