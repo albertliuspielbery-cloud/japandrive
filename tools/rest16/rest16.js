@@ -303,8 +303,52 @@ function r16NpcSep(dt){const A=r16NpcList();if(A.length<2)return;const MIN=R16N.
    const vX=X.fix||opp?0:X.v;if(gap<MIN){B.s=X.s-B.dir*(X.hl+B.hl+MIN);if(B.v>vX)B.v=vX;B.mod=1;ST.push++;}
    else{const cap=Math.sqrt(vX*vX+2*3*(gap-MIN));if(B.v>cap){B.v=cap;B.mod=1;ST.cap++;}}}   /* 3 m/s² 平順接近，剛好停在 0.8 m */
   B.done=1;}
+ // 車流車剛重新生成的那一幀，車身還在回收前的位置（原本就會閃一幀）：位置差超過 1.5 m 就照 s 重擺
+ for(const F of A)if(F.sys==='tr'&&!F.mod){const o=F.o,p=posAt(clamp(o.s,0,totalLen),o.d==null?(o.dir>0?LANE:-LANE):o.d),P=o.obj.position;if((P.x-p.x)**2+(P.z-p.z)**2>2.25)F.mod=1;}
  for(const F of A)if(F.mod||F.dmod){r16NpcWrite(F);if(F.dmod)F.o.r16dw=F.o.d!=null?F.o.d:F.d;}}
-{const _rt=runTick;runTick=function(dt){const r=_rt.apply(this,arguments);try{if(R16.npcOn&&state==='run'&&L&&!L.pad&&!L.quiz){const t0=performance.now();r16NpcSep(dt);R16.npc.ms+=performance.now()-t0;R16.npc.frames++;}}catch(e){r16Log(e,'npc sep');}return r;};}
+
+/* ---------- ⑤ 路口橫向來車、轉彎中的車也不穿過去（主控決定：涵蓋路口） ----------
+   路口來車（[GAME] 止まれ路口的橫向車、右轉時的對向車、一般駕駛關號誌路口的橫向車、市區大雪的路口來車、公車轉彎）是照劇本走的，
+   不在 ④ 的「同一條路前後車」裡。這裡每幀用畫出來的位置（車身盒）做平面檢查：
+   每台車沿著自己這一幀實際走的方向，往前看「1.5 m＋1.5 秒的距離」；跟另一台車（含路邊停車）的車身或前方路徑重疊就有衝突，
+   ・自己前方路徑壓到對方車身（對方已經在路口裡／停在那裡）→ 自己讓；兩邊路徑交叉 → 晚到的讓（到交叉點的時間比較長的那台）；
+   ・讓的車：車道上的車（車流、路線車、一般駕駛關車、除雪車）在對方前面平順煞停（3 m/s²），很近才當場停住；
+     照劇本走的路口車停在原地等（這一幀的移動撤回、劇本計時也停）。號誌照原本：紅燈的車本來就停在停止線。
+   ・逾時讓行：等超過 6 秒而對方也停著（例如對方在等紅燈）就換對方讓，不會兩台都卡住。
+   只看至少一台是路口車／轉彎中的組合（同一條路前後、對向交給 ④）。 */
+const R16X={snap:new Map(),units:[],pool:[],n:0,EXT:1.5};R16.npc.xy=0;R16.npc.xr=0;
+function r16Prims(o){const out={};for(const k in o){const v=o[k];if(v===null||typeof v==='number'||typeof v==='string'||typeof v==='boolean')out[k]=v;}return out;}
+function r16XUnits(){const U=[];const add=(st,obj,cls,sys,hl,hw,F)=>{if(!obj||!st)return;U.push({st,obj,cls,sys,hl,hw,F:F||null});};
+ try{for(const F of r16NpcList()){if(F.sys==='amb')continue;const o=F.sys==='tr'?F.o.obj:F.sys==='g19'?G19.npc[F.o.i]:F.sys==='npc'?VIS3.objs[F.o.id]:F.sys==='gt'?F.o.obj:null;
+   const big=F.sys==='gt'||(F.sys==='npc'&&!(o&&o.userData.dims&&!o.userData.visBig));add(F.o,o,F.fix?'fix':'lane',F.sys,big?F.hl:0,big?F.hw:0,{...F});}
+  const st=L&&L._st;
+  if(st&&st.g&&st.g.cars)for(const q of st.g.cars)if(q.on&&q.role==='cross')add(q,G19.npc[q.i],'x','g19x',0,0);
+  if(st&&st.npc)for(const n of st.npc){if(n.hide||n.kind==='ped'||n.kind==='cyc'||!(n.cross||n.th!=null))continue;const o=VIS3.objs[n.id],big=!(o&&o.userData.dims&&!o.userData.visBig);add(n,o,'x','npcx',big?(n.kind==='bus'?5.45:4.5):0,big?1.25:0);}
+  if(typeof GRU!=='undefined'&&GN&&GN.cars)for(const sp of GRU.spots||[]){const S=sp.st;if(!S)continue;if(S.cc&&!S.cc.done)add(S.cc,GN.cars[0],'x','gn',0,0);if(Array.isArray(S.cars))for(const q of S.cars)if(!q.gone&&q.obj)add(q,q.obj,'x','gn',0,0);}
+ }catch(e){r16Log(e,'x units');}return U;}
+function r16XSnap(){const M=R16X.snap;M.clear();if(!R16.npcOn)return;for(const u of r16XUnits()){if(u.cls==='fix')continue;const o=u.obj;M.set(u.st,{p:r16Prims(u.st),x:o.position.x,y:o.position.y,z:o.position.z,rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z,vis:o.visible});}}
+function r16XBox(u){const o=u.obj,p=n5Pos(o),h=o.rotation.y;if(u.hl)return mkOBB(p.x,p.z,h,u.hl,u.hw);if(o.userData.dims)return n5CarOBB(o,p.x,p.z,h);return mkOBB(p.x,p.z,h,2.2,.85);}
+function r16XRestore(u,S){const st=u.st;for(const k in S.p)st[k]=S.p[k];if(u.cls==='lane'&&typeof st.v==='number')st.v=0;const o=u.obj;o.position.set(S.x,S.y,S.z);o.rotation.set(S.rx,S.ry,S.rz);o.visible=S.vis;}
+function r16XResolve(dt){const U=r16XUnits();if(U.length<2||!U.some(u=>u.cls==='x'))return;const M=R16X.snap,ST=R16.npc;
+ for(const u of U){u.vis=n5Root(u.obj);if(!u.vis)continue;u.B=r16XBox(u);const S=M.get(u.st);u.S=S;let dx=0,dz=0;if(S&&u.cls!=='fix'){const P0=u.obj.parent;const w0=new THREE.Vector3(S.x,S.y,S.z);if(P0&&P0!==scene)w0.applyMatrix4(P0.matrixWorld);dx=u.B.x-w0.x;dz=u.B.z-w0.z;}
+  const m=Math.hypot(dx,dz);u.sp=m/Math.max(dt,1e-3);u.mv=m>1e-4;const fx=u.B.fx,fz=u.B.fz,sg=u.mv&&(dx*fx+dz*fz)<0?-1:1;u.dx=fx*sg;u.dz=fz*sg;
+  const ext=u.mv||u.st.r16xw?R16X.EXT+Math.min(22,u.sp*1.5):0;u.L=ext>0?Object.assign({},u.B,{x:u.B.x+u.dx*ext/2,z:u.B.z+u.dz*ext/2,hl:u.B.hl+ext/2}):u.B;}
+ const yld=new Set();
+ for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){const A=U[i],B=U[j];if(!A.vis||!B.vis||(A.cls!=='x'&&B.cls!=='x'))continue;if(A.cls==='fix'&&B.cls==='fix')continue;
+  if((A.B.x-B.B.x)**2+(A.B.z-B.B.z)**2>45*45)continue;
+  const hA=A.cls!=='fix'&&!!obbHit(A.L,B.B),hB=B.cls!=='fix'&&!!obbHit(B.L,A.B);let y=null;
+  if(hA&&!hB)y=A;else if(hB&&!hA)y=B;else if(hA&&hB||(A.cls!=='fix'&&B.cls!=='fix'&&obbHit(A.L,B.L))){
+   const tt=(P,Q)=>{const a=(Q.B.x-P.B.x)*P.dx+(Q.B.z-P.B.z)*P.dz;return Math.max(0,a)/Math.max(P.sp,.5);};y=tt(A,B)>=tt(B,A)?A:B;}
+  if(!y)continue;const o=y===A?B:A;
+  if(o.cls!=='fix'&&(y.st.r16xt||0)>6&&!o.mv&&!(o.st.r16xt>(y.st.r16xt||0))){y.st.r16xt=0;y=o;}   // 逾時讓行
+  if(y.cls==='fix')continue;yld.add(y);y.other=y===A?B:A;}
+ for(const u of U){if(!u.vis||u.cls==='fix')continue;const st=u.st;if(!yld.has(u)){if(st.r16xw){st.r16xw=0;st.r16xt=0;}continue;}
+  const xt=(st.r16xt||0)+dt;st.r16xw=1;st.r16xt=xt;ST.xy++;const S=u.S;if(!S)continue;
+  // 車道上的車：離對方還遠就平順煞（3 m/s²），近了才當場停
+  if(u.cls==='lane'&&u.F&&/^(tr|g19|npc|gt)$/.test(u.sys)&&typeof S.p.s==='number'){const Ob=u.other.B,a=(Ob.x-u.B.x)*u.dx+(Ob.z-u.B.z)*u.dz-u.B.hl-Math.min(Ob.hl,Ob.hw)-1.0;
+   if(a>.6){const F=u.F,v0=Math.abs(S.p.v||0),cap=Math.min(v0,Math.sqrt(2*3*Math.max(0,a-.6)));if(cap<F.v){F.v=cap;F.s=S.p.s+F.dir*cap*dt;F.mod=1;r16NpcWrite(F);ST.xr++;}continue;}}
+  r16XRestore(u,S);st.r16xw=1;st.r16xt=xt;ST.xr++;}}   /* 還原會把等待計時也還原：還原後再寫回 */
+{const _rt=runTick;runTick=function(dt){const on=R16.npcOn&&state==='run'&&L&&!L.pad&&!L.quiz;const t1=performance.now();try{if(on)r16XSnap();}catch(e){r16Log(e,'x snap');}R16.npc.ms+=performance.now()-t1;const r=_rt.apply(this,arguments);try{if(R16.npcOn&&state==='run'&&L&&!L.pad&&!L.quiz){const t0=performance.now();try{r16XResolve(dt);}catch(e){r16Log(e,'x resolve');}r16NpcSep(dt);R16.npc.ms+=performance.now()-t0;R16.npc.frames++;}}catch(e){r16Log(e,'npc sep');}return r;};}
 
 try{if(window.__dojo)window.__dojo.rest16={R16,R16W,pick:()=>r16Pick(),stall:g=>r16StallFind(g),reset:r16Reset,wall:(s,d)=>{const g=r16gAt(s,d);return g?r16gWall(g,s,d):undefined;}};}catch(e){}
 /* ===== [1.6-REST] end ===== */
