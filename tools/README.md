@@ -427,3 +427,12 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `shots.js <tag> <off|on|ultra> <關卡:s:d:back:eyeLat:eyeH:fov[:ty],…>`（同位置同鏡頭截圖；`APP_HTML` 指 main 打包＝改前）＋`compose.py <清單.json> <輸出>` → `/home/claude/out15/snowgap/`。
 - `sgpcmp.js <輸出.json> [off,on]`（每關 [1.4.1-SIGNPOLE] 拉高的牌子 SGP.up；改前用 `APP_HTML`）＋`sgpcmp.js --cmp 改前.json 改後.json`。
 - 測試 `suites/tsnowgap.js`（App 打包，`HQS=off,on`、`LV=`、`MAXG=`、`JSON=`）：每個開口 shape（往下打射線量到的雪高 ≥0.3 m ⇔ wallAt 是雪）、in90／in45（從路上開進去到離路中心 7.5 m 不碰雪牆）、ends（開口裡沿路前後撞兩端：碰得到、碰到的地方看得到雪、吃進 ≤0.8 m）、ghost（開口裡車開得到、離地 0.6～1.0 m 看得到的東西都有碰撞盒或是雪）、park（店家開口：停進去不扣分不衝出路面；場內調頭、倒車入格不判打轉；開出來先停＝沒違規、有提示；沒停＝lotstop）；每關一次 spin-road（店門口路上打轉照樣失敗）、practice-reset／demo-reset。
+## 1.6 超商休息小任務、夏天無限自駕路店家入口、停車場／NPC 輪子合併（`[1.6-REST]`，`tools/rest16/`）
+
+- 原始碼 `tools/rest16/rest16.js`，`python3 tools/rest16/inject.py` 放到 index.html 檔尾 [1.5-SNOWGAP] end 之後（已有就整段換掉）。測試掛勾 `window.__dojo.rest16`（`R16`：`run` 這一趟的任務狀態、`gaps` 夏天開口、`boxes` 補的 N5 盒子、`merge` 停車場合併、`wh.n` 合併輪子的車數；`T0r`／`T0e` 路線／無限路幾秒後提醒，測試設 0；`on=false` 全部關掉）。
+- 休息小任務：熱門路線（`route3`，不含自由練習）與無限路，開 90／150 秒後找前方 150～900 m 可以停進去的便利商店／店家停車場（[1.5-SNOWGAP] 開口＋夏天開口；左側、便利商店優先；無限路最後 200 m 不選），亮一格黃框（2.5×5 m，自動找沒有雪、沒有盒子、沒有車的地面）；車中心在格內、方向 ±30°、時速 1 以下停 3 秒＝完成。講評加一句，第一次（`localStorage snowdojo.rest16`）加成就。開過頭不扣分，最多提醒 2 間。
+- 夏天無限自駕路（`_sum23`）：VIS2 便利商店／加油站，郊外 W 型護欄（v19Rails 的 `lv.noRail`）、小鎮護欄管（f24Pipes 期間 `lv.land` 回 `gap16`）在入口斷開，開口邊緣＝護欄接縫；號誌路口、斑馬線、路堤／切土坡旁的不開。地形頂點放平鋪柏油、店面整組移到停車場高度、停車場裡的灌木（v21s 區塊三角形）與草叢實例收掉、補 N5 盒子（`R16G_PARTS`）。開口登記到 `SNG.gaps`（`sum16:true`、`tab:null`），沿用 [1.5-SNOWGAP] 的停車場規則（不算衝出路面、出場先停＋靠左、場內調頭不算打轉）。
+- 效能：停車場關 29 個小方塊＋牌子正反面合併（每 120 m 見方；原物件換到圖層 31 留著給 N5／LOOKB 掃描，掃描時合併網格藏起來）；標準畫質 NPC 車四輪一個網格（shader 轉動、下緣變暗用各輪中心）。
+  量測（`perf15/measure.js`，車外、每關 4 點，改前 `APP_HTML=work/base16/index.html`）：停車場 標準 119/120/115/113 → 103/104/99/97、高畫質 118/119/114/107 → 108/109/104/97（三角形相同）；輕井澤 96/90/99/131 → 93/90/95/127；市區 115/124/91/95 → 115/115/91/92；富士 103/95/126/93 → 100/92/120/90。
+- 工具：`probe.js <關卡> <s> <hq>`（`SEED`、`SEASON`、`EXTRA`＝頁面裡要算的式子；每個 draw call 是誰）、`shots.js`（snowgap/shots.js 加 `SEASON`、`SEED`）、`restshots.js a|b`（休息任務遊戲畫面，有 HUD）、`compose.py` → `/home/claude/out16/rest/`、`errs.js`（載入失敗時印錯誤）；`batch.sh probe shots trest16 tsnowgap tghost tview t31 tperf15 selftest`（依序、各自拿鎖，輸出 `work/rest16/t/`）。
+- 測試 `suites/trest16.js`（App 打包，`ONLY=summer,rest,perf`、`HQS=off,on`）：summer＝夏天開口（斷口＝碰撞斷口、停車場那側護欄往外推、地面平、開進去停好不違規、撞店面被擋、ghost：停車場裡 0.6～1.0 m 看得到的東西都有盒子、冬天沒有夏天開口）；rest＝夏天無限路＋冬天輕井澤（提醒＋英文、車格乾淨、停 3 秒完成＋成就、講評、倒車入格也算、開過頭不扣分、時間沒到不提醒）；perf＝停車場合併同一幀像素 0 差異、N5 盒子跟關掉合併一樣、標準畫質輪子合併（像素差 ≤1）、高畫質不動、教練示範車不合併。
