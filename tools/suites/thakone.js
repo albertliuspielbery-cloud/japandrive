@@ -1,0 +1,111 @@
+// [1.6-HAKONE] 新路線「箱根湯本 → 芦ノ湖」：關卡建得起來、教練從頭開到終點（停進停車格、要 A）、事件（對向巴士、平交道後的車隊）、
+//   故意開快／彎裡會車／對面沒空間進平交道／湖畔停車會被扣、導航、三種畫質沒有錯誤、英文沒漏翻、地形沒蓋到路面、登山小電車換回來、遠處不裁切（far）、車流不重疊
+// 用法：node tools/suites/thakone.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,bad,nav,hq,en,terr,train 只跑部分
+const fs=require('fs');process.chdir(__dirname+'/../work');
+const {open}=require('../hq/lib');
+const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,1500));};
+const ONLY=(process.env.ONLY||'').split(',').filter(Boolean),want=k=>!ONLY.length||ONLY.includes(k);
+const KEY='hakone';
+(async()=>{const {br,pg,errs}=await open(390,844,1,{init:`try{localStorage.setItem('snowdojo.lang','zh')}catch(e){}`});
+ try{
+ // ---- 1 關卡建得起來 ----
+ if(want('build')){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.findIndex(l=>l.key===key);if(i<0)return{missing:1};const lv=D.LEVELS[i];
+   D.manual=true;D.openBrief(i);D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});const S=E('gameSeq()');const u={};
+   E('world').traverse(o=>{const k=o.userData||{};for(const n of['nkSign','nkLeaf','nkTree','nkLake'])if(k[n])u[n]=(u[n]||0)+1;});
+   return{i,group:E(`gameGroupOf(LEVELS.find(l=>l.key==='${key}'))`),inTrip:S.trip.includes(key),afterNikko:S.trip.indexOf(key)>S.trip.indexOf('nikko2'),paid:E(`iapPaid('${key}')`),free:E(`IAP_FREE.has('${key}')`),
+    reg:E(`g20RegionName(LEVELS.find(l=>l.key==='${key}'))`),ssn:E(`g19SeasonOf(LEVELS.find(l=>l.key==='${key}'))`),season:lv.season,tod:E('TOD.key'),tires:E('settings.tires'),total:Math.round(D.totalLen()),arcs:lv.nk.arcs.length,
+    signN:E('NK.signN'),trees:E('NK.trees'),u,err:E('NK.err'),hkErr:E('HK.err'),npc:lv._st.npc.map(n=>n.id).join(','),lamps:E('VISL.list.length'),pin:E("U13_REG.find(r=>r.k==='hakone').keys.join(',')"),
+    rail:E('GRU.spots.filter(s=>s.k==="rail").length'),gates:E('GRU.gates.length'),fuji:E('FJ.fuji.visible'),emg:lv.emg16&&[lv.emg16.s,lv.emg16.s0,lv.emg16.s1,typeof lv.emg16.busy],
+    fog:+E('scene.fog.density').toFixed(4),rim:E('HK.rim'),far:Math.round(E('camera.far')),snowWall:E('typeof SNG!=="undefined"&&SNG.gaps?SNG.gaps.length:0'),
+    vis:E('VISG.terr.map(o=>o?o.useCols+"/"+o.pos.length/(pts.length*o.cols*3):"-").join(",")')};},KEY);
+  ok('build',!r.missing&&r.inTrip&&r.afterNikko&&r.group==='trip'&&r.paid&&!r.free&&r.reg==='箱根'&&r.ssn==='winter'&&r.season==='autumn'&&r.tod==='dawn'&&r.tires==='summer'&&r.arcs===6&&r.signN===0&&!r.u.nkSign&&!r.u.nkLeaf&&
+   r.u.nkTree>=5&&r.u.nkLake===1&&r.err===0&&r.hkErr===0&&r.lamps===0&&r.trees>400&&r.pin==='hakone'&&r.rail===1&&r.gates>=2&&r.fuji&&r.emg&&r.emg[3]==='function'&&/hkb/.test(r.npc)&&/hkq1/.test(r.npc),r);
+  ok('visterr',/^\d+\/1,\d+\/1$/.test(r.vis||'')&&!/^0\//.test(r.vis),r.vis);
+  ok('far-no-clip',r.fog<.006&&r.far>400&&r.rim>500,{fog:r.fog,far:r.far,rim:r.rim});}
+ // ---- 2 教練從頭開到終點（要 A）＋車流不重疊 ----
+ let d=null;
+ if(want('drive')||want('eval')){d=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);const lv=D.LEVELS[i];
+   const ev=[],last={};let t=0,maxKmh=0,stuckT=0,stuck=null,bumpN=0,ovl=[],trainN=0;const bumps=[],trace=[],says=new Set();
+   // 重疊檢查：對向車流（TR）和巴士／車隊（v19 NPC）在路線座標上的長方形不能重疊
+   const box=(s,d,hl,hw)=>[s-hl,s+hl,d-hw,d+hw],hit=(a,b)=>a[0]<b[1]&&b[0]<a[1]&&a[2]<b[3]&&b[2]<a[3];
+   while(D.state()==='run'&&t<1200){D.runFrame(1/60,D.coachPolicy());E('if(TR.on)trafficVisual(1/60)');t+=1/60;
+    const st=lv._st;if(st&&st.npc)for(const n of st.npc){if(last[n.id]!==n.ph){ev.push(n.id+':'+n.ph+'@'+Math.round(D.sim.s));last[n.id]=n.ph;}}maxKmh=Math.max(maxKmh,D.sim.speed*3.6);
+    if(E('GN.train.visible'))trainN++;
+    if(Math.round(t*60)%6===0&&ovl.length<10){const B=[];for(const tc of E('TR.cars'))if(tc.active)B.push(['TR'+tc.dir,box(tc.s,tc.d==null?(tc.dir>0?1.5:-1.5):tc.d,tc.half||2.2,.85)]);
+     if(st&&st.npc)for(const n of st.npc)if(!n.hide&&n.kind!=='ped')B.push([n.id,box(n.s,n.d,n.kind==='bus'?5.45:2.25,n.kind==='bus'?1.25:.85)]);
+     for(let a=0;a<B.length;a++)for(let b=a+1;b<B.length;b++)if(hit(B[a][1],B[b][1]))ovl.push([B[a][0],B[b][0],Math.round(D.sim.s)]);}
+    const g=E('guide.say');if(g)says.add(g);if(Math.round(t*60)%120===0&&trace.length<400)trace.push([Math.round(t),+D.sim.s.toFixed(1),+D.sim.d.toFixed(2),+(D.sim.speed*3.6).toFixed(1),g]);
+    const bn=E('CRX.bumpN');if(bn>bumpN){bumpN=bn;bumps.push({s:+D.sim.s.toFixed(1),d:+D.sim.d.toFixed(2)});}
+    if(D.sim.speed<.3){stuckT+=1/60;if(stuckT>30&&!stuck)stuck={s:+D.sim.s.toFixed(1),d:+D.sim.d.toFixed(2),say:g};}else stuckT=0;}
+   const r=D.lastResult(),st=lv._st;return{state:D.state(),t:Math.round(t),s:Math.round(D.sim.s),pend:st&&st.pend?st.pend.reason:null,grade:r&&r.grade,title:r&&r.title,stats:r&&r.stats,lines:r&&r.lines,maxKmh:Math.round(maxKmh),
+    st:{townMax:st.townMax,hpMax:st.hpMax,hpN:st.hpN,cutN:st.cutN,busSeen:st.busSeen,busWait:st.busWait,busArc:st.busArc,railBox:st.railBox,frostMax:st.frostMax,fogMax:st.fogMax,badStop:st.badStop,pedViol:st.pedViol,parked:st.parked,close:st.v19close},
+    viol:E('GRU.v.map(x=>x.k+":"+x.txt)'),okN:E('JSON.stringify(GRU.okN)'),stuck,bumps,trace,ovl,trainN,ev:ev.join(' '),says:[...says].slice(0,60),hkErr:E('HK.err')};},KEY);
+  try{fs.mkdirSync('hakone',{recursive:true});fs.writeFileSync('hakone/drive.json',JSON.stringify(d));}catch(e){}
+  if(d.state==='run'||d.grade!=='A')console.log('TRACE',JSON.stringify(d.trace));
+  ok('drive-complete',d.state!=='run'&&!d.pend&&d.title&&d.st.parked===1,{state:d.state,t:d.t,pend:d.pend,title:d.title,s:d.s,stuck:d.stuck});
+  ok('drive-grade-A',d.grade==='A',{grade:d.grade,viol:d.viol,bumps:d.bumps,st:d.st,stats:d.stats});
+  ok('events',/hkb:go/.test(d.ev)&&/hkb:gone/.test(d.ev)&&/hkq1:go/.test(d.ev)&&d.st.busSeen&&d.st.busWait&&d.st.hpN===6&&d.trainN>30,{ev:d.ev,hpN:d.st.hpN,busWait:d.st.busWait,trainN:d.trainN});
+  ok('no-overlap',!d.ovl.length,d.ovl);
+  ok('no-err',d.hkErr===0,d.hkErr);
+  console.log('time',d.t,'s; says',JSON.stringify(d.says).slice(0,1200));}
+ // ---- 3 評分項目 ----
+ if(want('eval')&&d){const S=d.st,L=(d.lines||[]).join('\n');
+  ok('eval-values',S.townMax>0&&S.townMax<=31&&S.hpMax>0&&S.hpMax<=21&&!S.cutN&&!S.busArc&&!S.railBox&&S.frostMax>0&&S.frostMax<=25&&S.fogMax>0&&S.fogMax<=35&&!S.badStop&&!S.pedViol,S);
+  ok('eval-lines',/溫泉街/.test(L)&&/髮夾彎/.test(L)&&/巴士/.test(L)&&/平交道/.test(L)&&/結冰/.test(L)&&/霧/.test(L)&&/停進了停車格/.test(L),L.slice(0,900));}
+ // ---- 4 故意：開快入彎、巴士轉彎時開進彎、對面沒空間進平交道、湖畔停車 ----
+ if(want('bad')){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;const out={};const i=D.LEVELS.findIndex(l=>l.key===key),lv=D.LEVELS[i],K=lv.nk;
+   const drv=(kmh,untilS,maxT,lane)=>{let t=0;while(D.state()==='run'&&D.sim.s<untilS&&t<maxT){const c=D.sim,a=D.posAt(Math.min(c.s+5+Math.max(c.u,0)*.5,D.totalLen()-1),lane==null?1.5:lane);let ang=Math.atan2(a.x-c.x,a.z-c.z)-c.psi;while(ang>Math.PI)ang-=2*Math.PI;while(ang<-Math.PI)ang+=2*Math.PI;
+     const v=c.speed*3.6;D.runFrame(1/60,{thr:v<kmh-2?.5:0,brk:v>kmh+3?Math.min(.8,(v-kmh)/15):0,steer:Math.max(-1,Math.min(1,ang*2.2+(c.speed>4?c.beta*2.5:0))),analog:true,steerAnalog:true});t+=1/60;}return t;};
+   // 開快入第 2 彎
+   {D.manual=true;D.startLevel(i);const q=K.arcs[1];D.teleport(q.s0-30,32/3.6);drv(33,q.s0+3,30);const st=lv._st;out.hp={hpMax:st.hpMax,a:E('HKE_hp')(st).a};}
+   // 巴士轉彎時開進彎（等巴士進彎再開）
+   {D.manual=true;D.startLevel(i);const q=K.arcs[K.HB];D.teleport(q.s0-160,20/3.6);const st=lv._st;let n=0;const b=()=>st.npc.find(x=>x.id==='hkb');
+    while(n<3600&&D.state()==='run'){const c=D.sim,f=c.s+2.5;if(f<q.s0-14)drv(20,q.s0-14,.2);else{D.runFrame(1/60,{thr:0,brk:.6,steer:0});}const B=b();n++;if(B&&B.ph==='go'&&B.s<q.s1-12)break;}
+    drv(25,q.s0+6,6);out.bus={n,bs:Math.round(b().s),s0:Math.round(q.s0),s1:Math.round(q.s1),cs:Math.round(D.sim.s),busArc:st.busArc,a:E('HKE_bus')(st).a,ph:b().ph,state:D.state(),pend:st.pend&&st.pend.reason};}
+   // 對面沒空間就進平交道：警報結束後馬上開過去（車隊還沒走）
+   {D.manual=true;D.startLevel(i);D.teleport(K.RAIL-80,20/3.6);const st=lv._st;drv(20,K.RAIL-4,20);let n=0;while(n<2400&&D.state()==='run'){D.runFrame(1/60,{thr:0,brk:.8,steer:0});n++;const sp=E('hkRail()');if(sp.st.alarmDone&&sp.st.ph==='idle')break;}
+    drv(8,K.RAIL+3,6);out.rail={railBox:st.railBox,a:E('HKE_rail')(st).a,q1:st.npc.find(x=>x.id==='hkq1').ph};}
+   // 湖畔停車拍照
+   {D.manual=true;D.startLevel(i);D.teleport(K.NOSTOP[0]+40,20/3.6);const st=lv._st;for(let n=0;n<300;n++)D.runFrame(1/60,{thr:0,brk:.8,steer:0});out.stop={badStop:st.badStop,a:E('FJE_stop')(st).a};}
+   return out;},KEY);
+  ok('bad-hp',r.hp.hpMax>27&&r.hp.a===false,r.hp);
+  ok('bad-bus',(r.bus.busArc===1&&r.bus.a===false)||/巴士/.test(r.bus.pend||''),r.bus);
+  ok('bad-rail',r.rail.railBox===1&&r.rail.a===false,r.rail);
+  ok('bad-stop',r.stop.badStop>=1&&r.stop.a===false,r.stop);}
+ // ---- 5 導航 ----
+ if(want('nav')){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);const db=E('N1NAV_DB')[key];
+   return{dest:db&&db.dest[0],roads:db&&db.roads.map(r=>r[3][0]).join('/'),fac:db&&db.fac.map(f=>f.n[0]).join('/')};},KEY);
+  ok('nav',r.dest&&/国道1号/.test(r.roads)&&/踏切/.test(r.fac),r);}
+ // ---- 6 三種畫質 ----
+ if(want('hq'))for(const hq of['off','on','ultra']){const r=await pg.evaluate(([key,hq])=>{const D=window.__dojo,E=window.__ev;const e0=E('NK.err'),h0=E('HK.err');E('hqSetLevel')(hq);const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);
+   for(let n=0;n<30;n++)D.runFrame(1/60,D.coachPolicy());D.teleport(D.LEVELS[i].nk.arcs[2].s0-20,20/3.6);for(let n=0;n<120;n++)D.runFrame(1/60,D.coachPolicy());
+   const T=E('NK.treeIMs')||[];return{lvl:E('hqLevel()'),err:E('NK.err')-e0+E('HK.err')-h0,state:D.state(),full:T.reduce((a,m)=>a+m.userData.full,0)};},[KEY,hq]);
+  ok('hq-'+hq,r.err===0&&r.state==='run'&&r.full>400,r);}
+ // ---- 7 英文 ----
+ if(want('en')){const r=await pg.evaluate(()=>{const E=window.__ev;const T=s=>{const was=E('I18N.on');E('I18N.on=true');try{return E('i18nT')(s);}finally{E('I18N.on='+was);}};const strs=[];
+   const lv=E(`LEVELS.find(l=>l.key==='hakone')`);strs.push(lv.name,lv.tag,lv.short,lv.scene,lv.goal,lv.rulesFirstSay,...lv.tips,...lv.zones.flatMap(z=>[z.name,z.say]),...lv.signs.flatMap(s=>[s.say,s.plate]),...lv.boards.flatMap(b=>[b.say,...b.lines]),E(`g20RegionName(LEVELS.find(l=>l.key==='hakone'))`));
+   for(const st of[{townMax:25,hpMax:18,busSeen:1,busWait:1,frostMax:18,fogMax:28,parked:1},{townMax:45,hpMax:35,busSeen:1,busArc:1,railBox:1,frostMax:40,fogMax:45,parked:0,pedViol:1,badStop:1},{busSeen:1}])
+    for(const f of lv.evalParts){const x=f(st);if(x){strs.push(x.line);strs.push(x.stat[0]);strs.push(String(x.stat[1]));}}
+   for(const k of['car','bus'])strs.push(...E('HK_FAIL')[k]);strs.push(E('HK_TIRE'));
+   const src=E("hkTick.toString()+hkCoach.toString()+hkBus.toString()+hkQueue.toString()");for(const m of src.matchAll(/'([^'\n]*[㐀-鿿][^'\n]*)'/g)){const s=m[1];if(!/^[\s：✓（「）」]/.test(s)&&!/[（「]$/.test(s))strs.push(s);}
+   strs.push('入彎太快（33）：髮夾彎要在直線上就減速到 20 左右');
+   for(const c of E('BOOK'))for(const t of c[1])if(/箱根|芦ノ湖/.test(t))strs.push(t);
+   const bad=[];for(const s of strs){if(!s)continue;const t=T(s);if(/[㐀-鿿]/.test(t.replace(/[（(][^)）]*[)）]/g,'').replace(/すべり止め(必要)?|必要|凍結注意|横断歩道|踏切あり|駐停車禁止|[右左]?つづら折り(あり)?|国道1号/g,'')))bad.push([s.slice(0,50),t.slice(0,60)]);}
+   return{n:strs.length,bad:bad.slice(0,20),nb:bad.length};});
+  ok('en-translated',r.nb===0,r);}
+ // ---- 8 地形：路面上沒有地形 ----
+ if(want('terr')){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE;const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});
+   const w=E('world'),MT=E('MAT.terrain'),terr=[];w.traverse(o=>{if(o.isMesh&&o.material===MT)terr.push(o);});const rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),o=new THREE.Vector3(),pa=E('posAt'),T=D.totalLen();let bad=[],n=0;
+   for(let s=5;s<T-5;s+=4)for(const d of[-2.5,0,2.5]){const p=pa(s,d);o.set(p.x,p.y+60,p.z);rc.set(o,dn);rc.far=59.9;const h=rc.intersectObjects(terr,false);n++;if(h.length&&h[0].point.y>p.y+.02&&bad.length<20)bad.push([s,d,+(h[0].point.y-p.y).toFixed(2)]);}
+   return{n,bad};},KEY);
+  ok('terrain',!r.bad.length,r);}
+ // ---- 9 登山小電車：箱根用自己的配色（MV 幾何另一份），其他關卡換回原本的 ----
+ if(want('train')){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;D.manual=true;const run=n=>{for(let k=0;k<n;k++)D.runFrame(1/60,{thr:0,brk:1,steer:0});E('mvTrainSetup()');};
+   const geo=()=>E('MV.tr&&MV.tr.mesh.geometry'),hk=()=>E('MV.trGhk?Object.values(MV.trGhk):[]');
+   const i=D.LEVELS.findIndex(l=>l.key===key);D.startLevel(i);run(3);const a=hk().includes(geo());
+   const col=E('(()=>{const c=MV.tr.mesh.geometry.attributes.color;let g=0;for(let i=0;i<c.count;i+=7){if(c.getY(i)>c.getX(i)*1.25&&c.getY(i)>c.getZ(i)*1.05)g++;}return g;})()');
+   const k=D.LEVELS.findIndex(l=>l.key==='kyoto');D.startLevel(k);run(3);const b=!hk().includes(geo());const fuji=E('FJ.fuji.visible');
+   const f=D.LEVELS.findIndex(l=>l.key==='rules');D.startLevel(f);run(3);const c=!hk().includes(geo());return{a,green:col,b,c,fujiOnKyoto:fuji};},KEY);
+  ok('train-color',r.a&&r.green>20&&r.b&&r.c&&!r.fujiOnKyoto,r);}
+ }catch(e){console.log('ERR',e.stack);ok('no-exception',false,String(e));}
+ finally{ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]).length;console.log('SUMMARY',res.length-f+'/'+res.length,f?'FAIL '+res.filter(r=>!r[1]).map(r=>r[0]).join(','):'');await br.close();}})();
