@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<title>[1.6-SVC] 情境練習：自助加油、投幣停車場（設計預覽）</title>
+<!-- [1.6-SVC] 設計預覽用原型，不進 App。?b=1..4 切換四張看板；品牌名稱與配色全部虛構。 -->
+<style>
+:root{--ink:#17212b;--sub:#5b6773;--line:#d9dee3;--bg:#eef1f4;
+ /* 虛構加油站「かぜみち石油 KAZEMICHI」：深青綠＋芥末黃 */
+ --gs:#0e6e6a;--gs2:#e0b43c;
+ /* 虛構停車場「まちかどパーク MACHIKADO PARK」：紫＋薄荷綠 */
+ --pk:#5a3fa3;--pk2:#3cbfa2;
+ --reg:#d8322b;--hio:#f2c200;--dsl:#1f9a4a;}
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1080px;height:1920px;background:var(--bg);font-family:"Noto Sans CJK TC","Noto Sans TC",sans-serif;color:var(--ink);overflow:hidden}
+.board{display:none;width:1080px;height:1920px;padding:56px 60px;flex-direction:column;gap:28px}
+.board.on{display:flex}
+h1{font-size:60px;line-height:1.2;font-weight:900}
+h1 small{display:block;font-size:32px;font-weight:700;color:var(--sub);margin-top:8px}
+.tag{display:inline-block;background:var(--ink);color:#fff;font-size:26px;font-weight:700;padding:6px 16px;border-radius:10px;margin-bottom:10px}
+.card{background:#fff;border-radius:28px;padding:30px 34px;box-shadow:0 4px 0 rgba(0,0,0,.06)}
+.note{font-size:30px;line-height:1.5}
+.note b{color:#b3261e}
+.en{font-size:24px;color:var(--sub);line-height:1.35;margin-top:4px}
+.jp{font-family:"Noto Sans CJK JP",sans-serif}
+/* ---- 加油機 ---- */
+.pump{background:#1d2a33;border-radius:36px;padding:26px;color:#fff}
+.pumpTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:14px;font-size:34px;font-weight:900}
+.logoGs{width:62px;height:62px;border-radius:50%;background:var(--gs);position:relative;border:5px solid var(--gs2)}
+.logoGs:after{content:"";position:absolute;left:12px;top:22px;width:28px;height:10px;border-radius:6px;background:var(--gs2);box-shadow:0 -12px 0 -2px #fff}
+.lane{font-size:30px;background:var(--gs2);color:#1d2a33;font-weight:900;padding:6px 18px;border-radius:12px}
+.screen{background:#f7f9fa;color:var(--ink);border-radius:22px;padding:22px 24px}
+.steps{display:flex;gap:6px;margin-bottom:16px}
+.steps span{flex:1;text-align:center;font-size:20px;font-weight:700;padding:8px 0;border-radius:8px;background:#dfe4e8;color:#59646e}
+.steps span.done{background:#b9d9d6;color:#0b4f4c}
+.steps span.cur{background:var(--gs);color:#fff}
+.q{font-size:40px;font-weight:900;margin:6px 0 14px}
+.fuel{display:flex;gap:16px}
+.fbtn{flex:1;border-radius:20px;padding:22px 10px;text-align:center;font-weight:900;color:#fff;position:relative}
+.fbtn .n{font-size:42px}.fbtn .p{font-size:28px;margin-top:6px;opacity:.95}.fbtn .t{font-size:24px;margin-top:8px;background:rgba(0,0,0,.22);border-radius:10px;padding:4px}
+.f-r{background:var(--reg)}.f-h{background:var(--hio);color:#3a2e00}.f-d{background:var(--dsl)}
+.fbtn.pick{outline:8px solid #1d2a33;outline-offset:-2px;box-shadow:0 0 0 8px #fff inset}
+.nozzles{display:flex;justify-content:center;gap:70px;margin-top:22px}
+.noz{width:120px;text-align:center;font-size:24px;font-weight:700}
+.noz i{display:block;margin:0 auto 8px;width:46px;height:96px;border-radius:14px 14px 8px 8px}
+.statpad{display:flex;align-items:center;gap:18px;margin-top:20px;background:#2b3a45;border-radius:16px;padding:14px 18px;font-size:26px}
+.statpad i{width:120px;height:70px;border-radius:12px;background:repeating-linear-gradient(90deg,#6c7a84 0 6px,#56636c 6px 12px);flex:none}
+.carinfo{display:flex;gap:24px;align-items:center}
+.cap{width:170px;height:170px;border-radius:50%;background:#c9ced3;display:flex;align-items:center;justify-content:center;flex:none;border:10px solid #9aa2a9}
+.cap div{background:#fff;border:4px solid var(--reg);border-radius:12px;padding:8px 6px;font-size:22px;font-weight:900;color:var(--reg);text-align:center;line-height:1.2}
+.coach{display:flex;gap:20px;align-items:flex-start}
+.coach .ava{width:92px;height:92px;border-radius:50%;background:#2f6db5;color:#fff;font-size:40px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+.bub{background:#fff;border-radius:24px;padding:22px 26px;font-size:30px;line-height:1.5;flex:1;border:3px solid #2f6db5}
+.bad{border-color:#b3261e}
+/* ---- 流程 ---- */
+.flow{display:flex;flex-direction:column;gap:14px}
+.st{display:flex;gap:22px;align-items:center;background:#fff;border-radius:22px;padding:18px 24px}
+.st .no{width:70px;height:70px;border-radius:50%;background:var(--gs);color:#fff;font-size:36px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
+.st .tx{font-size:31px;line-height:1.38;font-weight:700}
+.st .tx .s{display:block;font-size:24px;font-weight:400;color:var(--sub)}
+.chip{display:inline-block;padding:2px 12px;border-radius:8px;color:#fff;font-weight:900;font-size:26px}
+/* ---- 停車場 ---- */
+.signP{background:var(--pk);color:#fff;border-radius:26px;padding:22px 28px}
+.signP .hd{display:flex;align-items:center;gap:16px;font-size:34px;font-weight:900}
+.pmark{width:70px;height:70px;border-radius:16px;background:#fff;color:var(--pk);font-size:52px;font-weight:900;display:flex;align-items:center;justify-content:center;border:5px solid var(--pk2)}
+.fee{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:16px}
+.fee div{background:rgba(255,255,255,.14);border-radius:14px;padding:12px 16px;font-size:26px;line-height:1.35}
+.fee b{font-size:34px;color:#c9fff1}
+.side{background:#fff;border-radius:26px;padding:20px 24px}
+.kiosk{display:flex;gap:22px}
+.kscreen{flex:1.2;background:#1f2430;border-radius:22px;padding:20px;color:#fff}
+.lcd{background:#cfe9dc;color:#123;border-radius:14px;padding:14px 18px;font-size:28px;line-height:1.45}
+.lcd b{font-size:46px}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.keys span{background:#3a4152;border-radius:12px;text-align:center;font-size:34px;font-weight:900;padding:8px 0}
+.keys span.k{background:var(--pk2);color:#082}
+.kside{flex:1;display:flex;flex-direction:column;gap:12px;font-size:26px}
+.slot{background:#d9dce3;border-radius:14px;padding:14px;text-align:center;font-weight:700}
+.rcpt{background:#f2c200;border-radius:14px;padding:14px;text-align:center;font-weight:900}
+/* ---- 玩法 ---- */
+.fl{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.box{background:#fff;border-radius:22px;padding:18px 24px;font-size:29px;line-height:1.42}
+.box h3{font-size:33px;margin-bottom:4px}
+.arrow{text-align:center;font-size:40px;color:#8a95a0;line-height:1.1}
+.two{display:flex;gap:18px}
+.two>.box{flex:1}
+.opt{font-size:28px;line-height:1.5}
+.opt li{margin-left:36px}
+</style></head><body>
+
+<!-- ============ 1 加油機畫面原型 ============ -->
+<section class="board" id="b1">
+ <div><span class="tag">設計預覽 1／4 · 1.6 情境練習</span>
+ <h1>自助加油機畫面（原型）<small>手機上一步一步點，畫面用語照日本實機（日文＋中文說明）</small></h1></div>
+ <div class="pump">
+  <div class="pumpTop"><div class="brand"><div class="logoGs"></div><div>かぜみち石油<div style="font-size:20px;font-weight:700;opacity:.75">KAZEMICHI（虛構品牌）</div></div></div><div class="lane jp">セルフ 3番</div></div>
+  <div class="screen">
+   <div class="steps jp"><span class="done">支払い</span><span class="cur">油種</span><span>給油量</span><span>静電気</span><span>給油</span><span>精算</span></div>
+   <div class="q jp">油種を選んでください</div>
+   <div style="font-size:26px;color:var(--sub);margin:-8px 0 14px">請選擇油種</div>
+   <div class="fuel jp">
+    <div class="fbtn f-r pick"><div class="n">レギュラー</div><div class="p">158 円/L</div><div class="t">一般汽油</div></div>
+    <div class="fbtn f-h"><div class="n">ハイオク</div><div class="p">169 円/L</div><div class="t">高級汽油</div></div>
+    <div class="fbtn f-d"><div class="n">軽油</div><div class="p">147 円/L</div><div class="t" style="color:#fff">柴油！</div></div>
+   </div>
+  </div>
+  <div class="nozzles"><div class="noz"><i style="background:var(--reg)"></i>紅</div><div class="noz"><i style="background:var(--hio)"></i>黃</div><div class="noz"><i style="background:var(--dsl)"></i>綠</div></div>
+  <div class="statpad"><i></i><div><span class="jp">静電気除去シート</span><br><span style="font-size:22px;opacity:.8">拿油槍前先摸這裡（第 4 步才會亮）</span></div></div>
+ </div>
+ <div class="card carinfo">
+  <div class="cap"><div class="jp">無鉛<br>レギュラー</div></div>
+  <div class="note">提示：<b>油箱蓋內側</b>貼著油種。租車多半是レギュラー；<b>露營車多半是柴油（軽油・綠色）</b>，要看貼紙或問租車公司。<div class="en">Hint: the fuel type is on a sticker inside the fuel flap. Most rentals take Regular; campervans are usually diesel (軽油, green).</div></div>
+ </div>
+ <div class="coach"><div class="ava">教</div><div class="bub bad">選到「軽油」會怎樣？畫面停住：「<b style="color:#b3261e">軽</b>油是柴油，不是比較輕的油。汽油車加柴油，引擎會熄火、受損。」→ 練習重來一次。<div class="en">"軽油 is diesel, not a 'light' fuel. Diesel in a petrol car can stall and damage the engine."</div></div></div>
+</section>
+
+<!-- ============ 2 加油流程步驟 ============ -->
+<section class="board" id="b2">
+ <div><span class="tag">設計預覽 2／4 · 自助加油</span>
+ <h1>自助加油 8 個步驟<small>關卡就照這個順序，一步一個畫面</small></h1></div>
+ <div class="flow">
+  <div class="st"><div class="no">1</div><div class="tx">停在油槍島旁、<b>引擎熄火</b><span class="s">油箱蓋在哪一側：看儀表板油量表旁的小箭頭</span></div></div>
+  <div class="st"><div class="no">2</div><div class="tx">選付款：<span class="jp" style="display:inline;font-size:31px;color:var(--ink)">現金／クレジットカード</span><span class="s">現金要<b>先投錢</b>；信用卡先插卡，加完才扣款</span></div></div>
+  <div class="st"><div class="no">3</div><div class="tx">選油種：<span class="chip" style="background:var(--reg)">レギュラー</span> <span class="chip" style="background:var(--hio);color:#3a2e00">ハイオク</span> <span class="chip" style="background:var(--dsl)">軽油</span><span class="s">租的汽油車選レギュラー；露營車（柴油）選軽油</span></div></div>
+  <div class="st"><div class="no">4</div><div class="tx">選量：<span class="jp" style="display:inline;font-size:31px;color:var(--ink)">満タン／金額指定／数量指定</span><span class="s">還車前選<b>満タン</b>（加滿）</span></div></div>
+  <div class="st"><div class="no">5</div><div class="tx">摸 <span class="jp" style="font-size:31px">静電気除去シート</span><span class="s">先摸再開油箱蓋（靜電火花可能點燃油氣）</span></div></div>
+  <div class="st"><div class="no">6</div><div class="tx">拿<b>同顏色</b>油槍、插到底、扣板機<span class="s">自動跳停（オートストップ）後<b>不要再補</b>，會噴出來</span></div></div>
+  <div class="st"><div class="no">7</div><div class="tx">油槍掛回、油箱蓋鎖緊（喀一聲）<span class="s">常見忘記：油箱蓋放在機器上就開走</span></div></div>
+  <div class="st"><div class="no">8</div><div class="tx">拿收據：現金找零有兩種<span class="s">① 機器直接吐零錢 ② 收據上的條碼拿去「<span class="jp" style="display:inline">精算機</span>」掃描才找零（最常忘）</span></div></div>
+ </div>
+ <div class="card note">還車：通常要<b>加滿再還</b>，收據留著；沒加滿會照里程等方式另收油錢（各家不同）。加錯油種：<b>不要發動</b>、馬上告訴店員、叫道路救援。<div class="en">Return the car full and keep the receipt. Wrong fuel? Don't start the engine; tell the staff and call roadside assistance.</div></div>
+</section>
+
+<!-- ============ 3 投幣停車場 ============ -->
+<section class="board" id="b3">
+ <div><span class="tag">設計預覽 3／4 · 投幣停車場</span>
+ <h1>コインパーキング（原型）<small>車位擋板＋精算機；先看懂價目板再停</small></h1></div>
+ <div class="signP">
+  <div class="hd"><div class="pmark">P</div><div>まちかどパーク<div style="font-size:20px;font-weight:700;opacity:.8">MACHIKADO PARK（虛構品牌）</div></div><div style="margin-left:auto;font-size:28px;background:var(--pk2);color:#17212b;padding:6px 16px;border-radius:12px">空</div></div>
+  <div class="fee jp">
+   <div>8:00–20:00<br><b>30分 200円</b></div>
+   <div>20:00–8:00（夜間）<br><b>60分 100円</b></div>
+   <div>入庫後24時間 最大<br><b>1,200円</b>（繰り返し）</div>
+   <div>夜間最大<br><b>400円</b></div>
+  </div>
+  <div style="font-size:24px;margin-top:12px;opacity:.9">遊戲裡會考：「最大料金」是只算一次還是每 24 小時重算？要看小字。</div>
+ </div>
+ <div class="side">
+  <svg viewBox="0 0 970 260" width="100%" height="245" font-family="Noto Sans CJK TC" font-size="26">
+   <!-- 三格：入庫 → 擋板升起 → 精算後放下 -->
+   <g transform="translate(0,0)">
+    <rect x="10" y="230" width="300" height="10" fill="#7d8790"/>
+    <rect x="40" y="150" width="230" height="60" rx="18" fill="#4a7fc1"/><rect x="80" y="118" width="130" height="44" rx="14" fill="#6d9ad3"/>
+    <circle cx="85" cy="215" r="22" fill="#222"/><circle cx="225" cy="215" r="22" fill="#222"/>
+    <rect x="140" y="224" width="40" height="8" fill="#f2c200"/>
+    <text x="160" y="40" text-anchor="middle" font-weight="900" font-size="30">① 倒車停好</text>
+    <text x="160" y="80" text-anchor="middle" fill="#5b6773">擋板平躺（黃）</text>
+   </g>
+   <g transform="translate(325,0)">
+    <rect x="10" y="230" width="300" height="10" fill="#7d8790"/>
+    <rect x="40" y="150" width="230" height="60" rx="18" fill="#4a7fc1"/><rect x="80" y="118" width="130" height="44" rx="14" fill="#6d9ad3"/>
+    <circle cx="85" cy="215" r="22" fill="#222"/><circle cx="225" cy="215" r="22" fill="#222"/>
+    <polygon points="130,230 190,230 178,196 142,196" fill="#f2c200" stroke="#7a6000" stroke-width="3"/>
+    <text x="160" y="40" text-anchor="middle" font-weight="900" font-size="30">② 幾分鐘內升起</text>
+    <text x="160" y="80" text-anchor="middle" fill="#5b6773">擋在車底、車不要再動</text>
+   </g>
+   <g transform="translate(650,0)">
+    <rect x="10" y="230" width="300" height="10" fill="#7d8790"/>
+    <rect x="70" y="150" width="230" height="60" rx="18" fill="#4a7fc1"/><rect x="110" y="118" width="130" height="44" rx="14" fill="#6d9ad3"/>
+    <circle cx="115" cy="215" r="22" fill="#222"/><circle cx="255" cy="215" r="22" fill="#222"/>
+    <rect x="140" y="224" width="40" height="8" fill="#f2c200"/>
+    <text x="160" y="40" text-anchor="middle" font-weight="900" font-size="30">③ 繳費後放下</text>
+    <text x="160" y="80" text-anchor="middle" fill="#5b6773">幾分鐘內開出去</text>
+   </g>
+  </svg>
+ </div>
+ <div class="kiosk">
+  <div class="kscreen jp">
+   <div style="font-size:26px;font-weight:900;margin-bottom:10px">精算機</div>
+   <div class="lcd">駐車番号を入力してください<br><span style="font-size:22px">請輸入車位號碼</span><br>番号 <b>05</b>　料金 <b>600円</b></div>
+   <div class="keys"><span>1</span><span>2</span><span>3</span><span>4</span><span class="k">5</span><span>6</span><span>7</span><span>8</span><span>9</span><span style="font-size:24px">取消</span><span>0</span><span style="font-size:24px;background:var(--pk2);color:#082">確認</span></div>
+  </div>
+  <div class="kside">
+   <div class="slot jp">硬貨／紙幣<br><span style="font-size:22px">千円札可・五千円以上不可</span></div>
+   <div class="slot jp">交通系IC・カード<br><span style="font-size:22px">（有的機器才有）</span></div>
+   <div class="rcpt jp">領収書<br><span style="font-size:22px">繳完再按</span></div>
+   <div style="font-size:24px;line-height:1.4;color:var(--sub)">番號輸錯＝幫別人付錢，通常不退。</div>
+  </div>
+ </div>
+ <div class="coach"><div class="ava">教</div><div class="bub bad">沒繳費就開走：擋板還立著，畫面震動＋「ガリッ」刮車底聲。教練：「會刮傷車底、弄壞設備，業者有監視器紀錄會求償。先繳費、看擋板放下再開。」<div class="en">"Pay first and wait for the flap to drop. Driving over it damages the car and the equipment, and the operator can bill you."</div></div></div>
+</section>
+
+<!-- ============ 4 玩法流程 ============ -->
+<section class="board" id="b4">
+ <div><span class="tag">設計預覽 4／4 · 玩法</span>
+ <h1>怎麼放進遊戲<small>全部用點的，單手可玩；中文／英文都有</small></h1></div>
+ <div class="fl">
+  <div class="two">
+   <div class="box"><h3>入口 A：大補帖「情境練習」</h3>「停車與加油」那章旁邊加兩張卡片，點了直接開始（不用開車，2～3 分鐘）。</div>
+   <div class="box"><h3>入口 B：箱根路線途中</h3>開進加油站／停車場格子，停好後跳出同一套畫面（之後再做）。</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="two">
+   <div class="box"><h3>自助加油</h3>8 步，每步 2～4 個選項。抽題：一般租車（レギュラー）、露營車（軽油）、現金找零券、信用卡。</div>
+   <div class="box"><h3>投幣停車場</h3>看價目板→倒車停 5 號→擋板升起→（逛街時間快轉）→精算機輸入「5」→投錢→領收書→擋板放下→開走。</div>
+  </div>
+  <div class="arrow">▼</div>
+  <div class="box"><h3>做錯會怎樣（不會直接失敗，教練說明後重做那一步）</h3>
+   • 選錯油種：畫面停住，說明加錯後果與處理（不要發動、找店員）<br>
+   • 沒摸靜電墊、跳停後再補：扣分＋說明<br>
+   • 忘了掃找零條碼：結算時「少拿 ¥328」提醒<br>
+   • 輸錯車位號碼：付了別人的錢，自己的擋板還立著<br>
+   • 沒繳費硬開：震動＋刮車底聲，說明會被求償</div>
+  <div class="arrow">▼</div>
+  <div class="box"><h3>結算</h3>A／B／C 評等＋「這一題台灣人最常錯」小卡；做完解鎖號誌圖鑑旁的徽章。</div>
+ </div>
+ <div class="card opt"><b>建議（請使用者決定）</b>
+  <ol><li>免費：兩個情境的基本版都免費（加錯油修理費很貴，屬安全題）。完整版多：露營車柴油、最大料金算錢題、夜間停車。</li>
+  <li>入口：先做 A（大補帖），B 箱根路線之後再接。</li><li>既有「停車場與加油站」關卡（閘門取票式）不動；擋板式只放在新情境，或也在那關加一格擋板車位。</li></ol></div>
+</section>
+
+<script>
+const b=(new URLSearchParams(location.search).get('b'))||'1';
+document.getElementById('b'+b).classList.add('on');
+</script>
+</body></html>
