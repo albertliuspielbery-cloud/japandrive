@@ -15,7 +15,7 @@ for step in "$@"; do
    $L timeout 880 node tools/rest16/restshots.js a > $O/rs_a.log 2>&1; APP_HTML=$B $L timeout 880 node tools/rest16/restshots.js b > $O/rs_b.log 2>&1
    python3 tools/rest16/compose.py > $O/compose.log 2>&1;;
   trest16) for p in summer:off summer:on rest:off perf:off perf:on; do ONLY=${p%%:*} HQS=${p##*:} $L timeout 880 node tools/suites/trest16.js > $O/trest16_${p/:/_}.log 2>&1; done;;
-  tnpc16) for g in endless,endless_s,karuizawa,sapporo,biei,gifu fuji,kyoto,okinawa,kyushu,nikko city,hwy,rain,citysnow,rules,cross,park; do $L timeout 880 env LV=$g SEC=60 node tools/suites/tnpc16.js > $O/tnpc16_${g%%,*}.log 2>&1; done;;
+  tnpc16) for g in endless,endless_s,karuizawa,sapporo,biei gifu,fuji,kyoto,okinawa,kyushu nikko,city,hwy,rain citysnow,rules,cross,park; do $L timeout 880 env LV=$g SEC=60 node tools/suites/tnpc16.js > $O/tnpc16_${g%%,*}.log 2>&1; done;;
   tsnowgap) for q in off on; do HQS=$q $L timeout 880 node tools/suites/tsnowgap.js > $O/tsnowgap_$q.log 2>&1; done;;
   tghost) $L timeout 880 node tools/suites/tghost.js > $O/tghost.log 2>&1;;
   tview) $L timeout 880 node tools/suites/tview.js > $O/tview.log 2>&1;;

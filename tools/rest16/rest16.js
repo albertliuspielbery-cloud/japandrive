@@ -266,11 +266,12 @@ R16W.on0=true;
    ② 對向、橫向重疊（巴士壓線、超車借道）：在自己車道裡的那台往路肩讓（最多讓到車身外緣離路中心 3.6 m，平順 1 m/s），
       讓不開就兩台都在 0.8 m 外停住；壓線的那台先等。
    ③ 改過位置的車當幀重新擺（不會看到一幀重疊）。路口橫向來車、轉彎中、行人、自行車不在這裡（它們有自己的號誌／讓行規則）。
+   ④ 緊急車輛（救護車、消防車、警車）是優先的障礙物：不會被推；同向的在它後面排隊；它前方會碰到的車讓到路邊（見 ⑥）。
    R16.npcOn=false 關掉（量改前）；R16.npc 統計。 */
 R16.npcOn=true;R16.npc={push:0,cap:0,shift:0,n:0,ms:0,frames:0};
 const R16N={pool:[],list:[],MIN:.8};
 function r16NpcList(){const out=R16N.list;out.length=0;let k=0;const P=R16N.pool;
- const add=(o,sys,s_,v,d,dir,hl,hw,fix)=>{const F=P[k]||(P[k]={});k++;F.o=o;F.sys=sys;F.s=s_;F.v=v;F.d=d;F.dir=dir;F.hl=hl;F.hw=hw;F.fix=fix;F.mod=0;F.done=0;out.push(F);};
+ const add=(o,sys,s_,v,d,dir,hl,hw,fix)=>{const F=P[k]||(P[k]={});k++;F.o=o;F.sys=sys;F.s=s_;F.v=v;F.d=d;F.dir=dir;F.hl=hl;F.hw=hw;F.fix=fix;F.mod=0;F.done=0;F.pri=0;F.yA=0;F.dmod=0;out.push(F);};
  try{if(TR.on)for(const t of TR.cars){if(!t.active)continue;const D=t.obj.userData.dims;add(t,'tr',t.s,t.v,t.d==null?(t.dir>0?LANE:-LANE):t.d,t.dir,t.half,D?D.wid/2:.85,false);}
   const st=L&&L._st;
   if(st&&st.g&&st.g.cars)for(const q of st.g.cars){if(!q.on||q.role==='cross')continue;const o=G19.npc[q.i];if(!o||!o.visible)continue;const D=o.userData.dims,fix=!!(q.parked||q.park);
@@ -278,7 +279,10 @@ function r16NpcList(){const out=R16N.list;out.length=0;let k=0;const P=R16N.pool
   if(st&&st.npc)for(const n of st.npc){if(n.hide||n.kind==='ped'||n.kind==='cyc'||n.cross||n.th!=null)continue;const o=VIS3.objs[n.id],D=o&&o.userData.dims&&!o.userData.visBig?o.userData.dims:null;
    if(!n.park&&!n.dir)continue;add(n,'npc',n.s,Math.max(0,n.v||0),n.d,n.park?1:n.dir,D?D.len/2:(n.kind==='bus'?5.45:4.5),D?D.wid/2:1.25,!!n.park);}
   const T=GT.truck;if(T&&T.active&&T.lv===L&&T.obj&&T.obj.visible)add(T,'gt',T.s,T.v,T.d,1,T.half,T.hw,false);
-  if(typeof G23!=='undefined'&&G23.amb&&G23.amb.ph==='come'){const e=G23.amb,PL=G23.pool,ob=PL&&(e.fire?PL.fire:PL.amb),D=ob&&ob.userData.dims;add(e,'amb',e.as,e.av,e.ad,1,D?D.len/2:2.8,D?D.wid/2:.95,false);}
+  // 緊急車輛（v23 救護車／消防車；[1.6-EMG] 加警車、對向接近、路口）：優先、不被推，其他車把它當障礙物（同向排隊、讓到路邊）
+  if(typeof G23!=='undefined'){const ems=[];if(G23.amb&&!G23.amb._proxy&&G23.amb.ph==='come')ems.push(G23.amb);for(const e of G23.ev||[])if(e.k==='amb'&&e.ph==='come'&&!e._proxy&&!ems.includes(e))ems.push(e);
+   const PL=G23.pool;for(const e of ems){if(typeof e.as!=='number')continue;const ob=PL&&(PL[e.v]||(e.fire?PL.fire:PL.amb));if(ob&&!ob.visible)continue;const D=ob&&ob.userData.dims;
+    add(e,'amb',e.as,Math.max(0,e.av||0),e.ad,e.dir==='onc'?-1:1,D?D.len/2:2.8,D?D.wid/2:.95,false);out[out.length-1].pri=1;}}
  }catch(e){r16Log(e,'npc list');}return out;}
 function r16NpcWrite(F){const o=F.o;
  if(F.sys==='tr'){o.s=F.s;o.v=F.v;if(F.dmod)o.d=F.d;if(F.mod){const p=posAt(clamp(o.s,0,totalLen),o.d==null?(o.dir>0?LANE:-LANE):o.d);o.obj.position.set(p.x,p.y,p.z);o.obj.rotation.y=p.h+(o.dir<0?Math.PI:0);}}
@@ -288,17 +292,26 @@ function r16NpcWrite(F){const o=F.o;
  else if(F.sys==='amb'){o.as=F.s;o.av=F.v;}}
 function r16NpcSep(dt){const A=r16NpcList();if(A.length<2)return;const MIN=R16N.MIN,ST=R16.npc;
  // 對向讓路的橫向偏移：系統自己沒改 d 的話，上一幀的偏移還在 d 裡 → 先扣掉
- for(const F of A){const o=F.o;if(F.fix||F.sys==='amb')continue;if(o.r16off){if(o.r16dw===F.d)F.d-=o.r16off;else o.r16off=0;}F.base=F.d;F.need=0;}
+ for(const F of A){const o=F.o;F.base=F.d;F.need=0;if(F.fix||F.pri)continue;if(o.r16off){if(o.r16dw===F.d)F.d-=o.r16off;else o.r16off=0;}F.base=F.d;}
  const intr=F=>F.dir*F.base<.35;   // 壓線／借道（車身中心不在自己的車道）
+ // ⑥ 讓緊急車輛：它前方（行進方向 70 m＋2 秒內）、橫向會碰到的車往遠離它的一側讓到「車身間隔 0.12 m」（最多到車身外緣 3.6 m）。
+ //    [GAME] g22 每幀把車拉回車道、[1.6-EMG]／v23 也會推車：取「讓得比較多的那個」（不會把它們推得更遠的拉回來，也不讓 g22 抵銷讓行）。
+ const EM=A.filter(F=>F.pri);
+ for(const F of A){if(F.fix||F.pri)continue;const o=F.o;let tgt=null;
+  for(const E of EM){const ds=(F.s-E.s)*E.dir;if(ds<-(E.hl+F.hl+2)||ds>E.hl+F.hl+70+E.v*2)continue;const need=E.hw+F.hw+.12;if(Math.abs(F.base-E.d)>=need&&o.r16yl==null)continue;
+   const side=F.base<E.d?-1:1,t=E.d+side*need,lim=(3.6-F.hw)*side,tt=side<0?Math.max(t,lim):Math.min(t,lim);if(tgt==null||(side<0?tt<tgt:tt>tgt))tgt=tt;}
+  if(tgt==null){if(o.r16yl!=null){o.r16yl=null;}continue;}
+  const from=o.r16yl!=null?o.r16yl:F.base,app=from+clamp(tgt-from,-1.5*dt,1.5*dt),fin=tgt<F.base?Math.min(F.base,app):Math.max(F.base,app);
+  o.r16yl=app;o.r16off=0;F.base=fin;F.d=fin;F.dmod=1;F.mod=1;F.yA=1;ST.yield=(ST.yield||0)+1;}
  // ② 對向：在自己車道的那台往路肩讓
- for(const B of A){if(B.fix||B.sys==='amb'||intr(B))continue;for(const X of A){if(X===B||X.fix||X.dir===B.dir)continue;const along=B.dir*(X.s-B.s),gap=along-X.hl-B.hl;if(along<0&&gap<-1)continue;if(gap>25+(B.v+X.v)*2)continue;
+ for(const B of A){if(B.fix||B.pri||B.yA||intr(B))continue;for(const X of A){if(X===B||X.fix||X.pri||X.dir===B.dir)continue;const along=B.dir*(X.s-B.s),gap=along-X.hl-B.hl;if(along<0&&gap<-1)continue;if(gap>25+(B.v+X.v)*2)continue;
    const ov=(X.hw+B.hw)-Math.abs(X.d-B.d)+.15;if(ov>0)B.need=Math.max(B.need,ov);}}
- for(const F of A){if(F.fix||F.sys==='amb')continue;const o=F.o,cur=o.r16off||0,room=Math.max(0,3.6-(Math.abs(F.base)+F.hw)),want=Math.min(F.need,room)*Math.sign(F.base||F.dir);
+ for(const F of A){if(F.fix||F.pri||F.yA)continue;const o=F.o,cur=o.r16off||0,room=Math.max(0,3.6-(Math.abs(F.base)+F.hw)),want=Math.min(F.need,room)*Math.sign(F.base||F.dir);
   let nv=cur;if(want!==0&&Math.abs(want)>Math.abs(cur))nv=cur+Math.sign(want)*Math.min(Math.abs(want-cur),1.0*dt+(Math.abs(want)-Math.abs(cur)>.5?.02:0));else if(!F.need)nv=cur-Math.sign(cur)*Math.min(Math.abs(cur),.6*dt);else nv=cur;
   if(Math.abs(nv)<1e-4)nv=0;if(nv||cur){F.d=F.base+nv;F.dmod=1;F.mod=1;if(nv)ST.shift++;}o.r16off=nv;}
  // ① 同向前後＋對向讓不開：從最前面往後
  const mv=A.filter(F=>!F.fix).sort((a,b)=>b.dir*b.s-a.dir*a.s);
- for(const B of mv){for(const X of A){if(X===B||(!X.fix&&!X.done&&X.dir===B.dir))continue;const ov=(X.hw+B.hw)-Math.abs(X.d-B.d);if(ov<=.05)continue;const along=B.dir*(X.s-B.s);if(along<=0)continue;const gap=along-X.hl-B.hl;
+ for(const B of mv){if(B.pri){B.done=1;continue;}for(const X of A){if(X===B||(!X.fix&&!X.done&&X.dir===B.dir))continue;const ov=(X.hw+B.hw)-Math.abs(X.d-B.d);if(ov<=.05)continue;const along=B.dir*(X.s-B.s);if(along<=0)continue;const gap=along-X.hl-B.hl;
    const opp=!X.fix&&X.dir!==B.dir;if(opp&&intr(X)&&!intr(B)&&gap>MIN+2)continue;   // 對向壓線的車會等，自己車道的先不停（太近才停）
    const vX=X.fix||opp?0:X.v;if(gap<MIN){B.s=X.s-B.dir*(X.hl+B.hl+MIN);if(B.v>vX)B.v=vX;B.mod=1;ST.push++;}
    else{const cap=Math.sqrt(vX*vX+2*3*(gap-MIN));if(B.v>cap){B.v=cap;B.mod=1;ST.cap++;}}}   /* 3 m/s² 平順接近，剛好停在 0.8 m */
