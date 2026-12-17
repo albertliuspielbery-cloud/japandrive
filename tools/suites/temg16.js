@@ -39,8 +39,8 @@ const fixF=(kmh,d)=>()=>{const c=D.sim;return{thr:c.speed*3.6<kmh?0.6:0,brk:c.sp
     const P=E('g23Pool')();out.pool={amb:P.amb.userData.emg16,fire:P.fire.userData.emg16,pol:P.pol&&P.pol.userData.emg16,inScene:[P.amb,P.fire,P.pol].every(o=>o.parent===E('scene'))};
     const cv=E('EMG').tex.image,g2=cv.getContext('2d'),d=g2.getImageData(3*128,0,128,128).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;out.platePx=n;return out;});
    console.log('model',JSON.stringify(r));
-   for(const k of['amb','fire','pol']){const m=r[k];ok(m.dc<=14&&m.tri<6000,'model '+k+': draw call ≤14、三角形 <6000',{dc:m.dc,tri:m.tri});
-    ok(Math.abs(m.len-m.dims.len)<=0.12&&m.wid<=m.dims.wid+0.03&&m.wid>=m.dims.wid-0.25&&Math.abs(m.cz)<0.08,'model '+k+': 看得到的外形＝碰撞框（長、寬、置中）',m);ok(m.lit&&m.halo===2,'model '+k+': 有左右兩組閃燈＋光暈',m);}
+   for(const k of['amb','fire','pol']){const m=r[k];ok(m.dc<=14&&m.tri<16000,'model '+k+': draw call ≤14、三角形 <16000（參數化車殼＋配件）',{dc:m.dc,tri:m.tri});
+    ok(Math.abs(m.len-m.dims.len)<=0.05&&Math.abs(m.wid-m.dims.widMirror)<=0.03&&m.dims.wid<=m.dims.widMirror&&Math.abs(m.cz)<0.05,'model '+k+': 看得到的外形＝碰撞框（長度、置中；寬＝車身，含後照鏡另記）',m);ok(m.lit&&m.halo===2,'model '+k+': 有左右兩組閃燈＋光暈',m);}
    ok(r.pool.amb==='amb'&&r.pool.fire==='fire'&&r.pool.pol==='pol'&&r.pool.inScene,'model: v23 車輛池換成新模型、多了警車',r.pool);ok(r.platePx>2000,'model: 車牌貼圖有畫（一般白牌）',r.platePx);}
   for(const dir of['rear','onc','inter']){if(!ONLY.includes(dir))continue;
    const r=await ev(async(dir)=>{const sd=findSeed(dir);if(sd==null)return{err:'no seed'};const out={sd};

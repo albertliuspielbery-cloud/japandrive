@@ -26,6 +26,7 @@ const INIT=(hq,season)=>`window.__LANG='zh';if(!sessionStorage.getItem('__s')){s
     const up=(p,h)=>({x:p.x,y:p.y+h,z:p.z});E('emgFlash')(E('g23Pool')().amb,0.05);E('updateCarVisual')(0,performance.now());
     return{a:shot(up(PA(sim.s-22,0.6),4.2),up(PA(sim.s+12,0.4),0.9),46),b:shot(up(PA(sim.s+16,-3.6),1.7),up(PA(sim.s-6,0.2),1.1),40),rel:e.as-sim.s,t};});
    save('f_road_a',rd.a);save('f_road_b',rd.b);console.log('road rel',rd.rel,rd.t);
+   if(process.env.ONLY==='road')return;
    // D) 事故處理練習（選單＋大補帖），點錯一張看教練說明；再一張是結果
    await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev;D.manual=false;E('openMenu')();const M=D.emg16;M.accOpen('road');M.pick('立刻停車，不離開現場');M.pick('雙黃燈，能動就移到路邊');M.pick('先問租車公司要不要報警');});
    await pg.waitForTimeout(700);fs.writeFileSync(path.join(OUT,'f_acc_coach.png'),await pg.screenshot());
@@ -33,7 +34,7 @@ const INIT=(hq,season)=>`window.__LANG='zh';if(!sessionStorage.getItem('__s')){s
    await pg.evaluate(()=>{const M=window.__dojo.emg16;M.close(true);const I=window.__dojo.IAP;I.owned=true;M.accOpen('hwy');M.pick('雙黃燈，停到路肩');M.pick('發炎筒＋三角警示牌');});await pg.waitForTimeout(500);fs.writeFileSync(path.join(OUT,'f_acc_hwy.png'),await pg.screenshot());
   }finally{console.log('errs',JSON.stringify(errs.slice(0,6)));await br.close();}}
  // C) 山路大雪：チェーン着脱場、卡片
- {const {br,pg,errs}=await open(844,390,2,{init:INIT('on','winter')});
+ if(process.env.ONLY!=='road'){const {br,pg,errs}=await open(844,390,2,{init:INIT('on','winter')});
   try{await pg.waitForTimeout(1500);await pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.emg16,null,{timeout:120000});
    const r=await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev,X=D.g23,M=D.emg16;D.manual=true;const i=D.LEVELS.findIndex(l=>l.key==='mtnsnow'),C=M.EMG.CH;D.openBrief(i);D.startLevel(i);
     X.placeSim(C-46,1.5,0);for(let k=0;k<20;k++)D.runFrame(1/60,{thr:0,brk:1,steer:0});const R=E('renderer'),S=E('scene'),PA=E('posAt'),sz=R.getSize(new THREE.Vector2());
