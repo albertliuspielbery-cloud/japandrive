@@ -16,10 +16,11 @@ const KEY='hakone';
     reg:E(`g20RegionName(LEVELS.find(l=>l.key==='${key}'))`),ssn:E(`g19SeasonOf(LEVELS.find(l=>l.key==='${key}'))`),season:lv.season,tod:E('TOD.key'),tires:E('settings.tires'),total:Math.round(D.totalLen()),arcs:lv.nk.arcs.length,
     signN:E('NK.signN'),trees:E('NK.trees'),u,err:E('NK.err'),hkErr:E('HK.err'),npc:lv._st.npc.map(n=>n.id).join(','),lamps:E('VISL.list.length'),pin:E("U13_REG.find(r=>r.k==='hakone').keys.join(',')"),
     rail:E('GRU.spots.filter(s=>s.k==="rail").length'),gates:E('GRU.gates.length'),fuji:E('FJ.fuji.visible'),emg:lv.emg16&&[lv.emg16.s,lv.emg16.s0,lv.emg16.s1,typeof lv.emg16.busy],
-    fog:+E('scene.fog.density').toFixed(4),rim:E('HK.rim'),far:Math.round(E('camera.far')),snowWall:E('typeof SNG!=="undefined"&&SNG.gaps?SNG.gaps.length:0'),
+    yl:E('JSON.stringify(HK.yl||null)'),ylN:(()=>{let n=0;E('world').traverse(o=>{if(o.userData&&o.userData.ylLine)n++;});return n;})(),fog:+E('scene.fog.density').toFixed(4),rim:E('HK.rim'),far:Math.round(E('camera.far')),snowWall:E('typeof SNG!=="undefined"&&SNG.gaps?SNG.gaps.length:0'),
     vis:E('VISG.terr.map(o=>o?o.useCols+"/"+o.pos.length/(pts.length*o.cols*3):"-").join(",")')};},KEY);
   ok('build',!r.missing&&r.inTrip&&r.afterNikko&&r.group==='trip'&&r.paid&&!r.free&&r.reg==='箱根'&&r.ssn==='winter'&&r.season==='autumn'&&r.tod==='dawn'&&r.tires==='summer'&&r.arcs===6&&r.signN===0&&!r.u.nkSign&&!r.u.nkLeaf&&
    r.u.nkTree>=5&&r.u.nkLake===1&&r.err===0&&r.hkErr===0&&r.lamps===0&&r.trees>400&&r.pin==='hakone'&&r.rail===1&&r.gates>=2&&r.fuji&&r.emg&&r.emg[3]==='function'&&/hkb/.test(r.npc)&&/hkq1/.test(r.npc),r);
+  {const y=JSON.parse(r.yl||'null');ok('yellow-line',y&&y.cleared>20&&y.seg>900&&r.ylN===1,{yl:r.yl,ylN:r.ylN});}
   ok('visterr',/^\d+\/1,\d+\/1$/.test(r.vis||'')&&!/^0\//.test(r.vis),r.vis);
   ok('far-no-clip',r.fog<.006&&r.far>400&&r.rim>500,{fog:r.fog,far:r.far,rim:r.rim});}
  // ---- 2 教練從頭開到終點（要 A）＋車流不重疊 ----
@@ -38,7 +39,7 @@ const KEY='hakone';
     const bn=E('CRX.bumpN');if(bn>bumpN){bumpN=bn;bumps.push({s:+D.sim.s.toFixed(1),d:+D.sim.d.toFixed(2)});}
     if(D.sim.speed<.3){stuckT+=1/60;if(stuckT>30&&!stuck)stuck={s:+D.sim.s.toFixed(1),d:+D.sim.d.toFixed(2),say:g};}else stuckT=0;}
    const r=D.lastResult(),st=lv._st;return{state:D.state(),t:Math.round(t),s:Math.round(D.sim.s),pend:st&&st.pend?st.pend.reason:null,grade:r&&r.grade,title:r&&r.title,stats:r&&r.stats,lines:r&&r.lines,maxKmh:Math.round(maxKmh),
-    st:{townMax:st.townMax,hpMax:st.hpMax,hpN:st.hpN,cutN:st.cutN,busSeen:st.busSeen,busWait:st.busWait,busArc:st.busArc,railBox:st.railBox,frostMax:st.frostMax,fogMax:st.fogMax,badStop:st.badStop,pedViol:st.pedViol,parked:st.parked,close:st.v19close},
+    st:{townMax:st.townMax,hpMax:st.hpMax,hpN:st.hpN,yCross:st.yCross,busSeen:st.busSeen,busWait:st.busWait,busArc:st.busArc,railBox:st.railBox,frostMax:st.frostMax,fogMax:st.fogMax,badStop:st.badStop,pedViol:st.pedViol,parked:st.parked,close:st.v19close},
     viol:E('GRU.v.map(x=>x.k+":"+x.txt)'),okN:E('JSON.stringify(GRU.okN)'),stuck,bumps,trace,ovl,trainN,ev:ev.join(' '),says:[...says].slice(0,60),hkErr:E('HK.err')};},KEY);
   try{fs.mkdirSync('hakone',{recursive:true});fs.writeFileSync('hakone/drive.json',JSON.stringify(d));}catch(e){}
   if(d.state==='run'||d.grade!=='A')console.log('TRACE',JSON.stringify(d.trace));
@@ -50,8 +51,8 @@ const KEY='hakone';
   console.log('time',d.t,'s; says',JSON.stringify(d.says).slice(0,1200));}
  // ---- 3 評分項目 ----
  if(want('eval')&&d){const S=d.st,L=(d.lines||[]).join('\n');
-  ok('eval-values',S.townMax>0&&S.townMax<=31&&S.hpMax>0&&S.hpMax<=21&&!S.cutN&&!S.busArc&&!S.railBox&&S.frostMax>0&&S.frostMax<=25&&S.fogMax>0&&S.fogMax<=35&&!S.badStop&&!S.pedViol,S);
-  ok('eval-lines',/溫泉街/.test(L)&&/髮夾彎/.test(L)&&/巴士/.test(L)&&/平交道/.test(L)&&/結冰/.test(L)&&/霧/.test(L)&&/停進了停車格/.test(L),L.slice(0,900));}
+  ok('eval-values',S.townMax>0&&S.townMax<=31&&S.hpMax>0&&S.hpMax<=21&&!S.yCross&&!S.busArc&&!S.railBox&&S.frostMax>0&&S.frostMax<=25&&S.fogMax>0&&S.fogMax<=35&&!S.badStop&&!S.pedViol,S);
+  ok('eval-lines',/溫泉街/.test(L)&&/髮夾彎/.test(L)&&/黃線/.test(L)&&/巴士/.test(L)&&/平交道/.test(L)&&/結冰/.test(L)&&/霧/.test(L)&&/停進了停車格/.test(L),L.slice(0,900));}
  // ---- 4 故意：開快入彎、巴士轉彎時開進彎、對面沒空間進平交道、湖畔停車 ----
  if(want('bad')){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;const out={};const i=D.LEVELS.findIndex(l=>l.key===key),lv=D.LEVELS[i],K=lv.nk;
    const drv=(kmh,untilS,maxT,lane)=>{let t=0;while(D.state()==='run'&&D.sim.s<untilS&&t<maxT){const c=D.sim,a=D.posAt(Math.min(c.s+5+Math.max(c.u,0)*.5,D.totalLen()-1),lane==null?1.5:lane);let ang=Math.atan2(a.x-c.x,a.z-c.z)-c.psi;while(ang>Math.PI)ang-=2*Math.PI;while(ang<-Math.PI)ang+=2*Math.PI;
@@ -65,12 +66,17 @@ const KEY='hakone';
    // 對面沒空間就進平交道：警報結束後馬上開過去（車隊還沒走）
    {D.manual=true;D.startLevel(i);D.teleport(K.RAIL-80,20/3.6);const st=lv._st;drv(20,K.RAIL-4,20);let n=0;while(n<2400&&D.state()==='run'){D.runFrame(1/60,{thr:0,brk:.8,steer:0});n++;const sp=E('hkRail()');if(sp.st.alarmDone&&sp.st.ph==='idle')break;}
     drv(8,K.RAIL+3,6);out.rail={railBox:st.railBox,a:E('HKE_rail')(st).a,q1:st.npc.find(x=>x.id==='hkq1').ph};}
+   // 黃線區開到對向車道（宮ノ下之後的直線）
+   {D.manual=true;D.startLevel(i);D.teleport(K.MIYA[1]+15,25/3.6);const st=lv._st;drv(25,K.MIYA[1]+60,10,-1.2);out.yl={yCross:st.yCross,a:E('HKE_yl')(st).a};}
+   // 白虛線區（溫泉街）不算
+   {D.manual=true;D.startLevel(i);D.teleport(60,20/3.6);const st=lv._st;drv(20,110,10,-1.2);out.yw={yCross:st.yCross||0};}
    // 湖畔停車拍照
    {D.manual=true;D.startLevel(i);D.teleport(K.NOSTOP[0]+40,20/3.6);const st=lv._st;for(let n=0;n<300;n++)D.runFrame(1/60,{thr:0,brk:.8,steer:0});out.stop={badStop:st.badStop,a:E('FJE_stop')(st).a};}
    return out;},KEY);
   ok('bad-hp',r.hp.hpMax>27&&r.hp.a===false,r.hp);
   ok('bad-bus',(r.bus.busArc===1&&r.bus.a===false)||/巴士/.test(r.bus.pend||''),r.bus);
   ok('bad-rail',r.rail.railBox===1&&r.rail.a===false,r.rail);
+  ok('bad-yellow',r.yl.yCross>=1&&r.yl.a===false&&r.yw.yCross===0,{yl:r.yl,yw:r.yw});
   ok('bad-stop',r.stop.badStop>=1&&r.stop.a===false,r.stop);}
  // ---- 5 導航 ----
  if(want('nav')){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);const db=E('N1NAV_DB')[key];

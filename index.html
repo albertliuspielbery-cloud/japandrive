@@ -29415,6 +29415,10 @@ try{if(window.__dojo)window.__dojo.sng={SNG,check:sngCheck,H:(s,d)=>{const g=sng
      （霧密度 0.0085→0.0053，far 約 430 m；再遠 draw call 會超過富士 +15%）② 地形外側最後一欄改成外輪山（hkRim，約 380 m 外的山坡），往下看是霧裡的山坡。
    車流不互相穿過（使用者回報「車子和車子好像可以穿過去」）：對向車流在巴士事件期間不生在巴士附近、跟在巴士後面至少 14 m；平交道警報時對向車停在柵欄外；
      平交道後的車隊自己保持 9 m 間隔。
+   黃色實線中央線（使用者決定）：引擎通用支援 lv.yellowC＝[[s0,s1],…]（沒設的關卡完全不動）：範圍內的白色中央虛線拿掉、改畫一條連續的黃色實線
+     （MAT.mark 同一種材質換顏色，1 個網格）；lv.yellowSkip 是不畫的地方（平交道上）。箱根：溫泉街（湯本、宮ノ下）和湖畔維持白虛線，
+     湯本出口～宮ノ下（塔ノ沢、大平台髮夾彎）、宮ノ下～芦ノ湖（小涌谷平交道前後、芦之湯高原）是黃色實線（山路彎道多、平交道前 30 m 本來就禁止超車）。
+     教練第一次進黃線區講「黃線不能跨越超車」；跨越黃線（車身越過中線 0.4 m 以上）算一次，A 標準要 0 次。
    緊急車輛接點（另一個代理）：lv.emg16＝{s,s0,s1,busy(s)}：s 建議位置、[s0,s1] 可用的雙向直線段、busy(s) 為真時那裡有巴士／平交道事件（不要排在一起）。
    效能：重用日光的地形與樹（同一套 InstancedMesh），電車用 [1.4-MOVE] 同一個網格只換配色，富士山天空層 1 個 draw call；
      空氣比日光／富士清（霧 ×0.62，far 約 430 m）。
@@ -29483,16 +29487,18 @@ function hkRoute(){const R=[16,18,15,20,17,16],leg=[46,58,40,56,48];
   rules:[{k:'limit',s:20,v:30},{k:'limit',s:E.TOWN[1]+10,v:40},{k:'limit',s:E.MIYA[0]-10,v:30},{k:'limit',s:E.MIYA[1]+10,v:40},{k:'rail',s:E.RAIL,alarm:true}],
   scene:'冬天清晨從箱根湯本出發，走國道 1 號上山到芦ノ湖。湯本溫泉街速限 30，斑馬線常有觀光客；過了塔ノ沢是大平台的連續髮夾彎：國道 1 號是雙向兩車道（日光いろは坂是單行道），對向下山的登山巴士轉彎會壓過中線，要在彎前停住等它轉完。宮ノ下路窄、有行人；小涌谷有登山電車的平交道，過去就在塞車，對面沒空間就不能進。芦之湯一帶清晨背陰處結冰、常起霧，電光看板顯示「すべり止め必要」。最後到元箱根的芦ノ湖畔，對岸看得到富士山，終點是湖畔停車場。這一天沒下雪，預設夏季胎。',
   tips:['國道 1 號是雙向兩車道：髮夾彎裡可能有對向的大車，彎前就減速到 20 左右，靠左、不切彎。',
+        '中央線是黃色實線的路段禁止超車：黃線不能跨越（溫泉街、湖畔是白虛線）。',
         '對向的大巴士轉髮夾彎會壓過中線：在彎前停住，等它轉完再走。',
         '溫泉街：速限 30；斑馬線有人就停，停著的巴士前後常有人走出來。',
         '平交道：停止線前完全停車，開窗聽、看左右；警報響了就等。對面塞車、沒有空間就不要進去，不能停在軌道上。',
         '電光看板「すべり止め必要」：要冬季輪胎或雪鏈。夏季胎遇到發白的結冰路面要很慢，不急煞、不急打方向。',
         '起霧：開大燈，放慢到 30 左右，看路邊的白線。',
         '看到富士山也不要在路邊停車拍照：湖畔是「駐停車禁止」，開進停車場再看。'],
-  goal:'安全抵達湖畔停車場並停進停車格、沒有違規。溫泉街 ≤30、斑馬線有人就停、髮夾彎入彎 ≤20、對向巴士轉彎時在彎前等、平交道完全停車且對面沒空間不進去、結冰路面 ≤25、霧中 ≤35、湖畔不臨停是 A。',
-  evalParts:[HKE_town,V19E.ped,HKE_hp,HKE_bus,HKE_rail,HKE_ice,NKE_fog,FJE_stop,FJE_slot,V19E.close],
+  goal:'安全抵達湖畔停車場並停進停車格、沒有違規。溫泉街 ≤30、斑馬線有人就停、髮夾彎入彎 ≤20、不跨越黃線、對向巴士轉彎時在彎前等、平交道完全停車且對面沒空間不進去、結冰路面 ≤25、霧中 ≤35、湖畔不臨停是 A。',
+  evalParts:[HKE_town,V19E.ped,HKE_hp,HKE_yl,HKE_bus,HKE_rail,HKE_ice,NKE_fog,FJE_stop,FJE_slot,V19E.close],
   v19extra(lv){nkBuild(lv);}});
  lv.land=(s,side)=>nkLand(lv,s,side);lv.noRail=(s,side)=>nkNoRail(lv,s,side);lv.gpY=nkMinY(lv)-8;lv.gpCol=0x3a3a2c;
+ lv.yellowC=[[E.TOWN[1],E.MIYA[0]],[E.MIYA[1],E.LAKE[0]]];lv.yellowSkip=[[E.RAIL-3,E.RAIL+11]];
  // 緊急車輛接點（[1.6-EMG] 用）：宮ノ下之後到平交道前的雙向直線
  lv.emg16={s:E.MIYA[1]-40,s0:P0+60,s1:E.RAIL-70,busy:s=>{const q=E.arcs[E.HB];return(s>q.s0-120&&s<q.s1+140)||(s>E.RAIL-120&&s<E.RAIL+40);}};
  return lv;}
@@ -29502,6 +29508,7 @@ function hkV(lv,s){const E=lv.nk;if(s>=E.LOT[0]-10)return 12;if(s<E.TOWN[1])retu
 /* ---------- 評分 ---------- */
 function HKE_town(st){const m=st.townMax||0;return{line:'溫泉街（湯本、宮ノ下）最高時速 '+m.toFixed(0)+'。'+(m<=31?'有守速限 30，很好。':'太快了：溫泉街速限 30，行人多、路窄。'),stat:['溫泉街最高時速',m.toFixed(0)],a:m<=31,b:m<=40};}
 function HKE_hp(st){if(st.hpMax==null)return null;const m=st.hpMax;return{line:'髮夾彎入彎最高時速 '+m.toFixed(0)+'。'+(m<=21?'每個彎前都有減速，很好。':'太快了：髮夾彎要在彎前的直線就減速到 20 左右，彎裡不踩煞車。'),stat:['入彎最高時速',m.toFixed(0)],a:m<=21,b:m<=30};}
+function HKE_yl(st){const n=st.yCross||0;return{line:n?'跨越黃線 '+n+' 次：黃色實線＝禁止超車，車身不能越到對向車道。':'沒有跨越黃線，很好。',stat:['跨越黃線',n+' 次'],a:!n,b:n<=1};}
 function HKE_bus(st){if(!st.busSeen)return null;const bad=!!st.busArc;return{line:bad?'對向巴士在轉彎時你開進了彎道：大車轉髮夾彎會壓過中線，要在彎前停住等它轉完。':(st.busWait?'對向巴士轉彎時在彎前停住等它，很好。':'和對向巴士錯車時沒有擠在彎道裡，很好。'),stat:['對向巴士',bad?'彎裡會車':'讓 ✓'],a:!bad,b:true};}
 function HKE_rail(st){const bad=!!st.railBox;return{line:bad?'平交道的對面還在塞車時你就開進去了：對面沒有空間時要在停止線前等，不然會被困在軌道上。':'平交道對面塞車時，在停止線前等到有空間才過，很好。',stat:['平交道對面',bad?'沒空間就進去':'等 ✓'],a:!bad,b:true};}
 function HKE_ice(st){if(st.frostMax==null)return null;const m=st.frostMax;return{line:'結冰路面最高時速 '+m.toFixed(0)+'。'+(m<=25?'有放慢，很好。':'太快了：路面發白可能是結冰，夏季胎要很慢，不急煞、不急打方向。'),stat:['結冰路面最高時速',m.toFixed(0)],a:m<=25,b:m<=35};}
@@ -29544,7 +29551,11 @@ function hkTick(lv,st,c,dt){const E=lv.nk,npc=nkNpcMap(st),[lf,lr]=carCorners(),
  const nq=nkArcAt(lv,front);if(nq&&st.hpLast!==nq.i){st.hpLast=nq.i;st.hpMax=Math.max(st.hpMax||0,kmh);st.hpN=(st.hpN||0)+1;
   if(kmh>27)coach('入彎太快（'+Math.round(kmh)+'）：髮夾彎要在直線上就減速到 20 左右','warn',2.4,4);}
  if(!st.hpSaid&&front>E.arcs[0].s0-70){st.hpSaid=1;coach('第一個髮夾彎：雙向道，彎裡可能有對向的車。直線上就減速到 20，靠左、不切彎','info',3.4,4);}
- if(nq&&c.d<-.3&&c.speed>1&&!st.cutSaid){st.cutSaid=1;st.cutN=(st.cutN||0)+1;coach('彎道裡開到對向車道了：雙向的髮夾彎要靠左，不切彎','danger',2.6,5);}
+ // 黃色實線：第一次進黃線區提醒；車身越過中線 0.4 m 以上 0.3 秒＝跨越一次
+ const inY=nkInR(lv.yellowC,c.s)&&!nkInR(lv.yellowSkip,c.s);
+ if(inY&&!st.ySaid){st.ySaid=1;coach('中央線是黃色實線：禁止超車，黃線不能跨越','info',3.4,4);}
+ if(inY&&c.speed>1&&c.d<.45){st.yT=(st.yT||0)+dt;if(st.yT>.3&&!st.yOn){st.yOn=1;st.yCross=(st.yCross||0)+1;coach('黃線不能跨越：開回自己的車道，黃線區不能超車','danger',2.8,5);}}
+ else if(c.d>.8||!inY){st.yT=0;st.yOn=0;}
  hkBus(lv,st,c,dt,npc,front,rear);hkQueue(lv,st,c,dt,npc,front,rear);
  const sf=L.surf(c.s);if(sf==='frost'&&c.speed>1)st.frostMax=Math.max(st.frostMax||0,kmh);
  if(sf==='frost'&&!st.frostSaid){st.frostSaid=1;coach('路面發白＝結冰：放慢到 20 左右，不急煞、不急打方向','warn',3,4);}
@@ -29566,6 +29577,9 @@ function hkCoach(r,lv){const c=sim,st=lv._st||{},E=lv.nk,[lf]=carCorners(),front
  const b=npc.hkb,q=E.arcs[E.HB];
  if(b&&b.ph==='go'&&!b.hide&&front<q.s0-1&&b.s>q.s0-10&&b.s<q.s1+70)stopAt(q.s0-10,'對向巴士在轉彎：在彎前停住，等它過');
  const q1=npc.hkq1;if(q1&&q1.ph==='q'&&front<E.RAIL-1&&front>E.RAIL-120)stopAt(E.RAIL-3,'平交道對面在塞車：在停止線前等，有空間再過');
+ // 黃線區：髮夾彎裡日光的方向盤會往內側（中線）偏到 d≈0.45 → 箱根是雙向道，目標線往左移到 1.9 m（車身離黃線 1 m）
+ if(nkInR(lv.yellowC,c.s)&&!nkInR(lv.yellowSkip,c.s)){const ln=1.9,look=Math.min(3.5+Math.max(c.u,0)*.35,9),a=posAt(Math.min(c.s+look,totalLen-1),ln),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi),
+   kp=nkCurvAvg(c.s+1,2+Math.max(c.u,0)*.6),kl=kp/Math.max(.3,1-ln*kp),ff=Math.atan(VEH.L*kl)/.6;r.steer=clamp(ff+ang*1.8+(c.speed>4?c.beta*2:0),-1,1);}
  if(cap<1e8){const err=c.speed-cap;if(err>.3){r.thr=0;r.brk=Math.max(r.brk,clamp(err*.3,.08,.85));}else if(err>-.3)r.thr=Math.min(r.thr,.04);
   if(cap<.05&&c.speed<.5){r.thr=0;r.brk=Math.max(r.brk,.25);}if(why&&cap<c.speed+.5)guide.say=why;}
  // 原本紅燈前車的提示講「冰面」：箱根是乾的柏油路
@@ -29591,9 +29605,25 @@ const HK_TR_COL={body:'#2e5b4e',bodyD:'#264b40',front:'#2e5b4e',teal:'#e8dfc4',c
 {const _s=mvEmuSpec;mvEmuSpec=function(){const o=_s.apply(this,arguments);if(hkIs(L)&&o&&o.C)for(const k in HK_TR_COL)if(o.C[k]&&o.C[k].copy)o.C[k].copy(MVL(HK_TR_COL[k]));return o;};}
 {const _g=mvTrainGeo;mvTrainGeo=function(kind,q){if(!hkIs(L)||kind!=='emu')return _g(kind,q);const k0=MV.trG;MV.trG=MV.trGhk||(MV.trGhk={});try{return _g(kind,q);}finally{MV.trGhk=MV.trG;MV.trG=k0;}};}
 function hkTrainSync(lv){if(typeof MV==='undefined'||!MV.tr)return;const h=hkIs(lv);if(MV.tr.hkK!==h){MV.tr.kind=null;MV.tr.hkK=h;}}
+/* ---------- 黃色實線中央線（通用：lv.yellowC） ---------- */
+let YL_MAT=null;
+function ylBuild(lv){const R=lv&&lv.yellowC;if(!R||!R.length||!world)return;const skip=lv.yellowSkip||[];
+ // ① 範圍內的白色中央虛線拿掉（車道標線網格裡，落在範圍內、靠近路中心的三角形縮成一點；照日光一車道段的做法）
+ let n=0,yo=null;
+ for(const o of world.children){if(!o.isMesh||o.material!==MAT.mark||o.userData.ylDone)continue;const A=o.geometry.attributes.position;if(A.count<600)continue;let hint=0,ch=0;
+  for(let i=0;i<A.count;i+=3){const x=(A.getX(i)+A.getX(i+1)+A.getX(i+2))/3,z=(A.getZ(i)+A.getZ(i+1)+A.getZ(i+2))/3,lc=locate(x,z,hint);hint=lc.i;
+   if(Math.abs(lc.d)<.3&&nkInR(R,lc.s)){if(yo==null)yo=(A.getY(i)+A.getY(i+1)+A.getY(i+2))/3-posAt(lc.s,0).y;for(const k of[1,2])A.setXYZ(i+k,A.getX(i),A.getY(i),A.getZ(i));ch++;}}
+  if(ch){A.needsUpdate=true;o.userData.ylDone=1;n+=ch;}}
+ // ② 黃色實線：每 1 m 一節、寬 15 cm，跟白線同高
+ const P=[],idx=[];const off=yo==null?.02:clamp(yo,.005,.05);
+ for(const r of R){let prev=-1;for(let s=r[0];s<=r[1];s+=1){if(nkInR(skip,s)){prev=-1;continue;}const a=posAt(s,.075),b=posAt(s,-.075),k=P.length/3;P.push(a.x,a.y+off,a.z,b.x,b.y+off,b.z);if(prev>=0)idx.push(prev,prev+1,k,prev+1,k+1,k);prev=k;}}
+ if(!idx.length)return;if(!YL_MAT){YL_MAT=MAT.mark.clone();YL_MAT.color.setHex(0xf2b01e);YL_MAT.userData.shared=true;}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(idx);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,YL_MAT);m.userData.ylLine=1;world.add(m);HK.yl={cleared:n,seg:idx.length/6,off:+off.toFixed(3)};}
 function hkPost(lv){
- // 登山小電車：箱根關卡把規則關的電車換成自己的（同一套位置、碰撞）；離開箱根換回來
+ // 登山小電車配色：進出箱根時讓 [1.4-MOVE] 重建電車網格
  hkTrainSync(lv);
+ try{ylBuild(lv);}catch(e){HK.err++;__elog(e,'yellow line');}
  if(!hkIs(lv)||!world)return;HK.lvRef=lv;const E=lv.nk;
  // 空氣：霧密度 0.0085→0.0053（鏡頭 far＝2.3／密度 → 約 430 m，往下看山谷看得到地面）
  const k=HK.fogK;if(scene.fog&&fogBase>.004){fogBase*=k;scene.fog.density*=k;}
@@ -29646,12 +29676,14 @@ Object.assign(I18N_EN,{
 '電光看板「すべり止め必要」：要冬季輪胎或雪鏈。夏季胎遇到發白的結冰路面要很慢，不急煞、不急打方向。':'Electronic board "すべり止め必要": winter tires or chains are required. On summer tires go very slowly where the road looks white with ice; no sudden braking or steering.',
 '起霧：開大燈，放慢到 30 左右，看路邊的白線。':'Fog: headlights on, slow to about 30, follow the white edge line.',
 '看到富士山也不要在路邊停車拍照：湖畔是「駐停車禁止」，開進停車場再看。':'Even with Mt. Fuji in view, don\'t stop by the road for photos: the lakeside is "駐停車禁止" (no stopping). Enjoy the view from the car park.',
-'安全抵達湖畔停車場並停進停車格、沒有違規。溫泉街 ≤30、斑馬線有人就停、髮夾彎入彎 ≤20、對向巴士轉彎時在彎前等、平交道完全停車且對面沒空間不進去、結冰路面 ≤25、霧中 ≤35、湖畔不臨停是 A。':'Reach the lakeside car park safely, park in the box, no violations. For an A: ≤30 in the hot-spring towns, stop for pedestrians at crosswalks, hairpin entry ≤20, wait before the bend while the oncoming bus turns, full stop at the crossing and don\'t enter without space beyond, ≤25 on ice, ≤35 in fog, and no stopping by the lake.',
+'安全抵達湖畔停車場並停進停車格、沒有違規。溫泉街 ≤30、斑馬線有人就停、髮夾彎入彎 ≤20、不跨越黃線、對向巴士轉彎時在彎前等、平交道完全停車且對面沒空間不進去、結冰路面 ≤25、霧中 ≤35、湖畔不臨停是 A。':'Reach the lakeside car park safely, park in the box, no violations. For an A: ≤30 in the hot-spring towns, stop for pedestrians at crosswalks, hairpin entry ≤20, never cross the yellow center line, wait before the bend while the oncoming bus turns, full stop at the crossing and don\'t enter without space beyond, ≤25 on ice, ≤35 in fog, and no stopping by the lake.',
 '溫泉街（湯本、宮ノ下）最高時速 {0}。有守速限 30，很好。':'Top speed in the hot-spring towns (Yumoto, Miyanoshita): {0} km/h. Good, you kept to the 30 limit.','溫泉街（湯本、宮ノ下）最高時速 {0}。太快了：溫泉街速限 30，行人多、路窄。':'Top speed in the hot-spring towns (Yumoto, Miyanoshita): {0} km/h. Too fast: the limit there is 30, with narrow roads and many pedestrians.',
 '溫泉街最高時速':'Top speed, hot-spring towns','入彎最高時速':'Top hairpin entry speed',
 '對向巴士在轉彎時你開進了彎道：大車轉髮夾彎會壓過中線，要在彎前停住等它轉完。':'You drove into the bend while the oncoming bus was turning: big vehicles cross the center line in hairpins. Stop before the bend and wait until it\'s through.',
 '對向巴士轉彎時在彎前停住等它，很好。':'You stopped before the bend while the oncoming bus turned. Good.','和對向巴士錯車時沒有擠在彎道裡，很好。':'You didn\'t squeeze past the oncoming bus in the bend. Good.',
-'對向巴士':'Oncoming bus','彎裡會車':'Met in the bend','讓 ✓':'Gave way ✓',
+'對向巴士':'Oncoming bus','中央線是黃色實線：禁止超車，黃線不能跨越':'The center line is solid yellow: no overtaking, never cross the yellow line','黃線不能跨越：開回自己的車道，黃線區不能超車':'Don\'t cross the yellow line: get back into your lane. No overtaking where the line is yellow',
+'跨越黃線 {0} 次：黃色實線＝禁止超車，車身不能越到對向車道。':'Crossed the yellow line {0} times: a solid yellow line means no overtaking; your car must not cross into the oncoming lane.','沒有跨越黃線，很好。':'You never crossed the yellow line. Good.','跨越黃線':'Yellow line crossed',
+'中央線是黃色實線的路段禁止超車：黃線不能跨越（溫泉街、湖畔是白虛線）。':'Where the center line is solid yellow, overtaking is prohibited: never cross it (the hot-spring towns and the lakeside have a white dashed line).','彎裡會車':'Met in the bend','讓 ✓':'Gave way ✓',
 '平交道的對面還在塞車時你就開進去了：對面沒有空間時要在停止線前等，不然會被困在軌道上。':'You entered the crossing while traffic was still jammed beyond it: with no space on the other side, wait at the stop line or you could get trapped on the tracks.',
 '平交道對面塞車時，在停止線前等到有空間才過，很好。':'With traffic jammed beyond the crossing, you waited at the stop line until there was space. Good.',
 '平交道對面':'Beyond the crossing','沒空間就進去':'Entered without space','等 ✓':'Waited ✓',
