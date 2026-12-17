@@ -29548,7 +29548,7 @@ function r16Frame(g,st){const HW=1.25,HL=2.5,w=.2,sd=g.sd,P=[],add=(s0,s1,a0,a1)
  const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffd100,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));
  m.renderOrder=2;m.userData.lbNo=1;m.userData.lbNoRecv=1;m.userData.rs16=1;world.add(m);return m;}
 // 找前方的停車場（左側優先；便利商店優先於店家停車場）
-function r16Pick(){const c=sim,cand=[];for(const g of SNG.gaps){if(!g.lotD||g.noch||(g.k!=='konbini'&&g.k!=='store'))continue;const m=(g.c[0]+g.c[1])/2,ds=m-c.s;if(ds<R16.near||ds>R16.far)continue;if(L.endless&&g.p[1]>totalLen-215)continue;   // 無限路最後 200 m 會換下一段路cand.push({g,ds});}
+function r16Pick(){const c=sim,cand=[];for(const g of SNG.gaps){if(!g.lotD||g.noch||(g.k!=='konbini'&&g.k!=='store'))continue;const m=(g.c[0]+g.c[1])/2,ds=m-c.s;if(ds<R16.near||ds>R16.far)continue;if(L.endless&&g.p[1]>totalLen-215)continue;/* 無限路最後 200 m 會換下一段路 */cand.push({g,ds});}
  cand.sort((a,b)=>(a.g.sd>0?0:1)-(b.g.sd>0?0:1)||(a.g.k==='konbini'?0:1)-(b.g.k==='konbini'?0:1)||a.ds-b.ds);
  for(const x of cand){if(R16.run.tried&&R16.run.tried.has(x.g))continue;(R16.run.tried||(R16.run.tried=new Set())).add(x.g);const st=r16StallFind(x.g);if(st)return{g:x.g,st};}return null;}
 // 教練提示：別的（警告、規則）正在講就等一下再講（最多等 6 秒）
@@ -29659,6 +29659,55 @@ R16W.on0=true;
 {const _p=visPrewarm;visPrewarm=function(){const w=VIS2.warmFor;let c=null;
  try{if(R16.on&&w!==world&&world&&(state==='menu'||state==='brief')&&performance.now()-(VIS2.warmAt||0)>=600&&!hqOn()){if(!R16.warm)R16.warm=fxNR(16016,()=>newCar(0xb9bec4,false,'yaris'));R16.warm.visible=false;scene.add(R16.warm);c=R16.warm;}}catch(e){r16Log(e,'warm');}
  try{return _p.apply(this,arguments);}finally{if(c&&c.parent)c.parent.remove(c);}};}
+
+/* ---------- ④ NPC 車彼此不穿過去（使用者回報：路上的車子會互相穿過去） ----------
+   原因：各車流系統各算各的，同一個系統裡也只「跟前車同速」不看距離（對向車流完全不跟車，快的會從慢的身上穿過去）；
+   不同系統（車流、路線 NPC、一般駕駛關、除雪車、救護車）之間沒有互相看。
+   做法：每幀在所有車流系統（含 [GAME] v24 跟車防護）之後做一次「車距整理」，所有會動的 NPC 車＋停著的車（路邊停車）一起看：
+   ① 同向、橫向重疊的前後車：從最前面那台往後排，後車保持車距（車尾到車頭 ≥0.8 m）；接近時把速度限制在 √(前車速度²＋2×3 m/s²×（距離−0.8 m））（3 m/s² 平順減速），
+      所以會平順地停在前車後面（紅燈、平交道、猴子、讓救護車都會排隊）；已經太近就往後放到 0.8 m（不會重疊）。
+   ② 對向、橫向重疊（巴士壓線、超車借道）：在自己車道裡的那台往路肩讓（最多讓到車身外緣離路中心 3.6 m，平順 1 m/s），
+      讓不開就兩台都在 0.8 m 外停住；壓線的那台先等。
+   ③ 改過位置的車當幀重新擺（不會看到一幀重疊）。路口橫向來車、轉彎中、行人、自行車不在這裡（它們有自己的號誌／讓行規則）。
+   R16.npcOn=false 關掉（量改前）；R16.npc 統計。 */
+R16.npcOn=true;R16.npc={push:0,cap:0,shift:0,n:0,ms:0,frames:0};
+const R16N={pool:[],list:[],MIN:.8};
+function r16NpcList(){const out=R16N.list;out.length=0;let k=0;const P=R16N.pool;
+ const add=(o,sys,s_,v,d,dir,hl,hw,fix)=>{const F=P[k]||(P[k]={});k++;F.o=o;F.sys=sys;F.s=s_;F.v=v;F.d=d;F.dir=dir;F.hl=hl;F.hw=hw;F.fix=fix;F.mod=0;F.done=0;out.push(F);};
+ try{if(TR.on)for(const t of TR.cars){if(!t.active)continue;const D=t.obj.userData.dims;add(t,'tr',t.s,t.v,t.d==null?(t.dir>0?LANE:-LANE):t.d,t.dir,t.half,D?D.wid/2:.85,false);}
+  const st=L&&L._st;
+  if(st&&st.g&&st.g.cars)for(const q of st.g.cars){if(!q.on||q.role==='cross')continue;const o=G19.npc[q.i];if(!o||!o.visible)continue;const D=o.userData.dims,fix=!!(q.parked||q.park);
+   add(q,'g19',q.s,Math.abs(q.v||0),q.d,fix?1:(q.v<0?-1:q.v>0?1:(q.d<0?-1:1)),D?D.len/2:2.2,D?D.wid/2:.85,fix);}
+  if(st&&st.npc)for(const n of st.npc){if(n.hide||n.kind==='ped'||n.kind==='cyc'||n.cross||n.th!=null)continue;const o=VIS3.objs[n.id],D=o&&o.userData.dims&&!o.userData.visBig?o.userData.dims:null;
+   if(!n.park&&!n.dir)continue;add(n,'npc',n.s,Math.max(0,n.v||0),n.d,n.park?1:n.dir,D?D.len/2:(n.kind==='bus'?5.45:4.5),D?D.wid/2:1.25,!!n.park);}
+  const T=GT.truck;if(T&&T.active&&T.lv===L&&T.obj&&T.obj.visible)add(T,'gt',T.s,T.v,T.d,1,T.half,T.hw,false);
+  if(typeof G23!=='undefined'&&G23.amb&&G23.amb.ph==='come'){const e=G23.amb,PL=G23.pool,ob=PL&&(e.fire?PL.fire:PL.amb),D=ob&&ob.userData.dims;add(e,'amb',e.as,e.av,e.ad,1,D?D.len/2:2.8,D?D.wid/2:.95,false);}
+ }catch(e){r16Log(e,'npc list');}return out;}
+function r16NpcWrite(F){const o=F.o;
+ if(F.sys==='tr'){o.s=F.s;o.v=F.v;if(F.dmod)o.d=F.d;if(F.mod){const p=posAt(clamp(o.s,0,totalLen),o.d==null?(o.dir>0?LANE:-LANE):o.d);o.obj.position.set(p.x,p.y,p.z);o.obj.rotation.y=p.h+(o.dir<0?Math.PI:0);}}
+ else if(F.sys==='g19'){o.s=F.s;o.v=F.dir*F.v;if(F.dmod)o.d=F.d;try{g19CarPose(o,0);}catch(e){}}
+ else if(F.sys==='npc'){o.s=F.s;o.v=F.v;if(F.dmod)o.d=F.d;const ob=VIS3.objs[o.id];if(ob){const P=visNpcPose(o);ob.position.set(P.x,P.y,P.z);ob.rotation.set(0,P.h,0);}}
+ else if(F.sys==='gt'){o.s=F.s;o.v=F.v;if(F.dmod)o.d=F.d;const p=posAt(o.s,o.d);o.obj.position.set(p.x,p.y,p.z);o.obj.rotation.set(0,p.h,0);}
+ else if(F.sys==='amb'){o.as=F.s;o.av=F.v;}}
+function r16NpcSep(dt){const A=r16NpcList();if(A.length<2)return;const MIN=R16N.MIN,ST=R16.npc;
+ // 對向讓路的橫向偏移：系統自己沒改 d 的話，上一幀的偏移還在 d 裡 → 先扣掉
+ for(const F of A){const o=F.o;if(F.fix||F.sys==='amb')continue;if(o.r16off){if(o.r16dw===F.d)F.d-=o.r16off;else o.r16off=0;}F.base=F.d;F.need=0;}
+ const intr=F=>F.dir*F.base<.35;   // 壓線／借道（車身中心不在自己的車道）
+ // ② 對向：在自己車道的那台往路肩讓
+ for(const B of A){if(B.fix||B.sys==='amb'||intr(B))continue;for(const X of A){if(X===B||X.fix||X.dir===B.dir)continue;const along=B.dir*(X.s-B.s),gap=along-X.hl-B.hl;if(along<0&&gap<-1)continue;if(gap>25+(B.v+X.v)*2)continue;
+   const ov=(X.hw+B.hw)-Math.abs(X.d-B.d)+.15;if(ov>0)B.need=Math.max(B.need,ov);}}
+ for(const F of A){if(F.fix||F.sys==='amb')continue;const o=F.o,cur=o.r16off||0,room=Math.max(0,3.6-(Math.abs(F.base)+F.hw)),want=Math.min(F.need,room)*Math.sign(F.base||F.dir);
+  let nv=cur;if(want!==0&&Math.abs(want)>Math.abs(cur))nv=cur+Math.sign(want)*Math.min(Math.abs(want-cur),1.0*dt+(Math.abs(want)-Math.abs(cur)>.5?.02:0));else if(!F.need)nv=cur-Math.sign(cur)*Math.min(Math.abs(cur),.6*dt);else nv=cur;
+  if(Math.abs(nv)<1e-4)nv=0;if(nv||cur){F.d=F.base+nv;F.dmod=1;F.mod=1;if(nv)ST.shift++;}o.r16off=nv;}
+ // ① 同向前後＋對向讓不開：從最前面往後
+ const mv=A.filter(F=>!F.fix).sort((a,b)=>b.dir*b.s-a.dir*a.s);
+ for(const B of mv){for(const X of A){if(X===B||(!X.fix&&!X.done&&X.dir===B.dir))continue;const ov=(X.hw+B.hw)-Math.abs(X.d-B.d);if(ov<=.05)continue;const along=B.dir*(X.s-B.s);if(along<=0)continue;const gap=along-X.hl-B.hl;
+   const opp=!X.fix&&X.dir!==B.dir;if(opp&&intr(X)&&!intr(B)&&gap>MIN+2)continue;   // 對向壓線的車會等，自己車道的先不停（太近才停）
+   const vX=X.fix||opp?0:X.v;if(gap<MIN){B.s=X.s-B.dir*(X.hl+B.hl+MIN);if(B.v>vX)B.v=vX;B.mod=1;ST.push++;}
+   else{const cap=Math.sqrt(vX*vX+2*3*(gap-MIN));if(B.v>cap){B.v=cap;B.mod=1;ST.cap++;}}}   /* 3 m/s² 平順接近，剛好停在 0.8 m */
+  B.done=1;}
+ for(const F of A)if(F.mod||F.dmod){r16NpcWrite(F);if(F.dmod)F.o.r16dw=F.o.d!=null?F.o.d:F.d;}}
+{const _rt=runTick;runTick=function(dt){const r=_rt.apply(this,arguments);try{if(R16.npcOn&&state==='run'&&L&&!L.pad&&!L.quiz){const t0=performance.now();r16NpcSep(dt);R16.npc.ms+=performance.now()-t0;R16.npc.frames++;}}catch(e){r16Log(e,'npc sep');}return r;};}
 
 try{if(window.__dojo)window.__dojo.rest16={R16,R16W,pick:()=>r16Pick(),stall:g=>r16StallFind(g),reset:r16Reset,wall:(s,d)=>{const g=r16gAt(s,d);return g?r16gWall(g,s,d):undefined;}};}catch(e){}
 /* ===== [1.6-REST] end ===== */
