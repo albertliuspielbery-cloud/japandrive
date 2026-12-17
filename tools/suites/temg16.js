@@ -34,7 +34,7 @@ const fixF=(kmh,d)=>()=>{const c=D.sim;return{thr:c.speed*3.6<kmh?0.6:0,brk:c.sp
  const ev=(fn,arg)=>pg.evaluate(`(async()=>{${LIB};return (${fn})(${JSON.stringify(arg||null)});})()`);
  try{await pg.waitForTimeout(1500);await pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.emg16,null,{timeout:120000});
   if(ONLY.includes('model')){const r=await ev(()=>{const out={};for(const k of['amb','fire','pol']){const g=M.build(k);g.updateMatrixWorld(true);let dc=0,tri=0;const b=new THREE.Box3();
-     g.traverse(o=>{if(o.isMesh){dc++;tri+=o.geometry.attributes.position.count/3;o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);b.union(bb);}});const s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),Dm=g.userData.dims;
+     const SG=E('shadowGeo');g.traverse(o=>{if(o.isMesh&&o.geometry!==SG){dc++;tri+=o.geometry.attributes.position.count/3;o.geometry.computeBoundingBox();const bb=o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);b.union(bb);}});const s=b.getSize(new THREE.Vector3()),c=b.getCenter(new THREE.Vector3()),Dm=g.userData.dims;
      out[k]={dc,tri:Math.round(tri),len:+s.z.toFixed(2),wid:+s.x.toFixed(2),h:+s.y.toFixed(2),cz:+c.z.toFixed(2),dims:Dm,lit:!!g.userData.litA,halo:g.userData.halos.length};}
     const P=E('g23Pool')();out.pool={amb:P.amb.userData.emg16,fire:P.fire.userData.emg16,pol:P.pol&&P.pol.userData.emg16,inScene:[P.amb,P.fire,P.pol].every(o=>o.parent===E('scene'))};
     const cv=E('EMG').tex.image,g2=cv.getContext('2d'),d=g2.getImageData(3*128,0,128,128).data;let n=0;for(let i=3;i<d.length;i+=4)if(d[i]>0)n++;out.platePx=n;return out;});
