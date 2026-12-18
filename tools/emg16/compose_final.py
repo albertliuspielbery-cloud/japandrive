@@ -5,7 +5,7 @@ os.environ['OUT14'] = os.environ.get('OUT16', '/home/claude/out16/emg')
 import board
 from board import *
 from PIL import Image
-board.DATE = '2026-12-17'
+board.DATE = '2026-12-18'
 RAW = os.path.join(HERE, '..', 'work', 'emg16')
 def ld(n): return Image.open(os.path.join(RAW, n + '.png')).convert('RGB')
 def ui(n):
