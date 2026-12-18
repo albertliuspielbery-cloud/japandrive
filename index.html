@@ -30416,6 +30416,26 @@ try{WARM_LIST.push({k:'emg16',need:()=>true,mk:()=>{const M=emgMats(),g=new THRE
 
 /* ---------- 測試掛勾 ---------- */
 try{if(window.__dojo)window.__dojo.emg16={EMG,build:emgBuild,pick:emgUiPick,close:emgUiClose,accOpen:emgAccOpen,chainData:emgChainData,lot:emgChainLot,prep:emgPrep,ACC:EMG_ACC,say:emgSay};}catch(e){}
+
+/* ---------- 箱根接點（1.6 整合）：用 [1.6-HAKONE] 的 lv.emg16＝{s,s0,s1,busy(s)} ----------
+   原本箱根是用 emgRoutePick 自己挑的直線（落在宮ノ下 s≈1178，救護車從 c.s+240 出現，會越過小涌谷平交道）。
+   改成：在 [s0,s1] 裡找一段完全不 busy 的區間（不碰髮夾彎巴士、平交道／車隊），救護車只在這段裡出現、開過來：
+   T＝觸發點（玩家開到這裡才出現）、A＝出現點（不超過 busy 起點前 2 m）。建議位置 s 若是 busy 就往後延，後面都 busy 才往前找。
+   出現距離最少 120 m（教練來得及靠左停）；其他路線、其他出現方式完全不動。 */
+function emgHkWin(lv){const Q=lv&&lv.emg16;if(!Q||!(Q.s1>Q.s0))return null;const bz=s=>{try{return !!Q.busy(s);}catch(e){return true;}},W=[];let a=null;
+ for(let s=Q.s0;s<=Q.s1;s+=2){if(!bz(s)){if(a==null)a=s;}else if(a!=null){W.push([a,s-2]);a=null;}}if(a!=null)W.push([a,Q.s1]);
+ const ok=W.filter(w=>w[1]-w[0]>=120);if(!ok.length)return null;
+ // 建議位置 s：busy 就往後延（找 s 之後第一段夠長的），後面沒有才往前找最近的一段
+ const w=ok.find(w=>w[1]>=Q.s+120)||ok[ok.length-1],A=Math.min(w[1]-2,Math.max(w[0]+120,Q.s)),T=Math.max(w[0],A-200);return{T:Math.round(T),A:Math.round(A),w};}
+{const _p=emgPrep;emgPrep=function(lv,ev){ev=_p.apply(this,arguments);try{if(lv&&lv.key==='hakone'&&lv.emg16){const W=emgHkWin(lv),e=ev.find(q=>q.k==='amb');
+  if(W&&e){e.s=W.T;e.hkA=W.A;e.dir='onc';ev.sort((p,q)=>(p.s0??p.s)-(q.s0??q.s));}}}catch(err){emgLog(err,'hk prep');}return ev;};}
+// 注意：G23.ev 在 buildWorld 裡產生時，箱根的 lv.emg16 可能還沒設好（實測 G23.ev 沒有 hkA），所以出現前再用目前關卡 L 補一次
+{const _t=emgTick;emgTick=function(e,c,dt,fb){const was=e.init?e.ph:'idle';
+  if(was==='idle'&&e.hkA==null&&!e.hkTry&&typeof L!=='undefined'&&L&&L.key==='hakone'&&L.emg16){e.hkTry=true;try{const W=emgHkWin(L);if(W){e.s=W.T;e.hkA=W.A;e.dir='onc';}}catch(err){emgLog(err,'hk win');}}
+  _t.apply(this,arguments);
+  if(was==='idle'&&e.ph==='come'&&e.hkA!=null&&e.dir==='onc'){try{   // 出現點限制在不 busy 的區段裡（最少在玩家前 120 m）
+   e.as=Math.max(c.s+120,Math.min(e.as,e.hkA));if(G23.amb&&G23.amb._proxy===e)G23.amb.as=e.as-130;g23Place(emgObj(e.v||'amb'),e.as,e.ad,Math.PI);EMG.stat.hk={T:e.s,A:e.hkA,as:Math.round(e.as)};}catch(err){emgLog(err,'hk tick');}}};}
+try{if(window.__dojo&&window.__dojo.emg16){window.__dojo.emg16.prep=emgPrep;window.__dojo.emg16.hkWin=emgHkWin;}}catch(e){}
 /* ===== [1.6-EMG] end ===== */
 
 

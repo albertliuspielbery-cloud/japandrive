@@ -2,12 +2,13 @@
 //   model：三台車（救護車／消防車／警車）draw call、三角形、看得到的外形＝碰撞框（userData.dims）、沒有租車「わ」牌（車牌是貼圖，檢查貼圖集）
 //   rear／onc／inter：無限自駕路三種出現方式，教練讓行 → 判定 ✓、沒事故；車流（開著）不穿過救護車；有狀態才畫；照開不讓 → amb23
 //   route：京都・嵐山固定 1 次（後方）、箱根（key 'hakone'）接點：對向
+//   hakone：（1.6 整合）箱根用 lv.emg16 的區段：整趟教練開出現 1 次、讓行 ✓、救護車不進 busy 區（巴士／平交道）、沒穿過車流；照開不讓 → amb23
 //   chain：山路大雪 s 250 左側開了チェーン着脱場（雪牆開口＋看板），停進去 → 7 步卡片 → 裝好；沒裝開過去 → chain16、不給 A
 //   acc：事故處理練習（一般道路免費、高速公路完整版鎖）、陷阱卡教練說明、結果頁按鈕、大補帖按鈕、NOC
 //   warm：簡報頁預熱後，開車中救護車出現不編譯 shader；en：新中文都有英文
 // 用法（先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/temg16.js；ONLY=model,rear,onc,inter,route,chain,acc,warm,en
 const {open}=require('../hq/lib');
-const ONLY=(process.env.ONLY||'model,rear,onc,inter,route,chain,acc,warm,en').split(',');
+const ONLY=(process.env.ONLY||'model,rear,onc,inter,route,hakone,chain,acc,warm,en').split(',');
 let pass=0,fail=0;const ok=(c,n,x)=>{if(c)pass++;else fail++;console.log((c?'PASS ':'FAIL ')+n+(x!=null?' '+(typeof x==='string'?x:JSON.stringify(x)).slice(0,900):''));};
 const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'other',tires:'summer',quality:'high',hq,car:'yaris'});
 const LIB=`const D=window.__dojo,E=window.__ev,X=D.g23,M=D.emg16;D.manual=true;const idx=k=>D.LEVELS.findIndex(l=>l.key===k);
@@ -57,6 +58,21 @@ const fixF=(kmh,d)=>()=>{const c=D.sim;return{thr:c.speed*3.6<kmh?0.6:0,brk:c.sp
     return{kyoto:a&&{dir:a.dir,v:a.v,s:a.s},hakone:h&&{dir:h.dir,v:h.v,s:h.s},karuizawa:city,run};});console.log('route',JSON.stringify(r));
    ok(r.kyoto&&r.kyoto.dir==='rear'&&r.hakone&&r.hakone.dir==='onc'&&r.karuizawa===0,'route: 京都固定 1 次（後方）、箱根接點（對向）、其他路線不加',r);
    ok(r.run&&r.run.ph==='done'&&r.run.ok===true&&r.run.acc===0&&r.run.ghost===0,'route: 京都教練讓行 ✓',r.run);}
+  if(ONLY.includes('hakone')){const r=await ev(()=>{const i=idx('hakone'),lv=D.LEVELS[i],out={};D.settings.season='other';D.settings.tires='studless';
+    D.openBrief(i);D.startLevel(i);const Q=lv.emg16,W=M.hkWin(lv),all=E('G23').ev.filter(e=>e.k==='amb');out.n=all.length;out.W=W&&{T:W.T,A:W.A};out.em=Q&&[Q.s,Q.s0,Q.s1];
+    const e=all[0];if(!e)return out;out.ev={s:e.s,dir:e.dir,v:e.v};let t=0,come=0,bz=0,maxAs=-1,ghost=0,ov=0,ov1=null;const o=()=>E('g23Pool')()[e.v==='pol'?'pol':e.v==='fire'?'fire':'amb'];
+    // 整趟教練開（從起點到停車格）
+    while(D.state()==='run'&&t<600){D.runFrame(1/60,D.coachPolicy());t+=1/60;if(e.ph==='come'){come++;if(Q.busy(e.as))bz++;maxAs=Math.max(maxAs,e.as);const q=trOverlap(e);ov+=q.n;if(q.n&&!ov1)ov1=q.first;
+      const P=o(),pp=D.posAt(e.as,e.ad);if(!P.visible||Math.hypot(P.position.x-pp.x,P.position.z-pp.z)>0.05)ghost++;}else if(e.ph==='done'&&o().visible)ghost++;}
+    const S=X.stats();out.run={st:D.state(),t:+t.toFixed(0),ph:e.ph,come:come>0,bz,maxAs:Math.round(maxAs),ok:S.ambOk,n:S.n.amb,viol:viol(),acc:(lv._st&&lv._st.acc)||0,ghost,ov,ov1,hk:M.EMG.stat.hk,grade:D.lastResult()&&D.lastResult().grade};
+    // 照開不讓（時速 30、車道中央）
+    D.startLevel(i);const e2=ambOf();X.placeSim(e2.s-40,1.5,30/3.6);t=0;while(D.state()==='run'&&t<60){D.runFrame(1/60,fixF(30,1.5)());t+=1/60;if(e2.ph==='done')break;}out.bad={ph:e2.ph,viol:viol(),ok:X.stats().ambOk};return out;});
+   console.log('hakone',JSON.stringify(r));const R=r.run||{};
+   ok(r.n===1&&r.ev&&r.ev.dir==='onc'&&r.W&&r.ev.s===r.W.T&&r.W.T>=r.em[1]&&r.W.A<=r.em[2],'hakone: 箱根 1 次（對向）、用 lv.emg16 的區段',{n:r.n,ev:r.ev,W:r.W,em:r.em});
+   ok(R.come&&R.ph==='done'&&R.ok===true&&R.n===1&&!R.viol.includes('amb23')&&R.acc===0,'hakone: 整趟教練開出現 1 次、讓行 ✓、沒事故',R);
+   ok(R.bz===0&&R.maxAs<=r.W.A,'hakone: 救護車不進巴士／平交道區（busy）',{bz:R.bz,maxAs:R.maxAs,A:r.W.A});
+   ok(R.ghost===0&&R.ov===0,'hakone: 畫的位置＝判定位置、車流沒穿過',{g:R.ghost,ov:R.ov,ov1:R.ov1});
+   ok(r.bad.viol.includes('amb23')&&r.bad.ok!==true,'hakone: 照開不讓 → amb23',r.bad);}
   if(ONLY.includes('chain')){const r=await ev(()=>{const i=idx('mtnsnow'),lv=D.LEVELS[i],C=M.EMG.CH,out={};
     D.settings.season='winter';D.settings.tires='studless';D.openBrief(i);D.startLevel(i);for(let k=0;k<3;k++)D.runFrame(1/60,{thr:0,brk:1,steer:0});
     const g=M.lot();out.lot=g&&{c:g.c,lotD:g.lotD};out.signs=lv.signs.filter(q=>/chain|board/.test(q.sym)).map(q=>q.sym);out.wall=[E('wallAt')(C,6),E('wallAt')(C,2),E('wallAt')(C-30,6)];
