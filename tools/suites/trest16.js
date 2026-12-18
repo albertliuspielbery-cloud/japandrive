@@ -42,8 +42,8 @@ const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>windo
     place(g.c[0]-2.5>g.p[0]?g.c[0]-2.5:cm,sd*7,sd*Math.PI/2,0);G.behind=g.c[0]-2.5>g.p[0]?W(g.c[0]-2.5,sd*((g.railD||4.3)+.3)):'nop';
     // 地面：開口與停車場（|d| 4～lotD−1）離路面 ≤5 cm（往下打射線量地形）
     const terr=[];E('world').traverse(o=>{if(o.isMesh&&o.material===E('MAT').terrain&&o.visible)terr.push(o);});const rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0);let fmax=0,fmin=0;
-    for(let s=g.p[0]+.5;s<=g.p[1]-.5;s+=1)for(let d=4.2;d<=g.lotD-1;d+=.8){const p=posAt(s,sd*d);rc.set(new THREE.Vector3(p.x,p.y+5,p.z),dn);const h=rc.intersectObjects(terr,false)[0];if(!h)continue;const dy=h.point.y-p.y;fmax=Math.max(fmax,dy);fmin=Math.min(fmin,dy);}
-    G.floor=[+fmin.toFixed(3),+fmax.toFixed(3)];
+    for(let s=g.p[0]+.5;s<=g.p[1]-.5;s+=1)for(let d=4.2;d<=g.lotD-1;d+=.8){if(g.walk&&d<8.05&&(s<g.c[0]||s>g.c[1]))continue;/* 小鎮：入口以外的人行道照舊（比路面高，到 8 m 坡腳） */const p=posAt(s,sd*d);rc.set(new THREE.Vector3(p.x,p.y+5,p.z),dn);const h=rc.intersectObjects(terr,false)[0];if(!h)continue;const dy=h.point.y-p.y;if(dy>fmax)G.fat=[+(s-g.s).toFixed(1),+d.toFixed(1),g.walk,g.c.map(x=>+(x-g.s).toFixed(1))];fmax=Math.max(fmax,dy);fmin=Math.min(fmin,dy);}
+    G.floor=[+fmin.toFixed(3),+fmax.toFixed(3)];G.walk=!!g.walk;
     // 開進去停好
     start();const st0=E('GRU').v.length;let dIn=Math.min(9.5,g.lotD-2.5),ci=cm;{const hit=E('r16Hit');let best=-1;for(const x of[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3,3.5,-3.5,4,-4]){const s1=cm+x;if(s1<g.c[0]+1.4||s1>g.c[1]-1.4)continue;let d=4;for(;d<=g.lotD;d+=.25){const q=posAt(s1,sd*d);if(hit(q.x,q.z,s1,1.0))break;}const dd=Math.min(9.5,g.lotD-2.5,d-2.7);if(dd>best+.3){best=dd;ci=s1;}}if(best>=6)dIn=best;}   /* 停著的車、招牌桿：找一條空的路線開進去 */
     G.ci=+(ci-cm).toFixed(1);place(Math.max(2,ci-40),1.5,0,25/3.6);const pin=path([[Math.max(4,ci-12),1.5,0,20],[Math.max(5,ci-5),1.2,0,12],[ci-1,sd*2.5,0,10],[ci,sd*6,0,7],[ci+.3,sd*dIn,1,6]],25);
@@ -77,7 +77,7 @@ const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>windo
    for(const G of r.g){const n=`${t} ${G.k}@${G.s}`;
     ok(n+' open',G.open.every(x=>x===false)&&G.ends.every(x=>!!x)&&G.far.every(x=>x&&x.sgn===G.sd&&x.ax===0),{open:G.open,ends:G.ends,far:G.far});
     ok(n+' behind',G.behind==='nop'||(G.behind&&G.behind.sgn===-G.sd),G.behind);
-    ok(n+' floor',G.floor[1]<=.05&&G.floor[0]>=-.05,G.floor);
+    ok(n+' floor',G.floor[1]<=(G.walk?.08:.05)&&G.floor[0]>=-.05,[G.floor,G.fat]);   /* 小鎮入口：切下げ後的人行道 ≤5 cm＋兩端坡 */
     ok(n+' drive-in',G.pin.i===G.pin.n&&!G.pin.crash&&G.pin.state==='run'&&!G.pin.pend&&G.pin.after.state==='run'&&!G.pin.after.pend&&!G.pin.viol.length,G.pin);
     ok(n+' building',G.bld.maxD<G.bld.fd-1.2&&G.bld.state==='run',G.bld);}
    ok(t+' ghost',r.ghost.unc===0&&r.ghost.solid>0,r.ghost);
