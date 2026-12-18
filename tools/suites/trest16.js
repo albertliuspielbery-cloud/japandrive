@@ -8,27 +8,30 @@
 //         標準畫質 NPC 輪子：同一幀合併／原本像素差異（輪子轉了一個角度）、draw call 每台少 3、高畫質不動、教練示範車不合併
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,700));};
-const ONLY=(process.env.ONLY||'summer,rest,perf').split(','),want=k=>ONLY.includes(k),HQS=(process.env.HQS||'off,on').split(',');
+const ONLY=(process.env.ONLY||'summer,route,rest,perf').split(','),want=k=>ONLY.includes(k),HQS=(process.env.HQS||'off,on').split(',');
 const INIT=(season,hq)=>`window.__R16KEEP=1;window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season,tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','zh');localStorage.removeItem('snowdojo.rest16');}`;
 // 頁面共用：開關、找路、開車
 const LIB=`window.__r16=(()=>{const D=window.__dojo,E=window.__ev;const c=D.sim,place=E('placeSim'),posAt=E('posAt'),locate=E('locate');
  const wrap=a=>((a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI;
- const quiet=()=>{try{for(const t of D.TR.cars){t.active=false;t.obj.visible=false;t.wait=1e9;}}catch(e){}try{const st=D.L()._st;if(st&&st.npc)for(const n of st.npc)n.hide=true;}catch(e){}try{E('if(GT.truck){GT.truck.active=false;if(GT.truck.obj)GT.truck.obj.visible=false;}');}catch(e){}try{E('G23.ev.length=0;g23RmAll()');}catch(e){}};
+ const quiet=()=>{try{for(const t of D.TR.cars){t.active=false;t.obj.visible=false;t.wait=1e9;}}catch(e){}try{const st=D.L()._st;if(st&&st.npc)for(const n of st.npc)n.hide=true;}catch(e){}try{E('if(GT.truck){GT.truck.active=false;if(GT.truck.obj)GT.truck.obj.visible=false;}');}catch(e){}try{E('G23.ev.length=0;g23RmAll()');}catch(e){}try{E('G24T.next=1e9;if(G24T.car){G24T.car.active=false;if(G24T.car.obj)G24T.car.obj.visible=false;}');}catch(e){}};
  const start=(key,seed)=>{const i=D.LEVELS.findIndex(l=>l.key===key);if(seed)E('endlessSeedNext='+seed);D.openBrief(i);if(seed)E('endlessSeedNext='+seed);D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});quiet();};
  let ssg=null;const steerSign=()=>{if(ssg!=null)return ssg;place(100,0,0,8/3.6);for(let i=0;i<40;i++)D.runFrame(1/60,{thr:0,brk:0,steer:.5});ssg=c.d>0?1:-1;return ssg;};
  const pend=()=>(D.L()._st&&D.L()._st.pend)?D.L()._st.pend.reason:null;
  const path=(W,maxT)=>{const sg=steerSign();let t=0,w=0,i=0,stopT=0,crash=null;while(t<maxT&&D.state()==='run'&&i<W.length){const P=W[i],dp=wrap(c.psi-c.roadH),want=Math.atan2(P[1]-c.d,P[0]-c.s),e=wrap(want-dp),v=c.speed*3.6,dist=Math.hypot(P[0]-c.s,P[1]-c.d);
    let thr=v<(P[3]||8)?(t>1.5&&v<3?.5:.28):0,brk=v>(P[3]||8)+3?.3:0;if(P[2]&&dist<1.2){thr=0;brk=.8;if(v<.5){stopT+=1/60;if(stopT>.8){i++;stopT=0;}}}else if(!P[2]&&dist<1.5)i++;
-   D.runFrame(1/60,{thr,brk,steer:Math.max(-1,Math.min(1,sg*e*2.2))});t+=1/60;if(c.onWall)w++;if(c.crashKind&&!crash)crash=c.crashKind;}
+   D.runFrame(1/60,{thr,brk,steer:Math.max(-1,Math.min(1,sg*e*2.2))});t+=1/60;if(((t*60)|0)%30===0)quiet();/* 車流會再生成（路線關後方來車）：一直清掉 */if(c.onWall)w++;if(c.crashKind&&!crash)crash=c.crashKind;}
   return{t:+t.toFixed(1),i,n:W.length,wall:w,crash,d:+c.d.toFixed(2),s:+c.s.toFixed(1),state:D.state(),pend:pend()};};
  return{D,E,c,place,posAt,locate,wrap,start,quiet,path,pend,steerSign};})();`;
 // 高畫質設定第一次載入會重新整理一次：等頁面穩定再放共用函式
 const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev,null,{timeout:300000});await pg.waitForTimeout(1500);await pg.evaluate(LIB);return;}catch(e){console.log('lib retry',String(e).slice(0,200));await pg.waitForTimeout(3000);}}throw new Error('lib');};
 (async()=>{const errs=[];
  // ================= summer =================
- if(want('summer'))for(const hq of HQS){const P=await open(430,932,1,{init:INIT('other',hq)});errs.push(...P.errs);await lib(P.pg);await P.pg.evaluate(h=>window.__ev('hqSetLevel')(h),hq);
-  try{const r=await P.pg.evaluate(async()=>{const {D,E,c,place,posAt,locate,start,path,pend}=window.__r16;D.manual=true;start('endless',3003);window.__r16.steerSign();
-   const R=D.rest16.R16,wallAt=E('wallAt'),WA=E('WA'),N5=E('N5'),THREE=window.THREE,out={hq:E('hqLevel()'),sum:!!D.L()._sum23,gaps:R.gaps.length,kinds:R.gaps.map(g=>g.k+(g.urb?'U':'R')+(g.sd>0?'L':'R')),err:R.err,g:[]};
+ // route：非冬季熱門路線（沖繩、九州、富士、京都、日光2）同一套檢查；季節設定冬天也一樣（路線的季節是固定的）
+ const JOBS=[];if(want('summer'))for(const hq of HQS)JOBS.push({K:'endless',SEED:3003,hq,sea:'other',t:'summer-'+hq});
+ if(want('route'))for(const hq of HQS)for(const K of(process.env.RLV||'okinawa,kyushu,fuji,kyoto,nikko2').split(','))JOBS.push({K,SEED:0,hq,sea:'winter',t:'route-'+K+'-'+hq});
+ for(const J of JOBS){const hq=J.hq;const P=await open(430,932,1,{init:INIT(J.sea,hq)});errs.push(...P.errs);await lib(P.pg);await P.pg.evaluate(h=>window.__ev('hqSetLevel')(h),hq);
+  try{const r=await P.pg.evaluate(async([K,SEED])=>{const {D,E,c,place,posAt,locate,start:start0,path,pend}=window.__r16;const start=()=>start0(K,SEED);D.manual=true;start();window.__r16.steerSign();
+   const R=D.rest16.R16,wallAt=E('wallAt'),WA=E('WA'),N5=E('N5'),THREE=window.THREE,out={hq:E('hqLevel()'),sum:!!D.L()._sum23,gaps:R.gaps.length,kinds:R.gaps.map(g=>(g.typ||'')+g.k+(g.urb?'U':'R')+(g.sd>0?'L':'R')+Math.round(g.s)),skip:R.skip,err:R.err,g:[]};
    D.runFrame(1/60,{thr:0,brk:1,steer:0});
    for(const g of R.gaps){const G={k:g.k,s:Math.round(g.s),sd:g.sd},sd=g.sd,cm=(g.c[0]+g.c[1])/2;
     // 斷口＝碰撞斷口：開口裡 |d| 4.5／6 不是牆；兩端外 0.5 m、|d| 4.4 是牆（車在路上時往路推）
@@ -36,22 +39,23 @@ const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>windo
     G.open=[W(cm,sd*4.5),W(g.c[0]+.4,sd*4.5),W(g.c[1]-.4,sd*4.5),W(cm,sd*6)];G.ends=[W(g.c[0]-.5,sd*4.4),W(g.c[1]+.5,sd*4.4)];G.far=[W(g.c[0]-2,sd*4.4),W(g.c[1]+2,sd*4.4)];
     // 畫的護欄：開口裡沒有護欄網格（往下打射線：|d| 4.2／4.3、離地 0.4～1.0 m 沒有東西）、兩端外 1 m 有
     // 停車場那側：車在停車場裡，護欄帶裡的點往外推
-    place(g.c[0]-2.5>g.p[0]?g.c[0]-2.5:cm,sd*7,sd*Math.PI/2,0);G.behind=g.c[0]-2.5>g.p[0]?W(g.c[0]-2.5,sd*4.7):'nop';
+    place(g.c[0]-2.5>g.p[0]?g.c[0]-2.5:cm,sd*7,sd*Math.PI/2,0);G.behind=g.c[0]-2.5>g.p[0]?W(g.c[0]-2.5,sd*((g.railD||4.3)+.3)):'nop';
     // 地面：開口與停車場（|d| 4～lotD−1）離路面 ≤5 cm（往下打射線量地形）
     const terr=[];E('world').traverse(o=>{if(o.isMesh&&o.material===E('MAT').terrain&&o.visible)terr.push(o);});const rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0);let fmax=0,fmin=0;
     for(let s=g.p[0]+.5;s<=g.p[1]-.5;s+=1)for(let d=4.2;d<=g.lotD-1;d+=.8){const p=posAt(s,sd*d);rc.set(new THREE.Vector3(p.x,p.y+5,p.z),dn);const h=rc.intersectObjects(terr,false)[0];if(!h)continue;const dy=h.point.y-p.y;fmax=Math.max(fmax,dy);fmin=Math.min(fmin,dy);}
     G.floor=[+fmin.toFixed(3),+fmax.toFixed(3)];
     // 開進去停好
-    start('endless',3003);const st0=E('GRU').v.length;place(cm-40,1.5,0,25/3.6);const pin=path([[cm-12,1.5,0,20],[cm-1,sd*2.5,0,10],[cm,sd*6,0,7],[cm+.3,sd*Math.min(9.5,g.lotD-2.5),1,6]],25);
-    for(let i=0;i<90&&D.state()==='run';i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});pin.after={state:D.state(),pend:pend(),d:+c.d.toFixed(2)};pin.viol=E('GRU').v.slice(st0).map(x=>x.k);G.pin=pin;
+    start();const st0=E('GRU').v.length;let dIn=Math.min(9.5,g.lotD-2.5),ci=cm;{const hit=E('r16Hit');let best=-1;for(const x of[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3,3.5,-3.5,4,-4]){const s1=cm+x;if(s1<g.c[0]+1.4||s1>g.c[1]-1.4)continue;let d=4;for(;d<=g.lotD;d+=.25){const q=posAt(s1,sd*d);if(hit(q.x,q.z,s1,1.0))break;}const dd=Math.min(9.5,g.lotD-2.5,d-2.7);if(dd>best+.3){best=dd;ci=s1;}}if(best>=6)dIn=best;}   /* 停著的車、招牌桿：找一條空的路線開進去 */
+    G.ci=+(ci-cm).toFixed(1);place(Math.max(2,ci-40),1.5,0,25/3.6);const pin=path([[Math.max(4,ci-12),1.5,0,20],[Math.max(5,ci-5),1.2,0,12],[ci-1,sd*2.5,0,10],[ci,sd*6,0,7],[ci+.3,sd*dIn,1,6]],25);
+    for(let i=0;i<90&&D.state()==='run';i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});pin.after={state:D.state(),pend:pend(),d:+c.d.toFixed(2)};pin.viol=E('GRU').v.slice(st0).map(x=>x.k);pin.ci=G.ci;G.pin=pin;
     // 撞店面（便利商店 |d| 12、加油站：加油島 |d| 15.5）：直直往裡開 8 km/h
-    start('endless',3003);const fd=g.k==='konbini'?12:15.5,ss=g.k==='konbini'?g.s:g.s+sd*2.2;place(ss,sd*(fd-4.5),sd*Math.PI/2,8/3.6);let mx=0;for(let i=0;i<150&&D.state()==='run';i++){D.runFrame(1/60,{thr:.25,brk:0,steer:0});mx=Math.max(mx,Math.abs(c.d));}
-    G.bld={fd,maxD:+mx.toFixed(2),state:D.state(),pend:pend()};
+    start();const fd=g.bld,r16Hit=E('r16Hit');let ss=g.s+sd*g.bs;for(const x of[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5,3,-3,3.5,-3.5,4,-4,4.5,-4.5]){const s1=g.s+sd*(g.bs+x);let free=true;for(let d=fd-7;d<=fd-1.5;d+=.5){const q=posAt(s1,sd*d);if(r16Hit(q.x,q.z,s1,.95)){free=false;break;}}if(free){ss=s1;break;}}place(ss,sd*(fd-4.5),sd*Math.PI/2,8/3.6);let mx=0;for(let i=0;i<150&&D.state()==='run';i++){D.runFrame(1/60,{thr:.25,brk:0,steer:0});mx=Math.max(mx,Math.abs(c.d));}
+    G.bld={fd,ss:+(ss-g.s).toFixed(1),maxD:+mx.toFixed(2),state:D.state(),pend:pend()};
     out.g.push(G);}
    // ghost：停車場裡（s∈p、|d| 4.6～lotD+2）地面上 0.6～1.0 m 看得到的東西要有碰撞盒
-   start('endless',3003);D.runFrame(1/60,{thr:0,brk:1,steer:0});E('world').updateMatrixWorld(true);
+   start();D.runFrame(1/60,{thr:0,brk:1,steer:0});E('world').updateMatrixWorld(true);
    const MAT=E('MAT'),inB=(B,x,z,m)=>{const dx=x-B.x,dz=z-B.z;return Math.abs(dx*B.fx+dz*B.fz)<=B.hl+m&&Math.abs(dx*B.lx+dz*B.lz)<=B.hw+m;};
-   const covered=(x,z,s)=>{for(let k=Math.floor((s-3)/10);k<=Math.floor((s+3)/10);k++)for(const B of (N5.statB&&N5.statB.get(k))||[])if(inB(B,x,z,.2))return true;return false;};
+   const SNG=E('SNG'),sngBoxOn=E('sngBoxOn');const covered=(x,z,s)=>{for(let k=Math.floor((s-3)/10);k<=Math.floor((s+3)/10);k++){for(const B of (N5.statB&&N5.statB.get(k))||[])if(inB(B,x,z,.2))return true;if(SNG.w===E('world'))for(const B of SNG.bk.get(k)||[])if(sngBoxOn(B)&&inB(B,x,z,.2))return true;}return false;};
    const vis=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;return true;};const meshes=[];
    E('world').traverse(o=>{if(!(o.isMesh||o.isInstancedMesh)||!o.geometry||!o.geometry.attributes.position||o.isSprite)return;const m=Array.isArray(o.material)?o.material[0]:o.material;if(!m||m===MAT.terrain||m===MAT.road||m===MAT.roadGloss||m===MAT.roadWet||m.depthWrite===false||(m.transparent&&m.opacity<.5)||!vis(o)||o.layers.mask===(1<<31))return;meshes.push(o);});
    const A=new THREE.Vector3(),B2=new THREE.Vector3(),C=new THREE.Vector3(),M=new THREE.Matrix4();const unc=[];let solid=0,TAG='';
@@ -60,16 +64,16 @@ const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>windo
      if(Math.max(P[0][2],P[1][2],P[2][2])<.6||Math.min(P[0][2],P[1][2],P[2][2])>1.0)return;const e=Math.max(Math.hypot(P[1][0]-P[0][0],P[1][1]-P[0][1]),Math.hypot(P[2][0]-P[0][0],P[2][1]-P[0][1]),Math.hypot(P[2][0]-P[1][0],P[2][1]-P[1][1]),Math.abs(P[1][2]-P[0][2])*2,Math.abs(P[2][2]-P[0][2])*2),n=Math.min(40,Math.max(1,Math.ceil(e/.15)));
      for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++){const u=i/n,v=j/n,w=1-u-v,s=P[0][0]*w+P[1][0]*u+P[2][0]*v,d=P[0][1]*w+P[1][1]*u+P[2][1]*v,y=P[0][2]*w+P[1][2]*u+P[2][2]*v;if(d<4.6||d>g.lotD+2||s<g.p[0]||s>g.p[1]||y<.6||y>1.0)continue;
       const k=Math.round(s*4)+':'+Math.round(d*4);if(seen.has(k))continue;seen.add(k);solid++;const p=posAt(s,sd*d);if(!covered(p.x,p.z,s))unc.push([g.k,+s.toFixed(1),+d.toFixed(1),+y.toFixed(2),TAG]);}};
-    for(const o of meshes){const geo=o.geometry,Pp=geo.attributes.position,I=geo.index,nt=I?I.count/3:Pp.count/3;{let pth='';for(let q=o,k=0;q&&k<3;q=q.parent,k++)pth+='<'+q.type+Object.keys(q.userData||{}).join('.');TAG=pth+':'+(o.material.type||'')+':'+Pp.count;}
+    for(const o of meshes){const geo=o.geometry,Pp=geo.attributes.position,I=geo.index,dr=geo.drawRange,nt=Math.min(I?I.count/3:Pp.count/3,isFinite(dr.count)?Math.floor((dr.start+dr.count)/3):1e9);/* 畫質分級只畫前段 */{let pth='';for(let q=o,k=0;q&&k<3;q=q.parent,k++)pth+='<'+q.type+Object.keys(q.userData||{}).join('.');TAG=pth+':'+(o.material.type||'')+':'+Pp.count;}
      const doT=mw=>{for(let t=0;t<nt;t++){const ia=I?I.getX(t*3):t*3,ib=I?I.getX(t*3+1):t*3+1,ic=I?I.getX(t*3+2):t*3+2;A.fromBufferAttribute(Pp,ia).applyMatrix4(mw);B2.fromBufferAttribute(Pp,ib).applyMatrix4(mw);C.fromBufferAttribute(Pp,ic).applyMatrix4(mw);
        if((A.x-pc.x)**2+(A.z-pc.z)**2>Rr*Rr&&(B2.x-pc.x)**2+(B2.z-pc.z)**2>Rr*Rr&&(C.x-pc.x)**2+(C.z-pc.z)**2>Rr*Rr)continue;tri(A,B2,C);}};
      if(o.isInstancedMesh){for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0)continue;M.premultiply(o.matrixWorld);const q=new THREE.Vector3().setFromMatrixPosition(M);if((q.x-pc.x)**2+(q.z-pc.z)**2>(Rr+8)**2)continue;doT(M);}}
      else{if(!geo.boundingSphere)geo.computeBoundingSphere();const cc=geo.boundingSphere.center.clone().applyMatrix4(o.matrixWorld);if((cc.x-pc.x)**2+(cc.z-pc.z)**2>(geo.boundingSphere.radius+Rr)**2)continue;doT(o.matrixWorld);}}}
    out.ghost={solid,unc:unc.length,ex:unc.slice(0,6)};
    // 冬天無限雪路：沒有夏天開口
-   E('settings').season='winter';try{E('g19SeasonSet')('winter');}catch(e){}start('endless',3003);out.winter={sum:!!D.L()._sum23,gaps:R.gaps.length};
-   return out;});
-   const t='summer-'+hq;ok(t+' gaps',r.sum&&r.gaps>=4&&r.err===0,{gaps:r.gaps,kinds:r.kinds,err:r.err});
+   E('settings').season='winter';try{E('g19SeasonSet')('winter');}catch(e){}if(K==='endless'){start();out.winter={sum:!!D.L()._sum23,gaps:R.gaps.length};}else{start0('karuizawa',0);out.winter={sum:false,gaps:R.gaps.length};}
+   return out;},[J.K,J.SEED]);
+   const t=J.t;ok(t+' gaps',(J.K==='endless'?r.sum&&r.gaps>=4:r.gaps>=1)&&r.err===0,{gaps:r.gaps,kinds:r.kinds,err:r.err,skip:r.skip});
    for(const G of r.g){const n=`${t} ${G.k}@${G.s}`;
     ok(n+' open',G.open.every(x=>x===false)&&G.ends.every(x=>!!x)&&G.far.every(x=>x&&x.sgn===G.sd&&x.ax===0),{open:G.open,ends:G.ends,far:G.far});
     ok(n+' behind',G.behind==='nop'||(G.behind&&G.behind.sgn===-G.sd),G.behind);
@@ -78,7 +82,7 @@ const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>windo
     ok(n+' building',G.bld.maxD<G.bld.fd-1.2&&G.bld.state==='run',G.bld);}
    ok(t+' ghost',r.ghost.unc===0&&r.ghost.solid>0,r.ghost);
    ok(t+' winter-none',!r.winter.sum&&r.winter.gaps===0,r.winter);
-  }catch(e){ok('summer-'+hq+' run',false,String(e).slice(0,300));}finally{await P.br.close();}}
+  }catch(e){ok(J.t+' run',false,String(e).slice(0,300));}finally{await P.br.close();}}
  // ================= rest =================
  if(want('rest')){const P=await open(430,932,1,{init:INIT('other','off')});errs.push(...P.errs);await lib(P.pg);
   try{const r=await P.pg.evaluate(async()=>{const {D,E,c,place,start,pend}=window.__r16;D.manual=true;const R=D.rest16.R16,out={};const coachT=()=>E('coachText')||'';const hanEN=t=>{const x=E('I18N_EN')[t]||E('i18nPat')(t)||t;return /[\u4e00-\u9fff]/.test(x)?'HAN:'+x:x;};
@@ -99,11 +103,11 @@ const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>windo
     start(key,seed);R.T0e=0;R.T0r=0;place(cm-400,1.5,0,0);for(let i=0;i<150&&!R.run.tgt;i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});const v1=E('GRU').v.length;const off1=R.run.offers;
     place(R.run.tgt?R.run.tgt.g.p[1]+30:cm+40,1.5,0,0);for(let i=0;i<5;i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});o.miss={offers0:off1,tgtAfter:!!R.run.tgt,said:coachT(),viol:E('GRU').v.length-v1,mesh:!!(R.mesh&&R.mesh.parent)};
     return o;};
-   out.sum=run('endless',3003,'other');out.win=run('karuizawa',0,'winter');
+   out.sum=run('endless',3003,'other');out.win=run('karuizawa',0,'winter');out.rt=run('kyushu',0,'winter');   /* 非冬季熱門路線（九州，右側便利商店）*/
    // 時間還沒到不提醒
    start('karuizawa');R.T0r=90;const tg=E('SNG').gaps.find(g=>g.lotD&&!g.noch&&g.k==='konbini');if(tg){place((tg.c[0]+tg.c[1])/2-400,1.5,0,0);for(let i=0;i<150;i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});out.early={tgt:!!R.run.tgt,t:E('stats.t')};}
    return out;});
-   for(const k of['sum','win']){const o=r[k],t='rest-'+k;if(o.none){ok(t+' has-lot',false,o);continue;}
+   for(const k of['sum','win','rt']){const o=r[k],t='rest-'+k;if(o.none){ok(t+' has-lot',false,o);continue;}
     ok(t+' offer',o.offer.tgt&&o.offer.mesh&&/休息/.test(o.offer.said)&&!/^HAN/.test(o.offer.en||'HAN'),o.offer);
     ok(t+' stall',o.stallOk,o.offer.st);
     ok(t+' done',o.done.done&&o.done.t>=2.9&&o.done.t<=3.6&&o.done.ach===(k==='sum')&&o.done.state==='run'&&!o.done.pend&&!o.done.viol.length&&!/^HAN/.test(o.done.en),o.done);
