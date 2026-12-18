@@ -18,7 +18,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
 const PAGE=`window.__sgT=async function(LV,HQ,MAXG){const D=window.__dojo,E=window.__ev;E('hqSetLevel')(HQ);D.manual=true;
  const idx=D.LEVELS.findIndex(l=>l.key===LV);if(idx<0)return{missing:true};
  const c=D.sim,place=E('placeSim'),wallAt=E('wallAt'),WA=E('WA'),posAt=E('posAt'),locate=E('locate'),S=D.sng.SNG,H=D.sng.H,THREE=window.THREE;
- const start=()=>{const el=document.getElementById('crStuck');if(el)el.hidden=true;if(D.LEVELS[idx].endless)D.seed(4242);D.openBrief(idx);if(D.LEVELS[idx].endless)D.seed(4242);D.startLevel(idx);D.runFrame(1/60,{thr:0,brk:1,steer:0});
+ const start=()=>{const el=document.getElementById('crStuck');if(el)el.hidden=true;if(D.LEVELS[idx].endless)D.seed(4242);D.openBrief(idx);if(D.LEVELS[idx].endless)D.seed(4242);D.startLevel(idx);try{const M=D.emg16;if(M&&D.LEVELS[idx].key==='mtnsnow')M.EMG.ch.done=true;}catch(e){}/* 1.6 整合：山路大雪 s 250 左側的店家開口也是 [1.6-EMG] 的チェーン着脱場，停進去會跳裝雪鏈卡片（踩住煞車）；這裡測的是開進／開出停車場，先當作已裝好 */D.runFrame(1/60,{thr:0,brk:1,steer:0});
   try{for(const t of D.TR.cars){t.active=false;t.obj.visible=false;t.wait=1e9;}}catch(e){}
   try{const st=D.L()._st;if(st&&st.g&&st.g.cars)for(const q of st.g.cars){q.on=false;if(q.obj)q.obj.visible=false;}if(st&&st.npc)for(const n of st.npc)n.hide=true;}catch(e){}
   try{E('if(GT.truck){GT.truck.active=false;if(GT.truck.obj)GT.truck.obj.visible=false;}');}catch(e){}};
