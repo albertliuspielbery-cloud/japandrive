@@ -29454,7 +29454,7 @@ const R16G_KIND={
  'hq:konbini':{dc:17,box:[-12.55,4.6,-9.3,9.3],lotD:12.4,flatD:21.6,bld:12.5,solid:[[-4.5,4.5,-6.5,6.5]]},'hq:gas':{dc:17.5,box:[-9.25,8.5,-8.6,8.6],lotD:16,flatD:26,bld:13.6,bs:2.75,solid:[[3.45,8.45,-4.5,2.5],[3.45,8.45,3.2,7.2]]},
  'k21:konbini':{dc:17,box:[-9.15,8.6,-8.6,8.6],lotD:16.4,flatD:25.6,bld:16.5,solid:[[-.5,8.5,-6.5,6.5]]}};   // solid＝店面建物（盒子填實，不只外牆）
 // 入口／停車場柏油（跟路面同材質）：[離路最遠, 沿路範圍 'p'＝整個店面前 'c'＝只有入口]；[HQ] 便利商店的停車場自己有柏油、路緣，到路邊為止，不另外鋪
-const R16G_ASPH={'vis:konbini':[12,'p'],'vis:gas':[20.4,'p'],'hq:gas':[8.3,'c'],'k21:konbini':[8,'c']};
+const R16G_ASPH={'vis:konbini':[12,'p'],'vis:gas':[20.4,'p'],'hq:gas':[8.3,'p'],'k21:konbini':[8,'p']};
 const R16_CUT=[.03,.045,.05,.05];   // 小鎮入口的切下げ：路緣（3.85）、人行道 4.0／4.5／6.0 m 的高度（離路面；原本 .06／.18／.18／.18）
 function r16gPlan(lv,K21){if(!K21){R16.pre=[];R16.preW=world;R16.k21rec=[];R16.k21fin=false;R16.skip=[];R16.keep=[];}const ents=[],rt=r16gRoute(lv);
  const src=K21||(VIS2.hqSites&&VIS2.hqSites.length?VIS2.hqSites.map(x=>[x[0],x[1],x[2],'hq']):(VIS2.siteList||[]).map(x=>[x[0],x[1],x[2],'vis']));
@@ -29522,7 +29522,7 @@ function r16gFinal(lv){R16.gaps=[];R16.boxes=[];R16.w=null;if(!r16gOn(lv)||!worl
  const NP=pts.length,T=[];for(const o of world.children){if(!o.isGroup||!o.children[0]||o.children[0].material!==MAT.terrain)continue;const cnt=o.children[0].geometry.attributes.position.count;if(cnt%12)continue;const NR=cnt/12;
   const st=NR===NP?1:NR===Math.ceil((NP-1)/2)+1?2:0;if(!st)continue;const P=o.children[0].geometry.attributes.position.array,r2=Math.min(NR-1,5),p=pts[Math.min(NP-1,r2*st)],k=(r2*12+6)*3;
   T.push({o,st,NR,sd:Math.sign((P[k]-p.x)*Math.cos(p.h)-(P[k+2]-p.z)*Math.sin(p.h))||1});}
- const LOT=V19_COL.lot;R16.deco={as:[],B:[],meshes:[]};
+ const LOT=V19_COL.lot;R16.deco={as:[],B:[],E:[],meshes:[]};
  for(const g of R16.pre){const tt=T.find(q=>q.sd===g.sd);if(!tt)continue;const grp=tt.o,st=tt.st,geo=grp.children[0].geometry,P=geo.attributes.position.array,N=geo.attributes.normal&&geo.attributes.normal.array,C=geo.attributes.color&&geo.attributes.color.array;
   const r0=Math.max(1,Math.floor(g.fl[0]-1.5)),r1=Math.min(pts.length-2,Math.ceil(g.fl[1]+1.5)),FD=g.flatD||g.lotD;
   for(let r2=Math.floor(r0/st);r2<=Math.ceil(r1/st)&&r2<tt.NR;r2++){const r=Math.min(NP-1,r2*st);const p=pts[r],w=sngEase(Math.min(1,Math.min(r-(g.fl[0]-1.5),(g.fl[1]+1.5)-r)/1.5)),ch=Math.cos(p.h),sh=Math.sin(p.h);if(w<=0)continue;
@@ -29546,31 +29546,38 @@ function r16gFinal(lv){R16.gaps=[];R16.boxes=[];R16.w=null;if(!r16gOn(lv)||!worl
 {const _r=sgpRaise;sgpRaise=function(lv){const r=_r.apply(this,arguments);try{r16gFinal(lv);}catch(e){r16Log(e,'final');}return r;};}
 // 外觀（使用者回報「有點假」）：入口＋停車場鋪跟路面同材質的柏油（一關一個網格）、白色停車格線、車止め、のぼり旗、立て看板（V21S 頂點色材質，一關一個網格）
 //   標準畫質：柏油、格線、のぼり 2 支；高畫質以上：再加車止め、立て看板、第 3 支のぼり。のぼり桿、看板補 N5 盒子；格線、車止め（≤0.15 m）車可以壓過
-function r16gDeco(g){if(1)return;const D=R16.deco,sd=g.sd,hq=(typeof hqLevel==='function'?hqLevel():0)>=1,RY=s=>posAt(s,0).y;
- if(g.asph){const S=g.asphS==='p'?g.p:g.c,a0=g.asph[0],a1=g.asph[1],rows=[];for(let x=S[0];x<S[1]+.5;x+=1)rows.push(Math.min(x,S[1]));
+function r16gDeco(g){const D=R16.deco,sd=g.sd,hq=(typeof hqLevel==='function'?hqLevel():0)>=1,RY=s=>posAt(s,0).y;
+ if(g.asph){const S=g.asphS==='p'?[Math.min(g.p[0],g.fl[0]+.4),Math.max(g.p[1],g.fl[1]-.4)]:g.c,a0=g.asph[0],a1=g.asph[1],rows=[];for(let x=S[0];x<S[1]+.5;x+=1)rows.push(Math.min(x,S[1]));
   for(const s of rows){const k=L.surf(Math.round(s)),SF=SURF[k]||SURF.dry,mi=SF.gloss?1:(k==='wet'||k==='ice')?2:0,A=D.as[mi]||(D.as[mi]={P:[],C:[],U:[],I:[],n:0,rows:0}),y=RY(s)+.035;
    const b0=g.walk&&(s<g.c[0]-.6||s>g.c[1]+.6)?7.9:a0;   // 小鎮：入口以外從人行道後面（坡腳）開始鋪
    for(const ad of[b0,a1]){const q=posAt(s,sd*ad),f=.8*(.95+.04*Math.sin(s*1.3+ad));A.P.push(q.x,y,q.z);A.C.push(SF.c[0]*f,SF.c[1]*f,SF.c[2]*f);A.U.push(sd*ad/4,s/4);}
    if(s!==rows[0]){const b=A.n-2;A.I.push(b,b+2,b+1,b+1,b+2,b+3);}A.n+=2;}}
  const C={T:a=>{const q=posAt(a[0],sd*a[2]);return[q.x,RY(a[0])+a[1],q.z];}},B=D.B,col=v21sCol,box=(s,ad,hl,hw,h,kind)=>{const q=posAt(s,sd*ad),Bx=mkOBB(q.x,q.z,q.h,hl,hw),l=locate(q.x,q.z,Math.round(g.s));Bx.kind=kind;Bx.r=Math.hypot(hl,hw);Bx.s0=l.s-Bx.r;Bx.s1=l.s+Bx.r;Bx.h=h;Bx.rs16=g.k;(g.decoBoxes||(g.decoBoxes=[])).push(Bx);};
  // 停車格（標準便利商店：店面前 4 格，沿路 2.5 m、離路 7～11.5 m，車頭朝店）
- if(g.typ==='vis'&&g.k==='konbini'){const W=col('#e6e6df'),K=col('#a9a69e');g.stalls=[];
-  for(let i=0;i<=4;i++){const s=g.s+sd*(-5+i*2.5);v21sFlat(C,B,s-.06,7.0,s+.06,11.5,.048,W);}v21sFlat(C,B,g.s-5.06,11.38,g.s+5.06,11.5,.048,W);
-  for(let i=0;i<4;i++){const s=g.s+sd*(-3.75+i*2.5);g.stalls.push({sc:s,dc:9.1});if(hq)v21sBox(C,B,s-.75,.03,10.8,s+.75,.15,10.95,K,col('#bcb9b1'));}}
+ if(g.typ==='vis'&&g.k==='konbini'){const W=col('#f7f7f2'),K=col('#d9d5cb');g.stalls=[];
+  for(let i=0;i<=4;i++){const s=g.s+sd*(-5+i*2.5);v21sFlat(C,B,s-.08,7.0,s+.08,11.5,.05,W);}v21sFlat(C,B,g.s-5.08,11.35,g.s+5.08,11.5,.05,W);
+  for(let i=0;i<4;i++){const s=g.s+sd*(-3.75+i*2.5);g.stalls.push({sc:s,dc:9.1});v21sBox(C,B,s-.75,.03,10.75,s+.75,.15,10.95,K,col('#ebe7de'));}}
  // のぼり旗（入口兩側、店面前；原創配色、不寫字）
- const ad0=g.walk?6.45:5.2,spots=[g.c[0]-.9,g.c[1]+.9];if(hq)spots.push(g.c[1]+2.4);
+ const ad0=g.walk?6.45:5.2,spots=[g.c[0]-.9,g.c[1]+.9,g.c[1]+2.4];
  const PO=col('#c9ccd0'),CL=[col('#d23b34'),col('#2f7fc0'),col('#d23b34')],TB=col('#f2c230');
  spots.forEach((s,i)=>{if(s<g.p[0]-1||s>g.p[1]+1)return;const sg=s<g.c[0]?-1:1;v21sBox(C,B,s-.03,.03,ad0-.03,s+.03,2.95,ad0+.03,PO,PO);
   const a=s+sg*.06,b=s+sg*.56;v21sQuad(B,C.T([a,1.05,ad0]),C.T([b,1.05,ad0]),C.T([b,2.55,ad0]),C.T([a,2.55,ad0]),CL[i%3],null);v21sQuad(B,C.T([a,2.55,ad0]),C.T([b,2.55,ad0]),C.T([b,2.82,ad0]),C.T([a,2.82,ad0]),TB,null);
   v21sBox(C,B,Math.min(s,b),2.82,ad0-.015,Math.max(s,b),2.85,ad0+.015,PO,PO);box(s,ad0,.08,.08,2.9,'pole');});
- // 立て看板（高畫質：標準便利商店門口旁）
- if(hq&&g.typ==='vis'&&g.k==='konbini'){const s=g.s+sd*5.6;v21sBox(C,B,s-.3,.03,11.05,s+.3,.98,11.45,col('#f4f2ea'),col('#2b7a5e'));v21sBox(C,B,s-.31,.72,11.03,s+.31,.94,11.47,col('#2b7a5e'));box(s,11.25,.32,.22,1,'big');}}
+ // 立て看板（便利商店門口旁；白底＋色帶、不寫字）
+ const sgAd=g.typ==='vis'&&g.k==='konbini'?11.15:g.typ==='k21'?15.7:null;
+ if(sgAd){const s=g.s+sd*5.6;v21sBox(C,B,s-.36,.03,sgAd-.22,s+.36,1.25,sgAd+.22,col('#f6f4ec'),col('#c8323c'));v21sBox(C,B,s-.37,.95,sgAd-.23,s+.37,1.22,sgAd+.23,col('#c8323c'));v21sBox(C,B,s-.37,.55,sgAd-.235,s+.37,.62,sgAd+.235,col('#2b7a5e'));box(s,sgAd,.4,.26,1.3,'big');}
+ // 小鎮入口：低緣石（一般路緣 18 cm → 入口 5 cm，顏色淺一點看得出來）
+ if(g.walk)v21sBox(C,B,g.c[0],.0,3.86,g.c[1],.06,4.02,col('#d4d3cd'),col('#e2e1dc'));
+ // 停車場照明（店面範圍兩端，柱＋燈箱；燈箱用 V21S 不受光材質）
+ if(g.typ!=='hq'){const lad=g.walk?7.2:5.6,E=D.E;for(const s of g.typ==='vis'&&g.k==='konbini'?[g.s+sd*10.6]:[g.fl[0]+.6,g.fl[1]-.6]){   // 標準便利商店另一側本來就有一支燈v21sBox(C,B,s-.07,.03,lad-.07,s+.07,4.6,lad+.07,PO,PO);v21sBox(C,B,s-.05,4.45,lad,s+.05,4.55,lad+1.1,PO,PO);
+   const H=C.T([s-.22,4.38,lad+.85]),I=C.T([s+.22,4.38,lad+.85]),J=C.T([s+.22,4.38,lad+1.35]),K2=C.T([s-.22,4.38,lad+1.35]);v21sQuad(E,H,I,J,K2,col('#fff4d6'),null);v21sQuad(E,H,K2,J,I,col('#fff4d6'),null);v21sBox(C,B,s-.24,4.39,lad+.83,s+.24,4.5,lad+1.37,PO,PO);box(s,lad,.1,.1,4.6,'pole');}}}
 // 一關的柏油（每種路面材質一個網格）＋小物件（一個網格）
 function r16gDecoMesh(){const D=R16.deco;D.meshes=[];const mats=[MAT.road,MAT.roadGloss,MAT.roadWet];
  D.as.forEach((A,mi)=>{if(!A||!A.I.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A.P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(A.C,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(A.U,2));g.setIndex(A.I);g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,mats[mi]);m.receiveShadow=true;m.userData.rs16a=1;world.add(m);D.meshes.push(m);});
  if(D.B.length&&V21S.mat){const m=v21sMesh([D.B,[],[]],V21S.mat,'L');if(m){delete m.userData.v21s;m.userData.rs16d=1;m.userData.lbNo=1;world.add(m);D.meshes.push(m);
-   if(SNG.w!==world){SNG.w=world;SNG.mine=new Set();}SNG.mine.add(m);}}   // N5 不要把整個網格當一個盒子（桿子、看板另外補盒子）
+   if(SNG.w!==world){SNG.w=world;SNG.mine=new Set();}SNG.mine.add(m);}}
+ if(D.E.length&&V21S.lit){const m=v21sMesh([D.E,[],[]],V21S.lit,'E');if(m){delete m.userData.v21s;m.userData.rs16d=1;m.userData.lbNo=1;world.add(m);D.meshes.push(m);SNG.mine.add(m);}}   // N5 不要把整個網格當一個盒子（桿子、看板另外補盒子）
  R16.stat.deco=D.meshes.length;}
 // 店面上下挪（正負都可以；[1.5-SNOWGAP] sngShiftStd 只往下）
 function r16gShift(g,dl){if(Math.abs(dl)<.015)return;const inF=r16gInF(g),vis=g.typ==='vis';
