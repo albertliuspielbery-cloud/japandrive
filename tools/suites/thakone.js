@@ -1,6 +1,6 @@
 // [1.6-HAKONE] 新路線「箱根湯本 → 芦ノ湖」：關卡建得起來、教練從頭開到終點（停進停車格、要 A）、事件（對向巴士、平交道後的車隊）、
 //   故意開快／彎裡會車／對面沒空間進平交道／湖畔停車會被扣、導航、三種畫質沒有錯誤、英文沒漏翻、地形沒蓋到路面、登山小電車換回來、遠處不裁切（far）、車流不重疊
-// 用法：node tools/suites/thakone.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,bad,nav,hq,en,terr,train 只跑部分
+// 用法：node tools/suites/thakone.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,bad,nav,hq,en,terr,train,rest 只跑部分
 const fs=require('fs');process.chdir(__dirname+'/../work');
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,1500));};
@@ -113,5 +113,30 @@ const KEY='hakone';
    const k=D.LEVELS.findIndex(l=>l.key==='kyoto');D.startLevel(k);run(3);const b=!hk().includes(geo());const fuji=E('FJ.fuji.visible');
    const f=D.LEVELS.findIndex(l=>l.key==='rules');D.startLevel(f);run(3);const c=!hk().includes(geo());return{a,green:col,b,c,fujiOnKyoto:fuji};},KEY);
   ok('train-color',r.a&&r.green>20&&r.b&&r.c&&!r.fujiOnKyoto,r);}
+ // ---- 10 [1.6-FIX] 箱根休息任務：黃線區右側店家不開口、不提示；右轉進出路外設施不算跨黃線；停在店家停車場不算湖畔駐停車 ----
+ if(want('rest')){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});
+   const lv=D.LEVELS[i],K=lv.nk,yc=lv.yellowC,ym=(yc[0][0]+yc[0][1])/2,out={};
+   out.noGo=[E('r16gNoGo')(lv,ym,-1),E('r16gNoGo')(lv,ym,1),E('r16gNoGo')(lv,K.NOSTOP[0]+60,1),E('r16gNoGo')(lv,K.NOSTOP[0]+60,-1),E('r16gBusy')(lv,ym,-1),E('r16gBusy')(lv,ym,1)];
+   const inR=(R,s)=>R.some(q=>s+12>=q[0]&&s-12<=q[1]);
+   out.gaps=E('JSON.stringify(R16.gaps.map(g=>[g.k,Math.round((g.c[0]+g.c[1])/2),g.sd]))');
+   out.badGap=E('R16.gaps').filter(g=>{const m=(g.c[0]+g.c[1])/2;return(g.sd<0&&inR(yc,m))||inR([K.NOSTOP],m);}).length;
+   // 休息任務：假的右側開口（黃線區）、湖畔開口都不會被選
+   const SNG=E('SNG'),R16=E('R16'),fake=[{k:'konbini',s:ym,sd:-1,c:[ym-5,ym+5],p:[ym-9,ym+9],lotD:12,R0:ym-14,R1:ym+14,fake16:1},{k:'konbini',s:K.NOSTOP[0]+60,sd:1,c:[K.NOSTOP[0]+55,K.NOSTOP[0]+65],p:[K.NOSTOP[0]+51,K.NOSTOP[0]+69],lotD:12,R0:K.NOSTOP[0]+46,R1:K.NOSTOP[0]+74,fake16:1}];
+   SNG.gaps.push(...fake);E('window.__sf16=r16StallFind;r16StallFind=g=>g.fake16?{sc:g.s,dc:9}:window.__sf16(g)');
+   const picked=[];try{for(const [g,s0] of[[fake[0],ym-400],[fake[1],K.NOSTOP[0]+60-400]]){D.teleport(s0,10/3.6);E('r16Reset()');R16.run.tried=null;const pk=E('r16Pick()');picked.push(pk&&pk.g&&pk.g.fake16?1:0);}}
+   finally{E('r16StallFind=window.__sf16');for(const g of fake){const k=SNG.gaps.indexOf(g);if(k>=0)SNG.gaps.splice(k,1);}}
+   out.picked=picked;
+   // 黃線：右側開口前後跨中線不算；沒有開口時照樣算
+   const tick=E('hkTick'),C=E('sim');const runT=(c,n)=>{const st=Object.assign({},lv._st,{yT:0,yOn:0,yCross:0,stopT:0,stopCnt:0,badStop:0,ySaid:1,hpSaid:1,qSaid:1,fujiSaid:1,slotSaid:1,frostSaid:1,fogSaid:1});for(let k=0;k<n;k++)tick(lv,st,c,1/60);return st;};
+   const yc0=Object.assign({},C,{s:ym,d:-1.2,speed:6,u:6});const g1={k:'konbini',s:ym+10,sd:-1,c:[ym+6,ym+16],p:[ym+2,ym+20],lotD:12};
+   const yNo=runT(yc0,60).yCross||0;SNG.gaps.push(g1);let yGap;try{yGap=runT(yc0,60).yCross||0;}finally{SNG.gaps.splice(SNG.gaps.indexOf(g1),1);}
+   out.yl=[yNo,yGap];
+   // 湖畔：停在路上 3 秒＝駐停車；停在路外（停車場，|d|>3）不算
+   const sOn=runT(Object.assign({},C,{s:K.NOSTOP[0]+60,d:1.5,speed:0,u:0}),200).badStop||0,sOff=runT(Object.assign({},C,{s:K.NOSTOP[0]+60,d:6,speed:0,u:0}),200).badStop||0;
+   out.stop=[sOn,sOff];return out;},KEY);
+  ok('rest-hk-nogo',r.noGo[0]==='yl'&&r.noGo[1]==null&&r.noGo[2]==='nostop'&&r.noGo[3]==='nostop'&&r.noGo[4]==='yl'&&r.badGap===0,r);
+  ok('rest-hk-pick',r.picked.join()==='0,0',r.picked);
+  ok('rest-hk-yellow',r.yl[0]>=1&&r.yl[1]===0,r.yl);
+  ok('rest-hk-lotstop',r.stop[0]>=1&&r.stop[1]===0,r.stop);}
  }catch(e){console.log('ERR',e.stack);ok('no-exception',false,String(e));}
  finally{ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]).length;console.log('SUMMARY',res.length-f+'/'+res.length,f?'FAIL '+res.filter(r=>!r[1]).map(r=>r[0]).join(','):'');await br.close();}})();
