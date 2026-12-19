@@ -1,0 +1,38 @@
+2026-12-19 14:21:44.745 App[15831:48918] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/8032D466-0CD8-413E-84DF-4E303703E126/data/Containers/Data/Application/6724A389-23D0-4125-81F4-D8EFEB6F8D07/Library/Cookies/tw.starlight.japandrive.binarycookies
+⚡️  Loading app at capacitor://localhost...
+⚡️  JS Eval error A JavaScript exception occurred
+⚡️  JS Eval error A JavaScript exception occurred
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  To Native ->  NativePurchases addListener 1122133
+⚡️  To Native ->  NativePurchases getPurchases 1122134
+⚡️  To Native ->  NativePurchases getProducts 1122135
+[NativePurchases] getPurchases
+[NativePurchases] productIdentifiers ["tw.starlight.japandrive.full"]
+[NativePurchases] productType inapp
+⚡️  TO JS {"purchases":[]}
+[NativePurchases] getProducts returned 1 product(s)
+⚡️  TO JS {"products":[{"subscriptionPeriod":{"unit":0,"numberOfUnits":0},"introEligibility":0,"title":"Unlock Full Version","discounts":[],"currencySymbol":"$","subscriptionGroupIdentifier":"","priceString":"$5.99","identifier":"tw.starlight.japandrive.full","price
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  WebView loaded
+⚡️  [log] - SELFTEST STEP relaunch 6.0s
+⚡️  [log] - SELFTEST PASS app flag
+⚡️  [log] - SELFTEST PASS three.js r128 loaded locally 128
+⚡️  [log] - SELFTEST PASS game loaded state menu
+⚡️  [log] - SELFTEST PASS no external resources 
+⚡️  [log] - SELFTEST PASS Barlow Condensed font available
+⚡️  [log] - SELFTEST INFO body font Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sa
+⚡️  [log] - SELFTEST INFO viewport 440x956 dpr 3 touch true
+⚡️  [log] - SELFTEST INFO capacitor ios share true filesystem true haptics true navigator.share true
+⚡️  [log] - SELFTEST PASS IAP plugin NativePurchases available (otherwise everything is free and the IAP is hidden)
+⚡️  [log] - SELFTEST INFO tts voices 0 zh 0 ja 0
+⚡️  [log] - SELFTEST INFO safe area top 62px bottom 34px left 0px
+⚡️  [log] - SELFTEST PASS agreement remembered after relaunch
+⚡️  [log] - SELFTEST PASS hold choice remembered after relaunch portrait
+⚡️  [log] - SELFTEST PASS saved data survives relaunch keys 10 missing 
+⚡️  [log] - SELFTEST NOTE landscape after rotate 440x956
+⚡️  To Native ->  Filesystem writeFile 1122136
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+⚡️  [log] - SELFTEST PASS brief opens 雪坡起步
+⚡️  [log] - SELFTEST PASS level runs in landscape run
+⚡️  [log] - SELFTEST PHASE2 DONE
+tw.starlight.japandrive: 15831

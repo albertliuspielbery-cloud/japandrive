@@ -1,0 +1,60 @@
+			com.apple.assertiond.app-state-monitor,
+			com.apple.runningboard.assertions.siri.memorylimits,
+			com.apple.runningboard.listallassertions,
+			com.apple.runningboard.pagein-prefetching,
+			com.apple.runningboard.terminateprocess,
+			com.apple.assertiond.system-shell,
+			com.apple.runningboard.posterkit.host,
+			com.apple.runningboard.primitiveattribute,
+			com.apple.backboard.client,
+			com.apple.runningboard.underlyingassertion,
+			com.apple.private.xpc.launchd.app-server,
+			com.apple.runningboard.process-state,
+			com.apple.multitasking.termination,
+			com.apple.multitasking.systemappassertions,
+			com.apple.runningboard.assertions.angeltarget,
+			com.apple.runningboard.UIKitKeyboardManagement,
+			com.apple.PerformanceTrace.Tracing
+			]>
+	7531=<RBEntitlements| [
+			com.apple.backboard.client,
+			com.apple.runningboard.terminateprocess,
+			com.apple.runningboard.primitiveattribute,
+			com.apple.private.xpc.launchd.app-server,
+			com.apple.assertiond.app-state-monitor,
+			com.apple.runningboard.terminatemanagedprocesses
+			]>
+	7586=<RBEntitlements| [
+			com.apple.runningboard.sessionkitd,
+			com.apple.runningboard.process-state,
+			com.apple.assertiond.app-state-monitor
+			]>
+	7610=<RBEntitlements| [
+			com.apple.assertiond.app-state-monitor,
+			com.apple.private.applemediaservices,
+			com.apple.runningboard.process-state,
+			com.apple.runningboard.VoiceOver,
+			com.apple.runningboard.accessibility,
+			com.apple.runningboard.AccessibilityUIServer,
+			com.apple.runningboard.launchprocess,
+			com.apple.backboard.client,
+			com.apple.runningboard.assertions.angeltarget,
+			com.apple.multitasking.unlimitedassertions
+			]>
+	
+		]>
+2026-12-19 14:18:22.057 Df runningboardd[7513:76e6] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):9399)>[uuid:5632B893-D734-49D4-8989-EEC0F50E04BC]:9437] Memory Limits: active 0 inactive 0
+ <RBJetsamProperties| tasklimit=0
+(null)>
+2026-12-19 14:18:22.057 E  runningboardd[7513:76e6] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):9399)>[uuid:5632B893-D734-49D4-8989-EEC0F50E04BC]:9437] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-19 14:18:22.057 E  runningboardd[7513:76e6] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):9399)>[uuid:5632B893-D734-49D4-8989-EEC0F50E04BC]:9437] Memorystatus failed with unexpected error: Invalid argument (22)
+2026-12-19 14:21:31.460 Df runningboardd[7513:b831] [com.apple.runningboard:ttl] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):9399)>[uuid:5632B893-D734-49D4-8989-EEC0F50E04BC]:9437] termination reported by launchd (0, 0, 0)
+2026-12-19 14:21:31.461 Df runningboardd[7513:b831] [com.apple.runningboard:process] Removing assertions for terminated process: [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):9399)>[uuid:5632B893-D734-49D4-8989-EEC0F50E04BC]:9437]
+2026-12-19 14:21:49.049 Df runningboardd[7513:bf1b] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):15831)>[uuid:8F5F6215-A35C-4929-BDBD-410987E6352E]:16317] Memory Limits: active 0 inactive 0
+ <RBJetsamProperties| tasklimit=0
+(null)>
+2026-12-19 14:21:49.049 E  runningboardd[7513:bf1b] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):15831)>[uuid:8F5F6215-A35C-4929-BDBD-410987E6352E]:16317] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-19 14:21:49.049 E  runningboardd[7513:bf1b] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):15831)>[uuid:8F5F6215-A35C-4929-BDBD-410987E6352E]:16317] Memorystatus failed with unexpected error: Invalid argument (22)
+2026-12-19 14:23:05.945 Df runningboardd[7513:cf5c] [com.apple.runningboard:ttl] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):15831)>[uuid:8F5F6215-A35C-4929-BDBD-410987E6352E]:16317] termination reported by launchd (0, 0, 0)
+2026-12-19 14:23:05.945 Df runningboardd[7513:cf5c] [com.apple.runningboard:process] Removing assertions for terminated process: [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):15831)>[uuid:8F5F6215-A35C-4929-BDBD-410987E6352E]:16317]
+2026-12-19 14:23:10.671 Df log[19636:0] [com.apple.log:] log run noninteractively, parent: 7479 (launchd_sim), args: 'log' 'show' '--last' '15m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS[c] "WebContent" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage C

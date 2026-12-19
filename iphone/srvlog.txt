@@ -1,0 +1,51 @@
+SELFTEST STEP consent 10.6s
+SELFTEST PASS app flag
+SELFTEST PASS three.js r128 loaded locally 128
+SELFTEST PASS game loaded state menu
+SELFTEST PASS no external resources 
+SELFTEST PASS Barlow Condensed font available
+SELFTEST INFO body font Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sa
+SELFTEST INFO viewport 440x956 dpr 3 touch true
+SELFTEST INFO capacitor ios share true filesystem true haptics true navigator.share true
+SELFTEST PASS IAP plugin NativePurchases available (otherwise everything is free and the IAP is hidden)
+SELFTEST INFO tts voices 0 zh 0 ja 0
+SELFTEST INFO safe area top 62px bottom 34px left 0px
+SELFTEST PASS first launch shows terms & disclaimer
+SELFTEST PASS consent closes after agree
+SELFTEST PASS asks how you hold the phone
+SELFTEST STEP hold 35.8s
+SELFTEST STEP season 49.7s
+SELFTEST PASS asks the season of the trip
+SELFTEST STEP home 64.6s
+SELFTEST PASS season closes after choice winter
+SELFTEST PASS menu state menu
+SELFTEST STEP warmup 69.9s
+SELFTEST PASS warm-up runs run
+SELFTEST STEP level 103.6s
+SELFTEST PASS brief opens 雪坡起步
+SELFTEST PASS level runs run
+SELFTEST PASS result page shows state result sim 45.4s grade X title 時間到
+SELFTEST STEP settings 153.4s
+SELFTEST PASS settings page shows
+SELFTEST PASS settings closes
+SELFTEST PASS page loaded only once in phase 1 (one extra reload allowed after switching language) 1
+SELFTEST PHASE1 DONE
+SELFTEST PASS app flag
+SELFTEST STEP relaunch 6.0s
+SELFTEST PASS three.js r128 loaded locally 128
+SELFTEST PASS game loaded state menu
+SELFTEST PASS no external resources 
+SELFTEST PASS Barlow Condensed font available
+SELFTEST INFO body font Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sa
+SELFTEST INFO viewport 440x956 dpr 3 touch true
+SELFTEST INFO capacitor ios share true filesystem true haptics true navigator.share true
+SELFTEST PASS IAP plugin NativePurchases available (otherwise everything is free and the IAP is hidden)
+SELFTEST INFO tts voices 0 zh 0 ja 0
+SELFTEST INFO safe area top 62px bottom 34px left 0px
+SELFTEST PASS hold choice remembered after relaunch portrait
+SELFTEST PASS agreement remembered after relaunch
+SELFTEST PASS saved data survives relaunch keys 10 missing 
+SELFTEST NOTE landscape after rotate 440x956
+SELFTEST PASS brief opens 雪坡起步
+SELFTEST PASS level runs in landscape run
+SELFTEST PHASE2 DONE

@@ -1,0 +1,90 @@
+2026-12-19 14:18:21.641 App[9399:32757] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/8032D466-0CD8-413E-84DF-4E303703E126/data/Containers/Data/Application/6724A389-23D0-4125-81F4-D8EFEB6F8D07/Library/Cookies/tw.starlight.japandrive.binarycookies
+⚡️  Loading app at capacitor://localhost...
+⚡️  JS Eval error A JavaScript exception occurred
+⚡️  JS Eval error A JavaScript exception occurred
+⚡️  To Native ->  Filesystem readFile 110799972
+ERROR MESSAGE:  {"errorMessage":"'readFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json'  does not exist.","code":"OS-PLUG-FILE-0008","message":"'readFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-2
+⚡️  [error] - {"errorMessage":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/8032D466-0CD8-413E-84DF-4E303703E126/data/Containers/Data/Application/6724A389-23D0-4125-81F4-D8EFEB6F8D07/Documents/snowdojo_save.json'  does not exist.","code":"OS-PLUG-FILE-0008","message":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/8032D466-0CD8-413E-84DF-4E303703E126/data/Containers/Data/Application/6724A389-23D0-4125-81F4-D8EFEB6F8D07/Documents/snowdojo_save.json'  does not exist."}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  To Native ->  NativePurchases addListener 110799973
+⚡️  To Native ->  NativePurchases getPurchases 110799974
+⚡️  To Native ->  NativePurchases getProducts 110799975
+[NativePurchases] getPurchases
+[NativePurchases] productIdentifiers ["tw.starlight.japandrive.full"]
+[NativePurchases] productType inapp
+⚡️  TO JS {"purchases":[]}
+[NativePurchases] getProducts returned 1 product(s)
+⚡️  TO JS {"products":[{"subscriptionGroupIdentifier":"","price":5.99,"description":"All snow levels, routes, quizzes and certificates","currencySymbol":"$","introductoryPrice":null,"currencyCode":"USD","subscriptionPeriod":{"unit":0,"numberOfUnits":0},"identifier":
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [log] - SELFTEST INFO navigator.language en-US ui en 
+⚡️  WebView loaded
+⚡️  To Native ->  Filesystem readFile 40036177
+ERROR MESSAGE:  {"code":"OS-PLUG-FILE-0008","message":"'readFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json'  does not exist.","errorMessage":"'readFile' failed because file at 'file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-2
+⚡️  [error] - {"code":"OS-PLUG-FILE-0008","message":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/8032D466-0CD8-413E-84DF-4E303703E126/data/Containers/Data/Application/6724A389-23D0-4125-81F4-D8EFEB6F8D07/Documents/snowdojo_save.json'  does not exist.","errorMessage":"'readFile' failed because file at 'file:///Users/runner/Library/Developer/CoreSimulator/Devices/8032D466-0CD8-413E-84DF-4E303703E126/data/Containers/Data/Application/6724A389-23D0-4125-81F4-D8EFEB6F8D07/Documents/snowdojo_save.json'  does not exist."}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  To Native ->  NativePurchases addListener 40036178
+⚡️  To Native ->  NativePurchases getPurchases 40036179
+⚡️  To Native ->  NativePurchases getProducts 40036180
+[NativePurchases] getPurchases
+[NativePurchases] productIdentifiers ["tw.starlight.japandrive.full"]
+[NativePurchases] productType inapp
+⚡️  TO JS {"purchases":[]}
+[NativePurchases] getProducts returned 1 product(s)
+⚡️  TO JS {"products":[{"subscriptionGroupIdentifier":"","price":5.99,"description":"All snow levels, routes, quizzes and certificates","currencySymbol":"$","introductoryPrice":null,"currencyCode":"USD","subscriptionPeriod":{"unit":0,"numberOfUnits":0},"identifier":
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  WebView loaded
+⚡️  [log] - SELFTEST STEP consent 10.6s
+⚡️  [log] - SELFTEST PASS app flag
+⚡️  [log] - SELFTEST PASS three.js r128 loaded locally 128
+⚡️  [log] - SELFTEST PASS game loaded state menu
+⚡️  [log] - SELFTEST PASS no external resources 
+⚡️  [log] - SELFTEST PASS Barlow Condensed font available
+⚡️  [log] - SELFTEST INFO body font Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sa
+⚡️  [log] - SELFTEST INFO viewport 440x956 dpr 3 touch true
+⚡️  [log] - SELFTEST INFO capacitor ios share true filesystem true haptics true navigator.share true
+⚡️  [log] - SELFTEST PASS IAP plugin NativePurchases available (otherwise everything is free and the IAP is hidden)
+⚡️  [log] - SELFTEST INFO tts voices 0 zh 0 ja 0
+⚡️  [log] - SELFTEST INFO safe area top 62px bottom 34px left 0px
+⚡️  [log] - SELFTEST PASS first launch shows terms & disclaimer
+⚡️  To Native ->  Filesystem writeFile 40036181
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 40036182
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 40036183
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+⚡️  [log] - SELFTEST PASS consent closes after agree
+⚡️  [log] - SELFTEST STEP hold 35.8s
+⚡️  [log] - SELFTEST PASS asks how you hold the phone
+⚡️  To Native ->  Filesystem writeFile 40036184
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+⚡️  [log] - SELFTEST STEP season 49.7s
+⚡️  [log] - SELFTEST PASS asks the season of the trip
+⚡️  To Native ->  Filesystem writeFile 40036185
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+⚡️  [log] - SELFTEST PASS season closes after choice winter
+⚡️  [log] - SELFTEST STEP home 64.6s
+⚡️  To Native ->  Filesystem writeFile 40036186
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+⚡️  [log] - SELFTEST PASS menu state menu
+⚡️  [log] - SELFTEST STEP warmup 69.9s
+⚡️  To Native ->  Filesystem writeFile 40036187
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+⚡️  [log] - SELFTEST PASS warm-up runs run
+⚡️  [log] - SELFTEST STEP level 103.6s
+⚡️  To Native ->  Filesystem writeFile 40036188
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+⚡️  [log] - SELFTEST PASS brief opens 雪坡起步
+⚡️  [log] - SELFTEST PASS level runs run
+⚡️  To Native ->  Haptics notification 40036189
+⚡️  TO JS undefined
+⚡️  To Native ->  Filesystem writeFile 40036190
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+⚡️  [log] - SELFTEST PASS result page shows state result sim 45.4s grade X title 時間到
+⚡️  [log] - SELFTEST STEP settings 153.4s
+⚡️  [log] - SELFTEST PASS settings page shows
+⚡️  [log] - SELFTEST PASS settings closes
+⚡️  [log] - SELFTEST PASS page loaded only once in phase 1 (one extra reload allowed after switching language) 1
+⚡️  [log] - SELFTEST PHASE1 DONE
+⚡️  To Native ->  Filesystem writeFile 40036191
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/6724A389-23D0-4125-81F4-D8EFEB6F8D07\/Documents\/snowdojo_save.json"}
+tw.starlight.japandrive: 9399
