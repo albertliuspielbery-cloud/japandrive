@@ -5,7 +5,7 @@
 //   rev：車頭朝下坡、R 檔，放開 → 往前滑；按 ↑（R 檔＝倒車）→ 1.5 秒內轉成往後、不會被當成換 D；倒車過（revMoved）也一樣
 //   flat：平地（s=1350）D 檔全油門／半油門 3 秒、R 檔倒車 2 秒：速度曲線和 PHY161.off 完全相同
 //   src：鍵盤（↑）、觸控踏板（類比 0.8）、手把扳機（0.8）都走 readInput：後滑中踩下去都能在 1.5 秒內往前
-//   cam：車內視角：上坡（7% 接髮夾彎前）往下看 0.5～6°；平地＝0；追車視角不動；額外俯仰每幀變化 ≤0.004 rad（平滑）、過坡度階梯時鏡頭淨俯仰不跳
+//   cam：車內視角：上坡（7% 接髮夾彎前）往下看 0.5～9°；平地＝0；追車視角不動；額外俯仰每幀變化 ≤0.004 rad（平滑）、過坡度階梯時鏡頭淨俯仰不跳
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,600));};
 const ONLY=(process.env.ONLY||'hill,rev,flat,src,cam').split(','),want=k=>ONLY.includes(k);
@@ -88,7 +88,7 @@ const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev,c=D.sim;
    // 追車視角
    view(false);place(560,0,'D');run(.5,{thr:0,brk:1,steer:0},()=>E('updateCamera')(1/60,false));out.chaseAct=K.act;out.chaseP=K.p;out.state=D.state();
    return out;});
-  const M=0.105;
+  const M=0.157;
   ok('cam-uphill-looks-down',r.upP<=-0.5*Math.PI/180&&r.upMin>=-M-1e-9&&r.act,r);
   ok('cam-smooth',r.dmax<=0.004&&r.netJump<=0.004,{dmax:r.dmax,netJump:r.netJump,thJump:r.thJump});
   ok('cam-flat-zero',Math.abs(r.flatP)<1e-6,r.flatP);

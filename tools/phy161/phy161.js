@@ -9,7 +9,7 @@
    ③ R 檔往前滑時踩 ↑：原本「倒車過、停住、按 ↑」會換回 D；車子往前滑（>1 km/h）時這時候的 ↑ 是要往後推，不算要換 D。
    觸控踏板、鍵盤、手把都走同一個 readInput → physStep，所以三種一致。
    PHY161.off=true 可以回到原本行為（測試比較用）。 */
-const PHY161={off:false,c0:.35,c1:.6,cMax:1.6,ck:{on:true,k:.6,kLvl:.4,max:.105,tau:.55,p:0,net:0,n:0,act:false},err:0};
+const PHY161={off:false,c0:.35,c1:.6,cMax:1.6,ck:{on:true,k:.8,kLvl:.6,max:.157,maxUp:.06,tau:.55,p:0,net:0,n:0,act:false},err:0};
 function phy161Log(e,w){try{if(PHY161.err++<3)console.warn('[1.6.1-PHY] '+w,e);}catch(_){}}
 function phy161Drive(c,rev,u){const F=c.engF;
  if(PHY161.off)return rev?-F*(u<0.5?1:0):F*(u>-0.5?1:0);
@@ -21,10 +21,10 @@ function phy161Drive(c,rev,u){const F=c.engF;
 /* ---------- 車內視角：俯仰隨坡度平滑微調 ----------
    使用者回報：車內視角上坡時前面的路看不太到（箱根：7% 直線接 3.5% 髮夾彎，前面的路比車身平面低，沉到引擎蓋／導航條後面）。
    做法：鏡頭淨俯仰角＝車身俯仰 ×(1−kLvl)＋前方路面修正，然後平滑（時間常數 0.55 秒）：
-   ① 上坡稍微往下看、下坡稍微往上看（抵銷車身俯仰的 kLvl＝40%，像人的頭會自然保持水平一點）；
-   ② 看前方 10 m／(14～30 m，隨車速) 兩個路面點：比車身平面低（坡頂、上坡接平緩的彎）就往下看、比較高（坡底）就往上看（k＝60%）；
+   ① 上坡稍微往下看、下坡稍微往上看（抵銷車身俯仰的 kLvl＝60%，像人的頭會自然保持水平一點）；
+   ② 看前方 10 m／(14～30 m，隨車速) 兩個路面點：比車身平面低（坡頂、上坡接平緩的彎）就往下看、比較高（坡底）就往上看（k＝80%）；
    ③ 坡度一階一階變（箱根 7%↔3.5%）時車身俯仰會瞬間跳，鏡頭改成平滑跟上，不再一頓一頓；
-   ④ 額外俯仰最多 ±6°。平地＝0（完全不變）；只動車內視角（追車視角、重播、教練示範截圖的 camHook 都不經過這裡）。 */
+   ④ 額外俯仰：往下最多 9°、往上最多 3.4°（下坡不要抬太多看到天空）。平地＝0（完全不變）；只動車內視角（追車視角、重播、教練示範截圖的 camHook 都不經過這裡）。 */
 const _p161q=new THREE.Quaternion(),_p161x=new THREE.Vector3(1,0,0);
 function phy161CkTarget(){const c=sim;const dpsi=wrapA(c.psi-c.roadH),th=Math.atan(L.grade(c.s)*Math.cos(dpsi));
  const dir=Math.cos(dpsi)>=0?1:-1,hE=1.25,eyeY=c.y+hE;let dl=0,w=0;
@@ -35,7 +35,7 @@ function phy161CkTarget(){const c=sim;const dpsi=wrapA(c.psi-c.roadH),th=Math.at
 {const _uc=updateCamera;updateCamera=function(dt,attract){const K=PHY161.ck;try{
   if(K.on&&!PHY161.off&&VIEW.cockpit&&state==='run'&&car&&L&&!L.pad&&!(window.__dojo&&window.__dojo.camHook)&&!(typeof GR!=='undefined'&&GR.on)){
    const T=phy161CkTarget();if(!cam.init||K.n===0||!isFinite(K.net))K.net=T.net;else K.net+=(T.net-K.net)*(1-Math.exp(-Math.min(dt,.1)/K.tau));
-   K.p=clamp(K.net-T.th,-K.max,K.max);K.n++;K.act=true;}else{K.act=false;K.n=0;K.p=0;}}catch(e){K.act=false;K.p=0;phy161Log(e,'ck target');}
+   K.p=clamp(K.net-T.th,-K.max,K.maxUp);K.n++;K.act=true;}else{K.act=false;K.n=0;K.p=0;}}catch(e){K.act=false;K.p=0;phy161Log(e,'ck target');}
   return _uc.apply(this,arguments);};}
 {const _cc=visCockpitCam;visCockpitCam=function(){const r=_cc.apply(this,arguments);try{const K=PHY161.ck;if(K.act&&K.p&&state==='run'){_p161q.setFromAxisAngle(_p161x,K.p);camera.quaternion.multiply(_p161q);camera.updateMatrixWorld();}}catch(e){phy161Log(e,'ck cam');}return r;};}
 /* ===== [1.6.1-PHY] end ===== */
