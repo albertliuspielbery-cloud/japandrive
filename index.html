@@ -31034,6 +31034,98 @@ function r16RtSteer(f){const c=sim;if(!L||!L.visLv||typeof GRU==='undefined'||!G
 // [1.6-FIX2] 測試掛勾：只跑 runFrame 的測試（ts19）每幀也要把車流車模型放到邏輯位置（遊戲的 frame() 會做；不然模型停在舊位置變成看不見的牆，教練撞上卡住、被推到右側車道）
 try{if(window.__dojo)window.__dojo.trafficVisual=dt=>trafficVisual(dt);}catch(e){}
 /* ===== [1.6-REST] end ===== */
+/* ===== [1.6.1-MIR] 車內視角的後照鏡接好（使用者回報：未來跑車＝流星「車內視角後照鏡好像沒接好」） =====
+   查到三個問題（標準＋高畫質、白天夜晚都一樣）：
+   ① 所有車、兩種畫質：最早的共用車內（VCK 基本網格，AlwaysDepth）自己有一面灰色室內鏡，後來各車的車內（標準 F24、高畫質 CK14／未來車）又各畫一面，
+      位置差幾公分 → 擋風玻璃上方看到兩面鏡子／兩根支架。改法：有別的車內時，基本網格換成「拿掉那面鏡子」的版本（同一個網格換幾何，不多 draw call）。
+   ② 流星／北辰的高畫質車內：室內鏡的支架上端在車頂內襯前面 20 cm 的空中（鏡子還在擋風玻璃外面），鏡面全黑。
+      改法：換掉那一組三角形——鏡子往後移到玻璃內側、掛在車頂前緣下面，支架接到車頂內襯，鏡面給灰藍色（跟標準畫質一樣）。
+   ③ 流星的攝影機後照鏡（車外的黑色細臂＋小鏡頭）：車身比車內寬，從車內看車門外板是背面（不畫），細臂根部就浮在車門飾板外 10～15 cm、上方 10 cm 的空中。
+      改法：車內視角時，在車門飾板上緣和細臂根部之間補一塊黑色鏡座（三角窗座的樣子，上窄下寬），位置每幀照車外細臂換算，車頂開關、換畫質、換車都跟著。
+      北辰的鏡頭裝在前葉子板上（擋風玻璃前面、比儀表板低），從車內本來就看不到，不用補；rs15 與一般車的門鏡根部本來就在 A 柱腳／飾板上，沒有浮空。
+   ⑤ 小跑車 rs15 車頂開：基本網格的灰色車頂內襯還在頭上（鏡子掛在一塊不該有的板子下）→ 車頂開時連它一起拿掉，
+      改補一條深色的擋風玻璃上緣框（從車內玻璃上緣接到車外 rs15o 的橫樑），室內鏡支架接在框上；車頂關時不畫。
+   ④ 高畫質：標準畫質的車內（F24）換車後又被放回來、畫在高畫質車內底下（rs15 高畫質多一面灰色鏡子）；照 hqCockpitSync 的規則每幀補藏。
+   只是畫面（車內視角才看得到），沒有碰撞；不改原本函式，全部包一層。效能：①0；②0（同一個網格）；③流星車內視角多 1 個 draw call、24 個三角形；⑤小跑車車頂開多 1 個 draw call、24 個三角形；④高畫質車內視角少畫 F24 那幾個網格。 */
+const M161={err:0,im0:null,imFull:null,imNoMir:null,fck:0,mount:null,mType:null,mKey:''};
+function m161Log(e,w){if(M161.err++<4){try{__elog(e,'mir161 '+w);}catch(_){}}}
+// 把一個非索引幾何的三角形過濾掉（kill 回傳 true 的），再接上 add（CM.Buf 建的幾何）；屬性照原本的，add 沒有的屬性補 0
+function m161Splice(g,kill,add){const A=g.attributes,p=A.position,c=A.color,N=p.count/3|0,keep=[];
+ for(let t=0;t<N;t++){let x=0,y=0,z=0;for(let k=0;k<3;k++){x+=p.getX(t*3+k)/3;y+=p.getY(t*3+k)/3;z+=p.getZ(t*3+k)/3;}if(!kill(x,y,z,c?c.getX(t*3):0,c?c.getY(t*3):0,c?c.getZ(t*3):0))keep.push(t);}
+ const n1=add?add.attributes.position.count:0,out=new THREE.BufferGeometry();
+ for(const k in A){const src=A[k],sz=src.itemSize,arr=new Float32Array((keep.length*3+n1)*sz);let o=0;for(const t of keep)for(let q=0;q<3;q++)for(let j=0;j<sz;j++)arr[o++]=src.array[(t*3+q)*sz+j];
+  const e=add&&add.attributes[k];if(e&&e.itemSize===sz)arr.set(e.array,o);out.setAttribute(k,new THREE.BufferAttribute(arr,sz));}
+ out.computeBoundingSphere();return out;}
+/* ---------- ① 基本車內網格的室內鏡：有別的車內時拿掉 ---------- */
+try{const MIR=CM.raw(0x0f1012),near=(a,b)=>Math.abs(a-b)<.002;
+ M161.im0=VCK.grp.children.find(o=>o.isMesh&&o.renderOrder===10&&o.material&&o.material.depthFunc===THREE.AlwaysDepth&&o.geometry&&o.geometry.attributes.color)||null;
+ if(M161.im0){M161.imFull=M161.im0.geometry;M161.imNoMir=m161Splice(M161.imFull,(x,y,z,r,g,b)=>near(r,MIR.r)&&near(g,MIR.g)&&near(b,MIR.b)&&x>-.6&&x<-.28&&y>.18&&z>-.6&&z<-.4,null);
+  if(M161.imNoMir.attributes.position.count===M161.imFull.attributes.position.count){M161.imNoMir.dispose();M161.imNoMir=null;}
+  // 小跑車車頂開：基本網格的車頂內襯（灰色 1.6 m 寬的板子）也要拿掉（F24／CK14 已經跳過自己的車頂內襯，只剩這塊浮在頭上，鏡子掛在它下面）
+  else{const HEAD=CM.raw(0x6a665f);M161.imOpen=m161Splice(M161.imNoMir,(x,y,z,r,g,b)=>near(r,HEAD.r)&&near(g,HEAD.g)&&near(b,HEAD.b)&&y>.25,null);}}}catch(e){m161Log(e,'im0');}
+const m161Open=()=>typeof C15!=='undefined'&&C15.open&&car&&car.userData.type==='rs15';
+function m161Im0(){const m=M161.im0;if(!m||!M161.imNoMir)return;let other=false;try{other=(typeof V21K!=='undefined'&&V21K.on)||(typeof hqOn==='function'&&hqOn());}catch(e){}
+ const g=m161Open()&&M161.imOpen?M161.imOpen:other?M161.imNoMir:M161.imFull;if(m.geometry!==g)m.geometry=g;}
+/* ---------- ①b 小跑車車頂開：擋風玻璃上緣框（車內那一面）——室內鏡的支架接在這裡（敞篷車的做法，車頂開關鏡子都在）
+   車外 rs15o 的上緣橫樑在鏡頭座標 y≈.21、z≈-.22；車內（F24／CK14）的玻璃上緣在 z≈-.36，鏡子支架從那裡出來 → 補一條深色框從車內玻璃上緣接到車外橫樑 ---------- */
+function m161Rail(){const on=VCK.grp.visible&&m161Open();if(!on){if(M161.rail)M161.rail.visible=false;return;}
+ let hq=false;try{hq=typeof hqOn==='function'&&hqOn();}catch(e){}let tY,tZ,pL,pR,key;
+ if(hq&&typeof HQC!=='undefined'&&HQC.ck&&HQC.ck.k14){const S=HQC.ck.k14;tY=S.tY;tZ=S.tZ;pL=S.pL;pR=S.pR;}
+ else if(typeof F24!=='undefined'&&F24.ck&&F24.ck.F){const F=F24.ck.F,vl=Math.hypot(F.gV[0],F.gV[1]);tY=F.gB+F.gV[0]/vl*.75;tZ=-.985+F.gV[1]/vl*.75;pL=F.pil[1];pR=F.pil[0];}
+ else{tY=.3;tZ=-.43;pL=-1.07;pR=.34;}
+ key=[tY,tZ,pL,pR].map(v=>v.toFixed(3)).join();
+ if(!M161.rail||M161.railKey!==key){if(M161.rail){VCK.grp.remove(M161.rail);M161.rail.geometry.dispose();}
+  const b=new CM.Buf(),K=CM.lin(0x141518),K2=CM.lin(0x0c0d0f),zb=Math.max(-.2,tZ+.05);
+  b.geo(CM.box([pR+.04,tY+.012,tZ-.012],[pL-.04,tY+.012,tZ-.012],.05,.034),K2);                         // 玻璃上緣的框邊
+  b.geo(CM.T(new THREE.BoxGeometry(pR-pL+.08,.034,zb-tZ+.012),(pR+pL)/2,tY+.018,(tZ-.012+zb)/2),K);     // 往後接到車外橫樑的框
+  const m=new THREE.Mesh(b.build(),new THREE.MeshLambertMaterial({vertexColors:true,depthFunc:THREE.AlwaysDepth}));m.renderOrder=9;m.frustumCulled=false;m.userData.m161rail=1;
+  M161.rail=m;M161.railKey=key;VCK.grp.add(m);}
+ M161.rail.visible=true;}
+/* ---------- ② 未來車高畫質車內的室內鏡（車內群組在 [1.3-CARS] 的閉包裡：從 VCK.grp 找出還帶著舊鏡子的那個網格，換幾何一次） ---------- */
+function m161FckMirror(){const BLK=CM.lin('#08090b'),near=(a,b)=>Math.abs(a-b)<.002,ck=typeof HQC!=='undefined'&&HQC.ck?HQC.ck.grp:null;
+ for(const g of VCK.grp.children){if(!g.isGroup||g===ck||g.userData.m161)continue;const dm=g.children[0];if(!dm||!dm.isMesh||!dm.geometry||!dm.geometry.attributes.color||dm.renderOrder!==100)continue;
+  g.userData.m161=1;const old=dm.geometry,kill=(x,y,z,r,gg,b)=>near(r,BLK.r)&&near(gg,BLK.g)&&near(b,BLK.b)&&x>-.6&&x<-.28&&y>.2&&y<.345&&z>-.65&&z<-.52;
+  const p=old.attributes.position,c=old.attributes.color;let hit=0;for(let t=0;t<p.count/3;t++){let x=0,y=0,z=0;for(let k=0;k<3;k++){x+=p.getX(t*3+k)/3;y+=p.getY(t*3+k)/3;z+=p.getZ(t*3+k)/3;}if(kill(x,y,z,c.getX(t*3),c.getY(t*3),c.getZ(t*3)))hit++;}
+  if(hit<12||hit>80)continue;   // 不是未來車的車內（或已經換過）
+  const b=new CM.Buf(),T=CM.T,FACE=CM.lin('#6f7d8a'),mx=-.44,my=.235,mz=-.455;
+  b.geo(CM.cyl([mx,.302,-.445],[mx,my+.026,mz+.004],.007,.009,6),BLK);                                  // 支架：從車頂前緣下面往下接到鏡背
+  b.geo(T(new THREE.BoxGeometry(.04,.012,.05),mx,.297,-.44),BLK);                                       // 支架底座（貼在車頂內襯下緣）
+  b.geo(T(new THREE.BoxGeometry(.25,.06,.022),mx,my,mz,.12,.1,0),BLK);                                  // 鏡框
+  {const f=new THREE.BoxGeometry(.232,.044,.004);f.translate(0,0,.0115);b.geo(T(f,mx,my,mz,.12,.1,0),FACE);}   // 鏡面（朝駕駛）
+  const ng=m161Splice(old,kill,b.build());dm.geometry=ng;old.dispose();M161.fck++;}}
+/* ---------- ③ 攝影機後照鏡（S.noMirHQ 的車＝流星／北辰）的鏡座：車門飾板上緣 → 車外細臂根部 ---------- */
+// 現在的車內是哪一種、車門飾板（內側 x、上緣 y）在鏡頭座標的位置
+function m161Trim(side){let hq=false;try{hq=typeof hqOn==='function'&&hqOn();}catch(e){}const t=car&&car.userData.type;
+ if(hq&&(t==='ryusei'||t==='hokushin'))return side<0?[-1.2,-.23]:[.47,-.23];                    // 未來車高畫質車內：門板上緣 BX(.06,.04,…, -1.23／.5, -.25)
+ if(hq&&typeof HQC!=='undefined'&&HQC.ck&&HQC.ck.k14){const S=HQC.ck.k14;return side<0?[S.pL-.11,S.gB+.03]:[S.pR+.12,S.gB+.03];}
+ if(typeof F24!=='undefined'&&F24.ck&&F24.ck.F){const F=F24.ck.F;return side<0?[F.pil[1]-.09,F.gB+.025]:[F.pil[0]+.1,F.gB+.025];}
+ return side<0?[-1.165,-.21]:[.435,-.21];}
+function m161Mount(){const t=car&&car.userData.type,S=t&&CAR_SPECS[t];
+ if(!S||!S.noMirHQ||!VCK.grp.visible){if(M161.mount)M161.mount.visible=false;return;}
+ if(!M161.mount){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(72*3),3));g.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(72*3),3));
+  const col=new Float32Array(72*3),k=CM.lin(0x0b0c0e);for(let i=0;i<72;i++)col.set([k.r,k.g,k.b],i*3);g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,depthFunc:THREE.AlwaysDepth}));m.renderOrder=9;m.frustumCulled=false;m.userData.m161mount=1;M161.mount=m;VCK.grp.add(m);}
+ // 車身網格（carBake 有 dt 屬性的那個）：細臂是畫在它的座標裡
+ let body=car.userData.m161body;if(!body||body.parent==null){body=null;car.traverse(o=>{if(!body&&o.isMesh&&o.geometry&&o.geometry.attributes.dt)body=o;});car.userData.m161body=body;}
+ if(!body){M161.mount.visible=false;return;}
+ const rn=(d,L,D)=>{if(d>=L)return 0;const q=1-d/L;return D*(1-Math.sqrt(1-q*q));},z=S.mir,yb=S.belt(z)+(S.mirY||0),xm=S.H0-rn(z-S.ZR,S.cR[0],S.cR[1])-rn(S.ZF-z,S.cF[0],S.cF[1]);
+ body.updateMatrixWorld();VCK.grp.updateMatrixWorld();const inv=M161.inv||(M161.inv=new THREE.Matrix4()),v=M161.v||(M161.v=new THREE.Vector3());inv.copy(VCK.grp.matrixWorld).invert();
+ const P=M161.mount.geometry.attributes.position,Nn=M161.mount.geometry.attributes.normal,b=new CM.Buf(),BK=CM.lin(0x0b0c0e);let n=0;
+ for(const s of[1,-1]){v.set(s*(xm-.02),yb+.045,z+.02).applyMatrix4(body.matrixWorld).applyMatrix4(inv);const side=v.x<-.37?-1:1,[xi,yt0]=m161Trim(side),xo=v.x,yt=v.y,rz=v.z;
+  // 看得到才補：細臂根部要比飾板上緣高、在飾板外側、在 A 柱腳後面（北辰的鏡頭在儀表板前下方，跳過）
+  if(yt<yt0+.02||rz<-.9||(side<0?xo>xi-.01:xo<xi+.01))continue;
+  const y0=yt0-.012,xt=xo+(xi-xo)*.3,Q=[[xi,y0,rz-.065],[xo,y0,rz-.065],[xo,y0,rz+.035],[xi,y0,rz+.035],[xt,yt,rz-.022],[xo,yt,rz-.022],[xo,yt,rz+.022],[xt,yt,rz+.022]];
+  const F=(a,b2,c,d,o)=>b.quad(Q[a],Q[b2],Q[d],Q[c],BK,o);
+  F(4,5,6,7,[0,1,0]);F(0,1,5,4,[0,0,-1]);F(3,2,6,7,[0,0,1]);F(0,3,7,4,[side>0?-1:1,0,0]);F(1,2,6,5,[side>0?1:-1,0,0]);F(0,1,2,3,[0,-1,0]);n++;}
+ const nv=b.P.length/3;if(!n||nv>72){M161.mount.visible=false;return;}
+ P.array.fill(0);Nn.array.fill(0);P.array.set(b.P);Nn.array.set(b.N);P.needsUpdate=true;Nn.needsUpdate=true;M161.mount.geometry.setDrawRange(0,nv);M161.mount.visible=true;}
+// ④ 高畫質時標準畫質的車內（F24）也要藏：hqCockpitSync 會藏，但之後換車時 f24CockpitApply 又放進一組新的（預設看得到），
+//    整組畫在高畫質車內底下，沒蓋到的地方露出來（rs15 高畫質的室內鏡上方多一面灰色鏡子就是它）。照 hqCockpitSync 的規則補藏，少畫幾個 draw call。
+function m161HideF24(){try{if(typeof V21K==='undefined'||!V21K.on||typeof hqOn!=='function'||!hqOn()||typeof HQC==='undefined'||!HQC.ck)return;
+ for(const k of['dm','cf','piv','sc','wm'])if(V21K[k]&&V21K[k].visible)V21K[k].visible=false;}catch(e){m161Log(e,'f24 hide');}}
+{const _u=visCockpitUpdate;visCockpitUpdate=function(dt,P,wk){const r=_u.apply(this,arguments);try{if(VCK.grp.visible){m161Im0();m161HideF24();m161FckMirror();}m161Mount();m161Rail();}catch(e){m161Log(e,'update');}return r;};}
+try{if(window.__dojo)window.__dojo.m161=M161;}catch(e){}
+/* ===== [1.6.1-MIR] end ===== */
 
 
 })();
