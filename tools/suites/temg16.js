@@ -6,9 +6,9 @@
 //   chain：山路大雪 s 250 左側開了チェーン着脱場（雪牆開口＋看板），停進去 → 7 步卡片 → 裝好；沒裝開過去 → chain16、不給 A
 //   acc：事故處理練習（一般道路免費、高速公路完整版鎖）、陷阱卡教練說明、結果頁按鈕、大補帖按鈕、NOC
 //   warm：簡報頁預熱後，開車中救護車出現不編譯 shader；en：新中文都有英文
-// 用法（先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/temg16.js；ONLY=model,rear,onc,inter,route,chain,acc,warm,en
+// 用法（先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/temg16.js；ONLY=model,rear,onc,inter,route,chain,fix,acc,warm,en
 const {open}=require('../hq/lib');
-const ONLY=(process.env.ONLY||'model,rear,onc,inter,route,hakone,chain,acc,warm,en').split(',');
+const ONLY=(process.env.ONLY||'model,rear,onc,inter,route,hakone,chain,fix,acc,warm,en').split(',');
 let pass=0,fail=0;const ok=(c,n,x)=>{if(c)pass++;else fail++;console.log((c?'PASS ':'FAIL ')+n+(x!=null?' '+(typeof x==='string'?x:JSON.stringify(x)).slice(0,900):''));};
 const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'other',tires:'summer',quality:'high',hq,car:'yaris'});
 const LIB=`const D=window.__dojo,E=window.__ev,X=D.g23,M=D.emg16;D.manual=true;const idx=k=>D.LEVELS.findIndex(l=>l.key===k);
@@ -111,6 +111,25 @@ const fixF=(kmh,d)=>()=>{const c=D.sim;return{thr:c.speed*3.6<kmh?0.6:0,brk:c.sp
     const e=ambOf();X.placeSim(e.s-40,1.5,40/3.6);let t=0,seen=0;while(D.state()==='run'&&t<40){D.runFrame(1/60,D.coachPolicy());t+=1/60;if(e.ph==='come'){seen++;if(seen%10===1)E('renderer').render(E('scene'),E('camera'));}if(e.ph==='done')break;}
     gl.compileShader=f0;const nw=E('renderer').info.programs.filter(p=>!P0.has(p.cacheKey)).map(p=>p.name+':'+String(p.cacheKey).slice(0,160));const R=E('renderer'),MT=E('EMG').mats,mine=[],used=[];for(const k in MT){const pp=R.properties.get(MT[k]),pr=pp.currentProgram||pp.program;if(pr){used.push(k);if(!P0.has(pr.cacheKey))mine.push(k);}}return{comp,seen,keys:E('WARM').keys.includes('emg16'),nw,mine,used};});console.log('warm',JSON.stringify(r));
    ok(r.seen>0&&r.mine.length===0&&r.used.length>=10&&r.keys,'warm: 簡報頁預熱過，緊急車輛的材質開車中不再編譯 shader（其他系統另計 comp）',r);}
+  // [1.6-FIX] 示範 → 從同一點練習：EMG 狀態（講評、撞車旗標、卡片）清空、雪鏈要重裝；卡片開著時 Esc 只關卡片（不暫停、不關大補帖）
+  if(ONLY.includes('fix')){const r=await ev(()=>{const i=idx('mtnsnow'),out={},EM=M.EMG,G=E('guide');
+    D.settings.season='winter';D.settings.tires='studless';D.openBrief(i);D.startLevel(i);for(let k=0;k<120;k++)D.runFrame(1/60,D.coachPolicy());
+    const dirty=()=>{EM.ch.done=true;EM.lines=['舊講評'];EM.crashed=true;E('emgUiOpen')(M.chainData(),{inRun:true});};
+    const esc=()=>document.body.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));   // 從 body 發（跟實際按鍵一樣：window 的捕獲階段先、冒泡階段後）
+    const snap=()=>({done:EM.ch.done,lines:EM.lines.length,crashed:EM.crashed,ui:!!EM.ui,demo:G.demo,practice:G.practice,state:D.state()});
+    // Esc：開車中的雪鏈卡片 → 只關卡片、不暫停
+    out.st0=D.state();E('emgUiOpen')(M.chainData(),{inRun:true});out.st1=D.state();esc();out.escRun={ui:!!EM.ui,state:D.state(),st0:out.st0,st1:out.st1};
+    dirty();G.failS=D.sim.s+20;G.failT=E('stats').t+20;E('startDemo')(false);out.demo=snap();   // 用名字呼叫（D.startDemo 是建立 __dojo 當時的版本，不經過後來的包層；按鈕是用名字呼叫）
+    for(let k=0;k<30;k++)D.runFrame(1/60,D.coachPolicy());
+    dirty();E('startPractice')();out.prac=snap();out.snap=!!G.snap&&!G.full;
+    // Esc：大補帖上開事故處理卡片 → 第一次只關卡片，大補帖還在
+    E('openMenu')();E('gameBookOpen')();M.accOpen('road');const bk=()=>{const b=document.getElementById('gmBook');return !!b&&!b.hidden;};out.esc0={ui:!!EM.ui,book:bk()};
+    esc();out.esc1={ui:!!EM.ui,book:bk()};esc();out.esc2={book:bk()};
+    return out;});console.log('fix',JSON.stringify(r));
+   ok(!r.escRun.ui&&r.escRun.state==='run','fix: 開車中雪鏈卡片按 Esc 只關卡片、不暫停',r.escRun);
+   ok(r.demo.demo&&!r.demo.done&&!r.demo.lines&&!r.demo.crashed&&!r.demo.ui,'fix: 教練示範清掉 EMG 狀態',r.demo);
+   ok(r.snap&&r.prac.practice&&!r.prac.demo&&r.prac.state==='run'&&!r.prac.done&&!r.prac.lines&&!r.prac.crashed&&!r.prac.ui,'fix: 從同一點練習後 EMG 狀態清空、雪鏈要重裝',r.prac);
+   ok(r.esc0.ui&&r.esc0.book&&!r.esc1.ui&&r.esc1.book&&!r.esc2.book,'fix: 大補帖上的事故卡片 Esc 先關卡片，再按才關大補帖',{a:r.esc0,b:r.esc1,c:r.esc2});}
   if(ONLY.includes('en')){const r=await ev(()=>{const EN=E('I18N_EN'),miss=[];const chk=t=>{if(!EN[t])miss.push(t);};
     for(const v of['amb','fire','pol'])for(const d of['rear','inter','onc'])chk(M.say(v,d));
     for(const k of['road','hwy']){const A=M.ACC[k];[A.tag,A.title,A.sit].concat(A.steps,A.long).forEach(chk);for(const[t,x]of A.traps){chk(t);chk(x);chk('✗ '+x);chk('你選了「'+t+'」：'+x);}}

@@ -29604,6 +29604,8 @@ try{for(const k in SVC_EN)if(!(k in I18N_EN))I18N_EN[k]=SVC_EN[k];}catch(e){}
 if(typeof iapRows==='function'){const _ir=iapRows;iapRows=function(){const R=_ir.apply(this,arguments);try{const fr=SVC_ORDER.filter(k=>SVC_SC[k].free);
   const row=[SVC_UI.box,fr.length,SVC_ORDER.length,'項',fr.map(k=>SVC_SHORT[k])];const i=R.findIndex(r=>r[0]==='大補帖');R.splice(i>=0?i+1:R.length,0,row);}catch(e){__elog(e,'svc iap rows');}return R;};}
 try{if(window.__dojo)window.__dojo.svc16={SVC,SVC_SC,SVC_FUEL,SVC_EN,svcOpen,svcClose,svcPick,svcKey,svcNext,svcLocked,svcJ,iapOpen:typeof iapOpen==='function'?iapOpen:null,G19_FUEL:typeof G19_FUEL!=="undefined"?G19_FUEL:null};}catch(e){}
+// [1.6-FIX] 買完完整版：iapRefresh 只拿掉 .iap-lk／.iap-locked，大補帖情境卡片的 svc-lk（黃色「完整版」徽章樣式）也要拿掉
+{const _r=iapRefresh;iapRefresh=function(){const r=_r.apply(this,arguments);try{document.querySelectorAll('.svc-card.svc-lk').forEach(b=>{if(!svcLocked(b.dataset.k))b.classList.remove('svc-lk');});}catch(e){__elog(e,'svc iap refresh');}return r;};}
 /* ===== [1.6-SVC] end ===== */
 /* ===== [1.6-HAKONE] 新路線「箱根湯本 → 芦ノ湖」（冬天清晨、無雪；熱門路線 group:'trip'，完整版才能玩） =====
    使用者核准設計預覽（/home/claude/out16/hak/）全部照建議：1 關、冬天清晨無雪（背陰處結冰，不要北海道雪牆）、完整版、原創配色 2 節登山小電車。
@@ -29748,6 +29750,8 @@ function hkQueue(lv,st,c,dt,npc,front,rear){const E=lv.nk,q1=npc.hkq1,q2=npc.hkq
  // 車隊：q2 在前（平交道 +23 m）、q1 在後（+15 m，緊接平交道）；q1 跟 q2 保持 9 m 以上
  for(const q of[q2,q1]){if(q.ph!=='go')continue;let vt=26/KMH;if(q===q1&&q2.ph==='go'){const gap=q2.s-q1.s-9;if(gap<12)vt=Math.min(vt,Math.max(0,gap*.8));}
   q.v+=clamp(vt-q.v,-3*dt,1.3*dt);if(q.v<0)q.v=0;q.s+=q.v*dt;if(q.s>c.s+170||q.s>E.LOT[0]-30){q.ph='gone';q.hide=1;q.v=0;}}}
+// [1.6-FIX] 車在右側店家開口前後（開口前 20 m～開口後 12 m）：右轉進出路外設施，跨中線不算黃線違規
+function hkYlGap(c){if(typeof SNG==='undefined'||!SNG.gaps||!SNG.gaps.length)return false;for(const g of SNG.gaps)if(g.sd<0&&g.c&&!g.noch&&c.s>=g.c[0]-20&&c.s<=g.c[1]+12)return true;return false;}
 /* ---------- 每幀：事件、評分數字（取代日光的 nkTick；日光兩關照舊） ---------- */
 function hkTick(lv,st,c,dt){const E=lv.nk,npc=nkNpcMap(st),[lf,lr]=carCorners(),front=c.s+lf,rear=c.s-lr,kmh=c.speed*KMH;
  hkTrainSync(lv);
@@ -29758,14 +29762,14 @@ function hkTick(lv,st,c,dt){const E=lv.nk,npc=nkNpcMap(st),[lf,lr]=carCorners(),
  // 黃色實線：第一次進黃線區提醒；車身越過中線 0.4 m 以上 0.3 秒＝跨越一次
  const inY=nkInR(lv.yellowC,c.s)&&!nkInR(lv.yellowSkip,c.s);
  if(inY&&!st.ySaid){st.ySaid=1;coach('中央線是黃色實線：禁止超車，黃線不能跨越','info',3.4,4);}
- if(inY&&c.speed>1&&c.d<.45){st.yT=(st.yT||0)+dt;if(st.yT>.3&&!st.yOn){st.yOn=1;st.yCross=(st.yCross||0)+1;coach('黃線不能跨越：開回自己的車道，黃線區不能超車','danger',2.8,5);}}
+ if(inY&&c.speed>1&&c.d<.45&&!hkYlGap(c)){st.yT=(st.yT||0)+dt;if(st.yT>.3&&!st.yOn){st.yOn=1;st.yCross=(st.yCross||0)+1;coach('黃線不能跨越：開回自己的車道，黃線區不能超車','danger',2.8,5);}}   // [1.6-FIX] 右轉進出路邊設施（右側店家開口）不算跨越黃線（日本黃線區只禁止超車／為了超車跨越，右轉進出路外設施可以）
  else if(c.d>.8||!inY){st.yT=0;st.yOn=0;}
  hkBus(lv,st,c,dt,npc,front,rear);hkQueue(lv,st,c,dt,npc,front,rear);
  const sf=L.surf(c.s);if(sf==='frost'&&c.speed>1)st.frostMax=Math.max(st.frostMax||0,kmh);
  if(sf==='frost'&&!st.frostSaid){st.frostSaid=1;coach('路面發白＝結冰：放慢到 20 左右，不急煞、不急打方向','warn',3,4);}
  if(gameFogAt(lv,c.s)>.012){st.fogMax=Math.max(st.fogMax||0,kmh);if(!st.fogSaid){st.fogSaid=1;coach('起霧了：開大燈、放慢到 30 左右，看路邊的白線','warn',3.2,4);}}
  // 湖畔「駐停車禁止」：在路上停超過 2 秒（前面沒有擋路的車）＝違規停車（照富士 FJE_stop）
- if(c.s>E.NOSTOP[0]&&c.s<E.NOSTOP[1]&&c.speed<.3){st.stopT=(st.stopT||0)+dt;if(st.stopT>2&&!st.stopCnt){st.stopCnt=1;st.badStop=(st.badStop||0)+1;coach('湖畔「駐停車禁止」：看到富士山也不能停在路上拍照，開進停車場','danger',3.2,5);}}
+ if(c.s>E.NOSTOP[0]&&c.s<E.NOSTOP[1]&&c.speed<.3&&Math.abs(c.d)<EDGE){st.stopT=(st.stopT||0)+dt;if(st.stopT>2&&!st.stopCnt){st.stopCnt=1;st.badStop=(st.badStop||0)+1;coach('湖畔「駐停車禁止」：看到富士山也不能停在路上拍照，開進停車場','danger',3.2,5);}}   // [1.6-FIX] 停在路外（店家停車場）不算駐停車
  else if(c.speed>1){st.stopT=0;st.stopCnt=0;}
  if(!st.fujiSaid&&c.s>E.LAKE[0]+30){st.fujiSaid=1;coach('對岸是富士山：看一眼就好，眼睛回到路上','info',3,3);}
  // 終點：停進停車格（照日光）
@@ -30169,7 +30173,7 @@ function emgTick(e,c,dt,fb){const v=e.v||(e.fire?'fire':'amb'),dir=e.dir||'rear'
   if(dir==='inter'&&e.enter){ok=false;why='緊急車輛接近時開進路口';}else if(inX){ok=false;why='在路口裡停車，擋住緊急車輛';}
   S.ambOk=why?null:ok;S.ambKmh=Math.round(k);S.n.amb=(S.n.amb||0)+1;
   if(ok){S.ok.amb=(S.ok.amb||0)+1;g23Ok('緊急車輛：靠左讓行 ✓','讓得好：等它走遠、確認後方再出發');}
-  else if(why){g23Viol('amb23',why,'路口附近有緊急車輛：不要進路口，在停止線前靠左停（已經在路口裡就先開出路口再靠左停）');EMG.lines.push(why==='緊急車輛接近時開進路口'?'緊急車輛從後面接近時你開進了路口：路口附近要避開路口，在停止線前靠左停（道路交通法第 40 條）。':'緊急車輛經過時你停在路口裡：已經在路口裡就先開出路口，再靠左停。');}
+  else if(why){g23Viol('amb23',why,'路口附近有緊急車輛：不要進路口，在停止線前靠左停（已經在路口裡就先開出路口再靠左停）');if(!guide.demo)EMG.lines.push(why==='緊急車輛接近時開進路口'?'緊急車輛從後面接近時你開進了路口：路口附近要避開路口，在停止線前靠左停（道路交通法第 40 條）。':'緊急車輛經過時你停在路口裡：已經在路口裡就先開出路口，再靠左停。');}   // [1.6-FIX] 教練示範不記講評（不然示範的違規會出現在玩家結果頁）
   else g23Viol('amb23','緊急車輛過來沒有靠左讓行','聽到警笛：打左方向燈、靠左減速或停車（時速 20 以下），讓'+N+'先過');}
  // 前面有還沒讓開的車（車流、玩家）就減速等（看得到的停車，不穿過去）；等太久（玩家一直不讓）就判違規
  emgLat(e,o,c,dir==='onc'?-1:1,dt);
@@ -30436,6 +30440,17 @@ function emgHkWin(lv){const Q=lv&&lv.emg16;if(!Q||!(Q.s1>Q.s0))return null;const
   if(was==='idle'&&e.ph==='come'&&e.hkA!=null&&e.dir==='onc'){try{   // 出現點限制在不 busy 的區段裡（最少在玩家前 120 m）
    e.as=Math.max(c.s+120,Math.min(e.as,e.hkA));if(G23.amb&&G23.amb._proxy===e)G23.amb.as=e.as-130;g23Place(emgObj(e.v||'amb'),e.as,e.ad,Math.PI);EMG.stat.hk={T:e.s,A:e.hkA,as:Math.round(e.as)};}catch(err){emgLog(err,'hk tick');}}};}
 try{if(window.__dojo&&window.__dojo.emg16){window.__dojo.emg16.prep=emgPrep;window.__dojo.emg16.hkWin=emgHkWin;}}catch(e){}
+/* ---------- [1.6-FIX] 交叉審查修正 ----------
+   ① 教練路口／對向讓行的提示補英文。
+   ② 教練示範、「從同一點練習」（startPractice 有 guide.snap、不是整關時不走 startRun）也清掉 EMG 狀態：
+      卡片關掉、講評、撞車旗標、雪鏈（從同一點練習要重新裝）。 */
+try{Object.assign(I18N_EN,{'緊急車輛：停止線前靠左停':'Emergency vehicle: stop left before the stop line','緊急車輛：靠左停車讓它過':'Emergency vehicle: pull over left and let it pass'});}catch(e){}
+function emgFixReset(){try{emgUiClose(true);}catch(e){emgLog(e,'fix close');}EMG.lines=[];EMG.crashed=false;emgChainReset();}
+{const _d=startDemo;startDemo=function(){emgFixReset();return _d.apply(this,arguments);};}
+{const _p=startPractice;startPractice=function(){emgFixReset();return _p.apply(this,arguments);};}
+// ③ 卡片（雪鏈、事故處理）開著時按 Esc：先關卡片（跟按 ✕ 一樣），不要關到底下的大補帖、選單，也不要暫停（捕獲階段、擋掉後面的處理）
+addEventListener('keydown',e=>{const U=EMG.ui;if(e.key!=='Escape'||!U||!U.el||!U.el.isConnected)return;e.stopImmediatePropagation();e.preventDefault();
+ try{if(U.res&&U.inRun){EMG.ui=null;U.el.remove();}else emgUiClose(false);}catch(err){emgLog(err,'esc');}},true);   // 跟 ✕ 同一套（不用 .click()：合成的點擊會冒泡到底下的層）
 /* ===== [1.6-EMG] end ===== */
 /* ===== [1.6-REST] 超商休息小任務、夏天無限自駕路店家入口開口、停車場／NPC 輪子合併（效能） =====
    ① 休息小任務（熱門路線、無限路）：開一段時間後（路線 90 秒、無限路 150 秒），前方 150～900 m 有可以停進去的便利商店／店家停車場
@@ -30479,6 +30494,11 @@ function r16gBusy(lv,s){const near=(x,r)=>x!=null&&Math.abs(x-s)<r;if(!r16gRoute
  const fin=lv.finishS||totalLen;if(s>Math.min(fin,totalLen)-30)return'finish';   // 終點後面（開不到）
  let ev=[];try{ev=lv._ev23||g23RouteEv(Object.create(lv));}catch(e){}   // Object.create：不改到這一關的 lv.signs（g23RouteEv 會加預告牌）
  for(const e of ev)if((e.k==='xwalk'||e.k==='signal')&&near(e.s,20))return'ev';return null;}
+// [1.6-FIX] 箱根（交叉審查）：黃色實線區的右側店家不開口（要跨黃線右轉，教學上不鼓勵）；湖畔「駐停車禁止」段兩側都不開
+//   r16gBusy 原本只收 (lv,s)：r16gPlan 呼叫時多傳 sd（沒傳就只看駐停車禁止）
+function r16gNoGo(lv,s,sd){if(!lv)return null;const ov=R=>{for(const r of R||[])if(s+12>=r[0]&&s-12<=r[1])return true;return false;};
+ if(lv.yellowC&&sd<0&&ov(lv.yellowC))return'yl';if(lv.nk&&lv.nk.NOSTOP&&ov([lv.nk.NOSTOP]))return'nostop';return null;}
+{const _b=r16gBusy;r16gBusy=function(lv,s,sd){const w=_b.apply(this,arguments);if(w||!r16gRoute(lv))return w;return r16gNoGo(lv,s,sd);};}
 // 地面高度跟路面差太多（坡上、路堤）：前後 p、離路 5 m～停車場深的地形高度
 function r16gSlope(lv,p,sd,d1){const y=s=>posAt(s,0).y;for(let s=p[0];s<=p[1]+1e-6;s+=2)for(let d=5;d<=d1;d+=3){const dy=visTerrY(s,sd*d)-y(s);if(Math.abs(dy)>1)return true;}return false;}
 // 護欄一節一節的範圍（跟 v19Rails／f24Pipes 的迴圈一模一樣，看到的斷口＝碰撞的斷口）
@@ -30495,7 +30515,7 @@ const R16_CUT=[.03,.045,.05,.05];   // 小鎮入口的切下げ：路緣（3.85�
 function r16gPlan(lv,K21){if(!K21){R16.pre=[];R16.preW=world;R16.k21rec=[];R16.k21fin=false;R16.skip=[];R16.keep=[];}const ents=[],rt=r16gRoute(lv);
  const src=K21||(VIS2.hqSites&&VIS2.hqSites.length?VIS2.hqSites.map(x=>[x[0],x[1],x[2],'hq']):(VIS2.siteList||[]).map(x=>[x[0],x[1],x[2],'vis']));
  for(const[k,s,sd,typ,rec]of src){if(k!=='konbini'&&k!=='gas')continue;const r=Math.round(s),kind=lv.land(r,sd);if(kind!=='urban'&&kind!=='field'&&kind!=='grass')continue;  let same=true;for(let x=r-14;x<=r+14;x+=2){const k2=lv.land(x,sd);if((k2==='urban')!==(kind==='urban')||k2==='cut'||k2==='fill'||k2==='coast'||inCrossing(x)||inBridge(x)){same=false;break;}}if(!same)continue;
-  const why=rt?r16gBusy(lv,s):null;if(why){R16.skip.push([typ+':'+k,r,sd,why]);continue;}
+  const why=rt?r16gBusy(lv,s,sd):null;/* [1.6-FIX] 多傳 sd（黃線區右側不開） */if(why){R16.skip.push([typ+':'+k,r,sd,why]);continue;}
   ents.push({k,s,sd,hq:typ==='hq',typ,rec,urb:kind==='urban'});}
  if(!ents.length)return;let anc=[[],[]];try{anc=sngAnchors(lv,ents);}catch(e){r16Log(e,'anc');}
  // 號誌路口、斑馬線（[VIS] 無限路事件，建在這之後）：號誌桿 posAt(s+5, 4.4)、停止線到斑馬線 s−0.5～s+4.2 → 入口不要開在這段（兩側）
@@ -30742,10 +30762,14 @@ function r16StallFind(g){const HW=1.25,HL=2.5,M=.3,cm=(g.c[0]+g.c[1])/2,dMax=Mat
 function r16Frame(g,st){const HW=1.25,HL=2.5,w=.2,sd=g.sd,P=[],add=(s0,s1,a0,a1)=>{const q=[[s0,a0],[s1,a0],[s1,a1],[s0,a1]].map(([s,ad])=>{const p=posAt(s,ad*sd);return[p.x,r16Floor(g,s,ad)+.04,p.z];});for(const i of[0,1,2,0,2,3])P.push(...q[i]);};
  const s0=st.sc-HW,s1=st.sc+HW,a0=st.dc-HL,a1=st.dc+HL;add(s0,s1,a0,a0+w);add(s0,s1,a1-w,a1);add(s0,s0+w,a0,a1);add(s1-w,s1,a0,a1);
  const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.computeVertexNormals();geo.computeBoundingSphere();
- const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color:0xffd100,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));
+ const m=new THREE.Mesh(geo,r16FrameMat());   // [1.6-FIX] 材質預建（WARM 預熱），每次只換幾何
  m.renderOrder=2;m.userData.lbNo=1;m.userData.lbNoRecv=1;m.userData.rs16=1;world.add(m);return m;}
+// [1.6-FIX] 黃框材質：只建一份（r16Reset 只釋放幾何），每次拿出來先換回黃色（休息完成會改成綠色）；簡報頁 WARM 一起預熱
+function r16FrameMat(){let m=R16.fmat;if(!m)m=R16.fmat=fxNR(16017,()=>new THREE.MeshBasicMaterial({color:0xffd100,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-4}));
+ m.userData.shared=true;m.color.setHex(0xffd100);m.opacity=.9;return m;}
+try{WARM_LIST.push({k:'rs16f',need:()=>R16.on,mk:()=>new THREE.Mesh(warmGeo(),r16FrameMat())});}catch(e){r16Log(e,'warm frame');}
 // 找前方的停車場（左側優先；便利商店優先於店家停車場）
-function r16Pick(){const c=sim,cand=[];for(const g of SNG.gaps){if(!g.lotD||g.noch||(g.k!=='konbini'&&g.k!=='store'))continue;const m=(g.c[0]+g.c[1])/2,ds=m-c.s;if(ds<R16.near||ds>R16.far)continue;if(L.endless&&g.p[1]>totalLen-215)continue;/* 無限路最後 200 m 會換下一段路 */cand.push({g,ds});}
+function r16Pick(){const c=sim,cand=[];for(const g of SNG.gaps){if(!g.lotD||g.noch||(g.k!=='konbini'&&g.k!=='store'))continue;const m=(g.c[0]+g.c[1])/2,ds=m-c.s;if(ds<R16.near||ds>R16.far)continue;if(L.endless&&g.p[1]>totalLen-215)continue;/* 無限路最後 200 m 會換下一段路 */if(g.c&&r16gNoGo(L,(g.c[0]+g.c[1])/2,g.sd))continue;/* [1.6-FIX] 黃線區右側、駐停車禁止段的停車場不建議 */cand.push({g,ds});}
  cand.sort((a,b)=>(a.g.sd>0?0:1)-(b.g.sd>0?0:1)||(a.g.k==='konbini'?0:1)-(b.g.k==='konbini'?0:1)||a.ds-b.ds);
  for(const x of cand){if(R16.run.tried&&R16.run.tried.has(x.g))continue;(R16.run.tried||(R16.run.tried=new Set())).add(x.g);const st=r16StallFind(x.g);if(st)return{g:x.g,st};}return null;}
 // 教練提示：別的（警告、規則）正在講就等一下再講（最多等 6 秒）
@@ -30870,8 +30894,9 @@ R16W.on0=true;
    R16.npcOn=false 關掉（量改前）；R16.npc 統計。 */
 R16.npcOn=true;R16.npc={push:0,cap:0,shift:0,n:0,ms:0,frames:0};
 const R16N={pool:[],list:[],MIN:.8};
-function r16NpcList(){const out=R16N.list;out.length=0;let k=0;const P=R16N.pool;
- const add=(o,sys,s_,v,d,dir,hl,hw,fix)=>{const F=P[k]||(P[k]={});k++;F.o=o;F.sys=sys;F.s=s_;F.v=v;F.d=d;F.dir=dir;F.hl=hl;F.hw=hw;F.fix=fix;F.mod=0;F.done=0;F.pri=0;F.yA=0;F.dmod=0;out.push(F);};
+// [1.6-FIX] 每幀成本：add 不再每次建閉包（暫存物件 R16N.pool 照舊重用）
+function r16NAdd(o,sys,s_,v,d,dir,hl,hw,fix){const P=R16N.pool,F=P[R16N.k]||(P[R16N.k]={});R16N.k++;F.o=o;F.sys=sys;F.s=s_;F.v=v;F.d=d;F.dir=dir;F.hl=hl;F.hw=hw;F.fix=fix;F.mod=0;F.done=0;F.pri=0;F.yA=0;F.dmod=0;F.raw=d;R16N.list.push(F);}
+function r16NpcList(){const out=R16N.list;out.length=0;R16N.k=0;const add=r16NAdd;R16N.builds=(R16N.builds||0)+1;
  try{if(TR.on)for(const t of TR.cars){if(!t.active)continue;const D=t.obj.userData.dims;add(t,'tr',t.s,t.v,t.d==null?(t.dir>0?LANE:-LANE):t.d,t.dir,t.half,D?D.wid/2:.85,false);}
   const st=L&&L._st;
   if(st&&st.g&&st.g.cars)for(const q of st.g.cars){if(!q.on||q.role==='cross')continue;const o=G19.npc[q.i];if(!o||!o.visible)continue;const D=o.userData.dims,fix=!!(q.parked||q.park);
@@ -30890,7 +30915,8 @@ function r16NpcWrite(F){const o=F.o;
  else if(F.sys==='npc'){o.s=F.s;o.v=F.v;if(F.dmod)o.d=F.d;const ob=VIS3.objs[o.id];if(ob){const P=visNpcPose(o);ob.position.set(P.x,P.y,P.z);ob.rotation.set(0,P.h,0);}}
  else if(F.sys==='gt'){o.s=F.s;o.v=F.v;if(F.dmod)o.d=F.d;const p=posAt(o.s,o.d);o.obj.position.set(p.x,p.y,p.z);o.obj.rotation.set(0,p.h,0);}
  else if(F.sys==='amb'){o.as=F.s;o.av=F.v;}}
-function r16NpcSep(dt){const A=r16NpcList();if(A.length<2)return;const MIN=R16N.MIN,ST=R16.npc;
+function r16NpcSep(dt,A0){const A=A0||r16NpcList();if(A.length<2)return;   // [1.6-FIX] A0：這一幀已經建好的清單（不重建）
+const MIN=R16N.MIN,ST=R16.npc;
  // 對向讓路的橫向偏移：系統自己沒改 d 的話，上一幀的偏移還在 d 裡 → 先扣掉
  for(const F of A){const o=F.o;F.base=F.d;F.need=0;if(F.fix||F.pri)continue;if(o.r16off||o.r16dg){if(o.r16dw===F.d)F.d-=(o.r16off||0)+(o.r16dg||0);else{o.r16off=0;o.r16dg=0;}}F.base=F.d;}
  const intr=F=>F.dir*F.base<.35;   // 壓線／借道（車身中心不在自己的車道）
@@ -30900,7 +30926,12 @@ function r16NpcSep(dt){const A=r16NpcList();if(A.length<2)return;const MIN=R16N.
  for(const F of A){if(F.fix||F.pri)continue;const o=F.o;let tgt=null;
   for(const E of EM){const ds=(F.s-E.s)*E.dir;if(ds<-(E.hl+F.hl+2)||ds>E.hl+F.hl+70+E.v*2)continue;const need=E.hw+F.hw+.12;if(Math.abs(F.base-E.d)>=need&&o.r16yl==null)continue;
    const side=F.base<E.d?-1:1,t=E.d+side*need,lim=(3.6-F.hw)*side,tt=side<0?Math.max(t,lim):Math.min(t,lim);if(tgt==null||(side<0?tt<tgt:tt>tgt))tgt=tt;}
-  if(tgt==null){if(o.r16yl!=null){o.r16yl=null;}continue;}
+  if(tgt==null){if(o.r16yl!=null){o.r16yl=null;}
+   // [1.6-FIX] 讓完回車道：路線 NPC（g19 京都前車、v19 箱根 hkq 等）系統自己不會把 d 拉回來 → 記下讓行前的 d，沒有讓行目標時以 0.6 m/s 慢慢回去
+   //   （系統自己改了 d＝它自己管車道位置，就不管）
+   if(o.r16y0!=null){if((F.sys==='g19'||F.sys==='npc')&&o.r16dw===F.raw){const nd=F.base+clamp(o.r16y0-F.base,-.6*dt,.6*dt);F.base=nd;F.d=nd;F.dmod=1;F.mod=1;if(Math.abs(o.r16y0-nd)<1e-3)o.r16y0=null;}else o.r16y0=null;}
+   continue;}
+  if(o.r16y0==null)o.r16y0=F.base;   // [1.6-FIX] 讓行前的 d
   const from=o.r16yl!=null?o.r16yl:F.base,app=from+clamp(tgt-from,-1.5*dt,1.5*dt),fin=tgt<F.base?Math.min(F.base,app):Math.max(F.base,app);
   o.r16yl=app;o.r16off=0;F.base=fin;F.d=fin;F.dmod=1;F.mod=1;F.yA=1;ST.yield=(ST.yield||0)+1;}
  // ② 對向：在自己車道的那台往路肩讓
@@ -30939,31 +30970,45 @@ function r16NpcSep(dt){const A=r16NpcList();if(A.length<2)return;const MIN=R16N.
      照劇本走的路口車停在原地等（這一幀的移動撤回、劇本計時也停）。號誌照原本：紅燈的車本來就停在停止線。
    ・逾時讓行：等超過 6 秒而對方也停著（例如對方在等紅燈）就換對方讓，不會兩台都卡住。
    只看至少一台是路口車／轉彎中的組合（同一條路前後、對向交給 ④）。 */
-const R16X={snap:new Map(),units:[],pool:[],n:0,EXT:1.5};R16.npc.xy=0;R16.npc.xr=0;
+const R16X={snap:new Map(),units:[],pool:[],n:0,EXT:1.5,k:0,yld:new Set(),w0:new THREE.Vector3(),rest:false};R16.npc.xy=0;R16.npc.xr=0;
 function r16Prims(o){const out={};for(const k in o){const v=o[k];if(v===null||typeof v==='number'||typeof v==='string'||typeof v==='boolean')out[k]=v;}return out;}
-function r16XUnits(){const U=[];const add=(st,obj,cls,sys,hl,hw,F)=>{if(!obj||!st)return;U.push({st,obj,cls,sys,hl,hw,F:F||null});};
- try{for(const F of r16NpcList()){if(F.sys==='amb')continue;const o=F.sys==='tr'?F.o.obj:F.sys==='g19'?G19.npc[F.o.i]:F.sys==='npc'?VIS3.objs[F.o.id]:F.sys==='gt'?F.o.obj:null;
-   const big=F.sys==='gt'||(F.sys==='npc'&&!(o&&o.userData.dims&&!o.userData.visBig));add(F.o,o,F.fix?'fix':'lane',F.sys,big?F.hl:0,big?F.hw:0,{...F});}
+// [1.6-FIX] 每幀成本（交叉審查）：原本每幀建兩次單位清單（每台 {...F} 複製、新物件）＋快照，車距整理再建一次 r16NpcList。
+//   改成：① 這一幀沒有路口車（cls 'x'）就不快照、不做路口檢查（r16XHasX 不配置物件）；② 單位物件、讓行集合、向量重用；
+//   ③ 開車後只建一次 r16NpcList，路口檢查和車距整理共用（路口檢查有把車還原到快照時才重建）。
+function r16XHasX(){try{const st=L&&L._st;
+  if(st&&st.g&&st.g.cars)for(const q of st.g.cars)if(q.on&&q.role==='cross')return true;
+  if(st&&st.npc)for(const n of st.npc)if(!n.hide&&n.kind!=='ped'&&n.kind!=='cyc'&&(n.cross||n.th!=null))return true;
+  if(typeof GRU!=='undefined'&&GN&&GN.cars)for(const sp of GRU.spots||[]){const S=sp.st;if(!S)continue;if(S.cc&&!S.cc.done)return true;if(Array.isArray(S.cars))for(const q of S.cars)if(!q.gone&&q.obj)return true;}
+ }catch(e){}return false;}
+function r16XAdd(st,obj,cls,sys,hl,hw,F){if(!obj||!st)return;const P=R16X.pool,u=P[R16X.k]||(P[R16X.k]={});R16X.k++;u.st=st;u.obj=obj;u.cls=cls;u.sys=sys;u.hl=hl;u.hw=hw;u.F=F||null;
+ u.vis=false;u.B=null;u.S=null;u.L=null;u.other=null;u.sp=0;u.mv=false;u.dx=0;u.dz=0;R16X.units.push(u);}
+function r16XUnits(A,snap){const U=R16X.units;U.length=0;R16X.k=0;const add=r16XAdd;   // A：這一幀的 r16NpcList（沒給就自己建）；snap：只要快照（不用 F）
+ try{for(const F of A||r16NpcList()){if(F.sys==='amb')continue;const o=F.sys==='tr'?F.o.obj:F.sys==='g19'?G19.npc[F.o.i]:F.sys==='npc'?VIS3.objs[F.o.id]:F.sys==='gt'?F.o.obj:null;
+   const big=F.sys==='gt'||(F.sys==='npc'&&!(o&&o.userData.dims&&!o.userData.visBig));add(F.o,o,F.fix?'fix':'lane',F.sys,big?F.hl:0,big?F.hw:0,snap?null:F);}
   const st=L&&L._st;
   if(st&&st.g&&st.g.cars)for(const q of st.g.cars)if(q.on&&q.role==='cross')add(q,G19.npc[q.i],'x','g19x',0,0);
   if(st&&st.npc)for(const n of st.npc){if(n.hide||n.kind==='ped'||n.kind==='cyc'||!(n.cross||n.th!=null))continue;const o=VIS3.objs[n.id],big=!(o&&o.userData.dims&&!o.userData.visBig);add(n,o,'x','npcx',big?(n.kind==='bus'?5.45:4.5):0,big?1.25:0);}
   if(typeof GRU!=='undefined'&&GN&&GN.cars)for(const sp of GRU.spots||[]){const S=sp.st;if(!S)continue;if(S.cc&&!S.cc.done)add(S.cc,GN.cars[0],'x','gn',0,0);if(Array.isArray(S.cars))for(const q of S.cars)if(!q.gone&&q.obj)add(q,q.obj,'x','gn',0,0);}
  }catch(e){r16Log(e,'x units');}return U;}
-function r16XSnap(){const M=R16X.snap;M.clear();if(!R16.npcOn)return;for(const u of r16XUnits()){if(u.cls==='fix')continue;const o=u.obj;M.set(u.st,{p:r16Prims(u.st),x:o.position.x,y:o.position.y,z:o.position.z,rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z,vis:o.visible});}}
+function r16XSnap(){const M=R16X.snap;M.clear();if(!R16.npcOn||!r16XHasX())return;for(const u of r16XUnits(null,true)){/* [1.6-FIX] 沒有路口車就不快照 */if(u.cls==='fix')continue;const o=u.obj;M.set(u.st,{p:r16Prims(u.st),x:o.position.x,y:o.position.y,z:o.position.z,rx:o.rotation.x,ry:o.rotation.y,rz:o.rotation.z,vis:o.visible});}}
 function r16XBox(u){const o=u.obj,p=n5Pos(o),h=o.rotation.y;if(u.hl)return mkOBB(p.x,p.z,h,u.hl,u.hw);if(o.userData.dims)return n5CarOBB(o,p.x,p.z,h);return mkOBB(p.x,p.z,h,2.2,.85);}
-function r16XRestore(u,S){const st=u.st;for(const k in S.p)st[k]=S.p[k];if(u.cls==='lane'&&typeof st.v==='number')st.v=0;const o=u.obj;o.position.set(S.x,S.y,S.z);o.rotation.set(S.rx,S.ry,S.rz);o.visible=S.vis;}
-function r16XResolve(dt){const U=r16XUnits();if(U.length<2||!U.some(u=>u.cls==='x'))return;const M=R16X.snap,ST=R16.npc;
- for(const u of U){u.vis=n5Root(u.obj);if(!u.vis)continue;u.B=r16XBox(u);const S=M.get(u.st);u.S=S;let dx=0,dz=0;if(S&&u.cls!=='fix'){const P0=u.obj.parent;const w0=new THREE.Vector3(S.x,S.y,S.z);if(P0&&P0!==scene)w0.applyMatrix4(P0.matrixWorld);dx=u.B.x-w0.x;dz=u.B.z-w0.z;}
+function r16XRestore(u,S){if(u.cls==='lane')R16X.rest=true;const st=u.st;   // [1.6-FIX] rest：車道上的車被還原 → 車距整理要重建清單
+for(const k in S.p)st[k]=S.p[k];if(u.cls==='lane'&&typeof st.v==='number')st.v=0;const o=u.obj;o.position.set(S.x,S.y,S.z);o.rotation.set(S.rx,S.ry,S.rz);o.visible=S.vis;}
+function r16XResolve(dt,A){const U=r16XUnits(A);if(U.length<2)return;let hx=false;for(const u of U)if(u.cls==='x'){hx=true;break;}if(!hx)return;const M=R16X.snap,ST=R16.npc;
+ for(const u of U){u.vis=n5Root(u.obj);if(!u.vis)continue;u.B=r16XBox(u);const S=M.get(u.st);u.S=S;let dx=0,dz=0;if(S&&u.cls!=='fix'){const P0=u.obj.parent;const w0=R16X.w0.set(S.x,S.y,S.z);if(P0&&P0!==scene)w0.applyMatrix4(P0.matrixWorld);dx=u.B.x-w0.x;dz=u.B.z-w0.z;}
   const m=Math.hypot(dx,dz);u.sp=m/Math.max(dt,1e-3);u.mv=m>1e-4;const fx=u.B.fx,fz=u.B.fz,sg=u.mv&&(dx*fx+dz*fz)<0?-1:1;u.dx=fx*sg;u.dz=fz*sg;
-  const ext=u.mv||u.st.r16xw?R16X.EXT+Math.min(22,u.sp*1.5):0;u.L=ext>0?Object.assign({},u.B,{x:u.B.x+u.dx*ext/2,z:u.B.z+u.dz*ext/2,hl:u.B.hl+ext/2}):u.B;}
- const yld=new Set();
+  const ext=u.mv||u.st.r16xw?R16X.EXT+Math.min(22,u.sp*1.5):0;if(ext>0){const Lb=Object.assign(u.Lb||(u.Lb={}),u.B);Lb.x=u.B.x+u.dx*ext/2;Lb.z=u.B.z+u.dz*ext/2;Lb.hl=u.B.hl+ext/2;u.L=Lb;}else u.L=u.B;}   // [1.6-FIX] 前看盒子重用
+ const yld=R16X.yld;yld.clear();
+ // [1.6-FIX] 停著的車（fix）不會動：路口車對它只看自己的車身（不看前看延伸，彎角邊停的車不會擋住）；等它超過 6 秒就不再讓它（20 秒內），不會一直卡住
+ const ig=(P,Q)=>{const g=P.st.r16xig;return !!g&&g.o===Q.st&&stats.t-g.t<20;};
  for(let i=0;i<U.length;i++)for(let j=i+1;j<U.length;j++){const A=U[i],B=U[j];if(!A.vis||!B.vis||(A.cls!=='x'&&B.cls!=='x'))continue;if(A.cls==='fix'&&B.cls==='fix')continue;
   if((A.B.x-B.B.x)**2+(A.B.z-B.B.z)**2>45*45)continue;
-  const hA=A.cls!=='fix'&&!!obbHit(A.L,B.B),hB=B.cls!=='fix'&&!!obbHit(B.L,A.B);let y=null;
+  const hA=A.cls!=='fix'&&!(B.cls==='fix'&&ig(A,B))&&!!obbHit(B.cls==='fix'?A.B:A.L,B.B),hB=B.cls!=='fix'&&!(A.cls==='fix'&&ig(B,A))&&!!obbHit(A.cls==='fix'?B.B:B.L,A.B);let y=null;/* [1.6-FIX] 對 fix 只看車身 */
   if(hA&&!hB)y=A;else if(hB&&!hA)y=B;else if(hA&&hB||(A.cls!=='fix'&&B.cls!=='fix'&&obbHit(A.L,B.L))){
    const tt=(P,Q)=>{const a=(Q.B.x-P.B.x)*P.dx+(Q.B.z-P.B.z)*P.dz;return Math.max(0,a)/Math.max(P.sp,.5);};y=tt(A,B)>=tt(B,A)?A:B;}
   if(!y)continue;const o=y===A?B:A;
   if(o.cls!=='fix'&&(y.st.r16xt||0)>6&&!o.mv&&!(o.st.r16xt>(y.st.r16xt||0))){y.st.r16xt=0;y=o;}   // 逾時讓行
+  else if(o.cls==='fix'&&y.cls!=='fix'&&(y.st.r16xt||0)>6){y.st.r16xig={o:o.st,t:stats.t};y.st.r16xt=0;continue;}   // [1.6-FIX] 停著的車也有逾時（約 6 秒）
   if(y.cls==='fix')continue;yld.add(y);y.other=y===A?B:A;}
  for(const u of U){if(!u.vis||u.cls==='fix')continue;const st=u.st;if(!yld.has(u)){if(st.r16xw){st.r16xw=0;st.r16xt=0;}continue;}
   const xt=(st.r16xt||0)+dt;st.r16xw=1;st.r16xt=xt;ST.xy++;const S=u.S;if(!S)continue;
@@ -30971,7 +31016,7 @@ function r16XResolve(dt){const U=r16XUnits();if(U.length<2||!U.some(u=>u.cls==='
   if(u.cls==='lane'&&u.F&&/^(tr|g19|npc|gt)$/.test(u.sys)&&typeof S.p.s==='number'){const Ob=u.other.B,a=(Ob.x-u.B.x)*u.dx+(Ob.z-u.B.z)*u.dz-u.B.hl-Math.min(Ob.hl,Ob.hw)-1.0;
    if(a>.6){const F=u.F,v0=Math.abs(S.p.v||0),cap=Math.min(v0,Math.sqrt(2*3*Math.max(0,a-.6)));if(cap<F.v){F.v=cap;F.s=S.p.s+F.dir*cap*dt;F.mod=1;r16NpcWrite(F);ST.xr++;}continue;}}
   r16XRestore(u,S);st.r16xw=1;st.r16xt=xt;ST.xr++;}}   /* 還原會把等待計時也還原：還原後再寫回 */
-{const _rt=runTick;runTick=function(dt){const on=R16.npcOn&&state==='run'&&L&&!L.pad&&!L.quiz;const t1=performance.now();try{if(on)r16XSnap();}catch(e){r16Log(e,'x snap');}R16.npc.ms+=performance.now()-t1;const r=_rt.apply(this,arguments);try{if(R16.npcOn&&state==='run'&&L&&!L.pad&&!L.quiz){const t0=performance.now();try{r16XResolve(dt);}catch(e){r16Log(e,'x resolve');}r16NpcSep(dt);R16.npc.ms+=performance.now()-t0;R16.npc.frames++;}}catch(e){r16Log(e,'npc sep');}return r;};}
+{const _rt=runTick;runTick=function(dt){const on=R16.npcOn&&state==='run'&&L&&!L.pad&&!L.quiz;const t1=performance.now();try{if(on)r16XSnap();}catch(e){r16Log(e,'x snap');}R16.npc.ms+=performance.now()-t1;const r=_rt.apply(this,arguments);try{if(R16.npcOn&&state==='run'&&L&&!L.pad&&!L.quiz){const t0=performance.now();let A=null;R16X.rest=false;try{A=r16NpcList();if(r16XHasX())r16XResolve(dt,A);}catch(e){r16Log(e,'x resolve');}r16NpcSep(dt,R16X.rest?null:A);   /* [1.6-FIX] 清單一幀只建一次（有還原才重建） */R16.npc.ms+=performance.now()-t0;R16.npc.frames++;}}catch(e){r16Log(e,'npc sep');}return r;};}
 
 try{if(window.__dojo)window.__dojo.rest16={R16,R16W,pick:()=>r16Pick(),stall:g=>r16StallFind(g),reset:r16Reset,wall:(s,d)=>{const g=r16gAt(s,d);return g?r16gWall(g,s,d):undefined;}};}catch(e){}
 /* ===== [1.6-REST] end ===== */
