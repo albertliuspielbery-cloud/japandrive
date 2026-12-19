@@ -31035,6 +31035,314 @@ function r16RtSteer(f){const c=sim;if(!L||!L.visLv||typeof GRU==='undefined'||!G
 try{if(window.__dojo)window.__dojo.trafficVisual=dt=>trafficVisual(dt);}catch(e){}
 /* ===== [1.6-REST] end ===== */
 
+/* ===== [1.6.1-CRASH] 碰撞效果增強＋車損分區（使用者 2026-12-20：「碰撞的效果也可以增強 撞到車 人 動物 護欄 雪等等 以及車子的損壞程度」）=====
+   盤點（改前就有、這段不改它們的判定與結果，只在 impactFx 之後加效果）：
+   ・事故判定：wallForce（護欄 WALL.rail.thr 20 km/h、雪牆 18 km/h、高速擦撞 [CRASH] 50 km/h 連 2 秒）→ crashKind → runTick 的 pendFail；
+     關卡障礙物（鹿 hitDeer／前車 bodyImpulse）；路線／市區 NPC（g19Crash、gameNpcCrash、visNpcCollide、kyHit、g23PedHit…）；
+     [1.2-N5] n5Frame（車流車推開、路邊柱子／樹／建築 ≥20 km/h 事故、5–20 輕擦 crBump）；[CRASH] v24.2 輕微碰撞（<8 km/h 只扣成 B）；
+     熊 b14Hit、猴 mk15Hit、無限雪路 endlessAccident（拖回車道）、[1.6-EMG] 事故處理練習（只是情境卡，不判撞擊）。
+   ・撞擊效果的單一出口：impactFx（runTick 開頭；讀 sim.hitVn／hitKind／hitX..Z）。已經有：N5 分三級（輕 <8、中 8–22、重 ≥22 km/h）的
+     Capacitor Haptics 震動、撞擊聲、鏡頭晃、火花／碎片／白煙（高畫質）、閃白、氣囊；[VIS] v21 凹痕＋車內小裂痕；[1.3-DMG] 刮痕、對方車凹、
+     車燈破；[1.3-SMOKE] 白煙限時；[1.3-HITCH] 撞擊不頓（音訊節點、粒子預建）；F24 護欄彎折／柱子倒；VISD 雪牆凹痕、VISC 雪塊。
+   這段加的（全部只是畫面／聲音，不寫 sim 的判定欄位、不吃遊戲的 Math.random）：
+   ① 分材質：車（金屬＋塑膠）、護欄（金屬）、電線桿／牆／土堤（水泥）、樹（木頭）、雪牆（雪）、人／動物（soft）。
+     撞擊音效多一層材質聲；粒子池（1 個 Points、200 顆上限、重複使用）：玻璃屑、塑膠／漆片、木屑、塵土、雪粉、雪塊、重損冒煙；
+     鏡頭「頓一下」（往撞擊方向衝一下再彈回＋點頭，只在畫面那一刻位移，畫完還原）。
+   ② 人／動物：不血腥。對方倒地（慢慢倒下，不飛出去；鹿／熊原本會被拋飛 → 改成被推倒）、畫面變暗＋「嚴重事故」提示＋警示音＋該怎麼做。
+   ③ 車損：前／後／左／右四區累積（0–1），車殼依區域整體位移（車頭縮進、引擎蓋拱起、保險桿歪掉下垂、側面凹進），
+     重損：輪子歪（外傾）、冒煙、車內擋風玻璃裂痕；駕駛：中重度往受損那側偏一點、嚴重時最高時速 60（不會卡死）。
+     駕駛畫面左上角小車形圖示（四區變色，沒損壞不顯示）；結果頁顯示車損程度。重新開始／換關／從失誤前重練／無限路拖回時恢復。
+     位移只用頂點座標（以車殼自己的外框分區），不依賴特定車殼的頂點結構；沒有 userData.body 的新車改掃整台車的網格。
+   效能：粒子材質在預先編譯時一起編好（WARM_LIST）、標準畫質開始關卡時另外編一次；平常沒有損壞、沒有粒子時每幀只有幾個判斷。 */
+const C161={off:false,R:rng(161161),z:[0,0,0,0],za:[0,0,0,0],zc:[0,0,0,0],fs:1,skew:0,lvl:0,peak:0,geo:null,cache:new WeakMap(),gen:null,
+ jolt:{t:-99,a:0,fx:0,fz:1,ok:false,sv:null},fall:[],pts:null,mat:null,warmKey:'',smk:0,ui:{},log:[],cnt:{hit:0,soft:0,pts:0,shape:0,ms:0,maxMs:0,warm:0},
+ why:'',whyT:-9,fq:0,lastT:-1,lastN:0,act:false,ban:0,eye:null,crack:null,inp:{thr:0,brk:0,steer:0},drive:{pull:0,cap:0}};
+const C161_ZN=['前方','後方','左側','右側'],C161_LV=['','輕微','中度','嚴重'];
+const C161_COL=['rgba(255,255,255,.16)','#f2c94c','#f2994a','#eb5757'];
+function c161NR(fn){const mr=Math.random;Math.random=C161.R;try{return fn();}finally{Math.random=mr;}}
+function c161Log(e,w){if((C161.err=(C161.err||0)+1)<6){try{__elog(e,'c161 '+w);}catch(_){}}}
+function c161Live(){return state==='run'&&!guide.quiet&&!tut&&!!L&&!L.quiz;}
+function c161ZL(a){return a<0.03?0:a<0.3?1:a<0.62?2:3;}
+/* ---------- 材質 ---------- */
+function c161StatAt(x,z){let best=null,bd=9;const f0=N5.fid;N5.fid=-(++C161.fq);   // n5StatNear 用 N5.fid 去重：這一幀 n5Frame 已經看過的盒子會被跳過 → 暫時換一個自己的編號
+ try{n5StatNear(B=>{const d=(B.x-x)**2+(B.z-z)**2;if(d<bd){bd=d;best=B;}});}catch(e){}finally{N5.fid=f0;}return best;}
+function c161Mat(kind,x,z){const H=N5.lastHit,rec=H&&stats.t-H.t<0.12,st=L&&L._st,why=(st&&st.pend&&st.pend.reason)||(stats.t-C161.whyT<0.3?C161.why:'');
+ if(kind==='deer'||(rec&&H.kind==='soft')||(why&&N5_SOFT.test(why)))return 'soft';
+ if(rec&&H.kind==='static'){const B=c161StatAt(x,z);return B&&B.kind==='tree'?'wood':B&&B.kind==='pole'?'pole':'concrete';}
+ if(kind==='rail')return 'rail';
+ if(kind==='snow'){try{if(f24Sum()||(settings.season&&settings.season!=='winter'&&(L.free||L.endless)))return 'bank';}catch(e){}return 'snow';}   // 沒有雪景的關卡（夏天路線、規則關）牆是土堤／水泥
+ return 'car';}
+const C161_MF={car:1,rail:.9,pole:1.1,concrete:1,wood:1,bank:.8,snow:.3,soft:.35};
+/* ---------- 撞擊入口（impactFx 之後） ---------- */
+function c161Hit(vn,kind,x,y,z){const c=sim,kmh=vn*KMH,mat=c161Mat(kind,x,z),tier=n5Tier(kmh,mat==='soft'?'soft':kind),t0=performance.now();
+ const D=(car&&car.userData.dims)||{front:2,rear:2.2,wid:1.7},dx=x-c.x,dz=z-c.z,cp=Math.cos(c.psi),sp=Math.sin(c.psi),lx=dx*cp-dz*sp,lz=dx*sp+dz*cp;
+ const fz=lz>=0?lz/Math.max(.5,D.front):-lz/Math.max(.5,D.rear),fx=Math.abs(lx)/Math.max(.4,D.wid/2),zone=fz>=fx*0.85?(lz>=0?0:1):(lx>0?2:3);
+ const head=clamp(vn/Math.max(c.speed,vn,0.1),0,1);C161.cnt.hit++;
+ C161.log.push({t:+stats.t.toFixed(2),kmh:+kmh.toFixed(1),mat,tier,zone,head:+head.toFixed(2)});if(C161.log.length>30)C161.log.shift();
+ // 鏡頭頓一下：往撞擊方向（車的座標）衝一下再彈回
+ const n=Math.hypot(lx,lz)||1;Object.assign(C161.jolt,{t:stats.t,a:[0,.035,.075,.13][tier]*(mat==='snow'?.6:mat==='soft'?.7:1),fx:lx/n,fz:lz/n});
+ const TM=C161.tm||(C161.tm={});let tq=performance.now();c161Snd(mat,tier,kmh);TM.snd=+(performance.now()-tq).toFixed(2);tq=performance.now();c161Spawn(mat,tier,x,y,z);TM.pts=+(performance.now()-tq).toFixed(2);tq=performance.now();
+ // 車損：撞擊區域累積（人／動物、雪較少），角落分一點給旁邊那區
+ if(mat!=='soft'||kmh>8){let inc=C161_MF[mat]*Math.pow(clamp((kmh-4)/40,0,1),1.15)*(0.8+0.2*head);
+  // 同一區 0.4 秒內的連續接觸（貼著雪牆／車磨、彈一下又碰）只算最大的那一下，不一直累加
+  const zt=C161.zt||(C161.zt=[-9,-9,-9,-9]),zi=C161.zi||(C161.zi=[0,0,0,0]);if(stats.t-zt[zone]<0.4){const add=Math.max(0,inc-zi[zone]);zi[zone]=Math.max(zi[zone],inc);inc=add;}else zi[zone]=inc;zt[zone]=stats.t;
+  if(inc>0.002){const Z=C161.z,old=Z.slice();if(Z[zone]<0.005)C161.zc[zone]=zone<2?(lx>0?1:-1):lz;if(zone===0)C161.fs=lx>=0?1:-1;
+   Z[zone]=Math.min(1,Z[zone]+inc);if(zone<2&&fx>0.55)Z[lx>0?2:3]=Math.min(1,Z[lx>0?2:3]+inc*0.3*fx);else if(zone>=2&&fz>0.6)Z[lz>=0?0:1]=Math.min(1,Z[lz>=0?0:1]+inc*0.3*fz);
+   if(!C161.skew&&Z[zone]>0.3)C161.skew=C161.R()<.5?-1:1;
+   c161Level();try{c161Shape();}catch(e){c161Log(e,'shape');}TM.shape=+(performance.now()-tq).toFixed(2);tq=performance.now();c161Ui();TM.ui=+(performance.now()-tq).toFixed(2);tq=performance.now();
+   if(c161ZL(Math.max(...old))<3&&C161.lvl===3&&c161Live()&&!(st0()&&st0().pend))coach(c161Side()>0?'車損嚴重：車子會往左偏、跑不快，慢慢開':'車損嚴重：車子會往右偏、跑不快，慢慢開','warn',3,5);}}
+ if(mat==='soft'){tq=performance.now();c161Serious();TM.ser=+(performance.now()-tq).toFixed(2);}
+ const ms=performance.now()-t0;C161.cnt.ms=+ms.toFixed(2);C161.cnt.maxMs=Math.max(C161.cnt.maxMs,+ms.toFixed(2));}
+function st0(){return L&&L._st;}
+function c161Level(){const Z=C161.z,m=Math.max(...Z),s=Z[0]+Z[1]+Z[2]+Z[3];C161.tot=clamp(m+0.35*(s-m),0,1);C161.lvl=c161ZL(C161.tot);C161.peak=Math.max(C161.peak,C161.lvl);C161.act=true;}
+// 偏向：前方受損看撞在左右哪邊；側面看哪側比較重（+1＝往左）
+function c161Side(){const Z=C161.z;if(Z[2]>Z[3]+0.1)return 1;if(Z[3]>Z[2]+0.1)return -1;return C161.fs||1;}
+/* ---------- 聲音（材質層；用 [1.3-HITCH] 備好的節點） ---------- */
+function c161Snd(mat,tier,kmh){let bus=null;try{bus=n5Bus();}catch(e){}if(!bus)return;try{const t=audio.ctx.currentTime+0.004,R=C161.R;
+ if(mat==='car'){for(let k=0;k<2+tier;k++)n5Noise(bus,t+k*0.011+R()*0.008,'bandpass',2400+R()*1500,3.2,0.045*tier,0.002,0.035);   // 塑膠保險桿裂
+  if(tier>=2)for(let k=0;k<3+tier*2;k++)n5Tone(bus,t+0.02+R()*0.25,'sine',3800+R()*2600,3600+R()*2000,0.012+R()*0.012,0.05+R()*0.06);}   // 玻璃屑叮叮
+ else if(mat==='rail'){n5Tone(bus,t,'sine',410,392,0.05*tier,0.9);n5Tone(bus,t,'sine',1120,1090,0.022*tier,0.55);n5Noise(bus,t,'bandpass',900,1.4,0.06*tier,0.003,0.2);}   // 護欄鋼板「嗡」
+ else if(mat==='pole'){n5Noise(bus,t,'lowpass',115,0,0.28*tier,0.005,0.28);n5Tone(bus,t,'triangle',250,236,0.035*tier,0.5);n5Noise(bus,t+0.01,'bandpass',650,1,0.07*tier,0.004,0.22);}   // 水泥桿悶響＋號誌板共鳴
+ else if(mat==='concrete'||mat==='bank'){n5Noise(bus,t,'lowpass',90,0,0.32*tier,0.005,0.32);n5Noise(bus,t+0.006,'bandpass',720,0.9,0.09*tier,0.004,0.28);}   // 牆／土堤：悶＋碎石
+ else if(mat==='wood'){n5Tone(bus,t,'triangle',185,150,0.12*tier,0.2);n5Noise(bus,t,'bandpass',460,4,0.12*tier,0.003,0.13);
+  if(tier>=2)for(let k=0;k<3;k++)n5Noise(bus,t+0.03+k*0.05+R()*0.03,'highpass',2400,0,0.05,0.002,0.05);}   // 樹幹「咚」＋樹枝斷裂
+ else if(mat==='snow'){n5Noise(bus,t,'lowpass',125,0,0.2*tier,0.01,0.38);}   // 雪「噗」
+ else if(mat==='soft'){for(let k=0;k<2;k++){n5Tone(bus,t+0.3+k*0.5,'square',880,880,0.035,0.2);n5Tone(bus,t+0.52+k*0.5,'square',660,660,0.035,0.24);}}   // 警示音（不是撞擊的寫實聲）
+}catch(e){c161Log(e,'snd');}}
+/* ---------- 粒子池：1 個 Points（自己的 ShaderMaterial：每顆顏色、透明度、大小、軟／硬） ---------- */
+const C161_N=200;
+function c161Mat0(){if(C161.mat)return C161.mat;const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog]);u.px={value:500};u.map={value:flakeTex};
+ C161.mat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:true,uniforms:u,
+  vertexShader:'attribute vec4 c;attribute vec2 s;varying vec4 vC;varying float vK;uniform float px;\n#include <fog_pars_vertex>\nvoid main(){vec4 mvPosition=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mvPosition;vC=c;vK=s.y;gl_PointSize=c.a>0.?max(1.5,px*s.x/max(-mvPosition.z,.3)):0.;\n#include <fog_vertex>\n}',
+  fragmentShader:'uniform sampler2D map;varying vec4 vC;varying float vK;\n#include <fog_pars_fragment>\nvoid main(){vec2 q=gl_PointCoord-.5;float a=vK>.5?step(abs(q.x)+abs(q.y)*1.6,.5):texture2D(map,gl_PointCoord).a;a*=vC.a;if(a<.01)discard;gl_FragColor=vec4(vC.rgb,a);\n#include <fog_fragment>\n}'});
+ C161.mat.userData.shared=true;return C161.mat;}
+function c161Pts(){if(C161.pts)return C161.pts;const N=C161_N,g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(N*3),3));g.setAttribute('c',new THREE.BufferAttribute(new Float32Array(N*4),4));g.setAttribute('s',new THREE.BufferAttribute(new Float32Array(N*2),2));
+ const o=new THREE.Points(g,c161Mat0());o.frustumCulled=false;o.renderOrder=4;o.visible=false;o.userData.c161=1;scene.add(o);
+ C161.pts={o,g,V:new Float32Array(N*3),L:new Float32Array(N),L0:new Float32Array(N),S0:new Float32Array(N),S1:new Float32Array(N),A0:new Float32Array(N),G:new Float32Array(N),DR:new Float32Array(N),GY:new Float32Array(N),K:new Uint8Array(N),RGB:new Float32Array(N*3),i:0,live:0,fol:new Uint8Array(N)};return C161.pts;}
+// 種類：[軟/硬, 大小起, 大小終, 不透明, 重力, 阻力, 壽命, 顏色]
+const C161_PT={glass:[1,.04,.04,.95,9.8,.4,1.7,[.82,.92,1]],chip:[1,.06,.06,1,9.8,.5,1.8,null],wood:[1,.07,.06,1,9.8,.6,1.9,[.5,.36,.22]],grit:[1,.05,.05,1,9.8,.5,1.5,[.55,.53,.5]],
+ dust:[0,.5,1.7,.34,-.12,1.4,1.5,[.66,.62,.56]],powder:[0,.6,2.1,.6,.35,1.6,1.7,[.88,.91,.95]],chunk:[0,.2,.16,1,9.8,.4,2.4,[.8,.85,.91]],smoke:[0,.28,1.05,.2,-.55,.6,1.7,[.34,.34,.35]]};
+function c161Emit(type,n,x,y,z,vx,vz,spd,up){if(n<=0)return;const P=c161Pts(),T=C161_PT[type],R=C161.R,pc=type==='chip'?c161Paint():null,gy=sim.y+0.03;
+ for(let k=0;k<n;k++){const i=P.i;P.i=(P.i+1)%C161_N;const a=R()*Math.PI*2,sp=(spd||2.5)*(0.35+R()*0.8);
+  P.g.attributes.position.array[i*3]=x+(R()-.5)*.35;P.g.attributes.position.array[i*3+1]=y+(R()-.5)*.25;P.g.attributes.position.array[i*3+2]=z+(R()-.5)*.35;
+  P.V[i*3]=Math.cos(a)*sp+vx;P.V[i*3+1]=(up==null?1.6:up)*(0.4+R()*0.9);P.V[i*3+2]=Math.sin(a)*sp+vz;
+  const life=T[6]*(0.7+R()*0.6);P.L[i]=life;P.L0[i]=life;P.S0[i]=T[1]*(0.7+R()*0.6);P.S1[i]=T[2]*(0.7+R()*0.6);P.A0[i]=T[3];P.G[i]=T[4];P.DR[i]=T[5];P.GY[i]=gy;P.K[i]=T[0];P.fol[i]=type==='smoke'?1:0;
+  const col=pc?(R()<.55?pc:R()<.7?[.07,.07,.08]:[.75,.76,.78]):T[7];const j=R()*0.12-0.06;P.RGB[i*3]=clamp(col[0]+j,0,1);P.RGB[i*3+1]=clamp(col[1]+j,0,1);P.RGB[i*3+2]=clamp(col[2]+j,0,1);}
+ P.live=C161_N;P.o.visible=true;C161.cnt.pts+=n;C161.act=true;}
+function c161Paint(){try{const pc=carPaint(carColorHex()).userData.paintC;if(pc)return[pc.r,pc.g,pc.b];}catch(e){}return[.8,.8,.8];}
+function c161Q(){const h=n5Hq();return h>=2?1.3:h>=1?1:0.55;}
+function c161Spawn(mat,tier,x,y,z){if(mat==='soft')return;const q=c161Q(),[vx0,vz0]=playerVW(),vx=vx0*0.25,vz=vz0*0.25,N=k=>Math.round(k*q);
+ if(mat==='car'){c161Emit('chip',N([0,4,10,18][tier]),x,y+.1,z,vx,vz,2.8,2.2);if(tier>=2)c161Emit('glass',N(tier===3?22:8),x,y+.2,z,vx,vz,2.4,2.4);if(tier===3)c161Emit('dust',N(2),x,y-.3,z,vx*.4,vz*.4,.6,.3);}
+ else if(mat==='rail'){c161Emit('chip',N([0,3,6,12][tier]),x,y,z,vx,vz,2.4,1.4);if(tier>=2)c161Emit('grit',N(4*tier),x,y-.2,z,vx,vz,1.8,1.2);if(tier===3)c161Emit('glass',N(14),x,y+.15,z,vx,vz,2,1.6);}
+ else if(mat==='pole'||mat==='concrete'){c161Emit('dust',N(2+2*tier),x,y-.15,z,vx*.3,vz*.3,.8,.5);c161Emit('grit',N(4*tier),x,y,z,vx,vz,2.2,1.5);c161Emit('chip',N(2*tier),x,y,z,vx,vz,2,1.4);if(tier===3)c161Emit('glass',N(14),x,y+.15,z,vx,vz,2,1.6);}
+ else if(mat==='wood'){c161Emit('wood',N(6*tier),x,y+.1,z,vx,vz,2.4,1.9);c161Emit('dust',N(tier),x,y,z,vx*.3,vz*.3,.6,.4);c161Emit('chip',N(2*tier),x,y,z,vx,vz,2,1.4);}
+ else if(mat==='bank'){c161Emit('dust',N(3+2*tier),x,y-.2,z,vx*.4,vz*.4,1,.5);c161Emit('grit',N(3*tier),x,y,z,vx,vz,2,1.4);}
+ else if(mat==='snow'){c161Emit('powder',N(2+3*tier),x,y,z,vx*.5,vz*.5,1.2,.9);c161Emit('chunk',N(4*tier),x,y+.1,z,vx*.8,vz*.8,2.4,2.2);}}
+function c161PtsTick(dt){const P=C161.pts;if(!P||!P.live)return;const pa=P.g.attributes.position.array,ca=P.g.attributes.c.array,sa=P.g.attributes.s.array;let any=0;
+ const c=sim,mx=isFinite(C161.pcx)?c.x-C161.pcx:0,mz=isFinite(C161.pcz)?c.z-C161.pcz:0,fol=mx*mx+mz*mz<9;C161.pcx=c.x;C161.pcz=c.z;
+ for(let i=0;i<C161_N;i++){if(P.L[i]<=0){ca[i*4+3]=0;continue;}P.L[i]-=dt;if(P.L[i]<=0){ca[i*4+3]=0;continue;}any++;const k=i*3;
+  P.V[k+1]-=P.G[i]*dt;const d=Math.exp(-P.DR[i]*dt);P.V[k]*=d;P.V[k+2]*=d;if(P.K[i]===0)P.V[k+1]*=Math.exp(-0.8*dt);
+  pa[k]+=P.V[k]*dt+(P.fol[i]&&fol?mx*0.9:0);pa[k+1]+=P.V[k+1]*dt;pa[k+2]+=P.V[k+2]*dt+(P.fol[i]&&fol?mz*0.9:0);
+  if(pa[k+1]<P.GY[i]&&P.G[i]>0){pa[k+1]=P.GY[i];P.V[k+1]=Math.abs(P.V[k+1])>1.2?-P.V[k+1]*0.25:0;P.V[k]*=0.55;P.V[k+2]*=0.55;}   // 落地彈一下、滑一點就停
+  const u=1-P.L[i]/P.L0[i],fade=Math.min(1,u/0.08)*Math.min(1,P.L[i]/Math.min(0.6,P.L0[i]*0.5));
+  ca[i*4]=P.RGB[k];ca[i*4+1]=P.RGB[k+1];ca[i*4+2]=P.RGB[k+2];ca[i*4+3]=P.A0[i]*fade;sa[i*2]=P.S0[i]+(P.S1[i]-P.S0[i])*u;sa[i*2+1]=P.K[i];}
+ P.g.attributes.position.needsUpdate=true;P.g.attributes.c.needsUpdate=true;P.g.attributes.s.needsUpdate=true;P.o.material.uniforms.px.value=renderer.domElement.height*0.5;
+ P.live=any?C161_N:0;P.o.visible=any>0;C161.cnt.maxPts=Math.max(C161.cnt.maxPts||0,any);}
+function c161PtsClear(){const P=C161.pts;if(!P)return;P.L.fill(0);P.g.attributes.c.array.fill(0);P.g.attributes.c.needsUpdate=true;P.live=0;P.o.visible=false;}
+/* ---------- 車殼變形（依區域；只用頂點座標＋車殼外框，不看頂點結構） ---------- */
+function c161Parts(){if(!car)return null;let P=V21D.parts;
+ if(!P&&car.userData.body){try{if(typeof hitchPPartsInit==='function')hitchPPartsInit();}catch(e){}P=V21D.parts;
+  if(!P){const raw=v21dParts();if(raw&&raw.length){for(const p of raw){const g=p.g0.clone();g.userData={};p.o.geometry=g;}V21D.parts=P=raw;}}}
+ if((!P||!P.length)&&!car.userData.body){if(!C161.gen||C161.gen.car!==car){const out=[],wh=new Set(car.userData.wheels||[]);
+   car.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position||o.geometry===shadowGeo)return;for(let p=o;p&&p!==car;p=p.parent)if(wh.has(p))return;
+    const g0=o.geometry,g=g0.clone();g.userData={};o.geometry=g;out.push({o,g0,kind:'body'});});out.car=car;C161.gen=out;}P=C161.gen;}
+ return P&&P.length?P:null;}
+function c161BB(P){const body=P.find(p=>p.kind==='body')||P[0],g0=body.g0;if(!g0.boundingBox)g0.computeBoundingBox();return g0.boundingBox;}
+// 一個零件在某區的位移方向（每單位損壞）：idx、g（xyz）、h（法線擾動）
+function c161Field(p,zone,bb){const key=p.g0,ck=zone+'|'+(zone>=2?C161.zc[zone].toFixed(2):'')+'|'+bb.max.z.toFixed(3);let m=C161.cache.get(key);if(!m){m={};C161.cache.set(key,m);}if(m[ck])return m[ck];
+ const O=p.g0.attributes.position.array,n=p.g0.attributes.position.count,W2=Math.max(.4,(bb.max.x-bb.min.x)/2),y0=bb.min.y,H=Math.max(.5,bb.max.y-bb.min.y),zf=bb.max.z,zr=bb.min.z,Lz=Math.min(.65,.16*(zf-zr)),Lx=Math.min(.34,.2*W2*2),sk=C161.skew||1;
+ const idx=[],g=[],h=[];
+ for(let i=0;i<n;i++){const x=O[i*3],y=O[i*3+1],z=O[i*3+2],yn=(y-y0)/H;let gx=0,gy=0,gz=0,hx=0,hy=0,hz=0;
+  if(zone<2){const sg=zone===0?1:-1,zz=sg*z,ze=sg>0?zf:-zr;let t=(zz-(ze-Lz))/Lz;if(t<=0)continue;t=Math.min(1,t);const e=t*t*(3-2*t),w=Math.sin(x*13.1+y*9.7);
+   gz=-sg*(0.33*e+0.06*e*(0.5+0.5*w));gx=-Math.sign(x)*0.03*e*Math.abs(x)/W2;
+   if(yn>0.55)gy+=0.1*e*Math.sin(t*Math.PI)*(0.6+0.4*Math.cos(x*4));
+   if(yn<0.45){gy-=0.085*e*(1+sk*x/W2)*0.5;gx+=0.05*e*sk;}
+   hx=0.9*e*Math.cos(x*13.1+y*9.7);hy=0.5*e*Math.cos(x*7.3-z*5.1);hz=0;}
+  else{const sg=zone===2?1:-1,xx=sg*x;let t=(xx-(W2-Lx))/Lx;if(t<=0)continue;t=Math.min(1,t);const zc=C161.zc[zone],pz=Math.exp(-((z-zc)**2)/(2*0.95*0.95));if(pz<0.04)continue;const e=t*t*(3-2*t)*pz,w=Math.sin(z*11.3+y*8.1);
+   gx=-sg*(0.16*e+0.04*e*(0.5+0.5*w));gy=-0.015*e;hz=0.8*e*Math.cos(z*11.3+y*8.1);hy=0.35*e*Math.cos(z*6.1);}
+  idx.push(i);g.push(gx,gy,gz);h.push(hx,hy,hz);}
+ return m[ck]={idx:Int32Array.from(idx),g:Float32Array.from(g),h:Float32Array.from(h)};}
+function c161Shape(){const P=c161Parts();if(!P)return;const body=P.find(p=>p.kind==='body')||P[0];
+ if(C161.geo!==body.o.geometry){C161.geo=body.o.geometry;C161.za=[0,0,0,0];}   // 幾何換過（重播、重建、凹痕重置）→ 從頭套
+ const bb=c161BB(P);let any=false;
+ for(let zn=0;zn<4;zn++){const da=C161.z[zn]-C161.za[zn];if(da<0.004)continue;C161.za[zn]=C161.z[zn];any=true;
+  for(const p of P){const g=p.o.geometry;if(g===p.g0)continue;const A=g.attributes.position,Nn=g.attributes.normal;if(!A||A.isInterleavedBufferAttribute||A.itemSize!==3)continue;
+   const F=c161Field(p,zn,bb);if(!F.idx.length)continue;const a=A.array,na=Nn&&!Nn.isInterleavedBufferAttribute?Nn.array:null;
+   for(let j=0;j<F.idx.length;j++){const i=F.idx[j]*3,k=j*3;a[i]+=F.g[k]*da;a[i+1]+=F.g[k+1]*da;a[i+2]+=F.g[k+2]*da;
+    if(na){let x=na[i]+F.h[k]*da,y=na[i+1]+F.h[k+1]*da,z=na[i+2]+F.h[k+2]*da;const l=Math.hypot(x,y,z)||1;na[i]=x/l;na[i+1]=y/l;na[i+2]=z/l;}}
+   A.needsUpdate=true;if(na)Nn.needsUpdate=true;if(p===body)g.computeBoundingSphere();}}
+ if(any)C161.cnt.shape++;}
+// 前後兩區在開始關卡時先算好（側面要等知道撞在哪裡）
+function c161Prep(){try{if(!car)return;const P=car.userData.body?(V21D.parts||v21dParts()):null;if(!P||!P.length)return;const bb=c161BB(P);for(const p of P){const A=p.g0.attributes.position;if(!A||A.isInterleavedBufferAttribute||A.itemSize!==3)continue;c161Field(p,0,bb);c161Field(p,1,bb);}}catch(e){c161Log(e,'prep');}}
+/* ---------- 輪子歪、冒煙、駕駛 ---------- */
+function c161Wheels(on){const w=car&&car.userData.wheels;if(!w)return;const Z=C161.z;
+ for(let i=0;i<w.length;i++){const o=w[i];if(!o)continue;const left=o.position.x>0,front=o.position.z>0;let a=0;
+  if(on){const zf=front?Z[0]*((C161.fs>0)===left?1:0.25):Z[1]*0.6,zs=left?Z[2]:Z[3];a=clamp((Math.max(zf,zs)-0.38)/0.62,0,1)*0.15;}
+  o.rotation.z=left?a:-a;if(!front)o.rotation.y=on?(left?-a:a)*0.5:0;else if(on)o.rotation.y+=(left?-a:a)*0.4;}}
+function c161Smoke(dt){if(!(C161.z[0]>=0.6||C161.lvl===3&&C161.z[0]>=0.4)||!car||VIEW.cockpit||state!=='run')return;const c=sim,D=car.userData.dims||{},f=(D.front||2)-0.5,fx=Math.sin(c.psi),fz=Math.cos(c.psi);
+ C161.smk+=dt*(n5Hq()>=1?2.2:1.4);while(C161.smk>=1){C161.smk--;c161Emit('smoke',1,c.x+fx*f,c.y+0.95,c.z+fz*f,(C161.R()-.5)*.3,(C161.R()-.5)*.3,.25,.6);}}
+// 重損：往受損那側偏一點（方向盤偏 0.012～0.03）、嚴重時最高時速 60；示範、教練、題庫不動
+function c161Drive(inp){const D=C161.drive;D.pull=0;D.cap=0;if(!C161.act||C161.off||!inp||guide.demo||guide.quiet||tut||!L||L.quiz||L.pad||!c161Live())return inp;
+ const st=st0();if(st&&(st.pend||st.wreck>0))return inp;   // 已經判定事故、等結算／拖吊：不動
+ const Z=C161.z,sev=Math.max(Z[0]*0.9,Z[2],Z[3]);if(sev<0.45&&C161.lvl<3)return inp;
+ D.pull=c161Side()*(0.012+0.018*clamp((sev-0.45)/0.55,0,1));D.cap=C161.lvl===3?60:0;const o=C161.inp;for(const k in inp)o[k]=inp[k];
+ o.steer=clamp((inp.steer||0)+D.pull,-1,1);if(D.cap&&inp.thr>0){const kmh=sim.speed*KMH;if(kmh>D.cap-4)o.thr=inp.thr*clamp((D.cap-kmh)/4,0,1);}return o;}
+/* ---------- 人／動物：倒下（不飛出去）、畫面變暗、嚴重事故提示 ---------- */
+const _c161Q=new THREE.Quaternion(),_c161Q2=new THREE.Quaternion(),_c161A=new THREE.Vector3(),_c161B=new THREE.Box3(),_c161S=new THREE.Vector3();
+function c161FindSoft(x,z){let best=null,bd=1.3*1.3;const flying=new Set(FLY.map(f=>f.obj));try{flying.add(VCK.grp);flying.add(sky);if(typeof obstacleObj!=='undefined'&&obstacleObj&&L&&L.obstacle&&L.obstacle.kind!=='deer')flying.add(obstacleObj);}catch(e){}
+ const test=(o,wx,wz)=>{if(!o||!o.visible||o===car||o.userData.dims||o.userData.c161||flying.has(o)||o.isPoints||o.isSprite||o.isInstancedMesh)return;const d=(wx-x)**2+(wz-z)**2;if(d>bd)return;
+  if(Math.abs(o.rotation.x)>0.7||Math.abs(o.rotation.z)>0.7)return;   // 已經倒下的（路線關 n.down）
+  _c161B.setFromObject(o);if(_c161B.isEmpty())return;_c161B.getSize(_c161S);const hor=Math.max(_c161S.x,_c161S.z),mn=Math.min(_c161S.x,_c161S.z);
+  if(_c161S.y<0.4||_c161S.y>2.2||hor>2.5||mn>1.1)return;let nv=0;o.traverse(q=>{if(q.geometry&&q.geometry.attributes&&q.geometry.attributes.position)nv+=q.geometry.attributes.position.count;});if(nv>30000)return;bd=d;best=o;};
+ for(const o of scene.children){if(o===world){for(const k of world.children)test(k,k.position.x,k.position.z);continue;}test(o,o.position.x,o.position.z);}
+ return best;}
+function c161Fall(o,ang){if(!o||!o.quaternion||C161.fall.some(f=>f.o===o))return;const c=sim;C161.fall.push({o,t:stats.t,ax:Math.cos(c.psi),az:-Math.sin(c.psi),q0:o.quaternion.clone(),qw:null,ang:ang||1.4});}
+function c161FallTick(){const F=C161.fall;if(!F.length)return;for(const f of F){const o=f.o,t=Math.max(0,stats.t-f.t),k=Math.min(1,t/0.55),e=k<1?k*k*(3-2*k):1;
+  if(f.qw&&!o.quaternion.equals(f.qw))f.q0.copy(o.quaternion);   // 擁有者這一幀自己擺過姿勢 → 以新的為底
+  _c161A.set(f.ax,0,f.az);_c161Q.setFromAxisAngle(_c161A,e*f.ang);o.quaternion.copy(f.q0).premultiply(_c161Q);(f.qw||(f.qw=new THREE.Quaternion())).copy(o.quaternion);}}
+function c161FallClear(){for(const f of C161.fall){try{if(f.qw&&f.o.quaternion.equals(f.qw))f.o.quaternion.copy(f.q0);}catch(e){}}C161.fall.length=0;}
+function c161Serious(){const st=st0(),why=(st&&st.pend&&st.pend.reason)||(stats.t-C161.whyT<0.5?C161.why:'')||'';if(C161.ban&&stats.t-C161.ban<3)return;C161.ban=stats.t;C161.cnt.soft++;
+ const person=/行人|小孩|自行車|人力車|路人/.test(why)||(!/鹿|動物|山豬|猴|狐|狸|雞|熊|羚|貓|野生/.test(why)&&C161.lastSoftPerson);
+ try{let o=C161.lastObj&&stats.t-C161.lastObj.t<0.5&&C161.lastObj.o&&C161.lastObj.o.isObject3D?C161.lastObj.o:null;if(!o)o=c161FindSoft(sim.hitX!=null?sim.hitX:sim.x,sim.hitZ!=null?sim.hitZ:sim.z);if(o)c161Fall(o);}catch(e){c161Log(e,'fall');}
+ c161UiInit();const U=C161.ui;if(!U.ban)return;U.banT.textContent='嚴重事故';U.banS.textContent=person?'撞到行人':'撞到動物';
+ U.banD.textContent=person?'立刻停車、打雙黃燈，先救人：打 119（救護車）和 110（警察）':'立刻停車、打雙黃燈，不要靠近受傷的動物：打 110 或道路緊急電話 #9910';
+ U.ban.hidden=false;U.dim.hidden=false;U.ban.classList.remove('on');U.dim.classList.remove('on');C161.banOn=1;requestAnimationFrame(()=>{if(C161.banOn){U.ban.classList.add('on');U.dim.classList.add('on');}});   // 下一幀才加 class（淡入），不在撞擊這一幀強制排版
+ try{if(settings.haptics==='on'&&typeof GAPP!=='undefined'&&GAPP){const H=gPlug('Haptics');if(H&&H.notification){const p=H.notification({type:'WARNING'});if(p&&p.catch)p.catch(()=>{});}}}catch(e){}}
+function c161BanOff(fast){const U=C161.ui;if(!U.ban||!C161.banOn)return;C161.banOn=0;U.ban.classList.remove('on');U.dim.classList.remove('on');
+ if(fast){U.ban.hidden=true;U.dim.hidden=true;}else setTimeout(()=>{if(!C161.banOn){U.ban.hidden=true;U.dim.hidden=true;}},450);}
+/* ---------- 介面：駕駛中的小車形圖示、結果頁、提示 ---------- */
+function c161Svg(cls){return '<svg class="'+cls+'" viewBox="0 0 40 64" aria-hidden="true"><rect x="9" y="5" width="22" height="54" rx="8" fill="rgba(0,0,0,.35)" stroke="rgba(255,255,255,.55)" stroke-width="1.4"/>'+
+ '<path data-z="0" fill="'+C161_COL[0]+'" d="M10.5 17 Q10.5 6.5 20 6.5 Q29.5 6.5 29.5 17 Z"/><path data-z="1" fill="'+C161_COL[0]+'" d="M10.5 47 L29.5 47 Q29.5 57.5 20 57.5 Q10.5 57.5 10.5 47 Z"/>'+
+ '<rect data-z="2" fill="'+C161_COL[0]+'" x="5" y="18" width="5" height="28" rx="2.2"/><rect data-z="3" fill="'+C161_COL[0]+'" x="30" y="18" width="5" height="28" rx="2.2"/>'+
+ '<rect x="12.5" y="19" width="15" height="8" rx="2" fill="rgba(170,200,230,.55)"/><rect x="13" y="39" width="14" height="6" rx="2" fill="rgba(170,200,230,.45)"/></svg>';}
+function c161UiInit(){const U=C161.ui;if(U.ok)return;U.ok=1;try{
+ const css=document.createElement('style');css.id='c161Css';css.textContent=
+  '#c161Dmg{position:absolute;right:calc(env(safe-area-inset-right,0px) + 12px);top:calc(env(safe-area-inset-top,0px) + 120px);z-index:6;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 5px 3px;border-radius:10px;background:rgba(10,14,20,.55);border:1px solid rgba(255,255,255,.18);pointer-events:none}'+
+  '#c161Dmg[hidden],#c161Rs[hidden],#c161Ban[hidden],#c161Dim[hidden]{display:none!important}#c161Dmg svg{width:30px;height:48px;display:block}#c161Dmg b{font-size:10px;line-height:1.1;color:#fff;font-weight:700;letter-spacing:.05em}'+
+  '#c161Dmg.l3{border-color:rgba(235,87,87,.85)}#c161Dmg path,#c161Dmg rect[data-z],#c161Rs path,#c161Rs rect[data-z]{transition:fill .25s}'+
+  '#result #c161Rs:not([hidden]){display:flex!important}#c161Rs{display:flex;gap:12px;align-items:center;margin:10px 0 2px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14)}#c161Rs svg{width:34px;height:54px;flex:none}'+
+  '#c161Rs .t{font-size:13px;opacity:.75}#c161Rs .v{font-size:19px;font-weight:800;margin:1px 0 2px}#c161Rs .v.l1{color:#f2c94c}#c161Rs .v.l2{color:#f2994a}#c161Rs .v.l3{color:#ff7b7b}#c161Rs .z{font-size:13px;opacity:.9}#c161Rs .n{font-size:12.5px;opacity:.8;margin-top:3px;line-height:1.45}'+
+  '#c161Dim{position:fixed;inset:0;pointer-events:none;z-index:38;opacity:0;transition:opacity .45s ease-out;background:radial-gradient(ellipse at 50% 45%,rgba(0,0,0,.25) 0%,rgba(0,0,0,.62) 70%,rgba(0,0,0,.78) 100%)}#c161Dim.on{opacity:1;transition:opacity .35s ease-in}'+
+  '#c161Ban{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.96);z-index:41;pointer-events:none;opacity:0;transition:opacity .3s,transform .3s;width:min(86vw,400px);text-align:center;'+
+   'background:rgba(24,8,10,.88);border:2px solid #e5484d;border-radius:16px;padding:14px 16px 13px;color:#fff;box-shadow:0 8px 30px rgba(0,0,0,.5)}#c161Ban.on{opacity:1;transform:translate(-50%,-50%) scale(1)}'+
+  '#c161Ban .t{font-size:26px;font-weight:900;letter-spacing:.12em;color:#ff6b6b}#c161Ban .t::before{content:"";display:inline-block;width:.8em;height:.8em;margin-right:.35em;vertical-align:-.05em;background:#e5484d;clip-path:polygon(50% 0,100% 100%,0 100%)}'+
+  '#c161Ban .s{font-size:17px;font-weight:700;margin-top:4px}#c161Ban .d{font-size:13.5px;line-height:1.5;margin-top:6px;opacity:.92}'+
+  '@media (prefers-reduced-motion:reduce){#c161Ban,#c161Dim{transition:none}}';
+ document.head.appendChild(css);
+ const hud=$('hud'),app=$('app')||document.body;
+ const d=document.createElement('div');d.id='c161Dmg';d.hidden=true;d.setAttribute('role','img');d.setAttribute('aria-label','車損');d.innerHTML=c161Svg('c161-car')+'<b>車損</b>';if(hud)hud.appendChild(d);U.dmg=d;
+ const r=document.createElement('div');r.id='c161Rs';r.hidden=true;r.innerHTML=c161Svg('c161-car')+'<div><div class="t">車損</div><div class="v"></div><div class="z"></div><div class="n"></div></div>';const rs=$('rsStats');if(rs&&rs.parentNode)rs.parentNode.insertBefore(r,rs.nextSibling);U.rs=r;
+ const dim=document.createElement('div');dim.id='c161Dim';dim.hidden=true;dim.setAttribute('aria-hidden','true');app.appendChild(dim);U.dim=dim;
+ const b=document.createElement('div');b.id='c161Ban';b.hidden=true;b.setAttribute('role','alert');b.innerHTML='<div class="t"></div><div class="s"></div><div class="d"></div>';app.appendChild(b);U.ban=b;U.banT=b.children[0];U.banS=b.children[1];U.banD=b.children[2];
+ }catch(e){c161Log(e,'ui');}}
+function c161Paint4(root){if(!root)return;const Z=C161.z;for(const el of root.querySelectorAll('[data-z]'))el.setAttribute('fill',C161_COL[c161ZL(Z[+el.getAttribute('data-z')])]);}
+function c161Ui(){c161UiInit();const U=C161.ui;if(!U.dmg)return;const on=C161.lvl>0;U.dmg.hidden=!on;if(on){c161Paint4(U.dmg);U.dmg.classList.toggle('l3',C161.lvl===3);U.dmg.setAttribute('aria-label','車損：'+C161_LV[C161.lvl]);}}
+// 放在結果頁重點卡（[1.3-UI] .u13-key，摺疊時也看得到）下面；沒有重點卡就放在成績數字下面
+function c161Place(){const U=C161.ui;if(!U.rs)return;const k=document.querySelector('#result .u13-key'),rs=$('rsStats'),ref=k&&k.parentNode?k:rs;if(ref&&ref.parentNode&&ref.nextSibling!==U.rs)ref.parentNode.insertBefore(U.rs,ref.nextSibling);}
+function c161Result(){c161UiInit();const U=C161.ui;if(!U.rs)return;const lv=C161.lvl;U.rs.hidden=!lv;c161Place();if(!lv)return;c161Paint4(U.rs);
+ const v=U.rs.querySelector('.v');v.textContent=C161_LV[lv];v.className='v l'+lv;
+ const parts=[];for(const i of[0,1,2,3]){const l=c161ZL(C161.z[i]);if(l)parts.push([l,i]);}parts.sort((a,b)=>b[0]-a[0]);
+ U.rs.querySelector('.z').textContent=parts.map(([l,i])=>C161_ZN[i]+' '+C161_LV[l]).join('・');
+ U.rs.querySelector('.n').textContent=lv===3?'車子壞得很重：實際上要停在安全的地方、打雙黃燈、報警（110），叫拖吊車。':lv===2?'要報警（110）做事故紀錄；租車要通知租車公司，車子要送修。':'再小的擦撞在日本也要報警（110）。';}
+/* ---------- 車內擋風玻璃裂痕（車的座標，車內視角才畫；重損） ---------- */
+function c161CrackTex(){if(C161.ctex)return C161.ctex;const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d'),R=rng(16177);g.lineCap='round';g.lineJoin='round';
+ const cx=256,cy=256;for(let k=0;k<15;k++){let a=k/15*Math.PI*2+R()*.35,x=cx,y=cy,w=2.6;g.beginPath();g.moveTo(x,y);for(let s=0;s<9;s++){a+=(R()-.5)*.5;const l=14+R()*26;x+=Math.cos(a)*l;y+=Math.sin(a)*l;g.lineTo(x,y);
+   if(R()<.3){const b=a+(R()<.5?-1:1)*(.5+R()*.6);g.moveTo(x,y);g.lineTo(x+Math.cos(b)*(10+R()*20),y+Math.sin(b)*(10+R()*20));g.moveTo(x,y);}}
+  g.strokeStyle='rgba(255,255,255,.18)';g.lineWidth=w+3;g.stroke();g.strokeStyle='rgba(236,242,248,.88)';g.lineWidth=w*.55;g.stroke();}
+ for(const r of[18,40,70])for(let k=0;k<13;k++){const a=k/13*Math.PI*2+R()*.3;g.beginPath();g.arc(cx,cy,r+R()*10,a,a+.32+R()*.3);g.strokeStyle='rgba(236,242,248,.7)';g.lineWidth=1.4;g.stroke();}
+ const gr=g.createRadialGradient(cx,cy,0,cx,cy,26);gr.addColorStop(0,'rgba(245,248,252,.85)');gr.addColorStop(1,'rgba(245,248,252,0)');g.fillStyle=gr;g.beginPath();g.arc(cx,cy,26,0,7);g.fill();
+ const t=new THREE.CanvasTexture(c);t.userData={c161:1};C161.ctex=t;return t;}
+function c161CrackMat(){if(!C161.cmat){C161.cmat=new THREE.MeshBasicMaterial({map:c161CrackTex(),transparent:true,depthTest:false,depthWrite:false,opacity:0.9});C161.cmat.userData.shared=true;}return C161.cmat;}
+function c161CrackTick(){const on=!!(car&&VIEW.cockpit&&(state==='run'||state==='pause')&&(C161.z[0]>=0.42||C161.lvl===3&&C161.z[0]>=0.25));let m=C161.crack;
+ if(!on){if(m)m.visible=false;return;}
+ if(!m||m.parent!==car){if(!m){m=new THREE.Mesh(new THREE.PlaneGeometry(1,1),c161CrackMat());m.renderOrder=220;m.frustumCulled=false;m.userData.c161=1;C161.crack=m;}car.add(m);C161.eye=null;}
+ if(!C161.eye){camera.updateMatrixWorld();car.updateMatrixWorld(true);const e=car.worldToLocal(camera.position.clone());C161.eye=e;const sd=C161.fs>0?0.22:-0.22;
+  m.position.set(e.x+sd,e.y+0.1,e.z+0.62);m.rotation.set(0,Math.PI,0);m.rotateX(-0.95);m.scale.setScalar(0.34+0.22*clamp((C161.z[0]-0.42)/0.5,0,1));}
+ m.visible=true;}
+/* ---------- 每幀（visFrame 末端；用遊戲時間，暫停時停住） ---------- */
+function c161Frame(){if(C161.off)return;const t=stats&&stats.t||0,now=performance.now()/1000;let dt;
+ if(state==='run'){dt=C161.lastT<0?0:clamp(t-C161.lastT,0,0.1);}else if(state==='pause'||state==='replay')dt=0;else dt=clamp(now-(C161.lastN||now),0,0.05);C161.lastT=t;C161.lastN=now;
+ if(C161.banOn&&state!=='run'&&state!=='pause')c161BanOff(false);
+ if(C161.pts&&C161.pts.live)c161PtsTick(dt);
+ if(C161.fall.length)c161FallTick();
+ if(C161.act&&car){c161Wheels(true);c161Smoke(dt);c161CrackTick();if(C161.ui.dmg){const vis=C161.lvl>0&&state==='run'&&!guide.demo;if(C161.ui.dmg.hidden===vis)C161.ui.dmg.hidden=!vis;}}
+ c161JoltApply();}
+// 鏡頭頓一下：畫這一幀前位移、畫完還原（不改鏡頭的跟隨狀態）
+const _c161J=new THREE.Vector3(),_c161F=new THREE.Vector3();
+function c161JoltApply(){const J=C161.jolt;if(J.ok)c161JoltRestore();if(state!=='run'&&state!=='pause')return;const t=(stats.t||0)-J.t;if(t<0||t>0.6||!J.a||(window.__dojo&&window.__dojo.camHook))return;
+ const rm=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches?0.4:1,k=J.a*rm*(t<0.07?Math.sin(t/0.07*Math.PI/2):Math.exp(-(t-0.07)*7)*Math.cos((t-0.07)*2*Math.PI*4.2));
+ const c=sim,fx=Math.sin(c.psi),fz=Math.cos(c.psi),lx=Math.cos(c.psi),lz=-Math.sin(c.psi);
+ J.sv=J.sv||{p:new THREE.Vector3(),q:new THREE.Quaternion()};J.sv.p.copy(camera.position);J.sv.q.copy(camera.quaternion);
+ _c161J.set(fx*J.fz*k+lx*J.fx*k,-Math.abs(k)*0.25,fz*J.fz*k+lz*J.fx*k);camera.position.add(_c161J);camera.rotateX(-J.fz*k*0.18);camera.rotateZ(J.fx*k*0.1);camera.updateMatrixWorld();J.ok=true;}
+function c161JoltRestore(){const J=C161.jolt;if(!J.ok)return;J.ok=false;camera.position.copy(J.sv.p);camera.quaternion.copy(J.sv.q);camera.updateMatrixWorld();}
+/* ---------- 重設 ---------- */
+function c161Reset(why){C161.z=[0,0,0,0];C161.za=[0,0,0,0];C161.zc=[0,0,0,0];C161.fs=1;C161.skew=0;C161.lvl=0;C161.peak=0;C161.tot=0;C161.act=false;C161.geo=null;C161.smk=0;C161.jolt.t=-99;C161.jolt.a=0;
+ C161.drive.pull=0;C161.drive.cap=0;C161.lastObj=null;C161.zt=null;C161.zi=null;C161.why='';C161.eye=null;if(C161.crack)C161.crack.visible=false;
+ try{c161Wheels(false);}catch(e){}c161FallClear();c161PtsClear();c161BanOff(true);
+ if(C161.gen){for(const p of C161.gen){if(p.o.geometry!==p.g0){p.o.geometry.dispose();p.o.geometry=p.g0;}}C161.gen=null;}
+ const U=C161.ui;if(U.dmg)U.dmg.hidden=true;C161.resets=(C161.resets||0)+1;C161.resetWhy=why||'';}
+/* ---------- 預先編譯（粒子 shader、裂痕貼圖） ---------- */
+function c161Warm(){try{const f=scene.fog,key=(f?(f.isFogExp2?'e':'l'):'n')+'|'+(renderer.capabilities&&renderer.capabilities.isWebGL2?2:1);if(C161.warmKey===key)return;
+  const t0=performance.now(),sc=C161.wsc||(C161.wsc=new THREE.Scene());sc.fog=f;const o=C161.wo||(C161.wo=new THREE.Points(warmGeo(),c161Mat0()));o.frustumCulled=false;
+  const m=C161.wm||(C161.wm=new THREE.Mesh(warmGeo(),c161CrackMat()));m.frustumCulled=false;if(o.parent!==sc)sc.add(o);if(m.parent!==sc)sc.add(m);
+  renderer.compile(sc,camera);try{renderer.initTexture(c161CrackTex());}catch(e){}sc.fog=null;C161.warmKey=key;C161.cnt.warm++;C161.warmMs=+(performance.now()-t0).toFixed(1);}catch(e){c161Log(e,'warm');}}
+try{if(typeof HSND_N==='object'){HSND_N.src=Math.max(HSND_N.src,22);HSND_N.fl=Math.max(HSND_N.fl,22);HSND_N.g=Math.max(HSND_N.g,30);HSND_N.osc=Math.max(HSND_N.osc,14);}}catch(e){}   // 材質聲多用幾個備好的節點
+try{WARM_LIST.push({k:'c161',need:()=>true,mk:()=>new THREE.Points(warmGeo(),c161Mat0())});}catch(e){}
+/* ---------- 掛勾 ---------- */
+{const _f=impactFx;impactFx=function(){const c=sim,vn=c.hitVn,k=c.hitKind,x=c.hitX,y=c.hitY==null?c.y+.6:c.hitY,z=c.hitZ;const r=_f.apply(this,arguments);
+  try{if(!C161.off&&vn>=1.0&&state==='run'&&!guide.quiet&&x!=null&&isFinite(x)&&isFinite(z))c161NR(()=>c161Hit(vn,k,x,y,z));}catch(e){c161Log(e,'hit');}return r;};}
+// 記下事故原因與撞到的物件（判斷人／動物、要倒下的是誰）；不改原本的行為
+{const _p=pendFail;pendFail=function(reason){try{C161.why=String(reason||'');C161.whyT=stats.t;}catch(e){}return _p.apply(this,arguments);};}
+{const _e=endlessAccident;endlessAccident=function(why){try{C161.why=String(why||'');C161.whyT=stats.t;}catch(e){}return _e.apply(this,arguments);};}
+{const _g=g19Crash;g19Crash=function(why,obj){try{C161.why=String(why||'');C161.whyT=stats.t;if(N5_SOFT.test(C161.why)){C161.lastObj={o:obj,t:stats.t};C161.lastSoftPerson=/行人|小孩|自行車|人力車/.test(C161.why);}}catch(e){}return _g.apply(this,arguments);};}
+{const _g=gameNpcCrash;gameNpcCrash=function(why,obj){try{C161.why=String(why||'');C161.whyT=stats.t;if(N5_SOFT.test(C161.why)){C161.lastObj={o:obj,t:stats.t};C161.lastSoftPerson=/行人|小孩|自行車|人力車/.test(C161.why);}}catch(e){}return _g.apply(this,arguments);};}
+// 鹿、熊被撞：原本拋飛翻滾（FLY）→ 改成在原地慢慢側倒（c161Fall），判定位置不變（FLY 只是畫面）
+{const _l=launch;launch=function(obj){if(C161.tame&&!C161.off&&obj&&obj.quaternion){C161.tame=0;C161.tamed=(C161.tamed||0)+1;try{c161Fall(obj,1.45);}catch(e){c161Log(e,'tame');}return;}return _l.apply(this,arguments);};}
+{const _h=hitDeer;hitDeer=function(){C161.tame=1;try{return _h.apply(this,arguments);}finally{C161.tame=0;}};}
+try{if(typeof b14Hit==='function'){const _b=b14Hit;b14Hit=function(){C161.tame=1;try{return _b.apply(this,arguments);}finally{C161.tame=0;}};}}catch(e){}
+{const _r=runFrame;runFrame=function(dt,inp){if(C161.act&&!C161.off){try{inp=c161Drive(inp);}catch(e){c161Log(e,'drive');}}return _r.call(this,dt,inp);};}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{c161Frame();}catch(e){c161Log(e,'frame');}return r;};}
+{const _rr=renderer.render;renderer.render=function(sc,cm){try{return _rr.apply(this,arguments);}finally{if(sc===scene&&C161.jolt.ok)c161JoltRestore();}};}
+{const _s=startRun;startRun=function(){c161Reset('start');const r=_s.apply(this,arguments);try{c161Prep();c161Warm();}catch(e){}return r;};}
+{const _s=startPractice;startPractice=function(){c161Reset('practice');return _s.apply(this,arguments);};}
+{const _r=restoreSnap;restoreSnap=function(sn,visual){if(visual)c161Reset('restore');return _r.apply(this,arguments);};}
+{const _o=openMenu;openMenu=function(){c161Reset('menu');return _o.apply(this,arguments);};}
+{const _e=endlessRespawn;endlessRespawn=function(){c161Reset('tow');return _e.apply(this,arguments);};}
+{const _b=rebuildPlayerCar;rebuildPlayerCar=function(){c161Reset('car');return _b.apply(this,arguments);};}
+{const _f=finish;finish=function(res){const r=_f.apply(this,arguments);try{if(!guide.demo||state==='result')c161Result();}catch(e){c161Log(e,'result');}return r;};}
+{const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id==='result'&&C161.ui.rs){c161Place();if(!C161.lvl)C161.ui.rs.hidden=true;}}catch(e){}return r;};}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{c161UiInit();}catch(e){}return r;};}
+try{c161UiInit();}catch(e){}
+try{if(typeof I18N_EN==='object'&&I18N_EN)Object.assign(I18N_EN,{
+ '車損':'Damage','輕微':'Minor','中度':'Moderate','嚴重':'Severe','前方':'Front','後方':'Rear','左側':'Left side','右側':'Right side',
+ '車損：輕微':'Damage: minor','車損：中度':'Damage: moderate','車損：嚴重':'Damage: severe',
+ '前方 輕微':'Front minor','前方 中度':'Front moderate','前方 嚴重':'Front severe','後方 輕微':'Rear minor','後方 中度':'Rear moderate','後方 嚴重':'Rear severe',
+ '左側 輕微':'Left minor','左側 中度':'Left moderate','左側 嚴重':'Left severe','右側 輕微':'Right minor','右側 中度':'Right moderate','右側 嚴重':'Right severe',
+ '嚴重事故':'Serious accident','撞到行人':'Hit a pedestrian','撞到動物':'Hit an animal',
+ '立刻停車、打雙黃燈，先救人：打 119（救護車）和 110（警察）':'Stop at once and turn on your hazards. Help the person first: call 119 (ambulance) and 110 (police).',
+ '立刻停車、打雙黃燈，不要靠近受傷的動物：打 110 或道路緊急電話 #9910':'Stop at once and turn on your hazards. Keep away from the injured animal: call 110 or the road emergency line #9910.',
+ '車子壞得很重：實際上要停在安全的地方、打雙黃燈、報警（110），叫拖吊車。':'The car is badly damaged. In real life, stop somewhere safe, turn on your hazards, call the police (110) and get a tow truck.',
+ '要報警（110）做事故紀錄；租車要通知租車公司，車子要送修。':'Call the police (110) to report the accident. With a rental car, tell the rental company; the car needs repairs.',
+ '再小的擦撞在日本也要報警（110）。':'In Japan, even a small scrape must be reported to the police (110).',
+ '車損嚴重：車子會往左偏、跑不快，慢慢開':'Heavy damage: the car pulls to the left and can\'t go fast. Drive slowly.',
+ '車損嚴重：車子會往右偏、跑不快，慢慢開':'Heavy damage: the car pulls to the right and can\'t go fast. Drive slowly.'});
+ if(typeof I18N_EN_COACH==='object'&&I18N_EN_COACH)Object.assign(I18N_EN_COACH,{
+ '車損嚴重：車子會往左偏、跑不快，慢慢開':'Heavy damage: the car pulls to the left and can\'t go fast. Drive slowly.',
+ '車損嚴重：車子會往右偏、跑不快，慢慢開':'Heavy damage: the car pulls to the right and can\'t go fast. Drive slowly.'});}catch(e){}
+try{if(window.__dojo)Object.assign(window.__dojo,{C161,c161Reset,c161Hit,c161Level,c161Shape,c161Parts,c161Field,c161FindSoft});}catch(e){}
+/* ===== [1.6.1-CRASH] end ===== */
+
 
 })();
 </script>
