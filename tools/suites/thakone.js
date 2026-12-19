@@ -146,13 +146,17 @@ const KEY='hakone';
     while(D.state()==='run'&&t<120){const c=D.sim,a=D.posAt(Math.min(c.s+6,D.totalLen()-1),1.5);let ang=Math.atan2(a.x-c.x,a.z-c.z)-c.psi;while(ang>Math.PI)ang-=2*Math.PI;while(ang<-Math.PI)ang+=2*Math.PI;
      const dist=tgt-c.s,vA=Math.sqrt(2*1.5*Math.max(0,dist-.5)),v=c.speed;D.runFrame(1/60,{thr:v<Math.min(5.5,vA)-.3?.4:0,brk:dist<.5?.6:v>vA?.5:0,steer:Math.max(-1,Math.min(1,ang*2.2))});t+=1/60;
      if(red0==null&&tgt-c.s<20){const L0=lamp(X);red0=L0.r&&!L0.g&&!lv._st.green;}if(dist<1&&v<.05)break;}
-    const stopS=D.sim.s,os0=o.s;let tg=null;
-    for(let k=0;k<60*35;k++){D.runFrame(1/60,{thr:0,brk:.6,steer:0});if(k%30===0){const L1=lamp(X),g=!!lv._st.green;if(L1.g!==g||L1.r!==!g||L1.y)bad++;if(g&&tg==null)tg=k/60;}}
-    const L2=lamp(X);return{stopS:+stopS.toFixed(1),gap:+(os0-stopS).toFixed(1),red0,tg,n:L2.n,bad,green:!!lv._st.green,refl:E('VIS_C.sig[1]>.5'),obMoved:o.s>os0+3||o.s>1e8,state:D.state()};};
+    const stopS=D.sim.s,os0=o.s;let tg=null,say=null,shown=null;
+    for(let k=0;k<60*35;k++){D.runFrame(1/60,{thr:0,brk:.6,steer:0});if(k%30===0){const L1=lamp(X),g=!!lv._st.green;if(L1.g!==g||L1.r!==!g||L1.y)bad++;if(g&&tg==null){tg=k/60;say=D.hk161.goText();shown=E('coachText');}}}
+    const L2=lamp(X);return{stopS:+stopS.toFixed(1),gap:+(os0-stopS).toFixed(1),red0,tg,n:L2.n,bad,green:!!lv._st.green,refl:E('VIS_C.sig[1]>.5'),obMoved:o.s>os0+3||o.s>1e8,state:D.state(),say,shown,s1:+D.sim.s.toFixed(1),os1:+o.s.toFixed(1)};};
    out.h8=drive('hakone',8,false);out.h45=drive('hakone',45,true);out.h70=drive('hakone',70,true);
    for(const k of['fuji','kyoto','nikko2'])out[k]=drive(k,10,true);
+   // 鏡面冰的路口（美瑛）：直接停在前車後方 12 m，轉綠提示照舊講冰
+   {const i=D.LEVELS.findIndex(l=>l.key==='biei');D.manual=true;D.startLevel(i);const lv=D.LEVELS[i],o=lv.obstacle;D.teleport(o.s-12,0);let say=null,tg=null;
+    for(let k=0;k<60*8&&tg==null;k++){D.runFrame(1/60,{thr:0,brk:.6,steer:0});if(lv._st.green){tg=k/60;say=D.hk161.goText();}}out.biei={tg,say,green:!!lv._st.green,surf:E('surfAt(sim.s,sim.d)'),state:D.state()};}
    return out;});
   for(const k of['h8','h45','h70']){const x=r[k];ok('sig-'+k,x.state==='run'&&x.red0&&x.tg!=null&&x.tg<=30&&x.n===3&&!x.bad&&x.green&&x.refl&&x.obMoved,x);}
-  for(const k of['fuji','kyoto','nikko2']){const x=r[k];ok('sig-'+k,x.tg!=null&&x.tg<=30&&x.n===3&&!x.bad&&x.green,x);}}
+  for(const k of['fuji','kyoto','nikko2']){const x=r[k];ok('sig-'+k,x.tg!=null&&x.tg<=30&&x.n===3&&!x.bad&&x.green,x);}
+  ok('sig-say',/拉開距離/.test(r.h8.say||'')&&!/冰/.test(r.h8.say||'')&&/拉開距離/.test(r.kyoto.say||'')&&/鏡面冰/.test(r.biei.say||'')&&r.biei.green,{h8:r.h8.say,kyoto:[r.kyoto.say,r.kyoto.shown],biei:r.biei});}
  }catch(e){console.log('ERR',e.stack);ok('no-exception',false,String(e));}
  finally{ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]).length;console.log('SUMMARY',res.length-f+'/'+res.length,f?'FAIL '+res.filter(r=>!r[1]).map(r=>r[0]).join(','):'');await br.close();}})();

@@ -31044,7 +31044,8 @@ try{if(window.__dojo)window.__dojo.trafficVisual=dt=>trafficVisual(dt);}catch(e)
    ① sigScan 包一層：路線關卡（visLv 'trip'）有前車的路口，號誌也標 e.ob → sigFrame 照 st.green 亮紅／綠（跟其他路線關一樣）。
    ② 濕路倒影（VIS_C.sig）：有跟著 st.green 的號誌時，倒影顏色也跟著紅／綠（原本一直是紅的倒影）。
    ③ gameRouteTick 包一層：停在前車後方 30～60 m 也算在等（2.5 秒變綠）；保底：在前車後方 90 m 內累計 20 秒一定變綠（走走停停、慢慢蠕動）。
-      只看看得到的前車（trigger 0 或已觸發），條件跟原本一樣用 st.waitT／st.green，教練、前車起步、撒鹽車排隊照舊。 */
+      只看看得到的前車（trigger 0 或已觸發），條件跟原本一樣用 st.waitT／st.green，教練、前車起步、撒鹽車排隊照舊。
+   ④ 轉綠的教練提示：只有冰／雪路面才講「鏡面冰上油門要很輕」，乾／濕路面換白話的新句子（見下面 ④）。 */
 const HK161={far:60,near:90,cum:20,ob:0};
 function hk161Log(e,w){try{__elog(e,'1.6.1-HAK '+w);}catch(_){}}
 // ① 路線關卡的「前車路口」號誌跟著 st.green
@@ -31063,7 +31064,15 @@ function hk161Green(lv,st,c,dt){const o=lv&&lv.obstacle;if(!o||o.kind!=='car'||!
  st.hk161T=(st.hk161T||0)+dt;
  if((gap>=30&&(st.waitT||0)>2.5)||st.hk161T>HK161.cum){st.green=true;HK161.fired=(HK161.fired||0)+1;coach('綠燈了：前車起步後保持距離，慢慢起步（鏡面冰上油門要很輕）','info',3,4);}}
 {const _rt=gameRouteTick;gameRouteTick=function(lv,st,c,dt){try{if(st&&st.zoneI!=null)hk161Green(lv,st,c,dt);}catch(e){hk161Log(e,'green');}return _rt.apply(this,arguments);};}
-try{if(window.__dojo)window.__dojo.hk161={HK161,scan:()=>sigScan(),frame:()=>sigFrame()};}catch(e){}
+// ④ 轉綠的教練提示依路面換句（主控 2026-12-20）：原本一律講「（鏡面冰上油門要很輕）」→ 只有冰／雪路面才用那句；乾、濕柏油改成白話的新句子。
+//   提示是原本 gameRouteTick 本體（和 [1.2.1-GHOST] 撒鹽車排隊那段）直接呼叫 coach 的 → 包 coach，只換這一句（照 [1.3] v19 換「雪地至少保持 4 秒」的做法）
+const HK161_GO_ICE='綠燈了：前車起步後保持距離，慢慢起步（鏡面冰上油門要很輕）',HK161_GO_DRY='綠燈了：等前車起步、拉開距離，再慢慢跟上';
+function hk161Icy(k){return!!k&&(GAME_ICY.has(k)||/snow|fresh|frost|slush|ice/.test(k));}
+function hk161GoText(){try{if(!L||typeof sim==='undefined')return HK161_GO_ICE;const o=L.obstacle,X=o?(o.s0!=null?o.s0:o.s)+5.5:sim.s;
+  return hk161Icy(surfAt(sim.s,sim.d))||hk161Icy(surfAt(Math.min(X,totalLen-1),LANE))?HK161_GO_ICE:HK161_GO_DRY;}catch(e){return HK161_GO_ICE;}}   // 車子所在處或路口任一處是冰／雪 → 照舊
+{const _co=coach;coach=function(text){if(text===HK161_GO_ICE)arguments[0]=hk161GoText();return _co.apply(this,arguments);};}
+Object.assign(I18N_EN,{'綠燈了：等前車起步、拉開距離，再慢慢跟上':'Green: wait for the car ahead to pull away, then follow it gently'});
+try{if(window.__dojo)window.__dojo.hk161={HK161,scan:()=>sigScan(),frame:()=>sigFrame(),goText:()=>hk161GoText()};}catch(e){}
 /* ===== [1.6.1-HAK] end ===== */
 
 
