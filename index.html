@@ -31034,6 +31034,37 @@ function r16RtSteer(f){const c=sim;if(!L||!L.visLv||typeof GRU==='undefined'||!G
 // [1.6-FIX2] 測試掛勾：只跑 runFrame 的測試（ts19）每幀也要把車流車模型放到邏輯位置（遊戲的 frame() 會做；不然模型停在舊位置變成看不見的牆，教練撞上卡住、被推到右側車道）
 try{if(window.__dojo)window.__dojo.trafficVisual=dt=>trafficVisual(dt);}catch(e){}
 /* ===== [1.6-REST] end ===== */
+/* ===== [1.6.1-HAK] 箱根第一個紅綠燈「一直沒有變綠燈」（使用者實機回報 2026-12-20） =====
+   原因：路口前停著等紅燈的前車（lv.obstacle，路口前 5.5 m）在玩家停到它後面 2.5 秒就起步、st.green＝true（邏輯已經綠燈），
+     但號誌燈的顏色跟著 st.green 是 [1.4.1] sigScan 做的（e.ob＝1），它寫了 !L.visLv → 路線關卡（v19Lv，visLv:'trip'：箱根、富士、京都、日光下山）
+     全部被排除，燈一直是原本建好的紅色 → 畫面上永遠紅燈，前車卻開走了（燈色和邏輯不同步）。
+     （當初是要排除市區大雪／山路大雪：它們的 X1／X2 號誌由 visLvPose 自己切換；路線關卡沒有人切換）
+   另外：前車起步只算「玩家停在前車後方 30 m 內」→ 停太後面（中間排著車流的車、或很保守停在遠處）永遠不會綠燈。
+   修正（不改舊函式本體）：
+   ① sigScan 包一層：路線關卡（visLv 'trip'）有前車的路口，號誌也標 e.ob → sigFrame 照 st.green 亮紅／綠（跟其他路線關一樣）。
+   ② 濕路倒影（VIS_C.sig）：有跟著 st.green 的號誌時，倒影顏色也跟著紅／綠（原本一直是紅的倒影）。
+   ③ gameRouteTick 包一層：停在前車後方 30～60 m 也算在等（2.5 秒變綠）；保底：在前車後方 90 m 內累計 20 秒一定變綠（走走停停、慢慢蠕動）。
+      只看看得到的前車（trigger 0 或已觸發），條件跟原本一樣用 st.waitT／st.green，教練、前車起步、撒鹽車排隊照舊。 */
+const HK161={far:60,near:90,cum:20,ob:0};
+function hk161Log(e,w){try{__elog(e,'1.6.1-HAK '+w);}catch(_){}}
+// ① 路線關卡的「前車路口」號誌跟著 st.green
+function hk161Scan(){HK161.ob=0;const R=SIG.reg;if(!R||!L||!world)return;let n=R.filter(e=>e.ob).length;
+ const o=L.obstacle;
+ if(L.visLv==='trip'&&o&&o.kind==='car'){const os=o.s0!=null?o.s0:o.s;let obX=null;for(const X of CR)if(Math.abs(os-X)<12)obX=X;   // 原本用 o.s：前車開走後 o.s＝1e9，重掃就找不到路口 → 用起點 s0
+  if(obX!=null)for(const e of R)if(e.cr&&!e.ob){const lc=locate(e.p.x,e.p.z,Math.max(0,obX-20)|0);if(Math.abs(lc.s-obX)<16){e.ob=1;n++;}}}
+ HK161.ob=n;}
+{const _s=sigScan;sigScan=function(){const r=_s.apply(this,arguments);try{hk161Scan();}catch(e){hk161Log(e,'scan');}return r;};}
+// ② 濕路倒影跟著燈色（自由練習／無限雪路由 [1.4.1-WARM] fxSigLevel 管，不動）
+{const _f=sigFrame;sigFrame=function(){const r=_f.apply(this,arguments);try{if(HK161.ob&&L&&SIG.w===world&&!fxSigOn(L))VIS_C.sig=(L._st&&L._st.green)?FX_SIGG:FX_SIGR;}catch(e){hk161Log(e,'refl');}return r;};}
+// ③ 停太後面也會綠燈；保底 20 秒
+function hk161Green(lv,st,c,dt){const o=lv&&lv.obstacle;if(!o||o.kind!=='car'||!st||st.green||guide.quiet||!obstacleObj||o.s>=1e8)return;
+ if(!(o.trigger===0||st.trig))return;const gap=o.s-c.s;if(gap<=0||gap>=HK161.near)return;
+ if(c.speed<0.3&&gap>=30&&gap<HK161.far)st.waitT=(st.waitT||0)+dt;   // 30 m 內原本的程式自己算
+ st.hk161T=(st.hk161T||0)+dt;
+ if((gap>=30&&(st.waitT||0)>2.5)||st.hk161T>HK161.cum){st.green=true;HK161.fired=(HK161.fired||0)+1;coach('綠燈了：前車起步後保持距離，慢慢起步（鏡面冰上油門要很輕）','info',3,4);}}
+{const _rt=gameRouteTick;gameRouteTick=function(lv,st,c,dt){try{if(st&&st.zoneI!=null)hk161Green(lv,st,c,dt);}catch(e){hk161Log(e,'green');}return _rt.apply(this,arguments);};}
+try{if(window.__dojo)window.__dojo.hk161={HK161,scan:()=>sigScan(),frame:()=>sigFrame()};}catch(e){}
+/* ===== [1.6.1-HAK] end ===== */
 
 
 })();
