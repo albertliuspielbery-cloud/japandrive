@@ -30489,7 +30489,10 @@ const R16G_KIND={
  'vis:konbini':{dc:10,box:[-3.7,12,-9.4,11.4],lotD:12,bld:12},'vis:gas':{dc:9,box:[-3.2,17,-7.8,7.8],lotD:20,bld:15.5,bs:2.2},
  'hq:konbini':{dc:17,box:[-12.55,4.6,-9.3,9.3],lotD:12.4,flatD:21.6,bld:12.5,solid:[[-4.5,4.5,-6.5,6.5]]},'hq:gas':{dc:17.5,box:[-9.25,8.5,-8.6,8.6],lotD:16,flatD:26,bld:13.6,bs:2.75,solid:[[3.45,8.45,-4.5,2.5],[3.45,8.45,3.2,7.2]]},
  'k21:konbini':{dc:17,box:[-9.15,8.6,-8.6,8.6],lotD:16.4,flatD:25.6,bld:16.5,solid:[[-.5,8.5,-6.5,6.5]]}};   // solid＝店面建物（盒子填實，不只外牆）
-function r16gPlan(lv,K21){if(!K21){R16.pre=[];R16.preW=world;R16.k21rec=[];R16.k21fin=false;R16.skip=[];}const ents=[],rt=r16gRoute(lv);
+// 入口／停車場柏油（跟路面同材質）：[離路最遠, 沿路範圍 'p'＝整個店面前 'c'＝只有入口]；[HQ] 便利商店的停車場自己有柏油、路緣，到路邊為止，不另外鋪
+const R16G_ASPH={'vis:konbini':[12,'p'],'vis:gas':[20.4,'p'],'hq:gas':[8.3,'p'],'k21:konbini':[8,'p']};
+const R16_CUT=[.03,.045,.05,.05];   // 小鎮入口的切下げ：路緣（3.85）、人行道 4.0／4.5／6.0 m 的高度（離路面；原本 .06／.18／.18／.18）
+function r16gPlan(lv,K21){if(!K21){R16.pre=[];R16.preW=world;R16.k21rec=[];R16.k21fin=false;R16.skip=[];R16.keep=[];}const ents=[],rt=r16gRoute(lv);
  const src=K21||(VIS2.hqSites&&VIS2.hqSites.length?VIS2.hqSites.map(x=>[x[0],x[1],x[2],'hq']):(VIS2.siteList||[]).map(x=>[x[0],x[1],x[2],'vis']));
  for(const[k,s,sd,typ,rec]of src){if(k!=='konbini'&&k!=='gas')continue;const r=Math.round(s),kind=lv.land(r,sd);if(kind!=='urban'&&kind!=='field'&&kind!=='grass')continue;  let same=true;for(let x=r-14;x<=r+14;x+=2){const k2=lv.land(x,sd);if((k2==='urban')!==(kind==='urban')||k2==='cut'||k2==='fill'||k2==='coast'||inCrossing(x)||inBridge(x)){same=false;break;}}if(!same)continue;
   const why=rt?r16gBusy(lv,s):null;if(why){R16.skip.push([typ+':'+k,r,sd,why]);continue;}
@@ -30503,7 +30506,7 @@ function r16gPlan(lv,K21){if(!K21){R16.pre=[];R16.preW=world;R16.k21rec=[];R16.k
   let o0=1e9,o1=-1e9;for(const[a,b]of e.urb?segU:segR)if(a<c[1]-1e-6&&b>c[0]+1e-6){o0=Math.min(o0,a);o1=Math.max(o1,b);}if(!(o1>o0))continue;
   const dc=K.dc,box=K.box,p=[Math.min(sp.p[0],o0),Math.max(sp.p[1],o1)],fl=X(box[2],box[3]);
   if(rt&&r16gSlope(lv,p,sd,Math.min(K.flatD||K.lotD,16))){R16.skip.push([e.typ+':'+e.k,Math.round(e.s),sd,'slope']);continue;}
-  R16.pre.push({k:e.k,typ:e.typ,hq:e.typ==='hq',s:e.s,sd,urb:e.urb,c:[o0,o1],p,fl:[Math.min(fl[0],p[0]),Math.max(fl[1],p[1])],lotD:K.lotD,flatD:K.flatD||K.lotD,bld:K.bld,bs:K.bs||0,solid:K.solid||null,railD:e.urb?4.2:4.3,dc,box,
+  R16.pre.push({k:e.k,typ:e.typ,hq:e.typ==='hq',s:e.s,sd,urb:e.urb,c:[o0,o1],p,fl:[Math.min(fl[0],p[0]),Math.max(fl[1],p[1])],lotD:K.lotD,flatD:K.flatD||K.lotD,bld:K.bld,bs:K.bs||0,solid:K.solid||null,walk:e.urb&&!(e.typ==='hq'&&e.k==='konbini'),asph:R16G_ASPH[e.typ+':'+e.k]?[e.urb&&!(e.typ==='hq'&&e.k==='konbini')?6:3.95,R16G_ASPH[e.typ+':'+e.k][0]]:null,asphS:R16G_ASPH[e.typ+':'+e.k]?R16G_ASPH[e.typ+':'+e.k][1]:null,railD:e.urb?4.2:4.3,dc,box,
    rec:e.typ==='k21'?e.rec.C:null,fy:e.rec&&e.rec.y0!=null?e.rec.y0:visTerrYsafe(e.s,sd*dc),R0:Math.floor(Math.min(p[0],fl[0])-4),R1:Math.ceil(Math.max(p[1],fl[1])+4),noch:false,tab:null,sum16:true,keep:[],boxes:0,wall0:0});}}
 {const _v=visBuildRoadside;visBuildRoadside=function(lv){const r=_v.apply(this,arguments);R16.pre=[];R16.gaps=[];R16.preW=null;try{if(r16gOn(lv))r16gPlan(lv);}catch(e){r16Log(e,'plan');}return r;};}
 function r16gCut(s,len,side,urb){for(const g of R16.pre)if(g.sd===side&&g.urb===urb&&s<g.c[1]-1e-6&&s+len>g.c[0]+1e-6)return true;return false;}
@@ -30541,9 +30544,11 @@ function r16gRecHq(C,k){try{if(r16gRoute(L)&&R16.preW===world)for(const g of R16
 {const _k=hqKonbini;hqKonbini=function(C){r16gRecHq(C,'konbini');return _k.apply(this,arguments);};}
 {const _g=hqGas;hqGas=function(C){r16gRecHq(C,'gas');return _g.apply(this,arguments);};}
 {const _k=V21P.konbini;V21P.konbini=function(C){try{if(r16gRoute(L)&&R16.preW===world&&!R16.k21fin){const l=sngLoc(C.x,C.z),sd=Math.sign(l.d)||1;R16.k21rec.push({s:l.s,sd,y0:C.y0,C:r16gRec(C)});
-   for(let x=-5;x<=5.01;x+=2.5)V21S.mark(l.s+x,sd*5.8,1.4);}}catch(e){r16Log(e,'rec k21');}return _k.apply(this,arguments);};}   // 入口（路邊到停車場）先佔住，後面的街景小東西不會擺在入口
-// 路線關：開口（路邊 4.3～7 m）先佔住，v21s／v25 街景（消防栓、腳踏車、電線桿、灌木…）不會擺在入口
-{const _vp=v21sPrep;v21sPrep=function(lv){const r=_vp.apply(this,arguments);try{if(r16gRoute(L)&&R16.preW===world&&V21S.mark)for(const g of R16.pre)for(let s=g.c[0];s<=g.c[1]+1e-6;s+=2)V21S.mark(s,g.sd*5.6,1.5);}catch(e){r16Log(e,'mark');}return r;};}
+   R16.keep.push([l.s-5.5,l.s+5.5,sd]);}}catch(e){r16Log(e,'rec k21');}return _k.apply(this,arguments);};}   // 入口（路邊到停車場）先佔住，後面的街景小東西不會擺在入口
+// 路線關：開口（路邊 3.6～7.6 m）不准擺 v21s／v25 街景（消防栓、腳踏車、電線桿、灌木…）。
+//   改包 V21S.ok（不用 V21S.mark：佔地記號會被 [1.4-LOOKB] 當成 2.8 m 高的方塊算地面影子 → 入口一條條暗帶）
+{const _vp=v21sPrep;v21sPrep=function(lv){const r=_vp.apply(this,arguments);try{if(r16gRoute(L)&&R16.preW===world&&V21S.ok){const ok0=V21S.ok;R16.keep=R16.pre.map(g=>[g.c[0],g.c[1],g.sd]);
+  V21S.ok=function(s,d,rr){const sd=d>=0?1:-1,ad=Math.abs(d),m=rr||0;for(const q of R16.keep)if(q[2]===sd&&s>q[0]-m-.5&&s<q[1]+m+.5&&ad>3.6-m&&ad<7.6+m)return false;return ok0.apply(this,arguments);};}}catch(e){r16Log(e,'keep');}return r;};}
 // 建世界最後（[1.5-SNOWGAP] 開口之後）：鋪柏油、店面放到停車場高度、登記開口、收掉停車場裡的小東西
 function r16gFinal(lv){R16.gaps=[];R16.boxes=[];R16.w=null;if(!r16gOn(lv)||!world)return;const t0=performance.now();
  if(r16gRoute(lv)){if(R16.preW!==world)return;R16.k21fin=true;try{r16gPlanK21(lv);}catch(e){r16Log(e,'k21f');}
@@ -30553,17 +30558,21 @@ function r16gFinal(lv){R16.gaps=[];R16.boxes=[];R16.w=null;if(!r16gOn(lv)||!worl
  const NP=pts.length,T=[];for(const o of world.children){if(!o.isGroup||!o.children[0]||o.children[0].material!==MAT.terrain)continue;const cnt=o.children[0].geometry.attributes.position.count;if(cnt%12)continue;const NR=cnt/12;
   const st=NR===NP?1:NR===Math.ceil((NP-1)/2)+1?2:0;if(!st)continue;const P=o.children[0].geometry.attributes.position.array,r2=Math.min(NR-1,5),p=pts[Math.min(NP-1,r2*st)],k=(r2*12+6)*3;
   T.push({o,st,NR,sd:Math.sign((P[k]-p.x)*Math.cos(p.h)-(P[k+2]-p.z)*Math.sin(p.h))||1});}
- const LOT=V19_COL.lot;
+ const LOT=V19_COL.lot;R16.deco={as:[],B:[],E:[],meshes:[]};
  for(const g of R16.pre){const tt=T.find(q=>q.sd===g.sd);if(!tt)continue;const grp=tt.o,st=tt.st,geo=grp.children[0].geometry,P=geo.attributes.position.array,N=geo.attributes.normal&&geo.attributes.normal.array,C=geo.attributes.color&&geo.attributes.color.array;
   const r0=Math.max(1,Math.floor(g.fl[0]-1.5)),r1=Math.min(pts.length-2,Math.ceil(g.fl[1]+1.5)),FD=g.flatD||g.lotD;
   for(let r2=Math.floor(r0/st);r2<=Math.ceil(r1/st)&&r2<tt.NR;r2++){const r=Math.min(NP-1,r2*st);const p=pts[r],w=sngEase(Math.min(1,Math.min(r-(g.fl[0]-1.5),(g.fl[1]+1.5)-r)/1.5)),ch=Math.cos(p.h),sh=Math.sin(p.h);if(w<=0)continue;
+   const oc=r<g.c[0]?g.c[0]-r:r>g.c[1]?r-g.c[1]:0,wc=sngEase(Math.min(1,Math.max(0,1-oc/1.2)));   // 開口裡＝1，兩端 1.2 m 擦り付け
    let past=false;for(let c=0;c<12;c++){const k=(r2*12+c)*3,ad=Math.abs((P[k]-p.x)*ch-(P[k+2]-p.z)*sh);if(ad>FD+.6){if(past||ad>FD+6.6)break;past=true;}   // 停車場最裡面那一欄之後再一欄（在店面底下）也放平，停車場地面到店面前都是平的
-    P[k+1]+=(p.y+.03-P[k+1])*w;if(N){N[k]+=(0-N[k])*w;N[k+1]+=(1-N[k+1])*w;N[k+2]+=(0-N[k+2])*w;const l=Math.hypot(N[k],N[k+1],N[k+2])||1;N[k]/=l;N[k+1]/=l;N[k+2]/=l;}
-    if(C){const q=.97+.03*Math.sin(r*1.7+c);for(let j=0;j<3;j++)C[k+j]+=(LOT[j]*q-C[k+j])*w;}}}
+    if(g.walk&&ad<6.05){const tg=p.y+(R16_CUT[c]!=null?R16_CUT[c]:.05);P[k+1]+=(tg-P[k+1])*w*wc;continue;}   // 小鎮：路緣、人行道照舊（顏色也不動），入口才切下げ（低緣石＋緩坡）
+    const fy0=g.asph&&ad>=g.asph[0]-.3&&ad<=g.asph[1]+.3?.01:.03;P[k+1]+=(p.y+fy0-P[k+1])*w;if(N){N[k]+=(0-N[k])*w;N[k+1]+=(1-N[k+1])*w;N[k+2]+=(0-N[k+2])*w;const l=Math.hypot(N[k],N[k+1],N[k+2])||1;N[k]/=l;N[k+1]/=l;N[k+2]/=l;}
+    if(C){const q=.97+.03*Math.sin(r*1.7+c),wk=g.walk&&ad<8.5&&c>0?(1-wc):0;for(let j=0;j<3;j++){const t=LOT[j]*q*(1-wk)+C[k-3+j]*wk;C[k+j]+=(t-C[k+j])*w;}}}}   // 小鎮入口以外：人行道內緣到停車場的坡也用人行道的顏色
   geo.attributes.position.needsUpdate=true;if(N)geo.attributes.normal.needsUpdate=true;if(C)geo.attributes.color.needsUpdate=true;
+  try{r16gDeco(g);}catch(e){r16Log(e,'deco');}
   // 店面整組（標準街景合併網格裡這家店的範圍）放到停車場高度
   try{r16gShift(g,g.fy-(posAt(g.s,0).y+.03));}catch(e){r16Log(e,'shift');}
   g.R0=Math.max(0,g.R0);g.R1=Math.min(pts.length-1,g.R1);R16.gaps.push(g);}
+ try{r16gDecoMesh();}catch(e){r16Log(e,'decoMesh');}
  // 登記到 [1.5-SNOWGAP] 的開口表：停車場可以停進去（openOff 不算衝出路面、出停車場先停＋靠左、場內調頭不算打轉、[1.3-STREET] 不擺東西在開口）
  for(const g of R16.gaps){SNG.gaps.push(g);for(let k=Math.floor(g.R0/16);k<=Math.floor(g.R1/16);k++){let a=SNG.gb.get(k);if(!a)SNG.gb.set(k,a=[]);a.push(g);}}
  try{r16gInst();}catch(e){r16Log(e,'inst');}
@@ -30571,6 +30580,41 @@ function r16gFinal(lv){R16.gaps=[];R16.boxes=[];R16.w=null;if(!r16gOn(lv)||!worl
  try{r16gBoxes();}catch(e){r16Log(e,'boxes');}
  R16.w=world;R16.stat.gms=+(performance.now()-t0).toFixed(1);}
 {const _r=sgpRaise;sgpRaise=function(lv){const r=_r.apply(this,arguments);try{r16gFinal(lv);}catch(e){r16Log(e,'final');}return r;};}
+// 外觀（使用者回報「有點假」）：入口＋停車場鋪跟路面同材質的柏油（一關一個網格）、白色停車格線、車止め、のぼり旗、立て看板（V21S 頂點色材質，一關一個網格）
+//   標準畫質：柏油、格線、のぼり 2 支；高畫質以上：再加車止め、立て看板、第 3 支のぼり。のぼり桿、看板補 N5 盒子；格線、車止め（≤0.15 m）車可以壓過
+function r16gDeco(g){const D=R16.deco,sd=g.sd,hq=(typeof hqLevel==='function'?hqLevel():0)>=1,RY=s=>posAt(s,0).y;
+ if(g.asph){const S=g.asphS==='p'?[Math.min(g.p[0],g.fl[0]+.4),Math.max(g.p[1],g.fl[1]-.4)]:g.c,a0=g.asph[0],a1=g.asph[1],rows=[];for(let x=S[0];x<S[1]+.5;x+=1)rows.push(Math.min(x,S[1]));
+  for(const s of rows){const k=L.surf(Math.round(s)),SF=SURF[k]||SURF.dry,mi=SF.gloss?1:(k==='wet'||k==='ice')?2:0,A=D.as[mi]||(D.as[mi]={P:[],C:[],U:[],I:[],n:0,rows:0}),y=RY(s)+.035;
+   const b0=g.walk&&(s<g.c[0]-.6||s>g.c[1]+.6)?7.9:a0;   // 小鎮：入口以外從人行道後面（坡腳）開始鋪
+   for(const ad of[b0,a1]){const q=posAt(s,sd*ad),f=.8*(.95+.04*Math.sin(s*1.3+ad));A.P.push(q.x,y,q.z);A.C.push(SF.c[0]*f,SF.c[1]*f,SF.c[2]*f);A.U.push(sd*ad/4,s/4);}
+   if(s!==rows[0]){const b=A.n-2;A.I.push(b,b+2,b+1,b+1,b+2,b+3);}A.n+=2;}}
+ const C={T:a=>{const q=posAt(a[0],sd*a[2]);return[q.x,RY(a[0])+a[1],q.z];}},B=D.B,col=v21sCol,box=(s,ad,hl,hw,h,kind)=>{const q=posAt(s,sd*ad),Bx=mkOBB(q.x,q.z,q.h,hl,hw),l=locate(q.x,q.z,Math.round(g.s));Bx.kind=kind;Bx.r=Math.hypot(hl,hw);Bx.s0=l.s-Bx.r;Bx.s1=l.s+Bx.r;Bx.h=h;Bx.rs16=g.k;(g.decoBoxes||(g.decoBoxes=[])).push(Bx);};
+ // 停車格（標準便利商店：店面前 4 格，沿路 2.5 m、離路 7～11.5 m，車頭朝店）
+ if(g.typ==='vis'&&g.k==='konbini'){const W=col('#f7f7f2'),K=col('#d9d5cb');g.stalls=[];
+  for(let i=0;i<=4;i++){const s=g.s+sd*(-5+i*2.5);v21sFlat(C,B,s-.08,7.0,s+.08,11.5,.05,W);}v21sFlat(C,B,g.s-5.08,11.35,g.s+5.08,11.5,.05,W);
+  for(let i=0;i<4;i++){const s=g.s+sd*(-3.75+i*2.5);g.stalls.push({sc:s,dc:9.1});v21sBox(C,B,s-.75,.03,10.75,s+.75,.15,10.95,K,col('#ebe7de'));}}
+ // のぼり旗（入口兩側、店面前；原創配色、不寫字）
+ const ad0=g.walk?6.45:5.2,spots=[g.c[0]-.9,g.c[1]+.9,g.c[1]+2.4];
+ const PO=col('#c9ccd0'),CL=[col('#d23b34'),col('#2f7fc0'),col('#d23b34')],TB=col('#f2c230');
+ spots.forEach((s,i)=>{if(s<g.p[0]-1||s>g.p[1]+1)return;const sg=s<g.c[0]?-1:1;v21sBox(C,B,s-.03,.03,ad0-.03,s+.03,2.95,ad0+.03,PO,PO);
+  const a=s+sg*.06,b=s+sg*.56;v21sQuad(B,C.T([a,1.05,ad0]),C.T([b,1.05,ad0]),C.T([b,2.55,ad0]),C.T([a,2.55,ad0]),CL[i%3],null);v21sQuad(B,C.T([a,2.55,ad0]),C.T([b,2.55,ad0]),C.T([b,2.82,ad0]),C.T([a,2.82,ad0]),TB,null);
+  v21sBox(C,B,Math.min(s,b),2.82,ad0-.015,Math.max(s,b),2.85,ad0+.015,PO,PO);box(s,ad0,.08,.08,2.9,'pole');});
+ // 立て看板（便利商店門口旁；白底＋色帶、不寫字）
+ const sgAd=g.typ==='vis'&&g.k==='konbini'?11.15:g.typ==='k21'?15.7:null;
+ if(sgAd){const s=g.s+sd*5.6;v21sBox(C,B,s-.36,.03,sgAd-.22,s+.36,1.25,sgAd+.22,col('#f6f4ec'),col('#c8323c'));v21sBox(C,B,s-.37,.95,sgAd-.23,s+.37,1.22,sgAd+.23,col('#c8323c'));v21sBox(C,B,s-.37,.55,sgAd-.235,s+.37,.62,sgAd+.235,col('#2b7a5e'));box(s,sgAd,.4,.26,1.3,'big');}
+ // 小鎮入口：低緣石（一般路緣 18 cm → 入口 5 cm，顏色淺一點看得出來）
+ if(g.walk)v21sBox(C,B,g.c[0],.0,3.86,g.c[1],.06,4.02,col('#d4d3cd'),col('#e2e1dc'));
+ // 停車場照明（店面範圍兩端，柱＋燈箱；燈箱用 V21S 不受光材質）
+ if(g.typ!=='hq'){const lad=g.walk?7.2:5.6,E=D.E;for(const s of g.typ==='vis'&&g.k==='konbini'?[g.s+sd*10.6]:[g.fl[0]+.6,g.fl[1]-.6]){   // 標準便利商店另一側本來就有一支燈v21sBox(C,B,s-.07,.03,lad-.07,s+.07,4.6,lad+.07,PO,PO);v21sBox(C,B,s-.05,4.45,lad,s+.05,4.55,lad+1.1,PO,PO);
+   const H=C.T([s-.22,4.38,lad+.85]),I=C.T([s+.22,4.38,lad+.85]),J=C.T([s+.22,4.38,lad+1.35]),K2=C.T([s-.22,4.38,lad+1.35]);v21sQuad(E,H,I,J,K2,col('#fff4d6'),null);v21sQuad(E,H,K2,J,I,col('#fff4d6'),null);v21sBox(C,B,s-.24,4.39,lad+.83,s+.24,4.5,lad+1.37,PO,PO);box(s,lad,.1,.1,4.6,'pole');}}}
+// 一關的柏油（每種路面材質一個網格）＋小物件（一個網格）
+function r16gDecoMesh(){const D=R16.deco;D.meshes=[];const mats=[MAT.road,MAT.roadGloss,MAT.roadWet];
+ D.as.forEach((A,mi)=>{if(!A||!A.I.length)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A.P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(A.C,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(A.U,2));g.setIndex(A.I);g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,mats[mi]);m.receiveShadow=true;m.userData.rs16a=1;world.add(m);D.meshes.push(m);});
+ if(D.B.length&&V21S.mat){const m=v21sMesh([D.B,[],[]],V21S.mat,'L');if(m){delete m.userData.v21s;m.userData.rs16d=1;m.userData.lbNo=1;world.add(m);D.meshes.push(m);
+   if(SNG.w!==world){SNG.w=world;SNG.mine=new Set();}SNG.mine.add(m);}}
+ if(D.E.length&&V21S.lit){const m=v21sMesh([D.E,[],[]],V21S.lit,'E');if(m){delete m.userData.v21s;m.userData.rs16d=1;m.userData.lbNo=1;world.add(m);D.meshes.push(m);SNG.mine.add(m);}}   // N5 不要把整個網格當一個盒子（桿子、看板另外補盒子）
+ R16.stat.deco=D.meshes.length;}
 // 店面上下挪（正負都可以；[1.5-SNOWGAP] sngShiftStd 只往下）
 function r16gShift(g,dl){if(Math.abs(dl)<.015)return;const inF=r16gInF(g),vis=g.typ==='vis';
  const ms=vis?world.children.filter(m=>m.isMesh&&(m.material===visSiteMat||m.material===visAtlasMat)):r16gMeshes(g,false);
@@ -30610,7 +30654,7 @@ function r16gV21s(){R16.stat.tri=0;const V=new THREE.Vector3();const C=R16.gaps.
 const R16G_PARTS={konbini:[[2,11,-7,7,4.6,'big'],[.96,1.44,6.16,6.64,1.1,'pole'],[-3.13,-2.87,-8.63,-8.37,6.4,'pole'],[1.7,2.5,8.08,11.12,1.9,'big'],[-2.1,-.3,-7.4,-5.6,.5,'big'],[-2.1,-.3,5.9,7.7,.5,'big']],
  gas:[[4.33,4.67,-3.97,-3.63,4.4,'pole'],[4.33,4.67,3.63,3.97,4.4,'pole'],[9.33,9.67,-3.97,-3.63,4.4,'pole'],[9.33,9.67,3.63,3.97,4.4,'pole'],[6.5,7.5,-3.8,-.6,1.75,'big'],[6.5,7.5,.6,3.8,1.75,'big'],
   [11.5,16.5,-7.5,-.5,3.4,'big'],[-2.6,-2.4,6.1,6.3,3.6,'pole']]};
-function r16gBoxes(){R16.boxes=[];for(const g of R16.gaps){if(g.typ!=='vis'){try{r16gRaster(g);}catch(e){r16Log(e,'raster');}continue;}const P0=posAt(g.s,g.sd*g.dc),h=P0.h,sd=g.sd,X=[Math.cos(h)*sd,-Math.sin(h)*sd],Z=[Math.sin(h)*sd,Math.cos(h)*sd];
+function r16gBoxes(){R16.boxes=[];for(const g of R16.gaps){for(const B of g.decoBoxes||[]){R16.boxes.push(B);g.boxes++;}if(g.typ!=='vis'){try{r16gRaster(g);}catch(e){r16Log(e,'raster');}continue;}const P0=posAt(g.s,g.sd*g.dc),h=P0.h,sd=g.sd,X=[Math.cos(h)*sd,-Math.sin(h)*sd],Z=[Math.sin(h)*sd,Math.cos(h)*sd];
   for(const[x0,x1,z0,z1,ht,kind]of R16G_PARTS[g.k]||[]){const cx=(x0+x1)/2,cz=(z0+z1)/2,wx=P0.x+X[0]*cx+Z[0]*cz,wz=P0.z+X[1]*cx+Z[1]*cz,hl=Math.max(.08,(z1-z0)/2),hw=Math.max(.08,(x1-x0)/2);
    const B=mkOBB(wx,wz,h,hl,hw),l=locate(wx,wz,Math.round(g.s));B.kind=kind;B.r=Math.hypot(hl,hw);B.s0=l.s-B.r;B.s1=l.s+B.r;B.h=ht;B.rs16=g.k;R16.boxes.push(B);g.boxes++;}}}
 // hq／k21：店面範圍（沿路前後再多 4.5 m：車在停車場開得到的範圍）裡看得到的合併網格三角形，離地 0.3～2 m 的部分每 0.25 m 一格標記，再併成長方形盒子（看得到＝撞得到、盒子不超出看得到的東西 0.25 m）
@@ -30687,9 +30731,11 @@ function r16Floor(g,s,ad){const p=posAt(s,ad*g.sd),y0=posAt(s,0).y,base=y0+(g.ta
    const y=h.point.y;if(y<=y0+.6&&y>=y0-.6)return Math.max(base,y);}}catch(e){}return base;}
 // 車格：2.5 m（沿路）× 5 m（離路方向），車頭朝店；整格（外擴 0.3 m）在停車場地面上、沒有盒子
 function r16StallFind(g){const HW=1.25,HL=2.5,M=.3,cm=(g.c[0]+g.c[1])/2,dMax=Math.min(g.lotD,18)-HL-M;let best=null,bs=-1e9;
+ if(g.stalls)var pre=g.stalls.slice().sort((a,b)=>Math.abs(a.sc-cm)-Math.abs(b.sc-cm));
  const ok=(sc,dc)=>{for(let a=-1;a<=1.0001;a+=.25)for(let b=-1;b<=1.0001;b+=.25){const s=sc+a*(HW+M),ad=dc+b*(HL+M);if(ad<5.2)return false;
    if(g.tab){if(s<g.R0||s>g.R1||sngH(g,s,ad)>=SNG.HC-.08)return false;}else if(s<g.p[0]+.2||s>g.p[1]-.2||ad>g.lotD-.1)return false;
    const P=posAt(s,ad*g.sd);if(r16Hit(P.x,P.z,s,0))return false;}return true;};
+ if(pre)for(const q of pre)if(ok(q.sc,q.dc))return{sc:q.sc,dc:q.dc};   // 畫好的停車格優先（靠入口中間）
  for(let sc=Math.ceil((g.p[0]+HW)*2)/2;sc<=g.p[1]-HW;sc+=.5)for(let dc=dMax;dc>=5.2+HL+M;dc-=.25){const sco=dc*2-Math.abs(sc-cm)*.5;if(sco<=bs)continue;if(ok(sc,dc)){best={sc,dc};bs=sco;break;}}
  return best;}
 // 黃框（4 條，平貼地面、合成一個網格；不算碰撞）
@@ -30846,7 +30892,7 @@ function r16NpcWrite(F){const o=F.o;
  else if(F.sys==='amb'){o.as=F.s;o.av=F.v;}}
 function r16NpcSep(dt){const A=r16NpcList();if(A.length<2)return;const MIN=R16N.MIN,ST=R16.npc;
  // 對向讓路的橫向偏移：系統自己沒改 d 的話，上一幀的偏移還在 d 裡 → 先扣掉
- for(const F of A){const o=F.o;F.base=F.d;F.need=0;if(F.fix||F.pri)continue;if(o.r16off){if(o.r16dw===F.d)F.d-=o.r16off;else o.r16off=0;}F.base=F.d;}
+ for(const F of A){const o=F.o;F.base=F.d;F.need=0;if(F.fix||F.pri)continue;if(o.r16off||o.r16dg){if(o.r16dw===F.d)F.d-=(o.r16off||0)+(o.r16dg||0);else{o.r16off=0;o.r16dg=0;}}F.base=F.d;}
  const intr=F=>F.dir*F.base<.35;   // 壓線／借道（車身中心不在自己的車道）
  // ⑥ 讓緊急車輛：它前方（行進方向 70 m＋2 秒內）、橫向會碰到的車往遠離它的一側讓到「車身間隔 0.12 m」（最多到車身外緣 3.6 m）。
  //    [GAME] g22 每幀把車拉回車道、[1.6-EMG]／v23 也會推車：取「讓得比較多的那個」（不會把它們推得更遠的拉回來，也不讓 g22 抵銷讓行）。
@@ -30863,6 +30909,16 @@ function r16NpcSep(dt){const A=r16NpcList();if(A.length<2)return;const MIN=R16N.
  for(const F of A){if(F.fix||F.pri||F.yA)continue;const o=F.o,cur=o.r16off||0,room=Math.max(0,3.6-(Math.abs(F.base)+F.hw)),want=Math.min(F.need,room)*Math.sign(F.base||F.dir);
   let nv=cur;if(want!==0&&Math.abs(want)>Math.abs(cur))nv=cur+Math.sign(want)*Math.min(Math.abs(want-cur),1.0*dt+(Math.abs(want)-Math.abs(cur)>.5?.02:0));else if(!F.need)nv=cur-Math.sign(cur)*Math.min(Math.abs(cur),.6*dt);else nv=cur;
   if(Math.abs(nv)<1e-4)nv=0;if(nv||cur){F.d=F.base+nv;F.dmod=1;F.mod=1;if(nv)ST.shift++;}o.r16off=nv;}
+ // ⑦ 路邊停車只壓到車道一點點（橫向重疊 ≤0.9 m）：往路中間閃過去，不在它後面排隊（整合回報：沖繩 s≈2498 路邊停車 d 2.95，車流車停住不走、教練跟著等）
+ //    對向 50 m＋3 秒內有車、或閃了會碰到對向就不閃（照舊在後面等；各系統自己的「等太久就繞過」照舊）；過了停車再慢慢回車道
+ if(R16.dodgeOn!==false)for(const B of A){if(B.fix||B.pri||B.yA)continue;const o=B.o;let need=0,sg=0;
+  for(const X of A){if(!X.fix||X===B)continue;const along=B.dir*(X.s-B.s),gap=along-X.hl-B.hl;if(along<=-(X.hl+B.hl)||gap>22+B.v*2.5)continue;
+   const ov=(X.hw+B.hw)-Math.abs(X.d-B.base);if(ov<=.05||ov>.9)continue;const g=Math.sign(B.base-X.d)||-B.dir;if(ov+.25>need){need=ov+.25;sg=g;}}
+  const cur=o.r16dg||0;let tgt=need*sg;
+  if(tgt){const nd=B.base+tgt;for(const X of A){if(X===B||X.fix||X.dir===B.dir)continue;const along=B.dir*(X.s-B.s);if(along<-(X.hl+B.hl+2)||along>50+(B.v+X.v)*3)continue;if(Math.abs(X.d-nd)<X.hw+B.hw+.3){tgt=0;break;}}}
+  if(!tgt&&Math.abs(cur)>1e-4&&need)tgt=cur;   // 閃到一半對向來車：停在原地（不往回切）
+  let nv=cur+clamp(tgt-cur,-(tgt?1.2:.7)*dt,(tgt?1.2:.7)*dt);if(Math.abs(nv)<1e-4)nv=0;o.r16dg=nv;
+  if(nv||cur){B.d=B.base+(o.r16off||0)+nv;B.dmod=1;B.mod=1;if(nv)ST.dodge=(ST.dodge||0)+1;}}
  // ① 同向前後＋對向讓不開：從最前面往後
  const mv=A.filter(F=>!F.fix).sort((a,b)=>b.dir*b.s-a.dir*a.s);
  for(const B of mv){if(B.pri){B.done=1;continue;}for(const X of A){if(X===B||(!X.fix&&!X.done&&X.dir===B.dir))continue;const ov=(X.hw+B.hw)-Math.abs(X.d-B.d);if(ov<=.05)continue;const along=B.dir*(X.s-B.s);if(along<=0)continue;const gap=along-X.hl-B.hl;
