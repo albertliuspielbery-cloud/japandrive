@@ -31020,6 +31020,19 @@ function r16XResolve(dt,A){const U=r16XUnits(A);if(U.length<2)return;let hx=fals
 {const _rt=runTick;runTick=function(dt){const on=R16.npcOn&&state==='run'&&L&&!L.pad&&!L.quiz;const t1=performance.now();try{if(on)r16XSnap();}catch(e){r16Log(e,'x snap');}R16.npc.ms+=performance.now()-t1;const r=_rt.apply(this,arguments);try{if(R16.npcOn&&state==='run'&&L&&!L.pad&&!L.quiz){const t0=performance.now();let A=null;R16X.rest=false;try{A=r16NpcList();if(r16XHasX())r16XResolve(dt,A);}catch(e){r16Log(e,'x resolve');}r16NpcSep(dt,R16X.rest?null:A);   /* [1.6-FIX] 清單一幀只建一次（有還原才重建） */R16.npc.ms+=performance.now()-t0;R16.npc.frames++;}}catch(e){r16Log(e,'npc sep');}return r;};}
 
 try{if(window.__dojo)window.__dojo.rest16={R16,R16W,pick:()=>r16Pick(),stall:g=>r16StallFind(g),reset:r16Reset,wall:(s,d)=>{const g=r16gAt(s,d);return g?r16gWall(g,s,d):undefined;}};}catch(e){}
+/* ---------- [1.6-FIX2] 路線的直角右轉（沖繩 s420，R≈9 m）：教練轉彎不切進對向車道 ----------
+   原本轉彎用一般跟車道的前看（7 m＋速度×0.7），在直角右轉會切到中線右側（d≈−0.9）；轉進去的那條路剛好有對向車流車開過來，
+   就觸發 [GAME] g22「對向車緊急閃避／煞車」，教練開完只拿 B（有沒有對向車是亂數，約 1/35 次；1.6 之前就有，跟 proto-16-fix 無關）。
+   轉彎中（停止線前 1 m～轉完後 10 m）前看縮短成 3 m＋速度×0.3，車身留在中線左側（d≈+0.9 以上）。只在路線關卡（visLv）的右轉點；
+   有緊急車輛要讓的時候照 [1.6-EMG] 的靠左。g23Coach 是教練掛勾裡用名字呼叫的（window.__dojo.coachPolicy 也會經過），包在它外面。 */
+function r16RtSteer(f){const c=sim;if(!L||!L.visLv||typeof GRU==='undefined'||!GRU.spots||!GRU.spots.length||guide.quiet)return;
+ if(G23.amb&&G23.amb.ph==='come')return;for(const e of G23.ev||[])if(e.k==='amb'&&e.ph==='come')return;
+ for(const sp of GRU.spots){if(sp.k!=='rturn')continue;const X=sp.s;if(c.s<X-1||c.s>X+(sp.len||12)+10)continue;
+  const look=3+Math.max(c.u,0)*0.3,a=posAt(Math.min(c.s+look,totalLen-1),LANE),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);
+  f.steer=clamp(ang*2.2+(c.speed>4?c.beta*1.5:0),-1,1);R16.rt=(R16.rt||0)+1;return;}}
+{const _g=g23Coach;g23Coach=function(f){const r=_g.apply(this,arguments);try{r16RtSteer(f);}catch(e){r16Log(e,'rt steer');}return r;};}
+// [1.6-FIX2] 測試掛勾：只跑 runFrame 的測試（ts19）每幀也要把車流車模型放到邏輯位置（遊戲的 frame() 會做；不然模型停在舊位置變成看不見的牆，教練撞上卡住、被推到右側車道）
+try{if(window.__dojo)window.__dojo.trafficVisual=dt=>trafficVisual(dt);}catch(e){}
 /* ===== [1.6-REST] end ===== */
 
 
