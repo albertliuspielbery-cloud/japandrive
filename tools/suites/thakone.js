@@ -139,12 +139,12 @@ const KEY='hakone';
   ok('rest-hk-yellow',r.yl[0]>=1&&r.yl[1]===0,r.yl);
   ok('rest-hk-lotstop',r.stop[0]>=1&&r.stop[1]===0,r.stop);}
  // ---- [1.6.1-HKV] 湯本溫泉街街景：三種畫質都建得起來、方塊樓拿掉、店屋都在牆後（車開不到）、招牌網格 1 個、宮ノ下的方塊樓還在 ----
- if(want('hkv'))for(const hq of['off','on','ultra']){const r=await pg.evaluate(([key,hq])=>{const D=window.__dojo,E=window.__ev;E('hqSetLevel')(hq);const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});
+ if(want('hkv'))for(const hq of['off','on','ultra']){const r=await pg.evaluate(([key,hq])=>{const D=window.__dojo,E=window.__ev;E('hqSetLevel')(hq);E('L=null');const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});
    let sg=0,lat=0;E('world').traverse(o=>{if(o.userData.hkvSign)sg++;if(o.userData.kyLat)lat++;});const st=E('HKV.st')||{};
    // 湯本段兩側 4.5～6 m（人行道）車開不到；人行道上沒有碰撞盒擋到車道
    let wall=0,n=0;for(let s=4;s<330;s+=3)for(const d of[4.6,-4.6]){if(E(`inCrossing(${s})`))continue;n++;if(E(`wallAt(${s},${d})`))wall++;}
    return{st,sg,lat,err:E('HKV.err||0'),wall,n,miya:E('HKV.cbCut')};},[KEY,hq]);
-  ok('hkv-build-'+hq,r.st.rows&&r.st.rows[0]>=15&&r.st.rows[1]>=12&&!r.err,r);
+  ok('hkv-build-'+hq,r.st.rows&&r.st.rows[0]>=15&&r.st.rows[1]>=12&&!r.err&&r.st.lo===(hq==='off'),r);
   ok('hkv-reach-'+hq,r.st.reach===0&&r.st.pts>300,{reach:r.st.reach,pts:r.st.pts});
   ok('hkv-mesh-'+hq,r.sg===1&&r.lat===1&&r.st.cbCut>=1,{sg:r.sg,lat:r.lat,cbCut:r.st.cbCut});}
  }catch(e){console.log('ERR',e.stack);ok('no-exception',false,String(e));}

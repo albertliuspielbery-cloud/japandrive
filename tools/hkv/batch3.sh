@@ -8,6 +8,7 @@ for k in "$@";do case $k in
  perf) B=$PWD/tools/work/hkv_base/www/index.html;G perf "APP_HTML=$B node tools/hkv/perf.js p2 off >$O/perf_f.log 2>&1; node tools/hkv/perf.js f off >>$O/perf_f.log 2>&1; APP_HTML=$B node tools/hkv/perf.js p2 on >>$O/perf_f.log 2>&1; node tools/hkv/perf.js f on >>$O/perf_f.log 2>&1";;
  shots) G shots "node tools/hkv/shots.js f on 390x844 c0,c1,c2,c3,k1,k2,top >$O/shots_f.log 2>&1; node tools/hkv/shots.js f off 390x844 c1,k1 >>$O/shots_f.log 2>&1";;
  thk1) G thk1 "ONLY=build,drive,eval node tools/suites/thakone.js >$O/thakone_1.log 2>&1";;
+ thkv) G thkv "ONLY=hkv node tools/suites/thakone.js >$O/thakone_hkv.log 2>&1";;
  thk2) G thk2 "ONLY=bad,nav,hq,en,terr,train,rest,hkv node tools/suites/thakone.js >$O/thakone_2.log 2>&1";;
  tghost) G tghost "node tools/suites/tghost.js >$O/tghost.log 2>&1";;
  ts19) G ts19 "node tools/suites/ts19.js >$O/ts19.log 2>&1; node tools/suites/t31.js >$O/t31.log 2>&1";;
