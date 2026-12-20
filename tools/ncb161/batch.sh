@@ -10,10 +10,11 @@ for step in "$@"; do
   tnew) flock $L timeout 880 node tools/suites/tnewcar161b.js > $O/tnew.log 2>&1;;
   tnewui) PART=ui flock $L timeout 880 node tools/suites/tnewcar161b.js > $O/tnewui.log 2>&1;;
   t31) flock $L timeout 880 node tools/suites/t31.js > $O/t31.log 2>&1;;
+  t36snd) ONLY=snd flock $L timeout 880 node tools/suites/t36.js > $O/t36snd.log 2>&1;;
   t36) flock $L timeout 880 node tools/suites/t36.js > $O/t36.log 2>&1;;
   tghost) flock $L timeout 880 node tools/suites/tghost.js > $O/tghost.log 2>&1;;
-  ts19) (cd tools/work && KEYS=biei,okinawa flock $L timeout 880 node ../suites/ts19.js test.html suv16 cpe16) > $O/ts19.log 2>&1;;
-  l10n) flock $L timeout 880 env TF=en_appT.html node tools/suites/tl10n_full.js "$PWD/tools/work/ncb161/l10n_full" > $O/l10n.log 2>&1;;
+  ts19) (cd tools/work && KEYS=biei flock $L timeout 880 node ../suites/ts19.js test.html suv16 cpe16) > $O/ts19.log 2>&1;;
+  l10n) flock $L timeout 880 env TF=en_appT.html KEYS=${KEYS:-abs,biei,okinawa} node tools/suites/tl10n_full.js "$PWD/tools/work/ncb161/l10n_full" > $O/l10n.log 2>&1;;
   trest) ONLY=perf flock $L timeout 880 node tools/suites/trest16.js > $O/trest.log 2>&1;;
   tcars15) PART=ui flock $L timeout 880 node tools/suites/tcars15.js > $O/tcars15.log 2>&1;;
   selftest) SELFTEST=1 python3 app/mkapp.py >/dev/null && flock $L timeout 880 node tools/hq2/selftest_run.js > $O/selftest.log 2>&1; python3 app/mkapp.py >/dev/null; (cd tools && node gen_pages.js >/dev/null);;

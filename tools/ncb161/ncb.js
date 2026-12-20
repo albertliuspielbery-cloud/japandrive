@@ -73,43 +73,43 @@ function ncbSpec(p,lod){const S=Object.assign({},p.base,{lod:lod||0});
  S.details=c=>ncbDetails(c,p.st);return S;}
 
 const NCB_P={
- /* 中型轎車 sed16：4.85 × 1.84 × 1.45 m、軸距 2.82 m、三廂 5 人座（前 0.95 m、後 1.08 m 外懸，行李廂一般大小） */
- sed16:{base:{wid:1.86,ht:1.45,ZF:2.08,ZR:-2.77,axF:1.13,axR:-1.69,rW:.343,arR:.41,trk:.795,tw:.225,H0:.915,
-   cF:[.62,.3],cR:[.5,.22],sh:[.925,.955],top:[.4,.72,.86],xbF:.87,yF:.15,SIDE:[[.86,.985],[.74,1],[.6,.998],[.48,.985],[.39,.965]],
-   cladCol:'PAINT',cy:.56,darkF:.33,darkR:.4,doorZ:[.97,-.12,-1.24],rail:null,zx:[-2.5,-2.3,1.6,1.8],zRf:.04,zRr:-1.06,
-   gz:[-1.8,-1.77,-1.72,-1.64,-1.53,-1.4,-1.25,-1.06,-.7,-.35,.04,.22,.4,.58,.75,.9,1.0],
-   bands:[[-.17,-.07,'b'],[-1.16,.94,'g']],wsW:.885,blW:.885,aCol:'PAINT',cCol:'PAINT',roofCol:'PAINT',beltCol:'CHR',
-   mir:.84,mirY:-.01,plF:.36,plR:.58,tailY:.9,tailX:.72,hoodZ:1.5,hoodTilt:.1},
-  belt:{zw:1.0,yw:.935,dropF:.24,pF:1.4,riseR:.075,r0:.6,r1:-2.0,tuck:.02},sill:[.32,.05,.03],
-  warp:{zf:1.45,nose:.3,yn:.38,hn:.3,chin:.05,yc:.3,zr:-2.42,tail:.08,yt:.55,top:.07,yd:.84},
-  roof:[1.0,.95,.04,1.425,-1.06,1.415,-1.8,1.01,1.35,1.55,.012],xr:[.665,.09,-1.1,-1.8,.02,.3,1.0],
-  st:{hl:[.6,.68,.36,.36],drl:[.575,.59,.46,.32],gr:{y0:.38,y1:.53,w0:.34,w1:.42,n:3,bh:.014,bar:'sil',frame:'sil'},low:[.6,.64,.22,.33,1],
-   tl:[.86,.95,.3,.24],tbar:[.48,.885,.905],rear:[.7,.3,.44,.46,.53,.7],diff:null,exh:[.5,.29,.028,1],spoil:'trunk',sill:[-1.7,1.1,.36,.42]}},
+ /* 中型轎車 sed16：4.82 × 1.86 × 1.45 m、軸距 2.85 m、三廂 5 人座（前 0.88 m、後 1.09 m 外懸）：低引擎蓋、弧形車頂順到短行李廂、清楚的腰線 */
+ sed16:{base:{wid:1.86,ht:1.45,ZF:2.03,ZR:-2.79,axF:1.15,axR:-1.70,rW:.343,arR:.41,trk:.795,tw:.225,H0:.915,
+   cF:[.55,.26],cR:[.52,.24],sh:[.93,.96],top:[.4,.72,.86],xbF:.87,yF:.2,SIDE:[[.88,.975],[.8,1],[.77,.99],[.62,.997],[.46,.985],[.33,.958]],
+   cladCol:'PAINT',cy:.56,darkF:.22,darkR:.27,doorZ:[.99,-.1,-1.22],rail:null,zx:[-2.5,-2.3,1.55,1.75],zRf:.08,zRr:-.78,
+   gz:[-1.98,-1.95,-1.9,-1.82,-1.7,-1.55,-1.38,-1.2,-1.0,-.78,-.4,-.1,.08,.25,.42,.6,.76,.9,1.02],
+   bands:[[-.14,-.05,'b'],[-1.08,.96,'g']],wsW:.885,blW:.885,aCol:'PAINT',cCol:'PAINT',roofCol:'PAINT',beltCol:'CHR',
+   mir:.86,mirY:-.01,plF:.38,plR:.53,tailY:.89,tailX:.72,hoodZ:1.5,hoodTilt:.08},
+  belt:{zw:1.0,yw:.94,dropF:.16,pF:1.8,riseR:.085,r0:.6,r1:-2.1,tuck:.03},sill:[.25,.05,.04],
+  warp:{zf:1.6,nose:.13,yn:.55,hn:.25,chin:.06,yc:.32,zr:-2.45,tail:.09,yt:.55,top:.09,yd:.86},
+  roof:[1.02,.96,.08,1.4,-.78,1.385,-1.98,1.03,1.5,1.9,.028],xr:[.66,.1,-1.0,-1.98,.02,.3,1.0],
+  st:{hl:[.62,.7,.36,.36],drl:[.6,.612,.46,.32],gr:{y0:.4,y1:.56,w0:.34,w1:.42,n:3,bh:.014,bar:'sil',frame:'sil'},low:[.6,.64,.24,.35,1],
+   tl:[.85,.95,.3,.26],tbar:[.48,.885,.902],rear:[.72,.24,.36,.38,.45,.62],diff:null,exh:[.5,.27,.028,1],spoil:'trunk'}},
  /* 大型四驅休旅 suv16：4.95 × 1.93 × 1.89 m（含車頂行李架）、軸距 2.85 m、7 人座、離地約 22 cm */
  suv16:{base:{wid:1.96,ht:1.89,ZF:2.32,ZR:-2.63,axF:1.37,axR:-1.48,rW:.366,arR:.445,trk:.83,tw:.245,H0:.965,
-   cF:[.46,.2],cR:[.28,.12],sh:[.94,.968],top:[.44,.77,.89],xbF:.89,yF:.25,SIDE:[[1.04,.985],[.93,1],[.79,.998],[.69,.985]],
-   cladCol:'DARK',cy:.86,darkF:.56,darkR:.6,doorZ:[1.22,.04,-1.0],rail:null,zx:[-2.4,-2.2,1.95,2.1],zRf:.42,zRr:-2.3,
+   cF:[.46,.2],cR:[.28,.12],sh:[.94,.968],top:[.44,.77,.89],xbF:.89,yF:.37,SIDE:[[1.04,.985],[.93,1],[.79,.998],[.69,.985]],
+   cladCol:'DARK',cy:.86,darkF:.42,darkR:.46,doorZ:[1.22,.04,-1.0],rail:null,zx:[-2.4,-2.2,1.95,2.1],zRf:.42,zRr:-2.3,
    gz:[-2.56,-2.535,-2.5,-2.44,-2.38,-2.3,-1.9,-1.4,-.9,-.4,0,.42,.6,.8,1.0,1.15,1.25],
    bands:[[-.06,.06,'b'],[-1.08,-1.0,'b'],[-2.26,1.2,'g']],wsW:.885,blW:.885,aCol:'BLK',cCol:'PAINT',roofCol:'PAINT',beltCol:'BLK',
    mir:1.12,mirY:0,plF:.52,plR:.84,tailY:1.07,tailX:.82,hoodZ:1.8,hoodTilt:.08},
-  belt:{zw:1.25,yw:1.135,dropF:.11,pF:1.3,riseR:.03,r0:.5,r1:-2.2},sill:[.5,.04,.04],
+  belt:{zw:1.25,yw:1.135,dropF:.11,pF:1.3,riseR:.03,r0:.5,r1:-2.2},sill:[.44,.04,.04],
   warp:{zf:1.9,nose:.13,yn:.78,hn:.3,chin:.06,yc:.5,zr:-2.38,tail:.04,yt:.62,top:.03,yd:1.02},
   roof:[1.25,1.15,.42,1.785,-2.3,1.77,-2.56,1.18,1.4,2.6,.008],xr:[.77,.05,-2.0,-2.56,.02,.6,1.25],clad:[.6,.11],
-  st:{hl:[.9,.97,.5,.3],drl:[.86,.875,.56,.26],gr:{y0:.6,y1:.86,w0:.44,w1:.5,n:4,bh:.022,bar:'dark',frame:'blk'},low:[.6,.66,.36,.5,1],skidF:[.42,.3,.37],
-   tl:[.93,1.1,.52,.18],tbar:null,rear:[.82,.5,.6,.62,.72,.9],skidR:[.5,.42,.48],exh:[.55,.36,.032,1],spoil:'roof',rails:[.62,.25,-2.05,.06],hmsl:0}},
+  st:{hl:[.9,.97,.5,.3],drl:[.86,.875,.56,.26],gr:{y0:.6,y1:.86,w0:.44,w1:.5,n:4,bh:.022,bar:'dark',frame:'blk'},low:[.6,.66,.36,.5,1],skidF:[.4,.4,.46],
+   tl:[.93,1.1,.52,.18],tbar:null,rear:[.82,.5,.6,.62,.72,.9],skidR:[.5,.45,.5],exh:[.55,.36,.032,1],spoil:'roof',rails:[.62,.25,-2.05,.06],hmsl:0}},
  /* 雙門跑車 cpe16：4.38 × 1.84 × 1.31 m、軸距 2.58 m、2+2 座硬頂、前置後驅；後輪上方寬體 */
  cpe16:{base:{wid:1.84,ht:1.31,ZF:2.13,ZR:-2.25,axF:1.21,axR:-1.37,rW:.325,arR:.385,trk:.785,tw:.235,H0:.885,
-   cF:[.6,.3],cR:[.38,.18],sh:[.92,.95],top:[.4,.72,.86],xbF:.86,yF:.11,SIDE:[[.74,.99],[.62,1],[.5,.99],[.37,.97]],
-   cladCol:'PAINT',cy:.34,darkF:.22,darkR:.3,doorZ:[.52,-.76],rail:null,zx:[-2.0,-1.8,1.7,1.9],zRf:-.3,zRr:-.78,
+   cF:[.6,.3],cR:[.38,.18],sh:[.92,.95],top:[.4,.72,.86],xbF:.86,yF:.16,SIDE:[[.74,.99],[.62,1],[.5,.99],[.37,.97]],
+   cladCol:'PAINT',cy:.34,darkF:.2,darkR:.24,doorZ:[.52,-.76],rail:null,zx:[-2.0,-1.8,1.7,1.9],zRf:-.3,zRr:-.78,
    gz:[-1.98,-1.95,-1.89,-1.79,-1.64,-1.45,-1.2,-.98,-.78,-.55,-.3,-.12,.05,.22,.38,.55],
    bands:[[-.86,-.78,'b'],[-1.45,.5,'g']],wsW:.89,blW:.82,aCol:'BLK',cCol:'PAINT',roofCol:'BLK',beltCol:'BLK',
    mir:.32,mirY:.0,plF:.3,plR:.5,tailY:.8,tailX:.72,hoodZ:1.15,hoodTilt:.14},
-  belt:{zw:.55,yw:.845,dropF:.21,pF:1.3,riseR:.05,r0:-.6,r1:-1.6,tuck:.025},sill:[.27,.04,.04],
+  belt:{zw:.55,yw:.845,dropF:.21,pF:1.3,riseR:.05,r0:-.6,r1:-1.6,tuck:.025},sill:[.21,.04,.04],
   warp:{zf:1.45,nose:.21,yn:.38,hn:.28,chin:.05,yc:.24,zr:-1.98,tail:.06,yt:.5,top:.03,yd:.74},
   roof:[.55,.85,-.3,1.285,-.78,1.265,-1.98,.9,1.3,1.3,.006],xr:[.6,.12,-.85,-1.98,.02,-.2,.55],
   sculpt:{hz:.55,hood:.03,hl:.68,haunch:.034},
   st:{hl:[.6,.66,.48,.36],drl:[.585,.596,.5,.32],gr:null,low:[.6,.52,.17,.36,1],
-   tl:[.72,.79,.5,.22],tbar:[.5,.735,.75],rear:[.68,.2,.3,.33,.4,.58],diff:[.5,.12,.22],exh:[.36,.2,.035,2],spoil:'duck',fvent:[[.84,.44],[.62,.44],[.62,.5],[.84,.55]]}}};
+   tl:[.72,.79,.5,.22],tbar:[.5,.735,.75],rear:[.68,.2,.3,.33,.4,.58],diff:[.5,.18,.26],exh:[.36,.2,.035,2],spoil:'duck',fvent:[[.84,.44],[.62,.44],[.62,.5],[.84,.55]]}}};
 const SPECS={};for(const k in NCB_P)SPECS[k]=ncbSpec(NCB_P[k]);
 for(const k in SPECS)CAR_SPECS[k]=SPECS[k];
 // 碰撞框：照模型實際的前後長度（車頭、車尾＋車牌／保桿約 2 cm）；buildCarGen 的 dims 只給前後端，carCorners 原本把外懸平均分
@@ -121,7 +121,40 @@ const NCB_BOX={};for(const k in SPECS)NCB_BOX[k]=[SPECS[k].ZF+.025,-SPECS[k].ZR+
  ca.needsUpdate=true;return r;};}
 // 透過玻璃看到的座椅剪影：[前排 z, 第二排 z, 第三排 z, 頭枕 y, 頭枕 x, 後方深色玻璃 z]
 Object.assign(CAR_INT,{sed16:[-.36,-1.2,-99,1.13,.38,-1.06],suv16:[-.2,-1.05,-1.85,1.47,.4,-1.1],cpe16:[-.64,-1.38,-99,1.03,.37,-.9]});
-Object.assign(HQ_STYLE,{sed16:'multi',suv16:'spoke',cpe16:'multi'});
+Object.assign(HQ_STYLE,{sed16:'n16sed',suv16:'n16suv',cpe16:'n16cpe'});
+/* 高畫質輪胎與輪框（玩家車）：原本所有車共用「雪胎大塊胎紋＋輪框樣式」的貼圖；這三台用自己的樣式——
+   輪框：轎車 5 組雙輻（車削亮面＋鐵灰凹槽）、休旅 6 粗輻、跑車 10 輻 Y 字（石墨色＋亮邊）；胎面：一般公路胎（4 條直溝＋細斜紋刀槽，沒有大塊雪胎花紋），胎側只寫尺寸與 M+S（沒有品牌）。
+   照原本 hqWheelDraw 先畫一次（胎側底色、凸起的字帶），再把輪框、胎面、胎側字蓋過去；顏色圖與凹凸圖（bump）都走這裡。 */
+const NCB_RIM={n16sed:{base:'multi',size:'225/45R18'},n16suv:{base:'spoke',size:'265/60R18'},n16cpe:{base:'multi',size:'245/40R18'}};
+{const _wd=hqWheelDraw;hqWheelDraw=function(g,style,bump){const N=NCB_RIM[style];_wd.call(this,g,N?N.base:style,bump);if(!N)return;try{ncbRimDraw(g,style,bump,N);}catch(e){ncbLog(e,'rim');}};}
+function ncbRimDraw(g,style,bump,N){const C=(col,b)=>bump?b:col;g.save();g.translate(256,256);
+ const ring=(r,col,b)=>{g.fillStyle=C(col,b);g.beginPath();g.arc(0,0,r,0,7);g.fill();};
+ const poly=(pts,col,b)=>{g.fillStyle=C(col,b);g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill();};
+ ring(252,'#9ea5ac','#bbb');ring(242,'#d7dce1','#fff');ring(230,'#121417','#222');   // 外緣亮邊＋深色桶身
+ if(style==='n16sed'){ring(226,'#2d3237','#333');
+  for(let k=0;k<5;k++){g.save();g.rotate(k/5*Math.PI*2);
+   for(const o of[-.15,.15]){g.save();g.rotate(o);poly([[-15,-58],[15,-58],[12,-226],[-12,-226]],'#4a5056','#888');poly([[-9,-62],[9,-62],[7,-224],[-7,-224]],'#e4e8ec','#fff');g.restore();}
+   g.restore();}
+  ring(66,'#3a3f45','#999');ring(56,'#c9ced3','#eee');ring(40,'#8c9298','#ccc');}
+ else if(style==='n16suv'){ring(226,'#1a1d20','#222');
+  for(let k=0;k<6;k++){g.save();g.rotate(k/6*Math.PI*2);poly([[-26,-60],[26,-60],[32,-224],[-32,-224]],'#7b8188','#aaa');poly([[-19,-66],[19,-66],[24,-220],[-24,-220]],'#c3c8cd','#fff');
+   g.fillStyle=C('#5a6067','#999');g.fillRect(-2,-210,4,140);g.restore();}
+  ring(78,'#6b7177','#aaa');ring(66,'#b9bec3','#eee');}
+ else{ring(226,'#16181b','#222');
+  for(let k=0;k<10;k++){g.save();g.rotate(k/10*Math.PI*2);poly([[-10,-60],[10,-60],[7,-150],[-7,-150]],'#3d4247','#777');
+   for(const o of[-1,1])poly([[o*2,-150],[o*5,-150],[o*16,-226],[o*6,-226]],'#3d4247','#777');poly([[-3,-64],[3,-64],[2,-148],[-2,-148]],'#8a9198','#ddd');g.restore();}
+  g.strokeStyle=C('#c8cdd2','#fff');g.lineWidth=5;g.beginPath();g.arc(0,0,228,0,7);g.stroke();ring(58,'#2b2f33','#777');ring(46,'#4a4f55','#aaa');}
+ ring(26,'#2b2f33','#555');for(let k=0;k<5;k++){const a=k/5*Math.PI*2+.6;g.fillStyle=C('#d8dce0','#fff');g.beginPath();g.arc(Math.cos(a)*40,Math.sin(a)*40,6,0,7);g.fill();}
+ g.fillStyle=C('#14161a','#222');g.beginPath();g.arc(0,0,13,0,7);g.fill();g.restore();
+ // 胎面：一般公路胎（u＝圓周、v＝橫向），4 條直溝、溝之間細斜刀槽、胎肩短橫溝
+ g.fillStyle=C('#2c2e31','#d0d0d0');g.fillRect(512,0,512,256);g.fillStyle=C('#0e0f11','#202020');
+ const gr=style==='n16suv'?[40,98,158,216]:[48,104,152,208],gw=style==='n16suv'?13:10;for(const y of gr)g.fillRect(512,y-gw/2,512,gw);
+ g.strokeStyle=C('#18191b','#5a5a5a');g.lineWidth=2;
+ for(let x=512;x<1030;x+=style==='n16suv'?18:14){for(let i=0;i<gr.length-1;i++){g.beginPath();g.moveTo(x,gr[i]+gw/2);g.lineTo(x+8,gr[i+1]-gw/2);g.stroke();}}
+ for(let x=512;x<1030;x+=style==='n16suv'?22:28){g.fillRect(x,0,style==='n16suv'?7:5,gr[0]-gw);g.fillRect(x+10,gr[3]+gw,style==='n16suv'?7:5,256-gr[3]-gw);}
+ // 胎側字：蓋掉原本的雪胎字樣，只寫尺寸與 M+S
+ g.fillStyle=C('#26282b','#808080');g.fillRect(512,350,512,56);g.fillStyle=C('#3b3e42','#d0d0d0');g.font='700 30px "Barlow Condensed",Arial,sans-serif';g.textBaseline='middle';
+ for(let x=530;x<1024;x+=256)g.fillText(N.size+'  M+S',x,378);}
 Object.assign(F24_CARFAM,{sed16:'hybrid',suv16:'suv',cpe16:'hybrid'});
 Object.assign(GAERO,{sed16:.40,suv16:.66,cpe16:.40});
 // 標準畫質的車內（v24 家族）：轎車黑＋暖木色飾條、休旅深灰、跑車黑＋夕陽橘飾條與運動雙錶
