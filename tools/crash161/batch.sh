@@ -11,11 +11,11 @@ for step in "$@"; do
   probe) $L timeout 880 node tools/crash161/probe.js > $O/probe.log 2>&1;;
   shotsB) APP_HTML=$PWD/tools/work/c161base/index.html $L timeout 880 node tools/crash161/shots.js before ${HQ:-on} > $O/shotsB.log 2>&1;;
   shotsA) $L timeout 880 node tools/crash161/shots.js after ${HQ:-on} > $O/shotsA.log 2>&1;;
-  tcrash161) $L timeout 880 env JSON=$O/tcrash161.json node tools/suites/tcrash161.js > $O/tcrash161.log 2>&1;;
+  tcrash161) $L timeout 880 env JSON=$PWD/$O/tcrash161${PART:+_$PART}.json node tools/suites/tcrash161.js > $O/tcrash161.log 2>&1;;
   tghost) $L timeout 880 node tools/suites/tghost.js > $O/tghost.log 2>&1;;
   ts19) $L timeout 880 node tools/suites/ts19.js > $O/ts19.log 2>&1;;
   t31) (cd tools/work && $L timeout 880 node ../suites/t31.js) > $O/t31.log 2>&1;;
-  temg16) $L timeout 880 node tools/suites/temg16.js > $O/temg16.log 2>&1;;
+  temg16) $L timeout 880 node tools/suites/temg16.js > $O/temg16${ONLY:+_$ONLY}.log 2>&1;;
   tnpc16) for g in endless,endless_s,karuizawa,sapporo,biei gifu,fuji,kyoto,okinawa,kyushu nikko,city,hwy,rain citysnow,rules,cross,park; do $L timeout 880 env LV=$g SEC=60 node tools/suites/tnpc16.js > $O/tnpc16_${g%%,*}.log 2>&1; done;;
   tsnowgap) for q in off on; do HQS=$q $L timeout 880 node tools/suites/tsnowgap.js > $O/tsnowgap_$q.log 2>&1; done;;
   trest16) for p in summer:off summer:on rest:off perf:off perf:on; do ONLY=${p%%:*} HQS=${p##*:} $L timeout 880 node tools/suites/trest16.js > $O/trest16_${p/:/_}.log 2>&1; done;;
