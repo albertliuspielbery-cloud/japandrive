@@ -10,7 +10,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
    const hold=kmh/3.6;for(let n=0;n<t*60;n++){const p=D.coachPolicy();const v=D.sim.u;p.thr=v<hold-0.3?0.5:0;p.brk=v>hold+0.5?0.3:0;D.runFrame(1/60,p);}
    const LK=E('LOOK');if(LK){LK.drag=null;LK.yaw=LK.pitch=LK.ty=LK.tp=0;}
    await new Promise(r=>{let n=0;const f=()=>{if(++n>=6)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});
-   let ckp=null;try{ckp=E('PHY161').ck.p;}catch(e){}
-   return{s:Math.round(D.sim.s),g:+(E('L').grade(D.sim.s)*100).toFixed(1),kmh:Math.round(D.sim.speed*3.6),ck:E('VIEW.cockpit'),ckp,state:D.state()};},[LV,s,kmh,t,process.env.CK||'1']);
+   const cam=E('camera'),T=window.THREE,py=D=>{const q=E('posAt')(Math.min(D.sim.s+D,E('totalLen')-1),D.sim.d);const v=new T.Vector3(q.x,q.y,q.z).project(cam);return Math.round((1-v.y)/2*innerHeight);};let ry={};try{for(const d of [20,40]){const q=E('posAt')(Math.min(D.sim.s+d,E('totalLen')-1),D.sim.d);const v=new T.Vector3(q.x,q.y,q.z).project(cam);ry['y'+d]=Math.round((1-v.y)/2*innerHeight);}}catch(e){ry.err=String(e);}let ckp=null;try{ckp=E('PHY161').ck.p;}catch(e){}
+   return{s:Math.round(D.sim.s),g:+(E('L').grade(D.sim.s)*100).toFixed(1),kmh:Math.round(D.sim.speed*3.6),ck:E('VIEW.cockpit'),ckp,ry,state:D.state()};},[LV,s,kmh,t,process.env.CK||'1']);
   await frames(pg,2);const f=path.join(OUT,`${TAG}_${LV}_${s}.png`);await pg.screenshot({path:f,timeout:240000});console.log(f,JSON.stringify(r));}
  console.log('errs',errs.slice(0,5));await br.close();})();
