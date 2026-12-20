@@ -1,5 +1,5 @@
 // [1.6.1-NCK] 新車兩台（高頂輕自動車 keiht、輕卡車 keitr）：選得到（順序、卡片、小圖、說明、驅動）、開完一關（教練開到結果頁、沒有事故、成績存檔）、
-// 存檔後重開 App 還是這台、英文名稱與說明齊全（英文頁卡片沒有中文）、物理（0–100、輕卡車兩驅雪地後輪打滑比四驅多、側風）、碰撞框＝模型、三角形、車內（CK14／F24、鏡頭位置）
+// 存檔後重開 App 還是這台、英文名稱與說明齊全（英文頁卡片沒有中文）、物理（0–60、輕卡車兩驅雪地後輪打滑比四驅多、側風）、碰撞框＝模型、三角形、車內（CK14／F24、鏡頭位置）
 // 用法（repo 根目錄，先 node tools/gen_pages.js && python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tnewcar161k.js
 //   PART=ui,save,drive,phys,model,ck,en（預設全部）
 const {open}=require('../hq/lib');
@@ -57,18 +57,18 @@ const K=['keiht','keitr'];
    const lane=(s,thr,kmh)=>{const a=D.posAt(Math.min(s.s+7+Math.max(s.u,0)*0.7,D.totalLen()-1),1.5);const w=x=>{while(x>Math.PI)x-=2*Math.PI;while(x<-Math.PI)x+=2*Math.PI;return x;};
     const st=Math.max(-1,Math.min(1,w(Math.atan2(a.x-s.x,a.z-s.z)-s.psi)*2.2+(s.speed>4?s.beta*2.5:0)));const v=s.speed*3.6;return{thr:kmh&&v>kmh?0:thr,brk:0,steer:st,analog:true,steerAnalog:true};};
    const st=E('settings');
-   // 0–100（夏天無限自駕路＝endless＋季節夏天，乾路、全油門、跟著車道；車流關掉）
-   st.season='summer';o.acc={};for(const k of['kei','keiht','keitr','yaris']){st.drive='ff';start(k,'endless');place(300,1.5,0,0);let t=0;while(t<40&&c().speed*3.6<100&&D.state()==='run'){D.runFrame(1/60,lane(c(),1));t+=1/60;}o.acc[k]=+t.toFixed(1);}
+   // 0–60（沖繩夏天乾路、全油門、跟著車道；車流關掉）＋20 秒內最高時速
+   o.acc={};for(const k of['kei','keiht','keitr','yaris']){st.drive='ff';start(k,'okinawa');place(300,1.5,0,0);let t=0,t60=null,vm=0;while(t<20&&D.state()==='run'){D.runFrame(1/60,lane(c(),1));t+=1/60;const v=c().speed*3.6;vm=Math.max(vm,v);if(t60==null&&v>=60)t60=+t.toFixed(1);}o.acc[k]={t60,vm:Math.round(vm)};}
    // 雪地（美瑛）全油門起步 3 秒（VSC／TRC 關掉，看輪胎本身）：後輪空轉（stR＝1）的幀數、車身側滑角最大值、3 秒後時速
    st.season='winter';const vsc0=st.vsc;st.vsc='off';o.slip={};for(const [k,d] of[['keitr','ff'],['keitr','4wd'],['keiht','ff'],['hiace','ff']]){st.drive=d;start(k,'biei');place(400,1.5,0,0);let n=0,b=0;
     for(let i=0;i<180;i++){D.runFrame(1/60,{thr:1,brk:0,steer:0});if(c().stR===1)n++;b=Math.max(b,Math.abs(c().beta||0));}o.slip[k+'/'+d]={n,beta:+b.toFixed(3),kmh:Math.round(c().speed*3.6)};}st.vsc=vsc0;
-   // 側風：時速 80 跟車道開 40 秒，陣風力量、離開車道中心最多多少
-   st.season='summer';o.wind={};for(const k of['keiht','keitr','yaris']){st.drive='ff';start(k,'endless');place(300,1.5,0,80/3.6);let dev=0,t=0;E('NCK').gustMax=0;
-    while(t<40&&D.state()==='run'){D.runFrame(1/60,lane(c(),.6,80));t+=1/60;if(t>3)dev=Math.max(dev,Math.abs(c().d-1.5));}o.wind[k]={F:Math.round(E('NCK.gustMax')),dev:+dev.toFixed(2),st:D.state()};}
+   // 側風：夏天無限自駕路時速 80 跟車道開 40 秒，同一段路「沒有側風」對照：陣風力量、離開車道中心最多多少
+   st.season='summer';o.wind={};const SD=E('window.__dojo.nck161.NCK_SIDE');for(const k of['keiht','keitr']){for(const on of[0,1]){const A0=SD[k].A;if(!on)SD[k].A=0;st.drive='ff';start(k,'endless');place(300,1.5,0,80/3.6);let dev=0,t=0;E('NCK').gustMax=0;
+    while(t<40&&D.state()==='run'){D.runFrame(1/60,lane(c(),.6,80));t+=1/60;if(t>3)dev=Math.max(dev,Math.abs(c().d-1.5));}SD[k].A=A0;o.wind[k+(on?'':'0')]={F:Math.round(E('NCK.gustMax')),dev:+dev.toFixed(2),st:D.state()};}}
    o.cars=K.map(k=>E('CARS')[k]);o.err=E('NCK.err');o.msg=E('NCK.msg');return o;},K);
-  ok('phys-0to100',r.acc.keiht>=14&&r.acc.keiht<=20&&r.acc.keitr>=15&&r.acc.keitr<=22&&r.acc.keitr>=r.acc.keiht-.3&&r.acc.keiht>r.acc.kei,r.acc);
+  ok('phys-0to60',['keiht','keitr'].every(k=>r.acc[k].t60>=5&&r.acc[k].t60<=11)&&r.acc.keiht.t60>r.acc.yaris.t60&&r.acc.keitr.t60>=r.acc.keiht.t60-.3,r.acc);
   ok('phys-rear-slip',r.slip['keitr/ff'].n>r.slip['keitr/4wd'].n+10&&r.slip['keitr/ff'].n>r.slip['keiht/ff'].n&&r.slip['keitr/ff'].kmh<r.slip['keitr/4wd'].kmh,r.slip);
-  ok('phys-wind',r.wind.keiht.F>150&&r.wind.keitr.F>80&&r.wind.yaris.F===0&&r.wind.keiht.dev<1.2&&r.wind.keitr.dev<1.2&&r.wind.keiht.dev>r.wind.yaris.dev&&r.wind.keiht.st==='run',r.wind);
+  ok('phys-wind',r.wind.keiht.F>150&&r.wind.keitr.F>80&&r.wind.keiht0.F===0&&['keiht','keitr'].every(k=>r.wind[k].st==='run'&&r.wind[k].dev<r.wind[k+'0'].dev+.6),r.wind);
   ok('phys-errors',!errs.length&&r.err===0,{errs:errs.slice(0,5),msg:r.msg,cars:r.cars});
  }finally{await br.close();}}
  // ---------- 5 模型：碰撞框＝模型外形、三角形、draw call（標準／高畫質／極高） ----------

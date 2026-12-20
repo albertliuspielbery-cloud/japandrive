@@ -11,12 +11,12 @@ for k in "$@";do echo "== $k $(date +%T)";case $k in
  pv) HQS=ultra,off L node tools/nck161/preview.js keiht,keitr >$O/$k.log 2>&1;;
  pick) L node tools/nck161/pickshot.js after >$O/$k.log 2>&1;;
  pickb) APP_HTML=$BASE L node tools/nck161/pickshot.js before >$O/$k.log 2>&1;;
- tnew) L node tools/suites/tnewcar161k.js >$O/$k.log 2>&1;;
+ tnew) PART=${PART:-ui,save,drive,phys,model,ck,en} L node tools/suites/tnewcar161k.js >$O/$k.log 2>&1;;
  t31|t36) (cd tools/work && L node ../suites/$k.js) >$O/$k.log 2>&1;;
  tghost) L node tools/suites/tghost.js >$O/$k.log 2>&1;;
  trest16) ONLY=perf L node tools/suites/trest16.js >$O/$k.log 2>&1;;
  selftest) SELFTEST=1 python3 app/mkapp.py >/dev/null && L node tools/hq2/selftest_run.js >$O/$k.log 2>&1; python3 app/mkapp.py >/dev/null; (cd tools && node gen_pages.js >/dev/null);;
- ts19) (cd tools/work && L node ../suites/ts19.js test.html keiht keitr) >$O/$k.log 2>&1;;
+ ts19) (cd tools/work && KEYS=${KEYS:-okinawa,biei} L node ../suites/ts19.js test.html keiht keitr) >$O/$k.log 2>&1;;
  l10n) (cd tools && KEYS=${KEYS:-okinawa,biei,kyushu,free} TF=en_appT.html L node suites/tl10n_full.js "$PWD/work/nck161/l10n") >$O/$k.log 2>&1;;
  *) echo "unknown $k";;
 esac;tail -3 $O/$k.log 2>/dev/null;done
