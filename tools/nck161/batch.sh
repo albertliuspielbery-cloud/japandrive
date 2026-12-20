@@ -8,7 +8,7 @@ for k in "$@";do echo "== $k $(date +%T)";case $k in
  build) python3 tools/nck161/inject.py && python3 app/mkapp.py >/dev/null && (cd tools && node gen_pages.js >/dev/null) && echo built;;
  thumbs) L node tools/carimg/render.js >$O/$k.log 2>&1 && python3 tools/nck161/thumbs.py >>$O/$k.log 2>&1;;
  ck) L node tools/nck161/ckshots.js >$O/$k.log 2>&1;;
- pv) HQS=ultra,off L node tools/nck161/preview.js keiht,keitr >$O/$k.log 2>&1;;
+ pv) HQS=${HQS:-ultra,off} L node tools/nck161/preview.js ${PV:-keiht,keitr} >$O/$k.log 2>&1;;
  pick) L node tools/nck161/pickshot.js after >$O/$k.log 2>&1;;
  pickb) APP_HTML=$BASE L node tools/nck161/pickshot.js before >$O/$k.log 2>&1;;
  tnew) PART=${PART:-ui,save,drive,phys,model,ck,en} L node tools/suites/tnewcar161k.js >$O/$k.log 2>&1;;

@@ -50,7 +50,7 @@ def exterior(k, n):
         d.rounded_rectangle((36, y + 8, 36 + 150, y + 62), 12, fill=(255, 255, 255), outline=(210, 214, 220)); text(d, (111, y + 35), lab, 30, INK, True, 'mm')
         y += sh
     foot = '極高畫質・星光工作室原創造型（不仿任何真實車款、沒有標誌）'
-    if tri: foot2 = '玩家車三角形：極高 %s・標準 %s（現有車：極高 1.4～1.8 萬、標準 0.8～1.3 萬）' % (format(tri, ','), format(tri0 or 0, ','))
+    if tri: foot2 = '三角形 極高 %s／標準 %s（現有車 1.4～1.8 萬／0.8～1.3 萬）' % (format(tri, ','), format(tri0 or 0, ','))
     else: foot2 = ''
     text(d, (48, H - 100), foot, 28, SUB); text(d, (48, H - 56), foot2, 28, SUB)
     im.save(os.path.join(OUT, n)); print(n)

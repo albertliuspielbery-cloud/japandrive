@@ -36,9 +36,9 @@ function nckKeiht(P){const [zb,yb]=P.wsB,[zt,yt]=P.wsT,[zr,yr]=P.roofR,[z0,y0]=P
   cF:[.22,.1],cR:[.14,.07],sh:[.95,.975],top:[.45,.78,.9],xbF:.92,
   sill:z=>.31+.04*ss(-1.6,P.ZR,z)+.03*ss(1.3,P.ZF,z),yF:.15,
   belt:z=>z>zb?P.belt0-(P.belt0-P.noseY)*Math.pow((z-zb)/(P.ZF-zb),1.25):P.belt0+P.beltR*ss(-.2,-1.6,z),
-  warp:(y,z)=>{let d=0;if(z>1.22){const t=ss(1.22,P.ZF,z);d-=t*(.07*Math.pow(cl((y-.74)/.2,0,1),1.4)+.035*cl((.36-y)/.12,0,1));}
+  warp:(y,z)=>{let d=0;if(z>1.22){const t=ss(1.22,P.ZF,z);d-=t*(.07*Math.pow(cl((y-.74)/.2,0,1),1.4)+.085*Math.pow(cl((.42-y)/.24,0,1),1.2));}   // 下緣往後收（下巴斜斜貼著車頭，不再像一塊凸出的方塊）
    if(z<-1.6){const t=ss(-1.6,P.ZR,z);d+=t*(.035*cl((.44-y)/.16,0,1));}return d;},
-  SIDE:[[.84,.998],[.6,1],[.44,.98]],cladY:()=>.37,cladCol:'DARK',cy:.72,darkF:.34,darkR:.4,
+  SIDE:[[.84,.998],[.6,1],[.44,.98]],cladY:()=>.37,cladCol:'DARK',cy:.72,darkF:.26,darkR:.4,
   doorZ:P.doorZ,rail:P.rail,zx:[1.35],
   zRf:zt,zRr:zr,yRoof:CARX.roof(zb,yb,zt,yt,zr,yr,z0,y0,1.45,3.2,.004),
   gz:[z0,z0+.005,z0+.015,z0+.03,z0+.06,zr,-1.45,-1.1,-.78,-.4,0,.3,zt,.62,.74,.86,zb],
@@ -120,7 +120,7 @@ function nckSpecs(){for(const k in NCK_P){if(!CAR_SPECS[k])CAR_SPECS[k]=nckSpec(
 nckSpecs();
 // 透過玻璃看到的座椅剪影：[前排 z, 第二排 z, 第三排 z, 頭枕 y, 頭枕 x, 後方深色玻璃 z]
 Object.assign(CAR_INT,{keiht:[-.22,-1.08,-99,1.42,.3,-1.4],keitr:[.5,-99,-99,1.33,.3,-99]});
-Object.assign(HQ_STYLE,{keiht:'cap',keitr:'steel'});
+Object.assign(HQ_STYLE,{keiht:'kcap',keitr:'steel'});
 // 碰撞框：原本 carCorners 假設前後懸一樣長（a、b 各加一半的懸長）；這兩台的重心不在車身中間（輕卡車引擎在座椅下、前軸 62%），
 // 改用模型實際的最前、最後（車身＋燈＋車牌的包圍盒，輕卡車貨斗下的後燈也算），跟 [1.5-CARS] 露營車同一個做法
 const NCK_BOX={};
@@ -129,6 +129,16 @@ function nckBox(t){if(!NCK_P[t])return null;if(NCK_BOX[t])return NCK_BOX[t];cons
  return NCK_BOX[t]=[+(f+.005).toFixed(3),+(-r+.005).toFixed(3)];}
 {const _cc=carCorners;carCorners=function(){const r=_cc.apply(this,arguments);try{const b=nckBox(VEH.type);if(b){r[0]=b[0];r[1]=b[1];}}catch(e){nckLog(e,'box');}return r;};}
 Object.assign(F24_CARFAM,{keiht:'kei',keitr:'kei'});
+
+// 高畫質輪胎：原本所有車共用無釘雪胎的塊狀胎紋；高頂輕自動車改成一般公路胎（4 條縱溝＋細刀槽、胎壁 155/65R14），輪框沿用 'cap'。輕卡車維持原本胎紋
+{const _wd=hqWheelDraw;hqWheelDraw=function(g,style,bump){if(style!=='kcap')return _wd.apply(this,arguments);_wd.call(this,g,'cap',bump);
+ try{const C=(col,b)=>bump?b:col;g.save();g.setTransform(1,0,0,1,0,0);
+  g.fillStyle=C('#2b2d30','#cfcfcf');g.fillRect(512,0,512,256);
+  g.fillStyle=C('#0f1012','#101010');for(const y of[62,104,152,194])g.fillRect(512,y-6,512,12);   // 縱溝（沿輪胎一圈）
+  for(let x=512;x<1030;x+=18){g.fillRect(x,0,5,40);g.fillRect(x+9,216,5,40);}                        // 胎肩橫溝
+  g.strokeStyle=C('#1a1b1e','#5a5a5a');g.lineWidth=1.5;for(let x=512;x<1030;x+=12){g.beginPath();g.moveTo(x,70);g.lineTo(x+5,96);g.stroke();g.beginPath();g.moveTo(x+6,160);g.lineTo(x+1,186);g.stroke();}
+  g.fillStyle=C('#26282b','#808080');g.fillRect(512,350,512,56);g.fillStyle=C('#3b3e42','#d0d0d0');g.font='700 30px "Barlow Condensed",Arial,sans-serif';g.textBaseline='middle';
+  for(let x=530;x<1024;x+=256){g.fillText('ALL ROAD',x,378);g.fillText('155/65R14',x+150,378);}g.restore();}catch(e){nckLog(e,'tyre');}};}
 
 /* ---------- 選車資料、物理 ---------- */
 // 有效功率 P：照 [GAME] D6 的做法（輕自動車標示 43 kW 在遊戲裡用 33 kW），標示功率 ×0.77：38 kW → 29.2 kW、34 kW → 26.1 kW；
