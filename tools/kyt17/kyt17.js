@@ -3,7 +3,7 @@
    模式：今日の KYT（每天 3 題，依日期挑題，連續天數；連續 5 天＝成就「危險雷達」）、分類練習（全部 10 題或單一分類）、通學路專題（和「通學路」同一個街區）、
      開車中突擊（設定開關，預設關：開「通學路」時在預設點停住考一題，答完繼續開）。
    一題的節奏：3、2、1（場景照腳本動 3 秒）→ 停格 → 限時 8 秒點（滴答聲越來越快）→ 揭曉（找到＝綠、漏掉＝紅圈閃）→「看會發生什麼」播 2 秒、播完倒回 → 下一題。
-   計分：點中 +100，越快多加（最多 +50），連續點中倍率 ×1.2／×1.5／×2；點錯 −20，一題最多點 6 次；漏掉的不扣分但揭曉時標出來。
+   計分：點中 +100，越快多加（最多 +50），連續點中倍率 ×1.2／×1.5／×2；點錯 −20，一題最多點「危險數＋2」次；評等＝（找到－點錯的一半）÷ 總數；漏掉的不扣分但揭曉時標出來。
    場景＝遊戲自己的 3D 世界（通學路街區、市區路口、雨天夜間），擺設用遊戲本身的車模型、1.6.1 人形、[1.4-MOVE] 腳踏車。
    點擊判定：每次都從物件「實際的位置」投影到畫面算（看得到＝點得到；判定半徑至少 26 px，物件大就照投影大小）。
    停格／慢動作：KYT 裡不跑物理（車子照腳本擺在路上，placeSim 一致地設好位置與速度）；開車中突擊用 [1.7-SCH] 的停格（runFrame 整個跳過），物理狀態完全不動。
@@ -14,7 +14,7 @@ function kytLog(e,w){if(KYT.err++<6){console.warn('[1.7-KYT]',w,e);try{__elog(e,
 const KYT_EN={};const KS=(zh,en)=>{KYT_EN[zh]=en;I18N_EN[zh]=en;return zh;};
 const KYT_CAT={tobi:KS('飛び出し','Darting out'),blind:KS('死角','Blind spots'),turn:KS('右左折','Turning'),ped:KS('行人','Pedestrians'),night:KS('夜・雨','Night & rain')};
 const KYT_CATS=['tobi','blind','turn','ped','night'];
-const KYT_TAP_MAX=6,KYT_TIME=8,KYT_CD=3;
+const KYT_TAP_EXTRA=2,KYT_TIME=8,KYT_CD=3;
 /* ---------- 題庫（12 題） ---------- */
 // 擺設關鍵格 k:[[τ,s,d,anim,ds,dd],…]（ds/dd＝朝向，省略＝照移動方向）；fr:基準 s → s/d 改成路口局部座標（xi 往前、la 往左）
 const KQ=[
@@ -28,7 +28,7 @@ const KQ=[
    {a:4,ay:1,n:KS('對向腳踏車','Oncoming bicycle'),e:KS('窄路上的腳踏車：經過停著的車時會往路中間靠過來。','Bikes on narrow lanes swing toward the middle when passing parked cars.')}],
   tip:KS('經過停著的車：先想「後面有沒有人」。時速 20 以下，往右拉開。','Passing a parked car: first think "is anyone behind it?" Below 20, keep your distance.')},
  {id:'s2',w:'school17',cat:'blind',car:[[-3,270,.9],[0,286,.9],[2,292,.9]],kmh:16,
-  props:[{k:'bike',k0:[[-3,352,-.45],[0,334,-.45],[2,318,-.5]]},{k:'ped',ty:'elder',k0:[[-3,297.5,3.45,'stand',0,-1],[0,297.5,3.45,'stand',0,-1],[2,297.5,2.4,'walk']]}],
+  props:[{k:'bike',k0:[[-3,352,-.45],[0,334,-.45],[2,318,-.5]]},{k:'ped',ty:'elder',k0:[[-3,299,-2.95,'stand',0,1],[0,299,-2.95,'stand',0,1],[2,299,-1.7,'walk']]}],
   hz:[{mir:0,n:KS('カーブミラー','The curve mirror'),e:KS('鏡子裡有腳踏車正騎過來：轉角前停下來等它過。','A bike is coming in the mirror: stop before the corner and let it pass.')},
    {pt:[306,3.6,1.2],big:1.6,n:KS('轉角後面','Around the corner'),e:KS('轉角後面看不到：可能有人、車、腳踏車。用「停得住的速度」進彎。','You can\'t see around the corner: people, cars or bikes could be there. Enter at a speed you can stop from.')},
    {a:1,ay:1,n:KS('轉角的高齡者','The elderly person at the corner'),e:KS('站在轉角的人可能要過馬路，而且走得慢。','Someone standing at the corner may cross, and slowly.')}],
@@ -38,11 +38,11 @@ const KQ=[
    ...[0,1,2,3,4].map(i=>({k:'ped',ty:'kid',k0:[[-3,576+(i%3)*1.0,-3.9-Math.floor(i/3)*.7,'stand',0,1],[1.2,576+(i%3)*1.0,-3.9-Math.floor(i/3)*.7,'stand',0,1],[2,576+(i%3)*1.0,-3.0-Math.floor(i/3)*.7,'walk']]})),
    {k:'ped',ty:'kid',k0:[[-3,602,-4.6,'run',-1,0],[0,588,-4.2,'run'],[1.1,583,-3.3,'run'],[2,580,-1.4,'run']]}],
   hz:[{a:1,ay:.8,big:1.2,n:KS('斑馬線旁等的小學生','Kids waiting at the crosswalk'),e:KS('斑馬線旁有人要過＝停在停止線前讓他們先過（道交法 38 條）。','People waiting at a crosswalk = stop at the line and let them cross (Road Traffic Act Art. 38).')},
-   {a:0,ay:1.1,n:KS('導護志工','The crossing guard'),e:KS('導護志工舉起黃旗就要停，等小朋友全部走完。','When the crossing guard raises the yellow flag, stop until every child has crossed.')},
+   {a:0,ay:1.1,n:KS('導護志工','The crossing guard'),e:KS('旗子舉起來＝有小朋友要過，停在停止線前（有人要過就一定要停：38 條）。','Flag up = children are about to cross: stop at the stop line (you must stop whenever someone is crossing: Art. 38).')},
    {a:6,ay:.8,n:KS('跑過來的小孩','The child running over'),e:KS('趕著過馬路的小孩會直接衝過去，不看車。','A child rushing to cross will dash straight over without looking.')}],
   tip:KS('學校附近：斑馬線前一定能停的速度；放學時段人一定很多。','Near schools, approach crosswalks at a speed you can always stop from; after school it\'s always crowded.')},
  {id:'s4',w:'school17',cat:'tobi',car:[[-3,791,.9],[0,808,.9],[2,814,.85]],kmh:20,
-  props:[{k:'ball',k0:[[-3,824.6,3.1],[-1.2,824.6,3.1],[0,824.7,1.6],[2,824.8,-1.2]]},{k:'car',ty:'kei',col:0x7a2b2b,park:1,k0:[[-3,821.5,2.3]]},
+  props:[{k:'ball',k0:[[-3,824.6,3.1],[-1.2,824.6,3.1],[0,824.7,.35],[2,824.8,-2.3]]},{k:'car',ty:'kei',col:0x7a2b2b,park:1,k0:[[-3,821.5,2.3]]},
    {k:'ped',ty:'kid',k0:[[-3,823.9,2.42,'stand',0,-1],[0,823.9,2.42,'stand',0,-1],[.4,824.2,1.8,'run'],[1.2,824.3,.9,'run'],[2,824.3,.6,'stand',-1,0]]},
    {k:'ped',ty:'elder',k0:[[-3,838,-2.62,'walk',-1,0],[2,835,-2.62,'walk',-1,0]]}],
   hz:[{a:0,ay:.2,big:.5,n:KS('滾出來的球','The rolling ball'),e:KS('球滾到路上，後面幾乎一定有小孩追出來。馬上鬆油門、準備停。','A ball in the road almost always has a child chasing it. Ease off and get ready to stop.')},
@@ -53,7 +53,7 @@ const KQ=[
   props:[{k:'bike',k0:[[-3,768,-1.4],[0,756,-1.3],[1,752,-.6],[2,748,-.2]]},{k:'ped',ty:'kid',k0:[[-3,734,2.62,'walk',1,0],[2,739,2.62,'walk',1,0]]},{k:'ped',ty:'kid',k0:[[-3,736.6,2.95,'walk',1,0],[0,739.6,2.95,'walk',1,0],[.6,739.6,2.95,'stand',-1,-.3],[2,739.2,2.1,'walk']]},
    {k:'ped',ty:'elder',k0:[[-3,748,-2.7,'walk',-1,0],[0,746,-2.7,'walk',-1,0],[2,745.4,-1.6,'walk']]}],
   hz:[{a:0,ay:1,n:KS('對面的腳踏車','The oncoming bike'),e:KS('腳踏車騎得搖搖晃晃，會往路中間靠過來。放慢、靠左。','The wobbling bike will drift toward the middle. Slow down and keep left.')},
-   {a:2,ay:.8,big:1.2,n:KS('左邊的小學生','Kids on the left'),e:KS('經過小學生：離 1.5 m 以上或時速 10 以下；有人可能回頭。','Passing kids: 1.5 m or more, or 10 km/h or less; one may turn around.')},
+   {a:2,ay:.8,big:1.2,n:KS('左邊的小學生','Kids on the left'),e:KS('小朋友旁邊要慢行或停下（71 條）：目標 1.5 m 以上或時速 10 以下；有人可能回頭。','Next to children, slow down or stop (Art. 71): aim for 1.5 m or more, or 10 km/h or less; one may turn around.')},
    {a:3,ay:1,n:KS('右邊的高齡者','The elderly person on the right'),e:KS('腳踏車會閃開走路的人：高齡者和腳踏車在同一側，就會往路中間擠。','Bikes swing out around walkers: with the elderly person on the same side, the bike gets pushed toward the middle.')}],
   tip:KS('兩邊都有人：選一邊拉開距離不夠時，就慢到 10 以下慢慢過。','People on both sides: if you can\'t give enough room, creep past below 10.')},
  {id:'s6',w:'school17',cat:'blind',car:[[-3,216,.9],[0,232,.8],[2,238,.4]],kmh:20,
@@ -99,7 +99,7 @@ const KQ=[
    {a:2,ay:1,n:KS('沒開燈的腳踏車','The bike without a light'),e:KS('晚上有些腳踏車沒開燈：只有車燈掃到才看得到，會突然出現。','Some bikes ride without lights at night: you only see them when your headlights catch them.')}],
   tip:KS('晚上要比白天慢：看得到的範圍＝車燈照到的地方。','Drive slower at night: you can only see as far as your headlights reach.')},
  {id:'r2',w:'rain',cat:'night',car:[[-3,307,1.5],[0,334,1.5],[2,343,1.5]],kmh:32,
-  props:[{k:'ped',ty:'umbrella',k0:[[-3,350,-4.6,'stand',0,1],[0,350,-3.6,'walk',0,1],[2,350,-1.0,'walk']]},{k:'bike',k0:[[-3,341,2.8],[0,352,2.8],[1,356.5,2.1],[2,361,.9]]},{k:'car',ty:'freed',col:0x6e7076,park:1,k0:[[-3,365,2.1]]}],
+  props:[{k:'ped',ty:'umbrella',k0:[[-3,350,-4.6,'stand',0,1],[0,350,-3.6,'walk',0,1],[2,350,-1.0,'walk']]},{k:'bike',k0:[[-3,335,2.8],[0,347,2.8],[1,351.5,2.3],[2,356.5,1.2]]},{k:'car',ty:'freed',col:0x6e7076,park:1,k0:[[-3,365,2.1]]}],
   hz:[{a:0,ay:1.3,big:.9,n:KS('撐傘的行人','The person with an umbrella'),e:KS('撐傘的人視線被擋、雨聲又大：看不到也聽不到車子。','A person with an umbrella can\'t see well and the rain drowns out your car.')},
    {a:1,ay:1,n:KS('雨天的腳踏車','The bike in the rain'),e:KS('雨天的腳踏車會閃水坑、打滑：多留側向距離。','Bikes in the rain dodge puddles and can slip: give extra room.')},
    {a:2,al:-.5,ay:.9,big:1,n:KS('路邊停著的車','The car stopped at the side'),e:KS('雨天常有接送的車臨停：腳踏車會繞出來，車門也可能突然打開。','Cars often stop to pick people up in the rain: the bike will swing out around it, and a door may open.')}],
@@ -124,7 +124,7 @@ function kytLevel(){return{key:KYT.key,name:KS('危險預知訓練（KYT）','Ha
  short:KS('畫面停住，限時點出「可能會出事」的地方：每天 3 題、分類練習、通學路專題。','The picture freezes; tap the spots where something could go wrong before time runs out: 3 a day, by category, or the school-zone set.'),
  segs:[{len:300}],surf:()=>'dry',grade:()=>0,startS:30,startU:0,finishS:9999,timeLimit:0,signs:[],
  scene:KS('日本駕訓班的經典練習：畫面停住，限時點出可能出事的地方。','A classic exercise from Japanese driving schools: the picture freezes and you tap where trouble could come from.'),
- tips:[KS('越快點中分數越高；點錯扣 20 分，一題最多點 6 次。','The faster you tap, the more points; a wrong tap costs 20 and you get at most 6 taps a question.')],goal:KS('找到 8 成以上的危險是 A，6 成以上是 B。','Find 80% of the hazards for an A, 60% for a B.')};}
+ tips:[KS('越快點中分數越高；點錯扣 20 分、評等也會降，不要亂點。','The faster you tap, the more points; a wrong tap costs 20 and lowers your grade, so don\'t tap at random.')],goal:KS('（找到的危險－點錯的一半）8 成以上是 A，6 成以上是 B。','Hazards found minus half your wrong taps: 80% or more is an A, 60% a B.')};}
 queueMicrotask(()=>{try{if(LEVELS.some(l=>l.key===KYT.key))return;const lv=kytLevel();const ji=LEVELS.findIndex(l=>l.key==='judge3');LEVELS.splice(ji>=0?ji+1:LEVELS.length,0,lv);
  G19_GROUP[KYT.key]='quiz';const o=G19_ORDER.quiz;if(!o.includes(KYT.key))o.splice(Math.max(0,o.indexOf('judge3')+1),0,KYT.key);if(GGROUP_ORDER.quiz&&GGROUP_ORDER.quiz!==o&&!GGROUP_ORDER.quiz.includes(KYT.key))GGROUP_ORDER.quiz.splice(1,0,KYT.key);
  IAP_FREE.add(KYT.key);USE[KYT.key]=[];GTOPIC[KYT.key]=KS('危險預知','Hazard prediction');schI18nReset();}catch(e){kytLog(e,'level');}});
@@ -186,7 +186,7 @@ function kytNext(){const S=KYT.sess;if(!S)return;S.i++;if(S.i>=S.ids.length){kyt
  if(!kytEnsureWorld(q.w)){kytNext();return;}kytProps(q);KYT.found={};KYT.taps=0;KYT.qScore=0;KYT.ph='cd';KYT.tau=-KYT_CD;KYT.tLeft=KYT_TIME;KYT.tickN=0;KYT.marks=[];kytApply(KYT.tau);kytCarAt(q,KYT.tau);cam.init=false;kytHudShow(q);}
 // カーブミラー：題目有鏡子的危險時，照腳踏車的實際位置畫鏡子（標準＝簡化圖、高畫質＝即時反射）
 function kytMirror(q){if(!q||!q.hz.some(h=>h.mir!=null)||typeof SCH==='undefined'||!SCH.obj)return;const M=SCH.obj.mir[0];if(!M)return;const B=KYT.props.find(P=>P.pr.k==='bike');
- try{if(hqLevel()>=1)schMirRT(M,null,0);else schMirCv(M,{K:{v:B?1:0,s:B?B.s:0}},0);}catch(e){kytLog(e,'mirror');}}
+ try{if(hqLevel()>=1){if(KYT.mirN==null||VIS.frameN-KYT.mirN>=4||VIS.frameN<KYT.mirN||KYT.mirQ!==q){KYT.mirN=VIS.frameN;KYT.mirQ=q;schMirRT(M,null,0);}}else schMirCv(M,{K:{v:B?1:0,s:B?B.s:0}},0);}catch(e){kytLog(e,'mirror');}}
 function kytFrame(dt){if(!KYT.on||!KYT.q)return;const q=KYT.q;kytMirror(q);
  if(KYT.ph==='cd'){KYT.tau=Math.min(0,KYT.tau+dt);kytApply(KYT.tau);kytCarAt(q,KYT.tau);kytCdUi(Math.ceil(-KYT.tau));if(KYT.tau>=0){KYT.ph='tap';KYT.tLeft=KYT_TIME;KYT.tickN=0;kytTapUi();}}
  else if(KYT.ph==='tap'){KYT.tLeft-=dt;const el=KYT_TIME-KYT.tLeft,iv=KYT.tLeft>3?1:KYT.tLeft>1.5?.5:.25,n=Math.floor(el/iv);if(n>KYT.tickN){KYT.tickN=n;kytTick(KYT.tLeft<3);}
@@ -208,24 +208,25 @@ function kytAnchorW(h,out){out=out||_kV;if(h.mir!=null){const O=typeof SCH!=='un
 function kytZones(hzs){if(KYT.on&&state==='kyt'&&car)kytCam();const cv=renderer.domElement,W=cv.clientWidth,H=cv.clientHeight,Z=[],f=(H/2)/Math.tan(camera.fov*Math.PI/360);camera.updateMatrixWorld();
  hzs.forEach((h,i)=>{const v=kytAnchorW(h,_kV2);if(!v)return;const dist=v.distanceTo(camera.position);v.project(camera);if(v.z>1||v.z<-1)return;const x=(v.x*.5+.5)*W,y=(-v.y*.5+.5)*H;
   Z.push({i,x,y,r:Math.max(26,(h.big||.55)*f/Math.max(dist,1)),dist});});return Z;}
-function kytTap(cx,cy){if(KYT.ph!=='tap'||!KYT.q)return null;const q=KYT.q,cv=renderer.domElement.getBoundingClientRect(),x=cx-cv.left,y=cy-cv.top;
+function kytTapMax(q){return(q||KYT.q).hz.length+KYT_TAP_EXTRA;}
+function kytTap(cx,cy){if(KYT.ph!=='tap'||!KYT.q||(KYT.live&&state!=='run'))return null;const q=KYT.q,cv=renderer.domElement.getBoundingClientRect(),x=cx-cv.left,y=cy-cv.top;
  const Z=kytZones(q.hz).filter(z=>!KYT.found[z.i]);let best=null,bd=1e9;for(const z of Z){const d=Math.hypot(z.x-x,z.y-y);if(d<=z.r&&d<bd){bd=d;best=z;}}
  const S=KYT.sess;KYT.taps++;let res;
  if(best){KYT.found[best.i]=1;const tUsed=KYT_TIME-KYT.tLeft,bonus=Math.round(50*clamp(1-tUsed/KYT_TIME,0,1));const live=!S;const st=live?KYT.live:S;st.combo=(st.combo||0)+1;st.comboMax=Math.max(st.comboMax||0,st.combo);
   const mult=st.combo>=4?2:st.combo===3?1.5:st.combo===2?1.2:1,pts=Math.round((100+bonus)*mult);KYT.qScore+=pts;if(S)S.score+=pts;res={hit:best.i,pts,mult};gameSfx(st.combo>1?'star':'ok');gameHaptic('tap');
   KYT.marks.push({x,y,t:performance.now(),txt:'+'+pts+(mult>1?' '+i18nT(KS('連擊×{0}','Combo ×{0}'),{0:mult}):''),ok:1});}
- else{const st=S||KYT.live;st.combo=0;KYT.qScore-=20;if(S)S.score-=20;res={miss:1,pts:-20};gameSfx('fail');KYT.marks.push({x,y,t:performance.now(),txt:'×  −20',ok:0});}
- kytTapUi();const fd=KYT.found;if(Object.keys(fd).length>=q.hz.length||KYT.taps>=KYT_TAP_MAX)setTimeout(()=>{if(KYT.ph==='tap'&&KYT.found===fd)kytReveal();},450);return res;}
+ else{const st=S||KYT.live;st.combo=0;KYT.qScore-=20;if(S){S.score-=20;S.wrong=(S.wrong||0)+1;}res={miss:1,pts:-20};gameSfx('fail');KYT.marks.push({x,y,t:performance.now(),txt:'×  −20',ok:0});}
+ kytTapUi();const fd=KYT.found;if(Object.keys(fd).length>=q.hz.length||KYT.taps>=kytTapMax(q))setTimeout(()=>{if(KYT.ph==='tap'&&KYT.found===fd)kytReveal();},450);return res;}
 function kytReveal(){const q=KYT.q,S=KYT.sess;if(!q||KYT.ph!=='tap')return;KYT.ph='reveal';const n=Object.keys(KYT.found).length;
  if(S){S.found+=n;S.total+=q.hz.length;const r=S.cat[q.cat]||(S.cat[q.cat]=[0,0]);r[0]+=n;r[1]+=q.hz.length;if(n<q.hz.length)S.miss.push(q.id);S.qs.push({id:q.id,n,N:q.hz.length,pts:KYT.qScore});}
  kytRevealUi(false);}
 function kytWhat(){if(KYT.ph!=='reveal')return;KYT.ph='what';KYT.tau=0;kytRevealUi(false,true);}
-function kytFinish(){const S=KYT.sess;KYT.ph='done';kytClearProps();kytHudHide();const R=kytRec(),ratio=S.total?S.found/S.total:0,grade=ratio>=.8?'A':ratio>=.6?'B':'C';
+function kytFinish(){const S=KYT.sess;KYT.ph='done';kytClearProps();kytHudHide();const R=kytRec(),ratio=S.total?Math.max(0,S.found-.5*(S.wrong||0))/S.total:0,grade=ratio>=.8?'A':ratio>=.6?'B':'C';
  for(const k in S.cat){const a=R.cat[k]||(R.cat[k]=[0,0]);a[0]+=S.cat[k][0];a[1]+=S.cat[k][1];}
- const mk=S.mode+(S.pick||'');const rec=S.score>(R.best[mk]||0);if(rec)R.best[mk]=S.score;
- let ach=false;if(S.mode==='today'){const day=kytDay(),y=kytDay(new Date(Date.now()-864e5));if(R.streak.last!==day){R.streak.n=R.streak.last===y?R.streak.n+1:1;R.streak.last=day;}if(R.streak.n>=5&&!R.ach){R.ach=1;ach=true;}}
+ const mk=S.mode+(S.pick||''),again=S.mode==='miss',rec=!again&&S.score>(R.best[mk]||0);if(rec)R.best[mk]=S.score;   // 「重看漏掉的」不算最佳成績
+ let ach=false;if(S.mode==='today'&&S.found>0){const day=kytDay(),y=kytDay(new Date(Date.now()-864e5));if(R.streak.last!==day){R.streak.n=R.streak.last===y?R.streak.n+1:1;R.streak.last=day;}if(R.streak.n>=5&&!R.ach){R.ach=1;ach=true;}}
  R.miss=S.miss.slice(0,10);KYT.lastMiss=S.miss.slice();kytSave(R);
- try{const prev=best[KYT.key];if(!prev||grade<prev){best[KYT.key]=grade;persist();}}catch(e){}
+ try{const prev=best[KYT.key];if(!again&&(!prev||grade<prev)){best[KYT.key]=grade;persist();}}catch(e){}
  KYT.res={grade,ratio,rec,ach,S};kytResShow();try{gameSfx(rec?'record':grade==='A'?'ok':'tap');}catch(e){}}
 /* ---------- 介面：開始畫面（模式）、題目頂欄＋倒數圈、點擊回饋、揭曉卡、結果（雷達圖） ---------- */
 function kytUi(){if(KYT.ui)return KYT.ui;const app=$('app');
@@ -269,14 +270,14 @@ function kytSnap(img){try{const now=performance.now();if(KYT.snapURL&&now-KYT.sn
 function kytHudShow(q){const h=kytUi().h,S=KYT.sess;h.hidden=false;h.classList.remove('rev');const bt=h.querySelector('.kyt-bt');
  bt.querySelector('small').textContent=i18nT(KS('KYT 危險預知','KYT hazard prediction'))+' · '+i18nT(KYT_CAT[q.cat]);bt.querySelector('b').textContent=i18nT(KS('危險在哪裡？點出來','Where\'s the danger? Tap it'));
  bt.querySelector('span').textContent=S?i18nT(KS('第 {0}／{1} 題　分數 {2}','Question {0}/{1}   Score {2}'),{0:S.i+1,1:S.ids.length,2:S.score.toLocaleString()}):i18nT(KS('開車中突擊','Pop quiz while driving'));
- h.querySelector('.kyt-card').hidden=true;h.querySelector('.kyt-hint').hidden=false;h.querySelector('.kyt-hint').textContent=i18nT(KS('點錯扣 20 分、最多點 6 次；越快點中分數越高，連續點中有連擊。','Wrong taps cost 20, up to 6 taps; faster finds score more, and consecutive finds build a combo.'));
+ h.querySelector('.kyt-card').hidden=true;h.querySelector('.kyt-hint').hidden=false;h.querySelector('.kyt-hint').textContent=i18nT(KS('點錯扣 20 分、評等也會降；最多點 {0} 次。越快點中分數越高，連續點中有連擊。','Wrong taps cost 20 and lower your grade; up to {0} taps. Faster finds score more, and consecutive finds build a combo.'),{0:kytTapMax(q)});
  h.querySelector('.kyt-marks').textContent='';h.querySelector('.kyt-rings').textContent='';KYT.ringEl={};kytTapUi();kytTimerUi(true);}
 function kytHudHide(){const U=KYT.ui;if(!U)return;U.h.hidden=true;U.h.querySelector('.kyt-cd').textContent='';}
 function kytCdUi(n){const el=kytUi().h.querySelector('.kyt-cd');const t=n>0?String(n):'';if(el.textContent!==t){el.textContent=t;el.classList.remove('pulse');void el.offsetWidth;el.classList.add('pulse');}}
 function kytTimerUi(reset){const h=kytUi().h,r=h.querySelector('.kyt-ring'),left=reset?KYT_TIME:Math.max(0,KYT.tLeft);const v=Math.ceil(left);const b=r.querySelector('b');if(b.textContent!==String(v))b.textContent=v;r.querySelector('small').textContent=i18nT(KS('秒','s'));
  const C=2*Math.PI*19;r.querySelector('.kyt-rfg').style.strokeDasharray=(C*left/KYT_TIME).toFixed(1)+' '+C.toFixed(1);r.classList.toggle('hot',left<3&&KYT.ph==='tap');}
 function kytTapUi(){const h=kytUi().h,q=KYT.q;if(!q)return;const n=Object.keys(KYT.found||{}).length;h.querySelector('.kyt-found b').textContent=i18nT(KS('已找到 {0}／{1}','Found {0}/{1}'),{0:n,1:q.hz.length});
- const d=h.querySelector('.kyt-dots');let s='';for(let i=0;i<KYT_TAP_MAX;i++)s+='<i class="'+(i<KYT_TAP_MAX-KYT.taps?'on':'')+'"></i>';d.innerHTML=s;d.setAttribute('aria-label',i18nT(KS('還可以點 {0} 次','{0} taps left'),{0:KYT_TAP_MAX-KYT.taps}));
+ const d=h.querySelector('.kyt-dots');let s='';const mx=kytTapMax(q);for(let i=0;i<mx;i++)s+='<i class="'+(i<mx-KYT.taps?'on':'')+'"></i>';d.innerHTML=s;d.setAttribute('aria-label',i18nT(KS('還可以點 {0} 次','{0} taps left'),{0:mx-KYT.taps}));
  const S=KYT.sess,sp=h.querySelector('.kyt-bt span');if(S)sp.textContent=i18nT(KS('第 {0}／{1} 題　分數 {2}','Question {0}/{1}   Score {2}'),{0:S.i+1,1:S.ids.length,2:S.score.toLocaleString()});
  h.querySelector('.kyt-tapl').classList.toggle('on',KYT.ph==='tap');h.querySelector('.kyt-cd').hidden=KYT.ph!=='cd';}
 // 圈與點擊回饋：每幀照物件實際位置畫
@@ -305,7 +306,7 @@ function kytRevealUi(back,playing){const h=kytUi().h,q=KYT.q,n=Object.keys(KYT.f
 function kytResShow(){const U=kytUi(),r=U.r,R=KYT.res,S=R.S,rec=kytRec();
  r.querySelector('.eyebrow').textContent=i18nT(KS('KYT 危險預知','KYT hazard prediction'))+' · '+(S.mode==='today'?i18nT(KS('今日の KYT','Today\'s KYT')):S.mode==='school'?i18nT(KS('通學路專題','School-zone set')):S.mode==='cat'&&S.pick?i18nT(KYT_CAT[S.pick]):S.mode==='miss'?i18nT(KS('重看漏掉的題目','Missed questions again')):i18nT(KS('分類練習 10 題','Practice by category (10)')));
  r.querySelector('.kyt-x').textContent='× '+i18nT(KS('關閉','Close'));const g=r.querySelector('.grade');g.textContent=R.grade;g.className='grade '+R.grade;
- r.querySelector('.kyt-rs').textContent=i18nT(KS('{0} 分','{0} pts'),{0:S.score.toLocaleString()});r.querySelector('.kyt-rh small').textContent=i18nT(KS('找到 {0}／{1}・最高連擊 ×{2}','Found {0}/{1} · best combo ×{2}'),{0:S.found,1:S.total,2:S.comboMax});
+ r.querySelector('.kyt-rs').textContent=i18nT(KS('{0} 分','{0} pts'),{0:S.score.toLocaleString()});r.querySelector('.kyt-rh small').textContent=i18nT(KS('找到 {0}／{1}・點錯 {3}・最高連擊 ×{2}','Found {0}/{1} · {3} wrong · best combo ×{2}'),{0:S.found,1:S.total,2:S.comboMax,3:S.wrong||0});
  const nw=r.querySelector('.kyt-new');nw.hidden=!R.rec;nw.textContent=i18nT(KS('新紀錄！','New record!'));
  r.querySelector('.kyt-radar h3').textContent=i18nT(KS('危險敏感度','Hazard sensitivity'));kytRadar(r.querySelector('canvas'),rec.cat);
  // 最常漏掉的分類（累計，至少看過 2 個危險）
@@ -335,12 +336,14 @@ function kytLiveQ(kind,S){const at=(s,d,y)=>out=>{const p=posAt(clamp(s,0,totalL
   const k=P.a1k0;if(k&&k.s-sim.s<70&&k.s-sim.s>0)hz.push({fn:out=>{const q=P.a1k0;const p=posAt(clamp(q.s,0,totalLen-1),q.d);return out.set(p.x,p.y+.8,p.z);},big:.9,n:KS('對面走來的小學生','Kids walking toward you'),e:KS('小學生成群走：有人會突然回頭或跑到路上。','Groups of kids may suddenly turn back or run into the road.')});
   const V=S.C.van;if(V&&V.s-sim.s<85)hz.push({fn:at(V.s+2.6,V.d-.3,1.1),big:1.3,n:KS('臨停的宅配車','The stopped delivery van'),e:KS('宅配車的司機常從車頭前面走出來；經過時要借對向的空間。','Delivery drivers often step out in front of the van; passing it means using the other side of the road.')});
   return{id:'live1',cat:'tobi',hz,tip:KS('經過停著的車：先想「後面有沒有人」。時速 20 以下，往右拉開。','Passing a parked car: first think "is anyone behind it?" Below 20, keep your distance.')};}
- hz.push({fn:out=>{const g=P.h7g,p=posAt(g.s,g.d);return out.set(p.x,p.y+1.1,p.z);},n:KS('導護志工','The crossing guard'),e:KS('導護志工舉起黃旗就要停，等小朋友全部走完。','When the crossing guard raises the yellow flag, stop until every child has crossed.')});
+ hz.push({fn:out=>{const g=P.h7g,p=posAt(g.s,g.d);return out.set(p.x,p.y+1.1,p.z);},n:KS('導護志工','The crossing guard'),e:KS('旗子舉起來＝有小朋友要過，停在停止線前（有人要過就一定要停：38 條）。','Flag up = children are about to cross: stop at the stop line (you must stop whenever someone is crossing: Art. 38).')});
  hz.push({fn:out=>{const g=P.h7k1,p=posAt(g.s,g.d);return out.set(p.x,p.y+.8,p.z);},big:1.2,n:KS('斑馬線旁等的小學生','Kids waiting at the crosswalk'),e:KS('斑馬線旁有人要過＝停在停止線前讓他們先過（道交法 38 條）。','People waiting at a crosswalk = stop at the line and let them cross (Road Traffic Act Art. 38).')});
  return{id:'live2',cat:'ped',hz,tip:KS('學校附近：斑馬線前一定能停的速度；放學時段人一定很多。','Near schools, approach crosswalks at a speed you can always stop from; after school it\'s always crowded.')};}
 function kytLiveStart(kind,S){if(KYT.live||KYT.on)return;const q=kytLiveQ(kind,S);if(!q.hz.length)return;schFrzStart('live');if(!SCH.frz)return;kytUi();KYT.live={combo:0,comboMax:0,kind};KYT.q=q;KYT.found={};KYT.taps=0;KYT.qScore=0;KYT.marks=[];KYT.ph='tap';KYT.tLeft=KYT_TIME;KYT.tickN=0;
  kytHudShow(q);const h=KYT.ui.h;h.classList.add('live');h.querySelector('.kyt-what').hidden=true;kytTapUi();coach(KS('開車中突擊：畫面停住了，點出危險在哪裡！','Pop quiz: the picture is frozen — tap where the danger is!'),'info',2.5,6);}
-function kytLiveFrame(dt){if(!KYT.live||!KYT.q)return;if(state==='run'&&KYT.ph==='tap'){KYT.tLeft-=dt;const el=KYT_TIME-KYT.tLeft,iv=KYT.tLeft>3?1:KYT.tLeft>1.5?.5:.25,n=Math.floor(el/iv);if(n>KYT.tickN){KYT.tickN=n;kytTick(KYT.tLeft<3);}kytTimerUi();if(KYT.tLeft<=0)kytReveal();}kytRingsUi();}
+function kytLivePause(id){if(!KYT.live||!KYT.ui)return;const h=KYT.ui.h,off=id!=null?id!=='hud':state!=='run';if(h.hidden!==off)h.hidden=off;}
+{const _s=show;show=function(id){const r=_s.apply(this,arguments);try{kytLivePause(id);}catch(e){}return r;};}
+function kytLiveFrame(dt){if(!KYT.live||!KYT.q)return;if(typeof SCH!=='undefined'&&!SCH.frz){kytLiveEnd(true);return;}kytLivePause();if(state!=='run')return;if(state==='run'&&KYT.ph==='tap'){KYT.tLeft-=dt;const el=KYT_TIME-KYT.tLeft,iv=KYT.tLeft>3?1:KYT.tLeft>1.5?.5:.25,n=Math.floor(el/iv);if(n>KYT.tickN){KYT.tickN=n;kytTick(KYT.tLeft<3);}kytTimerUi();if(KYT.tLeft<=0)kytReveal();}kytRingsUi();}
 function kytLiveEnd(silent){const h=KYT.ui&&KYT.ui.h;if(h){h.classList.remove('live');h.querySelector('.kyt-what').hidden=false;}KYT.live=null;KYT.q=null;KYT.ph='';kytHudHide();if(typeof schFrzEnd==='function')schFrzEnd(!!silent);}
 if(typeof SCH!=='undefined')SCH.liveHook=(S,c,fb)=>{if(!kytLiveOn()||guide.demo||guide.quiet||tut||window.__dojo.sch17auto||KYT.live)return;
  if(!S.lv1&&fb>=S.L.h2-42&&fb<S.L.h2-34){S.lv1=1;kytLiveStart('p1',S);}else if(!S.lv2&&fb>=SCH_XW-52&&fb<SCH_XW-47){S.lv2=1;kytLiveStart('xw',S);}};
