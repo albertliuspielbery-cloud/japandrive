@@ -71,6 +71,8 @@ T={
  'tools/suites/tregion17.js':[(RE+r"(process\.env\.PART\|\|'(?:(?!,win)[^'])*)'\)",r"\1,win')"),
   (" /* ---------- 懶人包 ---------- */\n"," /* ---------- 1.7 新玩法的視窗（tools/m17/region_win.js） ---------- */\n await require('../m17/region_win.js')({open,ok,want,REG,TWRE,zhLeft});\n /* ---------- 懶人包 ---------- */\n")],
  'tools/suites/tcrash161.js':[(RE+r'\bc161(NR|Log)\b',r'cr161\1')],
+ 'tools/suites/tkyt17.js':[("holdPref:'portrait',season:'other'","holdPref:'portrait',region:'tw',season:'other'")],   # 沒選地區會跳出地區視窗蓋住畫面
+ 'tools/suites/tschool17.js':[("holdPref:'portrait',season:'other'","holdPref:'portrait',region:'tw',season:'other'")],
  'tools/suites/trent17.js':[(RE+r"jdojo\.rent17","snowdojo.rent17"),
   ("registered in basic group, not free',lv.i>=0&&lv.group==='basic'","registered in 情境玩法 group, not free',lv.i>=0&&lv.group==='play17'"),
   ("const row=rows.find(t=>/^租車到還車/.test(t));","const row=rows.find(t=>/^情境玩法/.test(t));"),
