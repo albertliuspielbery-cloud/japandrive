@@ -49,6 +49,11 @@ const O=process.argv[2]||path.join(env.WORK,'rent17shots');fs.mkdirSync(O,{recur
   await ev(()=>window.__dojo.r17.r17SettleOpen());await pg.waitForTimeout(2600);await shot(tag==='a'?'7_settle':'7_settle_miss');
   await ev(()=>{const s=document.getElementById('r17Sheet');s.scrollTop=s.scrollHeight;});await pg.waitForTimeout(400);await shot(tag==='a'?'7_settle2':'7_settle_miss2');
   console.log(tag,'last',JSON.stringify(await ev(()=>window.__dojo.r17.R17.lastRun)));};
+ // DESK=1：只拍補充的三張（第一個補償方案的說明、電動車短卡、輕卡的部位表）
+ if(process.env.DESK){await ev(()=>{const D=window.__dojo,r=D.r17;D.setCar('sienta');D.settings.diff='easy';r.seed(41);r.openBrief(r.idx());});await pg.waitForTimeout(1200);await ev(()=>{const r=window.__dojo.r17;document.getElementById('r17Go').click();r.r17DeskPick(0);r.r17DeskNext();r.r17DeskPick(0);r.r17DeskNext();r.r17DeskPick(0);});await pg.waitForTimeout(500);await shot('1_desk_full');
+  await ev(()=>{const D=window.__dojo,r=D.r17;D.setCar('ev15');r.openBrief(r.idx());document.getElementById('r17Pick').click();r.r17EvOpen();document.querySelector('#r17Sheet .svc-opt').click();});await pg.waitForTimeout(500);await shot('4_ev_card');
+  await ev(()=>{const D=window.__dojo,r=D.r17;D.setCar('keitr');r.seed(12);r.openBrief(r.idx());document.getElementById('r17Pick').click();});await pg.waitForTimeout(1500);await ev(()=>{const C=window.__dojo.r17.R17.cam;C.az=C.azT=2.4;});await pg.waitForTimeout(1500);await shot('2_walk_keitr');
+  console.log('errs',errs.slice(0,6));await br.close();return;}
  await rental('a',null);
  if(!process.env.ONE)await rental('b',true);
  console.log('errs',errs.slice(0,6));await br.close();})();

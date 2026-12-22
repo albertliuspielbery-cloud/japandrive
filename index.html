@@ -33370,7 +33370,7 @@ const R17_SIZE={scr:.42,dent:.3,crack:.15,rash:.27,chip:.15,ding:.14,scuff:.32,m
 const R17_DECOY={mud:R17T('這是泥巴，不是刮痕（不扣分）','That\'s mud, not a scratch (no penalty)'),shine:R17T('這是反光，不是刮痕（不扣分）','That\'s a reflection, not a scratch (no penalty)')};
 const R17_ZONE=[R17T('前方','Front'),R17T('後方','Rear'),R17T('左側','Left side'),R17T('右側','Right side'),R17T('車頂','Roof')];
 /* 返却チェック與結算的文字 */
-const R17_EVC={fuel:R17T('電量','Battery'),tap:R17T('點一下電量表確認','Tap the gauge to check'),ok:R17T('電量足夠 ✓','Battery charged ✓'),deal:R17T('照約定','As agreed'),step:R17T('開一段（不用加油）','Drive (no refuel)'),sub:R17T('電動車：還車電量照約定','EV: return charge as agreed'),
+const R17_EVC={fuel:R17T('電量','Battery'),tap:R17T('點一下電量表確認','Tap the gauge to check'),ok:R17T('電量足夠 ✓','Battery charged ✓'),deal:R17T('照約定','As agreed'),step:R17T('開一段（不用加油）','Drive (no refuel)'),sub:R17T('電動車：還車電量照約定','EV: return charge as agreed'),sub3:R17T('電量、ETC 卡、座椅、後照鏡','Battery, ETC card, seat, mirror'),
  t:R17T('電動車：不用加油','Electric car: no refueling'),q:R17T('還車時要剩多少電？','How much charge must be left when you return it?'),
  o:[R17T('取車時先問店員','Ask the clerk at pick-up'),R17T('一定要充到 100%','Always 100%'),R17T('剩多少都沒關係','Any amount is fine')],
  x:R17T('各家約定不同（有的公司寫明不用充滿再還）。還車要剩多少電、充電費誰付，取車時一起問。','Each company has its own rule (some state you need not return it fully charged). At pick-up, ask how much charge to leave and who pays for charging.'),
@@ -33650,7 +33650,7 @@ function r17BriefDeco(){const sh=$('brief')&&$('brief').querySelector('.sheet');
  if(!box){box=gameEl('div','r17-brief',null,null);box.id='r17Brief';const g=$('brGoal');(g||sh.firstChild).after(box);}
  const n=Math.min(5,R17.store.stamps.length);
  box.innerHTML='<div class="r17-bcar">'+r17Brand(R17_UI.office)+'<div class="r17-resv"><b>'+r17E(r17t(R17_UI.resv))+'</b><span>'+r17E(r17t(R17_UI.resvTxt))+'</span><span>'+r17E(r17F(R17_UI.resvCar,[r17CarName()]))+'</span></div></div>'+
-  '<ol class="r17-tl">'+R17_UI.steps.map((t,i)=>{const ev=i===3&&R17_EV[settings.car];return'<li><i>'+(i+1)+'</i><b>'+r17E(r17t(ev?R17_EVC.step:t))+'</b><small>'+r17E(r17t(ev?R17_EVC.sub:R17_UI.stepSub[i]))+'</small></li>';}).join('')+'</ol>'+
+  '<ol class="r17-tl">'+R17_UI.steps.map((t,i)=>{const ev=i===3&&R17_EV[settings.car];return'<li><i>'+(i+1)+'</i><b>'+r17E(r17t(ev?R17_EVC.step:t))+'</b><small>'+r17E(r17t(ev?R17_EVC.sub:i===2&&R17_EV[settings.car]?R17_EVC.sub3:R17_UI.stepSub[i]))+'</small></li>';}).join('')+'</ol>'+
   '<div class="r17-perf">'+r17E(r17t(R17_UI.perfect))+'</div><div class="r17-scard"><b data-noi18n lang="ja">'+R17_UI.stampCard+'</b>'+r17Stamps(n)+'<small>'+r17E(r17F(R17_UI.stampN,[n]))+'</small>'+(n>=5?'<button type="button" class="btn" id="r17CertB">'+r17E(r17t(R17_UI.certBtn))+'</button>':'')+'</div>';
  const cb=$('r17CertB');if(cb)cb.addEventListener('click',e=>{e.stopPropagation();r17CertOpen('brief');});
  if(go){go.style.display='none';let row=$('r17Go');if(!row){const w=gameEl('div','r17-goact',null,null);w.innerHTML='<button type="button" class="btn primary" id="r17Go"></button><button type="button" class="btn" id="r17Pick"></button><button type="button" class="btn" id="r17Ret"></button>';go.parentNode.appendChild(w);
