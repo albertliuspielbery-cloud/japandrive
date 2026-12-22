@@ -109,10 +109,12 @@ const KEY='hakone';
  if(want('train')){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;D.manual=true;const run=n=>{for(let k=0;k<n;k++)D.runFrame(1/60,{thr:0,brk:1,steer:0});E('mvTrainSetup()');};
    const geo=()=>E('MV.tr&&MV.tr.mesh.geometry'),hk=()=>E('MV.trGhk?Object.values(MV.trGhk):[]');
    const i=D.LEVELS.findIndex(l=>l.key===key);D.startLevel(i);run(3);const a=hk().includes(geo());
-   const col=E('(()=>{const c=MV.tr.mesh.geometry.attributes.color;let g=0;for(let i=0;i<c.count;i+=7){if(c.getY(i)>c.getX(i)*1.25&&c.getY(i)>c.getZ(i)*1.05)g++;}return g;})()');
+   // [1.6.1-BIG] 箱根配色改成原創深梅紫（原本深綠）：數紅、藍都比綠高的頂點（遠景原本網格＋近景高細節版都要是這個配色）
+   const cnt=g=>{const c=g.attributes.color;let n=0;for(let i=0;i<c.count;i+=7){if(c.getX(i)>c.getY(i)*1.25&&c.getZ(i)>c.getY(i)*1.05)n++;}return n;};
+   const col=Math.min(cnt(E('MV.tr.mesh.geometry')),E("typeof bgTrainHi==='function'")?cnt(E("bgTrainHi('emu')")):999);
    const k=D.LEVELS.findIndex(l=>l.key==='kyoto');D.startLevel(k);run(3);const b=!hk().includes(geo());const fuji=E('FJ.fuji.visible');
-   const f=D.LEVELS.findIndex(l=>l.key==='rules');D.startLevel(f);run(3);const c=!hk().includes(geo());return{a,green:col,b,c,fujiOnKyoto:fuji};},KEY);
-  ok('train-color',r.a&&r.green>20&&r.b&&r.c&&!r.fujiOnKyoto,r);}
+   const f=D.LEVELS.findIndex(l=>l.key==='rules');D.startLevel(f);run(3);const c=!hk().includes(geo());return{a,plum:col,b,c,fujiOnKyoto:fuji};},KEY);
+  ok('train-color',r.a&&r.plum>20&&r.b&&r.c&&!r.fujiOnKyoto,r);}
  // ---- 10 [1.6-FIX] 箱根休息任務：黃線區右側店家不開口、不提示；右轉進出路外設施不算跨黃線；停在店家停車場不算湖畔駐停車 ----
  if(want('rest')){const r=await pg.evaluate(key=>{const D=window.__dojo,E=window.__ev;const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});
    const lv=D.LEVELS[i],K=lv.nk,yc=lv.yellowC,ym=(yc[0][0]+yc[0][1])/2,out={};
