@@ -28,7 +28,7 @@ const NV_FK=[
  nvStub('j2l',NV_X.j2,0,Math.PI/2),nvStub('j2r',NV_X.j2,0,-Math.PI/2),
  nvBox('j3b',NV_X.j3,NV_R1),nvStub('j3s',NV_X.j3,NV_R1,0),nvStub('j3l',NV_X.j3,NV_R1,Math.PI/2),
  nvBox('j4b',NV_X.j4,NV_R4),nvStub('j4s',NV_X.j4,NV_R4,0,40,6.4),nvStub('j4r',NV_X.j4,NV_R4,-Math.PI/2,40,6.4),
- {id:'lf',kind:'sd',s0:NV_LF.s0,s1:NV_X.lf+125,step:3,wall:'snow',cap:true,wrong:true,commit:0,outM:1.0,
+ {id:'lf',kind:'sd',s0:NV_LF.s0,s1:NV_X.lf+125,step:3,breaks:[NV_LFN-0.002,NV_LFN],wall:'snow',cap:true,wrong:true,commit:0,outM:1.0,
   dIn:s=>s<NV_LFN?2.0:nvLfD(s)-0.35,dOut:s=>BANK+nvLfD(s),gore:{s0:NV_LFG,s1:NV_LFN,dA:()=>3.0,dB:s=>nvLfD(s),step:2.2,ang:0.55},marks:nvLfMarks},
  nvStub('y6',NV_X.y6,0,0,62,7.0,{commit:0,outM:1.2,y:true})];
 /* ---------- 指示 ---------- */

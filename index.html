@@ -33256,7 +33256,8 @@ function fkLoc(x,z,hint,R){let best=0,bd=1e18;const i0=clamp(Math.round(hint-(R|
  for(let i=i0;i<=i1;i++){const p=pts[i],dx=p.x-x,dz=p.z-z,d=dx*dx+dz*dz;if(d<bd){bd=d;best=i;}}return locate(x,z,best);}
 /* ---------- 規格 → 分支 ---------- */
 function fkMake(sp,lv){const b={id:sp.id,sp,kind:sp.kind,L:[],R:[],C:[],U:[],Q:[],cap:sp.cap!==false,wall:sp.wall||'snow',gore:null,lane:sp.lane||null,y:0,smin:1e9,smax:-1e9,h:0};
- if(sp.kind==='sd'){const st=sp.step||4;for(let s=sp.s0;s<=sp.s1+1e-6;s+=st){const s2=Math.min(s,sp.s1),a=posAt(s2,sp.dOut(s2)),c=posAt(s2,sp.dIn(s2));b.L.push([a.x,a.z]);b.R.push([c.x,c.z]);}
+ if(sp.kind==='sd'){const st=sp.step||4,SS=[];for(let s=sp.s0;s<sp.s1-1e-6;s+=st)SS.push(s);SS.push(sp.s1);for(const k of sp.breaks||[])if(k>sp.s0&&k<sp.s1)SS.push(k);SS.sort((a,b)=>a-b);   // breaks＝邊界跳一階的地方（鼻端），要有剛好的點
+  for(const s2 of SS){const a=posAt(s2,sp.dOut(s2)),c=posAt(s2,sp.dIn(s2));b.L.push([a.x,a.z]);b.R.push([c.x,c.z]);}
   if(sp.gore){const G=sp.gore,P=[];for(let s=G.s0;s<=G.s1+1e-6;s+=2){const a=posAt(s,G.dB(s));P.push([a.x,a.z]);}for(let s=G.s1;s>=G.s0-1e-6;s-=2){const a=posAt(s,G.dA(s));P.push([a.x,a.z]);}b.gore={P,s0:G.s0,s1:G.s1,dA:G.dA,dB:G.dB};}
   b.y=posAt((sp.s0+sp.s1)/2,0).y;b.h=fkH(sp.s0);}
  else if(sp.kind==='ray'||sp.kind==='box'){const X=sp.X,h0=fkH(X),B0=posAt(X,0),o=gAt(B0,h0,sp.xi||0,sp.la||0),H=h0+(sp.ang||0),f=gFwd(H),l=gLeft(H),hw=sp.w/2,fl=sp.flare||0,len=sp.len,u0=sp.u0||0;
@@ -33284,20 +33285,33 @@ FK._near=[];
 /* ---------- 牆：關卡 gameWall 的最外層 ---------- */
 function fkMainLim(lv,s,d){return BANK;}
 function fkMainKind(lv,s,d){const f=lv.fk17Kind;if(f){const k=f(s,d);if(k)return k;}return 'snow';}
+/* (s,d) 在急彎附近、離中心線遠的地方會變形（1 m 的 s 在外側可能是好幾公尺），所以：
+   ・locate 包一層：分支附近、主線外的點，用牛頓法把 s 修到「posAt(s,d) 剛好回到這一點」（posAt 的精確反函數）；
+   ・wallForce 包一層：算牆的那一刻記下車子中心的 (s,d) 與車頭方向，fkWall 收到的車角 (s,d) 先換回車身座標 (l,w)，再用世界座標算真正的車角位置。 */
+function fkKap(s){const a=pts[clamp(Math.floor(s),0,pts.length-2)],b=pts[clamp(Math.floor(s)+1,0,pts.length-1)];return b.h-a.h;}
+function fkRefine(px,pz,r){let s=r.s;for(let k=0;k<5;k++){const p=sampleAt(s),sh=Math.sin(p.h),ch=Math.cos(p.h),ex=px-p.x,ez=pz-p.z,g=ex*sh+ez*ch;if(Math.abs(g)<2e-4)break;
+  const d=ex*ch-ez*sh;let der=1-d*fkKap(s);if(der<0.25)der=0.25;s=clamp(s+clamp(g/der,-4,4),0,totalLen);}
+ const p=sampleAt(s),d=(px-p.x)*Math.cos(p.h)-(pz-p.z)*Math.sin(p.h);return{i:p.i,s,d,h:p.h,y:p.y};}
+{const _lc=locate;locate=function(px,pz,hint){const r=_lc(px,pz,hint);try{if(FK.B.length&&FK.lv===L&&FK.w===world&&Math.abs(r.d)>BANK-0.8&&r.s>=FK.s0-8&&r.s<=FK.s1+8)return fkRefine(px,pz,r);}catch(e){}return r;};}
+{const _wf=wallForce;wallForce=function(c,u,v,r,dpsi,loc,dt){if(c===sim&&fkOn()&&loc&&loc.s>=FK.s0-12&&loc.s<=FK.s1+12){FK.wc={ls:loc.s,ld:loc.d,cs:Math.cos(dpsi),sn:Math.sin(dpsi),x:c.x,z:c.z,sp:Math.sin(c.psi),cp:Math.cos(c.psi),hc:c.psi-dpsi};
+   try{return _wf.apply(this,arguments);}finally{FK.wc=null;}}return _wf.apply(this,arguments);};}
 function fkWall(s,d){const lv=L;if(!fkOn()||s<FK.s0-3||s>FK.s1+3)return undefined;const near=fkNear(s);if(!near.length)return undefined;
- const hwR=!!(lv.hw&&d<0);if(hwR)return undefined;   // 高速公路右側＝中央分隔島（原本的 gameWall）
- const ad=Math.abs(d),lim=fkMainLim(lv,s,d);if(ad<=lim)return false;
- const P=posAt(s,d),x=P.x,z=P.z;for(const b of near)if(fkInB(b,x,z)){const H=b.sp.holes;if(H)for(const q of H){if(s>q[0]&&s<q[1]&&d>q[2]&&d<q[3]){const e=[s-q[0],q[1]-s,d-q[2],q[3]-d],m=Math.min(...e),k=e.indexOf(m);WA.ax=k<2?1:0;WA.sgn=k===0||k===2?1:-1;WA.p=Math.max(1e-4,m);WA.kind=q[4]||'rail';return true;}}return false;}
- let best=ad-lim,ax=0,sgn=d>0?1:-1,kind=fkMainKind(lv,s,d);
+ if(lv.hw&&d<0)return undefined;   // 高速公路右側＝中央分隔島（原本的 gameWall）
+ let x,z,h,dd=d,ss=s;const W=FK.wc;
+ if(W){const ds=s-W.ls,dl=d-W.ld,l=ds*W.cs+dl*W.sn,w=-ds*W.sn+dl*W.cs;x=W.x+l*W.sp+w*W.cp;z=W.z+l*W.cp-w*W.sp;h=W.hc;const q=fkRefine(x,z,{s});dd=q.d;ss=q.s;}
+ else{const P=posAt(s,d);x=P.x;z=P.z;h=P.h;}
+ const ad=Math.abs(dd),lim=fkMainLim(lv,ss,dd);if(ad<=lim)return false;
+ for(const b of near)if(fkInB(b,x,z)){const H=b.sp.holes;if(H)for(const q of H){if(ss>q[0]&&ss<q[1]&&dd>q[2]&&dd<q[3]){const e=[ss-q[0],q[1]-ss,dd-q[2],q[3]-dd],m=Math.min(...e),k=e.indexOf(m);WA.ax=k<2?1:0;WA.sgn=k===0||k===2?1:-1;WA.p=Math.max(1e-4,m);WA.kind=q[4]||'rail';return true;}}return false;}
+ let best=ad-lim,ax=0,sgn=dd>0?1:-1,kind=fkMainKind(lv,ss,dd);
  for(const b of near){for(const e of b.E){const a=e[0],c=e[1];const r=fkSegD(x,z,a[0],a[1],c[0],c[1]);if(r.d>=best)continue;
-   let nx=x-r.qx,nz=z-r.qz;const nl=Math.hypot(nx,nz);if(nl<1e-6)continue;nx/=nl;nz/=nl;const h=P.h,cs=nx*Math.sin(h)+nz*Math.cos(h),cd=nx*Math.cos(h)-nz*Math.sin(h);
+   let nx=x-r.qx,nz=z-r.qz;const nl=Math.hypot(nx,nz);if(nl<1e-6)continue;nx/=nl;nz/=nl;const cs=nx*Math.sin(h)+nz*Math.cos(h),cd=nx*Math.cos(h)-nz*Math.sin(h);
    if(Math.abs(cd)>=Math.abs(cs)){best=r.d;ax=0;sgn=cd>0?1:-1;}else{best=r.d;ax=1;sgn=cs>0?1:-1;}kind=b.wall;}}
  WA.ax=ax;WA.sgn=sgn;WA.p=Math.max(1e-4,best);WA.kind=kind;return true;}
 function fkWrapWall(lv){if(lv.gameWall&&lv.gameWall._fk17)return;const base=lv.gameWall;const w=function(s,d){const r=fkWall(s,d);if(r!==undefined)return r;return base?base(s,d):null;};w._fk17=true;w._base=base;lv.gameWall=w;}
 // 路面：分支裡＝主線的路面
 {const _sa=surfAt;surfAt=function(s,d){if(Math.abs(d)>EDGE+0.1&&fkOn()&&s>=FK.s0-3&&s<=FK.s1+3&&!(L.hw&&d<0)){const P=posAt(s,d);for(const b of fkNear(s))if(fkInB(b,P.x,P.z))return L.surf(s);}return _sa(s,d);};}
 // 衝出路面：在分支裡不算
-{const _oo=openOff;openOff=function(c){if(fkOn()&&FK.where&&FK.where.b&&FK.where.out)return false;return _oo(c);};}
+{const _oo=openOff;openOff=function(c){if(fkOn()&&c===sim&&c.s>=FK.s0-6&&c.s<=FK.s1+6){const W=fkWhere();if(W.b&&W.out)return false;}return _oo(c);};}
 // 打轉判定（runTick 用 c.roadH）：在主線外的分支裡，roadH 換成分支方向
 {const _ps=physStep;physStep=function(dt,inp){_ps(dt,inp);try{if(!fkOn())return;const c=sim;if(Math.abs(c.d)<=BANK-0.2||c.s<FK.s0-3||c.s>FK.s1+3)return;
   for(const b of fkNear(c.s))if(fkInB(b,c.x,c.z)){const pr=fkProj(b,c.x,c.z);if(b.kind!=='box')c.roadH=pr.h;return;}}catch(e){fkLog(e,'phys');}};}
@@ -33540,7 +33554,7 @@ const EX_IC=[{k:'minato',jp:'みなと',ro:'Minato',sA:2200},{k:'sakura',jp:'さ
 for(const ic of EX_IC)ic.g=exG(ic.sA);
 const EX_RET=EX_IC[0].sA-900;   // 回程放回的位置（みなと IC 前約 1 km）
 /* ---------- 匝道分支規格（[1.7-FORK] kind 'sd'） ---------- */
-function exFk(ic){const g=ic.g;return{id:ic.k,kind:'sd',s0:g.sA,s1:g.sE,step:4,dIn:g.wallIn,dOut:g.wallOut,cap:true,wall:'rail',
+function exFk(ic){const g=ic.g;return{id:ic.k,kind:'sd',s0:g.sA,s1:g.sE,step:4,breaks:[g.sN-0.002,g.sN],dIn:g.wallIn,dOut:g.wallOut,cap:true,wall:'rail',
  holes:[[g.sI0,g.sI1,g.isl.A[0],g.isl.A[1]],[g.sI0,g.sI1,g.isl.B[0],g.isl.B[1]]],
  gore:{s0:g.sG,s1:g.sN,dA:()=>3.0,dB:g.laneIn,step:3.2,ang:0.62},
  marks(b,B){exMarks(ic,b,B);},rails(b){return exRails(ic);}};}
@@ -33559,7 +33573,7 @@ function exRails(ic){const g=ic.g,P=(s0,s1,f)=>{const o=[];for(let s=s0;s<=s1+1e
 /* ---------- 主線左側牆的種類：鼻端之後（主線與匝道之間）＝護欄 ---------- */
 function exMainKind(s,d){if(d<=0)return null;for(const ic of EX_IC){const g=ic.g;if(s>g.sN&&s<g.sW0+40)return 'rail';}return null;}
 // 地形：匝道和主線之間（鼻端～收費站之後）壓平成草地
-function exFlat(s,d){for(const ic of EX_IC){const g=ic.g;if(s>g.sG-10&&s<g.sE+20&&d>3.9&&d<g.wallOut(Math.min(s,g.sE))+2)return -0.1;}return null;}
+function exFlat(s,d){for(const ic of EX_IC){const g=ic.g;if(s>g.sA-4&&s<g.sE+30&&d>3.9&&d<g.wallOut(clamp(s,g.sA,g.sE))+22)return -0.1;}return null;}   // 地形的格子很粗（d＝18、32、55 m 各一排），匝道外再多壓一排，不然斜面會蓋過柏油
 /* ---------- 關卡 ---------- */
 const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交流道怎麼辦',tag:'情境玩法 · 高速公路',cardN:'',tod:'day',g19v:80,ex17:true,
  short:'要在「みなと IC」下，左車道一直有貨車：提早換車道。錯過了不倒車、不停路肩、不硬切，開到下一個出口，拔 ETC 卡走「一般」車道，用日文跟收費員說明。',
@@ -33948,7 +33962,7 @@ const NV_FK=[
  nvStub('j2l',NV_X.j2,0,Math.PI/2),nvStub('j2r',NV_X.j2,0,-Math.PI/2),
  nvBox('j3b',NV_X.j3,NV_R1),nvStub('j3s',NV_X.j3,NV_R1,0),nvStub('j3l',NV_X.j3,NV_R1,Math.PI/2),
  nvBox('j4b',NV_X.j4,NV_R4),nvStub('j4s',NV_X.j4,NV_R4,0,40,6.4),nvStub('j4r',NV_X.j4,NV_R4,-Math.PI/2,40,6.4),
- {id:'lf',kind:'sd',s0:NV_LF.s0,s1:NV_X.lf+125,step:3,wall:'snow',cap:true,wrong:true,commit:0,outM:1.0,
+ {id:'lf',kind:'sd',s0:NV_LF.s0,s1:NV_X.lf+125,step:3,breaks:[NV_LFN-0.002,NV_LFN],wall:'snow',cap:true,wrong:true,commit:0,outM:1.0,
   dIn:s=>s<NV_LFN?2.0:nvLfD(s)-0.35,dOut:s=>BANK+nvLfD(s),gore:{s0:NV_LFG,s1:NV_LFN,dA:()=>3.0,dB:s=>nvLfD(s),step:2.2,ang:0.55},marks:nvLfMarks},
  nvStub('y6',NV_X.y6,0,0,62,7.0,{commit:0,outM:1.2,y:true})];
 /* ---------- 指示 ---------- */

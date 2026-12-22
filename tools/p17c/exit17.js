@@ -29,7 +29,7 @@ const EX_IC=[{k:'minato',jp:'みなと',ro:'Minato',sA:2200},{k:'sakura',jp:'さ
 for(const ic of EX_IC)ic.g=exG(ic.sA);
 const EX_RET=EX_IC[0].sA-900;   // 回程放回的位置（みなと IC 前約 1 km）
 /* ---------- 匝道分支規格（[1.7-FORK] kind 'sd'） ---------- */
-function exFk(ic){const g=ic.g;return{id:ic.k,kind:'sd',s0:g.sA,s1:g.sE,step:4,dIn:g.wallIn,dOut:g.wallOut,cap:true,wall:'rail',
+function exFk(ic){const g=ic.g;return{id:ic.k,kind:'sd',s0:g.sA,s1:g.sE,step:4,breaks:[g.sN-0.002,g.sN],dIn:g.wallIn,dOut:g.wallOut,cap:true,wall:'rail',
  holes:[[g.sI0,g.sI1,g.isl.A[0],g.isl.A[1]],[g.sI0,g.sI1,g.isl.B[0],g.isl.B[1]]],
  gore:{s0:g.sG,s1:g.sN,dA:()=>3.0,dB:g.laneIn,step:3.2,ang:0.62},
  marks(b,B){exMarks(ic,b,B);},rails(b){return exRails(ic);}};}
@@ -48,7 +48,7 @@ function exRails(ic){const g=ic.g,P=(s0,s1,f)=>{const o=[];for(let s=s0;s<=s1+1e
 /* ---------- 主線左側牆的種類：鼻端之後（主線與匝道之間）＝護欄 ---------- */
 function exMainKind(s,d){if(d<=0)return null;for(const ic of EX_IC){const g=ic.g;if(s>g.sN&&s<g.sW0+40)return 'rail';}return null;}
 // 地形：匝道和主線之間（鼻端～收費站之後）壓平成草地
-function exFlat(s,d){for(const ic of EX_IC){const g=ic.g;if(s>g.sG-10&&s<g.sE+20&&d>3.9&&d<g.wallOut(Math.min(s,g.sE))+2)return -0.1;}return null;}
+function exFlat(s,d){for(const ic of EX_IC){const g=ic.g;if(s>g.sA-4&&s<g.sE+30&&d>3.9&&d<g.wallOut(clamp(s,g.sA,g.sE))+22)return -0.1;}return null;}   // 地形的格子很粗（d＝18、32、55 m 各一排），匝道外再多壓一排，不然斜面會蓋過柏油
 /* ---------- 關卡 ---------- */
 const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交流道怎麼辦',tag:'情境玩法 · 高速公路',cardN:'',tod:'day',g19v:80,ex17:true,
  short:'要在「みなと IC」下，左車道一直有貨車：提早換車道。錯過了不倒車、不停路肩、不硬切，開到下一個出口，拔 ETC 卡走「一般」車道，用日文跟收費員說明。',
@@ -199,7 +199,7 @@ function exMissed(st,lv){const E=st.ex,ic=EX_IC[E.ic];E.miss++;E.missAt=E.missAt
  if(E.ic===0&&!E.ret){E.ic=1;E.passed=false;E.ph='go';
   exSay(st,'miss','ルートを外れました。<em>次の出口</em>、<em>さくらIC</em>で降ります。','偏離路線：改在下一個出口さくら IC 下。',['下一個出口','さくら IC']);
   coach('錯過了沒關係：不要倒車、不要停、不要從導流帶硬切。開到下一個出口「さくら IC」','info',5.5,5);exNoShow(true);
-  try{const C=N1C&&N1C.lv===lv?N1C:null;if(C&&C.M){const m=C.M.find(x=>x.k==='exit');if(m){m.s=EX_IC[1].g.sN;m.to=['さくら','Sakura'];}}}catch(e){}
+  try{n1Release();}catch(e){}
   exUiSync(st);return;}
  // さくら也錯過、或回程又錯過みなと：淡出，放回這個出口前 900 m（簡化）
  E.extraKm+=E.ic===1?3.6:3.6;const back=ic.sA-900;E.passed=false;
@@ -256,7 +256,7 @@ function exTalkDone(st,lv){const E=st.ex,T=E.talk;const el=$('exTalk');if(el)el.
  if(T.key==='sakura'){E.talk=null;E.ret=true;E.ic=0;E.passed=false;E.ph='go';E.ph2=null;E.lane=null;E.gatePassed=false;E.tollSaid=0;E.boothT=0;E.waitT=0;E.extraKm=4.2;E.retT=stats.t;
   fkReroute({t:'係員の案内で戻ります',s:'反対方向から みなとIC へ',note:i18nT('照工作人員指示：沿三角錐從迴轉路到對向，回到みなと IC（簡化：淡出後接到みなと IC 前約 1 km）。通常可以這樣處理，實際以現場工作人員指示為準。'),sec:3.2,
    draw:(g,w,h)=>exMap(g,w,h,-1),back:{s:EX_RET,d:LANE,u:EX_KMH(80)},onPlace:()=>{for(const q of E.np)q.off=true;E.np.push({t:'truck',i:0,s:EX_RET+90,d:LANE,v:EX_KMH(80)});E.sayI={start:1,p2:1};E.missSaidNo=true;exNoShow(false);
-    try{const C=N1C;if(C&&C.M){const m=C.M.find(x=>x.k==='exit');if(m){m.s=EX_IC[0].g.sN;m.to=['みなと','Minato'];}}}catch(e){}},
+    try{n1Release();}catch(e){}},
    done:()=>{coach('回程：みなと IC 約 1 km。這次提早換到左車道，從減速車道出去','info',4.5,4);exSay(st,'ret','この先、<em>みなと出口</em>です。<em>左車線</em>へ。','前方みなと出口，請靠左。',['みなと','左車道']);}});
   return;}
  // みなと：精算完成 → 柵欄打開
@@ -270,6 +270,8 @@ function exMap(g,w,h,which){g.fillStyle='#e8edf3';g.fillRect(0,0,w,h);const y1=h
  if(which===-1){g.moveTo(xs-30,y1);g.quadraticCurveTo(xs,y1-30,xs+20,y1-60);g.moveTo(xs+20,y1-60);g.quadraticCurveTo(xs+60,y1-20,xs+40,y2);g.lineTo(xm+10,y2);g.quadraticCurveTo(xm-20,y2+30,xm-50,y2+60);}
  else{const x=which===1?xs:xm;g.moveTo(x-60,y1);g.lineTo(x+120,y1);g.moveTo(x+120,y1);g.lineTo(Math.min(x1,x+170),y1);}
  g.stroke();g.fillStyle='#e0302a';g.beginPath();g.arc(which===-1?xs+20:(which===1?xs+40:xm+40),which===-1?y1-60:y1,9,0,7);g.fill();}
+// 車內導航畫面：下一個動作＝要下的出口（錯過後改成さくら；回程改回みなと）
+{const _nb=n1Build0;n1Build0=function(lv,C){const r=_nb(lv,C);try{if(lv&&lv.ex17){const st=lv._st,E=st&&st.ex,ic=E&&!E.ret&&E.ic===1?EX_IC[1]:EX_IC[0];C.M=[{s:ic.g.sG,k:'exit',to:[ic.jp,ic.ro]},{s:ic.g.sE,k:'dest',to:[ic.jp+' IC',ic.ro+' IC']}];C.fin=ic.g.sE;}}catch(e){exLog(e,'n1');}return r;};}
 /* ---------- HUD：ETC 卡按鈕、「錯過了：這些都不行」卡 ---------- */
 function exUiInit(){if(EX.ui.etc)return;const hud=$('hud');const b=gameEl('button','ex-etc',null,hud);b.type='button';b.id='exEtc';b.hidden=true;b.addEventListener('click',e=>{e.stopPropagation();exEtcToggle();});EX.ui.etc=b;
  const n=gameEl('div','ex-no',null,hud);n.id='exNo';n.hidden=true;n.innerHTML='<div class="ex-noT">錯過了沒關係：開到下一個出口</div><div class="ex-noG"><span class="x">✕ 倒車</span><span class="x">✕ 停路肩</span><span class="x">✕ 硬切導流帶</span><span class="o">✓ 開到下一個出口</span></div>';EX.ui.no=n;
