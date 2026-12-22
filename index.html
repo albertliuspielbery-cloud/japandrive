@@ -31157,9 +31157,10 @@ try{if(window.__dojo)window.__dojo.hk161={HK161,scan:()=>sigScan(),frame:()=>sig
    ⑤ 小跑車 rs15 車頂開：基本網格的灰色車頂內襯還在頭上（鏡子掛在一塊不該有的板子下）→ 車頂開時連它一起拿掉，
       改補一條深色的擋風玻璃上緣框（從車內玻璃上緣接到車外 rs15o 的橫樑），室內鏡支架接在框上；車頂關時不畫。
       基本網格的兩根灰色 A 柱也一起拿掉（主控追加：車頂開標準畫質看到兩根 A 柱；F24 自己有 A 柱）。
-   ⑥ 小跑車車頂開：車外 rs15o 的方向盤圈繞在眼睛旁邊，從車內看是一根深色斜柱（另一根「A 柱」）→ 車內視角時車身換成拿掉方向盤圈的幾何（見 m161Wheel）；
+   ⑥ 小跑車車頂開：車外 rs15o 的方向盤圈繞在眼睛旁邊，從車內看是一根深色斜柱（另一根「A 柱」）→ 車內視角時不畫那圈（同一個幾何設索引，見 m161Wheel；交叉審查後不再換幾何，跟車損凹痕、[1.6.1-CRASH] 分區變形相容）；
       車外 rs15o 的兩根紅色 A 柱也跟車內 A 柱位置角度不同（第二根 A 柱），車內視角時一起拿掉，只留車內 A 柱接上緣框。
    ④ 高畫質：標準畫質的車內（F24）換車後又被放回來、畫在高畫質車內底下（rs15 高畫質多一面灰色鏡子）；照 hqCockpitSync 的規則每幀補藏。
+   交叉審查修正（2026-12-22）：⑥ 改索引（不換幾何）；鏡座只有車種／畫質／車內種類／眼睛位置變了才重建；上緣框重建時舊材質 dispose。
    只是畫面（車內視角才看得到），沒有碰撞；不改原本函式，全部包一層。效能：①0；②0（同一個網格）；③流星車內視角多 1 個 draw call、24 個三角形；⑤小跑車車頂開多 1 個 draw call、24 個三角形；④高畫質車內視角少畫 F24 那幾個網格。 */
 const M161={err:0,im0:null,imFull:null,imNoMir:null,fck:0,mount:null,mType:null,mKey:''};
 function m161Log(e,w){if(M161.err++<4){try{__elog(e,'mir161 '+w);}catch(_){}}}
@@ -31190,7 +31191,7 @@ function m161Rail(){const on=VCK.grp.visible&&m161Open();if(!on){if(M161.rail)M1
  else if(typeof F24!=='undefined'&&F24.ck&&F24.ck.F){const F=F24.ck.F,vl=Math.hypot(F.gV[0],F.gV[1]);tY=F.gB+F.gV[0]/vl*.75;tZ=-.985+F.gV[1]/vl*.75;pL=F.pil[1];pR=F.pil[0];}
  else{tY=.3;tZ=-.43;pL=-1.07;pR=.34;}
  key=[tY,tZ,pL,pR].map(v=>v.toFixed(3)).join();
- if(!M161.rail||M161.railKey!==key){if(M161.rail){VCK.grp.remove(M161.rail);M161.rail.geometry.dispose();}
+ if(!M161.rail||M161.railKey!==key){if(M161.rail){VCK.grp.remove(M161.rail);M161.rail.geometry.dispose();M161.rail.material.dispose();}   /* 交叉審查修正：舊材質也要 dispose */
   const b=new CM.Buf(),K=CM.lin(0x141518),K2=CM.lin(0x0c0d0f),zb=Math.max(-.2,tZ+.05);
   b.geo(CM.box([pR+.04,tY+.012,tZ-.012],[pL-.04,tY+.012,tZ-.012],.05,.034),K2);                         // 玻璃上緣的框邊
   b.geo(CM.T(new THREE.BoxGeometry(pR-pL+.08,.034,zb-tZ+.012),(pR+pL)/2,tY+.018,(tZ-.012+zb)/2),K);     // 往後接到車外橫樑的框
@@ -31225,10 +31226,15 @@ function m161Mount(){const t=car&&car.userData.type,S=t&&CAR_SPECS[t];
   const col=new Float32Array(72*3),k=CM.lin(0x0b0c0e);for(let i=0;i<72;i++)col.set([k.r,k.g,k.b],i*3);g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,depthFunc:THREE.AlwaysDepth}));m.renderOrder=9;m.frustumCulled=false;m.userData.m161mount=1;M161.mount=m;VCK.grp.add(m);}
  // 車身網格（carBake 有 dt 屬性的那個）：細臂是畫在它的座標裡
- let body=car.userData.m161body;if(!body||body.parent==null){body=null;car.traverse(o=>{if(!body&&o.isMesh&&o.geometry&&o.geometry.attributes.dt)body=o;});car.userData.m161body=body;}
+ const body=m161Body();
  if(!body){M161.mount.visible=false;return;}
- const rn=(d,L,D)=>{if(d>=L)return 0;const q=1-d/L;return D*(1-Math.sqrt(1-q*q));},z=S.mir,yb=S.belt(z)+(S.mirY||0),xm=S.H0-rn(z-S.ZR,S.cR[0],S.cR[1])-rn(S.ZF-z,S.cF[0],S.cF[1]);
+ // 交叉審查修正：車種、畫質、車內種類、眼睛位置（VCK.grp 相對車身網格的姿態）都沒變 → 沿用上次算好的鏡座，不每幀重建
  body.updateMatrixWorld();VCK.grp.updateMatrixWorld();const inv=M161.inv||(M161.inv=new THREE.Matrix4()),v=M161.v||(M161.v=new THREE.Vector3());inv.copy(VCK.grp.matrixWorld).invert();
+ const rel=M161.rel||(M161.rel=new THREE.Matrix4());rel.multiplyMatrices(inv,body.matrixWorld);let key=t+'|'+(hqm?1:0)+'|'+body.id+'|'+(typeof HQC!=='undefined'&&HQC.ck&&HQC.ck.k14?'k':'')+'|'+(typeof F24!=='undefined'&&F24.ck&&F24.ck.F?F24.ck.type||'f':'');
+ for(let i=0;i<15;i++)key+='|'+Math.round(rel.elements[i]*(i>=12?2000:5000));   // 位置 0.5 mm、旋轉 2e-4
+ if(key===M161.mKey){M161.mount.visible=!!M161.mVis;M161.dbg=M161.dbg0||[];return;}
+ M161.mKey=key;M161.mBuild=(M161.mBuild||0)+1;M161.mVis=false;M161.dbg0=M161.dbg;
+ const rn=(d,L,D)=>{if(d>=L)return 0;const q=1-d/L;return D*(1-Math.sqrt(1-q*q));},z=S.mir,yb=S.belt(z)+(S.mirY||0),xm=S.H0-rn(z-S.ZR,S.cR[0],S.cR[1])-rn(S.ZF-z,S.cF[0],S.cF[1]);
  const P=M161.mount.geometry.attributes.position,Nn=M161.mount.geometry.attributes.normal,b=new CM.Buf(),BK=CM.lin(0x0b0c0e);let n=0;
  const C=(x,y,zz)=>{const u=new THREE.Vector3(x,y,zz).applyMatrix4(body.matrixWorld).applyMatrix4(inv);return[u.x,u.y,u.z];};
  for(const s of[1,-1]){
@@ -31247,29 +31253,56 @@ function m161Mount(){const t=car&&car.userData.type,S=t&&CAR_SPECS[t];
   const F=(a,b2,c,d,o)=>b.quad(Q[a],Q[b2],Q[d],Q[c],BK,o);
   F(4,5,6,7,[0,1,0]);F(0,1,5,4,[0,0,-1]);F(3,2,6,7,[0,0,1]);F(0,3,7,4,[side>0?-1:1,0,0]);F(1,2,6,5,[side>0?1:-1,0,0]);F(0,1,2,3,[0,-1,0]);n++;}
  const nv=b.P.length/3;if(!n||nv>72){M161.mount.visible=false;return;}
- P.array.fill(0);Nn.array.fill(0);P.array.set(b.P);Nn.array.set(b.N);P.needsUpdate=true;Nn.needsUpdate=true;M161.mount.geometry.setDrawRange(0,nv);M161.mount.visible=true;}
+ P.array.fill(0);Nn.array.fill(0);P.array.set(b.P);Nn.array.set(b.N);P.needsUpdate=true;Nn.needsUpdate=true;M161.mount.geometry.setDrawRange(0,nv);M161.mount.visible=true;M161.mVis=true;}
 // ④ 高畫質時標準畫質的車內（F24）也要藏：hqCockpitSync 會藏，但之後換車時 f24CockpitApply 又放進一組新的（預設看得到），
 //    整組畫在高畫質車內底下，沒蓋到的地方露出來（rs15 高畫質的室內鏡上方多一面灰色鏡子就是它）。照 hqCockpitSync 的規則補藏，少畫幾個 draw call。
 function m161HideF24(){try{if(typeof V21K==='undefined'||!V21K.on||typeof hqOn!=='function'||!hqOn()||typeof HQC==='undefined'||!HQC.ck)return;
  for(const k of['dm','cf','piv','sc','wm'])if(V21K[k]&&V21K[k].visible)V21K[k].visible=false;}catch(e){m161Log(e,'f24 hide');}}
 /* ---------- ⑥ 小跑車車頂開：車外模型（rs15o）裡的方向盤圈繞在駕駛眼睛旁邊，從車內看是一大塊深色斜柱（看起來像第二根 A 柱）
-   車內視角時，車身網格換成拿掉那圈方向盤的版本（車內自己有方向盤）；離開車內視角或車頂關就換回原本的幾何 ---------- */
+   車內視角時不畫那圈方向盤（車內自己有方向盤）和車外兩根 A 柱；離開車內視角、車頂關、換車就恢復。
+   交叉審查修正：原本是「把車身網格換成另一個剪過的幾何」，會跟車損系統互踩——
+   (A) 車內視角撞到 → [VIS] V21D 把剪過的幾何當原始幾何存走 → 離開車內視角不還原、重來仍缺；
+   (B) 先有凹痕再進車內 → 車內撞的新凹痕寫在剪過的複本上 → 離開時換回、凹痕消失；重來時 V21D dispose 換掉的幾何但這裡狀態沒清 → 車內又看到方向盤圈；
+   (C) [1.6.1-CRASH] 偵測到車身幾何換掉就依「原始頂點編號」把四區變形從頭重套 → 剪過的幾何頂點編號不同會套錯，進出車內還會重複疊加。
+   改法：幾何物件不換、頂點不動，只在「目前的車身幾何」上設一組索引（只列要畫的三角形）；凹痕／刮痕／分區變形照常寫在同一份頂點上，
+   CRASH 看到的幾何沒變（不重套、不漏）。離開車內視角／車頂關／換車就把索引拿掉（setIndex(null)）。
+   - v21dParts／hitchPPartsInit／dmgPParts 要拿「原始幾何」去 clone 之前，先把索引拿掉（g0 和複本都不帶索引）；
+   - 每幀檢查車身網格現在的幾何還是不是設索引的那一個：被別人換掉（V21D 第一次凹痕換成複本、重設換回 g0、重播…）→ 舊的拿掉索引、新的重設；
+   - 索引依「原始幾何」算一次（V21D 的複本頂點順序跟 g0 一樣，共用同一份索引，不會每次重來都多一份 GPU 緩衝）。 */
 const M161G=new WeakMap();
-function m161Wheel(){const on=VCK.grp.visible&&m161Open();
- if(M161.wb&&(!on||!car||M161.wb.m.parent==null||!car.getObjectById(M161.wb.m.id))){try{if(M161.wb.m.geometry===M161.wb.cut)M161.wb.m.geometry=M161.wb.src;}catch(e){}M161.wb=null;}
- if(!on||M161.wb)return;let body=null;car.traverse(o=>{if(!body&&o.isMesh&&o.geometry&&o.geometry.attributes.dt)body=o;});if(!body)return;
- const src=body.geometry;let cut=M161G.get(src);
- if(cut===undefined){// 方向盤圈：rs15o details 的 TorusGeometry(.17,.019) 在 (-.36,.93,-.23)、rx -.42（軸 (0,.408,.913)）
-  const C=new THREE.Vector3(-.36,.93,-.23),A=new THREE.Vector3(0,Math.sin(.42),Math.cos(.42)),v=new THREE.Vector3();
-  // 車外的兩根 A 柱（rs15o details：CM.box 從 (±.67, 下緣, .31) 到 (±.61, 1.20, -.13)，寬 4.5 cm）：位置、角度跟車內的 A 柱不同，從車內看是第二根紅色斜柱；
-  // 車內視角時拿掉，只留車內的 A 柱（上端接 ①b 的上緣框）。下緣以下（車門上緣軟墊）不動
-  const RO=CAR_SPECS.rs15o,yb0=(RO&&RO.belt?RO.belt(.31):.8)+.03,seg=[],w=new THREE.Vector3();
-  for(const sd of[1,-1])seg.push([new THREE.Vector3(sd*.67,yb0-.01,.31),new THREE.Vector3(sd*.61,1.2,-.13)]);
-  const dSeg=(P,a,b)=>{w.subVectors(b,a);const t=clamp(v.subVectors(P,a).dot(w)/w.lengthSq(),0,1);return v.subVectors(P,a).addScaledVector(w,-t).length();},Pt=new THREE.Vector3();
-  cut=m161Splice(src,(x,y,z)=>{v.set(x,y,z).sub(C);const ax=v.dot(A),rr=Math.sqrt(Math.max(v.lengthSq()-ax*ax,0));if(Math.abs(ax)<.03&&Math.abs(rr-.17)<.03)return true;
-   if(y<yb0+.002)return false;Pt.set(x,y,z);for(const[a,b]of seg)if(dSeg(Pt,a,b)<.04)return true;return false;},null);
-  if(cut.attributes.position.count===src.attributes.position.count){cut.dispose();cut=null;}M161G.set(src,cut);}
- if(!cut)return;body.geometry=cut;M161.wb={m:body,src,cut};}
+// 車身網格（carBake 有 dt 屬性的那個）：快取在 car.userData，網格還在這台車上就不再走整台車
+function m161Body(){if(!car)return null;let b=car.userData.m161body;if(b===false)return null;   // false＝這台車沒有（不要每幀再找）
+ if(b){let q=b;while(q&&q!==car)q=q.parent;if(q!==car)b=null;}
+ if(!b){car.traverse(o=>{if(!b&&o.isMesh&&o.geometry&&o.geometry.attributes.dt)b=o;});car.userData.m161body=b||false;M161.bodyScan=(M161.bodyScan||0)+1;}
+ return b||null;}
+function m161WheelIdx(g){// 依原始幾何算：V21D 的複本（頂點數一樣）用它的 g0
+ let root=g;try{const P=V21D.parts;if(P)for(const p of P)if(p.kind==='body'&&p.o.geometry===g&&p.g0&&p.g0.attributes.position.count===g.attributes.position.count){root=p.g0;break;}}catch(e){}
+ let idx=M161G.get(root);if(idx!==undefined)return idx;
+ // 方向盤圈：rs15o details 的 TorusGeometry(.17,.019) 在 (-.36,.93,-.23)、rx -.42（軸 (0,.408,.913)）
+ const C=new THREE.Vector3(-.36,.93,-.23),A=new THREE.Vector3(0,Math.sin(.42),Math.cos(.42)),v=new THREE.Vector3();
+ // 車外的兩根 A 柱（rs15o details：CM.box 從 (±.67, 下緣, .31) 到 (±.61, 1.20, -.13)，寬 4.5 cm）：位置、角度跟車內的 A 柱不同，從車內看是第二根紅色斜柱；
+ // 車內視角時不畫，只留車內的 A 柱（上端接 ①b 的上緣框）。下緣以下（車門上緣軟墊）照畫
+ const RO=CAR_SPECS.rs15o,yb0=(RO&&RO.belt?RO.belt(.31):.8)+.03,seg=[],w=new THREE.Vector3();
+ for(const sd of[1,-1])seg.push([new THREE.Vector3(sd*.67,yb0-.01,.31),new THREE.Vector3(sd*.61,1.2,-.13)]);
+ const dSeg=(P,a,b)=>{w.subVectors(b,a);const t=clamp(v.subVectors(P,a).dot(w)/w.lengthSq(),0,1);return v.subVectors(P,a).addScaledVector(w,-t).length();},Pt=new THREE.Vector3();
+ const kill=(x,y,z)=>{v.set(x,y,z).sub(C);const ax=v.dot(A),rr=Math.sqrt(Math.max(v.lengthSq()-ax*ax,0));if(Math.abs(ax)<.03&&Math.abs(rr-.17)<.03)return true;
+  if(y<yb0+.002)return false;Pt.set(x,y,z);for(const[a,b]of seg)if(dSeg(Pt,a,b)<.04)return true;return false;};
+ idx=null;const p=root.attributes.position;
+ if(!root.index&&p&&p.itemSize===3&&!p.isInterleavedBufferAttribute){const N=p.count/3|0,keep=[];
+  for(let t=0;t<N;t++){let x=0,y=0,z=0;for(let k=0;k<3;k++){x+=p.getX(t*3+k)/3;y+=p.getY(t*3+k)/3;z+=p.getZ(t*3+k)/3;}if(!kill(x,y,z))keep.push(t);}
+  if(keep.length<N){const arr=p.count>65535?new Uint32Array(keep.length*3):new Uint16Array(keep.length*3);let o=0;for(const t of keep){arr[o++]=t*3;arr[o++]=t*3+1;arr[o++]=t*3+2;}
+   idx=new THREE.BufferAttribute(arr,1);M161.wCut=N-keep.length;}}
+ M161G.set(root,idx);return idx;}
+// 拿掉索引（恢復畫整個車身）
+function m161WheelOff(){const w=M161.wb;if(!w)return;try{if(w.g.index===w.idx)w.g.setIndex(null);}catch(e){m161Log(e,'wheel off');}M161.wb=null;}
+function m161Wheel(){const on=VCK.grp.visible&&m161Open();const body=on?m161Body():null;
+ if(M161.wb&&(!on||M161.wb.m!==body||M161.wb.m.geometry!==M161.wb.g||M161.wb.g.index!==M161.wb.idx)){if(M161.wb.m.geometry!==M161.wb.g)M161.wReset=(M161.wReset||0)+1;m161WheelOff();}
+ if(!on||M161.wb||!body)return;const g=body.geometry;if(!g||g.index)return;   // 已經有別的索引（不是我們設的）就不碰
+ const idx=m161WheelIdx(g);if(!idx)return;g.setIndex(idx);M161.wb={m:body,g,idx};M161.wOn=(M161.wOn||0)+1;}
+// 車損系統拿原始幾何之前先拿掉索引（不然 g0／複本會帶著「沒有方向盤圈」的索引，離開車內視角也不畫）
+{const _f=v21dParts;v21dParts=function(){m161WheelOff();return _f.apply(this,arguments);};}
+{const _f=hitchPPartsInit;hitchPPartsInit=function(){try{if(!V21D.parts)m161WheelOff();}catch(e){}return _f.apply(this,arguments);};}
+{const _f=dmgPParts;dmgPParts=function(){try{if(!V21D.parts)m161WheelOff();}catch(e){}return _f.apply(this,arguments);};}
 {const _u=visCockpitUpdate;visCockpitUpdate=function(dt,P,wk){const r=_u.apply(this,arguments);try{if(VCK.grp.visible){m161Im0();m161HideF24();m161FckMirror();}m161Mount();m161Rail();m161Wheel();}catch(e){m161Log(e,'update');}return r;};}
 try{if(window.__dojo)window.__dojo.m161=M161;}catch(e){}
 /* ===== [1.6.1-MIR] end ===== */
