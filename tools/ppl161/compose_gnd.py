@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 RAW = os.path.join(HERE, '..', 'work', 'ppl161')
 def ld(n): return Image.open(os.path.join(RAW, n + '.png')).convert('RGB')
 def cell(im, t, col):
-    w, h = im.size; s = min(w, h); y0 = max(0, min(h - s, int(h * .44) - s // 2)); im = im.crop(((w - s) // 2, y0, (w - s) // 2 + s, y0 + s))   # 人在畫面高度 22%～65%
+    w, h = im.size; s = min(w, h); y0 = max(0, min(h - s, int(h * .47) - s // 2)); im = im.crop(((w - s) // 2, y0, (w - s) // 2 + s, y0 + s))   # 人在畫面中間偏下
     return tag(fitw(im, (W - 6) // 2), t, 34, col, (12, 10))
 def pair(k, label):
     a, b = cell(ld('gnd_b_' + k), '改前', RED), cell(ld('gnd_a_' + k), '改後', GRN)

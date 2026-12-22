@@ -48,8 +48,8 @@ const INIT=`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1')
      const st=E('settings');st.weather='clear';st.tod='day';const i=D.LEVELS.findIndex(l=>l.key==='gifu');D.manual=true;D.camHook=null;E('visSetView')(false);D.startLevel(i);const lv=D.LEVELS[i];
      for(let k=0;k<5;k++){D.runFrame(1/60,{thr:0,brk:1,steer:0});await rf();}
      const n=lv._st.npc.find(q=>q.id==='gf1');const s0=n.s,d0=-2.2;D.teleport(s0-7,0);E('coachEl').hidden=true;
-     const posAt=E('posAt'),a=posAt(s0+.8,d0-5.5),b=posAt(s0+.8,d0),cp=new THREE.Vector3(a.x,a.y+.9,a.z),tp=new THREE.Vector3(b.x,b.y+.6,b.z);
-     D.camHook=cam=>{cam.position.copy(cp);cam.up.set(0,1,0);cam.lookAt(tp);cam.fov=40;cam.updateProjectionMatrix();};
+     const posAt=E('posAt'),a=posAt(s0+.85,d0-3.6),b=posAt(s0+.85,d0),cp=new THREE.Vector3(a.x,a.y+.8,a.z),tp=new THREE.Vector3(b.x,b.y+.7,b.z);   // 鏡頭再遠就進到路邊雪牆裡
+     D.camHook=cam=>{cam.position.copy(cp);cam.up.set(0,1,0);cam.lookAt(tp);cam.fov=56;cam.updateProjectionMatrix();};
      let s2=document.getElementById('__hqhide');if(!s2){s2=document.createElement('style');s2.id='__hqhide';document.head.appendChild(s2);}s2.textContent='*{visibility:hidden!important}canvas{visibility:visible!important}';
      const set=()=>{n.hide=0;n.ph='walk';n.s=s0;n.d=d0;n.v=0;n.down=ph==='down'?1:0;};
      for(let k=0;k<20;k++){set();D.runFrame(1/60,{thr:0,brk:1,steer:0});await rf();}
