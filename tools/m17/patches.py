@@ -33,7 +33,6 @@ P={
  (RE+r"jdojo\.rent17","snowdojo.rent17"),
 ],
 '1.7-FORK':[
- ("o.push(lv.key);o.sort((a,b)=>(FK_ORD[a]??50)-(FK_ORD[b]??50));}FK_ORD[lv.key]=order;","o.push(lv.key);}FK_ORD[lv.key]=order;o.sort((a,b)=>(FK_ORD[a]??50)-(FK_ORD[b]??50));"),   # 先記順序再排
  (RE+r"1\.7 新玩法：到日本才會遇到的狀況","到日本才會遇到的狀況"),
  (RE+r"情境玩法（1\.7 新玩法）","情境玩法"),
  ("'New in 1.7: situations you only meet in Japan, practised step by step'","'Situations you only meet in Japan, practised step by step'"),
