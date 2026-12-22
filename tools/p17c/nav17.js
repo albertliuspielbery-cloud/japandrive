@@ -224,7 +224,7 @@ function nvMap(g,w,h,I,bid){g.fillStyle='#e8edf3';g.fillRect(0,0,w,h);const X=I.
 function nvUiInit(){if(NV.ui.card)return;const hud=$('hud');
  const c=gameEl('div','nv-card fk-stk',null,hud);c.dataset.ord=1;c.id='nvCard';c.hidden=true;c.setAttribute('aria-hidden','true');c.innerHTML='<div class="nv-ab"><svg viewBox="0 0 48 48" width="44" height="44"><path class="nv-a" d="" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path class="nv-h" d="" fill="#fff"/></svg><b class="nv-d"></b></div><div class="nv-tx"><b class="nv-n" data-noi18n lang="ja"></b><small class="nv-nn"></small><div class="nv-ln"></div></div>';NV.ui.card=c;
  const k=gameEl('div','nv-cnt',null,hud);k.id='nvCnt';k.hidden=true;k.innerHTML='<span class="nv-w"></span><span class="nv-ok"></span>';NV.ui.cnt=k;
- const st=document.createElement('style');st.textContent='.nv-card{position:fixed;z-index:30;left:12px;right:12px;top:176px;margin:0 auto;max-width:470px;display:flex;gap:10px;align-items:stretch;border-radius:14px;background:rgba(14,40,88,.9);border:1.5px solid rgba(160,195,255,.7);color:#fff;padding:7px;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.3)}.nv-card[hidden]{display:none}'+
+ const st=document.createElement('style');st.textContent='.nv-card{position:fixed;z-index:30;left:12px;top:176px;width:min(250px,calc(100vw - 150px));box-sizing:border-box;display:flex;gap:10px;align-items:stretch;border-radius:14px;background:rgba(14,40,88,.9);border:1.5px solid rgba(160,195,255,.7);color:#fff;padding:7px;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.3)}.nv-card[hidden]{display:none}'+
   '.nv-ab{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:74px;border-radius:10px;background:#1c56b8;padding:4px 6px}.nv-d{font:700 19px/1 "Barlow Condensed","Noto Sans TC",sans-serif;margin-top:2px}.nv-tx{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}.nv-n{font-size:17px}.nv-nn{font-size:11px;opacity:.75}.nv-ln{display:flex;gap:5px;margin-top:4px}.nv-ln:empty{display:none}.nv-ln span{display:grid;place-items:center;width:38px;height:28px;border-radius:7px;background:rgba(255,255,255,.18);font-size:17px;font-weight:800}.nv-ln span.on{background:#fff;color:#123}'+
   '.nv-cnt{position:fixed;z-index:30;right:12px;top:120px;display:flex;flex-direction:column;gap:5px;pointer-events:none}.nv-cnt[hidden]{display:none}.nv-cnt span{font:700 13px/1 "Noto Sans TC",sans-serif;color:#fff;background:rgba(20,110,70,.88);border:1px solid rgba(160,240,190,.7);border-radius:9px;padding:5px 9px;text-align:center}.nv-cnt .nv-w.bad{background:rgba(160,50,40,.88);border-color:rgba(255,160,150,.7)}'+
   '@media (orientation:landscape){.nv-card{top:64px;left:auto;right:12px;width:330px}.nv-cnt{top:150px}}';document.head.appendChild(st);}
@@ -237,7 +237,7 @@ function nvHud(st,c){const N=st.nv,e=NV.ui.card;if(!e)return;if(N.lvl==='ja'||FK
  if(!I||I.X-c.s>420||(!I.dest&&!N.res[I.id].said.far&&!N.res[I.id].said.near&&!(I.noFar&&N.res.i3.said.near))){if(!e.hidden)e.hidden=true;return;}
  const dist=Math.max(0,I.X-c.s),key=I.id+'|'+Math.round(dist/10);if(key!==N.hk){N.hk=key;const dir=I.dest?'G':I.lane?'S':I.dir,ar=NV_AR[dir]||NV_AR.S;e.querySelector('.nv-a').setAttribute('d',ar[0]);e.querySelector('.nv-h').setAttribute('d',ar[1]);
   e.querySelector('.nv-d').textContent=dist<15?'':(dist>=1000?(dist/1000).toFixed(1)+'km':(Math.round(dist/10)*10)+'m');
-  e.querySelector('.nv-n').textContent=I.dest?NV_DEST:(I.name||(I.lane?'車線':'　'));e.querySelector('.nv-nn').textContent=I.dest?'目的地':I.name?'（虛構地名）':I.lane?'右車線':'';
+  e.querySelector('.nv-n').textContent=I.dest?NV_DEST:(I.name||(I.lane?'車線':'　'));e.querySelector('.nv-nn').textContent=I.dest?'目的地':I.lane?'右車線':'';
   const ln=e.querySelector('.nv-ln');ln.textContent='';if(I.lane||(c.s>NV_X.ow0&&c.s<NV_X.lf)){for(const k of['↖','↑']){const sp=gameEl('span',k==='↑'?'on':'',null,ln);sp.textContent=k;}}}
  if(e.hidden)e.hidden=false;}
 function nvUiHide(){if(NV.ui.card)NV.ui.card.hidden=true;if(NV.ui.cnt)NV.ui.cnt.hidden=true;}
@@ -256,7 +256,7 @@ function nvBrief(lv){let el=$('nvBrief');if(!lv||!lv.nav17){if(el)el.hidden=true
    '.nv-gl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:6px;font-size:13.5px}.nv-gl b{font-weight:700}.nv-gl span{opacity:.78}.nv-goal{margin-top:10px;border-radius:12px;padding:8px 12px;background:rgba(255,200,0,.1);border:1px solid rgba(255,200,0,.45);font-size:13px}.nv-vo{font-size:12.5px;opacity:.8;margin-top:6px}';document.head.appendChild(st);}
  el.hidden=false;fkSubEl();const vs=fkJaState();   // fkSubEl：字幕的樣式（關鍵字上色、小標）預覽也要用
  el.innerHTML='<h2>字幕難度</h2><div class="seg" id="nvLvl"><button data-v="full">字幕全開</button><button data-v="kw">只有關鍵字</button><button data-v="ja">只有日文</button></div><div class="nv-pv" id="nvPv"></div>'+
-  '<p class="nv-vo">'+(vs==='none'?'這台裝置沒有語音合成：看字幕＋聽提示音「ポーン」一樣能玩。':'語音：用裝置內建的日文語音（要先打開「聲音」）。沒有日文聲音時看字幕＋提示音照樣能玩。')+'</p>'+
+  '<p class="nv-vo">'+(vs==='none'?'這台裝置沒有語音合成：看字幕＋聽提示音「ポーン」一樣能玩。':'語音：用裝置內建的日文語音（要先打開「聲音」）。沒有日文聲音時看字幕＋提示音照樣能玩。')+'</p><p class="nv-vo">路線上的地名都是虛構的。</p>'+
   '<div class="nv-wu"><h3>暖身：聽音辨方向（6 題，可以跳過）</h3><div class="nv-wq" id="nvWq" aria-live="polite"></div><div class="nv-wr"><button type="button" class="btn nv-sp" id="nvWp" aria-label="播放">🔊</button><button type="button" class="btn" data-a="←">←</button><button type="button" class="btn" data-a="↑">↑</button><button type="button" class="btn" data-a="→">→</button><button type="button" class="btn" data-a="車線">車線</button></div></div>'+
   '<h2 style="margin-top:12px">這關會聽到</h2><div class="nv-gl">'+NV_GLOSS.map(g=>'<b data-noi18n lang="ja">'+g[0]+'</b><span>'+g[1]+'</span>').join('')+'</div>'+
   '<div class="nv-goal">目標：轉錯 0、車線全對＝A。用「只有日文」拿 A，解鎖成就「聽得懂日文導航」。</div>';
@@ -292,7 +292,7 @@ const NV_LVN={full:'字幕全開',kw:'只有關鍵字',ja:'只有日文'};
   h+='</ul>'+(lv._st.nvAch?'<div class="nv-ach">成就解鎖：「聽得懂日文導航」</div>':'');el.innerHTML=h;
   el.querySelectorAll('.nv-ply').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const I=NV_I.find(x=>x.id===b.dataset.p),sg=segOf(I);if(sg)fkSayJa(sg.jp.replace(/<[^>]+>/g,''));}));
   // 換只有日文
-  let jb=$('nvJa');if(!jb){jb=document.createElement('button');jb.type='button';jb.className='btn';jb.id='nvJa';jb.textContent='換只有日文';jb.addEventListener('click',()=>{NV.lvl='ja';try{localStorage.setItem('jdojo.nav17lv','ja');}catch(_){}const b=$('rsRetry');if(b)b.click();});const rb=$('rsRetry');if(rb&&rb.parentNode)rb.parentNode.insertBefore(jb,rb.nextSibling);}
+  let jb=$('nvJa');if(!jb){jb=document.createElement('button');jb.type='button';jb.className='btn';jb.id='nvJa';jb.textContent='改成只有日文';jb.addEventListener('click',()=>{NV.lvl='ja';try{localStorage.setItem('jdojo.nav17lv','ja');}catch(_){}const b=$('rsRetry');if(b)b.click();});const rb=$('rsRetry');if(rb&&rb.parentNode)rb.parentNode.insertBefore(jb,rb.nextSibling);}
   jb.hidden=R.lvl==='ja';fkResKeep(el,res);}catch(e){nvLog(e,'res');}return r;};}
 // 重來時用目前選的難度
 {const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{const lv=LEVELS[levelIdx];if(lv&&lv.nav17&&lv._st)lv._st.nv=null;}catch(e){}return r;};}
@@ -328,7 +328,7 @@ try{Object.assign(I18N_EN,{
  '還在左車道：左車道前面會分出去（往港）。導航說「右車線」＝右邊車道':'Still in the left lane: it splits off ahead (to the port). The satnav said “右車線” = right lane',
  '壓到導流帶了：最後一刻硬切很危險，下次提早換車道':'You crossed the hatched area: last-second cuts are dangerous. Change lanes earlier next time',
  '轉錯了：回到路口前再聽一次（多算 45 秒）':'Wrong turn: back before the junction to hear it again (+45 s)',
- '轉錯 {0}':'Wrong turns {0}','聽懂 {0}/{1}':'Understood {0}/{1}','（虛構地名）':'(fictional name)','車線':'Lane','右車線':'Right lane',
+ '轉錯 {0}':'Wrong turns {0}','聽懂 {0}/{1}':'Understood {0}/{1}','車線':'Lane','右車線':'Right lane',
  '轉錯路口，重新規劃':'Wrong turn, re-routed','字幕難度':'Subtitles','字幕全開':'Full','只有關鍵字':'Keywords only','只有日文':'Japanese only','預覽：{0}':'Preview: {0}',
  '這台裝置沒有語音合成：看字幕＋聽提示音「ポーン」一樣能玩。':'This device has no speech synthesis: you can still play with subtitles and the “pōn” chime.',
  '語音：用裝置內建的日文語音（要先打開「聲音」）。沒有日文聲音時看字幕＋提示音照樣能玩。':'Voice: uses your device’s built-in Japanese voice (turn Sound on first). Without a Japanese voice you can still play with subtitles and the chime.',
@@ -341,7 +341,7 @@ try{Object.assign(I18N_EN,{
  '下一步：同一關換「只有日文」拿 A → 成就「聽得懂日文導航」。':'Next: switch to “Japanese only” and get an A → achievement “I understand Japanese satnav”.',
  '聽懂率 {0}／{1}':'Understood {0}/{1}','聽懂率':'Understood','轉錯':'Wrong turns','{0} 次':'{0}','+{0} 秒':'+{0} s',
  '每一句（{0}）':'Every line ({0})','● 這次最重要的一個問題':'● The one thing to fix','🔊 再聽一次':'🔊 Play again','再聽一次':'Play again',
- '成就解鎖：「聽得懂日文導航」':'Achievement unlocked: “I understand Japanese satnav”','換只有日文':'Try Japanese only',
+ '成就解鎖：「聽得懂日文導航」':'Achievement unlocked: “I understand Japanese satnav”','改成只有日文':'Switch to Japanese only','路線上的地名都是虛構的。':'All place names on this route are fictional.',
  '導航語音（日文）':'Satnav voice (Japanese)','導航語音（日文）・只有關鍵字':'Satnav voice (Japanese) · keywords','導航語音（日文）・字幕全開':'Satnav voice (Japanese) · full subtitles',
  '港':'Port','温泉':'Onsen'});}catch(e){}
 try{Object.assign(window.__dojo,{nav17:{NV,NV17,NV_I,NV_X,NV_FK,NV_SIG,nvTick,nvEval,nvReroute,nvText,nvWarmReset,nvWarmAns,nvWarmPlay,nvLfD,NV_LFN}});}catch(e){}

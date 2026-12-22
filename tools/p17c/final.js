@@ -3,9 +3,12 @@
 const T=require('./tlib');const fs=require('fs'),path=require('path');
 const OUT=process.argv[2]||'/home/claude/out17/c';const WHICH=(process.argv[3]||'nav,exit').split(',');fs.mkdirSync(OUT,{recursive:true});
 const DPR=+(process.env.DPR||2.27);
-const snap=async(pg,name,hideCount)=>{await pg.evaluate(async h=>{const Ev=window.__ev;if(Ev('state')==='run')for(let i=0;i<14;i++){Ev('updateHud')(performance.now());Ev('visFrame')();}   /* 測試自己推進時主迴圈不更新 HUD（車速、路面會停在舊值） */
+// 拍照前後記光的三個值（太陽、環境光、霧）：整批要一致。不能直接叫 visFrame——它和 renderer.render 裡的還原成對（先存基準值再乘 1.25），單獨叫會把乘過的值存成新的基準、越拍越白
+const LIGHT=[];const light=pg=>pg.evaluate(()=>{const Ev=window.__ev;return[Ev('sun.intensity'),Ev('hemi.intensity'),Ev('scene.fog.density')].map(v=>+v.toFixed(6));});
+const snap=async(pg,name,hideCount)=>{const a=await light(pg);await pg.evaluate(async h=>{const Ev=window.__ev;if(Ev('state')==='run'){Ev('updateHud')(performance.now());Ev('fkTopLayout')();Ev('fkTopLayout')();}   // 測試自己推進時主迴圈不更新 HUD（車速、路面會停在舊值）
   let s=document.getElementById('__hide');if(!s){s=document.createElement('style');s.id='__hide';document.head.appendChild(s);}s.textContent=h?'#count{display:none!important}':'';
-  await new Promise(r=>{let n=0;const f=()=>{if(++n>=10)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});},hideCount!==false);await pg.screenshot({path:path.join(OUT,name+'.png')});console.log('shot',name);};
+  await new Promise(r=>{let n=0;const f=()=>{if(++n>=10)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});},hideCount!==false);await pg.screenshot({path:path.join(OUT,name+'.png')});const b=await light(pg);LIGHT.push([name,a,b]);console.log('shot',name,'light before',JSON.stringify(a),'after',JSON.stringify(b));};
+const lightSame=tag=>{const v=LIGHT.filter(x=>x[0].startsWith(tag)&&!/_開始$/.test(x[0])).flatMap(x=>[x[1],x[2]]);const ok=v.every(x=>x.every((q,k)=>Math.abs(q-v[0][k])<=1e-4*Math.max(1e-6,Math.abs(v[0][k]))));console.log((ok?'PASS':'FAIL')+' light identical across all in-level shots of '+tag+' ('+v.length+' readings) '+JSON.stringify(v[0]));};
 (async()=>{
  if(WHICH.includes('nav')){const {pg,errs,ctx}=await T.page({hq:'on',dpr:DPR});
   // 開始：簡報頁（只有關鍵字）
@@ -26,8 +29,8 @@ const snap=async(pg,name,hideCount)=>{await pg.evaluate(async h=>{const Ev=windo
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;for(let n=0;n<300&&Ev('FK.frz');n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});const P=window.__nplan();await window.__drv({dAt:P.dAt,vAt:P.vAt,T:330});await new Promise(r=>setTimeout(r,2600));
    const s=document.querySelector('#result .sheet');if(s)s.scrollTop=0;});
   await snap(pg,'1_日文導航_講評',false);
-  await pg.evaluate(()=>{const s=document.querySelector('#result .sheet'),e=document.getElementById('nvRes');if(s&&e)s.scrollTop=Math.max(0,e.offsetTop-60);});await snap(pg,'1_日文導航_講評_每一句',false);
-  console.log('nav errs',JSON.stringify(errs.slice(0,5)));await ctx.close();}
+  await pg.evaluate(()=>{const e=document.querySelector('#nvRes ul');if(e)e.lastElementChild.scrollIntoView({block:'center'});});await snap(pg,'1_日文導航_講評_每一句',false);
+  lightSame('1_');console.log('nav errs',JSON.stringify(errs.slice(0,5)));await ctx.close();}
  if(WHICH.includes('exit')){const {pg,errs,ctx}=await T.page({hq:'on',dpr:DPR});
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;localStorage.setItem('jdojo.ex17mode','miss');Ev('EX').mode='miss';const i=D.LEVELS.findIndex(l=>l.key==='icmiss17');Ev('openBrief')(i);await new Promise(r=>setTimeout(r,400));
    const b=document.getElementById('exBrief'),sh=document.querySelector('#brief .sheet');if(sh&&b)sh.scrollTop=Math.max(0,b.offsetTop-90);});
@@ -49,6 +52,5 @@ const snap=async(pg,name,hideCount)=>{await pg.evaluate(async h=>{const Ev=windo
    const P=window.__plan({mode:'miss',lane:'L'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:150,stop:()=>!!Ev('L._st.ex.talk')});const op=document.querySelector('#exTalk .ex-op[data-i="0"]');if(op){op.click();await w(30);}const go=document.querySelector('#exTalk .ex-go');if(go){go.click();await w(30);}
    await window.__drv({dAt:P.dAt,vAt:()=>15,T:30});await w(2600);const s=document.querySelector('#result .sheet');if(s)s.scrollTop=0;});
   await snap(pg,'6_錯過交流道_講評',false);
-  await pg.evaluate(()=>{const s=document.querySelector('#result .sheet'),e=document.getElementById('exRes');if(s&&e)s.scrollTop=Math.max(0,e.offsetTop-60);});await snap(pg,'6_錯過交流道_講評_清單',false);
-  console.log('exit errs',JSON.stringify(errs.slice(0,5)));await ctx.close();}
+  lightSame('6_');console.log('exit errs',JSON.stringify(errs.slice(0,5)));await ctx.close();}
  await T.close();})().catch(async e=>{console.log('ERR',e.message);await T.close();});

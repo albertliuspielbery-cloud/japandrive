@@ -1,7 +1,7 @@
 // [1.7-FORK] 岔路核心：兩個關卡的每個分支——牆的位置＝畫面（邊界內 0.2 m 沒牆、外 0.2 m 有牆；往下打射線：裡面打到柏油／標線，外面不是柏油）、
 // 分支裡路面是柏油不是路肩、開進支路撞牆會擋住（不穿過）、在支路裡不會被判「衝出路面」或「打轉」、原本的房子／樹／電線桿不會留在分支上；三種畫質都建得起來
-// 用法：python3 app/mkapp.py && node tools/suites/tfork17.js   ONLY=wall,ray,drive,clear,hq  LV=icmiss17,jnav17
-const T=require('../p17c/tlib');const {ok}=T;const ONLY=(process.env.ONLY||'wall,ray,drive,clear,hq').split(',');const want=k=>ONLY.includes(k);const LVS=(process.env.LV||'icmiss17,jnav17').split(',');
+// 用法：python3 app/mkapp.py && node tools/suites/tfork17.js   ONLY=wall,ray,drive,clear,light,hq  LV=icmiss17,jnav17
+const T=require('../p17c/tlib');const {ok}=T;const ONLY=(process.env.ONLY||'wall,ray,drive,clear,light,hq').split(',');const want=k=>ONLY.includes(k);const LVS=(process.env.LV||'icmiss17,jnav17').split(',');
 (async()=>{const {pg,errs,ctx}=await T.page({hq:'on'});
  for(const key of LVS){
   await pg.evaluate(key=>{const D=window.__dojo,Ev=window.__ev;D.manual=true;const i=D.LEVELS.findIndex(l=>l.key===key);D.startLevel(i);Ev('cd=0');Ev('L.tick=function(){return null}');for(let n=0;n<4;n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});},key);
@@ -46,6 +46,23 @@ const T=require('../p17c/tlib');const {ok}=T;const ONLY=(process.env.ONLY||'wall
     else if(o.isMesh&&o.geometry){if(!o.geometry.boundingSphere)o.geometry.computeBoundingSphere();const bs=o.geometry.boundingSphere;if(bs.radius>8)return;P.copy(bs.center).applyMatrix4(o.matrixWorld);if(inB(P.x,P.z)){const l=fkLoc(P.x,P.z,Ev('sim.s'),3000);if(Math.abs(l.d)>BANK+0.3)bad.push(['mesh',o.name||o.material.type,+P.x.toFixed(1),+P.z.toFixed(1),+bs.radius.toFixed(1)]);}}});
    return{n:bad.length,bad:bad.slice(0,8),stat:F.stat};});
    ok(key+' clear: no leftover houses/trees/poles standing on a branch',r.n===0,r);}}
+ if(want('light'))for(const key of LVS){   // 光不能漂移：主迴圈照常畫，開 60 秒模擬時間每 5 秒量一次；暫停、對話停格、淡出淡入、回放各量一次（基準值＝畫完還原後；eff＝真的在畫的時候）
+  const r=await pg.evaluate(async key=>{const Ev=window.__ev,D=window.__dojo,fr=n=>new Promise(r=>{let k=0;const f=()=>{if(++k>=n)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});
+    D.manual=true;const i=D.LEVELS.findIndex(l=>l.key===key);D.startLevel(i);Ev('cd=0');const sc=Ev('scene'),cam=Ev('camera'),p0=sc.onBeforeRender;let eff=null,draws=0;sc.onBeforeRender=function(q,s,c){if(c===cam){eff=[Ev('sun.intensity'),Ev('hemi.intensity')];draws++;}if(p0)return p0.apply(this,arguments);};
+    const log=[],bad=[];let ref=null;const S=async tag=>{await fr(4);const v=[Ev('sun.intensity'),Ev('hemi.intensity'),Ev('scene.fog.density'),eff[0],eff[1]];log.push([tag].concat(v.map(x=>+x.toFixed(5))));if(!ref)ref=v;else if(!v.every((x,k)=>Math.abs(x-ref[k])<=1e-3*Math.max(1e-6,Math.abs(ref[k]))))bad.push(tag);};
+    const still=async n=>{for(let k=0;k<n;k++){D.runFrame(1/60,{thr:0,brk:0,steer:0});if(k%4===0)await fr(1);}};
+    try{const right=key==='icmiss17';await fr(20);await S('t0');
+     for(let t=5;t<=60;t+=5){for(let k=0;k<20;k++){await window.__drv({dAt:()=>Ev(right?'-LANE':'LANE'),vAt:()=>right?80:24,T:0.25});await fr(1);}await S('t'+t);}
+     const st1=Ev('state');Ev('pause()');await fr(15);await S('paused');Ev('resume()');Ev('cd=0');
+     if(right){Ev('exTalkOpen')(Ev('L._st'),Ev('L'));await still(40);await S('dialogue');Ev('L._st.ex.talk=null');document.getElementById('exTalk').hidden=true;}else{Ev('fkHold')(true);await still(40);await S('hold');}Ev('fkHold')(false);
+     Ev('fkReroute')({t:'x',s:'y',sec:2.2,back:{s:210,d:Ev('LANE'),u:6}});await still(80);await S('fading');await still(90);await S('rejoined');
+     const ro=Ev('gameRepOpen')('result');await fr(25);await S('replay');Ev('gameRepClose()');Ev('cd=0');await S('replay closed');const nD=draws;
+     // 對照組：故意在 render 之外叫 visFrame（12-22 拍圖過曝的原因）——這個量法要抓得到，量完放回去
+     const b0=[Ev('sun.intensity'),Ev('hemi.intensity'),Ev('scene.fog.density')];for(let k=0;k<3;k++)Ev('visFrame')();await fr(4);const ctl=+(Ev('sun.intensity')/b0[0]).toFixed(3);Ev('sun').intensity=b0[0];Ev('hemi').intensity=b0[1];Ev('scene').fog.density=b0[2];
+     return{bad,ref:ref.map(x=>+x.toFixed(5)),n:log.length,draws:nD,st1,ro,ctl,log:bad.length?log:undefined};}
+    finally{sc.onBeforeRender=p0;}},key);
+  ok(key+' light: sun/hemi/fog do not drift – 60 s driving, pause, dialogue/hold, fade, replay ('+r.n+' samples, '+r.draws+' draws)',r.bad.length===0&&r.n>=18&&r.draws>240&&r.st1==='run'&&r.ro,r);
+  ok(key+' light: control – calling visFrame outside render IS caught by this measurement',Math.abs(r.ctl-1)>0.05,r.ctl);}
  if(want('hq')){const r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo,out={};for(const hq of['off','on','ultra']){Ev('hqSetLevel')(hq);for(const key of['icmiss17','jnav17']){const i=D.LEVELS.findIndex(l=>l.key===key);D.startLevel(i);for(let n=0;n<20;n++)D.runFrame(1/60,{thr:0.2,brk:0,steer:0});await new Promise(r=>requestAnimationFrame(r));out[hq+'_'+key]={n:Ev('FK.B.length'),grp:!!Ev('FK.grp&&FK.grp.parent'),ms:Ev('FK.stat.ms')};}}return out;});
   ok('hq: both levels build in standard / high / ultra',Object.values(r).every(v=>v.n>0&&v.grp),r);}
  const fe=await pg.evaluate(()=>({fk:window.__ev('FK.err'),nv:window.__ev('NV.err'),ex:window.__ev('EX.err')}));ok('no swallowed errors in FORK/NAV/EXIT builders',fe.fk===0&&fe.nv===0&&fe.ex===0,fe);

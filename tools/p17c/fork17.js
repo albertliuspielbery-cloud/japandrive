@@ -268,7 +268,7 @@ queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _bw=buildWorld;b
 function fkOvEl(){if(FK.ov)return FK.ov;const e=gameEl('div','fk-ov',null,$('app')||document.body);e.id='fkOv';e.hidden=true;e.setAttribute('role','status');e.setAttribute('aria-live','assertive');
  e.innerHTML='<div class="fk-card"><div class="fk-t" data-noi18n lang="ja"></div><div class="fk-s" data-noi18n lang="ja"></div><canvas class="fk-map" width="520" height="300"></canvas><div class="fk-n"></div></div>';
  const st=document.createElement('style');st.textContent='.fk-ov{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;background:rgba(6,12,22,0);transition:background .6s;pointer-events:none}.fk-ov.on{background:rgba(6,12,22,.82)}.fk-ov[hidden]{display:none}'+
-  '.fk-card{width:min(92vw,440px);border-radius:18px;background:#10284f;border:1.5px solid rgba(140,180,255,.6);box-shadow:0 8px 30px rgba(0,0,0,.45);padding:16px 16px 12px;color:#fff;text-align:center;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}.fk-ov.on .fk-card{opacity:1;transform:none}'+
+  '.fk-card{box-sizing:border-box;width:min(calc(100vw - 40px),440px);border-radius:18px;background:#10284f;border:1.5px solid rgba(140,180,255,.6);box-shadow:0 8px 30px rgba(0,0,0,.45);padding:16px 16px 12px;color:#fff;text-align:center;opacity:0;transform:translateY(8px);transition:opacity .45s,transform .45s}.fk-ov.on .fk-card{opacity:1;transform:none}'+
   '.fk-t{font-size:22px;font-weight:800;letter-spacing:.02em}.fk-s{font-size:15px;opacity:.9;margin-top:4px}.fk-map{width:100%;height:auto;margin-top:10px;border-radius:10px;background:#e8edf3}.fk-n{font-size:13px;opacity:.85;margin-top:8px;line-height:1.45}';
  document.head.appendChild(st);FK.ov=e;return e;}
 // o＝{t（日文標題）, s（日文副標）, note（中文說明）, draw(g,w,h)（小地圖）, sec（淡出秒數）, back:{s,d,u}（放回的位置與速度 m/s）, done()}
@@ -305,7 +305,8 @@ function fkSub(o){const e=fkSubEl();FK.subLast=o;e.querySelector('.fk-tag').text
 // 導航卡、提示卡排在左上資訊、檔位、教練提示的下面，不互相蓋（每 12 幀量一次）
 function fkTopLayout(){const el=[...document.querySelectorAll('.fk-stk')].filter(e=>!e.hidden&&e.offsetParent!==null||(!e.hidden&&getComputedStyle(e).position==='fixed'));if(!el.length)return;let b=0;for(const q of['#m9left','#hud .m9-gear','#hud .m9-spd','#exEtc','#nvCnt']){const e=document.querySelector(q);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.top<innerHeight*.35)b=Math.max(b,r.bottom);}
  if(coachEl&&!coachEl.hidden&&!coachEl.classList.contains('v23-out')){const r=coachEl.getBoundingClientRect();if(r.height&&r.top<innerHeight*.45)b=Math.max(b,r.bottom);}
- b=Math.max(b,60)+7;el.sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0));for(const e of el){const t=Math.round(b)+'px';if(e.style.top!==t)e.style.top=t;b+=e.getBoundingClientRect().height+6;}}
+ b=Math.max(b,60)+7;const lm=$('gmLim'),lr=lm&&!lm.hidden?lm.getBoundingClientRect():null;   // 速限牌不能被卡片蓋住：會疊到就排到牌子下面
+ el.sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0));for(const e of el){if(lr&&lr.height){const w=e.getBoundingClientRect();if(w.right>lr.left-4&&w.left<lr.right+4&&b<lr.bottom+4&&b+w.height>lr.top-4)b=lr.bottom+6;}const t=Math.round(b)+'px';if(e.style.top!==t)e.style.top=t;b+=e.getBoundingClientRect().height+6;}}
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(L&&L.fk17&&state==='run'&&(VIS.frameN%12)===0&&innerHeight>innerWidth)fkTopLayout();}catch(e){fkLog(e,'lay');}return r;};}
 function fkSubHide(){const e=$('fkSub');if(e)e.hidden=true;clearTimeout(FK.subT);}
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);if(id!=='hud')fkSubHide();return r;};}
@@ -345,8 +346,10 @@ fkGroupInit();
 function fkRegLevel(lv,order){try{G19_GROUP[lv.key]=FK_GRP;FK_ORD[lv.key]=order;const o=GGROUP_ORDER[FK_GRP]||(GGROUP_ORDER[FK_GRP]=[]);if(!o.includes(lv.key)){o.push(lv.key);o.sort((a,b)=>(FK_ORD[a]??50)-(FK_ORD[b]??50));}
   if(!LEVELS.some(l=>l.key===lv.key))LEVELS.push(lv);lv.group=FK_GRP;}catch(e){fkLog(e,'reg');}}
 const FK_ORD={};
+// 標題不編號（「情境玩法 · 日文導航」，不寫「玩法 1」）
+{const _gr=gameRenumber;gameRenumber=function(){const r=_gr.apply(this,arguments);try{for(const l of LEVELS)if(l.fk17&&G19_GROUP[l.key]===FK_GRP)l.tag='情境玩法 · '+(GTOPIC[l.key]||l.name);}catch(e){fkLog(e,'num');}return r;};}
 if(typeof iapRows==='function'){const _ir=iapRows;iapRows=function(){const R=_ir.apply(this,arguments);try{const a=LEVELS.filter(l=>gameGroupOf(l)===FK_GRP);if(a.length){const fr=a.filter(l=>!iapPaid(l.key));const i=R.findIndex(r=>r[0]==='題庫');
    R.splice(i<0?R.length:i,0,['情境玩法（1.7 新玩法）',fr.length,a.length,'項',fr.length<a.length?fr.map(l=>l.name):[]]);}}catch(e){fkLog(e,'iap row');}return R;};}
-try{Object.assign(I18N_EN,{'情境玩法':'Situations','1.7 新玩法：到日本才會遇到的狀況，照著做一遍':'New in 1.7: situations you only meet in Japan, practised step by step','玩法':'Play','情境玩法（1.7 新玩法）':'Situations (new in 1.7)'});}catch(e){}
+try{Object.assign(I18N_EN,{'情境玩法':'Situations','情境玩法 · 日文導航':'Situations · Japanese satnav','情境玩法 · 錯過交流道':'Situations · Missed exit','1.7 新玩法：到日本才會遇到的狀況，照著做一遍':'New in 1.7: situations you only meet in Japan, practised step by step','玩法':'Play','情境玩法（1.7 新玩法）':'Situations (new in 1.7)'});}catch(e){}
 try{Object.assign(window.__dojo,{fk17:{FKV,fkSayJa,fkPon,fkJaState,fkRegLevel,FK_GRP,FK,fkWhere,fkWall,fkInB,fkProj,fkReroute,fkPlace,fkSub,fkSubHide,fkHold,fkBuild,fkClearWorld,fkBoardTex,fkSignGreen,fkTxt,fkBoard,fkGantry,fkStrip,fkOff,fkRail,fkBox,fkQuadF,fkBuf,fkGeo,fkInGore}});}catch(e){}
 /* ===== [1.7-FORK] end ===== */
