@@ -120,7 +120,7 @@ let pass=0,fail=0;const ok=(name,c,info)=>{if(c)pass++;else fail++;console.log((
   // [1.5-NIKKO] 圖釘 8 → 9（加日光）；[1.6-HAKONE] 9 → 10（加箱根）
   ok('C2 每一關都在某個地區、不重複；圖釘至少 44 px、有 aria-label',c1.all&&!c1.dup&&c1.pins===10&&c1.pinMin>=43.5&&c1.labels.every(l=>l&&l.length>4),{pins:c1.pins,pinMin:c1.pinMin,labels:c1.labels});
   ok('C2b 富士山自己一個圖釘（不在北海道），圖釘和名字都沒疊到別的圖釘',c1.fuji.length===1&&c1.fuji[0]==='fuji'&&!c1.hokFuji&&!c1.overlap.length,{fuji:c1.fuji,overlap:c1.overlap});
-  ok('C3 東京・出發前：暖身＋基礎 5 關＋題庫 3 套',c1.tyo.length===9&&c1.tyo[0]==='warm',c1.tyo);
+  ok('C3 東京・出發前：暖身＋基礎＋1.7 新玩法＋題庫',c1.tyo.join()==='warm,rules,hwy,city,park,rain,school17,jnav17,rent17,ferry17,icmiss17,judge3,kyt17,judge2,judge',c1.tyo);
   // 假裝玩過幾關：開過亮、拿 A 有標記
   const c2=await pm.evaluate(()=>{const D=window.__dojo,b=D.best();b.sapporo='A';b.abs='B';b.karuizawa='C';D.gameMenuTab('home');D.gameMenuTab('levels');const pin=k=>document.querySelector('#u13Map .u13-pin[data-r="'+k+'"]');
    return{hokLit:pin('hok').classList.contains('lit')||pin('hok').classList.contains('next'),hokA:(pin('hok').querySelector('.a')||{}).textContent,nagLit:pin('nag').classList.contains('lit'),nagA:!!pin('nag').querySelector('.a'),gifuLit:pin('gifu').classList.contains('lit'),label:pin('hok').getAttribute('aria-label')};});
