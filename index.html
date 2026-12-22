@@ -31043,7 +31043,7 @@ try{if(window.__dojo)window.__dojo.trafficVisual=dt=>trafficVisual(dt);}catch(e)
    修正（不改舊函式本體）：
    ① sigScan 包一層：路線關卡（visLv 'trip'）有前車的路口，號誌也標 e.ob → sigFrame 照 st.green 亮紅／綠（跟其他路線關一樣）。
    ② 濕路倒影（VIS_C.sig）：有跟著 st.green 的號誌時，倒影顏色也跟著紅／綠（原本一直是紅的倒影）。
-   ③ gameRouteTick 包一層：停在前車後方 30～60 m 也算在等（2.5 秒變綠）；保底：在前車後方 90 m 內累計 20 秒一定變綠（走走停停、慢慢蠕動）。
+   ③ gameRouteTick 包一層：停在前車後方 30～60 m 也算在等（2.5 秒變綠，用自己的計時器 st.hk161W，不和撒鹽車排隊那段重複加 st.waitT）；保底：在前車後方 90 m 內累計 20 秒一定變綠（走走停停、慢慢蠕動）。
       只看看得到的前車（trigger 0 或已觸發），條件跟原本一樣用 st.waitT／st.green，教練、前車起步、撒鹽車排隊照舊。
    ④ 轉綠的教練提示：只有冰／雪路面才講「鏡面冰上油門要很輕」，乾／濕路面換白話的新句子（見下面 ④）。 */
 const HK161={far:60,near:90,cum:20,ob:0};
@@ -31060,9 +31060,11 @@ function hk161Scan(){HK161.ob=0;const R=SIG.reg;if(!R||!L||!world)return;let n=R
 // ③ 停太後面也會綠燈；保底 20 秒
 function hk161Green(lv,st,c,dt){const o=lv&&lv.obstacle;if(!o||o.kind!=='car'||!st||st.green||guide.quiet||!obstacleObj||o.s>=1e8)return;
  if(!(o.trigger===0||st.trig))return;const gap=o.s-c.s;if(gap<=0||gap>=HK161.near)return;
- if(c.speed<0.3&&gap>=30&&gap<HK161.far)st.waitT=(st.waitT||0)+dt;   // 30 m 內原本的程式自己算
+ // 30 m 內原本的程式自己算。30～60 m 用自己的計時器 st.hk161W，不加 st.waitT：
+ //   中間有撒鹽車排隊時 [1.2.1-GHOST] 同一幀也會替 st.waitT 加 dt → 兩邊一起加，2.5 秒變 1.25 秒（交叉審查 2026-12-22）
+ if(c.speed<0.3&&gap>=30&&gap<HK161.far)st.hk161W=(st.hk161W||0)+dt;
  st.hk161T=(st.hk161T||0)+dt;
- if((gap>=30&&(st.waitT||0)>2.5)||st.hk161T>HK161.cum){st.green=true;HK161.fired=(HK161.fired||0)+1;coach('綠燈了：前車起步後保持距離，慢慢起步（鏡面冰上油門要很輕）','info',3,4);}}
+ if((gap>=30&&(st.hk161W||0)>2.5)||st.hk161T>HK161.cum){st.green=true;HK161.fired=(HK161.fired||0)+1;coach('綠燈了：前車起步後保持距離，慢慢起步（鏡面冰上油門要很輕）','info',3,4);}}
 {const _rt=gameRouteTick;gameRouteTick=function(lv,st,c,dt){try{if(st&&st.zoneI!=null)hk161Green(lv,st,c,dt);}catch(e){hk161Log(e,'green');}return _rt.apply(this,arguments);};}
 // ④ 轉綠的教練提示依路面換句（主控 2026-12-20）：原本一律講「（鏡面冰上油門要很輕）」→ 只有冰／雪路面才用那句；乾、濕柏油改成白話的新句子。
 //   提示是原本 gameRouteTick 本體（和 [1.2.1-GHOST] 撒鹽車排隊那段）直接呼叫 coach 的 → 包 coach，只換這一句（照 [1.3] v19 換「雪地至少保持 4 秒」的做法）
