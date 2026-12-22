@@ -1,10 +1,11 @@
-// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,next,desk,group,hit
+// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,next,desk,group,hit,leave（HQ=on 用高畫質跑 leave）
 //   keys：舊存檔鍵 jdojo.* 一次性搬到 snowdojo.*（不蓋新鍵、只搬一次、各段落讀得到）；備份還原（清掉 localStorage → 從備份檔還原）後 1.6／1.7 成績都在
 //   next：還沒買完整版時「下一關」（首頁、結果頁）永遠不是鎖住的關；免費的都練完不說「全部完成」；買了照原本
 //   desk：租車櫃台題 11 個所在地 × 中英：答案含該地駕照、收費說明對、非台灣沒有「台灣／Taiwan」、英文沒有中文
 //   group：情境玩法 4 關的順序、對照表各出現一次、38 項（31 個開車關卡＋3 個練習＋4 套題庫含危險預知）；既有英文沒被蓋掉
 //   hit：撞到行人（市區、通學路）坐下、撞到自行車側倒：CRASH 不再轉他們、沒有 NaN、重來還原
-const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,next,desk,group,hit').split(','),want=k=>ONLY.includes(k);
+//   leave：每個 1.7 關卡開 1.5 秒 → 重播清單（不重複、都在場景裡）→ 暫停（1.7 的浮層都收起來）→ 繼續 → 「回到路上」→ 回選單（浮層都收掉）→ 開市區關（不留別關的東西、開得動）；中英文；各段落的錯誤計數都是 0
+const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,next,desk,group,hit,leave').split(','),want=k=>ONLY.includes(k);
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,1100));};
 const SET=x=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',region:'tw'},x||{}));
 const seed=(lang,set,ls)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');const o=${JSON.stringify(Object.assign({'snowdojo.settings':SET(set),'snowdojo.tut':'1','snowdojo.lang':lang||'zh','snowdojo.tabhint':'1'},ls||{}))};for(const k in o)localStorage.setItem(k,o[k]);}`;
@@ -80,4 +81,20 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
     E("__cy.ph='ride';__cy.hide=0;__cy.s=sim.s+8;__cy.d=sim.d");for(let i=0;i<3;i++){D.runFrame(1/60,{thr:0,brk:0,steer:0});H.draw();}E('__cy.s=sim.s+carCorners()[0]+.6;__cy.d=sim.d;sim.u=7;sim.speed=7');H.draw();for(let i=0;i<20&&!E('L._st.pend');i++){D.runFrame(1/60,{thr:.3,brk:0,steer:0});H.draw();}const pf0=!!E('PPL.fall');const o=H.after(40);o.pf0=pf0;return o;});
   ok('hit-bike-falls-once',b.none!==1&&/自行車|腳踏車/.test(b.pend||'')&&b.pf0&&!b.fall.some(f=>f.own)&&!b.nan&&b.soft>0&&/行人/.test(b.banTxt),b);
   errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
+ if(want('leave'))for(const lang of['zh','en']){const P=await open(390,844,1,{init:seed(lang,{hq:process.env.HQ||'off'})});const pg=P.pg;await pg.waitForTimeout(500);
+  await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev,vis=e=>{if(!e||e.hidden)return false;const c=getComputedStyle(e),r=e.getBoundingClientRect();return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>.02&&r.width>2&&r.height>2;};
+   window.__L={vis:()=>[...document.querySelectorAll('[id^="fk"],[id^="ex"],[id^="nv"],[id^="fy"],[id^="sch"],[id^="kyt"],[id^="r17"],#gmKyt')].filter(e=>e.tagName!=='STYLE'&&e.id!=='r17Ask'&&vis(e)&&!e.closest('#brief,#result,#menu')&&![...e.id].every(c=>c===' ')).map(e=>e.id),
+    draw:()=>E('updateCarVisual(1/60,performance.now());updateCamera(1/60,false);if(TR.on)trafficVisual(1/60);renderer.render(scene,camera)'),
+    rep:()=>{const a=E('gameRepObjs()'),sc=E('scene'),S=new Set(),o={n:a.length,dup:0,off:0,nul:0};for(const x of a){if(!x){o.nul++;continue;}if(S.has(x))o.dup++;S.add(x);let q=x;while(q.parent)q=q.parent;if(q!==sc)o.off++;}return o;},
+    err:()=>{const o={};for(const k of['SCH','KYT','R17','FK','EX','NV','FY','M17','PPL','M161','BIG','CAR161','C161','PHY161','HKV'])try{const v=E(k+'.err');if(v)o[k]=v;}catch(e){}return o;}};});
+  const out={},bad=[];for(const k of['school17','rent17','jnav17','icmiss17','ferry17']){const r=await pg.evaluate(async k=>{const D=window.__dojo,E=window.__ev,L=window.__L,w=t=>new Promise(r=>setTimeout(r,t)),o={};D.manual=true;const i=D.LEVELS.findIndex(l=>l.key===k);E('openBrief')(i);await w(120);
+     if(k==='rent17')D.r17.r17Begin('ret');else D.startLevel(i);await w(60);o.st0=D.state();const step=n=>{for(let q=0;q<n&&D.state()==='run';q++){let p;try{p=E('coachPolicy()');}catch(e){p={thr:.2,brk:0,steer:0};}D.runFrame(1/60,p);if(q%15===0)L.draw();}L.draw();};
+     step(90);o.rep=L.rep();o.s=+D.sim.s.toFixed(1);const run0=L.vis();E('pause()');await w(500);o.st1=D.state();o.pv=L.vis();document.getElementById('psGo').click();await w(500);o.st2=D.state();const run1=L.vis();o.lost=run0.filter(x=>!run1.includes(x));
+     try{E('crToRoad()');}catch(e){o.cr=String(e).slice(0,120);}step(60);o.st3=D.state();o.s3=+D.sim.s.toFixed(1);o.fin=[D.sim.x,D.sim.z,D.sim.u].every(Number.isFinite);
+     E('openMenu()');await w(500);o.mv=L.vis();const c=D.LEVELS.findIndex(l=>l.key==='city');D.startLevel(c);step(60);o.city=[D.state(),+D.sim.s.toFixed(1)];o.crep=L.rep();o.cv=L.vis();E('openMenu()');await w(60);return o;},k);out[k]=r;
+    const b=(c,t)=>{if(!c)bad.push(k+':'+t);};b(r.st0==='run','沒開起來 '+r.st0);b(!r.rep.dup&&!r.rep.off&&!r.rep.nul,'重播清單 '+JSON.stringify(r.rep));b(r.st1==='pause'&&!r.pv.length,'暫停時還看得到 '+r.pv);b(r.st2==='run','繼續後 '+r.st2);b(!r.lost.length,'繼續後不見 '+r.lost);b(!r.cr&&r.fin&&r.st3==='run','回到路上 '+(r.cr||r.st3));
+    b(!r.mv.length,'選單還看得到 '+r.mv);b(r.city[0]==='run'&&r.city[1]>3,'市區關 '+r.city);b(!r.crep.dup&&!r.crep.off&&!r.crep.nul,'市區關重播清單 '+JSON.stringify(r.crep));b(!r.cv.length,'市區關還看得到 '+r.cv);}
+  // KYT 不是開車關卡：打開、關掉
+  const ky=await pg.evaluate(async()=>{const w=t=>new Promise(r=>setTimeout(r,t)),E=window.__ev,L=window.__L;window.__kyt17Open();await w(300);const a=L.vis(),s=E('state');E('kytClose()');await w(400);const b=L.vis(),s2=E('state');E('openMenu()');await w(200);return{a,s,b,s2,c:L.vis(),st:E('state')};});if(!ky.a.length||ky.c.length||ky.st!=='menu')bad.push('kyt17:'+JSON.stringify(ky));
+  const er=await pg.evaluate(()=>window.__L.err());ok('leave-clean-'+lang,!bad.length,bad.length?bad:out);ok('block-errors-'+lang,!Object.keys(er).length,er);errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
  ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]);console.log('SUMMARY tmerge17 '+(res.length-f.length)+'/'+res.length,f.length?'FAIL '+f.map(x=>x[0]).join(','):'PASS');process.exit(f.length?1:0);})();
