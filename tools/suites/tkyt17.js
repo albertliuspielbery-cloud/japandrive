@@ -9,7 +9,7 @@
 //  en  ：英文頁：模式畫面、題目、揭曉卡、結果沒有中文（日文詞照 l10n_ok.json）
 const {open}=require('../hq/lib');const fs=require('fs'),path=require('path');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,600));};
-const ONLY=(process.env.ONLY||'open,q,all,res,live,en').split(','),want=k=>ONLY.includes(k);
+const ONLY=(process.env.ONLY||'open,q,all,res,live,en,spam').split(','),want=k=>ONLY.includes(k);
 const ALLOW=JSON.parse(fs.readFileSync(path.join(__dirname,'l10n_ok.json'),'utf8'));
 const INIT=(lang,live)=>`window.__LANG='${lang}';if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');localStorage.removeItem('snowdojo.kyt17');localStorage.setItem('snowdojo.kyt17live','${live?'on':'off'}');}`;
 const LIB=`window.__k17=(()=>{const D=window.__dojo,E=window.__ev,K=D.kyt17;D.manual=true;K.manual(true);
@@ -28,7 +28,7 @@ async function openEn(vw,vh,init){const src=fs.readFileSync(path.join(env17.WORK
  await pg.addInitScript(init);await pg.goto('file://'+P,{timeout:300000,waitUntil:'domcontentloaded'});return{br,pg,errs};}
 const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-a.length))t=t.split(w).join('');return(t.match(/[\u3400-\u9fff]+/g)||[]);};
 (async()=>{const errs=[];
- if(['open','q','all','res'].some(want)){const VP=(process.env.VP||'390x844').split('x').map(Number),P=await open(VP[0],VP[1],1,{init:INIT('zh',false)});errs.push(...P.errs);const pg=P.pg;await lib(pg);
+ if(['open','q','all','res','spam'].some(want)){const VP=(process.env.VP||'390x844').split('x').map(Number),P=await open(VP[0],VP[1],1,{init:INIT('zh',false)});errs.push(...P.errs);const pg=P.pg;await lib(pg);
   try{
   if(want('open')){const r=await pg.evaluate(()=>{const {D,E,K}=window.__k17;const i=D.LEVELS.findIndex(l=>l.key==='kyt17');const lv=D.LEVELS[i];const grp=E('gameGroupOf')(lv);D.openBrief(i);
     const t1=K.pick('today'),t2=K.pick('today');return{has:i>=0,free:E('IAP_FREE').has('kyt17'),grp,inQuiz:E('gameSeq')().quiz.includes('kyt17'),state:D.state(),mode:!document.getElementById('gmKyt').hidden,brief:!document.getElementById('brief').hidden,
@@ -61,7 +61,14 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
      out.push({id:q.id,w:q.w,hid,near:Math.round(near),N:q.hz.length,Z:Z.length,off:Z.filter(z=>z.x<8||z.x>cv.clientWidth-8||z.y<top+4||z.y>foot-4).map(z=>z.i),lv:window.__ev('L').key});K.reveal();K.frame(.02);const lr=[...document.querySelectorAll('.kyt-hz span')].map(e=>e.getBoundingClientRect());let lab=0;for(let i=0;i<lr.length;i++)for(let j=0;j<i;j++)if(Math.min(lr[i].right,lr[j].right)-Math.max(lr[i].left,lr[j].left)>1&&Math.min(lr[i].bottom,lr[j].bottom)-Math.max(lr[i].top,lr[j].top)>1)lab++;
      Object.assign(out[out.length-1],{labN:lr.length,lab,labOff:lr.filter(b=>b.left<0||b.right>cv.clientWidth+1).length});K.next();}
     return{out,err:K.KYT.err,state:D.state()};});
-   const innerLand=VP[0]>VP[1];for(const q of r.out)ok('all '+q.id,q.Z===q.N&&q.N>=3&&q.off.length===0&&q.lv===q.w&&!q.hid.length&&q.near>=(innerLand?16:24)&&q.labN===q.N&&q.lab===0&&q.labOff===0,q);ok('all no errors',r.err===0,r.err);}
+   const innerLand=VP[0]>VP[1];for(const q of r.out)ok('all '+q.id,q.Z===q.N&&q.N>=3&&q.off.length===0&&q.lv===q.w&&!q.hid.length&&q.near>=(innerLand?26:40)&&q.labN===q.N&&q.lab===0&&q.labOff===0,q);ok('all no errors',r.err===0,r.err);}
+  // 亂點：每題點同一排固定位置 → 拿不到 A；「重看漏掉的」不存最佳；連續天數要找到 1 個才算
+  if(want('spam')){const r=await pg.evaluate(()=>{const {D,E,K,toTap}=window.__k17;const cv=()=>E('renderer').domElement.getBoundingClientRect();const pts=[.14,.3,.42,.54,.7,.86];
+     const spam=(mode)=>{K.start(mode);let n=0;while(K.KYT.sess&&K.KYT.ph!=='done'&&n++<20){toTap();const r=cv();for(const x of pts)if(K.KYT.ph==='tap')K.tap(r.left+r.width*x,r.top+r.height*.5);if(K.KYT.ph==='tap')K.reveal();K.next();}const R=K.KYT.res;return{g:R.grade,f:R.S.found,w:R.S.wrong||0,n:R.S.total,rec:R.rec};};
+     K.KYT.lastMiss=K.KQ.map(q=>q.id);const b0=JSON.stringify(K.rec().best),a=spam('miss'),b1=JSON.stringify(K.rec().best);
+     // 今日：一個都沒找到 → 不算
+     const s0=K.rec().streak.n;K.start('today');let n=0;while(K.KYT.sess&&K.KYT.ph!=='done'&&n++<9){toTap();K.reveal();K.next();}const s1=K.rec().streak.n;return{a,best:b0===b1,s0,s1};});
+   ok('spam taps are not an A',r.a.g!=='A'&&r.a.w>10,r.a);ok('spam retry keeps best score',r.best&&!r.a.rec,r);ok('spam streak needs a find',r.s1===r.s0,{s0:r.s0,s1:r.s1});}
   if(want('res')){const r=await pg.evaluate(()=>{const {D,K,toTap,tapZ}=window.__k17;K.start('school');let n=0,miss=[];while(K.KYT.sess&&K.KYT.ph!=='done'&&n<20){toTap();const Z=K.zones();
      // 偶數題全部點、奇數題只點一個（留漏掉的）
      const all=n%2===0;for(const z of(all?Z:Z.slice(0,1)))tapZ(z);if(K.KYT.ph==='tap')K.reveal();if(!all)miss.push(K.KYT.q.id);K.next();n++;}
@@ -77,9 +84,12 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
     let t=0,got=null;while(D.state()==='run'&&t<120){const F=D.sch17.frz();if(F&&F.k==='live'){got=F;break;}if(F){D.sch17.answer(D.sch17.SCH_Q[F.k].a);D.sch17.go();}D.runFrame(1/60,D.coachPolicy());t+=1/60;}
     if(!got)return{got:false,s:+D.sim.s.toFixed(0)};const st=D.LEVELS[i]._st,keys=JSON.stringify(simS())+JSON.stringify(st.sch)+E('stats').t;const u0=D.sim.speed;
     for(let n=0;n<90;n++){D.runFrame(1/60,{thr:1,brk:0,steer:-1,analog:true,steerAnalog:true});K.frame(1/60);}const same=JSON.stringify(simS())+JSON.stringify(st.sch)+E('stats').t===keys;
+    // 切到背景（暫停）：點擊層收起來、暫停選單按得到、不收點擊、倒數停住；回來再出現
+    const el=id=>document.getElementById(id);const Zp=K.zones()[0],cr=E('renderer').domElement.getBoundingClientRect();E('pause()');K.frame(1/60);const tl=K.KYT.tLeft,gb=el('psGo').getBoundingClientRect(),top=document.elementFromPoint(gb.left+gb.width/2,gb.top+gb.height/2);const tapP=K.tap(cr.left+Zp.x,cr.top+Zp.y);for(let n=0;n<120;n++)K.frame(1/60);
+    const bg={hidden:el('kytHud').hidden,go:!!top&&!!top.closest('#pause'),tap:tapP,stop:K.KYT.tLeft===tl};el('psGo').click();K.frame(1/60);bg.back=!el('kytHud').hidden&&E('state')==='run';
     const Z=K.zones();const hud=!document.getElementById('kytHud').hidden;const a=Z[0]?tapZ(Z[0]):null;K.reveal();const rev=K.KYT.ph;document.querySelector('#kytHud .kyt-next').click();
-    const fr=!!D.sch17.frz();for(let n=0;n<30;n++)D.runFrame(1/60,D.coachPolicy());return{got:true,s:+D.sim.s.toFixed(0),same,Z:Z.length,hud,a,rev,resumed:!fr&&!K.KYT.live,du:+Math.abs(D.sim.speed-u0).toFixed(2),hudAfter:document.getElementById('kytHud').hidden};});
-   if(on){ok('live freeze appears',r.got&&r.Z>=1&&r.hud,r);ok('live physics untouched',r.same,r.same);ok('live tap/reveal/resume',r.a&&r.a.hit!=null&&r.rev==='reveal'&&r.resumed&&r.hudAfter,r);}
+    const fr=!!D.sch17.frz();for(let n=0;n<30;n++)D.runFrame(1/60,D.coachPolicy());return{got:true,bg,s:+D.sim.s.toFixed(0),same,Z:Z.length,hud,a,rev,resumed:!fr&&!K.KYT.live,du:+Math.abs(D.sim.speed-u0).toFixed(2),hudAfter:document.getElementById('kytHud').hidden};});
+   if(on){ok('live freeze appears',r.got&&r.Z>=1&&r.hud,r);ok('live physics untouched',r.same,r.same);ok('live background → pause menu usable',r.bg&&r.bg.hidden&&r.bg.go&&r.bg.tap===null&&r.bg.stop&&r.bg.back,r.bg);ok('live tap/reveal/resume',r.a&&r.a.hit!=null&&r.rev==='reveal'&&r.resumed&&r.hudAfter,r);}
    else ok('live off → no pop quiz',!r.got,r);}
   catch(e){ok('live',false,String(e).slice(0,300));}
   await P.br.close();}}
