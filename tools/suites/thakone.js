@@ -1,6 +1,6 @@
 // [1.6-HAKONE] 新路線「箱根湯本 → 芦ノ湖」：關卡建得起來、教練從頭開到終點（停進停車格、要 A）、事件（對向巴士、平交道後的車隊）、
 //   故意開快／彎裡會車／對面沒空間進平交道／湖畔停車會被扣、導航、三種畫質沒有錯誤、英文沒漏翻、地形沒蓋到路面、登山小電車換回來、遠處不裁切（far）、車流不重疊
-// 用法：node tools/suites/thakone.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,bad,nav,hq,en,terr,train,rest,sig 只跑部分（sig＝[1.6.1-HAK] 第一個紅綠燈會變綠、燈色＝邏輯）
+// 用法：node tools/suites/thakone.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,bad,nav,hq,en,terr,train,rest,sig,hkv 只跑部分（sig＝[1.6.1-HAK] 第一個紅綠燈會變綠、燈色＝邏輯；hkv＝[1.6.1-HKV] 湯本街景）
 const fs=require('fs');process.chdir(__dirname+'/../work');
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,1500));};
@@ -160,5 +160,14 @@ const KEY='hakone';
   for(const k of['h8','h45','h70']){const x=r[k];ok('sig-'+k,x.state==='run'&&x.red0&&x.tg!=null&&x.tg<=30&&x.n===3&&!x.bad&&x.green&&x.refl&&x.obMoved,x);}
   for(const k of['fuji','kyoto','nikko2']){const x=r[k];ok('sig-'+k,x.tg!=null&&x.tg<=30&&x.n===3&&!x.bad&&x.green,x);}
   ok('sig-say',/拉開距離/.test(r.h8.say||'')&&!/冰/.test(r.h8.say||'')&&/拉開距離/.test(r.kyoto.say||'')&&/鏡面冰/.test(r.biei.say||'')&&r.biei.green,{h8:r.h8.say,kyoto:[r.kyoto.say,r.kyoto.shown],biei:r.biei});}
+ // ---- [1.6.1-HKV] 湯本溫泉街街景：三種畫質都建得起來、方塊樓拿掉、店屋都在牆後（車開不到）、招牌網格 1 個、宮ノ下的方塊樓還在 ----
+ if(want('hkv'))for(const hq of['off','on','ultra']){const r=await pg.evaluate(([key,hq])=>{const D=window.__dojo,E=window.__ev;E('hqSetLevel')(hq);E('L=null');const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});
+   let sg=0,lat=0;E('world').traverse(o=>{if(o.userData.hkvSign)sg++;if(o.userData.kyLat)lat++;});const st=E('HKV.st')||{};
+   // 湯本段兩側 4.5～6 m（人行道）車開不到；人行道上沒有碰撞盒擋到車道
+   let wall=0,n=0;for(let s=4;s<330;s+=3)for(const d of[4.6,-4.6]){if(E(`inCrossing(${s})`))continue;n++;if(E(`wallAt(${s},${d})`))wall++;}
+   return{st,sg,lat,err:E('HKV.err||0'),wall,n,miya:E('HKV.cbCut')};},[KEY,hq]);
+  ok('hkv-build-'+hq,r.st.rows&&r.st.rows[0]>=15&&r.st.rows[1]>=12&&!r.err&&r.st.lo===(hq==='off'),r);
+  ok('hkv-reach-'+hq,r.st.reach===0&&r.st.pts>300,{reach:r.st.reach,pts:r.st.pts});
+  ok('hkv-mesh-'+hq,r.sg===1&&r.lat===1&&r.st.cbCut>=1,{sg:r.sg,lat:r.lat,cbCut:r.st.cbCut});}
  }catch(e){console.log('ERR',e.stack);ok('no-exception',false,String(e));}
  finally{ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]).length;console.log('SUMMARY',res.length-f+'/'+res.length,f?'FAIL '+res.filter(r=>!r[1]).map(r=>r[0]).join(','):'');await br.close();}})();

@@ -32105,6 +32105,157 @@ try{WARM_LIST.push({k:'big16',need:()=>true,mk:()=>{const M=bgMats(),g=new THREE
 try{Object.assign(window.__dojo,{big16:{BIG,bgSpecFor,bgGeo,bgMake,bgUpgrade,bgFarGeo,bgMidGeo,BG_PAINT,bgTrainHi}});}catch(e){}
 /* ===== [1.6.1-BIG] end ===== */
 
+/* ===== [1.6.1-HKV] 箱根湯本：出發到第一個路口的溫泉街街景改版（使用者 2026-12-20：「箱根一開始的街景感覺粗糙」） =====
+   改前：湯本段（E.TOWN，s 0～340）是通用的「市區方塊樓」（visCityBuildings；高畫質再被 [1.3-STREET2] 換成公寓／商店），而且 blockK 只在每 70 m 裡蓋 38 m
+     → 路邊白色護欄管後面是一大片空的沙色平地，遠一點才有方塊公寓；沒有人行道、電線桿、側溝、招牌。
+   改後（只有箱根、只有湯本段；宮ノ下照舊）：
+     ① 湯本段不放方塊樓（visCityBuildings 的 urban 分段裡落在湯本的拿掉）。
+     ② 兩側一排連續的和風店屋，正面在路中心外 6.3 m（護欄管後面 3.95～6.3 是人行道，車開不到）：
+        溫泉旅館（3 層灰泥牆＋木腰板、寄棟大屋簷、一樓瓦庇、暖簾、門口白燈籠、直式招牌）、土產店（一樓開放店面＋商品台、橫招牌、瓦庇）、
+        京都那段的町家／小店（KYP.machiya／KYP.shop，千本格子貼圖共用 KY_LAT_TEX）、蕎麥麵店（暖簾、紅燈籠、小招牌）。
+        招牌字全部原創的一般名詞（温泉まんじゅう、寄木細工、そば処…），沒有店名、品牌。
+     ③ 人行道（交錯磚兩色、路緣石、黃色導盲磚）、路肩的側溝蓋（每 6 m 一個格柵），路口與店家入口（[1.6-REST] 開口）不鋪。
+     ④ 右側一排電線桿＋三條電線（京都 kyPoleRow，灰色水泥桿）：號誌、標誌都在左側，電線桿放右側、路口前 26 m 內不放，不擋號誌與標誌。
+     ⑤ 後面第二排住宅（v21sVillage，日式切妻）＋再後面的杉林（V21P.cedar），把空地補起來，遠看是山腳的小鎮。
+   幽靈物件：全部在護欄（wallAt，|d|>3.85）後面，車開不到；建好後逐一檢查每棟正面、電線桿的位置都在牆後（HKV.st.reach＝車開得到的點數，要 0）。
+     人行道、側溝是貼地的平面（高 0.15 m 以下），不擋車。
+   效能：全部併進 v21 的區塊網格（同一個材質、同一批 draw call），招牌字 1 個網格（1 張 1024×512 圖集）、格子 1 個網格（KY_LAT_TEX）；
+     標準畫質（hqLevel 0）不放第二排住宅、杉林、店頭商品（建關時判斷；改畫質後下次進關生效），高畫質／極高才有；
+     盆栽、導盲磚、格柵、杉林放在 v21 的重要度 1／2，低效能等級（QL）會先拿掉。
+   載入時建立的 THREE 物件不吃遊戲的 Math.random（自己的 rng）。 */
+const HKV={on:true,opt:{},st:null,R:null,foot:[],sg:null,tex:null,mat:null,cbCut:0};
+const HKV_FRONT=6.3;
+function hkvOn(lv){return !!(HKV.on&&lv&&hkIs(lv)&&lv.nk&&lv.nk.TOWN);}
+// ① 湯本段不放方塊樓（visCityBuildings 收到的是 {urban,crossings,BUS}；宮ノ下的分段照舊交給原本的／[1.3-STREET2] 的版本）
+{const _cb=visCityBuildings;visCityBuildings=function(o){if(o&&o.urban&&hkvOn(L)){const T=L.nk.TOWN,u=o.urban.filter(([a,b])=>b<=T[0]-1||a>=T[1]+20);HKV.cbCut=o.urban.length-u.length;
+  if(u.length!==o.urban.length){const a=Array.prototype.slice.call(arguments);a[0]=Object.assign({},o,{urban:u});return _cb.apply(this,a);}}return _cb.apply(this,arguments);};}
+/* ---------- 招牌字圖集（1024×512）：上半 16 格橫招牌（256×64），下半 16 格直招牌（64×256） ---------- */
+const HKV_H=[['温泉まんじゅう','#e9dcc0','#2a1c12'],['手焼きせんべい','#2b2420','#e8c46a'],['寄木細工','#c8a26a','#24170e'],['箱根みやげ','#f3efe6','#b02a22'],
+ ['そば処','#2b2b2b','#f1ead8'],['甘味処','#7a2a22','#f6e9cf'],['お食事処','#e9dcc0','#2a1c12'],['日帰り入浴','#24364f','#f3efe6'],
+ ['わさび漬','#3f5a36','#f3efe6'],['干物','#c8a26a','#24170e'],['喫茶','#f3efe6','#3a2a1e'],['土産物','#2b2420','#e8c46a'],
+ ['名物 湯の花','#e9dcc0','#7a2a22'],['かまぼこ','#f3efe6','#24364f'],['温泉','#24364f','#f3efe6'],['御休処','#7a2a22','#f6e9cf']];
+const HKV_V=[['温泉旅館','#2b2420','#e8c46a'],['湯の宿','#e9dcc0','#2a1c12'],['御宿','#24364f','#f3efe6'],['旅館','#f3efe6','#2a1c12'],
+ ['そば','#2b2b2b','#f1ead8'],['甘味','#7a2a22','#f6e9cf'],['名物','#c8a26a','#24170e'],['みやげ','#f3efe6','#b02a22'],
+ ['日帰り湯','#24364f','#f3efe6'],['温泉宿','#e9dcc0','#7a2a22'],['食事処','#2b2420','#e8c46a'],['寄木','#c8a26a','#24170e']];
+function hkvTex(){if(HKV.tex)return HKV.tex;const F='"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP","Noto Serif CJK TC","Noto Serif JP",serif';
+ HKV.tex=canvasTex(1024,512,g=>{g.textAlign='center';g.textBaseline='middle';
+  HKV_H.forEach(([t,bg,fg],i)=>{const x=(i%4)*256,y=(i>>2)*64;g.fillStyle=bg;g.fillRect(x,y,256,64);g.strokeStyle=fg;g.globalAlpha=.55;g.lineWidth=3;g.strokeRect(x+5,y+5,246,54);g.globalAlpha=1;
+   g.fillStyle=fg;let fs=40;g.font='700 '+fs+'px '+F;const w=g.measureText(t).width;if(w>226){fs=Math.floor(fs*226/w);g.font='700 '+fs+'px '+F;}g.fillText(t,x+128,y+34);});
+  HKV_V.forEach(([t,bg,fg],i)=>{const x=i*64,y=256;g.fillStyle=bg;g.fillRect(x,y,64,256);g.strokeStyle=fg;g.globalAlpha=.55;g.lineWidth=3;g.strokeRect(x+4,y+4,56,248);g.globalAlpha=1;
+   g.fillStyle=fg;const ch=[...t],n=ch.length,fs=Math.min(46,Math.floor(232/n*.92));g.font='700 '+fs+'px '+F;ch.forEach((c,k)=>g.fillText(c,x+32,y+12+(k+.5)*(232/n)));});});
+ return HKV.tex;}
+// 招牌一面：局部座標四角 a b c d（左下、右下、右上、左上，從看的人那邊看）＋圖集格子
+function hkvSignQ(C,a,b,c,d,slot,vert){const S=HKV.sg;if(!S)return;let u0,u1,v0,v1;if(vert){u0=slot*64/1024;u1=(slot*64+64)/1024;v1=1-256/512;v0=0;}
+ else{u0=(slot%4)*256/1024;u1=u0+256/1024;const y=(slot>>2)*64;v1=1-y/512;v0=1-(y+64)/512;}
+ const P=[C.T(a),C.T(b),C.T(c),C.T(d)],U=[[u0,v0],[u1,v0],[u1,v1],[u0,v1]];for(const i of[0,1,2,0,2,3]){S.P.push(P[i][0],P[i][1],P[i][2]);S.U.push(U[i][0],U[i][1]);}}
+// 面向路的橫招牌（z 面，x0→x1）
+function hkvSignF(C,x0,x1,y0,y1,z,slot){hkvSignQ(C,[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z],slot,false);}
+// 垂直於牆的直招牌（雙面，兩面字都是正的）：x 位置、z0→z1 伸出、y0→y1
+function hkvSignV(C,x,z0,z1,y0,y1,slot){const e=.035;hkvSignQ(C,[x+e,y0,z1],[x+e,y0,z0],[x+e,y1,z0],[x+e,y1,z1],slot,true);hkvSignQ(C,[x-e,y0,z0],[x-e,y0,z1],[x-e,y1,z1],[x-e,y1,z0],slot,true);}
+/* ---------- 小零件 ---------- */
+// 斜的瓦庇：牆面 z0、高 y0 往外 dz、往下 dy
+function hkvEave(C,x0,x1,z0,y0,dz,dy,col){const B=C.L,T=C.T,dk=col.map(v=>v*.62);
+ v21sQuad(B,T([x0,y0,z0]),T([x0,y0-dy,z0+dz]),T([x1,y0-dy,z0+dz]),T([x1,y0,z0]),col,null);
+ v21sQuad(B,T([x0,y0-dy,z0+dz]),T([x0,y0-dy-.09,z0+dz]),T([x1,y0-dy-.09,z0+dz]),T([x1,y0-dy,z0+dz]),dk,null);
+ v21sQuad(B,T([x0,y0-.1,z0]),T([x1,y0-.1,z0]),T([x1,y0-dy-.09,z0+dz]),T([x0,y0-dy-.09,z0+dz]),dk,null);}
+// 暖簾：x0～x1，上緣 y1，n 片
+function hkvNoren(C,x0,x1,y1,z,col,n){const w=(x1-x0)/n;for(let i=0;i<n;i++){const a=x0+i*w+.03,b=x0+(i+1)*w-.03;v21sQuad(C.L,C.T([a,y1-.85,z]),C.T([b,y1-.85,z]),C.T([b,y1,z]),C.T([a,y1,z]),col,null);}
+ v21sBox(C,C.L,x0-.1,y1,z-.03,x1+.1,y1+.05,z+.03,v21sCol('#5a4636'));}
+// 提燈（亮的）
+function hkvLantern(C,x,y,z,col,big){const r=big?.24:.18,h=big?.62:.45;v21sCyl(C,C.E,x,z,y,y+h,r,r,6,col,col);v21sBox(C,C.L,x-.05,y+h,z-.05,x+.05,y+h+.12,z+.05,v21sCol('#2a2a2a'));}
+// 一排窗（玻璃＋木框＋欄杆），y0～y1
+function hkvWins(C,R,x0,x1,y0,y1,z,lit){const n=Math.max(1,Math.round((x1-x0)/1.9)),w=(x1-x0)/n,WD=v21sCol('#3b2a1f');
+ for(let i=0;i<n;i++){const a=x0+i*w+.12,b=x0+(i+1)*w-.12,on=lit&&R()<.35;v21sQuad(on?C.E:C.L,C.T([a,y0,z]),C.T([b,y0,z]),C.T([b,y1,z]),C.T([a,y1,z]),on?v21sCol('#d8b980',.8):v21sCol(R()<.5?'#e9e1cc':'#c9c3b4'),null);
+  v21sBox(C,C.L,a-.06,y1,z-.02,b+.06,y1+.07,z+.07,WD);}
+ v21sBox(C,C.L,x0,y0+.55,z+.12,x1,y0+.62,z+.2,WD);}   // 手すり
+const HKVP={
+ // 溫泉旅館：3 層，一樓木作＋玻璃門＋暖簾＋白燈籠，二三樓灰泥牆＋木框窗＋手すり，寄棟大屋簷；直式招牌
+ ryokan(C,R,w,dp){const hw=w/2,hd=dp/2,WD=v21sCol(['#3b2a1f','#4a3426','#33261d'][R()*3|0]),PL=v21sCol(['#ebe4d5','#e2d9c6','#d9cfbb'][R()*3|0]),RF=v21sCol(['#3b3f45','#44484e','#383b40'][R()*3|0]);
+  const h1=3.1,h3=9.0;C.wall=PL;v21sBox(C,C.L,-hw,-1.2,-hd,hw,h3,hd,PL,PL);v21sBox(C,C.L,-hw+.02,-1.2,hd-.02,hw-.02,h1,hd+.08,WD,WD,WD);
+  const dw=Math.min(3.2,w*.3);v21sQuad(C.L,C.T([-dw/2,0,hd+.1]),C.T([dw/2,0,hd+.1]),C.T([dw/2,2.35,hd+.1]),C.T([-dw/2,2.35,hd+.1]),v21sCol('#2c3134'),null);   // 玄關（暗）
+  hkvNoren(C,-dw/2+.1,dw/2-.1,2.35,hd+.14,v21sCol(['#25365a','#3a2a4a','#5a2a24'][R()*3|0]),3);
+  kyLatQuad(C,-hw+.35,-dw/2-.5,.3,2.4,hd+.11,0);kyLatQuad(C,dw/2+.5,hw-.35,.3,2.4,hd+.11,0);
+  hkvEave(C,-hw-.25,hw+.25,hd+.08,h1+.4,1.15,.42,RF);
+  hkvWins(C,R,-hw+.5,hw-.5,h1+.75,h1+2.3,hd+.02,true);v21sBox(C,C.L,-hw,6.0,hd-.02,hw,6.18,hd+.08,WD);hkvWins(C,R,-hw+.5,hw-.5,6.6,8.1,hd+.02,true);
+  for(const x of[-hw,hw])v21sBox(C,C.L,x-.1,h1,hd-.02,x+.1,h3,hd+.1,WD);
+  v21sHip(C,C.L,-hw,hw,-hd,hd,h3,2.4,1.0,RF);C.wall=null;
+  hkvLantern(C,-dw/2-.45,2.05,hd+.35,v21sCol('#f1e6c8'),1);hkvLantern(C,dw/2+.45,2.05,hd+.35,v21sCol('#f1e6c8'),1);
+  // 直式招牌（伸出牆面，兩面）
+  const sx=(R()<.5?-1:1)*(hw-.7);v21sBox(C,C.L,sx-.06,3.7,hd+.05,sx+.06,7.6,hd+1.05,WD);hkvSignV(C,sx,hd+.12,hd+.98,3.8,7.5,[0,1,2,3,9][R()*5|0]);
+  // 門口兩盆
+  const L1=C.L;C.L=C.L1||C.L;for(const x of[-dw/2-1.1,dw/2+1.1])KYP.pot({...C,T:a=>C.T([a[0]+x,a[1],a[2]+hd+.45])},R);C.L=L1;},
+ // 土產店：2 層，一樓開放店面（暗的店內＋三層商品台），瓦庇上面橫招牌；二樓格子窗；切妻
+ miyage(C,R,w,dp){const hw=w/2,hd=dp/2,WD=v21sCol(['#3b2a1f','#4a3426'][R()*2|0]),PL=v21sCol(['#e6dfd0','#d8cdb8','#cfc4ae','#e9e3d6'][R()*4|0]),RF=v21sCol(['#3b3f45','#44484e','#4a4038'][R()*3|0]);
+  const h1=3.0,h2=5.9;C.wall=PL;v21sBox(C,C.L,-hw,-1.2,-hd,hw,h2,hd,PL,PL);v21sBox(C,C.L,-hw,-1.2,hd-.02,hw,h1,hd+.06,WD,WD,WD);
+  v21sQuad(C.L,C.T([-hw+.3,0,hd+.08]),C.T([hw-.3,0,hd+.08]),C.T([hw-.3,2.55,hd+.08]),C.T([-hw+.3,2.55,hd+.08]),v21sCol('#2a231e'),null);   // 店內
+  v21sQuad(C.E,C.T([-hw+.5,2.25,hd+.09]),C.T([hw-.5,2.25,hd+.09]),C.T([hw-.5,2.5,hd+.09]),C.T([-hw+.5,2.5,hd+.09]),v21sCol('#e8d9b0',.75),null);    // 店內燈
+  const GC=['#c0392b','#e0b13a','#f1ece0','#3f7a4a','#d77a2e','#8a5a3c','#e9c9a0'];const B1=C.L1||C.L;
+  for(let t=0;t<(HKV.opt.noGoods||HKV.lo?0:2);t++){const y=.6+t*.38,z=hd+.3+(1-t)*.3;v21sBox(C,B1,-hw+.5,y-.08,z-.18,hw-.5,y,z+.18,v21sCol('#6b4a30'));
+   for(let x=-hw+.6;x<hw-1;x+=.66+R()*.25){v21sBox(C,B1,x,y,z-.15,x+.54,y+.1+R()*.12,z+.15,v21sCol(GC[R()*GC.length|0]));}}
+  hkvEave(C,-hw-.15,hw+.15,hd+.06,h1+.3,1.05,.38,RF);
+  v21sBox(C,C.L,-hw+.4,h1+.42,hd+.02,hw-.4,h1+1.28,hd+.1,WD);hkvSignF(C,-hw+.5,hw-.5,h1+.47,h1+1.23,hd+.12,[0,1,2,3,8,9,11,12,13][R()*9|0]);
+  if(R()<.5)kyLatQuad(C,-hw*.6,hw*.6,h1+1.55,h1+2.35,hd+.04,1);else hkvWins(C,R,-hw+.5,hw-.5,h1+1.45,h1+2.45,hd+.02,false);
+  v21sGable(C,C.L,-hw,hw,-hd,hd,h2,1.6,.55,RF);C.wall=null;},
+ // 蕎麥麵店／甘味處：町家＋暖簾＋紅燈籠＋小橫招牌
+ soba(C,R,w,dp){KYP.machiya(C,R,w,dp,R()<.6?2:1);const hd=dp/2,hw=w/2;
+  v21sBox(C,C.L,-hw+.5,2.62,hd+.75,hw-.5,3.02,hd+.83,v21sCol('#3b2a1f'));   // 庇前緣的招牌底板
+  hkvSignF(C,-hw+.6,hw-.6,2.65,2.99,hd+.85,[4,5,6,10,15][R()*5|0]);
+  hkvNoren(C,-1.1,1.1,2.3,hd+.16,v21sCol(R()<.5?'#25365a':'#5a2a24'),3);hkvLantern(C,hw-.55,1.9,hd+.4,v21sCol('#c8402c'),0);},
+ // 京都那段的町家／小店（小店的色帶上加招牌）
+ machiya(C,R,w,dp){KYP.machiya(C,R,w,dp,R()<.8?2:1);if(R()<.4)hkvLantern(C,w/2-.5,1.9,dp/2+.35,v21sCol('#f1e6c8'),0);},
+ shop(C,R,w,dp){KYP.shop(C,R,w,dp);hkvSignF(C,-w/2+.4,w/2-.4,2.18,2.92,dp/2+.2,[0,3,6,8,11,13,14][R()*7|0]);}};
+/* ---------- 位置：路口、店家入口、販賣機、路線兩端不蓋 ---------- */
+function hkvGaps(sd){const out=[];if(typeof SNG!=='undefined'&&SNG.gaps)for(const g of SNG.gaps)if(g.sd===sd)out.push([g.R0!=null?g.R0:g.c[0]-6,g.R1!=null?g.R1:g.c[1]+6]);return out;}
+function hkvSkip(lv,s,sd){const E=lv.nk;if(s<1||s>E.TOWN[1]-8)return true;if(s>E.X-13&&s<E.X+22)return true;
+ for(const t of VIS2.siteList||[])if(t[2]===sd&&Math.abs(t[1]-s)<(t[0]==='vending'?3.4:16))return true;
+ for(const[a,b]of hkvGaps(sd))if(s>a-4&&s<b+4)return true;return false;}
+function hkvRow(lv,sd){const R=HKV.R,E=lv.nk;let s=1+R()*2,n=0;
+ while(s<E.TOWN[1]-8){const r=R(),kind=r<.2?'ryokan':r<.48?'miyage':r<.64?'shop':r<.8?'soba':'machiya';
+  const w=kind==='ryokan'?11+R()*4:kind==='soba'||kind==='machiya'?6+R()*2:7.5+R()*2.5;
+  let bad=false;for(let x=s;x<=s+w;x+=1.5)if(hkvSkip(lv,x,sd)){bad=true;break;}if(bad||hkvSkip(lv,s+w,sd)){s+=1.5;continue;}
+  const dp=kind==='ryokan'?12:9+R()*2,sc=s+w/2,d=sd*(HKV_FRONT+dp/2);
+  const gg=[[-w/2,0],[w/2,0],[-w/2,dp],[w/2,dp]].map(([x,z])=>V21S.gy(sc+x,sd*(HKV_FRONT+z)));if(Math.max(...gg)-Math.min(...gg)>1.6){s+=2;continue;}
+  const q0=HKV.opt.prof?hkvTris():0;v21sProp(sc,d,0,C=>{C.L1=v21sChunk(sc).L[1];HKVP[kind](C,R,w,dp);});if(HKV.opt.prof){const K=HKV.prof||(HKV.prof={});K[kind]=(K[kind]||0)+hkvTris()-q0;}V21S.mark(sc,d,Math.max(w,dp)*.5);HKV.foot.push([sc,sd,w,dp,kind]);n++;
+  // 店與店之間偶爾留窄巷：販賣機或盆栽
+  let gap=.2;if(R()<.18){gap=1.8+R()*1.2;const gs=s+w+gap/2;if(!hkvSkip(lv,gs,sd))v21sProp(gs,sd*(HKV_FRONT+.5),1,C=>{if(R()<.5)V21P.vend(C,R,.45,0,1);else KYP.pot(C,R);});}
+  s+=w+gap;}
+ return n;}
+/* ---------- 人行道、路緣石、導盲磚、側溝蓋（貼地平面，直接寫進 v21 區塊） ---------- */
+function hkvNoWalk(lv,s,sd){const E=lv.nk;if(s>E.X-1.5&&s<E.X+11.5)return true;for(const[a,b]of hkvGaps(sd))if(s>a-.5&&s<b+.5)return true;return false;}
+function hkvWalk(lv){const E=lv.nk,a1=E.TOWN[1]-2,st=4,P=(s,d,dy)=>{const p=posAt(s,d);return[p.x,Math.max(p.y+.15,v19TerrAt(lv,s,d)+.04)+(dy||0),p.z];},Rd=(s,d,dy)=>{const p=posAt(s,d);return[p.x,p.y+dy,p.z];};
+ const T1=v21sCol('#8e8880'),T2=v21sCol('#979188'),CB=v21sCol('#b4b2ab'),YL=v21sCol('#c4a441'),GT=v21sCol('#a5a49d'),GR=v21sCol('#3a3c3d');let k=0;
+ for(const sd of[1,-1])for(let s=0;s<a1;s+=st){const s1=Math.min(s+st,a1);if(hkvNoWalk(lv,s,sd)||hkvNoWalk(lv,s1,sd))continue;const ch=v21sChunk(s),B0=ch.L[0],B1=ch.L[1],B2=ch.L[2],q=d=>sd*d;k++;
+  v21sQuad(B0,P(s,q(3.95)),P(s1,q(3.95)),P(s1,q(HKV_FRONT+.15)),P(s,q(HKV_FRONT+.15)),k%2?T1:T2,null);                       // 人行道（交錯磚兩色）
+  v21sQuad(B0,Rd(s,q(3.95),-.03),Rd(s1,q(3.95),-.03),P(s1,q(3.95)),P(s,q(3.95)),CB,null);                                    // 路緣石立面
+  v21sQuad(B0,P(s,q(3.95),.004),P(s1,q(3.95),.004),P(s1,q(4.15),.004),P(s,q(4.15),.004),CB,null);                         // 路緣石頂
+  v21sQuad(B1,P(s,q(5.05),.006),P(s1,q(5.05),.006),P(s1,q(5.35),.006),P(s,q(5.35),.006),YL,null);                         // 導盲磚
+  if(s>E.X-14&&s<E.X+24)continue;
+  v21sQuad(B0,Rd(s,q(3.38),.018),Rd(s1,q(3.38),.018),Rd(s1,q(3.84),.018),Rd(s,q(3.84),.018),GT,null);                         // 側溝蓋
+  if(Math.round(s)%8===0)v21sQuad(B2,Rd(s+.6,q(3.45),.024),Rd(s+1.1,q(3.45),.024),Rd(s+1.1,q(3.77),.024),Rd(s+.6,q(3.77),.024),GR,null);}   // 格柵
+ return k;}
+/* ---------- 全部 ---------- */
+function hkvTris(){let n=0;for(const c of V21S.map.values())for(const K of[c.L,c.E,c.W])for(const a of K)n+=a.length;return Math.round(n/27);}
+function hkvScenery(lv){const E=lv.nk;HKV.R=rng(16120);HKV.foot=[];HKV.sg={P:[],U:[]};KY.lat={P:[],U:[]};const t0=performance.now(),tr={},t=k=>{const n=hkvTris();tr[k]=n-(tr._||0);tr._=n;};t('_0');
+ const O=HKV.opt;HKV.lo=hqLevel()<1;const n1=hkvRow(lv,1),n2=hkvRow(lv,-1);t('rows');const wk=O.noWalk?0:hkvWalk(lv);t('walk');
+ // 右側電線桿（號誌、標誌在左側；路口前 26 m～後 16 m、店家入口不放）
+ const gR=hkvGaps(-1);if(!O.noPole)kyPoleRow(lv,8,E.TOWN[1]-6,-4.55,false,s=>(s>E.X-26&&s<E.X+16)||gR.some(([a,b])=>s>a-3&&s<b+3));t('pole');
+ // 第二排住宅、後面的杉林（v21sVillage／v21sForest 自己會避開路、事件區、已放的東西）
+ for(const sd of[1,-1])if(!O.noVil&&!HKV.lo)v21sVillage(lv,4,E.TOWN[1]-4,sd,{kinds:['jp','jp','jp'],d0:19,d1:26,two:.6,gap0:3,gap1:7,car:0,tree:.2,bushCol:'#3f6a33'});t('vil');
+ for(const sd of[1,-1])if(!O.noFor&&!HKV.lo)v21sForest(lv,4,E.TOWN[1]+30,sd,30,46,14,2);t('for');
+ const nl=KY.lat?KY.lat.P.length/9:0,ns=HKV.sg?HKV.sg.P.length/9:0;kyLatBuild();hkvSignBuild();delete tr._;delete tr._0;tr.lat=nl;tr.sign=ns;
+ HKV.st={rows:[n1,n2],walk:wk,lo:HKV.lo,cbCut:HKV.cbCut,tri:tr,ms:+(performance.now()-t0).toFixed(1)};}
+function hkvSignBuild(){const S=HKV.sg;HKV.sg=null;if(!S||!S.P.length||!world)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(S.P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(S.U,2));
+ g.computeVertexNormals();g.computeBoundingSphere();
+ if(!HKV.mat){HKV.mat=new THREE.MeshLambertMaterial({map:hkvTex(),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});HKV.mat.userData.shared=true;}
+ const m=new THREE.Mesh(g,HKV.mat);m.userData.hkvSign=1;m.userData.g8=true;m.frustumCulled=false;world.add(m);}
+{const _vb=v21sBuild;v21sBuild=function(lv){const r=_vb.apply(this,arguments);if(hkvOn(lv)){try{hkvScenery(lv);}catch(e){HKV.err=(HKV.err||0)+1;__elog(e,'hakone street');console.error(e);}}return r;};}
+// 建好之後：每棟正面、電線桿都要在牆後（車開不到）；數字給測試看
+function hkvCheck(lv){if(!hkvOn(lv)||!HKV.st)return;let bad=0,n=0;
+ for(const[sc,sd,w]of HKV.foot)for(let x=-w/2;x<=w/2+.01;x+=1){n++;if(!wallAt(sc+x,sd*(HKV_FRONT-.05)))bad++;}
+ HKV.st.reach=bad;HKV.st.pts=n;}
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{hkvCheck(lv);}catch(e){HKV.err=(HKV.err||0)+1;__elog(e,'hakone street check');}return r;};});
+try{if(window.__dojo)window.__dojo.hkv=HKV;}catch(e){}
+/* ===== [1.6.1-HKV] end ===== */
 
 })();
 </script>
