@@ -99,6 +99,6 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
    const t=v.text,s=v.src.join('\n');ok(lang+' '+r+' 懶人包 4～6 頁、不超出',v.n>=4&&v.n<=6&&v.over===0&&!v.bad,{n:v.n,over:v.over,bad:v.bad});
    if(r!=='tw')ok(lang+' '+r+' 懶人包沒有台灣',!TWRE.test(t+s),(t.match(/.{10}(台灣|臺灣|台北|Taiwan|Taipei).{10}/g)||[]).concat(v.src.filter(x=>TWRE.test(x))));
    if(en)ok('en '+r+' 懶人包沒有中文說明',!/駕照|護照|申請|出國|重點/.test(t),(t.match(/.{8}(駕照|護照|申請|出國|重點).{8}/g)||[]).slice(0,4));
-   ok(lang+' '+r+' 懶人包駕照說明',r==='tw'?/譯本|translation/.test(t):r==='jp'?/日本駕照|Japanese licence/.test(t):/國際駕照|International Driving Permit/.test(t));}await ctx.close();}
+   ok(lang+' '+r+' 懶人包駕照說明',r==='tw'?/譯本|translation/.test(t):r==='jp'?/日本駕照|Japanese licen[cs]e/.test(t):/國際駕照|International Driving Permit/.test(t));}await ctx.close();}
  if(want('ui')){const[ctx,pg]=await open('test.html');const v=await pg.evaluate(()=>{return[/flag-icons/.test(window.__dojo.region17.lic()),/Panayiotis Lipiridis/.test(window.__dojo.region17.lic()),(document.querySelector('.r17-set img')||{}).naturalWidth>0,(document.querySelector('.r17-set')||{}).textContent];});ok('授權頁有 flag-icons（MIT）、設定列有旗幟和文字',v[0]&&v[1]&&v[2]&&/台灣/.test(v[3]),v);await ctx.close();}
  ok('沒有頁面錯誤',!errs.length,errs.slice(0,5));await br.close();console.log('SUMMARY pass='+nP+' fail='+nF+(nF?'  '+fails.join('；'):''));process.exit(nF?1:0);})().catch(e=>{console.log('FAIL exception '+e.stack);console.log('SUMMARY pass='+nP+' fail='+(nF+1));process.exit(1);});
