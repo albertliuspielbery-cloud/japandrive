@@ -30,6 +30,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
    // 高齡者
    await ev(s=>window.__go(()=>{const S=eval(s);return S.hz.h8.ev!=null&&S.P.h8e.d>-.8;},120),S());await shot('S7_elder');
    r=await ev(s=>window.__go(()=>false,90),S());if(r==='frz'){await shot('S8_quiz_q2');await ev(()=>{const D=window.__dojo;D.sch17.answer(1);});await shot('S8_quiz_q2_ans',4);await ev(()=>window.__dojo.sch17.go());}
+   await ev(s=>{let q;while((q=window.__go(()=>window.__dojo.sim.s>1064,200))==='frz'){const D=window.__dojo;D.sch17.answer(D.sch17.SCH_Q[D.sch17.frz().k].a);D.sch17.go();}},S());await shot('S8b_goal');
    await ev(s=>{let q;while((q=window.__go(()=>false,200))==='frz'){const D=window.__dojo;D.sch17.answer(D.sch17.SCH_Q[D.sch17.frz().k].a);D.sch17.go();}},S());await pg.waitForTimeout(1500);await shot('S9_result_top');
    await ev(()=>{const b=document.getElementById('schRes');if(b)b.scrollIntoView({block:'start'});});await pg.waitForTimeout(400);await shot('S9_result_list');
   }

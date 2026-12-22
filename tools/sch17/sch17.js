@@ -200,7 +200,7 @@ function schNewSt(lv){const seed=(SCH.seedNext!=null?SCH.seedNext:((Math.random(
  S.C.onc={s:1e4,d:-1.15,v:0,sp:0,ph:0};
  // h7：導護志工＋6 個小學生在學校那側（右）等
  P('h7g','guard',SCH_XW-.4,-3.5,'stand');S.P.h7g.ds=0;S.P.h7g.dd=1;
- for(let i=0;i<6;i++){P('h7k'+i,'kid',SCH_XW+1.0+(i%3)*1.0,-3.9-Math.floor(i/3)*.7,'stand');S.P['h7k'+i].ds=0;S.P['h7k'+i].dd=1;}
+ for(let i=0;i<6;i++){P('h7k'+i,'kid',SCH_XW+3.0-(i%3)*1.0,-3.9-Math.floor(i/3)*.7,'stand');S.P['h7k'+i].ds=0;S.P['h7k'+i].dd=1;}
  // a2：3 個小學生（左側路肩同方向）、h8：高齡者在右邊路邊、a3：4 個小學生（右側往這邊）、路邊停車 p3（左，第二段）
  [0,1.3,2.4].forEach((o,i)=>P('a2k'+i,'kid',L0.a2+o,i%2?2.78:2.62,'walk'));
  P('h8e','elder',L0.h8,-3.45,'stand');S.P.h8e.ds=0;S.P.h8e.dd=1;
@@ -320,9 +320,11 @@ function schH7(S,c,dt,fb,kmh){const h=S.hz.h7,g=S.P.h7g,X=SCH_XW+2;
  if(g.go===1){if(g.d<-.7)schWalk(g,0,1.8,dt,'walk');else{g.go=2;g.t2=0;schLook(g,-1,0);g.a='stand';}S.F=Math.min(1,S.F+dt*.8);}
  else if(g.go===2){g.t2+=dt;S.F=1;schLook(g,-1,0);
   if(g.t2>.8&&h.ev==null)schHzEv(S,'h7',kmh);
-  if(h.ev!=null){let left=0;for(let i=0;i<6;i++){const p=S.P['h7k'+i];if(p.dn)continue;const t=S.t-h.ev-i*.55;if(t<0){left++;continue;}if(p.d<3.95){schWalk(p,0,1.15,dt,'walk');left++;}else{p.a='stand';if(!p.home){p.home=1;if(i===5&&!S.xwViol){p.ge='w';p.gT=stats.t+.15;schPop(SE('小朋友：謝謝！','Kids: thank you!'),'h');}else schLook(p,1,0);}}}
+  if(h.ev!=null){let left=0;for(let i=0;i<6;i++){const p=S.P['h7k'+i];if(p.dn)continue;const t=S.t-h.ev-i*.55;if(t<0){left++;continue;}if(p.d<(i<3?4.75:3.95)){schWalk(p,0,1.15,dt,'walk');left++;}else{p.a='stand';if(!p.home){p.home=1;if(i===5&&!S.xwViol){p.ge='w';p.gT=stats.t+.15;schPop(SE('小朋友：謝謝！','Kids: thank you!'),'h');}else schLook(p,1,0);}}}
    if(!left){g.go=3;}}}
- else if(g.go===3){S.F=Math.max(0,S.F-dt*.9);if(g.d>-3.5)schWalk(g,0,-1.6,dt,'walk');else{g.go=4;g.a='stand';if(!S.xwViol){g.ge='b';g.gT=stats.t+.2;}else schLook(g,0,1);}}
+ else if(g.go===3){S.F=Math.max(0,S.F-dt*.9);   // 收旗、讓出車道（離車道 1.5 m）→ 面向車子鞠躬（站在這裡直拿也看得到）→ 走回路邊
+  if(g.d>-1.7)schWalk(g,0,-1.8,dt,'walk');else{g.a='stand';if(S.xwViol||(g.ge&&stats.t>g.gT+1.35))g.go=3.5;else if(!g.ge&&S.F<.3){g.ge='b';g.gT=stats.t+.2;}}}
+ else if(g.go===3.5){S.F=Math.max(0,S.F-dt*.9);if(g.d>-3.5)schWalk(g,0,-1.4,dt,'walk');else{g.go=4;g.a='stand';schLook(g,0,1);}}
  schThanks(S);
  const busy=S.F>.4||[0,1,2,3,4,5].some(i=>{const p=S.P['h7k'+i];return p.d>-3.2&&p.d<3.2;});
  if(busy&&fb>SCH_XWSTOP+.9&&c.s<SCH_XW+4&&!S.xwViol){S.xwViol=1;h.near=1;schViol(S,'xw38',SE('斑馬線有人在過（導護志工舉旗）卻沒有停','Did not stop while children were on the crosswalk (guard\'s flag up)'),SE('斑馬線上有人一定要停：停在停止線前，等全部走完（道交法 38 條）','People on the crosswalk: you must stop at the stop line until everyone has crossed (Road Traffic Act Art. 38)'));}
@@ -330,7 +332,7 @@ function schH7(S,c,dt,fb,kmh){const h=S.hz.h7,g=S.P.h7g,X=SCH_XW+2;
 // 道謝（真的動作，約 1 秒）：最後一個小朋友過完回頭揮手；導護志工收旗、回到路邊後鞠躬。沒有停下來讓（38 條）就沒有
 function schThanks(S){const k=S.P.h7k5,g=S.P.h7g,t=stats.t;
  if(k.ge&&!k.dn){const a=t-k.gT+.15,q=clamp(a/.3,0,1);if(a<2)schLook(k,-q,1-1.35*q);else schLook(k,-1,-.35);}
- if(g.ge&&!g.dn){const a=t-g.gT+.2,q=clamp(a/.25,0,1);if(a<1.8)schLook(g,-q,-1+1.35*q);else schLook(g,0,1);}}
+ if(g.ge&&g.go===3&&!g.dn){const q=clamp((t-g.gT+.2)/.25,0,1);schLook(g,-q,-1+1.35*q);}}
 // 動作量 −1～1（正＝揮手、負＝鞠躬）：只看開始時間，重播也算得出來
 function schGest(p,t){if(!p.ge||p.dn)return 0;const D=p.gD||(p.ge==='w'?1.5:1.25),a=t-p.gT;if(!(a>0&&a<D))return 0;const q=Math.min(1,a/.24,(D-a)/.28);return(p.ge==='w'?1:-1)*q*q*(3-2*q);}
 // h8：高齡者在右邊路邊看路（預兆）→ 慢慢走過馬路
