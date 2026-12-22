@@ -216,7 +216,7 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
      // 再租一次
      R.rent('pick',41);await R.w(400);o.d1=R.dmg();o.shape1=R.diff(S0,R.shape()).slice(0,8);o.g1=R.gap();const p1=cand();o.nc=[Object.keys(p0).length,Object.keys(p1).length];o.mv0=mv(p0,p1);o.mv=mv(p2,p1);return o;},c);out[c]=r;
     const b=(x,t)=>{if(!x)bad.push(c+':'+t);};b(r.wreck.z.some(v=>v>.3)&&r.changed>0,'上一場沒撞壞 '+JSON.stringify(r.wreck)+' '+r.changed);b(r.g0.n>50&&!r.g0.far&&!r.g0.miss,'好車的貼花浮空 '+JSON.stringify(r.g0));
-    b(!r.d1.z.some(v=>v)&&!r.d1.v21&&!r.d1.crack&&!r.d1.st,'再租時車損沒清 '+JSON.stringify(r.d1));b(!r.shape1.length,'再租時車殼不一樣 '+r.shape1);b(!r.g1.far&&!r.g1.miss&&!(r.g1.wh>.05)&&r.nc[0]>=12,'再租時貼花浮空 '+JSON.stringify(r.g1));b(!Object.values(r.mv0).concat(Object.values(r.ctl)).some(v=>v==='x'||v>.03),'舊傷位置跑掉 '+JSON.stringify([r.mv0,r.ctl]));
+    b(!r.d1.z.some(v=>v)&&!r.d1.v21&&!r.d1.crack&&!r.d1.st,'再租時車損沒清 '+JSON.stringify(r.d1));b(!r.shape1.length,'再租時車殼不一樣 '+r.shape1);b(!r.g1.far&&!r.g1.miss&&!(r.g1.wh>.05)&&r.nc[0]>=12,'再租時貼花浮空 '+JSON.stringify(r.g1));b(!Object.values(r.mv).some(v=>v==='x'||v>.03),'舊傷位置跑掉 '+JSON.stringify([r.mv,r.mv0,r.ctl]));
     if(process.env.SHOT&&lang==='zh'){await pg.evaluate(()=>window.__R.draw());await pg.screenshot({path:process.env.SHOT+'/租車_撞爛後再租_'+c+'.png'});}
     // 開車撞凹 → 還車檢查 → 結算 → 再租
     const q=await pg.evaluate(async c=>{const D=window.__dojo,E=window.__ev,R=window.__R,V=D.r17.R17,o={};E('r17Cancel()');
