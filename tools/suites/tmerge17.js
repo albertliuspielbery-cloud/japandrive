@@ -15,7 +15,8 @@
 //   rescue／nextk／refs／notes：撞人後重練不會有人自己坐下；下一關接得到情境玩法、進度對得上；重練、暫停、繼續按鈕叫到最新的函式；審查備註與說明的數字＝程式算的
 //   leave：每個 1.7 關卡開 1.5 秒 → 重播清單（不重複、都在場景裡）→ 暫停（1.7 的浮層都收起來）→ 繼續 → 「回到路上」→ 回選單（浮層都收掉）→ 開市區關（不留別關的東西、開得動）；中英文；各段落的錯誤計數都是 0
 const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim,brief,rescue,nextk,refs,notes').split(','),want=k=>ONLY.includes(k);
-const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,1100));};
+const res=[];const OK=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,1100));};
+const ok=OK;
 const SET=x=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',region:'tw'},x||{}));
 const seed=(lang,set,ls)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');const o=${JSON.stringify(Object.assign({'snowdojo.settings':SET(set),'snowdojo.tut':'1','snowdojo.lang':lang||'zh','snowdojo.tabhint':'1'},ls||{}))};for(const k in o)localStorage.setItem(k,o[k]);}`;
 // 測試用的瀏覽器：file:// 重新載入後，偶爾整份 localStorage 是空的（還沒跑到 App 的程式就空了，舊版也會，和 App 無關）→ 離開頁面時記一份在 sessionStorage，載入時不見了就放回去
@@ -27,19 +28,22 @@ const GET=`(()=>{const E=window.__ev,o={ls:{}};for(let i=0;i<localStorage.length
 const good=r=>r.svc.fuel==='A'&&r.svc.park==='B'&&r.rent.stamps.length===1&&r.rent.best===1650&&r.ferry.best.hok==='A'&&r.ferry.best.kyu==='B'&&r.nav==='ja'&&r.ex==='miss'&&r.ls['snowdojo.ach17']==='["nav","calm"]';
 const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__bootOK,null,{timeout:300000});
 (async()=>{
- if(want('keys')){const P=await open(390,844,1,{init:FS+seed('zh',{},Object.assign({'snowdojo.ex17mode':'normal'},OLD))});const pg=P.pg;await pg.waitForTimeout(1500);
+ // 瀏覽器有時連 sessionStorage 都一起不見（整頁換掉）：那一輪不算，重跑（最多 5 輪）
+ if(want('keys'))for(let at=1;at<=5;at++){const q=[];let lost=false;const ok=(...a)=>q.push(a);const seen=async pg=>{if(!await pg.evaluate(()=>sessionStorage.getItem('__mk')==='1'))lost=true;};
+  const P=await open(390,844,1,{init:FS+seed('zh',{},Object.assign({'snowdojo.ex17mode':'normal'},OLD))});const pg=P.pg;await pg.waitForTimeout(1500);await pg.evaluate(()=>sessionStorage.setItem('__mk','1'));
   let r=await pg.evaluate(GET);ok('keys-migrated',r.ls['snowdojo.svc16']===OLD['jdojo.svc16']&&r.ls['snowdojo.rent17']&&r.ls['snowdojo.ferry17']&&r.ls['snowdojo.nav17lv']==='ja'&&r.ls['snowdojo.mig17']==='1'&&r.ls['jdojo.svc16'],r.ls);
   ok('keys-not-overwritten',r.ls['snowdojo.ex17mode']==='normal'&&r.ex==='normal',{ex:r.ex});
   await pg.evaluate(()=>localStorage.setItem('snowdojo.ex17mode','miss'));await pg.waitForTimeout(900);
   // 只搬一次：清掉新鍵再開，舊鍵不會又跑回來（之後放回去測還原）
   const keep=await pg.evaluate(()=>{const v=localStorage.getItem('snowdojo.nav17lv');localStorage.removeItem('snowdojo.nav17lv');return v;});await pg.reload({timeout:300000});await wait(pg);await pg.waitForTimeout(800);
-  r=await pg.evaluate(GET);ok('keys-once',!r.ls['snowdojo.nav17lv']&&r.nav!=='ja',{nav:r.nav});
+  await seen(pg);r=await pg.evaluate(GET);ok('keys-once',!r.ls['snowdojo.nav17lv']&&r.nav!=='ja',{nav:r.nav});
   await pg.evaluate(v=>{localStorage.setItem('snowdojo.nav17lv',v);localStorage.setItem('snowdojo.sch17ach','1');localStorage.setItem('snowdojo.kyt17','{"best":{"day":90}}');},keep);await pg.waitForTimeout(1200);
   const bk=await pg.evaluate(()=>Object.keys(JSON.parse(JSON.parse(sessionStorage.getItem('__fs'))['snowdojo_save.json']).keys));ok('backup-has-all',['svc16','rent17','ferry17','nav17lv','ex17mode','ach17','sch17ach','kyt17'].every(k=>bk.includes('snowdojo.'+k)),bk);
   await pg.evaluate(()=>{localStorage.clear();sessionStorage.removeItem('snowdojo.restored');Storage.prototype.setItem=()=>{};/* 清掉到重開之間，頁面自己的定時存檔不能寫回去（真的重裝不會有這一段） */});await pg.reload({timeout:300000});await pg.waitForFunction(()=>sessionStorage.getItem('snowdojo.restored')==='1',null,{timeout:120000}).catch(()=>{});await pg.waitForTimeout(2500);await wait(pg);await pg.waitForTimeout(1000);
-  r=await pg.evaluate(GET);ok('restore-results-back',good(r)&&r.ls['snowdojo.sch17ach']==='1'&&/90/.test(r.ls['snowdojo.kyt17']||'')&&!r.ls['jdojo.svc16'],r);errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();
+  await seen(pg);r=await pg.evaluate(GET);ok('restore-results-back',good(r)&&r.ls['snowdojo.sch17ach']==='1'&&/90/.test(r.ls['snowdojo.kyt17']||'')&&!r.ls['jdojo.svc16'],r);errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();
   // 全新安裝：沒有舊鍵就什麼都不寫（不會蓋掉還沒讀到的備份）
-  const Q=await open(390,844,1,{init:FS+seed('zh')});r=await Q.pg.evaluate(GET);ok('fresh-no-flag',!r.ls['snowdojo.mig17'],r.ls);await Q.br.close();}
+  const Q=await open(390,844,1,{init:FS+seed('zh')});r=await Q.pg.evaluate(GET);ok('fresh-no-flag',!r.ls['snowdojo.mig17'],r.ls);await Q.br.close();
+  if(lost&&at<5){console.log('  瀏覽器把整頁的儲存弄丟了，重跑第 '+(at+1)+' 輪');continue;}for(const x of q)OK(...x);break;}
  if(want('reset')){const BUY='{"owned":true,"at":"2026-12-01T00:00:00.000Z","via":"buy"}';const P=await open(390,844,1,{init:FS.replace('window.__IAP_TEST_UNLOCK=1;','window.__IAP_FORCE=1;')+seed('en',{region:'hk',r17new:1},Object.assign({'snowdojo.iap':BUY,'snowdojo.best':'{"rules":"A","park":"B"}','snowdojo.sch17ach':'1','snowdojo.kyt17':'{"best":{"day":90},"streak":{"last":"2026-12-22","n":3}}','snowdojo.kyt17live':'on','snowdojo.rest16':'4'},OLD))});const pg=P.pg;await pg.waitForTimeout(1500);
   const ST=()=>{const E=window.__ev,g=k=>localStorage.getItem('snowdojo.'+k),j=k=>{try{return JSON.parse(g(k)||'null');}catch(e){return g(k);}};window.__dojo.gameBookOpen();const best=[...document.querySelectorAll('#gmBook .svc-best')].map(e=>e.textContent).filter(Boolean);const b=document.getElementById('gmBook');b.hidden=true;window.__dojo.openMenu();
     return{owned:E('IAP.owned'),iap:g('iap'),region:j('settings').region,r17new:j('settings').r17new,lang:g('lang'),nav:g('nav17lv'),ex:g('ex17mode'),live:g('kyt17live'),best:E('Object.keys(best).filter(k=>k!=="__rec")'),svc:E('SVC.best'),svcUi:best,rent:E('R17.store'),ferry:E('FY.store'),kyt:E('kytRec()').best,streak:E('kytRec()').streak.n,ach:[g('sch17ach'),g('ach17'),g('rest16')],old:Object.keys(localStorage).filter(k=>/^jdojo\.(svc16|rent17|ferry17|ach17)/.test(k)),locked:E("iapLocked('rent17')")};};
