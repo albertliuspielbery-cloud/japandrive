@@ -1,9 +1,9 @@
 /* ===== [1.7-EXIT] 新玩法 6「錯過交流道」（免費）：高速公路上要在「みなと IC」下；錯過了不能倒車、不能停路肩、不能從導流帶硬切，開到下一個出口「さくら IC」，
    拔 ETC 卡走「一般」車道，用日文跟收費員說明，照指示回頭（淡出轉場），回到みなと IC 出去。錯過本身不扣分；講評只看違規與危險動作。
    使用者 2026-12-22 核准設計（設計_錯過交流道.md）；交流道名稱虛構。收費站說法依 NEXCO 中日本／西日本官方頁面「目的のICを通り過ぎた場合」：
-   錯過不能在高速公路上迴轉或倒車，開到下一個 IC；ETC 車先把卡從車機拔出，走「一般」（或「ETC／一般」）車道，精算前告訴收費員；
+   錯過不能在高速公路上迴轉或倒車，開到下一個 IC；ETC 車先把卡從車機拔出，走「一般」（或「ETC／一般」；ETC 専用的出口走「ETC／サポート」）車道，精算前告訴收費員；
    照工作人員指示回到目的 IC，費用算最初入口到目的 IC；依 IC 構造可能無法處理。遊戲裡寫「通常可以這樣處理，實際以現場工作人員指示為準」。
-   違規（照設計摘要的出處）：本線倒車（道路交通法 75 條之 5；普通車反則金 9,000 円、2 點，ベストカーWeb）、逆走（迴轉）＝立即結束；
+   違規（照設計摘要的出處）：本線倒車（道路交通法 75 條之 5；普通車反則金 9,000 円、2 點＝「本線車道横断等禁止違反」：警視庁「反則行為の種別及び反則金一覧表」「交通違反の点数一覧表」）、逆走（迴轉）＝立即結束；
    高速公路路肩停車（故障等緊急情況除外）、本線停車＝違規；最後一刻從導流帶（斑馬紋）硬切、切入太近害後車煞車＝危險（不是違規，扣安全分）。
    兩種模式：一般（照常練）、故意錯過（左車道貨車一路並行，專練錯過之後怎麼辦）。
    路：主線是一般的高速公路（G19 高速公路同一套：中央分隔島、對向車道、車線境界線）；出口匝道用 [1.7-FORK] 的分支（真的開得進去，碰撞＝畫面）。
@@ -65,14 +65,14 @@ function exClr(){const o=[];for(const ic of EX_IC){const g=ic.g;for(let s=g.sA-6
 // 主線和匝道之間、匝道外 3 m：灌木收乾淨（只切到一半會剩飄在空中的葉子）。這段主線是直線 → 直接換算 (s,d)
 function exCarveF(x,z,y){for(const ic of EX_IC){const g=ic.g;if(!g._o||g._o.pts!==pts){const p=posAt(g.sA,0),f=gFwd(p.h),l=gLeft(p.h);g._o={pts,x:p.x,z:p.z,f,l};}const o=g._o,dx=x-o.x,dz=z-o.z,s=g.sA+dx*o.f[0]+dz*o.f[1];if(s<g.sA||s>g.sE+4)continue;const d=dx*o.l[0]+dz*o.l[1];if(d>(y>1.05?BANK-0.3:BANK+0.7)&&d<g.wallOut(Math.min(s,g.sE))+3)return true;}return false;}
 /* ---------- 關卡 ---------- */
-const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交流道怎麼辦',tag:'情境玩法 · 高速公路',cardN:'',tod:'day',g19v:80,ex17:true,fk17Go:'開上高速公路',
+const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交流道怎麼辦',tag:'情境玩法 · 高速公路',cardN:'',tod:'day',g19v:80,ex17:true,fk17Go:'開上高速公路',fk17NoRev:'高速公路、匝道和收費站都不要倒車：先停住、開雙黃燈，等工作人員或救援。這裡按「回到路上」接著開。',fk17Road:exRoad,fk17Objs:()=>EX.objs?EX.objs.trucks.concat(EX.objs.cars):[],
  short:'要在「みなと IC」下，左車道一直有貨車：提早換車道。錯過了不倒車、不停路肩、不硬切，開到下一個出口，拔 ETC 卡走「一般」車道，用日文跟收費員說明。',
  segs:[{len:900},{len:300,r:-3000},{len:2300},{len:300,r:3000},{len:1700},{len:200}],
  hw:[[0,5700]],surf:()=>'dry',startS:20,startD:-LANE,startU:EX_KMH(80),finishS:99999,grade:()=>0,
  rules:[{k:'limit',s:40,v:100}],
  zones:[{s:0,name:'高速公路本線',say:''},{s:2160,name:'みなと IC 出口',say:''},{s:2700,name:'みなと IC → さくら IC',say:''},{s:4260,name:'さくら IC 出口',say:''}],   // 簡報頁的路線示意（ROUTE_COMMON 的關卡一定要有）
  scene:'高速公路（虛構路段）：任務是在「みなと IC」下。出口預告標誌 2 km → 1 km → 500 m → 出口；左車道一直有貨車，要提早換車道。錯過了也沒關係——不能倒車、不能停在路肩、不能從導流帶（斑馬紋）硬切，開到下一個出口「さくら IC」處理。白天、乾燥路面。路段經示意壓縮。',
- tips:['出口在左邊：看到「2 km」就開始找空檔換到左車道，打方向燈、看左後照鏡和死角。','進了減速車道才減速；導流帶（白色斑馬紋）不要壓過去。','錯過了：繼續開到下一個出口。高速公路上倒車、迴轉、停路肩都是違規，也非常危險。','下一個出口的收費站：ETC 卡先拔出，走「一般」或「ETC／一般」車道，停下來告訴收費員你錯過了。','通常可以這樣處理（費用算原本入口到目的 IC），實際以現場工作人員指示為準。'],
+ tips:['出口在左邊：看到「2 km」就開始找空檔換到左車道，打方向燈、看左後照鏡和死角。','進了減速車道才減速；導流帶（白色斑馬紋）不要壓過去。','錯過了：繼續開到下一個出口。高速公路上倒車、迴轉、停路肩都是違規，也非常危險。','下一個出口的收費站：拔出 ETC 卡，走「一般」或「ETC／一般」車道（ETC 專用的出口走「ETC／サポート」），停下來告訴收費員你錯過了。','通常可以這樣處理（費用算原本入口到目的 IC），實際以現場工作人員指示為準。'],
  goal:'錯過出口不扣分。違規 0、危險 0 是 A；有危險動作是 B；有違規是 C；倒車、逆走（迴轉）或撞車就結束。',
  tick(L0,st,c,dt){return exTick(L0,st,c,dt);},evaluate(st){return exEval(this,st);},
  // 看板前面 100 m 內不放路燈（燈桿會擋到牌面）；分流點附近也不放
@@ -187,8 +187,8 @@ function exTick(lv,st,c,dt){if(guide.quiet||FK.frz)return null;if(!st.ex){st.ex=
  const E=st.ex;if(E.done)return{done:true};
  const W=fkWhere(),kmh=c.speed*KMH,ic=EX_IC[E.ic],g=ic.g;
  exNpcTick(st,c,dt);if(st.pend||state!=='run')return null;
- // ---- 立即結束：倒車、逆走（迴轉）
- if(c.gear==='R'&&c.u<-0.4){E.rev+=dt;if(E.rev>0.4){exFailRev(st);return null;}}else E.rev=Math.max(0,E.rev-dt);
+ // ---- 倒車：本線＝立即結束（75 條之 5 禁止的是「本線車道」）；匝道、收費站＝警告。逆走（迴轉）＝立即結束
+ if(c.gear==='R'&&c.u<-0.4){E.rev+=dt;if(E.rev>0.4){if(!(W.b&&W.out)){exFailRev(st);return null;}if(stats.t-(E.revT??-9)>5){E.revT=stats.t;E.revN=(E.revN||0)+1;coach(c.s>g.sW0-10?'不要倒車，等工作人員':'匝道上不要倒車：後面可能有車，往前開到收費站','warn',3.2,5);}}}else E.rev=Math.max(0,E.rev-dt);
  {const dp=Math.abs(wrapA(c.psi-c.roadH));if(dp>1.25&&Math.abs(c.beta)<0.6&&c.speed>0.8){exFailWrong(st);return null;}}
  // ---- 換到左車道的時機（只算第一次經過 2 km 牌之後、出口前）
  const onMain=!W.b||!W.out,lane=c.d>0.2?'L':(c.d<-0.2?'R':E.lastLane);
@@ -198,13 +198,14 @@ function exTick(lv,st,c,dt){if(guide.quiet||FK.frz)return null;if(!st.ex){st.ex=
  // ---- 導流帶
  if(W.gore&&c.speed>2){const k=W.gore.id;if(!E.gore[k]){E.gore[k]=1;exDang(st,'gore','從導流帶（斑馬紋）硬切','壓到導流帶了！最後一刻硬切很危險：來不及就讓它錯過，開到下一個出口');}}
  // ---- 停車：路肩（d>3.0）或本線
- if(onMain&&c.s<g.sW0){if(kmh<5&&c.d>3.0){E.shT+=dt;if(E.shT>2)exViol(st,'shoulder','在高速公路路肩停車','高速公路不能停路肩（故障等緊急情況除外）！錯過出口就繼續開到下一個出口');}else E.shT=0;
-  if(kmh<10&&Math.abs(c.d)<=3.0&&c.t>4){E.stopT+=dt;if(E.stopT>3)exViol(st,'stop','在本線停車／龜速','高速公路本線不能停車！跟著車流繼續開');}else E.stopT=0;}
+ if(onMain&&c.s<g.sW0){const mouth=c.s>g.sA&&c.s<g.sN,sh=!mouth&&c.d+carCorners()[2]>3.1;   // 牆在 3.85，車子中心到不了 3.0 以外 → 看左側輪胎有沒有壓過路肩線（3.0 m）
+  if(kmh<5&&sh){E.shT+=dt;if(E.shT>2)exViol(st,'shoulder','在高速公路路肩停車','高速公路不能停路肩（故障等緊急情況除外）！錯過出口就繼續開到下一個出口');}else E.shT=0;
+  if(kmh<10&&!sh&&Math.abs(c.d)<=3.0&&c.t>4){E.stopT+=dt;if(E.stopT>3)exViol(st,'stop','在本線停車／龜速','高速公路本線不能停車！跟著車流繼續開');}else E.stopT=0;}
  // ---- 導航語音：出口預告（過了看板再唸：導航卡在畫面上方，不能蓋住看板）
  if(!E.ret||true){const sA=g.sA;
   if(E.ic===0&&!E.ret){if(c.s>sA-1990)exSay(st,'p2','およそ<em>2キロ</em>先、<em>左方向</em>、<em>みなと出口</em>です。','約 2 公里後，左側みなと出口。',['2 km','左側','出口']);}
   if(c.s>sA-990)exSay(st,(E.ret?'r':'')+'p1'+E.ic,(E.ic===0?'およそ<em>1キロ</em>先、<em>左方向</em>、<em>みなと出口</em>です。':'およそ<em>1キロ</em>先、<em>左方向</em>、<em>さくら出口</em>です。'),'約 1 公里後，左側出口（'+ic.jp+'）。',['1 km','左側','出口']);
-  if(c.s>sA-490)exSay(st,(E.ret?'r':'')+'p5'+E.ic,'まもなく<em>左方向</em>、'+ic.jp+'出口です。<em>左車線</em>をお進みください。','快到了：左側'+ic.jp+'出口，請走左車道。',['500 m','左車道']);}
+  if(c.s>sA-490)exSay(st,(E.ret?'r':'')+'p5'+E.ic,'まもなく<em>左方向</em>、'+ic.jp+'出口です。<em>左側の車線</em>を走行してください。','快到了：左側'+ic.jp+'出口，請走左車道。',['500 m','左車道']);}
  // ---- 出口判定：過了鼻端
  if(c.s>g.sN+2&&!E.passed){E.passed=true;
   if(W.b&&W.b.id===ic.k&&W.out){E.ph='ramp';exSay(st,'ramp'+E.ic+(E.ret?'r':''),ic.jp+'出口です。この先、<em>料金所</em>です。',ic.jp+' 出口。前方收費站。',['收費站']);
@@ -214,7 +215,7 @@ function exTick(lv,st,c,dt){if(guide.quiet||FK.frz)return null;if(!st.ex){st.ex=
  if(E.ph==='ramp'&&W.b){exToll(st,lv,c,dt,W);}
  if(E.ph==='ramp'&&!W.b&&c.s>g.sW0){/* 不會發生：匝道有牆 */}
  // さくら前：提醒拔 ETC 卡
- if(E.ic===1&&!E.ret&&c.s>g.sA-500&&E.etc&&!E.etcSaid){E.etcSaid=1;coach('快到さくら IC：先停好再拔卡最安全——這裡練習：現在按右上「ETC 卡」把卡拔出，下交流道後走「一般」車道','warn',5,4);exUiSync(st);}
+ if(E.ic===1&&!E.ret&&c.s>g.sA-500&&E.etc&&!E.etcSaid){E.etcSaid=1;coach('快到さくら IC：ETC 卡要拔出來。開車中請同車的人拔，或進「一般」車道停下再拔（按右上「ETC 卡」）','warn',5,4);exUiSync(st);}
  exUiFrame(st);
  return null;}
 function exMissed(st,lv){const E=st.ex,ic=EX_IC[E.ic];E.miss++;E.missAt=E.missAt??stats.t;
@@ -230,19 +231,23 @@ function exMissed(st,lv){const E=st.ex,ic=EX_IC[E.ic];E.miss++;E.missAt=E.missAt
   onPlace:()=>{for(const q of E.np)q.off=true;E.sayI={};E.sayI.start=1;E.sayI.p2=1;}});}
 function exFailRev(st){const E=st.ex;E.failK='rev';fail('高速公路上倒車',['高速公路本線上倒車、迴轉都是違規（道路交通法 75 條之 5；普通車反則金 9,000 円、2 點），也非常危險：後車時速 80 以上，根本來不及停。','錯過出口不扣分：繼續開到下一個出口，到收費站告訴工作人員就好。']);}
 function exFailWrong(st){const E=st.ex;E.failK='wrong';fail('逆走（在高速公路上迴轉）',['在高速公路上迴轉、逆向行駛是嚴重違規，也是重大事故的原因。','錯過出口：開到下一個出口，在收費站告訴工作人員，照指示回頭。']);}
+// 卡住後「回到路上」：在匝道、收費站就放回那條車道的中間（鼻端之後才算匝道）
+function exRoadD(g,s,ln){const a=g.laneIn(s)+1.75;if(s<=g.sW0+20||s>=g.sC1)return a;const t=ln?g.lane[ln]:g.dc;return s<g.sW1?lerp(g.dc,t,(s-g.sW0-20)/(g.sW1-g.sW0-20)):s<=g.sI1?t:lerp(t,g.dc,(s-g.sI1)/(g.sC1-g.sI1));}
+function exRoad(b,s,d){const ic=EX_IC.find(x=>x.k===b.id);if(!ic)return null;const g=ic.g;if(s+6<g.sN+1)return null;s=clamp(s,g.sN+4,g.sE-12);const ln=d>g.isl.A[1]?'L':d>g.isl.B[1]?'M':'R',L0=s>g.sW0+20&&s<g.sC1?ln:null,q=exRoadD(g,s,L0);return{s,d:q,dpsi:Math.atan2(exRoadD(g,s+1,L0)-q,1)};}
 /* ---------- 收費站：ETC 卡、車道、柵欄、對話 ---------- */
 function exToll(st,lv,c,dt,W){const E=st.ex,ic=EX_IC[E.ic],g=ic.g;if(c.s<g.sW1-30)return;
  // 在哪條車道（島之間）
  const k=c.d>g.isl.A[1]?'L':c.d>g.isl.B[1]?'M':'R';if(c.s>g.sI0-2&&c.s<g.sI1&&!E.lane)E.lane=k;const ln=E.lane||k;
  const gate=ic.gates&&ic.gates.find(x=>x.k===ln);const etcWorks=(ln==='R'||ln==='M')&&E.etc;const staffed=ln==='L'||(ln==='M'&&!E.etc);
- if(!E.tollSaid&&c.s>g.sW1-25){E.tollSaid=1;if(E.ic===1&&!E.ret)coach(E.etc?'ETC 卡還插著！錯過出口要拔卡、走「一般」車道告訴收費員':'走左邊的「一般」車道（綠色），停在收費亭旁','warn',4,4);
-  else if(E.ret)coach('回到みなと IC：卡已經交給さくら的工作人員處理，一樣走「一般」車道停下來精算','info',4,4);}
+ if(!E.tollSaid&&c.s>g.sW1-25){E.tollSaid=1;if(E.ic===1&&!E.ret)coach(E.etc?'ETC 卡還插著：走左邊的「一般」車道，停下來再拔卡，告訴收費員':'走左邊的「一般」車道（綠色），停在收費亭旁','warn',4,4);
+  else if(E.ret)coach('回到みなと IC：さくら已經幫你處理過，一樣走「一般」車道停下來精算','info',4,4);}
  // ETC：時速 20 以下，柵欄打開
  if(etcWorks&&!E.ph2){if(c.s>g.gateS-14&&exKmh(c)>21)exViol(st,'etc20','ETC 車道超過時速 20','ETC 車道要時速 20 以下');if(c.s>g.gateS-10){E.ph2='open';}}
  // 卡拔掉卻走 ETC 專用：柵欄不開 → 停住等工作人員
  if(ln==='R'&&!E.etc&&!E.ph2){if(c.s>g.gateS-9&&exKmh(c)<1){E.waitT=(E.waitT||0)+dt;if(!E.etcWrong){E.etcWrong=true;coach('ETC 卡拔掉了，ETC 專用車道的柵欄不會開：不要倒車，等工作人員過來','warn',4.5,5);}if(E.waitT>2.2)exTalkOpen(st,lv);}}
  // 一般（有人的）車道：停在收費亭旁 → 對話
- if(staffed&&!E.ph2&&!E.talk){if(c.s>g.boothS-4&&c.s<g.gateS-0.5&&exKmh(c)<1.2){E.boothT=(E.boothT||0)+dt;if(E.boothT>0.6)exTalkOpen(st,lv);}}
+ if(staffed&&!E.ph2&&!E.talk){if(E.ic===1&&!E.ret&&E.etc&&c.s>g.boothS-4&&c.s<g.gateS-0.5&&exKmh(c)<1.2){if(!E.pull){E.pull=1;coach('停好了：現在拔 ETC 卡（按右上「ETC 卡」），再跟收費員說','warn',5,6);exUiSync(st);}}
+  else if(c.s>g.boothS-4&&c.s<g.gateS-0.5&&exKmh(c)<1.2){E.boothT=(E.boothT||0)+dt;if(E.boothT>0.6)exTalkOpen(st,lv);}}
  // 柵欄動畫＋硬闖
  if(gate){const want=E.ph2==='open'?1:0;gate.ang=clamp(gate.ang+(want?1:-1)*dt*1.8,0,1);gate.arm.rotation.z=gate.ang*Math.PI/2*0.96;}
  if(c.s>g.gateS+0.3&&!E.gatePassed){E.gatePassed=true;if(!gate||gate.ang<0.6){exViol(st,'bar','柵欄沒開還往前開','柵欄沒開就停住！不要倒車、不要硬闖，等工作人員');E.ph2='open';}}
@@ -262,7 +267,7 @@ function exTalkOpen(st,lv){const E=st.ex;if(E.talk)return;const ic=EX_IC[E.ic];c
  // 正常模式在みなと走一般車道（卡還插著）：直接精算
  if(key==='minato'&&!E.ret){E.talk.simple=true;}
  exTalkUi(st,lv);}
-function exTalkUi(st,lv){const E=st.ex,T=E.talk,D=EX_TALK[T.key];let el=$('exTalk');
+function exTalkUi(st,lv,quiet){const E=st.ex,T=E.talk,D=EX_TALK[T.key];let el=$('exTalk');
  if(!el){el=gameEl('div','ex-talk',null,$('hud'));el.id='exTalk';el.setAttribute('role','dialog');el.setAttribute('aria-label','收費站對話');}
  el.hidden=false;let h='<div class="ex-tq">'+(T.simple?'收費員':D.q)+'</div>';
  if(T.simple){h+='<div class="ex-st"><small>收費員</small><b data-noi18n lang="ja">ETCカードをお預かりします。…はい、ありがとうございました。</b><span>ETC 卡交給我。⋯好了，謝謝。</span></div><button type="button" class="btn primary ex-go">繼續</button>';}
@@ -274,13 +279,13 @@ function exTalkUi(st,lv){const E=st.ex,T=E.talk,D=EX_TALK[T.key];let el=$('exTal
   try{fkSayJa(o.r,{noPon:true});}catch(_){}exTalkUi(st,lv);}));
  const bk=el.querySelector('.ex-back');if(bk)bk.addEventListener('click',ev=>{ev.stopPropagation();T.picked=null;exTalkUi(st,lv);});
  const go=el.querySelector('.ex-go');if(go){go.addEventListener('click',ev=>{ev.stopPropagation();exTalkDone(st,lv);});setTimeout(()=>{try{go.focus({preventScroll:true});}catch(_){}},30);}
- if(T.picked==null&&!T.simple)try{fkSayJa(D.staff0,{noPon:true});}catch(_){}}
+ if(T.picked==null&&!T.simple&&!quiet)try{fkSayJa(D.staff0,{noPon:true});}catch(_){}}
 function exTalkDone(st,lv){const E=st.ex,T=E.talk;const el=$('exTalk');if(el)el.hidden=true;fkHold(false);
  if(T.key==='sakura'){E.talk=null;E.ret=true;E.ic=0;E.passed=false;E.ph='go';E.ph2=null;E.lane=null;E.gatePassed=false;E.tollSaid=0;E.boothT=0;E.waitT=0;E.extraKm=4.2;E.retT=stats.t;
   fkReroute({t:'係員の案内で戻ります',s:'反対方向から みなとIC へ',note:i18nT('照工作人員指示：沿三角錐從迴轉路到對向，回到みなと IC（簡化：淡出後接到みなと IC 前約 1 km）。通常可以這樣處理，實際以現場工作人員指示為準。'),sec:3.2,
    draw:(g,w,h)=>exMap(g,w,h,-1),back:{s:EX_RET,d:LANE,u:EX_KMH(80)},onPlace:()=>{for(const q of E.np)q.off=true;E.np.push({t:'truck',i:0,s:EX_RET+90,d:LANE,v:EX_KMH(80)});E.sayI={start:1,p2:1};E.missSaidNo=true;exNoShow(false);
     try{n1Release();}catch(e){}},
-   done:()=>{coach('回程：みなと IC 約 1 km。這次提早換到左車道，從減速車道出去','info',4.5,4);exSay(st,'ret','この先、<em>みなと出口</em>です。<em>左車線</em>へ。','前方みなと出口，請靠左。',['みなと','左車道']);}});
+   done:()=>{coach('回程：みなと IC 約 1 km。這次提早換到左車道，從減速車道出去','info',4.5,4);exSay(st,'ret','この先、<em>みなと出口</em>です。<em>左側の車線</em>を走行してください。','前方みなと出口，請靠左。',['みなと','左車道']);}});
   return;}
  // みなと：精算完成 → 柵欄打開
  E.talk=null;E.ph2='open';E.fare=true;coach('柵欄打開了：慢慢通過','info',2.4,4);}
@@ -315,7 +320,7 @@ function exUiSync(st){exUiInit();const E=st&&st.ex,b=EX.ui.etc;if(!b)return;cons
 function exNoShow(on){exUiInit();const n=EX.ui.no;if(!n)return;n.hidden=!on;clearTimeout(EX.noT);if(on)EX.noT=setTimeout(()=>{n.hidden=true;},9000);}
 function exUiFrame(st){const E=st.ex,c=EX.ui.chip;if(!c)return;const g=EX_IC[1].g,on=E.ic===1&&!E.ret&&sim.s>g.sA-520&&!E.talk&&!E.ph2&&!E.done;if(c.hidden===on){c.hidden=!on;if(on)try{fkTopLayout();}catch(e){}}}
 function exUiHide(){if(EX.ui.etc)EX.ui.etc.hidden=true;if(EX.ui.no)EX.ui.no.hidden=true;if(EX.ui.chip)EX.ui.chip.hidden=true;const t=$('exTalk');if(t)t.hidden=true;}
-{const _sh=show;show=function(id){const r=_sh.apply(this,arguments);if(id!=='hud')exUiHide();else if(L&&L.ex17)exUiSync(L._st);return r;};}
+{const _sh=show;show=function(id){const r=_sh.apply(this,arguments);if(id!=='hud')exUiHide();else if(L&&L.ex17){exUiSync(L._st);const E=L._st&&L._st.ex;if(E&&E.talk)exTalkUi(L._st,L,true);}return r;};}   // 對話中暫停、切 App 回來：對話框放回來（物理還停著，不放回來就卡死）
 {const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];exUiHide();exHideAll();const r=_sr.apply(this,arguments);if(lv&&lv.ex17){try{trafficHide();}catch(e){}exPool();exUiSync(lv._st);}return r;};}
 {const _om=openMenu;openMenu=function(){exUiHide();exHideAll();return _om.apply(this,arguments);};}
 {const _ob=openBrief;openBrief=function(i){exHideAll();const r=_ob.apply(this,arguments);try{exBrief(LEVELS[i]);}catch(e){exLog(e,'brief');}return r;};}
@@ -328,7 +333,7 @@ function exBrief(lv){let el=$('exBrief');if(!lv||!lv.ex17){if(el)el.hidden=true;
   '<p>在「みなと IC」下高速公路。左車道一直有貨車：要提早換車道。</p>'+
   '<h2 style="margin-top:10px">模式</h2><div class="seg" id="exMode"><button data-v="normal">一般</button><button data-v="miss">故意錯過（練習）</button></div><p class="fine" id="exModeN"></p>'+
   '<div class="ex-bx ex-bad"><h3>錯過了：這些都不行</h3><ul><li>✕ 倒車回去（違規：反則金 9,000 円、2 點）</li><li>✕ 停在路肩（高速公路禁止停車，除非故障緊急）</li><li>✕ 從導流帶（斑馬紋）最後一刻硬切</li><li>✕ 在收費站自己迴轉</li></ul></div>'+
-  '<div class="ex-bx ex-good"><h3>正確做法</h3><ul><li>✓ 開到下一個出口下去</li><li>✓ ETC 卡拔出，走「一般」或「ETC／一般」車道</li><li>✓ 告訴收費員開過頭了 → 照指示回頭</li><li>✓ 只收原本到目的地的費用（依現場判斷）</li></ul></div>';
+  '<div class="ex-bx ex-good"><h3>正確做法</h3><ul><li>✓ 開到下一個出口下去</li><li>✓ ETC 卡拔出，走「一般」「ETC／一般」車道（ETC 專用的出口走「ETC／サポート」）</li><li>✓ 告訴收費員開過頭了 → 照指示回頭</li><li>✓ 只收原本到目的地的費用（依現場判斷）</li></ul></div>';
  const seg=$('exMode'),sync=()=>{seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===EX.mode)));$('exModeN').textContent=EX.mode==='miss'?'左車道的貨車會一路並行，這次讓みなと IC 錯過，專練錯過之後怎麼辦。':'照常練：找空檔換車道，在みなと IC 下。';};
  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;EX.mode=b.dataset.v==='miss'?'miss':'normal';try{localStorage.setItem('snowdojo.ex17mode',EX.mode);}catch(_){}sync();gameSfx('tap');});sync();}
 /* ---------- 講評 ---------- */
@@ -337,7 +342,7 @@ function exEval(lv,st){const E=st.ex||{},V=E.viol||[],Dg=E.dang||[],nv=V.length+
  const title=E.etcThrough?'ETC 卡沒拔，直接從さくら出去了':missFlow?(grade==='A'?'冷靜繞回！':'繞回みなと IC 了'):(grade==='A'?'一次就下對了':'下了みなと IC');
  const lines=[],chk=[];
  const ls=E.leftS;chk.push([ls!=null&&ls>=1000,ls==null?'出口前沒有換到左車道':('出口前 '+(ls>=1000?(ls/1000).toFixed(1)+' km':Math.round(ls)+' m')+' 換到左車道'),ls!=null&&ls>=1000?'':(E.mode==='miss'?'（故意錯過模式不扣分）':'看到 2 km 牌就開始找空檔，被貨車擋住就減速從它後面切進去')]);
- if(missFlow){chk.push([!V.some(v=>v.k==='stop'||v.k==='shoulder')&&!E.rev,'錯過後沒有倒車、沒有停車','']);
+ if(missFlow){chk.push([!V.some(v=>v.k==='stop'||v.k==='shoulder')&&!E.revN,'錯過後沒有倒車、沒有停車',E.revN?'在匝道或收費站倒車了：不要倒，等工作人員來處理':'']);
   chk.push([!Dg.some(d=>d.k==='gore')&&!V.some(v=>v.k==='shoulder'),'沒有停路肩、沒有硬切導流帶','']);
   chk.push([E.etcOutAt!=null&&!E.etcThrough&&E.sakLane!=='R'&&!E.etcWrong,'さくら IC：拔卡走「一般」車道',E.etcThrough?'卡沒拔就走 ETC 車道：會收到さくら的錢，也沒辦法請工作人員協助':E.etcWrong?'卡拔了卻走 ETC 專用：柵欄不會開，要走「一般」':'']);
   chk.push([E.talkOk===true,'用日文跟收費員說明',E.talkOk===false?'第一次選的說法不清楚：直接說「通り過ぎてしまいました」':'']);
@@ -365,7 +370,7 @@ try{i18n17o('EXIT',{
  '出口在左邊：看到「2 km」就開始找空檔換到左車道，打方向燈、看左後照鏡和死角。':'The exit is on the left: at the “2 km” sign start looking for a gap in the left lane. Signal, check the left mirror and blind spot.',
  '進了減速車道才減速；導流帶（白色斑馬紋）不要壓過去。':'Only slow down once you are in the deceleration lane; don’t drive over the zebra-striped gore.',
  '錯過了：繼續開到下一個出口。高速公路上倒車、迴轉、停路肩都是違規，也非常危險。':'Missed it: keep going to the next exit. Reversing, U-turns and stopping on the shoulder are all illegal on an expressway, and very dangerous.',
- '下一個出口的收費站：ETC 卡先拔出，走「一般」或「ETC／一般」車道，停下來告訴收費員你錯過了。':'At the next toll plaza: take the ETC card out, use the “一般” or “ETC/一般” lane, stop and tell the collector you missed your exit.',
+ '下一個出口的收費站：拔出 ETC 卡，走「一般」或「ETC／一般」車道（ETC 專用的出口走「ETC／サポート」），停下來告訴收費員你錯過了。':'At the next toll plaza: take the ETC card out, use the “一般” or “ETC/一般” lane (“ETC/サポート” at ETC-only exits), stop and tell the collector you missed your exit.',
  '通常可以這樣處理（費用算原本入口到目的 IC），實際以現場工作人員指示為準。':'This is usually how it works (you pay from your entry to your intended IC), but always follow the staff on site.',
  '錯過出口不扣分。違規 0、危險 0 是 A；有危險動作是 B；有違規是 C；倒車、逆走（迴轉）或撞車就結束。':'Missing the exit costs nothing. No violations and no dangerous moves is an A; a dangerous move is a B; a violation is a C; reversing, driving the wrong way (U-turn) or crashing ends the run.',
  '故意錯過練習：這次讓みなと IC 錯過（左邊貨車一路並行），練錯過之後怎麼做':'Missed-exit drill: let Minato IC go by this time (the trucks on your left stay alongside) and practise what to do next',
@@ -376,16 +381,16 @@ try{i18n17o('EXIT',{
  '從導流帶（斑馬紋）硬切':'Cut across the zebra-striped gore','壓到導流帶了！最後一刻硬切很危險：來不及就讓它錯過，開到下一個出口':'You crossed the gore! A last-second cut is dangerous: if you’re too late, let it go and take the next exit',
  '在高速公路路肩停車':'Stopped on the expressway shoulder','高速公路不能停路肩（故障等緊急情況除外）！錯過出口就繼續開到下一個出口':'No stopping on the expressway shoulder (except breakdowns and emergencies)! If you missed the exit, carry on to the next one',
  '在本線停車／龜速':'Stopped or crawled on the main carriageway','高速公路本線不能停車！跟著車流繼續開':'No stopping on the expressway! Keep moving with the traffic',
- '快到さくら IC：先停好再拔卡最安全——這裡練習：現在按右上「ETC 卡」把卡拔出，下交流道後走「一般」車道':'Sakura IC is coming up. (In real life, remove the card when stopped.) For this drill, tap “ETC card” at the top right now to take the card out, then use the “一般” lane after the exit',
+ '快到さくら IC：ETC 卡要拔出來。開車中請同車的人拔，或進「一般」車道停下再拔（按右上「ETC 卡」）':'Sakura IC is coming up and the ETC card has to come out. Ask a passenger to remove it, or stop in the “一般” lane and take it out there (tap “ETC card” at the top right)',
  '錯過了沒關係：開到下一個出口。不能倒車、不能停路肩、不能從導流帶硬切':'Missed it? That’s OK: take the next exit. No reversing, no stopping on the shoulder, no cutting across the gore',
  '又錯過了：照導航開到下一個出口再繞回（簡化：直接接到{0} IC 前 1 km）':'Missed again: follow the navigation to the next exit and come back (simplified: you rejoin 1 km before {0} IC)',
  '高速公路上倒車':'Reversed on the expressway','高速公路本線上倒車、迴轉都是違規（道路交通法 75 條之 5；普通車反則金 9,000 円、2 點），也非常危險：後車時速 80 以上，根本來不及停。':'Reversing or making a U-turn on an expressway is illegal (Road Traffic Act art. 75-5; ¥9,000 fine and 2 points for a car) and very dangerous: traffic behind is doing 80+ km/h and can’t stop in time.',
  '錯過出口不扣分：繼續開到下一個出口，到收費站告訴工作人員就好。':'Missing the exit costs nothing: carry on to the next exit and tell the staff at the toll plaza.',
  '逆走（在高速公路上迴轉）':'Wrong way (U-turn on the expressway)','在高速公路上迴轉、逆向行駛是嚴重違規，也是重大事故的原因。':'Turning around or driving the wrong way on an expressway is a serious offence and a major cause of fatal crashes.',
  '錯過出口：開到下一個出口，在收費站告訴工作人員，照指示回頭。':'Missed exit: go to the next exit, tell the staff at the toll plaza and follow their instructions to turn back.',
- 'ETC 卡還插著！錯過出口要拔卡、走「一般」車道告訴收費員':'The ETC card is still in! After a missed exit, take it out and use the “一般” lane to tell the collector',
+ 'ETC 卡還插著：走左邊的「一般」車道，停下來再拔卡，告訴收費員':'The ETC card is still in: use the “一般” lane on the left, stop, take the card out and tell the collector',
  '走左邊的「一般」車道（綠色），停在收費亭旁':'Use the green “一般” lane on the left and stop beside the booth',
- '回到みなと IC：卡已經交給さくら的工作人員處理，一樣走「一般」車道停下來精算':'Back at Minato IC: the staff at Sakura have your card details. Use the “一般” lane again and stop to settle the fare',
+ '回到みなと IC：さくら已經幫你處理過，一樣走「一般」車道停下來精算':'Back at Minato IC: Sakura has already sorted it out for you. Use the “一般” lane again and stop to settle the fare',
  'ETC 車道超過時速 20':'Over 20 km/h in the ETC lane','ETC 車道要時速 20 以下':'Keep to 20 km/h or less in the ETC lane',
  'ETC 卡拔掉了，ETC 專用車道的柵欄不會開：不要倒車，等工作人員過來':'The ETC card is out, so the ETC-only barrier won’t open. Don’t reverse; wait for the staff',
  '柵欄沒開還往前開':'Drove on with the barrier closed','柵欄沒開就停住！不要倒車、不要硬闖，等工作人員':'If the barrier stays shut, stop! Don’t reverse or force through; wait for the staff',
@@ -411,7 +416,7 @@ try{i18n17o('EXIT',{
  '照常練：找空檔換車道，在みなと IC 下。':'Normal drill: find a gap, change lanes and leave at Minato IC.',
  '錯過了：這些都不行':'Missed it: none of these','✕ 倒車回去（違規：反則金 9,000 円、2 點）':'✕ Reversing back (illegal: ¥9,000 fine, 2 points)','✕ 停在路肩（高速公路禁止停車，除非故障緊急）':'✕ Stopping on the shoulder (no stopping on expressways except breakdowns/emergencies)',
  '✕ 從導流帶（斑馬紋）最後一刻硬切':'✕ A last-second cut across the zebra gore','✕ 在收費站自己迴轉':'✕ Turning around by yourself at the toll plaza',
- '正確做法':'Do this instead','✓ 開到下一個出口下去':'✓ Leave at the next exit','✓ ETC 卡拔出，走「一般」或「ETC／一般」車道':'✓ Take the ETC card out and use the “一般” or “ETC/一般” lane',
+ '正確做法':'Do this instead','✓ 開到下一個出口下去':'✓ Leave at the next exit','✓ ETC 卡拔出，走「一般」「ETC／一般」車道（ETC 專用的出口走「ETC／サポート」）':'✓ Take the ETC card out and use the “一般” or “ETC/一般” lane (at ETC-only exits, “ETC/サポート”)',
  '✓ 告訴收費員開過頭了 → 照指示回頭':'✓ Tell the collector you went past → turn back as directed','✓ 只收原本到目的地的費用（依現場判斷）':'✓ Usually you only pay to your intended exit (staff decide on site)',
  '開上高速公路':'Onto the expressway',
  'ETC 卡沒拔，直接從さくら出去了':'Left at Sakura with the ETC card still in','冷靜繞回！':'Calmly back on route!','繞回みなと IC 了':'Back to Minato IC','一次就下對了':'Exited right first time','下了みなと IC':'Left at Minato IC',
@@ -430,6 +435,9 @@ try{i18n17o('EXIT',{
  '這次':'This run','記住':'Remember','：錯過出口不是違規；倒車、在路肩停車才是。':': missing an exit isn’t a violation; reversing or stopping on the shoulder is.',
  '成就解鎖：「冷靜繞回」（錯過後 0 違規回到目的地）':'Achievement unlocked: “Calm comeback” (back to your exit with zero violations after missing it)',
  '高速公路本線':'Expressway','みなと IC 出口':'Minato IC exit','みなと IC → さくら IC':'Minato IC → Sakura IC','さくら IC 出口':'Sakura IC exit',
+ '在匝道或收費站倒車了：不要倒，等工作人員來處理':'You reversed on the ramp or at the toll plaza: don’t; wait for the staff','不要倒車，等工作人員':'Don’t reverse; wait for the staff','匝道上不要倒車：後面可能有車，往前開到收費站':'Don’t reverse on the ramp: there may be cars behind. Drive on to the toll plaza',
+ '停好了：現在拔 ETC 卡（按右上「ETC 卡」），再跟收費員說':'Stopped: now take the ETC card out (tap “ETC card” at the top right), then talk to the collector',
+ '高速公路、匝道和收費站都不要倒車：先停住、開雙黃燈，等工作人員或救援。這裡按「回到路上」接著開。':'Don’t reverse on the expressway, the ramp or at the toll plaza: stop, put the hazard lights on and wait for staff or recovery. Here, tap “Back on the road” to carry on.',
  '照常練':'Normal drill','一直沒有下交流道':'Never left the expressway','錯過出口沒關係，但要在下一個出口下去：看到出口預告就提早換到左車道，從減速車道出去。':'Missing an exit is fine, but take the next one: move to the left lane early at the exit signs and leave via the deceleration lane.'});}catch(e){}
 // 導航字幕的翻譯（短字可能別處已經有，已有的不蓋掉）
 try{const A={'前方在みなと IC 下高速公路。':'Leave the expressway at Minato IC ahead.','みなと IC':'Minato IC','さくら IC':'Sakura IC','みなと':'Minato','下高速公路':'Leave here',

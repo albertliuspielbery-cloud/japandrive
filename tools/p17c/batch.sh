@@ -6,7 +6,7 @@ export CHROMIUM=${CHROMIUM:-/opt/pw-browsers/chromium_headless_shell-1243/chrome
 O=tools/work/p17c/t;mkdir -p $O
 L(){ flock /home/claude/wk/chromium.lock timeout 880 "$@"; }
 for k in "$@";do echo "== $k $(date +%T)";case $k in
- build) python3 tools/p17c/inject.py && python3 app/mkapp.py >/dev/null && (cd tools && node gen_pages.js >/dev/null) && echo built;;
+ build) python3 tools/p17c/inject.py && python3 tools/p17c/syntax.py && python3 app/mkapp.py >/dev/null && (cd tools && node gen_pages.js >/dev/null) && echo built;;
  tfork) L node tools/suites/tfork17.js >$O/$k.log 2>&1;;
  tnav) L node tools/suites/tnav17.js >$O/$k.log 2>&1;;
  texit) L node tools/suites/texit17.js >$O/$k.log 2>&1;;

@@ -1,7 +1,7 @@
 /* ===== [1.7-NAV] 新玩法 1「跟著日文導航開」（完整版）：導航只講日文，聽懂、照做——換對車道、在對的路口轉；轉錯會「リルート」（重新規劃），回到岔路前再聽一次，多算 45 秒 =====
-   使用者 2026-12-22 核准設計（設計_日文導航.md）。路線：地方都市郊外 → 溫泉旅館，約 2.3 km（地名虛構）；導航句為日本車用導航常見說法（通用句，非任何品牌）。
+   使用者 2026-12-22 核准設計（設計_日文導航.md）。路線：地方都市郊外 → 溫泉旅館，約 2.3 km（地名虛構）；導航句為日本車用導航常見說法（通用句，非任何品牌）；車道那句的句型根據車廠導航說明書的語音範例「右（左）側1車線を走行してください」（manual.toyota.jp 高速車線案内）。
    指示 7 個：信号を左方向（號誌路口左轉）、しばらく道なり（陷阱：路往右彎，直直的小路不是）、2つ目の信号を右方向（第 1 個號誌直走）、その先左方向（接著左轉）、
-   右車線（一方通行兩車道，左車道前面會分出去）、斜め左方向（Y 字路靠左）、目的地周辺。
+   右側の車線を走行してください（一方通行兩車道，左車道前面會分出去）、斜め左方向（Y 字路靠左）、目的地周辺。
    岔路：用 [1.7-FORK] 的分支畫成真的支路（碰撞＝畫面），開進錯的路（離開主線、過了判定點）→ 淡出 2 秒＋小地圖畫繞回的路 → 放回該路口前約 120 m、再唸一次。
    字幕三段：全開（日文＋中文＋箭頭卡＋導航畫面路線）、只有關鍵字（日文關鍵詞上色＋中文小標＋箭頭卡）、只有日文（只有日文字幕，沒有箭頭卡、沒有路線線條；拿 A 解鎖成就「聽得懂日文導航」）。
    暖身「聽音辨方向」：簡報頁裡 6 題，聽一句、點 ← ↑ → 或「車線」；沒有日文聲音時顯示日文字當讀題。
@@ -32,24 +32,27 @@ const NV_FK=[
   dIn:s=>s<NV_LFN?2.0:nvLfD(s)-0.35,dOut:s=>BANK+nvLfD(s),gore:{s0:NV_LFG,s1:NV_LFN,dA:()=>3.0,dB:s=>nvLfD(s),step:2.2,ang:0.55},marks:nvLfMarks},
  nvStub('y6',NV_X.y6,0,0,62,7.0,{commit:0,outM:1.2,y:true})];
 /* ---------- 指示 ---------- */
+// 轉錯放回路口前，重唸的句子（re／reBy；沒寫＝near）：要說「放回的位置」接下來該做的事，不是原本那一句
+//   第 1 個號誌轉錯 → 放回第 1 個號誌前：還有兩個號誌，要說「2つ目」；第 2 個右轉後的左轉轉錯 → 放回時右轉已經做完，只剩左轉
+const NV_RE2={jp:'この先、<em>2つ目の信号</em>を<em>右方向</em>です。',zh:'前方第 2 個紅綠燈右轉。',kw:['第 2 個紅綠燈','右轉']};
 const NV_I=[
  {id:'i1',X:NV_X.j1,dec:NV_X.j1+20,dir:'L',sig:'j1',name:'本町三丁目',wrong:['j1s','j1r'],back:{d:210},
   far:{s:40,jp:'およそ<em>300メートル先</em>、<em>信号</em>を<em>左方向</em>です。',zh:'約 300 公尺後，在紅綠燈左轉。',kw:['300 m','紅綠燈','左轉']},
   near:{s:258,jp:'まもなく、<em>信号</em>を<em>左方向</em>です。',zh:'快到了：在紅綠燈左轉。',kw:['馬上','紅綠燈','左轉']},
   ex:'「左方向」＝左轉；「信号を」＝在有紅綠燈的那個路口。'},
- {id:'i2',X:NV_X.b2,dec:NV_X.b2+52,dir:'S',wrong:['b2'],back:{d:480},
+ {id:'i2',re:'far',X:NV_X.b2,dec:NV_X.b2+52,dir:'S',wrong:['b2'],back:{d:480},
   far:{s:385,jp:'しばらく<em>道なり</em>です。',zh:'接下來順著路走（不用轉）。',kw:['順著路走','不用轉']},
   ex:'「道なり」＝順著道路走：路往右彎就跟著彎，岔出去直直的小路不是。'},
- {id:'i3',main:'far',X:NV_X.j3,dec:NV_X.j3+22,dir:'R',sig:'j3',name:'市役所前',wrong:['j2l','j2r','j3s','j3l'],back:{d:930,j2l:730,j2r:730},
+ {id:'i3',main:'far',reBy:{j2l:NV_RE2,j2r:NV_RE2},X:NV_X.j3,dec:NV_X.j3+22,dir:'R',sig:'j3',name:'市役所前',wrong:['j2l','j2r','j3s','j3l'],back:{d:930,j2l:730,j2r:730},
   far:{s:655,jp:'およそ<em>400メートル先</em>、<em>2つ目の信号</em>を<em>右方向</em>です。',zh:'約 400 公尺後，第 2 個紅綠燈右轉。',kw:['400 m','第 2 個紅綠燈','右轉']},
   near:{s:978,jp:'まもなく、<em>右方向</em>です。<em>その先</em>、<em>左方向</em>です。',zh:'快到了：右轉，接著左轉。',kw:['馬上右轉','接著左轉']},
   ex:'「2つ目の信号」＝第 2 個紅綠燈。第 1 個（中央一丁目）要直走。'},
- {id:'i4',X:NV_X.j4,dec:NV_X.j4+20,dir:'L',wrong:['j4s','j4r'],back:{d:1068},noFar:true,
+ {id:'i4',re:{jp:'まもなく、<em>左方向</em>です。',zh:'快到了：左轉。',kw:['馬上','左轉']},X:NV_X.j4,dec:NV_X.j4+20,dir:'L',wrong:['j4s','j4r'],back:{d:1068},noFar:true,
   ex:'「その先」＝接著的下一個路口：右轉完約 70 公尺就要左轉。'},
  {id:'i5',X:NV_X.lf,dec:NV_X.lf+70,lane:'R',wrong:['lf'],back:{d:1330},
-  far:{s:1195,jp:'この先、<em>右車線</em>です。',zh:'前方請走右車道。',kw:['右車道']},
-  near:{s:1360,jp:'<em>右車線</em>をお進みください。',zh:'請走右車道。',kw:['右車道']},
-  ex:'「右車線」＝右邊的車道。左車道前面會分出去（往港的路）。'},
+  far:{s:1195,jp:'この先、<em>右側の車線</em>を走行してください。',zh:'前方請走右車道。',kw:['右車道']},
+  near:{s:1360,jp:'<em>右側の車線</em>を走行してください。',zh:'請走右車道。',kw:['右車道']},
+  ex:'「右側の車線」＝右邊的車道。左車道前面會分出去（往港的路）。'},
  {id:'i6',X:NV_X.y6,dec:NV_X.y6+62,dir:'BL',name:'湯の川',wrong:['y6'],back:{d:1830},
   far:{s:1680,jp:'およそ<em>300メートル先</em>、<em>斜め左方向</em>です。',zh:'約 300 公尺後，往斜左邊（Y 字路靠左）。',kw:['300 m','斜左','Y 字路']},
   near:{s:1888,jp:'まもなく、<em>斜め左方向</em>です。',zh:'快到了：往斜左邊。',kw:['馬上','斜左']},
@@ -60,16 +63,16 @@ const NV_I=[
 const NV_DEC=NV_I.filter(i=>!i.dest);
 const NV_DEST='こもれび旅館';
 // 這關會聽到（簡報頁）
-const NV_GLOSS=[['左方向／右方向','左轉／右轉'],['斜め左方向','斜前方往左（Y 字路口）'],['道なりです','順著路走，不用轉'],['右車線です','先換到右邊車道'],['2つ目の信号','第 2 個紅綠燈'],['目的地周辺です','快到了']];
+const NV_GLOSS=[['左方向／右方向','左轉／右轉'],['斜め左方向','斜前方往左（Y 字路口）'],['道なりです','順著路走，不用轉'],['右側の車線','先換到右邊車道'],['2つ目の信号','第 2 個紅綠燈'],['目的地周辺です','快到了']];
 /* ---------- 關卡 ---------- */
-const NV17=Object.assign(g19Common(),{key:NV_KEY,name:'跟著日文導航開',tag:'情境玩法 · 市區',cardN:'',town:true,tod:'day',g19v:40,nav17:true,fk17Go:'出發',rulesKeepLeft:true,rulesFirstS:10,
+const NV17=Object.assign(g19Common(),{key:NV_KEY,name:'跟著日文導航開',tag:'情境玩法 · 市區',cardN:'',town:true,tod:'day',g19v:40,nav17:true,fk17Go:'出發',fk17Objs:()=>NV.objs?NV.objs.cars:[],rulesKeepLeft:true,rulesFirstS:10,
  rulesFirstSay:'這關導航只講日文：聽清楚再轉。日本靠左行駛',
- short:'導航只講日文：聽懂「左方向」「道なり」「2つ目の信号」「右車線」「斜め左」，照做；轉錯會重新規劃路線（リルート）。',
+ short:'導航只講日文：聽懂「左方向」「道なり」「2つ目の信号」「右側の車線」「斜め左」，照做；轉錯會重新規劃路線（リルート）。',
  segs:[{len:330},{len:14,r:NV_R1},{len:256},{len:50,r:-NV_RB},{len:400},{len:14,r:-NV_R1},{len:70},{len:12,r:NV_R4},{len:804},{len:60,r:NV_RY},{len:260}],
  surf:()=>'dry',startS:8,finishS:99999,grade:()=>0,
  rules:[{k:'limit',s:14,v:40},{k:'limit',s:NV_X.ow1+12,v:40}],
  scene:'地方都市的郊外開到溫泉旅館，約 2.3 公里（地名虛構）。租來的車導航只講日文：聽一句、照做。路口有紅綠燈、順著路彎的陷阱、Y 字路，還有一段一方通行的兩車道。轉錯不會失敗，導航會重新規劃路線，回到路口前再聽一次。白天、乾燥路面。',
- tips:['先聽方向：「左方向」左轉、「右方向」右轉、「斜め左」Y 字路往左前方。','「2つ目の信号」＝第 2 個紅綠燈：第 1 個要直走，邊開邊數。','「道なり」＝順著路走：路彎就跟著彎，直直岔出去的小路不是。','「右車線です」＝先換到右邊的車道：左車道前面會分出去。','聽不清楚就點字幕條的「再聽一次」。'],
+ tips:['先聽方向：「左方向」左轉、「右方向」右轉、「斜め左」Y 字路往左前方。','「2つ目の信号」＝第 2 個紅綠燈：第 1 個要直走，邊開邊數。','「道なり」＝順著路走：路彎就跟著彎，直直岔出去的小路不是。','「右側の車線」＝先換到右邊的車道：左車道前面會分出去。','聽不清楚就點字幕條的「再聽一次」。'],
  goal:'A：轉錯 0、車線全對、違規 0；B：轉錯 1 次以內；其他 C。用「只有日文」拿 A 解鎖成就「聽得懂日文導航」。',
  tick(L0,st,c,dt){return nvTick(L0,st,c,dt);},evaluate(st){return nvEval(this,st);},
  fk17NoLamp:[NV_X.j1,NV_X.j3,NV_X.y6,NV_X.lf-40].map(x=>[x-130,x-30]),fk17:NV_FK,fk17Town:()=>nvTownSpots(),fk17Build(grp,lv){nvBuild(grp,lv);},fk17Keep:null});
@@ -168,7 +171,7 @@ function nvGuideTex(k,dist){const D=NV_GD[k];return fkBoardTex('nv_gd_'+k,512,38
 /* ---------- 號誌控制：j2（第 1 個號誌）紅燈，停好 1.5 秒後轉綠；其他綠燈 ---------- */
 function nvSigSet(k,st){const S=NV_SIG[k];if(!S||S.st===st)return;S.st=st;const i={G:0,Y:1,R:2}[st];S.mats.forEach((m,j)=>m.color.setHex(j===i?S.ON[j]:S.OFF[j]));}
 function nvSigTick(st,c,dt){const N=st.nv;for(const k of['j1','j2','j3']){const S=NV_SIG[k];if(!S)continue;const ss=N.sig[k]||(N.sig[k]={ph:k==='j2'?'R':'G',t:0,stopT:0,viol:false});
-  const fb=c.s+gameFront();if(ss.ph==='R'){if(fb>S.stop-12&&fb<S.stop+0.4&&c.speed*KMH<1){ss.stopT+=dt;if(ss.stopT>1.6){ss.ph='G';if(!guide.demo)coach('綠燈了：這是第 1 個紅綠燈，直走','info',2.6,3);}}if(fb>S.stop-90&&!ss.said){ss.said=1;if(!guide.demo)coach('前方紅燈：停在停止線前','warn',2.2,3);}}
+  const fb=c.s+gameFront();if(ss.ph==='R'){if(fb>S.stop-12&&fb<S.stop+0.4&&c.speed*KMH<1){ss.stopT+=dt;if(ss.stopT>1.6){ss.ph='G';if(!guide.demo)coach(N.lvl==='ja'?'綠燈了':'綠燈了：這是第 1 個紅綠燈，直走','info',2.6,3);}}if(fb>S.stop-90&&!ss.said){ss.said=1;if(!guide.demo)coach('前方紅燈：停在停止線前','warn',2.2,3);}}
   if(!ss.viol&&fb>S.stop+0.5&&fb<S.stop+6&&ss.ph==='R'){ss.viol=true;gameViol('nv_red','闖紅燈','紅燈要停！停在停止線前，等綠燈再走');ss.ph='G';}
   nvSigSet(k,ss.ph);}}
 /* ---------- 對向車（兩條長直線各一台） ---------- */
@@ -189,19 +192,23 @@ function nvTick(lv,st,c,dt){if(guide.quiet||FK.frz)return null;if(!st.nv){st.nv=
  for(const I of NV_I){const R=N.res[I.id];if(R.ok!=null&&!I.dest)continue;if(I.far&&c.s>=I.far.s&&c.s<I.far.s+200)nvSay(st,I,'far');if(I.near&&c.s>=I.near.s&&c.s<I.near.s+120)nvSay(st,I,'near');if(I.end&&c.s>=I.end.s)nvSay(st,I,'end');}
  // 錯路：在錯的分支裡、離開主線、過了判定距離 → リルート
  if(W.b&&W.b.sp.wrong&&W.out&&Math.abs(c.d)>BANK+(W.b.sp.outM||0)&&W.u>=(W.b.sp.commit||0)){const I=NV_DEC.find(x=>x.wrong.includes(W.b.id));if(I){nvReroute(st,I,W.b.id);return null;}}
- // 車線（右車線）：分岔前 30 m 的位置
- {const I=NV_I[4],R=N.res[I.id];if(R.lane==null&&c.s>=NV_X.lf-30){R.lane=c.d<-0.3;if(!R.lane&&!guide.demo)coach('還在左車道：左車道前面會分出去（往港）。導航說「右車線」＝右邊車道','warn',3.6,4);}}
+ // 車線（右側の車線）：分岔前 30 m 的位置
+ {const I=NV_I[4],R=N.res[I.id];if(R.lane==null&&c.s>=NV_X.lf-30){R.lane=c.d<-0.3;if(!R.lane&&!guide.demo&&N.lvl!=='ja')coach('還在左車道：左車道前面會分出去（往港）。導航說「右側の車線」＝右邊車道','warn',3.6,4);}}
  if(W.gore&&!N.gore){N.gore=1;if(!guide.demo)coach('壓到導流帶了：最後一刻硬切很危險，下次提早換車道','warn',3,4);}
  // 通過判定點（在主線上）→ 這一句結算
  for(const I of NV_DEC){const R=N.res[I.id];if(R.ok!=null)continue;if(c.s>I.dec&&Math.abs(c.d)<BANK+0.5){R.ok=R.wrong===0&&(I.lane?R.lane===true:true);R.t=stats.t;nvUiSync(st);}}
  // 目的地
  if(c.s>=NV_X.fin&&!N.done){N.done=true;return{done:true};}
  nvHud(st,c);return null;}
+function nvReSeg(I,bid){const q=(I.reBy&&I.reBy[bid])||I.re||'near';return typeof q==='string'?I[q]:q;}
+// 放回之後：起點在放回位置之前（含）的句子都算唸過（不然下一幀又把「約 300 公尺後」接著唸出來）；重唸的就是 near 那句時，near 也算唸過
+function nvMarkSaid(N,I,back,seg){for(const J of NV_I){const r=N.res[J.id];if(J===I)r.said={};if(r.ok!=null&&J!==I)continue;for(const w of['far','near'])if(J[w]&&(J[w].s<=back||(J===I&&J[w]===seg)))r.said[w]=1;}if(I.id==='i4')N.res.i3.said={far:1,near:1};}
+function nvSaySeg(st,I,seg){const N=st.nv;if(!seg||guide.quiet)return;const T=nvText(seg,N.lvl),est=fkSayJa(T.raw);fkSub(Object.assign({sec:Math.max(6,est+2.5)},T));N.last={id:I.id};}
 function nvReroute(st,I,bid){const N=st.nv,R=N.res[I.id];R.wrong++;N.wrong++;N.penT+=45;N.log.push({id:I.id,b:bid,t:stats.t});if(I.id==='i5')R.lane=false;
  const back=(I.back&&I.back[bid])||I.back.d;try{gameRecEv('warn','轉錯路口，重新規劃');}catch(e){}
  fkReroute({t:'ルートを外れました',s:'新しいルートを探索します',note:i18nT('轉錯了：回到路口前再聽一次（多算 45 秒）'),sec:2.2,draw:(g,w,h)=>nvMap(g,w,h,I,bid),
-  back:{s:back,d:LANE,u:25/KMH},onPlace:()=>{const r=N.res[I.id];r.said={};if(I.id==='i4'){N.res.i3.said={far:1,near:1};}nvSigReset(st,I);},
-  done:()=>{if(state!=='run')return;const seg=I.near?'near':'far';if(I.id==='i4'){const J=NV_I[2];nvSay(st,J,'near',true);}else nvSay(st,I,seg,true);nvUiSync(st);}});
+  back:{s:back,d:LANE,u:25/KMH},onPlace:()=>{nvMarkSaid(N,I,back,nvReSeg(I,bid));nvSigReset(st,I);},
+  done:()=>{if(state!=='run')return;nvSaySeg(st,I,nvReSeg(I,bid));nvUiSync(st);}});
  nvUiSync(st);}
 function nvSigReset(st,I){const N=st.nv;if(I.id==='i3'&&N.sig.j2&&I.back)N.sig.j2.ph=N.sig.j2.ph;}
 // 繞回小地圖：路口附近的路（主線＋支路）、正確的路（藍）、你開錯的那條（紅虛線）
@@ -224,7 +231,7 @@ function nvMap(g,w,h,I,bid){g.fillStyle='#e8edf3';g.fillRect(0,0,w,h);const X=I.
 function nvUiInit(){if(NV.ui.card)return;const hud=$('hud');
  const c=gameEl('div','nv-card fk-stk',null,hud);c.dataset.ord=1;c.id='nvCard';c.hidden=true;c.setAttribute('aria-hidden','true');c.innerHTML='<div class="nv-ab"><svg viewBox="0 0 48 48" width="44" height="44"><path class="nv-a" d="" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path class="nv-h" d="" fill="#fff"/></svg><b class="nv-d"></b></div><div class="nv-tx"><b class="nv-n" data-noi18n lang="ja"></b><small class="nv-nn"></small><div class="nv-ln"></div></div>';NV.ui.card=c;
  const k=gameEl('div','nv-cnt',null,hud);k.id='nvCnt';k.hidden=true;k.innerHTML='<span class="nv-w"></span><span class="nv-ok"></span>';NV.ui.cnt=k;
- const st=document.createElement('style');st.textContent='.nv-card{position:fixed;z-index:30;left:12px;right:12px;top:176px;margin:0 auto;max-width:470px;display:flex;gap:10px;align-items:stretch;border-radius:14px;background:rgba(14,40,88,.9);border:1.5px solid rgba(160,195,255,.7);color:#fff;padding:7px;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.3)}.nv-card[hidden]{display:none}'+
+ const st=document.createElement('style');st.textContent='.nv-card{position:fixed;z-index:30;left:12px;top:176px;width:min(250px,calc(100vw - 150px));box-sizing:border-box;display:flex;gap:10px;align-items:stretch;border-radius:14px;background:rgba(14,40,88,.9);border:1.5px solid rgba(160,195,255,.7);color:#fff;padding:7px;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.3)}.nv-card[hidden]{display:none}'+
   '.nv-ab{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:74px;border-radius:10px;background:#1c56b8;padding:4px 6px}.nv-d{font:700 19px/1 "Barlow Condensed","Noto Sans TC",sans-serif;margin-top:2px}.nv-tx{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}.nv-n{font-size:17px}.nv-nn{font-size:11px;opacity:.75}.nv-ln{display:flex;gap:5px;margin-top:4px}.nv-ln:empty{display:none}.nv-ln span{display:grid;place-items:center;width:38px;height:28px;border-radius:7px;background:rgba(255,255,255,.18);font-size:17px;font-weight:800}.nv-ln span.on{background:#fff;color:#123}'+
   '.nv-cnt{position:fixed;z-index:30;right:12px;top:120px;display:flex;flex-direction:column;gap:5px;pointer-events:none}.nv-cnt[hidden]{display:none}.nv-cnt span{font:700 13px/1 "Noto Sans TC",sans-serif;color:#fff;background:rgba(20,110,70,.88);border:1px solid rgba(160,240,190,.7);border-radius:9px;padding:5px 9px;text-align:center}.nv-cnt .nv-w.bad{background:rgba(160,50,40,.88);border-color:rgba(255,160,150,.7)}'+
   '@media (orientation:landscape){.nv-card{top:64px;left:auto;right:12px;width:330px}.nv-cnt{top:150px}}';document.head.appendChild(st);}
@@ -237,7 +244,7 @@ function nvHud(st,c){const N=st.nv,e=NV.ui.card;if(!e)return;if(N.lvl==='ja'||FK
  if(!I||I.X-c.s>420||(!I.dest&&!N.res[I.id].said.far&&!N.res[I.id].said.near&&!(I.noFar&&N.res.i3.said.near))){if(!e.hidden)e.hidden=true;return;}
  const dist=Math.max(0,I.X-c.s),key=I.id+'|'+Math.round(dist/10);if(key!==N.hk){N.hk=key;const dir=I.dest?'G':I.lane?'S':I.dir,ar=NV_AR[dir]||NV_AR.S;e.querySelector('.nv-a').setAttribute('d',ar[0]);e.querySelector('.nv-h').setAttribute('d',ar[1]);
   e.querySelector('.nv-d').textContent=dist<15?'':(dist>=1000?(dist/1000).toFixed(1)+'km':(Math.round(dist/10)*10)+'m');
-  e.querySelector('.nv-n').textContent=I.dest?NV_DEST:(I.name||(I.lane?'車線':'　'));e.querySelector('.nv-nn').textContent=I.dest?'目的地':I.name?'（虛構地名）':I.lane?'右車線':'';
+  e.querySelector('.nv-n').textContent=I.dest?NV_DEST:(I.name||(I.lane?'車線':'　'));e.querySelector('.nv-nn').textContent=I.dest?'目的地':I.lane?'右側の車線':'';
   const ln=e.querySelector('.nv-ln');ln.textContent='';if(I.lane||(c.s>NV_X.ow0&&c.s<NV_X.lf)){for(const k of['↖','↑']){const sp=gameEl('span',k==='↑'?'on':'',null,ln);sp.textContent=k;}}}
  if(e.hidden)e.hidden=false;}
 function nvUiHide(){if(NV.ui.card)NV.ui.card.hidden=true;if(NV.ui.cnt)NV.ui.cnt.hidden=true;}
@@ -248,7 +255,7 @@ function nvUiHide(){if(NV.ui.card)NV.ui.card.hidden=true;if(NV.ui.cnt)NV.ui.cnt.
 {const _nc=n1Cache;n1Cache=function(){const lv=L;if(lv&&lv.nav17){const st=lv._st,lvl=st&&st.nv?st.nv.lvl:NV.lvl;if(lvl!=='full')return null;}return _nc();};}
 {const _nb=n1Build0;n1Build0=function(lv,C){const r=_nb(lv,C);try{if(lv&&lv.nav17){C.M=NV_I.map(i=>({s:i.X,k:i.dest?'dest':i.lane?'straight':i.dir==='L'||i.dir==='BL'?'left':i.dir==='R'?'right':'straight',to:i.dest?[NV_DEST,'Ryokan']:i.name?[i.name,i.name]:null}));C.M.sort((a,b)=>a.s-b.s);}}catch(e){nvLog(e,'n1');}return r;};}
 /* ---------- 簡報頁：字幕難度、預覽、暖身、這關會聽到 ---------- */
-const NV_WQ=[['左方向です','←'],['右方向です','→'],['道なりです','↑'],['斜め左方向です','←'],['右車線です','車線'],['まもなく、左方向です','←'],['この先、直進です','↑'],['2つ目の信号を右方向です','→']];
+const NV_WQ=[['左方向です','←'],['右方向です','→'],['道なりです','↑'],['斜め左方向です','←'],['右側の車線を走行してください','車線'],['まもなく、左方向です','←'],['この先、直進です','↑'],['2つ目の信号を右方向です','→']];
 function nvBrief(lv){let el=$('nvBrief');if(!lv||!lv.nav17){if(el)el.hidden=true;return;}
  if(!el){el=document.createElement('section');el.className='panel nv-brief';el.id='nvBrief';const sc=$('brScene');sc.parentNode.insertBefore(el,sc.nextSibling);
   const st=document.createElement('style');st.textContent='.nv-brief .seg{margin:6px 0}.nv-pv{margin-top:8px;border-radius:12px;padding:9px 12px;background:rgba(10,16,26,.55);border:1px solid rgba(255,255,255,.15)}.nv-pv .fk-sj{font-size:16px}.nv-pv small{font-size:11.5px;opacity:.7}.nv-pv .fk-kw span{font-size:12px}'+
@@ -256,7 +263,7 @@ function nvBrief(lv){let el=$('nvBrief');if(!lv||!lv.nav17){if(el)el.hidden=true
    '.nv-gl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:6px;font-size:13.5px}.nv-gl b{font-weight:700}.nv-gl span{opacity:.78}.nv-goal{margin-top:10px;border-radius:12px;padding:8px 12px;background:rgba(255,200,0,.1);border:1px solid rgba(255,200,0,.45);font-size:13px}.nv-vo{font-size:12.5px;opacity:.8;margin-top:6px}';document.head.appendChild(st);}
  el.hidden=false;fkSubEl();const vs=fkJaState();   // fkSubEl：字幕的樣式（關鍵字上色、小標）預覽也要用
  el.innerHTML='<h2>字幕難度</h2><div class="seg" id="nvLvl"><button data-v="full">字幕全開</button><button data-v="kw">只有關鍵字</button><button data-v="ja">只有日文</button></div><div class="nv-pv" id="nvPv"></div>'+
-  '<p class="nv-vo">'+(vs==='none'?'這台裝置沒有語音合成：看字幕＋聽提示音「ポーン」一樣能玩。':'語音：用裝置內建的日文語音（要先打開「聲音」）。沒有日文聲音時看字幕＋提示音照樣能玩。')+'</p>'+
+  '<p class="nv-vo">'+(vs==='none'?'這台裝置沒有語音合成：看字幕＋聽提示音「ポーン」一樣能玩。':'語音：用裝置內建的日文語音（要先打開「聲音」）。沒有日文聲音時看字幕＋提示音照樣能玩。')+'</p><p class="nv-vo">路線上的地名都是虛構的。</p>'+
   '<div class="nv-wu"><h3>暖身：聽音辨方向（6 題，可以跳過）</h3><div class="nv-wq" id="nvWq" aria-live="polite"></div><div class="nv-wr"><button type="button" class="btn nv-sp" id="nvWp" aria-label="播放">🔊</button><button type="button" class="btn" data-a="←">←</button><button type="button" class="btn" data-a="↑">↑</button><button type="button" class="btn" data-a="→">→</button><button type="button" class="btn" data-a="車線">車線</button></div></div>'+
   '<h2 style="margin-top:12px">這關會聽到</h2><div class="nv-gl">'+NV_GLOSS.map(g=>'<b data-noi18n lang="ja">'+g[0]+'</b><span>'+g[1]+'</span>').join('')+'</div>'+
   '<div class="nv-goal">目標：轉錯 0、車線全對＝A。用「只有日文」拿 A，解鎖成就「聽得懂日文導航」。</div>';
@@ -276,7 +283,7 @@ function nvWarmAns(a){const W=NV.warm;if(!W||W.i>=W.q.length)return;if(!W.played
 /* ---------- 講評 ---------- */
 function nvEval(lv,st){const N=st.nv||nvStInit(),nv=(GRU.v||[]).length,dec=NV_DEC.map(i=>({i,r:N.res[i.id]})),ok=dec.filter(x=>x.r.ok).length,n=dec.length,laneOk=N.res.i5.lane===true;
  const grade=(N.wrong===0&&laneOk&&nv===0)?'A':N.wrong<=1?'B':'C';const pct=Math.round(ok/n*100);
- const lines=[];if(N.wrong)lines.push('轉錯 '+N.wrong+' 次，リルート多花 '+N.penT+' 秒。');if(!laneOk)lines.push('「右車線です」那一句沒有換到右車道。');for(const v of GRU.v||[])lines.push('違規：'+v.txt+'。');
+ const lines=[];if(N.wrong)lines.push('轉錯 '+N.wrong+' 次，リルート多花 '+N.penT+' 秒。');if(!laneOk)lines.push('「右側の車線」那一句沒有換到右車道。');for(const v of GRU.v||[])lines.push('違規：'+v.txt+'。');
  lines.push(N.lvl==='ja'?(grade==='A'?'只有日文也全部聽懂了！':'下一步：同一關再用「只有日文」拿 A。'):'下一步：同一關換「只有日文」拿 A → 成就「聽得懂日文導航」。');
  if(grade==='A'&&N.lvl==='ja'){try{const k='snowdojo.ach17',a=JSON.parse(localStorage.getItem(k)||'[]');if(!a.includes('nav'))a.push('nav');localStorage.setItem(k,JSON.stringify(a));}catch(e){}st.nvAch=true;}
  st.nvRes={dec:dec.map(x=>({id:x.i.id,ok:!!x.r.ok,wrong:x.r.wrong,lane:x.r.lane})),lvl:N.lvl,first:(N.log[0]||{}).id||(laneOk?null:'i5'),grade};
@@ -292,21 +299,21 @@ const NV_LVN={full:'字幕全開',kw:'只有關鍵字',ja:'只有日文'};
   h+='</ul>'+(lv._st.nvAch?'<div class="nv-ach">成就解鎖：「聽得懂日文導航」</div>':'');el.innerHTML=h;
   el.querySelectorAll('.nv-ply').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const I=NV_I.find(x=>x.id===b.dataset.p),sg=segOf(I);if(sg)fkSayJa(sg.jp.replace(/<[^>]+>/g,''));}));
   // 換只有日文
-  let jb=$('nvJa');if(!jb){jb=document.createElement('button');jb.type='button';jb.className='btn';jb.id='nvJa';jb.textContent='換只有日文';jb.addEventListener('click',()=>{NV.lvl='ja';try{localStorage.setItem('snowdojo.nav17lv','ja');}catch(_){}const b=$('rsRetry');if(b)b.click();});const rb=$('rsRetry');if(rb&&rb.parentNode)rb.parentNode.insertBefore(jb,rb.nextSibling);}
+  let jb=$('nvJa');if(!jb){jb=document.createElement('button');jb.type='button';jb.className='btn';jb.id='nvJa';jb.textContent='改成只有日文';jb.addEventListener('click',()=>{NV.lvl='ja';try{localStorage.setItem('snowdojo.nav17lv','ja');}catch(_){}const b=$('rsRetry');if(b)b.click();});const rb=$('rsRetry');if(rb&&rb.parentNode)rb.parentNode.insertBefore(jb,rb.nextSibling);}
   jb.hidden=R.lvl==='ja';fkResKeep(el,res);}catch(e){nvLog(e,'res');}return r;};}
 // 重來時用目前選的難度
 {const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{const lv=LEVELS[levelIdx];if(lv&&lv.nav17&&lv._st)lv._st.nv=null;}catch(e){}return r;};}
 /* ---------- 英文 ---------- */
 try{i18n17o('NAV',{
  '跟著日文導航開':'Follow Japanese satnav','情境玩法 · 市區':'Situations · Town','日文導航':'Japanese satnav',
- '導航只講日文：聽懂「左方向」「道なり」「2つ目の信号」「右車線」「斜め左」，照做；轉錯會重新規劃路線（リルート）。':'The satnav only speaks Japanese: understand “左方向”, “道なり”, “2つ目の信号”, “右車線” and “斜め左”, and follow them. Take a wrong turn and it re-routes (リルート).',
+ '導航只講日文：聽懂「左方向」「道なり」「2つ目の信号」「右側の車線」「斜め左」，照做；轉錯會重新規劃路線（リルート）。':'The satnav only speaks Japanese: understand “左方向”, “道なり”, “2つ目の信号”, “右側の車線” and “斜め左”, and follow them. Take a wrong turn and it re-routes (リルート).',
  '這關導航只講日文：聽清楚再轉。日本靠左行駛':'The satnav only speaks Japanese here: listen before you turn. Keep left in Japan',
  '地方都市的郊外開到溫泉旅館，約 2.3 公里（地名虛構）。租來的車導航只講日文：聽一句、照做。路口有紅綠燈、順著路彎的陷阱、Y 字路，還有一段一方通行的兩車道。轉錯不會失敗，導航會重新規劃路線，回到路口前再聽一次。白天、乾燥路面。':'From the edge of a country town to a hot-spring inn, about 2.3 km (fictional names). The rental car’s satnav only speaks Japanese: hear a line, follow it. There are traffic lights, a bend that tempts you straight on, a Y-junction and a two-lane one-way street. A wrong turn doesn’t fail the run: the satnav re-routes and puts you back before the junction to hear it again. Daytime, dry road.',
  '先聽方向：「左方向」左轉、「右方向」右轉、「斜め左」Y 字路往左前方。':'Listen for the direction first: “左方向” left, “右方向” right, “斜め左” bear left at a Y-junction.',
  '「2つ目の信号」＝第 2 個紅綠燈：第 1 個要直走，邊開邊數。':'“2つ目の信号” = the 2nd traffic light: go straight at the first one and keep count.',
  '「道なり」＝順著路走：路彎就跟著彎，直直岔出去的小路不是。':'“道なり” = follow the road: when it bends, bend with it; the side road going straight on is not it.',
- '「右車線です」＝先換到右邊的車道：左車道前面會分出去。':'“右車線です” = move to the right lane: the left lane splits off ahead.',
- '聽不清楚就點字幕條的「再聽一次」。':'If you didn’t catch it, tap “再聽一次” (play again) on the subtitle bar.',
+ '「右側の車線」＝先換到右邊的車道：左車道前面會分出去。':'“右側の車線” = move to the right lane: the left lane splits off ahead.',
+ '聽不清楚就點字幕條的「再聽一次」。':'If you didn’t catch it, tap “Play again” on the subtitle bar.',
  'A：轉錯 0、車線全對、違規 0；B：轉錯 1 次以內；其他 C。用「只有日文」拿 A 解鎖成就「聽得懂日文導航」。':'A: no wrong turns, every lane right, no violations; B: at most one wrong turn; otherwise C. Get an A on “Japanese only” to unlock “I understand Japanese satnav”.',
  '用「只有日文」拿 A 解鎖成就「聽得懂日文導航」。':'Get an A on “Japanese only” to unlock “I understand Japanese satnav”.',
  '約 300 公尺後，在紅綠燈左轉。':'In about 300 m, turn left at the traffic light.','快到了：在紅綠燈左轉。':'Coming up: turn left at the lights.','300 m':'300 m','紅綠燈':'Lights','左轉':'Left','右轉':'Right','馬上':'Now',
@@ -320,15 +327,15 @@ try{i18n17o('NAV',{
  '「道なり」＝順著道路走：路往右彎就跟著彎，岔出去直直的小路不是。':'“道なり” = follow the road: it bends right, so bend with it; the straight side road is not it.',
  '「2つ目の信号」＝第 2 個紅綠燈。第 1 個（中央一丁目）要直走。':'“2つ目の信号” = the 2nd traffic light. Go straight at the first one (Chūō 1-chōme).',
  '「その先」＝接著的下一個路口：右轉完約 70 公尺就要左轉。':'“その先” = the next junction straight after: about 70 m after the right turn, turn left.',
- '「右車線」＝右邊的車道。左車道前面會分出去（往港的路）。':'“右車線” = the right-hand lane. The left lane splits off ahead (towards the port).',
+ '「右側の車線」＝右邊的車道。左車道前面會分出去（往港的路）。':'“右側の車線” = the right-hand lane. The left lane splits off ahead (towards the port).',
  '「斜め左」＝Y 字路往左前方那條，不是直角左轉。':'“斜め左” = the road ahead-left at a Y-junction, not a right-angle left turn.',
  '左方向／右方向':'左方向／右方向','左轉／右轉':'Left / right','斜前方往左（Y 字路口）':'Bear left (Y-junction)','順著路走，不用轉':'Follow the road, no turn','先換到右邊車道':'Move to the right lane','第 2 個紅綠燈':'The 2nd traffic light','快到了':'Almost there',
- '綠燈了：這是第 1 個紅綠燈，直走':'Green: this is the 1st traffic light, go straight','前方紅燈：停在停止線前':'Red light ahead: stop at the line','闖紅燈':'Ran a red light','紅燈要停！停在停止線前，等綠燈再走':'Red means stop! Wait at the line for green',
+ '綠燈了':'Green light','前方第 2 個紅綠燈右轉。':'Turn right at the 2nd traffic light ahead.','快到了：左轉。':'Coming up: turn left.','綠燈了：這是第 1 個紅綠燈，直走':'Green: this is the 1st traffic light, go straight','前方紅燈：停在停止線前':'Red light ahead: stop at the line','闖紅燈':'Ran a red light','紅燈要停！停在停止線前，等綠燈再走':'Red means stop! Wait at the line for green',
  '和對向車擦撞':'Sideswiped an oncoming car','聽導航時眼睛還是要看路：靠左、看清楚對向再轉。':'Keep your eyes on the road while listening: keep left and check oncoming traffic before turning.',
- '還在左車道：左車道前面會分出去（往港）。導航說「右車線」＝右邊車道':'Still in the left lane: it splits off ahead (to the port). The satnav said “右車線” = right lane',
+ '還在左車道：左車道前面會分出去（往港）。導航說「右側の車線」＝右邊車道':'Still in the left lane: it splits off ahead (to the port). The satnav said “右側の車線” = right lane',
  '壓到導流帶了：最後一刻硬切很危險，下次提早換車道':'You crossed the hatched area: last-second cuts are dangerous. Change lanes earlier next time',
  '轉錯了：回到路口前再聽一次（多算 45 秒）':'Wrong turn: back before the junction to hear it again (+45 s)',
- '轉錯 {0}':'Wrong turns {0}','聽懂 {0}/{1}':'Understood {0}/{1}','（虛構地名）':'(fictional name)','車線':'Lane','右車線':'Right lane',
+ '轉錯 {0}':'Wrong turns {0}','聽懂 {0}/{1}':'Understood {0}/{1}','車線':'Lane','右側の車線':'Right lane',
  '轉錯路口，重新規劃':'Wrong turn, re-routed','字幕難度':'Subtitles','字幕全開':'Full','只有關鍵字':'Keywords only','只有日文':'Japanese only','預覽：{0}':'Preview: {0}',
  '這台裝置沒有語音合成：看字幕＋聽提示音「ポーン」一樣能玩。':'This device has no speech synthesis: you can still play with subtitles and the “pōn” chime.',
  '語音：用裝置內建的日文語音（要先打開「聲音」）。沒有日文聲音時看字幕＋提示音照樣能玩。':'Voice: uses your device’s built-in Japanese voice (turn Sound on first). Without a Japanese voice you can still play with subtitles and the chime.',
@@ -336,12 +343,12 @@ try{i18n17o('NAV',{
  '暖身完成：{0}／6 題答對':'Warm-up done: {0}/6 correct','先按 🔊 聽一句':'Tap 🔊 to listen first','對！':'Correct!','答案是 {0}':'The answer is {0}',
  '這關會聽到':'You’ll hear','目標：轉錯 0、車線全對＝A。用「只有日文」拿 A，解鎖成就「聽得懂日文導航」。':'Goal: no wrong turns and every lane right = A. Get an A on “Japanese only” to unlock “I understand Japanese satnav”.',
  '出發':'Go',
- '轉錯 {0} 次，リルート多花 {1} 秒。':'{0} wrong turns; re-routing cost {1} s.','「右車線です」那一句沒有換到右車道。':'You didn’t move to the right lane for “右車線です”.',
+ '轉錯 {0} 次，リルート多花 {1} 秒。':'{0} wrong turns; re-routing cost {1} s.','「右側の車線」那一句沒有換到右車道。':'You didn’t move to the right lane for “右側の車線”.',
  '只有日文也全部聽懂了！':'You understood everything in Japanese only!','下一步：同一關再用「只有日文」拿 A。':'Next: get an A on this level with “Japanese only”.',
  '下一步：同一關換「只有日文」拿 A → 成就「聽得懂日文導航」。':'Next: switch to “Japanese only” and get an A → achievement “I understand Japanese satnav”.',
  '聽懂率 {0}／{1}':'Understood {0}/{1}','聽懂率':'Understood','轉錯':'Wrong turns','{0} 次':'{0}','+{0} 秒':'+{0} s',
  '每一句（{0}）':'Every line ({0})','● 這次最重要的一個問題':'● The one thing to fix','🔊 再聽一次':'🔊 Play again','再聽一次':'Play again',
- '成就解鎖：「聽得懂日文導航」':'Achievement unlocked: “I understand Japanese satnav”','換只有日文':'Try Japanese only',
+ '成就解鎖：「聽得懂日文導航」':'Achievement unlocked: “I understand Japanese satnav”','改成只有日文':'Switch to Japanese only','路線上的地名都是虛構的。':'All place names on this route are fictional.',
  '導航語音（日文）':'Satnav voice (Japanese)','導航語音（日文）・只有關鍵字':'Satnav voice (Japanese) · keywords','導航語音（日文）・字幕全開':'Satnav voice (Japanese) · full subtitles',
  '港':'Port','温泉':'Onsen'});}catch(e){}
 try{Object.assign(window.__dojo,{nav17:{NV,NV17,NV_I,NV_X,NV_FK,NV_SIG,nvTick,nvEval,nvReroute,nvText,nvWarmReset,nvWarmAns,nvWarmPlay,nvLfD,NV_LFN}});}catch(e){}
