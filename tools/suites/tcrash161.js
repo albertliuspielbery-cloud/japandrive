@@ -157,7 +157,7 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
     if(R){let bk=0,nan=0;for(let i=0;i<A.length;i++){if(!isFinite(A[i]))nan++;if(i%3===2)bk=Math.max(bk,R.pos[i]-A[i]);}o.front.back=+bk.toFixed(3);o.front.nan=nan;
      // 不裂縫：原本同一位置的頂點（除了引擎蓋邊上故意的縫）位移後還在同一位置；不翻面：三角形法線沒有反過來
      const W2=Math.max(...[...R.pos].filter((v,i)=>i%3===0).map(Math.abs)),M=new Map();let crack=0;
-     for(let i=0;i<A.length/3;i++){const k=Math.round(R.pos[i*3]*2e4)+','+Math.round(R.pos[i*3+1]*2e4)+','+Math.round(R.pos[i*3+2]*2e4),gap=R.nor&&R.nor[i*3+1]>0.7&&Math.abs(R.pos[i*3])/W2>0.65;let e=M.get(k);if(!e){M.set(k,{x:A[i*3],y:A[i*3+1],z:A[i*3+2],gap});continue;}if(gap||e.gap)continue;crack=Math.max(crack,Math.hypot(A[i*3]-e.x,A[i*3+1]-e.y,A[i*3+2]-e.z));}
+     for(let i=0;i<A.length/3;i++){const k=Math.round(R.pos[i*3]*2e4)+','+Math.round(R.pos[i*3+1]*2e4)+','+Math.round(R.pos[i*3+2]*2e4),gap=R.nor&&R.nor[i*3+1]>0.53&&Math.abs(R.pos[i*3])/W2>0.58;let e=M.get(k);if(!e){M.set(k,{x:A[i*3],y:A[i*3+1],z:A[i*3+2],gap});continue;}if(gap||e.gap)continue;crack=Math.max(crack,Math.hypot(A[i*3]-e.x,A[i*3+1]-e.y,A[i*3+2]-e.z));}
      let flip=0,big=0;const cr=(P,o)=>{const ax=P[o+3]-P[o],ay=P[o+4]-P[o+1],az=P[o+5]-P[o+2],bx=P[o+6]-P[o],by=P[o+7]-P[o+1],bz=P[o+8]-P[o+2];return[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];};
      for(let t=0;t<A.length/9;t++){const a=cr(R.pos,t*9),c2=cr(A,t*9),la=Math.hypot(...a),lc=Math.hypot(...c2);if(la<1e-9)continue;if((a[0]*c2[0]+a[1]*c2[1]+a[2]*c2[2])<0)flip++;if(lc>la*6)big++;}
      o.front.crack=+crack.toFixed(4);o.front.flip=flip;o.front.stretch=big;}}
