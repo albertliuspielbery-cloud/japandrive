@@ -4,13 +4,14 @@
 //  play ：教練政策開完整關（看標誌小題自動答對）：完成、A、9 個危險都判定且全部預判、小朋友 23／23、0 違規、分數 ≥ 90
 //  demo ：startDemo(true) 教練示範整關 → 「這就是 A 級的開法」（endDemo 拿到 A）
 //  bad  ：時速 40 直直開、不減速：失敗（撞到）或有違規／太晚、分數 < 80、不是 A；另一趟時速 25 不讓斑馬線 → 38 條違規
+//  fair ：時速 30、沒注意預兆、人衝出後 0.75 秒才煞死 → 停得住（6 個種子 × 3 種衝出）；時速 50 就停不住
 //  frz  ：看標誌小題停格：停格中 runFrame 120 次，物理狀態（位置、速度、航向、計時、危險狀態）完全不變；答完繼續開，速度接著原本的
 //  ghost：路邊停車、宅配車、對向車、腳踏車：看得到的都在場景裡、畫的位置＝碰撞位置；撞得到（開過去會撞上）；行人代理在換關後不會留在舊世界被畫出來
 //  en   ：英文頁：簡報、HUD、停格卡片、結果頁的文字沒有中文（日文詞照 l10n_ok.json）
 //  perf ：標準／高畫質在幾個點量 draw call、三角形（跟市區關 city 比），カーブミラー即時反射的成本
 const {open}=require('../hq/lib');const fs=require('fs'),path=require('path');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,600));};
-const ONLY=(process.env.ONLY||'build,play,demo,bad,frz,ghost,en,perf').split(','),want=k=>ONLY.includes(k),HQS=(process.env.HQS||'off,on').split(',');
+const ONLY=(process.env.ONLY||'build,play,demo,bad,fair,frz,ghost,en,perf').split(','),want=k=>ONLY.includes(k),HQS=(process.env.HQS||'off,on').split(',');
 const ALLOW=JSON.parse(fs.readFileSync(path.join(__dirname,'l10n_ok.json'),'utf8'));
 const INIT=(lang,hq)=>`window.__LANG='${lang}';if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:hq||'off',car:'yaris',tod:'day',weather:'clear'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');localStorage.removeItem('snowdojo.sch17ach');localStorage.removeItem('snowdojo.kyt17live');}`;
 const LIB=`window.__t17=(()=>{const D=window.__dojo,E=window.__ev;const idx=()=>D.LEVELS.findIndex(l=>l.key==='school17');
@@ -19,7 +20,7 @@ const LIB=`window.__t17=(()=>{const D=window.__dojo,E=window.__ev;const idx=()=>
  const drive=(pol,maxT)=>{let t=0;while(D.state()==='run'&&t<maxT){if(D.sch17.frz()){if(D.sch17auto)break;D.sch17.answer(D.sch17.SCH_Q[D.sch17.frz().k].a);D.sch17.go();}D.runFrame(1/60,pol());t+=1/60;}return t;};
  const lanePol=(kmh,dd)=>()=>{const c=D.sim,a=D.posAt(Math.min(c.s+6+Math.max(c.u,0)*.5,9999),dd==null?.9:dd),w=x=>{while(x>Math.PI)x-=2*Math.PI;while(x<-Math.PI)x+=2*Math.PI;return x;};const v=c.speed*3.6;
   return{thr:v<kmh-1?.35:0,brk:v>kmh+2?.3:0,steer:Math.max(-1,Math.min(1,w(Math.atan2(a.x-c.x,a.z-c.z)-c.psi)*2.4)),analog:true,steerAnalog:true};};
- return{D,E,idx,start,S,drive,lanePol};})();`;
+ return{D,E,idx,start,S,drive,lanePol};})();0;`;   // 最後的 0：evaluate 不要把整個 __dojo 序列化回來（高畫質時太大，頁面會被關掉）
 const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.sch17,null,{timeout:300000});await pg.waitForTimeout(1500);await pg.evaluate(LIB);return;}catch(e){console.log('lib retry',String(e).slice(0,120));await pg.waitForTimeout(3000);}}throw new Error('lib');};
 const {chromium}=require('playwright-core');const env17=require('../lib/env');
 async function openEn(vw,vh,init){const src=fs.readFileSync(path.join(env17.WORK,'en_test.html'),'utf8'),P=path.join(env17.WORK,'__en17.html');if(src.split('window.__dojo={').length!==2)throw new Error('hook');fs.writeFileSync(P,src.replace('window.__dojo={','window.__ev=s=>eval(s);window.__dojo={'));
@@ -30,7 +31,7 @@ async function openEn(vw,vh,init){const src=fs.readFileSync(path.join(env17.WORK
 const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-a.length))t=t.split(w).join('');return(t.match(/[\u3400-\u9fff]+/g)||[]);};
 (async()=>{const errs=[];
  // ================= build / play / demo / bad / frz / ghost =================
- if(['build','play','demo','bad','frz','ghost'].some(want)){const P=await open(390,844,1,{init:INIT('zh','off')});errs.push(...P.errs);const pg=P.pg;await lib(pg);
+ if(['build','play','demo','bad','fair','frz','ghost'].some(want)){const P=await open(390,844,1,{init:INIT('zh','off')});errs.push(...P.errs);const pg=P.pg;await lib(pg);
   try{
   if(want('build')){const r=await pg.evaluate(()=>{const {D,E,start}=window.__t17;const lv=start(7);const O=D.sch17.SCH.obj;const g=E('gameGroupOf')(lv);
     const marks=[];E('world').children.forEach(o=>{if(o.isMesh&&o.material===E('MAT').mark)marks.push(o);});
@@ -52,6 +53,13 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
     start(12345);const S1=S();S1.C.onc.ph=2;E('placeSim')(528,.9,0,25/3.6);let t=0;while(D.state()==='run'&&D.sim.s<600&&t<200){if(D.sch17.frz()){D.sch17.answer(0);D.sch17.go();}D.runFrame(1/60,lanePol(25,.9)());t+=1/60;}
     const s2=S();return{a,b:{state:D.state(),s:+D.sim.s.toFixed(0),viol:s2.viol.map(v=>v.k),h7:s2.hz.h7.res,F:s2.F}};});
    ok('bad 40 km/h not A',r.a.grade!=='A'&&(r.a.grade==='X'||r.a.sc.total<80||r.a.viol.length>0),r.a);ok('bad crosswalk → 38',r.b.viol.includes('xw38'),r.b);}
+  if(want('fair')){const r=await pg.evaluate(()=>{const {D,E,start,S,lanePol}=window.__t17,out=[];
+    // 公平：時速 30、完全沒注意到預兆，人衝出來後 0.75 秒才踩死煞車（一般人的反應時間）→ 停得住、不撞到。每種危險 × 6 個種子
+    const run=(seed,hz,from,react,kmh)=>{start(seed);const s=S();s.C.onc.ph=2;E('placeSim')(from(s),hz==='h2'?.2:.9,0,kmh/3.6);E('sim').gear='D';let te=null,t=0;while(D.state()==='run'&&t<25){const h=S().hz[hz];if(te==null&&h.ev!=null)te=t;const p=lanePol(kmh,hz==='h2'?.2:.9)();if(te!=null&&t-te>=react){p.thr=0;p.brk=1;}D.runFrame(1/60,p);t+=1/60;
+       const st=D.LEVELS[window.__t17.idx()]._st;if(st.pend)return{hit:st.pend.reason,te};if(te!=null&&D.sim.speed<.2)return{ok:1,gap:hz==='h2'?+(S().P.h2k.s-D.sim.s-E('carCorners()')[0]).toFixed(1):null};}return{to:1,te,s:D.sim.s};};
+    for(const seed of[1,22,333,4444,5,66]){out.push(['h2@30',seed,run(seed,'h2',s=>s.L.h2-45,.75,30)]);out.push(['h1@30',seed,run(seed,'h1',s=>s.L.h1-36,.75,30)]);out.push(['h4@30',seed,run(seed,'h4',s=>s.L.h4-42,.75,30)]);}
+    const fast=[1,22,333].map(seed=>run(seed,'h2',s=>s.L.h2-45,.75,50));return{out,fast};});
+   ok('fair 30 km/h stops in time',r.out.every(o=>o[2].ok),r.out.filter(o=>!o[2].ok).concat(r.out.slice(0,2)));ok('fair 50 km/h does not',r.fast.some(o=>o.hit),r.fast);}
   if(want('frz')){const r=await pg.evaluate(()=>{const {D,E,start,S}=window.__t17;start(5);D.sch17auto=false;let t=0;while(D.state()==='run'&&!D.sch17.frz()&&t<200){D.runFrame(1/60,D.coachPolicy());t+=1/60;}
     const F=D.sch17.frz();if(!F)return{noFrz:1,s:D.sim.s};const pick=o=>JSON.stringify(o);const c=D.sim,keys=['x','z','y','psi','s','d','u','v','r','speed','beta','steer','thr','brk'];const snap=()=>pick(keys.map(k=>c[k]))+pick(S())+E('stats').t.toFixed(6);
     const a=snap(),u0=c.speed;for(let i=0;i<120;i++)D.runFrame(1/60,{thr:1,brk:0,steer:1,analog:true,steerAnalog:true});const b=snap();const vis=!document.getElementById('schQz').hidden;

@@ -377,7 +377,10 @@ document.addEventListener('keydown',e=>{if(!KYT.on&&!KYT.live)return;if(e.key===
  '.kyt-radar{border-radius:14px;border:1px solid rgba(255,255,255,.14);padding:10px 12px}.kyt-radar h3{margin:0;color:#ffd100;font-size:15px}.kyt-radar canvas{width:100%;height:auto;display:block}'+
  '.kyt-weak{margin-top:10px;border-radius:14px;border:1.5px solid #d6453b;background:rgba(214,69,59,.08);padding:12px 14px}.kyt-weak b{color:#ff8a70}.kyt-weak p{margin:6px 0 10px;font-size:14px;line-height:1.6}.kyt-wb{display:grid;grid-template-columns:1fr 1fr;gap:10px}.kyt-wb .btn{min-height:46px}'+
  '.kyt-jp{margin-top:10px}.kyt-jp p{margin:4px 0;font-size:13.5px;color:var(--muted,#9aa);line-height:1.6}.kyt-ach{margin-top:10px;padding:12px 14px;border-radius:14px;border:1px solid #2fa04f;background:rgba(47,160,79,.12);font-weight:800;font-size:14px}.kyt-ach.got{background:#1f5e37;color:#d9ffe6}'+
- '.kyt-ra{display:grid!important;grid-template-columns:1.2fr 1fr 1fr;gap:8px}.kyt-ra .btn{min-height:50px}';
+ '.kyt-ra{display:grid!important;grid-template-columns:1.2fr 1fr 1fr;gap:8px}.kyt-ra .btn{min-height:50px}'+
+ // 橫拿：頂欄、底欄收窄，揭曉卡靠右（左邊還看得到場景）
+ '@media (orientation:landscape) and (max-height:560px){.kyt-bar{padding:calc(env(safe-area-inset-top,0px) + 6px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}.kyt-bt b{font-size:17px}.kyt-bt small,.kyt-bt span{font-size:12px}.kyt-ring{width:50px;height:50px}.kyt-ring b{font-size:18px}.kyt-ring small{bottom:6px;font-size:9.5px}'+
+ '.kyt-foot{padding:14px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 8px) max(16px,env(safe-area-inset-left,0px))}.kyt-found b{font-size:17px}.kyt-hint{display:none}.kyt-hud.rev .kyt-foot{left:auto;width:min(380px,46%);background:none;padding-left:0}.kyt-card{padding:10px 12px}.kyt-ce,.kyt-ct{font-size:13px;line-height:1.45;margin-bottom:6px}.kyt-cb .btn{min-height:44px}.kyt-cd{font-size:72px}}';
  document.head.appendChild(st);})();
 
 /* ---------- 英文 ---------- */

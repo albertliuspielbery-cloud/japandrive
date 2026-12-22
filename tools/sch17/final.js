@@ -1,9 +1,9 @@
-// [1.7-SCH]／[1.7-KYT] 給使用者核准的實際遊戲畫面（直式、繁中）。用法：flock … node tools/sch17/final.js [off|on] [WxH] → tools/work/sch17/final/*.png
+// [1.7-SCH]／[1.7-KYT] 給使用者核准的實際遊戲畫面（直式、繁中）。用法：flock … node tools/sch17/final.js [off|on] [WxH]（CK=1 車內視角、OUTD=資料夾名、ONLY=school,kyt） → tools/work/sch17/final/*.png
 const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('path');const env=require('../lib/env');
 const HQV=process.argv[2]||'on',SZ=(process.argv[3]||'390x844').split('x').map(Number),DPR=+(process.env.DPR||2),ONLY=(process.env.ONLY||'school,kyt').split(',');
-const OUT=path.join(env.WORK,'sch17','final');fs.mkdirSync(OUT,{recursive:true});
+const OUT=path.join(env.WORK,'sch17',process.env.OUTD||'final'),CK=process.env.CK==='1';fs.mkdirSync(OUT,{recursive:true});
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQV,car:'yaris',tod:'day',weather:'clear'});
-(async()=>{const {br,pg,errs}=await open(SZ[0],SZ[1],DPR,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.tabhint','1');localStorage.removeItem('snowdojo.sch17ach');localStorage.removeItem('snowdojo.kyt17');}`});
+(async()=>{const {br,pg,errs}=await open(SZ[0],SZ[1],DPR,{init:(CK?'window.__CK=1;':'')+`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.tabhint','1');localStorage.removeItem('snowdojo.sch17ach');localStorage.removeItem('snowdojo.kyt17');}`});
  const shot=async(n,wait)=>{await frames(pg,wait||8);await pg.screenshot({path:path.join(OUT,n+'.png'),timeout:300000});console.log('shot',n);};
  const ev=(f,a)=>pg.evaluate(f,a);
  try{await ev(HQV=>{const D=window.__dojo,E=window.__ev;if(E('settings').hq!==HQV)E('hqSetLevel')(HQV);D.manual=true;},HQV);await pg.waitForTimeout(1500);
@@ -11,7 +11,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
    // 開始畫面（簡報頁）
    await ev(()=>{const D=window.__dojo;D.sch17.seed(2468);D.openBrief(D.LEVELS.findIndex(l=>l.key==='school17'));});await pg.waitForTimeout(900);await shot('S1_brief_top');
    await ev(()=>{const b=document.getElementById('schBrief');if(b)b.scrollIntoView({block:'start'});});await pg.waitForTimeout(400);await shot('S1_brief_meet');
-   await ev(()=>{const D=window.__dojo;D.startLevel(D.LEVELS.findIndex(l=>l.key==='school17'));D.sch17auto=false;window.__ev('cd=0');
+   await ev(()=>{const D=window.__dojo;D.startLevel(D.LEVELS.findIndex(l=>l.key==='school17'));D.sch17auto=false;window.__ev('cd=0');if(window.__CK)window.__ev('visSetView')(true);
     window.__go=(fn,maxT)=>{let t=0;while(D.state()==='run'&&t<maxT){if(D.sch17.frz())return'frz';if(fn())return'ok';D.runFrame(1/60,D.coachPolicy());t+=1/60;}return'to';};});
    const S=()=>'window.__dojo.LEVELS.find(l=>l.key==="school17")._st.sch';
    // 小學生成群（預兆圈）

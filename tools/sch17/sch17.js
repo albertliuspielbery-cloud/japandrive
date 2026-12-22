@@ -38,7 +38,7 @@ function schLevel(){const lv=Object.assign(g19Common(),{key:SCH_KEY,name:SE('通
    SE('經過小朋友：離 1.5 m 以上，或時速 10 以下慢慢過；綠色路肩是行人的，車輪不要壓上去。','Passing kids: leave 1.5 m or more, or creep by at 10 km/h or less; the green strip is for pedestrians, keep your wheels off it.'),
    SE('導護志工舉起黃旗＝停：停在停止線前，等小朋友全部走完、旗子放下再走。','Crossing guard raises the yellow flag = stop at the stop line until every child has crossed and the flag is lowered.'),
    SE('時段限制標誌要看下面的時間：「7-9」是早上 7～9 點、「14-16」是下午 2～4 點不能進。','Read the times under time-restricted signs: 7-9 means 7 to 9 am, 14-16 means 2 to 4 pm, no entry.')],
-  goal:SE('讓小朋友全部安全到家：危險預知分數 80 以上、0 碰撞、0 違規是 A；60 以上是 B。撞到人車就失敗。','Get every child home safely: a hazard-awareness score of 80+ with no collisions and no violations is an A; 60+ is a B. Hitting anyone or anything fails.'),
+  goal:(SE('讓小朋友全部安全到家。','Get every child home safely.'),SE('危險預知分數 80 以上、0 碰撞、0 違規是 A；60 以上是 B；撞到人車就失敗。','A hazard-awareness score of 80+ with no collisions and no violations is an A; 60+ is a B; hitting anyone or anything fails.'),SE('讓小朋友全部安全到家。危險預知分數 80 以上、0 碰撞、0 違規是 A；60 以上是 B；撞到人車就失敗。','Get every child home safely. A hazard-awareness score of 80+ with no collisions and no violations is an A; 60+ is a B; hitting anyone or anything fails.')),   // 結果頁「想拿 A：」只留第一句後面的部分
   tick(L0,st,c,dt){return schTick(L0,st,c,dt);},evaluate(st){return schEval(this,st);}});
  lv.lede=lv.short;return lv;}
 queueMicrotask(()=>{try{if(LEVELS.some(l=>l.key===SCH_KEY))return;const lv=schLevel();
@@ -249,7 +249,7 @@ function schH2(S,c,dt,fb,kmh){const h=S.hz.h2,C=S.C.p1,p=S.P.h2k,B=S.B,X=C.s+2.8
  if(h.om==null&&X-fb<34&&X-fb>0){schHzOmen(S,'h2');B.v=1;B.s=X+.3;B.d=2.3;B.vd=-3.0;B.vs=.15;if(!guide.demo)coach(SE('球從停著的車前面滾出來了！後面一定有小孩','A ball just rolled out from in front of the parked car! A child will be right behind it'),'danger',2.8,5);}
  if(B.v){B.d+=B.vd*dt;B.s+=B.vs*dt;B.vd*=Math.pow(.55,dt);if(B.d<-3.35){B.d=-3.35;B.vd=0;}B.rot=(B.rot||0)+Math.abs(B.vd)*dt/.11;}
  if(!p.dn){if(h.ev==null){if(h.om!=null&&(X-fb<16||S.t-h.om>3.2))schHzEv(S,'h2',kmh),p.run=1,p.rt=0;}
-  if(p.run===1){p.rt+=dt;if(p.s<X-.1)schWalk(p,2.4,-.9,dt,'run');else if(p.d>1.15)schWalk(p,.1,-2.7,dt,'run');else{p.run=2;p.rt=0;if(!guide.demo)coach(SE('小孩衝出來了！','A child darted out!'),'danger',1.6,6);}}
+  if(p.run===1){p.rt+=dt;if(p.s<X-.1)schWalk(p,2.4,-.9,dt,'run');else if(p.d>.4)schWalk(p,.1,-2.7,dt,'run');else{p.run=2;p.rt=0;if(!guide.demo)coach(SE('小孩衝出來了！','A child darted out!'),'danger',1.6,6);}}
   else if(p.run===2){p.rt+=dt;schWalk(p,0,0,dt,'stand');schLook(p,-1,.2);if(p.rt>1.3)p.run=3;}
   else if(p.run===3){if(p.d<3.4)schWalk(p,0,1.6,dt,'walk');else{p.run=4;schLook(p,0,-1);p.a='stand';}}}
  if(h.ev!=null&&!h.res){if(p.d<2.4&&Math.abs(p.s-fb)<3&&kmh>6&&Math.abs(p.d-c.d)<2.0)h.near=1;if(fb>X+2||S.t-h.ev>14)schHzDone(S,'h2');}}
@@ -570,9 +570,18 @@ function schBrief(lv){let box=$('schBrief');if(!schIs(lv)||state!=='brief'){if(b
  '.sch-rbetter{padding:10px 12px;border-radius:12px;border:1px solid #c9a21a;background:rgba(201,162,26,.1)}.sch-rbetter b{color:#ffd84a}.sch-rbetter p{margin:6px 0 8px;font-size:14px;line-height:1.6}.sch-rach{padding:10px 12px;border-radius:12px;background:#1f5e37;color:#d9ffe6;font-weight:800}'+
  '.sch-ract{display:flex;gap:8px;flex-wrap:wrap}.sch-ract .btn{min-height:44px}'+
  '.sch-brief{margin:10px 0;display:grid;gap:8px}.sch-bz{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05)}.sch-bz img{width:56px;height:56px;flex:none}.sch-bz p{margin:0;font-size:14px;line-height:1.55}'+
- '.sch-brief h3{margin:2px 0;font-size:15px}.sch-brief ul{margin:0;padding-left:18px;display:grid;gap:4px}.sch-brief li b{display:block;font-size:14px}.sch-brief li small{color:var(--muted,#9aa);font-size:12.5px}.sch-bgoal{margin:0;padding:8px 10px;border-radius:10px;border:1px solid #8a6d10;background:rgba(201,162,26,.12);font-size:13.5px}';
+ '.sch-brief h3{margin:2px 0;font-size:15px}.sch-brief ul{margin:0;padding-left:18px;display:grid;gap:4px}.sch-brief li b{display:block;font-size:14px}.sch-brief li small{color:var(--muted,#9aa);font-size:12.5px}.sch-bgoal{margin:0;padding:8px 10px;border-radius:10px;border:1px solid #8a6d10;background:rgba(201,162,26,.12);font-size:13.5px}'+
+ '@media (orientation:landscape) and (max-height:560px){.sch-meter{padding:4px 9px 5px}.sch-meter b{font-size:17px}.sch-kids{font-size:12px;padding:3px 8px}.sch-combo{font-size:13px;padding:3px 9px}.sch-qz{padding-top:calc(env(safe-area-inset-top,0px) + 10px)}.sch-qcard{width:min(640px,100%);padding:10px 14px}.sch-qrow{margin:4px 0 8px}.sch-qrow img{width:62px}.sch-qq{font-size:15.5px}.sch-qbtn .btn{min-height:44px}.sch-qexp{margin:8px 0 6px;font-size:13.5px;line-height:1.45}.sch-qgo{min-height:44px}}';
  document.head.appendChild(st);})();
 
+/* ---------- 手機、語音用的短句（18 字內；沒有登記的會自動截，主詞可能不見） ---------- */
+try{GSHORT.push([/^前方小學生成群/,SE('小學生成群：先放慢','Group of kids: slow down')],[/^球從停著的車/,SE('球！後面一定有小孩','A ball! A child will follow')],[/^看カーブミラー/,SE('鏡子裡有腳踏車：準備停','Bike in the mirror: get ready to stop')],
+ [/^對向來車：窄路會車/,SE('會車：靠左、20 以下','Oncoming car: keep left, 20 or less')],[/^學校門口：導護志工/,SE('導護志工舉旗：準備停','Guard\'s flag is up: get ready to stop')],[/^右邊的高齡者/,SE('高齡者要過馬路：等走完','Elderly person crossing: wait')],
+ [/^停在停止線前 ✓/,SE('旗子放下了：看左右再走','Flag down: look both ways, then go')],[/^斑馬線上有人一定要停/,SE('斑馬線有人：一定要停','People on the crosswalk: you must stop')],[/^小朋友旁邊要慢行/,SE('小朋友旁邊：10 以下','Next to kids: 10 km/h or less')],
+ [/^小朋友全部安全到家了/,SE('小朋友全部到家了！','Every child is home!')],[/^咚！ハンプ/,SE('咚！ハンプ 20 以下','Thump! Humps: 20 or less')],[/^教練：看到預兆/,SE('教練：有預兆，先鬆油門','Coach: warning sign, ease off')],[/^教練：高齡者在過馬路/,SE('教練：停下來等他走完','Coach: stop until they finish')],
+ [/^教練：有小朋友在路面上/,SE('教練：路上有人，停下來','Coach: someone on the road, stop')],[/^教練：對向來車/,SE('教練：靠左、20 以下','Coach: keep left, 20 or less')],[/^教練：對向車很近/,SE('教練：停下來讓它先過','Coach: stop and let it pass')],[/^教練：導護志工舉旗/,SE('教練：停止線前等小朋友','Coach: wait at the line for the kids')],
+ [/^教練：カーブミラー/,SE('教練：轉角前停，等它過','Coach: stop before the corner')],[/^教練：轉角前先放慢/,SE('教練：轉角前放慢到 12','Coach: slow to 12 for the corner')],[/^教練：兩邊都有人/,SE('教練：10 以下慢慢過','Coach: creep past below 10')],
+ [/^教練：看標誌下面的時間：「7-9」/,SE('教練：7-9 是早上，可以進','Coach: 7-9 is the morning: OK to enter')],[/^教練：看標誌下面的時間：「14-16」/,SE('教練：14-16 現在不能進','Coach: 14-16: no entry now')]);}catch(e){schLog(e,'short');}
 /* ---------- 英文 ---------- */
 Object.assign(I18N_EN,SCH_EN);try{if(typeof I18N!=='undefined'&&I18N){I18N.pats=null;if(I18N.memo)I18N.memo.clear();}}catch(e){}
 try{if(window.__dojo)window.__dojo.sch17={SCH,SCH_KEY,SCH_HZ,SCH_Q,schScore,schLayout,schNewSt,answer:i=>schQzAnswer(i),go:()=>schQzGo(),frz:()=>SCH.frz,res:()=>SCH.res,
