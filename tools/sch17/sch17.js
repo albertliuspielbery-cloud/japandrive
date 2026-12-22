@@ -232,7 +232,7 @@ function schTick(lv,st,c,dt){const S=st.sch;if(!S||S.hit)return null;S.t+=dt;con
  schHzWatch(S,c,kmh);
  try{schH1(S,c,dt,fb,kmh);schH2(S,c,dt,fb,kmh);schA1(S,c,dt,fb);schH3(S,c,dt,fb,kmh);schH4(S,c,dt,fb,kmh);schHump(S,c,dt,fb,kmh,'h5',SCH_HUMP[0]);schH6(S,c,dt,fb,kmh);schH7(S,c,dt,fb,kmh);
   schAmb(S,c,dt,fb,'a2',1);schH8(S,c,dt,fb,kmh);schHump(S,c,dt,fb,kmh,'h9',SCH_HUMP[1]);schAmb(S,c,dt,fb,'a3',-1);schQuizCheck(S,c,fb);}catch(e){schLog(e,'tick');}
- schPedHits(S,c,kmh);schCarHits(S,c,kmh);schAbeam(S,c,kmh);schGroups(S,c,fb);
+ schPedHits(S,c,kmh);schCarHits(S,c,kmh);schAbeam(S,c,kmh);schGroups(S,c,fb);schKick(S,c,dt);
  if(S.bump>0)S.bump=Math.max(0,S.bump-dt);
  // 終點前的話：小朋友揮手
  if(!S.finSaid&&fb>SCH_FIN-25){S.finSaid=1;if(!guide.demo&&!S.hit)coach(S.home>=S.homeN?SE('小朋友全部安全到家了：他們在跟你揮手！','Every child got home safely — they\'re waving at you!'):SE('快到了：慢慢開到前面的路口','Almost there: ease up to the junction ahead'),'info',3,4);}
@@ -302,6 +302,10 @@ function schH8(S,c,dt,fb,kmh){const h=S.hz.h8,p=S.P.h8e;if(p.dn)return;
  if(h.ev!=null){if(p.d<3.45)schWalk(p,0,.75,dt,'walk');else{p.a='stand';schLook(p,0,1);}}
  if(h.ev!=null&&!h.res){if(p.d>-2.4&&p.d<2.4&&Math.abs(p.s-fb)<2.5&&kmh>5)h.near=1;if((p.d>2.6&&fb>p.s-1)||fb>p.s+3)schHzDone(S,'h8');}
  if(h.om!=null&&!h.said){h.said=1;if(!guide.demo)coach(SE('右邊的高齡者在看路：可能要過馬路，而且走得慢。準備停下來等他走完','The elderly person on the right is watching the road: they may cross, slowly. Be ready to stop and wait until they finish'),'warn',3.4,4);}}
+// 球、筆袋：看得到的小東西，車子碰到會被推開（不算事故）
+function schKick(S,c,dt){const cc=carCorners(),hw=cc[2];for(const o of[S.B,S.I]){if(!o||!o.v)continue;const rel=o.s-c.s;
+  if(rel<cc[0]+.15&&rel>-cc[1]-.15&&Math.abs(o.d-c.d)<hw+.12&&c.speed>.3){o.ks=Math.max(o.ks||0,c.speed*1.15+.4);o.kd=(o.d>=c.d?1:-1)*1.2;o.s=Math.max(o.s,c.s+cc[0]+.16);}
+  if(o.ks>0){o.s+=o.ks*dt;o.d=clamp(o.d+(o.kd||0)*dt,-3.4,3.4);o.ks*=Math.pow(.35,dt);o.kd=(o.kd||0)*Math.pow(.3,dt);o.rot=(o.rot||0)+o.ks*dt/.11;if(o.ks<.05)o.ks=0;}}}
 // 撞到人：失敗（倒下、不血腥）
 function schPedHits(S,c,kmh){if(guide.quiet&&!guide.demo)return;for(const id in S.P){const p=S.P[id];if(!p.v||p.dn||Math.abs(p.d)>3.4||Math.abs(p.s-c.s)>6)continue;const q=posAt(clamp(p.s,0,totalLen-1),p.d),r=p.ty==='kid'?.19:.24;
   if(gameNpcHit({position:{x:q.x,z:q.z}},r,r,q.x,q.z,q.h)){p.dn=1;S.hit={id,t:S.t};const kid=p.ty==='kid';
