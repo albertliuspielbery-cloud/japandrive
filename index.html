@@ -33912,7 +33912,7 @@ function exUiSync(st){exUiInit();const E=st&&st.ex,b=EX.ui.etc;if(!b)return;cons
 function exNoShow(on){exUiInit();const n=EX.ui.no;if(!n)return;n.hidden=!on;clearTimeout(EX.noT);if(on)EX.noT=setTimeout(()=>{n.hidden=true;},9000);}
 function exUiFrame(st){const E=st.ex,c=EX.ui.chip;if(!c)return;const g=EX_IC[1].g,on=E.ic===1&&!E.ret&&sim.s>g.sA-520&&!E.talk&&!E.ph2&&!E.done;if(c.hidden===on){c.hidden=!on;if(on)try{fkTopLayout();}catch(e){}}}
 function exUiHide(){if(EX.ui.etc)EX.ui.etc.hidden=true;if(EX.ui.no)EX.ui.no.hidden=true;if(EX.ui.chip)EX.ui.chip.hidden=true;const t=$('exTalk');if(t)t.hidden=true;}
-{const _sh=show;show=function(id){const r=_sh.apply(this,arguments);if(id!=='hud')exUiHide();else if(L&&L.ex17){exUiSync(L._st);const E=L._st&&L._st.ex;if(E&&E.talk)exTalkUi(L._st,L,true);}return r;}   // 對話中暫停、切 App 回來：對話框放回來（物理還停著，不放回來就卡死）;}
+{const _sh=show;show=function(id){const r=_sh.apply(this,arguments);if(id!=='hud')exUiHide();else if(L&&L.ex17){exUiSync(L._st);const E=L._st&&L._st.ex;if(E&&E.talk)exTalkUi(L._st,L,true);}return r;};}   // 對話中暫停、切 App 回來：對話框放回來（物理還停著，不放回來就卡死）
 {const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];exUiHide();exHideAll();const r=_sr.apply(this,arguments);if(lv&&lv.ex17){try{trafficHide();}catch(e){}exPool();exUiSync(lv._st);}return r;};}
 {const _om=openMenu;openMenu=function(){exUiHide();exHideAll();return _om.apply(this,arguments);};}
 {const _ob=openBrief;openBrief=function(i){exHideAll();const r=_ob.apply(this,arguments);try{exBrief(LEVELS[i]);}catch(e){exLog(e,'brief');}return r;};}
