@@ -1,8 +1,8 @@
 // [1.7-EXIT] 錯過交流道：建得起來、免費（App 未購買不鎖）、對照表多一列；一般模式下みなと IC（換左車道、走 ETC・一般、柵欄開、A）；
 // 故意錯過：錯過→下一個出口さくら（拔卡、一般車道、收費亭對話、答錯可換一句）→ 淡出回みなと前 → 下みなと（一般車道精算）→ A、成就；
 // 違規：本線倒車＝結束、迴轉（逆走）＝結束、停路肩＝違規、壓導流帶＝危險；卡沒拔走 ETC 從さくら出去＝C；卡拔了走 ETC 專用＝柵欄不開、等工作人員；英文沒有中文殘留
-// 用法：python3 app/mkapp.py && (cd tools && node gen_pages.js) && node tools/suites/texit17.js   ONLY=build,lock,normal,miss,viol,etc,en
-const T=require('../p17c/tlib');const {ok}=T;const ONLY=(process.env.ONLY||'build,lock,normal,miss,viol,etc,en').split(',');const want=k=>ONLY.includes(k);
+// 用法：python3 app/mkapp.py && (cd tools && node gen_pages.js) && node tools/suites/texit17.js   ONLY=build,lock,normal,miss,toll,viol,etc,en
+const T=require('../p17c/tlib');const {ok}=T;const ONLY=(process.env.ONLY||'build,lock,normal,miss,toll,viol,etc,en').split(',');const want=k=>ONLY.includes(k);
 const START=async(pg,mode)=>pg.evaluate(async mode=>{const D=window.__dojo,Ev=window.__ev;Ev('EX').mode=mode;D.manual=true;const i=D.LEVELS.findIndex(l=>l.key==='icmiss17');D.startLevel(i);Ev('cd=0');for(let n=0;n<5;n++)D.runFrame(1/60,{thr:0.1,brk:0,steer:0});return i;},mode);
 // 頁內：照 s 決定要開的 d 與速度（匝道、收費站用 exG 的函式）
 const PLAN=`window.__plan=function(o){const IC=EX_IC,g0=IC[0].g,g1=IC[1].g;return{
@@ -51,15 +51,33 @@ const PLAN=`window.__plan=function(o){const IC=EX_IC,g0=IC[0].g,g1=IC[1].g;retur
   ok('miss: return → Minato 一般 lane dialogue → finish A 冷靜繞回',c.talk==='minato'&&c.g==='A'&&/冷靜繞回/.test(c.t||''),c);ok('miss: achievement stored',c.ach.includes('calm'),c.ach);
   ok('miss: result stats show detour / toll = original section',JSON.stringify(c.stats).includes('原區間')&&/\+\d/.test(JSON.stringify(c.stats)),c.stats);
   ok('miss: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
+ if(want('toll')){// 收費站：從匝道開進「一般」車道（狀態直接設成「錯過みなと、已從さくら下來」）
+  const AT=(pg,etc)=>pg.evaluate(etc=>{const Ev=window.__ev;Ev('Object.assign(L._st.ex,{ic:1,miss:1,passed:true,ph:"ramp",etc:'+etc+',etcOutAt:'+(etc?'null':'{s:0}')+'})');Ev('placeSim(EX_IC[1].g.sW1-24,EX_IC[1].g.dc,0,5)');Ev('cam').init=false;},etc);
+  const GO=`window.__toTalk=async T=>{const P=window.__plan({mode:'miss',lane:'L'});return window.__drv({dAt:P.dAt,vAt:P.vAt,T:T||40,stop:()=>!!L._st.ex.talk||(sim.s>EX_IC[1].g.boothS-3&&sim.speed<0.15&&L._st.ex.etc)});}`;
+  let {pg,errs,ctx}=await run('miss');await pg.evaluate(p=>window.__ev(p),GO);await AT(pg,true);
+  let r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;await window.__toTalk();for(let n=0;n<90;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});const talk0=!!Ev('L._st.ex.talk');if(Ev('L._st.ex.etc'))document.getElementById('exEtc').click();for(let n=0;n<90;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});return{talk0,talk1:!!Ev('L._st.ex.talk'),etc:Ev('L._st.ex.etc'),state:Ev('state')};});
+  ok('toll: may stop in the 一般 lane with the card still in, take it out there, then talk',!r.talk0&&r.talk1&&!r.etc,r);
+  r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo,w=ms=>new Promise(r=>setTimeout(r,ms)),vis=()=>{const e=document.getElementById('exTalk');return !!e&&!e.hidden&&e.getClientRects().length>0;},o={};o.a=vis();Ev('pause()');await w(50);o.p=vis();Ev('resume()');Ev('cd=0');await w(60);o.r=vis();
+   Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});document.dispatchEvent(new Event('visibilitychange',{bubbles:true}));await w(80);o.hid=Ev('state');delete document.hidden;document.dispatchEvent(new Event('visibilitychange',{bubbles:true}));if(Ev('state')==='pause')Ev('resume()');Ev('cd=0');await w(60);o.b=vis();
+   const op=document.querySelector('#exTalk .ex-op[data-i="0"]');if(o.b&&op){op.click();await w(30);const go=document.querySelector('#exTalk .ex-go');if(go)go.click();for(let n=0;n<300&&Ev('FK.frz');n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});}o.ret=Ev('L._st.ex.ret');o.s=Math.round(Ev('sim.s'));return o;});
+  ok('toll: dialogue survives pause and switching apps (not stuck), and can be finished',r.a&&!r.p&&r.r&&r.hid==='pause'&&r.b&&r.ret&&Math.abs(r.s-1300)<40,r);await ctx.close();
+  // 倒車：收費站＝警告；卡住卡片沒有「自己倒車試試」；「回到路上」放回匝道，接著開得到對話
+  ({pg,errs,ctx}=await run('miss'));await pg.evaluate(p=>window.__ev(p),GO);await AT(pg,false);
+  r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo,w=ms=>new Promise(r=>setTimeout(r,ms)),o={};Ev(`window.__co=[];{const _c=coach;coach=function(t){window.__co.push(String(t));return _c.apply(this,arguments);};}`);
+   for(let n=0;n<60;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});Ev('sim.gear="R"');const s0=Ev('sim.s');for(let n=0;n<150&&Ev('state')==='run';n++)D.runFrame(1/60,{thr:0.4,brk:0,steer:0});o.back=+(s0-Ev('sim.s')).toFixed(1);o.state=Ev('state');o.res=Ev('state')==='run'?null:Ev('lastResult&&lastResult.title');o.say=window.__co.filter(t=>/倒車/.test(t));return o;});
+  ok('toll: reversing at the plaza is a warning, not the end of the run',r.state==='run'&&r.back>0.5&&r.say.some(t=>/不要倒車/.test(t)),r);await ctx.close();
+  for(const[nm,pos]of[['toll lane','EX_IC[1].g.boothS-6,EX_IC[1].g.lane.L'],['ramp','EX_IC[1].g.sN+60,EX_IC[1].g.laneIn(EX_IC[1].g.sN+60)+1.75']]){({pg,errs,ctx}=await run('miss'));await pg.evaluate(p=>window.__ev(p),GO);await AT(pg,false);
+   r=await pg.evaluate(async pos=>{const Ev=window.__ev,D=window.__dojo,o={};Ev('placeSim('+pos+',0,0)');for(let n=0;n<4;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});const s0=Ev('sim.s');Ev('crShow()');const sb=document.getElementById('crSelf');o.self=!!sb&&!sb.hidden&&sb.getClientRects().length>0;o.tip=document.getElementById('crTip').textContent;document.getElementById('crRoad').click();Ev('cd=0');const W=Ev('fkWhere()');o.b=W.b&&W.out?W.b.id:null;o.ds=+(s0-Ev('sim.s')).toFixed(1);o.d=+Ev('sim.d').toFixed(1);await window.__toTalk(60);o.talk=!!Ev('L._st.ex.talk');o.state=Ev('state');return o;},pos);
+   ok('toll: stuck in the '+nm+' → “back on the road” puts you on the ramp and the run goes on to the booth',r.b==='sakura'&&r.talk&&r.state==='run',r);ok('toll: stuck card ('+nm+') does not tell you to reverse',!r.self&&!/排 R|倒出來|倒開/.test(r.tip),{self:r.self,tip:r.tip});await ctx.close();}}
  if(want('viol')){// 倒車
   let {pg,errs,ctx}=await run('normal');let r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;Ev('placeSim(900,-LANE,0,0)');Ev('sim.gear="R"');for(let n=0;n<120&&Ev('state')==='run';n++)D.runFrame(1/60,{thr:0.4,brk:0,steer:0});await new Promise(r=>setTimeout(r,1200));return{st:Ev('state'),g:Ev('lastResult&&lastResult.grade'),t:Ev('lastResult&&lastResult.title'),l:Ev('lastResult&&lastResult.lines')};});
   ok('viol: reversing on the expressway ends the run (9,000 円・2 點)',r.g==='X'&&/倒車/.test(r.t)&&/9,000/.test(JSON.stringify(r.l)),r);await ctx.close();
   // 迴轉
   ({pg,errs,ctx}=await run('normal'));r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;Ev('placeSim(900,2.6,-0.95,4)');for(let n=0;n<180&&Ev('state')==='run';n++)D.runFrame(1/60,{thr:0.15,brk:0,steer:-1});await new Promise(r=>setTimeout(r,1200));return{g:Ev('lastResult&&lastResult.grade'),t:Ev('lastResult&&lastResult.title')};});
   ok('viol: U-turn / wrong way ends the run',r.g==='X'&&/逆走/.test(r.t||''),r);await ctx.close();
-  // 停路肩
-  ({pg,errs,ctx}=await run('normal'));r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;Ev('placeSim(1400,3.35,0,0)');for(let n=0;n<200;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});return{v:Ev('L._st.ex.viol'),gv:Ev('GRU.v.map(v=>v.k)')};});
-  ok('viol: stopping on the shoulder = violation',r.v.some(x=>x.k==='shoulder'),r);await ctx.close();
+  // 停路肩：真的開過去停（從左車道往左靠、踩煞車停住），不直接塞位置
+  ({pg,errs,ctx}=await run('normal'));r=await pg.evaluate(async()=>{const Ev=window.__ev;Ev('L._st.ex.np.forEach(q=>q.off=true)');Ev('L._st.ex.carT=1e9');Ev('placeSim(400,LANE,0,14)');await window.__drv({dAt:()=>2.95,vAt:s=>s>470?0:45,T:22,stop:()=>Ev('L._st.ex.viol.length')>0&&Ev('sim.speed')<0.3});return{v:Ev('L._st.ex.viol'),d:+Ev('sim.d').toFixed(2),left:+(Ev('sim.d')+Ev('carCorners()')[2]).toFixed(2),state:Ev('state')};});
+  ok('viol: driving onto the shoulder and stopping there = “stopped on the shoulder”',r.v.length===1&&r.v[0].k==='shoulder',r);await ctx.close();
   // 導流帶
   ({pg,errs,ctx}=await run('normal'));r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;const g=window.__ev('EX_IC')[0].g;Ev('placeSim('+(g.sG+8)+',2.6,0.08,14)');for(let n=0;n<90;n++)D.runFrame(1/60,{thr:0.1,brk:0,steer:0.08});return{dg:Ev('L._st.ex.dang'),st:Ev('state')};});
   ok('viol: cutting across the gore = danger (not a violation)',r.dg.some(x=>x.k==='gore'),r);await ctx.close();}

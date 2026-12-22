@@ -275,14 +275,14 @@ function fkOvEl(){if(FK.ov)return FK.ov;const e=gameEl('div','fk-ov',null,$('app
 function fkReroute(o){const e=fkOvEl();e.querySelector('.fk-t').textContent=o.t||'';e.querySelector('.fk-s').textContent=o.s||'';e.querySelector('.fk-n').textContent=o.note||'';
  const cv=e.querySelector('.fk-map');cv.hidden=!o.draw;if(o.draw){const g=cv.getContext('2d');g.clearRect(0,0,cv.width,cv.height);try{o.draw(g,cv.width,cv.height);}catch(err){fkLog(err,'map');}}
  e.hidden=false;requestAnimationFrame(()=>e.classList.add('on'));FK.frz={t:0,sec:o.sec||2.2,o};try{gameHaptic('warn');}catch(_){}}
-function fkPlace(s,d,u,dpsi){placeSim(s,d,dpsi||0,u||0);const c=sim;c.gear='D';c.stuckT=0;c.dig=0;c.trapped=false;c.crashKind='';c.hitVn=0;c.brushEv=0;c.onWall=false;c.wcMask=0;
- Object.assign(susp,{p:0,pv:0,r:0,rv:0,h:0,hv:0});physAcc=0;clearTracks();cam.init=false;try{n5Clear();}catch(_){}try{if(typeof CRX!=='undefined'){CRX.stk=0;CRX.idle=0;}}catch(_){}fkWhere();}
+function fkPlace(s,d,u,dpsi){const rec=state==='run'&&!guide.demo&&GR.world===world&&GR.buf.length;if(rec)GR.buf.push(Object.assign({},GR.buf[GR.buf.length-1],{t:stats.t-0.002}));placeSim(s,d,dpsi||0,u||0);const c=sim;c.gear='D';c.stuckT=0;c.dig=0;c.trapped=false;c.crashKind='';c.hitVn=0;c.brushEv=0;c.onWall=false;c.wcMask=0;
+ Object.assign(susp,{p:0,pv:0,r:0,rv:0,h:0,hv:0});physAcc=0;clearTracks();cam.init=false;try{n5Clear();}catch(_){}try{if(typeof CRX!=='undefined'){CRX.stk=0;CRX.idle=0;}}catch(_){}fkWhere();if(rec)gameRecSample();}
 // 淡出期間：物理停住、計時照走；時間到 → 放回、淡入
 {const _rf=runFrame;runFrame=function(dt,inp){const F=FK.frz;if(F&&state==='run'&&!guide.quiet){F.t+=dt;stats.t+=dt;if(!F.placed)sim.u*=Math.max(0,1-dt*3);sim.v=0;sim.r=0;/* 放回之後保持放回的車速（高速公路上不能從 0 起步） */sim.speed=Math.abs(sim.u);if(F.hold){sim.u=0;sim.speed=0;return;}
   if(F.t>=F.sec*0.55&&!F.placed){F.placed=true;const b=F.o.back;if(b)fkPlace(b.s,b.d,b.u,b.dpsi);try{if(F.o.onPlace)F.o.onPlace();}catch(e){fkLog(e,'onPlace');}}
   if(F.t>=F.sec){FK.frz=null;const e=FK.ov;if(e){e.classList.remove('on');setTimeout(()=>{if(!FK.frz)e.hidden=true;},600);}try{if(F.o.done)F.o.done();}catch(e){fkLog(e,'done');}}return;}
  return _rf(dt,inp);};}
-function fkOvHide(){FK.frz=null;const e=FK.ov;if(e){e.classList.remove('on');e.hidden=true;}}
+function fkOvHide(){FK.frz=null;FK.subWas=null;const e=FK.ov;if(e){e.classList.remove('on');e.hidden=true;}}
 {const _sr=startRun;startRun=function(){fkOvHide();fkSubHide();return _sr.apply(this,arguments);};}
 {const _fi=finish;finish=function(res){fkOvHide();return _fi.apply(this,arguments);};}
 // 示範（教練開法）只走主線，岔路玩法不提供
@@ -294,7 +294,7 @@ function fkSubEl(){let e=$('fkSub');if(e)return e;e=gameEl('div','fk-sub',null,$
   '.fk-sub[hidden]{display:none}.fk-sub.old{opacity:.55}.fk-sh{display:flex;align-items:center;gap:7px;font-size:12px;opacity:.85}.fk-ic{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffd200;color:#111;font-size:13px}.fk-tag{flex:1}'+
   '.fk-rp{pointer-events:auto;font:inherit;font-size:12px;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 10px}'+
   '.fk-sj{font-size:19px;font-weight:700;line-height:1.35;margin-top:5px;letter-spacing:.01em}.fk-sj em{font-style:normal;color:#ffd84a}.fk-sz{font-size:13.5px;opacity:.88;margin-top:3px}.fk-sz:empty{display:none}.fk-kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fk-kw:empty{display:none}'+
-  '.fk-sub.top,#app.touch-mode .fk-sub.top{bottom:auto;top:170px;background:linear-gradient(180deg,rgba(30,62,122,.94),rgba(20,46,98,.94));border:1.5px solid rgba(120,165,235,.75);border-radius:12px;padding:7px 12px 9px}.fk-sub.top.old{opacity:.0}'+
+  '.fk-sub.top,#app.touch-mode .fk-sub.top{bottom:auto;top:170px;background:linear-gradient(180deg,rgba(30,62,122,.94),rgba(20,46,98,.94));border:1.5px solid rgba(120,165,235,.75);border-radius:12px;padding:7px 12px 9px}.fk-sub.top.old{opacity:.0}.fk-sub.top.old .fk-rp{pointer-events:none}'+
   '.fk-kw span{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22)}'+
   '#app.touch-mode .fk-sub{bottom:calc(env(safe-area-inset-bottom,0px) + 132px);padding:7px 11px 8px}#app.touch-mode .fk-sj{font-size:17px}#app.touch-mode .fk-sz{font-size:12.5px}@media (orientation:landscape){#app.touch-mode .fk-sub{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 190px);right:calc(env(safe-area-inset-right,0px) + 190px)}}';
  document.head.appendChild(st);e.querySelector('.fk-rp').addEventListener('click',ev=>{ev.stopPropagation();const r=FK.subLast;if(r&&r.jp)fkSayJa(r.raw||r.jp.replace(/<[^>]+>/g,''));});return e;}
@@ -309,7 +309,17 @@ function fkTopLayout(){const el=[...document.querySelectorAll('.fk-stk')].filter
  el.sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0));for(const e of el){if(lr&&lr.height){const w=e.getBoundingClientRect();if(w.right>lr.left-4&&w.left<lr.right+4&&b<lr.bottom+4&&b+w.height>lr.top-4)b=lr.bottom+6;}const t=Math.round(b)+'px';if(e.style.top!==t)e.style.top=t;b+=e.getBoundingClientRect().height+6;}}
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(L&&L.fk17&&state==='run'&&(VIS.frameN%12)===0&&innerHeight>innerWidth)fkTopLayout();}catch(e){fkLog(e,'lay');}return r;};}
 function fkSubHide(){const e=$('fkSub');if(e)e.hidden=true;clearTimeout(FK.subT);}
-{const _sh=show;show=function(id){const r=_sh.apply(this,arguments);if(id!=='hud')fkSubHide();return r;};}
+// 切到暫停／選單／結果：語音停、字幕和リルート卡收起來；暫停後回到駕駛畫面再放回來（淡出接著走完）
+{const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id!=='result')fkHush();const e=$('fkSub'),F=FK.frz,ov=FK.ov;
+  if(id!=='hud'){if(e&&!e.hidden&&L&&L.fk17)FK.subWas={old:e.classList.contains('old')};fkSubHide();if(ov)ov.hidden=true;if(id!=='pause'){FK.subWas=null;FK.frz=null;}}
+  else{if(FK.subWas&&e&&FK.subLast&&L&&L.fk17){e.hidden=false;const old=FK.subWas.old;e.classList.toggle('old',old);if(!old)FK.subT=setTimeout(()=>e.classList.add('old'),5000);}FK.subWas=null;if(F&&!F.hold&&ov){ov.hidden=false;ov.classList.add('on');}}}catch(e){fkLog(e,'show');}return r;};}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)fkHush();});
+{const _cs=crShow;crShow=function(){const r=_cs.apply(this,arguments);try{fkHush();const b=$('crSelf');if(b)b.hidden=!!(L&&L.fk17NoRev);if(L&&L.fk17NoRev)$('crTip').textContent=L.fk17NoRev;}catch(e){fkLog(e,'crShow');}return r;};}
+// 「回到路上」：在匝道上就放回匝道的車道（原本一律放回主線，出口的進度就接不起來）；lv.fk17Road(b,s) → {s,d,dpsi}
+{const _cr=crToRoad;crToRoad=function(){let q=null;try{const W=fkOn()?fkWhere():null;if(W&&W.b&&W.out&&L.fk17Road)q=L.fk17Road(W.b,sim.s-6,sim.d);}catch(e){fkLog(e,'road');}const r=_cr.apply(this,arguments);if(q)try{fkPlace(q.s,q.d,0,q.dpsi);}catch(e){fkLog(e,'road2');}return r;};}
+/* 重播：這兩關自己的車（貨車、超車的車、對向車）也要錄；放回路上的那一刻切開，不要補間（不然車子會直線滑過房子） */
+{const _ro=gameRepObjs;gameRepObjs=function(){const a=_ro.apply(this,arguments);try{if(L&&L.fk17Objs)for(const o of L.fk17Objs())a.push(o);}catch(e){fkLog(e,'rep');}return a;};}
+{const _ra=gameRepApply;gameRepApply=function(){const x=sim.x,z=sim.z,r=_ra.apply(this,arguments);if(L&&L.fk17&&Math.hypot(sim.x-x,sim.z-z)>15)cam.init=false;return r;};}
 // 停住（對話、收費亭）：物理停、計時照走；fkHold(false) 放開
 function fkHold(on){if(on){FK.frz={t:0,sec:1e9,o:{},hold:true};}else if(FK.frz&&FK.frz.hold)FK.frz=null;}
 /* ---------- 日文導航語音（兩個玩法共用）：裝置內建 speechSynthesis（lang ja-JP，寫法同教練語音）＋提示音「ポーン」（WebAudio 合成）
@@ -324,10 +334,11 @@ function fkJaState(){if(!FKV.ok)return'none';if(!FKV.picked)fkJaPick();return FK
 function fkPon(){FKV.pon++;if(!audio||!audio.ctx||!audio.on)return false;try{const ctx=audio.ctx,t=ctx.currentTime,g=ctx.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.16,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+1.1);g.connect(audio.master);
   for(const[f,k]of[[1318.5,1],[2637,0.25],[659.3,0.35]]){const o=ctx.createOscillator(),gg=ctx.createGain();o.type='sine';o.frequency.value=f;gg.gain.value=k;o.connect(gg).connect(g);o.start(t);o.stop(t+1.15);}return true;}catch(e){FKV.err++;return false;}}
 // 唸一句日文（先「ポーン」）；回傳預估秒數（字幕停留時間）
-function fkSayJa(text,o){o=o||{};const est=Math.min(6.5,1.2+text.length*0.16/(FKV.rate||1));FKV.last=text;FKV.busyUntil=performance.now()+est*1000+600;
+function fkHush(){clearTimeout(FKV.tm);FKV.tm=0;FKV.busyUntil=0;try{if(FKV.ok)speechSynthesis.cancel();}catch(e){FKV.err++;}}   // 停止唸（含還在等 420 ms 沒開口的那句）
+function fkSayJa(text,o){o=o||{};clearTimeout(FKV.tm);FKV.tm=0;const est=Math.min(6.5,1.2+text.length*0.16/(FKV.rate||1));FKV.last=text;FKV.busyUntil=performance.now()+est*1000+600;
  if(!o.noPon)fkPon();try{gameHaptic('warn');}catch(_){}
  if(FKV.ok&&audio&&audio.on&&!o.mute){try{if(!FKV.picked)fkJaPick();speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='ja-JP';if(FKV.ja)u.voice=FKV.ja;u.rate=FKV.rate||1.0;
-   const go=()=>{try{speechSynthesis.speak(u);FKV.said++;}catch(e){FKV.err++;}};if(o.noPon)go();else setTimeout(go,420);}catch(e){FKV.err++;}}
+   const go=()=>{try{speechSynthesis.speak(u);FKV.said++;}catch(e){FKV.err++;}};if(o.noPon)go();else FKV.tm=setTimeout(go,420);}catch(e){FKV.err++;}}
  return est;}
 {const _gs=gameSpeak;gameSpeak=function(text,kind){if(kind!=='danger'&&performance.now()<FKV.busyUntil)return;return _gs(text,kind);};}
 // 簡報頁開始鈕的字（lv.fk17Go）：原本「準備中…」結束後會改回「開始駕駛」→ 看到就換成這關的字

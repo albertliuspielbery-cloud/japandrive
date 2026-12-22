@@ -1,7 +1,7 @@
 // [1.7-FORK] 岔路核心：兩個關卡的每個分支——牆的位置＝畫面（邊界內 0.2 m 沒牆、外 0.2 m 有牆；往下打射線：裡面打到柏油／標線，外面不是柏油）、
 // 分支裡路面是柏油不是路肩、開進支路撞牆會擋住（不穿過）、在支路裡不會被判「衝出路面」或「打轉」、原本的房子／樹／電線桿不會留在分支上；三種畫質都建得起來
-// 用法：python3 app/mkapp.py && node tools/suites/tfork17.js   ONLY=wall,ray,drive,clear,light,hq  LV=icmiss17,jnav17
-const T=require('../p17c/tlib');const {ok}=T;const ONLY=(process.env.ONLY||'wall,ray,drive,clear,light,hq').split(',');const want=k=>ONLY.includes(k);const LVS=(process.env.LV||'icmiss17,jnav17').split(',');
+// 用法：python3 app/mkapp.py && node tools/suites/tfork17.js   ONLY=wall,ray,drive,clear,light,replay,hq  LV=icmiss17,jnav17
+const T=require('../p17c/tlib');const {ok}=T;const ONLY=(process.env.ONLY||'wall,ray,drive,clear,light,replay,hq').split(',');const want=k=>ONLY.includes(k);const LVS=(process.env.LV||'icmiss17,jnav17').split(',');
 (async()=>{const {pg,errs,ctx}=await T.page({hq:'on'});
  for(const key of LVS){
   await pg.evaluate(key=>{const D=window.__dojo,Ev=window.__ev;D.manual=true;const i=D.LEVELS.findIndex(l=>l.key===key);D.startLevel(i);Ev('cd=0');Ev('L.tick=function(){return null}');for(let n=0;n<4;n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});},key);
@@ -63,6 +63,12 @@ const T=require('../p17c/tlib');const {ok}=T;const ONLY=(process.env.ONLY||'wall
     finally{sc.onBeforeRender=p0;}},key);
   ok(key+' light: sun/hemi/fog do not drift – 60 s driving, pause, dialogue/hold, fade, replay ('+r.n+' samples, '+r.draws+' draws)',r.bad.length===0&&r.n>=18&&r.draws>240&&r.st1==='run'&&r.ro,r);
   ok(key+' light: control – calling visFrame outside render IS caught by this measurement',Math.abs(r.ctl-1)>0.05,r.ctl);}
+ if(want('replay')){const r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo,o={};D.manual=true;
+    const drv=async(key,s,d,dpsi)=>{Ev('EX.mode="miss"');const i=D.LEVELS.findIndex(l=>l.key===key);D.startLevel(i);Ev('cd=0');await window.__drv({dAt:()=>Ev(key==='icmiss17'?'-LANE':'LANE'),vAt:()=>key==='icmiss17'?80:24,T:2});const own=key==='icmiss17'?Ev('EX.objs.trucks'):Ev('NV.objs.cars'),B=Ev('GR').buf,dyn=new Set(B[B.length-1].dyn.filter((x,k)=>k%8===0));const rec=own.every(t=>dyn.has(t));
+     Ev('placeSim')(s,d,dpsi||0,3);await window.__drv({pt:c=>({x:c.x+Math.sin(c.psi)*9,z:c.z+Math.cos(c.psi)*9}),vAt:()=>10,T:0.6});Ev('fkReroute')({t:'x',s:'y',sec:2.2,back:{s:key==='icmiss17'?1300:210,d:Ev('LANE'),u:7}});for(let n=0;n<200&&Ev('FK.frz');n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});await window.__drv({dAt:()=>Ev('LANE'),vAt:()=>24,T:1.5});
+     const G=Ev('GR'),F=Ev('FK');const from=G.buf.findIndex(b=>Math.abs(b.s-s)<14);Ev('gameRepOpen')('result');G.play=false;let off=0,n=0,ex=[];for(let t=G.buf[Math.max(0,from)].t;t<G.buf[G.buf.length-1].t;t+=1/60){G.t=t;Ev('gameRepApply')(true);const x=Ev('sim.x'),z=Ev('sim.z'),near=G.buf.some(b=>Math.hypot(b.x-x,b.z-z)<2.5);n++;if(!near){off++;if(ex.length<3)ex.push([+t.toFixed(2),Math.round(x),Math.round(z)]);}}Ev('gameRepClose()');return{rec,n,off,ex};};
+    const g=Ev('EX_IC')[0].g;o.icmiss17=await drv('icmiss17',g.sN+110,g.laneIn(g.sN+110)+1.75,0.2);const X=Ev('NV_X');o.jnav17=await drv('jnav17',X.lf+100,Ev('nvLfD')(X.lf+100)+1.6,0.26);return o;});
+   for(const k in r){ok(k+' replay: the level’s own cars are recorded',r[k].rec,r[k]);ok(k+' replay: the car never slides through houses between the wrong road and the rejoin point',r[k].n>60&&r[k].off<=2,r[k]);}}
  if(want('hq')){const r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo,out={};for(const hq of['off','on','ultra']){Ev('hqSetLevel')(hq);for(const key of['icmiss17','jnav17']){const i=D.LEVELS.findIndex(l=>l.key===key);D.startLevel(i);for(let n=0;n<20;n++)D.runFrame(1/60,{thr:0.2,brk:0,steer:0});await new Promise(r=>requestAnimationFrame(r));out[hq+'_'+key]={n:Ev('FK.B.length'),grp:!!Ev('FK.grp&&FK.grp.parent'),ms:Ev('FK.stat.ms')};}}return out;});
   ok('hq: both levels build in standard / high / ultra',Object.values(r).every(v=>v.n>0&&v.grp),r);}
  const fe=await pg.evaluate(()=>({fk:window.__ev('FK.err'),nv:window.__ev('NV.err'),ex:window.__ev('EX.err')}));ok('no swallowed errors in FORK/NAV/EXIT builders',fe.fk===0&&fe.nv===0&&fe.ex===0,fe);
