@@ -55,7 +55,7 @@ const PLAN=`window.__plan=function(o){const IC=EX_IC,g0=IC[0].g,g1=IC[1].g;retur
   let {pg,errs,ctx}=await run('normal');let r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;Ev('placeSim(900,-LANE,0,0)');Ev('sim.gear="R"');for(let n=0;n<120&&Ev('state')==='run';n++)D.runFrame(1/60,{thr:0.4,brk:0,steer:0});await new Promise(r=>setTimeout(r,1200));return{st:Ev('state'),g:Ev('lastResult&&lastResult.grade'),t:Ev('lastResult&&lastResult.title'),l:Ev('lastResult&&lastResult.lines')};});
   ok('viol: reversing on the expressway ends the run (9,000 円・2 點)',r.g==='X'&&/倒車/.test(r.t)&&/9,000/.test(JSON.stringify(r.l)),r);await ctx.close();
   // 迴轉
-  ({pg,errs,ctx}=await run('normal'));r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;Ev('placeSim(900,-1.0,2.7,6)');for(let n=0;n<120&&Ev('state')==='run';n++)D.runFrame(1/60,{thr:0.2,brk:0,steer:0});await new Promise(r=>setTimeout(r,1200));return{g:Ev('lastResult&&lastResult.grade'),t:Ev('lastResult&&lastResult.title')};});
+  ({pg,errs,ctx}=await run('normal'));r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;Ev('placeSim(900,2.6,-0.95,4)');for(let n=0;n<180&&Ev('state')==='run';n++)D.runFrame(1/60,{thr:0.15,brk:0,steer:-1});await new Promise(r=>setTimeout(r,1200));return{g:Ev('lastResult&&lastResult.grade'),t:Ev('lastResult&&lastResult.title')};});
   ok('viol: U-turn / wrong way ends the run',r.g==='X'&&/逆走/.test(r.t||''),r);await ctx.close();
   // 停路肩
   ({pg,errs,ctx}=await run('normal'));r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;Ev('placeSim(1400,3.35,0,0)');for(let n=0;n<200;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});return{v:Ev('L._st.ex.viol'),gv:Ev('GRU.v.map(v=>v.k)')};});
