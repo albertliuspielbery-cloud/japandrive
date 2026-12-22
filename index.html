@@ -31042,7 +31042,9 @@ try{if(window.__dojo)window.__dojo.trafficVisual=dt=>trafficVisual(dt);}catch(e)
       改法：換掉那一組三角形——鏡子往後移到玻璃內側、掛在車頂前緣下面，支架接到車頂內襯，鏡面給灰藍色（跟標準畫質一樣）。
    ③ 流星的攝影機後照鏡（車外的黑色細臂＋小鏡頭）：車身比車內寬，從車內看車門外板是背面（不畫），細臂根部就浮在車門飾板外 10～15 cm、上方 10 cm 的空中。
       改法：車內視角時，在車門飾板上緣和細臂根部之間補一塊黑色鏡座（三角窗座的樣子，上窄下寬），位置每幀照車外細臂換算，車頂開關、換畫質、換車都跟著。
-      北辰的鏡頭裝在前葉子板上（擋風玻璃前面、比儀表板低），從車內本來就看不到，不用補；rs15 與一般車的門鏡根部本來就在 A 柱腳／飾板上，沒有浮空。
+      北辰的鏡頭裝在前葉子板上（擋風玻璃前面、比儀表板低），從車內本來就看不到，不用補。
+      一般車（buildCarGen 門鏡）標準畫質：黑色底座橫桿伸進車內、浮在 F24 車門飾板上方（rs15 約 4 cm，主控追加）→ 同一個網格在橫桿下補一塊黑色底座貼到飾板上緣；
+      高畫質的門鏡另外建、本來就貼合，不補。M161.dbg 記每一側的計算結果（測試／探針用）。
    ⑤ 小跑車 rs15 車頂開：基本網格的灰色車頂內襯還在頭上（鏡子掛在一塊不該有的板子下）→ 車頂開時連它一起拿掉，
       改補一條深色的擋風玻璃上緣框（從車內玻璃上緣接到車外 rs15o 的橫樑），室內鏡支架接在框上；車頂關時不畫。
       基本網格的兩根灰色 A 柱也一起拿掉（主控追加：車頂開標準畫質看到兩根 A 柱；F24 自己有 A 柱）。
@@ -31106,7 +31108,10 @@ function m161Trim(side){let hq=false;try{hq=typeof hqOn==='function'&&hqOn();}ca
  if(typeof F24!=='undefined'&&F24.ck&&F24.ck.F){const F=F24.ck.F;return side<0?[F.pil[1]-.09,F.gB+.025]:[F.pil[0]+.1,F.gB+.025];}
  return side<0?[-1.165,-.21]:[.435,-.21];}
 function m161Mount(){const t=car&&car.userData.type,S=t&&CAR_SPECS[t];
- if(!S||!S.noMirHQ||!VCK.grp.visible){if(M161.mount)M161.mount.visible=false;return;}
+ // 一般車（buildCarGen 的門鏡：黑色底座橫桿＋車身色鏡殼）只在標準畫質補（高畫質的門鏡另外建、本來就貼在車門上）
+ let hqm=false;try{hqm=typeof hqOn==='function'&&hqOn();}catch(e){}
+ const camM=S&&S.noMirHQ,genM=S&&!S.noMirHQ&&!hqm&&typeof S.belt==='function'&&S.mir!=null&&S.H0!=null&&S.cR&&S.cF;M161.dbg=[];
+ if(!S||!(camM||genM)||!VCK.grp.visible){if(M161.mount)M161.mount.visible=false;return;}
  if(!M161.mount){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(72*3),3));g.setAttribute('normal',new THREE.Float32BufferAttribute(new Float32Array(72*3),3));
   const col=new Float32Array(72*3),k=CM.lin(0x0b0c0e);for(let i=0;i<72;i++)col.set([k.r,k.g,k.b],i*3);g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,depthFunc:THREE.AlwaysDepth}));m.renderOrder=9;m.frustumCulled=false;m.userData.m161mount=1;M161.mount=m;VCK.grp.add(m);}
@@ -31116,7 +31121,17 @@ function m161Mount(){const t=car&&car.userData.type,S=t&&CAR_SPECS[t];
  const rn=(d,L,D)=>{if(d>=L)return 0;const q=1-d/L;return D*(1-Math.sqrt(1-q*q));},z=S.mir,yb=S.belt(z)+(S.mirY||0),xm=S.H0-rn(z-S.ZR,S.cR[0],S.cR[1])-rn(S.ZF-z,S.cF[0],S.cF[1]);
  body.updateMatrixWorld();VCK.grp.updateMatrixWorld();const inv=M161.inv||(M161.inv=new THREE.Matrix4()),v=M161.v||(M161.v=new THREE.Vector3());inv.copy(VCK.grp.matrixWorld).invert();
  const P=M161.mount.geometry.attributes.position,Nn=M161.mount.geometry.attributes.normal,b=new CM.Buf(),BK=CM.lin(0x0b0c0e);let n=0;
- for(const s of[1,-1]){v.set(s*(xm-.02),yb+.045,z+.02).applyMatrix4(body.matrixWorld).applyMatrix4(inv);const side=v.x<-.37?-1:1,[xi,yt0]=m161Trim(side),xo=v.x,yt=v.y,rz=v.z;
+ const C=(x,y,zz)=>{const u=new THREE.Vector3(x,y,zz).applyMatrix4(body.matrixWorld).applyMatrix4(inv);return[u.x,u.y,u.z];};
+ for(const s of[1,-1]){
+  if(genM){// 底座橫桿：CM.box 從 (xm-.12, yb+.03, z+.04) 到 (xm-.01, yb+.05, z)，寬 7 cm、高 3.5 cm → 桿底＝中心線往下 1.75 cm
+   const I=C(s*(xm-.12),yb+.0125,z+.04),O=C(s*(xm-.01),yb+.0325,z),side=O[0]<-.37?-1:1,[,yt0]=m161Trim(side),y0=yt0-.012;
+   const d={t,side,inner:I.map(a=>+a.toFixed(3)),outer:O.map(a=>+a.toFixed(3)),trimTop:+yt0.toFixed(3),used:0};M161.dbg.push(d);
+   // 看得到才補：橫桿底比飾板上緣高 1 cm 以上、在 A 柱腳後面
+   if(Math.min(I[1],O[1])<yt0+.01||Math.min(I[2],O[2])<-.9)continue;d.used=1;
+   const Q=[[I[0],y0,I[2]-.045],[O[0],y0,O[2]-.045],[O[0],y0,O[2]+.045],[I[0],y0,I[2]+.045],[I[0],I[1]+.004,I[2]-.03],[O[0],O[1]+.004,O[2]-.03],[O[0],O[1]+.004,O[2]+.03],[I[0],I[1]+.004,I[2]+.03]];
+   const F=(a,b2,c,dd,o)=>b.quad(Q[a],Q[b2],Q[dd],Q[c],BK,o);
+   F(4,5,6,7,[0,1,0]);F(0,1,5,4,[0,0,-1]);F(3,2,6,7,[0,0,1]);F(0,3,7,4,[side>0?-1:1,0,0]);F(1,2,6,5,[side>0?1:-1,0,0]);F(0,1,2,3,[0,-1,0]);n++;continue;}
+  v.set(s*(xm-.02),yb+.045,z+.02).applyMatrix4(body.matrixWorld).applyMatrix4(inv);const side=v.x<-.37?-1:1,[xi,yt0]=m161Trim(side),xo=v.x,yt=v.y,rz=v.z;
   // 看得到才補：細臂根部要比飾板上緣高、在飾板外側、在 A 柱腳後面（北辰的鏡頭在儀表板前下方，跳過）
   if(yt<yt0+.02||rz<-.9||(side<0?xo>xi-.01:xo<xi+.01))continue;
   const y0=yt0-.012,xt=xo+(xi-xo)*.3,Q=[[xi,y0,rz-.065],[xo,y0,rz-.065],[xo,y0,rz+.035],[xi,y0,rz+.035],[xt,yt,rz-.022],[xo,yt,rz-.022],[xo,yt,rz+.022],[xt,yt,rz+.022]];

@@ -50,3 +50,8 @@ board('5_敞篷小跑車_車頂關開.png','敞篷小跑車 rs15 車內','車頂
  ('pair','車頂關・高畫質','a_on_day_rs15_mir','c_on_day_rs15_mir'),
  ('pair','車頂開・標準畫質','p_off_day_rs15o_wide','i_off_day_rs15o_wide'),
  ('pair','車頂開・高畫質','p_on_day_rs15o_wide','i_on_day_rs15o_wide')])
+board('6_敞篷小跑車_門鏡底座.png','敞篷小跑車 rs15 門鏡（標準畫質）','原本黑色底座浮在車門飾板上方約 4 cm；改後補一塊底座貼到飾板上',[
+ ('pair','左側・車頂關','a_off_day_rs15_dl','door_off_day_rs15_dl'),
+ ('pair','右側・車頂關','a_off_day_rs15_dr','door_off_day_rs15_dr'),
+ ('pair','左側・車頂開','pdoor_off_day_rs15o_dl','door_off_day_rs15o_dl'),
+ ('pair','右側・車頂開','pdoor_off_day_rs15o_dr','door_off_day_rs15o_dr')])

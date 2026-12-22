@@ -28,7 +28,7 @@ const CAMHOOK='// 預覽用：鏡頭搬到別的位置，但車內留在駕駛�
     let s2=document.getElementById('__hqhide');if(!s2){s2=document.createElement('style');s2.id='__hqhide';document.head.appendChild(s2);}s2.textContent='*{visibility:hidden!important}canvas{visibility:visible!important}';
     const R=E('renderer');R.info.autoReset=false;R.info.reset();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));R.info.reset();await new Promise(r=>requestAnimationFrame(r));
     const calls=R.info.render.calls,tris=R.info.render.triangles;R.info.autoReset=true;
-    return{lvl:E('hqLevel()'),s:Math.round(E('sim.s')),calls,tris,eye:+E('camera.position.y').toFixed(2)};},[car,HQV,LV,S0,TOD,WX]);
+    return{lvl:E('hqLevel()'),s:Math.round(E('sim.s')),calls,tris,eye:+E('camera.position.y').toFixed(2),dbg:(()=>{try{return E('typeof M161!=="undefined"?M161.dbg:null');}catch(e){return null;}})()};},[car,HQV,LV,S0,TOD,WX]);
    for(const v of VIEWS){const V=VIEW[v];
     await pg.evaluate(async V=>{const E=window.__ev;const LK=E('LOOK');LK.drag={};LK.ty=LK.yaw=V.yaw;LK.tp=LK.pitch=V.pitch;window.__ck14cam=V.cam||null;if(V.cam){LK.drag=null;LK.ty=LK.tp=LK.yaw=LK.pitch=0;}
      await new Promise(r=>{let n=0;const f=()=>{if(++n>=8)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});},V);
