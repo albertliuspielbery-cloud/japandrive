@@ -7,7 +7,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
 (async()=>{const {br,pg,errs}=await open(W,H,1,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','zh');}`});
  try{await pg.waitForTimeout(1500);
   for(const it of LIST){const [lv,s0,sec,sea,mode,dist,tx,tz]=it.split(':');
-   const r=await pg.evaluate(async([lv,s0,sec,sea,HQV,mode,dist,tx,tz])=>{const D=window.__dojo,E=window.__ev;D.manual=true;D.camHook=null;const st=E('settings');st.weather='clear';if(st.hq!==HQV)E('hqSetLevel')(HQV);
+   const r=await pg.evaluate(async([lv,s0,sec,sea,HQV,mode,dist,tx,tz])=>{const D=window.__dojo,E=window.__ev;D.manual=true;D.camHook=null;try{E('visSetView')(false);}catch(e){}const st=E('settings');st.weather='clear';if(st.hq!==HQV)E('hqSetLevel')(HQV);
     const i=D.LEVELS.findIndex(l=>l.key===lv);st.season=sea||'other';try{E('g19SeasonSet')(sea||'other');}catch(e){}E('QL.sample=function(){}');window.__seed(1000+i);
     if(lv==='endless')E('endlessSeedNext=3434');D.openBrief(i);if(lv==='endless')E('endlessSeedNext=3434');D.startLevel(i);
     D.teleport(+s0,30/3.6);const NF=(+sec)*60;for(let f=0;f<NF;f++){if(D.state()!=='run')break;D.runFrame(1/60,D.coachPolicy());if(f%30===0)await new Promise(r=>requestAnimationFrame(r));}
@@ -20,6 +20,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
       o2.getWorldPosition(p);const h=Math.atan2(o2.matrixWorld.elements[8],o2.matrixWorld.elements[10]),f=new THREE.Vector3(Math.sin(h),0,Math.cos(h)),rt=new THREE.Vector3(Math.cos(h),0,-Math.sin(h)),dd=+(dist||6.5);
       const eye=p.clone().addScaledVector(f,dd*.7).addScaledVector(rt,dd*.7);eye.y+=1.9;const tg=p.clone();tg.y+=.9;car.visible=false;D.camHook=cam=>{cam.position.copy(eye);cam.up.set(0,1,0);cam.lookAt(tg);cam.fov=45;cam.updateProjectionMatrix();};info.taxi=Math.round(bd3);}
      else info.taxi=null;}
+    else if(mode==='cab'){D.camHook=null;E('visSetView')(true);info.cab=E('car').userData.type;}
     else if(mode==='player'){const h=car.rotation.y,f=new THREE.Vector3(Math.sin(h),0,Math.cos(h)),rt=new THREE.Vector3(Math.cos(h),0,-Math.sin(h)),p=car.position.clone(),dd=+(dist||5.5);
      const eye=p.clone().addScaledVector(f,-dd*.8).addScaledVector(rt,dd*.55);eye.y+=1.6;const tg=p.clone();tg.y+=.7;D.camHook=cam=>{cam.position.copy(eye);cam.up.set(0,1,0);cam.lookAt(tg);cam.fov=45;cam.updateProjectionMatrix();};info.player=E('car').userData.type;}
     else if(mode==='scene'){let P=null;if(tx!=null&&tx!=='')P=[+tx,0,+tz];else{const L=(window.__dojo.car161&&window.__dojo.car161.CAR161.scList)||[];let bd2=1e9;for(const q of L){let l=null;try{l=E('locate')(q[0],q[2],D.sim.s);}catch(e){}if(!l||Math.abs(l.d)>24)continue;const d=Math.abs(l.s-D.sim.s);if(d<bd2){bd2=d;P=q;}}}
