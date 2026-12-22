@@ -501,3 +501,11 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 世界不走一般關卡的產生器：借練習場的精簡流程建完後清掉（`fyWorld`），換成港口＋船。所以換關時要自己設回 `gameWall`（不然會有看不到的雪牆）和 `surfAt`（不然路外是雪地）。
 - 停著的車：一個材質一個網格；上船時的前半排放在緩衝後段，下船時用 `drawRange` 不畫（那些車已經開走）。量測碰撞／可見性時要看 `drawRange`。
 - 測試：`suites/tferry17.js`（`ONLY=flow,demo,crew,bump,stuck,solid,step,leave,lock,en`、`HQS=off,on`）。`ferry17/repl.js`：開一個瀏覽器依序執行 `/tmp/fy/cmd_<n>.js`（截圖、量測用；先寫好再 `mv` 進去）。
+
+## 1.7 整合（`tools/m17/`、`tools/long.sh`）
+
+- `merge17.py <crash|a|b|c|e|d>`：合併一支分支——index.html 取 ours、把分支的區塊整塊換掉，再套 `patches.py`（同名全域、英文鍵、存檔鍵、對照表…）；分支有新頭再跑一次就是更新。套不到的修正會停下來。`block`＝把 `keys17.js`（[1.7-KEYS]）、`merge17_block.js`（[1.7-MERGE]）放進 index.html；`check`＝語法＋最外層同名宣告（`dup.js`，不開瀏覽器）。
+  - 用各段落自己的 `inject.py` 重放時，原始檔已經套過修正；[1.7-MERGE] 一定要在最後一段。
+- `quick.sh <tag> <tghost 的 LV> [KEYS]`：`boot.js`（中英開得起來、新關卡各跑 3 秒）＋tghost 部分關卡，用快照打包。`one.sh <tag> <套件>`：用快照跑一支。
+- `suites/tmerge17.js`（`ONLY=keys,next,desk,group,hit`）：存檔鍵搬移與備份還原、下一關不推鎖住的、租車櫃台題 11 個所在地中英、分組與對照表、撞到人與腳踏車。
+- `long.sh`：整套長測，每項單獨拿鎖、可中斷續跑（`LIST=1` 看還剩哪些、`RETRY=1`、`SAME=<md5>`）。
