@@ -11,7 +11,7 @@ for step in "$@"; do
   r*) PART=${step#r} flock $L timeout 880 node tools/suites/tregion17.js > $O/$step.log 2>&1;;
   t31|t36|tview|tui13) (cd tools/work && flock $L timeout 880 node ../suites/$step.js) > $O/$step.log 2>&1;;
   l10n[1-5]) i=${step#l10n};(cd tools/work && KEYS=${KL[$((i-1))]} TF=en_appT.html flock $L timeout 880 node ../suites/tl10n_full.js "$O/l10n_$i") > $O/$step.log 2>&1;;
-  shots) flock $L timeout 880 node tools/region17/shots.js > $O/shots.log 2>&1;;
+  shots) FLAGS=${FLAGS:-/home/claude/wk/T17D-flags/orig.json} flock $L timeout 880 node tools/region17/shots.js > $O/shots.log 2>&1;;
   selftest) SELFTEST=1 python3 app/mkapp.py >/dev/null && flock $L timeout 880 node tools/hq2/selftest_run.js > $O/selftest.log 2>&1; python3 app/mkapp.py >/dev/null; (cd tools && node gen_pages.js >/dev/null);;
  esac
  echo "$step exit $? $(grep -c ^FAIL $O/$step.log) FAIL $(grep SUMMARY $O/$step.log | tail -1 | cut -c1-300)"

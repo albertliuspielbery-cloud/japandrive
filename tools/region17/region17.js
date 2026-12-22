@@ -192,9 +192,9 @@ function r17Item(s,tg){if(R17.cur==='tw')return s;const base=tg?s.slice(0,-TW.le
  return(v&&v[0]?v[0]:r17(base))+r17Tag(st);}
 function r17Pack(){if(typeof PK_SRC==='undefined')return;if(!R17.src0){R17.src0=PK_SRC.map(x=>x.slice());R17.info0=PK_INFO.map(x=>[x[0],x[1].slice(),x[2].slice()]);}
  const S=R17.src0.map(x=>x.slice()),I=R17.info0.map(x=>[x[0],x[1].slice(),x[2].slice()]),r=r17Cur();
- if(!r.home){const G=['警視廳：日內瓦公約國際駕照的國家、地區名單','https://www.keishicho.metro.tokyo.lg.jp/multilingual/english/traffic_safety/drivers_licenses/geneva.html'],V=['警視廳：國際駕照的效期（1 年、3 個月規定）','https://www.keishicho.metro.tokyo.lg.jp/menkyo/menkyo/kokugai/kokusaimenkyo.html'],
+ if(!r.home){const G=['警視廳：日內瓦公約國際駕照的地區名單','https://www.keishicho.metro.tokyo.lg.jp/multilingual/english/traffic_safety/drivers_licenses/geneva.html'],V=['警視廳：國際駕照的效期（1 年、3 個月規定）','https://www.keishicho.metro.tokyo.lg.jp/menkyo/menkyo/kokugai/kokusaimenkyo.html'],
    A=['愛知縣警察：國際駕照可開的車種、要帶護照','https://www.pref.aichi.jp/police/menkyo/qa/menkyo/kokusai.html'],O=['大阪府警察：普通免許可開的車','https://www.police.pref.osaka.lg.jp/kotsu/untenmenkyo/shurui/5966.html'],T=['警視廳：用外國駕照＋日文譯本開車的規定','https://www.keishicho.metro.tokyo.lg.jp/menkyo/menkyo/kokugai/gaikokumenkyo.html'];
-  Object.assign(I18N_EN,{[G[0]]:'Tokyo Metropolitan Police: countries and regions with valid IDPs (1949 Geneva Convention)',[V[0]]:'Tokyo Metropolitan Police: how long an IDP is valid (1 year, 3-month rule)',[A[0]]:'Aichi Police: vehicles an IDP covers; carry your passport',[O[0]]:'Osaka Police: vehicles covered by an ordinary Japanese license',[T[0]]:'Tokyo Metropolitan Police: driving on a foreign license with a Japanese translation',
+  Object.assign(I18N_EN,{[G[0]]:'Tokyo Metropolitan Police: regions with valid IDPs (1949 Geneva Convention)',[V[0]]:'Tokyo Metropolitan Police: how long an IDP is valid (1 year, 3-month rule)',[A[0]]:'Aichi Police: vehicles an IDP covers; carry your passport',[O[0]]:'Osaka Police: vehicles covered by an ordinary Japanese license',[T[0]]:'Tokyo Metropolitan Police: driving on a foreign license with a Japanese translation',
    '日本政府觀光局 JNTO：租車須知（ETC 卡）':'JNTO: Things to know when renting a car (ETC card)'});
   if(r.src)I18N_EN[r.src[0]]=r.src[1];
   const lic=r===REGION17.jp?[O]:r===REGION17.xx?[G,T,V,A]:[G,V,[r.src[0],r.src[2]],A];
@@ -236,6 +236,10 @@ function r17Dom(root){if(!root||R17.cur==='tw')return;for(const el of root.query
 {const _s=gameSignsEl;gameSignsEl=function(){const had=!!$('gmSigns');const el=_s.apply(this,arguments);if(!had){r17Dom(el);const a=el.querySelectorAll('.gm-sign .gm-diff');a.forEach((p,i)=>{const s=SIGNS[i],t=p.querySelector('.gm-tw');if(s&&t){const lb=r17SignLb(String(s[4]))[0];if(t.textContent!==lb)t.textContent=lb;}});}return el;};}
 {const _a=gameAboutEl;gameAboutEl=function(){const had=!!$('gmAbout');const el=_a.apply(this,arguments);if(!had)r17Dom(el);return el;};}
 {const _q=gameQuizPick;gameQuizPick=function(k){const r=_q.apply(this,arguments);try{if(R17.cur!=='tw'){const b=$('gqTxt').querySelector('.gm-tw'),Q=gameQB()[GQ.i];if(b&&Q){let st='k';for(const[re,f]of R17_QTAG)if(re.test(Q.q)){st=f(r17Cur());break;}if(st==='n')b.remove();else b.textContent=r17Label(st);}}}catch(e){__elog(e,'r17 quiz');}return r;};}
+/*@@FLAGS@@*/
+// 旗幟小圖（輔助用：alt 空白，名稱一定寫在旁邊）；「其他」用自己畫的地球線條
+const r17Flag=k=>R17_FLAG[k]?'<img class="r17-flag" alt="" aria-hidden="true" width="24" height="18" src="data:image/svg+xml,'+encodeURIComponent(R17_FLAG[k]).replace(/'/g,'%27')+'">':'<svg class="r17-globe" viewBox="0 0 24 24" width="24" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.4" ry="10"/><path d="M2.6 8.8h18.8M2.6 15.2h18.8"/></svg>';
+{const _l=gameLicenseHTML;gameLicenseHTML=function(){return _l.apply(this,arguments)+'<h3>flag-icons 7.9.0</h3><p>MIT License</p><pre class="gm-lic">'+gameEsc(R17_FLAG_LIC)+'</pre>';};}
 /* ---------- 7. 各地比較表（大補帖最後一頁，預設收合、可以左右滑） ---------- */
 const R17_COLS=['jp','tw','hk','mo','sg','my','us','ca','au','nz'];
 // 每列：[項目中文, 英文, {地區:[中文,英文]}]；沒有官方出處的不列，顯示「—」
@@ -259,7 +263,7 @@ for(const k of R17_COLS)if(k!=='jp'&&k!=='tw')R17_CMP[R17_CMP.length-1][2][k]=['
 function r17CmpHTML(){const en=I18N.on,c=en?1:0,cap=s=>s.replace(/^the /,''),mine=R17.cur,cols=['jp'].concat(R17_COLS.includes(mine)&&mine!=='jp'?[mine]:[],R17_COLS.filter(k=>k!=='jp'&&k!==mine));
  const nm=k=>en?cap(REGION17[k].e):REGION17[k].z;
  return'<summary><b>'+(en?'Compare by region':'各地比較表')+'</b><span>'+(en?'10 regions, free':'10 個地區・免費')+'</span></summary><p class="fine">'+(en?'Swipe sideways. Checked December 2026; states and provinces differ, so follow the latest local notices. “—” means we found no official source.':'左右滑看各地。2026 年 12 月查證；各州、各省規定不同，以當地最新公告為準。「—」＝沒有找到官方資料。')+'</p>'+
- '<div class="r17-scroll" tabindex="0"><table><thead><tr><th></th>'+cols.map(k=>'<th scope="col"'+(k===mine&&k!=='jp'?' class="me"':k==='jp'?' class="jp"':'')+'>'+nm(k)+'</th>').join('')+'</tr></thead><tbody>'+
+ '<div class="r17-scroll" tabindex="0"><table><thead><tr><th></th>'+cols.map(k=>'<th scope="col"'+(k===mine&&k!=='jp'?' class="me"':k==='jp'?' class="jp"':'')+'>'+r17Flag(k)+'<span>'+nm(k)+'</span></th>').join('')+'</tr></thead><tbody>'+
  R17_CMP.map(r=>'<tr><th scope="row">'+r[c]+'</th>'+cols.map(k=>'<td'+(k===mine&&k!=='jp'?' class="me"':k==='jp'?' class="jp"':'')+'>'+(r[2][k]?r[2][k][c]:'—')+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';}
 {const _b=gameBookEl;gameBookEl=function(){const had=!!$('gmBook');const el=_b.apply(this,arguments);if(had)return el;try{r17Dom(el);
   const d=gameEl('details','panel r17-cmp',null,null);d.id='gmBCmp';d.setAttribute('data-noi18n','');d.innerHTML=r17CmpHTML();const secs=[...el.querySelectorAll('section.panel[id^="gmB"]')],last=secs[secs.length-1];if(last)last.after(d);
@@ -275,18 +279,19 @@ function r17Guess(){if(window.__REGION&&REGION17[window.__REGION])return window.
 function r17Set(id,ui){if(!REGION17[id])return;settings.region=id;persist();if(id!==R17.cur)r17Apply(id,ui!==false);else try{u26SetSync();}catch(e){}}
 const r17Name=k=>I18N.on?REGION17[k].e.replace(/^the /,''):REGION17[k].z;
 function r17Ask(first){if($('r17Ask'))return;let sel=REGION17[settings.region]?settings.region:R17.cur;const en=I18N.on;const el=gameEl('div','gm-consent gm-hold r17-ask',null,document.body);el.id='r17Ask';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','r17AskT');el.setAttribute('data-noi18n','');
- el.innerHTML='<div class="gm-csheet"><h2 id="r17AskT">'+(en?'Where do you usually drive?':'你平常在哪裡開車？')+'</h2><p>'+(en?'We compare Japan\'s rules with what you know and show the license documents you need. Stored only on this device; change it any time in Settings.':'我們會拿你熟悉的規則來比，也換成你要帶的駕照文件。只存在這台裝置，之後可以在「設定」改。')+'</p><div class="r17-grid" role="group"></div><button class="btn primary r17-ok" type="button"></button></div>';
+ el.innerHTML='<div class="gm-csheet"><h2 id="r17AskT">'+(en?'Where do you usually drive?':'你平常在哪裡開車？')+'</h2><p>'+(en?'We compare Japan\'s rules with the ones you know and list the license papers you need. Saved only on this device; change it in Settings.':'我們會拿你熟悉的規則來比，也換成你要帶的駕照文件。只存在這台裝置，之後可以在「設定」改。')+'</p><div class="r17-grid" role="group"></div><button class="btn primary r17-ok" type="button"></button></div>';
  const g=el.querySelector('.r17-grid'),ok=el.querySelector('.r17-ok');const sync=()=>{g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.r===sel)));ok.textContent=en?'Use '+r17Name(sel):sel==='xx'?'就選「其他」':'就是'+r17Name(sel);};
- for(const k of R17_IDS){const b=gameEl('button','btn',r17Name(k),g);b.type='button';b.dataset.r=k;b.addEventListener('click',()=>{sel=k;sync();try{gameSfx('tap');}catch(e){}});}
+ for(const k of R17_IDS){const b=gameEl('button','btn',r17Flag(k)+'<span>'+r17Name(k)+'</span>',g);b.type='button';b.dataset.r=k;b.addEventListener('click',()=>{sel=k;sync();try{gameSfx('tap');}catch(e){}});}
  const done=()=>{el.remove();r17Set(sel);try{gameSfx('tap');}catch(e){}};ok.addEventListener('click',done);
  el.addEventListener('click',e=>{if(e.target===el){sel=REGION17[settings.region]?settings.region:R17.cur;done();}});
  el.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();sel=REGION17[settings.region]?settings.region:R17.cur;done();}});
  sync();setTimeout(()=>{try{ok.focus({preventScroll:true});}catch(e){}},50);}
 // 選單閒著（沒有在開車、沒有別的視窗）才問，只問一次；測試（__skipConsent）不問
 function r17Idle(){const m=$('menu');if(!m||m.hidden||state==='run'||state==='quiz')return false;for(const e of document.querySelectorAll('body>.gm-consent,#app>.overlay,body>.overlay'))if(e!==m&&!e.hidden&&e.id!=='r17Ask')return false;const b=$('gmBoot');return !(b&&!b.classList.contains('gm-out'));}
-function r17SetRow(){try{const sp=$('gmPane_settings'),g=sp&&sp.querySelector('.u26-group');if(!g||sp.querySelector('.r17-set'))return;const b=u26Link(g,I18N.on?'Where you usually drive':'平常開車的地方',r17Name(R17.cur),()=>r17Ask(false),'r17-set');b.setAttribute('data-noi18n','');}catch(e){__elog(e,'r17 set');}}
+const r17Val=()=>r17Flag(R17.cur)+'<span>'+r17Name(R17.cur)+'</span>';
+function r17SetRow(){try{const sp=$('gmPane_settings'),g=sp&&sp.querySelector('.u26-group');if(!g||sp.querySelector('.r17-set'))return;const b=u26Link(g,I18N.on?'Where you usually drive':'平常開車的地區','',()=>r17Ask(false),'r17-set');b.setAttribute('data-noi18n','');b.querySelector('.u26-rv').innerHTML=r17Val();}catch(e){__elog(e,'r17 set');}}
 {const _sb=u26SetBuild;u26SetBuild=function(){const r=_sb.apply(this,arguments);r17SetRow();return r;};}
-{const _ss=u26SetSync;u26SetSync=function(){const r=_ss.apply(this,arguments);const v=document.querySelector('.r17-set .u26-rv');if(v&&v.textContent!==r17Name(R17.cur))v.textContent=r17Name(R17.cur);return r;};}
+{const _ss=u26SetSync;u26SetSync=function(){const r=_ss.apply(this,arguments);const v=document.querySelector('.r17-set .u26-rv');if(v&&v.textContent!==r17Name(R17.cur))v.innerHTML=r17Val();return r;};}
 function r17Boot(){const old=!!(settings.agreed||settings.season||Object.keys(best||{}).length);let id=REGION17[settings.region]?settings.region:null;const need=!id;
  if(!id)id=window.__REGION&&REGION17[window.__REGION]?window.__REGION:window.__skipConsent?'tw':r17Guess();if(need&&old&&id==='xx')id='tw';   // 舊玩家猜不出來就預選台灣
  r17Apply(id,true);r17SetRow();R17.booted=true;
@@ -294,14 +299,16 @@ function r17Boot(){const old=!!(settings.agreed||settings.season||Object.keys(be
 // 有些模組在開機後的 microtask 才把關卡、章節放進來：再掃一次（從還沒換過的原文）
 function r17Scan0(){const cur=R17.cur,old=R17.refs||[];for(const[o,k,s]of old)o[k]=s;R17.refs=null;r17Apply(cur,true);r17SetRow();}
 gameCss('.r17-ask .gm-csheet{max-width:520px}.r17-ask .gm-csheet h2{padding-right:0!important}.r17-ask p{margin:0 0 12px;font-size:14.5px;line-height:1.55;color:var(--u-mut,#9fb2c2)}'+
- '.r17-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 14px}.r17-grid .btn{min-height:46px;padding:6px 4px;font-size:15.5px;line-height:1.2;text-align:center;white-space:normal}.r17-grid .btn[aria-pressed="true"]{outline:2px solid #ffd100;outline-offset:-2px;color:#ffd100;background:rgba(255,209,0,.12)}'+
- '.r17-ok{width:100%;min-height:50px;font-size:17px}'+
- '@media (max-height:520px){.r17-grid{grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:8px}.r17-grid .btn{min-height:40px;font-size:14px}.r17-ask p{margin-bottom:8px;font-size:13px}.r17-ok{min-height:42px}}'+
+ '.r17-flag,.r17-globe{flex:none;display:inline-block;width:24px;height:18px}.r17-flag{border-radius:3px;object-fit:cover;box-shadow:0 0 0 1px rgba(125,138,150,.9);background:#fff}'+
+ '.r17-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 12px}.r17-grid .btn{display:flex;align-items:center;justify-content:flex-start;gap:10px;min-height:44px;padding:4px 12px;font-size:15.5px;line-height:1.2;text-align:left;white-space:normal}.r17-grid .btn[aria-pressed="true"]{outline:2px solid #ffd100;outline-offset:-2px;color:#ffd100;background:rgba(255,209,0,.12)}'+
+ '.r17-ok{width:100%;min-height:50px;font-size:17px}.r17-set .u26-rv{display:inline-flex;align-items:center;gap:8px}'+
+ '@media (max-height:620px){.r17-ask p{font-size:13px;line-height:1.45;margin-bottom:8px}.r17-grid{gap:6px;margin-bottom:8px}.r17-ok{min-height:46px}}'+
+ '@media (max-height:520px){.r17-grid{grid-template-columns:repeat(4,minmax(0,1fr))}.r17-grid .btn{padding:4px 10px;font-size:14.5px;gap:8px}}'+
  '.r17-cmp summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;list-style:none;font-size:18px}.r17-cmp summary::-webkit-details-marker{display:none}.r17-cmp summary span{font-size:13px;color:var(--u-mut,#9fb2c2)}.r17-cmp summary span::after{content:" ▾"}.r17-cmp[open] summary span::after{content:" ▴"}'+
  '.r17-cmp{min-width:0;box-sizing:border-box}.r17-cmp .fine{margin:4px 0 10px}.r17-scroll{width:0;min-width:100%;box-sizing:border-box;overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:10px;border:1px solid var(--line,#2a3542)}.r17-scroll table{border-collapse:separate;border-spacing:0;font-size:14px;line-height:1.45}'+
  '.r17-scroll th,.r17-scroll td{padding:9px 10px;text-align:left;vertical-align:top;min-width:112px;max-width:150px;border-bottom:1px solid var(--line,#2a3542);overflow-wrap:anywhere}.r17-scroll tr:last-child>*{border-bottom:0}'+
- '.r17-scroll tr>*:first-child{position:sticky;left:0;z-index:1;min-width:78px;max-width:88px;background:#16232f;font-weight:700;box-shadow:1px 0 0 var(--line,#2a3542)}.r17-scroll thead th{background:#1b2a38;white-space:nowrap}.r17-scroll .jp{background:rgba(211,38,44,.16)}.r17-scroll .me{background:rgba(255,209,0,.12)}.r17-scroll thead .me{color:#ffd100}');
+ '.r17-scroll tr>*:first-child{position:sticky;left:0;z-index:1;min-width:78px;max-width:88px;background:#16232f;font-weight:700;box-shadow:1px 0 0 var(--line,#2a3542)}.r17-scroll thead th{background:#1b2a38;white-space:nowrap}.r17-scroll thead .r17-flag{margin-right:7px;vertical-align:-3px}.r17-scroll .jp{background:rgba(211,38,44,.16)}.r17-scroll .me{background:rgba(255,209,0,.12)}.r17-scroll thead .me{color:#ffd100}');
 try{r17Boot();}catch(e){__elog(e,'r17 boot');}   // gameBoot 在這段之前已經跑過，直接套用
 setTimeout(()=>{try{r17Scan0();}catch(e){__elog(e,'r17 rescan');}},0);
-try{Object.assign(window.__dojo,{region17:{R17,REGION17,IDS:R17_IDS,T:R17_T,CMP:R17_CMP,apply:r17Apply,set:r17Set,ask:r17Ask,guess:r17Guess,r17,cur:()=>R17.cur,signsOpen:()=>gameSignsOpen(),bookOpen:()=>gameBookOpen(),aboutOpen:()=>gameAboutOpen(),coach:t=>coach(t,'info',2,9),toast:t=>u26Toast(t),finish:r=>finish(r),pick:k=>gameQuizPick(k),show:()=>gameQuizShow(),GQ,L10:I18N}});}catch(e){}
+try{Object.assign(window.__dojo,{region17:{R17,REGION17,IDS:R17_IDS,T:R17_T,CMP:R17_CMP,apply:r17Apply,set:r17Set,ask:r17Ask,guess:r17Guess,r17,cur:()=>R17.cur,signsOpen:()=>gameSignsOpen(),bookOpen:()=>gameBookOpen(),aboutOpen:()=>gameAboutOpen(),coach:t=>coach(t,'info',2,9),toast:t=>u26Toast(t),finish:r=>finish(r),lic:()=>gameLicenseHTML(),flags:R17_FLAG,pick:k=>gameQuizPick(k),show:()=>gameQuizShow(),GQ,L10:I18N}});}catch(e){}
 /* ===== [1.7-REGION] end ===== */

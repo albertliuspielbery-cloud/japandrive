@@ -4,6 +4,8 @@
 import os, re
 HERE = os.path.dirname(os.path.abspath(__file__)); IDX = os.path.join(HERE, '..', '..', 'index.html')
 s = open(IDX, encoding='utf-8').read(); g = open(os.path.join(HERE, 'region17.js'), encoding='utf-8').read().rstrip('\n') + '\n'
+g = g.replace('/*@@FLAGS@@*/\n', open(os.path.join(HERE, 'flags.js'), encoding='utf-8').read())   # 旗幟 SVG（flags.js）
+assert '@@FLAGS@@' not in g and 'R17_FLAG={' in g
 END = '/* ===== [1.7-REGION] end ===== */\n'; A = '/* ===== [1.7-REGION] '
 if A in s:
     i = s.index(A); j = s.index(END, i) + len(END); s = s[:i] + g + s[j:]
