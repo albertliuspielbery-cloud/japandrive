@@ -14,7 +14,8 @@ for line in sub.split('\\n'):
 top=y+16;n=len(panels);cw=(W-40*(n+1))//n;ch=(H-top-40-2*70)//2
 for i,(lab,a,b,cr) in enumerate(panels):
     x=40+i*(cw+40)
-    for j,(tag,f,col) in enumerate([('改前',a,(150,156,164)),('改後',b,(255,196,60))]):
+    LB=(os.environ.get('LABELS') or '改前,改後').split(',')
+    for j,(tag,f,col) in enumerate([(LB[0],a,(150,156,164)),(LB[1],b,(255,196,60))]):
         yy=top+j*(ch+70)
         d.text((x,yy),tag+('　'+lab if lab else ''),font=F(40),fill=col)
         im=Image.open(f).convert('RGB')
