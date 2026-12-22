@@ -10,6 +10,7 @@
       碰撞框（userData.dims）、可見性都不變；被撞凹（幾何被換掉）的車不再換。距離依鏡頭視角修正（望遠時用近的）。
    ④ 街景裡停的車（[HQ] hqCar、V21P.car：原本是幾個方塊）改成真的車型外形（簡化約 1k 三角形，直接畫進原本的街景網格、不多 draw call），
       外形尺寸＝原本方塊的長寬（停車場的碰撞照三角形量，跟著外形走），顏色、亂數消耗都和原本一樣。
+   ⑥ 輕自動車（黃牌）改成一般高度（車高 1.52 m、四扇一般車門、760 kg），見下面。
    ⑤ 計程車：標準畫質的屋頂燈箱也改用 [1.2-N4] 的燈箱造型；車門「TAXI」字樣、擋風玻璃左下「空車」紅字（原創，沒有公司名稱）。
    測試掛勾 window.__dojo.car161（CAR161.on=false 可以關掉 ①②⑤、lodOn／sceneOn 分別關 ③④）。 */
 const CAR161={scList:[],on:true,lodOn:true,sceneOn:true,up:new WeakMap(),reg:[],err:0,n:0,frame:0,sc:null,tpl:{},wl:{},ptex:{},pmat:{},mats:null,taxiT:null,
@@ -78,6 +79,45 @@ function c161Kit(P,type){const t0=performance.now(),lin=CM.lin,AMB=lin(0xc8700e)
  const Q=Object.assign({},P,{glass:c161Append(P.glass,glassAdd)});
  Q.c161={type,turn:turn.map(L=>L.length?c161Geo(L):null),lod:null,add:glassAdd.length,cnt};
  CAR161.stat.kit++;CAR161.stat.kitMs+=performance.now()-t0;return Q;}
+/* ---------- ⑥ 輕自動車（黃牌）改成一般高度（使用者 2026-12-22 核准：原本的高頂滑門型跟新的高頂 K-car 重複） ----------
+   車長 3.395、車寬 1.475（輕自動車規格上限）不變，車高 1.79 → 1.52 m；四扇一般鉸鏈車門（拿掉滑門軌道）、擋風玻璃較斜、後掀門斜背、
+   燈組原創（橫向頭燈＋細格柵、角落尾燈、車頂小擾流＋高位煞車燈）；前驅（四驅照原本的規則可選）、車重 920 → 760 kg、重心降低。
+   碰撞框＝外形（userData.dims 由車殼算）；車內鏡頭、儀表板位置跟著車高調整。 */
+const C161_KEI={wid:1.475,ht:1.52,ZF:1.70,ZR:-1.695,axF:1.2,axR:-1.32,rW:.278,arR:.335,trk:.645,tw:.155,H0:.735,kei:true,lod:1,
+ cF:[.36,.17],cR:[.2,.1],sh:[.95,.975],top:[.45,.78,.9],xbF:.9,
+ sill:z=>.31+.04*CM.ss(-1.45,-1.695,z)+.03*CM.ss(1.45,1.7,z),yF:.15,
+ belt:z=>z>.82?.9-.12*Math.pow((z-.82)/.88,1.25):.9+.035*CM.ss(-.5,-1.62,z),
+ warp:(y,z)=>{let d=0;if(z>1.28){const t=CM.ss(1.28,1.7,z);d-=t*(.11*Math.pow(CM.cl((y-.58)/.22,0,1),1.4)+.045*CM.cl((.34-y)/.1,0,1));}
+  if(z<-1.42){const t=CM.ss(-1.42,-1.695,z);d+=t*(.035*CM.cl((.42-y)/.15,0,1)+.03*CM.cl((y-.82)/.15,0,1));}return d;},
+ SIDE:[[.74,.998],[.6,1],[.44,.98]],cladY:()=>0,cladCol:'PAINT',cy:.62,darkF:.33,darkR:.38,
+ doorZ:[.92,-.04,-.98],rail:null,zx:[1.45],
+ zRf:.12,zRr:-1.32,
+ yRoof:z=>{if(z>=.12){const y0=.96,t=CM.cl((.84-z)/.72,0,1);return y0+(1.505-y0)*(1-Math.pow(1-t,1.55));}
+  if(z>=-1.32){const u=(.12-z)/1.44;return 1.505+.006*Math.sin(Math.PI*u)-.014*u;}
+  const y0=.99,t=CM.cl((z+1.66)/.34,0,1);return y0+(1.491-y0)*(1-Math.pow(1-t,1.9));},
+ gz:[-1.66,-1.655,-1.645,-1.63,-1.6,-1.55,-1.45,-1.32,-.9,-.4,.12,.25,.4,.55,.7,.84],
+ xr:z=>.64-.035*CM.ss(-1.25,-1.66,z)-.025*CM.ss(.15,.84,z),
+ bands:[[-.09,.01,'b'],[-1.04,-.96,'b'],[-1.28,.78,'g']],wsW:.885,blW:.885,aCol:'PAINT',cCol:'PAINT',roofCol:'PAINT',beltCol:'BLK',
+ mir:.8,plF:.42,plR:.52,tailY:.84,tailX:.62,hoodZ:1.25,hoodTilt:.25,
+ details({C,body,glassB,lampB,headB,ribbon,patch,K,sym,onEnd,faceZ,crY}){
+  ribbon(body,1,.64,.77,onEnd(.34,.15),.003,C.BLK);ribbon(headB,1,.66,.75,onEnd(.37,.13),.007,C.WHT);        // 橫向頭燈
+  patch(body,1,K(-.34),K(.34),.675,.735,.004,C.BLK,1);                                                          // 細格柵
+  patch(body,1,...sym(y=>lerp(.38,.34,(y-.33)/.17)),.33,.5,.004,C.DARK,2);                                     // 下進氣口
+  ribbon(body,-1,.76,.94,onEnd(.5,.1),.003,C.BLK);ribbon(lampB,-1,.775,.925,onEnd(.52,.085),.007,C.WHT);       // 角落尾燈
+  patch(body,-1,K(-.55),K(.55),.33,.4,.004,C.DARK,1);patch(body,-1,K(-.19),K(.19),.44,.6,.004,C.BLK,1);        // 後保桿、車牌凹槽
+  {const y=crY(0,-1.36);body.geo(CM.box([0,y+.004,-1.3],[0,y-.004,-1.45],1.05,.025),C.PAINT);const hm=new THREE.BoxGeometry(.24,.018,.012);hm.translate(0,y-.01,-1.45);lampB.geo(hm,C.WHT);}}};
+function c161KeiApply(){if(CAR161.keiOn===false)return;
+ try{vcarDebrand(C161_KEI);}catch(e){c161Log(e,'kei debrand');}
+ CAR_SPECS.kei=C161_KEI;delete CAR_PARTS.kei;try{delete HQC.parts.kei;delete HQC.wmerge.kei;}catch(e){}
+ const PH={m:760,Iz:1100,a:1.20,b:1.32,h:.58,Fmax:2550,P:33000};
+ try{Object.assign(GCARS.kei,PH,{note:'一般高度的黃牌輕自動車：最便宜、車很輕（約 760 kg），雪地側風和煞車距離都要多留。'});
+  if(CARS.kei)Object.assign(CARS.kei,PH);else CARS.kei=Object.assign({},PH);CAR_DESC.kei=GCARS.kei.n+'：'+GCARS.kei.note;}catch(e){c161Log(e,'kei phys');}
+ try{TMASS.kei=760;GAERO.kei=.42;}catch(e){}
+ try{I18N_EN['一般高度的黃牌輕自動車：最便宜、車很輕（約 760 kg），雪地側風和煞車距離都要多留。']='Standard-height yellow-plate kei car: the cheapest and very light (about 760 kg). Allow extra room for crosswinds and braking distance on snow.';}catch(e){}
+ // 車內：座位較低、擋風玻璃較斜（照小型掀背的比例，A 柱間距維持輕自動車的窄）
+ try{Object.assign(CK14_SPEC.kei,{gB:-.26,gZ:-1.04,tY:.3,tZ:-.43,pR:.33,pL:-1.07,pw:.08,qw:.15,dY:-.27,dZ:-.64,face:-.58,fZ:-.6,lip:.03,eye:-.02});}catch(e){c161Log(e,'kei ck');}
+ try{F24_CARFAM.kei='compact';CAR_INT.kei=[-.25,-1.05,-99,1.12,.3,-.95];}catch(e){}}
+c161KeiApply();
 {const _cp=carParts;carParts=function(type){const P=_cp.apply(this,arguments);if(!CAR161.on||!P||C161_SKIP(type))return P;let Q=CAR161.up.get(P);
   if(!Q){try{Q=c161NR(()=>c161Kit(P,type));}catch(e){c161Log(e,'kit '+type);Q=P;}CAR161.up.set(P,Q);}return Q;};}
 
@@ -279,5 +319,5 @@ function c161Pre(){try{if(!CAR161.on||!CAR161.lodOn)return;if(typeof state==='un
 {const _a=hqCarApply;hqCarApply=function(){const r=_a.apply(this,arguments);try{if(!CAR161.preT)CAR161.preT=setTimeout(c161Pre,1200);}catch(e){}return r;};}
 /* ---------- 玩家車：在這個區塊載入前就建好了 → 重建一次（拿到新的細節） ---------- */
 try{if(window.__dojo)window.__dojo.car161={CAR161,kit:c161Kit,dec:c161Dec,clust:c161Clust,lod:c161Lod,tick:c161Tick,tpl:c161Tpl,set:c161Set,wheel:c161WheelSet};}catch(e){}
-{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{if(CAR161.on&&car&&!car.userData.c161)c161NR(()=>rebuildPlayerCar(car.userData.type||settings.car));}catch(e){c161Log(e,'player');}try{if(!CAR161.preT)CAR161.preT=setTimeout(c161Pre,2500);}catch(e){}try{window.__dojo.car161={CAR161,kit:c161Kit,dec:c161Dec,clust:c161Clust,lod:c161Lod,tick:c161Tick,tpl:c161Tpl,set:c161Set,wheel:c161WheelSet};}catch(e){}return r;};}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{if(CAR161.on&&car&&!car.userData.c161)c161NR(()=>rebuildPlayerCar(car.userData.type||settings.car));if(settings.car==='kei')applyCar('kei');}catch(e){c161Log(e,'player');}try{if(!CAR161.preT)CAR161.preT=setTimeout(c161Pre,2500);}catch(e){}try{window.__dojo.car161={CAR161,kit:c161Kit,dec:c161Dec,clust:c161Clust,lod:c161Lod,tick:c161Tick,tpl:c161Tpl,set:c161Set,wheel:c161WheelSet};}catch(e){}return r;};}
 /* ===== [1.6.1-CAR] end ===== */
