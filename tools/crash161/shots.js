@@ -11,7 +11,9 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    D.manual=true;D.camHook=null;try{E('visSetView')(false);}catch(e){}
    const idx=k=>D.LEVELS.findIndex(l=>l.key===k),c=()=>D.sim,place=E('placeSim'),tv=E('trafficVisual'),TRo=E('TR'),hold=[],N5=E('N5');
    const start=k=>{hold.length=0;D.startLevel(idx(k));E('setTimeOfDay')('day');D.runFrame(1/60,{thr:0,brk:1,steer:0});for(const t of D.TR.cars){t.active=false;t.obj.visible=false;t.wait=1e9;}E('show')('hud');};
-   const run=(sec,inp,stop)=>{let t=0;while(t<sec&&D.state()==='run'){for(const h of hold){h.v=0;h.vBase=0;}D.runFrame(1/60,typeof inp==="function"?inp():inp);if(TRo.on)tv(1/60);t+=1/60;if(stop&&stop())break;}return +t.toFixed(2);};
+   const run=(sec,inp,stop)=>{let t=0;while(t<sec&&D.state()==='run'){for(const h of hold){h.v=0;h.vBase=0;}D.runFrame(1/60,typeof inp==="function"?inp():inp);if(TRo.on)tv(1/60);vis();t+=1/60;if(stop&&stop())break;}return +t.toFixed(2);};
+   // 每幀也讓碎片、粒子照時間飛散（不然拍到的是停在撞擊點的碎片）；和遊戲一樣在 visR 底下、鏡頭頓一下畫完還原
+   const vis=()=>{try{E('visNoRand')(()=>{E('v21dFrame')(1/60);if(D.C161){E('c161Frame')();E('c161JoltRestore')();}});}catch(e){}};   // 只跑碎片／粒子（整個 visFrame 不畫就重複呼叫會讓天氣光線累加）
    const hits=()=>N5.cnt[1]+N5.cnt[2]+N5.cnt[3];
    const parked=(s,d)=>{const T=D.TR.cars[0];const f=E("hqLevel()>=1&&typeof hqTrafficCar==='function'?hqTrafficCar:newCar"),o=f(0xaeb3b8,false,'prius');o.rotation.order='YXZ';E('scene').add(o);try{E('n5Reg')(o);}catch(e){}
     T.obj.visible=false;T.obj=o;T.type='prius';T.half=o.userData.dims.len/2;if(o.userData.tl)T.tlBase=o.userData.tl.color.getHex();T.s=s;T.d=d;T.v=0;T.active=true;T.obj.visible=true;T.wait=0;hold.push(T);return T;};

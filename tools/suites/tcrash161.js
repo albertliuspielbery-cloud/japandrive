@@ -8,7 +8,7 @@
 //   perf：撞擊那一幀與前後的 CPU（runFrame＋畫面），撞擊不編譯 shader
 //   en：英文頁的提示、圖示、結果頁沒有中文
 const {open}=require('../hq/lib');const fs=require('fs');
-const PART=(process.env.PART||'mat,dmg,same,drive,perf,en').split(','),HQS=(process.env.HQS||'off,on').split(',');
+const PART=(process.env.PART||'mat,dmg,same,drive,review,perf,en').split(','),HQS=(process.env.HQS||'off,on').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,500));};
 const SET=(lang)=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
 const INIT=lang=>`(s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})(4242);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(lang))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');}`;
@@ -129,7 +129,7 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
   const r=await pg.evaluate(async(LIB)=>{const T=eval(LIB),{D,E,C,c,place,start,run}=T;const o={};   // 不切畫質（切畫質會非同步重建世界）
    start('free');o.st0=D.state();const inp={thr:0,brk:0,steer:0};const F=E('c161Drive');o.none=F(inp)===inp;
    // 直接設成嚴重（前方＋左側）
-   C.z=[0.9,0,0.6,0];C.fs=1;E('c161Level')();E('c161Shape')();o.lvl=C.lvl;
+   C.acc=true;C.z=[0.9,0,0.6,0];C.fs=1;E('c161Level')();   // 事故造成的重損E('c161Shape')();o.lvl=C.lvl;
    const keep=thr=>()=>{const a=E('autopilot')(200);return{thr,brk:0,steer:a.steer,analog:true,steerAnalog:true};};   // 跟著車道開（重損會偏，要自己修方向）
    place(150,1.5,0,70/3.6);D.runFrame(1/60,{thr:0,brk:0,steer:0});const q1=F({thr:1,brk:0,steer:0});o.st1=D.state();o.cap70={thr:q1.thr,steer:+q1.steer.toFixed(3)};o.pull=C.drive.pull;o.cap=C.drive.cap;
    place(150,1.5,0,40/3.6);D.runFrame(1/60,{thr:0,brk:0,steer:0});const q2=F({thr:1,brk:0,steer:0});o.cap40={thr:q2.thr,steer:+q2.steer.toFixed(3)};
@@ -140,6 +140,39 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
    const g=E('guide');g.demo=true;o.demo=F(inp)===inp;g.demo=false;
    return o;},LIB);J.drive=r;
   ok('drive-none',r.none,r);ok('drive-cap',r.lvl===3&&r.cap===60&&r.cap70.thr===0&&r.cap40.thr===1,r);ok('drive-pull',r.pull>0.01&&r.pull<0.035&&Math.abs(r.cap70.steer-r.pull)<1e-3,r);ok('drive-moves',r.moved>3,r);ok('drive-demo',r.demo,r);
+ }
+ if(PART.includes('review')){
+  // 交叉審查：①無限雪路撞鹿拖回後鹿不站在車道上 ②側面位移場不長期累積 ③重建玩家車保留損壞 ④車頭內縮 ≤0.16 m ⑤輕擦最多中度、不偏不限速 ⑥同一幾何不重複套
+  const r=await pg.evaluate(async(LIB)=>{const T=eval(LIB),{D,E,C,c,place,start,run}=T;E('hqSetLevel')('on');const o={};
+   const P=()=>E('V21D').parts,body=()=>{const p=P();return p&&p.find(q=>q.kind==='body');};
+   const mv=()=>{const b=body();if(!b||b.o.geometry===b.g0)return{max:0,back:0};const a=b.o.geometry.attributes.position.array,g=b.g0.attributes.position.array;let m=0,bk=0;for(let i=0;i<a.length;i++){const d=a[i]-g[i];m=Math.max(m,Math.abs(d));if(i%3===2)bk=Math.max(bk,-d);}return{max:+m.toFixed(3),back:+bk.toFixed(3)};};
+   const ST=E('stats'),F=E('c161Drive'),inp={thr:0,brk:0,steer:0},hit=(kmh,x,z)=>{E('c161NR')(()=>E('c161Hit')(kmh/3.6,'rail',x,c().y+.6,z));ST.t+=0.6;};
+   // ⑤ 輕擦（沒有事故）重複撞同一區：最多 0.55、等級 ≤ 中度、不偏不限速
+   start('free');place(150,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});const fx=Math.sin(c().psi),fz=Math.cos(c().psi);
+   for(let i=0;i<12;i++)hit(19,c().x+fx*2,c().z+fz*2);o.light={z0:+C.z[0].toFixed(3),lvl:C.lvl,acc:!!C.acc,drive:F(inp)===inp};
+   c().crashKind='rail';hit(40,c().x+fx*2,c().z+fz*2);c().crashKind='';o.acc={z0:+C.z[0].toFixed(3),lvl:C.lvl,acc:!!C.acc};
+   // ④ 只看這段的位移：前方 1.0 → 往車內最多 0.16 m
+   start('free');place(150,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});C.acc=true;C.z=[1,0,0,0];E('c161Level')();E('c161Shape')();o.front=mv();
+   // ⑥ 再套一次不動；幾何換掉再換回來也不重複套
+   const b=body(),G1=b.o.geometry,s1=G1.attributes.position.array.slice(0,3000).join();E('c161Shape')();const same1=G1.attributes.position.array.slice(0,3000).join()===s1;
+   const G2=b.g0.clone();b.o.geometry=G2;E('c161Shape')();b.o.geometry=G1;E('c161Shape')();o.reapply={same1,same2:G1.attributes.position.array.slice(0,3000).join()===s1,g2moved:G2.attributes.position.array.slice(0,3000).join()!==b.g0.attributes.position.array.slice(0,3000).join()};
+   // ③ 重建玩家車：損壞值、等級保留，新車殼重套
+   const z0=C.z.slice(),l0=C.lvl;E('rebuildPlayerCar')();o.rebuild={zSame:JSON.stringify(C.z)===JSON.stringify(z0),lvl:C.lvl,l0,mv:mv()};
+   // ② 側面撞 8 次（撞擊點都不同）→ 側面快取只留在這一局，重來就清掉
+   start('free');place(150,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});const lx=Math.cos(c().psi),lz=-Math.sin(c().psi);
+   for(let i=0;i<8;i++){C.zc[2]=0;C.z[2]=0;hit(15,c().x+lx*1+fx*(i*0.25-1),c().z+lz*1+fz*(i*0.25-1));}
+   let n=0;if(C.sideC)for(const[,m]of C.sideC)n+=Object.keys(m).length;o.side={keys:n};start('free');o.side.after=C.sideC?C.sideC.size:0;
+   // ① 無限雪路撞鹿（被推倒）→ 拖回車道：鹿藏起來，不會扶正站在車道上
+   start('endless');let DEER=E('DEER');if(!DEER)DEER=E('(DEER=makeDeer(),scene.add(DEER),DEER)');if(DEER){DEER.visible=true;C.tame=1;E('launch')(DEER,3,2,3,4,DEER.position.y,Math.PI/2);const fell=C.fall.some(f=>f.o===DEER&&f.tamed);E('endlessRespawn')(D.L()._st);
+    const up=new window.THREE.Vector3(0,1,0).applyQuaternion(DEER.quaternion);o.deer={fell,vis:DEER.visible,upright:up.y>0.99,fall:C.fall.length};}
+   return o;},LIB);J.review=r;
+  ok('rv-light-max-moderate',r.light.z0<=0.551&&r.light.lvl<=2&&!r.light.acc&&r.light.drive,r.light);
+  ok('rv-accident-severe',r.acc.acc&&r.acc.z0>0.6,r.acc);
+  ok('rv-front-retract',r.front.back>0.08&&r.front.back<=0.16,r.front);
+  ok('rv-no-reapply',r.reapply.same1&&r.reapply.same2&&r.reapply.g2moved,r.reapply);
+  ok('rv-rebuild-keep',r.rebuild.zSame&&r.rebuild.lvl===r.rebuild.l0&&r.rebuild.mv.back>0.05,r.rebuild);
+  ok('rv-side-cache',r.side.keys>0&&r.side.keys<=64&&r.side.after===0,r.side);
+  ok('rv-endless-deer',r.deer&&r.deer.fell&&!r.deer.vis&&r.deer.fall===0,r.deer);
  }
  if(PART.includes('perf'))for(const HQ of HQS){
   // 撞擊前後每幀 CPU（runFrame＋visFrame＋render，含 gl.finish 前的提交）；C161.off 量改前；撞擊不編譯 shader
