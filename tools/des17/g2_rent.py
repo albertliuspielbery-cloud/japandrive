@@ -133,6 +133,124 @@ def cabin_card(w):
     p.tx((26, 566), '拖滑桿調座椅、拖小鏡面調後照鏡（簡化，約 20 秒）', 12, MUTE, 'Regular')
     return fitw(p.image().crop((P(6), P(296), P(424), P(614))), w)
 
+
+# ===== 2026-12-22 更新：取車檢查改用遊戲渲染的玩家車（rent_render.js 產生），標出租車公司常要求檢查的 11 個部位 =====
+RV = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'work', 'rent')
+PARTS = [('前保險桿四角', False), ('後保險桿四角', False), ('輪框', False), ('車門邊緣', False), ('側裙', True), ('後視鏡（鏡殼、鏡面）', True),
+         ('車頂', True), ('擋風玻璃小裂痕', True), ('尾門下緣', True), ('後保險桿上緣防刮板', True), ('門檻踏板（開門看）', True)]
+TRAP = (255, 150, 40); NORM = (40, 110, 200)
+# 各視角的部位點（render 圖上的像素座標；大多是 rent_render.js 用射線算出的 pts.json，門邊緣、門檻、尾門／防刮板手動對到接縫）
+VPTS = {
+ 'fq': [(1, 147, 461), (1, 355, 524), (3, 476, 522), (3, 783, 430), (4, 655, 382), (5, 644, 456), (6, 568, 348), (6, 296, 306), (7, 551, 222), (8, 478, 283)],
+ 'top': [(7, 600, 190), (7, 470, 128), (8, 414, 346), (6, 462, 476), (6, 276, 248)],
+ 'low': [(3, 146, 315), (3, 840, 313), (4, 530, 196), (5, 583, 296), (11, 390, 264), (6, 284, 93)],
+}
+def ld(k, box=None):
+    im = Image.open(os.path.join(RV, k + '.png')).convert('RGB')
+    return im.crop(box) if box else im
+
+def pin(d, x, y, n, r=17, st=None):
+    trap = PARTS[n - 1][1]; col = TRAP if trap else NORM
+    if st == 'cur': d.ellipse([x - r - 9, y - r - 9, x + r + 9, y + r + 9], outline=(255, 214, 0), width=5)
+    d.ellipse([x - r, y - r, x + r, y + r], fill=col, outline=(255, 255, 255), width=3)
+    d.text((x, y), str(n), font=font(int(r * 1.15)), fill=(255, 255, 255), anchor='mm')
+    if st == 'ok':
+        d.ellipse([x + r * .45, y - r * 1.25, x + r * 1.45, y - r * .25], fill=(46, 160, 110), outline=(255, 255, 255), width=2)
+        d.text((x + r * .95, y - r * .75), '✓', font=font(int(r * .8)), fill=(255, 255, 255), anchor='mm')
+
+def view_card(k, box, pts, w, title, sub):
+    """右欄一張渲染圖：裁切、縮放、畫部位點、上方標題"""
+    im = ld(k, box); sc = w / im.width; im = im.resize((w, round(im.height * sc)), Image.LANCZOS); d = ImageDraw.Draw(im)
+    for n, x, y in pts: pin(d, (x - box[0]) * sc, (y - box[1]) * sc, n, 15)
+    head = Image.new('RGB', (w, 74), LBG); hd = ImageDraw.Draw(head)
+    hd.text((0, 2), title, font=font(26), fill=INK); hd.text((0, 38), sub, font=font(21, 'Regular'), fill=SUB)
+    out = Image.new('RGB', (w, head.height + im.height + 14), LBG); out.paste(head, (0, 0)); out.paste(im, (0, head.height)); return out
+
+def play2():
+    p = Ph(); p.grad((0, 0, 430, 932), (205, 211, 220), (186, 192, 200))
+    p.rr((0, 0, 430, 96), 0, BG0)
+    p.tx((22, 16), SHOP + ' 空港營業所（虛構）', 12.5, YEL); p.tx((22, 38), '取車檢查', 23)
+    p.rr((236, 14, 324, 82), 12, PANEL2, LINE); p.tx((280, 36), '7／11', 18, WHITE, anchor='mm'); p.tx((280, 64), '部位看過', 10.5, MUTE, 'Regular', anchor='mm')
+    p.rr((330, 14, 418, 82), 12, PANEL2, LINE); p.tx((374, 36), '2', 20, GRN, anchor='mm'); p.tx((374, 64), '舊傷已拍', 10.5, MUTE, 'Regular', anchor='mm')
+    box = (110, 120, 890, 724); im = ld('fq', box); sc = 430 / im.width; im = im.resize((P(430), round(im.height * sc * S)), Image.LANCZOS)
+    d = ImageDraw.Draw(im); k2 = sc * S
+    st = {1: 'ok', 3: 'ok', 4: 'ok', 6: 'ok', 7: 'ok', 8: 'ok', 5: 'cur'}
+    for n, x, y in VPTS['fq']: pin(d, (x - box[0]) * k2, (y - box[1]) * k2, n, 26, st.get(n))
+    p.im.paste(im, (0, P(96)))
+    vh = im.height / S
+    # 舊傷：已拍（左後視鏡鏡殼、左前輪框）
+    def at(x, y): return ((x - box[0]) * sc, 96 + (y - box[1]) * sc)
+    mx, my = at(568, 348); p.line([(mx + 8, my - 8), (mx + 22, my - 26)], (200, 60, 50), 2); p.chip((mx + 12, my - 48), '舊傷：鏡殼刮痕（已拍）', (200, 60, 50), WHITE, 11.5)
+    rx, ry = at(476, 522); p.chip((rx - 56, ry + 22), '舊傷：輪框刮傷（已拍）', (200, 60, 50), WHITE, 11.5)
+    sx, sy = at(644, 456); p.chip((sx - 40, sy + 28), '側裙：按「蹲低」才看得清楚', YEL, INK, 11.5)
+    p.chip((12, 96 + vh - 30), '拖曳繞車・兩指放大', (30, 38, 48), WHITE, 11.5)
+    p.tx((418, 96 + vh - 18), '0:52', 17, INK, anchor='rm')
+    y0 = 96 + vh + 8
+    for i, (s_, hl) in enumerate([('蹲低', True), ('抬高', False), ('開門', False), ('放大', False)]):
+        p.btn((14 + i * 102, y0, 108 + i * 102, y0 + 42), s_, 'yel' if hl else 'dark', 15)
+    # 車況確認表：11 個部位
+    y1 = y0 + 54; p.rr((12, y1, 418, y1 + 236), 14, (250, 250, 248), (190, 194, 200), 1)
+    p.tx((26, y1 + 10), '車況確認表', 14, INK); p.tx((404, y1 + 12), '★＝陷阱點', 11.5, (200, 110, 20), 'Regular', anchor='ra')
+    state = {1: '✓', 3: '舊傷', 4: '✓', 6: '舊傷', 7: '✓', 8: '✓', 5: '看中'}
+    for j, (nm, trap) in enumerate(PARTS):
+        cx = 22 + (j % 2) * 200; cy = y1 + 40 + (j // 2) * 32
+        n = j + 1; col = TRAP if trap else NORM
+        p.circ((cx + 10, cy + 10), 10, col); p.tx((cx + 10, cy + 10), str(n), 11, WHITE, anchor='mm')
+        nm2 = nm.replace('（鏡殼、鏡面）', '').replace('（開門看）', '')
+        p.tx((cx + 26, cy + 10), ('★' if trap else '') + nm2, 12, (40, 46, 54), anchor='lm')
+        s2 = state.get(n, '')
+        if s2: p.tx((cx + 188, cy + 10), s2, 11.5, {'✓': (30, 140, 90), '舊傷': (200, 60, 50), '看中': (200, 140, 0)}[s2], anchor='rm')
+    # 已拍的照片（遊戲畫面裁切）
+    y2 = y1 + 246; p.tx((14, y2 + 2), '已拍 2 張', 12.5, INK)
+    full = ld('fq')
+    for i, (c, lab) in enumerate([((568, 348), '鏡殼'), ((476, 522), '輪框')]):
+        x = 84 + i * 84; ph_ = full.crop((c[0] - 70, c[1] - 50, c[0] + 70, c[1] + 50))
+        p.rr((x, y2 - 6, x + 76, y2 + 50), 6, (255, 255, 255), (190, 194, 200), 1); p.paste(ph_, (x + 4, y2 - 2), 68)
+        p.chip((x + 4, y2 + 30), lab, (200, 60, 50), WHITE, 10, pad=5)
+    for i in range(2):
+        x = 252 + i * 84; p.rr((x, y2 - 6, x + 76, y2 + 50), 6, (226, 230, 236), (170, 176, 184), 1); p.tx((x + 38, y2 + 22), '?', 20, (150, 156, 164), anchor='mm')
+    p.rr((0, 812, 430, 932), 0, BG0)
+    p.btn((16, 834, 150, 902), '提示 −10 秒', 'dark', 14); p.btn((160, 834, 414, 902), '檢查完了 → 簽名', 'yel', 17)
+    return p.image()
+
+def board_inspect():
+    pw = 520; cw = W - PAD * 2 - pw - 22
+    Fm = phone_frame(play2(), pw, '遊玩中（新手難度：顯示部位）', (200, 40, 36))
+    cards = [view_card('rq', (150, 120, 790, 470), [], cw, '繞到車尾', '後保險桿四角②、尾門下緣⑨、上緣防刮板⑩'),
+             view_card('top', (60, 30, 900, 560), VPTS['top'], cw, '按「抬高」', '車頂⑦、擋風玻璃⑧、後視鏡⑥'),
+             view_card('low', (0, 40, 960, 380), VPTS['low'], cw, '按「蹲低」', '側裙⑤、輪框③、門下緣④、門檻⑪')]
+    rqp = RQ_PTS()
+    if rqp:
+        cards[0] = view_card('rq', (150, 120, 790, 470), rqp, cw, '繞到車尾', '後保險桿四角②、尾門下緣⑨、上緣防刮板⑩')
+    col = Image.new('RGB', (cw, sum(c.height for c in cards)), LBG); y = 0
+    for c in cards: col.paste(c, (0, y)); y += c.height
+    body = Image.new('RGB', (W, max(Fm.height, col.height)), LBG); body.paste(Fm, (PAD, 0)); body.paste(col, (PAD + pw + 22, 0))
+    # 圖例：11 個部位（★陷阱點橘色）
+    lg = Image.new('RGB', (W, 300), LBG); d = ImageDraw.Draw(lg)
+    tips = ['繞到車頭斜看', '繞到車尾斜看', '蹲低', '靠近看門後緣', '蹲低', '蹲低看下緣、靠近看鏡面', '抬高往下看', '靠近＋放大', '蹲低或開尾門', '開尾門從上往下看', '點車門開門']
+    for j, (nm, trap) in enumerate(PARTS):
+        x = PAD + (j % 2) * 510; y = 8 + (j // 2) * 46
+        pin(d, x + 18, y + 18, j + 1, 16)
+        d.text((x + 44, y + 4), ('★' if trap else '') + nm, font=font(23), fill=INK)
+        d.text((x + 44 + d.textlength(('★' if trap else '') + nm, font=font(23)) + 10, y + 7), tips[j], font=font(19, 'Regular'), fill=SUB)
+    lg = lg.crop((0, 0, W, 8 + 6 * 46 + 4))
+    return stack([title_bar('玩法 2：租車到還車｜取車檢查', '遊戲渲染的玩家車＋11 個常被要求檢查的部位（★＝陷阱點，找到加分）'), vspace(18), body, vspace(10), lg,
+                  textrows(['車是遊戲的玩家車模型實際渲染（租車「わ」車牌）；部位位置由程式從車模型算出，每台車通用。舊傷每次隨機 3～5 處，難度越高越常出在★。'], 24), foot()])
+
+def RQ_PTS():
+    """尾門與後保險桿的點：讀 pts.json（rq 重新渲染後才有），尾門下緣、防刮板依車牌上方／下方的接縫"""
+    import json
+    try: m = json.load(open(os.path.join(RV, 'pts.json')))['views']['rq']
+    except Exception: return None
+    q = lambda n: (m[n]['x'], m[n]['y']) if n in m else None
+    out = []
+    for n, key in [(2, 'brR'), (2, 'brL'), (3, 'rimRL'), (6, 'mirL')]:
+        v = q(key)
+        if v: out.append((n, v[0], v[1]))
+    t = q('tail')
+    if t: out += [(9, t[0] + 30, t[1] - 4), (10, t[0] + 72, t[1] + 44)]
+    return out
+
 if __name__ == '__main__':
     A, B, C = start(), play(), result()
     im = stack([title_bar('玩法 2：租車到還車全流程', '設計示意（遊戲車款截圖＋介面合成）｜開始與講評'), vspace(20),
@@ -140,14 +258,5 @@ if __name__ == '__main__':
                 textrows(['租車公司「' + SHOP + '」是虛構名稱（用 App 自己的名字），配色自訂。金額都是遊戲內模擬，結算單標明「虛擬金額」。',
                           '還車檢查讀 1.6.1 車損四區（前後左右）＋1.3 刮痕；加油直接開 1.6 自助加油的畫面。'], 26), foot()])
     save(im, '2_租車還車_開始與講評.png')
-    cw = W - PAD * 2 - 600 - 22
-    right = callouts([('繞車檢查', '3D 車可拖曳旋轉；舊傷每次隨機 3～5 處（保險桿角、車門、鋁圈、後照鏡…）。'),
-                      ('點中＝拍照', '快門聲＋閃光，照片進「車況確認表」。點到泥巴、反光不扣分，只會說明。'),
-                      ('漏拍會吃虧', '還車時店員會把沒記錄的舊傷當成你撞的（模擬索賠）。')], cw)
-    cc = cabin_card(cw)
-    col = Image.new('RGB', (cw, right.height + cc.height + 10), LBG); col.paste(right, (0, 0)); col.paste(cc, (0, right.height + 10))
-    F = phone_frame(B, 600, '遊玩中', (200, 40, 36))
-    body = Image.new('RGB', (W, max(F.height, col.height)), LBG); body.paste(F, (PAD, 0)); body.paste(col, (PAD + 622, 6))
-    im = stack([title_bar('玩法 2：租車到還車｜取車檢查', '繞車一圈找舊傷：已拍 2 處、正在拍鋁圈，還差 1 處'), vspace(20), body, vspace(8),
-                textrows(['真實做法：取車時和店員一起繞車，在「車況確認表」上標出傷痕，自己也用手機拍照留存；還車前加滿油、保留加油收據。'], 25), foot()])
-    save(im, '2_租車還車_取車檢查.png')
+    save(board_inspect(), '2_租車還車_取車檢查.png')
+
