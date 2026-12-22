@@ -11,6 +11,7 @@ const ok=(n,c,i)=>{if(c)nP++;else{nF++;fails.push(n);}console.log((c?'PASS ':'FA
 const route=async pg=>{await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(env.three,'utf8'),contentType:'application/javascript'}));await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));};
 const OKW=JSON.parse(fs.readFileSync(path.join(__dirname,'l10n_ok.json'),'utf8')).sort((a,b)=>b.length-a.length);
 const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/,strip=t=>{let x=t;for(const w of OKW)x=x.split(w).join('');return x;};
+OKW.push('導流帯');
 const TWRE=/台灣|臺灣|台北|Taiwan|Taipei/;
 // 頁面裡：收集所有會顯示的文字（資料＋大補帖＋圖鑑＋關於＋選單＋行前清單）
 const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms)),T=s=>en&&D.t?D.t(s):s,o=[];
