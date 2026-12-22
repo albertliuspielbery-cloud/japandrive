@@ -23,7 +23,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    const after=(sec,inp)=>{const h0=hits();let tH=null;run(4,inp,()=>{if(tH==null&&hits()>h0)tH=D.stats().t;return tH!=null&&D.stats().t-tH>=sec;});return tH;};
    let info={};
    if(sc==='car'){start('free');parked(318,1.5);place(300,1.5,0,19/3.6);const tH=after(0.3,()=>{const p=D.L()._st&&D.L()._st.pend;if(p)p.t0=D.stats().t;return{thr:.05,brk:0,steer:0};});info.tH=tH;   // 截圖安排：延後結算，拍撞擊後 0.3 秒
-    D.camHook=frozen(car(),-2.7,1.55,2.6,-.15,.5,1.5,46);}   // 右前 3/4（外側是對向車道，不會進雪牆），看車頭和前車車尾的接觸處
+    D.camHook=frozen(car(),-3.6,2.3,0.6,-.1,.55,2.0,48);}   // 右前 3/4（外側是對向車道，不會進雪牆），看車頭和前車車尾的接觸處
    else if(sc==='rail'){start('bridge');let sB=null;for(let s=20;s<D.totalLen()-20;s+=2)if(D.wallAt(s,3.82)){sB=s;break;}
     place(sB+8,2.5,0.3,3);D.runFrame(1/60,{thr:0,brk:0,steer:0});const d0=c().d;D.runFrame(1/60,{thr:0,brk:0,steer:0});const sg=c().d>d0?1:-1;
     start('bridge');place(sB+8,2.6,sg*0.30,44/3.6);const tH=after(0.25,{thr:.15,brk:0,steer:0});info={tH,sg};
