@@ -31052,7 +31052,9 @@ function s161Open(){const el=$('gmCarPick');return !!el&&!el.hidden;}
 const S161_TAG={kei:'最便宜、最好停的黃牌小車',aqua:'省油又好停的小型油電',fit:'車身小、車內空間大',yaris:'日本租車最常見的小休旅',prius:'低重心油電轎車，過彎穩',
  ev15:'安靜、起步有力的純電動車',rs15:'輕巧後驅的兩人座敞篷車',forester:'常時四驅，雪地起步最穩',freed:'好開好停的 6–7 人座',sienta:'一家人剛好的 7 人座',
  noah:'8 人座，行李也放得下',serena:'北海道常見的 8 人座',alphard:'寬敞舒適的大型保母車',hiace:'10 人大團體用（要大客車駕照）',camper:'開著走的家，北海道常見',
- ryusei:'300 kW 的未來電動超跑',hokushin:'深雪也過得去的探查概念車'};
+ ryusei:'300 kW 的未來電動超跑',hokushin:'深雪也過得去的探查概念車',
+ // 1.6.1 新車（[1.6.1-NCK] keiht／keitr、[1.6.1-NCB] sed16／suv16／cpe16）：合併前不存在也沒關係，只是查表
+ keiht:'車內高、兩側滑門的黃牌車',keitr:'鄉下農家常見、有貨斗的小貨車',sed16:'商務、兩人旅行常租的中型轎車',suv16:'底盤高的 7 人座常時四驅休旅',cpe16:'有力的後驅 2+2 跑車，雪地要小心'};
 function s161Tag(k){const G=GCARS[k]||{};return S161_TAG[k]||String(G.note||'').split('：')[0]||'';}
 // [1.3-CARS]／[1.5-CARS] 各自包在自己的 IIFE 裡，從 window.__dojo 拿它們公開的函式
 function s161Locked(k){const D=window.__dojo||{};try{if(D.c13Locked&&D.c13Locked(k))return true;}catch(e){}try{if(D.c15&&D.c15.c15Locked&&D.c15.c15Locked(k))return true;}catch(e){}return false;}
@@ -31087,7 +31089,8 @@ function s161Eng(){if(S161.E)return S161.E;const r=renderer,gl2=!!(r.capabilitie
  const cam=new THREE.PerspectiveCamera(24,W/H,.5,200);const cvA=document.createElement('canvas');cvA.width=W;cvA.height=H;
  return S161.E={rt,W,H,ms,sc,cam,cvA,buf:new Uint8Array(W*H*4),shTex,shMat,shGeo,OW:960,OH:520};}
 function s161Release(){const E=S161.E;S161.E=null;clearTimeout(S161.tm);S161.pend=null;if(!E)return;try{E.rt.dispose();E.shTex.dispose();E.shMat.dispose();E.shGeo.dispose();}catch(e){s161Log(e,'release');}E.buf=null;}
-function s161Col(k){const D=window.__dojo||{};let pal=null;try{pal=(D.c15&&D.c15.C15_PAL&&D.c15.C15_PAL[k])||(D.c13Pal?D.c13Pal(k):null);}catch(e){}let ck=settings.carColor;if(pal&&!pal.includes(ck))ck=pal[0];return ck;}
+function s161Col(k){if(k===settings.car&&settings.carColor)return settings.carColor;
+ const D=window.__dojo||{};let pal=null;try{pal=(D.ncb161&&D.ncb161.PAL&&D.ncb161.PAL[k])||(D.c15&&D.c15.C15_PAL&&D.c15.C15_PAL[k])||(D.c13Pal?D.c13Pal(k):null);}catch(e){}let ck=settings.carColor;if(pal&&!pal.includes(ck))ck=pal[0];return ck;}
 function s161Key(k,ck){return k+'|'+ck+'|'+(typeof hqLevel==='function'?hqLevel():0);}
 // 建一台展示用的車（玩家車品質；不吃掉遊戲的亂數序列）
 function s161Model(k,ck){const c=CAR_COLORS.find(x=>x.k===ck)||CAR_COLORS[4];let seed=0;for(const ch of k)seed=(seed*31+ch.charCodeAt(0))|0;
@@ -31122,7 +31125,7 @@ function s161PreviewSrc(k,ck,cb){const key=s161Key(k,ck),u=S161.cache.get(key);i
 function s161Kick(ms){if(S161.busy)return;clearTimeout(S161.tm);S161.tm=setTimeout(s161Pump,ms);}
 function s161Pump(){const J=S161.pend;S161.pend=null;if(!J||!s161Open())return;if(S161.cache.has(J.key)){J.cb&&J.cb(S161.cache.get(J.key));return s161Pre();}
  S161.busy=true;let cv=null;try{cv=s161RenderNow(J.k,J.ck);}catch(e){s161Log(e,'pump');}
- const done=u=>{S161.busy=false;if(u){S161.cache.set(J.key,u);if(S161.cache.size>40){const k0=S161.cache.keys().next().value;try{URL.revokeObjectURL(S161.cache.get(k0));}catch(e){}S161.cache.delete(k0);}}
+ const done=u=>{S161.busy=false;if(u){S161.cache.set(J.key,u);if(S161.cache.size>12){   /* 快取上限 12 張（原 40）：關視窗後保留最近幾張，重開馬上有圖 */const k0=S161.cache.keys().next().value;try{URL.revokeObjectURL(S161.cache.get(k0));}catch(e){}S161.cache.delete(k0);}}
   if(u&&J.cb)J.cb(u);if(S161.pend)s161Kick(16);else if(u)s161Pre();};
  if(!cv)return done(null);
  try{if(cv.toBlob)cv.toBlob(b=>done(b?URL.createObjectURL(b):cv.toDataURL('image/png')),'image/png');else done(cv.toDataURL('image/png'));}catch(e){s161Log(e,'blob');done(null);}}
@@ -31273,7 +31276,10 @@ Object.assign(I18N_EN,{'車款預覽':'Car preview','上一台':'Previous car','
  '輕巧後驅的兩人座敞篷車':'Light rear-drive two-seat roadster','常時四驅，雪地起步最穩':'Full-time AWD: the steadiest starts on snow','好開好停的 6–7 人座':'Easy-driving 6–7 seater',
  '一家人剛好的 7 人座':'A 7-seater just right for a family','8 人座，行李也放得下':'8 seats with room for luggage','北海道常見的 8 人座':'An 8-seater often rented in Hokkaido',
  '寬敞舒適的大型保母車':'Spacious, comfortable large minivan','10 人大團體用（要大客車駕照）':'For groups of 10 (minibus licence needed)','開著走的家，北海道常見':'A home on wheels, popular in Hokkaido',
- '300 kW 的未來電動超跑':'A 300 kW future electric supercar','深雪也過得去的探查概念車':'Explorer concept that handles deep snow'});
+ '300 kW 的未來電動超跑':'A 300 kW future electric supercar','深雪也過得去的探查概念車':'Explorer concept that handles deep snow',
+ '車內高、兩側滑門的黃牌車':'Tall kei car with twin sliding doors','鄉下農家常見、有貨斗的小貨車':'Small farm truck with a cargo bed',
+ '商務、兩人旅行常租的中型轎車':'Mid-size sedan for business or trips for two','底盤高的 7 人座常時四驅休旅':'High-riding 7-seat full-time AWD SUV',
+ '有力的後驅 2+2 跑車，雪地要小心':'Powerful rear-drive 2+2; careful on snow'});
 try{if(window.__dojo)Object.assign(window.__dojo,{s161:{S161,s161Stats,s161PreviewSrc,s161Step,s161Hero,s161List}});}catch(e){}
 /* ===== [1.6.1-SEL] end ===== */
 

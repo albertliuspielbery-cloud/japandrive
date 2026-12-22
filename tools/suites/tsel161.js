@@ -100,12 +100,16 @@ const RAF="const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimati
  if(PART.includes('en')){const {br,pg,errs}=await open(390,844,1,{init:init('yaris',"window.__LANG='en';")});try{
   const r=await pg.evaluate(new Function('return (async()=>{'+RAF+`const E=window.__ev,o={};E('openMenu')();await raf();E('gameCarPickOpen')();await raf();await sleep(300);
    const el=document.getElementById('gmCarPick'),H=el.querySelector('.s161-hero');const han=/[\\u3400-\\u9fff]/;const bad=[];
-   for(const k of ['yaris','hiace','camper','ev15','rs15','ryusei']){E('gameSelectCar')(k);await raf();await sleep(120);const t=H.innerText;if(han.test(t))bad.push(k+':'+t.replace(/\\s+/g,' ').slice(0,160));
+   // 新車色盤（[1.6.1-NCB] 合併後才有）：沒選中的車預覽用自己色盤裡的顏色；選中的車＝settings.carColor
+   const NB=window.__dojo.ncb161,GC=E('GCARS');o.col={};if(NB)for(const k in NB.PAL)if(GC[k]){const c=E('s161Col')(k);o.col[k]=[c,NB.PAL[k].includes(c)];}
+   o.cars=E('GCAR_ORDER').filter(k=>GC[k]);o.noTag=o.cars.filter(k=>!E('S161_TAG')[k]);o.selCol=[];
+   for(const k of o.cars){E('gameSelectCar')(k);await raf();await sleep(120);if(E('settings.car')===k&&E('s161Col')(k)!==E('settings.carColor'))o.selCol.push(k);const t=H.innerText;if(han.test(t))bad.push(k+':'+t.replace(/\\s+/g,' ').slice(0,160));
     for(const b of H.querySelectorAll('[aria-label]'))if(han.test(b.getAttribute('aria-label')))bad.push(k+':aria:'+b.getAttribute('aria-label'));}
    const g=el.querySelector('.gm-cgrid');o.stripHan=[...g.querySelectorAll('.gm-car:not([hidden]) b')].filter(b=>han.test(b.textContent)).length;
    o.on=E('I18N.on');o.bad=bad;o.over=[...H.querySelectorAll('*')].filter(e=>e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).overflow!=='hidden'&&e.clientWidth>0&&!e.classList.contains('s161-bar')).map(e=>e.className).slice(0,5);
    return o;})()`));
-  ok('en-on',r.on,null);ok('en-no-han',!r.bad.length&&!r.stripHan,r);ok('en-no-overflow',!r.over.length,r.over);ok('en-no-err',!errs.length,errs.slice(0,3));
+  ok('en-on',r.on,null);ok('en-all-cars',r.cars.length>=17&&!r.noTag.length,{n:r.cars.length,noTag:r.noTag});
+  ok('en-car-color',!r.selCol.length&&Object.values(r.col).every(x=>x[1]),{col:r.col,selCol:r.selCol});ok('en-no-han',!r.bad.length&&!r.stripHan,r);ok('en-no-overflow',!r.over.length,r.over);ok('en-no-err',!errs.length,errs.slice(0,3));
  }catch(e){ok('en-crash',false,e.message);}await br.close();}
  const f=res.filter(x=>!x[1]).length;console.log('SUMMARY '+(res.length-f)+'/'+res.length+(f?' FAIL='+f:''));
 })();
