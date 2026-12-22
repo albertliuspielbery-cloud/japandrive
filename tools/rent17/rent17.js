@@ -288,7 +288,7 @@ function r17Span(M,S,x,y,w){for(const k of[-0.5,-0.25,0,0.25,0.5]){const h=r17Ra
 // 部位框（車的座標）：名稱對應的實際範圍；放舊傷時不在框裡就不用，測試也用它核對每台車
 function r17PartBox(id,S){const H=S.y1,wb=S.wb,sd=/L$|Lg$/.test(id)?1:-1,X=(a,b)=>sd>0?[a*wb,b*wb]:[-b*wb,-a*wb],W=S.wheels||[];const w=(fr)=>W.filter(q=>Math.sign(q.x)===sd).sort((a,b)=>fr?b.z-a.z:a.z-b.z)[0];const b=(x,y,z)=>({x,y,z});
  const f=w(true)||{z:1.3,r:0.32},r=w(false)||{z:-1.3,r:0.32},mid=[r.z+r.r*0.95,f.z-f.r*0.95],e=S.edge;
- switch(id){case'bFL':case'bFR':return b(X(0.45,1.12),[0.18,0.8],[S.z1-0.8,S.z1+0.05]);case'bRL':case'bRR':return b(X(0.45,1.12),[Math.max(0.15,(e||0.5)-0.32),(e||0.5)+0.18],[S.z0-0.05,S.z0+0.8]);
+ switch(id){case'bFL':case'bFR':return b(X(0.45,1.12),[0.18,0.8],[S.z1-0.8,S.z1+0.05]);case'bRL':case'bRR':return b(X(0.45,1.12),[Math.max(0.15,(e||0.5)-0.32),(e||0.5)+0.27],[S.z0-0.05,S.z0+0.8]);
   case'mirL':case'mirLg':case'mirR':case'mirRg':{const m=sd>0?S.mL:S.mR;return m&&b([m[0]-0.17,m[0]+0.17],[m[1]-0.17,m[1]+0.17],[m[2]-0.17,m[2]+0.17]);}
   case'whFL':case'whFR':return b([Math.min(f.x-sd*0.1,f.x+sd*0.35),Math.max(f.x-sd*0.1,f.x+sd*0.35)],[f.y-f.r*0.85,f.y+f.r*0.85],[f.z-f.r*0.85,f.z+f.r*0.85]);
   case'whRL':case'whRR':return b([Math.min(r.x-sd*0.1,r.x+sd*0.35),Math.max(r.x-sd*0.1,r.x+sd*0.35)],[r.y-r.r*0.85,r.y+r.r*0.85],[r.z-r.r*0.85,r.z+r.r*0.85]);
@@ -298,7 +298,7 @@ function r17PartBox(id,S){const H=S.y1,wb=S.wb,sd=/L$|Lg$/.test(id)?1:-1,X=(a,b)
   case'sillL':case'sillR':return b(X(0.55,1.12),[0.12,0.62],[Math.max(mid[0]+0.3,Math.min(S.zd-0.1,mid[1]-0.3)),mid[1]]);case'skirtL':case'skirtR':return b(X(0.55,1.12),[0.12,0.6],mid);}return null;}
 function r17InBox(b,p,t){t=t||0;return !!b&&p.x>=b.x[0]-t&&p.x<=b.x[1]+t&&p.y>=b.y[0]-t&&p.y<=b.y[1]+t&&p.z>=b.z[0]-t&&p.z<=b.z[1]+t;}
 // 每個位置的射線：回傳 {o,p,n,pl,nl}（世界／車座標的點、法線）或 null
-function r17Place(id,M,S,W){const dy=S.dy||0,H=S.y1,wb=S.wb,Z0=S.z0,Z1=S.z1,zm=S.zm,sd=/L$|Lg$/.test(id)?1:-1,yB=clamp(0.3*H,0.38,0.62),yR=/^bR/.test(id)?clamp(r17Edge(M,S)-0.03,0.38,0.64):0,okSide=h=>h&&!W.has(h.o)&&Math.sign(h.pl.x)===sd&&Math.abs(h.pl.x)>wb*0.55;
+function r17Place(id,M,S,W){const dy=S.dy||0,H=S.y1,wb=S.wb,Z0=S.z0,Z1=S.z1,zm=S.zm,sd=/L$|Lg$/.test(id)?1:-1,yB=clamp(0.3*H,0.38,0.62),yR=/^bR/.test(id)?clamp(r17Edge(M,S)-(S.edgeHow==='plate'?0.16:0.03),0.38,0.64):0,okSide=h=>h&&!W.has(h.o)&&Math.sign(h.pl.x)===sd&&Math.abs(h.pl.x)>wb*0.55;
  const wheel=k=>{const ws=(car.userData.wheels||[]).map(w=>{const c=car.worldToLocal(w.getWorldPosition(new THREE.Vector3()));return{w,c};});const want=ws.filter(q=>Math.sign(q.c.x)===sd).sort((a,b)=>k==='F'?b.c.z-a.c.z:a.c.z-b.c.z)[0];
   if(!want)return null;const bb=new THREE.Box3().setFromObject(want.w),r=Math.max(0.2,(bb.max.y-bb.min.y)/2);const c=want.c;const y=c.y-0.44*r,z=c.z+0.26*r;
   const h=r17Ray(M,[c.x+sd*1.2,y,z],[c.x-sd*0.15,y,z]);if(!h||!W.has(h.o))return null;h.wheel=want.w;h.r=r;return h;};
@@ -311,7 +311,7 @@ function r17Place(id,M,S,W){const dy=S.dy||0,H=S.y1,wb=S.wb,Z0=S.z0,Z1=S.z1,zm=S
   case'wind':{for(const k of[0.8,0.86,0.74,0.68,0.92,0.6,0.54,0.48,0.43]){const h=r17Ray(M,[0.32,H*k,Z1+1.5],[0.32,H*k,Z0]);if(h&&r17IsGlass(h.o)&&h.pl.z>zm-0.6)return h;}return null;}
   case'doorL':case'doorR':return(h=>okSide(h)&&!r17IsGlass(h.o)?h:null)(r17Ray(M,[sd*(wb+1.5),Math.min(0.47*H,0.95),S.zd+0.05],[0,Math.min(0.47*H,0.95),S.zd+0.05]));
   case'roof':{const h=r17Ray(M,[0.22,H+1.5,S.zr],[0.22,0,S.zr]);return h&&h.pl.y>H-0.28&&h.nl.y>0.5?h:null;}
-  case'scufR':{const e=r17Edge(M,S);if(e==null)return null;for(const x of[-0.1,-0.4,0.1,-0.5]){for(const d of[0.055,0.085,0.035]){const y=e-d,h=r17Ray(M,[x,y,Z0-1.2],[x,y,Z1]),u=r17Ray(M,[x,e+0.05,Z0-1.2],[x,e+0.05,Z1]);if(!h||!r17Span(M,S,x,y,0.3))continue;
+  case'scufR':{const e=r17Edge(M,S);if(e==null)return null;for(const x of S.edgeHow==='plate'?[-0.42,-0.5,0.42]:[-0.1,-0.4,0.1,-0.5]){for(const d of[0.055,0.085,0.035]){const y=e-d,h=r17Ray(M,[x,y,Z0-1.2],[x,y,Z1]),u=r17Ray(M,[x,e+0.05,Z0-1.2],[x,e+0.05,Z1]);if(!h||!r17Span(M,S,x,y,0.3))continue;
     if(u&&u.pl.z-h.pl.z>0.05){const zt=(u.pl.z+h.pl.z)/2,t=r17Ray(M,[x,e+0.2,zt],[x,0,zt]);if(t&&t.nl.y>0.5&&Math.abs(t.pl.y-e)<0.09)return t;}   // 保險桿有突出來的平台：貼在平台上
     return h;}}return null;}
   case'tailLo':{const e=r17Edge(M,S);if(e==null)return null;for(const x of[0.42,-0.42,0.34,0.5,-0.34,0.24]){for(const d of[0.075,0.09]){const h=r17Ray(M,[x,e+d,Z0-1.2],[x,e+d,Z1]);if(h&&h.pl.z<Z0+0.6&&h.nl.z<-0.3&&!r17IsGlass(h.o)&&r17Span(M,S,x,e+d,0.34))return h;}}return null;}
@@ -323,7 +323,7 @@ function r17Place(id,M,S,W){const dy=S.dy||0,H=S.y1,wb=S.wb,Z0=S.z0,Z1=S.z1,zm=S
  return null;}
 // 保險桿角、門檻、側裙：高度試幾種，挑傷貼得最滿的那個（各車款的飾條高度不同）
 function r17PlaceGood(id,M,S,W){const h=r17PlaceRaw(id,M,S,W);return h&&r17InBox(r17PartBox(id,S),h.pl,0.02)?h:null;}
-function r17PlaceRaw(id,M,S,W){const V=/^bR/.test(id)?[0,0.06,-0.07,0.11,-0.14]:/^bF/.test(id)?[0,0.1,-0.08,0.18]:/^(sill|skirt)/.test(id)?[0,0.05,0.1,-0.05,0.16]:null;S.dy=0;if(!V)return r17Place(id,M,S,W);let best=null,bt=-1;const sp=R17_SPOT.find(x=>x.id===id);
+function r17PlaceRaw(id,M,S,W){const V=/^bR/.test(id)?[0,0.06,-0.07,0.12,0.19,0.25]:/^bF/.test(id)?[0,0.1,-0.08,0.18]:/^(sill|skirt)/.test(id)?[0,0.05,0.1,-0.05,0.16]:null;S.dy=0;if(!V)return r17Place(id,M,S,W);let best=null,bt=-1;const sp=R17_SPOT.find(x=>x.id===id);
  for(const d of V){S.dy=d;const h=r17Place(id,M,S,W);if(!h||!r17InBox(r17PartBox(id,S),h.pl,0.02))continue;const m=r17Decal(sp.k[0],h,r17Size({id,kind:sp.k[0],h}),0,M,id),t=m.userData.tri;m.parent.remove(m);m.geometry.dispose();if(t>bt){bt=t;best=h;}if(t>=70)break;}S.dy=0;return best;}
 // 貼一片：照車殼的面投影成小網格（格點往車身打射線，打不到或差太多的不畫）→ 不會浮在半空、不會超出車身；輪框是平面，直接貼一片
 const R17_VS=new THREE.Vector3();
