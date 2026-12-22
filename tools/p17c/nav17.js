@@ -63,7 +63,7 @@ const NV_I=[
 const NV_DEC=NV_I.filter(i=>!i.dest);
 const NV_DEST='こもれび旅館';
 // 這關會聽到（簡報頁）
-const NV_GLOSS=[['左方向／右方向','左轉／右轉'],['斜め左方向','斜前方往左（Y 字路口）'],['道なりです','順著路走，不用轉'],['右側の車線を走行してください','先換到右邊車道'],['2つ目の信号','第 2 個紅綠燈'],['目的地周辺です','快到了']];
+const NV_GLOSS=[['左方向／右方向','左轉／右轉'],['斜め左方向','斜前方往左（Y 字路口）'],['道なりです','順著路走，不用轉'],['右側の車線','先換到右邊車道'],['2つ目の信号','第 2 個紅綠燈'],['目的地周辺です','快到了']];
 /* ---------- 關卡 ---------- */
 const NV17=Object.assign(g19Common(),{key:NV_KEY,name:'跟著日文導航開',tag:'情境玩法 · 市區',cardN:'',town:true,tod:'day',g19v:40,nav17:true,fk17Go:'出發',fk17Objs:()=>NV.objs?NV.objs.cars:[],rulesKeepLeft:true,rulesFirstS:10,
  rulesFirstSay:'這關導航只講日文：聽清楚再轉。日本靠左行駛',
