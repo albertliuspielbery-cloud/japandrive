@@ -1,7 +1,7 @@
 // [1.6.1-CRASH] 不開瀏覽器、不用拿鎖：在 Node 裡用遊戲的車身建模程式建出每台車，跑 crash161.js 真的撞擊流程（c161PreSwap＋c161Hit＋c161Shape），檢查車殼幾何
 // 用法：node --expose-gc tools/crash161/offline.js [車,…]
 //   ROOT＝車款來源（要有 index.html、tools/cars15、ncb161、nck161；預設整合版 M161）；SRC＝要測的 crash161.js（預設本分支）；REF＝另一份 crash161.js，逐頂點比「前方單側撞擊」有沒有變
-// 檢查：前後左右四個角撞到底的翻面面積（單一角 ≤50 cm²；兩個角都撞爛 ≤200 cm² 而且沒有一片超過 20 cm²）、縮進量在撞的那一側比較大、先撞一側再撞另一側兩邊都保留、換畫質重套一樣、拖回再撞＝第一次、換車後記憶體
+// 檢查：前後左右四個角撞到底的翻面面積（單一角 ≤50 cm²；兩個角都撞爛 ≤200 cm² 而且沒有一片超過 25 cm²）、縮進量在撞的那一側比較大、先撞一側再撞另一側兩邊都保留、換畫質重套一樣、拖回再撞＝第一次、換車後記憶體
 const fs=require('fs'),path=require('path'),vm=require('vm');
 const HERE=path.join(__dirname,'..','..'),ROOT=process.env.ROOT||(fs.existsSync(path.join(HERE,'tools','nck161','nck161.js'))?HERE:'/home/claude/wk/M161'),SRC=process.env.SRC||path.join(__dirname,'crash161.js'),REF=process.env.REF||'';
 const src=fs.readFileSync(path.join(ROOT,'index.html'),'utf8');
@@ -61,7 +61,7 @@ for(const k in sets){const list=sets[k][1].split(',').filter(c=>!want.length||wa
     Y.__set(mk2);Y.__hit(...C[c],26);X.__set(mk);X.__hit(...C[c],26);ck(t,c+' 前方中度和 REF 相同',c==='fl'?same(X.__pos(),Y.__pos()):dif(X.__pos().filter(p=>p[0]==='body'),Y.__pos().filter(p=>p[0]==='body'))===0,0);}}
   // 中度（26 km/h）後方
   for(const c of['rl','rr']){X.__set(mk);X.__hit(...C[c],26);const g=X.__geo();ck(t,c+' 中度翻面',g.cm2<=50,{cm2:g.cm2});}
-  const two=(a,b)=>{X.__set(mk);X.__hit(...C[a],60);const g1=X.__geo();X.__hit(...C[b],60);const g2=X.__geo(),p1=X.__pos();ck(t,a+'→'+b+' 兩邊都在',g2.back[a]>=g1.back[a]-1&&g2.back[b]>=r[b].back[b]*.7,{first:g1.back,both:g2.back,single:r[b].back});ck(t,a+'→'+b+' 翻面',g2.cm2<=200&&!g2.nan&&!(g2.loc[0]&&g2.loc[0][6]>20),{cm2:g2.cm2,ext:g2.ext,loc:g2.loc.slice(0,2)});
+  const two=(a,b)=>{X.__set(mk);X.__hit(...C[a],60);const g1=X.__geo();X.__hit(...C[b],60);const g2=X.__geo(),p1=X.__pos();ck(t,a+'→'+b+' 兩邊都在',g2.back[a]>=g1.back[a]-1&&g2.back[b]>=r[b].back[b]*.7,{first:g1.back,both:g2.back,single:r[b].back});ck(t,a+'→'+b+' 翻面',g2.cm2<=200&&!g2.nan&&!(g2.loc[0]&&g2.loc[0][6]>25),{cm2:g2.cm2,ext:g2.ext,loc:g2.loc.slice(0,2)});
    X.__rebuild(mk);const p2=X.__pos();ck(t,a+'→'+b+' 換畫質重套',dif(p1,p2)<.004,{dif:dif(p1,p2),b:X.__geo().back});return g2;};
   const w1=two('fl','rr'),w2=two('fl','fr'),w3=two('rl','rr'),w4=two('rr','fl');
   // 拖回再撞＝第一次

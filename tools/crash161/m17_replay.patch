@@ -1,5 +1,5 @@
---- a/tools/m17/merge17_block.js	2026-12-22 21:31:31.270449768 +0800
-+++ b/tools/m17/merge17_block.js	2026-12-22 21:31:31.302857881 +0800
+--- a/tools/m17/merge17_block.js
++++ b/tools/m17/merge17_block.js
 @@ -4,7 +4,7 @@
     ③ 撞到人：[1.6.1-CRASH] 不再轉動人和腳踏車（[1.6.1-PPL] 自己擺坐姿）；每一種關卡的行人被撞都坐到地上（原本只有教學關的人和通學路）。
     ④ 「清除練習紀錄」一併清掉 1.6／1.7 的新成績（租車還車章、渡輪船章、通學路／岔路成就、KYT、情境練習、休息次數）；購買狀態、地區、語言、玩法難度的選擇不動。
@@ -21,3 +21,14 @@
  {const _s=startRun;startRun=function(){M17.dn.clear();return _s.apply(this,arguments);};}
  {const _b=buildWorld;buildWorld=function(){M17.dn.clear();return _b.apply(this,arguments);};}
  {const _e=endlessRespawn;endlessRespawn=function(){M17.dn.clear();return _e.apply(this,arguments);};}
+--- a/tools/suites/tmerge17.js
++++ b/tools/suites/tmerge17.js
+@@ -107,7 +107,7 @@
+   ok('hit-ped-school-sits',/小朋友|高齡者|志工/.test(s.pend||'')&&s.sd+s.dn.length>=1&&s.down>=1&&!s.nan&&!s.fall.some(f=>f.own)&&/行人/.test(s.banTxt),s);
+   const b=await pg.evaluate(()=>{const H=window.__h,E=H.E,D=H.D;H.start('fuji');const cyc=E('typeof FJ_E')!=='undefined'?1:1;let cy=null;const n=E('L._st.npc').fjc?E('L._st.npc').fjc:E('L._st.npc').find&&E('L._st.npc').find(x=>x.id==='fjc');if(!n)return{none:1};window.__cy=n;
+     E("__cy.ph='ride';__cy.hide=0;__cy.s=sim.s+8;__cy.d=sim.d");for(let i=0;i<3;i++){D.runFrame(1/60,{thr:0,brk:0,steer:0});H.draw();}E('__cy.s=sim.s+carCorners()[0]+.6;__cy.d=sim.d;sim.u=7;sim.speed=7');H.draw();for(let i=0;i<20&&!E('L._st.pend');i++){D.runFrame(1/60,{thr:.3,brk:0,steer:0});H.draw();}const pf0=!!E('PPL.fall');const o=H.after(40);o.pf0=pf0;return o;});
+-  ok('hit-bike-falls-once',b.none!==1&&/自行車|腳踏車/.test(b.pend||'')&&b.pf0&&!b.fall.some(f=>f.own)&&!b.nan&&b.soft>0&&/行人/.test(b.banTxt),b);
++  ok('hit-bike-falls-once',b.none!==1&&/自行車|腳踏車/.test(b.pend||'')&&b.pf0&&!b.fall.some(f=>f.own)&&!b.nan&&b.soft>0&&/撞到人/.test(b.banTxt),b);
+   errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
+  if(want('leave'))for(const lang of['zh','en']){const P=await open(390,844,1,{init:seed(lang,{hq:process.env.HQ||'off'})});const pg=P.pg;await pg.waitForTimeout(500);
+   await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev,vis=e=>{if(!e||e.hidden)return false;const c=getComputedStyle(e),r=e.getBoundingClientRect();return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>.02&&r.width>2&&r.height>2;};

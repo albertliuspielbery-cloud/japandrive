@@ -454,4 +454,7 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 盤點與做法寫在段落開頭註解：只包 impactFx 之後加效果（分材質聲音、粒子池 200 顆、鏡頭頓一下、人／動物倒下＋嚴重事故提示、車殼依區域位移、輪子外傾、重損冒煙與車內裂痕、HUD 圖示、結果頁卡片），判定與成績不動；重損時方向盤偏 0.012–0.03、嚴重最高時速 60（示範／教練／題庫不動）。
 - `batch.sh build probe shotsB shotsA tcrash161 tghost ts19 t31 temg16 tnpc16 tsnowgap trest16 selftest`（依序、各自拿鎖，輸出 `work/crash161/t/`；改前＝`work/c161base/index.html`，main 的 App 打包自己放，旁邊要有 three.min.js、fonts）。
 - `shots.js <before|after> [hq]`（撞車、護欄、雪牆、重損、撞到鹿、結果頁 → `work/crash161/raw/`）＋`compose.py` → `/home/claude/out161/crash/`；`probe.js`（開發用）。
-- 測試 `suites/tcrash161.js`（App 打包，`PART=mat,dmg,same,drive,perf,en`、`HQS=off,on`、`JSON=`）：mat＝各材質觸發對的效果、粒子 3 秒內消失、鹿不飛＋嚴重事故提示；dmg＝分區累積、車殼變形、輪子、圖示、結果頁、重來／從失誤前重練／換關恢復；same＝`C161.off` 和開著同一段操作結果、事故原因、輕撞次數、位置、車流完全一樣；drive＝重損偏、最高速、開得動、示範不受影響；perf＝撞擊前後每幀 CPU、撞擊不編譯 shader；en＝英文沒有中文。
+- `offline.js`（不開瀏覽器、不用拿鎖）：`node --expose-gc tools/crash161/offline.js [車,…]`，在 Node 裡建出 22 台車跑真的撞擊流程，看四個角的翻面面積、左右、兩側各自保留、換畫質重套、拖回再撞、記憶體；`REF=<舊 crash161.js>` 逐頂點比前方有沒有變；車款來源預設 `ROOT=/home/claude/wk/M161`。
+- 損壞值：`C161.z`＝整區（圖示、等級），`C161.hs[前0／後1][左0／右1]`＝車殼、擦傷、破燈實際照這個套；`fs`／`bs`＝前／後最近一次撞在左(+1)或右(-1)。
+- 重播：`c161Now()`＝畫面上現在的時間（重播時＝`GR.t`），`c161After(撞擊時的 stats.t)`＝到那一刻了沒。別段讓人倒下時用 Map 記時間、每幀問 c161After。`m17_replay.patch`＝整合版 `tools/m17/merge17_block.js` 的這個修改。
+- 測試 `suites/tcrash161.js`（App 打包，`PART=mat,dmg,same,drive,review,rv17,perf,en`、`HQS=off,on`、`JSON=`）：mat＝各材質觸發對的效果、粒子 3 秒內消失、鹿不飛＋嚴重事故提示；dmg＝分區累積、車殼變形、輪子、圖示、結果頁、重來／從失誤前重練／換關恢復；same＝`C161.off` 和開著同一段操作結果、事故原因、輕撞次數、位置、車流完全一樣；drive＝重損偏、最高速、開得動、示範不受影響；perf＝撞擊前後每幀 CPU、撞擊不編譯 shader；en＝英文沒有中文。
