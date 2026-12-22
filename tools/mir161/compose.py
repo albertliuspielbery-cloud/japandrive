@@ -45,8 +45,8 @@ board('4_流星_夜晚.png','流星 車內（夜晚）','標準／高畫質夜�
  ('pair','標準畫質 夜晚 室內鏡','p_off_night_ryusei_mir','f_off_night_ryusei_mir'),
  ('pair','高畫質 夜晚','p_on_night_ryusei_wide','f_on_night_ryusei_wide'),
  ('pair','高畫質 夜晚 室內鏡','p_on_night_ryusei_mir','f_on_night_ryusei_mir')])
-board('5_敞篷小跑車_車頂關開.png','敞篷小跑車 rs15 車內','車頂關：兩面鏡子變一面；車頂開：灰色車頂板換成玻璃上緣框',[
+board('5_敞篷小跑車_車頂關開.png','敞篷小跑車 rs15 車內','車頂關：兩面鏡子變一面；車頂開：拿掉灰色車頂板與多的 A 柱',[
  ('pair','車頂關・標準畫質','a_off_day_rs15_mir','f_off_day_rs15_mir'),
  ('pair','車頂關・高畫質','a_on_day_rs15_mir','c_on_day_rs15_mir'),
- ('pair','車頂開・標準畫質','p_off_day_rs15o_wide','g_off_day_rs15o_wide'),
- ('pair','車頂開・高畫質','p_on_day_rs15o_wide','g_on_day_rs15o_wide')])
+ ('pair','車頂開・標準畫質','p_off_day_rs15o_wide','i_off_day_rs15o_wide'),
+ ('pair','車頂開・高畫質','p_on_day_rs15o_wide','i_on_day_rs15o_wide')])

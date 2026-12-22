@@ -31045,6 +31045,9 @@ try{if(window.__dojo)window.__dojo.trafficVisual=dt=>trafficVisual(dt);}catch(e)
       北辰的鏡頭裝在前葉子板上（擋風玻璃前面、比儀表板低），從車內本來就看不到，不用補；rs15 與一般車的門鏡根部本來就在 A 柱腳／飾板上，沒有浮空。
    ⑤ 小跑車 rs15 車頂開：基本網格的灰色車頂內襯還在頭上（鏡子掛在一塊不該有的板子下）→ 車頂開時連它一起拿掉，
       改補一條深色的擋風玻璃上緣框（從車內玻璃上緣接到車外 rs15o 的橫樑），室內鏡支架接在框上；車頂關時不畫。
+      基本網格的兩根灰色 A 柱也一起拿掉（主控追加：車頂開標準畫質看到兩根 A 柱；F24 自己有 A 柱）。
+   ⑥ 小跑車車頂開：車外 rs15o 的方向盤圈繞在眼睛旁邊，從車內看是一根深色斜柱（另一根「A 柱」）→ 車內視角時車身換成拿掉方向盤圈的幾何（見 m161Wheel）；
+      車外 rs15o 的兩根紅色 A 柱也跟車內 A 柱位置角度不同（第二根 A 柱），車內視角時一起拿掉，只留車內 A 柱接上緣框。
    ④ 高畫質：標準畫質的車內（F24）換車後又被放回來、畫在高畫質車內底下（rs15 高畫質多一面灰色鏡子）；照 hqCockpitSync 的規則每幀補藏。
    只是畫面（車內視角才看得到），沒有碰撞；不改原本函式，全部包一層。效能：①0；②0（同一個網格）；③流星車內視角多 1 個 draw call、24 個三角形；⑤小跑車車頂開多 1 個 draw call、24 個三角形；④高畫質車內視角少畫 F24 那幾個網格。 */
 const M161={err:0,im0:null,imFull:null,imNoMir:null,fck:0,mount:null,mType:null,mKey:''};
@@ -31062,7 +31065,9 @@ try{const MIR=CM.raw(0x0f1012),near=(a,b)=>Math.abs(a-b)<.002;
  if(M161.im0){M161.imFull=M161.im0.geometry;M161.imNoMir=m161Splice(M161.imFull,(x,y,z,r,g,b)=>near(r,MIR.r)&&near(g,MIR.g)&&near(b,MIR.b)&&x>-.6&&x<-.28&&y>.18&&z>-.6&&z<-.4,null);
   if(M161.imNoMir.attributes.position.count===M161.imFull.attributes.position.count){M161.imNoMir.dispose();M161.imNoMir=null;}
   // 小跑車車頂開：基本網格的車頂內襯（灰色 1.6 m 寬的板子）也要拿掉（F24／CK14 已經跳過自己的車頂內襯，只剩這塊浮在頭上，鏡子掛在它下面）
-  else{const HEAD=CM.raw(0x6a665f);M161.imOpen=m161Splice(M161.imNoMir,(x,y,z,r,g,b)=>near(r,HEAD.r)&&near(g,HEAD.g)&&near(b,HEAD.b)&&y>.25,null);}}}catch(e){m161Log(e,'im0');}
+  else{const HEAD=CM.raw(0x6a665f),PIL=CM.raw(0x1c1d20),is=(c,r,g,b)=>near(r,c.r)&&near(g,c.g)&&near(b,c.b);
+   // 車頂開也拿掉基本網格的兩根 A 柱（灰色，跟 F24 的 A 柱角度、位置不同，車頂關時上半段被車頂內襯擋住，開了就露出成「兩根 A 柱」）
+   M161.imOpen=m161Splice(M161.imNoMir,(x,y,z,r,g,b)=>(is(HEAD,r,g,b)&&y>.25)||is(PIL,r,g,b),null);}}}catch(e){m161Log(e,'im0');}
 const m161Open=()=>typeof C15!=='undefined'&&C15.open&&car&&car.userData.type==='rs15';
 function m161Im0(){const m=M161.im0;if(!m||!M161.imNoMir)return;let other=false;try{other=(typeof V21K!=='undefined'&&V21K.on)||(typeof hqOn==='function'&&hqOn());}catch(e){}
  const g=m161Open()&&M161.imOpen?M161.imOpen:other?M161.imNoMir:M161.imFull;if(m.geometry!==g)m.geometry=g;}
@@ -31123,7 +31128,25 @@ function m161Mount(){const t=car&&car.userData.type,S=t&&CAR_SPECS[t];
 //    整組畫在高畫質車內底下，沒蓋到的地方露出來（rs15 高畫質的室內鏡上方多一面灰色鏡子就是它）。照 hqCockpitSync 的規則補藏，少畫幾個 draw call。
 function m161HideF24(){try{if(typeof V21K==='undefined'||!V21K.on||typeof hqOn!=='function'||!hqOn()||typeof HQC==='undefined'||!HQC.ck)return;
  for(const k of['dm','cf','piv','sc','wm'])if(V21K[k]&&V21K[k].visible)V21K[k].visible=false;}catch(e){m161Log(e,'f24 hide');}}
-{const _u=visCockpitUpdate;visCockpitUpdate=function(dt,P,wk){const r=_u.apply(this,arguments);try{if(VCK.grp.visible){m161Im0();m161HideF24();m161FckMirror();}m161Mount();m161Rail();}catch(e){m161Log(e,'update');}return r;};}
+/* ---------- ⑥ 小跑車車頂開：車外模型（rs15o）裡的方向盤圈繞在駕駛眼睛旁邊，從車內看是一大塊深色斜柱（看起來像第二根 A 柱）
+   車內視角時，車身網格換成拿掉那圈方向盤的版本（車內自己有方向盤）；離開車內視角或車頂關就換回原本的幾何 ---------- */
+const M161G=new WeakMap();
+function m161Wheel(){const on=VCK.grp.visible&&m161Open();
+ if(M161.wb&&(!on||!car||M161.wb.m.parent==null||!car.getObjectById(M161.wb.m.id))){try{if(M161.wb.m.geometry===M161.wb.cut)M161.wb.m.geometry=M161.wb.src;}catch(e){}M161.wb=null;}
+ if(!on||M161.wb)return;let body=null;car.traverse(o=>{if(!body&&o.isMesh&&o.geometry&&o.geometry.attributes.dt)body=o;});if(!body)return;
+ const src=body.geometry;let cut=M161G.get(src);
+ if(cut===undefined){// 方向盤圈：rs15o details 的 TorusGeometry(.17,.019) 在 (-.36,.93,-.23)、rx -.42（軸 (0,.408,.913)）
+  const C=new THREE.Vector3(-.36,.93,-.23),A=new THREE.Vector3(0,Math.sin(.42),Math.cos(.42)),v=new THREE.Vector3();
+  // 車外的兩根 A 柱（rs15o details：CM.box 從 (±.67, 下緣, .31) 到 (±.61, 1.20, -.13)，寬 4.5 cm）：位置、角度跟車內的 A 柱不同，從車內看是第二根紅色斜柱；
+  // 車內視角時拿掉，只留車內的 A 柱（上端接 ①b 的上緣框）。下緣以下（車門上緣軟墊）不動
+  const RO=CAR_SPECS.rs15o,yb0=(RO&&RO.belt?RO.belt(.31):.8)+.03,seg=[],w=new THREE.Vector3();
+  for(const sd of[1,-1])seg.push([new THREE.Vector3(sd*.67,yb0-.01,.31),new THREE.Vector3(sd*.61,1.2,-.13)]);
+  const dSeg=(P,a,b)=>{w.subVectors(b,a);const t=clamp(v.subVectors(P,a).dot(w)/w.lengthSq(),0,1);return v.subVectors(P,a).addScaledVector(w,-t).length();},Pt=new THREE.Vector3();
+  cut=m161Splice(src,(x,y,z)=>{v.set(x,y,z).sub(C);const ax=v.dot(A),rr=Math.sqrt(Math.max(v.lengthSq()-ax*ax,0));if(Math.abs(ax)<.03&&Math.abs(rr-.17)<.03)return true;
+   if(y<yb0+.002)return false;Pt.set(x,y,z);for(const[a,b]of seg)if(dSeg(Pt,a,b)<.04)return true;return false;},null);
+  if(cut.attributes.position.count===src.attributes.position.count){cut.dispose();cut=null;}M161G.set(src,cut);}
+ if(!cut)return;body.geometry=cut;M161.wb={m:body,src,cut};}
+{const _u=visCockpitUpdate;visCockpitUpdate=function(dt,P,wk){const r=_u.apply(this,arguments);try{if(VCK.grp.visible){m161Im0();m161HideF24();m161FckMirror();}m161Mount();m161Rail();m161Wheel();}catch(e){m161Log(e,'update');}return r;};}
 try{if(window.__dojo)window.__dojo.m161=M161;}catch(e){}
 /* ===== [1.6.1-MIR] end ===== */
 
