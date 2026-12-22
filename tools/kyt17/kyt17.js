@@ -34,9 +34,9 @@ const KQ=[
    {a:1,ay:1,n:KS('轉角的高齡者','The elderly person at the corner'),e:KS('站在轉角的人可能要過馬路，而且走得慢。','Someone standing at the corner may cross, and slowly.')}],
   tip:KS('轉角：先看カーブミラー，再看轉角後面，時速 10 左右。','Corners: check the curve mirror, then look around the corner, at about 10 km/h.')},
  {id:'s3',w:'school17',cat:'ped',car:[[-3,544,.9],[0,558,.9],[2,563,.9]],kmh:18,
-  props:[{k:'ped',ty:'guard',k0:[[-3,574.6,-3.5,'stand',0,1],[0,574.6,-3.5,'stand',0,1],[1.3,574.6,-.8,'walk'],[2,574.6,-.8,'stand',-1,0]],flag:[[0,0],[1.3,1]]},
+  props:[{k:'ped',ty:'guard',k0:[[-3,574.6,3.4,'stand',0,-1],[0,574.6,3.4,'stand',0,-1],[1.3,574.6,1.2,'walk'],[2,574.6,1.2,'stand',-1,0]],flag:[[0,0],[1.3,1]]},
    ...[0,1,2,3,4].map(i=>({k:'ped',ty:'kid',k0:[[-3,576+(i%3)*1.0,-3.9-Math.floor(i/3)*.7,'stand',0,1],[1.2,576+(i%3)*1.0,-3.9-Math.floor(i/3)*.7,'stand',0,1],[2,576+(i%3)*1.0,-3.0-Math.floor(i/3)*.7,'walk']]})),
-   {k:'ped',ty:'kid',k0:[[-3,590,-5.2,'run',-1,0],[0,584,-4.6,'run'],[1,580,-3.4,'run'],[2,579.5,-1.4,'run']]}],
+   {k:'ped',ty:'kid',k0:[[-3,602,-4.6,'run',-1,0],[0,588,-4.2,'run'],[1.1,583,-3.3,'run'],[2,580,-1.4,'run']]}],
   hz:[{a:1,ay:.8,big:1.2,n:KS('斑馬線旁等的小學生','Kids waiting at the crosswalk'),e:KS('斑馬線旁有人要過＝停在停止線前讓他們先過（道交法 38 條）。','People waiting at a crosswalk = stop at the line and let them cross (Road Traffic Act Art. 38).')},
    {a:0,ay:1.1,n:KS('導護志工','The crossing guard'),e:KS('導護志工舉起黃旗就要停，等小朋友全部走完。','When the crossing guard raises the yellow flag, stop until every child has crossed.')},
    {a:6,ay:.8,n:KS('跑過來的小孩','The child running over'),e:KS('趕著過馬路的小孩會直接衝過去，不看車。','A child rushing to cross will dash straight over without looking.')}],
@@ -99,10 +99,10 @@ const KQ=[
    {a:2,ay:1,n:KS('沒開燈的腳踏車','The bike without a light'),e:KS('晚上有些腳踏車沒開燈：只有車燈掃到才看得到，會突然出現。','Some bikes ride without lights at night: you only see them when your headlights catch them.')}],
   tip:KS('晚上要比白天慢：看得到的範圍＝車燈照到的地方。','Drive slower at night: you can only see as far as your headlights reach.')},
  {id:'r2',w:'rain',cat:'night',car:[[-3,307,1.5],[0,334,1.5],[2,343,1.5]],kmh:32,
-  props:[{k:'ped',ty:'umbrella',k0:[[-3,350,-4.6,'stand',0,1],[0,350,-3.6,'walk',0,1],[2,350,-1.0,'walk']]},{k:'bike',k0:[[-3,344,2.75],[0,354,2.7],[1,357.5,2.0],[2,361,.9]]},{k:'car',ty:'freed',col:0x6e7076,park:1,k0:[[-3,365,2.1]]}],
+  props:[{k:'ped',ty:'umbrella',k0:[[-3,350,-4.6,'stand',0,1],[0,350,-3.6,'walk',0,1],[2,350,-1.0,'walk']]},{k:'bike',k0:[[-3,341,2.8],[0,352,2.8],[1,356.5,2.1],[2,361,.9]]},{k:'car',ty:'freed',col:0x6e7076,park:1,k0:[[-3,365,2.1]]}],
   hz:[{a:0,ay:1.3,big:.9,n:KS('撐傘的行人','The person with an umbrella'),e:KS('撐傘的人視線被擋、雨聲又大：看不到也聽不到車子。','A person with an umbrella can\'t see well and the rain drowns out your car.')},
    {a:1,ay:1,n:KS('雨天的腳踏車','The bike in the rain'),e:KS('雨天的腳踏車會閃水坑、打滑：多留側向距離。','Bikes in the rain dodge puddles and can slip: give extra room.')},
-   {a:2,ay:.9,big:1,n:KS('路邊停著的車','The car stopped at the side'),e:KS('雨天常有接送的車臨停：腳踏車會繞出來，車門也可能突然打開。','Cars often stop to pick people up in the rain: the bike will swing out around it, and a door may open.')}],
+   {a:2,al:-.5,ay:.9,big:1,n:KS('路邊停著的車','The car stopped at the side'),e:KS('雨天常有接送的車臨停：腳踏車會繞出來，車門也可能突然打開。','Cars often stop to pick people up in the rain: the bike will swing out around it, and a door may open.')}],
   tip:KS('雨天：煞車距離變長，行人也比較不注意：提早慢下來。','In the rain stopping distances grow and pedestrians pay less attention: slow down early.')}];
 const KQ_BY={};for(const q of KQ)KQ_BY[q.id]=q;
 const KYT_WORLD_ORDER={school17:0,city:1,rain:2};
