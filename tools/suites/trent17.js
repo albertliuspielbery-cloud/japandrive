@@ -100,15 +100,22 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
    for(const k of cars){D.setCar(k);await w(30);const n=r.r17Gen(100+cars.indexOf(k));const R=r.R17;const parts=D.r17.R17_PART.map(P=>P.pts.some(id=>R.cand[id])?1:0);
     const decal=R.spots.every(s=>s.mesh&&s.mesh.parent&&s.mesh.visible);const dims=D.car().userData.dims;
     // 位置要在車殼外框附近（不會飄在半空或跑進車裡）
+    const visY=[];
+    // 看得到的刮痕線（貼圖裡的亮線）最下面那條的高度，往下找到真的變黑的地方（頂點 pm 自己內插，不用遊戲裡的 r17Edge）
+    const visGap=(m,h)=>{const im=h&&m.material.map.image,g=im.getContext('2d').getImageData(0,0,im.width,im.height).data;let lo=0;for(let y=0;y<im.height;y++){let n=0;for(let x=0;x<im.width;x++){const i=(y*im.width+x)*4;if(g[i]>235&&g[i+3]>235)n++;}if(n>=6)lo=y;}const vl=1-(lo+1)/im.height;
+     const A=m.geometry.attributes.position,U=m.geometry.attributes.uv,p=new THREE.Vector3();let a=null,b=null;for(let i=0;i<A.count;i++){if(Math.abs(U.getX(i)-0.5)>0.12)continue;p.fromBufferAttribute(A,i).applyMatrix4(m.matrixWorld);D.car().worldToLocal(p);const q={v:U.getY(i),y:p.y,x:p.x};if(q.v<=vl+1e-6&&(!a||q.v>a.v))a=q;if(q.v>=vl-1e-6&&(!b||q.v<b.v))b=q;}
+     if(!a)a=b;if(!b)b=a;if(!a)return null;const y0=b.v-a.v>1e-6?a.y+(b.y-a.y)*(vl-a.v)/(b.v-a.v):a.y;if(R.shape.edgeHow==='plate')return y0-R.shape.edge;
+     const M2=r.r17Meshes(),t=[0,1,2,3,4].map(()=>new THREE.Vector3());for(let y=y0;y>0.15;y-=0.005){const k=r.r17Ray(M2,[a.x,y,R.shape.z0-1.2],[a.x,y,R.shape.z1]);const G=k&&k.o.geometry.attributes;if(!G||!G.pm)continue;[k.f.a,k.f.b,k.f.c].forEach((q,i)=>t[i].fromBufferAttribute(G.position,q));k.o.worldToLocal(t[3].copy(k.p));THREE.Triangle.getBarycoord(t[3],t[0],t[1],t[2],t[4]);
+      if(G.pm.getX(k.f.a)*t[4].x+G.pm.getX(k.f.b)*t[4].y+G.pm.getX(k.f.c)*t[4].z<0.12)return y0-y;}return null;};
     const bad=R.spots.filter(s=>{const p=s.h.pl;return Math.abs(p.x)>dims.wid/2+0.15||p.y<0.05||p.y>dims.height+0.15||p.z>dims.front+0.15||p.z<-dims.rear-0.15;}).map(s=>s.id);
     const M=r.r17Meshes(),low=[],off=[];const car=D.car(),v=new THREE.Vector3();for(const sp of r.R17_SPOT){const h=R.cand[sp.id];if(!h)continue;const m=r.r17Decal(sp.k[0],h,r.r17Size({id:sp.id,kind:sp.k[0],h}),0,M,sp.id);if(m.userData.tri<(h.wheel?2:26))low.push(sp.id+':'+m.userData.tri);
      // 刮痕（真的畫出來的三角形）的中心要落在部位框裡；尾門下緣：刮痕下緣緊貼保險桿上方（0～5 cm）
      {const A=m.geometry.attributes.position,I=m.geometry.index;m.updateWorldMatrix(true,false);const c=new THREE.Vector3();let y0=1e9,y1=-1e9;for(let q=0;q<I.count;q++){v.fromBufferAttribute(A,I.getX(q)).applyMatrix4(m.matrixWorld);car.worldToLocal(v);c.add(v);y0=Math.min(y0,v.y);y1=Math.max(y1,v.y);}c.multiplyScalar(1/Math.max(1,I.count));
-      const e=R.shape.edge;if(!r.r17InBox(r.r17PartBox(sp.id,R.shape),c,0.03))off.push(sp.id+'@'+[c.x,c.y,c.z].map(n=>n.toFixed(2)));if(sp.id==='tailLo'&&(y0<e-0.02||y0>e+0.05))off.push('tailLo gap '+(y0-e).toFixed(3));if(sp.id==='scufR'&&(y1>e+0.06||y1<e-0.12))off.push('scufR gap '+(y1-e).toFixed(3));}
+      const e=R.shape.edge;if(!r.r17InBox(r.r17PartBox(sp.id,R.shape),c,0.03))off.push(sp.id+'@'+[c.x,c.y,c.z].map(n=>n.toFixed(2)));if(sp.id==='tailLo'&&(y0<e-0.02||y0>e+0.05))off.push('tailLo gap '+(y0-e).toFixed(3));if(sp.id==='tailLo'){const vg=visGap(m,h);visY.push(vg==null?'none':+(vg*100).toFixed(1));if(vg==null||vg<-0.005||vg>0.055)off.push('tailLo visible gap '+vg);}if(sp.id==='scufR'&&(y1>e+0.06||y1<e-0.12))off.push('scufR gap '+(y1-e).toFixed(3));}
      m.parent.remove(m);m.geometry.dispose();}
-    out[k]={n,low,off,edge:+(R.shape.edge||0).toFixed(2)+(R.shape.edgeHow||''),use:Object.keys(R.cand).length-low.length,parts:parts.reduce((a,b)=>a+b,0),miss:D.r17.R17_PART.filter((P,i)=>!parts[i]).map(P=>P.n),decal,bad};}
+    out[k]={n,low,off,visY,edge:+(R.shape.edge||0).toFixed(2)+(R.shape.edgeHow||''),use:Object.keys(R.cand).length-low.length,parts:parts.reduce((a,b)=>a+b,0),miss:D.r17.R17_PART.filter((P,i)=>!parts[i]).map(P=>P.n),decal,bad};}
    r.r17Reset();return out;});
-  const bad=Object.entries(r).filter(([k,v])=>v.n<3||v.parts<9||!v.decal||v.bad.length||v.off.length||Object.keys(v).length&&v.use<16);ok('every car: ≥3 marks placed, ≥9 of 11 parts found, every mark sits inside its named part (tailgate edge right above the bumper)',bad.length===0,bad.length?bad:Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v.parts+(v.miss.length?' miss '+v.miss:'')+(v.low.length?' low '+v.low:'')+' e'+v.edge])));
+  const bad=Object.entries(r).filter(([k,v])=>v.n<3||v.parts<9||!v.decal||v.bad.length||v.off.length||Object.keys(v).length&&v.use<16);ok('every car: ≥3 marks placed, ≥9 of 11 parts found, every mark sits inside its named part (tailgate edge right above the bumper)',bad.length===0,bad.length?bad:Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v.parts+(v.miss.length?' miss '+v.miss:'')+(v.low.length?' low '+v.low:'')+' e'+v.edge+' 線離黑邊 '+v.visY+'cm'])));
   await ctx.close();}
  if(want('lock')){const[ctx,pg]=await open('test.html',`window.__APP=1;window.__IAP_FORCE=1;`);
   const r=await pg.evaluate(async()=>{const D=window.__dojo,r=D.r17,w=ms=>new Promise(x=>setTimeout(x,ms));const i=r.idx();const lk=D.iapLocked('rent17');

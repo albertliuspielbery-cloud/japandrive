@@ -274,12 +274,15 @@ function r17Shape(M,W){const inv=new THREE.Matrix4().copy(car.matrixWorld).inver
  if(!S.wb)S.wb=(S.x1-S.x0)/2*0.92;return S;}
 // 打到的面是不是烤漆（車身頂點的 pm 遮罩）；沒有遮罩的網格（車燈、車牌、玻璃）回傳 null
 function r17Paint(h){const P=h&&h.o.geometry.attributes.pm;if(!P||!h.f)return null;return(P.getX(h.f.a)+P.getX(h.f.b)+P.getX(h.f.c))/3>0.5;}
+// 打到的那一點的烤漆程度（0＝深色保險桿、1＝烤漆；用三個頂點內插，漸層也量得準）
+const R17_TRI=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
+function r17PaintAt(h){const G=h&&h.o.geometry.attributes,P=G&&G.pm;if(!P||!h.f)return null;const[a,b,c,q,w]=R17_TRI;a.fromBufferAttribute(G.position,h.f.a);b.fromBufferAttribute(G.position,h.f.b);c.fromBufferAttribute(G.position,h.f.c);h.o.worldToLocal(q.copy(h.p));THREE.Triangle.getBarycoord(q,a,b,c,w);return P.getX(h.f.a)*w.x+P.getX(h.f.b)*w.y+P.getX(h.f.c)*w.z;}
 // 尾門最下面那條邊＝從後面看，烤漆往下變成保險桿（深色）的高度；車身下半都是烤漆的車用車款規格 darkR
 // 三廂車、跑車的保險桿也是烤漆（看不到交界）：車牌裝在保險桿上，行李廂蓋的下緣就在車牌上方 → 用車牌上緣，並畫一條接縫線（r17Seam）
 function r17Edge(M,S){if(S.edge!==undefined)return S.edge;let best=null,dk=null;const H=S.y1;try{const sp=CAR_SPECS[car.userData.type];if(sp&&typeof sp.darkR==='number')dk=sp.darkR;}catch(e){}
  // 從上往下找「烤漆→深色」：取規格 darkR 附近（−5～+16 cm）最高的那個；細的燈條、保險桿下面的飾板不算
- for(const x of[0.42,-0.42,0.3,-0.3,0.55]){let run=0,cand=null,dn=0;for(let y=dk!=null?Math.min(1.15,dk+0.3):1.15;y>0.16;y-=0.012){const h=r17Ray(M,[x,y,S.z0-1.2],[x,y,S.z1]);if(!h||h.pl.z>S.z0+0.6)continue;const p=r17Paint(h);if(p==null)continue;
-   if(p){run++;dn=0;cand=null;}else if(run>=3){if(cand==null)cand=y+0.006;if(++dn>=3&&cand<0.95&&(dk==null||cand<dk+0.16&&cand>dk-0.05)){best=cand;break;}}}if(best!=null)break;}
+ for(const x of[0.42,-0.42,0.3,-0.3,0.55]){let run=0,cand=null,dn=0;for(let y=dk!=null?Math.min(1.15,dk+0.3):1.15;y>0.16;y-=0.012){const h=r17Ray(M,[x,y,S.z0-1.2],[x,y,S.z1]);if(!h||h.pl.z>S.z0+0.6)continue;const p=r17PaintAt(h);if(p==null)continue;   // 紅到黑有漸層的車：取真的變黑的高度，不取漸層中間
+   if(p>0.12){if(p>0.5||run)run++;dn=0;cand=null;}else if(run>=3){if(cand==null)cand=y+0.006;if(++dn>=3&&cand<0.95&&(dk==null||cand<dk+0.16&&cand>dk-0.05)){best=cand;break;}}}if(best!=null)break;}
  S.edgeHow=best!=null?'ray':'spec';if(best==null)best=dk!=null?dk:clamp(0.3*H,0.4,0.56);
  if(H<1.5&&best<0.44){let a=null,b=null;for(let y=0.9;y>best;y-=0.01){const h=r17Ray(M,[0,y,S.z0-1.2],[0,y,S.z1]);if(h&&h.pl.z<S.z0+0.6&&r17Paint(h)==null&&!r17IsGlass(h.o)){if(b==null||b-y<0.03){if(a==null)a=y;b=y;}else{a=y;b=y;}}}   // a：最下面那塊（車牌）的上緣
   if(a!=null&&a<0.75){best=a+0.045;S.edgeHow='plate';}}return S.edge=best;}
@@ -314,7 +317,7 @@ function r17Place(id,M,S,W){const dy=S.dy||0,H=S.y1,wb=S.wb,Z0=S.z0,Z1=S.z1,zm=S
   case'scufR':{const e=r17Edge(M,S);if(e==null)return null;for(const x of S.edgeHow==='plate'?[-0.42,-0.5,0.42]:[-0.1,-0.4,0.1,-0.5]){for(const d of[0.055,0.085,0.035]){const y=e-d,h=r17Ray(M,[x,y,Z0-1.2],[x,y,Z1]),u=r17Ray(M,[x,e+0.05,Z0-1.2],[x,e+0.05,Z1]);if(!h||!r17Span(M,S,x,y,0.3))continue;
     if(u&&u.pl.z-h.pl.z>0.05){const zt=(u.pl.z+h.pl.z)/2,t=r17Ray(M,[x,e+0.2,zt],[x,0,zt]);if(t&&t.nl.y>0.5&&Math.abs(t.pl.y-e)<0.09)return t;}   // 保險桿有突出來的平台：貼在平台上
     return h;}}return null;}
-  case'tailLo':{const e=r17Edge(M,S);if(e==null)return null;for(const x of[0.42,-0.42,0.34,0.5,-0.34,0.24]){for(const d of[0.075,0.09]){const h=r17Ray(M,[x,e+d,Z0-1.2],[x,e+d,Z1]);if(h&&h.pl.z<Z0+0.6&&h.nl.z<-0.3&&!r17IsGlass(h.o)&&r17Span(M,S,x,e+d,0.34))return h;}}return null;}
+  case'tailLo':{const e=r17Edge(M,S);if(e==null)return null;for(const x of[0.42,-0.42,0.34,0.5,-0.34,0.24]){for(const d of[0.037,0.05,0.075]){const h=r17Ray(M,[x,e+d,Z0-1.2],[x,e+d,Z1]);if(h&&h.pl.z<Z0+0.6&&h.nl.z<-0.3&&!r17IsGlass(h.o)&&r17Span(M,S,x,e+d,0.34))return h;}}return null;}
   case'sillL':case'sillR':{const z=S.zSill;for(const y0 of[0.34,0.4,0.46]){const y=y0+dy,h=r17Ray(M,[sd*(wb+1.3),y,z],[0,y,z]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
   case'skirtL':case'skirtR':{const z=S.zSkirt;for(const y0 of[0.27,0.32,0.38,0.44]){const y=y0+dy,h=r17Ray(M,[sd*(wb+1.3),y,z],[0,y,z]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
   case'mudL':case'mudR':{const ws=(car.userData.wheels||[]).map(w=>car.worldToLocal(w.getWorldPosition(new THREE.Vector3()))).filter(c=>Math.sign(c.x)===sd).sort((a,b)=>b.z-a.z)[0];if(!ws)return null;
@@ -329,12 +332,12 @@ function r17PlaceRaw(id,M,S,W){const V=/^bR/.test(id)?[0,0.06,-0.07,0.12,0.19,0.
 const R17_VS=new THREE.Vector3();
 function r17Decal(kind,h,size,roll,M,id){const n=h.n,up=Math.abs(n.y)>0.9?new THREE.Vector3(0,0,1).transformDirection(car.matrixWorld):new THREE.Vector3(0,1,0);const u=new THREE.Vector3().crossVectors(up,n).normalize(),v=new THREE.Vector3().crossVectors(n,u).normalize();
  {const c=Math.cos(roll||0),q=Math.sin(roll||0),u0=u.clone();u.multiplyScalar(c).addScaledVector(v,q);v.multiplyScalar(c).addScaledVector(u0,-q);}
- const wd=size,hd=id==='seam'?0.014:size*(id==='tailLo'?0.32:id==='scufR'?0.36:/^(sill|skirt)/.test(id||'')?0.36:kind==='shine'?0.35:kind==='scr'||kind==='rash'||kind==='scuff'?0.6:1),flat=!!h.wheel,NX=flat?1:id==='seam'?24:9,NY=flat||id==='seam'?1:6,lim=id==='seam'?0.4:Math.max(0.05,size*0.3);
+ const wd=size,hd=id==='seam'?0.014:size*(id==='tailLo'?0.14:id==='scufR'?0.36:/^(sill|skirt)/.test(id||'')?0.36:kind==='shine'?0.35:kind==='scr'||kind==='rash'||kind==='scuff'?0.6:1),flat=!!h.wheel,NX=flat?1:id==='seam'?24:9,NY=flat||id==='seam'?1:6,lim=id==='seam'?0.4:Math.max(0.05,size*0.3),v0=id==='tailLo'?0.344:0,v1=id==='tailLo'?0.719:1;   // 尾門下緣：只用貼圖裡真的有刮痕線的那一段，線才會緊貼下緣
  const par=h.wheel?(h.wheel.children[0]||h.wheel):h.o;par.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(par.matrixWorld).invert(),p0=h.p.clone().applyMatrix4(inv);
  const L=(M||r17Meshes()).filter(o=>o===h.o||!r17IsGlass(o)),pos=[],nor=[],uv=[],idx=[],okV=[],rc=new THREE.Raycaster(),dn=n.clone().negate(),w=new THREE.Vector3(),nn=new THREE.Vector3();
  for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const a=(i/NX-.5)*wd,b=(j/NY-.5)*hd;w.copy(h.p).addScaledVector(u,a).addScaledVector(v,b);let ok=true;nn.copy(n);
   if(!flat){rc.set(R17_VS.copy(w).addScaledVector(n,lim+0.02),dn);rc.near=0;rc.far=2*lim+0.04;const t=rc.intersectObjects(L,false)[0];if(t&&t.face){nn.copy(t.face.normal).transformDirection(t.object.matrixWorld);if(nn.dot(n)<0)nn.negate();ok=nn.dot(n)>0.25;w.copy(t.point);}else ok=false;}
-  w.addScaledVector(nn,flat?0.008:0.005).applyMatrix4(inv).sub(p0);pos.push(w.x,w.y,w.z);nn.transformDirection(inv);nor.push(nn.x,nn.y,nn.z);uv.push(i/NX,j/NY);okV.push(ok);}
+  w.addScaledVector(nn,flat?0.008:0.005).applyMatrix4(inv).sub(p0);pos.push(w.x,w.y,w.z);nn.transformDirection(inv);nor.push(nn.x,nn.y,nn.z);uv.push(i/NX,v0+(v1-v0)*j/NY);okV.push(ok);}
  for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;if(okV[a]&&okV[b]&&okV[d])idx.push(a,b,d);if(okV[a]&&okV[d]&&okV[c])idx.push(a,d,c);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
  const m=new THREE.Mesh(g,r17Mat(kind));m.userData.r17=1;m.userData.tri=idx.length/3;m.renderOrder=3;m.frustumCulled=false;m.position.copy(p0);par.add(m);return m;}
@@ -820,12 +823,12 @@ gameCss('.r17{position:absolute;inset:0;z-index:30;display:flex;flex-direction:c
  '.r17-fin{display:grid!important;grid-template-columns:1.2fr 1fr 1fr;gap:8px;position:sticky;bottom:0;z-index:3;margin:0 -16px;padding:10px 16px calc(env(safe-area-inset-bottom,0px) + 12px);background:#0e161d;border-top:1px solid rgba(255,255,255,.14)}.r17-sh:has(.r17-fin){padding-bottom:0}.r17-fin .btn{min-height:50px;justify-content:center;font-weight:900;font-size:15px;white-space:nowrap;padding-inline:4px}'+
  '.r17-chk{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:34vh;overflow-y:auto}.r17-chk li{display:flex;justify-content:space-between;gap:10px;background:#f6f4ee;color:#17212b;border-radius:8px;padding:7px 10px;font-size:14px;animation:r17in .3s ease-out}.r17-chk li b{color:#1a8a4a;text-align:right}.r17-chk li.bad b{color:#c0392b}.r17-chk li.bad{background:#ffe9e5}'+
  '@keyframes r17in{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}.r17-check .r17-act{grid-template-columns:1fr}'+
- '@media (orientation:landscape) and (max-height:560px){.r17-walk,.r17-check{display:grid;grid-template-columns:1fr minmax(300px,42%);grid-template-rows:auto 1fr}.r17-top{grid-column:1/3}.r17-stage{grid-column:1;grid-row:2}.r17-bot{grid-column:2;grid-row:2;max-height:none}.r17-in{grid-template-columns:repeat(4,1fr)}}'+
+ '@media (orientation:landscape) and (max-height:560px){.r17-walk,.r17-check{display:grid;grid-template-columns:1fr minmax(300px,42%);grid-template-rows:auto 1fr}.r17-top{grid-column:1/3}.r17-stage{grid-column:1;grid-row:2}.r17-bot{grid-column:2;grid-row:2;max-height:none}.r17-walk .r17-act{position:sticky;bottom:0;background:#0e151c;padding-top:6px}.r17-in{grid-template-columns:repeat(4,1fr)}}'+
  '@media (prefers-reduced-motion:reduce){.r17-stamp.on,.r17-flash.on,.r17-lb i,.r17-wipe.on i{animation:none!important}.r17-stamp.on{opacity:.92;transform:rotate(-14deg)}}');
 /* ---------- 英文、測試掛勾 ---------- */
 
 r17RegEn();
 try{if(window.__dojo){const _sl=window.__dojo.startLevel;window.__dojo.startLevel=i=>{const lv=LEVELS[i];if(lv&&lv.key==='rent17'){levelIdx=i;if(L!==lv||!world)buildWorld(lv);r17Begin('ret');return;}return _sl(i);};}}catch(e){}
-try{if(window.__dojo)window.__dojo.r17={R17,G17R,R17_SPOT,R17_PART,R17_ST,R17_YEN,R17_EN,r17Begin,r17Gen,r17Tap,r17Found,r17View,r17WalkDone,r17SignOpen,r17InnerOpen,r17Go,r17DeskPick,r17DeskNext,r17FuelOpen,r17FuelDone,r17Bill,r17Summary,r17NewDmg,r17ViewTick,r17Clock,R17_DESK,r17PartBox,r17InBox,r17Edge,r17Decal,r17Size,r17Scr,r17PL,r17Meshes,r17Shape,r17Place,r17WheelSet,r17SettleOpen,r17CertOpen,r17Reset,r17Diff,r17ApplyDecals,r17Hint,r17SpotName,r17PickResult,
+try{if(window.__dojo)window.__dojo.r17={R17,G17R,R17_SPOT,R17_PART,R17_ST,R17_YEN,R17_EN,r17Begin,r17Gen,r17Tap,r17Found,r17View,r17WalkDone,r17SignOpen,r17InnerOpen,r17Go,r17DeskPick,r17DeskNext,r17FuelOpen,r17FuelDone,r17Bill,r17Summary,r17NewDmg,r17ViewTick,r17Clock,R17_DESK,r17PartBox,r17InBox,r17Edge,r17Decal,r17Size,r17Scr,r17PL,r17Ray,r17Mat,r17Meshes,r17Shape,r17Place,r17WheelSet,r17SettleOpen,r17CertOpen,r17Reset,r17Diff,r17ApplyDecals,r17Hint,r17SpotName,r17PickResult,
  seed:v=>{R17.seedNext=v;},openBrief:i=>openBrief(i),idx:()=>LEVELS.findIndex(l=>l.key==='rent17'),clearStore:()=>{R17.store={stamps:[],best:0,eggs:0};r17Save();}};}catch(e){}
 /* ===== [1.7-RENT] end ===== */
