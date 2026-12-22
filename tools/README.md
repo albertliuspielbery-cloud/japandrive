@@ -456,10 +456,10 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 
 ## 1.6.1 坡道起步、車內視角俯仰（`[1.6.1-PHY]`，`tools/phy161/`）
 - 原始碼 `tools/phy161/phy161.js`（同一段已放在 index.html 檔尾 [1.6-REST] end 之後；physStep 原處只改驅動力那一行，改叫 `phy161Drive`）。
-- 坡道：D 檔後滑／R 檔往前滑時油門照樣有力（原本 |u|>0.5 m/s 反向時驅動力＝0）；往檔位反方向滑、沒踩煞車時加自排變矩器反轉阻力（0.35＋0.6·滑速 m/s²，最多 1.6，走輪胎抓地力上限）；R 檔往前滑 >0.3 m/s 時 `revMoved` 清掉（↑＝倒車，不會換 D）。`PHY161.off=true` 回到原本行為。
-- 車內視角：淨俯仰＝車身俯仰×0.4＋前方 10 m／14～30 m 路面高度修正×0.8，平滑 0.55 秒，額外俯仰往下最多 9°、往上最多 3.4°，往下看時眼睛抬高最多 10 cm；平地＝0；只在 run＋車內＋沒有 camHook／重播時作用（`PHY161.ck`）。
-- 測試 `suites/thill161.js`（App 打包，`ONLY=hill,rev,flat,src,cam`）：箱根 7% 後滑 ≤3 km/h、全油門 1.5 秒內轉正；R 檔同理；平地速度曲線和 `PHY161.off` 逐點相同；鍵盤／觸控／手把都走 readInput；車內上坡往下看、平地 0、追車不動、每幀變化 ≤0.004 rad。
-- 工具：`phy161/ckshot.js <tag> <關卡> <s:kmh:秒,…>`（車內截圖，`CK=0` 關掉俯仰修正＝改前）、`probe.js`／`grade.js`／`arcs.js`（坡度、髮夾彎位置）、`batch.sh thill161 ts19 t31 tghost trest16 tnpc16 selftest`（輸出 `work/phy161/t/`）。
+- 坡道：D 檔後滑／R 檔往前滑時油門照樣有力（原本 |u|>0.5 m/s 反向時驅動力＝0）；往檔位反方向滑、沒踩煞車時加自排變矩器反轉阻力（0.35＋0.6·滑速 m/s²，最多 1.6；倒滑 2～4 m/s 淡出到 0；不超過驅動輪剩下抓地的 0.8，不會因它判成空轉／亮 TRC；`PHY161.cr`＝這一步加了多少 N）；R 檔往前滑 >0.3 m/s 時 `revMoved` 清掉（↑＝倒車，不會換 D）。`PHY161.off=true` 回到原本行為。
+- 車內視角：淨俯仰＝車身俯仰×0.4＋前方 10 m／14～30 m 路面高度修正×0.8，平滑 0.55 秒，額外俯仰往下最多 9°、往上最多 3.4°，往下看時眼睛抬高最多 15 cm；平地＝0；只在 run＋車內＋沒有 camHook／重播時作用（`PHY161.ck`）。 車內群組 `VCK.grp`（基本車內、F24、CK14、導航條、門鏡座）跟車身固定，不跟著額外俯仰、不跟著抬眼（最外層包 visCockpitUpdate：呼叫裡面前暫時拿掉 PHY 加的俯仰／抬眼，呼叫完加回；`ck.grpEye=true`＝車內群組跟著抬眼）。
+- 測試 `suites/thill161.js`（App 打包，`ONLY=hill,rev,flat,src,cam,lamp`）：箱根 7% 後滑 ≤3 km/h、全油門 1.5 秒內轉正；R 檔同理；平地速度曲線和 `PHY161.off` 逐點相同；鍵盤／觸控／手把都走 readInput；車內上坡往下看、平地 0、追車不動、每幀變化 ≤0.004 rad。 cam 另驗車內群組跟車身角度差 <0.01°、箱根 7% 前方 20 m 路面在導航條上緣上方 ≥20 px；lamp：反轉阻力淡出／冰上上限、01 冰面後滑（VSC 開關）、冰上倒退 6／3 m/s、06 打轉（VSC 關）時反轉阻力作用的幀沒有空轉／TRC，spinT／TRC／VSC 幀數不比 `PHY161.off` 多。
+- 工具：`phy161/ckshot.js <tag> <關卡> <s:kmh:秒,…>`（車內截圖，`CK=0` 關掉俯仰修正＝改前；`CKS=0,1` 一次拍兩種）、`probe.js`／`grade.js`／`arcs.js`（坡度、髮夾彎位置）、`batch.sh thill161 ts19 t31 tghost trest16 tnpc16 selftest`（輸出 `work/phy161/t/`）。 `grpprobe.js <s:kmh:秒,…>`（車內群組跟車身的角度差、前方 20 m 路面／導航條在畫面的 y；`MODES=off,body,eye`）；`compose.py <改前tag> <改後tag> 副標×3`（→ `/home/claude/out161/phy/`）。
 
 ## 1.6.1 車內視角的後照鏡（`[1.6.1-MIR]`，`tools/mir161/`）
 

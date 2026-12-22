@@ -1,14 +1,18 @@
 // [1.6.1-PHY] 坡道起步：後滑中踩油門能往前、R 檔往前滑時踩油門能往後、後滑速度合理、平地起步不變；車內視角俯仰隨坡度微調
-// 用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/thill161.js；ONLY=hill,rev,flat,src,cam
+// 用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/thill161.js；ONLY=hill,rev,flat,src,cam,lamp
 //   hill：箱根 7% 直線（s=530），D 檔煞停後放開 2 秒 → 往後滑（≤3 km/h）；鍵盤全油門 → 1.5 秒內轉正、4 秒後 >10 km/h；後滑 6 秒也不超過 3 km/h
 //         PHY161.off（原本行為）對照：同樣操作 4 秒後還在往後（證明測得到這個 bug）
 //   rev：車頭朝下坡、R 檔，放開 → 往前滑；按 ↑（R 檔＝倒車）→ 1.5 秒內轉成往後、不會被當成換 D；倒車過（revMoved）也一樣
 //   flat：平地（s=1350）D 檔全油門／半油門 3 秒、R 檔倒車 2 秒：速度曲線和 PHY161.off 完全相同
 //   src：鍵盤（↑）、觸控踏板（類比 0.8）、手把扳機（0.8）都走 readInput：後滑中踩下去都能在 1.5 秒內往前
 //   cam：車內視角：上坡（7% 接髮夾彎前）往下看 0.5～9°；平地＝0；追車視角不動；額外俯仰每幀變化 ≤0.004 rad（平滑）、過坡度階梯時鏡頭淨俯仰不跳
+//        交叉審查：車內群組（VCK.grp）跟車身固定（鏡頭往下看時角度差 <0.01°、位置＝基本眼位）；箱根 7% 前方 20 m 路面在導航條上緣上方（畫面 y 比導航條小 ≥20 px）
+//   lamp：反轉阻力（交叉審查）：倒滑 ≤2 m/s 全額、3 m/s 一半、≥4 m/s 為 0；冰上每一軸分到的不超過該軸剩下抓地的 0.8（兩驅＝前輪）；
+//         01 雪坡起步冰面後滑（VSC 開／關）、冰上高速倒退（像撞牆彈回）、06 甩尾打轉（VSC 關）：反轉阻力作用的那幾幀沒有輪子空轉／TRC；
+//         stats.spinT、TRC、VSC 燈幀數不比 PHY161.off 多
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,600));};
-const ONLY=(process.env.ONLY||'hill,rev,flat,src,cam').split(','),want=k=>ONLY.includes(k);
+const ONLY=(process.env.ONLY||'hill,rev,flat,src,cam,lamp').split(','),want=k=>ONLY.includes(k);
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',weather:'clear'});
 const INIT=`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.view','out');}`;
 const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev,c=D.sim;
@@ -85,6 +89,12 @@ const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev,c=D.sim;
    // 真的畫一幀：鏡頭真的往下轉（跟沒有修正時比）
    place(560,0,'D');E('PHY161').ck.on=false;run(.3,{thr:0,brk:1,steer:0});await frame();await frame();const q0=E('camera').getWorldDirection(new window.THREE.Vector3()).y;
    E('PHY161').ck.on=true;place(560,0,'D');run(.3,{thr:0,brk:1,steer:0});await frame();await frame();const q1=E('camera').getWorldDirection(new window.THREE.Vector3()).y;out.dirY=[+q0.toFixed(4),+q1.toFixed(4)];out.renderP=K.p;
+   // 交叉審查：車內群組跟車身固定（不跟著額外俯仰、不跟著抬眼）；前方 20 m 路面在導航條上緣上方
+   {const T=window.THREE,cam=E('camera'),body=E('car').userData.body,g=E('VCK').grp;g.updateMatrixWorld(true);
+    const qb=body.getWorldQuaternion(new T.Quaternion()).multiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),Math.PI));
+    out.grpDeg=+(qb.angleTo(g.getWorldQuaternion(new T.Quaternion()))*180/Math.PI).toFixed(4);out.camGrpDy=+((cam.position.y-g.position.y)*100).toFixed(2);out.dy=+(K.dy*100).toFixed(2);out.app=K.app;
+    const py=v=>{const q=v.clone().project(cam);return Math.round((1-q.y)/2*innerHeight);};const q=E('posAt')(Math.min(c.s+20,E('totalLen')-1),c.d);out.road20=py(new T.Vector3(q.x,q.y,q.z));
+    const H=E('typeof N1HUD!=="undefined"?N1HUD:null');if(H&&H.m&&H.m.visible){H.m.geometry.computeBoundingBox();const bb=H.m.geometry.boundingBox;out.navTop=py(new T.Vector3((bb.min.x+bb.max.x)/2,bb.max.y,0).applyMatrix4(H.m.matrixWorld));}else out.navTop=null;}
    // 追車視角
    view(false);place(560,0,'D');run(.5,{thr:0,brk:1,steer:0},()=>E('updateCamera')(1/60,false));out.chaseAct=K.act;out.chaseP=K.p;out.state=D.state();
    return out;});
@@ -94,6 +104,32 @@ const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev,c=D.sim;
   ok('cam-flat-zero',Math.abs(r.flatP)<1e-6,r.flatP);
   ok('cam-render-down',r.dirY[1]<r.dirY[0]-0.003,{dirY:r.dirY,p:r.renderP});
   ok('cam-chase-untouched',r.chaseAct===false&&r.chaseP===0,{act:r.chaseAct,p:r.chaseP});
+  ok('cam-grp-bodyfixed',r.app===true&&r.renderP<-0.01&&r.grpDeg<0.01&&Math.abs(r.camGrpDy-r.dy)<0.05,{grpDeg:r.grpDeg,camGrpDy:r.camGrpDy,dy:r.dy,p:r.renderP});
+  ok('cam-road-above-nav',r.navTop!=null&&r.road20<=r.navTop-20,{road20:r.road20,navTop:r.navTop});
+ }
+ if(want('lamp')){
+  await EV(()=>window.__h.start());
+  const r=await EV(()=>{const {D,E,c,run}=window.__h;const P=E('PHY161'),drv=E('phy161Drive'),V=E('VEH'),S=E('settings'),out={};const vsc0=S.vsc;
+   // 單元：淡出、抓地上限（engF＝0、沒煞車；capF 很大＝不限）
+   const t={engF:0,brk:0,FyF:0,FyR:0};const f=u=>drv(t,false,u,1e9,1e9)/V.m;out.fade={u1:+f(-1).toFixed(3),u2:+f(-2).toFixed(3),u3:+f(-3).toFixed(3),u4:+f(-4).toFixed(3),u6:+f(-6).toFixed(3)};
+   // 冰：前後軸抓地上限都設很小 → 每一軸分到的反轉阻力（依前後輪驅動分配）不超過該軸的 0.8
+   const capIce=0.08*V.m*9.81*0.6,w4=S.drive==='4wd',fd=V.layout&&V.layout!=='ff'?E('gameDriveSplit')(w4,5.4)[0]:(w4?.6:1);out.cap={cap:+(capIce/V.m).toFixed(3),cr:+(drv(t,false,-1.5,capIce,capIce)/V.m).toFixed(3),drive:S.drive,fd};
+   // 情境：每幀記 空轉／TRC／VSC 燈、反轉阻力作用時有沒有空轉或 TRC
+   const cnt=(sec,inp)=>{const o={spin:0,trc:0,vsc:0,crBad:0,crOn:0};for(let n=0;n<Math.round(sec*60)&&D.state()==='run';n++){D.runFrame(1/60,typeof inp==='function'?inp():inp);if(c.spin)o.spin++;if(c.trcOn)o.trc++;if(c.vscOn)o.vsc++;if(P.cr>0){o.crOn++;if(c.spin||c.trcOn)o.crBad++;}}
+    const st=D.stats();o.spinT=+st.spinT.toFixed(3);o.trcT=+st.trcT.toFixed(3);return o;};
+   const idx=k=>D.LEVELS.findIndex(l=>l.key===k);
+   const both=(fn)=>{const a={};for(const off of[false,true]){P.off=off;a[off?'off':'on']=fn();}P.off=false;return a;};
+   // ① 01 雪坡起步：起步冰面，D 檔放開煞車後滑（VSC 開、關）
+   for(const v of['on','off']){out['ice01_'+v]=both(()=>{S.vsc=v;D.startLevel(idx('start'));Object.assign(c,{u:0,v:0,r:0,thr:0,brk:1});cnt(.5,{thr:0,brk:1,steer:0});return Object.assign(cnt(3,{thr:0,brk:0,steer:0}),{key:c.keyF,u:+c.u.toFixed(2)});});}
+   // ② 冰上高速倒退（像撞牆彈回）：06 冰面 s=190，D 檔、倒退 6／3 m/s、沒踩油門
+   S.vsc='off';for(const u0 of[6,3]){out['bounce'+u0]=both(()=>{D.startLevel(idx('over'));E('placeSim')(190,E('LANE'),0,0);Object.assign(c,{u:-u0,v:0,r:0,speed:u0,ax:0,thr:0,brk:0,engF:0,gear:'D',aF:0,aR:0,steer:0});return Object.assign(cnt(1.5,{thr:0,brk:0,steer:0}),{key:c.keyF});});}
+   // ③ 06 甩尾（VSC 關）：教練開到甩尾點，之後不反打、輕踩油門 → 打轉、可能倒退
+   out.spin06=both(()=>{D.startLevel(idx('over'));let k=0;while(D.state()==='run'&&!D.L()._st.kicked&&k++<1200)D.runFrame(1/60,D.coachPolicy());return Object.assign(cnt(12,{thr:.25,brk:0,steer:0}),{kicked:!!D.L()._st.kicked,minU:+c.u.toFixed(2)});});
+   S.vsc=vsc0;return out;});
+  const F=r.fade;ok('lamp-fade',F.u1>0.5&&F.u2>=F.u1&&Math.abs(F.u3-0.8)<0.01&&F.u4===0&&F.u6===0,F);
+  ok('lamp-cap-ice',r.cap.cr>0&&r.cap.cr*r.cap.fd<=0.8*r.cap.cap+1e-3&&r.cap.cr*(1-r.cap.fd)<=0.8*r.cap.cap+1e-3,r.cap);
+  for(const k of['ice01_on','ice01_off','bounce6','bounce3','spin06']){const x=r[k];
+   ok('lamp-'+k,x.on.crBad===0&&x.on.spin<=x.off.spin&&x.on.trc<=x.off.trc&&x.on.vsc<=x.off.vsc+2&&x.on.spinT<=x.off.spinT+1e-6,x);}
  }
  }catch(e){console.log('ERR',String(e).slice(0,500));res.push(['run',false]);}
  const errs=P.errs.filter(e=>!/favicon|net::/.test(e));ok('no-page-errors',errs.length===0,errs.slice(0,3));
