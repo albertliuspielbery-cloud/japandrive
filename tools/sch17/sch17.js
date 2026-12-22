@@ -57,6 +57,7 @@ function schStripBaton(G){const P=G.attributes.position,C=G.attributes.color,n=P
 try{if(typeof PERF2_V23!=='undefined')for(const k of['worker','guard'])if(!PERF2_V23.includes(k))PERF2_V23.push(k);}catch(e){}   // 閒置時先建好（不在開車中第一次出現才建）
 {const _pg=pplGather;pplGather=function(out){const r=_pg.apply(this,arguments);try{for(const a of out)if(a.type==='guard'){a.c1=0x2b3a55;a.c2=0x2b3a55;a.skirt=false;}}catch(e){}return r;};}
 
+try{if(typeof TN_DEST!=='undefined')TN_DEST[SCH_KEY]={300:{S:['みなみ台','Minamidai'],T:['小学校','School'],O:['公園','Park']},691:{S:['駅','Station'],T:['住宅街','Homes'],O:['商店街','Shops']}};}catch(e){}   // 路口方向牌的地名（虛構）
 try{if(typeof N1NAV_DB!=='undefined')N1NAV_DB[SCH_KEY]={dest:['みなみ台','Minamidai'],roads:[[0,9e9,'gen',['生活道路','Residential road']]]};}catch(e){}
 /* ---------- 共用小工具 ---------- */
 const SCH_M={};function schMat(k,o){if(SCH_M[k])return SCH_M[k];const m=o();m.userData.shared=true;return SCH_M[k]=m;}
@@ -350,7 +351,11 @@ function schQzAnswer(i){const F=SCH.frz;if(!F||F.ans!=null)return;const k=F.k,Q=
  setTimeout(()=>{try{el.querySelector('.sch-qgo').focus();}catch(e){}},30);}
 function schQzGo(){if(!SCH.frz||SCH.frz.ans==null)return;schFrzEnd(false);}
 // 停格中：runFrame 整個跳過（物理、計時、危險、教練都不動）
-{const _rf=runFrame;runFrame=function(dt,inp){if(SCH.frz&&state==='run'&&L&&schIs(L)){SCH.stat.frzN=(SCH.stat.frzN||0)+1;return;}return _rf.apply(this,arguments);};}
+function schFrozen(){return !!(SCH.frz&&state==='run'&&L&&schIs(L));}
+{const _rf=runFrame;runFrame=function(dt,inp){if(schFrozen()){SCH.stat.frzN=(SCH.stat.frzN||0)+1;return;}return _rf.apply(this,arguments);};}
+// 早期留下的 runFrame 參考（window.__dojo.runFrame）也要停：裡面用名字呼叫的 physStep、runTick 在停格時不動
+{const _ps=physStep;physStep=function(){if(schFrozen())return;return _ps.apply(this,arguments);};}
+{const _rt=runTick;runTick=function(){if(schFrozen())return;return _rt.apply(this,arguments);};}
 
 /* ---------- 教練（示範＝A）：看到預兆就鬆油門、20 以下；經過小朋友往右拉開 1.5 m 或 10 以下；斑馬線、高齡者、轉角腳踏車停下來等 ---------- */
 function schCoach(){const c=sim,S=L&&L._st&&L._st.sch;if(!S)return{thr:0,brk:.4,steer:0,analog:true,steerAnalog:true};

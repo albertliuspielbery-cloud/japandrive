@@ -12,7 +12,7 @@ const {open}=require('../hq/lib');const fs=require('fs'),path=require('path');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,600));};
 const ONLY=(process.env.ONLY||'build,play,demo,bad,frz,ghost,en,perf').split(','),want=k=>ONLY.includes(k),HQS=(process.env.HQS||'off,on').split(',');
 const ALLOW=JSON.parse(fs.readFileSync(path.join(__dirname,'l10n_ok.json'),'utf8'));
-const INIT=(lang,hq)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:hq||'off',car:'yaris',tod:'day',weather:'clear'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');localStorage.removeItem('snowdojo.sch17ach');localStorage.removeItem('snowdojo.kyt17live');}`;
+const INIT=(lang,hq)=>`window.__LANG='${lang}';if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:hq||'off',car:'yaris',tod:'day',weather:'clear'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');localStorage.removeItem('snowdojo.sch17ach');localStorage.removeItem('snowdojo.kyt17live');}`;
 const LIB=`window.__t17=(()=>{const D=window.__dojo,E=window.__ev;const idx=()=>D.LEVELS.findIndex(l=>l.key==='school17');
  const start=(seed)=>{const i=idx();D.manual=true;if(seed!=null)D.sch17.seed(seed);D.openBrief(i);D.startLevel(i);return D.LEVELS[i];};
  const S=()=>{const lv=D.LEVELS[idx()];return lv._st&&lv._st.sch;};
@@ -41,9 +41,9 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
   if(want('demo')){const r=await pg.evaluate(()=>{const {D,start,drive}=window.__t17;start(321);drive(()=>D.coachPolicy(),6);D.startDemo(true);let t=0;while(D.state()==='run'&&t<480){D.runFrame(1/60,D.coachPolicy());t+=1/60;}
     return{state:D.state(),t:+t.toFixed(0),res:D.guide.lastRes&&D.guide.lastRes.grade,title:document.getElementById('deTitle').textContent};});
    ok('demo full → A',r.state==='demoend'&&r.res==='A',r);}
-  if(want('bad')){const r=await pg.evaluate(()=>{const {D,start,S,drive,lanePol}=window.__t17;start(12345);drive(lanePol(40),300);const s=S(),res=D.lastResult();const a={state:D.state(),grade:res&&res.grade,title:res&&res.title,hz:Object.fromEntries(Object.entries(s.hz).map(([k,v])=>[k,v.res])),viol:s.viol.map(v=>v.k),sc:D.sch17.schScore(s,false)};
+  if(want('bad')){const r=await pg.evaluate(()=>{const {D,E,start,S,drive,lanePol}=window.__t17;start(12345);drive(lanePol(40),300);const s=S(),res=D.lastResult();const a={state:D.state(),grade:res&&res.grade,title:res&&res.title,hz:Object.fromEntries(Object.entries(s.hz).map(([k,v])=>[k,v.res])),viol:s.viol.map(v=>v.k),sc:D.sch17.schScore(s,false)};
     // 時速 25、照開不讓斑馬線：只開到學校（先記到 38 條違規，之後可能撞到過馬路的小朋友）
-    start(12345);let t=0;while(D.state()==='run'&&D.sim.s<600&&t<200){if(D.sch17.frz()){D.sch17.answer(0);D.sch17.go();}D.runFrame(1/60,lanePol(25,.9)());t+=1/60;}
+    start(12345);const S1=S();S1.C.onc.ph=2;E('placeSim')(528,.9,0,25/3.6);let t=0;while(D.state()==='run'&&D.sim.s<600&&t<200){if(D.sch17.frz()){D.sch17.answer(0);D.sch17.go();}D.runFrame(1/60,lanePol(25,.9)());t+=1/60;}
     const s2=S();return{a,b:{state:D.state(),s:+D.sim.s.toFixed(0),viol:s2.viol.map(v=>v.k),h7:s2.hz.h7.res,F:s2.F}};});
    ok('bad 40 km/h not A',r.a.grade!=='A'&&(r.a.grade==='X'||r.a.sc.total<80||r.a.viol.length>0),r.a);ok('bad crosswalk → 38',r.b.viol.includes('xw38'),r.b);}
   if(want('frz')){const r=await pg.evaluate(()=>{const {D,E,start,S}=window.__t17;start(5);D.sch17auto=false;let t=0;while(D.state()==='run'&&!D.sch17.frz()&&t<200){D.runFrame(1/60,D.coachPolicy());t+=1/60;}
@@ -58,7 +58,7 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
     let t=0;while(D.state()==='run'&&D.sim.s<S().L.h6-30&&t<200){if(D.sch17.frz()){D.sch17.answer(D.sch17.SCH_Q[D.sch17.frz().k].a);D.sch17.go();}D.runFrame(1/60,D.coachPolicy());t+=1/60;}
     for(let i=0;i<40;i++)D.runFrame(1/60,D.coachPolicy());E('visFrame')();const s=S();for(const k of['p1','van','p3','onc']){const C=s.C[k];if(C&&C.v)chk(k,O.cars[k],C.s,C.d);}
     // 撞得到：把車子放在停著的車後面直直開過去
-    start(99);const s2=S();E('placeSim')(s2.C.p1.s-9,s2.C.p1.d,0,15/3.6);let hit=null;for(let i=0;i<120&&D.state()==='run';i++){D.runFrame(1/60,{thr:.2,brk:0,steer:0,analog:true,steerAnalog:true});const st=D.LEVELS[window.__t17.idx()]._st;if(st.pend){hit=st.pend.reason;break;}}
+    start(99);const s2=S();E('placeSim')(s2.C.p1.s-8,1.6,0,15/3.6);let hit=null;for(let i=0;i<300&&D.state()==='run';i++){D.runFrame(1/60,{thr:.2,brk:0,steer:0,analog:true,steerAnalog:true});const st=D.LEVELS[window.__t17.idx()]._st;if(st.pend){hit=st.pend.reason;break;}}
     // 換關後行人代理不留在舊世界
     const n0=[...E('V23C').prox].filter(o=>o.userData.v23k&&String(o.userData.v23k).startsWith('sch')).length;D.openBrief(D.LEVELS.findIndex(l=>l.key==='city'));const n1=[...E('V23C').prox].filter(o=>o.userData.v23k&&String(o.userData.v23k).startsWith('sch')&&o.parent).length;
     return{out,hit,n0,n1};});
@@ -79,7 +79,7 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
   await P.br.close();}
  // ================= perf =================
  if(want('perf'))for(const hq of HQS){const P=await open(390,844,1,{init:INIT('zh',hq)});errs.push(...P.errs);const pg=P.pg;await lib(pg);
-  try{const r=await pg.evaluate(async([hq])=>{const {D,E,start}=window.__t17;E('hqSetLevel')(hq);const out={};const raf=n=>new Promise(r=>{let k=0;const f=()=>{if(++k>=n)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});
+  try{const r=await pg.evaluate(async([hq])=>{const {D,E,start}=window.__t17;const out={hqLevel:E('hqLevel()')};const raf=n=>new Promise(r=>{let k=0;const f=()=>{if(++k>=n)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});
     const meas=async(key,ss)=>{const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.openBrief(i);D.startLevel(i);const o=[];for(const s of ss){D.teleport(s,0);for(let n=0;n<20;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});await raf(8);const ri=E('VIS.info')||{};
       const t0=performance.now();for(let n=0;n<10;n++)E('renderer').render(E('scene'),E('camera'));const ms=(performance.now()-t0)/10;o.push({s,calls:ri.calls,tri:ri.triangles,ms:+ms.toFixed(1),mir:D.sch17.SCH.stat.mirN||0});}return o;};
     out.sch=await meas('school17',[40,180,262,575,700,880]);out.city=await meas('city',[60,300,680]);return out;},[hq]);

@@ -202,7 +202,7 @@ function kytAnchorW(h,out){out=out||_kV;if(h.mir!=null){const O=typeof SCH!=='un
  if(h.ax){const fx=Math.sin(P.o.rotation.y),fz=Math.cos(P.o.rotation.y);out.x+=fx*h.ax*(P.pr.rev?-1:1)*(P.pr.k==='car'||P.pr.k==='bus'?1:0);out.z+=fz*h.ax*(P.pr.rev?-1:1)*(P.pr.k==='car'||P.pr.k==='bus'?1:0);}
  out.y+=h.ay||1;return out;}
 // 判定區：畫面座標（CSS px）與半徑（至少 26 px；物件大就照投影的大小）
-function kytZones(hzs){const cv=renderer.domElement,W=cv.clientWidth,H=cv.clientHeight,Z=[],f=(H/2)/Math.tan(camera.fov*Math.PI/360);camera.updateMatrixWorld();
+function kytZones(hzs){if(KYT.on&&state==='kyt'&&car)kytCam();const cv=renderer.domElement,W=cv.clientWidth,H=cv.clientHeight,Z=[],f=(H/2)/Math.tan(camera.fov*Math.PI/360);camera.updateMatrixWorld();
  hzs.forEach((h,i)=>{const v=kytAnchorW(h,_kV2);if(!v)return;const dist=v.distanceTo(camera.position);v.project(camera);if(v.z>1||v.z<-1)return;const x=(v.x*.5+.5)*W,y=(-v.y*.5+.5)*H;
   Z.push({i,x,y,r:Math.max(26,(h.big||.55)*f/Math.max(dist,1)),dist});});return Z;}
 function kytTap(cx,cy){if(KYT.ph!=='tap'||!KYT.q)return null;const q=KYT.q,cv=renderer.domElement.getBoundingClientRect(),x=cx-cv.left,y=cy-cv.top;

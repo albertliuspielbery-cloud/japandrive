@@ -11,7 +11,7 @@ const {open}=require('../hq/lib');const fs=require('fs'),path=require('path');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,600));};
 const ONLY=(process.env.ONLY||'open,q,all,res,live,en').split(','),want=k=>ONLY.includes(k);
 const ALLOW=JSON.parse(fs.readFileSync(path.join(__dirname,'l10n_ok.json'),'utf8'));
-const INIT=(lang,live)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');localStorage.removeItem('snowdojo.kyt17');localStorage.setItem('snowdojo.kyt17live','${live?'on':'off'}');}`;
+const INIT=(lang,live)=>`window.__LANG='${lang}';if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');localStorage.removeItem('snowdojo.kyt17');localStorage.setItem('snowdojo.kyt17live','${live?'on':'off'}');}`;
 const LIB=`window.__k17=(()=>{const D=window.__dojo,E=window.__ev,K=D.kyt17;D.manual=true;K.manual(true);
  const cv=()=>E('renderer').domElement.getBoundingClientRect();
  const toTap=()=>{for(let i=0;i<60&&K.KYT.ph==='cd';i++)K.frame(.1);return K.KYT.ph;};
@@ -55,8 +55,8 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
      // 偶數題全部點、奇數題只點一個（留漏掉的）
      const all=n%2===0;for(const z of(all?Z:Z.slice(0,1)))tapZ(z);if(K.KYT.ph==='tap')K.reveal();if(!all)miss.push(K.KYT.q.id);K.next();n++;}
     const R=K.KYT.res,cvs=document.querySelector('#kytRes canvas'),g=cvs.getContext('2d').getImageData(0,0,cvs.width,cvs.height).data;let lit=0;for(let i=3;i<g.length;i+=16)if(g[i]>0)lit++;
-    const rec=K.rec();const best=window.__ev('best').kyt17;K.start('miss');const ids=K.KYT.sess.ids;
-    return{vis:!document.getElementById('kytRes').hidden,grade:R.grade,score:R.S.score,found:R.S.found,total:R.S.total,lit,rec:{best:rec.best,cat:rec.cat,miss:rec.miss},best,miss,missIds:ids};});
+    const vis=!document.getElementById('kytRes').hidden;const rec=K.rec();const best=window.__ev('best').kyt17;K.start('miss');const ids=K.KYT.sess.ids;
+    return{vis,grade:R.grade,score:R.S.score,found:R.S.found,total:R.S.total,lit,rec:{best:rec.best,cat:rec.cat,miss:rec.miss},best,miss,missIds:ids};});
    ok('res shown',r.vis&&'ABC'.includes(r.grade)&&r.total>0&&r.found<r.total&&r.score>0,r);ok('res radar drawn',r.lit>200,r.lit);ok('res saved',r.rec.best.school>0&&r.rec.cat.ped&&r.best&&'ABC'.includes(r.best),r.rec);
    ok('res retry missed',JSON.stringify(r.missIds.slice().sort())===JSON.stringify(r.miss.slice().sort()),{miss:r.miss,ids:r.missIds});}
   }catch(e){ok('suite A',false,String(e).slice(0,400));}
