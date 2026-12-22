@@ -1,6 +1,6 @@
 // [1.6-HAKONE] 新路線「箱根湯本 → 芦ノ湖」：關卡建得起來、教練從頭開到終點（停進停車格、要 A）、事件（對向巴士、平交道後的車隊）、
 //   故意開快／彎裡會車／對面沒空間進平交道／湖畔停車會被扣、導航、三種畫質沒有錯誤、英文沒漏翻、地形沒蓋到路面、登山小電車換回來、遠處不裁切（far）、車流不重疊
-// 用法：node tools/suites/thakone.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,bad,nav,hq,en,terr,train,rest 只跑部分
+// 用法：node tools/suites/thakone.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,bad,nav,hq,en,terr,train,rest,sig 只跑部分（sig＝[1.6.1-HAK] 第一個紅綠燈會變綠、燈色＝邏輯）
 const fs=require('fs');process.chdir(__dirname+'/../work');
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,1500));};
@@ -138,5 +138,25 @@ const KEY='hakone';
   ok('rest-hk-pick',r.picked.join()==='0,0',r.picked);
   ok('rest-hk-yellow',r.yl[0]>=1&&r.yl[1]===0,r.yl);
   ok('rest-hk-lotstop',r.stop[0]>=1&&r.stop[1]===0,r.stop);}
+ // ---- 11 [1.6.1-HAK] 第一個紅綠燈：玩家在停止線前停下（前車後方 8／45／70 m）30 秒內一定變綠；號誌燈色每秒都＝邏輯（st.green）；其他路線關卡同樣的路口也跟著 ----
+ if(want('sig')){const r=await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev;const out={};
+   const lamp=X=>{E('sigFrame()');const R=E('SIG.reg').filter(e=>e.cr&&e.ob);const on=k=>R.filter(e=>e.k===k).some(e=>Math.max(e.m.material.color.r,e.m.material.color.g,e.m.material.color.b)>.55);return{n:R.length,g:on('g'),r:on('r'),y:on('y')};};
+   const drive=(key,back,tp)=>{const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);const lv=D.LEVELS[i],o=lv.obstacle,X=lv.crossings[0],tgt=o.s-back;if(tp)D.teleport(tgt-60,20/3.6);
+    let t=0,bad=0,red0=null;
+    while(D.state()==='run'&&t<120){const c=D.sim,a=D.posAt(Math.min(c.s+6,D.totalLen()-1),1.5);let ang=Math.atan2(a.x-c.x,a.z-c.z)-c.psi;while(ang>Math.PI)ang-=2*Math.PI;while(ang<-Math.PI)ang+=2*Math.PI;
+     const dist=tgt-c.s,vA=Math.sqrt(2*1.5*Math.max(0,dist-.5)),v=c.speed;D.runFrame(1/60,{thr:v<Math.min(5.5,vA)-.3?.4:0,brk:dist<.5?.6:v>vA?.5:0,steer:Math.max(-1,Math.min(1,ang*2.2))});t+=1/60;
+     if(red0==null&&tgt-c.s<20){const L0=lamp(X);red0=L0.r&&!L0.g&&!lv._st.green;}if(dist<1&&v<.05)break;}
+    const stopS=D.sim.s,os0=o.s;let tg=null,say=null,shown=null;
+    for(let k=0;k<60*35;k++){D.runFrame(1/60,{thr:0,brk:.6,steer:0});if(k%30===0){const L1=lamp(X),g=!!lv._st.green;if(L1.g!==g||L1.r!==!g||L1.y)bad++;if(g&&tg==null){tg=k/60;say=D.hk161.goText();shown=E('coachText');}}}
+    const L2=lamp(X);return{stopS:+stopS.toFixed(1),gap:+(os0-stopS).toFixed(1),red0,tg,n:L2.n,bad,green:!!lv._st.green,refl:E('VIS_C.sig[1]>.5'),obMoved:o.s>os0+3||o.s>1e8,state:D.state(),say,shown,s1:+D.sim.s.toFixed(1),os1:+o.s.toFixed(1)};};
+   out.h8=drive('hakone',8,false);out.h45=drive('hakone',45,true);out.h70=drive('hakone',70,true);
+   for(const k of['fuji','kyoto','nikko2'])out[k]=drive(k,10,true);
+   // 鏡面冰的路口（美瑛）：直接停在前車後方 12 m，轉綠提示照舊講冰
+   {const i=D.LEVELS.findIndex(l=>l.key==='biei');D.manual=true;D.startLevel(i);const lv=D.LEVELS[i],o=lv.obstacle;D.teleport(o.s-12,0);let say=null,tg=null;
+    for(let k=0;k<60*8&&tg==null;k++){D.runFrame(1/60,{thr:0,brk:.6,steer:0});if(lv._st.green){tg=k/60;say=D.hk161.goText();}}out.biei={tg,say,green:!!lv._st.green,surf:E('surfAt(sim.s,sim.d)'),state:D.state()};}
+   return out;});
+  for(const k of['h8','h45','h70']){const x=r[k];ok('sig-'+k,x.state==='run'&&x.red0&&x.tg!=null&&x.tg<=30&&x.n===3&&!x.bad&&x.green&&x.refl&&x.obMoved,x);}
+  for(const k of['fuji','kyoto','nikko2']){const x=r[k];ok('sig-'+k,x.tg!=null&&x.tg<=30&&x.n===3&&!x.bad&&x.green,x);}
+  ok('sig-say',/拉開距離/.test(r.h8.say||'')&&!/冰/.test(r.h8.say||'')&&/拉開距離/.test(r.kyoto.say||'')&&/鏡面冰/.test(r.biei.say||'')&&r.biei.green,{h8:r.h8.say,kyoto:[r.kyoto.say,r.kyoto.shown],biei:r.biei});}
  }catch(e){console.log('ERR',e.stack);ok('no-exception',false,String(e));}
  finally{ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]).length;console.log('SUMMARY',res.length-f+'/'+res.length,f?'FAIL '+res.filter(r=>!r[1]).map(r=>r[0]).join(','):'');await br.close();}})();
