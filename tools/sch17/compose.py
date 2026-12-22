@@ -1,6 +1,6 @@
 # [1.7-SCH]／[1.7-KYT] 實際遊戲畫面 → 給使用者核准的直式對照圖（1080×1920 以內、繁中）
 # 用法：python3 tools/sch17/compose.py [截圖資料夾] [輸出資料夾]
-import os, sys, shutil
+import os, re, sys, shutil
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..')
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(R, 'tools', 'work', 'sch17', 'final')
@@ -18,12 +18,17 @@ def phone(path, w):
     m2 = Image.new('L', fr.size, 0); ImageDraw.Draw(m2).rounded_rectangle([0, 0, fr.width - 1, fr.height - 1], 34, fill=255)
     return fr, m2
 def wrap(d, text, font, maxw):
+    # 英數字（含單位）不拆開；標點不放行首、開括號不放行尾
+    tok = re.findall(r'[A-Za-z0-9.,+\-−×%/]+(?: ?(?:px|km/h|m|円))?|.', text); u = []
+    for t in tok:
+        if u and (t in '、，。；：？！）」』／%…' or u[-1][-1] in '（「『'): u[-1] += t
+        else: u.append(t)
     out, cur = [], ''
-    for ch in text:
-        if d.textlength(cur + ch, font=font) > maxw and cur:
-            out.append(cur); cur = ch
+    for t in u:
+        if d.textlength(cur + t, font=font) > maxw and cur:
+            out.append(cur); cur = t.lstrip()
         else:
-            cur += ch
+            cur += t
     if cur: out.append(cur)
     return out
 def board(name, title, sub, items, notes):
@@ -46,12 +51,16 @@ def board(name, title, sub, items, notes):
     d.rectangle([0, H - 72, W, H], fill=NAVY); d.text((36, H - 56), FOOT, font=F(27, 'Regular'), fill=(220, 226, 234))
     im.save(os.path.join(OUT, name), optimize=True); print('ok', name, im.size)
 have = lambda *fs: all(os.path.exists(os.path.join(SRC, f + '.png')) for f in fs)
-if have('S1_brief_top', 'S9_result_top', 'S9_result_list'):
-    board('3_通學路_開始與講評_實機.png', '玩法 3：通學路（スクールゾーン）', '實際遊戲畫面｜開始畫面與講評',
-          [('S1_brief_top', '開始畫面'), ('S9_result_list', '講評畫面')],
-          ['開始前：沒有中央線的生活道路速限 30（2026-09-01 起），先看這關會遇到什麼。', '講評：危險預知分數（預兆反應 60＋安全距離 20＋速度 20）、每個危險標預判／及時／太晚、小朋友到家數、可以更好的一個地方（看那一刻重播）、成就。'])
+if have('S1_brief_top', 'S6_quiz_q1'):
+    board('3_通學路_開始_實機.png', '玩法 3：通學路（スクールゾーン）', '實際遊戲畫面｜開始畫面、看標誌小題',
+          [('S1_brief_top', '開始畫面'), ('S6_quiz_q1', '看標誌小題')],
+          ['開始前：沒有中央線的生活道路速限 30（2026-09-01 起），先看這關會遇到什麼。', '看標誌小題：畫面暫停，問「現在 15:10 可以開進去嗎？」，要看補助標誌的時段（7-9、土・日・休日を除く）。'])
+if have('S9_result_top', 'S9_result_list'):
+    board('3_通學路_講評_實機.png', '玩法 3：通學路｜講評', '實際遊戲畫面｜左：上半　右：往下捲',
+          [('S9_result_top', '講評畫面'), ('S9_result_list', '講評：每個危險')],
+          ['危險預知分數＝預兆反應 60＋安全距離 20＋速度 20；80 以上且 0 碰撞、0 違規＝A。', '每個危險標「預判／及時／太晚」、小朋友到家數、預判連擊、成就「通學路守護者」；沒拿滿時會指出最該改的一個地方。'])
 if have('S2_kids', 'S5_crossing'):
-    board('3_通學路_遊玩中_實機.png', '玩法 3：通學路｜遊玩中', '實際遊戲畫面｜預兆圈跟著真的人走；右上：危險預知分數、小朋友到家、預判連擊',
+    board('3_通學路_遊玩中_實機.png', '玩法 3：通學路｜遊玩中', '實際遊戲畫面｜預兆圈跟著真的人走；右上：分數、到家數、連擊',
           [('S2_kids', '小學生成群（預兆）'), ('S5_crossing', '導護志工舉旗：停')],
           ['看到「預兆」1.5 秒內鬆油門、20 以下＝預判（綠圈）；沒提早但停得住＝及時；急煞或擦身而過＝太晚。', '學校門口：導護志工（反光背心、黃旗「横断中」）走到路中間，小朋友過完、旗子放下才走（道交法 38 條）。'])
 if have('S3_ball', 'S8_quiz_q2_ans'):
