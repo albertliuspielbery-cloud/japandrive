@@ -49,9 +49,9 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
      const b=document.getElementById('r17FuelGo');out.fuelBtn=!!b;if(b)b.click();}}}
    if(o.bump&&!out.bumped&&D.sim.s>200){window.__dojo.r17.R17.z[0]=0.35;out.bumped=true;}
    const f=D.coachPolicy();D.runFrame(dt,f);t+=dt;if(Math.round(t*60)%600===0)await w(0);}
-  D.manual=false;const g=D.L()._st.g||{};out.t=+t.toFixed(1);out.s=+D.sim.s.toFixed(1);out.state=D.state();out.fu=g.r17&&g.r17.fu;out.exOk=g.r17&&g.r17.exOk;out.exV=g.r17&&g.r17.exV;out.pk=g.r17&&g.r17.pk;
+  D.manual=false;const g=D.L()._st.g||{};out.t=+t.toFixed(1);out.s=+D.sim.s.toFixed(1);out.d=+D.sim.d.toFixed(2);out.dpsi=+(((D.sim.psi-D.sim.roadH+Math.PI*3)%(Math.PI*2))-Math.PI).toFixed(2);out.kmh=+(D.sim.speed*3.6).toFixed(1);out.state=D.state();out.fu=g.r17&&g.r17.fu;out.exOk=g.r17&&g.r17.exOk;out.exV=g.r17&&g.r17.exV;out.pk=g.r17&&g.r17.pk;
   out.viol=(D.lastResult()||{}).grade;await w(700);out.phase=Rr.phase;out.retCard=!!document.getElementById('r17RtA');return out;},o);
- const RET=async(pg,etc)=>pg.evaluate(async etc=>{const D=window.__dojo,r=D.r17,Rr=r.R17,w=ms=>new Promise(x=>setTimeout(x,ms));document.getElementById(etc?'r17RtA':'r17RtB').click();await w(300);const ck=Rr.phase==='check';
+ const RET=async(pg,etc)=>pg.evaluate(async etc=>{const D=window.__dojo,r=D.r17,Rr=r.R17,w=ms=>new Promise(x=>setTimeout(x,ms));const bt=document.getElementById(etc?'r17RtA':'r17RtB');if(!bt)return{err:'no return card',items:[],missed:[],txt:''};bt.click();await w(300);const ck=Rr.phase==='check';
   await w(2500);const li=document.querySelectorAll('#r17Chk li').length;r.r17SettleOpen();await w(1800);const L=Rr.lastRun||{};
   return{ck,li,phase:Rr.phase,grade:L.grade,stamped:L.stamped,total:L.total,items:L.items,missed:L.missed,fueled:L.fueled,late:L.late,txt:document.getElementById('r17Sheet').innerText,stamps:Rr.store.stamps.length,
    stampOn:!!document.querySelector('#r17Stamp.on'),virtual:/虛擬金額|Virtual amounts/.test(document.getElementById('r17Sheet').innerText)};},etc);
@@ -68,7 +68,7 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
   ok('cabin: depart locked until all 5, wiper easter egg',a.departDis&&a.egg&&a.inner5.every(Boolean)&&a.departOk,{d:a.departDis,egg:a.egg,i:a.inner5,ok:a.departOk});
   const d=await DRIVE(pg,{});ok('drive starts with decals on the car',d.run&&d.decals>=a.spots.length,{run:d.run,decals:d.decals});
   ok('stopped before the sidewalk (no violation)',d.exOk&&!d.exV,{exOk:d.exOk,exV:d.exV});ok('self-service fuel screen opened and completed → full',d.fuelOpened&&d.fuelBtn&&d.fu===2,{o:d.fuelOpened,btn:d.fuelBtn,fu:d.fu,steps:d.svcSteps});
-  ok('parked in the return bay → return flow',d.pk&&d.phase==='ret'&&d.retCard,{pk:d.pk,phase:d.phase,card:d.retCard,s:d.s,t:d.t,state:d.state});
+  ok('parked in the return bay → return flow',d.pk&&d.phase==='ret'&&d.retCard,{pk:d.pk,phase:d.phase,card:d.retCard,s:d.s,d:d.d,dpsi:d.dpsi,kmh:d.kmh,t:d.t,state:d.state});
   const r1=await RET(pg,true);ok('staff check list animates then settle',r1.ck&&r1.li>=3&&r1.phase==='done',{ck:r1.ck,li:r1.li,phase:r1.phase});
   ok('perfect run: A, ¥0, stamp, virtual label',r1.grade==='A'&&r1.total===0&&r1.stamped&&r1.stampOn&&r1.virtual&&r1.stamps===1,{g:r1.grade,t:r1.total,st:r1.stamped,on:r1.stampOn,v:r1.virtual,n:r1.stamps,txt:r1.txt.slice(0,200)});
   // 第二趟：漏拍一處舊傷、不加油、中途有前方車損 → B／C、NOC＋補油

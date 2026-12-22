@@ -212,7 +212,7 @@ function r17Dress(lv){if(!world)return;const grp=new THREE.Group();grp.userData.
   r17Glow(grp,ps,S.pd,2.7,1.25,R17W.glowSt);}
  // 還車位：亮起的框、隔壁停著的租車、營業所的返却處（建築在 d≥9）
  {const T=lv.slot;r17Glow(grp,T.s,T.d,3.25,1.46,R17W.glowLot);
-  for(const ds of[-14,-21]){try{const o=newCar(ds===-14?0xf2f2f0:0x30353a,true,ds===-14?'prius':'kei');const p=posAt(T.s+ds,T.d);o.position.set(p.x,p.y,p.z);o.rotation.y=p.h+Math.PI;grp.add(o);}catch(e){r17Log(e,'lot car');}}
+  for(const ds of[-21,-28]){try{const o=newCar(ds===-21?0xf2f2f0:0x30353a,true,ds===-21?'prius':'kei');const p=posAt(T.s+ds,T.d);o.position.set(p.x,p.y,p.z);o.rotation.y=p.h+Math.PI;grp.add(o);}catch(e){r17Log(e,'lot car');}}
   r17Box(grp,6.4,3.6,10,M(0xf3f0e8),T.s+18,12.4,1.8);r17Box(grp,6.46,0.6,10.06,M(0x1f5f5b),T.s+18,12.4,2.9);
   const sg=r17Sign('道場レンタカー','返却 RETURN','#1f5f5b','#ffffff',6,1.1);r17Panel(grp,sg,6,1.1,T.s+18,9.15,2.6,true);
   g19Text(grp,'返却',T.s-1.6,T.d,0.058,1.5,0.85);}
@@ -279,12 +279,12 @@ function r17Place(id,M,S,W){const H=S.y1,wb=S.wb,Z0=S.z0,Z1=S.z1,zm=S.zm,sd=/L$|
   case'roof':{const h=r17Ray(M,[0.22,H+1.5,S.zr],[0.22,0,S.zr]);return h&&h.pl.y>H-0.28&&h.nl.y>0.5?h:null;}
   case'scufR':{for(let k=0.04;k<0.4;k+=0.05){const h=r17Ray(M,[-0.2,H+0.2,Z0+k],[-0.2,0,Z0+k]);if(h&&h.pl.y<0.7*H&&h.pl.y>0.25&&h.nl.y>0.5){S.yBT=h.pl.y;return h;}}
    for(let y=0.95;y>=0.42;y-=0.06){const h=r17Ray(M,[-0.2,y+0.6,Z0-0.6],[-0.2,y-0.1,Z0+0.3]);if(h&&h.pl.y<0.72*H&&h.pl.y>0.3&&h.nl.y>0.4&&h.pl.z<Z0+0.45){S.yBT=h.pl.y;return h;}}
-   {const y=Math.max(0.5,0.4*H);const h=r17Ray(M,[-0.2,y,Z0-1.2],[-0.2,y,Z1]);if(h&&h.pl.z<Z0+0.5&&h.nl.z<-0.3){S.yBT=y;S.flat=true;return h;}}return null;}
-  case'tailLo':{const y=(S.yBT||Math.max(0.45,0.42*H))+(S.flat?0.18:0.07);const h=r17Ray(M,[0.28,y,Z0-1.2],[0.28,y,Z1]);return h&&h.pl.z<Z0+0.6&&h.nl.z<-0.3?h:null;}
+   {const y=Math.max(0.5,0.4*H);const h=r17Ray(M,[-0.45,y,Z0-1.2],[-0.45,y,Z1]);if(h&&h.pl.z<Z0+0.5&&h.nl.z<-0.3){S.yBT=y;S.flat=true;return h;}}return null;}
+  case'tailLo':{const y=(S.yBT||Math.max(0.45,0.42*H))+(S.flat?0.18:0.07);const h=r17Ray(M,[0.42,y,Z0-1.2],[0.42,y,Z1]);return h&&h.pl.z<Z0+0.6&&h.nl.z<-0.3?h:null;}
   case'sillL':case'sillR':{for(const y of[0.34,0.4,0.46]){const h=r17Ray(M,[sd*(wb+1.3),y,zm+0.35],[0,y,zm+0.35]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
   case'skirtL':case'skirtR':{for(const y of[0.26,0.32,0.38,0.44]){const h=r17Ray(M,[sd*(wb+1.3),y,zm-0.5],[0,y,zm-0.5]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
-  case'mudL':case'mudR':{const ws=(car.userData.wheels||[]).map(w=>car.worldToLocal(w.getWorldPosition(new THREE.Vector3()))).filter(c=>Math.sign(c.x)===sd).sort((a,b)=>a.z-b.z)[0];if(!ws)return null;
-   return(h=>okSide(h)?h:null)(r17Ray(M,[sd*(wb+1.3),0.36,ws.z-0.62],[0,0.36,ws.z-0.62]));}
+  case'mudL':case'mudR':{const ws=(car.userData.wheels||[]).map(w=>car.worldToLocal(w.getWorldPosition(new THREE.Vector3()))).filter(c=>Math.sign(c.x)===sd).sort((a,b)=>b.z-a.z)[0];if(!ws)return null;
+   return(h=>okSide(h)&&h.nl.x*sd>0.5?h:null)(r17Ray(M,[sd*(wb+1.3),0.55,ws.z-0.78],[0,0.55,ws.z-0.78]));}
   case'shineL':case'shineR':return(h=>okSide(h)&&!r17IsGlass(h.o)?h:null)(r17Ray(M,[sd*(wb+1.5),0.52*H,zm-0.45],[0,0.52*H,zm-0.45]));}
  return null;}
 // 貼一片：掛在被打到的網格（輪子掛在會轉的那一層），位置／方向換成那個父物件的座標
@@ -586,7 +586,7 @@ G19_LV.rent17=function(lv,g,c,dt,kmh,fb){const Q=r17Q(g),S=R17_ST,T=lv.slot;
   if(fb<R17_SW.s0+0.3){const q=Q.ped>=0?g.peds[Q.ped]:null,busy=q&&q.on&&q.d>-3.4&&q.d<3.4;if(!Q.exOk||busy){spd(8/KMH);g19Want(f,Math.max(0,R17_SW.s0-0.5-fb),R17_SAY.pedWant);return r;}}
   if(Q.fu<2&&c.s>S.s0-45&&c.s<S.ps+6){if(Q.fu===1||R17.fuelOpen){f.thr=0;f.brk=0.6;return r;}const dT=lerp(LANE,S.pd,clamp((c.s-(S.s0-6))/20,0,1));spd(clamp((S.ps-c.s)*0.25+2,1.2,11/KMH));g19SteerTo(f,dT);g19Want(f,Math.max(0,S.ps-c.s),R17_SAY.stWant);return r;}
   if(c.s>=S.ps-1&&c.s<S.s1+14&&c.d>LANE+0.3){g19SteerTo(f,lerp(S.pd,LANE,clamp((c.s-S.ps)/18,0,1)));spd(16/KMH);return r;}
-  if(c.s>T.s-60){const dT=lerp(LANE,T.d,clamp((c.s-(T.s-11))/9,0,1));spd(clamp((T.s-c.s)*0.2+1.2,1.0,c.s>T.s-30?9/KMH:14/KMH));g19SteerTo(f,dT);g19Want(f,Math.max(0,T.s-c.s),R17_SAY.lotWant);}
+  if(c.s>T.s-60){const dT=lerp(LANE,T.d,clamp((c.s-(T.s-17))/12,0,1));spd(clamp((T.s-c.s)*0.2+1.2,1.0,c.s>T.s-30?9/KMH:14/KMH));g19SteerTo(f,dT);g19Want(f,Math.max(0,T.s-c.s),R17_SAY.lotWant);}
  }catch(e){r17Log(e,'coach');}return r;};}
 /* ---------- 自助加油：開 [1.6-SVC] 的畫面（租車模式：結果頁改成「拿收據，出發」） ---------- */
 function r17FuelOpen(){if(typeof svcOpen!=='function')return false;const k=settings.car==='camper'?'camper':'fuel';R17.fuelOpen=true;R17.fuelK=k;
@@ -614,7 +614,7 @@ function r17Summary(st){const g=st.g||{},Q=g.r17||{};const missed=R17.spots.filt
  const probs=missed.length+(nd.any?1:0)+(fueled?0:1)+(late?1:0)+viol.length;
  return{missed,nd,fueled,late,m,viol,bill,probs,grade:probs===0?'A':probs<=2?'B':'C',mode:R17.mode,plan:R17.desk.plan,found:R17.spots.length-missed.length,N:R17.spots.length,parked:!!Q.pk,practice:!!guide.practice};}
 G17R.evaluate=function(st){const r=g19Eval(this,st);try{const S=r17Summary(st);R17.sum=S;r.grade=S.grade;r.title=S.grade==='A'?r17t(R17_UI.perfectT):r17t(R17_UI.okT);
-  r.stats=[[R17_RC.old,r17F(R17_RC.oldOk,[S.found,S.N])],[R17_RC.neu,S.nd.any?S.nd.zones.map(z=>r17t(R17_ZONE[z.i])).join('、')||r17t(R17_RC.scr):r17t(R17_RC.none)],[R17_RC.fuel,S.fueled?r17t(R17_RC.full):r17t(R17_RC.notFull)],[R17_RC.time,r17Hm(S.m)],[R17_RC.viol,S.viol.length+''],[R17_UI.billT,r17Yen(S.bill.total)]];
+  r.stats=[[R17_RC.old,r17F(R17_RC.oldOk,[S.found,S.N])],[R17_RC.neu,S.nd.any?S.nd.zones.map(z=>r17t(R17_ZONE[z.i])).join(I18N.on?', ':'、')||r17t(R17_RC.scr):r17t(R17_RC.none)],[R17_RC.fuel,S.fueled?r17t(R17_RC.full):r17t(R17_RC.notFull)],[R17_RC.time,r17Hm(S.m)],[R17_RC.viol,S.viol.length+''],[R17_UI.billT,r17Yen(S.bill.total)]];
   r.lines=S.missed.map(s=>r17F(R17_RC.missLine,[r17SpotName(s)])).concat(r.lines||[]);}catch(e){r17Log(e,'eval');}return r;};
 /* ---------- ⑤還車：下車前 → 店員檢查 → 結算 ---------- */
 {const _f=finish;finish=function(res){const rent=r17Lv()&&!guide.demo&&res&&res.grade!=='X'&&state!=='result';const r=_f.apply(this,arguments);
@@ -625,20 +625,20 @@ function r17RetOpen(){const S=R17.sum;if(!S){show('result');return;}
  const go=etc=>{R17.ret.etc=etc;r17Sfx('tap');if(!etc){S.probs++;S.grade=S.probs===0?'A':S.probs<=2?'B':'C';}r17CheckOpen();};
  $('r17RtA').addEventListener('click',e=>{e.stopPropagation();go(true);});$('r17RtB').addEventListener('click',e=>{e.stopPropagation();go(false);});}
 // 店員檢查：相機慢慢繞車，清單一項一項出來；沒記錄的舊傷會被找出來（相機轉過去、紅圈）
-function r17CheckOpen(){const S=R17.sum;R17.phase='check';r17Mode('check');const C=R17.cam;Object.assign(C,{az:C.az||0.8,azT:(C.az||0.8)+0.4,y:1.6,yT:1.6,dist:6.4,distT:6.4,zoom:false,open:null});
+function r17CheckOpen(){const S=R17.sum;R17.phase='check';r17Mode('check');const C=R17.cam;Object.assign(C,{az:C.az||0.8,azT:(C.az||0.8)+0.4,y:1.6,yT:1.6,dist:r17Dist0(),distT:r17Dist0(),zoom:false,open:null,focus:null,fc:null});
  $('r17Top').innerHTML='<div class="r17-tl2"><div class="r17-eb2"><b data-noi18n lang="ja">'+R17_UI.brand+'</b> '+r17E(r17t(R17_UI.office))+'</div><h2><span data-noi18n lang="ja">'+R17_UI.chk+'</span></h2><small class="r17-chs">'+r17E(r17t(R17_UI.chkSub))+'</small></div>';
  $('r17SHud').innerHTML='';$('r17Bot').innerHTML='<ul class="r17-chk" id="r17Chk"></ul><div class="r17-act"><button type="button" class="btn" id="r17Skip">'+r17E(r17t(R17_UI.skip))+'</button></div>';
  $('r17Skip').addEventListener('click',e=>{e.stopPropagation();r17SettleOpen();});
  const steps=[];const add=(t,v,ok,az,spot)=>steps.push({t,v,ok,az,spot});
  add(R17_RC.old,S.missed.length?r17F(R17_RC.oldMiss,[S.missed.length]):r17F(R17_RC.oldOk,[S.found,S.N]),!S.missed.length,0.6);
  for(const s of S.missed)add(R17_UI.hmm,r17SpotName(s),false,r17SpotAz(s),s);
- add(R17_RC.neu,S.nd.any?(S.nd.zones.map(z=>r17t(R17_ZONE[z.i])+' '+r17t(R17_LV[z.lv])).join('、')||r17t(R17_RC.scr)):r17t(R17_RC.none),!S.nd.any,S.nd.zones.length?[0,Math.PI,Math.PI/2,-Math.PI/2][S.nd.zones[0].i]:2.2);
+ add(R17_RC.neu,S.nd.any?(S.nd.zones.map(z=>r17t(R17_ZONE[z.i])+' '+r17t(R17_LV[z.lv])).join(I18N.on?', ':'、')||r17t(R17_RC.scr)):r17t(R17_RC.none),!S.nd.any,S.nd.zones.length?[0,Math.PI,Math.PI/2,-Math.PI/2][S.nd.zones[0].i]:2.2);
  add(R17_RC.fuel,S.fueled?r17t(R17_RC.full):r17t(R17_RC.notFull),S.fueled,3.0);add(R17_RC.etc,R17.ret.etc?r17t(R17_RC.etcOut):r17t(R17_RC.etcIn),R17.ret.etc,3.6);
  add(R17_RC.time,r17Hm(S.m)+' ('+r17Hm(R17_DUE)+')',!S.late,4.2);add(R17_RC.viol,String(S.viol.length),!S.viol.length,4.8);
  R17.chk={steps,i:0,t:0};r17StaffOn();}
 function r17SpotAz(s){const p=s.h&&s.h.pl;if(!p)return 0.6;const S=R17.shape||{z0:-2,z1:2};const zc=((S.z0||-2)+(S.z1||2))/2;return Math.atan2(p.x,p.z-zc);}
 function r17CheckFrame(dt){const K=R17.chk;if(!K)return;K.t+=dt;const C=R17.cam;const cur=K.steps[K.i];if(cur&&cur.az!=null)C.azT=C.az+wrapA(cur.az-C.az);
- if(cur&&cur.spot){const nd=cur.spot.sp.need;const H=(R17.shape&&R17.shape.y1)||1.5;C.yT=nd==='hi'?H+2.1:nd==='gate'||nd==='up'?H+0.9:nd==='lo'||nd==='door'?0.5:1.4;C.distT=3.6;}else{C.yT=1.6;C.distT=6.4;}
+ if(cur&&cur.spot){const nd=cur.spot.sp.need;const H=(R17.shape&&R17.shape.y1)||1.5;C.yT=nd==='hi'?H+2.1:nd==='gate'?H+0.9:nd==='lo'||nd==='low'||nd==='loGate'||nd==='door'?0.5:1.3;C.distT=3.0;C.focus=cur.spot.h.pl.clone();if(/g$/.test(cur.spot.id))C.azT=C.az+wrapA(Math.sign(cur.spot.h.pl.x)*Math.PI*0.8-C.az);}else{C.yT=1.6;C.distT=r17Dist0();C.focus=null;}
  r17StaffFrame(dt);r17CheckMark(cur);
  const dur=cur&&cur.spot?1.7:0.85;if(K.t>dur){K.t=0;if(cur){const ul=$('r17Chk');if(ul){const li=gameEl('li',cur.ok?'ok':'bad',null,ul);li.innerHTML='<span>'+r17E(r17t(cur.t))+'</span><b>'+r17E(r17t(cur.v))+' '+(cur.ok?'✓':'✗')+'</b>';ul.scrollTop=ul.scrollHeight;}r17Sfx(cur.ok?'tap':'bad');if(cur.spot)r17Hap('warn');}
   K.i++;if(K.i>K.steps.length){R17.chk=null;setTimeout(()=>{if(R17.phase==='check')r17SettleOpen();},500);}}}
@@ -655,7 +655,7 @@ function r17SettleOpen(){R17.phase='done';R17.chk=null;r17StaffOff();const S=R17
  if(perfect){R17.store.stamps.push({d:new Date().toISOString().slice(0,10),car:settings.car});stamped=true;cert=R17.store.stamps.length===5;r17Save();}
  const n=Math.min(5,R17.store.stamps.length),rows=[];const row=(k,v,ok)=>rows.push('<div class="r17-rr'+(ok?'':' bad')+'"><span>'+r17E(r17t(k))+'</span><b>'+r17E(v)+' '+(ok?'✓':'✗')+'</b></div>');
  row(R17_RC.old,S.missed.length?r17F(R17_RC.oldMiss,[S.missed.length]):r17F(R17_RC.oldOk,[S.found,S.N]),!S.missed.length);
- row(R17_RC.neu,S.nd.any?(S.nd.zones.map(z=>r17t(R17_ZONE[z.i])+' '+r17t(R17_LV[z.lv])).join('、')||r17t(R17_RC.scr)):r17t(R17_RC.none),!S.nd.any);
+ row(R17_RC.neu,S.nd.any?(S.nd.zones.map(z=>r17t(R17_ZONE[z.i])+' '+r17t(R17_LV[z.lv])).join(I18N.on?', ':'、')||r17t(R17_RC.scr)):r17t(R17_RC.none),!S.nd.any);
  row(R17_RC.fuel,S.fueled?r17t(R17_RC.full):r17t(R17_RC.notFull),S.fueled);row(R17_RC.etc,R17.ret.etc?r17t(R17_RC.etcOut):r17t(R17_RC.etcIn),R17.ret.etc);
  row(R17_RC.time,r17Hm(S.m)+' ('+r17Hm(R17_DUE)+')',!S.late);row(R17_RC.viol,String(S.viol.length),!S.viol.length);
  const bill=S.bill.items.map(it=>'<div class="r17-bi"><span>'+r17E(it.a?r17F(it.t,it.a):r17t(it.t))+'</span><b>'+r17Yen(it.y)+'</b></div>').join('');
