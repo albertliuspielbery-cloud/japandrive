@@ -292,7 +292,7 @@ function schH7(S,c,dt,fb,kmh){const h=S.hz.h7,g=S.P.h7g,X=SCH_XW+2;
  if(g.go===1){if(g.d<-.7)schWalk(g,0,1.8,dt,'walk');else{g.go=2;g.t2=0;schLook(g,-1,0);g.a='stand';}S.F=Math.min(1,S.F+dt*.8);}
  else if(g.go===2){g.t2+=dt;S.F=1;schLook(g,-1,0);
   if(g.t2>.8&&h.ev==null)schHzEv(S,'h7',kmh);
-  if(h.ev!=null){let left=0;for(let i=0;i<6;i++){const p=S.P['h7k'+i];if(p.dn)continue;const t=S.t-h.ev-i*.55;if(t<0){left++;continue;}if(p.d<3.5){schWalk(p,0,1.15,dt,'walk');left++;}else{p.a='stand';schLook(p,1,0);p.home=1;}}
+  if(h.ev!=null){let left=0;for(let i=0;i<6;i++){const p=S.P['h7k'+i];if(p.dn)continue;const t=S.t-h.ev-i*.55;if(t<0){left++;continue;}if(p.d<3.95){schWalk(p,0,1.15,dt,'walk');left++;}else{p.a='stand';schLook(p,1,0);p.home=1;}}
    if(!left){g.go=3;}}}
  else if(g.go===3){S.F=Math.max(0,S.F-dt*.9);if(g.d>-3.5)schWalk(g,0,-1.6,dt,'walk');else{g.go=4;schLook(g,0,1);g.a='stand';}}
  const busy=S.F>.4||[0,1,2,3,4,5].some(i=>{const p=S.P['h7k'+i];return p.d>-3.2&&p.d<3.2;});
@@ -302,7 +302,7 @@ function schH7(S,c,dt,fb,kmh){const h=S.hz.h7,g=S.P.h7g,X=SCH_XW+2;
 function schH8(S,c,dt,fb,kmh){const h=S.hz.h8,p=S.P.h8e;if(p.dn)return;
  if(h.om==null&&p.s-fb<45&&p.s-fb>0){schHzOmen(S,'h8');schLook(p,-.3,1);p.a='stare';}
  if(h.om!=null&&h.ev==null&&(p.s-fb<30||S.t-h.om>3))schHzEv(S,'h8',kmh);
- if(h.ev!=null){if(p.d<3.45)schWalk(p,0,.75,dt,'walk');else{p.a='stand';schLook(p,0,1);}}
+ if(h.ev!=null){if(p.d<3.9)schWalk(p,0,.75,dt,'walk');else{p.a='stand';schLook(p,0,1);}}
  if(h.ev!=null&&!h.res){if(p.d>-2.4&&p.d<2.4&&Math.abs(p.s-fb)<2.5&&kmh>5)h.near=1;if((p.d>2.6&&fb>p.s-1)||fb>p.s+3)schHzDone(S,'h8');}
  if(h.om!=null&&!h.said){h.said=1;if(!guide.demo)coach(SE('右邊的高齡者在看路：可能要過馬路，而且走得慢。準備停下來等他走完','The elderly person on the right is watching the road: they may cross, slowly. Be ready to stop and wait until they finish'),'warn',3.4,4);}}
 // 球、筆袋：看得到的小東西，車子碰到會被推開（不算事故）
@@ -376,7 +376,8 @@ function schCoach(){const c=sim,S=L&&L._st&&L._st.sch;if(!S)return{thr:0,brk:.4,
  for(const id in S.P){const p=S.P[id];if(!p.v||p.dn)continue;const rel=p.s-fb;if(rel<-1||rel>28)continue;
   if(Math.abs(p.d)<2.38)stopAt(p.s-3.2,p.ty==='elder'?SE('高齡者在過馬路：停下來等他走完','An elderly person is crossing: stop and wait until they finish'):SE('有小朋友在路面上：停下來等','A child is on the road: stop and wait'));
   // 經過綠色路肩上的人：往另一側拉開 1.5 m
-  const rc=p.s-c.s,onRoad=Math.abs(p.d)<2.2,cross=p.a==='walk'&&Math.abs(p.dd)>.5;if(!cross&&rc>-lr-1.5&&rc<lf+17&&Math.abs(p.d)<3.4&&(!onRoad||rc<lf+.5)){if(p.d>0)dt0=Math.min(dt0,p.d-hw-.2-1.62);else lo=Math.max(lo,p.d+hw+.2+1.62);}}
+  const rc=p.s-c.s,onRoad=Math.abs(p.d)<2.2,cross=p.a==='walk'&&Math.abs(p.dd)>.5;if(!cross&&rc>-lr-1.5&&rc<lf+17&&Math.abs(p.d)<3.4&&(!onRoad||rc<lf+.5)){if(p.d>0)dt0=Math.min(dt0,p.d-hw-.2-1.62);else lo=Math.max(lo,p.d+hw+.2+1.62);
+   if(rc<lf+5&&Math.abs(p.d-c.d)-hw-.2<1.52)cap(9.3/KMH,SE('旁邊有人、還沒拉開 1.5 m：時速 10 以下慢慢過','Less than 1.5 m from someone: creep past below 10'));}}
  // 路邊停車：往右留空間
  for(const k of['p1','van','p3']){const C=S.C[k];if(!C||!C.v)continue;const rc=C.s-c.s;if(rc>-lr-6&&rc<lf+20){const D=SCH.obj&&SCH.obj.cars[k]&&SCH.obj.cars[k].userData.dims;dt0=Math.min(dt0,C.d-(D?D.wid/2:.85)-hw-.35);}}
  if(c.s>SCH_NAR[0]-16&&c.s<SCH_NAR[1]+4)dt0=Math.min(dt0,1.9-hw-.32);

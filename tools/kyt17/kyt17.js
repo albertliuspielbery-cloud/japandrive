@@ -181,7 +181,7 @@ function kytCam(){const c=sim,fx=Math.sin(c.psi),fz=Math.cos(c.psi);camera.posit
 function kytOpen(mode){try{kytUi();KYT.on=true;KYT.sess=null;kytEnsureWorld('school17');kytPreviewScene();kytModeShow(mode);}catch(e){kytLog(e,'open');openMenu();}}
 function kytClose(){KYT.on=false;KYT.sess=null;KYT.q=null;KYT.ph='';kytClearProps();kytHudHide();const m=$('gmKyt');if(m)m.hidden=true;const r=$('kytRes');if(r)r.hidden=true;if(KYT.live)kytLiveEnd(true);openMenu();}
 function kytPreviewScene(){const q=KQ_BY.s1;kytProps(q);kytApply(0);kytCarAt(q,0);cam.init=false;}
-function kytStart(mode,cat){const ids=kytPick(mode,cat);if(!ids.length)return;KYT.sess={mode,pick:cat||null,ids,i:-1,score:0,found:0,total:0,combo:0,comboMax:0,cat:{},miss:[],qs:[]};$('gmKyt').hidden=true;const r=$('kytRes');if(r)r.hidden=true;kytNext();}
+function kytStart(mode,cat){const ids=kytPick(mode,cat);if(!ids.length)return;kytUi();KYT.on=true;KYT.sess={mode,pick:cat||null,ids,i:-1,score:0,found:0,total:0,combo:0,comboMax:0,cat:{},miss:[],qs:[]};$('gmKyt').hidden=true;const r=$('kytRes');if(r)r.hidden=true;kytNext();}
 function kytNext(){const S=KYT.sess;if(!S)return;S.i++;if(S.i>=S.ids.length){kytFinish();return;}const q=KQ_BY[S.ids[S.i]];KYT.q=q;
  if(!kytEnsureWorld(q.w)){kytNext();return;}kytProps(q);KYT.found={};KYT.taps=0;KYT.qScore=0;KYT.ph='cd';KYT.tau=-KYT_CD;KYT.tLeft=KYT_TIME;KYT.tickN=0;KYT.marks=[];kytApply(KYT.tau);kytCarAt(q,KYT.tau);cam.init=false;kytHudShow(q);}
 // カーブミラー：題目有鏡子的危險時，照腳踏車的實際位置畫鏡子（標準＝簡化圖、高畫質＝即時反射）
