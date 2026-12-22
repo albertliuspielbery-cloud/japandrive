@@ -68,8 +68,8 @@ console.log('車款 | 翻面 cm²（括號＝露在外面看得到的）：前�
 for(const k in sets){const list=sets[k][1].split(',').filter(c=>!want.length||want.includes(c));if(!list.length)continue;const X=mkctx(k,SRC),Y=REF?mkctx(k,REF):null,m0=mb(),KEEP=[];
  for(const t of list){N++;const mk=mkcar(X,t);KEEP.push(mk);let D=X.__set(mk);const F=D.front-.05,R=-D.rear+.05,xs=D.wid/2*.6,C={fl:[xs,F],fr:[-xs,F],rl:[xs,R],rr:[-xs,R]},r={};
   for(const c in C){X.__set(mk);X.__hit(...C[c],60);r[c]=X.__geo();const g=r[c],b=g.back,pl=c[0]==='r'?X.__plate():null;if(pl)ck(t,c+' 後車牌沒被蓋住',pl.hid===0,pl);const o={fl:'fr',fr:'fl',rl:'rr',rr:'rl'}[c];ck(t,c+' 翻面',g.cm2<=50&&!g.nan,{cm2:g.cm2,ext:g.ext,st:g.st,loc:g.loc.slice(0,3)});ck(t,c+' 撞的那側縮比較多',b[c]>b[o]+5,b);
-   if(Y&&c[0]==='f'){const mk2=mkcar(Y,t);Y.__set(mk2);Y.__hit(...C[c],60);const A=X.__pos(),B=Y.__pos();ck(t,c+' 前方和 REF 逐位元相同',c==='fl'?same(A,B):same(A.filter(p=>p[0]==='body'),B.filter(p=>p[0]==='body')),{dif:dif(A,B)});if(c==='fr')r.lampDif=dif(A,B);
-    Y.__set(mk2);Y.__hit(...C[c],26);X.__set(mk);X.__hit(...C[c],26);ck(t,c+' 前方中度和 REF 相同',c==='fl'?same(X.__pos(),Y.__pos()):dif(X.__pos().filter(p=>p[0]==='body'),Y.__pos().filter(p=>p[0]==='body'))===0,0);}}
+   if(Y&&c[0]==='f'){const mk2=mkcar(Y,t);Y.__set(mk2);Y.__hit(...C[c],60);const A=X.__pos(),B=Y.__pos();ck(t,c+' 前方和 REF 逐位元相同',same(A,B),{dif:dif(A,B)});
+    Y.__set(mk2);Y.__hit(...C[c],26);X.__set(mk);X.__hit(...C[c],26);ck(t,c+' 前方中度和 REF 相同',same(X.__pos(),Y.__pos()),0);}}
   // 中度（26 km/h）後方
   for(const c of['rl','rr']){X.__set(mk);X.__hit(...C[c],26);const g=X.__geo();ck(t,c+' 中度翻面',g.cm2<=50,{cm2:g.cm2});}
   const two=(a,b)=>{X.__set(mk);X.__hit(...C[a],60);const g1=X.__geo();X.__hit(...C[b],60);const g2=X.__geo(),p1=X.__pos();ck(t,a+'→'+b+' 兩邊都在',g2.back[a]>=g1.back[a]-1&&g2.back[b]>=r[b].back[b]*.7,{first:g1.back,both:g2.back,single:r[b].back});ck(t,a+'→'+b+' 翻面',g2.cm2<=200&&!g2.nan&&!(g2.loc[0]&&g2.loc[0][6]>25),{cm2:g2.cm2,ext:g2.ext,loc:g2.loc.slice(0,2)});
@@ -77,7 +77,7 @@ for(const k in sets){const list=sets[k][1].split(',').filter(c=>!want.length||wa
   const w1=two('fl','rr'),pl2=(X.__set(mk),X.__hit(...C.fl,60),X.__hit(...C.rr,60),X.__plate());if(pl2)ck(t,'先撞車頭再撞車尾：後車牌沒被蓋住',pl2.hid===0,pl2);const w2=two('fl','fr'),w3=two('rl','rr'),w4=two('rr','fl');
   // 拖回再撞＝第一次
   X.__set(mk);X.__hit(...C.fl,50);const h1=X.__pos();let hd=0;for(let i=0;i<3;i++){X.__tow();X.__hit(...C.fl,50);hd=Math.max(hd,dif(h1,X.__pos()));}ck(t,'拖回再撞＝第一次',hd===0,{dif:hd,b:X.__geo().back});
-  const f=g=>g.cm2+'('+g.ext+')';console.log(t.padEnd(9),[r.fl,r.fr,r.rl,r.rr].map(f).join(' '),'|',f(w1),'|',f(w2),'|',f(w3),'|',f(w4),'|',r.fl.add+'/'+r.rl.add,'| 後左撞',JSON.stringify(r.rl.back),Y?'| 右前燈罩差 '+(r.lampDif*100).toFixed(1)+' cm':'');X.__set(mk);}
+  const f=g=>g.cm2+'('+g.ext+')';console.log(t.padEnd(9),[r.fl,r.fr,r.rl,r.rr].map(f).join(' '),'|',f(w1),'|',f(w2),'|',f(w3),'|',f(w4),'|',r.fl.add+'/'+r.rl.add,'| 後左撞',JSON.stringify(r.rl.back));X.__set(mk);}
  const held=X.__held(KEEP);mem.push([k,list.length,+(mb()-m0).toFixed(1),held]);ck(k,'換車後只留現在這台的快取',held<=1,{held,cars:list.length});}
 console.log('換車後的記憶體 [組,車款數,MB（含車款原始幾何）,還留著快取的車數]',JSON.stringify(mem),global.gc?'':'（沒加 --expose-gc，MB 不準）');
 console.log('SUMMARY',N,'台',bad.length?'FAIL '+bad.length+'： '+bad.slice(0,60).join(', '):'全部通過');process.exitCode=bad.length?1:0;
