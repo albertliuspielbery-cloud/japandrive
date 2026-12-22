@@ -33566,7 +33566,7 @@ const SCH_Q={
   ng:SE('不能進：「14-16」是下午 2～4 點，現在 15:10 正在時段內。開進去＝通行禁止違反（普通車反則金 7,000 円、2 點）。','No entry: 14-16 means 2 to 4 pm, and it is 15:10 now. Driving in is a no-entry violation (¥7,000 fine and 2 points for a car).')}};
 const SCH_YES=SE('可以','Yes'),SCH_NO=SE('不可以','No');
 function schQuizCheck(S,c,fb){for(const k of['q1','q2']){const Q=SCH_Q[k];if(S.q[k]||fb<Q.s)continue;
-  if(guide.demo||guide.quiet||window.__dojo.sch17auto){S.q[k]={a:Q.a,ok:1,auto:1};if(guide.demo&&!guide.quiet)coach(k==='q1'?SE('教練：看標誌下面的時間：「7-9」是早上，現在可以開進去','Coach: read the time under the sign: 7-9 is the morning, so you may drive in now'):SE('教練：看標誌下面的時間：「14-16」現在不能進','Coach: read the time under the sign: 14-16 means no entry right now'),'info',3,5);continue;}
+  const _dj=window.__dojo;if(guide.demo||guide.quiet||_dj.sch17auto||(_dj.manual&&_dj.sch17auto===undefined)){S.q[k]={a:Q.a,ok:1,auto:1};if(guide.demo&&!guide.quiet)coach(k==='q1'?SE('教練：看標誌下面的時間：「7-9」是早上，現在可以開進去','Coach: read the time under the sign: 7-9 is the morning, so you may drive in now'):SE('教練：看標誌下面的時間：「14-16」現在不能進','Coach: read the time under the sign: 14-16 means no entry right now'),'info',3,5);continue;}
   schFrzStart(k);return;}
  if(SCH.liveHook)try{SCH.liveHook(S,c,fb);}catch(e){schLog(e,'live');}}
 function schFrzStart(k,extra){if(SCH.frz)return;SCH.frz={k,t0:performance.now(),ans:null,extra:extra||null};if(k==='q1'||k==='q2')schQzShow(k);}
