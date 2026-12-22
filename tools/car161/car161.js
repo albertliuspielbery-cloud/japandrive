@@ -80,32 +80,35 @@ function c161Kit(P,type){const t0=performance.now(),lin=CM.lin,AMB=lin(0xc8700e)
  Q.c161={type,turn:turn.map(L=>L.length?c161Geo(L):null),lod:null,add:glassAdd.length,cnt};
  CAR161.stat.kit++;CAR161.stat.kitMs+=performance.now()-t0;return Q;}
 /* ---------- ⑥ 輕自動車（黃牌）改成一般高度（使用者 2026-12-22 核准：原本的高頂滑門型跟新的高頂 K-car 重複） ----------
-   車長 3.395、車寬 1.475（輕自動車規格上限）不變，車高 1.79 → 1.52 m；四扇一般鉸鏈車門（拿掉滑門軌道）、擋風玻璃較斜、後掀門斜背、
-   燈組原創（橫向頭燈＋細格柵、角落尾燈、車頂小擾流＋高位煞車燈）；前驅（四驅照原本的規則可選）、車重 920 → 760 kg、重心降低。
+   車長 3.395、車寬 1.475（輕自動車規格上限）不變，車高 1.79 → 1.52 m；小型 5 門掀背輪廓（主控 12-22 回饋：不要像高頂箱型車壓扁）：
+   引擎蓋稍長往前下斜、擋風玻璃更斜、車頂從 B 柱後往後下收、後擋玻璃斜、車角更圓；四扇一般鉸鏈車門（拿掉滑門軌道）、車頂車身色；
+   燈組原創（往側面包的頭燈＋細格柵、包到側面的尾燈、後擋上緣小擾流＋高位煞車燈）；前驅（四驅照原本的規則可選）、車重 920 → 760 kg、重心降低。
    碰撞框＝外形（userData.dims 由車殼算）；車內鏡頭、儀表板位置跟著車高調整。 */
 const C161_KEI={wid:1.475,ht:1.52,ZF:1.70,ZR:-1.695,axF:1.2,axR:-1.32,rW:.278,arR:.335,trk:.645,tw:.155,H0:.735,kei:true,lod:1,
- cF:[.36,.17],cR:[.2,.1],sh:[.95,.975],top:[.45,.78,.9],xbF:.9,
+ cF:[.44,.2],cR:[.32,.15],sh:[.94,.97],top:[.42,.76,.89],xbF:.89,
  sill:z=>.31+.04*CM.ss(-1.45,-1.695,z)+.03*CM.ss(1.45,1.7,z),yF:.15,
- belt:z=>z>.82?.9-.12*Math.pow((z-.82)/.88,1.25):.9+.035*CM.ss(-.5,-1.62,z),
- warp:(y,z)=>{let d=0;if(z>1.28){const t=CM.ss(1.28,1.7,z);d-=t*(.11*Math.pow(CM.cl((y-.58)/.22,0,1),1.4)+.045*CM.cl((.34-y)/.1,0,1));}
-  if(z<-1.42){const t=CM.ss(-1.42,-1.695,z);d+=t*(.035*CM.cl((.42-y)/.15,0,1)+.03*CM.cl((y-.82)/.15,0,1));}return d;},
- SIDE:[[.74,.998],[.6,1],[.44,.98]],cladY:()=>0,cladCol:'PAINT',cy:.62,darkF:.33,darkR:.38,
- doorZ:[.92,-.04,-.98],rail:null,zx:[1.45],
- zRf:.12,zRr:-1.32,
- yRoof:z=>{if(z>=.12){const y0=.96,t=CM.cl((.84-z)/.72,0,1);return y0+(1.505-y0)*(1-Math.pow(1-t,1.55));}
-  if(z>=-1.32){const u=(.12-z)/1.44;return 1.505+.006*Math.sin(Math.PI*u)-.014*u;}
-  const y0=.99,t=CM.cl((z+1.66)/.34,0,1);return y0+(1.491-y0)*(1-Math.pow(1-t,1.9));},
- gz:[-1.66,-1.655,-1.645,-1.63,-1.6,-1.55,-1.45,-1.32,-.9,-.4,.12,.25,.4,.55,.7,.84],
- xr:z=>.64-.035*CM.ss(-1.25,-1.66,z)-.025*CM.ss(.15,.84,z),
- bands:[[-.09,.01,'b'],[-1.04,-.96,'b'],[-1.28,.78,'g']],wsW:.885,blW:.885,aCol:'PAINT',cCol:'PAINT',roofCol:'PAINT',beltCol:'BLK',
- mir:.8,plF:.42,plR:.52,tailY:.84,tailX:.62,hoodZ:1.25,hoodTilt:.25,
+ // 引擎蓋往前下斜（擋風玻璃下緣 z .70 → 車頭 .74 m）；後段腰線微微上揚
+ belt:z=>z>.7?.92-.18*Math.pow((z-.7)/1.0,1.2):.92+.04*CM.ss(-.5,-1.6,z),
+ warp:(y,z)=>{let d=0;if(z>1.25){const t=CM.ss(1.25,1.7,z);d-=t*(.13*Math.pow(CM.cl((y-.48)/.24,0,1),1.3)+.05*CM.cl((.34-y)/.1,0,1));}
+  if(z<-1.45){const t=CM.ss(-1.45,-1.695,z);d+=t*(.04*CM.cl((.42-y)/.15,0,1)+.05*CM.cl((y-.78)/.18,0,1));}return d;},
+ SIDE:[[.68,.998],[.56,1],[.42,.98]],cladY:()=>0,cladCol:'PAINT',cy:.58,darkF:.33,darkR:.38,
+ doorZ:[.78,-.18,-1.0],rail:null,zx:[1.45,-1.45],
+ // 斜的擋風玻璃（z .70→−.05）、車頂從 B 柱後往後下收、後擋玻璃斜（z −1.05→−1.60，車頂 1.45 → 1.0 m）
+ zRf:-.05,zRr:-1.05,
+ yRoof:z=>{if(z>=-.05){const y0=.97,t=CM.cl((.7-z)/.75,0,1);return y0+(1.515-y0)*(1-Math.pow(1-t,1.45));}
+  if(z>=-1.05){const u=(-.05-z)/1.0;return 1.515+.01*Math.sin(Math.PI*u*.6)-.075*Math.pow(u,1.6);}
+  const yE=1.515+.01*Math.sin(Math.PI*.6)-.075,y0=1.0,t=CM.cl((z+1.6)/.55,0,1);return y0+(yE-y0)*(1-Math.pow(1-t,1.3));},
+ gz:[-1.6,-1.595,-1.585,-1.57,-1.54,-1.48,-1.38,-1.25,-1.12,-.8,-.5,-.25,.1,.25,.4,.55,.7],
+ xr:z=>.63-.06*CM.ss(-.9,-1.6,z)-.03*CM.ss(-.05,.7,z),
+ bands:[[-.22,-.14,'b'],[-.98,.6,'g']],wsW:.885,blW:.87,aCol:'PAINT',cCol:'PAINT',roofCol:'PAINT',beltCol:'BLK',
+ mir:.66,plF:.4,plR:.5,tailY:.82,tailX:.6,hoodZ:1.2,hoodTilt:.3,
  details({C,body,glassB,lampB,headB,ribbon,patch,K,sym,onEnd,faceZ,crY}){
-  ribbon(body,1,.64,.77,onEnd(.34,.15),.003,C.BLK);ribbon(headB,1,.66,.75,onEnd(.37,.13),.007,C.WHT);        // 橫向頭燈
-  patch(body,1,K(-.34),K(.34),.675,.735,.004,C.BLK,1);                                                          // 細格柵
-  patch(body,1,...sym(y=>lerp(.38,.34,(y-.33)/.17)),.33,.5,.004,C.DARK,2);                                     // 下進氣口
-  ribbon(body,-1,.76,.94,onEnd(.5,.1),.003,C.BLK);ribbon(lampB,-1,.775,.925,onEnd(.52,.085),.007,C.WHT);       // 角落尾燈
-  patch(body,-1,K(-.55),K(.55),.33,.4,.004,C.DARK,1);patch(body,-1,K(-.19),K(.19),.44,.6,.004,C.BLK,1);        // 後保桿、車牌凹槽
-  {const y=crY(0,-1.36);body.geo(CM.box([0,y+.004,-1.3],[0,y-.004,-1.45],1.05,.025),C.PAINT);const hm=new THREE.BoxGeometry(.24,.018,.012);hm.translate(0,y-.01,-1.45);lampB.geo(hm,C.WHT);}}};
+  ribbon(body,1,.575,.705,onEnd(.36,.2),.003,C.BLK);ribbon(headB,1,.595,.685,onEnd(.39,.18),.007,C.WHT);        // 往側面包的頭燈
+  patch(body,1,K(-.36),K(.36),.605,.66,.004,C.BLK,1);                                                            // 細格柵
+  patch(body,1,...sym(y=>lerp(.38,.33,(y-.32)/.16)),.32,.48,.004,C.DARK,2);                                     // 下進氣口
+  ribbon(body,-1,.72,.93,onEnd(.5,.12),.003,C.BLK);ribbon(lampB,-1,.735,.915,onEnd(.52,.1),.007,C.WHT);          // 包到側面的尾燈
+  patch(body,-1,K(-.55),K(.55),.33,.4,.004,C.DARK,1);patch(body,-1,K(-.19),K(.19),.42,.58,.004,C.BLK,1);         // 後保桿、車牌凹槽
+  {const y=crY(0,-1.03);body.geo(CM.box([0,y+.006,-.97],[0,y-.004,-1.13],1.0,.025),C.PAINT);const hm=new THREE.BoxGeometry(.22,.016,.012);hm.translate(0,y-.008,-1.13);lampB.geo(hm,C.WHT);}}};   // 後擋上緣小擾流＋高位煞車燈
 function c161KeiApply(){if(CAR161.keiOn===false)return;
  try{vcarDebrand(C161_KEI);}catch(e){c161Log(e,'kei debrand');}
  if(CAR_SPECS.kei!==C161_KEI)CAR161.keiOld=CAR_SPECS.kei;CAR_SPECS.kei=C161_KEI;delete CAR_PARTS.kei;try{delete HQC.parts.kei;delete HQC.wmerge.kei;}catch(e){}
@@ -115,7 +118,7 @@ function c161KeiApply(){if(CAR161.keiOn===false)return;
  try{TMASS.kei=760;GAERO.kei=.42;}catch(e){}
  try{I18N_EN['一般高度的黃牌輕自動車：最便宜、車很輕（約 760 kg），雪地側風和煞車距離都要多留。']='Standard-height yellow-plate kei car: the cheapest and very light (about 760 kg). Allow extra room for crosswinds and braking distance on snow.';}catch(e){}
  // 車內：座位較低、擋風玻璃較斜（照小型掀背的比例，A 柱間距維持輕自動車的窄）
- try{Object.assign(CK14_SPEC.kei,{gB:-.26,gZ:-1.04,tY:.3,tZ:-.43,pR:.33,pL:-1.07,pw:.08,qw:.15,dY:-.27,dZ:-.64,face:-.58,fZ:-.6,lip:.03,eye:-.02});}catch(e){c161Log(e,'kei ck');}
+ try{Object.assign(CK14_SPEC.kei,{gB:-.22,gZ:-1.2,tY:.31,tZ:-.48,pR:.33,pL:-1.07,pw:.08,qw:.15,dY:-.27,dZ:-.64,face:-.58,fZ:-.6,lip:.03,eye:-.02});}catch(e){c161Log(e,'kei ck');}
  try{F24_CARFAM.kei='compact';CAR_INT.kei=[-.25,-1.05,-99,1.12,.3,-.95];}catch(e){}}
 c161KeiApply();
 // 選車小圖（tools/carimg/render.js 同一台相機重拍、pack.py 同樣量化）
