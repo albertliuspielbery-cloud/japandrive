@@ -115,7 +115,7 @@ if(want('snd')){const SN=await ev(async()=>{const D=window.__dojo,X=D.g24,o={fp:
  for(const k of Object.keys(X.G24_CARX).filter(k=>!['ryusei','hokushin','ev15','rs15o'].includes(k))){X.setCar(k);for(let q=0;q<30&&D.state()!=='run';q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});X.placeSim(300,1.5,50/3.6);D.sim.gear='D';
   for(let n=0;n<60;n++){D.runFrame(1/60,{thr:0.3,brk:0,steer:0});if(n%6===0)D.updateAudioNow();}D.updateAudioNow();const st=window.FX17.stats();o.fp[k]=st.engine&&st.engine.fp;o.f50[k]=st.engine&&st.engine.f0;}
  X.setCar('yaris');D.openMenu();return o;});
- const fps=Object.values(SN.fp);ok('snd-12fingerprints',fps.length===14&&fps.every(Boolean)&&new Set(fps).size===14&&SN.fp.noah!==SN.fp.serena,SN.fp);
+ const fps=Object.values(SN.fp);ok('snd-12fingerprints',fps.length>=14&&fps.every(Boolean)&&new Set(fps).size===fps.length&&SN.fp.noah!==SN.fp.serena,SN.fp);   // [1.6.1-NCK] 車款會再增加（高頂輕自動車、輕卡車…）：不寫死台數，每台有指紋、互不相同
  ok('snd-familyDiffers',SN.f50.noah!==SN.f50.serena&&SN.f50.freed!==SN.f50.sienta&&SN.f50.aqua!==SN.f50.prius&&SN.f50.fit!==SN.f50.yaris,SN.f50);}
 
 // ---- 9 跟車距離文字：統一成「至少 2 秒，建議 3 秒（下雨再多 1 秒）」，無限自駕路（夏）評分也是 2 秒 ----
