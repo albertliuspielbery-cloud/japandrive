@@ -1,22 +1,34 @@
-What's new in 1.7
+What's new in 1.7 (includes everything new in 1.6)
 
-5 NEW CARS (regular rentals, free to choose)
-- High-roof kei car: power sliding doors on both sides; tall and light, so crosswinds push it around
-- Kei truck: two seats and a cargo bed; the empty rear end is light, so take snowy starts gently
-- Mid-size sedan: 5-seat hybrid, low and steady in corners
-- Large 4WD SUV: 7 seats and full-time 4WD, but about 2.2 tonnes, so brake early
-- Coupe: 2+2, rear-wheel drive; too much throttle in rain or snow and the tail steps out
-- Redesigned car picker: a large preview in your chosen color, and seats, drive, acceleration, hill climbing and snow stability side by side
+SITUATIONS YOU ONLY MEET IN JAPAN
+- School zone: green shoulders, schoolchildren and crossing guards; slow down at the first warning sign
+- Hazard prediction (KYT): the picture freezes and you tap what could go wrong, 3 a day
+- Missed your exit: no reversing, no stopping on the shoulder; take the next exit and explain in Japanese at the toll booth
+- Rental car, pick-up to return: choose cover, photograph old scratches, refuel and settle up (Full Version)
+- Japanese satnav: understand the spoken directions, or get rerouted (Full Version)
+- Car ferry: follow the crew's hand signals and park on a crowded deck (Full Version)
+
+COMPARED WITH WHERE YOU DRIVE
+- Pick Taiwan, Hong Kong, Macau, Singapore, Malaysia, the US, Canada, Australia, New Zealand or Japan: comparisons and license papers change to match, and the handbook adds a comparison table
+
+NEW ROUTE: HAKONE (Full Version)
+- Hakone-Yumoto to Lake Ashi on a winter morning: an onsen town, two-way hairpins, a mountain railway crossing and ice in the shade
+
+MORE SITUATIONS
+- Self-service fuel, coin parking, giving way to emergency vehicles, fitting snow chains, and what to do after an accident (some in Full Version)
+- Pull into convenience store parking lots; the coach suggests a break on long drives
+
+5 NEW CARS (free to choose)
+- High-roof kei car, kei truck, mid-size sedan, 7-seat 4WD SUV and coupe; the regular kei car is now a 5-door hatchback
+- Redesigned car picker with a large preview and side-by-side stats
 
 MORE REALISTIC
-- Every pedestrian rebuilt: natural proportions, faces, hair and clothes, dressed for the season
-- Buses, trucks, salt spreaders, snowplows, trains and scooters rebuilt to the detail of the ambulance and police car
-- Traffic and your own car look better: turn signals, reversing lights and more realistic plates
-- Rebuilt onsen street at the Hakone-Yumoto start: inns, souvenir shops and sidewalks
-- Crashes feel stronger: hitting cars, guardrails, snow walls or animals has more impact, and the body dents where and how hard you hit (nothing graphic)
+- Rebuilt pedestrians, traffic, buses, trucks, snowplows, trains and scooters, plus a new police car
+- Stronger crash effects: the body dents where and how hard you hit
+- Traffic keeps safe gaps and no longer drives through other cars
 
 FIXES
-- Hill starts: if the car rolls back in D, pressing the throttle now moves it forward without braking first
-- The in-car view now shows the road ahead when driving uphill
-- The first traffic light in Hakone never turned green (the same junctions on the Mt. Fuji, Kyoto and Nikko routes are fixed too)
-- The rear-view mirror inside the Ryusei and some other cars was detached or floating
+- Hill starts: if the car rolls back in D, pressing the throttle moves it forward without braking first
+- The in-car view shows the road ahead when driving uphill; loose mirrors in some interiors are fixed
+- Traffic lights now match the car ahead when you queue at a red light
+- "Next level" only suggests levels you can play right away
