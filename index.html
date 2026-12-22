@@ -34696,9 +34696,9 @@ function schCullSel(c,ix,x,z,ux,uz,t,f,far){const D=ix.array,S=c.src,SZ=SCH_CULL
   let k=0;while(k<K&&(k===0||SZ[K-1-k]*f>=d))k++;const a=q.n[0]*3,b=q.n[k]*3;for(let i=a;i<b;i++)D[o++]=S[i];}
  ix.updateRange.offset=0;ix.updateRange.count=Math.max(1,o);ix.needsUpdate=true;return o;}
 const _schD=new THREE.Vector3();
-function schCullFrame(){if(L&&schIs(L)&&world&&!SCH.noCull&&(!SCH.cull||SCH.cull.world!==world||SCH.cull.cnt!==schCullCnt()))schCullBuild();const C=SCH.cull;if(!C||C.world!==world)return;const p=camera.position;camera.getWorldDirection(_schD);const l=Math.hypot(_schD.x,_schD.z)||1,ux=_schD.x/l,uz=_schD.z/l,H=renderer.domElement.clientHeight||innerHeight,lvq=QL.lvl|0,vo=camera.view&&camera.view.enabled?1:0,A=C.at;
+function schCullFrame(){if(L&&schIs(L)&&world&&!SCH.noCull&&(!SCH.cull||SCH.cull.world!==world||SCH.cull.cnt!==schCullCnt()))schCullBuild();const C=SCH.cull;if(!C||C.world!==world)return;const p=camera.position;camera.getWorldDirection(_schD);const l0=Math.hypot(_schD.x,_schD.z),dn=l0<.35,l=l0||1,ux=dn?0:_schD.x/l,uz=dn?0:_schD.z/l,H=renderer.domElement.clientHeight||innerHeight,lvq=QL.lvl|0,vo=camera.view&&camera.view.enabled?1:0,A=C.at;
  const key=camera.fov*1e3+camera.aspect+lvq*1e6+vo*1e7;
- if(!A||Math.hypot(p.x-A[0],p.z-A[1])>SCH_CULL.mv||ux*A[2]+uz*A[3]<Math.cos(SCH_CULL.ang)||Math.abs(key-A[4])>.5){C.at=[p.x,p.z,ux,uz,key];const th=Math.tan(camera.fov*Math.PI/360),f=H/2/th/(SCH_CULL.px*(lvq<=1?1:lvq===2?1.5:2.2)),t=th*camera.aspect*(vo?1.5:1)+.12;let sum=0;
+ if(!A||Math.hypot(p.x-A[0],p.z-A[1])>SCH_CULL.mv||(dn?A[2]||A[3]:ux*A[2]+uz*A[3]<Math.cos(SCH_CULL.ang))||Math.abs(key-A[4])>.5){C.at=[p.x,p.z,ux,uz,key];const th=Math.tan(camera.fov*Math.PI/360),f=H/2/th/(SCH_CULL.px*(lvq<=1?1:lvq===2?1.5:2.2)),t=th*camera.aspect*(vo?1.5:1)+.12;let sum=0;
   for(const c of C.list){c.n=schCullSel(c,c.g.index,p.x,p.z,ux,uz,t,f,camera.far);sum+=c.n/3;}SCH.stat.cullN=(SCH.stat.cullN||0)+1;SCH.stat.cullSel=sum;}
  for(const c of C.list){const dr=c.g.drawRange;if(dr.start!==0||dr.count!==c.n)c.g.setDrawRange(0,c.n);}}   // 原本的畫質分級（v21sTier）也會改 drawRange：以這裡為準
 // カーブミラー那一趟：換成鏡子自己的索引（同一份頂點），遠山不畫

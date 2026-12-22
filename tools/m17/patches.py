@@ -12,6 +12,8 @@ P={
  ("Object.assign(I18N_EN,{","i18n17o('CRASH',{"),
 ],
 '1.7-SCH':[
+ ('const l=Math.hypot(_schD.x,_schD.z)||1,ux=_schD.x/l,uz=_schD.z/l,H=renderer.domElement.clientHeight||innerHeight','const l0=Math.hypot(_schD.x,_schD.z),dn=l0<.35,l=l0||1,ux=dn?0:_schD.x/l,uz=dn?0:_schD.z/l,H=renderer.domElement.clientHeight||innerHeight'),   # 俯視鏡頭（幾乎垂直往下）沒有「前方」可言：只照距離挑，不然車子後面那一半會不見
+ ('ux*A[2]+uz*A[3]<Math.cos(SCH_CULL.ang)||Math.abs(key-A[4])>.5','(dn?A[2]||A[3]:ux*A[2]+uz*A[3]<Math.cos(SCH_CULL.ang))||Math.abs(key-A[4])>.5'),
  ("a.down=true;PPL.downs.push(a);","a.down=true;pplDownPrep(a);PPL.downs.push(a);"),   # 新版 PPL 坐姿要先算進度，不然是 NaN
  ("const SE=(zh,en)=>{SCH_EN[zh]=en;I18N_EN[zh]=en;return zh;}","const SE=(zh,en)=>{SCH_EN[zh]=en;i18n17('SCH',zh,en);return zh;}"),
  ("Object.assign(I18N_EN,SCH_EN);","i18n17o('SCH',SCH_EN);"),
