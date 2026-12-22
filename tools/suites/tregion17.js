@@ -78,8 +78,8 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
    ok('裝置地區猜測 17 組',!Object.keys(g).length,g);await ctx.close();}
   const ver=await(async()=>{const[c,p]=await open('test.html');const v=await p.evaluate(()=>window.__dojo.TERMS_VERSION);await c.close();return v;})();
   const old={tires:'stud',drive:'4wd',car:'kei',carColor:'white',agreed:ver,holdPref:'landscape',season:'winter',voice:'off'};
-  {const[ctx,pg]=await open('testC.html',{ctx:{locale:'fr-FR',timezoneId:'Europe/Paris'},init:S(old)+`localStorage.getItem('snowdojo.best')||localStorage.setItem('snowdojo.best','{"start":"A"}');`});
-   await pg.evaluate(()=>{const D=window.__dojo,a=document.getElementById('r17Ask');if(a)a.remove();D.startLevel(D.LEVELS.findIndex(l=>l.key==='start'));});await pg.waitForTimeout(3500);ok('開車中不問',await pg.evaluate(()=>!document.getElementById('r17Ask')&&window.__dojo.state()==='run'));
+  {const[ctx,pg]=await open('testC.html',{ctx:{locale:'fr-FR',timezoneId:'Europe/Paris'},init:S(old)+`localStorage.getItem('snowdojo.best')||localStorage.setItem('snowdojo.best','{"start":"A"}');const iv=setInterval(()=>{const D=window.__dojo;if(window.__bootOK&&D&&D.region17){clearInterval(iv);D.startLevel(D.LEVELS.findIndex(l=>l.key==='start'));}},20);`});   // 一開好就開始開車（問題還沒跳出來）
+   await pg.waitForTimeout(3500);ok('開車中不問',await pg.evaluate(()=>!document.getElementById('r17Ask')&&window.__dojo.state()==='run'));
    await pg.evaluate(()=>{window.__dojo.pause();window.__dojo.openMenu();});await pg.waitForSelector('#r17Ask',{timeout:15000});const v=await pg.evaluate(()=>document.querySelector('#r17Ask [aria-pressed="true"]').dataset.r);ok('舊玩家猜不出地區：預選台灣',v==='tw',v);
    await pg.click('.r17-grid [data-r="us"]');await pg.click('.r17-ok');const w=await pg.evaluate(()=>({s:JSON.parse(localStorage.getItem('snowdojo.settings')),b:localStorage.getItem('snowdojo.best'),c:window.__dojo.region17.cur(),l:document.querySelector('#menu .lede').textContent}));
    ok('舊存檔升級：成績、車、設定都在，地區換成美國',w.s.region==='us'&&w.s.car==='kei'&&w.s.season==='winter'&&w.s.agreed===ver&&/"start":"A"/.test(w.b)&&w.c==='us'&&!/台灣/.test(w.l),w);
