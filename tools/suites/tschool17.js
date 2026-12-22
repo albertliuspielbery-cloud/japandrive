@@ -90,6 +90,9 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
        if(p.dn){const q=E('posAt')(p.s,p.d),h=E('schFace')(p.s,p.ds,p.dd),ax=Math.cos(h),az=-Math.sin(h),sd=((D.sim.x-q.x)*ax+(D.sim.z-q.z)*az)>0?-1:1,a=A();for(let k=0;k<=1.001;k+=.1){const x=q.x+ax*sd*H*k,z=q.z+az*sd*H*k,rx=x-a.x,rz=z-a.z,f=Math.abs(rx*a.fx+rz*a.fz)-a.hl,l=Math.abs(rx*a.lx+rz*a.lz)-a.hw;worst=Math.min(worst,Math.max(f,l));}}
        if(hit)push=Math.max(push,D.sim.s-s0);if(hit&&t-hit>1.5)break;}
       out.ped.push({ty,kmh,dd,pend:!!hit,reason:st().pend&&st().pend.reason||null,worst:+worst.toFixed(2),push:+push.toFixed(2),v:+(D.sim.speed*KM).toFixed(1),state:D.state()});}
+    // 重播：一開始小孩站著，撞到的那一刻才倒
+    {start(42);const s=S();for(const id in s.P)s.P[id].v=0;s.C.p1.v=s.C.van.v=0;const p=s.P.zz0;Object.assign(p,{v:1,ty:'kid',s:70,d:.6,ds:0,dd:1});E('placeSim')(50,.6,0,30/KM);E('sim').gear='D';E('schSync()');let t=0;while(D.state()==='run'&&t<12){D.runFrame(1/60,{thr:D.sim.speed*KM<30?.3:0,brk:0,steer:0,analog:true,steerAnalog:true});E('schSync()');t+=1/60;}
+      const dn=()=>D.sch17.SCH.dn.has('schzz0'),live=dn();E('gameRepOpen()');const G=E('GR'),B=G.buf;G.play=false;G.t=Math.max(B[0].t,p.dnT-1);E('gameRepApply(true)');E('schSync()');const before=dn();G.t=p.dnT+.2;E('gameRepApply(true)');E('schSync()');const after=dn();E('gameRepClose()');out.rep={state:D.state(),on:G.on,live,before,after};}
     // 腳踏車
     {start(43);const s=S();for(const id in s.P)s.P[id].v=0;s.C.p1.v=s.C.van.v=0;s.K.s=80;s.K.d=.6;s.K.go=0;E('placeSim')(62,.6,0,30/KM);let t=0,hit=0,s0=0,push=0;while(D.state()==='run'&&t<6){D.runFrame(1/60,{thr:hit?1:.2,brk:0,steer:0,analog:true,steerAnalog:true});t+=1/60;if(st().pend&&!hit){hit=t;s0=D.sim.s;}if(hit)push=Math.max(push,D.sim.s-s0);if(hit&&t-hit>1.4)break;}out.bike={hit:!!hit,reason:st().pend&&st().pend.reason,push:+push.toFixed(2),front:+(D.sim.s+cc()[0]-(80-.85)).toFixed(2)};}
     // 花台正面
@@ -99,7 +102,7 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
    ok('crash 10 km/h scrape continues',!r.s10.pend&&r.s10.bump===1&&!r.s10.hit&&r.s10.tick>4.5,r.s10);ok('crash 30 km/h scrape never stalls',noStall(r.s30)&&(r.s30.pend||r.s30.bump>0),r.s30);
    ok('crash 10 km/h head-on fails',!!r.f10.pend&&!r.f10.passed&&r.f10.over<.5,r.f10);ok('crash 30 km/h head-on fails',!!r.f30.pend&&!r.f30.passed&&r.f30.over<.6,r.f30);
    ok('crash person: fails',r.ped.every(o=>o.pend),r.ped.filter(o=>!o.pend));ok('crash person: never driven over',r.ped.every(o=>o.worst>-.12),r.ped.map(o=>[o.ty,o.kmh,o.dd,o.worst,o.push,o.v]));ok('crash person: stops at once',r.ped.every(o=>o.push<(o.kmh>30?4:2)),r.ped.map(o=>o.push));
-   ok('crash cyclist stops the car',r.bike.hit&&r.bike.push<2,r.bike);ok('crash planter blocks head-on',r.plant.front<528.2,r.plant);}
+   ok('crash replay: falls at the impact',r.rep.live&&!r.rep.before&&r.rep.after,r.rep);ok('crash cyclist stops the car',r.bike.hit&&r.bike.push<2,r.bike);ok('crash planter blocks head-on',r.plant.front<528.2,r.plant);}
   // 玩家停著：走過來的人自己停；窄路互等時對向車會慢慢過
   if(want('wait')){const r=await pg.evaluate(()=>{const {D,E,start,S}=window.__t17,out={};const st=()=>D.LEVELS[window.__t17.idx()]._st,lf=E('carCorners()')[0],hold={thr:0,brk:.6,steer:0,analog:true,steerAnalog:true};
     {start(51);const s=S();E('placeSim')(s.L.h8-28-lf,.9,0,0);for(let i=0;i<120;i++)D.runFrame(1/60,hold);const om=s.hz.h8.om!=null,ev=s.hz.h8.ev!=null;E('placeSim')(s.L.h8-lf+1.2,.9,0,0);let mn=9;for(let i=0;i<60*14&&D.state()==='run';i++){D.runFrame(1/60,hold);const p=s.P.h8e,q=E('posAt')(p.s,p.d),a=E('playerOBB()'),rx=q.x-a.x,rz=q.z-a.z;mn=Math.min(mn,Math.max(Math.abs(rx*a.fx+rz*a.fz)-a.hl,Math.abs(rx*a.lx+rz*a.lz)-a.hw)-.24);}
