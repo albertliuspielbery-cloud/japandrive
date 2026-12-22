@@ -1,114 +1,62 @@
-# [1.7 設計] 玩法 5：汽車渡輪（示意圖 2 張）。遊戲裡還沒有船，車輛甲板是手繪示意（低面數平塗，照遊戲畫風）
-import sys, os, math; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# [1.7 設計] 玩法 5：汽車渡輪（示意圖 2 張）。3D 畫面全部用遊戲引擎實際渲染（scene17.js：港口排隊＋船艏開口、車輛甲板、誘導員手勢），
+# 介面用 ui.py 疊上去。渲染檔在 tools/work/des17/shots/（先跑 scene17.js）。
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from ui import *
 from PIL import Image, ImageDraw
+SHOT = os.environ.get('SHOT17', os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'work', 'des17', 'shots'))
+def shot(n): return os.path.join(SHOT, n + '.png')
 CO = 'ほしなぎフェリー'      # 虛構渡輪公司；船名：ほしなぎ北斗（北海道線）、ほしなぎ南風（九州線）
-VP = (215, 470); F = 520; CAMH = 2.0
 
-def pj(X, Y, Z): return (VP[0] + F * X / Z, VP[1] + F * (CAMH - Y) / Z)
-def shade(c, k): return tuple(max(0, min(255, int(v * k))) for v in c)
+def banner(p, box, path, crop, r=14, label=None):
+    """把渲染圖的一塊（crop＝0～1 的比例框）貼成圓角橫幅"""
+    im = Image.open(path).convert('RGB'); W0, H0 = im.size
+    c = im.crop((int(crop[0] * W0), int(crop[1] * H0), int(crop[2] * W0), int(crop[3] * H0)))
+    bw, bh = P(box[2] - box[0]), P(box[3] - box[1])
+    k = max(bw / c.width, bh / c.height); c = c.resize((round(c.width * k), round(c.height * k)), Image.LANCZOS)
+    x0 = (c.width - bw) // 2; y0 = (c.height - bh) // 2; c = c.crop((x0, y0, x0 + bw, y0 + bh))
+    m = Image.new('L', (bw, bh), 0); ImageDraw.Draw(m).rounded_rectangle([0, 0, bw - 1, bh - 1], P(r), fill=255)
+    p.im.paste(c, (P(box[0]), P(box[1])), m)
+    if label: p.chip((box[0] + 8, box[1] + 8), label, (16, 24, 32), WHITE, 11.5)
 
-def box(p, x0, x1, y0, y1, z0, z1, col, top=True):
-    """長方體（只畫看得到的面：後面＝z0、上面、靠中間那一側）"""
-    faces = []
-    if top: faces.append(([pj(x0, y1, z0), pj(x1, y1, z0), pj(x1, y1, z1), pj(x0, y1, z1)], shade(col, 1.12)))
-    if x0 > 0: faces.append(([pj(x0, y0, z0), pj(x0, y1, z0), pj(x0, y1, z1), pj(x0, y0, z1)], shade(col, .78)))
-    if x1 < 0: faces.append(([pj(x1, y0, z0), pj(x1, y1, z0), pj(x1, y1, z1), pj(x1, y0, z1)], shade(col, .78)))
-    faces.append(([pj(x0, y0, z0), pj(x1, y0, z0), pj(x1, y1, z0), pj(x0, y1, z0)], col))
-    for pts, c in faces: p.poly(pts, c)
+def play_port():
+    p = Ph(); p.photo(shot('5_port'))
+    p.hud(0, 'D', '港口', '汽車渡輪・北海道線', '乗船待機 4 號車道')
+    p.rr((262, 120, 418, 214), 12, (16, 24, 32), (90, 200, 140), 1.5, a=230)
+    p.tx((274, 132), '誘導員', 11.5, MUTE, 'Regular'); p.tx((274, 150), 'こちらへ', 19, (150, 240, 180), jp=True)
+    p.tx((274, 182), '前車動了才前進', 12.5, WHITE)
+    p.coach(226, '開到 4 號待機車道，熄火等', '前面的車開走、誘導員揮手，才依序前進')
+    p.chip((16, 752), '乗船手続き ✓  車長 4.0 m', (16, 24, 32), WHITE, 12)
+    return p.image()
 
-def car(p, X, Z, col, h=1.5, w=1.72, L=4.3, light=True):
-    """後視的低面數小車：車身、車窗、尾燈、車牌、輪胎"""
-    x0, x1 = X - w / 2, X + w / 2
-    for sx in (x0 + .12, x1 - .42):   # 輪胎
-        box(p, sx, sx + .3, 0, .62, Z + .5, Z + .9, (24, 24, 26), top=False)
-    box(p, x0, x1, .32, h * .62, Z, Z + L, col)
-    box(p, x0 + .12, x1 - .12, h * .62, h, Z + .45, Z + L - 1.2, shade(col, .95))
-    p.poly([pj(x0 + .2, h * .66, Z + .45), pj(x1 - .2, h * .66, Z + .45), pj(x1 - .28, h * .96, Z + .45), pj(x0 + .28, h * .96, Z + .45)], (40, 52, 64))
-    for sx in (x0 + .05, x1 - .38):
-        p.poly([pj(sx, .7, Z - .01), pj(sx + .33, .7, Z - .01), pj(sx + .33, .86, Z - .01), pj(sx, .86, Z - .01)], (230, 40, 36) if light else (150, 30, 30))
-    p.poly([pj(X - .26, .42, Z - .01), pj(X + .26, .42, Z - .01), pj(X + .26, .56, Z - .01), pj(X - .26, .56, Z - .01)], (240, 240, 232))
-
-def person(p, X, Z, pose='stop'):
-    """誘導員：白安全帽、螢光背心、深藍制服、紅色誘導棒"""
-    s = F / Z; bx, by = pj(X, 0, Z)
-    def q(dx, dy): return (bx + dx * s, by - dy * s)
-    p.poly([q(-.17, 0), q(-.03, 0), q(-.05, .85), q(-.19, .85)], (30, 40, 70)); p.poly([q(.03, 0), q(.17, 0), q(.19, .85), q(.05, .85)], (34, 44, 76))
-    p.poly([q(-.24, .82), q(.24, .82), q(.22, 1.42), q(-.22, 1.42)], (190, 230, 40))
-    p.poly([q(-.24, 1.0), q(.24, 1.0), q(.24, 1.05), q(-.24, 1.05)], (220, 224, 228)); p.poly([q(-.24, 1.2), q(.24, 1.2), q(.24, 1.25), q(-.24, 1.25)], (220, 224, 228))
-    p.circ(q(0, 1.56), .12 * s, (226, 186, 150)); p.poly([q(-.14, 1.6), q(.14, 1.6), q(.12, 1.74), q(-.12, 1.74)], (245, 245, 245))
-    if pose == 'stop':   # 雙手交叉在頭上
-        p.line([q(-.22, 1.38), q(-.05, 1.82), q(.2, 2.02)], (30, 40, 70), .08 * s); p.line([q(.22, 1.38), q(.05, 1.82), q(-.2, 2.02)], (34, 44, 76), .08 * s)
-        p.line([q(.16, 1.98), q(.42, 2.24)], (255, 70, 50), .07 * s); p.line([q(-.16, 1.98), q(-.42, 2.24)], (255, 70, 50), .07 * s)
-        for c in (q(.42, 2.24), q(-.42, 2.24)): p.circ(c, .09 * s, (255, 120, 90), a=160)
-
-def deck(p):
-    W_ = 6.8; ZE = 46
-    p.grad((0, 0, 430, 932), (70, 74, 80), (50, 54, 60))
-    # 地板（漆成灰綠色的鋼板）
-    p.poly([pj(-W_, 0, 1.2), pj(W_, 0, 1.2), pj(W_, 0, ZE), pj(-W_, 0, ZE)], (92, 108, 100))
-    for z in [6, 9, 13, 18, 25, 34]: p.line([pj(-W_, 0, z), pj(W_, 0, z)], (84, 98, 92), 1)
-    for X in (-4.05, -1.35, 1.35, 4.05):   # 車道線（黃色）
-        for z in range(2, 44, 3): p.poly([pj(X - .06, 0, z), pj(X + .06, 0, z), pj(X + .06, 0, z + 1.8), pj(X - .06, 0, z + 1.8)], (230, 196, 40))
-    # 牆、天花板
-    p.poly([pj(-W_, 0, 1.2), pj(-W_, 0, ZE), pj(-W_, 5.2, ZE), pj(-W_, 5.2, 1.2)], (196, 200, 204))
-    p.poly([pj(W_, 0, 1.2), pj(W_, 0, ZE), pj(W_, 5.2, ZE), pj(W_, 5.2, 1.2)], (186, 190, 194))
-    p.poly([pj(-W_, 5.2, 1.2), pj(W_, 5.2, 1.2), pj(W_, 5.2, ZE), pj(-W_, 5.2, ZE)], (78, 82, 88))
-    for z in [6.5, 9, 12.5, 17, 23, 31, 40]:
-        p.line([pj(-W_, 5.2, z), pj(W_, 5.2, z)], (60, 64, 70), max(1, 9 / z))
-        for sx in (-W_, W_): p.line([pj(sx, 0, z), pj(sx, 5.2, z)], (160, 164, 170), max(1, 6 / z))
-        for X in (-3, 0, 3): p.poly([pj(X - .5, 5.19, z + .5), pj(X + .5, 5.19, z + .5), pj(X + .5, 5.19, z + 1.1), pj(X - .5, 5.19, z + 1.1)], (250, 250, 236))
-    p.poly([pj(-W_, 0, ZE), pj(W_, 0, ZE), pj(W_, 5.2, ZE), pj(-W_, 5.2, ZE)], (150, 154, 160))
-    # 牆上告示（日文：航行中車両甲板立入禁止）
-    a, b = pj(-W_, 3.4, 7), pj(-W_, 2.6, 10)
-    p.poly([pj(-W_, 3.4, 7), pj(-W_, 3.4, 10.5), pj(-W_, 2.5, 10.5), pj(-W_, 2.5, 7)], (250, 250, 250))
-    p.tx((a[0] + 4, a[1] + 6), '航行中', 9.5, (200, 30, 30), jp=True); p.tx((a[0] + 4, a[1] + 21), '車両甲板', 9.5, (30, 30, 30), jp=True); p.tx((a[0] + 4, a[1] + 36), '立入禁止', 9.5, (200, 30, 30), jp=True)
-    # 停好的車（遠到近）
-    cols = [(230, 232, 236), (40, 44, 52), (150, 30, 36), (90, 110, 140), (200, 200, 196), (60, 90, 70), (170, 150, 120)]
-    i = 0
-    for Z in [38, 31, 24.5, 18]:
-        for X in (-5.4, -2.7, 2.7, 5.4):
-            car(p, X, Z, cols[i % len(cols)], light=False); i += 1
-    car(p, 5.4, 13.0, (176, 30, 34), light=False); car(p, 2.7, 14.2, (60, 66, 74), light=False)
-    car(p, -5.4, 10.4, (200, 200, 196), light=False); car(p, -2.7, 9.6, (235, 236, 238), light=False)
-    for X in (-2.7 - .6, -2.7 + .6): box(p, X - .12, X + .12, 0, .18, 9.3, 9.55, (240, 200, 30))   # 輪擋（黃色）
-    car(p, 0, 10.5, (34, 60, 120), light=False)            # 自己車道的前車
-    person(p, 2.05, 9.0, 'stop')
-    car(p, 0, 4.5, (196, 36, 40), 1.62, 1.8, 4.5)          # 玩家車（追車視角）
-
-def play():
-    p = Ph(); deck(p)
+def play_deck():
+    p = Ph(); p.photo(shot('5_deck'))
     p.hud(4, 'D', '鋼板甲板', '汽車渡輪・北海道線', '車両甲板 2 層')
     p.rr((262, 120, 418, 214), 12, (16, 24, 32), (255, 90, 70), 1.5, a=230)
     p.tx((274, 132), '誘導員', 11.5, MUTE, 'Regular'); p.tx((274, 150), '止まれ！', 19, (255, 120, 100), jp=True)
     p.tx((274, 182), '雙手交叉＋長哨', 12.5, WHITE)
-    p.rr((150, 686, 280, 766), 12, (16, 24, 32), a=225)
-    p.tx((215, 702), '前車 0.9 m', 15, WHITE, anchor='mm')
-    for k in range(5): p.rr((166 + k * 20, 720, 182 + k * 20, 732), 3, [GRN, GRN, YEL, (255, 150, 60), RED][k] if k < 4 else (70, 70, 70))
-    p.tx((215, 750), 'ピッピッピッ', 11.5, YEL, jp=True, anchor='mm')
     p.coach(226, '慢慢踩煞車，停在誘導員指的位置', '甲板上時速 5 以下・旁邊的車只隔一點點')
-    p.tx((20, 778), '手繪示意（遊戲尚無船）', 10.5, (230, 230, 230), 'Regular')
+    p.rr((288, 704, 418, 784), 12, (16, 24, 32), a=225)
+    p.tx((353, 720), '前車 0.9 m', 15, WHITE, anchor='mm')
+    for k in range(5): p.rr((304 + k * 20, 738, 320 + k * 20, 750), 3, [GRN, GRN, YEL, (255, 150, 60), RED][k] if k < 4 else (70, 70, 70))
+    p.tx((353, 768), 'ピッピッピッ', 11.5, YEL, jp=True, anchor='mm')
     return p.image()
 
 def start():
     p = Ph(); p.grad((0, 0, 430, 932), (22, 40, 58), BG0)
     p.header('新玩法 · 汽車渡輪', '開車上船、下船')
-    p.tx((22, 108), CO + '（虛構）', 13, YEL)
+    banner(p, (16, 104, 414, 228), shot('5_port'), (0.0, 0.395, 1.0, 0.54), label='船艏開口・待機車道（遊戲畫面）')
+    p.tx((22, 240), CO + '（虛構）', 13, YEL)
     routes = [('北海道線', '本州 → 苫小牧（夜行）', 'ほしなぎ北斗', True), ('九州線', '大阪 → 別府（夜行）', 'ほしなぎ南風', False)]
-    y = 134
-    for t, s, ship, on in routes:
-        p.rr((16, y, 414, y + 92), 14, (30, 52, 74) if on else PANEL, YEL if on else LINE, 2 if on else 1.2)
-        # 船的剪影
-        p.poly([(310, y + 62), (404, y + 62), (392, y + 80), (322, y + 80)], (230, 236, 240)); p.rr((326, y + 44, 388, y + 62), 3, (230, 236, 240)); p.rr((346, y + 32, 372, y + 44), 3, (230, 236, 240))
-        p.line([(316, y + 70), (398, y + 70)], (60, 120, 200), 2)
-        p.tx((32, y + 14), t, 19); p.tx((32, y + 46), s, 13, MUTE, 'Regular', jp=False); p.tx((32, y + 66), '船名：' + ship, 12, (190, 210, 230), 'Regular', jp=False)
-        y += 104
+    for i, (t, s, ship, on) in enumerate(routes):
+        x = 16 + i * 203
+        p.rr((x, 264, x + 195, 350), 14, (30, 52, 74) if on else PANEL, YEL if on else LINE, 2 if on else 1.2)
+        p.tx((x + 14, 276), t, 18); p.tx((x + 14, 306), s, 12, MUTE, 'Regular'); p.tx((x + 14, 326), '船名：' + ship, 11.5, (190, 210, 230), 'Regular')
     steps = ['乗船手続き：出示預約、車檢證，量車長', '排隊：開到指定的待機車道，熄火等', '上船：照誘導員手勢，慢慢開上坡道與跳板', '停好：P 檔、手煞車、熄火、收後照鏡',
              '航行：快轉（甲板禁止進入）', '下船：照順序開下船，出港先靠左']
-    y = 356
+    y = 364
     for i, s in enumerate(steps):
         p.circ((34, y + 10), 12, YEL if i in (2, 3) else PANEL2); p.tx((34, y + 10), str(i + 1), 12, INK if i in (2, 3) else WHITE, anchor='mm')
-        p.tx((56, y + 10), s, 13, WHITE if i in (2, 3) else (200, 206, 214), 'Bold' if i in (2, 3) else 'Regular', anchor='lm'); y += 36
+        p.tx((56, y + 10), s, 13, WHITE if i in (2, 3) else (200, 206, 214), 'Bold' if i in (2, 3) else 'Regular', anchor='lm'); y += 34
     p.rr((16, 584, 414, 676), 14, PANEL, LINE)
     p.tx((30, 596), '真實提醒', 13, YEL)
     p.wrap((30, 620), '同行的人多半從旅客入口另外上船；租車要不要、能不能上渡輪，出發前先問租車公司。', 372, 12.5, (210, 216, 222))
@@ -130,10 +78,10 @@ def result():
     for i, (v, l) in enumerate(tiles):
         x = 16 + i * 100; p.rr((x, 186, x + 94, 248), 12, (32, 36, 42)); p.tx((x + 47, 207), v, 17, anchor='mm'); p.tx((x + 47, 234), l, 11.5, MUTE, 'Regular', anchor='mm')
     p.tx((22, 266), '每一步', 15)
-    rows = [('乗船手続き', '預約、車檢證、車長 5m 未満', True), ('上坡道・跳板', '時速 5 以下、沒有急加速', True), ('照手勢停車', '5 次手勢都照做', True),
-            ('停好之後', 'P → 手煞車 → 熄火 → 收後照鏡', True), ('下船', '等前車動了才起步', True), ('出港第一個路口', '靠左行駛 ✓', True)]
+    rows = [('乗船手続き', '預約、車檢證、車長 5m 未満'), ('上坡道・跳板', '時速 5 以下、沒有急加速'), ('照手勢停車', '5 次手勢都照做'),
+            ('停好之後', 'P → 手煞車 → 熄火 → 收後照鏡'), ('下船', '等前車動了才起步'), ('出港第一個路口', '靠左行駛 ✓')]
     y = 292
-    for a, b, ok in rows:
+    for a, b in rows:
         p.rr((16, y, 414, y + 46), 10, (28, 34, 40)); p.tx((32, y + 23), '✓', 16, GRN, anchor='mm')
         p.tx((50, y + 14), a, 13.5, WHITE, anchor='lm'); p.tx((50, y + 33), b, 11.5, MUTE, 'Regular', anchor='lm'); y += 52
     p.rr((16, 612, 414, 760), 16, PANEL, LINE)
@@ -141,50 +89,39 @@ def result():
     for i, (t, on) in enumerate([('北海道線', True), ('九州線', False)]):
         cx = 110 + i * 200; col = (60, 140, 220) if on else (70, 80, 92)
         p.circ((cx, 694), 44, None, col, 4); p.circ((cx, 694), 36, None, col, 1.5)
-        p.tx((cx, 682), '⚓' if False else '船', 18, col, anchor='mm'); p.tx((cx, 708), t, 12, col, anchor='mm')
+        p.tx((cx, 682), '船', 18, col, anchor='mm'); p.tx((cx, 708), t, 12, col, anchor='mm')
     p.tx((22, 790), '收集兩條航線的船章 → 成就「海上自駕」', 12.5, (190, 240, 210))
     p.rr((0, 846, 430, 932), 0, (17, 17, 17))
     p.btn((16, 858, 150, 916), '再上一次', 'yel', 16); p.btn((158, 858, 300, 916), '換九州線', 'dark', 15); p.btn((308, 858, 414, 916), '回關卡', 'dark', 15)
     return p.image()
 
 def gestures(w):
-    """右欄：5 種誘導手勢（簡化人形）"""
-    im = Image.new('RGB', (w, 250), (250, 250, 248)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle([0, 0, w - 1, 249], 14, outline=(200, 204, 210), width=2)
-    names = [('こちらへ', '往前'), ('右へ', '往右'), ('左へ', '往左'), ('ゆっくり', '慢慢'), ('止まれ', '停')]
-    cw = w / 5
-    for i, (jp_, zh) in enumerate(names):
-        cx = cw * (i + .5); by = 170
-        d.line([(cx - 8, by), (cx - 4, by - 44)], fill=(30, 40, 70), width=6); d.line([(cx + 8, by), (cx + 4, by - 44)], fill=(30, 40, 70), width=6)
-        d.rectangle([cx - 13, by - 84, cx + 13, by - 42], fill=(190, 230, 40)); d.ellipse([cx - 10, by - 106, cx + 10, by - 86], fill=(226, 186, 150))
-        d.chord([cx - 11, by - 110, cx + 11, by - 92], 180, 360, fill=(245, 245, 245), outline=(180, 180, 180))
-        sh_l, sh_r = (cx - 13, by - 80), (cx + 13, by - 80)
-        arms = {0: [((cx - 26, by - 60), (cx - 30, by - 92)), ((cx + 26, by - 60), (cx + 30, by - 92))],
-                1: [((cx - 24, by - 54), (cx - 24, by - 44)), ((cx + 34, by - 80), (cx + 52, by - 80))],
-                2: [((cx - 34, by - 80), (cx - 52, by - 80)), ((cx + 24, by - 54), (cx + 24, by - 44))],
-                3: [((cx - 30, by - 66), (cx - 44, by - 62)), ((cx + 30, by - 66), (cx + 44, by - 62))],
-                4: [((cx + 8, by - 110), (cx + 22, by - 126)), ((cx - 8, by - 110), (cx - 22, by - 126))]}[i]
-        for sh, (el, ha) in zip((sh_l, sh_r), arms):
-            d.line([sh, el, ha], fill=(30, 40, 70), width=6)
-            d.line([ha, (ha[0] + (ha[0] - el[0]) * .9, ha[1] + (ha[1] - el[1]) * .9)], fill=(240, 70, 50), width=5)
-        d.text((cx, by + 24), jp_, font=font(21, 'Bold', True), fill=INK, anchor='mm'); d.text((cx, by + 52), zh, font=font(19, 'Regular'), fill=SUB, anchor='mm')
-    return im
+    """5 種誘導手勢：同一個 1.6.1 工作人員模型擺姿勢，遊戲引擎渲染"""
+    names = [('come', 'こちらへ', '往前'), ('right', '右へ', '往右'), ('left', '左へ', '往左'), ('slow', 'ゆっくり', '慢慢'), ('stop', '止まれ', '停')]
+    cw = (w - 8) // 5; ih = 0; cells = []
+    for k, jp_, zh in names:
+        im = Image.open(shot('5_g_' + k)).convert('RGB'); W0, H0 = im.size
+        im = im.crop((int(W0 * .1), int(H0 * .06), int(W0 * .9), int(H0 * .97)))
+        im = im.resize((cw - 8, round(im.height * (cw - 8) / im.width)), Image.LANCZOS); cells.append((im, jp_, zh)); ih = im.height
+    out = Image.new('RGB', (w, ih + 76), (250, 250, 248)); d = ImageDraw.Draw(out)
+    d.rounded_rectangle([0, 0, w - 1, ih + 75], 14, outline=(200, 204, 210), width=2)
+    for i, (im, jp_, zh) in enumerate(cells):
+        x = 4 + i * cw + 4; out.paste(im, (x, 6))
+        d.text((x + im.width / 2, ih + 26), jp_, font=font(22, 'Bold', True), fill=INK, anchor='mm'); d.text((x + im.width / 2, ih + 56), zh, font=font(19, 'Regular'), fill=SUB, anchor='mm')
+    return out
 
 if __name__ == '__main__':
     A, C = start(), result()
-    im = stack([title_bar('玩法 5：汽車渡輪', '設計示意（介面合成；渡輪場景為新做）｜開始與講評'), vspace(20),
+    im = stack([title_bar('玩法 5：汽車渡輪', '設計示意（遊戲引擎渲染＋介面合成）｜開始與講評'), vspace(20),
                 two_phones(A, C, '選航線 → 6 個步驟；船公司、船名都是虛構', '停車誤差、手勢反應、每一步打勾；收集航線船章'),
                 textrows(['公司「' + CO + '」、船名「ほしなぎ北斗／南風」為原創（上線前再查一次商標）；港口用地名，不代表任何真實航線業者。',
                           '撞到旁邊的車＝車損扣分；碰到誘導員＝失敗（不血腥，畫面變暗＋說明）。'], 25), foot()])
     save(im, '5_汽車渡輪_開始與講評.png')
-    cw = W - PAD * 2 - 600 - 22
-    right = callouts([('照手勢開', '誘導員 5 種手勢＋哨音；雙手交叉、長哨＝馬上停。反應時間算分。'),
-                      ('前車距離', '倒車雷達式的嗶嗶聲與色條；甲板上時速 5 以下，超過就提醒。'),
-                      ('停好再下車', 'P 檔、手煞車（國交省特別提醒）、熄火、收後照鏡；航行中不能回甲板。')], cw)
-    g = gestures(cw)
-    col = Image.new('RGB', (cw, right.height + g.height + 10), LBG); col.paste(right, (0, 0)); col.paste(g, (0, right.height + 10))
-    Fm = phone_frame(play(), 600, '遊玩中', (200, 40, 36))
-    body = Image.new('RGB', (W, max(Fm.height, col.height)), LBG); body.paste(Fm, (PAD, 0)); body.paste(col, (PAD + 622, 6))
-    im = stack([title_bar('玩法 5：汽車渡輪｜車輛甲板', '跟著誘導員開進車道，前車 0.9 m：「止まれ」'), vspace(20), body, vspace(8),
-                textrows(['車輛甲板、誘導員是手繪示意（低面數、平塗，照遊戲畫風）；實作時用遊戲引擎建模（甲板＝封閉停車區，碰撞照看得到的）。'], 25), foot()])
+    L, R = play_port(), play_deck()
+    G = gestures(W - PAD * 2)
+    im = stack([title_bar('玩法 5：汽車渡輪｜港口與車輛甲板', '排隊上船 → 跟著誘導員開進甲板，前車 0.9 m：「止まれ」'), vspace(20),
+                two_phones(L, R, '港口：照號碼排隊，船艏開口放下跳板；前面是 1.6.1 新貨車、觀光巴士', '甲板：鋼構天花板與燈、白線、黃色輪擋、往上層的坡道；前後都是停好的車',
+                           '港口排隊', '車輛甲板'), vspace(14),
+                stack([G]), vspace(10),
+                textrows(['畫面都是遊戲引擎實際渲染：車輛、工作人員（反光背心、安全帽、指揮棒）用遊戲現有模型；港口、船、甲板是原型場景，實作時照這個建模，碰撞＝看得到的。'], 24), foot()])
     save(im, '5_汽車渡輪_車輛甲板.png')
