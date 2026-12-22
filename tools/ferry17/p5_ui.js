@@ -28,7 +28,7 @@ const fyClk=(id,f)=>{const b=$(id);if(b)b.addEventListener('click',e=>{e.stopPro
 // 依狀態開關畫面（示範時不開，教練自動做）
 function fyOverlay(Q){const run=state==='run',auto=guide.demo||guide.quiet;const cine=run&&Q.ph==='sail';if(cine!==FY.cineOn){FY.cineOn=cine;if(cine){cam.init=false;$('hud').hidden=true;if(!auto)fySnd('horn');}else{fyCineEnd();if(run)$('hud').hidden=false;}}
  if(!run){if(FY.ov&&FY.ov!=='desk')fyOvHide();return;}
- if(auto){if(FY.ov)fyOvHide();if(cine)fySailUi(Q,true);return;}
+ if(auto){if(cine)fySailUi(Q,true);else if(FY.ov)fyOvHide();return;}
  if(Q.ph==='park'&&!FY.ov&&Q.pk<5&&stats.t-Q.t0>1.1)fyParkOpen(Q);if(FY.ov==='park'&&Q.ph!=='park')fyOvHide();
  if(cine){if(FY.ov!=='sail')fySailUi(Q);else fySailTick(Q);}else if(FY.ov==='sail')fyOvHide();
  if(Q.ph==='wake'&&FY.ov!=='wake')fyWakeUi(Q);else if(FY.ov==='wake'&&Q.ph!=='wake')fyOvHide();}

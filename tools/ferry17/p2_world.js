@@ -38,13 +38,12 @@ function fyLabel(txt,w,h,bg,fg,px,sub,bd){return canvasTex(w,h,(g,W,H)=>{g.fillS
  g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='900 '+px+'px '+FY_JPF;g.fillText(txt,W/2,sub?H*.42:H/2+px*.04);if(sub){g.font='700 '+Math.round(px*.42)+'px '+FY_JPF;g.fillText(sub,W/2,H*.8);}});}
 
 /* ---------- 停著的車：真車（newCar）的零件簡化後依材質合併；外側用街景車外形 ---------- */
-const FY_CARS=[['prius',0xf2f2f0],['sienta',0xb9bec4],['kei',0xeeece6],['noah',0x24282e],['aqua',0x2a4f8f],['forester',0x4b4f55],['suv16',0x9c1c25],['keiht',0xf2f2f0]];
-const FY_CARS2=[['fit',0x6c6c56],['sed16',0x1d3152],['freed',0xaeb3b8]];
+const FY_CARS=[['prius',0xf2f2f0],['sienta',0xb9bec4],['kei',0xeeece6],['noah',0x24282e],['aqua',0x2a4f8f],['forester',0x4b4f55],['freed',0x9c1c25],['keiht',0xf2f2f0]];   // 只用 [1.6.1-CAR] 有簡化幾何的車型（名稱結尾 16 的沒有 → 會變成看不見的車）
 function fyCarTpl(type,col,near){const key=type+col+(near?'n':'m')+(hqOn()?'h':'');if(FYW.tpl[key])return FYW.tpl[key];const o=c161NR(()=>newCar(col,false,type));N5.seen.delete(o);const out=[],u=o.userData,Q=u.c161&&u.c161.Q;o.updateMatrixWorld(true);
- const D=u.dims;const push=(geo,mat,M)=>{if(geo&&geo.attributes.position.count)out.push({geo,mat,M:M||new THREE.Matrix4()});};
+ const D=u.dims;if(!Q)fyLog(new Error('no lod '+type),'tpl');const push=(geo,mat,M)=>{if(geo&&geo.attributes.position.count)out.push({geo,mat,M:M||new THREE.Matrix4()});};
  if(Q){const m=u.c161.m,L=near?null:(Q.c161.lod||c161NR(()=>c161Lod(Q)))[1],T={body:near?3000:0,glass:near?620:0,lamp:near?130:0,head:near?110:0};
-  for(const k of['body','glass','lamp','head'])if(m[k])push(near?c161NR(()=>c161Dec(Q[k],T[k],false,k==='glass')):L[k],m[k].material);
-  if(m.plate)push(m.plate.geometry,m.plate.material);
+  for(const k of['body','glass','lamp','head'])if(m[k])push(near?c161NR(()=>c161Dec(Q[k],T[k],false,k==='glass')):L[k],k==='lamp'?(FYW.lampM||(FYW.lampM=m[k].material)):m[k].material);
+  if(m.plate){const kk=Q.kei?'k':'w'+(type.length%2),P=FYW.plM||(FYW.plM={});push(m.plate.geometry,P[kk]||(P[kk]=m.plate.material));}   // 尾燈、車牌共用材質，少幾個 draw call
   const wg=c161NR(()=>c161WheelSet(o,Q,1,false));if(wg)push(wg,carShared().wheel,new THREE.Matrix4().makeTranslation(0,Q.rW,0));}
  for(const c of o.children)if(c.geometry===shadowGeo){c.updateMatrix();push(shadowGeo,shadowMat,c.matrix.clone());}
  return FYW.tpl[key]={parts:out,D,o};}
@@ -90,14 +89,14 @@ function fyCrewPose(g,name,t,dt){const U=g.userData.fyM,B=FY_POSE[name]||FY_POSE
 /* ---------- 船 ---------- */
 const FY_SH={L:118,B:26,Lb:36,yK:-6,yD:15,yC:5,cut:12};   // 船身：長 118、寬 26；船首 36 m 收尖；車輛甲板 yC、主甲板 yD；z＝0 船艉
 const fyHW=z=>{const t=(FY_SH.L-z)/FY_SH.Lb;if(t>=1)return 1;const u=Math.max(0,t);return .05+.95*Math.sqrt(1-(1-u)*(1-u));};
-function fyHullShape(sc,hole){const S=FY_SH,r=4,w=S.B/2*sc,rr=r*sc,s=new THREE.Shape();const YS=[.6,1.3,S.yC,8.2,9.5,9.9,10.3];s.moveTo(-w+rr,S.yK);s.lineTo(w-rr,S.yK);s.quadraticCurveTo(w,S.yK,w,S.yK+r);for(const y of YS)s.lineTo(w,y);s.lineTo(w,S.yD-r);s.quadraticCurveTo(w,S.yD,w-rr,S.yD);
+function fyHullShape(sc,hole){const S=FY_SH,r=4,w=S.B/2*sc,rr=r*sc,s=new THREE.Shape();const YS=[.6,1.3,S.yC-1.2,S.yC,8.2,9.5,9.9,10.3];s.moveTo(-w+rr,S.yK);s.lineTo(w-rr,S.yK);s.quadraticCurveTo(w,S.yK,w,S.yK+r);for(const y of YS)s.lineTo(w,y);s.lineTo(w,S.yD-r);s.quadraticCurveTo(w,S.yD,w-rr,S.yD);
  s.lineTo(-w+rr,S.yD);s.quadraticCurveTo(-w,S.yD,-w,S.yD-r);for(const y of YS.slice().reverse())s.lineTo(-w,y);s.lineTo(-w,S.yK+r);s.quadraticCurveTo(-w,S.yK,-w+rr,S.yK);
  if(hole){const h=new THREE.Path();h.moveTo(-FYS.dw,S.yC);h.lineTo(-FYS.dw,S.yC+FYS.dh);h.lineTo(FYS.dw,S.yC+FYS.dh);h.lineTo(FYS.dw,S.yC);h.closePath();s.holes.push(h);}return s;}
 function fyShip(){const S=FY_SH,A=fyL(),L=S.L,g=new THREE.Group(),zc=L-S.cut;const col=y=>y<.6?A.c3:y<1.3?'#b8332e':(y>8.2&&y<9.5)?A.c:(y>9.9&&y<10.3)?A.c:'#f2f3f0';
  const hg=new THREE.ExtrudeGeometry(fyHullShape(1),{depth:L,steps:59,curveSegments:6,bevelEnabled:false}),P=hg.attributes.position;for(let i=0;i<P.count;i++)P.setX(i,P.getX(i)*fyHW(P.getZ(i)));hg.deleteAttribute('normal');hg.computeVertexNormals();
  const N=hg.attributes.normal,keep=new FyB(),vis=new FyB();for(let t=0;t<P.count;t+=3){let y=0,z=0,z0=1e9,z1=-1e9;for(let k=0;k<3;k++){y+=P.getY(t+k)/3;const q=P.getZ(t+k);z+=q/3;z0=Math.min(z0,q);z1=Math.max(z1,q);}
   if(z1<.01)continue;   // 船艉那片平面另外畫（有門洞）
-  const T=(z>zc+.01&&y>S.yC)?vis:keep,c=fyC(col(y));for(let k=0;k<3;k++){const i=t+k;T.P.push(P.getX(i),P.getY(i),P.getZ(i));T.N.push(N.getX(i),N.getY(i),N.getZ(i));T.C.push(c.r,c.g,c.b);}}
+  const T=(z>zc+.01&&y>S.yC-1.2)?vis:keep,c=fyC(col(y));for(let k=0;k<3;k++){const i=t+k;T.P.push(P.getX(i),P.getY(i),P.getZ(i));T.N.push(N.getX(i),N.getY(i),N.getZ(i));T.C.push(c.r,c.g,c.b);}}
  hg.dispose();const hull=keep.mesh(fyLamD());hull.castShadow=false;g.add(hull);
  // 艏門：開（往上掀）、關各一份
  const vg=vis.build(),vo=vg.clone();vo.translate(0,-S.yD,-zc);vo.rotateX(-1.42);vo.translate(0,S.yD,zc);vo.computeBoundingSphere();const V1=new THREE.Group();V1.add(new THREE.Mesh(vo,fyLam()));V1.add(new THREE.Mesh(vo,new THREE.MeshLambertMaterial({color:0x4e5458,side:THREE.BackSide})));const V0=new THREE.Mesh(vg,fyLamD());g.add(V1,V0);
@@ -110,6 +109,7 @@ function fyShip(){const S=FY_SH,A=fyL(),L=S.L,g=new THREE.Group(),zc=L-S.cut;con
  // 門板（關起來才看得到）
  const door=z=>{const m=new THREE.Mesh(new THREE.BoxGeometry(2*dw,FYS.dh,.16),new THREE.MeshLambertMaterial({color:0xb9bfc2}));m.position.set(0,y0+FYS.dh/2,z);g.add(m);const d=new FyB();for(let i=-3;i<=3;i++)d.box(.12,FYS.dh-.2,.1,i*1.05,y0+FYS.dh/2,z+(z>50?-.12:.12),'#8e979c');const q=d.mesh();g.add(q);return[m,q];};
  const D0=door(zc-.12),D1=door(.35);
+ {const q=new FyB();for(let z=zc;z<L-.01;z+=1.5){const a=S.B/2*fyHW(z)*.99,c=S.B/2*fyHW(Math.min(L,z+1.5))*.99,y=S.yC-1.22;q.quad([-a,y,z],[-c,y,z+1.5],[c,y,z+1.5],[a,y,z],'#5b6064');}g.add(q.mesh(fyLamD()));}   // 船艏門打開後露出來的平台（在跳板下面）
  for(const x of[-5,5]){const a=new THREE.Vector3(x,S.yD,zc-1.5),c=new THREE.Vector3(x,S.yD+7.6,zc+1.2),m=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,a.distanceTo(c),8),new THREE.MeshLambertMaterial({color:0xc9cdd0}));m.position.copy(a).add(c).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),c.clone().sub(a).normalize());V1.add(m);}
  // 上部構造（側面輪廓擠出）、窗列、船橋、煙囪、救生艇
  const T=canvasTex(128,256,(c,W,H)=>{c.fillStyle='#f3f4f1';c.fillRect(0,0,W,H);c.fillStyle='#c9ccc8';c.fillRect(0,H-6,W,6);const q=c.createLinearGradient(0,96,0,176);q.addColorStop(0,'#3a4c5e');q.addColorStop(1,'#17212c');c.fillStyle=q;c.fillRect(18,92,92,78);c.fillStyle='rgba(255,255,255,.18)';c.fillRect(22,96,40,10);});T.wrapS=T.wrapT=THREE.RepeatWrapping;T.repeat.set(.5,.25);

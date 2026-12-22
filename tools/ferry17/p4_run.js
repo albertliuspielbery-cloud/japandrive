@@ -8,7 +8,7 @@ function fyNew(){let f=69.3;const q=[],D3=FYW.cv.map(o=>o.userData.dims);for(let
  return{ph:'q',t0:0,w:0,q,gi:-1,g:'',gt:-9,pe:null,rt:[],need:null,gn:0,early:0,ef:0,wg:0,rs:0,rh:0,rx:0,rb:0,miss:0,dk:0,re:0,vm:0,pk:0,pm:0,pt:0,ch:0,bn:0,bt:-9,sl:0,slT:0,sv:0,ls:0,ln:0,said:{},gap:99,ff:0};}
 function fySay(Q,k,txt,kind,hold,every){if(guide.quiet)return;const t=stats.t;if(Q.said[k]!=null&&(!every||t-Q.said[k]<every))return;Q.said[k]=t;if(guide.demo){guide.say=txt;return;}coach(txt,kind||'info',hold||2.6,kind==='warn'?4:3);}
 // 手勢：換手勢、記時間（量反應）、哨音
-function fyGes(Q,i,g){if(Q.gi===i&&Q.g===g)return;Q.gi=i;Q.g=g;Q.gt=stats.t;if(g==='come'||g==='stop'||g==='right'||g==='left'){Q.need={g,t:stats.t};Q.gn++;}else Q.need=null;if(!guide.quiet)fyWhistle(g);}
+function fyGes(Q,i,g){if(Q.gi===i&&Q.g===g)return;Q.gi=i;Q.g=g;Q.gt=stats.t;if(g==='come'||g==='stop'||g==='right'||g==='left'){Q.gn++;Q.need=(g==='come'&&sim.speed>.2)||(g==='stop'&&sim.speed<.2)?null:{g,t:stats.t};}else Q.need=null;if(!guide.quiet)fyWhistle(g);}
 function fyReact(Q,c){const N=Q.need;if(!N)return;const t=stats.t-N.t;const ok=N.g==='come'?c.speed>.25:N.g==='stop'?(c.brk>.08||c.speed<.1):N.g==='right'?c.steer<-.05:c.steer>.05;
  if(ok){Q.need=null;Q.rt.push(+Math.max(.05,t).toFixed(2));if(!guide.quiet&&!guide.demo&&t<1.1&&t>.12)fyToast(fyF(FY_SAY.nice,[t.toFixed(1)]),'nice');}else if(t>5)Q.need=null;}
 /* ---------- 車列：照順序走、停在自己的格子、跟著前車 ---------- */
@@ -33,9 +33,10 @@ function fyTick(lv,st,c,dt){if(!FYW.root)return null;const Q=st.fy||(st.fy=fyNew
   else if(Q.rs===2){Q.rb=Math.max(Q.rb,Q.rx-c.s);if(c.s>Q.rx+2.2){Q.rs=3;if(Q.rb<.35&&!auto)fyToast(fyT(FY_SAY.rNice),'nice');}}
   if(zf>-1){Q.ph='deck';Q.dk=0;}}
  else if(Q.ph==='deck'){Q.vm=Math.max(Q.vm,kmh);if(kmh>5.6)Q.ff+=dt;else Q.ff=0;if(Q.ff>1.2)fySay(Q,'fast',FY_SAY.fast,'warn',2,7);
-  if(Q.dk===0){Q.dk=1;fyGes(Q,2,side);fySay(Q,'dr',side==='right'?FY_SAY.deckR:FY_SAY.deckL,'info',2.8);}
+  if(Q.dk===0&&zf>2.5){Q.dk=1;fyGes(Q,2,side);fySay(Q,'dr',side==='right'?FY_SAY.deckR:FY_SAY.deckL,'info',2.8);}
   else if(Q.dk===1){if((Math.abs(c.d-A.L)<.45&&zf>13)||zf>23){Q.dk=2;fyGes(Q,3,'come');fySay(Q,'dg',FY_SAY.deckGo,'info',2);}}
-  else if(Q.dk===2){if(gap<9.5){Q.dk=3;fyGes(Q,3,'slow');fySay(Q,'ds',FY_SAY.deckSlow,'info',1.8);}}
+  else if(Q.dk===2){const e=c.d-A.L,wd=e>.4?'right':e<-.4?'left':Math.abs(e)<.2?'come':Q.g;if(wd!==Q.g&&gap>12&&t-Q.gt>.8){fyGes(Q,3,wd);Q.gn--;}   // 偏了：誘導員馬上比左／右修正
+   if(gap<9.5){Q.dk=3;fyGes(Q,3,'slow');fySay(Q,'ds',FY_SAY.deckSlow,'info',1.8);}}
   if(Q.dk===3){const tr=FY_GAP+Math.max(0,c.u)*.6+c.u*c.u/3.2;if(gap<=Math.max(1.1,tr)){Q.dk=4;Q.w=0;fyGes(Q,3,'stop');}else if(kmh<.3){Q.w+=dt;if(Q.w>2.2){Q.w=0;fySay(Q,'more',FY_SAY.more,'info',1.6,3);}}}
   if(Q.dk===4){if(gap<.38&&kmh>.4)fySay(Q,'close',FY_SAY.close,'warn',1.2,1.6);if(kmh<.3){Q.w+=dt;if(Q.w>.55){if(gap>2.3){Q.dk=2;Q.re++;Q.g='';fyGes(Q,3,'come');Q.gn--;fySay(Q,'more',FY_SAY.more,'info',1.6,1);}
      else{Q.pe=+Math.abs(gap-FY_GAP).toFixed(2);Q.pd=+Math.abs(c.d-A.L).toFixed(2);Q.ph='park';Q.t0=t;Q.pt=0;fyGes(Q,3,'ok');if(!auto){const cm=Math.round(Q.pe*100);fyToast(fyF(cm<=30?FY_SAY.perfect:FY_SAY.fine,[cm]),cm<=30?'best':'nice');fySnd(cm<=30?'best':'good');}}}}else Q.w=0;}}
@@ -45,7 +46,7 @@ function fyTick(lv,st,c,dt){if(!FYW.root)return null;const Q=st.fy||(st.fy=fyNew
  else if(Q.ph==='off'){const d=t-Q.t0;Q.vm=Math.max(Q.vm,c.s<FYS.stern?kmh:0);if(c.s<FYS.stern&&kmh>5.6)Q.ff+=dt;else Q.ff=0;if(Q.ff>2.4)fySay(Q,'fast2',FY_SAY.fast,'warn',2,9);
   for(let i=0;i<3;i++)if(d>1.2+i*1.5)Q.q[i].go=1;
   if(!Q.wg){if(Q.q[2].s>Q.q[2].pk+3.2||!Q.q[2].on){Q.wg=1;fyGes(Q,3,'come');fySay(Q,'o1',FY_SAY.q3,'info',2);}else if(!Q.ef&&kmh>1.4){Q.ef=1;Q.early++;fySay(Q,'e2'+Q.early,FY_SAY.early,'warn',2.6);}}
-  if(zf>70&&zf<112){if(!Q.ox){Q.ox=1;fyGes(Q,4,side==='right'?'left':'right');fySay(Q,'oc',FY_SAY.offC,'info',2.6);}else if(Q.ox===1&&(Math.abs(c.d)<.8||zf>101)){Q.ox=2;fyGes(Q,4,'come');Q.gn--;Q.need=null;}}
+  if(zf>66&&zf<112){if(!Q.ox){Q.ox=1;fyGes(Q,4,side==='right'?'left':'right');fySay(Q,'oc',FY_SAY.offC,'info',2.6);}else if(Q.ox===1&&(Math.abs(c.d)<.8||zf>101)){Q.ox=2;fyGes(Q,4,'come');Q.gn--;Q.need=null;}}
   if(c.s>FYS.trans){Q.ph='down';Q.g='';Q.gi=-1;Q.need=null;fySay(Q,'dn',FY_SAY.down,'info',2.4);}}
  else if(Q.ph==='down'){if(c.s>FYS.rb-1){Q.ph='out';fySay(Q,'out',FY_SAY.out,'info',4);}}
  else if(Q.ph==='out'){if(!Q.sl&&fb>340.2&&fb<FYS.line+.7&&kmh<.6){Q.slT+=dt;if(Q.slT>.35)Q.sl=1;}if(!Q.sl&&!Q.sv&&fb>FYS.line+1){Q.sv=1;fySay(Q,'lv',FY_SAY.lineV,'warn',3);}

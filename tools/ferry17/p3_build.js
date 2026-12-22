@@ -7,7 +7,7 @@ function fyMarkM(){if(FY.mkM)return FY.mkM;const m=new THREE.MeshBasicMaterial({
 // 甲板停的車：玩家車道兩側滿排，其他車道幾台；誘導員 M3 站的地方（玩家停好後的右前方）空一格
 function fyDeckLayout(){const L=fyL().L,near=[],far=[];let k=0;for(const x of[-5.4,-2.7,0,2.7,5.4,8.1]){if(Math.abs(x-L)<.1)continue;const nr=Math.abs(x-L)<2.8;let z=(nr?20:23)+((k*7)%5)*.35;const end=nr?87:80;
   while(true){const c=nr?FY_CARS[(k*3+1)%FY_CARS.length]:[['prius','aqua','kei','yaris'][k%4],[0xf2f2f0,0xb9bec4,0x24282e,0x2a4f8f,0xeeece6,0x4b4f55,0x9c1c25][(k*5+2)%7]],D=nr?fyDims(c[0],c[1]):{len:4.2,rear:2.1};k++;
-   if(Math.abs(x-(L-2.7))<.1&&z+D.len>49.0&&z<55.6)z=55.6;if(z+D.len>end)break;(nr?near:far).push({type:c[0],col:c[1],x:x+((k*13)%7-3)*.018,z:z+D.rear,near:true,z1:z+D.len});z+=D.len+.42+(k%3)*.12;}}
+   if(Math.abs(x-(L-2.7))<.1&&z+D.len>FY_SLOT-3&&z<FY_SLOT+3.6)z=FY_SLOT+3.6;if(z+D.len>end)break;(nr?near:far).push({type:c[0],col:c[1],x:x+((k*13)%7-3)*.018,z:z+D.rear,near:true,z1:z+D.len});z+=D.len+.42+(k%3)*.12;}}
  return{near,far};}
 function fyDeck(){const F=fyFr(FYS.door),g=fyGrp(F),W=FYS.W,Z=FYS.Z,H=FYS.H,dw=FYS.dw,dh=FYS.dh,b=new FyB(),nz=40;FYW.deck=g;FYW.FD=F;
  // 地板（鋼板塗裝＋繫固孔）
@@ -24,7 +24,7 @@ function fyDeck(){const F=fyFr(FYS.door),g=fyGrp(F),W=FYS.W,Z=FYS.Z,H=FYS.H,dw=F
  // 牆、肋骨、縱材、管線
  for(const s of[1,-1]){const x=s*W;b.box(.2,1.15,Z,x,.575,Z/2,'#46685a',0,0,[1,1,nz]);b.box(.2,H-1.15,Z,x,1.15+(H-1.15)/2,Z/2,'#d8dad2',0,0,[1,3,nz]);for(let z=1.3;z<Z;z+=2.6)b.box(.32,H-.05,.2,x-s*.16,H/2,z,'#c9ccc4',0,0,[1,3,1]);
   b.box(.36,.14,Z,x-s*.18,1.15,Z/2,'#b9bdb5',0,0,[1,1,nz]);b.box(.36,.14,Z,x-s*.18,3.05,Z/2,'#c4c7bf',0,0,[1,1,nz]);b.cyl(.07,.07,Z,x-s*.42,3.75,Z/2,'#7d8a90',8,Math.PI/2);b.cyl(.06,.06,Z,x-s*.42,3.55,Z/2,'#b23b2e',8,Math.PI/2);
-  for(const z of[12,44,76])b.box(.3,.8,.6,x-s*.42,1.7,z,'#c0302a');fyHit(...fyW(F,s*(W-.17),Z/2),F.h,Z/2,.17,'wall');}
+  for(const z of[12,44,76])b.box(.26,.8,.6,x-s*.28,1.7,z,'#c0302a');fyHit(...fyW(F,s*(W-.17),Z/2),F.h,Z/2,.17,'wall');}
  // 天花板：鋼板、橫樑、縱樑；右側最外道往上層的坡道上方有開口
  const uz0=18,uz1=50,ux=-W+1.31,uo=-W+2.62;b.box(2*W-2.62,.12,Z,1.31,H,Z/2,'#8e9498',0,0,[7,1,nz]);b.box(2.62,.12,28,ux,H,14,'#8e9498',0,0,[1,1,10]);b.box(2.62,.12,Z-uz1,ux,H,(uz1+Z)/2,'#8e9498',0,0,[1,1,18]);
  for(let z=1.3;z<Z;z+=2.6){if(z>28&&z<uz1)b.box(2*W-2.62,.55,.26,1.31,H-.275,z,'#a3a8aa',0,0,[7,1,1]);else b.box(2*W,.55,.26,0,H-.275,z,'#a3a8aa',0,0,[8,1,1]);}
@@ -48,9 +48,9 @@ function fyDeck(){const F=fyFr(FYS.door),g=fyGrp(F),W=FYS.W,Z=FYS.Z,H=FYS.H,dw=F
  for(const[z,m,w,h]of[[9.5,ban,2,1],[29.9,brk,1.9,.72],[40.3,zb,1,1],[58.5,brk,1.9,.72],[71.5,zc,1,1],[92.3,ban,2,1]]){g.add(fyPlane(w,h,m,W-.37,2.35,z,-Math.PI/2));if(z<16||z>52)g.add(fyPlane(w,h,m,-W+.37,2.35,z,Math.PI/2));}
  g.add(fyPlane(2.4,.6,up,ux,3.7,uz0-.3,Math.PI));g.add(fyPlane(3.0,1.0,ex,0,4.4,Z-2.2,Math.PI));
  // 停好的車、輪擋
- const lay=fyDeckLayout();FYW.lay=lay;const A=lay.near.filter(c=>c.z1<68),B=lay.near.filter(c=>c.z1>=68),fa=lay.far.filter(c=>c.z<68),fb=lay.far.filter(c=>c.z>=68);
+ const lay=fyDeckLayout();FYW.lay=lay;const A=lay.near.filter(c=>c.z1<64),B=lay.near.filter(c=>c.z1>=64),fa=lay.far.filter(c=>c.z<64),fb=lay.far.filter(c=>c.z>=64);
  const g2=new THREE.Group();g.add(g2);FYW.deckFront=g2;let t=0;t+=fyBake(g,F,A,{});t+=fyBake(g2,F,B,{ph:'a'});t+=fyBakeLo(g,F,fa,{});t+=fyBakeLo(g2,F,fb,{ph:'a'});FYW.tri=t;
- const ck=new FyB(),ck2=new FyB();for(const c of lay.near){const T=fyCarTpl(c.type,c.col,true),Q=T.o.userData.c161&&T.o.userData.c161.Q;if(!Q)continue;const w=T.D.wid/2-.2,bb=c.z1<68?ck:ck2;for(const s of[1,-1])for(const z of[Q.axF+Q.rW+.1,Q.axR-Q.rW-.1])bb.box(.26,.17,.2,c.x+s*w,.085,c.z+z,'#f2c200');}g.add(ck.mesh());g2.add(ck2.mesh());
+ const ck=new FyB(),ck2=new FyB();for(const c of lay.near){const T=fyCarTpl(c.type,c.col,true),Q=T.o.userData.c161&&T.o.userData.c161.Q;if(!Q)continue;const w=T.D.wid/2-.2,bb=c.z1<64?ck:ck2;for(const s of[1,-1])for(const z of[Q.axF+Q.rW+.1,Q.axR-Q.rW-.1])bb.box(.26,.17,.2,c.x+s*w,.085,c.z+z,'#f2c200');}g.add(ck.mesh());g2.add(ck2.mesh());
  // 玩家車的輪擋（停好才出現）：位置在 fySync 設
  {FYW.chock=new THREE.Group();const m=new FyB();m.box(.26,.17,.2,0,.085,0,'#f2c200');const G=m.build();for(let i=0;i<4;i++)FYW.chock.add(new THREE.Mesh(G,fyLam()));FYW.chock.visible=false;FYW.root.add(FYW.chock);}
  // 從外面看進去：門口一片半透明暗色（眼睛還沒適應室內），進艙就淡掉
@@ -61,12 +61,12 @@ function fyRamps(){const rib=(a,c)=>s=>Math.round(s/.4)%2?a:c,side=(b,s0,s1,w,t,
  const st=new THREE.MeshLambertMaterial({map:gameStripeTex()});const joint=(s,grp)=>{const p=posAt(s,0),m=new THREE.Mesh(new THREE.BoxGeometry(7,.05,.34),st);m.position.set(p.x,p.y+.02,p.z);m.rotation.y=p.h;m.rotation.x=-Math.atan(fyGrade(s));m.rotation.order='YXZ';grp.add(m);};
  const RA=new THREE.Group(),RB=new THREE.Group();FYW.root.add(RA,RB);FYW.RA=RA;FYW.RB=RB;
  // 岸上坡道（混凝土）
- const c1=new FyB();fyStrip(c1,147,FYS.rj,.8,-3.7,3.7,.012,s=>Math.round(s/.8)%2?'#8b908c':'#979c97');side(c1,148,FYS.rj,3.7,0,'#7f8480',-.02);fyFence(c1,fyAlong(148,FYS.rj,2,3.5),{c:'#f0c020'});fyFence(c1,fyAlong(148,FYS.rj,2,-3.5),{c:'#f0c020'});{const m=c1.mesh();m.receiveShadow=true;FYW.A.add(m);}joint(FYS.rf+1.2,FYW.A);
+ const c1=new FyB();fyStrip(c1,147,FYS.rj,.8,-3.7,3.7,.012,s=>Math.round(s/.8)%2?'#8b908c':'#979c97');side(c1,148,FYS.rj,3.7,0,'#7f8480',-.02);fyFence(c1,fyAlong(148,FYS.rj,2,3.5),{c:'#f0c020',ph:'a'});fyFence(c1,fyAlong(148,FYS.rj,2,-3.5),{c:'#f0c020',ph:'a'});{const m=c1.mesh();m.receiveShadow=true;FYW.A.add(m);}joint(FYS.rf+1.2,FYW.A);
  const c2=new FyB();fyStrip(c2,FYS.rj,FYS.door+.1,.4,-3.6,3.6,.012,rib('#4d5255','#5d6265'));side(c2,FYS.rj,FYS.door,3.6,.35,'#3f4447');fyFence(c2,fyAlong(FYS.rj,FYS.door-.4,1.95,3.5),{c:'#f0c020',ph:'a'});fyFence(c2,fyAlong(FYS.rj,FYS.door-.4,1.95,-3.5),{c:'#f0c020',ph:'a'});RA.add(c2.mesh(fyLamD()));joint(FYS.rj,RA);joint(FYS.door-.1,RA);
  const c3=new FyB();fyStrip(c3,FYS.stern-.1,FYS.rj2,.4,-3.6,3.6,.012,rib('#4d5255','#5d6265'));side(c3,FYS.trans,FYS.rj2,3.6,.35,'#3f4447');fyFence(c3,fyAlong(FYS.trans,FYS.rj2,2,3.5),{c:'#f0c020',ph:'b'});fyFence(c3,fyAlong(FYS.trans,FYS.rj2,2,-3.5),{c:'#f0c020',ph:'b'});RB.add(c3.mesh(fyLamD()));joint(FYS.trans,RB);joint(FYS.rj2,RB);
- const c4=new FyB();fyStrip(c4,FYS.rj2,FYS.rb+1,.8,-3.7,3.7,.012,s=>Math.round(s/.8)%2?'#8b908c':'#979c97');side(c4,FYS.rj2,FYS.rb,3.7,0,'#7f8480',-.02);fyFence(c4,fyAlong(FYS.rj2,FYS.rb,2,3.5),{c:'#f0c020'});fyFence(c4,fyAlong(FYS.rj2,FYS.rb,2,-3.5),{c:'#f0c020'});{const m=c4.mesh();m.receiveShadow=true;FYW.B.add(m);}
+ const c4=new FyB();fyStrip(c4,FYS.rj2,FYS.rb+1,.8,-3.7,3.7,.012,s=>Math.round(s/.8)%2?'#8b908c':'#979c97');side(c4,FYS.rj2,FYS.rb,3.7,0,'#7f8480',-.02);fyFence(c4,fyAlong(FYS.rj2,FYS.rb,2,3.5),{c:'#f0c020',ph:'b'});fyFence(c4,fyAlong(FYS.rj2,FYS.rb,2,-3.5),{c:'#f0c020',ph:'b'});{const m=c4.mesh();m.receiveShadow=true;FYW.B.add(m);}
  // 船艙門（關著的時候擋住）
- const FD=FYW.FD;fyHit(...fyW(FD,0,-.2),FD.h,.2,FYS.dw,'wall','b');fyHit(...fyW(FD,0,FYS.Z+.6),FD.h,.2,FYS.dw,'wall','a');}
+ const FD=FYW.FD;fyHit(...fyW(FD,0,.16),FD.h,.16,FYS.dw,'wall','b');fyHit(...fyW(FD,0,FYS.Z+1.6),FD.h,.16,FYS.dw,'wall','a');}
 
 /* ---------- 地面、海 ---------- */
 function fyGround(grp,F,x0,x1,z0,z1,y){const nx=Math.round((x1-x0)/8),nz=Math.round((z1-z0)/8),P=[],U=[],C=[],I=[],c=SURF.dry.c;for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*i/nx,z=z0+(z1-z0)*j/nz,k=.93+.08*Math.sin(i*1.7+j*2.3);P.push(x,y||0,z);U.push(x/4,z/4);C.push(c[0]*k,c[1]*k,c[2]*k);}
@@ -129,13 +129,14 @@ function fyPortB(){const A=fyL(),g=new THREE.Group();FYW.root.add(g);FYW.B=g;con
  // 到着港的建築、停著的車、樹
  const put=(x,z,w,h,l,c)=>{const v=fyW(FX,x,z);b.box(w,h,l,v[0],h/2,v[1],c,FX.h);};put(24,14,12,8,40,'#e6e8e4');put(24,14,12.2,1.8,40.2,'#3b5563');put(26,52,14,5.5,22,'#d8d2c4');put(-26,58,12,6.5,20,'#cfd6d8');put(-30,30,10,4.5,14,'#dcd8cc');
  const cs=[];for(let i=0;i<9;i++)if(i!==3&&i!==6)cs.push({type:['prius','kei','aqua','yaris'][i%4],col:[0xf2f2f0,0xb9bec4,0x24282e,0x2a4f8f,0x9c1c25][(i*2)%5],x:12,z:20+i*2.7,ry:Math.PI/2});fyBakeLo(fyGrp(FX,g),FX,cs,{});
- for(let i=0;i<26;i++){const r=(i*37)%23,v=fyW(FX,(i%2?14:-12)+(i%2?1:-1)*(r*.9+4),-20+i*4.2),h=4.5+(r%5)*.7;b.cyl(.16,.22,h*.5,v[0],h*.25,v[1],'#5b4a38',6);const q=new THREE.IcosahedronGeometry(1,1);q.scale(1.7+(r%3)*.3,h*.42,1.7+(r%4)*.25);q.translate(v[0],h*.68,v[1]);b.geo(q,r%2?'#4c6b3a':'#587743');}
+ for(let i=0;i<26;i++){const r=(i*37)%23,zt=-20+i*4.2;if(!(i%2)&&zt<16)continue;const v=fyW(FX,(i%2?14:-12)+(i%2?1:-1)*(r*.9+4),zt),h=4.5+(r%5)*.7;b.cyl(.16,.22,h*.5,v[0],h*.25,v[1],'#5b4a38',6);const q=new THREE.IcosahedronGeometry(1,1);q.scale(1.7+(r%3)*.3,h*.42,1.7+(r%4)*.25);q.translate(v[0],h*.68,v[1]);b.geo(q,r%2?'#4c6b3a':'#587743');}
  for(const z of[-12,20,48]){const v=fyW(FX,6.4,z);b.cyl(.09,.12,8,v[0],4,v[1],'#8d949b',8);}
  const m=b.mesh();m.receiveShadow=true;g.add(m);FYW.FX=FX;}
 
 /* ---------- 組裝 ---------- */
 function fyBuildAll(){const A=fyL();for(const k in FYW)if(!['tpl'].includes(k))delete FYW[k];Object.assign(FYW,{root:new THREE.Group(),col:[],cb:new Map(),cv:[],mk:[],tpl:{},hq:hqLevel(),line:FY.line,veil:[]});world.add(FYW.root);const t0=performance.now();
- fyDeck();fyPortA();fyPortB();fyRamps();fySea();
+ const ph=(n,p)=>{for(let i=n;i<FYW.col.length;i++)if(!FYW.col[i].ph)FYW.col[i].ph=p;return FYW.col.length;};
+ fyDeck();let n0=FYW.col.length;fyPortA();n0=ph(n0,'a');fyPortB();n0=ph(n0,'b');fyRamps();fySea();   // 港口的東西只在看得到的時候擋車
  {const S=fyShip(),F=fyFr(FYS.trans),g=new THREE.Group();g.position.set(F.x,FYW.FD.y-FY_SH.yC-.03,F.z);g.rotation.y=F.h+Math.PI;g.add(S.g);FYW.root.add(g);FYW.ship=g;FYW.sh=S;}
  // 會動的車（newCar：碰撞由 [1.2-N5] 處理）：前面三台、後面一台
  const T=A.k==='hok'?[['freed',0xaeb3b8],['aqua',0xf2f2f0],['prius',0x1d3152],['sienta',0xf2f2f0]]:[['noah',0xf2f2f0],['kei',0x9c1c25],['sienta',0x2a4f8f],['fit',0xb9bec4]];

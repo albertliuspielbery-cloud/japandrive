@@ -33706,7 +33706,7 @@ const fySS=(a,b,x)=>{const t=x<=a?0:x>=b?1:(x-a)/(b-a);return t*t*(3-2*t);};
 const fyGrade=s=>FYS.G*(fySS(148,152,s)*(1-fySS(178,182,s))-fySS(286,290,s)*(1-fySS(316,320,s)));
 // 車列、玩家在各段的橫向位置（待機車道 ld → 0 → 甲板車道 L → 0）
 function fyLat(s){const A=fyL();if(s<120)return A.ld*(1-fySS(71,86,s));if(s<240)return A.L*fySS(186,199,s);return A.L*(1-fySS(264,281,s));}
-const FY_SLOT=52,FY_GAP=.9;   // 前車車尾停在甲板 z＝52 m；目標車距 0.9 m（遊戲設定）
+const FY_SLOT=45,FY_GAP=.9;   // 前車車尾停在甲板 z＝45 m；目標車距 0.9 m（遊戲設定）
 /* ---------- 關卡 ---------- */
 const FY_KEY='ferry17';
 const G17F=Object.assign(g19Common(),{key:FY_KEY,fy17:true,name:FYT('汽車渡輪','Car ferry'),tag:FYT('基礎 · 汽車渡輪','Basics · Car ferry'),cardN:'',tod:'day',g19v:15,
@@ -33832,13 +33832,12 @@ function fyLabel(txt,w,h,bg,fg,px,sub,bd){return canvasTex(w,h,(g,W,H)=>{g.fillS
  g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='900 '+px+'px '+FY_JPF;g.fillText(txt,W/2,sub?H*.42:H/2+px*.04);if(sub){g.font='700 '+Math.round(px*.42)+'px '+FY_JPF;g.fillText(sub,W/2,H*.8);}});}
 
 /* ---------- 停著的車：真車（newCar）的零件簡化後依材質合併；外側用街景車外形 ---------- */
-const FY_CARS=[['prius',0xf2f2f0],['sienta',0xb9bec4],['kei',0xeeece6],['noah',0x24282e],['aqua',0x2a4f8f],['forester',0x4b4f55],['suv16',0x9c1c25],['keiht',0xf2f2f0]];
-const FY_CARS2=[['fit',0x6c6c56],['sed16',0x1d3152],['freed',0xaeb3b8]];
+const FY_CARS=[['prius',0xf2f2f0],['sienta',0xb9bec4],['kei',0xeeece6],['noah',0x24282e],['aqua',0x2a4f8f],['forester',0x4b4f55],['freed',0x9c1c25],['keiht',0xf2f2f0]];   // 只用 [1.6.1-CAR] 有簡化幾何的車型（名稱結尾 16 的沒有 → 會變成看不見的車）
 function fyCarTpl(type,col,near){const key=type+col+(near?'n':'m')+(hqOn()?'h':'');if(FYW.tpl[key])return FYW.tpl[key];const o=c161NR(()=>newCar(col,false,type));N5.seen.delete(o);const out=[],u=o.userData,Q=u.c161&&u.c161.Q;o.updateMatrixWorld(true);
- const D=u.dims;const push=(geo,mat,M)=>{if(geo&&geo.attributes.position.count)out.push({geo,mat,M:M||new THREE.Matrix4()});};
+ const D=u.dims;if(!Q)fyLog(new Error('no lod '+type),'tpl');const push=(geo,mat,M)=>{if(geo&&geo.attributes.position.count)out.push({geo,mat,M:M||new THREE.Matrix4()});};
  if(Q){const m=u.c161.m,L=near?null:(Q.c161.lod||c161NR(()=>c161Lod(Q)))[1],T={body:near?3000:0,glass:near?620:0,lamp:near?130:0,head:near?110:0};
-  for(const k of['body','glass','lamp','head'])if(m[k])push(near?c161NR(()=>c161Dec(Q[k],T[k],false,k==='glass')):L[k],m[k].material);
-  if(m.plate)push(m.plate.geometry,m.plate.material);
+  for(const k of['body','glass','lamp','head'])if(m[k])push(near?c161NR(()=>c161Dec(Q[k],T[k],false,k==='glass')):L[k],k==='lamp'?(FYW.lampM||(FYW.lampM=m[k].material)):m[k].material);
+  if(m.plate){const kk=Q.kei?'k':'w'+(type.length%2),P=FYW.plM||(FYW.plM={});push(m.plate.geometry,P[kk]||(P[kk]=m.plate.material));}   // 尾燈、車牌共用材質，少幾個 draw call
   const wg=c161NR(()=>c161WheelSet(o,Q,1,false));if(wg)push(wg,carShared().wheel,new THREE.Matrix4().makeTranslation(0,Q.rW,0));}
  for(const c of o.children)if(c.geometry===shadowGeo){c.updateMatrix();push(shadowGeo,shadowMat,c.matrix.clone());}
  return FYW.tpl[key]={parts:out,D,o};}
@@ -33884,14 +33883,14 @@ function fyCrewPose(g,name,t,dt){const U=g.userData.fyM,B=FY_POSE[name]||FY_POSE
 /* ---------- 船 ---------- */
 const FY_SH={L:118,B:26,Lb:36,yK:-6,yD:15,yC:5,cut:12};   // 船身：長 118、寬 26；船首 36 m 收尖；車輛甲板 yC、主甲板 yD；z＝0 船艉
 const fyHW=z=>{const t=(FY_SH.L-z)/FY_SH.Lb;if(t>=1)return 1;const u=Math.max(0,t);return .05+.95*Math.sqrt(1-(1-u)*(1-u));};
-function fyHullShape(sc,hole){const S=FY_SH,r=4,w=S.B/2*sc,rr=r*sc,s=new THREE.Shape();const YS=[.6,1.3,S.yC,8.2,9.5,9.9,10.3];s.moveTo(-w+rr,S.yK);s.lineTo(w-rr,S.yK);s.quadraticCurveTo(w,S.yK,w,S.yK+r);for(const y of YS)s.lineTo(w,y);s.lineTo(w,S.yD-r);s.quadraticCurveTo(w,S.yD,w-rr,S.yD);
+function fyHullShape(sc,hole){const S=FY_SH,r=4,w=S.B/2*sc,rr=r*sc,s=new THREE.Shape();const YS=[.6,1.3,S.yC-1.2,S.yC,8.2,9.5,9.9,10.3];s.moveTo(-w+rr,S.yK);s.lineTo(w-rr,S.yK);s.quadraticCurveTo(w,S.yK,w,S.yK+r);for(const y of YS)s.lineTo(w,y);s.lineTo(w,S.yD-r);s.quadraticCurveTo(w,S.yD,w-rr,S.yD);
  s.lineTo(-w+rr,S.yD);s.quadraticCurveTo(-w,S.yD,-w,S.yD-r);for(const y of YS.slice().reverse())s.lineTo(-w,y);s.lineTo(-w,S.yK+r);s.quadraticCurveTo(-w,S.yK,-w+rr,S.yK);
  if(hole){const h=new THREE.Path();h.moveTo(-FYS.dw,S.yC);h.lineTo(-FYS.dw,S.yC+FYS.dh);h.lineTo(FYS.dw,S.yC+FYS.dh);h.lineTo(FYS.dw,S.yC);h.closePath();s.holes.push(h);}return s;}
 function fyShip(){const S=FY_SH,A=fyL(),L=S.L,g=new THREE.Group(),zc=L-S.cut;const col=y=>y<.6?A.c3:y<1.3?'#b8332e':(y>8.2&&y<9.5)?A.c:(y>9.9&&y<10.3)?A.c:'#f2f3f0';
  const hg=new THREE.ExtrudeGeometry(fyHullShape(1),{depth:L,steps:59,curveSegments:6,bevelEnabled:false}),P=hg.attributes.position;for(let i=0;i<P.count;i++)P.setX(i,P.getX(i)*fyHW(P.getZ(i)));hg.deleteAttribute('normal');hg.computeVertexNormals();
  const N=hg.attributes.normal,keep=new FyB(),vis=new FyB();for(let t=0;t<P.count;t+=3){let y=0,z=0,z0=1e9,z1=-1e9;for(let k=0;k<3;k++){y+=P.getY(t+k)/3;const q=P.getZ(t+k);z+=q/3;z0=Math.min(z0,q);z1=Math.max(z1,q);}
   if(z1<.01)continue;   // 船艉那片平面另外畫（有門洞）
-  const T=(z>zc+.01&&y>S.yC)?vis:keep,c=fyC(col(y));for(let k=0;k<3;k++){const i=t+k;T.P.push(P.getX(i),P.getY(i),P.getZ(i));T.N.push(N.getX(i),N.getY(i),N.getZ(i));T.C.push(c.r,c.g,c.b);}}
+  const T=(z>zc+.01&&y>S.yC-1.2)?vis:keep,c=fyC(col(y));for(let k=0;k<3;k++){const i=t+k;T.P.push(P.getX(i),P.getY(i),P.getZ(i));T.N.push(N.getX(i),N.getY(i),N.getZ(i));T.C.push(c.r,c.g,c.b);}}
  hg.dispose();const hull=keep.mesh(fyLamD());hull.castShadow=false;g.add(hull);
  // 艏門：開（往上掀）、關各一份
  const vg=vis.build(),vo=vg.clone();vo.translate(0,-S.yD,-zc);vo.rotateX(-1.42);vo.translate(0,S.yD,zc);vo.computeBoundingSphere();const V1=new THREE.Group();V1.add(new THREE.Mesh(vo,fyLam()));V1.add(new THREE.Mesh(vo,new THREE.MeshLambertMaterial({color:0x4e5458,side:THREE.BackSide})));const V0=new THREE.Mesh(vg,fyLamD());g.add(V1,V0);
@@ -33904,6 +33903,7 @@ function fyShip(){const S=FY_SH,A=fyL(),L=S.L,g=new THREE.Group(),zc=L-S.cut;con
  // 門板（關起來才看得到）
  const door=z=>{const m=new THREE.Mesh(new THREE.BoxGeometry(2*dw,FYS.dh,.16),new THREE.MeshLambertMaterial({color:0xb9bfc2}));m.position.set(0,y0+FYS.dh/2,z);g.add(m);const d=new FyB();for(let i=-3;i<=3;i++)d.box(.12,FYS.dh-.2,.1,i*1.05,y0+FYS.dh/2,z+(z>50?-.12:.12),'#8e979c');const q=d.mesh();g.add(q);return[m,q];};
  const D0=door(zc-.12),D1=door(.35);
+ {const q=new FyB();for(let z=zc;z<L-.01;z+=1.5){const a=S.B/2*fyHW(z)*.99,c=S.B/2*fyHW(Math.min(L,z+1.5))*.99,y=S.yC-1.22;q.quad([-a,y,z],[-c,y,z+1.5],[c,y,z+1.5],[a,y,z],'#5b6064');}g.add(q.mesh(fyLamD()));}   // 船艏門打開後露出來的平台（在跳板下面）
  for(const x of[-5,5]){const a=new THREE.Vector3(x,S.yD,zc-1.5),c=new THREE.Vector3(x,S.yD+7.6,zc+1.2),m=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,a.distanceTo(c),8),new THREE.MeshLambertMaterial({color:0xc9cdd0}));m.position.copy(a).add(c).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),c.clone().sub(a).normalize());V1.add(m);}
  // 上部構造（側面輪廓擠出）、窗列、船橋、煙囪、救生艇
  const T=canvasTex(128,256,(c,W,H)=>{c.fillStyle='#f3f4f1';c.fillRect(0,0,W,H);c.fillStyle='#c9ccc8';c.fillRect(0,H-6,W,6);const q=c.createLinearGradient(0,96,0,176);q.addColorStop(0,'#3a4c5e');q.addColorStop(1,'#17212c');c.fillStyle=q;c.fillRect(18,92,92,78);c.fillStyle='rgba(255,255,255,.18)';c.fillRect(22,96,40,10);});T.wrapS=T.wrapT=THREE.RepeatWrapping;T.repeat.set(.5,.25);
@@ -33934,7 +33934,7 @@ function fyMarkM(){if(FY.mkM)return FY.mkM;const m=new THREE.MeshBasicMaterial({
 // 甲板停的車：玩家車道兩側滿排，其他車道幾台；誘導員 M3 站的地方（玩家停好後的右前方）空一格
 function fyDeckLayout(){const L=fyL().L,near=[],far=[];let k=0;for(const x of[-5.4,-2.7,0,2.7,5.4,8.1]){if(Math.abs(x-L)<.1)continue;const nr=Math.abs(x-L)<2.8;let z=(nr?20:23)+((k*7)%5)*.35;const end=nr?87:80;
   while(true){const c=nr?FY_CARS[(k*3+1)%FY_CARS.length]:[['prius','aqua','kei','yaris'][k%4],[0xf2f2f0,0xb9bec4,0x24282e,0x2a4f8f,0xeeece6,0x4b4f55,0x9c1c25][(k*5+2)%7]],D=nr?fyDims(c[0],c[1]):{len:4.2,rear:2.1};k++;
-   if(Math.abs(x-(L-2.7))<.1&&z+D.len>49.0&&z<55.6)z=55.6;if(z+D.len>end)break;(nr?near:far).push({type:c[0],col:c[1],x:x+((k*13)%7-3)*.018,z:z+D.rear,near:true,z1:z+D.len});z+=D.len+.42+(k%3)*.12;}}
+   if(Math.abs(x-(L-2.7))<.1&&z+D.len>FY_SLOT-3&&z<FY_SLOT+3.6)z=FY_SLOT+3.6;if(z+D.len>end)break;(nr?near:far).push({type:c[0],col:c[1],x:x+((k*13)%7-3)*.018,z:z+D.rear,near:true,z1:z+D.len});z+=D.len+.42+(k%3)*.12;}}
  return{near,far};}
 function fyDeck(){const F=fyFr(FYS.door),g=fyGrp(F),W=FYS.W,Z=FYS.Z,H=FYS.H,dw=FYS.dw,dh=FYS.dh,b=new FyB(),nz=40;FYW.deck=g;FYW.FD=F;
  // 地板（鋼板塗裝＋繫固孔）
@@ -33951,7 +33951,7 @@ function fyDeck(){const F=fyFr(FYS.door),g=fyGrp(F),W=FYS.W,Z=FYS.Z,H=FYS.H,dw=F
  // 牆、肋骨、縱材、管線
  for(const s of[1,-1]){const x=s*W;b.box(.2,1.15,Z,x,.575,Z/2,'#46685a',0,0,[1,1,nz]);b.box(.2,H-1.15,Z,x,1.15+(H-1.15)/2,Z/2,'#d8dad2',0,0,[1,3,nz]);for(let z=1.3;z<Z;z+=2.6)b.box(.32,H-.05,.2,x-s*.16,H/2,z,'#c9ccc4',0,0,[1,3,1]);
   b.box(.36,.14,Z,x-s*.18,1.15,Z/2,'#b9bdb5',0,0,[1,1,nz]);b.box(.36,.14,Z,x-s*.18,3.05,Z/2,'#c4c7bf',0,0,[1,1,nz]);b.cyl(.07,.07,Z,x-s*.42,3.75,Z/2,'#7d8a90',8,Math.PI/2);b.cyl(.06,.06,Z,x-s*.42,3.55,Z/2,'#b23b2e',8,Math.PI/2);
-  for(const z of[12,44,76])b.box(.3,.8,.6,x-s*.42,1.7,z,'#c0302a');fyHit(...fyW(F,s*(W-.17),Z/2),F.h,Z/2,.17,'wall');}
+  for(const z of[12,44,76])b.box(.26,.8,.6,x-s*.28,1.7,z,'#c0302a');fyHit(...fyW(F,s*(W-.17),Z/2),F.h,Z/2,.17,'wall');}
  // 天花板：鋼板、橫樑、縱樑；右側最外道往上層的坡道上方有開口
  const uz0=18,uz1=50,ux=-W+1.31,uo=-W+2.62;b.box(2*W-2.62,.12,Z,1.31,H,Z/2,'#8e9498',0,0,[7,1,nz]);b.box(2.62,.12,28,ux,H,14,'#8e9498',0,0,[1,1,10]);b.box(2.62,.12,Z-uz1,ux,H,(uz1+Z)/2,'#8e9498',0,0,[1,1,18]);
  for(let z=1.3;z<Z;z+=2.6){if(z>28&&z<uz1)b.box(2*W-2.62,.55,.26,1.31,H-.275,z,'#a3a8aa',0,0,[7,1,1]);else b.box(2*W,.55,.26,0,H-.275,z,'#a3a8aa',0,0,[8,1,1]);}
@@ -33975,9 +33975,9 @@ function fyDeck(){const F=fyFr(FYS.door),g=fyGrp(F),W=FYS.W,Z=FYS.Z,H=FYS.H,dw=F
  for(const[z,m,w,h]of[[9.5,ban,2,1],[29.9,brk,1.9,.72],[40.3,zb,1,1],[58.5,brk,1.9,.72],[71.5,zc,1,1],[92.3,ban,2,1]]){g.add(fyPlane(w,h,m,W-.37,2.35,z,-Math.PI/2));if(z<16||z>52)g.add(fyPlane(w,h,m,-W+.37,2.35,z,Math.PI/2));}
  g.add(fyPlane(2.4,.6,up,ux,3.7,uz0-.3,Math.PI));g.add(fyPlane(3.0,1.0,ex,0,4.4,Z-2.2,Math.PI));
  // 停好的車、輪擋
- const lay=fyDeckLayout();FYW.lay=lay;const A=lay.near.filter(c=>c.z1<68),B=lay.near.filter(c=>c.z1>=68),fa=lay.far.filter(c=>c.z<68),fb=lay.far.filter(c=>c.z>=68);
+ const lay=fyDeckLayout();FYW.lay=lay;const A=lay.near.filter(c=>c.z1<64),B=lay.near.filter(c=>c.z1>=64),fa=lay.far.filter(c=>c.z<64),fb=lay.far.filter(c=>c.z>=64);
  const g2=new THREE.Group();g.add(g2);FYW.deckFront=g2;let t=0;t+=fyBake(g,F,A,{});t+=fyBake(g2,F,B,{ph:'a'});t+=fyBakeLo(g,F,fa,{});t+=fyBakeLo(g2,F,fb,{ph:'a'});FYW.tri=t;
- const ck=new FyB(),ck2=new FyB();for(const c of lay.near){const T=fyCarTpl(c.type,c.col,true),Q=T.o.userData.c161&&T.o.userData.c161.Q;if(!Q)continue;const w=T.D.wid/2-.2,bb=c.z1<68?ck:ck2;for(const s of[1,-1])for(const z of[Q.axF+Q.rW+.1,Q.axR-Q.rW-.1])bb.box(.26,.17,.2,c.x+s*w,.085,c.z+z,'#f2c200');}g.add(ck.mesh());g2.add(ck2.mesh());
+ const ck=new FyB(),ck2=new FyB();for(const c of lay.near){const T=fyCarTpl(c.type,c.col,true),Q=T.o.userData.c161&&T.o.userData.c161.Q;if(!Q)continue;const w=T.D.wid/2-.2,bb=c.z1<64?ck:ck2;for(const s of[1,-1])for(const z of[Q.axF+Q.rW+.1,Q.axR-Q.rW-.1])bb.box(.26,.17,.2,c.x+s*w,.085,c.z+z,'#f2c200');}g.add(ck.mesh());g2.add(ck2.mesh());
  // 玩家車的輪擋（停好才出現）：位置在 fySync 設
  {FYW.chock=new THREE.Group();const m=new FyB();m.box(.26,.17,.2,0,.085,0,'#f2c200');const G=m.build();for(let i=0;i<4;i++)FYW.chock.add(new THREE.Mesh(G,fyLam()));FYW.chock.visible=false;FYW.root.add(FYW.chock);}
  // 從外面看進去：門口一片半透明暗色（眼睛還沒適應室內），進艙就淡掉
@@ -33988,12 +33988,12 @@ function fyRamps(){const rib=(a,c)=>s=>Math.round(s/.4)%2?a:c,side=(b,s0,s1,w,t,
  const st=new THREE.MeshLambertMaterial({map:gameStripeTex()});const joint=(s,grp)=>{const p=posAt(s,0),m=new THREE.Mesh(new THREE.BoxGeometry(7,.05,.34),st);m.position.set(p.x,p.y+.02,p.z);m.rotation.y=p.h;m.rotation.x=-Math.atan(fyGrade(s));m.rotation.order='YXZ';grp.add(m);};
  const RA=new THREE.Group(),RB=new THREE.Group();FYW.root.add(RA,RB);FYW.RA=RA;FYW.RB=RB;
  // 岸上坡道（混凝土）
- const c1=new FyB();fyStrip(c1,147,FYS.rj,.8,-3.7,3.7,.012,s=>Math.round(s/.8)%2?'#8b908c':'#979c97');side(c1,148,FYS.rj,3.7,0,'#7f8480',-.02);fyFence(c1,fyAlong(148,FYS.rj,2,3.5),{c:'#f0c020'});fyFence(c1,fyAlong(148,FYS.rj,2,-3.5),{c:'#f0c020'});{const m=c1.mesh();m.receiveShadow=true;FYW.A.add(m);}joint(FYS.rf+1.2,FYW.A);
+ const c1=new FyB();fyStrip(c1,147,FYS.rj,.8,-3.7,3.7,.012,s=>Math.round(s/.8)%2?'#8b908c':'#979c97');side(c1,148,FYS.rj,3.7,0,'#7f8480',-.02);fyFence(c1,fyAlong(148,FYS.rj,2,3.5),{c:'#f0c020',ph:'a'});fyFence(c1,fyAlong(148,FYS.rj,2,-3.5),{c:'#f0c020',ph:'a'});{const m=c1.mesh();m.receiveShadow=true;FYW.A.add(m);}joint(FYS.rf+1.2,FYW.A);
  const c2=new FyB();fyStrip(c2,FYS.rj,FYS.door+.1,.4,-3.6,3.6,.012,rib('#4d5255','#5d6265'));side(c2,FYS.rj,FYS.door,3.6,.35,'#3f4447');fyFence(c2,fyAlong(FYS.rj,FYS.door-.4,1.95,3.5),{c:'#f0c020',ph:'a'});fyFence(c2,fyAlong(FYS.rj,FYS.door-.4,1.95,-3.5),{c:'#f0c020',ph:'a'});RA.add(c2.mesh(fyLamD()));joint(FYS.rj,RA);joint(FYS.door-.1,RA);
  const c3=new FyB();fyStrip(c3,FYS.stern-.1,FYS.rj2,.4,-3.6,3.6,.012,rib('#4d5255','#5d6265'));side(c3,FYS.trans,FYS.rj2,3.6,.35,'#3f4447');fyFence(c3,fyAlong(FYS.trans,FYS.rj2,2,3.5),{c:'#f0c020',ph:'b'});fyFence(c3,fyAlong(FYS.trans,FYS.rj2,2,-3.5),{c:'#f0c020',ph:'b'});RB.add(c3.mesh(fyLamD()));joint(FYS.trans,RB);joint(FYS.rj2,RB);
- const c4=new FyB();fyStrip(c4,FYS.rj2,FYS.rb+1,.8,-3.7,3.7,.012,s=>Math.round(s/.8)%2?'#8b908c':'#979c97');side(c4,FYS.rj2,FYS.rb,3.7,0,'#7f8480',-.02);fyFence(c4,fyAlong(FYS.rj2,FYS.rb,2,3.5),{c:'#f0c020'});fyFence(c4,fyAlong(FYS.rj2,FYS.rb,2,-3.5),{c:'#f0c020'});{const m=c4.mesh();m.receiveShadow=true;FYW.B.add(m);}
+ const c4=new FyB();fyStrip(c4,FYS.rj2,FYS.rb+1,.8,-3.7,3.7,.012,s=>Math.round(s/.8)%2?'#8b908c':'#979c97');side(c4,FYS.rj2,FYS.rb,3.7,0,'#7f8480',-.02);fyFence(c4,fyAlong(FYS.rj2,FYS.rb,2,3.5),{c:'#f0c020',ph:'b'});fyFence(c4,fyAlong(FYS.rj2,FYS.rb,2,-3.5),{c:'#f0c020',ph:'b'});{const m=c4.mesh();m.receiveShadow=true;FYW.B.add(m);}
  // 船艙門（關著的時候擋住）
- const FD=FYW.FD;fyHit(...fyW(FD,0,-.2),FD.h,.2,FYS.dw,'wall','b');fyHit(...fyW(FD,0,FYS.Z+.6),FD.h,.2,FYS.dw,'wall','a');}
+ const FD=FYW.FD;fyHit(...fyW(FD,0,.16),FD.h,.16,FYS.dw,'wall','b');fyHit(...fyW(FD,0,FYS.Z+1.6),FD.h,.16,FYS.dw,'wall','a');}
 
 /* ---------- 地面、海 ---------- */
 function fyGround(grp,F,x0,x1,z0,z1,y){const nx=Math.round((x1-x0)/8),nz=Math.round((z1-z0)/8),P=[],U=[],C=[],I=[],c=SURF.dry.c;for(let j=0;j<=nz;j++)for(let i=0;i<=nx;i++){const x=x0+(x1-x0)*i/nx,z=z0+(z1-z0)*j/nz,k=.93+.08*Math.sin(i*1.7+j*2.3);P.push(x,y||0,z);U.push(x/4,z/4);C.push(c[0]*k,c[1]*k,c[2]*k);}
@@ -34056,13 +34056,14 @@ function fyPortB(){const A=fyL(),g=new THREE.Group();FYW.root.add(g);FYW.B=g;con
  // 到着港的建築、停著的車、樹
  const put=(x,z,w,h,l,c)=>{const v=fyW(FX,x,z);b.box(w,h,l,v[0],h/2,v[1],c,FX.h);};put(24,14,12,8,40,'#e6e8e4');put(24,14,12.2,1.8,40.2,'#3b5563');put(26,52,14,5.5,22,'#d8d2c4');put(-26,58,12,6.5,20,'#cfd6d8');put(-30,30,10,4.5,14,'#dcd8cc');
  const cs=[];for(let i=0;i<9;i++)if(i!==3&&i!==6)cs.push({type:['prius','kei','aqua','yaris'][i%4],col:[0xf2f2f0,0xb9bec4,0x24282e,0x2a4f8f,0x9c1c25][(i*2)%5],x:12,z:20+i*2.7,ry:Math.PI/2});fyBakeLo(fyGrp(FX,g),FX,cs,{});
- for(let i=0;i<26;i++){const r=(i*37)%23,v=fyW(FX,(i%2?14:-12)+(i%2?1:-1)*(r*.9+4),-20+i*4.2),h=4.5+(r%5)*.7;b.cyl(.16,.22,h*.5,v[0],h*.25,v[1],'#5b4a38',6);const q=new THREE.IcosahedronGeometry(1,1);q.scale(1.7+(r%3)*.3,h*.42,1.7+(r%4)*.25);q.translate(v[0],h*.68,v[1]);b.geo(q,r%2?'#4c6b3a':'#587743');}
+ for(let i=0;i<26;i++){const r=(i*37)%23,zt=-20+i*4.2;if(!(i%2)&&zt<16)continue;const v=fyW(FX,(i%2?14:-12)+(i%2?1:-1)*(r*.9+4),zt),h=4.5+(r%5)*.7;b.cyl(.16,.22,h*.5,v[0],h*.25,v[1],'#5b4a38',6);const q=new THREE.IcosahedronGeometry(1,1);q.scale(1.7+(r%3)*.3,h*.42,1.7+(r%4)*.25);q.translate(v[0],h*.68,v[1]);b.geo(q,r%2?'#4c6b3a':'#587743');}
  for(const z of[-12,20,48]){const v=fyW(FX,6.4,z);b.cyl(.09,.12,8,v[0],4,v[1],'#8d949b',8);}
  const m=b.mesh();m.receiveShadow=true;g.add(m);FYW.FX=FX;}
 
 /* ---------- 組裝 ---------- */
 function fyBuildAll(){const A=fyL();for(const k in FYW)if(!['tpl'].includes(k))delete FYW[k];Object.assign(FYW,{root:new THREE.Group(),col:[],cb:new Map(),cv:[],mk:[],tpl:{},hq:hqLevel(),line:FY.line,veil:[]});world.add(FYW.root);const t0=performance.now();
- fyDeck();fyPortA();fyPortB();fyRamps();fySea();
+ const ph=(n,p)=>{for(let i=n;i<FYW.col.length;i++)if(!FYW.col[i].ph)FYW.col[i].ph=p;return FYW.col.length;};
+ fyDeck();let n0=FYW.col.length;fyPortA();n0=ph(n0,'a');fyPortB();n0=ph(n0,'b');fyRamps();fySea();   // 港口的東西只在看得到的時候擋車
  {const S=fyShip(),F=fyFr(FYS.trans),g=new THREE.Group();g.position.set(F.x,FYW.FD.y-FY_SH.yC-.03,F.z);g.rotation.y=F.h+Math.PI;g.add(S.g);FYW.root.add(g);FYW.ship=g;FYW.sh=S;}
  // 會動的車（newCar：碰撞由 [1.2-N5] 處理）：前面三台、後面一台
  const T=A.k==='hok'?[['freed',0xaeb3b8],['aqua',0xf2f2f0],['prius',0x1d3152],['sienta',0xf2f2f0]]:[['noah',0xf2f2f0],['kei',0x9c1c25],['sienta',0x2a4f8f],['fit',0xb9bec4]];
@@ -34084,7 +34085,7 @@ function fyNew(){let f=69.3;const q=[],D3=FYW.cv.map(o=>o.userData.dims);for(let
  return{ph:'q',t0:0,w:0,q,gi:-1,g:'',gt:-9,pe:null,rt:[],need:null,gn:0,early:0,ef:0,wg:0,rs:0,rh:0,rx:0,rb:0,miss:0,dk:0,re:0,vm:0,pk:0,pm:0,pt:0,ch:0,bn:0,bt:-9,sl:0,slT:0,sv:0,ls:0,ln:0,said:{},gap:99,ff:0};}
 function fySay(Q,k,txt,kind,hold,every){if(guide.quiet)return;const t=stats.t;if(Q.said[k]!=null&&(!every||t-Q.said[k]<every))return;Q.said[k]=t;if(guide.demo){guide.say=txt;return;}coach(txt,kind||'info',hold||2.6,kind==='warn'?4:3);}
 // 手勢：換手勢、記時間（量反應）、哨音
-function fyGes(Q,i,g){if(Q.gi===i&&Q.g===g)return;Q.gi=i;Q.g=g;Q.gt=stats.t;if(g==='come'||g==='stop'||g==='right'||g==='left'){Q.need={g,t:stats.t};Q.gn++;}else Q.need=null;if(!guide.quiet)fyWhistle(g);}
+function fyGes(Q,i,g){if(Q.gi===i&&Q.g===g)return;Q.gi=i;Q.g=g;Q.gt=stats.t;if(g==='come'||g==='stop'||g==='right'||g==='left'){Q.gn++;Q.need=(g==='come'&&sim.speed>.2)||(g==='stop'&&sim.speed<.2)?null:{g,t:stats.t};}else Q.need=null;if(!guide.quiet)fyWhistle(g);}
 function fyReact(Q,c){const N=Q.need;if(!N)return;const t=stats.t-N.t;const ok=N.g==='come'?c.speed>.25:N.g==='stop'?(c.brk>.08||c.speed<.1):N.g==='right'?c.steer<-.05:c.steer>.05;
  if(ok){Q.need=null;Q.rt.push(+Math.max(.05,t).toFixed(2));if(!guide.quiet&&!guide.demo&&t<1.1&&t>.12)fyToast(fyF(FY_SAY.nice,[t.toFixed(1)]),'nice');}else if(t>5)Q.need=null;}
 /* ---------- 車列：照順序走、停在自己的格子、跟著前車 ---------- */
@@ -34109,9 +34110,10 @@ function fyTick(lv,st,c,dt){if(!FYW.root)return null;const Q=st.fy||(st.fy=fyNew
   else if(Q.rs===2){Q.rb=Math.max(Q.rb,Q.rx-c.s);if(c.s>Q.rx+2.2){Q.rs=3;if(Q.rb<.35&&!auto)fyToast(fyT(FY_SAY.rNice),'nice');}}
   if(zf>-1){Q.ph='deck';Q.dk=0;}}
  else if(Q.ph==='deck'){Q.vm=Math.max(Q.vm,kmh);if(kmh>5.6)Q.ff+=dt;else Q.ff=0;if(Q.ff>1.2)fySay(Q,'fast',FY_SAY.fast,'warn',2,7);
-  if(Q.dk===0){Q.dk=1;fyGes(Q,2,side);fySay(Q,'dr',side==='right'?FY_SAY.deckR:FY_SAY.deckL,'info',2.8);}
+  if(Q.dk===0&&zf>2.5){Q.dk=1;fyGes(Q,2,side);fySay(Q,'dr',side==='right'?FY_SAY.deckR:FY_SAY.deckL,'info',2.8);}
   else if(Q.dk===1){if((Math.abs(c.d-A.L)<.45&&zf>13)||zf>23){Q.dk=2;fyGes(Q,3,'come');fySay(Q,'dg',FY_SAY.deckGo,'info',2);}}
-  else if(Q.dk===2){if(gap<9.5){Q.dk=3;fyGes(Q,3,'slow');fySay(Q,'ds',FY_SAY.deckSlow,'info',1.8);}}
+  else if(Q.dk===2){const e=c.d-A.L,wd=e>.4?'right':e<-.4?'left':Math.abs(e)<.2?'come':Q.g;if(wd!==Q.g&&gap>12&&t-Q.gt>.8){fyGes(Q,3,wd);Q.gn--;}   // 偏了：誘導員馬上比左／右修正
+   if(gap<9.5){Q.dk=3;fyGes(Q,3,'slow');fySay(Q,'ds',FY_SAY.deckSlow,'info',1.8);}}
   if(Q.dk===3){const tr=FY_GAP+Math.max(0,c.u)*.6+c.u*c.u/3.2;if(gap<=Math.max(1.1,tr)){Q.dk=4;Q.w=0;fyGes(Q,3,'stop');}else if(kmh<.3){Q.w+=dt;if(Q.w>2.2){Q.w=0;fySay(Q,'more',FY_SAY.more,'info',1.6,3);}}}
   if(Q.dk===4){if(gap<.38&&kmh>.4)fySay(Q,'close',FY_SAY.close,'warn',1.2,1.6);if(kmh<.3){Q.w+=dt;if(Q.w>.55){if(gap>2.3){Q.dk=2;Q.re++;Q.g='';fyGes(Q,3,'come');Q.gn--;fySay(Q,'more',FY_SAY.more,'info',1.6,1);}
      else{Q.pe=+Math.abs(gap-FY_GAP).toFixed(2);Q.pd=+Math.abs(c.d-A.L).toFixed(2);Q.ph='park';Q.t0=t;Q.pt=0;fyGes(Q,3,'ok');if(!auto){const cm=Math.round(Q.pe*100);fyToast(fyF(cm<=30?FY_SAY.perfect:FY_SAY.fine,[cm]),cm<=30?'best':'nice');fySnd(cm<=30?'best':'good');}}}}else Q.w=0;}}
@@ -34121,7 +34123,7 @@ function fyTick(lv,st,c,dt){if(!FYW.root)return null;const Q=st.fy||(st.fy=fyNew
  else if(Q.ph==='off'){const d=t-Q.t0;Q.vm=Math.max(Q.vm,c.s<FYS.stern?kmh:0);if(c.s<FYS.stern&&kmh>5.6)Q.ff+=dt;else Q.ff=0;if(Q.ff>2.4)fySay(Q,'fast2',FY_SAY.fast,'warn',2,9);
   for(let i=0;i<3;i++)if(d>1.2+i*1.5)Q.q[i].go=1;
   if(!Q.wg){if(Q.q[2].s>Q.q[2].pk+3.2||!Q.q[2].on){Q.wg=1;fyGes(Q,3,'come');fySay(Q,'o1',FY_SAY.q3,'info',2);}else if(!Q.ef&&kmh>1.4){Q.ef=1;Q.early++;fySay(Q,'e2'+Q.early,FY_SAY.early,'warn',2.6);}}
-  if(zf>70&&zf<112){if(!Q.ox){Q.ox=1;fyGes(Q,4,side==='right'?'left':'right');fySay(Q,'oc',FY_SAY.offC,'info',2.6);}else if(Q.ox===1&&(Math.abs(c.d)<.8||zf>101)){Q.ox=2;fyGes(Q,4,'come');Q.gn--;Q.need=null;}}
+  if(zf>66&&zf<112){if(!Q.ox){Q.ox=1;fyGes(Q,4,side==='right'?'left':'right');fySay(Q,'oc',FY_SAY.offC,'info',2.6);}else if(Q.ox===1&&(Math.abs(c.d)<.8||zf>101)){Q.ox=2;fyGes(Q,4,'come');Q.gn--;Q.need=null;}}
   if(c.s>FYS.trans){Q.ph='down';Q.g='';Q.gi=-1;Q.need=null;fySay(Q,'dn',FY_SAY.down,'info',2.4);}}
  else if(Q.ph==='down'){if(c.s>FYS.rb-1){Q.ph='out';fySay(Q,'out',FY_SAY.out,'info',4);}}
  else if(Q.ph==='out'){if(!Q.sl&&fb>340.2&&fb<FYS.line+.7&&kmh<.6){Q.slT+=dt;if(Q.slT>.35)Q.sl=1;}if(!Q.sl&&!Q.sv&&fb>FYS.line+1){Q.sv=1;fySay(Q,'lv',FY_SAY.lineV,'warn',3);}
@@ -34268,7 +34270,7 @@ const fyClk=(id,f)=>{const b=$(id);if(b)b.addEventListener('click',e=>{e.stopPro
 // 依狀態開關畫面（示範時不開，教練自動做）
 function fyOverlay(Q){const run=state==='run',auto=guide.demo||guide.quiet;const cine=run&&Q.ph==='sail';if(cine!==FY.cineOn){FY.cineOn=cine;if(cine){cam.init=false;$('hud').hidden=true;if(!auto)fySnd('horn');}else{fyCineEnd();if(run)$('hud').hidden=false;}}
  if(!run){if(FY.ov&&FY.ov!=='desk')fyOvHide();return;}
- if(auto){if(FY.ov)fyOvHide();if(cine)fySailUi(Q,true);return;}
+ if(auto){if(cine)fySailUi(Q,true);else if(FY.ov)fyOvHide();return;}
  if(Q.ph==='park'&&!FY.ov&&Q.pk<5&&stats.t-Q.t0>1.1)fyParkOpen(Q);if(FY.ov==='park'&&Q.ph!=='park')fyOvHide();
  if(cine){if(FY.ov!=='sail')fySailUi(Q);else fySailTick(Q);}else if(FY.ov==='sail')fyOvHide();
  if(Q.ph==='wake'&&FY.ov!=='wake')fyWakeUi(Q);else if(FY.ov==='wake'&&Q.ph!=='wake')fyOvHide();}

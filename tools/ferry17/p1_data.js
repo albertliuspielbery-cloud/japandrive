@@ -36,7 +36,7 @@ const fySS=(a,b,x)=>{const t=x<=a?0:x>=b?1:(x-a)/(b-a);return t*t*(3-2*t);};
 const fyGrade=s=>FYS.G*(fySS(148,152,s)*(1-fySS(178,182,s))-fySS(286,290,s)*(1-fySS(316,320,s)));
 // 車列、玩家在各段的橫向位置（待機車道 ld → 0 → 甲板車道 L → 0）
 function fyLat(s){const A=fyL();if(s<120)return A.ld*(1-fySS(71,86,s));if(s<240)return A.L*fySS(186,199,s);return A.L*(1-fySS(264,281,s));}
-const FY_SLOT=52,FY_GAP=.9;   // 前車車尾停在甲板 z＝52 m；目標車距 0.9 m（遊戲設定）
+const FY_SLOT=45,FY_GAP=.9;   // 前車車尾停在甲板 z＝45 m；目標車距 0.9 m（遊戲設定）
 /* ---------- 關卡 ---------- */
 const FY_KEY='ferry17';
 const G17F=Object.assign(g19Common(),{key:FY_KEY,fy17:true,name:FYT('汽車渡輪','Car ferry'),tag:FYT('基礎 · 汽車渡輪','Basics · Car ferry'),cardN:'',tod:'day',g19v:15,
