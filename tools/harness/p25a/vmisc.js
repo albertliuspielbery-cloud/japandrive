@@ -5,7 +5,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'landscape'
 const LOG=(k,v)=>console.log(k,typeof v==='string'?v:JSON.stringify(v).slice(0,1500));
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,700));};
 const RUN=(k,grade)=>`D.manual=true;D.openMenu();await w(200);D.openBrief(idx('${k}'));await w(500);if(!$('brief').hidden)$('brGo').click();await w(1500);const st0=D.state();
- D.finish({grade:'${grade}',title:'${grade==='X'?'未過':'過關'}',stats:[],lines:['測試一','測試二']});await w(1400);D.manual=false;const nb=$('rsNext');
+ D.region17.finish({grade:'${grade}',title:'${grade==='X'?'未過':'過關'}',stats:[],lines:['測試一','測試二']});await w(1400);D.manual=false;const nb=$('rsNext');
  return{st0,state:D.state(),result:!$('result').hidden,next:nb.hidden?null:nb.textContent,nextKey:nb.dataset.next,lock:!!nb.querySelector('.iap-lk'),aria:nb.getAttribute('aria-label'),todo:$('rsTodo').textContent}`;
 const FREE=['rules','hwy','city','park','rain','start','okinawa','judge3','school17','kyt17','icmiss17'];
 const w2=pg=>pg.waitForTimeout(300);const AFTER=`$('rsNext').click();await w(900);return{state:D.state(),brief:!$('brief').hidden,iap:!!$('iapSheet')&&!$('iapSheet').hidden,kyt:!!$('gmKyt')&&!$('gmKyt').hidden,lv:D.LEVELS[D.levelIdx?D.levelIdx():0]&&0,briefTitle:!$('brief').hidden&&($('brief').querySelector('h2,.title')||{}).textContent}`;
