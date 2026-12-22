@@ -69,7 +69,7 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
  if(PART.includes('dmg')){
   const r=await pg.evaluate(async(LIB)=>{const T=eval(LIB),{D,E,C,c,place,start,run,runV,parked,live}=T;E('hqSetLevel')('on');const o={};
    const P=()=>E('V21D').parts,body=()=>{const p=P();return p&&p.find(q=>q.kind==='body');};
-   const maxMove=()=>{const b=body();if(!b||b.o.geometry===b.g0)return 0;const a=b.o.geometry.attributes.position.array,g=b.g0.attributes.position.array;let m=0;for(let i=0;i<a.length;i++)m=Math.max(m,Math.abs(a[i]-g[i]));return +m.toFixed(3);};
+   const maxMove=()=>{const b=body();if(!b||b.o.geometry===b.g0)return 0;const a=b.o.geometry.attributes.position.array,u=b.o.geometry.userData,g=u&&u.c161rest?u.c161rest.pos:b.g0.attributes.position.array;/* 細分過的車殼和自己的原始位置比 */let m=0;for(let i=0;i<a.length;i++)m=Math.max(m,Math.abs(a[i]-g[i]));return +m.toFixed(3);};
    const wz=()=>D.car().userData.wheels.map(w=>+w.rotation.z.toFixed(3));
    start('free');const Tc=parked(318,1.5,1);const w=D.car().userData.dims.wid,tw=Tc.obj.userData.dims.wid;
    place(300,1.5+0.55,0,24/3.6);let n0=C.cnt.hit;runV(3,{thr:.1,brk:0,steer:0},()=>C.cnt.hit>n0);runV(.1,{thr:0,brk:1,steer:0});T.clr();runV(.3,{thr:0,brk:1,steer:0});o.h1={z:C.z.map(v=>+v.toFixed(3)),lvl:C.lvl,mv:maxMove(),hud:!document.getElementById('c161Dmg').hidden};
@@ -145,17 +145,25 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
   // 交叉審查：①無限雪路撞鹿拖回後鹿不站在車道上 ②側面位移場不長期累積 ③重建玩家車保留損壞 ④車頭內縮 ≤0.16 m ⑤輕擦最多中度、不偏不限速 ⑥同一幾何不重複套
   const r=await pg.evaluate(async(LIB)=>{const T=eval(LIB),{D,E,C,c,place,start,run}=T;E('hqSetLevel')('on');const o={};
    const P=()=>E('V21D').parts,body=()=>{const p=P();return p&&p.find(q=>q.kind==='body');};
-   const mv=()=>{const b=body();if(!b||b.o.geometry===b.g0)return{max:0,back:0};const a=b.o.geometry.attributes.position.array,g=b.g0.attributes.position.array;let m=0,bk=0;for(let i=0;i<a.length;i++){const d=a[i]-g[i];m=Math.max(m,Math.abs(d));if(i%3===2)bk=Math.max(bk,-d);}return{max:+m.toFixed(3),back:+bk.toFixed(3)};};
+   const mv=()=>{const b=body();if(!b||b.o.geometry===b.g0)return{max:0,back:0};const a=b.o.geometry.attributes.position.array,u=b.o.geometry.userData,g=u&&u.c161rest?u.c161rest.pos:b.g0.attributes.position.array;let m=0,bk=0;for(let i=0;i<a.length;i++){const d=a[i]-g[i];m=Math.max(m,Math.abs(d));if(i%3===2)bk=Math.max(bk,-d);}return{max:+m.toFixed(3),back:+bk.toFixed(3)};};
    const F=E('c161Drive'),inp={thr:0,brk:0,steer:0},hit=(kmh,x,z)=>{E('c161NR')(()=>E('c161Hit')(kmh/3.6,'rail',x,c().y+.6,z));E('stats.t+=0.6');};
    // ⑤ 輕擦（沒有事故）重複撞同一區：最多 0.55、等級 ≤ 中度、不偏不限速
    start('free');place(150,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});const fx=Math.sin(c().psi),fz=Math.cos(c().psi);
    for(let i=0;i<12;i++)hit(19,c().x+fx*2,c().z+fz*2);o.light={z0:+C.z[0].toFixed(3),lvl:C.lvl,acc:!!C.acc,drive:F(inp)===inp};
    c().crashKind='rail';hit(40,c().x+fx*2,c().z+fz*2);c().crashKind='';o.acc={z0:+C.z[0].toFixed(3),lvl:C.lvl,acc:!!C.acc};
    // ④ 只看這段的位移：前方 1.0 → 往車內最多 0.16 m
-   start('free');place(150,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});C.acc=true;C.z=[1,0,0,0];E('c161Level')();E('c161Shape')();o.front=mv();
+   start('free');place(150,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});const cc0=E('carCorners')()[0];E('V21D.parts||hitchPPartsInit()');C.acc=true;C.fs=1;C.z=[1,0,0,0];E('c161Level')();E('c161Shape')();
+   {const b=body(),g=b.o.geometry,u=g.userData||{},R=u.c161rest,A=g.attributes.position.array;o.front={back:0,sub:u.c161sub||null,added:C.subAdded||0,cc:+(cc0-E('carCorners')()[0]).toFixed(3)};
+    if(R){let bk=0,nan=0;for(let i=0;i<A.length;i++){if(!isFinite(A[i]))nan++;if(i%3===2)bk=Math.max(bk,R.pos[i]-A[i]);}o.front.back=+bk.toFixed(3);o.front.nan=nan;
+     // 不裂縫：原本同一位置的頂點（除了引擎蓋邊上故意的縫）位移後還在同一位置；不翻面：三角形法線沒有反過來
+     const W2=Math.max(...[...R.pos].filter((v,i)=>i%3===0).map(Math.abs)),M=new Map();let crack=0;
+     for(let i=0;i<A.length/3;i++){const k=Math.round(R.pos[i*3]*2e4)+','+Math.round(R.pos[i*3+1]*2e4)+','+Math.round(R.pos[i*3+2]*2e4),gap=R.nor&&R.nor[i*3+1]>0.7&&Math.abs(R.pos[i*3])/W2>0.65;let e=M.get(k);if(!e){M.set(k,{x:A[i*3],y:A[i*3+1],z:A[i*3+2],gap});continue;}if(gap||e.gap)continue;crack=Math.max(crack,Math.hypot(A[i*3]-e.x,A[i*3+1]-e.y,A[i*3+2]-e.z));}
+     let flip=0,big=0;const cr=(P,o)=>{const ax=P[o+3]-P[o],ay=P[o+4]-P[o+1],az=P[o+5]-P[o+2],bx=P[o+6]-P[o],by=P[o+7]-P[o+1],bz=P[o+8]-P[o+2];return[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];};
+     for(let t=0;t<A.length/9;t++){const a=cr(R.pos,t*9),c2=cr(A,t*9),la=Math.hypot(...a),lc=Math.hypot(...c2);if(la<1e-9)continue;if((a[0]*c2[0]+a[1]*c2[1]+a[2]*c2[2])<0)flip++;if(lc>la*6)big++;}
+     o.front.crack=+crack.toFixed(4);o.front.flip=flip;o.front.stretch=big;}}
    // ⑥ 再套一次不動；幾何換掉再換回來也不重複套
    const dif=(a,b)=>{let m=0;for(let i=0;i<a.length;i++)m=Math.max(m,Math.abs(a[i]-b[i]));return m;};const b=body(),G1=b.o.geometry,s1=G1.attributes.position.array.slice();E('c161Shape')();const same1=dif(G1.attributes.position.array,s1)===0;
-   const G2=b.g0.clone();b.o.geometry=G2;E('c161Shape')();b.o.geometry=G1;E('c161Shape')();o.reapply={same1,same2:dif(G1.attributes.position.array,s1)===0,g2moved:dif(G2.attributes.position.array,b.g0.attributes.position.array)>0.05};
+   const G2=b.g0.clone();b.o.geometry=G2;E('c161Shape')();const Gn=b.o.geometry;b.o.geometry=G1;E('c161Shape')();o.reapply={same1,same2:dif(G1.attributes.position.array,s1)===0,g2moved:Gn!==G2?!!(Gn.userData&&Gn.userData.c161sub):dif(G2.attributes.position.array,b.g0.attributes.position.array)>0.05};
    // ③ 重建玩家車：損壞值、等級保留，新車殼重套
    const z0=C.z.slice(),l0=C.lvl;E('rebuildPlayerCar')();o.rebuild={zSame:JSON.stringify(C.z)===JSON.stringify(z0),lvl:C.lvl,l0,mv:mv()};
    // ② 側面撞 8 次（撞擊點都不同）→ 側面快取只留在這一局，重來就清掉
@@ -168,7 +176,9 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
    return o;},LIB);J.review=r;
   ok('rv-light-max-moderate',r.light.z0>0.5&&r.light.z0<=0.551&&r.light.lvl<=2&&!r.light.acc&&r.light.drive,r.light);
   ok('rv-accident-severe',r.acc.acc&&r.acc.z0>0.6,r.acc);
-  ok('rv-front-retract',r.front.back>0.08&&r.front.back<=0.16,r.front);
+  ok('rv-front-retract',r.front.back>0.35&&r.front.back<=0.52&&r.front.cc>0.2,r.front);
+  ok('rv-subdiv',!!r.front.sub&&r.front.added>=800&&r.front.added<=6000&&r.front.nan===0,r.front);
+  ok('rv-no-crack-flip',r.front.crack<0.002&&r.front.flip===0&&r.front.stretch<20,r.front);
   ok('rv-no-reapply',r.reapply.same1&&r.reapply.same2&&r.reapply.g2moved,r.reapply);
   ok('rv-rebuild-keep',r.rebuild.zSame&&r.rebuild.lvl===r.rebuild.l0&&r.rebuild.mv.back>0.05,r.rebuild);
   ok('rv-side-cache',r.side.keys>0&&r.side.keys<=64&&r.side.after===0,r.side);

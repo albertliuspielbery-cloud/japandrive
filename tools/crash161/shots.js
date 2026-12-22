@@ -23,7 +23,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    const after=(sec,inp)=>{const h0=hits();let tH=null;run(4,inp,()=>{if(tH==null&&hits()>h0)tH=D.stats().t;return tH!=null&&D.stats().t-tH>=sec;});return tH;};
    let info={};
    if(sc==='car'){start('free');parked(318,1.5);place(300,1.5,0,19/3.6);const tH=after(0.3,()=>{const p=D.L()._st&&D.L()._st.pend;if(p)p.t0=D.stats().t;return{thr:.05,brk:0,steer:0};});info.tH=tH;   // 截圖安排：延後結算，拍撞擊後 0.3 秒
-    D.camHook=frozen(car(),-5.6,2.6,-2.4,.3,.5,2.4,50);}
+    D.camHook=frozen(car(),2.0,1.4,3.4,.2,.5,1.4,46);}   // 左前 3/4，看車頭和前車車尾的接觸處
    else if(sc==='rail'){start('bridge');let sB=null;for(let s=20;s<D.totalLen()-20;s+=2)if(D.wallAt(s,3.82)){sB=s;break;}
     place(sB+8,2.5,0.3,3);D.runFrame(1/60,{thr:0,brk:0,steer:0});const d0=c().d;D.runFrame(1/60,{thr:0,brk:0,steer:0});const sg=c().d>d0?1:-1;
     start('bridge');place(sB+8,2.6,sg*0.30,44/3.6);const tH=after(0.25,{thr:.15,brk:0,steer:0});info={tH,sg};
@@ -32,9 +32,9 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
     place(sS-14,1.5,0.42,38/3.6);const tH=after(0.25,{thr:.12,brk:0,steer:0});info={sS,dS,tH};
     D.camHook=frozen(car(),1.0,3.2,-7.0,1.6,.4,2.0,50);}
    else if(sc==='heavy'||sc==='mid'||sc==='result'){start('free');let T=parked(318,1.5);const kmh=sc==='mid'?22:34;
-    // 截圖安排（撞完停 3.2 秒，碎片落定消失再拍）：一次偏左正面追撞（真的玩就是事故 → 結果頁）。heavy 為了拍車子，撞完把「等結算」拿掉讓車停在路上
+    // 截圖安排（撞完停 5.5 秒，白色蒸汽、碎片散掉再拍）：一次偏左正面追撞（真的玩就是事故 → 結果頁）。heavy 為了拍車子，撞完把「等結算」拿掉讓車停在路上
     place(300,1.5-0.45,0,kmh/3.6);after(0.25,{thr:.1,brk:0,steer:0});
-    if(sc!=='result'){const s0=D.L()._st;if(s0)s0.pend=null;c().crashKind='';T.obj.visible=false;T.active=false;hold.length=0;run(3.2,{thr:0,brk:1,steer:0});D.camHook=local(car(),1.9,1.25,5.4,.55,.5,1.45,40);}   // 左前 3/4：前車在左邊 0.45 m，撞到的是左前角   // 右前 3/4，對著撞到的右前角
+    if(sc!=='result'){const s0=D.L()._st;if(s0)s0.pend=null;c().crashKind='';T.obj.visible=false;T.active=false;hold.length=0;run(5.5,{thr:0,brk:1,steer:0});D.camHook=local(car(),1.9,1.25,5.4,.55,.5,1.45,40);}   // 左前 3/4：前車在左邊 0.45 m，撞到的是左前角   // 右前 3/4，對著撞到的右前角
     else{for(let i=0;i<200&&D.state()==='run';i++)run(.05,{thr:0,brk:1,steer:0});await new Promise(r=>setTimeout(r,1500));}}
    else if(sc==='deer'){start('abs');const L=D.L();run(30,{thr:.45,brk:0,steer:0},()=>L._st&&L._st.deerHit);
     run(.7,()=>{const p=L._st&&L._st.pend;if(p)p.t0=D.stats().t;return{thr:0,brk:0,steer:0};});info.hit=!!(L._st&&L._st.deerHit);D.camHook=frozen(car(),-1.4,3.4,-7.5,0,.6,14,54);}   // 截圖安排：撞到後 0.7 秒（延後結算才拍得到那一刻）
@@ -42,6 +42,6 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    const LK=E('LOOK');LK.drag=null;LK.yaw=LK.pitch=LK.ty=LK.tp=0;
    await new Promise(r=>setTimeout(r,700));
    await new Promise(r=>{let n=0;const f=()=>{if(++n>=10)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});
-   const C=D.C161;info.c161=C?{z:C.z.map(v=>+v.toFixed(2)),lvl:C.lvl,log:C.log.slice(-4)}:null;info.state=D.state();info.n5=N5.cnt.slice();return info;},[sc,HQV]);
+   const C=D.C161;info.c161=C?{z:C.z.map(v=>+v.toFixed(2)),lvl:C.lvl,sub:C.subAdded,scuff:C.scuffN,ret:C.retF,err:C.err||0}:null;info.state=D.state();info.n5=N5.cnt.slice();return info;},[sc,HQV]);
   await frames(pg,3);await pg.screenshot({path:path.join(OUT,tag+'_'+sc+'.png')});console.log(tag,sc,JSON.stringify(r));}
  }finally{console.log('errs',JSON.stringify(errs.slice(0,5)));await br.close();}})();
