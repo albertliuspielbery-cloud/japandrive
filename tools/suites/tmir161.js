@@ -26,8 +26,9 @@ const LIB=`window.__m=(()=>{const D=window.__dojo,E=window.__ev,T=window.THREE;
 (async()=>{const allErrs=[];
  for(const hq of HQS){const P=await open(390,844,1,{init:INIT(hq)});const pg=P.pg;await pg.waitForTimeout(1200);
  try{
-  await pg.evaluate(LIB);
-  const r=await pg.evaluate(async(hq)=>{const M=window.__m,{D,E}=M;const s=E('settings'),o0hq=s.hq;if(s.car!=='rs15'){s.car='rs15';D.setCar('rs15');}D.c15.c15RoofSet(true);
+  // 高畫質在軟體繪圖（swiftshader）下開頁初期偶爾會自己重新載入一次 → 頁面換掉就等它載好、重跑（最多 3 次）
+  let r=null;for(let k=0;k<3&&!r;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev,null,{timeout:300000});await pg.waitForTimeout(1500);await pg.evaluate(LIB);
+  r=await pg.evaluate(async(hq)=>{const M=window.__m,{D,E}=M;const s=E('settings'),o0hq=s.hq;if(s.car!=='rs15'){s.car='rs15';D.setCar('rs15');}D.c15.c15RoofSet(true);
    const o={hq:o0hq,hqOn:E('hqOn()')};M.start();o.type=E('car').userData.type;o.open=E('C15.open');
    // ---- A：車內視角撞到
    M.view(true);o.a0=M.st();const gA=o.a0.geoId;
@@ -44,7 +45,7 @@ const LIB=`window.__m=(()=>{const D=window.__dojo,E=window.__ev,T=window.THREE;
    // ---- 鏡座快取（流星，車內靜止 30 幀）
    const m=E('M161');s.car='ryusei';D.setCar('ryusei');M.start();M.view(true);const n0=m.mBuild||0;for(let k=0;k<30;k++)M.upd();o.mount={builds:(m.mBuild||0)-n0,vis:!!(m.mount&&m.mount.visible),dbg:(m.dbg||[]).length};
    o.scan=m.bodyScan;s.car='rs15';D.setCar('rs15');D.c15.c15RoofSet(true);M.start();M.view(false);
-   return o;},hq);
+   return o;},hq);}catch(e){if(!/context was destroyed|navigation/i.test(String(e))||k===2)throw e;console.log('retry',hq,k+1);}}
   const T=hq+':';
   ok(T+'setup',r.type==='rs15'&&r.open===true&&r.hq===hq&&r.a0.cut&&r.a0.full>0,{hq:r.hq,hqOn:r.hqOn,type:r.type,open:r.open,a0:r.a0});
   ok(T+'A-dent-in-cockpit-still-cut',r.a1.cut&&r.a1.parts&&r.a1.isG0===false&&r.a1.g0Idx===false&&r.a1.dentF>.01,r.a1);
