@@ -91,7 +91,7 @@ const open=async(file,vw,vh,mobile,init)=>{const ctx=await br.newContext(mobile?
  ok('r2-D4',r.gifuSurf.every(k=>k!=='slush'),r.gifuSurf);
  ok('r3-4',r.quizGo===(EN?'Start quiz':'開始作答'),r.quizGo);
  ok('r3-7',r.homeNext===r.levelsNext&&/下一關|Next/.test(r.nextBadge),{home:r.homeNext,levels:r.levelsNext,badge:r.nextBadge});
- ok('r3-10',/已完成 0／5|第 1 關（共 5 關）|level 1 of 5/.test(r.homeTag)&&/0\/5/.test(r.basicHead)&&/基礎必練 5 關|5 Basics levels/.test(r.lede)&&/還差 5 關|5 more to go/.test(r.certMiss),{tag:r.homeTag,head:r.basicHead,cert:r.certMiss,prog:r.prog});
+ ok('r3-10',/已完成 0／6|第 1 關（共 6 關）|level 1 of 6/.test(r.homeTag)&&/0\/6/.test(r.basicHead)&&/基礎必練 6 關|6 Basics levels/.test(r.lede)&&/還差 5 關|5 more to go/.test(r.certMiss),{tag:r.homeTag,head:r.basicHead,cert:r.certMiss,prog:r.prog});
  ok('r3-8',r.briefBar.pos==='fixed'&&r.briefBar.bottom<=1&&r.resultBar.pos==='fixed'&&r.resultBar.bottom<=1,{b:r.briefBar,r:r.resultBar});
  ok('r3-11',/挑戰 1 次|\b1 attempts?\b/.test(r.rsBest||'')&&!/完成 1 次|complet/i.test(r.rsBest||''),r.rsBest);
  ok('r4-1-3b',r.terms.some(t=>/除星光工作室有故意或重大過失/.test(t)));

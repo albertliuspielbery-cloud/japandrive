@@ -2,6 +2,7 @@
 """[1.7] 合併一支分支：index.html 一律「取 ours ＋把分支的區塊整塊換掉（沒有就照 ORDER 放進去）」，再套 patches.py 的修正。
 用法（repo 根目錄、工作區乾淨）：python3 tools/m17/merge17.py <crash|a|b|c|e|d>      合併＋commit（不推）
   分支有新頭再跑一次就是更新。README 衝突兩邊都留（同一個表格列以分支為準）；其他檔案衝突就停下來。
+  python3 tools/m17/merge17.py block                                              把 keys17.js、merge17_block.js 放進 index.html
   python3 tools/m17/merge17.py check                                              只檢查目前的 index.html"""
 import os,re,subprocess,sys,json
 R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));os.chdir(R)
@@ -64,6 +65,8 @@ def check(s):
     if r.returncode:raise SystemExit(r.stderr[-1500:]+'\n檢查沒過')
     for t in re.findall(r'/\* ===== \[([^\]]+)\] end ===== \*/',s):assert s.count(E(t))==1,('區塊重複',t)
 if sys.argv[1]=='check':check(rd('index.html'));print('OK');sys.exit()
+if sys.argv[1]=='block':   # [1.7-KEYS]、[1.7-MERGE] 從原始檔放進 index.html
+    s=rd('index.html');s=put(s,'1.7-KEYS',rd('tools/m17/keys17.js').rstrip('\n')+'\n');s=put(s,'1.7-MERGE',rd('tools/m17/merge17_block.js').rstrip('\n')+'\n');wr('index.html',s);check(s);print('OK');sys.exit()
 k=sys.argv[1];br,tags=BR[k];ref='origin/'+br
 if git('status','--porcelain').stdout.strip():raise SystemExit('工作區不乾淨')
 git('fetch','-q','origin',br);h=git('rev-parse','--short',ref).stdout.strip()

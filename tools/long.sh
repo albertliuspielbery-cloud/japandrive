@@ -11,8 +11,8 @@ set -u
 R=$(cd "$(dirname "$0")/.."&&pwd);T=$R/tools;cd "$R"||exit 1
 export CHROMIUM=${CHROMIUM:-/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell}
 L=${LOCK:-/home/claude/wk/chromium.lock};O=${RES:-/home/claude/wk/res161};S=$O/summary.txt;mkdir -p "$O" "$T/work/hkv" "$T/work/ppl161";touch "$S"
-ALL="tghost selftest t31 t36 tcrash161 tschool17 tkyt17 trent17 tfork17 texit17 tnav17 tferry17 tregion17
- h:tbuy:zh h:tbuy:en h:vsheet:zh h:vsheet:en tiap tview tui13 tui13@en tview@en t30 t35 t37 ts19 thakone thill161 tmir161 tsel161
+ALL="tghost selftest tmerge17 t31 t36 tcrash161 tschool17 tkyt17 trent17 tfork17 texit17 tnav17 tferry17 tregion17
+ h:tbuy:zh h:tbuy:en h:vsheet:zh h:vsheet:en h:vmisc:zh h:vmisc:en tiap tview tui13 tui13@en tview@en t30 t35 t37 ts19 thakone thill161 tmir161 tsel161
  tnewcar161k tnewcar161b tcars15 tcars13 tcrash tdmg tnpc16 temg16 trest16 tsvc16 tsnowgap toki16 tmerge13 tkyoto tnikko tfuji tmap13 tpack141 tl10n_full"
 H=$(md5sum index.html|cut -c1-8);C=$(git rev-parse --short HEAD 2>/dev/null)
 have(){ local h l;for h in $H ${SAME//,/ };do l=$(grep -F " $h " "$S"|grep -F "| $1 | exit "|tail -1);[ -z "$l" ]&&continue

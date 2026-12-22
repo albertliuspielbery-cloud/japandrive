@@ -57,7 +57,7 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
    stampOn:!!document.querySelector('#r17Stamp.on'),virtual:/虛擬金額|Virtual amounts/.test(document.getElementById('r17Sheet').innerText)};},etc);
  if(want('flow')){const[ctx,pg]=await open('test.html',`try{localStorage.removeItem('snowdojo.rent17')}catch(e){}`);
   const lv=await pg.evaluate(()=>{const D=window.__dojo,i=D.r17.idx(),L=D.LEVELS[i];return{i,group:L&&L.group,key:L&&L.key,free:typeof D.IAP_FREE!=='undefined'&&D.IAP_FREE.has('rent17')};});
-  ok('level rent17 registered in basic group, not free',lv.i>=0&&lv.group==='basic'&&!lv.free,lv);
+  ok('level rent17 registered in 情境玩法 group, not free',lv.i>=0&&lv.group==='play17'&&!lv.free,lv);
   const a=await PICK(pg,{seed:11,view:true,skip:null,clear:true});
   ok('brief: timeline + go/return-only buttons',a.brief,a.brief);ok('desk opens with 3–5 old marks (≥1 trap)',a.desk&&a.spots.length>=3&&a.spots.length<=5&&a.traps>=1,{n:a.spots,traps:a.traps});
   ok('desk wrong answer explains (international permit not valid)',a.w1===false&&/國際駕照/.test(a.w1txt),a.w1txt.slice(0,40));ok('walk-around opens after desk; plan cdw',a.walk&&a.plan==='cdw'&&a.deskMis===2,{walk:a.walk,plan:a.plan,mis:a.deskMis});
@@ -78,7 +78,7 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
   const r2=await RET(pg,false);
   ok('missed mark charged as damage (NOC), not full → fuel fee, ETC left in car',r2.missed.includes(skip[0])&&r2.items.includes('noc')&&r2.items.includes('fuel')&&!r2.fueled,{missed:r2.missed,items:r2.items});
   ok('bill total = NOC 20,000 + fuel 3,080',r2.total===20000+14*220,r2.total);ok('not perfect: grade C, no new stamp',r2.grade==='C'&&!r2.stamped&&r2.stamps===1,{g:r2.grade,st:r2.stamped,n:r2.stamps});
-  ok('receipt lists the missed mark and new front damage',/沒記錄|not recorded/.test(r2.txt)&&/前方|Front/.test(r2.txt),r2.txt.slice(0,300));
+  ok('receipt lists the missed mark and new front damage',/沒記錄|not recorded/.test(r2.txt)&&/車頭|Front/.test(r2.txt),r2.txt.slice(0,300));
   await ctx.close();}
  if(want('pick')){const[ctx,pg]=await open('test.html');   // 只練取車、只練還車
   const p=await pg.evaluate(async()=>{const D=window.__dojo,r=D.r17,Rr=r.R17,w=ms=>new Promise(x=>setTimeout(x,ms));r.seed(9);r.openBrief(r.idx());await w(300);document.getElementById('r17Pick').click();await w(300);const walk=Rr.phase==='walk';
@@ -108,10 +108,10 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
   const r=await pg.evaluate(async()=>{const D=window.__dojo,r=D.r17,w=ms=>new Promise(x=>setTimeout(x,ms));const i=r.idx();const lk=D.iapLocked('rent17');
    const btn=[...document.querySelectorAll('#levels .lv')].find(b=>/租車到還車/.test(b.innerText));const icon=!!(btn&&btn.querySelector('.iap-lk'));
    D.startLevel(i);await w(150);const iap=document.getElementById('iapSheet');const sheet=!!iap&&!iap.hidden;const phase=r.R17.phase;
-   const rows=[...document.querySelectorAll('#iapInc .iap-row')].map(x=>x.innerText.replace(/\n/g,' | '));const row=rows.find(t=>/^租車到還車/.test(t));const basic=rows.find(t=>/^暖身與基礎必練/.test(t));
+   const rows=[...document.querySelectorAll('#iapInc .iap-row')].map(x=>x.innerText.replace(/\n/g,' | '));const row=rows.find(t=>/^情境玩法/.test(t));const basic=rows.find(t=>/^暖身與基礎必練/.test(t));
    if(iap)D.iapClose&&D.iapClose();r.openBrief(i);await w(100);const brief=!document.getElementById('brief').hidden;return{lk,icon,sheet,phase,row,basic,brief};});
   ok('app unpaid: rent17 locked, lock icon in level list',r.lk&&r.icon,r);ok('app unpaid: starting opens the purchase sheet, no rental phase',r.sheet&&!r.phase,r);
-  ok('compare sheet: 租車到還車 row (free —, full ✓); basics row still ✓',!!r.row&&/—/.test(r.row)&&/✓/.test(r.row)&&!!r.basic&&!/\//.test(r.basic.split('|')[1]||''),{row:r.row,basic:r.basic});
+  ok('compare sheet: counted in 情境玩法 row (free 1/4); basics row still ✓',!!r.row&&/1\/4/.test(r.row)&&/4/.test(r.row)&&!!r.basic&&!/\//.test(r.basic.split('|')[1]||''),{row:r.row,basic:r.basic});
   ok('app unpaid: brief stays closed',!r.brief,r.brief);await ctx.close();
   const[c2,p2]=await open('test.html');const w2=await p2.evaluate(async()=>{const D=window.__dojo,r=D.r17;const lk=D.iapLocked('rent17');r.openBrief(r.idx());await new Promise(x=>setTimeout(x,150));document.getElementById('r17Go').click();await new Promise(x=>setTimeout(x,150));return{lk,phase:r.R17.phase};});
   ok('web: everything open (no lock, rental starts)',!w2.lk&&w2.phase==='desk',w2);await c2.close();}
@@ -134,7 +134,7 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
   await pg.evaluate(async()=>{const D=window.__dojo,r=D.r17,R=r.R17;R.mode='full';R.z=[0.4,0,0,0];R.fuelMis=2;R.egg=true;R.sum=r.r17Summary({g:{r17:{fu:0,frz:-400}}});R.sum.viol=[{txt:'沒有靠左（開在右側車道）'}];R.sum.probs+=1;R.sum.grade='C';R.ret={etc:false};R.phase='ret';
    r.r17SettleOpen();await new Promise(x=>setTimeout(x,1500));});miss.push(...bad(await grab()).map(l=>'settle: '+l));
   const u=[...new Set(miss.map(l=>l.replace(/^[^:]*: /,'')))];ok('en: no Chinese left in the rental flow',u.length===0&&tap==='found',{tap,miss:u.slice(0,14)});
-  const iapRow=await pg.evaluate(async()=>{const D=window.__dojo;D.iapOpen&&D.iapOpen();await new Promise(x=>setTimeout(x,150));const rows=[...document.querySelectorAll('#iapInc .iap-row')].map(x=>x.innerText.replace(/\n/g,' | '));return rows.find(t=>/rental/i.test(t))||rows.join(' / ');});
-  ok('en compare-sheet row translated',/rental/i.test(iapRow)&&!HAN.test(iapRow),iapRow);await ctx.close();}
+  const iapRow=await pg.evaluate(async()=>{const D=window.__dojo;D.iapOpen&&D.iapOpen();await new Promise(x=>setTimeout(x,150));const rows=[...document.querySelectorAll('#iapInc .iap-row')].map(x=>x.innerText.replace(/\n/g,' | '));return rows.find(t=>/^Situations/i.test(t))||rows.join(' / ');});
+  ok('en compare-sheet row translated',/^Situations/i.test(iapRow)&&!HAN.test(iapRow),iapRow);await ctx.close();}
  ok('no page errors',errs.length===0,errs.slice(0,6));
  console.log('SUMMARY',R.filter(r=>r[1]).length+'/'+R.length,'FAIL',R.filter(r=>!r[1]).map(r=>r[0]).join(' | '));await br.close();})();

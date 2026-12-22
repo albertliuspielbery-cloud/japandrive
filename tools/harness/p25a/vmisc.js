@@ -7,26 +7,27 @@ const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FA
 const RUN=(k,grade)=>`D.manual=true;D.openMenu();await w(200);D.openBrief(idx('${k}'));await w(500);if(!$('brief').hidden)$('brGo').click();await w(1500);const st0=D.state();
  D.finish({grade:'${grade}',title:'${grade==='X'?'未過':'過關'}',stats:[],lines:['測試一','測試二']});await w(1400);D.manual=false;const nb=$('rsNext');
  return{st0,state:D.state(),result:!$('result').hidden,next:nb.hidden?null:nb.textContent,nextKey:nb.dataset.next,lock:!!nb.querySelector('.iap-lk'),aria:nb.getAttribute('aria-label'),todo:$('rsTodo').textContent}`;
-const w2=pg=>pg.waitForTimeout(300);const AFTER=`$('rsNext').click();await w(900);return{state:D.state(),brief:!$('brief').hidden,iap:!$('iapSheet').hidden,lv:D.LEVELS[D.levelIdx?D.levelIdx():0]&&0,briefTitle:!$('brief').hidden&&($('brief').querySelector('h2,.title')||{}).textContent}`;
+const FREE=['rules','hwy','city','park','rain','start','okinawa','judge3','school17','kyt17','icmiss17'];
+const w2=pg=>pg.waitForTimeout(300);const AFTER=`$('rsNext').click();await w(900);return{state:D.state(),brief:!$('brief').hidden,iap:!!$('iapSheet')&&!$('iapSheet').hidden,kyt:!!$('gmKyt')&&!$('gmKyt').hidden,lv:D.LEVELS[D.levelIdx?D.levelIdx():0]&&0,briefTitle:!$('brief').hidden&&($('brief').querySelector('h2,.title')||{}).textContent}`;
 (async()=>{await L.launch();
  const[ctx,pg]=await L.open(T,{vw:VW,vh:VH,locale:LOC,init:[L.seed({'snowdojo.settings':SET}),L.FAKE({})]});
  // result: start pass -> locked ABS
  let r=await L.ev(pg,RUN('start','A'));await L.shot(pg,'m_'+T+'_start_pass');
- ok('next-locked-labelled',r.result&&r.nextKey==='abs'&&r.lock&&(EN?/Full Version/.test(r.next)&&/ABS/.test(r.aria):/完整版/.test(r.next)&&/ABS/.test(r.aria)),r);
- let a=await L.ev(pg,AFTER);ok('next-locked-opens-sheet',a.iap,a);await L.ev(pg,`D.iapClose();await w(300);`);
+ ok('next-skips-locked',r.result&&FREE.includes(r.nextKey)&&!r.lock&&!/完整版|Full Version/.test(r.next),r);   // [1.7-MERGE] 主控決定：下一關一律跳過還鎖著的關（原本標「下一關（完整版）」、點了開解鎖頁）
+ let a=await L.ev(pg,AFTER);ok('next-opens-free-brief',(a.brief||a.kyt)&&!a.iap,a);await L.ev(pg,`D.openMenu();await w(300);`);
  // okinawa pass -> locked route
- r=await L.ev(pg,RUN('okinawa','A'));ok('okinawa-next-locked-labelled',r.lock&&(EN?/Full Version/.test(r.next):/完整版/.test(r.next)),r);await L.ev(pg,`D.openMenu();await w(200)`);
+ r=await L.ev(pg,RUN('okinawa','A'));ok('okinawa-next-skips-locked',r.next===null||FREE.includes(r.nextKey)&&!r.lock,r);await L.ev(pg,`D.openMenu();await w(200)`);
  // rules pass -> free next (no lock)
  r=await L.ev(pg,RUN('rules','A'));ok('free-next-unchanged',r.next&&!r.lock&&!/完整版|Full Version/.test(r.next),r);await L.ev(pg,`D.openMenu();await w(200)`);
  // judge3 quiz fail -> skip goes to free item or hidden
  r=await L.ev(pg,RUN('judge3','X'));await L.shot(pg,'m_'+T+'_judge3_fail');
- const nk=r.nextKey;const free=['rules','hwy','city','park','rain','start','okinawa','judge3'];
+ const nk=r.nextKey;const free=FREE;
  ok('skip-not-paywall',r.next===null||(free.includes(nk)&&!r.lock&&(EN?/^Skip for now, try: /.test(r.aria):/^先跳過，改練：/.test(r.aria))),r);
- if(r.next){a=await L.ev(pg,AFTER);ok('skip-opens-free-brief',a.brief&&!a.iap,a);await L.shot(pg,'m_'+T+'_judge3_skip_dest');}
+ if(r.next){a=await L.ev(pg,AFTER);ok('skip-opens-free-brief',(a.brief||a.kyt)&&!a.iap,a);await L.shot(pg,'m_'+T+'_judge3_skip_dest');}
  await L.ev(pg,`D.openMenu();await w(200)`);
  // start fail -> skip should not go to ABS paywall
  r=await L.ev(pg,RUN('start','X'));await w2(pg);await L.shot(pg,'m_'+T+'_start_fail');ok('start-fail-skip-free',r.next===null||(free.includes(r.nextKey)&&r.nextKey!=='abs'),r);
- if(r.next){a=await L.ev(pg,AFTER);ok('start-skip-opens-free-brief',a.brief&&!a.iap,a);}
+ if(r.next){a=await L.ev(pg,AFTER);ok('start-skip-opens-free-brief',(a.brief||a.kyt)&&!a.iap,a);}
  await L.ev(pg,`D.openMenu();await w(200)`);
  // home cert cards: not achieved, then achieved (basic all A) — not purchased
  const cert=`D.openMenu();D.gameMenuTab('home');await w(500);return[...document.querySelectorAll('.gm-certcard')].map(b=>({t:b.innerText.replace(/\\s+/g,' '),lock:!!b.querySelector('.iap-lk'),lockVis:(()=>{const l=b.querySelector('.iap-lk');if(!l)return false;const q=l.getBoundingClientRect(),c=b.getBoundingClientRect();return q.width>0&&q.left>=c.left&&q.right<=c.right&&q.top>=c.top&&q.bottom<=c.bottom;})()}))`;
@@ -36,7 +37,7 @@ const w2=pg=>pg.waitForTimeout(300);const AFTER=`$('rsNext').click();await w(900
  ok('cert-card-full-version',c.length===2&&c.every(x=>x.lock&&x.lockVis)&&c.every(x=>EN?/Full Version/.test(x.t)&&!/Unlocked/.test(x.t):/完整版/.test(x.t)&&!/已解鎖/.test(x.t))&&(EN?/Unlock Full Version to claim/.test(c[0].t):/解鎖完整版即可領取/.test(c[0].t)),c);
  // about page version
  const ab=await L.ev(pg,`D.gameAboutOpen();await w(600);const s=$('gmAbout');const t=s.querySelector('.sheet > .lede').textContent;const b=s.querySelector('.gm-build');const r={lede:t,build:b&&b.textContent,top:s.innerText.slice(0,260)};return r`);
- await L.shot(pg,'m_'+T+'_about');ok('about-version',(EN?/App version 1\.4\.1 · Publisher/.test(ab.lede)&&/^Content version 29\.1$/.test(ab.build):/App 版本 1\.4\.1　·　發行/.test(ab.lede)&&ab.build==='內容版本 29.0')&&!/game v|遊戲 v/.test(ab.top),ab);
+ await L.shot(pg,'m_'+T+'_about');ok('about-version',(EN?/App version 1\.7\.0 · Publisher/.test(ab.lede)&&/^Content version 32(\.0)?$/.test(ab.build):/App 版本 1\.7\.0　·　發行/.test(ab.lede)&&/^內容版本 32(\.0)?$/.test(ab.build))&&!/game v|遊戲 v/.test(ab.top),ab);
  await L.ev(pg,`D.gameAboutClose();await w(300)`);
  // privacy + terms text
  const pv=await L.ev(pg,`D.gameDocOpen('gmPrivacy');await w(600);const el=$('gmPrivacy');const tx=el?el.innerText:'';const li=[...el.querySelectorAll('li,p')].find(x=>x.querySelector('a[href*="privacy"]'));return{line:li&&li.textContent.slice(0,140),any:/Full version:|完整版：/.test(tx)}`);

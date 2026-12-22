@@ -63,8 +63,14 @@ P={
 # 測試檔、工具也要跟著換的字串（檔名前綴 → 修正）
 T={
  'tools/suites/tcrash161.js':[(RE+r'\bc161(NR|Log)\b',r'cr161\1')],
- 'tools/suites/trent17.js':[(RE+r"jdojo\.rent17","snowdojo.rent17")],
+ 'tools/suites/trent17.js':[(RE+r"jdojo\.rent17","snowdojo.rent17"),
+  ("registered in basic group, not free',lv.i>=0&&lv.group==='basic'","registered in 情境玩法 group, not free',lv.i>=0&&lv.group==='play17'"),
+  ("const row=rows.find(t=>/^租車到還車/.test(t));","const row=rows.find(t=>/^情境玩法/.test(t));"),
+  ("compare sheet: 租車到還車 row (free —, full ✓); basics row still ✓',!!r.row&&/—/.test(r.row)&&/✓/.test(r.row)","compare sheet: counted in 情境玩法 row (free 1/4); basics row still ✓',!!r.row&&/1\\/4/.test(r.row)&&/4/.test(r.row)"),
+  ("rows.find(t=>/rental/i.test(t))","rows.find(t=>/^Situations/i.test(t))"),("ok('en compare-sheet row translated',/rental/i.test(iapRow)","ok('en compare-sheet row translated',/^Situations/i.test(iapRow)"),
+  ("/前方|Front/.test(r2.txt)","/車頭|Front/.test(r2.txt)")],
  'tools/suites/texit17.js':[(RE+r"jdojo\.(ach17|ex17mode)",r"snowdojo.\1")],
  'tools/suites/tnav17.js':[(RE+r"jdojo\.(ach17|nav17lv)",r"snowdojo.\1")],
- 'tools/suites/tferry17.js':[(RE+r"jdojo\.ferry17","snowdojo.ferry17")],
+ 'tools/suites/tferry17.js':[(RE+r"jdojo\.ferry17","snowdojo.ferry17"),
+  ("filter(t=>/汽車渡輪/.test(t)):[];o.basic","filter(t=>/^情境玩法|汽車渡輪/.test(t)):[];o.basic"),("r.row.length===1&&/—/.test(r.row[0])","r.row.length===1&&/1\\/4/.test(r.row[0])")],
 }
