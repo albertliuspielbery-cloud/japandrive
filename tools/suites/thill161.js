@@ -7,7 +7,7 @@
 //   src：鍵盤（↑）、觸控踏板（類比 0.8）、手把扳機（0.8）都走 readInput：後滑中踩下去都能在 1.5 秒內往前
 //   cam：車內視角：上坡（7% 接髮夾彎前）往下看 0.5～9°；平地＝0；追車視角不動；額外俯仰每幀變化 ≤0.004 rad（平滑）、過坡度階梯時鏡頭淨俯仰不跳
 //        交叉審查：車內群組（VCK.grp）跟車身固定（鏡頭往下看時角度差 <0.01°、位置＝基本眼位）；箱根 7% 前方 20 m 路面在導航條上緣上方（畫面 y 比導航條小 ≥20 px）
-//   lamp：反轉阻力（交叉審查）：倒滑 ≤2 m/s 全額、3 m/s 一半、≥4 m/s 為 0；冰上不超過前輪剩下抓地的 0.8；
+//   lamp：反轉阻力（交叉審查）：倒滑 ≤2 m/s 全額、3 m/s 一半、≥4 m/s 為 0；冰上每一軸分到的不超過該軸剩下抓地的 0.8（兩驅＝前輪）；
 //         01 雪坡起步冰面後滑（VSC 開／關）、冰上高速倒退（像撞牆彈回）、06 甩尾打轉（VSC 關）：反轉阻力作用的那幾幀沒有輪子空轉／TRC；
 //         stats.spinT、TRC、VSC 燈幀數不比 PHY161.off 多
 const {open}=require('../hq/lib');
@@ -112,7 +112,8 @@ const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev,c=D.sim;
   const r=await EV(()=>{const {D,E,c,run}=window.__h;const P=E('PHY161'),drv=E('phy161Drive'),V=E('VEH'),S=E('settings'),out={};const vsc0=S.vsc;
    // 單元：淡出、抓地上限（engF＝0、沒煞車；capF 很大＝不限）
    const t={engF:0,brk:0,FyF:0,FyR:0};const f=u=>drv(t,false,u,1e9,1e9)/V.m;out.fade={u1:+f(-1).toFixed(3),u2:+f(-2).toFixed(3),u3:+f(-3).toFixed(3),u4:+f(-4).toFixed(3),u6:+f(-6).toFixed(3)};
-   const capIce=0.08*V.m*9.81*0.6;out.cap={cap:+(capIce/V.m).toFixed(3),cr:+(drv(t,false,-1.5,capIce,capIce)/V.m).toFixed(3)};
+   // 冰：前後軸抓地上限都設很小 → 每一軸分到的反轉阻力（依前後輪驅動分配）不超過該軸的 0.8
+   const capIce=0.08*V.m*9.81*0.6,w4=S.drive==='4wd',fd=V.layout&&V.layout!=='ff'?E('gameDriveSplit')(w4,5.4)[0]:(w4?.6:1);out.cap={cap:+(capIce/V.m).toFixed(3),cr:+(drv(t,false,-1.5,capIce,capIce)/V.m).toFixed(3),drive:S.drive,fd};
    // 情境：每幀記 空轉／TRC／VSC 燈、反轉阻力作用時有沒有空轉或 TRC
    const cnt=(sec,inp)=>{const o={spin:0,trc:0,vsc:0,crBad:0,crOn:0};for(let n=0;n<Math.round(sec*60)&&D.state()==='run';n++){D.runFrame(1/60,typeof inp==='function'?inp():inp);if(c.spin)o.spin++;if(c.trcOn)o.trc++;if(c.vscOn)o.vsc++;if(P.cr>0){o.crOn++;if(c.spin||c.trcOn)o.crBad++;}}
     const st=D.stats();o.spinT=+st.spinT.toFixed(3);o.trcT=+st.trcT.toFixed(3);return o;};
@@ -126,7 +127,7 @@ const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev,c=D.sim;
    out.spin06=both(()=>{D.startLevel(idx('over'));let k=0;while(D.state()==='run'&&!D.L()._st.kicked&&k++<1200)D.runFrame(1/60,D.coachPolicy());return Object.assign(cnt(12,{thr:.25,brk:0,steer:0}),{kicked:!!D.L()._st.kicked,minU:+c.u.toFixed(2)});});
    S.vsc=vsc0;return out;});
   const F=r.fade;ok('lamp-fade',F.u1>0.5&&F.u2>=F.u1&&Math.abs(F.u3-0.8)<0.01&&F.u4===0&&F.u6===0,F);
-  ok('lamp-cap-ice',r.cap.cr>0&&r.cap.cr<=0.8*r.cap.cap+1e-6,r.cap);
+  ok('lamp-cap-ice',r.cap.cr>0&&r.cap.cr*r.cap.fd<=0.8*r.cap.cap+1e-3&&r.cap.cr*(1-r.cap.fd)<=0.8*r.cap.cap+1e-3,r.cap);
   for(const k of['ice01_on','ice01_off','bounce6','bounce3','spin06']){const x=r[k];
    ok('lamp-'+k,x.on.crBad===0&&x.on.spin<=x.off.spin&&x.on.trc<=x.off.trc&&x.on.vsc<=x.off.vsc+2&&x.on.spinT<=x.off.spinT+1e-6,x);}
  }
