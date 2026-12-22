@@ -23,7 +23,7 @@ function s161Locked(k){const D=window.__dojo||{};try{if(D.c13Locked&&D.c13Locked
    加速感：0→100 km/h 秒數。驅動力＝min(Fmax, P/速度)（遊戲 powertrain 同式），扣滾動阻力 0.015·m·g、風阻 GAERO·v²。
           16 秒＝1 格、6 秒＝5 格（輕自動車約 15 秒、小型休旅約 9.5 秒、電動超跑約 6 秒）。
    爬坡：10% 上坡、60 km/h 時還剩多少加速度（同樣的驅動力與阻力）。0.8 m/s²＝1 格、3.0＝5 格（輕自動車、露營車最吃力）。
-   雪地穩定：看驅動（常時四驅 > 前驅＋四驅 > 前驅兩驅 > 後驅），用「目前的驅動設定」算（四驅／兩驅切換時條會跟著變）；
+   雪地穩定：看驅動（常時四驅 > 前驅＋四驅 > 前驅兩驅 > 後驅），用「目前的驅動、輪胎設定」算（切換時條會跟著變；一般胎 −2）；
           重心高（h ≥ 0.68 m）−½、很高（≥ 0.8 m）−1；底盤很低（h ≤ 0.45 m，深雪容易卡）−½；很輕（< 1 噸，側風）−½；北辰離地高＋½。 */
 const S161_ADJ={hokushin:.5};
 function s161Stats(k){const C=CARS[k]||{},G=GCARS[k]||{},m=C.m||G.m||1300,F=C.Fmax||G.Fmax||4300,P=C.P||G.P||85000,h=C.h||G.h||.6,g=9.81;
@@ -33,9 +33,10 @@ function s161Stats(k){const C=CARS[k]||{},G=GCARS[k]||{},m=C.m||G.m||1300,F=C.Fm
  const q=x=>Math.round(clamp(x,1,5)*2)/2;
  const lay=G.lay||'ff',d=String(G.d||''),no4=/沒有四驅/.test(d),has4=lay==='awd'||(!no4&&/四驅/.test(d)),e4=/電動四驅/.test(d);
  const four=lay==='awd'||(has4&&settings.drive==='4wd');
+ const stud=settings.tires==='stud';
  let s=lay==='awd'?4.5:lay==='fr'?(four?3:1.5):lay==='mr'?(four?2.5:1):(four?(e4?3.5:4):2.5);
- if(h>=.8)s-=1;else if(h>=.68)s-=.5;if(h<=.45)s-=.5;if(m<1000)s-=.5;s+=S161_ADJ[k]||0;
- return{acc:q(1+4*(16-t)/10),climb:q(1+4*(hill-.8)/2.2),snow:q(s),t100:+t.toFixed(1),hill:+hill.toFixed(2),four,has4,awd:lay==='awd',m,seats:G.seats||5,d};}
+ if(h>=.8)s-=1;else if(h>=.68)s-=.5;if(h<=.45)s-=.5;if(m<1000)s-=.5;s+=S161_ADJ[k]||0;if(!stud)s-=2;   // 一般胎（夏季胎）上雪地：抓地力差很多
+ return{acc:q(1+4*(16-t)/10),climb:q(1+4*(hill-.8)/2.2),snow:q(s),t100:+t.toFixed(1),hill:+hill.toFixed(2),four,has4,stud,no4,awd:lay==='awd',m,seats:G.seats||5,d};}
 /* ---------- 預覽圖：主 renderer 畫到離屏 render target ---------- */
 function s161Eng(){if(S161.E)return S161.E;const r=renderer,gl2=!!(r.capabilities&&r.capabilities.isWebGL2);const ms=gl2&&typeof THREE.WebGLMultisampleRenderTarget==='function';
  const W=ms?1200:1440,H=ms?650:780,opt={format:THREE.RGBAFormat,depthBuffer:true,stencilBuffer:false};
@@ -99,11 +100,19 @@ function s161Build(){const el=$('gmCarPick');if(!el)return null;let H=el.querySe
  H.innerHTML='<div class="s161-stage"><span class="s161-idx" aria-hidden="true"><b></b><i></i></span><span class="s161-badge"></span>'+
   '<span class="ux-cw s161-cw"><img class="s161-img" alt="" aria-hidden="true" draggable="false" width="960" height="520" decoding="async"></span>'+
   '<button type="button" class="s161-nav s161-prev"><span aria-hidden="true"></span></button><button type="button" class="s161-nav s161-next"><span aria-hidden="true"></span></button></div>'+
-  '<div class="s161-info"><div class="s161-head"><h3 class="s161-n"></h3><p class="s161-tag"></p></div>'+
+  '<div class="s161-info"><div class="s161-head"><h3 class="s161-n"></h3><p class="s161-tag"></p><p class="s161-meta"></p></div>'+
   '<div class="s161-grid s161-spg"><div class="s161-sp"><small>座位</small><b class="s161-seat"></b></div><div class="s161-sp"><small>驅動</small><b class="s161-drv"></b></div><div class="s161-sp"><small>車重</small><b class="s161-kg"></b></div></div><div class="s161-grid s161-stg">'+
   '<div class="s161-st" data-s="acc"><small>加速感</small><i class="s161-bar"><i></i></i></div><div class="s161-st" data-s="climb"><small>爬坡</small><i class="s161-bar"><i></i></i></div><div class="s161-st" data-s="snow"><small><span>雪地穩定</span><em class="s161-snowl"></em></small><i class="s161-bar"><i></i></i></div></div>'+
+  '<div class="s161-ctl"><div class="s161-seg" data-k="tires" role="group"><button type="button" data-v="stud">雪胎</button><button type="button" data-v="summer">一般胎</button></div>'+
+  '<div class="s161-seg" data-k="drive" role="group"><button type="button" data-v="4wd">四驅</button><button type="button" data-v="ff">兩驅</button></div></div>'+
   '<p class="s161-note"></p><button type="button" class="btn s161-unlock" hidden>完整版車款・看解鎖內容</button></div>';
  const prev=H.querySelector('.s161-prev'),next=H.querySelector('.s161-next');prev.setAttribute('aria-label',i18nT('上一台'));next.setAttribute('aria-label',i18nT('下一台'));
+ H.querySelector('.s161-seg[data-k="tires"]').setAttribute('aria-label',i18nT('輪胎'));H.querySelector('.s161-seg[data-k="drive"]').setAttribute('aria-label',i18nT('驅動'));
+ // 輪胎／驅動切換：按下面那排原本的按鈕（同一套邏輯：設定頁按鈕、存檔、驅動標籤、行前說明），沒有的話直接改設定
+ for(const g of H.querySelectorAll('.s161-seg'))g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.hidden)return;const k=g.dataset.k,v=b.dataset.v;
+  const o=el.querySelector('.u26-onoff[data-k="'+k+'"] [data-v="'+v+'"]');if(o)o.click();else{const sb=document.querySelector('.seg[data-set="'+k+'"] [data-v="'+v+'"]');if(sb)sb.click();else{settings[k]=v;persist();}s161Sync();}});
+ // 下面那排的輪胎、驅動（直拿時藏起來，大預覽卡片裡已經有）
+ for(const r of el.querySelectorAll('.u26-prow'))if(r.querySelector('.u26-onoff[data-k="tires"],.u26-onoff[data-k="drive"]'))r.classList.add('s161-dup');
  prev.addEventListener('click',()=>s161Step(-1));next.addEventListener('click',()=>s161Step(1));
  H.querySelector('.s161-unlock').addEventListener('click',()=>{const k=S161.view;if(k)gameSelectCar(k);});
  // 左右滑（直向捲動照常）
@@ -127,8 +136,11 @@ function s161Txt(H,q,t){const e=H.querySelector(q);if(e)u26Txt(e,t);}
 function s161Hero(k,dir){const el=$('gmCarPick'),H=el&&el.querySelector('.s161-hero');if(!H||!GCARS[k])return;const G=GCARS[k],S=s161Stats(k),lk=s161Locked(k);
  const L=s161List(),i=L.indexOf(k);const idx=H.querySelector('.s161-idx');idx.hidden=i<0;if(i>=0){u26Txt(idx.querySelector('b'),String(i+1).padStart(2,'0'));u26Txt(idx.querySelector('i'),' / '+String(L.length).padStart(2,'0'));}
  s161Txt(H,'.s161-n',G.n);s161Txt(H,'.s161-tag',s161Tag(k));s161Txt(H,'.s161-seat',G.seats+' 人座');s161Txt(H,'.s161-drv',S.d);
- const kg=H.querySelector('.s161-kg');kg.textContent=S.m.toLocaleString('en-US')+' kg';
- {const e=H.querySelector('.s161-snowl');u26Txt(e,S.has4?(S.four?'四驅':'兩驅'):'');e.hidden=!S.has4;}
+ const kgT=S.m.toLocaleString('en-US')+' kg';const kg=H.querySelector('.s161-kg');kg.textContent=kgT;
+ {const me=H.querySelector('.s161-meta');me.textContent='';gameEl('span','',G.seats+' 人座',me);gameEl('span','',S.d,me);gameEl('span','',kgT,me);}
+ for(const g of H.querySelectorAll('.s161-seg')){const k2=g.dataset.k;for(const b of g.querySelectorAll('button')){b.setAttribute('aria-pressed',String(String(settings[k2])===b.dataset.v));
+  if(k2==='drive'){if(b.dataset.v==='4wd'){u26Txt(b,S.awd?'常時四驅':'四驅');b.hidden=S.no4||!S.has4;}else b.hidden=S.awd;}}}
+ {const e=H.querySelector('.s161-snowl');u26Txt(e,!S.stud?'一般胎':S.has4?(S.four?'四驅':'兩驅'):'');e.hidden=S.stud&&!S.has4;e.classList.toggle('s161-warn',!S.stud);}
  for(const b of H.querySelectorAll('.s161-st')){const v=S[b.dataset.s];b.querySelector('.s161-bar>i').style.width=(v/5*100)+'%';const lb=gameTxt(b.querySelector('small>span')||b.querySelector('small'));b.setAttribute('role','img');b.setAttribute('aria-label',i18nT(lb)+' '+v+' / 5');b.dataset.v=v;}
  s161Txt(H,'.s161-note',G.note||'');
  const bd=H.querySelector('.s161-badge');const sel=k===settings.car;bd.className='s161-badge'+(lk?' s161-lk':sel?' s161-sel':'');u26Txt(bd,lk?'完整版':sel?'✓ 已選':'');bd.hidden=!lk&&!sel;
@@ -183,6 +195,13 @@ addEventListener('keydown',e=>{if(!s161Open()||e.altKey||e.ctrlKey||e.metaKey)re
  '#gmCarPick .s161-bar{display:block;position:relative;height:7px;border-radius:2px;background:rgba(190,215,235,.16);-webkit-mask:repeating-linear-gradient(90deg,#000 0 calc(20% - 3px),transparent calc(20% - 3px) 20%);mask:repeating-linear-gradient(90deg,#000 0 calc(20% - 3px),transparent calc(20% - 3px) 20%)}'+
  '#gmCarPick .s161-bar>i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ffb800,var(--u-y));transition:width .3s cubic-bezier(.2,.8,.2,1)}'+
  '#gmCarPick .s161-note{margin:0;font-size:12.5px;line-height:1.45;color:#b9c8d4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}'+
+ '#gmCarPick .s161-meta{display:none;margin:2px 0 0;font:600 13px/1.3 var(--body);color:#c9d6e0}#gmCarPick .s161-meta span+span::before{content:"·";margin:0 6px;color:var(--u-mut)}'+
+ '#gmCarPick .s161-st small em.s161-warn{background:rgba(255,120,80,.16);color:#ffb08a}'+
+ '#gmCarPick .s161-ctl{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}'+
+ '#gmCarPick .s161-seg{display:flex;padding:3px;gap:3px;border-radius:12px;background:rgba(0,0,0,.28);border:1px solid rgba(190,215,235,.14);min-width:0}'+
+ '#gmCarPick .s161-seg button{flex:1 1 0;min-width:0;min-height:38px;padding:0 4px;border:0;border-radius:9px;background:transparent;color:var(--u-mut);font:700 14px/1.15 var(--body);cursor:pointer;transition:background-color .15s,color .15s;overflow-wrap:anywhere}'+
+ '#gmCarPick .s161-seg button[aria-pressed="true"]{background:var(--u-y);color:#0b131b;font-weight:800}#gmCarPick .s161-seg button[hidden]{display:none}#gmCarPick .s161-seg button:focus-visible{outline:2px solid var(--u-y);outline-offset:1px}'+
+ 'html[lang="en"] #gmCarPick .s161-seg button{font-size:12.5px}'+
  '#gmCarPick .s161-unlock{min-height:46px;border-color:rgba(255,209,0,.6);color:var(--u-y);font-weight:800}#gmCarPick .s161-hero.s161-locked .s161-img{opacity:.8}'+
  /* 車款列：橫向小卡 */
  '#gmCarPick.s161 .gm-pick-body .gm-cgrid{display:flex!important;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 2px 6px;margin:-4px -2px 0;scrollbar-width:none;-webkit-overflow-scrolling:touch;'+
@@ -197,11 +216,14 @@ addEventListener('keydown',e=>{if(!s161Open()||e.altKey||e.ctrlKey||e.metaKey)re
  '#gmCarPick.s161 .gm-car .c13-full{top:4px;left:4px;font-size:10.5px;padding:0 6px}#gmCarPick.s161 .gm-car .iap-lk{transform:scale(.85);transform-origin:top right}'+
  /* 直拿：篩選＋預覽＋車款列在前，季節／輪胎／驅動在後；底部列不放小圖（大預覽已經有） */
  '@media not all and (orientation:landscape) and (max-height:520px){#gmCarPick.s161>.sheet{display:flex!important;flex-direction:column}#gmCarPick.s161>.sheet>.gm-pick-body{order:1}#gmCarPick.s161>.sheet>.n3-pside{order:2}#gmCarPick.s161>.sheet>.ux-pbar{order:3}'+
-  '#gmCarPick.s161 .ux-pb-cw{display:none}#gmCarPick.s161 .ux-pb-car{min-height:50px}}'+
+  '#gmCarPick.s161 .ux-pb-cw{display:none}#gmCarPick.s161 .ux-pb-car{min-height:50px}#gmCarPick.s161 .s161-dup{display:none!important}'+
+  /* 預覽高度依螢幕縮：矮的手機（iPhone SE 667）不用捲就看得到切換和車款列 */
+  '#gmCarPick .s161-stage{aspect-ratio:auto;height:min(calc((100vw - 34px) / 2.1),max(100px,calc(100vh - 690px)))}}'+
+ '@media not all and (orientation:landscape) and (max-height:520px){@media (max-height:900px){#gmCarPick .s161-spg{display:none}#gmCarPick .s161-meta{display:block}}@media (max-height:760px){#gmCarPick .s161-note{display:none}#gmCarPick .s161-tag{font-size:13.5px}#gmCarPick .s161-n{font-size:19px}}}'+
  /* 寬螢幕（iPad 直拿、電腦）：預覽和規格左右並排 */
- '@media (min-width:700px) and (min-height:521px){#gmCarPick .s161-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}#gmCarPick .s161-stage{aspect-ratio:auto;min-height:250px}#gmCarPick .s161-info{align-content:center}}'+
+ '@media (min-width:700px) and (min-height:521px){#gmCarPick .s161-hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}#gmCarPick .s161-stage{aspect-ratio:auto;height:auto!important;min-height:250px}#gmCarPick .s161-info{align-content:center}}'+
  /* 橫拿（N3 左右兩欄，右欄＝篩選＋預覽＋車款列）：預覽矮一點、說明收起來 */
- '@media (orientation:landscape) and (max-height:520px){#gmCarPick .s161-hero{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr)}#gmCarPick .s161-stage{aspect-ratio:auto;min-height:150px}#gmCarPick .s161-note,#gmCarPick .s161-spg{display:none}#gmCarPick .s161-info{gap:8px;padding:8px 12px 10px;align-content:center}#gmCarPick .s161-n{font-size:17px}#gmCarPick .s161-tag{font-size:13px}#gmCarPick .s161-nav{width:40px;height:40px;bottom:4px}#gmCarPick .s161-idx{left:10px;top:8px}#gmCarPick .s161-badge{display:none}'+
+ '@media (orientation:landscape) and (max-height:520px){#gmCarPick .s161-hero{display:grid;grid-template-columns:minmax(0,42%) minmax(0,1fr)}#gmCarPick .s161-stage{aspect-ratio:auto;min-height:150px}#gmCarPick .s161-note,#gmCarPick .s161-spg{display:none}#gmCarPick .s161-info{gap:8px;padding:8px 12px 10px;align-content:center}#gmCarPick .s161-n{font-size:17px}#gmCarPick .s161-tag{font-size:13px}#gmCarPick .s161-nav{width:40px;height:40px;bottom:4px}#gmCarPick .s161-idx{left:10px;top:8px}#gmCarPick .s161-badge{display:none}#gmCarPick .s161-ctl{display:none}'+
   '#gmCarPick.s161 .gm-pick-body .gm-cgrid{display:flex!important}}'+
  'html[lang="en"] #gmCarPick .s161-sp b{font-size:13.5px}html[lang="en"] #gmCarPick .s161-st small{font-size:11.5px}'+
  '@media (prefers-reduced-motion:reduce){#gmCarPick .s161-in .s161-cw,#gmCarPick .s161-in2 .s161-head,#gmCarPick .s161-img.s161-fade{animation:none!important}#gmCarPick .s161-bar>i{transition:none}}';

@@ -23,6 +23,11 @@ def board(title,sub,items,out):
     d.rounded_rectangle((x,top,x+cw,top+38),radius=10,fill=(24,40,55));d.text((x+14,top+3),lab,font=F(25),fill=col)
     d.rectangle((x-1,top+43,x+cw,top+44+im.height),outline=(60,80,98),width=2)
   c.save(os.path.join(O,out),optimize=True);print(out,c.size)
-board('選車介面 改前／改後','大預覽（遊戲 3D 車模型即時畫）＋一句話特色＋規格與星等條',[('改前','before_zh_yaris_all.png'),('改後','after_zh_yaris_all.png')],'1_繁中_改前改後.png')
+board('選車介面 改前／改後','大預覽（遊戲 3D 車模型即時畫）＋規格星等條＋輪胎／驅動切換',[('改前','before_zh_yaris_all.png'),('改後','after_zh_yaris_all.png')],'1_繁中_改前改後.png')
 board('換一台車＋依人數篩選','篩選「5–7 人」、選中型保母車（7–8 人）',[('改前','before_zh_noah_5.png'),('改後','after_zh_noah_5.png')],'2_選另一台_人數篩選.png')
 board('英文介面（改後）','左：小型休旅（全部）　右：露營車（5–7 人）',[('改後 English','after_en_yaris_all.png'),('改後 English','after_en_camper_5.png')],'3_英文_改後.png')
+# 4：iPhone SE 375×667（改前／改後；改後不用捲就看得到輪胎／驅動切換和車款列）
+if os.path.exists(os.path.join(D,'before_zh_yaris_all_375x667.png')):
+  board('小螢幕 iPhone SE（375×667）','輪胎／驅動切換、車款列不用捲就看得到',[('改前','before_zh_yaris_all_375x667.png'),('改後','after_zh_yaris_all_375x667.png')],'4_小螢幕_375x667.png')
+else:
+  board('小螢幕 iPhone SE（375×667）','輪胎／驅動切換、車款列不用捲就看得到',[('改後','after_zh_yaris_all_375x667.png'),('改後 English','after_en_hiace_8_375x667.png')],'4_小螢幕_375x667.png')

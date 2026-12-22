@@ -3,7 +3,7 @@
 // 用法（repo 根目錄，先 node tools/gen_pages.js && python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tsel161.js
 //   PART=ui,lock,en（預設全部）
 const {open}=require('../hq/lib');
-const PART=(process.env.PART||'ui,lock,en').split(',');
+const PART=(process.env.PART||'ui,se,lock,en').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,700));};
 const SET=c=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:c||'yaris',carColor:'red',drive:'4wd',tod:'day',weather:'clear'});
 const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(c))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`+(x||'');
@@ -36,6 +36,12 @@ const RAF="const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimati
    card('yaris').click();await raf();const sv=()=>H.querySelector('.s161-st[data-s="snow"]').dataset.v;o.snow4=sv();o.lab4=E('gameTxt')(H.querySelector('.s161-snowl'));
    const ff=el.querySelector('.u26-onoff[data-k="drive"] [data-v="ff"]');ff.click();await raf();o.snow2=sv();o.lab2=E('gameTxt')(H.querySelector('.s161-snowl'));
    el.querySelector('.u26-onoff[data-k="drive"] [data-v="4wd"]').click();await raf();
+   // 大預覽卡片裡的輪胎／驅動切換：真的改設定、雪地穩定條即時變
+   const seg=(k,v)=>H.querySelector('.s161-seg[data-k="'+k+'"] [data-v="'+v+'"]');o.ctl={vis:!!seg('tires','stud')&&seg('tires','stud').getBoundingClientRect().height>=36,s0:sv()};
+   seg('tires','summer').click();await raf();o.ctl.tires=E('settings.tires');o.ctl.sSum=sv();o.ctl.pressed=seg('tires','summer').getAttribute('aria-pressed');o.ctl.saved=JSON.parse(localStorage.getItem('snowdojo.settings')).tires;
+   seg('tires','stud').click();await raf();seg('drive','ff').click();await raf();o.ctl.drive=E('settings.drive');o.ctl.s2=sv();seg('drive','4wd').click();await raf();o.ctl.back=E('settings.tires')+'/'+E('settings.drive')+'/'+sv();
+   card('forester').click();await raf();o.ctl.awd=[seg('drive','4wd').hidden,seg('drive','ff').hidden,E('gameTxt')(seg('drive','4wd'))].join();card('yaris').click();await raf();
+   o.ctl.dupHidden=[...el.querySelectorAll('.u26-prow.s161-dup')].map(r=>getComputedStyle(r).display).join();
    // 就開這台：存檔、關閉後釋放
    card('noah').click();await raf();await until(()=>S.cache.has(E('s161Key')('noah','blue')),20000);document.getElementById('uxPickGo').click();await raf();
    o.go={closed:el.hidden,car:E('settings.car'),saved:JSON.parse(localStorage.getItem('snowdojo.settings')).car,savedCol:JSON.parse(localStorage.getItem('snowdojo.settings')).carColor,mesh:D.car().userData.type,released:S.E===null};
@@ -60,6 +66,7 @@ const RAF="const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimati
   ok('ui-filter',r.f8&&r.f8.split(',').every(k=>['noah','serena','alphard','hiace'].includes(k))&&/\/0?4$/.test(r.idx),{f8:r.f8,idx:r.idx});
   ok('ui-color',r.col==='blue'&&r.colRender&&r.cacheGrow>=1,{col:r.col,grow:r.cacheGrow});
   ok('ui-snow-drive',+r.snow2<+r.snow4&&r.lab4==='四驅'&&r.lab2==='兩驅',{s4:r.snow4,s2:r.snow2});
+  ok('ui-ctl',r.ctl.vis&&r.ctl.tires==='summer'&&r.ctl.saved==='summer'&&r.ctl.pressed==='true'&&+r.ctl.sSum<+r.ctl.s0&&r.ctl.drive==='ff'&&+r.ctl.s2<+r.ctl.s0&&r.ctl.back==='stud/4wd/'+r.ctl.s0&&r.ctl.awd==='false,true,常時四驅'&&r.ctl.dupHidden==='none,none',r.ctl);
   ok('ui-go-saved',r.go.closed&&r.go.car==='noah'&&r.go.saved==='noah'&&r.go.mesh==='noah'&&r.go.released,r.go);
   ok('ui-cancel',r.mid==='prius'&&r.cancel.car==='noah'&&r.cancel.released,r.cancel);
   ok('ui-reopen',r.reopen.name.includes('中型保母車')&&!r.reopen.ph&&r.reopen.cached,r.reopen);
@@ -67,6 +74,13 @@ const RAF="const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimati
   const s=r.stat;ok('ui-stats-sane',s.kei.acc<s.yaris.acc&&s.yaris.acc<s.ryusei.acc&&s.camper.climb<=s.yaris.climb&&s.kei.climb<s.yaris.climb&&s.forester.snow>s.yaris.snow-0.01&&s.rs15.snow<s.yaris.snow,{kei:s.kei,yaris:s.yaris,ryusei:s.ryusei});
   ok('ui-no-err',!errs.length,errs.slice(0,3));
  }catch(e){ok('ui-crash',false,e.message);}await br.close();}
+ if(PART.includes('se')){const {br,pg,errs}=await open(375,667,2,{init:init()});try{
+  const r=await pg.evaluate(new Function('return (async()=>{'+RAF+`const E=window.__ev,o={};E('openMenu')();await raf();E('gameCarPickOpen')();await raf();await sleep(200);
+   const el=document.getElementById('gmCarPick'),bt=document.getElementById('uxPickBar').getBoundingClientRect().top,R=q=>el.querySelector(q).getBoundingClientRect();
+   o.scroll=el.scrollTop;o.bar=Math.round(bt);o.ctl=Math.round(R('.s161-ctl').bottom);o.strip=Math.round(R('.gm-cgrid').bottom);o.chips=Math.round(R('.gm-cfilt').top);o.stage=Math.round(R('.s161-stage').height);o.head=Math.round(el.querySelector('.gm-bhead').getBoundingClientRect().bottom);
+   return o;})()`));
+  ok('se-no-scroll',r.scroll===0&&r.ctl<=r.bar&&r.strip<=r.bar+2&&r.chips>=r.head-1&&r.stage>=95,r);ok('se-no-err',!errs.length,errs.slice(0,3));
+ }catch(e){ok('se-crash',false,e.message);}await br.close();}
  // App 沒買：鎖住的完整版車款只預覽，不跳解鎖頁；按「看解鎖內容」才開
  if(PART.includes('lock')){const {br,pg,errs}=await open(390,844,1,{init:init('yaris','window.__APP=1;window.__IAP_FORCE=1;')});try{
   const r=await pg.evaluate(new Function('return (async()=>{'+RAF+`const D=window.__dojo,E=window.__ev,o={};const S=E('S161');E('openMenu')();await raf();
