@@ -4,7 +4,7 @@
 const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('path');const env=require('../lib/env');
 const tag=process.argv[2]||'after',HQV=process.argv[3]||'on',ONLY=(process.env.ONLY||'car,rail,snow,heavy,deer,result').split(',');
 const OUT=path.join(env.WORK,'crash161','raw');fs.mkdirSync(OUT,{recursive:true});
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:HQV,car:'yaris',carColor:'red',tod:'day',weather:'clear'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:HQV,car:'yaris',carColor:'red',tod:'day',weather:'clear'});
 (async()=>{const {br,pg,errs}=await open(430,932,2,{init:`localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.lpTip','1');(s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
  try{for(const sc of ONLY){
   const r=await pg.evaluate(async([sc,HQV])=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE;E('hqSetLevel')(HQV);const st=E('settings');st.weather='clear';st.carColor='red';st.tod='day';
@@ -35,13 +35,13 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    else if(sc==='heavy'||sc==='heavyR'||sc==='mid'||sc==='result'){const sg=sc==='heavyR'?-1:1;start('free');let T=parked(318,1.5);const kmh=sc==='mid'?22:34;
     // 截圖安排（撞完停 5.5 秒，白色蒸汽、碎片散掉再拍）：一次偏左正面追撞（真的玩就是事故 → 結果頁）。heavy 為了拍車子，撞完把「等結算」拿掉讓車停在路上
     place(300,1.5-0.45*sg,0,kmh/3.6);after(0.25,{thr:.1,brk:0,steer:0});
-    if(sc!=='result'){const s0=D.L()._st;if(s0)s0.pend=null;c().crashKind='';T.obj.visible=false;T.active=false;hold.length=0;run(5.5,{thr:0,brk:1,steer:0});D.camHook=sg>0?local(car(),2.5,1.75,3.9,.3,.42,1.1,44):local(car(),-1.75,1.3,3.75,-.42,.55,1.45,34);}   // heavyR＝右前近照；左前 3/4：前車在左邊 0.45 m，撞到的是左前角
+    if(sc!=='result'){const s0=D.L()._st;if(s0)s0.pend=null;c().crashKind='';T.obj.visible=false;T.active=false;hold.length=0;run(5.5,{thr:0,brk:1,steer:0});D.camHook=sg>0?local(car(),2.5,1.75,3.9,.3,.42,1.1,44):local(car(),-2.35,1.45,4.55,-.38,.62,1.3,40);}   // heavyR＝右前近照；左前 3/4：前車在左邊 0.45 m，撞到的是左前角
     else{for(let i=0;i<200&&D.state()==='run';i++)run(.05,{thr:0,brk:1,steer:0});await new Promise(r=>setTimeout(r,1500));}}
    else if(sc==='deer'){start('abs');const L=D.L();run(30,{thr:.45,brk:0,steer:0},()=>L._st&&L._st.deerHit);
     run(.7,()=>{const p=L._st&&L._st.pend;if(p)p.t0=D.stats().t;return{thr:0,brk:0,steer:0};});info.hit=!!(L._st&&L._st.deerHit);D.camHook=frozen(car(),-1.4,3.4,-7.5,0,.6,14,54);}   // 截圖安排：撞到後 0.7 秒（延後結算才拍得到那一刻）
    {let el=document.getElementById('__c161hide');if(!el){el=document.createElement('style');el.id='__c161hide';document.head.appendChild(el);}el.textContent='#count{display:none!important}';}
    // 拍車頭的四張（改前改後都一樣處理）：飄雪、白煙的軟點藏掉（移到相機看不到的圖層），才看得到撞擊區；這次加的碎片粒子在 car／rail 留著
-   {const FT=E('flakeTex'),near=['car','rail','heavy','mid'].includes(sc),keep=sc==='car'||sc==='rail'?(D.C161&&D.C161.pts&&D.C161.pts.o):null;let nh=0;
+   {const FT=E('flakeTex'),near=['car','rail','heavy','heavyR','mid'].includes(sc),keep=sc==='car'||sc==='rail'?(D.C161&&D.C161.pts&&D.C161.pts.o):null;let nh=0;
     E('scene').traverse(o=>{if(!o.isPoints||!o.material)return;const m=o.material,t=m.map||(m.uniforms&&m.uniforms.map&&m.uniforms.map.value);if(t!==FT)return;const h=near&&o!==keep;o.layers.set(h?31:0);if(h)nh++;});info.hidden=nh;}
    const LK=E('LOOK');LK.drag=null;LK.yaw=LK.pitch=LK.ty=LK.tp=0;
    await new Promise(r=>setTimeout(r,700));
