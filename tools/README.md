@@ -455,3 +455,8 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 車內視角：淨俯仰＝車身俯仰×0.4＋前方 10 m／14～30 m 路面高度修正×0.8，平滑 0.55 秒，額外俯仰往下最多 9°、往上最多 3.4°，往下看時眼睛抬高最多 10 cm；平地＝0；只在 run＋車內＋沒有 camHook／重播時作用（`PHY161.ck`）。
 - 測試 `suites/thill161.js`（App 打包，`ONLY=hill,rev,flat,src,cam`）：箱根 7% 後滑 ≤3 km/h、全油門 1.5 秒內轉正；R 檔同理；平地速度曲線和 `PHY161.off` 逐點相同；鍵盤／觸控／手把都走 readInput；車內上坡往下看、平地 0、追車不動、每幀變化 ≤0.004 rad。
 - 工具：`phy161/ckshot.js <tag> <關卡> <s:kmh:秒,…>`（車內截圖，`CK=0` 關掉俯仰修正＝改前）、`probe.js`／`grade.js`／`arcs.js`（坡度、髮夾彎位置）、`batch.sh thill161 ts19 t31 tghost trest16 tnpc16 selftest`（輸出 `work/phy161/t/`）。
+
+## 1.6.1 車內視角的後照鏡（`[1.6.1-MIR]`，`tools/mir161/`）
+
+- 使用者回報流星「車內視角後照鏡好像沒接好」。修了：① 所有車：最早的共用車內網格（VCK，AlwaysDepth）自己有一面室內鏡，跟各車車內（F24／CK14／未來車）的鏡子疊成兩面 → 有別的車內時換成拿掉鏡子的幾何；② 流星／北辰高畫質車內的室內鏡（支架浮空、鏡子在玻璃外、鏡面全黑）換掉；③ 流星的攝影機後照鏡細臂從車內看浮在車門外 → 車內視角補一塊黑色鏡座（每幀照車外細臂換算，`m161Mount`）；④ 高畫質時換車後 F24 車內又被放回來畫在底下 → 每幀照 `hqCockpitSync` 補藏；⑤ rs15 車頂開：基本網格的灰色車頂內襯拿掉，改畫擋風玻璃上緣框（`m161Rail`），室內鏡接在框上；⑥ rs15 車頂開「兩根 A 柱」：基本網格的灰色 A 柱、車外 rs15o 的紅色 A 柱與繞在眼睛旁的方向盤圈，車內視角時都拿掉（基本網格換幾何；車身網格換成剪掉那幾塊的幾何、離開車內視角換回，`m161Wheel`），只留車內 A 柱；⑦ 一般車（buildCarGen 門鏡）標準畫質：黑色底座橫桿浮在 F24 車門飾板上方時，`m161Mount` 在橫桿下補一塊黑色底座貼到飾板（看得到才補：桿底比飾板高 1 cm 以上、在 A 柱腳後面；現在只有 rs15 符合，其他車的門鏡在 A 柱腳前、貼著車身，`M161.dbg` 記每側計算結果）。`batch_door.sh`（各車標準畫質門鏡近看）。測試掛勾 `window.__dojo.m161`。
+- 工具：`shots.js <tag> <off|on|ultra> <車,…>`（改自 cabin14/shots.js；`VIEWS=wide,mir,dl,dr,main`：寬角、室內鏡近看、左右門鏡近看；`ROOF=1` 小跑車車頂開；`TOD=night`；`APP_HTML` 指改前打包）→ `work/mir161/`；`probe.js <hq>`（車外後照鏡根部在鏡頭座標的位置、目前的車內）、`probe2.js <hq> <車,…>`（室內鏡附近每個看得到的網格）、`probe3.js <hq> "u,v;…"`（車頂開 rs15、wide 鏡頭，畫面某點往外打射線看打到誰）；`batch_shots.sh`（改前／改後一次拍完，改前打包放 `work/mir161/base/`）＋`compose.py` → `/home/claude/out161/mir/`；`batch.sh trest16 tghost tview t31 selftest`（輸出 `work/mir161/t/`）。

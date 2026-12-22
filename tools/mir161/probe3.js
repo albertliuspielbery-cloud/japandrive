@@ -1,0 +1,11 @@
+// [1.6.1-MIR] 探針（鏡頭同 shots.js 的 wide）：車內視角某個畫面點（x,y 0～1）往外打射線，列出打到的網格（車頂開 rs15 用）
+const {open}=require('../hq/lib');const HQV=process.argv[2]||'off',PTS=(process.argv[3]||'.26,.48').split(';');
+(async()=>{const {br,pg,errs}=await open(932,430,1,{init:`window.__ROOF=true;if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'winter',tires:'stud',quality:'high',hq:'${HQV}',car:'rs15'}));localStorage.setItem('snowdojo.tut','1');}`});
+ try{const r=await pg.evaluate(async([HQV,PTS])=>{const D=window.__dojo,E=window.__ev;const st=E('settings');st.car='rs15';D.setCar('rs15');D.c15.c15RoofSet(true);if(st.hq!==HQV)E('hqSetLevel')(HQV);D.manual=true;E('visSetView')(true);
+   const i=D.LEVELS.findIndex(l=>l.key==='kyushu');D.startLevel(i);for(let n=0;n<10;n++)D.runFrame(1/60,D.coachPolicy());D.teleport(1200,0);for(let n=0;n<30;n++)D.runFrame(1/60,D.coachPolicy());
+   await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+   return PTS.map(pt=>E(`(()=>{const [u,v]=${JSON.stringify(pt)}.split(',').map(Number);const q=VCK.grp.quaternion,P0=VCK.grp.position,tg=new THREE.Vector3(-.3,.05,-1).applyQuaternion(q).add(P0);camera.position.copy(P0);camera.up.set(0,1,0).applyQuaternion(q);camera.lookAt(tg);camera.fov=88;camera.aspect=932/430;camera.updateProjectionMatrix();camera.updateMatrixWorld();const rc=new THREE.Raycaster();rc.setFromCamera(new THREE.Vector2(u*2-1,-(v*2-1)),camera);
+    const hits=rc.intersectObjects(scene.children,true).filter(h=>h.object.isMesh&&h.object.visible&&!h.object.isInstancedMesh).slice(0,6);const inv=new THREE.Matrix4().copy(VCK.grp.matrixWorld).invert();
+    return hits.map(h=>{let o=h.object,path=[];while(o&&o!==scene){path.push(o.type+(o===car?'(car)':'')+(o===VCK.grp?'(VCK)':''));o=o.parent;}const p=h.point.clone().applyMatrix4(inv);
+     const g=h.object.geometry,c=g.attributes.color,fi=h.face?h.face.a:0;return{d:+h.distance.toFixed(3),cam:[p.x,p.y,p.z].map(a=>+a.toFixed(3)),path:path.join('<'),col:c?[c.getX(fi),c.getY(fi),c.getZ(fi)].map(a=>+a.toFixed(3)):null,n:g.attributes.position.count,vis:h.object.visible};});})()`));},[HQV,PTS]);
+  console.log(JSON.stringify(r,null,0));}finally{console.log('errs',JSON.stringify(errs.slice(0,5)));await br.close();}})();
