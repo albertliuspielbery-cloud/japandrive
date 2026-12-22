@@ -3,7 +3,7 @@
 //   PART=zh,en,base,ask,pack,ui,set,date 只跑部分；REG=hk,us 只跑部分地區；V=1 印出細節
 const {chromium}=require('playwright-core');const fs=require('fs'),path=require('path');
 const env=require('../lib/env');const OUT=path.join(env.WORK,'region17');fs.mkdirSync(OUT,{recursive:true});
-const PART=(process.env.PART||'zh,en,base,ask,pack,ui,set,date').split(','),want=k=>PART.includes(k);
+const PART=(process.env.PART||'zh,en,base,ask,pack,ui,set,date,win').split(','),want=k=>PART.includes(k);
 const ALL=['tw','hk','mo','sg','my','us','ca','au','nz','jp','xx'],REG=(process.env.REG||ALL.join(',')).split(',');
 const N={tw:['台灣','Taiwan'],hk:['香港','Hong Kong'],mo:['澳門','Macau'],sg:['新加坡','Singapore'],my:['馬來西亞','Malaysia'],us:['美國','the US'],ca:['加拿大','Canada'],au:['澳洲','Australia'],nz:['紐西蘭','New Zealand'],jp:['日本','Japan'],xx:['其他','Other']};
 let nP=0,nF=0;const fails=[];
