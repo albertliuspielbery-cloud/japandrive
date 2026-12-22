@@ -31246,13 +31246,13 @@ function c161Apply(I,FG,FJ,FW,a,na,ca,cs,da,k0,k1){for(let j=0,n=I.length,L=a.le
   if(ca){const w=0.22*FW[j],f=(1-w*k1)/(1-w*k0),c=vi*cs;ca[c]*=f;ca[c+1]*=f;ca[c+2]*=f;}}}
 function c161Jit(){if(C161.jit)return;C161.jit=1;const N=600,I=new Int32Array(N),f=n=>new Float32Array(n).fill(0.01),a=f(N*3),na=f(N*3),ca=f(N*3),G=f(N*3),J=f(N*9),W=f(N);for(let i=0;i<N;i++)I[i]=i;for(let r=0;r<120;r++){c161Apply(I,G,J,W,a,na,ca,3,.01,0,.1);if(r%3===0)c161Apply(I,G,J,W,a,na,null,3,.01,0,.1);}}
 // 車牌只有 4 個角，跟不上後面保險桿的凹凸 → 會半張埋進車殼。撞完把它整片擺在後面車殼最凸的地方前面 1 cm（傾斜照兩側）
-function c161PlateCand(R,B,sg){const M=C161.platec||(C161.platec=new WeakMap());let m=M.get(R);if(!m)M.set(R,m={});if(m[sg])return m[sg];const L=[];for(let i=0;i<R.length;i+=3)if(R[i]>B.x0-0.12&&R[i]<B.x1+0.12&&R[i+1]>B.y0-0.06&&R[i+1]<B.y1+0.06&&sg*R[i+2]>B.z-0.25)L.push(i);return m[sg]=Int32Array.from(L);}
+function c161PlateCand(R,B,sg){const M=C161.platec||(C161.platec=new WeakMap());let m=M.get(R);if(!m)M.set(R,m={});if(m[sg])return m[sg];const L=[];for(let i=0;i<R.length;i+=3)if(R[i]>B.x0-0.3&&R[i]<B.x1+0.3&&R[i+1]>B.y0-0.06&&R[i+1]<B.y1+0.06&&sg*R[i+2]>B.z-0.25)L.push(i);return m[sg]=Int32Array.from(L);}
 function c161Plate(P,body){const p=P.find(q=>q.kind==='plate');if(!p||p.o.geometry===p.g0)return;const R0=p.g0.attributes.position.array,A=p.o.geometry.attributes.position,a=A.array;
  for(const sg of[1,-1]){if(!(C161.z[sg>0?0:1]>0.004))continue;const V=[],B={x0:9,x1:-9,y0:9,y1:-9,z:-9};
   for(let i=0;i<R0.length;i+=3){if(sg*R0[i+2]<=0)continue;V.push(i);B.x0=Math.min(B.x0,R0[i]);B.x1=Math.max(B.x1,R0[i]);B.y0=Math.min(B.y0,R0[i+1]);B.y1=Math.max(B.y1,R0[i+1]);B.z=Math.max(B.z,sg*R0[i+2]);}
   if(!V.length)continue;const L=c161PlateCand(c161Rest(body,body.o.geometry).pos,B,sg),D=body.o.geometry.attributes.position.array;if(!L.length)continue;const xm=(B.x0+B.x1)/2,w=Math.max(.05,B.x1-B.x0);let zl=-9,zr=-9;
   for(const i of L){const x=D[i],z=sg*D[i+2];if(x<xm){if(z>zl)zl=z;}else if(z>zr)zr=z;}if(zl<-8)zl=zr;if(zr<-8)zr=zl;
-  const k=clamp((zr-zl)/(w*0.6),-0.35,0.35);let up=-9;for(const i of L)up=Math.max(up,sg*D[i+2]-k*(D[i]-xm));for(const i of V)a[i+2]=sg*(up+k*(R0[i]-xm)+0.01);A.needsUpdate=true;}}
+  const k=clamp((zr-zl)/(w*1.4),-0.5,0.5);let up=-9;for(const i of L)up=Math.max(up,sg*D[i+2]-k*(D[i]-xm));for(const i of V)a[i+2]=sg*(up+k*(R0[i]-xm)+0.01);A.needsUpdate=true;}}
 function c161Shape(){const P=c161Parts();if(!P)return;const body=P.find(p=>p.kind==='body')||P[0];
  const ZA=C161.zaM||(C161.zaM=new WeakMap());   // 每個幾何自己記已經套了多少（幾何被換掉、換回來都不會重複套）
  const bb=c161BB(P);let any=false;
