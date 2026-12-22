@@ -8,6 +8,7 @@ for k in "$@";do case $k in
  trent) $L timeout 880 node tools/suites/trent17.js >$O/trent.log 2>&1;;
  trent_*) ONLY=${k#trent_} $L timeout 880 node tools/suites/trent17.js >$O/$k.log 2>&1;;
  shots) $L timeout 880 node tools/rent17/shots.js "$PWD/tools/work/rent17/shots" >$O/shots.log 2>&1;;
+ desk) DESK=1 $L timeout 400 node tools/rent17/shots.js "$PWD/tools/work/rent17/shots" >$O/desk.log 2>&1;;
  en) ONE=1 TF=en_test.html $L timeout 880 node tools/rent17/shots.js "$PWD/tools/work/rent17/shots_en" >$O/en.log 2>&1;;
  land) VW=844 VH=390 $L timeout 400 node tools/rent17/probe.js "$PWD/tools/work/rent17/land" brief,desk,walk >$O/land.log 2>&1;;
  se) VW=375 VH=667 $L timeout 400 node tools/rent17/probe.js "$PWD/tools/work/rent17/se" brief,desk,walk >$O/se.log 2>&1;;
