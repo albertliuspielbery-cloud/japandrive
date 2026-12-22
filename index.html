@@ -31051,6 +31051,10 @@ try{if(window.__dojo)window.__dojo.trafficVisual=dt=>trafficVisual(dt);}catch(e)
    測試掛勾 window.__dojo.car161（CAR161.on=false 可以關掉 ①②⑤、lodOn／sceneOn 分別關 ③④）。 */
 const CAR161={scList:[],on:true,lodOn:true,sceneOn:true,up:new WeakMap(),reg:[],err:0,n:0,frame:0,sc:null,tpl:{},wl:{},ptex:{},pmat:{},mats:null,taxiT:null,
  D:[32,72],H:3,stat:{kit:0,kitMs:0,lodBuild:0,lodMs:0,scene:0,sceneTris:0,swap:0,lv:[0,0,0],taxi:0,reg:0}};
+// 自己的亂數（不動 Math.random 的序列：測試、教練的事件靠固定種子；這裡重建玩家車、預算 LOD 時如果有程式用到 Math.random 也不影響）
+//   THREE 每建一個物件（網格、材質、幾何）都會用 Math.random 產生 uuid → 這個區塊建的東西一律在這裡面建，車流、事件的亂數序列才跟原本一樣
+let _c161s=16101;const _c161r=()=>((_c161s=(Math.imul(_c161s,48271)>>>0)%2147483647)||(_c161s=1))/2147483647;
+function c161NR(fn){const mr=Math.random;if(mr===_c161r)return fn();Math.random=_c161r;try{return fn();}finally{Math.random=mr;}}
 function c161Log(e,w){if(CAR161.err++<6){console.warn('[1.6.1-CAR]',w,e);try{__elog(e,'car161 '+w);}catch(_){}}}
 const C161_SKIP=k=>/16(lo)?$/.test(k||'');   // 緊急車輛用 [1.6-EMG] 自己的做法
 function c161Mats(){if(CAR161.mats)return CAR161.mats;const turn=new THREE.MeshBasicMaterial({color:0xffa21a});turn.userData.shared=true;return CAR161.mats={turn};}
@@ -31112,7 +31116,7 @@ function c161Kit(P,type){const t0=performance.now(),lin=CM.lin,AMB=lin(0xc8700e)
  Q.c161={type,turn:turn.map(L=>L.length?c161Geo(L):null),lod:null,add:glassAdd.length,cnt};
  CAR161.stat.kit++;CAR161.stat.kitMs+=performance.now()-t0;return Q;}
 {const _cp=carParts;carParts=function(type){const P=_cp.apply(this,arguments);if(!CAR161.on||!P||C161_SKIP(type))return P;let Q=CAR161.up.get(P);
-  if(!Q){try{Q=c161Kit(P,type);}catch(e){c161Log(e,'kit '+type);Q=P;}CAR161.up.set(P,Q);}return Q;};}
+  if(!Q){try{Q=c161NR(()=>c161Kit(P,type));}catch(e){c161Log(e,'kit '+type);Q=P;}CAR161.up.set(P,Q);}return Q;};}
 
 /* ---------- ③ LOD：頂點分群簡化 ---------- */
 // 一格 cell：同一格的頂點用平均位置；三角形保留自己的屬性（顏色、paint 標記…）；退化、翻面的丟掉；同三格的三角形只留最後一個（疊在上面的細節）
@@ -31217,8 +31221,8 @@ function c161Dress(g,type){const SH=carShared();if(C161_SKIP(type))return;let Q=
  const tn=Q.c161.turn.map(G=>{if(!G)return null;const t=new THREE.Mesh(G,M.turn);t.visible=false;t.userData.c161t=1;g.add(t);return t;});
  if(!player&&m.plate&&m.plate.material&&m.plate.material.map){try{m.plate.material=c161PlateMat(m.plate.material,!!Q.kei);}catch(e){c161Log(e,'plate');}}
  u.c161={Q,m,tn,lvl:0,w0:m.wheel?m.wheel.geometry:null,player,bl:0,bs:0,on:-1};
- if(!player&&CAR161.lodOn){if(!Q.c161.lod){if(typeof state!=='undefined'&&state==='run')setTimeout(()=>{try{c161Lod(Q);}catch(e){c161Log(e,'lod late');}},0);else c161Lod(Q);}CAR161.reg.push(typeof WeakRef==='function'?new WeakRef(g):{deref:()=>g});CAR161.stat.reg++;}}
-{const _mk=makeCar;makeCar=function(color,parked,type){const g=_mk.apply(this,arguments);if(CAR161.on)try{c161Dress(g,type||'yaris');}catch(e){c161Log(e,'dress');}
+ if(!player&&CAR161.lodOn){if(!Q.c161.lod){if(typeof state!=='undefined'&&state==='run')setTimeout(()=>{try{c161NR(()=>c161Lod(Q));}catch(e){c161Log(e,'lod late');}},0);else c161Lod(Q);}CAR161.reg.push(typeof WeakRef==='function'?new WeakRef(g):{deref:()=>g});CAR161.stat.reg++;}}
+{const _mk=makeCar;makeCar=function(color,parked,type){const g=_mk.apply(this,arguments);if(CAR161.on)try{c161NR(()=>c161Dress(g,type||'yaris'));}catch(e){c161Log(e,'dress');}
   // 修 bug（原本就有）：停著的車尾燈光暈用 dims.rear 定位，同車型第二台起 dims.rear 已被 newCar 改成正數 → 光暈跑到車頭。一律放到車尾
   if(parked)try{for(const o of g.children)if(o.isSprite&&o.position.z>0)o.position.z=-o.position.z;}catch(e){}
   return g;};}
@@ -31227,7 +31231,7 @@ function c161Set(u,L){const m=u.m,Q=u.Q,lod=Q.c161.lod,cur=u.lvl?lod[u.lvl]:Q,nx
  for(const k of['body','glass','lamp','head'])if(m[k]&&m[k].geometry!==cur[k]){u.dead=true;return false;}
  if(m.wheel&&m.wheel.geometry!==(u.lvl?u.wl:u.w0)){u.dead=true;return false;}
  for(const k of['body','glass','lamp','head'])if(m[k])m[k].geometry=nx[k];
- if(m.wheel){let w=u.w0;if(L){const g=u.g;w=g?c161WheelSet(g,Q,L,!!m.wc)||u.w0:u.w0;}m.wheel.geometry=w;u.wl=w;}
+ if(m.wheel){let w=u.w0;if(L){const g=u.g;w=g?c161NR(()=>c161WheelSet(g,Q,L,!!m.wc))||u.w0:u.w0;}m.wheel.geometry=w;u.wl=w;}
  u.lvl=L;CAR161.stat.swap++;return true;}
 function c161Root(o){for(let p=o;p;p=p.parent)if(p===scene)return true;return false;}
 const _c161v=new THREE.Vector3();
@@ -31267,7 +31271,7 @@ function c161Tpl(type){const hq=hqOn()?1:0,key=type+hq;if(CAR161.tpl[key])return
  const D=Q.dims,zr=D.rear<0?D.rear:-D.rear;return CAR161.tpl[key]={a:new Float32Array(out),len:D.len,wid:D.wid,cz:(D.front+zr)/2};}
 // C.T：街景局部座標（x 往車頭、y 往上、z 往旁邊）→ 世界；方塊長 2·L0、寬 2·W
 function c161SceneCar(C,B,L0,W,col){const T=C.T,h=T([0,0,0]),hs=Math.abs(Math.round(h[0]*3.1+h[2]*7.7))%3,type=L0<2?'kei':['prius','aqua','yaris'][hs];
- const P=c161Tpl(type),a=P.a,sl=2*L0/P.len,sw=2*W/P.wid,o0=T([0,0,0]),ex=T([1,0,0]),ey=T([0,1,0]),ez=T([0,0,1]);
+ const P=c161NR(()=>c161Tpl(type)),a=P.a,sl=2*L0/P.len,sw=2*W/P.wid,o0=T([0,0,0]),ex=T([1,0,0]),ey=T([0,1,0]),ez=T([0,0,1]);
  const X=[ex[0]-o0[0],ex[1]-o0[1],ex[2]-o0[2]],Y=[ey[0]-o0[0],ey[1]-o0[1],ey[2]-o0[2]],Z=[ez[0]-o0[0],ez[1]-o0[1],ez[2]-o0[2]];
  for(let i=0;i<a.length;i+=10){const bx=(a[i+2]-P.cz)*sl,by=a[i+1],bz=-a[i]*sw,nx=a[i+5],ny=a[i+4],nz=-a[i+3],pm=a[i+9];
   B.push(o0[0]+bx*X[0]+by*Y[0]+bz*Z[0],o0[1]+bx*X[1]+by*Y[1]+bz*Z[1],o0[2]+bx*X[2]+by*Y[2]+bz*Z[2],nx*X[0]+ny*Y[0]+nz*Z[0],nx*X[1]+ny*Y[1]+nz*Z[1],nx*X[2]+ny*Y[2]+nz*Z[2],
@@ -31303,16 +31307,16 @@ function c161Taxi(o){const D=o.userData.dims,u=o.userData.c161;if(!D||!u)return;
  // 營業用綠牌（[VIS] v21 原本只換標準畫質的白牌；車牌換成多種之後也要換）
  try{const gp=v21cGreenPlate();for(const c of o.children)if(c.isMesh&&c.geometry===Q.plate)c.material=gp;}catch(e){}
  CAR161.stat.taxi++;}
-{const _t=v21cTaxi;v21cTaxi=function(o){const had=o&&o.userData&&o.userData.v21taxi;const r=_t.apply(this,arguments);if(!had&&CAR161.on)try{c161Taxi(o);}catch(e){c161Log(e,'taxi');}return r;};}
+{const _t=v21cTaxi;v21cTaxi=function(o){const had=o&&o.userData&&o.userData.v21taxi;const r=_t.apply(this,arguments);if(!had&&CAR161.on)try{c161NR(()=>c161Taxi(o));}catch(e){c161Log(e,'taxi');}return r;};}
 
-// 簡報頁／結果頁的空檔先把常見車型的 LOD 算好（一次一種、間隔 300 ms；選單、開車中不算），開車中第一次出現的車型才不會頓一下
+// 簡報頁／結果頁的空檔先把常見車型（車殼已經建好的）的 LOD 算好（一次一種、間隔 300 ms；選單、開車中不算），開車中第一次出現的車型才不會頓一下
 const C161_PRE=['kei','yaris','prius','sienta','aqua','fit','freed','noah','serena','forester','hiace','alphard'];
 function c161Pre(){try{if(!CAR161.on||!CAR161.lodOn)return;if(typeof state==='undefined'||(state!=='brief'&&state!=='result')){CAR161.preT=setTimeout(c161Pre,2000);return;}
-  for(const t of C161_PRE){const Q=carParts(t);if(Q&&Q.c161&&!Q.c161.lod){c161Lod(Q);CAR161.preT=setTimeout(c161Pre,300);return;}}CAR161.preT=0;}catch(e){c161Log(e,'pre');}}
+  for(const t of C161_PRE){if(!CAR_PARTS[t]||(hqOn()&&!(typeof HQC!=='undefined'&&HQC.parts[t])))continue;const Q=c161NR(()=>carParts(t));if(Q&&Q.c161&&!Q.c161.lod){c161NR(()=>c161Lod(Q));CAR161.preT=setTimeout(c161Pre,300);return;}}CAR161.preT=0;}catch(e){c161Log(e,'pre');}}
 {const _a=hqCarApply;hqCarApply=function(){const r=_a.apply(this,arguments);try{if(!CAR161.preT)CAR161.preT=setTimeout(c161Pre,1200);}catch(e){}return r;};}
 /* ---------- 玩家車：在這個區塊載入前就建好了 → 重建一次（拿到新的細節） ---------- */
 try{if(window.__dojo)window.__dojo.car161={CAR161,kit:c161Kit,dec:c161Dec,clust:c161Clust,lod:c161Lod,tick:c161Tick,tpl:c161Tpl,set:c161Set,wheel:c161WheelSet};}catch(e){}
-{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{if(CAR161.on&&car&&!car.userData.c161)rebuildPlayerCar(car.userData.type||settings.car);}catch(e){c161Log(e,'player');}try{if(!CAR161.preT)CAR161.preT=setTimeout(c161Pre,2500);}catch(e){}try{window.__dojo.car161={CAR161,kit:c161Kit,dec:c161Dec,clust:c161Clust,lod:c161Lod,tick:c161Tick,tpl:c161Tpl,set:c161Set,wheel:c161WheelSet};}catch(e){}return r;};}
+{const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{if(CAR161.on&&car&&!car.userData.c161)c161NR(()=>rebuildPlayerCar(car.userData.type||settings.car));}catch(e){c161Log(e,'player');}try{if(!CAR161.preT)CAR161.preT=setTimeout(c161Pre,2500);}catch(e){}try{window.__dojo.car161={CAR161,kit:c161Kit,dec:c161Dec,clust:c161Clust,lod:c161Lod,tick:c161Tick,tpl:c161Tpl,set:c161Set,wheel:c161WheelSet};}catch(e){}return r;};}
 /* ===== [1.6.1-CAR] end ===== */
 
 
