@@ -70,13 +70,15 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
     const chk=(name,o,s,d,flip)=>{const p=posAt(s,d);let v=o.visible,q=o;while(q){if(!q.visible){v=false;break;}q=q.parent;}let inS=false;q=o;while(q){if(q===E('scene')){inS=true;break;}q=q.parent;}const w=new window.THREE.Vector3();o.updateMatrixWorld(true);o.getWorldPosition(w);out.push({name,v,inS,err:+Math.hypot(w.x-p.x,w.z-p.z).toFixed(3)});};
     // 等每台車都出現（對向車要開到 h6 附近）
     let t=0;while(D.state()==='run'&&D.sim.s<S().L.h6-30&&t<200){if(D.sch17.frz()){D.sch17.answer(D.sch17.SCH_Q[D.sch17.frz().k].a);D.sch17.go();}D.runFrame(1/60,D.coachPolicy());t+=1/60;}
-    for(let i=0;i<40;i++)D.runFrame(1/60,D.coachPolicy());E('renderer').render(E('scene'),E('camera'));/* 走真正的 render（存光線→乘→畫→還原）；單獨呼叫 visFrame 亮度會累乘 */const s=S();for(const k of['p1','van','p3','onc']){const C=s.C[k];if(C&&C.v)chk(k,O.cars[k],C.s,C.d);}
+    for(let i=0;i<40;i++)D.runFrame(1/60,D.coachPolicy());E('renderer').render(E('scene'),E('camera'));/* 走真正的 render（存光線→乘→畫→還原）；單獨呼叫 visFrame 亮度會累乘 */const s=S();if(s.C.onc.v)chk('onc',O.cars.onc,s.C.onc.s,s.C.onc.d);
+    // 路邊的車：開到 40 m 前看（165 m 外、後面 60 m 外不畫）
+    for(const k of['p1','van','p3']){const C=s.C[k];E('placeSim')(C.s-40,.9,0,0);E('schSync()');chk(k,O.cars[k],C.s,C.d);}
     // 撞得到：把車子放在停著的車後面直直開過去
     start(99);const s2=S();E('placeSim')(s2.C.p1.s-8,1.6,0,15/3.6);let hit=null;for(let i=0;i<300&&D.state()==='run';i++){D.runFrame(1/60,{thr:.2,brk:0,steer:0,analog:true,steerAnalog:true});const st=D.LEVELS[window.__t17.idx()]._st;if(st.pend){hit=st.pend.reason;break;}}
     // 換關後行人代理不留在舊世界
     const n0=[...E('V23C').prox].filter(o=>o.userData.v23k&&String(o.userData.v23k).startsWith('sch')).length;D.openBrief(D.LEVELS.findIndex(l=>l.key==='city'));const n1=[...E('V23C').prox].filter(o=>o.userData.v23k&&String(o.userData.v23k).startsWith('sch')&&o.parent).length;
     return{out,hit,n0,n1};});
-   ok('ghost drawn = collision pos',r.out.length>=3&&r.out.every(o=>o.v&&o.inS&&o.err<.05),r.out);ok('ghost parked car solid',!!r.hit,r.hit);ok('ghost proxies cleared',r.n0>0&&r.n1===0,{n0:r.n0,n1:r.n1});}
+   ok('ghost drawn = collision pos',r.out.length===4&&r.out.every(o=>o.v&&o.inS&&o.err<.05),r.out);ok('ghost parked car solid',!!r.hit,r.hit);ok('ghost proxies cleared',r.n0>0&&r.n1===0,{n0:r.n0,n1:r.n1});}
    // 擦撞／正撞（時速 10、30）、撞到人之後車子停的位置（畫面上不能壓到倒地的人）
   if(want('crash')){const r=await pg.evaluate(()=>{const {D,E,start,S}=window.__t17,KM=3.6,out={};const st=()=>D.LEVELS[window.__t17.idx()]._st;const cc=()=>E('carCorners()');
     const run=i=>{D.runFrame(1/60,i);E('schSync()');};const car=(kmh,mode)=>{start(31);E('schSync()');const s=S(),C=s.C.p1;for(const id in s.P)s.P[id].v=0;const Dm=D.sch17.SCH.obj.cars.p1.userData.dims,hw=cc()[2];if(mode==='front')E('placeSim')(C.s-10,C.d,0,kmh/KM);else E('placeSim')(C.s-1.5,C.d-Dm.wid/2-hw-.04,.05,kmh/KM);E('sim').gear='D';
