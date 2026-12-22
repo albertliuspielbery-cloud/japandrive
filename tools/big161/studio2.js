@@ -5,6 +5,7 @@ const TAG=process.argv[2]||'now',HQ=process.argv[3]||'on';const OUT=path.join(en
 const save=(n,u)=>fs.writeFileSync(path.join(OUT,n+'.png'),Buffer.from(u.split(',')[1],'base64'));
 const SET=(season)=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season,tires:'summer',quality:'high',hq:HQ,car:'yaris'});
 (async()=>{const {br,pg,errs}=await open(844,390,1,{init:`window.__LANG='zh';localStorage.setItem('snowdojo.settings',${JSON.stringify(SET('other'))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');`});
+ pg.on('console',m=>{const t=m.text();if(t.includes('1.6.1-BIG'))console.log('W',t.slice(0,300));});
  try{await pg.waitForTimeout(1200);
   // A) 腳踏車三種變體（媽媽車、學生、觀光）
   const a=await pg.evaluate(()=>{const E=window.__ev,W=1200,H=760,cv=document.createElement('canvas');cv.width=W;cv.height=H;const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,preserveDrawingBuffer:true});r.setPixelRatio(1);r.setSize(W,H,false);
@@ -24,6 +25,7 @@ const SET=(season)=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',s
     const [_,s,side]=dbg[Math.min(1,dbg.length-1)];D.teleport(s-30,0);for(let n=0;n<30;n++){D.runFrame(1/60,{thr:0,brk:1,steer:0});await raf();}
     const p=PA(s-1.6,side*4.6),t=PA(s+.2,side*7.0);const c=new THREE.PerspectiveCamera(40,sz.x/sz.y,.1,800);c.position.set(p.x,p.y+1.7,p.z);c.lookAt(t.x,t.y+.45,t.z);R.render(S,c);out[key]=R.domElement.toDataURL('image/png');
     const p2=PA(s+2.4,side*5.4);c.position.set(p2.x,p2.y+1.25,p2.z);c.lookAt(t.x,t.y+.45,t.z);R.render(S,c);out[key+'2']=R.domElement.toDataURL('image/png');}
+   out.err=E('BIG.err');try{const L=E('bgScooterParts')([.5,.1,.1]);out.sc=L.length;}catch(e){out.scErr=e.message;}
    return out;});
-  for(const k in b)if(typeof b[k]==='string')save('moto_'+k,b[k]);console.log('moto',b.okinawa_n,b.karuizawa_n);
+  for(const k in b)if(typeof b[k]==='string')save('moto_'+k,b[k]);console.log('moto',b.okinawa_n,b.karuizawa_n,'err',b.err,b.sc,b.scErr);
  }finally{if(errs.length)console.log('errs',JSON.stringify(errs.slice(0,6)));await br.close();}})();

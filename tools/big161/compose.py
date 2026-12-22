@@ -51,3 +51,19 @@ im = stack([title_bar('二輪升級：腳踏車、路邊機車（改前／改後
             pair('bike_s', '腳踏車另一側：鏈條、立架、後反光片', 318, .6),
             foot()], 4)
 save(im, '4_二輪_改前改後.png')
+# 5：電車
+try:
+    tr = json.load(open(os.path.join(RAW, 'tr_tris.json')))
+except Exception:
+    tr = {}
+def tt(k):
+    a = tr.get('after', {}).get(k); b = tr.get('before', {}).get(k)
+    return ('%s → %s' % (format(b, ','), format(a, ','))) if a and b else '—'
+im = stack([title_bar('電車升級（改前／改後）', '平交道電車、箱根登山電車、京都小電車｜70 m 內高細節，遠處用原本模型'),
+            pair('tr_emu_f', '通勤電車：圓弧車頭、窗框、雨刷、排障器、連結器、扶手'),
+            pair('tr_emu_s', '側面：立體車門框、轉向架軸箱與煞車缸、車底機器散熱肋'),
+            pair('tr_hk_f', '箱根登山電車：原創深梅紫＋象牙白窗帶＋金線（換掉原本的深綠）'),
+            pair('tr_tram_f', '京都小電車：圓弧車頭；屋頂集電弓加底框與羊角、圓角冷氣'),
+            textrows(['三角形（改前 → 改後近景）：通勤電車 2 節 %s、京都小電車 %s。只有鏡頭 70 m 內才用近景，遠處跟原本一樣。' % (tt('tr_emu'), tt('tr_tram')),
+                      '塗裝、車號、標示都是原創，不像任何真實鐵道公司。'], 26), foot()], 4)
+save(im, '5_電車_改前改後.png')
