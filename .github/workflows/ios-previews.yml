@@ -8,7 +8,7 @@ permissions:
   contents: read
 env:
   BUNDLE_ID: tw.starlight.japandrive        # ← 跟 ios.yml 一樣
-  APP_VERSION: 1.6.0
+  APP_VERSION: 1.6.1
   POSTER: '00:00:01:00'                     # 封面停在第 1 秒（沖繩車內「日本是靠左開」）
 jobs:
   previews:

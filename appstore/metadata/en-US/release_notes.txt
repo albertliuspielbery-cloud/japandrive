@@ -1,22 +1,22 @@
-What's new in 1.6
+What's new in 1.6.1
 
-NEW ROUTE: HAKONE (Full Version)
-- Hakone-Yumoto to Lake Ashi on a winter morning: give way to pedestrians in the onsen town, and wait before hairpins when an oncoming mountain bus swings across
-- A mountain railway crossing, ice in shaded corners and morning fog; no roadside stopping by the lake to photograph Mt. Fuji
-- Solid yellow center lines on the hairpins mean no overtaking, and the coach will remind you
-
-THE SITUATIONS VISITORS GET STUCK ON
-- Self-service fuel: choose the fuel, touch the static pad, get your change ticket; campers take diesel (Full Version)
-- Coin parking: the lock plate rises, then pay at the machine with your bay number; night and daily-cap pricing (Full Version)
-- Give way to ambulances, fire engines and police cars: keep left and slow down outside the intersection
-- Snow chains: when chain controls are in force on a snowy mountain road, pull into the fitting area and fit them step by step
-- After an accident: stop safely, warn others, call 110 and the rental company, and what NOC means (expressway version in Full Version)
+5 NEW CARS (regular rentals, free to choose)
+- High-roof kei car: power sliding doors on both sides; tall and light, so crosswinds push it around
+- Kei truck: two seats and a cargo bed; the empty rear end is light, so take snowy starts gently
+- Mid-size sedan: 5-seat hybrid, low and steady in corners
+- Large 4WD SUV: 7 seats and full-time 4WD, but about 2.2 tonnes, so brake early
+- Coupe: 2+2, rear-wheel drive; too much throttle in rain or snow and the tail steps out
+- Redesigned car picker: a large preview in your chosen color, and seats, drive, acceleration, hill climbing and snow stability side by side
 
 MORE REALISTIC
-- Traffic no longer drives through other cars: safe gaps, waiting at junctions and turns, proper queues
-- Drive into convenience store and gas station car parks; stop and keep left when pulling out
-- On long drives the coach suggests a rest stop at a convenience store
-- Rebuilt ambulance and fire engine, plus a new police car
+- Every pedestrian rebuilt: natural proportions, faces, hair and clothes, dressed for the season
+- Buses, trucks, salt spreaders, snowplows, trains and scooters rebuilt to the detail of the ambulance and police car
+- Traffic and your own car look better: turn signals, reversing lights and more realistic plates
+- Rebuilt onsen street at the Hakone-Yumoto start: inns, souvenir shops and sidewalks
+- Crashes feel stronger: hitting cars, guardrails, snow walls or animals has more impact, and the body dents where and how hard you hit (nothing graphic)
 
-SMOOTHER
-- Car park and traffic models are drawn more efficiently
+FIXES
+- Hill starts: if the car rolls back in D, pressing the throttle now moves it forward without braking first
+- The in-car view now shows the road ahead when driving uphill
+- The first traffic light in Hakone never turned green (the same junctions on the Mt. Fuji, Kyoto and Nikko routes are fixed too)
+- The rear-view mirror inside the Ryusei and some other cars was detached or floating
