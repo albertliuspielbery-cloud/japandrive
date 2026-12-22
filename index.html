@@ -38581,7 +38581,7 @@ function m17Stamp(){const st=$('r17Stamp'),box=st&&st.offsetParent;if(!box||!box
  if(!best)return;const[x,y,D]=best;Object.assign(st.style,{boxSizing:'border-box',left:(x-D/2)+'px',top:(y-D/2)+'px',bottom:'auto',width:D+'px',height:D+'px',fontSize:(17*D/98).toFixed(1)+'px',borderWidth:(5*D/98).toFixed(1)+'px'});}
 {const _s=r17SettleOpen;r17SettleOpen=function(){const r=_s.apply(this,arguments);try{m17Stamp();}catch(e){m17Log(e,'stamp');}return r;};}
 addEventListener('resize',()=>{if($('r17Stamp'))requestAnimationFrame(()=>{try{m17Stamp();}catch(e){m17Log(e,'stamp');}});});
-gameCss('.r17-fin{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)!important}@media (max-width:374px){.r17-fin .btn{padding-left:5px;padding-right:5px;font-size:14px;line-height:1.15;white-space:normal}.r17-rr span,.r17-rr b{min-width:0}}');
+gameCss('.r17-fin{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)!important}@media (max-width:430px){.r17-fin .btn{padding-left:5px;padding-right:5px;line-height:1.15;white-space:normal}}@media (max-width:374px){.r17-fin .btn{font-size:14px}.r17-rr span,.r17-rr b{min-width:0}}');
 try{if(window.__dojo)window.__dojo.m17={M17,reset:()=>gameResetProgress(),desk:m17Desk,own:m17Own,hit:m17Hit,free:m17Free,exLim:m17ExLim,rampS:m17RampS};}catch(e){}
 /* ===== [1.7-MERGE] end ===== */
 
