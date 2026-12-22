@@ -256,8 +256,8 @@ function c161Plate(P,body){const p=P.find(q=>q.kind==='plate');if(!p||p.o.geomet
    const k=l<-8||r2<-8?0:clamp((r2-l)/w,-0.6,0.6);let up=-9;for(const q of S)up=Math.max(up,q[2]-k*(q[0]-x0));for(const i of V)a[i+2]=sg*(up+k*(a[i]-x0)+0.012);A.needsUpdate=true;continue;}if(!L.length)continue;}
   for(const i of L){const x=D[i],z=sg*D[i+2];if(x<xm){if(z>zl)zl=z;}else if(z>zr)zr=z;}if(zl<-8)zl=zr;if(zr<-8)zr=zl;
   const k=clamp((zr-zl)/(w*1.4),-0.5,0.5);let up=-9;for(const i of L)up=Math.max(up,sg*D[i+2]-k*(D[i]-xm));for(const i of V)a[i+2]=sg*(up+k*(R0[i]-xm)+0.01);A.needsUpdate=true;}}
-// 前方外觀 2026-12-22 使用者已核准、定案不動。已知小差異：撞右前而且重撞時，燈罩、玻璃、車牌的「重撞部分」一直是用左側的位移（和車殼差 4～6 cm）；要改成右側把這裡設 1（車殼本體、撞左前都不受影響）
-const C161_FRFIX=0;
+// 前方外觀 2026-12-22 使用者已核准、定案不動。已知小差異：撞右前而且重撞時，燈罩、玻璃、車牌的「重撞部分」一直是用左側的位移（和車殼差 4～6 cm）；使用者 2026-12-23 決定改成右側＝1（車殼本體、撞左前都不受影響）；0＝原本的
+const C161_FRFIX=1;
 function c161Shape(){const P=c161Parts();if(!P)return;const body=P.find(p=>p.kind==='body')||P[0];
  const ZA=C161.zaM||(C161.zaM=new WeakMap());   // 每個幾何自己記已經套了多少（幾何被換掉、換回來都不會重複套）
  const bb=c161BB(P);let any=false;

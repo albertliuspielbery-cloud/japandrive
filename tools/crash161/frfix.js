@@ -1,0 +1,17 @@
+// [1.6.1-CRASH] C161_FRFIX＝1（右前重撞時燈罩、玻璃、車牌跟著右側的車殼）的離線檢查：node --expose-gc tools/crash161/frfix.js <核准版 crash161.js> [車,…]
+//   ① 左前：每個零件每個頂點和核准版完全相同 ② 右前：車殼完全相同；翻面面積（每種零件）沒有變多 ③ 右前：燈罩、玻璃、車牌離車殼的距離（撞之前貼著的點）比核准版小
+//   GEO＝資料夾：用瀏覽器倒出來的真的車殼（同 offline.js）
+const O=require('./offline.js'),path=require('path');const REF=process.argv[2],want=(process.argv[3]||'').split(',').filter(Boolean);const bad=[];let N=0;
+const cr=(P,o)=>{const ax=P[o+3]-P[o],ay=P[o+4]-P[o+1],az=P[o+5]-P[o+2],bx=P[o+6]-P[o],by=P[o+7]-P[o+1],bz=P[o+8]-P[o+2];return[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];};
+const flips=(R,A)=>{let s=0;for(let t=0;t+8<A.length;t+=9){const p=cr(R,t),q=cr(A,t);if(Math.hypot(...p)>1e-9&&p[0]*q[0]+p[1]*q[1]+p[2]*q[2]<0)s+=Math.hypot(...q)*5e3;}return s;};
+// 前區每個零件的點，往後找車殼（變形後）在同一個 (x,y) 的表面：撞前、撞後的差＝和車殼錯開多少
+const surf=(T,x,y)=>{let m=-9;for(let t=0;t<T.length;t+=9){const ax=T[t],ay=T[t+1];if(Math.min(ax,T[t+3],T[t+6])>x||Math.max(ax,T[t+3],T[t+6])<x||Math.min(ay,T[t+4],T[t+7])>y||Math.max(ay,T[t+4],T[t+7])<y)continue;const bx=T[t+3]-ax,by=T[t+4]-ay,cx=T[t+6]-ax,cy=T[t+7]-ay,d=bx*cy-by*cx;if(Math.abs(d)<1e-9)continue;const px=x-ax,py=y-ay,s=(px*cy-py*cx)/d,u=(bx*py-by*px)/d;if(s<0||u<0||s+u>1)continue;m=Math.max(m,T[t+2]*(1-s-u)+T[t+5]*s+T[t+8]*u);}return m;};
+for(const k in O.sets)for(const t of O.sets[k][1].split(',')){if(want.length&&!want.includes(t))continue;N++;const X=O.mkctx(k,path.join(__dirname,'crash161.js')),Y=O.mkctx(k,REF),r={},P={};
+ for(const c of['fl','fr'])for(const kmh of[26,45,60,75]){for(const[n,Z]of[['new',X],['ref',Y]]){const mk=O.mkcar(Z,t),D=Z.__set(mk);const R0=Z.__pos().map(p=>p[1]);const xs=D.wid/2*.6*(c==='fl'?1:-1);Z.__hit(xs,D.front-.05,kmh);if(kmh===75)Z.__hit(xs,D.front-.05,kmh);P[n]=[Z.__pos(),R0,D];}
+  const A=P.new[0],B=P.ref[0],R0=P.new[1];const eq=(p,q)=>p.length===q.length&&p.every((v,i)=>v===q[i]);
+  A.forEach((p,i)=>{const q=B[i],same=eq(p[1],q[1])&&(!p[2]||eq(p[2],q[2]));if((c==='fl'||p[0]==='body')&&!same)bad.push(t+' '+c+kmh+' '+p[0]+' 和核准版不同');
+   if(c==='fr'&&p[0]!=='body'){if(!same)(r.chg=r.chg||new Set()).add(p[0]);if(R0[i].length===p[1].length){const a=flips(R0[i],p[1]),b=flips(R0[i],q[1]);r.flip=r.flip||{};const f=r.flip[p[0]]=r.flip[p[0]]||[0,0];f[0]=Math.max(f[0],b);f[1]=Math.max(f[1],a);if(a>b+.5)bad.push(t+' fr'+kmh+' '+p[0]+' 翻面變多 '+b.toFixed(1)+'→'+a.toFixed(1));}
+    if(kmh>=60&&R0[i].length===p[1].length){const bi=A.findIndex(z=>z[0]==='body'),T0=R0[bi],Ta=A[bi][1],Tb=B[bi][1],F=P.new[2].front;let sa=0,sb=0,n=0;for(let v=0;v<R0[i].length;v+=9*3){const x=R0[i][v],y=R0[i][v+1],z=R0[i][v+2];if(z<F-.9||x>0)continue;const z0=surf(T0,x,y);if(z0<-8||Math.abs(z-z0)>.06)continue;const ga=surf(Ta,p[1][v],p[1][v+1]),gb=surf(Tb,q[1][v],q[1][v+1]);if(ga<-8||gb<-8)continue;n++;sa=Math.max(sa,Math.abs(p[1][v+2]-ga-(z-z0)));sb=Math.max(sb,Math.abs(q[1][v+2]-gb-(z-z0)));}
+     if(n){r.gap=r.gap||{};const g=r.gap[p[0]]=r.gap[p[0]]||[0,0,0];g[0]=Math.max(g[0],+(sb*100).toFixed(1));g[1]=Math.max(g[1],+(sa*100).toFixed(1));g[2]+=n;}}}});}
+ console.log(t.padEnd(9),'右前變動的零件',[...(r.chg||[])].join('/')||'無','| 翻面 cm²（核准→新）',Object.entries(r.flip||{}).map(([k,v])=>k+' '+v.map(x=>x.toFixed(1)).join('→')).join('、'),'| 和車殼錯開 cm（核准→新）',Object.entries(r.gap||{}).map(([k,v])=>k+' '+v[0]+'→'+v[1]).join('、')||'—');}
+console.log('SUMMARY',N,'台',bad.length?'FAIL '+bad.length+'：'+bad.slice(0,30).join('；'):'全部通過');process.exitCode=bad.length?1:0;

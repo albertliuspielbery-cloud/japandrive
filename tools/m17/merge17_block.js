@@ -7,7 +7,7 @@
    ⑥ 錯過交流道：匝道、收費站的速限牌和超速判定改 40（ETC 車道 20），回本線才是 100。
    ⑦ 租車結算單：「完美還車」章量過字的位置再蓋（中英、窄螢幕都不壓字），三個按鈕在 320 寬也排得下。
    原始碼 tools/m17/merge17_block.js，python3 tools/m17/merge17.py block 放進 index.html。測試 tools/suites/tmerge17.js。 */
-const M17={skip:false,res:null,dn:new Set(),person:false,desk0:null,err:0};
+const M17={skip:false,res:null,dn:new Map(),person:false,desk0:null,err:0};
 function m17Log(e,w){if(M17.err++<8){console.warn('[1.7-MERGE]',w,e);try{__elog(e,'m17 '+w);}catch(_){}}}
 /* ---------- ① 下一關 ---------- */
 const m17Free=()=>typeof IAP!=='undefined'&&IAP.active&&!IAP.owned;   // 有鎖、還沒買
@@ -44,9 +44,9 @@ function m17Own(o){if(typeof PPL==='undefined'||!PPL.on||!o)return false;const u
 function m17Hit(){if(typeof PPL==='undefined'||!PPL.on)return false;const st=L&&L._st,why=(st&&st.pend&&st.pend.reason)||(stats.t-C161.whyT<.5?C161.why:'')||'';if(!/行人|小孩|小朋友|高齡者|志工|路人/.test(why))return false;
  const lo=C161.lastObj&&stats.t-C161.lastObj.t<.5&&C161.lastObj.o,p=lo&&lo.position,x=p?p.x:sim.hitX,z=p?p.z:sim.hitZ,R=p?1.3:2.2;let b=null,bd=R*R;
  for(const a of V23C.out){if(!a.key||!(a.type==='auto'||V23_HUMS.has(a.type)))continue;const d=(a.x-x)**2+(a.z-z)**2;if(d<bd){bd=d;b=a;}}
- if(b&&!b.down)M17.dn.add(b.key);return !!b;}
+ if(b&&!b.down)M17.dn.set(b.key,stats.t);return !!b;}
 {const _s=c161Serious;c161Serious=function(){try{M17.person=m17Hit();}catch(e){m17Log(e,'hit');}try{return _s.apply(this,arguments);}finally{M17.person=false;}};}
-{const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments);if(M17.dn.size)try{if(state!=='run'&&state!=='pause'&&state!=='result'&&state!=='replay')M17.dn.clear();else for(const a of out)if(a.key&&!a.down&&M17.dn.has(a.key)){a.down=true;pplDownPrep(a);PPL.downs.push(a);}}catch(e){m17Log(e,'down');}return out;};}
+{const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments),W=V23C.stat;if(W)for(const a of W)if(a.m17){a.x=a.m17[0];a.z=a.m17[1];a.down=false;a.m17=null;}if(M17.dn.size)try{if(state!=='run'&&state!=='pause'&&state!=='result'&&state!=='replay')M17.dn.clear();else for(const a of out)if(a.key&&!a.down&&M17.dn.has(a.key)&&c161After(M17.dn.get(a.key))){if(W&&W.includes(a))a.m17=[a.x,a.z];a.down=true;pplDownPrep(a);PPL.downs.push(a);}}catch(e){m17Log(e,'down');}return out;};}
 {const _s=startRun;startRun=function(){M17.dn.clear();return _s.apply(this,arguments);};}
 {const _b=buildWorld;buildWorld=function(){M17.dn.clear();return _b.apply(this,arguments);};}
 {const _e=endlessRespawn;endlessRespawn=function(){M17.dn.clear();return _e.apply(this,arguments);};}

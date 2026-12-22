@@ -33943,8 +33943,8 @@ function c161Plate(P,body){const p=P.find(q=>q.kind==='plate');if(!p||p.o.geomet
    const k=l<-8||r2<-8?0:clamp((r2-l)/w,-0.6,0.6);let up=-9;for(const q of S)up=Math.max(up,q[2]-k*(q[0]-x0));for(const i of V)a[i+2]=sg*(up+k*(a[i]-x0)+0.012);A.needsUpdate=true;continue;}if(!L.length)continue;}
   for(const i of L){const x=D[i],z=sg*D[i+2];if(x<xm){if(z>zl)zl=z;}else if(z>zr)zr=z;}if(zl<-8)zl=zr;if(zr<-8)zr=zl;
   const k=clamp((zr-zl)/(w*1.4),-0.5,0.5);let up=-9;for(const i of L)up=Math.max(up,sg*D[i+2]-k*(D[i]-xm));for(const i of V)a[i+2]=sg*(up+k*(R0[i]-xm)+0.01);A.needsUpdate=true;}}
-// 前方外觀 2026-12-22 使用者已核准、定案不動。已知小差異：撞右前而且重撞時，燈罩、玻璃、車牌的「重撞部分」一直是用左側的位移（和車殼差 4～6 cm）；要改成右側把這裡設 1（車殼本體、撞左前都不受影響）
-const C161_FRFIX=0;
+// 前方外觀 2026-12-22 使用者已核准、定案不動。已知小差異：撞右前而且重撞時，燈罩、玻璃、車牌的「重撞部分」一直是用左側的位移（和車殼差 4～6 cm）；使用者 2026-12-23 決定改成右側＝1（車殼本體、撞左前都不受影響）；0＝原本的
+const C161_FRFIX=1;
 function c161Shape(){const P=c161Parts();if(!P)return;const body=P.find(p=>p.kind==='body')||P[0];
  const ZA=C161.zaM||(C161.zaM=new WeakMap());   // 每個幾何自己記已經套了多少（幾何被換掉、換回來都不會重複套）
  const bb=c161BB(P);let any=false;
@@ -34237,7 +34237,7 @@ try{if(window.__dojo)Object.assign(window.__dojo,{C161,c161Reset,c161Hit,c161Lev
    車：遊戲本身的車模型（newCar）；腳踏車＋騎士接 [1.4-MOVE] 的 instanced 腳踏車（代理）。
    全部狀態放在 lv._st.sch（純資料，可 JSON）：教練示範、從中途練習、重播都能還原；畫面每幀照狀態擺（重播時照重播紀錄）。
    不改原本函式：buildWorld／startRun／coachPolicy／runFrame／visFrame／finish／pplBuild／mvBkGather 等全部包一層。 */
-const SCH={err:0,dn:new Set(),px:new Map(),obj:null,ui:null,rings:new Map(),frz:null,mir:[],stat:{},wallOn:false,lastT:0,tex:{}};
+const SCH={err:0,dn:new Map(),px:new Map(),obj:null,ui:null,rings:new Map(),frz:null,mir:[],stat:{},wallOn:false,lastT:0,tex:{}};
 const SCH_KEY='school17';
 function schIs(lv){return !!(lv&&lv.key===SCH_KEY);}
 function schLog(e,w){if(SCH.err++<6){console.warn('[1.7-SCH]',w,e);try{__elog(e,'sch17 '+w);}catch(_){}}}
@@ -34671,9 +34671,9 @@ function schPx(id,type){let o=SCH.px.get(id);if(!o||o.userData.schT!==type){if(o
  if(o.parent!==world)world.add(o);return o;}
 function schPlace(o,s,d,y,h){const p=posAt(clamp(s,0,totalLen-1),d);o.position.set(p.x,p.y+(y||0),p.z);if(h!=null)o.rotation.y=h;return p;}
 function schSync(){const lv=L,O=SCH.obj;if(!O||!world||!schIs(lv))return;const S=lv._st&&lv._st.sch;if(!S){for(const k in O.cars)O.cars[k].visible=false;O.ball.visible=false;O.item.visible=false;for(const o of SCH.px.values())o.visible=false;return;}
- if(typeof GR!=='undefined'&&GR.on){for(const id in S.P){const p=S.P[id],o=SCH.px.get(id);if(o&&p.dn){if(GR.t>=(p.dnT||0)-.01)SCH.dn.add(o.userData.v23k);else SCH.dn.delete(o.userData.v23k);}}return;}   // 重播時照重播紀錄擺（倒地從撞到的那一刻才開始）
+ if(typeof GR!=='undefined'&&GR.on){for(const id in S.P){const p=S.P[id],o=SCH.px.get(id);if(o&&p.dn){if(GR.t>=(p.dnT||0)-.01)SCH.dn.set(o.userData.v23k,p.dnT||0);else SCH.dn.delete(o.userData.v23k);}}return;}   // 重播時照重播紀錄擺（倒地從撞到的那一刻才開始）
  const V=window.__v23vis,cs=sim.s;
- for(const id in S.P){const p=S.P[id],o=schPx(id,p.ty);const far=p.s-cs>170||p.s-cs<-70;o.visible=!!p.v&&!far;if(!o.visible)continue;schPlace(o,p.s,p.d,0,schFace(p.s,p.ds,p.dd));if(p.dn)SCH.dn.add(o.userData.v23k);else SCH.dn.delete(o.userData.v23k);try{V.animate(o,p.dn?'stand':p.a);}catch(e){}}
+ for(const id in S.P){const p=S.P[id],o=schPx(id,p.ty);const far=p.s-cs>170||p.s-cs<-70;o.visible=!!p.v&&!far;if(!o.visible)continue;schPlace(o,p.s,p.d,0,schFace(p.s,p.ds,p.dd));if(p.dn){if(!SCH.dn.has(o.userData.v23k))SCH.dn.set(o.userData.v23k,p.dnT!=null?p.dnT:stats.t);}else SCH.dn.delete(o.userData.v23k);try{V.animate(o,p.dn?'stand':p.a);}catch(e){}}
  for(const k in O.cars){const C=S.C[k],o=O.cars[k];o.visible=!!(C&&C.v&&C.s-cs<165&&C.s-cs>-60);if(!o.visible)continue;const p=schPlace(o,C.s,C.d,0);o.rotation.y=p.h+(k==='onc'?Math.PI:0);}
  const B=S.B;O.ball.visible=!!B.v;if(B.v){schPlace(O.ball,B.s,B.d,.11);O.ball.rotation.set(0,posAt(clamp(B.s,0,totalLen-1),0).h+Math.PI/2,-(B.rot||0));}
  const I=S.I;O.item.visible=!!I.v;if(I.v)schPlace(O.item,I.s,I.d,.03,0);
@@ -34701,7 +34701,7 @@ function schGestPose(){const lv=L,S=lv&&schIs(lv)&&lv._st&&lv._st.sch;if(!S||!SC
  // 旗子跟著手（鞠躬時手往下、往後一點，旗桿微微前傾）
  const F=SCH.obj.flag;if(F&&F.parent){const a=gv<0?-gv*.8:0,c=Math.cos(a),s=Math.sin(a);F.position.set(-.2,.93-.09*c-.06*s,-.09*s+.06*c-.07*(a/.8));F.rotation.x=a*.6;}}
 {const _c=v23Chars;v23Chars=function(){const r=_c.apply(this,arguments);try{schGestPose();}catch(e){schLog(e,'gest');}return r;};}
-{const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments);try{if(SCH.dn.size&&PPL.downs){for(const a of out)if(a.key&&SCH.dn.has(a.key)){a.down=true;pplDownPrep(a);PPL.downs.push(a);}}}catch(e){}return out;};}
+{const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments);try{if(SCH.dn.size&&PPL.downs){for(const a of out)if(a.key&&SCH.dn.has(a.key)&&c161After(SCH.dn.get(a.key))){a.down=true;pplDownPrep(a);PPL.downs.push(a);}}}catch(e){}return out;};}
 // 腳踏車＋騎士：接 [1.4-MOVE] 的 instanced 腳踏車（學生車：安全帽、後背包）
 MV_BK_VAR.sch17b=[1,.42];
 {const _bg=mvBkGather;mvBkGather=function(out){const r=_bg.apply(this,arguments);try{const O=SCH.obj;if(O&&O.bike&&O.bike.visible&&O.bike.parent&&L&&schIs(L)&&out.length<8)out.push(mvBkEnt(O.bike,true,'sch17b'));}catch(e){}return r;};}
@@ -38564,7 +38564,7 @@ try{Object.assign(window.__dojo,{region17:{RG17,REGION17,IDS:R17_IDS,T:R17_T,CMP
    ⑥ 錯過交流道：匝道、收費站的速限牌和超速判定改 40（ETC 車道 20），回本線才是 100。
    ⑦ 租車結算單：「完美還車」章量過字的位置再蓋（中英、窄螢幕都不壓字），三個按鈕在 320 寬也排得下。
    原始碼 tools/m17/merge17_block.js，python3 tools/m17/merge17.py block 放進 index.html。測試 tools/suites/tmerge17.js。 */
-const M17={skip:false,res:null,dn:new Set(),person:false,desk0:null,err:0};
+const M17={skip:false,res:null,dn:new Map(),person:false,desk0:null,err:0};
 function m17Log(e,w){if(M17.err++<8){console.warn('[1.7-MERGE]',w,e);try{__elog(e,'m17 '+w);}catch(_){}}}
 /* ---------- ① 下一關 ---------- */
 const m17Free=()=>typeof IAP!=='undefined'&&IAP.active&&!IAP.owned;   // 有鎖、還沒買
@@ -38601,9 +38601,9 @@ function m17Own(o){if(typeof PPL==='undefined'||!PPL.on||!o)return false;const u
 function m17Hit(){if(typeof PPL==='undefined'||!PPL.on)return false;const st=L&&L._st,why=(st&&st.pend&&st.pend.reason)||(stats.t-C161.whyT<.5?C161.why:'')||'';if(!/行人|小孩|小朋友|高齡者|志工|路人/.test(why))return false;
  const lo=C161.lastObj&&stats.t-C161.lastObj.t<.5&&C161.lastObj.o,p=lo&&lo.position,x=p?p.x:sim.hitX,z=p?p.z:sim.hitZ,R=p?1.3:2.2;let b=null,bd=R*R;
  for(const a of V23C.out){if(!a.key||!(a.type==='auto'||V23_HUMS.has(a.type)))continue;const d=(a.x-x)**2+(a.z-z)**2;if(d<bd){bd=d;b=a;}}
- if(b&&!b.down)M17.dn.add(b.key);return !!b;}
+ if(b&&!b.down)M17.dn.set(b.key,stats.t);return !!b;}
 {const _s=c161Serious;c161Serious=function(){try{M17.person=m17Hit();}catch(e){m17Log(e,'hit');}try{return _s.apply(this,arguments);}finally{M17.person=false;}};}
-{const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments);if(M17.dn.size)try{if(state!=='run'&&state!=='pause'&&state!=='result'&&state!=='replay')M17.dn.clear();else for(const a of out)if(a.key&&!a.down&&M17.dn.has(a.key)){a.down=true;pplDownPrep(a);PPL.downs.push(a);}}catch(e){m17Log(e,'down');}return out;};}
+{const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments),W=V23C.stat;if(W)for(const a of W)if(a.m17){a.x=a.m17[0];a.z=a.m17[1];a.down=false;a.m17=null;}if(M17.dn.size)try{if(state!=='run'&&state!=='pause'&&state!=='result'&&state!=='replay')M17.dn.clear();else for(const a of out)if(a.key&&!a.down&&M17.dn.has(a.key)&&c161After(M17.dn.get(a.key))){if(W&&W.includes(a))a.m17=[a.x,a.z];a.down=true;pplDownPrep(a);PPL.downs.push(a);}}catch(e){m17Log(e,'down');}return out;};}
 {const _s=startRun;startRun=function(){M17.dn.clear();return _s.apply(this,arguments);};}
 {const _b=buildWorld;buildWorld=function(){M17.dn.clear();return _b.apply(this,arguments);};}
 {const _e=endlessRespawn;endlessRespawn=function(){M17.dn.clear();return _e.apply(this,arguments);};}

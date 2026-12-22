@@ -7,10 +7,15 @@ COMMON={
 }
 P={
 '1.6.1-CRASH':[
+ ('要改成右側把這裡設 1（車殼本體、撞左前都不受影響）\nconst C161_FRFIX=0;','使用者 2026-12-23 決定改成右側＝1（車殼本體、撞左前都不受影響）；0＝原本的\nconst C161_FRFIX=1;'),   # 右前重撞：燈罩、玻璃、車牌跟著右側的車殼
  (RE+r'\bc161(NR|Log)\b',r'cr161\1'),                       # 和 [1.6.1-CAR] 的 c161NR／c161Log 同名（後面的會蓋掉前面的）
  ("Object.assign(I18N_EN,{","i18n17o('CRASH',{"),
 ],
 '1.7-SCH':[
+ ('const SCH={err:0,dn:new Set(),','const SCH={err:0,dn:new Map(),'),   # 被撞的人記「什麼時候倒的」：重播到撞擊那一刻才倒（跟 [1.7-MERGE] M17.dn 同一個做法）
+ ('if(GR.t>=(p.dnT||0)-.01)SCH.dn.add(o.userData.v23k);else SCH.dn.delete(o.userData.v23k);','if(GR.t>=(p.dnT||0)-.01)SCH.dn.set(o.userData.v23k,p.dnT||0);else SCH.dn.delete(o.userData.v23k);'),
+ ('if(p.dn)SCH.dn.add(o.userData.v23k);else SCH.dn.delete(o.userData.v23k);try{V.animate','if(p.dn){if(!SCH.dn.has(o.userData.v23k))SCH.dn.set(o.userData.v23k,p.dnT!=null?p.dnT:stats.t);}else SCH.dn.delete(o.userData.v23k);try{V.animate'),
+ ('if(a.key&&SCH.dn.has(a.key)){a.down=true;','if(a.key&&SCH.dn.has(a.key)&&c161After(SCH.dn.get(a.key))){a.down=true;'),
  ('const l=Math.hypot(_schD.x,_schD.z)||1,ux=_schD.x/l,uz=_schD.z/l,H=renderer.domElement.clientHeight||innerHeight','const l0=Math.hypot(_schD.x,_schD.z),dn=l0<.35,l=l0||1,ux=dn?0:_schD.x/l,uz=dn?0:_schD.z/l,H=renderer.domElement.clientHeight||innerHeight'),   # 俯視鏡頭（幾乎垂直往下）沒有「前方」可言：只照距離挑，不然車子後面那一半會不見
  ('ux*A[2]+uz*A[3]<Math.cos(SCH_CULL.ang)||Math.abs(key-A[4])>.5','(dn?A[2]||A[3]:ux*A[2]+uz*A[3]<Math.cos(SCH_CULL.ang))||Math.abs(key-A[4])>.5'),
  ("a.down=true;PPL.downs.push(a);","a.down=true;pplDownPrep(a);PPL.downs.push(a);"),   # 新版 PPL 坐姿要先算進度，不然是 NaN

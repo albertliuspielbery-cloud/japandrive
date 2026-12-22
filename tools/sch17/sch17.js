@@ -11,7 +11,7 @@
    車：遊戲本身的車模型（newCar）；腳踏車＋騎士接 [1.4-MOVE] 的 instanced 腳踏車（代理）。
    全部狀態放在 lv._st.sch（純資料，可 JSON）：教練示範、從中途練習、重播都能還原；畫面每幀照狀態擺（重播時照重播紀錄）。
    不改原本函式：buildWorld／startRun／coachPolicy／runFrame／visFrame／finish／pplBuild／mvBkGather 等全部包一層。 */
-const SCH={err:0,dn:new Set(),px:new Map(),obj:null,ui:null,rings:new Map(),frz:null,mir:[],stat:{},wallOn:false,lastT:0,tex:{}};
+const SCH={err:0,dn:new Map(),px:new Map(),obj:null,ui:null,rings:new Map(),frz:null,mir:[],stat:{},wallOn:false,lastT:0,tex:{}};
 const SCH_KEY='school17';
 function schIs(lv){return !!(lv&&lv.key===SCH_KEY);}
 function schLog(e,w){if(SCH.err++<6){console.warn('[1.7-SCH]',w,e);try{__elog(e,'sch17 '+w);}catch(_){}}}
@@ -445,9 +445,9 @@ function schPx(id,type){let o=SCH.px.get(id);if(!o||o.userData.schT!==type){if(o
  if(o.parent!==world)world.add(o);return o;}
 function schPlace(o,s,d,y,h){const p=posAt(clamp(s,0,totalLen-1),d);o.position.set(p.x,p.y+(y||0),p.z);if(h!=null)o.rotation.y=h;return p;}
 function schSync(){const lv=L,O=SCH.obj;if(!O||!world||!schIs(lv))return;const S=lv._st&&lv._st.sch;if(!S){for(const k in O.cars)O.cars[k].visible=false;O.ball.visible=false;O.item.visible=false;for(const o of SCH.px.values())o.visible=false;return;}
- if(typeof GR!=='undefined'&&GR.on){for(const id in S.P){const p=S.P[id],o=SCH.px.get(id);if(o&&p.dn){if(GR.t>=(p.dnT||0)-.01)SCH.dn.add(o.userData.v23k);else SCH.dn.delete(o.userData.v23k);}}return;}   // 重播時照重播紀錄擺（倒地從撞到的那一刻才開始）
+ if(typeof GR!=='undefined'&&GR.on){for(const id in S.P){const p=S.P[id],o=SCH.px.get(id);if(o&&p.dn){if(GR.t>=(p.dnT||0)-.01)SCH.dn.set(o.userData.v23k,p.dnT||0);else SCH.dn.delete(o.userData.v23k);}}return;}   // 重播時照重播紀錄擺（倒地從撞到的那一刻才開始）
  const V=window.__v23vis,cs=sim.s;
- for(const id in S.P){const p=S.P[id],o=schPx(id,p.ty);const far=p.s-cs>170||p.s-cs<-70;o.visible=!!p.v&&!far;if(!o.visible)continue;schPlace(o,p.s,p.d,0,schFace(p.s,p.ds,p.dd));if(p.dn)SCH.dn.add(o.userData.v23k);else SCH.dn.delete(o.userData.v23k);try{V.animate(o,p.dn?'stand':p.a);}catch(e){}}
+ for(const id in S.P){const p=S.P[id],o=schPx(id,p.ty);const far=p.s-cs>170||p.s-cs<-70;o.visible=!!p.v&&!far;if(!o.visible)continue;schPlace(o,p.s,p.d,0,schFace(p.s,p.ds,p.dd));if(p.dn){if(!SCH.dn.has(o.userData.v23k))SCH.dn.set(o.userData.v23k,p.dnT!=null?p.dnT:stats.t);}else SCH.dn.delete(o.userData.v23k);try{V.animate(o,p.dn?'stand':p.a);}catch(e){}}
  for(const k in O.cars){const C=S.C[k],o=O.cars[k];o.visible=!!(C&&C.v&&C.s-cs<165&&C.s-cs>-60);if(!o.visible)continue;const p=schPlace(o,C.s,C.d,0);o.rotation.y=p.h+(k==='onc'?Math.PI:0);}
  const B=S.B;O.ball.visible=!!B.v;if(B.v){schPlace(O.ball,B.s,B.d,.11);O.ball.rotation.set(0,posAt(clamp(B.s,0,totalLen-1),0).h+Math.PI/2,-(B.rot||0));}
  const I=S.I;O.item.visible=!!I.v;if(I.v)schPlace(O.item,I.s,I.d,.03,0);
@@ -475,7 +475,7 @@ function schGestPose(){const lv=L,S=lv&&schIs(lv)&&lv._st&&lv._st.sch;if(!S||!SC
  // 旗子跟著手（鞠躬時手往下、往後一點，旗桿微微前傾）
  const F=SCH.obj.flag;if(F&&F.parent){const a=gv<0?-gv*.8:0,c=Math.cos(a),s=Math.sin(a);F.position.set(-.2,.93-.09*c-.06*s,-.09*s+.06*c-.07*(a/.8));F.rotation.x=a*.6;}}
 {const _c=v23Chars;v23Chars=function(){const r=_c.apply(this,arguments);try{schGestPose();}catch(e){schLog(e,'gest');}return r;};}
-{const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments);try{if(SCH.dn.size&&PPL.downs){for(const a of out)if(a.key&&SCH.dn.has(a.key)){a.down=true;pplDownPrep(a);PPL.downs.push(a);}}}catch(e){}return out;};}
+{const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments);try{if(SCH.dn.size&&PPL.downs){for(const a of out)if(a.key&&SCH.dn.has(a.key)&&c161After(SCH.dn.get(a.key))){a.down=true;pplDownPrep(a);PPL.downs.push(a);}}}catch(e){}return out;};}
 // 腳踏車＋騎士：接 [1.4-MOVE] 的 instanced 腳踏車（學生車：安全帽、後背包）
 MV_BK_VAR.sch17b=[1,.42];
 {const _bg=mvBkGather;mvBkGather=function(out){const r=_bg.apply(this,arguments);try{const O=SCH.obj;if(O&&O.bike&&O.bike.visible&&O.bike.parent&&L&&schIs(L)&&out.length<8)out.push(mvBkEnt(O.bike,true,'sch17b'));}catch(e){}return r;};}

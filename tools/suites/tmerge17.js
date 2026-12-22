@@ -128,7 +128,7 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
   ok('hit-ped-school-sits',/小朋友|高齡者|志工/.test(s.pend||'')&&s.sd+s.dn.length>=1&&s.down>=1&&!s.nan&&!s.fall.some(f=>f.own)&&/行人/.test(s.banTxt),s);
   const b=await pg.evaluate(()=>{const H=window.__h,E=H.E,D=H.D;H.start('fuji');const cyc=E('typeof FJ_E')!=='undefined'?1:1;let cy=null;const n=E('L._st.npc').fjc?E('L._st.npc').fjc:E('L._st.npc').find&&E('L._st.npc').find(x=>x.id==='fjc');if(!n)return{none:1};window.__cy=n;
     E("__cy.ph='ride';__cy.hide=0;__cy.s=sim.s+8;__cy.d=sim.d");for(let i=0;i<3;i++){D.runFrame(1/60,{thr:0,brk:0,steer:0});H.draw();}E('__cy.s=sim.s+carCorners()[0]+.6;__cy.d=sim.d;sim.u=7;sim.speed=7');H.draw();for(let i=0;i<20&&!E('L._st.pend');i++){D.runFrame(1/60,{thr:.3,brk:0,steer:0});H.draw();}const pf0=!!E('PPL.fall');const o=H.after(40);o.pf0=pf0;return o;});
-  ok('hit-bike-falls-once',b.none!==1&&/自行車|腳踏車/.test(b.pend||'')&&b.pf0&&!b.fall.some(f=>f.own)&&!b.nan&&b.soft>0&&/行人/.test(b.banTxt),b);
+  ok('hit-bike-falls-once',b.none!==1&&/自行車|腳踏車/.test(b.pend||'')&&b.pf0&&!b.fall.some(f=>f.own)&&!b.nan&&b.soft>0&&/撞到人/.test(b.banTxt),b);
   errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
  if(want('replay'))for(const hq of(process.env.HQ||'off').split(',')){const P=await open(390,844,1,{init:seed('zh',{hq})});const pg=P.pg;await pg.waitForTimeout(500);
   const KEY=['t','x','y','z','psi','s','d','roadH','i','u','v','r','ax','speed','beta','thr','brk','steer','abs','spin','lock','slide','under','over','gear','haz','keyF','keyR','dyn','g'].sort().join();
