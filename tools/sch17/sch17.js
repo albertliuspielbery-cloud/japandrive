@@ -518,18 +518,19 @@ function schCullMesh(m){const g=m.geometry,P=g.attributes.position;if(!P||g.inde
  let o=0;for(const q of cells){for(let k=0;k<=K;k++){o+=q.n[k];q.n[k]=o;}q.x=(q.x0+q.x1)/2;q.z=(q.z0+q.z1)/2;q.r=Math.hypot(q.x1-q.x0,q.z1-q.z0)/2;}
  const pos=cells.map(q=>Int32Array.from(q.n)),src=new Uint32Array(o*3);for(let t=0;t<n;t++){const i=cid[t];if(i<0)continue;const w=pos[i][cl[t]]++*3;src[w]=t*3;src[w+1]=t*3+1;src[w+2]=t*3+2;}
  const mk=()=>{const ix=new THREE.BufferAttribute(new Uint32Array(src.length),1);ix.setUsage(THREE.DynamicDrawUsage);return ix;};g.userData.schCull=1;delete m.userData.r2;g.setIndex(mk());g.setDrawRange(0,0);return{m,g,src,cells,n:0,mk,mg:null,mn:0};}
-function schCullBuild(){SCH.cull=null;const lv=L;if(!schIs(lv)||!world||SCH.noCull)return;const t0=performance.now(),list=[],seen=new Set();
- const add=m=>{if(!m||seen.has(m)||!m.geometry)return;seen.add(m);const c=schCullMesh(m);if(c)list.push(c);};
- for(const m of V25.meshes)add(m);for(const m of V21S.chunks)add(m);if(typeof S2!=='undefined')for(const m of S2.meshes){let r=m;while(r.parent)r=r.parent;if(r===scene||r===world)add(m);}if(SCH.obj){add(SCH.obj.green);add(SCH.obj.white);}
- const far=[];scene.traverse(o=>{if(o.isMesh&&(o.userData.mm||o.userData.mtnMat))far.push(o);});
- SCH.cull={world,list,far,at:null,mat:null};SCH.stat.cullMs=Math.round(performance.now()-t0);SCH.stat.cullTri=list.reduce((a,c)=>a+c.src.length/3,0);SCH.stat.cullM=[list.length,far.length];}
+function schCullCnt(){return V25.meshes.length+V21S.chunks.length+(typeof S2!=='undefined'?S2.meshes.length:0);}
+function schCullBuild(){const lv=L;if(!schIs(lv)||!world||SCH.noCull){SCH.cull=null;return;}const t0=performance.now();let C=SCH.cull;if(!C||C.world!==world)C=SCH.cull={world,list:[],far:[],seen:new Set(),at:null,mat:null,cnt:0};C.cnt=schCullCnt();C.at=null;C.mat=null;
+ const add=m=>{if(!m||C.seen.has(m)||!m.geometry)return;C.seen.add(m);const c=schCullMesh(m);if(c)C.list.push(c);};
+ for(const m of V25.meshes)add(m);for(const m of V21S.chunks)add(m);if(typeof S2!=='undefined'&&S2.world===world)for(const m of S2.meshes)add(m);if(SCH.obj){add(SCH.obj.green);add(SCH.obj.white);}
+ C.far.length=0;scene.traverse(o=>{if(o.userData.mm&&o!==scene)C.far.push(o);});   // 天空＋遠山（鏡子那一趟不畫）
+ SCH.stat.cullMs=Math.round(performance.now()-t0);SCH.stat.cullTri=C.list.reduce((a,c)=>a+c.src.length/3,0);SCH.stat.cullM=[C.list.length,C.far.length];}
 // 選出看得到的：x、z、方向、水平視角（tan）、一個單位長在 1 m 遠是幾 px、最遠
 function schCullSel(c,ix,x,z,ux,uz,t,f,far){const D=ix.array,S=c.src,SZ=SCH_CULL.sz,K=SZ.length,hy=Math.hypot(1,t),mv=SCH_CULL.mv;let o=0;
  for(const q of c.cells){const dx=q.x-x,dz=q.z-z,R=q.r+mv,F=dx*ux+dz*uz;if(F<-R)continue;const lt=Math.abs(dx*uz-dz*ux);if(lt>Math.max(0,F+q.r)*t+R*hy)continue;const d=Math.max(0,Math.hypot(dx,dz)-R);if(d>far)continue;
   let k=0;while(k<K&&(k===0||SZ[K-1-k]*f>=d))k++;const a=q.n[0]*3,b=q.n[k]*3;for(let i=a;i<b;i++)D[o++]=S[i];}
  ix.updateRange.offset=0;ix.updateRange.count=Math.max(1,o);ix.needsUpdate=true;return o;}
 const _schD=new THREE.Vector3();
-function schCullFrame(){if(SCH.cullW!==world&&L&&schIs(L)){SCH.cullW=world;schCullBuild();}const C=SCH.cull;if(!C||C.world!==world)return;const p=camera.position;camera.getWorldDirection(_schD);const l=Math.hypot(_schD.x,_schD.z)||1,ux=_schD.x/l,uz=_schD.z/l,H=renderer.domElement.clientHeight||innerHeight,lvq=QL.lvl|0,vo=camera.view&&camera.view.enabled?1:0,A=C.at;
+function schCullFrame(){if(L&&schIs(L)&&world&&!SCH.noCull&&(!SCH.cull||SCH.cull.world!==world||SCH.cull.cnt!==schCullCnt()))schCullBuild();const C=SCH.cull;if(!C||C.world!==world)return;const p=camera.position;camera.getWorldDirection(_schD);const l=Math.hypot(_schD.x,_schD.z)||1,ux=_schD.x/l,uz=_schD.z/l,H=renderer.domElement.clientHeight||innerHeight,lvq=QL.lvl|0,vo=camera.view&&camera.view.enabled?1:0,A=C.at;
  const key=camera.fov*1e3+camera.aspect+lvq*1e6+vo*1e7;
  if(!A||Math.hypot(p.x-A[0],p.z-A[1])>SCH_CULL.mv||ux*A[2]+uz*A[3]<Math.cos(SCH_CULL.ang)||Math.abs(key-A[4])>.5){C.at=[p.x,p.z,ux,uz,key];const th=Math.tan(camera.fov*Math.PI/360),f=H/2/th/(SCH_CULL.px*(lvq<=1?1:lvq===2?1.5:2.2)),t=th*camera.aspect*(vo?1.5:1)+.12;let sum=0;
   for(const c of C.list){c.n=schCullSel(c,c.g.index,p.x,p.z,ux,uz,t,f,camera.far);sum+=c.n/3;}SCH.stat.cullN=(SCH.stat.cullN||0)+1;SCH.stat.cullSel=sum;}
@@ -540,8 +541,9 @@ function schCullMir(on,cam){const C=SCH.cull;if(!C||C.world!==world)return;if(!o
  for(const c of C.list){if(!c.mg){const g=c.mg=new THREE.BufferGeometry();for(const k in c.g.attributes)g.setAttribute(k,c.g.attributes[k]);g.setIndex(c.mk());g.boundingSphere=c.g.boundingSphere;g.boundingBox=c.g.boundingBox;g.userData.shared=true;}
   if(re||c.mre!==C.mat){c.mre=C.mat;const n=schCullSel(c,c.mg.index,p.x,p.z,ux,uz,Math.tan(cam.fov*Math.PI/360)+.15,60,cam.far);c.mg.setDrawRange(0,n);}c.m.geometry=c.mg;}
  for(const o of C.far){o.userData.schV=o.visible;o.visible=false;}}
-// 房子、街道、樹是別的區塊用 queueMicrotask 包在 buildWorld 外面建的 → 這裡也要排在它們後面
-queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(){if(SCH.cull){for(const c of SCH.cull.list)if(c.mg){try{c.mg.dispose();}catch(e){}}SCH.cull=null;}const r=_bw.apply(this,arguments);try{SCH.cullW=world;schCullBuild();}catch(e){SCH.cull=null;schLog(e,'cull');}return r;};});
+// 房子、街道、樹是別的區塊在 buildWorld 外面（多層 queueMicrotask）建的 → 這裡排到最外層；之後才補建的網格由 schCullFrame 看數量補進來
+{const wrap=()=>{const _bw=buildWorld;buildWorld=function(){if(SCH.cull){for(const c of SCH.cull.list)if(c.mg){try{c.mg.dispose();}catch(e){}}SCH.cull=null;}const r=_bw.apply(this,arguments);try{schCullBuild();}catch(e){SCH.cull=null;schLog(e,'cull');}return r;};};
+ let n=5;const step=()=>{if(--n)queueMicrotask(step);else wrap();};queueMicrotask(step);}
 {const _vf=visFrame;visFrame=function(){if(SCH.inMir)return;const r=_vf.apply(this,arguments);try{schCullFrame();}catch(e){schLog(e,'cull frame');}return r;};}
 // 住家旁的小動物：這是學校旁邊的住宅區，不放雞；貓留幾隻
 function schAmbient(){const st=V23C.stat;if(!L||!schIs(L)||!st||SCH.amb===st)return;let k=0;V23C.stat=SCH.amb=st.filter(q=>q.type!=='chicken'&&(q.type!=='cat'||k++%5===0));}
