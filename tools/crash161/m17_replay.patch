@@ -1,0 +1,23 @@
+--- a/tools/m17/merge17_block.js	2026-12-22 21:31:31.270449768 +0800
++++ b/tools/m17/merge17_block.js	2026-12-22 21:31:31.302857881 +0800
+@@ -4,7 +4,7 @@
+    ③ 撞到人：[1.6.1-CRASH] 不再轉動人和腳踏車（[1.6.1-PPL] 自己擺坐姿）；每一種關卡的行人被撞都坐到地上（原本只有教學關的人和通學路）。
+    ④ 「清除練習紀錄」一併清掉 1.6／1.7 的新成績（租車還車章、渡輪船章、通學路／岔路成就、KYT、情境練習、休息次數）；購買狀態、地區、語言、玩法難度的選擇不動。
+    原始碼 tools/m17/merge17_block.js，python3 tools/m17/merge17.py block 放進 index.html。測試 tools/suites/tmerge17.js。 */
+-const M17={skip:false,res:null,dn:new Set(),person:false,desk0:null,err:0};
++const M17={skip:false,res:null,dn:new Map(),person:false,desk0:null,err:0};
+ function m17Log(e,w){if(M17.err++<8){console.warn('[1.7-MERGE]',w,e);try{__elog(e,'m17 '+w);}catch(_){}}}
+ /* ---------- ① 下一關 ---------- */
+ const m17Free=()=>typeof IAP!=='undefined'&&IAP.active&&!IAP.owned;   // 有鎖、還沒買
+@@ -41,9 +41,9 @@
+ function m17Hit(){if(typeof PPL==='undefined'||!PPL.on)return false;const st=L&&L._st,why=(st&&st.pend&&st.pend.reason)||(stats.t-C161.whyT<.5?C161.why:'')||'';if(!/行人|小孩|小朋友|高齡者|志工|路人/.test(why))return false;
+  const lo=C161.lastObj&&stats.t-C161.lastObj.t<.5&&C161.lastObj.o,p=lo&&lo.position,x=p?p.x:sim.hitX,z=p?p.z:sim.hitZ,R=p?1.3:2.2;let b=null,bd=R*R;
+  for(const a of V23C.out){if(!a.key||!(a.type==='auto'||V23_HUMS.has(a.type)))continue;const d=(a.x-x)**2+(a.z-z)**2;if(d<bd){bd=d;b=a;}}
+- if(b&&!b.down)M17.dn.add(b.key);return !!b;}
++ if(b&&!b.down)M17.dn.set(b.key,stats.t);return !!b;}   // 記撞到的時間：重播到那一刻才坐下（c161After 在 [1.6.1-CRASH]）
+ {const _s=c161Serious;c161Serious=function(){try{M17.person=m17Hit();}catch(e){m17Log(e,'hit');}try{return _s.apply(this,arguments);}finally{M17.person=false;}};}
+-{const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments);if(M17.dn.size)try{if(state!=='run'&&state!=='pause'&&state!=='result'&&state!=='replay')M17.dn.clear();else for(const a of out)if(a.key&&!a.down&&M17.dn.has(a.key)){a.down=true;pplDownPrep(a);PPL.downs.push(a);}}catch(e){m17Log(e,'down');}return out;};}
++{const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments);if(M17.dn.size)try{if(state!=='run'&&state!=='pause'&&state!=='result'&&state!=='replay')M17.dn.clear();else for(const a of out)if(a.key&&!a.down&&M17.dn.has(a.key)&&c161After(M17.dn.get(a.key))){a.down=true;pplDownPrep(a);PPL.downs.push(a);}}catch(e){m17Log(e,'down');}return out;};}
+ {const _s=startRun;startRun=function(){M17.dn.clear();return _s.apply(this,arguments);};}
+ {const _b=buildWorld;buildWorld=function(){M17.dn.clear();return _b.apply(this,arguments);};}
+ {const _e=endlessRespawn;endlessRespawn=function(){M17.dn.clear();return _e.apply(this,arguments);};}

@@ -31054,13 +31054,13 @@ try{if(window.__dojo)window.__dojo.trafficVisual=dt=>trafficVisual(dt);}catch(e)
      駕駛畫面左上角小車形圖示（四區變色，沒損壞不顯示）；結果頁顯示車損程度。重新開始／換關／從失誤前重練／無限路拖回時恢復。
      位移只用頂點座標（以車殼自己的外框分區），不依賴特定車殼的頂點結構；沒有 userData.body 的新車改掃整台車的網格。
    效能：粒子材質在預先編譯時一起編好（WARM_LIST）、標準畫質開始關卡時另外編一次；平常沒有損壞、沒有粒子時每幀只有幾個判斷。 */
-const C161={off:false,R:rng(161161),z:[0,0,0,0],za:[0,0,0,0],zc:[0,0,0,0],fs:1,skew:0,lvl:0,peak:0,geo:null,cache:new WeakMap(),gen:null,
+const C161={off:false,R:rng(161161),z:[0,0,0,0],za:[0,0,0,0],zc:[0,0,0,0],fs:1,bs:1,hs:[[0,0],[0,0]],zs:[0,0],sub0:null,skew:0,lvl:0,peak:0,geo:null,cache:new WeakMap(),gen:null,
  jolt:{t:-99,a:0,fx:0,fz:1,ok:false,sv:null},fall:[],pts:null,mat:null,warmKey:'',smk:0,ui:{},log:[],cnt:{hit:0,soft:0,pts:0,shape:0,ms:0,maxMs:0,warm:0},
  why:'',whyT:-9,fq:0,lastT:-1,lastN:0,act:false,ban:0,eye:null,crack:null,inp:{thr:0,brk:0,steer:0},drive:{pull:0,cap:0}};
 const C161_ZN=['前方','後方','左側','右側'],C161_LV=['','輕微','中度','嚴重'];
 const C161_COL=['rgba(255,255,255,.16)','#f2c94c','#f2994a','#eb5757'];
-function c161NR(fn){const mr=Math.random;Math.random=C161.R;try{return fn();}finally{Math.random=mr;}}
-function c161Log(e,w){if((C161.err=(C161.err||0)+1)<6){try{__elog(e,'c161 '+w);}catch(_){}}}
+function cr161NR(fn){const mr=Math.random;Math.random=C161.R;try{return fn();}finally{Math.random=mr;}}
+function cr161Log(e,w){if((C161.err=(C161.err||0)+1)<6){try{__elog(e,'c161 '+w);}catch(_){}}}
 function c161Live(){return state==='run'&&!guide.quiet&&!tut&&!!L&&!L.quiz;}
 function c161ZL(a){return a<0.03?0:a<0.3?1:a<0.62?2:3;}
 /* ---------- 材質 ---------- */
@@ -31088,17 +31088,27 @@ function c161Hit(vn,kind,x,y,z){const c=sim,kmh=vn*KMH,mat=c161Mat(kind,x,z),tie
  if(mat!=='soft'||kmh>8){let inc=C161_MF[mat]*Math.pow(clamp((kmh-4)/40,0,1),1.15)*(0.8+0.2*head);
   // 同一區 0.4 秒內的連續接觸（貼著雪牆／車磨、彈一下又碰）只算最大的那一下，不一直累加
   const zt=C161.zt||(C161.zt=[-9,-9,-9,-9]),zi=C161.zi||(C161.zi=[0,0,0,0]);if(stats.t-zt[zone]<0.4){const add=Math.max(0,inc-zi[zone]);zi[zone]=Math.max(zi[zone],inc);inc=add;}else zi[zone]=inc;zt[zone]=stats.t;
-  if(inc>0.002){const Z=C161.z,old=Z.slice();if(Z[zone]<0.005)C161.zc[zone]=zone<2?(lx>0?1:-1):lz;if(zone===0)C161.fs=lx>=0?1:-1;
-   const capZ=acc?1:Math.max(Z[zone],0.55);Z[zone]=Math.min(capZ,Z[zone]+inc);/* 輕擦一區最多 0.55（中度） */
-   {const j=zone<2&&fx>0.55?(lx>0?2:3):zone>=2&&fz>0.6?(lz>=0?0:1):-1;if(j>=0){const cj=acc?1:Math.max(Z[j],0.55);Z[j]=Math.min(cj,Z[j]+inc*0.3*(zone<2?fx:fz));}}   // 角落分一點給旁邊那區
-   c161Level();try{c161Shape();}catch(e){c161Log(e,'shape');}TM.shape=+(performance.now()-tq).toFixed(2);tq=performance.now();c161Ui();TM.ui=+(performance.now()-tq).toFixed(2);tq=performance.now();
-   if(c161ZL(Math.max(...old))<3&&C161.lvl===3&&c161Live()&&!(st0()&&st0().pend))coach(c161Side()>0?'車損嚴重：車子會往左偏、跑不快，慢慢開':'車損嚴重：車子會往右偏、跑不快，慢慢開','warn',3,5);}}
+  if(inc>0.002){const Z=C161.z,old=Z.slice();if(Z[zone]<0.005)C161.zc[zone]=zone<2?(lx>0?1:-1):lz;const sd=lx>=0?1:-1;
+   const capZ=acc?1:Math.max(Z[zone],0.55);Z[zone]=Math.min(capZ,Z[zone]+inc);/* 輕擦一區最多 0.55（中度） */if(zone<2)c161SideAdd(zone,sd,inc,acc);
+   {const j=zone<2&&fx>0.55?(lx>0?2:3):zone>=2&&fz>0.6?(lz>=0?0:1):-1;if(j>=0){const cj=acc?1:Math.max(Z[j],0.55);Z[j]=Math.min(cj,Z[j]+inc*0.3*(zone<2?fx:fz));if(j<2)c161SideAdd(j,sd,inc*0.3*fz,acc);}}   // 角落分一點給旁邊那區
+   c161Level();try{c161Shape();}catch(e){cr161Log(e,'shape');}TM.shape=+(performance.now()-tq).toFixed(2);tq=performance.now();c161Ui();TM.ui=+(performance.now()-tq).toFixed(2);tq=performance.now();
+   if(c161ZL(Math.max(...old))<3&&C161.lvl===3&&c161Live()&&!L.pad&&!(st0()&&st0().pend))coach(c161Side()>0?'車損嚴重：車子會往左偏、跑不快，慢慢開':'車損嚴重：車子會往右偏、跑不快，慢慢開','warn',3,5);}}
  if(mat==='soft'){tq=performance.now();c161Serious();TM.ser=+(performance.now()-tq).toFixed(2);}
  const ms=performance.now()-t0;C161.cnt.ms=+ms.toFixed(2);const all=+(ms+(C161.preMs||0)).toFixed(2);if(all>=C161.cnt.maxMs){C161.cnt.maxMs=all;C161.tmMax=Object.assign({pre:C161.preMs||0},TM);}C161.preMs=0;}
 function st0(){return L&&L._st;}
+/* 前後區各記左、右兩邊的損壞 hs[區][0 左／1 右]：先撞左再撞右，兩邊各自保留。z[區]＝整區（圖示、等級、煙用）；fs／bs＝前／後最近一次撞在左(+1)或右(-1) */
+function c161Sd(zone){return(zone===0||zone===4?C161.fs:C161.bs)||1;}
+function c161SideAdd(zone,sd,inc,acc){const h=C161.hs[zone],i=sd>0?0:1;if(zone)C161.bs=sd;else C161.fs=sd;h[i]=Math.max(h[i],Math.min(acc?1:Math.max(h[i],0.55),1-0.25*h[1-i],h[i]+inc));/* 另一側已經撞爛：這側最多 0.75（整個車頭／車尾再往內壓就會摺過頭、翻面） */C161.zs[zone]=C161.z[zone];}
+function c161SideSync(){for(let k=0;k<2;k++){const z=C161.z[k],d=z-C161.zs[k],h=C161.hs[k];if(!d)continue;if(d>0){const i=c161Sd(k)>0?0:1;h[i]=Math.min(1,h[i]+d);}else{h[0]=Math.min(h[0],z);h[1]=Math.min(h[1],z);}C161.zs[k]=z;}}   // z 不是由 c161Hit 改的（測試、別段直接設）→ 差額算在 fs／bs 那一側
+// 兩側的位移場各自會帶到另一側一點（比例 q）→ 換成各要套多少：左角、右角的深度＝各自的損壞，中間不會疊加超過；只撞一側時＝原值
+function c161Mix(a,b,q){if(b<=q*a)return[a,0];if(a<=q*b)return[0,b];const d=1-q*q;return[(a-q*b)/d,(b-q*a)/d];}
+const _c161hv=v=>clamp((v-0.45)/0.4,0,1);
+// 要套的位移：zn 0–3 四區、4／5＝前／後的重撞部分；i＝這個幾何記已套量的格子
+function c161Items(){c161SideSync();const H=C161.hs,Z=C161.z,o=[];for(let k=0;k<2;k++){const w=c161Mix(H[k][0],H[k][1],0.22);o.push({zn:k,sd:1,z:w[0],i:k*2},{zn:k,sd:-1,z:w[1],i:k*2+1});}
+ o.push({zn:2,sd:1,z:Z[2],i:4},{zn:3,sd:-1,z:Z[3],i:5});for(let k=0;k<2;k++){const w=c161Mix(_c161hv(H[k][0]),_c161hv(H[k][1]),0.3);o.push({zn:4+k,sd:1,z:w[0],i:6+k*2},{zn:4+k,sd:-1,z:w[1],i:7+k*2});}return o;}
 function c161Level(){const Z=C161.z,m=Math.max(...Z),s=Z[0]+Z[1]+Z[2]+Z[3];C161.tot=clamp(m+0.35*(s-m),0,C161.acc?1:0.6);/* 沒有事故：最多中度 */C161.lvl=c161ZL(C161.tot);C161.peak=Math.max(C161.peak,C161.lvl);C161.act=true;}
 // 偏向：前方受損看撞在左右哪邊；側面看哪側比較重（+1＝往左）
-function c161Side(){const Z=C161.z;if(Z[2]>Z[3]+0.1)return 1;if(Z[3]>Z[2]+0.1)return -1;return C161.fs||1;}
+function c161Side(){const Z=C161.z;if(Z[2]>Z[3]+0.1)return 1;if(Z[3]>Z[2]+0.1)return -1;const k=Z[0]>=Z[1]?0:1,h=C161.hs[k];return h[0]>h[1]+0.02?1:h[1]>h[0]+0.02?-1:c161Sd(k);}
 /* ---------- 聲音（材質層；用 [1.3-HITCH] 備好的節點） ---------- */
 function c161Snd(mat,tier,kmh){let bus=null;try{bus=n5Bus();}catch(e){}if(!bus)return;try{const t=audio.ctx.currentTime+0.004,R=C161.R;
  if(mat==='car'){for(let k=0;k<2+tier;k++)n5Noise(bus,t+k*0.011+R()*0.008,'bandpass',2400+R()*1500,3.2,0.045*tier,0.002,0.035);   // 塑膠保險桿裂
@@ -31110,7 +31120,7 @@ function c161Snd(mat,tier,kmh){let bus=null;try{bus=n5Bus();}catch(e){}if(!bus)r
   if(tier>=2)for(let k=0;k<3;k++)n5Noise(bus,t+0.03+k*0.05+R()*0.03,'highpass',2400,0,0.05,0.002,0.05);}   // 樹幹「咚」＋樹枝斷裂
  else if(mat==='snow'){n5Noise(bus,t,'lowpass',125,0,0.2*tier,0.01,0.38);}   // 雪「噗」
  else if(mat==='soft'){for(let k=0;k<2;k++){n5Tone(bus,t+0.3+k*0.5,'square',880,880,0.035,0.2);n5Tone(bus,t+0.52+k*0.5,'square',660,660,0.035,0.24);}}   // 警示音（不是撞擊的寫實聲）
-}catch(e){c161Log(e,'snd');}}
+}catch(e){cr161Log(e,'snd');}}
 /* ---------- 粒子池：1 個 Points（自己的 ShaderMaterial：每顆顏色、透明度、大小、軟／硬） ---------- */
 const C161_N=200;
 function c161Mat0(){if(C161.mat)return C161.mat;const u=THREE.UniformsUtils.merge([THREE.UniformsLib.fog]);u.px={value:500};u.map={value:flakeTex};
@@ -31163,7 +31173,7 @@ function c161Parts(){if(!car)return null;let P=V21D.parts;
 function c161BB(P){const body=P.find(p=>p.kind==='body')||P[0],g0=body.g0;if(!g0.boundingBox)g0.computeBoundingBox();return g0.boundingBox;}
 // 位移場（每單位損壞，車殼座標）。同位置的頂點位移一樣（只看位置＋法線方向：重複頂點在硬邊上才分開＝引擎蓋和葉子板的縫）→ 不裂縫；
 // 壓縮率 < 1 → 不翻面。皺摺用三角波（尖的稜線，法線在稜線兩側不同 → 看得到亮暗面）。sd：撞在左(+1)／右(-1)。
-function c161Prm(bb,zone){const W2=Math.max(.4,(bb.max.x-bb.min.x)/2),zf=bb.max.z,zr=bb.min.z;return{W2,y0:bb.min.y,H:Math.max(.5,bb.max.y-bb.min.y),zf,zr,Lz:Math.min(.9,.2*(zf-zr)),Lx:Math.min(.38,.22*W2*2),sd:C161.fs||1,zc:C161.zc[zone]||0};}
+function c161Prm(bb,zone,sd){const W2=Math.max(.4,(bb.max.x-bb.min.x)/2),zf=bb.max.z,zr=bb.min.z;return{W2,y0:bb.min.y,H:Math.max(.5,bb.max.y-bb.min.y),zf,zr,Lz:Math.min(.9,.2*(zf-zr)),Lx:Math.min(.38,.22*W2*2),sd:sd||c161Sd(zone),zc:C161.zc[zone]||0};}
 const _c161ss=(a,b,v)=>{const t=v<=a?0:v>=b?1:(v-a)/(b-a);return t*t*(3-2*t);};
 const _c161tri=u=>1-4*Math.abs(u-Math.floor(u+0.5));   // 三角波 −1..1（尖角＝稜線）
 function c161G(x,y,z,zone,P,o,nx,ny,nz){o[0]=o[1]=o[2]=0;const yn=(y-P.y0)/P.H,xr=clamp(x/P.W2,-1,1);
@@ -31192,7 +31202,7 @@ function c161G(x,y,z,zone,P,o,nx,ny,nz){o[0]=o[1]=o[2]=0;const yn=(y-P.y0)/P.H,x
 // 一個零件在某區的位移（idx、g、J＝雅可比（重算法線）、w＝凹陷權重）。rest＝這個幾何的原始位置（細分過的幾何另外記）
 const _c161o=[0,0,0],_c161a=[0,0,0];
 function c161Rest(p,g){const u=g&&g.userData&&g.userData.c161rest;return u?u:{pos:p.g0.attributes.position.array,nor:p.g0.attributes.normal?p.g0.attributes.normal.array:null};}
-function c161Field(p,zone,bb,g){const P=c161Prm(bb,zone),R=c161Rest(p,g||p.o.geometry),key=R.pos,ck=zone+'|'+(zone<2?P.sd:P.zc.toFixed(2))+'|'+bb.max.z.toFixed(3);
+function c161Field(p,zone,bb,g,sd){const P=c161Prm(bb,zone,sd),R=c161Rest(p,g||p.o.geometry),key=R.pos,ck=zone+'|'+(zone<2||zone>=4?P.sd:P.zc.toFixed(2))+'|'+bb.max.z.toFixed(3);
  const store=(zone<2||zone>=4)?C161.cache:(C161.sideC||(C161.sideC=new Map()));   // 前後區（含重撞 4／5）長期快取；側面區含撞擊點 → 只留到這一局（c161Reset 清掉）
  let m=store.get(key);if(!m){m={};store.set(key,m);}if(m[ck])return m[ck];
  const O=R.pos,NO=R.nor,n=O.length/3,idx=[],gg=[],J=[],w=[],E=0.008;
@@ -31206,7 +31216,8 @@ function c161Field(p,zone,bb,g){const P=c161Prm(bb,zone),R=c161Rest(p,g||p.o.geo
    一致細分：撞擊區（前或後、撞擊那一半）的三角形三邊都切，鄰邊被切到的三角形也跟著切那一邊（1→2、1→3），沒有 T 形接縫 → 不裂縫。 */
 function c161Plan(g0,bb,zone,sd){const key=zone+'|'+sd,PL=C161.plans||(C161.plans=new WeakMap());let m=PL.get(g0);if(!m){m={};PL.set(g0,m);}if(m[key])return m[key];
  const A=g0.attributes.position;if(!A||g0.index||A.isInterleavedBufferAttribute||A.itemSize!==3||A.count%3)return m[key]=null;
- const O=A.array,T=A.count/3,P=c161Prm(bb,zone),sg=zone===0?1:-1,ze=sg>0?P.zf:-P.zr,q=v=>Math.round(v*2e4),vk=i=>q(O[i*3])+','+q(O[i*3+1])+','+q(O[i*3+2]),ek=(a,b)=>{const A1=vk(a),B1=vk(b);return A1<B1?A1+'|'+B1:B1+'|'+A1;};
+ if(zone===1)return m[key]=c161PlanR(g0,bb,sd);
+ const O=A.array,T=A.count/3,P=c161Prm(bb,zone,sd),sg=zone===0?1:-1,ze=sg>0?P.zf:-P.zr,q=v=>Math.round(v*2e4),vk=i=>q(O[i*3])+','+q(O[i*3+1])+','+q(O[i*3+2]),ek=(a,b)=>{const A1=vk(a),B1=vk(b);return A1<B1?A1+'|'+B1:B1+'|'+A1;};
  const cut=new Set();let nR=0,zm=Infinity,xm=Infinity;
  for(let t=0;t<T;t++){const i=t*3,cz=(O[i*3+2]+O[i*3+5]+O[i*3+8])/3,cx=(O[i*3]+O[i*3+3]+O[i*3+6])/3;if(sg*cz<ze-P.Lz-0.06||cx*sd<-0.18)continue;nR++;cut.add(ek(i,i+1));cut.add(ek(i+1,i+2));cut.add(ek(i+2,i));
   for(let k=0;k<3;k++){zm=Math.min(zm,sg*O[(i+k)*3+2]);xm=Math.min(xm,sd*O[(i+k)*3]);}}
@@ -31221,6 +31232,24 @@ function c161Plan(g0,bb,zone,sd){const key=zone+'|'+sd,PL=C161.plans||(C161.plan
  const N=src.length,S=Int32Array.from(src),W=Float32Array.from(w),pos=new Float32Array(N*3),NA=g0.attributes.normal,nor=NA?new Float32Array(N*3):null;
  c161Interp(O,3,S,W,pos);if(NA){c161Interp(NA.array,3,S,W,nor);c161Norm(nor);}
  return m[key]={src:S,w:W,n:N,added:(N-A.count)/3,nR,rest:{pos,nor}};}
+// 後方：貨斗側板、車頂邊這種從車中間一路拉到車尾的長三角形（1.8 m），只有車尾那個角被推動 → 整片掀開翻面。
+// 先把伸進撞擊區的長邊切短（沿車長 0.5 m、橫向 0.8 m 以內；橫向是車尾牆上又寬又薄的飾條、溝槽。每輪對半切，共用那條邊的三角形一起切 → 不裂縫），再和前方一樣把撞擊那半切細。頂點用編號（切出來的中點也有編號），不靠座標比對。
+function c161PlanR(g0,bb,sd){const O=g0.attributes.position.array,T=O.length/9,P=c161Prm(bb,1,sd),zb=-P.zr-P.Lz,q=v=>Math.round(v*2e4)+65536,ids=new Map(),X=[],Zv=[];   // X＝左右；Zv＝往車尾的距離
+ let V=new Array(T*3),S=new Array(T),W=new Array(T*9);const E=[1,0,0,0,1,0,0,0,1];
+ for(let i=0;i<T*3;i++){const x=O[i*3],z=O[i*3+2],k=(q(x)*131072+q(O[i*3+1]))*131072+q(z);let id=ids.get(k);if(id===undefined){id=X.length;ids.set(k,id);X.push(x);Zv.push(-z);}V[i]=id;}
+ for(let t=0;t<T;t++){S[t]=t;for(let j=0;j<9;j++)W[t*9+j]=E[j];}
+ const cut=new Map(),ek=(a,b)=>a<b?a*4194304+b:b*4194304+a,add=(a,b)=>{const k=ek(a,b);if(!cut.has(k)){cut.set(k,X.length);X.push((X[a]+X[b])/2);Zv.push((Zv[a]+Zv[b])/2);}};
+ const split=()=>{const V2=[],S2=[],W2=[],n=S.length;for(let t=0;t<n;t++){const a=V[t*3],b=V[t*3+1],c=V[t*3+2],ab=cut.get(ek(a,b)),bc=cut.get(ek(b,c)),ca=cut.get(ek(c,a)),I=[a,b,c,ab,bc,ca];let L;
+   if(ab===undefined&&bc===undefined&&ca===undefined)L=[0,1,2];else if(ab!==undefined&&bc!==undefined&&ca!==undefined)L=[0,3,5,3,1,4,5,4,2,3,4,5];
+   else if(ab!==undefined&&bc!==undefined)L=[0,3,4,3,1,4,0,4,2];else if(bc!==undefined&&ca!==undefined)L=[0,1,4,0,4,5,5,4,2];else if(ca!==undefined&&ab!==undefined)L=[0,3,5,3,1,2,3,2,5];
+   else if(ab!==undefined)L=[0,3,2,3,1,2];else if(bc!==undefined)L=[0,1,4,0,4,2];else L=[0,1,5,5,1,2];
+   for(const j of L){V2.push(I[j]);const o=t*9;for(let k=0;k<3;k++)W2.push(j<3?W[o+j*3+k]:(W[o+(j-3)*3+k]+W[o+((j-2)%3)*3+k])/2);}for(let k=0;k<L.length;k+=3)S2.push(S[t]);}
+  V=V2;S=S2;W=W2;cut.clear();};
+ for(let r=0;r<4;r++){for(let i=0;i<V.length;i+=3)for(let k=0;k<3;k++){const a=V[i+k],b=V[i+(k+1)%3];if(Math.max(Zv[a],Zv[b])>zb+0.02&&(Math.abs(Zv[a]-Zv[b])>0.5||Math.abs(X[a]-X[b])>0.8))add(a,b);}if(!cut.size)break;split();}
+ let nR=0;for(let i=0;i<V.length;i+=3){const a=V[i],b=V[i+1],c=V[i+2];if((Zv[a]+Zv[b]+Zv[c])/3<zb-0.06||(X[a]+X[b]+X[c])/3*sd<-0.18)continue;nR++;add(a,b);add(b,c);add(c,a);}
+ if(!nR)return null;split();
+ const N=V.length,src=Int32Array.from({length:N},(_,j)=>S[(j/3)|0]),w=Float32Array.from(W),pos=new Float32Array(N*3),NA=g0.attributes.normal,nor=NA?new Float32Array(N*3):null;
+ c161Interp(O,3,src,w,pos);if(NA){c161Interp(NA.array,3,src,w,nor);c161Norm(nor);}return{src,w,n:N,added:N/3-T,nR,rest:{pos,nor}};}
 function c161Interp(a,sz,S,W,out){for(let j=0,N=S.length;j<N;j++){const b=S[j]*3,w0=W[j*3],w1=W[j*3+1],w2=W[j*3+2],o=j*sz,b0=b*sz,b1=(b+1)*sz,b2=(b+2)*sz;for(let c=0;c<sz;c++)out[o+c]=a[b0+c]*w0+a[b1+c]*w1+a[b2+c]*w2;}}
 function c161Norm(a){for(let i=0;i<a.length;i+=3){const l=Math.hypot(a[i],a[i+1],a[i+2])||1;a[i]/=l;a[i+1]/=l;a[i+2]/=l;}}
 // 照表建一份細分幾何（g＝來源：原始幾何或已經凹過的複本）
@@ -31232,14 +31261,14 @@ function c161SubGeo(g,PL,zone,sd){const G=new THREE.BufferGeometry();
 function c161SpareFill(body,bb){const S=C161.spare||(C161.spare={});for(const sd of[1,-1]){const k='0|'+sd,o=S[k];if(o&&o.g0===body.g0)continue;if(o)o.g.dispose();delete S[k];const PL=c161Plan(body.g0,bb,0,sd);if(!PL)continue;
   const g=c161SubGeo(body.g0,PL,0,sd);if(!g)continue;try{const A=g.attributes.position;_hitchBox.set(A,{v:A.version,n:A.count,B:hitchBoxBuild(A.array,A.count)});}catch(e){}S[k]={g0:body.g0,g,added:PL.added};}}
 // 第一次撞到前／後區時把車殼換成細分版；回傳新幾何或 null
-function c161Subdiv(p,bb,zone){const g=p.o.geometry;if(!g||g===p.g0||(g.userData&&g.userData.c161sub)||p.kind!=='body')return null;const A=g.attributes.position;if(!A||A.count!==p.g0.attributes.position.count)return null;
- const sd=C161.fs||1,PL=c161Plan(p.g0,bb,zone,sd);if(!PL)return null;let clean=true;for(const k in g.attributes)if(g.attributes[k].version)clean=false;   // 還沒凹過、刮過
+function c161Subdiv(p,bb,zone,sd){const g=p.o.geometry;if(!g||g===p.g0||(g.userData&&g.userData.c161sub)||p.kind!=='body')return null;const A=g.attributes.position;if(!A||A.count!==p.g0.attributes.position.count)return null;
+ const PL=c161Plan(p.g0,bb,zone,sd);if(!PL)return null;let clean=true;for(const k in g.attributes)if(g.attributes[k].version)clean=false;   // 還沒凹過、刮過
  const S=C161.spare,sp=S&&S[zone+'|'+sd];let G=null;if(clean&&sp&&sp.g0===p.g0){G=sp.g;delete S[zone+'|'+sd];C161.cnt.spare=(C161.cnt.spare||0)+1;}else G=c161SubGeo(g,PL,zone,sd);if(!G)return null;
  const ZA=C161.zaM||(C161.zaM=new WeakMap());const za=ZA.get(g);if(za)ZA.set(G,za.slice());
- p.o.geometry=G;g.dispose();C161.cnt.sub=(C161.cnt.sub||0)+1;C161.subAdded=PL.added;return G;}
+ p.o.geometry=G;g.dispose();if(!C161.sub0)C161.sub0=[zone,sd];C161.cnt.sub=(C161.cnt.sub||0)+1;C161.subAdded=PL.added;return G;}
 // 撞擊那一刻、原本的凹痕還沒算之前先換上（這樣不用把凹痕、刮痕搬到新幾何）
 function c161PreSwap(vn,kind,x,z){if(vn*KMH<6||kind==='deer'||!car||!car.userData.body)return;const h=c161ZoneOf(x,z);if(h.zone>1)return;const P=c161Parts();if(!P)return;const body=P.find(p=>p.kind==='body');if(!body)return;
- if(h.zone===0&&!(C161.z[0]>0.004))C161.fs=h.lx>=0?1:-1;c161Subdiv(body,c161BB(P),h.zone);}
+ c161MemKey(body.g0);const s0=C161.sub0||[h.zone,h.lx>=0?1:-1];c161Subdiv(body,c161BB(P),s0[0],s0[1]);}
 // 套位移：位置＋法線（n' ∝ (I+J)^-T n ≈ n − Jᵀn）＋凹處漆面稍暗。撞擊那一刻跑約 1.7 萬個頂點 → 只用陣列、不用 Math.hypot（慢），載入時先用小資料跑熱
 function c161Apply(I,FG,FJ,FW,a,na,ca,cs,da,k0,k1){for(let j=0,n=I.length,L=a.length;j<n;j++){const vi=I[j],i=vi*3,k=j*3,q=j*9;if(i+2>=L)break;a[i]+=FG[k]*da;a[i+1]+=FG[k+1]*da;a[i+2]+=FG[k+2]*da;
   if(na){const nx=na[i],ny=na[i+1],nz=na[i+2],x=nx-(FJ[q]*nx+FJ[q+1]*ny+FJ[q+2]*nz)*da,y=ny-(FJ[q+3]*nx+FJ[q+4]*ny+FJ[q+5]*nz)*da,z=nz-(FJ[q+6]*nx+FJ[q+7]*ny+FJ[q+8]*nz)*da,l=1/(Math.sqrt(x*x+y*y+z*z)||1);na[i]=x*l;na[i+1]=y*l;na[i+2]=z*l;}
@@ -31256,19 +31285,20 @@ function c161Plate(P,body){const p=P.find(q=>q.kind==='plate');if(!p||p.o.geomet
 function c161Shape(){const P=c161Parts();if(!P)return;const body=P.find(p=>p.kind==='body')||P[0];
  const ZA=C161.zaM||(C161.zaM=new WeakMap());   // 每個幾何自己記已經套了多少（幾何被換掉、換回來都不會重複套）
  const bb=c161BB(P);let any=false;
- for(let zn=0;zn<6;zn++){const z1=zn<4?C161.z[zn]:clamp((C161.z[zn-4]-0.45)/0.4,0,1);if(z1<0.004)continue;   // 4／5＝前／後的重撞部分
-  if(zn<2||zn>=4){const zb=ZA.get(body.o.geometry),zs=zn%4;if(!zb||!zb[zs])try{c161Subdiv(body,bb,zs);}catch(e){c161Log(e,'subdiv');}}   // 這一區第一次凹：先細分
-  for(const p of P){const g=p.o.geometry;if(g===p.g0)continue;let za=ZA.get(g);if(!za){za=[0,0,0,0,0,0];ZA.set(g,za);}const z0=za[zn]||0,da=z1-z0;if(da<0.004)continue;za[zn]=z1;any=true;const A=g.attributes.position,Nn=g.attributes.normal,Cc=p.kind==='body'?g.attributes.color:null;if(!A||A.isInterleavedBufferAttribute||A.itemSize!==3)continue;
-   const F=c161Field(p,zn,bb,g);if(!F.idx.length)continue;const a=A.array,na=Nn&&!Nn.isInterleavedBufferAttribute?Nn.array:null,ca=Cc&&!Cc.isInterleavedBufferAttribute&&Cc.itemSize>=3?Cc.array:null,cs=Cc?Cc.itemSize:3;
+ c161MemKey(body.g0);
+ for(const it of c161Items()){const zn=it.zn,z1=it.z,zb=ZA.get(body.o.geometry);if(z1<0.004&&!(zb&&zb[it.i]>0))continue;
+  if(zn!==2&&zn!==3)try{const s0=C161.sub0||[zn%4,it.sd];c161Subdiv(body,bb,s0[0],s0[1]);}catch(e){cr161Log(e,'subdiv');}   // 第一次凹的那一角先細分（一台車只細分一次；重建車、換畫質後照第一次那一角）
+  for(const p of P){const g=p.o.geometry;if(g===p.g0)continue;let za=ZA.get(g);if(!za){za=[0,0,0,0,0,0,0,0,0,0];ZA.set(g,za);}const z0=za[it.i]||0,da=z1-z0;if(Math.abs(da)<0.004)continue;za[it.i]=z1;any=true;const A=g.attributes.position,Nn=g.attributes.normal,Cc=p.kind==='body'?g.attributes.color:null;if(!A||A.isInterleavedBufferAttribute||A.itemSize!==3)continue;
+   const F=c161Field(p,zn,bb,g,it.sd);if(!F.idx.length)continue;const a=A.array,na=Nn&&!Nn.isInterleavedBufferAttribute?Nn.array:null,ca=Cc&&!Cc.isInterleavedBufferAttribute&&Cc.itemSize>=3?Cc.array:null,cs=Cc?Cc.itemSize:3;
    c161Apply(F.idx,F.g,F.J,F.w,a,na,ca,cs,da,Math.min(1,z0),Math.min(1,z1));
    A.needsUpdate=true;if(na)Nn.needsUpdate=true;if(ca)Cc.needsUpdate=true;if(p===body&&!(g.userData&&g.userData.c161sub))g.computeBoundingSphere();}}
- C161.za=C161.z.slice();C161.retF=0.26*C161.z[0];C161.retR=0.26*C161.z[1];if(any){C161.cnt.shape++;try{c161Plate(P,body);}catch(e){c161Log(e,'plate');}c161LampPlace();try{c161ScuffBuild(body,bb);}catch(e){c161Log(e,'scuff');}}}
+ C161.za=C161.z.slice();C161.retF=0.26*C161.z[0];C161.retR=0.26*C161.z[1];if(any){C161.cnt.shape++;try{c161Plate(P,body);}catch(e){cr161Log(e,'plate');}c161LampPlace();try{c161ScuffBuild(body,bb);}catch(e){cr161Log(e,'scuff');}}}
 // 開始關卡時先算好：前區（撞左／撞右）的細分表與位移場、原幾何的位移場
-function c161FieldRest(rest,zone,bb){return c161Field(null,zone,bb,{userData:{c161rest:rest}});}
-function c161Prep(){const tp=performance.now();try{c161Jit();if(!car)return;const P=car.userData.body?(V21D.parts||v21dParts()):null;if(!P||!P.length)return;const bb=c161BB(P),fs=C161.fs,body=P.find(p=>p.kind==='body');
- for(const sd of[1,-1]){C161.fs=sd;for(const p of P){const A=p.g0.attributes.position;if(!A||A.isInterleavedBufferAttribute||A.itemSize!==3)continue;for(const zn of[0,1,4,5]){if(p===body&&c161Plan(p.g0,bb,zn%4,sd))continue;c161Field(p,zn,bb,p.g0);}}   // 車殼本體撞到就換細分版，原幾何的不用備
-  if(body)for(const zn of[0,1]){const PL=c161Plan(body.g0,bb,zn,sd);if(PL){c161FieldRest(PL.rest,zn,bb);c161FieldRest(PL.rest,zn+4,bb);c161ScuffCand(PL.rest.pos,bb,zn);}}}
- if(body)c161SpareFill(body,bb);c161ScuffMesh();C161.fs=fs;}catch(e){c161Log(e,'prep');}C161.prepMs=+(performance.now()-tp).toFixed(1);}
+function c161FieldRest(rest,zone,bb,sd){return c161Field(null,zone,bb,{userData:{c161rest:rest}},sd);}
+function c161Prep(){const tp=performance.now();try{c161Jit();if(!car)return;const P=car.userData.body?(V21D.parts||v21dParts()):null;if(!P||!P.length)return;const bb=c161BB(P),body=P.find(p=>p.kind==='body');if(body)c161MemKey(body.g0);
+ for(const sd of[1,-1]){for(const p of P){const A=p.g0.attributes.position;if(!A||A.isInterleavedBufferAttribute||A.itemSize!==3)continue;for(const zn of[0,1,4,5]){if(p===body&&c161Plan(p.g0,bb,zn%4,sd))continue;c161Field(p,zn,bb,p.g0,sd);}}   // 車殼本體撞到就換細分版，原幾何的不用備
+  if(body)for(const zn of[0,1]){const PL=c161Plan(body.g0,bb,zn,sd);if(PL){c161FieldRest(PL.rest,zn,bb,sd);c161FieldRest(PL.rest,zn+4,bb,sd);c161ScuffCand(PL.rest.pos,bb,zn,sd);}}}
+ if(body)c161SpareFill(body,bb);c161ScuffMesh();}catch(e){cr161Log(e,'prep');}C161.prepMs=+(performance.now()-tp).toFixed(1);}
 /* ---- 撞擊角的擦傷：灰色底漆＋銀色金屬刮痕（貼花：從車殼撞擊角附近的三角形複製一份，依面的方向投影貼圖，邊緣淡出） ---- */
 function c161ScuffTex(){if(C161.stex)return C161.stex;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=rng(16203);g.lineCap='round';
  for(let i=0;i<26;i++){const x=R()*256,y=R()*256,r=18+R()*40,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(150,154,158,.55)');gr.addColorStop(1,'rgba(150,154,158,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}   // 底漆
@@ -31278,31 +31308,32 @@ function c161ScuffTex(){if(C161.stex)return C161.stex;const c=document.createEle
 function c161ScuffMat(){if(C161.smat)return C161.smat;const m=new THREE.MeshLambertMaterial({map:c161ScuffTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4});m.userData.shared=true;
  m.onBeforeCompile=sh=>{sh.vertexShader='attribute float fa;\nvarying float vFa;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvFa=fa;');
   sh.fragmentShader='varying float vFa;\n'+sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n\tdiffuseColor.a*=vFa;');};m.customProgramCacheKey=()=>'c161scuff';return C161.smat=m;}
-const C161_SCAP=12000;
+const C161_SCAP=24000;   // 最多四個角各一片（每片約 1,700～2,400 個三角形）
 function c161ScuffMesh(){let m=C161.scuff;if(m)return m;const G=new THREE.BufferGeometry(),N=C161_SCAP;for(const[k,n]of[['position',3],['normal',3],['uv',2],['fa',1]])G.setAttribute(k,new THREE.BufferAttribute(new Float32Array(N*n),n));
  G.setDrawRange(0,0);m=new THREE.Mesh(G,c161ScuffMat());m.frustumCulled=false;m.renderOrder=2;m.visible=false;m.userData.c161=1;return C161.scuff=m;}
 function c161ScuffC(P,zone){const sg=zone===0?1:-1;return[P.sd*P.W2*0.8,P.y0+P.H*0.42,(sg>0?P.zf:P.zr)-sg*0.2];}
 // 撞擊角 0.7 m 內的三角形（載入時算好，撞擊時不用掃整台車）
-function c161ScuffCand(R,bb,zone){const M=C161.scand||(C161.scand=new WeakMap()),P=c161Prm(bb,zone),k=zone+'|'+P.sd;let m=M.get(R);if(!m){m={};M.set(R,m);}if(m[k])return m[k];const[cx,cy,cz]=c161ScuffC(P,zone),out=[];
+function c161ScuffCand(R,bb,zone,sd){const M=C161.scand||(C161.scand=new WeakMap()),P=c161Prm(bb,zone,sd),k=zone+'|'+P.sd;let m=M.get(R);if(!m){m={};M.set(R,m);}if(m[k])return m[k];const[cx,cy,cz]=c161ScuffC(P,zone),out=[];
  for(let t=0,T=R.length/9;t<T;t++){const o=t*9,x=(R[o]+R[o+3]+R[o+6])/3,y=(R[o+1]+R[o+4]+R[o+7])/3,z=(R[o+2]+R[o+5]+R[o+8])/3;if(y<P.y0+0.08||y>P.y0+P.H*0.8)continue;if(Math.hypot(x-cx,(y-cy)*1.4,z-cz)<=0.7)out.push(t);}
  return m[k]=Int32Array.from(out);}
-function c161ScuffBuild(body,bb){if(C161.z[0]<0.12&&C161.z[1]<0.12)return;const zone=C161.z[0]>=C161.z[1]?0:1,P=c161Prm(bb,zone),g=body.o.geometry,A=g.attributes.position.array,NN=g.attributes.normal?g.attributes.normal.array:null,R=c161Rest(body,g).pos;
- const[cx,cy,cz]=c161ScuffC(P,zone),rad=0.35+0.35*Math.min(1,C161.z[zone]),m=c161ScuffMesh(),L=c161ScuffCand(R,bb,zone);if(m.parent!==body.o.parent)body.o.parent.add(m);
+function c161ScuffBuild(body,bb){c161SideSync();const Q=[];for(let k=0;k<2;k++)for(const sd of[1,-1]){const v=C161.hs[k][sd>0?0:1];if(v>=0.12)Q.push([k,sd,v]);}if(!Q.length)return;Q.sort((p,q)=>q[2]-p[2]);   // 前後左右四個角，撞過的各貼一片（重的先）
+ const g=body.o.geometry,A=g.attributes.position.array,NN=g.attributes.normal?g.attributes.normal.array:null,R=c161Rest(body,g).pos,m=c161ScuffMesh();if(m.parent!==body.o.parent)body.o.parent.add(m);
  m.position.copy(body.o.position);m.quaternion.copy(body.o.quaternion);m.scale.copy(body.o.scale);
- const G=m.geometry,PA=G.attributes.position.array,NA=G.attributes.normal.array,UV=G.attributes.uv.array,FA=G.attributes.fa.array,amt=Math.min(1,C161.z[zone]*1.3);let n=0;
+ const G=m.geometry,PA=G.attributes.position.array,NA=G.attributes.normal.array,UV=G.attributes.uv.array,FA=G.attributes.fa.array;let n=0;C161.scuffQ=Q.map(q=>q[0]+'|'+q[1]);
+ for(const[zone,sd,v]of Q){const P=c161Prm(bb,zone,sd),[cx,cy,cz]=c161ScuffC(P,zone),rad=0.35+0.35*Math.min(1,v),L=c161ScuffCand(R,bb,zone,sd),amt=Math.min(1,v*1.3);
  for(let q0=0;q0<L.length&&n<C161_SCAP-3;q0++){const o=L[q0]*9,x=(R[o]+R[o+3]+R[o+6])/3,y=(R[o+1]+R[o+4]+R[o+7])/3,z=(R[o+2]+R[o+5]+R[o+8])/3,dy=(y-cy)*1.4;if((x-cx)*(x-cx)+dy*dy+(z-cz)*(z-cz)>rad*rad)continue;
   let nx=0,ny=0,nz=0;if(NN){nx=NN[o]+NN[o+3]+NN[o+6];ny=NN[o+1]+NN[o+4]+NN[o+7];nz=NN[o+2]+NN[o+5]+NN[o+8];}if(ny>Math.sqrt(nx*nx+nz*nz)*1.2)continue;   // 只貼側面和正面（不貼引擎蓋上面）
   const front=Math.abs(nz)>Math.abs(nx);
   for(let j=0;j<3;j++){const q=o+j*3,rx=R[q],ry=R[q+1],rz=R[q+2],ey=(ry-cy)*1.4,dd=Math.sqrt((rx-cx)*(rx-cx)+ey*ey+(rz-cz)*(rz-cz)),fa=amt*clamp(1-dd/rad,0,1);
-   PA[n*3]=A[q];PA[n*3+1]=A[q+1];PA[n*3+2]=A[q+2];if(NN){NA[n*3]=NN[q];NA[n*3+1]=NN[q+1];NA[n*3+2]=NN[q+2];}UV[n*2]=(front?rx:rz)/0.55;UV[n*2+1]=ry/0.55;FA[n]=Math.min(1,fa*1.6);n++;}}
- G.setDrawRange(0,n);for(const k of['position','normal','uv','fa'])G.attributes[k].needsUpdate=true;m.visible=n>0;C161.scuffN=n/3;}
+   PA[n*3]=A[q];PA[n*3+1]=A[q+1];PA[n*3+2]=A[q+2];if(NN){NA[n*3]=NN[q];NA[n*3+1]=NN[q+1];NA[n*3+2]=NN[q+2];}UV[n*2]=(front?rx:rz)/0.55;UV[n*2+1]=ry/0.55;FA[n]=Math.min(1,fa*1.6);n++;}}}
+ G.setDrawRange(0,n);for(const k of['position','normal','uv','fa']){const a=G.attributes[k];a.updateRange.count=n*a.itemSize;a.needsUpdate=true;}m.visible=n>0;C161.scuffN=n/3;}
 function c161ScuffClear(){const m=C161.scuff;if(m){if(m.parent)m.parent.remove(m);m.geometry.setDrawRange(0,0);m.visible=false;}}
 /* ---------- 車燈破：燈罩整片變暗一點＋貼一張碎裂紋（不再逐頂點亂數變黑，看起來像挖洞） ---------- */
 // [1.3-DMG] dmgLampBreak 原本每個頂點亂數變暗到 14–38%（低面數燈罩會變成一塊塊黑三角）→ 改成該側整片 ×0.62；玩家車另外貼碎裂紋
 {const _lb=dmgLampBreak;dmgLampBreak=function(p,k){if(C161.off)return _lb.apply(this,arguments);try{const g=p.o.geometry,A=g.attributes.position,C=g.attributes.color;if(!C)return;
   for(let i=0;i<A.count;i++){if((A.getX(i)<0?0:1)!==k)continue;C.setXYZ(i,C.getX(i)*0.62,C.getY(i)*0.62,C.getZ(i)*0.62);}C.needsUpdate=true;
   if(CAR_SH&&p.o.material===CAR_SH.hl){if(!DMG.hlVC){DMG.hlVC=new THREE.MeshBasicMaterial({color:CAR_SH.hl.color.getHex(),vertexColors:true});DMG.hlVC.userData.shared=true;}if(!p.m0)p.m0=p.o.material;p.o.material=DMG.hlVC;}
-  if(V21D.parts&&V21D.parts.includes(p))c161NR(()=>c161LampCrack(p,k));}catch(e){c161Log(e,'lamp');}};}
+  if(V21D.parts&&V21D.parts.includes(p))cr161NR(()=>c161LampCrack(p,k));}catch(e){cr161Log(e,'lamp');}};}
 /* [1.3-DMG] 刮痕／燈罩貼花的貼圖（dmgTex）：上半部擦痕裡有深色粗線、下半部燈罩區是半透明黑底＋黑色碎塊 → 在車身上看起來像黑洞、破面。
    換成：上半部＝沿刮擦方向的細長淺色擦痕（灰色底漆、銀色金屬、亮邊），沒有深色；下半部＝淺色霧面＋白色碎裂紋，沒有黑塊。UV 配置不變（貼花幾何照舊）。 */
 function c161DmgTex(){if(C161.dtex)return C161.dtex;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=rng(16191);g.lineCap='round';
@@ -31318,7 +31349,7 @@ function c161DmgTex(){if(C161.dtex)return C161.dtex;const c=document.createEleme
 {const _dt=dmgTex;dmgTex=function(){if(C161.off)return _dt.apply(this,arguments);const t=c161DmgTex();DMG.tex=t;if(DMG.mat&&DMG.mat.map!==t){DMG.mat.map=t;DMG.mat.needsUpdate=true;}return t;};}
 try{if(DMG.mat&&!C161.off){DMG.mat.map=c161DmgTex();DMG.tex=DMG.mat.map;}}catch(e){}
 // 玩家車破燈：不再疊 [1.3-DMG] 的燈罩貼花（c161LampCrack 已經貼了碎裂紋），燈破、光暈關掉照舊
-{const _pl=dmgPLamps;dmgPLamps=function(){const r=_pl.apply(this,arguments);try{const P=DMG.p;if(!C161.off&&P&&P.car===car&&P.ls&&P.ls.length){P.ls.length=0;P.dirty=true;dmgPFlush(true);}}catch(e){c161Log(e,'plamp');}return r;};}
+{const _pl=dmgPLamps;dmgPLamps=function(){const r=_pl.apply(this,arguments);try{const P=DMG.p;if(!C161.off&&P&&P.car===car&&P.ls&&P.ls.length){P.ls.length=0;P.dirty=true;dmgPFlush(true);}}catch(e){cr161Log(e,'plamp');}return r;};}
 function c161LampTex(chunk){const key=chunk?'ltex2':'ltex';if(C161[key])return C161[key];const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d'),R=rng(16211);g.lineCap='round';g.lineJoin='round';
  g.fillStyle=chunk?'rgba(70,74,80,.5)':'rgba(120,126,132,.35)';g.fillRect(0,0,512,256);   // 燈罩碎了：灰色霧面（燈不亮）
  if(chunk)for(const[x0,y0,r]of[[60+R()*40,70+R()*110,64],[200+R()*40,80+R()*90,74],[340+R()*40,70+R()*110,60],[460+R()*30,90+R()*80,56]]){g.fillStyle='rgba(62,65,70,.94)';g.beginPath();for(let k=0;k<9;k++){const a=k/9*Math.PI*2+R()*.35,d=r*(.55+R()*.6);g.lineTo(x0+Math.cos(a)*d,y0+Math.sin(a)*d*.8);}g.closePath();g.fill();   // 缺角：露出深灰燈座
@@ -31331,16 +31362,16 @@ function c161LampMat(chunk){const key=chunk?'lmat2':'lmat';if(!C161[key]){C161[k
 function c161LampCrack(p,k){const L=C161.lamps||(C161.lamps=[]);if(L.some(q=>q.p===p&&q.k===k))return;const c=dmgLampC(p.g0)[k];if(!c||!c.n)return;
  const n=p.g0.attributes.position.count,G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));G.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));G.setDrawRange(0,0);
  const m=new THREE.Mesh(G,c161LampMat(false));m.userData.c161=1;m.renderOrder=3;m.frustumCulled=false;p.o.parent.add(m);L.push({p,k,m,c});c161LampPlace();}
-function c161LampPlace(){const L=C161.lamps;if(!L||!L.length)return;const heavy=Math.max(C161.z[0],C161.z[1])>=0.6;
+function c161LampPlace(){const L=C161.lamps;if(!L||!L.length)return;c161SideSync();
  for(const q of L){const g=q.p.o.geometry,A=g.attributes.position.array,T=A.length/9,c=q.c,w=Math.max(.05,c.x1-c.x0),h=Math.max(.04,c.y1-c.y0),G=q.m.geometry,PA=G.attributes.position.array,UV=G.attributes.uv.array;let n=0;
   for(let t=0;t<T&&(n+3)*3<=PA.length;t++){const o=t*9,cx=(A[o]+A[o+3]+A[o+6])/3;if((cx<0?0:1)!==q.k)continue;for(let j=0;j<3;j++){const v=o+j*3;PA[n*3]=A[v];PA[n*3+1]=A[v+1];PA[n*3+2]=A[v+2];UV[n*2]=clamp((A[v]-c.x0)/w,0,1);UV[n*2+1]=clamp((A[v+1]-c.y0)/h,0,1);n++;}}
   G.setDrawRange(0,n);G.attributes.position.needsUpdate=G.attributes.uv.needsUpdate=true;G.computeBoundingSphere();q.m.position.copy(q.p.o.position);q.m.quaternion.copy(q.p.o.quaternion);q.m.scale.copy(q.p.o.scale);
-  const mat=c161LampMat(heavy&&((q.c.x0+q.c.x1)/2>=0?1:-1)===(C161.fs||1));if(q.m.material!==mat)q.m.material=mat;}}
-function c161LampClear(){for(const q of C161.lamps||[]){if(q.m.parent)q.m.parent.remove(q.m);}if(C161.lamps)C161.lamps.length=0;}
+  const mat=c161LampMat(C161.hs[(c.z0+c.z1)/2>=0?0:1][(c.x0+c.x1)/2>=0?0:1]>=0.6);if(q.m.material!==mat)q.m.material=mat;}}
+function c161LampClear(){for(const q of C161.lamps||[]){if(q.m.parent)q.m.parent.remove(q.m);q.m.geometry.dispose();}if(C161.lamps)C161.lamps.length=0;}
 /* ---------- 輪子歪、冒煙、駕駛 ---------- */
 function c161Wheels(on){const w=car&&car.userData.wheels;if(!w)return;const Z=C161.z;
  for(let i=0;i<w.length;i++){const o=w[i];if(!o)continue;const left=o.position.x>0,front=o.position.z>0;let a=0;
-  if(on){const zf=front?Z[0]*((C161.fs>0)===left?1:0.25):Z[1]*0.6,zs=left?Z[2]:Z[3];a=clamp((Math.max(zf,zs)-0.3)/0.4,0,1)*0.125;}   // 重損約 7 度
+  if(on){const zf=front?Math.max(C161.hs[0][left?0:1],Z[0]*0.25):Z[1]*0.6,zs=left?Z[2]:Z[3];a=clamp((Math.max(zf,zs)-0.3)/0.4,0,1)*0.125;}   // 重損約 7 度
   o.rotation.z=left?a:-a;if(!front)o.rotation.y=on?(left?-a:a)*0.5:0;else if(on)o.rotation.y+=(left?-a:a)*0.4;}}
 function c161Smoke(dt){if(!(C161.z[0]>=0.6||C161.lvl===3&&C161.z[0]>=0.4)||!car||VIEW.cockpit||state!=='run')return;const c=sim,D=car.userData.dims||{},f=(D.front||2)-0.5,fx=Math.sin(c.psi),fz=Math.cos(c.psi);
  C161.smk+=dt*(n5Hq()>=1?2.2:1.4);while(C161.smk>=1){C161.smk--;c161Emit('smoke',1,c.x+fx*f,c.y+0.95,c.z+fz*f,(C161.R()-.5)*.3,(C161.R()-.5)*.3,.25,.6);}}
@@ -31360,15 +31391,22 @@ function c161FindSoft(x,z){let best=null,bd=1.3*1.3;const flying=new Set(FLY.map
   if(_c161S.y<0.4||_c161S.y>2.2||hor>2.5||mn>1.1)return;let nv=0;o.traverse(q=>{if(q.geometry&&q.geometry.attributes&&q.geometry.attributes.position)nv+=q.geometry.attributes.position.count;});if(nv>30000)return;bd=d;best=o;};
  for(const o of scene.children){if(o===world){for(const k of world.children)test(k,k.position.x,k.position.z);continue;}test(o,o.position.x,o.position.z);}
  return best;}
-function c161Fall(o,ang){if(!o||!o.quaternion||C161.fall.some(f=>f.o===o))return;const c=sim;C161.fall.push({o,t:stats.t,ax:Math.cos(c.psi),az:-Math.sin(c.psi),q0:o.quaternion.clone(),qw:null,ang:ang||1.4});}
-function c161FallTick(){const F=C161.fall;if(!F.length)return;for(const f of F){const o=f.o,t=Math.max(0,stats.t-f.t),k=Math.min(1,t/0.55),e=k<1?k*k*(3-2*k):1;
+/* 重播：畫面上「現在」的時間＝重播條的時間（GR.t）；不是重播＝stats.t。撞倒的人／動物要到撞擊那一刻才倒。
+   給別段用（[1.7-MERGE] 的 M17.dn、[1.7-SCH] 的 SCH.dn）：被撞時記 stats.t（用 Map，不要用 Set），每幀用 c161After(記下的時間) 決定要不要倒 */
+function c161Now(){return typeof GR!=='undefined'&&GR.on?GR.t:(stats&&stats.t||0);}
+function c161After(t0){return c161Now()>=(t0||0)-0.02;}
+function c161RepHas(o){const B=typeof GR!=='undefined'&&GR.on?GR.buf[0]:null;if(!B)return false;if(C161.repB!==B){C161.repB=B;C161.repS=new Set();for(const q of[B,GR.buf[GR.buf.length-1]])for(let j=0;j<q.dyn.length;j+=8)C161.repS.add(q.dyn[j]);}return C161.repS.has(o);}   // 這個物件的位置、朝向有錄進重播
+function c161Fall(o,ang){if(!o||!o.quaternion||C161.fall.some(f=>f.o===o))return;const c=sim;C161.fall.push({o,t:stats.t,ax:Math.cos(c.psi),az:-Math.sin(c.psi),q0:o.quaternion.clone(),q00:o.quaternion.clone(),qw:null,ang:ang||1.4});}
+function c161FallTick(){const F=C161.fall;if(!F.length)return;const now=c161Now();for(const f of F){const o=f.o;if(f.rec)continue;if(c161RepHas(o)){f.rec=1;continue;}   /* 倒下的過程已經錄在重播裡：照錄的擺，不再疊一次 */const t=Math.max(0,now-f.t),k=Math.min(1,t/0.55),e=k<1?k*k*(3-2*k):1;
   if(f.qw&&!o.quaternion.equals(f.qw))f.q0.copy(o.quaternion);   // 擁有者這一幀自己擺過姿勢 → 以新的為底
   _c161A.set(f.ax,0,f.az);_c161Q.setFromAxisAngle(_c161A,e*f.ang);o.quaternion.copy(f.q0).premultiply(_c161Q);(f.qw||(f.qw=new THREE.Quaternion())).copy(o.quaternion);}}
-function c161FallClear(hideTamed){for(const f of C161.fall){try{if(f.qw&&f.o.quaternion.equals(f.qw))f.o.quaternion.copy(f.q0);if(hideTamed&&f.tamed)f.o.visible=false;}catch(e){}}C161.fall.length=0;}
+function c161FallClear(hideTamed){for(const f of C161.fall){try{if(f.rec)f.o.quaternion.copy(f.q00);else if(f.qw&&f.o.quaternion.equals(f.qw))f.o.quaternion.copy(f.q0);if(hideTamed&&f.tamed)f.o.visible=false;}catch(e){}}C161.fall.length=0;}
+const C161_MAN=/行人|小孩|小朋友|高齡者|老人|志工|路人|自行車|腳踏車|單車|人力車/,C161_RIDE=/自行車|腳踏車|單車|人力車/;
 function c161Serious(){const st=st0(),why=(st&&st.pend&&st.pend.reason)||(stats.t-C161.whyT<0.5?C161.why:'')||'';if(C161.ban&&stats.t-C161.ban<3)return;C161.ban=stats.t;C161.cnt.soft++;
- const person=/行人|小孩|自行車|人力車|路人/.test(why)||(!/鹿|動物|山豬|猴|狐|狸|雞|熊|羚|貓|野生/.test(why)&&C161.lastSoftPerson);
- try{let o=C161.lastObj&&stats.t-C161.lastObj.t<0.5&&C161.lastObj.o&&C161.lastObj.o.isObject3D?C161.lastObj.o:null;if(!o)o=c161FindSoft(sim.hitX!=null?sim.hitX:sim.x,sim.hitZ!=null?sim.hitZ:sim.z);if(o)c161Fall(o);}catch(e){c161Log(e,'fall');}
- c161UiInit();const U=C161.ui;if(!U.ban)return;U.banT.textContent='嚴重事故';U.banS.textContent=person?'撞到行人':'撞到動物';
+ const person=C161_MAN.test(why)||(!/鹿|動物|山豬|猴|狐|狸|雞|熊|羚|貓|野生/.test(why)&&C161.lastSoftPerson);
+ try{let o=C161.lastObj&&stats.t-C161.lastObj.t<0.5&&C161.lastObj.o&&C161.lastObj.o.isObject3D?C161.lastObj.o:null;if(!o)o=c161FindSoft(sim.hitX!=null?sim.hitX:sim.x,sim.hitZ!=null?sim.hitZ:sim.z);if(o)c161Fall(o);}catch(e){cr161Log(e,'fall');}
+ c161UiInit();const U=C161.ui;if(!U.ban)return;U.banT.textContent='嚴重事故';U.banS.textContent=person?(C161_RIDE.test(why)?'撞到人':'撞到行人'):'撞到動物';   // 騎腳踏車、拉人力車的不是行人
+
  U.banD.textContent=person?'立刻停車、打雙黃燈，先救人：打 119（救護車）和 110（警察）':'立刻停車、打雙黃燈，不要靠近受傷的動物：打 110 或道路緊急電話 #9910';
  U.ban.hidden=false;U.dim.hidden=false;U.ban.classList.remove('on');U.dim.classList.remove('on');C161.banOn=1;requestAnimationFrame(()=>{if(C161.banOn){U.ban.classList.add('on');U.dim.classList.add('on');}});   // 下一幀才加 class（淡入），不在撞擊這一幀強制排版
  try{if(settings.haptics==='on'&&typeof GAPP!=='undefined'&&GAPP){const H=gPlug('Haptics');if(H&&H.notification){const p=H.notification({type:'WARNING'});if(p&&p.catch)p.catch(()=>{});}}}catch(e){}}
@@ -31398,7 +31436,7 @@ function c161UiInit(){const U=C161.ui;if(U.ok)return;U.ok=1;try{
  const r=document.createElement('div');r.id='c161Rs';r.hidden=true;r.innerHTML=c161Svg('c161-car')+'<div><div class="t">車損</div><div class="v"></div><div class="z"></div><div class="n"></div></div>';const rs=$('rsStats');if(rs&&rs.parentNode)rs.parentNode.insertBefore(r,rs.nextSibling);U.rs=r;
  const dim=document.createElement('div');dim.id='c161Dim';dim.hidden=true;dim.setAttribute('aria-hidden','true');app.appendChild(dim);U.dim=dim;
  const b=document.createElement('div');b.id='c161Ban';b.hidden=true;b.setAttribute('role','alert');b.innerHTML='<div class="t"></div><div class="s"></div><div class="d"></div>';app.appendChild(b);U.ban=b;U.banT=b.children[0];U.banS=b.children[1];U.banD=b.children[2];
- }catch(e){c161Log(e,'ui');}}
+ }catch(e){cr161Log(e,'ui');}}
 function c161Paint4(root){if(!root)return;const Z=C161.z;for(const el of root.querySelectorAll('[data-z]'))el.setAttribute('fill',C161_COL[c161ZL(Z[+el.getAttribute('data-z')])]);}
 function c161Ui(){c161UiInit();const U=C161.ui;if(!U.dmg)return;const on=C161.lvl>0;U.dmg.hidden=!on;if(on){c161Paint4(U.dmg);U.dmg.classList.toggle('l3',C161.lvl===3);U.dmg.setAttribute('aria-label','車損：'+C161_LV[C161.lvl]);}}
 // 放在結果頁重點卡（[1.3-UI] .u13-key，摺疊時也看得到）下面；沒有重點卡就放在成績數字下面
@@ -31430,7 +31468,7 @@ function c161Frame(){if(C161.off)return;const t=stats&&stats.t||0,now=performanc
  if(C161.pts&&C161.pts.live)c161PtsTick(dt);
  if(V21D.live.length&&!C161.off){let pc=null;for(const d of V21D.live){if(d.c161)continue;d.c161=1;if(Math.max(d.col[0],d.col[1],d.col[2])<0.12){if(!pc)pc=c161Paint();d.col=C161.R()<0.6?[.24,.25,.27]:pc;}}}   // 碎片：近黑色改深灰／車漆色
  if(C161.fall.length)c161FallTick();
- if(C161.act&&car){c161Wheels(true);c161Smoke(dt);c161CrackTick();if(C161.ui.dmg){const vis=C161.lvl>0&&state==='run'&&!guide.demo;if(C161.ui.dmg.hidden===vis)C161.ui.dmg.hidden=!vis;}}
+ if(C161.act&&car){c161Wheels(!GR.on);/* 重播從撞之前開始：車殼已還原，輪子也要是正的 */c161Smoke(dt);c161CrackTick();if(C161.ui.dmg){const vis=C161.lvl>0&&state==='run'&&!guide.demo;if(C161.ui.dmg.hidden===vis)C161.ui.dmg.hidden=!vis;}}
  c161JoltApply();}
 // 鏡頭頓一下：畫這一幀前位移、畫完還原（不改鏡頭的跟隨狀態）
 const _c161J=new THREE.Vector3(),_c161F=new THREE.Vector3();
@@ -31441,10 +31479,13 @@ function c161JoltApply(){const J=C161.jolt;if(J.ok)c161JoltRestore();if(state!==
  _c161J.set(fx*J.fz*k+lx*J.fx*k,-Math.abs(k)*0.25,fz*J.fz*k+lz*J.fx*k);camera.position.add(_c161J);camera.rotateX(-J.fz*k*0.18);camera.rotateZ(J.fx*k*0.1);camera.updateMatrixWorld();J.ok=true;}
 function c161JoltRestore(){const J=C161.jolt;if(!J.ok)return;J.ok=false;camera.position.copy(J.sv.p);camera.quaternion.copy(J.sv.q);camera.updateMatrixWorld();}
 /* ---------- 重設 ---------- */
+// 細分表、位移場、擦傷候選（一台約 11–14 MB）只留現在這台車的；換了車殼（換車）就整個丟掉，備用的細分幾何也釋放。同一台車重來、換畫質沿用，不用重算
+function c161MemKey(g0){if(C161.memG===g0)return;if(C161.memG){C161.cache=new WeakMap();C161.plans=C161.scand=C161.platec=null;if(C161.sideC)C161.sideC.clear();const S=C161.spare;if(S)for(const k in S)S[k].g.dispose();C161.spare=null;C161.cnt.memClr=(C161.cnt.memClr||0)+1;}C161.memG=g0;}
 // 換玩家車（暫停中自動降畫質、改畫質會重建車）：只清幾何狀態，損壞值、偏向、結果頁保留，重建後重套
 function c161GeoReset(){c161ScuffClear();C161.retF=C161.retR=0;C161.za=[0,0,0,0];C161.zaM=new WeakMap();C161.eye=null;if(C161.crack){if(C161.crack.parent)C161.crack.parent.remove(C161.crack);C161.crack.visible=false;}
  try{c161Wheels(false);}catch(e){}c161LampClear();if(C161.gen){for(const p of C161.gen){if(p.o.geometry!==p.g0){p.o.geometry.dispose();p.o.geometry=p.g0;}}C161.gen=null;}}
-function c161Reset(why){C161.acc=false;C161.retF=C161.retR=0;C161.zaM=new WeakMap();if(C161.sideC)C161.sideC.clear();C161.z=[0,0,0,0];C161.za=[0,0,0,0];C161.zc=[0,0,0,0];C161.fs=1;C161.skew=0;C161.lvl=0;C161.peak=0;C161.tot=0;C161.act=false;C161.geo=null;C161.smk=0;C161.jolt.t=-99;C161.jolt.a=0;
+function c161Reset(why){if(why==='tow')try{v21dReset();}catch(e){cr161Log(e,'tow');}   // 無限雪路拖回：車殼、燈、玻璃也還原（原本只有開始關卡才還原 → 下次撞會往上疊）
+ C161.acc=false;C161.retF=C161.retR=0;C161.zaM=new WeakMap();if(C161.sideC)C161.sideC.clear();C161.z=[0,0,0,0];C161.za=[0,0,0,0];C161.zc=[0,0,0,0];C161.fs=C161.bs=1;C161.hs=[[0,0],[0,0]];C161.zs=[0,0];C161.sub0=null;C161.skew=0;C161.lvl=0;C161.peak=0;C161.tot=0;C161.act=false;C161.geo=null;C161.smk=0;C161.jolt.t=-99;C161.jolt.a=0;
  C161.drive.pull=0;C161.drive.cap=0;C161.lastObj=null;C161.zt=null;C161.zi=null;C161.why='';C161.eye=null;if(C161.crack)C161.crack.visible=false;
  try{c161Wheels(false);}catch(e){}c161ScuffClear();c161LampClear();c161FallClear(why==='tow');c161PtsClear();c161BanOff(true);
  if(C161.gen){for(const p of C161.gen){if(p.o.geometry!==p.g0){p.o.geometry.dispose();p.o.geometry=p.g0;}}C161.gen=null;}
@@ -31458,41 +31499,46 @@ function c161Warm(){try{const f=scene.fog,key=(f?(f.isFogExp2?'e':'l'):'n')+'|'+
   // 再真的畫一次到 8×8 的小畫布（有一顆看得到的粒子）：有些驅動（swiftshader 等）第一次真的畫才最佳化程式
   try{if(!C161.wrt){C161.wrt=new THREE.WebGLRenderTarget(8,8);C161.wcam=new THREE.PerspectiveCamera(50,1,0.1,10);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,-2]),3));
     g.setAttribute('c',new THREE.BufferAttribute(new Float32Array([1,1,1,1]),4));g.setAttribute('s',new THREE.BufferAttribute(new Float32Array([0.5,1]),2));C161.wp=new THREE.Points(g,c161Mat0());C161.wp.frustumCulled=false;}
-   if(C161.wp.parent!==sc)sc.add(C161.wp);sc.remove(o);m.position.set(0,0,-2.5);const rt0=renderer.getRenderTarget();renderer.setRenderTarget(C161.wrt);renderer.render(sc,C161.wcam);renderer.setRenderTarget(rt0);sc.add(o);}catch(e){c161Log(e,'warm draw');}
-  sc.fog=null;C161.warmKey=key;C161.cnt.warm++;C161.warmMs=+(performance.now()-t0).toFixed(1);}catch(e){c161Log(e,'warm');}}
+   if(C161.wp.parent!==sc)sc.add(C161.wp);sc.remove(o);m.position.set(0,0,-2.5);const rt0=renderer.getRenderTarget();renderer.setRenderTarget(C161.wrt);renderer.render(sc,C161.wcam);renderer.setRenderTarget(rt0);sc.add(o);}catch(e){cr161Log(e,'warm draw');}
+  sc.fog=null;C161.warmKey=key;C161.cnt.warm++;C161.warmMs=+(performance.now()-t0).toFixed(1);}catch(e){cr161Log(e,'warm');}}
 try{if(typeof HSND_N==='object'){HSND_N.src=Math.max(HSND_N.src,22);HSND_N.fl=Math.max(HSND_N.fl,22);HSND_N.g=Math.max(HSND_N.g,30);HSND_N.osc=Math.max(HSND_N.osc,14);}}catch(e){}   // 材質聲多用幾個備好的節點
 try{WARM_LIST.push({k:'c161',need:()=>true,mk:()=>new THREE.Points(warmGeo(),c161Mat0())});WARM_LIST.push({k:'c161s',need:()=>true,mk:()=>new THREE.Mesh(warmGeo(),c161ScuffMat())});}catch(e){}
 /* ---------- 掛勾 ---------- */
 {const _f=impactFx;impactFx=function(){const c=sim,vn=c.hitVn,k=c.hitKind,x=c.hitX,y=c.hitY==null?c.y+.6:c.hitY,z=c.hitZ;
-  try{if(!C161.off&&vn>=1.0&&state==='run'&&!guide.quiet&&x!=null&&isFinite(x)&&isFinite(z)){const t0=performance.now();c161NR(()=>c161PreSwap(vn,k,x,z));C161.preMs=+(performance.now()-t0).toFixed(2);}}catch(e){c161Log(e,'preswap');}
+  try{if(!C161.off&&vn>=1.0&&state==='run'&&!guide.quiet&&x!=null&&isFinite(x)&&isFinite(z)){const t0=performance.now();cr161NR(()=>c161PreSwap(vn,k,x,z));C161.preMs=+(performance.now()-t0).toFixed(2);}}catch(e){cr161Log(e,'preswap');}
   const r=_f.apply(this,arguments);
-  try{if(!C161.off&&vn>=1.0&&state==='run'&&!guide.quiet&&x!=null&&isFinite(x)&&isFinite(z))c161NR(()=>c161Hit(vn,k,x,y,z));}catch(e){c161Log(e,'hit');}return r;};}
+  try{if(!C161.off&&vn>=1.0&&state==='run'&&!guide.quiet&&x!=null&&isFinite(x)&&isFinite(z))cr161NR(()=>c161Hit(vn,k,x,y,z));}catch(e){cr161Log(e,'hit');}return r;};}
 // 修 bug（1.2 起就有）：碎片 InstancedMesh 建好時 count＝0，r128 的 setColorAt 照 count 配置顏色陣列 → 長度 0、寫不進去 → 碎片全部是黑的。這裡先配足
-{const _v=v21dDebris;v21dDebris=function(){const r=_v.apply(this,arguments);try{const im=V21D.deb,n=V21D.debN*3;if(im&&!C161.off&&(!im.instanceColor||im.instanceColor.array.length<n)){im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n).fill(1),3);C161.cnt.debFix=(C161.cnt.debFix||0)+1;}}catch(e){c161Log(e,'deb');}return r;};}
+{const _v=v21dDebris;v21dDebris=function(){const r=_v.apply(this,arguments);try{const im=V21D.deb,n=V21D.debN*3;if(im&&!C161.off&&(!im.instanceColor||im.instanceColor.array.length<n)){im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n).fill(1),3);C161.cnt.debFix=(C161.cnt.debFix||0)+1;}}catch(e){cr161Log(e,'deb');}return r;};}
 // 記下事故原因與撞到的物件（判斷人／動物、要倒下的是誰）；不改原本的行為
 {const _p=pendFail;pendFail=function(reason){try{C161.why=String(reason||'');C161.whyT=stats.t;}catch(e){}return _p.apply(this,arguments);};}
 {const _e=endlessAccident;endlessAccident=function(why){try{C161.why=String(why||'');C161.whyT=stats.t;}catch(e){}return _e.apply(this,arguments);};}
-{const _g=g19Crash;g19Crash=function(why,obj){try{C161.why=String(why||'');C161.whyT=stats.t;if(N5_SOFT.test(C161.why)){C161.lastObj={o:obj,t:stats.t};C161.lastSoftPerson=/行人|小孩|自行車|人力車/.test(C161.why);}}catch(e){}return _g.apply(this,arguments);};}
-{const _g=gameNpcCrash;gameNpcCrash=function(why,obj){try{C161.why=String(why||'');C161.whyT=stats.t;if(N5_SOFT.test(C161.why)){C161.lastObj={o:obj,t:stats.t};C161.lastSoftPerson=/行人|小孩|自行車|人力車/.test(C161.why);}}catch(e){}return _g.apply(this,arguments);};}
+{const _g=g19Crash;g19Crash=function(why,obj){try{C161.why=String(why||'');C161.whyT=stats.t;if(N5_SOFT.test(C161.why)){C161.lastObj={o:obj,t:stats.t};C161.lastSoftPerson=C161_MAN.test(C161.why);}}catch(e){}return _g.apply(this,arguments);};}
+{const _g=gameNpcCrash;gameNpcCrash=function(why,obj){try{C161.why=String(why||'');C161.whyT=stats.t;if(N5_SOFT.test(C161.why)){C161.lastObj={o:obj,t:stats.t};C161.lastSoftPerson=C161_MAN.test(C161.why);}}catch(e){}return _g.apply(this,arguments);};}
 // 鹿、熊被撞：原本拋飛翻滾（FLY）→ 改成在原地慢慢側倒（c161Fall），判定位置不變（FLY 只是畫面）
-{const _l=launch;launch=function(obj){if(C161.tame&&!C161.off&&obj&&obj.quaternion){C161.tame=0;C161.tamed=(C161.tamed||0)+1;try{c161Fall(obj,1.45);const f=C161.fall[C161.fall.length-1];if(f&&f.o===obj)f.tamed=1;}catch(e){c161Log(e,'tame');}return;}return _l.apply(this,arguments);};}
+{const _l=launch;launch=function(obj){if(C161.tame&&!C161.off&&obj&&obj.quaternion){C161.tame=0;C161.tamed=(C161.tamed||0)+1;try{c161Fall(obj,1.45);const f=C161.fall[C161.fall.length-1];if(f&&f.o===obj)f.tamed=1;}catch(e){cr161Log(e,'tame');}return;}return _l.apply(this,arguments);};}
 {const _h=hitDeer;hitDeer=function(){C161.tame=1;try{return _h.apply(this,arguments);}finally{C161.tame=0;}};}
 try{if(typeof b14Hit==='function'){const _b=b14Hit;b14Hit=function(){C161.tame=1;try{return _b.apply(this,arguments);}finally{C161.tame=0;}};}}catch(e){}
 {const _cc=carCorners;carCorners=function(){const r=_cc.apply(this,arguments);if((C161.retF>0.02||C161.retR>0.02)&&!C161.off&&state==='run'&&!guide.quiet){const st=L&&L._st;if(!(st&&(st.pend||st.wreck>0))){r[0]=Math.max(r[0]*0.6,r[0]-C161.retF);r[1]=Math.max(r[1]*0.6,r[1]-C161.retR);}}return r;};}
-{const _r=runFrame;runFrame=function(dt,inp){if(C161.act&&!C161.off){try{inp=c161Drive(inp);}catch(e){c161Log(e,'drive');}}return _r.call(this,dt,inp);};}
-{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{c161Frame();}catch(e){c161Log(e,'frame');}return r;};}
+{const _r=runFrame;runFrame=function(dt,inp){if(C161.act&&!C161.off){try{inp=c161Drive(inp);}catch(e){cr161Log(e,'drive');}}return _r.call(this,dt,inp);};}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{c161Frame();}catch(e){cr161Log(e,'frame');}return r;};}
 {const _rr=renderer.render;renderer.render=function(sc,cm){try{return _rr.apply(this,arguments);}finally{if(sc===scene&&C161.jolt.ok)c161JoltRestore();}};}
 // 擦傷貼花是 Lambert（吃場景的光）：放進真的場景編一次（已經編過的程式直接跳過）；每個世界／畫質／陰影組合一次
 function c161WarmScuff(){try{const key=(world?world.uuid:'')+'|'+n5Hq()+'|'+(renderer.shadowMap.enabled?1:0);if(C161.wsKey===key)return;if(!C161.wsm){C161.wsm=new THREE.Mesh(warmGeo(),c161ScuffMat());C161.wsm.frustumCulled=false;}
- const t0=performance.now();scene.add(C161.wsm);try{renderer.compile(scene,camera);}finally{scene.remove(C161.wsm);}C161.wsKey=key;C161.wsMs=+(performance.now()-t0).toFixed(1);}catch(e){c161Log(e,'warm scuff');}}
+ const t0=performance.now();scene.add(C161.wsm);try{renderer.compile(scene,camera);}finally{scene.remove(C161.wsm);}C161.wsKey=key;C161.wsMs=+(performance.now()-t0).toFixed(1);}catch(e){cr161Log(e,'warm scuff');}}
 {const _s=startRun;startRun=function(){c161Reset('start');const r=_s.apply(this,arguments);try{c161Prep();c161Warm();c161WarmScuff();}catch(e){}return r;};}
 {const _s=startPractice;startPractice=function(){c161Reset('practice');return _s.apply(this,arguments);};}
 {const _r=restoreSnap;restoreSnap=function(sn,visual){if(visual)c161Reset('restore');return _r.apply(this,arguments);};}
 {const _go=gameRepOpen;gameRepOpen=function(){try{c161LampClear();c161ScuffClear();}catch(e){}return _go.apply(this,arguments);};}
+// 關掉重播：車殼在 gameRepOpen 已經還原（v21dReset）→ 照損壞值重套（輪子、車殼、圖示一致）
+{const _gc=gameRepClose;gameRepClose=function(){const on=GR.on,r=_gc.apply(this,arguments);try{if(on&&!GR.on&&!C161.off&&C161.act&&C161.z.some(v=>v>0.004))cr161NR(c161Shape);}catch(e){cr161Log(e,'rep close');}return r;};}
+// 路線／市區關的行人（n.down＝被撞倒）沒有錄時間 → 記下倒的那一刻，重播到那時候才倒
+{const _vp=visLvPose;visLvPose=function(npcs){let U=null;if(npcs&&!C161.off)for(const n of npcs){if(!n||!n.down)continue;const M=C161.vd||(C161.vd=new WeakMap());let t=M.get(n);if(t===undefined)M.set(n,t=stats.t||0);if(GR.on&&!c161After(t)){(U||(U=[])).push(n,n.down);n.down=0;}}
+  try{return _vp.apply(this,arguments);}finally{if(U)for(let i=0;i<U.length;i+=2)U[i].down=U[i+1];}};}
 {const _o=openMenu;openMenu=function(){c161Reset('menu');return _o.apply(this,arguments);};}
-{const _e=endlessRespawn;endlessRespawn=function(){c161Reset('tow');return _e.apply(this,arguments);};}
-{const _b=rebuildPlayerCar;rebuildPlayerCar=function(){c161GeoReset();const r=_b.apply(this,arguments);try{if(C161.act&&C161.z.some(v=>v>0.004))c161NR(()=>{c161Shape();c161Ui();});}catch(e){c161Log(e,'rebuild');}return r;};}
-{const _f=finish;finish=function(res){const r=_f.apply(this,arguments);try{if(!guide.demo||state==='result')c161Result();}catch(e){c161Log(e,'result');}return r;};}
+{const _e=endlessRespawn;endlessRespawn=function(){c161Reset('tow');const r=_e.apply(this,arguments);try{if(!C161.off){hitchPPartsInit();c161Prep();}}catch(e){cr161Log(e,'tow prep');}return r;};}   // 車殼還原了 → 下次撞擊要用的複本、備用細分幾何趁拖回時先備好（撞的那一刻不卡）
+{const _b=rebuildPlayerCar;rebuildPlayerCar=function(){c161GeoReset();const r=_b.apply(this,arguments);try{if(C161.act&&C161.z.some(v=>v>0.004))cr161NR(()=>{c161Shape();c161Ui();});}catch(e){cr161Log(e,'rebuild');}return r;};}
+{const _f=finish;finish=function(res){const r=_f.apply(this,arguments);try{if(!guide.demo||state==='result')c161Result();}catch(e){cr161Log(e,'result');}return r;};}
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id==='result'&&C161.ui.rs){c161Place();if(!C161.lvl)C161.ui.rs.hidden=true;}}catch(e){}return r;};}
 {const _gb=gameBoot;gameBoot=function(){const r=_gb.apply(this,arguments);try{c161UiInit();}catch(e){}return r;};}
 try{c161UiInit();}catch(e){}
@@ -31501,7 +31547,7 @@ try{if(typeof I18N_EN==='object'&&I18N_EN)Object.assign(I18N_EN,{
  '車損：輕微':'Damage: minor','車損：中度':'Damage: moderate','車損：嚴重':'Damage: severe',
  '前方 輕微':'Front minor','前方 中度':'Front moderate','前方 嚴重':'Front severe','後方 輕微':'Rear minor','後方 中度':'Rear moderate','後方 嚴重':'Rear severe',
  '左側 輕微':'Left minor','左側 中度':'Left moderate','左側 嚴重':'Left severe','右側 輕微':'Right minor','右側 中度':'Right moderate','右側 嚴重':'Right severe',
- '嚴重事故':'Serious accident','撞到行人':'Hit a pedestrian','撞到動物':'Hit an animal',
+ '嚴重事故':'Serious accident','撞到行人':'Hit a pedestrian','撞到人':'Hit a person','撞到動物':'Hit an animal',
  '立刻停車、打雙黃燈，先救人：打 119（救護車）和 110（警察）':'Stop at once and turn on your hazards. Help the person first: call 119 (ambulance) and 110 (police).',
  '立刻停車、打雙黃燈，不要靠近受傷的動物：打 110 或道路緊急電話 #9910':'Stop at once and turn on your hazards. Keep away from the injured animal: call 110 or the road emergency line #9910.',
  '車子壞得很重：實際上要停在安全的地方、打雙黃燈、報警（110），叫拖吊車。':'The car is badly damaged. In real life, stop somewhere safe, turn on your hazards, call the police (110) and get a tow truck.',
@@ -31512,7 +31558,7 @@ try{if(typeof I18N_EN==='object'&&I18N_EN)Object.assign(I18N_EN,{
  if(typeof I18N_EN_COACH==='object'&&I18N_EN_COACH)Object.assign(I18N_EN_COACH,{
  '車損嚴重：車子會往左偏、跑不快，慢慢開':'Heavy damage: the car pulls to the left and can\'t go fast. Drive slowly.',
  '車損嚴重：車子會往右偏、跑不快，慢慢開':'Heavy damage: the car pulls to the right and can\'t go fast. Drive slowly.'});}catch(e){}
-try{if(window.__dojo)Object.assign(window.__dojo,{C161,c161Reset,c161Hit,c161Level,c161Shape,c161Parts,c161Field,c161FindSoft});}catch(e){}
+try{if(window.__dojo)Object.assign(window.__dojo,{C161,c161Reset,c161Hit,c161Level,c161Shape,c161Parts,c161Field,c161FindSoft,c161Now,c161After});}catch(e){}
 /* ===== [1.6.1-CRASH] end ===== */
 
 
