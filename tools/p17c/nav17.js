@@ -198,7 +198,7 @@ function nvTick(lv,st,c,dt){if(guide.quiet||FK.frz)return null;if(!st.nv){st.nv=
  if(c.s>=NV_X.fin&&!N.done){N.done=true;return{done:true};}
  nvHud(st,c);return null;}
 function nvReroute(st,I,bid){const N=st.nv,R=N.res[I.id];R.wrong++;N.wrong++;N.penT+=45;N.log.push({id:I.id,b:bid,t:stats.t});if(I.id==='i5')R.lane=false;
- const back=(I.back&&I.back[bid])||I.back.d;try{gameRecEv('warn','轉錯：'+I.id);}catch(e){}
+ const back=(I.back&&I.back[bid])||I.back.d;try{gameRecEv('warn','轉錯路口，重新規劃');}catch(e){}
  fkReroute({t:'ルートを外れました',s:'新しいルートを探索します',note:i18nT('轉錯了：回到路口前再聽一次（多算 45 秒）'),sec:2.2,draw:(g,w,h)=>nvMap(g,w,h,I,bid),
   back:{s:back,d:LANE,u:25/KMH},onPlace:()=>{const r=N.res[I.id];r.said={};if(I.id==='i4'){N.res.i3.said={far:1,near:1};}nvSigReset(st,I);},
   done:()=>{if(state!=='run')return;const seg=I.near?'near':'far';if(I.id==='i4'){const J=NV_I[2];nvSay(st,J,'near',true);}else nvSay(st,I,seg,true);nvUiSync(st);}});
@@ -329,7 +329,7 @@ try{Object.assign(I18N_EN,{
  '壓到導流帶了：最後一刻硬切很危險，下次提早換車道':'You crossed the hatched area: last-second cuts are dangerous. Change lanes earlier next time',
  '轉錯了：回到路口前再聽一次（多算 45 秒）':'Wrong turn: back before the junction to hear it again (+45 s)',
  '轉錯 {0}':'Wrong turns {0}','聽懂 {0}/{1}':'Understood {0}/{1}','（虛構地名）':'(fictional name)','車線':'Lane','右車線':'Right lane',
- '字幕難度':'Subtitles','字幕全開':'Full','只有關鍵字':'Keywords only','只有日文':'Japanese only','預覽：{0}':'Preview: {0}',
+ '轉錯路口，重新規劃':'Wrong turn, re-routed','字幕難度':'Subtitles','字幕全開':'Full','只有關鍵字':'Keywords only','只有日文':'Japanese only','預覽：{0}':'Preview: {0}',
  '這台裝置沒有語音合成：看字幕＋聽提示音「ポーン」一樣能玩。':'This device has no speech synthesis: you can still play with subtitles and the “pōn” chime.',
  '語音：用裝置內建的日文語音（要先打開「聲音」）。沒有日文聲音時看字幕＋提示音照樣能玩。':'Voice: uses your device’s built-in Japanese voice (turn Sound on first). Without a Japanese voice you can still play with subtitles and the chime.',
  '暖身：聽音辨方向（6 題，可以跳過）':'Warm-up: which way? (6 questions, optional)','播放':'Play','第 {0}／6 題：按 🔊 聽一句，再點方向':'Question {0}/6: tap 🔊 to listen, then pick a direction',

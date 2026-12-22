@@ -15,6 +15,6 @@ for k in "$@";do echo "== $k $(date +%T)";case $k in
  tghost17) LV=icmiss17,jnav17 L node tools/suites/tghost.js >$O/$k.log 2>&1;;
  ts19) (cd tools/work && KEYS=${KEYS:-icmiss17,jnav17} L node ../suites/ts19.js test.html) >$O/$k.log 2>&1;;
  trest16) ONLY=perf L node tools/suites/trest16.js >$O/$k.log 2>&1;;
- selftest) SELFTEST=1 python3 app/mkapp.py >/dev/null && L node tools/hq2/selftest_run.js >$O/$k.log 2>&1; python3 app/mkapp.py >/dev/null; (cd tools && node gen_pages.js >/dev/null);;
+ selftest) L bash -c "SELFTEST=1 python3 app/mkapp.py >/dev/null && timeout 800 node tools/hq2/selftest_run.js; python3 app/mkapp.py >/dev/null; (cd tools && node gen_pages.js >/dev/null)" >$O/$k.log 2>&1;;   # 建自我檢查版、跑、改回正常版都在鎖裡（不然排隊中的其他測試會讀到自我檢查版）
  *) echo "unknown $k";;
 esac;grep -E "FAIL|SUMMARY" $O/$k.log 2>/dev/null|tail -6;tail -2 $O/$k.log 2>/dev/null;done

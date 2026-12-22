@@ -324,7 +324,7 @@ function exBrief(lv){let el=$('exBrief');if(!lv||!lv.ex17){if(el)el.hidden=true;
   const st=document.createElement('style');st.textContent='.ex-brief .ex-sign{display:block;width:100%;max-width:360px;margin:2px auto 4px;border-radius:10px}.ex-brief .ex-cap{text-align:center;font-size:12px;opacity:.7}.ex-brief .seg{margin:8px 0 4px}.ex-brief .ex-bx{margin-top:10px;border-radius:12px;padding:9px 12px}.ex-brief .ex-bad{background:rgba(160,40,40,.14);border:1px solid rgba(220,90,90,.5)}.ex-brief .ex-good{background:rgba(30,130,80,.14);border:1px solid rgba(90,200,140,.5)}.ex-brief .ex-bx h3{font-size:14px;margin:0 0 4px}.ex-brief .ex-bx li{font-size:13.5px;margin:3px 0}';document.head.appendChild(st);}
  el.hidden=false;const sg=exTexPre(EX_IC[0],'2 km').image;let url='';try{url=sg.toDataURL();}catch(e){}
  el.innerHTML='<h2>任務</h2>'+(url?'<img class="ex-sign" alt="" aria-hidden="true" src="'+url+'">':'')+'<p class="ex-cap">虛構交流道名，標誌簡化</p>'+
-  '<p>在「<b data-noi18n lang="ja">みなと IC</b>」下高速公路。左車道一直有貨車：要提早換車道。</p>'+
+  '<p>在「みなと IC」下高速公路。左車道一直有貨車：要提早換車道。</p>'+
   '<h2 style="margin-top:10px">模式</h2><div class="seg" id="exMode"><button data-v="normal">一般</button><button data-v="miss">故意錯過（練習）</button></div><p class="fine" id="exModeN"></p>'+
   '<div class="ex-bx ex-bad"><h3>錯過了：這些都不行</h3><ul><li>✕ 倒車回去（違規：反則金 9,000 円、2 點）</li><li>✕ 停在路肩（高速公路禁止停車，除非故障緊急）</li><li>✕ 從導流帶（斑馬紋）最後一刻硬切</li><li>✕ 在收費站自己迴轉</li></ul></div>'+
   '<div class="ex-bx ex-good"><h3>正確做法</h3><ul><li>✓ 開到下一個出口下去</li><li>✓ ETC 卡拔出，走「一般」或「ETC／一般」車道</li><li>✓ 告訴收費員開過頭了 → 照指示回頭</li><li>✓ 只收原本到目的地的費用（依現場判斷）</li></ul></div>';
@@ -430,5 +430,11 @@ try{Object.assign(I18N_EN,{
  '成就解鎖：「冷靜繞回」（錯過後 0 違規回到目的地）':'Achievement unlocked: “Calm comeback” (back to your exit with zero violations after missing it)',
  '高速公路本線':'Expressway','みなと IC 出口':'Minato IC exit','みなと IC → さくら IC':'Minato IC → Sakura IC','さくら IC 出口':'Sakura IC exit',
  '照常練':'Normal drill','一直沒有下交流道':'Never left the expressway','錯過出口沒關係，但要在下一個出口下去：看到出口預告就提早換到左車道，從減速車道出去。':'Missing an exit is fine, but take the next one: move to the left lane early at the exit signs and leave via the deceleration lane.'});}catch(e){}
+// 導航字幕的翻譯（短字可能別處已經有，已有的不蓋掉）
+try{const A={'前方在みなと IC 下高速公路。':'Leave the expressway at Minato IC ahead.','みなと IC':'Minato IC','さくら IC':'Sakura IC','みなと':'Minato','下高速公路':'Leave here',
+ '約 2 公里後，左側みなと出口。':'In about 2 km, Minato exit on the left.','約 1 公里後，左側出口（みなと）。':'In about 1 km, exit on the left (Minato).','約 1 公里後，左側出口（さくら）。':'In about 1 km, exit on the left (Sakura).',
+ '快到了：左側みなと出口，請走左車道。':'Coming up: Minato exit on the left. Use the left lane.','快到了：左側さくら出口，請走左車道。':'Coming up: Sakura exit on the left. Use the left lane.',
+ 'みなと 出口。前方收費站。':'Minato exit. Toll plaza ahead.','さくら 出口。前方收費站。':'Sakura exit. Toll plaza ahead.','偏離路線：改在下一個出口さくら IC 下。':'Off route: leave at the next exit, Sakura IC.','前方みなと出口，請靠左。':'Minato exit ahead: keep left.','撞車':'Crash','危險：{0}':'Dangerous: {0}',
+ '左側':'Left side','出口':'Exit','左車道':'Left lane','收費站':'Toll plaza','下一個出口':'Next exit','2 km':'2 km','1 km':'1 km','500 m':'500 m'};for(const k in A)if(I18N_EN[k]==null)I18N_EN[k]=A[k];}catch(e){}
 try{Object.assign(window.__dojo,{ex17:{EX,EX17,EX_IC,exG,exTick,exEval,exPool,exTalkOpen,exTalkDone,exEtcToggle,EX_TALK,EX_RET,exMissed}});}catch(e){}
 /* ===== [1.7-EXIT] end ===== */
