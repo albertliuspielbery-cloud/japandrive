@@ -1,6 +1,6 @@
 // [1.6-HAKONE] 新路線「箱根湯本 → 芦ノ湖」：關卡建得起來、教練從頭開到終點（停進停車格、要 A）、事件（對向巴士、平交道後的車隊）、
 //   故意開快／彎裡會車／對面沒空間進平交道／湖畔停車會被扣、導航、三種畫質沒有錯誤、英文沒漏翻、地形沒蓋到路面、登山小電車換回來、遠處不裁切（far）、車流不重疊
-// 用法：node tools/suites/thakone.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,bad,nav,hq,en,terr,train,rest,sig,hkv 只跑部分（sig＝[1.6.1-HAK] 第一個紅綠燈會變綠、燈色＝邏輯；hkv＝[1.6.1-HKV] 湯本街景）
+// 用法：node tools/suites/thakone.js（用 App 打包 app/www/index.html；先 python3 app/mkapp.py）。ONLY=build,drive,eval,bad,nav,hq,en,terr,train,rest,sig,hkv 只跑部分（sig＝[1.6.1-HAK] 第一個紅綠燈會變綠、燈色＝邏輯、撒鹽車排在中間時不會提早變綠；hkv＝[1.6.1-HKV] 湯本街景）
 const fs=require('fs');process.chdir(__dirname+'/../work');
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,1500));};
@@ -156,7 +156,13 @@ const KEY='hakone';
    // 鏡面冰的路口（美瑛）：直接停在前車後方 12 m，轉綠提示照舊講冰
    {const i=D.LEVELS.findIndex(l=>l.key==='biei');D.manual=true;D.startLevel(i);const lv=D.LEVELS[i],o=lv.obstacle;D.teleport(o.s-12,0);let say=null,tg=null;
     for(let k=0;k<60*8&&tg==null;k++){D.runFrame(1/60,{thr:0,brk:.6,steer:0});if(lv._st.green){tg=k/60;say=D.hk161.goText();}}out.biei={tg,say,green:!!lv._st.green,surf:E('surfAt(sim.s,sim.d)'),state:D.state()};}
+   // 撒鹽車排在中間（前車後方 38 m）：[1.6.1-HAK] 和 [1.2.1-GHOST] 撒鹽車排隊不能同一幀各加一次等待時間 → 仍要 2.5 秒才綠（原本 1.25 秒）
+   {const i=D.LEVELS.findIndex(l=>l.key==='hakone');D.manual=true;D.startLevel(i);const lv=D.LEVELS[i],o=lv.obstacle;D.teleport(o.s-38,0);
+    E(`(()=>{const D=obstacleObj.userData.dims,T=gameTruckSpawn('salt',L.obstacle.s-(D?D.len/2:2.2)-3-4.4);T.v=0;for(const t of TR.cars){t.active=false;t.obj.visible=false;t.wait=1e9;}})()`);
+    let tg=null,q=0;for(let k=0;k<60*6&&tg==null;k++){D.runFrame(1/60,{thr:0,brk:.6,steer:0});if(E('!!(GT.truck&&GT.truck.queued)'))q++;if(lv._st.green)tg=+((k+1)/60).toFixed(2);}
+    out.salt={tg,q,gap:+(o.s-D.sim.s).toFixed(1),w:E('L._st.hk161W'),waitT:E('L._st.waitT'),state:D.state()};}
    return out;});
+  ok('sig-salt',r.salt.state==='run'&&r.salt.q>60&&r.salt.tg!=null&&r.salt.tg>=2.4&&r.salt.tg<=2.7,r.salt);
   for(const k of['h8','h45','h70']){const x=r[k];ok('sig-'+k,x.state==='run'&&x.red0&&x.tg!=null&&x.tg<=30&&x.n===3&&!x.bad&&x.green&&x.refl&&x.obMoved,x);}
   for(const k of['fuji','kyoto','nikko2']){const x=r[k];ok('sig-'+k,x.tg!=null&&x.tg<=30&&x.n===3&&!x.bad&&x.green,x);}
   ok('sig-say',/拉開距離/.test(r.h8.say||'')&&!/冰/.test(r.h8.say||'')&&/拉開距離/.test(r.kyoto.say||'')&&/鏡面冰/.test(r.biei.say||'')&&r.biei.green,{h8:r.h8.say,kyoto:[r.kyoto.say,r.kyoto.shown],biei:r.biei});}
