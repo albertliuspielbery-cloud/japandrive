@@ -29,7 +29,7 @@ const run=`
  if(S0&&S0.sculpt){const f=[0,0,0];for(const n of['body','glass','lamp','head']){const p=P[n].attributes.position;for(let i=0;i<p.count;i++){S0.sculpt(p.getX(i),p.getY(i),p.getZ(i),f);p.setXYZ(i,p.getX(i)+f[0],p.getY(i)+f[1],p.getZ(i)+f[2]);}}}
  const G={};for(const n of['body','glass','lamp','head'])if(P[n]){let g=P[n];if(g.index)g=g.toNonIndexed();if(!g.attributes.normal)g.computeVertexNormals();G[n]=g;}
  const paint=new THREE.MeshBasicMaterial();paint.userData.paintC=1;const tl=new THREE.MeshBasicMaterial(),mats={body:paint,glass:CAR_SH.glass,lamp:tl,head:CAR_SH.hl};G.body.computeBoundingBox();const bb=G.body.boundingBox;
- return()=>{const c=new THREE.Group(),b=new THREE.Group();c.add(b);for(const n in G)b.add(new THREE.Mesh(G[n],mats[n]));c.userData={body:b,tl,type,dims:{front:bb.max.z,rear:-bb.min.z,wid:bb.max.x-bb.min.x},wheels:[]};return c;};};
+ const mk=()=>{const c=new THREE.Group(),b=new THREE.Group();c.add(b);for(const n in G)b.add(new THREE.Mesh(G[n],mats[n]));c.userData={body:b,tl,type,dims:{front:bb.max.z,rear:-bb.min.z,wid:bb.max.x-bb.min.x},wheels:[]};return c;};mk.g0=G.body;return mk;};   // 遊戲裡車款的原始幾何一直留著（車款表）→ 這裡也留著，才量得到換車後沒放掉的快取
 const _cr3=(P,o)=>{const ax=P[o+3]-P[o],ay=P[o+4]-P[o+1],az=P[o+5]-P[o+2],bx=P[o+6]-P[o],by=P[o+7]-P[o+1],bz=P[o+8]-P[o+2];return[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];};
 const _body=()=>c161Parts().find(p=>p.kind==='body'),_rest=p=>{const g=p.o.geometry,u=g.userData&&g.userData.c161rest;return u?u.pos:p.g0.attributes.position.array;};
 this.__geo=()=>{const p=_body(),R=_rest(p),a=p.o.geometry.attributes.position.array,A0=p.g0.attributes.position.count,bb=p.g0.boundingBox,W=(bb.max.x-bb.min.x)/2;let nan=0,n=0,ar=0,st=0;const loc=[],q={fl:0,fr:0,rl:0,rr:0};
@@ -43,7 +43,7 @@ this.__pos=()=>c161Parts().map(p=>[p.kind,p.o.geometry.attributes.position.array
 this.__hit=(lx,lz,kmh)=>{stats.t+=1;sim.speed=kmh/3.6;if(!C161.off){c161PreSwap(kmh/3.6,'car',lx,lz);c161Hit(kmh/3.6,'car',lx,.6,lz);}};
 this.__set=mk=>{v21dReset();c161Reset('t');car=mk();const D=car.userData.dims;c161Prep();if(!V21D.parts)hitchPPartsInit();return D;};
 this.__rebuild=mk=>{c161GeoReset();v21dReset();car=mk();if(C161.act)c161Shape();};
-this.__tow=()=>c161Reset('tow');this.__C=C161;this.__told=TOLD;
+this.__tow=()=>c161Reset('tow');this.__held=L=>L.filter(m=>C161.plans&&C161.plans.has(m.g0)).length;this.__C=C161;this.__told=TOLD;
 `;
 const mkctx=(k,file)=>{const ctx={console,Math,Date,Float32Array,Int32Array,Uint8Array,Object,Array,Set,Map,WeakMap,JSON,Proxy,Symbol,requestAnimationFrame:()=>0,setTimeout:()=>0,window:{}};ctx.self=ctx;ctx.globalThis=ctx;vm.createContext(ctx);vm.runInContext(fs.readFileSync(path.join(ROOT,'app','vendor','three.min.js'),'utf8'),ctx);
  const sp=sets[k][0];vm.runInContext(base+'\n'+stubs+'\n'+(sp?sp():'')+'\n'+env+cr(file)+run,ctx);return ctx;};
@@ -54,8 +54,8 @@ const dif=(A,B)=>{let m=0;if(A.length!==B.length)return 9;for(let i=0;i<A.length
 const same=(A,B)=>A.length===B.length&&A.every((p,i)=>[1,2].every(c=>!p[c]&&!B[i][c]||p[c].length===B[i][c].length&&p[c].every((v,j)=>v===B[i][c][j])));
 const mb=()=>{if(global.gc){global.gc();global.gc();}return process.memoryUsage().arrayBuffers/1048576;};
 console.log('車款 | 翻面 cm²（括號＝露在外面看得到的）：前左 前右 後左 後右 | 先前左再後右 | 先前左再前右 | 新增三角形 前左/後左');const mem=[];let N=0;
-for(const k in sets){const list=sets[k][1].split(',').filter(c=>!want.length||want.includes(c));if(!list.length)continue;const X=mkctx(k,SRC),Y=REF?mkctx(k,REF):null,m0=mb();
- for(const t of list){N++;const mk=X.__car(t);let D=X.__set(mk);const F=D.front-.05,R=-D.rear+.05,xs=D.wid/2*.6,C={fl:[xs,F],fr:[-xs,F],rl:[xs,R],rr:[-xs,R]},r={};
+for(const k in sets){const list=sets[k][1].split(',').filter(c=>!want.length||want.includes(c));if(!list.length)continue;const X=mkctx(k,SRC),Y=REF?mkctx(k,REF):null,m0=mb(),KEEP=[];
+ for(const t of list){N++;const mk=X.__car(t);KEEP.push(mk);let D=X.__set(mk);const F=D.front-.05,R=-D.rear+.05,xs=D.wid/2*.6,C={fl:[xs,F],fr:[-xs,F],rl:[xs,R],rr:[-xs,R]},r={};
   for(const c in C){X.__set(mk);X.__hit(...C[c],60);r[c]=X.__geo();const g=r[c],b=g.back,o={fl:'fr',fr:'fl',rl:'rr',rr:'rl'}[c];ck(t,c+' 翻面',g.cm2<=50&&!g.nan,{cm2:g.cm2,ext:g.ext,st:g.st,loc:g.loc.slice(0,3)});ck(t,c+' 撞的那側縮比較多',b[c]>b[o]+5,b);
    if(Y&&c[0]==='f'){const mk2=Y.__car(t);Y.__set(mk2);Y.__hit(...C[c],60);const A=X.__pos(),B=Y.__pos();ck(t,c+' 前方和 REF 逐位元相同',c==='fl'?same(A,B):same(A.filter(p=>p[0]==='body'),B.filter(p=>p[0]==='body')),{dif:dif(A,B)});if(c==='fr')r.lampDif=dif(A,B);
     Y.__set(mk2);Y.__hit(...C[c],26);X.__set(mk);X.__hit(...C[c],26);ck(t,c+' 前方中度和 REF 相同',c==='fl'?same(X.__pos(),Y.__pos()):dif(X.__pos().filter(p=>p[0]==='body'),Y.__pos().filter(p=>p[0]==='body'))===0,0);}}
@@ -67,6 +67,6 @@ for(const k in sets){const list=sets[k][1].split(',').filter(c=>!want.length||wa
   // 拖回再撞＝第一次
   X.__set(mk);X.__hit(...C.fl,50);const h1=X.__pos();let hd=0;for(let i=0;i<3;i++){X.__tow();X.__hit(...C.fl,50);hd=Math.max(hd,dif(h1,X.__pos()));}ck(t,'拖回再撞＝第一次',hd===0,{dif:hd,b:X.__geo().back});
   const f=g=>g.cm2+'('+g.ext+')';console.log(t.padEnd(9),[r.fl,r.fr,r.rl,r.rr].map(f).join(' '),'|',f(w1),'|',f(w2),'|',f(w3),'|',f(w4),'|',r.fl.add+'/'+r.rl.add,'| 後左撞',JSON.stringify(r.rl.back),Y?'| 右前燈罩差 '+(r.lampDif*100).toFixed(1)+' cm':'');X.__set(mk);}
- mem.push([k,list.length,+(mb()-m0).toFixed(1)]);}
-console.log('換車後還留著的記憶體 MB（每組車款數）',JSON.stringify(mem),global.gc?'':'（沒加 --expose-gc，數字不準）');if(global.gc)for(const[k,n,m]of mem)if(n>4)ck(k,'換車記憶體',m<45,{m,n});
+ const held=X.__held(KEEP);mem.push([k,list.length,+(mb()-m0).toFixed(1),held]);ck(k,'換車後只留現在這台的快取',held<=1,{held,cars:list.length});}
+console.log('換車後的記憶體 [組,車款數,MB（含車款原始幾何）,還留著快取的車數]',JSON.stringify(mem),global.gc?'':'（沒加 --expose-gc，MB 不準）');
 console.log('SUMMARY',N,'台',bad.length?'FAIL '+bad.length+'： '+bad.slice(0,60).join(', '):'全部通過');process.exitCode=bad.length?1:0;
