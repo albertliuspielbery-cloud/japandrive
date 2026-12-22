@@ -6,7 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); D = os.path.join(HERE, '..', 
 types = (sys.argv[1] if len(sys.argv) > 1 else 'sed16,suv16,cpe16').split(',')
 views = (sys.argv[2] if len(sys.argv) > 2 else 'f34,side,r34,front,rear').split(',')
 PAINT = {'sed16': (0.12, 0.17, 0.27), 'suv16': (0.30, 0.33, 0.25), 'cpe16': (0.83, 0.34, 0.11)}
-AZ = {'f34': (0.28, 0.13), 'side': (0.5, 0.02), 'r34': (0.74, 0.15), 'front': (0.0, 0.05), 'rear': (1.0, 0.07)}
+AZ = {'f34': (0.28, 0.13), 'side': (0.5, 0.02), 'r34': (0.74, 0.15), 'front': (0.0, 0.05), 'rear': (1.0, 0.07), 'f34h': (0.3, 0.32), 'top': (0.5, 1.3), 'r34h': (0.7, 0.35)}
 W, H, SS = 700, 430, 2
 def render(t, v):
     a = np.fromfile(os.path.join(D, f'tris_{t}.bin'), dtype=np.float32).reshape(-1, 3, 7)

@@ -33,7 +33,10 @@ function ncbDetails(c,st){const {C,body,glassB,lampB,headB,ribbon,patch,K,sym,on
  if(st.drl)ribbon(headB,1,st.drl[0],st.drl[1],onEnd(st.drl[2],st.drl[3]),.008,C.WHT);
  // 格柵：上寬下窄的梯形（暗色底）＋橫條
  if(st.gr){const g=st.gr,wF=y=>lerp(g.w0,g.w1,(y-g.y0)/(g.y1-g.y0));patch(body,1,...sym(wF),g.y0,g.y1,.004,GR,4);
-  for(let i=0;i<g.n;i++){const y=lerp(g.y0,g.y1,(i+.7)/(g.n+.4));patch(body,1,...sym(q=>wF(q)-.03),y,y+g.bh,.009,g.bar==='sil'?C.SIL:D3,1);}
+  if(g.mesh){// 細網格：深色凹底上交錯排列的小橫片（像真的網狀護罩），外框亮銀
+   const NR=7;for(let i=0;i<NR;i++){const ya=lerp(g.y0,g.y1,(i+.25)/NR),yb=ya+(g.y1-g.y0)/NR*.5,w=wF((ya+yb)/2)-.035,cw=.062,o=i%2?cw/2:0;
+    for(let x=-w+o;x<w-cw*.5;x+=cw)patch(body,1,K(x),K(Math.min(w,x+cw*.62)),ya,yb,.007,D3,1);}}
+  else for(let i=0;i<g.n;i++){const y=lerp(g.y0,g.y1,(i+.7)/(g.n+.4));patch(body,1,...sym(q=>wF(q)-.03),y,y+g.bh,.009,g.bar==='sil'?C.SIL:D3,1);}
   if(g.frame)for(const s of[1,-1])patch(body,1,y=>s*(wF(y)-.025),y=>s*wF(y),g.y0,g.y1,.01,g.frame==='sil'?C.SIL:C.BLK,2);}
  // 下進氣口、兩側導風口、銀色護板（休旅）
  if(st.low){const q=st.low;patch(body,1,...sym(y=>lerp(q[0],q[1],(y-q[2])/(q[3]-q[2]))),q[2],q[3],.004,C.DARK,2);if(q[4])patch(body,1,...sym(y=>lerp(q[0],q[1],(y-q[2])/(q[3]-q[2]))-.03),q[2]+.02,q[3]-.02,.007,GR,2);}
@@ -73,18 +76,18 @@ function ncbSpec(p,lod){const S=Object.assign({},p.base,{lod:lod||0});
  S.details=c=>ncbDetails(c,p.st);return S;}
 
 const NCB_P={
- /* 中型轎車 sed16：4.82 × 1.86 × 1.45 m、軸距 2.85 m、三廂 5 人座（前 0.88 m、後 1.09 m 外懸）：低引擎蓋、弧形車頂順到短行李廂、清楚的腰線 */
+ /* 中型轎車 sed16：4.82 × 1.86 × 1.45 m、軸距 2.85 m、三廂 5 人座（前 0.88 m、後 1.09 m 外懸）：低引擎蓋、弧形車頂＋長後擋風玻璃順到短行李廂（約 0.6 m）、清楚的腰線、網狀水箱護罩 */
  sed16:{base:{wid:1.86,ht:1.45,ZF:2.03,ZR:-2.79,axF:1.15,axR:-1.70,rW:.343,arR:.41,trk:.795,tw:.225,H0:.915,
    cF:[.55,.26],cR:[.52,.24],sh:[.93,.96],top:[.4,.72,.86],xbF:.87,yF:.2,SIDE:[[.88,.975],[.8,1],[.77,.99],[.62,.997],[.46,.985],[.33,.958]],
    cladCol:'PAINT',cy:.56,darkF:.22,darkR:.27,doorZ:[.99,-.1,-1.22],rail:null,zx:[-2.5,-2.3,1.55,1.75],zRf:.08,zRr:-.78,
-   gz:[-1.98,-1.95,-1.9,-1.82,-1.7,-1.55,-1.38,-1.2,-1.0,-.78,-.4,-.1,.08,.25,.42,.6,.76,.9,1.02],
+   gz:[-2.18,-2.15,-2.1,-2.02,-1.9,-1.75,-1.58,-1.4,-1.2,-1.0,-.78,-.4,-.1,.08,.25,.42,.6,.76,.9,1.02],
    bands:[[-.14,-.05,'b'],[-1.08,.96,'g']],wsW:.885,blW:.885,aCol:'PAINT',cCol:'PAINT',roofCol:'PAINT',beltCol:'CHR',
    mir:.86,mirY:-.01,plF:.38,plR:.53,tailY:.89,tailX:.72,hoodZ:1.5,hoodTilt:.08},
-  belt:{zw:1.0,yw:.94,dropF:.16,pF:1.8,riseR:.085,r0:.6,r1:-2.1,tuck:.03},sill:[.25,.05,.04],
-  warp:{zf:1.6,nose:.13,yn:.55,hn:.25,chin:.06,yc:.32,zr:-2.45,tail:.09,yt:.55,top:.09,yd:.86},
-  roof:[1.02,.96,.08,1.4,-.78,1.385,-1.98,1.03,1.5,1.9,.028],xr:[.66,.1,-1.0,-1.98,.02,.3,1.0],
-  st:{hl:[.62,.7,.36,.36],drl:[.6,.612,.46,.32],gr:{y0:.4,y1:.56,w0:.34,w1:.42,n:3,bh:.014,bar:'sil',frame:'sil'},low:[.6,.64,.24,.35,1],
-   tl:[.85,.95,.3,.26],tbar:[.48,.885,.902],rear:[.72,.24,.36,.38,.45,.62],diff:null,exh:[.5,.27,.028,1],spoil:'trunk'}},
+  belt:{zw:1.0,yw:.94,dropF:.16,pF:1.8,riseR:.095,r0:.6,r1:-2.3,tuck:.035},sill:[.25,.05,.04],
+  warp:{zf:1.6,nose:.13,yn:.55,hn:.25,chin:.06,yc:.32,zr:-2.5,tail:.09,yt:.55,top:.07,yd:.88},
+  roof:[1.02,.96,.08,1.4,-.78,1.385,-2.18,1.045,1.5,1.55,.028],xr:[.66,.1,-1.0,-2.18,.02,.3,1.0],
+  st:{hl:[.62,.7,.36,.36],drl:[.6,.612,.46,.32],gr:{y0:.4,y1:.565,w0:.33,w1:.41,mesh:1,frame:'sil'},low:[.6,.64,.24,.35,1],
+   tl:[.85,.95,.3,.26],tbar:[.48,.885,.902],rear:[.72,.24,.36,.38,.45,.62],diff:null,exh:[.5,.27,.028,1],spoil:null}},
  /* 大型四驅休旅 suv16：4.95 × 1.93 × 1.89 m（含車頂行李架）、軸距 2.85 m、7 人座、離地約 22 cm */
  suv16:{base:{wid:1.96,ht:1.89,ZF:2.32,ZR:-2.63,axF:1.37,axR:-1.48,rW:.366,arR:.445,trk:.83,tw:.245,H0:.965,
    cF:[.46,.2],cR:[.28,.12],sh:[.94,.968],top:[.44,.77,.89],xbF:.89,yF:.37,SIDE:[[1.04,.985],[.93,1],[.79,.998],[.69,.985]],
