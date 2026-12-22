@@ -85,14 +85,14 @@ function exBuild(grp,lv){const M=FK.M,B=fkBuf();
  for(const ic of EX_IC){const g=ic.g,sA=g.sA;
   // 出口預告：2 km、1 km、500 m（左路肩外，板 3.2×2.0）
   const pre=ic.k==='minato'?[[2000,'2km'],[1000,'1km'],[500,'500m']]:[[1000,'1km'],[500,'500m']];
-  for(const[off,t]of pre)fkBoard(grp,exTexPre(ic,t),sA-off,6.2,3.4,2.1,2.4);
+  for(const[off,t]of pre)fkBoard(grp,exTexPre(ic,t),sA-off,6.2,3.4,2.1,2.4,{B});
   // 減速車道起點：門架「出口 みなと」（掛在減速車道上方）
-  fkGantry(grp,sA+30,9.2,-4.62,6.3,exTexExit(ic),4.6,1.85,6.4);
+  fkGantry(grp,sA+30,9.2,-4.62,6.3,exTexExit(ic),4.6,1.85,6.4,B);
   // 鼻端：緩衝筒（黃黑）＋小「出口」牌
   {const nd=(BANK+g.wallIn(g.sN+0.5))/2,p=posAt(g.sN+0.8,nd);const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.95,16),exMat('drum'));cyl.position.set(p.x,p.y+0.48,p.z);grp.add(cyl);
-   const p2=posAt(g.sN+3,nd);fkBoard(grp,exTexNose(),g.sN+3,nd,1.0,1.0,1.4);void p2;}
+   const p2=posAt(g.sN+3,nd);fkBoard(grp,exTexNose(),g.sN+3,nd,1.0,1.0,1.4,{B});void p2;}
   // 收費站：雨棚（柱子在島上）、收費亭、島、柵欄、車道牌
-  const sC=(g.sI0+g.sI1)/2,cp=posAt(sC,g.dc+0.4),can=new THREE.Mesh(new THREE.BoxGeometry(g.wOut-g.wIn+2.5,0.8,14),M.rail);can.position.set(cp.x,cp.y+6.0,cp.z);can.rotation.y=cp.h;grp.add(can);
+  const sC=(g.sI0+g.sI1)/2,cp=posAt(sC,g.dc+0.4);fkBox(B,cp.x,cp.z,cp.y+5.6,cp.y+6.4,cp.h,7,(g.wOut-g.wIn+2.5)/2,[0.9,0.91,0.92]);
   const band=new THREE.Mesh(new THREE.PlaneGeometry(g.wOut-g.wIn+2,1.0),new THREE.MeshLambertMaterial({map:exTexToll(ic)}));const bp=posAt(sC-7.05,g.dc+0.4);band.position.set(bp.x,bp.y+6.0,bp.z);band.rotation.y=bp.h+Math.PI;grp.add(band);
   for(const[k,d]of[['L',g.lane.L],['M',g.lane.M],['R',g.lane.R]]){const sp=posAt(sC-7.1,d);const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.08),new THREE.MeshBasicMaterial({map:exTexLane(k)}));pl.position.set(sp.x,sp.y+4.85,sp.z);pl.rotation.y=sp.h+Math.PI;grp.add(pl);}
   const isl=[g.isl.A,g.isl.B,[g.wIn-2.0,g.wIn]];
@@ -109,10 +109,10 @@ function exBuild(grp,lv){const M=FK.M,B=fkBuf();
    const bar=new THREE.Mesh(new THREE.BoxGeometry(3.0,0.09,0.09),new THREE.MeshLambertMaterial({map:gameStripeTex()}));bar.position.x=1.5;arm.add(bar);grp.add(piv);ic.gates.push({k,arm,ang:0});}
   // 匝道盡頭：一般道路的護欄＋矮牆＋樹叢（牆＝分支的盡頭）
   {const e=posAt(g.sE+0.6,g.dc);fkBox(B,e.x,e.z,e.y,e.y+0.9,e.h,0.3,8,[0.74,0.74,0.72]);const t=posAt(g.sE+4,g.dc);fkBox(B,t.x,t.z,t.y,t.y+1.6,t.h,2.2,10,[0.32,0.46,0.27]);
-   fkBoard(grp,fkBoardTex('ex_end',512,220,(gg,w,h)=>{gg.fillStyle='#1f5fb8';gg.fillRect(0,0,w,h);gg.strokeStyle='#fff';gg.lineWidth=8;gg.strokeRect(6,6,w-12,h-12);fkTxt(gg,'← 市街　　港 →',w*0.5,h*0.5,64,w*0.9);}),g.sE-1,g.dc+3.5,3.0,1.3,2.2);}
+   fkBoard(grp,fkBoardTex('ex_end',512,220,(gg,w,h)=>{gg.fillStyle='#1f5fb8';gg.fillRect(0,0,w,h);gg.strokeStyle='#fff';gg.lineWidth=8;gg.strokeRect(6,6,w-12,h-12);fkTxt(gg,'← 市街　　港 →',w*0.5,h*0.5,64,w*0.9);}),g.sE-1,g.dc+3.5,3.0,1.3,2.2,{B});}
  }
  // 次の出口 さくら 2km（みなと出口之後）
- fkBoard(grp,exTexNext(),EX_IC[0].g.sN+120,6.2,3.4,2.0,2.4);
+ fkBoard(grp,exTexNext(),EX_IC[0].g.sN+120,6.2,3.4,2.0,2.4,{B});
  const me=new THREE.Mesh(fkGeo(B,true),M.vc);me.userData.fk17=1;grp.add(me);
  // 清場的額外區域：收費站整塊
  for(const ic of EX_IC){const g=ic.g,c=posAt((g.sW0+g.sE)/2,g.dc);FK.clr.push({x:c.x,z:c.z,r:(g.sE-g.sW0)/2+6,s:(g.sW0+g.sE)/2});}}
@@ -195,6 +195,7 @@ function exTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.ex){st.ex=exStInit
  exUiFrame(st);
  return null;}
 function exMissed(st,lv){const E=st.ex,ic=EX_IC[E.ic];E.miss++;E.missAt=E.missAt??stats.t;
+ if(E.miss>=4){fail('一直沒有下交流道',['錯過出口沒關係，但要在下一個出口下去：看到出口預告就提早換到左車道，從減速車道出去。']);return;}
  if(E.ic===0&&!E.ret){E.ic=1;E.passed=false;E.ph='go';
   exSay(st,'miss','ルートを外れました。<em>次の出口</em>、<em>さくらIC</em>で降ります。','偏離路線：改在下一個出口さくら IC 下。',['下一個出口','さくら IC']);
   coach('錯過了沒關係：不要倒車、不要停、不要從導流帶硬切。開到下一個出口「さくら IC」','info',5.5,5);exNoShow(true);
@@ -234,7 +235,7 @@ const EX_TALK={
  minato:{q:'跟收費員怎麼說？',staff0:'こんにちは。',o:[
   {jp:'さくらICで案内を受けて、戻ってきました。',zh:'在さくら IC 有工作人員引導，繞回來了。',ok:1,r:'はい、確認しました。最初の入口からみなとICまでの料金です。お気をつけて。',rz:'好的，確認了。費用是最初入口到みなと IC。路上小心。'},
   {jp:'（黙って待つ）',zh:'（不說話，等著）',ok:0,r:'どちらから来られましたか？',rz:'請問你從哪裡上來的？',hint:'主動說明「在さくら IC 繞回來」，工作人員比較快處理。'}]}};
-function exTalkOpen(st,lv){const E=st.ex;if(E.talk)return;const ic=EX_IC[E.ic];const key=E.ret||E.ic===0?'minato':'sakura';E.talk={key,step:0,picked:null};fkHold(true);
+function exTalkOpen(st,lv){const E=st.ex;if(E.talk)return;const ic=EX_IC[E.ic];const key=E.ret||E.ic===0?'minato':'sakura';if(key==='sakura')E.sakLane=E.lane;void ic;E.talk={key,step:0,picked:null};fkHold(true);
  // 正常模式在みなと走一般車道（卡還插著）：直接精算
  if(key==='minato'&&!E.ret){E.talk.simple=true;}
  exTalkUi(st,lv);}
@@ -313,7 +314,7 @@ function exEval(lv,st){const E=st.ex||{},V=E.viol||[],Dg=E.dang||[],nv=V.length+
  const ls=E.leftS;chk.push([ls!=null&&ls>=1000,ls==null?'出口前沒有換到左車道':('出口前 '+(ls>=1000?(ls/1000).toFixed(1)+' km':Math.round(ls)+' m')+' 換到左車道'),ls!=null&&ls>=1000?'':(E.mode==='miss'?'（故意錯過模式不扣分）':'看到 2 km 牌就開始找空檔，被貨車擋住就減速從它後面切進去')]);
  if(missFlow){chk.push([!V.some(v=>v.k==='stop'||v.k==='shoulder')&&!E.rev,'錯過後沒有倒車、沒有停車','']);
   chk.push([!Dg.some(d=>d.k==='gore')&&!V.some(v=>v.k==='shoulder'),'沒有停路肩、沒有硬切導流帶','']);
-  chk.push([E.etcOutAt!=null&&!E.etcThrough&&E.lane!=='L'&&!E.etcWrong,'さくら IC：拔卡走「一般」車道',E.etcThrough?'卡沒拔就走 ETC 車道：會收到さくら的錢，也沒辦法請工作人員協助':E.etcWrong?'卡拔了卻走 ETC 專用：柵欄不會開，要走「一般」':'']);
+  chk.push([E.etcOutAt!=null&&!E.etcThrough&&E.sakLane!=='L'&&!E.etcWrong,'さくら IC：拔卡走「一般」車道',E.etcThrough?'卡沒拔就走 ETC 車道：會收到さくら的錢，也沒辦法請工作人員協助':E.etcWrong?'卡拔了卻走 ETC 專用：柵欄不會開，要走「一般」':'']);
   chk.push([E.talkOk===true,'用日文跟收費員說明',E.talkOk===false?'第一次選的說法不清楚：直接說「通り過ぎてしまいました」':'']);
   chk.push([ok&&E.ret,'照指示回到 みなと IC 出去','']);}
  else{chk.push([!Dg.some(d=>d.k==='gore'),'沒有壓導流帶','']);chk.push([!V.some(v=>v.k==='etc20'||v.k==='bar'),'收費站：慢慢通過','']);}
@@ -403,6 +404,6 @@ try{Object.assign(I18N_EN,{
  '違規':'Violations','多繞':'Detour','多花':'Extra time','通行費':'Toll','原區間':'Original route','到さくら':'To Sakura','+{0} 分':'+{0} min','{0} 分':'{0} min','+{0} km':'+{0} km',
  '這次':'This run','記住':'Remember','：錯過出口不是違規；倒車、在路肩停車才是。':': missing an exit isn’t a violation; reversing or stopping on the shoulder is.',
  '成就解鎖：「冷靜繞回」（錯過後 0 違規回到目的地）':'Achievement unlocked: “Calm comeback” (back to your exit with zero violations after missing it)',
- '照常練':'Normal drill'});}catch(e){}
+ '照常練':'Normal drill','一直沒有下交流道':'Never left the expressway','錯過出口沒關係，但要在下一個出口下去：看到出口預告就提早換到左車道，從減速車道出去。':'Missing an exit is fine, but take the next one: move to the left lane early at the exit signs and leave via the deceleration lane.'});}catch(e){}
 try{Object.assign(window.__dojo,{ex17:{EX,EX17,EX_IC,exG,exTick,exEval,exPool,exTalkOpen,exTalkDone,exEtcToggle,EX_TALK,EX_RET,exMissed}});}catch(e){}
 /* ===== [1.7-EXIT] end ===== */

@@ -91,17 +91,23 @@ function fkMats(){if(FK.M)return FK.M;const M={};
  M.walk=new THREE.MeshLambertMaterial({color:0xa9a59c});M.walk.userData.shared=true;
  M.grass=new THREE.MeshLambertMaterial({color:0x5d7f45});M.grass.userData.shared=true;
  M.vc=new THREE.MeshLambertMaterial({vertexColors:true});M.vc.userData.shared=true;
+ M.vc2=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});M.vc2.userData.shared=true;
  return FK.M=M;}
 // 一般的緩衝：頂點、索引、法線向上
 function fkBuf(){return{P:[],I:[],C:[]};}
-function fkTri(B,a,b,c,y,col){const n=B.P.length/3;for(const q of[a,b,c])B.P.push(q[0],q[2]!=null?q[2]:y,q[1]);if(col)for(let k=0;k<3;k++)B.C.push(col[0],col[1],col[2]);B.I.push(n,n+1,n+2);}
+// 平面三角形：一律讓正面朝上（從上往下看是逆時針），不然會被背面剔除看不到
+function fkTri(B,a,b,c,y,col){const n=B.P.length/3;const cr=(b[1]-a[1])*(c[0]-a[0])-(b[0]-a[0])*(c[1]-a[1]);if(cr<0){const t=b;b=c;c=t;}
+ for(const q of[a,b,c])B.P.push(q[0],q[2]!=null?q[2]:y,q[1]);if(col)for(let k=0;k<3;k++)B.C.push(col[0],col[1],col[2]);B.I.push(n,n+1,n+2);}
 function fkQuadF(B,a,b,c,d,y,col){fkTri(B,a,b,c,y,col);fkTri(B,a,c,d,y,col);}
 function fkGeo(B,vc){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.P,3));if(vc&&B.C.length)g.setAttribute('color',new THREE.Float32BufferAttribute(B.C,3));g.setIndex(B.I);g.computeVertexNormals();
  const N=g.attributes.normal;for(let i=0;i<N.count;i++)if(N.getY(i)<0)N.setXYZ(i,-N.getX(i),-N.getY(i),-N.getZ(i));g.computeBoundingSphere();return g;}
 // 立體盒（世界座標，方向 h）加到頂點色緩衝
 function fkBox(B,cx,cz,y0,y1,h,hl,hw,col){const f=gFwd(h),l=gLeft(h),P=[];for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]])P.push([cx+f[0]*hl*a+l[0]*hw*b,cz+f[1]*hl*a+l[1]*hw*b]);
  const n0=B.P.length/3;for(const y of[y0,y1])for(const p of P)B.P.push(p[0],y,p[1]);for(let k=0;k<8;k++)B.C.push(col[0],col[1],col[2]);
- const F=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]];for(const q of F){B.I.push(n0+q[0],n0+q[1],n0+q[2],n0+q[0],n0+q[2],n0+q[3]);}}
+ const F=[[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7],[4,5,6,7]],V=i=>[B.P[(n0+i)*3],B.P[(n0+i)*3+1],B.P[(n0+i)*3+2]],cy=(y0+y1)/2;
+ for(const q of F){const a=V(q[0]),b=V(q[1]),c=V(q[2]),d=V(q[3]);const e1=[b[0]-a[0],b[1]-a[1],b[2]-a[2]],e2=[c[0]-a[0],c[1]-a[1],c[2]-a[2]],nn=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]];
+  const fc=[(a[0]+b[0]+c[0]+d[0])/4-cx,(a[1]+b[1]+c[1]+d[1])/4-cy,(a[2]+b[2]+c[2]+d[2])/4-cz],out=nn[0]*fc[0]+nn[1]*fc[1]+nn[2]*fc[2]>=0;
+  if(out)B.I.push(n0+q[0],n0+q[1],n0+q[2],n0+q[0],n0+q[2],n0+q[3]);else B.I.push(n0+q[0],n0+q[2],n0+q[1],n0+q[0],n0+q[3],n0+q[2]);}}
 // 沿折線的帶子（標線、路緣、人行道）：pts 世界 [x,z]，左右偏移 o0..o1（正＝前進方向左邊），y
 function fkStrip(B,P,o0,o1,y,dash,col){let acc=0;for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],dx=b[0]-a[0],dz=b[1]-a[1],L0=Math.hypot(dx,dz);if(L0<1e-4)continue;const lx=dz/L0,lz=-dx/L0;
   const seg=(t0,t1)=>{const ax=a[0]+dx*t0,az=a[1]+dz*t0,bx=a[0]+dx*t1,bz=a[1]+dz*t1;fkQuadF(B,[ax+lx*o0,az+lz*o0],[bx+lx*o0,bz+lz*o0],[bx+lx*o1,bz+lz*o1],[ax+lx*o1,az+lz*o1],y,col);};
@@ -128,17 +134,20 @@ function fkBoardTex(key,w,h,draw){if(FK_TEX[key])return FK_TEX[key];const c=docu
 function fkSignGreen(g,w,h,bg){const r=Math.min(w,h)*0.06;g.fillStyle='#ffffff';g.beginPath();g.moveTo(r,0);g.arcTo(w,0,w,h,r);g.arcTo(w,h,0,h,r);g.arcTo(0,h,0,0,r);g.arcTo(0,0,w,0,r);g.fill();
  g.fillStyle=bg||'#0a7a48';const m=Math.min(w,h)*0.03;g.beginPath();g.moveTo(r+m,m);g.arcTo(w-m,m,w-m,h-m,r);g.arcTo(w-m,h-m,m,h-m,r);g.arcTo(m,h-m,m,m,r);g.arcTo(m,m,w-m,m,r);g.fill();}
 function fkTxt(g,t,x,y,sz,mw,col,al,wt){g.fillStyle=col||'#fff';g.textAlign=al||'center';g.textBaseline='middle';let f=sz;g.font=(wt||'700')+' '+f+'px '+GSIGN_FONT;while(g.measureText(t).width>mw&&f>10){f-=2;g.font=(wt||'700')+' '+f+'px '+GSIGN_FONT;}g.fillText(t,x,y);}
-// 標誌板＋支柱（side＝放在左路肩外 d 處，面向來車）
-function fkBoard(grp,tex,s,d,wid,hgt,y0,opt){opt=opt||{};const p=posAt(s,d),h=p.h;const pl=new THREE.Mesh(new THREE.PlaneGeometry(wid,hgt),new THREE.MeshLambertMaterial({map:tex,side:THREE.FrontSide}));
- pl.position.set(p.x,p.y+y0+hgt/2,p.z);pl.rotation.y=h+Math.PI;grp.add(pl);
- const back=new THREE.Mesh(new THREE.PlaneGeometry(wid,hgt),FK.M.post);back.position.copy(pl.position);back.rotation.y=h;const f=gFwd(h);back.position.x+=f[0]*0.03;back.position.z+=f[1]*0.03;grp.add(back);
- if(!opt.noPost){const l=gLeft(h);for(const o of(opt.posts||[-wid*0.32,wid*0.32])){const q=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,y0+hgt,8),FK.M.post);q.position.set(p.x+l[0]*o+f[0]*0.08,p.y+(y0+hgt)/2,p.z+l[1]*o+f[1]*0.08);grp.add(q);}}
+// 標誌板＋支柱（放在路邊 d 處，面向來車）；opt.B（頂點色緩衝）＝支柱與背板併進去（少 draw call）
+function fkBoard(grp,tex,s,d,wid,hgt,y0,opt){opt=opt||{};const p=posAt(s,d),h=p.h,f=gFwd(h),l=gLeft(h),G=[0.66,0.68,0.7];const pl=new THREE.Mesh(new THREE.PlaneGeometry(wid,hgt),new THREE.MeshLambertMaterial({map:tex,side:THREE.FrontSide}));
+ pl.position.set(p.x,p.y+y0+hgt/2,p.z);pl.rotation.y=h+Math.PI;pl.userData.fk17=1;grp.add(pl);
+ if(opt.B){fkBox(opt.B,p.x+f[0]*0.035,p.z+f[1]*0.035,p.y+y0,p.y+y0+hgt,h,0.02,wid/2,G);if(!opt.noPost)for(const o of(opt.posts||[-wid*0.32,wid*0.32]))fkBox(opt.B,p.x+l[0]*o+f[0]*0.1,p.z+l[1]*o+f[1]*0.1,p.y,p.y+y0+hgt*0.9,h,0.065,0.065,G);return pl;}
+ const back=new THREE.Mesh(new THREE.PlaneGeometry(wid,hgt),FK.M.post);back.position.copy(pl.position);back.rotation.y=h;back.position.x+=f[0]*0.03;back.position.z+=f[1]*0.03;grp.add(back);
+ if(!opt.noPost){for(const o of(opt.posts||[-wid*0.32,wid*0.32])){const q=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,y0+hgt,8),FK.M.post);q.position.set(p.x+l[0]*o+f[0]*0.08,p.y+(y0+hgt)/2,p.z+l[1]*o+f[1]*0.08);grp.add(q);}}
  return pl;}
-// 門架（跨車道的標誌）
-function fkGantry(grp,s,dL,dR,y,tex,wid,hgt,dC){const p0=posAt(s,dL),p1=posAt(s,dR),h=p0.h;for(const p of[p0,p1]){const q=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.18,y+0.6,10),FK.M.post);q.position.set(p.x,p.y+(y+0.6)/2,p.z);grp.add(q);}
- const m=posAt(s,(dL+dR)/2),bm=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(dL-dR),0.3,0.3),FK.M.post);bm.position.set(m.x,m.y+y+0.45,m.z);bm.rotation.y=h+Math.PI/2;bm.rotation.order='YXZ';grp.add(bm);
- const c=posAt(s,dC!=null?dC:(dL+dR)/2),pl=new THREE.Mesh(new THREE.PlaneGeometry(wid,hgt),new THREE.MeshLambertMaterial({map:tex}));pl.position.set(c.x,c.y+y-hgt/2+0.4,c.z);pl.rotation.y=h+Math.PI;grp.add(pl);
- const bk=new THREE.Mesh(new THREE.PlaneGeometry(wid,hgt),FK.M.post);bk.position.copy(pl.position);bk.rotation.y=h;const f=gFwd(h);bk.position.x+=f[0]*0.04;bk.position.z+=f[1]*0.04;grp.add(bk);return pl;}
+// 門架（跨車道的標誌）；B＝柱子、橫梁、背板併進頂點色緩衝
+function fkGantry(grp,s,dL,dR,y,tex,wid,hgt,dC,B){const p0=posAt(s,dL),p1=posAt(s,dR),h=p0.h,f=gFwd(h),G=[0.66,0.68,0.7];const c=posAt(s,dC!=null?dC:(dL+dR)/2),m=posAt(s,(dL+dR)/2);
+ const pl=new THREE.Mesh(new THREE.PlaneGeometry(wid,hgt),new THREE.MeshLambertMaterial({map:tex}));pl.position.set(c.x,c.y+y-hgt/2+0.4,c.z);pl.rotation.y=h+Math.PI;pl.userData.fk17=1;grp.add(pl);
+ if(B){for(const p of[p0,p1])fkBox(B,p.x,p.z,p.y,p.y+y+0.6,h,0.17,0.17,G);fkBox(B,m.x,m.z,m.y+y+0.3,m.y+y+0.6,h,0.15,Math.abs(dL-dR)/2,G);fkBox(B,c.x+f[0]*0.05,c.z+f[1]*0.05,c.y+y-hgt+0.4,c.y+y+0.4,h,0.025,wid/2,G);return pl;}
+ for(const p of[p0,p1]){const q=new THREE.Mesh(new THREE.CylinderGeometry(0.16,0.18,y+0.6,10),FK.M.post);q.position.set(p.x,p.y+(y+0.6)/2,p.z);grp.add(q);}
+ const bm=new THREE.Mesh(new THREE.BoxGeometry(Math.abs(dL-dR),0.3,0.3),FK.M.post);bm.position.set(m.x,m.y+y+0.45,m.z);bm.rotation.y=h+Math.PI/2;bm.rotation.order='YXZ';grp.add(bm);
+ const bk=new THREE.Mesh(new THREE.PlaneGeometry(wid,hgt),FK.M.post);bk.position.copy(pl.position);bk.rotation.y=h;bk.position.x+=f[0]*0.04;bk.position.z+=f[1]*0.04;grp.add(bk);return pl;}
 /* ---------- 清場：原本場景裡落在分支上的東西 ---------- */
 function fkClearTest(x,z,m){if(x<FK.bx0||x>FK.bx1||z<FK.bz0||z>FK.bz1)return false;const lv=FK.lv;if(lv&&lv.fk17Keep&&lv.fk17Keep(x,z))return false;
  const hit=fkClearTest0(x,z,m);if(!hit)return false;const l=fkLoc(x,z,hit.hint,hit.r);if(Math.abs(l.d)<=BANK+0.4&&l.s>0&&l.s<totalLen)return false;return true;}
@@ -153,11 +162,18 @@ function fkClearWorld(){if(!world)return 0;const M=new THREE.Matrix4(),P=new THR
   for(const ch of o.children)walk(ch);};
  walk(world);FK.stat.clr=n;return n;}
 // 地形壓平（分支底下）：MAT.terrain 的網格頂點落在分支（含 1.5 m 邊）裡 → 高度＝路面 −0.06
-function fkFlatten(){if(!world)return;let n=0;const seen=new Set(),lv=FK.lv,pf=lv&&lv.fk17Flat;world.traverse(o=>{if(!o.isMesh||o.material!==MAT.terrain||!o.geometry)return;const A=o.geometry.attributes.position;if(!A||seen.has(A))return;seen.add(A);
+// 共用頂點緩衝的分塊網格（splitGrid）：法線要用全部分塊的三角形一起算（computeVertexNormals 只算自己那塊，會把別塊的法線清成 0 → 變黑）
+function fkNormals(A,geos){const N=geos[0].attributes.normal;if(!N)return;const P=A.array,Na=N.array;Na.fill(0);const e1=[0,0,0],e2=[0,0,0];
+ for(const g of geos){const I=g.index;if(!I)continue;const ix=I.array;for(let k=0;k<ix.length;k+=3){const a=ix[k]*3,b=ix[k+1]*3,c=ix[k+2]*3;
+   e1[0]=P[b]-P[a];e1[1]=P[b+1]-P[a+1];e1[2]=P[b+2]-P[a+2];e2[0]=P[c]-P[a];e2[1]=P[c+1]-P[a+1];e2[2]=P[c+2]-P[a+2];
+   const nx=e1[1]*e2[2]-e1[2]*e2[1],ny=e1[2]*e2[0]-e1[0]*e2[2],nz=e1[0]*e2[1]-e1[1]*e2[0];for(const v of[a,b,c]){Na[v]+=nx;Na[v+1]+=ny;Na[v+2]+=nz;}}}
+ for(let i=0;i<Na.length;i+=3){const l=Math.hypot(Na[i],Na[i+1],Na[i+2]);if(l>1e-12){Na[i]/=l;Na[i+1]/=l;Na[i+2]/=l;}else Na[i+1]=1;}N.needsUpdate=true;}
+function fkFlatten(){if(!world)return;let n=0;const seen=new Set(),lv=FK.lv,pf=lv&&lv.fk17Flat,share=new Map();world.traverse(o=>{if(o.isMesh&&o.material===MAT.terrain&&o.geometry&&o.geometry.attributes.position){const A=o.geometry.attributes.position;let a=share.get(A);if(!a)share.set(A,a=[]);a.push(o.geometry);}});
+ world.traverse(o=>{if(!o.isMesh||o.material!==MAT.terrain||!o.geometry)return;const A=o.geometry.attributes.position;if(!A||seen.has(A))return;seen.add(A);
   let ch=false,hint=0;for(let i=0;i<A.count;i++){const x=A.getX(i),z=A.getZ(i);let hit=null;for(const b of FK.B){if(x<b.bx0-2||x>b.bx1+2||z<b.bz0-2||z>b.bz1+2)continue;if(fkInB(b,x,z)){hit=b;break;}for(const e of b.E){if(fkSegD(x,z,e[0][0],e[0][1],e[1][0],e[1][1]).d<1.6){hit=b;break;}}if(hit)break;}
    let y=hit?hit.y-0.08:null;if(!hit&&pf&&x>=FK.bx0&&x<=FK.bx1&&z>=FK.bz0&&z<=FK.bz1){const l=locate(x,z,hint);hint=l.i;const r=pf(l.s,l.d);if(r!=null)y=l.y+r;}
    if(y!=null&&A.getY(i)>y){A.setY(i,y);ch=true;n++;}}
-  if(ch){A.needsUpdate=true;o.geometry.computeVertexNormals();}});FK.stat.flat=n;}
+  if(ch){A.needsUpdate=true;fkNormals(A,share.get(A)||[o.geometry]);}});FK.stat.flat=n;}
 // 分支幾何（只要 pts）：建關一開始就要（種樹、市區房子要避開分支），所以和畫面分開；同一份 pts 只做一次
 function fkPrepare(lv){if(!lv||!lv.fk17||lv.pad||lv.quiz||!pts||pts.length<4){return false;}if(FK.pts===pts&&FK.lvP===lv)return true;
  FK.lv=null;FK.w=null;FK.B=[];FK.G=[];FK.clr=[];FK.grp=null;FK.s0=1e9;FK.s1=-1e9;FK.where=null;FK.stat={};FK.pts=pts;FK.lvP=lv;
@@ -179,7 +195,7 @@ function fkBuild(lv){if(!lv||!lv.fk17||!world||lv.pad||lv.quiz){FK.lv=null;FK.w=
   }
   if(lv.fk17Extra)lv.fk17Extra({As,Mk,Ye,Rl,Cb,grp,y:0});
   const add=(B,m,vc,nm)=>{if(!B.I.length)return null;const me=new THREE.Mesh(fkGeo(B,vc),m);me.userData.fk17=1;me.name=nm;me.receiveShadow=true;grp.add(me);return me;};
-  add(As,M.asph,false,'fkAsph');const mk=add(Mk,M.mark,false,'fkMark');if(mk)mk.renderOrder=2;const ye=add(Ye,M.yel,false,'fkYel');if(ye)ye.renderOrder=2;add(Rl,M.vc,true,'fkRail');add(Cb,M.vc,true,'fkCurb');});
+  add(As,M.asph,false,'fkAsph');const mk=add(Mk,M.mark,false,'fkMark');if(mk)mk.renderOrder=2;const ye=add(Ye,M.yel,false,'fkYel');if(ye)ye.renderOrder=2;add(Rl,M.vc2,true,'fkRail');add(Cb,M.vc,true,'fkCurb');});
  try{if(lv.fk17Build)fkNR(()=>lv.fk17Build(grp,lv));}catch(e){fkLog(e,'lv build');}
  try{fkFlatten();}catch(e){fkLog(e,'flat');}
  FK.stat.ms=+(performance.now()-t0).toFixed(1);FK.stat.n=FK.B.length;}
@@ -226,7 +242,7 @@ function fkSubEl(){let e=$('fkSub');if(e)return e;e=gameEl('div','fk-sub',null,$
   '.fk-rp{pointer-events:auto;font:inherit;font-size:12px;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 10px}'+
   '.fk-sj{font-size:19px;font-weight:700;line-height:1.35;margin-top:5px;letter-spacing:.01em}.fk-sj em{font-style:normal;color:#ffd84a}.fk-sz{font-size:13.5px;opacity:.88;margin-top:3px}.fk-sz:empty{display:none}.fk-kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fk-kw:empty{display:none}'+
   '.fk-kw span{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22)}'+
-  '#app.touch-mode .fk-sub{bottom:calc(env(safe-area-inset-bottom,0px) + min(46vh,210px) + 70px)}@media (orientation:landscape){#app.touch-mode .fk-sub{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 190px);right:calc(env(safe-area-inset-right,0px) + 190px)}}';
+  '#app.touch-mode .fk-sub{bottom:calc(env(safe-area-inset-bottom,0px) + 132px);padding:7px 11px 8px}#app.touch-mode .fk-sj{font-size:17px}#app.touch-mode .fk-sz{font-size:12.5px}@media (orientation:landscape){#app.touch-mode .fk-sub{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 190px);right:calc(env(safe-area-inset-right,0px) + 190px)}}';
  document.head.appendChild(st);e.querySelector('.fk-rp').addEventListener('click',ev=>{ev.stopPropagation();const r=FK.subLast;if(r&&r.jp)fkSayJa(r.raw||r.jp.replace(/<[^>]+>/g,''));});return e;}
 // o＝{jp（可含 <em>）, raw（唸的文字）, zh, kw:[…], tag, sec}
 function fkSub(o){const e=fkSubEl();FK.subLast=o;e.querySelector('.fk-tag').textContent=o.tag||'導航語音（日文）';e.querySelector('.fk-sj').innerHTML=o.jp||'';e.querySelector('.fk-sz').textContent=o.zh||'';

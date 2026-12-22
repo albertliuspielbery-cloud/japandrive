@@ -31,8 +31,6 @@ const NV_FK=[
  {id:'lf',kind:'sd',s0:NV_LF.s0,s1:NV_X.lf+125,step:3,wall:'snow',cap:true,wrong:true,commit:0,outM:1.0,
   dIn:s=>s<NV_LFN?2.0:nvLfD(s)-0.35,dOut:s=>BANK+nvLfD(s),gore:{s0:NV_LFG,s1:NV_LFN,dA:()=>3.0,dB:s=>nvLfD(s),step:2.2,ang:0.55},marks:nvLfMarks},
  nvStub('y6',NV_X.y6,0,0,62,7.0,{commit:0,outM:1.2,y:true})];
-// 主線上的島（車道分岔：左車道過了鼻端就是分隔島）
-const NV_MH=[{s0:NV_LFN,s1:NV_X.lf+140,d0:()=>0.05,d1:s=>Math.min(BANK+0.2,nvLfD(s)-0.35)}];
 /* ---------- 指示 ---------- */
 const NV_I=[
  {id:'i1',X:NV_X.j1,dec:NV_X.j1+20,dir:'L',sig:'j1',name:'本町三丁目',wrong:['j1s','j1r'],back:{d:210},
@@ -79,11 +77,9 @@ NV17.lede=NV17.short;
 try{USE[NV_KEY]=['油門','煞車','方向盤'];GTOPIC[NV_KEY]='日文導航';}catch(e){}
 queueMicrotask(()=>queueMicrotask(()=>{try{fkRegLevel(NV17,1);}catch(e){nvLog(e,'reg');}}));
 // 路口不放牆的區段（市區的人行道在路口壓平、房子讓開）
-{const _rc=gameRulesCompile;gameRulesCompile=function(lv){const out=_rc(lv);try{if(lv&&lv.nav17){for(const z of[[NV_X.j1-8,NV_X.j1+14+10],[NV_X.j2-6,NV_X.j2+6],[NV_X.j3-8,NV_X.j3+14+10],[NV_X.j4-8,NV_X.j4+12+9],[NV_X.b2-4,NV_X.b2+30],[NV_X.y6-4,NV_X.y6+34],[NV_X.lf-4,NV_X.lf+60]])GX.r.push(z);GX.n=GX.r.length;}}catch(e){nvLog(e,'gx');}return out;};}
+{const _rc=gameRulesCompile;gameRulesCompile=function(lv){const out=_rc(lv);try{if(lv&&lv.nav17){for(const z of[[NV_X.j1-3,NV_X.j1+14+10],[NV_X.j2-4.6,NV_X.j2+4.6],[NV_X.j3-3,NV_X.j3+14+10],[NV_X.j4-3,NV_X.j4+12+9],[NV_X.b2+6,NV_X.b2+56],[NV_X.y6+6,NV_X.y6+60],[NV_X.lf-2,NV_X.lf+68]])GX.r.push(z);GX.n=GX.r.length;}}catch(e){nvLog(e,'gx');}return out;};}
 // 市區房子讓開支路：借用 gameTownBuild 的「止まれ」「右／左轉」支路讓位
 function nvTownSpots(){return[{k:'stop',s:NV_X.j2-6,_nv:1},{k:'lturn',s:NV_X.j1,R:NV_R1,_nv:1},{k:'rturn',s:NV_X.j3,R:NV_R1,_nv:1},{k:'lturn',s:NV_X.j4,R:NV_R4,_nv:1},{k:'rturn',s:NV_X.b2,R:0,_nv:1},{k:'lturn',s:NV_X.y6,R:0,_nv:1}];}
-// 主線上的分隔島（車道分岔）：fkWall 的主線判定前先看
-{const _fw=fkWall;fkWall=function(s,d){const lv=L;if(lv&&lv.nav17&&fkOn()){for(const H of NV_MH){if(s>H.s0&&s<H.s1){const a=H.d0(s),b=H.d1(s);if(b>a&&d>a&&d<b){const e=[s-H.s0,d-a,b-d],m=Math.min(...e),k=e.indexOf(m);WA.ax=k===0?1:0;WA.sgn=k===0?1:k===1?1:-1;WA.p=Math.max(1e-4,m);WA.kind='snow';return true;}}}}return _fw(s,d);};}
 // 靠左判定：一方通行（兩條車道同方向）和錯路裡不算
 {const _rt=gameRulesTick;gameRulesTick=function(dt){const lv=L;if(lv&&lv.nav17){const s=sim.s,W=FK.where,skip=(s>NV_X.ow0-4&&s<NV_X.ow1)||(W&&W.b&&W.out);if(skip){const k=lv.rulesKeepLeft;lv.rulesKeepLeft=false;try{return _rt(dt);}finally{lv.rulesKeepLeft=k;}}}return _rt(dt);};}
 /* ---------- 標線 ---------- */
@@ -102,10 +98,10 @@ function nvLfMarks(b,B){const y=B.y+0.006,P=(s0,s1,f,st)=>{const o=[];for(let s=
  fkStrip(B.Mk,P(NV_X.lf,NV_X.lf+118,s=>3.0+nvLfD(s)),0.075,-0.075,y);fkStrip(B.Mk,P(NV_LFN,NV_X.lf+118,s=>nvLfD(s)+0.1),0.075,-0.075,y);
  // 路緣＋人行道（左＝外側）
  const E=P(NV_X.lf+2,NV_X.lf+125,s=>BANK+nvLfD(s));fkStrip(B.Cb,E,0,0.22,b.y+0.16,null,[0.72,0.71,0.68]);fkStrip(B.Cb,E,0.22,2.6,b.y+0.15,null,[0.66,0.64,0.6]);
- // 分隔島（路緣＋草）
- const I0=P(NV_LFN,NV_X.lf+138,s=>Math.min(BANK+0.2,nvLfD(s)-0.35)),I1=P(NV_LFN,NV_X.lf+138,()=>0.05);
- fkStrip(B.Cb,I0,0.22,0,b.y+0.16,null,[0.72,0.71,0.68]);fkStrip(B.Cb,I1,0,-0.22,b.y+0.16,null,[0.72,0.71,0.68]);
- for(let s=NV_LFN+1;s<NV_X.lf+137;s+=2){const a=Math.max(0.3,0.05+0.22),c=Math.min(BANK+0.2,nvLfD(s)-0.35)-0.22;if(c<=a+0.1)continue;const p0=posAt(s,a),p1=posAt(s,c),p2=posAt(s+2,c),p3=posAt(s+2,a);fkQuadF(B.Cb,[p0.x,p0.z],[p1.x,p1.z],[p2.x,p2.z],[p3.x,p3.z],b.y+0.17,[0.36,0.5,0.27]);}}
+ // 分隔島（主線左路緣和分出去的路之間，鼻端之後）：路緣＋草
+ const I0=P(NV_LFN,NV_X.lf+124,()=>BANK),I1=P(NV_LFN,NV_X.lf+124,s=>nvLfD(s)-0.35);
+ fkStrip(B.Cb,I0,0,0.22,b.y+0.16,null,[0.72,0.71,0.68]);fkStrip(B.Cb,I1,0,-0.22,b.y+0.16,null,[0.72,0.71,0.68]);
+ for(let s=NV_LFN+0.5;s<NV_X.lf+123;s+=2){const a=BANK+0.22,c=nvLfD(s)-0.35-0.22;if(c<=a+0.05)continue;const p0=posAt(s,a),p1=posAt(s,c),p2=posAt(s+2,Math.max(a+0.05,nvLfD(s+2)-0.57)),p3=posAt(s+2,a);fkQuadF(B.Cb,[p0.x,p0.z],[p1.x,p1.z],[p2.x,p2.z],[p3.x,p3.z],b.y+0.17,[0.36,0.5,0.27]);}}
 /* ---------- 世界：號誌、斑馬線、停止線、支路房子、一方通行、車道箭頭、案内標識、旅館 ---------- */
 const NV_SIG={};   // j1/j2/j3 → {mats:[g,y,r], st}
 function nvBuild(grp,lv){const M=FK.M,Mk=fkBuf(),Cb=fkBuf(),Hs=[];const y0=pts[0].y;
@@ -117,13 +113,11 @@ function nvBuild(grp,lv){const M=FK.M,Mk=fkBuf(),Cb=fkBuf(),Hs=[];const y0=pts[0
  zebra(NV_X.j2-7.2);stopL(NV_X.j2-8.6);
  // 號誌（日本式橫式三燈：左綠、中黃、右紅）：路口遠端左角的柱子＋懸臂
  const sig=(k,X,R)=>{const J=jc(X,R),f=gFwd(J.h),l=gLeft(J.h),c=J.c;const px=c.x+f[0]*(3.85+1.6)+l[0]*(3.85+1.3),pz=c.z+f[1]*(3.85+1.6)+l[1]*(3.85+1.3);
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.13,6.2,10),M.post);pole.position.set(px,J.B.y+3.1,pz);grp.add(pole);
-  const armL=6.4,arm=new THREE.Mesh(new THREE.BoxGeometry(0.12,0.12,armL),M.post);arm.position.set(px-l[0]*armL/2,J.B.y+5.6,pz-l[1]*armL/2);arm.rotation.y=J.h+Math.PI/2;grp.add(arm);
-  const hx=px-l[0]*(armL-1.2),hz=pz-l[1]*(armL-1.2),head=new THREE.Mesh(new THREE.BoxGeometry(1.32,0.46,0.28),new THREE.MeshLambertMaterial({color:0x5b6066}));head.position.set(hx,J.B.y+5.25,hz);head.rotation.y=J.h;grp.add(head);
-  const vis=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.1,0.42),M.post);vis.position.set(hx-f[0]*0.06,J.B.y+5.53,hz-f[1]*0.06);vis.rotation.y=J.h;grp.add(vis);
+  const G=[0.62,0.64,0.66];fkBox(Cb,px,pz,J.B.y,J.B.y+6.2,J.h,0.12,0.12,G);const armL=6.4;fkBox(Cb,px-l[0]*armL/2,pz-l[1]*armL/2,J.B.y+5.54,J.B.y+5.66,J.h,0.06,armL/2,G);
+  const hx=px-l[0]*(armL-1.2),hz=pz-l[1]*(armL-1.2);fkBox(Cb,hx,hz,J.B.y+5.02,J.B.y+5.48,J.h,0.14,0.66,[0.36,0.38,0.4]);fkBox(Cb,hx-f[0]*0.06,hz-f[1]*0.06,J.B.y+5.48,J.B.y+5.56,J.h,0.21,0.75,G);
   const mats=[0x1d6e47,0x7a5a14,0x7a1a14].map(cc=>new THREE.MeshBasicMaterial({color:cc}));const ON=[0x3cf0a0,0xffc21a,0xff3b2e],OFF=[0x16402c,0x4a3a10,0x4a1310];
   [-0.42,0,0.42].forEach((o,i)=>{const lm=new THREE.Mesh(new THREE.CircleGeometry(0.17,18),mats[i]);lm.position.set(hx-f[0]*0.15-l[0]*o*-1,J.B.y+5.25,hz-f[1]*0.15-l[1]*o*-1);lm.rotation.y=J.h+Math.PI;grp.add(lm);});
-  NV_SIG[k]={mats,ON,OFF,st:'G',stop:X-(k==='j2'?8.6:6.2)};};
+  NV_SIG[k]={mats,ON,OFF,st:'',stop:X-(k==='j2'?8.6:6.2)};};
  sig('j1',NV_X.j1,NV_R1);sig('j2',NV_X.j2,0);sig('j3',NV_X.j3,NV_R1);
  // 支路兩側的房子（牆在路緣，房子在人行道後面 ＝ 碰不到也不會被撞穿）
  for(const b of FK.B){const sp=b.sp;if(sp.kind!=='ray'||!sp.wrong)continue;const R2=rng(4000+b.id.charCodeAt(0)*31+b.id.length*7),o=b.o,f=b.f,l=b.l,hw=sp.w/2;
@@ -141,15 +135,16 @@ function nvBuild(grp,lv){const M=FK.M,Mk=fkBuf(),Cb=fkBuf(),Hs=[];const y0=pts[0
  for(const s of[NV_X.lf-90,NV_X.lf-40]){arrow(s,LANE,'bl');arrow(s,-LANE,'up');}
  {const a=[],st=NV_X.lf-80;for(let s=st;s<=NV_X.lf+2;s+=3){const p=posAt(s,0);a.push([p.x,p.z]);}fkStrip(Mk,a,0.075,-0.075,posAt(st,0).y+0.047);}
  // 主線左車道過了分岔：斜紋（導流帶延伸到島）
- {for(let s=NV_X.lf+4;s<NV_LFN;s+=2.4){const d1=Math.min(2.85,nvLfD(s)-0.2);if(d1<0.6)continue;const p0=posAt(s,0.2),p1=posAt(s+1.8,d1),p2=posAt(s+2.25,d1),p3=posAt(s+0.45,0.2);fkQuadF(Mk,[p0.x,p0.z],[p1.x,p1.z],[p2.x,p2.z],[p3.x,p3.z],p0.y+0.046);}}
+ {const e=NV_X.lf+70;for(let s=NV_X.lf+3;s<e;s+=2.4){const d1=Math.min(2.85,nvLfD(s)-0.2,0.2+(e-s)*0.06);if(d1<0.6)continue;const p0=posAt(s,0.2),p1=posAt(s+1.8,d1),p2=posAt(s+2.25,d1),p3=posAt(s+0.45,0.2);fkQuadF(Mk,[p0.x,p0.z],[p1.x,p1.z],[p2.x,p2.z],[p3.x,p3.z],p0.y+0.046);}
+  const bd=[];for(let s=NV_X.lf+2;s<=e;s+=2){const p=posAt(s,Math.min(2.95,0.2+(e-s)*0.06));bd.push([p.x,p.z]);}fkStrip(Mk,bd,0.07,-0.07,posAt(e,0).y+0.047);}
  // 分岔前的門架：車道方向（左車道 ← 港、右車道 ↑ 温泉）
- try{fkGantry(grp,NV_X.lf-70,5.4,-5.0,5.9,nvLaneSignTex(),5.6,1.6,0);}catch(e){nvLog(e,'gantry');}
+ try{fkGantry(grp,NV_X.lf-70,5.4,-5.0,5.9,nvLaneSignTex(),5.6,1.6,0,Cb);}catch(e){nvLog(e,'gantry');}
  // 案内標識（藍底）：路口前約 80 m 左側
- for(const[X,k]of[[NV_X.j1,'j1'],[NV_X.j3,'j3'],[NV_X.y6,'y6']])try{fkBoard(grp,nvGuideTex(k),X-80,5.6,2.6,1.9,2.1);}catch(e){nvLog(e,'guide');}
+ for(const[X,k]of[[NV_X.j1,'j1'],[NV_X.j3,'j3'],[NV_X.y6,'y6']])try{fkBoard(grp,nvGuideTex(k),X-80,5.6,2.6,1.9,2.1,{B:Cb});}catch(e){nvLog(e,'guide');}
  // 目的地：旅館（左側，和風：深色瓦屋頂）＋招牌
  {const p=posAt(NV_X.fin+6,16),h=fkH(NV_X.fin);const Bd=fkBuf();fkBox(Bd,p.x,p.z,p.y,p.y+6.5,h,10,7,[0.86,0.82,0.72]);fkBox(Bd,p.x,p.z,p.y+6.5,p.y+7.3,h,11,8,[0.25,0.27,0.3]);
   fkBox(Bd,p.x,p.z,p.y+7.3,p.y+8.3,h,8,5,[0.22,0.24,0.27]);const g=new THREE.Mesh(fkGeo(Bd,true),M.vc);g.userData.fk17=1;grp.add(g);
-  fkBoard(grp,fkBoardTex('nv_ryokan',512,180,(gg,w,hh)=>{gg.fillStyle='#3a2a1c';gg.fillRect(0,0,w,hh);gg.strokeStyle='#d8c39a';gg.lineWidth=6;gg.strokeRect(8,8,w-16,hh-16);fkTxt(gg,'温泉旅館　'+NV_DEST,w/2,hh/2,64,w*0.9,'#f3e6c8');}),NV_X.fin-4,5.0,2.8,1.0,1.6);}
+  fkBoard(grp,fkBoardTex('nv_ryokan',512,180,(gg,w,hh)=>{gg.fillStyle='#3a2a1c';gg.fillRect(0,0,w,hh);gg.strokeStyle='#d8c39a';gg.lineWidth=6;gg.strokeRect(8,8,w-16,hh-16);fkTxt(gg,'温泉旅館　'+NV_DEST,w/2,hh/2,64,w*0.9,'#f3e6c8');}),NV_X.fin-4,5.0,2.8,1.0,1.6,{B:Cb});}
  const add=(B,m,vc,ord)=>{if(!B.I.length)return;const me=new THREE.Mesh(fkGeo(B,vc),m);me.userData.fk17=1;if(ord)me.renderOrder=ord;grp.add(me);};
  add(Mk,M.mark,false,2);add(Cb,M.vc,true,0);}
 function nvArrowTex(k){return fkBoardTex('nv_ar_'+k,128,384,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#f2f4f5';if(k==='up'){g.fillRect(w/2-14,h*0.35,28,h*0.62);g.beginPath();g.moveTo(w/2,4);g.lineTo(w-8,h*0.38);g.lineTo(8,h*0.38);g.closePath();g.fill();}
@@ -171,7 +166,7 @@ function nvSigTick(st,c,dt){const N=st.nv;for(const k of['j1','j2','j3']){const 
 /* ---------- 對向車（兩條長直線各一台） ---------- */
 function nvPool(){if(NV.objs)return NV.objs;const O={cars:[]};gameNoRand(()=>{const ty=['sienta','yaris'],co=[0xb9bec4,0x2a4f8f];for(let i=0;i<2;i++){const o=newCar(co[i],false,ty[i]);o.visible=false;o.rotation.order='YXZ';scene.add(o);O.cars.push(o);}});return NV.objs=O;}
 function nvHideAll(){if(NV.objs)for(const o of NV.objs.cars)o.visible=false;}
-function nvOncTick(st,c,dt){const N=st.nv,O=nvPool();for(const[i,s0,s1]of[[0,420,560],[1,NV_X.ow1+40,NV_X.y6-60]]){const k='onc'+i;if(!N[k]&&c.s>s0&&c.s<s0+60){N[k]={s:Math.min(s1,c.s+230),v:-EX_KMH(38)};}
+function nvOncTick(st,c,dt){const N=st.nv,O=nvPool();for(const[i,s0,s1]of[[0,420,560],[1,NV_X.ow1+40,NV_X.y6-60]]){const k='onc'+i;if(!N[k]&&c.s>s0&&c.s<s0+60){N[k]={s:Math.min(s1,c.s+230),v:-38/KMH};}
   const q=N[k],o=O.cars[i];if(!q||q.off){o.visible=false;continue;}q.s+=q.v*dt;if(q.s<c.s-40||q.s<s0-120){q.off=1;o.visible=false;continue;}
   const p=posAt(q.s,-LANE);o.visible=true;o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.h+Math.PI,0);const w=o.userData.wheels;if(w)for(const wh of w)if(wh.children[0])wh.children[0].rotation.x+=Math.abs(q.v)/0.33*dt;
   if(!st.pend&&gameNpcHit(o,o.userData.dims.len/2,o.userData.dims.wid/2,p.x,p.z,p.h+Math.PI)){c.hitVn=Math.max(c.hitVn,Math.abs(c.u-q.v));c.hitKind='car';c.hitX=(c.x+p.x)/2;c.hitZ=(c.z+p.z)/2;c.hitY=c.y+0.6;pendFail('和對向車擦撞',['聽導航時眼睛還是要看路：靠左、看清楚對向再轉。']);return;}}}
@@ -197,7 +192,7 @@ function nvTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.nv){st.nv=nvStInit
 function nvReroute(st,I,bid){const N=st.nv,R=N.res[I.id];R.wrong++;N.wrong++;N.penT+=45;N.log.push({id:I.id,b:bid,t:stats.t});if(I.id==='i5')R.lane=false;
  const back=(I.back&&I.back[bid])||I.back.d;try{gameRecEv('warn','轉錯：'+I.id);}catch(e){}
  fkReroute({t:'ルートを外れました',s:'新しいルートを探索します',note:i18nT('轉錯了：回到路口前再聽一次（多算 45 秒）'),sec:2.2,draw:(g,w,h)=>nvMap(g,w,h,I,bid),
-  back:{s:back,d:LANE,u:EX_KMH(25)},onPlace:()=>{const r=N.res[I.id];r.said={};if(I.id==='i4'){N.res.i3.said={far:1,near:1};}nvSigReset(st,I);},
+  back:{s:back,d:LANE,u:25/KMH},onPlace:()=>{const r=N.res[I.id];r.said={};if(I.id==='i4'){N.res.i3.said={far:1,near:1};}nvSigReset(st,I);},
   done:()=>{if(state!=='run')return;const seg=I.near?'near':'far';if(I.id==='i4'){const J=NV_I[2];nvSay(st,J,'near',true);}else nvSay(st,I,seg,true);nvUiSync(st);}});
  nvUiSync(st);}
 function nvSigReset(st,I){const N=st.nv;if(I.id==='i3'&&N.sig.j2&&I.back)N.sig.j2.ph=N.sig.j2.ph;}
