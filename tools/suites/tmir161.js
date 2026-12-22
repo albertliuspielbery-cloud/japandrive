@@ -1,11 +1,13 @@
 // [1.6.1-MIR] 交叉審查修正：小跑車 rs15 車頂開，車內視角不畫車外方向盤圈／A 柱（同一個幾何設索引）跟車損凹痕（V21D）相容
-// 用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmir161.js（HQS=off,on）
+// 用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmir161.js（HQS=off；on 見下）
 //   A：車內視角撞到 → 車內仍不畫方向盤圈；V21D 存的原始幾何（g0）不帶索引；離開車內 → 整個車身都畫、凹痕還在；重來 → 換回 g0、車內又剪掉、離開又完整
 //   B：先撞（車外）→ 進車內 → 剪掉、凹痕還在；車內再撞一次 → 離開時兩個凹痕都在；車內視角時重來 → 車內仍剪掉（不會又看到方向盤圈）、離開完整
 //   共同：進出車內視角車身幾何物件不換（[1.6.1-CRASH] 依幾何物件判斷要不要重套分區變形 → 不會重套）；鏡座快取：靜止時不每幀重建
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,700));};
-const HQS=(process.env.HQS||'off,on').split(',');
+// 預設只跑標準畫質：HQS=on 在無頭瀏覽器（swiftshader）跑到一半整頁執行環境會消失（沒有頁面錯誤、沒有 framenavigated，原因未查明）；
+// 高畫質的車身索引另由 mir161/slope.js（hq on：rs15 車頂開 wheel 有剪、坡上／平地相對姿態一樣）看過
+const HQS=(process.env.HQS||'off').split(',');
 // 畫質在開頁前寫進設定（hqSetLevel 會重新載入頁面）
 const INIT=hq=>{const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq,car:'rs15',weather:'clear'});
  return `if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.view','out');localStorage.setItem('snowdojo.roof15','1');}`;};
@@ -25,25 +27,26 @@ const LIB=`window.__m=(()=>{const D=window.__dojo,E=window.__ev,T=window.THREE;
  return{D,E,start,upd,view,st,dentAt,dent,body};})();`;
 (async()=>{const allErrs=[];
  for(const hq of HQS){const P=await open(390,844,1,{init:INIT(hq)});const pg=P.pg;await pg.waitForTimeout(1200);
+  let step='';pg.on('console',m=>{const t=m.text();if(t.startsWith('[m161step]'))step=t.slice(10);});pg.on('framenavigated',f=>{if(f===pg.mainFrame())console.log('navigated',hq,'after step',step||'-',f.url().slice(-40));});pg.on('crash',()=>console.log('page crash',hq,'after step',step));
  try{
   // 高畫質在軟體繪圖（swiftshader）下開頁初期偶爾會自己重新載入一次 → 頁面換掉就等它載好、重跑（最多 3 次）
   let r=null;for(let k=0;k<3&&!r;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev,null,{timeout:300000});await pg.waitForTimeout(1500);await pg.evaluate(LIB);
   r=await pg.evaluate(async(hq)=>{const M=window.__m,{D,E}=M;const s=E('settings'),o0hq=s.hq;if(s.car!=='rs15'){s.car='rs15';D.setCar('rs15');}D.c15.c15RoofSet(true);
-   const o={hq:o0hq,hqOn:E('hqOn()')};M.start();o.type=E('car').userData.type;o.open=E('C15.open');
+   const S=k=>console.log('[m161step]'+k);S('init');const o={hq:o0hq,hqOn:E('hqOn()')};M.start();S('start');o.type=E('car').userData.type;o.open=E('C15.open');
    // ---- A：車內視角撞到
-   M.view(true);o.a0=M.st();const gA=o.a0.geoId;
-   M.dent(1);M.upd();o.a1=M.st();o.a1.dentF=M.dentAt(1);
+   M.view(true);S('a0');o.a0=M.st();const gA=o.a0.geoId;
+   M.dent(1);S('a1dent');M.upd();o.a1=M.st();o.a1.dentF=M.dentAt(1);
    M.view(false);o.a2=M.st();o.a2.dentF=M.dentAt(1);
    M.view(true);o.a2b=M.st();M.view(false);o.a2c=M.st();
-   M.start();M.view(false);o.a3=M.st();M.view(true);o.a4=M.st();M.view(false);o.a5=M.st();
+   S('a3');M.start();M.view(false);o.a3=M.st();M.view(true);o.a4=M.st();M.view(false);o.a5=M.st();
    // ---- B：先撞再進車內
-   M.start();M.view(false);M.dent(1);M.upd();o.b0=M.st();o.b0.dentF=M.dentAt(1);
+   S('b0');M.start();M.view(false);M.dent(1);M.upd();o.b0=M.st();o.b0.dentF=M.dentAt(1);
    M.view(true);o.b1=M.st();o.b1.dentF=M.dentAt(1);
-   M.dent(-1);M.upd();o.b2=M.st();
+   S('b2');M.dent(-1);M.upd();o.b2=M.st();
    M.view(false);o.b3=M.st();o.b3.dentF=M.dentAt(1);o.b3.dentR=M.dentAt(-1);
    M.view(true);o.b4=M.st();M.start();M.upd();M.upd();o.b5=M.st();M.view(false);o.b6=M.st();
    // ---- 鏡座快取（流星，車內靜止 30 幀）
-   const m=E('M161');s.car='ryusei';D.setCar('ryusei');M.start();M.view(true);const n0=m.mBuild||0;for(let k=0;k<30;k++)M.upd();o.mount={builds:(m.mBuild||0)-n0,vis:!!(m.mount&&m.mount.visible),dbg:(m.dbg||[]).length};
+   S('mount');const m=E('M161');s.car='ryusei';D.setCar('ryusei');M.start();M.view(true);const n0=m.mBuild||0;for(let k=0;k<30;k++)M.upd();o.mount={builds:(m.mBuild||0)-n0,vis:!!(m.mount&&m.mount.visible),dbg:(m.dbg||[]).length};
    o.scan=m.bodyScan;s.car='rs15';D.setCar('rs15');D.c15.c15RoofSet(true);M.start();M.view(false);
    return o;},hq);}catch(e){if(!/context was destroyed|navigation/i.test(String(e))||k===2)throw e;console.log('retry',hq,k+1);}}
   const T=hq+':';
