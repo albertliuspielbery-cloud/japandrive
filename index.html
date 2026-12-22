@@ -31163,12 +31163,13 @@ function c161BB(P){const body=P.find(p=>p.kind==='body')||P[0],g0=body.g0;if(!g0
 function c161Prm(bb,zone){const W2=Math.max(.4,(bb.max.x-bb.min.x)/2),zf=bb.max.z,zr=bb.min.z;return{W2,y0:bb.min.y,H:Math.max(.5,bb.max.y-bb.min.y),zf,zr,Lz:Math.min(.7,.17*(zf-zr)),Lx:Math.min(.38,.22*W2*2),sd:C161.fs||1,zc:C161.zc[zone]||0};}
 const _c161ss=(a,b,v)=>{const t=v<=a?0:v>=b?1:(v-a)/(b-a);return t*t*(3-2*t);};
 function c161G(x,y,z,zone,P,o){o[0]=o[1]=o[2]=0;const yn=(y-P.y0)/P.H,xr=clamp(x/P.W2,-1,1);
- if(zone<2){const sg=zone===0?1:-1,ze=sg>0?P.zf:-P.zr,t=(sg*z-(ze-P.Lz))/P.Lz;if(t<=0)return 0;const e=_c161ss(0,1,t),side=0.72+0.28*P.sd*xr,k=e*side;
+ if(zone<2){const sg=zone===0?1:-1,ze=sg>0?P.zf:-P.zr,t=(sg*z-(ze-P.Lz))/P.Lz;if(t<=0)return 0;const e=_c161ss(0,1,t),side=0.58+0.42*P.sd*xr,k=e*side,crease=Math.exp(-(((t-0.52)/0.09)**2));   // 撞擊那一角凹得多；crease＝引擎蓋／葉子板上的一條折線（高斯，平滑）
   const hood=_c161ss(0.42,0.72,yn),low=1-_c161ss(0.28,0.5,yn);
-  o[2]=-sg*(0.25+0.03*Math.sin(x*2.6+0.7))*k;                      // 往車內縮（保險桿那層多一點）
+  o[2]=-sg*(0.31+0.03*Math.sin(x*2.6+0.7))*k;                      // 往車內縮（保險桿那層多一點）
   o[2]+=-sg*0.06*k*low;
   o[0]=-0.035*k*xr+0.03*k*low*(-P.sd);                              // 角落往內收、下緣往撞擊那側歪
-  o[1]=0.045*hood*k*Math.sin(Math.min(1,t)*Math.PI)-0.055*low*k*(0.6+0.4*P.sd*xr);   // 引擎蓋輕輕拱起、保險桿下垂（撞擊那側多）
+  o[1]=0.05*hood*k*Math.sin(Math.min(1,t)*Math.PI)-0.06*low*k*(0.6+0.4*P.sd*xr)-0.03*crease*side*(1-low);   // 引擎蓋輕輕拱起＋折線下凹、保險桿下垂（撞擊那側多）
+  o[0]+=-0.02*crease*side*xr;
   return k;}
  const sg=zone===2?1:-1,t=(sg*x-(P.W2-P.Lx))/P.Lx;if(t<=0)return 0;const pz=Math.exp(-((z-P.zc)**2)/(2*0.95*0.95));if(pz<0.01)return 0;
  const k=_c161ss(0,1,t)*pz*(1-0.5*_c161ss(0.7,0.95,yn));          // 車窗以上凹得少
@@ -31206,6 +31207,22 @@ function c161Prep(){try{if(!car)return;const P=car.userData.body?(V21D.parts||v2
   for(let i=0;i<A.count;i++){if((A.getX(i)<0?0:1)!==k)continue;C.setXYZ(i,C.getX(i)*0.62,C.getY(i)*0.62,C.getZ(i)*0.62);}C.needsUpdate=true;
   if(CAR_SH&&p.o.material===CAR_SH.hl){if(!DMG.hlVC){DMG.hlVC=new THREE.MeshBasicMaterial({color:CAR_SH.hl.color.getHex(),vertexColors:true});DMG.hlVC.userData.shared=true;}if(!p.m0)p.m0=p.o.material;p.o.material=DMG.hlVC;}
   if(V21D.parts&&V21D.parts.includes(p))c161NR(()=>c161LampCrack(p,k));}catch(e){c161Log(e,'lamp');}};}
+/* [1.3-DMG] 刮痕／燈罩貼花的貼圖（dmgTex）：上半部擦痕裡有深色粗線、下半部燈罩區是半透明黑底＋黑色碎塊 → 在車身上看起來像黑洞、破面。
+   換成：上半部＝沿刮擦方向的細長淺色擦痕（灰色底漆、銀色金屬、亮邊），沒有深色；下半部＝淺色霧面＋白色碎裂紋，沒有黑塊。UV 配置不變（貼花幾何照舊）。 */
+function c161DmgTex(){if(C161.dtex)return C161.dtex;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=rng(16191);g.lineCap='round';
+ const ln=(x,y,l,w,col,a,dy)=>{for(const o of[0,-256,256]){g.strokeStyle='rgba('+col+','+a.toFixed(3)+')';g.lineWidth=w;g.beginPath();g.moveTo(x+o,y);g.lineTo(x+o+l,y+dy);g.stroke();}};
+ for(let i=0;i<240;i++){const y=16+R()*96,e=Math.pow(Math.max(0,1-Math.abs(y-64)/50),.7),t=R();
+  const col=t<.45?'158,162,168':t<.85?'204,207,212':'240,240,236';ln(R()*256,y,40+R()*190,.45+R()*1.1,col,(.3+R()*.5)*e,(R()-.5)*1.6);}
+ for(let i=0;i<30;i++){const y=40+R()*48;ln(R()*256,y,30+R()*120,1.4+R()*1.6,'176,180,186',.16+R()*.16,(R()-.5)*1.2);}   // 寬一點的淡灰擦痕（底漆）
+ g.save();g.beginPath();g.rect(5,137,246,110);g.clip();g.fillStyle='rgba(225,231,238,.14)';g.fillRect(0,128,256,128);
+ for(const[cx,cy]of[[90+R()*30,180+R()*20],[170+R()*30,200+R()*20]]){g.strokeStyle='rgba(240,244,248,.85)';
+  for(let k=0;k<13;k++){let a=k/13*Math.PI*2+R()*.4,x=cx,y=cy;g.lineWidth=.8+R()*1.1;g.beginPath();g.moveTo(x,y);for(let q=0;q<5;q++){a+=(R()-.5)*.7;const l=8+R()*16;x+=Math.cos(a)*l;y+=Math.sin(a)*l;g.lineTo(x,y);}g.stroke();}
+  for(const rr of[10,22,36]){g.lineWidth=.8;for(let k=0;k<8;k++){const a=k/8*Math.PI*2+R()*.4;g.beginPath();g.arc(cx,cy,rr+R()*5,a,a+.35+R()*.4);g.stroke();}}}
+ g.restore();const tx=new THREE.CanvasTexture(c);tx.wrapS=THREE.RepeatWrapping;tx.wrapT=THREE.ClampToEdgeWrapping;tx.encoding=THREE.sRGBEncoding;tx.anisotropy=4;tx.userData={c161:1};return C161.dtex=tx;}
+{const _dt=dmgTex;dmgTex=function(){if(C161.off)return _dt.apply(this,arguments);const t=c161DmgTex();DMG.tex=t;if(DMG.mat&&DMG.mat.map!==t){DMG.mat.map=t;DMG.mat.needsUpdate=true;}return t;};}
+try{if(DMG.mat&&!C161.off){DMG.mat.map=c161DmgTex();DMG.tex=DMG.mat.map;}}catch(e){}
+// 玩家車破燈：不再疊 [1.3-DMG] 的燈罩貼花（c161LampCrack 已經貼了碎裂紋），燈破、光暈關掉照舊
+{const _pl=dmgPLamps;dmgPLamps=function(){const r=_pl.apply(this,arguments);try{const P=DMG.p;if(!C161.off&&P&&P.car===car&&P.ls&&P.ls.length){P.ls.length=0;P.dirty=true;dmgPFlush(true);}}catch(e){c161Log(e,'plamp');}return r;};}
 function c161LampMat(){if(!C161.lmat){C161.lmat=new THREE.MeshBasicMaterial({map:c161CrackTex(),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,opacity:0.95});C161.lmat.userData.shared=true;}return C161.lmat;}
 function c161LampCrack(p,k){const L=C161.lamps||(C161.lamps=[]);if(L.some(q=>q.p===p&&q.k===k))return;const c=dmgLampC(p.g0)[k];if(!c||!c.n)return;
  const m=new THREE.Mesh(C161.lgeo||(C161.lgeo=new THREE.PlaneGeometry(1,1)),c161LampMat());m.userData.c161=1;m.renderOrder=3;m.frustumCulled=false;
