@@ -61,6 +61,8 @@ P={
 }
 # 測試檔、工具也要跟著換的字串（檔名前綴 → 修正）
 T={
+ 'tools/suites/tregion17.js':[("process.env.PART||'zh,en,base,ask,pack,ui'","process.env.PART||'zh,en,base,ask,pack,ui,win'"),
+  (" /* ---------- 懶人包 ---------- */\n"," /* ---------- 1.7 新玩法的視窗（tools/m17/region_win.js） ---------- */\n await require('../m17/region_win.js')({open,ok,want,REG,TWRE,zhLeft});\n /* ---------- 懶人包 ---------- */\n")],
  'tools/suites/tcrash161.js':[(RE+r'\bc161(NR|Log)\b',r'cr161\1')],
  'tools/suites/trent17.js':[(RE+r"jdojo\.rent17","snowdojo.rent17"),
   ("registered in basic group, not free',lv.i>=0&&lv.group==='basic'","registered in 情境玩法 group, not free',lv.i>=0&&lv.group==='play17'"),

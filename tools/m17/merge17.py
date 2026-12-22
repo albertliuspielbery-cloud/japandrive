@@ -30,6 +30,7 @@ def patch(s,rules,name,strict=True):
             if not n and strict:
                 lit=re.sub(r'\\(\d)','',new).strip()
                 if not lit or lit not in s:print('  ⚠',name,'沒套到：',old[:90]);patch.miss+=1
+        elif new and old in new and new in s:pass   # 已經套過（新字串包含舊字串）
         elif old in s:s=s.replace(old,new)
         elif strict and new not in s:print('  ⚠',name,'沒套到：',old[:90]);patch.miss+=1
     return s
