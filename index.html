@@ -31212,7 +31212,7 @@ function nckWind(t,lv){// 0～1 的陣風強度（幾個不同週期的正弦疊
   try{const c=sim,u=c.u||0;if(state!=='run'||u<11){NCK.gust=0;return r;}
    const w=7*nckWind(c.t||stats.t||0,L),vr=Math.hypot(u,w),F=.5*1.2*.9*S.A*w*vr*ss(11,16,u);   // 風速最大約 7 m/s；時速 40～58 逐漸加入
    c.v+=F/VEH.m*dt;c.r+=F*S.e/VEH.Iz*dt;NCK.gust=F;NCK.gustMax=Math.max(NCK.gustMax,Math.abs(F));
-   if(!NCK.said.gust&&Math.abs(F)>VEH.m*.25&&!(typeof guide!=='undefined'&&guide.demo)){NCK.said.gust=1;coach('一陣側風：車子被吹偏了。握穩方向盤、稍微減速，不要急打方向','warn',3,2);}}catch(e){nckLog(e,'wind');}
+   if(!NCK.said.gust&&Math.abs(F)>VEH.m*.25&&!(typeof guide!=='undefined'&&(guide.demo||guide.quiet))){NCK.said.gust=1;coach('一陣側風：車子被吹偏了。握穩方向盤、稍微減速，不要急打方向','warn',3,2);}}catch(e){nckLog(e,'wind');}
   return r;};}
 
 /* ---------- 車內：鏡頭位置、高畫質 CK14、標準 F24 ---------- */
