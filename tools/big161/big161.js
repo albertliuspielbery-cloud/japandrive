@@ -412,8 +412,9 @@ function bgScooterParts(c){const K=f24c('#1e1f22'),G=f24c('#3a3d42'),S=f24c('#7f
  L.push([CM.cyl([-.14,.24,-.2],[-.15,.3,-.72],.045,.04,6),S]);L.push([bgRB(-.12,.12,.8,.83,-.84,-.56,K,.5),null]);
  L.push([bgRB(-.07,.07,.6,.66,-.89,-.85,R,.6),null]);L.push([BG_E(new THREE.BoxGeometry(.12,.08,.01),0,.5,-.84,-.3),W]);return L;}
 // 原本 yaw＝π/2 時車身順著路排、間隔 0.8 m 會疊在一起 → 改成垂直路邊並排（車頭朝路、往後退讓車頭不超過原本的範圍）
+const BG_BACK={sc:.45,mo:.65};   // 往後退多少（速克達／機車）
 function bgParkAt(x,z,yaw,back){const y=yaw-Math.PI/2;return[x+Math.sin(y)*back,z-Math.cos(y)*back,y];}
-{const _sc=f24Scooter;f24Scooter=function(C,R,x,z,yaw){if(!C||!C.L||!C.T||C.Xx==null)return _sc.apply(this,arguments);try{const c=f24c(['#f2f2f0','#c8322f','#2d5fa8','#3a3a3a','#e8d24a','#7a9a6a'][R()*6|0]);const[px,pz,py]=bgParkAt(x,z,yaw,.45);bgPropList(C,C.L,bgScooterParts(c),px,pz,py);}catch(e){bigLog(e,'scooter');}};}
+{const _sc=f24Scooter;f24Scooter=function(C,R,x,z,yaw){if(!C||!C.L||!C.T||C.Xx==null)return _sc.apply(this,arguments);try{const c=f24c(['#f2f2f0','#c8322f','#2d5fa8','#3a3a3a','#e8d24a','#7a9a6a'][R()*6|0]);const[px,pz,py]=bgParkAt(x,z,yaw,BG_BACK.sc);const n0=C.L.length;bgPropList(C,C.L,bgScooterParts(c),px,pz,py);bgFootAdd(C,'sc',px,pz,py,C.L,n0);}catch(e){bigLog(e,'scooter');}};}
 // 機車（250cc 街車）：前後輪、前叉、油箱、圓弧側蓋與尾段（loft）、坐墊、引擎（散熱片）、排氣管、圓頭燈、把手、後照鏡、後土除＋尾燈、側柱
 function bgMotoParts(c){const K=f24c('#17181a'),G=f24c('#5a5e64'),S=f24c('#b9bec3'),D=f24c('#2a2c30'),W=f24c('#f2f2ee'),R=f24c('#b0141a'),L=[];
  bgTwoWheel(L,.31,.72,.31,.13,K,D,10);bgTwoWheel(L,.31,-.7,.31,.15,K,D,10);
@@ -427,8 +428,30 @@ function bgMotoParts(c){const K=f24c('#17181a'),G=f24c('#5a5e64'),S=f24c('#b9bec
  L.push([CM.cyl([-.36,1.08,.5],[.36,1.08,.5],.014,.014,4,true),S]);for(const s of[1,-1]){L.push([CM.cyl([s*.3,1.08,.5],[s*.38,1.08,.49],.02,.02,5,true),K]);L.push([CM.cyl([s*.2,1.08,.5],[s*.24,1.2,.47],.008,.008,3,true),K]);L.push([BG_E(new THREE.SphereGeometry(1,6,3),s*.25,1.23,.47,0,0,0,.05,.035,.012),K]);}
  L.push([BG_E(new THREE.SphereGeometry(1,6,3,0,Math.PI*2,0,Math.PI*.5),0,.45,-.72,-.2,0,0,.1,.12,.3),K]);L.push([bgRB(-.06,.06,.8,.85,-.9,-.86,R,.6),null]);L.push([BG_E(new THREE.BoxGeometry(.13,.09,.01),0,.66,-.86,-.4),W]);
  L.push([CM.cyl([.1,.38,-.05],[.22,.03,.0],.012,.012,4),D]);return L;}
-{const _mo=v25Moto;v25Moto=function(C,R,x,z,yaw){const B=C&&C.L9;if(!B||!C.T||C.Xx==null)return _mo.apply(this,arguments);try{const c=v25c(['#8a3a34','#2a2c30','#3a5a80','#d0d0cc','#4a5a4a'][R()*5|0]);const[px,pz,py]=bgParkAt(x,z,yaw,.65);bgPropList(C,B,bgMotoParts(c),px,pz,py);}catch(e){bigLog(e,'moto');}};}
+{const _mo=v25Moto;v25Moto=function(C,R,x,z,yaw){const B=C&&C.L9;if(!B||!C.T||C.Xx==null)return _mo.apply(this,arguments);try{const c=v25c(['#8a3a34','#2a2c30','#3a5a80','#d0d0cc','#4a5a4a'][R()*5|0]);const[px,pz,py]=bgParkAt(x,z,yaw,BG_BACK.mo);const n0=B.length;bgPropList(C,B,bgMotoParts(c),px,pz,py);bgFootAdd(C,'mo',px,pz,py,B,n0);}catch(e){bigLog(e,'moto');}};}
 
+// 佔地（交叉審查修正）：垂直停放後車尾往路外多伸 1.0～1.3 m，原本的佔地圓（V21S.foot：擺放、清樹、影子；F24P.marks：追車鏡頭碰撞，半徑×0.85）沒跟著移
+//   → 照實際外形補：每台沿車身軸 3 個圓（×0.85 後仍包住車寬與那一段長度），畫的時候照實際位置、角度登記；
+//     v25PutBikes 擺放前先用同樣的圓檢查（速克達、機車兩種都查，含 ±0.125 rad 擺角），原本每台 1 個 r 0.45 的圓不再登記
+const BG_FT={};
+function bgFoot(k){let F=BG_FT[k];if(F)return F;const L=k==='mo'?bgMotoParts([1,1,1]):bgScooterParts([1,1,1]);let z0=1e9,z1=-1e9,w=0;
+ for(const[g]of L){const P=g.attributes.position;for(let i=0;i<P.count;i++){const x=P.getX(i),z=P.getZ(i);if(z<z0)z0=z;if(z>z1)z1=z;if(Math.abs(x)>w)w=Math.abs(x);}g.dispose();}
+ const hs=(z1-z0)/6,rc=Math.hypot(hs,w)+.02,zc=[z0+hs,z0+hs*3,z0+hs*5];return BG_FT[k]={z0,z1,w,zc,r:rc/.85,back:BG_BACK[k]};}
+// 畫完一台：登記 3 個圓（世界座標）；測試模式（BIG.footDbg 是陣列）另外記下這台所有頂點的 x,z
+function bgFootAdd(C,k,px,pz,py,B,n0){const F=bgFoot(k),cy=Math.cos(py),sy=Math.sin(py),y=C.y0||0;
+ for(const zc of F.zc){const w=C.T([px-zc*sy,0,pz+zc*cy]);
+  if(typeof V21S!=='undefined'&&V21S.foot&&typeof v25MarkXZ==='function'){v25MarkXZ(w[0],w[2],F.r);F24P.marks.push([w[0],w[2],F.r,y]);}}
+ if(Array.isArray(BIG.footDbg)){const n=(B.length-n0)/9,v=new Float32Array(n*2);for(let i=0;i<n;i++){v[i*2]=B[n0+i*9];v[i*2+1]=B[n0+i*9+2];}BIG.footDbg.push({k,v,reg:!!(typeof V21S!=='undefined'&&V21S.foot)});}}
+{const _pb=v25PutBikes;v25PutBikes=function(s,side,d,R){const ok0=V21S.ok,mk0=V21S.mark;
+  V21S.ok=function(ss,dd,r){const ad=Math.abs(dd);for(const k of['sc','mo']){const F=bgFoot(k);for(const zc of F.zc)if(!ok0.call(this,ss,side*(ad-(zc-F.back)),Math.min(.7,F.r+Math.abs(zc)*.125)))return false;}return true;};
+  V21S.mark=function(){};
+  try{return _pb.apply(this,arguments);}finally{V21S.ok=ok0;V21S.mark=mk0;}};}
+// 檢查（測試用）：每台畫出來的頂點都要在追車鏡頭碰撞的圓裡（window.__v24props.near；k:'prop'）
+function bgFootCheck(){const D=BIG.footDbg||[];let nb=0,nv=0,out=0,worst=0,unreg=0;const bad=[];
+ for(const b of D){nb++;if(!b.reg)unreg++;let bo=0;for(let i=0;i<b.v.length;i+=2){const x=b.v[i],z=b.v[i+1];nv++;const a=window.__v24props.near(x,z,0);let inn=false;for(const q of a)if(q.k==='prop'){inn=true;break;}
+   if(!inn){out++;bo++;let m=1e9;for(const q of window.__v24props.near(x,z,3))if(q.k==='prop')m=Math.min(m,Math.hypot(q.x-x,q.z-z)-q.r);worst=Math.max(worst,m);}}
+  if(bo&&bad.length<5)bad.push([b.k,bo,+b.v[0].toFixed(1),+b.v[1].toFixed(1)]);}
+ return{bikes:nb,verts:nv,out,worst:+worst.toFixed(2),unreg,bad};}
 /* ---------- 電車（平交道電車 emu 2 節、京都 tram 1 節、箱根登山電車＝emu 換配色）：近景高細節版＋LOD ----------
    同一套 [1.4-MOVE] 畫法（MvB、aMv：車輪轉動、玻璃反射、頭燈／尾燈發光），只換成更細的幾何：車身斷面加密成圓角、車頭三段圓弧收邊、
    車窗與車門的立體窗框、雨刷、頭燈燈框、單臂集電弓的底框與集電頭羊角、轉向架的側樑／軸箱／煞車缸、車間蛇腹、車底機器的散熱肋、側裙。
@@ -496,6 +519,8 @@ function bgTrainHi(kind){const key=kind+(typeof hkIs==='function'&&hkIs(L)?'hk':
 function bgPantoX(b,zc,yr,C){b.set(0,0,0,0);for(const x of[-.5,.5])mvBX(b,.06,.06,1.0,x,yr+.02,zc,C.dark);for(const z of[-.4,.4])mvBX(b,1.06,.06,.06,0,yr+.02,zc+z,C.dark);
  const T=[0,yr+.98,zc-.25];for(const s of[1,-1]){b.geo(CM.cyl([s*.75,T[1]+.03,T[2]],[s*.86,T[1]-.02,T[2]],.016,.016,5,true),C.panto);b.geo(CM.cyl([s*.86,T[1]-.02,T[2]],[s*.92,T[1]-.12,T[2]],.016,.016,5,true),C.panto);}
  mvCY(b,[.12,yr+.1,zc+.1],[.06,yr+.4,zc+.35],.025,.02,6,C.metal);}
+// 載入關卡時先建好高細節版（原本第一次靠近 70 m 才在 mvTrainFrame 裡同步建 → 那一幀會頓）：換關後第一次 mvTrainSetup、這關有平交道才建（同一種只建一次）
+{const _ts=mvTrainSetup;mvTrainSetup=function(){const T=_ts.apply(this,arguments);try{if(T&&T.kind&&BIG.trL!==L){BIG.trL=L;if(GRU.spots&&GRU.spots.some(sp=>sp.k==='rail')){const t0=performance.now();bgTrainHi(T.kind);BIG.stat.trPre=(BIG.stat.trPre||0)+1;BIG.stat.trPreMs=+(performance.now()-t0).toFixed(1);}}}catch(e){bigLog(e,'train pre');}return T;};}
 // LOD：鏡頭到車身最近點 < 70 m（標準 50 m）用高細節
 const _bgTrV=new THREE.Vector3();
 {const _tf=mvTrainFrame;mvTrainFrame=function(dt){const r=_tf.apply(this,arguments);try{const T=MV.tr;if(T&&T.obj&&T.obj.visible&&T.kind){const tr=T.obj,f=Math.sin(tr.rotation.y),g=Math.cos(tr.rotation.y),cs=T.cars,cam=camera.position;
@@ -527,5 +552,5 @@ function bgHqSync(){const hq=hqOn();for(const lod of BIG.objs){let p=lod;while(p
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if((VIS.frameN%30)===7&&BIG.objs.size)bgHqSync();}catch(e){bigLog(e,'frame');}return r;};}
 // 預熱：貼花（Lambert＋圖集）、發光（Basic＋頂點色）、車牌、遠景（Lambert 頂點色）
 try{WARM_LIST.push({k:'big16',need:()=>true,mk:()=>{const M=bgMats(),g=new THREE.Group();for(const k of['decal','glow','plate','far'])g.add(new THREE.Mesh(warmGeo(),M[k]));return g;}});}catch(e){bigLog(e,'warm');}
-try{Object.assign(window.__dojo,{big16:{BIG,bgSpecFor,bgGeo,bgMake,bgUpgrade,bgFarGeo,bgMidGeo,BG_PAINT,bgTrainHi}});}catch(e){}
+try{Object.assign(window.__dojo,{big16:{BIG,bgSpecFor,bgGeo,bgMake,bgUpgrade,bgFarGeo,bgMidGeo,BG_PAINT,bgTrainHi,bgFoot,bgFootCheck}});}catch(e){}
 /* ===== [1.6.1-BIG] end ===== */
