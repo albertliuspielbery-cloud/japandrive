@@ -33404,11 +33404,11 @@ function fkClearTest(x,z,m){if(x<FK.bx0||x>FK.bx1||z<FK.bz0||z>FK.bz1)return fal
  const hit=fkClearTest0(x,z,m);if(!hit)return false;const l=fkLoc(x,z,hit.hint,hit.r);if(Math.abs(l.d)<=BANK+0.4&&l.s>0&&l.s<totalLen)return false;return true;}
 function fkClearTest0(x,z,m){for(const b of FK.B){if(x<b.bx0-m||x>b.bx1+m||z<b.bz0-m||z>b.bz1+m)continue;const hint=b.kind==='sd'?(b.sp.s0+b.sp.s1)/2:b.X,r=Math.max(260,b.len+80);if(fkInB(b,x,z))return{hint,r};if(m>0){for(const e of b.E.concat([[b.L[0],b.R[0]]])){if(fkSegD(x,z,e[0][0],e[0][1],e[1][0],e[1][1]).d<m)return{hint,r};}}}
  for(const c of FK.clr)if(Math.hypot(x-c.x,z-c.z)<c.r+m)return{hint:c.s||0,r:400};return null;}
-function fkClearWorld(){if(!world)return 0;const M=new THREE.Matrix4(),P=new THREE.Vector3(),own=FK.grp,wins=new Map();let n=0;for(const w of VIS2.win)wins.set(w.o,w);world.updateMatrixWorld(true);
+function fkClearWorld(){if(!world)return 0;const M=new THREE.Matrix4(),P=new THREE.Vector3(),own=FK.grp,wins=new Map(),cvF=FK.lv&&FK.lv.fk17CarveF;let n=0;for(const w of VIS2.win)wins.set(w.o,w);world.updateMatrixWorld(true);
  const walk=o=>{if(o===own||(o.userData&&(o.userData.fk17||o.userData.dims)))return;
   if(o.isInstancedMesh){if(o.material===MAT.terrain)return;let ch=false;const w=wins.get(o),A=[o.instanceMatrix.array];if(w)A.push(w.MS);   // VIS2.win：視窗化的 instance 每 10 m 會從副本 MS 整批搬回來，副本也要清
    for(const arr of A)for(let i=0;i<arr.length;i+=16){if(arr[i]===0&&arr[i+5]===0&&arr[i+10]===0)continue;P.set(arr[i+12],arr[i+13],arr[i+14]).applyMatrix4(o.matrixWorld);if(P.x<FK.bx0||P.x>FK.bx1||P.z<FK.bz0||P.z>FK.bz1)continue;
-     const sc=Math.max(Math.hypot(arr[i],arr[i+1],arr[i+2]),Math.hypot(arr[i+8],arr[i+9],arr[i+10]));if(fkClearTest(P.x,P.z,Math.min(6,1.2+sc*0.5))){for(let k=0;k<12;k++)arr[i+k]=0;ch=true;n++;}}
+     const sc=Math.max(Math.hypot(arr[i],arr[i+1],arr[i+2]),Math.hypot(arr[i+8],arr[i+9],arr[i+10]));if(fkClearTest(P.x,P.z,Math.min(6,1.2+sc*0.5))||(cvF&&cvF(P.x,P.z,0))){for(let k=0;k<12;k++)arr[i+k]=0;ch=true;n++;}}
    if(ch)o.instanceMatrix.needsUpdate=true;}
   else if((o.isMesh||o.isSprite)&&o.geometry){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;if(bs&&bs.radius<9&&o.material!==MAT.terrain&&o.material!==MAT.road&&o.material!==MAT.mark){P.copy(bs.center).applyMatrix4(o.matrixWorld);if(fkClearTest(P.x,P.z,Math.min(4,bs.radius*0.6))){o.visible=false;n++;}}}
   for(const ch of o.children)walk(ch);};
@@ -33504,7 +33504,7 @@ function fkReroute(o){const e=fkOvEl();e.querySelector('.fk-t').textContent=o.t|
 function fkPlace(s,d,u,dpsi){placeSim(s,d,dpsi||0,u||0);const c=sim;c.gear='D';c.stuckT=0;c.dig=0;c.trapped=false;c.crashKind='';c.hitVn=0;c.brushEv=0;c.onWall=false;c.wcMask=0;
  Object.assign(susp,{p:0,pv:0,r:0,rv:0,h:0,hv:0});physAcc=0;clearTracks();cam.init=false;try{n5Clear();}catch(_){}try{if(typeof CRX!=='undefined'){CRX.stk=0;CRX.idle=0;}}catch(_){}fkWhere();}
 // 淡出期間：物理停住、計時照走；時間到 → 放回、淡入
-{const _rf=runFrame;runFrame=function(dt,inp){const F=FK.frz;if(F&&state==='run'&&!guide.quiet){F.t+=dt;stats.t+=dt;sim.u*=Math.max(0,1-dt*3);sim.v=0;sim.r=0;sim.speed=Math.abs(sim.u);if(F.hold){sim.u=0;sim.speed=0;return;}
+{const _rf=runFrame;runFrame=function(dt,inp){const F=FK.frz;if(F&&state==='run'&&!guide.quiet){F.t+=dt;stats.t+=dt;if(!F.placed)sim.u*=Math.max(0,1-dt*3);sim.v=0;sim.r=0;/* 放回之後保持放回的車速（高速公路上不能從 0 起步） */sim.speed=Math.abs(sim.u);if(F.hold){sim.u=0;sim.speed=0;return;}
   if(F.t>=F.sec*0.55&&!F.placed){F.placed=true;const b=F.o.back;if(b)fkPlace(b.s,b.d,b.u,b.dpsi);try{if(F.o.onPlace)F.o.onPlace();}catch(e){fkLog(e,'onPlace');}}
   if(F.t>=F.sec){FK.frz=null;const e=FK.ov;if(e){e.classList.remove('on');setTimeout(()=>{if(!FK.frz)e.hidden=true;},600);}try{if(F.o.done)F.o.done();}catch(e){fkLog(e,'done');}}return;}
  return _rf(dt,inp);};}
@@ -33643,6 +33643,7 @@ const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交
  segs:[{len:900},{len:300,r:-3000},{len:2300},{len:300,r:3000},{len:1700},{len:200}],
  hw:[[0,5700]],surf:()=>'dry',startS:20,startD:-LANE,startU:EX_KMH(80),finishS:99999,grade:()=>0,
  rules:[{k:'limit',s:40,v:100}],
+ zones:[{s:0,name:'高速公路本線',say:''},{s:2160,name:'みなと IC 出口',say:''},{s:2700,name:'みなと IC → さくら IC',say:''},{s:4260,name:'さくら IC 出口',say:''}],   // 簡報頁的路線示意（ROUTE_COMMON 的關卡一定要有）
  scene:'高速公路（虛構路段）：任務是在「みなと IC」下。出口預告標誌 2 km → 1 km → 500 m → 出口；左車道一直有貨車，要提早換車道。錯過了也沒關係——不能倒車、不能停在路肩、不能從導流帶（斑馬紋）硬切，開到下一個出口「さくら IC」處理。白天、乾燥路面。路段經示意壓縮。',
  tips:['出口在左邊：看到「2 km」就開始找空檔換到左車道，打方向燈、看左後照鏡和死角。','進了減速車道才減速；導流帶（白色斑馬紋）不要壓過去。','錯過了：繼續開到下一個出口。高速公路上倒車、迴轉、停路肩都是違規，也非常危險。','下一個出口的收費站：ETC 卡先拔出，走「一般」或「ETC／一般」車道，停下來告訴收費員你錯過了。','通常可以這樣處理（費用算原本入口到目的 IC），實際以現場工作人員指示為準。'],
  goal:'錯過出口不扣分。違規 0、危險 0 是 A；有危險動作是 B；有違規是 C；倒車、逆走（迴轉）或撞車就結束。',
@@ -34000,6 +34001,7 @@ try{Object.assign(I18N_EN,{
  '違規':'Violations','多繞':'Detour','多花':'Extra time','通行費':'Toll','原區間':'Original route','到さくら':'To Sakura','+{0} 分':'+{0} min','{0} 分':'{0} min','+{0} km':'+{0} km',
  '這次':'This run','記住':'Remember','：錯過出口不是違規；倒車、在路肩停車才是。':': missing an exit isn’t a violation; reversing or stopping on the shoulder is.',
  '成就解鎖：「冷靜繞回」（錯過後 0 違規回到目的地）':'Achievement unlocked: “Calm comeback” (back to your exit with zero violations after missing it)',
+ '高速公路本線':'Expressway','みなと IC 出口':'Minato IC exit','みなと IC → さくら IC':'Minato IC → Sakura IC','さくら IC 出口':'Sakura IC exit',
  '照常練':'Normal drill','一直沒有下交流道':'Never left the expressway','錯過出口沒關係，但要在下一個出口下去：看到出口預告就提早換到左車道，從減速車道出去。':'Missing an exit is fine, but take the next one: move to the left lane early at the exit signs and leave via the deceleration lane.'});}catch(e){}
 try{Object.assign(window.__dojo,{ex17:{EX,EX17,EX_IC,exG,exTick,exEval,exPool,exTalkOpen,exTalkDone,exEtcToggle,EX_TALK,EX_RET,exMissed}});}catch(e){}
 /* ===== [1.7-EXIT] end ===== */
@@ -34313,6 +34315,7 @@ try{Object.assign(I18N_EN,{
  '「右車線です」＝先換到右邊的車道：左車道前面會分出去。':'“右車線です” = move to the right lane: the left lane splits off ahead.',
  '聽不清楚就點字幕條的「再聽一次」。':'If you didn’t catch it, tap “再聽一次” (play again) on the subtitle bar.',
  'A：轉錯 0、車線全對、違規 0；B：轉錯 1 次以內；其他 C。用「只有日文」拿 A 解鎖成就「聽得懂日文導航」。':'A: no wrong turns, every lane right, no violations; B: at most one wrong turn; otherwise C. Get an A on “Japanese only” to unlock “I understand Japanese satnav”.',
+ '用「只有日文」拿 A 解鎖成就「聽得懂日文導航」。':'Get an A on “Japanese only” to unlock “I understand Japanese satnav”.',
  '約 300 公尺後，在紅綠燈左轉。':'In about 300 m, turn left at the traffic light.','快到了：在紅綠燈左轉。':'Coming up: turn left at the lights.','300 m':'300 m','紅綠燈':'Lights','左轉':'Left','右轉':'Right','馬上':'Now',
  '接下來順著路走（不用轉）。':'Follow the road for a while (no turn).','順著路走':'Follow road','不用轉':'No turn',
  '約 400 公尺後，第 2 個紅綠燈右轉。':'In about 400 m, turn right at the 2nd traffic light.','400 m':'400 m','第 2 個紅綠燈':'2nd light',

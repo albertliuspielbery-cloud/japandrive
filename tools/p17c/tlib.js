@@ -27,6 +27,6 @@ const DRV=()=>{const Ev=window.__ev;Ev(`window.__drv=async function(o){const D=w
 // 英文：頁面上看得到的文字（不含 data-noi18n 裡的日文練習內容）有沒有中文
 const HAN=/[\u3400-\u9fff\uf900-\ufaff]/;
 async function hanLeft(pg,sel){return pg.evaluate(([sel])=>{const out=[];const HAN=/[\u3400-\u9fff\uf900-\ufaff]/;const roots=[...document.querySelectorAll(sel)];
- for(const r of roots){const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const t=n.nodeValue.trim();if(!t||!HAN.test(t))continue;const p=n.parentElement;if(!p||p.closest('[data-noi18n],script,style'))continue;
+ for(const r of roots){const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const t=n.nodeValue.trim();if(!t||!HAN.test(t.replace(/“[^”]*”/g,'')))continue;   /* 英文句子裡用 “ ” 引的是日文練習內容 */const p=n.parentElement;if(!p||p.closest('[data-noi18n],script,style'))continue;
    let vis=true;for(let e=p;e;e=e.parentElement){if(e.hidden||getComputedStyle(e).display==='none'){vis=false;break;}}if(vis)out.push(t.slice(0,60));}}return out;},[sel]);}
 module.exports={ok,summary,page,browser,R,env,HAN,hanLeft,close:async()=>{if(BR)await BR.close();}};

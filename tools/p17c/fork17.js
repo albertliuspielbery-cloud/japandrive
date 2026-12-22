@@ -178,11 +178,11 @@ function fkClearTest(x,z,m){if(x<FK.bx0||x>FK.bx1||z<FK.bz0||z>FK.bz1)return fal
  const hit=fkClearTest0(x,z,m);if(!hit)return false;const l=fkLoc(x,z,hit.hint,hit.r);if(Math.abs(l.d)<=BANK+0.4&&l.s>0&&l.s<totalLen)return false;return true;}
 function fkClearTest0(x,z,m){for(const b of FK.B){if(x<b.bx0-m||x>b.bx1+m||z<b.bz0-m||z>b.bz1+m)continue;const hint=b.kind==='sd'?(b.sp.s0+b.sp.s1)/2:b.X,r=Math.max(260,b.len+80);if(fkInB(b,x,z))return{hint,r};if(m>0){for(const e of b.E.concat([[b.L[0],b.R[0]]])){if(fkSegD(x,z,e[0][0],e[0][1],e[1][0],e[1][1]).d<m)return{hint,r};}}}
  for(const c of FK.clr)if(Math.hypot(x-c.x,z-c.z)<c.r+m)return{hint:c.s||0,r:400};return null;}
-function fkClearWorld(){if(!world)return 0;const M=new THREE.Matrix4(),P=new THREE.Vector3(),own=FK.grp,wins=new Map();let n=0;for(const w of VIS2.win)wins.set(w.o,w);world.updateMatrixWorld(true);
+function fkClearWorld(){if(!world)return 0;const M=new THREE.Matrix4(),P=new THREE.Vector3(),own=FK.grp,wins=new Map(),cvF=FK.lv&&FK.lv.fk17CarveF;let n=0;for(const w of VIS2.win)wins.set(w.o,w);world.updateMatrixWorld(true);
  const walk=o=>{if(o===own||(o.userData&&(o.userData.fk17||o.userData.dims)))return;
   if(o.isInstancedMesh){if(o.material===MAT.terrain)return;let ch=false;const w=wins.get(o),A=[o.instanceMatrix.array];if(w)A.push(w.MS);   // VIS2.win：視窗化的 instance 每 10 m 會從副本 MS 整批搬回來，副本也要清
    for(const arr of A)for(let i=0;i<arr.length;i+=16){if(arr[i]===0&&arr[i+5]===0&&arr[i+10]===0)continue;P.set(arr[i+12],arr[i+13],arr[i+14]).applyMatrix4(o.matrixWorld);if(P.x<FK.bx0||P.x>FK.bx1||P.z<FK.bz0||P.z>FK.bz1)continue;
-     const sc=Math.max(Math.hypot(arr[i],arr[i+1],arr[i+2]),Math.hypot(arr[i+8],arr[i+9],arr[i+10]));if(fkClearTest(P.x,P.z,Math.min(6,1.2+sc*0.5))){for(let k=0;k<12;k++)arr[i+k]=0;ch=true;n++;}}
+     const sc=Math.max(Math.hypot(arr[i],arr[i+1],arr[i+2]),Math.hypot(arr[i+8],arr[i+9],arr[i+10]));if(fkClearTest(P.x,P.z,Math.min(6,1.2+sc*0.5))||(cvF&&cvF(P.x,P.z,0))){for(let k=0;k<12;k++)arr[i+k]=0;ch=true;n++;}}
    if(ch)o.instanceMatrix.needsUpdate=true;}
   else if((o.isMesh||o.isSprite)&&o.geometry){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;if(bs&&bs.radius<9&&o.material!==MAT.terrain&&o.material!==MAT.road&&o.material!==MAT.mark){P.copy(bs.center).applyMatrix4(o.matrixWorld);if(fkClearTest(P.x,P.z,Math.min(4,bs.radius*0.6))){o.visible=false;n++;}}}
   for(const ch of o.children)walk(ch);};
@@ -278,7 +278,7 @@ function fkReroute(o){const e=fkOvEl();e.querySelector('.fk-t').textContent=o.t|
 function fkPlace(s,d,u,dpsi){placeSim(s,d,dpsi||0,u||0);const c=sim;c.gear='D';c.stuckT=0;c.dig=0;c.trapped=false;c.crashKind='';c.hitVn=0;c.brushEv=0;c.onWall=false;c.wcMask=0;
  Object.assign(susp,{p:0,pv:0,r:0,rv:0,h:0,hv:0});physAcc=0;clearTracks();cam.init=false;try{n5Clear();}catch(_){}try{if(typeof CRX!=='undefined'){CRX.stk=0;CRX.idle=0;}}catch(_){}fkWhere();}
 // 淡出期間：物理停住、計時照走；時間到 → 放回、淡入
-{const _rf=runFrame;runFrame=function(dt,inp){const F=FK.frz;if(F&&state==='run'&&!guide.quiet){F.t+=dt;stats.t+=dt;sim.u*=Math.max(0,1-dt*3);sim.v=0;sim.r=0;sim.speed=Math.abs(sim.u);if(F.hold){sim.u=0;sim.speed=0;return;}
+{const _rf=runFrame;runFrame=function(dt,inp){const F=FK.frz;if(F&&state==='run'&&!guide.quiet){F.t+=dt;stats.t+=dt;if(!F.placed)sim.u*=Math.max(0,1-dt*3);sim.v=0;sim.r=0;/* 放回之後保持放回的車速（高速公路上不能從 0 起步） */sim.speed=Math.abs(sim.u);if(F.hold){sim.u=0;sim.speed=0;return;}
   if(F.t>=F.sec*0.55&&!F.placed){F.placed=true;const b=F.o.back;if(b)fkPlace(b.s,b.d,b.u,b.dpsi);try{if(F.o.onPlace)F.o.onPlace();}catch(e){fkLog(e,'onPlace');}}
   if(F.t>=F.sec){FK.frz=null;const e=FK.ov;if(e){e.classList.remove('on');setTimeout(()=>{if(!FK.frz)e.hidden=true;},600);}try{if(F.o.done)F.o.done();}catch(e){fkLog(e,'done');}}return;}
  return _rf(dt,inp);};}

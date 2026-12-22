@@ -308,6 +308,7 @@ try{Object.assign(I18N_EN,{
  '「右車線です」＝先換到右邊的車道：左車道前面會分出去。':'“右車線です” = move to the right lane: the left lane splits off ahead.',
  '聽不清楚就點字幕條的「再聽一次」。':'If you didn’t catch it, tap “再聽一次” (play again) on the subtitle bar.',
  'A：轉錯 0、車線全對、違規 0；B：轉錯 1 次以內；其他 C。用「只有日文」拿 A 解鎖成就「聽得懂日文導航」。':'A: no wrong turns, every lane right, no violations; B: at most one wrong turn; otherwise C. Get an A on “Japanese only” to unlock “I understand Japanese satnav”.',
+ '用「只有日文」拿 A 解鎖成就「聽得懂日文導航」。':'Get an A on “Japanese only” to unlock “I understand Japanese satnav”.',
  '約 300 公尺後，在紅綠燈左轉。':'In about 300 m, turn left at the traffic light.','快到了：在紅綠燈左轉。':'Coming up: turn left at the lights.','300 m':'300 m','紅綠燈':'Lights','左轉':'Left','右轉':'Right','馬上':'Now',
  '接下來順著路走（不用轉）。':'Follow the road for a while (no turn).','順著路走':'Follow road','不用轉':'No turn',
  '約 400 公尺後，第 2 個紅綠燈右轉。':'In about 400 m, turn right at the 2nd traffic light.','400 m':'400 m','第 2 個紅綠燈':'2nd light',

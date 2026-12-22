@@ -70,6 +70,7 @@ const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交
  segs:[{len:900},{len:300,r:-3000},{len:2300},{len:300,r:3000},{len:1700},{len:200}],
  hw:[[0,5700]],surf:()=>'dry',startS:20,startD:-LANE,startU:EX_KMH(80),finishS:99999,grade:()=>0,
  rules:[{k:'limit',s:40,v:100}],
+ zones:[{s:0,name:'高速公路本線',say:''},{s:2160,name:'みなと IC 出口',say:''},{s:2700,name:'みなと IC → さくら IC',say:''},{s:4260,name:'さくら IC 出口',say:''}],   // 簡報頁的路線示意（ROUTE_COMMON 的關卡一定要有）
  scene:'高速公路（虛構路段）：任務是在「みなと IC」下。出口預告標誌 2 km → 1 km → 500 m → 出口；左車道一直有貨車，要提早換車道。錯過了也沒關係——不能倒車、不能停在路肩、不能從導流帶（斑馬紋）硬切，開到下一個出口「さくら IC」處理。白天、乾燥路面。路段經示意壓縮。',
  tips:['出口在左邊：看到「2 km」就開始找空檔換到左車道，打方向燈、看左後照鏡和死角。','進了減速車道才減速；導流帶（白色斑馬紋）不要壓過去。','錯過了：繼續開到下一個出口。高速公路上倒車、迴轉、停路肩都是違規，也非常危險。','下一個出口的收費站：ETC 卡先拔出，走「一般」或「ETC／一般」車道，停下來告訴收費員你錯過了。','通常可以這樣處理（費用算原本入口到目的 IC），實際以現場工作人員指示為準。'],
  goal:'錯過出口不扣分。違規 0、危險 0 是 A；有危險動作是 B；有違規是 C；倒車、逆走（迴轉）或撞車就結束。',
@@ -427,6 +428,7 @@ try{Object.assign(I18N_EN,{
  '違規':'Violations','多繞':'Detour','多花':'Extra time','通行費':'Toll','原區間':'Original route','到さくら':'To Sakura','+{0} 分':'+{0} min','{0} 分':'{0} min','+{0} km':'+{0} km',
  '這次':'This run','記住':'Remember','：錯過出口不是違規；倒車、在路肩停車才是。':': missing an exit isn’t a violation; reversing or stopping on the shoulder is.',
  '成就解鎖：「冷靜繞回」（錯過後 0 違規回到目的地）':'Achievement unlocked: “Calm comeback” (back to your exit with zero violations after missing it)',
+ '高速公路本線':'Expressway','みなと IC 出口':'Minato IC exit','みなと IC → さくら IC':'Minato IC → Sakura IC','さくら IC 出口':'Sakura IC exit',
  '照常練':'Normal drill','一直沒有下交流道':'Never left the expressway','錯過出口沒關係，但要在下一個出口下去：看到出口預告就提早換到左車道，從減速車道出去。':'Missing an exit is fine, but take the next one: move to the left lane early at the exit signs and leave via the deceleration lane.'});}catch(e){}
 try{Object.assign(window.__dojo,{ex17:{EX,EX17,EX_IC,exG,exTick,exEval,exPool,exTalkOpen,exTalkDone,exEtcToggle,EX_TALK,EX_RET,exMissed}});}catch(e){}
 /* ===== [1.7-EXIT] end ===== */
