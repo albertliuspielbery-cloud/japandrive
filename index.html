@@ -31297,9 +31297,15 @@ function pplTC(){let q=1,sea='W';try{q=hqLevel()>=1?2:1;sea=n4Season();}catch(e)
 {const _t=v23Type;v23Type=function(k){if(!PPL.on||!PPL_TYPES.has(k))return _t(k);if(!PPL.tc)pplTC();let T=PPL.tc[k];if(T)return T;const q=PPL.q,sea=PPL.sk;
  const key=k+'@pp'+q+sea;T=V23C.types[key];if(T)return PPL.tc[k]=T;const N=48;
  const near=v23NR(()=>v23IM(pplGeo(k,sea,q),N)),far=v23NR(()=>v23IM(pplGeo(k,sea,0),N));near.userData.ppl=1;far.userData.ppl=1;scene.add(near,far);T=V23C.types[key]=PPL.tc[k]={near,far,N};
- if(!V23C.types[k])V23C.types[k]=T;   // 原本的鍵也指過來：[PERF2] 閒置預建（perf2V23Pre）看 V23C.types[k] 判斷建好了沒
+ V23C.types[k]=T;   // 原本的鍵也指過來（指到最新建的那組）：[PERF2] 原本的閒置預建看 V23C.types[k] 有沒有，才不會一直重建同一型
  return T;};}
 PPL.on=true;
+// [修 2026-12-22 交叉審查] 換季節或畫質後，原本的鍵還指著第一次建的那組 → 閒置預建以為建好了，人形改成開車時才邊開邊建。
+//   預建先看「目前季節＋畫質」那組（k@pp＋畫質＋季節）：還沒建的這裡先建；都建好了才交給原本的預建（動物等）。
+{const _pre=perf2V23Pre;perf2V23Pre=function(){
+ if(PPL.on&&state!=='run'&&typeof V23C!=='undefined')try{pplTC();const k=PERF2_V23.find(t=>PPL_TYPES.has(t)&&!V23C.types[t+'@pp'+PPL.q+PPL.sk]);
+  if(k){const t0=performance.now();v23Type(k);PERF2.v23ms=(PERF2.v23ms||0)+performance.now()-t0;gameIdle(perf2V23Pre);return;}}catch(e){pplLog(e,'prebuild');return;}
+ return _pre.apply(this,arguments);};}
 try{if(typeof PERF2_V23!=='undefined')for(const k of['elder','office','student'])if(!PERF2_V23.includes(k))PERF2_V23.splice(5,0,k);}catch(e){}
 // 高齡者：每一級畫質都用自己的模型（n4 只在高畫質才用）
 {const _p=v23Proxies;v23Proxies=function(out){if(PPL.on)V23_TMAP.elder='elder';return _p.apply(this,arguments);};}
@@ -31307,11 +31313,34 @@ try{if(typeof PERF2_V23!=='undefined')for(const k of['elder','office','student']
 function pplHash(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return((h>>>0)%100000)/100000;}
 function pplHashK(k){let v=PPL.hk.get(k);if(v==null){v=pplHash(k);if(PPL.hk.size>2000)PPL.hk.clear();PPL.hk.set(k,v);}return v;}
 const PPL_AUTO=['adult','adult','down','coat','office','student','kid','adult','office','elder'],PPL_V3=['ok1','gf1','gf2','ky1','ky2','fj3'];
-function pplGather(out){
+// [修 2026-12-22 交叉審查] VIS3 行人（p*、教學關 ok1／gf1／gf2／ky1／ky2／fj3）：visLvPose 每幀把原物件往上抬（走路上下跳 0～5 cm、被撞倒 +20 cm）。
+//   人形讀的是原物件的位置 → 浮空。這裡記下每個人被抬了多少（原物件 y － visNpcPose 的路面高度），v23 讀位置時扣回去：腳貼路面。
+//   碰撞照舊（visNpcOBB 0.3 m 框，用 visNpcPose，不看這裡）。
+function pplLift(npcs){if(!npcs||typeof VIS3==='undefined')return;const M=PPL.v3o||(PPL.v3o=new Map());
+ for(const n of npcs){if(n.kind!=='ped'||n.hide)continue;const o=VIS3.objs[n.id];if(!o)continue;const k=o.userData.v23k||(o.userData.v23k='v3'+n.id);
+  o.userData.pplLift=o.position.y-visNpcPose(n).y;M.set(k,o);}}
+{const _vp=visLvPose;visLvPose=function(npcs){const r=_vp.apply(this,arguments);if(PPL.on)try{pplLift(npcs);}catch(e){pplLog(e,'lift');}return r;};}
+// 被撞倒（a.down）：原本只是停住、站著浮在 20 cm 高 → 側躺在地上（不血腥）：腳底當支點繞前進方向轉 90°，頭倒向遠離玩家車的那一側，
+//   抬高半個身寬（不陷進地面）。v23Chars 照原本排好每個人的矩陣之後，再把倒地的那幾個人的矩陣換掉（用位置 x／z 對回同一個人）。
+const _pplM=new THREE.Matrix4(),_pplP=new THREE.Vector3(),_pplQ=new THREE.Quaternion(),_pplQ2=new THREE.Quaternion(),_pplS=new THREE.Vector3(),_pplZ=new THREE.Vector3(0,0,1);
+function pplHalfW(im){let w=im.userData.pplHW;if(w!=null)return w;w=.2;const g=im.geometry,p=g.attributes.position,sl=g.attributes.aSlot;
+ if(p&&sl){let m=0;for(let i=0;i<p.count;i++){const s=sl.getX(i);if(s>19.5&&s<20.5)continue;const y=p.getY(i);if(y<.25||y>1.6)continue;m=Math.max(m,Math.abs(p.getX(i)));}if(m>.05)w=m;}   // 不算傘面、腳、頭（側躺時著地的是肩膀和手臂）
+ return im.userData.pplHW=w;}
+function pplDownPose(){const D=PPL.downs;if(!D||!D.length)return;const seen=PPL.seen||(PPL.seen=new Set());seen.clear();let n=0;
+ for(const k in V23C.types){const T=V23C.types[k];for(let j=0;j<2;j++){const im=j?T.far:T.near;if(!im||!im.count||!im.userData.ppl||seen.has(im))continue;seen.add(im);const e=im.instanceMatrix.array;
+  for(let i=0;i<im.count;i++){const b=i*16;for(const a of D){if(a.ppDone||Math.abs(e[b+12]-a.x)>1e-3||Math.abs(e[b+14]-a.z)>1e-3)continue;
+   _pplM.fromArray(e,b);_pplM.decompose(_pplP,_pplQ,_pplS);
+   const ax=Math.cos(a.h),az=-Math.sin(a.h),side=((sim.x-a.x)*ax+(sim.z-a.z)*az)>0?1:-1;   // 這個人的 +x 方向（世界座標）；車在 +x 側 → 繞前進方向 +90°（頭倒向 −x）
+   _pplQ2.setFromAxisAngle(_pplZ,side*Math.PI/2);_pplQ.multiply(_pplQ2);_pplP.y+=pplHalfW(im)*_pplS.x;
+   _pplM.compose(_pplP,_pplQ,_pplS);_pplM.toArray(e,b);im.instanceMatrix.needsUpdate=true;a.ppDone=1;n++;break;}}}}
+ PPL.stat.down=n;}
+function pplGather(out){PPL.downs=PPL.downs||[];PPL.downs.length=0;
  // 以前漏掉的教學關行人（還在畫 visPedGeo 方塊人）：一樣只讀位置、原物件縮成 0
  if(typeof VIS3!=='undefined'&&typeof VIS3_GEO!=='undefined')for(const id of PPL_V3){const o=VIS3.objs[id];if(o&&o.isMesh&&VIS3_GEO[id]&&o.geometry===VIS3_GEO[id])v23GTake(out,o,o.userData.v23k||(o.userData.v23k='v3'+id));}
  const rain=(V23.rainK||0)>.25;
- for(const a of out){a.skirt=undefined;if(!a.key)continue;const h=pplHashK(a.key);
+ const V3=PPL.v3o;
+ for(const a of out){a.skirt=undefined;a.ppDone=0;if(!a.key)continue;const h=pplHashK(a.key);
+  if(V3&&a.key.charCodeAt(0)===118&&a.key.charCodeAt(1)===51){const o=V3.get(a.key);if(o&&o.parent&&o.userData.pplLift!=null){a.y-=o.userData.pplLift;if(a.down)PPL.downs.push(a);}}   // 'v3…'：腳貼路面；倒地的記下來
   if(a.type==='auto'){a.type=rain?'umbrella':PPL_AUTO[(h*PPL_AUTO.length)|0];if(a.type!=='adult'&&a.type!=='down'&&a.type!=='coat'){a.c1=undefined;a.c2=undefined;}}
   else if(a.type==='adult'&&(a.c1==null||a.key.charCodeAt(0)===115&&a.key.charCodeAt(1)===116)){const r=(h*7.31)%1;if(r<.14)a.type='office';else if(r<.24)a.type='student';}
   if(a.type==='office'){const c=PPL_OFFICE[((h*13.7)%1*PPL_OFFICE.length)|0];a.c1=c[0];a.c2=c[1];}
@@ -31319,10 +31348,14 @@ function pplGather(out){
   else if(a.type==='worker'){if(a.c1==null){const c=PPL_WORKER[((h*19.1)%1*PPL_WORKER.length)|0];a.c1=c[0];a.c2=c[1];}a.skirt=false;}}}
 {const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments);if(PPL.on)try{pplGather(out);}catch(e){pplLog(e,'gather');}return out;};}
 // 每幀：待機動作的時間、穿褲襪的比例（冬 85%、春秋 45%、夏 8%）
-{const _c=v23Chars;v23Chars=function(){try{PPL.t.value=V23.t%600;pplTC();const s=PPL.sk;PPL.sea.value=s==='W'?.85:s==='S'?.08:.45;}catch(e){}return _c.apply(this,arguments);};}
+{const _c=v23Chars;v23Chars=function(){try{PPL.t.value=V23.t%600;pplTC();const s=PPL.sk;PPL.sea.value=s==='W'?.85:s==='S'?.08:.45;}catch(e){}const r=_c.apply(this,arguments);
+ if(PPL.on&&PPL.downs&&PPL.downs.length)try{pplDownPose();}catch(e){pplLog(e,'down');}return r;};}
 
 /* ---------- 5. 腳踏車騎士（[1.4-MOVE]）：同一套頭形、髮際線、臉、手、鞋；零件編號、配色槽、變體遮罩照舊 ---------- */
-{const _r=mvRiderGeo;mvRiderGeo=function(b,q){if(!PPL.on)return _r.apply(this,arguments);try{pplRider(b,q);}catch(e){pplLog(e,'rider');_r.apply(this,arguments);}};}
+// [修 2026-12-22 交叉審查] 新騎士建到一半出錯：已經加進 b 的那部分先清掉（陣列長度、旗標、目前的零件編號還原），再走原本的騎士，不會疊兩個半套
+function pplSnap(b){const s=[];for(const o of[b,b.b])if(o)for(const k of Object.keys(o)){if(k==='cur')continue;const v=o[k];if(Array.isArray(v))s.push([o,k,v.length,0]);else if(typeof v==='boolean')s.push([o,k,v,1]);}s.cur=b.cur;return s;}
+function pplUndo(b,s){for(const[o,k,v,f]of s){if(f)o[k]=v;else o[k].length=v;}b.cur=s.cur;}
+{const _r=mvRiderGeo;mvRiderGeo=function(b,q){if(!PPL.on)return _r.apply(this,arguments);const s=pplSnap(b);try{pplRider(b,q);}catch(e){pplLog(e,'rider');PPL.stat.riderUndo=(PPL.stat.riderUndo||0)+1;pplUndo(b,s);_r.apply(this,arguments);}};}
 function pplRider(b,q){const K=MVL('#ffffff'),seg=q?8:5,D=MVL('#141210');
  const T=(pts,rad,slot,mask,sg,col)=>{b.set(0,slot,mask||0,0);b.tube(pts,rad,sg||seg,col||K);};
  // 軀幹（坐姿前傾）＋骨盆＋衣領
