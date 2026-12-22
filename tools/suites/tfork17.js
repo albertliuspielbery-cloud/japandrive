@@ -48,4 +48,5 @@ const T=require('../p17c/tlib');const {ok}=T;const ONLY=(process.env.ONLY||'wall
    ok(key+' clear: no leftover houses/trees/poles standing on a branch',r.n===0,r);}}
  if(want('hq')){const r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo,out={};for(const hq of['off','on','ultra']){Ev('hqSetLevel')(hq);for(const key of['icmiss17','jnav17']){const i=D.LEVELS.findIndex(l=>l.key===key);D.startLevel(i);for(let n=0;n<20;n++)D.runFrame(1/60,{thr:0.2,brk:0,steer:0});await new Promise(r=>requestAnimationFrame(r));out[hq+'_'+key]={n:Ev('FK.B.length'),grp:!!Ev('FK.grp&&FK.grp.parent'),ms:Ev('FK.stat.ms')};}}return out;});
   ok('hq: both levels build in standard / high / ultra',Object.values(r).every(v=>v.n>0&&v.grp),r);}
+ const fe=await pg.evaluate(()=>({fk:window.__ev('FK.err'),nv:window.__ev('NV.err'),ex:window.__ev('EX.err')}));ok('no swallowed errors in FORK/NAV/EXIT builders',fe.fk===0&&fe.nv===0&&fe.ex===0,fe);
  ok('no page errors',errs.length===0,errs);await ctx.close();T.summary('tfork17');await T.close();})().catch(async e=>{console.log('FAIL crash '+e.message);T.summary('tfork17');await T.close();});

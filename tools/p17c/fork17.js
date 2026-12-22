@@ -31,7 +31,7 @@ function fkLoc(x,z,hint,R){let best=0,bd=1e18;const i0=clamp(Math.round(hint-(R|
 /* ---------- 規格 → 分支 ---------- */
 function fkMake(sp,lv){const b={id:sp.id,sp,kind:sp.kind,L:[],R:[],C:[],U:[],Q:[],cap:sp.cap!==false,wall:sp.wall||'snow',gore:null,lane:sp.lane||null,y:0,smin:1e9,smax:-1e9,h:0};
  if(sp.kind==='sd'){const st=sp.step||4,SS=[];for(let s=sp.s0;s<sp.s1-1e-6;s+=st)SS.push(s);SS.push(sp.s1);for(const k of sp.breaks||[])if(k>sp.s0&&k<sp.s1)SS.push(k);SS.sort((a,b)=>a-b);   // breaks＝邊界跳一階的地方（鼻端），要有剛好的點
-  for(const s2 of SS){const a=posAt(s2,sp.dOut(s2)),c=posAt(s2,sp.dIn(s2));b.L.push([a.x,a.z]);b.R.push([c.x,c.z]);}
+  b.S=SS;for(const s2 of SS){const a=posAt(s2,sp.dOut(s2)),c=posAt(s2,sp.dIn(s2));b.L.push([a.x,a.z]);b.R.push([c.x,c.z]);}
   if(sp.gore){const G=sp.gore,P=[];for(let s=G.s0;s<=G.s1+1e-6;s+=2){const a=posAt(s,G.dB(s));P.push([a.x,a.z]);}for(let s=G.s1;s>=G.s0-1e-6;s-=2){const a=posAt(s,G.dA(s));P.push([a.x,a.z]);}b.gore={P,s0:G.s0,s1:G.s1,dA:G.dA,dB:G.dB};}
   b.y=posAt((sp.s0+sp.s1)/2,0).y;b.h=fkH(sp.s0);}
  else if(sp.kind==='ray'||sp.kind==='box'){const X=sp.X,h0=fkH(X),B0=posAt(X,0),o=gAt(B0,h0,sp.xi||0,sp.la||0),H=h0+(sp.ang||0),f=gFwd(H),l=gLeft(H),hw=sp.w/2,fl=sp.flare||0,len=sp.len,u0=sp.u0||0;
@@ -41,6 +41,7 @@ function fkMake(sp,lv){const b={id:sp.id,sp,kind:sp.kind,L:[],R:[],C:[],U:[],Q:[
   b.y=B0.y;b.h=H;b.o=o;b.f=f;b.l=l;b.X=X;if(sp.kind==='box')b.cap=false;}
  // 中心線、累積長度、四邊形
  let u=0;for(let i=0;i<b.L.length;i++){const c=[(b.L[i][0]+b.R[i][0])/2,(b.L[i][1]+b.R[i][1])/2];if(i)u+=Math.hypot(c[0]-b.C[i-1][0],c[1]-b.C[i-1][1]);b.C.push(c);b.U.push(u);}b.len=u;
+ b.HS=[];{let hp=null;const ref=sp.kind==='sd'?b.L:b.C;for(let i=0;i<ref.length-1;i++){const dx=ref[i+1][0]-ref[i][0],dz=ref[i+1][1]-ref[i][1];if(Math.hypot(dx,dz)>0.3)hp=Math.atan2(dx,dz);b.HS.push(hp);}for(let i=b.HS.length-1;i>=0;i--)if(b.HS[i]==null)b.HS[i]=i<b.HS.length-1?b.HS[i+1]:b.h;}   // 每段方向：'sd' 用外側邊界（內側在鼻端會跳一階，中心線方向不能用）
  for(let i=0;i<b.L.length-1;i++){const p=[b.L[i],b.L[i+1],b.R[i+1],b.R[i]];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of p){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}b.Q.push({p,x0,x1,z0,z1,i});}
  // 主線 s 範圍
  const hint=sp.kind==='sd'?(sp.s0+sp.s1)/2:sp.X;for(const q of b.L.concat(b.R)){const l=fkLoc(q[0],q[1],hint,Math.max(260,b.len+80));b.smin=Math.min(b.smin,l.s);b.smax=Math.max(b.smax,l.s);}
@@ -53,7 +54,7 @@ function fkMake(sp,lv){const b={id:sp.id,sp,kind:sp.kind,L:[],R:[],C:[],U:[],Q:[
 function fkInB(b,x,z){for(const q of b.Q)if(fkInQuad(q,x,z))return q;return null;}
 function fkInGore(b,x,z){const G=b.gore;if(!G)return false;const P=G.P;let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const a=P[i],d=P[j];if((a[1]>z)!==(d[1]>z)&&x<(d[0]-a[0])*(z-a[1])/(d[1]-a[1])+a[0])c=!c;}return c;}
 // 分支中心線上的投影：u（離口的距離）、該處方向
-function fkProj(b,x,z){let best=1e18,bu=0,bh=b.h;for(let i=0;i<b.C.length-1;i++){const a=b.C[i],c=b.C[i+1],r=fkSegD(x,z,a[0],a[1],c[0],c[1]);if(r.d<best){best=r.d;bu=b.U[i]+(b.U[i+1]-b.U[i])*r.t;bh=Math.atan2(c[0]-a[0],c[1]-a[1]);}}return{u:bu,h:bh,dist:best};}
+function fkProj(b,x,z){let best=1e18,bu=0,bh=b.h;for(let i=0;i<b.C.length-1;i++){const a=b.C[i],c=b.C[i+1],r=fkSegD(x,z,a[0],a[1],c[0],c[1]);if(r.d<best){best=r.d;bu=b.U[i]+(b.U[i+1]-b.U[i])*r.t;bh=b.HS[i];}}return{u:bu,h:bh,dist:best};}
 function fkNear(s){const out=FK._near;out.length=0;for(const b of FK.B)if(s>=b.smin-3&&s<=b.smax+3)out.push(b);return out;}
 FK._near=[];
 /* ---------- 牆：關卡 gameWall 的最外層 ---------- */
@@ -142,9 +143,19 @@ function fkZebra(B,b,y,col){const G=b.gore;if(!G)return;const sp=b.sp.gore,step=
  // 白框
  const A=[],Bd=[];for(let s=G.s0;s<=G.s1+1e-6;s+=2){const a=posAt(s,G.dA(s)+0.1),bb=posAt(s,G.dB(s)-0.1);A.push([a.x,a.z]);Bd.push([bb.x,bb.z]);}
  fkStrip(B,A,0.1,-0.1,y,null,col);fkStrip(B,Bd,0.1,-0.1,y,null,col);}
+// 柏油：每一段 4 個點；sp.drawIn(s)＝畫面從哪裡開始（主線那一側不用重複鋪）
+function fkAsph(A,b,y){const c=SURF.dry.c,sd=b.kind==='sd';for(let i=0;i<b.L.length-1;i++){const Ls=[b.L[i],b.L[i+1]],Rs=[b.R[i],b.R[i+1]],n0=A.P.length/3;
+  for(let k=0;k<2;k++){let l=Ls[k],r=Rs[k],ul,ur,v;if(sd){const s=b.S[i+k],di=Math.max(b.sp.dIn(s),b.sp.drawIn!=null?b.sp.drawIn:-1e9),q=posAt(s,di);r=[q.x,q.z];ul=b.sp.dOut(s)/4;ur=di/4;v=s/4;}
+    else{const w=Math.hypot(l[0]-r[0],l[1]-r[1]);ul=w/8;ur=-w/8;v=b.U[i+k]/4;}
+    A.P.push(l[0],y,l[1],r[0],y,r[1]);A.U.push(ul,v,ur,v);for(let m=0;m<2;m++)A.C.push(c[0]*.985,c[1]*.985,c[2]*.985);}
+  // 朝上：左前 → 左後 → 右後（前進方向左邊是 +d）
+  A.I.push(n0,n0+1,n0+2,n0+1,n0+3,n0+2);}}
+function fkAsphGeo(A){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(A.P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(A.U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(A.C,3));
+ const P=A.P,I=A.I;for(let k=0;k<I.length;k+=3){const a=I[k]*3,b=I[k+1]*3,c=I[k+2]*3;const ny=(P[b+2]-P[a+2])*(P[c]-P[a])-(P[b]-P[a])*(P[c+2]-P[a+2]);if(ny<0){const t=I[k+1];I[k+1]=I[k+2];I[k+2]=t;}}
+ const N=new Float32Array(P.length);for(let i=1;i<N.length;i+=3)N[i]=1;g.setIndex(I);g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.computeBoundingSphere();return g;}
 /* ---------- 綠底白字的高速公路標誌（canvas）：lines＝[{t,sz,x?,y?,align?,col?}]、arrow ---------- */
 const FK_TEX={};
-function fkBoardTex(key,w,h,draw){if(FK_TEX[key])return FK_TEX[key];const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=4;t.userData.fk=1;return FK_TEX[key]=t;}
+function fkBoardTex(key,w,h,draw){if(FK_TEX[key])return FK_TEX[key];const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return FK_TEX[key]=t;}
 function fkSignGreen(g,w,h,bg){const r=Math.min(w,h)*0.06;g.fillStyle='#ffffff';g.beginPath();g.moveTo(r,0);g.arcTo(w,0,w,h,r);g.arcTo(w,h,0,h,r);g.arcTo(0,h,0,0,r);g.arcTo(0,0,w,0,r);g.fill();
  g.fillStyle=bg||'#0a7a48';const m=Math.min(w,h)*0.03;g.beginPath();g.moveTo(r+m,m);g.arcTo(w-m,m,w-m,h-m,r);g.arcTo(w-m,h-m,m,h-m,r);g.arcTo(m,h-m,m,m,r);g.arcTo(m,m,w-m,m,r);g.fill();}
 function fkTxt(g,t,x,y,sz,mw,col,al,wt){g.fillStyle=col||'#fff';g.textAlign=al||'center';g.textBaseline='middle';let f=sz;g.font=(wt||'700')+' '+f+'px '+GSIGN_FONT;while(g.measureText(t).width>mw&&f>10){f-=2;g.font=(wt||'700')+' '+f+'px '+GSIGN_FONT;}g.fillText(t,x,y);}
@@ -167,14 +178,32 @@ function fkClearTest(x,z,m){if(x<FK.bx0||x>FK.bx1||z<FK.bz0||z>FK.bz1)return fal
  const hit=fkClearTest0(x,z,m);if(!hit)return false;const l=fkLoc(x,z,hit.hint,hit.r);if(Math.abs(l.d)<=BANK+0.4&&l.s>0&&l.s<totalLen)return false;return true;}
 function fkClearTest0(x,z,m){for(const b of FK.B){if(x<b.bx0-m||x>b.bx1+m||z<b.bz0-m||z>b.bz1+m)continue;const hint=b.kind==='sd'?(b.sp.s0+b.sp.s1)/2:b.X,r=Math.max(260,b.len+80);if(fkInB(b,x,z))return{hint,r};if(m>0){for(const e of b.E.concat([[b.L[0],b.R[0]]])){if(fkSegD(x,z,e[0][0],e[0][1],e[1][0],e[1][1]).d<m)return{hint,r};}}}
  for(const c of FK.clr)if(Math.hypot(x-c.x,z-c.z)<c.r+m)return{hint:c.s||0,r:400};return null;}
-function fkClearWorld(){if(!world)return 0;const M=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0),own=FK.grp;let n=0;world.updateMatrixWorld(true);
+function fkClearWorld(){if(!world)return 0;const M=new THREE.Matrix4(),P=new THREE.Vector3(),own=FK.grp,wins=new Map();let n=0;for(const w of VIS2.win)wins.set(w.o,w);world.updateMatrixWorld(true);
  const walk=o=>{if(o===own||(o.userData&&(o.userData.fk17||o.userData.dims)))return;
-  if(o.isInstancedMesh){let ch=false;const m=o.material,isTerr=m===MAT.terrain;if(!isTerr){for(let i=0;i<o.instanceMatrix.count;i++){o.getMatrixAt(i,M);P.setFromMatrixPosition(M);if(M.elements[0]===0&&M.elements[5]===0&&M.elements[10]===0)continue;P.applyMatrix4(o.matrixWorld);
-     const sc=Math.max(Math.hypot(M.elements[0],M.elements[1],M.elements[2]),Math.hypot(M.elements[8],M.elements[9],M.elements[10]));if(fkClearTest(P.x,P.z,Math.min(6,1.2+sc*0.5))){o.setMatrixAt(i,Z);ch=true;n++;}}}
+  if(o.isInstancedMesh){if(o.material===MAT.terrain)return;let ch=false;const w=wins.get(o),A=[o.instanceMatrix.array];if(w)A.push(w.MS);   // VIS2.win：視窗化的 instance 每 10 m 會從副本 MS 整批搬回來，副本也要清
+   for(const arr of A)for(let i=0;i<arr.length;i+=16){if(arr[i]===0&&arr[i+5]===0&&arr[i+10]===0)continue;P.set(arr[i+12],arr[i+13],arr[i+14]).applyMatrix4(o.matrixWorld);if(P.x<FK.bx0||P.x>FK.bx1||P.z<FK.bz0||P.z>FK.bz1)continue;
+     const sc=Math.max(Math.hypot(arr[i],arr[i+1],arr[i+2]),Math.hypot(arr[i+8],arr[i+9],arr[i+10]));if(fkClearTest(P.x,P.z,Math.min(6,1.2+sc*0.5))){for(let k=0;k<12;k++)arr[i+k]=0;ch=true;n++;}}
    if(ch)o.instanceMatrix.needsUpdate=true;}
   else if((o.isMesh||o.isSprite)&&o.geometry){const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;if(bs&&bs.radius<9&&o.material!==MAT.terrain&&o.material!==MAT.road&&o.material!==MAT.mark){P.copy(bs.center).applyMatrix4(o.matrixWorld);if(fkClearTest(P.x,P.z,Math.min(4,bs.radius*0.6))){o.visible=false;n++;}}}
   for(const ch of o.children)walk(ch);};
- walk(world);FK.stat.clr=n;return n;}
+ walk(world);FK.stat.clr=(FK.stat.clr||0)+n;try{fkCarve();}catch(e){fkLog(e,'carve');}return n;}
+/* 合併成一大塊的網格（主線邊線、路肩、人行道、聚落…）不能整個藏：落在分支上的三角形收掉（索引或頂點收成一點）。每個幾何只做一次 */
+const FK_CV=new WeakSet();
+function fkCarve(){const V=new THREE.Vector3(),own=FK.grp,skipM=new Set([MAT.terrain,MAT.road,MAT.roadGloss,MAT.roadWet].filter(Boolean));let nT=0;const box=new THREE.Box3();
+ const inB=(x,z)=>{for(const b of FK.B){if(x<b.bx0||x>b.bx1||z<b.bz0||z>b.bz1)continue;if(fkInB(b,x,z))return b;}return null;};
+ world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible||!o.geometry||FK_CV.has(o.geometry)||skipM.has(o.material))return;let p=o;while(p){if(p===own||(p.userData&&(p.userData.fk17||p.userData.dims)))return;p=p.parent;}
+  const g=o.geometry,A=g.attributes.position;if(!A||(g.userData&&g.userData.shared))return;if(!g.boundingBox)g.computeBoundingBox();box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);if(box.max.x<FK.bx0||box.min.x>FK.bx1||box.max.z<FK.bz0||box.min.z>FK.bz1)return;
+  const I=g.index,n=I?I.count/3:A.count/3;if(n<12)return;FK_CV.add(g);const e=o.matrixWorld.elements,X=[0,0,0],Y=[0,0,0],Z=[0,0,0];let k=0,hint=0;const m0=Array.isArray(o.material)?o.material[0]:o.material,mark=m0===MAT.mark||(m0&&m0.type==='MeshBasicMaterial'&&box.max.y-box.min.y<0.6);
+  for(let t=0;t<n;t++){for(let q=0;q<3;q++){const v=I?I.getX(t*3+q):t*3+q;V.fromBufferAttribute(A,v);X[q]=e[0]*V.x+e[4]*V.y+e[8]*V.z+e[12];Y[q]=e[1]*V.x+e[5]*V.y+e[9]*V.z+e[13];Z[q]=e[2]*V.x+e[6]*V.y+e[10]*V.z+e[14];}
+   const cx=(X[0]+X[1]+X[2])/3,cz=(Z[0]+Z[1]+Z[2])/3,b=inB(cx,cz);if(!b)continue;if(Math.max(Y[0],Y[1],Y[2])<b.y+0.02)continue;   // 在柏油下面的（底面）不用管
+   if(Math.max(...X)-Math.min(...X)>40||Math.max(...Z)-Math.min(...Z)>40)continue;
+   const l=locate(cx,cz,hint);hint=l.i;const far=fkLoc(cx,cz,b.kind==='sd'?(b.sp.s0+b.sp.s1)/2:b.X,Math.max(260,b.len+80));if(Math.abs(far.d)<(mark?2.85:BANK-0.15))continue;
+   if(I){const a=I.getX(t*3);I.setX(t*3+1,a);I.setX(t*3+2,a);}else{for(const q of[1,2])A.setXYZ(t*3+q,A.getX(t*3),A.getY(t*3),A.getZ(t*3));}k++;}
+  if(k){if(I)I.needsUpdate=true;else A.needsUpdate=true;nT+=k;}});FK.stat.carve=(FK.stat.carve||0)+nT;}
+// 主線路肩（|d|≥3，比車道高 4 cm、顏色淺）：在分支口的地方降到車道高度、改成柏油色，接起來才是一整片路
+function fkShoulder(){const c=SURF.dry.c;let n=0;const seen=new Set();world.traverse(o=>{if(!o.isMesh||!(o.material===MAT.road||o.material===MAT.roadGloss||o.material===MAT.roadWet)||o.parent===FK.grp)return;const A=o.geometry.attributes.position,C=o.geometry.attributes.color;if(!A||!C||seen.has(A))return;seen.add(A);let ch=false;
+  for(let i=0;i<A.count;i++){const x=A.getX(i),z=A.getZ(i);let b=null;for(const q of FK.B)if(x>=q.bx0&&x<=q.bx1&&z>=q.bz0&&z<=q.bz1&&fkInB(q,x,z)){b=q;break;}if(!b)continue;if(A.getY(i)<b.y+0.045&&C.getX(i)<0.5)continue;A.setY(i,b.y+0.02);C.setXYZ(i,c[0],c[1],c[2]);ch=true;n++;}
+  if(ch){A.needsUpdate=true;C.needsUpdate=true;}});FK.stat.sho=n;}
 // 地形壓平（分支底下）：MAT.terrain 的網格頂點落在分支（含 1.5 m 邊）裡 → 高度＝路面 −0.06
 // 共用頂點緩衝的分塊網格（splitGrid）：法線要用全部分塊的三角形一起算（computeVertexNormals 只算自己那塊，會把別塊的法線清成 0 → 變黑）
 function fkNormals(A,geos){const N=geos[0].attributes.normal;if(!N)return;const P=A.array,Na=N.array;Na.fill(0);const e1=[0,0,0],e2=[0,0,0];
@@ -197,10 +226,10 @@ function fkPrepare(lv){if(!lv||!lv.fk17||lv.pad||lv.quiz||!pts||pts.length<4){re
 function fkBuild(lv){if(!lv||!lv.fk17||!world||lv.pad||lv.quiz){FK.lv=null;FK.w=null;FK.B=[];FK.pts=null;return;}const t0=performance.now();
  if(!fkPrepare(lv))return;FK.lv=lv;FK.w=world;fkWrapWall(lv);
  const grp=new THREE.Group();grp.userData.fk17=1;grp.userData.g8=true;world.add(grp);FK.grp=grp;
- fkNR(()=>{const M=FK.M,As=fkBuf(),Mk=fkBuf(),Ye=fkBuf(),Rl=fkBuf(),Cb=fkBuf();
+ fkNR(()=>{const M=FK.M,As={P:[],U:[],C:[],I:[]},Mk=fkBuf(),Ye=fkBuf(),Rl=fkBuf(),Cb=fkBuf();
   for(const b of FK.B){const y=b.y+0.035,sp=b.sp;
-   // 柏油：每個四邊形
-   for(const q of b.Q)fkQuadF(As,q.p[0],q.p[1],q.p[2],q.p[3],y);
+   // 柏油：遊戲的 MAT.road（同一張貼圖、同樣的 uv 比例），跟主線接得起來
+   fkAsph(As,b,y);
    // 標線
    if(sp.marks)sp.marks(b,{As,Mk,Ye,Rl,Cb,y});
    if(b.gore)fkZebra(Mk,b,y+0.008);
@@ -209,13 +238,17 @@ function fkBuild(lv){if(!lv||!lv.fk17||!world||lv.pad||lv.quiz){FK.lv=null;FK.w=
   }
   if(lv.fk17Extra)lv.fk17Extra({As,Mk,Ye,Rl,Cb,grp,y:0});
   const add=(B,m,vc,nm)=>{if(!B.I.length)return null;const me=new THREE.Mesh(fkGeo(B,vc),m);me.userData.fk17=1;me.name=nm;me.receiveShadow=true;grp.add(me);return me;};
-  add(As,M.asph,false,'fkAsph');const mk=add(Mk,M.mark,false,'fkMark');if(mk)mk.renderOrder=2;const ye=add(Ye,M.yel,false,'fkYel');if(ye)ye.renderOrder=2;add(Rl,M.vc2,true,'fkRail');add(Cb,M.vc,true,'fkCurb');});
+  {const me=new THREE.Mesh(fkAsphGeo(As),MAT.road);me.userData.fk17=1;me.name='fkAsph';me.receiveShadow=true;grp.add(me);}const mk=add(Mk,M.mark,false,'fkMark');if(mk)mk.renderOrder=2;const ye=add(Ye,M.yel,false,'fkYel');if(ye)ye.renderOrder=2;add(Rl,M.vc2,true,'fkRail');add(Cb,M.vc,true,'fkCurb');});
  try{if(lv.fk17Build)fkNR(()=>lv.fk17Build(grp,lv));}catch(e){fkLog(e,'lv build');}
- try{fkFlatten();}catch(e){fkLog(e,'flat');}
+ try{fkFlatten();fkShoulder();}catch(e){fkLog(e,'flat');}
  FK.stat.ms=+(performance.now()-t0).toFixed(1);FK.stat.n=FK.B.length;}
 // 種樹／路邊道具（instChunks）：落在分支上的不種（STREET2 等之後會照原本的樹換外觀，所以要在源頭拿掉）
 {const _ic=instChunks;instChunks=function(geo,mat,list,place,CH){try{const lv=L;if(lv&&lv.fk17&&fkPrepare(lv)&&list&&list.length){const M=new THREE.Matrix4(),P=new THREE.Vector3();
    list=list.filter(t=>{place(t,M);P.setFromMatrixPosition(M);return !fkClearTest(P.x,P.z,1.5);});}}catch(e){fkLog(e,'inst');}return _ic.call(this,geo,mat,list,place,CH);};}
+// 路燈：分支上、出口看板前（lv.fk17NoLamp：[[s0,s1],…]，看板會被燈桿擋住）不放；燈桿、光暈、地面光斑一起拿掉
+{const _bl=visBuildLamps;visBuildLamps=function(lv){const r=_bl.apply(this,arguments);try{if(lv&&lv.fk17&&fkPrepare(lv)&&VISL.im){const im=VISL.im,M=new THREE.Matrix4(),P=new THREE.Vector3(),keep=[],Z=lv.fk17NoLamp||[];
+   VISL.list.forEach((h,i)=>{im.getMatrixAt(i,M);P.setFromMatrixPosition(M);if(Z.some(z=>h.s>z[0]&&h.s<z[1])||fkClearTest(P.x,P.z,1.2)||fkClearTest(h.x,h.z,0)){if(VISL.glow){VISL.glow.geometry.attributes.position.setXYZ(i,0,-999,0);}return;}keep.push([M.clone(),h]);});
+   if(keep.length<VISL.list.length){const n=new THREE.InstancedMesh(im.geometry,im.material,Math.max(1,keep.length));keep.forEach((k,i)=>n.setMatrixAt(i,k[0]));n.count=keep.length;n.frustumCulled=false;n.name=im.name;Object.assign(n.userData,im.userData);im.parent.add(n);im.parent.remove(im);VISL.im=n;VISL.list=keep.map(k=>k[1]);}}}catch(e){fkLog(e,'lamp');}return r;};}
 // 市區房子（gameTownBuild 的方塊房子＋屋頂＋電線桿）：建完馬上把壓到分支的拿掉（f24TownDress 之後會照這些位置蓋細節房子）
 {const _tb=gameTownBuild;gameTownBuild=function(lv){const lvv=lv||L;let add=[];try{if(lvv&&lvv.fk17&&lvv.fk17Town){add=lvv.fk17Town();GRU.spots.push(...add);}}catch(e){fkLog(e,'town spots');}
   let r;try{r=_tb.apply(this,arguments);}finally{if(add.length)GRU.spots=GRU.spots.filter(sp=>!add.includes(sp));}
@@ -255,13 +288,19 @@ function fkSubEl(){let e=$('fkSub');if(e)return e;e=gameEl('div','fk-sub',null,$
   '.fk-sub[hidden]{display:none}.fk-sub.old{opacity:.55}.fk-sh{display:flex;align-items:center;gap:7px;font-size:12px;opacity:.85}.fk-ic{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:#ffd200;color:#111;font-size:13px}.fk-tag{flex:1}'+
   '.fk-rp{pointer-events:auto;font:inherit;font-size:12px;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:3px 10px}'+
   '.fk-sj{font-size:19px;font-weight:700;line-height:1.35;margin-top:5px;letter-spacing:.01em}.fk-sj em{font-style:normal;color:#ffd84a}.fk-sz{font-size:13.5px;opacity:.88;margin-top:3px}.fk-sz:empty{display:none}.fk-kw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.fk-kw:empty{display:none}'+
+  '.fk-sub.top,#app.touch-mode .fk-sub.top{bottom:auto;top:170px;background:linear-gradient(180deg,rgba(30,62,122,.94),rgba(20,46,98,.94));border:1.5px solid rgba(120,165,235,.75);border-radius:12px;padding:7px 12px 9px}.fk-sub.top.old{opacity:.0}'+
   '.fk-kw span{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:7px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22)}'+
   '#app.touch-mode .fk-sub{bottom:calc(env(safe-area-inset-bottom,0px) + 132px);padding:7px 11px 8px}#app.touch-mode .fk-sj{font-size:17px}#app.touch-mode .fk-sz{font-size:12.5px}@media (orientation:landscape){#app.touch-mode .fk-sub{bottom:calc(env(safe-area-inset-bottom,0px) + 12px);left:calc(env(safe-area-inset-left,0px) + 190px);right:calc(env(safe-area-inset-right,0px) + 190px)}}';
  document.head.appendChild(st);e.querySelector('.fk-rp').addEventListener('click',ev=>{ev.stopPropagation();const r=FK.subLast;if(r&&r.jp)fkSayJa(r.raw||r.jp.replace(/<[^>]+>/g,''));});return e;}
 // o＝{jp（可含 <em>）, raw（唸的文字）, zh, kw:[…], tag, sec}
 function fkSub(o){const e=fkSubEl();FK.subLast=o;e.querySelector('.fk-tag').textContent=o.tag||'導航語音（日文）';e.querySelector('.fk-sj').innerHTML=o.jp||'';e.querySelector('.fk-sz').textContent=o.zh||'';
  const kw=e.querySelector('.fk-kw');kw.textContent='';for(const k of o.kw||[])gameEl('span','',null,kw).textContent=k;e.querySelector('.fk-rp').hidden=!!o.noRp;
- e.classList.remove('old');e.hidden=false;clearTimeout(FK.subT);FK.subT=setTimeout(()=>{if(e)e.classList.add('old');},(o.sec||7)*1000);}
+ e.classList.toggle('top',!!o.top);e.classList.toggle('fk-stk',!!o.top);if(o.top)e.dataset.ord=2;else e.style.top='';e.classList.remove('old');e.hidden=false;clearTimeout(FK.subT);if(o.top)try{fkTopLayout();}catch(_){}FK.subT=setTimeout(()=>{if(e)e.classList.add('old');},(o.sec||7)*1000);}
+// 導航卡、提示卡排在左上資訊、檔位、教練提示的下面，不互相蓋（每 12 幀量一次）
+function fkTopLayout(){const el=[...document.querySelectorAll('.fk-stk')].filter(e=>!e.hidden&&e.offsetParent!==null||(!e.hidden&&getComputedStyle(e).position==='fixed'));if(!el.length)return;let b=0;for(const q of['#m9left','#hud .m9-gear','#hud .m9-spd','#exEtc','#nvCnt']){const e=document.querySelector(q);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.top<innerHeight*.35)b=Math.max(b,r.bottom);}
+ if(coachEl&&!coachEl.hidden&&!coachEl.classList.contains('v23-out')){const r=coachEl.getBoundingClientRect();if(r.height&&r.top<innerHeight*.45)b=Math.max(b,r.bottom);}
+ b=Math.max(b,60)+7;el.sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0));for(const e of el){const t=Math.round(b)+'px';if(e.style.top!==t)e.style.top=t;b+=e.getBoundingClientRect().height+6;}}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(L&&L.fk17&&state==='run'&&(VIS.frameN%12)===0&&innerHeight>innerWidth)fkTopLayout();}catch(e){fkLog(e,'lay');}return r;};}
 function fkSubHide(){const e=$('fkSub');if(e)e.hidden=true;clearTimeout(FK.subT);}
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);if(id!=='hud')fkSubHide();return r;};}
 // 停住（對話、收費亭）：物理停、計時照走；fkHold(false) 放開

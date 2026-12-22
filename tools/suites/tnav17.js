@@ -35,7 +35,7 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
    let n=0;for(let k=0;k<6;k++){document.getElementById('nvWp').click();await w(20);const W=Ev('NV.warm');const a=W.q[W.i][1];document.querySelector('.nv-wr button[data-a="'+a+'"]').click();n++;await w(20);}
    const W=Ev('NV.warm');return{seg,pvJa,pvFull,store,wi:W.i,wok:W.ok,wq:document.getElementById('nvWq').innerText,gl:document.querySelectorAll('.nv-gl b').length,go:document.getElementById('brGo').textContent};});
   ok('brief: 3 subtitle levels, choice stored',r.seg.length===3&&r.store==='ja',r);ok('brief: preview "Japanese only" has no Chinese gloss; "full" has it',!/紅綠燈/.test(r.pvJa)&&/紅綠燈/.test(r.pvFull),{ja:r.pvJa,full:r.pvFull});
-  ok('brief: warm-up 6 questions scored',r.wi===6&&r.wok===6&&/6／6|6\/6/.test(r.wq),r.wq);ok('brief: phrase list (6) and 出發 button',r.gl===6&&r.go==='出發',r);ok('brief: no errors',errs.length===0,errs);await ctx.close();}
+  ok('brief: warm-up 6 questions scored',r.wi===6&&r.wok===6&&/6／6|6\/6/.test(r.wq),r.wq);ok('brief: phrase list (6) and 出發 button',r.gl===6&&r.go==='出發',r);ok('brief: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
  if(want('drive')){const {pg,errs,ctx}=await T.page({});await pg.evaluate(p=>window.__ev(p),PLAN);await START(pg,'kw');
   const r=await pg.evaluate(async()=>{const Ev=window.__ev,w=ms=>new Promise(r=>setTimeout(r,ms));const P=window.__nplan({});const subs=[];let lastSub='';
    const out=await window.__drv({dAt:P.dAt,vAt:P.vAt,T:320,stop:()=>{const t=(document.querySelector('#fkSub .fk-sj')||{}).textContent||'';if(t&&t!==lastSub){lastSub=t;subs.push(t);}return false;}});await w(800);
@@ -46,7 +46,7 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
   ok('drive: heard 9+ Japanese lines incl. 道なり／2つ目の信号／右車線／斜め左／目的地周辺',r.subs.length>=9&&['道なり','2つ目の信号','右車線','斜め左','目的地周辺'].every(k=>r.subs.some(t=>t.includes(k))),r.subs);
   ok('drive: result lists every line with ✓ and a replay button',r.li===7&&r.ok===7&&r.ply===7,{li:r.li,ok:r.ok,ply:r.ply});
   const rp=await pg.evaluate(async()=>{const Ev=window.__ev;const b=document.querySelectorAll('#nvRes .nv-ply')[2];const n0=Ev('FKV.pon');b.click();return{n:Ev('FKV.pon')-n0,last:Ev('FKV.last')};});
-  ok('drive: replay button speaks that line again',rp.n===1&&/2つ目の信号/.test(rp.last),rp);ok('drive: no errors',errs.length===0,errs);await ctx.close();}
+  ok('drive: replay button speaks that line again',rp.n===1&&/2つ目の信号/.test(rp.last),rp);ok('drive: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
  if(want('wrong')){const {pg,errs,ctx}=await T.page({});await pg.evaluate(p=>window.__ev(p),PLAN);await START(pg,'full');
   const r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo,w=ms=>new Promise(r=>setTimeout(r,ms));const P=window.__nplan({});
    await window.__drv({dAt:P.dAt,vAt:P.vAt,T:60,stop:c=>c.s>NV_X.j1-40});const h0=Ev('sim.psi');let fr=null;
@@ -60,7 +60,7 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
   ok('wrong: HUD counter shows 轉錯 1',/轉錯 1/.test(r.cnt),r.cnt);
   const r2=await pg.evaluate(async()=>{const Ev=window.__ev,w=ms=>new Promise(r=>setTimeout(r,ms));const P=window.__nplan({});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:320});await w(800);const N=Ev('L._st.nv');
    return{g:Ev('lastResult&&lastResult.grade'),i1:N.res.i1.ok,top:(document.querySelector('#nvRes .nv-top')||{}).innerText||'',ng:document.querySelectorAll('#nvRes li.ng').length,stats:Ev('lastResult.stats')};});
-  ok('wrong: finish with one wrong turn → B, that line ✕, "most important problem" card',r2.g==='B'&&r2.i1===false&&r2.ng===1&&/信号/.test(r2.top),r2);ok('wrong: no errors',errs.length===0,errs);await ctx.close();}
+  ok('wrong: finish with one wrong turn → B, that line ✕, "most important problem" card',r2.g==='B'&&r2.i1===false&&r2.ng===1&&/信号/.test(r2.top),r2);ok('wrong: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
  if(want('all')){const {pg,errs,ctx}=await T.page({});await START(pg,'kw');
   const r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;const F=Ev('FK'),out={};
    for(const b of F.B){if(!b.sp.wrong)continue;Ev('L._st.nv=null');Ev('FK.frz=null');D.runFrame(1/60,{thr:0,brk:0,steer:0});
@@ -69,7 +69,7 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
     Ev('placeSim')(l.s,l.d,Ev('wrapA')(hd-l.h),4);Ev('cam').init=false;D.runFrame(1/60,{thr:0,brk:0,steer:0});D.runFrame(1/60,{thr:0,brk:0,steer:0});
     const N=Ev('L._st.nv');out[b.id]={frz:!!Ev('FK.frz'),d:+l.d.toFixed(1),wrong:N?N.wrong:-1,state:Ev('state')};Ev('FK.frz=null');const ov=document.getElementById('fkOv');if(ov)ov.hidden=true;}
    return out;});
-  const bad=Object.entries(r).filter(([k,v])=>!(v.frz&&v.wrong===1&&v.state==='run'));ok('all: every wrong branch (11) triggers a re-route',Object.keys(r).length===11&&bad.length===0,bad.length?bad:Object.keys(r));ok('all: no errors',errs.length===0,errs);await ctx.close();}
+  const bad=Object.entries(r).filter(([k,v])=>!(v.frz&&v.wrong===1&&v.state==='run'));ok('all: every wrong branch (11) triggers a re-route',Object.keys(r).length===11&&bad.length===0,bad.length?bad:Object.keys(r));ok('all: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
  if(want('lane')){const {pg,errs,ctx}=await T.page({});await pg.evaluate(p=>window.__ev(p),PLAN);await START(pg,'kw');
   const r=await pg.evaluate(async()=>{const Ev=window.__ev,w=ms=>new Promise(r=>setTimeout(r,ms));Ev('placeSim(NV_X.ow0+40,LANE,0,8)');Ev('cam').init=false;const P=window.__nplan({left:true});
    await window.__drv({dAt:P.dAt,vAt:()=>30,T:60,stop:c=>c.s>NV_X.lf+80});const N=Ev('L._st.nv');return{lane:N.res.i5.lane,ok:N.res.i5.ok,frz:!!Ev('FK.frz'),state:Ev('state'),s:Ev('sim.s')};});
@@ -81,7 +81,7 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
   ok('novoice: brief says subtitles + chime; warm-up shows the Japanese text to read',/語音合成|字幕/.test(br.vo)&&/[ぁ-ん]|方向|車線/.test(br.wq),br);
   await START(pg,'ja');const r=await pg.evaluate(async()=>{const Ev=window.__ev,w=ms=>new Promise(r=>setTimeout(r,ms));const P=window.__nplan({});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:320});await w(800);
    return{g:Ev('lastResult&&lastResult.grade'),pon:Ev('FKV.pon'),said:Ev('FKV.said'),err:Ev('FKV.err')};});
-  ok('novoice: whole route playable (A) with chime only',r.g==='A'&&r.pon>=9&&r.said===0,r);ok('novoice: no errors',errs.length===0,errs);await ctx.close();}
+  ok('novoice: whole route playable (A) with chime only',r.g==='A'&&r.pon>=9&&r.said===0,r);ok('novoice: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
  if(want('en')){const {pg,errs,ctx}=await T.page({lang:'en'});await pg.evaluate(p=>window.__ev(p),PLAN);
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;const i=D.LEVELS.findIndex(l=>l.key==='jnav17');Ev('openBrief')(i);await new Promise(r=>setTimeout(r,300));document.getElementById('nvWp').click();await new Promise(r=>setTimeout(r,100));});
   const h1=await T.hanLeft(pg,'#brief');ok('en: brief has no Chinese (Japanese practice text excluded)',h1.length===0,h1.slice(0,8));
@@ -90,5 +90,5 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;const P=window.__nplan({});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:60,stop:c=>c.s>NV_X.j1-40});const h0=Ev('sim.psi');await window.__drv({pt:(c)=>({x:c.x+Math.sin(h0)*30,z:c.z+Math.cos(h0)*30}),vAt:()=>20,T:20,stop:()=>!!Ev('FK.frz')});for(let n=0;n<70;n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});});
   const h3=await T.hanLeft(pg,'#fkOv');ok('en: re-route overlay has no Chinese',h3.length===0,h3);
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;for(let n=0;n<200&&Ev('FK.frz');n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});const P=window.__nplan({});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:320});await new Promise(r=>setTimeout(r,1500));});
-  const h4=await T.hanLeft(pg,'#result');ok('en: result page has no Chinese',h4.length===0,h4.slice(0,8));ok('en: no errors',errs.length===0,errs);await ctx.close();}
+  const h4=await T.hanLeft(pg,'#result');ok('en: result page has no Chinese',h4.length===0,h4.slice(0,8));ok('en: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
  T.summary('tnav17');await T.close();})().catch(async e=>{console.log('FAIL crash '+e.message);T.summary('tnav17');await T.close();});

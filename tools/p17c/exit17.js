@@ -17,7 +17,7 @@ const EX_D=30,EX_LS=220;
 function exG(sA){const g={sA,sT:sA+60,sG:sA+200};g.sR=g.sG+EX_LS;g.del=s=>{const t=clamp((s-g.sG)/EX_LS,0,1);return EX_D*(1-Math.cos(Math.PI*t))/2;};
  g.sN=g.sG+EX_LS*Math.acos(1-2*3.2/EX_D)/Math.PI;   // 鼻端：分開 3.2 m
  g.sW0=g.sR+20;g.sW1=g.sW0+60;g.sI0=g.sW1;g.sI1=g.sI0+26;g.sC1=g.sI1+40;g.sE=g.sC1+90;g.dc=4.75+EX_D;
- // 收費站三條車道（d 大＝左）：L＝ETC 専用、M＝ETC・一般、R＝一般；島 A（L 右側）、B（M 右側）、C（R 右側＝牆）
+ // 收費站三條車道（d 大＝左）：L＝一般（有人）、M＝ETC・一般、R＝ETC 専用（核准圖：左邊一般、右邊 ETC）；島 A（L 右側）、B（M 右側）、C（R 右側＝牆）；收費亭在車道右側＝駕駛座那一側
  g.lane={L:g.dc+5.3,M:g.dc,R:g.dc-5.3};g.isl={A:[g.dc+1.65,g.dc+3.65],B:[g.dc-3.65,g.dc-1.65]};g.wOut=g.dc+7.75;g.wIn=g.dc-6.95;
  g.booth=s=>s;g.boothS=g.sI0+14;g.gateS=g.sI1-1.2;
  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
@@ -27,9 +27,10 @@ function exG(sA){const g={sA,sT:sA+60,sG:sA+200};g.sR=g.sG+EX_LS;g.del=s=>{const
  return g;}
 const EX_IC=[{k:'minato',jp:'みなと',ro:'Minato',sA:2200},{k:'sakura',jp:'さくら',ro:'Sakura',sA:4300}];
 for(const ic of EX_IC)ic.g=exG(ic.sA);
+const EX_NEXT_S=EX_IC[0].g.sN+110;
 const EX_RET=EX_IC[0].sA-900;   // 回程放回的位置（みなと IC 前約 1 km）
 /* ---------- 匝道分支規格（[1.7-FORK] kind 'sd'） ---------- */
-function exFk(ic){const g=ic.g;return{id:ic.k,kind:'sd',s0:g.sA,s1:g.sE,step:4,breaks:[g.sN-0.002,g.sN],dIn:g.wallIn,dOut:g.wallOut,cap:true,wall:'rail',
+function exFk(ic){const g=ic.g;return{id:ic.k,kind:'sd',s0:g.sA,s1:g.sE,step:4,breaks:[g.sN-0.002,g.sN],drawIn:2.9,dIn:g.wallIn,dOut:g.wallOut,cap:true,wall:'rail',
  holes:[[g.sI0,g.sI1,g.isl.A[0],g.isl.A[1]],[g.sI0,g.sI1,g.isl.B[0],g.isl.B[1]]],
  gore:{s0:g.sG,s1:g.sN,dA:()=>3.0,dB:g.laneIn,step:3.2,ang:0.62},
  marks(b,B){exMarks(ic,b,B);},rails(b){return exRails(ic);}};}
@@ -59,6 +60,8 @@ const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交
  tips:['出口在左邊：看到「2 km」就開始找空檔換到左車道，打方向燈、看左後照鏡和死角。','進了減速車道才減速；導流帶（白色斑馬紋）不要壓過去。','錯過了：繼續開到下一個出口。高速公路上倒車、迴轉、停路肩都是違規，也非常危險。','下一個出口的收費站：ETC 卡先拔出，走「一般」或「ETC／一般」車道，停下來告訴收費員你錯過了。','通常可以這樣處理（費用算原本入口到目的 IC），實際以現場工作人員指示為準。'],
  goal:'錯過出口不扣分。違規 0、危險 0 是 A；有危險動作是 B；有違規是 C；倒車、逆走（迴轉）或撞車就結束。',
  tick(L0,st,c,dt){return exTick(L0,st,c,dt);},evaluate(st){return exEval(this,st);},
+ // 看板前面 100 m 內不放路燈（燈桿會擋到牌面）；分流點附近也不放
+ fk17NoLamp:EX_IC.flatMap(ic=>[[ic.sA-12,ic.g.sN+40]].concat((ic.k==='minato'?[2000,1000,500]:[1000,500]).map(o=>[ic.sA-o-70,ic.sA-o+4]))).concat([[EX_NEXT_S-100,EX_NEXT_S+4]]),
  fk17:EX_IC.map(exFk),fk17Kind:exMainKind,fk17Flat:exFlat,
  fk17Build(grp,lv){exBuild(grp,lv);}});
 EX17.lede=EX17.short;
@@ -66,58 +69,63 @@ try{USE[EX_KEY]=['油門','煞車','方向盤'];GTOPIC[EX_KEY]='錯過交流道'
 IAP_FREE.add(EX_KEY);   // 免費
 queueMicrotask(()=>queueMicrotask(()=>{try{fkRegLevel(EX17,6);}catch(e){exLog(e,'reg');}}));
 /* ---------- 標誌、收費站、緩衝筒、匝道盡頭 ---------- */
-function exTexPre(ic,dist){const key='ex_pre_'+ic.k+'_'+dist;return fkBoardTex(key,512,320,(g,w,h)=>{fkSignGreen(g,w,h);fkTxt(g,ic.jp,w*0.42,h*0.3,96,w*0.7);fkTxt(g,ic.ro.toUpperCase()+' IC',w*0.42,h*0.52,34,w*0.7,'#fff','center','600');
- g.fillStyle='#fff';g.fillRect(w*0.06,h*0.64,w*0.88,4);fkTxt(g,'出口',w*0.25,h*0.81,64,w*0.4);fkTxt(g,dist,w*0.62,h*0.81,72,w*0.36,'#fff','center','800');
- // ↖ 出口箭頭
- g.save();g.translate(w*0.86,h*0.32);g.rotate(-Math.PI/4);g.fillStyle='#fff';g.fillRect(-9,-8,18,56);g.beginPath();g.moveTo(-30,-6);g.lineTo(0,-44);g.lineTo(30,-6);g.closePath();g.fill();g.restore();});}
-function exTexNext(){return fkBoardTex('ex_next',512,300,(g,w,h)=>{fkSignGreen(g,w,h);fkTxt(g,'次の出口',w*0.5,h*0.2,48,w*0.8,'#fff','center','600');fkTxt(g,'さくら',w*0.36,h*0.52,84,w*0.5);fkTxt(g,'2km',w*0.78,h*0.52,72,w*0.3,'#fff','center','800');
- g.fillStyle='#fff';g.fillRect(w*0.06,h*0.7,w*0.88,3);fkTxt(g,'SAKURA IC',w*0.5,h*0.84,34,w*0.8,'#fff','center','600');});}
-function exTexExit(ic){return fkBoardTex('ex_exit_'+ic.k,640,260,(g,w,h)=>{fkSignGreen(g,w,h);fkTxt(g,'出口',w*0.22,h*0.5,96,w*0.36);fkTxt(g,ic.jp,w*0.62,h*0.4,80,w*0.44);fkTxt(g,ic.ro.toUpperCase(),w*0.62,h*0.72,34,w*0.44,'#fff','center','600');
- g.save();g.translate(w*0.9,h*0.48);g.rotate(-Math.PI/4);g.fillStyle='#fff';g.fillRect(-8,-6,16,50);g.beginPath();g.moveTo(-26,-4);g.lineTo(0,-38);g.lineTo(26,-4);g.closePath();g.fill();g.restore();});}
-function exTexNose(){return fkBoardTex('ex_nose',256,256,(g,w,h)=>{fkSignGreen(g,w,h);fkTxt(g,'出口',w*0.5,h*0.32,78,w*0.8);g.save();g.translate(w*0.5,h*0.72);g.rotate(-Math.PI/4);g.fillStyle='#fff';g.fillRect(-9,-4,18,52);g.beginPath();g.moveTo(-30,-2);g.lineTo(0,-40);g.lineTo(30,-2);g.closePath();g.fill();g.restore();});}
-function exTexLane(k){return fkBoardTex('ex_lane_'+k,360,150,(g,w,h)=>{const P='#6a2fa8',G='#0a7a48';
- if(k==='L'){g.fillStyle=P;g.fillRect(0,0,w,h);fkTxt(g,'ETC',w*0.5,h*0.42,84,w*0.9);fkTxt(g,'専用',w*0.5,h*0.82,40,w*0.9);}
- else if(k==='M'){g.fillStyle=P;g.fillRect(0,0,w/2,h);g.fillStyle=G;g.fillRect(w/2,0,w/2,h);fkTxt(g,'ETC',w*0.25,h*0.5,62,w*0.45);fkTxt(g,'一般',w*0.75,h*0.5,60,w*0.45);}
- else{g.fillStyle=G;g.fillRect(0,0,w,h);fkTxt(g,'一般',w*0.5,h*0.44,82,w*0.9);fkTxt(g,'係員',w*0.5,h*0.84,36,w*0.9);}
- g.strokeStyle='#fff';g.lineWidth=6;g.strokeRect(3,3,w-6,h-6);});}
-function exTexToll(ic){return fkBoardTex('ex_toll_'+ic.k,768,120,(g,w,h)=>{g.fillStyle='#0a7a48';g.fillRect(0,0,w,h);fkTxt(g,ic.jp+' 料金所',w*0.5,h*0.52,72,w*0.9);});}
-function exBuild(grp,lv){const M=FK.M,B=fkBuf();
+// 看板照核准圖（日本高速公路綠底 #13703d、白框、白字；「出口 EXIT」白底綠字方塊）；地名全部虛構
+const EX_JP='"Hiragino Sans","Noto Sans JP","Noto Sans TC",sans-serif';
+function exSg(key,w,h,draw){return fkBoardTex(key,w,h,(g,W,H)=>{g.fillStyle='#13703d';g.fillRect(0,0,W,H);g.strokeStyle='#fff';g.lineWidth=6;g.strokeRect(8,8,W-16,H-16);g.fillStyle='#fff';g.strokeStyle='#fff';g.textBaseline='middle';draw(g,W,H);});}
+function exTx(g,t,x,y,px,al,wt){g.font=(wt||'700')+' '+px+'px '+EX_JP;g.textAlign=al||'center';g.fillText(t,x,y);}
+function exAr(g,x,y,ang,len){g.save();g.translate(x,y);g.rotate(ang);g.lineWidth=13;g.beginPath();g.moveTo(0,len*.5);g.lineTo(0,-len*.5);g.stroke();g.beginPath();g.moveTo(-20,-len*.5+20);g.lineTo(0,-len*.5-8);g.lineTo(20,-len*.5+20);g.closePath();g.fill();g.restore();}
+function exBx(g,x,y,w,h){g.fillStyle='#fff';g.fillRect(x,y,w,h);g.fillStyle='#13703d';exTx(g,'出口',x+w/2,y+h*.4,h*.52);exTx(g,'EXIT',x+w/2,y+h*.84,h*.22);g.fillStyle='#fff';}
+const EX_TOWN={minato:'東港',sakura:'北浜'};
+function exTexPre(ic,dist){return exSg('ex_pre_'+ic.k+'_'+dist,512,256,g=>{exTx(g,ic.jp,170,60,54);exTx(g,'IC',282,66,34,'left');exTx(g,dist,430,62,/m$/.test(dist)&&!/km/.test(dist)?40:46);g.fillRect(24,100,464,3);exTx(g,ic.jp,170,152,42);exTx(g,EX_TOWN[ic.k],170,208,40);exBx(g,348,124,130,104);});}
+function exTexNext(){return exSg('ex_next',512,320,g=>{[['さくら','2'],['東港','14'],['北浜','28']].forEach(([a,b],i)=>{const y=66+i*94;exTx(g,a,60,y,56,'left');exTx(g,b,380,y,60,'right');exTx(g,'km',398,y+8,36,'left');});});}
+function exTexExit(ic){return exSg('ex_exit_'+ic.k,512,256,g=>{exBx(g,24,24,160,118);exTx(g,ic.jp+' IC',340,62,48);exTx(g,ic.jp,300,150,44);exTx(g,EX_TOWN[ic.k],300,208,40);exAr(g,452,178,-.62,96);});}
+function exTexNose(){return exSg('ex_nose',256,200,g=>{exTx(g,'出口',128,56,60);exTx(g,'EXIT',128,104,28);exAr(g,128,152,-.75,50);});}
+function exTexLane(k){return fkBoardTex('ex_lane_'+k,256,128,(g,W,H)=>{const G='#14733f',P='#6d2d84';g.textAlign='center';g.textBaseline='middle';
+ if(k==='M'){g.fillStyle=P;g.fillRect(0,0,128,128);g.fillStyle=G;g.fillRect(128,0,128,128);}else{g.fillStyle=k==='L'?G:P;g.fillRect(0,0,256,128);}g.strokeStyle='#fff';g.lineWidth=6;g.strokeRect(6,6,244,116);g.fillStyle='#fff';
+ if(k==='L'){g.font='900 62px '+EX_JP;g.fillText('一般',128,54);g.font='700 24px '+EX_JP;g.fillText('係員',128,102);}
+ else if(k==='R'){g.font='900 60px Arial,sans-serif';g.fillText('ETC',128,50);g.font='700 26px '+EX_JP;g.fillText('専用 20km/h',128,100);}
+ else{g.fillRect(126,8,4,112);g.font='900 42px Arial,sans-serif';g.fillText('ETC',68,66);g.font='900 46px '+EX_JP;g.fillText('一般',190,66);}});}
+function exTexToll(ic){return fkBoardTex('ex_toll_'+ic.k,768,120,(g,w,h)=>{g.fillStyle='#13703d';g.fillRect(0,0,w,h);fkTxt(g,ic.jp+' 料金所',w*0.5,h*0.52,72,w*0.9);});}
+function exBuild(grp,lv){const M=FK.M,B=fkBuf(),POST=[0.62,0.65,0.68],CON=[0.7,0.71,0.7],ROOF=[0.86,0.87,0.87],DK=[0.23,0.25,0.27],YL=[0.93,0.76,0.02],BK=[0.13,0.13,0.13];
  for(const ic of EX_IC){const g=ic.g,sA=g.sA;
-  // 出口預告：2 km、1 km、500 m（左路肩外，板 3.2×2.0）
-  const pre=ic.k==='minato'?[[2000,'2km'],[1000,'1km'],[500,'500m']]:[[1000,'1km'],[500,'500m']];
-  for(const[off,t]of pre)fkBoard(grp,exTexPre(ic,t),sA-off,6.2,3.4,2.1,2.4,{B});
-  // 減速車道起點：門架「出口 みなと」（掛在減速車道上方）
-  fkGantry(grp,sA+30,9.2,-4.62,6.3,exTexExit(ic),4.6,1.85,6.4,B);
-  // 鼻端：緩衝筒（黃黑）＋小「出口」牌
-  {const nd=(BANK+g.wallIn(g.sN+0.5))/2,p=posAt(g.sN+0.8,nd);const cyl=new THREE.Mesh(new THREE.CylinderGeometry(0.42,0.42,0.95,16),exMat('drum'));cyl.position.set(p.x,p.y+0.48,p.z);grp.add(cyl);
-   const p2=posAt(g.sN+3,nd);fkBoard(grp,exTexNose(),g.sN+3,nd,1.0,1.0,1.4,{B});void p2;}
-  // 收費站：雨棚（柱子在島上）、收費亭、島、柵欄、車道牌
-  const sC=(g.sI0+g.sI1)/2,cp=posAt(sC,g.dc+0.4);fkBox(B,cp.x,cp.z,cp.y+5.6,cp.y+6.4,cp.h,7,(g.wOut-g.wIn+2.5)/2,[0.9,0.91,0.92]);
-  const band=new THREE.Mesh(new THREE.PlaneGeometry(g.wOut-g.wIn+2,1.0),new THREE.MeshLambertMaterial({map:exTexToll(ic)}));const bp=posAt(sC-7.05,g.dc+0.4);band.position.set(bp.x,bp.y+6.0,bp.z);band.rotation.y=bp.h+Math.PI;grp.add(band);
-  for(const[k,d]of[['L',g.lane.L],['M',g.lane.M],['R',g.lane.R]]){const sp=posAt(sC-7.1,d);const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1.08),new THREE.MeshBasicMaterial({map:exTexLane(k)}));pl.position.set(sp.x,sp.y+4.85,sp.z);pl.rotation.y=sp.h+Math.PI;grp.add(pl);}
-  const isl=[g.isl.A,g.isl.B,[g.wIn-2.0,g.wIn]];
-  for(const[d0,d1]of isl){const dm=(d0+d1)/2,c=posAt(sC,dm);fkBox(B,c.x,c.z,c.y,c.y+0.25,c.h,(g.sI1-g.sI0)/2,(d1-d0)/2,[0.78,0.79,0.8]);
-   // 島頭黃黑
-   const n=posAt(g.sI0+0.6,dm);fkBox(B,n.x,n.z,n.y,n.y+0.9,n.h,0.6,(d1-d0)/2-0.05,[0.95,0.75,0.05]);
-   // 收費亭（窗在左側＝面向左邊車道的駕駛座）
-   const bo=posAt(g.boothS,dm);fkBox(B,bo.x,bo.z,bo.y+0.25,bo.y+2.6,bo.h,1.5,(d1-d0)/2-0.2,[0.95,0.95,0.93]);fkBox(B,bo.x,bo.z,bo.y+2.6,bo.y+2.8,bo.h,1.6,(d1-d0)/2-0.1,[0.55,0.58,0.6]);
-   const w=posAt(g.boothS,d1-0.19);fkBox(B,w.x,w.z,w.y+1.15,w.y+2.2,w.h,0.9,0.02,[0.18,0.24,0.3]);
-   // 雨棚柱
-   for(const so of[g.sI0+3,g.sI1-3]){const q=posAt(so,dm);fkBox(B,q.x,q.z,q.y,q.y+5.7,q.h,0.2,0.2,[0.8,0.82,0.84]);}}
-  // 柵欄（每條車道一支，從右側島伸出）
-  ic.gates=[];for(const k of['L','M','R']){const d=g.lane[k],dR=d-1.65,p=posAt(g.gateS,dR+0.05),piv=new THREE.Group();piv.position.set(p.x,p.y+0.95,p.z);piv.rotation.y=p.h;const arm=new THREE.Group();piv.add(arm);
-   const bar=new THREE.Mesh(new THREE.BoxGeometry(3.0,0.09,0.09),new THREE.MeshLambertMaterial({map:gameStripeTex()}));bar.position.x=1.5;arm.add(bar);grp.add(piv);ic.gates.push({k,arm,ang:0});}
+  // 出口預告：2 km、1 km、500 m（跨車道門架，牌面在左車道上方，不會被路邊的燈桿、樹擋到）
+  const pre=ic.k==='minato'?[[2000,'2 km'],[1000,'1 km'],[500,'500 m']]:[[1000,'1 km'],[500,'500 m']];
+  for(const[off,t]of pre)fkGantry(grp,sA-off,5.3,-4.62,6.95,exTexPre(ic,t),4.8,2.4,1.5,B);
+  // 減速車道起點＋分流點：左側懸臂「出口 みなと IC ↖」（柱子在護欄外）
+  exArm(grp,B,sA+34,g.wallOut(sA+34)+1.3,2.6,4.9,4.6,2.3,exTexExit(ic));
+  exArm(grp,B,g.sN+12,g.wallOut(g.sN+12)+1.3,g.laneIn(g.sN+12)-1.2,g.laneIn(g.sN+12)+1.75,4.6,2.3,exTexExit(ic));
+  // 鼻端：黃黑緩衝設施＋小「出口」牌（都在分隔島上＝牆裡）
+  const nd=(BANK+g.wallIn(g.sN+0.01))/2;{const p=posAt(g.sN+1.15,nd),cu=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.9,2.2),exMat('drum'));cu.position.set(p.x,p.y+0.5,p.z);cu.rotation.y=p.h;grp.add(cu);}
+  fkBoard(grp,exTexNose(),g.sN+2.9,(BANK+g.wallIn(g.sN+2.9))/2,1.5,1.17,2.3,{B,posts:[0]});
+  // 收費站（照 [v19] 料金所的樣子）：白色雨棚＋深色底、灰柱、島（黃黑墊）、車道牌、柵欄、收費亭
+  const sC=(g.sI0+g.sI1)/2,s0=g.sI0+6,dm0=(g.wOut+g.wIn)/2,cp=posAt(s0+5,dm0),cw=(g.wOut-g.wIn)/2+2.2;fkBox(B,cp.x,cp.z,cp.y+5.58,cp.y+6.13,cp.h,6.5,cw,ROOF);fkBox(B,cp.x,cp.z,cp.y+5.49,cp.y+5.6,cp.h,6.55,cw+0.05,DK);
+  for(const[k,d]of[['L',g.lane.L],['M',g.lane.M],['R',g.lane.R]]){const sp=posAt(s0-1.58,d);const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({map:exTexLane(k)}));pl.position.set(sp.x,sp.y+4.8,sp.z);pl.rotation.y=sp.h+Math.PI;grp.add(pl);
+   const bk=posAt(s0-1.5,d);fkBox(B,bk.x,bk.z,bk.y+4.15,bk.y+5.45,bk.h,0.05,1.25,DK);}
+  {const bp=posAt(s0-1.56,dm0),band=new THREE.Mesh(new THREE.PlaneGeometry(4.6,0.52),new THREE.MeshBasicMaterial({map:exTexToll(ic)}));band.position.set(bp.x,bp.y+5.86,bp.z);band.rotation.y=bp.h+Math.PI;grp.add(band);}
+  const isl=[[g.isl.A[0],g.isl.A[1],'L'],[g.isl.B[0],g.isl.B[1],'M'],[g.wIn-2.0,g.wIn,'R'],[g.wOut,g.wOut+1.4,null]];
+  for(const[d0,d1,who]of isl){const dm=(d0+d1)/2,c=posAt(sC,dm),hw=(d1-d0)/2;fkBox(B,c.x,c.z,c.y,c.y+0.86,c.h,(g.sI1-g.sI0)/2,hw,CON);
+   for(let k=0;k<9;k++){const q=posAt(g.sI0+1.2+k*2.9,dm);if(who&&Math.abs(g.sI0+1.2+k*2.9-g.boothS)<2.6)continue;fkBox(B,q.x,q.z,q.y+0.86,q.y+1.04,q.h,0.7,hw+0.01,k%2?BK:YL);}
+   for(const so of[s0+0.6,s0+9.4]){const q=posAt(so,dm);fkBox(B,q.x,q.z,q.y+0.8,q.y+5.6,q.h,0.18,0.18,ROOF);}
+   if(!who)continue;   // 收費亭（窗在左側＝面向左邊那條車道的駕駛座）
+   const bo=posAt(g.boothS,dm);fkBox(B,bo.x,bo.z,bo.y+0.86,bo.y+3.1,bo.h,1.5,hw-0.25,[0.93,0.94,0.93]);fkBox(B,bo.x,bo.z,bo.y+3.1,bo.y+3.26,bo.h,1.65,hw-0.12,[0.45,0.49,0.52]);
+   const w=posAt(g.boothS,d1-0.24);fkBox(B,w.x,w.z,w.y+1.55,w.y+2.6,w.h,1.0,0.03,who==='R'?[0.35,0.38,0.42]:[0.16,0.24,0.3]);}
+  // 柵欄（每條車道一支，從右側的島伸出）
+  ic.gates=[];for(const k of['L','M','R']){const d=g.lane[k],dR=d-1.65,p=posAt(g.gateS,dR-0.12),piv=new THREE.Group();piv.position.set(p.x,p.y+1.05,p.z);piv.rotation.y=p.h;const arm=new THREE.Group();piv.add(arm);
+   const bar=new THREE.Mesh(new THREE.BoxGeometry(3.2,0.1,0.1),new THREE.MeshLambertMaterial({map:gameStripeTex()}));bar.position.x=1.6;arm.add(bar);grp.add(piv);ic.gates.push({k,arm,ang:0});}
   // 匝道盡頭：一般道路的護欄＋矮牆＋樹叢（牆＝分支的盡頭）
   {const e=posAt(g.sE+0.6,g.dc);fkBox(B,e.x,e.z,e.y,e.y+0.9,e.h,0.3,8,[0.74,0.74,0.72]);const t=posAt(g.sE+4,g.dc);fkBox(B,t.x,t.z,t.y,t.y+1.6,t.h,2.2,10,[0.32,0.46,0.27]);
    fkBoard(grp,fkBoardTex('ex_end',512,220,(gg,w,h)=>{gg.fillStyle='#1f5fb8';gg.fillRect(0,0,w,h);gg.strokeStyle='#fff';gg.lineWidth=8;gg.strokeRect(6,6,w-12,h-12);fkTxt(gg,'← 市街　　港 →',w*0.5,h*0.5,64,w*0.9);}),g.sE-1,g.dc+3.5,3.0,1.3,2.2,{B});}
  }
  // 次の出口 さくら 2km（みなと出口之後）
- fkBoard(grp,exTexNext(),EX_IC[0].g.sN+120,6.2,3.4,2.0,2.4,{B});
+ fkBoard(grp,exTexNext(),EX_NEXT_S,6.3,3.4,2.12,2.9,{B,posts:[-1.2,1.2]});
  const me=new THREE.Mesh(fkGeo(B,true),M.vc);me.userData.fk17=1;grp.add(me);
  // 清場的額外區域：收費站整塊
  for(const ic of EX_IC){const g=ic.g,c=posAt((g.sW0+g.sE)/2,g.dc);FK.clr.push({x:c.x,z:c.z,r:(g.sE-g.sW0)/2+6,s:(g.sW0+g.sE)/2});}}
+// 懸臂看板：柱子在 dP（護欄外）、橫梁伸到 dE、牌面中心 dC
+function exArm(grp,B,s,dP,dE,dC,w,h,tex){const G=[0.62,0.65,0.68],p=posAt(s,dP),m=posAt(s,(dP+dE)/2),c=posAt(s,dC),f=gFwd(p.h);fkBox(B,p.x,p.z,p.y,p.y+7.35,p.h,0.17,0.17,G);fkBox(B,m.x,m.z,m.y+6.85,m.y+7.25,m.h,0.18,(dP-dE)/2,G);
+ fkBox(B,c.x+f[0]*0.13,c.z+f[1]*0.13,c.y+5.7-h/2-0.08,c.y+5.7+h/2+0.08,c.h,0.09,w/2+0.08,G);const pl=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:tex}));pl.position.set(c.x,c.y+5.7,c.z);pl.rotation.y=c.h+Math.PI;grp.add(pl);}
 const EX_MATS={};
-function exMat(k){if(EX_MATS[k])return EX_MATS[k];let m;if(k==='drum'){m=new THREE.MeshLambertMaterial({map:canvasTex(64,64,(g,w,h)=>{for(let i=0;i<4;i++){g.fillStyle=i%2?'#151515':'#f2c200';g.fillRect(0,i*h/4,w,h/4);}})});}m.userData.shared=true;return EX_MATS[k]=m;}
+function exMat(k){if(EX_MATS[k])return EX_MATS[k];let m;if(k==='drum'){m=new THREE.MeshLambertMaterial({map:canvasTex(128,64,(g,w,h)=>{g.fillStyle='#f2c200';g.fillRect(0,0,w,h);g.fillStyle='#151515';for(let i=-2;i<9;i++){g.beginPath();g.moveTo(i*22,h);g.lineTo(i*22+11,h);g.lineTo(i*22+27,0);g.lineTo(i*22+16,0);g.closePath();g.fill();}})});}m.userData.shared=true;return EX_MATS[k]=m;}
 /* ---------- 車流：左車道的貨車隊、右車道超車的車 ---------- */
 function exPool(){if(EX.objs)return EX.objs;const O={trucks:[],cars:[]};gameNoRand(()=>{
   for(let i=0;i<6;i++){const g=new THREE.Group();g.userData.dims={len:8.8,wid:2.48,front:4.4,rear:4.4,height:3.5,tailX:1.0,tailY:1.2};g.userData.visBig=true;g.rotation.order='YXZ';
@@ -156,7 +164,7 @@ function exNpcTick(st,c,dt){const E=st.ex,O=exPool(),g1=EX_IC[0].g;
 /* ---------- 狀態機 ---------- */
 function exStInit(lv,c){return{mode:EX.mode,ph:'go',ic:0,ret:false,miss:0,missT:null,leftS:null,leftOk:false,gore:{},dang:[],viol:[],etc:true,lane:null,talk:null,talkOk:null,talkPick:null,etcWrong:false,
  sayI:{},rev:0,shT:0,stopT:0,extraKm:0,retT:null,missAt:null,done:false,cutT:0,lastLane:c.d>0.2?'L':'R',dlg:0,fare:null,np:[],ach:false};}
-function exSay(st,key,jp,zh,kw){const E=st.ex;if(E.sayI[key])return;E.sayI[key]=1;if(guide.quiet)return;const est=fkSayJa(jp.replace(/<[^>]+>/g,''));fkSub({jp,zh,kw,sec:Math.max(5,est+2),tag:'導航語音（日文）'});}
+function exSay(st,key,jp,zh,kw){const E=st.ex;if(E.sayI[key])return;E.sayI[key]=1;if(guide.quiet)return;const est=fkSayJa(jp.replace(/<[^>]+>/g,''));fkSub({jp,zh,kw,top:true,sec:Math.max(6,est+3),tag:'導航語音（日文）'});}
 function exDang(st,k,txt,say){const E=st.ex;if(E.dang.some(x=>x.k===k))return;E.dang.push({k,txt,t:stats.t});coach(say,'warn',3.6,5);gameRecEv('warn','危險：'+txt);}
 function exViol(st,k,txt,say){const E=st.ex;if(E.viol.some(x=>x.k===k))return;E.viol.push({k,txt,t:stats.t});gameViol('ex_'+k,txt,say);}
 function exTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.ex){st.ex=exStInit(lv,c);st.s0=c.s;exNpcInit(st);exUiSync(st);exSay(st,'start','この先、<em>みなとIC</em>で高速道路を降ります。','前方在みなと IC 下高速公路。',['みなと IC','下高速公路']);
@@ -198,7 +206,7 @@ function exMissed(st,lv){const E=st.ex,ic=EX_IC[E.ic];E.miss++;E.missAt=E.missAt
  if(E.miss>=4){fail('一直沒有下交流道',['錯過出口沒關係，但要在下一個出口下去：看到出口預告就提早換到左車道，從減速車道出去。']);return;}
  if(E.ic===0&&!E.ret){E.ic=1;E.passed=false;E.ph='go';
   exSay(st,'miss','ルートを外れました。<em>次の出口</em>、<em>さくらIC</em>で降ります。','偏離路線：改在下一個出口さくら IC 下。',['下一個出口','さくら IC']);
-  coach('錯過了沒關係：不要倒車、不要停、不要從導流帶硬切。開到下一個出口「さくら IC」','info',5.5,5);exNoShow(true);
+  coach('錯過了沒關係：開到下一個出口。不能倒車、不能停路肩、不能從導流帶硬切','warn',5.5,5);exNoShow(true);
   try{n1Release();}catch(e){}
   exUiSync(st);return;}
  // さくら也錯過、或回程又錯過みなと：淡出，放回這個出口前 900 m（簡化）
@@ -211,13 +219,13 @@ function exFailWrong(st){const E=st.ex;E.failK='wrong';fail('逆走（在高速�
 function exToll(st,lv,c,dt,W){const E=st.ex,ic=EX_IC[E.ic],g=ic.g;if(c.s<g.sW1-30)return;
  // 在哪條車道（島之間）
  const k=c.d>g.isl.A[1]?'L':c.d>g.isl.B[1]?'M':'R';if(c.s>g.sI0-2&&c.s<g.sI1&&!E.lane)E.lane=k;const ln=E.lane||k;
- const gate=ic.gates&&ic.gates.find(x=>x.k===ln);const etcWorks=(ln==='L'||ln==='M')&&E.etc;const staffed=ln==='R'||(ln==='M'&&!E.etc);
- if(!E.tollSaid&&c.s>g.sW1-25){E.tollSaid=1;if(E.ic===1&&!E.ret)coach(E.etc?'ETC 卡還插著！錯過出口要拔卡、走「一般」車道告訴收費員':'走右邊的「一般」車道（綠色），停在收費亭旁','warn',4,4);
+ const gate=ic.gates&&ic.gates.find(x=>x.k===ln);const etcWorks=(ln==='R'||ln==='M')&&E.etc;const staffed=ln==='L'||(ln==='M'&&!E.etc);
+ if(!E.tollSaid&&c.s>g.sW1-25){E.tollSaid=1;if(E.ic===1&&!E.ret)coach(E.etc?'ETC 卡還插著！錯過出口要拔卡、走「一般」車道告訴收費員':'走左邊的「一般」車道（綠色），停在收費亭旁','warn',4,4);
   else if(E.ret)coach('回到みなと IC：卡已經交給さくら的工作人員處理，一樣走「一般」車道停下來精算','info',4,4);}
  // ETC：時速 20 以下，柵欄打開
  if(etcWorks&&!E.ph2){if(c.s>g.gateS-14&&exKmh(c)>21)exViol(st,'etc20','ETC 車道超過時速 20','ETC 車道要時速 20 以下');if(c.s>g.gateS-10){E.ph2='open';}}
  // 卡拔掉卻走 ETC 專用：柵欄不開 → 停住等工作人員
- if(ln==='L'&&!E.etc&&!E.ph2){if(c.s>g.gateS-9&&exKmh(c)<1){E.waitT=(E.waitT||0)+dt;if(!E.etcWrong){E.etcWrong=true;coach('ETC 卡拔掉了，ETC 專用車道的柵欄不會開：不要倒車，等工作人員過來','warn',4.5,5);}if(E.waitT>2.2)exTalkOpen(st,lv);}}
+ if(ln==='R'&&!E.etc&&!E.ph2){if(c.s>g.gateS-9&&exKmh(c)<1){E.waitT=(E.waitT||0)+dt;if(!E.etcWrong){E.etcWrong=true;coach('ETC 卡拔掉了，ETC 專用車道的柵欄不會開：不要倒車，等工作人員過來','warn',4.5,5);}if(E.waitT>2.2)exTalkOpen(st,lv);}}
  // 一般（有人的）車道：停在收費亭旁 → 對話
  if(staffed&&!E.ph2&&!E.talk){if(c.s>g.boothS-4&&c.s<g.gateS-0.5&&exKmh(c)<1.2){E.boothT=(E.boothT||0)+dt;if(E.boothT>0.6)exTalkOpen(st,lv);}}
  // 柵欄動畫＋硬闖
@@ -235,7 +243,7 @@ const EX_TALK={
  minato:{q:'跟收費員怎麼說？',staff0:'こんにちは。',o:[
   {jp:'さくらICで案内を受けて、戻ってきました。',zh:'在さくら IC 有工作人員引導，繞回來了。',ok:1,r:'はい、確認しました。最初の入口からみなとICまでの料金です。お気をつけて。',rz:'好的，確認了。費用是最初入口到みなと IC。路上小心。'},
   {jp:'（黙って待つ）',zh:'（不說話，等著）',ok:0,r:'どちらから来られましたか？',rz:'請問你從哪裡上來的？',hint:'主動說明「在さくら IC 繞回來」，工作人員比較快處理。'}]}};
-function exTalkOpen(st,lv){const E=st.ex;if(E.talk)return;const ic=EX_IC[E.ic];const key=E.ret||E.ic===0?'minato':'sakura';if(key==='sakura')E.sakLane=E.lane;void ic;E.talk={key,step:0,picked:null};fkHold(true);
+function exTalkOpen(st,lv){const E=st.ex;if(E.talk)return;const ic=EX_IC[E.ic];const key=E.ret||E.ic===0?'minato':'sakura';if(key==='sakura')E.sakLane=E.lane;void ic;E.talk={key,step:0,picked:null};fkHold(true);exNoShow(false);fkSubHide();if(EX.ui.chip)EX.ui.chip.hidden=true;
  // 正常模式在みなと走一般車道（卡還插著）：直接精算
  if(key==='minato'&&!E.ret){E.talk.simple=true;}
  exTalkUi(st,lv);}
@@ -274,22 +282,24 @@ function exMap(g,w,h,which){g.fillStyle='#e8edf3';g.fillRect(0,0,w,h);const y1=h
 {const _nb=n1Build0;n1Build0=function(lv,C){const r=_nb(lv,C);try{if(lv&&lv.ex17){const st=lv._st,E=st&&st.ex,ic=E&&!E.ret&&E.ic===1?EX_IC[1]:EX_IC[0];C.M=[{s:ic.g.sG,k:'exit',to:[ic.jp,ic.ro]},{s:ic.g.sE,k:'dest',to:[ic.jp+' IC',ic.ro+' IC']}];C.fin=ic.g.sE;}}catch(e){exLog(e,'n1');}return r;};}
 /* ---------- HUD：ETC 卡按鈕、「錯過了：這些都不行」卡 ---------- */
 function exUiInit(){if(EX.ui.etc)return;const hud=$('hud');const b=gameEl('button','ex-etc',null,hud);b.type='button';b.id='exEtc';b.hidden=true;b.addEventListener('click',e=>{e.stopPropagation();exEtcToggle();});EX.ui.etc=b;
- const n=gameEl('div','ex-no',null,hud);n.id='exNo';n.hidden=true;n.innerHTML='<div class="ex-noT">錯過了沒關係：開到下一個出口</div><div class="ex-noG"><span class="x">✕ 倒車</span><span class="x">✕ 停路肩</span><span class="x">✕ 硬切導流帶</span><span class="o">✓ 開到下一個出口</span></div>';EX.ui.no=n;
+ const n=gameEl('div','ex-no',null,hud);n.id='exNo';n.hidden=true;n.innerHTML='<span class="x">✕ 倒車</span><span class="x">✕ 停路肩</span><span class="x">✕ 硬切導流帶</span><span class="o">✓ 下一個出口</span>';EX.ui.no=n;
+ const ch=gameEl('div','ex-chip fk-stk',null,hud);ch.id='exChip';ch.hidden=true;ch.dataset.ord=3;ch.innerHTML='<span>ETC 卡先拔出 → 走「一般」車道</span>';EX.ui.chip=ch;
  const st=document.createElement('style');st.textContent='.ex-etc{position:fixed;z-index:31;right:12px;top:150px;pointer-events:auto;font:700 13px/1.1 "Noto Sans TC",sans-serif;color:#fff;background:rgba(106,47,168,.92);border:1.5px solid rgba(255,255,255,.8);border-radius:12px;padding:8px 12px;box-shadow:0 2px 8px rgba(0,0,0,.3)}.ex-etc[hidden]{display:none}.ex-etc.out{background:rgba(40,46,56,.9)}.ex-etc.pulse{animation:exPulse 1s infinite}@keyframes exPulse{50%{box-shadow:0 0 0 6px rgba(255,210,0,.6)}}'+
-  '.ex-no{position:fixed;z-index:31;left:12px;right:12px;top:200px;margin:0 auto;max-width:460px;border-radius:14px;background:rgba(12,18,28,.88);border:1px solid rgba(255,255,255,.2);color:#fff;padding:9px 12px;pointer-events:none}.ex-no[hidden]{display:none}.ex-noT{font-weight:800;font-size:15px;border-left:4px solid #ffd200;padding-left:8px}.ex-noG{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}.ex-noG span{font-size:13px;font-weight:700;padding:6px 8px;border-radius:9px}.ex-noG .x{background:rgba(160,40,40,.45);border:1px solid rgba(255,120,120,.6)}.ex-noG .o{background:rgba(30,120,70,.45);border:1px solid rgba(120,230,160,.6)}'+
+  '.ex-no{position:fixed;z-index:31;left:12px;right:12px;bottom:24px;margin:0 auto;max-width:460px;display:grid;grid-template-columns:auto auto 1fr auto;gap:6px;pointer-events:none}.ex-no[hidden]{display:none}.ex-no span{font-size:12.5px;font-weight:700;color:#fff;padding:8px 7px;border-radius:9px;text-align:center;white-space:nowrap}.ex-no .x{background:rgba(96,22,24,.9);border:1px solid rgba(230,90,90,.75)}.ex-no .o{background:rgba(20,86,54,.92);border:1px solid rgba(90,210,140,.8)}#app.touch-mode .ex-no{bottom:calc(env(safe-area-inset-bottom,0px) + 134px)}'+
+  '.ex-chip{position:fixed;z-index:31;left:12px;top:210px;pointer-events:none}.ex-chip[hidden]{display:none}.ex-chip span{display:inline-block;background:#ffd200;color:#171717;font-weight:800;font-size:14px;border-radius:9px;padding:6px 11px;box-shadow:0 2px 8px rgba(0,0,0,.3)}'+
   '.ex-talk{position:fixed;z-index:40;left:10px;right:10px;bottom:max(16px,env(safe-area-inset-bottom,0px));margin:0 auto;max-width:520px;max-height:72vh;overflow:auto;border-radius:18px;background:rgba(12,18,28,.95);border:1px solid rgba(255,255,255,.22);color:#fff;padding:12px 12px 14px;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.5)}.ex-talk[hidden]{display:none}'+
   '.ex-tq{font-weight:800;font-size:16px;margin-bottom:8px}.ex-op{display:block;width:100%;text-align:left;margin:7px 0;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.07);border:1.5px solid rgba(255,255,255,.22);color:#fff;font:inherit;cursor:pointer}.ex-op b{display:block;font-size:15px}.ex-op span{display:block;font-size:12.5px;opacity:.8;margin-top:3px}'+
   '.ex-st{margin:8px 0;padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15)}.ex-st small{display:block;font-size:11.5px;opacity:.7}.ex-st b{display:block;font-size:15px;margin-top:2px}.ex-st span{display:block;font-size:12.5px;opacity:.8;margin-top:3px}'+
   '.ex-me{padding:9px 11px;border-radius:12px;margin:6px 0}.ex-me.ok{background:rgba(30,120,70,.45);border:1.5px solid rgba(120,230,160,.7)}.ex-me.ng{background:rgba(150,40,40,.4);border:1.5px solid rgba(255,130,130,.7)}.ex-hint{font-size:13px;color:#ffd84a;margin:6px 2px}.ex-talk .btn{width:100%;margin-top:6px}'+
-  '@media (orientation:landscape){.ex-no{top:70px;left:auto;right:12px;width:360px}.ex-etc{top:110px}}';
+  '@media (orientation:landscape){#app.touch-mode .ex-no{bottom:calc(env(safe-area-inset-bottom,0px) + 10px);max-width:400px}.ex-etc{top:110px}.fk-sub.top,#app.touch-mode .fk-sub.top{top:64px;left:auto;right:12px;width:340px}.ex-chip{top:64px}.ex-talk{max-height:88vh;left:auto;right:12px;width:min(52vw,480px)}}';
  document.head.appendChild(st);}
 function exEtcToggle(){const lv=L,st=lv&&lv._st;if(!st||!st.ex||state!=='run')return;const E=st.ex;if(E.talk)return;E.etc=!E.etc;if(!E.etc&&E.etcOutAt==null)E.etcOutAt={s:sim.s,ic:E.ic,ret:E.ret};gameSfx('tap');
  coach(E.etc?'ETC 卡插回去了':'ETC 卡拔出來了：走「一般」或「ETC／一般」車道，停在收費亭旁','info',2.6,4);exUiSync(st);}
 function exUiSync(st){exUiInit();const E=st&&st.ex,b=EX.ui.etc;if(!b)return;const on=!!(E&&L&&L.ex17&&state==='run');b.hidden=!on;if(!on)return;b.textContent=E.etc?'ETC 卡：插著（點一下拔出）':'ETC 卡：已拔出';b.classList.toggle('out',!E.etc);b.classList.toggle('pulse',E.etc&&E.ic===1&&!E.ret);
  try{const cand=[...document.querySelectorAll('#hud *')].filter(x=>x.offsetParent&&/^(R|D|B)$/.test((x.textContent||'').trim()));let bt=0;for(const x of cand){const rc=x.getBoundingClientRect();if(rc.top<innerHeight*.4&&rc.left>innerWidth*.45)bt=Math.max(bt,rc.bottom);}if(bt)b.style.top=(bt+10)+'px';}catch(e){}}
 function exNoShow(on){exUiInit();const n=EX.ui.no;if(!n)return;n.hidden=!on;clearTimeout(EX.noT);if(on)EX.noT=setTimeout(()=>{n.hidden=true;},9000);}
-function exUiFrame(st){}
-function exUiHide(){if(EX.ui.etc)EX.ui.etc.hidden=true;if(EX.ui.no)EX.ui.no.hidden=true;const t=$('exTalk');if(t)t.hidden=true;}
+function exUiFrame(st){const E=st.ex,c=EX.ui.chip;if(!c)return;const g=EX_IC[1].g,on=E.ic===1&&!E.ret&&sim.s>g.sA-520&&!E.talk&&!E.ph2&&!E.done;if(c.hidden===on){c.hidden=!on;if(on)try{fkTopLayout();}catch(e){}}}
+function exUiHide(){if(EX.ui.etc)EX.ui.etc.hidden=true;if(EX.ui.no)EX.ui.no.hidden=true;if(EX.ui.chip)EX.ui.chip.hidden=true;const t=$('exTalk');if(t)t.hidden=true;}
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);if(id!=='hud')exUiHide();else if(L&&L.ex17)exUiSync(L._st);return r;};}
 {const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];exUiHide();exHideAll();const r=_sr.apply(this,arguments);if(lv&&lv.ex17){try{trafficHide();}catch(e){}exPool();exUiSync(lv._st);}return r;};}
 {const _om=openMenu;openMenu=function(){exUiHide();exHideAll();return _om.apply(this,arguments);};}
@@ -298,7 +308,7 @@ function exUiHide(){if(EX.ui.etc)EX.ui.etc.hidden=true;if(EX.ui.no)EX.ui.no.hidd
 function exBrief(lv){let el=$('exBrief');if(!lv||!lv.ex17){if(el)el.hidden=true;return;}
  if(!el){el=document.createElement('section');el.className='panel ex-brief';el.id='exBrief';const sc=$('brScene');sc.parentNode.insertBefore(el,sc.nextSibling);
   const st=document.createElement('style');st.textContent='.ex-brief .ex-sign{display:block;width:100%;max-width:360px;margin:2px auto 4px;border-radius:10px}.ex-brief .ex-cap{text-align:center;font-size:12px;opacity:.7}.ex-brief .seg{margin:8px 0 4px}.ex-brief .ex-bx{margin-top:10px;border-radius:12px;padding:9px 12px}.ex-brief .ex-bad{background:rgba(160,40,40,.14);border:1px solid rgba(220,90,90,.5)}.ex-brief .ex-good{background:rgba(30,130,80,.14);border:1px solid rgba(90,200,140,.5)}.ex-brief .ex-bx h3{font-size:14px;margin:0 0 4px}.ex-brief .ex-bx li{font-size:13.5px;margin:3px 0}';document.head.appendChild(st);}
- el.hidden=false;const sg=fkBoardTex('ex_pre_minato_2km',512,320,()=>{}).image;let url='';try{url=sg.toDataURL();}catch(e){}
+ el.hidden=false;const sg=exTexPre(EX_IC[0],'2 km').image;let url='';try{url=sg.toDataURL();}catch(e){}
  el.innerHTML='<h2>任務</h2>'+(url?'<img class="ex-sign" alt="" aria-hidden="true" src="'+url+'">':'')+'<p class="ex-cap">虛構交流道名，標誌簡化</p>'+
   '<p>在「<b data-noi18n lang="ja">みなと IC</b>」下高速公路。左車道一直有貨車：要提早換車道。</p>'+
   '<h2 style="margin-top:10px">模式</h2><div class="seg" id="exMode"><button data-v="normal">一般</button><button data-v="miss">故意錯過（練習）</button></div><p class="fine" id="exModeN"></p>'+
@@ -316,7 +326,7 @@ function exEval(lv,st){const E=st.ex||{},V=E.viol||[],Dg=E.dang||[],nv=V.length+
  const ls=E.leftS;chk.push([ls!=null&&ls>=1000,ls==null?'出口前沒有換到左車道':('出口前 '+(ls>=1000?(ls/1000).toFixed(1)+' km':Math.round(ls)+' m')+' 換到左車道'),ls!=null&&ls>=1000?'':(E.mode==='miss'?'（故意錯過模式不扣分）':'看到 2 km 牌就開始找空檔，被貨車擋住就減速從它後面切進去')]);
  if(missFlow){chk.push([!V.some(v=>v.k==='stop'||v.k==='shoulder')&&!E.rev,'錯過後沒有倒車、沒有停車','']);
   chk.push([!Dg.some(d=>d.k==='gore')&&!V.some(v=>v.k==='shoulder'),'沒有停路肩、沒有硬切導流帶','']);
-  chk.push([E.etcOutAt!=null&&!E.etcThrough&&E.sakLane!=='L'&&!E.etcWrong,'さくら IC：拔卡走「一般」車道',E.etcThrough?'卡沒拔就走 ETC 車道：會收到さくら的錢，也沒辦法請工作人員協助':E.etcWrong?'卡拔了卻走 ETC 專用：柵欄不會開，要走「一般」':'']);
+  chk.push([E.etcOutAt!=null&&!E.etcThrough&&E.sakLane!=='R'&&!E.etcWrong,'さくら IC：拔卡走「一般」車道',E.etcThrough?'卡沒拔就走 ETC 車道：會收到さくら的錢，也沒辦法請工作人員協助':E.etcWrong?'卡拔了卻走 ETC 專用：柵欄不會開，要走「一般」':'']);
   chk.push([E.talkOk===true,'用日文跟收費員說明',E.talkOk===false?'第一次選的說法不清楚：直接說「通り過ぎてしまいました」':'']);
   chk.push([ok&&E.ret,'照指示回到 みなと IC 出去','']);}
  else{chk.push([!Dg.some(d=>d.k==='gore'),'沒有壓導流帶','']);chk.push([!V.some(v=>v.k==='etc20'||v.k==='bar'),'收費站：慢慢通過','']);}
@@ -354,14 +364,14 @@ try{Object.assign(I18N_EN,{
  '在高速公路路肩停車':'Stopped on the expressway shoulder','高速公路不能停路肩（故障等緊急情況除外）！錯過出口就繼續開到下一個出口':'No stopping on the expressway shoulder (except breakdowns and emergencies)! If you missed the exit, carry on to the next one',
  '在本線停車／龜速':'Stopped or crawled on the main carriageway','高速公路本線不能停車！跟著車流繼續開':'No stopping on the expressway! Keep moving with the traffic',
  '快到さくら IC：先停好再拔卡最安全——這裡練習：現在按右上「ETC 卡」把卡拔出，下交流道後走「一般」車道':'Sakura IC is coming up. (In real life, remove the card when stopped.) For this drill, tap “ETC card” at the top right now to take the card out, then use the “一般” lane after the exit',
- '錯過了沒關係：不要倒車、不要停、不要從導流帶硬切。開到下一個出口「さくら IC」':'Missed it — that’s OK. Don’t reverse, don’t stop, don’t cut across the gore. Drive on to the next exit, Sakura IC',
+ '錯過了沒關係：開到下一個出口。不能倒車、不能停路肩、不能從導流帶硬切':'Missed it? That’s OK: take the next exit. No reversing, no stopping on the shoulder, no cutting across the gore',
  '又錯過了：照導航開到下一個出口再繞回（簡化：直接接到{0} IC 前 1 km）':'Missed again: follow the navigation to the next exit and come back (simplified: you rejoin 1 km before {0} IC)',
  '高速公路上倒車':'Reversed on the expressway','高速公路本線上倒車、迴轉都是違規（道路交通法 75 條之 5；普通車反則金 9,000 円、2 點），也非常危險：後車時速 80 以上，根本來不及停。':'Reversing or making a U-turn on an expressway is illegal (Road Traffic Act art. 75-5; ¥9,000 fine and 2 points for a car) and very dangerous: traffic behind is doing 80+ km/h and can’t stop in time.',
  '錯過出口不扣分：繼續開到下一個出口，到收費站告訴工作人員就好。':'Missing the exit costs nothing: carry on to the next exit and tell the staff at the toll plaza.',
  '逆走（在高速公路上迴轉）':'Wrong way (U-turn on the expressway)','在高速公路上迴轉、逆向行駛是嚴重違規，也是重大事故的原因。':'Turning around or driving the wrong way on an expressway is a serious offence and a major cause of fatal crashes.',
  '錯過出口：開到下一個出口，在收費站告訴工作人員，照指示回頭。':'Missed exit: go to the next exit, tell the staff at the toll plaza and follow their instructions to turn back.',
  'ETC 卡還插著！錯過出口要拔卡、走「一般」車道告訴收費員':'The ETC card is still in! After a missed exit, take it out and use the “一般” lane to tell the collector',
- '走右邊的「一般」車道（綠色），停在收費亭旁':'Use the green “一般” lane on the right and stop beside the booth',
+ '走左邊的「一般」車道（綠色），停在收費亭旁':'Use the green “一般” lane on the left and stop beside the booth',
  '回到みなと IC：卡已經交給さくら的工作人員處理，一樣走「一般」車道停下來精算':'Back at Minato IC: the staff at Sakura have your card details. Use the “一般” lane again and stop to settle the fare',
  'ETC 車道超過時速 20':'Over 20 km/h in the ETC lane','ETC 車道要時速 20 以下':'Keep to 20 km/h or less in the ETC lane',
  'ETC 卡拔掉了，ETC 專用車道的柵欄不會開：不要倒車，等工作人員過來':'The ETC card is out, so the ETC-only barrier won’t open. Don’t reverse; wait for the staff',
@@ -379,7 +389,7 @@ try{Object.assign(I18N_EN,{
  '照工作人員指示：沿三角錐從迴轉路到對向，回到みなと IC（簡化：淡出後接到みなと IC 前約 1 km）。通常可以這樣處理，實際以現場工作人員指示為準。':'Following the staff: through the coned turnaround to the other side and back to Minato IC (simplified: after the fade you rejoin about 1 km before Minato IC). This is usually how it works; always follow the staff on site.',
  '回程：みなと IC 約 1 km。這次提早換到左車道，從減速車道出去':'On the way back: Minato IC in about 1 km. Move to the left lane early this time and leave via the deceleration lane',
  '柵欄打開了：慢慢通過':'The barrier is up: drive through slowly',
- '錯過了沒關係：開到下一個出口':'Missed it? That’s OK: take the next exit','✕ 倒車':'✕ Reverse','✕ 停路肩':'✕ Stop on shoulder','✕ 硬切導流帶':'✕ Cut across gore','✓ 開到下一個出口':'✓ Take the next exit',
+ '✕ 倒車':'✕ Reverse','✕ 停路肩':'✕ Stop on shoulder','✕ 硬切導流帶':'✕ Cut across gore','✓ 下一個出口':'✓ Next exit','ETC 卡先拔出 → 走「一般」車道':'ETC card out first → use the “一般” lane',
  'ETC 卡：插著（點一下拔出）':'ETC card: in (tap to remove)','ETC 卡：已拔出':'ETC card: removed','ETC 卡插回去了':'ETC card back in',
  'ETC 卡拔出來了：走「一般」或「ETC／一般」車道，停在收費亭旁':'ETC card out: use the “一般” or “ETC/一般” lane and stop beside the booth',
  '任務':'Task','虛構交流道名，標誌簡化':'Fictional interchange name; sign simplified','模式':'Mode','一般':'Normal','故意錯過（練習）':'Miss it on purpose (drill)',

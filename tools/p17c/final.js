@@ -34,18 +34,18 @@ const snap=async(pg,name,hideCount)=>{await pg.evaluate(async h=>{let s=document
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;D.manual=true;const i=D.LEVELS.findIndex(l=>l.key==='icmiss17');D.startLevel(i);Ev('cd=0');
    Ev(`window.__plan=function(o){const IC=EX_IC,g0=IC[0].g,g1=IC[1].g;return{dAt(s,c){const E=L._st.ex||{};const g=E.ret||E.ic===0?g0:g1;const exitNow=o.mode==='normal'||E.ic===1||E.ret;
      if(!exitNow||s<g.sA-1400)return o.stayRight&&!E.ret?-LANE:(s<g.sA-1600?-LANE:LANE);if(s<g.sA+30)return LANE;if(s<g.sA+80)return LANE+(s-g.sA-30)/50*3.25;if(s<g.sW0)return g.laneIn(s)+1.75;return g.lane[o.lane||'M'];},
-     vAt(s,c){const E=L._st.ex||{};const g=E.ret||E.ic===0?g0:g1;if(c.d<3.9)return 82;if(s<g.sR)return 60;if(s<g.sW1-10)return 40;if(s<g.boothS-14)return 18;const ln=E.lane||'M';const st=ln==='R'||(ln==='M'&&!E.etc);if(st&&!E.ph2&&!E.talk)return s>g.boothS-1.5?0:8;return 15;}};};`);
-   const P=window.__plan({mode:'miss',stayRight:true,lane:'R'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:90,stop:c=>c.s>Ev('EX_IC')[0].g.sN-30});});
+     vAt(s,c){const E=L._st.ex||{};const g=E.ret||E.ic===0?g0:g1;if(c.d<3.9)return 82;if(s<g.sR)return 60;if(s<g.sW1-10)return 40;if(s<g.boothS-14)return 18;const ln=E.lane||'M';const st=ln==='L'||(ln==='M'&&!E.etc);if(st&&!E.ph2&&!E.talk)return s>g.boothS-1.5?0:8;return 15;}};};`);
+   const P=window.__plan({mode:'miss',stayRight:true,lane:'L'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:90,stop:c=>c.s>Ev('EX_IC')[0].g.sN-30});});
   await snap(pg,'6_錯過交流道_遊玩中_出口前');
-  await pg.evaluate(async()=>{const Ev=window.__ev;const P=window.__plan({mode:'miss',stayRight:true,lane:'R'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:20,stop:c=>Ev('L._st.ex.ic')===1&&c.s>Ev('EX_IC')[0].g.sN+25});});
+  await pg.evaluate(async()=>{const Ev=window.__ev;const P=window.__plan({mode:'miss',stayRight:true,lane:'L'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:20,stop:c=>Ev('L._st.ex.ic')===1&&c.s>Ev('EX_IC')[0].g.sN+25});});
   await snap(pg,'6_錯過交流道_遊玩中_錯過了');
-  await pg.evaluate(async()=>{const Ev=window.__ev;const P=window.__plan({mode:'miss',stayRight:true,lane:'R'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:120,stop:c=>c.s>Ev('EX_IC')[1].sA-450});document.getElementById('exEtc').click();
+  await pg.evaluate(async()=>{const Ev=window.__ev;const P=window.__plan({mode:'miss',stayRight:true,lane:'L'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:120,stop:c=>c.s>Ev('EX_IC')[1].sA-450});document.getElementById('exEtc').click();
    await window.__drv({dAt:P.dAt,vAt:P.vAt,T:120,stop:()=>!!Ev('L._st.ex.talk')});await new Promise(r=>setTimeout(r,500));});
   await snap(pg,'6_錯過交流道_遊玩中_收費站對話');
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo,w=ms=>new Promise(r=>setTimeout(r,ms));document.querySelector('#exTalk .ex-op[data-i="0"]').click();await w(400);});
   await snap(pg,'6_錯過交流道_遊玩中_收費員回答');
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo,w=ms=>new Promise(r=>setTimeout(r,ms));document.querySelector('#exTalk .ex-go').click();for(let n=0;n<300&&Ev('FK.frz');n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});
-   const P=window.__plan({mode:'miss',lane:'R'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:150,stop:()=>!!Ev('L._st.ex.talk')});const op=document.querySelector('#exTalk .ex-op[data-i="0"]');if(op){op.click();await w(30);}const go=document.querySelector('#exTalk .ex-go');if(go){go.click();await w(30);}
+   const P=window.__plan({mode:'miss',lane:'L'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:150,stop:()=>!!Ev('L._st.ex.talk')});const op=document.querySelector('#exTalk .ex-op[data-i="0"]');if(op){op.click();await w(30);}const go=document.querySelector('#exTalk .ex-go');if(go){go.click();await w(30);}
    await window.__drv({dAt:P.dAt,vAt:()=>15,T:30});await w(2600);const s=document.querySelector('#result .sheet');if(s)s.scrollTop=0;});
   await snap(pg,'6_錯過交流道_講評',false);
   await pg.evaluate(()=>{const s=document.querySelector('#result .sheet'),e=document.getElementById('exRes');if(s&&e)s.scrollTop=Math.max(0,e.offsetTop-60);});await snap(pg,'6_錯過交流道_講評_清單',false);

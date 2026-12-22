@@ -28,7 +28,7 @@ const NV_FK=[
  nvStub('j2l',NV_X.j2,0,Math.PI/2),nvStub('j2r',NV_X.j2,0,-Math.PI/2),
  nvBox('j3b',NV_X.j3,NV_R1),nvStub('j3s',NV_X.j3,NV_R1,0),nvStub('j3l',NV_X.j3,NV_R1,Math.PI/2),
  nvBox('j4b',NV_X.j4,NV_R4),nvStub('j4s',NV_X.j4,NV_R4,0,40,6.4),nvStub('j4r',NV_X.j4,NV_R4,-Math.PI/2,40,6.4),
- {id:'lf',kind:'sd',s0:NV_LF.s0,s1:NV_X.lf+125,step:3,breaks:[NV_LFN-0.002,NV_LFN],wall:'snow',cap:true,wrong:true,commit:0,outM:1.0,
+ {id:'lf',kind:'sd',s0:NV_LF.s0,s1:NV_X.lf+125,step:3,breaks:[NV_LFN-0.002,NV_LFN],drawIn:2.9,wall:'snow',cap:true,wrong:true,commit:0,outM:1.0,
   dIn:s=>s<NV_LFN?2.0:nvLfD(s)-0.35,dOut:s=>BANK+nvLfD(s),gore:{s0:NV_LFG,s1:NV_LFN,dA:()=>3.0,dB:s=>nvLfD(s),step:2.2,ang:0.55},marks:nvLfMarks},
  nvStub('y6',NV_X.y6,0,0,62,7.0,{commit:0,outM:1.2,y:true})];
 /* ---------- 指示 ---------- */
@@ -72,7 +72,7 @@ const NV17=Object.assign(g19Common(),{key:NV_KEY,name:'跟著日文導航開',ta
  tips:['先聽方向：「左方向」左轉、「右方向」右轉、「斜め左」Y 字路往左前方。','「2つ目の信号」＝第 2 個紅綠燈：第 1 個要直走，邊開邊數。','「道なり」＝順著路走：路彎就跟著彎，直直岔出去的小路不是。','「右車線です」＝先換到右邊的車道：左車道前面會分出去。','聽不清楚就點字幕條的「再聽一次」。'],
  goal:'A：轉錯 0、車線全對、違規 0；B：轉錯 1 次以內；其他 C。用「只有日文」拿 A 解鎖成就「聽得懂日文導航」。',
  tick(L0,st,c,dt){return nvTick(L0,st,c,dt);},evaluate(st){return nvEval(this,st);},
- fk17:NV_FK,fk17Town:()=>nvTownSpots(),fk17Build(grp,lv){nvBuild(grp,lv);},fk17Keep:null});
+ fk17NoLamp:[NV_X.j1,NV_X.j3,NV_X.y6,NV_X.lf-40].map(x=>[x-130,x-30]),fk17:NV_FK,fk17Town:()=>nvTownSpots(),fk17Build(grp,lv){nvBuild(grp,lv);},fk17Keep:null});
 NV17.lede=NV17.short;
 try{USE[NV_KEY]=['油門','煞車','方向盤'];GTOPIC[NV_KEY]='日文導航';}catch(e){}
 queueMicrotask(()=>queueMicrotask(()=>{try{fkRegLevel(NV17,1);}catch(e){nvLog(e,'reg');}}));
@@ -90,14 +90,20 @@ function nvStubMarks(b,B){const y=B.y+0.006,sp=b.sp,o=b.o,f=b.f,l=b.l,u0=sp.y?18
  if(!sp.y){const a=[o.x+f[0]*(u0-0.2)+l[0]*0,o.z+f[1]*(u0-0.2)+l[1]*0],c=[o.x+f[0]*(u0-0.2)-l[0]*(sp.w/2-0.4),o.z+f[1]*(u0-0.2)-l[1]*(sp.w/2-0.4)];fkStrip(B.Mk,[a,c],0.22,-0.22,y);}
  // 人行道＋路緣（牆的位置＝路緣）
  for(const sg of[1,-1]){const E=[];for(let i=0;i<b.L.length;i++){const q=sg>0?b.L[i]:b.R[i];E.push(q);}const Ei=E.slice(sp.y?3:1);if(Ei.length<2)continue;
-  fkStrip(B.Cb,Ei,sg>0?0:-0.0,sg>0?0.22:-0.22,b.y+0.16,null,[0.72,0.71,0.68]);fkStrip(B.Cb,Ei,sg>0?0.22:-0.22,sg>0?2.6:-2.6,b.y+0.15,null,[0.66,0.64,0.6]);}
+  nvCurb(B,b,Ei,sg);}
  // 盡頭的路緣
- const n=b.L.length-1;fkStrip(B.Cb,[b.L[n],b.R[n]],0,-2.6,b.y+0.15,null,[0.66,0.64,0.6]);}
+ const n=b.L.length-1;fkStrip(B.Cb,[b.L[n],b.R[n]],0,2.6,b.y+0.15,null,[0.66,0.64,0.6]);}
+// 路緣石＋人行道：沿邊界每 1 m 一段，壓到主線或別條支路的那幾段不畫（不然路口中間會有一道路緣）
+function nvCurb(B,b,E,sg){for(let i=0;i<E.length-1;i++){const a=E[i],c=E[i+1],L0=Math.hypot(c[0]-a[0],c[1]-a[1]),n=Math.max(1,Math.round(L0));if(L0<0.05)continue;const lx=(c[1]-a[1])/L0,lz=-(c[0]-a[0])/L0;
+  const free=(x,z)=>{for(const q of FK.B)if(q!==b&&fkInB(q,x,z))return false;const l=fkLoc(x,z,b.kind==='sd'?(b.sp.s0+b.sp.s1)/2:b.X,200);return Math.abs(l.d)>BANK+0.02;};
+  for(let k=0;k<n;k++){const t0=k/n,t1=(k+1)/n,p0=[a[0]+(c[0]-a[0])*t0,a[1]+(c[1]-a[1])*t0],p1=[a[0]+(c[0]-a[0])*t1,a[1]+(c[1]-a[1])*t1],mx=(p0[0]+p1[0])/2,mz=(p0[1]+p1[1])/2;
+   if(!free(mx+lx*sg*0.1,mz+lz*sg*0.1))continue;fkStrip(B.Cb,[p0,p1],0,sg*0.22,b.y+0.16,null,[0.72,0.71,0.68]);
+   for(const[o0,o1]of[[0.22,1.4],[1.4,2.6]])if(free(mx+lx*sg*o1,mz+lz*sg*o1))fkStrip(B.Cb,[p0,p1],sg*o0,sg*o1,b.y+0.15,null,[0.66,0.64,0.6]);}}}
 function nvLfMarks(b,B){const y=B.y+0.006,P=(s0,s1,f,st)=>{const o=[];for(let s=s0;s<=s1+1e-6;s+=st||3){const q=Math.min(s,s1),p=posAt(q,f(q));o.push([p.x,p.z]);}return o;};
  // 分出去的路：外側線、內側線（鼻端之後）
  fkStrip(B.Mk,P(NV_X.lf,NV_X.lf+118,s=>3.0+nvLfD(s)),0.075,-0.075,y);fkStrip(B.Mk,P(NV_LFN,NV_X.lf+118,s=>nvLfD(s)+0.1),0.075,-0.075,y);
  // 路緣＋人行道（左＝外側）
- const E=P(NV_X.lf+2,NV_X.lf+125,s=>BANK+nvLfD(s));fkStrip(B.Cb,E,0,0.22,b.y+0.16,null,[0.72,0.71,0.68]);fkStrip(B.Cb,E,0.22,2.6,b.y+0.15,null,[0.66,0.64,0.6]);
+ const E=P(NV_X.lf+2,NV_X.lf+125,s=>BANK+nvLfD(s));nvCurb(B,b,E,1);
  // 分隔島（主線左路緣和分出去的路之間，鼻端之後）：路緣＋草
  const I0=P(NV_LFN,NV_X.lf+124,()=>BANK),I1=P(NV_LFN,NV_X.lf+124,s=>nvLfD(s)-0.35);
  fkStrip(B.Cb,I0,0,0.22,b.y+0.16,null,[0.72,0.71,0.68]);fkStrip(B.Cb,I1,0,-0.22,b.y+0.16,null,[0.72,0.71,0.68]);
@@ -140,7 +146,7 @@ function nvBuild(grp,lv){const M=FK.M,Mk=fkBuf(),Cb=fkBuf(),Hs=[];const y0=pts[0
  // 分岔前的門架：車道方向（左車道 ← 港、右車道 ↑ 温泉）
  try{fkGantry(grp,NV_X.lf-70,5.4,-5.0,5.9,nvLaneSignTex(),5.6,1.6,0,Cb);}catch(e){nvLog(e,'gantry');}
  // 案内標識（藍底）：路口前約 80 m 左側
- for(const[X,k]of[[NV_X.j1,'j1'],[NV_X.j3,'j3'],[NV_X.y6,'y6']])try{fkBoard(grp,nvGuideTex(k),X-80,5.6,2.6,1.9,2.1,{B:Cb});}catch(e){nvLog(e,'guide');}
+ for(const[X,k]of[[NV_X.j1,'j1'],[NV_X.j3,'j3'],[NV_X.y6,'y6']])try{const s1=12+32*Math.floor((X-55-12)/32)-3;fkBoard(grp,nvGuideTex(k),s1,5.8,2.6,1.9,2.3,{B:Cb});}catch(e){nvLog(e,'guide');}
  // 目的地：旅館（左側，和風：深色瓦屋頂）＋招牌
  {const p=posAt(NV_X.fin+6,16),h=fkH(NV_X.fin);const Bd=fkBuf();fkBox(Bd,p.x,p.z,p.y,p.y+6.5,h,10,7,[0.86,0.82,0.72]);fkBox(Bd,p.x,p.z,p.y+6.5,p.y+7.3,h,11,8,[0.25,0.27,0.3]);
   fkBox(Bd,p.x,p.z,p.y+7.3,p.y+8.3,h,8,5,[0.22,0.24,0.27]);const g=new THREE.Mesh(fkGeo(Bd,true),M.vc);g.userData.fk17=1;grp.add(g);
@@ -214,7 +220,7 @@ function nvMap(g,w,h,I,bid){g.fillStyle='#e8edf3';g.fillRect(0,0,w,h);const X=I.
  const bp=posAt(I.back[bid]||I.back.d,0),q=T(bp.x,bp.z);g.fillStyle='#1f6fe0';g.beginPath();g.arc(q[0],q[1],8,0,7);g.fill();}
 /* ---------- HUD：日本車用轉向卡、轉錯／聽懂小計 ---------- */
 function nvUiInit(){if(NV.ui.card)return;const hud=$('hud');
- const c=gameEl('div','nv-card',null,hud);c.id='nvCard';c.hidden=true;c.setAttribute('aria-hidden','true');c.innerHTML='<div class="nv-ab"><svg viewBox="0 0 48 48" width="44" height="44"><path class="nv-a" d="" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path class="nv-h" d="" fill="#fff"/></svg><b class="nv-d"></b></div><div class="nv-tx"><b class="nv-n" data-noi18n lang="ja"></b><small class="nv-nn"></small><div class="nv-ln"></div></div>';NV.ui.card=c;
+ const c=gameEl('div','nv-card fk-stk',null,hud);c.dataset.ord=1;c.id='nvCard';c.hidden=true;c.setAttribute('aria-hidden','true');c.innerHTML='<div class="nv-ab"><svg viewBox="0 0 48 48" width="44" height="44"><path class="nv-a" d="" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path class="nv-h" d="" fill="#fff"/></svg><b class="nv-d"></b></div><div class="nv-tx"><b class="nv-n" data-noi18n lang="ja"></b><small class="nv-nn"></small><div class="nv-ln"></div></div>';NV.ui.card=c;
  const k=gameEl('div','nv-cnt',null,hud);k.id='nvCnt';k.hidden=true;k.innerHTML='<span class="nv-w"></span><span class="nv-ok"></span>';NV.ui.cnt=k;
  const st=document.createElement('style');st.textContent='.nv-card{position:fixed;z-index:30;left:12px;right:12px;top:176px;margin:0 auto;max-width:470px;display:flex;gap:10px;align-items:stretch;border-radius:14px;background:rgba(14,40,88,.9);border:1.5px solid rgba(160,195,255,.7);color:#fff;padding:7px;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.3)}.nv-card[hidden]{display:none}'+
   '.nv-ab{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:74px;border-radius:10px;background:#1c56b8;padding:4px 6px}.nv-d{font:700 19px/1 "Barlow Condensed","Noto Sans TC",sans-serif;margin-top:2px}.nv-tx{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}.nv-n{font-size:17px}.nv-nn{font-size:11px;opacity:.75}.nv-ln{display:flex;gap:5px;margin-top:4px}.nv-ln:empty{display:none}.nv-ln span{display:grid;place-items:center;width:38px;height:28px;border-radius:7px;background:rgba(255,255,255,.18);font-size:17px;font-weight:800}.nv-ln span.on{background:#fff;color:#123}'+
