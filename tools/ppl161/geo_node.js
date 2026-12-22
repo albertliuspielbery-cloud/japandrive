@@ -10,7 +10,7 @@ let code='var THREE=this.THREE||window.THREE;\n'+cut('function rng(seed)','\n',)
 code+=cut('function MvB(){','\n')+'\n'+cut('MvB.prototype={','\n// ')+'\nconst MVL=h=>CM.lin(h);\n';
 const a=me.indexOf("const PPL={"),b=me.indexOf("/* ---------- 3. 著色器");code+=me.slice(a,b).replace(/^for\(const k of\['office'.*$/m,'');
 {const i=src.indexOf('function mvRiderGeo('),j=src.indexOf('function mvBikeFrameGeo');code+=src.slice(i,j)+'\n';}
-{const i=me.indexOf('function pplRider'),j=me.indexOf('/* ---------- 6.');code+=me.slice(i,j)+'\n';}
+{const i=me.indexOf('function pplRider'),j=me.indexOf('/* 騎士被撞倒');code+=me.slice(i,j)+'\n';}
 code+=`\nconst out={};for(const v of['adult','down','coat','kid','umbrella','elder','office','student','worker'])for(const s of['W','M','S'])for(const q of[0,1,2]){const g=pplBuild(v,s,q);g.computeBoundingBox();const bb=g.boundingBox;
  if(s==='M'||v==='kid'&&s==='S')out[v+s+q]=[g.attributes.position.count/3|0,+bb.min.y.toFixed(3),+bb.max.y.toFixed(3),+(bb.max.x-bb.min.x).toFixed(3)];
  for(const k of['position','normal','color','aSlot','aKind','aLimb','aPP'])if(!g.attributes[k])throw new Error('missing '+k+' '+v+s+q);
