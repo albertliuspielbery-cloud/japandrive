@@ -49,10 +49,10 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
   // 教練、結果頁、提示框（函式裡寫死的句子）
   for(const r of REG.filter(x=>['tw','hk','us','jp'].includes(x))){const v=await pg.evaluate(async([r,en])=>{const D=window.__dojo,R=D.region17,W=ms=>new Promise(q=>setTimeout(q,ms));R.apply(r,true);const out={};const idx=D.LEVELS.findIndex(l=>l.key==='rules');D.manual=true;D.startLevel(idx);D.guide.quiet=false;for(let i=0;i<20;i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});await W(80);
      R.coach('前方路口右轉：先讓對向直行車過完（日本的右轉＝台灣的左轉）');await W(en?200:40);out.coach=document.getElementById('coach').textContent;
-     D.finish({grade:'B',title:'t',stats:[],lines:['有違規就不給 A：日本的交通規則和台灣有幾個地方不一樣。']});await W(en?400:80);out.res=document.getElementById('rsLines').textContent;
+     R.finish({grade:'B',title:'t',stats:[],lines:['有違規就不給 A：日本的交通規則和台灣有幾個地方不一樣。']});await W(en?400:80);out.res=document.getElementById('rsLines').textContent;
      R.toast([['租露營車先確認：',1],['乘車 9 人以下、總重 3.5 噸以下（台灣小型車駕照）',0]]);await W(en?200:40);out.toast=(document.querySelector('.u26-toast')||{}).textContent||'';document.querySelectorAll('.u26-toast').forEach(e=>e.remove());D.openMenu();return out;},[r,en]);
     const s=v.coach+v.res+v.toast;ok(lang+' '+r+' 教練／結果／提示框',v.coach.length>5&&v.toast.length>5&&(r==='tw'?TWRE.test(s):!TWRE.test(s))&&(!en||!HAN.test(strip(s))),v);
-    if(!en&&r==='us')ok('zh us 教練說「美國的左轉」',/美國的左轉/.test(v.coach),v.coach);}
+    if(!en&&r==='us')ok('zh us 結果頁說「和美國」',/日本的交通規則和美國/.test(v.res),v.res);}
   // 題庫作答畫面的標籤
   for(const r of REG.filter(x=>['tw','hk','us','xx'].includes(x))){const v=await pg.evaluate(async([r,en])=>{const D=window.__dojo,R=D.region17;R.apply(r,true);const i=D.LEVELS.findIndex(l=>l.key==='judge3');D.startLevel(i);const out=[];await new Promise(q=>setTimeout(q,60));const Q=D.LEVELS[i].quizBank;
      for(let n=0;n<Q.length;n++){R.GQ.i=n;R.show();R.pick(0);await new Promise(q=>setTimeout(q,en?60:5));out.push([Q[n].q.slice(0,12),(document.querySelector('#gqTxt .gm-tw')||{}).textContent||'',document.getElementById('gqTxt').textContent.slice(0,40)]);}document.getElementById('gqQuit').click();return out;},[r,en]);

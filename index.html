@@ -33861,7 +33861,7 @@ gameCss('.r17-ask .gm-csheet{max-width:520px}.r17-ask .gm-csheet h2{padding-righ
  '.r17-scroll tr>*:first-child{position:sticky;left:0;z-index:1;min-width:78px;max-width:88px;background:#16232f;font-weight:700;box-shadow:1px 0 0 var(--line,#2a3542)}.r17-scroll thead th{background:#1b2a38;white-space:nowrap}.r17-scroll .jp{background:rgba(211,38,44,.16)}.r17-scroll .me{background:rgba(255,209,0,.12)}.r17-scroll thead .me{color:#ffd100}');
 try{r17Boot();}catch(e){__elog(e,'r17 boot');}   // gameBoot 在這段之前已經跑過，直接套用
 setTimeout(()=>{try{r17Scan0();}catch(e){__elog(e,'r17 rescan');}},0);
-try{Object.assign(window.__dojo,{region17:{R17,REGION17,IDS:R17_IDS,T:R17_T,CMP:R17_CMP,apply:r17Apply,set:r17Set,ask:r17Ask,guess:r17Guess,r17,cur:()=>R17.cur,signsOpen:()=>gameSignsOpen(),bookOpen:()=>gameBookOpen(),aboutOpen:()=>gameAboutOpen(),coach:t=>coach(t,'info',2,9),toast:t=>u26Toast(t),pick:k=>gameQuizPick(k),show:()=>gameQuizShow(),GQ,L10:I18N}});}catch(e){}
+try{Object.assign(window.__dojo,{region17:{R17,REGION17,IDS:R17_IDS,T:R17_T,CMP:R17_CMP,apply:r17Apply,set:r17Set,ask:r17Ask,guess:r17Guess,r17,cur:()=>R17.cur,signsOpen:()=>gameSignsOpen(),bookOpen:()=>gameBookOpen(),aboutOpen:()=>gameAboutOpen(),coach:t=>coach(t,'info',2,9),toast:t=>u26Toast(t),finish:r=>finish(r),pick:k=>gameQuizPick(k),show:()=>gameQuizShow(),GQ,L10:I18N}});}catch(e){}
 /* ===== [1.7-REGION] end ===== */
 
 })();
