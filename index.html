@@ -38214,7 +38214,9 @@ const m17Free=()=>typeof IAP!=='undefined'&&IAP.active&&!IAP.owned;   // 有鎖�
 const M17_FREEDONE='免費的關卡都練完了';
 {const _f=finish;finish=function(res){M17.res=res;let r;try{r=_f.apply(this,arguments);}finally{M17.res=null;}
   try{if(m17Free()&&!guide.demo){const t=$('rsTodo');if(t&&/^全部完成/.test(gameTxt(t)))t.textContent=M17_FREEDONE+'！';}}catch(e){m17Log(e,'todo');}return r;};}
-{const _r=renderLevels;renderLevels=function(){const r=_r.apply(this,arguments);try{if(m17Free()&&!g19Next()){const c=document.querySelector('#gmHome .g19-next');if(c)for(const el of c.querySelectorAll('small,.u22-kick'))if(!el.children.length&&/^全部完成/.test(gameTxt(el)))el.textContent=M17_FREEDONE;}}catch(e){m17Log(e,'home');}return r;};}
+function m17Home(){try{if(!m17Free()||g19Next())return;const c=document.querySelector('#gmHome .g19-next');if(c)for(const el of c.querySelectorAll('small,.u22-kick'))if(!el.children.length&&/^全部完成/.test(gameTxt(el)))el.textContent=M17_FREEDONE;}catch(e){m17Log(e,'home');}}
+{const _r=renderLevels;renderLevels=function(){const r=_r.apply(this,arguments);m17Home();return r;};}
+{const _h=u26Home;u26Home=function(){const r=_h.apply(this,arguments);m17Home();return r;};}   // 首頁大卡的小字是這裡寫的
 i18n17o('MERGE',{'免費的關卡都練完了':'All free levels done','免費的關卡都練完了！':'You have finished all the free levels!'});
 /* ---------- ② 租車櫃台題 ---------- */
 const m17Cap=s=>s.charAt(0).toUpperCase()+s.slice(1),m17T=(zh,en)=>i18n17('MERGE',zh,en);
