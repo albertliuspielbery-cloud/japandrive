@@ -5,7 +5,7 @@
 const {open}=require('../hq/lib');
 const PART=(process.env.PART||'ui,se,lock,en').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,700));};
-const SET=c=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:c||'yaris',carColor:'red',drive:'4wd',tod:'day',weather:'clear'});
+const SET=c=>JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:c||'yaris',carColor:'red',drive:'4wd',tod:'day',weather:'clear'});
 const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(c))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`+(x||'');
 const RAF="const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));const sleep=ms=>new Promise(r=>setTimeout(r,ms));const until=async(f,ms)=>{const t=performance.now();while(!f()&&performance.now()-t<ms)await sleep(50);return f();};";
 (async()=>{

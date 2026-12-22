@@ -5,7 +5,7 @@
 const {open}=require('../hq/lib');
 const PART=(process.env.PART||'ui,save,drive,phys,model,ck,en').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,700));};
-const SET=(c,x)=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:c||'yaris',drive:'4wd',tod:'day',weather:'clear'},x||{}));
+const SET=(c,x)=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:c||'yaris',drive:'4wd',tod:'day',weather:'clear'},x||{}));
 const init=(c,x,lang)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(c,x))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang||'zh'}');}`;
 const K=['keiht','keitr'];
 (async()=>{

@@ -9,7 +9,7 @@
 //   SHOTS=1 另外拍總覽用的截圖到 tools/work/fin/final/
 const L=require('./lib');const fs=require('fs');const path=require('path');
 const OUT=path.join(require('../../lib/env').WORK,'fin','final');fs.mkdirSync(OUT,{recursive:true});const SHOTS=process.env.SHOTS==='1';
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',hq:'off'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',hq:'off'});
 const REDEEM=`(()=>{const P=window.__fakeIAP.P;P.presentOfferCodeRedeemSheet=async()=>{window.__iapLog.push('redeem');};})();`;
 const CONSENT={zh:'「解鎖完整版」是數位內容，購買完成後立即提供。點「購買」即表示你同意立即提供，並了解依《通訊交易解除權合理例外情事適用準則》第 2 條第 5 款，購買後不適用七日解除權。退款請向 Apple 申請。',
  en:'"Unlock Full Version" is digital content provided immediately after purchase. By tapping "Buy," you agree to immediate delivery. For purchases subject to Taiwan law, this means the 7-day cancellation right does not apply (Article 2, Subparagraph 5 of the Guidelines on Reasonable Exceptions to the Right of Rescission in Distance Sales). Refunds are handled by Apple.'};

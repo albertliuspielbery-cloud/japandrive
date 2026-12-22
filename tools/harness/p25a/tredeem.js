@@ -3,7 +3,7 @@
 // 用法：python3 app/mkapp.py && flock /home/claude/wk/chromium.lock node tools/harness/p25a/tredeem.js
 const L=require('./lib');const fs=require('fs');const path=require('path');
 const OUT=path.join(require('../../lib/env').WORK,'redeem_shots');fs.mkdirSync(OUT,{recursive:true});
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud'});
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,600));};
 // mode：emit＝兌換成功且 transactionUpdated 先到；verify＝只有關閉後的 getPurchases 查得到；none＝關掉沒兌換；cancel／fail＝外掛 reject
 const REDEEM=`(()=>{const F=window.__fakeIAP,P=F.P;P.presentOfferCodeRedeemSheet=async()=>{window.__iapLog.push('redeem');const s=F.st();await new Promise(r=>setTimeout(r,300));

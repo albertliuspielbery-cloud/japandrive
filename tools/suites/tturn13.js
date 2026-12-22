@@ -11,7 +11,7 @@
 // 用法：CHROMIUM=… flock /home/claude/wk/chromium.lock node tools/suites/tturn13.js   （LV=okinawa,city；HQS=off,on,ultra）
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,700));};
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'on',car:'yaris'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'on',car:'yaris'});
 const EXP={okinawa:1,city:2,rules:2,kyoto:3};   // [1.4-KYOTO] 京都：五条通右轉、嵯峨街道左轉、渡月橋北詰左轉
 const HELP=`window.__tt={
  start(key,hq){const E=window.__ev,D=window.__dojo;D.manual=true;E("settings.hq='"+hq+"';HQL.drop=0;hqRefresh()");const i=D.LEVELS.findIndex(l=>l.key===key);D.openBrief(i);E('disposeWorld()');D.startLevel(i);

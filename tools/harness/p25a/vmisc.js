@@ -1,7 +1,7 @@
 // p25a：結果頁下一關／跳過、首頁證書卡、關於頁版本、隱私權連結文字、條款
 const L=require('./lib');
 const LOC=process.env.LOC||'zh-TW',EN=LOC.startsWith('en');const[VW,VH]=(process.env.SZ||'874x402').split('x').map(Number);const T=LOC.slice(0,2)+'_'+VW+'x'+VH;
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'winter',tires:'stud'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'landscape',season:'winter',tires:'stud'});
 const LOG=(k,v)=>console.log(k,typeof v==='string'?v:JSON.stringify(v).slice(0,1500));
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,700));};
 const RUN=(k,grade)=>`D.manual=true;D.openMenu();await w(200);D.openBrief(idx('${k}'));await w(500);if(!$('brief').hidden)$('brGo').click();await w(1500);const st0=D.state();

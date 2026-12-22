@@ -2,7 +2,7 @@
 const L=require('./lib');const fs=require('fs');
 const LOC=process.env.LOC||'en-US',VW=+(process.env.VW||375),VH=+(process.env.VH||667),KEYS=process.env.KEYS||'',SEC=+(process.env.SEC||200),OUT=process.env.OUT||'coach';
 (async()=>{await L.launch();
- const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:VW>VH?'landscape':'portrait',season:'winter',tires:'stud'});
+ const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:VW>VH?'landscape':'portrait',season:'winter',tires:'stud'});
  const[ctx,pg]=await L.open('c',{vw:VW,vh:VH,locale:LOC,init:[L.seed({'snowdojo.settings':SET}),L.FAKE({owned:true})]});
 
  const keys=KEYS?KEYS.split(','):await pg.evaluate(()=>window.__dojo.LEVELS.filter(l=>!l.quiz).map(l=>l.key));

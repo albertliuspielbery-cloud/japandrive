@@ -5,7 +5,7 @@ const {chromium}=require('playwright-core');const fs=require('fs');
 const exe=require('../lib/env').exe;
 const TF=process.env.TF||'en_appT.html';const out=process.argv[2]||'l10n3/full';const[vw,vh]=(process.argv[3]||'402x874').split('x').map(Number);fs.mkdirSync(out,{recursive:true});
 const CAP=fs.readFileSync(require('../lib/env').tapp,'utf8').match(/const CAP=`([\s\S]*?)`;/)[1];
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:vw>vh?'landscape':'portrait',season:'winter',tires:'stud'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:vw>vh?'landscape':'portrait',season:'winter',tires:'stud'});
 // 收集器：在 i18n 的觀察者之後註冊，所以讀到的是翻譯完的結果
 const REC=`(()=>{const HAN=/[\\u3400-\\u9fff]/;const J=s=>s.replace(/[「『]?[\\u3400-\\u9fff\\u3040-\\u30ffー々〆・]+[」』]?\\s*\\([^)]*\\)/g,'').replace(/\\S*[\\u3040-\\u30ff]\\S*/g,'').replace(/\\([^)]*[\\u3400-\\u9fff][^)]*\\)/g,'').replace(/「[\\u3400-\\u9fff]{1,3}」/g,'');
  const R=window.__l10nRec={map:new Map(),where:'boot'};const add=(s,kind)=>{s=String(s||'').trim();if(!s||!HAN.test(s)||!HAN.test(J(s)))return;const k=s.slice(0,160);const o=R.map.get(k)||{n:0,where:new Set(),kind};o.n++;o.where.add(R.where);R.map.set(k,o);};

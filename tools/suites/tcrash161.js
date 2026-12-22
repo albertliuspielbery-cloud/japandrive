@@ -11,7 +11,7 @@
 const {open}=require('../hq/lib');const fs=require('fs');
 const PART=(process.env.PART||'mat,dmg,same,drive,review,rv17,perf,en').split(','),HQS=(process.env.HQS||'off,on').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,500));};
-const SET=(lang)=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
+const SET=(lang)=>JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
 const INIT=lang=>`(s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})(4242);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(lang))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');}`;
 // 頁面裡共用的工具（字串，evaluate 時先跑）
 const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161;D.manual=true;D.camHook=null;D.runFrame=E('(dt,inp)=>runFrame(dt,inp)');   /* __dojo.runFrame 是開機時的舊參照，不會經過檔尾的 [1.6.1-CRASH] 包裝（偏向、限速） */

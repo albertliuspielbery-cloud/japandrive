@@ -14,7 +14,7 @@ const {open}=require('../hq/lib');const fs=require('fs'),path=require('path');
 const HQS=(process.env.HQS||'off,on').split(','),MAXG=+(process.env.MAXG||99);
 const STOPD=6.0;   // 車中心離路中心 6 m＝整台車（車尾）都過了路邊（3.85 m）
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(40),info==null?'':JSON.stringify(info).slice(0,600));};
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
 const PAGE=`window.__sgT=async function(LV,HQ,MAXG){const D=window.__dojo,E=window.__ev;E('hqSetLevel')(HQ);D.manual=true;
  const idx=D.LEVELS.findIndex(l=>l.key===LV);if(idx<0)return{missing:true};
  const c=D.sim,place=E('placeSim'),wallAt=E('wallAt'),WA=E('WA'),posAt=E('posAt'),locate=E('locate'),S=D.sng.SNG,H=D.sng.H,THREE=window.THREE;

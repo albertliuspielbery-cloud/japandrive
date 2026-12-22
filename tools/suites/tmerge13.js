@@ -11,7 +11,7 @@
 const {open}=require('../hq/lib');
 const ONLY=(process.env.ONLY||'S,B,Q,Y,K,T,D').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(40),info==null?'':JSON.stringify(info).slice(0,700));};
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'on',car:'yaris',weather:'clear',tod:'day'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'on',car:'yaris',weather:'clear',tod:'day'});
 const INIT=`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});for(const k of['tut','tabhint','lpTip','lpHint','rotHint'])localStorage.setItem('snowdojo.'+k,'1');}`;
 const HELP=`window.__m={start(key,hq,ql){const E=window.__ev,D=window.__dojo;D.manual=true;E("settings.hq='"+hq+"';HQL.drop=0;hqRefresh()");E('QL.apply(0);QL.floor=0');const i=D.LEVELS.findIndex(l=>l.key===key);D.openBrief(i);D.startLevel(i);
   if(ql!=null)E('QL.apply('+ql+');QL.cool=1e9');for(let n=0;n<4;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});return E('hqLevel()');},

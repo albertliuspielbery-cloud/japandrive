@@ -10,7 +10,7 @@
 const {open}=require('../hq/lib');
 const ONLY=(process.env.ONLY||'model,rear,onc,inter,route,hakone,chain,fix,acc,warm,en').split(',');
 let pass=0,fail=0;const ok=(c,n,x)=>{if(c)pass++;else fail++;console.log((c?'PASS ':'FAIL ')+n+(x!=null?' '+(typeof x==='string'?x:JSON.stringify(x)).slice(0,900):''));};
-const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'other',tires:'summer',quality:'high',hq,car:'yaris'});
+const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'landscape',season:'other',tires:'summer',quality:'high',hq,car:'yaris'});
 const LIB=`const D=window.__dojo,E=window.__ev,X=D.g23,M=D.emg16;D.manual=true;const idx=k=>D.LEVELS.findIndex(l=>l.key===k);
 const w=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a;};
 const steerTo=(d,look)=>{const c=D.sim,a=D.posAt(c.s+(look||8),d);return Math.max(-1,Math.min(1,w(Math.atan2(a.x-c.x,a.z-c.z)-c.psi)*2));};

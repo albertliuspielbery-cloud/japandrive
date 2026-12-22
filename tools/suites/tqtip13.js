@@ -4,7 +4,7 @@ const {chromium}=require('playwright-core');const fs=require('fs');const env=req
 const TF=process.env.TF||'test.html',STUB=fs.readFileSync(__dirname+'/fxstub.js','utf8');const EN=/^en/.test(TF);
 const ONLY=(process.env.ONLY||'map,save,ui,hint,pos').split(',');
 const OKW=JSON.parse(fs.readFileSync(__dirname+'/l10n_ok.json','utf8')).sort((a,b)=>b.length-a.length);
-const BASE={agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud'};
+const BASE={agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud'};
 const INIT0="try{for(const k of['lpTip','lpHint','tabhint','rotHint','tut'])localStorage.setItem('snowdojo.'+k,'1');}catch(e){}";
 let pass=0,fail=0;const ok=(name,c,info)=>{if(c)pass++;else fail++;console.log((c?'PASS ':'FAIL ')+name+(info!==undefined?'  '+JSON.stringify(info):''));};
 (async()=>{const br=await chromium.launch({executablePath:env.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];

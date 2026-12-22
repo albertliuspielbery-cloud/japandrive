@@ -4,7 +4,7 @@
 const fs=require('fs'),path=require('path');const {open}=require('../hq/lib');
 const ONLY=(process.env.ONLY||'flow,demo,crew,bump,stuck,back,replay,pause,solid,step,leave,lock,en').split(',');const want=k=>ONLY.includes(k);
 const R=[];const ok=(name,cond,info)=>{R.push([name,!!cond]);console.log((cond?'PASS ':'FAIL ')+name+(info!=null?'  '+(typeof info==='string'?info:JSON.stringify(info)).slice(0,700):''));};
-const SET=o=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'summer',tires:'summer',quality:'high',hq:'off',car:'prius'},o||{}));
+const SET=o=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'summer',tires:'summer',quality:'high',hq:'off',car:'prius'},o||{}));
 const INIT=(lang,extra,o)=>`window.__LANG=${JSON.stringify(lang)};window.__skipConsent=1;${extra||''};if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(o))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`;
 // 頁內共用：開到某個條件為止；tap=true 時停好步驟、回車上用點的
 const LIB=`window.__fy={rf:window.__ev('(dt,i)=>runFrame(dt,i)'),cp:window.__ev('()=>coachPolicy()'),idx:()=>window.__dojo.LEVELS.findIndex(l=>l.key==='ferry17'),

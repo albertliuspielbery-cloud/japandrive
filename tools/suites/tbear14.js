@@ -3,7 +3,7 @@
 const {open}=require('../hq/lib');
 const HQS=(process.env.HQS||'off,ultra').split(','),ONLY=(process.env.ONLY||'cfg,route,coach,hit,endless,en,deer,snap').split(',');
 let pass=0,fail=0;const ok=(c,n,x)=>{if(c)pass++;else fail++;console.log((c?'PASS ':'FAIL ')+n+(x!=null?' '+(typeof x==='string'?x:JSON.stringify(x)):''));};
-const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'winter',tires:'stud',quality:'high',hq,car:'yaris'});
+const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'landscape',season:'winter',tires:'stud',quality:'high',hq,car:'yaris'});
 async function page(hq){if(process.env.BASE)return pageBase(hq);const r=await open(640,360,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(hq))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
  await r.pg.waitForTimeout(1500);await r.pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.b14,null,{timeout:120000});return r;}
 // BASE=1（APP_HTML 指到改前的打包）：只跑 deer，看改前是不是真的會穿過去

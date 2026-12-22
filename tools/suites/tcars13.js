@@ -5,7 +5,7 @@
 const {open}=require('../hq/lib');const {chromium}=require('playwright-core');const fs=require('fs'),path=require('path');const env=require('../lib/env');
 const PART=(process.env.PART||'ui,lock,drive,snd').split(','),HQS=(process.env.HQS||'off,on,ultra').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(28),info==null?'':JSON.stringify(info).slice(0,500));};
-const SET=c=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:c||'yaris',tod:'day',weather:'clear'});
+const SET=c=>JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:c||'yaris',tod:'day',weather:'clear'});
 const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(c))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`+(x||'');
 (async()=>{
  // ---------- 1 選車畫面 ----------

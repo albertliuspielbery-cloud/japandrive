@@ -5,7 +5,7 @@ const rect=(pg,s)=>pg.evaluate(s=>{const e=document.querySelector(s);if(!e||!e.o
 const ov=(a,b)=>a&&b&&a[0]<b[2]-1&&b[0]<a[2]-1&&a[1]<b[3]-1&&b[1]<a[3]-1;
 (async()=>{await L.launch();
 for(const[VW,VH,LOC]of VIEWS){const T=P+'_'+LOC.slice(0,2)+'_'+VW+'x'+VH;
- const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:VW>VH?'landscape':'portrait',season:'winter',tires:'stud'});
+ const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:VW>VH?'landscape':'portrait',season:'winter',tires:'stud'});
  const[ctx,pg]=await L.open(T,{vw:VW,vh:VH,locale:LOC,init:[L.seed({'snowdojo.settings':SET}),L.FAKE({})]});
  await pg.waitForTimeout(1500);
  const hr=await rect(pg,'.gm-tabhint'),tb=await rect(pg,'#gmTabs');const ht=await pg.evaluate(()=>{const h=document.querySelector('.gm-tabhint');return h&&h.textContent;});

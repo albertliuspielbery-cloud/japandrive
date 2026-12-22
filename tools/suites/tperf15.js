@@ -8,7 +8,7 @@
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond,info]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,600));};
 const ONLY=(process.env.ONLY||'skip,merge,gov').split(',');const want=k=>ONLY.includes(k);
-const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq,car:'yaris'});
+const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq,car:'yaris'});
 const INIT=(hq,keep=true)=>`${keep?'window.__PF15KEEP=1;':''}window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(hq))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`;
 // 頁面裡：同一個狀態畫兩次（反射不換面），讀像素比對
 const CMP=`window.__pfCmp=function(){const E=window.__ev,D=window.__dojo,R=E('renderer'),sc=E('scene'),cam=E('camera'),gl=R.getContext(),P=D.pf15;

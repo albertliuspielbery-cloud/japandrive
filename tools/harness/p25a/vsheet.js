@@ -2,7 +2,7 @@
 const L=require('./lib');
 const LOC=process.env.LOC||'zh-TW',EN=LOC.startsWith('en');const FULL=process.env.FULL==='1';
 const SIZES=(process.env.SIZES||'375x667,667x375,402x874,874x402,440x956').split(',').map(s=>s.split('x').map(Number));
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'winter',tires:'stud'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'landscape',season:'winter',tires:'stud'});
 const LOG=(k,v)=>console.log(k,typeof v==='string'?v:JSON.stringify(v).slice(0,1500));
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,500));};
 const ST=`const e=$('iapSt'),r=e.getBoundingClientRect(),b=$('iapBuy').getBoundingClientRect(),c=$('iapConsent').getBoundingClientRect(),inc=$('iapInc').getBoundingClientRect(),bar=document.querySelector('.iap-buy').getBoundingClientRect();

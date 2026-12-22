@@ -11,7 +11,7 @@
 const {open}=require('../hq/lib');const fs=require('fs'),path=require('path'),cp=require('child_process');const env=require('../lib/env');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,700));};
 const ONLY=(process.env.ONLY||'ring,cost,unlock,copy,net,en').split(',');
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',hq:'off'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',hq:'off'});
 const init=lang=>`try{if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});}localStorage.setItem('snowdojo.lang','${lang}');for(const k of['lpTip','lpHint','tabhint','rotHint','tut'])localStorage.setItem('snowdojo.'+k,'1');}catch(e){}`;
 const HAN=/[㐀-鿿぀-ヿ]/;
 (async()=>{

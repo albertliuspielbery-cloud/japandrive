@@ -7,7 +7,7 @@
 const {open}=require('../hq/lib');const {chromium}=require('playwright-core');const fs=require('fs'),path=require('path');const env=require('../lib/env');
 const PART=(process.env.PART||'ui,lock,restore,drive,snd').split(','),HQS=(process.env.HQS||'off,on,ultra').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(28),info==null?'':JSON.stringify(info).slice(0,600));};
-const SET=c=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:c||'yaris',drive:'4wd',tod:'day',weather:'clear'});
+const SET=c=>JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:c||'yaris',drive:'4wd',tod:'day',weather:'clear'});
 const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(c))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`+(x||'');
 (async()=>{
  // ---------- 1 選車畫面、驅動、英文 ----------
@@ -79,7 +79,7 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
  }finally{await br.close();}}
  // ---------- 1c 重開 App 的還原：車款、專屬色、車頂開、四驅記號、原本的車色 ----------
  if(PART.includes('restore')){for(const [car,col,roof] of[['rs15','r15_sea','1'],['ev15','e15_sage','0']]){
-  const set=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'on',car,carColor:col,drive:'ff',tod:'day',weather:'clear'});
+  const set=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'on',car,carColor:col,drive:'ff',tod:'day',weather:'clear'});
   const {br,pg,errs}=await open(430,932,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(set)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.roof15','${roof}');localStorage.setItem('snowdojo.c15was4','1');localStorage.setItem('snowdojo.c15col','blue');}`});try{
   const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,o={};const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));await raf();
    o.car=E('settings.car');o.col=E('settings.carColor');o.open=E('C15.open');o.was4=E('C15.was4');o.type=D.car().userData.type;o.paint=E('carColorHex()')===E('CAR_COLORS').find(c=>c.k===E('settings.carColor')).hex;

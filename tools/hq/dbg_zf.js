@@ -1,7 +1,7 @@
 // 除錯：車內視角某個像素往外打射線，列出很接近的兩個面（z-fighting）
 const {open,frames}=require('./lib');
 const HQV=process.argv[2]||'ultra',PX=(process.argv[3]||'130,330;200,420;250,500;150,600').split(';').map(s=>s.split(',').map(Number));
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:HQV});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:HQV});
 (async()=>{const {br,pg,errs}=await open(430,932,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
 try{const r=await pg.evaluate(async PX=>{const D=window.__dojo,E=window.__ev;const st=E('settings');st.weather='clear';st.tod='day';st.car='yaris';
  D.manual=true;D.camHook=null;E('visSetView')(true);const i=D.LEVELS.findIndex(l=>l.key==='city');D.startLevel(i);for(let n=0;n<180;n++)D.runFrame(1/60,D.coachPolicy());

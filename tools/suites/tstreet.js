@@ -9,7 +9,7 @@
 // 用法：CHROMIUM=… flock /home/claude/wk/chromium.lock node tools/suites/tstreet.js   （LV=city,biei 只跑部分；HQS=on,ultra 預設 on，另跑 ultra 兩關）
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,600));};
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'on',car:'yaris'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'on',car:'yaris'});
 const HELP=`window.__st={
  start(key,hq,keep){const E=window.__ev,D=window.__dojo;D.manual=true;E("settings.hq='"+hq+"';HQL.drop=0;hqRefresh()");const i=D.LEVELS.findIndex(l=>l.key===key);D.openBrief(i);if(!keep)E('disposeWorld()');D.startLevel(i);   // 每次重建世界（＝下一關開始）
   for(let n=0;n<4;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});return E('hqLevel()');},

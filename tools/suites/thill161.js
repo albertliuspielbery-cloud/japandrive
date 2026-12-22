@@ -13,7 +13,7 @@
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,600));};
 const ONLY=(process.env.ONLY||'hill,rev,flat,src,cam,lamp').split(','),want=k=>ONLY.includes(k);
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',weather:'clear'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',weather:'clear'});
 const INIT=`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.view','out');}`;
 const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev,c=D.sim;
  const start=()=>{const i=D.LEVELS.findIndex(l=>l.key==='hakone');D.manual=true;D.camHook=null;D.startLevel(i);for(let n=0;n<5;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});};

@@ -11,7 +11,7 @@
 const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,700));};
 const LVS=(process.env.LV||'endless,endless_s,karuizawa,sapporo,biei,gifu,fuji,kyoto,okinawa,kyushu,nikko,city,hwy,rain,citysnow,rules,cross,park').split(','),SEC=+(process.env.SEC||70),HQ=process.env.HQ||'off',TOL=.15;
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
 (async()=>{const {br,pg,errs}=await open(430,932,1,{init:`window.__seed=s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};window.__seed(777);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','zh');}`});
  try{await pg.waitForTimeout(1500);await pg.evaluate(([hq,off,process_nodg])=>{const E=window.__ev;E('hqSetLevel')(hq);if(off&&window.__dojo.rest16)window.__dojo.rest16.R16.npcOn=false;if(process_nodg&&window.__dojo.rest16)window.__dojo.rest16.R16.dodgeOn=false;},[HQ,!!process.env.OFF,!!process.env.NODODGE]);
   for(const key0 of LVS){const r=await pg.evaluate(async([key0,SEC,TOL,process_dbg])=>{const D=window.__dojo,E=window.__ev;D.manual=true;const sum=key0==='endless_s',key=sum?'endless':key0;

@@ -7,7 +7,7 @@ const {open}=require('../hq/lib');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,700));};
 const HQS=(process.env.HQS||'off,on').split(',');
 // 每種畫質各開一頁，開頁前寫進設定
-const INIT=hq=>{const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq,car:'rs15',weather:'clear'});
+const INIT=hq=>{const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq,car:'rs15',weather:'clear'});
  return `if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.view','out');localStorage.setItem('snowdojo.roof15','1');}`;};
 const LIB=`window.__m=(()=>{const D=window.__dojo,E=window.__ev,T=window.THREE;
  const lv=()=>D.LEVELS.findIndex(l=>l.key==='free');

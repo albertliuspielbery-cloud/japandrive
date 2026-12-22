@@ -14,7 +14,7 @@ const HQS=(process.env.HQS||'on,ultra').split(',');
 const ONLY=(process.env.ONLY||'escape,align').split(',');const ALV=(process.env.ALV||'okinawa,kyushu,fuji,karuizawa').split(',');
 const LVS=(process.env.LV||'free,sapporo,biei,karuizawa,gifu,hwy,city,okinawa,kyushu,fuji').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,400));};
-const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
 (async()=>{const {br,pg,errs}=await open(430,932,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');}`});
  try{
  const has=await pg.evaluate(()=>!!(window.__dojo&&window.__dojo.STK));if(ONLY.includes('escape')){ok('stk-present',has);if(!has)throw new Error('no STK');}

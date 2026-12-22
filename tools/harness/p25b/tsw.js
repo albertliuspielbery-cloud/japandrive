@@ -1,7 +1,7 @@
 // English leftover sweep: home tabs, every brief, quiz levels (answer all + result), warm-up HUD/pause, post-warm-up brief
 const L=require('./lib');const VW=+(process.env.VW||375),VH=+(process.env.VH||667);
 (async()=>{await L.launch();
- const[ctx,pg]=await L.open('s',{vw:VW,vh:VH,locale:'en-US',init:[L.seed({'snowdojo.settings':JSON.stringify({agreed:'2026-10-21.1',holdPref:VW>VH?'landscape':'portrait',season:'winter',tires:'stud'})}),L.FAKE({})]});
+ const[ctx,pg]=await L.open('s',{vw:VW,vh:VH,locale:'en-US',init:[L.seed({'snowdojo.settings':JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:VW>VH?'landscape':'portrait',season:'winter',tires:'stud'})}),L.FAKE({})]});
  const found={};
  const scan=async where=>{const r=await pg.evaluate(()=>{const o=[];const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){const t=n.nodeValue.trim();if(!t||!/[一-鿿！-～　-〿]/.test(t))continue;const e=n.parentElement;if(!e||e.closest('script,style,[hidden],svg,[data-noi18n]'))continue;const s=getComputedStyle(e);if(s.display==='none'||s.visibility==='hidden')continue;const q=e.getBoundingClientRect();if(!q.width||!q.height)continue;let p=e,vis=true;while(p){if(getComputedStyle(p).display==='none'){vis=false;break;}p=p.parentElement;}if(vis)o.push(t.slice(0,120));}return o;});for(const t of r)(found[t]=found[t]||new Set()).add(where);};
  await scan('home');

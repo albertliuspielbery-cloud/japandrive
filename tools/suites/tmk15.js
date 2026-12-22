@@ -5,7 +5,7 @@
 const {open}=require('../hq/lib');
 const HQS=(process.env.HQS||'off,ultra').split(','),ONLY=(process.env.ONLY||'none,coach,hit,fast,sign,en').split(','),LV=process.env.LV||'fuji',S=+(process.env.S||3420);
 let pass=0,fail=0;const ok=(c,n,x)=>{if(c)pass++;else fail++;console.log((c?'PASS ':'FAIL ')+n+(x!=null?' '+(typeof x==='string'?x:JSON.stringify(x)):''));};
-const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',holdPref:'landscape',season:'other',tires:'summer',quality:'high',hq,car:'yaris'});
+const SET=hq=>JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'landscape',season:'other',tires:'summer',quality:'high',hq,car:'yaris'});
 // 頁面內：放一群猴子（kind），簡報頁預熱，開始；policy 'coach'＝教練，數字＝固定時速直開（不煞車）；每 3 幀檢查幽靈、車流
 const RUN=`async([LV,S,o])=>{const D=window.__dojo,E=window.__ev,X=D.mk15,clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),raf=()=>new Promise(r=>requestAnimationFrame(r));const i=D.LEVELS.findIndex(l=>l.key===LV),lv=D.LEVELS[i];
  lv.mk15=[];delete lv._mk15sg;lv.signs=(lv.signs||[]).filter(q=>q.sym!=='j_monkey');X.mk15Spawn(lv,Object.assign({s:S,side:1,n:4,rail:{d:4.3,y:.93}},o.g));X.force({on:true});
