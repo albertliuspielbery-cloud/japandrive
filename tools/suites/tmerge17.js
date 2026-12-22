@@ -1,4 +1,4 @@
-// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim（HQ=on 用高畫質跑 leave）
+// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim,brief（HQ=on 用高畫質跑 leave）
 //   keys：舊存檔鍵 jdojo.* 一次性搬到 snowdojo.*（不蓋新鍵、只搬一次、各段落讀得到）；備份還原（清掉 localStorage → 從備份檔還原）後 1.6／1.7 成績都在
 //   reset：設定頁「清除練習紀錄」：1.6／1.7 的成績、章、成就都清掉（存檔、記憶體、大補帖卡片、備份檔），重開不會跑回來；購買狀態、地區、語言、玩法難度還在
 //   first：全新安裝：條款 → 拿法 → 季節之後不問地區；暖身、教練示範不算；第一趟開完回選單才問，而且一次只有一個視窗（開著 KYT、情境練習、完整版、證書、設定時不問，關掉才問）；舊玩家回選單就問
@@ -11,8 +11,9 @@
 //   ferryask：渡輪是第一趟：結果頁按「回關卡」→ 地區視窗只跳一次、只有一個視窗，選完不再跳
 //   rent：上一場撞爛再租：車殼、貼花是好的；開車撞凹再還車：貼花照新表面重貼、新傷算到；完美還車的章不壓到還車時間（中英、四種畫面）；SHOT=<資料夾> 存圖
 //   exlim：錯過交流道的匝道、收費站速限顯示 40（ETC 車道 20）、判超速用同一個數字，本線還是 100；速限牌在護欄外
+//   brief：每一關的說明頁只有自己的開始按鈕（從任何一關切過來）
 //   leave：每個 1.7 關卡開 1.5 秒 → 重播清單（不重複、都在場景裡）→ 暫停（1.7 的浮層都收起來）→ 繼續 → 「回到路上」→ 回選單（浮層都收掉）→ 開市區關（不留別關的東西、開得動）；中英文；各段落的錯誤計數都是 0
-const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim').split(','),want=k=>ONLY.includes(k);
+const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim,brief').split(','),want=k=>ONLY.includes(k);
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,1100));};
 const SET=x=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',region:'tw'},x||{}));
 const seed=(lang,set,ls)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');const o=${JSON.stringify(Object.assign({'snowdojo.settings':SET(set),'snowdojo.tut':'1','snowdojo.lang':lang||'zh','snowdojo.tabhint':'1'},ls||{}))};for(const k in o)localStorage.setItem(k,o[k]);}`;
@@ -240,4 +241,10 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
   ok('exlim-signs-'+lang,!r.err&&r.signs.length===2&&r.signs.every(s=>s[1]<.2&&s[0]>1.5&&s[0]<3.2),r.signs);
   if(process.env.SHOT)for(const[n,ds,kmh]of[['匝道40',-22,45],['收費站前',0,20]]){await pg.evaluate(([ds,kmh,toll])=>{const D=window.__dojo,E=window.__ev;D.startLevel(D.LEVELS.findIndex(l=>l.key==='icmiss17'));E('cd=0');for(let q=0;q<5;q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});const g=E('EX_IC')[0].g,s=toll?g.sW1-22:D.m17.rampS(g)+ds;E(`Object.assign(L._st.ex,{ph:'ramp',passed:true});L._st.ex.np.forEach(q=>q.off=true)`);E(`placeSim(${s},${toll?g.dc:g.laneIn(s)+1.75},${toll?0:Math.atan2(g.laneIn(s+1)-g.laneIn(s),1)},${kmh/3.6})`);E('cam').init=false;for(let q=0;q<(toll?20:100);q++)D.runFrame(1/60,{thr:.1,brk:0,steer:0});},[ds,kmh,n==='收費站前']);await pg.waitForTimeout(1500);await pg.screenshot({path:process.env.SHOT+'/錯過交流道_'+n+'_'+lang+'.png'});}
   errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
+ // 說明頁的開始按鈕：每一關只看得到自己的那一組（租車、渡輪把共用的「開始」收起來），從哪一關切過來都一樣
+ if(want('brief')){const P=await open(390,844,1,{init:seed('zh')});const pg=P.pg;await pg.waitForTimeout(500);
+  const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,w=t=>new Promise(r=>setTimeout(r,t)),vis=e=>!!e&&e.getClientRects().length>0,K=['city','rent17','ferry17','school17','jnav17','icmiss17'],o={};
+   const at=async k=>{E('openBrief')(D.LEVELS.findIndex(l=>l.key===k));await w(60);const go=document.getElementById('brGo');return[vis(go)?1:0,vis(document.getElementById('r17Go'))?1:0,vis(document.getElementById('fyGoRow'))?1:0].join('')+(['r17Brief','fyBrief','schBrief','nvBrief','exBrief'].filter(i=>vis(document.getElementById(i))).map(i=>i.slice(0,3)).join('+'));};
+   for(const a of K)for(const b of K){if(a===b)continue;await at(a);o[a+'>'+b]=await at(b);}return o;});
+  const W={city:'100',rent17:'010r17',ferry17:'001fyB',school17:'100sch',jnav17:'100nvB',icmiss17:'100exB'},bad=Object.entries(r).filter(([k,v])=>v!==W[k.split('>')[1]]);ok('brief-one-start',!bad.length,bad.length?bad:Object.keys(r).length);errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
  ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]);console.log('SUMMARY tmerge17 '+(res.length-f.length)+'/'+res.length,f.length?'FAIL '+f.map(x=>x[0]).join(','):'PASS');process.exit(f.length?1:0);})();

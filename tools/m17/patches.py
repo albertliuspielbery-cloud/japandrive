@@ -51,6 +51,7 @@ P={
 ],
 '1.7-FERRY':[
  ("fkRegLevel(G17F,50);","fkRegLevel(G17F,5);"),
+ ("if(a)a.remove();if(go)go.style.display='';return;}","if(a)a.remove();if(go&&!$('r17Go'))go.style.display='';return;}"),   # 租車說明頁有自己的開始按鈕：不要把「開始駕駛」又放出來
  ("FYT('基礎 · 汽車渡輪','Basics · Car ferry')","FYT('情境玩法 · 汽車渡輪','Situations · Car ferry')"),
  (RE+r"if\(typeof iapRows==='function'\)\{const _r=iapRows;[\s\S]*?fyLog\(e,'iap'\);\}return R;\};\}\n","// [1.7-MERGE] 對照表：算在「情境玩法」那一列（[1.7-FORK]），不另外加列（原本會出現兩次）\n"),
  (RE+r"jdojo\.ferry17","snowdojo.ferry17"),

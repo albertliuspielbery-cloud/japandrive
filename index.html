@@ -37922,7 +37922,7 @@ function fyWakeGo(){const Q=fyQ();if(!Q||Q.ph!=='wake')return false;Q.wk=1;fySnd
 addEventListener('keydown',e=>{if(!FY.ov||FY.ov==='desk')return;if(e.key==='Enter'||e.key===' '){if(FY.ov==='sail'){const q=fyQ();if(q)q.sk=1;}else if(FY.ov==='wake')fyWakeGo();else return;e.stopImmediatePropagation();e.preventDefault();}},true);
 /* ---------- 簡介頁 ---------- */
 function fyBrief(){const sh=$('brief')&&$('brief').querySelector('.sheet');if(!sh)return;const on=!!(LEVELS[levelIdx]&&LEVELS[levelIdx].fy17)&&state==='brief';let box=$('fyBrief');const go=$('brGo');sh.classList.toggle('fy-br',on);
- if(!on){if(box)box.remove();const a=$('fyGoRow');if(a)a.remove();if(go)go.style.display='';return;}
+ if(!on){if(box)box.remove();const a=$('fyGoRow');if(a)a.remove();if(go&&!$('r17Go'))go.style.display='';return;}
  if(!box){box=gameEl('div','fy-brief',null,null);box.id='fyBrief';sh.children[0].after(box);}const S=FY.store;
  box.innerHTML='<div class="fy-hero"><canvas id="fyHero" width="720" height="330"></canvas><span>'+fyE(fyT(FY_UI.hero))+'</span></div><div class="fy-co"><b lang="ja" data-noi18n>'+FY_CO.jp+'</b><small>'+fyE(fyT(FY_UI.fict))+'</small></div>'+
   '<div class="fy-lines">'+['hok','kyu'].map(k=>{const a=FY_LINES[k];return '<button type="button" class="fy-ln'+(FY.line===k?' on':'')+'" data-l="'+k+'" aria-pressed="'+(FY.line===k)+'"><b>'+fyE(fyT(a.n))+'</b><small>'+fyE(fyT(a.rt))+'</small><span>'+fyE(fyT(FY_UI.shipN))+'<i lang="ja" data-noi18n>'+a.ship+'</i></span>'+(S.best[k]?'<em>'+S.best[k]+'</em>':'')+'</button>';}).join('')+'</div>'+
