@@ -16,13 +16,13 @@ def pair(a, b, label):
     a, b = cell(ld(a), '改前', RED), cell(ld(b), '改後', GRN)
     r = Image.new('RGB', (W, a.height + 50), BG); d = ImageDraw.Draw(r); d.text((PAD, 6), label, font=font(30), fill=NAVY)
     r.paste(a, (0, 50)); r.paste(b, (W - b.width, 50)); return r
-rows = [title_bar('箱根湯本：店家入口的人行道、路緣石', '湯本段 2 個入口（標準畫質；同一個鏡頭）'),
+rows = [title_bar('箱根湯本：店家入口與旁邊的山牆', '湯本段 2 個入口（標準畫質；同一個鏡頭）'),
         pair('gap_pre_off', 'gap_fix_off', '① 左側加油站入口（s 32～47 m）')]
 if os.path.exists(os.path.join(RAW, 'gap_pre_g1_off.png')) and os.path.exists(os.path.join(RAW, 'gap_fix_g1_off.png')):
     rows.append(pair('gap_pre_g1_off', 'gap_fix_g1_off', '② 右側便利商店入口（s 230～245 m）'))
-rows += [textrows(['改前：人行道、15 cm 路緣石、導盲磚橫過入口（車子開進去時車輪穿過路緣石）；右側入口裡立著電線桿（開得到、撞不到）。',
-                   '改後：入口前不鋪人行道、路緣石、側溝蓋；右側電線桿也不放在入口裡（建好後逐一檢查＝0）。',
-                   '招牌網格改成正常的視錐裁切（看不到時不畫）。'], 26), foot()]
+rows += [textrows(['改前：入口旁的山牆一整片空白；人行道、15 cm 路緣石、導盲磚橫過入口，車子開進去車輪會穿過。',
+                   '改後：山牆補上木板腰壁、橫木與角柱、有窗框的小窗（有的加木格子）、山尖通風口、雨水管、冷氣室外機、瓦斯表。',
+                   '改後：入口前不鋪人行道、路緣石；補的東西車都碰不到，繪圖次數不變。'], 26), foot()]
 im = stack(rows, 6)
 if im.height > 1920: im = im.crop((0, 0, W, 1920))
 save(im, '湯本店家入口_改前改後.png')
