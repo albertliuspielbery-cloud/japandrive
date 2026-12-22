@@ -19,5 +19,9 @@ for f,t,sub in ITEMS:
     if not os.path.exists(p):print('skip',f);continue
     im=Image.open(p).convert('RGB');W,H=im.size;top=150
     out=Image.new('RGB',(W,H+top),(17,26,36));out.paste(im,(0,top));d=ImageDraw.Draw(out)
-    d.text((28,22),'玩法 2：租車到還車｜'+t,font=font(38),fill=(255,209,0));d.text((28,86),sub,font=font(30,False),fill=(232,238,243))
+    tt='租車到還車｜'+t;z=40
+    while d.textlength(tt,font=font(z))>W-56:z-=1   # 標題太長就縮小，不會被切掉
+    d.text((28,22),tt,font=font(z),fill=(255,209,0));z=30
+    while d.textlength(sub,font=font(z,False))>W-56:z-=1
+    d.text((28,86),sub,font=font(z,False),fill=(232,238,243))
     out.save(os.path.join(dst,'租車還車_'+f+'.png'));print('ok',f,out.size)
