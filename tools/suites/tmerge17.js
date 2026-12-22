@@ -1,12 +1,13 @@
-// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,next,desk,group,hit,leave（HQ=on 用高畫質跑 leave）
+// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,next,desk,group,menu,hit,leave（HQ=on 用高畫質跑 leave）
 //   keys：舊存檔鍵 jdojo.* 一次性搬到 snowdojo.*（不蓋新鍵、只搬一次、各段落讀得到）；備份還原（清掉 localStorage → 從備份檔還原）後 1.6／1.7 成績都在
 //   reset：設定頁「清除練習紀錄」：1.6／1.7 的成績、章、成就都清掉（存檔、記憶體、大補帖卡片、備份檔），重開不會跑回來；購買狀態、地區、語言、玩法難度還在
 //   next：還沒買完整版時「下一關」（首頁、結果頁）永遠不是鎖住的關；免費的都練完不說「全部完成」；買了照原本
 //   desk：租車櫃台題 11 個所在地 × 中英：答案含該地駕照、收費說明對、非台灣沒有「台灣／Taiwan」、英文沒有中文
 //   group：情境玩法 4 關的順序、對照表各出現一次、38 項（31 個開車關卡＋3 個練習＋4 套題庫含危險預知）；既有英文沒被蓋掉
+//   menu：關卡頁列表（每個分段點過去，每一關都看得到、點了開對的關）、日本地圖（每一關只在一個圖釘裡、新玩法不在北海道、小標題有字）；分段字不被裁（320～430 直拿、橫拿，中英）；SHOT=資料夾 存圖
 //   hit：撞到行人（市區、通學路）坐下、撞到自行車側倒：CRASH 不再轉他們、沒有 NaN、重來還原
 //   leave：每個 1.7 關卡開 1.5 秒 → 重播清單（不重複、都在場景裡）→ 暫停（1.7 的浮層都收起來）→ 繼續 → 「回到路上」→ 回選單（浮層都收掉）→ 開市區關（不留別關的東西、開得動）；中英文；各段落的錯誤計數都是 0
-const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,next,desk,group,hit,leave').split(','),want=k=>ONLY.includes(k);
+const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,next,desk,group,menu,hit,leave').split(','),want=k=>ONLY.includes(k);
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,1100));};
 const SET=x=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',region:'tw'},x||{}));
 const seed=(lang,set,ls)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');const o=${JSON.stringify(Object.assign({'snowdojo.settings':SET(set),'snowdojo.tut':'1','snowdojo.lang':lang||'zh','snowdojo.tabhint':'1'},ls||{}))};for(const k in o)localStorage.setItem(k,o[k]);}`;
@@ -76,6 +77,22 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
     if(!['jp','xx'].includes(id)&&!o.q0[0].includes(o.z))bad.push(id+':沒有地名');if(/台灣|Taiwan|eTag/.test(o.all))bad.push(id+':還有台灣「'+(o.all.match(/.{0,14}(台灣|Taiwan|eTag).{0,14}/)||[])[0]+'」');if(new Set(o.q0).size!==3||new Set(o.q1).size!==3)bad.push(id+':選項重複');}
    if(lang==='en'&&HAN.test(o.all))bad.push(id+':英文有中文「'+(o.all.match(/.{0,10}[\u3400-\u9fff]+.{0,10}/)||[])[0]+'」');}
   ok('desk-regions-'+lang,Object.keys(r).length===11&&!bad.length,bad.length?bad:Object.fromEntries(Object.entries(r).map(([k,o])=>[k,o.q0[0]])));if(lang==='zh')console.log('收費說明',JSON.stringify(Object.fromEntries(Object.entries(r).map(([k,o])=>[k,o.e2.replace(/\n/g,' ')]))).slice(0,1500));
+  errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
+ if(want('menu'))for(const lang of['zh','en']){const P=await open(390,844,2,{init:seed(lang)});const pg=P.pg;await pg.waitForTimeout(600);
+  const r=await pg.evaluate(async()=>{const E=window.__ev,D=window.__dojo,w=t=>new Promise(r=>setTimeout(r,t)),o={seen:{},wrong:[],segs:[],map:{},blank:[]};E('gameMenuTab')('levels');E('u13SetView')('list',true);await w(200);
+    const vis=e=>{const r=e.getBoundingClientRect();return e.offsetParent!==null&&r.width>4&&r.height>4;};
+    for(const b of document.querySelectorAll('#u26LvSeg button')){b.click();await w(60);const L=[...document.querySelectorAll('#gmPane_levels .lv')].filter(vis);o.segs.push([b.dataset.g,b.textContent,L.length]);for(const x of L){if(x.classList.contains('gm-warm')){o.seen.warm=1;continue;}const t=x.querySelector('.t'),lv=D.LEVELS.find(l=>l.name===E('gameTxt')(t));if(lv)o.seen[lv.key]=(o.seen[lv.key]||0)+1;}}
+    o.miss=D.LEVELS.map(l=>l.key).filter(k=>!o.seen[k]);
+    for(const k of['school17','judge3','jnav17','rent17','ferry17','icmiss17','okinawa']){const g=E('gameGroupOf')(D.LEVELS.find(l=>l.key===k));document.querySelector('#u26LvSeg button[data-g="'+g+'"]').click();await w(40);const x=[...document.querySelectorAll('#gmPane_levels .lv')].filter(vis).find(x=>{const t=x.querySelector('.t');return t&&E('gameTxt')(t)===D.LEVELS.find(l=>l.key===k).name;});if(!x){o.wrong.push(k+':看不到');continue;}x.click();await w(60);const got=D.LEVELS[E('levelIdx')].key;if(got!==k)o.wrong.push(k+'>'+got);D.openMenu();E('gameMenuTab')('levels');await w(40);}
+    E('u13SetView')('map',true);await w(200);for(const r of D.U13_REG){for(const k of D.u13RegKeys(r))(o.map[k]=o.map[k]||[]).push(r.k);}
+    for(const p of[...document.querySelectorAll('#u13Map .u13-pin')].map(p=>p.dataset.r)){document.querySelector('#u13Map .u13-pin[data-r="'+p+'"]').click();await w(40);for(const g of document.querySelectorAll('#u13Sheet .u13-grp'))if(!g.textContent.trim())o.blank.push(p);const n=document.querySelectorAll('#u13Sheet .u13-lv').length;if(!n)o.blank.push(p+':空');document.getElementById('u13SheetX').click();await w(20);}
+    return o;});
+  const dup=Object.entries(r.map).filter(([k,v])=>v.length!==1),none=['school17','kyt17','jnav17','rent17','ferry17','icmiss17','fuji','start'].filter(k=>!r.map[k]);
+  ok('menu-list-all-'+lang,!r.miss.length&&!r.wrong.length&&r.segs.length===6,{miss:r.miss,wrong:r.wrong,segs:r.segs});ok('menu-map-all-'+lang,!dup.length&&!none.length&&!r.blank.length&&['jnav17','rent17','ferry17','icmiss17'].every(k=>r.map[k][0]==='tyo'),{dup,none,blank:r.blank});
+  const cut=[];for(const[W,H]of[[320,568],[375,667],[390,844],[430,932],[844,390]]){await pg.setViewportSize({width:W,height:H});await pg.waitForTimeout(250);const c=await pg.evaluate(async()=>{window.__ev('u13SetView')('list',true);await new Promise(r=>setTimeout(r,120));return[...document.querySelectorAll('#u26LvSeg button')].filter(b=>{const r=document.createRange();r.selectNodeContents(b);const t=r.getBoundingClientRect(),q=b.getBoundingClientRect();return t.width>q.width-2||q.height<43.5||t.left<q.left||t.right>q.right;}).map(b=>b.textContent);});if(c.length)cut.push(W+'x'+H+':'+c);}
+  ok('menu-seg-fits-'+lang,!cut.length,cut);
+  if(process.env.SHOT){require('fs').mkdirSync(process.env.SHOT,{recursive:true});await pg.setViewportSize({width:390,height:844});await pg.evaluate(async()=>{window.__ev('u13SetView')('list',true);document.querySelector('#u26LvSeg button[data-g="play17"]').click();await new Promise(r=>setTimeout(r,300));});await pg.screenshot({path:process.env.SHOT+'/關卡列表_玩法_'+lang+'.png'});
+   await pg.evaluate(async()=>{window.__ev('u13SetView')('map',true);document.querySelector('#u13Map .u13-pin[data-r="tyo"]').click();await new Promise(r=>setTimeout(r,500));document.getElementById('u13Sheet').scrollIntoView({block:'start'});await new Promise(r=>setTimeout(r,200));});await pg.screenshot({path:process.env.SHOT+'/地圖_東京出發前_'+lang+'.png'});}
   errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
  if(want('hit')){const P=await open(390,844,1,{init:seed('zh')});const pg=P.pg;await pg.waitForTimeout(500);
   const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev;const draw=()=>E('updateCarVisual(1/60,performance.now());updateCamera(1/60,false);visFrame();renderer.render(scene,camera)');

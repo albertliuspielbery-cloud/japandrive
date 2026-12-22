@@ -3,6 +3,7 @@
    ② 租車櫃台題依地區換：證件答案直接用 [1.7-REGION] 的 r17Doc、收費比較用 r17Toll，不另寫一份；台灣照 [1.7-RENT] 原句。
    ③ 撞到人：[1.6.1-CRASH] 不再轉動人和腳踏車（[1.6.1-PPL] 自己擺坐姿）；每一種關卡的行人被撞都坐到地上（原本只有教學關的人和通學路）。
    ④ 「清除練習紀錄」一併清掉 1.6／1.7 的新成績（租車還車章、渡輪船章、通學路／岔路成就、KYT、情境練習、休息次數）；購買狀態、地區、語言、玩法難度的選擇不動。
+   ⑤ 關卡頁找得到「情境玩法」：列表的分段加一格「玩法」（原本沒有這格，整組被藏起來）、日本地圖放進「東京・出發前」（原本被當成沒列到的關卡丟到北海道、小標題空白）。
    原始碼 tools/m17/merge17_block.js，python3 tools/m17/merge17.py block 放進 index.html。測試 tools/suites/tmerge17.js。 */
 const M17={skip:false,res:null,dn:new Set(),person:false,desk0:null,err:0};
 function m17Log(e,w){if(M17.err++<8){console.warn('[1.7-MERGE]',w,e);try{__elog(e,'m17 '+w);}catch(_){}}}
@@ -54,5 +55,11 @@ function m17Reset(){for(const k of M17_REC)for(const p of['snowdojo.','jdojo.'])
  try{SVC.best={};}catch(e){m17Log(e,'reset svc');}try{m17Zero(R17.store);}catch(e){m17Log(e,'reset rent');}try{m17Zero(FY.store,['line']);fySave();}catch(e){m17Log(e,'reset ferry');}
  try{const b=$('gmBook');if(b&&b.hidden){try{if(UI22&&UI22.obs)UI22.obs.delete(b);}catch(e){}b.remove();}}catch(e){m17Log(e,'reset book');}}   // 大補帖卡片上的最佳成績：下次打開重建
 {const _r=gameResetProgress;gameResetProgress=function(){m17Reset();return _r.apply(this,arguments);};}
+/* ---------- ⑤ 關卡頁：分段、地圖 ---------- */
+try{if(!U26_SEG.some(x=>x[0]===FK_GRP)){const at=U26_SEG.findIndex(x=>x[0]==='trip')+1;U26_SEG.splice(at,0,[FK_GRP,'玩法']);U26_NEXTG[FK_GRP]='情境玩法';U13_SEGN[FK_GRP]='情境玩法';
+  const seg=$('u26LvSeg');if(seg&&!seg.querySelector('[data-g="'+FK_GRP+'"]')){const b=gameEl('button','','玩法',null);b.type='button';b.dataset.g=FK_GRP;b.setAttribute('aria-pressed','false');b.addEventListener('click',()=>{u26LvSeg(FK_GRP,true);try{gameSfx('tap');}catch(e){}});seg.insertBefore(b,seg.children[at]||null);}}   // 分段列在 gameBoot 就建好了，這裡補一格
+ const T=U13_REG.find(r=>r.k==='tyo');if(T)T.keys=['warm','rules','hwy','city','park','rain','school17','jnav17','rent17','ferry17','icmiss17','judge3','kyt17','judge2','judge'];
+ gameCss('#u26LvSeg.u26-lvseg{grid-template-columns:repeat('+(I18N.on?3:6)+',minmax(0,1fr))}@media (min-width:640px){#u26LvSeg.u26-lvseg{grid-template-columns:repeat(6,minmax(0,1fr))}}');   // 英文字長：直拿排兩列
+}catch(e){m17Log(e,'levels page');}
 try{if(window.__dojo)window.__dojo.m17={M17,reset:()=>gameResetProgress(),desk:m17Desk,own:m17Own,hit:m17Hit,free:m17Free};}catch(e){}
 /* ===== [1.7-MERGE] end ===== */
