@@ -462,7 +462,7 @@ function c161MemKey(g0){if(C161.memG===g0)return;if(C161.memG){C161.cache=new We
 function c161GeoReset(){c161ScuffClear();C161.retF=C161.retR=0;C161.za=[0,0,0,0];C161.zaM=new WeakMap();C161.eye=null;if(C161.crack){if(C161.crack.parent)C161.crack.parent.remove(C161.crack);C161.crack.visible=false;}
  try{c161Wheels(false);}catch(e){}c161LampClear();if(C161.gen){for(const p of C161.gen){if(p.o.geometry!==p.g0){p.o.geometry.dispose();p.o.geometry=p.g0;}}C161.gen=null;}}
 function c161Reset(why){if(why==='tow')try{v21dReset();}catch(e){cr161Log(e,'tow');}   // 無限雪路拖回：車殼、燈、玻璃也還原（原本只有開始關卡才還原 → 下次撞會往上疊）
- C161.acc=false;C161.retF=C161.retR=0;C161.zaM=new WeakMap();if(C161.sideC)C161.sideC.clear();C161.z=[0,0,0,0];C161.za=[0,0,0,0];C161.zc=[0,0,0,0];C161.fs=C161.bs=1;C161.hs=[[0,0],[0,0]];C161.zs=[0,0];C161.sub0=null;C161.skew=0;C161.lvl=0;C161.peak=0;C161.tot=0;C161.act=false;C161.geo=null;C161.smk=0;C161.jolt.t=-99;C161.jolt.a=0;
+ C161.acc=false;C161.retF=C161.retR=0;C161.zaM=new WeakMap();if(C161.sideC)C161.sideC.clear();C161.z=[0,0,0,0];C161.za=[0,0,0,0];C161.zc=[0,0,0,0];C161.fs=C161.bs=1;C161.hs=[[0,0],[0,0]];C161.zs=[0,0];C161.sub0=null;C161.ban=0;/* 上次提示的時間：時間從 0 重算，不清的話重來後先撞到的那次不會提示、不會倒 */C161.skew=0;C161.lvl=0;C161.peak=0;C161.tot=0;C161.act=false;C161.geo=null;C161.smk=0;C161.jolt.t=-99;C161.jolt.a=0;
  C161.drive.pull=0;C161.drive.cap=0;C161.lastObj=null;C161.zt=null;C161.zi=null;C161.why='';C161.eye=null;if(C161.crack)C161.crack.visible=false;
  try{c161Wheels(false);}catch(e){}c161ScuffClear();c161LampClear();c161FallClear(why==='tow');c161PtsClear();c161BanOff(true);
  if(C161.gen){for(const p of C161.gen){if(p.o.geometry!==p.g0){p.o.geometry.dispose();p.o.geometry=p.g0;}}C161.gen=null;}

@@ -231,7 +231,7 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
    // 6 打滑練習場累積到嚴重：不說「會偏、跑不快」（練習場不套）；一般關卡照說
    await tryc('pad',()=>{const k=D.LEVELS.find(l=>l.pad).key,q={};for(const lv of[k,'free']){start(lv);said.length=0;E('coachUntil=0');for(let i=0;i<3;i++)hit(1,1,50,'kind');q[lv===k?'pad':'free']={lvl:C.lvl,said:said.filter(t=>/跑不快/.test(t)).length};if(D.L()._st)D.L()._st.pend=null;}return q;});
    // 7 撞到誰：腳踏車、人力車＝「撞到人」；行人、小朋友＝「撞到行人」；鹿＝「撞到動物」
-   await tryc('who',()=>{const q={};for(const w of['撞到腳踏車','左轉時撞到自行車','撞到人力車','撞到行人','撞到小朋友','撞到鹿了']){start('free');place(150,1.5,0,0);C.ban=0;E('pendFail')(w,[]);const s=D.sim;s.hitVn=5;s.hitKind='deer';s.hitX=s.x+1.5*Math.sin(s.psi);s.hitZ=s.z+1.5*Math.cos(s.psi);s.hitY=s.y+.6;E('impactFx')();q[w]=C.ui.banS&&C.ui.banS.textContent;D.L()._st.pend=null;}return q;});
+   await tryc('who',()=>{const q={};for(const w of['撞到腳踏車','左轉時撞到自行車','撞到人力車','撞到行人','撞到小朋友','撞到鹿了']){start('free');place(150,1.5,0,0);C.ui.banS.textContent='';/* 不自己清 C.ban：重新開始要清掉，不然第二次撞到不提示 */E('pendFail')(w,[]);const s=D.sim;s.hitVn=5;s.hitKind='deer';s.hitX=s.x+1.5*Math.sin(s.psi);s.hitZ=s.z+1.5*Math.cos(s.psi);s.hitY=s.y+.6;E('impactFx')();q[w]=C.ui.banS&&C.ui.banS.textContent;D.L()._st.pend=null;}return q;});
    return o;},LIB);J.rv17=r;const nr=(a,b,e)=>Math.abs(a-b)<=e;
   ok('rv17-tow-same',!r.tow.err&&r.tow.a[0]>25&&r.tow.a.every(v=>nr(v,r.tow.a[0],4))&&r.tow.clean.every(Boolean),r.tow);
   ok('rv17-rear-side',!r.rear.err&&r.rear.rr.rr>r.rear.rr.rl+8&&r.rear.rl.rl>r.rear.rl.rr+8,r.rear);
