@@ -70,7 +70,7 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
     const chk=(name,o,s,d,flip)=>{const p=posAt(s,d);let v=o.visible,q=o;while(q){if(!q.visible){v=false;break;}q=q.parent;}let inS=false;q=o;while(q){if(q===E('scene')){inS=true;break;}q=q.parent;}const w=new window.THREE.Vector3();o.updateMatrixWorld(true);o.getWorldPosition(w);out.push({name,v,inS,err:+Math.hypot(w.x-p.x,w.z-p.z).toFixed(3)});};
     // 等每台車都出現（對向車要開到 h6 附近）
     let t=0;while(D.state()==='run'&&D.sim.s<S().L.h6-30&&t<200){if(D.sch17.frz()){D.sch17.answer(D.sch17.SCH_Q[D.sch17.frz().k].a);D.sch17.go();}D.runFrame(1/60,D.coachPolicy());t+=1/60;}
-    for(let i=0;i<40;i++)D.runFrame(1/60,D.coachPolicy());E('visFrame')();const s=S();for(const k of['p1','van','p3','onc']){const C=s.C[k];if(C&&C.v)chk(k,O.cars[k],C.s,C.d);}
+    for(let i=0;i<40;i++)D.runFrame(1/60,D.coachPolicy());E('renderer').render(E('scene'),E('camera'));/* 走真正的 render（存光線→乘→畫→還原）；單獨呼叫 visFrame 亮度會累乘 */const s=S();for(const k of['p1','van','p3','onc']){const C=s.C[k];if(C&&C.v)chk(k,O.cars[k],C.s,C.d);}
     // 撞得到：把車子放在停著的車後面直直開過去
     start(99);const s2=S();E('placeSim')(s2.C.p1.s-8,1.6,0,15/3.6);let hit=null;for(let i=0;i<300&&D.state()==='run';i++){D.runFrame(1/60,{thr:.2,brk:0,steer:0,analog:true,steerAnalog:true});const st=D.LEVELS[window.__t17.idx()]._st;if(st.pend){hit=st.pend.reason;break;}}
     // 換關後行人代理不留在舊世界
