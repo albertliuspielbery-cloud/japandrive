@@ -99,9 +99,10 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
     const decal=R.spots.every(s=>s.mesh&&s.mesh.parent&&s.mesh.visible);const dims=D.car().userData.dims;
     // 位置要在車殼外框附近（不會飄在半空或跑進車裡）
     const bad=R.spots.filter(s=>{const p=s.h.pl;return Math.abs(p.x)>dims.wid/2+0.15||p.y<0.05||p.y>dims.height+0.15||p.z>dims.front+0.15||p.z<-dims.rear-0.15;}).map(s=>s.id);
-    out[k]={n,parts:parts.reduce((a,b)=>a+b,0),miss:D.r17.R17_PART.filter((P,i)=>!parts[i]).map(P=>P.n),decal,bad};}
+    const M=r.r17Meshes(),low=[];for(const sp of r.R17_SPOT){const h=R.cand[sp.id];if(!h)continue;const m=r.r17Decal(sp.k[0],h,r.r17Size({id:sp.id,kind:sp.k[0],h}),0,M);if(m.userData.tri<(h.wheel?2:22))low.push(sp.id+':'+m.userData.tri);m.parent.remove(m);m.geometry.dispose();}
+    out[k]={n,low,parts:parts.reduce((a,b)=>a+b,0),miss:D.r17.R17_PART.filter((P,i)=>!parts[i]).map(P=>P.n),decal,bad};}
    r.r17Reset();return out;});
-  const bad=Object.entries(r).filter(([k,v])=>v.n<3||v.parts<9||!v.decal||v.bad.length);ok('every car: ≥3 marks placed, ≥9 of 11 parts found, decals on the body',bad.length===0,bad.length?bad:Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v.parts+(v.miss.length?' miss '+v.miss:'')])));
+  const bad=Object.entries(r).filter(([k,v])=>v.n<3||v.parts<9||!v.decal||v.bad.length||v.low.length>3);ok('every car: ≥3 marks placed, ≥9 of 11 parts found, decals on the body',bad.length===0,bad.length?bad:Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v.parts+(v.miss.length?' miss '+v.miss:'')+(v.low.length?' low '+v.low:'')])));
   await ctx.close();}
  if(want('lock')){const[ctx,pg]=await open('test.html',`window.__APP=1;window.__IAP_FORCE=1;`);
   const r=await pg.evaluate(async()=>{const D=window.__dojo,r=D.r17,w=ms=>new Promise(x=>setTimeout(x,ms));const i=r.idx();const lk=D.iapLocked('rent17');

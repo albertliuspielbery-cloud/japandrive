@@ -93,7 +93,7 @@ const R17_UI={row:R17T('租車到還車','Car rental: pick-up to return'),brand:
  certT:R17T('完美還車證書','Perfect-return certificate'),certTitle:R17T('星光工作室 日本自駕道場 完美還車證明（非官方證照）','Starlight Studio Japan Drive Dojo · Perfect-return certificate (unofficial)'),
  certRow:R17T('完美還車 #{0}','Perfect return #{0}'),certNew:R17T('集滿 5 個章！可以看證書了','5 stamps collected! Your certificate is ready')};
 const R17_STEPN=[R17T('櫃台','Counter'),R17T('取車檢查','Walk-around'),R17T('車內確認','Cabin check'),R17T('開一段＋加滿油','Drive + fill up'),R17T('還車','Return')];
-R17T('第 {0}/5 步：{1}・{2}（{3} 前還車）','Step {0}/5: {1} · {2} (return by {3})');
+R17T('{2}（{3} 還車）・{0}/5 {1}','{2} (due {3}) · {0}/5 {1}');const R17_HN=[R17T('加滿油','fill up'),R17T('還車','return')];
 /* 櫃台三題：q1、q2 有對錯（錯了說明、再選）；q3 補償方案沒有對錯，會影響結算 */
 const R17_DESK=[
  {jp:'いらっしゃいませ。運転免許証を拝見します',gl:R17T('歡迎光臨。請出示駕照','Welcome. May I see your driving licence?'),q:R17T('要給店員看哪些證件？','Which documents do you show?'),
@@ -105,7 +105,7 @@ const R17_DESK=[
   x:R17T('日本的 ETC 要插卡，柵欄才會打開；沒插卡走 ETC 車道很危險。還車時記得拔出來歸還。','Japanese ETC needs a card in the reader or the barrier won\'t open, which is dangerous in an ETC lane. Remember to take it out and return it.'),
   xo:{1:R17T('日本的 ETC 不認車牌：沒插卡柵欄不會開，倒車非常危險。','Japanese ETC doesn\'t read plates: without a card the barrier stays shut, and reversing out is very dangerous.'),2:R17T('台灣的 eTag 在日本不能用：日本 ETC 要插卡。','A Taiwanese eTag doesn\'t work in Japan: Japanese ETC uses a card.')}},
  {jp:'補償プランはいかがなさいますか？',gl:R17T('補償方案要加哪一種？','Which cover would you like?'),q:R17T('選一個（金額是遊戲設定，各公司不同）。','Pick one (game amounts; real prices vary by company).'),plan:true,
-  o:[R17T('免責補償＋安心補償（NOC 也免）＋1,650 円／天','CDW + loss-of-use cover (NOC waived) +¥1,650/day'),R17T('只加免責補償 ＋1,100 円／天','CDW only +¥1,100/day'),R17T('都不加','No cover')],
+  o:[R17T('免責＋安心補償（免 NOC）＋1,650 円／天','CDW + loss-of-use cover (NOC waived) +¥1,650/day'),R17T('只加免責補償 ＋1,100 円／天','CDW only +¥1,100/day'),R17T('都不加','No cover')],
   px:[R17T('最安心：出了事故，免責額和 NOC（營業損失補償）都不用付。','Peace of mind: after an accident you pay neither the deductible nor the NOC (loss-of-use charge).'),
    R17T('多數人的選擇：免責額（例如 5 萬円）不用付，但 NOC 2 萬円起還是要自己付。','What most people pick: no deductible (say ¥50,000), but you still pay the NOC from ¥20,000.'),
    R17T('省下補償費，但出了事要自己付免責額（例如 5 萬円）＋NOC。','You save the fee, but after any damage you pay the deductible (say ¥50,000) plus the NOC.')]}];
@@ -250,7 +250,6 @@ function r17Tex(kind){if(R17TEX[kind])return R17TEX[kind];const c=document.creat
 const R17MAT={};
 function r17Mat(kind){if(R17MAT[kind])return R17MAT[kind];const o={map:r17Tex(kind),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6};
  const m=kind==='shine'?new THREE.MeshBasicMaterial(Object.assign(o,{opacity:.55})):new THREE.MeshLambertMaterial(Object.assign(o,{emissive:0x3a3a3a,emissiveMap:o.map}));m.userData.shared=true;return R17MAT[kind]=m;}
-let R17GEO=null;function r17Geo(){if(!R17GEO){R17GEO=new THREE.PlaneGeometry(1,1);R17GEO.userData.shared=true;}return R17GEO;}
 function r17Vis(o){let p=o;while(p&&p!==car){if(!p.visible)return false;p=p.parent;}return !!p;}
 function r17WheelSet(){const s=new Set();for(const w of(car&&car.userData.wheels)||[])w.traverse(o=>s.add(o));return s;}
 function r17Meshes(){const out=[];if(!car)return out;car.updateMatrixWorld(true);car.traverse(o=>{if(!o.isMesh||o.isSprite||!o.geometry||o.geometry===shadowGeo||(o.userData&&o.userData.r17))return;
@@ -263,55 +262,66 @@ function r17IsGlass(o){const m=Array.isArray(o.material)?o.material[0]:o.materia
 function r17Shape(M,W){const inv=new THREE.Matrix4().copy(car.matrixWorld).invert(),m=new THREE.Matrix4(),v=new THREE.Vector3();const S={x0:1e9,x1:-1e9,y1:-1e9,z0:1e9,z1:-1e9,wb:0};const P=[];
  for(const o of M){if(W.has(o))continue;const A=o.geometry.attributes.position;if(!A)continue;m.multiplyMatrices(inv,o.matrixWorld);const st=Math.max(1,Math.floor(A.count/5000));
   for(let i=0;i<A.count;i+=st){v.fromBufferAttribute(A,i).applyMatrix4(m);P.push(v.x,v.y,v.z);if(v.x<S.x0)S.x0=v.x;if(v.x>S.x1)S.x1=v.x;if(v.y>S.y1)S.y1=v.y;if(v.z<S.z0)S.z0=v.z;if(v.z>S.z1)S.z1=v.z;}}
- const H=S.y1;let mL=[0,0,0,0],mR=[0,0,0,0],rf=[0,0,0];for(let i=0;i<P.length;i+=3){const x=P[i],y=P[i+1],z=P[i+2];
-  if(y>0.22*H&&y<0.55*H)S.wb=Math.max(S.wb,Math.abs(x));
-  if(x>S.x1-0.06&&y>0.35*H){mL[0]+=x;mL[1]+=y;mL[2]+=z;mL[3]++;}if(x<S.x0+0.06&&y>0.35*H){mR[0]+=x;mR[1]+=y;mR[2]+=z;mR[3]++;}
-  if(y>H-0.09){rf[0]+=z;rf[1]++;}}
- S.mL=mL[3]?[mL[0]/mL[3],mL[1]/mL[3],mL[2]/mL[3]]:null;S.mR=mR[3]?[mR[0]/mR[3],mR[1]/mR[3],mR[2]/mR[3]]:null;S.zr=rf[1]?rf[0]/rf[1]:(S.z0+S.z1)/2;S.zm=(S.z0+S.z1)/2;if(!S.wb)S.wb=(S.x1-S.x0)/2*0.92;return S;}
+ const H=S.y1;let rf=[0,0];for(let i=0;i<P.length;i+=3){const y=P[i+1];if(y>0.22*H&&y<0.55*H)S.wb=Math.max(S.wb,Math.abs(P[i]));if(y>H-0.09){rf[0]+=P[i+2];rf[1]++;}}
+ if(H>2.4||!S.wb){S.wb=0;for(let i=0;i<P.length;i+=3)if(P[i+1]>0.4&&P[i+1]<1.0)S.wb=Math.max(S.wb,Math.abs(P[i]));}
+ const mir=sd=>{for(const F of[(y,z)=>y>0.35*H,(y,z)=>y>0.9&&y<1.65&&z>S.z1-1.8,(y,z)=>y>1.0&&y<1.6&&z>S.z1-1.6,(y,z)=>y>1.1&&y<1.6&&z>S.z1-1.9]){let mx=-1e9;for(let i=0;i<P.length;i+=3)if(F(P[i+1],P[i+2]))mx=Math.max(mx,P[i]*sd);
+   let n=0,x=0,y=0,z=0,za=1e9,zb=-1e9,ya=1e9,yb=-1e9;for(let i=0;i<P.length;i+=3)if(P[i]*sd>mx-0.06&&F(P[i+1],P[i+2])){n++;x+=P[i];y+=P[i+1];z+=P[i+2];za=Math.min(za,P[i+2]);zb=Math.max(zb,P[i+2]);ya=Math.min(ya,P[i+1]);yb=Math.max(yb,P[i+1]);}
+   if(n>=3&&zb-za<0.36&&yb-ya<0.45)return[x/n,y/n,z/n];}return null;};
+ S.mL=mir(1);S.mR=mir(-1);S.zr=rf[1]?rf[0]/rf[1]:(S.z0+S.z1)/2;S.zm=(S.z0+S.z1)/2;{let c=null;try{const sp=CAR_SPECS[car.userData.type];c=sp&&sp.doorZ&&sp.doorZ[1];}catch(e){}S.zd=typeof c==='number'?c:car.userData.type==='yaris'?-0.08:S.zm;}   // 前門後緣的接縫
+ if(!S.wb)S.wb=(S.x1-S.x0)/2*0.92;return S;}
 // 每個位置的射線：回傳 {o,p,n,pl,nl}（世界／車座標的點、法線）或 null
 function r17Place(id,M,S,W){const H=S.y1,wb=S.wb,Z0=S.z0,Z1=S.z1,zm=S.zm,sd=/L$|Lg$/.test(id)?1:-1,yB=clamp(0.3*H,0.38,0.62),okSide=h=>h&&!W.has(h.o)&&Math.sign(h.pl.x)===sd&&Math.abs(h.pl.x)>wb*0.55;
  const wheel=k=>{const ws=(car.userData.wheels||[]).map(w=>{const c=car.worldToLocal(w.getWorldPosition(new THREE.Vector3()));return{w,c};});const want=ws.filter(q=>Math.sign(q.c.x)===sd).sort((a,b)=>k==='F'?b.c.z-a.c.z:a.c.z-b.c.z)[0];
   if(!want)return null;const bb=new THREE.Box3().setFromObject(want.w),r=Math.max(0.2,(bb.max.y-bb.min.y)/2);const c=want.c;const y=c.y-0.44*r,z=c.z+0.26*r;
-  const h=r17Ray(M,[c.x+sd*1.2,y,z],[c.x-sd*0.15,y,z]);if(!h||!W.has(h.o))return null;h.wheel=want.w;return h;};
+  const h=r17Ray(M,[c.x+sd*1.2,y,z],[c.x-sd*0.15,y,z]);if(!h||!W.has(h.o))return null;h.wheel=want.w;h.r=r;return h;};
  switch(id){
   case'bFL':case'bFR':return(h=>okSide(h)?h:null)(r17Ray(M,[sd*(wb+1.2),yB,Z1+1.2],[sd*wb*0.45,yB,Z1-0.5]));
   case'bRL':case'bRR':return(h=>okSide(h)?h:null)(r17Ray(M,[sd*(wb+1.2),yB+0.04,Z0-1.2],[sd*wb*0.45,yB+0.04,Z0+0.5]));
   case'mirL':case'mirR':{const C=sd>0?S.mL:S.mR;if(!C)return null;const h=r17Ray(M,[C[0]+sd*0.45,C[1]+0.25,C[2]+0.55],[C[0]-sd*0.05,C[1],C[2]-0.02]);return h&&h.pl.distanceTo(new THREE.Vector3(...C))<0.22?h:null;}
   case'mirLg':case'mirRg':{const C=sd>0?S.mL:S.mR;if(!C)return null;const h=r17Ray(M,[C[0]+sd*0.02,C[1]+0.01,C[2]-1.1],[C[0]+sd*0.02,C[1]+0.01,C[2]+0.15]);return h&&h.pl.distanceTo(new THREE.Vector3(...C))<0.2&&h.nl.z<-0.3?h:null;}
   case'whFL':case'whFR':return wheel('F');case'whRL':case'whRR':return wheel('R');
-  case'wind':{for(const k of[0.8,0.86,0.74,0.68,0.92]){const h=r17Ray(M,[0.32,H*k,Z1+1.5],[0.32,H*k,Z0]);if(h&&r17IsGlass(h.o)&&h.pl.z>zm-0.6)return h;}return null;}
-  case'doorL':case'doorR':return(h=>okSide(h)&&!r17IsGlass(h.o)?h:null)(r17Ray(M,[sd*(wb+1.5),0.47*H,zm+0.02],[0,0.47*H,zm+0.02]));
+  case'wind':{for(const k of[0.8,0.86,0.74,0.68,0.92,0.6,0.54,0.48,0.43]){const h=r17Ray(M,[0.32,H*k,Z1+1.5],[0.32,H*k,Z0]);if(h&&r17IsGlass(h.o)&&h.pl.z>zm-0.6)return h;}return null;}
+  case'doorL':case'doorR':return(h=>okSide(h)&&!r17IsGlass(h.o)?h:null)(r17Ray(M,[sd*(wb+1.5),Math.min(0.47*H,0.95),S.zd+0.05],[0,Math.min(0.47*H,0.95),S.zd+0.05]));
   case'roof':{const h=r17Ray(M,[0.22,H+1.5,S.zr],[0.22,0,S.zr]);return h&&h.pl.y>H-0.28&&h.nl.y>0.5?h:null;}
-  case'scufR':{for(let k=0.04;k<0.4;k+=0.05){const h=r17Ray(M,[-0.2,H+0.2,Z0+k],[-0.2,0,Z0+k]);if(h&&h.pl.y<0.7*H&&h.pl.y>0.25&&h.nl.y>0.5){S.yBT=h.pl.y;return h;}}
-   for(let y=0.95;y>=0.42;y-=0.06){const h=r17Ray(M,[-0.2,y+0.6,Z0-0.6],[-0.2,y-0.1,Z0+0.3]);if(h&&h.pl.y<0.72*H&&h.pl.y>0.3&&h.nl.y>0.4&&h.pl.z<Z0+0.45){S.yBT=h.pl.y;return h;}}
-   {const y=Math.max(0.5,0.4*H);const h=r17Ray(M,[-0.45,y,Z0-1.2],[-0.45,y,Z1]);if(h&&h.pl.z<Z0+0.5&&h.nl.z<-0.3){S.yBT=y;S.flat=true;return h;}}return null;}
-  case'tailLo':{const y=(S.yBT||Math.max(0.45,0.42*H))+(S.flat?0.18:0.07);const h=r17Ray(M,[0.42,y,Z0-1.2],[0.42,y,Z1]);return h&&h.pl.z<Z0+0.6&&h.nl.z<-0.3?h:null;}
-  case'sillL':case'sillR':{for(const y of[0.34,0.4,0.46]){const h=r17Ray(M,[sd*(wb+1.3),y,zm+0.35],[0,y,zm+0.35]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
-  case'skirtL':case'skirtR':{for(const y of[0.26,0.32,0.38,0.44]){const h=r17Ray(M,[sd*(wb+1.3),y,zm-0.5],[0,y,zm-0.5]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
+  case'scufR':{for(let k=0.04;k<0.4;k+=0.05){const h=r17Ray(M,[-0.2,H+0.2,Z0+k],[-0.2,0,Z0+k]);if(h&&h.pl.y<Math.min(0.5*H,0.8)&&h.pl.y>0.3&&h.nl.y>0.5){S.yBT=h.pl.y;return h;}}
+   {const y=clamp(0.36*H,0.46,0.62);const h=r17Ray(M,[-0.45,y,Z0-1.2],[-0.45,y,Z1]);if(h&&h.pl.z<Z0+0.5&&h.nl.z<-0.3){S.yBT=y;S.flat=true;return h;}}return null;}
+  case'tailLo':{const y0=(S.yBT||clamp(0.36*H,0.46,0.62))+(S.flat?0.16:0.09);for(const dy of[0,-0.05,0.06,-0.1]){const h=r17Ray(M,[0.42,y0+dy,Z0-1.2],[0.42,y0+dy,Z1]);if(h&&h.pl.z<Z0+0.6&&h.nl.z<-0.3&&!r17IsGlass(h.o))return h;}return null;}
+  case'sillL':case'sillR':{const z=S.zd+0.5;for(const y of[0.34,0.4,0.46]){const h=r17Ray(M,[sd*(wb+1.3),y,z],[0,y,z]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
+  case'skirtL':case'skirtR':{const z=car.userData.type==='keitr'?S.zd+0.16:S.zd-0.45;for(const y of[0.27,0.32,0.38,0.44]){const h=r17Ray(M,[sd*(wb+1.3),y,z],[0,y,z]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
   case'mudL':case'mudR':{const ws=(car.userData.wheels||[]).map(w=>car.worldToLocal(w.getWorldPosition(new THREE.Vector3()))).filter(c=>Math.sign(c.x)===sd).sort((a,b)=>b.z-a.z)[0];if(!ws)return null;
    return(h=>okSide(h)&&h.nl.x*sd>0.5?h:null)(r17Ray(M,[sd*(wb+1.3),0.55,ws.z-0.78],[0,0.55,ws.z-0.78]));}
   case'shineL':case'shineR':return(h=>okSide(h)&&!r17IsGlass(h.o)?h:null)(r17Ray(M,[sd*(wb+1.5),0.52*H,zm-0.45],[0,0.52*H,zm-0.45]));}
  return null;}
-// 貼一片：掛在被打到的網格（輪子掛在會轉的那一層），位置／方向換成那個父物件的座標
-function r17Decal(kind,h,size,roll){const geo=r17Geo(),m=new THREE.Mesh(geo,r17Mat(kind));m.userData.r17=1;m.renderOrder=3;m.frustumCulled=false;
- const par=h.wheel?(h.wheel.children[0]||h.wheel):h.o;par.updateMatrixWorld(true);
- const wp=h.p.clone().addScaledVector(h.n,0.006),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),h.n);q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),roll||0));
- const pq=new THREE.Quaternion(),ps=new THREE.Vector3(),pp=new THREE.Vector3();par.matrixWorld.decompose(pp,pq,ps);
- m.position.copy(par.worldToLocal(wp));m.quaternion.copy(pq.invert().multiply(q));m.scale.set(size/Math.max(1e-3,ps.x),size*(kind==='shine'?0.35:kind==='scr'||kind==='rash'||kind==='scuff'?0.6:1)/Math.max(1e-3,ps.y),1/Math.max(1e-3,ps.z));
- par.add(m);return m;}
-function r17ClearDecals(){for(const m of R17.decals){if(m.parent)m.parent.remove(m);}R17.decals.length=0;for(const s of R17.spots)s.mesh=null;for(const s of R17.decoys)s.mesh=null;}
+// 貼一片：照車殼的面投影成小網格（格點往車身打射線，打不到或差太多的不畫）→ 不會浮在半空、不會超出車身；輪框是平面，直接貼一片
+const R17_VS=new THREE.Vector3();
+function r17Decal(kind,h,size,roll,M){const n=h.n,up=Math.abs(n.y)>0.9?new THREE.Vector3(0,0,1).transformDirection(car.matrixWorld):new THREE.Vector3(0,1,0);const u=new THREE.Vector3().crossVectors(up,n).normalize(),v=new THREE.Vector3().crossVectors(n,u).normalize();
+ {const c=Math.cos(roll||0),q=Math.sin(roll||0),u0=u.clone();u.multiplyScalar(c).addScaledVector(v,q);v.multiplyScalar(c).addScaledVector(u0,-q);}
+ const wd=size,hd=size*(kind==='shine'?0.35:kind==='scr'||kind==='rash'||kind==='scuff'?0.6:1),flat=!!h.wheel,NX=flat?1:9,NY=flat?1:6,lim=Math.max(0.05,size*0.3);
+ const par=h.wheel?(h.wheel.children[0]||h.wheel):h.o;par.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(par.matrixWorld).invert(),p0=h.p.clone().applyMatrix4(inv);
+ const L=(M||r17Meshes()).filter(o=>o===h.o||!r17IsGlass(o)),pos=[],nor=[],uv=[],idx=[],okV=[],rc=new THREE.Raycaster(),dn=n.clone().negate(),w=new THREE.Vector3(),nn=new THREE.Vector3();
+ for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const a=(i/NX-.5)*wd,b=(j/NY-.5)*hd;w.copy(h.p).addScaledVector(u,a).addScaledVector(v,b);let ok=true;nn.copy(n);
+  if(!flat){rc.set(R17_VS.copy(w).addScaledVector(n,lim+0.02),dn);rc.near=0;rc.far=2*lim+0.04;const t=rc.intersectObjects(L,false)[0];if(t&&t.face){nn.copy(t.face.normal).transformDirection(t.object.matrixWorld);if(nn.dot(n)<0)nn.negate();ok=nn.dot(n)>0.25;w.copy(t.point);}else ok=false;}
+  w.addScaledVector(nn,flat?0.008:0.005).applyMatrix4(inv).sub(p0);pos.push(w.x,w.y,w.z);nn.transformDirection(inv);nor.push(nn.x,nn.y,nn.z);uv.push(i/NX,j/NY);okV.push(ok);}
+ for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const a=j*(NX+1)+i,b=a+1,c=a+NX+1,d=c+1;if(okV[a]&&okV[b]&&okV[d])idx.push(a,b,d);if(okV[a]&&okV[d]&&okV[c])idx.push(a,d,c);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);
+ const m=new THREE.Mesh(g,r17Mat(kind));m.userData.r17=1;m.userData.tri=idx.length/3;m.renderOrder=3;m.frustumCulled=false;m.position.copy(p0);par.add(m);return m;}
+const R17_SZ={mirL:.17,mirR:.17,mirLg:.13,mirRg:.13,sillL:.36,sillR:.36,skirtL:.38,skirtR:.38};
+function r17Size(s){let z=R17_SZ[s.id]||R17_SIZE[s.kind]||.2;if(s.h&&s.h.r)z=Math.min(z,s.h.r*0.85);return z;}
+function r17ClearDecals(){for(const m of R17.decals){if(m.parent)m.parent.remove(m);m.geometry.dispose();}R17.decals.length=0;for(const s of R17.spots)s.mesh=null;for(const s of R17.decoys)s.mesh=null;}
 // 產生這次的舊傷：4～5 處（至少 1 個陷阱點、最多 2 個），加 2 個「不是傷」的（泥巴、反光）
 function r17Gen(seed){R17.seed=seed;const R=r17Rng(seed);const M=r17Meshes(),W=r17WheelSet(),S=r17Shape(M,W);R17.shape=S;r17ClearDecals();
  const cands=[];R17.cand={};for(const sp of R17_SPOT){let h=null;try{h=r17Place(sp.id,M,S,W);}catch(e){r17Log(e,'place '+sp.id);}if(h){cands.push({sp,h});R17.cand[sp.id]=h;}}
  const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
  const traps=sh(cands.filter(c=>c.sp.trap)),norm=sh(cands.filter(c=>!c.sp.trap));const dif=r17Diff();const N=dif==='easy'?(R()<0.5?3:4):(R()<0.5?4:5),nT=Math.min(traps.length,dif==='easy'?1:dif==='real'?(R()<0.5?2:3):(R()<0.5?1:2));const pick=[],used=new Set();
- for(const c of traps){if(pick.length>=nT)break;if(used.has(c.sp.g))continue;used.add(c.sp.g);pick.push(c);}
- for(const c of norm){if(pick.length>=N)break;if(used.has(c.sp.g))continue;used.add(c.sp.g);pick.push(c);}
- R17.spots=pick.map(c=>({id:c.sp.id,sp:c.sp,kind:c.sp.k[Math.floor(R()*c.sp.k.length)],roll:(R()-.5)*0.8,h:c.h,mesh:null}));
+ // 舊傷一定要看得到：貼不滿（太靠邊、縫太多）的位置不選
+ const good=c=>{c.kind=c.sp.k[Math.floor(R()*c.sp.k.length)];c.roll=(R()-.5)*0.5;try{const m=r17Decal(c.kind,c.h,r17Size({id:c.sp.id,kind:c.kind,h:c.h}),c.roll,M),n=m.userData.tri;m.parent.remove(m);m.geometry.dispose();return n>=(c.h.wheel?2:22);}catch(e){return false;}};
+ for(const c of traps){if(pick.length>=nT)break;if(used.has(c.sp.g)||!good(c))continue;used.add(c.sp.g);pick.push(c);}
+ for(const c of norm){if(pick.length>=N)break;if(used.has(c.sp.g)||!good(c))continue;used.add(c.sp.g);pick.push(c);}
+ R17.spots=pick.map(c=>({id:c.sp.id,sp:c.sp,kind:c.kind,roll:c.roll,h:c.h,mesh:null}));
  const sdM=R()<0.5?'L':'R';R17.decoys=[];for(const[k,id]of[['mud','mud'+sdM],['shine','shine'+(sdM==='L'?'R':'L')]]){let h=null;try{h=r17Place(id,M,S,W);}catch(e){}if(h)R17.decoys.push({id,kind:k,h,mesh:null});}
  r17ApplyDecals();return R17.spots.length;}
-function r17ApplyDecals(){r17ClearDecals();for(const s of R17.spots){try{s.mesh=r17Decal(s.kind,s.h,R17_SIZE[s.kind],s.roll);R17.decals.push(s.mesh);}catch(e){r17Log(e,'decal');}}
- for(const d of R17.decoys){try{d.mesh=r17Decal(d.kind,d.h,R17_SIZE[d.kind],0);R17.decals.push(d.mesh);}catch(e){}}}
+function r17ApplyDecals(){r17ClearDecals();if(!car)return;const M=r17Meshes();for(const s of R17.spots){try{s.mesh=r17Decal(s.kind,s.h,r17Size(s),s.roll,M);R17.decals.push(s.mesh);}catch(e){r17Log(e,'decal');}}
+ for(const d of R17.decoys){try{d.mesh=r17Decal(d.kind,d.h,R17_SIZE[d.kind],0,M);R17.decals.push(d.mesh);}catch(e){}}}
 // 換車殼（畫質改變等）後：同一組位置重新找表面再貼
 function r17Reapply(){if(!R17.spots.length||!car)return;const M=r17Meshes(),W=r17WheelSet(),S=r17Shape(M,W);R17.shape=S;
  R17.cand={};for(const sp of R17_SPOT){const h=r17Place(sp.id,M,S,W);if(h)R17.cand[sp.id]=h;}for(const s of R17.spots){const h=R17.cand[s.id];if(h)s.h=h;}for(const d of R17.decoys){const h=r17Place(d.id,M,S,W);if(h)d.h=h;}r17ApplyDecals();}
@@ -341,7 +351,7 @@ function r17BriefDeco(){const sh=$('brief')&&$('brief').querySelector('.sheet');
   '<ol class="r17-tl">'+R17_UI.steps.map((t,i)=>'<li><i>'+(i+1)+'</i><b>'+r17E(r17t(t))+'</b><small>'+r17E(r17t(R17_UI.stepSub[i]))+'</small></li>').join('')+'</ol>'+
   '<div class="r17-perf">'+r17E(r17t(R17_UI.perfect))+'</div><div class="r17-scard"><b data-noi18n lang="ja">'+R17_UI.stampCard+'</b>'+r17Stamps(n)+'<small>'+r17E(r17F(R17_UI.stampN,[n]))+'</small>'+(n>=5?'<button type="button" class="btn" id="r17CertB">'+r17E(r17t(R17_UI.certBtn))+'</button>':'')+'</div>';
  const cb=$('r17CertB');if(cb)cb.addEventListener('click',e=>{e.stopPropagation();r17CertOpen('brief');});
- if(go){go.style.display='none';let row=$('r17Go');if(!row){const w=gameEl('div','actions r17-goact',null,null);w.innerHTML='<button type="button" class="btn primary" id="r17Go"></button><button type="button" class="btn" id="r17Pick"></button><button type="button" class="btn" id="r17Ret"></button>';go.parentNode.before(w);
+ if(go){go.style.display='none';let row=$('r17Go');if(!row){const w=gameEl('div','r17-goact',null,null);w.innerHTML='<button type="button" class="btn primary" id="r17Go"></button><button type="button" class="btn" id="r17Pick"></button><button type="button" class="btn" id="r17Ret"></button>';go.parentNode.appendChild(w);
    $('r17Go').addEventListener('click',e=>{e.stopPropagation();r17Begin('full');});$('r17Ret').addEventListener('click',e=>{e.stopPropagation();r17Begin('ret');});$('r17Pick').addEventListener('click',e=>{e.stopPropagation();r17Begin('pick');});}
   $('r17Go').textContent=r17t(R17_UI.go);$('r17Ret').textContent=r17t(R17_UI.retOnly);$('r17Pick').textContent=r17t(R17_UI.pickOnly);}}
 {const _ob=openBrief;openBrief=function(i){const lv=LEVELS[i];if(lv&&lv.key==='rent17'){r17Reset();}else if(R17.phase){r17Reset();}const r=_ob.apply(this,arguments);try{r17BriefDeco();}catch(e){r17Log(e,'brief');}return r;};}
@@ -381,7 +391,7 @@ const R17_W={viewed:R17T('部位看過','parts checked'),found:R17T('舊傷已�
  seeing:R17T('看中','checking'),old:R17T('舊傷','damage'),trapKey:R17T('★＝陷阱點','★ = trap spot'),shots:R17T('已拍 {0} 張','{0} photos'),
  allViewed:R17T('11 個部位都看過了！','All parts checked!'),allViewedN:R17T('全部部位都看過 +{0}','All parts checked +{0}'),
  done:R17T('檢查完了 → 簽名','Done → sign'),signT:R17T('在車況確認表上簽名','Sign the condition sheet'),signP:R17T('店員和你一起確認表上記的舊傷，沒問題就簽名（用手指寫）。','You and the clerk confirm the marks on the sheet. If it\'s right, sign with your finger.'),
- signHere:R17T('在這裡簽名','Sign here'),signOk:R17T('簽好了 → 車內確認','Signed → cabin check'),redo:R17T('重寫','Clear'),staffOk:'確認しました。いってらっしゃいませ',staffGl:R17T('確認好了，路上小心','All confirmed. Have a safe trip'),
+ signHere:R17T('在這裡簽名','Sign here'),signOk:R17T('簽好了 → 車內確認','Signed → cabin check'),redo:R17T('重寫','Clear'),staffAsk:'こちらにご署名をお願いします',askGl:R17T('麻煩在這裡簽名','Please sign here'),staffOk:'確認しました。いってらっしゃいませ',staffGl:R17T('確認好了，路上小心','All confirmed. Have a safe trip'),
  noMark:R17T('沒有記錄舊傷','No marks recorded'),timeB:R17T('時間加分 +{0}','Time bonus +{0}'),diff:R17T('難度：{0}','Difficulty: {0}'),diffN:{easy:R17T('新手（顯示部位）','Beginner (parts shown)'),std:R17T('標準','Standard'),real:R17T('真實（不提示）','Realistic (no hints)')}};
 const R17_X={mirG:R17T('站到車門旁往前看鏡面','standing by the door and looking forward at the mirror'),other:R17T('換個方向看','another angle'),closer:R17T('靠近一點','closer'),unseen:R17T('還有部位沒看過','Some parts haven\'t been checked'),fuelGo:R17T('拿收據，開去還車','Take the receipt and drive to the return')};
 const R17_PARTOF={};R17_PART.forEach(p=>p.pts.forEach(id=>{R17_PARTOF[id]=p.n;}));R17_PARTOF.mirLg=6;R17_PARTOF.mirRg=6;
@@ -455,7 +465,7 @@ function r17ViewTick(dt){if(!car)return;const M=r17Meshes(),cl=r17CamLocal(),stR
 function r17Tap(cx,cy){if(R17.phase!=='walk'||!car)return null;const M=r17Meshes(),cl=r17CamLocal();let best=null;
  const items=R17.spots.filter(s=>!R17.found[s.id]).map(s=>({t:'spot',it:s})).concat(R17.decoys.map(d=>({t:'decoy',it:d})));
  for(const q of items){const m=q.it.mesh;if(!m)continue;const wp=m.getWorldPosition(new THREE.Vector3()),p=r17Scr(wp);if(p.z>1)continue;const dpx=Math.hypot(p.x-cx,p.y-cy);
-  const sz=R17_SIZE[q.it.kind]||.2,ppm=Math.abs(r17Scr(wp.clone().add(camera.up.clone().multiplyScalar(sz))).y-p.y);const tol=Math.max(40,ppm*0.9);if(dpx>tol)continue;
+  const sz=R17_SIZE[q.it.kind]||.2,ppm=Math.abs(r17Scr(wp.clone().add(camera.up.clone().multiplyScalar(sz))).y-p.y);const tol=Math.max(40,ppm*0.7);if(dpx>tol)continue;
   if(!best||dpx<best.d)best={q,d:dpx,wp};}
  if(best){const q=best.q,h=q.it.h,wp=best.wp,dist=camera.position.distanceTo(wp),n=r17WN(h),face=n.dot(camera.position.clone().sub(wp).normalize())>0.08,occ=r17Occ(h,r17WP(h),M,q.t==='spot'?q.it.sp:null);
   if(q.t==='spot'){const okN=r17Need(q.it.sp,cl,dist);if(!okN||!face||occ){if(occ&&okN&&face)return null;const nd=q.it.sp.need;
@@ -474,7 +484,7 @@ function r17Found(s,wp){const now=performance.now()/1000;R17.found[s.id]=now;con
 function r17SpotName(s){return I18N.on?r17t(R17_KIND[s.kind])+' — '+r17t(s.sp.n):r17t(s.sp.n)+r17t(R17_KIND[s.kind]);}
 // 拍照：用遊戲畫面裁出傷的那一塊（依傷在畫面上的大小決定裁多大，傷在照片中間、看得到）
 function r17Snap(s){const cv=renderer.domElement;try{renderer.render(scene,camera);}catch(e){}const m=s.mesh;const wp=m.getWorldPosition(new THREE.Vector3());const p=wp.clone().project(camera);const px=(p.x+1)/2*cv.width,py=(1-p.y)/2*cv.height;
- const e=wp.clone().add(new THREE.Vector3(1,0,0).transformDirection(m.matrixWorld).multiplyScalar((R17_SIZE[s.kind]||.2)*0.5)).project(camera);const half=Math.hypot((e.x-p.x)/2*cv.width,(e.y-p.y)/2*cv.height);
+ const e=wp.clone().add(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0).multiplyScalar(r17Size(s)*0.5)).project(camera);const half=Math.hypot((e.x-p.x)/2*cv.width,(e.y-p.y)/2*cv.height);
  const sz=clamp(half*4.2,70*(cv.width/Math.max(1,cv.getBoundingClientRect().width)),Math.min(cv.width,cv.height)*0.5);
  const o=document.createElement('canvas');o.width=200;o.height=150;const g=o.getContext('2d');g.fillStyle='#223';g.fillRect(0,0,200,150);g.drawImage(cv,px-sz*0.667,py-sz*0.5,sz*1.333,sz,0,0,200,150);return o.toDataURL('image/jpeg',0.78);}
 // 畫面上的標記：找到的傷（綠圈＋名稱）、提示（黃圈）、新手難度的部位編號圈
@@ -486,12 +496,12 @@ function r17Labels(){const box=$('r17Lbls');if(!box||!car)return;const st=$('r17
   if(ok){const n=r17WN(w.h);ok=n.dot(camera.position.clone().sub(wp).normalize())>0.05;if(ok){const key=(w.k==='s'?w.s.id:w.id),now=performance.now(),cc=R17.occC||(R17.occC={});const o=cc[key];if(o&&now-o.t<150)ok=o.v;else{const v=!r17Occ(w.h,r17WP(w.h),M||(M=r17Meshes()),w.k==='s'?w.s.sp:R17_SPOT.find(x=>x.id===w.id));cc[key]={t:now,v};ok=v;}}}el.hidden=!ok;if(!ok)return;
   el.style.transform='translate('+(p.x-st.left).toFixed(0)+'px,'+(p.y-st.top).toFixed(0)+'px)';let cls,t;
   if(w.k==='s'){const hint=!R17.found[w.s.id];cls='r17-lb'+(hint?' hint':w.s.sp.trap?' trap':'');t=hint?'?':'✓ '+r17SpotName(w.s);}
-  else{const v=R17.view[w.id];cls='r17-lb num'+(v?' seen':R17.seeing&&R17.seeing[w.P.n]?' cur':'');t=String(w.P.n);}
+  else{const v=R17.view[w.id];cls='r17-lb num'+(w.P.trap?' tp':'')+(v?' seen':R17.seeing&&R17.seeing[w.P.n]?' cur':'');t=String(w.P.n);}
   if(el.className!==cls)el.className=cls;if(el.dataset.t!==t){el.dataset.t=t;el.innerHTML='<i>'+(w.k==='p'?r17E(t)+(R17.view[w.id]?'<em>✓</em>':''):'')+'</i>'+(w.k==='s'?'<span>'+r17E(t)+'</span>':'');}});}
 function r17WalkSync(){const nf=R17.spots.filter(s=>R17.found[s.id]).length,N=R17.spots.length,D=r17Diff();const c=$('r17Cnt');if(c)c.textContent=D==='easy'?nf+'／'+N:String(nf);
  const nv=R17_PART.filter(P=>R17.partOk[P.n]===true).length,NV=R17_PART.filter(P=>R17.partOk[P.n]!=='na').length;const vc=$('r17VCnt');if(vc)vc.textContent=nv+'／'+NV;
  const pl=$('r17Parts');if(pl&&!pl.hidden){const html=R17_PART.map(P=>{const na=R17.partOk[P.n]==='na',ok=R17.partOk[P.n]===true,dm=R17.spots.some(s=>R17.found[s.id]&&R17_PARTOF[s.id]===P.n),cur=!ok&&R17.seeing&&R17.seeing[P.n];
-   return '<div class="r17-pt'+(ok?' ok':'')+(na?' na':'')+'"><i>'+P.n+'</i><span>'+(P.trap?'★':'')+r17E(r17t(P.t))+'</span><b>'+(dm?'<em class="d">'+r17E(r17t(R17_W.old))+'</em>':'')+(ok?'✓':cur?'<em class="c">'+r17E(r17t(R17_W.seeing))+'</em>':'')+'</b></div>';}).join('');
+   return '<div class="r17-pt'+(P.trap?' tp':'')+(ok?' ok':'')+(na?' na':'')+'"><i>'+P.n+'</i><span>'+(P.trap?'★':'')+r17E(r17t(P.t))+'</span><b>'+(dm?'<em class="d">'+r17E(r17t(R17_W.old))+'</em>':'')+(ok?'✓':cur?'<em class="c">'+r17E(r17t(R17_W.seeing))+'</em>':'')+'</b></div>';}).join('');
   if(pl.dataset.h!==html){pl.dataset.h=html;pl.innerHTML=html;}}
  const sn=$('r17ShotN');if(sn)sn.textContent=r17F(R17_W.shots,[nf]);
  const ph=$('r17Photos');if(ph){const fs=R17.spots.filter(s=>R17.found[s.id]).sort((a,b)=>R17.found[a.id]-R17.found[b.id]);const html=fs.map(s=>'<div class="r17-ph on">'+(R17.photos[s.id]?'<img alt="" src="'+R17.photos[s.id]+'">':'<b>✓</b>')+'<i>'+r17E(r17t(R17_KIND[s.kind]))+'</i></div>').join('')+'<div class="r17-ph"><b>?</b></div>';if(ph.dataset.h!==html){ph.dataset.h=html;ph.innerHTML=html;}}}
@@ -515,16 +525,16 @@ function r17WalkDone(force){if(R17.phase!=='walk')return;const left=R17.spots.fi
 // 簽名：車況確認表（記號）＋用手指簽名
 function r17SignOpen(){R17.phase='sign';const marks=R17.spots.filter(s=>R17.found[s.id]);
  r17Sheet(r17Head(1)+'<h2 class="r17-h2">'+r17E(r17t(R17_W.signT))+'</h2><p class="r17-sub">'+r17E(r17t(R17_W.signP))+'</p>'+
-  '<div class="r17-signc"><div class="r17-sct"><b>'+r17E(r17t(R17_UI.sheet))+'</b>'+r17Brand(R17_UI.office)+'</div><div class="r17-sgrid"><svg viewBox="0 0 100 150" aria-hidden="true">'+r17ChartSvg(false)+'</svg><ul>'+(marks.length?marks.map(s=>'<li>'+r17E(r17SpotName(s))+'</li>').join(''):'<li>'+r17E(r17t(R17_W.noMark))+'</li>')+'</ul></div>'+
+  '<div class="r17-signc"><div class="r17-sct"><b>'+r17E(r17t(R17_UI.sheet))+'</b><small data-noi18n lang="ja">'+R17_UI.brand+'</small></div><div class="r17-sgrid"><svg viewBox="0 0 100 150" aria-hidden="true">'+r17ChartSvg(false)+'</svg><ul>'+(marks.length?marks.map(s=>'<li>'+r17E(r17SpotName(s))+'</li>').join(''):'<li>'+r17E(r17t(R17_W.noMark))+'</li>')+'</ul></div>'+
   (R17.timeBonus?'<p class="r17-tb">'+r17E(r17F(R17_W.timeB,[R17.timeBonus]))+'</p>':'')+'<div class="r17-pad"><canvas id="r17Pad" width="600" height="180"></canvas><span id="r17PadL">'+r17E(r17t(R17_W.signHere))+'</span></div></div>'+
-  '<div class="r17-staff"><span class="r17-av" aria-hidden="true"></span><div class="svc-scr"><div class="svc-jp" data-noi18n lang="ja">'+R17_W.staffOk+'</div><div class="svc-gl">'+r17E(r17t(R17_W.staffGl))+'</div></div></div>'+
+  '<div class="r17-staff"><span class="r17-av" aria-hidden="true"></span><div class="svc-scr"><div class="svc-jp" data-noi18n lang="ja" id="r17SgJ">'+R17_W.staffAsk+'</div><div class="svc-gl" id="r17SgG">'+r17E(r17t(R17_W.askGl))+'</div></div></div>'+
   '<div class="actions"><button type="button" class="btn primary" id="r17Signed" disabled>'+r17E(r17t(R17_W.signOk))+'</button><button type="button" class="btn" id="r17Redo">'+r17E(r17t(R17_W.redo))+'</button></div>');
  const cv=$('r17Pad'),g=cv.getContext('2d');let len=0,last=null;g.lineWidth=5;g.lineCap='round';g.lineJoin='round';g.strokeStyle='#1d2f6b';
  const pt=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width*cv.width,(e.clientY-r.top)/r.height*cv.height];};
  cv.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{cv.setPointerCapture(e.pointerId);}catch(_){}last=pt(e);$('r17PadL').hidden=true;});
- cv.addEventListener('pointermove',e=>{if(!last)return;const p=pt(e);g.beginPath();g.moveTo(last[0],last[1]);g.lineTo(p[0],p[1]);g.stroke();len+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p;if(len>140)$('r17Signed').disabled=false;});
+ cv.addEventListener('pointermove',e=>{if(!last)return;const p=pt(e);g.beginPath();g.moveTo(last[0],last[1]);g.lineTo(p[0],p[1]);g.stroke();len+=Math.hypot(p[0]-last[0],p[1]-last[1]);last=p;if(len>140&&$('r17Signed').disabled){$('r17Signed').disabled=false;$('r17SgJ').textContent=R17_W.staffOk;$('r17SgG').textContent=r17t(R17_W.staffGl);}});
  const up=()=>{last=null;};cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
- $('r17Redo').addEventListener('click',e=>{e.stopPropagation();g.clearRect(0,0,cv.width,cv.height);len=0;$('r17Signed').disabled=true;$('r17PadL').hidden=false;});
+ $('r17Redo').addEventListener('click',e=>{e.stopPropagation();g.clearRect(0,0,cv.width,cv.height);len=0;$('r17Signed').disabled=true;$('r17SgJ').textContent=R17_W.staffAsk;$('r17SgG').textContent=r17t(R17_W.askGl);$('r17PadL').hidden=false;});
  $('r17Signed').addEventListener('click',e=>{e.stopPropagation();r17Sfx('ok');if(R17.mode==='pick')r17PickResult();else r17InnerOpen();});R17.signLen=()=>len;}
 // 只練取車：簽完名馬上看結果（漏拍的列出來）
 function r17PickResult(){R17.phase='pickres';const miss=R17.spots.filter(s=>!R17.found[s.id]),n=R17.spots.length-miss.length,nv=R17_PART.filter(P=>R17.partOk[P.n]===true).length,NV=R17_PART.filter(P=>R17.partOk[P.n]!=='na').length;
@@ -592,13 +602,13 @@ G19_LV.rent17=function(lv,g,c,dt,kmh,fb){const Q=r17Q(g),S=R17_ST,T=lv.slot;
 {const _rf=runFrame;runFrame=function(dt,inp){if(R17.fuelOpen&&r17Lv()&&state==='run')inp={thr:0,brk:0.7,steer:0,analog:true,steerAnalog:true};return _rf.call(this,dt,inp);};}
 // HUD 進度：第 4／5 步＋遊戲時間
 {const _pi=gProgInfo;gProgInfo=function(){try{if(r17Lv()&&(state==='run'||state==='pause')){const g=L._st&&L._st.g,Q=g&&g.r17,n=Q&&Q.fu===2?5:4;
-   return{frac:clamp((sim.s-4)/(L.slot.s-4),0,1),txt:r17F('第 {0}/5 步：{1}・{2}（{3} 前還車）',[n,r17t(R17_STEPN[n-1]),r17Hm(r17Clock(g)),r17Hm(R17_DUE)])};}}catch(e){}return _pi.apply(this,arguments);};}
+   return{frac:clamp((sim.s-4)/(L.slot.s-4),0,1),txt:r17F('{2}（{3} 還車）・{0}/5 {1}',[n,r17t(R17_HN[n-4]),r17Hm(r17Clock(g)),r17Hm(R17_DUE)])};}}catch(e){}return _pi.apply(this,arguments);};}
 // 教練（示範／測試）：人行道前停、開進加油站停在油槍旁、開進還車位
 {const _gc=g19Coach;g19Coach=function(f){const r=_gc.apply(this,arguments);try{if(!r17Lv())return r;const g=L._st&&L._st.g;if(!g)return r;const Q=r17Q(g),c=sim,fb=c.s+gameFront(),S=R17_ST,T=L.slot;
   const spd=(vt)=>{const err=c.speed-vt;f.thr=err<-0.25?clamp(-err*0.2,0.05,0.4):0;f.brk=err>0.25?clamp(err*0.3,0.05,0.8):0;};
   if(fb<R17_SW.s0+0.3){const q=Q.ped>=0?g.peds[Q.ped]:null,busy=q&&q.on&&q.d>-3.4&&q.d<3.4;if(!Q.exOk||busy){spd(8/KMH);g19Want(f,Math.max(0,R17_SW.s0-0.5-fb),R17_SAY.pedWant);return r;}}
-  if((Q.fu===0||Q.fu===1)&&!Q.quit&&c.s>S.s0-45&&c.s<S.ps+6){if(Q.fu===1||R17.fuelOpen){f.thr=0;f.brk=0.6;return r;}const dT=lerp(LANE,S.pd,clamp((c.s-(S.s0-6))/20,0,1));spd(clamp((S.ps-c.s)*0.25+2,1.2,11/KMH));g19SteerTo(f,dT);g19Want(f,Math.max(0,S.ps-c.s),R17_SAY.stWant);return r;}
-  if(c.s>=S.ps-1&&c.s<S.s1+14&&c.d>LANE+0.3){g19SteerTo(f,lerp(S.pd,LANE,clamp((c.s-S.ps)/18,0,1)));spd(16/KMH);return r;}
+  if((Q.fu===0||Q.fu===1)&&!Q.quit&&c.s>S.s0-45&&c.s<S.ps+2.3){if(Q.fu===1||R17.fuelOpen){f.thr=0;f.brk=0.6;return r;}const dT=lerp(LANE,S.pd,clamp((c.s-(S.s0-6))/20,0,1));spd(clamp((S.ps-c.s)*0.25+2,1.2,11/KMH));g19SteerTo(f,dT);g19Want(f,Math.max(0,S.ps-c.s),R17_SAY.stWant);return r;}
+  if(c.s>=S.ps-3&&c.s<S.s1+14&&c.d>LANE+0.3){g19SteerTo(f,lerp(S.pd,LANE,clamp((c.s-S.ps)/18,0,1)));spd(16/KMH);return r;}
   if(c.s>T.s-60){const dT=lerp(LANE,T.d,clamp((c.s-(T.s-32))/16,0,1));spd(clamp((T.s-c.s)*0.2+1.2,1.0,c.s>T.s-30?9/KMH:14/KMH));g19SteerTo(f,dT);g19Want(f,Math.max(0,T.s-c.s),R17_SAY.lotWant);}
  }catch(e){r17Log(e,'coach');}return r;};}
 /* ---------- 自助加油：開 [1.6-SVC] 的畫面（租車模式：結果頁改成「拿收據，出發」） ---------- */
@@ -630,13 +640,16 @@ G17R.evaluate=function(st){const r=g19Eval(this,st);try{const S=r17Summary(st);R
   r.stats=[[R17_RC.old,r17F(R17_RC.oldOk,[S.found,S.N])],[R17_RC.neu,S.nd.any?S.nd.zones.map(z=>r17t(R17_ZONE[z.i])).join(I18N.on?', ':'、')||r17t(R17_RC.scr):r17t(R17_RC.none)],[R17_RC.fuel,S.fueled?r17t(R17_RC.full):r17t(R17_RC.notFull)],[R17_RC.time,r17Hm(S.m)],[R17_RC.viol,S.viol.length+''],[R17_UI.billT,r17Yen(S.bill.total)]];
   r.lines=S.missed.map(s=>r17F(R17_RC.missLine,[r17SpotName(s)])).concat(r.lines||[]);}catch(e){r17Log(e,'eval');}return r;};
 /* ---------- ⑤還車：下車前 → 店員檢查 → 結算 ---------- */
-{const _f=finish;finish=function(res){const rent=r17Lv()&&!guide.demo&&res&&res.grade!=='X'&&state!=='result';const r=_f.apply(this,arguments);
+{const _f=finish;finish=function(res){const rent=r17Lv()&&!guide.demo&&res&&res.grade!=='X'&&state!=='result';if(rent)try{R17.recB=best.rent17||null;R17.recR=JSON.stringify(gameRecs().rent17||null);R17.noCel=performance.now();}catch(e){}
+  const r=_f.apply(this,arguments);
   try{if(rent){R17.phase='ret';R17.retRes=res;R17.retPend=true;}else if(r17Lv()&&res&&res.grade==='X'){R17.phase='drive';}}catch(e){r17Log(e,'finish');}return r;};}
-{const _sh=show;show=function(id){if(id==='result'&&R17.retPend&&r17Lv()){R17.retPend=false;const r=_sh.call(this,'r17');try{r17RetOpen();}catch(e){r17Log(e,'ret');_sh.call(this,'result');}return r;}return _sh.apply(this,arguments);};}
-function r17RetOpen(){const S=R17.sum;if(!S){show('result');return;}
+{const _sh=show;show=function(id){if(id==='result'&&R17.retPend&&r17Lv()){R17.retPend=false;const r=_sh.call(this,'r17');try{r17RetOpen();}catch(e){r17Log(e,'ret');R17.phase='drive';r17Hide();_sh.call(this,'result');}return r;}return _sh.apply(this,arguments);};}
+function r17RetOpen(){const S=R17.sum;if(!S)throw new Error('no summary');
  r17Sheet(r17Head(4)+'<h2 class="r17-h2">'+r17E(r17t(R17_UI.rtT))+'</h2>'+r17Brand(R17_UI.office)+'<h3 class="svc-q">'+r17E(r17t(R17_UI.rtQ))+'</h3><div class="svc-opts"><button type="button" class="btn svc-opt" id="r17RtA">'+r17E(r17t(R17_UI.rtA))+'</button><button type="button" class="btn svc-opt" id="r17RtB">'+r17E(r17t(R17_UI.rtB))+'</button></div>');
- const go=etc=>{R17.ret.etc=etc;r17Sfx('tap');if(!etc){S.probs++;S.grade=S.probs===0?'A':S.probs<=2?'B':'C';}r17CheckOpen();};
+ const go=etc=>{R17.ret.etc=etc;r17Sfx('tap');if(!etc){S.probs++;const g0=S.grade;S.grade=S.probs===0?'A':S.probs<=2?'B':'C';if(g0!==S.grade)r17Regrade(S.grade);}r17CheckOpen();};
  $('r17RtA').addEventListener('click',e=>{e.stopPropagation();go(true);});$('r17RtB').addEventListener('click',e=>{e.stopPropagation();go(false);});}
+function r17Regrade(g){if(guide.practice)return;try{const o=JSON.parse(R17.recR||'null'),up=(a,b)=>!a||GGR[b]>GGR[a]?b:a;best.rent17=up(R17.recB,g);const n=Object.assign({n:0},o||{});n.n=(n.n||0)+1;if(n.g==null||GGR[g]>GGR[n.g])n.g=g;if(n.s==null||GGR[g]>n.s)n.s=GGR[g];gameRecs().rent17=n;persist();}catch(e){r17Log(e,'regrade');}}
+try{const _cl=FX17.celebrate;FX17.celebrate=function(){if(R17.noCel&&performance.now()-R17.noCel<2500&&(R17.phase==='ret'||R17.phase==='check'))return null;return _cl.apply(this,arguments);};}catch(e){r17Log(e,'celebrate');}
 // 店員檢查：相機慢慢繞車，清單一項一項出來；沒記錄的舊傷會被找出來（相機轉過去、紅圈）
 function r17CheckOpen(){const S=R17.sum;R17.phase='check';r17Mode('check');const C=R17.cam;Object.assign(C,{az:C.az||0.8,azT:(C.az||0.8)+0.4,y:1.6,yT:1.6,dist:r17Dist0(),distT:r17Dist0(),zoom:false,open:null,focus:null,fc:null});
  $('r17Top').innerHTML='<div class="r17-tl2"><div class="r17-eb2"><b data-noi18n lang="ja">'+R17_UI.brand+'</b> '+r17E(r17t(R17_UI.office))+'</div><h2><span data-noi18n lang="ja">'+R17_UI.chk+'</span></h2><small class="r17-chs">'+r17E(r17t(R17_UI.chkSub))+'</small></div>';
@@ -674,13 +687,12 @@ function r17SettleOpen(){R17.phase='done';R17.chk=null;r17StaffOff();const S=R17
  row(R17_RC.time,r17Hm(S.m)+' ('+r17Hm(R17_DUE)+')',!S.late);row(R17_RC.viol,String(S.viol.length),!S.viol.length);
  const bill=S.bill.items.map(it=>'<div class="r17-bi"><span>'+r17E(it.a?r17F(it.t,it.a):r17t(it.t))+'</span><b>'+r17Yen(it.y)+'</b></div>').join('');
  const notes=[];S.missed.forEach(s=>notes.push(r17F(R17_RC.missLine,[r17SpotName(s)])));S.nd.zones.forEach(z=>notes.push(r17F(R17_RC.newLine,[r17t(R17_ZONE[z.i]),r17t(R17_LV[z.lv])])));
- S.viol.forEach(v=>notes.push(r17t(v.txt)));if(R17.fuelMis)notes.push(r17F(R17_RC.fuelMis,[R17.fuelMis]));if(R17.desk.mis&&R17.mode==='full')notes.push(r17F(R17_RC.deskMis,[R17.desk.mis]));
- const extra=[];if(R17.mode==='full'){extra.push(r17F(R17_RC.scoreL,[R17.score]));if(R17.traps)extra.push(r17F(R17_RC.trapN,[R17.traps]));}extra.push(r17F(R17_RC.planL,[r17t(R17_RC.plan[R17.desk.plan])]));if(R17.egg)extra.push(r17t(R17_RC.egg));
+ S.viol.forEach(v=>notes.push(r17t(v.txt)));const extra=[];if(R17.fuelMis)extra.push(r17F(R17_RC.fuelMis,[R17.fuelMis]));if(R17.desk.mis&&R17.mode==='full')extra.push(r17F(R17_RC.deskMis,[R17.desk.mis]));if(R17.mode==='full'){extra.push(r17F(R17_RC.scoreL,[R17.score]));if(R17.traps)extra.push(r17F(R17_RC.trapN,[R17.traps]));}extra.push(r17F(R17_RC.planL,[r17t(R17_RC.plan[R17.desk.plan])]));if(R17.egg)extra.push(r17t(R17_RC.egg));
  const g=S.grade,noSt=R17.mode==='ret'?R17_UI.noStampRet:S.practice?R17_UI.noStampPr:null,showSt=g==='A'&&R17.mode==='full'&&!S.practice;
  r17Sheet('<div class="r17-eb">'+r17E(r17t(R17_UI.row))+' · <span data-noi18n lang="ja">'+R17_UI.chk+'</span></div>'+
   '<div class="r17-res"><div class="r17-grade g'+g+'">'+g+'</div><div><h2>'+r17E(r17t(g==='A'?R17_UI.perfectT:R17_UI.okT))+'</h2><small data-noi18n lang="ja">'+R17_UI.thanks+'</small></div></div>'+
   '<div class="r17-rcpt"><div class="r17-rct"><span data-noi18n lang="ja">'+R17_UI.chk+'</span></div>'+rows.join('')+
-   '<div class="r17-bill"><div class="r17-bt"><b>'+r17E(r17t(R17_UI.billT))+'</b><b class="r17-total" id="r17Total">¥0</b></div>'+bill+'<small>'+r17E(r17t(R17_UI.virtual))+'</small></div>'+
+   '<div class="r17-bill"><div class="r17-bt"><b>'+r17E(r17t(R17_UI.billT))+'</b><b class="r17-total'+(S.bill.total>0?' bad':'')+'" id="r17Total">¥0</b></div>'+bill+'<small>'+r17E(r17t(R17_UI.virtual))+'</small></div>'+
    (showSt?'<div class="r17-stamp" id="r17Stamp">'+r17E(r17t(R17_UI.stamp)).replace('\n','<br>')+'</div>':'')+'</div>'+
   (notes.length?'<ul class="r17-notes">'+notes.map(t=>'<li>'+r17E(t)+'</li>').join('')+'</ul>':'')+
   '<div class="r17-scard2"><b data-noi18n lang="ja">'+R17_UI.stampCard+'</b>'+r17Stamps(n,true)+'<small>'+r17E(r17F(R17_UI.stampN,[n]))+'</small>'+(noSt?'<small class="r17-nost">'+r17E(r17t(noSt))+'</small>':'')+(n>=5?'<button type="button" class="btn" id="r17CertB2">'+r17E(r17t(R17_UI.certBtn))+'</button>':'')+'</div>'+
@@ -720,8 +732,8 @@ gameCss('.r17{position:absolute;inset:0;z-index:30;display:flex;flex-direction:c
  '.r17-lbls{position:absolute;inset:0;pointer-events:none}.r17-lb{position:absolute;left:0;top:0;width:0;height:0}.r17-lb i{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:3px solid #3cd58a;box-shadow:0 0 0 2px rgba(0,0,0,.35)}'+
  '.r17-lb span{position:absolute;left:20px;top:-30px;white-space:nowrap;background:#1f8f57;color:#fff;font-size:12.5px;font-weight:800;padding:3px 8px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.35)}'+
  '.r17-lb.trap i{border-color:#ffd100}.r17-lb.trap span{background:#a8790a}.r17-lb.hint i{border-color:#ffd100;animation:r17p 1s infinite}.r17-lb.hint span{background:#7a5c00}.r17-lb.miss i{border-color:#ff5a4a;width:46px;height:46px;left:-23px;top:-23px;animation:r17p 1s infinite}.r17-lb.miss span{background:#c0392b}'+
- '.r17-lb.num i{width:26px;height:26px;left:-13px;top:-13px;border:0;background:#ff8a1f;color:#fff;font:900 14px/26px var(--display,sans-serif);text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff,0 2px 5px rgba(0,0,0,.4)}.r17-lb.num.cur i{background:#ffd100;color:#222;animation:r17p .8s infinite}'+
- '.r17-lb.num.seen i{background:#ff8a1f;opacity:.9}.r17-lb.num em{position:absolute;right:-9px;top:-9px;width:16px;height:16px;border-radius:50%;background:#1fae62;color:#fff;font:900 11px/16px sans-serif;font-style:normal;box-shadow:0 0 0 1.5px #fff}'+
+ '.r17-lb.num i{width:24px;height:24px;left:-32px;top:-32px;border:0;background:#2f6fd6;color:#fff;font:900 13px/24px var(--display,sans-serif);text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff,0 2px 5px rgba(0,0,0,.4)}.r17-lb.num.cur i{background:#ffd100;color:#222;animation:r17p .8s infinite}'+
+ '.r17-lb.num.tp i{background:#ff8a1f}.r17-lb.num:after{content:"";position:absolute;left:-13px;top:-13px;width:12px;height:2px;background:#fff;transform:rotate(45deg);transform-origin:0 0;box-shadow:0 0 2px rgba(0,0,0,.6)}.r17-lb.num.seen i{opacity:.92}.r17-lb.num em{position:absolute;right:-9px;top:-9px;width:16px;height:16px;border-radius:50%;background:#1fae62;color:#fff;font:900 11px/16px sans-serif;font-style:normal;box-shadow:0 0 0 1.5px #fff}'+
  '@keyframes r17p{0%,100%{transform:scale(1)}50%{transform:scale(1.18)}}'+
  '.r17-toasts{position:absolute;left:8px;right:8px;top:8px;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}.r17-toast{max-width:94%;background:rgba(16,24,32,.9);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:14px;font-weight:700;padding:7px 12px;border-radius:12px;text-align:center;transition:opacity .4s,transform .4s}'+
  '.r17-toast.out{opacity:0;transform:translateY(-6px)}.r17-toast.good{border-color:#3cd58a;background:rgba(18,80,52,.94)}.r17-toast.trap{border-color:#ffd100;background:rgba(110,80,0,.95);font-size:15px}.r17-toast.warn{border-color:#ffb02e}.r17-toast.combo{background:#ff7a59;border-color:#ffb3a0;font-size:15px}.r17-toast.mute{opacity:.85;font-size:12.5px}'+
@@ -730,8 +742,8 @@ gameCss('.r17{position:absolute;inset:0;z-index:30;display:flex;flex-direction:c
  '.r17-bot{flex:none;background:rgba(14,21,28,.95);padding:8px 10px calc(env(safe-area-inset-bottom,0px) + 8px);display:flex;flex-direction:column;gap:7px;max-height:56vh;overflow-y:auto;border-top:1px solid rgba(255,255,255,.08)}'+
  '.r17-views{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.r17-v{min-height:44px;font-size:15px;font-weight:900;justify-content:center;padding:6px 4px}.r17-v.on{background:#ffd100;color:#1b1b1b;border-color:#ffd100}'+
  '.r17-sheetc{background:#f4f6f8;color:#17212b;border-radius:12px;padding:7px 10px}.r17-ct{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-bottom:4px}.r17-ct b{font-size:13.5px}.r17-ct small{font-size:11px;color:#a8670a;font-weight:800}'+
- '.r17-parts{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}.r17-pt{display:flex;align-items:center;gap:5px;font-size:12.5px;line-height:1.25;min-height:21px}.r17-pt i{flex:none;width:17px;height:17px;border-radius:50%;background:#ff8a1f;color:#fff;font:900 10.5px/17px sans-serif;text-align:center;font-style:normal}'+
- '.r17-pt span{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r17-pt b{flex:none;color:#1a9a55;font-weight:900}.r17-pt em{font-style:normal;font-size:11px;font-weight:900;margin-right:3px}.r17-pt em.d{color:#d8322b}.r17-pt em.c{color:#b07a00}.r17-pt.ok i{background:#1fae62}.r17-pt.na{opacity:.4}'+
+ '.r17-parts{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px}.r17-pt{display:flex;align-items:center;gap:5px;font-size:12.5px;line-height:1.25;min-height:21px}.r17-pt i{flex:none;width:17px;height:17px;border-radius:50%;background:#2f6fd6;color:#fff;font:900 10.5px/17px sans-serif;text-align:center;font-style:normal}.r17-pt.tp i{background:#ff8a1f}'+
+ '.r17-pt span{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r17-pt b{flex:none;color:#1a9a55;font-weight:900}.r17-pt em{font-style:normal;font-size:11px;font-weight:900;margin-right:3px}.r17-pt em.d{color:#d8322b}.r17-pt em.c{color:#b07a00}.r17-pt.ok i,.r17-pt.tp.ok i{background:#1fae62}.r17-pt.na{opacity:.4}'+
  '.r17-photos{display:flex;align-items:center;gap:6px}.r17-photos>span{flex:none;font-size:12px;font-weight:800;opacity:.85;width:52px}.r17-photos>div{flex:1;display:flex;gap:6px;overflow-x:auto}.r17-ph{position:relative;flex:none;width:72px;height:54px;border-radius:8px;background:#26323d;border:1px dashed rgba(255,255,255,.3);display:flex;align-items:center;justify-content:center;overflow:hidden}'+
  '.r17-ph.on{border:2px solid #fff}.r17-ph img{width:100%;height:100%;object-fit:cover}.r17-ph b{font-size:18px;opacity:.6}.r17-ph i{position:absolute;left:2px;bottom:2px;background:#d8322b;color:#fff;font-size:10px;font-weight:800;font-style:normal;padding:0 4px;border-radius:4px}'+
  '.r17-act{display:grid;grid-template-columns:1fr 1.8fr;gap:8px}.r17-act .btn{min-height:48px;font-size:15px;font-weight:900;justify-content:center;white-space:nowrap;padding-inline:8px}'+
@@ -744,30 +756,30 @@ gameCss('.r17{position:absolute;inset:0;z-index:30;display:flex;flex-direction:c
  '.r17-prog{height:6px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}.r17-prog span{display:block;height:100%;background:#3cbfa2}'+
  '.r17-in{display:grid;grid-template-columns:1fr 1fr;gap:10px}.r17-card{position:relative;display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px;border-radius:14px;border:2px solid rgba(255,255,255,.16);background:#1d2a33;color:inherit;font:inherit;text-align:center;min-height:132px}'+
  '.r17-card b{font-size:15px}.r17-card small{font-size:12px;opacity:.85;line-height:1.3}.r17-card.done{border-color:#3cd58a;background:#163a2c}.r17-card.done small{color:#8ff0bd;opacity:1;font-weight:800}.r17-card svg{width:100%;height:56px}'+
- '.r17-etc{display:flex;align-items:center;gap:6px;justify-content:center;background:#10171d;border-radius:10px;padding:8px 6px;min-height:48px}.r17-led{width:10px;height:10px;border-radius:50%;background:#555}.r17-card.done .r17-led{background:#3cd58a;box-shadow:0 0 8px #3cd58a}'+
- '.r17-slot{position:relative;width:52px;height:8px;background:#000;border-radius:3px;overflow:visible}.r17-slot i{position:absolute;left:4px;top:-30px;width:44px;height:28px;border-radius:4px;background:linear-gradient(135deg,#2c7be5,#7fb8ff);transition:top .4s}.r17-slot i.in{top:-6px;height:12px}.r17-etcs{font-size:11px;color:#8ff0bd;max-width:96px;line-height:1.2}'+
+ '.r17-etc{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;justify-content:center;background:#10171d;border-radius:10px;padding:6px;min-height:56px}.r17-led{width:10px;height:10px;border-radius:50%;background:#555}.r17-card.done .r17-led{background:#3cd58a;box-shadow:0 0 8px #3cd58a}'+
+ '.r17-slot{position:relative;width:64px;height:26px;overflow:hidden;border-bottom:4px solid #000}.r17-slot i{position:absolute;left:8px;top:2px;width:48px;height:30px;border-radius:4px;background:linear-gradient(135deg,#2c7be5,#7fb8ff);transition:top .4s}.r17-slot i.in{top:17px}.r17-etcs{flex-basis:100%;font-size:10.5px;color:#8ff0bd;line-height:1.2}'+
  '.r17-seat{position:relative;padding:14px 4px 4px}.r17-zone{position:absolute;left:57%;width:22%;top:6px;bottom:0;background:rgba(60,213,138,.25);border-radius:6px}.r17-seat input{position:relative;width:100%;accent-color:#ffd100;min-height:32px}'+
  '.r17-mir{height:60px;border-radius:30px;background:#0d1318;overflow:hidden;position:relative;touch-action:none;border:3px solid #444;cursor:grab}.r17-mir:after{content:"";position:absolute;left:50%;top:50%;width:46px;height:28px;margin:-14px 0 0 -23px;border:2px dashed rgba(255,209,0,.6);border-radius:6px}.r17-mirv{position:absolute;left:-20%;top:-30%;width:140%;height:160%;background:linear-gradient(180deg,#8fb6d6 0 45%,#5e6a74 45%)}'+
  '.r17-rw{position:absolute;left:50%;top:50%;width:44px;height:26px;margin:-13px 0 0 -22px;border:5px solid #2b2f33;border-radius:6px;background:rgba(150,190,220,.6)}'+
  '.r17-blink{background:#1d2a33;border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:10px;text-align:center;display:grid;gap:6px}.r17-blink small{font-size:12.5px;opacity:.8}.r17-wheel{display:flex;align-items:center;justify-content:center;gap:10px}.r17-sw{width:74px;height:74px;border-radius:50%;border:9px solid #2b2f33;box-shadow:inset 0 0 0 3px #555}'+
- '.r17-stk{min-height:48px;min-width:96px;font-weight:800}.r17-stk.done{background:#3cd58a;color:#08261f;border-color:#3cd58a}.r17-wipe{height:0;overflow:hidden;position:relative}.r17-wipe.on{height:40px;animation:r17wh 1.1s forwards}.r17-wipe i{position:absolute;left:50%;bottom:0;width:4px;height:38px;background:#222;transform-origin:50% 100%}.r17-wipe.on i{animation:r17w .55s 2 alternate}'+
- '@keyframes r17w{0%{transform:rotate(-70deg)}100%{transform:rotate(70deg)}}@keyframes r17wh{0%,90%{height:40px}100%{height:0}}.r17-bmsg{margin:0;font-size:14px;font-weight:700;min-height:1.2em}.r17-bmsg.egg{color:#ffd166}.r17-bmsg.ok{color:#8ff0bd}.r17-need{text-align:center;margin:0}'+
- '.r17-signc{background:#f6f4ee;color:#17212b;border-radius:14px;padding:12px;display:grid;gap:8px}.r17-sct{display:flex;justify-content:space-between;align-items:center;gap:8px}.r17-sct .r17-brand small{color:#4a5866;opacity:1}.r17-sgrid{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:start}.r17-sgrid svg{width:110px;height:165px}.r17-sgrid ul{margin:0;padding-left:18px;font-size:14px;line-height:1.5}'+
+ '.r17-stk{min-height:48px;min-width:96px;font-weight:800}.r17-stk.done{background:#3cd58a;color:#08261f;border-color:#3cd58a}.r17-wipe{height:0;overflow:hidden;position:relative}.r17-wipe.on{height:40px;animation:r17wh 1.1s forwards}.r17-wipe i{position:absolute;left:50%;bottom:0;width:5px;height:38px;border-radius:3px;background:#dfe6ea;transform-origin:50% 100%}.r17-wipe.on i{animation:r17w .55s 2 alternate}'+
+ '@keyframes r17w{0%{transform:rotate(-70deg)}100%{transform:rotate(70deg)}}@keyframes r17wh{0%,90%{height:40px}100%{height:0}}.r17-bmsg{margin:0;font-size:14px;font-weight:700;min-height:1.2em}.r17-bmsg.egg{color:#ffd166}.r17-bmsg.ok{color:#8ff0bd}.r17-need{text-align:center;margin:0}.r17 .btn:disabled{opacity:.42}.r17 .svc-opt.good:disabled{opacity:1}'+
+ '.r17-signc{background:#f6f4ee;color:#17212b;border-radius:14px;padding:12px;display:grid;gap:8px}.r17-sct{display:flex;justify-content:space-between;align-items:center;gap:8px}.r17-sct b{font-size:15px;white-space:nowrap}.r17-sct small{font-size:12px;font-weight:800;color:#1f5f5b}.r17-sgrid{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:start}.r17-sgrid svg{width:110px;height:165px}.r17-sgrid ul{margin:0;padding-left:18px;font-size:14px;line-height:1.5}'+
  '.r17-pad{position:relative;background:#fff;border:2px dashed #9aa7b3;border-radius:10px;height:110px;touch-action:none}.r17-pad canvas{width:100%;height:100%;display:block;touch-action:none}.r17-pad span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#9aa7b3;font-size:16px;font-weight:800;pointer-events:none}.r17-tb{margin:0;font-weight:900;color:#a8670a}'+
  '.r17-brief{display:grid;gap:12px}.r17-bcar{display:grid;gap:8px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}.r17-resv{display:flex;flex-direction:column;gap:2px;font-size:13.5px}.r17-resv b{color:#ffd166;font-size:12.5px}'+
  '.r17-tl{list-style:none;margin:0;padding:0;display:grid;gap:8px}.r17-tl li{display:grid;grid-template-columns:30px 1fr;column-gap:10px;align-items:center}.r17-tl i{grid-row:1/3;width:28px;height:28px;border-radius:50%;background:#2a3a46;border:2px solid #9fb0bc;display:flex;align-items:center;justify-content:center;font:900 14px/1 var(--display,sans-serif);font-style:normal}'+
- '.r17-tl li:nth-child(2) i{background:#ffd100;color:#222;border-color:#ffd100}.r17-tl b{font-size:15px}.r17-tl small{font-size:12.5px;opacity:.75}.r17-perf{background:rgba(255,209,0,.1);border:1px solid rgba(255,209,0,.4);color:#ffe17a;border-radius:10px;padding:8px 10px;font-size:13.5px;font-weight:700}'+
+ '.r17-tl li:first-child i{background:#ffd100;color:#222;border-color:#ffd100}.r17-tl b{font-size:15px}.r17-tl small{font-size:12.5px;opacity:.75}.r17-perf{background:rgba(255,209,0,.1);border:1px solid rgba(255,209,0,.4);color:#ffe17a;border-radius:10px;padding:8px 10px;font-size:13.5px;font-weight:700}'+
  '.r17-scard,.r17-scard2{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px 12px}.r17-scard b,.r17-scard2 b{font-size:14px;color:#ffd166}.r17-scard small,.r17-scard2 small{font-size:12.5px;opacity:.8}.r17-nost{flex-basis:100%}'+
  '.r17-stamps{display:flex;gap:7px}.r17-stamps span{width:30px;height:30px;border-radius:50%;background:#2a3a46;display:flex;align-items:center;justify-content:center;font:800 13px/1 sans-serif;color:#9fb0bc}.r17-stamps span.on{background:#d8322b;color:#fff;box-shadow:0 0 0 2px #ff8a7f inset}.r17-stamps i{font-style:normal;font-weight:900}.r17-stamps.big span{width:38px;height:38px;font-size:15px}'+
  '.r17-goact{grid-template-columns:1fr 1fr!important;display:grid!important;gap:8px}.r17-goact .btn{min-height:48px;font-size:15.5px;font-weight:900;justify-content:center;width:100%}.r17-goact .btn.primary{grid-column:1/3;min-height:54px;font-size:17.5px}'+
  '.r17-res{display:flex;align-items:center;gap:14px}.r17-grade{flex:none;width:84px;height:84px;border-radius:18px;display:flex;align-items:center;justify-content:center;font:900 50px/1 var(--display,sans-serif);color:#fff;background:#1f9a5a}.r17-grade.gB{background:#2c6fb8}.r17-grade.gC{background:#b8562c}.r17-res h2{margin:0;font-size:24px}.r17-res small{font-size:13px;opacity:.8}'+
  '.r17-rcpt{position:relative;background:#f6f4ee;color:#17212b;border-radius:14px;padding:12px 14px;display:grid;gap:2px;overflow:hidden}.r17-rct{font-weight:900;font-size:15px;margin-bottom:4px}.r17-rr{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:6px 0;border-bottom:1px solid #e3dfd3}.r17-rr b{color:#1a8a4a;text-align:right}.r17-rr.bad b{color:#c0392b}'+
- '.r17-bill{display:grid;gap:4px;padding-top:8px}.r17-bt{display:flex;justify-content:space-between;align-items:baseline}.r17-bt b{font-size:15px}.r17-total{font:900 28px/1 var(--display,sans-serif)!important;color:#1a7a44}.r17-bi{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#7a2a1f}.r17-bill small{font-size:11.5px;color:#6a7480}'+
- '.r17-stamp{position:absolute;right:12px;bottom:14px;width:96px;height:96px;border-radius:50%;border:5px solid #d8322b;color:#d8322b;display:flex;align-items:center;justify-content:center;text-align:center;font:900 19px/1.15 var(--display,sans-serif);transform:rotate(-14deg) scale(2.4);opacity:0;box-shadow:inset 0 0 0 3px rgba(216,50,43,.35)}'+
+ '.r17-bill{display:grid;gap:4px;padding-top:8px}.r17-bt{display:flex;justify-content:space-between;align-items:baseline}.r17-bt b{font-size:15px}.r17-total{font:900 28px/1 var(--display,sans-serif)!important;color:#1a7a44}.r17-total.bad{color:#c0392b}.r17-bi{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:#7a2a1f}.r17-bill small{font-size:11.5px;color:#6a7480}'+
+ '.r17-stamp{position:absolute;left:46%;bottom:8px;width:88px;height:88px;border-radius:50%;border:5px solid #d8322b;color:#d8322b;display:flex;align-items:center;justify-content:center;text-align:center;font:900 17px/1.15 var(--display,sans-serif);transform:rotate(-14deg) scale(2.4);opacity:0;box-shadow:inset 0 0 0 3px rgba(216,50,43,.35)}'+
  '.r17-stamp.on{animation:r17s .32s cubic-bezier(.2,1.4,.5,1) forwards}@keyframes r17s{0%{opacity:0;transform:rotate(-14deg) scale(2.4)}100%{opacity:.92;transform:rotate(-14deg) scale(1)}}'+
  '.r17-notes{margin:0;padding:10px 12px 10px 28px;background:rgba(255,107,94,.1);border:1px solid rgba(255,107,94,.4);border-radius:12px;font-size:13.5px;line-height:1.5}.r17-extra{margin:0;font-size:13px;opacity:.8;text-align:center}'+
  '.r17-what{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:10px 12px}.r17-what b{font-size:14px;color:#ff9f8f}.r17-what p{margin:4px 0 0;font-size:13px;line-height:1.5;opacity:.85}'+
- '.r17-fin{display:grid!important;grid-template-columns:1.3fr 1fr 1fr;gap:8px}.r17-fin .btn{min-height:50px;justify-content:center;font-weight:900}'+
+ '.r17-fin{display:grid!important;grid-template-columns:1.2fr 1fr 1fr;gap:8px;position:sticky;bottom:0;padding:10px 0 calc(env(safe-area-inset-bottom,0px) + 10px);background:linear-gradient(180deg,rgba(12,20,27,0),rgba(12,20,27,.96) 30%)}.r17-fin .btn{min-height:50px;justify-content:center;font-weight:900;font-size:15px;white-space:nowrap;padding-inline:4px}'+
  '.r17-chk{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:34vh;overflow-y:auto}.r17-chk li{display:flex;justify-content:space-between;gap:10px;background:#f6f4ee;color:#17212b;border-radius:8px;padding:7px 10px;font-size:14px;animation:r17in .3s ease-out}.r17-chk li b{color:#1a8a4a;text-align:right}.r17-chk li.bad b{color:#c0392b}.r17-chk li.bad{background:#ffe9e5}'+
  '@keyframes r17in{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}.r17-check .r17-act{grid-template-columns:1fr}'+
  '@media (orientation:landscape) and (max-height:560px){.r17-walk,.r17-check{display:grid;grid-template-columns:1fr minmax(300px,42%);grid-template-rows:auto 1fr}.r17-top{grid-column:1/3}.r17-stage{grid-column:1;grid-row:2}.r17-bot{grid-column:2;grid-row:2;max-height:none}.r17-in{grid-template-columns:repeat(4,1fr)}}'+
@@ -775,6 +787,6 @@ gameCss('.r17{position:absolute;inset:0;z-index:30;display:flex;flex-direction:c
 /* ---------- 英文、測試掛勾 ---------- */
 
 r17RegEn();
-try{if(window.__dojo)window.__dojo.r17={R17,G17R,R17_SPOT,R17_PART,R17_ST,R17_YEN,R17_EN,r17Begin,r17Gen,r17Tap,r17Found,r17View,r17WalkDone,r17SignOpen,r17InnerOpen,r17Go,r17DeskPick,r17DeskNext,r17FuelOpen,r17FuelDone,r17Bill,r17Summary,r17NewDmg,r17ViewTick,r17Clock,r17Scr,r17PL,r17Meshes,r17Shape,r17Place,r17WheelSet,r17SettleOpen,r17CertOpen,r17Reset,r17Diff,r17ApplyDecals,
+try{if(window.__dojo)window.__dojo.r17={R17,G17R,R17_SPOT,R17_PART,R17_ST,R17_YEN,R17_EN,r17Begin,r17Gen,r17Tap,r17Found,r17View,r17WalkDone,r17SignOpen,r17InnerOpen,r17Go,r17DeskPick,r17DeskNext,r17FuelOpen,r17FuelDone,r17Bill,r17Summary,r17NewDmg,r17ViewTick,r17Clock,R17_DESK,r17Decal,r17Size,r17Scr,r17PL,r17Meshes,r17Shape,r17Place,r17WheelSet,r17SettleOpen,r17CertOpen,r17Reset,r17Diff,r17ApplyDecals,r17Hint,r17SpotName,r17PickResult,
  seed:v=>{R17.seedNext=v;},openBrief:i=>openBrief(i),idx:()=>LEVELS.findIndex(l=>l.key==='rent17'),clearStore:()=>{R17.store={stamps:[],best:0,eggs:0};r17Save();}};}catch(e){}
 /* ===== [1.7-RENT] end ===== */

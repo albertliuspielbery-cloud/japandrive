@@ -7,7 +7,8 @@ for k in "$@";do case $k in
  build) python3 tools/rent17/inject.py;python3 app/mkapp.py >/dev/null;(cd tools && node gen_pages.js >/dev/null);;
  trent) $L timeout 880 node tools/suites/trent17.js >$O/trent.log 2>&1;;
  trent_*) ONLY=${k#trent_} $L timeout 880 node tools/suites/trent17.js >$O/$k.log 2>&1;;
- shots) $L timeout 880 node tools/rent17/shots.js tools/work/rent17/shots >$O/shots.log 2>&1;;
+ shots) $L timeout 880 node tools/rent17/shots.js "$PWD/tools/work/rent17/shots" >$O/shots.log 2>&1;;
+ cars) $L timeout 880 node tools/rent17/cars.js "$PWD/tools/work/rent17/cars" >$O/cars.log 2>&1;;
  tghost_*) LV=${k#tghost_} $L timeout 880 node tools/suites/tghost.js >$O/$k.log 2>&1;;
  selftest) SELFTEST=1 python3 app/mkapp.py >/dev/null && $L timeout 880 node tools/hq2/selftest_run.js >$O/selftest.log 2>&1;python3 app/mkapp.py >/dev/null;(cd tools && node gen_pages.js >/dev/null);;
  *) $L timeout 880 node tools/suites/$k.js >$O/$k.log 2>&1;;

@@ -45,7 +45,7 @@ const O=process.argv[2]||path.join(env.WORK,'rent17shots');fs.mkdirSync(O,{recur
     await ev(()=>{const V=window.__dojo.svc16,c=V.SVC_SC[V.SVC.k];while(V.SVC.k&&V.SVC.i<c.steps.length){const S=c.steps[V.SVC.i];if(!V.SVC.answered){if(S.pad){V.svcKey('5');V.svcKey('OK');}else V.svcPick(S.a);}V.svcNext();}const b=document.getElementById('r17FuelGo');if(b)b.click();});await pg.waitForTimeout(200);continue;}
    if(st.st!=='run')break;if(tag==='a'&&k===2){await ev(()=>{window.__dojo.manual=false;});await pg.waitForTimeout(600);await shot('5_drive');}}
   await ev(()=>{window.__dojo.manual=false;});await pg.waitForTimeout(1200);
-  await ev(()=>{const b=document.getElementById('r17RtA');if(b)b.click();});await pg.waitForTimeout(miss?4200:2600);await shot(tag==='a'?'6_check':'6_check_miss');
+  await ev(()=>{const b=document.getElementById('r17RtA');if(b)b.click();});if(miss){await pg.waitForFunction(()=>{const K=window.__dojo.r17.R17.chk;return K&&K.steps[K.i]&&K.steps[K.i].spot;},null,{timeout:60000}).catch(()=>{});await pg.waitForTimeout(1100);}else await pg.waitForTimeout(2600);await shot(tag==='a'?'6_check':'6_check_miss');
   await ev(()=>window.__dojo.r17.r17SettleOpen());await pg.waitForTimeout(2600);await shot(tag==='a'?'7_settle':'7_settle_miss');
   await ev(()=>{const s=document.getElementById('r17Sheet');s.scrollTop=s.scrollHeight;});await pg.waitForTimeout(400);await shot(tag==='a'?'7_settle2':'7_settle_miss2');
   console.log(tag,'last',JSON.stringify(await ev(()=>window.__dojo.r17.R17.lastRun)));};
