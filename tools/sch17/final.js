@@ -35,7 +35,8 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
   }
   // 內部檢查（不給使用者）：撞到人之後的畫面（車停住、人側躺在車外）
   if(ONLY.includes('hit')){for(const [n,ty,dd,ds,dp]of[['kid','kid',0,0,1],['elder','elder',-.6,0,1],['guard','guard',.3,-1,0]]){await ev(([ty,dd,ds,dp])=>{const D=window.__dojo,E=window.__ev;D.sch17.seed(41);const i=D.LEVELS.findIndex(l=>l.key==='school17');D.openBrief(i);D.startLevel(i);E('cd=0');const s=D.LEVELS[i]._st.sch;for(const id in s.P)s.P[id].v=0;s.C.p1.v=s.C.van.v=0;
-      Object.assign(s.P.zz0,{v:1,ty,s:70,d:.6+dd,ds,dd:dp});E('placeSim')(55,.6,0,30/3.6);let h=0;for(let k=0;k<400&&h<50;k++){D.runFrame(1/60,{thr:.3,brk:0,steer:0,analog:true,steerAnalog:true});if(D.LEVELS[i]._st.pend)h++;}},[ty,dd,ds,dp]);await shot('X_hit_'+n,12);}}
+      Object.assign(s.P.zz0,{v:1,ty,s:70,d:.6+dd,ds,dd:dp});E('placeSim')(55,.6,0,30/3.6);let h=0;for(let k=0;k<400&&h<16&&D.state()==='run';k++){D.runFrame(1/60,{thr:.3,brk:0,steer:0,analog:true,steerAnalog:true});if(D.LEVELS[i]._st.pend)h++;}},[ty,dd,ds,dp]);await shot('X_hit_'+n,12);
+     const im=await ev(()=>{const D=window.__dojo;for(let k=0;k<200&&D.state()==='run';k++)D.runFrame(1/60,{thr:0,brk:0,steer:0});return{state:D.state(),box:(document.getElementById('result').innerText||'').slice(0,260)};});console.log(n,JSON.stringify(im));}}
   if(ONLY.includes('kyt')){
    await ev(()=>{const D=window.__dojo;localStorage.setItem('snowdojo.kyt17',JSON.stringify({best:{},cat:{tobi:[5,8],blind:[3,6],turn:[4,5],ped:[9,10],night:[3,4]},streak:{last:'',n:3},miss:[]}));D.openMenu();D.openBrief(D.LEVELS.findIndex(l=>l.key==='kyt17'));});await pg.waitForTimeout(1200);await shot('K1_mode');
    await ev(()=>{const K=window.__dojo.kyt17;K.manual(true);K.KYT.lastMiss=['s5','s1','c1'];K.start('miss');for(let i=0;i<12&&K.KYT.ph==='cd';i++)K.frame(.1);});await shot('K2_countdown',4);

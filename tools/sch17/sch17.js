@@ -446,7 +446,7 @@ function schSync(){const lv=L,O=SCH.obj;if(!O||!world||!schIs(lv))return;const S
  if(typeof GR!=='undefined'&&GR.on){for(const id in S.P){const p=S.P[id],o=SCH.px.get(id);if(o&&p.dn){if(GR.t>=(p.dnT||0)-.01)SCH.dn.add(o.userData.v23k);else SCH.dn.delete(o.userData.v23k);}}return;}   // 重播時照重播紀錄擺（倒地從撞到的那一刻才開始）
  const V=window.__v23vis,cs=sim.s;
  for(const id in S.P){const p=S.P[id],o=schPx(id,p.ty);const far=p.s-cs>170||p.s-cs<-70;o.visible=!!p.v&&!far;if(!o.visible)continue;schPlace(o,p.s,p.d,0,schFace(p.s,p.ds,p.dd));if(p.dn)SCH.dn.add(o.userData.v23k);else SCH.dn.delete(o.userData.v23k);try{V.animate(o,p.dn?'stand':p.a);}catch(e){}}
- for(const k in O.cars){const C=S.C[k],o=O.cars[k];o.visible=!!(C&&C.v);if(!o.visible)continue;const p=schPlace(o,C.s,C.d,0);o.rotation.y=p.h+(k==='onc'?Math.PI:0);}
+ for(const k in O.cars){const C=S.C[k],o=O.cars[k];o.visible=!!(C&&C.v&&C.s-cs<165&&C.s-cs>-60);if(!o.visible)continue;const p=schPlace(o,C.s,C.d,0);o.rotation.y=p.h+(k==='onc'?Math.PI:0);}
  const B=S.B;O.ball.visible=!!B.v;if(B.v){schPlace(O.ball,B.s,B.d,.11);O.ball.rotation.set(0,posAt(clamp(B.s,0,totalLen-1),0).h+Math.PI/2,-(B.rot||0));}
  const I=S.I;O.item.visible=!!I.v;if(I.v)schPlace(O.item,I.s,I.d,.03,0);
  const K=S.K;O.bike.visible=!!K.v;if(K.v){const p=schPlace(O.bike,K.s,K.d,0);O.bike.rotation.y=schFace(K.s,-1,0);}
@@ -498,8 +498,60 @@ function schMirRT(M,S,i){const R=SCH.mirRT||(SCH.mirRT={rt:new THREE.WebGLRender
  const view=P.clone().sub(car0).normalize(),n=new THREE.Vector3(0,0,1).applyQuaternion(M.head.getWorldQuaternion(new THREE.Quaternion())).normalize(),refl=view.clone().sub(n.clone().multiplyScalar(2*view.dot(n)));
  cam.lookAt(P.clone().add(refl.multiplyScalar(10)));cam.updateMatrixWorld();
  // 用 _visRender＝three.js 原本的 render（不經過遊戲包在外面的每幀處理、後處理）；不更新陰影圖；鏡子自己先藏起來（不能邊畫邊讀同一張貼圖）
- const au=renderer.shadowMap.autoUpdate,old=renderer.getRenderTarget(),mg=SCH.obj?SCH.obj.mir:[];for(const m of mg)m.g.visible=false;SCH.inMir=true;try{renderer.shadowMap.autoUpdate=false;renderer.setRenderTarget(R.rt);_visRender(scene,cam);SCH.stat.mirRT=1;SCH.stat.mirN=(SCH.stat.mirN||0)+1;}
- catch(e){schLog(e,'mirror');}finally{renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=au;SCH.inMir=false;for(const m of mg)m.g.visible=true;}}
+ const au=renderer.shadowMap.autoUpdate,old=renderer.getRenderTarget(),mg=SCH.obj?SCH.obj.mir:[];for(const m of mg)m.g.visible=false;SCH.inMir=true;try{renderer.shadowMap.autoUpdate=false;schCullMir(true,cam);renderer.setRenderTarget(R.rt);_visRender(scene,cam);SCH.stat.mirRT=1;SCH.stat.mirN=(SCH.stat.mirN||0)+1;}
+ catch(e){schLog(e,'mirror');}finally{schCullMir(false);renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=au;SCH.inMir=false;for(const m of mg)m.g.visible=true;}}
+/* ---------- 三角形預算（這一關的街景：房子、街道雜物、樹、綠色路肩） ----------
+   原本每 200 m 一大塊、整塊畫（窗框、瓦、樹葉在 200 m 外也照畫；鏡頭後面、外面的也算）：高畫質最高 47.8 萬、標準 25 萬（含影子那幾幀）。
+   改成：建好關卡後把每個三角形分到 16 m 的格子、照大小分 8 級；鏡頭每移動 3 m 或轉 4°，只把「看得到的格子裡、在畫面上大於 1.6 px 的三角形」寫進索引。
+   幾何、材質、draw call 都不變；近看完全一樣（大小 5 cm 的東西 22 m 內都在）。カーブミラー那一趟用自己的一份索引（160 px，粗得多）。
+   離線驗證（tools/sch17/dump.js＋ras.c）：少掉的畫面像素平均 0.1% 以下，全是遠處 2 px 以下的細節。 */
+const SCH_CULL={cell:16,px:1.6,sz:[.035,.06,.11,.2,.35,.6,1.1,1e9],mv:3,ang:.07};
+function schCullMesh(m){const g=m.geometry,P=g.attributes.position;if(!P||g.index||g.userData.schCull)return null;const n=(P.count/3)|0;if(n<300)return null;m.updateWorldMatrix(true,false);const e=m.matrixWorld.elements,CS=SCH_CULL.cell,SZ=SCH_CULL.sz,K=SZ.length;
+ const il=P.isInterleavedBufferAttribute,A=il?P.data.array:P.array,st=il?P.data.stride:3,of=il?P.offset:0,map=new Map(),cid=new Int32Array(n),cl=new Uint8Array(n);let cells=[];
+ for(let t=0;t<n;t++){const a=t*3*st+of,b=a+st,c=b+st,ax=A[a],ay=A[a+1],az=A[a+2],ux=A[b]-ax,uy=A[b+1]-ay,uz=A[b+2]-az,vx=A[c]-ax,vy=A[c+1]-ay,vz=A[c+2]-az,s=Math.sqrt(Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx));
+  if(!(s>1e-4)){cid[t]=-1;continue;}   // 面積 0：本來就看不到
+  const x0=ax+(ux+vx)/3,y0=ay+(uy+vy)/3,z0=az+(uz+vz)/3,x=e[0]*x0+e[4]*y0+e[8]*z0+e[12],z=e[2]*x0+e[6]*y0+e[10]*z0+e[14],key=Math.floor(x/CS)*65536+Math.floor(z/CS);let i=map.get(key);
+  if(i==null){i=cells.length;map.set(key,i);cells.push({x0:1e9,x1:-1e9,z0:1e9,z1:-1e9,n:new Int32Array(K+1)});}const q=cells[i],r=Math.max(Math.hypot(ux,uy,uz),Math.hypot(vx,vy,vz));
+  if(x-r<q.x0)q.x0=x-r;if(x+r>q.x1)q.x1=x+r;if(z-r<q.z0)q.z0=z-r;if(z+r>q.z1)q.z1=z+r;let k=0;while(s>=SZ[k])k++;k=K-1-k;cid[t]=i;cl[t]=k;q.n[k+1]++;}   // k＝0 最大
+ let o=0;for(const q of cells){for(let k=0;k<=K;k++){o+=q.n[k];q.n[k]=o;}q.x=(q.x0+q.x1)/2;q.z=(q.z0+q.z1)/2;q.r=Math.hypot(q.x1-q.x0,q.z1-q.z0)/2;}
+ const pos=cells.map(q=>Int32Array.from(q.n)),src=new Uint32Array(o*3);for(let t=0;t<n;t++){const i=cid[t];if(i<0)continue;const w=pos[i][cl[t]]++*3;src[w]=t*3;src[w+1]=t*3+1;src[w+2]=t*3+2;}
+ const mk=()=>{const ix=new THREE.BufferAttribute(new Uint32Array(src.length),1);ix.setUsage(THREE.DynamicDrawUsage);return ix;};g.userData.schCull=1;delete m.userData.r2;g.setIndex(mk());g.setDrawRange(0,0);return{m,g,src,cells,n:0,mk,mg:null,mn:0};}
+function schCullBuild(){SCH.cull=null;const lv=L;if(!schIs(lv)||!world||SCH.noCull)return;const t0=performance.now(),list=[],seen=new Set();
+ const add=m=>{if(!m||seen.has(m)||!m.geometry)return;seen.add(m);const c=schCullMesh(m);if(c)list.push(c);};
+ for(const m of V25.meshes)add(m);for(const m of V21S.chunks)add(m);if(typeof S2!=='undefined'&&S2.world===world)for(const m of S2.meshes)add(m);if(SCH.obj){add(SCH.obj.green);add(SCH.obj.white);}
+ const far=[];world.traverse(o=>{if(o.isMesh&&(o.userData.mm||o.userData.mtnMat))far.push(o);});
+ SCH.cull={world,list,far,at:null,mat:null};SCH.stat.cullMs=Math.round(performance.now()-t0);SCH.stat.cullTri=list.reduce((a,c)=>a+c.src.length/3,0);}
+// 選出看得到的：x、z、方向、水平視角（tan）、一個單位長在 1 m 遠是幾 px、最遠
+function schCullSel(c,ix,x,z,ux,uz,t,f,far){const D=ix.array,S=c.src,SZ=SCH_CULL.sz,K=SZ.length,hy=Math.hypot(1,t),mv=SCH_CULL.mv;let o=0;
+ for(const q of c.cells){const dx=q.x-x,dz=q.z-z,R=q.r+mv,F=dx*ux+dz*uz;if(F<-R)continue;const lt=Math.abs(dx*uz-dz*ux);if(lt>Math.max(0,F+q.r)*t+R*hy)continue;const d=Math.max(0,Math.hypot(dx,dz)-R);if(d>far)continue;
+  let k=0;while(k<K&&(k===0||SZ[K-1-k]*f>=d))k++;const a=q.n[0]*3,b=q.n[k]*3;for(let i=a;i<b;i++)D[o++]=S[i];}
+ ix.updateRange.offset=0;ix.updateRange.count=Math.max(1,o);ix.needsUpdate=true;return o;}
+const _schD=new THREE.Vector3();
+function schCullFrame(){const C=SCH.cull;if(!C||C.world!==world)return;const p=camera.position;camera.getWorldDirection(_schD);const l=Math.hypot(_schD.x,_schD.z)||1,ux=_schD.x/l,uz=_schD.z/l,H=renderer.domElement.clientHeight||innerHeight,lvq=QL.lvl|0,vo=camera.view&&camera.view.enabled?1:0,A=C.at;
+ const key=camera.fov*1e3+camera.aspect+lvq*1e6+vo*1e7;
+ if(!A||Math.hypot(p.x-A[0],p.z-A[1])>SCH_CULL.mv||ux*A[2]+uz*A[3]<Math.cos(SCH_CULL.ang)||Math.abs(key-A[4])>.5){C.at=[p.x,p.z,ux,uz,key];const th=Math.tan(camera.fov*Math.PI/360),f=H/2/th/(SCH_CULL.px*(lvq<=1?1:lvq===2?1.5:2.2)),t=th*camera.aspect*(vo?1.5:1)+.12;let sum=0;
+  for(const c of C.list){c.n=schCullSel(c,c.g.index,p.x,p.z,ux,uz,t,f,camera.far);sum+=c.n/3;}SCH.stat.cullN=(SCH.stat.cullN||0)+1;SCH.stat.cullSel=sum;}
+ for(const c of C.list){const dr=c.g.drawRange;if(dr.start!==0||dr.count!==c.n)c.g.setDrawRange(0,c.n);}}   // 原本的畫質分級（v21sTier）也會改 drawRange：以這裡為準
+// カーブミラー那一趟：換成鏡子自己的索引（同一份頂點），遠山不畫
+function schCullMir(on,cam){const C=SCH.cull;if(!C||C.world!==world)return;if(!on){for(const c of C.list)if(c.mg)c.m.geometry=c.g;for(const o of C.far)o.visible=o.userData.schV;return;}
+ const p=cam.position;cam.getWorldDirection(_schD);const l=Math.hypot(_schD.x,_schD.z)||1,ux=_schD.x/l,uz=_schD.z/l,A=C.mat,re=!A||Math.hypot(p.x-A[0],p.z-A[1])>1||ux*A[2]+uz*A[3]<Math.cos(.1);if(re)C.mat=[p.x,p.z,ux,uz];
+ for(const c of C.list){if(!c.mg){const g=c.mg=new THREE.BufferGeometry();for(const k in c.g.attributes)g.setAttribute(k,c.g.attributes[k]);g.setIndex(c.mk());g.boundingSphere=c.g.boundingSphere;g.boundingBox=c.g.boundingBox;g.userData.shared=true;}
+  if(re||c.mre!==C.mat){c.mre=C.mat;const n=schCullSel(c,c.mg.index,p.x,p.z,ux,uz,Math.tan(cam.fov*Math.PI/360)+.15,60,cam.far);c.mg.setDrawRange(0,n);}c.m.geometry=c.mg;}
+ for(const o of C.far){o.userData.schV=o.visible;o.visible=false;}}
+{const _bw=buildWorld;buildWorld=function(){if(SCH.cull){for(const c of SCH.cull.list)if(c.mg){try{c.mg.dispose();}catch(e){}}SCH.cull=null;}const r=_bw.apply(this,arguments);try{schCullBuild();}catch(e){SCH.cull=null;schLog(e,'cull');}return r;};}
+{const _vf=visFrame;visFrame=function(){if(SCH.inMir)return;const r=_vf.apply(this,arguments);try{schCullFrame();}catch(e){schLog(e,'cull frame');}return r;};}
+// 住家旁的小動物：這是學校旁邊的住宅區，不放雞；貓留幾隻
+function schAmbient(){const st=V23C.stat;if(!L||!schIs(L)||!st||SCH.amb===st)return;let k=0;V23C.stat=SCH.amb=st.filter(q=>q.type!=='chicken'&&(q.type!=='cat'||k++%5===0));}
+// 人：30 m 以外用遠景人形（原本高畫質 55 m）；遠景的小學生也背書包（原本沒有，30 m 會看得出來）
+const SCH_FAR=30;
+function schPplFar(){const lv=L;if(!lv||!schIs(lv))return;const cx=camera.position.x,cz=camera.position.z,seen=SCH.seen||(SCH.seen=new Set());seen.clear();
+ for(const k in V23C.types){const T=V23C.types[k];if(!T.near.userData.ppl||seen.has(T))continue;seen.add(T);const a=T.near,b=T.far;if(!a.count)continue;const M=a.instanceMatrix.array,M2=b.instanceMatrix.array,G=a.geometry.attributes,G2=b.geometry.attributes;let w=0,n2=b.count;
+  for(let i=0;i<a.count;i++){const x=M[i*16+12]-cx,z=M[i*16+14]-cz,mv=x*x+z*z>SCH_FAR*SCH_FAR&&n2<T.N,to=mv?n2++:w++,D=mv?M2:M;if(mv||to!==i){for(let j=0;j<16;j++)D[to*16+j]=M[i*16+j];for(const q of['iA','iC1','iC2']){const S=G[q].array,E=(mv?G2:G)[q].array,z2=G[q].itemSize;for(let j=0;j<z2;j++)E[to*z2+j]=S[i*z2+j];}}}
+  if(w===a.count)continue;a.count=w;b.count=n2;for(const im of[a,b]){im.visible=im.count>0;im.instanceMatrix.needsUpdate=true;const g=im.geometry.attributes;g.iA.needsUpdate=g.iC1.needsUpdate=g.iC2.needsUpdate=true;}}}
+{const _c=v23Chars;v23Chars=function(){try{schAmbient();}catch(e){}const r=_c.apply(this,arguments);try{schPplFar();}catch(e){schLog(e,'far');}return r;};}
+{const _b=pplBuild;pplBuild=function(v,sea,q){const G=_b.apply(this,arguments);if(v!=='kid'||q!==0)return G;try{const b=CM.T(new THREE.BoxGeometry(.25,.3,.15),0,1.15,-.205).toNonIndexed(),n=b.attributes.position.count,g=new THREE.BufferGeometry();
+  for(const k in G.attributes){const A=G.attributes[k],w=A.itemSize,o=A.array,d=new o.constructor(o.length+n*w);d.set(o);const src=k==='position'||k==='normal'?b.attributes[k].array:null;for(let i=0;i<n*w;i++)d[o.length+i]=src?src[i]:k==='color'||k==='aPP'||k==='aP14'?1:k==='aSlot'?19:0;g.setAttribute(k,new THREE.BufferAttribute(d,w,A.normalized));}
+  g.computeBoundingSphere();g.userData=Object.assign({},G.userData);G.dispose();return g;}catch(e){schLog(e,'kid far');return G;}};}
 /* ---------- 介面：危險預知小量表（左上）、小朋友到家、連擊、預兆圈（跟著物件實際位置）、跳出的字 ---------- */
 const SCH_RING={h1:SE('預兆：小學生可能折返','Sign: a child may turn back'),h2:SE('預兆：球滾出來＝後面有小孩','Sign: a ball means a child behind it'),h3:SE('預兆：鏡子裡有腳踏車','Sign: a bike in the mirror'),
  h4:SE('預兆：掉東西＝會回頭撿','Sign: dropped something, will go back for it'),h5:SE('ハンプ：目標 20 以下','Hump: aim for 20 or less'),h6:SE('對向車：靠左、放慢','Oncoming: keep left, slow'),h7:SE('旗子舉起來＝有小朋友要過','Flag up = children about to cross'),
