@@ -5,6 +5,7 @@
    ④ 「清除練習紀錄」一併清掉 1.6／1.7 的新成績（租車還車章、渡輪船章、通學路／岔路成就、KYT、情境練習、休息次數）；購買狀態、地區、語言、玩法難度的選擇不動。
    ⑤ 關卡頁找得到「情境玩法」：列表的分段加一格「玩法」（原本沒有這格，整組被藏起來）、日本地圖放進「東京・出發前」（原本被當成沒列到的關卡丟到北海道、小標題空白）。
    ⑥ 錯過交流道：匝道、收費站的速限牌和超速判定改 40（ETC 車道 20），回本線才是 100。
+   ⑦ 租車結算單：「完美還車」章量過字的位置再蓋（中英、窄螢幕都不壓字），三個按鈕在 320 寬也排得下。
    原始碼 tools/m17/merge17_block.js，python3 tools/m17/merge17.py block 放進 index.html。測試 tools/suites/tmerge17.js。 */
 const M17={skip:false,res:null,dn:new Set(),person:false,desk0:null,err:0};
 function m17Log(e,w){if(M17.err++<8){console.warn('[1.7-MERGE]',w,e);try{__elog(e,'m17 '+w);}catch(_){}}}
@@ -74,5 +75,15 @@ function m17ExLim(){const c=sim,ic=EX_IC.find(x=>c.s>=x.g.sA&&c.s<x.g.sE+4),g=ic
 {const _r=gameRulesTick;gameRulesTick=function(){try{if(L&&L.ex17)m17ExLim();}catch(e){m17Log(e,'ex limit');}return _r.apply(this,arguments);};}
 {const _b=fkBuild;fkBuild=function(lv){const r=_b.apply(this,arguments);try{if(lv&&lv.ex17&&FK.grp)for(const ic of EX_IC){const g=ic.g,s=m17RampS(g),p=posAt(s,g.wallOut(s)+.5);gSignPost(FK.grp,{x:p.x,y:p.y-.1,z:p.z},p.h,'limit'+M17_RAMP,.9,2.7);}}catch(e){m17Log(e,'ramp sign');}return r;};}   // 護欄外側，撞不到
 i18n17('MERGE','前面匝道速限 40：在減速車道先慢下來','Ramp limit ahead: 40. Slow down in the deceleration lane');
+/* ---------- ⑦ 還車結算單：「完美還車」章不壓字、窄螢幕三個按鈕排得下 ---------- */
+// 章的位置原本是固定的（左 33%、下 62 px）：英文的字比較長、窄螢幕的列比較擠，會壓到還車時間或「ETC 卡」那一列 → 量出每一行字的位置，找離原位最近、完全不壓字的地方，真的放不下才縮小
+function m17Stamp(){const st=$('r17Stamp'),box=st&&st.offsetParent;if(!box||!box.offsetWidth)return;const B=box.getBoundingClientRect(),T=[],rg=document.createRange(),w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
+ for(let n=w.nextNode();n;n=w.nextNode()){if(st.contains(n)||!n.nodeValue.trim())continue;rg.selectNodeContents(n);for(const c of rg.getClientRects())T.push([c.left-B.left,c.top-B.top+2,c.right-B.left,c.bottom-B.top-2]);}   // 行高比字高：上下各讓 2 px
+ const W=B.width,H=B.height,x0=W*.33+44,y0=H-106;let best=null;
+ for(const D of[88,80,72,64,56]){const r=D/2+3;let bd=1e9;for(let y=r+2;y<=H-r;y+=3)for(let x=r+4;x<=W-r-4;x+=3){const d=(x-x0)**2+(y-y0)**2;if(d>=bd)continue;if(T.some(t=>{const a=Math.max(t[0]-x,0,x-t[2]),b=Math.max(t[1]-y,0,y-t[3]);return a*a+b*b<r*r;}))continue;bd=d;best=[x,y,D];}if(best)break;}
+ if(!best)return;const[x,y,D]=best;Object.assign(st.style,{left:(x-D/2)+'px',top:(y-D/2)+'px',bottom:'auto',width:D+'px',height:D+'px',fontSize:(17*D/88).toFixed(1)+'px',borderWidth:(5*D/88).toFixed(1)+'px'});}
+{const _s=r17SettleOpen;r17SettleOpen=function(){const r=_s.apply(this,arguments);try{m17Stamp();}catch(e){m17Log(e,'stamp');}return r;};}
+addEventListener('resize',()=>{if($('r17Stamp'))requestAnimationFrame(()=>{try{m17Stamp();}catch(e){m17Log(e,'stamp');}});});
+gameCss('.r17-fin{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)!important}@media (max-width:374px){.r17-fin .btn{padding-left:5px;padding-right:5px;font-size:14px;line-height:1.15;white-space:normal}.r17-rr span,.r17-rr b{min-width:0}}');
 try{if(window.__dojo)window.__dojo.m17={M17,reset:()=>gameResetProgress(),desk:m17Desk,own:m17Own,hit:m17Hit,free:m17Free,exLim:m17ExLim,rampS:m17RampS};}catch(e){}
 /* ===== [1.7-MERGE] end ===== */
