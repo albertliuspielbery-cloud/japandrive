@@ -173,7 +173,7 @@ function kytEnsureWorld(w){const lv=kytWorldLv(w);if(!lv)return false;const i=LE
 // 相機：車後上方（跟遊戲的追車視角差不多），看得到前方的路
 {const _uc=updateCamera;updateCamera=function(dt,attract){const r=_uc.apply(this,arguments);try{if(KYT.on&&state==='kyt'&&car)kytCam();else kytVoClear();}catch(e){kytLog(e,'cam');}return r;};}
 function kytVoClear(){if(KYT.vo){KYT.vo=0;camera.clearViewOffset();}}
-function kytCam(){const c=sim,fx=Math.sin(c.psi),fz=Math.cos(c.psi);camera.position.set(c.x-fx*6.4,c.y+2.55,c.z-fz*6.4);camera.up.set(0,1,0);camera.lookAt(c.x+fx*9,c.y+1.0,c.z+fz*9);camera.fov=58;camera.far=Math.min(900,2.3/scene.fog.density);
+function kytCam(){const c=sim,fx=Math.sin(c.psi),fz=Math.cos(c.psi);camera.position.set(c.x-fx*6.4,c.y+2.55,c.z-fz*6.4);camera.up.set(0,1,0);camera.lookAt(c.x+fx*9,c.y+1.0,c.z+fz*9);camera.fov=renderer.domElement.clientWidth>renderer.domElement.clientHeight?42:58;camera.far=Math.min(900,2.3/scene.fog.density);
  // 橫拿揭曉時：說明卡在右邊 → 畫面中心往左移（危險的圈不會被卡片蓋住；判定用同一個投影，跟著移）
  const W=renderer.domElement.clientWidth,H=renderer.domElement.clientHeight,off=W>H&&(KYT.ph==='reveal'||KYT.ph==='what');if(off){camera.setViewOffset(W,H,W*.2,0,W,H);KYT.vo=1;}else kytVoClear();camera.updateProjectionMatrix();sky.position.copy(camera.position);}
 
@@ -285,10 +285,12 @@ function kytRingsUi(){const U=KYT.ui;if(!U||U.h.hidden)return;const q=KYT.q;if(!
  for(const z of Z){const found=!!KYT.found[z.i];if(KYT.ph==='tap'&&!found)continue;keep[z.i]=1;let e=E[z.i];if(!e){e=E[z.i]=gameEl('div','kyt-hz',null,box);e.innerHTML='<i></i><span></span>';e._s='';}
   const st=found?'ok':'miss';if(e._s!==st+KYT.ph){e._s=st+KYT.ph;e.className='kyt-hz '+st;const h=q.hz[z.i];e.lastChild.textContent=KYT.ph==='tap'?'✓':(found?'✓ ':i18nT(KS('漏掉：','Missed: ')))+i18nT(h.n);}
   const sz=Math.max(44,z.r*2);e.style.transform='translate('+(z.x|0)+'px,'+(z.y|0)+'px)';e.firstChild.style.width=e.firstChild.style.height=(sz|0)+'px';
-  // 標籤不要疊在一起：跟前面的標籤重疊就改放到圈的下面
-  const lw=e._lw!=null&&e._lt===e.lastChild.textContent?e._lw:(e._lt=e.lastChild.textContent,e._lw=e.lastChild.offsetWidth||80),ly=z.y-sz/2-14;let below=false;for(const b of placed)if(Math.abs(b.x-z.x)<(b.w+lw)/2&&Math.abs(b.y-ly)<26){below=true;break;}
-  e.classList.toggle('below',below);{const Wd=renderer.domElement.clientWidth,sx=Math.round(clamp(z.x,lw/2+6,Math.max(lw/2+6,Wd-lw/2-6))-z.x);if(e._sx!==sx){e._sx=sx;e.lastChild.style.marginLeft=sx+'px';}}   // 靠邊的標籤往內移
-placed.push({x:z.x,y:below?z.y+sz/2+14:ly,w:lw});}
+  // 標籤不要疊在一起、也不要蓋住別的圈：上、下、再上、再下…挑第一個空的位置（選好就盡量不換，免得跳來跳去）
+  const lb=e.lastChild,lw=e._lw!=null&&e._lt===lb.textContent?e._lw:(e._lt=lb.textContent,e._lw=lb.offsetWidth||80),Wd=renderer.domElement.clientWidth,lx=clamp(z.x,lw/2+6,Math.max(lw/2+6,Wd-lw/2-6)),g=sz/2+17;
+  const cost=c=>{const y=z.y+c;let v=y<70?200:0;for(const b of placed)if(Math.abs(b.x-lx)<(b.w+lw)/2+4&&Math.abs(b.y-y)<30)v+=1000;for(const o of Z)if(o.i!==z.i&&Math.abs(o.x-lx)<lw/2+8&&Math.abs(o.y-y)<20)v+=100;return v;};
+  const C=[-g,g,-g-31,g+31,-g-62,g+62];let ci=e._ci!=null&&cost(C[e._ci])<100?e._ci:-1;if(ci<0){let bc=1e9;C.forEach((c,n)=>{const v=cost(c)+n;if(v<bc){bc=v;ci=n;}});e._ci=ci;}
+  const sx=Math.round(lx-z.x),sy=Math.round(C[ci]);if(e._sx!==sx||e._sy!==sy){e._sx=sx;e._sy=sy;lb.style.transform='translate(-50%,-50%) translate('+sx+'px,'+sy+'px)';}
+  placed.push({x:lx,y:z.y+C[ci],w:lw});}
  for(const k in E)if(!keep[k]){E[k].remove();delete E[k];}
  const mk=U.h.querySelector('.kyt-marks'),now=performance.now();for(const m of KYT.marks||[]){if(!m.el){m.el=gameEl('div','kyt-mk '+(m.ok?'ok':'ng'),null,mk);m.el.textContent=m.txt;m.el.style.transform='translate('+(m.x|0)+'px,'+(m.y|0)+'px)';}if(now-m.t>1400&&m.el.parentNode){m.el.parentNode.removeChild(m.el);}}
  if(KYT.marks&&KYT.marks.length>12)KYT.marks=KYT.marks.filter(m=>m.el&&m.el.parentNode);}
@@ -366,7 +368,7 @@ document.addEventListener('keydown',e=>{if(!KYT.on&&!KYT.live)return;if(e.key===
  '.kyt-tapl{position:absolute;left:0;right:0;top:0;bottom:0}.kyt-tapl.on{pointer-events:auto;cursor:crosshair}.kyt-cd{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font:900 96px/1 var(--display,system-ui);color:#ffd100;text-shadow:0 4px 18px rgba(0,0,0,.55)}.kyt-cd.pulse{animation:kytPulse .8s}'+
  '@keyframes kytPulse{0%{transform:translate(-50%,-50%) scale(1.4);opacity:.3}30%{opacity:1}100%{transform:translate(-50%,-50%) scale(1)}}'+
  '.kyt-rings,.kyt-marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}.kyt-hz{position:absolute;left:0;top:0}.kyt-hz i{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:4px solid #3fbf6f;box-shadow:0 0 0 2px rgba(0,0,0,.3)}'+
- '.kyt-hz span{position:absolute;transform:translate(-50%,-100%) translateY(-30px);white-space:nowrap;padding:4px 9px;border-radius:8px;background:#2fa04f;color:#fff;font-size:13px;font-weight:800}.kyt-hz.below span{transform:translate(-50%,0) translateY(30px)}.kyt-hz.miss i{border-color:#ff6a3d;animation:kytBlink .7s infinite alternate}.kyt-hz.miss span{background:#ff6a3d}'+
+ '.kyt-hz span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:4px 9px;border-radius:8px;background:#2fa04f;color:#fff;font-size:13px;font-weight:800}.kyt-hz.miss i{border-color:#ff6a3d;animation:kytBlink .7s infinite alternate}.kyt-hz.miss span{background:#ff6a3d}'+
  '@keyframes kytBlink{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:.55;transform:translate(-50%,-50%) scale(1.12)}}'+
  '.kyt-mk{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;font-weight:900;font-size:17px;padding:3px 10px;border-radius:8px;margin:-48px 0 0 -30px;animation:kytMk 1.4s forwards}.kyt-mk.ok{background:#ffd100;color:#111}.kyt-mk.ng{background:#d6453b;color:#fff}'+
  '@keyframes kytMk{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0;margin-top:-70px}}'+

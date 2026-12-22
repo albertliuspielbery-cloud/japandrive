@@ -28,7 +28,7 @@ async function openEn(vw,vh,init){const src=fs.readFileSync(path.join(env17.WORK
  await pg.addInitScript(init);await pg.goto('file://'+P,{timeout:300000,waitUntil:'domcontentloaded'});return{br,pg,errs};}
 const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-a.length))t=t.split(w).join('');return(t.match(/[\u3400-\u9fff]+/g)||[]);};
 (async()=>{const errs=[];
- if(['open','q','all','res'].some(want)){const P=await open(390,844,1,{init:INIT('zh',false)});errs.push(...P.errs);const pg=P.pg;await lib(pg);
+ if(['open','q','all','res'].some(want)){const VP=(process.env.VP||'390x844').split('x').map(Number),P=await open(VP[0],VP[1],1,{init:INIT('zh',false)});errs.push(...P.errs);const pg=P.pg;await lib(pg);
   try{
   if(want('open')){const r=await pg.evaluate(()=>{const {D,E,K}=window.__k17;const i=D.LEVELS.findIndex(l=>l.key==='kyt17');const lv=D.LEVELS[i];const grp=E('gameGroupOf')(lv);D.openBrief(i);
     const t1=K.pick('today'),t2=K.pick('today');return{has:i>=0,free:E('IAP_FREE').has('kyt17'),grp,inQuiz:E('gameSeq')().quiz.includes('kyt17'),state:D.state(),mode:!document.getElementById('gmKyt').hidden,brief:!document.getElementById('brief').hidden,
@@ -58,9 +58,10 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
      const E=window.__ev,cam=E('camera').position,hid=[];const boxes=K.KYT.props.filter(P=>P.pr.k==='car'||P.pr.k==='bus').map(P=>({P,x:P.o.position.x,y:P.o.position.y,z:P.o.position.z,h:P.o.rotation.y,l:P.o.userData.dims.len/2-.1,w:P.o.userData.dims.wid/2-.1,t:P.pr.k==='bus'?2.9:1.45}));
      q.hz.forEach((h,i)=>{const v=E('kytAnchorW')(h,new window.THREE.Vector3());if(!v)return;for(let k=1;k<60;k++){const f=k/60,x=cam.x+(v.x-cam.x)*f,y=cam.y+(v.y-cam.y)*f,z=cam.z+(v.z-cam.z)*f;for(const b of boxes){if(h.a!=null&&K.KYT.props[h.a]===b.P)continue;const dx=x-b.x,dz=z-b.z,fw=dx*Math.sin(b.h)+dz*Math.cos(b.h),lt=dx*Math.cos(b.h)-dz*Math.sin(b.h);if(Math.abs(fw)<b.l&&Math.abs(lt)<b.w&&y-b.y<b.t){if(!hid.includes(i))hid.push(i);}}}});
      let near=1e9;for(let i=0;i<Z.length;i++)for(let j=0;j<i;j++)near=Math.min(near,Math.hypot(Z[i].x-Z[j].x,Z[i].y-Z[j].y));
-     out.push({id:q.id,w:q.w,hid,near:Math.round(near),N:q.hz.length,Z:Z.length,off:Z.filter(z=>z.x<8||z.x>cv.clientWidth-8||z.y<top+4||z.y>foot-4).map(z=>z.i),lv:window.__ev('L').key});K.reveal();K.next();}
+     out.push({id:q.id,w:q.w,hid,near:Math.round(near),N:q.hz.length,Z:Z.length,off:Z.filter(z=>z.x<8||z.x>cv.clientWidth-8||z.y<top+4||z.y>foot-4).map(z=>z.i),lv:window.__ev('L').key});K.reveal();K.frame(.02);const lr=[...document.querySelectorAll('.kyt-hz span')].map(e=>e.getBoundingClientRect());let lab=0;for(let i=0;i<lr.length;i++)for(let j=0;j<i;j++)if(Math.min(lr[i].right,lr[j].right)-Math.max(lr[i].left,lr[j].left)>1&&Math.min(lr[i].bottom,lr[j].bottom)-Math.max(lr[i].top,lr[j].top)>1)lab++;
+     Object.assign(out[out.length-1],{labN:lr.length,lab,labOff:lr.filter(b=>b.left<0||b.right>cv.clientWidth+1).length});K.next();}
     return{out,err:K.KYT.err,state:D.state()};});
-   for(const q of r.out)ok('all '+q.id,q.Z===q.N&&q.N>=3&&q.off.length===0&&q.lv===q.w&&!q.hid.length&&q.near>=24,q);ok('all no errors',r.err===0,r.err);}
+   const innerLand=VP[0]>VP[1];for(const q of r.out)ok('all '+q.id,q.Z===q.N&&q.N>=3&&q.off.length===0&&q.lv===q.w&&!q.hid.length&&q.near>=(innerLand?16:24)&&q.labN===q.N&&q.lab===0&&q.labOff===0,q);ok('all no errors',r.err===0,r.err);}
   if(want('res')){const r=await pg.evaluate(()=>{const {D,K,toTap,tapZ}=window.__k17;K.start('school');let n=0,miss=[];while(K.KYT.sess&&K.KYT.ph!=='done'&&n<20){toTap();const Z=K.zones();
      // 偶數題全部點、奇數題只點一個（留漏掉的）
      const all=n%2===0;for(const z of(all?Z:Z.slice(0,1)))tapZ(z);if(K.KYT.ph==='tap')K.reveal();if(!all)miss.push(K.KYT.q.id);K.next();n++;}

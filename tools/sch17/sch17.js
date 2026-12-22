@@ -501,9 +501,9 @@ const SCH_TIP={h1:SE('小學生成群走：有人會突然回頭或跑起來。�
  h7:SE('導護志工舉起黃旗＝停：停在停止線前，等小朋友全部走完、旗子放下再走。','Crossing guard raises the yellow flag = stop at the line until every child has crossed and the flag is down.'),
  h8:SE('高齡者過馬路很慢：停下來等他完全走過，不要從前後鑽過去。','Elderly pedestrians cross slowly: stop and wait until they are fully across; never squeeze past in front or behind.'),
  h9:SE('第二個ハンプ：20 以下。','Second hump: 20 or less.')};
-const SCH_TA=SE('看到預兆 {0} 秒內就放慢（{1} km/h）','Slowed within {0} s of the warning sign ({1} km/h)'),SCH_TB=SE('沒有提早放慢，發生時 {0} km/h，還好停得住','Didn\'t slow early; {0} km/h when it happened, but you stopped in time'),
+const SCH_TA=SE('看到預兆 {0} 秒內就放慢（{1} km/h）','Slowed within {0} s of the warning sign ({1} km/h)'),SCH_TA0=SE('預兆出現時已經在慢行（{0} km/h）','Already slow when the warning sign appeared ({0} km/h)'),SCH_TB=SE('沒有提早放慢，發生時 {0} km/h，還好停得住','Didn\'t slow early; {0} km/h when it happened, but you stopped in time'),
  SCH_TC1=SE('急煞（{0} km/h）','Emergency braking ({0} km/h)'),SCH_TC2=SE('擦身而過（{0} km/h）','Too close ({0} km/h)'),SCH_THUMP=SE('過丘 {0} km/h','Over the hump at {0} km/h');
-function schHzLine(k,h){if(!h.res)return '';const kk=Math.round(h.kEv||0);if(k==='h5'||k==='h9')return SCH_THUMP.replace('{0}',kk);if(h.res==='A')return SCH_TA.replace('{0}',Math.max(0,(h.re-h.om)).toFixed(1)).replace('{1}',kk);if(h.res==='B')return SCH_TB.replace('{0}',kk);return(h.emg?SCH_TC1:SCH_TC2).replace('{0}',kk);}
+function schHzLine(k,h){if(!h.res)return '';const kk=Math.round(h.kEv||0);if(k==='h5'||k==='h9')return SCH_THUMP.replace('{0}',kk);if(h.res==='A'&&h.re-h.om<.15)return SCH_TA0.replace('{0}',kk);if(h.res==='A')return SCH_TA.replace('{0}',Math.max(0,(h.re-h.om)).toFixed(1)).replace('{1}',kk);if(h.res==='B')return SCH_TB.replace('{0}',kk);return(h.emg?SCH_TC1:SCH_TC2).replace('{0}',kk);}
 function schEval(lv,st){const S=st.sch;if(!S)return{grade:'C',title:'',stats:[],lines:[]};const sc=schScore(S,false),nv=S.viol.length,grade=sc.total>=80&&nv===0&&!S.hit?'A':sc.total>=60?'B':'C';
  const R={A:0,B:0,C:0};for(const[k]of SCH_HZ){const r=S.hz[k].res;if(r)R[r]++;}
  const avg=S.tK>0?S.sumK/S.tK:0,gap=S.minGap<90?S.minGap:null;
