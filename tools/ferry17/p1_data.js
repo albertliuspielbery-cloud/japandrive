@@ -5,7 +5,7 @@
    出處（只有這些當規則／實務寫，其他一律寫成「這一關的目標」）：
      國土交通省「サイドブレーキによる車輌逸走防止」（確實拉手煞車、誘導時再確認）https://www.mlit.go.jp/kaiji/kokunaiRyokyaku/SideBreak/sidebreak.html
      car-me「フェリーにクルマで乗船する時の注意点」（提早 1 小時到港、車檢證、同行者另外上船）https://car-me.jp/articles/13947
-   路線（s：沿路公尺；d>0＝左邊）：0–72 待機車道（5 條，3 m 寬）→ 72–90 右轉 35° → 90–116 沿岸壁 → 116–149 左轉 85°（車頭對準船艏）
+   路線（s：沿路公尺；d>0＝左邊）：0–66 待機車道（5 條，3 m 寬）→ 66–84 右轉 35° → 84–116 沿岸壁 → 116–149 左轉 85°（車頭對準船艏）
      → 148–182 坡道 8%（岸上坡道＋船艏跳板；中途照手勢停一次＝坡道起步，沿用 [1.6.1-PHY]）→ 182–286 車輛甲板（104 m）→ 286–320 船艉跳板下坡 → 320–350 到着港 → 350–364 右轉（一時停止）→ 402 結束。
    碰撞＝看得到的：牆、柵欄、停著的車、告示、輪擋旁的車…全部用同一個函式「畫一塊＋登記一個盒子」，盒子就是畫出來的外框（fySolid）；車列是 newCar（[1.2-N5] 自動處理）。
      沒有雪牆、沒有隱形牆（gameWall 一律回 false）。誘導員＝半徑 0.28 m 的圓柱：碰到就失敗（畫面變暗＋說明，不血腥）。
@@ -31,17 +31,17 @@ const FY_LINES={
  kyu:{k:'kyu',n:FYT('九州線','Kyushu line'),rt:FYT('大阪 → 別府（夜行）','Osaka → Beppu (overnight)'),ship:'ほしなぎ南風',rom:'HOSHINAGI MINAMIKAZE',port:'別府港',portN:FYT('別府港','Beppu Port'),lane:3,ld:3,L:2.7,tod:'dusk',c:'#c8562b',c2:'#5a2a1c',c3:'#3a2422',t0:'19:05',t1:'06:55'}};
 const fyL=()=>FY_LINES[FY.line]||FY_LINES.hok;
 /* ---------- 路線常數 ---------- */
-const FYS={stop:70.3,b1:72,b1e:90,b2:116,b2e:149,rf:148,rj:166,door:182,stern:286,trans:288,rj2:304,rb:320,line:344,turn:350,turnE:364,fin:402,tot:430,G:.08,W:9.6,Z:104,H:4.9,HB:4.35,dw:3.6,dh:4.6};
+const FYS={stop:64.3,b1:66,b1e:84,b2:116,b2e:149,rf:148,rj:166,door:182,stern:286,trans:288,rj2:304,rb:320,line:344,turn:350,turnE:364,fin:402,tot:430,G:.08,W:9.6,Z:104,H:4.9,HB:4.35,dw:3.6,dh:4.6};
 const fySS=(a,b,x)=>{const t=x<=a?0:x>=b?1:(x-a)/(b-a);return t*t*(3-2*t);};
 const fyGrade=s=>FYS.G*(fySS(148,152,s)*(1-fySS(178,182,s))-fySS(286,290,s)*(1-fySS(316,320,s)));
 // 車列、玩家在各段的橫向位置（待機車道 ld → 0 → 甲板車道 L → 0）
-function fyLat(s){const A=fyL();if(s<120)return A.ld*(1-fySS(71,86,s));if(s<240)return A.L*fySS(186,199,s);return A.L*(1-fySS(264,281,s));}
+function fyLat(s){const A=fyL();if(s<120)return A.ld*(1-fySS(65,80,s));if(s<240)return A.L*fySS(186,199,s);return A.L*(1-fySS(264,281,s));}
 const FY_SLOT=45,FY_GAP=.9;   // 前車車尾停在甲板 z＝45 m；目標車距 0.9 m（遊戲設定）
 /* ---------- 關卡 ---------- */
 const FY_KEY='ferry17';
 const G17F=Object.assign(g19Common(),{key:FY_KEY,fy17:true,name:FYT('汽車渡輪','Car ferry'),tag:FYT('基礎 · 汽車渡輪','Basics · Car ferry'),cardN:'',tod:'day',g19v:15,
  short:FYT('照誘導員的手勢把車開上船：排隊、上跳板、停進擠滿車的甲板，睡一晚再開下船。','Follow the deck crew\'s hand signals to drive aboard: queue, climb the ramp, park on a packed car deck, sleep overnight, then drive off.'),
- segs:[{len:72},{len:18,r:-29.5},{len:26},{len:33,r:22.24},{len:201},{len:14,r:-14/GQ90},{len:66}],surf:()=>'dry',grade:fyGrade,startS:20,startD:0,finishS:9999,
+ segs:[{len:66},{len:18,r:-29.5},{len:32},{len:33,r:22.24},{len:201},{len:14,r:-14/GQ90},{len:66}],surf:()=>'dry',grade:fyGrade,startS:20,startD:0,finishS:9999,
  scene:FYT('開車上渡輪、下渡輪。在港口辦手續、排進指定的待機車道，前車動了、誘導員揮手才跟上。坡道上會叫停一次，再慢慢開進車輛甲板：看手勢左右移、慢下來、停在前車後面。拉好手煞車、熄火下車，船開一晚，隔天依序開下船。船公司和船名都是虛構的。',
   'Drive on and off a car ferry. Check in at the port, line up in your assigned lane, and move only when the car ahead moves and the crew waves you on. You are stopped once on the ramp, then ease onto the car deck: follow the signals left and right, slow down, and stop behind the car ahead. Set the parking brake, switch off, and the ship sails overnight; next morning you drive off in turn. The company and ship names are fictional.'),
  tips:[FYT('先看手勢，再動車：誘導員卡片會寫日文和意思。','Watch the signal first, then move: the crew card shows the Japanese and what it means.'),
@@ -51,6 +51,9 @@ const G17F=Object.assign(g19Common(),{key:FY_KEY,fy17:true,name:FYT('汽車渡�
  goal:FYT('照手勢停進甲板，再開下船。手勢都照做、停車誤差 0.5 公尺以內、沒有擦到車、甲板不超過時速 10 是 A；1～2 個問題 B；碰到誘導員就失敗。','Follow the signals onto the deck and drive off again. A = every signal followed, parked within 0.5 m, nothing touched, and never over 10 km/h on deck. 1–2 problems = B. Touching a crew member is a fail.'),
  tick(lv,st,c,dt){return fyTick(lv,st,c,dt);},evaluate(st){return fyEval(this,st);}});
 G17F.lede=G17F.short;
+// 結果頁「想拿 A：」只取目標的後半句 → 另外登記英文
+FYT('手勢都照做、停車誤差 0.5 公尺以內、沒有擦到車、甲板不超過時速 10 是 A；1～2 個問題 B；碰到誘導員就失敗。','every signal followed, parked within 0.5 m, nothing touched, and never over 10 km/h on deck. 1–2 problems = B. Touching a crew member is a fail.');
+FYT('手勢都照做、停車誤差 0.5 公尺以內、沒有擦到車、甲板不超過時速 10 是 A；1～2 個問題 B','every signal followed, parked within 0.5 m, nothing touched, never over 10 km/h on deck. 1–2 problems = B');
 // 建世界的時候當成 pad（其他段落都不會加街景、雪牆、電線桿…），開車時不是
 Object.defineProperty(G17F,'pad',{enumerable:true,configurable:true,get(){return FY.building;},set(){}});
 G17F.gameWall=()=>false;

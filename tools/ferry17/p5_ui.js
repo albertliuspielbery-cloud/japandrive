@@ -96,7 +96,8 @@ function fyEval(lv,st){const Q=st.fy||{},D=FY.desk&&FY.desk.done?FY.desk:null,av
  if(g==='A')lines.push(FY_RES.lA);if(Q.bn)lines.push(fyZ(FY_RES.lBump,[Q.bn]));if(!near&&Q.pe!=null)lines.push(fyZ(FY_RES.lErr,[(Q.pe||0).toFixed(1)]));if(Q.sv)lines.push(RULE_EXPL.stop);lines.push(FY_RES.lReal);
  FY.res={S,g,line:FY.line,Q:{pe:Q.pe,avg,vm:Q.vm,bn:Q.bn}};
  return{grade:g,title:FY_RES.t[g],stats:[[FY_RES.s[0],fyZ(FY_RES.m,[(Q.pe||0).toFixed(1)])],[FY_RES.s[1],avg?fyZ(FY_RES.sec,[avg.toFixed(1)]):'—'],[FY_RES.s[2],Math.round(Q.vm||0)+' km/h'],[FY_RES.s[3],fyZ(FY_RES.n,[Q.bn||0])]],lines};}
-function fyResBox(){let b=$('fyRes');const lv=LEVELS[levelIdx],on=!!(lv&&lv.fy17&&FY.res&&FY.resOn&&(state==='result'));$('result').classList.toggle('fy-rs',on);if(!on){if(b)b.remove();return;}if(!b){b=gameEl('div','fy-res',null,null);b.id='fyRes';$('rsStats').after(b);}const R=FY.res,o=R.line==='hok'?'kyu':'hok';
+const FY_FULL=FYT('已經是 A。換另一條航線，把兩個船章都集滿。','Already an A. Sail the other route and collect both ferry stamps.');
+function fyResBox(){let b=$('fyRes');const lv=LEVELS[levelIdx],on=!!(lv&&lv.fy17&&FY.res&&FY.resOn&&(state==='result'));$('result').classList.toggle('fy-rs',on);if(!on){if(b)b.remove();return;}if(!b){b=gameEl('div','fy-res',null,null);b.id='fyRes';}{const k=document.querySelector('#result .u13-key');(k||$('rsStats')).after(b);if(k&&FY.res.g==='A')for(const e of k.querySelectorAll('p>b'))if(/已經是 A|Already an A/.test(e.textContent))e.textContent=fyT(FY_FULL);}const R=FY.res,o=R.line==='hok'?'kyu':'hok';
  b.innerHTML='<h3>'+fyE(fyT(FY_UI.each))+'</h3><ul class="fy-ck">'+R.S.map(([k,ok,t])=>'<li class="'+['no','yes','sk'][ok]+'"><i>'+['✕','✓','–'][ok]+'</i><span><b>'+fyE(fyT(FY_RES.st[k]))+'</b><small>'+fyE(fyT(t))+'</small></span></li>').join('')+'</ul>'+
   '<div class="fy-box fy-sts"><b>'+fyE(fyT(FY_UI.stamps))+'</b><div>'+['hok','kyu'].map(k=>'<span class="fy-stp '+k+(FY.store.best[k]?' on':'')+(FY.newSt===k?' new':'')+'"><i>'+fyE(fyT(FY_UI.stp))+'</i><small>'+fyE(fyT(FY_LINES[k].n))+'</small></span>').join('')+'</div><p'+(FY.newAch?' class="ach"':'')+'>'+fyE(fyT(FY.newAch?FY_UI.ach:FY_UI.stampT))+'</p></div>'+
   '<button type="button" class="btn" id="fySw">'+fyE(fyF(FY_UI.sw,[fyT(FY_LINES[o].n)]))+'</button>';
@@ -110,6 +111,14 @@ function fyResBox(){let b=$('fyRes');const lv=LEVELS[levelIdx],on=!!(lv&&lv.fy17
 function fyLeave(){const on=!!(L&&L.fy17&&(state==='run'||state==='pause'));$('app').classList.toggle('fy-on',on);try{if(!on||state!=='run')lastHud.m9s=null;}catch(e){}if(!on&&FY.hum)fyHum(0);const h=$('fyHud');if(h&&!on)h.hidden=true;}
 {const _s=show;show=function(id){const r=_s.apply(this,arguments);try{if(id!=='hud')fyHum(0);if(id==='result')fyResBox();const d=$('fyDim');if(d)d.hidden=true;}catch(e){}return r;};}
 {const _p=pause;pause=function(){if(L&&L.fy17&&(FY.ov==='park'||FY.ov==='sail'||FY.ov==='wake'))return;return _p.apply(this,arguments);};}
+// 卡住提示卡：文字換成船上的說法；「回到路上」放回自己的車道（甲板上不是路的左側，放錯會疊到別的車），後車往後讓
+const FY_STK=[FYT('車子頂住旁邊的東西，動不了。','The car is wedged against something and can\'t move.'),FYT('下次：先停住，排 R 慢慢倒開，再看誘導員的手勢往前。在船上擦撞，先告訴船上人員；租車也要通知租車公司。','Next time: stop, back off slowly in R, then follow the crew signals again. If you touch something on board, tell the crew first — and the rental company too.')];
+{const _c=crShow;crShow=function(){const r=_c.apply(this,arguments);try{if(L&&L.fy17){$('crWhy').textContent=fyT(FY_STK[0]);$('crTip').textContent=fyT(FY_STK[1]);}}catch(e){fyLog(e,'stuck');}return r;};}
+{const _r=crToRoad;crToRoad=function(){const r=_r.apply(this,arguments);try{if(L&&L.fy17){const c=sim,Q=fyQ(),s=c.s;placeSim(s,s>FYS.turnE?LANE:fyLat(s),0,0);c.gear='D';cam.init=false;CRX.ax=c.x;CRX.az=c.z;if(Q){const cc=carCorners(),q=Q.q[3];if(q&&q.on){q.s=Math.min(q.s,s-cc[1]-q.f-1.2);q.v=0;}}}}catch(e){fyLog(e,'road');}return r;};}
+// 車內導航：出港以前不在路上，中控螢幕只顯示船名，擋風玻璃不顯示轉彎箭頭
+{const _n=n1Frame;n1Frame=function(){const Q=L&&L.fy17?fyQ():null;if(!L||!L.fy17||(Q&&Q.ph==='out')){if(FY.nvK){FY.nvK='';N1V.key='';N1V.x=1e9;}return _n.apply(this,arguments);}
+  if(N1HUD)N1HUD.m.visible=false;N1V.hudOn=false;N1V.last=null;if(!VIEW.cockpit||!VCK.grp.visible)return;const T=n1Target();if(!T)return;const A=fyL(),k=A.ship+T.c.width+(T.hq?1:0);if(k===FY.nvK&&FY.nvT===T.t)return;FY.nvK=k;FY.nvT=T.t;
+  const g=T.g,w=T.c.width,h=T.c.height;g.save();g.fillStyle='#0e1a24';g.fillRect(0,0,w,h);g.fillStyle=A.c;g.fillRect(0,h*.82,w,h*.18);g.fillStyle='#eaf2f7';g.textAlign='center';g.textBaseline='middle';const p=Math.min(h*.24,w*.11);g.font='800 '+Math.round(p)+'px '+FY_JPF;g.fillText(A.ship,w/2,h*(T.strip?.42:.36));if(!T.strip){g.font='600 '+Math.round(p*.55)+'px '+FY_JPF;g.fillStyle='#9fb6c6';g.fillText('フェリー乗船中',w/2,h*.62);}g.restore();T.t.needsUpdate=true;if(T.hq)T.m.color.setScalar(.9);};}
 // 碰到誘導員：畫面變暗
 {const _p=pendFail;pendFail=function(why){const r=_p.apply(this,arguments);try{if(L&&L.fy17&&FY.dim>0){let d=$('fyDim');if(!d){d=gameEl('div','fy-dim',null,$('app'));d.id='fyDim';}d.hidden=false;d.style.animation='none';void d.offsetWidth;d.style.animation='';}}catch(e){}return r;};}
 // 建世界：先照練習場的精簡流程跑（其他段落都不加東西），再把它加的拿掉、換成港口與船
@@ -118,7 +127,8 @@ function fyWorld(){for(const o of world.children.slice()){world.remove(o);if(o.u
  VISL.list.length=0;VISL.glow=null;treeIMs.length=0;VIS2.win.length=0;VIS2.wires=null;VIS2.parked=[];try{GRU.spots=[];GX.r.length=0;GX.n=0;PERF.merged.length=0;}catch(e){}
  const own=!PERF.texBuild;if(own)PERF.texBuild=new Set();try{const mr=Math.random;Math.random=g8R;try{fyBuildAll();}finally{Math.random=mr;}}finally{if(own){for(const t of PERF.texBuild)if(!perfCachedTex(t))PERF.worldTex.push(t);PERF.texBuild=null;}}FY.q0=null;try{fyFrame(0);}catch(e){fyLog(e,'first');}}
 queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(lv){const me=!!(lv&&lv.fy17);let r;FY.building=me;try{r=_b.apply(this,arguments);}finally{FY.building=false;}
- if(me){try{fyWorld();}catch(e){fyLog(e,'build');console.error(e);}}else if(FYW.root){for(const k in FYW)delete FYW[k];Object.assign(FYW,{root:null,col:[],cb:new Map(),cv:[],mk:[]});}return r;};}))));
+ if(me){lv.gameWall=()=>false;   /* 換關流程會把 gameWall 清掉 → 會多出路肩雪牆（看不到的牆）；每次建完再設回 */
+  try{fyWorld();}catch(e){fyLog(e,'build');console.error(e);}}else if(FYW.root){for(const k in FYW)delete FYW[k];Object.assign(FYW,{root:null,col:[],cb:new Map(),cv:[],mk:[]});}return r;};}))));
 // 重播：車列和誘導員也要跟著回到當時的位置
 {const _g=gameRepObjs;gameRepObjs=function(){const a=_g.apply(this,arguments);if(fyOn())for(const o of FYW.cv)a.push(o);return a;};}
 // 完整版對照表

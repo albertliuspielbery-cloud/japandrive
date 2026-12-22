@@ -38,7 +38,7 @@ function fyLabel(txt,w,h,bg,fg,px,sub,bd){return canvasTex(w,h,(g,W,H)=>{g.fillS
  g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='900 '+px+'px '+FY_JPF;g.fillText(txt,W/2,sub?H*.42:H/2+px*.04);if(sub){g.font='700 '+Math.round(px*.42)+'px '+FY_JPF;g.fillText(sub,W/2,H*.8);}});}
 
 /* ---------- 停著的車：真車（newCar）的零件簡化後依材質合併；外側用街景車外形 ---------- */
-const FY_CARS=[['prius',0xf2f2f0],['sienta',0xb9bec4],['kei',0xeeece6],['noah',0x24282e],['aqua',0x2a4f8f],['forester',0x4b4f55],['freed',0x9c1c25],['keiht',0xf2f2f0]];   // 只用 [1.6.1-CAR] 有簡化幾何的車型（名稱結尾 16 的沒有 → 會變成看不見的車）
+const FY_CARS=[['prius',0xf2f2f0],['sienta',0xb9bec4],['kei',0xf2f2f0],['noah',0x24282e],['aqua',0x2a4f8f],['forester',0x24282e],['freed',0x9c1c25],['keiht',0xf2f2f0]];   // 只用 [1.6.1-CAR] 有簡化幾何的車型（名稱結尾 16 的沒有 → 會變成看不見的車）
 function fyCarTpl(type,col,near){const key=type+col+(near?'n':'m')+(hqOn()?'h':'');if(FYW.tpl[key])return FYW.tpl[key];const o=c161NR(()=>newCar(col,false,type));N5.seen.delete(o);const out=[],u=o.userData,Q=u.c161&&u.c161.Q;o.updateMatrixWorld(true);
  const D=u.dims;if(!Q)fyLog(new Error('no lod '+type),'tpl');const push=(geo,mat,M)=>{if(geo&&geo.attributes.position.count)out.push({geo,mat,M:M||new THREE.Matrix4()});};
  if(Q){const m=u.c161.m,L=near?null:(Q.c161.lod||c161NR(()=>c161Lod(Q)))[1],T={body:near?3000:0,glass:near?620:0,lamp:near?130:0,head:near?110:0};
@@ -49,38 +49,38 @@ function fyCarTpl(type,col,near){const key=type+col+(near?'n':'m')+(hqOn()?'h':'
  return FYW.tpl[key]={parts:out,D,o};}
 // list：[{type,col,x,z,ry,near}]（框 F 裡；車頭朝 +z）→ 加到群組 g；回傳三角形數
 function fyBake(g,F,list,o){o=o||{};const B=new Map();const v=new THREE.Vector3(),n=new THREE.Vector3(),M=new THREE.Matrix4(),Mc=new THREE.Matrix4(),N3=new THREE.Matrix3(),E=new THREE.Euler(),Q=new THREE.Quaternion(),S=new THREE.Vector3(1,1,1),V=new THREE.Vector3();
- for(const c of list){const T=fyCarTpl(c.type,c.col,c.near);E.set(0,c.ry||0,0);Q.setFromEuler(E);V.set(c.x,o.y||0,c.z);Mc.compose(V,Q,S);
-  for(const p of T.parts){let geo=p.geo;if(geo.index){if(!geo.userData.fyNI){geo.userData.fyNI=geo.toNonIndexed();}geo=geo.userData.fyNI;}const ks=Object.keys(geo.attributes).sort(),key=p.mat.uuid+'|'+ks.join(',');let b=B.get(key);if(!b)B.set(key,b={mat:p.mat,ks,sz:{},L:[],n:0,sh:p.geo===shadowGeo});b.L.push([geo,M.multiplyMatrices(Mc,p.M).clone()]);b.n+=geo.attributes.position.count;for(const k of ks)b.sz[k]=geo.attributes[k].itemSize;}
-  if(o.hit!==0){const D=T.D,off=(D.front-D.rear)/2,[X,Z]=fyW(F,c.x+Math.sin(c.ry||0)*off,c.z+Math.cos(c.ry||0)*off);fyHit(X,Z,F.h+(c.ry||0),D.len/2-.03,D.wid/2-.03,'car',o.ph);}}
+ let ci=0;for(const c of list){const fr=o.split!=null&&ci++>=o.split;const T=fyCarTpl(c.type,c.col,c.near);E.set(0,c.ry||0,0);Q.setFromEuler(E);V.set(c.x,o.y||0,c.z);Mc.compose(V,Q,S);
+  for(const p of T.parts){let geo=p.geo;if(geo.index){if(!geo.userData.fyNI){geo.userData.fyNI=geo.toNonIndexed();}geo=geo.userData.fyNI;}const ks=Object.keys(geo.attributes).sort(),key=p.mat.uuid+'|'+ks.join(',');let b=B.get(key);if(!b)B.set(key,b={mat:p.mat,ks,sz:{},L:[],n:0,n1:0,sh:p.geo===shadowGeo});b.L.push([geo,M.multiplyMatrices(Mc,p.M).clone()]);b.n+=geo.attributes.position.count;if(!fr)b.n1=b.n;for(const k of ks)b.sz[k]=geo.attributes[k].itemSize;}
+  if(o.hit!==0){const D=T.D,off=(D.front-D.rear)/2,[X,Z]=fyW(F,c.x+Math.sin(c.ry||0)*off,c.z+Math.cos(c.ry||0)*off);fyHit(X,Z,F.h+(c.ry||0),D.len/2-.03,D.wid/2-.03,'car',fr?'a':o.ph);}}
  let tri=0;for(const b of B.values()){const A={};for(const k of b.ks)A[k]=new Float32Array(b.n*b.sz[k]);let i0=0;
   for(const[geo,m]of b.L){N3.getNormalMatrix(m);const cnt=geo.attributes.position.count;for(const k of b.ks){const s=geo.attributes[k],a=A[k],sz=b.sz[k];
     if(k==='position')for(let i=0;i<cnt;i++){v.fromBufferAttribute(s,i).applyMatrix4(m);a[(i0+i)*3]=v.x;a[(i0+i)*3+1]=v.y;a[(i0+i)*3+2]=v.z;}
     else if(k==='normal')for(let i=0;i<cnt;i++){n.fromBufferAttribute(s,i).applyMatrix3(N3).normalize();a[(i0+i)*3]=n.x;a[(i0+i)*3+1]=n.y;a[(i0+i)*3+2]=n.z;}
     else a.set(s.array.subarray(0,cnt*sz),i0*sz);}i0+=cnt;}
-  const G=new THREE.BufferGeometry();for(const k of b.ks)G.setAttribute(k,new THREE.BufferAttribute(A[k],b.sz[k]));G.computeBoundingSphere();const m=new THREE.Mesh(G,b.mat);if(b.sh)m.renderOrder=1;m.userData.fy=1;m.userData.fyCar=1;g.add(m);tri+=b.n/3;}
+  const G=new THREE.BufferGeometry();for(const k of b.ks)G.setAttribute(k,new THREE.BufferAttribute(A[k],b.sz[k]));G.computeBoundingSphere();const m=new THREE.Mesh(G,b.mat);if(b.sh)m.renderOrder=1;m.userData.fy=1;m.userData.fyCar=1;m.userData.n1=b.n1;g.add(m);tri+=b.n/3;}
  return tri;}
 // 外側的車：街景車外形（頂點色一個網格）
-function fyBakeLo(g,F,list,o){o=o||{};const b=new FyB(),P=b.P,N=b.N,C=b.C,cc=new THREE.Color();for(const c of list){const T=c161NR(()=>c161Tpl(c.type)),a=T.a,s=Math.sin(c.ry||0),k=Math.cos(c.ry||0);cc.setHex(c.col).convertSRGBToLinear();
+function fyBakeLo(g,F,list,o){o=o||{};const b=new FyB(),P=b.P,N=b.N,C=b.C,cc=new THREE.Color();let ci=0,n1=0;for(const c of list){const fr=o.split!=null&&ci++>=o.split;if(fr&&!n1){if(o.ex)o.ex(b,0);n1=P.length/3;}const T=c161NR(()=>c161Tpl(c.type)),a=T.a,s=Math.sin(c.ry||0),k=Math.cos(c.ry||0);cc.setHex(c.col).convertSRGBToLinear();
   for(let i=0;i<a.length;i+=10){P.push(c.x+a[i]*k+a[i+2]*s,(o.y||0)+a[i+1],c.z-a[i]*s+a[i+2]*k);N.push(a[i+3]*k+a[i+5]*s,a[i+4],-a[i+3]*s+a[i+5]*k);const pm=a[i+9];C.push(pm?a[i+6]*cc.r:a[i+6],pm?a[i+7]*cc.g:a[i+7],pm?a[i+8]*cc.b:a[i+8]);}
-  if(o.hit!==0){const[X,Z]=fyW(F,c.x+s*T.cz,c.z+k*T.cz);fyHit(X,Z,F.h+(c.ry||0),T.len/2-.03,T.wid/2-.03,'car',o.ph);}}
- const m=b.mesh();m.userData.fyCar=1;g.add(m);return P.length/9;}
+  if(o.hit!==0){const[X,Z]=fyW(F,c.x+s*T.cz,c.z+k*T.cz);fyHit(X,Z,F.h+(c.ry||0),T.len/2-.03,T.wid/2-.03,'car',fr?'a':o.ph);}}
+ if(o.ex)o.ex(b,1);const m=b.mesh();m.userData.fyCar=1;m.userData.n1=n1;g.add(m);return P.length/9;}
 const fyDims=(t,c)=>fyCarTpl(t,c,true).D;
 
-/* ---------- 誘導員：[1.6.1-PPL] 的工作人員模型拆成身體＋上臂＋前臂（肩、肘可以轉），指揮棒自己發亮 ---------- */
+/* ---------- 誘導員：[1.6.1-PPL] 的工作人員模型拆成身體＋上臂＋前臂（肩、肘可以轉），指揮棒是亮橘紅色（頂點色調亮，暗的甲板也看得到） ---------- */
 const FY_POSE={rest:[[7,3,10,0],[7,3,10,0]],stop:[[165,8,0,52],[165,8,0,52]],come:[[22,72,98,0],[22,72,98,0]],right:[[90,4,6,0],[8,10,10,0]],left:[[8,10,10,0],[90,4,6,0]],slow:[[42,48,12,0],[42,48,12,0]],ok:[[10,6,14,0],[168,6,4,0]]};
 function fyCrewParts(){const q=hqLevel()>=1?2:1,key='q'+q;if(FY.crew&&FY.crew.key===key)return FY.crew;const G=pplGeo('worker','M',q),A=G.attributes,n=A.position.count,D=Math.PI/180;
  const S1=fyC('#2b3a55'),PT=fyC('#23304a'),COL={1:S1,2:PT,15:fyC('#dcae8c'),17:fyC('#1c1c1e'),6:fyC('#1d1a18'),21:fyC('#f2d21e'),16:fyC('#efefea'),18:fyC('#22304e')},one={r:1,g:1,b:1},drop={3:1,12:1,13:1,22:1};
- const mk=()=>({P:[],N:[],C:[]}),R={body:mk(),uL:mk(),uR:mk(),fL:mk(),fR:mk(),bt:mk()};const v=new THREE.Vector3(),nn=new THREE.Vector3(),bM=new THREE.Matrix4().makeRotationX(105*D);
+ const mk=()=>({P:[],N:[],C:[]}),R={body:mk(),uL:mk(),uR:mk(),fL:mk(),fR:mk()};const v=new THREE.Vector3(),nn=new THREE.Vector3(),bM=new THREE.Matrix4().makeRotationX(105*D);
  for(let t=0;t<n;t+=3){if(drop[Math.round(A.aSlot.getX(t))])continue;const k=A.aKind.getX(t),lx=A.aLimb.getX(t),sx=A.aLimb.getZ(t)<0?1:-1,arm=k>.5&&k<1.5&&lx>1.2,fore=k>4.5&&k<5.5,bat=fore&&A.aPP&&Math.abs(A.aPP.getX(t)-4)<.1;
-  const T=bat?R.bt:arm?(sx>0?R.uL:R.uR):fore?(sx>0?R.fL:R.fR):R.body;
+  const T=arm?(sx>0?R.uL:R.uR):fore?(sx>0?R.fL:R.fR):R.body;
   for(let i=t;i<t+3;i++){v.fromBufferAttribute(A.position,i);nn.fromBufferAttribute(A.normal,i);const c=COL[Math.round(A.aSlot.getX(i))]||one;
    if(arm)v.sub(_fyS.set(sx*.193,1.41,0));else if(fore){if(bat){_fyH.set(sx*.212,.845,.012);v.sub(_fyH).applyMatrix4(bM).add(_fyH);nn.applyMatrix4(bM);}v.sub(_fyS.set(sx*.224,1.105,0));}
-   T.P.push(v.x,v.y,v.z);T.N.push(nn.x,nn.y,nn.z);T.C.push(A.color.getX(i)*c.r,A.color.getY(i)*c.g,A.color.getZ(i)*c.b);}}
+   T.P.push(v.x,v.y,v.z);T.N.push(nn.x,nn.y,nn.z);if(bat&&A.color.getX(i)>.3)T.C.push(2.2,.3,.1);else T.C.push(A.color.getX(i)*c.r,A.color.getY(i)*c.g,A.color.getZ(i)*c.b);}}
  const out={key};for(const k in R){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(R[k].P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(R[k].N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(R[k].C,3));g.computeBoundingSphere();g.userData.shared=true;out[k]=g;}
- if(!FY.btM){FY.btM=new THREE.MeshBasicMaterial({color:0xff4a22});FY.btM.userData.shared=true;}return FY.crew=out;}
+ return FY.crew=out;}
 const _fyS=new THREE.Vector3(),_fyH=new THREE.Vector3();
 function fyCrewMake(){const R=fyCrewParts(),g=new THREE.Group(),mat=fyLamD();const M=x=>{const m=new THREE.Mesh(x,mat);m.userData.fy=1;return m;};g.add(M(R.body));const arm=(sx,u,f)=>{const s=new THREE.Group();s.position.set(sx*.193,1.41,0);s.rotation.order='ZXY';s.add(M(u));const e=new THREE.Group();e.position.set(sx*.031,-.305,0);e.rotation.order='ZXY';e.add(M(f));s.add(e);g.add(s);return[s,e];};
- const l=arm(1,R.uL,R.fL),r=arm(-1,R.uR,R.fR);const b=new THREE.Mesh(R.bt,FY.btM);r[1].add(b);const sh=addShadow(g,.42,.2);sh.position.y=.012;g.userData.fyM={a:[l,r],p:[FY_POSE.rest[0].slice(),FY_POSE.rest[1].slice()]};return g;}
+ const l=arm(1,R.uL,R.fL),r=arm(-1,R.uR,R.fR);const sh=addShadow(g,.42,.2);sh.position.y=.012;g.userData.fyM={a:[l,r],p:[FY_POSE.rest[0].slice(),FY_POSE.rest[1].slice()]};return g;}
 // 手勢動畫：基本姿勢＋節奏（來回擺），關節角度平滑靠過去
 function fyCrewPose(g,name,t,dt){const U=g.userData.fyM,B=FY_POSE[name]||FY_POSE.rest,D=Math.PI/180,w=Math.sin(t*Math.PI*2*(name==='slow'?.85:name==='come'?1.35:1.55)),k=dt>=1?1:1-Math.exp(-11*dt);
  for(let i=0;i<2;i++){const T=B[i].slice();if(name==='come'){T[1]+=w*11;T[2]+=w*24;}else if(name==='slow')T[1]+=w*13;else if(name==='stop'){T[0]+=w*2.5;T[3]+=w*3;}else if((name==='right'&&i===0)||(name==='left'&&i===1)){T[0]+=w*9;T[2]+=(1-w)*9;}else if(name==='ok'&&i===1)T[1]+=w*8;else if(name==='rest')T[1]+=w*.8;
@@ -92,22 +92,24 @@ const fyHW=z=>{const t=(FY_SH.L-z)/FY_SH.Lb;if(t>=1)return 1;const u=Math.max(0,
 function fyHullShape(sc,hole){const S=FY_SH,r=4,w=S.B/2*sc,rr=r*sc,s=new THREE.Shape();const YS=[.6,1.3,S.yC-1.2,S.yC,8.2,9.5,9.9,10.3];s.moveTo(-w+rr,S.yK);s.lineTo(w-rr,S.yK);s.quadraticCurveTo(w,S.yK,w,S.yK+r);for(const y of YS)s.lineTo(w,y);s.lineTo(w,S.yD-r);s.quadraticCurveTo(w,S.yD,w-rr,S.yD);
  s.lineTo(-w+rr,S.yD);s.quadraticCurveTo(-w,S.yD,-w,S.yD-r);for(const y of YS.slice().reverse())s.lineTo(-w,y);s.lineTo(-w,S.yK+r);s.quadraticCurveTo(-w,S.yK,-w+rr,S.yK);
  if(hole){const h=new THREE.Path();h.moveTo(-FYS.dw,S.yC);h.lineTo(-FYS.dw,S.yC+FYS.dh);h.lineTo(FYS.dw,S.yC+FYS.dh);h.lineTo(FYS.dw,S.yC);h.closePath();s.holes.push(h);}return s;}
-function fyShip(){const S=FY_SH,A=fyL(),L=S.L,g=new THREE.Group(),zc=L-S.cut;const col=y=>y<.6?A.c3:y<1.3?'#b8332e':(y>8.2&&y<9.5)?A.c:(y>9.9&&y<10.3)?A.c:'#f2f3f0';
+function fyShip(){const S=FY_SH,A=fyL(),L=S.L,G0=new THREE.Group(),g=new THREE.Group(),zc=L-S.cut;G0.add(g);const col=y=>y<.6?A.c3:y<1.3?'#b8332e':(y>8.2&&y<9.5)?A.c:(y>9.9&&y<10.3)?A.c:'#f2f3f0';
  const hg=new THREE.ExtrudeGeometry(fyHullShape(1),{depth:L,steps:59,curveSegments:6,bevelEnabled:false}),P=hg.attributes.position;for(let i=0;i<P.count;i++)P.setX(i,P.getX(i)*fyHW(P.getZ(i)));hg.deleteAttribute('normal');hg.computeVertexNormals();
  const N=hg.attributes.normal,keep=new FyB(),vis=new FyB();for(let t=0;t<P.count;t+=3){let y=0,z=0,z0=1e9,z1=-1e9;for(let k=0;k<3;k++){y+=P.getY(t+k)/3;const q=P.getZ(t+k);z+=q/3;z0=Math.min(z0,q);z1=Math.max(z1,q);}
-  if(z1<.01)continue;   // 船艉那片平面另外畫（有門洞）
+  if(z1<.01||z0>L-.01)continue;   // 船艉那片平面另外畫（有門洞）；船首尖端也另外補（原本的大三角形會跨過艏門分界、戳到跳板上面）
   const T=(z>zc+.01&&y>S.yC-1.2)?vis:keep,c=fyC(col(y));for(let k=0;k<3;k++){const i=t+k;T.P.push(P.getX(i),P.getY(i),P.getZ(i));T.N.push(N.getX(i),N.getY(i),N.getZ(i));T.C.push(c.r,c.g,c.b);}}
+ {const w=S.B/2*fyHW(L),y=S.yC-1.2;keep.quad([-w,S.yK,L],[w,S.yK,L],[w,y,L],[-w,y,L],'#f2f3f0');vis.quad([-w,y,L],[w,y,L],[w,S.yD,L],[-w,S.yD,L],'#f2f3f0');}
  hg.dispose();const hull=keep.mesh(fyLamD());hull.castShadow=false;g.add(hull);
  // 艏門：開（往上掀）、關各一份
  const vg=vis.build(),vo=vg.clone();vo.translate(0,-S.yD,-zc);vo.rotateX(-1.42);vo.translate(0,S.yD,zc);vo.computeBoundingSphere();const V1=new THREE.Group();V1.add(new THREE.Mesh(vo,fyLam()));V1.add(new THREE.Mesh(vo,new THREE.MeshLambertMaterial({color:0x4e5458,side:THREE.BackSide})));const V0=new THREE.Mesh(vg,fyLamD());g.add(V1,V0);
  // 船首的隔艙壁（門洞）、船艉（門洞）、門框黃黑條、門上燈
  const wm=new THREE.MeshLambertMaterial({color:0xd9dcd9,side:THREE.DoubleSide}),st=new THREE.MeshLambertMaterial({map:gameStripeTex()});const cap=(sc,z,mat)=>{const G=new THREE.ShapeGeometry(fyHullShape(sc,true),6);const m=new THREE.Mesh(G,mat);m.position.z=z;g.add(m);return m;};
  cap(fyHW(zc)*.995,zc,wm);{const m=cap(1,.02,new THREE.MeshLambertMaterial({color:0xf2f3f0,side:THREE.DoubleSide}));void m;}
- const b=new FyB(),y0=S.yC,dw=FYS.dw,dh=y0+FYS.dh;
- for(const[z,dz]of[[zc,.09],[0,-.07]]){for(const[w,h,x,y]of[[2*dw+.8,.4,0,dh+.2],[.4,dh-y0,-dw-.2,(y0+dh)/2],[.4,dh-y0,dw+.2,(y0+dh)/2]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.12),st);m.position.set(x,y,z+dz);g.add(m);}
-  for(const x of[-2.4,0,2.4]){const l=new THREE.Mesh(new THREE.BoxGeometry(1.2,.25,.15),new THREE.MeshBasicMaterial({color:0xfff3d6}));l.position.set(x,dh+.75,z+dz*1.2);g.add(l);}}
+ const b=new FyB(),y0=S.yC,dw=FYS.dw,dh=y0+FYS.dh,sg=[],lg=new FyB();
+ for(const[z,dz]of[[zc,.09],[0,-.07]]){for(const[w,h,x,y]of[[2*dw+.8,.4,0,dh+.2],[.4,dh-y0,-dw-.2,(y0+dh)/2],[.4,dh-y0,dw+.2,(y0+dh)/2]])sg.push(new THREE.BoxGeometry(w,h,.12).translate(x,y,z+dz));
+  for(const x of[-2.4,0,2.4])lg.box(1.2,.25,.15,x,dh+.75,z+dz*1.2,'#fff3d6');}
+ g.add(new THREE.Mesh(fyMergeUv(sg),st),lg.mesh(fyBas()));
  // 門板（關起來才看得到）
- const door=z=>{const m=new THREE.Mesh(new THREE.BoxGeometry(2*dw,FYS.dh,.16),new THREE.MeshLambertMaterial({color:0xb9bfc2}));m.position.set(0,y0+FYS.dh/2,z);g.add(m);const d=new FyB();for(let i=-3;i<=3;i++)d.box(.12,FYS.dh-.2,.1,i*1.05,y0+FYS.dh/2,z+(z>50?-.12:.12),'#8e979c');const q=d.mesh();g.add(q);return[m,q];};
+ const door=z=>{const d=new FyB();d.box(2*dw,FYS.dh,.16,0,y0+FYS.dh/2,z,'#b9bfc2');for(let i=-3;i<=3;i++)d.box(.12,FYS.dh-.2,.1,i*1.05,y0+FYS.dh/2,z+(z>50?-.12:.12),'#8e979c');const q=d.mesh();G0.add(q);return q;};
  const D0=door(zc-.12),D1=door(.35);
  {const q=new FyB();for(let z=zc;z<L-.01;z+=1.5){const a=S.B/2*fyHW(z)*.99,c=S.B/2*fyHW(Math.min(L,z+1.5))*.99,y=S.yC-1.22;q.quad([-a,y,z],[-c,y,z+1.5],[c,y,z+1.5],[a,y,z],'#5b6064');}g.add(q.mesh(fyLamD()));}   // 船艏門打開後露出來的平台（在跳板下面）
  for(const x of[-5,5]){const a=new THREE.Vector3(x,S.yD,zc-1.5),c=new THREE.Vector3(x,S.yD+7.6,zc+1.2),m=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,a.distanceTo(c),8),new THREE.MeshLambertMaterial({color:0xc9cdd0}));m.position.copy(a).add(c).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),c.clone().sub(a).normalize());V1.add(m);}
@@ -116,7 +118,7 @@ function fyShip(){const S=FY_SH,A=fyL(),L=S.L,g=new THREE.Group(),zc=L-S.cut;con
  {const s=new THREE.Shape(),y=S.yD,zf=L-30;s.moveTo(14,y);s.lineTo(zf,y);s.lineTo(zf-1.2,y+4);s.lineTo(zf-2.6,y+8);s.lineTo(zf-4.4,y+12.4);s.lineTo(26,y+12.4);s.lineTo(26,y+8);s.lineTo(14,y+8);s.closePath();const G=new THREE.ExtrudeGeometry(s,{depth:S.B-1.4,bevelEnabled:false,curveSegments:2});G.rotateY(-Math.PI/2);G.translate(S.B/2-.7,0,0);
   g.add(new THREE.Mesh(G,[new THREE.MeshLambertMaterial({map:T}),new THREE.MeshLambertMaterial({color:0xf1f2ef})]));
   const NT=canvasTex(64,128,(c,W,H)=>{c.fillStyle='#000';c.fillRect(0,0,W,H);c.fillStyle='#ffdf9e';c.fillRect(9,46,46,39);});NT.wrapS=NT.wrapT=THREE.RepeatWrapping;NT.repeat.set(.5,.25);const nm=new THREE.MeshBasicMaterial({map:NT,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});FYW.win=new THREE.Mesh(G,[nm,new THREE.MeshBasicMaterial({visible:false})]);FYW.win.visible=false;g.add(FYW.win);
-  const gl=(w,h,yy,z,rx)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshLambertMaterial({color:0x1b2733}));m.position.set(0,yy,z);m.rotation.x=rx;g.add(m);};gl(S.B-2.4,1.5,y+10.9,zf-3.68,-.42);gl(S.B-3,1.1,y+6.2,zf-1.9,-.34);gl(S.B-3,1.1,y+2.3,zf-.58,-.3);
+  const gl=(w,h,yy,z,rx)=>b.geo(new THREE.PlaneGeometry(w,h).rotateX(rx).translate(0,yy,z),'#1b2733');gl(S.B-2.4,1.5,y+10.9,zf-3.68,-.42);gl(S.B-3,1.1,y+6.2,zf-1.9,-.34);gl(S.B-3,1.1,y+2.3,zf-.58,-.3);
   const mk=canvasTex(256,256,(c,W,H)=>{c.fillStyle=A.c;c.fillRect(0,0,W,H);c.fillStyle='#fff';c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?34:80;c.lineTo(128+Math.cos(a)*r,104+Math.sin(a)*r);}c.closePath();c.fill();c.strokeStyle='#fff';c.lineWidth=12;for(const q of[190,222]){c.beginPath();c.moveTo(28,q);c.bezierCurveTo(80,q-26,120,q+26,170,q);c.bezierCurveTo(200,q-14,215,q-10,228,q);c.stroke();}});
   const mm=()=>new THREE.MeshLambertMaterial({map:mk}),c2=()=>new THREE.MeshLambertMaterial({color:new THREE.Color(A.c)});const fn=new THREE.Mesh(new THREE.BoxGeometry(5,7,8),[mm(),mm(),new THREE.MeshLambertMaterial({color:new THREE.Color(A.c2)}),c2(),c2(),c2()]);fn.position.set(0,y+15.9,34);g.add(fn);
   b.cyl(.18,.25,7,0,y+15.9,zf-10,'#e9eae6',8);b.box(3.2,.16,.16,0,y+17.4,zf-10,'#e9eae6');
@@ -124,10 +126,15 @@ function fyShip(){const S=FY_SH,A=fyL(),L=S.L,g=new THREE.Group(),zc=L-S.cut;con
   for(const sx of[1,-1]){b.box(.06,.06,zf-14,sx*(S.B/2-.3),y+1.0,(zf+14)/2,'#dfe2e2');}
   b.box(S.B*.7,.06,.06,0,y+1.0,L-13.5,'#dfe2e2');}
  g.add(b.mesh());
- // 船名：貼在船首側面（跟著船殼彎），字高 4 m；看得到的那一側從船艉往船艏讀，另一側反過來。公司名在後面平的那段
- const nt=canvasTex(2048,384,(c,W,H)=>{c.clearRect(0,0,W,H);c.fillStyle=A.c2;c.textAlign='center';c.textBaseline='middle';c.font='900 270px '+FY_JPF;c.fillText(A.ship,W/2,150,W-40);c.font='800 84px Arial,sans-serif';c.fillText(A.rom,W/2,334,W-120);}),
+ // 船名：貼在船首側面（跟著船殼彎），字高約 4 m（使用者看過原型：要夠大、不被擋到）；看得到的那一側從船艉往船艏讀，另一側反過來。公司名在後面平的那段
+ const nt=canvasTex(2048,384,(c,W,H)=>{c.clearRect(0,0,W,H);c.fillStyle=A.c2;c.textAlign='center';c.textBaseline='middle';c.font='900 332px '+FY_JPF;c.fillText(A.ship,W/2,H/2+8,W-24);}),
+  rt=canvasTex(1024,64,(c,W,H)=>{c.clearRect(0,0,W,H);c.fillStyle='#fff';c.textAlign='center';c.textBaseline='middle';c.font='800 50px Arial,sans-serif';c.fillText(A.rom,W/2,H/2+3,W-20);}),
   ct=canvasTex(1024,160,(c,W,H)=>{c.clearRect(0,0,W,H);c.fillStyle=A.c;c.textAlign='center';c.textBaseline='middle';c.font='900 118px '+FY_JPF;c.fillText(FY_CO.jp,W/2,H/2+4,W-20);});
  const strip=(z0,z1,yb,yt,tx,seg)=>{for(const sx of[1,-1]){const p=[],uv=[],ix=[],nn=[];for(let i=0;i<=seg;i++){const z=z0+(z1-z0)*i/seg,x=sx*(S.B/2*fyHW(z)+.07),u=sx<0?i/seg:1-i/seg;p.push(x,yb,z,x,yt,z);uv.push(u,0,u,1);nn.push(sx,0,.15,sx,0,.15);if(i<seg){const a=i*2;ix.push(a,a+1,a+2,a+1,a+3,a+2);}}
    const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(p,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(nn,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.setIndex(ix);const m=new THREE.Mesh(G,new THREE.MeshLambertMaterial({map:tx,transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2}));m.renderOrder=1;m.userData.fyName=1;g.add(m);}};
- strip(80.5,104.5,10.5,14.7,nt,14);strip(30,62,10.7,14.5,ct,2);
- return{g,V1,V0,D0,D1};}
+ strip(80.6,105.2,10.35,14.95,nt,14);strip(85,101,8.36,9.36,rt,10);strip(30,62,10.7,14.5,ct,2);
+ return{g:G0,ext:g,V1,V0,D0,D1};}
+function fyMergeUv(L){const P=[],N=[],U=[];for(let g of L){g=g.toNonIndexed();P.push(...g.attributes.position.array);N.push(...g.attributes.normal.array);U.push(...g.attributes.uv.array);}const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(P,3));G.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));return G;}
+// 好幾塊牌子畫在同一張貼圖（圖集）：add(畫法, 圖集裡的 x,y,w,h, 牌子寬,高, 位置, 轉向) → 一個網格
+function fyAtlas(W,H,mat){const cv=[],gs=[];return{add(x,y,w,h,draw,gw,gh,px,py,pz,ry,rx){if(draw)cv.push([x,y,w,h,draw]);const g=new THREE.PlaneGeometry(gw,gh),u=g.attributes.uv;for(let i=0;i<4;i++)u.setXY(i,(x+u.getX(i)*w)/W,1-(y+(1-u.getY(i))*h)/H);if(rx)g.rotateX(rx);if(ry)g.rotateY(ry);g.translate(px,py,pz);gs.push(g);return this;},
+ mesh(){const t=canvasTex(W,H,c=>{for(const[x,y,w,h,f]of cv){c.save();c.beginPath();c.rect(x,y,w,h);c.clip();c.translate(x,y);f(c,w,h);c.restore();}});t.anisotropy=4;const m=mat(t),o=new THREE.Mesh(fyMergeUv(gs),m);o.userData.fy=1;return o;}};}

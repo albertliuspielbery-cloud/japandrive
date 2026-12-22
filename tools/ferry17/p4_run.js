@@ -3,7 +3,7 @@
 const fyOn=()=>!!(L&&L.fy17&&FYW.root&&world&&FYW.root.parent===world);
 const fyQ=()=>L&&L._st&&L._st.fy;
 const FY_AFT={wake:1,off:1,down:1,out:1};
-function fyNew(){let f=69.3;const q=[],D3=FYW.cv.map(o=>o.userData.dims);for(let i=0;i<3;i++){const D=D3[i];q.push({s:+(f-D.front).toFixed(3),v:0,f:D.front,r:D.rear,go:0,pk:0,on:1,st:0});f-=D.len+1.7;}
+function fyNew(){let f=63.3;const q=[],D3=FYW.cv.map(o=>o.userData.dims);for(let i=0;i<3;i++){const D=D3[i];q.push({s:+(f-D.front).toFixed(3),v:0,f:D.front,r:D.rear,go:0,pk:0,on:1,st:0});f-=D.len+1.7;}
  let r=FYS.door+FY_SLOT;for(let i=2;i>=0;i--){q[i].pk=r+q[i].r;r+=q[i].f+q[i].r+.55;}q.push({s:5.4,v:0,f:D3[3].front,r:D3[3].rear,go:1,pk:0,on:1,st:0});
  return{ph:'q',t0:0,w:0,q,gi:-1,g:'',gt:-9,pe:null,rt:[],need:null,gn:0,early:0,ef:0,wg:0,rs:0,rh:0,rx:0,rb:0,miss:0,dk:0,re:0,vm:0,pk:0,pm:0,pt:0,ch:0,bn:0,bt:-9,sl:0,slT:0,sv:0,ls:0,ln:0,said:{},gap:99,ff:0};}
 function fySay(Q,k,txt,kind,hold,every){if(guide.quiet)return;const t=stats.t;if(Q.said[k]!=null&&(!every||t-Q.said[k]<every))return;Q.said[k]=t;if(guide.demo){guide.say=txt;return;}coach(txt,kind||'info',hold||2.6,kind==='warn'?4:3);}
@@ -13,9 +13,10 @@ function fyReact(Q,c){const N=Q.need;if(!N)return;const t=stats.t-N.t;const ok=N
  if(ok){Q.need=null;Q.rt.push(+Math.max(.05,t).toFixed(2));if(!guide.quiet&&!guide.demo&&t<1.1&&t>.12)fyToast(fyF(FY_SAY.nice,[t.toFixed(1)]),'nice');}else if(t>5)Q.need=null;}
 /* ---------- 車列：照順序走、停在自己的格子、跟著前車 ---------- */
 function fyCvTick(Q,c,dt,rb){const aft=!!FY_AFT[Q.ph];for(let i=0;i<4;i++){const q=Q.q[i];if(!q.on)continue;let tgt;
-  if(i<3){if(!q.go){q.v=Math.max(0,q.v-2*dt);q.s+=q.v*dt;continue;}tgt=aft?9999:q.pk+q.f;if(aft&&!q.st){tgt=343.5;if(q.s+q.f>343.2&&q.v<.15){q.st+=0;q.wt=(q.wt||0)+dt;if(q.wt>.7)q.st=1;}}
+  if(i<3){if(!q.go){q.v=Math.max(0,q.v-2*dt);q.s+=q.v*dt;continue;}tgt=aft?9999:q.pk+q.f;if(aft&&!q.st){tgt=343.5;if(q.s+q.f>343.2&&q.v<.15){q.wt=(q.wt||0)+dt;if(q.wt>.7)q.st=1;}}
    if(i>0&&Q.q[i-1].on)tgt=Math.min(tgt,Q.q[i-1].s-Q.q[i-1].r-(aft?2.5:.5));}
-  else{const gp=c.s>136&&c.s<190?6.5:Q.ph==='q'||Q.ph==='w'?2.4:Q.ph==='deck'||Q.ph==='park'||Q.ph==='sail'||Q.ph==='wake'?1.6:Q.ph==='off'&&c.s<240?3:8;tgt=rb-gp;if(Q.ph==='sail')tgt=Math.max(tgt,q.s+q.f);if(q.s>318)tgt=0;}
+  else{   // 後車：離遠一點，不擋追車鏡頭
+   const gp=c.s>186&&c.s<285?6.3:8.8;tgt=rb-gp;if(Q.ph==='sail')tgt=Math.max(tgt,q.s+q.f);if(q.s>318)tgt=0;}
   const fr=q.s+q.f,ds=tgt-fr,vm=q.s<136?5.4:q.s<184?3.3:q.s<290?(aft?2.9:2.7):q.s<322?3.2:5.2,want=ds<=.02?0:Math.min(vm,Math.sqrt(2*1.05*ds));q.v+=clamp(want-q.v,-3*dt,1.15*dt);if(q.v<.01&&ds<.05)q.v=0;q.s+=Math.max(0,q.v)*dt;
   if(i<3&&aft&&q.s>FYS.tot-8)q.on=0;}}
 /* ---------- 每個物理幀 ---------- */
@@ -29,7 +30,7 @@ function fyTick(lv,st,c,dt){if(!FYW.root)return null;const Q=st.fy||(st.fy=fyNew
  else if(Q.ph==='up'){if(fb>FYS.b1-4)fySay(Q,'road',FY_SAY.road,'info',3.4);if(fb>134)fySay(Q,'ramp',FY_SAY.ramp,'info',2.6);
   if(!Q.rs&&fb>151.5){Q.rs=1;Q.rh=0;fyGes(Q,1,'stop');fySay(Q,'rs',FY_SAY.rStop,'warn',2.4);}
   else if(Q.rs===1){if(kmh<.4){Q.rh+=dt;if(Q.rh>.5)fySay(Q,'rh',FY_SAY.rHold,'info',1.6);if(Q.rh>2.1){Q.rs=2;Q.rx=c.s;Q.rok=1;fyGes(Q,1,'come');fySay(Q,'rg',FY_SAY.rGo,'info',2.4);}}
-   else if(fb>167.6){Q.rs=3;Q.miss++;Q.need=null;fyGes(Q,1,'come');fySay(Q,'rm',FY_SAY.rMiss,'warn',3);}}
+   else if(fb>160.6){Q.rs=3;Q.miss++;Q.need=null;fyGes(Q,1,'come');fySay(Q,'rm',FY_SAY.rMiss,'warn',3);}}
   else if(Q.rs===2){Q.rb=Math.max(Q.rb,Q.rx-c.s);if(c.s>Q.rx+2.2){Q.rs=3;if(Q.rb<.35&&!auto)fyToast(fyT(FY_SAY.rNice),'nice');}}
   if(zf>-1){Q.ph='deck';Q.dk=0;}}
  else if(Q.ph==='deck'){Q.vm=Math.max(Q.vm,kmh);if(kmh>5.6)Q.ff+=dt;else Q.ff=0;if(Q.ff>1.2)fySay(Q,'fast',FY_SAY.fast,'warn',2,7);
@@ -54,6 +55,12 @@ function fyTick(lv,st,c,dt){if(!FYW.root)return null;const Q=st.fy||(st.fy=fyNew
   if(c.s>=FYS.fin)return{done:true};}
  return null;}
 /* ---------- 碰撞：自己登記的盒子＋誘導員（在 n5Frame 之後；車列由 N5 處理，這裡只記擦撞） ---------- */
+// 風吹雪、雪牆揚雪：港口和船上沒有雪
+{const _p=visPuffUpdate;visPuffUpdate=function(dt,wk,wx,wz,no){return _p(dt,wk,wx,wz,no||!!(L&&L.fy17));};}
+// 排隊、甲板上前車只有一公尺：頭燈調弱，不要把前車照成全白
+{const _h=visHeadlight;visHeadlight=function(P){const r=_h.apply(this,arguments);if(L&&L.fy17)visHL.intensity*=lerp(.4,.12,FY.k||0);return r;};}
+// 路肩以外預設是雪地：港口、甲板整片都是乾的路面
+{const _s=surfAt;surfAt=function(){return L&&L.fy17?'dry':_s.apply(this,arguments);};}
 const fyLive=()=>state==='run'&&!guide.quiet&&!tut&&!GR.on;
 function fyBump(Q,kind,vn,o){const c=sim,t=stats.t,kmh=vn*KMH;if(guide.demo||(L._st&&L._st.pend))return;if(kmh>=20){gameRecEv('hit','撞上');pendFail(FY_FAIL.hard,FY_FAIL.hardL.slice());return;}
  const fresh=t-Q.bt>1.5;Q.bt=t;if(!fresh)return;Q.bn++;c.hitVn=Math.max(c.hitVn,Math.max(1.05,vn));c.hitKind='car';if(o){c.hitX=o.px;c.hitZ=o.pz;c.hitY=c.y+.6;}
@@ -88,12 +95,12 @@ function fyHum(k){const A=audio;if(!A.ctx||!A.on||!A.buf)return;if(!FY.hum){if(k
 const FY_JOINT=[149.2,166,181.9,288,304];
 function fyFrame(dt){if(!fyOn())return;const st=L._st||{},Q=st.fy||FY.q0||(FY.q0=fyNew()),c=sim,aft=!!FY_AFT[Q.ph],sail=Q.ph==='sail',cine=FY.cineOn;
  // 門、港口、跳板
- const S=FYW.sh;S.V1.visible=!aft&&!sail;S.V0.visible=!S.V1.visible;S.D0[0].visible=S.D0[1].visible=aft||sail;S.D1[0].visible=S.D1[1].visible=!aft;FYW.A.visible=FYW.RA.visible=!aft&&!sail;FYW.B.visible=FYW.RB.visible=aft;FYW.deckFront.visible=!aft;FYW.deck.visible=!cine;
+ const S=FYW.sh;S.V1.visible=!aft&&!sail;S.V0.visible=!S.V1.visible;S.D0.visible=aft||sail;S.D1.visible=!aft;const far=c.s<96&&!aft,deep=!cine&&c.s>197&&c.s<(aft?262:290);S.ext.visible=!deep;FYW.A.visible=FYW.RA.visible=!aft&&!sail&&(c.s<204||VIEW.cockpit||c.gear==='R');FYW.B.visible=FYW.RB.visible=aft;FYW.deck.visible=!cine;FYW.deckCars.visible=!far;if(FYW.dkA!==aft){FYW.dkA=aft;for(const m of FYW.deckCars.children)m.geometry.setDrawRange(0,aft?m.userData.n1:Infinity);}   // 看不到的一側不畫
  // 車列
  for(let i=0;i<4;i++){const o=FYW.cv[i],q=Q.q[i];o.visible=!!q.on&&!cine;if(!o.visible)continue;const d=fyLat(q.s),d0=i===3&&aft?d:d,p=posAt(clamp(q.s,0,totalLen-1),d0);o.position.set(p.x,p.y,p.z);o.rotation.set(-Math.atan((posAt(q.s+1.3,0).y-posAt(Math.max(0,q.s-1.3),0).y)/2.6),p.h+Math.atan((fyLat(q.s+.8)-fyLat(q.s-.8))/1.6),0);
   const w=o.userData.wheels;if(w&&dt)for(const h of w)if(h.children[0])h.children[0].rotation.x+=q.v/.33*dt;const tl=o.userData.tl;if(tl){const br=q.v<(o.userData.fyv||0)-.002||(q.v<.05&&Q.ph!=='sail'&&!(i<3&&Q.ph==='park'));o.userData.fyv=q.v;tl.color.setHex(br?0xff2a1a:0x5a0c0c);}}
  // 誘導員：面向玩家的車；只有現在負責的那位比手勢
- for(let i=0;i<FYW.mk.length;i++){const m=FYW.mk[i];m.visible=!cine&&(i===3||(i===4)===aft);if(!m.visible)continue;const dx=c.x-m.position.x,dz=c.z-m.position.z,D=Math.hypot(dx,dz);if(D>75){m.visible=D<130;if(D>=130)continue;}
+ for(let i=0;i<FYW.mk.length;i++){const m=FYW.mk[i];const dx=c.x-m.position.x,dz=c.z-m.position.z,D=Math.hypot(dx,dz);m.visible=!cine&&(i===3||(i===4)===aft)&&D<(i===0?70:52)&&c.s<m.userData.s+14;if(!m.visible)continue;
   const pa=posAt(m.userData.s,m.userData.d),ty=(D<.5||c.s>m.userData.s+3)?pa.h+Math.PI:Math.atan2(dx,dz);m.rotation.y+=wrapA(ty-m.rotation.y)*(dt?1-Math.exp(-5*dt):1);const act=Q.gi===i&&Q.g;fyCrewPose(m,act||'rest',VIS.t,dt||1);}
  // 輪擋
  {const ck=FYW.chock,on=!!Q.ch&&!cine;ck.visible=on;if(on){const u=car.userData.c161,rW=u&&u.Q?u.Q.rW:.33,aF=u&&u.Q?u.Q.axF:VEH.a,aR=u&&u.Q?u.Q.axR:-VEH.b,w=car.userData.dims.wid/2-.2;ck.position.set(c.x,c.y,c.z);ck.rotation.y=c.psi;[[1,aF+rW+.1],[-1,aF+rW+.1],[1,aR-rW-.1],[-1,aR-rW-.1]].forEach(([s,z],k)=>ck.children[k].position.set(s*w,0,z));}}
@@ -112,7 +119,7 @@ const FY_SKY=[[0,'#e09a72','#ffd9b8',.72,.55,0],[.16,'#4a4f78','#b9b2d8',.42,.18
 function fySky(u){let i=1;while(i<FY_SKY.length-1&&u>FY_SKY[i][0])i++;const a=FY_SKY[i-1],b=FY_SKY[i],k=clamp((u-a[0])/(b[0]-a[0]),0,1);return{bg:_fyc.set(a[1]).lerp(_fyc2.set(b[1]),k).clone(),hc:new THREE.Color(a[2]).lerp(_fyc2.set(b[2]),k),h:lerp(a[3],b[3],k),s:lerp(a[4],b[4],k),n:lerp(a[5],b[5],k)};}
 function fyInK(){const F=FYW.FD;if(!F)return 0;const zc=fyInv(F,camera.position.x,camera.position.z),zp=fyInv(F,sim.x,sim.z),f=q=>Math.abs(q[0])<9.9?fySS(-5,5,q[1])*(1-fySS(99,109,q[1])):0;return state==='run'||state==='pause'||state==='result'?.45*f(zc)+.55*f(zp):0;}
 function fyLight(){const k=FY.k=FY.cineOn?0:fyInK();FYSV.on=true;FYSV.hc.copy(hemi.color);FYSV.hg.copy(hemi.groundColor);FYSV.sc.copy(sun.color);FYSV.amb=visAmb?visAmb.intensity:0;
- flakes.visible=false;if(FYW.veilM){FYW.veilM.opacity=.52*(1-k);for(const m of FYW.veil)m.visible=k<.97;}
+ flakes.visible=false;if(FYW.veilM){FYW.veilM.opacity=.52*(1-k);const zc=fyInv(FYW.FD,camera.position.x,camera.position.z)[1];FYW.veil.forEach((m,i)=>{m.visible=k<.97&&(i?zc>FYS.Z-.35:zc<.35);});}
  if(FY.cineOn){const u=clamp(FY.cineU,0,1),K=fySky(u);scene.fog.color.copy(K.bg);scene.background.copy(K.bg);scene.fog.density=.0042;hemi.color.copy(K.hc);hemi.groundColor.copy(K.bg).multiplyScalar(.6);hemi.intensity=K.h;sun.intensity=K.s;sun.color.copy(K.hc);sky.visible=false;if(visAmb)visAmb.intensity=.02+.06*(1-K.n);
   if(FYW.win){FYW.win.visible=K.n>.02;FYW.win.material[0].opacity=K.n*.95;}if(FYW.stars)FYW.stars.material.opacity=K.n;FYW.seaM.color.setScalar(lerp(1,.35,K.n));return;}
  if(FYW.win&&FYW.win.visible)FYW.win.visible=false;if(FYW.seaM)FYW.seaM.color.setScalar(1);
@@ -125,7 +132,28 @@ function fyLight(){const k=FY.k=FY.cineOn?0:fyInK();FYSV.on=true;FYSV.hc.copy(he
 {const _s=visShadowFrame;visShadowFrame=function(P){const r=_s.apply(this,arguments);if(fyOn())try{const ind=(FY.k||0)>.45;for(const o of VIS2.shObjs){const ci=o&&o.userData&&o.userData.visCast;if(ci&&ci.blob)ci.blob.visible=ind||!ci.on;}}catch(e){fyLog(e,'shadow');}return r;};}
 // 地面反光層（練習場那套）：這關不用
 {const _g=visGroundFill;visGroundFill=function(){if(L&&L.fy17){VISG.s0=sim.s;VISG.dirty=false;VISG.x0=Math.round(sim.x/2)*2-60;VISG.z0=Math.round(sim.z/2)*2-60;return;}return _g.apply(this,arguments);};}
-{const _v=visFrame;visFrame=function(){const on=fyOn();const r=_v.apply(this,arguments);if(on&&VISG.mesh)VISG.mesh.visible=false;return r;};}
+// 船艙裡車漆反射的是天花板和燈管，不是天空（原本引擎蓋會反白）
+function fyEnvIn(){if(FY.envIn)return FY.envIn;const f=t=>{const c=document.createElement('canvas');c.width=c.height=32;const g=c.getContext('2d');if(t==='py'){g.fillStyle='#4e5252';g.fillRect(0,0,32,32);g.fillStyle='#e9e6d6';for(const x of[7,15,23])for(let y=1;y<32;y+=8)g.fillRect(x,y,2,5);}else if(t==='ny'){g.fillStyle='#39423d';g.fillRect(0,0,32,32);}
+  else{const G=g.createLinearGradient(0,0,0,32);G.addColorStop(0,'#565a5a');G.addColorStop(.42,'#6d716f');G.addColorStop(.52,'#3f4543');G.addColorStop(1,'#39423d');g.fillStyle=G;g.fillRect(0,0,32,32);}return c;};
+ const t=new THREE.CubeTexture(['px','nx','py','ny','pz','nz'].map(f));t.encoding=THREE.sRGBEncoding;t.needsUpdate=true;return FY.envIn=t;}
+function fyEnv(){const on=(FY.k||0)>.5;if(!on&&!FY.envOn)return;const E=fyEnvIn(),L0=[];for(const k in CAR_PAINT)L0.push(CAR_PAINT[k]);if(CAR_SH&&CAR_SH.glass)L0.push(CAR_SH.glass);if(hqOn()){for(const k in HQC.paint)L0.push(HQC.paint[k]);if(HQC.glass)L0.push(HQC.glass);if(!HQ2.uCube.value){for(const k in HQ2.paintP)L0.push(HQ2.paintP[k]);if(HQ2.glassP)L0.push(HQ2.glassP);}}
+ if(on){FY.envOn=FY.envOn||new Map();for(const m of L0)if(m.envMap&&m.envMap!==E){FY.envOn.set(m,m.envMap);m.envMap=E;}}else fyEnvOff();}
+function fyEnvOff(){if(!FY.envOn)return;for(const[m,e]of FY.envOn)if(m.envMap===FY.envIn)m.envMap=m.userData.v22env&&V22.env?(TOD.P&&TOD.P.envN?VIS_ENV_N:V22.env):e;FY.envOn=null;}
+// 室內後照鏡：原本是一張固定的「天空＋馬路」圖，船艙裡不對 → 換成真的往後看的畫面（256×64；車子每走 35 公分或每秒才重畫一次，只在車內視角）
+function fyMirMats(){const o=[];for(const m of window.__hqMir||[])o.push(m);if(typeof CK14!=='undefined'&&CK14.mir&&!o.includes(CK14.mir))o.push(CK14.mir);return o;}
+function fyMirror(){const on=!!(L&&L.fy17&&FYW.root&&VIEW.cockpit&&car&&!FY.cineOn&&(state==='run'||state==='pause'));let R=FY.mir;
+ if(!on){if(FY.mirOn){for(const[m,t]of FY.mirOn){m.map=t;m.needsUpdate=true;}FY.mirOn=null;if(R)R.pl.visible=false;}return;}
+ if(!R){const rt=new THREE.WebGLRenderTarget(256,64,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,encoding:THREE.sRGBEncoding});rt.texture.generateMipmaps=false;rt.texture.repeat.x=-1;rt.texture.offset.x=1;
+  const pl=new THREE.Mesh(new THREE.PlaneGeometry(.186,.0385),new THREE.MeshBasicMaterial({map:rt.texture,color:0xd8d8d8,depthTest:false,depthWrite:false}));pl.renderOrder=101;pl.frustumCulled=false;pl.visible=false;VCK.grp.add(pl);R=FY.mir={rt,pl,cam:new THREE.PerspectiveCamera(15,4,.4,220),x:1e9,z:1e9,t:-9,n:0};}
+ if(!FY.mirOn)FY.mirOn=new Map();for(const m of fyMirMats())if(m.map!==R.rt.texture){FY.mirOn.set(m,m.map);m.map=R.rt.texture;m.needsUpdate=true;}
+ const F=!hqOn()&&typeof F24!=='undefined'&&F24.ck&&F24.ck.F;R.pl.visible=!!F;if(F){const v=Math.hypot(F.gV[0],F.gV[1]),tY=F.gB+F.gV[0]/v*.75,tZ=-.985+F.gV[1]/v*.75;R.pl.position.set((F.pil[0]+F.pil[1])/2-.07,tY-.06,tZ+.0985);R.pl.rotation.set(.08,.12,0);}
+ const c=sim,t=stats.t||0;if(Math.hypot(c.x-R.x,c.z-R.z)<.35&&Math.abs(t-R.t)<1&&R.n)return;R.x=c.x;R.z=c.z;R.t=t;R.n++;
+ const D=car.userData.dims,b=D.rear||2;R.cam.position.set(c.x-Math.sin(c.psi)*(b-.5),c.y+1.45,c.z-Math.cos(c.psi)*(b-.5));R.cam.rotation.set(0,c.psi,0);R.cam.updateMatrixWorld(true);
+ const hid=[],hide=o=>{if(o&&o.visible){o.visible=false;hid.push(o);}};hide(car);hide(VCK.grp);const sm=renderer.shadowMap,au=sm.autoUpdate,nu=sm.needsUpdate,prt=renderer.getRenderTarget();sm.autoUpdate=false;sm.needsUpdate=false;
+ try{renderer.setRenderTarget(R.rt);renderer.clear();_visRender(scene,R.cam);}finally{renderer.setRenderTarget(prt);sm.autoUpdate=au;sm.needsUpdate=nu;for(const o of hid)o.visible=true;}}
+// 船身的字左右各一份：只畫鏡頭這一側的
+const fyNmV=new THREE.Vector3();function fyNames(){const g=FYW.ship;if(!g)return;const L=FYW.nm||(FYW.nm=(()=>{const o=[];g.traverse(m=>{if(m.userData.fyName){if(!m.geometry.boundingSphere)m.geometry.computeBoundingSphere();o.push([m,Math.sign(m.geometry.boundingSphere.center.x)]);}});return o;})());if(!L.length)return;fyNmV.copy(camera.position);L[0][0].parent.worldToLocal(fyNmV);for(const[m,q]of L)m.visible=!q||fyNmV.x*q>-1;}
+{const _v=visFrame;visFrame=function(){const on=fyOn();const r=_v.apply(this,arguments);if(on){if(VISG.mesh)VISG.mesh.visible=false;fyNames();fyEnv();fyMirror();if(V23.flareEl&&(FY.cineOn||FY.k>.2))V23.flareEl.style.opacity=0;if(FY.cineOn)for(const o of scene.children)if(o.isPoints&&o.visible&&o.layers.mask){FY.hid=FY.hid||[];FY.hid.push([o,o.layers.mask]);o.layers.mask=0;}}if(FY.hid&&!(on&&FY.cineOn)){for(const[o,m]of FY.hid)o.layers.mask=m;FY.hid=null;}if(!on){if(FY.envOn)fyEnvOff();if(FY.mirOn)fyMirror();}return r;};}
 {const _u=updateCarVisual;updateCarVisual=function(dt,now){const r=_u.apply(this,arguments);if(L&&L.fy17&&!GR.on)try{fyFrame(state==='pause'?0:dt);}catch(e){fyLog(e,'frame');}return r;};}
 /* ---------- 鏡頭：甲板上靠近一點、不碰到樑；航行時繞著船看 ---------- */
 {const _u=updateCamera;updateCamera=function(dt,attract){const r=_u.apply(this,arguments);try{if(!fyOn()||(window.__dojo&&window.__dojo.camHook)||GR.on)return r;
@@ -134,7 +162,7 @@ function fyLight(){const k=FY.k=FY.cineOn?0:fyInK();FYSV.on=true;FYSV.hc.copy(he
   const cp=camera.position,m=lerp(1,camera.aspect<.9?.7:.86,k);cp.x=c.x+(cp.x-c.x)*m;cp.z=c.z+(cp.z-c.z)*m;cp.y=lerp(cp.y,c.y+3.2,k);const q=fyInv(F,cp.x,cp.z);if(q[1]>-.5){const lx=clamp(q[0],-8.7,8.7),w=fyW(F,lx,q[1]);cp.x=w[0];cp.z=w[1];}
   if(!LOOK.applied)camera.lookAt(cam.look.x,cam.look.y+.15*k,cam.look.z);sky.position.copy(cp);}catch(e){fyLog(e,'cam');}return r;};}
 const _fyv=new THREE.Vector3(),_fyv2=new THREE.Vector3();
-function fyCineCam(dt){const Q=fyQ(),T=guide.demo?3.4:FY.sailT||10,u=FY.cineU=Q?clamp((stats.t-Q.t0)/T,0,1):FY.cineU||0,e=u*u*(3-2*u);const g=FYW.ship;g.updateMatrixWorld(true);_fyv.set(lerp(-62,-88,e),lerp(17,27,e),lerp(150,34,e));_fyv2.set(lerp(-4,0,e),lerp(12,13,e),lerp(84,58,e));g.localToWorld(_fyv);g.localToWorld(_fyv2);
+function fyCineCam(dt){const Q=fyQ(),T=guide.demo?3.4:FY.sailT||10,u=FY.cineU=Q?clamp((stats.t-Q.t0)/T,0,1):FY.cineU||0,e=u*u*(3-2*u);const g=FYW.ship;g.updateMatrixWorld(true);_fyv.set(lerp(-66,-158,e),lerp(15,44,e),lerp(166,-44,e));_fyv2.set(lerp(-5,0,e),lerp(12,9,e),lerp(86,60,e));g.localToWorld(_fyv);g.localToWorld(_fyv2);
  camera.position.copy(_fyv);camera.up.set(0,1,0);camera.lookAt(_fyv2);camera.fov=camera.aspect<.9?64:44;camera.far=700;camera.updateProjectionMatrix();camera.updateMatrixWorld();cam.init=false;
  if(!FYW.stars){const n=260,P=new Float32Array(n*3),R=rng(77);for(let i=0;i<n;i++){const a=R()*6.283,h=.06+R()*.9;P[i*3]=Math.cos(a)*Math.cos(h)*520;P[i*3+1]=Math.sin(h)*520;P[i*3+2]=Math.sin(a)*Math.cos(h)*520;}const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));
   FYW.stars=new THREE.Points(G,new THREE.PointsMaterial({color:0xffffff,size:2,sizeAttenuation:false,transparent:true,opacity:0,fog:false,depthWrite:false}));FYW.stars.frustumCulled=false;FYW.root.add(FYW.stars);
