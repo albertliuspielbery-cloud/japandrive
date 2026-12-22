@@ -95,7 +95,8 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
   const bad=[];for(const id in r){const o=r[id],n=s=>s.replace(/\s+/g,' ').toLowerCase();if(!o.ok0||!o.ok1)bad.push(id+':答案不是第 1 個');
    if(id==='tw'){if(!(lang==='zh'?/日文譯本/:/translation/i).test(o.q0[0])||!(/eTag/).test(o.q1[2]))bad.push('tw 原句變了');}
    else{if(!n(o.doc).startsWith(n(o.q0[0])))bad.push(id+':選項≠REGION「'+o.q0[0]+'」');if(!n(o.w1+o.w2).includes(n(o.doc).slice(0,60)))bad.push(id+':說明不是 REGION 的');if(!n(o.e2).includes(n(o.toll).slice(0,24)))bad.push(id+':收費比較「'+o.e2+'」');
-    if(!['jp','xx'].includes(id)&&!o.q0[0].includes(o.z))bad.push(id+':沒有地名');if(/台灣|Taiwan|eTag/.test(o.all))bad.push(id+':還有台灣「'+(o.all.match(/.{0,14}(台灣|Taiwan|eTag).{0,14}/)||[])[0]+'」');if(new Set(o.q0).size!==3||new Set(o.q1).size!==3)bad.push(id+':選項重複');}
+    if(!['jp','xx'].includes(id)&&!o.q0[0].includes(o.z))bad.push(id+':沒有地名');const al=id==='xx'?o.all.replace(/瑞士、德國、法國、比利時、摩納哥、台灣的駕照|Switzerland, Germany, France, Belgium, Monaco and Taiwan/gi,''):o.all;   // 「其他」：日文譯本適用的六個地方照實列出來
+    if(/台灣|Taiwan|eTag/.test(al))bad.push(id+':還有台灣「'+(al.match(/.{0,14}(台灣|Taiwan|eTag).{0,14}/)||[])[0]+'」');if(new Set(o.q0).size!==3||new Set(o.q1).size!==3)bad.push(id+':選項重複');}
    if(lang==='en'&&HAN.test(o.all))bad.push(id+':英文有中文「'+(o.all.match(/.{0,10}[\u3400-\u9fff]+.{0,10}/)||[])[0]+'」');}
   ok('desk-regions-'+lang,Object.keys(r).length===11&&!bad.length,bad.length?bad:Object.fromEntries(Object.entries(r).map(([k,o])=>[k,o.q0[0]])));if(lang==='zh')console.log('收費說明',JSON.stringify(Object.fromEntries(Object.entries(r).map(([k,o])=>[k,o.e2.replace(/\n/g,' ')]))).slice(0,1500));
   errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}

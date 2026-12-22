@@ -1,5 +1,5 @@
 // [1.6.1-CRASH] 改前／改後截圖：node tools/crash161/shots.js <tag> [on|ultra|off]（APP_HTML 指到改前打包＝改前）
-// 場景（ONLY=car,rail,snow,heavy,deer,result）：撞車（中度）、撞護欄、撞雪牆、多次撞擊後的重損外觀＋車損圖示、撞到鹿（不血腥的處理）、結果頁
+// 場景（ONLY=car,rail,snow,heavy,deer,result；另有 heavyR＝右前重撞近照）：撞車（中度）、撞護欄、撞雪牆、多次撞擊後的重損外觀＋車損圖示、撞到鹿（不血腥的處理）、結果頁
 // 輸出 tools/work/crash161/raw/<tag>_<場景>.png（430×932 @2x）
 const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('path');const env=require('../lib/env');
 const tag=process.argv[2]||'after',HQV=process.argv[3]||'on',ONLY=(process.env.ONLY||'car,rail,snow,heavy,deer,result').split(',');
@@ -32,10 +32,10 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    else if(sc==='snow'){start('free');let sS=null,dS=null;for(let s=120;s<700&&sS==null;s+=4)for(const d of[3.6,4.2,4.8,5.4]){if(D.wallAt(s,d)&&E('WA').kind==='snow'){sS=s;dS=d;break;}}
     place(sS-14,1.5,0.42,38/3.6);const tH=after(0.25,{thr:.12,brk:0,steer:0});info={sS,dS,tH};
     D.camHook=frozen(car(),1.0,3.2,-7.0,1.6,.4,2.0,50);}
-   else if(sc==='heavy'||sc==='mid'||sc==='result'){start('free');let T=parked(318,1.5);const kmh=sc==='mid'?22:34;
+   else if(sc==='heavy'||sc==='heavyR'||sc==='mid'||sc==='result'){const sg=sc==='heavyR'?-1:1;start('free');let T=parked(318,1.5);const kmh=sc==='mid'?22:34;
     // 截圖安排（撞完停 5.5 秒，白色蒸汽、碎片散掉再拍）：一次偏左正面追撞（真的玩就是事故 → 結果頁）。heavy 為了拍車子，撞完把「等結算」拿掉讓車停在路上
-    place(300,1.5-0.45,0,kmh/3.6);after(0.25,{thr:.1,brk:0,steer:0});
-    if(sc!=='result'){const s0=D.L()._st;if(s0)s0.pend=null;c().crashKind='';T.obj.visible=false;T.active=false;hold.length=0;run(5.5,{thr:0,brk:1,steer:0});D.camHook=local(car(),2.5,1.75,3.9,.3,.42,1.1,44);}   // 左前 3/4：前車在左邊 0.45 m，撞到的是左前角
+    place(300,1.5-0.45*sg,0,kmh/3.6);after(0.25,{thr:.1,brk:0,steer:0});
+    if(sc!=='result'){const s0=D.L()._st;if(s0)s0.pend=null;c().crashKind='';T.obj.visible=false;T.active=false;hold.length=0;run(5.5,{thr:0,brk:1,steer:0});D.camHook=sg>0?local(car(),2.5,1.75,3.9,.3,.42,1.1,44):local(car(),-1.75,1.3,3.75,-.42,.55,1.45,34);}   // heavyR＝右前近照；左前 3/4：前車在左邊 0.45 m，撞到的是左前角
     else{for(let i=0;i<200&&D.state()==='run';i++)run(.05,{thr:0,brk:1,steer:0});await new Promise(r=>setTimeout(r,1500));}}
    else if(sc==='deer'){start('abs');const L=D.L();run(30,{thr:.45,brk:0,steer:0},()=>L._st&&L._st.deerHit);
     run(.7,()=>{const p=L._st&&L._st.pend;if(p)p.t0=D.stats().t;return{thr:0,brk:0,steer:0};});info.hit=!!(L._st&&L._st.deerHit);D.camHook=frozen(car(),-1.4,3.4,-7.5,0,.6,14,54);}   // 截圖安排：撞到後 0.7 秒（延後結算才拍得到那一刻）
