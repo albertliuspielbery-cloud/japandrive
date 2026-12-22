@@ -132,12 +132,13 @@ const _c161tri=u=>1-4*Math.abs(u-Math.floor(u+0.5));   // 三角波 −1..1（�
 function c161G(x,y,z,zone,P,o,nx,ny,nz){o[0]=o[1]=o[2]=0;const yn=(y-P.y0)/P.H,xr=clamp(x/P.W2,-1,1);
  if(zone>=4){   // 4／5：重撞才有的（損壞值 0.45 以上才開始套）：引擎蓋 V 形拱起＋前緣翹起＋和葉子板之間的縫、保險桿脫鉤再垂、更深的皺摺
   const sg=zone===4?1:-1,ze=sg>0?P.zf:-P.zr,t=(sg*z-(ze-P.Lz))/P.Lz;if(t<=0)return 0;const e=_c161ss(0,1,t),side=0.5+0.5*P.sd*xr,k=e*(0.3+0.7*side);
-  const hood=_c161ss(0.5,0.75,yn),low=1-_c161ss(0.3,0.46,yn),mid=_c161ss(0.28,0.5,yn)*(1-_c161ss(0.55,0.8,yn)),lam=1-Math.min(1,Math.abs(t-0.5)/0.5),fold=_c161tri(t*1.5+0.25)*_c161ss(0,0.35,t);
+  const hood=_c161ss(0.5,0.75,yn)*(1-_c161ss(1.05,1.5,y-P.y0)),low=1-_c161ss(0.3,0.46,yn),mid=_c161ss(0.28,0.5,yn)*(1-_c161ss(0.55,0.8,yn)),lam=1-Math.min(1,Math.abs(t-0.5)/0.5),fold=_c161tri(t*1.5+0.25)*_c161ss(0,0.35,t);
   o[1]+=hood*(0.2*lam*k+0.2*_c161ss(0.72,1,t)*(0.4+0.6*side));
   {const gw=hood*_c161ss(0.55,0.75,Math.abs(xr))*_c161ss(0.5,0.75,ny||0);if(gw>0){const g=gw*k*(0.6+0.4*Math.sin(z*23+x*7));o[1]+=0.06*g;o[0]+=-Math.sign(x)*0.035*g;}}   // 引擎蓋邊（法線朝上那面）抬起＝和葉子板之間的縫；位置、法線都平滑過渡
   o[1]+=-low*k*0.085*side+0.05*k*fold*mid;o[0]+=-0.03*k*Math.abs(fold)*mid*xr;o[0]+=0.03*k*low*(-P.sd);return k;}
  if(zone<2){const sg=zone===0?1:-1,ze=sg>0?P.zf:-P.zr,t=(sg*z-(ze-P.Lz))/P.Lz;if(t<=0)return 0;const e=_c161ss(0,1,t),side=0.5+0.5*P.sd*xr,k=e*(0.22+0.78*side);
-  const hood=_c161ss(0.5,0.75,yn),low=1-_c161ss(0.3,0.46,yn),mid=_c161ss(0.28,0.5,yn)*(1-_c161ss(0.55,0.8,yn));   // 過渡帶寬（不壓扁三角形）
+  const hood=_c161ss(0.5,0.75,yn)*(1-_c161ss(1.05,1.5,y-P.y0)),low=1-_c161ss(0.3,0.46,yn),mid=_c161ss(0.28,0.5,yn)*(1-_c161ss(0.55,0.8,yn));   // 過渡帶寬（不壓扁三角形）
+  // hood：離地約 1.35～1.8 m 以上不算引擎蓋（廂型車、露營車的車頂側板很長，抬一個角會整片扭掉）
   // 1 往車內縮（重撞撞擊角約 0.32 m、中度約 0.18 m；保險桿那層多一點）
   o[2]=-sg*(0.43+0.02*Math.sin(x*2.6+0.7))*k-sg*0.04*k*low;
   // 2 葉子板／車頭側面的皺摺：沿長度三道稜線（上下、內外交錯）
@@ -218,11 +219,11 @@ function c161Shape(){const P=c161Parts();if(!P)return;const body=P.find(p=>p.kin
    A.needsUpdate=true;if(na)Nn.needsUpdate=true;if(ca)Cc.needsUpdate=true;if(p===body&&!(g.userData&&g.userData.c161sub))g.computeBoundingSphere();}}
  C161.za=C161.z.slice();C161.retF=0.26*C161.z[0];C161.retR=0.26*C161.z[1];if(any){C161.cnt.shape++;c161LampPlace();try{c161ScuffBuild(body,bb);}catch(e){c161Log(e,'scuff');}}}
 // 開始關卡時先算好：前區（撞左／撞右）的細分表與位移場、原幾何的位移場
+function c161FieldRest(rest,zone,bb){return c161Field(null,zone,bb,{userData:{c161rest:rest}});}
 function c161Prep(){const tp=performance.now();try{c161Jit();if(!car)return;const P=car.userData.body?(V21D.parts||v21dParts()):null;if(!P||!P.length)return;const bb=c161BB(P),fs=C161.fs,body=P.find(p=>p.kind==='body');
  for(const sd of[1,-1]){C161.fs=sd;for(const p of P){const A=p.g0.attributes.position;if(!A||A.isInterleavedBufferAttribute||A.itemSize!==3)continue;for(const zn of[0,1,4,5]){if(p===body&&c161Plan(p.g0,bb,zn%4,sd))continue;c161Field(p,zn,bb,p.g0);}}   // 車殼本體撞到就換細分版，原幾何的不用備
-  if(body)for(const zn of[0,1]){const PL=c161Plan(body.g0,bb,zn,sd);if(PL){c161FieldRest(body,zn,bb,PL.rest);c161FieldRest(body,zn+4,bb,PL.rest);c161ScuffCand(PL.rest.pos,bb,zn);}}}
+  if(body)for(const zn of[0,1]){const PL=c161Plan(body.g0,bb,zn,sd);if(PL){c161FieldRest(PL.rest,zn,bb);c161FieldRest(PL.rest,zn+4,bb);c161ScuffCand(PL.rest.pos,bb,zn);}}}
  if(body)c161SpareFill(body,bb);c161ScuffMesh();C161.fs=fs;}catch(e){c161Log(e,'prep');}C161.prepMs=+(performance.now()-tp).toFixed(1);}
-function c161FieldRest(p,zone,bb,rest){const g={userData:{c161rest:rest}};return c161Field(p,zone,bb,g);}
 /* ---- 撞擊角的擦傷：灰色底漆＋銀色金屬刮痕（貼花：從車殼撞擊角附近的三角形複製一份，依面的方向投影貼圖，邊緣淡出） ---- */
 function c161ScuffTex(){if(C161.stex)return C161.stex;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d'),R=rng(16203);g.lineCap='round';
  for(let i=0;i<26;i++){const x=R()*256,y=R()*256,r=18+R()*40,gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,'rgba(150,154,158,.55)');gr.addColorStop(1,'rgba(150,154,158,0)');g.fillStyle=gr;g.beginPath();g.arc(x,y,r,0,7);g.fill();}   // 底漆

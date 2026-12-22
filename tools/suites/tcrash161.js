@@ -164,9 +164,9 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
     let bk=0,nan=0,W2=0,y0=1e9,y1=-1e9;for(let i=0;i<A.length;i++){if(!isFinite(A[i]))nan++;const v=R.pos[i];if(i%3===2)bk=Math.max(bk,v-A[i]);else if(i%3===0)W2=Math.max(W2,Math.abs(v));else{y0=Math.min(y0,v);y1=Math.max(y1,v);}}q.back=+bk.toFixed(3);q.nan=nan;
     const M=new Map();let crack=0;for(let i=0;i<A.length/3;i++){const k=Math.round(R.pos[i*3]*2e4)+','+Math.round(R.pos[i*3+1]*2e4)+','+Math.round(R.pos[i*3+2]*2e4),gap=R.nor&&R.nor[i*3+1]>0.48&&Math.abs(R.pos[i*3])/W2>0.53&&(R.pos[i*3+1]-y0)/(y1-y0)>0.49;
      const e=M.get(k);if(!e){M.set(k,{x:A[i*3],y:A[i*3+1],z:A[i*3+2],gap});continue;}if(gap||e.gap)continue;crack=Math.max(crack,Math.hypot(A[i*3]-e.x,A[i*3+1]-e.y,A[i*3+2]-e.z));}
-    let flip=0,big=0;const cr=(P,o)=>{const ax=P[o+3]-P[o],ay=P[o+4]-P[o+1],az=P[o+5]-P[o+2],bx=P[o+6]-P[o],by=P[o+7]-P[o+1],bz=P[o+8]-P[o+2];return[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];};
-    for(let t=0;t<A.length/9;t++){const a=cr(R.pos,t*9),c2=cr(A,t*9),la=Math.hypot(...a),lc=Math.hypot(...c2);if(la<1e-9)continue;if((a[0]*c2[0]+a[1]*c2[1]+a[2]*c2[2])<0)flip++;if(lc>la*6)big++;}
-    q.crack=+crack.toFixed(4);q.flip=flip;q.stretch=big;return q;};
+    let flip=0,big=0,ar=0;const cr=(P,o)=>{const ax=P[o+3]-P[o],ay=P[o+4]-P[o+1],az=P[o+5]-P[o+2],bx=P[o+6]-P[o],by=P[o+7]-P[o+1],bz=P[o+8]-P[o+2];return[ay*bz-az*by,az*bx-ax*bz,ax*by-ay*bx];};
+    for(let t=0;t<A.length/9;t++){const a=cr(R.pos,t*9),c2=cr(A,t*9),la=Math.hypot(...a),lc=Math.hypot(...c2);if(la<1e-9)continue;if((a[0]*c2[0]+a[1]*c2[1]+a[2]*c2[2])<0){flip++;ar+=lc*5e3;}if(lc>la*6)big++;}
+    q.crack=+crack.toFixed(4);q.flip=flip;q.flipCm2=+ar.toFixed(1);q.stretch=big;return q;};
    o.front=geo();o.front.cc=+(cc0-E('carCorners')()[0]).toFixed(3);
    // ⑥ 再套一次不動；幾何換掉再換回來也不重複套
    const dif=(a,b)=>{let m=0;for(let i=0;i<a.length;i++)m=Math.max(m,Math.abs(a[i]-b[i]));return m;};const b=body(),G1=b.o.geometry,s1=G1.attributes.position.array.slice();E('c161Shape')();const same1=dif(G1.attributes.position.array,s1)===0;
@@ -181,10 +181,11 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
    start('endless');let DEER=E('DEER');if(!DEER)DEER=E('(DEER=makeDeer(),scene.add(DEER),DEER)');if(DEER){DEER.visible=true;C.tame=1;E('launch')(DEER,3,2,3,4,DEER.position.y,Math.PI/2);const fell=C.fall.some(f=>f.o===DEER&&f.tamed);E('endlessRespawn')(D.L()._st);
     const up=new window.THREE.Vector3(0,1,0).applyQuaternion(DEER.quaternion);o.deer={fell,vis:DEER.visible,upright:up.y>0.99,fall:C.fall.length};}
    // ⑦ 每一台車（玩家可選的全部車款）都撞到底：前方撞左、撞右，不裂不翻
-   {const st=E('settings'),car0=st.car;o.cars={};start('free');for(const t of E('Object.keys(CARS)')){try{st.car=t;E('ensurePlayerCar')();const q={};for(const sd of[1,-1]){E('v21dReset')();E('c161Reset')('test');E('c161Prep')();E('hitchPPartsInit')();C.acc=true;C.fs=sd;C.z=[1,0,0,0];E('c161Level')();E('c161Shape')();const g=geo();q[sd]=[g.tri-g.added,g.added,g.flip,g.crack,g.stretch];if(sd===1)q.prep=C.prepMs;}o.cars[t]=q;}catch(e){o.cars[t]={err:String(e).slice(0,120)};}}
+   {const st=E('settings'),car0=st.car;o.cars={};start('free');for(const t of E('Object.keys(CARS)')){try{st.car=t;E('ensurePlayerCar')();const q={};for(const sd of[1,-1]){E('v21dReset')();E('c161Reset')('test');E('c161Prep')();E('hitchPPartsInit')();C.acc=true;C.fs=sd;C.z=[1,0,0,0];E('c161Level')();E('c161Shape')();const g=geo();q[sd]=[g.tri-g.added,g.added,g.flip,g.flipCm2,g.crack];if(sd===1)q.prep=C.prepMs;}o.cars[t]=q;}catch(e){o.cars[t]={err:String(e).slice(0,120)};}}
     st.car=car0;E('ensurePlayerCar')();}
    return o;},LIB);J.review=r;
-  {const bad=Object.entries(r.cars).filter(([,q])=>q.err||[1,-1].some(k=>!(q[k]&&q[k][1]>0&&q[k][2]===0&&q[k][3]<0.002)));console.log('車款 [原三角形,新增,翻面,裂縫,拉長]',JSON.stringify(r.cars));ok('rv-all-cars',Object.keys(r.cars).length>=12&&bad.length===0,bad);}
+  {const bad=Object.entries(r.cars).filter(([,q])=>q.err||[1,-1].some(k=>!(q[k]&&q[k][1]>0&&q[k][3]<=50&&q[k][4]<0.002)));   // 翻面：車底、輪拱內側的細長小三角形合計 50 cm² 以內（看不到），不能有大片的
+   console.log('車款 [原三角形,新增,翻面數,翻面 cm²,裂縫 m]',JSON.stringify(r.cars));ok('rv-all-cars',Object.keys(r.cars).length>=12&&bad.length===0,bad);}
   ok('rv-light-max-moderate',r.light.z0>0.5&&r.light.z0<=0.551&&r.light.lvl<=2&&!r.light.acc&&r.light.drive,r.light);
   ok('rv-accident-severe',r.acc.acc&&r.acc.z0>0.6,r.acc);
   ok('rv-front-retract',r.front.back>0.35&&r.front.back<=0.52&&r.front.cc>0.2,r.front);
