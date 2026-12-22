@@ -19,7 +19,13 @@ const LIB=`window.__k17=(()=>{const D=window.__dojo,E=window.__ev,K=D.kyt17;D.ma
  const props=()=>K.KYT.props.map(P=>{const p=P.o.position;return[+p.x.toFixed(4),+p.y.toFixed(4),+p.z.toFixed(4),+P.o.rotation.y.toFixed(4),P.o.visible];});
  const simS=()=>{const c=D.sim;return['x','z','psi','s','d','u','speed'].map(k=>+(+c[k]).toFixed(5));};
  return{D,E,K,cv,toTap,tapZ,props,simS};})();`;
-const lib=async pg=>{await pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.kyt17,null,{timeout:300000});await pg.waitForTimeout(800);await pg.evaluate(LIB);};
+const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.kyt17,null,{timeout:300000});await pg.waitForTimeout(1500);await pg.evaluate(LIB);return;}catch(e){console.log('lib retry',String(e).slice(0,120));await pg.waitForTimeout(3000);}}throw new Error('lib');};
+const {chromium}=require('playwright-core');const env17=require('../lib/env');
+async function openEn(vw,vh,init){const src=fs.readFileSync(path.join(env17.WORK,'en_test.html'),'utf8'),P=path.join(env17.WORK,'__en17.html');if(src.split('window.__dojo={').length!==2)throw new Error('hook');fs.writeFileSync(P,src.replace('window.__dojo={','window.__ev=s=>eval(s);window.__dojo={'));
+ const br=await chromium.launch({executablePath:env17.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const ctx=await br.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:1,isMobile:true,hasTouch:true});const pg=await ctx.newPage();const errs=[];
+ pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console:'+m.text().slice(0,200));});
+ await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(env17.three,'utf8'),contentType:'application/javascript'}));await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await pg.route('https://fonts.gstatic.com/**',r=>r.abort());
+ await pg.addInitScript(init);await pg.goto('file://'+P,{timeout:300000,waitUntil:'domcontentloaded'});return{br,pg,errs};}
 const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-a.length))t=t.split(w).join('');return(t.match(/[\u3400-\u9fff]+/g)||[]);};
 (async()=>{const errs=[];
  if(['open','q','all','res'].some(want)){const P=await open(390,844,1,{init:INIT('zh',false)});errs.push(...P.errs);const pg=P.pg;await lib(pg);
@@ -72,7 +78,7 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
    else ok('live off → no pop quiz',!r.got,r);}
   catch(e){ok('live',false,String(e).slice(0,300));}
   await P.br.close();}}
- if(want('en')){const P=await open(390,844,1,{init:INIT('en',false)});errs.push(...P.errs);const pg=P.pg;await lib(pg);
+ if(want('en')){const P=await openEn(390,844,INIT('en',false));errs.push(...P.errs);const pg=P.pg;await lib(pg);
   try{const r=await pg.evaluate(async()=>{const {D,K,toTap,tapZ}=window.__k17;const txt=[];const g=id=>{const e=document.getElementById(id);if(e&&!e.hidden)txt.push(e.innerText);};
     const i=D.LEVELS.findIndex(l=>l.key==='kyt17');D.openBrief(i);await new Promise(r=>setTimeout(r,200));g('gmKyt');document.querySelectorAll('#gmKyt .kyt-mc')[1].click();await new Promise(r=>setTimeout(r,100));g('gmKyt');
     K.KYT.lastMiss=K.KQ.map(q=>q.id);K.start('miss');for(let n=0;n<K.KQ.length;n++){toTap();g('kytHud');const Z=K.zones();if(Z[0])tapZ(Z[0]);g('kytHud');K.reveal();K.frame(.05);await new Promise(r=>setTimeout(r,0));g('kytHud');K.next();}

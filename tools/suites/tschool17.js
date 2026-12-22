@@ -20,7 +20,13 @@ const LIB=`window.__t17=(()=>{const D=window.__dojo,E=window.__ev;const idx=()=>
  const lanePol=(kmh,dd)=>()=>{const c=D.sim,a=D.posAt(Math.min(c.s+6+Math.max(c.u,0)*.5,9999),dd==null?.9:dd),w=x=>{while(x>Math.PI)x-=2*Math.PI;while(x<-Math.PI)x+=2*Math.PI;return x;};const v=c.speed*3.6;
   return{thr:v<kmh-1?.35:0,brk:v>kmh+2?.3:0,steer:Math.max(-1,Math.min(1,w(Math.atan2(a.x-c.x,a.z-c.z)-c.psi)*2.4)),analog:true,steerAnalog:true};};
  return{D,E,idx,start,S,drive,lanePol};})();`;
-const lib=async pg=>{await pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.sch17,null,{timeout:300000});await pg.waitForTimeout(800);await pg.evaluate(LIB);};
+const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.sch17,null,{timeout:300000});await pg.waitForTimeout(1500);await pg.evaluate(LIB);return;}catch(e){console.log('lib retry',String(e).slice(0,120));await pg.waitForTimeout(3000);}}throw new Error('lib');};
+const {chromium}=require('playwright-core');const env17=require('../lib/env');
+async function openEn(vw,vh,init){const src=fs.readFileSync(path.join(env17.WORK,'en_test.html'),'utf8'),P=path.join(env17.WORK,'__en17.html');if(src.split('window.__dojo={').length!==2)throw new Error('hook');fs.writeFileSync(P,src.replace('window.__dojo={','window.__ev=s=>eval(s);window.__dojo={'));
+ const br=await chromium.launch({executablePath:env17.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const ctx=await br.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:1,isMobile:true,hasTouch:true});const pg=await ctx.newPage();const errs=[];
+ pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console:'+m.text().slice(0,200));});
+ await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(env17.three,'utf8'),contentType:'application/javascript'}));await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));await pg.route('https://fonts.gstatic.com/**',r=>r.abort());
+ await pg.addInitScript(init);await pg.goto('file://'+P,{timeout:300000,waitUntil:'domcontentloaded'});return{br,pg,errs};}
 const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-a.length))t=t.split(w).join('');return(t.match(/[\u3400-\u9fff]+/g)||[]);};
 (async()=>{const errs=[];
  // ================= build / play / demo / bad / frz / ghost =================
@@ -58,7 +64,7 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
     let t=0;while(D.state()==='run'&&D.sim.s<S().L.h6-30&&t<200){if(D.sch17.frz()){D.sch17.answer(D.sch17.SCH_Q[D.sch17.frz().k].a);D.sch17.go();}D.runFrame(1/60,D.coachPolicy());t+=1/60;}
     for(let i=0;i<40;i++)D.runFrame(1/60,D.coachPolicy());E('visFrame')();const s=S();for(const k of['p1','van','p3','onc']){const C=s.C[k];if(C&&C.v)chk(k,O.cars[k],C.s,C.d);}
     // 撞得到：把車子放在停著的車後面直直開過去
-    start(99);const s2=S();E('placeSim')(s2.C.p1.s-8,1.6,0,15/3.6);let hit=null;for(let i=0;i<300&&D.state()==='run';i++){D.runFrame(1/60,{thr:.2,brk:0,steer:0,analog:true,steerAnalog:true});const st=D.LEVELS[window.__t17.idx()]._st;if(st.pend){hit=st.pend.reason;break;}}
+    start(99);const s2=S();E('placeSim')(s2.C.p1.s-8,1.6,0,15/3.6);let hit=null;for(let i=0;i<300&&D.state()==='run';i++){D.runFrame(1/60,{thr:.2,brk:0,steer:0,analog:true,steerAnalog:true});const st=D.LEVELS[window.__t17.idx()]._st;if(st.pend){hit=st.pend.reason;break;}}const blocked=D.sim.s<s2.C.p1.s-2.2;if(!hit&&blocked)hit='blocked@'+(D.sim.s-s2.C.p1.s).toFixed(1);
     // 換關後行人代理不留在舊世界
     const n0=[...E('V23C').prox].filter(o=>o.userData.v23k&&String(o.userData.v23k).startsWith('sch')).length;D.openBrief(D.LEVELS.findIndex(l=>l.key==='city'));const n1=[...E('V23C').prox].filter(o=>o.userData.v23k&&String(o.userData.v23k).startsWith('sch')&&o.parent).length;
     return{out,hit,n0,n1};});
@@ -66,7 +72,7 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
   }catch(e){ok('suite A',false,String(e).slice(0,400));}
   await P.br.close();}
  // ================= en =================
- if(want('en')){const P=await open(390,844,1,{init:INIT('en','off')});errs.push(...P.errs);const pg=P.pg;await lib(pg);
+ if(want('en')){const P=await openEn(390,844,INIT('en','off'));errs.push(...P.errs);const pg=P.pg;await lib(pg);
   try{const r=await pg.evaluate(async()=>{const {D,start,S,drive}=window.__t17;const txt=[];const grab=(el)=>{if(el&&!el.hidden)txt.push(el.innerText||el.textContent||'');};
     const i=window.__t17.idx();D.openBrief(i);await new Promise(r=>setTimeout(r,300));grab(document.getElementById('brief'));
     D.manual=true;D.sch17.seed(4);D.startLevel(i);let t=0,coachT=new Set();D.sch17auto=false;

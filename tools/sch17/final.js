@@ -11,7 +11,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
    // 開始畫面（簡報頁）
    await ev(()=>{const D=window.__dojo;D.sch17.seed(2468);D.openBrief(D.LEVELS.findIndex(l=>l.key==='school17'));});await pg.waitForTimeout(900);await shot('S1_brief_top');
    await ev(()=>{const b=document.getElementById('schBrief');if(b)b.scrollIntoView({block:'start'});});await pg.waitForTimeout(400);await shot('S1_brief_meet');
-   await ev(()=>{const D=window.__dojo;D.startLevel(D.LEVELS.findIndex(l=>l.key==='school17'));D.sch17auto=false;
+   await ev(()=>{const D=window.__dojo;D.startLevel(D.LEVELS.findIndex(l=>l.key==='school17'));D.sch17auto=false;window.__ev('cd=0');
     window.__go=(fn,maxT)=>{let t=0;while(D.state()==='run'&&t<maxT){if(D.sch17.frz())return'frz';if(fn())return'ok';D.runFrame(1/60,D.coachPolicy());t+=1/60;}return'to';};});
    const S=()=>'window.__dojo.LEVELS.find(l=>l.key==="school17")._st.sch';
    // 小學生成群（預兆圈）

@@ -15,7 +15,8 @@ const SCH={err:0,dn:new Set(),px:new Map(),obj:null,ui:null,rings:new Map(),frz:
 const SCH_KEY='school17';
 function schIs(lv){return !!(lv&&lv.key===SCH_KEY);}
 function schLog(e,w){if(SCH.err++<6){console.warn('[1.7-SCH]',w,e);try{__elog(e,'sch17 '+w);}catch(_){}}}
-const SCH_EN={};const SE=(zh,en)=>{SCH_EN[zh]=en;return zh;};
+const SCH_EN={};const SE=(zh,en)=>{SCH_EN[zh]=en;I18N_EN[zh]=en;return zh;};   // 直接登記到 I18N_EN（關卡在 microtask 裡才建，字串也要找得到）
+function schI18nReset(){try{if(typeof I18N!=='undefined'&&I18N){I18N.pats=null;if(I18N.memo)I18N.memo.clear();}}catch(e){}}
 /* ---------- 路線：s 座標（固定的）；危險的位置在 startRun 依種子小幅隨機（存在 st.sch.L） ---------- */
 const SCH_C1=300,SCH_C1L=11,SCH_C2=691,SCH_C2L=11;           // 兩個左轉角（半徑 7 m）
 const SCH_XW=575,SCH_XWSTOP=571.5,SCH_NAR=[526,540],SCH_HUMP=[425,930],SCH_SIDE=884,SCH_FIN=1078,SCH_Q1=650,SCH_Q2=858;
@@ -43,7 +44,7 @@ function schLevel(){const lv=Object.assign(g19Common(),{key:SCH_KEY,name:SE('通
 queueMicrotask(()=>{try{if(LEVELS.some(l=>l.key===SCH_KEY))return;const lv=schLevel();
  const ki=LEVELS.findIndex(l=>l.key==='rain');LEVELS.splice(ki>=0?ki+1:LEVELS.length,0,lv);
  G19_GROUP[SCH_KEY]='basic';if(!G19_ORDER.basic.includes(SCH_KEY))G19_ORDER.basic.push(SCH_KEY);if(GGROUP_ORDER.basic&&!GGROUP_ORDER.basic.includes(SCH_KEY))GGROUP_ORDER.basic.push(SCH_KEY);
- IAP_FREE.add(SCH_KEY);USE[SCH_KEY]=['油門','煞車','方向盤'];GTOPIC[SCH_KEY]=SE('通學路','School zone');}catch(e){schLog(e,'level');}});
+ IAP_FREE.add(SCH_KEY);USE[SCH_KEY]=['油門','煞車','方向盤'];GTOPIC[SCH_KEY]=SE('通學路','School zone');schI18nReset();}catch(e){schLog(e,'level');}});
 
 /* ---------- 導護志工 guard：工作人員的人形（反光背心＋安全帽）拿掉紅色指揮棒；黃旗另外掛在代理上（會舉起／放下） ---------- */
 PPL_TYPES.add('guard');V23_HUMS.add('guard');V23_ANIM_SPEC.guard={stride:1.5,amp:.45};
@@ -426,7 +427,7 @@ function schMirCv(M,S,i){const g=M.cv.getContext('2d'),W=128;if(M.face.material.
  // 凸面鏡的暗角
  const gr=g.createRadialGradient(64,64,40,64,64,66);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.35)');g.fillStyle=gr;g.fillRect(0,0,W,W);M.tx.needsUpdate=true;}
 function schMirRT(M,S,i){const R=SCH.mirRT||(SCH.mirRT={rt:new THREE.WebGLRenderTarget(160,160,{depthBuffer:true}),cam:new THREE.PerspectiveCamera(96,1,.3,48)});R.rt.texture.encoding=THREE.sRGBEncoding;
- if(M.face.material.map!==R.rt.texture){M.face.material.map=R.rt.texture;M.face.material.needsUpdate=true;M.face.scale.x=-1;}
+ if(M.face.material.map!==R.rt.texture){R.rt.texture.repeat.set(-1,1);R.rt.texture.offset.set(1,0);M.face.material.map=R.rt.texture;M.face.material.needsUpdate=true;}   // 鏡像：貼圖左右翻（不翻網格，免得背面被剔除）
  M.head.updateWorldMatrix(true,false);const cam=R.cam,P=new THREE.Vector3();M.head.getWorldPosition(P);cam.position.copy(P);
  const fwd=new THREE.Vector3(0,0,1).applyQuaternion(M.head.getWorldQuaternion(new THREE.Quaternion())),car0=new THREE.Vector3(sim.x,P.y-1.2,sim.z),t=P.clone().add(fwd.multiplyScalar(10));
  // 鏡子反射：觀看方向（車→鏡）對鏡面法線反射
@@ -450,7 +451,7 @@ function schUiHide(){const U=SCH.ui;if(!U)return;U.el.hidden=true;U.rg.textConte
 function schPop(t,cls){if(guide.quiet)return;const U=schUi();if(!U)return;const d=gameEl('div','sch-pop sch-'+(cls||'a'),null,U.pop);d.textContent=i18nT(t);setTimeout(()=>{if(d.parentNode)d.parentNode.removeChild(d);},1500);while(U.pop.children.length>3)U.pop.removeChild(U.pop.firstChild);}
 function schLive(S){const sc=schScore(S,true);return sc.total;}
 // 右上角的空位：避開其他 HUD 元件（例如導航的下一個轉彎）
-function schUiTop(U){if(VIS.frameN%15)return;const hud=$('hud');if(!hud)return;let top=118;const W=innerWidth;
+function schUiTop(U){if(VIS.frameN%15)return;const hud=$('hud');if(!hud)return;const W=innerWidth,H=innerHeight;let top=H>W?206:118;   // 直拿：放在教練提示那一列下面（不會被長的提示蓋住）
  for(const e of hud.querySelectorAll(':scope>*,:scope>*>*')){if(e===U.el||U.el.contains(e)||e.contains(U.el)||e===U.rg||e===U.pop||e.hidden||!e.offsetParent)continue;const r=e.getBoundingClientRect();
   if(r.width<20||r.height<12||r.height>200||r.left<W*.55||r.bottom<100||r.top>top+40)continue;top=Math.max(top,r.bottom+6);}
  if(U.top!==top){U.top=top;U.el.style.top=top+'px';}}
@@ -538,7 +539,7 @@ function schBrief(lv){let box=$('schBrief');if(!schIs(lv)||state!=='brief'){if(b
 
 /* ---------- 樣式 ---------- */
 (function(){const st=document.createElement('style');st.textContent=
- '.sch-hud{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 118px);z-index:7;display:grid;gap:5px;justify-items:end;pointer-events:none;max-width:46vw}'+
+ '.sch-hud{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 206px);z-index:7;display:grid;gap:5px;justify-items:end;pointer-events:none;max-width:46vw}'+
  '.sch-meter{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:2px 8px;padding:7px 10px 8px;border-radius:10px;background:rgba(10,16,23,.78);color:#fff;min-width:118px}'+
  '.sch-meter small{font-size:12px;color:#ffd84a;font-weight:700}.sch-meter b{font:800 20px/1 var(--body,system-ui);text-align:right}.sch-meter i{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}'+
  '.sch-meter u{display:block;height:100%;background:#3fbf6f;transition:width .3s}.sch-hud.lo .sch-meter u{background:#f0a020}'+

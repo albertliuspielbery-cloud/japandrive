@@ -11,7 +11,7 @@
    不改原本函式：openBrief／startRun／updateCamera／visFrame／g19RainTick／mvBkGather 包一層。 */
 const KYT={err:0,on:false,sess:null,q:null,qi:-1,ph:'',tau:0,props:[],pool:{},ui:null,lastT:0,tick:0,live:null,stat:{},key:'kyt17'};
 function kytLog(e,w){if(KYT.err++<6){console.warn('[1.7-KYT]',w,e);try{__elog(e,'kyt17 '+w);}catch(_){}}}
-const KYT_EN={};const KS=(zh,en)=>{KYT_EN[zh]=en;return zh;};
+const KYT_EN={};const KS=(zh,en)=>{KYT_EN[zh]=en;I18N_EN[zh]=en;return zh;};
 const KYT_CAT={tobi:KS('飛び出し','Darting out'),blind:KS('死角','Blind spots'),turn:KS('右左折','Turning'),ped:KS('行人','Pedestrians'),night:KS('夜・雨','Night & rain')};
 const KYT_CATS=['tobi','blind','turn','ped','night'];
 const KYT_TAP_MAX=6,KYT_TIME=8,KYT_CD=3;
@@ -69,15 +69,14 @@ const KQ=[
  {id:'c1',w:'city',cat:'turn',car:[[-3,382,1.2],[0,397,.9],[2,401,.7]],kmh:12,
   title:KS('路口右轉（＝台灣的左轉）','Turning right at a junction (= left in Taiwan)'),
   props:[{k:'car',ty:'alphard',col:0xe8e8e4,rev:1,fr:400,k0:[[-3,11.5,-.7,-.35]]},{k:'car',ty:'kei',col:0x2a4f8f,rev:1,fr:400,k0:[[-3,40,-1.6],[0,22,-1.6],[2,6,-1.6]]},
-   {k:'ped',ty:'adult',k0:[[-3,428.6,-3.9,'stand',0,1],[0,428.6,-3.9,'stand',0,1],[2,428.6,-1.9,'walk']]}],
+],
   hz:[{a:0,ay:1.2,big:1.4,n:KS('對向的右轉車','The oncoming car turning right'),e:KS('對向在等右轉的大車擋住視線，看不到它後面直行的車或機車。','The big oncoming car waiting to turn blocks your view of anything going straight behind it.')},
-   {a:1,ay:1,big:1,n:KS('後面直行的車','The car going straight behind it'),e:KS('右轉要等對向直行車全部過完；被擋住看不到的時候，一點一點往前看清楚。','When turning right, wait until all oncoming traffic has passed; if your view is blocked, creep forward until you can see.')},
-   {a:2,ay:1,n:KS('轉過去的斑馬線','The crosswalk after the turn'),e:KS('轉過去馬上有斑馬線：行人在過就停。','There\'s a crosswalk right after the turn: stop if anyone is crossing.')}],
-  tip:KS('右轉：對向直行優先，再看轉過去的斑馬線。','Turning right: oncoming straight traffic first, then the crosswalk you\'re turning into.')},
+   {a:1,ay:1,big:1,n:KS('後面直行的車','The car going straight behind it'),e:KS('右轉要等對向直行車全部過完；被擋住看不到的時候，一點一點往前看清楚。','When turning right, wait until all oncoming traffic has passed; if your view is blocked, creep forward until you can see.')}],
+  tip:KS('右轉：對向直行優先；被擋住看不到時，一點一點往前看清楚。','Turning right: oncoming straight traffic first; if your view is blocked, creep forward until you can see.')},
  {id:'c2',w:'city',cat:'turn',car:[[-3,566,1.5],[0,579,1.5],[2,585,1.7]],kmh:12,
   title:KS('左轉：左後方的腳踏車','Turning left: a bike on your left rear'),
-  props:[{k:'bike',fr:584,k0:[[-3,-21,2.75],[0,-7.5,2.75],[2,1.5,2.75]]},{k:'ped',ty:'adult',k0:[[-3,585.6,4.3,'stand',0,-1],[0,585.6,4.3,'stand',0,-1],[2,585.6,3.2,'walk']]}],
-  hz:[{a:0,ay:1,n:KS('左後方的腳踏車','The bike on your left rear'),e:KS('左轉時，左邊直行的腳踏車會被捲進來（巻き込み）：先看左後照鏡、轉頭，讓它先過。','When turning left, a bike going straight on your left can be caught (巻き込み): check the left mirror, look over your shoulder, let it pass.')},
+  props:[{k:'bike',fr:584,k0:[[-3,-12.5,2.75],[0,1,2.75],[2,10,2.75]]},{k:'ped',ty:'adult',k0:[[-3,590,3.45,'stand',0,-1],[0,590,3.45,'stand',0,-1],[2,590,2.4,'walk']]}],
+  hz:[{a:0,ay:1,n:KS('左邊直行的腳踏車','The bike going straight on your left'),e:KS('左轉時，左邊直行的腳踏車會被捲進來（巻き込み）：先看左後照鏡、轉頭，讓它先過。','When turning left, a bike going straight on your left can be caught (巻き込み): check the left mirror, look over your shoulder, let it pass.')},
    {a:1,ay:1,n:KS('轉角的行人','The pedestrian at the corner'),e:KS('轉角的人要過你轉進去的那條路。','The person at the corner is about to cross the road you\'re turning into.')}],
   tip:KS('左轉前：左後照鏡＋轉頭看，慢慢靠左。','Before turning left: left mirror plus a shoulder check, and ease to the left.')},
  {id:'c3',w:'city',cat:'ped',car:[[-3,128,1.5],[0,150,1.5],[2,160,1.5]],kmh:26,
@@ -130,7 +129,7 @@ function kytLevel(){return{key:KYT.key,name:KS('危險預知訓練（KYT）','Ha
  tips:[KS('越快點中分數越高；點錯扣 20 分，一題最多點 6 次。','The faster you tap, the more points; a wrong tap costs 20 and you get at most 6 taps a question.')],goal:KS('找到 8 成以上的危險是 A，6 成以上是 B。','Find 80% of the hazards for an A, 60% for a B.')};}
 queueMicrotask(()=>{try{if(LEVELS.some(l=>l.key===KYT.key))return;const lv=kytLevel();const ji=LEVELS.findIndex(l=>l.key==='judge3');LEVELS.splice(ji>=0?ji+1:LEVELS.length,0,lv);
  G19_GROUP[KYT.key]='quiz';const o=G19_ORDER.quiz;if(!o.includes(KYT.key))o.splice(Math.max(0,o.indexOf('judge3')+1),0,KYT.key);if(GGROUP_ORDER.quiz&&GGROUP_ORDER.quiz!==o&&!GGROUP_ORDER.quiz.includes(KYT.key))GGROUP_ORDER.quiz.splice(1,0,KYT.key);
- IAP_FREE.add(KYT.key);USE[KYT.key]=[];GTOPIC[KYT.key]=KS('危險預知','Hazard prediction');}catch(e){kytLog(e,'level');}});
+ IAP_FREE.add(KYT.key);USE[KYT.key]=[];GTOPIC[KYT.key]=KS('危險預知','Hazard prediction');schI18nReset();}catch(e){kytLog(e,'level');}});
 {const _ob=openBrief;openBrief=function(i){const lv=LEVELS[i];if(lv&&lv.kyt17&&!KYT.inWorld){levelIdx=i;kytOpen();return;}return _ob.apply(this,arguments);};}
 {const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];if(lv&&lv.kyt17&&!tut){kytOpen();return;}return _sr.apply(this,arguments);};}
 window.__kyt17Open=m=>kytOpen(m);
@@ -144,7 +143,9 @@ function kytPoolObj(kind,ty,col){const key=kind+'|'+ty+'|'+(col||0)+'|'+(KYT.poo
  else if(kind==='ball'){o=new THREE.Mesh(new THREE.SphereGeometry(.11,12,8),new THREE.MeshLambertMaterial({color:0xe23a2a}));const st=new THREE.Mesh(new THREE.TorusGeometry(.112,.018,4,16),new THREE.MeshLambertMaterial({color:0xf4f4f0}));st.rotation.x=Math.PI/2;o.add(st);}
  else if(kind==='bus'){o=new THREE.Group();try{o.add(new THREE.Mesh(VIS3_GEO.bus||(VIS3_GEO.bus=visBusGeo()),VIS3_MAT.body));o.userData.visBig=true;o.userData.dims={len:10.9,wid:2.5};}catch(e){kytLog(e,'bus');}}
  return o;}
-function kytClearProps(){for(const P of KYT.props){const o=P.o;if(o&&o.parent)o.parent.remove(o);if(o&&o.userData&&o.userData.v23p)try{V23C.prox.delete(o);}catch(e){}if(P.flag&&P.flag.parent)P.flag.parent.remove(P.flag);}KYT.props=[];}
+function kytClearProps(){for(const P of KYT.props){const o=P.o;if(o&&o.parent)o.parent.remove(o);if(o&&o.userData&&o.userData.v23p)try{V23C.prox.delete(o);}catch(e){}if(P.flag&&P.flag.parent)P.flag.parent.remove(P.flag);
+  // 釋放這題自己建的幾何／材質（公車用遊戲共用的幾何，不釋放）
+  try{if(o&&(P.pr.k==='car'||P.pr.k==='ball'))disposeObj(o);if(P.flag)disposeObj(P.flag);}catch(e){}}KYT.props=[];}
 function kytProps(q){kytClearProps();for(const pr of q.props){const o=kytPoolObj(pr.k,pr.ty,pr.col);if(!o)continue;world.add(o);const P={pr,o};
   if(pr.flag){const f=new THREE.Group(),fp=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,1.05,6),MAT.pole);fp.position.y=.52;f.add(fp);const fc=new THREE.Mesh(new THREE.PlaneGeometry(.5,.36),new THREE.MeshBasicMaterial({map:schFlagTex(),side:THREE.DoubleSide}));fc.position.set(-.26,.82,0);f.add(fc);P.flag=f;P.cloth=fc;o.add(f);f.position.set(-.2,.84,.06);}
   KYT.props.push(P);}}
@@ -259,7 +260,7 @@ function kytModeShow(mode){const U=kytUi(),m=U.m,R=kytRec();m.querySelector('.ey
  m.querySelector('.kyt-cats').hidden=true;m.querySelector('.kyt-note').textContent=i18nT(KS('每題限時 8 秒・點錯扣小分・連擊加倍','8 seconds per question · small penalty for wrong taps · streaks multiply'));
  m.querySelector('.kyt-go').textContent=i18nT(KS('開始今日の KYT','Start today\'s KYT'));m.hidden=false;if(mode==='cat')kytCatsShow();else if(mode==='school'){/* 從通學路結果頁來：直接開始通學路專題 */kytStart('school');}}
 function kytCatsShow(){const m=kytUi().m,c=m.querySelector('.kyt-cats');c.textContent='';c.hidden=false;const b0=gameEl('button','btn primary','',c);b0.type='button';b0.textContent=i18nT(KS('全部（隨機 10 題）','All (10 random)'));b0.addEventListener('click',()=>kytStart('all'));
- for(const k of KYT_CATS){const n=KQ.filter(q=>q.cat===k).length,b=gameEl('button','btn','',c);b.type='button';b.textContent=i18nT(KYT_CAT[k])+'（'+n+'）';b.addEventListener('click',()=>kytStart('cat',k));}try{c.scrollIntoView({block:'nearest'});}catch(e){}}
+ for(const k of KYT_CATS){const n=KQ.filter(q=>q.cat===k).length,b=gameEl('button','btn','',c);b.type='button';b.textContent=i18nT(KYT_CAT[k])+(I18N.on?' ('+n+')':'（'+n+'）');b.addEventListener('click',()=>kytStart('cat',k));}try{c.scrollIntoView({block:'nearest'});}catch(e){}}
 // 例題圖：畫一張目前 3D 場景（通學路第 1 題）的縮圖
 function kytSnap(img){try{const now=performance.now();if(KYT.snapURL&&now-KYT.snapT<6e4){img.src=KYT.snapURL;return;}kytCam();renderer.render(scene,camera);const cv=renderer.domElement,W=480,H=Math.round(480*cv.height/cv.width*.62);const c2=document.createElement('canvas');c2.width=W;c2.height=H;
  const g=c2.getContext('2d'),sh=cv.width*H/W;g.drawImage(cv,0,Math.max(0,(cv.height-sh)*.45),cv.width,sh,0,0,W,H);KYT.snapURL=c2.toDataURL('image/jpeg',.82);KYT.snapT=now;img.src=KYT.snapURL;}catch(e){kytLog(e,'snap');}}
