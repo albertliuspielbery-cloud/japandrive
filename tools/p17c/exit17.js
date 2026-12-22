@@ -113,14 +113,15 @@ function exBuild(grp,lv){const M=FK.M,B=fkBuf(),POST=[0.62,0.65,0.68],CON=[0.7,0
   const nd=(BANK+g.wallIn(g.sN+0.01))/2;{const p=posAt(g.sN+1.15,nd),cu=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.9,2.2),exMat('drum'));cu.position.set(p.x,p.y+0.5,p.z);cu.rotation.y=p.h;grp.add(cu);}
   fkBoard(grp,exTexNose(),g.sN+2.9,(BANK+g.wallIn(g.sN+2.9))/2,1.5,1.17,2.3,{B,posts:[0]});
   // 收費站（照 [v19] 料金所的樣子）：白色雨棚＋深色底、灰柱、島（黃黑墊）、車道牌、柵欄、收費亭
-  const sC=(g.sI0+g.sI1)/2,s0=g.sI0+6,dm0=(g.wOut+g.wIn)/2,cp=posAt(s0+5,dm0),cw=(g.wOut-g.wIn)/2+2.2;fkBox(B,cp.x,cp.z,cp.y+5.58,cp.y+6.13,cp.h,6.5,cw,ROOF);fkBox(B,cp.x,cp.z,cp.y+5.49,cp.y+5.6,cp.h,6.55,cw+0.05,DK);
+  const sC=(g.sI0+g.sI1)/2,s0=g.sI0+2,dm0=(g.wOut+g.wIn)/2,cp=posAt(s0+7,dm0),cw=(g.wOut-g.wIn)/2+2.2;fkBox(B,cp.x,cp.z,cp.y+5.58,cp.y+6.13,cp.h,8.5,cw,ROOF);fkBox(B,cp.x,cp.z,cp.y+5.49,cp.y+5.6,cp.h,8.55,cw+0.05,DK);   // 車道牌在雨棚前緣：停在收費亭時牌子在鏡頭後面，不會擋住畫面
+ 
   for(const[k,d]of[['L',g.lane.L],['M',g.lane.M],['R',g.lane.R]]){const sp=posAt(s0-1.58,d);const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({map:exTexLane(k)}));pl.position.set(sp.x,sp.y+4.8,sp.z);pl.rotation.y=sp.h+Math.PI;grp.add(pl);
    const bk=posAt(s0-1.5,d);fkBox(B,bk.x,bk.z,bk.y+4.15,bk.y+5.45,bk.h,0.05,1.25,DK);}
   {const bp=posAt(s0-1.56,dm0),band=new THREE.Mesh(new THREE.PlaneGeometry(4.6,0.52),new THREE.MeshBasicMaterial({map:exTexToll(ic)}));band.position.set(bp.x,bp.y+5.86,bp.z);band.rotation.y=bp.h+Math.PI;grp.add(band);}
   const isl=[[g.isl.A[0],g.isl.A[1],'L'],[g.isl.B[0],g.isl.B[1],'M'],[g.wIn-2.0,g.wIn,'R'],[g.wOut,g.wOut+1.4,null]];
   for(const[d0,d1,who]of isl){const dm=(d0+d1)/2,c=posAt(sC,dm),hw=(d1-d0)/2;fkBox(B,c.x,c.z,c.y,c.y+0.86,c.h,(g.sI1-g.sI0)/2,hw,CON);
    for(let k=0;k<9;k++){const q=posAt(g.sI0+1.2+k*2.9,dm);if(who&&Math.abs(g.sI0+1.2+k*2.9-g.boothS)<2.6)continue;fkBox(B,q.x,q.z,q.y+0.86,q.y+1.04,q.h,0.7,hw+0.01,k%2?BK:YL);}
-   for(const so of[s0+0.6,s0+9.4]){const q=posAt(so,dm);fkBox(B,q.x,q.z,q.y+0.8,q.y+5.6,q.h,0.18,0.18,ROOF);}
+   for(const so of[s0+0.6,s0+14.5]){const q=posAt(so,dm);fkBox(B,q.x,q.z,q.y+0.8,q.y+5.6,q.h,0.18,0.18,ROOF);}
    if(!who)continue;   // 收費亭（窗在左側＝面向左邊那條車道的駕駛座）
    const bo=posAt(g.boothS,dm);fkBox(B,bo.x,bo.z,bo.y+0.86,bo.y+3.1,bo.h,1.5,hw-0.25,[0.93,0.94,0.93]);fkBox(B,bo.x,bo.z,bo.y+3.1,bo.y+3.26,bo.h,1.65,hw-0.12,[0.45,0.49,0.52]);
    const w=posAt(g.boothS,d1-0.24);fkBox(B,w.x,w.z,w.y+1.55,w.y+2.6,w.h,1.0,0.03,who==='R'?[0.35,0.38,0.42]:[0.16,0.24,0.3]);}
@@ -355,7 +356,7 @@ function exEval(lv,st){const E=st.ex||{},V=E.viol||[],Dg=E.dang||[],nv=V.length+
   const R=lv._st.exRes;if(!el){el=document.createElement('section');el.className='panel ex-res';el.id='exRes';const ul=$('rsLines');ul.parentNode.insertBefore(el,ul);
    const st=document.createElement('style');st.textContent='.ex-res ul{list-style:none;padding:0;margin:0}.ex-res li{display:flex;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}.ex-res li i{font-style:normal;font-weight:800;width:18px}.ex-res li.ok i{color:#46d07f}.ex-res li.ng i{color:#ffcc33}.ex-res li small{display:block;opacity:.72;font-size:12px}.ex-res .ex-mem{margin-top:10px;border-radius:12px;padding:9px 12px;background:rgba(255,200,0,.1);border:1px solid rgba(255,200,0,.45);font-size:13.5px}.ex-res .ex-ach{margin-top:8px;border-radius:12px;padding:8px 12px;background:rgba(40,160,90,.16);border:1px solid rgba(80,200,130,.55);font-size:13.5px}';document.head.appendChild(st);}
   el.hidden=false;el.innerHTML='<h2>這次</h2><ul>'+R.chk.map(c=>'<li class="'+(c[0]?'ok':'ng')+'"><i>'+(c[0]?'✓':'✕')+'</i><div>'+c[1]+(c[2]?'<small>'+c[2]+'</small>':'')+'</div></li>').join('')+'</ul>'+
-   '<div class="ex-mem"><b>記住</b>：錯過出口不是違規；倒車、在路肩停車才是。</div>'+(R.ach?'<div class="ex-ach">成就解鎖：「冷靜繞回」（錯過後 0 違規回到目的地）</div>':'');}catch(e){exLog(e,'res');}return r;};}
+   '<div class="ex-mem"><b>記住</b>：錯過出口不是違規；倒車、在路肩停車才是。</div>'+(R.ach?'<div class="ex-ach">成就解鎖：「冷靜繞回」（錯過後 0 違規回到目的地）</div>':'');fkResKeep(el,res);}catch(e){exLog(e,'res');}return r;};}
 /* ---------- 英文 ---------- */
 try{Object.assign(I18N_EN,{
  '錯過交流道怎麼辦':'Missed your exit?','情境玩法 · 高速公路':'Situations · Expressway','錯過交流道':'Missed exit',

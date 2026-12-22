@@ -229,7 +229,7 @@ function nvUiInit(){if(NV.ui.card)return;const hud=$('hud');
   '.nv-cnt{position:fixed;z-index:30;right:12px;top:120px;display:flex;flex-direction:column;gap:5px;pointer-events:none}.nv-cnt[hidden]{display:none}.nv-cnt span{font:700 13px/1 "Noto Sans TC",sans-serif;color:#fff;background:rgba(20,110,70,.88);border:1px solid rgba(160,240,190,.7);border-radius:9px;padding:5px 9px;text-align:center}.nv-cnt .nv-w.bad{background:rgba(160,50,40,.88);border-color:rgba(255,160,150,.7)}'+
   '@media (orientation:landscape){.nv-card{top:64px;left:auto;right:12px;width:330px}.nv-cnt{top:150px}}';document.head.appendChild(st);}
 function nvUiSync(st){nvUiInit();const N=st&&st.nv,on=!!(N&&L&&L.nav17&&state==='run');NV.ui.cnt.hidden=!on;if(!on){NV.ui.card.hidden=true;return;}
- const done=NV_DEC.filter(i=>N.res[i.id].ok!=null),ok=done.filter(i=>N.res[i.id].ok).length;const w=NV.ui.cnt.querySelector('.nv-w');w.textContent='轉錯 '+N.wrong;w.classList.toggle('bad',N.wrong>0);NV.ui.cnt.querySelector('.nv-ok').textContent='聽懂 '+ok+'/'+done.length;
+ const done=NV_DEC.filter(i=>N.res[i.id].ok!=null),ok=done.filter(i=>N.res[i.id].ok).length;const w=NV.ui.cnt.querySelector('.nv-w');w.textContent='轉錯 '+N.wrong;w.classList.toggle('bad',N.wrong>0);NV.ui.cnt.querySelector('.nv-ok').textContent='聽懂 '+ok+'/'+NV_DEC.length;
  try{const cand=[...document.querySelectorAll('#hud *')].filter(x=>x.offsetParent&&/^(R|D|B)$/.test((x.textContent||'').trim()));let bt=0;for(const x of cand){const rc=x.getBoundingClientRect();if(rc.top<innerHeight*.4&&rc.left>innerWidth*.45)bt=Math.max(bt,rc.bottom);}if(bt)NV.ui.cnt.style.top=(bt+8)+'px';}catch(e){}}
 const NV_AR={L:['M30 42 V22 H12','M14 12 L2 22 L14 32 Z'],R:['M18 42 V22 H36','M34 12 L46 22 L34 32 Z'],S:['M24 44 V12','M12 16 L24 2 L36 16 Z'],BL:['M28 44 V28 L14 14','M8 22 L8 6 L24 6 Z'],G:['M24 44 V12','M12 16 L24 2 L36 16 Z']};
 function nvHud(st,c){const N=st.nv,e=NV.ui.card;if(!e)return;if(N.lvl==='ja'||FK.frz){if(!e.hidden)e.hidden=true;return;}
@@ -254,7 +254,7 @@ function nvBrief(lv){let el=$('nvBrief');if(!lv||!lv.nav17){if(el)el.hidden=true
   const st=document.createElement('style');st.textContent='.nv-brief .seg{margin:6px 0}.nv-pv{margin-top:8px;border-radius:12px;padding:9px 12px;background:rgba(10,16,26,.55);border:1px solid rgba(255,255,255,.15)}.nv-pv .fk-sj{font-size:16px}.nv-pv small{font-size:11.5px;opacity:.7}.nv-pv .fk-kw span{font-size:12px}'+
    '.nv-wu{margin-top:10px;border-radius:12px;padding:9px 12px;border:1px solid rgba(255,255,255,.16)}.nv-wu h3{font-size:14px;margin:0}.nv-wr{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.nv-wr button{flex:1;min-width:52px;font:700 18px/1 inherit;padding:10px 0;border-radius:10px}.nv-wr .nv-sp{flex:0 0 46px;border-radius:50%;background:#ffd200;color:#111}.nv-wq{font-size:15px;margin-top:6px;min-height:1.4em}.nv-wq.ok{color:#5fe39a}.nv-wq.ng{color:#ff9a8a}'+
    '.nv-gl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:6px;font-size:13.5px}.nv-gl b{font-weight:700}.nv-gl span{opacity:.78}.nv-goal{margin-top:10px;border-radius:12px;padding:8px 12px;background:rgba(255,200,0,.1);border:1px solid rgba(255,200,0,.45);font-size:13px}.nv-vo{font-size:12.5px;opacity:.8;margin-top:6px}';document.head.appendChild(st);}
- el.hidden=false;const vs=fkJaState();
+ el.hidden=false;fkSubEl();const vs=fkJaState();   // fkSubEl：字幕的樣式（關鍵字上色、小標）預覽也要用
  el.innerHTML='<h2>字幕難度</h2><div class="seg" id="nvLvl"><button data-v="full">字幕全開</button><button data-v="kw">只有關鍵字</button><button data-v="ja">只有日文</button></div><div class="nv-pv" id="nvPv"></div>'+
   '<p class="nv-vo">'+(vs==='none'?'這台裝置沒有語音合成：看字幕＋聽提示音「ポーン」一樣能玩。':'語音：用裝置內建的日文語音（要先打開「聲音」）。沒有日文聲音時看字幕＋提示音照樣能玩。')+'</p>'+
   '<div class="nv-wu"><h3>暖身：聽音辨方向（6 題，可以跳過）</h3><div class="nv-wq" id="nvWq" aria-live="polite"></div><div class="nv-wr"><button type="button" class="btn nv-sp" id="nvWp" aria-label="播放">🔊</button><button type="button" class="btn" data-a="←">←</button><button type="button" class="btn" data-a="↑">↑</button><button type="button" class="btn" data-a="→">→</button><button type="button" class="btn" data-a="車線">車線</button></div></div>'+
@@ -293,7 +293,7 @@ const NV_LVN={full:'字幕全開',kw:'只有關鍵字',ja:'只有日文'};
   el.querySelectorAll('.nv-ply').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const I=NV_I.find(x=>x.id===b.dataset.p),sg=segOf(I);if(sg)fkSayJa(sg.jp.replace(/<[^>]+>/g,''));}));
   // 換只有日文
   let jb=$('nvJa');if(!jb){jb=document.createElement('button');jb.type='button';jb.className='btn';jb.id='nvJa';jb.textContent='換只有日文';jb.addEventListener('click',()=>{NV.lvl='ja';try{localStorage.setItem('jdojo.nav17lv','ja');}catch(_){}const b=$('rsRetry');if(b)b.click();});const rb=$('rsRetry');if(rb&&rb.parentNode)rb.parentNode.insertBefore(jb,rb.nextSibling);}
-  jb.hidden=R.lvl==='ja';}catch(e){nvLog(e,'res');}return r;};}
+  jb.hidden=R.lvl==='ja';fkResKeep(el,res);}catch(e){nvLog(e,'res');}return r;};}
 // 重來時用目前選的難度
 {const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{const lv=LEVELS[levelIdx];if(lv&&lv.nav17&&lv._st)lv._st.nv=null;}catch(e){}return r;};}
 /* ---------- 英文 ---------- */
