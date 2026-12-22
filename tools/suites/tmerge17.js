@@ -1,4 +1,4 @@
-// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim,brief（HQ=on 用高畫質跑 leave）
+// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim,brief,rescue,nextk,refs,notes（HQ=on 用高畫質跑 leave）
 //   keys：舊存檔鍵 jdojo.* 一次性搬到 snowdojo.*（不蓋新鍵、只搬一次、各段落讀得到）；備份還原（清掉 localStorage → 從備份檔還原）後 1.6／1.7 成績都在
 //   reset：設定頁「清除練習紀錄」：1.6／1.7 的成績、章、成就都清掉（存檔、記憶體、大補帖卡片、備份檔），重開不會跑回來；購買狀態、地區、語言、玩法難度還在
 //   first：全新安裝：條款 → 拿法 → 季節之後不問地區；暖身、教練示範不算；第一趟開完回選單才問，而且一次只有一個視窗（開著 KYT、情境練習、完整版、證書、設定時不問，關掉才問）；舊玩家回選單就問
@@ -12,8 +12,9 @@
 //   rent：上一場撞爛再租：車殼、貼花是好的；開車撞凹再還車：貼花照新表面重貼、新傷算到；完美還車的章不壓到還車時間（中英、四種畫面）；SHOT=<資料夾> 存圖
 //   exlim：錯過交流道的匝道、收費站速限顯示 40（ETC 車道 20）、判超速用同一個數字，本線還是 100；速限牌在護欄外
 //   brief：每一關的說明頁只有自己的開始按鈕（從任何一關切過來）
+//   rescue／nextk／refs／notes：撞人後重練不會有人自己坐下；下一關接得到情境玩法、進度對得上；重練、暫停、繼續按鈕叫到最新的函式；審查備註與說明的數字＝程式算的
 //   leave：每個 1.7 關卡開 1.5 秒 → 重播清單（不重複、都在場景裡）→ 暫停（1.7 的浮層都收起來）→ 繼續 → 「回到路上」→ 回選單（浮層都收掉）→ 開市區關（不留別關的東西、開得動）；中英文；各段落的錯誤計數都是 0
-const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim,brief').split(','),want=k=>ONLY.includes(k);
+const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim,brief,rescue,nextk,refs,notes').split(','),want=k=>ONLY.includes(k);
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,1100));};
 const SET=x=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',region:'tw'},x||{}));
 const seed=(lang,set,ls)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');const o=${JSON.stringify(Object.assign({'snowdojo.settings':SET(set),'snowdojo.tut':'1','snowdojo.lang':lang||'zh','snowdojo.tabhint':'1'},ls||{}))};for(const k in o)localStorage.setItem(k,o[k]);}`;
@@ -263,4 +264,23 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
    const at=async k=>{E('openBrief')(D.LEVELS.findIndex(l=>l.key===k));await w(60);const go=document.getElementById('brGo');return[vis(go)?1:0,vis(document.getElementById('r17Go'))?1:0,vis(document.getElementById('fyGoRow'))?1:0].join('')+(['r17Brief','fyBrief','schBrief','nvBrief','exBrief'].filter(i=>vis(document.getElementById(i))).map(i=>i.slice(0,3)).join('+'));};
    for(const a of K)for(const b of K){if(a===b)continue;await at(a);o[a+'>'+b]=await at(b);}return o;});
   const W={city:'100',rent17:'010r17',ferry17:'001fyB',school17:'100sch',jnav17:'100nvB',icmiss17:'100exB'},bad=Object.entries(r).filter(([k,v])=>v!==W[k.split('>')[1]]);ok('brief-one-start',!bad.length,bad.length?bad:Object.keys(r).length);errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
+ // 頁內共用的四項（tools/m17/inpage.js）
+ const INP=require('../m17/inpage.js');const inpg=async(f,arg,o)=>{const P=await open(390,844,1,{init:(o&&o.pre||'')+seed(o&&o.lang||'zh',{hq:'off'})});await P.pg.waitForTimeout(600);const r=await P.pg.evaluate(INP[f],arg).catch(e=>({err:String(e).slice(0,400)}));errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();return r;};
+ // 撞到行人之後「從失誤前重練」「看教練怎麼救」：時間走過同一秒，沒被撞的人不會自己坐下（市區、路線關、租車、通學路）
+ if(want('rescue')){const bad=[],out={};for(const[k,m]of[['city','practice'],['city','demo'],['rent17','practice'],['rent17','demo'],['hakone','practice'],['school17','practice'],['school17','demo']]){const r=await inpg('rescue',[k,m]);out[k+'-'+m]=r;if(r.err||!r.hit||r.res!=='result'||!r.sat||!r.at||r.st!=='run'||r.t0>=r.tHit||r.t1<r.tHit+1)bad.push(k+'-'+m+':沒走到 '+JSON.stringify(r));else if(r.n||r.dn||r.sch)bad.push(k+'-'+m+':沒被撞卻坐下 '+r.n+' 幀 '+(r.who||''));}
+  ok('rescue-nobody-sits',!bad.length,bad.length?bad:out);}
+ // 下一關接得到情境玩法：任何一關當第一關玩都有下一關；只剩情境玩法時首頁推薦它；真的都練完才說都練完
+ if(want('nextk'))for(const own of[0,1]){const r=await inpg('nextk',!!own),b=[];if(r.err)b.push(r.err);else{for(const k in r.first)if(!r.first[k].next||/全部完成|都練完/.test(r.first[k].todo))b.push('第一關玩 '+k+'：'+JSON.stringify(r.first[k]));
+   if(!r.play.includes(r.butPlay.n)||/全部完成|都練完/.test(r.butPlay.card))b.push('只剩情境玩法：'+JSON.stringify(r.butPlay));if(r.lastFirst.next!==r.lastWant)b.push('最後一關之後 '+JSON.stringify([r.lastFirst,r.lastWant]));
+   if(r.done.next||!(own?/^全部完成/:/^免費的關卡都練完了/).test(r.done.todo)||r.home.n||!(own?/全部完成/:/免費的關卡都練完了/).test(r.home.card))b.push('都練完 '+JSON.stringify([r.done,r.home]));
+   if(!r.home.prog.includes('全部 '+r.can+'/'+r.tot)||!r.home.a.includes(r.can+'／'+r.tot)||(own&&(r.can!==r.tot||!r.free.a.includes(r.tot+'／'+r.tot))))b.push('進度 '+JSON.stringify([r.home.prog,r.home.a,r.free&&r.free.a,r.can,r.tot]));}
+  ok('next-into-play17-'+(own?'owned':'free'),!b.length,b.length?b:r);}
+ // 示範後「換我從同一點試」、暫停、繼續：叫到最新的函式，只跑一次
+ if(want('refs')){const r=await inpg('refs');ok('buttons-call-latest',!r.err&&r.p.join()==='pause,1'&&r.r.join()==='run,1'&&r.st==='demoend'&&r.st2==='run'&&r.c.startPractice===1&&r.c.emgFixReset===1&&r.c.r16Reset===1&&r.c.sngLotReset>=1,r);}
+ // 審查備註、上架說明的數字＝程式算出來的（以後加關卡、改免費範圍，這裡會先失敗）
+ if(want('notes')){const n=await inpg('nums'),fs=require('fs'),path=require('path'),A=path.join(__dirname,'..','..','appstore'),T=fs.readFileSync(path.join(A,'review','notes.txt'),'utf8'),DE=fs.readFileSync(path.join(A,'metadata','en-US','description.txt'),'utf8'),DZ=fs.readFileSync(path.join(A,'metadata','zh-Hant','description.txt'),'utf8'),b=[];
+  if(n.err)b.push(n.err);else{const has=(t,x,w)=>{if(!t.includes(x))b.push(w+' 沒有「'+x+'」');};has(T,(n.routes[1]-n.routes[0])+' more routes','備註');has(T,n.basic[0]+' Basics levels','備註');has(T,n.book[0]+' of '+n.book[1]+' handbook chapters','備註');has(T,(n.book[1]-n.book[0])+' more handbook chapters','備註');has(T,(n.quiz[1]-n.quiz[0])+' more quiz sets','備註');has(T,n.quiz[0]+' quiz sets','備註');has(T,(n.play[1]-n.play[0])+' more situations','備註');has(T,n.play[0]+' situation (','備註');has(T,(n.scen[1]-n.scen[0])+' more practice scenarios','備註');has(T,n.paidCars+' special cars','備註');has(T,'New in '+n.ver.split('.').slice(0,2).join('.'),'備註');
+   const F=(T.match(/^- Free: Basics.*$/m)||[''])[0],G=(T.match(/^- Full Version: Play.*$/m)||[''])[0];for(const[x,lk]of n.names){const q=x.replace(/^Missed your exit\?$/,'Missed your exit?');if(!(lk?G:F).includes('"'+q))b.push('備註 '+(lk?'完整版':'免費')+'那行沒有「'+q+'」');}if(T.length>4000)b.push('備註超過 4000 字 '+T.length);
+   has(DE,(n.levels+1)+' levels','英文說明');has(DE,n.cars+' cars','英文說明');has(DE,n.basic[0]+' Basics levels','英文說明');has(DE,n.book[0]+' of '+n.book[1]+' handbook chapters','英文說明');has(DZ,(n.levels+1)+' 個關卡','中文說明');has(DZ,n.cars+' 款車','中文說明');has(DZ,'大補帖 '+n.book[1]+' 章中的 '+n.book[0]+' 章','中文說明');}
+  ok('store-numbers-match-app',!b.length,b.length?[b,n]:n);}
  ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]);console.log('SUMMARY tmerge17 '+(res.length-f.length)+'/'+res.length,f.length?'FAIL '+f.map(x=>x[0]).join(','):'PASS');process.exit(f.length?1:0);})();

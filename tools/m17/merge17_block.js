@@ -12,9 +12,11 @@ function m17Log(e,w){if(M17.err++<8){console.warn('[1.7-MERGE]',w,e);try{__elog(
 /* ---------- ① 下一關 ---------- */
 const m17Free=()=>typeof IAP!=='undefined'&&IAP.active&&!IAP.owned;   // 有鎖、還沒買
 {const _d=gameIsDone;gameIsDone=function(k){return M17.skip&&iapLocked(k)?true:_d.apply(this,arguments);};}
-{const _n=g19Next;g19Next=function(){if(!m17Free())return _n.apply(this,arguments);M17.skip=true;try{return _n.apply(this,arguments);}finally{M17.skip=false;}};}
+// 原本的順序（基礎→路線→雪地→題庫）都練過了，還有沒練的（情境玩法、雪地進階）就接著推薦；真的一關都不剩才是「全部完成」
+{const _n=g19Next;g19Next=function(){M17.skip=m17Free();try{const r=_n.apply(this,arguments);if(r)return r;const S=gameSeq();for(const g of new Set([FK_GRP,...Object.keys(S)])){const k=(S[g]||[]).find(x=>x!=='warm'&&!gameIsDone(x)),lv=k&&LEVELS.find(l=>l.key===k);if(lv)return{lv,g};}return null;}finally{M17.skip=false;}};}
 // 過關：先找後面還沒練的免費關，再找前面沒練的，都練過就給後面第一個免費的；沒過（「先跳過這關」）照原本 iapNextFix
-{const _k=gameNextKey;gameNextKey=function(k){const n=_k.apply(this,arguments);if(!n||!m17Free()||!iapLocked(n)||!M17.res||M17.res.grade==='X')return n;
+// 排在最後一關（情境玩法的最後）後面沒有了：從頭找第一個還沒練、沒上鎖的
+{const _k=gameNextKey;gameNextKey=function(k){const n=_k.apply(this,arguments);if(!n)return[].concat(...Object.values(gameSeq())).find(x=>x!=='warm'&&x!==k&&!gameIsDone(x)&&!(m17Free()&&iapLocked(x)))||null;if(!m17Free()||!iapLocked(n)||!M17.res||M17.res.grade==='X')return n;
   const flat=[].concat(...Object.values(gameSeq())).filter(x=>x!=='warm'),at=flat.indexOf(k),ok=x=>x!==k&&!iapLocked(x),A=flat.slice(at+1).filter(ok),B=flat.slice(0,Math.max(at,0)).filter(ok);
   return A.find(x=>!gameIsDone(x))||B.find(x=>!gameIsDone(x))||A[0]||null;};}
 const M17_FREEDONE='免費的關卡都練完了';
@@ -23,6 +25,9 @@ const M17_FREEDONE='免費的關卡都練完了';
 function m17Home(){try{if(!m17Free()||g19Next())return;const c=document.querySelector('#gmHome .g19-next');if(c)for(const el of c.querySelectorAll('small,.u22-kick'))if(!el.children.length&&/^全部完成/.test(gameTxt(el)))el.textContent=M17_FREEDONE;}catch(e){m17Log(e,'home');}}
 {const _r=renderLevels;renderLevels=function(){const r=_r.apply(this,arguments);m17Home();return r;};}
 {const _h=u26Home;u26Home=function(){const r=_h.apply(this,arguments);m17Home();return r;};}   // 首頁大卡的小字是這裡寫的
+// 「拿 A」的分子：自由練習沒有等級（記「—」），練過就算，不然分母 38 永遠湊不滿
+function m17A(){try{const n=LEVELS.filter(l=>best[l.key]==='A'||l.free&&best[l.key]==='—').length,t=gameProg().all[1],a=document.querySelector('#gmHomeX .u26-certs .u26-ch span'),b=document.querySelector('#gmPane_levels .u26-acount');if(a)u26Txt(a,'全部 '+n+'／'+t+' 關');if(b)u26Txt(b,'拿 A：'+n+'／'+t);}catch(e){m17Log(e,'count');}}
+{const _h=u26Home;u26Home=function(){const r=_h.apply(this,arguments);m17A();return r;};}{const _v=u26Levels;u26Levels=function(){const r=_v.apply(this,arguments);m17A();return r;};}
 i18n17o('MERGE',{'免費的關卡都練完了':'All free levels done','免費的關卡都練完了！':'You have finished all the free levels!'});
 /* ---------- ② 租車櫃台題 ---------- */
 const m17Cap=s=>s.charAt(0).toUpperCase()+s.slice(1),m17T=(zh,en)=>i18n17('MERGE',zh,en);
@@ -48,6 +53,8 @@ function m17Hit(){if(typeof PPL==='undefined'||!PPL.on)return false;const st=L&&
 {const _s=c161Serious;c161Serious=function(){try{M17.person=m17Hit();}catch(e){m17Log(e,'hit');}try{return _s.apply(this,arguments);}finally{M17.person=false;}};}
 {const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments),W=V23C.stat;if(W)for(const a of W)if(a.m17){a.x=a.m17[0];a.z=a.m17[1];a.down=false;a.m17=null;}if(M17.dn.size)try{if(state!=='run'&&state!=='pause'&&state!=='result'&&state!=='replay')M17.dn.clear();else for(const a of out)if(a.key&&!a.down&&M17.dn.has(a.key)&&c161After(M17.dn.get(a.key))){if(W&&W.includes(a))a.m17=[a.x,a.z];a.down=true;pplDownPrep(a);PPL.downs.push(a);}}catch(e){m17Log(e,'down');}return out;};}
 {const _s=startRun;startRun=function(){M17.dn.clear();return _s.apply(this,arguments);};}
+// 看教練怎麼救、從失誤前重練：回到撞擊之前，誰都還沒被撞（不清掉的話，同一秒一到那位行人會自己坐下）
+{const _r=restoreSnap;restoreSnap=function(sn,visual){if(visual)M17.dn.clear();return _r.apply(this,arguments);};}
 {const _b=buildWorld;buildWorld=function(){M17.dn.clear();return _b.apply(this,arguments);};}
 {const _e=endlessRespawn;endlessRespawn=function(){M17.dn.clear();return _e.apply(this,arguments);};}
 /* ---------- ④ 清除練習紀錄 ---------- */

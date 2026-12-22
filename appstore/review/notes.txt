@@ -5,8 +5,8 @@ Language: follows the device (English or Traditional Chinese); Settings > Text >
 
 Account / payment / data
 - No account, no ads, no external payment links, no data collection (no analytics/tracking SDKs). Data stays on the device.
-- One non-consumable IAP "Unlock Full Version", ID tw.starlight.japandrive.full (StoreKit 2). Unlocks the remaining snow levels, 7 more routes (including the new Kyoto–Arashiyama route), endless/free/skid-pad practice, 2 more quiz sets, 6 more handbook chapters and certificates.
-- Free: warm-up, 5 Basics levels, "Snowy hill start", the Okinawa route, the general quiz, sign guide, checklist, 7 of 13 handbook chapters.
+- One non-consumable IAP "Unlock Full Version", ID tw.starlight.japandrive.full (StoreKit 2). Unlocks the remaining snow levels, 10 more routes, 3 more situations (satnav, rental, ferry), endless/free/skid-pad practice, 2 more quiz sets, 2 more practice scenarios, 6 more handbook chapters, 3 special cars and certificates.
+- Free: warm-up, 6 Basics levels, "Snowy hill start", the Okinawa route, 1 situation (Missed your exit), 2 quiz sets (general driving and hazard prediction), sign guide, checklist, 8 of 14 handbook chapters.
 - Restore Purchases: on the purchase sheet and in Settings > About. Ownership is re-checked at every launch. If the price can't load, the sheet shows a message with Retry.
 
 Test the IAP (sandbox)
@@ -15,7 +15,12 @@ Test the IAP (sandbox)
 3. Locks disappear and the level opens.
 4. Restore: reinstall, then tap "Restore Purchases".
 
-New in 1.2: in-car navigation and portrait head-up display; solid collisions (no driving through objects, light/medium/heavy impacts, haptics, cockpit airbag on High+); more detailed deer, pedestrians and trucks on High+. Gameplay and IAP unchanged.
+New in 1.7 (includes 1.6; IAP unchanged). "Levels" tab, then the segment:
+- Free: Basics > "School Zone"; Quizzes > "Hazard Prediction Training (KYT)" (scene freezes, tap the hazards); Play > "Missed your exit?".
+- Full Version: Play > "Follow Japanese satnav", "Car rental: pick-up to return", "Car ferry".
+- "Where do you usually drive?" is asked once, after the first drive (or on the menu after an update). It only changes the rule comparison and license-paper tips. The first guess uses the device language, region and time zone, not location. The answer is saved only on the device and can be changed in Settings. Flags only label the choices.
+- Satnav, toll-gate and ferry voices are played with iOS built-in Japanese text-to-speech. Nothing is recorded or uploaded; there is no microphone use.
+- Rental amounts are virtual; nothing is charged. The rental company, ferry company and interchanges are fictional.
 
 From 1.1
 - "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (no app-specific codes, Guideline 3.1.1). Works on every iOS version this app supports (iOS 17 or later). Test with a sandbox offer code for tw.starlight.japandrive.full; after the sheet closes the app re-checks ownership and unlocks. Hidden once the Full Version is owned.
