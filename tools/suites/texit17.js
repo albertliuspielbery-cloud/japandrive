@@ -9,7 +9,7 @@ const PLAN=`window.__plan=function(o){const IC=EX_IC,g0=IC[0].g,g1=IC[1].g;retur
   dAt(s,c){const E=L._st.ex||{};const g=E.ret||E.ic===0?g0:g1;const exitNow=o.mode==='normal'||E.ic===1||E.ret;
    if(!exitNow||s<g.sA-1400)return o.stayRight&&!E.ret?-LANE:(s<g.sA-1600?-LANE:LANE);
    if(s<g.sA+30)return LANE;if(s<g.sA+80)return LANE+(s-g.sA-30)/50*3.25;if(s<g.sW0+20)return g.laneIn(s)+1.75;const ln=o.lane||'M';return lerp(g.dc,g.lane[ln],clamp((s-g.sW0-20)/40,0,1));},
-  vAt(s,c){const E=L._st.ex||{};const g=E.ret||E.ic===0?g0:g1;const onRamp=c.d>3.9;if(!onRamp)return 82;if(s<g.sR)return 60;if(s<g.sW1-10)return 40;if(s<g.boothS-14)return 18;
+  vAt(s,c){const E=L._st.ex||{};const g=E.ret||E.ic===0?g0:g1;const onRamp=c.d>3.9;if(!onRamp)return 82;if(s<g.sN-20)return 60;if(s<g.sW1-10)return 40;if(s<g.boothS-14)return 18;
    const ln=E.lane||'M';const staffed=ln==='L'||(ln==='M'&&!E.etc);if(staffed&&!E.ph2&&!E.talk)return s>g.boothS-1.5?0:8;return 15;}};};`;
 (async()=>{
  if(want('build')||want('lock')){const {pg,errs,ctx}=await T.page({});

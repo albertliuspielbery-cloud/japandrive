@@ -4,6 +4,7 @@
    ③ 撞到人：[1.6.1-CRASH] 不再轉動人和腳踏車（[1.6.1-PPL] 自己擺坐姿）；每一種關卡的行人被撞都坐到地上（原本只有教學關的人和通學路）。
    ④ 「清除練習紀錄」一併清掉 1.6／1.7 的新成績（租車還車章、渡輪船章、通學路／岔路成就、KYT、情境練習、休息次數）；購買狀態、地區、語言、玩法難度的選擇不動。
    ⑤ 關卡頁找得到「情境玩法」：列表的分段加一格「玩法」（原本沒有這格，整組被藏起來）、日本地圖放進「東京・出發前」（原本被當成沒列到的關卡丟到北海道、小標題空白）。
+   ⑥ 錯過交流道：匝道、收費站的速限牌和超速判定改 40（ETC 車道 20），回本線才是 100。
    原始碼 tools/m17/merge17_block.js，python3 tools/m17/merge17.py block 放進 index.html。測試 tools/suites/tmerge17.js。 */
 const M17={skip:false,res:null,dn:new Set(),person:false,desk0:null,err:0};
 function m17Log(e,w){if(M17.err++<8){console.warn('[1.7-MERGE]',w,e);try{__elog(e,'m17 '+w);}catch(_){}}}
@@ -61,5 +62,17 @@ try{if(!U26_SEG.some(x=>x[0]===FK_GRP)){const at=U26_SEG.findIndex(x=>x[0]==='tr
  const T=U13_REG.find(r=>r.k==='tyo');if(T)T.keys=['warm','rules','hwy','city','park','rain','school17','jnav17','rent17','ferry17','icmiss17','judge3','kyt17','judge2','judge'];
  gameCss('#u26LvSeg.u26-lvseg{grid-template-columns:repeat('+(I18N.on?3:6)+',minmax(0,1fr))}@media (min-width:640px){#u26LvSeg.u26-lvseg{grid-template-columns:repeat(6,minmax(0,1fr))}}');   // 英文字長：直拿排兩列
 }catch(e){m17Log(e,'levels page');}
-try{if(window.__dojo)window.__dojo.m17={M17,reset:()=>gameResetProgress(),desk:m17Desk,own:m17Own,hit:m17Hit,free:m17Free};}catch(e){}
+/* ---------- ⑥ 錯過交流道：匝道與收費站的速限 ---------- */
+// 原本整關只有一面 100 的速限牌，開上匝道、進收費站時 HUD 還是 100，超速也照 100 判。匝道鼻端後立一面 40，HUD、導航卡、超速判定都用同一個數字（GRU.limit）；
+//   插著 ETC 卡進 ETC 車道顯示 20（跟車道上「専用 20km/h」、[1.7-EXIT] 的 etc20 判定一樣；那一段的違規由 etc20 判，不重複算）；回到本線就是 100。
+const M17_RAMP=40,M17_ETC=20,m17RampS=g=>g.sN+30;
+function m17ExLim(){const c=sim,ic=EX_IC.find(x=>c.s>=x.g.sA&&c.s<x.g.sE+4),g=ic&&ic.g,E=L._st&&L._st.ex;if(!GRU.limit&&c.s<40)return;
+ let v=100,z='ex100';
+ if(g&&c.d>BANK+.5&&c.s>=m17RampS(g)){v=M17_RAMP;z='ex40'+ic.k;const k=c.d>g.isl.A[1]?'L':c.d>g.isl.B[1]?'M':'R',ln=(E&&E.lane)||k;if(E&&E.etc&&ln!=='L'&&c.s>g.sI0-14){v=M17_ETC;z='ex20'+ic.k;}}
+ if(E&&g&&!guide.demo&&c.s>g.sT&&c.s<g.sN&&c.d>3.2&&E.m17Ramp!==ic.k+E.ret){E.m17Ramp=ic.k+E.ret;coach('前面匝道速限 '+M17_RAMP+'：在減速車道先慢下來','info',2.6,3);}
+ if(GRU.limit===v)return;const first=!GRU.limit;GRU.limit=v;GRU.limZone=z;GRU.limOverT=0;if(v===M17_ETC)GRU.limViolZone=z;if(!guide.demo&&(first||v!==100))coach(v===M17_ETC?'ETC 車道要時速 20 以下':'速限 '+v+'（紅框藍字圓牌）','info',2.2,3);}
+{const _r=gameRulesTick;gameRulesTick=function(){try{if(L&&L.ex17)m17ExLim();}catch(e){m17Log(e,'ex limit');}return _r.apply(this,arguments);};}
+{const _b=fkBuild;fkBuild=function(lv){const r=_b.apply(this,arguments);try{if(lv&&lv.ex17&&FK.grp)for(const ic of EX_IC){const g=ic.g,s=m17RampS(g),p=posAt(s,g.wallOut(s)+.5);gSignPost(FK.grp,{x:p.x,y:p.y-.1,z:p.z},p.h,'limit'+M17_RAMP,.9,2.7);}}catch(e){m17Log(e,'ramp sign');}return r;};}   // 護欄外側，撞不到
+i18n17('MERGE','前面匝道速限 40：在減速車道先慢下來','Ramp limit ahead: 40. Slow down in the deceleration lane');
+try{if(window.__dojo)window.__dojo.m17={M17,reset:()=>gameResetProgress(),desk:m17Desk,own:m17Own,hit:m17Hit,free:m17Free,exLim:m17ExLim,rampS:m17RampS};}catch(e){}
 /* ===== [1.7-MERGE] end ===== */

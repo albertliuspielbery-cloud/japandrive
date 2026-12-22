@@ -1,4 +1,4 @@
-// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent（HQ=on 用高畫質跑 leave）
+// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim（HQ=on 用高畫質跑 leave）
 //   keys：舊存檔鍵 jdojo.* 一次性搬到 snowdojo.*（不蓋新鍵、只搬一次、各段落讀得到）；備份還原（清掉 localStorage → 從備份檔還原）後 1.6／1.7 成績都在
 //   reset：設定頁「清除練習紀錄」：1.6／1.7 的成績、章、成就都清掉（存檔、記憶體、大補帖卡片、備份檔），重開不會跑回來；購買狀態、地區、語言、玩法難度還在
 //   first：全新安裝：條款 → 拿法 → 季節之後不問地區；暖身、教練示範不算；第一趟開完回選單才問，而且一次只有一個視窗（開著 KYT、情境練習、完整版、證書、設定時不問，關掉才問）；舊玩家回選單就問
@@ -10,8 +10,9 @@
 //   replay：一般關卡的重播每筆欄位和原本一樣（沒有 fy）、數字正常；1.7 關卡開 6 秒 → 結果頁開重播 → 前、中、後都能套用、車和其他物件回到當時位置、關掉還原；渡輪沒有 fy 欄位的舊紀錄也能播；撞車後重播開頭車子完好
 //   ferryask：渡輪是第一趟：結果頁按「回關卡」→ 地區視窗只跳一次、只有一個視窗，選完不再跳
 //   rent：上一場撞爛再租：車殼、貼花是好的；開車撞凹再還車：貼花照新表面重貼、新傷算到；完美還車的章不壓到還車時間（中英、四種畫面）；SHOT=<資料夾> 存圖
+//   exlim：錯過交流道的匝道、收費站速限顯示 40（ETC 車道 20）、判超速用同一個數字，本線還是 100；速限牌在護欄外
 //   leave：每個 1.7 關卡開 1.5 秒 → 重播清單（不重複、都在場景裡）→ 暫停（1.7 的浮層都收起來）→ 繼續 → 「回到路上」→ 回選單（浮層都收掉）→ 開市區關（不留別關的東西、開得動）；中英文；各段落的錯誤計數都是 0
-const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent').split(','),want=k=>ONLY.includes(k);
+const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim').split(','),want=k=>ONLY.includes(k);
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,1100));};
 const SET=x=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',region:'tw'},x||{}));
 const seed=(lang,set,ls)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');const o=${JSON.stringify(Object.assign({'snowdojo.settings':SET(set),'snowdojo.tut':'1','snowdojo.lang':lang||'zh','snowdojo.tabhint':'1'},ls||{}))};for(const k in o)localStorage.setItem(k,o[k]);}`;
@@ -114,13 +115,13 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
    await pg.evaluate(async()=>{window.__ev('u13SetView')('map',true);document.querySelector('#u13Map .u13-pin[data-r="tyo"]').click();await new Promise(r=>setTimeout(r,500));document.getElementById('u13Sheet').scrollIntoView({block:'start'});await new Promise(r=>setTimeout(r,200));});await pg.screenshot({path:process.env.SHOT+'/地圖_東京出發前_'+lang+'.png'});}
   errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
  if(want('hit')){const P=await open(390,844,1,{init:seed('zh')});const pg=P.pg;await pg.waitForTimeout(500);
-  const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev;const draw=()=>E('updateCarVisual(1/60,performance.now());updateCamera(1/60,false);visFrame();renderer.render(scene,camera)');
+  const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev;const draw=()=>E('updateCarVisual(1/60,performance.now());updateCamera(1/60,false);renderer.render(scene,camera)');
    const nan=()=>{let n=0;const T=E('V23C').types;for(const k in T)for(const j of['near','far']){const im=T[k][j];if(!im||!im.count)continue;const A=im.geometry.attributes.iA;if(A)for(let i=0;i<im.count*4;i++)if(!(A.array[i]===A.array[i]))n++;}return n;};
    const after=n=>{for(let i=0;i<n;i++){D.runFrame(1/60,{thr:0,brk:1,steer:0});if(i%6===0)draw();}draw();return{pend:(E('L._st.pend')||{}).reason||null,state:D.state(),dn:E('[...M17.dn]'),down:E('PPL.stat.down'),nan:nan(),fall:E('C161.fall.map(f=>({own:m17Own(f.o)}))'),pf:!!E('PPL.fall'),soft:E('C161.cnt.soft'),banTxt:E("C161.ui.banS?C161.ui.banS.textContent:''")};};
    return{D,E,draw,nan,after,start:k=>{D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key===k));for(let i=0;i<6;i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});draw();}};})();1`;
   await pg.evaluate(LIB);
-  const a=await pg.evaluate(()=>{const H=window.__h,E=H.E;H.start('city');E("G19.cur=0");const r=E(`(()=>{const q={i:0,s:sim.s+carCorners()[0]+1.1,d:sim.d,vd:0,on:true,t:0};g19PedPose(q,0);window.__q=q;return !!G19.ped[0];})()`);for(let i=0;i<3;i++)H.draw();E("g19PedPose(__q,0);visFrame()");
-   E("sim.u=8;sim.speed=8;__q.s=sim.s+carCorners()[0]-.1;g19PedPose(__q,0);visFrame()");const hit=E('g19PedHit(__q)');const o=H.after(40);o.r=r;o.hit=hit;H.start('city');H.draw();o.reset=[E('M17.dn.size'),E('PPL.downs.length')];return o;});
+  const a=await pg.evaluate(()=>{const H=window.__h,E=H.E;H.start('city');E("G19.cur=0");const r=E(`(()=>{const q={i:0,s:sim.s+carCorners()[0]+1.1,d:sim.d,vd:0,on:true,t:0};g19PedPose(q,0);window.__q=q;return !!G19.ped[0];})()`);for(let i=0;i<3;i++)H.draw();E("g19PedPose(__q,0)");H.draw();
+   E("sim.u=8;sim.speed=8;__q.s=sim.s+carCorners()[0]-.1;g19PedPose(__q,0)");H.draw();const hit=E('g19PedHit(__q)');const o=H.after(40);o.r=r;o.hit=hit;H.start('city');H.draw();o.reset=[E('M17.dn.size'),E('PPL.downs.length')];return o;});
   ok('hit-ped-city-sits',a.hit&&/行人/.test(a.pend||'')&&a.dn.length===1&&a.down>=1&&!a.nan&&!a.fall.some(f=>f.own)&&a.soft>0&&/行人/.test(a.banTxt)&&!a.reset[0]&&!a.reset[1],a);
   const s=await pg.evaluate(()=>{const H=window.__h,E=H.E;H.start('school17');const id=E(`(()=>{const S=L._st.sch,id=Object.keys(S.P)[0],p=S.P[id];p.v=1;p.dn=0;p.s=sim.s+carCorners()[0]+.05;p.d=sim.d;return id;})()`);E('sim.u=6;sim.speed=6');E("schPedHits(L._st.sch,sim,20)");const o=H.after(40);o.id=id;o.sd=E('SCH.dn.size');return o;});
   ok('hit-ped-school-sits',/小朋友|高齡者|志工/.test(s.pend||'')&&s.sd+s.dn.length>=1&&s.down>=1&&!s.nan&&!s.fall.some(f=>f.own)&&/行人/.test(s.banTxt),s);
@@ -215,4 +216,28 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
      o.time=[...document.querySelectorAll('#r17Sheet .r17-rr b')].map(e=>e.innerText).find(t=>/17:00/.test(t));o.scroll=document.documentElement.scrollWidth>innerWidth;return o;});r.vp=vw+'x'+vh;V.push(r);if(process.env.SHOT)await pg.screenshot({path:process.env.SHOT+'/結算單_完美還車_'+vw+'x'+vh+'_'+lang+'.png'});await pg.evaluate(()=>window.__ev('openMenu()'));}
   ok('rent-stamp-clear-'+lang,V.every(r=>r.on&&/16:45/.test(r.time||'')&&!r.hit.some(h=>/17:00/.test(h[0]))&&!r.scroll),V);
   const er=await pg.evaluate(()=>{const o={};for(const k of['R17','C161','M17','RG17'])try{const v=window.__ev(k+'.err');if(v)o[k]=[v,window.__ev(k+'.log||null')];}catch(e){}return o;});ok('rent-block-errors-'+lang,!Object.keys(er).length,er);errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
+ // 錯過交流道：匝道、收費站顯示 40（ETC 車道 20）、超速照同一個數字判；本線、回程照 100；牌子真的立在匝道旁、撞不到
+ if(want('exlim'))for(const lang of['zh','en']){const P=await open(390,844,process.env.SHOT?2:1,{init:seed(lang,{hq:process.env.HQ||'off'})});const pg=P.pg;await pg.waitForTimeout(500);
+  const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,w=t=>new Promise(r=>setTimeout(r,t)),o={};D.manual=true;E('EX').mode='normal';const G=k=>E('EX_IC')[k].g,hud=()=>{E('updateHud(1/60)');const e=document.getElementById('gmLim');return e.hidden?null:+(e.querySelector('img').alt.match(/\d+/)||[0])[0];};
+    const start=()=>{D.startLevel(D.LEVELS.findIndex(l=>l.key==='icmiss17'));E('cd=0');};const drop=()=>{E('L._st.ex&&L._st.ex.np.forEach(q=>q.off=true)');if(E('L._st.ex'))E('L._st.ex').carT=1e9;};
+    const run=(kmh,n)=>{for(let q=0;q<n&&D.state()==='run';q++){const p=E('fkWhere()');E(`sim.u=sim.speed=${kmh/3.6}`);const g=G(E('L._st.ex')?E('L._st.ex').ic:0),t=E('sim.d')>4?g.laneIn(E('sim.s'))+1.75:E('sim.d');void p;D.runFrame(1/60,{thr:.2,brk:0,steer:0});E(`placeSim(sim.s,${t},Math.atan2(${E('sim.d')>4?g.laneIn(E('sim.s')+1)-g.laneIn(E('sim.s')):0},1),${kmh/3.6})`);drop();}};
+    const at=(s,d,kmh,n)=>{E(`placeSim(${s},${d},0,${kmh/3.6})`);run(kmh,n);return[E('GRU.limit'),hud()];},V=()=>E('GRU.v.map(v=>v.k)');
+    start();run(80,5);const g=G(0),z=D.m17.rampS(g);o.z=[+z.toFixed(0),+g.sN.toFixed(0),+g.sE.toFixed(0)];
+    o.main=at(1500,3.2-1.6,80,20);o.side=at(z+40,1.6,95,60*4);o.sideV=V();   // 匝道旁的本線：還是 100
+    start();run(80,5);o.decel=at(g.sA+90,g.laneIn(g.sA+90)+1.75,60,10);o.ramp=at(z+2,g.laneIn(z+2)+1.75,42,60*5);o.rampV=V();
+    start();run(80,5);o.fast=at(z+2,g.laneIn(z+2)+1.75,62,60*4);o.fastV=V();o.fastN=E("GRU.v.map(v=>v.txt||v.name||'')");o.nav=E('GRU.limit');
+    start();run(80,5);const st=(ln,etc,s)=>{E(`Object.assign(L._st.ex,{ph:'ramp',passed:true,etc:${etc},lane:null})`);E(`placeSim(${s},${g.lane[ln]},0,3)`);for(let q=0;q<3;q++){D.runFrame(1/60,{thr:0,brk:0,steer:0});drop();}return[E('GRU.limit'),hud()];};
+    o.gen=st('L','false',g.sI0+3);o.etc=st('R','true',g.sI0-6);o.mid=st('M','true',g.sI0-6);o.midOff=st('M','false',g.sI0-6);
+    // ETC 車道超過 20：只記一次（etc20），不會再多一個「超速」
+    start();run(80,5);E(`Object.assign(L._st.ex,{ph:'ramp',passed:true,etc:true,lane:'R'})`);E(`placeSim(${g.sI0-13},${g.lane.R},0,9)`);for(let q=0;q<60*5&&D.state()==='run'&&E('sim.s')<g.gateS+3;q++){E('sim.u=sim.speed=7.5');D.runFrame(1/60,{thr:.1,brk:0,steer:0});drop();}o.etcV=V();
+    // 回到本線（重新規劃路線放回去）
+    start();run(80,5);at(z+30,g.laneIn(z+30)+1.75,40,20);const a=E('GRU.limit');o.back=[a,...at(1300,1.6,80,20)];
+    // 牌子：每個匝道一面、離匝道牆外、看得到
+    const S=[];E('FK.grp').traverse(m=>{if(m.isMesh&&m.material.map&&m.material.map===E("gameSignTex('limit40')"))S.push(m);});E('FK.grp').updateMatrixWorld(true);o.signs=S.map(m=>{const v=m.getWorldPosition(new (E('THREE').Vector3)()),_=0;return[+v.y.toFixed(2),+Math.min(...E('EX_IC').map(x=>{const q=E('posAt')(D.m17.rampS(x.g),x.g.wallOut(D.m17.rampS(x.g))+.5);return Math.hypot(q.x-v.x,q.z-v.z);})).toFixed(2)];});
+    return o;}).catch(e=>({err:String(e).slice(0,400)}));
+  const eq=(a,v)=>a&&a[0]===v&&a[1]===v;ok('exlim-shown-'+lang,!r.err&&eq(r.main,100)&&eq(r.side,100)&&eq(r.decel,100)&&eq(r.ramp,40)&&eq(r.fast,40)&&eq(r.gen,40)&&eq(r.etc,20)&&eq(r.mid,20)&&eq(r.midOff,40)&&r.back[0]===40&&r.back[1]===100&&r.back[2]===100,r);
+  ok('exlim-judged-same-'+lang,!r.err&&!r.sideV.length&&!r.rampV.length&&r.fastV.join()==='speed'&&r.etcV.join()==='ex_etc20',r.err?r.err:{side:r.sideV,ramp:r.rampV,fast:r.fastV,etc:r.etcV});
+  ok('exlim-signs-'+lang,!r.err&&r.signs.length===2&&r.signs.every(s=>s[1]<.2&&s[0]>1.5&&s[0]<3.2),r.signs);
+  if(process.env.SHOT)for(const[n,ds,kmh]of[['匝道40',-22,45],['收費站前',0,20]]){await pg.evaluate(([ds,kmh,toll])=>{const D=window.__dojo,E=window.__ev;D.startLevel(D.LEVELS.findIndex(l=>l.key==='icmiss17'));E('cd=0');for(let q=0;q<5;q++)D.runFrame(1/60,{thr:0,brk:0,steer:0});const g=E('EX_IC')[0].g,s=toll?g.sW1-22:D.m17.rampS(g)+ds;E(`Object.assign(L._st.ex,{ph:'ramp',passed:true});L._st.ex.np.forEach(q=>q.off=true)`);E(`placeSim(${s},${toll?g.dc:g.laneIn(s)+1.75},${toll?0:Math.atan2(g.laneIn(s+1)-g.laneIn(s),1)},${kmh/3.6})`);E('cam').init=false;for(let q=0;q<(toll?20:100);q++)D.runFrame(1/60,{thr:.1,brk:0,steer:0});},[ds,kmh,n==='收費站前']);await pg.waitForTimeout(1500);await pg.screenshot({path:process.env.SHOT+'/錯過交流道_'+n+'_'+lang+'.png'});}
+  errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
  ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]);console.log('SUMMARY tmerge17 '+(res.length-f.length)+'/'+res.length,f.length?'FAIL '+f.map(x=>x[0]).join(','):'PASS');process.exit(f.length?1:0);})();
