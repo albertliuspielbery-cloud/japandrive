@@ -32324,7 +32324,13 @@ const HKVP={
  machiya(C,R,w,dp){KYP.machiya(C,R,w,dp,R()<.8?2:1);if(R()<.4)hkvLantern(C,w/2-.5,1.9,dp/2+.35,v21sCol('#f1e6c8'),0);},
  shop(C,R,w,dp){KYP.shop(C,R,w,dp);hkvSignF(C,-w/2+.4,w/2-.4,2.18,2.92,dp/2+.2,[0,3,6,8,11,13,14][R()*7|0]);}};
 /* ---------- 位置：路口、店家入口、販賣機、路線兩端不蓋 ---------- */
-function hkvGaps(sd){const out=[];if(typeof SNG!=='undefined'&&SNG.gaps)for(const g of SNG.gaps)if(g.sd===sd)out.push([g.R0!=null?g.R0:g.c[0]-6,g.R1!=null?g.R1:g.c[1]+6]);return out;}
+// [修 2026-12-22 交叉審查] 原本只看 SNG.gaps：街景在 v21sBuild 建，這時 SNG.gaps 已被 buildWorld 外層清空，[1.6-REST] 開口要到 sgpRaise → r16gFinal 才放
+//   → 永遠是空的，人行道／路緣石／側溝蓋、右側電線桿不會避開店家入口。改看 R16.pre（visBuildRoadside 之後就排好入口範圍）＋
+//   R16.k21rec（v21s 便利商店，原本的 v21sBuild 剛記下、還沒排進 R16.pre：前後各 13 m）；SNG.gaps 有的話也算。
+function hkvGaps(sd){const out=[];
+ if(typeof R16!=='undefined'&&R16.preW===world){for(const g of R16.pre||[])if(g.sd===sd)out.push([g.R0!=null?g.R0:g.c[0]-6,g.R1!=null?g.R1:g.c[1]+6]);
+  for(const q of R16.k21rec||[])if(!q.done&&(q.sd>0?1:-1)===sd)out.push([q.s-13,q.s+13]);}
+ if(typeof SNG!=='undefined'&&SNG.gaps)for(const g of SNG.gaps)if(g.sd===sd)out.push([g.R0!=null?g.R0:g.c[0]-6,g.R1!=null?g.R1:g.c[1]+6]);return out;}
 function hkvSkip(lv,s,sd){const E=lv.nk;if(s<1||s>E.TOWN[1]-8)return true;if(s>E.X-13&&s<E.X+22)return true;
  for(const t of VIS2.siteList||[])if(t[2]===sd&&Math.abs(t[1]-s)<(t[0]==='vending'?3.4:16))return true;
  for(const[a,b]of hkvGaps(sd))if(s>a-4&&s<b+4)return true;return false;}
@@ -32344,6 +32350,7 @@ function hkvNoWalk(lv,s,sd){const E=lv.nk;if(s>E.X-1.5&&s<E.X+11.5)return true;f
 function hkvWalk(lv){const E=lv.nk,a1=E.TOWN[1]-2,st=4,P=(s,d,dy)=>{const p=posAt(s,d);return[p.x,Math.max(p.y+.15,v19TerrAt(lv,s,d)+.04)+(dy||0),p.z];},Rd=(s,d,dy)=>{const p=posAt(s,d);return[p.x,p.y+dy,p.z];};
  const T1=v21sCol('#8e8880'),T2=v21sCol('#979188'),CB=v21sCol('#b4b2ab'),YL=v21sCol('#c4a441'),GT=v21sCol('#a5a49d'),GR=v21sCol('#3a3c3d');let k=0;
  for(const sd of[1,-1])for(let s=0;s<a1;s+=st){const s1=Math.min(s+st,a1);if(hkvNoWalk(lv,s,sd)||hkvNoWalk(lv,s1,sd))continue;const ch=v21sChunk(s),B0=ch.L[0],B1=ch.L[1],B2=ch.L[2],q=d=>sd*d;k++;
+  HKV.walkS.push([s,s1,sd]);
   v21sQuad(B0,P(s,q(3.95)),P(s1,q(3.95)),P(s1,q(HKV_FRONT+.15)),P(s,q(HKV_FRONT+.15)),k%2?T1:T2,null);                       // 人行道（交錯磚兩色）
   v21sQuad(B0,Rd(s,q(3.95),-.03),Rd(s1,q(3.95),-.03),P(s1,q(3.95)),P(s,q(3.95)),CB,null);                                    // 路緣石立面
   v21sQuad(B0,P(s,q(3.95),.004),P(s1,q(3.95),.004),P(s1,q(4.15),.004),P(s,q(4.15),.004),CB,null);                         // 路緣石頂
@@ -32354,10 +32361,10 @@ function hkvWalk(lv){const E=lv.nk,a1=E.TOWN[1]-2,st=4,P=(s,d,dy)=>{const p=posA
  return k;}
 /* ---------- 全部 ---------- */
 function hkvTris(){let n=0;for(const c of V21S.map.values())for(const K of[c.L,c.E,c.W])for(const a of K)n+=a.length;return Math.round(n/27);}
-function hkvScenery(lv){const E=lv.nk;HKV.R=rng(16120);HKV.foot=[];HKV.sg={P:[],U:[]};KY.lat={P:[],U:[]};const t0=performance.now(),tr={},t=k=>{const n=hkvTris();tr[k]=n-(tr._||0);tr._=n;};t('_0');
+function hkvScenery(lv){const E=lv.nk;HKV.R=rng(16120);HKV.foot=[];HKV.walkS=[];HKV.poles=[];HKV.sg={P:[],U:[]};KY.lat={P:[],U:[]};const t0=performance.now(),tr={},t=k=>{const n=hkvTris();tr[k]=n-(tr._||0);tr._=n;};t('_0');
  const O=HKV.opt;HKV.lo=hqLevel()<1;const n1=hkvRow(lv,1),n2=hkvRow(lv,-1);t('rows');const wk=O.noWalk?0:hkvWalk(lv);t('walk');
  // 右側電線桿（號誌、標誌在左側；路口前 26 m～後 16 m、店家入口不放）
- const gR=hkvGaps(-1);if(!O.noPole)kyPoleRow(lv,8,E.TOWN[1]-6,-4.55,false,s=>(s>E.X-26&&s<E.X+16)||gR.some(([a,b])=>s>a-3&&s<b+3));t('pole');
+ const gR=hkvGaps(-1);if(!O.noPole)kyPoleRow(lv,8,E.TOWN[1]-6,-4.55,false,s=>{const no=(s>E.X-26&&s<E.X+16)||gR.some(([a,b])=>s>a-3&&s<b+3);if(!no)HKV.poles.push(s);return no;});t('pole');
  // 第二排住宅、後面的杉林（v21sVillage／v21sForest 自己會避開路、事件區、已放的東西）
  for(const sd of[1,-1])if(!O.noVil&&!HKV.lo)v21sVillage(lv,4,E.TOWN[1]-4,sd,{kinds:['jp','jp','jp'],d0:19,d1:26,two:.6,gap0:3,gap1:7,car:0,tree:.2,bushCol:'#3f6a33'});t('vil');
  for(const sd of[1,-1])if(!O.noFor&&!HKV.lo)v21sForest(lv,4,E.TOWN[1]+30,sd,30,46,14,2);t('for');
@@ -32366,12 +32373,18 @@ function hkvScenery(lv){const E=lv.nk;HKV.R=rng(16120);HKV.foot=[];HKV.sg={P:[],
 function hkvSignBuild(){const S=HKV.sg;HKV.sg=null;if(!S||!S.P.length||!world)return;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(S.P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(S.U,2));
  g.computeVertexNormals();g.computeBoundingSphere();
  if(!HKV.mat){HKV.mat=new THREE.MeshLambertMaterial({map:hkvTex(),side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});HKV.mat.userData.shared=true;}
- const m=new THREE.Mesh(g,HKV.mat);m.userData.hkvSign=1;m.userData.g8=true;m.frustumCulled=false;world.add(m);}
+ const m=new THREE.Mesh(g,HKV.mat);m.userData.hkvSign=1;m.userData.g8=true;world.add(m);HKV.signM=m;}   // [修 2026-12-22] 原本 frustumCulled=false；頂點是世界座標、包圍球照實算 → 開回裁切（建完世界後再重算一次，見 hkvCheck）
 {const _vb=v21sBuild;v21sBuild=function(lv){const r=_vb.apply(this,arguments);if(hkvOn(lv)){try{hkvScenery(lv);}catch(e){HKV.err=(HKV.err||0)+1;__elog(e,'hakone street');console.error(e);}}return r;};}
 // 建好之後：每棟正面、電線桿都要在牆後（車開不到）；數字給測試看
+// [修 2026-12-22] 再驗：電線桿、人行道（含路緣石、側溝蓋）不在最後真的開出來的店家入口裡（R16.gaps／SNG.gaps：開口 c＋店面前 p，電線桿多 1 m）
+function hkvFinalGaps(){const G=[];for(const A of[typeof R16!=='undefined'?R16.gaps:null,typeof SNG!=='undefined'?SNG.gaps:null])for(const g of A||[])if(g&&g.c)G.push([g.sd>0?1:-1,Math.min(g.c[0],g.p?g.p[0]:g.c[0]),Math.max(g.c[1],g.p?g.p[1]:g.c[1])]);return G;}
 function hkvCheck(lv){if(!hkvOn(lv)||!HKV.st)return;let bad=0,n=0;
  for(const[sc,sd,w]of HKV.foot)for(let x=-w/2;x<=w/2+.01;x+=1){n++;if(!wallAt(sc+x,sd*(HKV_FRONT-.05)))bad++;}
- HKV.st.reach=bad;HKV.st.pts=n;}
+ HKV.st.reach=bad;HKV.st.pts=n;
+ const G=hkvFinalGaps(),E=lv.nk;let pg=0,wg=0;for(const s of HKV.poles||[])if(G.some(([sd,a,b])=>sd<0&&s>a-1&&s<b+1))pg++;
+ for(const[a,b,sd]of HKV.walkS||[])if(G.some(([gs,c0,c1])=>gs===sd&&a<c1&&b>c0))wg++;
+ HKV.st.gaps=G.filter(([,a])=>a<E.TOWN[1]).map(([sd,a,b])=>[sd,Math.round(a),Math.round(b)]);HKV.st.poleInGap=pg;HKV.st.walkInGap=wg;HKV.st.poles=(HKV.poles||[]).length;
+ if(HKV.signM&&HKV.signM.geometry)HKV.signM.geometry.computeBoundingSphere();}
 queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{hkvCheck(lv);}catch(e){HKV.err=(HKV.err||0)+1;__elog(e,'hakone street check');}return r;};});
 try{if(window.__dojo)window.__dojo.hkv=HKV;}catch(e){}
 /* ===== [1.6.1-HKV] end ===== */

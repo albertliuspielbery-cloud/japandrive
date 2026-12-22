@@ -170,10 +170,14 @@ const KEY='hakone';
  if(want('hkv'))for(const hq of['off','on','ultra']){const r=await pg.evaluate(([key,hq])=>{const D=window.__dojo,E=window.__ev;E('hqSetLevel')(hq);E('L=null');const i=D.LEVELS.findIndex(l=>l.key===key);D.manual=true;D.startLevel(i);D.runFrame(1/60,{thr:0,brk:1,steer:0});
    let sg=0,lat=0;E('world').traverse(o=>{if(o.userData.hkvSign)sg++;if(o.userData.kyLat)lat++;});const st=E('HKV.st')||{};
    // 湯本段兩側 4.5～6 m（人行道）車開不到；人行道上沒有碰撞盒擋到車道
-   let wall=0,n=0;for(let s=4;s<330;s+=3)for(const d of[4.6,-4.6]){if(E(`inCrossing(${s})`))continue;n++;if(E(`wallAt(${s},${d})`))wall++;}
-   return{st,sg,lat,err:E('HKV.err||0'),wall,n,miya:E('HKV.cbCut')};},[KEY,hq]);
+   //   [修 2026-12-22] 店家入口（最後開出來的 R16.gaps／SNG.gaps：開口＋店面前）本來就開得進去 → 跳過，其餘每一點都要是牆（wall＝n）
+   const G=E('hkvFinalGaps()');let wall=0,n=0,gapPts=0;for(let s=4;s<330;s+=3)for(const d of[4.6,-4.6]){if(E(`inCrossing(${s})`))continue;if(G.some(([sd,a,b])=>sd===Math.sign(d)&&s>a-1&&s<b+1)){gapPts++;continue;}n++;if(E(`wallAt(${s},${d})`))wall++;}
+   let cull=null;E('world').traverse(o=>{if(o.userData.hkvSign){const b=o.geometry.boundingSphere;cull={fc:o.frustumCulled,r:b?+b.radius.toFixed(1):null};}});
+   return{st,sg,lat,err:E('HKV.err||0'),wall,n,gapPts,cull,miya:E('HKV.cbCut')};},[KEY,hq]);
   ok('hkv-build-'+hq,r.st.rows&&r.st.rows[0]>=15&&r.st.rows[1]>=12&&!r.err&&r.st.lo===(hq==='off'),r);
-  ok('hkv-reach-'+hq,r.st.reach===0&&r.st.pts>300,{reach:r.st.reach,pts:r.st.pts});
+  ok('hkv-reach-'+hq,r.st.reach===0&&r.st.pts>300&&r.wall===r.n&&r.n>150,{reach:r.st.reach,pts:r.st.pts,wall:r.wall,n:r.n,gapPts:r.gapPts});
+  ok('hkv-gap-'+hq,r.st.poleInGap===0&&r.st.walkInGap===0&&r.st.poles>=5&&r.st.walk>0,{gaps:r.st.gaps,poleInGap:r.st.poleInGap,walkInGap:r.st.walkInGap,poles:r.st.poles,walk:r.st.walk});
+  ok('hkv-cull-'+hq,r.cull&&r.cull.fc===true&&r.cull.r>20,r.cull);
   ok('hkv-mesh-'+hq,r.sg===1&&r.lat===1&&r.st.cbCut>=1,{sg:r.sg,lat:r.lat,cbCut:r.st.cbCut});}
  }catch(e){console.log('ERR',e.stack);ok('no-exception',false,String(e));}
  finally{ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]).length;console.log('SUMMARY',res.length-f+'/'+res.length,f?'FAIL '+res.filter(r=>!r[1]).map(r=>r[0]).join(','):'');await br.close();}})();
