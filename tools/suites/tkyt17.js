@@ -54,9 +54,13 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
    ok('q what happens + rewind',r.rev==='reveal'&&r.after==='reveal'&&r.rewound&&r.moved&&!r.nan,r);}
   if(want('all')){const r=await pg.evaluate(()=>{const {D,K,toTap}=window.__k17;K.KYT.lastMiss=K.KQ.map(q=>q.id);K.start('miss');const out=[];
     for(let n=0;n<K.KQ.length;n++){const q=K.KYT.q;toTap();const Z=K.zones(),cv=window.__ev('renderer').domElement;const top=document.querySelector('.kyt-bar').getBoundingClientRect().bottom,foot=document.querySelector('.kyt-foot').getBoundingClientRect().top;
-     out.push({id:q.id,w:q.w,L:D.L?0:0,N:q.hz.length,Z:Z.length,off:Z.filter(z=>z.x<8||z.x>cv.clientWidth-8||z.y<top+4||z.y>foot-4).map(z=>z.i),lv:window.__ev('L').key});K.reveal();K.next();}
+     // 看得到＝點得到：錨點到相機的視線不被別台車（擺設、玩家車）擋住；判定區中心彼此至少 24 px
+     const E=window.__ev,cam=E('camera').position,hid=[];const boxes=K.KYT.props.filter(P=>P.pr.k==='car'||P.pr.k==='bus').map(P=>({P,x:P.o.position.x,y:P.o.position.y,z:P.o.position.z,h:P.o.rotation.y,l:P.o.userData.dims.len/2-.1,w:P.o.userData.dims.wid/2-.1,t:P.pr.k==='bus'?2.9:1.45}));
+     q.hz.forEach((h,i)=>{const v=E('kytAnchorW')(h,new window.THREE.Vector3());if(!v)return;for(let k=1;k<60;k++){const f=k/60,x=cam.x+(v.x-cam.x)*f,y=cam.y+(v.y-cam.y)*f,z=cam.z+(v.z-cam.z)*f;for(const b of boxes){if(h.a!=null&&K.KYT.props[h.a]===b.P)continue;const dx=x-b.x,dz=z-b.z,fw=dx*Math.sin(b.h)+dz*Math.cos(b.h),lt=dx*Math.cos(b.h)-dz*Math.sin(b.h);if(Math.abs(fw)<b.l&&Math.abs(lt)<b.w&&y-b.y<b.t){if(!hid.includes(i))hid.push(i);}}}});
+     let near=1e9;for(let i=0;i<Z.length;i++)for(let j=0;j<i;j++)near=Math.min(near,Math.hypot(Z[i].x-Z[j].x,Z[i].y-Z[j].y));
+     out.push({id:q.id,w:q.w,hid,near:Math.round(near),N:q.hz.length,Z:Z.length,off:Z.filter(z=>z.x<8||z.x>cv.clientWidth-8||z.y<top+4||z.y>foot-4).map(z=>z.i),lv:window.__ev('L').key});K.reveal();K.next();}
     return{out,err:K.KYT.err,state:D.state()};});
-   for(const q of r.out)ok('all '+q.id,q.Z===q.N&&q.off.length===0&&q.lv===q.w,q);ok('all no errors',r.err===0,r.err);}
+   for(const q of r.out)ok('all '+q.id,q.Z===q.N&&q.N>=3&&q.off.length===0&&q.lv===q.w&&!q.hid.length&&q.near>=24,q);ok('all no errors',r.err===0,r.err);}
   if(want('res')){const r=await pg.evaluate(()=>{const {D,K,toTap,tapZ}=window.__k17;K.start('school');let n=0,miss=[];while(K.KYT.sess&&K.KYT.ph!=='done'&&n<20){toTap();const Z=K.zones();
      // 偶數題全部點、奇數題只點一個（留漏掉的）
      const all=n%2===0;for(const z of(all?Z:Z.slice(0,1)))tapZ(z);if(K.KYT.ph==='tap')K.reveal();if(!all)miss.push(K.KYT.q.id);K.next();n++;}
