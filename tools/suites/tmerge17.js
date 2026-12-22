@@ -1,11 +1,12 @@
-// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,next,desk,group,hit,leave（HQ=on 用高畫質跑 leave）
+// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,next,desk,group,hit,leave（HQ=on 用高畫質跑 leave）
 //   keys：舊存檔鍵 jdojo.* 一次性搬到 snowdojo.*（不蓋新鍵、只搬一次、各段落讀得到）；備份還原（清掉 localStorage → 從備份檔還原）後 1.6／1.7 成績都在
+//   reset：設定頁「清除練習紀錄」：1.6／1.7 的成績、章、成就都清掉（存檔、記憶體、大補帖卡片、備份檔），重開不會跑回來；購買狀態、地區、語言、玩法難度還在
 //   next：還沒買完整版時「下一關」（首頁、結果頁）永遠不是鎖住的關；免費的都練完不說「全部完成」；買了照原本
 //   desk：租車櫃台題 11 個所在地 × 中英：答案含該地駕照、收費說明對、非台灣沒有「台灣／Taiwan」、英文沒有中文
 //   group：情境玩法 4 關的順序、對照表各出現一次、38 項（31 個開車關卡＋3 個練習＋4 套題庫含危險預知）；既有英文沒被蓋掉
 //   hit：撞到行人（市區、通學路）坐下、撞到自行車側倒：CRASH 不再轉他們、沒有 NaN、重來還原
 //   leave：每個 1.7 關卡開 1.5 秒 → 重播清單（不重複、都在場景裡）→ 暫停（1.7 的浮層都收起來）→ 繼續 → 「回到路上」→ 回選單（浮層都收掉）→ 開市區關（不留別關的東西、開得動）；中英文；各段落的錯誤計數都是 0
-const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,next,desk,group,hit,leave').split(','),want=k=>ONLY.includes(k);
+const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,next,desk,group,hit,leave').split(','),want=k=>ONLY.includes(k);
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,1100));};
 const SET=x=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',region:'tw'},x||{}));
 const seed=(lang,set,ls)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');const o=${JSON.stringify(Object.assign({'snowdojo.settings':SET(set),'snowdojo.tut':'1','snowdojo.lang':lang||'zh','snowdojo.tabhint':'1'},ls||{}))};for(const k in o)localStorage.setItem(k,o[k]);}`;
@@ -29,6 +30,16 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
   r=await pg.evaluate(GET);ok('restore-results-back',good(r)&&r.ls['snowdojo.sch17ach']==='1'&&/90/.test(r.ls['snowdojo.kyt17']||'')&&!r.ls['jdojo.svc16'],r);errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();
   // 全新安裝：沒有舊鍵就什麼都不寫（不會蓋掉還沒讀到的備份）
   const Q=await open(390,844,1,{init:FS+seed('zh')});r=await Q.pg.evaluate(GET);ok('fresh-no-flag',!r.ls['snowdojo.mig17'],r.ls);await Q.br.close();}
+ if(want('reset')){const BUY='{"owned":true,"at":"2026-12-01T00:00:00.000Z","via":"buy"}';const P=await open(390,844,1,{init:FS.replace('window.__IAP_TEST_UNLOCK=1;','window.__IAP_FORCE=1;')+seed('en',{region:'hk'},Object.assign({'snowdojo.iap':BUY,'snowdojo.best':'{"rules":"A","park":"B"}','snowdojo.sch17ach':'1','snowdojo.kyt17':'{"best":{"day":90},"streak":{"last":"2026-12-22","n":3}}','snowdojo.kyt17live':'on','snowdojo.rest16':'4'},OLD))});const pg=P.pg;await pg.waitForTimeout(1500);
+  const ST=()=>{const E=window.__ev,g=k=>localStorage.getItem('snowdojo.'+k),j=k=>{try{return JSON.parse(g(k)||'null');}catch(e){return g(k);}};window.__dojo.gameBookOpen();const best=[...document.querySelectorAll('#gmBook .svc-best')].map(e=>e.textContent).filter(Boolean);const b=document.getElementById('gmBook');b.hidden=true;window.__dojo.openMenu();
+    return{owned:E('IAP.owned'),iap:g('iap'),region:j('settings').region,lang:g('lang'),nav:g('nav17lv'),ex:g('ex17mode'),live:g('kyt17live'),best:E('Object.keys(best).filter(k=>k!=="__rec")'),svc:E('SVC.best'),svcUi:best,rent:E('R17.store'),ferry:E('FY.store'),kyt:E('kytRec()').best,streak:E('kytRec()').streak.n,ach:[g('sch17ach'),g('ach17'),g('rest16')],old:Object.keys(localStorage).filter(k=>/^jdojo\.(svc16|rent17|ferry17|ach17)/.test(k)),locked:E("iapLocked('rent17')")};};
+  const a=await pg.evaluate(ST);await pg.evaluate(async()=>{const w=t=>new Promise(r=>setTimeout(r,t));window.__ev('gameMenuTab')('settings');await w(200);document.querySelector('.u26-danger').click();await w(100);document.querySelector('.u26-cfyes').click();await w(200);});await pg.waitForTimeout(1200);const b=await pg.evaluate(ST);
+  const bk=await pg.evaluate(()=>JSON.parse(JSON.parse(sessionStorage.getItem('__fs'))['snowdojo_save.json']).keys);await pg.reload({timeout:300000});await wait(pg);await pg.waitForTimeout(1200);const c=await pg.evaluate(ST);
+  const had=a.owned&&a.svc.fuel==='A'&&a.rent.stamps.length===1&&a.ferry.best.hok==='A'&&a.streak===3&&a.ach.every(Boolean);ok('reset-had-records',had,a);
+  const clean=x=>!x.best.length&&!Object.keys(x.svc).length&&!x.svcUi.some(t=>/[ABC]/.test(t))&&!x.rent.stamps.length&&!x.rent.best&&!Object.keys(x.ferry.best).length&&!x.ferry.ach&&!Object.keys(x.kyt).length&&!x.streak&&!x.ach.some(Boolean)&&!x.old.length;
+  const kept=x=>x.owned===true&&x.iap===BUY&&!x.locked&&x.region==='hk'&&x.lang==='en'&&x.nav==='ja'&&x.ex==='miss'&&x.live==='on'&&x.ferry.line==='kyu';
+  ok('reset-clears-new-records',clean(b),b);ok('reset-keeps-purchase-region-lang',kept(b),b);ok('reset-after-reopen',clean(c)&&kept(c),c);
+  ok('reset-backup-too',!bk['snowdojo.rent17']&&!bk['snowdojo.svc16']&&!bk['snowdojo.kyt17']&&!bk['snowdojo.ach17']&&bk['snowdojo.iap']===BUY,Object.keys(bk));errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
  if(want('next')||want('group')){const P=await open(390,844,1,{init:'window.__APP=1;window.__IAP_FORCE=1;'+seed('zh')});const pg=P.pg;await pg.waitForTimeout(600);
   if(want('group')){const g=await pg.evaluate(()=>{const E=window.__ev,D=window.__dojo;return{n:D.LEVELS.length,play:E('gameSeq()').play17,basic:E('gameSeq()').basic,quiz:E('gameSeq()').quiz,rows:E('iapRows()').map(r=>r.slice(0,4)),free:D.LEVELS.filter(l=>!E('iapPaid')(l.key)).map(l=>l.key),dup:D.LEVELS.map(l=>l.key).filter((k,i,a)=>a.indexOf(k)!==i)};});
    ok('group-order',g.play.join()==='jnav17,rent17,ferry17,icmiss17'&&!g.basic.includes('rent17')&&g.basic.includes('school17')&&g.quiz.includes('kyt17'),{play:g.play,basic:g.basic,quiz:g.quiz});

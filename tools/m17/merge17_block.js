@@ -2,6 +2,7 @@
    ① 「下一關」推薦（首頁、關卡頁、結果頁）跳過還鎖著的完整版關卡；免費的都練完時不說「全部完成」。
    ② 租車櫃台題依地區換：證件答案直接用 [1.7-REGION] 的 r17Doc、收費比較用 r17Toll，不另寫一份；台灣照 [1.7-RENT] 原句。
    ③ 撞到人：[1.6.1-CRASH] 不再轉動人和腳踏車（[1.6.1-PPL] 自己擺坐姿）；每一種關卡的行人被撞都坐到地上（原本只有教學關的人和通學路）。
+   ④ 「清除練習紀錄」一併清掉 1.6／1.7 的新成績（租車還車章、渡輪船章、通學路／岔路成就、KYT、情境練習、休息次數）；購買狀態、地區、語言、玩法難度的選擇不動。
    原始碼 tools/m17/merge17_block.js，python3 tools/m17/merge17.py block 放進 index.html。測試 tools/suites/tmerge17.js。 */
 const M17={skip:false,res:null,dn:new Set(),person:false,desk0:null,err:0};
 function m17Log(e,w){if(M17.err++<8){console.warn('[1.7-MERGE]',w,e);try{__elog(e,'m17 '+w);}catch(_){}}}
@@ -46,5 +47,12 @@ function m17Hit(){if(typeof PPL==='undefined'||!PPL.on)return false;const st=L&&
 {const _s=startRun;startRun=function(){M17.dn.clear();return _s.apply(this,arguments);};}
 {const _b=buildWorld;buildWorld=function(){M17.dn.clear();return _b.apply(this,arguments);};}
 {const _e=endlessRespawn;endlessRespawn=function(){M17.dn.clear();return _e.apply(this,arguments);};}
-try{if(window.__dojo)window.__dojo.m17={M17,desk:m17Desk,own:m17Own,hit:m17Hit,free:m17Free};}catch(e){}
+/* ---------- ④ 清除練習紀錄 ---------- */
+const M17_REC=['svc16','rest16','rent17','ferry17','sch17ach','ach17','kyt17'];   // 不清：iap（購買）、settings（地區也在裡面）、lang、ex17mode、nav17lv、kyt17live
+function m17Zero(o,keep){for(const k in o)if(!(keep||[]).includes(k)){const v=o[k];o[k]=Array.isArray(v)?[]:v&&typeof v==='object'?{}:typeof v==='number'?0:typeof v==='boolean'?false:v;}}   // 記憶體裡的也要清，不然下次存檔又寫回去
+function m17Reset(){for(const k of M17_REC)for(const p of['snowdojo.','jdojo.'])try{localStorage.removeItem(p+k);}catch(e){}
+ try{SVC.best={};}catch(e){m17Log(e,'reset svc');}try{m17Zero(R17.store);}catch(e){m17Log(e,'reset rent');}try{m17Zero(FY.store,['line']);fySave();}catch(e){m17Log(e,'reset ferry');}
+ try{const b=$('gmBook');if(b&&b.hidden){try{if(UI22&&UI22.obs)UI22.obs.delete(b);}catch(e){}b.remove();}}catch(e){m17Log(e,'reset book');}}   // 大補帖卡片上的最佳成績：下次打開重建
+{const _r=gameResetProgress;gameResetProgress=function(){m17Reset();return _r.apply(this,arguments);};}
+try{if(window.__dojo)window.__dojo.m17={M17,reset:()=>gameResetProgress(),desk:m17Desk,own:m17Own,hit:m17Hit,free:m17Free};}catch(e){}
 /* ===== [1.7-MERGE] end ===== */
