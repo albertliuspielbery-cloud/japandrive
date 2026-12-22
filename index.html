@@ -33745,9 +33745,9 @@ function schCullMesh(m){const g=m.geometry,P=g.attributes.position;if(!P||g.inde
  const mk=()=>{const ix=new THREE.BufferAttribute(new Uint32Array(src.length),1);ix.setUsage(THREE.DynamicDrawUsage);return ix;};g.userData.schCull=1;delete m.userData.r2;g.setIndex(mk());g.setDrawRange(0,0);return{m,g,src,cells,n:0,mk,mg:null,mn:0};}
 function schCullBuild(){SCH.cull=null;const lv=L;if(!schIs(lv)||!world||SCH.noCull)return;const t0=performance.now(),list=[],seen=new Set();
  const add=m=>{if(!m||seen.has(m)||!m.geometry)return;seen.add(m);const c=schCullMesh(m);if(c)list.push(c);};
- for(const m of V25.meshes)add(m);for(const m of V21S.chunks)add(m);if(typeof S2!=='undefined'&&S2.world===world)for(const m of S2.meshes)add(m);if(SCH.obj){add(SCH.obj.green);add(SCH.obj.white);}
- const far=[];world.traverse(o=>{if(o.isMesh&&(o.userData.mm||o.userData.mtnMat))far.push(o);});
- SCH.cull={world,list,far,at:null,mat:null};SCH.stat.cullMs=Math.round(performance.now()-t0);SCH.stat.cullTri=list.reduce((a,c)=>a+c.src.length/3,0);}
+ for(const m of V25.meshes)add(m);for(const m of V21S.chunks)add(m);if(typeof S2!=='undefined')for(const m of S2.meshes){let r=m;while(r.parent)r=r.parent;if(r===scene||r===world)add(m);}if(SCH.obj){add(SCH.obj.green);add(SCH.obj.white);}
+ const far=[];scene.traverse(o=>{if(o.isMesh&&(o.userData.mm||o.userData.mtnMat))far.push(o);});
+ SCH.cull={world,list,far,at:null,mat:null};SCH.stat.cullMs=Math.round(performance.now()-t0);SCH.stat.cullTri=list.reduce((a,c)=>a+c.src.length/3,0);SCH.stat.cullM=[list.length,far.length];}
 // 選出看得到的：x、z、方向、水平視角（tan）、一個單位長在 1 m 遠是幾 px、最遠
 function schCullSel(c,ix,x,z,ux,uz,t,f,far){const D=ix.array,S=c.src,SZ=SCH_CULL.sz,K=SZ.length,hy=Math.hypot(1,t),mv=SCH_CULL.mv;let o=0;
  for(const q of c.cells){const dx=q.x-x,dz=q.z-z,R=q.r+mv,F=dx*ux+dz*uz;if(F<-R)continue;const lt=Math.abs(dx*uz-dz*ux);if(lt>Math.max(0,F+q.r)*t+R*hy)continue;const d=Math.max(0,Math.hypot(dx,dz)-R);if(d>far)continue;
