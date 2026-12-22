@@ -67,6 +67,7 @@ function fyBakeLo(g,F,list,o){o=o||{};const b=new FyB(),P=b.P,N=b.N,C=b.C,cc=new
 const fyDims=(t,c)=>fyCarTpl(t,c,true).D;
 
 /* ---------- 誘導員：[1.6.1-PPL] 的工作人員模型拆成身體＋上臂＋前臂（肩、肘可以轉），指揮棒是亮橘紅色（頂點色調亮，暗的甲板也看得到） ---------- */
+const _fyPT=[0,0,0,0];   // 每幀重用
 const FY_POSE={rest:[[7,3,10,0],[7,3,10,0]],stop:[[165,8,0,52],[165,8,0,52]],come:[[22,72,98,0],[22,72,98,0]],right:[[90,4,6,0],[8,10,10,0]],left:[[8,10,10,0],[90,4,6,0]],slow:[[42,48,12,0],[42,48,12,0]],ok:[[10,6,14,0],[168,6,4,0]]};
 function fyCrewParts(){const q=hqLevel()>=1?2:1,key='q'+q;if(FY.crew&&FY.crew.key===key)return FY.crew;const G=pplGeo('worker','M',q),A=G.attributes,n=A.position.count,D=Math.PI/180;
  const S1=fyC('#2b3a55'),PT=fyC('#23304a'),COL={1:S1,2:PT,15:fyC('#dcae8c'),17:fyC('#1c1c1e'),6:fyC('#1d1a18'),21:fyC('#f2d21e'),16:fyC('#efefea'),18:fyC('#22304e')},one={r:1,g:1,b:1},drop={3:1,12:1,13:1,22:1};
@@ -83,7 +84,7 @@ function fyCrewMake(){const R=fyCrewParts(),g=new THREE.Group(),mat=fyLamD();con
  const l=arm(1,R.uL,R.fL),r=arm(-1,R.uR,R.fR);const sh=addShadow(g,.42,.2);sh.position.y=.012;g.userData.fyM={a:[l,r],p:[FY_POSE.rest[0].slice(),FY_POSE.rest[1].slice()]};return g;}
 // 手勢動畫：基本姿勢＋節奏（來回擺），關節角度平滑靠過去
 function fyCrewPose(g,name,t,dt){const U=g.userData.fyM,B=FY_POSE[name]||FY_POSE.rest,D=Math.PI/180,w=Math.sin(t*Math.PI*2*(name==='slow'?.85:name==='come'?1.35:1.55)),k=dt>=1?1:1-Math.exp(-11*dt);
- for(let i=0;i<2;i++){const T=B[i].slice();if(name==='come'){T[1]+=w*11;T[2]+=w*24;}else if(name==='slow')T[1]+=w*13;else if(name==='stop'){T[0]+=w*2.5;T[3]+=w*3;}else if((name==='right'&&i===0)||(name==='left'&&i===1)){T[0]+=w*9;T[2]+=(1-w)*9;}else if(name==='ok'&&i===1)T[1]+=w*8;else if(name==='rest')T[1]+=w*.8;
+ for(let i=0;i<2;i++){const T=_fyPT,b0=B[i];T[0]=b0[0];T[1]=b0[1];T[2]=b0[2];T[3]=b0[3];if(name==='come'){T[1]+=w*11;T[2]+=w*24;}else if(name==='slow')T[1]+=w*13;else if(name==='stop'){T[0]+=w*2.5;T[3]+=w*3;}else if((name==='right'&&i===0)||(name==='left'&&i===1)){T[0]+=w*9;T[2]+=(1-w)*9;}else if(name==='ok'&&i===1)T[1]+=w*8;else if(name==='rest')T[1]+=w*.8;
   const p=U.p[i];for(let j=0;j<4;j++)p[j]+=(T[j]-p[j])*k;const sx=i?-1:1,[s,e]=U.a[i];s.rotation.set(-p[1]*D,0,sx*p[0]*D);e.rotation.set(-p[2]*D,0,sx*p[3]*D);}}
 
 /* ---------- 船 ---------- */
