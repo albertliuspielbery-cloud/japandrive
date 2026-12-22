@@ -1,9 +1,9 @@
 // [1.7-REGION] 依所在地切換規則：每個地區 × 中英文掃全部文字、台灣內容跟改前一致、選單只問一次且有存檔、舊存檔升級、設定可改、懶人包
 // 用法：node tools/suites/tregion17.js（先 cd tools && node gen_pages.js；改前頁：IDX=<改前 index.html> WORK=tools/work/region17/base node gen_pages.js）
-//   PART=zh,en,base,ask,pack,ui,set 只跑部分；REG=hk,us 只跑部分地區；V=1 印出細節
+//   PART=zh,en,base,ask,pack,ui,set,date 只跑部分；REG=hk,us 只跑部分地區；V=1 印出細節
 const {chromium}=require('playwright-core');const fs=require('fs'),path=require('path');
 const env=require('../lib/env');const OUT=path.join(env.WORK,'region17');fs.mkdirSync(OUT,{recursive:true});
-const PART=(process.env.PART||'zh,en,base,ask,pack,ui,set').split(','),want=k=>PART.includes(k);
+const PART=(process.env.PART||'zh,en,base,ask,pack,ui,set,date').split(','),want=k=>PART.includes(k);
 const ALL=['tw','hk','mo','sg','my','us','ca','au','nz','jp','xx'],REG=(process.env.REG||ALL.join(',')).split(',');
 const N={tw:['台灣','Taiwan'],hk:['香港','Hong Kong'],mo:['澳門','Macau'],sg:['新加坡','Singapore'],my:['馬來西亞','Malaysia'],us:['美國','the US'],ca:['加拿大','Canada'],au:['澳洲','Australia'],nz:['紐西蘭','New Zealand'],jp:['日本','Japan'],xx:['其他','Other']};
 let nP=0,nF=0;const fails=[];
@@ -14,7 +14,10 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/,strip=t=>{let
 OKW.push('導流帯');
 // 英文裡刻意保留日文原名（標誌、路名假名）；沒翻到的中文一定會有這些日文不用的字或中文標點
 const ZHL=/[的這你們嗎沒還說讓就把很哪麼個點]|[，。]|台灣|地區/,zhLeft=t=>{const x=strip(t);return HAN.test(x)&&ZHL.test(x);};
-const TWRE=/台灣|臺灣|台北|Taiwan|Taipei/;
+const SIX=/瑞士、德國、法國、比利時、摩納哥、台灣|Switzerland,\s*Germany,\s*France,\s*Belgium,\s*Monaco\s*and\s*Taiwan/g;   // 「其他」的六地名單：這裡一定要有台灣
+const TW0=/台灣|臺灣|台北|Taiwan|Taipei/,TWRE={test:t=>TW0.test(String(t).replace(SIX,''))};
+// 來源網址：對照表 md 裡有的，或改前就在懶人包裡的，才算沒被改壞
+const MD=fs.readFileSync(path.join(env.TOOLS,'region17','各地規則對照.md'),'utf8');
 // 頁面裡：收集所有會顯示的文字（資料＋大補帖＋圖鑑＋關於＋選單＋行前清單）
 const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms)),T=s=>en&&D.t?D.t(s):s,o=[];
  const add=(w,s)=>{if(s!=null&&String(s).trim())o.push([w,String(s).replace(/\s+/g,' ').trim()]);};
@@ -42,12 +45,14 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
    ok(lang+' '+r+' 沒有混進別的地區',!oth.length,oth.slice(0,5));
    if(en){const bad=body.filter(x=>zhLeft(x[1]));ok('en '+r+' 沒有中文殘留',!bad.length,{n:bad.length,ex:bad.slice(0,6)});
     if(r==='us')ok('en us 靠左、紅燈、公里',/No right turn on red/.test(all)&&/not miles/.test(all)&&/Differs from the US/.test(all));
+    if(r==='xx')ok('en xx 駕照說明有六地名單、都不符合不能開',(all.match(SIX)||[]).length>=2&&/not issued under the 1949 Geneva Convention is not valid/.test(all.replace(/\s+/g,' '))&&/can't drive in Japan without first getting a Japanese license/.test(all));
     if(r==='tw')ok('en tw 用台灣比較、黃燈說明',/Differs from Taiwan/.test(all)&&/Japanese translation/.test(all)&&/stricter than in Taiwan, where yellow only warns/.test(all));
     ok('en '+r+' 黃燈不說「和多數地方一樣」',!/yellow = stop[^.]*as in most/.test(all)&&/yellow = stop/.test(all));continue;}
    if(['hk','mo','sg','my','au','nz','jp','xx'].includes(r))ok('zh '+r+' 靠左的地方不說「右轉＝左轉」、不說「相反」',!/右轉[^。，]{0,6}(＝|就是|等於)[^。，]{0,6}的左轉/.test(all)&&!new RegExp('和'+N[r][0]+'.{0,4}相反').test(all),(all.match(/.{12}的左轉.{6}/g)||[]).slice(0,4));
    if(r==='us')ok('zh us 強調靠左、紅燈不能右轉、公里不是英里',/紅燈不能右轉/.test(all)&&/不是英里/.test(all)&&/美國是靠右/.test(all));
    if(!['tw','jp','xx'].includes(r))ok('zh '+r+' 駕照：國際駕照＋護照、10 人座 B 類不能開',new RegExp(N[r][0]+'駕照正本＋國際駕照').test(all)&&/B 類不能開/.test(all)&&!/譯本/.test(all),(all.match(/.{8}譯本.{8}/g)||[]).slice(0,4));
    if(r==='jp')ok('zh jp 日本駕照、10 人座可以開、不比較',/有效的日本駕照/.test(all)&&/可以開到 10 人座/.test(all)&&!/和日本不同|比日本嚴|日本是八角|國際駕照/.test(all));
+   if(r==='xx')ok('zh xx 駕照說明有六地名單、都不符合不能開',(all.match(SIX)||[]).length>=2&&/非 1949 年日內瓦公約的國際駕照無效/.test(all)&&/不能在日本開車，要先取得日本駕照/.test(all));
    if(r==='xx')ok('zh xx 只講規則不比較',!/和其他(不同|一樣|相反)|其他(的左轉|是|多是|靠右|的停車)/.test(all),(all.match(/.{6}其他(不同|一樣|相反|的左轉|是|多是).{6}/g)||[]).slice(0,5));}
   // 教練、結果頁、提示框（函式裡寫死的句子）
   for(const r of REG.filter(x=>['tw','hk','us','jp'].includes(x))){const v=await pg.evaluate(async([r,en])=>{const D=window.__dojo,R=D.region17,W=ms=>new Promise(q=>setTimeout(q,ms));R.apply(r,true);const out={};const idx=D.LEVELS.findIndex(l=>l.key==='rules');D.manual=true;D.startLevel(idx);D.guide.quiet=false;for(let i=0;i<20;i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});await W(80);
@@ -62,6 +67,12 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
     const tg=v.map(x=>x[1]).filter(Boolean),w=r==='tw'?(en?'Differs from Taiwan':'和台灣不同'):null;ok(lang+' '+r+' 題庫標籤',tg.length>4&&(w?tg.every(x=>x===w):!tg.some(x=>TWRE.test(x)))&&(!en||!tg.some(x=>HAN.test(x))),v.map(x=>x[1]).join('｜'));}
   await ctx.close();};
  if(want('zh'))await scan('zh');if(want('en'))await scan('en');
+ /* ---------- 新加坡酒駕：2027-03-01 前後 ---------- */
+ if(want('date'))for(const lang of['zh','en']){const en=lang==='en';const[ctx,pg]=await open(en?'en_test.html':'test.html');for(const[d,nw]of[['2027-02-28T12:00:00+08:00',0],['2027-02-28T23:59:00+08:00',0],['2027-03-01T00:01:00+08:00',1],['2027-03-01T12:00:00+08:00',1]]){
+   const v=await pg.evaluate(async([d,en])=>{window.__R17NOW=d;const D=window.__dojo,R=D.region17;D.openMenu();R.apply('sg',true);const old=document.getElementById('gmBook');if(old)old.remove();R.bookOpen();await new Promise(r=>setTimeout(r,en?300:80));const b=document.getElementById('gmBook');const li=[...b.querySelectorAll('li')].map(x=>x.textContent).find(t=>en?/If you drink, don't drive/.test(t):/喝酒就不開車/.test(t));const ths=[...b.querySelectorAll('.r17-cmp thead th')].map(x=>x.textContent),row=[...b.querySelectorAll('.r17-cmp tbody tr')].find(t=>/酒駕標準|Alcohol limit/.test(t.textContent));const cell=row.children[ths.findIndex(t=>/新加坡|Singapore/.test(t))].textContent;const q=D.LEVELS.find(l=>l.key==='judge2').quizBank.map(q=>en?D.t(q.e):q.e).find(t=>/0\.15 mg/.test(t));b.hidden=true;return{li,cell,q};},[d,en]);
+   const t=v.li+v.q;ok(lang+' 新加坡酒駕 '+d.slice(0,16)+(nw?' 新標準':' 舊標準＋預告'),nw?(en?/same as in Singapore/.test(v.li)&&/same as in Singapore/.test(v.q)&&/^0\.15 breath \(same as Japan\)$/.test(v.cell):/和新加坡一樣/.test(v.li)&&/和新加坡一樣/.test(v.q)&&v.cell==='呼氣 0.15（和日本一樣）')&&!/0\.35|嚴|stricter/.test(t+v.cell):(en?/stricter than Singapore \(0\.35 there, 0\.15 from 1 March 2027\)/.test(v.li)&&/0\.35 breath \(0\.15 from 1 March 2027\)/.test(v.cell):/比新加坡嚴（新加坡 0\.35，2027-03-01 起也是 0\.15）/.test(v.li)&&/比新加坡嚴/.test(v.q)&&v.cell==='呼氣 0.35（2027-03-01 起 0.15）'),v);}
+  if(!en){const v=await pg.evaluate(()=>{const C=window.__dojo.region17.CMP,g=(n,k)=>{const r=C.find(x=>x[0]===n);return r&&r[2][k]&&r[2][k][0];};return{belt:g('後座安全帶','tw'),au:g('速限單位','au'),rail:g('平交道','tw'),park:!!C.find(x=>x[0]==='禁停／禁止停車'),my:g('兒童座椅','my'),us:g('紅燈轉彎','us')};});ok('比較表補值與用詞',v.belt==='要'&&v.au==='公里'&&/有遮斷器/.test(v.rail)&&/也要看、聽/.test(v.rail)&&v.park&&/約 135 公分/.test(v.my)&&/紐約市等地/.test(v.us),v);}
+  await ctx.close();}
  /* ---------- 台灣：中文跟改前一字不差（比較表、設定列除外） ---------- */
  if(want('base')){const bf=path.join(OUT,'base','test.html');if(!fs.existsSync(bf))ok('改前頁存在',false,bf);else{const[c0,p0]=await open(bf);const a=await p0.evaluate(COLLECT,false);await c0.close();const[c1,p1]=await open('test.html');await p1.evaluate(()=>{const R=window.__dojo.region17;R.apply('us',true);R.apply('hk',true);R.apply('tw',true);});const b0=await p1.evaluate(COLLECT,false);
    const b=b0.filter(x=>!/r17-cmp/.test(x[0])&&!(x[0]==='menu'&&/^(平常開車的地區|台灣)$/.test(x[1])));const cnt=o=>{const m=new Map();for(const x of o){const k=x.join('|');m.set(k,(m.get(k)||0)+1);}return m;},A=cnt(a),B=cnt(b),lost=[],more=[];for(const[k,n]of A)for(let i=B.get(k)||0;i<n;i++)lost.push(k);for(const[k,n]of B)for(let i=A.get(k)||0;i<n;i++)more.push(k);
@@ -75,14 +86,16 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
  const SAVED=()=>JSON.parse(localStorage.getItem('snowdojo.settings')||'{}').region||null;
  if(want('ask')){
   {const[ctx,pg]=await open('testC.html',{ctx:{locale:'zh-HK',timezoneId:'Asia/Hong_Kong'}});await pg.click('#gmConsentOK');await pg.waitForSelector('#gmHold');await pg.waitForTimeout(1500);ok('同意、拿法還沒選好時不問',!(await pg.$('#r17Ask')));
-   await pg.click('#gmHold [data-h="landscape"]');await pg.waitForSelector('#g19Season');await pg.click('#g19Season [data-s="other"]');await pg.waitForSelector('#r17Ask',{timeout:15000});
+   await pg.click('#gmHold [data-h="landscape"]');await pg.waitForSelector('#g19Season');await pg.click('#g19Season [data-s="other"]');await pg.waitForTimeout(4500);ok('新玩家第一次開 App：三張視窗之後不接著問地區，先用猜的（香港）',await pg.evaluate(()=>!document.getElementById('r17Ask')&&window.__dojo.region17.cur()==='hk'&&!/台灣/.test(document.querySelector('#menu .lede').textContent)));
+   await pg.reload();await pg.waitForFunction(()=>window.__dojo&&window.__dojo.region17&&window.__bootOK,null,{timeout:240000});await pg.waitForTimeout(3500);ok('還沒開過就重開 App：也不問',await pg.evaluate(()=>!document.getElementById('r17Ask')&&JSON.parse(localStorage.getItem('snowdojo.settings')).r17new===1));
+   await pg.evaluate(()=>{const D=window.__dojo;D.startLevel(D.LEVELS.findIndex(l=>l.key==='start'));});await pg.waitForTimeout(3000);ok('第一趟開車中不問',await pg.evaluate(()=>!document.getElementById('r17Ask')));await pg.evaluate(()=>{window.__dojo.pause();window.__dojo.openMenu();});await pg.waitForSelector('#r17Ask',{timeout:20000});
    const v=await pg.evaluate(()=>({sel:document.querySelector('#r17Ask [aria-pressed="true"]').textContent,n:document.querySelectorAll('.r17-grid button').length,ok:document.querySelector('.r17-ok').textContent}));v.saved=await pg.evaluate(SAVED);
-   ok('新玩家：香港裝置預選香港、11 個選項、按之前不存',v.sel==='香港'&&v.n===11&&v.saved===null&&/香港/.test(v.ok),v);await pg.click('.r17-ok');
+   ok('第一趟後回選單才問：預選香港、11 個選項、按之前不存',v.sel==='香港'&&v.n===11&&v.saved===null&&/香港/.test(v.ok),v);await pg.click('.r17-ok');
    ok('一鍵確認後存檔',await pg.evaluate(SAVED)==='hk'&&await pg.evaluate(()=>window.__dojo.region17.cur()==='hk'&&!document.getElementById('r17Ask')));
    await pg.reload();await pg.waitForFunction(()=>window.__dojo&&window.__dojo.region17&&window.__bootOK,null,{timeout:240000});await pg.waitForTimeout(4000);ok('重開不再問、還是香港',await pg.evaluate(()=>!document.getElementById('r17Ask')&&window.__dojo.region17.cur()==='hk'));
    const g=await pg.evaluate(()=>{const R=window.__dojo.region17,out={},DF=Intl.DateTimeFormat;const t=(L,tz)=>{Object.defineProperty(navigator,'languages',{value:L,configurable:true});Object.defineProperty(navigator,'language',{value:L[0],configurable:true});Intl.DateTimeFormat=function(){return{resolvedOptions:()=>({timeZone:tz})};};const r=R.guess();Intl.DateTimeFormat=DF;return r;};
-     for(const[L,tz,w]of[['zh-TW','Asia/Taipei','tw'],['zh-Hant-TW','Asia/Tokyo','tw'],['zh-HK','Asia/Tokyo','hk'],['zh-Hant-MO','Asia/Macau','mo'],['en-US','Asia/Hong_Kong','hk'],['en-US','America/Chicago','us'],['en-US','Asia/Tokyo','us'],['en-CA','America/Toronto','ca'],['en-AU','Australia/Perth','au'],['en-NZ','Pacific/Auckland','nz'],['en-SG','Asia/Singapore','sg'],['ms-MY','Asia/Kuala_Lumpur','my'],['ja-JP','Asia/Tokyo','jp'],['ja','Asia/Tokyo','jp'],['fr-FR','Europe/Paris','xx'],['zh-Hans-CN','Asia/Shanghai','xx'],['zh-Hant','Asia/Taipei','tw']]){const r=t([L],tz);if(r!==w)out[L+' '+tz]=r+'≠'+w;}return out;});
-   ok('裝置地區猜測 17 組',!Object.keys(g).length,g);await ctx.close();}
+     for(const[L,tz,w]of[['zh-TW','Asia/Taipei','tw'],['zh-Hant-TW','Asia/Tokyo','tw'],['zh-HK','Asia/Tokyo','hk'],['zh-Hant-MO','Asia/Macau','mo'],['en-US','Asia/Hong_Kong','hk'],['en-US','America/Chicago','us'],['en-US','Asia/Tokyo','us'],['en-CA','America/Toronto','ca'],['en-AU','Australia/Perth','au'],['en-NZ','Pacific/Auckland','nz'],['en-SG','Asia/Singapore','sg'],['ms-MY','Asia/Kuala_Lumpur','my'],['ja-JP','Asia/Tokyo','jp'],['ja','Asia/Tokyo','jp'],['fr-FR','Europe/Paris','xx'],['zh-Hans-CN','Asia/Shanghai','xx'],['zh-Hant','Asia/Taipei','tw'],['en-GB','Asia/Tokyo','xx'],['de-DE','Asia/Tokyo','xx'],['ko-KR','Asia/Tokyo','xx'],['zh-Hans-CN','Asia/Tokyo','xx'],['en','Asia/Tokyo','xx'],['zh-Hant','Asia/Tokyo','tw'],['zh-TW','Asia/Tokyo','tw']]){const r=t([L],tz);if(r!==w)out[L+' '+tz]=r+'≠'+w;}return out;});
+   ok('裝置地區猜測 24 組（東京時區只有日文才算日本）',!Object.keys(g).length,g);await ctx.close();}
   const ver=await(async()=>{const[c,p]=await open('test.html');const v=await p.evaluate(()=>window.__dojo.TERMS_VERSION);await c.close();return v;})();
   const old={tires:'stud',drive:'4wd',car:'kei',carColor:'white',agreed:ver,holdPref:'landscape',season:'winter',voice:'off'};
   {const[ctx,pg]=await open('testC.html',{ctx:{locale:'fr-FR',timezoneId:'Europe/Paris'},init:S(old)+`localStorage.getItem('snowdojo.best')||localStorage.setItem('snowdojo.best','{"start":"A"}');const iv=setInterval(()=>{const D=window.__dojo;if(window.__bootOK&&D&&D.region17){clearInterval(iv);D.startLevel(D.LEVELS.findIndex(l=>l.key==='start'));}},20);`});   // 一開好就開始開車（問題還沒跳出來）
@@ -107,9 +120,9 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
   await pg.evaluate(()=>document.querySelector('#gmPane_settings .u26-fs [data-v="std"]').click());await ctx.close();}
  /* ---------- 懶人包 ---------- */
  if(want('pack'))for(const lang of['zh','en']){const en=lang==='en';const[ctx,pg]=await open(en?'en_test.html':'test.html');for(const r of REG){const v=await pg.evaluate(async r=>{const D=window.__dojo,P=D.pack;D.region17.apply(r,true);const c=await P.make(),i=P.info();return{n:c.length,over:i.over,text:P.log().map(l=>l.t).join(''),src:P.src.map(s=>s.join(' ')),bad:P.log().filter(l=>l.x0<40||l.x1>1040).length};},r);
-   const t=v.text,s=v.src.join('\n');ok(lang+' '+r+' 懶人包 4～6 頁、不超出',v.n>=4&&v.n<=6&&v.over===0&&!v.bad,{n:v.n,over:v.over,bad:v.bad});
+   const t=v.text,s=v.src.join('\n');const urls=v.src.map(x=>(x.match(/https?:\/\/\S+$/)||[''])[0]);if(!open.base)open.base=await pg.evaluate(()=>window.__dojo.region17.R17.src0.map(x=>x[1]));const badU=urls.filter(u=>!u||!open.base.includes(u)&&!MD.includes(u));ok(lang+' '+r+' 來源網址都和對照表一字不差',!badU.length,badU);ok(lang+' '+r+' 懶人包 4～6 頁、不超出',v.n>=4&&v.n<=6&&v.over===0&&!v.bad,{n:v.n,over:v.over,bad:v.bad});
    if(r!=='tw')ok(lang+' '+r+' 懶人包沒有台灣',!TWRE.test(t+s),(t.match(/.{10}(台灣|臺灣|台北|Taiwan|Taipei).{10}/g)||[]).concat(v.src.filter(x=>TWRE.test(x))));
    if(en)ok('en '+r+' 懶人包沒有中文說明',!/駕照|護照|申請|出國|重點/.test(t),(t.match(/.{8}(駕照|護照|申請|出國|重點).{8}/g)||[]).slice(0,4));
-   ok(lang+' '+r+' 懶人包駕照說明',r==='tw'?/譯本|translation/.test(t):r==='jp'?/日本駕照|Japanese licen[cs]e/.test(t):/國際駕照|International Driving Permit/.test(t));}await ctx.close();}
+   ok(lang+' '+r+' 懶人包駕照說明',r==='tw'?/譯本|translation/.test(t):r==='jp'?/日本駕照|Japanese licen[cs]e/.test(t):r==='xx'?(t.match(SIX)||[]).length>=1&&/不能在日本開車|can't drive in Japan/.test(t):/國際駕照|International Driving Permit/.test(t));}await ctx.close();}
  if(want('ui')){const[ctx,pg]=await open('test.html');const v=await pg.evaluate(()=>{return[/flag-icons/.test(window.__dojo.region17.lic()),/Panayiotis Lipiridis/.test(window.__dojo.region17.lic()),(document.querySelector('.r17-set img')||{}).naturalWidth>0,(document.querySelector('.r17-set')||{}).textContent];});ok('授權頁有 flag-icons（MIT）、設定列有旗幟和文字',v[0]&&v[1]&&v[2]&&/台灣/.test(v[3]),v);await ctx.close();}
  ok('沒有頁面錯誤',!errs.length,errs.slice(0,5));await br.close();console.log('SUMMARY pass='+nP+' fail='+nF+(nF?'  '+fails.join('；'):''));process.exit(nF?1:0);})().catch(e=>{console.log('FAIL exception '+e.stack);console.log('SUMMARY pass='+nP+' fail='+(nF+1));process.exit(1);});
