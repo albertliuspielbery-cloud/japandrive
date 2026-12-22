@@ -131,12 +131,12 @@ const _c161tri=u=>1-4*Math.abs(u-Math.floor(u+0.5));   // 三角波 −1..1（�
 function c161G(x,y,z,zone,P,o,nx,ny,nz){o[0]=o[1]=o[2]=0;const yn=(y-P.y0)/P.H,xr=clamp(x/P.W2,-1,1);
  if(zone>=4){   // 4／5：重撞才有的（損壞值 0.45 以上才開始套）：引擎蓋 V 形拱起＋前緣翹起＋和葉子板之間的縫、保險桿脫鉤再垂、更深的皺摺
   const sg=zone===4?1:-1,ze=sg>0?P.zf:-P.zr,t=(sg*z-(ze-P.Lz))/P.Lz;if(t<=0)return 0;const e=_c161ss(0,1,t),side=0.5+0.5*P.sd*xr,k=e*(0.3+0.7*side);
-  const hood=_c161ss(0.55,0.72,yn),low=1-_c161ss(0.36,0.44,yn),mid=Math.max(0,1-hood-low),lam=1-Math.min(1,Math.abs(t-0.5)/0.5),fold=_c161tri(t*1.5+0.25)*_c161ss(0,0.35,t);
+  const hood=_c161ss(0.5,0.75,yn),low=1-_c161ss(0.3,0.46,yn),mid=_c161ss(0.28,0.5,yn)*(1-_c161ss(0.55,0.8,yn)),lam=1-Math.min(1,Math.abs(t-0.5)/0.5),fold=_c161tri(t*1.5+0.25)*_c161ss(0,0.35,t);
   o[1]+=hood*(0.2*lam*k+0.2*_c161ss(0.72,1,t)*(0.4+0.6*side));
-  if(ny>0.55&&Math.abs(xr)>0.6){const g=k*(0.6+0.4*Math.sin(z*23+x*7));o[1]+=0.06*g;o[0]+=-Math.sign(x)*0.035*g;}
+  {const gw=_c161ss(0.55,0.75,Math.abs(xr))*_c161ss(0.5,0.75,ny||0);if(gw>0){const g=gw*k*(0.6+0.4*Math.sin(z*23+x*7));o[1]+=0.06*g;o[0]+=-Math.sign(x)*0.035*g;}}   // 引擎蓋邊（法線朝上那面）抬起＝和葉子板之間的縫；位置、法線都平滑過渡
   o[1]+=-low*k*0.085*side+0.05*k*fold*mid;o[0]+=-0.03*k*Math.abs(fold)*mid*xr;o[0]+=0.03*k*low*(-P.sd);return k;}
  if(zone<2){const sg=zone===0?1:-1,ze=sg>0?P.zf:-P.zr,t=(sg*z-(ze-P.Lz))/P.Lz;if(t<=0)return 0;const e=_c161ss(0,1,t),side=0.5+0.5*P.sd*xr,k=e*(0.22+0.78*side);
-  const hood=_c161ss(0.55,0.72,yn),low=1-_c161ss(0.36,0.44,yn),mid=1-hood-low>0?1-hood-low:0;
+  const hood=_c161ss(0.5,0.75,yn),low=1-_c161ss(0.3,0.46,yn),mid=_c161ss(0.28,0.5,yn)*(1-_c161ss(0.55,0.8,yn));   // 過渡帶寬（不壓扁三角形）
   // 1 往車內縮（重撞撞擊角約 0.32 m、中度約 0.18 m；保險桿那層多一點）
   o[2]=-sg*(0.43+0.02*Math.sin(x*2.6+0.7))*k-sg*0.04*k*low;
   // 2 葉子板／車頭側面的皺摺：沿長度三道稜線（上下、內外交錯）
