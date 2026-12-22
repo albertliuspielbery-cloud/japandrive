@@ -2,7 +2,7 @@
 //   ui：三台都能選（卡片、小圖、人數分組、車色 8 色、車種與模型一致）、跑車沒有四驅（自動改兩驅、四驅鈕藏起來、換回還原）、行前說明與驅動說明的後驅提醒、出發教練提醒
 //   drive：三台各開完一關（ABS 緊急煞車，教練開）、成績存進 localStorage、重新載入後車款／專屬色／兩驅還原
 //   phys：物理數值合理（轎車煞車比休旅短、跑車加速比敞篷小跑車快、休旅新雪阻力小、新雪參數用完還原）
-//   model：高畫質玩家車三角形和現有車同級、碰撞框包住模型（後照鏡除外）且不比模型大太多、標準／高畫質／極高沒有錯誤
+//   model：高畫質玩家車三角形和現有車同級、低細節版 k+'lo' 建得起來且三角形較少、碰撞框包住模型（後照鏡除外）且不比模型大太多、標準／高畫質／極高沒有錯誤
 //   en：英文名稱、說明、車色、提醒都有翻譯；英文模式的選車卡片與行前說明沒有中文
 // 用法（repo 根目錄，先 node tools/gen_pages.js && python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tnewcar161b.js（PART=ui,drive,phys,model,en）
 const {open}=require('../hq/lib');
@@ -96,11 +96,16 @@ const K=['sed16','suv16','cpe16'];
      o.box[k]={lf:+cc[0].toFixed(3),lr:+cc[1].toFixed(3),hw:+cc[2].toFixed(3),zF:+zF.toFixed(3),zR:+(-zR).toFixed(3),xM:+xM.toFixed(3)};}
     // 開一下（車內、車外）沒有錯誤
     E('gameSelectCar')('cpe16');D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key==='biei'));E('visSetView')(true);for(let n=0;n<30;n++)D.runFrame(1/60,D.coachPolicy());await raf();
-    o.ck=E('HQC.ck&&HQC.ck.k14type')||E('F24.ckType||""');E('visSetView')(false);await raf();o.err=D.ncb161.NCB.err;return o;},[HQ,K]);
+    o.ck=E('HQC.ck&&HQC.ck.k14type')||E('F24.ckType||""');E('visSetView')(false);await raf();o.err=D.ncb161.NCB.err;
+    // 低細節版 k+'lo'（小車 LOD 用）：建得起來、三角形比一般版少
+    if(HQ==='off'){const bt=P=>{let t=0;for(const g of[P.body,P.glass])if(g){const gg=g.geometry||g;t+=(gg.index?gg.index.count:gg.attributes.position.count)/3;}return Math.round(t);};o.lo={};
+     for(const k of K){try{const S=E('CAR_SPECS')[k+'lo'];o.lo[k]=S?[bt(E('carParts')(k)),bt(E('carParts')(k+'lo')),S.lod]:null;}catch(e){o.lo[k]=String(e);}}}
+    return o;},[HQ,K]);
    const ref=[r.tri.prius,r.tri.forester,r.tri.rs15,r.tri.alphard],lo=Math.min(...ref),hi=Math.max(...ref);
    ok('model-tri-'+HQ,K.every(k=>r.tri[k]>=lo*.85&&r.tri[k]<=hi*1.08),{tri:r.tri});
    ok('model-box-'+HQ,K.every(k=>{const b=r.box[k];return b.zF<=b.lf+.002&&b.zR<=b.lr+.002&&b.xM<=b.hw+.012&&b.lf-b.zF<.05&&b.lr-b.zR<.05&&b.hw-b.xM<.05;}),r.box);
    ok('model-cockpit-'+HQ,HQ==='off'||r.ck==='cpe16',{ck:r.ck,lvl:r.lvl});
+   if(HQ==='off')ok('model-lod',K.every(k=>Array.isArray(r.lo[k])&&r.lo[k][2]===1&&r.lo[k][1]>0&&r.lo[k][1]<r.lo[k][0]),r.lo);
    ok('model-errors-'+HQ,!errs.length&&r.err===0,{errs:errs.slice(0,5)});}
  }finally{await br.close();}}
  // ---------- en ----------

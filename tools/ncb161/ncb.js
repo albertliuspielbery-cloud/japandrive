@@ -115,11 +115,13 @@ const NCB_P={
    tl:[.72,.79,.5,.22],tbar:[.5,.735,.75],rear:[.68,.2,.3,.33,.4,.58],diff:[.5,.18,.26],exh:[.36,.2,.035,2],spoil:'duck',fvent:[[.84,.44],[.62,.44],[.62,.5],[.84,.55]]}}};
 const SPECS={};for(const k in NCB_P)SPECS[k]=ncbSpec(NCB_P[k]);
 for(const k in SPECS)CAR_SPECS[k]=SPECS[k];
+// 低細節版（給小車 LOD 系統：CAR_SPECS[k+'lo']，同 [1.6.1-NCK]）；buildCarGen 看 S.lod 減少斷面
+const SPECS_LO={};for(const k in NCB_P){SPECS_LO[k+'lo']=ncbSpec(NCB_P[k],1);if(!CAR_SPECS[k+'lo'])CAR_SPECS[k+'lo']=SPECS_LO[k+'lo'];}
 // 碰撞框：照模型實際的前後長度（車頭、車尾＋車牌／保桿約 2 cm）；buildCarGen 的 dims 只給前後端，carCorners 原本把外懸平均分
 const NCB_BOX={};for(const k in SPECS)NCB_BOX[k]=[SPECS[k].ZF+.025,-SPECS[k].ZR+.025];
 {const _cc=carCorners;carCorners=function(){const r=_cc.apply(this,arguments);const b=NCB_BOX[VEH.type];if(b&&car&&car.userData.type===VEH.type){r[0]=b[0];r[1]=b[1];}return r;};}
 // 低車身：carBake 的輪拱暗化會把低矮引擎蓋中間也壓暗（同 [1.5-CARS] 的修正），朝上的面只套整體的上下明暗
-{const _bk=carBake;carBake=function(P,type){if(!SPECS[type])return _bk.apply(this,arguments);const ca=P.body.attributes.color,o=ca.array.slice();const r=_bk.apply(this,arguments);
+{const _bk=carBake;carBake=function(P,type){if(!SPECS[type]&&!SPECS_LO[type])return _bk.apply(this,arguments);const ca=P.body.attributes.color,o=ca.array.slice();const r=_bk.apply(this,arguments);
  const pa=P.body.attributes.position,na=P.body.attributes.normal;for(let i=0;i<pa.count;i++){if(na.getY(i)<.5)continue;const k=Math.max(lerp(.6,1,ss(.12,.85,pa.getY(i))),.16);ca.setXYZ(i,o[i*3]*k,o[i*3+1]*k,o[i*3+2]*k);}
  ca.needsUpdate=true;return r;};}
 // 透過玻璃看到的座椅剪影：[前排 z, 第二排 z, 第三排 z, 頭枕 y, 頭枕 x, 後方深色玻璃 z]
@@ -195,7 +197,7 @@ function ncbColSync(){const p=PAL[settings.car];
 
 /* ---------- 選車資料 ---------- */
 const G16={
- sed16:{n:'中型轎車',seats:5,lay:'ff',d:'前驅／電動四驅',m:1480,Iz:2700,a:1.13,b:1.69,h:.52,Fmax:5200,P:130000,grp:[2],
+ sed16:{n:'中型轎車',seats:5,lay:'ff',d:'前驅／電動四驅',m:1480,Iz:2700,a:1.15,b:1.70,h:.52,Fmax:5200,P:130000,grp:[2],
   note:'5 人座油電三廂轎車：重心低、過彎穩，行李廂大小一般；商務、兩人旅行常租。底盤低，深雪和路邊雪堆容易卡。'},
  suv16:{n:'大型四驅休旅（7 人座）',seats:7,lay:'awd',d:'常時四驅',m:2180,Iz:4200,a:1.37,b:1.48,h:.72,Fmax:7600,P:175000,grp:[5,'h'],
   note:'7 人座常時四驅休旅：底盤高，深雪比較不容易卡，北海道冬天很適合；但車重約 2.2 噸、重心高，煞車距離長，彎道和下坡要提早減速。'},
@@ -289,7 +291,7 @@ Object.assign(G24_VOX,{sed16:G24_VOX.prius,suv16:G24_VOX.alphard||G24_VOX.noah,c
 
 /* ---------- 出發：驅動、教練提醒 ---------- */
 function ncbWinter(){try{const s=L&&L.season;if(s&&s!=='all')return s==='winter';return !(L&&L.g19&&settings.season&&settings.season!=='winter');}catch(e){return true;}}
-const TIPS={sed16:['轎車底盤低：深雪、路邊雪堆、停車場的積雪不要硬開進去，容易卡住刮底','車身長約 4.9 m：停車格、窄路轉彎時前後多留空間','重心低、過彎穩，但雪地煞車距離一樣長：車距拉開'],
+const TIPS={sed16:['轎車底盤低：深雪、路邊雪堆、停車場的積雪不要硬開進去，容易卡住刮底','車身長約 4.8 m：停車格、窄路轉彎時前後多留空間','重心低、過彎穩，但雪地煞車距離一樣長：車距拉開'],
  suv16:['車重約 2.2 噸：煞車距離比小車長，下坡和彎道前提早減速','常時四驅起步、爬坡穩，不代表煞得住：冰上一樣會滑','座位高、看得遠，但車頭前方近處和車尾看不到：起步、倒車多確認','重心高：彎道和緊急閃避不要猛打方向盤'],
  cpe16:['馬力大：濕路、彎中油門踩深，車尾會滑出','車身寬、後窗小：換車道轉頭確認，窄路會車慢慢過','座位很低：跟大車要拉開車距，才看得到前方和紅綠燈']};
 const CPE_WIN='後驅跑車：雪地起步、彎中油門要非常輕，車尾容易甩出去';

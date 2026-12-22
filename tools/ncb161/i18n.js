@@ -12,7 +12,7 @@ Object.assign(I18N_EN,{
  '你選的是後驅的雙門跑車（沒有四驅）：馬力大，雪地、雨天起步和彎中油門要很輕，車尾容易甩出去。':'You picked the rear-wheel-drive sports coupe (no 4WD), and it is powerful: be very gentle on the accelerator when pulling away and mid-corner in snow or rain, or the tail will swing out.',
  '後驅跑車：雪地起步、彎中油門要非常輕，車尾容易甩出去':'Rear-drive coupe: be very gentle on the accelerator when pulling away and mid-corner on snow, or the tail will swing out',
  '轎車底盤低：深雪、路邊雪堆、停車場的積雪不要硬開進去，容易卡住刮底':'Sedans sit low: don\'t force your way into deep snow, roadside snowbanks or snowed-in car parks — you\'ll easily get stuck or scrape the underside',
- '車身長約 4.9 m：停車格、窄路轉彎時前後多留空間':'The car is about 4.9 m long: leave extra room front and back in parking spaces and when turning on narrow roads',
+ '車身長約 4.8 m：停車格、窄路轉彎時前後多留空間':'The car is about 4.8 m long: leave extra room front and back in parking spaces and when turning on narrow roads',
  '重心低、過彎穩，但雪地煞車距離一樣長：車距拉開':'Low and steady in corners, but braking distances on snow are just as long: keep a bigger gap',
  '車重約 2.2 噸：煞車距離比小車長，下坡和彎道前提早減速':'It weighs about 2.2 t: braking distances are longer than in a small car, so slow down early before downhills and corners',
  '常時四驅起步、爬坡穩，不代表煞得住：冰上一樣會滑':'Full-time 4WD pulls away and climbs steadily, but that doesn\'t mean it stops any better: it still slides on ice',
