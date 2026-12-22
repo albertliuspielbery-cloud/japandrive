@@ -33687,10 +33687,10 @@ function schSync(){const lv=L,O=SCH.obj;if(!O||!world||!schIs(lv))return;const S
 // 揮手／鞠躬：用人形現有的關節（肩、肘、腰），量放在每個人 iA.w（髮型編號）的小數；0＝和原本完全一樣
 const SCH_VS_GEST=`
 	{float gG=iA.w-floor(iA.w+.5);if(hum&&aPP>.5&&abs(gG)>.004){float g=abs(gG)/.45;bool arm=((aKind>.5&&aKind<1.5)||(aKind>4.5&&aKind<5.5))&&aLimb.x>1.2;vec3 p;float c,s;
-	 if(gG>0.){if(arm&&aLimb.z>0.){float b=g*(-.42+.42*sin(uPPt*11.));if(aKind>4.5){vec3 pe=vec3(-.224,aLimb.x*.79,aLimb.y);p=transformed-pe;c=cos(b);s=sin(b);transformed=vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z)+pe;}
-	   vec3 pv=vec3(-.193,aLimb.x,aLimb.y);float a=-2.5*g;p=transformed-pv;c=cos(a);s=sin(a);transformed=vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z)+pv;}}
+	 if(gG>0.){if(arm&&aLimb.z>0.){float b=g*(-.12+.5*sin(uPPt*11.));if(aKind>4.5){vec3 pe=vec3(-.224,aLimb.x*.79,aLimb.y);p=transformed-pe;c=cos(b);s=sin(b);transformed=vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z)+pe;}
+	   vec3 pv=vec3(-.193,aLimb.x,aLimb.y);float a=-2.8*g;p=transformed-pv;c=cos(a);s=sin(a);transformed=vec3(p.x*c-p.y*s,p.x*s+p.y*c,p.z)+pv;}}
 	 else{bool leg=((aKind>.5&&aKind<1.5)&&!arm)||(aKind>3.5&&aKind<4.5);float w=arm||(aKind>1.5&&aKind<2.5)||(aSlot>18.5&&aSlot<19.5)?1.:leg?0.:smoothstep(.86,1.04,transformed.y);
-	   float a=.62*g*w;p=transformed-vec3(0.,.93,0.);c=cos(a);s=sin(a);transformed=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c)+vec3(0.,.93,0.);transformed.z-=.07*g*(leg?smoothstep(.1,.9,transformed.y):1.);}}}`;
+	   float a=.8*g*w;p=transformed-vec3(0.,.93,0.);c=cos(a);s=sin(a);transformed=vec3(p.x,p.y*c-p.z*s,p.y*s+p.z*c)+vec3(0.,.93,0.);transformed.z-=.07*g*(leg?smoothstep(.1,.9,transformed.y):1.);}}}`;
 {const _cm=v23CharMat;v23CharMat=function(){const had=!!V23.cmat,m=_cm.apply(this,arguments);if(m.userData.sch17)return m;m.userData.sch17=1;const prev=m.onBeforeCompile;
  m.onBeforeCompile=function(sh,r){prev.call(this,sh,r);if(sh.vertexShader.includes('uPPt'))sh.vertexShader=sh.vertexShader.replace('#include <project_vertex>',SCH_VS_GEST+'\n\t#include <project_vertex>');};const k0=m.customProgramCacheKey;m.customProgramCacheKey=()=>(k0?k0():'')+'sch';if(had)m.needsUpdate=true;return m;};}
 function schGestPose(){const lv=L,S=lv&&schIs(lv)&&lv._st&&lv._st.sch;if(!S||!SCH.obj)return;const t=typeof GR!=='undefined'&&GR.on?GR.t:stats.t;let gv=0;
@@ -33698,7 +33698,7 @@ function schGestPose(){const lv=L,S=lv&&schIs(lv)&&lv._st&&lv._st.sch;if(!S||!SC
   for(const k in V23C.types){if(!k.startsWith(p.ty+'@'))continue;const T=V23C.types[k];for(let j=0;j<2;j++){const im=j?T.far:T.near;if(!im.count)continue;const e=im.instanceMatrix.array,A=im.geometry.attributes.iA;
    for(let i=0;i<im.count;i++)if(Math.abs(e[i*16+12]-o.position.x)<2e-3&&Math.abs(e[i*16+14]-o.position.z)<2e-3){A.array[i*4+3]=Math.floor(A.array[i*4+3]+.5)+g*.45;A.needsUpdate=true;SCH.stat.gest=(SCH.stat.gest||0)+1;break;}}}}
  // 旗子跟著手（鞠躬時手往下、往後一點，旗桿微微前傾）
- const F=SCH.obj.flag;if(F&&F.parent){const a=gv<0?-gv*.62:0,c=Math.cos(a),s=Math.sin(a);F.position.set(-.2,.93-.09*c-.06*s,-.09*s+.06*c-.07*(a/.62));F.rotation.x=a*.6;}}
+ const F=SCH.obj.flag;if(F&&F.parent){const a=gv<0?-gv*.8:0,c=Math.cos(a),s=Math.sin(a);F.position.set(-.2,.93-.09*c-.06*s,-.09*s+.06*c-.07*(a/.8));F.rotation.x=a*.6;}}
 {const _c=v23Chars;v23Chars=function(){const r=_c.apply(this,arguments);try{schGestPose();}catch(e){schLog(e,'gest');}return r;};}
 {const _g=v23Gather;v23Gather=function(){const out=_g.apply(this,arguments);try{if(SCH.dn.size&&PPL.downs){for(const a of out)if(a.key&&SCH.dn.has(a.key)){a.down=true;PPL.downs.push(a);}}}catch(e){}return out;};}
 // 腳踏車＋騎士：接 [1.4-MOVE] 的 instanced 腳踏車（學生車：安全帽、後背包）
