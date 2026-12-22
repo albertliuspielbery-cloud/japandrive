@@ -8,7 +8,7 @@ const START=async(pg,mode)=>pg.evaluate(async mode=>{const D=window.__dojo,Ev=wi
 const PLAN=`window.__plan=function(o){const IC=EX_IC,g0=IC[0].g,g1=IC[1].g;return{
   dAt(s,c){const E=L._st.ex||{};const g=E.ret||E.ic===0?g0:g1;const exitNow=o.mode==='normal'||E.ic===1||E.ret;
    if(!exitNow||s<g.sA-1400)return o.stayRight&&!E.ret?-LANE:(s<g.sA-1600?-LANE:LANE);
-   if(s<g.sA+30)return LANE;if(s<g.sA+80)return LANE+(s-g.sA-30)/50*3.25;if(s<g.sW0)return g.laneIn(s)+1.75;const ln=o.lane||'M';return g.lane[ln];},
+   if(s<g.sA+30)return LANE;if(s<g.sA+80)return LANE+(s-g.sA-30)/50*3.25;if(s<g.sW0+20)return g.laneIn(s)+1.75;const ln=o.lane||'M';return lerp(g.dc,g.lane[ln],clamp((s-g.sW0-20)/40,0,1));},
   vAt(s,c){const E=L._st.ex||{};const g=E.ret||E.ic===0?g0:g1;const onRamp=c.d>3.9;if(!onRamp)return 82;if(s<g.sR)return 60;if(s<g.sW1-10)return 40;if(s<g.boothS-14)return 18;
    const ln=E.lane||'M';const staffed=ln==='L'||(ln==='M'&&!E.etc);if(staffed&&!E.ph2&&!E.talk)return s>g.boothS-1.5?0:8;return 15;}};};`;
 (async()=>{
@@ -34,7 +34,7 @@ const PLAN=`window.__plan=function(o){const IC=EX_IC,g0=IC[0].g,g1=IC[1].g;retur
   const a=await pg.evaluate(async()=>{const Ev=window.__ev;const P=window.__plan({mode:'miss',stayRight:true,lane:'L'});const log={};
    let out=await window.__drv({dAt:P.dAt,vAt:P.vAt,T:90,stop:c=>Ev('L._st.ex.ic')===1});log.missed=Ev('L._st.ex.miss');log.no=!document.getElementById('exNo').hidden;log.sub=(document.querySelector('#fkSub .fk-sj')||{}).textContent;
    out=await window.__drv({dAt:P.dAt,vAt:P.vAt,T:120,stop:c=>c.s>window.__ev('EX_IC')[1].sA-450});document.getElementById('exEtc').click();log.etc=Ev('L._st.ex.etc');
-   out=await window.__drv({dAt:P.dAt,vAt:P.vAt,T:120,stop:c=>!!Ev('L._st.ex.talk')});log.talk=!!Ev('L._st.ex.talk');log.lane=Ev('L._st.ex.lane');log.dlg=!document.getElementById('exTalk').hidden;log.out=out;return log;});
+   out=await window.__drv({dAt:P.dAt,vAt:P.vAt,T:120,stop:c=>!!Ev('L._st.ex.talk')});log.talk=!!Ev('L._st.ex.talk');log.lane=Ev('L._st.ex.lane');{const e=document.getElementById('exTalk');log.dlg=!!e&&!e.hidden;}log.out=out;log.res=Ev('lastResult&&lastResult.title');log.miss2=Ev('L._st.ex.miss');log.np=Ev('L._st.ex.np.map(q=>[q.t,Math.round(q.s-sim.s),Math.round(q.v*3.6),q.off?1:0])');return log;});
   ok('miss: passing Minato on the main line = missed (no penalty), next exit Sakura',a.missed===1,a);ok('miss: "what not to do" card + Japanese re-route subtitle',a.no&&/次の出口|さくら/.test(a.sub||''),a.sub);
   ok('miss: ETC card removed, 一般 lane, stopped at booth → dialogue',a.etc===false&&a.lane==='L'&&a.talk&&a.dlg,a);
   // 對話：先選錯（我沒有 ETC 卡）→ 提示 → 換一句 → 選對 → 照指示回頭

@@ -471,3 +471,9 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 
 - 原始碼 `ppl161/ppl161.js`，`python3 tools/ppl161/inject.py` 放到 index.html 檔尾（已有就整段換掉）。換掉 v23 人形系統用的模型（`pplGeo(型別, 季節 W/M/S, 精細度 0 遠／1 標準近／2 高畫質近)`），接法、碰撞、事件都不變；新型別 `office`／`student`／`worker`（`__v23vis.makePed('worker')` 或 `__v23ped` 的 type）。腳踏車騎士換 `pplRider`。測試掛勾 `window.__dojo.ppl`（`tris(型別,季節,q)`、`types()`、`off()`／`on()`）。
 - `geo_node.js`：不開瀏覽器，在 node 建所有型別×季節×精細度的幾何（錯誤、三角形數、高度）。`lineup.js <tag> <hq>`（全部型別排一列）、`cmp.js <tag>`（對照三景 A 斑馬線／B 街道中景／C 店家＋工作人員；`APP_HTML`＝改前打包）、`perf.js <tag> <hq>`（同一畫面 24 人：繪圖 ms、v23Chars ms、人物三角形）、`compose.py` → `/home/claude/out161/ppl/`。`batch.sh lu perfb perfa cmpb cmpa`（整批拿一次鎖）。
+
+## 1.7 岔路核心＋「跟著日文導航開」＋「錯過交流道」（`[1.7-FORK]`／`[1.7-NAV]`／`[1.7-EXIT]`，`tools/p17c/`）
+
+- 原始碼 `p17c/fork17.js`（岔路核心，兩個玩法共用）、`nav17.js`（key `jnav17`，完整版）、`exit17.js`（key `icmiss17`，免費）；`python3 tools/p17c/inject.py` 依 FORK→NAV→EXIT 放到 index.html 檔尾（已有就整段換掉）。關卡用 `lv.fk17`＝分支規格（`'sd'` 匝道／車道分岔、`'ray'` 路口支路、`'box'` 路口方框），另有 `fk17Clr`（額外清樹）、`fk17CarveF`（灌木收乾淨）、`fk17NoLamp`（看板前不放路燈）、`fk17Flat`（壓平地形）、`fk17Go`（開始鈕的字）。
+- `batch.sh build tfork tnav texit t31 t36 tghost tghost17 ts19 tview trest16 selftest`（依序、各自拿鎖，輸出 `work/p17c/t/`）；測試 `suites/tfork17.js`（牆＝畫面、支路裡不誤判、沒有殘留物）、`tnav17.js`、`texit17.js`（`ONLY=` 只跑一段）。
+- `shots.js <key> <hq> <絕對路徑輸出夾> '<場景 JSON>'`（單張場景）、`final.js <輸出夾> [nav,exit]`（簡報／遊玩／講評完成圖）、`diag.js`（建關錯誤與分支上殘留的東西）、`probe.js`（匝道外側往下打射線）。

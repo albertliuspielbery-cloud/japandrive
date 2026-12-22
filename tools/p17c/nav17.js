@@ -40,7 +40,7 @@ const NV_I=[
  {id:'i2',X:NV_X.b2,dec:NV_X.b2+52,dir:'S',wrong:['b2'],back:{d:480},
   far:{s:385,jp:'しばらく<em>道なり</em>です。',zh:'接下來順著路走（不用轉）。',kw:['順著路走','不用轉']},
   ex:'「道なり」＝順著道路走：路往右彎就跟著彎，岔出去直直的小路不是。'},
- {id:'i3',X:NV_X.j3,dec:NV_X.j3+22,dir:'R',sig:'j3',name:'市役所前',wrong:['j2l','j2r','j3s','j3l'],back:{d:930,j2l:730,j2r:730},
+ {id:'i3',main:'far',X:NV_X.j3,dec:NV_X.j3+22,dir:'R',sig:'j3',name:'市役所前',wrong:['j2l','j2r','j3s','j3l'],back:{d:930,j2l:730,j2r:730},
   far:{s:655,jp:'およそ<em>400メートル先</em>、<em>2つ目の信号</em>を<em>右方向</em>です。',zh:'約 400 公尺後，第 2 個紅綠燈右轉。',kw:['400 m','第 2 個紅綠燈','右轉']},
   near:{s:978,jp:'まもなく、<em>右方向</em>です。<em>その先</em>、<em>左方向</em>です。',zh:'快到了：右轉，接著左轉。',kw:['馬上右轉','接著左轉']},
   ex:'「2つ目の信号」＝第 2 個紅綠燈。第 1 個（中央一丁目）要直走。'},
@@ -62,7 +62,7 @@ const NV_DEST='こもれび旅館';
 // 這關會聽到（簡報頁）
 const NV_GLOSS=[['左方向／右方向','左轉／右轉'],['斜め左方向','斜前方往左（Y 字路口）'],['道なりです','順著路走，不用轉'],['右車線です','先換到右邊車道'],['2つ目の信号','第 2 個紅綠燈'],['目的地周辺です','快到了']];
 /* ---------- 關卡 ---------- */
-const NV17=Object.assign(g19Common(),{key:NV_KEY,name:'跟著日文導航開',tag:'情境玩法 · 市區',cardN:'',town:true,tod:'day',g19v:40,nav17:true,rulesKeepLeft:true,rulesFirstS:10,
+const NV17=Object.assign(g19Common(),{key:NV_KEY,name:'跟著日文導航開',tag:'情境玩法 · 市區',cardN:'',town:true,tod:'day',g19v:40,nav17:true,fk17Go:'出發',rulesKeepLeft:true,rulesFirstS:10,
  rulesFirstSay:'這關導航只講日文：聽清楚再轉。日本靠左行駛',
  short:'導航只講日文：聽懂「左方向」「道なり」「2つ目の信号」「右車線」「斜め左」，照做；轉錯會重新規劃路線（リルート）。',
  segs:[{len:330},{len:14,r:NV_R1},{len:256},{len:50,r:-NV_RB},{len:400},{len:14,r:-NV_R1},{len:70},{len:12,r:NV_R4},{len:804},{len:60,r:NV_RY},{len:260}],
@@ -183,7 +183,7 @@ function nvStInit(){const r={};for(const i of NV_I)r[i.id]={said:{},ok:null,wron
 function nvText(seg,lvl){if(!seg)return null;const jp=lvl==='ja'?seg.jp.replace(/<\/?em>/g,''):seg.jp;return{jp,raw:seg.jp.replace(/<[^>]+>/g,''),zh:lvl==='full'?seg.zh:'',kw:lvl==='ja'?[]:seg.kw,tag:lvl==='ja'?'導航語音（日文）':lvl==='kw'?'導航語音（日文）・只有關鍵字':'導航語音（日文）・字幕全開'};}
 function nvSay(st,I,which,force){const N=st.nv,R=N.res[I.id],seg=I[which];if(!seg)return;if(R.said[which]&&!force)return;R.said[which]=(R.said[which]||0)+1;if(guide.quiet)return;
  const T=nvText(seg,N.lvl),est=fkSayJa(T.raw);fkSub(Object.assign({sec:Math.max(6,est+2.5)},T));N.last={id:I.id,which};N.heard[I.id+'.'+which]=1;}
-function nvTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.nv){st.nv=nvStInit();nvUiSync(st);}const N=st.nv;if(N.done)return{done:true};
+function nvTick(lv,st,c,dt){if(guide.quiet||FK.frz)return null;if(!st.nv){st.nv=nvStInit();nvUiSync(st);}const N=st.nv;if(N.done)return{done:true};
  const W=fkWhere();nvSigTick(st,c,dt);if(st.pend||state!=='run')return null;nvOncTick(st,c,dt);if(st.pend)return null;
  // 唸
  for(const I of NV_I){const R=N.res[I.id];if(R.ok!=null&&!I.dest)continue;if(I.far&&c.s>=I.far.s&&c.s<I.far.s+200)nvSay(st,I,'far');if(I.near&&c.s>=I.near.s&&c.s<I.near.s+120)nvSay(st,I,'near');if(I.end&&c.s>=I.end.s)nvSay(st,I,'end');}
@@ -264,8 +264,7 @@ function nvBrief(lv){let el=$('nvBrief');if(!lv||!lv.nav17){if(el)el.hidden=true
   $('nvPv').innerHTML='<small>預覽：'+(NV.lvl==='full'?'字幕全開':NV.lvl==='kw'?'只有關鍵字':'只有日文')+'</small><div class="fk-sj" data-noi18n lang="ja">'+T.jp+'</div>'+(T.zh?'<div class="fk-sz"></div>':'')+'<div class="fk-kw"></div>';
   const z=$('nvPv').querySelector('.fk-sz');if(z)z.textContent=T.zh;const kw=$('nvPv').querySelector('.fk-kw');for(const k of T.kw)gameEl('span','',null,kw).textContent=k;};
  seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;NV.lvl=b.dataset.v;try{localStorage.setItem('jdojo.nav17lv',NV.lvl);}catch(_){}sync();gameSfx('tap');});sync();
- nvWarmReset();el.querySelector('.nv-wr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.id==='nvWp'){nvWarmPlay();return;}nvWarmAns(b.dataset.a);});
- $('brGo').textContent='出發';}
+ nvWarmReset();el.querySelector('.nv-wr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();if(b.id==='nvWp'){nvWarmPlay();return;}nvWarmAns(b.dataset.a);});}
 function nvWarmReset(){const R=rng(Math.floor(performance.now())%997+1),q=NV_WQ.slice();for(let i=q.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[q[i],q[j]]=[q[j],q[i]];}NV.warm={q:q.slice(0,6),i:0,ok:0,played:false};nvWarmShow();}
 function nvWarmShow(msg,cls){const W=NV.warm,el=$('nvWq');if(!el||!W)return;el.className='nv-wq'+(cls?' '+cls:'');
  if(W.i>=W.q.length){el.textContent=i18nT('暖身完成：{0}／6 題答對',{0:W.ok});return;}
@@ -273,7 +272,7 @@ function nvWarmShow(msg,cls){const W=NV.warm,el=$('nvWq');if(!el||!W)return;el.c
 function nvWarmPlay(){const W=NV.warm;if(!W||W.i>=W.q.length){nvWarmReset();return;}W.played=true;try{initAudio();}catch(e){}fkSayJa(W.q[W.i][0]);nvWarmShow();}
 function nvWarmAns(a){const W=NV.warm;if(!W||W.i>=W.q.length)return;if(!W.played){nvWarmShow(i18nT('先按 🔊 聽一句'));return;}const q=W.q[W.i],ok=a===q[1];if(ok)W.ok++;W.i++;W.played=false;
  nvWarmShow((ok?'✓ ':'✕ ')+i18nT(ok?'對！':'答案是 {0}',{0:q[1]})+'　'+q[0],ok?'ok':'ng');gameSfx(ok?'star':'tap');if(W.i<W.q.length)setTimeout(()=>{if(NV.warm===W)nvWarmShow();},1400);}
-{const _ob=openBrief;openBrief=function(i){nvHideAll();const r=_ob.apply(this,arguments);try{nvBrief(LEVELS[i]);const lv=LEVELS[i];if(!(lv&&lv.nav17)&&$('brGo').textContent==='出發')$('brGo').textContent='開始駕駛';}catch(e){nvLog(e,'brief');}return r;};}
+{const _ob=openBrief;openBrief=function(i){nvHideAll();const r=_ob.apply(this,arguments);try{nvBrief(LEVELS[i]);}catch(e){nvLog(e,'brief');}return r;};}
 /* ---------- 講評 ---------- */
 function nvEval(lv,st){const N=st.nv||nvStInit(),nv=(GRU.v||[]).length,dec=NV_DEC.map(i=>({i,r:N.res[i.id]})),ok=dec.filter(x=>x.r.ok).length,n=dec.length,laneOk=N.res.i5.lane===true;
  const grade=(N.wrong===0&&laneOk&&nv===0)?'A':N.wrong<=1?'B':'C';const pct=Math.round(ok/n*100);
@@ -287,7 +286,7 @@ const NV_LVN={full:'字幕全開',kw:'只有關鍵字',ja:'只有日文'};
   const R=lv._st.nvRes;if(!el){el=document.createElement('section');el.className='panel nv-res';el.id='nvRes';const ul=$('rsLines');ul.parentNode.insertBefore(el,ul);
    const st=document.createElement('style');st.textContent='.nv-res .nv-top{border-radius:12px;padding:10px 12px;background:rgba(200,50,40,.14);border:1.5px solid rgba(255,110,100,.6);margin-bottom:10px}.nv-res .nv-top h3{font-size:13px;margin:0;color:#ff8a7a}.nv-res .nv-top .nv-tj{font-size:17px;font-weight:800;margin:4px 0}.nv-res .nv-top p{font-size:13.5px;margin:4px 0}'+
     '.nv-res ul{list-style:none;padding:0;margin:0}.nv-res li{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.08)}.nv-res li i{font-style:normal;font-weight:800;width:16px}.nv-res li.ok i{color:#46d07f}.nv-res li.ng i{color:#ff7a6a}.nv-res li div{flex:1;min-width:0}.nv-res li b{display:block;font-size:14px}.nv-res li small{display:block;font-size:12px;opacity:.72}.nv-res .nv-ply{flex:0 0 auto;font-size:15px;padding:6px 10px;border-radius:999px}.nv-res .nv-ach{margin-top:8px;border-radius:12px;padding:8px 12px;background:rgba(40,160,90,.16);border:1px solid rgba(80,200,130,.55);font-size:13.5px}';document.head.appendChild(st);}
-  el.hidden=false;const segOf=I=>I.near||I.far||(I.id==='i4'?NV_I[2].near:null)||I.end;let h='<h2>'+i18nT('每一句（{0}）',{0:i18nT(NV_LVN[R.lvl]||'')})+'</h2>';
+  el.hidden=false;const segOf=I=>(I.main?I[I.main]:null)||I.near||I.far||(I.id==='i4'?NV_I[2].near:null)||I.end;let h='<h2>'+i18nT('每一句（{0}）',{0:i18nT(NV_LVN[R.lvl]||'')})+'</h2>';
   if(R.first){const I=NV_I.find(x=>x.id===R.first),sg=segOf(I);h='<div class="nv-top"><h3>● 這次最重要的一個問題</h3><div class="nv-tj" data-noi18n lang="ja">'+sg.jp.replace(/<\/?em>/g,'')+'</div><p>'+I.ex+'</p><button type="button" class="btn nv-ply" data-p="'+I.id+'">🔊 再聽一次</button></div>'+h;}
   h+='<ul>';for(const I of NV_I){const d=R.dec.find(x=>x.id===I.id),sg=segOf(I);if(!sg)continue;const ok=I.dest?true:!!(d&&d.ok);h+='<li class="'+(ok?'ok':'ng')+'"><i>'+(ok?'✓':'✕')+'</i><div><b data-noi18n lang="ja">'+sg.jp.replace(/<\/?em>/g,'')+'</b><small>'+sg.zh+'</small></div><button type="button" class="btn nv-ply" data-p="'+I.id+'" aria-label="再聽一次">🔊</button></li>';}
   h+='</ul>'+(lv._st.nvAch?'<div class="nv-ach">成就解鎖：「聽得懂日文導航」</div>':'');el.innerHTML=h;

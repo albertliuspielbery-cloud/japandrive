@@ -15,7 +15,7 @@ async function page(o){o=o||{};const br=await browser();const ctx=await br.newCo
  let url;if(!o.file||o.file==='app'){const src=fs.readFileSync(env.app,'utf8'),HOOK='window.__dojo={';if(src.split(HOOK).length!==2)throw new Error('hook');const PAGE=path.join(path.dirname(env.app),'__t17.html');fs.writeFileSync(PAGE,src.replace(HOOK,'window.__ev=s=>eval(s);'+HOOK));url='file://'+PAGE;await pg.addInitScript('window.Capacitor=undefined;');}
  else url='file://'+env.WORK+'/'+o.file;
  await pg.goto(url,{timeout:300000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.fk17&&window.__dojo.LEVELS&&window.__dojo.LEVELS.some(l=>l.key==='jnav17'),null,{timeout:300000});await pg.waitForTimeout(400);
- if(!o.file||o.file==='app')await pg.evaluate(DRV);
+ if(!o.file||o.file==='app'){await pg.evaluate(DRV);await pg.evaluate(()=>window.__ev('window.__dojo.runFrame=function(dt,inp){return runFrame(dt,inp);}'));}   // __dojo.runFrame 是建立當時的版本，檔尾才包的（淡出、停住）吃不到 → 換成遊戲真的在跑的那個
  return{ctx,pg,errs};}
 // 頁內：window.__drv({dAt(s),vAt(s,c),stop(),T,lk})——純追蹤主線上 (s+look, dAt) 的點；回傳 {s,d,t,state}
 const DRV=()=>{const Ev=window.__ev;Ev(`window.__drv=async function(o){const D=window.__dojo;const T=o.T||60;let k=0;for(;k<T*60;k++){const c=sim;

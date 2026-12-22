@@ -194,13 +194,13 @@ function fkCarve(){const V=new THREE.Vector3(),own=FK.grp,skipM=new Set([MAT.ter
  const inB=(x,z)=>{for(const b of FK.B){if(x<b.bx0||x>b.bx1||z<b.bz0||z>b.bz1)continue;if(fkInB(b,x,z))return b;}return null;};
  world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible||!o.geometry||FK_CV.has(o.geometry)||skipM.has(o.material))return;let p=o;while(p){if(p===own||(p.userData&&(p.userData.fk17||p.userData.dims)))return;p=p.parent;}
   const g=o.geometry,A=g.attributes.position;if(!A||(g.userData&&g.userData.shared))return;if(!g.boundingBox)g.computeBoundingBox();box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);if(box.max.x<FK.bx0||box.min.x>FK.bx1||box.max.z<FK.bz0||box.min.z>FK.bz1)return;
-  const I=g.index,n=I?I.count/3:A.count/3;if(n<12)return;FK_CV.add(g);const e=o.matrixWorld.elements,X=[0,0,0],Y=[0,0,0],Z=[0,0,0];let k=0,hint=0;const m0=Array.isArray(o.material)?o.material[0]:o.material,mark=m0===MAT.mark||(m0&&m0.type==='MeshBasicMaterial'&&box.max.y-box.min.y<0.6);
+  const I=g.index,n=I?I.count/3:A.count/3;if(n<12)return;FK_CV.add(g);const e=o.matrixWorld.elements,X=[0,0,0],Y=[0,0,0],Z=[0,0,0];let k=0,hint=0,lift=false;const m0=Array.isArray(o.material)?o.material[0]:o.material,mark=m0===MAT.mark||(m0&&m0.type==='MeshBasicMaterial'&&box.max.y-box.min.y<0.6);
   for(let t=0;t<n;t++){for(let q=0;q<3;q++){const v=I?I.getX(t*3+q):t*3+q;V.fromBufferAttribute(A,v);X[q]=e[0]*V.x+e[4]*V.y+e[8]*V.z+e[12];Y[q]=e[1]*V.x+e[5]*V.y+e[9]*V.z+e[13];Z[q]=e[2]*V.x+e[6]*V.y+e[10]*V.z+e[14];}
-   const cx=(X[0]+X[1]+X[2])/3,cz=(Z[0]+Z[1]+Z[2])/3,b=inB(cx,cz);if(!b){if(cvF&&cvF(cx,cz)&&Math.max(Y[0],Y[1],Y[2])>FK.B[0].y+0.12&&Math.max(...X)-Math.min(...X)<14&&Math.max(...Z)-Math.min(...Z)<14){if(I){const a=I.getX(t*3);I.setX(t*3+1,a);I.setX(t*3+2,a);}else{for(const q of[1,2])A.setXYZ(t*3+q,A.getX(t*3),A.getY(t*3),A.getZ(t*3));}k++;}continue;}if(Math.max(Y[0],Y[1],Y[2])<b.y+0.02)continue;   // 在柏油下面的（底面）不用管
+   const cx=(X[0]+X[1]+X[2])/3,cz=(Z[0]+Z[1]+Z[2])/3,b=inB(cx,cz);if(!b){if(cvF&&cvF(cx,cz,Math.max(Y[0],Y[1],Y[2])-FK.B[0].y)&&Math.max(Y[0],Y[1],Y[2])>FK.B[0].y+0.12&&Math.max(...X)-Math.min(...X)<14&&Math.max(...Z)-Math.min(...Z)<14){if(I){const a=I.getX(t*3);I.setX(t*3+1,a);I.setX(t*3+2,a);}else{for(const q of[1,2])A.setXYZ(t*3+q,A.getX(t*3),A.getY(t*3),A.getZ(t*3));}k++;}continue;}if(Math.max(Y[0],Y[1],Y[2])<b.y+0.02)continue;   // 在柏油下面的（底面）不用管
    if(Math.max(...X)-Math.min(...X)>40||Math.max(...Z)-Math.min(...Z)>40)continue;
-   const l=locate(cx,cz,hint);hint=l.i;const far=fkLoc(cx,cz,b.kind==='sd'?(b.sp.s0+b.sp.s1)/2:b.X,Math.max(260,b.len+80));if(Math.abs(far.d)<(mark?2.85:BANK-0.15))continue;
+   const l=locate(cx,cz,hint);hint=l.i;const far=fkLoc(cx,cz,b.kind==='sd'?(b.sp.s0+b.sp.s1)/2:b.X,Math.max(260,b.len+80));if(Math.abs(far.d)<(mark?2.85:BANK-0.15)){if(mark&&b.kind==='ray'){for(let q=0;q<3;q++)if(Y[q]<b.y+0.044){const v=I?I.getX(t*3+q):t*3+q;A.setY(v,A.getY(v)+b.y+0.046-Y[q]);lift=true;}}continue;}   // 主線的標線留著，抬到分支柏油上面（不然會被蓋掉一截一截的）
    if(I){const a=I.getX(t*3);I.setX(t*3+1,a);I.setX(t*3+2,a);}else{for(const q of[1,2])A.setXYZ(t*3+q,A.getX(t*3),A.getY(t*3),A.getZ(t*3));}k++;}
-  if(k){if(I)I.needsUpdate=true;else A.needsUpdate=true;nT+=k;}});FK.stat.carve=(FK.stat.carve||0)+nT;}
+  if(lift)A.needsUpdate=true;if(k){if(I)I.needsUpdate=true;else A.needsUpdate=true;nT+=k;}});FK.stat.carve=(FK.stat.carve||0)+nT;}
 // 主線路肩（|d|≥3，比車道高 4 cm、顏色淺）：在分支口的地方降到車道高度、改成柏油色，接起來才是一整片路
 function fkShoulder(){const c=SURF.dry.c;let n=0;const seen=new Set();world.traverse(o=>{if(!o.isMesh||!(o.material===MAT.road||o.material===MAT.roadGloss||o.material===MAT.roadWet)||o.parent===FK.grp)return;const A=o.geometry.attributes.position,C=o.geometry.attributes.color;if(!A||!C||seen.has(A))return;seen.add(A);let ch=false;
   for(let i=0;i<A.count;i++){const x=A.getX(i),z=A.getZ(i);let b=null;for(const q of FK.B)if(x>=q.bx0&&x<=q.bx1&&z>=q.bz0&&z<=q.bz1&&fkInB(q,x,z)){b=q;break;}if(!b)continue;if(A.getY(i)<b.y+0.045&&C.getX(i)<0.5)continue;A.setY(i,b.y+0.02);C.setXYZ(i,c[0],c[1],c[2]);ch=true;n++;}
@@ -329,6 +329,9 @@ function fkSayJa(text,o){o=o||{};const est=Math.min(6.5,1.2+text.length*0.16/(FK
    const go=()=>{try{speechSynthesis.speak(u);FKV.said++;}catch(e){FKV.err++;}};if(o.noPon)go();else setTimeout(go,420);}catch(e){FKV.err++;}}
  return est;}
 {const _gs=gameSpeak;gameSpeak=function(text,kind){if(kind!=='danger'&&performance.now()<FKV.busyUntil)return;return _gs(text,kind);};}
+// 簡報頁開始鈕的字（lv.fk17Go）：原本「準備中…」結束後會改回「開始駕駛」→ 看到就換成這關的字
+function fkGoFix(){const lv=LEVELS[levelIdx],b=$('brGo');if(!b||!lv||!lv.fk17Go||state!=='brief')return;if(/^(開始駕駛|Start driving|開始（3 秒倒數）)$/.test((b.textContent||'').trim()))b.textContent=lv.fk17Go;}
+{const _ob=openBrief;openBrief=function(){const r=_ob.apply(this,arguments);try{const b=$('brGo');if(b&&!FK.goOb&&typeof MutationObserver==='function'){FK.goOb=new MutationObserver(fkGoFix);FK.goOb.observe(b,{childList:true,characterData:true,subtree:true});}fkGoFix();}catch(e){fkLog(e,'go');}return r;};}
 /* ---------- 新玩法分組（1.7）：選單「情境玩法」；完整版對照表多一列 ---------- */
 const FK_GRP='play17';
 function fkGroupInit(){try{if(G19_GROUPS.includes(FK_GRP))return;G19_GROUPS.push(FK_GRP);GGROUP_T.push([FK_GRP,'情境玩法','1.7 新玩法：到日本才會遇到的狀況，照著做一遍']);GGROUP_ORDER[FK_GRP]=GGROUP_ORDER[FK_GRP]||[];

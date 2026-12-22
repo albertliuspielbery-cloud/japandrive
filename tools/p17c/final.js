@@ -15,10 +15,10 @@ const snap=async(pg,name,hideCount)=>{await pg.evaluate(async h=>{let s=document
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;D.manual=true;const i=D.LEVELS.findIndex(l=>l.key==='jnav17');D.startLevel(i);Ev('cd=0');
    Ev(`window.__nplan=function(o){o=o||{};return{dAt(s){if(s>NV_X.ow0+18&&s<NV_X.lf+120)return -LANE;return LANE;},vAt(s,c){const S=NV_SIG.j2,fb=s+gameFront();if(S&&S.st==='R'&&fb<S.stop+0.2&&fb>S.stop-40){return Math.max(0,(S.stop-1.0-fb)*1.6);}
      for(const[a,b,v]of[[NV_X.j1-30,NV_X.j1+22,13],[NV_X.b2-12,NV_X.b2+52,24],[NV_X.j3-28,NV_X.j3+22,13],[NV_X.j4-24,NV_X.j4+18,12],[NV_X.y6-15,NV_X.y6+62,22]])if(s>a&&s<b)return v;return 34;}};};`);
-   const P=window.__nplan();await window.__drv({dAt:P.dAt,vAt:P.vAt,T:60,stop:c=>c.s>NV_X.j1-58});});
+   const P=window.__nplan();await window.__drv({dAt:P.dAt,vAt:P.vAt,T:60,stop:c=>c.s>window.__ev('NV_X').j1-58});});
   await snap(pg,'1_日文導航_遊玩中');
   // 轉錯：直直開過路口 → リルート畫面
-  await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;const P=window.__nplan();await window.__drv({dAt:P.dAt,vAt:P.vAt,T:20,stop:c=>c.s>NV_X.j1-30});const h0=Ev('sim.psi');
+  await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;const P=window.__nplan();await window.__drv({dAt:P.dAt,vAt:P.vAt,T:20,stop:c=>c.s>window.__ev('NV_X').j1-30});const h0=Ev('sim.psi');
    await window.__drv({pt:c=>({x:c.x+Math.sin(h0)*30,z:c.z+Math.cos(h0)*30}),vAt:()=>20,T:20,stop:()=>!!Ev('FK.frz')});for(let n=0;n<70;n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});await new Promise(r=>setTimeout(r,700));});
   await snap(pg,'1_日文導航_轉錯リルート');
   // 開完：講評
@@ -33,7 +33,7 @@ const snap=async(pg,name,hideCount)=>{await pg.evaluate(async h=>{let s=document
   await snap(pg,'6_錯過交流道_開始',false);
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;D.manual=true;const i=D.LEVELS.findIndex(l=>l.key==='icmiss17');D.startLevel(i);Ev('cd=0');
    Ev(`window.__plan=function(o){const IC=EX_IC,g0=IC[0].g,g1=IC[1].g;return{dAt(s,c){const E=L._st.ex||{};const g=E.ret||E.ic===0?g0:g1;const exitNow=o.mode==='normal'||E.ic===1||E.ret;
-     if(!exitNow||s<g.sA-1400)return o.stayRight&&!E.ret?-LANE:(s<g.sA-1600?-LANE:LANE);if(s<g.sA+30)return LANE;if(s<g.sA+80)return LANE+(s-g.sA-30)/50*3.25;if(s<g.sW0)return g.laneIn(s)+1.75;return g.lane[o.lane||'M'];},
+     if(!exitNow||s<g.sA-1400)return o.stayRight&&!E.ret?-LANE:(s<g.sA-1600?-LANE:LANE);if(s<g.sA+30)return LANE;if(s<g.sA+80)return LANE+(s-g.sA-30)/50*3.25;if(s<g.sW0+20)return g.laneIn(s)+1.75;return lerp(g.dc,g.lane[o.lane||'M'],clamp((s-g.sW0-20)/40,0,1));},
      vAt(s,c){const E=L._st.ex||{};const g=E.ret||E.ic===0?g0:g1;if(c.d<3.9)return 82;if(s<g.sR)return 60;if(s<g.sW1-10)return 40;if(s<g.boothS-14)return 18;const ln=E.lane||'M';const st=ln==='L'||(ln==='M'&&!E.etc);if(st&&!E.ph2&&!E.talk)return s>g.boothS-1.5?0:8;return 15;}};};`);
    const P=window.__plan({mode:'miss',stayRight:true,lane:'L'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:90,stop:c=>c.s>Ev('EX_IC')[0].g.sN-30});});
   await snap(pg,'6_錯過交流道_遊玩中_出口前');

@@ -50,13 +50,22 @@ function exRails(ic){const g=ic.g,P=(s0,s1,f)=>{const o=[];for(let s=s0;;s+=4){c
 /* ---------- 主線左側牆的種類：鼻端之後（主線與匝道之間）＝護欄 ---------- */
 function exMainKind(s,d){if(d<=0)return null;for(const ic of EX_IC){const g=ic.g;if(s>g.sN&&s<g.sW0+40)return 'rail';}return null;}
 // 地形：匝道和主線之間（鼻端～收費站之後）壓平成草地
-function exFlat(s,d){for(const ic of EX_IC){const g=ic.g;if(s>g.sA-4&&s<g.sE+30&&d>3.9&&d<g.wallOut(clamp(s,g.sA,g.sE))+22)return -0.1;}return null;}   // 地形的格子很粗（d＝18、32、55 m 各一排），匝道外再多壓一排，不然斜面會蓋過柏油
+function exFlat(s,d){if(d<=3.9)return null;for(const ic of EX_IC){const g=ic.g;if(s<=g.sA-4||s>=g.sE+150)continue;const W=g.wallOut(clamp(s,g.sA,g.sE));if(s>g.sE+30)return d<W+26?-0.1+(s-g.sE-30)*0.05:null;
+  if(d>40)return lerp(6,-0.1,clamp((W-14)/15,0,1));return d<W+26?-0.1:null;}return null;}
+// 匝道外側的草坡（原本的地形只到 55 m；壓平之後會看到地形的邊緣）：接在 54 m 外，往外慢慢升成小山坡
+function exApron(grp){let col=null,n=0;world.traverse(o=>{if(col&&n>40||!o.isMesh||o.material!==MAT.terrain||!o.geometry||!o.geometry.attributes.color)return;const A=o.geometry.attributes.position,C=o.geometry.attributes.color,g=EX_IC[0].g,p=posAt(g.sW0,55);for(let i=0;i<A.count;i+=1){if(Math.hypot(A.getX(i)-p.x,A.getZ(i)-p.z)<40){if(!col)col=[0,0,0];col[0]+=C.getX(i);col[1]+=C.getY(i);col[2]+=C.getZ(i);n++;}}});
+ col=col&&n?col.map(v=>v/n):[0.5,0.6,0.4];const D=[54,66,84,112,160],H=[-0.12,0.7,3.4,7,9],R=rng(5177);
+ for(const ic of EX_IC){const g=ic.g,P=[],C=[],U=[],I=[];let r=0;for(let s=g.sA+40;s<=g.sE+190;s+=15,r++){const e=Math.min(clamp((s-g.sA-40)/40,0,1),clamp((g.sE+190-s)/40,0,1)),h0=Math.min(5.3,exFlat(s,55)??5.3);D.forEach((d,k)=>{const p=posAt(s,d),h=(k?h0*(1-k/4)+H[k]+Math.sin(s*0.021+k*1.7)*0.35*k:h0-0.12)*e-(1-e)*1.6;P.push(p.x,p.y+h,p.z);const q=0.95+R()*0.1;C.push(col[0]*q,col[1]*q,col[2]*q);U.push(d/3,s/3);});
+   if(r)for(let k=0;k<D.length-1;k++){const a=(r-1)*D.length+k,b=a+1,c=r*D.length+k,d2=c+1;I.push(a,c,b,b,c,d2);}}
+  const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.Float32BufferAttribute(P,3));ge.setAttribute('color',new THREE.Float32BufferAttribute(C,3));ge.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));
+  {const V=i=>[P[i*3],P[i*3+2]],a=V(I[0]),b=V(I[1]),c=V(I[2]);if((b[1]-a[1])*(c[0]-a[0])-(b[0]-a[0])*(c[1]-a[1])<0)for(let k=0;k<I.length;k+=3){const t=I[k+1];I[k+1]=I[k+2];I[k+2]=t;}}
+  ge.setIndex(I);ge.computeVertexNormals();const me=new THREE.Mesh(ge,MAT.terrain);me.userData.fk17=1;me.name='exApron';grp.add(me);}}   // 地形的格子很粗（d＝18、32、55 m 各一排），匝道外再多壓一排，不然斜面會蓋過柏油
 // 懸臂看板前的樹拿掉（左側護欄外 7～15 m），看板才不會被樹葉蓋住
 function exClr(){const o=[];for(const ic of EX_IC){const g=ic.g;for(let s=g.sA-64;s<=g.sA+40;s+=8)o.push({s,d:g.wallOut(Math.max(s,g.sA))+6.4,r:4.6});for(let s=g.sN-72;s<=g.sN+18;s+=8)o.push({s,d:g.wallOut(s)+5.8,r:4.6});}return o;}
 // 主線和匝道之間、匝道外 3 m：灌木收乾淨（只切到一半會剩飄在空中的葉子）。這段主線是直線 → 直接換算 (s,d)
-function exCarveF(x,z){for(const ic of EX_IC){const g=ic.g;if(!g._o||g._o.pts!==pts){const p=posAt(g.sA,0),f=gFwd(p.h),l=gLeft(p.h);g._o={pts,x:p.x,z:p.z,f,l};}const o=g._o,dx=x-o.x,dz=z-o.z,s=g.sA+dx*o.f[0]+dz*o.f[1];if(s<g.sA||s>g.sE+4)continue;const d=dx*o.l[0]+dz*o.l[1];if(d>BANK+0.7&&d<g.wallOut(Math.min(s,g.sE))+3)return true;}return false;}
+function exCarveF(x,z,y){for(const ic of EX_IC){const g=ic.g;if(!g._o||g._o.pts!==pts){const p=posAt(g.sA,0),f=gFwd(p.h),l=gLeft(p.h);g._o={pts,x:p.x,z:p.z,f,l};}const o=g._o,dx=x-o.x,dz=z-o.z,s=g.sA+dx*o.f[0]+dz*o.f[1];if(s<g.sA||s>g.sE+4)continue;const d=dx*o.l[0]+dz*o.l[1];if(d>(y>1.05?BANK-0.3:BANK+0.7)&&d<g.wallOut(Math.min(s,g.sE))+3)return true;}return false;}
 /* ---------- 關卡 ---------- */
-const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交流道怎麼辦',tag:'情境玩法 · 高速公路',cardN:'',tod:'day',g19v:80,ex17:true,
+const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交流道怎麼辦',tag:'情境玩法 · 高速公路',cardN:'',tod:'day',g19v:80,ex17:true,fk17Go:'開上高速公路',
  short:'要在「みなと IC」下，左車道一直有貨車：提早換車道。錯過了不倒車、不停路肩、不硬切，開到下一個出口，拔 ETC 卡走「一般」車道，用日文跟收費員說明。',
  segs:[{len:900},{len:300,r:-3000},{len:2300},{len:300,r:3000},{len:1700},{len:200}],
  hw:[[0,5700]],surf:()=>'dry',startS:20,startD:-LANE,startU:EX_KMH(80),finishS:99999,grade:()=>0,
@@ -123,7 +132,7 @@ function exBuild(grp,lv){const M=FK.M,B=fkBuf(),POST=[0.62,0.65,0.68],CON=[0.7,0
  }
  // 次の出口 さくら 2km（みなと出口之後）
  fkBoard(grp,exTexNext(),EX_NEXT_S,6.3,3.4,2.12,2.9,{B,posts:[-1.2,1.2]});
- const me=new THREE.Mesh(fkGeo(B,true),M.vc);me.userData.fk17=1;grp.add(me);
+ const me=new THREE.Mesh(fkGeo(B,true),M.vc);me.userData.fk17=1;grp.add(me);try{exApron(grp);}catch(e){exLog(e,'apron');}
  // 清場的額外區域：收費站整塊
  for(const ic of EX_IC){const g=ic.g,c=posAt((g.sW0+g.sE)/2,g.dc);FK.clr.push({x:c.x,z:c.z,r:(g.sE-g.sW0)/2+6,s:(g.sW0+g.sE)/2});}}
 // 懸臂看板：柱子在 dP（護欄外）、橫梁伸到 dE、牌面中心 dC
@@ -171,7 +180,7 @@ function exStInit(lv,c){return{mode:EX.mode,ph:'go',ic:0,ret:false,miss:0,missT:
 function exSay(st,key,jp,zh,kw,sec){const E=st.ex;if(E.sayI[key])return;E.sayI[key]=1;if(guide.quiet)return;const est=fkSayJa(jp.replace(/<[^>]+>/g,''));fkSub({jp,zh,kw,top:true,sec:sec||Math.max(6,est+3),tag:'導航語音（日文）'});}
 function exDang(st,k,txt,say){const E=st.ex;if(E.dang.some(x=>x.k===k))return;E.dang.push({k,txt,t:stats.t});coach(say,'warn',3.6,5);gameRecEv('warn','危險：'+txt);}
 function exViol(st,k,txt,say){const E=st.ex;if(E.viol.some(x=>x.k===k))return;E.viol.push({k,txt,t:stats.t});gameViol('ex_'+k,txt,say);}
-function exTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.ex){st.ex=exStInit(lv,c);st.s0=c.s;exNpcInit(st);exUiSync(st);exSay(st,'start','この先、<em>みなとIC</em>で高速道路を降ります。','前方在みなと IC 下高速公路。',['みなと IC','下高速公路'],5);
+function exTick(lv,st,c,dt){if(guide.quiet||FK.frz)return null;if(!st.ex){st.ex=exStInit(lv,c);st.s0=c.s;exNpcInit(st);exUiSync(st);exSay(st,'start','この先、<em>みなとIC</em>で高速道路を降ります。','前方在みなと IC 下高速公路。',['みなと IC','下高速公路'],5);
   if(st.ex.mode==='miss')setTimeout(()=>{if(state==='run'&&L===lv)coach('故意錯過練習：這次讓みなと IC 錯過（左邊貨車一路並行），練錯過之後怎麼做','info',5,4);},5500);}
  const E=st.ex;if(E.done)return{done:true};
  const W=fkWhere(),kmh=c.speed*KMH,ic=EX_IC[E.ic],g=ic.g;
@@ -319,9 +328,7 @@ function exBrief(lv){let el=$('exBrief');if(!lv||!lv.ex17){if(el)el.hidden=true;
   '<div class="ex-bx ex-bad"><h3>錯過了：這些都不行</h3><ul><li>✕ 倒車回去（違規：反則金 9,000 円、2 點）</li><li>✕ 停在路肩（高速公路禁止停車，除非故障緊急）</li><li>✕ 從導流帶（斑馬紋）最後一刻硬切</li><li>✕ 在收費站自己迴轉</li></ul></div>'+
   '<div class="ex-bx ex-good"><h3>正確做法</h3><ul><li>✓ 開到下一個出口下去</li><li>✓ ETC 卡拔出，走「一般」或「ETC／一般」車道</li><li>✓ 告訴收費員開過頭了 → 照指示回頭</li><li>✓ 只收原本到目的地的費用（依現場判斷）</li></ul></div>';
  const seg=$('exMode'),sync=()=>{seg.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===EX.mode)));$('exModeN').textContent=EX.mode==='miss'?'左車道的貨車會一路並行，這次讓みなと IC 錯過，專練錯過之後怎麼辦。':'照常練：找空檔換車道，在みなと IC 下。';};
- seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;EX.mode=b.dataset.v==='miss'?'miss':'normal';try{localStorage.setItem('jdojo.ex17mode',EX.mode);}catch(_){}sync();gameSfx('tap');});sync();
- $('brGo').textContent='開上高速公路';}
-{const _ob=openBrief;openBrief=function(i){const r=_ob.apply(this,arguments);try{const lv=LEVELS[i];if(!(lv&&lv.ex17)&&$('brGo').textContent==='開上高速公路')$('brGo').textContent='開始駕駛';}catch(e){}return r;};}
+ seg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;EX.mode=b.dataset.v==='miss'?'miss':'normal';try{localStorage.setItem('jdojo.ex17mode',EX.mode);}catch(_){}sync();gameSfx('tap');});sync();}
 /* ---------- 講評 ---------- */
 function exEval(lv,st){const E=st.ex||{},V=E.viol||[],Dg=E.dang||[],nv=V.length+((GRU.v||[]).filter(v=>!/^ex_/.test(v.k)).length),nd=Dg.length;
  const missFlow=E.ret||E.miss>0,ok=!!E.ok;let grade=nv>0?'C':nd>0?'B':'A';if(E.etcThrough)grade='C';

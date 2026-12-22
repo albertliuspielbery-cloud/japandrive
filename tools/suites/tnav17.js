@@ -33,7 +33,7 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
    document.querySelector('#nvLvl button[data-v="full"]').click();await w(50);const pvFull=document.getElementById('nvPv').innerText;
    // 暖身：6 題（先按播放再答）
    let n=0;for(let k=0;k<6;k++){document.getElementById('nvWp').click();await w(20);const W=Ev('NV.warm');const a=W.q[W.i][1];document.querySelector('.nv-wr button[data-a="'+a+'"]').click();n++;await w(20);}
-   const W=Ev('NV.warm');return{seg,pvJa,pvFull,store,wi:W.i,wok:W.ok,wq:document.getElementById('nvWq').innerText,gl:document.querySelectorAll('.nv-gl b').length,go:document.getElementById('brGo').textContent};});
+   const W=Ev('NV.warm');return{seg,pvJa,pvFull,store,wi:W.i,wok:W.ok,wq:document.getElementById('nvWq').innerText,gl:document.querySelectorAll('.nv-gl b').length,go:await (async()=>{for(let k=0;k<70;k++){const t=document.getElementById('brGo').textContent;if(t==='出發')return t;await w(100);}return document.getElementById('brGo').textContent;})()};});
   ok('brief: 3 subtitle levels, choice stored',r.seg.length===3&&r.store==='ja',r);ok('brief: preview "Japanese only" has no Chinese gloss; "full" has it',!/紅綠燈/.test(r.pvJa)&&/紅綠燈/.test(r.pvFull),{ja:r.pvJa,full:r.pvFull});
   ok('brief: warm-up 6 questions scored',r.wi===6&&r.wok===6&&/6／6|6\/6/.test(r.wq),r.wq);ok('brief: phrase list (6) and 出發 button',r.gl===6&&r.go==='出發',r);ok('brief: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
  if(want('drive')){const {pg,errs,ctx}=await T.page({});await pg.evaluate(p=>window.__ev(p),PLAN);await START(pg,'kw');
@@ -49,7 +49,7 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
   ok('drive: replay button speaks that line again',rp.n===1&&/2つ目の信号/.test(rp.last),rp);ok('drive: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
  if(want('wrong')){const {pg,errs,ctx}=await T.page({});await pg.evaluate(p=>window.__ev(p),PLAN);await START(pg,'full');
   const r=await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo,w=ms=>new Promise(r=>setTimeout(r,ms));const P=window.__nplan({});
-   await window.__drv({dAt:P.dAt,vAt:P.vAt,T:60,stop:c=>c.s>NV_X.j1-40});const h0=Ev('sim.psi');let fr=null;
+   await window.__drv({dAt:P.dAt,vAt:P.vAt,T:60,stop:c=>c.s>window.__ev('NV_X').j1-40});const h0=Ev('sim.psi');let fr=null;
    // 不轉，直直開進路口
    const out=await window.__drv({pt:(c,look)=>({x:c.x+Math.sin(h0)*30,z:c.z+Math.cos(h0)*30}),vAt:()=>20,T:20,stop:()=>{if(Ev('FK.frz'))return true;return false;}});
    fr=!!Ev('FK.frz');const ov=document.getElementById('fkOv');const ovT=ov&&!ov.hidden?ov.innerText:'';const t0=Ev('stats.t');
@@ -72,7 +72,7 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
   const bad=Object.entries(r).filter(([k,v])=>!(v.frz&&v.wrong===1&&v.state==='run'));ok('all: every wrong branch (11) triggers a re-route',Object.keys(r).length===11&&bad.length===0,bad.length?bad:Object.keys(r));ok('all: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
  if(want('lane')){const {pg,errs,ctx}=await T.page({});await pg.evaluate(p=>window.__ev(p),PLAN);await START(pg,'kw');
   const r=await pg.evaluate(async()=>{const Ev=window.__ev,w=ms=>new Promise(r=>setTimeout(r,ms));Ev('placeSim(NV_X.ow0+40,LANE,0,8)');Ev('cam').init=false;const P=window.__nplan({left:true});
-   await window.__drv({dAt:P.dAt,vAt:()=>30,T:60,stop:c=>c.s>NV_X.lf+80});const N=Ev('L._st.nv');return{lane:N.res.i5.lane,ok:N.res.i5.ok,frz:!!Ev('FK.frz'),state:Ev('state'),s:Ev('sim.s')};});
+   await window.__drv({dAt:P.dAt,vAt:()=>30,T:60,stop:c=>c.s>window.__ev('NV_X').lf+80});const N=Ev('L._st.nv');return{lane:N.res.i5.lane,ok:N.res.i5.ok,frz:!!Ev('FK.frz'),state:Ev('state'),s:Ev('sim.s')};});
   ok('lane: staying in the left lane past the split = lane wrong (no crash, no re-route)',r.lane===false&&r.ok===false&&r.state==='run',r);await ctx.close();}
  if(want('novoice')){const {pg,errs,ctx}=await T.page({init:"try{Object.defineProperty(window,'speechSynthesis',{value:undefined,configurable:true});Object.defineProperty(window,'SpeechSynthesisUtterance',{value:undefined,configurable:true});}catch(e){}"});
   await pg.evaluate(p=>window.__ev(p),PLAN);
@@ -87,7 +87,7 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
   const h1=await T.hanLeft(pg,'#brief');ok('en: brief has no Chinese (Japanese practice text excluded)',h1.length===0,h1.slice(0,8));
   await START(pg,'full');await pg.evaluate(async()=>{const P=window.__nplan({});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:30,stop:c=>c.s>60});await new Promise(r=>setTimeout(r,300));});
   const h2=await T.hanLeft(pg,'#hud');const sub=await pg.evaluate(()=>(document.querySelector('#fkSub .fk-sz')||{}).textContent);ok('en: HUD (subtitle translation, turn card, counters) has no Chinese',h2.length===0&&/turn left/i.test(sub||''),{h2:h2.slice(0,6),sub});
-  await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;const P=window.__nplan({});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:60,stop:c=>c.s>NV_X.j1-40});const h0=Ev('sim.psi');await window.__drv({pt:(c)=>({x:c.x+Math.sin(h0)*30,z:c.z+Math.cos(h0)*30}),vAt:()=>20,T:20,stop:()=>!!Ev('FK.frz')});for(let n=0;n<70;n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});});
+  await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;const P=window.__nplan({});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:60,stop:c=>c.s>window.__ev('NV_X').j1-40});const h0=Ev('sim.psi');await window.__drv({pt:(c)=>({x:c.x+Math.sin(h0)*30,z:c.z+Math.cos(h0)*30}),vAt:()=>20,T:20,stop:()=>!!Ev('FK.frz')});for(let n=0;n<70;n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});});
   const h3=await T.hanLeft(pg,'#fkOv');ok('en: re-route overlay has no Chinese',h3.length===0,h3);
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;for(let n=0;n<200&&Ev('FK.frz');n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});const P=window.__nplan({});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:320});await new Promise(r=>setTimeout(r,1500));});
   const h4=await T.hanLeft(pg,'#result');ok('en: result page has no Chinese',h4.length===0,h4.slice(0,8));ok('en: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
