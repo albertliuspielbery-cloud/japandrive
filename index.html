@@ -33279,11 +33279,14 @@ function schStripBaton(G){const P=G.attributes.position,C=G.attributes.color,n=P
  if(keep.length*3===n)return G;const g=new THREE.BufferGeometry();
  for(const k in G.attributes){const A=G.attributes[k],w=A.itemSize,src=A.array,dst=new src.constructor(keep.length*3*w);let o=0;for(const t of keep){for(let j=0;j<3*w;j++)dst[o++]=src[t*w+j];}g.setAttribute(k,new THREE.BufferAttribute(dst,w,A.normalized));}
  g.computeBoundingSphere();g.userData=Object.assign({},G.userData);G.dispose();return g;}
+try{if(typeof PERF2_V23!=='undefined')for(const k of['worker','guard'])if(!PERF2_V23.includes(k))PERF2_V23.push(k);}catch(e){}   // 閒置時先建好（不在開車中第一次出現才建）
 {const _pg=pplGather;pplGather=function(out){const r=_pg.apply(this,arguments);try{for(const a of out)if(a.type==='guard'){a.c1=0x2b3a55;a.c2=0x2b3a55;a.skirt=false;}}catch(e){}return r;};}
 
+try{if(typeof N1NAV_DB!=='undefined')N1NAV_DB[SCH_KEY]={dest:['みなみ台','Minamidai'],roads:[[0,9e9,'gen',['生活道路','Residential road']]]};}catch(e){}
 /* ---------- 共用小工具 ---------- */
 const SCH_M={};function schMat(k,o){if(SCH_M[k])return SCH_M[k];const m=o();m.userData.shared=true;return SCH_M[k]=m;}
-function schQuad(Z,s0,s1,d0,d1,y,step){step=step||2;for(let s=s0;s<s1-1e-6;s+=step){const e=Math.min(s1,s+step),a=posAt(s,d0),b=posAt(s,d1),c=posAt(e,d0),f=posAt(e,d1);for(const q of[a,c,b,b,c,f])Z.push(q.x,q.y+y,q.z);}}
+function schQuad(Z,s0,s1,d0,d1,y,step){step=step||2;if(d1<d0){const t=d0;d0=d1;d1=t;}   // 三角形一律朝上（d 由小到大）
+ for(let s=s0;s<s1-1e-6;s+=step){const e=Math.min(s1,s+step),a=posAt(s,d0),b=posAt(s,d1),c=posAt(e,d0),f=posAt(e,d1);for(const q of[a,c,b,b,c,f])Z.push(q.x,q.y+y,q.z);}}
 function schMesh(Z,mat,parent,ro){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Z,3));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);if(ro)m.renderOrder=ro;(parent||world).add(m);return m;}
 function schFace(s,ds,dd){const p=posAt(clamp(s,0,totalLen-1),0),fx=Math.sin(p.h),fz=Math.cos(p.h),lx=Math.cos(p.h),lz=-Math.sin(p.h);return Math.atan2(fx*ds+lx*dd,fz*ds+lz*dd);}   // 沿路面（s 往前、d 往左）走的方向 → 世界航向
 function schRoadTex(t,col,fs){const k='rt|'+t+'|'+(col||'');if(SCH.tex[k])return SCH.tex[k];const tx=canvasTex(512,256,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle=col||'#f4f4f4';g.textAlign='center';g.textBaseline='middle';g.save();g.translate(w/2,h/2);g.scale(1,1.7);g.font='900 '+(fs||78)+'px '+GSIGN_FONT;let f=fs||78;while(g.measureText(t).width>w-20&&f>30){f-=4;g.font='900 '+f+'px '+GSIGN_FONT;}g.fillText(t,0,0);g.restore();});return SCH.tex[k]=tx;}
@@ -33305,6 +33308,7 @@ function schKidsCv(){return schCv(256,330,(g)=>{g.save();g.translate(128,128);g.
 function schHumpCv(){return schCv(256,330,(g)=>{g.save();g.translate(128,128);g.rotate(Math.PI/4);g.fillStyle='#111';g.fillRect(-86,-86,172,172);g.fillStyle='#ffd100';g.fillRect(-78,-78,156,156);g.restore();g.fillStyle='#111';
  g.beginPath();g.moveTo(52,160);g.lineTo(204,160);g.lineTo(204,150);g.quadraticCurveTo(128,92,52,150);g.closePath();g.fill();schPlate(g,28,262,200,62,['ハンプあり'],36);});}
 function schSchoolCv(){return schCv(512,160,(g,w,h)=>{g.fillStyle='#f3efe4';g.fillRect(0,0,w,h);g.strokeStyle='#6b5a42';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8);g.fillStyle='#2a2620';g.textAlign='center';g.textBaseline='middle';g.font='800 60px '+GSIGN_FONT;g.fillText('みなみ台小学校',w/2,h/2+4);});}
+function schBlockTex(){if(SCH.tex.block)return SCH.tex.block;const t=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#b9b3a7';g.fillRect(0,0,w,h);g.strokeStyle='#9c968a';g.lineWidth=3;for(let r=0;r<4;r++){const y=r*h/4;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();const o=r%2?w/4:0;for(let x=o;x<=w;x+=w/2){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+h/4);g.stroke();}}g.fillStyle='rgba(0,0,0,.08)';g.fillRect(0,h*.88,w,h*.12);});t.wrapS=t.wrapT=THREE.RepeatWrapping;return SCH.tex.block=t;}
 function schFlagTex(){if(SCH.tex.flag)return SCH.tex.flag;return SCH.tex.flag=canvasTex(256,192,(g,w,h)=>{g.fillStyle='#ffd21a';g.fillRect(0,0,w,h);g.fillStyle='#1b1b1b';g.textAlign='center';g.textBaseline='middle';g.font='900 64px '+GSIGN_FONT;g.fillText('横断中',w/2,h/2+4);});}
 // 號誌圖（data URL，給停格小題的卡片用）
 const SCH_IMG={};function schImg(k){if(SCH_IMG[k])return SCH_IMG[k];const cv=k==='walk'?schSignCv('j_walk',['土・日・休日を除く']):schSignCv('novehicle',['14-16']);return SCH_IMG[k]=cv.toDataURL();}
@@ -33335,8 +33339,8 @@ function schBuild(lv){const grp=new THREE.Group();grp.userData.g8=true;grp.userD
  schSign(grp,28,4.3,schZoneCv(),.8,1.25,2.3);schSign(grp,30,-4.3,schZoneCv(),.8,1.25,2.3,Math.PI);
  schSign(grp,74,4.3,schKidsCv(),.86,1.1,2.25);schSign(grp,SCH_XW-60,4.3,schKidsCv(),.86,1.1,2.25);
  for(const sd of[1,-1])schSign(grp,SCH_XW-.6,sd*4.3,gameSignCanvas('xwalk',256),.8,.8,2.55,sd<0?Math.PI:0);
- O.walkSign=schSign(grp,SCH_C2+SCH_C2L+5,4.3,schSignCv('j_walk',['土・日・休日を除く']),.8,1.2,2.25);
- {const sp=posAt(SCH_SIDE+1,-4.4);O.sideSign=schSign(grp,SCH_SIDE-1.5,-4.4,schSignCv('novehicle',['14-16']),.8,1.05,2.3,-Math.PI/2);}
+ O.walkSign=schSign(grp,SCH_C2-3,3.98,schSignCv('j_walk',['土・日・休日を除く']),.8,1.2,2.25,.45);   // 左轉進去那條路的路口（轉角前、ブロック塀前面，面向來車略朝左）
+ O.sideSign=schSign(grp,SCH_SIDE-1.5,-4.4,schSignCv('novehicle',['14-16']),.8,1.05,2.3,-Math.PI/4);
  // 5) 右側的巷子（車両通行止め 14-16）：路口柏油、巷子路面、巷子裡的白線（開不進去：路邊照舊有牆，只是看得到）
  {const asph=schMat('asph',()=>new THREE.MeshLambertMaterial({color:0x5f646a}));const B=posAt(SCH_SIDE+4,0),h=B.h;const S=gAt(B,h,0,-(4.2+20));const m=gPlane(S.x,S.z,B.y+.045,h+Math.PI/2,40,6.4,asph);grp.add(m);
   const Z=[];for(let la=6;la<40;la+=4){const a=gAt(B,h,-3.2,-la),b=gAt(B,h,-3.0,-la),c=gAt(B,h,-3.2,-la-2),e=gAt(B,h,-3.0,-la-2);for(const q of[a,c,b,b,c,e])Z.push(q.x,B.y+.05,q.z);const a2=gAt(B,h,3.0,-la),b2=gAt(B,h,3.2,-la),c2=gAt(B,h,3.0,-la-2),e2=gAt(B,h,3.2,-la-2);for(const q of[a2,c2,b2,b2,c2,e2])Z.push(q.x,B.y+.05,q.z);}schMesh(Z,W,grp,4);
@@ -33364,6 +33368,14 @@ function schBuild(lv){const grp=new THREE.Group();grp.userData.g8=true;grp.userD
   const face=new THREE.Mesh(new THREE.CircleGeometry(.38,24),new THREE.MeshBasicMaterial({map:tx}));face.position.z=.01;head.add(face);
   // 面向：來車方向（−前方）和左邊巷子（左）的中間，略往下
   const yaw=h+Math.PI-Math.PI/4.2;head.rotation.set(-.08,0,0);g.rotation.y=yaw;grp.add(g);O.mir.push({g,head,face,cv,tx,cs,cl,R,B,h,last:-1,draw:-9});}
+ // 8b) 轉角內側的ブロック塀（高 1.8 m）：看不到的轉角（只能看カーブミラー）；在路邊牆（3.85）外面，車開不到
+ {const bw=schMat('block',()=>new THREE.MeshLambertMaterial({map:schBlockTex()})),cap=schMat('blockcap',()=>new THREE.MeshLambertMaterial({color:0x8f8a80}));
+  for(const[cs,cl]of[[SCH_C1,SCH_C1L],[SCH_C2,SCH_C2L]]){const Z=[],U=[],C=[];const d=4.35,H=1.8,t=.07;let u0=0;
+   const seg=(sa,sb)=>{for(let x=sa;x<sb-1e-6;x+=1){const e=Math.min(sb,x+1),a0=posAt(x,d-t),a1=posAt(e,d-t),b0=posAt(x,d+t),b1=posAt(e,d+t),ul=Math.hypot(a1.x-a0.x,a1.z-a0.z);
+     for(const[q0,q1,f]of[[a0,a1,1],[b1,b0,1]]){const v=[[q0,0],[q1,0],[q0,H],[q0,H],[q1,0],[q1,H]];const uu=f?[u0,u0+ul,u0,u0,u0+ul,u0+ul]:[];v.forEach(([q,y],k)=>{Z.push(q.x,q.y+y,q.z);U.push(uu[k]/1.6,y/1.8);});}
+     for(const q of[a0,a1,b0,b0,a1,b1])C.push(q.x,q.y+H+.03,q.z);u0+=ul;}};
+   seg(cs-30,cs+cl+26);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Z,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();
+   const m=new THREE.Mesh(g,bw);m.material.side=THREE.DoubleSide;grp.add(m);schMesh(C,cap,grp);}}
  // 9) 自動販賣機、住家門口的盆栽（裝飾，在牆外，車開不到）
  {const vm=schMat('vend',()=>new THREE.MeshLambertMaterial({color:0xd9dde2})),vf=schMat('vendf',()=>new THREE.MeshLambertMaterial({color:0x3a78c8,emissive:0x0c1a30}));
   for(const s of[150,612,960]){const p=posAt(s,4.75),m=new THREE.Mesh(new THREE.BoxGeometry(1.0,1.85,.75),vm);m.position.set(p.x,p.y+.93,p.z);m.rotation.y=p.h;grp.add(m);const f=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.2),vf);const q=posAt(s,4.36);f.position.set(q.x,q.y+1.05,q.z);f.rotation.y=p.h-Math.PI/2;grp.add(f);}}
@@ -33377,6 +33389,8 @@ function schBuild(lv){const grp=new THREE.Group();grp.userData.g8=true;grp.userD
  O.flag=new THREE.Group();const fp=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,1.05,6),MAT.pole);fp.position.y=.52;O.flag.add(fp);
  const fc=new THREE.Mesh(new THREE.PlaneGeometry(.5,.36),new THREE.MeshBasicMaterial({map:schFlagTex(),side:THREE.DoubleSide}));fc.position.set(.26,.86,0);O.flag.add(fc);O.flagCloth=fc;
  SCH.lastT=0;}
+// 轉角用 'lturn' 規則點只是為了路口的柏油、橫向的路與房子讓開（gameRulesBuild／gameClearRoads）；規則事件（左後方腳踏車、靠左判定）在這關不跑
+{const _g=gameRulesTick;gameRulesTick=function(dt){if(L&&schIs(L))return;return _g.apply(this,arguments);};}
 // 狹さく：左側花台的面＝碰撞（d > 1.9 是牆）
 function schWallWrap(lv){if(lv.gameWall&&lv.gameWall._sch)return;const base=lv.gameWall;lv.gameWall=function(s,d){if(s>SCH_NAR[0]-.4&&s<SCH_NAR[1]+.4&&d>1.9){WA.ax=0;WA.sgn=1;WA.p=d-1.9;WA.kind='rail';return true;}return base?base(s,d):null;};lv.gameWall._sch=true;}
 function schPxClear(){for(const o of SCH.px.values()){if(o.parent)o.parent.remove(o);try{V23C.prox.delete(o);}catch(e){}}SCH.px.clear();SCH.dn.clear();}
@@ -33396,7 +33410,7 @@ function schNewSt(lv){const seed=(SCH.seedNext!=null?SCH.seedNext:((Math.random(
  // h1：4 個小學生走在左側綠色路肩（同方向）
  [0,1.2,2.5,3.4].forEach((o,i)=>P('h1k'+i,'kid',L0.h1+o,i%2?2.78:2.6,'walk'));
  // h2：路邊停車（左）＋後面躲著的小孩
- S.C.p1={s:L0.h2,d:2.28,v:1};P('h2k','kid',L0.h2-.6,3.45,'stand');S.P.h2k.v=1;
+ S.C.p1={s:L0.h2,d:2.28,v:1};P('h2k','kid',L0.h2+2.85,2.42,'stand');S.P.h2k.ds=0;S.P.h2k.dd=-1;   // 躲在停著的車「車頭前面」：車身擋住（小孩比車矮）
  // 宅配車（左側臨停）、a1：3 個小學生在右側路肩往這邊走
  S.C.van={s:L0.van,d:2.35,v:1};[0,1.4,2.6].forEach((o,i)=>{P('a1k'+i,'kid',L0.a1+o,i%2?-2.78:-2.6,'walk');S.P['a1k'+i].ds=-1;});
  // h3：轉角的腳踏車（從要轉進去的巷子騎過來）
@@ -33454,8 +33468,8 @@ function schH1(S,c,dt,fb,kmh){const h=S.hz.h1,K=['h1k0','h1k1','h1k2','h1k3'].ma
  if(h.ev!=null&&!h.res){const p=K[2];if(Math.abs(p.s-fb)<2.5&&p.d<2.3&&kmh>8)h.near=1;if(fb>Math.max(...K.map(q=>q.s))+2||S.t-h.ev>12)schHzDone(S,'h1');}
  if(h.om!=null&&!h.said){h.said=1;if(!guide.demo)coach(SE('前方小學生成群走在綠色路肩：有人可能突然回頭、跑起來。先放慢','Kids walking in a group on the green strip ahead: one may suddenly turn back or run. Slow down now'),'warn',3.2,4);}}
 // h2：路邊停車；球先滾出來（預兆）→ 小孩衝出（觸發距離 16 m）
-function schH2(S,c,dt,fb,kmh){const h=S.hz.h2,C=S.C.p1,p=S.P.h2k,B=S.B,X=C.s+2.6;   // X＝小孩衝出來的那條線（停著的車車頭前）
- if(h.om==null&&X-fb<34&&X-fb>0){schHzOmen(S,'h2');B.v=1;B.s=X-.2;B.d=3.0;B.vd=-3.2;B.vs=.2;if(!guide.demo)coach(SE('球從停著的車前面滾出來了！後面一定有小孩','A ball just rolled out from in front of the parked car! A child will be right behind it'),'danger',2.8,5);}
+function schH2(S,c,dt,fb,kmh){const h=S.hz.h2,C=S.C.p1,p=S.P.h2k,B=S.B,X=C.s+2.85;   // X＝小孩衝出來的那條線（停著的車車頭前）
+ if(h.om==null&&X-fb<34&&X-fb>0){schHzOmen(S,'h2');B.v=1;B.s=X+.3;B.d=2.3;B.vd=-3.0;B.vs=.15;if(!guide.demo)coach(SE('球從停著的車前面滾出來了！後面一定有小孩','A ball just rolled out from in front of the parked car! A child will be right behind it'),'danger',2.8,5);}
  if(B.v){B.d+=B.vd*dt;B.s+=B.vs*dt;B.vd*=Math.pow(.55,dt);if(B.d<-3.35){B.d=-3.35;B.vd=0;}B.rot=(B.rot||0)+Math.abs(B.vd)*dt/.11;}
  if(!p.dn){if(h.ev==null){if(h.om!=null&&(X-fb<16||S.t-h.om>3.2))schHzEv(S,'h2',kmh),p.run=1,p.rt=0;}
   if(p.run===1){p.rt+=dt;if(p.s<X-.1)schWalk(p,2.4,-.9,dt,'run');else if(p.d>1.15)schWalk(p,.1,-2.7,dt,'run');else{p.run=2;p.rt=0;if(!guide.demo)coach(SE('小孩衝出來了！','A child darted out!'),'danger',1.6,6);}}
@@ -33482,7 +33496,7 @@ function schH4(S,c,dt,fb,kmh){const h=S.hz.h4,p=S.P.h4k0,q=S.P.h4k1,I=S.I;
  if(h.ev!=null&&!h.res){if(Math.abs(p.s-fb)<2.5&&schGap(c,p)<.6&&kmh>6)h.near=1;if(fb>p.s+3||S.t-h.ev>14)schHzDone(S,'h4');}}
 // ハンプ：看到路面三角形＝預兆，過丘時速 20 以下
 function schHump(S,c,dt,fb,kmh,k,hs){const h=S.hz[k];if(h.om==null&&hs-fb<30&&hs-fb>0)schHzOmen(S,k);
- if(h.ev==null&&fb>=hs-1.4){schHzEv(S,k,kmh);if(kmh>20.5){S.bump=.5;S.bumpK=kmh;try{susp.pv-=Math.min(1.2,(kmh-15)*.05);gameHaptic('impact');}catch(e){}if(!guide.demo)coach(SE('咚！ハンプ要在 20 以下慢慢過','Thump! Take speed humps at 20 km/h or less'),'warn',2.4,4);}}
+ if(h.ev==null&&fb>=hs-1.4){schHzEv(S,k,kmh);if(kmh>20.5){S.bump=.5;S.bumpK=kmh;if(!guide.quiet)try{susp.pv-=Math.min(1.2,(kmh-15)*.05);gameHaptic('impact');}catch(e){}if(!guide.demo)coach(SE('咚！ハンプ要在 20 以下慢慢過','Thump! Take speed humps at 20 km/h or less'),'warn',2.4,4);}}
  if(h.ev!=null&&!h.res&&fb>hs+2)schHzDone(S,k);}
 // h6：對向車（窄路會車）：對向車靠它的左邊、在我們旁邊放慢；我們沒靠左就停下來等
 function schH6(S,c,dt,fb,kmh){const h=S.hz.h6,O=S.C.onc;
@@ -33574,7 +33588,7 @@ function schCoach(){const c=sim,S=L&&L._st&&L._st.sch;if(!S)return{thr:0,brk:.4,
  for(const id in S.P){const p=S.P[id];if(!p.v||p.dn)continue;const rel=p.s-fb;if(rel<-1||rel>28)continue;
   if(Math.abs(p.d)<2.38)stopAt(p.s-3.2,p.ty==='elder'?SE('高齡者在過馬路：停下來等他走完','An elderly person is crossing: stop and wait until they finish'):SE('有小朋友在路面上：停下來等','A child is on the road: stop and wait'));
   // 經過綠色路肩上的人：往另一側拉開 1.5 m
-  const rc=p.s-c.s;if(rc>-lr-1.5&&rc<lf+12&&Math.abs(p.d)<3.4){if(p.d>0)dt0=Math.min(dt0,p.d-hw-.2-1.62);else lo=Math.max(lo,p.d+hw+.2+1.62);}}
+  const rc=p.s-c.s,onRoad=Math.abs(p.d)<2.2;if(rc>-lr-1.5&&rc<lf+12&&Math.abs(p.d)<3.4&&(!onRoad||rc<lf+.5)){if(p.d>0)dt0=Math.min(dt0,p.d-hw-.2-1.62);else lo=Math.max(lo,p.d+hw+.2+1.62);}}
  // 路邊停車：往右留空間
  for(const k of['p1','van','p3']){const C=S.C[k];if(!C||!C.v)continue;const rc=C.s-c.s;if(rc>-lr-6&&rc<lf+20){const D=SCH.obj&&SCH.obj.cars[k]&&SCH.obj.cars[k].userData.dims;dt0=Math.min(dt0,C.d-(D?D.wid/2:.85)-hw-.35);}}
  if(c.s>SCH_NAR[0]-16&&c.s<SCH_NAR[1]+4)dt0=Math.min(dt0,1.9-hw-.32);
@@ -33585,12 +33599,15 @@ function schCoach(){const c=sim,S=L&&L._st&&L._st.sch;if(!S)return{thr:0,brk:.4,
  // 轉角：鏡子裡有腳踏車 → 轉角前停，等它轉過來
  const K=S.K;if(K.go===1&&fb<SCH_C1+2&&K.s>SCH_C1-6)stopAt(SCH_C1-1.2,SE('カーブミラー裡有腳踏車：停在轉角前等它過','There\'s a bike in the curve mirror: stop before the corner and let it pass'));
  if(dt0<lo){cap(9/KMH,SE('兩邊都有人：時速 10 以下慢慢過','People on both sides: creep past below 10'));dt0=(dt0+lo)/2;}else dt0=Math.max(dt0,Math.min(lo,.95));
- dt0=clamp(dt0,-.6,1.15);S.cd=S.cd==null?c.d:S.cd+clamp(dt0-S.cd,-.9/60,.9/60);
- const look=3.8+Math.max(c.u,0)*.55,a=posAt(Math.min(c.s+look,totalLen-1),S.cd),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);const steer=clamp(ang*2.4+(c.speed>4?c.beta*1.5:0),-1,1);
+ dt0=clamp(dt0,-.6,1.15);const rate=(c.speed<1.2?.15:.9)/60;S.cd=S.cd==null?c.d:S.cd+clamp(dt0-S.cd,-rate,rate);
+ const look=Math.max(5.5,3.8+Math.max(c.u,0)*.55),a=posAt(Math.min(c.s+look,totalLen-1),S.cd),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);const steer=clamp(ang*2.4+(c.speed>4?c.beta*1.5:0),-1,1);
  let thr=0,brk=0;const err=c.speed-vt;if(vt<.05&&c.speed<.4)brk=.45;else if(err>.25)brk=clamp(err*.3,.06,.55);else if(err<-.25)thr=clamp(-err*.2,.05,.4);if(fresh)thr=0;
  guide.say=why&&(brk>0||vt<.1)?why:(thr>0?SE('輕踩油門，時速 25 左右（速限 30）','Light throttle, about 25 km/h (limit 30)'):SE('保持安全速度，眼睛看遠一點','Keep a safe speed and look well ahead'));
  return{thr,brk,steer,analog:true,steerAnalog:true};}
 {const _cp=coachPolicy;coachPolicy=function(){if(L&&schIs(L)&&L._st&&L._st.sch)return schCoach();return _cp.apply(this,arguments);};}
+// window.__dojo.coachPolicy 是早期的那一層：它會用名字呼叫 g23Coach → 在這裡換成這關的教練；g19 的教練（看 st.g）在這關不跑
+{const _g=g23Coach;g23Coach=function(f){const r=_g.apply(this,arguments);try{if(L&&schIs(L)&&L._st&&L._st.sch&&f){const m=schCoach();f.thr=m.thr;f.brk=m.brk;f.steer=m.steer;f.analog=true;f.steerAnalog=true;}}catch(e){schLog(e,'coach');}return r;};}
+{const _g=g19Coach;g19Coach=function(f){if(L&&schIs(L))return;return _g.apply(this,arguments);};}
 
 /* ---------- 畫面（每幀，照狀態擺）：人、車、球、筆袋、腳踏車、旗子、カーブミラー ---------- */
 function schPx(id,type){let o=SCH.px.get(id);if(!o||o.userData.schT!==type){if(o&&o.parent)o.parent.remove(o);o=window.__v23vis.makePed(type);o.rotation.order='YXZ';o.userData.schT=type;o.userData.v23k='sch'+id;SCH.px.set(id,o);}
@@ -33652,9 +33669,14 @@ function schUiReset(){const U=schUi();if(!U)return;U.el.hidden=false;U.last={};U
 function schUiHide(){const U=SCH.ui;if(!U)return;U.el.hidden=true;U.rg.textContent='';U.rings={};U.pop.textContent='';}
 function schPop(t,cls){if(guide.quiet)return;const U=schUi();if(!U)return;const d=gameEl('div','sch-pop sch-'+(cls||'a'),null,U.pop);d.textContent=i18nT(t);setTimeout(()=>{if(d.parentNode)d.parentNode.removeChild(d);},1500);while(U.pop.children.length>3)U.pop.removeChild(U.pop.firstChild);}
 function schLive(S){const sc=schScore(S,true);return sc.total;}
+// 右上角的空位：避開其他 HUD 元件（例如導航的下一個轉彎）
+function schUiTop(U){if(VIS.frameN%15)return;const hud=$('hud');if(!hud)return;let top=118;const W=innerWidth;
+ for(const e of hud.querySelectorAll(':scope>*,:scope>*>*')){if(e===U.el||U.el.contains(e)||e.contains(U.el)||e===U.rg||e===U.pop||e.hidden||!e.offsetParent)continue;const r=e.getBoundingClientRect();
+  if(r.width<20||r.height<12||r.height>200||r.left<W*.55||r.bottom<100||r.top>top+40)continue;top=Math.max(top,r.bottom+6);}
+ if(U.top!==top){U.top=top;U.el.style.top=top+'px';}}
 function schUiFrame(){const U=SCH.ui;if(!U)return;const lv=L,S=lv&&schIs(lv)&&lv._st&&lv._st.sch;const show=!!S&&(state==='run'||state==='pause')&&!tut;if(U.el.hidden===show)U.el.hidden=!show;
  if(!show){if(U.rg.children.length){U.rg.textContent='';U.rings={};}return;}
- const v=schLive(S);if(U.last.v!==v){U.last.v=v;U.sc.textContent=v;U.bar.style.width=v+'%';U.el.classList.toggle('lo',v<60);}
+ schUiTop(U);const v=schLive(S);if(U.last.v!==v){U.last.v=v;U.sc.textContent=v;U.bar.style.width=v+'%';U.el.classList.toggle('lo',v<60);}
  if(U.last.h!==S.home){U.last.h=S.home;U.kids.textContent=i18nT(SCH_TKIDS,{0:S.home,1:S.homeN});}
  if(U.last.c!==S.combo){U.last.c=S.combo;U.combo.hidden=S.combo<2;U.combo.textContent=i18nT(SE('預判 ×{0}','Anticipated ×{0}'),{0:S.combo});if(S.combo>=2){U.combo.classList.remove('bump');void U.combo.offsetWidth;U.combo.classList.add('bump');}}
  schRings(S,U);}
@@ -33705,11 +33727,11 @@ function schWorst(S){let w=null,ws=-1;for(const[k]of SCH_HZ){const h=S.hz[k];if(
 // 結果頁：每個危險（預判／及時／太晚）、可以更好的一個地方（看那一刻）、成就、去練危險預知
 {const _fi=finish;finish=function(res){const r=_fi.apply(this,arguments);try{const lv=LEVELS[levelIdx];schResUi(lv,res);}catch(e){schLog(e,'result');}return r;};}
 function schResUi(lv,res){let box=$('schRes');const R=SCH.res;if(!schIs(lv)||!res||res.grade==='X'||!R||guide.demo){if(box)box.hidden=true;return;}
- const sh=$('result')&&$('result').querySelector('.sheet');if(!sh)return;if(!box){box=gameEl('section','sch-res',null,null);box.id='schRes';const st=$('rsStats');if(st&&st.parentNode)st.parentNode.insertBefore(box,st.nextSibling);else sh.appendChild(box);}
+ const sh=$('result')&&$('result').querySelector('.sheet');if(!sh)return;if(!box){box=gameEl('section','sch-res',null,null);box.id='schRes';}const key=sh.querySelector('.u13-key');if(key)key.after(box);else{const st=$('rsStats');if(st&&st.parentNode)st.parentNode.insertBefore(box,st.nextSibling);else sh.appendChild(box);}
  box.hidden=false;const S=R.S;const stars=R.sc.total>=90?3:R.sc.total>=75?2:R.sc.total>=60?1:0;
- let h='<div class="sch-rhead"><b class="sch-rsc"></b><span class="sch-stars"></span><span class="sch-rcombo"></span><div class="sch-rkids"></div></div><h3></h3><ul class="sch-rlist"></ul>';
+ let h='<div class="sch-rhead"><div class="sch-rkids"></div><span class="sch-rcombo"></span></div><h3></h3><ul class="sch-rlist"></ul>';
  if(R.w)h+='<div class="sch-rbetter"><b></b><p></p><button type="button" class="btn sch-rrep"></button></div>';if(R.ach)h+='<div class="sch-rach"></div>';h+='<div class="sch-ract"><button type="button" class="btn sch-rkyt"></button></div>';box.innerHTML=h;
- box.querySelector('.sch-rsc').textContent=i18nT(SCH_TSCORE)+' '+R.sc.total;box.querySelector('.sch-stars').textContent='★★★'.slice(0,stars)+'☆☆☆'.slice(0,3-stars);
+
  box.querySelector('.sch-rcombo').textContent=i18nT(SE('預判連擊 ×{0}','Best anticipation streak ×{0}'),{0:S.comboMax});const kd=box.querySelector('.sch-rkids');kd.textContent=S.home>=S.homeN?i18nT(SE('小朋友全部安全到家 {0}／{1}','Every child home safely {0}/{1}'),{0:S.home,1:S.homeN}):i18nT(SCH_TKIDS,{0:S.home,1:S.homeN});kd.classList.toggle('all',S.home>=S.homeN);
  box.querySelector('h3').textContent=i18nT(SE('每個危險','Each hazard'));const ul=box.querySelector('.sch-rlist');
  for(const[k,n]of SCH_HZ){const hz=S.hz[k];if(!hz.res)continue;const li=gameEl('li','sch-r'+hz.res,'<em></em><b></b><small></small>',ul);li.children[0].textContent=i18nT(SCH_RES[hz.res]);li.children[1].textContent=i18nT(n);li.children[2].textContent=i18nT(schHzLine(k,hz));}
@@ -33736,12 +33758,12 @@ function schBrief(lv){let box=$('schBrief');if(!schIs(lv)||state!=='brief'){if(b
 
 /* ---------- 樣式 ---------- */
 (function(){const st=document.createElement('style');st.textContent=
- '.sch-hud{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 118px);z-index:7;display:grid;gap:5px;pointer-events:none;max-width:46vw}'+
+ '.sch-hud{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 118px);z-index:7;display:grid;gap:5px;justify-items:end;pointer-events:none;max-width:46vw}'+
  '.sch-meter{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:2px 8px;padding:7px 10px 8px;border-radius:10px;background:rgba(10,16,23,.78);color:#fff;min-width:118px}'+
  '.sch-meter small{font-size:12px;color:#ffd84a;font-weight:700}.sch-meter b{font:800 20px/1 var(--body,system-ui);text-align:right}.sch-meter i{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}'+
  '.sch-meter u{display:block;height:100%;background:#3fbf6f;transition:width .3s}.sch-hud.lo .sch-meter u{background:#f0a020}'+
- '.sch-kids{justify-self:start;padding:4px 9px;border-radius:8px;background:rgba(10,16,23,.7);color:#e8f4ec;font-size:12.5px;font-weight:700}'+
- '.sch-combo{justify-self:start;padding:4px 10px;border-radius:8px;background:#ffd84a;color:#111;font-weight:900;font-size:14px}.sch-combo.bump{animation:schBump .35s}'+
+ '.sch-kids{justify-self:end;padding:4px 9px;border-radius:8px;background:rgba(10,16,23,.7);color:#e8f4ec;font-size:12.5px;font-weight:700}'+
+ '.sch-combo{justify-self:end;padding:4px 10px;border-radius:8px;background:#ffd84a;color:#111;font-weight:900;font-size:14px}.sch-combo.bump{animation:schBump .35s}'+
  '@keyframes schBump{0%{transform:scale(1.35)}100%{transform:scale(1)}}'+
  '.sch-rings{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}.sch-ring{position:absolute;left:0;top:0;will-change:transform}'+
  '.sch-ring i{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #ffd84a;box-shadow:0 0 0 2px rgba(0,0,0,.25)}'+
@@ -33755,8 +33777,8 @@ function schBrief(lv){let box=$('schBrief');if(!schIs(lv)||state!=='brief'){if(b
  '.sch-qtag{font-size:12px;font-weight:800;color:#ffd84a;letter-spacing:.06em}.sch-qrow{display:flex;gap:12px;align-items:center;margin:8px 0 12px}.sch-qrow img{width:78px;height:auto;flex:none;background:#fff;border-radius:8px;padding:4px}'+
  '.sch-qq{margin:0;font-size:17px;font-weight:700;line-height:1.5}.sch-qbtn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sch-qbtn .btn{min-height:52px;font-size:18px;font-weight:800}'+
  '.sch-qbtn .btn.sch-ok{background:#2fa04f;color:#fff;border-color:#2fa04f}.sch-qbtn .btn.sch-ng{background:#c33;color:#fff;border-color:#c33}.sch-qexp{margin:12px 0 8px;font-size:15px;line-height:1.6}.sch-qexp.ok{color:#9ee6b4}.sch-qexp.ng{color:#ffb3a8}.sch-qgo{width:100%;min-height:48px}'+
- '.sch-res{margin:10px 0;display:grid;gap:10px}.sch-rhead{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:center}.sch-rsc{font-size:22px;font-weight:900}.sch-stars{color:#ffd84a;font-size:18px;letter-spacing:2px}.sch-rcombo{color:var(--muted,#9aa);font-size:13px}'+
- '.sch-rkids{grid-column:1/-1;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.08);font-weight:700;font-size:14px}.sch-rkids.all{background:#1f5e37;color:#d9ffe6}.sch-res h3{margin:4px 0 0;font-size:15px}'+
+ '#result.u13-fold #schRes{display:grid!important}#result #schRes[hidden]{display:none!important}.sch-res{margin:10px 0;display:grid;gap:10px}.sch-rhead{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}.sch-rsc{font-size:22px;font-weight:900}.sch-stars{color:#ffd84a;font-size:18px;letter-spacing:2px}.sch-rcombo{color:var(--muted,#9aa);font-size:13px}'+
+ '.sch-rkids{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.08);font-weight:700;font-size:14px}.sch-rkids.all{background:#1f5e37;color:#d9ffe6}.sch-res h3{margin:4px 0 0;font-size:15px}'+
  '.sch-rlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}.sch-rlist li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.06)}'+
  '.sch-rlist em{grid-row:1/3;font-style:normal;font-weight:800;font-size:12.5px;padding:4px 8px;border-radius:7px;background:#2fa04f;color:#fff}.sch-rB em{background:#e0a400!important;color:#111!important}.sch-rC em{background:#d6453b!important}'+
  '.sch-rlist b{font-size:14.5px}.sch-rlist small{color:var(--muted,#9aa);font-size:12.5px}'+
@@ -33791,24 +33813,24 @@ const KYT_TAP_MAX=6,KYT_TIME=8,KYT_CD=3;
 /* ---------- 題庫（12 題） ---------- */
 // 擺設關鍵格 k:[[τ,s,d,anim,ds,dd],…]（ds/dd＝朝向，省略＝照移動方向）；fr:基準 s → s/d 改成路口局部座標（xi 往前、la 往左）
 const KQ=[
- {id:'s1',w:'school17',cat:'tobi',car:[[-3,128,.9],[0,145,.9],[2,153,.85]],kmh:20,
+ {id:'s1',w:'school17',cat:'tobi',car:[[-3,135,.9],[0,152,.9],[2,158,.85]],kmh:20,
   title:KS('住宅區窄路：停著的車','Residential lane: a parked car'),
   props:[{k:'car',ty:'sienta',col:0xb9bec4,park:1,k0:[[-3,162,2.3]]},
-   {k:'ped',ty:'kid',k0:[[-3,161.4,3.5,'stand',0,-1],[0,161.4,3.5,'stand',0,-1],[.35,164.6,3.1,'run'],[1.1,164.8,1.3,'run'],[2,164.8,1.0,'stand',-1,0]]},
+   {k:'ped',ty:'kid',k0:[[-3,164.9,2.42,'stand',0,-1],[0,164.9,2.42,'stand',0,-1],[.5,165,1.6,'run'],[1.1,165,1.05,'run'],[2,165,.9,'stand',-1,0]]},
    {k:'ped',ty:'kid',k0:[[-3,181,-2.62,'walk',-1,0],[2,176,-2.62,'walk',-1,0]]},{k:'ped',ty:'kid',k0:[[-3,182.4,-2.8,'walk',-1,0],[2,177.4,-2.8,'walk',-1,0]]},
-   {k:'bike',k0:[[-3,206,-1.3],[0,196,-1.3],[2,189,-.7]]}],
+   {k:'bike',k0:[[-3,198,-1.3],[0,188,-1.3],[2,181,-.7]]}],
   hz:[{a:0,ax:2.4,ay:.9,big:1.1,n:KS('停著的車後面','Behind the parked car'),e:KS('停著的車擋住視線：後面可能有小孩衝出來。經過前先放慢、往右留空間。','The parked car blocks your view: a child could dart out from behind it. Slow down and leave space on the right before passing.')},
    {a:2,ay:.8,n:KS('對面走來的小學生','Kids walking toward you'),e:KS('小學生成群走：有人會突然回頭或跑到路上。','Groups of kids may suddenly turn back or run into the road.')},
    {a:4,ay:1,n:KS('對向腳踏車','Oncoming bicycle'),e:KS('窄路上的腳踏車：經過停著的車時會往路中間靠過來。','Bikes on narrow lanes swing toward the middle when passing parked cars.')}],
   tip:KS('經過停著的車：先想「後面有沒有人」。時速 20 以下，往右拉開。','Passing a parked car: first think "is anyone behind it?" Below 20, keep your distance.')},
- {id:'s2',w:'school17',cat:'blind',car:[[-3,262,.9],[0,280,.9],[2,288,.9]],kmh:16,
+ {id:'s2',w:'school17',cat:'blind',car:[[-3,270,.9],[0,286,.9],[2,292,.9]],kmh:16,
   title:KS('看不到的轉角（カーブミラー）','A blind corner (curve mirror)'),
   props:[{k:'bike',k0:[[-3,352,-.45],[0,334,-.45],[2,318,-.5]]},{k:'ped',ty:'elder',k0:[[-3,297.5,3.45,'stand',0,-1],[0,297.5,3.45,'stand',0,-1],[2,297.5,2.4,'walk']]}],
   hz:[{mir:0,n:KS('カーブミラー','The curve mirror'),e:KS('鏡子裡有腳踏車正騎過來：轉角前停下來等它過。','A bike is coming in the mirror: stop before the corner and let it pass.')},
    {pt:[306,3.6,1.2],big:1.6,n:KS('轉角後面','Around the corner'),e:KS('轉角後面看不到：可能有人、車、腳踏車。用「停得住的速度」進彎。','You can\'t see around the corner: people, cars or bikes could be there. Enter at a speed you can stop from.')},
    {a:1,ay:1,n:KS('轉角的高齡者','The elderly person at the corner'),e:KS('站在轉角的人可能要過馬路，而且走得慢。','Someone standing at the corner may cross, and slowly.')}],
   tip:KS('轉角：先看カーブミラー，再看轉角後面，時速 10 左右。','Corners: check the curve mirror, then look around the corner, at about 10 km/h.')},
- {id:'s3',w:'school17',cat:'ped',car:[[-3,535,.9],[0,550,.9],[2,557,.9]],kmh:18,
+ {id:'s3',w:'school17',cat:'ped',car:[[-3,544,.9],[0,558,.9],[2,563,.9]],kmh:18,
   title:KS('學校門口的斑馬線','The crosswalk at the school gate'),
   props:[{k:'ped',ty:'guard',k0:[[-3,574.6,-3.5,'stand',0,1],[0,574.6,-3.5,'stand',0,1],[1.3,574.6,-.8,'walk'],[2,574.6,-.8,'stand',-1,0]],flag:[[0,0],[1.3,1]]},
    ...[0,1,2,3,4].map(i=>({k:'ped',ty:'kid',k0:[[-3,576+(i%3)*1.0,-3.9-Math.floor(i/3)*.7,'stand',0,1],[1.2,576+(i%3)*1.0,-3.9-Math.floor(i/3)*.7,'stand',0,1],[2,576+(i%3)*1.0,-3.0-Math.floor(i/3)*.7,'walk']]})),
@@ -33817,25 +33839,25 @@ const KQ=[
    {a:0,ay:1.1,n:KS('導護志工','The crossing guard'),e:KS('導護志工舉起黃旗就要停，等小朋友全部走完。','When the crossing guard raises the yellow flag, stop until every child has crossed.')},
    {a:6,ay:.8,n:KS('跑過來的小孩','The child running over'),e:KS('趕著過馬路的小孩會直接衝過去，不看車。','A child rushing to cross will dash straight over without looking.')}],
   tip:KS('學校附近：斑馬線前一定能停的速度；放學時段人一定很多。','Near schools, approach crosswalks at a speed you can always stop from; after school it\'s always crowded.')},
- {id:'s4',w:'school17',cat:'tobi',car:[[-3,782,.9],[0,800,.9],[2,808,.85]],kmh:20,
+ {id:'s4',w:'school17',cat:'tobi',car:[[-3,791,.9],[0,808,.9],[2,814,.85]],kmh:20,
   title:KS('球滾出來','A ball rolls out'),
   props:[{k:'ball',k0:[[-3,824.6,3.1],[-1.2,824.6,3.1],[0,824.7,1.6],[2,824.8,-1.2]]},{k:'car',ty:'kei',col:0x7a2b2b,park:1,k0:[[-3,821.5,2.3]]},
-   {k:'ped',ty:'kid',k0:[[-3,821.8,3.5,'stand',0,-1],[0,821.8,3.5,'stand',0,-1],[.4,824.4,3.0,'run'],[1.2,824.6,1.0,'run'],[2,824.6,.6,'stand',-1,0]]},
-   {k:'ped',ty:'elder',k0:[[-3,842,-2.62,'walk',-1,0],[2,839,-2.62,'walk',-1,0]]}],
+   {k:'ped',ty:'kid',k0:[[-3,823.9,2.42,'stand',0,-1],[0,823.9,2.42,'stand',0,-1],[.4,824.2,1.8,'run'],[1.2,824.3,.9,'run'],[2,824.3,.6,'stand',-1,0]]},
+   {k:'ped',ty:'elder',k0:[[-3,838,-2.62,'walk',-1,0],[2,835,-2.62,'walk',-1,0]]}],
   hz:[{a:0,ay:.2,big:.5,n:KS('滾出來的球','The rolling ball'),e:KS('球滾到路上，後面幾乎一定有小孩追出來。馬上鬆油門、準備停。','A ball in the road almost always has a child chasing it. Ease off and get ready to stop.')},
    {a:1,ax:1.7,ay:.9,big:1.1,n:KS('停著的車','The parked car'),e:KS('球是從停著的車前面滾出來的：車子後面就是小孩躲著的地方。','The ball came from in front of the parked car: the child is right behind it.')},
    {a:3,ay:1,n:KS('右邊的高齡者','The elderly person on the right'),e:KS('高齡者可能突然過馬路，而且走得慢。','Elderly pedestrians may suddenly cross, and slowly.')}],
   tip:KS('「球＝小孩」：看到球就是預兆，不要等看到人才煞車。','"Ball = child": the ball is the warning; don\'t wait until you see the child.')},
- {id:'s5',w:'school17',cat:'ped',car:[[-3,712,.9],[0,728,.9],[2,736,.9]],kmh:18,
+ {id:'s5',w:'school17',cat:'ped',car:[[-3,714,.9],[0,730,.9],[2,736,.9]],kmh:18,
   title:KS('窄路：對面來的腳踏車','Narrow lane: an oncoming bike'),
-  props:[{k:'bike',k0:[[-3,770,-1.4],[0,758,-1.3],[1,754,-.6],[2,750,-.2]]},{k:'ped',ty:'kid',k0:[[-3,734,2.62,'walk',1,0],[2,739,2.62,'walk',1,0]]},{k:'ped',ty:'kid',k0:[[-3,735.3,2.8,'walk',1,0],[0,738.3,2.8,'walk',1,0],[.6,738.3,2.8,'stand',-1,-.3],[2,738,2.2,'walk']]}],
+  props:[{k:'bike',k0:[[-3,768,-1.4],[0,756,-1.3],[1,752,-.6],[2,748,-.2]]},{k:'ped',ty:'kid',k0:[[-3,734,2.62,'walk',1,0],[2,739,2.62,'walk',1,0]]},{k:'ped',ty:'kid',k0:[[-3,735.3,2.8,'walk',1,0],[0,738.3,2.8,'walk',1,0],[.6,738.3,2.8,'stand',-1,-.3],[2,738,2.2,'walk']]}],
   hz:[{a:0,ay:1,n:KS('對面的腳踏車','The oncoming bike'),e:KS('腳踏車騎得搖搖晃晃，會往路中間靠過來。放慢、靠左。','The wobbling bike will drift toward the middle. Slow down and keep left.')},
    {a:2,ay:.8,big:1.2,n:KS('左邊的小學生','Kids on the left'),e:KS('經過小學生：離 1.5 m 以上或時速 10 以下；有人可能回頭。','Passing kids: 1.5 m or more, or 10 km/h or less; one may turn around.')}],
   tip:KS('兩邊都有人：選一邊拉開距離不夠時，就慢到 10 以下慢慢過。','People on both sides: if you can\'t give enough room, creep past below 10.')},
- {id:'s6',w:'school17',cat:'blind',car:[[-3,206,.9],[0,222,.8],[2,229,.4]],kmh:20,
+ {id:'s6',w:'school17',cat:'blind',car:[[-3,216,.9],[0,232,.8],[2,238,.4]],kmh:20,
   title:KS('臨停的宅配車','A delivery van stopped at the side'),
-  props:[{k:'car',ty:'hiace',col:0xf2f2ef,park:1,k0:[[-3,246,2.35]]},{k:'ped',ty:'worker',k0:[[-3,249.6,3.4,'stand',0,-1],[0,249.6,3.4,'stand',0,-1],[.5,250.4,2.9,'walk'],[2,250.6,1.2,'walk']]},
-   {k:'car',ty:'noah',col:0x1e1f22,rev:1,k0:[[-3,292,-1.2],[0,276,-1.2],[2,265,-1.25]]}],
+  props:[{k:'car',ty:'hiace',col:0xf2f2ef,park:1,k0:[[-3,246,2.35]]},{k:'ped',ty:'worker',k0:[[-3,249,2.6,'stand',0,-1],[0,249,2.6,'stand',0,-1],[.5,249.2,2.0,'walk'],[2,249.4,.6,'walk']]},
+   {k:'car',ty:'noah',col:0x1e1f22,rev:1,k0:[[-3,280,-1.2],[0,262,-1.2],[2,250,-1.25]]}],
   hz:[{a:0,ax:2.3,ay:1,big:1.3,n:KS('宅配車的前面','In front of the delivery van'),e:KS('宅配車停著：司機常常從車頭前面走出來，看不到。','Delivery drivers often step out from in front of the van, out of sight.')},
    {a:2,ay:1,big:1.1,n:KS('對向車','The oncoming car'),e:KS('經過臨停車時要借用對向的空間：對向有車就在後面等。','Passing the van means using the other side: if a car is coming, wait behind.')}],
   tip:KS('臨停車＝「人會出來」＋「要和對向會車」兩個危險。','A stopped van = two hazards: someone stepping out, and meeting oncoming traffic.')},
@@ -33860,7 +33882,7 @@ const KQ=[
   hz:[{a:0,ax:-5.6,ay:1.5,big:1.6,n:KS('公車的前面','In front of the bus'),e:KS('剛下公車的人常常從公車前面走出來過馬路，被公車擋住看不到。','People getting off a bus often cross in front of it, hidden by the bus.')},
    {a:2,ay:1,n:KS('前面的腳踏車','The bike ahead'),e:KS('同方向的腳踏車可能突然往路中間閃（閃水溝蓋、停著的車）。','A bike going your way may swerve toward the middle (around drain covers or parked cars).')}],
   tip:KS('看到停著的公車：放慢，留意車頭前面。','When you see a stopped bus, slow down and watch the space in front of it.')},
- {id:'c4',w:'city',cat:'ped',car:[[-3,72,1.5],[0,94,1.5],[2,103,1.5]],kmh:28,
+ {id:'c4',w:'city',cat:'ped',car:[[-3,76,1.5],[0,100,1.5],[2,107,1.5]],kmh:28,
   title:KS('對向車停在斑馬線前','An oncoming car stopped at the crosswalk'),
   props:[{k:'car',ty:'freed',col:0x6e7076,rev:1,k0:[[-3,119.5,-1.5]]},{k:'ped',ty:'adult',k0:[[-3,113.6,-4.4,'walk',0,1],[0,113.6,-2.5,'walk',0,1],[2,113.6,.2,'walk']]},
    {k:'ped',ty:'kid',k0:[[-3,116,4.6,'stand',0,-1],[0,116,4.6,'stand',0,-1],[2,116,4.0,'walk']]}],
@@ -33868,13 +33890,13 @@ const KQ=[
    {a:1,ay:1,n:KS('被擋住的行人','The hidden pedestrian'),e:KS('斑馬線上有人：一定要停在停止線前（道交法 38 條）。','Someone on the crosswalk: you must stop at the line (Road Traffic Act Art. 38).')},
    {a:2,ay:.8,n:KS('左邊要過的小孩','The child about to cross from the left'),e:KS('斑馬線旁等的人也要讓：停車讓他先過。','People waiting beside the crosswalk also get priority: stop and let them cross.')}],
   tip:KS('對向車停在斑馬線前時，你也要準備停：前面一定有人。','When an oncoming car stops at a crosswalk, get ready to stop too: someone is there.')},
- {id:'r1',w:'rain',cat:'night',car:[[-3,96,1.5],[0,128,1.5],[2,141,1.5]],kmh:36,
+ {id:'r1',w:'rain',cat:'night',car:[[-3,104,1.5],[0,134,1.5],[2,145,1.5]],kmh:36,
   title:KS('晚上：路邊的行人','At night: a pedestrian at the roadside'),
-  props:[{k:'ped',ty:'dark',k0:[[-3,149,3.1,'walk',1,0],[0,152.3,3.1,'walk',1,0],[.8,153,2.4,'walk'],[2,154.2,2.2,'walk',1,0]]},{k:'car',ty:'serena',col:0xe8e8e4,rev:1,k0:[[-3,240,-1.5],[0,200,-1.5],[2,175,-1.5]]}],
+  props:[{k:'ped',ty:'dark',k0:[[-3,149,3.1,'walk',1,0],[0,152.3,3.1,'walk',1,0],[.8,153,2.4,'walk'],[2,154.2,2.2,'walk',1,0]]},{k:'car',ty:'serena',col:0xe8e8e4,rev:1,k0:[[-3,215,-1.5],[0,175,-1.5],[2,150,-1.5]]}],
   hz:[{a:0,ay:1,big:.9,n:KS('穿深色衣服的行人','The pedestrian in dark clothes'),e:KS('晚上穿深色衣服的人，車燈照到才看得見：時速放慢、往右拉開。','At night, people in dark clothes only appear in your headlights: slow down and move away from them.')},
    {a:1,ay:1,big:1.2,n:KS('對向車的大燈','The oncoming headlights'),e:KS('對向車燈很亮的時候，路邊的人會「消失」（眩光）：眼睛看左前方的路邊。','When oncoming headlights are bright, people at the roadside "disappear" (glare): look at the left edge of the road.')}],
   tip:KS('晚上要比白天慢：看得到的範圍＝車燈照到的地方。','Drive slower at night: you can only see as far as your headlights reach.')},
- {id:'r2',w:'rain',cat:'night',car:[[-3,300,1.5],[0,328,1.5],[2,339,1.5]],kmh:32,
+ {id:'r2',w:'rain',cat:'night',car:[[-3,307,1.5],[0,334,1.5],[2,343,1.5]],kmh:32,
   title:KS('雨天：撐傘的行人','In the rain: a pedestrian with an umbrella'),
   props:[{k:'ped',ty:'umbrella',k0:[[-3,350,-4.6,'stand',0,1],[0,350,-3.6,'walk',0,1],[2,350,-1.0,'walk']]},{k:'bike',k0:[[-3,344,2.75],[0,354,2.75],[2,360,2.4]]}],
   hz:[{a:0,ay:1.3,big:.9,n:KS('撐傘的行人','The person with an umbrella'),e:KS('撐傘的人視線被擋、雨聲又大：看不到也聽不到車子。','A person with an umbrella can\'t see well and the rain drowns out your car.')},
@@ -33955,13 +33977,16 @@ function kytPreviewScene(){const q=KQ_BY.s1;kytProps(q);kytApply(0);kytCarAt(q,0
 function kytStart(mode,cat){const ids=kytPick(mode,cat);if(!ids.length)return;KYT.sess={mode,pick:cat||null,ids,i:-1,score:0,found:0,total:0,combo:0,comboMax:0,cat:{},miss:[],qs:[]};$('gmKyt').hidden=true;const r=$('kytRes');if(r)r.hidden=true;kytNext();}
 function kytNext(){const S=KYT.sess;if(!S)return;S.i++;if(S.i>=S.ids.length){kytFinish();return;}const q=KQ_BY[S.ids[S.i]];KYT.q=q;
  if(!kytEnsureWorld(q.w)){kytNext();return;}kytProps(q);KYT.found={};KYT.taps=0;KYT.qScore=0;KYT.ph='cd';KYT.tau=-KYT_CD;KYT.tLeft=KYT_TIME;KYT.tickN=0;KYT.marks=[];kytApply(KYT.tau);kytCarAt(q,KYT.tau);cam.init=false;kytHudShow(q);}
-function kytFrame(dt){if(!KYT.on||!KYT.q)return;const q=KYT.q;
+// カーブミラー：題目有鏡子的危險時，照腳踏車的實際位置畫鏡子（標準＝簡化圖、高畫質＝即時反射）
+function kytMirror(q){if(!q||!q.hz.some(h=>h.mir!=null)||typeof SCH==='undefined'||!SCH.obj)return;const M=SCH.obj.mir[0];if(!M)return;const B=KYT.props.find(P=>P.pr.k==='bike');
+ try{if(hqLevel()>=1)schMirRT(M,null,0);else schMirCv(M,{K:{v:B?1:0,s:B?B.s:0}},0);}catch(e){kytLog(e,'mirror');}}
+function kytFrame(dt){if(!KYT.on||!KYT.q)return;const q=KYT.q;kytMirror(q);
  if(KYT.ph==='cd'){KYT.tau=Math.min(0,KYT.tau+dt);kytApply(KYT.tau);kytCarAt(q,KYT.tau);kytCdUi(Math.ceil(-KYT.tau));if(KYT.tau>=0){KYT.ph='tap';KYT.tLeft=KYT_TIME;KYT.tickN=0;kytTapUi();}}
  else if(KYT.ph==='tap'){KYT.tLeft-=dt;const el=KYT_TIME-KYT.tLeft,iv=KYT.tLeft>3?1:KYT.tLeft>1.5?.5:.25,n=Math.floor(el/iv);if(n>KYT.tickN){KYT.tickN=n;kytTick(KYT.tLeft<3);}
   kytTimerUi();if(KYT.tLeft<=0)kytReveal();}
  else if(KYT.ph==='what'){KYT.tau+=dt;kytApply(KYT.tau);kytCarAt(q,Math.min(KYT.tau,2));if(KYT.tau>=2.2){KYT.tau=0;kytApply(0);kytCarAt(q,0);KYT.ph='reveal';kytRevealUi(true);}}
  kytRingsUi();}
-{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const now=performance.now(),dt=clamp((now-(KYT.lastT||now))/1000,0,.1);KYT.lastT=now;if(KYT.on&&state==='kyt')kytFrame(dt);else if(KYT.live)kytLiveFrame(dt);}catch(e){kytLog(e,'frame');}return r;};}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const now=performance.now(),dt=clamp((now-(KYT.lastT||now))/1000,0,.1);KYT.lastT=now;if(KYT.manual)return r;if(KYT.on&&state==='kyt')kytFrame(dt);else if(KYT.live)kytLiveFrame(dt);}catch(e){kytLog(e,'frame');}return r;};}
 function kytTick(fast){try{const ctx=fxCtx(true);if(!ctx)return;const B=fxLevels(ctx);fxVoice(ctx,B.sfx,t=>[fxTone(ctx,B.sfx,t,{type:'square',f0:fast?1760:1320,dur:.035,a:.05,att:.002})]);}catch(e){}}
 
 /* ---------- 點擊判定：每次都從物件「實際的位置」投影（看得到＝點得到） ---------- */
@@ -34048,10 +34073,13 @@ function kytTapUi(){const h=kytUi().h,q=KYT.q;if(!q)return;const n=Object.keys(K
  h.querySelector('.kyt-tapl').classList.toggle('on',KYT.ph==='tap');h.querySelector('.kyt-cd').hidden=KYT.ph!=='cd';}
 // 圈與點擊回饋：每幀照物件實際位置畫
 function kytRingsUi(){const U=KYT.ui;if(!U||U.h.hidden)return;const q=KYT.q;if(!q)return;const box=U.h.querySelector('.kyt-rings'),E=KYT.ringEl||(KYT.ringEl={});
- const show=KYT.ph==='reveal'||KYT.ph==='what'||KYT.ph==='tap',Z=show?kytZones(q.hz):[],keep={};
+ const show=KYT.ph==='reveal'||KYT.ph==='what'||KYT.ph==='tap',Z=show?kytZones(q.hz).sort((a,b)=>a.dist-b.dist):[],keep={},placed=[];
  for(const z of Z){const found=!!KYT.found[z.i];if(KYT.ph==='tap'&&!found)continue;keep[z.i]=1;let e=E[z.i];if(!e){e=E[z.i]=gameEl('div','kyt-hz',null,box);e.innerHTML='<i></i><span></span>';e._s='';}
   const st=found?'ok':'miss';if(e._s!==st+KYT.ph){e._s=st+KYT.ph;e.className='kyt-hz '+st;const h=q.hz[z.i];e.lastChild.textContent=KYT.ph==='tap'?'✓':(found?'✓ ':i18nT(KS('漏掉：','Missed: ')))+i18nT(h.n);}
-  const sz=Math.max(44,z.r*2);e.style.transform='translate('+(z.x|0)+'px,'+(z.y|0)+'px)';e.firstChild.style.width=e.firstChild.style.height=(sz|0)+'px';}
+  const sz=Math.max(44,z.r*2);e.style.transform='translate('+(z.x|0)+'px,'+(z.y|0)+'px)';e.firstChild.style.width=e.firstChild.style.height=(sz|0)+'px';
+  // 標籤不要疊在一起：跟前面的標籤重疊就改放到圈的下面
+  const lw=Math.min(240,(e.lastChild.textContent.length*13+20)),ly=z.y-sz/2-14;let below=false;for(const b of placed)if(Math.abs(b.x-z.x)<(b.w+lw)/2&&Math.abs(b.y-ly)<26){below=true;break;}
+  e.classList.toggle('below',below);placed.push({x:z.x,y:below?z.y+sz/2+14:ly,w:lw});}
  for(const k in E)if(!keep[k]){E[k].remove();delete E[k];}
  const mk=U.h.querySelector('.kyt-marks'),now=performance.now();for(const m of KYT.marks||[]){if(!m.el){m.el=gameEl('div','kyt-mk '+(m.ok?'ok':'ng'),null,mk);m.el.textContent=m.txt;m.el.style.transform='translate('+(m.x|0)+'px,'+(m.y|0)+'px)';}if(now-m.t>1400&&m.el.parentNode){m.el.parentNode.removeChild(m.el);}}
  if(KYT.marks&&KYT.marks.length>12)KYT.marks=KYT.marks.filter(m=>m.el&&m.el.parentNode);}
@@ -34129,7 +34157,7 @@ document.addEventListener('keydown',e=>{if(!KYT.on&&!KYT.live)return;if(e.key===
  '.kyt-tapl{position:absolute;left:0;right:0;top:0;bottom:0}.kyt-tapl.on{pointer-events:auto;cursor:crosshair}.kyt-cd{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font:900 96px/1 var(--display,system-ui);color:#ffd100;text-shadow:0 4px 18px rgba(0,0,0,.55)}.kyt-cd.pulse{animation:kytPulse .8s}'+
  '@keyframes kytPulse{0%{transform:translate(-50%,-50%) scale(1.4);opacity:.3}30%{opacity:1}100%{transform:translate(-50%,-50%) scale(1)}}'+
  '.kyt-rings,.kyt-marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}.kyt-hz{position:absolute;left:0;top:0}.kyt-hz i{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:4px solid #3fbf6f;box-shadow:0 0 0 2px rgba(0,0,0,.3)}'+
- '.kyt-hz span{position:absolute;transform:translate(-50%,-100%) translateY(-30px);white-space:nowrap;padding:4px 9px;border-radius:8px;background:#2fa04f;color:#fff;font-size:13px;font-weight:800}.kyt-hz.miss i{border-color:#ff6a3d;animation:kytBlink .7s infinite alternate}.kyt-hz.miss span{background:#ff6a3d}'+
+ '.kyt-hz span{position:absolute;transform:translate(-50%,-100%) translateY(-30px);white-space:nowrap;padding:4px 9px;border-radius:8px;background:#2fa04f;color:#fff;font-size:13px;font-weight:800}.kyt-hz.below span{transform:translate(-50%,0) translateY(30px)}.kyt-hz.miss i{border-color:#ff6a3d;animation:kytBlink .7s infinite alternate}.kyt-hz.miss span{background:#ff6a3d}'+
  '@keyframes kytBlink{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:.55;transform:translate(-50%,-50%) scale(1.12)}}'+
  '.kyt-mk{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;font-weight:900;font-size:17px;padding:3px 10px;border-radius:8px;margin:-48px 0 0 -30px;animation:kytMk 1.4s forwards}.kyt-mk.ok{background:#ffd100;color:#111}.kyt-mk.ng{background:#d6453b;color:#fff}'+
  '@keyframes kytMk{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0;margin-top:-70px}}'+
@@ -34149,7 +34177,7 @@ document.addEventListener('keydown',e=>{if(!KYT.on&&!KYT.live)return;if(e.key===
 /* ---------- 英文 ---------- */
 Object.assign(I18N_EN,KYT_EN);try{if(typeof I18N!=='undefined'&&I18N){I18N.pats=null;if(I18N.memo)I18N.memo.clear();}}catch(e){}
 try{if(window.__dojo)window.__dojo.kyt17={KYT,KQ,KQ_BY,KYT_CATS,open:kytOpen,start:kytStart,next:kytNext,tap:kytTap,reveal:kytReveal,what:kytWhat,zones:()=>KYT.q?kytZones(KYT.q.hz):[],close:kytClose,rec:kytRec,
- frame:dt=>kytFrame(dt),liveStart:kytLiveStart,liveEnd:kytLiveEnd,pick:kytPick};}catch(e){}
+ frame:dt=>{if(KYT.live)kytLiveFrame(dt);else kytFrame(dt);},liveStart:kytLiveStart,manual:v=>{KYT.manual=!!v;},liveEnd:kytLiveEnd,pick:kytPick};}catch(e){}
 /* ===== [1.7-KYT] end ===== */
 
 })();

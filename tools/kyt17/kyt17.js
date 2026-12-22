@@ -18,24 +18,24 @@ const KYT_TAP_MAX=6,KYT_TIME=8,KYT_CD=3;
 /* ---------- 題庫（12 題） ---------- */
 // 擺設關鍵格 k:[[τ,s,d,anim,ds,dd],…]（ds/dd＝朝向，省略＝照移動方向）；fr:基準 s → s/d 改成路口局部座標（xi 往前、la 往左）
 const KQ=[
- {id:'s1',w:'school17',cat:'tobi',car:[[-3,128,.9],[0,145,.9],[2,153,.85]],kmh:20,
+ {id:'s1',w:'school17',cat:'tobi',car:[[-3,135,.9],[0,152,.9],[2,158,.85]],kmh:20,
   title:KS('住宅區窄路：停著的車','Residential lane: a parked car'),
   props:[{k:'car',ty:'sienta',col:0xb9bec4,park:1,k0:[[-3,162,2.3]]},
-   {k:'ped',ty:'kid',k0:[[-3,161.4,3.5,'stand',0,-1],[0,161.4,3.5,'stand',0,-1],[.35,164.6,3.1,'run'],[1.1,164.8,1.3,'run'],[2,164.8,1.0,'stand',-1,0]]},
+   {k:'ped',ty:'kid',k0:[[-3,164.9,2.42,'stand',0,-1],[0,164.9,2.42,'stand',0,-1],[.5,165,1.6,'run'],[1.1,165,1.05,'run'],[2,165,.9,'stand',-1,0]]},
    {k:'ped',ty:'kid',k0:[[-3,181,-2.62,'walk',-1,0],[2,176,-2.62,'walk',-1,0]]},{k:'ped',ty:'kid',k0:[[-3,182.4,-2.8,'walk',-1,0],[2,177.4,-2.8,'walk',-1,0]]},
-   {k:'bike',k0:[[-3,206,-1.3],[0,196,-1.3],[2,189,-.7]]}],
+   {k:'bike',k0:[[-3,198,-1.3],[0,188,-1.3],[2,181,-.7]]}],
   hz:[{a:0,ax:2.4,ay:.9,big:1.1,n:KS('停著的車後面','Behind the parked car'),e:KS('停著的車擋住視線：後面可能有小孩衝出來。經過前先放慢、往右留空間。','The parked car blocks your view: a child could dart out from behind it. Slow down and leave space on the right before passing.')},
    {a:2,ay:.8,n:KS('對面走來的小學生','Kids walking toward you'),e:KS('小學生成群走：有人會突然回頭或跑到路上。','Groups of kids may suddenly turn back or run into the road.')},
    {a:4,ay:1,n:KS('對向腳踏車','Oncoming bicycle'),e:KS('窄路上的腳踏車：經過停著的車時會往路中間靠過來。','Bikes on narrow lanes swing toward the middle when passing parked cars.')}],
   tip:KS('經過停著的車：先想「後面有沒有人」。時速 20 以下，往右拉開。','Passing a parked car: first think "is anyone behind it?" Below 20, keep your distance.')},
- {id:'s2',w:'school17',cat:'blind',car:[[-3,262,.9],[0,280,.9],[2,288,.9]],kmh:16,
+ {id:'s2',w:'school17',cat:'blind',car:[[-3,270,.9],[0,286,.9],[2,292,.9]],kmh:16,
   title:KS('看不到的轉角（カーブミラー）','A blind corner (curve mirror)'),
   props:[{k:'bike',k0:[[-3,352,-.45],[0,334,-.45],[2,318,-.5]]},{k:'ped',ty:'elder',k0:[[-3,297.5,3.45,'stand',0,-1],[0,297.5,3.45,'stand',0,-1],[2,297.5,2.4,'walk']]}],
   hz:[{mir:0,n:KS('カーブミラー','The curve mirror'),e:KS('鏡子裡有腳踏車正騎過來：轉角前停下來等它過。','A bike is coming in the mirror: stop before the corner and let it pass.')},
    {pt:[306,3.6,1.2],big:1.6,n:KS('轉角後面','Around the corner'),e:KS('轉角後面看不到：可能有人、車、腳踏車。用「停得住的速度」進彎。','You can\'t see around the corner: people, cars or bikes could be there. Enter at a speed you can stop from.')},
    {a:1,ay:1,n:KS('轉角的高齡者','The elderly person at the corner'),e:KS('站在轉角的人可能要過馬路，而且走得慢。','Someone standing at the corner may cross, and slowly.')}],
   tip:KS('轉角：先看カーブミラー，再看轉角後面，時速 10 左右。','Corners: check the curve mirror, then look around the corner, at about 10 km/h.')},
- {id:'s3',w:'school17',cat:'ped',car:[[-3,535,.9],[0,550,.9],[2,557,.9]],kmh:18,
+ {id:'s3',w:'school17',cat:'ped',car:[[-3,544,.9],[0,558,.9],[2,563,.9]],kmh:18,
   title:KS('學校門口的斑馬線','The crosswalk at the school gate'),
   props:[{k:'ped',ty:'guard',k0:[[-3,574.6,-3.5,'stand',0,1],[0,574.6,-3.5,'stand',0,1],[1.3,574.6,-.8,'walk'],[2,574.6,-.8,'stand',-1,0]],flag:[[0,0],[1.3,1]]},
    ...[0,1,2,3,4].map(i=>({k:'ped',ty:'kid',k0:[[-3,576+(i%3)*1.0,-3.9-Math.floor(i/3)*.7,'stand',0,1],[1.2,576+(i%3)*1.0,-3.9-Math.floor(i/3)*.7,'stand',0,1],[2,576+(i%3)*1.0,-3.0-Math.floor(i/3)*.7,'walk']]})),
@@ -44,25 +44,25 @@ const KQ=[
    {a:0,ay:1.1,n:KS('導護志工','The crossing guard'),e:KS('導護志工舉起黃旗就要停，等小朋友全部走完。','When the crossing guard raises the yellow flag, stop until every child has crossed.')},
    {a:6,ay:.8,n:KS('跑過來的小孩','The child running over'),e:KS('趕著過馬路的小孩會直接衝過去，不看車。','A child rushing to cross will dash straight over without looking.')}],
   tip:KS('學校附近：斑馬線前一定能停的速度；放學時段人一定很多。','Near schools, approach crosswalks at a speed you can always stop from; after school it\'s always crowded.')},
- {id:'s4',w:'school17',cat:'tobi',car:[[-3,782,.9],[0,800,.9],[2,808,.85]],kmh:20,
+ {id:'s4',w:'school17',cat:'tobi',car:[[-3,791,.9],[0,808,.9],[2,814,.85]],kmh:20,
   title:KS('球滾出來','A ball rolls out'),
   props:[{k:'ball',k0:[[-3,824.6,3.1],[-1.2,824.6,3.1],[0,824.7,1.6],[2,824.8,-1.2]]},{k:'car',ty:'kei',col:0x7a2b2b,park:1,k0:[[-3,821.5,2.3]]},
-   {k:'ped',ty:'kid',k0:[[-3,821.8,3.5,'stand',0,-1],[0,821.8,3.5,'stand',0,-1],[.4,824.4,3.0,'run'],[1.2,824.6,1.0,'run'],[2,824.6,.6,'stand',-1,0]]},
-   {k:'ped',ty:'elder',k0:[[-3,842,-2.62,'walk',-1,0],[2,839,-2.62,'walk',-1,0]]}],
+   {k:'ped',ty:'kid',k0:[[-3,823.9,2.42,'stand',0,-1],[0,823.9,2.42,'stand',0,-1],[.4,824.2,1.8,'run'],[1.2,824.3,.9,'run'],[2,824.3,.6,'stand',-1,0]]},
+   {k:'ped',ty:'elder',k0:[[-3,838,-2.62,'walk',-1,0],[2,835,-2.62,'walk',-1,0]]}],
   hz:[{a:0,ay:.2,big:.5,n:KS('滾出來的球','The rolling ball'),e:KS('球滾到路上，後面幾乎一定有小孩追出來。馬上鬆油門、準備停。','A ball in the road almost always has a child chasing it. Ease off and get ready to stop.')},
    {a:1,ax:1.7,ay:.9,big:1.1,n:KS('停著的車','The parked car'),e:KS('球是從停著的車前面滾出來的：車子後面就是小孩躲著的地方。','The ball came from in front of the parked car: the child is right behind it.')},
    {a:3,ay:1,n:KS('右邊的高齡者','The elderly person on the right'),e:KS('高齡者可能突然過馬路，而且走得慢。','Elderly pedestrians may suddenly cross, and slowly.')}],
   tip:KS('「球＝小孩」：看到球就是預兆，不要等看到人才煞車。','"Ball = child": the ball is the warning; don\'t wait until you see the child.')},
- {id:'s5',w:'school17',cat:'ped',car:[[-3,712,.9],[0,728,.9],[2,736,.9]],kmh:18,
+ {id:'s5',w:'school17',cat:'ped',car:[[-3,714,.9],[0,730,.9],[2,736,.9]],kmh:18,
   title:KS('窄路：對面來的腳踏車','Narrow lane: an oncoming bike'),
-  props:[{k:'bike',k0:[[-3,770,-1.4],[0,758,-1.3],[1,754,-.6],[2,750,-.2]]},{k:'ped',ty:'kid',k0:[[-3,734,2.62,'walk',1,0],[2,739,2.62,'walk',1,0]]},{k:'ped',ty:'kid',k0:[[-3,735.3,2.8,'walk',1,0],[0,738.3,2.8,'walk',1,0],[.6,738.3,2.8,'stand',-1,-.3],[2,738,2.2,'walk']]}],
+  props:[{k:'bike',k0:[[-3,768,-1.4],[0,756,-1.3],[1,752,-.6],[2,748,-.2]]},{k:'ped',ty:'kid',k0:[[-3,734,2.62,'walk',1,0],[2,739,2.62,'walk',1,0]]},{k:'ped',ty:'kid',k0:[[-3,735.3,2.8,'walk',1,0],[0,738.3,2.8,'walk',1,0],[.6,738.3,2.8,'stand',-1,-.3],[2,738,2.2,'walk']]}],
   hz:[{a:0,ay:1,n:KS('對面的腳踏車','The oncoming bike'),e:KS('腳踏車騎得搖搖晃晃，會往路中間靠過來。放慢、靠左。','The wobbling bike will drift toward the middle. Slow down and keep left.')},
    {a:2,ay:.8,big:1.2,n:KS('左邊的小學生','Kids on the left'),e:KS('經過小學生：離 1.5 m 以上或時速 10 以下；有人可能回頭。','Passing kids: 1.5 m or more, or 10 km/h or less; one may turn around.')}],
   tip:KS('兩邊都有人：選一邊拉開距離不夠時，就慢到 10 以下慢慢過。','People on both sides: if you can\'t give enough room, creep past below 10.')},
- {id:'s6',w:'school17',cat:'blind',car:[[-3,206,.9],[0,222,.8],[2,229,.4]],kmh:20,
+ {id:'s6',w:'school17',cat:'blind',car:[[-3,216,.9],[0,232,.8],[2,238,.4]],kmh:20,
   title:KS('臨停的宅配車','A delivery van stopped at the side'),
-  props:[{k:'car',ty:'hiace',col:0xf2f2ef,park:1,k0:[[-3,246,2.35]]},{k:'ped',ty:'worker',k0:[[-3,249.6,3.4,'stand',0,-1],[0,249.6,3.4,'stand',0,-1],[.5,250.4,2.9,'walk'],[2,250.6,1.2,'walk']]},
-   {k:'car',ty:'noah',col:0x1e1f22,rev:1,k0:[[-3,292,-1.2],[0,276,-1.2],[2,265,-1.25]]}],
+  props:[{k:'car',ty:'hiace',col:0xf2f2ef,park:1,k0:[[-3,246,2.35]]},{k:'ped',ty:'worker',k0:[[-3,249,2.6,'stand',0,-1],[0,249,2.6,'stand',0,-1],[.5,249.2,2.0,'walk'],[2,249.4,.6,'walk']]},
+   {k:'car',ty:'noah',col:0x1e1f22,rev:1,k0:[[-3,280,-1.2],[0,262,-1.2],[2,250,-1.25]]}],
   hz:[{a:0,ax:2.3,ay:1,big:1.3,n:KS('宅配車的前面','In front of the delivery van'),e:KS('宅配車停著：司機常常從車頭前面走出來，看不到。','Delivery drivers often step out from in front of the van, out of sight.')},
    {a:2,ay:1,big:1.1,n:KS('對向車','The oncoming car'),e:KS('經過臨停車時要借用對向的空間：對向有車就在後面等。','Passing the van means using the other side: if a car is coming, wait behind.')}],
   tip:KS('臨停車＝「人會出來」＋「要和對向會車」兩個危險。','A stopped van = two hazards: someone stepping out, and meeting oncoming traffic.')},
@@ -87,7 +87,7 @@ const KQ=[
   hz:[{a:0,ax:-5.6,ay:1.5,big:1.6,n:KS('公車的前面','In front of the bus'),e:KS('剛下公車的人常常從公車前面走出來過馬路，被公車擋住看不到。','People getting off a bus often cross in front of it, hidden by the bus.')},
    {a:2,ay:1,n:KS('前面的腳踏車','The bike ahead'),e:KS('同方向的腳踏車可能突然往路中間閃（閃水溝蓋、停著的車）。','A bike going your way may swerve toward the middle (around drain covers or parked cars).')}],
   tip:KS('看到停著的公車：放慢，留意車頭前面。','When you see a stopped bus, slow down and watch the space in front of it.')},
- {id:'c4',w:'city',cat:'ped',car:[[-3,72,1.5],[0,94,1.5],[2,103,1.5]],kmh:28,
+ {id:'c4',w:'city',cat:'ped',car:[[-3,76,1.5],[0,100,1.5],[2,107,1.5]],kmh:28,
   title:KS('對向車停在斑馬線前','An oncoming car stopped at the crosswalk'),
   props:[{k:'car',ty:'freed',col:0x6e7076,rev:1,k0:[[-3,119.5,-1.5]]},{k:'ped',ty:'adult',k0:[[-3,113.6,-4.4,'walk',0,1],[0,113.6,-2.5,'walk',0,1],[2,113.6,.2,'walk']]},
    {k:'ped',ty:'kid',k0:[[-3,116,4.6,'stand',0,-1],[0,116,4.6,'stand',0,-1],[2,116,4.0,'walk']]}],
@@ -95,13 +95,13 @@ const KQ=[
    {a:1,ay:1,n:KS('被擋住的行人','The hidden pedestrian'),e:KS('斑馬線上有人：一定要停在停止線前（道交法 38 條）。','Someone on the crosswalk: you must stop at the line (Road Traffic Act Art. 38).')},
    {a:2,ay:.8,n:KS('左邊要過的小孩','The child about to cross from the left'),e:KS('斑馬線旁等的人也要讓：停車讓他先過。','People waiting beside the crosswalk also get priority: stop and let them cross.')}],
   tip:KS('對向車停在斑馬線前時，你也要準備停：前面一定有人。','When an oncoming car stops at a crosswalk, get ready to stop too: someone is there.')},
- {id:'r1',w:'rain',cat:'night',car:[[-3,96,1.5],[0,128,1.5],[2,141,1.5]],kmh:36,
+ {id:'r1',w:'rain',cat:'night',car:[[-3,104,1.5],[0,134,1.5],[2,145,1.5]],kmh:36,
   title:KS('晚上：路邊的行人','At night: a pedestrian at the roadside'),
-  props:[{k:'ped',ty:'dark',k0:[[-3,149,3.1,'walk',1,0],[0,152.3,3.1,'walk',1,0],[.8,153,2.4,'walk'],[2,154.2,2.2,'walk',1,0]]},{k:'car',ty:'serena',col:0xe8e8e4,rev:1,k0:[[-3,240,-1.5],[0,200,-1.5],[2,175,-1.5]]}],
+  props:[{k:'ped',ty:'dark',k0:[[-3,149,3.1,'walk',1,0],[0,152.3,3.1,'walk',1,0],[.8,153,2.4,'walk'],[2,154.2,2.2,'walk',1,0]]},{k:'car',ty:'serena',col:0xe8e8e4,rev:1,k0:[[-3,215,-1.5],[0,175,-1.5],[2,150,-1.5]]}],
   hz:[{a:0,ay:1,big:.9,n:KS('穿深色衣服的行人','The pedestrian in dark clothes'),e:KS('晚上穿深色衣服的人，車燈照到才看得見：時速放慢、往右拉開。','At night, people in dark clothes only appear in your headlights: slow down and move away from them.')},
    {a:1,ay:1,big:1.2,n:KS('對向車的大燈','The oncoming headlights'),e:KS('對向車燈很亮的時候，路邊的人會「消失」（眩光）：眼睛看左前方的路邊。','When oncoming headlights are bright, people at the roadside "disappear" (glare): look at the left edge of the road.')}],
   tip:KS('晚上要比白天慢：看得到的範圍＝車燈照到的地方。','Drive slower at night: you can only see as far as your headlights reach.')},
- {id:'r2',w:'rain',cat:'night',car:[[-3,300,1.5],[0,328,1.5],[2,339,1.5]],kmh:32,
+ {id:'r2',w:'rain',cat:'night',car:[[-3,307,1.5],[0,334,1.5],[2,343,1.5]],kmh:32,
   title:KS('雨天：撐傘的行人','In the rain: a pedestrian with an umbrella'),
   props:[{k:'ped',ty:'umbrella',k0:[[-3,350,-4.6,'stand',0,1],[0,350,-3.6,'walk',0,1],[2,350,-1.0,'walk']]},{k:'bike',k0:[[-3,344,2.75],[0,354,2.75],[2,360,2.4]]}],
   hz:[{a:0,ay:1.3,big:.9,n:KS('撐傘的行人','The person with an umbrella'),e:KS('撐傘的人視線被擋、雨聲又大：看不到也聽不到車子。','A person with an umbrella can\'t see well and the rain drowns out your car.')},
@@ -182,13 +182,16 @@ function kytPreviewScene(){const q=KQ_BY.s1;kytProps(q);kytApply(0);kytCarAt(q,0
 function kytStart(mode,cat){const ids=kytPick(mode,cat);if(!ids.length)return;KYT.sess={mode,pick:cat||null,ids,i:-1,score:0,found:0,total:0,combo:0,comboMax:0,cat:{},miss:[],qs:[]};$('gmKyt').hidden=true;const r=$('kytRes');if(r)r.hidden=true;kytNext();}
 function kytNext(){const S=KYT.sess;if(!S)return;S.i++;if(S.i>=S.ids.length){kytFinish();return;}const q=KQ_BY[S.ids[S.i]];KYT.q=q;
  if(!kytEnsureWorld(q.w)){kytNext();return;}kytProps(q);KYT.found={};KYT.taps=0;KYT.qScore=0;KYT.ph='cd';KYT.tau=-KYT_CD;KYT.tLeft=KYT_TIME;KYT.tickN=0;KYT.marks=[];kytApply(KYT.tau);kytCarAt(q,KYT.tau);cam.init=false;kytHudShow(q);}
-function kytFrame(dt){if(!KYT.on||!KYT.q)return;const q=KYT.q;
+// カーブミラー：題目有鏡子的危險時，照腳踏車的實際位置畫鏡子（標準＝簡化圖、高畫質＝即時反射）
+function kytMirror(q){if(!q||!q.hz.some(h=>h.mir!=null)||typeof SCH==='undefined'||!SCH.obj)return;const M=SCH.obj.mir[0];if(!M)return;const B=KYT.props.find(P=>P.pr.k==='bike');
+ try{if(hqLevel()>=1)schMirRT(M,null,0);else schMirCv(M,{K:{v:B?1:0,s:B?B.s:0}},0);}catch(e){kytLog(e,'mirror');}}
+function kytFrame(dt){if(!KYT.on||!KYT.q)return;const q=KYT.q;kytMirror(q);
  if(KYT.ph==='cd'){KYT.tau=Math.min(0,KYT.tau+dt);kytApply(KYT.tau);kytCarAt(q,KYT.tau);kytCdUi(Math.ceil(-KYT.tau));if(KYT.tau>=0){KYT.ph='tap';KYT.tLeft=KYT_TIME;KYT.tickN=0;kytTapUi();}}
  else if(KYT.ph==='tap'){KYT.tLeft-=dt;const el=KYT_TIME-KYT.tLeft,iv=KYT.tLeft>3?1:KYT.tLeft>1.5?.5:.25,n=Math.floor(el/iv);if(n>KYT.tickN){KYT.tickN=n;kytTick(KYT.tLeft<3);}
   kytTimerUi();if(KYT.tLeft<=0)kytReveal();}
  else if(KYT.ph==='what'){KYT.tau+=dt;kytApply(KYT.tau);kytCarAt(q,Math.min(KYT.tau,2));if(KYT.tau>=2.2){KYT.tau=0;kytApply(0);kytCarAt(q,0);KYT.ph='reveal';kytRevealUi(true);}}
  kytRingsUi();}
-{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const now=performance.now(),dt=clamp((now-(KYT.lastT||now))/1000,0,.1);KYT.lastT=now;if(KYT.on&&state==='kyt')kytFrame(dt);else if(KYT.live)kytLiveFrame(dt);}catch(e){kytLog(e,'frame');}return r;};}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const now=performance.now(),dt=clamp((now-(KYT.lastT||now))/1000,0,.1);KYT.lastT=now;if(KYT.manual)return r;if(KYT.on&&state==='kyt')kytFrame(dt);else if(KYT.live)kytLiveFrame(dt);}catch(e){kytLog(e,'frame');}return r;};}
 function kytTick(fast){try{const ctx=fxCtx(true);if(!ctx)return;const B=fxLevels(ctx);fxVoice(ctx,B.sfx,t=>[fxTone(ctx,B.sfx,t,{type:'square',f0:fast?1760:1320,dur:.035,a:.05,att:.002})]);}catch(e){}}
 
 /* ---------- 點擊判定：每次都從物件「實際的位置」投影（看得到＝點得到） ---------- */
@@ -275,10 +278,13 @@ function kytTapUi(){const h=kytUi().h,q=KYT.q;if(!q)return;const n=Object.keys(K
  h.querySelector('.kyt-tapl').classList.toggle('on',KYT.ph==='tap');h.querySelector('.kyt-cd').hidden=KYT.ph!=='cd';}
 // 圈與點擊回饋：每幀照物件實際位置畫
 function kytRingsUi(){const U=KYT.ui;if(!U||U.h.hidden)return;const q=KYT.q;if(!q)return;const box=U.h.querySelector('.kyt-rings'),E=KYT.ringEl||(KYT.ringEl={});
- const show=KYT.ph==='reveal'||KYT.ph==='what'||KYT.ph==='tap',Z=show?kytZones(q.hz):[],keep={};
+ const show=KYT.ph==='reveal'||KYT.ph==='what'||KYT.ph==='tap',Z=show?kytZones(q.hz).sort((a,b)=>a.dist-b.dist):[],keep={},placed=[];
  for(const z of Z){const found=!!KYT.found[z.i];if(KYT.ph==='tap'&&!found)continue;keep[z.i]=1;let e=E[z.i];if(!e){e=E[z.i]=gameEl('div','kyt-hz',null,box);e.innerHTML='<i></i><span></span>';e._s='';}
   const st=found?'ok':'miss';if(e._s!==st+KYT.ph){e._s=st+KYT.ph;e.className='kyt-hz '+st;const h=q.hz[z.i];e.lastChild.textContent=KYT.ph==='tap'?'✓':(found?'✓ ':i18nT(KS('漏掉：','Missed: ')))+i18nT(h.n);}
-  const sz=Math.max(44,z.r*2);e.style.transform='translate('+(z.x|0)+'px,'+(z.y|0)+'px)';e.firstChild.style.width=e.firstChild.style.height=(sz|0)+'px';}
+  const sz=Math.max(44,z.r*2);e.style.transform='translate('+(z.x|0)+'px,'+(z.y|0)+'px)';e.firstChild.style.width=e.firstChild.style.height=(sz|0)+'px';
+  // 標籤不要疊在一起：跟前面的標籤重疊就改放到圈的下面
+  const lw=Math.min(240,(e.lastChild.textContent.length*13+20)),ly=z.y-sz/2-14;let below=false;for(const b of placed)if(Math.abs(b.x-z.x)<(b.w+lw)/2&&Math.abs(b.y-ly)<26){below=true;break;}
+  e.classList.toggle('below',below);placed.push({x:z.x,y:below?z.y+sz/2+14:ly,w:lw});}
  for(const k in E)if(!keep[k]){E[k].remove();delete E[k];}
  const mk=U.h.querySelector('.kyt-marks'),now=performance.now();for(const m of KYT.marks||[]){if(!m.el){m.el=gameEl('div','kyt-mk '+(m.ok?'ok':'ng'),null,mk);m.el.textContent=m.txt;m.el.style.transform='translate('+(m.x|0)+'px,'+(m.y|0)+'px)';}if(now-m.t>1400&&m.el.parentNode){m.el.parentNode.removeChild(m.el);}}
  if(KYT.marks&&KYT.marks.length>12)KYT.marks=KYT.marks.filter(m=>m.el&&m.el.parentNode);}
@@ -356,7 +362,7 @@ document.addEventListener('keydown',e=>{if(!KYT.on&&!KYT.live)return;if(e.key===
  '.kyt-tapl{position:absolute;left:0;right:0;top:0;bottom:0}.kyt-tapl.on{pointer-events:auto;cursor:crosshair}.kyt-cd{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);font:900 96px/1 var(--display,system-ui);color:#ffd100;text-shadow:0 4px 18px rgba(0,0,0,.55)}.kyt-cd.pulse{animation:kytPulse .8s}'+
  '@keyframes kytPulse{0%{transform:translate(-50%,-50%) scale(1.4);opacity:.3}30%{opacity:1}100%{transform:translate(-50%,-50%) scale(1)}}'+
  '.kyt-rings,.kyt-marks{position:absolute;inset:0;pointer-events:none;overflow:hidden}.kyt-hz{position:absolute;left:0;top:0}.kyt-hz i{position:absolute;transform:translate(-50%,-50%);border-radius:50%;border:4px solid #3fbf6f;box-shadow:0 0 0 2px rgba(0,0,0,.3)}'+
- '.kyt-hz span{position:absolute;transform:translate(-50%,-100%) translateY(-30px);white-space:nowrap;padding:4px 9px;border-radius:8px;background:#2fa04f;color:#fff;font-size:13px;font-weight:800}.kyt-hz.miss i{border-color:#ff6a3d;animation:kytBlink .7s infinite alternate}.kyt-hz.miss span{background:#ff6a3d}'+
+ '.kyt-hz span{position:absolute;transform:translate(-50%,-100%) translateY(-30px);white-space:nowrap;padding:4px 9px;border-radius:8px;background:#2fa04f;color:#fff;font-size:13px;font-weight:800}.kyt-hz.below span{transform:translate(-50%,0) translateY(30px)}.kyt-hz.miss i{border-color:#ff6a3d;animation:kytBlink .7s infinite alternate}.kyt-hz.miss span{background:#ff6a3d}'+
  '@keyframes kytBlink{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:.55;transform:translate(-50%,-50%) scale(1.12)}}'+
  '.kyt-mk{position:absolute;left:0;top:0;transform-origin:0 0;white-space:nowrap;font-weight:900;font-size:17px;padding:3px 10px;border-radius:8px;margin:-48px 0 0 -30px;animation:kytMk 1.4s forwards}.kyt-mk.ok{background:#ffd100;color:#111}.kyt-mk.ng{background:#d6453b;color:#fff}'+
  '@keyframes kytMk{0%{opacity:0}10%{opacity:1}80%{opacity:1}100%{opacity:0;margin-top:-70px}}'+
@@ -376,5 +382,5 @@ document.addEventListener('keydown',e=>{if(!KYT.on&&!KYT.live)return;if(e.key===
 /* ---------- 英文 ---------- */
 Object.assign(I18N_EN,KYT_EN);try{if(typeof I18N!=='undefined'&&I18N){I18N.pats=null;if(I18N.memo)I18N.memo.clear();}}catch(e){}
 try{if(window.__dojo)window.__dojo.kyt17={KYT,KQ,KQ_BY,KYT_CATS,open:kytOpen,start:kytStart,next:kytNext,tap:kytTap,reveal:kytReveal,what:kytWhat,zones:()=>KYT.q?kytZones(KYT.q.hz):[],close:kytClose,rec:kytRec,
- frame:dt=>kytFrame(dt),liveStart:kytLiveStart,liveEnd:kytLiveEnd,pick:kytPick};}catch(e){}
+ frame:dt=>{if(KYT.live)kytLiveFrame(dt);else kytFrame(dt);},liveStart:kytLiveStart,manual:v=>{KYT.manual=!!v;},liveEnd:kytLiveEnd,pick:kytPick};}catch(e){}
 /* ===== [1.7-KYT] end ===== */

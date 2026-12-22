@@ -54,11 +54,14 @@ function schStripBaton(G){const P=G.attributes.position,C=G.attributes.color,n=P
  if(keep.length*3===n)return G;const g=new THREE.BufferGeometry();
  for(const k in G.attributes){const A=G.attributes[k],w=A.itemSize,src=A.array,dst=new src.constructor(keep.length*3*w);let o=0;for(const t of keep){for(let j=0;j<3*w;j++)dst[o++]=src[t*w+j];}g.setAttribute(k,new THREE.BufferAttribute(dst,w,A.normalized));}
  g.computeBoundingSphere();g.userData=Object.assign({},G.userData);G.dispose();return g;}
+try{if(typeof PERF2_V23!=='undefined')for(const k of['worker','guard'])if(!PERF2_V23.includes(k))PERF2_V23.push(k);}catch(e){}   // 閒置時先建好（不在開車中第一次出現才建）
 {const _pg=pplGather;pplGather=function(out){const r=_pg.apply(this,arguments);try{for(const a of out)if(a.type==='guard'){a.c1=0x2b3a55;a.c2=0x2b3a55;a.skirt=false;}}catch(e){}return r;};}
 
+try{if(typeof N1NAV_DB!=='undefined')N1NAV_DB[SCH_KEY]={dest:['みなみ台','Minamidai'],roads:[[0,9e9,'gen',['生活道路','Residential road']]]};}catch(e){}
 /* ---------- 共用小工具 ---------- */
 const SCH_M={};function schMat(k,o){if(SCH_M[k])return SCH_M[k];const m=o();m.userData.shared=true;return SCH_M[k]=m;}
-function schQuad(Z,s0,s1,d0,d1,y,step){step=step||2;for(let s=s0;s<s1-1e-6;s+=step){const e=Math.min(s1,s+step),a=posAt(s,d0),b=posAt(s,d1),c=posAt(e,d0),f=posAt(e,d1);for(const q of[a,c,b,b,c,f])Z.push(q.x,q.y+y,q.z);}}
+function schQuad(Z,s0,s1,d0,d1,y,step){step=step||2;if(d1<d0){const t=d0;d0=d1;d1=t;}   // 三角形一律朝上（d 由小到大）
+ for(let s=s0;s<s1-1e-6;s+=step){const e=Math.min(s1,s+step),a=posAt(s,d0),b=posAt(s,d1),c=posAt(e,d0),f=posAt(e,d1);for(const q of[a,c,b,b,c,f])Z.push(q.x,q.y+y,q.z);}}
 function schMesh(Z,mat,parent,ro){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Z,3));g.computeVertexNormals();const m=new THREE.Mesh(g,mat);if(ro)m.renderOrder=ro;(parent||world).add(m);return m;}
 function schFace(s,ds,dd){const p=posAt(clamp(s,0,totalLen-1),0),fx=Math.sin(p.h),fz=Math.cos(p.h),lx=Math.cos(p.h),lz=-Math.sin(p.h);return Math.atan2(fx*ds+lx*dd,fz*ds+lz*dd);}   // 沿路面（s 往前、d 往左）走的方向 → 世界航向
 function schRoadTex(t,col,fs){const k='rt|'+t+'|'+(col||'');if(SCH.tex[k])return SCH.tex[k];const tx=canvasTex(512,256,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle=col||'#f4f4f4';g.textAlign='center';g.textBaseline='middle';g.save();g.translate(w/2,h/2);g.scale(1,1.7);g.font='900 '+(fs||78)+'px '+GSIGN_FONT;let f=fs||78;while(g.measureText(t).width>w-20&&f>30){f-=4;g.font='900 '+f+'px '+GSIGN_FONT;}g.fillText(t,0,0);g.restore();});return SCH.tex[k]=tx;}
@@ -80,6 +83,7 @@ function schKidsCv(){return schCv(256,330,(g)=>{g.save();g.translate(128,128);g.
 function schHumpCv(){return schCv(256,330,(g)=>{g.save();g.translate(128,128);g.rotate(Math.PI/4);g.fillStyle='#111';g.fillRect(-86,-86,172,172);g.fillStyle='#ffd100';g.fillRect(-78,-78,156,156);g.restore();g.fillStyle='#111';
  g.beginPath();g.moveTo(52,160);g.lineTo(204,160);g.lineTo(204,150);g.quadraticCurveTo(128,92,52,150);g.closePath();g.fill();schPlate(g,28,262,200,62,['ハンプあり'],36);});}
 function schSchoolCv(){return schCv(512,160,(g,w,h)=>{g.fillStyle='#f3efe4';g.fillRect(0,0,w,h);g.strokeStyle='#6b5a42';g.lineWidth=8;g.strokeRect(4,4,w-8,h-8);g.fillStyle='#2a2620';g.textAlign='center';g.textBaseline='middle';g.font='800 60px '+GSIGN_FONT;g.fillText('みなみ台小学校',w/2,h/2+4);});}
+function schBlockTex(){if(SCH.tex.block)return SCH.tex.block;const t=canvasTex(128,128,(g,w,h)=>{g.fillStyle='#b9b3a7';g.fillRect(0,0,w,h);g.strokeStyle='#9c968a';g.lineWidth=3;for(let r=0;r<4;r++){const y=r*h/4;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();const o=r%2?w/4:0;for(let x=o;x<=w;x+=w/2){g.beginPath();g.moveTo(x,y);g.lineTo(x,y+h/4);g.stroke();}}g.fillStyle='rgba(0,0,0,.08)';g.fillRect(0,h*.88,w,h*.12);});t.wrapS=t.wrapT=THREE.RepeatWrapping;return SCH.tex.block=t;}
 function schFlagTex(){if(SCH.tex.flag)return SCH.tex.flag;return SCH.tex.flag=canvasTex(256,192,(g,w,h)=>{g.fillStyle='#ffd21a';g.fillRect(0,0,w,h);g.fillStyle='#1b1b1b';g.textAlign='center';g.textBaseline='middle';g.font='900 64px '+GSIGN_FONT;g.fillText('横断中',w/2,h/2+4);});}
 // 號誌圖（data URL，給停格小題的卡片用）
 const SCH_IMG={};function schImg(k){if(SCH_IMG[k])return SCH_IMG[k];const cv=k==='walk'?schSignCv('j_walk',['土・日・休日を除く']):schSignCv('novehicle',['14-16']);return SCH_IMG[k]=cv.toDataURL();}
@@ -110,8 +114,8 @@ function schBuild(lv){const grp=new THREE.Group();grp.userData.g8=true;grp.userD
  schSign(grp,28,4.3,schZoneCv(),.8,1.25,2.3);schSign(grp,30,-4.3,schZoneCv(),.8,1.25,2.3,Math.PI);
  schSign(grp,74,4.3,schKidsCv(),.86,1.1,2.25);schSign(grp,SCH_XW-60,4.3,schKidsCv(),.86,1.1,2.25);
  for(const sd of[1,-1])schSign(grp,SCH_XW-.6,sd*4.3,gameSignCanvas('xwalk',256),.8,.8,2.55,sd<0?Math.PI:0);
- O.walkSign=schSign(grp,SCH_C2+SCH_C2L+5,4.3,schSignCv('j_walk',['土・日・休日を除く']),.8,1.2,2.25);
- {const sp=posAt(SCH_SIDE+1,-4.4);O.sideSign=schSign(grp,SCH_SIDE-1.5,-4.4,schSignCv('novehicle',['14-16']),.8,1.05,2.3,-Math.PI/2);}
+ O.walkSign=schSign(grp,SCH_C2-3,3.98,schSignCv('j_walk',['土・日・休日を除く']),.8,1.2,2.25,.45);   // 左轉進去那條路的路口（轉角前、ブロック塀前面，面向來車略朝左）
+ O.sideSign=schSign(grp,SCH_SIDE-1.5,-4.4,schSignCv('novehicle',['14-16']),.8,1.05,2.3,-Math.PI/4);
  // 5) 右側的巷子（車両通行止め 14-16）：路口柏油、巷子路面、巷子裡的白線（開不進去：路邊照舊有牆，只是看得到）
  {const asph=schMat('asph',()=>new THREE.MeshLambertMaterial({color:0x5f646a}));const B=posAt(SCH_SIDE+4,0),h=B.h;const S=gAt(B,h,0,-(4.2+20));const m=gPlane(S.x,S.z,B.y+.045,h+Math.PI/2,40,6.4,asph);grp.add(m);
   const Z=[];for(let la=6;la<40;la+=4){const a=gAt(B,h,-3.2,-la),b=gAt(B,h,-3.0,-la),c=gAt(B,h,-3.2,-la-2),e=gAt(B,h,-3.0,-la-2);for(const q of[a,c,b,b,c,e])Z.push(q.x,B.y+.05,q.z);const a2=gAt(B,h,3.0,-la),b2=gAt(B,h,3.2,-la),c2=gAt(B,h,3.0,-la-2),e2=gAt(B,h,3.2,-la-2);for(const q of[a2,c2,b2,b2,c2,e2])Z.push(q.x,B.y+.05,q.z);}schMesh(Z,W,grp,4);
@@ -139,6 +143,14 @@ function schBuild(lv){const grp=new THREE.Group();grp.userData.g8=true;grp.userD
   const face=new THREE.Mesh(new THREE.CircleGeometry(.38,24),new THREE.MeshBasicMaterial({map:tx}));face.position.z=.01;head.add(face);
   // 面向：來車方向（−前方）和左邊巷子（左）的中間，略往下
   const yaw=h+Math.PI-Math.PI/4.2;head.rotation.set(-.08,0,0);g.rotation.y=yaw;grp.add(g);O.mir.push({g,head,face,cv,tx,cs,cl,R,B,h,last:-1,draw:-9});}
+ // 8b) 轉角內側的ブロック塀（高 1.8 m）：看不到的轉角（只能看カーブミラー）；在路邊牆（3.85）外面，車開不到
+ {const bw=schMat('block',()=>new THREE.MeshLambertMaterial({map:schBlockTex()})),cap=schMat('blockcap',()=>new THREE.MeshLambertMaterial({color:0x8f8a80}));
+  for(const[cs,cl]of[[SCH_C1,SCH_C1L],[SCH_C2,SCH_C2L]]){const Z=[],U=[],C=[];const d=4.35,H=1.8,t=.07;let u0=0;
+   const seg=(sa,sb)=>{for(let x=sa;x<sb-1e-6;x+=1){const e=Math.min(sb,x+1),a0=posAt(x,d-t),a1=posAt(e,d-t),b0=posAt(x,d+t),b1=posAt(e,d+t),ul=Math.hypot(a1.x-a0.x,a1.z-a0.z);
+     for(const[q0,q1,f]of[[a0,a1,1],[b1,b0,1]]){const v=[[q0,0],[q1,0],[q0,H],[q0,H],[q1,0],[q1,H]];const uu=f?[u0,u0+ul,u0,u0,u0+ul,u0+ul]:[];v.forEach(([q,y],k)=>{Z.push(q.x,q.y+y,q.z);U.push(uu[k]/1.6,y/1.8);});}
+     for(const q of[a0,a1,b0,b0,a1,b1])C.push(q.x,q.y+H+.03,q.z);u0+=ul;}};
+   seg(cs-30,cs+cl+26);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Z,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.computeVertexNormals();
+   const m=new THREE.Mesh(g,bw);m.material.side=THREE.DoubleSide;grp.add(m);schMesh(C,cap,grp);}}
  // 9) 自動販賣機、住家門口的盆栽（裝飾，在牆外，車開不到）
  {const vm=schMat('vend',()=>new THREE.MeshLambertMaterial({color:0xd9dde2})),vf=schMat('vendf',()=>new THREE.MeshLambertMaterial({color:0x3a78c8,emissive:0x0c1a30}));
   for(const s of[150,612,960]){const p=posAt(s,4.75),m=new THREE.Mesh(new THREE.BoxGeometry(1.0,1.85,.75),vm);m.position.set(p.x,p.y+.93,p.z);m.rotation.y=p.h;grp.add(m);const f=new THREE.Mesh(new THREE.PlaneGeometry(.8,1.2),vf);const q=posAt(s,4.36);f.position.set(q.x,q.y+1.05,q.z);f.rotation.y=p.h-Math.PI/2;grp.add(f);}}
@@ -152,6 +164,8 @@ function schBuild(lv){const grp=new THREE.Group();grp.userData.g8=true;grp.userD
  O.flag=new THREE.Group();const fp=new THREE.Mesh(new THREE.CylinderGeometry(.014,.014,1.05,6),MAT.pole);fp.position.y=.52;O.flag.add(fp);
  const fc=new THREE.Mesh(new THREE.PlaneGeometry(.5,.36),new THREE.MeshBasicMaterial({map:schFlagTex(),side:THREE.DoubleSide}));fc.position.set(.26,.86,0);O.flag.add(fc);O.flagCloth=fc;
  SCH.lastT=0;}
+// 轉角用 'lturn' 規則點只是為了路口的柏油、橫向的路與房子讓開（gameRulesBuild／gameClearRoads）；規則事件（左後方腳踏車、靠左判定）在這關不跑
+{const _g=gameRulesTick;gameRulesTick=function(dt){if(L&&schIs(L))return;return _g.apply(this,arguments);};}
 // 狹さく：左側花台的面＝碰撞（d > 1.9 是牆）
 function schWallWrap(lv){if(lv.gameWall&&lv.gameWall._sch)return;const base=lv.gameWall;lv.gameWall=function(s,d){if(s>SCH_NAR[0]-.4&&s<SCH_NAR[1]+.4&&d>1.9){WA.ax=0;WA.sgn=1;WA.p=d-1.9;WA.kind='rail';return true;}return base?base(s,d):null;};lv.gameWall._sch=true;}
 function schPxClear(){for(const o of SCH.px.values()){if(o.parent)o.parent.remove(o);try{V23C.prox.delete(o);}catch(e){}}SCH.px.clear();SCH.dn.clear();}
@@ -171,7 +185,7 @@ function schNewSt(lv){const seed=(SCH.seedNext!=null?SCH.seedNext:((Math.random(
  // h1：4 個小學生走在左側綠色路肩（同方向）
  [0,1.2,2.5,3.4].forEach((o,i)=>P('h1k'+i,'kid',L0.h1+o,i%2?2.78:2.6,'walk'));
  // h2：路邊停車（左）＋後面躲著的小孩
- S.C.p1={s:L0.h2,d:2.28,v:1};P('h2k','kid',L0.h2-.6,3.45,'stand');S.P.h2k.v=1;
+ S.C.p1={s:L0.h2,d:2.28,v:1};P('h2k','kid',L0.h2+2.85,2.42,'stand');S.P.h2k.ds=0;S.P.h2k.dd=-1;   // 躲在停著的車「車頭前面」：車身擋住（小孩比車矮）
  // 宅配車（左側臨停）、a1：3 個小學生在右側路肩往這邊走
  S.C.van={s:L0.van,d:2.35,v:1};[0,1.4,2.6].forEach((o,i)=>{P('a1k'+i,'kid',L0.a1+o,i%2?-2.78:-2.6,'walk');S.P['a1k'+i].ds=-1;});
  // h3：轉角的腳踏車（從要轉進去的巷子騎過來）
@@ -229,8 +243,8 @@ function schH1(S,c,dt,fb,kmh){const h=S.hz.h1,K=['h1k0','h1k1','h1k2','h1k3'].ma
  if(h.ev!=null&&!h.res){const p=K[2];if(Math.abs(p.s-fb)<2.5&&p.d<2.3&&kmh>8)h.near=1;if(fb>Math.max(...K.map(q=>q.s))+2||S.t-h.ev>12)schHzDone(S,'h1');}
  if(h.om!=null&&!h.said){h.said=1;if(!guide.demo)coach(SE('前方小學生成群走在綠色路肩：有人可能突然回頭、跑起來。先放慢','Kids walking in a group on the green strip ahead: one may suddenly turn back or run. Slow down now'),'warn',3.2,4);}}
 // h2：路邊停車；球先滾出來（預兆）→ 小孩衝出（觸發距離 16 m）
-function schH2(S,c,dt,fb,kmh){const h=S.hz.h2,C=S.C.p1,p=S.P.h2k,B=S.B,X=C.s+2.6;   // X＝小孩衝出來的那條線（停著的車車頭前）
- if(h.om==null&&X-fb<34&&X-fb>0){schHzOmen(S,'h2');B.v=1;B.s=X-.2;B.d=3.0;B.vd=-3.2;B.vs=.2;if(!guide.demo)coach(SE('球從停著的車前面滾出來了！後面一定有小孩','A ball just rolled out from in front of the parked car! A child will be right behind it'),'danger',2.8,5);}
+function schH2(S,c,dt,fb,kmh){const h=S.hz.h2,C=S.C.p1,p=S.P.h2k,B=S.B,X=C.s+2.85;   // X＝小孩衝出來的那條線（停著的車車頭前）
+ if(h.om==null&&X-fb<34&&X-fb>0){schHzOmen(S,'h2');B.v=1;B.s=X+.3;B.d=2.3;B.vd=-3.0;B.vs=.15;if(!guide.demo)coach(SE('球從停著的車前面滾出來了！後面一定有小孩','A ball just rolled out from in front of the parked car! A child will be right behind it'),'danger',2.8,5);}
  if(B.v){B.d+=B.vd*dt;B.s+=B.vs*dt;B.vd*=Math.pow(.55,dt);if(B.d<-3.35){B.d=-3.35;B.vd=0;}B.rot=(B.rot||0)+Math.abs(B.vd)*dt/.11;}
  if(!p.dn){if(h.ev==null){if(h.om!=null&&(X-fb<16||S.t-h.om>3.2))schHzEv(S,'h2',kmh),p.run=1,p.rt=0;}
   if(p.run===1){p.rt+=dt;if(p.s<X-.1)schWalk(p,2.4,-.9,dt,'run');else if(p.d>1.15)schWalk(p,.1,-2.7,dt,'run');else{p.run=2;p.rt=0;if(!guide.demo)coach(SE('小孩衝出來了！','A child darted out!'),'danger',1.6,6);}}
@@ -257,7 +271,7 @@ function schH4(S,c,dt,fb,kmh){const h=S.hz.h4,p=S.P.h4k0,q=S.P.h4k1,I=S.I;
  if(h.ev!=null&&!h.res){if(Math.abs(p.s-fb)<2.5&&schGap(c,p)<.6&&kmh>6)h.near=1;if(fb>p.s+3||S.t-h.ev>14)schHzDone(S,'h4');}}
 // ハンプ：看到路面三角形＝預兆，過丘時速 20 以下
 function schHump(S,c,dt,fb,kmh,k,hs){const h=S.hz[k];if(h.om==null&&hs-fb<30&&hs-fb>0)schHzOmen(S,k);
- if(h.ev==null&&fb>=hs-1.4){schHzEv(S,k,kmh);if(kmh>20.5){S.bump=.5;S.bumpK=kmh;try{susp.pv-=Math.min(1.2,(kmh-15)*.05);gameHaptic('impact');}catch(e){}if(!guide.demo)coach(SE('咚！ハンプ要在 20 以下慢慢過','Thump! Take speed humps at 20 km/h or less'),'warn',2.4,4);}}
+ if(h.ev==null&&fb>=hs-1.4){schHzEv(S,k,kmh);if(kmh>20.5){S.bump=.5;S.bumpK=kmh;if(!guide.quiet)try{susp.pv-=Math.min(1.2,(kmh-15)*.05);gameHaptic('impact');}catch(e){}if(!guide.demo)coach(SE('咚！ハンプ要在 20 以下慢慢過','Thump! Take speed humps at 20 km/h or less'),'warn',2.4,4);}}
  if(h.ev!=null&&!h.res&&fb>hs+2)schHzDone(S,k);}
 // h6：對向車（窄路會車）：對向車靠它的左邊、在我們旁邊放慢；我們沒靠左就停下來等
 function schH6(S,c,dt,fb,kmh){const h=S.hz.h6,O=S.C.onc;
@@ -349,7 +363,7 @@ function schCoach(){const c=sim,S=L&&L._st&&L._st.sch;if(!S)return{thr:0,brk:.4,
  for(const id in S.P){const p=S.P[id];if(!p.v||p.dn)continue;const rel=p.s-fb;if(rel<-1||rel>28)continue;
   if(Math.abs(p.d)<2.38)stopAt(p.s-3.2,p.ty==='elder'?SE('高齡者在過馬路：停下來等他走完','An elderly person is crossing: stop and wait until they finish'):SE('有小朋友在路面上：停下來等','A child is on the road: stop and wait'));
   // 經過綠色路肩上的人：往另一側拉開 1.5 m
-  const rc=p.s-c.s;if(rc>-lr-1.5&&rc<lf+12&&Math.abs(p.d)<3.4){if(p.d>0)dt0=Math.min(dt0,p.d-hw-.2-1.62);else lo=Math.max(lo,p.d+hw+.2+1.62);}}
+  const rc=p.s-c.s,onRoad=Math.abs(p.d)<2.2;if(rc>-lr-1.5&&rc<lf+12&&Math.abs(p.d)<3.4&&(!onRoad||rc<lf+.5)){if(p.d>0)dt0=Math.min(dt0,p.d-hw-.2-1.62);else lo=Math.max(lo,p.d+hw+.2+1.62);}}
  // 路邊停車：往右留空間
  for(const k of['p1','van','p3']){const C=S.C[k];if(!C||!C.v)continue;const rc=C.s-c.s;if(rc>-lr-6&&rc<lf+20){const D=SCH.obj&&SCH.obj.cars[k]&&SCH.obj.cars[k].userData.dims;dt0=Math.min(dt0,C.d-(D?D.wid/2:.85)-hw-.35);}}
  if(c.s>SCH_NAR[0]-16&&c.s<SCH_NAR[1]+4)dt0=Math.min(dt0,1.9-hw-.32);
@@ -360,12 +374,15 @@ function schCoach(){const c=sim,S=L&&L._st&&L._st.sch;if(!S)return{thr:0,brk:.4,
  // 轉角：鏡子裡有腳踏車 → 轉角前停，等它轉過來
  const K=S.K;if(K.go===1&&fb<SCH_C1+2&&K.s>SCH_C1-6)stopAt(SCH_C1-1.2,SE('カーブミラー裡有腳踏車：停在轉角前等它過','There\'s a bike in the curve mirror: stop before the corner and let it pass'));
  if(dt0<lo){cap(9/KMH,SE('兩邊都有人：時速 10 以下慢慢過','People on both sides: creep past below 10'));dt0=(dt0+lo)/2;}else dt0=Math.max(dt0,Math.min(lo,.95));
- dt0=clamp(dt0,-.6,1.15);S.cd=S.cd==null?c.d:S.cd+clamp(dt0-S.cd,-.9/60,.9/60);
- const look=3.8+Math.max(c.u,0)*.55,a=posAt(Math.min(c.s+look,totalLen-1),S.cd),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);const steer=clamp(ang*2.4+(c.speed>4?c.beta*1.5:0),-1,1);
+ dt0=clamp(dt0,-.6,1.15);const rate=(c.speed<1.2?.15:.9)/60;S.cd=S.cd==null?c.d:S.cd+clamp(dt0-S.cd,-rate,rate);
+ const look=Math.max(5.5,3.8+Math.max(c.u,0)*.55),a=posAt(Math.min(c.s+look,totalLen-1),S.cd),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);const steer=clamp(ang*2.4+(c.speed>4?c.beta*1.5:0),-1,1);
  let thr=0,brk=0;const err=c.speed-vt;if(vt<.05&&c.speed<.4)brk=.45;else if(err>.25)brk=clamp(err*.3,.06,.55);else if(err<-.25)thr=clamp(-err*.2,.05,.4);if(fresh)thr=0;
  guide.say=why&&(brk>0||vt<.1)?why:(thr>0?SE('輕踩油門，時速 25 左右（速限 30）','Light throttle, about 25 km/h (limit 30)'):SE('保持安全速度，眼睛看遠一點','Keep a safe speed and look well ahead'));
  return{thr,brk,steer,analog:true,steerAnalog:true};}
 {const _cp=coachPolicy;coachPolicy=function(){if(L&&schIs(L)&&L._st&&L._st.sch)return schCoach();return _cp.apply(this,arguments);};}
+// window.__dojo.coachPolicy 是早期的那一層：它會用名字呼叫 g23Coach → 在這裡換成這關的教練；g19 的教練（看 st.g）在這關不跑
+{const _g=g23Coach;g23Coach=function(f){const r=_g.apply(this,arguments);try{if(L&&schIs(L)&&L._st&&L._st.sch&&f){const m=schCoach();f.thr=m.thr;f.brk=m.brk;f.steer=m.steer;f.analog=true;f.steerAnalog=true;}}catch(e){schLog(e,'coach');}return r;};}
+{const _g=g19Coach;g19Coach=function(f){if(L&&schIs(L))return;return _g.apply(this,arguments);};}
 
 /* ---------- 畫面（每幀，照狀態擺）：人、車、球、筆袋、腳踏車、旗子、カーブミラー ---------- */
 function schPx(id,type){let o=SCH.px.get(id);if(!o||o.userData.schT!==type){if(o&&o.parent)o.parent.remove(o);o=window.__v23vis.makePed(type);o.rotation.order='YXZ';o.userData.schT=type;o.userData.v23k='sch'+id;SCH.px.set(id,o);}
@@ -427,9 +444,14 @@ function schUiReset(){const U=schUi();if(!U)return;U.el.hidden=false;U.last={};U
 function schUiHide(){const U=SCH.ui;if(!U)return;U.el.hidden=true;U.rg.textContent='';U.rings={};U.pop.textContent='';}
 function schPop(t,cls){if(guide.quiet)return;const U=schUi();if(!U)return;const d=gameEl('div','sch-pop sch-'+(cls||'a'),null,U.pop);d.textContent=i18nT(t);setTimeout(()=>{if(d.parentNode)d.parentNode.removeChild(d);},1500);while(U.pop.children.length>3)U.pop.removeChild(U.pop.firstChild);}
 function schLive(S){const sc=schScore(S,true);return sc.total;}
+// 右上角的空位：避開其他 HUD 元件（例如導航的下一個轉彎）
+function schUiTop(U){if(VIS.frameN%15)return;const hud=$('hud');if(!hud)return;let top=118;const W=innerWidth;
+ for(const e of hud.querySelectorAll(':scope>*,:scope>*>*')){if(e===U.el||U.el.contains(e)||e.contains(U.el)||e===U.rg||e===U.pop||e.hidden||!e.offsetParent)continue;const r=e.getBoundingClientRect();
+  if(r.width<20||r.height<12||r.height>200||r.left<W*.55||r.bottom<100||r.top>top+40)continue;top=Math.max(top,r.bottom+6);}
+ if(U.top!==top){U.top=top;U.el.style.top=top+'px';}}
 function schUiFrame(){const U=SCH.ui;if(!U)return;const lv=L,S=lv&&schIs(lv)&&lv._st&&lv._st.sch;const show=!!S&&(state==='run'||state==='pause')&&!tut;if(U.el.hidden===show)U.el.hidden=!show;
  if(!show){if(U.rg.children.length){U.rg.textContent='';U.rings={};}return;}
- const v=schLive(S);if(U.last.v!==v){U.last.v=v;U.sc.textContent=v;U.bar.style.width=v+'%';U.el.classList.toggle('lo',v<60);}
+ schUiTop(U);const v=schLive(S);if(U.last.v!==v){U.last.v=v;U.sc.textContent=v;U.bar.style.width=v+'%';U.el.classList.toggle('lo',v<60);}
  if(U.last.h!==S.home){U.last.h=S.home;U.kids.textContent=i18nT(SCH_TKIDS,{0:S.home,1:S.homeN});}
  if(U.last.c!==S.combo){U.last.c=S.combo;U.combo.hidden=S.combo<2;U.combo.textContent=i18nT(SE('預判 ×{0}','Anticipated ×{0}'),{0:S.combo});if(S.combo>=2){U.combo.classList.remove('bump');void U.combo.offsetWidth;U.combo.classList.add('bump');}}
  schRings(S,U);}
@@ -480,11 +502,11 @@ function schWorst(S){let w=null,ws=-1;for(const[k]of SCH_HZ){const h=S.hz[k];if(
 // 結果頁：每個危險（預判／及時／太晚）、可以更好的一個地方（看那一刻）、成就、去練危險預知
 {const _fi=finish;finish=function(res){const r=_fi.apply(this,arguments);try{const lv=LEVELS[levelIdx];schResUi(lv,res);}catch(e){schLog(e,'result');}return r;};}
 function schResUi(lv,res){let box=$('schRes');const R=SCH.res;if(!schIs(lv)||!res||res.grade==='X'||!R||guide.demo){if(box)box.hidden=true;return;}
- const sh=$('result')&&$('result').querySelector('.sheet');if(!sh)return;if(!box){box=gameEl('section','sch-res',null,null);box.id='schRes';const st=$('rsStats');if(st&&st.parentNode)st.parentNode.insertBefore(box,st.nextSibling);else sh.appendChild(box);}
+ const sh=$('result')&&$('result').querySelector('.sheet');if(!sh)return;if(!box){box=gameEl('section','sch-res',null,null);box.id='schRes';}const key=sh.querySelector('.u13-key');if(key)key.after(box);else{const st=$('rsStats');if(st&&st.parentNode)st.parentNode.insertBefore(box,st.nextSibling);else sh.appendChild(box);}
  box.hidden=false;const S=R.S;const stars=R.sc.total>=90?3:R.sc.total>=75?2:R.sc.total>=60?1:0;
- let h='<div class="sch-rhead"><b class="sch-rsc"></b><span class="sch-stars"></span><span class="sch-rcombo"></span><div class="sch-rkids"></div></div><h3></h3><ul class="sch-rlist"></ul>';
+ let h='<div class="sch-rhead"><div class="sch-rkids"></div><span class="sch-rcombo"></span></div><h3></h3><ul class="sch-rlist"></ul>';
  if(R.w)h+='<div class="sch-rbetter"><b></b><p></p><button type="button" class="btn sch-rrep"></button></div>';if(R.ach)h+='<div class="sch-rach"></div>';h+='<div class="sch-ract"><button type="button" class="btn sch-rkyt"></button></div>';box.innerHTML=h;
- box.querySelector('.sch-rsc').textContent=i18nT(SCH_TSCORE)+' '+R.sc.total;box.querySelector('.sch-stars').textContent='★★★'.slice(0,stars)+'☆☆☆'.slice(0,3-stars);
+
  box.querySelector('.sch-rcombo').textContent=i18nT(SE('預判連擊 ×{0}','Best anticipation streak ×{0}'),{0:S.comboMax});const kd=box.querySelector('.sch-rkids');kd.textContent=S.home>=S.homeN?i18nT(SE('小朋友全部安全到家 {0}／{1}','Every child home safely {0}/{1}'),{0:S.home,1:S.homeN}):i18nT(SCH_TKIDS,{0:S.home,1:S.homeN});kd.classList.toggle('all',S.home>=S.homeN);
  box.querySelector('h3').textContent=i18nT(SE('每個危險','Each hazard'));const ul=box.querySelector('.sch-rlist');
  for(const[k,n]of SCH_HZ){const hz=S.hz[k];if(!hz.res)continue;const li=gameEl('li','sch-r'+hz.res,'<em></em><b></b><small></small>',ul);li.children[0].textContent=i18nT(SCH_RES[hz.res]);li.children[1].textContent=i18nT(n);li.children[2].textContent=i18nT(schHzLine(k,hz));}
@@ -511,12 +533,12 @@ function schBrief(lv){let box=$('schBrief');if(!schIs(lv)||state!=='brief'){if(b
 
 /* ---------- 樣式 ---------- */
 (function(){const st=document.createElement('style');st.textContent=
- '.sch-hud{position:absolute;left:max(12px,env(safe-area-inset-left,0px));top:calc(env(safe-area-inset-top,0px) + 118px);z-index:7;display:grid;gap:5px;pointer-events:none;max-width:46vw}'+
+ '.sch-hud{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:calc(env(safe-area-inset-top,0px) + 118px);z-index:7;display:grid;gap:5px;justify-items:end;pointer-events:none;max-width:46vw}'+
  '.sch-meter{display:grid;grid-template-columns:auto auto;align-items:baseline;gap:2px 8px;padding:7px 10px 8px;border-radius:10px;background:rgba(10,16,23,.78);color:#fff;min-width:118px}'+
  '.sch-meter small{font-size:12px;color:#ffd84a;font-weight:700}.sch-meter b{font:800 20px/1 var(--body,system-ui);text-align:right}.sch-meter i{grid-column:1/-1;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}'+
  '.sch-meter u{display:block;height:100%;background:#3fbf6f;transition:width .3s}.sch-hud.lo .sch-meter u{background:#f0a020}'+
- '.sch-kids{justify-self:start;padding:4px 9px;border-radius:8px;background:rgba(10,16,23,.7);color:#e8f4ec;font-size:12.5px;font-weight:700}'+
- '.sch-combo{justify-self:start;padding:4px 10px;border-radius:8px;background:#ffd84a;color:#111;font-weight:900;font-size:14px}.sch-combo.bump{animation:schBump .35s}'+
+ '.sch-kids{justify-self:end;padding:4px 9px;border-radius:8px;background:rgba(10,16,23,.7);color:#e8f4ec;font-size:12.5px;font-weight:700}'+
+ '.sch-combo{justify-self:end;padding:4px 10px;border-radius:8px;background:#ffd84a;color:#111;font-weight:900;font-size:14px}.sch-combo.bump{animation:schBump .35s}'+
  '@keyframes schBump{0%{transform:scale(1.35)}100%{transform:scale(1)}}'+
  '.sch-rings{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}.sch-ring{position:absolute;left:0;top:0;will-change:transform}'+
  '.sch-ring i{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border-radius:50%;border:3px solid #ffd84a;box-shadow:0 0 0 2px rgba(0,0,0,.25)}'+
@@ -530,8 +552,8 @@ function schBrief(lv){let box=$('schBrief');if(!schIs(lv)||state!=='brief'){if(b
  '.sch-qtag{font-size:12px;font-weight:800;color:#ffd84a;letter-spacing:.06em}.sch-qrow{display:flex;gap:12px;align-items:center;margin:8px 0 12px}.sch-qrow img{width:78px;height:auto;flex:none;background:#fff;border-radius:8px;padding:4px}'+
  '.sch-qq{margin:0;font-size:17px;font-weight:700;line-height:1.5}.sch-qbtn{display:grid;grid-template-columns:1fr 1fr;gap:10px}.sch-qbtn .btn{min-height:52px;font-size:18px;font-weight:800}'+
  '.sch-qbtn .btn.sch-ok{background:#2fa04f;color:#fff;border-color:#2fa04f}.sch-qbtn .btn.sch-ng{background:#c33;color:#fff;border-color:#c33}.sch-qexp{margin:12px 0 8px;font-size:15px;line-height:1.6}.sch-qexp.ok{color:#9ee6b4}.sch-qexp.ng{color:#ffb3a8}.sch-qgo{width:100%;min-height:48px}'+
- '.sch-res{margin:10px 0;display:grid;gap:10px}.sch-rhead{display:grid;grid-template-columns:auto auto 1fr;gap:4px 10px;align-items:center}.sch-rsc{font-size:22px;font-weight:900}.sch-stars{color:#ffd84a;font-size:18px;letter-spacing:2px}.sch-rcombo{color:var(--muted,#9aa);font-size:13px}'+
- '.sch-rkids{grid-column:1/-1;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.08);font-weight:700;font-size:14px}.sch-rkids.all{background:#1f5e37;color:#d9ffe6}.sch-res h3{margin:4px 0 0;font-size:15px}'+
+ '#result.u13-fold #schRes{display:grid!important}#result #schRes[hidden]{display:none!important}.sch-res{margin:10px 0;display:grid;gap:10px}.sch-rhead{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center}.sch-rsc{font-size:22px;font-weight:900}.sch-stars{color:#ffd84a;font-size:18px;letter-spacing:2px}.sch-rcombo{color:var(--muted,#9aa);font-size:13px}'+
+ '.sch-rkids{padding:6px 10px;border-radius:8px;background:rgba(255,255,255,.08);font-weight:700;font-size:14px}.sch-rkids.all{background:#1f5e37;color:#d9ffe6}.sch-res h3{margin:4px 0 0;font-size:15px}'+
  '.sch-rlist{list-style:none;margin:0;padding:0;display:grid;gap:6px}.sch-rlist li{display:grid;grid-template-columns:auto 1fr;gap:0 10px;align-items:center;padding:7px 10px;border-radius:10px;background:rgba(255,255,255,.06)}'+
  '.sch-rlist em{grid-row:1/3;font-style:normal;font-weight:800;font-size:12.5px;padding:4px 8px;border-radius:7px;background:#2fa04f;color:#fff}.sch-rB em{background:#e0a400!important;color:#111!important}.sch-rC em{background:#d6453b!important}'+
  '.sch-rlist b{font-size:14.5px}.sch-rlist small{color:var(--muted,#9aa);font-size:12.5px}'+
