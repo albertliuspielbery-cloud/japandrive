@@ -79,8 +79,8 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
    ok('ghost drawn = collision pos',r.out.length>=3&&r.out.every(o=>o.v&&o.inS&&o.err<.05),r.out);ok('ghost parked car solid',!!r.hit,r.hit);ok('ghost proxies cleared',r.n0>0&&r.n1===0,{n0:r.n0,n1:r.n1});}
    // 擦撞／正撞（時速 10、30）、撞到人之後車子停的位置（畫面上不能壓到倒地的人）
   if(want('crash')){const r=await pg.evaluate(()=>{const {D,E,start,S}=window.__t17,KM=3.6,out={};const st=()=>D.LEVELS[window.__t17.idx()]._st;const cc=()=>E('carCorners()');
-    const car=(kmh,mode)=>{start(31);const s=S(),C=s.C.p1;for(const id in s.P)s.P[id].v=0;const Dm=D.sch17.SCH.obj.cars.p1.userData.dims,hw=cc()[2];if(mode==='front')E('placeSim')(C.s-10,C.d,0,kmh/KM);else E('placeSim')(C.s-1.5,C.d-Dm.wid/2-hw-.04,.05,kmh/KM);E('sim').gear='D';
-      let t=0,pend=null,passed=false;const T0=s.t;while(D.state()==='run'&&t<5){D.runFrame(1/60,{thr:D.sim.speed*KM<kmh?.25:0,brk:0,steer:0,analog:true,steerAnalog:true});t+=1/60;if(st().pend&&!pend)pend=st().pend.reason;if(D.sim.s-cc()[1]>C.s+Dm.len/2)passed=true;}
+    const run=i=>{D.runFrame(1/60,i);E('schSync()');};const car=(kmh,mode)=>{start(31);E('schSync()');const s=S(),C=s.C.p1;for(const id in s.P)s.P[id].v=0;const Dm=D.sch17.SCH.obj.cars.p1.userData.dims,hw=cc()[2];if(mode==='front')E('placeSim')(C.s-10,C.d,0,kmh/KM);else E('placeSim')(C.s-1.5,C.d-Dm.wid/2-hw-.04,.05,kmh/KM);E('sim').gear='D';
+      let t=0,pend=null,passed=false;const T0=s.t;while(D.state()==='run'&&t<5){run({thr:D.sim.speed*KM<kmh?.25:0,brk:0,steer:0,analog:true,steerAnalog:true});t+=1/60;if(st().pend&&!pend)pend=st().pend.reason;if(D.sim.s-cc()[1]>C.s+Dm.len/2)passed=true;}
       return{pend,hit:!!s.hit,bump:s.bumpN||0,crx:E('CRX').bumpN,tick:+(s.t-T0).toFixed(1),passed,over:+(D.sim.s+cc()[0]-(C.s-Dm.len/2)).toFixed(2)};};
     out.s10=car(10,'side');out.s30=car(30,'side');out.f10=car(10,'front');out.f30=car(30,'front');
     // 人：不同型別、朝向、側向位置、速度；撞到後油門踩到底 1.5 秒
@@ -108,10 +108,10 @@ const hanOf=(txt)=>{let t=txt;for(const w of ALLOW.slice().sort((a,b)=>b.length-
     return out;});
    ok('wait: walker stops for a stopped car',r.elder.ev&&!r.elder.pend&&!r.elder.hit&&r.elder.gap>.2,r.elder);ok('wait: oncoming car gets past',r.onc.passed&&!r.onc.pend&&!r.onc.bump&&r.onc.t<45,r.onc);}
   // 道謝：最後一個小朋友揮手、導護志工鞠躬是真的動作（shader 量有寫進去），沒停就沒有
-  if(want('thank')){const r=await pg.evaluate(()=>{const {D,E,start,S}=window.__t17;start(61);const s=S();s.C.onc.ph=2;const lf=E('carCorners()')[0];E('placeSim')(571.5-lf-14,.9,0,4);let t=0,w=0,b=0,n=0,tw=0,tb=0,flagX=0;const g=p=>E('schGest')(p,E('stats').t);
-     while(D.state()==='run'&&t<45){D.runFrame(1/60,D.coachPolicy());t+=1/60;const a=g(s.P.h7k5),c=g(s.P.h7g);if(a>.02)tw+=1/60;if(c<-.02)tb+=1/60;w=Math.max(w,a);b=Math.min(b,c);if((a>.9||c<-.9)&&n<3){D.sch17.SCH.stat.gest=0;E('visFrame()');if(D.sch17.SCH.stat.gest>0)n++;flagX=Math.max(flagX,D.sch17.SCH.obj.flag.rotation.x);}if(s.P.h7g.ge&&E('stats').t>s.P.h7g.gT+2)break;}
+  if(want('thank')){const r=await pg.evaluate(async()=>{const raf=n=>new Promise(r=>{let k=0;const f=()=>{if(++k>=n)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});const {D,E,start,S}=window.__t17;start(61);const s=S();s.C.onc.ph=2;const lf=E('carCorners()')[0];E('placeSim')(571.5-lf-14,.9,0,4);let t=0,w=0,b=0,n=0,tw=0,tb=0,flagX=0;const g=p=>E('schGest')(p,E('stats').t);
+     while(D.state()==='run'&&t<45){D.runFrame(1/60,D.coachPolicy());t+=1/60;const a=g(s.P.h7k5),c=g(s.P.h7g);if(a>.02)tw+=1/60;if(c<-.02)tb+=1/60;w=Math.max(w,a);b=Math.min(b,c);if((a>.9&&!(n&1))||(c<-.9&&!(n&2))){await raf(6);D.sch17.SCH.stat.gest=0;await raf(3);if(D.sch17.SCH.stat.gest>0)n|=a>.9?1:2;flagX=Math.max(flagX,D.sch17.SCH.obj.flag.rotation.x);}if(s.P.h7g.ge&&E('stats').t>s.P.h7g.gT+2)break;}
      return{w,b:+b.toFixed(2),tw:+tw.toFixed(1),tb:+tb.toFixed(1),drawn:n,flagX:+flagX.toFixed(2),viol:s.viol.map(v=>v.k),home:s.P.h7k5.home};});
-   ok('thank: wave + bow are real motions',r.w>.95&&r.b<-.95&&r.tw>1&&r.tw<2&&r.tb>.8&&r.tb<1.8&&r.drawn>0&&r.flagX>.2,r);}
+   ok('thank: wave + bow are real motions',r.w>.95&&r.b<-.95&&r.tw>1&&r.tw<2&&r.tb>.8&&r.tb<1.8&&r.drawn===3&&r.flagX>.2,r);}
   // 看完教練示範按「回結果頁」：明細還是自己的
   if(want('back')){const r=await pg.evaluate(async()=>{const {D,E,start,S,drive,lanePol}=window.__t17;start(12345);const s0=S();for(const id in s0.P)if(id.startsWith('h7')||id==='h8e'||id==='h2k')s0.P[id].v=0;E('placeSim')(1000,.9,0,34/3.6);drive(lanePol(34),60);if(D.state()!=='result')return{state:D.state()};
      const box=()=>{const e=document.getElementById('schRes');return e&&!e.hidden?e.textContent:null;};const a=box(),ra=D.sch17.res();D.startDemo(true);let t=0;while(D.state()==='run'&&t<480){D.runFrame(1/60,D.coachPolicy());t+=1/60;}const mid=D.state();await new Promise(r=>setTimeout(r,600));document.getElementById('deBack').click();const b=box(),rb=D.sch17.res();
