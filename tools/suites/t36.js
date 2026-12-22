@@ -178,7 +178,7 @@ if(want('spec')){const SP=await ev(async()=>{const D=window.__dojo,X=D.g24,wait=
  const cars=Object.keys(SP).filter(k=>k!=='st');const db=cars.map(k=>SP[k].m50.dbh).sort((a,b)=>a-b),med=db[db.length>>1];
  // [1.4-OPT] phoneBand 只檢查行駛中（時速 50、油門 0.5），不檢查怠速：1.3 使用者要求汽油引擎聲低一點（[1.3-SND]），怠速本來就以 300 Hz 以下為主（實測 0.1～0.45），這是設計不是 bug。
 //   行駛中大型保母車（alphard）最低，實測 0.34～0.42；門檻 0.25＝至少四分之一的能量在手機喇叭放得出來的頻段，保留低音的設計又不會在手機上聽不到。怠速數值照樣列在輸出裡參考。
-ok('spec-phoneBand',SP.st==='running'&&cars.length===14&&cars.every(k=>SP[k].m50.hf>=0.25),Object.fromEntries(cars.map(k=>[k,[SP[k].idle.hf,SP[k].m50.hf]])));
+ok('spec-phoneBand',SP.st==='running'&&cars.length===19&&cars.every(k=>SP[k].m50.hf>=0.25),Object.fromEntries(cars.map(k=>[k,[SP[k].idle.hf,SP[k].m50.hf]])));   // [1.6.1] 多 5 台有引擎的新車：14→19（22 台扣掉 3 台電動車）；台數沒改的時候這項在合併版一定不過，不是不穩定
  ok('spec-loudnessBalanced',cars.every(k=>Math.abs(SP[k].m50.dbh-med)<=6),Object.fromEntries(cars.map(k=>[k,SP[k].m50.dbh])));
  let same=[];for(let a=0;a<cars.length;a++)for(let b=a+1;b<cars.length;b++){const A=SP[cars[a]],B=SP[cars[b]];const dC=Math.max(Math.abs(A.idle.cen-B.idle.cen),Math.abs(A.m50.cen-B.m50.cen)),dH=Math.max(Math.abs(A.idle.hf-B.idle.hf),Math.abs(A.m50.hf-B.m50.hf));if(dC<20&&dH<0.03)same.push(cars[a]+'='+cars[b]);}
  ok('spec-allDistinct',same.length===0,{same,cen:Object.fromEntries(cars.map(k=>[k,[SP[k].idle.cen,SP[k].m50.cen]]))});}
