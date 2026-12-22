@@ -1,9 +1,9 @@
 // [1.7-REGION] 依所在地切換規則：每個地區 × 中英文掃全部文字、台灣內容跟改前一致、選單只問一次且有存檔、舊存檔升級、設定可改、懶人包
 // 用法：node tools/suites/tregion17.js（先 cd tools && node gen_pages.js；改前頁：IDX=<改前 index.html> WORK=tools/work/region17/base node gen_pages.js）
-//   PART=zh,en,base,ask,pack,ui 只跑部分；REG=hk,us 只跑部分地區；V=1 印出細節
+//   PART=zh,en,base,ask,pack,ui,set 只跑部分；REG=hk,us 只跑部分地區；V=1 印出細節
 const {chromium}=require('playwright-core');const fs=require('fs'),path=require('path');
 const env=require('../lib/env');const OUT=path.join(env.WORK,'region17');fs.mkdirSync(OUT,{recursive:true});
-const PART=(process.env.PART||'zh,en,base,ask,pack,ui').split(','),want=k=>PART.includes(k);
+const PART=(process.env.PART||'zh,en,base,ask,pack,ui,set').split(','),want=k=>PART.includes(k);
 const ALL=['tw','hk','mo','sg','my','us','ca','au','nz','jp','xx'],REG=(process.env.REG||ALL.join(',')).split(',');
 const N={tw:['台灣','Taiwan'],hk:['香港','Hong Kong'],mo:['澳門','Macau'],sg:['新加坡','Singapore'],my:['馬來西亞','Malaysia'],us:['美國','the US'],ca:['加拿大','Canada'],au:['澳洲','Australia'],nz:['紐西蘭','New Zealand'],jp:['日本','Japan'],xx:['其他','Other']};
 let nP=0,nF=0;const fails=[];
@@ -42,7 +42,8 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
    ok(lang+' '+r+' 沒有混進別的地區',!oth.length,oth.slice(0,5));
    if(en){const bad=body.filter(x=>zhLeft(x[1]));ok('en '+r+' 沒有中文殘留',!bad.length,{n:bad.length,ex:bad.slice(0,6)});
     if(r==='us')ok('en us 靠左、紅燈、公里',/No right turn on red/.test(all)&&/not miles/.test(all)&&/Differs from the US/.test(all));
-    if(r==='tw')ok('en tw 用台灣比較',/Differs from Taiwan/.test(all)&&/Japanese translation/.test(all));continue;}
+    if(r==='tw')ok('en tw 用台灣比較、黃燈說明',/Differs from Taiwan/.test(all)&&/Japanese translation/.test(all)&&/stricter than in Taiwan, where yellow only warns/.test(all));
+    ok('en '+r+' 黃燈不說「和多數地方一樣」',!/yellow = stop[^.]*as in most/.test(all)&&/yellow = stop/.test(all));continue;}
    if(['hk','mo','sg','my','au','nz','jp','xx'].includes(r))ok('zh '+r+' 靠左的地方不說「右轉＝左轉」、不說「相反」',!/右轉[^。，]{0,6}(＝|就是|等於)[^。，]{0,6}的左轉/.test(all)&&!new RegExp('和'+N[r][0]+'.{0,4}相反').test(all),(all.match(/.{12}的左轉.{6}/g)||[]).slice(0,4));
    if(r==='us')ok('zh us 強調靠左、紅燈不能右轉、公里不是英里',/紅燈不能右轉/.test(all)&&/不是英里/.test(all)&&/美國是靠右/.test(all));
    if(!['tw','jp','xx'].includes(r))ok('zh '+r+' 駕照：國際駕照＋護照、10 人座 B 類不能開',new RegExp(N[r][0]+'駕照正本＋國際駕照').test(all)&&/B 類不能開/.test(all)&&!/譯本/.test(all),(all.match(/.{8}譯本.{8}/g)||[]).slice(0,4));
@@ -63,8 +64,12 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
  if(want('zh'))await scan('zh');if(want('en'))await scan('en');
  /* ---------- 台灣：中文跟改前一字不差（比較表、設定列除外） ---------- */
  if(want('base')){const bf=path.join(OUT,'base','test.html');if(!fs.existsSync(bf))ok('改前頁存在',false,bf);else{const[c0,p0]=await open(bf);const a=await p0.evaluate(COLLECT,false);await c0.close();const[c1,p1]=await open('test.html');await p1.evaluate(()=>{const R=window.__dojo.region17;R.apply('us',true);R.apply('hk',true);R.apply('tw',true);});const b0=await p1.evaluate(COLLECT,false);
-   const b=b0.filter(x=>!/r17-cmp/.test(x[0])&&!(x[0]==='menu'&&/^(平常開車的地區|台灣)$/.test(x[1])));const sa=a.map(x=>x.join('|')),sb=b.map(x=>x.join('|')),A=new Set(sa),B=new Set(sb);
-   ok('台灣內容跟改前一致（換過別的地區再換回來）',sa.length>800&&sa.length===sb.length&&!sa.some(x=>!B.has(x))&&!sb.some(x=>!A.has(x)),{n0:sa.length,n1:sb.length,lost:sa.filter(x=>!B.has(x)).slice(0,5),more:sb.filter(x=>!A.has(x)).slice(0,5)});await c1.close();}}
+   const b=b0.filter(x=>!/r17-cmp/.test(x[0])&&!(x[0]==='menu'&&/^(平常開車的地區|台灣)$/.test(x[1])));const cnt=o=>{const m=new Map();for(const x of o){const k=x.join('|');m.set(k,(m.get(k)||0)+1);}return m;},A=cnt(a),B=cnt(b),lost=[],more=[];for(const[k,n]of A)for(let i=B.get(k)||0;i<n;i++)lost.push(k);for(const[k,n]of B)for(let i=A.get(k)||0;i<n;i++)more.push(k);
+   const strip1=x=>x.replace(/^[^|]*\|/,'');const okL=lost.length===1&&/^日本的黃燈＝停止（已經無法安全停下時例外），和台灣的規定一樣。/.test(strip1(lost[0]));
+   const okM=more.length===2&&more.some(x=>/^日本的黃燈＝停止（已經來不及安全停下時例外），比台灣嚴：台灣的黃燈是警告紅燈快亮了。/.test(strip1(x)))&&more.some(x=>x==='book:li|和台灣不同');   // 核准的兩處：黃燈那句、平交道補標籤
+   ok('台灣內容跟改前只差核准的兩處（黃燈、平交道標籤）',a.length>800&&okL&&okM,{n0:a.length,n1:b.length,lost,more});
+   const rail=await p1.evaluate(()=>{const c=window.__dojo.BOOK.find(c=>c[0]==='止まれ與平交道');return c[1].filter(t=>/^<b>平交道（踏切）/.test(t));});ok('平交道那條有「和台灣不同」',rail.length===1&&/和台灣不同<\/span>$/.test(rail[0]),rail);
+   ok('沒有其他地方說黃燈和台灣一樣',!b.some(x=>/黃燈/.test(x[1])&&/一樣/.test(x[1])&&/台灣/.test(x[1])),b.filter(x=>/黃燈/.test(x[1])&&!/雙黃燈|旋轉黃燈/.test(x[1])));await c1.close();}}
  /* ---------- 選單、存檔、升級 ---------- */
  const S=x=>`localStorage.getItem('snowdojo.settings')||localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify(x))});`;
  const SAVED=()=>JSON.parse(localStorage.getItem('snowdojo.settings')||'{}').region||null;
@@ -94,6 +99,12 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
   const v=await pg.evaluate(async()=>{const R=window.__dojo.region17,W=innerWidth,H=innerHeight;window.__dojo.openMenu();R.apply('hk',true);R.ask(false);await new Promise(r=>setTimeout(r,250));const el=document.getElementById('r17Ask'),ok=el.querySelector('.r17-ok').getBoundingClientRect(),sh=el.querySelector('.gm-csheet').getBoundingClientRect();const cut=[...el.querySelectorAll('.r17-grid button')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.textContent);const bs=[...el.querySelectorAll('.r17-grid button')],im=[...el.querySelectorAll('.r17-grid img')];const o={okB:Math.round(ok.bottom),H,order:bs.map(b=>b.dataset.r).join(),bh:Math.min(...bs.map(b=>Math.round(b.getBoundingClientRect().height))),same:new Set(bs.map(b=>Math.round(b.getBoundingClientRect().width))).size===1,flags:im.length,loaded:im.every(i=>i.complete&&i.naturalWidth>0),globe:!!bs[10].querySelector('svg.r17-globe'),alt:im.every(i=>i.alt===''),txt:bs.every(b=>b.textContent.trim().length>1),two:bs.filter(b=>b.querySelector('span').getClientRects().length>1||b.querySelector('span').getBoundingClientRect().height>27).map(b=>b.textContent),noCountry:!/國家|countr/i.test(el.textContent),shR:Math.round(sh.right),W,cut,h44:Math.round(ok.height)};el.remove();
    R.bookOpen();await new Promise(r=>setTimeout(r,200));const d=document.getElementById('gmBCmp');o.closed=!d.open;document.querySelector('.r17-chip').click();for(let i=0;i<40;i++){await new Promise(r=>setTimeout(r,100));const t=d.getBoundingClientRect().top;if(t>0&&t<H*.5)break;}o.top=Math.round(d.getBoundingClientRect().top);o.open=d.open&&o.top>0&&o.top<H*.5;const s=d.querySelector('.r17-scroll'),b=document.getElementById('gmBook');o.pageX=b.scrollWidth-b.clientWidth;o.scr=s.scrollWidth>s.clientWidth;s.scrollLeft=400;await new Promise(r=>setTimeout(r,50));const th=d.querySelector('tbody th').getBoundingClientRect(),sr=s.getBoundingClientRect();o.sticky=Math.abs(th.left-sr.left)<3;o.cols=d.querySelectorAll('thead th').length;o.thFlags=d.querySelectorAll('thead img.r17-flag').length;o.rows=d.querySelectorAll('tbody tr').length;b.hidden=true;return o;});
   ok(lang+' '+w+'x'+h+' 旗幟：10 面都載入＋地球、台灣第一、同樣大小、每格 44 以上、都有文字',v.flags===10&&v.loaded&&v.globe&&v.alt&&v.txt&&v.same&&v.bh>=44&&v.noCountry&&v.order==='tw,hk,mo,sg,my,us,ca,au,nz,jp,xx'&&v.thFlags===10,v);ok(lang+' '+w+'x'+h+' 選單不用捲（最小螢幕最多捲一點）、按鈕不截字',v.okB<=v.H+(h<600&&w<400?60:0)&&v.shR<=v.W&&!v.cut.length&&v.h44>=42,v);ok(lang+' '+w+'x'+h+' 比較表：預設收合、點得開、表格自己橫捲、第一欄固定',v.closed&&v.open&&v.pageX<=1&&v.scr&&v.sticky&&v.cols===11&&v.rows===15,v);}await ctx.close();}
+ /* ---------- 設定頁：標籤不被選項蓋住（中英 × 字級三段 × 寬度） ---------- */
+ if(want('set'))for(const[lang,f]of[['zh','test.html'],['en','en_test.html']]){const[ctx,pg]=await open(f);for(const w of[320,375,390])for(const fs_ of['std','l','xl']){await pg.setViewportSize({width:w,height:844});const v=await pg.evaluate(async fs_=>{const D=window.__dojo;D.openMenu();const t=document.querySelectorAll('#gmTabs button')[3];t.click();const b=document.querySelector('#gmPane_settings .u26-fs [data-v="'+fs_+'"]');b.click();await new Promise(r=>setTimeout(r,250));const bad=[];let n=0;const W=innerWidth;
+   for(const row of document.querySelectorAll('#gmPane_settings .u26-row')){if(!row.offsetParent)continue;const l=row.querySelector('.u26-rl'),c=row.querySelector('.u26-onoff,.u26-rv');if(!l||!c)continue;n++;const g=document.createRange();g.selectNodeContents(l);const a=g.getBoundingClientRect(),q=c.getBoundingClientRect(),R=row.getBoundingClientRect();const ov=a.right>q.left+1&&q.right>a.left+1&&a.bottom>q.top+1&&q.bottom>a.top+1&&q.width>0;const cut=[...row.querySelectorAll('.u26-onoff button')].filter(b=>!b.hidden&&(b.scrollWidth>b.clientWidth+1||b.scrollHeight>b.clientHeight+1)).map(b=>b.textContent);if(ov||q.right>R.right+1||q.left<R.left-1||R.right>W+1||cut.length)bad.push([l.textContent,ov?'蓋住':'',Math.round(q.left-R.left),Math.round(q.right-R.right),cut]);}
+   return{n,bad};},fs_);ok('設定頁 '+lang+' '+w+' 字級 '+fs_+' 標籤和選項不重疊、不截字',v.n>=6&&!v.bad.length,v);
+   if(process.env.SHOT&&w===375)await pg.screenshot({path:path.join(OUT,'set_'+lang+'_'+fs_+'.png')});}
+  await pg.evaluate(()=>document.querySelector('#gmPane_settings .u26-fs [data-v="std"]').click());await ctx.close();}
  /* ---------- 懶人包 ---------- */
  if(want('pack'))for(const lang of['zh','en']){const en=lang==='en';const[ctx,pg]=await open(en?'en_test.html':'test.html');for(const r of REG){const v=await pg.evaluate(async r=>{const D=window.__dojo,P=D.pack;D.region17.apply(r,true);const c=await P.make(),i=P.info();return{n:c.length,over:i.over,text:P.log().map(l=>l.t).join(''),src:P.src.map(s=>s.join(' ')),bad:P.log().filter(l=>l.x0<40||l.x1>1040).length};},r);
    const t=v.text,s=v.src.join('\n');ok(lang+' '+r+' 懶人包 4～6 頁、不超出',v.n>=4&&v.n<=6&&v.over===0&&!v.bad,{n:v.n,over:v.over,bad:v.bad});
