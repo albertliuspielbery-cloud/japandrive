@@ -1,10 +1,10 @@
 // [1.7-RENT] 新玩法 2「租車到還車」：流程走得完（櫃台 → 繞車 → 簽名 → 車內 → 開車＋自助加油 → 還車檢查 → 結算）、舊傷找齊與漏看計分、
 // 部位「看過」判定、車損（[1.6.1-CRASH] 四區／本段備用累計）與油量結算正確、完整版鎖（App 模式未購買有效、網頁版全開、對照表多一列）、
 // 不同車款部位都找得到且貼得上、英文沒有中文殘留
-// 用法：node tools/suites/trent17.js（先 cd tools && node gen_pages.js）；ONLY=flow,bill,cars,lock,en 只跑部分
+// 用法：node tools/suites/trent17.js（先 cd tools && node gen_pages.js）；ONLY=flow,pick,bill,cars,lock,en 只跑部分
 const {chromium}=require('playwright-core');const fs=require('fs'),path=require('path');
 const env=require('../lib/env');
-const ONLY=(process.env.ONLY||'flow,bill,cars,lock,en').split(',');const want=k=>ONLY.includes(k);
+const ONLY=(process.env.ONLY||'flow,pick,bill,cars,lock,en').split(',');const want=k=>ONLY.includes(k);
 const R=[];const ok=(name,cond,info)=>{R.push([name,!!cond]);console.log((cond?'PASS ':'FAIL ')+name+(info!=null?'  '+(typeof info==='string'?info:JSON.stringify(info)).slice(0,400):''));};
 const route=async pg=>{await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(env.three,'utf8'),contentType:'application/javascript'}));await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));};
 const OKW=JSON.parse(fs.readFileSync(path.join(__dirname,'l10n_ok.json'),'utf8')).concat(['レギュラー','ハイオク','軽油','満タン','精算機','領収書','現金','クレジットカード','セルフ','「軽」','道場レンタカー','返却チェック','スタンプカード']).sort((a,b)=>b.length-a.length);
@@ -45,7 +45,7 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
  const DRIVE=async(pg,o)=>pg.evaluate(async o=>{const D=window.__dojo,r=D.r17,Rr=r.R17,V=D.svc16,w=ms=>new Promise(x=>setTimeout(x,ms));const out={fuelOpened:false,svcSteps:0};
   document.getElementById('r17Depart').click();await w(100);out.run=D.state()==='run'&&D.L().key==='rent17';out.decals=Rr.decals.filter(m=>m.parent).length;
   D.manual=true;let t=0;const dt=1/60;
-  while(t<420&&D.state()==='run'){if(Rr.fuelOpen){out.fuelOpened=true;if(o.noFuel){r.r17FuelDone(false);const g=D.L()._st.g;g.r17.fu=-1;}else{const c=V.SVC_SC[V.SVC.k];if(c&&V.SVC.k){for(let i=0;i<c.steps.length;i++){const S=c.steps[i];if(S.pad){V.svcKey('5');V.svcKey('OK');}else V.svcPick(S.a);V.svcNext();out.svcSteps++;}
+  while(t<420&&D.state()==='run'){if(Rr.fuelOpen){out.fuelOpened=true;if(o.noFuel){r.r17FuelDone(false);out.quit=D.L()._st.g.r17.quit;}else{const c=V.SVC_SC[V.SVC.k];if(c&&V.SVC.k){for(let i=0;i<c.steps.length;i++){const S=c.steps[i];if(S.pad){V.svcKey('5');V.svcKey('OK');}else V.svcPick(S.a);V.svcNext();out.svcSteps++;}
      const b=document.getElementById('r17FuelGo');out.fuelBtn=!!b;if(b)b.click();}}}
    if(o.bump&&!out.bumped&&D.sim.s>200){window.__dojo.r17.R17.z[0]=0.35;out.bumped=true;}
    const f=D.coachPolicy();D.runFrame(dt,f);t+=dt;if(Math.round(t*60)%600===0)await w(0);}
@@ -74,12 +74,17 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
   // 第二趟：漏拍一處舊傷、不加油、中途有前方車損 → B／C、NOC＋補油
   const b=await PICK(pg,{seed:23,view:false,skip:null});const skip=[b.spots[0]];await pg.evaluate(()=>{});
   const b2=await PICK(pg,{seed:23,view:false,skip});ok('second rental: one mark left unphotographed',b2.found.length===b2.spots.length-1&&!b2.found.includes(skip[0]),{found:b2.found,skip});
-  const d2=await DRIVE(pg,{noFuel:true,bump:true});ok('no-fuel run reaches return',d2.phase==='ret'&&d2.fu!==2,{phase:d2.phase,fu:d2.fu});
+  const d2=await DRIVE(pg,{noFuel:true,bump:true});ok('closing the pump screen = leave without fuel; run still reaches return',d2.phase==='ret'&&d2.fu===0&&d2.fuelOpened,{phase:d2.phase,fu:d2.fu});
   const r2=await RET(pg,false);
   ok('missed mark charged as damage (NOC), not full → fuel fee, ETC left in car',r2.missed.includes(skip[0])&&r2.items.includes('noc')&&r2.items.includes('fuel')&&!r2.fueled,{missed:r2.missed,items:r2.items});
   ok('bill total = NOC 20,000 + fuel 3,080',r2.total===20000+14*220,r2.total);ok('not perfect: grade C, no new stamp',r2.grade==='C'&&!r2.stamped&&r2.stamps===1,{g:r2.grade,st:r2.stamped,n:r2.stamps});
   ok('receipt lists the missed mark and new front damage',/沒記錄|not recorded/.test(r2.txt)&&/前方|Front/.test(r2.txt),r2.txt.slice(0,300));
   await ctx.close();}
+ if(want('pick')){const[ctx,pg]=await open('test.html');   // 只練取車、只練還車
+  const p=await pg.evaluate(async()=>{const D=window.__dojo,r=D.r17,Rr=r.R17,w=ms=>new Promise(x=>setTimeout(x,ms));r.seed(9);r.openBrief(r.idx());await w(300);document.getElementById('r17Pick').click();await w(300);const walk=Rr.phase==='walk';
+   const s0=Rr.spots[0];r.r17Found(s0,s0.mesh.getWorldPosition(new THREE.Vector3()));r.r17WalkDone(true);await w(100);const b=document.getElementById('r17Signed');b.disabled=false;b.click();await w(100);const txt=document.getElementById('r17Sheet').innerText,ph=Rr.phase,n=Rr.spots.length;
+   r.openBrief(r.idx());await w(200);document.getElementById('r17Ret').click();await w(200);return{walk,ph,n,txt,st:D.state(),mode:Rr.mode,found:Object.keys(Rr.found).length===Rr.spots.length,dec:Rr.decals.length};});
+  ok('pick-up only: walk → sign → result lists the missed marks',p.walk&&p.ph==='pickres'&&p.txt.includes('1／'+p.n)&&/沒拍到/.test(p.txt),p);ok('return only: drives straight off with old marks already recorded',p.st==='run'&&p.mode==='ret'&&p.found&&p.dec>=3,{st:p.st,mode:p.mode,f:p.found,dec:p.dec});await ctx.close();}
  if(want('bill')){const[ctx,pg]=await open('test.html');
   const b=await pg.evaluate(()=>{const r=window.__dojo.r17,B=o=>r.r17Bill(Object.assign({plan:'cdw',missed:0,newAny:false,fueled:true,late:false},o)).total;
    const z=r.R17.z;z[0]=z[1]=z[2]=z[3]=0;const n0=r.r17NewDmg().any;z[2]=0.5;const n1=r.r17NewDmg();z[2]=0;window.__dojo.C161={z:[0,0.7,0,0]};const n2=r.r17NewDmg();delete window.__dojo.C161;
