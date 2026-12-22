@@ -4,7 +4,7 @@ const HQV=process.argv[2]||'on',SZ=(process.argv[3]||'390x844').split('x').map(N
 const OUT=path.join(env.WORK,'sch17',process.env.OUTD||'final'),CK=process.env.CK==='1';fs.mkdirSync(OUT,{recursive:true});
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQV,car:'yaris',tod:'day',weather:'clear'});
 (async()=>{const {br,pg,errs}=await open(SZ[0],SZ[1],DPR,{init:(CK?'window.__CK=1;':'')+`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.tabhint','1');localStorage.removeItem('snowdojo.sch17ach');localStorage.removeItem('snowdojo.kyt17');}`});
- const shot=async(n,wait)=>{await pg.evaluate(()=>{try{window.__ev('cd=0');if(window.__dojo.state()==='run')window.__dojo.hud();}catch(e){}});await frames(pg,wait||8);await pg.screenshot({path:path.join(OUT,n+'.png'),timeout:300000});console.log('shot',n);};
+ const shot=async(n,wait)=>{await pg.evaluate(()=>{try{window.__ev('cd=0');if(window.__dojo.state()==='run'){window.__dojo.hud();window.__ev('cam.init=false');}}catch(e){}});await frames(pg,wait||8);await pg.screenshot({path:path.join(OUT,n+'.png'),timeout:300000});console.log('shot',n);};
  const ev=(f,a)=>pg.evaluate(f,a);
  try{await ev(HQV=>{const D=window.__dojo,E=window.__ev;if(E('settings').hq!==HQV)E('hqSetLevel')(HQV);D.manual=true;},HQV);await pg.waitForTimeout(1500);
   if(ONLY.includes('school')){

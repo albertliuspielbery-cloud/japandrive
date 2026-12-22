@@ -463,12 +463,13 @@ function schUiTop(U){if(VIS.frameN%15)return;const hud=$('hud');if(!hud)return;c
  for(const e of hud.querySelectorAll(':scope>*,:scope>*>*')){if(e===U.el||U.el.contains(e)||e.contains(U.el)||e===U.rg||e===U.pop||e.hidden||!e.offsetParent)continue;const r=e.getBoundingClientRect();if(r.width<20||r.height<12)continue;
   if(land){if(r.height>90||r.left>W*.24||r.top>H*.42||r.width>W*.4||getComputedStyle(e).visibility==='hidden'||+getComputedStyle(e).opacity<.1)continue;}
   else if(r.height>200||r.left<W*.55||r.bottom<100||r.top>top+40)continue;top=Math.max(top,r.bottom+6);}
- if(land)top=Math.min(top,H*.36);if(U.top!==top){U.top=top;U.el.style.top=top+'px';}const b=U.el.getBoundingClientRect();U.box=[b.left,b.top,b.bottom,b.right];}
+ if(land)top=Math.min(top,H*.36);if(U.top!==top){U.top=top;U.el.style.top=top+'px';}schUiBox(U);}
+function schUiBox(U){const b=U.el.getBoundingClientRect();U.box=[b.left,b.top,b.bottom,b.right];}
 function schUiFrame(){const U=SCH.ui;if(!U)return;const lv=L,S=lv&&schIs(lv)&&lv._st&&lv._st.sch;const show=!!S&&(state==='run'||state==='pause')&&!tut;if(U.el.hidden===show)U.el.hidden=!show;
  if(!show){if(U.rg.children.length){U.rg.textContent='';U.rings={};}return;}
  schUiTop(U);const v=schLive(S);if(U.last.v!==v){U.last.v=v;U.sc.textContent=v;U.bar.style.width=v+'%';U.el.classList.toggle('lo',v<60);}
  if(U.last.h!==S.home){U.last.h=S.home;U.kids.textContent=i18nT(SCH_TKIDS,{0:S.home,1:S.homeN});}
- if(U.last.c!==S.combo){U.last.c=S.combo;U.combo.hidden=S.combo<2;U.combo.textContent=i18nT(SE('預判 ×{0}','Anticipated ×{0}'),{0:S.combo});if(S.combo>=2){U.combo.classList.remove('bump');void U.combo.offsetWidth;U.combo.classList.add('bump');}}
+ if(U.last.c!==S.combo){U.last.c=S.combo;U.combo.hidden=S.combo<2;U.combo.textContent=i18nT(SE('預判 ×{0}','Anticipated ×{0}'),{0:S.combo});if(S.combo>=2){U.combo.classList.remove('bump');void U.combo.offsetWidth;U.combo.classList.add('bump');}schUiBox(U);}
  schRings(S,U);}
 // 預兆圈：每幀從物件「實際位置」投影到畫面（看得到＝圈在那裡）
 const _schV=new THREE.Vector3();
@@ -480,9 +481,10 @@ function schRings(S,U){const cv=renderer.domElement,W=cv.clientWidth,H=cv.client
  for(const[k]of SCH_HZ){const h=S.hz[k];if(h.om==null)continue;const age=h.res?S.t-h.rs:0;if(h.res&&age>2.2)continue;const v=schAnchor(S,k);if(!v)continue;
   const dist=v.distanceTo(camera.position);v.project(camera);if(v.z>1||v.z<-1||Math.abs(v.x)>1.2||Math.abs(v.y)>1.2)continue;keep[k]=1;
   let r=U.rings[k];if(!r){r=U.rings[k]=gameEl('div','sch-ring',null,U.rg);r.innerHTML='<i></i><span></span>';r._k='';}
-  const st=h.res?('r'+h.res):h.re!=null?'go':'om';if(r._k!==st){r._k=st;r.className='sch-ring sch-'+st+(r._dn?' dn':'');r.lastChild.textContent=i18nT(h.res?SCH_RES[h.res]+(h.res==='A'?' ✓':''):SCH_RING[k]);}
+  const st=h.res?('r'+h.res):h.re!=null?'go':'om';if(r._k!==st){r._k=st;r.className='sch-ring sch-'+st+(r._dn?' dn':'');r.lastChild.textContent=i18nT(h.res?SCH_RES[h.res]+(h.res==='A'?' ✓':''):SCH_RING[k]);r._w=r.lastChild.offsetWidth||80;}
   const sz=clamp(1100/Math.max(dist,4),34,112),x=(v.x*.5+.5)*W,y=(-v.y*.5+.5)*H;r.style.transform='translate('+(x|0)+'px,'+(y|0)+'px)';r.firstChild.style.width=r.firstChild.style.height=(sz|0)+'px';r.style.opacity=h.res?clamp(1-(age-1.4)/.8,0,1):1;
-  const bx=U.box,hit=!!bx&&x+90>bx[0]&&x-90<bx[3]&&y-sz/2-24<bx[2]&&y>bx[1];if(r._dn!==hit){r._dn=hit;r.classList.toggle('dn',hit);}}
+  const bx=U.box,hw=r._w/2+4,lx=clamp(x,hw,Math.max(hw,W-hw)),hit=!!bx&&lx+hw>bx[0]&&lx-hw<bx[3]&&y-sz/2-24<bx[2]&&y>bx[1];if(r._dn!==hit){r._dn=hit;r.classList.toggle('dn',hit);}
+  const sx=Math.round(clamp(x,r._w/2+6,Math.max(r._w/2+6,W-r._w/2-6))-x);if(r._sx!==sx){r._sx=sx;r.lastChild.style.marginLeft=sx+'px';}}
  for(const k in U.rings)if(!keep[k]){U.rings[k].remove();delete U.rings[k];}}
 
 /* ---------- 計分與講評 ---------- */

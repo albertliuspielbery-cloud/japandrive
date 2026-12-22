@@ -46,9 +46,9 @@ def board(name, title, sub, items, notes):
     d.rectangle([0, H - 72, W, H], fill=NAVY); d.text((36, H - 56), FOOT, font=F(27, 'Regular'), fill=(220, 226, 234))
     im.save(os.path.join(OUT, name), optimize=True); print('ok', name, im.size)
 have = lambda *fs: all(os.path.exists(os.path.join(SRC, f + '.png')) for f in fs)
-if have('S1_brief_meet', 'S9_result_list'):
+if have('S1_brief_top', 'S9_result_top', 'S9_result_list'):
     board('3_通學路_開始與講評_實機.png', '玩法 3：通學路（スクールゾーン）', '實際遊戲畫面｜開始畫面與講評',
-          [('S1_brief_meet', '開始畫面'), ('S9_result_list', '講評畫面')],
+          [('S1_brief_top', '開始畫面'), ('S9_result_list', '講評畫面')],
           ['開始前：沒有中央線的生活道路速限 30（2026-09-01 起），先看這關會遇到什麼。', '講評：危險預知分數（預兆反應 60＋安全距離 20＋速度 20）、每個危險標預判／及時／太晚、小朋友到家數、可以更好的一個地方（看那一刻重播）、成就。'])
 if have('S2_kids', 'S5_crossing'):
     board('3_通學路_遊玩中_實機.png', '玩法 3：通學路｜遊玩中', '實際遊戲畫面｜預兆圈跟著真的人走；右上：危險預知分數、小朋友到家、預判連擊',

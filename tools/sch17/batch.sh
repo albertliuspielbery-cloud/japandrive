@@ -14,6 +14,6 @@ for k in "$@";do echo "== $k $(date +%T)";case $k in
  tghost) L node tools/suites/tghost.js >$O/$k.log 2>&1;;
  trest16) ONLY=perf L node tools/suites/trest16.js >$O/$k.log 2>&1;;
  ts19) (cd tools/work && KEYS=${KEYS:-school17,okinawa,biei} L node ../suites/ts19.js test.html) >$O/$k.log 2>&1;;
- selftest) SELFTEST=1 python3 app/mkapp.py >/dev/null && L node tools/hq2/selftest_run.js >$O/$k.log 2>&1; python3 app/mkapp.py >/dev/null; (cd tools && node gen_pages.js >/dev/null);;
+ selftest) flock /home/claude/wk/chromium.lock bash -c "SELFTEST=1 python3 app/mkapp.py >/dev/null && timeout 800 node tools/hq2/selftest_run.js >$O/selftest.log 2>&1; python3 app/mkapp.py >/dev/null"; (cd tools && node gen_pages.js >/dev/null);;
  *) echo "unknown $k";;
 esac;grep -E "FAIL|SUMMARY" $O/$k.log 2>/dev/null | tail -12;done

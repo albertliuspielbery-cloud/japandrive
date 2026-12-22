@@ -286,8 +286,9 @@ function kytRingsUi(){const U=KYT.ui;if(!U||U.h.hidden)return;const q=KYT.q;if(!
   const st=found?'ok':'miss';if(e._s!==st+KYT.ph){e._s=st+KYT.ph;e.className='kyt-hz '+st;const h=q.hz[z.i];e.lastChild.textContent=KYT.ph==='tap'?'✓':(found?'✓ ':i18nT(KS('漏掉：','Missed: ')))+i18nT(h.n);}
   const sz=Math.max(44,z.r*2);e.style.transform='translate('+(z.x|0)+'px,'+(z.y|0)+'px)';e.firstChild.style.width=e.firstChild.style.height=(sz|0)+'px';
   // 標籤不要疊在一起：跟前面的標籤重疊就改放到圈的下面
-  const lw=Math.min(240,(e.lastChild.textContent.length*13+20)),ly=z.y-sz/2-14;let below=false;for(const b of placed)if(Math.abs(b.x-z.x)<(b.w+lw)/2&&Math.abs(b.y-ly)<26){below=true;break;}
-  e.classList.toggle('below',below);placed.push({x:z.x,y:below?z.y+sz/2+14:ly,w:lw});}
+  const lw=e._lw!=null&&e._lt===e.lastChild.textContent?e._lw:(e._lt=e.lastChild.textContent,e._lw=e.lastChild.offsetWidth||80),ly=z.y-sz/2-14;let below=false;for(const b of placed)if(Math.abs(b.x-z.x)<(b.w+lw)/2&&Math.abs(b.y-ly)<26){below=true;break;}
+  e.classList.toggle('below',below);{const Wd=renderer.domElement.clientWidth,sx=Math.round(clamp(z.x,lw/2+6,Math.max(lw/2+6,Wd-lw/2-6))-z.x);if(e._sx!==sx){e._sx=sx;e.lastChild.style.marginLeft=sx+'px';}}   // 靠邊的標籤往內移
+placed.push({x:z.x,y:below?z.y+sz/2+14:ly,w:lw});}
  for(const k in E)if(!keep[k]){E[k].remove();delete E[k];}
  const mk=U.h.querySelector('.kyt-marks'),now=performance.now();for(const m of KYT.marks||[]){if(!m.el){m.el=gameEl('div','kyt-mk '+(m.ok?'ok':'ng'),null,mk);m.el.textContent=m.txt;m.el.style.transform='translate('+(m.x|0)+'px,'+(m.y|0)+'px)';}if(now-m.t>1400&&m.el.parentNode){m.el.parentNode.removeChild(m.el);}}
  if(KYT.marks&&KYT.marks.length>12)KYT.marks=KYT.marks.filter(m=>m.el&&m.el.parentNode);}
