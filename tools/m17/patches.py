@@ -1,0 +1,69 @@
+# [1.7] 整合時要套在各分支區塊上的修正（主控 2026-12-22 核准）。分支有新頭時整塊換掉、再套一次；
+#   （舊, 新[, 說明]）；re: 開頭＝正規表示式。找不到舊字串、也沒有新字串 → merge17.py 停下來（分支改寫過，要人看）。
+RE='re:'
+COMMON={
+ # 只補沒有的鍵：後面的段落不能蓋掉全 App 既有的英文（i18n17 見 [1.7-KEYS]）；同一段自己登記過的可以更新
+ 'obj':('Object.assign(I18N_EN,{','i18n17o(\'%s\',{'),
+}
+P={
+'1.6.1-CRASH':[
+ (RE+r'\bc161(NR|Log)\b',r'cr161\1'),                       # 和 [1.6.1-CAR] 的 c161NR／c161Log 同名（後面的會蓋掉前面的）
+ ("Object.assign(I18N_EN,{","i18n17o('CRASH',{"),
+],
+'1.7-SCH':[
+ ("a.down=true;PPL.downs.push(a);","a.down=true;pplDownPrep(a);PPL.downs.push(a);"),   # 新版 PPL 坐姿要先算進度，不然是 NaN
+ ("const SE=(zh,en)=>{SCH_EN[zh]=en;I18N_EN[zh]=en;return zh;}","const SE=(zh,en)=>{SCH_EN[zh]=en;i18n17('SCH',zh,en);return zh;}"),
+ ("Object.assign(I18N_EN,SCH_EN);","i18n17o('SCH',SCH_EN);"),
+ (RE+r'\bhazard-awareness score','hazard-prediction score'),
+ ("'Hazard awareness'","'Hazard prediction'"),
+],
+'1.7-KYT':[
+ ("const KS=(zh,en)=>{KYT_EN[zh]=en;I18N_EN[zh]=en;return zh;}","const KS=(zh,en)=>{KYT_EN[zh]=en;i18n17('KYT',zh,en);return zh;}"),
+ ("Object.assign(I18N_EN,KYT_EN);","i18n17o('KYT',KYT_EN);"),
+],
+'1.7-RENT':[
+ # 主控決定：改放「情境玩法」，不放基礎必練（免費玩家的「下一關」不會卡在鎖住的關）
+ ("queueMicrotask(()=>{try{if(!LEVELS.some(l=>l.key==='rent17'))LEVELS.push(G17R);}catch(e){r17Log(e,'push');}});","queueMicrotask(()=>queueMicrotask(()=>{try{fkRegLevel(G17R,2);}catch(e){r17Log(e,'push');}}));   // [1.7-MERGE] 放「情境玩法」分組"),
+ (RE+r"try\{G19_GROUP\.rent17='basic';for\(const O of\[G19_ORDER[^\n]*?r17Log\(e,'group'\);\}\n",""),
+ ("R17T('基礎 · 租車還車','Basics · Car rental')","R17T('情境玩法 · 租車還車','Situations · Car rental')"),
+ (RE+r"\{const _ir=iapRows;iapRows=function\(\)\{const R=_ir\.apply\(this,arguments\);try\{const has=LEVELS\.some\(l=>l\.key==='rent17'[\s\S]*?r17Log\(e,'iap rows'\);\}return R;\};\}\n","// [1.7-MERGE] 對照表：算在「情境玩法」那一列（[1.7-FORK]），不另外加列\n"),
+ ("[R17T('前方','Front'),R17T('後方','Rear'),","[R17T('車頭','Front'),R17T('車尾','Rear'),"),   # 「前方」全 App 是 Ahead:
+ ("zoom:R17T('放大','Zoom')","zoom:R17T('拉近','Zoom in')"),                                              # 「放大」全 App 是 Bigger
+ (RE+r"jdojo\.rent17","snowdojo.rent17"),
+],
+'1.7-FORK':[
+ ("o.push(lv.key);o.sort((a,b)=>(FK_ORD[a]??50)-(FK_ORD[b]??50));}FK_ORD[lv.key]=order;","o.push(lv.key);}FK_ORD[lv.key]=order;o.sort((a,b)=>(FK_ORD[a]??50)-(FK_ORD[b]??50));"),   # 先記順序再排
+ (RE+r"1\.7 新玩法：到日本才會遇到的狀況","到日本才會遇到的狀況"),
+ (RE+r"情境玩法（1\.7 新玩法）","情境玩法"),
+ ("'New in 1.7: situations you only meet in Japan, practised step by step'","'Situations you only meet in Japan, practised step by step'"),
+ (",'情境玩法':'Situations (new in 1.7)'",""),
+ ("Object.assign(I18N_EN,{","i18n17o('FORK',{"),
+],
+'1.7-EXIT':[
+ ("Object.assign(I18N_EN,{","i18n17o('EXIT',{"),
+ (RE+r"' 分':'0 分'\]","' 分鐘':'0 分鐘']"),("'+{0} 分':'+{0} min','{0} 分':'{0} min'","'+{0} 分鐘':'+{0} min','{0} 分鐘':'{0} min'"),   # 「{0} 分」KYT 是分數
+ ("'照指示回頭':'繼續')","'照指示回頭':'繼續往前')"),("'繼續':'Continue'","'繼續往前':'Continue'"),       # 「繼續」是暫停鈕的 Resume
+ (RE+r"jdojo\.(ach17|ex17mode)",r"snowdojo.\1"),
+],
+'1.7-NAV':[
+ ("Object.assign(I18N_EN,{","i18n17o('NAV',{"),
+ (RE+r"jdojo\.(ach17|nav17lv)",r"snowdojo.\1"),
+],
+'1.7-FERRY':[
+ ("fkRegLevel(G17F,50);","fkRegLevel(G17F,5);"),
+ ("FYT('基礎 · 汽車渡輪','Basics · Car ferry')","FYT('情境玩法 · 汽車渡輪','Situations · Car ferry')"),
+ (RE+r"if\(typeof iapRows==='function'\)\{const _r=iapRows;[\s\S]*?fyLog\(e,'iap'\);\}return R;\};\}\n","// [1.7-MERGE] 對照表：算在「情境玩法」那一列（[1.7-FORK]），不另外加列（原本會出現兩次）\n"),
+ (RE+r"jdojo\.ferry17","snowdojo.ferry17"),
+],
+'1.7-REGION':[
+ (RE+r'\bR17\b','RG17'),                                     # 和 [1.7-RENT] 的 const R17 同名（整支 App 語法錯誤）
+],
+}
+# 測試檔、工具也要跟著換的字串（檔名前綴 → 修正）
+T={
+ 'tools/suites/tcrash161.js':[(RE+r'\bc161(NR|Log)\b',r'cr161\1')],
+ 'tools/suites/trent17.js':[(RE+r"jdojo\.rent17","snowdojo.rent17")],
+ 'tools/suites/texit17.js':[(RE+r"jdojo\.(ach17|ex17mode)",r"snowdojo.\1")],
+ 'tools/suites/tnav17.js':[(RE+r"jdojo\.(ach17|nav17lv)",r"snowdojo.\1")],
+ 'tools/suites/tferry17.js':[(RE+r"jdojo\.ferry17","snowdojo.ferry17")],
+}

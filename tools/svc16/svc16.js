@@ -116,7 +116,7 @@ try{for(const k in SVC_EN)if(!(k in I18N_EN))I18N_EN[k]=SVC_EN[k];}catch(e){__el
 
 // ---- 狀態、成績 ----
 const SVC={k:null,i:0,mis:0,stepMis:0,answered:false,pad:'',best:{}};
-try{SVC.best=JSON.parse(localStorage.getItem('jdojo.svc16')||'{}')||{};}catch(e){SVC.best={};}
+try{SVC.best=JSON.parse(localStorage.getItem('snowdojo.svc16')||'{}')||{};}catch(e){SVC.best={};}
 function svcLocked(k){const c=SVC_SC[k];return !!(c&&!c.free&&typeof IAP!=='undefined'&&IAP.active&&!IAP.owned);}
 function svcGrade(m){return m===0?'A':m<=2?'B':'C';}
 const svcE=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -166,7 +166,7 @@ function svcKey(v){const c=SVC_SC[SVC.k];if(!c||SVC.answered)return false;const 
  if(v==='C')SVC.pad='';else if(v==='OK'){if(!SVC.pad)return false;if(SVC.pad===S.pad){svcRight(S);return true;}svcWrong(S,-1);SVC.pad='';}else if(SVC.pad.length<3)SVC.pad+=v;
  const d=$('svcPadV');if(d)d.textContent=SVC.pad?SVC.pad.padStart(2,'0'):'--';return false;}
 function svcNext(){const c=SVC_SC[SVC.k];if(!c||!SVC.answered)return;SVC.i++;if(SVC.i<c.steps.length){svcShow();return;}svcResult();}
-function svcResult(){const c=SVC_SC[SVC.k],g=svcGrade(SVC.mis),body=$('svcBody');const old=SVC.best[SVC.k];if(!old||g<old){SVC.best[SVC.k]=g;try{localStorage.setItem('jdojo.svc16',JSON.stringify(SVC.best));}catch(e){}}
+function svcResult(){const c=SVC_SC[SVC.k],g=svcGrade(SVC.mis),body=$('svcBody');const old=SVC.best[SVC.k];if(!old||g<old){SVC.best[SVC.k]=g;try{localStorage.setItem('snowdojo.svc16',JSON.stringify(SVC.best));}catch(e){}}
  try{gameSfx(g==='A'?'star':'ok');}catch(e){}
  body.innerHTML='<div class="svc-res"><div class="svc-grade g'+g+'">'+g+'</div><p class="svc-rl">'+(g==='A'?SVC_UI.rA:g==='B'?SVC_UI.rB:SVC_UI.rC)+'</p><p class="svc-rm">'+(SVC.mis?svcE(svcF(SVC_UI.mis,[SVC.mis])):SVC_UI.mis0)+'</p></div>'+
   '<section class="panel svc-tip"><h2>'+SVC_UI.tip+'</h2><p>'+c.tip+'</p></section><div class="actions"><button type="button" class="btn primary" id="svcAgain">'+SVC_UI.again+'</button><button type="button" class="btn" id="svcBack">'+SVC_UI.back+'</button></div>';

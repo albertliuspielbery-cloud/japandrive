@@ -29402,6 +29402,21 @@ function sngCheck(){return SNG.gaps.map(g=>{const ends=ad=>{let a=null,b=null;co
  return{k:g.k,hq:g.hq,s:+g.s.toFixed(1),sd:g.sd,c:g.c.map(x=>+x.toFixed(2)),p:g.p.map(x=>+x.toFixed(2)),wall0:+g.wall0.toFixed(2),floor:+fmax.toFixed(2),e45:ends(4.5),e8:ends(8),boxes:g.boxes};});}
 try{if(window.__dojo)window.__dojo.sng={SNG,check:sngCheck,H:(s,d)=>{const g=sngGapAt(s,d);return g?sngH(g,s,Math.abs(d)):null;}};}catch(e){}
 /* ===== [1.5-SNOWGAP] end ===== */
+/* ===== [1.7-KEYS] 存檔鍵改成 snowdojo. 開頭（一次性搬移）、英文登記不蓋掉既有的鍵 =====
+   App 的進度備份只認 snowdojo. 開頭（gameSaveMirror／開機還原）；1.6 的情境練習和 1.7 的新玩法原本用 jdojo. → 還原後成績不見。
+   新鍵沒有、舊鍵有 → 複製過去（舊鍵留著不動），搬過一次就記 snowdojo.mig17，之後不再搬（使用者清掉的成績不會又跑回來）。
+   放在 [1.6-SVC] 前面：各段落載入時就會讀自己的成績。 */
+function k17Migrate(){let n=0;try{const ls=window.localStorage;if(ls.getItem('snowdojo.mig17')==='1')return 0;const old=[];
+  for(let i=0;i<ls.length;i++){const k=ls.key(i);if(k&&k.indexOf('jdojo.')===0)old.push(k);}
+  for(const k of old){const nk='snowdojo.'+k.slice(6);if(ls.getItem(nk)==null){ls.setItem(nk,ls.getItem(k));n++;}}
+  if(old.length)ls.setItem('snowdojo.mig17','1');}catch(e){try{__elog(e,'k17 migrate');}catch(_){}}return n;}
+k17Migrate();
+// 後面的段落登記英文：全 App 已經有的鍵不動（同一段自己登記過的可以更新）。i18n17Skip＝被擋下、而且英文不一樣的（檢查用）
+const I18N17=new Map(),I18N17_SKIP=[];
+function i18n17(tag,zh,en){const o=I18N17.get(zh);if(o===tag||!(zh in I18N_EN)){I18N_EN[zh]=en;I18N17.set(zh,tag);}else if(I18N_EN[zh]!==en)I18N17_SKIP.push([tag,zh,en,I18N_EN[zh]]);return zh;}
+function i18n17o(tag,o){for(const k in o)i18n17(tag,k,o[k]);return I18N_EN;}
+try{if(window.__dojo)Object.assign(window.__dojo,{k17Migrate,I18N17,I18N17_SKIP});}catch(e){}
+/* ===== [1.7-KEYS] end ===== */
 /* ===== [1.6-SVC] 情境練習：自助加油（セルフ給油）、投幣停車場（コインパーキング）
    入口：大補帖「停車與加油」那一章標題下的卡片，不用開車，全部用點的（手機單手可玩）。
    免費：一般租車加油、白天投幣停車場；完整版：露營車（柴油＋信用卡）、夜間＋最大料金算錢。
@@ -29520,7 +29535,7 @@ try{for(const k in SVC_EN)if(!(k in I18N_EN))I18N_EN[k]=SVC_EN[k];}catch(e){__el
 
 // ---- 狀態、成績 ----
 const SVC={k:null,i:0,mis:0,stepMis:0,answered:false,pad:'',best:{}};
-try{SVC.best=JSON.parse(localStorage.getItem('jdojo.svc16')||'{}')||{};}catch(e){SVC.best={};}
+try{SVC.best=JSON.parse(localStorage.getItem('snowdojo.svc16')||'{}')||{};}catch(e){SVC.best={};}
 function svcLocked(k){const c=SVC_SC[k];return !!(c&&!c.free&&typeof IAP!=='undefined'&&IAP.active&&!IAP.owned);}
 function svcGrade(m){return m===0?'A':m<=2?'B':'C';}
 const svcE=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -29570,7 +29585,7 @@ function svcKey(v){const c=SVC_SC[SVC.k];if(!c||SVC.answered)return false;const 
  if(v==='C')SVC.pad='';else if(v==='OK'){if(!SVC.pad)return false;if(SVC.pad===S.pad){svcRight(S);return true;}svcWrong(S,-1);SVC.pad='';}else if(SVC.pad.length<3)SVC.pad+=v;
  const d=$('svcPadV');if(d)d.textContent=SVC.pad?SVC.pad.padStart(2,'0'):'--';return false;}
 function svcNext(){const c=SVC_SC[SVC.k];if(!c||!SVC.answered)return;SVC.i++;if(SVC.i<c.steps.length){svcShow();return;}svcResult();}
-function svcResult(){const c=SVC_SC[SVC.k],g=svcGrade(SVC.mis),body=$('svcBody');const old=SVC.best[SVC.k];if(!old||g<old){SVC.best[SVC.k]=g;try{localStorage.setItem('jdojo.svc16',JSON.stringify(SVC.best));}catch(e){}}
+function svcResult(){const c=SVC_SC[SVC.k],g=svcGrade(SVC.mis),body=$('svcBody');const old=SVC.best[SVC.k];if(!old||g<old){SVC.best[SVC.k]=g;try{localStorage.setItem('snowdojo.svc16',JSON.stringify(SVC.best));}catch(e){}}
  try{gameSfx(g==='A'?'star':'ok');}catch(e){}
  body.innerHTML='<div class="svc-res"><div class="svc-grade g'+g+'">'+g+'</div><p class="svc-rl">'+(g==='A'?SVC_UI.rA:g==='B'?SVC_UI.rB:SVC_UI.rC)+'</p><p class="svc-rm">'+(SVC.mis?svcE(svcF(SVC_UI.mis,[SVC.mis])):SVC_UI.mis0)+'</p></div>'+
   '<section class="panel svc-tip"><h2>'+SVC_UI.tip+'</h2><p>'+c.tip+'</p></section><div class="actions"><button type="button" class="btn primary" id="svcAgain">'+SVC_UI.again+'</button><button type="button" class="btn" id="svcBack">'+SVC_UI.back+'</button></div>';

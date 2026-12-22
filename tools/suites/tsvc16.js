@@ -31,7 +31,7 @@ const PLAY=async(pg,k,wrong)=>pg.evaluate(async([k,wrong])=>{const D=window.__do
   pg.on('pageerror',e=>errs.push(file+': '+e.message));if(extra)await pg.addInitScript(extra);await route(pg);
   await pg.goto('file://'+env.WORK+'/'+file,{timeout:240000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.svc16&&window.__dojo.gameBookOpen&&window.__bootOK,null,{timeout:240000});await pg.waitForTimeout(500);return[ctx,pg];};
  const KS=['fuel','park','camper','night'];
- if(want('zh')){const[ctx,pg]=await open('test.html',`try{localStorage.removeItem('jdojo.svc16')}catch(e){}`);
+ if(want('zh')){const[ctx,pg]=await open('test.html',`try{localStorage.removeItem('snowdojo.svc16')}catch(e){}`);
   const src=await pg.evaluate(o=>{const D=window.__dojo,V=D.svc16,F=V.SVC_FUEL;const P=D.BOOK.find(c=>c[0]==='停車與加油');const it=P?P[1]:[];
    const has=k=>it.some(t=>t===F[k][0]||t.startsWith(F[k][0]));const G=V.G19_FUEL||[];
    return{book:['self','color','static','full'].map(has),oldFuelChapter:D.BOOK.some(c=>c[0]==='加油'),g:[G[0]&&G[0].e===o.g0,G[1]&&G[1].e===o.g1,G[2]&&G[2].e===o.g2],
@@ -50,7 +50,7 @@ const PLAY=async(pg,k,wrong)=>pg.evaluate(async([k,wrong])=>{const D=window.__do
    const r2=await pg.evaluate(async k=>{const V=window.__dojo.svc16,w=ms=>new Promise(r=>setTimeout(r,ms));const c=V.SVC_SC[k];
     for(const S of c.steps){if(S.pad){V.svcKey('5');V.svcKey('OK');}else V.svcPick(S.a);await w(5);V.svcNext();await w(5);}
     const g=document.querySelector('#svcBody .svc-grade').textContent;document.getElementById('svcBack').click();await w(80);const b=document.getElementById('gmBook');
-    const best=b&&b.querySelector('.svc-card[data-k="'+k+'"] .svc-best');return{g,book:!!b&&!b.hidden,best:best?best.textContent:null,svcHidden:document.getElementById('gmSvc').hidden,store:localStorage.getItem('jdojo.svc16')};},k);
+    const best=b&&b.querySelector('.svc-card[data-k="'+k+'"] .svc-best');return{g,book:!!b&&!b.hidden,best:best?best.textContent:null,svcHidden:document.getElementById('gmSvc').hidden,store:localStorage.getItem('snowdojo.svc16')};},k);
    ok(k+' perfect run A, back to guide, best shown',r2.g==='A'&&r2.book&&r2.svcHidden&&/A/.test(r2.best||''),r2);}
   // Escape 關閉回大補帖
   const esc=await pg.evaluate(async()=>{document.querySelector('#gmBook .svc-card[data-k="fuel"]').click();await new Promise(r=>setTimeout(r,50));document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));await new Promise(r=>setTimeout(r,80));
@@ -69,7 +69,7 @@ const PLAY=async(pg,k,wrong)=>pg.evaluate(async([k,wrong])=>{const D=window.__do
    await p2.evaluate(async()=>{const V=window.__dojo.svc16;V.svcPick(0);V.svcNext();V.svcKey('5');await new Promise(r=>setTimeout(r,50));document.getElementById('gmSvc').scrollTop=0;});await p2.waitForTimeout(300);
    await p2.screenshot({path:path.join(O,'d_pad.png')});await c2.close();}
   else await ctx.close();}
- if(want('lock')){const[ctx,pg]=await open('test.html',`window.__APP=1;window.__IAP_FORCE=1;try{localStorage.removeItem('jdojo.svc16')}catch(e){}`);
+ if(want('lock')){const[ctx,pg]=await open('test.html',`window.__APP=1;window.__IAP_FORCE=1;try{localStorage.removeItem('snowdojo.svc16')}catch(e){}`);
   const r=await pg.evaluate(async()=>{const D=window.__dojo,V=D.svc16;D.gameBookOpen();const w=ms=>new Promise(r=>setTimeout(r,ms));const box=document.querySelector('#gmBook .svc-box');
    const lk=[...box.querySelectorAll('.svc-card')].map(b=>b.dataset.k+':'+b.classList.contains('svc-lk'));box.querySelector('[data-k="camper"]').click();await w(80);
    const iap=document.getElementById('iapSheet');const iapOn=!!iap&&!iap.hidden;const svcOff=!document.getElementById('gmSvc')||document.getElementById('gmSvc').hidden;
