@@ -31245,6 +31245,14 @@ function c161Apply(I,FG,FJ,FW,a,na,ca,cs,da,k0,k1){for(let j=0,n=I.length,L=a.le
   if(na){const nx=na[i],ny=na[i+1],nz=na[i+2],x=nx-(FJ[q]*nx+FJ[q+1]*ny+FJ[q+2]*nz)*da,y=ny-(FJ[q+3]*nx+FJ[q+4]*ny+FJ[q+5]*nz)*da,z=nz-(FJ[q+6]*nx+FJ[q+7]*ny+FJ[q+8]*nz)*da,l=1/(Math.sqrt(x*x+y*y+z*z)||1);na[i]=x*l;na[i+1]=y*l;na[i+2]=z*l;}
   if(ca){const w=0.22*FW[j],f=(1-w*k1)/(1-w*k0),c=vi*cs;ca[c]*=f;ca[c+1]*=f;ca[c+2]*=f;}}}
 function c161Jit(){if(C161.jit)return;C161.jit=1;const N=600,I=new Int32Array(N),f=n=>new Float32Array(n).fill(0.01),a=f(N*3),na=f(N*3),ca=f(N*3),G=f(N*3),J=f(N*9),W=f(N);for(let i=0;i<N;i++)I[i]=i;for(let r=0;r<120;r++){c161Apply(I,G,J,W,a,na,ca,3,.01,0,.1);if(r%3===0)c161Apply(I,G,J,W,a,na,null,3,.01,0,.1);}}
+// 車牌只有 4 個角，跟不上後面保險桿的凹凸 → 會半張埋進車殼。撞完把它整片擺在後面車殼最凸的地方前面 1 cm（傾斜照兩側）
+function c161PlateCand(R,B,sg){const M=C161.platec||(C161.platec=new WeakMap());let m=M.get(R);if(!m)M.set(R,m={});if(m[sg])return m[sg];const L=[];for(let i=0;i<R.length;i+=3)if(R[i]>B.x0-0.12&&R[i]<B.x1+0.12&&R[i+1]>B.y0-0.06&&R[i+1]<B.y1+0.06&&sg*R[i+2]>B.z-0.25)L.push(i);return m[sg]=Int32Array.from(L);}
+function c161Plate(P,body){const p=P.find(q=>q.kind==='plate');if(!p||p.o.geometry===p.g0)return;const R0=p.g0.attributes.position.array,A=p.o.geometry.attributes.position,a=A.array;
+ for(const sg of[1,-1]){if(!(C161.z[sg>0?0:1]>0.004))continue;const V=[],B={x0:9,x1:-9,y0:9,y1:-9,z:-9};
+  for(let i=0;i<R0.length;i+=3){if(sg*R0[i+2]<=0)continue;V.push(i);B.x0=Math.min(B.x0,R0[i]);B.x1=Math.max(B.x1,R0[i]);B.y0=Math.min(B.y0,R0[i+1]);B.y1=Math.max(B.y1,R0[i+1]);B.z=Math.max(B.z,sg*R0[i+2]);}
+  if(!V.length)continue;const L=c161PlateCand(c161Rest(body,body.o.geometry).pos,B,sg),D=body.o.geometry.attributes.position.array;if(!L.length)continue;const xm=(B.x0+B.x1)/2,w=Math.max(.05,B.x1-B.x0);let zl=-9,zr=-9;
+  for(const i of L){const x=D[i],z=sg*D[i+2];if(x<xm){if(z>zl)zl=z;}else if(z>zr)zr=z;}if(zl<-8)zl=zr;if(zr<-8)zr=zl;
+  const k=clamp((zr-zl)/(w*0.6),-0.35,0.35);let up=-9;for(const i of L)up=Math.max(up,sg*D[i+2]-k*(D[i]-xm));for(const i of V)a[i+2]=sg*(up+k*(R0[i]-xm)+0.01);A.needsUpdate=true;}}
 function c161Shape(){const P=c161Parts();if(!P)return;const body=P.find(p=>p.kind==='body')||P[0];
  const ZA=C161.zaM||(C161.zaM=new WeakMap());   // 每個幾何自己記已經套了多少（幾何被換掉、換回來都不會重複套）
  const bb=c161BB(P);let any=false;
@@ -31254,7 +31262,7 @@ function c161Shape(){const P=c161Parts();if(!P)return;const body=P.find(p=>p.kin
    const F=c161Field(p,zn,bb,g);if(!F.idx.length)continue;const a=A.array,na=Nn&&!Nn.isInterleavedBufferAttribute?Nn.array:null,ca=Cc&&!Cc.isInterleavedBufferAttribute&&Cc.itemSize>=3?Cc.array:null,cs=Cc?Cc.itemSize:3;
    c161Apply(F.idx,F.g,F.J,F.w,a,na,ca,cs,da,Math.min(1,z0),Math.min(1,z1));
    A.needsUpdate=true;if(na)Nn.needsUpdate=true;if(ca)Cc.needsUpdate=true;if(p===body&&!(g.userData&&g.userData.c161sub))g.computeBoundingSphere();}}
- C161.za=C161.z.slice();C161.retF=0.26*C161.z[0];C161.retR=0.26*C161.z[1];if(any){C161.cnt.shape++;c161LampPlace();try{c161ScuffBuild(body,bb);}catch(e){c161Log(e,'scuff');}}}
+ C161.za=C161.z.slice();C161.retF=0.26*C161.z[0];C161.retR=0.26*C161.z[1];if(any){C161.cnt.shape++;try{c161Plate(P,body);}catch(e){c161Log(e,'plate');}c161LampPlace();try{c161ScuffBuild(body,bb);}catch(e){c161Log(e,'scuff');}}}
 // 開始關卡時先算好：前區（撞左／撞右）的細分表與位移場、原幾何的位移場
 function c161FieldRest(rest,zone,bb){return c161Field(null,zone,bb,{userData:{c161rest:rest}});}
 function c161Prep(){const tp=performance.now();try{c161Jit();if(!car)return;const P=car.userData.body?(V21D.parts||v21dParts()):null;if(!P||!P.length)return;const bb=c161BB(P),fs=C161.fs,body=P.find(p=>p.kind==='body');
@@ -31317,7 +31325,7 @@ function c161LampTex(chunk){const key=chunk?'ltex2':'ltex';if(C161[key])return C
   g.strokeStyle='rgba(30,32,36,.6)';g.lineWidth=3;g.stroke();}
  for(let k=0;k<22;k++){let x=R()*512,y=R()*256,a=R()*7;g.beginPath();g.moveTo(x,y);for(let s=0;s<7;s++){a+=(R()-.5)*.9;const l=18+R()*40;x+=Math.cos(a)*l;y+=Math.sin(a)*l;g.lineTo(x,y);}
   g.strokeStyle='rgba(40,42,46,.55)';g.lineWidth=4.5;g.stroke();g.strokeStyle='rgba(250,252,255,.95)';g.lineWidth=2;g.stroke();}   // 粗裂紋（白色亮邊＋深色陰影）
- const t=new THREE.CanvasTexture(c);t.userData={c161:1};return C161[key]=t;}
+ const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.userData={c161:1};return C161[key]=t;}   // sRGB：不然深灰燈座會被提亮成中灰，看不出缺角
 function c161LampMat(chunk){const key=chunk?'lmat2':'lmat';if(!C161[key]){C161[key]=new THREE.MeshBasicMaterial({map:c161LampTex(chunk),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6,opacity:0.95});C161[key].userData.shared=true;}return C161[key];}
 // 燈罩碎裂紋：把那一側燈罩自己的三角形複製一份貼上（跟著燈罩的形狀、跟著車殼位移），UV 用燈罩外框；重撞換有缺角（深灰燈座）的貼圖
 function c161LampCrack(p,k){const L=C161.lamps||(C161.lamps=[]);if(L.some(q=>q.p===p&&q.k===k))return;const c=dmgLampC(p.g0)[k];if(!c||!c.n)return;
@@ -31445,6 +31453,7 @@ function c161Reset(why){C161.acc=false;C161.retF=C161.retR=0;C161.zaM=new WeakMa
 function c161Warm(){try{const f=scene.fog,key=(f?(f.isFogExp2?'e':'l'):'n')+'|'+(renderer.capabilities&&renderer.capabilities.isWebGL2?2:1);if(C161.warmKey===key)return;
   const t0=performance.now(),sc=C161.wsc||(C161.wsc=new THREE.Scene());sc.fog=f;const o=C161.wo||(C161.wo=new THREE.Points(warmGeo(),c161Mat0()));o.frustumCulled=false;
   const m=C161.wm||(C161.wm=new THREE.Mesh(warmGeo(),c161CrackMat()));m.frustumCulled=false;if(o.parent!==sc)sc.add(o);if(m.parent!==sc)sc.add(m);
+  if(!C161.wl){C161.wl=new THREE.Mesh(warmGeo(),c161LampMat(true));C161.wl.frustumCulled=false;sc.add(C161.wl);}   // 燈罩碎裂紋（sRGB 貼圖＝另一個程式）
   renderer.compile(sc,camera);try{renderer.initTexture(c161CrackTex());renderer.initTexture(c161LampTex(false));renderer.initTexture(c161LampTex(true));renderer.initTexture(c161ScuffTex());}catch(e){}
   // 再真的畫一次到 8×8 的小畫布（有一顆看得到的粒子）：有些驅動（swiftshader 等）第一次真的畫才最佳化程式
   try{if(!C161.wrt){C161.wrt=new THREE.WebGLRenderTarget(8,8);C161.wcam=new THREE.PerspectiveCamera(50,1,0.1,10);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array([0,0,-2]),3));
