@@ -92,7 +92,7 @@ function c161Emit(type,n,x,y,z,vx,vz,spd,up){if(n<=0)return;const P=c161Pts(),T=
   P.g.attributes.position.array[i*3]=x+(R()-.5)*.35;P.g.attributes.position.array[i*3+1]=y+(R()-.5)*.25;P.g.attributes.position.array[i*3+2]=z+(R()-.5)*.35;
   P.V[i*3]=Math.cos(a)*sp+vx;P.V[i*3+1]=(up==null?1.6:up)*(0.4+R()*0.9);P.V[i*3+2]=Math.sin(a)*sp+vz;
   const life=T[6]*(0.7+R()*0.6);P.L[i]=life;P.L0[i]=life;P.S0[i]=T[1]*(0.7+R()*0.6);P.S1[i]=T[2]*(0.7+R()*0.6);P.A0[i]=T[3];P.G[i]=T[4];P.DR[i]=T[5];P.GY[i]=gy;P.K[i]=T[0];P.fol[i]=type==='smoke'?1:0;
-  const col=pc?(R()<.72?pc:R()<.5?[.2,.2,.22]:[.75,.76,.78]):T[7];const j=R()*0.12-0.06;P.RGB[i*3]=clamp(col[0]+j,0,1);P.RGB[i*3+1]=clamp(col[1]+j,0,1);P.RGB[i*3+2]=clamp(col[2]+j,0,1);}
+  const col=pc?(R()<.72?pc:R()<.5?[.42,.43,.46]:[.75,.76,.78]):T[7];const j=R()*0.12-0.06;P.RGB[i*3]=clamp(col[0]+j,0,1);P.RGB[i*3+1]=clamp(col[1]+j,0,1);P.RGB[i*3+2]=clamp(col[2]+j,0,1);}
  P.live=C161_N;P.o.visible=true;C161.cnt.pts+=n;C161.act=true;}
 function c161Paint(){try{const pc=carPaint(carColorHex()).userData.paintC;if(pc)return[pc.r,pc.g,pc.b];}catch(e){}return[.8,.8,.8];}
 function c161Q(){const h=n5Hq();return h>=2?1.3:h>=1?1:0.55;}
@@ -132,20 +132,20 @@ function c161G(x,y,z,zone,P,o,nx,ny,nz){o[0]=o[1]=o[2]=0;const yn=(y-P.y0)/P.H,x
  if(zone>=4){   // 4／5：重撞才有的（損壞值 0.45 以上才開始套）：引擎蓋 V 形拱起＋前緣翹起＋和葉子板之間的縫、保險桿脫鉤再垂、更深的皺摺
   const sg=zone===4?1:-1,ze=sg>0?P.zf:-P.zr,t=(sg*z-(ze-P.Lz))/P.Lz;if(t<=0)return 0;const e=_c161ss(0,1,t),side=0.5+0.5*P.sd*xr,k=e*(0.3+0.7*side);
   const hood=_c161ss(0.55,0.72,yn),low=1-_c161ss(0.36,0.44,yn),mid=Math.max(0,1-hood-low),lam=1-Math.min(1,Math.abs(t-0.5)/0.5),fold=_c161tri(t*1.5+0.25)*_c161ss(0,0.35,t);
-  o[1]+=hood*(0.1*lam*k+0.13*_c161ss(0.72,1,t)*(0.4+0.6*side));
+  o[1]+=hood*(0.14*lam*k+0.16*_c161ss(0.72,1,t)*(0.4+0.6*side));
   if(ny>0.72&&Math.abs(xr)>0.7){const g=k*(0.6+0.4*Math.sin(z*23+x*7));o[1]+=0.04*g;o[0]+=-Math.sign(x)*0.025*g;}
-  o[1]+=-low*k*0.07*side+0.02*k*fold*mid;o[0]+=0.03*k*low*(-P.sd);return k;}
+  o[1]+=-low*k*0.07*side+0.04*k*fold*mid;o[0]+=-0.03*k*Math.abs(fold)*mid*xr;o[0]+=0.03*k*low*(-P.sd);return k;}
  if(zone<2){const sg=zone===0?1:-1,ze=sg>0?P.zf:-P.zr,t=(sg*z-(ze-P.Lz))/P.Lz;if(t<=0)return 0;const e=_c161ss(0,1,t),side=0.5+0.5*P.sd*xr,k=e*(0.22+0.78*side);
   const hood=_c161ss(0.55,0.72,yn),low=1-_c161ss(0.36,0.44,yn),mid=1-hood-low>0?1-hood-low:0;
   // 1 往車內縮（重撞撞擊角約 0.32 m、中度約 0.18 m；保險桿那層多一點）
   o[2]=-sg*(0.43+0.02*Math.sin(x*2.6+0.7))*k-sg*0.04*k*low;
   // 2 葉子板／車頭側面的皺摺：沿長度三道稜線（上下、內外交錯）
-  const fold=_c161tri(t*1.5+0.25)*_c161ss(0,0.35,t);o[1]+=0.032*k*fold*mid;o[0]+=-0.028*k*Math.abs(fold)*mid*xr;
+  const fold=_c161tri(t*1.5+0.25)*_c161ss(0,0.35,t);o[1]+=0.065*k*fold*mid;o[0]+=-0.065*k*Math.abs(fold)*mid*xr;
   // 3 引擎蓋：中段拱成淺 V（Λ 形稜線）、前緣翹起；靠葉子板那條邊再抬一點（硬邊上只有引擎蓋那面抬 → 出現不規則縫）
   const lam=1-Math.min(1,Math.abs(t-0.5)/0.5);o[1]+=hood*k*0.035*lam;   // 中度：引擎蓋只微微拱起（重撞的部分在 4／5）
   // 4 保險桿：撞擊側脫鉤下垂（8–12 cm）、整條往撞擊側歪
   o[1]+=-low*k*(0.035+0.045*side);o[0]+=0.03*k*low*(-P.sd);
-  o[0]+=-0.03*k*xr;   // 角落往內收
+  o[0]+=-0.085*k*e*xr;   // 角落往內擠（輪廓看得出歪）
   return k;}
  const sg=zone===2?1:-1,t=(sg*x-(P.W2-P.Lx))/P.Lx;if(t<=0)return 0;const pz=Math.exp(-((z-P.zc)**2)/(2*0.95*0.95));if(pz<0.01)return 0;
  const k=_c161ss(0,1,t)*pz*(1-0.5*_c161ss(0.7,0.95,yn));
@@ -253,8 +253,8 @@ try{if(DMG.mat&&!C161.off){DMG.mat.map=c161DmgTex();DMG.tex=DMG.mat.map;}}catch(
 // 玩家車破燈：不再疊 [1.3-DMG] 的燈罩貼花（c161LampCrack 已經貼了碎裂紋），燈破、光暈關掉照舊
 {const _pl=dmgPLamps;dmgPLamps=function(){const r=_pl.apply(this,arguments);try{const P=DMG.p;if(!C161.off&&P&&P.car===car&&P.ls&&P.ls.length){P.ls.length=0;P.dirty=true;dmgPFlush(true);}}catch(e){c161Log(e,'plamp');}return r;};}
 function c161LampTex(chunk){const key=chunk?'ltex2':'ltex';if(C161[key])return C161[key];const c=document.createElement('canvas');c.width=512;c.height=256;const g=c.getContext('2d'),R=rng(16211);g.lineCap='round';g.lineJoin='round';
- g.fillStyle='rgba(236,240,244,.30)';g.fillRect(0,0,512,256);   // 燈罩碎了變霧白
- if(chunk)for(const[x0,y0,r]of[[150+R()*60,80+R()*60,70],[330+R()*60,150+R()*40,52]]){g.fillStyle='rgba(62,65,70,.94)';g.beginPath();for(let k=0;k<9;k++){const a=k/9*Math.PI*2+R()*.35,d=r*(.55+R()*.6);g.lineTo(x0+Math.cos(a)*d,y0+Math.sin(a)*d*.8);}g.closePath();g.fill();   // 缺角：露出深灰燈座
+ g.fillStyle=chunk?'rgba(70,74,80,.5)':'rgba(120,126,132,.35)';g.fillRect(0,0,512,256);   // 燈罩碎了：灰色霧面（燈不亮）
+ if(chunk)for(const[x0,y0,r]of[[60+R()*40,70+R()*110,64],[200+R()*40,80+R()*90,74],[340+R()*40,70+R()*110,60],[460+R()*30,90+R()*80,56]]){g.fillStyle='rgba(62,65,70,.94)';g.beginPath();for(let k=0;k<9;k++){const a=k/9*Math.PI*2+R()*.35,d=r*(.55+R()*.6);g.lineTo(x0+Math.cos(a)*d,y0+Math.sin(a)*d*.8);}g.closePath();g.fill();   // 缺角：露出深灰燈座
   g.strokeStyle='rgba(30,32,36,.6)';g.lineWidth=3;g.stroke();}
  for(let k=0;k<22;k++){let x=R()*512,y=R()*256,a=R()*7;g.beginPath();g.moveTo(x,y);for(let s=0;s<7;s++){a+=(R()-.5)*.9;const l=18+R()*40;x+=Math.cos(a)*l;y+=Math.sin(a)*l;g.lineTo(x,y);}
   g.strokeStyle='rgba(40,42,46,.55)';g.lineWidth=4.5;g.stroke();g.strokeStyle='rgba(250,252,255,.95)';g.lineWidth=2;g.stroke();}   // 粗裂紋（白色亮邊＋深色陰影）
@@ -361,7 +361,7 @@ function c161Frame(){if(C161.off)return;const t=stats&&stats.t||0,now=performanc
  if(state==='run'){dt=C161.lastT<0?0:clamp(t-C161.lastT,0,0.1);}else if(state==='pause'||state==='replay')dt=0;else dt=clamp(now-(C161.lastN||now),0,0.05);C161.lastT=t;C161.lastN=now;
  if(C161.banOn&&state!=='run'&&state!=='pause')c161BanOff(false);
  if(C161.pts&&C161.pts.live)c161PtsTick(dt);
- if(V21D.live.length&&!C161.off){let pc=null;for(const d of V21D.live){if(d.c161)continue;d.c161=1;if(Math.max(d.col[0],d.col[1],d.col[2])<0.12){if(!pc)pc=c161Paint();d.col=C161.R()<0.5?[.3,.31,.33]:pc;}}}   // 碎片：黑色改深灰／車漆色
+ if(V21D.live.length&&!C161.off){let pc=null;for(const d of V21D.live){if(d.c161)continue;d.c161=1;if(Math.max(d.col[0],d.col[1],d.col[2])<0.12){if(!pc)pc=c161Paint();d.col=C161.R()<0.4?[.46,.47,.5]:pc;}}}   // 碎片：黑色改深灰／車漆色
  if(C161.fall.length)c161FallTick();
  if(C161.act&&car){c161Wheels(true);c161Smoke(dt);c161CrackTick();if(C161.ui.dmg){const vis=C161.lvl>0&&state==='run'&&!guide.demo;if(C161.ui.dmg.hidden===vis)C161.ui.dmg.hidden=!vis;}}
  c161JoltApply();}
