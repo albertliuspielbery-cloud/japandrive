@@ -5,7 +5,7 @@ os.environ['OUT14'] = os.environ.get('OUT161', '/home/claude/out161/big')
 import board
 from board import *
 from PIL import Image
-board.DATE = '2026-12-20'
+board.DATE = '2026-12-22'
 RAW = os.path.join(HERE, '..', 'work', 'big161')
 def ld(tag, n): return Image.open(os.path.join(RAW, tag, n + '.png')).convert('RGB')
 def tri(k):
@@ -46,8 +46,8 @@ im = stack([title_bar('大型車升級：除雪車與撒鹽車（改前／改後
 save(im, '3_除雪車撒鹽車_改前改後.png')
 im = stack([title_bar('二輪升級：腳踏車、路邊機車（改前／改後）', '騎士人形另一組在改，這裡只改車體'),
             pair('bike_f', '腳踏車：成形坐墊、煞車把手與線、車鈴、後輪鎖、立架、32 根輻條', 330, .6),
-            pair('moto_okinawa', '路邊停的速克達／機車（沖繩）：原本是幾個方塊', 248, .5),
-            pair('moto_okinawa2', '另一個角度：輪子、把手、後照鏡、坐墊、排氣管、頭燈、尾燈', 248, .5),
+            pair('moto_okinawa', '路邊速克達（沖繩）：原本是幾個方塊 → 圓弧斷面車殼、垂直路邊並排', 248, .5),
+            pair('moto_okinawa2', '另一個角度：圓弧前擋板、把手罩＋圓頭燈、坐墊、輪子、後照鏡', 248, .5),
             pair('bike_s', '腳踏車另一側：鏈條、立架、後反光片', 318, .6),
             foot()], 4)
 save(im, '4_二輪_改前改後.png')
