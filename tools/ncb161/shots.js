@@ -32,7 +32,7 @@ async function cabin(){
 async function pick(){const tag=process.argv[3]||'after';
  const {br,pg,errs}=await open(430,932,2,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET('prius','silver',false,'on'))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','zh');}`});
  try{await pg.evaluate(async()=>{const E=window.__ev;E('gameCarPickOpen')();await new Promise(r=>setTimeout(r,500));});
-  const spots=[['prius',0],['rs15',1],['forester',2]];
+  const spots=[['fit',0],['ev15',1]];   // 第一張：轎車、跑車那兩列；第二張：跑車、大型休旅那兩列
   for(const [k,n] of spots){const r=await pg.evaluate(async k=>{const el=document.getElementById('gmCarPick');const c=el.querySelector('.gm-car[data-v="'+k+'"]');if(!c)return null;
     const sc=el.querySelector('.sheet')||el;c.scrollIntoView({block:'start'});const body=el.querySelector('.gm-pick-body');if(body)body.scrollTop-=8;await new Promise(r=>setTimeout(r,400));
     return [...el.querySelectorAll('.gm-car')].map(b=>b.dataset.v).join(',');},k);

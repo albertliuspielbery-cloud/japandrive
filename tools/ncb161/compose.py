@@ -76,7 +76,7 @@ p.append(foot()); save(stack(p), '5_車內_後照鏡與標準畫質.png')
 def pk(tag_, n): return ld(os.path.join(GAME, 'pick_%s_%d.png' % (tag_, n))).convert('RGB')
 p = [title_bar('選車畫面：改前／改後', '一般租車，免費可選；依人數分組（轎車、跑車在 2–4 人，休旅在 5–7 人與北海道）')]
 cw = (W - 3 * 12) // 2
-for n, lab in [(0, '轎車接在油電轎車後面'), (1, '跑車接在敞篷小跑車後面')]:
+for n, lab in [(0, '轎車、跑車'), (1, '跑車、大型休旅')]:
     a = fitw(pk('before', n), cw); b = fitw(pk('after', n), cw); h = min(a.height, b.height, 760)
     im = Image.new('RGB', (W, h + 50), BG); d = ImageDraw.Draw(im)
     d.text((12, 6), '改前', font=font(30), fill=SUB); d.text((24 + cw, 6), '改後：' + lab, font=font(30), fill=INK)
