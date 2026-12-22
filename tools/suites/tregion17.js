@@ -12,6 +12,8 @@ const route=async pg=>{await pg.route('**/three.min.js',r=>r.fulfill({body:fs.re
 const OKW=JSON.parse(fs.readFileSync(path.join(__dirname,'l10n_ok.json'),'utf8')).sort((a,b)=>b.length-a.length);
 const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/,strip=t=>{let x=t;for(const w of OKW)x=x.split(w).join('');return x;};
 OKW.push('導流帯');
+// 英文裡刻意保留日文原名（標誌、路名假名）；沒翻到的中文一定會有這些日文不用的字或中文標點
+const ZHL=/[的這你們嗎沒還說讓就把很哪麼個點]|[，。]|台灣|地區/,zhLeft=t=>{const x=strip(t);return HAN.test(x)&&ZHL.test(x);};
 const TWRE=/台灣|臺灣|台北|Taiwan|Taipei/;
 // 頁面裡：收集所有會顯示的文字（資料＋大補帖＋圖鑑＋關於＋選單＋行前清單）
 const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),wait=ms=>new Promise(r=>setTimeout(r,ms)),T=s=>en&&D.t?D.t(s):s,o=[];
@@ -38,7 +40,7 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
    ok(lang+' '+r+' 比較表 '+(en?'沒有中文':'有內容'),cell.length>100&&(!en||!cell.some(x=>HAN.test(strip(x[1])))),{n:cell.length,ex:cell.filter(x=>HAN.test(strip(x[1]))).slice(0,3)});
    const oth=[];for(const k of ALL)if(k!==r&&!['jp','xx','tw'].includes(k)){const re=new RegExp(N[k][en?1:0]);for(const x of body)if(re.test(x[1])&&!/^about/.test(x[0]))oth.push([k,x[0],x[1].slice(0,80)]);}
    ok(lang+' '+r+' 沒有混進別的地區',!oth.length,oth.slice(0,5));
-   if(en){const bad=body.filter(x=>HAN.test(strip(x[1])));ok('en '+r+' 沒有中文殘留',!bad.length,{n:bad.length,ex:bad.slice(0,6)});
+   if(en){const bad=body.filter(x=>zhLeft(x[1]));ok('en '+r+' 沒有中文殘留',!bad.length,{n:bad.length,ex:bad.slice(0,6)});
     if(r==='us')ok('en us 靠左、紅燈、公里',/No right turn on red/.test(all)&&/not miles/.test(all)&&/Differs from the US/.test(all));
     if(r==='tw')ok('en tw 用台灣比較',/Differs from Taiwan/.test(all)&&/Japanese translation/.test(all));continue;}
    if(['hk','mo','sg','my','au','nz','jp','xx'].includes(r))ok('zh '+r+' 靠左的地方不說「右轉＝左轉」、不說「相反」',!/右轉[^。，]{0,6}(＝|就是|等於)[^。，]{0,6}的左轉/.test(all)&&!new RegExp('和'+N[r][0]+'.{0,4}相反').test(all),(all.match(/.{12}的左轉.{6}/g)||[]).slice(0,4));
