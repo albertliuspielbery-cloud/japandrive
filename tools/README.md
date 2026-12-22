@@ -459,7 +459,7 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 原始碼 `tools/phy161/phy161.js`（同一段已放在 index.html 檔尾 [1.6-REST] end 之後；physStep 原處只改驅動力那一行，改叫 `phy161Drive`）。
 - 坡道：D 檔後滑／R 檔往前滑時油門照樣有力（原本 |u|>0.5 m/s 反向時驅動力＝0）；往檔位反方向滑、沒踩煞車時加自排變矩器反轉阻力（0.35＋0.6·滑速 m/s²，最多 1.6；倒滑 2～4 m/s 淡出到 0；不超過驅動輪剩下抓地的 0.8，不會因它判成空轉／亮 TRC；`PHY161.cr`＝這一步加了多少 N）；R 檔往前滑 >0.3 m/s 時 `revMoved` 清掉（↑＝倒車，不會換 D）。`PHY161.off=true` 回到原本行為。
 - 車內視角：淨俯仰＝車身俯仰×0.4＋前方 10 m／14～30 m 路面高度修正×0.8，平滑 0.55 秒，額外俯仰往下最多 9°、往上最多 3.4°，往下看時眼睛抬高最多 15 cm；平地＝0；只在 run＋車內＋沒有 camHook／重播時作用（`PHY161.ck`）。 車內群組 `VCK.grp`（基本車內、F24、CK14、導航條、門鏡座）跟車身固定，不跟著額外俯仰、不跟著抬眼（最外層包 visCockpitUpdate：呼叫裡面前暫時拿掉 PHY 加的俯仰／抬眼，呼叫完加回；`ck.grpEye=true`＝車內群組跟著抬眼）。
-- 測試 `suites/thill161.js`（App 打包，`ONLY=hill,rev,flat,src,cam,lamp`）：箱根 7% 後滑 ≤3 km/h、全油門 1.5 秒內轉正；R 檔同理；平地速度曲線和 `PHY161.off` 逐點相同；鍵盤／觸控／手把都走 readInput；車內上坡往下看、平地 0、追車不動、每幀變化 ≤0.004 rad。 cam 另驗車內群組跟車身角度差 <0.01°、箱根 7% 前方 20 m 路面在導航條上緣上方 ≥20 px；lamp：反轉阻力淡出／冰上上限、01 冰面後滑（VSC 開關）、冰上倒退 6／3 m/s、06 打轉（VSC 關）時反轉阻力作用的幀沒有空轉／TRC，spinT／TRC／VSC 幀數不比 `PHY161.off` 多。
+- 測試 `suites/tcrash161.js`（App 打包，`PART=mat,dmg,same,drive,perf,en`、`HQS=off,on`、`JSON=`）：mat＝各材質觸發對的效果、粒子 3 秒內消失、鹿不飛＋嚴重事故提示；dmg＝分區累積、車殼變形、輪子、圖示、結果頁、重來／從失誤前重練／換關恢復；same＝`C161.off` 和開著同一段操作結果、事故原因、輕撞次數、位置、車流完全一樣；drive＝重損偏、最高速、開得動、示範不受影響；perf＝撞擊前後每幀 CPU、撞擊不編譯 shader；en＝英文沒有中文。
 - 工具：`phy161/ckshot.js <tag> <關卡> <s:kmh:秒,…>`（車內截圖，`CK=0` 關掉俯仰修正＝改前；`CKS=0,1` 一次拍兩種）、`probe.js`／`grade.js`／`arcs.js`（坡度、髮夾彎位置）、`batch.sh thill161 ts19 t31 tghost trest16 tnpc16 selftest`（輸出 `work/phy161/t/`）。 `grpprobe.js <s:kmh:秒,…>`（車內群組跟車身的角度差、前方 20 m 路面／導航條在畫面的 y；`MODES=off,body,eye`）；`compose.py <改前tag> <改後tag> 副標×3`（→ `/home/claude/out161/phy/`）。
 
 ## 1.6.1 車內視角的後照鏡（`[1.6.1-MIR]`，`tools/mir161/`）
@@ -476,3 +476,9 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 被撞倒的姿勢（2026-12-22 主控退回後）：側坐在地上、一手撐地、膝蓋彎曲、頭看向車子（`PPL_SIT` 角度表 → `PPL_VS_SIT`，在頂點 shader 用現有關節擺；不加骨架、不加 draw call）。JS 只把進度寫進 `iA.w` 的小數（.25～.45）、看車子的角度寫進 `iA.z`，矩陣、顏色、造型碼都不動。隨身物品用 `aPP` 標記（2.xx 手提的包立在地上、3 拐杖、4 手機／指揮棒、5 貼身的包）；高齡者 `aPP`＝1.2（駝背補償）。被撞倒時往離開車子的方向挪到不碰到車（只有畫的位置，碰撞照舊）。
 - 騎士（`mvRiderGeo` 換成 `pplRider`）零件編號 8 上半身、9／10 手臂、11 頸頭；撞到腳踏車成立事故時（`pendFail` 理由含「腳踏車／自行車」）記在 `PPL.fall`，`iBk2.y`＝倒下進度、`iBk2.zw`＝人坐的位置：車子側倒、人坐旁邊，重新開始就清掉。
 - 倒地換人的原因：每個人的鞋色、包包、膚色是 shader 用「矩陣量回來的縮放值」算雜湊，雜湊對小數第 7 位都敏感，矩陣一重組（或人轉方向）就變成另一個人。現在縮放先對齊 1/2048 格（`pplSnapIM`），雜湊（`ppHh`、`p14h`）也用對齊後的值 → 怎麼轉都同一個人。副作用：每個人的長相跟之前的對照圖不同（重新分配一次）。
+
+## 1.6.1 碰撞效果增強＋車損分區（`[1.6.1-CRASH]`，`tools/crash161/`、`suites/tcrash161.js`）
+- 原始碼 `tools/crash161/crash161.js`，`python3 tools/crash161/inject.py` 放到 index.html 檔尾（已有就整段換掉）。測試掛勾 `window.__dojo.C161`（`z`＝前／後／左／右損壞 0–1、`lvl`、`log`、`cnt`、`off`＝整段關掉＝改前）。
+- 盤點與做法寫在段落開頭註解：只包 impactFx 之後加效果（分材質聲音、粒子池 200 顆、鏡頭頓一下、人／動物倒下＋嚴重事故提示、車殼依區域位移、輪子外傾、重損冒煙與車內裂痕、HUD 圖示、結果頁卡片），判定與成績不動；重損時方向盤偏 0.012–0.03、嚴重最高時速 60（示範／教練／題庫不動）。
+- `batch.sh build probe shotsB shotsA tcrash161 tghost ts19 t31 temg16 tnpc16 tsnowgap trest16 selftest`（依序、各自拿鎖，輸出 `work/crash161/t/`；改前＝`work/c161base/index.html`，main 的 App 打包自己放，旁邊要有 three.min.js、fonts）。
+- `shots.js <before|after> [hq]`（撞車、護欄、雪牆、重損、撞到鹿、結果頁 → `work/crash161/raw/`）＋`compose.py` → `/home/claude/out161/crash/`；`probe.js`（開發用）。
