@@ -13248,7 +13248,7 @@ const N5={inCrash:0,baseC:new WeakMap(),cars:[],seen:new WeakSet(),trk:new WeakM
  stat:null,statB:null,statW:null,statL:null,statN:0,statT:0,statMs:0,statKids:-1,
  inRF:false,heavyT:-99,softT:-99,lastHit:null,cnt:[0,0,0,0],log:[],sg:null,scr:null,spk:null,stm:null,stmT:0,stmOn:false,ab:null,abT:-1,flash:null,flashN:0,snowT:0,railAlign:0,frameMs:0};
 const N5_LIGHT=8,N5_HEAVY=22,N5_STAT_CRASH=20,N5_STAT_BUMP=5;   // km/h
-const N5_SOFT=/行人|小孩|自行車|鹿|動物|山豬|猴|狐|狸|雞|熊|羚|貓|野生/;
+const N5_SOFT=/行人|小孩|小朋友|高齡者|志工|腳踏車|自行車|鹿|動物|山豬|猴|狐|狸|雞|熊|羚|貓|野生/;
 function n5Hq(){try{return hqLevel();}catch(e){return 0;}}
 function n5Tier(kmh,kind){let t=kmh<N5_LIGHT?1:kmh<N5_HEAVY?2:3;if(kind==='deer'||kind==='soft')t=Math.min(t,2);return t;}
 /* ---- 車的登記：newCar 建出來的全部登記（WeakRef，不留住已丟掉的車）；換關時再掃一次場景補漏 ---- */
@@ -34014,7 +34014,7 @@ function c161FallTick(){const F=C161.fall;if(!F.length)return;for(const f of F){
   _c161A.set(f.ax,0,f.az);_c161Q.setFromAxisAngle(_c161A,e*f.ang);o.quaternion.copy(f.q0).premultiply(_c161Q);(f.qw||(f.qw=new THREE.Quaternion())).copy(o.quaternion);}}
 function c161FallClear(hideTamed){for(const f of C161.fall){try{if(f.qw&&f.o.quaternion.equals(f.qw))f.o.quaternion.copy(f.q0);if(hideTamed&&f.tamed)f.o.visible=false;}catch(e){}}C161.fall.length=0;}
 function c161Serious(){const st=st0(),why=(st&&st.pend&&st.pend.reason)||(stats.t-C161.whyT<0.5?C161.why:'')||'';if(C161.ban&&stats.t-C161.ban<3)return;C161.ban=stats.t;C161.cnt.soft++;
- const person=/行人|小孩|自行車|人力車|路人/.test(why)||(!/鹿|動物|山豬|猴|狐|狸|雞|熊|羚|貓|野生/.test(why)&&C161.lastSoftPerson);
+ const person=/行人|小孩|小朋友|高齡者|志工|腳踏車|自行車|人力車|路人/.test(why)||(!/鹿|動物|山豬|猴|狐|狸|雞|熊|羚|貓|野生/.test(why)&&C161.lastSoftPerson);
  try{let o=C161.lastObj&&stats.t-C161.lastObj.t<0.5&&C161.lastObj.o&&C161.lastObj.o.isObject3D?C161.lastObj.o:null;if(!o)o=c161FindSoft(sim.hitX!=null?sim.hitX:sim.x,sim.hitZ!=null?sim.hitZ:sim.z);if(o)c161Fall(o);}catch(e){cr161Log(e,'fall');}
  c161UiInit();const U=C161.ui;if(!U.ban)return;U.banT.textContent='嚴重事故';U.banS.textContent=person?'撞到行人':'撞到動物';
  U.banD.textContent=person?'立刻停車、打雙黃燈，先救人：打 119（救護車）和 110（警察）':'立刻停車、打雙黃燈，不要靠近受傷的動物：打 110 或道路緊急電話 #9910';

@@ -329,7 +329,7 @@ function c161FallTick(){const F=C161.fall;if(!F.length)return;for(const f of F){
   _c161A.set(f.ax,0,f.az);_c161Q.setFromAxisAngle(_c161A,e*f.ang);o.quaternion.copy(f.q0).premultiply(_c161Q);(f.qw||(f.qw=new THREE.Quaternion())).copy(o.quaternion);}}
 function c161FallClear(hideTamed){for(const f of C161.fall){try{if(f.qw&&f.o.quaternion.equals(f.qw))f.o.quaternion.copy(f.q0);if(hideTamed&&f.tamed)f.o.visible=false;}catch(e){}}C161.fall.length=0;}
 function c161Serious(){const st=st0(),why=(st&&st.pend&&st.pend.reason)||(stats.t-C161.whyT<0.5?C161.why:'')||'';if(C161.ban&&stats.t-C161.ban<3)return;C161.ban=stats.t;C161.cnt.soft++;
- const person=/行人|小孩|自行車|人力車|路人/.test(why)||(!/鹿|動物|山豬|猴|狐|狸|雞|熊|羚|貓|野生/.test(why)&&C161.lastSoftPerson);
+ const person=/行人|小孩|小朋友|高齡者|志工|腳踏車|自行車|人力車|路人/.test(why)||(!/鹿|動物|山豬|猴|狐|狸|雞|熊|羚|貓|野生/.test(why)&&C161.lastSoftPerson);
  try{let o=C161.lastObj&&stats.t-C161.lastObj.t<0.5&&C161.lastObj.o&&C161.lastObj.o.isObject3D?C161.lastObj.o:null;if(!o)o=c161FindSoft(sim.hitX!=null?sim.hitX:sim.x,sim.hitZ!=null?sim.hitZ:sim.z);if(o)c161Fall(o);}catch(e){cr161Log(e,'fall');}
  c161UiInit();const U=C161.ui;if(!U.ban)return;U.banT.textContent='嚴重事故';U.banS.textContent=person?'撞到行人':'撞到動物';
  U.banD.textContent=person?'立刻停車、打雙黃燈，先救人：打 119（救護車）和 110（警察）':'立刻停車、打雙黃燈，不要靠近受傷的動物：打 110 或道路緊急電話 #9910';
