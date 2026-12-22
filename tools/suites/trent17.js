@@ -48,11 +48,11 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
   while(t<420&&D.state()==='run'){if(Rr.fuelOpen){out.fuelOpened=true;if(o.noFuel){r.r17FuelDone(false);out.quit=D.L()._st.g.r17.quit;}else{const c=V.SVC_SC[V.SVC.k];if(c&&V.SVC.k){for(let i=0;i<c.steps.length;i++){const S=c.steps[i];if(S.pad){V.svcKey('5');V.svcKey('OK');}else V.svcPick(S.a);V.svcNext();out.svcSteps++;}
      const b=document.getElementById('r17FuelGo');out.fuelBtn=!!b;if(b)b.click();}}}
    if(o.bump&&!out.bumped&&D.sim.s>200){window.__dojo.r17.R17.z[0]=0.35;out.bumped=true;}
-   const f=D.coachPolicy();D.runFrame(dt,f);t+=dt;if(Math.round(t*60)%600===0)await w(0);}
+   const f=D.coachPolicy();D.runFrame(dt,f);t+=dt;if(Math.round(t*60)%600===0){(out.tr=out.tr||[]).push(Math.round(D.sim.s));await w(0);}}
   D.manual=false;const g=D.L()._st.g||{};out.t=+t.toFixed(1);out.s=+D.sim.s.toFixed(1);out.d=+D.sim.d.toFixed(2);out.dpsi=+(((D.sim.psi-D.sim.roadH+Math.PI*3)%(Math.PI*2))-Math.PI).toFixed(2);out.kmh=+(D.sim.speed*3.6).toFixed(1);out.state=D.state();out.fu=g.r17&&g.r17.fu;out.exOk=g.r17&&g.r17.exOk;out.exV=g.r17&&g.r17.exV;out.pk=g.r17&&g.r17.pk;
   out.viol=(D.lastResult()||{}).grade;await w(700);out.phase=Rr.phase;out.retCard=!!document.getElementById('r17RtA');return out;},o);
  const RET=async(pg,etc)=>pg.evaluate(async etc=>{const D=window.__dojo,r=D.r17,Rr=r.R17,w=ms=>new Promise(x=>setTimeout(x,ms));const bt=document.getElementById(etc?'r17RtA':'r17RtB');if(!bt)return{err:'no return card',items:[],missed:[],txt:''};bt.click();await w(300);const ck=Rr.phase==='check';
-  await w(2500);const li=document.querySelectorAll('#r17Chk li').length;r.r17SettleOpen();await w(1800);const L=Rr.lastRun||{};
+  let li=0;for(let k=0;k<40&&li<4&&Rr.phase==='check';k++){await w(300);li=document.querySelectorAll('#r17Chk li').length;}r.r17SettleOpen();await w(1800);const L=Rr.lastRun||{};
   return{ck,li,phase:Rr.phase,grade:L.grade,stamped:L.stamped,total:L.total,items:L.items,missed:L.missed,fueled:L.fueled,late:L.late,txt:document.getElementById('r17Sheet').innerText,stamps:Rr.store.stamps.length,
    stampOn:!!document.querySelector('#r17Stamp.on'),virtual:/虛擬金額|Virtual amounts/.test(document.getElementById('r17Sheet').innerText)};},etc);
  if(want('flow')){const[ctx,pg]=await open('test.html',`try{localStorage.removeItem('jdojo.rent17')}catch(e){}`);
@@ -69,12 +69,12 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
   const d=await DRIVE(pg,{});ok('drive starts with decals on the car',d.run&&d.decals>=a.spots.length,{run:d.run,decals:d.decals});
   ok('stopped before the sidewalk (no violation)',d.exOk&&!d.exV,{exOk:d.exOk,exV:d.exV});ok('self-service fuel screen opened and completed → full',d.fuelOpened&&d.fuelBtn&&d.fu===2,{o:d.fuelOpened,btn:d.fuelBtn,fu:d.fu,steps:d.svcSteps});
   ok('parked in the return bay → return flow',d.pk&&d.phase==='ret'&&d.retCard,{pk:d.pk,phase:d.phase,card:d.retCard,s:d.s,d:d.d,dpsi:d.dpsi,kmh:d.kmh,t:d.t,state:d.state});
-  const r1=await RET(pg,true);ok('staff check list animates then settle',r1.ck&&r1.li>=3&&r1.phase==='done',{ck:r1.ck,li:r1.li,phase:r1.phase});
+  const r1=await RET(pg,true);ok('staff check list animates then settle',r1.ck&&r1.li>=4&&r1.phase==='done',{ck:r1.ck,li:r1.li,phase:r1.phase});
   ok('perfect run: A, ¥0, stamp, virtual label',r1.grade==='A'&&r1.total===0&&r1.stamped&&r1.stampOn&&r1.virtual&&r1.stamps===1,{g:r1.grade,t:r1.total,st:r1.stamped,on:r1.stampOn,v:r1.virtual,n:r1.stamps,txt:r1.txt.slice(0,200)});
   // 第二趟：漏拍一處舊傷、不加油、中途有前方車損 → B／C、NOC＋補油
   const b=await PICK(pg,{seed:23,view:false,skip:null});const skip=[b.spots[0]];await pg.evaluate(()=>{});
   const b2=await PICK(pg,{seed:23,view:false,skip});ok('second rental: one mark left unphotographed',b2.found.length===b2.spots.length-1&&!b2.found.includes(skip[0]),{found:b2.found,skip});
-  const d2=await DRIVE(pg,{noFuel:true,bump:true});ok('closing the pump screen = leave without fuel; run still reaches return',d2.phase==='ret'&&d2.fu===0&&d2.fuelOpened,{phase:d2.phase,fu:d2.fu});
+  const d2=await DRIVE(pg,{noFuel:true,bump:true});ok('closing the pump screen = leave without fuel; run still reaches return',d2.phase==='ret'&&d2.fu===0&&d2.fuelOpened,{phase:d2.phase,fu:d2.fu,t:d2.t,tr:d2.tr});
   const r2=await RET(pg,false);
   ok('missed mark charged as damage (NOC), not full → fuel fee, ETC left in car',r2.missed.includes(skip[0])&&r2.items.includes('noc')&&r2.items.includes('fuel')&&!r2.fueled,{missed:r2.missed,items:r2.items});
   ok('bill total = NOC 20,000 + fuel 3,080',r2.total===20000+14*220,r2.total);ok('not perfect: grade C, no new stamp',r2.grade==='C'&&!r2.stamped&&r2.stamps===1,{g:r2.grade,st:r2.stamped,n:r2.stamps});
@@ -99,10 +99,10 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
     const decal=R.spots.every(s=>s.mesh&&s.mesh.parent&&s.mesh.visible);const dims=D.car().userData.dims;
     // 位置要在車殼外框附近（不會飄在半空或跑進車裡）
     const bad=R.spots.filter(s=>{const p=s.h.pl;return Math.abs(p.x)>dims.wid/2+0.15||p.y<0.05||p.y>dims.height+0.15||p.z>dims.front+0.15||p.z<-dims.rear-0.15;}).map(s=>s.id);
-    const M=r.r17Meshes(),low=[];for(const sp of r.R17_SPOT){const h=R.cand[sp.id];if(!h)continue;const m=r.r17Decal(sp.k[0],h,r.r17Size({id:sp.id,kind:sp.k[0],h}),0,M);if(m.userData.tri<(h.wheel?2:22))low.push(sp.id+':'+m.userData.tri);m.parent.remove(m);m.geometry.dispose();}
-    out[k]={n,low,parts:parts.reduce((a,b)=>a+b,0),miss:D.r17.R17_PART.filter((P,i)=>!parts[i]).map(P=>P.n),decal,bad};}
+    const M=r.r17Meshes(),low=[];for(const sp of r.R17_SPOT){const h=R.cand[sp.id];if(!h)continue;const m=r.r17Decal(sp.k[0],h,r.r17Size({id:sp.id,kind:sp.k[0],h}),0,M,sp.id);if(m.userData.tri<(h.wheel?2:26))low.push(sp.id+':'+m.userData.tri);m.parent.remove(m);m.geometry.dispose();}
+    out[k]={n,low,use:Object.keys(R.cand).length-low.length,parts:parts.reduce((a,b)=>a+b,0),miss:D.r17.R17_PART.filter((P,i)=>!parts[i]).map(P=>P.n),decal,bad};}
    r.r17Reset();return out;});
-  const bad=Object.entries(r).filter(([k,v])=>v.n<3||v.parts<9||!v.decal||v.bad.length||v.low.length>3);ok('every car: ≥3 marks placed, ≥9 of 11 parts found, decals on the body',bad.length===0,bad.length?bad:Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v.parts+(v.miss.length?' miss '+v.miss:'')+(v.low.length?' low '+v.low:'')])));
+  const bad=Object.entries(r).filter(([k,v])=>v.n<3||v.parts<9||!v.decal||v.bad.length||Object.keys(v).length&&v.use<16);ok('every car: ≥3 marks placed, ≥9 of 11 parts found, decals on the body',bad.length===0,bad.length?bad:Object.fromEntries(Object.entries(r).map(([k,v])=>[k,v.parts+(v.miss.length?' miss '+v.miss:'')+(v.low.length?' low '+v.low:'')])));
   await ctx.close();}
  if(want('lock')){const[ctx,pg]=await open('test.html',`window.__APP=1;window.__IAP_FORCE=1;`);
   const r=await pg.evaluate(async()=>{const D=window.__dojo,r=D.r17,w=ms=>new Promise(x=>setTimeout(x,ms));const i=r.idx();const lk=D.iapLocked('rent17');

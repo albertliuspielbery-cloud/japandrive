@@ -21,7 +21,7 @@ function r17Log(e,w){if((R17.err=(R17.err||0)+1)<8){try{__elog(e,'r17 '+w);}catc
 /* ---------- 數字（遊戲設定） ---------- */
 const R17_ST={s0:560,s1:596,ps:578,pd:5.2};   // 加油站（左側）：範圍、油槍旁停車框中心
 const R17_SW={s0:10.2,s1:12.6,s:11.4};        // 營業所出口的人行道：車頭要先停在 s0 之前
-const R17_T0=16*60+25,R17_DUE=17*60,R17_K=8,R17_FUELMIN=6;   // 遊戲時間：16:25 出發、17:00 前還；1 秒＝8 秒；加油算 6 分鐘
+const R17_T0=16*60+20,R17_DUE=17*60,R17_K=7,R17_FUELMIN=6;   // 遊戲時間：16:20 出發、17:00 前還；1 秒＝7 秒；加油算 6 分鐘（教練約 16:46 到，慢慢開也來得及）
 const R17_YEN={noc:20000,ded:50000,fuelL:14,fuelShop:220,fuelSelf:175,late:1650,planFull:1650,planCdw:1100};
 const R17_TLIM=90;                             // 繞車檢查的時間（秒）：時間內找齊有加分，時間到也可以繼續找
 /* ---------- 關卡 ---------- */
@@ -268,15 +268,16 @@ function r17Shape(M,W){const inv=new THREE.Matrix4().copy(car.matrixWorld).inver
    let n=0,x=0,y=0,z=0,za=1e9,zb=-1e9,ya=1e9,yb=-1e9;for(let i=0;i<P.length;i+=3)if(P[i]*sd>mx-0.06&&F(P[i+1],P[i+2])){n++;x+=P[i];y+=P[i+1];z+=P[i+2];za=Math.min(za,P[i+2]);zb=Math.max(zb,P[i+2]);ya=Math.min(ya,P[i+1]);yb=Math.max(yb,P[i+1]);}
    if(n>=3&&zb-za<0.36&&yb-ya<0.45)return[x/n,y/n,z/n];}return null;};
  S.mL=mir(1);S.mR=mir(-1);S.zr=rf[1]?rf[0]/rf[1]:(S.z0+S.z1)/2;S.zm=(S.z0+S.z1)/2;{let c=null;try{const sp=CAR_SPECS[car.userData.type];c=sp&&sp.doorZ&&sp.doorZ[1];}catch(e){}S.zd=typeof c==='number'?c:car.userData.type==='yaris'?-0.08:S.zm;}   // 前門後緣的接縫
+ {const z=((car.userData.wheels)||[]).map(w=>car.worldToLocal(w.getWorldPosition(new THREE.Vector3())).z),zf=z.length?Math.max(...z):1.3,zr=z.length?Math.min(...z):-1.3;S.zSill=Math.min(S.zd+0.5,zf-0.62);S.zSkirt=Math.max(S.zd-0.45,zr+0.62);if(S.zSill-S.zSkirt<0.42)S.zSkirt=Math.max(zr+0.55,S.zSill-0.42);}   // 門檻在前門下、側裙在後面一點，都要在前後輪中間
  if(!S.wb)S.wb=(S.x1-S.x0)/2*0.92;return S;}
 // 每個位置的射線：回傳 {o,p,n,pl,nl}（世界／車座標的點、法線）或 null
-function r17Place(id,M,S,W){const H=S.y1,wb=S.wb,Z0=S.z0,Z1=S.z1,zm=S.zm,sd=/L$|Lg$/.test(id)?1:-1,yB=clamp(0.3*H,0.38,0.62),okSide=h=>h&&!W.has(h.o)&&Math.sign(h.pl.x)===sd&&Math.abs(h.pl.x)>wb*0.55;
+function r17Place(id,M,S,W){const dy=S.dy||0,H=S.y1,wb=S.wb,Z0=S.z0,Z1=S.z1,zm=S.zm,sd=/L$|Lg$/.test(id)?1:-1,yB=clamp(0.3*H,0.38,0.62),okSide=h=>h&&!W.has(h.o)&&Math.sign(h.pl.x)===sd&&Math.abs(h.pl.x)>wb*0.55;
  const wheel=k=>{const ws=(car.userData.wheels||[]).map(w=>{const c=car.worldToLocal(w.getWorldPosition(new THREE.Vector3()));return{w,c};});const want=ws.filter(q=>Math.sign(q.c.x)===sd).sort((a,b)=>k==='F'?b.c.z-a.c.z:a.c.z-b.c.z)[0];
   if(!want)return null;const bb=new THREE.Box3().setFromObject(want.w),r=Math.max(0.2,(bb.max.y-bb.min.y)/2);const c=want.c;const y=c.y-0.44*r,z=c.z+0.26*r;
   const h=r17Ray(M,[c.x+sd*1.2,y,z],[c.x-sd*0.15,y,z]);if(!h||!W.has(h.o))return null;h.wheel=want.w;h.r=r;return h;};
  switch(id){
-  case'bFL':case'bFR':return(h=>okSide(h)?h:null)(r17Ray(M,[sd*(wb+1.2),yB,Z1+1.2],[sd*wb*0.45,yB,Z1-0.5]));
-  case'bRL':case'bRR':return(h=>okSide(h)?h:null)(r17Ray(M,[sd*(wb+1.2),yB+0.04,Z0-1.2],[sd*wb*0.45,yB+0.04,Z0+0.5]));
+  case'bFL':case'bFR':return(h=>okSide(h)?h:null)(r17Ray(M,[sd*(wb+1.2),yB+dy,Z1+1.2],[sd*wb*0.45,yB+dy,Z1-0.5]));
+  case'bRL':case'bRR':return(h=>okSide(h)?h:null)(r17Ray(M,[sd*(wb+1.2),yB+0.04+dy,Z0-1.2],[sd*wb*0.45,yB+0.04+dy,Z0+0.5]));
   case'mirL':case'mirR':{const C=sd>0?S.mL:S.mR;if(!C)return null;const h=r17Ray(M,[C[0]+sd*0.45,C[1]+0.25,C[2]+0.55],[C[0]-sd*0.05,C[1],C[2]-0.02]);return h&&h.pl.distanceTo(new THREE.Vector3(...C))<0.22?h:null;}
   case'mirLg':case'mirRg':{const C=sd>0?S.mL:S.mR;if(!C)return null;const h=r17Ray(M,[C[0]+sd*0.02,C[1]+0.01,C[2]-1.1],[C[0]+sd*0.02,C[1]+0.01,C[2]+0.15]);return h&&h.pl.distanceTo(new THREE.Vector3(...C))<0.2&&h.nl.z<-0.3?h:null;}
   case'whFL':case'whFR':return wheel('F');case'whRL':case'whRR':return wheel('R');
@@ -286,17 +287,20 @@ function r17Place(id,M,S,W){const H=S.y1,wb=S.wb,Z0=S.z0,Z1=S.z1,zm=S.zm,sd=/L$|
   case'scufR':{for(let k=0.04;k<0.4;k+=0.05){const h=r17Ray(M,[-0.2,H+0.2,Z0+k],[-0.2,0,Z0+k]);if(h&&h.pl.y<Math.min(0.5*H,0.8)&&h.pl.y>0.3&&h.nl.y>0.5){S.yBT=h.pl.y;return h;}}
    {const y=clamp(0.36*H,0.46,0.62);const h=r17Ray(M,[-0.45,y,Z0-1.2],[-0.45,y,Z1]);if(h&&h.pl.z<Z0+0.5&&h.nl.z<-0.3){S.yBT=y;S.flat=true;return h;}}return null;}
   case'tailLo':{const y0=(S.yBT||clamp(0.36*H,0.46,0.62))+(S.flat?0.16:0.09);for(const dy of[0,-0.05,0.06,-0.1]){const h=r17Ray(M,[0.42,y0+dy,Z0-1.2],[0.42,y0+dy,Z1]);if(h&&h.pl.z<Z0+0.6&&h.nl.z<-0.3&&!r17IsGlass(h.o))return h;}return null;}
-  case'sillL':case'sillR':{const z=S.zd+0.5;for(const y of[0.34,0.4,0.46]){const h=r17Ray(M,[sd*(wb+1.3),y,z],[0,y,z]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
-  case'skirtL':case'skirtR':{const z=car.userData.type==='keitr'?S.zd+0.16:S.zd-0.45;for(const y of[0.27,0.32,0.38,0.44]){const h=r17Ray(M,[sd*(wb+1.3),y,z],[0,y,z]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
+  case'sillL':case'sillR':{const z=S.zSill;for(const y0 of[0.34,0.4,0.46]){const y=y0+dy,h=r17Ray(M,[sd*(wb+1.3),y,z],[0,y,z]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
+  case'skirtL':case'skirtR':{const z=S.zSkirt;for(const y0 of[0.27,0.32,0.38,0.44]){const y=y0+dy,h=r17Ray(M,[sd*(wb+1.3),y,z],[0,y,z]);if(okSide(h)&&!r17IsGlass(h.o))return h;}return null;}
   case'mudL':case'mudR':{const ws=(car.userData.wheels||[]).map(w=>car.worldToLocal(w.getWorldPosition(new THREE.Vector3()))).filter(c=>Math.sign(c.x)===sd).sort((a,b)=>b.z-a.z)[0];if(!ws)return null;
    return(h=>okSide(h)&&h.nl.x*sd>0.5?h:null)(r17Ray(M,[sd*(wb+1.3),0.55,ws.z-0.78],[0,0.55,ws.z-0.78]));}
   case'shineL':case'shineR':return(h=>okSide(h)&&!r17IsGlass(h.o)?h:null)(r17Ray(M,[sd*(wb+1.5),0.52*H,zm-0.45],[0,0.52*H,zm-0.45]));}
  return null;}
+// 保險桿角、門檻、側裙：高度試幾種，挑傷貼得最滿的那個（各車款的飾條高度不同）
+function r17PlaceGood(id,M,S,W){const V=/^b[FR]/.test(id)?[0,0.1,-0.08,0.18]:/^(sill|skirt)/.test(id)?[0,0.05,0.1,-0.05,0.16]:null;S.dy=0;if(!V)return r17Place(id,M,S,W);let best=null,bt=-1;const sp=R17_SPOT.find(x=>x.id===id);
+ for(const d of V){S.dy=d;const h=r17Place(id,M,S,W);if(!h)continue;const m=r17Decal(sp.k[0],h,r17Size({id,kind:sp.k[0],h}),0,M,id),t=m.userData.tri;m.parent.remove(m);m.geometry.dispose();if(t>bt){bt=t;best=h;}if(t>=70)break;}S.dy=0;return best;}
 // 貼一片：照車殼的面投影成小網格（格點往車身打射線，打不到或差太多的不畫）→ 不會浮在半空、不會超出車身；輪框是平面，直接貼一片
 const R17_VS=new THREE.Vector3();
-function r17Decal(kind,h,size,roll,M){const n=h.n,up=Math.abs(n.y)>0.9?new THREE.Vector3(0,0,1).transformDirection(car.matrixWorld):new THREE.Vector3(0,1,0);const u=new THREE.Vector3().crossVectors(up,n).normalize(),v=new THREE.Vector3().crossVectors(n,u).normalize();
+function r17Decal(kind,h,size,roll,M,id){const n=h.n,up=Math.abs(n.y)>0.9?new THREE.Vector3(0,0,1).transformDirection(car.matrixWorld):new THREE.Vector3(0,1,0);const u=new THREE.Vector3().crossVectors(up,n).normalize(),v=new THREE.Vector3().crossVectors(n,u).normalize();
  {const c=Math.cos(roll||0),q=Math.sin(roll||0),u0=u.clone();u.multiplyScalar(c).addScaledVector(v,q);v.multiplyScalar(c).addScaledVector(u0,-q);}
- const wd=size,hd=size*(kind==='shine'?0.35:kind==='scr'||kind==='rash'||kind==='scuff'?0.6:1),flat=!!h.wheel,NX=flat?1:9,NY=flat?1:6,lim=Math.max(0.05,size*0.3);
+ const wd=size,hd=size*(/^(sill|skirt)/.test(id||'')?0.36:kind==='shine'?0.35:kind==='scr'||kind==='rash'||kind==='scuff'?0.6:1),flat=!!h.wheel,NX=flat?1:9,NY=flat?1:6,lim=Math.max(0.05,size*0.3);
  const par=h.wheel?(h.wheel.children[0]||h.wheel):h.o;par.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(par.matrixWorld).invert(),p0=h.p.clone().applyMatrix4(inv);
  const L=(M||r17Meshes()).filter(o=>o===h.o||!r17IsGlass(o)),pos=[],nor=[],uv=[],idx=[],okV=[],rc=new THREE.Raycaster(),dn=n.clone().negate(),w=new THREE.Vector3(),nn=new THREE.Vector3();
  for(let j=0;j<=NY;j++)for(let i=0;i<=NX;i++){const a=(i/NX-.5)*wd,b=(j/NY-.5)*hd;w.copy(h.p).addScaledVector(u,a).addScaledVector(v,b);let ok=true;nn.copy(n);
@@ -310,21 +314,21 @@ function r17Size(s){let z=R17_SZ[s.id]||R17_SIZE[s.kind]||.2;if(s.h&&s.h.r)z=Mat
 function r17ClearDecals(){for(const m of R17.decals){if(m.parent)m.parent.remove(m);m.geometry.dispose();}R17.decals.length=0;for(const s of R17.spots)s.mesh=null;for(const s of R17.decoys)s.mesh=null;}
 // 產生這次的舊傷：4～5 處（至少 1 個陷阱點、最多 2 個），加 2 個「不是傷」的（泥巴、反光）
 function r17Gen(seed){R17.seed=seed;const R=r17Rng(seed);const M=r17Meshes(),W=r17WheelSet(),S=r17Shape(M,W);R17.shape=S;r17ClearDecals();
- const cands=[];R17.cand={};for(const sp of R17_SPOT){let h=null;try{h=r17Place(sp.id,M,S,W);}catch(e){r17Log(e,'place '+sp.id);}if(h){cands.push({sp,h});R17.cand[sp.id]=h;}}
+ const cands=[];R17.cand={};for(const sp of R17_SPOT){let h=null;try{h=r17PlaceGood(sp.id,M,S,W);}catch(e){r17Log(e,'place '+sp.id);}if(h){cands.push({sp,h});R17.cand[sp.id]=h;}}
  const sh=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
  const traps=sh(cands.filter(c=>c.sp.trap)),norm=sh(cands.filter(c=>!c.sp.trap));const dif=r17Diff();const N=dif==='easy'?(R()<0.5?3:4):(R()<0.5?4:5),nT=Math.min(traps.length,dif==='easy'?1:dif==='real'?(R()<0.5?2:3):(R()<0.5?1:2));const pick=[],used=new Set();
  // 舊傷一定要看得到：貼不滿（太靠邊、縫太多）的位置不選
- const good=c=>{c.kind=c.sp.k[Math.floor(R()*c.sp.k.length)];c.roll=(R()-.5)*0.5;try{const m=r17Decal(c.kind,c.h,r17Size({id:c.sp.id,kind:c.kind,h:c.h}),c.roll,M),n=m.userData.tri;m.parent.remove(m);m.geometry.dispose();return n>=(c.h.wheel?2:22);}catch(e){return false;}};
+ const good=c=>{c.kind=c.sp.k[Math.floor(R()*c.sp.k.length)];c.roll=(R()-.5)*(/^(sill|skirt)/.test(c.sp.id)?0.08:0.5);try{const m=r17Decal(c.kind,c.h,r17Size({id:c.sp.id,kind:c.kind,h:c.h}),c.roll,M,c.sp.id),n=m.userData.tri;m.parent.remove(m);m.geometry.dispose();return n>=(c.h.wheel?2:26);}catch(e){return false;}};
  for(const c of traps){if(pick.length>=nT)break;if(used.has(c.sp.g)||!good(c))continue;used.add(c.sp.g);pick.push(c);}
  for(const c of norm){if(pick.length>=N)break;if(used.has(c.sp.g)||!good(c))continue;used.add(c.sp.g);pick.push(c);}
  R17.spots=pick.map(c=>({id:c.sp.id,sp:c.sp,kind:c.kind,roll:c.roll,h:c.h,mesh:null}));
  const sdM=R()<0.5?'L':'R';R17.decoys=[];for(const[k,id]of[['mud','mud'+sdM],['shine','shine'+(sdM==='L'?'R':'L')]]){let h=null;try{h=r17Place(id,M,S,W);}catch(e){}if(h)R17.decoys.push({id,kind:k,h,mesh:null});}
  r17ApplyDecals();return R17.spots.length;}
-function r17ApplyDecals(){r17ClearDecals();if(!car)return;const M=r17Meshes();for(const s of R17.spots){try{s.mesh=r17Decal(s.kind,s.h,r17Size(s),s.roll,M);R17.decals.push(s.mesh);}catch(e){r17Log(e,'decal');}}
+function r17ApplyDecals(){r17ClearDecals();if(!car)return;const M=r17Meshes();for(const s of R17.spots){try{s.mesh=r17Decal(s.kind,s.h,r17Size(s),s.roll,M,s.id);R17.decals.push(s.mesh);}catch(e){r17Log(e,'decal');}}
  for(const d of R17.decoys){try{d.mesh=r17Decal(d.kind,d.h,R17_SIZE[d.kind],0,M);R17.decals.push(d.mesh);}catch(e){}}}
 // 換車殼（畫質改變等）後：同一組位置重新找表面再貼
 function r17Reapply(){if(!R17.spots.length||!car)return;const M=r17Meshes(),W=r17WheelSet(),S=r17Shape(M,W);R17.shape=S;
- R17.cand={};for(const sp of R17_SPOT){const h=r17Place(sp.id,M,S,W);if(h)R17.cand[sp.id]=h;}for(const s of R17.spots){const h=R17.cand[s.id];if(h)s.h=h;}for(const d of R17.decoys){const h=r17Place(d.id,M,S,W);if(h)d.h=h;}r17ApplyDecals();}
+ R17.cand={};for(const sp of R17_SPOT){const h=r17PlaceGood(sp.id,M,S,W);if(h)R17.cand[sp.id]=h;}for(const s of R17.spots){const h=R17.cand[s.id];if(h)s.h=h;}for(const d of R17.decoys){const h=r17Place(d.id,M,S,W);if(h)d.h=h;}r17ApplyDecals();}
 {const _rb=rebuildPlayerCar;rebuildPlayerCar=function(){const had=R17.decals.length>0;if(had)r17ClearDecals();const r=_rb.apply(this,arguments);try{if(had&&r17Lv())r17Reapply();}catch(e){r17Log(e,'reapply');}return r;};}
 /* ---------- 浮層（櫃台、繞車、車內、還車、結算共用一個 #r17） ---------- */
 function r17El(){let el=$('r17');if(el)return el;el=gameEl('div','r17',null,$('app'));el.id='r17';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');
