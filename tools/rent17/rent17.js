@@ -93,7 +93,7 @@ const R17_UI={row:R17T('租車到還車','Car rental: pick-up to return'),brand:
  certT:R17T('完美還車證書','Perfect-return certificate'),certTitle:R17T('星光工作室 日本自駕道場 完美還車證明（非官方證照）','Starlight Studio Japan Drive Dojo · Perfect-return certificate (unofficial)'),
  certRow:R17T('完美還車 #{0}','Perfect return #{0}'),certNew:R17T('集滿 5 個章！可以看證書了','5 stamps collected! Your certificate is ready')};
 const R17_STEPN=[R17T('櫃台','Counter'),R17T('取車檢查','Walk-around'),R17T('車內確認','Cabin check'),R17T('開一段＋加滿油','Drive + fill up'),R17T('還車','Return')];
-R17T('{2}（{3} 還車）・{0}/5 {1}','{2} (due {3}) · {0}/5 {1}');const R17_HN=[R17T('加滿油','fill up'),R17T('還車','return')];
+R17T('{2}（限 {3}）{0}/5 {1}','{2} (by {3}) {0}/5 {1}');const R17_HN=[R17T('加油','fuel'),R17T('還車','return')];
 /* 櫃台三題：q1、q2 有對錯（錯了說明、再選）；q3 補償方案沒有對錯，會影響結算 */
 const R17_DESK=[
  {jp:'いらっしゃいませ。運転免許証を拝見します',gl:R17T('歡迎光臨。請出示駕照','Welcome. May I see your driving licence?'),q:R17T('要給店員看哪些證件？','Which documents do you show?'),
@@ -489,7 +489,7 @@ function r17SpotName(s){return I18N.on?r17t(R17_KIND[s.kind])+' — '+r17t(s.sp.
 // 拍照：用遊戲畫面裁出傷的那一塊（依傷在畫面上的大小決定裁多大，傷在照片中間、看得到）
 function r17Snap(s){const cv=renderer.domElement;try{renderer.render(scene,camera);}catch(e){}const m=s.mesh;const wp=m.getWorldPosition(new THREE.Vector3());const p=wp.clone().project(camera);const px=(p.x+1)/2*cv.width,py=(1-p.y)/2*cv.height;
  const e=wp.clone().add(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0).multiplyScalar(r17Size(s)*0.5)).project(camera);const half=Math.hypot((e.x-p.x)/2*cv.width,(e.y-p.y)/2*cv.height);
- const sz=clamp(half*4.2,70*(cv.width/Math.max(1,cv.getBoundingClientRect().width)),Math.min(cv.width,cv.height)*0.5);
+ const sz=clamp(half*3.1,46*(cv.width/Math.max(1,cv.getBoundingClientRect().width)),Math.min(cv.width,cv.height)*0.5);
  const o=document.createElement('canvas');o.width=200;o.height=150;const g=o.getContext('2d');g.fillStyle='#223';g.fillRect(0,0,200,150);g.drawImage(cv,px-sz*0.667,py-sz*0.5,sz*1.333,sz,0,0,200,150);return o.toDataURL('image/jpeg',0.78);}
 // 畫面上的標記：找到的傷（綠圈＋名稱）、提示（黃圈）、新手難度的部位編號圈
 function r17Labels(){const box=$('r17Lbls');if(!box||!car)return;const st=$('r17Stage').getBoundingClientRect(),D=r17Diff();const want=[];
@@ -591,7 +591,7 @@ G19_LV.rent17=function(lv,g,c,dt,kmh,fb){const Q=r17Q(g),S=R17_ST,T=lv.slot;
  if(Q.exOk&&!Q.said.ped&&q&&q.on&&Math.abs(q.d)<3&&fb<R17_SW.s0+0.3&&!guide.demo){Q.said.ped=1;coach(R17_SAY.ped,'warn',2.6,4);}
  // 加油站
  if(R17.fuelOpen)Q.frz+=dt;
- if(Q.fu===0){const inB=Math.abs(c.s-S.ps)<2.5&&Math.abs(c.d-S.pd)<1.05&&kmh<0.5;if(!inB)Q.quit=false;Q.stT=inB&&!Q.quit?Q.stT+dt:0;
+ if(Q.fu===0){const box=Math.abs(c.s-S.ps)<2.5&&Math.abs(c.d-S.pd)<1.05,inB=box&&kmh<0.5;if(!box)Q.quit=false;Q.stT=inB&&!Q.quit?Q.stT+dt:0;
   if(Q.stT>0.6){if(guide.demo||guide.quiet||window.__dojo.r17NoSvc){Q.fu=1;Q.fuT=stats.t;if(guide.demo)coach(R17_SAY.demoFuel,'info',1.4,4);}else{Q.fu=1;Q.fuT=stats.t;if(!r17FuelOpen())Q.fu=0;}}
   if(c.s>S.s1+8&&!Q.said.nofuel){Q.said.nofuel=1;if(!guide.demo)coach(R17_SAY.nofuel,'warn',3.6,4);}}
  else if(Q.fu===1&&(guide.demo||guide.quiet||window.__dojo.r17NoSvc)&&stats.t-Q.fuT>1.2){Q.fu=2;}
@@ -606,7 +606,7 @@ G19_LV.rent17=function(lv,g,c,dt,kmh,fb){const Q=r17Q(g),S=R17_ST,T=lv.slot;
 {const _rf=runFrame;runFrame=function(dt,inp){if(R17.fuelOpen&&r17Lv()&&state==='run')inp={thr:0,brk:0.7,steer:0,analog:true,steerAnalog:true};return _rf.call(this,dt,inp);};}
 // HUD 進度：第 4／5 步＋遊戲時間
 {const _pi=gProgInfo;gProgInfo=function(){try{if(r17Lv()&&(state==='run'||state==='pause')){const g=L._st&&L._st.g,Q=g&&g.r17,n=Q&&Q.fu===2?5:4;
-   return{frac:clamp((sim.s-4)/(L.slot.s-4),0,1),txt:r17F('{2}（{3} 還車）・{0}/5 {1}',[n,r17t(R17_HN[n-4]),r17Hm(r17Clock(g)),r17Hm(R17_DUE)])};}}catch(e){}return _pi.apply(this,arguments);};}
+   return{frac:clamp((sim.s-4)/(L.slot.s-4),0,1),txt:r17F('{2}（限 {3}）{0}/5 {1}',[n,r17t(R17_HN[n-4]),r17Hm(r17Clock(g)),r17Hm(R17_DUE)])};}}catch(e){}return _pi.apply(this,arguments);};}
 // 教練（示範／測試）：人行道前停、開進加油站停在油槍旁、開進還車位
 {const _gc=g19Coach;g19Coach=function(f){const r=_gc.apply(this,arguments);try{if(!r17Lv())return r;const g=L._st&&L._st.g;if(!g)return r;const Q=r17Q(g),c=sim,fb=c.s+gameFront(),S=R17_ST,T=L.slot;
   const spd=(vt)=>{const err=c.speed-vt;f.thr=err<-0.25?clamp(-err*0.2,0.05,0.4):0;f.brk=err>0.25?clamp(err*0.3,0.05,0.8):0;};
@@ -733,7 +733,7 @@ gameCss('.r17{position:absolute;inset:0;z-index:30;display:flex;flex-direction:c
  '.r17-tl2{flex:1;min-width:0}.r17-eb2{font-size:11.5px;font-weight:800;color:#ffd166;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.r17-eb2 b{font-weight:900}.r17-tl2 h2{margin:2px 0 0;font-size:19px;line-height:1.2;font-weight:900}.r17-chs{font-size:12px;opacity:.8}'+
  '.r17-cnt{flex:none;min-width:58px;text-align:center;background:#1e2b36;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:5px 8px}.r17-cnt b{display:block;font:900 20px/1.1 var(--display,sans-serif);color:#fff}.r17-cnt.g b{color:#5fe0a1}.r17-cnt small{display:block;font-size:10.5px;opacity:.75;white-space:nowrap}'+
  '.r17-stage{flex:1;position:relative;min-height:140px;touch-action:none;overflow:hidden}.r17-stage.r17-open{box-shadow:inset 0 0 0 4px rgba(255,209,0,.75)}'+
- '.r17-lbls{position:absolute;inset:0;pointer-events:none}.r17-lb{position:absolute;left:0;top:0;width:0;height:0}.r17-lb i{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:3px solid #3cd58a;box-shadow:0 0 0 2px rgba(0,0,0,.35)}'+
+ '.r17-lbls{position:absolute;inset:0;pointer-events:none}.r17-lb{position:absolute;left:0;top:0;width:0;height:0;z-index:2}.r17-lb.num{z-index:1}.r17-lb i{position:absolute;left:-17px;top:-17px;width:34px;height:34px;border-radius:50%;border:3px solid #3cd58a;box-shadow:0 0 0 2px rgba(0,0,0,.35)}'+
  '.r17-lb span{position:absolute;left:20px;top:-30px;white-space:nowrap;background:#1f8f57;color:#fff;font-size:12.5px;font-weight:800;padding:3px 8px;border-radius:8px;box-shadow:0 2px 6px rgba(0,0,0,.35)}'+
  '.r17-lb.trap i{border-color:#ffd100}.r17-lb.trap span{background:#a8790a}.r17-lb.hint i{border-color:#ffd100;animation:r17p 1s infinite}.r17-lb.hint span{background:#7a5c00}.r17-lb.miss i{border-color:#ff5a4a;width:46px;height:46px;left:-23px;top:-23px;animation:r17p 1s infinite}.r17-lb.miss span{background:#c0392b}'+
  '.r17-lb.num i{width:24px;height:24px;left:-32px;top:-32px;border:0;background:#2f6fd6;color:#fff;font:900 13px/24px var(--display,sans-serif);text-align:center;font-style:normal;box-shadow:0 0 0 2px #fff,0 2px 5px rgba(0,0,0,.4)}.r17-lb.num.cur i{background:#ffd100;color:#222;animation:r17p .8s infinite}'+

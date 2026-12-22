@@ -50,5 +50,5 @@ const O=process.argv[2]||path.join(env.WORK,'rent17shots');fs.mkdirSync(O,{recur
   await ev(()=>{const s=document.getElementById('r17Sheet');s.scrollTop=s.scrollHeight;});await pg.waitForTimeout(400);await shot(tag==='a'?'7_settle2':'7_settle_miss2');
   console.log(tag,'last',JSON.stringify(await ev(()=>window.__dojo.r17.R17.lastRun)));};
  await rental('a',null);
- await rental('b',true);
+ if(!process.env.ONE)await rental('b',true);
  console.log('errs',errs.slice(0,6));await br.close();})();
