@@ -482,4 +482,4 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 關卡 key `ferry17`（兩條航線：`hok` 北海道線／`kyu` 九州線；公司名、船名是原創）。原始碼 `ferry17/p1_data.js`（資料、中英文字）、`p2_world.js`（建模小工具、停著的車、誘導員、船）、`p3_build.js`（甲板、跳板、兩邊港口）、`p4_run.js`（流程、碰撞、聲音、燈光、鏡頭、教練）、`p5_ui.js`（畫面、流程掛勾）、`p6_css.js`；`python3 tools/ferry17/inject.py` 合併放到 index.html 檔尾（已有就整段換掉），再 `python3 app/mkapp.py`。
 - 世界不走一般關卡的產生器：借練習場的精簡流程建完後清掉（`fyWorld`），換成港口＋船。所以換關時要自己設回 `gameWall`（不然會有看不到的雪牆）和 `surfAt`（不然路外是雪地）。
 - 停著的車：一個材質一個網格；上船時的前半排放在緩衝後段，下船時用 `drawRange` 不畫（那些車已經開走）。量測碰撞／可見性時要看 `drawRange`。
-- 測試：`suites/tferry17.js`（`ONLY=flow,demo,crew,bump,stuck,solid,step,leave,lock,en`、`HQS=off,on`）。`ferry17/repl.js`：開一個瀏覽器依序執行 `/tmp/fy/cmd_<n>.js`（截圖、量測用；先寫好再 `mv` 進去）。
+- 測試：`suites/tferry17.js`（`ONLY=flow,demo,crew,bump,stuck,back,replay,pause,solid,step,leave,lock,en`、`HQS=off,on`）。`ferry17/repl.js`：開一個瀏覽器依序執行 `/tmp/fy/cmd_<n>.js`（截圖、量測用；先寫好再 `mv` 進去）。

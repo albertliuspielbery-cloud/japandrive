@@ -144,7 +144,7 @@ function fyBuildAll(){const A=fyL();for(const k in FYW)if(!['tpl'].includes(k))d
  const T=A.k==='hok'?[['freed',0xaeb3b8],['aqua',0xf2f2f0],['prius',0x1d3152],['sienta',0xf2f2f0]]:[['noah',0xf2f2f0],['kei',0x9c1c25],['sienta',0x2a4f8f],['fit',0xb9bec4]];
  for(const[ty,c]of T){const o=c161NR(()=>newCar(c,false,ty));o.rotation.order='YXZ';o.userData.fyCv=1;FYW.root.add(o);FYW.cv.push(o);try{VIS2.parked.push(o);}catch(e){}}
  // 誘導員：待機車道前、坡道上、甲板入口、停車位右前、船艉門
- const sg=Math.sign(A.L),ms=A.ld===0?-1:1;FYW.mp=[[65.0,A.ld+ms*1.65],[163,-2.75],[FYS.door+17,-sg*.95],[FYS.door+FY_SLOT+.4,A.L-1.98],[FYS.door+100.3,sg*4.75]];
+ const sg=Math.sign(A.L),ms=A.ld===0?-1:1;/* 誘導員的碰撞盒半寬 0.26：都站在車道線外面，車子沒壓線就碰不到 */FYW.mp=[[65.0,A.ld+ms*2.15],[163,-2.75],[FYS.door+17,-sg*1.72],[FYS.door+FY_SLOT+.4,A.L-2.1],[FYS.door+100.3,sg*4.75]];
  for(const[s,d]of FYW.mp){const m=fyCrewMake(),p=posAt(s,d);m.position.set(p.x,p.y,p.z);m.userData.s=s;m.userData.d=d;FYW.root.add(m);FYW.mk.push(m);}
  // 碰撞盒依路線 s 分桶
  for(const B of FYW.col){let s0=1e9,s1=-1e9;for(const[a,c]of[[0,0],[1,1],[1,-1],[-1,1],[-1,-1]]){const q=fyNear(B.x+B.fx*B.hl*a+B.lx*B.hw*c,B.z+B.fz*B.hl*a+B.lz*B.hw*c);s0=Math.min(s0,q);s1=Math.max(s1,q);}B.s0=s0;B.s1=s1;for(let k=Math.floor((s0-3)/10);k<=Math.floor((s1+3)/10);k++){let a=FYW.cb.get(k);if(!a)FYW.cb.set(k,a=[]);a.push(B);}}
