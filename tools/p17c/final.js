@@ -3,7 +3,8 @@
 const T=require('./tlib');const fs=require('fs'),path=require('path');
 const OUT=process.argv[2]||'/home/claude/out17/c';const WHICH=(process.argv[3]||'nav,exit').split(',');fs.mkdirSync(OUT,{recursive:true});
 const DPR=+(process.env.DPR||2.27);
-const snap=async(pg,name,hideCount)=>{await pg.evaluate(async h=>{let s=document.getElementById('__hide');if(!s){s=document.createElement('style');s.id='__hide';document.head.appendChild(s);}s.textContent=h?'#count{display:none!important}':'';
+const snap=async(pg,name,hideCount)=>{await pg.evaluate(async h=>{const Ev=window.__ev;if(Ev('state')==='run')for(let i=0;i<14;i++){Ev('updateHud')(performance.now());Ev('visFrame')();}   /* 測試自己推進時主迴圈不更新 HUD（車速、路面會停在舊值） */
+  let s=document.getElementById('__hide');if(!s){s=document.createElement('style');s.id='__hide';document.head.appendChild(s);}s.textContent=h?'#count{display:none!important}':'';
   await new Promise(r=>{let n=0;const f=()=>{if(++n>=10)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});},hideCount!==false);await pg.screenshot({path:path.join(OUT,name+'.png')});console.log('shot',name);};
 (async()=>{
  if(WHICH.includes('nav')){const {pg,errs,ctx}=await T.page({hq:'on',dpr:DPR});

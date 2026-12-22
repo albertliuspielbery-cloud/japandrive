@@ -36318,12 +36318,17 @@ function fkSayJa(text,o){o=o||{};const est=Math.min(6.5,1.2+text.length*0.16/(FK
 // 簡報頁開始鈕的字（lv.fk17Go）：原本「準備中…」結束後會改回「開始駕駛」→ 看到就換成這關的字
 function fkGoFix(){const lv=LEVELS[levelIdx],b=$('brGo');if(!b||!lv||!lv.fk17Go||state!=='brief')return;if(/^(開始駕駛|Start driving|開始（3 秒倒數）)$/.test((b.textContent||'').trim()))b.textContent=lv.fk17Go;}
 {const _ob=openBrief;openBrief=function(){const r=_ob.apply(this,arguments);try{const b=$('brGo');if(b&&!FK.goOb&&typeof MutationObserver==='function'){FK.goOb=new MutationObserver(fkGoFix);FK.goOb.observe(b,{childList:true,characterData:true,subtree:true});}fkGoFix();}catch(e){fkLog(e,'go');}return r;};}
+/* ---------- 講評頁：這兩個玩法自己的重點（每一句／檢查清單）直接看得到，不收進「其他資訊」；沒有撞擊、違規時取代通用的重點卡 ---------- */
+{const _tt=g23TraceTick;g23TraceTick=function(dt){const r=_tt(dt);try{if(L&&L.fk17&&G23T.spots.length){G23T.spots.length=0;G23T.cur=null;}}catch(e){}return r;};}   // 「比教練建議的速度快」不適用：這兩關沒有教練示範，跟著車流 80 km/h 是對的
+function fkResKeep(el,res){const sh=$('result').querySelector('.sheet');if(!sh||!el)return;if(!$('fkResCss')){const st=document.createElement('style');st.id='fkResCss';st.textContent='#result.u13-fold .sheet>.fk-keep'+'.fk-keep'.repeat(7)+':not([hidden]){display:block!important}#result .u13-key.fk-off{display:none!important}#result .fk-keep .u13-nums{margin:0 0 10px}';document.head.appendChild(st);}
+ el.classList.add('fk-keep');const key=sh.querySelector('.u13-key'),bad=!!U13.m;if(key){key.classList.toggle('fk-off',!bad);key.after(el);}else{const h=sh.querySelector('.reshead');if(h)h.after(el);}
+ if(!bad&&res&&Array.isArray(res.stats)){const n=document.createElement('div');n.className='u13-nums';for(const s of res.stats.slice(0,4)){const sp=gameEl('span','',null,n);gameEl('b','',null,sp).textContent=String(s[1]);sp.appendChild(document.createTextNode(String(s[0])));}el.insertBefore(n,el.firstChild);}}
 /* ---------- 新玩法分組（1.7）：選單「情境玩法」；完整版對照表多一列 ---------- */
 const FK_GRP='play17';
 function fkGroupInit(){try{if(G19_GROUPS.includes(FK_GRP))return;G19_GROUPS.push(FK_GRP);GGROUP_T.push([FK_GRP,'情境玩法','到日本才會遇到的狀況，照著做一遍']);GGROUP_ORDER[FK_GRP]=GGROUP_ORDER[FK_GRP]||[];
   GLABEL[FK_GRP]='玩法';GGNAME[FK_GRP]='情境玩法';}catch(e){fkLog(e,'group');}}
 fkGroupInit();
-function fkRegLevel(lv,order){try{G19_GROUP[lv.key]=FK_GRP;const o=GGROUP_ORDER[FK_GRP]||(GGROUP_ORDER[FK_GRP]=[]);if(!o.includes(lv.key)){o.push(lv.key);}FK_ORD[lv.key]=order;o.sort((a,b)=>(FK_ORD[a]??50)-(FK_ORD[b]??50));
+function fkRegLevel(lv,order){try{G19_GROUP[lv.key]=FK_GRP;FK_ORD[lv.key]=order;const o=GGROUP_ORDER[FK_GRP]||(GGROUP_ORDER[FK_GRP]=[]);if(!o.includes(lv.key)){o.push(lv.key);o.sort((a,b)=>(FK_ORD[a]??50)-(FK_ORD[b]??50));}
   if(!LEVELS.some(l=>l.key===lv.key))LEVELS.push(lv);lv.group=FK_GRP;}catch(e){fkLog(e,'reg');}}
 const FK_ORD={};
 if(typeof iapRows==='function'){const _ir=iapRows;iapRows=function(){const R=_ir.apply(this,arguments);try{const a=LEVELS.filter(l=>gameGroupOf(l)===FK_GRP);if(a.length){const fr=a.filter(l=>!iapPaid(l.key));const i=R.findIndex(r=>r[0]==='題庫');
@@ -36446,14 +36451,15 @@ function exBuild(grp,lv){const M=FK.M,B=fkBuf(),POST=[0.62,0.65,0.68],CON=[0.7,0
   const nd=(BANK+g.wallIn(g.sN+0.01))/2;{const p=posAt(g.sN+1.15,nd),cu=new THREE.Mesh(new THREE.BoxGeometry(1.1,0.9,2.2),exMat('drum'));cu.position.set(p.x,p.y+0.5,p.z);cu.rotation.y=p.h;grp.add(cu);}
   fkBoard(grp,exTexNose(),g.sN+2.9,(BANK+g.wallIn(g.sN+2.9))/2,1.5,1.17,2.3,{B,posts:[0]});
   // 收費站（照 [v19] 料金所的樣子）：白色雨棚＋深色底、灰柱、島（黃黑墊）、車道牌、柵欄、收費亭
-  const sC=(g.sI0+g.sI1)/2,s0=g.sI0+6,dm0=(g.wOut+g.wIn)/2,cp=posAt(s0+5,dm0),cw=(g.wOut-g.wIn)/2+2.2;fkBox(B,cp.x,cp.z,cp.y+5.58,cp.y+6.13,cp.h,6.5,cw,ROOF);fkBox(B,cp.x,cp.z,cp.y+5.49,cp.y+5.6,cp.h,6.55,cw+0.05,DK);
+  const sC=(g.sI0+g.sI1)/2,s0=g.sI0+2,dm0=(g.wOut+g.wIn)/2,cp=posAt(s0+7,dm0),cw=(g.wOut-g.wIn)/2+2.2;fkBox(B,cp.x,cp.z,cp.y+5.58,cp.y+6.13,cp.h,8.5,cw,ROOF);fkBox(B,cp.x,cp.z,cp.y+5.49,cp.y+5.6,cp.h,8.55,cw+0.05,DK);   // 車道牌在雨棚前緣：停在收費亭時牌子在鏡頭後面，不會擋住畫面
+ 
   for(const[k,d]of[['L',g.lane.L],['M',g.lane.M],['R',g.lane.R]]){const sp=posAt(s0-1.58,d);const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),new THREE.MeshBasicMaterial({map:exTexLane(k)}));pl.position.set(sp.x,sp.y+4.8,sp.z);pl.rotation.y=sp.h+Math.PI;grp.add(pl);
    const bk=posAt(s0-1.5,d);fkBox(B,bk.x,bk.z,bk.y+4.15,bk.y+5.45,bk.h,0.05,1.25,DK);}
   {const bp=posAt(s0-1.56,dm0),band=new THREE.Mesh(new THREE.PlaneGeometry(4.6,0.52),new THREE.MeshBasicMaterial({map:exTexToll(ic)}));band.position.set(bp.x,bp.y+5.86,bp.z);band.rotation.y=bp.h+Math.PI;grp.add(band);}
   const isl=[[g.isl.A[0],g.isl.A[1],'L'],[g.isl.B[0],g.isl.B[1],'M'],[g.wIn-2.0,g.wIn,'R'],[g.wOut,g.wOut+1.4,null]];
   for(const[d0,d1,who]of isl){const dm=(d0+d1)/2,c=posAt(sC,dm),hw=(d1-d0)/2;fkBox(B,c.x,c.z,c.y,c.y+0.86,c.h,(g.sI1-g.sI0)/2,hw,CON);
    for(let k=0;k<9;k++){const q=posAt(g.sI0+1.2+k*2.9,dm);if(who&&Math.abs(g.sI0+1.2+k*2.9-g.boothS)<2.6)continue;fkBox(B,q.x,q.z,q.y+0.86,q.y+1.04,q.h,0.7,hw+0.01,k%2?BK:YL);}
-   for(const so of[s0+0.6,s0+9.4]){const q=posAt(so,dm);fkBox(B,q.x,q.z,q.y+0.8,q.y+5.6,q.h,0.18,0.18,ROOF);}
+   for(const so of[s0+0.6,s0+14.5]){const q=posAt(so,dm);fkBox(B,q.x,q.z,q.y+0.8,q.y+5.6,q.h,0.18,0.18,ROOF);}
    if(!who)continue;   // 收費亭（窗在左側＝面向左邊那條車道的駕駛座）
    const bo=posAt(g.boothS,dm);fkBox(B,bo.x,bo.z,bo.y+0.86,bo.y+3.1,bo.h,1.5,hw-0.25,[0.93,0.94,0.93]);fkBox(B,bo.x,bo.z,bo.y+3.1,bo.y+3.26,bo.h,1.65,hw-0.12,[0.45,0.49,0.52]);
    const w=posAt(g.boothS,d1-0.24);fkBox(B,w.x,w.z,w.y+1.55,w.y+2.6,w.h,1.0,0.03,who==='R'?[0.35,0.38,0.42]:[0.16,0.24,0.3]);}
@@ -36688,7 +36694,7 @@ function exEval(lv,st){const E=st.ex||{},V=E.viol||[],Dg=E.dang||[],nv=V.length+
   const R=lv._st.exRes;if(!el){el=document.createElement('section');el.className='panel ex-res';el.id='exRes';const ul=$('rsLines');ul.parentNode.insertBefore(el,ul);
    const st=document.createElement('style');st.textContent='.ex-res ul{list-style:none;padding:0;margin:0}.ex-res li{display:flex;gap:8px;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}.ex-res li i{font-style:normal;font-weight:800;width:18px}.ex-res li.ok i{color:#46d07f}.ex-res li.ng i{color:#ffcc33}.ex-res li small{display:block;opacity:.72;font-size:12px}.ex-res .ex-mem{margin-top:10px;border-radius:12px;padding:9px 12px;background:rgba(255,200,0,.1);border:1px solid rgba(255,200,0,.45);font-size:13.5px}.ex-res .ex-ach{margin-top:8px;border-radius:12px;padding:8px 12px;background:rgba(40,160,90,.16);border:1px solid rgba(80,200,130,.55);font-size:13.5px}';document.head.appendChild(st);}
   el.hidden=false;el.innerHTML='<h2>這次</h2><ul>'+R.chk.map(c=>'<li class="'+(c[0]?'ok':'ng')+'"><i>'+(c[0]?'✓':'✕')+'</i><div>'+c[1]+(c[2]?'<small>'+c[2]+'</small>':'')+'</div></li>').join('')+'</ul>'+
-   '<div class="ex-mem"><b>記住</b>：錯過出口不是違規；倒車、在路肩停車才是。</div>'+(R.ach?'<div class="ex-ach">成就解鎖：「冷靜繞回」（錯過後 0 違規回到目的地）</div>':'');}catch(e){exLog(e,'res');}return r;};}
+   '<div class="ex-mem"><b>記住</b>：錯過出口不是違規；倒車、在路肩停車才是。</div>'+(R.ach?'<div class="ex-ach">成就解鎖：「冷靜繞回」（錯過後 0 違規回到目的地）</div>':'');fkResKeep(el,res);}catch(e){exLog(e,'res');}return r;};}
 /* ---------- 英文 ---------- */
 try{i18n17o('EXIT',{
  '錯過交流道怎麼辦':'Missed your exit?','情境玩法 · 高速公路':'Situations · Expressway','錯過交流道':'Missed exit',
@@ -37002,7 +37008,7 @@ function nvUiInit(){if(NV.ui.card)return;const hud=$('hud');
   '.nv-cnt{position:fixed;z-index:30;right:12px;top:120px;display:flex;flex-direction:column;gap:5px;pointer-events:none}.nv-cnt[hidden]{display:none}.nv-cnt span{font:700 13px/1 "Noto Sans TC",sans-serif;color:#fff;background:rgba(20,110,70,.88);border:1px solid rgba(160,240,190,.7);border-radius:9px;padding:5px 9px;text-align:center}.nv-cnt .nv-w.bad{background:rgba(160,50,40,.88);border-color:rgba(255,160,150,.7)}'+
   '@media (orientation:landscape){.nv-card{top:64px;left:auto;right:12px;width:330px}.nv-cnt{top:150px}}';document.head.appendChild(st);}
 function nvUiSync(st){nvUiInit();const N=st&&st.nv,on=!!(N&&L&&L.nav17&&state==='run');NV.ui.cnt.hidden=!on;if(!on){NV.ui.card.hidden=true;return;}
- const done=NV_DEC.filter(i=>N.res[i.id].ok!=null),ok=done.filter(i=>N.res[i.id].ok).length;const w=NV.ui.cnt.querySelector('.nv-w');w.textContent='轉錯 '+N.wrong;w.classList.toggle('bad',N.wrong>0);NV.ui.cnt.querySelector('.nv-ok').textContent='聽懂 '+ok+'/'+done.length;
+ const done=NV_DEC.filter(i=>N.res[i.id].ok!=null),ok=done.filter(i=>N.res[i.id].ok).length;const w=NV.ui.cnt.querySelector('.nv-w');w.textContent='轉錯 '+N.wrong;w.classList.toggle('bad',N.wrong>0);NV.ui.cnt.querySelector('.nv-ok').textContent='聽懂 '+ok+'/'+NV_DEC.length;
  try{const cand=[...document.querySelectorAll('#hud *')].filter(x=>x.offsetParent&&/^(R|D|B)$/.test((x.textContent||'').trim()));let bt=0;for(const x of cand){const rc=x.getBoundingClientRect();if(rc.top<innerHeight*.4&&rc.left>innerWidth*.45)bt=Math.max(bt,rc.bottom);}if(bt)NV.ui.cnt.style.top=(bt+8)+'px';}catch(e){}}
 const NV_AR={L:['M30 42 V22 H12','M14 12 L2 22 L14 32 Z'],R:['M18 42 V22 H36','M34 12 L46 22 L34 32 Z'],S:['M24 44 V12','M12 16 L24 2 L36 16 Z'],BL:['M28 44 V28 L14 14','M8 22 L8 6 L24 6 Z'],G:['M24 44 V12','M12 16 L24 2 L36 16 Z']};
 function nvHud(st,c){const N=st.nv,e=NV.ui.card;if(!e)return;if(N.lvl==='ja'||FK.frz){if(!e.hidden)e.hidden=true;return;}
@@ -37027,7 +37033,7 @@ function nvBrief(lv){let el=$('nvBrief');if(!lv||!lv.nav17){if(el)el.hidden=true
   const st=document.createElement('style');st.textContent='.nv-brief .seg{margin:6px 0}.nv-pv{margin-top:8px;border-radius:12px;padding:9px 12px;background:rgba(10,16,26,.55);border:1px solid rgba(255,255,255,.15)}.nv-pv .fk-sj{font-size:16px}.nv-pv small{font-size:11.5px;opacity:.7}.nv-pv .fk-kw span{font-size:12px}'+
    '.nv-wu{margin-top:10px;border-radius:12px;padding:9px 12px;border:1px solid rgba(255,255,255,.16)}.nv-wu h3{font-size:14px;margin:0}.nv-wr{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}.nv-wr button{flex:1;min-width:52px;font:700 18px/1 inherit;padding:10px 0;border-radius:10px}.nv-wr .nv-sp{flex:0 0 46px;border-radius:50%;background:#ffd200;color:#111}.nv-wq{font-size:15px;margin-top:6px;min-height:1.4em}.nv-wq.ok{color:#5fe39a}.nv-wq.ng{color:#ff9a8a}'+
    '.nv-gl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin-top:6px;font-size:13.5px}.nv-gl b{font-weight:700}.nv-gl span{opacity:.78}.nv-goal{margin-top:10px;border-radius:12px;padding:8px 12px;background:rgba(255,200,0,.1);border:1px solid rgba(255,200,0,.45);font-size:13px}.nv-vo{font-size:12.5px;opacity:.8;margin-top:6px}';document.head.appendChild(st);}
- el.hidden=false;const vs=fkJaState();
+ el.hidden=false;fkSubEl();const vs=fkJaState();   // fkSubEl：字幕的樣式（關鍵字上色、小標）預覽也要用
  el.innerHTML='<h2>字幕難度</h2><div class="seg" id="nvLvl"><button data-v="full">字幕全開</button><button data-v="kw">只有關鍵字</button><button data-v="ja">只有日文</button></div><div class="nv-pv" id="nvPv"></div>'+
   '<p class="nv-vo">'+(vs==='none'?'這台裝置沒有語音合成：看字幕＋聽提示音「ポーン」一樣能玩。':'語音：用裝置內建的日文語音（要先打開「聲音」）。沒有日文聲音時看字幕＋提示音照樣能玩。')+'</p>'+
   '<div class="nv-wu"><h3>暖身：聽音辨方向（6 題，可以跳過）</h3><div class="nv-wq" id="nvWq" aria-live="polite"></div><div class="nv-wr"><button type="button" class="btn nv-sp" id="nvWp" aria-label="播放">🔊</button><button type="button" class="btn" data-a="←">←</button><button type="button" class="btn" data-a="↑">↑</button><button type="button" class="btn" data-a="→">→</button><button type="button" class="btn" data-a="車線">車線</button></div></div>'+
@@ -37066,7 +37072,7 @@ const NV_LVN={full:'字幕全開',kw:'只有關鍵字',ja:'只有日文'};
   el.querySelectorAll('.nv-ply').forEach(b=>b.addEventListener('click',e=>{e.stopPropagation();const I=NV_I.find(x=>x.id===b.dataset.p),sg=segOf(I);if(sg)fkSayJa(sg.jp.replace(/<[^>]+>/g,''));}));
   // 換只有日文
   let jb=$('nvJa');if(!jb){jb=document.createElement('button');jb.type='button';jb.className='btn';jb.id='nvJa';jb.textContent='換只有日文';jb.addEventListener('click',()=>{NV.lvl='ja';try{localStorage.setItem('snowdojo.nav17lv','ja');}catch(_){}const b=$('rsRetry');if(b)b.click();});const rb=$('rsRetry');if(rb&&rb.parentNode)rb.parentNode.insertBefore(jb,rb.nextSibling);}
-  jb.hidden=R.lvl==='ja';}catch(e){nvLog(e,'res');}return r;};}
+  jb.hidden=R.lvl==='ja';fkResKeep(el,res);}catch(e){nvLog(e,'res');}return r;};}
 // 重來時用目前選的難度
 {const _sr=startRun;startRun=function(){const r=_sr.apply(this,arguments);try{const lv=LEVELS[levelIdx];if(lv&&lv.nav17&&lv._st)lv._st.nv=null;}catch(e){}return r;};}
 /* ---------- 英文 ---------- */

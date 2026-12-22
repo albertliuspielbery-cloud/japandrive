@@ -332,12 +332,17 @@ function fkSayJa(text,o){o=o||{};const est=Math.min(6.5,1.2+text.length*0.16/(FK
 // 簡報頁開始鈕的字（lv.fk17Go）：原本「準備中…」結束後會改回「開始駕駛」→ 看到就換成這關的字
 function fkGoFix(){const lv=LEVELS[levelIdx],b=$('brGo');if(!b||!lv||!lv.fk17Go||state!=='brief')return;if(/^(開始駕駛|Start driving|開始（3 秒倒數）)$/.test((b.textContent||'').trim()))b.textContent=lv.fk17Go;}
 {const _ob=openBrief;openBrief=function(){const r=_ob.apply(this,arguments);try{const b=$('brGo');if(b&&!FK.goOb&&typeof MutationObserver==='function'){FK.goOb=new MutationObserver(fkGoFix);FK.goOb.observe(b,{childList:true,characterData:true,subtree:true});}fkGoFix();}catch(e){fkLog(e,'go');}return r;};}
+/* ---------- 講評頁：這兩個玩法自己的重點（每一句／檢查清單）直接看得到，不收進「其他資訊」；沒有撞擊、違規時取代通用的重點卡 ---------- */
+{const _tt=g23TraceTick;g23TraceTick=function(dt){const r=_tt(dt);try{if(L&&L.fk17&&G23T.spots.length){G23T.spots.length=0;G23T.cur=null;}}catch(e){}return r;};}   // 「比教練建議的速度快」不適用：這兩關沒有教練示範，跟著車流 80 km/h 是對的
+function fkResKeep(el,res){const sh=$('result').querySelector('.sheet');if(!sh||!el)return;if(!$('fkResCss')){const st=document.createElement('style');st.id='fkResCss';st.textContent='#result.u13-fold .sheet>.fk-keep'+'.fk-keep'.repeat(7)+':not([hidden]){display:block!important}#result .u13-key.fk-off{display:none!important}#result .fk-keep .u13-nums{margin:0 0 10px}';document.head.appendChild(st);}
+ el.classList.add('fk-keep');const key=sh.querySelector('.u13-key'),bad=!!U13.m;if(key){key.classList.toggle('fk-off',!bad);key.after(el);}else{const h=sh.querySelector('.reshead');if(h)h.after(el);}
+ if(!bad&&res&&Array.isArray(res.stats)){const n=document.createElement('div');n.className='u13-nums';for(const s of res.stats.slice(0,4)){const sp=gameEl('span','',null,n);gameEl('b','',null,sp).textContent=String(s[1]);sp.appendChild(document.createTextNode(String(s[0])));}el.insertBefore(n,el.firstChild);}}
 /* ---------- 新玩法分組（1.7）：選單「情境玩法」；完整版對照表多一列 ---------- */
 const FK_GRP='play17';
 function fkGroupInit(){try{if(G19_GROUPS.includes(FK_GRP))return;G19_GROUPS.push(FK_GRP);GGROUP_T.push([FK_GRP,'情境玩法','到日本才會遇到的狀況，照著做一遍']);GGROUP_ORDER[FK_GRP]=GGROUP_ORDER[FK_GRP]||[];
   GLABEL[FK_GRP]='玩法';GGNAME[FK_GRP]='情境玩法';}catch(e){fkLog(e,'group');}}
 fkGroupInit();
-function fkRegLevel(lv,order){try{G19_GROUP[lv.key]=FK_GRP;const o=GGROUP_ORDER[FK_GRP]||(GGROUP_ORDER[FK_GRP]=[]);if(!o.includes(lv.key)){o.push(lv.key);}FK_ORD[lv.key]=order;o.sort((a,b)=>(FK_ORD[a]??50)-(FK_ORD[b]??50));
+function fkRegLevel(lv,order){try{G19_GROUP[lv.key]=FK_GRP;FK_ORD[lv.key]=order;const o=GGROUP_ORDER[FK_GRP]||(GGROUP_ORDER[FK_GRP]=[]);if(!o.includes(lv.key)){o.push(lv.key);o.sort((a,b)=>(FK_ORD[a]??50)-(FK_ORD[b]??50));}
   if(!LEVELS.some(l=>l.key===lv.key))LEVELS.push(lv);lv.group=FK_GRP;}catch(e){fkLog(e,'reg');}}
 const FK_ORD={};
 if(typeof iapRows==='function'){const _ir=iapRows;iapRows=function(){const R=_ir.apply(this,arguments);try{const a=LEVELS.filter(l=>gameGroupOf(l)===FK_GRP);if(a.length){const fr=a.filter(l=>!iapPaid(l.key));const i=R.findIndex(r=>r[0]==='題庫');
