@@ -511,3 +511,7 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `suites/tmerge17.js`（`ONLY=keys,next,desk,group,hit`）：存檔鍵搬移與備份還原、下一關不推鎖住的、租車櫃台題 11 個所在地中英、分組與對照表、撞到人與腳踏車。
 - `long.sh`：整套長測，每項單獨拿鎖、可中斷續跑（`LIST=1` 看還剩哪些、`RETRY=1`、`SAME=<md5>`）。
 - `batch.sh build tfork tnav texit t31 t36 tghost tghost17 ts19 tview trest16 selftest`（依序、各自拿鎖，輸出 `work/p17c/t/`）；測試 `suites/tfork17.js`（牆＝畫面、支路裡不誤判、沒有殘留物）、`tnav17.js`、`texit17.js`（`ONLY=` 只跑一段）。
+- `offline.js`（不開瀏覽器、不用拿鎖）：`node --expose-gc tools/crash161/offline.js [車,…]`，在 Node 裡建出 22 台車跑真的撞擊流程，看四個角的翻面面積、左右、兩側各自保留、換畫質重套、拖回再撞、記憶體；`REF=<舊 crash161.js>` 逐頂點比前方有沒有變；車款來源預設 `ROOT=/home/claude/wk/M161`。
+- 損壞值：`C161.z`＝整區（圖示、等級），`C161.hs[前0／後1][左0／右1]`＝車殼、擦傷、破燈實際照這個套；`fs`／`bs`＝前／後最近一次撞在左(+1)或右(-1)。
+- 重播：`c161Now()`＝畫面上現在的時間（重播時＝`GR.t`），`c161After(撞擊時的 stats.t)`＝到那一刻了沒。別段讓人倒下時用 Map 記時間、每幀問 c161After。`python3 tools/crash161/m17_replay.py <整合版資料夾>`＝把整合版 `tools/m17/merge17_block.js` 的 `M17.dn` 改成這樣（再跑 `merge17.py block`）。
+- 測試 `suites/tcrash161.js`（App 打包，`PART=mat,dmg,same,drive,review,rv17,perf,en`、`HQS=off,on`、`JSON=`）：mat＝各材質觸發對的效果、粒子 3 秒內消失、鹿不飛＋嚴重事故提示；dmg＝分區累積、車殼變形、輪子、圖示、結果頁、重來／從失誤前重練／換關恢復；same＝`C161.off` 和開著同一段操作結果、事故原因、輕撞次數、位置、車流完全一樣；drive＝重損偏、最高速、開得動、示範不受影響；perf＝撞擊前後每幀 CPU、撞擊不編譯 shader；en＝英文沒有中文。
