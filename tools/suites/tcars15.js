@@ -15,9 +15,9 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
   const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,o={};const raf=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    const blank=()=>[...document.querySelectorAll('.gm-car img')].filter(i=>!i.getAttribute('src')).map(i=>i.closest('.gm-car').dataset.v);o.blank0=blank();
    E('gameSettingsOpen')('car');await raf();o.blankS={n:document.querySelectorAll('.gm-car img').length,b:blank()};E('gameSettingsClose')();await raf();
-   const O=E('GCAR_ORDER');o.order=O.slice(O.indexOf('prius'),O.indexOf('prius')+4).join();o.last=O.slice(-3).join();o.img=['ev15','rs15','camper'].map(k=>(E('gameCarImg')(k)||'').length);
+   const KN=['kei','aqua','fit','yaris','prius','forester','freed','sienta','noah','serena','alphard','hiace','ev15','rs15','camper','ryusei','hokushin'],O=E('GCAR_ORDER').filter(k=>KN.includes(k));o.order=O.slice(O.indexOf('prius'),O.indexOf('prius')+4).join();o.last=O.slice(-3).join();o.img=['ev15','rs15','camper'].map(k=>(E('gameCarImg')(k)||'').length);
    E('gameCarPickOpen')();await raf();const el=document.getElementById('gmCarPick');const card=k=>el.querySelector('.gm-car[data-v="'+k+'"]');
-   o.cards=['ev15','rs15','camper'].map(k=>{const c=card(k);return c?{n:c.querySelector('b').textContent,meta:c.querySelector('.gm-cmeta').textContent,img:!!(c.querySelector('img')||{}).src,prev:(c.previousElementSibling||{dataset:{}}).dataset.v}:null;});
+   o.cards=['ev15','rs15','camper'].map(k=>{const c=card(k);return c?{n:c.querySelector('b').textContent,meta:c.querySelector('.gm-cmeta').textContent,img:!!(c.querySelector('img')||{}).src,prev:(()=>{let p=c.previousElementSibling;while(p&&!KN.includes(p.dataset.v))p=p.previousElementSibling;return p?p.dataset.v:null;})()}:null;});
    const vis=()=>[...el.querySelectorAll('.ux-sw')].filter(b=>!b.hidden).map(b=>b.dataset.v);o.sw0=vis();
    const d4=()=>[...document.querySelectorAll('.u26-onoff[data-k="drive"] [data-v="4wd"],[data-set="drive"] [data-v="4wd"]')].map(b=>b.hidden);
    card('ev15').click();await raf();o.ev={car:E('settings.car'),col:E('settings.carColor'),sw:vis(),drive:E('settings.drive'),d4:d4()};
