@@ -75,6 +75,8 @@ function m17ExLim(){const c=sim,ic=EX_IC.find(x=>c.s>=x.g.sA&&c.s<x.g.sE+4),g=ic
 {const _r=gameRulesTick;gameRulesTick=function(){try{if(L&&L.ex17)m17ExLim();}catch(e){m17Log(e,'ex limit');}return _r.apply(this,arguments);};}
 {const _b=fkBuild;fkBuild=function(lv){const r=_b.apply(this,arguments);try{if(lv&&lv.ex17&&FK.grp)for(const ic of EX_IC){const g=ic.g,s=m17RampS(g),p=posAt(s,g.wallOut(s)+.5);gSignPost(FK.grp,{x:p.x,y:p.y-.1,z:p.z},p.h,'limit'+M17_RAMP,.9,2.7);}}catch(e){m17Log(e,'ramp sign');}return r;};}   // 護欄外側，撞不到
 i18n17('MERGE','前面匝道速限 40：在減速車道先慢下來','Ramp limit ahead: 40. Slow down in the deceleration lane');
+// 找舊傷位置前車身先擺正：上一場煞車、撞擊的車頭下沉／側傾還留在車身上，照那個姿勢打射線會把「保險桿的傷」找到保險桿上面去
+{const _g=r17Gen;r17Gen=function(){try{if(state!=='run'){Object.assign(susp,{p:0,pv:0,r:0,rv:0,h:0,hv:0});updateCarVisual(1/60,performance.now());}}catch(e){m17Log(e,'rest pose');}return _g.apply(this,arguments);};}
 /* ---------- ⑦ 還車結算單：「完美還車」章不壓字、窄螢幕三個按鈕排得下 ---------- */
 // 章的位置原本是固定的（左 33%、下 62 px）：英文的字比較長、窄螢幕的列比較擠，會壓到還車時間或「ETC 卡」那一列 → 量出每一行字的位置，找離原位最近、完全不壓字的地方，真的放不下才縮小
 function m17Stamp(){const st=$('r17Stamp'),box=st&&st.offsetParent;if(!box||!box.offsetWidth)return;const B=box.getBoundingClientRect(),T=[],rg=document.createRange(),w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT);
