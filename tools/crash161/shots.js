@@ -25,7 +25,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    else if(sc==='rail'){start('bridge');let sB=null;for(let s=20;s<D.totalLen()-20;s+=2)if(D.wallAt(s,3.82)){sB=s;break;}
     place(sB+8,2.5,0.3,3);D.runFrame(1/60,{thr:0,brk:0,steer:0});const d0=c().d;D.runFrame(1/60,{thr:0,brk:0,steer:0});const sg=c().d>d0?1:-1;
     start('bridge');place(sB+8,2.6,sg*0.30,44/3.6);const tH=after(0.25,{thr:.15,brk:0,steer:0});info={tH,sg};
-    D.camHook=frozen(car(),sg*0.8,3.2,-7.0,sg*1.5,.4,1.8,50);}
+    D.camHook=frozen(car(),-sg*0.4,1.9,7.5,sg*1.3,.55,-0.5,48);}   // 車前方往回看：護欄沿著車的一側
    else if(sc==='snow'){start('free');let sS=null,dS=null;for(let s=120;s<700&&sS==null;s+=4)for(const d of[3.6,4.2,4.8,5.4]){if(D.wallAt(s,d)&&E('WA').kind==='snow'){sS=s;dS=d;break;}}
     place(sS-14,1.5,0.42,38/3.6);const tH=after(0.25,{thr:.12,brk:0,steer:0});info={sS,dS,tH};
     D.camHook=frozen(car(),1.0,3.2,-7.0,1.6,.4,2.0,50);}
