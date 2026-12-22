@@ -43,6 +43,20 @@ def put(s,t,b):
     else:
         m=[m for m in re.finditer(r'/\* ===== \[([^\]]+)\] end ===== \*/\n',s) if m.group(1) not in ORDER][-1];i=m.end()
     return s[:i]+b+s[i:]
+def strip(s,tags):   # 拿掉自己的區塊（剩下的＝區塊以外的地方）
+    for t in tags:
+        if s.count(E(t)):i=s.index(A(t));s=s[:i]+s[s.index(E(t))+len(E(t))+1:]
+    return re.sub(r'\n+\}\)\(\);\n</script>\n</body>','\n\n})();\n</script>\n</body>',s)
+def outside(ours,ref,tags):   # 分支改到區塊以外的地方（修 bug）→ 三方合併進來；衝突就停
+    base=strip(git('show',git('merge-base','HEAD',ref).stdout.strip()+':index.html').stdout,tags);th=strip(git('show',ref+':index.html').stdout,tags)
+    if base==th:return ours
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        for n,x in(('o',ours),('b',base),('t',th)):wr(d+'/'+n,x)
+        r=subprocess.run(['git','merge-file','-p',d+'/o',d+'/b',d+'/t'],capture_output=True,text=True)
+        df=subprocess.run(['diff',d+'/b',d+'/t'],capture_output=True,text=True).stdout;print('  區塊以外的改動：',len(re.findall(r'^\d',df,re.M)),'處')
+    if r.returncode:raise SystemExit('區塊以外的改動有衝突 %d 處'%r.returncode)
+    return r.stdout
 def readme(ref):
     p='tools/README.md';s=rd(p)
     if '<<<<<<< ' not in s:return
@@ -74,7 +88,7 @@ git('fetch','-q','origin',br);h=git('rev-parse','--short',ref).stdout.strip()
 if git('merge-base','--is-ancestor',ref,'HEAD',ok=False).returncode==0:print(k,h,'已經合過');sys.exit()
 ours=rd('index.html');theirs=git('show',ref+':index.html').stdout
 git('merge','--no-ff','--no-commit',ref,ok=False)
-s=ours
+s=outside(ours,ref,tags)
 for t in tags:s=put(s,t,patch(blk(theirs,t),P.get(t,[]),t))
 wr('index.html',s)
 for t in tags:
