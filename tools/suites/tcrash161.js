@@ -207,13 +207,15 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
    const body=()=>{const p=E('V21D').parts;return p&&p.find(q=>q.kind==='body');};
    const back=()=>{const b=body();if(!b||b.o.geometry===b.g0)return{fl:0,fr:0,rl:0,rr:0};const g=b.o.geometry,u=g.userData,R=u&&u.c161rest?u.c161rest.pos:b.g0.attributes.position.array,A=g.attributes.position.array;let W=0;for(let i=0;i<R.length;i+=3)W=Math.max(W,Math.abs(R[i]));const q={fl:0,fr:0,rl:0,rr:0};
     for(let i=0;i<A.length;i+=3){const s=R[i]>.7*W?'l':R[i]<-.7*W?'r':'';if(!s)continue;const f=R[i+2]>0,d=(f?-1:1)*(A[i+2]-R[i+2]),k=(f?'f':'r')+s;q[k]=Math.max(q[k],d);}for(const k in q)q[k]=+(q[k]*100).toFixed(1);return q;};
-   const hit=(lx,lz,kmh,acc)=>{const s=D.sim,cp=Math.cos(s.psi),sp=Math.sin(s.psi),D0=D.car().userData.dims,x=lx*D0.wid*.3,z=lz>0?D0.front-.05:-D0.rear+.05,st=D.L()._st,p0=st&&st.pend;if(acc!==false&&st)st.pend={t0:1e9,reason:'測試'};s.hitVn=kmh/3.6;s.hitKind='car';s.hitX=s.x+x*cp+z*sp;s.hitZ=s.z-x*sp+z*cp;s.hitY=s.y+.6;E('impactFx')();if(st)st.pend=p0||null;E('stats.t+=1');};
+   const hit=(lx,lz,kmh,acc)=>{const s=D.sim,cp=Math.cos(s.psi),sp=Math.sin(s.psi),D0=D.car().userData.dims,x=lx*D0.wid*.3,z=lz>0?D0.front-.05:-D0.rear+.05,st=D.L()._st,p0=st&&st.pend;if(acc==='kind')s.crashKind='rail';else if(st)st.pend={t0:1e9,reason:'測試'};s.hitVn=kmh/3.6;s.hitKind='car';s.hitX=s.x+x*cp+z*sp;s.hitZ=s.z-x*sp+z*cp;s.hitY=s.y+.6;E('impactFx')();if(st)st.pend=p0||null;if(acc==='kind')s.crashKind='';E('stats.t+=1');};
    const said=E('(()=>{const L=[];const _c=coach;coach=function(t){L.push(String(t));return _c.apply(this,arguments);};return L;})()');
    // 1 無限雪路：撞 → 拖回 → 再撞（連 3 次）：車頭縮的量＝第一次，拖回後車殼是原廠的
    await tryc('tow',()=>{start('endless');place(150,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});const a=[],clean=[];for(let i=0;i<4;i++){hit(1,1,50);a.push(back().fl);E('endlessRespawn')(D.L()._st);const b=body();clean.push(!b||b.o.geometry===b.g0||back().fl===0);D.runFrame(1/60,{thr:0,brk:1,steer:0});}return{a,clean};});
    // 2 後方撞右／撞左；前左再前右；後右再前左；換畫質重建後左右都在
    await tryc('rear',()=>{const q={};for(const[k,sd]of[['rr',-1],['rl',1]]){start('free');place(150,1.5,0,0);hit(sd,-1,50);q[k]=back();}return q;});
    await tryc('two',()=>{const q={};for(const[k,A,B]of[['flfr',[1,1],[-1,1]],['rrfl',[-1,-1],[1,1]]]){start('free');place(150,1.5,0,0);hit(A[0],A[1],50);const h1=back();hit(B[0],B[1],50);const h2=back(),sc=(C.scuffQ||[]).slice();E('rebuildPlayerCar')();q[k]={h1,h2,re:back(),z:C.z.map(v=>+v.toFixed(2)),scuff:sc.length};}return q;});
+   // 2 破燈的缺角貼圖：撞哪個角就是哪個角的燈（前左＝左頭燈、後右＝右尾燈）；車牌不被車殼蓋住由 offline.js 檢查
+   await tryc('lamp',()=>{const q={};for(const[k,A]of[['fl',[1,1]],['rr',[-1,-1]]]){start('free');place(150,1.5,0,0);hit(A[0],A[1],50);q[k]=(C.lamps||[]).map(l=>({side:l.k?'l':'r',f:l.c.z1>0,b:l.c.z0<0,chip:l.m.material===C.lmat2}));}return q;});
    // 3 重播：a 輪子不歪、車殼原廠；關掉重播後照損壞重套
    await tryc('repWheel',()=>{start('bridge');run(1.5,{thr:.4,brk:0,steer:0});C.acc=true;hit(1,1,50);vis();const wz=()=>+Math.max(...D.car().userData.wheels.map(w=>Math.abs(w.rotation.z))).toFixed(3),w0=wz();run(.6,{thr:0,brk:1,steer:0});for(let i=0;i<80&&D.state()==='run';i++){D.L()._st.pend||E('pendFail')('撞上護欄',[]);run(.05,{thr:0,brk:1,steer:0});}
     const st0=D.state();E('gameRepOpen')('result');vis();vis();const w1=wz(),b1=back().fl;E('gameRepClose')();vis();return{st0,w0,rep:{w:w1,b:b1},after:{w:wz(),b:back().fl,st:D.state()}};});
@@ -227,7 +229,7 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
    await tryc('mem',()=>{const S=E('settings'),car0=S.car;start('free');place(150,1.5,0,0);hit(1,1,50);const b=body(),G=b.g0,sp=C.spare&&Object.values(C.spare).map(q=>q.g)||[],lamps=(C.lamps||[]).map(q=>q.m.geometry);let d1=0,d2=0;for(const g of sp)g.addEventListener('dispose',()=>d1++);for(const g of lamps)g.addEventListener('dispose',()=>d2++);const had=!!(C.plans&&C.plans.has(G)),k0=C.cache;
     E('c161Reset')('t');S.car='prius';E('ensurePlayerCar')();start('free');const r={had,left:!!(C.plans&&C.plans.has(G)),newCache:C.cache!==k0,sp:sp.length,d1,lamps:lamps.length,d2};S.car=car0;E('ensurePlayerCar')();return r;});
    // 6 打滑練習場累積到嚴重：不說「會偏、跑不快」（練習場不套）；一般關卡照說
-   await tryc('pad',()=>{const k=D.LEVELS.find(l=>l.pad).key,q={};for(const lv of[k,'free']){start(lv);said.length=0;E('coachUntil=0');for(let i=0;i<3;i++)hit(1,1,50);q[lv===k?'pad':'free']={lvl:C.lvl,said:said.filter(t=>/跑不快/.test(t)).length};if(D.L()._st)D.L()._st.pend=null;}return q;});
+   await tryc('pad',()=>{const k=D.LEVELS.find(l=>l.pad).key,q={};for(const lv of[k,'free']){start(lv);said.length=0;E('coachUntil=0');for(let i=0;i<3;i++)hit(1,1,50,'kind');q[lv===k?'pad':'free']={lvl:C.lvl,said:said.filter(t=>/跑不快/.test(t)).length};if(D.L()._st)D.L()._st.pend=null;}return q;});
    // 7 撞到誰：腳踏車、人力車＝「撞到人」；行人、小朋友＝「撞到行人」；鹿＝「撞到動物」
    await tryc('who',()=>{const q={};for(const w of['撞到腳踏車','左轉時撞到自行車','撞到人力車','撞到行人','撞到小朋友','撞到鹿了']){start('free');place(150,1.5,0,0);C.ban=0;E('pendFail')(w,[]);const s=D.sim;s.hitVn=5;s.hitKind='deer';s.hitX=s.x+1.5*Math.sin(s.psi);s.hitZ=s.z+1.5*Math.cos(s.psi);s.hitY=s.y+.6;E('impactFx')();q[w]=C.ui.banS&&C.ui.banS.textContent;D.L()._st.pend=null;}return q;});
    return o;},LIB);J.rv17=r;const nr=(a,b,e)=>Math.abs(a-b)<=e;
@@ -235,6 +237,7 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
   ok('rv17-rear-side',!r.rear.err&&r.rear.rr.rr>r.rear.rr.rl+8&&r.rear.rl.rl>r.rear.rl.rr+8,r.rear);
   ok('rv17-two-sides',!r.two.err&&r.two.flfr.h2.fl>=r.two.flfr.h1.fl-2&&r.two.flfr.h2.fr>r.two.flfr.h1.fr+8&&r.two.rrfl.h2.rr>=r.two.rrfl.h1.rr-2&&r.two.rrfl.h2.fl>25&&r.two.flfr.scuff===2&&r.two.rrfl.scuff===2,r.two);
   ok('rv17-two-rebuild',!r.two.err&&r.two.flfr.re.fl>r.two.flfr.h2.fl*.7&&r.two.flfr.re.fr>r.two.flfr.h2.fr*.7&&r.two.rrfl.re.rr>r.two.rrfl.re.rl+8&&r.two.rrfl.re.fl>r.two.rrfl.re.fr+8,r.two);
+  ok('rv17-lamp-side',!r.lamp.err&&r.lamp.fl.some(l=>l.side==='l'&&l.f&&l.chip)&&r.lamp.rr.some(l=>l.side==='r'&&l.b&&l.chip)&&!r.lamp.fl.some(l=>l.side==='r'&&l.chip)&&!r.lamp.rr.some(l=>l.side==='l'&&l.chip),r.lamp);
   ok('rv17-replay-wheel',!r.repWheel.err&&r.repWheel.w0>.05&&r.repWheel.rep.w===0&&r.repWheel.rep.b===0&&r.repWheel.after.w>.05&&r.repWheel.after.b>20,r.repWheel);
   ok('rv17-replay-ped',!r.repPed.err&&r.repPed.r1<-1&&Math.abs(r.repPed.before)<.6&&r.repPed.after<-1&&r.repPed.close<-1&&r.repPed.keep,r.repPed);
   ok('rv17-replay-deer',!r.repDeer.err&&r.repDeer.end>.6&&r.repDeer.before<.3&&nr(r.repDeer.after,r.repDeer.end,.3)&&nr(r.repDeer.close,r.repDeer.end,.3),r.repDeer);

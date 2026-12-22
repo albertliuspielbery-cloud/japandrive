@@ -196,19 +196,20 @@ function c161Plan(g0,bb,zone,sd){const key=zone+'|'+sd,PL=C161.plans||(C161.plan
  c161Interp(O,3,S,W,pos);if(NA){c161Interp(NA.array,3,S,W,nor);c161Norm(nor);}
  return m[key]={src:S,w:W,n:N,added:(N-A.count)/3,nR,rest:{pos,nor}};}
 // 後方：貨斗側板、車頂邊這種從車中間一路拉到車尾的長三角形（1.8 m），只有車尾那個角被推動 → 整片掀開翻面。
-// 先把伸進撞擊區的長邊切短（沿車長 0.5 m、橫向 0.8 m 以內；橫向是車尾牆上又寬又薄的飾條、溝槽。每輪對半切，共用那條邊的三角形一起切 → 不裂縫），再和前方一樣把撞擊那半切細。頂點用編號（切出來的中點也有編號），不靠座標比對。
-function c161PlanR(g0,bb,sd){const O=g0.attributes.position.array,T=O.length/9,P=c161Prm(bb,1,sd),zb=-P.zr-P.Lz,q=v=>Math.round(v*2e4)+65536,ids=new Map(),X=[],Zv=[];   // X＝左右；Zv＝往車尾的距離
+// 先把伸進撞擊區的長邊切短（沿車長 0.5 m、橫向 0.8 m 以內；高不到 5 cm 的飾條、輪拱邊、溝槽再短一半。每輪對半切，共用那條邊的三角形一起切 → 不裂縫），再和前方一樣把撞擊那半切細。頂點用編號（切出來的中點也有編號），不靠座標比對。
+function c161PlanR(g0,bb,sd){const O=g0.attributes.position.array,T=O.length/9,P=c161Prm(bb,1,sd),zb=-P.zr-P.Lz,q=v=>Math.round(v*2e4)+65536,ids=new Map(),X=[],Y=[],Zv=[];   // X＝左右、Y＝高；Zv＝往車尾的距離
  let V=new Array(T*3),S=new Array(T),W=new Array(T*9);const E=[1,0,0,0,1,0,0,0,1];
- for(let i=0;i<T*3;i++){const x=O[i*3],z=O[i*3+2],k=(q(x)*131072+q(O[i*3+1]))*131072+q(z);let id=ids.get(k);if(id===undefined){id=X.length;ids.set(k,id);X.push(x);Zv.push(-z);}V[i]=id;}
+ for(let i=0;i<T*3;i++){const x=O[i*3],z=O[i*3+2],k=(q(x)*131072+q(O[i*3+1]))*131072+q(z);let id=ids.get(k);if(id===undefined){id=X.length;ids.set(k,id);X.push(x);Y.push(O[i*3+1]);Zv.push(-z);}V[i]=id;}
  for(let t=0;t<T;t++){S[t]=t;for(let j=0;j<9;j++)W[t*9+j]=E[j];}
- const cut=new Map(),ek=(a,b)=>a<b?a*4194304+b:b*4194304+a,add=(a,b)=>{const k=ek(a,b);if(!cut.has(k)){cut.set(k,X.length);X.push((X[a]+X[b])/2);Zv.push((Zv[a]+Zv[b])/2);}};
+ const cut=new Map(),ek=(a,b)=>a<b?a*4194304+b:b*4194304+a,add=(a,b)=>{const k=ek(a,b);if(!cut.has(k)){cut.set(k,X.length);X.push((X[a]+X[b])/2);Y.push((Y[a]+Y[b])/2);Zv.push((Zv[a]+Zv[b])/2);}},len=(a,b)=>Math.sqrt((X[a]-X[b])**2+(Y[a]-Y[b])**2+(Zv[a]-Zv[b])**2),
+  thin=(a,b,c)=>{const l=len(a,b),m=len(b,c),n=len(c,a),h=(l+m+n)/2;return 2*Math.sqrt(Math.max(0,h*(h-l)*(h-m)*(h-n)))<0.05*Math.max(l,m,n);};   // 高不到 5 cm 的細長三角形
  const split=()=>{const V2=[],S2=[],W2=[],n=S.length;for(let t=0;t<n;t++){const a=V[t*3],b=V[t*3+1],c=V[t*3+2],ab=cut.get(ek(a,b)),bc=cut.get(ek(b,c)),ca=cut.get(ek(c,a)),I=[a,b,c,ab,bc,ca];let L;
    if(ab===undefined&&bc===undefined&&ca===undefined)L=[0,1,2];else if(ab!==undefined&&bc!==undefined&&ca!==undefined)L=[0,3,5,3,1,4,5,4,2,3,4,5];
    else if(ab!==undefined&&bc!==undefined)L=[0,3,4,3,1,4,0,4,2];else if(bc!==undefined&&ca!==undefined)L=[0,1,4,0,4,5,5,4,2];else if(ca!==undefined&&ab!==undefined)L=[0,3,5,3,1,2,3,2,5];
    else if(ab!==undefined)L=[0,3,2,3,1,2];else if(bc!==undefined)L=[0,1,4,0,4,2];else L=[0,1,5,5,1,2];
    for(const j of L){V2.push(I[j]);const o=t*9;for(let k=0;k<3;k++)W2.push(j<3?W[o+j*3+k]:(W[o+(j-3)*3+k]+W[o+((j-2)%3)*3+k])/2);}for(let k=0;k<L.length;k+=3)S2.push(S[t]);}
   V=V2;S=S2;W=W2;cut.clear();};
- for(let r=0;r<4;r++){for(let i=0;i<V.length;i+=3)for(let k=0;k<3;k++){const a=V[i+k],b=V[i+(k+1)%3];if(Math.max(Zv[a],Zv[b])>zb+0.02&&(Math.abs(Zv[a]-Zv[b])>0.5||Math.abs(X[a]-X[b])>0.8))add(a,b);}if(!cut.size)break;split();}
+ for(let r=0;r<4;r++){for(let i=0;i<V.length;i+=3){if(Math.max(Zv[V[i]],Zv[V[i+1]],Zv[V[i+2]])<=zb+0.02)continue;const th=thin(V[i],V[i+1],V[i+2]),w=th?0.45:0.8,lz=th?0.25:0.5;for(let k=0;k<3;k++){const a=V[i+k],b=V[i+(k+1)%3];if(Math.max(Zv[a],Zv[b])>zb+0.02&&(Math.abs(Zv[a]-Zv[b])>lz||Math.abs(X[a]-X[b])>w))add(a,b);}}if(!cut.size)break;split();}
  let nR=0;for(let i=0;i<V.length;i+=3){const a=V[i],b=V[i+1],c=V[i+2];if((Zv[a]+Zv[b]+Zv[c])/3<zb-0.06||(X[a]+X[b]+X[c])/3*sd<-0.18)continue;nR++;add(a,b);add(b,c);add(c,a);}
  if(!nR)return null;split();
  const N=V.length,src=Int32Array.from({length:N},(_,j)=>S[(j/3)|0]),w=Float32Array.from(W),pos=new Float32Array(N*3),NA=g0.attributes.normal,nor=NA?new Float32Array(N*3):null;
@@ -239,10 +240,20 @@ function c161Apply(I,FG,FJ,FW,a,na,ca,cs,da,k0,k1){for(let j=0,n=I.length,L=a.le
 function c161Jit(){if(C161.jit)return;C161.jit=1;const N=600,I=new Int32Array(N),f=n=>new Float32Array(n).fill(0.01),a=f(N*3),na=f(N*3),ca=f(N*3),G=f(N*3),J=f(N*9),W=f(N);for(let i=0;i<N;i++)I[i]=i;for(let r=0;r<120;r++){c161Apply(I,G,J,W,a,na,ca,3,.01,0,.1);if(r%3===0)c161Apply(I,G,J,W,a,na,null,3,.01,0,.1);}}
 // 車牌只有 4 個角，跟不上後面保險桿的凹凸 → 會半張埋進車殼。撞完把它整片擺在後面車殼最凸的地方前面 1 cm（傾斜照兩側）
 function c161PlateCand(R,B,sg){const M=C161.platec||(C161.platec=new WeakMap());let m=M.get(R);if(!m)M.set(R,m={});if(m[sg])return m[sg];const L=[];for(let i=0;i<R.length;i+=3)if(R[i]>B.x0-0.3&&R[i]<B.x1+0.3&&R[i+1]>B.y0-0.06&&R[i+1]<B.y1+0.06&&sg*R[i+2]>B.z-0.25)L.push(i);return m[sg]=Int32Array.from(L);}
+// 後車牌：照車殼的「面」找最凸的地方。保險桿那片很大、頂點不在車牌附近，只看頂點會漏掉 → 車牌被蓋掉一半（先撞過車頭時車尾沒細分，也會）
+function c161PlateTri(R,D,B,sg,a,V){const M=C161.platec||(C161.platec=new WeakMap());let m=M.get(R);if(!m)M.set(R,m={});let L=m['t'+sg];
+ if(!L){const o=[];for(let i=0;i<R.length;i+=9){const x0=Math.min(R[i],R[i+3],R[i+6]),x1=Math.max(R[i],R[i+3],R[i+6]),y0=Math.min(R[i+1],R[i+4],R[i+7]),y1=Math.max(R[i+1],R[i+4],R[i+7]);if(x1>B.x0-.2&&x0<B.x1+.2&&y1>B.y0-.2&&y0<B.y1+.2&&Math.max(sg*R[i+2],sg*R[i+5],sg*R[i+8])>B.z-.35)o.push(i);}L=m['t'+sg]=Int32Array.from(o);}
+ let x0=9,x1=-9,y0=9,y1=-9;for(const i of V){x0=Math.min(x0,a[i]);x1=Math.max(x1,a[i]);y0=Math.min(y0,a[i+1]);y1=Math.max(y1,a[i+1]);}
+ const S=[];for(let u=0;u<=6;u++)for(let v=0;v<=4;v++)S.push([x0+(x1-x0)*u/6,y0+(y1-y0)*v/4,-9]);
+ for(const i of L){const ax=D[i],ay=D[i+1],bx=D[i+3]-ax,by=D[i+4]-ay,cx=D[i+6]-ax,cy=D[i+7]-ay,d=bx*cy-by*cx;if(Math.abs(d)<1e-9)continue;
+  for(const q of S){const px=q[0]-ax,py=q[1]-ay,s=(px*cy-py*cx)/d,t=(bx*py-by*px)/d;if(s<-1e-4||t<-1e-4||s+t>1.0001)continue;const z=sg*(D[i+2]*(1-s-t)+D[i+5]*s+D[i+8]*t);if(z>q[2])q[2]=z;}}
+ return S.filter(q=>q[2]>-8);}
 function c161Plate(P,body){const p=P.find(q=>q.kind==='plate');if(!p||p.o.geometry===p.g0)return;const R0=p.g0.attributes.position.array,A=p.o.geometry.attributes.position,a=A.array;
  for(const sg of[1,-1]){if(!(C161.z[sg>0?0:1]>0.004))continue;const V=[],B={x0:9,x1:-9,y0:9,y1:-9,z:-9};
   for(let i=0;i<R0.length;i+=3){if(sg*R0[i+2]<=0)continue;V.push(i);B.x0=Math.min(B.x0,R0[i]);B.x1=Math.max(B.x1,R0[i]);B.y0=Math.min(B.y0,R0[i+1]);B.y1=Math.max(B.y1,R0[i+1]);B.z=Math.max(B.z,sg*R0[i+2]);}
-  if(!V.length)continue;const L=c161PlateCand(c161Rest(body,body.o.geometry).pos,B,sg),D=body.o.geometry.attributes.position.array;if(!L.length)continue;const xm=(B.x0+B.x1)/2,w=Math.max(.05,B.x1-B.x0);let zl=-9,zr=-9;
+  if(!V.length)continue;const L=c161PlateCand(c161Rest(body,body.o.geometry).pos,B,sg),D=body.o.geometry.attributes.position.array;if(!L.length&&sg>0)continue;const xm=(B.x0+B.x1)/2,w=Math.max(.05,B.x1-B.x0);let zl=-9,zr=-9;
+  if(sg<0){const S=c161PlateTri(c161Rest(body,body.o.geometry).pos,D,B,sg,a,V);if(S.length>4){let x0=0,l=-9,r2=-9;for(const q of S)x0+=q[0]/S.length;for(const q of S)if(q[0]<x0)l=Math.max(l,q[2]);else r2=Math.max(r2,q[2]);
+   const k=l<-8||r2<-8?0:clamp((r2-l)/w,-0.6,0.6);let up=-9;for(const q of S)up=Math.max(up,q[2]-k*(q[0]-x0));for(const i of V)a[i+2]=sg*(up+k*(a[i]-x0)+0.012);A.needsUpdate=true;continue;}if(!L.length)continue;}
   for(const i of L){const x=D[i],z=sg*D[i+2];if(x<xm){if(z>zl)zl=z;}else if(z>zr)zr=z;}if(zl<-8)zl=zr;if(zr<-8)zr=zl;
   const k=clamp((zr-zl)/(w*1.4),-0.5,0.5);let up=-9;for(const i of L)up=Math.max(up,sg*D[i+2]-k*(D[i]-xm));for(const i of V)a[i+2]=sg*(up+k*(R0[i]-xm)+0.01);A.needsUpdate=true;}}
 function c161Shape(){const P=c161Parts();if(!P)return;const body=P.find(p=>p.kind==='body')||P[0];
@@ -329,7 +340,8 @@ function c161LampPlace(){const L=C161.lamps;if(!L||!L.length)return;c161SideSync
  for(const q of L){const g=q.p.o.geometry,A=g.attributes.position.array,T=A.length/9,c=q.c,w=Math.max(.05,c.x1-c.x0),h=Math.max(.04,c.y1-c.y0),G=q.m.geometry,PA=G.attributes.position.array,UV=G.attributes.uv.array;let n=0;
   for(let t=0;t<T&&(n+3)*3<=PA.length;t++){const o=t*9,cx=(A[o]+A[o+3]+A[o+6])/3;if((cx<0?0:1)!==q.k)continue;for(let j=0;j<3;j++){const v=o+j*3;PA[n*3]=A[v];PA[n*3+1]=A[v+1];PA[n*3+2]=A[v+2];UV[n*2]=clamp((A[v]-c.x0)/w,0,1);UV[n*2+1]=clamp((A[v+1]-c.y0)/h,0,1);n++;}}
   G.setDrawRange(0,n);G.attributes.position.needsUpdate=G.attributes.uv.needsUpdate=true;G.computeBoundingSphere();q.m.position.copy(q.p.o.position);q.m.quaternion.copy(q.p.o.quaternion);q.m.scale.copy(q.p.o.scale);
-  const mat=c161LampMat(C161.hs[(c.z0+c.z1)/2>=0?0:1][(c.x0+c.x1)/2>=0?0:1]>=0.6);if(q.m.material!==mat)q.m.material=mat;}}
+  const i=(c.x0+c.x1)/2>=0?0:1,mat=c161LampMat(c.z1>0&&C161.hs[0][i]>=0.6||c.z0<0&&C161.hs[1][i]>=0.6);   // 有些車的頭燈零件連著車尾的倒車燈 → 看它伸到哪一頭
+ if(q.m.material!==mat)q.m.material=mat;}}
 function c161LampClear(){for(const q of C161.lamps||[]){if(q.m.parent)q.m.parent.remove(q.m);q.m.geometry.dispose();}if(C161.lamps)C161.lamps.length=0;}
 /* ---------- 輪子歪、冒煙、駕駛 ---------- */
 function c161Wheels(on){const w=car&&car.userData.wheels;if(!w)return;const Z=C161.z;

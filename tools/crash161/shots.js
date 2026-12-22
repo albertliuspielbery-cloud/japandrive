@@ -46,6 +46,6 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    const LK=E('LOOK');LK.drag=null;LK.yaw=LK.pitch=LK.ty=LK.tp=0;
    await new Promise(r=>setTimeout(r,700));
    await new Promise(r=>{let n=0;const f=()=>{if(++n>=10)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});
-   const C=D.C161;info.c161=C?{z:C.z.map(v=>+v.toFixed(2)),lvl:C.lvl,sub:C.subAdded,scuff:C.scuffN,ret:C.retF,err:C.err||0}:null;info.state=D.state();info.n5=N5.cnt.slice();return info;},[sc,HQV]);
+   const C=D.C161;info.c161=C?{z:C.z.map(v=>+v.toFixed(2)),lvl:C.lvl,sub:C.subAdded,scuff:C.scuffN,ret:C.retF,err:C.err||0,hs:C.hs,log:C.log.slice(-6).map(l=>[l.t,l.kmh,l.zone,l.mat].join('/')),lamps:(C.lamps||[]).map(q=>[q.k,q.p.kind,q.c.x0,q.c.x1,q.c.z0,q.c.z1].map(v=>typeof v==='number'?+v.toFixed(2):v).concat(q.m.material===C.lmat2?'缺角':'裂紋').join('/'))}:null;info.state=D.state();info.n5=N5.cnt.slice();return info;},[sc,HQV]);
   await frames(pg,3);await pg.screenshot({path:path.join(OUT,tag+'_'+sc+'.png')});console.log(tag,sc,JSON.stringify(r));}
  }finally{console.log('errs',JSON.stringify(errs.slice(0,5)));await br.close();}})();
