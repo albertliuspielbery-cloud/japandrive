@@ -485,5 +485,11 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 ## 1.6.1 碰撞效果增強＋車損分區（`[1.6.1-CRASH]`，`tools/crash161/`、`suites/tcrash161.js`）
 - 原始碼 `tools/crash161/crash161.js`，`python3 tools/crash161/inject.py` 放到 index.html 檔尾（已有就整段換掉）。測試掛勾 `window.__dojo.C161`（`z`＝前／後／左／右損壞 0–1、`lvl`、`log`、`cnt`、`off`＝整段關掉＝改前）。
 - 盤點與做法寫在段落開頭註解：只包 impactFx 之後加效果（分材質聲音、粒子池 200 顆、鏡頭頓一下、人／動物倒下＋嚴重事故提示、車殼依區域位移、輪子外傾、重損冒煙與車內裂痕、HUD 圖示、結果頁卡片），判定與成績不動；重損時方向盤偏 0.012–0.03、嚴重最高時速 60（示範／教練／題庫不動）。
-- `batch.sh build probe shotsB shotsA tcrash161 tghost ts19 t31 temg16 tnpc16 tsnowgap trest16 selftest`（依序、各自拿鎖，輸出 `work/crash161/t/`；改前＝`work/c161base/index.html`，main 的 App 打包自己放，旁邊要有 three.min.js、fonts）。
+- `batch.sh build tfork tnav texit t31 t36 tghost tghost17 ts19 tview trest16 selftest`（依序、各自拿鎖，輸出 `work/p17c/t/`）；測試 `suites/tfork17.js`（牆＝畫面、支路裡不誤判、沒有殘留物）、`tnav17.js`、`texit17.js`（`ONLY=` 只跑一段）。
 - `shots.js <before|after> [hq]`（撞車、護欄、雪牆、重損、撞到鹿、結果頁 → `work/crash161/raw/`）＋`compose.py` → `/home/claude/out161/crash/`；`probe.js`（開發用）。
+
+
+## 1.7 岔路核心＋「跟著日文導航開」＋「錯過交流道」（`[1.7-FORK]`／`[1.7-NAV]`／`[1.7-EXIT]`，`tools/p17c/`）
+
+- 原始碼 `p17c/fork17.js`（岔路核心，兩個玩法共用）、`nav17.js`（key `jnav17`，完整版）、`exit17.js`（key `icmiss17`，免費）；`python3 tools/p17c/inject.py` 依 FORK→NAV→EXIT 放到 index.html 檔尾（已有就整段換掉）。關卡用 `lv.fk17`＝分支規格（`'sd'` 匝道／車道分岔、`'ray'` 路口支路、`'box'` 路口方框），另有 `fk17Clr`（額外清樹）、`fk17CarveF`（灌木收乾淨）、`fk17NoLamp`（看板前不放路燈）、`fk17Flat`（壓平地形）、`fk17Go`（開始鈕的字）。
+- `shots.js <key> <hq> <絕對路徑輸出夾> '<場景 JSON>'`（單張場景）、`final.js <輸出夾> [nav,exit]`（簡報／遊玩／講評完成圖）、`diag.js`（建關錯誤與分支上殘留的東西）、`probe.js`（匝道外側往下打射線）。
