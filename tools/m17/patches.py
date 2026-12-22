@@ -35,7 +35,7 @@ P={
 '1.7-FORK':[
  (RE+r"1\.7 新玩法：到日本才會遇到的狀況","到日本才會遇到的狀況"),
  (RE+r"情境玩法（1\.7 新玩法）","情境玩法"),
- ("'New in 1.7: situations you only meet in Japan, practised step by step'","'Situations you only meet in Japan, practised step by step'"),
+ ("'New in 1.7: situations you only meet in Japan, practised step by step'","'Situations you only meet in Japan, practiced step by step'"),
  (",'情境玩法':'Situations (new in 1.7)'",""),
  ("Object.assign(I18N_EN,{","i18n17o('FORK',{"),
 ],

@@ -347,6 +347,6 @@ function fkRegLevel(lv,order){try{G19_GROUP[lv.key]=FK_GRP;FK_ORD[lv.key]=order;
 const FK_ORD={};
 if(typeof iapRows==='function'){const _ir=iapRows;iapRows=function(){const R=_ir.apply(this,arguments);try{const a=LEVELS.filter(l=>gameGroupOf(l)===FK_GRP);if(a.length){const fr=a.filter(l=>!iapPaid(l.key));const i=R.findIndex(r=>r[0]==='題庫');
    R.splice(i<0?R.length:i,0,['情境玩法',fr.length,a.length,'項',fr.length<a.length?fr.map(l=>l.name):[]]);}}catch(e){fkLog(e,'iap row');}return R;};}
-try{i18n17o('FORK',{'情境玩法':'Situations','到日本才會遇到的狀況，照著做一遍':'Situations you only meet in Japan, practised step by step','玩法':'Play'});}catch(e){}
+try{i18n17o('FORK',{'情境玩法':'Situations','到日本才會遇到的狀況，照著做一遍':'Situations you only meet in Japan, practiced step by step','玩法':'Play'});}catch(e){}
 try{Object.assign(window.__dojo,{fk17:{FKV,fkSayJa,fkPon,fkJaState,fkRegLevel,FK_GRP,FK,fkWhere,fkWall,fkInB,fkProj,fkReroute,fkPlace,fkSub,fkSubHide,fkHold,fkBuild,fkClearWorld,fkBoardTex,fkSignGreen,fkTxt,fkBoard,fkGantry,fkStrip,fkOff,fkRail,fkBox,fkQuadF,fkBuf,fkGeo,fkInGore}});}catch(e){}
 /* ===== [1.7-FORK] end ===== */
