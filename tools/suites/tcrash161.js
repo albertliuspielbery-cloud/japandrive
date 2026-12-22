@@ -129,7 +129,7 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
   const r=await pg.evaluate(async(LIB)=>{const T=eval(LIB),{D,E,C,c,place,start,run}=T;const o={};   // 不切畫質（切畫質會非同步重建世界）
    start('free');o.st0=D.state();const inp={thr:0,brk:0,steer:0};const F=E('c161Drive');o.none=F(inp)===inp;
    // 直接設成嚴重（前方＋左側）
-   C.acc=true;C.z=[0.9,0,0.6,0];C.fs=1;E('c161Level')();   // 事故造成的重損E('c161Shape')();o.lvl=C.lvl;
+   C.acc=true;C.z=[0.9,0,0.6,0];C.fs=1;/* 事故造成的重損 */E('c161Level')();E('c161Shape')();o.lvl=C.lvl;
    const keep=thr=>()=>{const a=E('autopilot')(200);return{thr,brk:0,steer:a.steer,analog:true,steerAnalog:true};};   // 跟著車道開（重損會偏，要自己修方向）
    place(150,1.5,0,70/3.6);D.runFrame(1/60,{thr:0,brk:0,steer:0});const q1=F({thr:1,brk:0,steer:0});o.st1=D.state();o.cap70={thr:q1.thr,steer:+q1.steer.toFixed(3)};o.pull=C.drive.pull;o.cap=C.drive.cap;
    place(150,1.5,0,40/3.6);D.runFrame(1/60,{thr:0,brk:0,steer:0});const q2=F({thr:1,brk:0,steer:0});o.cap40={thr:q2.thr,steer:+q2.steer.toFixed(3)};
@@ -146,7 +146,7 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
   const r=await pg.evaluate(async(LIB)=>{const T=eval(LIB),{D,E,C,c,place,start,run}=T;E('hqSetLevel')('on');const o={};
    const P=()=>E('V21D').parts,body=()=>{const p=P();return p&&p.find(q=>q.kind==='body');};
    const mv=()=>{const b=body();if(!b||b.o.geometry===b.g0)return{max:0,back:0};const a=b.o.geometry.attributes.position.array,g=b.g0.attributes.position.array;let m=0,bk=0;for(let i=0;i<a.length;i++){const d=a[i]-g[i];m=Math.max(m,Math.abs(d));if(i%3===2)bk=Math.max(bk,-d);}return{max:+m.toFixed(3),back:+bk.toFixed(3)};};
-   const ST=E('stats'),F=E('c161Drive'),inp={thr:0,brk:0,steer:0},hit=(kmh,x,z)=>{E('c161NR')(()=>E('c161Hit')(kmh/3.6,'rail',x,c().y+.6,z));ST.t+=0.6;};
+   const F=E('c161Drive'),inp={thr:0,brk:0,steer:0},hit=(kmh,x,z)=>{E('c161NR')(()=>E('c161Hit')(kmh/3.6,'rail',x,c().y+.6,z));E('stats.t+=0.6');};
    // ⑤ 輕擦（沒有事故）重複撞同一區：最多 0.55、等級 ≤ 中度、不偏不限速
    start('free');place(150,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});const fx=Math.sin(c().psi),fz=Math.cos(c().psi);
    for(let i=0;i<12;i++)hit(19,c().x+fx*2,c().z+fz*2);o.light={z0:+C.z[0].toFixed(3),lvl:C.lvl,acc:!!C.acc,drive:F(inp)===inp};
@@ -154,8 +154,8 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
    // ④ 只看這段的位移：前方 1.0 → 往車內最多 0.16 m
    start('free');place(150,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});C.acc=true;C.z=[1,0,0,0];E('c161Level')();E('c161Shape')();o.front=mv();
    // ⑥ 再套一次不動；幾何換掉再換回來也不重複套
-   const b=body(),G1=b.o.geometry,s1=G1.attributes.position.array.slice(0,3000).join();E('c161Shape')();const same1=G1.attributes.position.array.slice(0,3000).join()===s1;
-   const G2=b.g0.clone();b.o.geometry=G2;E('c161Shape')();b.o.geometry=G1;E('c161Shape')();o.reapply={same1,same2:G1.attributes.position.array.slice(0,3000).join()===s1,g2moved:G2.attributes.position.array.slice(0,3000).join()!==b.g0.attributes.position.array.slice(0,3000).join()};
+   const dif=(a,b)=>{let m=0;for(let i=0;i<a.length;i++)m=Math.max(m,Math.abs(a[i]-b[i]));return m;};const b=body(),G1=b.o.geometry,s1=G1.attributes.position.array.slice();E('c161Shape')();const same1=dif(G1.attributes.position.array,s1)===0;
+   const G2=b.g0.clone();b.o.geometry=G2;E('c161Shape')();b.o.geometry=G1;E('c161Shape')();o.reapply={same1,same2:dif(G1.attributes.position.array,s1)===0,g2moved:dif(G2.attributes.position.array,b.g0.attributes.position.array)>0.05};
    // ③ 重建玩家車：損壞值、等級保留，新車殼重套
    const z0=C.z.slice(),l0=C.lvl;E('rebuildPlayerCar')();o.rebuild={zSame:JSON.stringify(C.z)===JSON.stringify(z0),lvl:C.lvl,l0,mv:mv()};
    // ② 側面撞 8 次（撞擊點都不同）→ 側面快取只留在這一局，重來就清掉
@@ -166,7 +166,7 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
    start('endless');let DEER=E('DEER');if(!DEER)DEER=E('(DEER=makeDeer(),scene.add(DEER),DEER)');if(DEER){DEER.visible=true;C.tame=1;E('launch')(DEER,3,2,3,4,DEER.position.y,Math.PI/2);const fell=C.fall.some(f=>f.o===DEER&&f.tamed);E('endlessRespawn')(D.L()._st);
     const up=new window.THREE.Vector3(0,1,0).applyQuaternion(DEER.quaternion);o.deer={fell,vis:DEER.visible,upright:up.y>0.99,fall:C.fall.length};}
    return o;},LIB);J.review=r;
-  ok('rv-light-max-moderate',r.light.z0<=0.551&&r.light.lvl<=2&&!r.light.acc&&r.light.drive,r.light);
+  ok('rv-light-max-moderate',r.light.z0>0.5&&r.light.z0<=0.551&&r.light.lvl<=2&&!r.light.acc&&r.light.drive,r.light);
   ok('rv-accident-severe',r.acc.acc&&r.acc.z0>0.6,r.acc);
   ok('rv-front-retract',r.front.back>0.08&&r.front.back<=0.16,r.front);
   ok('rv-no-reapply',r.reapply.same1&&r.reapply.same2&&r.reapply.g2moved,r.reapply);
