@@ -22,8 +22,8 @@ function exG(sA){const g={sA,sT:sA+60,sG:sA+200};g.sR=g.sG+EX_LS;g.del=s=>{const
  g.booth=s=>s;g.boothS=g.sI0+14;g.gateS=g.sI1-1.2;
  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  g.laneIn=s=>3.0+g.del(s);g.laneOut=s=>s<g.sT?3.0+3.5*clamp((s-sA)/60,0,1):6.5+g.del(s);
- g.wallOut=s=>{let w=g.laneOut(s)+0.85;if(s>g.sW0)w+=(g.wOut-(g.dc+1.75+0.85))*(s<g.sC1?sm((s-g.sW0)/(g.sW1-g.sW0)):1-sm((s-g.sI1)/(g.sC1-g.sI1)));return w;};
- g.wallIn=s=>{if(s<g.sN)return 2.0;let w=g.laneIn(s)-0.6;if(s>g.sW0)w-=((g.dc-1.75-0.6)-g.wIn)*(s<g.sC1?sm((s-g.sW0)/(g.sW1-g.sW0)):1-sm((s-g.sI1)/(g.sC1-g.sI1)));return w;};
+ g.wallOut=s=>{let w=g.laneOut(s)+0.85;if(s>g.sW0)w+=(g.wOut-(g.dc+1.75+0.85))*(s<g.sI1?sm((s-g.sW0)/(g.sW1-g.sW0)):1-sm((s-g.sI1)/(g.sC1-g.sI1)));return w;};
+ g.wallIn=s=>{if(s<g.sN)return 2.0;let w=g.laneIn(s)-0.6;if(s>g.sW0)w-=((g.dc-1.75-0.6)-g.wIn)*(s<g.sI1?sm((s-g.sW0)/(g.sW1-g.sW0)):1-sm((s-g.sI1)/(g.sC1-g.sI1)));return w;};
  return g;}
 const EX_IC=[{k:'minato',jp:'みなと',ro:'Minato',sA:2200},{k:'sakura',jp:'さくら',ro:'Sakura',sA:4300}];
 for(const ic of EX_IC)ic.g=exG(ic.sA);
@@ -44,12 +44,17 @@ function exMarks(ic,b,B){const g=ic.g,y=B.y+0.006,P=(s0,s1,f,st)=>{const o=[];fo
  for(const k of['L','M','R']){const d=g.lane[k],s=g.sI0-0.4;const a=posAt(s,d-1.4),c=posAt(s,d+1.4),e=posAt(s+0.45,d+1.4),f=posAt(s+0.45,d-1.4);fkQuadF(B.Mk,[a.x,a.z],[c.x,c.z],[e.x,e.z],[f.x,f.z],y);}
  // 收費站後：回到 1 車道的外線
  fkStrip(B.Mk,P(g.sC1,g.sE-6,()=>g.dc+1.75),0.08,-0.08,y);fkStrip(B.Mk,P(g.sC1,g.sE-6,()=>g.dc-1.75),0.08,-0.08,y);}
-function exRails(ic){const g=ic.g,P=(s0,s1,f)=>{const o=[];for(let s=s0;s<=s1+1e-6;s+=4){const q=Math.min(s,s1),p=posAt(q,f(q));o.push([p.x,p.z]);}return o;};
- return[P(g.sA+2,g.sW0,s=>g.wallOut(s)+0.03),P(g.sN+1.2,g.sW0,s=>g.wallIn(s)-0.03),P(g.sN+1.2,g.sW0+40,()=>BANK+0.03),P(g.sC1,g.sE,s=>g.wallOut(s)+0.03),P(g.sC1,g.sE,s=>g.wallIn(s)-0.03)];}
+function exRails(ic){const g=ic.g,P=(s0,s1,f)=>{const o=[];for(let s=s0;;s+=4){const q=Math.min(s,s1),p=posAt(q,f(q));o.push([p.x,p.z]);if(q>=s1)break;}return o;};
+ return[P(g.sA+2,g.sW0,s=>g.wallOut(s)+0.03),P(g.sN+1.2,g.sW0,s=>g.wallIn(s)-0.03),P(g.sN+1.2,g.sW0+40,()=>BANK+0.03),
+  P(g.sW0,g.sI0,s=>g.wallOut(s)+0.03),P(g.sW0,g.sI0,s=>g.wallIn(s)-0.03),P(g.sI1,g.sE,s=>g.wallOut(s)+0.03),P(g.sI1,g.sE,s=>g.wallIn(s)-0.03)];}   // 收費廣場變寬、變窄的兩側也有護欄（牆的位置＝看得到的護欄）
 /* ---------- 主線左側牆的種類：鼻端之後（主線與匝道之間）＝護欄 ---------- */
 function exMainKind(s,d){if(d<=0)return null;for(const ic of EX_IC){const g=ic.g;if(s>g.sN&&s<g.sW0+40)return 'rail';}return null;}
 // 地形：匝道和主線之間（鼻端～收費站之後）壓平成草地
 function exFlat(s,d){for(const ic of EX_IC){const g=ic.g;if(s>g.sA-4&&s<g.sE+30&&d>3.9&&d<g.wallOut(clamp(s,g.sA,g.sE))+22)return -0.1;}return null;}   // 地形的格子很粗（d＝18、32、55 m 各一排），匝道外再多壓一排，不然斜面會蓋過柏油
+// 懸臂看板前的樹拿掉（左側護欄外 7～15 m），看板才不會被樹葉蓋住
+function exClr(){const o=[];for(const ic of EX_IC){const g=ic.g;for(let s=g.sA-64;s<=g.sA+40;s+=8)o.push({s,d:g.wallOut(Math.max(s,g.sA))+6.4,r:4.6});for(let s=g.sN-72;s<=g.sN+18;s+=8)o.push({s,d:g.wallOut(s)+5.8,r:4.6});}return o;}
+// 主線和匝道之間、匝道外 3 m：灌木收乾淨（只切到一半會剩飄在空中的葉子）。這段主線是直線 → 直接換算 (s,d)
+function exCarveF(x,z){for(const ic of EX_IC){const g=ic.g;if(!g._o||g._o.pts!==pts){const p=posAt(g.sA,0),f=gFwd(p.h),l=gLeft(p.h);g._o={pts,x:p.x,z:p.z,f,l};}const o=g._o,dx=x-o.x,dz=z-o.z,s=g.sA+dx*o.f[0]+dz*o.f[1];if(s<g.sA||s>g.sE+4)continue;const d=dx*o.l[0]+dz*o.l[1];if(d>BANK+0.7&&d<g.wallOut(Math.min(s,g.sE))+3)return true;}return false;}
 /* ---------- 關卡 ---------- */
 const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交流道怎麼辦',tag:'情境玩法 · 高速公路',cardN:'',tod:'day',g19v:80,ex17:true,
  short:'要在「みなと IC」下，左車道一直有貨車：提早換車道。錯過了不倒車、不停路肩、不硬切，開到下一個出口，拔 ETC 卡走「一般」車道，用日文跟收費員說明。',
@@ -62,7 +67,7 @@ const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交
  tick(L0,st,c,dt){return exTick(L0,st,c,dt);},evaluate(st){return exEval(this,st);},
  // 看板前面 100 m 內不放路燈（燈桿會擋到牌面）；分流點附近也不放
  fk17NoLamp:EX_IC.flatMap(ic=>[[ic.sA-12,ic.g.sN+40]].concat((ic.k==='minato'?[2000,1000,500]:[1000,500]).map(o=>[ic.sA-o-70,ic.sA-o+4]))).concat([[EX_NEXT_S-100,EX_NEXT_S+4]]),
- fk17:EX_IC.map(exFk),fk17Kind:exMainKind,fk17Flat:exFlat,
+ fk17:EX_IC.map(exFk),fk17Kind:exMainKind,fk17Flat:exFlat,fk17Clr:exClr(),fk17CarveF:exCarveF,
  fk17Build(grp,lv){exBuild(grp,lv);}});
 EX17.lede=EX17.short;
 try{USE[EX_KEY]=['油門','煞車','方向盤'];GTOPIC[EX_KEY]='錯過交流道';}catch(e){}
@@ -137,7 +142,6 @@ function exHideAll(){if(!EX.objs)return;for(const o of EX.objs.trucks)o.visible=
 // st.ex.np＝[{t:'truck'|'car',i,s,d,v}]
 function exNpcInit(st){const E=st.ex,miss=E.mode==='miss',np=[];const gap=miss?27:46,n=miss?5:3,s0=st.s0+40;
  for(let i=0;i<n;i++)np.push({t:'truck',i,s:s0+i*gap,d:LANE,v:EX_KMH(80),pace:miss});
- np.push({t:'truck',i:5,s:EX_IC[1].sA-700,d:LANE,v:EX_KMH(78),late:1});   // さくら前方的一台
  E.np=np;E.carT=6;E.carI=0;}
 function exNpcTick(st,c,dt){const E=st.ex,O=exPool(),g1=EX_IC[0].g;
  // 貨車隊（故意錯過：在みなと出口前後陪著玩家並行）
@@ -145,7 +149,7 @@ function exNpcTick(st,c,dt){const E=st.ex,O=exPool(),g1=EX_IC[0].g;
  for(const q of E.np){if(q.off)continue;let v=q.v;
   if(q.pace&&c.s<g1.sN+40&&!E.ret){const span0=E.np[0].s-8,span1=E.np.filter(x=>x.pace)[E.np.filter(x=>x.pace).length-1].s+8;const mid=(span0+span1)/2;
    const want=c.u+(c.s-mid)*0.25;v=clamp(want,EX_KMH(55),EX_KMH(105));}
-  else if(q.pace)v=EX_KMH(85);
+  else if(q.pace)v=q.s>c.s?EX_KMH(92):EX_KMH(72);   // 錯過之後：前面的加速、後面的放慢，身邊會空出來（不然一路並行到下一個出口也換不進去）
   // 同車道前面的 NPC：保持距離
   {let ah=null,ad=1e9;for(const o2 of E.np){if(o2===q||o2.off||Math.abs(o2.d-q.d)>1)continue;const dd=o2.s-q.s;if(dd>0&&dd<ad){ad=dd;ah=o2;}}if(ah&&ad<60){const gap=ad-9.2;v=Math.min(v,ah.v+(gap-16)*0.35);}}
   // 前面是玩家（同車道）就減速，不撞上
@@ -164,10 +168,10 @@ function exNpcTick(st,c,dt){const E=st.ex,O=exPool(),g1=EX_IC[0].g;
 /* ---------- 狀態機 ---------- */
 function exStInit(lv,c){return{mode:EX.mode,ph:'go',ic:0,ret:false,miss:0,missT:null,leftS:null,leftOk:false,gore:{},dang:[],viol:[],etc:true,lane:null,talk:null,talkOk:null,talkPick:null,etcWrong:false,
  sayI:{},rev:0,shT:0,stopT:0,extraKm:0,retT:null,missAt:null,done:false,cutT:0,lastLane:c.d>0.2?'L':'R',dlg:0,fare:null,np:[],ach:false};}
-function exSay(st,key,jp,zh,kw){const E=st.ex;if(E.sayI[key])return;E.sayI[key]=1;if(guide.quiet)return;const est=fkSayJa(jp.replace(/<[^>]+>/g,''));fkSub({jp,zh,kw,top:true,sec:Math.max(6,est+3),tag:'導航語音（日文）'});}
+function exSay(st,key,jp,zh,kw,sec){const E=st.ex;if(E.sayI[key])return;E.sayI[key]=1;if(guide.quiet)return;const est=fkSayJa(jp.replace(/<[^>]+>/g,''));fkSub({jp,zh,kw,top:true,sec:sec||Math.max(6,est+3),tag:'導航語音（日文）'});}
 function exDang(st,k,txt,say){const E=st.ex;if(E.dang.some(x=>x.k===k))return;E.dang.push({k,txt,t:stats.t});coach(say,'warn',3.6,5);gameRecEv('warn','危險：'+txt);}
 function exViol(st,k,txt,say){const E=st.ex;if(E.viol.some(x=>x.k===k))return;E.viol.push({k,txt,t:stats.t});gameViol('ex_'+k,txt,say);}
-function exTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.ex){st.ex=exStInit(lv,c);st.s0=c.s;exNpcInit(st);exUiSync(st);exSay(st,'start','この先、<em>みなとIC</em>で高速道路を降ります。','前方在みなと IC 下高速公路。',['みなと IC','下高速公路']);
+function exTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.ex){st.ex=exStInit(lv,c);st.s0=c.s;exNpcInit(st);exUiSync(st);exSay(st,'start','この先、<em>みなとIC</em>で高速道路を降ります。','前方在みなと IC 下高速公路。',['みなと IC','下高速公路'],5);
   if(st.ex.mode==='miss')setTimeout(()=>{if(state==='run'&&L===lv)coach('故意錯過練習：這次讓みなと IC 錯過（左邊貨車一路並行），練錯過之後怎麼做','info',5,4);},5500);}
  const E=st.ex;if(E.done)return{done:true};
  const W=fkWhere(),kmh=c.speed*KMH,ic=EX_IC[E.ic],g=ic.g;
@@ -185,11 +189,11 @@ function exTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.ex){st.ex=exStInit
  // ---- 停車：路肩（d>3.0）或本線
  if(onMain&&c.s<g.sW0){if(kmh<5&&c.d>3.0){E.shT+=dt;if(E.shT>2)exViol(st,'shoulder','在高速公路路肩停車','高速公路不能停路肩（故障等緊急情況除外）！錯過出口就繼續開到下一個出口');}else E.shT=0;
   if(kmh<10&&Math.abs(c.d)<=3.0&&c.t>4){E.stopT+=dt;if(E.stopT>3)exViol(st,'stop','在本線停車／龜速','高速公路本線不能停車！跟著車流繼續開');}else E.stopT=0;}
- // ---- 導航語音：出口預告
+ // ---- 導航語音：出口預告（過了看板再唸：導航卡在畫面上方，不能蓋住看板）
  if(!E.ret||true){const sA=g.sA;
-  if(E.ic===0&&!E.ret){if(c.s>sA-2060)exSay(st,'p2','およそ<em>2キロ</em>先、<em>左方向</em>、<em>みなと出口</em>です。','約 2 公里後，左側みなと出口。',['2 km','左側','出口']);}
-  if(c.s>sA-1050)exSay(st,(E.ret?'r':'')+'p1'+E.ic,(E.ic===0?'およそ<em>1キロ</em>先、<em>左方向</em>、<em>みなと出口</em>です。':'およそ<em>1キロ</em>先、<em>左方向</em>、<em>さくら出口</em>です。'),'約 1 公里後，左側出口（'+ic.jp+'）。',['1 km','左側','出口']);
-  if(c.s>sA-520)exSay(st,(E.ret?'r':'')+'p5'+E.ic,'まもなく<em>左方向</em>、'+ic.jp+'出口です。<em>左車線</em>をお進みください。','快到了：左側'+ic.jp+'出口，請走左車道。',['500 m','左車道']);}
+  if(E.ic===0&&!E.ret){if(c.s>sA-1990)exSay(st,'p2','およそ<em>2キロ</em>先、<em>左方向</em>、<em>みなと出口</em>です。','約 2 公里後，左側みなと出口。',['2 km','左側','出口']);}
+  if(c.s>sA-990)exSay(st,(E.ret?'r':'')+'p1'+E.ic,(E.ic===0?'およそ<em>1キロ</em>先、<em>左方向</em>、<em>みなと出口</em>です。':'およそ<em>1キロ</em>先、<em>左方向</em>、<em>さくら出口</em>です。'),'約 1 公里後，左側出口（'+ic.jp+'）。',['1 km','左側','出口']);
+  if(c.s>sA-490)exSay(st,(E.ret?'r':'')+'p5'+E.ic,'まもなく<em>左方向</em>、'+ic.jp+'出口です。<em>左車線</em>をお進みください。','快到了：左側'+ic.jp+'出口，請走左車道。',['500 m','左車道']);}
  // ---- 出口判定：過了鼻端
  if(c.s>g.sN+2&&!E.passed){E.passed=true;
   if(W.b&&W.b.id===ic.k&&W.out){E.ph='ramp';exSay(st,'ramp'+E.ic+(E.ret?'r':''),ic.jp+'出口です。この先、<em>料金所</em>です。',ic.jp+' 出口。前方收費站。',['收費站']);

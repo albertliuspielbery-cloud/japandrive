@@ -120,10 +120,10 @@ function nvBuild(grp,lv){const M=FK.M,Mk=fkBuf(),Cb=fkBuf(),Hs=[];const y0=pts[0
  // 號誌（日本式橫式三燈：左綠、中黃、右紅）：路口遠端左角的柱子＋懸臂
  const sig=(k,X,R)=>{const J=jc(X,R),f=gFwd(J.h),l=gLeft(J.h),c=J.c;const px=c.x+f[0]*(3.85+1.6)+l[0]*(3.85+1.3),pz=c.z+f[1]*(3.85+1.6)+l[1]*(3.85+1.3);
   const G=[0.62,0.64,0.66];fkBox(Cb,px,pz,J.B.y,J.B.y+6.2,J.h,0.12,0.12,G);const armL=6.4;fkBox(Cb,px-l[0]*armL/2,pz-l[1]*armL/2,J.B.y+5.54,J.B.y+5.66,J.h,0.06,armL/2,G);
-  const hx=px-l[0]*(armL-1.2),hz=pz-l[1]*(armL-1.2);fkBox(Cb,hx,hz,J.B.y+5.02,J.B.y+5.48,J.h,0.14,0.66,[0.36,0.38,0.4]);fkBox(Cb,hx-f[0]*0.06,hz-f[1]*0.06,J.B.y+5.48,J.B.y+5.56,J.h,0.21,0.75,G);
+  const hx=px-l[0]*(armL-1.2),hz=pz-l[1]*(armL-1.2);fkBox(Cb,hx,hz,J.B.y+4.92,J.B.y+5.54,J.h,0.14,0.88,[0.3,0.32,0.34]);fkBox(Cb,hx-f[0]*0.08,hz-f[1]*0.08,J.B.y+5.54,J.B.y+5.62,J.h,0.26,0.97,G);
   const mats=[0x1d6e47,0x7a5a14,0x7a1a14].map(cc=>new THREE.MeshBasicMaterial({color:cc}));const ON=[0x3cf0a0,0xffc21a,0xff3b2e],OFF=[0x16402c,0x4a3a10,0x4a1310];
-  [-0.42,0,0.42].forEach((o,i)=>{const lm=new THREE.Mesh(new THREE.CircleGeometry(0.17,18),mats[i]);lm.position.set(hx-f[0]*0.15-l[0]*o*-1,J.B.y+5.25,hz-f[1]*0.15-l[1]*o*-1);lm.rotation.y=J.h+Math.PI;grp.add(lm);});
-  NV_SIG[k]={mats,ON,OFF,st:'',stop:X-(k==='j2'?8.6:6.2)};};
+  const lm3=[];[-0.56,0,0.56].forEach((o,i)=>{const lm=new THREE.Mesh(new THREE.CircleGeometry(0.225,20),mats[i]);lm.position.set(hx-f[0]*0.15-l[0]*o*-1,J.B.y+5.23,hz-f[1]*0.15-l[1]*o*-1);lm.rotation.y=J.h+Math.PI;grp.add(lm);lm3.push(lm);});
+  NV_SIG[k]={mats,ON,OFF,lm:lm3,st:'',stop:X-(k==='j2'?8.6:6.2)};};
  sig('j1',NV_X.j1,NV_R1);sig('j2',NV_X.j2,0);sig('j3',NV_X.j3,NV_R1);
  // 支路兩側的房子（牆在路緣，房子在人行道後面 ＝ 碰不到也不會被撞穿）
  for(const b of FK.B){const sp=b.sp;if(sp.kind!=='ray'||!sp.wrong)continue;const R2=rng(4000+b.id.charCodeAt(0)*31+b.id.length*7),o=b.o,f=b.f,l=b.l,hw=sp.w/2;
@@ -146,7 +146,7 @@ function nvBuild(grp,lv){const M=FK.M,Mk=fkBuf(),Cb=fkBuf(),Hs=[];const y0=pts[0
  // 分岔前的門架：車道方向（左車道 ← 港、右車道 ↑ 温泉）
  try{fkGantry(grp,NV_X.lf-70,5.4,-5.0,5.9,nvLaneSignTex(),5.6,1.6,0,Cb);}catch(e){nvLog(e,'gantry');}
  // 案内標識（藍底）：路口前約 80 m 左側
- for(const[X,k]of[[NV_X.j1,'j1'],[NV_X.j3,'j3'],[NV_X.y6,'y6']])try{const s1=12+32*Math.floor((X-55-12)/32)-3;fkBoard(grp,nvGuideTex(k),s1,5.8,2.6,1.9,2.3,{B:Cb});}catch(e){nvLog(e,'guide');}
+ for(const[X,k]of[[NV_X.j1,'j1'],[NV_X.j3,'j3'],[NV_X.y6,'y6']])try{const s1=12+32*Math.floor((X-55-12)/32)-3;fkBoard(grp,nvGuideTex(k,Math.round((X-s1)/10)*10),s1,5.8,2.6,1.9,2.3,{B:Cb});}catch(e){nvLog(e,'guide');}
  // 目的地：旅館（左側，和風：深色瓦屋頂）＋招牌
  {const p=posAt(NV_X.fin+6,16),h=fkH(NV_X.fin);const Bd=fkBuf();fkBox(Bd,p.x,p.z,p.y,p.y+6.5,h,10,7,[0.86,0.82,0.72]);fkBox(Bd,p.x,p.z,p.y+6.5,p.y+7.3,h,11,8,[0.25,0.27,0.3]);
   fkBox(Bd,p.x,p.z,p.y+7.3,p.y+8.3,h,8,5,[0.22,0.24,0.27]);const g=new THREE.Mesh(fkGeo(Bd,true),M.vc);g.userData.fk17=1;grp.add(g);
@@ -159,10 +159,12 @@ function nvLaneSignTex(){return fkBoardTex('nv_lane',640,180,(g,w,h)=>{g.fillSty
  fkTxt(g,'港',w*0.18,h*0.42,64,w*0.25);fkTxt(g,'Port',w*0.18,h*0.78,30,w*0.25,'#fff','center','600');g.save();g.translate(w*0.38,h*0.5);g.rotate(-0.6);g.fillRect(-7,-6,14,46);g.beginPath();g.moveTo(-22,-4);g.lineTo(0,-32);g.lineTo(22,-4);g.closePath();g.fill();g.restore();
  fkTxt(g,'温泉',w*0.72,h*0.42,64,w*0.3);fkTxt(g,'Onsen',w*0.72,h*0.78,30,w*0.3,'#fff','center','600');g.fillRect(w*0.9-7,h*0.28,14,h*0.6);g.beginPath();g.moveTo(w*0.9-22,h*0.32);g.lineTo(w*0.9,h*0.08);g.lineTo(w*0.9+22,h*0.32);g.closePath();g.fill();});}
 const NV_GD={j1:{S:['市街','Downtown'],L:['温泉','Onsen'],R:['駅','Station']},j3:{S:['港','Port'],L:['市役所','City Hall'],R:['温泉','Onsen']},y6:{S:['港','Port'],L:['温泉','Onsen'],R:['工業団地','Ind. Park']}};
-function nvGuideTex(k){const D=NV_GD[k];return fkBoardTex('nv_gd_'+k,512,384,(g,w,h)=>{try{if(typeof tnDrawGuide==='function'&&k!=='y6'){tnDrawGuide(g,0,0,{S:D.S,L:D.L,Rt:D.R},80);return;}}catch(e){}
+function nvGuideTex(k,dist){const D=NV_GD[k];return fkBoardTex('nv_gd_'+k,512,384,(g,w,h)=>{try{if(typeof tnDrawGuide==='function'&&k!=='y6'){tnDrawGuide(g,0,0,{S:D.S,L:D.L,Rt:D.R},dist);return;}}catch(e){}
  g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#0f4c9c';g.fillRect(8,8,w-16,h-16);g.fillStyle='#fff';g.fillRect(w/2-15,h*0.45,30,h*0.45);g.save();g.translate(w/2,h*0.45);g.rotate(-0.6);g.fillRect(-15,-130,30,130);g.beginPath();g.moveTo(-34,-120);g.lineTo(0,-160);g.lineTo(34,-120);g.closePath();g.fill();g.restore();
  g.save();g.translate(w/2,h*0.45);g.fillRect(-15,-150,30,150);g.beginPath();g.moveTo(-34,-140);g.lineTo(0,-180);g.lineTo(34,-140);g.closePath();g.fill();g.restore();
  fkTxt(g,D.L[0],w*0.2,h*0.3,46,w*0.3);fkTxt(g,D.L[1],w*0.2,h*0.42,22,w*0.3,'#fff','center','600');fkTxt(g,D.S[0],w*0.75,h*0.22,46,w*0.4);fkTxt(g,D.S[1],w*0.75,h*0.34,22,w*0.4,'#fff','center','600');});}
+// 亮著的燈交給 [1.4.1-SIG] 畫光點（遠看也看得出顏色）
+{const _ss=sigScan;sigScan=function(){const r=_ss.apply(this,arguments);try{if(L&&L.nav17&&world)for(const k in NV_SIG){const S=NV_SIG[k];(S.lm||[]).forEach((m,i)=>{let o=m;while(o&&o!==world)o=o.parent;if(!o)return;m.updateMatrixWorld(true);const e=m.matrixWorld.elements;SIG.reg.push({m,k:'gyr'[i],r:.225,own:true,p:new THREE.Vector3(e[12],e[13],e[14]),n:new THREE.Vector3(0,0,1).transformDirection(m.matrixWorld)});});}}catch(e){nvLog(e,'sig');}return r;};}
 /* ---------- 號誌控制：j2（第 1 個號誌）紅燈，停好 1.5 秒後轉綠；其他綠燈 ---------- */
 function nvSigSet(k,st){const S=NV_SIG[k];if(!S||S.st===st)return;S.st=st;const i={G:0,Y:1,R:2}[st];S.mats.forEach((m,j)=>m.color.setHex(j===i?S.ON[j]:S.OFF[j]));}
 function nvSigTick(st,c,dt){const N=st.nv;for(const k of['j1','j2','j3']){const S=NV_SIG[k];if(!S)continue;const ss=N.sig[k]||(N.sig[k]={ph:k==='j2'?'R':'G',t:0,stopT:0,viol:false});

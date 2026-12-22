@@ -81,4 +81,4 @@ const PLAN=`window.__plan=function(o){const IC=EX_IC,g0=IC[0].g,g1=IC[1].g;retur
   const h5=await T.hanLeft(pg,'#fkOv');ok('en: re-route overlay note has no Chinese',h5.length===0,h5.slice(0,6));
   await pg.evaluate(async()=>{const Ev=window.__ev,w=ms=>new Promise(r=>setTimeout(r,ms));const P=window.__plan({mode:'miss',lane:'L'});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:150,stop:()=>!!Ev('L._st.ex.talk')});const op=document.querySelector('#exTalk .ex-op[data-i="0"]');if(op){op.click();await w(30);}const go=document.querySelector('#exTalk .ex-go');if(go){go.click();await w(30);}await window.__drv({dAt:P.dAt,vAt:()=>15,T:30});await w(1500);});
   const h6=await T.hanLeft(pg,'#result');ok('en: result page has no Chinese',h6.length===0,h6.slice(0,8));ok('en: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
- T.summary('texit17');await T.close();})().catch(async e=>{console.log('FAIL crash '+e.message);T.summary('texit17');await T.close();});
+ T.summary('texit17');await T.close();})().catch(async e=>{T.ok('crash',false,e.message);T.summary('texit17');await T.close();});

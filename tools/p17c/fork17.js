@@ -189,13 +189,14 @@ function fkClearWorld(){if(!world)return 0;const M=new THREE.Matrix4(),P=new THR
  walk(world);FK.stat.clr=(FK.stat.clr||0)+n;try{fkCarve();}catch(e){fkLog(e,'carve');}return n;}
 /* 合併成一大塊的網格（主線邊線、路肩、人行道、聚落…）不能整個藏：落在分支上的三角形收掉（索引或頂點收成一點）。每個幾何只做一次 */
 const FK_CV=new WeakSet();
-function fkCarve(){const V=new THREE.Vector3(),own=FK.grp,skipM=new Set([MAT.terrain,MAT.road,MAT.roadGloss,MAT.roadWet].filter(Boolean));let nT=0;const box=new THREE.Box3();
+function fkCarve(){const V=new THREE.Vector3(),own=FK.grp,skipM=new Set([MAT.terrain,MAT.road,MAT.roadGloss,MAT.roadWet].filter(Boolean));let nT=0;const box=new THREE.Box3(),cvF=FK.lv&&FK.lv.fk17CarveF;   // cvF(x,z)＝分支旁邊也要收掉的範圍（只剩半棵的灌木會變成飄在空中的葉子）
+
  const inB=(x,z)=>{for(const b of FK.B){if(x<b.bx0||x>b.bx1||z<b.bz0||z>b.bz1)continue;if(fkInB(b,x,z))return b;}return null;};
  world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible||!o.geometry||FK_CV.has(o.geometry)||skipM.has(o.material))return;let p=o;while(p){if(p===own||(p.userData&&(p.userData.fk17||p.userData.dims)))return;p=p.parent;}
   const g=o.geometry,A=g.attributes.position;if(!A||(g.userData&&g.userData.shared))return;if(!g.boundingBox)g.computeBoundingBox();box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);if(box.max.x<FK.bx0||box.min.x>FK.bx1||box.max.z<FK.bz0||box.min.z>FK.bz1)return;
   const I=g.index,n=I?I.count/3:A.count/3;if(n<12)return;FK_CV.add(g);const e=o.matrixWorld.elements,X=[0,0,0],Y=[0,0,0],Z=[0,0,0];let k=0,hint=0;const m0=Array.isArray(o.material)?o.material[0]:o.material,mark=m0===MAT.mark||(m0&&m0.type==='MeshBasicMaterial'&&box.max.y-box.min.y<0.6);
   for(let t=0;t<n;t++){for(let q=0;q<3;q++){const v=I?I.getX(t*3+q):t*3+q;V.fromBufferAttribute(A,v);X[q]=e[0]*V.x+e[4]*V.y+e[8]*V.z+e[12];Y[q]=e[1]*V.x+e[5]*V.y+e[9]*V.z+e[13];Z[q]=e[2]*V.x+e[6]*V.y+e[10]*V.z+e[14];}
-   const cx=(X[0]+X[1]+X[2])/3,cz=(Z[0]+Z[1]+Z[2])/3,b=inB(cx,cz);if(!b)continue;if(Math.max(Y[0],Y[1],Y[2])<b.y+0.02)continue;   // 在柏油下面的（底面）不用管
+   const cx=(X[0]+X[1]+X[2])/3,cz=(Z[0]+Z[1]+Z[2])/3,b=inB(cx,cz);if(!b){if(cvF&&cvF(cx,cz)&&Math.max(Y[0],Y[1],Y[2])>FK.B[0].y+0.12&&Math.max(...X)-Math.min(...X)<14&&Math.max(...Z)-Math.min(...Z)<14){if(I){const a=I.getX(t*3);I.setX(t*3+1,a);I.setX(t*3+2,a);}else{for(const q of[1,2])A.setXYZ(t*3+q,A.getX(t*3),A.getY(t*3),A.getZ(t*3));}k++;}continue;}if(Math.max(Y[0],Y[1],Y[2])<b.y+0.02)continue;   // 在柏油下面的（底面）不用管
    if(Math.max(...X)-Math.min(...X)>40||Math.max(...Z)-Math.min(...Z)>40)continue;
    const l=locate(cx,cz,hint);hint=l.i;const far=fkLoc(cx,cz,b.kind==='sd'?(b.sp.s0+b.sp.s1)/2:b.X,Math.max(260,b.len+80));if(Math.abs(far.d)<(mark?2.85:BANK-0.15))continue;
    if(I){const a=I.getX(t*3);I.setX(t*3+1,a);I.setX(t*3+2,a);}else{for(const q of[1,2])A.setXYZ(t*3+q,A.getX(t*3),A.getY(t*3),A.getZ(t*3));}k++;}
@@ -222,6 +223,7 @@ function fkPrepare(lv){if(!lv||!lv.fk17||lv.pad||lv.quiz||!pts||pts.length<4){re
  FK.lv=null;FK.w=null;FK.B=[];FK.G=[];FK.clr=[];FK.grp=null;FK.s0=1e9;FK.s1=-1e9;FK.where=null;FK.stat={};FK.pts=pts;FK.lvP=lv;
  fkMats();for(const sp of lv.fk17){const b=fkMake(sp,lv);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of b.L.concat(b.R)){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}Object.assign(b,{bx0:x0,bx1:x1,bz0:z0,bz1:z1});FK.B.push(b);FK.s0=Math.min(FK.s0,b.smin);FK.s1=Math.max(FK.s1,b.smax);}
  FK.bx0=Math.min(...FK.B.map(b=>b.bx0))-40;FK.bx1=Math.max(...FK.B.map(b=>b.bx1))+40;FK.bz0=Math.min(...FK.B.map(b=>b.bz0))-40;FK.bz1=Math.max(...FK.B.map(b=>b.bz1))+40;
+ for(const c of lv.fk17Clr||[]){const p=posAt(c.s,c.d);FK.clr.push({x:p.x,z:p.z,r:c.r,s:c.s});}   // 額外清場（看板前的樹）
  FK.lv=lv;FK.w=world;fkWrapWall(lv);return true;}
 function fkBuild(lv){if(!lv||!lv.fk17||!world||lv.pad||lv.quiz){FK.lv=null;FK.w=null;FK.B=[];FK.pts=null;return;}const t0=performance.now();
  if(!fkPrepare(lv))return;FK.lv=lv;FK.w=world;fkWrapWall(lv);
@@ -252,9 +254,13 @@ function fkBuild(lv){if(!lv||!lv.fk17||!world||lv.pad||lv.quiz){FK.lv=null;FK.w=
 // 市區房子（gameTownBuild 的方塊房子＋屋頂＋電線桿）：建完馬上把壓到分支的拿掉（f24TownDress 之後會照這些位置蓋細節房子）
 {const _tb=gameTownBuild;gameTownBuild=function(lv){const lvv=lv||L;let add=[];try{if(lvv&&lvv.fk17&&lvv.fk17Town){add=lvv.fk17Town();GRU.spots.push(...add);}}catch(e){fkLog(e,'town spots');}
   let r;try{r=_tb.apply(this,arguments);}finally{if(add.length)GRU.spots=GRU.spots.filter(sp=>!add.includes(sp));}
-  try{if(lvv&&lvv.fk17&&fkPrepare(lvv)){const M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);let n=0;
-    for(const o of world.children){if(!o.isInstancedMesh||!o.userData.g8)continue;let ch=false;for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.decompose(P,Q,S);if(S.x===0&&S.y===0)continue;const big=Math.max(S.x,S.z);
+  try{if(lvv&&lvv.fk17&&fkPrepare(lvv)){const M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);let n=0;const fm=gameFacadeTex(),fac=world.children.find(o=>o.isInstancedMesh&&o.userData.g8&&o.material&&o.material.map===fm),roof=fac&&world.children.find(o=>o!==fac&&o.isInstancedMesh&&o.userData.g8&&o.geometry.type==='BoxGeometry'&&o.count===fac.count&&!o.material.map);
+    if(fac){const keep=[],C=new THREE.Color();for(let i=0;i<fac.count;i++){fac.getMatrixAt(i,M);M.decompose(P,Q,S);if(fkClearTest(P.x,P.z,Math.max(S.x,S.z)*0.5+2.2))n++;else keep.push(i);}
+     for(const o of[fac,roof].filter(Boolean)){keep.forEach((i,k)=>{o.getMatrixAt(i,M);o.setMatrixAt(k,M);if(o.instanceColor){o.getColorAt(i,C);o.setColorAt(k,C);}});o.count=keep.length;o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;}}
+    for(const o of world.children){if(!o.isInstancedMesh||!o.userData.g8||o===fac||o===roof)continue;let ch=false;for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.decompose(P,Q,S);if(S.x===0&&S.y===0)continue;const big=Math.max(S.x,S.z);
       if(fkClearTest(P.x,P.z,Math.min(7,0.8+big*0.55))){o.setMatrixAt(i,Z);ch=true;n++;}}if(ch)o.instanceMatrix.needsUpdate=true;}FK.stat.town=n;}}catch(e){fkLog(e,'town');}return r;};}
+// 路邊道具（樹籬、販賣機、電線、小屋…都先問 V21S.ok）：分支附近不放
+{const _pr=v21sPrep;v21sPrep=function(lv){const r=_pr.apply(this,arguments);try{if(L&&L.fk17&&lv&&lv.key===L.key&&fkPrepare(L)){const ok0=V21S.ok;V21S.ok=(s,d,rr)=>{const p=posAt(clamp(s,0,totalLen),d);if(fkClearTest(p.x,p.z,(rr||0)+1.2))return false;return ok0(s,d,rr);};}}catch(e){fkLog(e,'prep');}return r;};}
 // 建關最外層（排在其他模組之後：三層 microtask）＋前幾幀再清一次（有些街景第一幀才建）
 queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{fkBuild(lv);if(fkOn()){fkClearWorld();FK.clrN=3;}}catch(e){fkLog(e,'build');}return r;};})));
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(fkOn()&&FK.clrN>0&&state==='run'){FK.clrN--;fkClearWorld();}}catch(e){fkLog(e,'frame');}return r;};}

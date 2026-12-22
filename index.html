@@ -33415,13 +33415,14 @@ function fkClearWorld(){if(!world)return 0;const M=new THREE.Matrix4(),P=new THR
  walk(world);FK.stat.clr=(FK.stat.clr||0)+n;try{fkCarve();}catch(e){fkLog(e,'carve');}return n;}
 /* 合併成一大塊的網格（主線邊線、路肩、人行道、聚落…）不能整個藏：落在分支上的三角形收掉（索引或頂點收成一點）。每個幾何只做一次 */
 const FK_CV=new WeakSet();
-function fkCarve(){const V=new THREE.Vector3(),own=FK.grp,skipM=new Set([MAT.terrain,MAT.road,MAT.roadGloss,MAT.roadWet].filter(Boolean));let nT=0;const box=new THREE.Box3();
+function fkCarve(){const V=new THREE.Vector3(),own=FK.grp,skipM=new Set([MAT.terrain,MAT.road,MAT.roadGloss,MAT.roadWet].filter(Boolean));let nT=0;const box=new THREE.Box3(),cvF=FK.lv&&FK.lv.fk17CarveF;   // cvF(x,z)＝分支旁邊也要收掉的範圍（只剩半棵的灌木會變成飄在空中的葉子）
+
  const inB=(x,z)=>{for(const b of FK.B){if(x<b.bx0||x>b.bx1||z<b.bz0||z>b.bz1)continue;if(fkInB(b,x,z))return b;}return null;};
  world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||!o.visible||!o.geometry||FK_CV.has(o.geometry)||skipM.has(o.material))return;let p=o;while(p){if(p===own||(p.userData&&(p.userData.fk17||p.userData.dims)))return;p=p.parent;}
   const g=o.geometry,A=g.attributes.position;if(!A||(g.userData&&g.userData.shared))return;if(!g.boundingBox)g.computeBoundingBox();box.copy(g.boundingBox).applyMatrix4(o.matrixWorld);if(box.max.x<FK.bx0||box.min.x>FK.bx1||box.max.z<FK.bz0||box.min.z>FK.bz1)return;
   const I=g.index,n=I?I.count/3:A.count/3;if(n<12)return;FK_CV.add(g);const e=o.matrixWorld.elements,X=[0,0,0],Y=[0,0,0],Z=[0,0,0];let k=0,hint=0;const m0=Array.isArray(o.material)?o.material[0]:o.material,mark=m0===MAT.mark||(m0&&m0.type==='MeshBasicMaterial'&&box.max.y-box.min.y<0.6);
   for(let t=0;t<n;t++){for(let q=0;q<3;q++){const v=I?I.getX(t*3+q):t*3+q;V.fromBufferAttribute(A,v);X[q]=e[0]*V.x+e[4]*V.y+e[8]*V.z+e[12];Y[q]=e[1]*V.x+e[5]*V.y+e[9]*V.z+e[13];Z[q]=e[2]*V.x+e[6]*V.y+e[10]*V.z+e[14];}
-   const cx=(X[0]+X[1]+X[2])/3,cz=(Z[0]+Z[1]+Z[2])/3,b=inB(cx,cz);if(!b)continue;if(Math.max(Y[0],Y[1],Y[2])<b.y+0.02)continue;   // 在柏油下面的（底面）不用管
+   const cx=(X[0]+X[1]+X[2])/3,cz=(Z[0]+Z[1]+Z[2])/3,b=inB(cx,cz);if(!b){if(cvF&&cvF(cx,cz)&&Math.max(Y[0],Y[1],Y[2])>FK.B[0].y+0.12&&Math.max(...X)-Math.min(...X)<14&&Math.max(...Z)-Math.min(...Z)<14){if(I){const a=I.getX(t*3);I.setX(t*3+1,a);I.setX(t*3+2,a);}else{for(const q of[1,2])A.setXYZ(t*3+q,A.getX(t*3),A.getY(t*3),A.getZ(t*3));}k++;}continue;}if(Math.max(Y[0],Y[1],Y[2])<b.y+0.02)continue;   // 在柏油下面的（底面）不用管
    if(Math.max(...X)-Math.min(...X)>40||Math.max(...Z)-Math.min(...Z)>40)continue;
    const l=locate(cx,cz,hint);hint=l.i;const far=fkLoc(cx,cz,b.kind==='sd'?(b.sp.s0+b.sp.s1)/2:b.X,Math.max(260,b.len+80));if(Math.abs(far.d)<(mark?2.85:BANK-0.15))continue;
    if(I){const a=I.getX(t*3);I.setX(t*3+1,a);I.setX(t*3+2,a);}else{for(const q of[1,2])A.setXYZ(t*3+q,A.getX(t*3),A.getY(t*3),A.getZ(t*3));}k++;}
@@ -33448,6 +33449,7 @@ function fkPrepare(lv){if(!lv||!lv.fk17||lv.pad||lv.quiz||!pts||pts.length<4){re
  FK.lv=null;FK.w=null;FK.B=[];FK.G=[];FK.clr=[];FK.grp=null;FK.s0=1e9;FK.s1=-1e9;FK.where=null;FK.stat={};FK.pts=pts;FK.lvP=lv;
  fkMats();for(const sp of lv.fk17){const b=fkMake(sp,lv);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const q of b.L.concat(b.R)){x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);z0=Math.min(z0,q[1]);z1=Math.max(z1,q[1]);}Object.assign(b,{bx0:x0,bx1:x1,bz0:z0,bz1:z1});FK.B.push(b);FK.s0=Math.min(FK.s0,b.smin);FK.s1=Math.max(FK.s1,b.smax);}
  FK.bx0=Math.min(...FK.B.map(b=>b.bx0))-40;FK.bx1=Math.max(...FK.B.map(b=>b.bx1))+40;FK.bz0=Math.min(...FK.B.map(b=>b.bz0))-40;FK.bz1=Math.max(...FK.B.map(b=>b.bz1))+40;
+ for(const c of lv.fk17Clr||[]){const p=posAt(c.s,c.d);FK.clr.push({x:p.x,z:p.z,r:c.r,s:c.s});}   // 額外清場（看板前的樹）
  FK.lv=lv;FK.w=world;fkWrapWall(lv);return true;}
 function fkBuild(lv){if(!lv||!lv.fk17||!world||lv.pad||lv.quiz){FK.lv=null;FK.w=null;FK.B=[];FK.pts=null;return;}const t0=performance.now();
  if(!fkPrepare(lv))return;FK.lv=lv;FK.w=world;fkWrapWall(lv);
@@ -33478,9 +33480,13 @@ function fkBuild(lv){if(!lv||!lv.fk17||!world||lv.pad||lv.quiz){FK.lv=null;FK.w=
 // 市區房子（gameTownBuild 的方塊房子＋屋頂＋電線桿）：建完馬上把壓到分支的拿掉（f24TownDress 之後會照這些位置蓋細節房子）
 {const _tb=gameTownBuild;gameTownBuild=function(lv){const lvv=lv||L;let add=[];try{if(lvv&&lvv.fk17&&lvv.fk17Town){add=lvv.fk17Town();GRU.spots.push(...add);}}catch(e){fkLog(e,'town spots');}
   let r;try{r=_tb.apply(this,arguments);}finally{if(add.length)GRU.spots=GRU.spots.filter(sp=>!add.includes(sp));}
-  try{if(lvv&&lvv.fk17&&fkPrepare(lvv)){const M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);let n=0;
-    for(const o of world.children){if(!o.isInstancedMesh||!o.userData.g8)continue;let ch=false;for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.decompose(P,Q,S);if(S.x===0&&S.y===0)continue;const big=Math.max(S.x,S.z);
+  try{if(lvv&&lvv.fk17&&fkPrepare(lvv)){const M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);let n=0;const fm=gameFacadeTex(),fac=world.children.find(o=>o.isInstancedMesh&&o.userData.g8&&o.material&&o.material.map===fm),roof=fac&&world.children.find(o=>o!==fac&&o.isInstancedMesh&&o.userData.g8&&o.geometry.type==='BoxGeometry'&&o.count===fac.count&&!o.material.map);
+    if(fac){const keep=[],C=new THREE.Color();for(let i=0;i<fac.count;i++){fac.getMatrixAt(i,M);M.decompose(P,Q,S);if(fkClearTest(P.x,P.z,Math.max(S.x,S.z)*0.5+2.2))n++;else keep.push(i);}
+     for(const o of[fac,roof].filter(Boolean)){keep.forEach((i,k)=>{o.getMatrixAt(i,M);o.setMatrixAt(k,M);if(o.instanceColor){o.getColorAt(i,C);o.setColorAt(k,C);}});o.count=keep.length;o.instanceMatrix.needsUpdate=true;if(o.instanceColor)o.instanceColor.needsUpdate=true;}}
+    for(const o of world.children){if(!o.isInstancedMesh||!o.userData.g8||o===fac||o===roof)continue;let ch=false;for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);M.decompose(P,Q,S);if(S.x===0&&S.y===0)continue;const big=Math.max(S.x,S.z);
       if(fkClearTest(P.x,P.z,Math.min(7,0.8+big*0.55))){o.setMatrixAt(i,Z);ch=true;n++;}}if(ch)o.instanceMatrix.needsUpdate=true;}FK.stat.town=n;}}catch(e){fkLog(e,'town');}return r;};}
+// 路邊道具（樹籬、販賣機、電線、小屋…都先問 V21S.ok）：分支附近不放
+{const _pr=v21sPrep;v21sPrep=function(lv){const r=_pr.apply(this,arguments);try{if(L&&L.fk17&&lv&&lv.key===L.key&&fkPrepare(L)){const ok0=V21S.ok;V21S.ok=(s,d,rr)=>{const p=posAt(clamp(s,0,totalLen),d);if(fkClearTest(p.x,p.z,(rr||0)+1.2))return false;return ok0(s,d,rr);};}}catch(e){fkLog(e,'prep');}return r;};}
 // 建關最外層（排在其他模組之後：三層 microtask）＋前幾幀再清一次（有些街景第一幀才建）
 queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{fkBuild(lv);if(fkOn()){fkClearWorld();FK.clrN=3;}}catch(e){fkLog(e,'build');}return r;};})));
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(fkOn()&&FK.clrN>0&&state==='run'){FK.clrN--;fkClearWorld();}}catch(e){fkLog(e,'frame');}return r;};}
@@ -33586,8 +33592,8 @@ function exG(sA){const g={sA,sT:sA+60,sG:sA+200};g.sR=g.sG+EX_LS;g.del=s=>{const
  g.booth=s=>s;g.boothS=g.sI0+14;g.gateS=g.sI1-1.2;
  const sm=t=>t<=0?0:t>=1?1:t*t*(3-2*t);
  g.laneIn=s=>3.0+g.del(s);g.laneOut=s=>s<g.sT?3.0+3.5*clamp((s-sA)/60,0,1):6.5+g.del(s);
- g.wallOut=s=>{let w=g.laneOut(s)+0.85;if(s>g.sW0)w+=(g.wOut-(g.dc+1.75+0.85))*(s<g.sC1?sm((s-g.sW0)/(g.sW1-g.sW0)):1-sm((s-g.sI1)/(g.sC1-g.sI1)));return w;};
- g.wallIn=s=>{if(s<g.sN)return 2.0;let w=g.laneIn(s)-0.6;if(s>g.sW0)w-=((g.dc-1.75-0.6)-g.wIn)*(s<g.sC1?sm((s-g.sW0)/(g.sW1-g.sW0)):1-sm((s-g.sI1)/(g.sC1-g.sI1)));return w;};
+ g.wallOut=s=>{let w=g.laneOut(s)+0.85;if(s>g.sW0)w+=(g.wOut-(g.dc+1.75+0.85))*(s<g.sI1?sm((s-g.sW0)/(g.sW1-g.sW0)):1-sm((s-g.sI1)/(g.sC1-g.sI1)));return w;};
+ g.wallIn=s=>{if(s<g.sN)return 2.0;let w=g.laneIn(s)-0.6;if(s>g.sW0)w-=((g.dc-1.75-0.6)-g.wIn)*(s<g.sI1?sm((s-g.sW0)/(g.sW1-g.sW0)):1-sm((s-g.sI1)/(g.sC1-g.sI1)));return w;};
  return g;}
 const EX_IC=[{k:'minato',jp:'みなと',ro:'Minato',sA:2200},{k:'sakura',jp:'さくら',ro:'Sakura',sA:4300}];
 for(const ic of EX_IC)ic.g=exG(ic.sA);
@@ -33608,12 +33614,17 @@ function exMarks(ic,b,B){const g=ic.g,y=B.y+0.006,P=(s0,s1,f,st)=>{const o=[];fo
  for(const k of['L','M','R']){const d=g.lane[k],s=g.sI0-0.4;const a=posAt(s,d-1.4),c=posAt(s,d+1.4),e=posAt(s+0.45,d+1.4),f=posAt(s+0.45,d-1.4);fkQuadF(B.Mk,[a.x,a.z],[c.x,c.z],[e.x,e.z],[f.x,f.z],y);}
  // 收費站後：回到 1 車道的外線
  fkStrip(B.Mk,P(g.sC1,g.sE-6,()=>g.dc+1.75),0.08,-0.08,y);fkStrip(B.Mk,P(g.sC1,g.sE-6,()=>g.dc-1.75),0.08,-0.08,y);}
-function exRails(ic){const g=ic.g,P=(s0,s1,f)=>{const o=[];for(let s=s0;s<=s1+1e-6;s+=4){const q=Math.min(s,s1),p=posAt(q,f(q));o.push([p.x,p.z]);}return o;};
- return[P(g.sA+2,g.sW0,s=>g.wallOut(s)+0.03),P(g.sN+1.2,g.sW0,s=>g.wallIn(s)-0.03),P(g.sN+1.2,g.sW0+40,()=>BANK+0.03),P(g.sC1,g.sE,s=>g.wallOut(s)+0.03),P(g.sC1,g.sE,s=>g.wallIn(s)-0.03)];}
+function exRails(ic){const g=ic.g,P=(s0,s1,f)=>{const o=[];for(let s=s0;;s+=4){const q=Math.min(s,s1),p=posAt(q,f(q));o.push([p.x,p.z]);if(q>=s1)break;}return o;};
+ return[P(g.sA+2,g.sW0,s=>g.wallOut(s)+0.03),P(g.sN+1.2,g.sW0,s=>g.wallIn(s)-0.03),P(g.sN+1.2,g.sW0+40,()=>BANK+0.03),
+  P(g.sW0,g.sI0,s=>g.wallOut(s)+0.03),P(g.sW0,g.sI0,s=>g.wallIn(s)-0.03),P(g.sI1,g.sE,s=>g.wallOut(s)+0.03),P(g.sI1,g.sE,s=>g.wallIn(s)-0.03)];}   // 收費廣場變寬、變窄的兩側也有護欄（牆的位置＝看得到的護欄）
 /* ---------- 主線左側牆的種類：鼻端之後（主線與匝道之間）＝護欄 ---------- */
 function exMainKind(s,d){if(d<=0)return null;for(const ic of EX_IC){const g=ic.g;if(s>g.sN&&s<g.sW0+40)return 'rail';}return null;}
 // 地形：匝道和主線之間（鼻端～收費站之後）壓平成草地
 function exFlat(s,d){for(const ic of EX_IC){const g=ic.g;if(s>g.sA-4&&s<g.sE+30&&d>3.9&&d<g.wallOut(clamp(s,g.sA,g.sE))+22)return -0.1;}return null;}   // 地形的格子很粗（d＝18、32、55 m 各一排），匝道外再多壓一排，不然斜面會蓋過柏油
+// 懸臂看板前的樹拿掉（左側護欄外 7～15 m），看板才不會被樹葉蓋住
+function exClr(){const o=[];for(const ic of EX_IC){const g=ic.g;for(let s=g.sA-64;s<=g.sA+40;s+=8)o.push({s,d:g.wallOut(Math.max(s,g.sA))+6.4,r:4.6});for(let s=g.sN-72;s<=g.sN+18;s+=8)o.push({s,d:g.wallOut(s)+5.8,r:4.6});}return o;}
+// 主線和匝道之間、匝道外 3 m：灌木收乾淨（只切到一半會剩飄在空中的葉子）。這段主線是直線 → 直接換算 (s,d)
+function exCarveF(x,z){for(const ic of EX_IC){const g=ic.g;if(!g._o||g._o.pts!==pts){const p=posAt(g.sA,0),f=gFwd(p.h),l=gLeft(p.h);g._o={pts,x:p.x,z:p.z,f,l};}const o=g._o,dx=x-o.x,dz=z-o.z,s=g.sA+dx*o.f[0]+dz*o.f[1];if(s<g.sA||s>g.sE+4)continue;const d=dx*o.l[0]+dz*o.l[1];if(d>BANK+0.7&&d<g.wallOut(Math.min(s,g.sE))+3)return true;}return false;}
 /* ---------- 關卡 ---------- */
 const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交流道怎麼辦',tag:'情境玩法 · 高速公路',cardN:'',tod:'day',g19v:80,ex17:true,
  short:'要在「みなと IC」下，左車道一直有貨車：提早換車道。錯過了不倒車、不停路肩、不硬切，開到下一個出口，拔 ETC 卡走「一般」車道，用日文跟收費員說明。',
@@ -33626,7 +33637,7 @@ const EX17=Object.assign({},ROUTE_COMMON,g19Common(),{key:EX_KEY,name:'錯過交
  tick(L0,st,c,dt){return exTick(L0,st,c,dt);},evaluate(st){return exEval(this,st);},
  // 看板前面 100 m 內不放路燈（燈桿會擋到牌面）；分流點附近也不放
  fk17NoLamp:EX_IC.flatMap(ic=>[[ic.sA-12,ic.g.sN+40]].concat((ic.k==='minato'?[2000,1000,500]:[1000,500]).map(o=>[ic.sA-o-70,ic.sA-o+4]))).concat([[EX_NEXT_S-100,EX_NEXT_S+4]]),
- fk17:EX_IC.map(exFk),fk17Kind:exMainKind,fk17Flat:exFlat,
+ fk17:EX_IC.map(exFk),fk17Kind:exMainKind,fk17Flat:exFlat,fk17Clr:exClr(),fk17CarveF:exCarveF,
  fk17Build(grp,lv){exBuild(grp,lv);}});
 EX17.lede=EX17.short;
 try{USE[EX_KEY]=['油門','煞車','方向盤'];GTOPIC[EX_KEY]='錯過交流道';}catch(e){}
@@ -33701,7 +33712,6 @@ function exHideAll(){if(!EX.objs)return;for(const o of EX.objs.trucks)o.visible=
 // st.ex.np＝[{t:'truck'|'car',i,s,d,v}]
 function exNpcInit(st){const E=st.ex,miss=E.mode==='miss',np=[];const gap=miss?27:46,n=miss?5:3,s0=st.s0+40;
  for(let i=0;i<n;i++)np.push({t:'truck',i,s:s0+i*gap,d:LANE,v:EX_KMH(80),pace:miss});
- np.push({t:'truck',i:5,s:EX_IC[1].sA-700,d:LANE,v:EX_KMH(78),late:1});   // さくら前方的一台
  E.np=np;E.carT=6;E.carI=0;}
 function exNpcTick(st,c,dt){const E=st.ex,O=exPool(),g1=EX_IC[0].g;
  // 貨車隊（故意錯過：在みなと出口前後陪著玩家並行）
@@ -33709,7 +33719,7 @@ function exNpcTick(st,c,dt){const E=st.ex,O=exPool(),g1=EX_IC[0].g;
  for(const q of E.np){if(q.off)continue;let v=q.v;
   if(q.pace&&c.s<g1.sN+40&&!E.ret){const span0=E.np[0].s-8,span1=E.np.filter(x=>x.pace)[E.np.filter(x=>x.pace).length-1].s+8;const mid=(span0+span1)/2;
    const want=c.u+(c.s-mid)*0.25;v=clamp(want,EX_KMH(55),EX_KMH(105));}
-  else if(q.pace)v=EX_KMH(85);
+  else if(q.pace)v=q.s>c.s?EX_KMH(92):EX_KMH(72);   // 錯過之後：前面的加速、後面的放慢，身邊會空出來（不然一路並行到下一個出口也換不進去）
   // 同車道前面的 NPC：保持距離
   {let ah=null,ad=1e9;for(const o2 of E.np){if(o2===q||o2.off||Math.abs(o2.d-q.d)>1)continue;const dd=o2.s-q.s;if(dd>0&&dd<ad){ad=dd;ah=o2;}}if(ah&&ad<60){const gap=ad-9.2;v=Math.min(v,ah.v+(gap-16)*0.35);}}
   // 前面是玩家（同車道）就減速，不撞上
@@ -33728,10 +33738,10 @@ function exNpcTick(st,c,dt){const E=st.ex,O=exPool(),g1=EX_IC[0].g;
 /* ---------- 狀態機 ---------- */
 function exStInit(lv,c){return{mode:EX.mode,ph:'go',ic:0,ret:false,miss:0,missT:null,leftS:null,leftOk:false,gore:{},dang:[],viol:[],etc:true,lane:null,talk:null,talkOk:null,talkPick:null,etcWrong:false,
  sayI:{},rev:0,shT:0,stopT:0,extraKm:0,retT:null,missAt:null,done:false,cutT:0,lastLane:c.d>0.2?'L':'R',dlg:0,fare:null,np:[],ach:false};}
-function exSay(st,key,jp,zh,kw){const E=st.ex;if(E.sayI[key])return;E.sayI[key]=1;if(guide.quiet)return;const est=fkSayJa(jp.replace(/<[^>]+>/g,''));fkSub({jp,zh,kw,top:true,sec:Math.max(6,est+3),tag:'導航語音（日文）'});}
+function exSay(st,key,jp,zh,kw,sec){const E=st.ex;if(E.sayI[key])return;E.sayI[key]=1;if(guide.quiet)return;const est=fkSayJa(jp.replace(/<[^>]+>/g,''));fkSub({jp,zh,kw,top:true,sec:sec||Math.max(6,est+3),tag:'導航語音（日文）'});}
 function exDang(st,k,txt,say){const E=st.ex;if(E.dang.some(x=>x.k===k))return;E.dang.push({k,txt,t:stats.t});coach(say,'warn',3.6,5);gameRecEv('warn','危險：'+txt);}
 function exViol(st,k,txt,say){const E=st.ex;if(E.viol.some(x=>x.k===k))return;E.viol.push({k,txt,t:stats.t});gameViol('ex_'+k,txt,say);}
-function exTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.ex){st.ex=exStInit(lv,c);st.s0=c.s;exNpcInit(st);exUiSync(st);exSay(st,'start','この先、<em>みなとIC</em>で高速道路を降ります。','前方在みなと IC 下高速公路。',['みなと IC','下高速公路']);
+function exTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.ex){st.ex=exStInit(lv,c);st.s0=c.s;exNpcInit(st);exUiSync(st);exSay(st,'start','この先、<em>みなとIC</em>で高速道路を降ります。','前方在みなと IC 下高速公路。',['みなと IC','下高速公路'],5);
   if(st.ex.mode==='miss')setTimeout(()=>{if(state==='run'&&L===lv)coach('故意錯過練習：這次讓みなと IC 錯過（左邊貨車一路並行），練錯過之後怎麼做','info',5,4);},5500);}
  const E=st.ex;if(E.done)return{done:true};
  const W=fkWhere(),kmh=c.speed*KMH,ic=EX_IC[E.ic],g=ic.g;
@@ -33749,11 +33759,11 @@ function exTick(lv,st,c,dt){if(guide.quiet)return null;if(!st.ex){st.ex=exStInit
  // ---- 停車：路肩（d>3.0）或本線
  if(onMain&&c.s<g.sW0){if(kmh<5&&c.d>3.0){E.shT+=dt;if(E.shT>2)exViol(st,'shoulder','在高速公路路肩停車','高速公路不能停路肩（故障等緊急情況除外）！錯過出口就繼續開到下一個出口');}else E.shT=0;
   if(kmh<10&&Math.abs(c.d)<=3.0&&c.t>4){E.stopT+=dt;if(E.stopT>3)exViol(st,'stop','在本線停車／龜速','高速公路本線不能停車！跟著車流繼續開');}else E.stopT=0;}
- // ---- 導航語音：出口預告
+ // ---- 導航語音：出口預告（過了看板再唸：導航卡在畫面上方，不能蓋住看板）
  if(!E.ret||true){const sA=g.sA;
-  if(E.ic===0&&!E.ret){if(c.s>sA-2060)exSay(st,'p2','およそ<em>2キロ</em>先、<em>左方向</em>、<em>みなと出口</em>です。','約 2 公里後，左側みなと出口。',['2 km','左側','出口']);}
-  if(c.s>sA-1050)exSay(st,(E.ret?'r':'')+'p1'+E.ic,(E.ic===0?'およそ<em>1キロ</em>先、<em>左方向</em>、<em>みなと出口</em>です。':'およそ<em>1キロ</em>先、<em>左方向</em>、<em>さくら出口</em>です。'),'約 1 公里後，左側出口（'+ic.jp+'）。',['1 km','左側','出口']);
-  if(c.s>sA-520)exSay(st,(E.ret?'r':'')+'p5'+E.ic,'まもなく<em>左方向</em>、'+ic.jp+'出口です。<em>左車線</em>をお進みください。','快到了：左側'+ic.jp+'出口，請走左車道。',['500 m','左車道']);}
+  if(E.ic===0&&!E.ret){if(c.s>sA-1990)exSay(st,'p2','およそ<em>2キロ</em>先、<em>左方向</em>、<em>みなと出口</em>です。','約 2 公里後，左側みなと出口。',['2 km','左側','出口']);}
+  if(c.s>sA-990)exSay(st,(E.ret?'r':'')+'p1'+E.ic,(E.ic===0?'およそ<em>1キロ</em>先、<em>左方向</em>、<em>みなと出口</em>です。':'およそ<em>1キロ</em>先、<em>左方向</em>、<em>さくら出口</em>です。'),'約 1 公里後，左側出口（'+ic.jp+'）。',['1 km','左側','出口']);
+  if(c.s>sA-490)exSay(st,(E.ret?'r':'')+'p5'+E.ic,'まもなく<em>左方向</em>、'+ic.jp+'出口です。<em>左車線</em>をお進みください。','快到了：左側'+ic.jp+'出口，請走左車道。',['500 m','左車道']);}
  // ---- 出口判定：過了鼻端
  if(c.s>g.sN+2&&!E.passed){E.passed=true;
   if(W.b&&W.b.id===ic.k&&W.out){E.ph='ramp';exSay(st,'ramp'+E.ic+(E.ret?'r':''),ic.jp+'出口です。この先、<em>料金所</em>です。',ic.jp+' 出口。前方收費站。',['收費站']);
@@ -34105,10 +34115,10 @@ function nvBuild(grp,lv){const M=FK.M,Mk=fkBuf(),Cb=fkBuf(),Hs=[];const y0=pts[0
  // 號誌（日本式橫式三燈：左綠、中黃、右紅）：路口遠端左角的柱子＋懸臂
  const sig=(k,X,R)=>{const J=jc(X,R),f=gFwd(J.h),l=gLeft(J.h),c=J.c;const px=c.x+f[0]*(3.85+1.6)+l[0]*(3.85+1.3),pz=c.z+f[1]*(3.85+1.6)+l[1]*(3.85+1.3);
   const G=[0.62,0.64,0.66];fkBox(Cb,px,pz,J.B.y,J.B.y+6.2,J.h,0.12,0.12,G);const armL=6.4;fkBox(Cb,px-l[0]*armL/2,pz-l[1]*armL/2,J.B.y+5.54,J.B.y+5.66,J.h,0.06,armL/2,G);
-  const hx=px-l[0]*(armL-1.2),hz=pz-l[1]*(armL-1.2);fkBox(Cb,hx,hz,J.B.y+5.02,J.B.y+5.48,J.h,0.14,0.66,[0.36,0.38,0.4]);fkBox(Cb,hx-f[0]*0.06,hz-f[1]*0.06,J.B.y+5.48,J.B.y+5.56,J.h,0.21,0.75,G);
+  const hx=px-l[0]*(armL-1.2),hz=pz-l[1]*(armL-1.2);fkBox(Cb,hx,hz,J.B.y+4.92,J.B.y+5.54,J.h,0.14,0.88,[0.3,0.32,0.34]);fkBox(Cb,hx-f[0]*0.08,hz-f[1]*0.08,J.B.y+5.54,J.B.y+5.62,J.h,0.26,0.97,G);
   const mats=[0x1d6e47,0x7a5a14,0x7a1a14].map(cc=>new THREE.MeshBasicMaterial({color:cc}));const ON=[0x3cf0a0,0xffc21a,0xff3b2e],OFF=[0x16402c,0x4a3a10,0x4a1310];
-  [-0.42,0,0.42].forEach((o,i)=>{const lm=new THREE.Mesh(new THREE.CircleGeometry(0.17,18),mats[i]);lm.position.set(hx-f[0]*0.15-l[0]*o*-1,J.B.y+5.25,hz-f[1]*0.15-l[1]*o*-1);lm.rotation.y=J.h+Math.PI;grp.add(lm);});
-  NV_SIG[k]={mats,ON,OFF,st:'',stop:X-(k==='j2'?8.6:6.2)};};
+  const lm3=[];[-0.56,0,0.56].forEach((o,i)=>{const lm=new THREE.Mesh(new THREE.CircleGeometry(0.225,20),mats[i]);lm.position.set(hx-f[0]*0.15-l[0]*o*-1,J.B.y+5.23,hz-f[1]*0.15-l[1]*o*-1);lm.rotation.y=J.h+Math.PI;grp.add(lm);lm3.push(lm);});
+  NV_SIG[k]={mats,ON,OFF,lm:lm3,st:'',stop:X-(k==='j2'?8.6:6.2)};};
  sig('j1',NV_X.j1,NV_R1);sig('j2',NV_X.j2,0);sig('j3',NV_X.j3,NV_R1);
  // 支路兩側的房子（牆在路緣，房子在人行道後面 ＝ 碰不到也不會被撞穿）
  for(const b of FK.B){const sp=b.sp;if(sp.kind!=='ray'||!sp.wrong)continue;const R2=rng(4000+b.id.charCodeAt(0)*31+b.id.length*7),o=b.o,f=b.f,l=b.l,hw=sp.w/2;
@@ -34131,7 +34141,7 @@ function nvBuild(grp,lv){const M=FK.M,Mk=fkBuf(),Cb=fkBuf(),Hs=[];const y0=pts[0
  // 分岔前的門架：車道方向（左車道 ← 港、右車道 ↑ 温泉）
  try{fkGantry(grp,NV_X.lf-70,5.4,-5.0,5.9,nvLaneSignTex(),5.6,1.6,0,Cb);}catch(e){nvLog(e,'gantry');}
  // 案内標識（藍底）：路口前約 80 m 左側
- for(const[X,k]of[[NV_X.j1,'j1'],[NV_X.j3,'j3'],[NV_X.y6,'y6']])try{const s1=12+32*Math.floor((X-55-12)/32)-3;fkBoard(grp,nvGuideTex(k),s1,5.8,2.6,1.9,2.3,{B:Cb});}catch(e){nvLog(e,'guide');}
+ for(const[X,k]of[[NV_X.j1,'j1'],[NV_X.j3,'j3'],[NV_X.y6,'y6']])try{const s1=12+32*Math.floor((X-55-12)/32)-3;fkBoard(grp,nvGuideTex(k,Math.round((X-s1)/10)*10),s1,5.8,2.6,1.9,2.3,{B:Cb});}catch(e){nvLog(e,'guide');}
  // 目的地：旅館（左側，和風：深色瓦屋頂）＋招牌
  {const p=posAt(NV_X.fin+6,16),h=fkH(NV_X.fin);const Bd=fkBuf();fkBox(Bd,p.x,p.z,p.y,p.y+6.5,h,10,7,[0.86,0.82,0.72]);fkBox(Bd,p.x,p.z,p.y+6.5,p.y+7.3,h,11,8,[0.25,0.27,0.3]);
   fkBox(Bd,p.x,p.z,p.y+7.3,p.y+8.3,h,8,5,[0.22,0.24,0.27]);const g=new THREE.Mesh(fkGeo(Bd,true),M.vc);g.userData.fk17=1;grp.add(g);
@@ -34144,10 +34154,12 @@ function nvLaneSignTex(){return fkBoardTex('nv_lane',640,180,(g,w,h)=>{g.fillSty
  fkTxt(g,'港',w*0.18,h*0.42,64,w*0.25);fkTxt(g,'Port',w*0.18,h*0.78,30,w*0.25,'#fff','center','600');g.save();g.translate(w*0.38,h*0.5);g.rotate(-0.6);g.fillRect(-7,-6,14,46);g.beginPath();g.moveTo(-22,-4);g.lineTo(0,-32);g.lineTo(22,-4);g.closePath();g.fill();g.restore();
  fkTxt(g,'温泉',w*0.72,h*0.42,64,w*0.3);fkTxt(g,'Onsen',w*0.72,h*0.78,30,w*0.3,'#fff','center','600');g.fillRect(w*0.9-7,h*0.28,14,h*0.6);g.beginPath();g.moveTo(w*0.9-22,h*0.32);g.lineTo(w*0.9,h*0.08);g.lineTo(w*0.9+22,h*0.32);g.closePath();g.fill();});}
 const NV_GD={j1:{S:['市街','Downtown'],L:['温泉','Onsen'],R:['駅','Station']},j3:{S:['港','Port'],L:['市役所','City Hall'],R:['温泉','Onsen']},y6:{S:['港','Port'],L:['温泉','Onsen'],R:['工業団地','Ind. Park']}};
-function nvGuideTex(k){const D=NV_GD[k];return fkBoardTex('nv_gd_'+k,512,384,(g,w,h)=>{try{if(typeof tnDrawGuide==='function'&&k!=='y6'){tnDrawGuide(g,0,0,{S:D.S,L:D.L,Rt:D.R},80);return;}}catch(e){}
+function nvGuideTex(k,dist){const D=NV_GD[k];return fkBoardTex('nv_gd_'+k,512,384,(g,w,h)=>{try{if(typeof tnDrawGuide==='function'&&k!=='y6'){tnDrawGuide(g,0,0,{S:D.S,L:D.L,Rt:D.R},dist);return;}}catch(e){}
  g.fillStyle='#fff';g.fillRect(0,0,w,h);g.fillStyle='#0f4c9c';g.fillRect(8,8,w-16,h-16);g.fillStyle='#fff';g.fillRect(w/2-15,h*0.45,30,h*0.45);g.save();g.translate(w/2,h*0.45);g.rotate(-0.6);g.fillRect(-15,-130,30,130);g.beginPath();g.moveTo(-34,-120);g.lineTo(0,-160);g.lineTo(34,-120);g.closePath();g.fill();g.restore();
  g.save();g.translate(w/2,h*0.45);g.fillRect(-15,-150,30,150);g.beginPath();g.moveTo(-34,-140);g.lineTo(0,-180);g.lineTo(34,-140);g.closePath();g.fill();g.restore();
  fkTxt(g,D.L[0],w*0.2,h*0.3,46,w*0.3);fkTxt(g,D.L[1],w*0.2,h*0.42,22,w*0.3,'#fff','center','600');fkTxt(g,D.S[0],w*0.75,h*0.22,46,w*0.4);fkTxt(g,D.S[1],w*0.75,h*0.34,22,w*0.4,'#fff','center','600');});}
+// 亮著的燈交給 [1.4.1-SIG] 畫光點（遠看也看得出顏色）
+{const _ss=sigScan;sigScan=function(){const r=_ss.apply(this,arguments);try{if(L&&L.nav17&&world)for(const k in NV_SIG){const S=NV_SIG[k];(S.lm||[]).forEach((m,i)=>{let o=m;while(o&&o!==world)o=o.parent;if(!o)return;m.updateMatrixWorld(true);const e=m.matrixWorld.elements;SIG.reg.push({m,k:'gyr'[i],r:.225,own:true,p:new THREE.Vector3(e[12],e[13],e[14]),n:new THREE.Vector3(0,0,1).transformDirection(m.matrixWorld)});});}}catch(e){nvLog(e,'sig');}return r;};}
 /* ---------- 號誌控制：j2（第 1 個號誌）紅燈，停好 1.5 秒後轉綠；其他綠燈 ---------- */
 function nvSigSet(k,st){const S=NV_SIG[k];if(!S||S.st===st)return;S.st=st;const i={G:0,Y:1,R:2}[st];S.mats.forEach((m,j)=>m.color.setHex(j===i?S.ON[j]:S.OFF[j]));}
 function nvSigTick(st,c,dt){const N=st.nv;for(const k of['j1','j2','j3']){const S=NV_SIG[k];if(!S)continue;const ss=N.sig[k]||(N.sig[k]={ph:k==='j2'?'R':'G',t:0,stopT:0,viol:false});

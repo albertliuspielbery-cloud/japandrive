@@ -91,4 +91,4 @@ const START=async(pg,lvl)=>pg.evaluate(async lvl=>{const D=window.__dojo,Ev=wind
   const h3=await T.hanLeft(pg,'#fkOv');ok('en: re-route overlay has no Chinese',h3.length===0,h3);
   await pg.evaluate(async()=>{const Ev=window.__ev,D=window.__dojo;for(let n=0;n<200&&Ev('FK.frz');n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});const P=window.__nplan({});await window.__drv({dAt:P.dAt,vAt:P.vAt,T:320});await new Promise(r=>setTimeout(r,1500));});
   const h4=await T.hanLeft(pg,'#result');ok('en: result page has no Chinese',h4.length===0,h4.slice(0,8));ok('en: no errors',errs.length===0&&(await pg.evaluate(()=>window.__ev('FK.err+NV.err+EX.err')))===0,errs);await ctx.close();}
- T.summary('tnav17');await T.close();})().catch(async e=>{console.log('FAIL crash '+e.message);T.summary('tnav17');await T.close();});
+ T.summary('tnav17');await T.close();})().catch(async e=>{T.ok('crash',false,e.message);T.summary('tnav17');await T.close();});
