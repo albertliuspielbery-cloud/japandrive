@@ -1,4 +1,4 @@
-// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave（HQ=on 用高畫質跑 leave）
+// [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent（HQ=on 用高畫質跑 leave）
 //   keys：舊存檔鍵 jdojo.* 一次性搬到 snowdojo.*（不蓋新鍵、只搬一次、各段落讀得到）；備份還原（清掉 localStorage → 從備份檔還原）後 1.6／1.7 成績都在
 //   reset：設定頁「清除練習紀錄」：1.6／1.7 的成績、章、成就都清掉（存檔、記憶體、大補帖卡片、備份檔），重開不會跑回來；購買狀態、地區、語言、玩法難度還在
 //   first：全新安裝：條款 → 拿法 → 季節之後不問地區；暖身、教練示範不算；第一趟開完回選單才問，而且一次只有一個視窗（開著 KYT、情境練習、完整版、證書、設定時不問，關掉才問）；舊玩家回選單就問
@@ -9,8 +9,9 @@
 //   hit：撞到行人（市區、通學路）坐下、撞到自行車側倒：CRASH 不再轉他們、沒有 NaN、重來還原
 //   replay：一般關卡的重播每筆欄位和原本一樣（沒有 fy）、數字正常；1.7 關卡開 6 秒 → 結果頁開重播 → 前、中、後都能套用、車和其他物件回到當時位置、關掉還原；渡輪沒有 fy 欄位的舊紀錄也能播；撞車後重播開頭車子完好
 //   ferryask：渡輪是第一趟：結果頁按「回關卡」→ 地區視窗只跳一次、只有一個視窗，選完不再跳
+//   rent：上一場撞爛再租：車殼、貼花是好的；開車撞凹再還車：貼花照新表面重貼、新傷算到；完美還車的章不壓到還車時間（中英、四種畫面）；SHOT=<資料夾> 存圖
 //   leave：每個 1.7 關卡開 1.5 秒 → 重播清單（不重複、都在場景裡）→ 暫停（1.7 的浮層都收起來）→ 繼續 → 「回到路上」→ 回選單（浮層都收掉）→ 開市區關（不留別關的東西、開得動）；中英文；各段落的錯誤計數都是 0
-const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave').split(','),want=k=>ONLY.includes(k);
+const {open,frames}=require('../hq/lib');const ONLY=(process.env.ONLY||'keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent').split(','),want=k=>ONLY.includes(k);
 const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(34),info==null?'':JSON.stringify(info).slice(0,1100));};
 const SET=x=>JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'off',car:'yaris',region:'tw'},x||{}));
 const seed=(lang,set,ls)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');const o=${JSON.stringify(Object.assign({'snowdojo.settings':SET(set),'snowdojo.tut':'1','snowdojo.lang':lang||'zh','snowdojo.tabhint':'1'},ls||{}))};for(const k in o)localStorage.setItem(k,o[k]);}`;
@@ -164,4 +165,54 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
   // KYT 不是開車關卡：打開、關掉
   const ky=await pg.evaluate(async()=>{const w=t=>new Promise(r=>setTimeout(r,t)),E=window.__ev,L=window.__L;window.__kyt17Open();await w(300);const a=L.vis(),s=E('state');E('kytClose()');await w(400);const b=L.vis(),s2=E('state');E('openMenu()');await w(200);return{a,s,b,s2,c:L.vis(),st:E('state')};});if(!ky.a.length||ky.c.length||ky.st!=='menu')bad.push('kyt17:'+JSON.stringify(ky));
   const er=await pg.evaluate(()=>window.__L.err());ok('leave-clean-'+lang,!bad.length,bad.length?bad:out);ok('block-errors-'+lang,!Object.keys(er).length,er);errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
+ // 租車 × 車損：上一場撞爛 → 再租：車殼是好的、舊傷貼花貼著車面；開車撞凹 → 還車檢查：舊傷照新表面重貼、新傷有算到、再租一次又是好的；完美結算單的章不壓到還車時間
+ if(want('rent'))for(const lang of['zh','en']){const P=await open(390,844,process.env.SHOT?2:1,{init:seed(lang,{hq:process.env.HQ||'off',diff:'easy'})});const pg=P.pg;await pg.waitForTimeout(500);
+  await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev,w=t=>new Promise(r=>setTimeout(r,t));D.manual=true;
+   const draw=()=>E('updateCarVisual(1/60,performance.now());updateCamera(1/60,false);renderer.render(scene,camera)');
+   // 車殼的樣子：每個看得到的零件（不含貼花）的形狀和位置
+   const shape=()=>{draw();const o=[];E('car').updateMatrixWorld(true);E('car').traverse(m=>{if(!m.isMesh||m.isSprite||(m.userData&&m.userData.r17))return;let v=true,q=m;while(q&&q!==E('car')){if(!q.visible)v=false;q=q.parent;}const A=m.geometry&&m.geometry.attributes.position;if(!A)return;let h=0;for(let i=0;i<A.count;i+=Math.max(1,A.count>>9))h+=Math.abs(A.getX(i))*(1+i%7)+Math.abs(A.getY(i))*(1+i%5)+Math.abs(A.getZ(i))*(1+i%3);o.push([m.name||m.parent&&m.parent.name||m.type,v,A.count,+h.toFixed(2)]);});return o;};
+   const diff=(a,b)=>{const S=x=>x.map(e=>e.join('|')).sort(),A=S(a),B=S(b),c=new Map();for(const e of A)c.set(e,(c.get(e)||0)+1);const out=[];for(const e of B){const n=c.get(e)||0;if(n)c.set(e,n-1);else out.push('+'+e);}for(const[e,n]of c)if(n>0)out.push('-'+e);return out;};
+   // 貼花離車面多遠（公尺）：每個有畫出來的點，往車身打射線，取最近的面
+   const gap=()=>{const T=E('THREE'),R=D.r17.R17,car=E('car');car.updateMatrixWorld(true);const M=E('r17Meshes()'),rc=new T.Raycaster(),o={n:0,max:0,far:0,miss:0,by:{}};for(const d of R.decals){if(!d.parent){o.miss++;continue;}const A=d.geometry.attributes.position,Nn=d.geometry.attributes.normal,ix=d.geometry.index;const U=new Set(ix?ix.array:Array.from({length:A.count},(_,i)=>i));const nm=new T.Matrix3().getNormalMatrix(d.matrixWorld);let mx=0;
+     for(const i of U){const p=new T.Vector3().fromBufferAttribute(A,i).applyMatrix4(d.matrixWorld),n=new T.Vector3().fromBufferAttribute(Nn,i).applyMatrix3(nm).normalize();let b=9;for(const s of[1,-1]){rc.set(p.clone().addScaledVector(n,.25*s),n.clone().multiplyScalar(-s));rc.near=0;rc.far=.6;for(const h of rc.intersectObjects(M,false))b=Math.min(b,Math.abs(h.distance-.25));}
+      o.n++;mx=Math.max(mx,b);if(b>.03)o.far++;}
+     const s=R.spots.find(x=>x.mesh===d);o.by[s?s.id:R.decoys.some(x=>x.mesh===d)?'decoy':'seam']=+mx.toFixed(3);o.max=Math.max(o.max,mx);}o.max=+o.max.toFixed(3);return o;};
+   // 撞：前（1）或後（-1）角，左（1）右（-1），速度 m/s
+   const hit=(f,sd,vn,kind)=>{E(`{const c=sim,k=carCorners(),fr=${f}>0?k[0]:-Math.abs(k[1]||k[0]);c.hitVn=${vn};c.hitKind='${kind}';c.hitX=c.x+Math.sin(c.psi)*fr+Math.cos(c.psi)*${.55*sd};c.hitZ=c.z+Math.cos(c.psi)*fr-Math.sin(c.psi)*${.55*sd};c.hitY=c.y+.6;impactFx();}`);};
+   const step=n=>{for(let q=0;q<n&&D.state()==='run';q++){D.runFrame(1/60,{thr:0,brk:.5,steer:0});if(q%10===0)draw();}draw();};
+   window.__R={w,draw,shape,diff,gap,hit,step,z:()=>E('C161.z').map(v=>+v.toFixed(2)),rent:(mode,sd)=>{E('openBrief')(D.r17.idx());D.r17.seed(sd);D.r17.r17Begin(mode);},
+    dmg:()=>({z:E('C161.z').map(v=>+v.toFixed(2)),v21:E('V21D.dmg'),crack:!!(E('C161.crack')&&E('C161.crack').visible),st:E('(DMG.p&&DMG.p.car===car&&DMG.p.st||[]).length')}),
+    done:t=>{E(`{const lv=LEVELS[levelIdx],g=lv._st.g;stats.t=${t};g.r17=Object.assign(g.r17||{},{fu:2,frz:0,pk:true,exOk:true});Object.assign(lv._st,stats);finish(lv.evaluate(lv._st,lv));}`);}};});
+  const cars=(process.env.CARS||'yaris,hiace,keitr').split(','),out={},bad=[];for(const c of lang==='zh'?cars:cars.slice(0,1)){const r=await pg.evaluate(async c=>{const D=window.__dojo,E=window.__ev,R=window.__R,o={};D.setCar(c);await R.w(200);
+     // 好的車：取車檢查
+     R.rent('pick',41);await R.w(400);const S0=R.shape();o.spots=D.r17.R17.spots.map(s=>s.id);o.g0=R.gap();const p0=D.r17.R17.spots.map(s=>[s.h.pl.x,s.h.pl.y,s.h.pl.z]);E('r17Cancel()');
+     // 上一場（市區）前後都撞爛
+     D.startLevel(D.LEVELS.findIndex(l=>l.key==='city'));R.step(30);R.hit(1,1,15,'rail');R.step(40);R.hit(-1,-1,12,'rail');R.step(40);o.wreck=R.dmg();o.changed=R.diff(S0,R.shape()).length;
+     // 再租一次
+     R.rent('pick',41);await R.w(400);o.d1=R.dmg();o.shape1=R.diff(S0,R.shape()).slice(0,8);o.g1=R.gap();o.move=+Math.max(0,...D.r17.R17.spots.map((s,i)=>p0[i]?Math.hypot(s.h.pl.x-p0[i][0],s.h.pl.y-p0[i][1],s.h.pl.z-p0[i][2]):9)).toFixed(3);return o;},c);out[c]=r;
+    const b=(x,t)=>{if(!x)bad.push(c+':'+t);};b(r.wreck.z.some(v=>v>.3)&&r.changed>0,'上一場沒撞壞 '+JSON.stringify(r.wreck)+' '+r.changed);b(r.g0.n>50&&!r.g0.far&&!r.g0.miss,'好車的貼花浮空 '+JSON.stringify(r.g0));
+    b(!r.d1.z.some(v=>v)&&!r.d1.v21&&!r.d1.crack&&!r.d1.st,'再租時車損沒清 '+JSON.stringify(r.d1));b(!r.shape1.length,'再租時車殼不一樣 '+r.shape1);b(!r.g1.far&&!r.g1.miss&&r.g1.n===r.g0.n,'再租時貼花浮空 '+JSON.stringify(r.g1));b(r.move<.01,'舊傷位置跑掉 '+r.move);
+    if(process.env.SHOT&&lang==='zh'){await pg.evaluate(()=>window.__R.draw());await pg.screenshot({path:process.env.SHOT+'/租車_撞爛後再租_'+c+'.png'});}
+    // 開車撞凹 → 還車檢查 → 結算 → 再租
+    const q=await pg.evaluate(async c=>{const D=window.__dojo,E=window.__ev,R=window.__R,V=D.r17.R17,o={};E('r17Cancel()');
+     // 挑一組前、後保險桿都有舊傷的
+     let sd=0;for(let k=1;k<60&&!sd;k++){R.rent('pick',k);const I=V.spots.map(s=>s.id);if(I.some(x=>/^bF/.test(x))&&I.some(x=>/^(bR|tailLo|scufR)/.test(x)))sd=k;E('r17Cancel()');}o.sd=sd;
+     R.rent('ret',sd||41);await R.w(200);o.st=D.state();o.spots=V.spots.map(s=>s.id);R.step(40);const L=V.spots.find(s=>/^bF/.test(s.id));R.hit(1,L&&L.h.pl.x<0?-1:1,13,'rail');R.step(40);const Rr=V.spots.find(s=>/^(bR|tailLo|scufR)/.test(s.id));R.hit(-1,Rr&&Rr.h.pl.x<0?-1:1,11,'rail');R.step(40);
+     o.z=R.z();o.st1=D.state();o.before=R.gap();if(D.state()==='run')R.done(163);await R.w(1500);o.ph=V.phase;const bt=document.getElementById('r17RtA');o.ret=!!bt;if(bt)bt.click();await R.w(600);R.draw();o.ph2=V.phase;o.after=R.gap();o.lost=V.spots.filter(s=>s.lost).map(s=>s.id);
+     o.sum=V.sum&&{any:V.sum.nd.any,zones:V.sum.nd.zones,grade:V.sum.grade,bill:V.sum.bill.items.map(i=>i.k+i.y)};return o;},c);out[c+'-drive']=q;
+    if(process.env.SHOT&&lang==='zh'){await pg.waitForTimeout(2600);await pg.evaluate(()=>window.__R.draw());await pg.screenshot({path:process.env.SHOT+'/租車_撞凹後還車檢查_'+c+'.png'});}
+    const f=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,R=window.__R,o={};E('r17SettleOpen()');await R.w(2300);const t=document.getElementById('r17Sheet').innerText;o.txt=t.replace(/\s+/g,' ').slice(0,420);o.neu=[...document.querySelectorAll('#r17Sheet .r17-rr')].map(e=>[e.className,e.innerText.replace(/\n/g,' ')]);o.stamp=!!document.getElementById('r17Stamp');return o;});q.set=f;
+    if(process.env.SHOT){await pg.screenshot({path:process.env.SHOT+'/租車_有新傷結算_'+c+'_'+lang+'.png'});}
+    const n=await pg.evaluate(async()=>{const E=window.__ev,R=window.__R,o={};E('openMenu()');R.rent('pick',41);await R.w(400);o.d=R.dmg();o.g=R.gap();E('r17Cancel()');E('openMenu()');return o;});q.again=n;
+    b(q.sd,'找不到前後都有舊傷的種子');b(q.st==='run'&&q.z[0]>.1&&q.z[1]>.1,'沒撞凹 '+JSON.stringify(q.z)+q.st);b(q.ret&&q.ph2==='check','沒進還車檢查 '+q.ph+'/'+q.ph2);b(!q.after.far&&!q.after.miss,'還車時貼花浮空 '+JSON.stringify(q.after));
+    b(q.sum&&q.sum.any&&[0,1].every(i=>q.sum.zones.some(z=>z.i===i))&&q.sum.grade!=='A'&&q.sum.bill.some(x=>/^noc/.test(x)),'新傷沒算到 '+JSON.stringify(q.sum));b(f.neu[1]&&/bad/.test(f.neu[1][0])&&!f.stamp,'結算單新傷 '+JSON.stringify(f.neu));if(lang==='en'&&HAN.test(f.neu.join()))bad.push(c+':英文有中文 '+f.neu.join());
+    b(!n.d.z.some(v=>v)&&!n.g.far&&!n.g.miss&&n.g.n===r.g0.n,'還車後再租 '+JSON.stringify(n));}
+  ok('rent-damage-'+lang,!bad.length,bad.length?bad:out);console.log('貼花離車面（撞後重貼前→後）',JSON.stringify(Object.fromEntries(Object.entries(out).filter(([k])=>/drive/.test(k)).map(([k,o])=>[k,[o.before.max,o.before.far,o.after.max,o.after.far,o.lost.join()]]))));
+  // 完美還車：章不壓到「16:45 (17:00)」
+  const V=[];for(const[vw,vh]of[[390,844],[320,568],[430,932],[844,390]]){await pg.setViewportSize({width:vw,height:vh});const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,R=window.__R,V=D.r17.R17,o={};D.setCar('yaris');R.rent('ret',41);await R.w(200);V.mode='full';V.store.stamps.length=2;R.step(20);R.done(163);await R.w(1400);const b=document.getElementById('r17RtA');if(!b)return{err:'no ret '+D.state()+V.phase,sum:V.sum&&V.sum.viol};b.click();await R.w(400);E('r17SettleOpen()');await R.w(2600);
+     const s=document.getElementById('r17Stamp');if(!s)return{err:'no stamp',g:V.sum.grade,p:V.sum.probs,viol:V.sum.viol,mode:V.mode};const q=s.getBoundingClientRect(),cx=(q.left+q.right)/2,cy=(q.top+q.bottom)/2,rad=s.offsetWidth/2+1;o.on=s.classList.contains('on');o.hit=[];const g=document.createRange();
+     for(const e of document.querySelectorAll('#r17Sheet .r17-rr b,#r17Sheet .r17-rr span,#r17Sheet .r17-bt b,#r17Sheet .r17-total,#r17Sheet .r17-bill small,#r17Sheet .r17-bi')){g.selectNodeContents(e);for(const c of g.getClientRects()){const dx=Math.max(c.left-cx,0,cx-c.right),dy=Math.max(c.top-cy,0,cy-c.bottom);if(Math.hypot(dx,dy)<rad-1)o.hit.push([e.innerText.slice(0,24),Math.round(rad-Math.hypot(dx,dy))]);}}
+     o.time=[...document.querySelectorAll('#r17Sheet .r17-rr b')].map(e=>e.innerText).find(t=>/17:00/.test(t));o.scroll=document.documentElement.scrollWidth>innerWidth;return o;});r.vp=vw+'x'+vh;V.push(r);if(process.env.SHOT)await pg.screenshot({path:process.env.SHOT+'/結算單_完美還車_'+vw+'x'+vh+'_'+lang+'.png'});await pg.evaluate(()=>window.__ev('openMenu()'));}
+  ok('rent-stamp-clear-'+lang,V.every(r=>r.on&&/16:45/.test(r.time||'')&&!r.hit.some(h=>/17:00/.test(h[0]))&&!r.scroll),V);
+  const er=await pg.evaluate(()=>{const o={};for(const k of['R17','C161','M17','RG17'])try{const v=window.__ev(k+'.err');if(v)o[k]=[v,window.__ev(k+'.log||null')];}catch(e){}return o;});ok('rent-block-errors-'+lang,!Object.keys(er).length,er);errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
  ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]);console.log('SUMMARY tmerge17 '+(res.length-f.length)+'/'+res.length,f.length?'FAIL '+f.map(x=>x[0]).join(','):'PASS');process.exit(f.length?1:0);})();
