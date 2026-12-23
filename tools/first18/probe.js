@@ -1,0 +1,8 @@
+// [1.8-FST] 市區關畫面裡有哪些東西（找季節要換的）：HQ=on node tools/first18/probe.js
+const {open}=require('../hq/lib');
+(async()=>{const {br,pg}=await open(390,844,1,{init:`localStorage.setItem('snowdojo.settings',JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',region:'tw',f18:1,hq:'${process.env.HQ||'on'}'}));localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');`});
+ await pg.waitForTimeout(1500);const r=await pg.evaluate(async()=>{const E=window.__ev;E('startTutorial()');await new Promise(r=>setTimeout(r,4000));const o=[];const sc=E('scene');const path=x=>{const p=[];for(let n=x;n&&n!==sc;n=n.parent)p.unshift((n.name||n.type)+(n.userData&&Object.keys(n.userData).length?'{'+Object.keys(n.userData).slice(0,4).join()+'}':''));return p.slice(0,3).join('/');};
+  sc.traverse(x=>{if(!(x.isMesh||x.isPoints||x.isSprite))return;const g=x.geometry,m=Array.isArray(x.material)?x.material[0]:x.material;const n=(g.index?g.index.count:g.attributes.position?g.attributes.position.count:0)/3;o.push([path(x),x.type,x.name||'',m.type,m.name||'',m.color?m.color.getHexString():'',m.vertexColors?'vc':'',m.map?'map':'',Math.round(n),x.isInstancedMesh?x.count:1,x.visible?1:0,Object.keys(g.attributes).join()]);});
+  return{o,hq:E('hqLevel()'),info:E('JSON.stringify(renderer.info.render)')};});
+ const m=new Map();for(const x of r.o){const k=x.slice(0,8).concat([x[10],x[11]]).join('|');const v=m.get(k)||[0,0];v[0]++;v[1]+=x[8]*x[9];m.set(k,v);}
+ console.log(r.hq,r.info,r.o.length);for(const[k,v]of[...m].sort((a,b)=>b[1][1]-a[1][1]).slice(0,+(process.env.N||70)))console.log(v[0]+'x',v[1],k.slice(0,230));await br.close();})();

@@ -38693,7 +38693,8 @@ document.addEventListener('click',e=>{if(e.target&&e.target.id==='gmConsentOK')F
 document.addEventListener('click',e=>{if(!F18.go||!e.target||e.target.id!=='gmConsentOK')return;F18.go=false;if(!gameConsentNeeded())f18Start();});   // 冒泡階段：原本的同意已經寫進 settings.agreed
 // 看條款的時候先建好暖身的街道（同意後不用等）；條款視窗是不透明的，看不到後面
 function f18Pre(){if(F18.pre||state!=='menu'||!f18Fresh())return;const c=$('gmConsent');if(!c||c.hidden)return;F18.pre=true;const s=settings.season,t=settings.tires,i=levelIdx;
- try{settings.season=f18Season(window.__F18NOW);settings.tires=f18Tire(settings.season);levelIdx=gameTutLevel();buildWorld(LEVELS[levelIdx]);resetSim();cam.init=false;}catch(e){f18Log(e,'pre');levelIdx=i;}finally{if(s===undefined)delete settings.season;else settings.season=s;settings.tires=t;}}
+ try{settings.season=f18Season(window.__F18NOW);settings.tires=f18Tire(settings.season);levelIdx=gameTutLevel();buildWorld(LEVELS[levelIdx]);resetSim();cam.init=false;}catch(e){f18Log(e,'pre');levelIdx=i;}finally{if(s===undefined)delete settings.season;else settings.season=s;settings.tires=t;}
+ setTimeout(()=>{if(state==='menu'&&L===LEVELS[gameTutLevel()])try{f18wSet(f18Season(window.__F18NOW)==='winter');f18wWarm();f18wCoats();}catch(e){f18Log(e,'pre winter');}},250);}
 if(f18Fresh()){let n=0;const iv=setInterval(()=>{if(!window.__bootOK&&++n<200)return;clearInterval(iv);setTimeout(f18Pre,400);},100);}
 /* ---------- 暖身：小牌、跳過、第 3 步停進黃框 ---------- */
 const f18Trip=()=>{const w=settings.season==='winter',t=settings.tires==='stud';return I18N.on?(w?'Trip: winter':'Trip: no snow')+(t?', snow tires':''):(w?'行程：冬天':'行程：其他季節')+(t?'・雪胎':'');};   // 寫「行程」：這是要去玩的季節，不是眼前這條街的天氣
@@ -38705,7 +38706,17 @@ function f18Ui(){if(F18.ui)return F18.ui;const b=gameEl('div','f18-bar',null,$('
 function f18Arm(e){if(!e.isTrusted)F18.eat=performance.now();}
 addEventListener('click',e=>{if(!F18.eat||!e.isTrusted)return;const t=F18.eat;F18.eat=0;if(performance.now()-t<600){e.stopImmediatePropagation();e.preventDefault();}},true);
 function f18Hide(){$('hud').classList.toggle('f18-on',F18.on);if(F18.ui){F18.ui.bar.hidden=true;F18.ui.lb.hidden=true;}if(F18.ov)F18.ov.hidden=true;F18.mode='';F18.ph='';f18BoxOff();}
-function f18Off(){F18.on=false;F18.n=0;F18.best=null;f18Hide();}
+function f18Off(){if(F18.on)f18Lite(false);F18.on=false;F18.n=0;F18.best=null;f18Hide();}
+{const _g=g19SeasonSet;g19SeasonSet=function(){const r=_g.apply(this,arguments);if(F18.on)f18wSync();if(F18.ui)F18.ui.trip.textContent=f18Trip();return r;};}
+/* 暖身只要一條街：遠處的房子細節、路人少畫一點，三角形壓在上限內（標準 16 萬、高畫質 28 萬）；離開就恢復 */
+function f18Lite(on){S2.AHEAD=on?170:320;S2.lastS=-1e9;V21S.tier=-1;}
+// 街景 200 m 一塊：眼前這塊畫中等細節，超過 200 m 遠的、已經開過的只畫必要的
+{const _t=v21sTier;v21sTier=function(){if(!F18.on||!L||L!==LEVELS[gameTutLevel()])return _t.apply(this,arguments);V21S.tier=-1;const t=QL.lvl>=3?0:1,c=camera.position,fx=Math.sin(sim.psi),fz=Math.cos(sim.psi);
+  for(const m of V21S.chunks){const g=m.geometry,q=g.boundingSphere.center,f=(q.x-c.x)*fx+(q.z-c.z)*fz,n=m.userData.v21s.cut[f>200||f<-90?0:t];if(g.drawRange.count!==n)g.setDrawRange(0,n);}};}
+{const _l=r2LodFrame;r2LodFrame=function(){if(!F18.on)return _l.apply(this,arguments);const s=sim.s;sim.s=s-100;try{return _l.apply(this,arguments);}finally{sim.s=s;}};}
+{const _g=v23Gather;v23Gather=function(){const o=_g.apply(this,arguments);return F18.on?o.filter(f18Few):o;};}
+const f18Few=a=>a.type!=='chicken'&&!(typeof a.key==='string'&&(/^st\d*[13579]$/.test(a.key)||a.type==='cat'&&!/_0$/.test(a.key)))&&(a.x-sim.x)**2+(a.z-sim.z)**2<12100;   // 路人一半、貓一群留一隻、110 m 以外不畫
+{const _n=n4Season;n4Season=function(){return F18W.sea||(F18W.on&&F18W.coat?'W':_n.apply(this,arguments));};}   // 冬天：路人換成大衣、圍巾（衣服模型先建好才換，見 f18wCoats）
 function f18BoxOff(){const b=F18.box;if(!b)return;F18.box=null;if(b.parent)b.parent.remove(b);b.geometry.dispose();b.material.dispose();}
 // 黃框：畫在路面上的四條邊（車道中央，長 7 m），前緣貼著停止線；平的、壓得過去
 function f18BoxOn(ln){f18BoxOff();const P=[],s1=ln-.35,s0=ln-F18_LEN,a=LANE-1.2,b=LANE+1.2,w=.18,q=(u0,u1,d0,d1)=>{const c=[[u0,d0],[u1,d0],[u1,d1],[u0,d1]].map(x=>{const p=posAt(x[0],x[1]);return[p.x,p.y+.062,p.z];});for(const k of[0,1,2,0,2,3])P.push(...c[k]);};
@@ -38759,16 +38770,78 @@ function f18Open(mode){const o=f18Card(),res=mode==='res',en=I18N.on,R=F18.last;
  f18Sync();o.hidden=false;o.firstChild.scrollTop=0;setTimeout(()=>{try{$('f18Next').focus({preventScroll:true});}catch(e){}},30);}
 function f18Back(){F18.ov.hidden=true;F18.mode='';for(const k in keys)keys[k]=false;gTouchClear();state='run';show('hud');cd=.01;physAcc=0;gameTutMark();}
 function f18Again(){if(F18.ov)F18.ov.hidden=true;F18.mode='';tut={i:2,l:true,r:true};levelIdx=gameTutLevel();startRun();$('hTag').textContent='00 · 暖身';$('hName').textContent='基本操作';$('hGoal').textContent='跟著提示做 3 個動作';cd=.01;f18Next();}
+/* ---------- 暖身街道跟著季節走：冬天＝落葉樹（沒有櫻花）、草地枯黃、屋頂和草地留一點殘雪、天空偏冷；路面一直是乾的柏油 ----------
+   不重建世界：同一條街，把場景裡「街景材質」換成多一段冬天算法的複本（依頂點的顏色、法線、高度認出草地／屋頂／樹叢，雪斑用世界座標的雜訊算在像素上，不加三角形），
+   落葉的樹種換成枯枝幾何（位置、大小不變）。換季節＝換材質和幾何的指標，馬上生效；離開暖身就換回原本的，市區關完全一樣。 */
+const F18W={on:false,world:null,sw:[],tr:[],mats:new Map(),geo:null,u:{sun:{value:new THREE.Vector3(.3,.8,.3)}},c:new THREE.Color(),c2:new THREE.Color(),ms:0,sea:null,coat:false,cq:null};
+const F18W_BARE=new Set(['sakura','broad','broadA','street','maple','ginkgo']);   // 冬天會落葉的樹種；杉、檜、樟、生垣照樣是綠的
+const F18W_GLSL='varying vec3 vF18p;varying vec3 vF18n;varying vec4 vF18k;\n',F18W_NOISE='float f18h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}\nfloat f18n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(f18h(i),f18h(i+vec2(1,0)),f.x),mix(f18h(i+vec2(0,1)),f18h(i+vec2(1,1)),f.x),f.y);}\n';
+// 冬天的材質：原本的材質照跑，最後再依「草地 x／樹叢 y／斜屋頂 z／平屋頂 w」改顏色
+function f18wMat(m,kind){let c=F18W.mats.get(m);if(c)return c;c=m.clone();c.userData={shared:true,f18:1};const roof=kind==='v25'?'(uv.x>.625&&uv.x<.875&&uv.y>.875)':kind==='s2'?'(uv.x<.5&&uv.y>.75&&uv.y<.875)':kind==='v21'?'(position.y>2.4)':'false';
+ c.onBeforeCompile=function(sh,r){if(m.onBeforeCompile)m.onBeforeCompile.call(m,sh,r);sh.uniforms.f18s=F18W.u.sun;
+  sh.vertexShader=F18W_GLSL+sh.vertexShader.replace('#include <color_vertex>',`#include <color_vertex>
+	{vec3 q=${kind==='flat'?'vec3(0.,1.,0.)':'color.rgb'};float g=step(max(q.r*1.04,q.b*1.12),q.g),up=step(.72,normal.y),low=${kind==='terr'?'1.':'step(position.y,1.3)'};
+	 float gr=${kind==='terr'||kind==='flat'?'1.':'g*up*low'},rf=${roof}&&g<.5&&normal.y>.3&&position.y>2.?1.:0.;
+	 vF18p=(modelMatrix*vec4(position,1.)).xyz;vF18n=normal;vF18k=vec4(gr,g*(1.-gr),rf*step(normal.y,.97),${kind==='terr'||kind==='flat'?'0.':'(1.-g)*step(.97,normal.y)*step(2.4,position.y)'});}`);
+  sh.fragmentShader='uniform vec3 f18s;\n'+F18W_GLSL+F18W_NOISE+sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+	{vec3 c0=diffuseColor.rgb;float lm=dot(c0,vec3(.3,.55,.15)),a=f18n(vF18p.xz*.32),b=f18n(vF18p.xz*1.35+9.),d=f18n(vF18p.xz*5.3),n=a*.55+b*.32+d*.13;
+	 vec3 S=vec3(.80,.86,.93);
+	 if(vF18k.x>.5){vec3 dry=mix(vec3(1.10,1.00,.60),vec3(.98,.90,.66),b)*lm;c0=mix(dry,c0*vec3(1.05,.85,.8),.16);c0=mix(c0,S*(.86+.14*d),smoothstep(.555,.61,n));}
+	 else if(vF18k.y>.5)c0=mix(c0,lm*vec3(.98,1.02,.82),.45)*.86;
+	 else if(vF18k.z>.5){float sh=clamp(.62-dot(normalize(vF18n),f18s),-.4,.6);c0=mix(c0,S*(.88+.12*d),smoothstep(.0,.08,sh*.6+n-.50));}
+	 else if(vF18k.w>.5)c0=mix(c0,S*(.88+.12*d),smoothstep(.52,.59,n));
+	 diffuseColor.rgb=c0;}`);};
+ c.customProgramCacheKey=()=>'f18w'+kind+'|'+(m.customProgramCacheKey?m.customProgramCacheKey.call(m):'');F18W.mats.set(m,c);return c;}
+function f18wKind(m){if(m===MAT.terrain)return'terr';if(m===V21S.mat)return'v21';if(V25&&(m===V25.mat||m===R2.mat||m===R2.std))return'v25';if(m===S2.mat)return's2';const q=m.color;if(m.type==='MeshLambertMaterial'&&!m.vertexColors&&!m.map&&q&&q.g>q.r*1.1&&q.g>q.b*1.1&&(m.userData==null||!m.userData.shared))return'flat';return null;}
+// 枯枝：樹幹、主枝、細枝（實體，近看有厚度）＋小枝的貼圖卡（畫在街景圖集沒用到的一格）
+function f18wTwig(){if(!S2.tex||S2.tex.f18)return;S2.tex.f18=1;S2_CELL.f18tw=[2,7];const g=S2.tex.image.getContext('2d'),r=rng(1818);g.save();g.setTransform(1,0,0,1,2*S2_C,7*S2_C);g.beginPath();g.rect(0,0,S2_C,S2_C);g.clip();g.clearRect(0,0,S2_C,S2_C);g.lineCap='round';
+ const br=(x,y,a,l,w,k)=>{const x2=x+Math.cos(a)*l,y2=y-Math.sin(a)*l;g.strokeStyle='rgb('+(150+k*14)+','+(138+k*13)+','+(128+k*12)+')';g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.lineTo(x2,y2);g.stroke();if(k<4)for(let i=0;i<(k<2?3:2);i++)br(x2,y2,a+(r()-.5)*1.25,l*(.66+r()*.16),Math.max(2.1,w*.66),k+1);};
+ br(64,127,Math.PI/2,34,6,0);g.restore();S2.tex.needsUpdate=true;}
+function f18wBare(sp,lod){const B=s2B(),R=rng(1810+sp.length*7+lod),wide=sp==='sakura',tp=wide?[.4,2.7,.1]:[.1,3.2,.05],bark=s2c(wide?'#5c5450':'#72685e'),tw=s2c(wide?'#857f7a':'#98908a');
+ s2Trunk(B,[[0,0,0],[tp[0]*.4,tp[1]*.55,0],tp],wide?.3:.24,wide?.2:.16,lod?4:6,bark);const N=wide?6:6,H=wide?5.9:7.4,W=wide?2.9:2.1;
+ const card=(p,dx,dy,dz,s)=>{const l=Math.hypot(dx,dy,dz)||1,u=[dx/l,dy/l,dz/l],a=R()*6.283;let v=[u[1]*Math.sin(a)-u[2]*Math.cos(a),u[2]*Math.sin(a*1.7)-u[0]*Math.sin(a),u[0]*Math.cos(a)-u[1]*Math.sin(a*1.7)];const m=Math.hypot(v[0],v[1],v[2])||1;v=v.map(q=>q/m*s*.5);
+  const t=[p[0]+u[0]*s,p[1]+u[1]*s,p[2]+u[2]*s],q=(o,e)=>[o[0]+v[0]*e,o[1]+v[1]*e,o[2]+v[2]*e];s2Quad(B,q(p,-1),q(p,1),q(t,1),q(t,-1),s2k(tw,.85+R()*.3),s2UV('f18tw'),[u[0]*.5,.85,u[2]*.5]);};
+ for(let i=0;i<N;i++){const a=i/N*6.283+R()*.6,top=i===N-1,r=top?.3:W*(.75+R()*.35),y=top?H*.86:H*(.62+R()*.2),e=[tp[0]+Math.cos(a)*r,y,tp[2]+Math.sin(a)*r],m=[tp[0]+Math.cos(a)*r*.5,tp[1]+(y-tp[1])*.55+.15,tp[2]+Math.sin(a)*r*.5];
+  s2Trunk(B,lod?[tp,e]:[tp,m,e],wide?.13:.1,.045,lod?3:4,bark);const n=lod?2:4;
+  for(let j=0;j<n;j++){const b=a+(R()-.5)*2,p=j%2?e:[(m[0]+e[0])/2,(m[1]+e[1])/2,(m[2]+e[2])/2];card(p,Math.cos(b)*(top?.5:.95),.55+R()*.7,Math.sin(b)*(top?.5:.95),(lod?2.7:1.9)*(.8+R()*.4));}
+  if(!lod)for(let j=0;j<2;j++){const b=a+(j?-1:1)*(.6+R()*.4),q=[m[0]+Math.cos(b)*1.1,m[1]+.75+R()*.4,m[2]+Math.sin(b)*1.1];s2Trunk(B,[m,q],.06,.03,3,bark);card(q,Math.cos(b),.8,Math.sin(b),1.5+R()*.5);}}
+ return s2Geo(B);}
+function f18wGeo(sp){const k=sp==='sakura'?'sakura':'broad',G=F18W.geo||(F18W.geo={});if(!G[k]){f18wTwig();G[k]=s2NR(()=>({hi:f18wBare(k,0),lo:f18wBare(k,1)}));}return G[k];}
+// 收集這條街要換的東西（建好世界後做一次）
+function f18wScan(){F18W.world=world;F18W.sw.length=0;F18W.tr.length=0;world.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;if(!o.isInstancedMesh){const k=f18wKind(o.material);if(k)F18W.sw.push([o,o.material,f18wMat(o.material,k)]);}});
+ const tf=typeof V22S!=='undefined'&&V22S.tuft;if(tf&&tf.parent){let c=F18W.mats.get(tf.material);if(!c){const m=tf.material;c=m.clone();c.userData={shared:true,f18:1};c.onBeforeCompile=m.onBeforeCompile;c.customProgramCacheKey=m.customProgramCacheKey;c.color.setRGB(1.1,.98,.72);F18W.mats.set(m,c);}F18W.sw.push([tf,tf.material,c]);}
+ if(R2.on||R2.tims.length)for(const q of R2.tims)if(F18W_BARE.has(q.sp)&&q.hi.parent&&S2.tmat&&q.hi.material===S2.tmat){const G=f18wGeo(q.sp);F18W.tr.push([q.hi,q.hi.geometry,G.hi],[q.lo,q.lo.geometry,G.lo]);}
+ for(const im of S2.gims){const u=im.userData.s2t;if(u&&F18W_BARE.has(u.sp)){const G=f18wGeo(u.sp);F18W.tr.push([u,u.hi,G.hi,'hi',im],[u,u.lo,G.lo,'lo',im]);}}}
+function f18wSet(on){on=!!on;const t0=performance.now();if(F18W.world&&F18W.world!==world){F18W.on=false;F18W.warm=null;F18W.world=null;F18W.sw.length=F18W.tr.length=0;}if(on===F18W.on)return;if(!world)return;
+ if(on&&!F18W.world)f18wScan();F18W.on=on;for(const q of F18W.sw)if(on||q[0].material===q[2])q[0].material=q[on?2:1];
+ for(const q of F18W.tr){if(q[3]){q[0][q[3]]=q[on?2:1];if(q[4].geometry===q[on?1:2])q[4].geometry=q[on?2:1];}else q[0].geometry=q[on?2:1];}
+ if(VIS.sunDir)F18W.u.sun.value.copy(VIS.sunDir).normalize();VISG.dirty=true;F18W.ms=+(performance.now()-t0).toFixed(1);}
+// 該不該是冬天的樣子：只有新玩家的暖身
+function f18wSync(){try{f18wSet(F18.on&&settings.season==='winter'&&L===LEVELS[gameTutLevel()]);}catch(e){f18Log(e,'winter');}}
+// 兩個季節的著色器都先編譯好：之後換季節不會頓
+function f18wWarm(){if(F18W.warm===world||!world)return;const on=F18W.on;try{f18wSet(!on);renderer.compile(scene,camera);}finally{f18wSet(on);}renderer.compile(scene,camera);F18W.warm=world;}
+// 路人的冬裝、春裝模型：看條款、停在卡片上的時候一次建一種；開車中不建。冬裝沒建完就先穿原本的，不會卡
+function f18wCoats(){if(F18W.cq||F18W.coat||!PPL.on)return;const T=PERF2_V23.filter(k=>PPL_TYPES.has(k)),Q=F18W.cq=[];for(const sea of['W','M'])for(const k of T)Q.push([sea,k]);const nW=T.length;let n=0;
+ const step=()=>{if(state==='run'){setTimeout(step,400);return;}const q=Q.shift();if(!q){F18W.cq=null;return;}try{F18W.sea=q[0];pplTC();v23Type(q[1]);}catch(e){f18Log(e,'coat');Q.length=0;}finally{F18W.sea=null;pplTC();}if(++n===nW)F18W.coat=true;setTimeout(step,40);};setTimeout(step,200);}
+// 從首頁進暖身：反正正在建街道，冬裝一起建好
+function f18wCoatNow(){if(F18W.coat||F18W.cq||!PPL.on)return;try{F18W.sea='W';pplTC();for(const k of PERF2_V23)if(PPL_TYPES.has(k))v23Type(k);F18W.coat=true;}finally{F18W.sea=null;pplTC();}}
+function f18wFree(){F18W.warm=null;f18wSet(false);F18W.world=null;F18W.sw.length=F18W.tr.length=0;for(const c of F18W.mats.values())c.dispose();F18W.mats.clear();}
+// 天空偏冷：每幀照原本算完再偏一點，畫完就還原（高畫質記進它自己的還原表；標準畫質只動 visWeatherRestore 會還原的那幾個值）
+{const _v=visFrame;visFrame=function(){const r=_v.apply(this,arguments);if(F18W.on)try{f18wSky();}catch(e){f18Log(e,'sky');}return r;};}
+function f18wSky(){if(F18W.world!==world){f18wSync();return;}V19.sea.value=0;   // 遠山、草叢用原本冬天的樣子（v19Frame 每幀會重設，離開就回來）
+ const h=HQ.on&&HQ.dome,C=F18W.c,tu=visDome.material.uniforms.top,put=(o,k,v)=>{if(h)hqRec(o,k,v);else if(o[k].isColor)o[k].copy(v);else o[k]=v;};
+ put(scene.fog,'color',C.copy(scene.fog.color).lerp(F18W.c2.setRGB(.70,.77,.85),.5));put(scene,'background',C);put(tu,'value',C.copy(tu.value).lerp(F18W.c2.setRGB(.30,.40,.55),.55));put(sun,'intensity',sun.intensity*.86);
+ if(h){const u=HQ.dome.uniforms;u.mid.value.lerp(F18W.c2.setRGB(.62,.70,.80),.6);u.cov.value=Math.max(u.cov.value,.62);u.cLit.value.lerp(F18W.c2.setRGB(.86,.90,.96),.6);u.cDark.value.lerp(F18W.c2.setRGB(.52,.58,.67),.6);u.sunK.value*=.55;}}
 function f18Skip(){tut=null;try{localStorage.setItem('snowdojo.tut','1');}catch(e){}openMenu();u26Toast(f18S('暖身在「關卡」裡'));const t=document.querySelector('body>.u26-toast:last-of-type');if(t){t.style.whiteSpace='nowrap';if(innerWidth<innerHeight)t.style.bottom='calc(var(--u-sab) + 92px)';}}
 function f18Hold(v){settings.holdPref=v;persist();document.querySelectorAll('[data-gkey="holdPref"]').forEach(r=>r._sync&&r._sync());}
 // 設定頁「這次自駕」：季節下面加一列「手機：直拿／橫拿」（原本只在「更多」裡面，不好找）；電腦沒有
 function f18SetRow(){try{const s=IS_TOUCH&&document.querySelector('#gmPane_settings .u26-onoff [data-v="winter"]'),r=s&&s.closest('.u26-row');if(!r||r.parentNode.querySelector('.f18-hold'))return;const n=u26Row(r.parentNode,'手機','f18-hold');u26OnOff(n,()=>settings.holdPref||'',f18Hold,[['portrait','直拿'],['landscape','橫拿']]);r.after(n);}catch(e){f18Log(e,'set row');}}
 {const _b=u26SetBuild;u26SetBuild=function(){const r=_b.apply(this,arguments);f18SetRow();return r;};}f18SetRow();
 addEventListener('keydown',e=>{if(e.key!=='Escape'||state!=='f18')return;e.preventDefault();e.stopImmediatePropagation();if(F18.mode==='set')f18Back();else openMenu();},true);
-{const _s=startTutorial;startTutorial=function(){f18Off();F18.on=!!settings.f18;const r=_s.apply(this,arguments);if(F18.on)try{cd=.01;$('hud').classList.add('f18-on');const U=f18Ui();U.trip.textContent=f18Trip();U.bar.hidden=false;}catch(e){f18Log(e,'ui');}return r;};}
-{const _s=startRun;startRun=function(){if(!tut)f18Off();return _s.apply(this,arguments);};}
-{const _o=openMenu;openMenu=function(){f18Off();return _o.apply(this,arguments);};}
-{const _o=openBrief;openBrief=function(){f18Off();return _o.apply(this,arguments);};}
+{const _s=startTutorial;startTutorial=function(){f18Off();F18.on=!!settings.f18;const r=_s.apply(this,arguments);f18wSync();if(F18.on)try{f18wWarm();if(F18W.on&&!F18.pre)f18wCoatNow();f18wCoats();f18Lite(true);cd=.01;$('hud').classList.add('f18-on');const U=f18Ui();U.trip.textContent=f18Trip();U.bar.hidden=false;}catch(e){f18Log(e,'ui');}return r;};}
+{const _s=startRun;startRun=function(){if(!tut){f18Off();f18wFree();}return _s.apply(this,arguments);};}
+{const _o=openMenu;openMenu=function(){f18Off();f18wFree();return _o.apply(this,arguments);};}
+{const _o=openBrief;openBrief=function(){f18Off();f18wFree();return _o.apply(this,arguments);};}
 gameCss('#hud.f18-on .lvl,#hud.f18-on #m9lvl{visibility:hidden!important}#hud.f18-on #coach{font-size:19px!important;padding:9px 14px!important}html[lang="en"] #app.touch-mode #hud.f18-on #coach{font-size:17px!important;padding:6px 13px!important}@media (orientation:landscape) and (max-width:740px){#app.touch-mode #hud.f18-on #coach{top:calc(var(--sat) + 58px)!important}}@media (orientation:landscape) and (max-height:350px){#hud .f18-bar{top:calc(var(--sat) + 114px)}}@media (orientation:landscape){html[lang="en"] #app.touch-mode #hud.f18-on #coach{top:calc(var(--sat) + 60px)!important}}.f18-bar{position:absolute;z-index:31;display:flex;gap:8px;top:calc(var(--sat) + 120px);right:calc(var(--sar) + 12px);pointer-events:auto}.f18-bar[hidden],.f18-lb[hidden],.f18-ov[hidden]{display:none!important}'+
  '.f18-bar button{min-height:44px;padding:0 14px;border-radius:22px;border:1px solid rgba(255,255,255,.4);background:rgba(10,16,23,.82);color:#fff;font:800 15px/1 var(--body);white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent}.f18-trip::after{content:"";display:inline-block;width:7px;height:7px;margin:0 2px 3px 9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}.f18-bar .f18-skip{border-color:#ffd100;color:#ffd100}'+
  '.f18-lb{position:absolute;left:0;top:0;z-index:9;display:flex;align-items:baseline;gap:6px;padding:7px 13px 8px;border-radius:12px;background:#ffd100;color:#111;font:800 16px/1.1 var(--body);white-space:nowrap;pointer-events:none;will-change:transform;box-shadow:0 3px 12px rgba(0,0,0,.4)}.f18-lb b{font-size:25px;font-variant-numeric:tabular-nums}.f18-lb small{font-size:14px;margin-left:-3px}.f18-lb::after{content:"";position:absolute;left:50%;bottom:-9px;margin-left:-10px;border:10px solid transparent;border-top-color:#ffd100;border-bottom:0}'+
@@ -38780,7 +38853,7 @@ gameCss('#hud.f18-on .lvl,#hud.f18-on #m9lvl{visibility:hidden!important}#hud.f1
  '.f18-r .seg{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0}.f18-r .seg button{min-height:46px;padding:4px 6px;font:700 15px/1.2 var(--body);border-radius:10px;border:1px solid rgba(190,215,235,.26);background:#182837;color:#c3d0db;cursor:pointer}.f18-r .seg button small{display:block;font-size:12.5px;font-weight:600;opacity:.85}.f18-r .seg button[aria-pressed="true"]{border-color:#ffd100;background:rgba(255,209,0,.14);color:#ffd100}.f18-fine{margin:10px 0 0;font-size:13px;line-height:1.45;color:#9fb2c2}'+
  '.f18-ov.set .f18-hd,.f18-ov.set .f18-2{display:none}.f18-ov.set .f18-card{display:flex;flex-direction:column}.f18-ov.set .f18-set{order:-1;margin:0 0 14px;padding:0;border:0}.f18-ov.set .f18-set h3{font-size:19px;color:#fff}'+
  '@media (orientation:landscape) and (max-height:520px){.f18-ov{align-items:center;justify-content:flex-end;padding-top:calc(var(--sat) + 8px);background:linear-gradient(90deg,rgba(8,14,20,0) 30%,rgba(8,14,20,.6) 80%)}.f18-card{max-width:410px;padding:10px 16px}.f18-ov:not(.set) .f18-hd{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:12px}.f18-hd>p{width:100%}.f18-ov:not(.set) .f18-hd small{display:none}.f18-st{font-size:24px;line-height:1;letter-spacing:2px;margin:0}.f18-hd h2{font-size:21px;margin:0}.f18-d{font-size:15px}.f18-d b{font-size:18px}.f18-tip{margin:0 0 7px;font-size:13px;line-height:1.35}.f18-act .btn{min-height:46px;font-size:17px;line-height:1.15}.f18-2{margin-top:6px}.f18-2 .btn{min-height:44px}.f18-set{margin-top:8px;padding-top:6px}.f18-ov:not(.set) .f18-set h3{font-size:13px;margin:0}.f18-r{margin-top:5px}.f18-r .seg button{min-height:44px}.f18-fine{margin-top:6px}.f18-ov:not(.set) .f18-fine:not(.on){display:none}}html[lang="en"] .f18-act .btn.primary{font-size:16.5px}');
-try{if(window.__dojo)Object.assign(window.__dojo,{startTutorial:()=>startTutorial()}).f18={F18,fresh:f18Fresh,season:f18Season,start:f18Start,skip:f18Skip,open:f18Open,back:f18Back,again:f18Again,next:f18Next,done:f18Done,brk:f18Brk,T:F18_T};}catch(e){}
+try{if(window.__dojo)Object.assign(window.__dojo,{startTutorial:()=>startTutorial()}).f18={F18,F18W,wset:f18wSet,wfree:f18wFree,fresh:f18Fresh,season:f18Season,start:f18Start,skip:f18Skip,open:f18Open,back:f18Back,again:f18Again,next:f18Next,done:f18Done,brk:f18Brk,T:F18_T};}catch(e){}
 /* ===== [1.8-FST] end ===== */
 
 })();
