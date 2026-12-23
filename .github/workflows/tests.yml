@@ -76,6 +76,7 @@ jobs:
         with:
           name: pages
       - name: 裝瀏覽器、字型
+        timeout-minutes: 10
         run: bash tools/ci/setup.sh
       - name: 確認字型跟本機一樣
         run: node tools/ci/fontcheck.js
