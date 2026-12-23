@@ -13,7 +13,7 @@ const clickAny=(pg,ts,last)=>pg.evaluate(([ts,last])=>{const a=[...document.quer
  const snap=async n=>{await clean();await frames(pg,3);await pg.screenshot({path:path.join(PO,O+'_'+n+'.png')});console.log('shot',n);};
  const drive=(key,sec)=>pg.evaluate(([key,sec])=>{const D=window.__dojo;D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key===key));let t=0;while(D.state()!=='run'&&t<10){D.runFrame(1/60,D.coachPolicy());t+=1/60;}t=0;while(D.state()==='run'&&t<sec){D.runFrame(1/60,D.coachPolicy());t+=1/60;}},[key,sec]);
  const scrollTo=(id,off)=>pg.evaluate(([id,off])=>{const e=document.getElementById('gmSettings'),q=document.getElementById(id);if(!q)return false;e.scrollTop+=q.getBoundingClientRect().top-e.getBoundingClientRect().top-off;return true;},[id,off]);
- try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await pg.waitForTimeout(400);
+ try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await require('../first18/agree')(pg);await pg.waitForTimeout(400);
   console.log('c1',await clickAny(pg,[O==='p'?'直拿':'橫拿',O==='p'?'Portrait':'Landscape']));await pg.waitForTimeout(400);console.log('c2',await clickAny(pg,['會開到下雪','snow'],true));await pg.waitForTimeout(600);
   await pg.evaluate(()=>{const D=window.__dojo;D.QL.sample=()=>{};D.QL.apply(0);});
   // 首頁（改後：第一次練完一關回首頁的提示卡）

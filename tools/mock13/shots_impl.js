@@ -8,7 +8,7 @@ const [W,H]=O==='p'?[390,844]:[844,390];
 const clickAny=(pg,ts,last)=>pg.evaluate(([ts,last])=>{const a=[...document.querySelectorAll('button,[role=button]')].filter(b=>b.offsetParent&&b.getBoundingClientRect().width>0&&ts.some(t=>b.textContent.includes(t)));const b=last?a[a.length-1]:a[0];if(!b)return false;b.click();return true;},[ts,last]);
 (async()=>{const {br,pg,errs}=await open(W,H,2,{init:INIT,safe:O==='p'?[0,0,47,34]:[47,47,0,21]});
  const snap=async n=>{await pg.evaluate(()=>{for(const e of document.querySelectorAll('.gm-tabhint'))e.remove();});await frames(pg,3);await pg.screenshot({path:path.join(PO,O+'_'+n+'.png')});console.log('shot',n);};
- try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await pg.waitForTimeout(400);
+ try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await require('../first18/agree')(pg);await pg.waitForTimeout(400);
   await clickAny(pg,[O==='p'?'直拿':'橫拿']);await pg.waitForTimeout(400);await clickAny(pg,['會開到下雪'],true);await pg.waitForTimeout(600);
   await pg.evaluate(()=>{const D=window.__dojo;D.QL.sample=()=>{};D.QL.apply(0);const b=D.best();Object.assign(b,{rules:'A',hwy:'B',start:'A',abs:'B',cross:'C',sapporo:'A',karuizawa:'B'});D.openMenu();D.gameMenuTab('home');D.gameMenuTab('levels');});
   await pg.waitForTimeout(900);await snap('map');

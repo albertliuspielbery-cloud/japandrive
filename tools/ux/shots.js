@@ -11,7 +11,7 @@ const land=W>H,o=(land?'land':'port')+((W===390&&H===844)||(W===844&&H===390)?''
 (async()=>{const {br,pg,errs}=await open(W,H,2,{init:INIT,safe:land?[44,44,0,21]:[0,0,47,34]});
  const clean=()=>pg.evaluate(()=>{for(const e of document.querySelectorAll('.gm-tabhint'))e.remove();const m=document.getElementById('m9moreBtn');if(m)m.classList.remove('gm-lpbadge');});
  const snap=async(f)=>{await clean();await frames(pg,3);await pg.screenshot({path:f});console.log('shot',path.basename(f));};
- try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await pg.waitForTimeout(400);await clickText(pg,T.port);await pg.waitForTimeout(400);await clickLast(pg,T.win);await pg.waitForTimeout(600);
+ try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await require('../first18/agree')(pg);await pg.waitForTimeout(400);await clickText(pg,T.port);await pg.waitForTimeout(400);await clickLast(pg,T.win);await pg.waitForTimeout(600);
   await pg.evaluate(()=>{const sb=document.querySelector('#g19Season [data-s="winter"]');if(sb)sb.click();const D=window.__dojo;D.QL.sample=()=>{};D.QL.apply(0);D.gameSelectCar('yaris');D.openMenu();D.gameMenuTab('home');});
   await pg.waitForTimeout(900);
   if(WHAT.includes('home'))await snap(path.join(PO,'before_home_'+LG+'_'+o+'.png'));

@@ -1,7 +1,7 @@
 // [1.7-MERGE]／[1.7-KEYS] 整合檢查。用法（App 打包，先 python3 app/mkapp.py）：flock /home/claude/wk/chromium.lock node tools/suites/tmerge17.js；ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,replay,leave,rent,exlim,brief,rescue,nextk,refs,notes（HQ=on 用高畫質跑 leave）
 //   keys：舊存檔鍵 jdojo.* 一次性搬到 snowdojo.*（不蓋新鍵、只搬一次、各段落讀得到）；備份還原（清掉 localStorage → 從備份檔還原）後 1.6／1.7 成績都在
 //   reset：設定頁「清除練習紀錄」：1.6／1.7 的成績、章、成就都清掉（存檔、記憶體、大補帖卡片、備份檔），重開不會跑回來；購買狀態、地區、語言、玩法難度還在
-//   first：全新安裝：條款 → 拿法 → 季節之後不問地區；暖身、教練示範不算；第一趟開完回選單才問，而且一次只有一個視窗（開著 KYT、情境練習、完整版、證書、設定時不問，關掉才問）；舊玩家回選單就問
+//   first：全新安裝（1.8）：條款 → 直接暖身（不問拿法、季節），不問地區；暖身、教練示範不算；第一趟開完回選單才問，而且一次只有一個視窗（開著 KYT、情境練習、完整版、證書、設定時不問，關掉才問）；舊玩家回選單就問
 //   next：還沒買完整版時「下一關」（首頁、結果頁）永遠不是鎖住的關；免費的都練完不說「全部完成」；買了照原本
 //   desk：租車櫃台題 11 個所在地 × 中英：答案含該地駕照、收費說明對、非台灣沒有「台灣／Taiwan」、英文沒有中文
 //   group：情境玩法 4 關的順序、對照表各出現一次、38 項（31 個開車關卡＋3 個練習＋4 套題庫含危險預知）；既有英文沒被蓋掉
@@ -56,8 +56,8 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
   ok('reset-backup-too',!bk['snowdojo.rent17']&&!bk['snowdojo.svc16']&&!bk['snowdojo.kyt17']&&!bk['snowdojo.ach17']&&bk['snowdojo.iap']===BUY,Object.keys(bk));errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();}
  if(want('first')){const DLG=`[...document.querySelectorAll('body>.gm-consent,#app>.overlay,body>.overlay,[role="dialog"],[aria-modal="true"]')].filter(e=>e.id!=='menu'&&!e.hidden&&getComputedStyle(e).display!=='none'&&e.getBoundingClientRect().width>40&&!e.closest('#menu')).map(e=>e.id||e.className)`;
   const P=await open(390,844,1,{init:`window.__REGION='hk';`});const pg=P.pg;const dl=()=>pg.evaluate(c=>window.__ev(c),DLG),ask=()=>pg.evaluate(()=>!!document.getElementById('r17Ask'));const steps={};
-  await pg.waitForSelector('#gmConsentOK',{timeout:60000});steps.d0=await dl();await pg.click('#gmConsentOK');await pg.waitForSelector('#gmHold [data-h="portrait"]',{timeout:20000});steps.d1=await dl();await pg.click('#gmHold [data-h="portrait"]');await pg.waitForSelector('#g19Season [data-s="other"]',{timeout:20000});steps.d2=await dl();await pg.click('#g19Season [data-s="other"]');await pg.waitForTimeout(3500);steps.d3=await dl();
-  ok('first-one-window-each',[steps.d0,steps.d1,steps.d2].every(d=>d.length===1)&&!steps.d3.length,steps);
+  await pg.waitForSelector('#gmConsentOK',{timeout:60000});steps.d0=await dl();await pg.click('#gmConsentOK');await pg.waitForFunction(()=>window.__dojo.state()==='run',null,{timeout:20000});await pg.waitForTimeout(3500);steps.d1=await dl();steps.run=await pg.evaluate(()=>[window.__dojo.state(),!!window.__dojo.tutState(),window.__dojo.settings.holdPref]);await pg.evaluate(()=>window.__ev('openMenu()'));await pg.waitForTimeout(3500);steps.d2=await dl();
+  ok('first-one-window-only',steps.d0.join()==='gmConsent'&&!steps.d1.length&&!steps.d2.length&&steps.run.join()==='run,true,portrait',steps);
   await pg.evaluate(()=>window.__ev('startTutorial()'));await pg.waitForTimeout(2500);await pg.evaluate(()=>window.__dojo.openMenu());await pg.waitForTimeout(2600);const t1=await ask();
   await pg.evaluate(()=>{const D=window.__dojo;window.__ev('levelIdx=LEVELS.findIndex(l=>l.key==="rules")');window.__ev('startDemo()');});await pg.waitForTimeout(2500);const dm=await pg.evaluate(()=>window.__ev('guide.demo')+'/'+window.__dojo.state());await pg.evaluate(()=>window.__dojo.openMenu());await pg.waitForTimeout(2600);const t2=await ask();ok('first-warmup-demo-not-counted',!t1&&!t2,{t1,t2,dm});
   await pg.evaluate(()=>{const D=window.__dojo;D.manual=false;D.startLevel(D.LEVELS.findIndex(l=>l.key==='rules'));});await pg.waitForTimeout(3500);const run=await pg.evaluate(()=>window.__dojo.state());await pg.evaluate(()=>window.__dojo.finish({grade:'A',title:'t',stats:[],lines:['a','b']}));await pg.waitForTimeout(1500);const atRes=await ask();

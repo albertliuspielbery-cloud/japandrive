@@ -60,7 +60,7 @@ const open=async(vw,vh,mob,file)=>{const ctx=await br.newContext({viewport:{widt
  R.a11y=await pg.evaluate(()=>({lang:document.documentElement.lang,coachLive:document.getElementById('coach').getAttribute('aria-live'),version:window.__dojo.GAME_VERSION}));
  R.pauseLabels=await pg.evaluate(()=>{const D=window.__dojo;D.startLevel(1);D.pause();const t=[...document.querySelectorAll('#pause button')].map(b=>b.textContent).filter(x=>/：|設定|視角/.test(x));D.resume();return t;});
  await ctx.close();}
-// ---------- 首次：同意後問直拿／橫拿（testC） ----------
+// ---------- 首次：1.8 起同意後直接開車，拿法＝當下方向（testC） ----------
 {const[ctx,pm]=await open(390,844,true,'testC.html');R.hold=await pm.evaluate(async()=>{document.getElementById('gmConsentOK').click();await new Promise(r=>setTimeout(r,700));const h=document.getElementById('gmHold');const shown=!!h;
-  if(h)h.querySelector('[data-h="portrait"]').click();return{askedAfterConsent:shown,saved:window.__dojo.settings.holdPref};});await ctx.close();}
+  return{askedAfterConsent:shown,saved:window.__dojo.settings.holdPref,state:window.__dojo.state()};});await ctx.close();}
 for(const k in R)console.log(k.padEnd(13),JSON.stringify(R[k]));console.log('errs',errs);await br.close();})();

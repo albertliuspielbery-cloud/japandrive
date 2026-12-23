@@ -10,7 +10,7 @@ const HIDE='#hud,#touch,#coach,.overlay,#gmRep,.gm-rep,#result,#menu,#gmTabs,.u2
 (async()=>{const {br,pg,errs}=await open(W,H,2,{init:INIT,safe:O==='p'?[0,0,47,34]:[47,47,0,21]});
  const snap=async n=>{await frames(pg,3);await pg.screenshot({path:path.join(PO,O+'_'+n+'.png')});console.log('shot',n);};
  const hide=async on=>pg.evaluate(([on,css])=>{let s=document.getElementById('mk13hide');if(!s){s=document.createElement('style');s.id='mk13hide';document.head.appendChild(s);}s.textContent=on?css:'';},[on,HIDE]);
- try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await pg.waitForTimeout(400);
+ try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await require('../first18/agree')(pg);await pg.waitForTimeout(400);
   await clickAny(pg,[O==='p'?'直拿':'橫拿']);await pg.waitForTimeout(400);await clickAny(pg,['會開到下雪'],true);await pg.waitForTimeout(600);
   await pg.evaluate(()=>{const D=window.__dojo;D.QL.sample=()=>{};D.QL.apply(0);});
   // 選單背景

@@ -58,16 +58,16 @@ if(want('coach')){const pg=await open(TF);
   r.rainNoLights=run('rain',()=>follow(45),20);                              // 不開燈
   return r;}));
  await pg.close();}
-// 4. 季節問題：同意 → （手機：拿法）→ 季節；冬天 → 雪胎、其他 → 夏季胎；設定頁可改
-if(want('season')){for(const[vw,vh,mob]of[[1000,600,false],[390,844,true]]){const ctx=await br.newContext(mob?{viewport:{width:vw,height:vh},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:vw,height:vh}});const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));await route(pg);
+// 4. 季節：1.8 起同意後不問，照日本月份預設、直接開車；結果卡／小牌可換；冬天 → 雪胎、其他 → 夏季胎；設定頁可改
+if(want('season')){for(const[vw,vh,mob]of[[1000,600,false],[390,844,true]]){const ctx=await br.newContext(mob?{viewport:{width:vw,height:vh},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:vw,height:vh}});const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));await route(pg);await pg.addInitScript("window.__F18NOW='2026-07-10'");
   await pg.goto('file://'+process.cwd()+'/'+TC,{timeout:240000});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pg.waitForTimeout(1200);
   const r={};r.before=await pg.evaluate(()=>({consent:!!document.getElementById('gmConsent')&&!document.getElementById('gmConsent').hidden,season:!!document.getElementById('g19Season'),tires:window.__dojo.settings.tires}));
   await pg.evaluate(()=>document.getElementById("gmConsentOK").click());await pg.waitForTimeout(1600);
   r.afterConsent=await pg.evaluate(()=>({hold:!!document.getElementById('gmHold'),season:!!document.getElementById('g19Season')}));
-  if(mob){await pg.evaluate(()=>document.querySelector('#gmHold [data-h="landscape"]').click());await pg.waitForTimeout(1600);r.afterHold=await pg.evaluate(()=>({season:!!document.getElementById('g19Season')}));}
-  await pg.evaluate(()=>document.querySelector('#g19Season [data-s="winter"]').click());await pg.waitForTimeout(300);
+  r.auto=await pg.evaluate(()=>{const s=window.__dojo.settings;return{state:window.__dojo.state(),season:s.season,tires:s.tires,hold:s.holdPref||null};});
+  await pg.evaluate(()=>{document.getElementById('f18Trip').click();document.querySelector('#f18Ov [data-v="winter"]').click();});await pg.waitForTimeout(300);
   r.winter=await pg.evaluate(()=>{const s=window.__dojo.settings;return{season:s.season,tires:s.tires,saved:JSON.parse(localStorage.getItem('snowdojo.settings')).season,dialog:!!document.getElementById('g19Season')};});
-  r.homeSeg=await pg.evaluate(()=>[...document.querySelectorAll('.g19-season button')].map(b=>b.textContent+':'+b.getAttribute('aria-pressed')).join(','));
+  await pg.evaluate(()=>window.__dojo.f18.skip());await pg.waitForTimeout(300);r.homeSeg=await pg.evaluate(()=>[...document.querySelectorAll('.g19-season button')].map(b=>b.textContent+':'+b.getAttribute('aria-pressed')).join(','));
   r.settingsRow=await pg.evaluate(()=>{const D=window.__dojo;D.gameSettingsOpen('car');const row=document.querySelector('#gmSec_car [data-gkey="season"]');if(!row)return null;row.querySelector('[data-v="other"]').click();
    const t=document.querySelector('#gmSettings .seg[data-set="tires"] [aria-pressed="true"]');const res={season:D.settings.season,tires:D.settings.tires,tirePressed:t&&t.dataset.v};D.gameSettingsClose();return res;});
   await pg.reload({timeout:240000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pg.waitForTimeout(1500);

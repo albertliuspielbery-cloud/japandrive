@@ -10,7 +10,7 @@ const INIT="try{for(const k of['lpTip','lpHint','tabhint','rotHint'])localStorag
 async function sess(iap,season,body){const {br,pg,errs}=await open(VW,VH,DPR,{init:INIT+iap});
  const clean=()=>pg.evaluate(()=>{const m=document.getElementById('m9moreBtn');if(m)m.classList.remove('gm-lpbadge');for(const e of document.querySelectorAll('.gm-tabhint'))e.remove();});
  const shot=async(n,wait,drive)=>{if(drive)await pg.evaluate(()=>{window.__dojo.cam.init=false;});await clean();await pg.waitForTimeout(wait||1200);await clean();if(drive){await pg.evaluate(()=>{window.__dojo.cam.init=false;});await pg.waitForTimeout(300);}await frames(pg,3);await pg.screenshot({path:OUT+'/'+n+'.png'});console.log('shot',n);};
- await pg.waitForTimeout(800);await pg.click('#gmConsentOK');await pg.waitForTimeout(500);await clickText(pg,T.port);await pg.waitForTimeout(500);console.log('season',await clickLast(pg,season==='other'?T.oth:T.win));await pg.waitForTimeout(800);
+ await pg.waitForTimeout(800);await pg.click('#gmConsentOK');await require('../first18/agree')(pg,season);await pg.waitForTimeout(500);await clickText(pg,T.port);await pg.waitForTimeout(500);console.log('season',await clickLast(pg,season==='other'?T.oth:T.win));await pg.waitForTimeout(800);
  await pg.evaluate(()=>{const D=window.__dojo;D.QL.sample=()=>{};D.QL.apply(0);});await pg.addStyleTag({content:'#count{display:none!important}'});
  await body(pg,shot);console.log('errs',errs);await br.close();}
 (async()=>{

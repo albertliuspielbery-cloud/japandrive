@@ -4,7 +4,7 @@ const CWD0=process.cwd();process.env.PAGE=process.env.PAGE||'appT.html';
 const {open,frames,clickText,clickLast}=require('./lib');const fs=require('fs'),path=require('path');
 const OUT=path.resolve(CWD0,process.argv[2]||'tools/work/hq_shots');fs.mkdirSync(OUT,{recursive:true});
 (async()=>{const {br,pg,errs}=await open(430,932,1,{init:"window.__IAP_TEST_UNLOCK=1;"});
- await pg.waitForTimeout(800);await pg.click('#gmConsentOK').catch(()=>{});await pg.waitForTimeout(500);await clickText(pg,process.env.PAGE.startsWith('en')?'Portrait':'直拿');await pg.waitForTimeout(500);
+ await pg.waitForTimeout(800);await pg.click('#gmConsentOK').catch(()=>{});await require('../first18/agree')(pg);await pg.waitForTimeout(500);await clickText(pg,process.env.PAGE.startsWith('en')?'Portrait':'直拿');await pg.waitForTimeout(500);
  await clickLast(pg,process.env.PAGE.startsWith('en')?'Winter snow':'會開到下雪');await pg.waitForTimeout(800);
  const ui=await pg.evaluate(()=>{const s=document.querySelector('[data-set="hq"]');if(!s)return 'no seg';const h=s.closest('.set').previousElementSibling;return (h?h.textContent:'')+' | '+[...s.querySelectorAll('button')].map(b=>b.textContent+':'+b.getAttribute('aria-pressed')).join(' ')+' | '+document.getElementById('hqDesc').textContent;});
  console.log('UI',ui);
