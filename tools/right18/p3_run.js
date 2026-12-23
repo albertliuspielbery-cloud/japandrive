@@ -27,7 +27,7 @@ function rtEnter(st,k){const J=rtGeo()[k],N=st.rt;N.k=k;const S=N.S={ph:rtPh0(J.
  const P=J.path.on,add=(p,u,o,x)=>S.n.push(Object.assign({p,u,v:11,o,off:0,go:0,id:S.id++},x||{}));
  if(J.type==='E'){for(let i=0;i<2;i++)add('on',P.u.stop-2.6-i*6.8,i,{v:0});}
  else for(let i=0,u=14;u<P.u.out+(k?J.X-RT_X[k-1]-90:120)&&i<9;i++,u+=29+((i*7)%5))add('on',u,i);
- if(J.type==='C')add('opp',J.path.opp.u.mid-3.7,'T',{v:0});if(J.type==='D')add('opp',J.path.opp.u.stop-2.6,11,{v:0});
+ if(J.type==='C')add('opp',J.path.opp.u.mid-1.75,11,{v:0});if(J.type==='D')add('opp',J.path.opp.u.stop-2.6,11,{v:0});
  add('xL',J.path.xL.u.stop-2.5,12,{v:0});add('xR',J.path.xR.u.stop-2.6,13,{v:0});
  if(J.type==='A')S.pd.push({i:0,q:[[RT_R+5.3,-9.9],[RT_R-5.4,-9.9],[RT_R-5.4,-46]],u:0,v:0,go:0});
  if(J.type==='C'||J.type==='D')S.pd.push({i:0,q:[[RT_R+5.3,-9.9],[RT_R-5.4,-9.9]],u:0,v:0,go:0});
@@ -35,14 +35,14 @@ function rtEnter(st,k){const J=rtGeo()[k],N=st.rt;N.k=k;const S=N.S={ph:rtPh0(J.
  if(J.type==='E')S.pd.push({i:'b',q:[[-17,-8.35],[2.5,-8.35],[6.2,-9.5],[RT_R+6.3,-9.5],[RT_R+9.5,-8.3],[RT_E-12,-8.3]],u:0,v:0,go:0},{i:0,q:[[RT_R+5.3,-10.6],[RT_R-5.4,-10.6]],u:0,v:0,go:0});
  rtLamps(J,S.ph);RT.lastPh='';}
 /* ---------- 號誌：每種路口自己的順序（黃燈 3 秒；玩家還在路口裡時，其他方向都不會動） ---------- */
-function rtGo(J,S,ph,P){S.ph=ph;S.t=0;if(ph==='Y'||ph==='Y2'){const d=-P.fx,v=Math.max(0,sim.u);S.canStop=P.fx<0&&d>v*.75+v*v/6;}if(ph==='G'||ph==='SL')S.tn=0;if(ph==='R')S.x=0;rtLamps(J,ph);}
-function rtSigTick(J,S,P,dt){S.t+=dt;if(P.fx>-60)S.tn+=dt;const inn=P.fx>1.2&&!S.clr,stp=sim.speed<.7,ln=P.fx>-9&&P.fx<=1.2;if(inn&&stp)S.wait+=dt;if(ln&&stp)S.lineW+=dt;const t=S.t,g=ph=>rtGo(J,S,ph,P),T=J.type;
+function rtGo(J,S,ph,P){S.ph=ph;S.t=0;if(ph==='Y'||ph==='Y2'){const d=RT_ST-P.fx,v=Math.max(0,sim.u);S.canStop=d>0&&d>v*.75+v*v/6;}if(ph==='G'||ph==='SL')S.tn=0;if(ph==='R')S.x=0;rtLamps(J,ph);}
+function rtSigTick(J,S,P,dt){S.t+=dt;if(P.fx>-60)S.tn+=dt;const inn=P.fx>RT_IN&&!S.clr,stp=sim.speed<.7,ln=P.fx>RT_ST-8.3&&P.fx<=RT_IN;if(inn&&stp)S.wait+=dt;if(ln&&stp)S.lineW+=dt;const t=S.t,g=ph=>rtGo(J,S,ph,P),T=J.type;
  if(S.clr&&S.ph!=='RA'&&S.ph!=='G')return;   // 玩家轉過去了：燈停在原地就好
  if(T==='A')return;
  if(S.ph==='G'){let y=false;if(T==='B'){const n=S.n.find(q=>q.o==='T'&&q.p==='on'),d=n?J.path.on.u.stop-n.u-4.1:0;y=(inn&&S.wait>2.2&&d>27&&d<34)||(inn&&S.wait>17)||S.tn>38;}else if(T==='C')y=(inn&&S.wait>3.6)||S.lineW>8||S.tn>27;else y=(inn&&S.wait>13)||S.lineW>16||t>26;if(y&&t>3)g('Y');}
  else if(S.ph==='SL'){if(S.lineW>3.4||(inn&&S.wait>3)||S.tn>30)g('Y');}
  else if(S.ph==='Y'){if(t>3)g(T==='B'?'R':'RA');}
- else if(S.ph==='RA'){if(T==='E'&&!S.trig){const d=-P.fx,v=Math.max(0,sim.u);if((d>1&&d<Math.max(9,v*.85+v*v/4.6))||S.tn>30){S.trig=1;g('Y2');}}else if(t>9)g('Y2');}
+ else if(S.ph==='RA'){if(T==='E'&&!S.trig){const d=RT_ST-P.fx,v=Math.max(0,sim.u);if((d>1&&d<Math.max(9,v*.85+v*v/4.6))||S.tn>30){S.trig=1;g('Y2');}}else if(t>9)g('Y2');}
  else if(S.ph==='Y2'){if(t>3)g('R');}
  else if(S.ph==='R'){if(t>(T==='E'?6.5:8)&&!inn&&!S.n.some(q=>(q.p==='xL'||q.p==='xR')&&q.go&&q.u<J.path[q.p].u.stop+24))g(T==='D'?'SL':'G');}}
 const rtMay=(ph,p)=>p==='on'||p==='same'?ph==='G'||ph==='SL':p==='opp'?ph==='RA':false;
@@ -57,9 +57,9 @@ function rtSpawn(J,S,P,dt){if(S.clr)return;const T=J.type;if(!S.trig&&T!=='E'&&P
 const RT_Q={x:0,z:0,h:0},RT_A={on:0,same:1,opp:2,xL:3,xR:4};
 function rtNpc(J,S,P,c,dt){const ob=P.ob,near=[];
  // 橫向的車：等在停止線後；我們這邊紅燈、路口裡沒有玩家時走一輪
- if(S.ph==='R'&&S.t>1.3&&!S.x&&!(P.fx>.4&&!S.clr)){S.x=1;for(const n of S.n)if(n.p==='xL'||n.p==='xR')n.go=1;}
+ if(S.ph==='R'&&S.t>1.3&&!S.x&&!(P.fx>RT_IN-.8&&!S.clr)){S.x=1;for(const n of S.n)if(n.p==='xL'||n.p==='xR')n.go=1;}
  // 旁邊直行車道（④：只亮直行・左轉箭頭時，同方向的直行車從左邊開過去）
- if(J.type==='D'&&S.ph==='SL'&&S.same<2&&c.s>J.X-72&&c.d<-.7&&P.fx<1){S.sameT=(S.sameT||0)-dt;if(S.sameT<=0){const u=c.s-(J.X-150)-38;const o=rtFree(S);if(u>2&&o>=0&&!S.n.some(q=>q.p==='same'&&q.u<u+13)){S.n.push({p:'same',u,v:11,o,off:0,go:0,id:S.id++});S.same++;S.sameT=2.6;}}}
+ if(J.type==='D'&&S.ph==='SL'&&S.same<2&&c.s>J.X-72&&c.d<-.7&&P.fx<RT_IN){S.sameT=(S.sameT||0)-dt;if(S.sameT<=0){const u=c.s-(J.X-150)-38;const o=rtFree(S);if(u>2&&o>=0&&!S.n.some(q=>q.p==='same'&&q.u<u+13)){S.n.push({p:'same',u,v:11,o,off:0,go:0,id:S.id++});S.same++;S.sameT=2.6;}}}
  for(const n of S.n){const O=rtObj(n),D=O.userData.dims,hl=D.len/2,Q=J.path[n.p],fr=n.u+hl,dl=Q.u.stop-fr;let a=1.9*(1-Math.pow(n.v/(n.run&&n.go?12.5:11),4)),gap=1e9,dv=0;
   for(const m of S.n)if(m!==n&&m.p===n.p&&m.u>n.u&&Math.abs(m.off-n.off)<1.2){const g=m.u-rtObj(m).userData.dims.len/2-fr;if(g<gap){gap=g;dv=n.v-m.v;}}
   const may=rtMay(S.ph,n.p);if(!n.go&&n.p!=='xL'&&n.p!=='xR'){
@@ -88,7 +88,7 @@ function rtPeds(J,S,dt){if(S.walk)for(const w of S.pd)if(!w.go&&(w.i==='b'||J.ty
 const rtOnX=w=>!w.end&&w.go&&w.la<-RT_ZX[0]+.6&&w.la>-RT_ZX[1]-.6&&w.xi>RT_R-4.6&&w.xi<RT_R+4.8;
 /* ---------- 每幀把狀態畫出來（重播時照重播紀錄，不跑這裡） ---------- */
 function rtPose(st,dt){const N=st.rt,O=rtPool(),S=N&&N.S,J=S&&rtGeo()[N.k];for(const o of O.all)o._rt=0;
- if(S)for(const n of S.n){const o=rtObj(n);rtAt(J.path[n.p],n.u,n.off,RT_Q);o._rt=1;o.position.set(RT_Q.x,J.y,RT_Q.z);o.rotation.set(0,RT_Q.h,n.o==='M'?0:0);if(!o.visible)o.visible=true;const w=o.userData.wheels,far=o.userData.c161&&o.userData.c161.lvl>0;if(w&&dt)for(const q of w)if(q.children[0]){if(far)q.children[0].rotation.x=0;else q.children[0].rotation.x+=n.v/.33*dt;}   // 高畫質的遠距離車輪網格沒有「各輪中心」（wz）屬性，轉了會繞著車子中心飛起來 → 遠的不轉
+ if(S)for(const n of S.n){const o=rtObj(n);rtAt(J.path[n.p],n.u,n.off,RT_Q);o._rt=1;o._op=n.p==='opp';o.position.set(RT_Q.x,J.y,RT_Q.z);o.rotation.set(0,RT_Q.h,n.o==='M'?0:0);if(!o.visible)o.visible=true;const w=o.userData.wheels,far=o.userData.c161&&o.userData.c161.lvl>0;if(w&&dt)for(const q of w)if(q.children[0]){if(far)q.children[0].rotation.x=0;else q.children[0].rotation.x+=n.v/.33*dt;}   // 高畫質的遠距離車輪網格沒有「各輪中心」（wz）屬性，轉了會繞著車子中心飛起來 → 遠的不轉
   const tl=o.userData.tl;if(tl&&n.lit!==(n.a<-.8||n.v<.1?1:0)){n.lit=n.a<-.8||n.v<.1?1:0;tl.color.setHex(n.lit?0xff2a1a:0x5a0c0c);}}
  for(const o of O.all)if(!o._rt&&o.visible)o.visible=false;
  RT.used=true;for(const o of G19.ped)o._rt=0;if(GN.bike)GN.bike._rt=0;
@@ -97,12 +97,13 @@ function rtPose(st,dt){const N=st.rt,O=rtPool(),S=N&&N.S,J=S&&rtGeo()[N.k];for(c
  for(const o of G19.ped)if(!o._rt)o.visible=false;if(GN.bike&&!GN.bike._rt)GN.bike.visible=false;}
 /* ---------- 教練：同一件事只講第一次 ---------- */
 function rtSay(k,t,kind,hold,pri){const N=L._st.rt;if(!N||N.said[k])return false;N.said[k]=1;coach(t,kind||'info',hold||3,pri||3);return true;}
-function rtViol(S,k,txt,say){if(S.v.includes(k))return;S.v.push(k);gameViol('rt_'+k,txt,say);}
+function rtViol(S,k,txt,say){if(S.v.includes(k))return;S.v.push(k);RT.tk[txt]=k;RT.cq.push(stats.t);gameViol('rt_'+k,txt,say);}
 /* ---------- 主迴圈 ---------- */
 const RT_P={fx:0,fl:0,xc:0,lc:0,ob:null};
 function rtTick(lv,st,c,dt){if(guide.quiet||FK.frz)return null;const N=st.rt||(st.rt=rtInit()),JJ=rtGeo();rtPool();
  {let k=N.k;if(k<0)k=0;while(k<4&&c.s>RT_X[k]+RT_L+26&&N.res[k]!=null)k++;if(k!==N.k)rtEnter(st,k);}
  const J=JJ[N.k],S=N.S,P=RT_P;{const q=gameRel(J.B,J.h,c.x,c.z),a=c.psi-J.h,lf=gameFront();P.xc=q[0];P.lc=q[1];P.fx=q[0]+Math.cos(a)*lf;P.fl=q[1]+Math.sin(a)*lf;P.ob=playerOBB();}
+ if(RT.wm)RT.wm.visible=N.k===0&&!S.clr&&S.gapT<0&&P.fx>-75&&!(S.wait>1.2&&Math.abs(P.fx-RT_WP)<1.6);
  S.pend=!!st.pend;const W=fkWhere();
  if(!st.pend&&state==='run'&&W.b&&W.b.sp.wrong&&W.out&&W.u>=W.b.sp.commit){rtWrong(st,J,S,W.b.id);return null;}
  rtSigTick(J,S,P,dt);rtSpawn(J,S,P,dt);const near=rtNpc(J,S,P,c,dt);rtPeds(J,S,dt);rtPose(st,dt);
@@ -126,10 +127,10 @@ RTT('轉進去時沒讓斑馬線上的人','Didn\'t yield on the crosswalk');RTT
 RTT('沒有從右轉車道右轉','Didn\'t turn from the right-turn lane');RTT('右轉要從最右邊的右轉車道：看到路面箭頭就提早換','Turn from the right-turn lane: move over as soon as you see the arrows');
 function rtJudge(st,J,S,P,c,dt){const N=st.rt,a=c.psi-J.h;
  // 右轉燈：路口前 30 公尺
- if(S.bl30==null&&P.fx>-30){S.bl30=N.bl?1:0;if(!S.bl30){N.miss++;if(!rtSay('bl30','右轉燈：路口前 30 公尺就要打','warn',2.8,3)){}}}
+ if(S.bl30==null&&P.fx>RT_ST-30){S.bl30=N.bl?1:0;if(!S.bl30){N.miss++;if(!rtSay('bl30','右轉燈：路口前 30 公尺就要打','warn',2.8,3)){}}}
  if(S.bl30===0&&N.bl&&P.fx<6)S.bl30=2;
  // 開過停止線
- if(!S.in&&P.fx>1.2&&Math.abs(P.fl)<9){S.in=1;S.inPh=S.ph;
+ if(!S.in&&P.fx>RT_IN&&Math.abs(P.fl)<9){S.in=1;S.inPh=S.ph;
   if(S.ph==='SL')rtViol(S,'sl','只亮直行、左轉箭頭時開過停止線','右轉方向還是紅燈！只亮直行和左轉箭頭時，停在停止線前等');
   else if(S.ph==='R'&&!(J.ar===1&&S.t<2&&S.trig&&J.type==='E'))rtViol(S,'red','闖紅燈右轉','紅燈！停在停止線前');
   else if(S.ph==='Y'&&S.canStop)rtViol(S,'yel','黃燈還開進路口','黃燈：還沒過停止線、停得下來就要停');
@@ -137,26 +138,28 @@ function rtJudge(st,J,S,P,c,dt){const N=st.rt,a=c.psi-J.h;
   if(J.rt&&P.fl>.1)rtViol(S,'lane','沒有從右轉車道右轉','右轉要從最右邊的右轉車道：看到路面箭頭就提早換');}
  // 伸進對向車道：最近的對向車幾秒會到
  if(!S.clr&&P.xc>-6){const o=P.ob,lo=J.laOn;let x1=-99,k=0;for(let i=0;i<4;i++){const s1=i<2?1:-1,s2=i&1?1:-1,x=o.x+o.fx*o.hl*s1+o.lx*o.hw*s2,z=o.z+o.fz*o.hl*s1+o.lz*o.hw*s2,q=gameRel(J.B,J.h,x,z);if(q[1]<lo+1.28&&q[1]>lo-1.9){k=1;if(q[0]>x1)x1=q[0];}}
-  if(k){const f0=S.intr===0;S.intr+=dt;if(f0||S.hard){for(const n of S.n){if(n.p!=='on')continue;const D=rtObj(n).userData.dims;rtAt(J.path.on,n.u,n.off,RT_Q);const q=gameRel(J.B,J.h,RT_Q.x,RT_Q.z),xf=q[0]-D.len/2,g=xf-x1;if(g<-1.5||n.v<1.5)continue;if(q[0]>2*RT_R+1&&!rtMay(S.ph,'on')&&!n.go)continue;
+  if(k){const f0=S.intr===0;S.intr+=dt;if(f0||S.hard){for(const n of S.n){if(n.p!=='on')continue;const D=rtObj(n).userData.dims;rtAt(J.path.on,n.u,n.off,RT_Q);const q=gameRel(J.B,J.h,RT_Q.x,RT_Q.z),xf=q[0]-D.len/2,g=xf-x1;if(g<-1.5||n.v<1.5)continue;if(q[0]>RT_FS+.2&&!rtMay(S.ph,'on')&&!n.go)continue;
      if(g/n.v<2.5||n.br&&n.a<-3.6){if(n.o==='M')rtViol(S,'moto','大車停了，後面的機車還沒過完','大車停了，後面還有機車！看清楚旁邊再轉');else rtViol(S,'cut','搶在對向車前面右轉','太早轉了！對向直行車優先，等它們過完');break;}}}}
   else S.intr=0;S.hard=0;}
  // 轉進去的斑馬線
  if(!S.xw&&P.fl<-RT_ZX[0]+.15&&P.fx>RT_R-5){S.xw=1;for(const w of S.pd){if(!rtOnX(w))continue;const dir=Math.cos(w.h-J.h)>0?1:-1,d=(P.fx-w.xi)*dir;if(Math.abs(d)<2.2||(d>0&&d/w.v<1.7)){rtViol(S,'xw','轉進去時沒讓斑馬線上的人','斑馬線有人！停下來讓他先過');break;}}}
  if(!S.clr&&P.fl<-RT_ZX[0]-.5&&P.lc>-RT_ZX[1]-1.2&&c.speed<.4){S.blk=(S.blk||0)+dt;if(S.blk>1.8)rtViol(S,'blk','停在斑馬線上','不要停在斑馬線上：行人過不去');}
  // 轉完
- if(N.res[N.k]==null&&c.s>J.X+RT_L+5&&Math.abs(c.d)<BANK){S.clr=1;N.res[N.k]={v:S.v.slice(),bl:S.bl30,w:Math.round(S.wait+S.lineW),ph:S.ph};N.bl=0;if(!S.v.length){N.okN++;gameRecEv('ok',J.n);if(S.bl30)coach(rtPraise(J,S),'info',2.2,2);}}}
+ if(N.res[N.k]==null&&c.s>J.X+RT_L+5&&Math.abs(c.d)<BANK){S.clr=1;N.res[N.k]={v:S.v.slice(),bl:S.bl30,sh:(S.short||0)>2.5?1:0,w:Math.round(S.wait+S.lineW),ph:S.ph};N.bl=0;if(!S.v.length){N.okN++;gameRecEv('ok',J.n);if(S.bl30)coach(rtPraise(J,S),'info',2.2,2);}}}
 const RT_PR={A:RTT('等到空檔才轉：對！','You waited for the gap. Right!'),B:RTT('等對向停了才轉完：對！','You finished the turn once they stopped. Right!'),C:RTT('紅燈＋右箭頭才轉：對！','You turned on red plus →. Right!'),D:RTT('停在線前等右箭頭：對！','You waited behind the line for →. Right!'),E:RTT('箭頭滅了就停：對！','The arrow ended and you stopped. Right!')};
 const rtPraise=(J)=>RT_PR[J.type];
 /* ---------- 教練的話（每件事一次；出錯才再講） ---------- */
 RTT('前面路口右轉：先點「右轉燈」，靠中央線','Turning right ahead: tap the signal, keep near the center line');RTT('綠燈、沒有箭頭燈：開到路口中間等','Green, no arrow light: move to the middle and wait');RTT('車身擺正，等對向的車過完','Keep the car straight and let oncoming traffic pass');RTT('對向空了：先看斑馬線，再轉','Clear: check the crosswalk, then turn');
 RTT('變黃燈了：先別動，看對向有沒有停','Yellow: don\'t move yet, see if they stop');RTT('對向都停了：你已經在路口裡，可以轉完','They\'ve stopped: you\'re already in the junction, finish the turn');RTT('有右轉車道：提早換到最右邊','Right-turn lane ahead: move to the far right early');
 RTT('這裡有右轉箭頭燈：不用搶，等箭頭亮','This light has a → arrow: no rush, wait for it');RTT('紅燈＋右箭頭：可以右轉了','Red plus →: you may turn right');RTT('只亮直行和左轉箭頭：停在停止線前等','Only ↑ ← are lit: stop behind the line');RTT('右轉燈：路口前 30 公尺就要打','Signal at least 30 m before the junction');
-RTT('不急：等多久都可以，後面的車會等','No rush: take your time, the cars behind will wait');RTT('綠燈可以開到路口中間等，不用停在線後面','On green you can wait in the middle, not behind the line');RTT('箭頭滅了：等下一輪','The arrow has ended: wait for the next round');
+RTT('再往前一點：車尾還在斑馬線上','A bit further: your tail is still on the crosswalk');RTT('太前面了：停在路口中心點前面就好','Too far: stop just before the center of the junction');RTT('不急：等多久都可以，後面的車會等','No rush: take your time, the cars behind will wait');RTT('綠燈可以開到路口中間等，不用停在線後面','On green you can wait in the middle, not behind the line');RTT('箭頭滅了：等下一輪','The arrow has ended: wait for the next round');
 function rtCoach(st,J,S,P,c,dt){const T=J.type,inn=S.in&&!S.clr,stp=c.speed<.7;S.sayT=(S.sayT||0)-dt;
  if(P.fx>-86&&P.fx<-20&&rtSay('sig','前面路口右轉：先點「右轉燈」，靠中央線','warn',3.4))return;
  if(J.rt&&c.s>J.X-116&&P.fx<-30&&rtSay('lane','有右轉車道：提早換到最右邊','warn',3))return;
  if(S.ph==='G'&&T==='A'&&P.fx>-26&&P.fx<0&&rtSay('mid','綠燈、沒有箭頭燈：開到路口中間等','info',3))return;
- if(T==='A'&&inn&&stp&&S.gapT<0&&S.wait>.8&&rtSay('hold','車身擺正，等對向的車過完','info',2.6))return;
+ // 等的位置（RT_WP）：太後面＝車尾還在斑馬線上；太前面＝過了中心點
+ if(inn&&stp&&S.ph==='G'&&S.wait>.8&&Math.abs(wrapA(c.psi-J.h))<.35){const back=P.fx-car.userData.dims.len<RT_ZN[1]+.2;if(back){S.short=(S.short||0)+dt;if(rtSay('fwd','再往前一點：車尾還在斑馬線上','warn',3,4))return;}else if(P.fx>RT_R+1&&rtSay('far','太前面了：停在路口中心點前面就好','info',3))return;}
+ if(T==='A'&&inn&&stp&&S.gapT<0&&S.wait>.8&&P.fx>RT_WP-2.4&&rtSay('hold','車身擺正，等對向的車過完','info',2.6))return;
  if(T==='A'&&inn&&S.gapT>.3&&S.gapT<4&&rtSay('gap','對向空了：先看斑馬線，再轉','info',2.8,4))return;
  if(T==='B'&&inn&&S.ph==='Y'&&S.t>.25&&rtSay('yel','變黃燈了：先別動，看對向有沒有停','warn',3.4,4))return;
  if(T==='B'&&inn&&S.ph==='R'&&!S.n.some(n=>n.p==='on'&&n.v>.8&&n.u<J.path.on.u.conf+4&&n.u>J.path.on.u.stop-30)&&rtSay('red','對向都停了：你已經在路口裡，可以轉完','info',3.2,4))return;
@@ -170,7 +173,7 @@ function rtCoach(st,J,S,P,c,dt){const T=J.type,inn=S.in&&!S.clr,stp=c.speed<.7;S
 RTT('這個路口要右轉：回到路口前再開一次','Turn right at this junction: back before it to try again');RTT('沒有右轉','Didn\'t turn right');
 function rtWrong(st,J,S,bid){const N=st.rt,v=S.v.slice();N.wrong=(N.wrong||0)+1;gameRecEv('warn','沒有右轉');
  fkReroute({t:'ルートを外れました',s:'新しいルートを探索します',note:i18nT('這個路口要右轉：回到路口前再開一次'),sec:2.0,back:{s:J.X-92,d:LANE,u:26/KMH},onPlace:()=>{rtEnter(st,J.k);N.S.v=v;rtPose(st,0);},done:()=>{}});}
-{const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];rtHide();const r=_sr.apply(this,arguments);try{if(rtIs(lv)&&state==='run'){trafficHide();g19Pool();gameNpcPool();lv._st.rt=rtInit();for(const J of rtGeo())if(J.sig){J.sig.ph='';rtLamps(J,rtPh0(J.type));}rtEnter(lv._st,0);rtPose(lv._st,0);rtHud(lv._st);}else rtUiHide();}catch(e){rtLog(e,'start');}return r;};}
+{const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];rtHide();const r=_sr.apply(this,arguments);try{if(rtIs(lv)&&state==='run'){trafficHide();g19Pool();gameNpcPool();lv._st.rt=rtInit();RT.clip.length=RT.cev.length=RT.cq.length=0;for(const J of rtGeo())if(J.sig){J.sig.ph='';rtLamps(J,rtPh0(J.type));}rtEnter(lv._st,0);rtPose(lv._st,0);rtHud(lv._st);}else rtUiHide();}catch(e){rtLog(e,'start');}return r;};}
 {const _om=openMenu;openMenu=function(){rtHide();rtUiHide();return _om.apply(this,arguments);};}
 {const _bw=buildWorld;buildWorld=function(){rtHide();return _bw.apply(this,arguments);};}
 // 路口裡慢慢轉的時候，不要跳「車尾往右滑」（跟規則關的路口一樣）
