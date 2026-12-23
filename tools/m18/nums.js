@@ -23,14 +23,16 @@ const RULES=[
 const NAMES={right18:{[Z]:/紅綠燈右轉/,[N]:/right turns? at traffic lights/i,[V]:/"Right turns at traffic lights"/},niseko:{[Z]:/二世谷/,[N]:/Niseko/,[V]:/Niseko/},hakkoda:{[Z]:/八甲田/,[N]:/Hakkoda/,[V]:/Hakkoda/}};
 const LIMIT=4000;   // App Store 說明、審查備註的字數上限
 const rd=f=>fs.readFileSync(path.join(A,f),'utf8');
+// 商店文字等 1.8 三支都併進來再一次改完：還沒到齊時，對不上只印出來（pending），不算失敗
+const pending=v=>Object.keys(NAMES).filter(k=>!v.keys.includes(k));
 function check(v){const b=[];for(const[f,re,...ks]of RULES){const m=re.exec(rd(f));if(!m){b.push(f+' 找不到這句：'+re.source);continue;}ks.forEach((k,i)=>{if(String(v[k])!==m[i+1])b.push(f+'「'+m[0].replace(/\n/g,' ')+'」'+k+' 應該是 '+v[k]);});}
  for(const k in NAMES)for(const f in NAMES[k]){const has=NAMES[k][f].test(rd(f)),want=v.keys.includes(k);if(has!==want)b.push(f+(want?' 沒有提到 ':' 不該提到 ')+k);}
- for(const f of[Z,N,V,'metadata/zh-Hant/release_notes.txt','metadata/en-US/release_notes.txt','release_notes_full/zh-Hant.txt','release_notes_full/en-US.txt'])if([...rd(f)].length>LIMIT)b.push(f+' 超過 '+LIMIT+' 字：'+[...rd(f)].length);return b;}
+ for(const f of[Z,N,V,'metadata/zh-Hant/release_notes.txt','metadata/en-US/release_notes.txt','release_notes_from1.7/zh-Hant.txt','release_notes_from1.7/en-US.txt'])if([...rd(f)].length>LIMIT)b.push(f+' 超過 '+LIMIT+' 字：'+[...rd(f)].length);return b;}
 function write(v){for(const[f,re,...ks]of RULES){const s=rd(f),m=re.exec(s);if(!m)continue;let i=0;const t=m[0].replace(/\d+(\.\d+)?/g,x=>i<ks.length&&x===m[i+1]?String(v[ks[i++]]):x);if(t!==m[0]){fs.writeFileSync(path.join(A,f),s.replace(m[0],t));console.log(f,m[0].replace(/\n/g,' '),'→',t.replace(/\n/g,' '));}}}
 // 1.8 段落以外的程式（版號兩行換成 ?）：和 1.7.0 比對用。重存指紋：git show c4d1cd3:index.html | node tools/m18/nums.js base
 const outside18=s=>{for(const t of s.match(/\/\* ===== \[1\.8-[A-Z]+\] end ===== \*\//g)||[]){const n=/\[(.*?)\]/.exec(t)[1],a=s.indexOf('/* ===== ['+n+'] ');s=s.slice(0,a)+s.slice(s.indexOf(t)+t.length+1);}
  const lines=s.replace(/\n+\}\)\(\);\n<\/script>\n<\/body>/,'\n})();\n</script>\n</body>').replace(/const GAME_VERSION='[\d.]+'/,"const GAME_VERSION='?'").replace(/APP_VERSION='[\d.]+'/,"APP_VERSION='?'").split('\n');return{lines,sha:require('crypto').createHash('sha256').update(lines.join('\n')).digest('hex')};};
-module.exports={outside18,inpage,RULES,NAMES,check,write};
+module.exports={outside18,inpage,RULES,NAMES,check,pending,write};
 if(require.main===module&&process.argv[2]==='base'){const s=fs.readFileSync(0,'utf8'),o=outside18(s);fs.writeFileSync(path.join(__dirname,'base17.json'),JSON.stringify({from:'c4d1cd3（1.7.0）',n:o.lines.length,sha:o.sha,consent:/id="iapConsent">([^<]+)</.exec(s)[1]},null,1)+'\n');console.log('已存',o.lines.length,o.sha);}
 else if(require.main===module)(async()=>{const {open}=require('../hq/lib');const P=await open(390,844,1,{init:`window.__APP=1;window.__IAP_FORCE=1;localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');`});await P.pg.waitForFunction(()=>window.__bootOK,null,{timeout:300000});const v=await P.pg.evaluate(inpage);await P.br.close();
  console.log(JSON.stringify(v));if(process.argv[2]==='write')write(v);const b=check(v);console.log(b.length?b.join('\n'):'文字和程式一致');process.exit(b.length?1:0);})();

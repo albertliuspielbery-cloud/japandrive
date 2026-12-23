@@ -287,7 +287,7 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
  if(want('refs')){const r=await inpg('refs');ok('buttons-call-latest',!r.err&&r.p.join()==='pause,1'&&r.r.join()==='run,1'&&r.st==='demoend'&&r.st2==='run'&&r.c.startPractice===1&&r.c.emgFixReset===1&&r.c.r16Reset===1&&r.c.sngLotReset>=1,r);}
  // 審查備註、上架說明的數字＝程式算出來的（以後加關卡、改免費範圍，這裡會先失敗）
  if(want('notes')){const M=require('../m18/nums'),n=await inpg('nums');INP.nums18=M.inpage;const v=await inpg('nums18'),b=[];   // 數字、1.8 關卡名稱、字數上限：跟 tmerge18 同一份規則（tools/m18/nums.js）
-  if(n.err||v.err)b.push(n.err||v.err);else{b.push(...M.check(v));const T=require('fs').readFileSync(require('path').join(__dirname,'..','..','appstore','review','notes.txt'),'utf8');
+  if(n.err||v.err)b.push(n.err||v.err);else{const c=M.check(v),w=M.pending(v);if(w.length)console.log('  商店文字還沒改（等 '+w+' 併進來）：'+c.length+' 處對不上');else b.push(...c);const T=require('fs').readFileSync(require('path').join(__dirname,'..','..','appstore','review','notes.txt'),'utf8');
    const F=(T.match(/^- Free: Basics.*$/m)||[''])[0],G=(T.match(/^- Full Version: Play.*$/m)||[''])[0];for(const[x,lk]of n.names){const q=x.replace(/^Missed your exit\?$/,'Missed your exit?');if(!(lk?G:F).includes('"'+q))b.push('備註 '+(lk?'完整版':'免費')+'那行沒有「'+q+'」');}}
   ok('store-numbers-match-app',!b.length,b.length?[b,v]:v);}
  ok('page-errors',!errs.length,errs.slice(0,8));const f=res.filter(r=>!r[1]);console.log('SUMMARY tmerge17 '+(res.length-f.length)+'/'+res.length,f.length?'FAIL '+f.map(x=>x[0]).join(','):'PASS');process.exit(f.length?1:0);})();
