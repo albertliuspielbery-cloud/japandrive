@@ -9,10 +9,11 @@ function hdMtn(){if(HD18.mt)return HD18.mt;const n=32,az=48*Math.PI/180,R=520,e0
   fragmentShader:'uniform sampler2D map;uniform vec3 hor;uniform float k;varying vec2 vU;varying float vE;void main(){vec4 t=texture2D(map,vU);if(t.a<.01)discard;vec3 c=mix(t.rgb,hor,(1.-k)*.5+.30*smoothstep(.34,.12,vE));gl_FragColor=linearToOutputTexel(vec4(c,t.a));}'}));
  m.renderOrder=-1.93;m.frustumCulled=false;m.visible=false;m.material.userData.shared=true;sky.add(m);return HD18.mt=m;}
 // 山的方位：迴廊之前看到的是前方遠遠一排（低一點）；進了雪牆看不到的時候換成傘松峠看過去的位置（左前方）
-function hdMtnFrame(){const m=HD18.mt;if(!m)return;const on=hdIs(L)&&world&&state!=='menu'&&HD18.mtOk;m.visible=!!on;if(!on)return;const near=sim.s>HD_P.TOP;if(m.userData.near!==near){m.userData.near=near;m.rotation.y=near?1.10:.03;m.scale.y=near?1:.52;m.material.uniforms.k.value=near?1:.62;}}
+function hdMtnFrame(){const m=HD18.mt;if(!m)return;const on=hdIs(L)&&world&&state!=='menu'&&HD18.mtOk;m.visible=!!on;if(!on)return;const near=sim.s>HD_P.TOP;if(m.userData.near!==near){m.userData.near=near;m.rotation.y=near?1.16:.03;m.scale.y=near?1:.8;m.material.uniforms.k.value=near?1:.8;}}
 // 4 月上午的晴天：天空深一點、雲少一點（每幀疊上去，畫完由 visWeatherRestore 還原，不累積）
 const _hdSk=new THREE.Color();
-{const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(!hdIs(L)||!world||state==='menu'||P.key!=='day')return;try{visDome.material.uniforms.top.value.lerp(_hdSk.setHex(0x2563b4),.72);scene.fog.color.lerp(_hdSk.setHex(0xbcd3ec),.62);scene.background.copy(scene.fog.color);sun.intensity*=1.28;hemi.intensity*=.94;}catch(e){hdLog(e,'sky');}};}
+{const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(!hdIs(L)||!world||state==='menu'||P.key!=='day')return;try{visDome.material.uniforms.top.value.lerp(_hdSk.setHex(0x2563b4),.72);scene.fog.color.lerp(_hdSk.setHex(0xbcd3ec),.62);scene.background.copy(scene.fog.color);sun.intensity*=1.12;hemi.intensity*=.94;}catch(e){hdLog(e,'sky');}};}
+{const _h=hqSkyFrame;hqSkyFrame=function(){const r=_h.apply(this,arguments);if(hdIs(L)&&TOD.key==='day'&&HQ.dome)try{const u=HQ.dome.uniforms;u.mid.value.lerp(_hdSk.setHex(0x5a93d8),.72);u.top.value.lerp(_hdSk.setHex(0x1b55ae),.55);u.cov.value*=.72;}catch(e){hdLog(e,'hq sky');}return r;};}
 /* ---------- 樹：山下闊葉（還沒長葉）、往上青森トドマツ；傘松峠一帶是雪原，樹少 ---------- */
 {const _t=nkTrees;nkTrees=function(lv){if(!hdIs(lv))return _t(lv);const R=rng(18181),P=nkProf(lv),mp=[],G=new Map(),key=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);
  for(let k=0;k<pts.length;k+=2){const q=pts[k],kk=key(q.x,q.z);let a=G.get(kk);if(!a)G.set(kk,a=[]);a.push(q);}
@@ -36,10 +37,10 @@ function hdBuild(lv){const b=new CM.Buf(),R0=CM.raw,R=rng(18211),GAL=R0(0x9aa1a8
  const P=[],U=[],I=[],board=(s,d,y,w,h,u0,v0,u1,v1,ry)=>{const[x,Y,z,H]=at(s,d),a=H+Math.PI+(ry||0),cs=Math.cos(a),sn=Math.sin(a),o=P.length/3;for(const[lx,ly,u,v]of[[-w/2,-h/2,u0,v0],[w/2,-h/2,u1,v0],[w/2,h/2,u1,v1],[-w/2,h/2,u0,v1]]){P.push(x+lx*cs+sn*.045,Y+y+ly,z-lx*sn+cs*.045);U.push(u,v);}I.push(o,o+1,o+2,o,o+2,o+3);b.geo(CM.T(new THREE.BoxGeometry(w+.06,h+.06,.05),x,Y+y,z,0,a,0),GAL);};
  // 酸ヶ湯ゲート：兩側的柱子、打開靠牆的橫桿（黃黑）、上面的夜間通行止牌
  const g0=HD_P.GATE;for(const sd of[1,-1]){const f=hdF(g0,sd);BX(.18,4.4,.18,g0,sd*(f+.02),2.2,0,YL);BX(.24,.5,.24,g0,sd*(f+.02),.25,0,BK);for(let k=0;k<8;k++)BX(.07,.09,.5,g0+.3+k*.5,sd*(f-.02),1.05,0,k%2?BK:YL);}
- board(g0,hdF(g0,1)+.35,3.35,1.9,1.9,0,0,.5,1,-.08);
+ {const f=hdF(g0,1);for(const dd of[-.8,.8])BX(.1,3.2,.1,g0+.14,f+1.45+dd,3.1,0,GAL);board(g0,f+1.45,3.75,2.1,2.1,0,0,.5,1,-.10);}
  // 傘松峠
- {const s=HD_P.PASS+4,f=hdF(s,1);for(const dd of[-.75,.75])BX(.1,2.6,.1,s,f+1.35+dd,1.5+1.3,0,GAL);board(s,f+1.35,3.1,2.2,1.1,.5,.5,1,1,-.12);}
- {const s=HD_LOT[0]-262,f=hdF(s,1);BX(.1,2.6,.1,s,f+.9,2.0,0,GAL);board(s,f+.9,2.75,2.0,1.0,.5,0,1,.5,-.1);}
+ {const s=HD_P.PASS+4,f=hdF(s,1);for(const dd of[-.75,.75])BX(.1,2.6,.1,s+.12,f+1.35+dd,1.5+1.3,0,GAL);board(s,f+1.35,3.1,2.2,1.1,.5,.5,1,1,-.12);}
+ {const s=HD_LOT[0]-262,f=hdF(s,1);BX(.1,2.6,.1,s+.12,f+.9,2.0,0,GAL);board(s,f+.9,2.75,2.0,1.0,.5,0,1,.5,-.1);}
  // 溫泉旅館（原創、沒有招牌）：木造兩層、積雪的大屋頂
  {const s=958,d=27,WD=R0(0x5a4030),WD2=R0(0x6f5340),GL=R0(0x2c3640),LT=R0(0xe8c890),w=13,l=46,y0=.2;BX(w,6.2,l,s,d,y0+3.1,0,WD);BX(w+.3,.35,l+.3,s,d,y0+3.2,0,WD2);
   for(let k=0;k<13;k++)for(const y of[1.9,4.9]){BX(.1,1.5,2.3,s-l/2+3+k*3.4,d-w/2-.02,y0+y,0,k%5===2?LT:GL);BX(.14,.12,2.7,s-l/2+3+k*3.4,d-w/2-.05,y0+y+.85,0,WD2);}
@@ -59,7 +60,7 @@ function hdBuild(lv){const b=new CM.Buf(),R0=CM.raw,R=rng(18211),GAL=R0(0x9aa1a8
 const HD_FACE={phd1:-Math.PI/2,phd2:Math.PI/2,phd3:Math.PI*.8};
 {const _p=visNpcPose;visNpcPose=function(n){if(hdIs(L)&&HD_FACE[n.id]!=null){const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y,z:p.z,h:p.h+HD_FACE[n.id]};}return _p(n);};}
 {const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!hdIs(lv))return o;const i=o.findIndex(n=>n.id==='nkb1');if(i>=0)o.splice(i,1);
- o.push({id:'hdb',kind:'bus',s:1e5,d:-LANE,dir:-1,v:0,ph:'wait',hide:1},{id:'hdp1',kind:'car',s:HD_PK[0]+15,d:-5.15,dir:-1,v:0,park:1,hide:1},{id:'hdp2',kind:'car',s:3121,d:6.5,dir:1,v:0,park:1,hide:1},{id:'hdp3',kind:'car',s:3131,d:6.4,dir:1,v:0,park:1,hide:1},
+ o.push({id:'hdb',kind:'bus',s:1e5,d:-LANE,dir:-1,v:0,ph:'wait',hide:1},{id:'hdp1',kind:'car',s:HD_PK[0]+15,d:-5.15,dir:-1,v:0,park:1,hide:1},{id:'hdp2',kind:'car',s:3021,d:6.5,dir:1,v:0,park:1,hide:1},{id:'hdp3',kind:'car',s:3031,d:6.4,dir:1,v:0,park:1,hide:1},
   {id:'phd1',kind:'ped',s:HD_P.PPL,d:3.2,v:0,ph:'pose',hide:1},{id:'phd2',kind:'ped',s:HD_P.PPL-.4,d:-4.3,v:0,ph:'pose',hide:1},{id:'phd3',kind:'ped',s:HD_P.PPL+7,d:-3.75,v:0,ph:'pose',hide:1});return o;};}
 {const _t=v23GTake;v23GTake=function(out,o,key){const n=out.length;_t(out,o,key);if(out.length>n&&/^v3phd/.test(key||''))out[n].type='down';};}
 {const _s=spawnOncoming;spawnOncoming=function(t,c){const r=_s(t,c);if(!r||!hdIs(L))return r;const st=L._st,b=st&&st.npc&&nkNpcMap(st).hdb,P=HD_P;
@@ -153,6 +154,7 @@ function hdPost(lv){if(!world)return;hdMtn();HD18.mt.userData.near=null;for(cons
 // 時段固定白天：夜間封閉（說明頁不出現時段選擇）
 {const _b=gameBriefExtras;gameBriefExtras=function(lv){const r=_b(lv);const td=$('gmTod');if(td&&hdIs(lv)){td.hidden=false;td.innerHTML='<h2>'+hd18T('時段','Time of day')+'</h2><p class="fine" style="margin-top:4px">'+hd18T('白天。這段路每年 4 月 1 日左右開通，到 4 月 21 日為止，每天 18:00 到隔天 9:00 夜間封閉。','Daytime. This stretch opens around April 1 each year, and until April 21 it is closed every night from 18:00 to 9:00.')+'</p>';}return r;};}
 {const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(hdIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=hd18T('4 月的八甲田山上還是冬天的路，預設雪胎。用夏季胎也能開，冰的地方要更慢。','In April the road up Hakkoda is still a winter road, so studless tires are the default. You can try summer tires, but go even slower on the ice.');}}catch(e){}return r;};}
+{const _c=hqCkCluster;hqCkCluster=function(g,w,h,o){if(hdIs(L)&&o&&o.temp)o.temp='外気 '+(sim.s>1000?2:9)+'°C';return _c.apply(this,arguments);};}   // 儀表的外氣溫度
 /* ---------- 導航、地圖、加進 LEVELS ---------- */
 N1NAV_DB[HD_KEY]={dest:['睡蓮沼 駐車場','Suirennuma parking'],roads:[[0,1e5,'nat',['国道103号','Route 103'],'103']],pts:[],fac:[{s:HD_P.GATE,n:['酸ヶ湯','Sukayu']},{s:1240,n:['地獄沼','Jigokunuma']},{s:HD_P.PASS,n:['傘松峠','Kasamatsu Pass']},{s:HD_LOT[0],n:['睡蓮沼','Suirennuma']}]};
 U13_REG.splice(1,0,{k:HD_KEY,n:hd18T('青森・八甲田','Aomori・Hakkoda'),ssn:'春',pin:[143.3,40.35],at:[140.87,40.65],dir:'',keys:[HD_KEY]});

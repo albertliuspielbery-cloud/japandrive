@@ -1,6 +1,6 @@
 /* ===== [1.8-HKD] 新路線「青森八甲田 雪之迴廊」（春天 4 月、上山沒雪→雪牆 9 m；熱門路線 group:'trip'，完整版才能玩） =====
    設計、分段、事實來源：tools/hakkoda18/設計.md。原始碼 tools/hakkoda18/p1～p4，python3 tools/hakkoda18/inject.py 放到檔尾。
-   路線（遊戲內壓縮約 3.1 km，玩家約 6 分鐘）：山麓（春天、沒雪）→ 路邊開始有殘雪 → 酸ヶ湯ゲート → 地獄沼的連續彎 →
+   路線（遊戲內壓縮約 2.9 km，玩家約 6 分鐘）：山麓（春天、沒雪）→ 路邊開始有殘雪 → 酸ヶ湯ゲート → 地獄沼的連續彎 →
      雪之迴廊入口 → 迴廊最高處（約 9 m，對向觀光巴士會車、路邊拍照的人）→ 傘松峠（視野打開）→ 雪原下坡 → 睡蓮沼停車場（停好拍一張）。
    重用：日光的地形／樹／教練方向盤（NK_KEYS 加 'hakkoda'，nkProf、nkTreesAdd、nkCoach）、富士的停車格、觀光巴士（BG_COACH）、人形系統。
    內部 season 用 'spring'：v19Sea 有值（非雪季的柏油路、護欄、夏季胎規則），v19SeaN＝0（遠山照雪山畫）。
@@ -21,12 +21,12 @@ const HD_SEG=[
  {len:50},{len:72,r:-38},{len:84},{len:68,r:36},{len:62},                                     // D 地獄沼 1100–1436
  {len:60,r:150},{len:84},{len:80,r:-110},{len:66},{len:110,r:125},{len:56},{len:96,r:-100},{len:112},{len:86,r:140},{len:60},   // E、F 迴廊 1436–2246
  {len:100,r:150},{len:116},                                                                   // G 傘松峠 2246–2462
- {len:140,r:-420},{len:100},{len:120,r:300},{len:90},{len:100,r:-380},                        // H 雪原 2462–3012
- {len:150}];                                                                                  // I 睡蓮沼 3012–3162
-const HD_P={A:0,B:440,GATE:1010,C:900,D:1100,E:1436,IN:1500,F:1560,PPL:1716,BUS:1950,TOP:1930,G:2246,PASS:2372,H:2462,I:3012,END:3162};
+ {len:140,r:-420},{len:100},{len:120,r:300},{len:90},                                         // H 雪原 2462–2912
+ {len:150}];                                                                                  // I 睡蓮沼 2912–3062（從 2822 起是直路）
+const HD_P={A:0,B:440,GATE:1010,C:900,D:1100,E:1436,IN:1500,F:1560,PPL:1716,BUS:1950,TOP:1930,G:2246,PASS:2372,H:2462,I:2912,END:3062};
 const HD_ICE=[[1494,1540],[1592,1630],[1772,1822],[1868,1902],[2150,2194],[2228,2262]];   // 昨天的融雪水流過、晚上又結冰的地方（陰影裡才冰；太陽照到的那一半是濕的）
 const HD_PK=[1690,1734];        // 迴廊裡除雪車掉頭用的凹處（右側）：拍照的人把車停在這裡
-const HD_LOT=[3044,3146];       // 睡蓮沼停車場（左側）
+const HD_LOT=[2944,3046];       // 睡蓮沼停車場（左側）
 const HD_LOTD=9.4;
 function hdKn(A,s){if(s<=A[0][0])return A[0][1];for(let i=1;i<A.length;i++)if(s<=A[i][0]){const a=A[i-1],b=A[i],t=(s-a[0])/(b[0]-a[0]),u=t*t*(3-2*t);return a[1]+(b[1]-a[1])*u;}return A[A.length-1][1];}
 // 雪牆高度（m）：左、右側（左側在傘松峠之後壓低，看得到八甲田的山）
@@ -74,10 +74,12 @@ function hdIceZ(i){const I=HD18.IC;return I[i]||I[Math.min(HD18.N-1,i+6)]||I[Mat
 VIS4_MIX[HD_KEY]={con:[[0,.7],[6,.3]],toDec:.5,dec:[[15,.4],[16,.6]],und:[[21,.6],[22,.4]],snow:.3};
 const hdL=h=>CM.lin(h);
 // 青森トドマツ（オオシラビソ）：細長、深綠，枝上留一點雪；ブナ・ダケカンバ：還沒長葉子，灰白樹幹
-F24_SP.hdfir=lod=>f24TB(lod,(b,l)=>{f24Trunk(b,l,[[0,-.6,0],[0,7.6,0]],.2,.05,hdL('#5a4b40'));const A=hdL('#1c332a'),B=hdL('#3d5a48'),W=hdL('#e9eef4'),n=l?3:7;
- for(let i=0;i<n;i++){const t=i/n,y0=.5+t*7.1,r=1.5*(1-t*.84),h=2.0*(1-t*.35)*(l?1.5:1);const g=new THREE.ConeGeometry(r,h,l?6:9,1,true);const p=g.attributes.position;
-  for(let k=0;k<p.count;k++)if(p.getY(k)<-h/2+.01){const q=1+.2*Math.sin(k*2.3+i*1.7);p.setX(k,p.getX(k)*q);p.setZ(k,p.getZ(k)*q);p.setY(k,p.getY(k)-.16*Math.abs(Math.sin(k*1.9+i)));}
-  g.translate(0,y0+h/2,0);g.computeVertexNormals();b.geo(g,(X,Y,Z)=>{const u=clamp((Y-y0)/h,0,1),c=new THREE.Color().copy(A).lerp(B,u*.6).multiplyScalar(.7+.35*u);if(Math.sin(X*7.1+Z*5.3+i*2.1)>.55&&u<.4)c.lerp(W,.5);return c;});}});
+F24_SP.hdfir=lod=>f24TB(lod,(b,l)=>{f24Trunk(b,l,[[0,-.8,0],[0,7.4,0]],.17,.04,hdL('#4e4238'));const A=hdL('#15291f'),B=hdL('#3f5f49'),W=hdL('#dfe7f0'),n=l?6:11,sg=l?7:14;
+ for(let i=0;i<n;i++){const t=i/(n-1),y0=.35+t*6.7,r=(1.42*Math.pow(1-t,.86)+.12)*(1+.1*Math.sin(i*2.3)),h=(l?1.9:1.25)*(1-t*.38),P=[],N=[],C=[],I=[],top=y0+h;
+  P.push(0,top,0);N.push(0,1,0);{const c=B.clone().multiplyScalar(1.05);C.push(c.r,c.g,c.b);}
+  for(let k=0;k<=sg;k++){const a=k/sg*Math.PI*2+i*.7,z=k%2?.74:1.06,rr=r*z*(1+.13*Math.sin(k*2.9+i*1.7)),yy=y0-(k%2?0:.30*r*.6)-.06*Math.sin(k*1.7+i),X=Math.cos(a),Z=Math.sin(a);P.push(X*rr,yy,Z*rr);const m=Math.hypot(1,.95);N.push(X/m,.95/m,Z/m);
+   const c=A.clone().lerp(B,(k%2?.05:.5)+.2*t);if(!l&&Math.sin(k*3.7+i*5.1)>.62)c.lerp(W,.62);C.push(c.r,c.g,c.b);if(k)I.push(0,k+1,k);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);const o=[...C];const ng=g.toNonIndexed(),cc=[];for(const q of I)cc.push(new THREE.Color(o[q*3],o[q*3+1],o[q*3+2]));let q=0;b.geo(ng,()=>cc[q++]);}});
 F24_SP.hdbare=lod=>f24TB(lod,(b,l)=>{const T0=hdL('#a79f93'),T1=hdL('#7d7268'),R=rng(1871);f24Trunk(b,l,[[0,-.6,0],[.1,3.2,.05],[-.05,6.0,.1]],.2,.08,T0);
  const n=l?6:12;for(let i=0;i<n;i++){const y=2.4+3.4*(i/n),a=i*2.4+R()*.6,L0=(1.9-.9*(i/n))*(.8+R()*.5),x1=Math.cos(a)*L0,z1=Math.sin(a)*L0,y1=y+L0*(.75+R()*.35);b.geo(CM.cyl([0,y,0],[x1,y1,z1],.05,.022,l?3:4),T1);
   const m=l?1:3;for(let k=0;k<m;k++){const u=.45+.25*k,a2=a+(k%2?.8:-.8),q=L0*.55;b.geo(CM.cyl([x1*u,y+(y1-y)*u,z1*u],[x1*u+Math.cos(a2)*q,y+(y1-y)*u+q*.9,z1*u+Math.sin(a2)*q],.024,.01,3),T1);}}});
@@ -95,16 +97,16 @@ BG_COACH[HD_KEY]=1;
 {const _s=nkSigns;nkSigns=function(lv){if(hdIs(lv)){NK.signs=[];NK.signN=0;return;}return _s(lv);};}
 {const _l=nkLeaves;nkLeaves=function(lv){if(hdIs(lv)){NK.leafIM=null;return;}return _l(lv);};}
 /* ---------- 路線物件 ---------- */
-function hdV(lv,s){const P=HD_P;if(s>=HD_LOT[0]-26)return 12;if(s<430)return 38;if(s<P.C-20)return 36;if(s<P.D)return 27;if(s<P.E)return s>1140&&s<1236||s>1300&&s<1390?21:28;
- if(s<P.G){if(s>HD_PK[0]-45&&s<HD_PK[1]+6)return 17;if(s>P.BUS-60&&s<P.BUS+50)return 18;return HD18.IC&&(hdIceZ(clamp(Math.round(s),0,HD18.N-1))||hdIceZ(clamp(Math.round(s+9),0,HD18.N-1)))?21:28;}
- if(s<P.H)return 32;return s<P.I-20?37:26;}
+function hdV(lv,s){const P=HD_P;if(s>=HD_LOT[0]-26)return 12;if(s<430)return 40;if(s<P.C-20)return 39;if(s<P.D)return 31;if(s<P.E)return s>1140&&s<1236||s>1300&&s<1390?23:31;
+ if(s<P.G){if(s>HD_PK[0]-45&&s<HD_PK[1]+6)return 19;if(s>P.BUS-60&&s<P.BUS+50)return 20;return HD18.IC&&(hdIceZ(clamp(Math.round(s),0,HD18.N-1))||hdIceZ(clamp(Math.round(s+9),0,HD18.N-1)))?24:33;}
+ if(s<P.H)return 34;return s<P.I-20?40:28;}
 function hdRoute(){const T=hdTab(),TT=T.N-1,P=HD_P;
- const E={arcs:[],HP0:0,HPEND:TT,kana0:0,up:true,hd:1,LOT:HD_LOT.slice(),SLOT:{s:3104,d:6.35},TWO:TT,BUS:0,frost:[],leafOn:[],leafSkip:[],oneWay:[],urban:[],urbanL:[],fog:[-9,-9],TUN:null,LAKE:null,AKE:null};
- const gr=s=>s<440?.03:s<900?.05:s<1100?.022:s<1436?.055:s<2246?lerp(.05,.034,CM.ss(2000,2246,s)):s<2372?lerp(.034,0,CM.ss(2246,2372,s)):s<2462?lerp(0,-.022,CM.ss(2372,2462,s)):s<3012?-.024:lerp(-.024,0,CM.ss(3012,3040,s));
+ const E={arcs:[],HP0:0,HPEND:TT,kana0:0,up:true,hd:1,LOT:HD_LOT.slice(),SLOT:{s:3004,d:6.35},TWO:TT,BUS:0,frost:[],leafOn:[],leafSkip:[],oneWay:[],urban:[],urbanL:[],fog:[-9,-9],TUN:null,LAKE:null,AKE:null};
+ const gr=s=>s<440?.03:s<900?.05:s<1100?.022:s<1436?.055:s<2246?lerp(.05,.034,CM.ss(2000,2246,s)):s<2372?lerp(.034,0,CM.ss(2246,2372,s)):s<2462?lerp(0,-.022,CM.ss(2372,2462,s)):s<2912?-.024:lerp(-.024,0,CM.ss(2912,2940,s));
  const lv=v19Lv({key:HD_KEY,name:hd18T('青森八甲田 雪之迴廊','Hakkoda Snow Corridor, Aomori'),tag:hd18T('路線 · 青森','Route · Aomori'),cardN:'HD',region:HD_KEY,lat:40.65,lng:140.87,season:'spring',tod:'day',weather:'clear',_tire:'stud',
   short:hd18T('4 月的八甲田：山下是春天，越往上雪越高，開進兩邊將近 9 公尺的雪牆。窄路遇到觀光巴士、下車拍照的人、陰影裡又結冰的路，過了傘松峠整片雪山打開，最後停好車拍一張。','Hakkoda in April: spring at the foot, more snow the higher you climb, then a road cut between snow walls nearly 9 m high. Meet a tour bus in the narrow part, people out taking photos and ice in the shade; past Kasamatsu Pass the snowy peaks open up. Park and take a photo.'),
   segs:HD_SEG.map(x=>Object.assign({},x)),surf:hdSurf,grade:gr,shade:[],crossings:[],nk:E,
-  startS:8,finishS:E.SLOT.s+40,parkS:E.LOT[0]-6,slot:E.SLOT,fogZones:[],vents:[[948,31,16],[985,36,14],[1068,-24,12]],
+  startS:88,finishS:E.SLOT.s+40,parkS:E.LOT[0]-6,slot:E.SLOT,fogZones:[],vents:[[948,38,9],[1068,-26,7],[1262,-30,9]],
   v19v:s=>hdV(lv,s),
   signs:[{s:P.D+30,sym:'slip',plate:'凍結注意',say:hd18T('路標「凍結注意」：太陽照不到的地方，融掉的雪水晚上又結冰','Sign "凍結注意" (icy road): where the sun can\'t reach, meltwater freezes again overnight')},
          {s:P.G+96,sym:'nostop',plate:'駐停車禁止',say:hd18T('峠的頂上不能停車：前面有停車場','No stopping on the crest of the pass: there is a car park ahead')}],
@@ -117,8 +119,8 @@ function hdRoute(){const T=hdTab(),TT=T.N-1,P=HD_P;
          {s:P.PASS-40,name:hd18T('傘松峠','Kasamatsu Pass'),say:hd18T('傘松峠，標高 1040 公尺：八甲田的山都出來了','Kasamatsu Pass, 1040 m: the Hakkoda peaks come into view')},
          {s:P.H+60,name:hd18T('雪原','Snowfield'),say:hd18T('這一段好好看風景就好','Just enjoy the view along here')},
          {s:HD_LOT[0]-60,name:hd18T('睡蓮沼停車場','Suirennuma car park'),say:hd18T('左邊就是停車場：停好，拍一張再走','The car park is on the left: park and take a photo')}],
-  rulesKeepLeft:true,rulesFirstS:20,rulesFirstSay:hd18T('靠左行駛，今天走國道 103 號上八甲田','Keep left: today we take Route 103 up Hakkoda'),
-  rules:[{k:'limit',s:20,v:40}],
+  rulesKeepLeft:true,rulesFirstS:100,rulesFirstSay:hd18T('靠左行駛，今天走國道 103 號上八甲田','Keep left: today we take Route 103 up Hakkoda'),
+  rules:[{k:'limit',s:110,v:40}],
   scene:hd18T('4 月上旬，從青森這一側走國道 103 號（八甲田・十和田ゴールドライン）上山。山下已經是春天，過了酸ヶ湯ゲート，兩邊的雪越來越高，最後變成將近 9 公尺的雪牆，只剩頭上一條天空。太陽照得到的路面是濕的，陰影裡融雪又結成冰，看顏色就分得出來。迴廊裡會遇到觀光巴士和下車拍照的人。過了傘松峠，視野一下打開，終點是睡蓮沼的停車場。預設雪胎。','Early April, heading up Route 103 (the Hakkoda-Towada Gold Line) from the Aomori side. It\'s already spring down here, but past Sukayu Gate the snow on both sides keeps rising until you drive between walls nearly 9 m high with just a strip of sky above. Sunlit road is wet; in the shade the meltwater has frozen again, and you can tell by the color. A tour bus and people taking photos wait inside. Past Kasamatsu Pass the view suddenly opens up, and you finish at the Suirennuma car park. Studless tires by default.'),
   tips:[hd18T('看路面顏色：太陽下深色是濕的，陰影裡泛白發藍的是冰，先放慢再進去。','Read the road color: dark in the sun means wet; pale blue-white in the shade means ice. Slow down before you reach it.'),
         hd18T('迴廊裡路窄：對向來大車就靠左、放到 20 以下，讓它先過。','It\'s narrow between the walls: when something big comes the other way, keep left, drop below 20 and let it through.'),
