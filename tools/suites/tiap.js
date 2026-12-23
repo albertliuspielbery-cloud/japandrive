@@ -42,7 +42,7 @@ const idxJS="const D=window.__dojo,$=id=>document.getElementById(id),idx=k=>D.LE
   D.gameAboutOpen();await w(100);o.about=!!$('iapAbout')&&/尚未解鎖|not unlocked yet/.test($('iapAbout').textContent);D.gameAboutClose();await w(400);
   D.gameMenuTab('home');o.homeLock=document.querySelectorAll('#gmHome .iap-lk').length;return o;})()`));
  ok('locked-state',r.active&&!r.owned&&r.lockAbs&&!r.lockRules&&!r.lockStart&&!r.lockOk&&r.lockKz,r);
- ok('locked-free-set',r.free==='city,hwy,icmiss17,judge3,kyt17,okinawa,park,rain,rules,school17,start'&&/ferry17/.test(r.locked)&&/jnav17/.test(r.locked)&&/rent17/.test(r.locked)&&/hakone/.test(r.locked)&&/abs/.test(r.locked)&&/endless/.test(r.locked)&&/pad/.test(r.locked)&&/free/.test(r.locked)&&/judge2/.test(r.locked)&&/sapporo/.test(r.locked),{free:r.free,locked:r.locked});
+ ok('locked-free-set',r.free==='city,hwy,icmiss17,judge3,kyt17,okinawa,park,rain,right18,rules,school17,start'&&/ferry17/.test(r.locked)&&/jnav17/.test(r.locked)&&/rent17/.test(r.locked)&&/hakone/.test(r.locked)&&/abs/.test(r.locked)&&/endless/.test(r.locked)&&/pad/.test(r.locked)&&/free/.test(r.locked)&&/judge2/.test(r.locked)&&/sapporo/.test(r.locked),{free:r.free,locked:r.locked});
  ok('locked-sheet',r.absSheet&&r.price==='NT$190'&&/NT\$190/.test(r.buyTxt)&&r.inc>=5&&r.note&&r.rulesBrief&&r.padBlocked&&r.certSheet,r);
  ok('locked-content',/(一般駕駛|general driving)[^🔒|]*\|/i.test(r.quizLock+'|')&&/(交通規則|traffic rules).*🔒/i.test(r.quizLock)&&r.bookLocked>=5&&r.bookFree>=6&&r.about&&r.homeLock>=1,r);
  // 2 取消、等待核准、失敗、購買成功
