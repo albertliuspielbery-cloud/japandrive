@@ -1,6 +1,6 @@
 # 日本自駕道場
 
-日本冬季自駕的行前練習模擬（3D）。iOS App 用 Capacitor 包裝。這個 repo 是 private，沒有開 GitHub Pages；網頁試玩版是 Claude artifact（見 HANDOFF.md）。交接資訊看 `HANDOFF.md`，測試工具看 `tools/README.md`。
+日本冬季自駕的行前練習模擬（3D）。iOS App 用 Capacitor 包裝。這個 repo 是 public（任何人都看得到程式碼、提交紀錄和 GitHub Actions 的執行紀錄，不要放密碼或個人資料），沒有開 GitHub Pages；網頁試玩版是 Claude artifact（見 HANDOFF.md）。交接資訊看 `HANDOFF.md`，測試工具看 `tools/README.md`。
 發行者：星光工作室 Starlight Studio　·　App ID：`tw.starlight.japandrive`
 
 ## 結構
@@ -23,6 +23,13 @@ App Store 要填的隱私權政策和客服網址在另一個公開 repo（japan
 - 客服：https://albertliuspielbery-cloud.github.io/japandrive-site/support.html（英文 support_en.html）
 
 內容要改就改 japandrive-site；`appstore/metadata/*/privacy_url.txt`、`support_url.txt` 和 App 內的 `PRIVACY_URL` 都指向那裡。
+
+## GitHub Actions 費用（2026-12 查官方文件）
+
+- 公開 repo 用標準機器（standard GitHub-hosted runners）免費，也不扣每月額度；大型機器（larger runners）公開 repo 也要付錢。[計費說明](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- 哪些是標準機器：[機器清單](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)（雲端長測用 `ubuntu-24.04`，4 核、16 GB）。
+- 如果改回 private，就要算時間：Linux 2 核每分鐘 US$0.006，macOS（3 或 4 核）每分鐘 US$0.062。[單價表](https://docs.github.com/en/billing/reference/actions-runner-pricing)
+- 免費帳號最多同時 20 個工作，單一工作最長 6 小時，artifact 空間 500 MB。[上限](https://docs.github.com/en/actions/reference/limits)
 
 ## 更新遊戲
 
