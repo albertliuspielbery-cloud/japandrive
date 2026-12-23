@@ -166,7 +166,7 @@ function rtCoach(st,J,S,P,c,dt){const T=J.type,inn=S.in&&!S.clr,stp=c.speed<.7;S
  // 等的位置（RT_WP）：太後面＝車尾還在斑馬線上；太前面＝過了中心點
  if(inn&&stp&&S.ph==='G'&&S.wait>.8&&Math.abs(wrapA(c.psi-J.h))<.35){const back=P.fx-car.userData.dims.len<RT_ZN[1]+.2;if(back){S.short=(S.short||0)+dt;if(rtSay('fwd','再往前一點：車尾還在斑馬線上','warn',3,4))return;}else if(P.fx>RT_R+1&&rtSay('far','太前面了：停在路口中心點前面就好','info',3))return;}
  if(T==='A'&&inn&&stp&&S.gapT<0&&S.wait>.8&&P.fx>RT_WP-2.4&&rtSay('hold','車身擺正，等對向的車過完','info',2.6))return;
- if(inn&&!S.xw&&P.fl<J.laP-1.2&&P.fl>-RT_ZX[0]&&!N.said.ped){for(const w of S.pd)if(rtOnX(w)){rtSay('ped','斑馬線有人：停在斑馬線前，讓他先過','warn',3.2,4);return;}}   // 已經開始轉、斑馬線上有人（第一次才講）
+ if(inn&&!S.xw&&P.fl<J.laP-1.2&&P.fl>-RT_ZX[0]&&!st.rt.said.ped){for(const w of S.pd)if(rtOnX(w)){rtSay('ped','斑馬線有人：停在斑馬線前，讓他先過','warn',3.2,4);return;}}   // 已經開始轉、斑馬線上有人（第一次才講）
  if(T==='A'&&inn&&S.gapT>.3&&S.gapT<4&&rtSay('gap','對向空了：先看斑馬線，再轉','info',2.8,4))return;
  if(T==='B'&&inn&&S.ph==='Y'&&S.t>.25&&rtSay('yel','變黃燈了：先別動，看對向有沒有停','warn',3.4,4))return;
  if(T==='B'&&inn&&S.ph==='R'&&!S.n.some(n=>n.p==='on'&&n.v>.8&&n.u<J.path.on.u.conf+4&&n.u>J.path.on.u.stop-30)&&rtSay('red','對向都停了：你已經在路口裡，可以轉完','info',3.2,4))return;
