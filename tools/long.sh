@@ -27,7 +27,7 @@ build(){ python3 app/mkapp.py >/dev/null&&(cd "$T"&&node gen_pages.js >/dev/null
 one(){ # one <檔> <指令…>：拿鎖、記開始時間（秒數不含排隊）
  local f=$1;shift;flock "$L" bash -c 'date +%s>"$0.t0";exec "$@"' "$f" timeout "${MAX:-880}" "$@" >"$f" 2>&1 9>&-;}
 for x in "${TODO[@]}";do f=$O/${x//[:+=,]/_}.txt;js=$T/suites/${x%@en}.js;unset TF
- [ "$x" = tregion17 ]&&bash "$T/region17/mkbase.sh"
+ [[ $x == tregion17* ]]&&bash "$T/region17/mkbase.sh"
  case $x in
   h:*) IFS=: read -r _ n lg <<<"$x";js=$T/harness/p25a/$n.js;loc=zh-TW;[ "$lg" = en ]&&loc=en-US;[ -f "$js" ]&&one "$f" env LOC=$loc LANGS=$lg node "$js";e=$?;;
   perf:*) IFS=: read -r _ k ba hq n <<<"$x";js=$T/hkv/perf.js;[ "$k" = ppl ]&&js=$T/ppl161/perf.js;one "$f" env APP_HTML="$O/www_$ba/index.html" node "$js" "m161$ba$n" "$hq";e=$?;;

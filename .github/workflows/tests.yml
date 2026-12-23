@@ -13,7 +13,7 @@ concurrency:
 jobs:
   prep:
     name: 準備（打包、分組）
-    if: ${{ !github.event.deleted }}
+    if: ${{ !github.event.deleted && !github.event.repository.private }}   # 公開 repo 才免費；改成不公開就不跑，免得扣錢
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:

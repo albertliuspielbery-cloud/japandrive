@@ -7,5 +7,12 @@ module.exports={
  // 已知偶爾失敗的檢查：第一次「只」有這些沒過才自動重跑一次，表上標「重跑才過」。其他檢查沒過一律算失敗，不重跑。
  flaky:{t31:['B6-tex'],t36:['spec-phoneBand'],tiap:['purchase'],t37:['v23pre-built'],tdmg:['recycle-restore']},
  // 單項太久的拆成幾段（各段合起來＝原本那一項）
- split:{},
+ split:{
+  'tregion17':['tregion17+PART=zh,date','tregion17+PART=en,win','tregion17+PART=base,ask,pack,ui,set'],
+  'trentfit+HQS=on+CARS=kei,aqua,fit,yaris,prius,forester,freed,sienta':['trentfit+HQS=on+CARS=kei,aqua,fit,yaris','trentfit+HQS=on+CARS=prius,forester,freed,sienta'],
+  'trentfit+HQS=on+CARS=noah,serena,alphard,hiace,ryusei,hokushin,ev15':['trentfit+HQS=on+CARS=noah,serena,alphard,hiace','trentfit+HQS=on+CARS=ryusei,hokushin,ev15'],
+  'trentfit+HQS=on+CARS=rs15,camper,sed16,suv16,cpe16,keiht,keitr':['trentfit+HQS=on+CARS=rs15,camper,sed16,suv16','trentfit+HQS=on+CARS=cpe16,keiht,keitr'],
+  'trentfit+HQS=off+CARS=kei,aqua,fit,yaris,prius,forester,freed,sienta,noah,serena,alphard':['trentfit+HQS=off+CARS=kei,aqua,fit,yaris,prius,forester','trentfit+HQS=off+CARS=freed,sienta,noah,serena,alphard'],
+  'trentfit+HQS=off+CARS=hiace,ryusei,hokushin,ev15,rs15,camper,sed16,suv16,cpe16,keiht,keitr':['trentfit+HQS=off+CARS=hiace,ryusei,hokushin,ev15,rs15,camper','trentfit+HQS=off+CARS=sed16,suv16,cpe16,keiht,keitr'],
+ },
 };
