@@ -97,7 +97,7 @@ function nisGallery(W){const[a,b]=NIS_E.GAL,L=CM.lin,CON=nisGw(0x9b9d99),DK=nisG
  st(-3.95,-.2,-3.95,5.2,DK,2);st(4.75,5.2,-3.95,5.2,CE,-1);st(-5.2,6.1,4.95,5.75,SN,1);st(4.95,5.12,4.95,5.5,CON,3);st(4.95,5.5,4.95,5.8,SH,3);st(3.95,0,3.95,.85,CON,2);st(4.35,.85,3.95,.85,SN,1);
  for(let s=a+2;s<b;s+=5){const p=posAt(s,4.2),g=new THREE.BoxGeometry(.52,5.3,.8),P=g.attributes.position;for(let i=0;i<P.count;i++)if(P.getY(i)>0){P.setZ(i,P.getZ(i)*1.5);P.setX(i,P.getX(i)-(P.getX(i)<0?.25:0));}W.geo(CM.T(g,p.x,p.y+2.6,p.z,0,p.h,0),CON);const q=posAt(s,.4);W.geo(CM.T(new THREE.BoxGeometry(8.7,.46,.5),q.x,q.y+4.98,q.z,0,q.h,0),CE);}
  // 吹進來的雪：靠柱子那一側，貼地一條不規則的邊
- {let pd=3.2;for(let s=a+1;s<b-1;s+=2){const nd=3.35-.75*vnoise(s*.11,2,77)+.12*Math.sin(s*1.9),A=posAt(s,3.94),B=posAt(s,pd),C=posAt(s+2,3.94),D=posAt(s+2,nd);W.quad([A.x,A.y+.24,A.z],[B.x,B.y+.075,B.z],[C.x,C.y+.24,C.z],[D.x,D.y+.075,D.z],SN,[0,1,0]);pd=nd;}}
+ {let pd=3.93,pe=0;for(let s=a+.5;s<b-.6;s+=2){const n=s+2,ne=clamp(Math.min(n-a-.5,b-.5-n)/9,0,1),nd=lerp(3.93,3.35-.75*vnoise(s*.11,2,77)+.12*Math.sin(s*1.9),ne),A=posAt(s,3.94),B=posAt(s,pd),C=posAt(n,3.94),D=posAt(n,nd);W.quad([A.x,A.y+.045+.2*pe,A.z],[B.x,B.y+.03+.045*pe,B.z],[C.x,C.y+.045+.2*ne,C.z],[D.x,D.y+.03+.045*ne,D.z],SN,[0,1,0]);pd=nd;pe=ne;}}
  // 冰柱（簷口外緣）、牆上的反光片
  for(let s=a+.6;s<b-.5;s+=.7+R()*1.3){const l=.25+R()*.75,p=posAt(s,4.9),g=new THREE.ConeGeometry(.045+l*.03,l,4,1,true);g.rotateX(Math.PI);W.geo(CM.T(g,p.x,p.y+5.12-l/2,p.z),ICE);}
  for(let s=a+4;s<b;s+=8){const p=posAt(s,-3.9);for(const k of[0]){const A=posAt(s,-3.9),B=posAt(s+.22,-3.9);W.quad([A.x,A.y+1.0,A.z],[B.x,B.y+1.0,B.z],[A.x,A.y+1.22,A.z],[B.x,B.y+1.22,B.z],L(0xffb02e),[Math.cos(p.h),0,-Math.sin(p.h)]);}}
