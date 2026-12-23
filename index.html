@@ -34141,7 +34141,7 @@ function c161Frame(){if(C161.off)return;if(C161.q||C161.uq)c161StepTick();const 
  if(C161.pts&&C161.pts.live)c161PtsTick(dt);
  if(V21D.live.length&&!C161.off){let pc=null;for(const d of V21D.live){if(d.c161)continue;d.c161=1;if(Math.max(d.col[0],d.col[1],d.col[2])<0.12){if(!pc)pc=c161Paint();d.col=C161.R()<0.6?[.24,.25,.27]:pc;}}}   // 碎片：近黑色改深灰／車漆色
  if(C161.fall.length)c161FallTick();
- if(C161.act&&car){c161Wheels(!GR.on);/* 重播從撞之前開始：車殼已還原，輪子也要是正的 */c161Smoke(dt);c161CrackTick();if(C161.ui.dmg){const vis=C161.lvl>0&&state==='run'&&!guide.demo;if(C161.ui.dmg.hidden===vis)C161.ui.dmg.hidden=!vis;}}
+ if(C161.act&&car){c161Wheels(!GR.on);/* 重播從撞之前開始：車殼已還原，輪子也要是正的 */c161Smoke(dt);c161CrackTick();if(C161.ui.dmg){const vis=C161.lvl>0&&state==='run'&&!guide.demo;if(C161.ui.dmg.hidden===vis&&!(vis&&C161.uq))C161.ui.dmg.hidden=!vis;}}
  c161JoltApply();}
 // 鏡頭頓一下：畫這一幀前位移、畫完還原（不改鏡頭的跟隨狀態）
 const _c161J=new THREE.Vector3(),_c161F=new THREE.Vector3();

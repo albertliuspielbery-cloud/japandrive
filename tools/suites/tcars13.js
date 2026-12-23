@@ -62,7 +62,10 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
     const start=k=>{D.startLevel(idx(k));D.runFrame(1/60,{thr:0,brk:1,steer:0});for(const t of D.TR.cars){t.active=false;t.obj.visible=false;t.wait=1e9;}};
     const run=(sec,inp,f)=>{let t=0;while(t<sec&&D.state()==='run'){D.runFrame(1/60,typeof inp==='function'?inp(t):inp);if(TRo.on)tv(1/60);if(f)f();t+=1/60;}return t;};
     const tri=g=>{let t=0;g.traverse(q=>{if(q.isMesh&&q.visible!==false&&q.renderOrder!==-1&&q.geometry&&!q.userData.dmg){const gg=q.geometry;t+=(gg.index?gg.index.count:gg.attributes.position.count)/3;}});return Math.round(t);};
-    o.tri={};for(const k of['yaris','prius','ryusei','hokushin']){E('gameSelectCar')(k);o.tri[k]=tri(D.car());}
+    o.tri={};for(const k of['prius','ryusei','hokushin','yaris']){E('gameSelectCar')(k);o.tri[k]=tri(D.car());}   // yaris 放最後：一開頁就是它，選同一台不會重建
+    // 1.6.1 核准的車燈細節（外側方向燈、倒車燈、投射燈，併在玻璃那個網格）多了幾個三角形：開／關 CAR161 相減
+    o.kit={};const ptri=k=>{const P=E('carParts')(k);let t=0;for(const n of['body','glass','lamp','head','plate'])if(P[n]){const g=P[n];t+=(g.index?g.index.count:g.attributes.position.count)/3;}return t;};
+    for(const k in o.tri){o.kit[k]=0;if(E('typeof CAR161!=="undefined"')){const n1=ptri(k);E('CAR161.on=false');o.kit[k]=Math.round(n1-ptri(k));E('CAR161.on=true');}}
     // 開得動：雪地（free）全油門 4 秒；流星 2WD／4WD、真實／新手；北辰 4WD
     const drive=(k,drv,diff,vsc)=>{E('gameSelectCar')(k);st.drive=drv;st.diff=diff;st.vsc=vsc;start('free');let bmax=0,spin=0;
      run(3,{thr:1,brk:0,steer:0,analog:true,steerAnalog:true});const kmh=Math.round(c().speed*3.6);
@@ -81,14 +84,14 @@ const init=(c,x)=>`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__
     // 損壞：追撞停著的車（時速 30）→ 凹痕、燈破；貼著護欄磨（bridge）→ 刮痕
     const DMG=E('DMG');start('free');const T=D.TR.cars[1];T.s=318;T.d=1.5;T.v=0;T.active=true;T.obj.visible=true;T.wait=0;const hold=[T];place(300,1.5,0,30/3.6);
     run(2.5,{thr:.3,brk:0,steer:0},()=>{for(const h of hold){h.v=0;h.vBase=0;}});const pPart=()=>{const p=E('V21D').parts;return p&&p.find(q=>q.kind==='body');};
-    let mv=0;const b=pPart();if(b){const a=b.o.geometry.attributes.position.array,a0=b.g0.attributes.position.array;for(let i=0;i<a.length;i++)mv=Math.max(mv,Math.abs(a[i]-a0[i]));}
+    let mv=0;const b=pPart();if(b){if(E('typeof c161Flush==="function"'))E('c161Flush()');const a=b.o.geometry.attributes.position.array,r0=b.o.geometry.userData.c161rest,a0=r0?r0.pos:b.g0.attributes.position.array;/* 1.6.1 起撞擊那一角的車殼會換成細分版，頂點數和原本不同 → 和細分版「還沒變形」的位置比（原本拿不同長度的陣列相減，得到 NaN） */for(let i=0;i<a.length;i++)mv=Math.max(mv,Math.abs(a[i]-a0[i]));}
     o.dmg={p:!!DMG.p,br:DMG.p&&DMG.p.br,npc:DMG.npc.has(T.obj),mv:+mv.toFixed(3)};
     start('bridge');let sB=null;for(let s=20;s<D.totalLen()-20;s+=2)if(D.wallAt(s,3.82)){sB=s;break;}
     let scr=null;if(sB!=null){place(sB+8,2.5,0.3,3);D.runFrame(1/60,{thr:0,brk:0,steer:0});const d0=c().d;D.runFrame(1/60,{thr:0,brk:0,steer:0});const sg=c().d>d0?1:-1;
      start('bridge');place(sB+8,3.0,sg*Math.asin(6/40),40/3.6);run(1.6,{thr:.25,brk:0,steer:0});E('dmgPFlush')(true);scr={st:DMG.p?DMG.p.st.length:0,n:DMG.cnt.scr};}
     o.scr=scr;start('free');o.reset=!DMG.p;
     o.err=E('C13.err');o.msg=E('C13.msg');return o;},HQ);
-   ok('drive-tri-'+HQ,r.tri.ryusei<=r.tri.yaris*(r.lvl?1.05:1.15)&&r.tri.hokushin<=r.tri.yaris*(r.lvl?1.05:1.15),r.tri);   // 高畫質和現有車同級；標準畫質多一點（發光件、端面分格）
+   {const base=(r.tri.yaris-r.kit.yaris)*(r.lvl?1.05:1.15),B=k=>r.tri[k]-r.kit[k];ok('drive-tri-'+HQ,['ryusei','hokushin'].every(k=>B(k)<=base&&r.kit[k]<=450),{tri:r.tri,kit:r.kit,base:Math.round(base)});}   // 車身照 1.3 的預算不變；1.6.1 核准的車燈細節另外算，每台最多 450（標準畫質量到 268～428）   // 高畫質和現有車同級；標準畫質多一點（發光件、端面分格）
    ok('drive-go-'+HQ,r.d.r4.kmh>25&&r.d.h4.kmh>20&&r.d.rE.kmh>15,r.d);
    ok('drive-hard-'+HQ,Math.min(r.d.r2.beta,r.d.r4.beta)>Math.max(r.d.y4.beta,r.d.f4.beta)&&r.d.rE.beta<r.d.r2.beta,{r2:r.d.r2,r4:r.d.r4,rE:r.d.rE,y4:r.d.y4,f4:r.d.f4});   // 雪地全油門＋小轉向（VSC 關）：流星比一般車容易甩尾；新手難度比較穩
    ok('drive-cockpit-'+HQ,r.ck.view,r.ck);
