@@ -6,7 +6,7 @@
      街廓用 [1.3-STREET2]／[1.3-TURN] 的房子；行人、腳踏車用原本的代理（G19.ped、GN.bike）；車是遊戲的車模型。
    教練每件事只在第一次講，同樣的情況再出現就不講。狀態全部放 lv._st.rt（純資料）。沒有教練示範（跟其他岔路玩法一樣）。
    不改原本函式：tnBuild、gameRulesCompile、gameRulesTick、startRun、openMenu、openBrief、show、finish、visFrame、gameSignURL、gameQuizImg、gameBookEl 包一層。測試掛勾 window.__dojo.rt18。 */
-const RT={jm:[],err:0,J:[],pts:null,O:null,ui:{},lastPh:'',tick:0};
+const RT={jm:[],px:[],err:0,J:[],pts:null,O:null,ui:{},lastPh:'',tick:0};
 const RT_KEY='right18';
 function rtIs(lv){return !!(lv&&lv.key===RT_KEY);}
 function rtLog(e,w){if(RT.err++<8){console.warn('[1.8-RT]',w,e);try{__elog(e,'rt18 '+w);}catch(_){}}}

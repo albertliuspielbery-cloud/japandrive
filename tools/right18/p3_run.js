@@ -182,7 +182,7 @@ function rtWrong(st,J,S,bid){const N=st.rt,v=S.v.slice();N.wrong=(N.wrong||0)+1;
  fkReroute({t:'ルートを外れました',s:'新しいルートを探索します',note:i18nT('這個路口要右轉：回到路口前再開一次'),sec:2.0,back:{s:J.X-92,d:LANE,u:26/KMH},onPlace:()=>{rtEnter(st,J.k);N.S.v=v;rtPose(st,0);},done:()=>{}});}
 {const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];rtHide();const r=_sr.apply(this,arguments);try{if(rtIs(lv)&&state==='run'){trafficHide();g19Pool();gameNpcPool();lv._st.rt=rtInit();RT.clip.length=RT.cev.length=RT.cq.length=0;for(const J of rtGeo())if(J.sig){J.sig.ph='';rtLamps(J,rtPh0(J.type));}rtEnter(lv._st,0);rtPose(lv._st,0);rtHud(lv._st);}else rtUiHide();}catch(e){rtLog(e,'start');}return r;};}
 {const _om=openMenu;openMenu=function(){rtHide();rtUiHide();return _om.apply(this,arguments);};}
-{const _bw=buildWorld;buildWorld=function(){rtHide();RT.jm.length=0;RT.wm=null;return _bw.apply(this,arguments);};}
+{const _bw=buildWorld;buildWorld=function(){rtHide();RT.jm.length=0;for(const p of RT.px)p.dispose();RT.px.length=0;RT.wm=null;return _bw.apply(this,arguments);};}
 // 路口裡慢慢轉的時候，不要跳「車尾往右滑」（跟規則關的路口一樣）
 {const _lc=liveCoach;liveCoach=function(){if(L&&rtIs(L)&&sim.speed<8&&Math.abs(sim.beta)<.35)for(const X of RT_X)if(sim.s>X-8&&sim.s<X+RT_L+10)return;return _lc.apply(this,arguments);};}
 // 開始往右轉時，追車鏡頭多往右帶一點（直拿手機的畫面窄，不然看不到要轉進去的斑馬線）

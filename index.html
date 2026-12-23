@@ -38672,7 +38672,7 @@ try{if(window.__dojo)window.__dojo.m17={M17,reset:()=>gameResetProgress(),desk:m
      街廓用 [1.3-STREET2]／[1.3-TURN] 的房子；行人、腳踏車用原本的代理（G19.ped、GN.bike）；車是遊戲的車模型。
    教練每件事只在第一次講，同樣的情況再出現就不講。狀態全部放 lv._st.rt（純資料）。沒有教練示範（跟其他岔路玩法一樣）。
    不改原本函式：tnBuild、gameRulesCompile、gameRulesTick、startRun、openMenu、openBrief、show、finish、visFrame、gameSignURL、gameQuizImg、gameBookEl 包一層。測試掛勾 window.__dojo.rt18。 */
-const RT={jm:[],err:0,J:[],pts:null,O:null,ui:{},lastPh:'',tick:0};
+const RT={jm:[],px:[],err:0,J:[],pts:null,O:null,ui:{},lastPh:'',tick:0};
 const RT_KEY='right18';
 function rtIs(lv){return !!(lv&&lv.key===RT_KEY);}
 function rtLog(e,w){if(RT.err++<8){console.warn('[1.8-RT]',w,e);try{__elog(e,'rt18 '+w);}catch(_){}}}
@@ -38818,9 +38818,26 @@ function rtTag(){for(const m of V21S.chunks){const b=m.geometry.boundingSphere.c
 {const _c=v23Cull;v23Cull=function(){const r=_c.apply(this,arguments);try{const N=L&&rtIs(L)&&L._st&&L._st.rt;if(N&&V23.cullT===VIS.frameN){const cam=camera.position,k=Math.max(0,N.k),s=sim.s,a=k&&s>RT_X[k-1]+117?RT_X[k-1]-30:-1e9,b=RT_X[k]+RT_L+(s<RT_X[k]+5?45:130);
   for(const m of RT.jm){const j=m.userData.rtJ,v=!(j<k&&s>RT_X[k-1]+117||m.userData.rt18&&j>k);if(m.visible!==v)m.visible=v;}   // 我自己的標線、房子：每個路口一組
   for(const m of V21S.chunks){const u=m.userData,g=m.geometry,d=g.boundingSphere.center.distanceTo(cam)-g.boundingSphere.radius;if(!u.v23far&&(d>RT_FAR||u.rtS<a||u.rtS>b)){u.v23far=true;m.visible=false;}
-   const n=u.v21s.cut[Math.min(V21S.tier,u.rtS<s-45?0:d>45?1:2)];if(g.drawRange.count!==n)g.setDrawRange(0,n);}}}catch(e){rtLog(e,'cull');}return r;};}
+   if(u.r2)continue;const n=u.v21s.cut[Math.min(V21S.tier,u.rtS<s-45?0:d>45?1:2)];if(g.drawRange.count!==n)g.setDrawRange(0,n);}}}catch(e){rtLog(e,'cull');}return r;};}
 {const _f=s2Frame;s2Frame=function(){const r=_f.apply(this,arguments);try{const N=L&&rtIs(L)&&L._st&&L._st.rt;if(N&&S2.meshes.length&&S2.world===world){const k=Math.max(0,N.k),s=sim.s;
   for(const m of S2.meshes){const u=m.userData.s2,j=Math.round((u.s0+S2.CH/2-150)/280),v=u.s1>s-S2.BACK&&u.s0<s+S2.AHEAD&&!(j>k||j<k&&s>RT_X[k-1]+117);if(m.visible!==v)m.visible=v;}}}catch(e){rtLog(e,'s2');}return r;};}
+// 追車視角：整塊都在車子後面 20 公尺以外的街景只留底（高畫質那種照路程排好的網格，開過以後細節還留著，但鏡頭看不到）
+{const _l=r2LodFrame;r2LodFrame=function(){const r=_l.apply(this,arguments);try{if(L&&rtIs(L)&&state==='run'&&!VIEW.cockpit){const s=sim.s-70;for(const m of V25.meshes){const u=m.userData.r2;if(!u||!(m.userData.rtS<s))continue;if(u.rtB==null){let b=0;while(b<u.n&&u.keys[b]<-1e8)b++;u.rtB=b?u.cum[b-1]:0;}if(m.geometry.drawRange.count>u.rtB)m.geometry.setDrawRange(0,u.rtB);}}}catch(e){rtLog(e,'r2');}return r;};}
+/* 極高：車漆的即時反射（128×128，每次畫一面）會把整條街再畫一次，是這一關極高最重的地方。
+   反射裡的街景改用同一份網格裡最大的那些面（牆、屋頂；每塊最多 1500 個三角形，共用頂點、只多一份索引），行人、30 公尺外的車、路邊小東西、遠山不入鏡。主畫面、鏡子不變 */
+const RT_PXN=1500;
+function rtProxy(m){const g=m.geometry;if(m.userData.rtP&&m.userData.rtP.g===g)return m.userData.rtP.p;const A=g.attributes.position,D=A.isInterleavedBufferAttribute?A.data.array:A.array,st=A.isInterleavedBufferAttribute?A.data.stride:A.itemSize,of=A.isInterleavedBufferAttribute?A.offset:0,ix=g.index?g.index.array:null,n=((ix?ix.length:A.count)/3)|0,S=new Float32Array(n),T=[4,3,2.2,1.6,1.1,.7,.4],C=T.map(()=>0);
+ for(let i=0;i<n;i++){const a=(ix?ix[i*3]:i*3)*st+of,b=(ix?ix[i*3+1]:i*3+1)*st+of,c=(ix?ix[i*3+2]:i*3+2)*st+of,x1=D[b]-D[a],y1=D[b+1]-D[a+1],z1=D[b+2]-D[a+2],x2=D[c]-D[a],y2=D[c+1]-D[a+1],z2=D[c+2]-D[a+2],q=Math.hypot(y1*z2-z1*y2,z1*x2-x1*z2,x1*y2-y1*x2)/2;S[i]=q;for(let j=0;j<T.length;j++)if(q>=T[j])C[j]++;}
+ let k=0;while(k<T.length-1&&C[k+1]<=RT_PXN)k++;const I=[];for(let i=0;i<n&&I.length<RT_PXN*3;i++)if(S[i]>=T[k])for(let j=0;j<3;j++)I.push(ix?ix[i*3+j]:i*3+j);
+ const p=new THREE.BufferGeometry();for(const a in g.attributes)p.setAttribute(a,g.attributes[a]);p.setIndex(new THREE.BufferAttribute(new Uint32Array(I),1));p.boundingSphere=g.boundingSphere;p.boundingBox=g.boundingBox;p.userData.shared=true;m.userData.rtP={g,p};RT.px.push(p);return p;}
+const RT_RSW=[],RT_RHD=[];
+{const _h=hq2ReflFace;hq2ReflFace=function(){if(!(L&&rtIs(L)&&hqLevel()>=2&&state!=='menu'))return _h.apply(this,arguments);RT_RSW.length=RT_RHD.length=0;
+ try{const hide=o=>{if(o&&o.visible){o.visible=false;RT_RHD.push(o);}};
+  for(const a of[V25.meshes,S2.meshes])for(const m of a)if(m.visible){const p=rtProxy(m);RT_RSW.push(m,m.geometry);m.geometry=p;}
+  {const mt=sky.userData.mtnMat;for(const o of sky.children)if(o.isMesh&&o.material===mt)hide(o);}   // 遠山：市區裡都被房子擋住
+  for(const k in V23C.types){hide(V23C.types[k].near);hide(V23C.types[k].far);}for(const o of world.children)if(o.isInstancedMesh&&(o.userData.r2t||o.userData.lbSh||o.userData.lbNo))hide(o);
+  if(RT.O)for(const o of RT.O.all)if(o.visible&&(o.position.x-sim.x)**2+(o.position.z-sim.z)**2>900)hide(o);
+  return _h.apply(this,arguments);}finally{for(let i=0;i<RT_RSW.length;i+=2)RT_RSW[i].geometry=RT_RSW[i+1];for(const o of RT_RHD)o.visible=true;RT_RSW.length=RT_RHD.length=0;}};}
 /* ---------- 其他車、行人走的線：每 0.5 m 一點（建關時算好，開車中只查表） ---------- */
 function rtPath(f){const q=[],mk={},o={p:q,mk,L(x,z){const n=q.length;if(!n||Math.hypot(q[n-1][0]-x,q[n-1][1]-z)>.02)q.push([x,z]);},M(k){mk[k]=q.length-1;}};f(o);
  const U=[0];for(let i=1;i<q.length;i++)U.push(U[i-1]+Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]));const len=U[U.length-1],n=Math.floor(len/.5)+1,X=new Float32Array(n),Z=new Float32Array(n),H=new Float32Array(n);let k=0;
@@ -39028,7 +39045,7 @@ function rtWrong(st,J,S,bid){const N=st.rt,v=S.v.slice();N.wrong=(N.wrong||0)+1;
  fkReroute({t:'ルートを外れました',s:'新しいルートを探索します',note:i18nT('這個路口要右轉：回到路口前再開一次'),sec:2.0,back:{s:J.X-92,d:LANE,u:26/KMH},onPlace:()=>{rtEnter(st,J.k);N.S.v=v;rtPose(st,0);},done:()=>{}});}
 {const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];rtHide();const r=_sr.apply(this,arguments);try{if(rtIs(lv)&&state==='run'){trafficHide();g19Pool();gameNpcPool();lv._st.rt=rtInit();RT.clip.length=RT.cev.length=RT.cq.length=0;for(const J of rtGeo())if(J.sig){J.sig.ph='';rtLamps(J,rtPh0(J.type));}rtEnter(lv._st,0);rtPose(lv._st,0);rtHud(lv._st);}else rtUiHide();}catch(e){rtLog(e,'start');}return r;};}
 {const _om=openMenu;openMenu=function(){rtHide();rtUiHide();return _om.apply(this,arguments);};}
-{const _bw=buildWorld;buildWorld=function(){rtHide();RT.jm.length=0;RT.wm=null;return _bw.apply(this,arguments);};}
+{const _bw=buildWorld;buildWorld=function(){rtHide();RT.jm.length=0;for(const p of RT.px)p.dispose();RT.px.length=0;RT.wm=null;return _bw.apply(this,arguments);};}
 // 路口裡慢慢轉的時候，不要跳「車尾往右滑」（跟規則關的路口一樣）
 {const _lc=liveCoach;liveCoach=function(){if(L&&rtIs(L)&&sim.speed<8&&Math.abs(sim.beta)<.35)for(const X of RT_X)if(sim.s>X-8&&sim.s<X+RT_L+10)return;return _lc.apply(this,arguments);};}
 // 開始往右轉時，追車鏡頭多往右帶一點（直拿手機的畫面窄，不然看不到要轉進去的斑馬線）
