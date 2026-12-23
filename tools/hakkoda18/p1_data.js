@@ -92,7 +92,7 @@ BG_COACH[HD_KEY]=1;
 // 高畫質的樹葉系統沒有這兩種樹 → 照用自己的（不會被換成圓圓的闊葉樹）；反光柱只立在沒雪的山下，不站在雪牆頂上；雪牆上不放反射鏡
 {const _m=s2SpMap;s2SpMap=function(sp){return sp==='hdfir'||sp==='hdbare'?null:_m(sp);};}
 {const _p=v22Posts;v22Posts=function(lv){if(!hdIs(lv))return _p(lv);const T=totalLen;totalLen=HD_P.B;try{return _p(lv);}finally{totalLen=T;}};}
-{const _p=stPlan;stPlan=function(lv){const P=_p(lv);if(hdIs(lv)){P.mirrors=false;P.poles=false;P.yabane=false;P.mail=P.bus=P.vend=false;}return P;};}
+{const _p=stPlan;stPlan=function(lv){const P=_p(lv);if(hdIs(lv)){P.mirrors=false;P.poles=false;P.yabane=false;P.mail=P.bus=P.vend=false;P.man=P.patch=false;}return P;};}
 // 日光專屬的牌子、落葉不放
 {const _s=nkSigns;nkSigns=function(lv){if(hdIs(lv)){NK.signs=[];NK.signN=0;return;}return _s(lv);};}
 {const _l=nkLeaves;nkLeaves=function(lv){if(hdIs(lv)){NK.leafIM=null;return;}return _l(lv);};}
@@ -106,7 +106,7 @@ function hdRoute(){const T=hdTab(),TT=T.N-1,P=HD_P;
  const lv=v19Lv({key:HD_KEY,name:hd18T('青森八甲田 雪之迴廊','Hakkoda Snow Corridor, Aomori'),tag:hd18T('路線 · 青森','Route · Aomori'),cardN:'HD',region:HD_KEY,lat:40.65,lng:140.87,season:'spring',tod:'day',weather:'clear',_tire:'stud',
   short:hd18T('4 月的八甲田：山下是春天，越往上雪越高，開進兩邊將近 9 公尺的雪牆。窄路遇到觀光巴士、下車拍照的人、陰影裡又結冰的路，過了傘松峠整片雪山打開，最後停好車拍一張。','Hakkoda in April: spring at the foot, more snow the higher you climb, then a road cut between snow walls nearly 9 m high. Meet a tour bus in the narrow part, people out taking photos and ice in the shade; past Kasamatsu Pass the snowy peaks open up. Park and take a photo.'),
   segs:HD_SEG.map(x=>Object.assign({},x)),surf:hdSurf,grade:gr,shade:[],crossings:[],nk:E,
-  startS:88,finishS:E.SLOT.s+40,parkS:E.LOT[0]-6,slot:E.SLOT,fogZones:[],vents:[[948,38,9],[1068,-26,7],[1262,-30,9]],
+  startS:88,finishS:E.SLOT.s+40,parkS:E.LOT[0]-6,slot:E.SLOT,fogZones:[],noShops:true,vents:[[948,38,9],[1068,-26,7],[1262,-30,9]],
   v19v:s=>hdV(lv,s),
   signs:[{s:P.D+30,sym:'slip',plate:'凍結注意',say:hd18T('路標「凍結注意」：太陽照不到的地方，融掉的雪水晚上又結冰','Sign "凍結注意" (icy road): where the sun can\'t reach, meltwater freezes again overnight')},
          {s:P.G+96,sym:'nostop',plate:'駐停車禁止',say:hd18T('峠的頂上不能停車：前面有停車場','No stopping on the crest of the pass: there is a car park ahead')}],

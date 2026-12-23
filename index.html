@@ -38758,7 +38758,7 @@ BG_COACH[HD_KEY]=1;
 // 高畫質的樹葉系統沒有這兩種樹 → 照用自己的（不會被換成圓圓的闊葉樹）；反光柱只立在沒雪的山下，不站在雪牆頂上；雪牆上不放反射鏡
 {const _m=s2SpMap;s2SpMap=function(sp){return sp==='hdfir'||sp==='hdbare'?null:_m(sp);};}
 {const _p=v22Posts;v22Posts=function(lv){if(!hdIs(lv))return _p(lv);const T=totalLen;totalLen=HD_P.B;try{return _p(lv);}finally{totalLen=T;}};}
-{const _p=stPlan;stPlan=function(lv){const P=_p(lv);if(hdIs(lv)){P.mirrors=false;P.poles=false;P.yabane=false;P.mail=P.bus=P.vend=false;}return P;};}
+{const _p=stPlan;stPlan=function(lv){const P=_p(lv);if(hdIs(lv)){P.mirrors=false;P.poles=false;P.yabane=false;P.mail=P.bus=P.vend=false;P.man=P.patch=false;}return P;};}
 // 日光專屬的牌子、落葉不放
 {const _s=nkSigns;nkSigns=function(lv){if(hdIs(lv)){NK.signs=[];NK.signN=0;return;}return _s(lv);};}
 {const _l=nkLeaves;nkLeaves=function(lv){if(hdIs(lv)){NK.leafIM=null;return;}return _l(lv);};}
@@ -38772,7 +38772,7 @@ function hdRoute(){const T=hdTab(),TT=T.N-1,P=HD_P;
  const lv=v19Lv({key:HD_KEY,name:hd18T('青森八甲田 雪之迴廊','Hakkoda Snow Corridor, Aomori'),tag:hd18T('路線 · 青森','Route · Aomori'),cardN:'HD',region:HD_KEY,lat:40.65,lng:140.87,season:'spring',tod:'day',weather:'clear',_tire:'stud',
   short:hd18T('4 月的八甲田：山下是春天，越往上雪越高，開進兩邊將近 9 公尺的雪牆。窄路遇到觀光巴士、下車拍照的人、陰影裡又結冰的路，過了傘松峠整片雪山打開，最後停好車拍一張。','Hakkoda in April: spring at the foot, more snow the higher you climb, then a road cut between snow walls nearly 9 m high. Meet a tour bus in the narrow part, people out taking photos and ice in the shade; past Kasamatsu Pass the snowy peaks open up. Park and take a photo.'),
   segs:HD_SEG.map(x=>Object.assign({},x)),surf:hdSurf,grade:gr,shade:[],crossings:[],nk:E,
-  startS:88,finishS:E.SLOT.s+40,parkS:E.LOT[0]-6,slot:E.SLOT,fogZones:[],vents:[[948,38,9],[1068,-26,7],[1262,-30,9]],
+  startS:88,finishS:E.SLOT.s+40,parkS:E.LOT[0]-6,slot:E.SLOT,fogZones:[],noShops:true,vents:[[948,38,9],[1068,-26,7],[1262,-30,9]],
   v19v:s=>hdV(lv,s),
   signs:[{s:P.D+30,sym:'slip',plate:'凍結注意',say:hd18T('路標「凍結注意」：太陽照不到的地方，融掉的雪水晚上又結冰','Sign "凍結注意" (icy road): where the sun can\'t reach, meltwater freezes again overnight')},
          {s:P.G+96,sym:'nostop',plate:'駐停車禁止',say:hd18T('峠的頂上不能停車：前面有停車場','No stopping on the crest of the pass: there is a car park ahead')}],
@@ -39038,17 +39038,17 @@ function hdTick(lv,st,c,dt){const E=lv.nk,P=HD_P,npc=nkNpcMap(st),[lf,lr]=carCor
 let hdBtn=null,hdCard=null;
 function hdUi(){if(hdBtn)return;const host=document.getElementById('app')||document.body;hdBtn=gameEl('button','hd18-shot','<svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="currentColor" d="M9 4 7.4 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.400L15 4H9Zm3 4.500a4.700 4.700 0 1 1 0 9.400 4.700 4.700 0 0 1 0-9.400Zm0 2a2.700 2.700 0 1 0 0 5.400 2.700 2.700 0 0 0 0-5.400Z"/></svg><span>'+hd18T('拍一張','Take a photo')+'</span>',host);hdBtn.type='button';hdBtn.hidden=true;
  hdBtn.addEventListener('click',()=>{const st=L&&L._st;if(hdIs(L)&&st&&st.parked&&!st.phTk)hdShoot(st);});
- hdCard=gameEl('div','hd18-card','<div class="hd18-fl"></div><figure><img alt=""><figcaption><b>'+hd18T('睡蓮沼・八甲田','Suirennuma, Hakkoda')+'</b><small>'+hd18T('4 月，雪還有一層樓高','April, with the snow still one storey high')+'</small></figcaption></figure>',host);hdCard.hidden=true;
- gameCss('.hd18-shot{position:absolute;left:50%;bottom:38%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:14px 26px;border:0;border-radius:999px;background:#ffd21f;color:#14181d;font-size:20px;font-weight:800;box-shadow:0 8px 26px rgba(0,0,0,.35)}.hd18-shot[hidden],.hd18-card[hidden]{display:none}'+
+ hdCard=gameEl('div','hd18-card','<div class="hd18-fl"></div><figure><img alt=""><figcaption><b>'+hd18T('睡蓮沼・八甲田','Suirennuma, Hakkoda')+'</b><small>'+hd18T('4 月，八甲田的雪','April snow on Hakkoda')+'</small></figcaption></figure>',host);hdCard.hidden=true;
+ gameCss('.hd18-shot{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:10px;padding:14px 26px;border:0;border-radius:999px;background:#ffd21f;color:#14181d;font-size:20px;font-weight:800;box-shadow:0 8px 26px rgba(0,0,0,.35)}.hd18-shot[hidden],.hd18-card[hidden]{display:none}'+
   '.hd18-card{position:absolute;inset:0;z-index:41;pointer-events:none;display:flex;align-items:center;justify-content:center}.hd18-fl{position:absolute;inset:0;background:#fff;animation:hd18f .5s ease-out forwards}@keyframes hd18f{to{opacity:0}}'+
   '.hd18-card figure,.hd18-res{margin:0;background:#fbfaf6;padding:10px 10px 12px;border-radius:4px;box-shadow:0 18px 50px rgba(0,0,0,.45);color:#1b1f24}.hd18-card figure{width:min(74vw,46vh);transform:rotate(-2.5deg);animation:hd18p .45s cubic-bezier(.2,1.3,.4,1) both}@keyframes hd18p{from{transform:rotate(-9deg) scale(.6);opacity:0}}'+
   '.hd18-card img,.hd18-res img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;background:#9fc0e0}.hd18-card figcaption,.hd18-res figcaption{display:flex;flex-direction:column;gap:2px;padding:9px 4px 0}.hd18-card b,.hd18-res b{font-size:17px}.hd18-card small,.hd18-res small{font-size:13px;color:#5b6470}.hd18-res{max-width:320px;margin:14px auto 4px}');}
 const _hdV=new THREE.Vector3(),_hdT=new THREE.Vector3();
-function hdPhoto(){const c=sim,W=720,H=540,cv=renderer.domElement,k0=camera.aspect,f0=camera.fov,p0=camera.position.clone(),q0=camera.quaternion.clone(),hook=window.__dojo&&window.__dojo.camHook;let url=null;
- const ck=VIEW.cockpit;if(ck)visSetView(false);car.updateMatrixWorld(true);_hdV.set(-3.4,1.75,-7.2);car.localToWorld(_hdV);_hdT.set(2.7,1.55,5);car.localToWorld(_hdT);
- try{camera.position.copy(_hdV);camera.fov=camera.aspect<1?58:40;camera.lookAt(_hdT);camera.updateProjectionMatrix();renderer.render(scene,camera);
+function hdPhoto(){const c=sim,W=720,H=540,cv=renderer.domElement,k0=camera.aspect,f0=camera.fov,p0=camera.position.clone(),q0=camera.quaternion.clone(),k1=sky.position.clone();let url=null;
+ const ck=VIEW.cockpit;if(ck)visSetView(false);updateCarVisual(0,performance.now());car.updateMatrixWorld(true);_hdV.set(-3.2,1.9,-7.6);car.localToWorld(_hdV);_hdT.set(1.9,2.0,5);car.localToWorld(_hdT);
+ try{camera.position.copy(_hdV);camera.fov=camera.aspect<1?58:40;camera.lookAt(_hdT);camera.updateProjectionMatrix();sky.position.copy(camera.position);renderer.render(scene,camera);
   const o=document.createElement('canvas');o.width=W;o.height=H;const g=o.getContext('2d'),cw=cv.width,ch=cv.height,r=W/H;let sw=cw,sh=cw/r,sy=(ch-sh)*.5;if(sh>ch){sh=ch;sw=ch*r;sy=0;}g.drawImage(cv,(cw-sw)/2,Math.max(0,sy),sw,sh,0,0,W,H);url=o.toDataURL('image/jpeg',.86);}
- finally{camera.position.copy(p0);camera.quaternion.copy(q0);camera.fov=f0;camera.aspect=k0;camera.updateProjectionMatrix();if(ck)visSetView(true);}
+ finally{camera.position.copy(p0);camera.quaternion.copy(q0);camera.fov=f0;camera.aspect=k0;camera.updateProjectionMatrix();sky.position.copy(k1);if(ck)visSetView(true);}
  return url;}
 function hdShoot(st){st.phTk=1;st.phAt=st.phT||0;if(guide.quiet||guide.demo)return;hdUi();hdBtn.hidden=true;try{HD18.photo=hdPhoto();}catch(e){hdLog(e,'photo');}
  hdCard.querySelector('img').src=HD18.photo||'';hdCard.hidden=false;for(const el of hdCard.querySelectorAll('.hd18-fl,figure')){el.style.animation='none';void el.offsetWidth;el.style.animation='';}try{gameSfx('tap');}catch(e){}}
@@ -39058,7 +39058,7 @@ function hdPhotoTick(st,dt){if(guide.quiet)return true;st.phT=(st.phT||0)+dt;if(
 function hdUiOff(){if(hdBtn){hdBtn.hidden=true;hdCard.hidden=true;}}
 {const _s=startRun;startRun=function(){hdUiOff();hdDentReset();HD18.photo=null;return _s.apply(this,arguments);};}
 {const _m=openMenu;openMenu=function(){hdUiOff();return _m.apply(this,arguments);};}
-{const _f=finish;finish=function(){hdUiOff();const r=_f.apply(this,arguments);try{let el=$('hd18Res');if(el)el.remove();if(hdIs(LEVELS[levelIdx])&&HD18.photo&&!guide.demo&&state==='result'){el=gameEl('figure','hd18-res','<img alt=""><figcaption><b>'+hd18T('睡蓮沼・八甲田','Suirennuma, Hakkoda')+'</b><small>'+hd18T('4 月，雪還有一層樓高','April, with the snow still one storey high')+'</small></figcaption>');el.id='hd18Res';el.querySelector('img').src=HD18.photo;$('rsStats').after(el);}}catch(e){hdLog(e,'result');}return r;};}
+{const _f=finish;finish=function(){hdUiOff();const r=_f.apply(this,arguments);try{let el=$('hd18Res');if(el)el.remove();if(hdIs(LEVELS[levelIdx])&&HD18.photo&&!guide.demo&&state==='result'){el=gameEl('figure','hd18-res','<img alt=""><figcaption><b>'+hd18T('睡蓮沼・八甲田','Suirennuma, Hakkoda')+'</b><small>'+hd18T('4 月，八甲田的雪','April snow on Hakkoda')+'</small></figcaption>');el.id='hd18Res';el.querySelector('img').src=HD18.photo;$('rsStats').after(el);}}catch(e){hdLog(e,'result');}return r;};}
 /* ---------- 教練（示範） ---------- */
 function hdCoach(r,lv){const c=sim,st=lv._st||{},E=lv.nk,npc=nkNpcMap(st),[lf]=carCorners(),front=c.s+lf;if(c.s>E.SLOT.s-55)return r;
  let ln=1.6;const b=npc.hdb,near=b&&b.ph==='go'&&b.s-front<45&&b.s>c.s-9;if(near)ln=2.05;else if(front>HD_P.PPL-22&&c.s<HD_P.PPL+6)ln=1.0;else if(c.s>HD_P.E&&c.s<HD_P.G)ln=1.75;
