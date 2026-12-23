@@ -84,7 +84,10 @@ jobs:
           ITEMS: ${{ matrix.items }}
           SHARD: ${{ matrix.n }}
           OUT: ${{ runner.temp }}/out
-        run: node tools/ci/run.js
+        run: |
+          case $SHARD in 1) export GL_SW=1;; 2) export LVP_THREADS=0;; 3) export LVP_THREADS=2;; 4) export LVP_THREADS=auto;; esac
+          lscpu | grep 'Model name'
+          node tools/ci/run.js
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:

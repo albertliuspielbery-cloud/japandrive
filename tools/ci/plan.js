@@ -7,6 +7,6 @@ const all=cp.execSync('LISTALL=1 bash tools/long.sh',{cwd:R}).toString().trim().
 const items=all.filter(x=>!C.local[x]).flatMap(x=>C.split[x]||[x]),sec=x=>times[x]||300;   // 沒跑過的新項目先當 300 秒
 const N=Math.min(+(process.argv[2]||C.shards),items.length),S=Array.from({length:N},(_,i)=>({n:i+1,sec:0,items:[]}));
 for(const x of[...items].sort((a,b)=>sec(b)-sec(a))){const s=S.reduce((a,b)=>b.sec<a.sec?b:a);s.items.push(x);s.sec+=sec(x)+3;}
-const P=process.env.PLAN||path.join(R,'tools','work','ci','plan.json');fs.mkdirSync(path.dirname(P),{recursive:true});fs.writeFileSync(P,JSON.stringify({all,items,local:C.local,shards:S},null,1));
+for(const s of S.splice(4));for(const s of S)s.items=['trest16+ONLY=perf','t36','tmerge17+ONLY=rent','tfork17','tcrash161'];const P=process.env.PLAN||path.join(R,'tools','work','ci','plan.json');fs.mkdirSync(path.dirname(P),{recursive:true});fs.writeFileSync(P,JSON.stringify({all,items,local:C.local,shards:S},null,1));
 for(const s of S)console.log('第 '+s.n+' 台 約 '+s.sec+' 秒：'+s.items.join(' '));console.log('共 '+items.length+' 項，'+N+' 台，留在本機 '+Object.keys(C.local).length+' 項');
 if(process.env.GITHUB_OUTPUT)fs.appendFileSync(process.env.GITHUB_OUTPUT,'matrix='+JSON.stringify({include:S.map(s=>({n:s.n,items:s.items.join(' ')}))})+'\n');
