@@ -16,7 +16,7 @@ function t18Sum(s0,s1){let c=0,e=0;const L0=s1-s0;if(L0>0){const n=Math.min(40,M
 function t18Stop(P,vp){let v2=vp*vp,d=0,s=P.s;for(let k=0;k<40&&v2>.01;k++){let g=0;try{g=L.grade?L.grade(s):0;}catch(e){}const b=(1.05*g22Mu(s)+Math.max(0,g||0))*G+.2;if(v2<=6*b)return d+v2/(2*b);v2-=6*b;d+=3;s+=3;}return d;}
 function t18Lim(F,P,vp,v){const nose=F.s+F.hl,tail=P.s-P.hl;   // 回傳這一刻的速度上限；T18.hard＝已經超過用力煞才停得住的線
  t18Sum(nose,tail-3-.8*v);const l1=Math.sqrt(vp*vp+2*T18.c),h1=Math.sqrt(vp*vp+2*.95*T18.e);
- t18Sum(nose,tail-1.5+t18Stop(P,vp));const l2=Math.sqrt(2*.92*T18.e);
+ t18Sum(nose,tail-2+t18Stop(P,vp));const l2=Math.sqrt(2*.9*T18.e);
  T18.hard=v>Math.min(h1,l2);return Math.min(l1,l2);}
 const t18Slow=(F,v,m,dt)=>{const a=Math.min(.9*g22Mu(F.s)*G,8);return Math.max(0,m,v-(T18.hard?a:Math.min(2.5,.6*a)*1.2)*dt);};
 function t18Otk(F,P,vp,p0,dt,list){const o=F.o,K=o.g24otk,ahead=(F.s-F.hl)-(P.s+P.hl),back=(P.s-P.hl)-(F.s+F.hl),d0=o.t18d==null?o.d:o.t18d;
@@ -52,10 +52,12 @@ i18n17o('TAIL',{[T18_L.stop[0]]:"You were stopped in the travel lane, and the ca
  [T18_OK]:"Rear-ended: you were right to stop. It's the other driver's fault and doesn't count against you",'倒車擦撞後車':'Backed into the car behind','正常停等時被後車追撞 {0} 次：是後車的責任，沒有算進你的事故。':"Rear-ended {0} time(s) while properly stopped: the other driver's fault, not counted against you."});
 function t18Fault(){const c=sim;if(T18.u<-.2)return'rev';if(T18.gr>0)return'ok';const K=['gear','snow','beta','r','over','speed','u','absOn'],k0=K.map(k=>c[k]),say=guide.say,nb=guide.noBrk,su=stats.snowUsed;let f=null;
  try{c.beta=0;c.r=0;c.over=false;c.absOn=false;c.u=T18.u;c.speed=Math.abs(T18.u);guide.noBrk=0;f=coachPolicy();}catch(e){}finally{K.forEach((k,i)=>{c[k]=k0[i];});guide.say=say;guide.noBrk=nb;stats.snowUsed=su;}
- const still=T18.u<1.5;if(f&&(still?f.thr<.02:f.brk>.15))return'ok';return still?'stop':T18.bk>0?'brake':'slow';}
+ const still=T18.u<1.5;if(f&&(still?f.thr<.02:f.brk>.25))return'ok';return still?'stop':T18.bk>0?'brake':'slow';}
 function t18Stuck(){const P=g22PlayerP();for(const F of g24FolList()){if(F.dir<0||F.sys==='tr'||F.sys==='amb')continue;const gap=(P.s-P.hl)-(F.s+F.hl);if(gap>-3&&gap<.2&&(F.hw+P.hw)-Math.abs(P.d-F.d)>0)g24SetV(F,0,F.s+Math.min(0,gap));}}   // 路線車、一般駕駛沒有物理推擠：停在車尾，不要開進來
 // 回傳 true＝處理完了（不算事故）；否則把這一種的講評準備好，照原本的流程走
-function t18Rear(why,run){if(why!=='追撞前車'||state!=='run'||guide.demo||guide.quiet||!L||!L._st||g24HitDir()!=='rear')return run(why);
+function t18Rear(why,run){if(why!=='追撞前車'||state!=='run'||guide.demo||guide.quiet||!L||!L._st)return run(why);const hd=g24HitDir();
+ if(hd==='front'&&T18.okT>0&&stats.t-T18.okT<2.5)return;   // 停得好好的被後車推去撞前車：也是後車的責任
+ if(hd!=='rear')return run(why);
  const w=T18.why=t18Fault(),st=L._st;if(w==='ok'){t18Stuck();if(typeof CRX!=='undefined'){CRX.lastContactT=stats.t;CRX.contactKind='car';}
   if(stats.t-T18.okT>2){T18.okN++;coach(T18_OK,'warn',3,6);try{gameRecEv('hit','被後車追撞');}catch(e){}}T18.okT=stats.t;return;}
  const a=G24_REAR_LINES.slice(),w0=st.wreck>0,p0=st.pend,b0=typeof CRX!=='undefined'?CRX.bumpN:0;G24_REAR_LINES.splice(0,9,...T18_L[w]);let r;try{r=run(w==='rev'?'倒車擦撞後車':why);}finally{G24_REAR_LINES.splice(0,9,...a);}
