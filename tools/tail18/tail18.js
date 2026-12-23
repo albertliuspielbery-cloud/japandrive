@@ -8,6 +8,7 @@
      ④ 超完車切回來：玩家同時起步、兩車並排或玩家正追上來就先不切，加速拉開；拉不開就退到後面再回車道（原本固定 21.6 km/h 直接切進來）。
         超車途中玩家開走了，也退回玩家後面，不一直開在對向車道。
      ⑤ 超車到一半被回收的車，下一次會出現在對向車道、跟你同方向開：重新出現時放回自己的車道。
+     ⑥ 重來同一關時，除雪車、公車的「上一格位置」還留著上一場的（時間倒退）：剛好碰到時會算出幾千 m/s 的速度，把玩家彈飛幾十公尺。時間倒退就重新量，超過 216 km/h 當作沒有速度。
    真的停不住（沒有這種空間）照樣是物理碰撞，不會穿過去。講評看是誰的錯：撞上那一刻問教練「這時候該不該停」——該停（紅燈、止まれ、平交道、前車停著、剛被拖回車道）
      就是後車的錯，不算事故、繼續開；不該停的分「停在行車道、急煞、開太慢、倒車」四種講評。測試 tools/suites/ttail18.js、統計 tools/tail18/survey.js。 */
 const T18={on:true,n:0,hold:0,c:0,e:0,err:0,hard:false,u:0,bk:0,gr:8,s:null,log:[],okN:0,okT:-9,why:''};
@@ -36,6 +37,7 @@ function t18Tail(pre,dt){if(!T18.on||state!=='run'||!L||L.quiz||L.pad||tut)retur
   if(!o.g24slow){o.g24slow=1;o.g24v0=Math.max(p0.v,F.v);}g24SetV(F,nv,p0.s+F.dir*nv*dt);T18.n++;}}
 {const _g=g24Guard;g24Guard=function(pre,dt){const r=_g.apply(this,arguments);try{const c=sim;if(T18.s==null||Math.abs(c.s-T18.s)>3)T18.gr=8;else T18.gr=Math.max(0,T18.gr-dt);T18.s=c.s;T18.u=c.u;T18.bk=c.brk>.3?1.5:Math.max(0,T18.bk-dt);}catch(e){}
   try{t18Tail(pre,dt);}catch(e){if(T18.err++<3)__elog(e,'t18 tail');}return r;};}
+{const _v=n5Vel;n5Vel=function(o){const p=N5.trk.get(o);if(p&&stats.t<p.t)N5.trk.delete(o);const r=_v.apply(this,arguments);if(r[0]*r[0]+r[1]*r[1]>3600){const q=N5.trk.get(o);if(q)q.vx=q.vz=0;return[0,0];}return r;};}
 {const _s=spawnLead;spawnLead=function(t){t.d=LANE;t.t18d=null;t.t18h=0;return _s.apply(this,arguments);};}
 /* 被後車撞到：是誰的錯 */
 const T18_L={stop:['你停在行車道上，後車來不及停，撞上來了。','要停車：先看後照鏡、打方向燈，提早慢慢減速，開到路邊或停車場再停。雪地、結冰路面，後車要好幾倍的距離才停得住。'],
