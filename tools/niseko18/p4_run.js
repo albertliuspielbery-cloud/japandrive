@@ -70,8 +70,8 @@ function nisFrame(P){const S=VIS3_SAVE,mu=sky.userData.mtnMat.uniforms,tu=visDom
  flakes.visible=NIS.wxV>.03&&bl<.6;
  if(NIS.yo){const k=nisKn([[2290,0],[2700,.18],[2960,.45],[3110,1]],sim.s);NIS.yo.visible=k>.01&&sky.visible;NIS.yoU.k.value=k;NIS.yoU.warm.value=wa;}
  if(NIS.exit){NIS.exit.visible=ti>.02;NIS.exit.material.opacity=ti*lerp(.35,.97,clamp((NIS_E.SHL[1]-sim.s-6)/60,0,1));}
- NIS.mat.glow.opacity=clamp((wa-.5)*1.1,0,.5);
- const q=hqLevel();if(NIS.forestQ!==q&&NIS.forest){NIS.forestQ=q;const k=q?1:.6;for(let i=0;i<NIS.forest.length;i++){const m=NIS.forest[i];m.count=Math.ceil(m.userData.nisN*k);}}}
+ NIS.mat.glow.opacity=clamp((wa-.5)*.6,0,.26);
+ const q=hqLevel();if(NIS.forestQ!==q&&NIS.forest){NIS.forestQ=q;const k=q?1:.46;for(let i=0;i<NIS.forest.length;i++){const m=NIS.forest[i];m.count=Math.ceil(m.userData.nisN*k);}}}
 {const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(nisIs(L)&&world&&state!=='menu'&&NIS.on)try{nisState();nisFrame(P);}catch(e){nisLog(e,'frame');}};}
 {const _r=visWeatherRestore;visWeatherRestore=function(){if(VIS3_SAVE.nis){VIS3_SAVE.nis=0;sun.color.copy(NIS.sc);}return _r.apply(this,arguments);};}
 {const _f=visFrame3;visFrame3=function(dt,P){const on=nisIs(L)&&NIS.on&&state!=='menu';if(!on)return _f(dt,P);const W=VISW,h0=W.heavy,k=NIS.wxV;W.tipI=9;W.heavy=k>.18?1:0;try{_f(dt,P);}finally{W.heavy=h0;}

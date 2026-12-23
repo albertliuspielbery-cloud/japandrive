@@ -24,7 +24,7 @@ function nisPass(W,B,G){const F=nisFrameM(1640,30,0),L=CM.lin,WD=L(0x6b4a34),WD2
  nisRoof(W,F,-20,20,-9,2.6,7.2,4.2,1.5,'x',.75,DK);for(const x of[-20,20])W.tri(nisPt(F,x,7.2,-9),nisPt(F,x,7.2,2.6),nisPt(F,x,11.4,-3.2),WD,nisDir(F,x>0?1:-1,0,0));
  // 門廊
  nisBx(W,F,-5.4,5.4,3.6,3.85,2.6,6.4,DK);nisBx(W,F,-5.6,5.6,3.85,4.4,2.5,6.7,L(0xe3eaf2));for(const x of[-5,5])nisBx(W,F,x-.18,x+.18,0,3.6,5.9,6.25,DK);nisWin(G,F,-4,4,.75,3.2,2.66,.85);for(const x of[-1.35,1.35,0])nisBx(W,F,x-.06,x+.06,.7,3.3,2.6,2.72,DK);
- {const q=nisPt(F,0,5.3,2.95);nisBoard(B,'alt',q[0],q[1],q[2],F.h,5.4,2.4);const t=nisPt(F,12.4,2.6,2.9);nisBoard(B,'toi',t[0],t[1],t[2],F.h,1.7,1.0);}
+ {const q=nisPt(F,0,6.0,2.95);nisBoard(B,'alt',q[0],q[1],q[2],F.h,4.3,2.1);const t=nisPt(F,12.4,2.6,2.9);nisBoard(B,'toi',t[0],t[1],t[2],F.h,1.7,1.0);}
  // 販賣機（沒有品牌）、揚げいも的旗子
  for(const[x,c]of[[-9.2,0xb8342f],[-7.9,0x2f62a8],[-6.6,0xe6e8ea]]){nisBx(W,F,x-.52,x+.52,0,1.86,2.95,3.75,L(c));nisWin(G,F,x-.42,x+.42,.95,1.72,3.77,.95,1);}
  for(let i=0;i<5;i++){const x=8+i*1.9,a=nisPt(F,x,1.75,5.2),b=nisPt(F,x-.42,1.55,5.2);W.geo(CM.T(new THREE.CylinderGeometry(.03,.03,3.1,5),b[0],b[1],b[2]),L(0xdfe3e6));nisBoard(B,'agi',a[0],a[1]+.2,a[2],F.h,.74,1.98);}

@@ -107,18 +107,20 @@ function nisShelter(W,B){const[a,b]=NIS_E.SHL,n=NIS_ARCH.length;
  for(let s=a;s<b-.1;s+=5){const e=Math.min(b,s+5);for(let k=0;k<n-1;k++){const sn=k>=4&&k<=n-6,E0=sn?.75:.38,[d0,y0]=out(k,E0),[d1,y1]=out(k+1,E0),A=posAt(s,d0),B1=posAt(s,d1),C=posAt(e,d0),D=posAt(e,d1),m=posAt((s+e)/2,0);W.quad([A.x,A.y+y0,A.z],[B1.x,B1.y+y1,B1.z],[C.x,C.y+y0,C.z],[D.x,D.y+y1,D.z],sn?SN:((s-a)/5|0)%2?ST:ST2,[(A.x+D.x)/2-m.x,(y0+y1)/2-2,(A.z+D.z)/2-m.z]);}}
  for(const[s,dir]of[[a,-1],[b,1]]){const p=posAt(s,0),ch=Math.cos(p.h),sh=Math.sin(p.h),fx=Math.sin(p.h)*dir,fz=Math.cos(p.h)*dir,V=(k,e,f)=>{const[d,y]=e?out(k,e):NIS_ARCH[k];return[p.x+d*ch+fx*f,p.y+y,p.z-d*sh+fz*f];};
   for(let k=0;k<n-1;k++){W.quad(V(k,0,.5),V(k+1,0,.5),V(k,1.15,.5),V(k+1,1.15,.5),FR,[fx,0,fz]);W.quad(V(k,1.15,.5),V(k+1,1.15,.5),V(k,1.15,-.5),V(k+1,1.15,-.5),k>=4&&k<=n-6?SN:FR,[0,1,0]);W.quad(V(k,0,.5),V(k+1,0,.5),V(k,0,-.05),V(k+1,0,-.05),L(0x55595b),[0,-1,0]);}}
- {const p=posAt(a-.62,0);nisBoard(B,'shl',p.x,p.y+6.25,p.z,p.h+Math.PI,4.4,1.1);const q=posAt(b-27,1.5);nisBoard(B,'exit',q.x,q.y+4.45,q.z,q.h+Math.PI,3.0,.75);}
+ {const p=posAt(a-.62,0);nisBoard(B,'shl',p.x,p.y+6.25,p.z,p.h+Math.PI,4.4,1.1);const q=posAt(b-27,.35);nisBoard(B,'exit',q.x,q.y+4.6,q.z,q.h+Math.PI,3.0,.75);}
  // 出口的亮光：從棚裡看出去是一片白，越靠近越看得清楚（nisFrame 調透明度）
  {const S=new THREE.Shape();NIS_ARCH.forEach(([d,y],k)=>k?S.lineTo(d,y):S.moveTo(d,y));const g=new THREE.ShapeGeometry(S),p=posAt(b-.2,0),m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xf4f8ff,transparent:true,opacity:0,depthWrite:false,fog:false,side:THREE.DoubleSide}));m.position.set(p.x,p.y,p.z);m.rotation.y=p.h;m.renderOrder=4;m.visible=false;m.userData.nis='exit';world.add(m);NIS.exit=m;}
  v19RoadDarken(a,b,.42);}
 {const _t=v19TunnelBuild;v19TunnelBuild=function(lv){if(nisIs(lv))return;return _t.apply(this,arguments);};}   // 防雪棚自己畫
 /* ---------- 羊蹄山（天空層，只在這一關）：雪白的圓錐、放射狀的溝、山腰以下的林帶；放晴時從雲裡露出來 ---------- */
-function nisYotei(){if(NIS.yo)return NIS.yo;const N=116,M=33,R=410,TOP=122,BASE=-24,P=[],C=[],I=[],AT=[],cc=new THREE.Color(),L=CM.lin,SNOW=L(0xfbfcff),SHAD=L(0x7c99c8),WARM=L(0xffe4c2),HAZ=L(0xcfdded);
+function nisYotei(){if(NIS.yo)return NIS.yo;const N=98,M=28,R=410,TOP=122,BASE=-24,P=[],C=[],I=[],AT=[],cc=new THREE.Color(),L=CM.lin,SNOW=L(0xfbfcff),SHAD=L(0x7c99c8),WARM=L(0xffe4c2),HAZ=L(0xcfdded);
  const hz=posAt(3250,0).h,A0=hz+Math.PI-1.8,AR=3.6,la=hz+Math.PI-1.15,sd=[Math.sin(la)*.86,.5,Math.cos(la)*.86];
  const rid=(a,t)=>{const w=.10*(vnoise(a*4,t*3.2,61)-.5)+.05*(vnoise(a*11,t*7,62)-.5);let v=0;for(const[f,g,k]of[[5.5,.8,.40],[12.5,1.7,.34],[27,3.2,.26]]){const n=1-Math.abs(2*vnoise((a+w)*f+7,t*g+f,63)-1);v+=n*n*k;}return v;};
  const hf=(a,t)=>{const rim=.05,q=t<rim?1-.01*(1-t/rim):Math.pow(1-(t-rim)/(1-rim),1.78)*.988+.012*(1-t),cr=t<.1?.014*Math.sin(a*2+.6)+.008*Math.sin(a*5):0;return q+cr*(1-t/.1)-(.6-rid(a,t))*.10*Math.sin(Math.min(1,t*3.2)*Math.PI*.5)*Math.pow(1-t,.7);};
  for(let i=0;i<=N;i++){const a=A0+i/N*AR;for(let j=0;j<M;j++){const t=Math.pow(j/(M-1),1.3),r=t*R;P.push(Math.sin(a)*r,BASE+(TOP-BASE)*hf(a,t),Math.cos(a)*r);}}
  for(let i=0;i<N;i++)for(let j=0;j<M-1;j++){const a=i*M+j,b=a+M;I.push(a,a+1,b,b,a+1,b+1);}
+ // 天空層不寫深度：三角形照離玩家遠近排好（遠的先畫），山稜才不會被後面的蓋過去
+ {const cx=Math.sin(hz+Math.PI),cz=Math.cos(hz+Math.PI),F=[];for(let k=0;k<I.length;k+=3)F.push([I[k],I[k+1],I[k+2],(P[I[k]*3]+P[I[k+1]*3]+P[I[k+2]*3])*cx+(P[I[k]*3+2]+P[I[k+1]*3+2]+P[I[k+2]*3+2])*cz]);F.sort((a,b)=>a[3]-b[3]);I.length=0;for(const f of F)I.push(f[0],f[1],f[2]);}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const NM=g.attributes.normal;
  for(let v=0;v<(N+1)*M;v++){const i=(v/M)|0,j=v%M,a=A0+i/N*AR,t=Math.pow(j/(M-1),1.3),hr=(P[v*3+1]-BASE)/(TOP-BASE);let nx=NM.getX(v),ny=NM.getY(v),nz=NM.getZ(v);if(ny<0){nx=-nx;ny=-ny;nz=-nz;}
   const lit=clamp((nx*sd[0]+ny*sd[1]+nz*sd[2]-.38)/.42,0,1);cc.copy(SHAD).lerp(SNOW,lit*lit*(3-2*lit)).lerp(WARM,lit*.16);
