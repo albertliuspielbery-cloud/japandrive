@@ -26,14 +26,14 @@ const NIS_SUN=[[2230,0],[2300,.65],[2600,.8],[3000,1]];
 const NIS_WARM=[[2950,0],[3400,.45],[3900,1]];
 const NIS_DEPTH=[[0,0],[600,0],[900,3],[1300,8],[1900,8],[2055,6],[2061,0]];   // 新雪深度（cm）：車轍、鬆雪的物理和畫面都看它
 // 教練（示範）和其他車的速度
-const NIS_V=[[0,42],[300,42],[345,36],[480,36],[520,29],[700,29],[760,37],[1480,37],[1540,40],[1800,38],[1870,33],[2060,33],[2200,28],[2355,25],[2420,33],[2780,33],[2960,33],[3040,48],[3460,48],[3600,38],[3660,24],[4070,22]];
+const NIS_V=[[0,48],[300,48],[345,42],[480,42],[520,33],[700,33],[760,43],[1480,43],[1540,46],[1800,44],[1870,38],[2060,38],[2200,32],[2355,28],[2420,38],[2960,38],[3040,52],[3460,52],[3600,42],[3660,28],[4070,26]];
 function nisSurf(s){const E=NIS_E;if(nisIn(E.GAL,s,-3))return'dry';if(nisIn(E.BICE,s))return'ice';if(nisIn(E.SHL,s,-3))return'dry';if(s>=E.SHL[1]-3&&s<=E.ICE[1])return'ice';if(s>=3010&&s<=3500)return'wet';return'snow';}
 VIS4_MIX.niseko={con:[[3,.5],[4,.35],[0,.15]],toDec:.34,dec:[[10,.78],[11,.22]],und:[[21,.5],[22,.3],[20,.2]],snow:.8};
 G20_REGION.niseko='北海道';GTOPIC.niseko='北海道';USE.niseko=['油門','煞車','方向盤','B檔'];
 {const _h=hqRegion;hqRegion=function(lv){return nisIs(lv)?'hok':_h(lv);};}
 {const _d=visDepth;visDepth=function(){return nisIs(L)?nisKn(NIS_DEPTH,sim.s):_d();};}
 {const _a=surfAdjust;surfAdjust=function(k,s,d,lv){return nisIs(lv||L)?k:_a(k,s,d,lv);};}   // 山上整天零下：路面不隨時段融成雪泥
-{const _w=weatherSurf;weatherSurf=function(s,d,k){if(nisIs(L)&&(k==='dry'||k==='wet'||k==='ice'&&s>1000||inBridge(s)))return k;return _w(s,d,k);};}   // 棚內、覆道、橋上沒有新雪
+{const _w=weatherSurf;weatherSurf=function(s,d,k){if(nisIs(L)&&(k==='dry'||k==='wet'||k==='ice'&&s>1000||inBridge(s)||k==='fresh'&&d>EDGE&&nisIn([1600,1680],s)))return k;return _w(s,d,k);};}   // 棚內、覆道、橋上沒有新雪
 /* ---------- 評分 ---------- */
 function NSE_exit(st){if(st.shV==null)return null;const m=st.shV;return{line:'防雪棚出口時速 '+m.toFixed(0)+'。'+(m<=30?'出口前就慢下來了，很好。':'太快了：棚裡路是乾的，出口一出來就是冰，要在棚裡先減到 30 以下。'),stat:['防雪棚出口時速',m.toFixed(0)],a:m<=30,b:m<=40};}
 function NSE_blast(st){if(st.blV==null)return null;const m=st.blV,x=!!st.blX;return{line:x?'對向大車的雪煙裡，你的車壓到中線了：看不見的時候方向盤保持不動。':m<=36?'對向大車的雪煙裡有放慢、開得很直，很好。':'對向大車的雪煙裡時速 '+m.toFixed(0)+'：看到大車就先鬆油門，不要等看不見才煞。',stat:['雪煙裡時速',m.toFixed(0)],a:!x&&m<=36,b:!x};}
@@ -41,17 +41,17 @@ function NSE_vil(st){const m=st.vilMax;if(m==null)return null;const n=st.wkNear|
 function NSE_rest(st){return st.rest?{line:'在中山峠休息過：車上的雪清掉了，下山時雪也小了。',stat:['峠頂休息','有']}:null;}
 /* ---------- 關卡 ---------- */
 function nisRoute(){const E=NIS_E;
- const lv=v19Lv({key:NIS_KEY,name:'新千歲 → 二世谷（中山峠）',tag:'路線 · 北海道',cardN:'N',region:'niseko',lat:42.83,lng:140.95,season:'winter',tod:'day',weather:'light',noShops:true,nis:E,
+ const lv=v19Lv({key:NIS_KEY,name:'新千歲 → 二世谷（中山峠）',tag:'路線 · 北海道',cardN:'N',region:'niseko',lat:42.83,lng:140.95,season:'winter',tod:'day',weather:'light',todDay:false,noShops:true,nis:E,
   short:'越往上雪越大的國道 230 號、中山峠休息、防雪棚出口的冰、連續下坡，放晴後羊蹄山就在正前方。',
   segs:NIS_SEG,surf:nisSurf,grade:s=>nisKn(NIS_GR,s),shade:[],bridges:[[E.BRG[0],E.BRG[1]]],crossings:[],tunnel:{s0:E.SHL[0],s1:E.SHL[1]},CW:E.CW,
   startS:8,finishS:4030,gpY:-16,v19v:s=>nisKn(NIS_V,s),
-  trucks:[{s:1130,kind:'plow'}],
+  trucks:[{s:1270,kind:'plow'}],
   signs:[{s:470,sym:'slip',plate:'橋 凍結注意',say:'前面是橋：橋上比較容易結冰'},{s:1828,sym:'down',plate:'下り坂 5%',say:'開始下山：先換 B 檔'},{s:E.SHL[0]-58,sym:'slip',plate:'出口 凍結注意',say:'防雪棚：棚裡是乾的，出口會結冰'},
          {s:2392,sym:'down',plate:'下り坂 6%',say:'長下坡：B 檔拖住車速'},{s:E.CW-45,sym:'xwalk',plate:'横断歩道',say:'前面有斑馬線'}],
   boards:[],
   zones:[{s:0,name:'定山渓：國道 230 號',say:'從定山渓上山，目標中山峠。先慢慢開，熟悉一下雪路'},
          {s:E.BRG[1]+20,name:'上山：雪越來越大',say:'雪越下越大：開大燈，看路邊上方的紅白箭頭'},
-         {s:E.TOP[0]+20,name:'中山峠',say:'快到中山峠了：左邊有停車場，想休息就慢慢開進去'},
+         {s:E.TOP[0]+20,name:'中山峠',say:'快到中山峠了：左邊停車場可以休息，不停也行'},
          {s:E.TOP[1]+20,name:'下山與防雪棚',say:'開始下山：換 B 檔'},
          {s:E.ICE[1]+20,name:'連續下坡',say:'雪停了，路還很滑：B 檔慢慢下'},
          {s:E.YOT[0]+10,name:'羊蹄山',say:'放晴了，正前方是羊蹄山'},

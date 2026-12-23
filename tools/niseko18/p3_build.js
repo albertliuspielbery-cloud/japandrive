@@ -30,7 +30,7 @@ function nisPass(W,B,G){const F=nisFrameM(1640,30,0),L=CM.lin,WD=L(0x6b4a34),WD2
  for(let i=0;i<5;i++){const x=8+i*1.9,a=nisPt(F,x,1.75,5.2),b=nisPt(F,x-.42,1.55,5.2);W.geo(CM.T(new THREE.CylinderGeometry(.03,.03,3.1,5),b[0],b[1],b[2]),L(0xdfe3e6));nisBoard(B,'agi',a[0],a[1]+.2,a[2],F.h,.74,1.98);}
  // 除雪堆在停車場兩頭
  for(const[x,z,r]of[[-31,6,3.6],[-33,1,4.4],[31,5,4],[33.5,0,4.6]]){const q=nisPt(F,x,0,z),g=new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2);g.scale(r*1.35,r*.62,r);W.geo(CM.T(g,q[0],q[1]-.1,q[2],0,F.h),L(0xdde5ee));}
- nisSign(B,W,'park',1624,4.7,1.1,1.1,2.4);}
+ nisSign(B,W,'park',1608,4.8,1.1,1.1,2.4);}
 /* 二世谷：三種造型的木屋（尖屋頂 A-frame、兩層木屋、方盒子），前面是雪堆、招牌、燈 */
 function nisLodge(W,B,G,s,d,kind,seed,sign){const R=rng(seed),F=nisFrameM(s,d,(R()-.5)*.1),L=CM.lin,wd=[0x7a553a,0x5b4032,0x8a6a4c,0x3f3a38][seed%4],WD=L(wd),DK=L(0x2a2523),CON=L(0x8d8f8f),lit=.55+R()*.35;
  if(kind===0){const w=5.4,h=11,dp=6;const V=(x,y,z)=>nisPt(F,x,y,z);W.tri(V(-w,0,dp),V(w,0,dp),V(0,h,dp),WD,nisDir(F,0,0,1));W.tri(V(-w,0,-dp),V(w,0,-dp),V(0,h,-dp),WD,nisDir(F,0,0,-1));
@@ -70,10 +70,10 @@ function nisBuild(lv){nisMats();const E=NIS_E,W=new CM.Buf(),W2=new CM.Buf(),W3=
  // 滑雪客扛的雪板（跟著人走）
  {const b=new CM.Buf();for(const x of[-.05,.05])b.geo(CM.T(new THREE.BoxGeometry(.075,.03,1.72),x,0,0),CM.lin(x<0?0x9c3a34:0x35597f));const im=new THREE.InstancedMesh(b.build(),NIS.mat.ski,NIS_WK.length);im.count=0;im.frustumCulled=false;im.userData.nis=im.userData.v19=1;world.add(im);NIS.skis=im;}
  // 峠頂停車場的入口：交給雪牆開口系統（開口、碰撞、出來要先停）
- SNG.pend.push({k:'nisLot',s:E.LOT,sd:1,hq:true,y0:posAt(E.LOT,0).y+SNG.PLZ});
+ for(const k of['nisIn','nisOut'])SNG.pend.push({k,s:E.LOT,sd:1,hq:true,y0:posAt(E.LOT,0).y+SNG.PLZ});   // 入口在前、出口在後，開進去不用倒車就能出來
  const y=nisYotei(),h=posAt(3250,0).h;y.position.set(Math.sin(h-.015)*560,0,Math.cos(h-.015)*560);
  lv.gameWall=nisWall;}
-{const _s=sngSpec;sngSpec=function(e){if(e.k==='nisLot')return{c:[e.s-10,e.s+10],p:[e.s-36,e.s+36],fl:null,deep:true,min:14,shift:3};return _s.apply(this,arguments);};}
+{const _s=sngSpec;sngSpec=function(e){if(e.k==='nisIn'||e.k==='nisOut'){const m=e.s+(e.k==='nisIn'?-20:21);return{c:[m-7,m+7],p:[e.s-36,e.s+36],fl:null,deep:true,min:12,shift:3};}return _s.apply(this,arguments);};}
 // 覆道、防雪棚裡兩側是硬的牆；其他地方照原本（雪牆、橋欄杆）
 function nisWall(s,d){const E=NIS_E;if(!nisIn(E.GAL,s,.5)&&!nisIn(E.SHL,s,.5))return null;const ad=Math.abs(d);if(ad<=BANK)return false;WA.ax=0;WA.sgn=d>0?1:-1;WA.p=ad-BANK;WA.kind='rail';return true;}
 {const _b=visBuildLamps;visBuildLamps=function(lv){if(nisIs(lv)){VISL.list.length=0;VISL.im=null;VISL.glow=null;return;}return _b.apply(this,arguments);};}   // 山路沒有路燈；聚落的燈自己放
