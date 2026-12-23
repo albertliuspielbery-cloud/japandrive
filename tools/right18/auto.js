@@ -20,12 +20,12 @@ module.exports=`window.__rta=async function(o){o=o||{};const D=window.__dojo,M=o
     else if(Tq==='D'){w=S.ph==='RA'&&S.t>.5?'turn':(m==='mid'?'mid':'line');}
     else if(S.ph==='G'||(S.in&&(S.ph==='Y'||S.ph==='R'||S.ph==='RA'||S.ph==='Y2'))){w='mid';if(fx>(m==='short'?3.5:5.5)||(Tq!=='A'&&Tq!=='B'&&S.ph==='RA')){if(m==='truck'){const q=S.n.find(q=>q.o==='T');if(q&&S.ph!=='G'&&q.v<5)w='turn';}
        else if(m==='small'){if(S.wait>.6&&safe(J,S,1.7))w='turn';}
-       else if((Tq==='B'?S.ph==='R'&&S.t>.3:Tq==='C'?(m==='green'?S.ph==='G'&&S.wait>.3:S.ph==='RA'&&S.t>.6):Tq==='E'?(S.ph==='RA'||S.wait>1):S.wait>1)&&safe(J,S,Tq==='A'?5:m==='green'?4.6:null)&&(m==='ped'||m==='yield'||pedOk(S,J)))w='turn';}}
+       else if((Tq==='B'?S.ph==='R'&&S.t>.3:Tq==='C'?(m==='green'?S.ph==='G'&&S.wait>.3:S.ph==='RA'&&S.t>(m==='yield'?.05:.6)):Tq==='E'?(S.ph==='RA'||S.wait>1):S.wait>1)&&safe(J,S,Tq==='A'?5:m==='green'?4.6:null)&&(m==='ped'||m==='yield'||pedOk(S,J)))w='turn';}}
     else if(S.ph==='RA'&&S.t>.4&&Tq!=='E')w='turn';else if(S.ph==='RA'&&Tq==='E'&&(!S.trig||S.t>.4))w='turn';else w='line';
     if(w==='turn'&&fx>4)go=1;}
    if(w==='line')stop=RT_ST-.35;else if(w==='mid'){stop=m==='short'?4.6:RT_WP-.25;hold=1;}}
   if(hold&&xc>-3){const q=J.P(xc+6,J.rt&&m==='lane'?1.5:J.laP);tx=q.x;tz=q.z;}const steer=clamp(wrapA(Math.atan2(tx-c.x,tz-c.z)-c.psi)*2.3,-1,1);
-  if(go&&!cl&&m!=='ped'&&m!=='rush'){const fl=_q[1]+Math.sin(c.psi-J.h)*gameFront();if(fl>-8.25&&!pedOk(S,J)){const d=fl+7.6;v=Math.min(v,d<.1?0:Math.sqrt(2*2*d)*3.6);}}
+  if(go&&!cl&&m!=='ped'&&m!=='rush'){const fl=_q[1]+Math.sin(c.psi-J.h)*gameFront();if(m==='yield')v=Math.min(v,11);if(fl>-8.25&&!pedOk(S,J)){const d=fl+(m==='yield'?6:7.6);v=Math.min(v,d<.1?0:Math.sqrt(2*2*d)*3.6);}}
   if(stop!=null){const d=stop-fx;v=Math.min(v,d<.15?0:Math.sqrt(2*1.7*d)*3.6);}
   const want=v/3.6,thr=c.u<want-.2?clamp((want-c.u)*.4,.08,.6):0,brk=c.u>want+.35?clamp((c.u-want)*.32,.06,.9):(want<.08?.55:0);
   D.runFrame(1/60,{thr,brk,steer,analog:true,steerAnalog:true});
