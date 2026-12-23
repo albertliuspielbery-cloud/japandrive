@@ -46,10 +46,10 @@ function f18Off(){if(F18.on)f18Lite(false);F18.on=false;F18.n=0;F18.best=null;f1
 function f18Lite(on){S2.AHEAD=on?170:320;S2.lastS=-1e9;V21S.tier=-1;}
 // 街景 200 m 一塊：眼前這塊畫中等細節，超過 200 m 遠的、已經開過的只畫必要的（高畫質的細節串 userData.r2 由 r2LodFrame 管）
 {const _t=v21sTier;v21sTier=function(){if(!F18.on||!L||L!==LEVELS[gameTutLevel()])return _t.apply(this,arguments);V21S.tier=-1;const t=QL.lvl>=3?0:1,c=camera.position,fx=Math.sin(sim.psi),fz=Math.cos(sim.psi);
-  for(const m of V21S.chunks){if(m.userData.r2)continue;const g=m.geometry,q=g.boundingSphere.center,f=(q.x-c.x)*fx+(q.z-c.z)*fz,n=m.userData.v21s.cut[f>200||f<-90?0:t];if(g.drawRange.count!==n)g.setDrawRange(0,n);}};}
-{const _l=r2LodFrame;r2LodFrame=function(){if(!F18.on)return _l.apply(this,arguments);const s=sim.s;sim.s=s-100;try{return _l.apply(this,arguments);}finally{sim.s=s;}};}
-{const _g=v23Gather;v23Gather=function(){const o=_g.apply(this,arguments);return F18.on?o.filter(f18Few):o;};}
-const f18Few=a=>a.type!=='chicken'&&!(typeof a.key==='string'&&(/^st\d*[13579]$/.test(a.key)||a.type==='cat'&&!/_0$/.test(a.key)))&&(a.x-sim.x)**2+(a.z-sim.z)**2<12100;   // 路人一半、貓一群留一隻、110 m 以外不畫
+  for(const m of V21S.chunks){if(m.userData.r2)continue;const g=m.geometry,q=g.boundingSphere.center,f=(q.x-c.x)*fx+(q.z-c.z)*fz,n=m.userData.v21s.cut[f>200||f<-45?0:t];if(g.drawRange.count!==n)g.setDrawRange(0,n);}};}
+{const _l=r2LodFrame;r2LodFrame=function(){if(!F18.on)return _l.apply(this,arguments);const s=sim.s;sim.s=s-125;try{return _l.apply(this,arguments);}finally{sim.s=s;}};}
+{const _g=v23Gather;v23Gather=function(){const o=_g.apply(this,arguments);if(F18.on){let n=0;for(let i=0;i<o.length;i++)if(f18Few(o[i]))o[n++]=o[i];o.length=n;}return o;};}
+const f18Few=a=>a.type!=='chicken'&&a.type!=='cat'&&!(typeof a.key==='string'&&/^st\d*[13579]$/.test(a.key))&&(a.x-sim.x)**2+(a.z-sim.z)**2<8100;   // 路人一半、90 m 以內，不畫貓和雞
 {const _n=n4Season;n4Season=function(){return F18W.sea||(F18W.on&&F18W.coat?'W':_n.apply(this,arguments));};}   // 冬天：路人換成大衣、圍巾（衣服模型先建好才換，見 f18wCoats）
 function f18BoxOff(){const b=F18.box;if(!b)return;F18.box=null;if(b.parent)b.parent.remove(b);b.geometry.dispose();b.material.dispose();}
 // 黃框：畫在路面上的四條邊（車道中央，長 7 m），前緣貼著停止線；平的、壓得過去
@@ -162,9 +162,10 @@ function f18wCoatNow(){if(F18W.coat||F18W.cq||!PPL.on)return;try{F18W.sea='W';pp
 function f18wFree(){F18W.warm=null;f18wSet(false);F18W.world=null;F18W.sw.length=F18W.tr.length=0;for(const c of F18W.mats.values())c.dispose();F18W.mats.clear();}
 // 天空偏冷：每幀照原本算完再偏一點，畫完就還原（高畫質記進它自己的還原表；標準畫質只動 visWeatherRestore 會還原的那幾個值）
 {const _v=visFrame;visFrame=function(){const r=_v.apply(this,arguments);if(F18W.on)try{f18wSky();}catch(e){f18Log(e,'sky');}return r;};}
+function f18wPut(h,o,k,v){if(h)hqRec(o,k,v);else if(o[k].isColor)o[k].copy(v);else o[k]=v;}
 function f18wSky(){if(F18W.world!==world){f18wSync();return;}V19.sea.value=0;   // 遠山、草叢用原本冬天的樣子（v19Frame 每幀會重設，離開就回來）
- const h=HQ.on&&HQ.dome,C=F18W.c,tu=visDome.material.uniforms.top,put=(o,k,v)=>{if(h)hqRec(o,k,v);else if(o[k].isColor)o[k].copy(v);else o[k]=v;};
- put(scene.fog,'color',C.copy(scene.fog.color).lerp(F18W.c2.setRGB(.70,.77,.85),.5));put(scene,'background',C);put(tu,'value',C.copy(tu.value).lerp(F18W.c2.setRGB(.30,.40,.55),.55));put(sun,'intensity',sun.intensity*.86);
+ const h=!!(HQ.on&&HQ.dome),C=F18W.c,tu=visDome.material.uniforms.top;
+ f18wPut(h,scene.fog,'color',C.copy(scene.fog.color).lerp(F18W.c2.setRGB(.70,.77,.85),.5));f18wPut(h,scene,'background',C);f18wPut(h,tu,'value',C.copy(tu.value).lerp(F18W.c2.setRGB(.30,.40,.55),.55));f18wPut(h,sun,'intensity',sun.intensity*.86);
  if(h){const u=HQ.dome.uniforms;u.mid.value.lerp(F18W.c2.setRGB(.62,.70,.80),.6);u.cov.value=Math.max(u.cov.value,.62);u.cLit.value.lerp(F18W.c2.setRGB(.86,.90,.96),.6);u.cDark.value.lerp(F18W.c2.setRGB(.52,.58,.67),.6);u.sunK.value*=.55;}}
 function f18Skip(){tut=null;try{localStorage.setItem('snowdojo.tut','1');}catch(e){}openMenu();u26Toast(f18S('暖身在「關卡」裡'));const t=document.querySelector('body>.u26-toast:last-of-type');if(t){t.style.whiteSpace='nowrap';if(innerWidth<innerHeight)t.style.bottom='calc(var(--u-sab) + 92px)';}}
 function f18Hold(v){settings.holdPref=v;persist();document.querySelectorAll('[data-gkey="holdPref"]').forEach(r=>r._sync&&r._sync());}
