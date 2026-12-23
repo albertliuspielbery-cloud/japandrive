@@ -8,7 +8,7 @@ const STUB=fs.readFileSync(__dirname+'/fxstub.js','utf8');
 const INIT="try{for(const k of['lpTip','lpHint','tabhint','rotHint','tut'])localStorage.setItem('snowdojo.'+k,'1');}catch(e){}";
 const LANGS=(process.env.LANGS||'zh,en').split(',');const SHOT=process.env.SHOT;if(SHOT)fs.mkdirSync(SHOT,{recursive:true});
 const SIZES=process.env.SIZES?process.env.SIZES.split(',').map(x=>x.split('x').map(Number)):[[375,812],[393,852],[430,932],[440,956],[874,402]];   // [1.6-HAKONE] SIZES=874x402 只跑部分
-const GRADES={rules:'A',hwy:'B',start:'A',abs:'B',cross:'C',sapporo:'A',karuizawa:'A',mtnsnow:'A',gifu:'A',kyushu:'A',fuji:'A',okinawa:'A'};
+const GRADES={rules:'A',hwy:'B',start:'A',abs:'B',cross:'C',sapporo:'A',karuizawa:'A',mtnsnow:'A',gifu:'A',kyushu:'A',fuji:'A',okinawa:'A',hakkoda:'A'};
 let pass=0,fail=0;const ok=(name,c,info)=>{if(c)pass++;else fail++;console.log((c?'PASS ':'FAIL ')+name+(info!==undefined?'  '+JSON.stringify(info):''));};
 // 量：地圖、每個圖釘（圓＋A 角標）、地名、引線
 const MEASURE=()=>{const D=window.__dojo,st=document.querySelector('#u13Map .u13-stage');const S=st.getBoundingClientRect();
@@ -31,7 +31,7 @@ const check=(tag,m)=>{const ov=(x,y)=>x.l<y.r-0.5&&y.l<x.r-0.5&&x.t<y.b-0.5&&y.t
  const lead=m.lead.filter(x=>x.miss||x.d>1.5);const small=m.pins.filter(p=>p.fs<10).map(p=>p.k+':'+p.fs);
  ok(tag+' 地名都在地圖內、字沒被切',!out.length&&!cut.length,{out,cut});
  ok(tag+' 地名互不重疊、不壓到別的圖釘',!lab.length&&!pin.length,{lab,pin});
- ok(tag+' 引線指到自己的圖釘；字不小於 10 px'+(m.en?'；英文沒中文':''),!lead.length&&!small.length&&!han.length&&m.pins.length===10,{lead,small,han,n:m.pins.length});   // [1.5-NIKKO] 圖釘 8 → 9（加日光）；[1.6-HAKONE] 9 → 10（加箱根）
+ ok(tag+' 引線指到自己的圖釘；字不小於 10 px'+(m.en?'；英文沒中文':''),!lead.length&&!small.length&&!han.length&&m.pins.length===11,{lead,small,han,n:m.pins.length});   // [1.5-NIKKO] 圖釘 8 → 9（加日光）；[1.6-HAKONE] 9 → 10（加箱根）；[1.8-HKD] 10 → 11（加青森・八甲田）
  const stx=[];for(const x of m.stx){if(x.hid){if(m.W>=360)stx.push(x.t+':hidden@'+m.W);continue;}if(x.r.l<-0.5||x.r.t<-0.5||x.r.r>m.W+0.5||x.r.b>m.H+0.5)stx.push(x.t+':out');for(const q of m.pins)if(ov(x.r,q.c)||(q.a&&ov(x.r,q.a)))stx.push(x.t+'→'+q.k);}
  ok(tag+' 路線起點名稱（成田、名古屋）不被圖釘或 A 角標蓋住、不超出地圖（直拿一定要顯示，橫拿太擠可藏）',!stx.length&&m.stx.length===2,{stx,n:m.stx.length,fs:m.stx.map(x=>x.t+':'+(x.hid?'hid':x.fs))});
  // [1.5-NIKKO] 圖釘彼此不重疊（圓心距離 ≥ 直徑）、進度角標（A×n）不被別的圖釘或角標蓋住
