@@ -129,7 +129,7 @@ function hdPole(){const b=new CM.Buf(),s=HD_POLE,w=Math.min(9,Math.floor(hdW(s,1
 function hdSnowField(lv){const P=[],I=[],strip=(F,w,n)=>{const o=P.length/3;let k=0;for(let i=0;i<=n;i++){const t=i/n,[s,d]=F(t),[s2,d2]=F(Math.min(1,t+.01)),[s1,d1]=F(Math.max(0,t-.01)),q=posAt(s,d),a=posAt(s2,d2),c=posAt(s1,d1);let nx=a.z-c.z,nz=-(a.x-c.x);const l=Math.hypot(nx,nz)||1;nx*=w/l;nz*=w/l;for(const e of[1,-1]){const x=q.x+nx*e,z=q.z+nz*e;P.push(x,v19TerrAt(lv,s,d)+.07,z);}if(k++){const j=o+k*2-2;I.push(j-2,j,j-1,j-1,j,j+1);}}};
  for(const[s0,s1,d0,d1,am,fr]of[[2520,2585,13,66,3.6,7],[2560,2600,12,74,4.2,6],[2610,2668,14,60,3.2,8],[2705,2752,12,70,4.0,6.5]])for(const e of[-.16,.16])strip(t=>[lerp(s0,s1,t)+Math.sin(t*fr*Math.PI)*am+e,lerp(d0,d1,t)],.075,64);
  for(const[s0,d0,s1,d1]of[[2480,11,2660,58],[2790,-14,2690,-48]])for(const e of[-.14,.14])strip(t=>[lerp(s0,s1,t),lerp(d0,d1,t)+Math.sin(t*9)*1.4+e],.06,48);     // 往上爬的登山路線
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeBoundingSphere();const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x9db4d2,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));m.userData.hdProp=9;m.userData.lbNoRecv=1;world.add(m);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeBoundingSphere();const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x86a3c8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));m.userData.hdProp=9;m.userData.lbNoRecv=1;world.add(m);
  const b=new CM.Buf();[[2632,51,0xd8412f],[2622,48.6,0x2d6fb8],[2609,45,0xe8b22a]].forEach(([s,d,c],i)=>{const S=hdSite(s,d,1.15),y=v19TerrAt(lv,s,d)-S.p.y,CO=hdC(c),BK=hdC(0x23262c),SK=hdC(0xd9b28c);for(const x of[-.14,.14]){hdBox(b,S,.08,.03,1.75,x,y+.05,.1,hdC(0x3a4654));b.geo(CM.cyl(S.T(x,y+.08,x*.9),S.T(x*.6,y+.86,-.02),.075,.09,6),BK);}
   b.geo(CM.cyl(S.T(0,y+.84,-.02),S.T(0,y+1.42,.10),.17,.2,8),CO);b.geo(S.put(new THREE.SphereGeometry(.12,8,6),0,y+1.6,.14),SK);b.geo(S.put(new THREE.SphereGeometry(.135,8,5,0,6.3,0,1.6),0,y+1.63,.13),i%2?BK:hdC(0xf0f0ee));hdBox(b,S,.3,.5,.2,0,y+1.18,-.2,i%2?hdC(0xe8701c):hdC(0x3d6b52));
   for(const x of[-1,1]){b.geo(CM.cyl(S.T(x*.2,y+1.32,.08),S.T(x*.32,y+1.0,.38),.055,.05,6),CO);b.geo(CM.cyl(S.T(x*.33,y+1.05,.4),S.T(x*.40,y+.06,.34-x*.2),.014,.014,4),BK);}});hdAddMesh(b,null,230,1);}
@@ -140,7 +140,7 @@ function hdLotDress(lv){const b=new CM.Buf(),WD=hdC(0x6d4f34),SN=hdC(0xe9eef6),S
  hdAddMesh(b,null,190,1);}
 function hdFullBuild(lv){for(const[n,f]of[['foot',()=>hdFoot(lv)],['water',()=>hdWater(lv)],['sukayu',()=>hdSukayu(lv)],['pole',()=>hdPole()],['field',()=>hdSnowField(lv)],['lot',()=>hdLotDress(lv)]])try{f();}catch(e){hdLog(e,n);}}
 /* ---------- 車子在牆影裡：車身跟著暗（只在畫主畫面那一刻改材質的顏色，畫完馬上還原，別的地方拿到的都是原本的顏色） ---------- */
-const HDS={car:null,n:-1,ms:[],k:0,bus:null,bn:-1,bms:[],bk:0,i:0,bi:0,t:0};
+const HDS={car:null,n:-1,ms:[],k:0,bus:null,busO:null,bn:-1,bms:[],bk:0,i:0,bi:0,t:0,in:0};
 function hdMsOf(o,A){A.length=0;const S=new Set();o.traverse(m=>{if(!m.isMesh||!m.material)return;for(const q of Array.isArray(m.material)?m.material:[m.material])if(q.color&&(q.isMeshPhongMaterial||q.isMeshLambertMaterial||q.isMeshStandardMaterial)&&!S.has(q)){S.add(q);A.push({m:q,r:0,g:0,b:0,sr:0,sg:0,sb:0,e:0});}});return A;}
 function hdShLoc(x,z,hint){let l=locate(x,z,clamp(hint|0,0,pts.length-1));if(Math.abs(l.d)>12){l=locate(x,z,hdNearI(x,z));}return l;}
 // (s,d) 附近、離路面 h 高的地方有多少在陰影裡（0～1）
@@ -148,12 +148,13 @@ function hdShAt(s,d,h){return CM.ss(-.25,.45,hdE(s,clamp(d,-3.9,3.9))-h);}
 function hdDimSet(A,k){const v=1-.52*k,w=1-.9*k;for(let i=0;i<A.length;i++){const q=A[i],m=q.m;q.r=m.color.r;q.g=m.color.g;q.b=m.color.b;m.color.setRGB(q.r*v*(1-.05*k),q.g*v,q.b*v*(1+.10*k));if(m.specular){q.sr=m.specular.r;q.sg=m.specular.g;q.sb=m.specular.b;m.specular.multiplyScalar(w);}if(m.isMeshStandardMaterial){q.e=m.envMapIntensity;m.envMapIntensity*=1-.35*k;}}}
 function hdDimOff(A){for(let i=A.length-1;i>=0;i--){const q=A[i],m=q.m;m.color.setRGB(q.r,q.g,q.b);if(m.specular)m.specular.setRGB(q.sr,q.sg,q.sb);if(m.isMeshStandardMaterial)m.envMapIntensity=q.e;}}
 function hdShadeFrame(){const H=HDS;H.on=0;if(!hdIs(L)||!world||!car||!HD18.W||!HD18.ovMat)return;const U=HD18.ovMat.uniforms,p=car.position,h=car.rotation.y,l=hdShLoc(p.x,p.z,H.i);H.i=l.i;const[lf,lr,hw]=carCorners();
- if(H.car!==car||(H.t++%40)===0){H.car=car;hdMsOf(car,H.ms);}
  let a=0;for(const z of[lf*.8,0,-lr*.8])for(const x of[-hw*.8,hw*.8])a+=hdShAt(l.s+z,l.d+x,.75);H.k=a/6;
  U.cP.value[0].set(p.x,p.z,Math.sin(h),Math.cos(h));U.cE.value[0].set(hw-.08,lf-.25,lr-.2,car.visible?.60:0);
- const b=typeof VIS3!=='undefined'&&VIS3.objs&&VIS3.objs.hdb,on=b&&b.visible&&b.parent;if(on){if(H.bus!==b||(H.t%40)===1){H.bus=b;hdMsOf(b,H.bms);}const q=hdShLoc(b.position.x,b.position.z,H.bi);H.bi=q.i;let c=0;for(const z of[-4,0,4])for(const x of[-1,1])c+=hdShAt(q.s+z,q.d+x,1.6);H.bk=c/6;U.cP.value[1].set(b.position.x,b.position.z,Math.sin(b.rotation.y),Math.cos(b.rotation.y));U.cE.value[1].set(1.2,5.3,5.3,.62);}else{H.bk=0;U.cE.value[1].w=0;}
+ const b=typeof VIS3!=='undefined'&&VIS3.objs&&VIS3.objs.hdb,on=b&&b.visible&&b.parent;if(on){H.busO=b;const q=hdShLoc(b.position.x,b.position.z,H.bi);H.bi=q.i;let c=0;for(const z of[-4,0,4])for(const x of[-1,1])c+=hdShAt(q.s+z,q.d+x,1.6);H.bk=c/6;U.cP.value[1].set(b.position.x,b.position.z,Math.sin(b.rotation.y),Math.cos(b.rotation.y));U.cE.value[1].set(1.2,5.3,5.3,.62);}else{H.busO=null;H.bk=0;U.cE.value[1].w=0;}
  H.on=1;}
-queueMicrotask(()=>{const _r=renderer.render;renderer.render=function(sc,cm){if(sc!==scene||!hdIs(L)||!HDS.on||state==='menu')return _r.apply(this,arguments);const a=HDS.k>.02,b=HDS.bk>.02&&HDS.bms.length;if(a)hdDimSet(HDS.ms,HDS.k);if(b)hdDimSet(HDS.bms,HDS.bk);try{return _r.apply(this,arguments);}finally{if(b)hdDimOff(HDS.bms);if(a)hdDimOff(HDS.ms);}};});
+// 材質清單只在開始畫之前抓：visFrame 有時是在畫的過程中才跑，那時候抓會抓到變暗的顏色
+function hdShList(){const H=HDS,n=H.t++;if(H.car!==car||n%40===0){H.car=car;if(car)hdMsOf(car,H.ms);else H.ms.length=0;}if(H.busO&&(H.bus!==H.busO||n%40===1)){H.bus=H.busO;hdMsOf(H.busO,H.bms);}}
+queueMicrotask(()=>{const _r=renderer.render;renderer.render=function(sc,cm){if(sc!==scene||HDS.in||!hdIs(L)||!HDS.on||state==='menu')return _r.apply(this,arguments);hdShList();const a=HDS.k>.02,b=HDS.bk>.02&&HDS.bms.length;HDS.in=1;if(a)hdDimSet(HDS.ms,HDS.k);if(b)hdDimSet(HDS.bms,HDS.bk);try{return _r.apply(this,arguments);}finally{if(b)hdDimOff(HDS.bms);if(a)hdDimOff(HDS.ms);HDS.in=0;}};});
 /* ---------- 聲音：融雪的水聲、滴水、雪牆把車聲彈回來 ---------- */
 const HDA={ctx:null,n:null,dT:0,w:0,wet:0,dl:0};
 function hdWatK(s){const a=hdStrE(s)*.95,b=.50*CM.ss(430,540,s)*(1-CM.ss(1380,1470,s)),c=.24*CM.ss(1440,1500,s)*(1-CM.ss(2260,2400,s)),d=.16*CM.ss(2260,2400,s);return Math.max(a,b,c,d);}

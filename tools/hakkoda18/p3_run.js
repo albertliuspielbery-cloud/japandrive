@@ -144,7 +144,7 @@ const HD_FAIL={bus:[hd18T('你撞上了對向的觀光巴士。','You hit the on
 function hdSunSet(){if(!hdIs(L)||TOD.key!=='day'||!HD18.sun)return;VIS.sunDir=HD18.sun.clone();sun.position.copy(sun.target.position).addScaledVector(VIS.sunDir,110);visDome.material.uniforms.sunD.value.copy(VIS.sunDir);VIS_SPK.spSun.value.copy(VIS.sunDir);}
 {const _s=setTimeOfDay;setTimeOfDay=function(k){const r=_s(k);try{hdSunSet();}catch(e){hdLog(e,'sun');}return r;};}
 queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const h=hdIs(lv);if(h){hdTab();HD18.build=true;}let r;try{r=_bw.apply(this,arguments);}finally{HD18.build=false;}try{if(h)hdPost(lv);}catch(e){hdLog(e,'post');}return r;};});
-function hdPost(lv){if(!world)return;hdMtn();try{hdMarkSplit();hdRoadTone();hdRoadLod();}catch(e){hdLog(e,'mark');}try{hdTreeDress(lv);}catch(e){hdLog(e,'tree dress');}HD18.mt.userData.near=null;for(const m of FJ.rings||[])m.scale.y=.42;
+function hdPost(lv){if(!world)return;hdMtn();try{hdMarkSplit();hdRoadTone();hdSurfLod();}catch(e){hdLog(e,'mark');}try{hdTreeDress(lv);}catch(e){hdLog(e,'tree dress');}HD18.mt.userData.near=null;for(const m of FJ.rings||[])m.scale.y=.42;
  if(scene.fog&&fogBase>.004){fogBase*=HD18.fogK;scene.fog.density*=HD18.fogK;}}
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(hdIs(L)&&HD18.mesh.length)hdLod();hdMtnFrame();if(hdIs(L)&&HD18.ovMat){const u=HD18.ovMat.uniforms;u.fogC.value.copy(scene.fog.color);u.fogD.value=scene.fog.density;u.tm.value=VIS.t||0;if(HD_WAT){const w=HD_WAT.uniforms;w.fogC.value.copy(scene.fog.color);w.fogD.value=scene.fog.density;w.tm.value=VIS.t||0;}}hdShadeFrame();hdAudFrame();}catch(e){hdLog(e,'frame');}return r;};}
 // 車後視角：鏡頭不鑽進雪牆

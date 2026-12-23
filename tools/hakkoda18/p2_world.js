@@ -19,8 +19,8 @@ function hdSnowFix(){const c=sim;if(!hdIs(L)||!HD18.W||!c.wcMask||!(c.speed<STK.
 // 小溪（山麓右側，融雪水）、地獄沼（第一個急彎內側的熱水池）、睡蓮沼（停車場旁邊的平地）：位置都在這裡，地形、水面、聲音讀同一份
 const HD_STR=[96,432];const hdStrD=s=>-(10.2+1.5*hdNz(s,.021,3.3,891)+.5*hdNz(s,.07,5.1,892));
 function hdStrE(s){return CM.ss(HD_STR[0],HD_STR[0]+34,s)*(1-CM.ss(HD_STR[1]-34,HD_STR[1],s));}
-const HD_POND={s:1180,d:29,R:18};
-function hdPondC(){const P=HD_POND;if(P.pts===pts)return P;P.pts=pts;const c=posAt(P.s,P.d);P.x=c.x;P.z=c.z;P.y=pts[Math.min(1172,pts.length-1)].y-.75;return P;}
+const HD_POND={s:1180,d:26,R:18};
+function hdPondC(){const P=HD_POND;if(P.pts===pts)return P;P.pts=pts;const c=posAt(P.s,P.d);P.x=c.x;P.z=c.z;P.y=pts[Math.min(1172,pts.length-1)].y-.30;return P;}
 function hdNumaY(){return pts[Math.min(3000,pts.length-1)].y+.42;}
 const HD_COLS=[4,8,14,23,38,66,118],HD_COLG=[6.4,9.4,14,21,34,56,98];
 function hdProf(lv,P){hdTab();const N=pts.length,PD=hdPondC(),yN=hdNumaY();
@@ -34,13 +34,13 @@ function hdProf(lv,P){hdTab();const N=pts.length,PD=hdPondC(),yN=hdNumaY();
   for(let c=0;c<4;c++){F.D[c]=lerp(D0[c],C[c][0],k);F.H[c]=lerp(H0[c]+(c>1?w:0),C[c][1],k);}
   for(let c=4;c<12;c++){const d=wide&&c<11?Math.max(dT+HD_COLS[c-4],F.D[c-1]+.6):Math.max(D0[c],F.D[c-1]+.6),dl=d-dT,g=gnd(d),nat=g+w*.95+un*(fbmN(sr*.028,d*.055+si*7,817,2)-.5)*Math.min(2.2,w+.8);
    F.D[c]=d;F.H[c]=lerp(H0[c]+w,lerp(w+.2,Math.max(nat,w*.35),CM.ss(0,16,dl)),k);}
-  if(!si&&sr>1090&&sr<1262)for(let c=3;c<12;c++){const d=F.D[c],x=q0.x+d*ch,z=q0.z-d*sh,q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+.3,PD.R+9,q);if(b>0)F.H[c]=lerp(F.H[c],PD.y-.45-q0.y,b);}   // 熱水池的窪地
+  if(!si&&sr>1090&&sr<1262)for(let c=3;c<12;c++){const d=F.D[c],x=q0.x+d*ch,z=q0.z-d*sh,q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+.3,PD.R+7,q);if(b>0)F.H[c]=lerp(F.H[c],PD.y-.45-q0.y,b);}   // 熱水池的窪地
   if(!si&&sr>2900){const e=CM.ss(2900,2950,sr);for(let c=5;c<11;c++){const d=F.D[c],b=e*CM.ss(12,20,d)*(1-CM.ss(80,125,d));F.H[c]=lerp(F.H[c],yN-q0.y,b);}}   // 睡蓮沼：雪蓋住的平地
   F.up=w>.55;}}
-// 地形顏色：山下春天的草地 → 殘雪 → 全白（同日光每 2 m 一列、12 欄）；每 80 m 一塊，遠的換粗的索引（同一份頂點）
+// 地形顏色：山下春天的草地 → 殘雪 → 全白（同日光每 2 m 一列、12 欄）
 const HD_GR=[[.40,.35,.19],[.46,.41,.24],[.31,.32,.15],[.42,.35,.21]];
 {const _t=nkTerrain;nkTerrain=function(lv){if(!hdIs(lv))return _t(lv);try{return hdTerrain(lv);}catch(e){hdLog(e,'terrain');return _t(lv);}};}
-function hdTerrain(lv){v19RmTerrain();const N=pts.length,P=nkProf(lv),NR=Math.ceil((N-1)/2)+1,PD=hdPondC(),CH=40;HD18.terr=[];
+function hdTerrain(lv){v19RmTerrain();const N=pts.length,P=nkProf(lv),NR=Math.ceil((N-1)/2)+1,PD=hdPondC(),CH=80;
  for(const side of[1,-1]){const si=side>0?0:1;
   const grp=splitGrid(NR,12,(r2,c)=>{const r=Math.min(r2*2,N-1),p=pts[r],F=P[si][r],d=F.D[c],h=F.H[c],w=HD18.W[si][Math.min(r,HD18.N-1)],f=HD18.F[si][Math.min(r,HD18.N-1)],x=p.x+side*d*Math.cos(p.h),z=p.z-side*d*Math.sin(p.h);
    const n2=vnoise(p.s*.12,c*1.3+si*5,821),n3=vnoise(p.s*.045+c*.4,si*7+c,823);let col;
@@ -51,21 +51,18 @@ function hdTerrain(lv){v19RmTerrain();const N=pts.length,P=nkProf(lv),NR=Math.ce
     const sn=w>.02?CM.ss(.05,.5,w+(n2-.5)*.6+hi*.3):CM.ss(.80,1.02,n3*.8+n2*.3+(p.s/430)*.26+hi*.10)*.95;   // 山下：背陰的凹處留幾塊殘雪
     const u=.90+.15*fbmN(p.s*.05,d*.08+si*3,829,2);col=mixC(g,[(.66+.08*n2)*u,(.72+.07*n2)*u,(.815+.06*n2)*lerp(u,1,.35)],sn);
     if(si&&c>2&&c<7&&p.s<HD_STR[1]){const e=hdStrE(p.s);col=mixC(col,c===4||c===5?[.17,.16,.12]:[.27,.30,.13],e*.85);}                                       // 小溪邊：濕土、剛冒出來的綠
-    if(!si&&p.s>1090&&p.s<1262){const q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+3.2+2.2*n2,PD.R+5.5+2.2*n2,q);if(b>0)col=mixC(col,[.42+.1*n2,.39+.08*n2,.28+.05*n3],b);}}                       // 熱水池邊：雪融光，露出黃灰色的石頭
+    if(!si&&p.s>1090&&p.s<1262){const q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+1.2+1.8*n2,PD.R+3.0+1.8*n2,q);if(b>0)col=mixC(col,[.37+.1*n2,.35+.08*n2,.28+.05*n3],b);}}                       // 熱水池邊：雪融光，露出黃灰色的石頭
    const k=.96+.05*n2;return{x,y:p.y+h,z,c:col.map(v=>v*k),u:d/9,v:p.s/9};},MAT.terrain,CH);
-  grp.children.forEach((m,q)=>{const r0=q*CH,r1=Math.min(NR-1,r0+CH),hi=m.geometry,cs=[0,1,2,3,5,7,9,11],I=[];
-   for(let a=r0;a<r1;a+=4){const b=Math.min(r1,a+4);for(let c=0;c<7;c++){const i=a*12+cs[c],i2=a*12+cs[c+1],j=b*12+cs[c],j2=b*12+cs[c+1];I.push(i,j,i2,i2,j,j2);}}
-   const p=pts[Math.min(N-1,(r0+r1))];m.userData.hdT=hdLoGeo(hi,I);m.userData.hdT.x=p.x;m.userData.hdT.z=p.z;HD18.terr.push(m);});
   world.add(grp);}}
 function hdLoGeo(hi,I){const lo=new THREE.BufferGeometry();for(const n in hi.attributes)lo.setAttribute(n,hi.attributes[n]);lo.setIndex(I);lo.boundingBox=hi.boundingBox;lo.boundingSphere=hi.boundingSphere;return{hi,lo};}
-// 路面（17 欄、每 1 m 一列，原本每 192 m 一塊、不分遠近）→ 每 48 m 一塊，遠的每 6 m 一列、4 欄
-function hdRoadLod(){const N=pts.length;HD18.road=[];for(const grp of world.children){if(!grp.isGroup||!grp.children[0]||!hdRoadM(grp.children[0].material))continue;
-  for(const o of grp.children.slice()){const G=o.geometry;if(!o.isMesh||!G.index||!G.attributes.position||G.attributes.position.count!==N*17||G.index.count%96)continue;const I=G.index.array,r0=Math.floor(I[0]/17),n=I.length/96,v=new THREE.Vector3();
-   for(let a=0;a<n;a+=48){const b=Math.min(n,a+48),hi=new THREE.BufferGeometry();for(const k in G.attributes)hi.setAttribute(k,G.attributes[k]);hi.setIndex(new THREE.BufferAttribute(I.slice(a*96,b*96),1));const bx=new THREE.Box3();for(let i=(r0+a)*17;i<(r0+b+1)*17;i+=4)bx.expandByPoint(v.fromBufferAttribute(G.attributes.position,i));hi.boundingBox=bx;hi.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());
-    const cs=[0,1,8,15,16],L2=[];for(let q=a;q<b;q+=6){const e=Math.min(b,q+6);for(let c=0;c<4;c++){const i=(r0+q)*17+cs[c],i2=(r0+q)*17+cs[c+1],j=(r0+e)*17+cs[c],j2=(r0+e)*17+cs[c+1];L2.push(i,j,i2,i2,j,j2);}}
-    const m=new THREE.Mesh(hi,o.material),p=pts[Math.min(N-1,r0+((a+b)>>1))];m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;Object.assign(m.userData,o.userData);m.userData.hdT=Object.assign(hdLoGeo(hi,L2),{x:p.x,z:p.z});grp.add(m);HD18.road.push(m);}
-   grp.remove(o);}
-  return;}}
+// 路面（17 欄、每 1 m 一列）和地形（12 欄、每 2 m 一列）：遊戲建完世界後切成 190 m 一塊、不分遠近 → 這裡重新切小塊，遠的換粗的索引
+function hdGridLod(grp,cols,rowM,CH,step,cs,out){const rows=Math.round(grp.children[0].geometry.attributes.position.count/cols),N=pts.length,per=(cols-1)*6;for(const o of grp.children.slice()){const G=o.geometry;if(!o.isMesh||!G.index||G.attributes.position.count!==rows*cols||G.index.count%per)continue;const I=G.index.array,r0=Math.floor(I[0]/cols),n=I.length/per,v=new THREE.Vector3();
+  for(let a=0;a<n;a+=CH){const b=Math.min(n,a+CH),hi=new THREE.BufferGeometry();for(const k in G.attributes)hi.setAttribute(k,G.attributes[k]);hi.setIndex(new THREE.BufferAttribute(I.slice(a*per,b*per),1));const bx=new THREE.Box3();for(let i=(r0+a)*cols;i<(r0+b+1)*cols;i++)bx.expandByPoint(v.fromBufferAttribute(G.attributes.position,i));hi.boundingBox=bx;hi.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());
+   const L2=[];for(let q=a;q<b;q+=step){const e=Math.min(b,q+step);for(let c=0;c<cs.length-1;c++){const i=(r0+q)*cols+cs[c],i2=(r0+q)*cols+cs[c+1],j=(r0+e)*cols+cs[c],j2=(r0+e)*cols+cs[c+1];L2.push(i,j,i2,i2,j,j2);}}
+   const m=new THREE.Mesh(hi,o.material),p=pts[Math.min(N-1,(r0+((a+b)>>1))*rowM)];m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;Object.assign(m.userData,o.userData);m.userData.hdT=Object.assign(hdLoGeo(hi,L2),{x:p.x,z:p.z});grp.add(m);out.push(m);}
+  grp.remove(o);}}
+function hdSurfLod(){HD18.road=[];HD18.terr=[];const N=pts.length;for(const grp of world.children){if(!grp.isGroup||!grp.children[0]||!grp.children[0].isMesh)continue;const m=grp.children[0].material,A=grp.children[0].geometry.attributes.position;if(!A)continue;
+  if(hdRoadM(m)&&A.count===N*17)hdGridLod(grp,17,1,48,6,[0,1,8,15,16],HD18.road);else if(m===MAT.terrain&&A.count===(Math.ceil((N-1)/2)+1)*12)hdGridLod(grp,12,2,40,4,[0,1,2,3,5,7,9,11],HD18.terr);}}
 const hdRoadM=m=>m===MAT.road||m===MAT.roadWet||m===MAT.roadGloss;
 /* ---------- 雪牆貼圖：一整年的積雪一層一層的線、除雪機的刮痕（1024×1024＝寬 14 m × 高 10.5 m，左右接得起來） ---------- */
 function hdWallTex(){if(HD18.wallTex)return HD18.wallTex;const S=1024,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),im=g.createImageData(S,S),D=im.data,R=rng(18403);
@@ -167,7 +164,7 @@ void main(){float d=vB.x,s=vB.z,ns=smoothstep(110.,45.,vZ);
  float rim=smoothstep(.24,.36,f)*(1.-smoothstep(.36,.52,f));over(col,al,vec3(.022,.028,.038)+skyC*fr*.35,rim*.42);   // 冰邊一圈化開的水
  over(col,al,ic,ia*(.77-.15*rut+.10*(b-.5)));
  // 牆腳：零碎的殘雪（貼地、很薄，壓得過去）
- float sn=n2(vec2(d*2.3+s*.2,s*1.15))*.62+b*.28+c*.14+.62*smoothstep(.85,-.05,vB.w+(a-.5)*.7)-.12*sh;float sa=smoothstep(.80,.93,sn)*smoothstep(3.4,1.3,vB.w+(a-.5));
+ float sn=n2(vec2(d*2.3+s*.2,s*1.15))*.62+b*.28+c*.14+.62*smoothstep(.85,-.05,vB.w+(a-.5)*.7)-.12*sh;float sa=smoothstep(.80,.93,sn)*max(smoothstep(1.9,.8,vB.w+(a-.5)*.8),.75*smoothstep(.80,.90,n2(vec2(d*1.3+s*.4,s*.21)))*smoothstep(4.,2.6,vB.w));
  over(col,al,mix(vec3(.74,.80,.86),vec3(.33,.43,.60),sh)*(.9+.2*c),sa*.88);
  // 車子底下的接地暗影（冰和陰影蓋在原本的車影上面，沒有這一塊車子會像浮著）
  for(int i=0;i<2;i++){if(cE[i].w<=0.)continue;vec2 q=vW.xz-cP[i].xy;float lx=abs(q.x*cP[i].w-q.y*cP[i].z),lz=q.x*cP[i].z+q.y*cP[i].w,e=max(lx-cE[i].x,max(lz-cE[i].y,-lz-cE[i].z));over(col,al,vec3(.012,.018,.030),cE[i].w*smoothstep(.42,-.42,e));}

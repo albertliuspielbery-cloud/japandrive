@@ -38829,8 +38829,8 @@ function hdSnowFix(){const c=sim;if(!hdIs(L)||!HD18.W||!c.wcMask||!(c.speed<STK.
 // 小溪（山麓右側，融雪水）、地獄沼（第一個急彎內側的熱水池）、睡蓮沼（停車場旁邊的平地）：位置都在這裡，地形、水面、聲音讀同一份
 const HD_STR=[96,432];const hdStrD=s=>-(10.2+1.5*hdNz(s,.021,3.3,891)+.5*hdNz(s,.07,5.1,892));
 function hdStrE(s){return CM.ss(HD_STR[0],HD_STR[0]+34,s)*(1-CM.ss(HD_STR[1]-34,HD_STR[1],s));}
-const HD_POND={s:1180,d:29,R:18};
-function hdPondC(){const P=HD_POND;if(P.pts===pts)return P;P.pts=pts;const c=posAt(P.s,P.d);P.x=c.x;P.z=c.z;P.y=pts[Math.min(1172,pts.length-1)].y-.75;return P;}
+const HD_POND={s:1180,d:26,R:18};
+function hdPondC(){const P=HD_POND;if(P.pts===pts)return P;P.pts=pts;const c=posAt(P.s,P.d);P.x=c.x;P.z=c.z;P.y=pts[Math.min(1172,pts.length-1)].y-.30;return P;}
 function hdNumaY(){return pts[Math.min(3000,pts.length-1)].y+.42;}
 const HD_COLS=[4,8,14,23,38,66,118],HD_COLG=[6.4,9.4,14,21,34,56,98];
 function hdProf(lv,P){hdTab();const N=pts.length,PD=hdPondC(),yN=hdNumaY();
@@ -38844,13 +38844,13 @@ function hdProf(lv,P){hdTab();const N=pts.length,PD=hdPondC(),yN=hdNumaY();
   for(let c=0;c<4;c++){F.D[c]=lerp(D0[c],C[c][0],k);F.H[c]=lerp(H0[c]+(c>1?w:0),C[c][1],k);}
   for(let c=4;c<12;c++){const d=wide&&c<11?Math.max(dT+HD_COLS[c-4],F.D[c-1]+.6):Math.max(D0[c],F.D[c-1]+.6),dl=d-dT,g=gnd(d),nat=g+w*.95+un*(fbmN(sr*.028,d*.055+si*7,817,2)-.5)*Math.min(2.2,w+.8);
    F.D[c]=d;F.H[c]=lerp(H0[c]+w,lerp(w+.2,Math.max(nat,w*.35),CM.ss(0,16,dl)),k);}
-  if(!si&&sr>1090&&sr<1262)for(let c=3;c<12;c++){const d=F.D[c],x=q0.x+d*ch,z=q0.z-d*sh,q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+.3,PD.R+9,q);if(b>0)F.H[c]=lerp(F.H[c],PD.y-.45-q0.y,b);}   // 熱水池的窪地
+  if(!si&&sr>1090&&sr<1262)for(let c=3;c<12;c++){const d=F.D[c],x=q0.x+d*ch,z=q0.z-d*sh,q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+.3,PD.R+7,q);if(b>0)F.H[c]=lerp(F.H[c],PD.y-.45-q0.y,b);}   // 熱水池的窪地
   if(!si&&sr>2900){const e=CM.ss(2900,2950,sr);for(let c=5;c<11;c++){const d=F.D[c],b=e*CM.ss(12,20,d)*(1-CM.ss(80,125,d));F.H[c]=lerp(F.H[c],yN-q0.y,b);}}   // 睡蓮沼：雪蓋住的平地
   F.up=w>.55;}}
-// 地形顏色：山下春天的草地 → 殘雪 → 全白（同日光每 2 m 一列、12 欄）；每 80 m 一塊，遠的換粗的索引（同一份頂點）
+// 地形顏色：山下春天的草地 → 殘雪 → 全白（同日光每 2 m 一列、12 欄）
 const HD_GR=[[.40,.35,.19],[.46,.41,.24],[.31,.32,.15],[.42,.35,.21]];
 {const _t=nkTerrain;nkTerrain=function(lv){if(!hdIs(lv))return _t(lv);try{return hdTerrain(lv);}catch(e){hdLog(e,'terrain');return _t(lv);}};}
-function hdTerrain(lv){v19RmTerrain();const N=pts.length,P=nkProf(lv),NR=Math.ceil((N-1)/2)+1,PD=hdPondC(),CH=40;HD18.terr=[];
+function hdTerrain(lv){v19RmTerrain();const N=pts.length,P=nkProf(lv),NR=Math.ceil((N-1)/2)+1,PD=hdPondC(),CH=80;
  for(const side of[1,-1]){const si=side>0?0:1;
   const grp=splitGrid(NR,12,(r2,c)=>{const r=Math.min(r2*2,N-1),p=pts[r],F=P[si][r],d=F.D[c],h=F.H[c],w=HD18.W[si][Math.min(r,HD18.N-1)],f=HD18.F[si][Math.min(r,HD18.N-1)],x=p.x+side*d*Math.cos(p.h),z=p.z-side*d*Math.sin(p.h);
    const n2=vnoise(p.s*.12,c*1.3+si*5,821),n3=vnoise(p.s*.045+c*.4,si*7+c,823);let col;
@@ -38861,21 +38861,18 @@ function hdTerrain(lv){v19RmTerrain();const N=pts.length,P=nkProf(lv),NR=Math.ce
     const sn=w>.02?CM.ss(.05,.5,w+(n2-.5)*.6+hi*.3):CM.ss(.80,1.02,n3*.8+n2*.3+(p.s/430)*.26+hi*.10)*.95;   // 山下：背陰的凹處留幾塊殘雪
     const u=.90+.15*fbmN(p.s*.05,d*.08+si*3,829,2);col=mixC(g,[(.66+.08*n2)*u,(.72+.07*n2)*u,(.815+.06*n2)*lerp(u,1,.35)],sn);
     if(si&&c>2&&c<7&&p.s<HD_STR[1]){const e=hdStrE(p.s);col=mixC(col,c===4||c===5?[.17,.16,.12]:[.27,.30,.13],e*.85);}                                       // 小溪邊：濕土、剛冒出來的綠
-    if(!si&&p.s>1090&&p.s<1262){const q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+3.2+2.2*n2,PD.R+5.5+2.2*n2,q);if(b>0)col=mixC(col,[.42+.1*n2,.39+.08*n2,.28+.05*n3],b);}}                       // 熱水池邊：雪融光，露出黃灰色的石頭
+    if(!si&&p.s>1090&&p.s<1262){const q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+1.2+1.8*n2,PD.R+3.0+1.8*n2,q);if(b>0)col=mixC(col,[.37+.1*n2,.35+.08*n2,.28+.05*n3],b);}}                       // 熱水池邊：雪融光，露出黃灰色的石頭
    const k=.96+.05*n2;return{x,y:p.y+h,z,c:col.map(v=>v*k),u:d/9,v:p.s/9};},MAT.terrain,CH);
-  grp.children.forEach((m,q)=>{const r0=q*CH,r1=Math.min(NR-1,r0+CH),hi=m.geometry,cs=[0,1,2,3,5,7,9,11],I=[];
-   for(let a=r0;a<r1;a+=4){const b=Math.min(r1,a+4);for(let c=0;c<7;c++){const i=a*12+cs[c],i2=a*12+cs[c+1],j=b*12+cs[c],j2=b*12+cs[c+1];I.push(i,j,i2,i2,j,j2);}}
-   const p=pts[Math.min(N-1,(r0+r1))];m.userData.hdT=hdLoGeo(hi,I);m.userData.hdT.x=p.x;m.userData.hdT.z=p.z;HD18.terr.push(m);});
   world.add(grp);}}
 function hdLoGeo(hi,I){const lo=new THREE.BufferGeometry();for(const n in hi.attributes)lo.setAttribute(n,hi.attributes[n]);lo.setIndex(I);lo.boundingBox=hi.boundingBox;lo.boundingSphere=hi.boundingSphere;return{hi,lo};}
-// 路面（17 欄、每 1 m 一列，原本每 192 m 一塊、不分遠近）→ 每 48 m 一塊，遠的每 6 m 一列、4 欄
-function hdRoadLod(){const N=pts.length;HD18.road=[];for(const grp of world.children){if(!grp.isGroup||!grp.children[0]||!hdRoadM(grp.children[0].material))continue;
-  for(const o of grp.children.slice()){const G=o.geometry;if(!o.isMesh||!G.index||!G.attributes.position||G.attributes.position.count!==N*17||G.index.count%96)continue;const I=G.index.array,r0=Math.floor(I[0]/17),n=I.length/96,v=new THREE.Vector3();
-   for(let a=0;a<n;a+=48){const b=Math.min(n,a+48),hi=new THREE.BufferGeometry();for(const k in G.attributes)hi.setAttribute(k,G.attributes[k]);hi.setIndex(new THREE.BufferAttribute(I.slice(a*96,b*96),1));const bx=new THREE.Box3();for(let i=(r0+a)*17;i<(r0+b+1)*17;i+=4)bx.expandByPoint(v.fromBufferAttribute(G.attributes.position,i));hi.boundingBox=bx;hi.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());
-    const cs=[0,1,8,15,16],L2=[];for(let q=a;q<b;q+=6){const e=Math.min(b,q+6);for(let c=0;c<4;c++){const i=(r0+q)*17+cs[c],i2=(r0+q)*17+cs[c+1],j=(r0+e)*17+cs[c],j2=(r0+e)*17+cs[c+1];L2.push(i,j,i2,i2,j,j2);}}
-    const m=new THREE.Mesh(hi,o.material),p=pts[Math.min(N-1,r0+((a+b)>>1))];m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;Object.assign(m.userData,o.userData);m.userData.hdT=Object.assign(hdLoGeo(hi,L2),{x:p.x,z:p.z});grp.add(m);HD18.road.push(m);}
-   grp.remove(o);}
-  return;}}
+// 路面（17 欄、每 1 m 一列）和地形（12 欄、每 2 m 一列）：遊戲建完世界後切成 190 m 一塊、不分遠近 → 這裡重新切小塊，遠的換粗的索引
+function hdGridLod(grp,cols,rowM,CH,step,cs,out){const rows=Math.round(grp.children[0].geometry.attributes.position.count/cols),N=pts.length,per=(cols-1)*6;for(const o of grp.children.slice()){const G=o.geometry;if(!o.isMesh||!G.index||G.attributes.position.count!==rows*cols||G.index.count%per)continue;const I=G.index.array,r0=Math.floor(I[0]/cols),n=I.length/per,v=new THREE.Vector3();
+  for(let a=0;a<n;a+=CH){const b=Math.min(n,a+CH),hi=new THREE.BufferGeometry();for(const k in G.attributes)hi.setAttribute(k,G.attributes[k]);hi.setIndex(new THREE.BufferAttribute(I.slice(a*per,b*per),1));const bx=new THREE.Box3();for(let i=(r0+a)*cols;i<(r0+b+1)*cols;i++)bx.expandByPoint(v.fromBufferAttribute(G.attributes.position,i));hi.boundingBox=bx;hi.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());
+   const L2=[];for(let q=a;q<b;q+=step){const e=Math.min(b,q+step);for(let c=0;c<cs.length-1;c++){const i=(r0+q)*cols+cs[c],i2=(r0+q)*cols+cs[c+1],j=(r0+e)*cols+cs[c],j2=(r0+e)*cols+cs[c+1];L2.push(i,j,i2,i2,j,j2);}}
+   const m=new THREE.Mesh(hi,o.material),p=pts[Math.min(N-1,(r0+((a+b)>>1))*rowM)];m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;Object.assign(m.userData,o.userData);m.userData.hdT=Object.assign(hdLoGeo(hi,L2),{x:p.x,z:p.z});grp.add(m);out.push(m);}
+  grp.remove(o);}}
+function hdSurfLod(){HD18.road=[];HD18.terr=[];const N=pts.length;for(const grp of world.children){if(!grp.isGroup||!grp.children[0]||!grp.children[0].isMesh)continue;const m=grp.children[0].material,A=grp.children[0].geometry.attributes.position;if(!A)continue;
+  if(hdRoadM(m)&&A.count===N*17)hdGridLod(grp,17,1,48,6,[0,1,8,15,16],HD18.road);else if(m===MAT.terrain&&A.count===(Math.ceil((N-1)/2)+1)*12)hdGridLod(grp,12,2,40,4,[0,1,2,3,5,7,9,11],HD18.terr);}}
 const hdRoadM=m=>m===MAT.road||m===MAT.roadWet||m===MAT.roadGloss;
 /* ---------- 雪牆貼圖：一整年的積雪一層一層的線、除雪機的刮痕（1024×1024＝寬 14 m × 高 10.5 m，左右接得起來） ---------- */
 function hdWallTex(){if(HD18.wallTex)return HD18.wallTex;const S=1024,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),im=g.createImageData(S,S),D=im.data,R=rng(18403);
@@ -38977,7 +38974,7 @@ void main(){float d=vB.x,s=vB.z,ns=smoothstep(110.,45.,vZ);
  float rim=smoothstep(.24,.36,f)*(1.-smoothstep(.36,.52,f));over(col,al,vec3(.022,.028,.038)+skyC*fr*.35,rim*.42);   // 冰邊一圈化開的水
  over(col,al,ic,ia*(.77-.15*rut+.10*(b-.5)));
  // 牆腳：零碎的殘雪（貼地、很薄，壓得過去）
- float sn=n2(vec2(d*2.3+s*.2,s*1.15))*.62+b*.28+c*.14+.62*smoothstep(.85,-.05,vB.w+(a-.5)*.7)-.12*sh;float sa=smoothstep(.80,.93,sn)*smoothstep(3.4,1.3,vB.w+(a-.5));
+ float sn=n2(vec2(d*2.3+s*.2,s*1.15))*.62+b*.28+c*.14+.62*smoothstep(.85,-.05,vB.w+(a-.5)*.7)-.12*sh;float sa=smoothstep(.80,.93,sn)*max(smoothstep(1.9,.8,vB.w+(a-.5)*.8),.75*smoothstep(.80,.90,n2(vec2(d*1.3+s*.4,s*.21)))*smoothstep(4.,2.6,vB.w));
  over(col,al,mix(vec3(.74,.80,.86),vec3(.33,.43,.60),sh)*(.9+.2*c),sa*.88);
  // 車子底下的接地暗影（冰和陰影蓋在原本的車影上面，沒有這一塊車子會像浮著）
  for(int i=0;i<2;i++){if(cE[i].w<=0.)continue;vec2 q=vW.xz-cP[i].xy;float lx=abs(q.x*cP[i].w-q.y*cP[i].z),lz=q.x*cP[i].z+q.y*cP[i].w,e=max(lx-cE[i].x,max(lz-cE[i].y,-lz-cE[i].z));over(col,al,vec3(.012,.018,.030),cE[i].w*smoothstep(.42,-.42,e));}
@@ -39202,7 +39199,7 @@ function hdPole(){const b=new CM.Buf(),s=HD_POLE,w=Math.min(9,Math.floor(hdW(s,1
 function hdSnowField(lv){const P=[],I=[],strip=(F,w,n)=>{const o=P.length/3;let k=0;for(let i=0;i<=n;i++){const t=i/n,[s,d]=F(t),[s2,d2]=F(Math.min(1,t+.01)),[s1,d1]=F(Math.max(0,t-.01)),q=posAt(s,d),a=posAt(s2,d2),c=posAt(s1,d1);let nx=a.z-c.z,nz=-(a.x-c.x);const l=Math.hypot(nx,nz)||1;nx*=w/l;nz*=w/l;for(const e of[1,-1]){const x=q.x+nx*e,z=q.z+nz*e;P.push(x,v19TerrAt(lv,s,d)+.07,z);}if(k++){const j=o+k*2-2;I.push(j-2,j,j-1,j-1,j,j+1);}}};
  for(const[s0,s1,d0,d1,am,fr]of[[2520,2585,13,66,3.6,7],[2560,2600,12,74,4.2,6],[2610,2668,14,60,3.2,8],[2705,2752,12,70,4.0,6.5]])for(const e of[-.16,.16])strip(t=>[lerp(s0,s1,t)+Math.sin(t*fr*Math.PI)*am+e,lerp(d0,d1,t)],.075,64);
  for(const[s0,d0,s1,d1]of[[2480,11,2660,58],[2790,-14,2690,-48]])for(const e of[-.14,.14])strip(t=>[lerp(s0,s1,t),lerp(d0,d1,t)+Math.sin(t*9)*1.4+e],.06,48);     // 往上爬的登山路線
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeBoundingSphere();const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x9db4d2,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));m.userData.hdProp=9;m.userData.lbNoRecv=1;world.add(m);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeBoundingSphere();const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x86a3c8,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4}));m.userData.hdProp=9;m.userData.lbNoRecv=1;world.add(m);
  const b=new CM.Buf();[[2632,51,0xd8412f],[2622,48.6,0x2d6fb8],[2609,45,0xe8b22a]].forEach(([s,d,c],i)=>{const S=hdSite(s,d,1.15),y=v19TerrAt(lv,s,d)-S.p.y,CO=hdC(c),BK=hdC(0x23262c),SK=hdC(0xd9b28c);for(const x of[-.14,.14]){hdBox(b,S,.08,.03,1.75,x,y+.05,.1,hdC(0x3a4654));b.geo(CM.cyl(S.T(x,y+.08,x*.9),S.T(x*.6,y+.86,-.02),.075,.09,6),BK);}
   b.geo(CM.cyl(S.T(0,y+.84,-.02),S.T(0,y+1.42,.10),.17,.2,8),CO);b.geo(S.put(new THREE.SphereGeometry(.12,8,6),0,y+1.6,.14),SK);b.geo(S.put(new THREE.SphereGeometry(.135,8,5,0,6.3,0,1.6),0,y+1.63,.13),i%2?BK:hdC(0xf0f0ee));hdBox(b,S,.3,.5,.2,0,y+1.18,-.2,i%2?hdC(0xe8701c):hdC(0x3d6b52));
   for(const x of[-1,1]){b.geo(CM.cyl(S.T(x*.2,y+1.32,.08),S.T(x*.32,y+1.0,.38),.055,.05,6),CO);b.geo(CM.cyl(S.T(x*.33,y+1.05,.4),S.T(x*.40,y+.06,.34-x*.2),.014,.014,4),BK);}});hdAddMesh(b,null,230,1);}
@@ -39213,7 +39210,7 @@ function hdLotDress(lv){const b=new CM.Buf(),WD=hdC(0x6d4f34),SN=hdC(0xe9eef6),S
  hdAddMesh(b,null,190,1);}
 function hdFullBuild(lv){for(const[n,f]of[['foot',()=>hdFoot(lv)],['water',()=>hdWater(lv)],['sukayu',()=>hdSukayu(lv)],['pole',()=>hdPole()],['field',()=>hdSnowField(lv)],['lot',()=>hdLotDress(lv)]])try{f();}catch(e){hdLog(e,n);}}
 /* ---------- 車子在牆影裡：車身跟著暗（只在畫主畫面那一刻改材質的顏色，畫完馬上還原，別的地方拿到的都是原本的顏色） ---------- */
-const HDS={car:null,n:-1,ms:[],k:0,bus:null,bn:-1,bms:[],bk:0,i:0,bi:0,t:0};
+const HDS={car:null,n:-1,ms:[],k:0,bus:null,busO:null,bn:-1,bms:[],bk:0,i:0,bi:0,t:0,in:0};
 function hdMsOf(o,A){A.length=0;const S=new Set();o.traverse(m=>{if(!m.isMesh||!m.material)return;for(const q of Array.isArray(m.material)?m.material:[m.material])if(q.color&&(q.isMeshPhongMaterial||q.isMeshLambertMaterial||q.isMeshStandardMaterial)&&!S.has(q)){S.add(q);A.push({m:q,r:0,g:0,b:0,sr:0,sg:0,sb:0,e:0});}});return A;}
 function hdShLoc(x,z,hint){let l=locate(x,z,clamp(hint|0,0,pts.length-1));if(Math.abs(l.d)>12){l=locate(x,z,hdNearI(x,z));}return l;}
 // (s,d) 附近、離路面 h 高的地方有多少在陰影裡（0～1）
@@ -39221,12 +39218,13 @@ function hdShAt(s,d,h){return CM.ss(-.25,.45,hdE(s,clamp(d,-3.9,3.9))-h);}
 function hdDimSet(A,k){const v=1-.52*k,w=1-.9*k;for(let i=0;i<A.length;i++){const q=A[i],m=q.m;q.r=m.color.r;q.g=m.color.g;q.b=m.color.b;m.color.setRGB(q.r*v*(1-.05*k),q.g*v,q.b*v*(1+.10*k));if(m.specular){q.sr=m.specular.r;q.sg=m.specular.g;q.sb=m.specular.b;m.specular.multiplyScalar(w);}if(m.isMeshStandardMaterial){q.e=m.envMapIntensity;m.envMapIntensity*=1-.35*k;}}}
 function hdDimOff(A){for(let i=A.length-1;i>=0;i--){const q=A[i],m=q.m;m.color.setRGB(q.r,q.g,q.b);if(m.specular)m.specular.setRGB(q.sr,q.sg,q.sb);if(m.isMeshStandardMaterial)m.envMapIntensity=q.e;}}
 function hdShadeFrame(){const H=HDS;H.on=0;if(!hdIs(L)||!world||!car||!HD18.W||!HD18.ovMat)return;const U=HD18.ovMat.uniforms,p=car.position,h=car.rotation.y,l=hdShLoc(p.x,p.z,H.i);H.i=l.i;const[lf,lr,hw]=carCorners();
- if(H.car!==car||(H.t++%40)===0){H.car=car;hdMsOf(car,H.ms);}
  let a=0;for(const z of[lf*.8,0,-lr*.8])for(const x of[-hw*.8,hw*.8])a+=hdShAt(l.s+z,l.d+x,.75);H.k=a/6;
  U.cP.value[0].set(p.x,p.z,Math.sin(h),Math.cos(h));U.cE.value[0].set(hw-.08,lf-.25,lr-.2,car.visible?.60:0);
- const b=typeof VIS3!=='undefined'&&VIS3.objs&&VIS3.objs.hdb,on=b&&b.visible&&b.parent;if(on){if(H.bus!==b||(H.t%40)===1){H.bus=b;hdMsOf(b,H.bms);}const q=hdShLoc(b.position.x,b.position.z,H.bi);H.bi=q.i;let c=0;for(const z of[-4,0,4])for(const x of[-1,1])c+=hdShAt(q.s+z,q.d+x,1.6);H.bk=c/6;U.cP.value[1].set(b.position.x,b.position.z,Math.sin(b.rotation.y),Math.cos(b.rotation.y));U.cE.value[1].set(1.2,5.3,5.3,.62);}else{H.bk=0;U.cE.value[1].w=0;}
+ const b=typeof VIS3!=='undefined'&&VIS3.objs&&VIS3.objs.hdb,on=b&&b.visible&&b.parent;if(on){H.busO=b;const q=hdShLoc(b.position.x,b.position.z,H.bi);H.bi=q.i;let c=0;for(const z of[-4,0,4])for(const x of[-1,1])c+=hdShAt(q.s+z,q.d+x,1.6);H.bk=c/6;U.cP.value[1].set(b.position.x,b.position.z,Math.sin(b.rotation.y),Math.cos(b.rotation.y));U.cE.value[1].set(1.2,5.3,5.3,.62);}else{H.busO=null;H.bk=0;U.cE.value[1].w=0;}
  H.on=1;}
-queueMicrotask(()=>{const _r=renderer.render;renderer.render=function(sc,cm){if(sc!==scene||!hdIs(L)||!HDS.on||state==='menu')return _r.apply(this,arguments);const a=HDS.k>.02,b=HDS.bk>.02&&HDS.bms.length;if(a)hdDimSet(HDS.ms,HDS.k);if(b)hdDimSet(HDS.bms,HDS.bk);try{return _r.apply(this,arguments);}finally{if(b)hdDimOff(HDS.bms);if(a)hdDimOff(HDS.ms);}};});
+// 材質清單只在開始畫之前抓：visFrame 有時是在畫的過程中才跑，那時候抓會抓到變暗的顏色
+function hdShList(){const H=HDS,n=H.t++;if(H.car!==car||n%40===0){H.car=car;if(car)hdMsOf(car,H.ms);else H.ms.length=0;}if(H.busO&&(H.bus!==H.busO||n%40===1)){H.bus=H.busO;hdMsOf(H.busO,H.bms);}}
+queueMicrotask(()=>{const _r=renderer.render;renderer.render=function(sc,cm){if(sc!==scene||HDS.in||!hdIs(L)||!HDS.on||state==='menu')return _r.apply(this,arguments);hdShList();const a=HDS.k>.02,b=HDS.bk>.02&&HDS.bms.length;HDS.in=1;if(a)hdDimSet(HDS.ms,HDS.k);if(b)hdDimSet(HDS.bms,HDS.bk);try{return _r.apply(this,arguments);}finally{if(b)hdDimOff(HDS.bms);if(a)hdDimOff(HDS.ms);HDS.in=0;}};});
 /* ---------- 聲音：融雪的水聲、滴水、雪牆把車聲彈回來 ---------- */
 const HDA={ctx:null,n:null,dT:0,w:0,wet:0,dl:0};
 function hdWatK(s){const a=hdStrE(s)*.95,b=.50*CM.ss(430,540,s)*(1-CM.ss(1380,1470,s)),c=.24*CM.ss(1440,1500,s)*(1-CM.ss(2260,2400,s)),d=.16*CM.ss(2260,2400,s);return Math.max(a,b,c,d);}
@@ -39397,7 +39395,7 @@ const HD_FAIL={bus:[hd18T('你撞上了對向的觀光巴士。','You hit the on
 function hdSunSet(){if(!hdIs(L)||TOD.key!=='day'||!HD18.sun)return;VIS.sunDir=HD18.sun.clone();sun.position.copy(sun.target.position).addScaledVector(VIS.sunDir,110);visDome.material.uniforms.sunD.value.copy(VIS.sunDir);VIS_SPK.spSun.value.copy(VIS.sunDir);}
 {const _s=setTimeOfDay;setTimeOfDay=function(k){const r=_s(k);try{hdSunSet();}catch(e){hdLog(e,'sun');}return r;};}
 queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const h=hdIs(lv);if(h){hdTab();HD18.build=true;}let r;try{r=_bw.apply(this,arguments);}finally{HD18.build=false;}try{if(h)hdPost(lv);}catch(e){hdLog(e,'post');}return r;};});
-function hdPost(lv){if(!world)return;hdMtn();try{hdMarkSplit();hdRoadTone();hdRoadLod();}catch(e){hdLog(e,'mark');}try{hdTreeDress(lv);}catch(e){hdLog(e,'tree dress');}HD18.mt.userData.near=null;for(const m of FJ.rings||[])m.scale.y=.42;
+function hdPost(lv){if(!world)return;hdMtn();try{hdMarkSplit();hdRoadTone();hdSurfLod();}catch(e){hdLog(e,'mark');}try{hdTreeDress(lv);}catch(e){hdLog(e,'tree dress');}HD18.mt.userData.near=null;for(const m of FJ.rings||[])m.scale.y=.42;
  if(scene.fog&&fogBase>.004){fogBase*=HD18.fogK;scene.fog.density*=HD18.fogK;}}
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(hdIs(L)&&HD18.mesh.length)hdLod();hdMtnFrame();if(hdIs(L)&&HD18.ovMat){const u=HD18.ovMat.uniforms;u.fogC.value.copy(scene.fog.color);u.fogD.value=scene.fog.density;u.tm.value=VIS.t||0;if(HD_WAT){const w=HD_WAT.uniforms;w.fogC.value.copy(scene.fog.color);w.fogD.value=scene.fog.density;w.tm.value=VIS.t||0;}}hdShadeFrame();hdAudFrame();}catch(e){hdLog(e,'frame');}return r;};}
 // 車後視角：鏡頭不鑽進雪牆
