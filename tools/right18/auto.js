@@ -16,7 +16,7 @@ module.exports=`window.__rta=async function(o){o=o||{};const D=window.__dojo,M=o
   if(fx>-34&&!cl&&m!=='run')v=Math.min(v,Math.max(15,15+(-17-fx)*1.05));if(cl&&c.s<J.X+RT_L+3)v=18;
   if(m==='str')v=20;
   else if(!cl){let w='turn';if(!go){const Tq=J.type;
-    if(m==='rush'||m==='lane'&&Tq==='A'){w='turn';}else if(m==='run'){w='turn';v=o.v||36;if(fx>RT_ST)v=22;}else if(m==='red'){w=S.ph==='R'?'turn':fx<RT_IN?'line':'turn';}
+    if(m==='rush'||m==='lane'&&Tq==='A'){w='turn';}else if(m==='run'){w='turn';v=o.v||36;if(fx>RT_ST)v=22;}else if(m==='red'){w=S.ph==='R'&&(Tq!=='E'||S.t>2.4)?'turn':fx<RT_IN?'line':'turn';}
     else if(Tq==='D'){w=S.ph==='RA'&&S.t>.5?'turn':(m==='mid'?'mid':'line');}
     else if(S.ph==='G'||(S.in&&(S.ph==='Y'||S.ph==='R'||S.ph==='RA'||S.ph==='Y2'))){w='mid';if(fx>(m==='short'?3.5:5.5)||(Tq!=='A'&&Tq!=='B'&&S.ph==='RA')){if(m==='truck'){const q=S.n.find(q=>q.o==='T');if(q&&S.ph!=='G'&&q.v<5)w='turn';}
        else if(m==='small'){if(S.wait>.6&&safe(J,S,1.7))w='turn';}
