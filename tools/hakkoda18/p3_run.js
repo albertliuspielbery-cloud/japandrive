@@ -163,6 +163,7 @@ function hdPost(lv){if(!world)return;hdMtn();try{hdMarkSplit();hdRoadTone();hdSu
 {const _b=n1Build0;n1Build0=function(lv,C){if(!hdIs(lv))return _b(lv,C);const l=lv.land;lv.land=s=>s>470?'snow':'grass';try{return _b(lv,C);}finally{lv.land=l;}};}
 N1NAV_DB[HD_KEY]={dest:['睡蓮沼 駐車場','Suirennuma parking'],roads:[[0,1e5,'nat',['国道103号','Route 103'],'103']],pts:[],fac:[{s:HD_P.GATE,n:['酸ヶ湯','Sukayu']},{s:1240,n:['地獄沼','Jigokunuma']},{s:HD_P.PASS,n:['傘松峠','Kasamatsu Pass']},{s:HD_LOT[0],n:['睡蓮沼','Suirennuma']}]};
 U13_REG.splice(1,0,{k:HD_KEY,n:hd18T('青森・八甲田','Aomori・Hakkoda'),ssn:'春',pin:[143.3,40.35],at:[140.87,40.65],dir:'',keys:[HD_KEY]});
+U13_ROUTE.push([HD_KEY,[[140.80,40.74],[140.85,40.65],[140.90,40.64]]]);
 queueMicrotask(()=>{if(LEVELS.some(l=>l.key===HD_KEY))return;const A=hdRoute();LEVELS.push(A);if(window.__dojo)Object.assign(window.__dojo,{HD18,hdLv:A,hdTick,hdW,hdF,hdE});
  try{if(state==='menu'&&typeof renderLevels==='function')renderLevels();}catch(e){}});
 /* ===== [1.8-HKD] end ===== */
