@@ -6,6 +6,7 @@ const TAG=process.argv[2]||'x',HQV=process.argv[3]||'on',SZ=(process.argv[4]||'3
 const OUT=path.join(env.WORK,'hakkoda18','raw');fs.mkdirSync(OUT,{recursive:true});
 // cam：[車的座標系 鏡頭 xyz, 看的點 xyz, fov]；+x＝車的左邊。at＝路線位置、d＝離路中心、u＝時速、t＝跑幾秒；js＝截圖前跑的式子
 const SHOTS={
+ brief:{page:'brief'},brief2:{page:'brief',scroll:520},map:{page:'levels'},
  foot:{at:150,u:36,t:1.2,ui:1},snow1:{at:690,u:30,t:1,ui:1},gate:{at:975,u:22,t:1,ui:1},numa:{at:1196,u:20,t:1,ui:1},
  in0:{at:1462,u:24,t:1,ui:1},in1:{at:1506,u:24,t:1,ui:1},mid:{at:1640,u:20,t:1,ui:1},ppl:{at:1676,u:14,t:4,until:'sim.s>1700',ui:1},
  top:{at:1838,u:22,t:1,ui:1},top2:{at:1905,u:0,t:.2,cam:[-.6,1.6,-9.5,.2,4.6,14,66]},bus:{at:1912,u:15,t:14,until:"(L._st.npc.find(n=>n.id==='hdb').s-sim.s)<17",ui:1},
@@ -16,8 +17,9 @@ const ONLY=(process.argv[5]||Object.keys(SHOTS).join(',')).split(',');
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:HQV,car:process.env.CAR||'yaris',region:'tw'});
 (async()=>{const {br,pg,errs}=await open(SZ[0],SZ[1],DPR,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','${process.env.LANG2||'zh'}');localStorage.setItem('snowdojo.tabhint','1');}`});
  try{for(const k of ONLY){const S=SHOTS[k];if(!S){console.log('沒有這個場景',k);continue;}const t0=Date.now();
+  if(S.page){await pg.evaluate(async([p])=>{const D=window.__dojo,Ev=window.__ev;D.manual=true;if(p==='brief')Ev('openBrief')(D.LEVELS.findIndex(l=>l.key==='hakkoda'));else{D.openMenu();Ev('gameMenuTab')('levels');}},[S.page]);await pg.waitForTimeout(2500);if(S.scroll)await pg.evaluate(y=>{for(const e of document.querySelectorAll('#brief,#brief .sheet,#brief *'))if(e.scrollHeight>e.clientHeight+40&&getComputedStyle(e).overflowY!=='visible')e.scrollTop=y;},S.scroll);await pg.waitForTimeout(500);await pg.screenshot({path:path.join(OUT,`${TAG}_${k}.png`),timeout:240000});console.log(k);continue;}
   const r=await pg.evaluate(async([S,HQV])=>{const D=window.__dojo,Ev=window.__ev;D.manual=true;D.camHook=null;Ev('visSetView')(false);if(Ev('settings.hq')!==HQV)Ev('hqSetLevel')(HQV);
-   try{Ev('QL.sample=function(){}');}catch(e){}const i=D.LEVELS.findIndex(l=>l.key==='hakkoda'),lv=D.LEVELS[i];if(!(D.state()==='run'&&Ev('L.key')==='hakkoda'))D.startLevel(i);
+   try{Ev('QL.sample=function(){}');}catch(e){}const i=D.LEVELS.findIndex(l=>l.key==='hakkoda'),lv=D.LEVELS[i];D.startLevel(i);
    for(let n=0;n<10;n++)D.runFrame(1/60,D.coachPolicy());D.teleport(S.at,(S.u||0)/3.6);const st=lv._st;if(st)for(const q of['stopT','stopCnt'])st[q]=0;
    for(let n=0;n<S.t*60;n++){D.runFrame(1/60,D.coachPolicy());if(S.until&&Ev(S.until))break;}if(S.js)Ev(S.js);
    const car=Ev('car');car.visible=true;const T=window.THREE,V=new T.Vector3(),W=new T.Vector3(),c=S.cam;if(S.ck)Ev('visSetView')(true);

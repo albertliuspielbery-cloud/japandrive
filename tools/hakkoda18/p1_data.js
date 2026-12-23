@@ -7,7 +7,7 @@
    雪牆（這一段自己做，不用 v22 雪壁）：每側一條高度曲線 hdW、一條牆面位置 hdF，看到的牆面（hdWallBuild）、碰撞（hdWallAt）、地形（hdProf）都讀這兩條。
      牆面貼圖是程式畫的積雪分層；陰影照這一關的太陽方向和對面那道牆的高度算出來（hdShY），路面、牆面、抓地力（陰影裡＝再結冰、太陽下＝濕）用同一條線。
    太陽：這一關改成 4 月上午的高度（仰角 46°）；離開這一關就還原。時段固定白天（4/1～4/21 每天 18:00～隔天 9:00 夜間封閉）。 */
-const HD18={err:0,lv:null,N:0,W:null,F:null,EL:null,ER:null,IC:null,mesh:[],mt:null,wallMat:null,wallTex:null,ovMat:null,photo:null,build:false,dents:[],sun:null,fogK:.52};
+const HD18={err:0,lv:null,N:0,W:null,F:null,EL:null,ER:null,IC:null,mesh:[],lump:[],mt:null,wallMat:null,wallTex:null,ovMat:null,photo:null,build:false,dents:[],sun:null,fogK:.52};
 const HD_KEY='hakkoda';
 function hdIs(lv){return !!(lv&&lv.key===HD_KEY);}
 function hdLog(e,w){if(HD18.err++<6){console.warn('[1.8-HKD]',w,e);try{__elog(e,'hakkoda '+w);}catch(_){}}}
@@ -74,18 +74,18 @@ function hdIceZ(i){const I=HD18.IC;return I[i]||I[Math.min(HD18.N-1,i+6)]||I[Mat
 VIS4_MIX[HD_KEY]={con:[[0,.7],[6,.3]],toDec:.5,dec:[[15,.4],[16,.6]],und:[[21,.6],[22,.4]],snow:.3};
 const hdL=h=>CM.lin(h);
 // 青森トドマツ（オオシラビソ）：細長、深綠，枝上留一點雪；ブナ・ダケカンバ：還沒長葉子，灰白樹幹
-F24_SP.hdfir=lod=>f24TB(lod,(b,l)=>{f24Trunk(b,l,[[0,-.8,0],[0,7.4,0]],.17,.04,hdL('#4e4238'));const A=hdL('#15291f'),B=hdL('#3f5f49'),W=hdL('#dfe7f0'),n=l?6:11,sg=l?7:14;
- for(let i=0;i<n;i++){const t=i/(n-1),y0=.35+t*6.7,r=(1.42*Math.pow(1-t,.86)+.12)*(1+.1*Math.sin(i*2.3)),h=(l?1.9:1.25)*(1-t*.38),P=[],N=[],C=[],I=[],top=y0+h;
+F24_SP.hdfir=lod=>f24TB(lod,(b,l)=>{f24Trunk(b,l,[[0,-.8,0],[0,7.4,0]],.17,.04,hdL('#4e4238'));const A=hdL('#15291f'),B=hdL('#3f5f49'),W=hdL('#dfe7f0'),n=l?5:11,sg=l?6:14;
+ for(let i=0;i<n;i++){const t=i/(n-1),y0=.35+t*6.7,r=(1.42*Math.pow(1-t,.86)+.12)*(1+.1*Math.sin(i*2.3)),h=(l?2.2:1.25)*(1-t*.38),P=[],N=[],C=[],I=[],top=y0+h;
   P.push(0,top,0);N.push(0,1,0);{const c=B.clone().multiplyScalar(1.05);C.push(c.r,c.g,c.b);}
   for(let k=0;k<=sg;k++){const a=k/sg*Math.PI*2+i*.7,z=k%2?.74:1.06,rr=r*z*(1+.13*Math.sin(k*2.9+i*1.7)),yy=y0-(k%2?0:.30*r*.6)-.06*Math.sin(k*1.7+i),X=Math.cos(a),Z=Math.sin(a);P.push(X*rr,yy,Z*rr);const m=Math.hypot(1,.95);N.push(X/m,.95/m,Z/m);
    const c=A.clone().lerp(B,(k%2?.05:.5)+.2*t);if(!l&&Math.sin(k*3.7+i*5.1)>.62)c.lerp(W,.62);C.push(c.r,c.g,c.b);if(k)I.push(0,k+1,k);}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setIndex(I);const o=[...C];const ng=g.toNonIndexed(),cc=[];for(const q of I)cc.push(new THREE.Color(o[q*3],o[q*3+1],o[q*3+2]));let q=0;b.geo(ng,()=>cc[q++]);}});
 F24_SP.hdbare=lod=>f24TB(lod,(b,l)=>{const T0=hdL('#a79f93'),T1=hdL('#7d7268'),R=rng(1871);f24Trunk(b,l,[[0,-.6,0],[.1,3.2,.05],[-.05,6.0,.1]],.2,.08,T0);
  const n=l?6:12;for(let i=0;i<n;i++){const y=2.4+3.4*(i/n),a=i*2.4+R()*.6,L0=(1.9-.9*(i/n))*(.8+R()*.5),x1=Math.cos(a)*L0,z1=Math.sin(a)*L0,y1=y+L0*(.75+R()*.35);b.geo(CM.cyl([0,y,0],[x1,y1,z1],.05,.022,l?3:4),T1);
-  const m=l?1:3;for(let k=0;k<m;k++){const u=.45+.25*k,a2=a+(k%2?.8:-.8),q=L0*.55;b.geo(CM.cyl([x1*u,y+(y1-y)*u,z1*u],[x1*u+Math.cos(a2)*q,y+(y1-y)*u+q*.9,z1*u+Math.sin(a2)*q],.024,.01,3),T1);}}});
+  const m=l?0:3;for(let k=0;k<m;k++){const u=.45+.25*k,a2=a+(k%2?.8:-.8),q=L0*.55;b.geo(CM.cyl([x1*u,y+(y1-y)*u,z1*u],[x1*u+Math.cos(a2)*q,y+(y1-y)*u+q*.9,z1*u+Math.sin(a2)*q],.024,.01,3),T1);}}});
 F24_REG[HD_KEY]={con:[['hdfir',1]],brd:[['hdbare',1]]};
 {const _r=f24Region;f24Region=function(lv){if(hdIs(lv))return HD_KEY;return _r(lv);};}
-G20_REGION[HD_KEY]='青森';GTOPIC[HD_KEY]='青森';USE[HD_KEY]=['油門','煞車','方向盤'];
+hd18T('青森','Aomori');G20_REGION[HD_KEY]='青森';GTOPIC[HD_KEY]='青森';USE[HD_KEY]=['油門','煞車','方向盤'];
 {const _g=g19SeasonOf;g19SeasonOf=function(lv){if(hdIs(lv))return'winter';return _g(lv);};}        // 首頁「冬天有雪」篩選看得到
 {const _s=n4Season;n4Season=function(){return hdIs(L)?'W':_s();};}                                 // 人穿厚外套
 BG_COACH[HD_KEY]=1;
