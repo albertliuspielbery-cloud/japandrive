@@ -11,7 +11,7 @@ let HD_LAM=null;function hdLam(){if(HD_LAM)return HD_LAM;HD_LAM=new THREE.MeshLa
 let HD_TWT=null,HD_SHT=null;
 function hdTwigTex(){if(HD_TWT)return HD_TWT;const R=rng(18611);HD_TWT=canvasTex(256,256,(g,W,H)=>{g.clearRect(0,0,W,H);g.lineCap='round';
   const br=(x,y,a,l,w,n)=>{const x1=x+Math.cos(a)*l,y1=y-Math.sin(a)*l;g.strokeStyle=n>2?'#a39a90':n>0?'#a5988c':'#b39c8e';g.lineWidth=w;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+x1)/2+(R()-.5)*l*.25,(y+y1)/2,x1,y1);g.stroke();if(n<=0)return;const k=n>2?3:2+(R()<.6?1:0);for(let i=0;i<k;i++)br(lerp(x,x1,.5+.5*R()),lerp(y,y1,.5+.5*R()),lerp(a+(i-(k-1)/2)*(.55+R()*.3)+(R()-.5)*.2,1.57,.14),l*(.58+R()*.16),Math.max(1.2,w*.56),n-1);};
-  for(const[x,a,l]of[[128,1.57,96],[122,1.98,84],[134,1.16,84],[126,2.4,60],[131,.74,60]])br(x,252,a,l,6,4);});HD_TWT.anisotropy=4;return HD_TWT;}
+  for(const[x,a,l]of[[128,1.57,96],[122,1.98,84],[134,1.16,84],[126,2.4,60],[131,.74,60]])br(x,212,a,l*.86,6,4);g.strokeStyle='#a39a90';g.lineWidth=9;g.beginPath();g.moveTo(128,256);g.lineTo(128,208);g.stroke();});HD_TWT.anisotropy=4;return HD_TWT;}
 // 影子圖：左半＝トドマツ、右半＝沒有葉子的樹；v＝0 樹根、1 樹梢。樹根周圍一圈是融雪露出來的地面（根開き）
 function hdShTex(){if(HD_SHT)return HD_SHT;const S=256,c=document.createElement('canvas');c.width=S;c.height=S;const g=c.getContext('2d'),R=rng(18621);
  g.filter='blur(2.2px)';g.fillStyle=g.strokeStyle='rgba(34,56,98,1)';const Y=t=>S-34-t*(S-44);
@@ -23,7 +23,7 @@ function hdShTex(){if(HD_SHT)return HD_SHT;const S=256,c=document.createElement(
 let HD_TM=null;
 function hdTreeMats(){if(HD_TM)return HD_TM;const q=(u0,u1)=>{const g=new THREE.BufferGeometry(),z0=-34/212,P=[-.5,0,z0,.5,0,z0,.5,0,1,-.5,0,1];g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute([u0,0,u1,0,u1,.961,u0,.961],2));g.setIndex([0,2,1,0,3,2]);g.userData.shared=true;return g;};
  const sh=new THREE.MeshBasicMaterial({map:hdShTex(),transparent:true,depthWrite:false,opacity:.46,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-6});sh.userData.shared=true;
- const tw=new THREE.MeshLambertMaterial({map:hdTwigTex(),alphaTest:.30,side:THREE.DoubleSide});tw.userData.shared=true;const T=new THREE.BufferGeometry(),P=[],U=[],N=[],I=[];for(let k=0;k<3;k++){const a=k*Math.PI/3+.2,x=Math.cos(a)*2.7,z=Math.sin(a)*2.7,o=k*4;P.push(-x,1.6,-z,x,1.6,z,x,8.3,z,-x,8.3,-z);U.push(0,0,1,0,1,1,0,1);for(let i=0;i<4;i++)N.push(0,1,0);I.push(o,o+1,o+2,o,o+2,o+3);}
+ const tw=new THREE.MeshLambertMaterial({map:hdTwigTex(),alphaTest:.30,side:THREE.DoubleSide});tw.userData.shared=true;const T=new THREE.BufferGeometry(),P=[],U=[],N=[],I=[];for(let k=0;k<3;k++){const a=k*Math.PI/3+.2,x=Math.cos(a)*2.7,z=Math.sin(a)*2.7,o=k*4;P.push(-x,-.1,-z,x,-.1,z,x,8.4,z,-x,8.4,-z);U.push(0,0,1,0,1,1,0,1);for(let i=0;i<4;i++)N.push(0,1,0);I.push(o,o+1,o+2,o,o+2,o+3);}
  T.setAttribute('position',new THREE.Float32BufferAttribute(P,3));T.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));T.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));T.setIndex(I);T.userData.shared=true;return HD_TM={sh,tw,T,g:[q(0,.5),q(.5,1)]};}
 function hdNearI(x,z){let b=0,bd=1e18;for(let i=0;i<pts.length;i+=8){const q=pts[i],d=(q.x-x)**2+(q.z-z)**2;if(d<bd){bd=d;b=i;}}return b;}
 function hdTreeDress(lv){const TM=hdTreeMats(),bareG=f24TreeGeo('hdbare').hi,M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3(),X=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0),Z=new THREE.Vector3(),sd=HD18.sun,hl=Math.hypot(sd.x,sd.z),dx=-sd.x/hl,dz=-sd.z/hl,cot=hl/sd.y;HD18.tdr=[];
@@ -34,8 +34,11 @@ function hdTreeDress(lv){const TM=hdTreeMats(),bareG=f24TreeGeo('hdbare').hi,M=n
    X.set(dz*w,sl,-dx*w);Z.set(dx*L,y1-y0,dz*L);M.makeBasis(X,Y,Z);M.setPosition(P.x,y0+.09,P.z);sh.setMatrixAt(i,M);}
   sh.userData.hdProp=6;sh.userData.g8=true;world.add(sh);let tw=null;if(bare){tw=new THREE.InstancedMesh(TM.T,TM.tw,n);tw.instanceMatrix=im.instanceMatrix;tw.frustumCulled=false;tw.userData.hdProp=6;tw.userData.g8=true;world.add(tw);}
   HD18.tdr.push({im,sh,tw});}}
-function hdDressFrame(c){const A=HD18.tdr||[];for(let i=0;i<A.length;i++){const t=A[i],u=t.im.userData.f24.sph,d=Math.hypot(u.center.x-c.x,u.center.z-c.z)-u.radius,v=t.im.visible;t.sh.visible=v&&d<115;t.sh.count=t.im.count;if(t.tw){t.tw.visible=v&&d<170;t.tw.count=t.im.count;}}
+function hdDressFrame(c){const A=HD18.tdr||[];for(let i=0;i<A.length;i++){const t=A[i],u=t.im.userData.f24.sph,d=Math.hypot(u.center.x-c.x,u.center.z-c.z)-u.radius,v=t.im.visible;t.sh.visible=v&&d<80;t.sh.count=t.im.count;if(t.tw){t.tw.visible=v;t.tw.count=t.im.count;if(v&&d>55)t.im.visible=false;}}   // 遠的闊葉樹只畫樹枝貼片（樹幹畫在同一張圖上）
+
  const B=HD18.dress;for(let i=0;i<B.length;i++){const q=B[i],x=q.x-c.x,z=q.z-c.z;q.m.visible=x*x+z*z<q.r*q.r;}}
+// 遊戲原本的樹腳暗影會算到「這個畫質沒畫出來的樹」（雪地上會多出沒有樹的影子）；這一關的樹有自己的影子 → 那一套只留樹以外的東西
+{const _b=lbShBuild;lbShBuild=function(){if(!hdIs(L)||!HD18.tdr)return _b.apply(this,arguments);const A=[],d=V22.decT,n=d&&d.count;for(const t of HD18.tdr)for(const o of[t.im,t.sh,t.tw])if(o&&!o.userData.lbNo){o.userData.lbNo=1;A.push(o);}if(d)d.count=0;try{return _b.apply(this,arguments);}finally{for(const o of A)o.userData.lbNo=0;if(d)d.count=n;}};}
 /* ---------- 水面：小溪（往下流）、熱水池（乳白偏綠）、睡蓮沼還沒結冰的水 ---------- */
 let HD_WAT=null;
 function hdWatMat(){if(HD_WAT)return HD_WAT;HD_WAT=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,uniforms:{tm:{value:0},fogC:{value:new THREE.Color()},fogD:{value:.004},skyC:{value:new THREE.Color(.36,.55,.84)}},
@@ -68,8 +71,8 @@ function hdFoot(lv){const R=rng(18701);
  // ふきのとう：融雪後最早冒出來的淡綠色花芽，長在殘雪旁邊
  {const g=new CM.Buf(),A=new THREE.Color(.62,.72,.24),B=new THREE.Color(.40,.55,.16),C=new THREE.Color(.86,.86,.62);g.geo(CM.T(new THREE.IcosahedronGeometry(1,0),0,.075,0,0,0,0,.055,.075,.055),A);g.geo(CM.T(new THREE.IcosahedronGeometry(1,0),0,.135,0,0,.5,0,.036,.03,.036),C);for(let i=0;i<4;i++){const a=i*1.57+.3;g.geo(CM.T(new THREE.PlaneGeometry(.10,.13),Math.cos(a)*.06,.055,Math.sin(a)*.06,-.75,Math.PI/2-a,0),B);}
   const G=g.build(),L0=[];for(let s=100;s<520;s+=2.2+R()*3.5){const sd=R()<.5?1:-1,n=2+(R()*4|0),d0=sd*(4.95+R()*2.4);for(let i=0;i<n;i++){const s1=s+(R()-.5)*1.2,d=d0+(R()-.5)*.7;if(Math.abs(d)<4.75)continue;const p=posAt(s1,d);L0.push([s1,p.x,v19TerrAt(lv,s1,d),p.z,.8+R()*1.0,R()*6]);}}
-  const by=new Map();for(const q of L0){const k=Math.floor(q[0]/40);let a=by.get(k);if(!a)by.set(k,a=[]);a.push(q);}const mt=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),M=new THREE.Matrix4(),Qn=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3();
-  for(const a of by.values()){const im=new THREE.InstancedMesh(G,mt,a.length);let x=0,z=0;a.forEach((q,i)=>{E.set(0,q[5],0);Qn.setFromEuler(E);M.compose(V.set(q[1],q[2],q[3]),Qn,S.setScalar(q[4]));im.setMatrixAt(i,M);x+=q[1]/a.length;z+=q[3]/a.length;});im.frustumCulled=false;im.userData.hdProp=8;im.userData.g8=true;world.add(im);HD18.dress.push({m:im,x,z,r:62});}}
+  const by=new Map();for(const q of L0){const k=Math.floor(q[0]/90);let a=by.get(k);if(!a)by.set(k,a=[]);a.push(q);}const mt=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}),M=new THREE.Matrix4(),Qn=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),S=new THREE.Vector3();
+  for(const a of by.values()){const im=new THREE.InstancedMesh(G,mt,a.length);let x=0,z=0;a.forEach((q,i)=>{E.set(0,q[5],0);Qn.setFromEuler(E);M.compose(V.set(q[1],q[2],q[3]),Qn,S.setScalar(q[4]));im.setMatrixAt(i,M);x+=q[1]/a.length;z+=q[3]/a.length;});im.frustumCulled=false;im.userData.hdProp=8;im.userData.g8=true;world.add(im);HD18.dress.push({m:im,x,z,r:85});}}
  // 作業小屋（鏽紅鐵皮屋頂，背陰的一面還有雪）、堆著的木柴
  {const b=new CM.Buf(),S=hdSite(302,17.5,.22),y=v19TerrAt(lv,302,17.5)-S.p.y,WD=hdC(0x6b5644),W2=hdC(0x57463a),RF=hdC(0x8a4a38),SN=hdC(0xe9eef5);hdBox(b,S,5.4,2.7,7,0,y+1.25,0,WD);for(let i=0;i<9;i++)hdBox(b,S,.05,2.7,.07,-2.73,y+1.25,-3.2+i*.8,W2);hdBox(b,S,.06,2.0,2.4,-2.74,y+1.0,.6,hdC(0x3d332c));hdBox(b,S,.07,.7,1.0,-2.74,y+1.6,-2.2,hdC(0x2c3640));
   for(const e of[1,-1]){const g=new THREE.BoxGeometry(3.5,.1,7.8);g.rotateZ(-e*.42);b.geo(S.put(g,e*1.5,y+3.25,0),RF);if(e>0){const q=new THREE.BoxGeometry(2.9,.26,7.2);q.rotateZ(-e*.42);b.geo(S.put(q,1.72,y+3.34,0),SN);}}

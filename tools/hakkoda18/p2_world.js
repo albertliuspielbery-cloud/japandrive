@@ -59,10 +59,10 @@ function hdLoGeo(hi,I){const lo=new THREE.BufferGeometry();for(const n in hi.att
 function hdGridLod(grp,cols,rowM,CH,step,cs,out){const rows=Math.round(grp.children[0].geometry.attributes.position.count/cols),N=pts.length,per=(cols-1)*6;for(const o of grp.children.slice()){const G=o.geometry;if(!o.isMesh||!G.index||G.attributes.position.count!==rows*cols||G.index.count%per)continue;const I=G.index.array,r0=Math.floor(I[0]/cols),n=I.length/per,v=new THREE.Vector3();
   for(let a=0;a<n;a+=CH){const b=Math.min(n,a+CH),hi=new THREE.BufferGeometry();for(const k in G.attributes)hi.setAttribute(k,G.attributes[k]);hi.setIndex(new THREE.BufferAttribute(I.slice(a*per,b*per),1));const bx=new THREE.Box3();for(let i=(r0+a)*cols;i<(r0+b+1)*cols;i++)bx.expandByPoint(v.fromBufferAttribute(G.attributes.position,i));hi.boundingBox=bx;hi.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());
    const L2=[];for(let q=a;q<b;q+=step){const e=Math.min(b,q+step);for(let c=0;c<cs.length-1;c++){const i=(r0+q)*cols+cs[c],i2=(r0+q)*cols+cs[c+1],j=(r0+e)*cols+cs[c],j2=(r0+e)*cols+cs[c+1];L2.push(i,j,i2,i2,j,j2);}}
-   const m=new THREE.Mesh(hi,o.material),p=pts[Math.min(N-1,(r0+((a+b)>>1))*rowM)];m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;Object.assign(m.userData,o.userData);m.userData.hdT=Object.assign(hdLoGeo(hi,L2),{x:p.x,z:p.z});grp.add(m);out.push(m);}
+   const m=new THREE.Mesh(hi,o.material),p=pts[Math.min(N-1,(r0+((a+b)>>1))*rowM)];m.receiveShadow=o.receiveShadow;m.renderOrder=o.renderOrder;Object.assign(m.userData,o.userData);m.userData.hdT=Object.assign(hdLoGeo(hi,L2),{x:p.x,z:p.z,s0:(r0+a)*rowM,s1:(r0+b)*rowM});grp.add(m);out.push(m);}
   grp.remove(o);}}
 function hdSurfLod(){HD18.road=[];HD18.terr=[];const N=pts.length;for(const grp of world.children){if(!grp.isGroup||!grp.children[0]||!grp.children[0].isMesh)continue;const m=grp.children[0].material,A=grp.children[0].geometry.attributes.position;if(!A)continue;
-  if(hdRoadM(m)&&A.count===N*17)hdGridLod(grp,17,1,48,6,[0,1,8,15,16],HD18.road);else if(m===MAT.terrain&&A.count===(Math.ceil((N-1)/2)+1)*12)hdGridLod(grp,12,2,40,4,[0,1,2,3,5,7,9,11],HD18.terr);}}
+  if(hdRoadM(m)&&A.count===N*17)hdGridLod(grp,17,1,144,6,[0,1,8,15,16],HD18.road);else if(m===MAT.terrain&&A.count===(Math.ceil((N-1)/2)+1)*12)hdGridLod(grp,12,2,80,4,[0,1,2,3,5,7,9,11],HD18.terr);}}
 const hdRoadM=m=>m===MAT.road||m===MAT.roadWet||m===MAT.roadGloss;
 /* ---------- 雪牆貼圖：一整年的積雪一層一層的線、除雪機的刮痕（1024×1024＝寬 14 m × 高 10.5 m，左右接得起來） ---------- */
 function hdWallTex(){if(HD18.wallTex)return HD18.wallTex;const S=1024,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),im=g.createImageData(S,S),D=im.data,R=rng(18403);
@@ -86,12 +86,12 @@ function hdWallMat(){if(HD18.wallMat)return HD18.wallMat;const m=new THREE.MeshL
  m.onBeforeCompile=sh=>{sh.vertexShader='attribute vec3 hdA;varying vec3 vHd;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvHd=hdA;');
   sh.fragmentShader='varying vec3 vHd;\n'+sh.fragmentShader.replace('#include <aomap_fragment>','#include <aomap_fragment>\n\t{float sh18=smoothstep(-.12,.12,vHd.x-vHd.y);reflectedLight.directDiffuse*=sh18*vec3(.80,.81,.84);reflectedLight.indirectDiffuse*=mix(vec3(.80,.90,1.06),vec3(1.),sh18*vHd.z);}');};
  m.customProgramCacheKey=()=>'hd18wall';return HD18.wallMat=m;}
-/* ---------- 雪牆網格：每 1 m 一列、高度 9 段＋頂上 3 段（不規則的雪簷），每 40 m 一塊 ---------- */
+/* ---------- 雪牆網格：每 1 m 一列、高度 9 段＋頂上 3 段（不規則的雪簷），每 120 m 一塊 ---------- */
 const HD_WC=[0,.05,.13,.25,.38,.52,.66,.8,.92,1];
 function hdWallBuild(){const T=hdTab(),NC=HD_WC.length+3,mat=hdWallMat();HD18.mesh=[];HD18.dents=[];
  for(const si of[0,1]){const sd=si?-1:1,W=T.W[si];
   for(let a=0;a<T.N-1;){while(a<T.N-1&&W[a]<.16)a++;let b=a;while(b<T.N-1&&W[b]>=.16)b++;
-   for(let s0=a;s0<b;s0+=40){const s1=Math.min(b,s0+40);if(s1-s0<1)break;const nr=s1-s0+1,g=new THREE.BufferGeometry(),Pp=new Float32Array(nr*NC*3),C=new Float32Array(nr*NC*3),U=new Float32Array(nr*NC*2),A=new Float32Array(nr*NC*3),Nn=new Float32Array(nr*NC*3),idx=[];
+   for(let s0=a;s0<b;s0+=120){const s1=Math.min(b,s0+120);if(s1-s0<1)break;const nr=s1-s0+1,g=new THREE.BufferGeometry(),Pp=new Float32Array(nr*NC*3),C=new Float32Array(nr*NC*3),U=new Float32Array(nr*NC*2),A=new Float32Array(nr*NC*3),Nn=new Float32Array(nr*NC*3),idx=[];
     const at=(s,c)=>hdWallV(T,si,s,c);
     for(let r=0;r<nr;r++){const s=s0+r,p=pts[Math.min(s,pts.length-1)],ch=Math.cos(p.h),sn=Math.sin(p.h),w=W[s],dF=T.F[si][s],away=sd*(T.sun.x*ch-T.sun.z*sn)>0,shy=away?-9:hdShY(s,sd*(dF+HD_BAT*w*.5));   // 背光面本來就照不到太陽（法線），不用陰影線
      for(let c=0;c<NC;c++){const q=at(s,c),k=r*NC+c,d=sd*q.d;Pp[k*3]=p.x+d*ch;Pp[k*3+1]=p.y+q.y;Pp[k*3+2]=p.z-d*sn;
@@ -115,9 +115,11 @@ function hdWallV(T,si,s,c){const w=T.W[si][s],f=T.F[si][s],k=Math.min(1,w/1.5),n
  const j=c-nw,dT=f+HD_BAT*w,o=[.28,.85,2.1][j],b=[.10,.24,.12][j];return{d:dT+o*k+.05*k*hdNz(s,.5,j+si*4,855),y:w+(b+.16*hdNz(s,.27,j*2.1+si*3,856)+.08*hdNz(s,.9,j+si*3,857))*k-(j===2?.1:0),x:o};}
 // 每幀：近的牆用細的、遠的用粗的；小雪塊只畫 110 m 內
 function hdLodT(A,c,R2){for(let i=0;i<A.length;i++){const m=A[i],u=m.userData.hdT,x=u.x-c.x,z=u.z-c.z,g=x*x+z*z<R2?u.hi:u.lo;if(m.geometry!==g)m.geometry=g;}}
-function hdLod(){const c=camera.position;hdLodT(HD18.terr,c,118*118);hdLodT(HD18.road,c,104*104);hdDressFrame(c);for(let i=0;i<HD18.mesh.length;i++){const m=HD18.mesh[i],u=m.userData.hdWall,b=u.hi.boundingSphere,x=b.center.x-c.x,z=b.center.z-c.z,g=x*x+z*z<145*145?u.hi:u.lo;if(m.geometry!==g)m.geometry=g;}
+// 開在迴廊裡、鏡頭低於牆頂：兩側牆後面的雪地一定看不到，不畫（重播的俯瞰視角鏡頭在牆頂上面，照畫）
+function hdHideBack(c){const l=hdShLoc(c.x,c.z,HDS.i),i=clamp(l.i,0,HD18.N-1),h=c.y-pts[l.i].y,in1=l.s>1535&&l.s<2205&&h<Math.min(HD18.W[0][i],HD18.W[1][i])-.6&&Math.abs(l.d)<7;for(let k=0;k<HD18.terr.length;k++){const u=HD18.terr[k].userData.hdT;HD18.terr[k].visible=!(in1&&u.s0>=1540&&u.s1<=2210);}}
+function hdLod(){const c=camera.position;hdLodT(HD18.terr,c,150*150);hdLodT(HD18.road,c,145*145);hdHideBack(c);hdDressFrame(c);for(let i=0;i<HD18.mesh.length;i++){const m=HD18.mesh[i],u=m.userData.hdWall,b=u.hi.boundingSphere,x=b.center.x-c.x,z=b.center.z-c.z,g=x*x+z*z<165*165?u.hi:u.lo;if(m.geometry!==g)m.geometry=g;}
  for(let i=0;i<HD18.lump.length;i++){const m=HD18.lump[i],b=m.geometry.boundingSphere,x=b.center.x-c.x,z=b.center.z-c.z;m.visible=x*x+z*z<90*90;}}
-{const _d=disposeWorld;disposeWorld=function(){for(const m of HD18.mesh){const u=m.userData.hdWall;u.hi.dispose();u.lo.dispose();}for(const A of[HD18.terr,HD18.road])for(const m of A){m.userData.hdT.hi.dispose();m.userData.hdT.lo.dispose();}HD18.terr=[];HD18.road=[];HD18.dress=[];HD18.shObj=null;HD18.mesh=[];HD18.lump=[];HD18.dents.length=0;return _d.apply(this,arguments);};}
+{const _d=disposeWorld;disposeWorld=function(){for(const m of HD18.mesh){const u=m.userData.hdWall;u.hi.dispose();u.lo.dispose();}for(const A of[HD18.terr,HD18.road])for(const m of A){m.userData.hdT.hi.dispose();m.userData.hdT.lo.dispose();}HD18.terr=[];HD18.road=[];HD18.dress=[];HD18.tdr=null;HD18.plow=null;HD18.mesh=[];HD18.lump=[];HD18.dents.length=0;return _d.apply(this,arguments);};}
 // 車道標線原本整條路一個網格（永遠全畫）→ 每 400 m 一塊，視線外的不畫
 function hdMarkSplit(){for(const o of world.children.slice()){if(!o.isMesh||o.material!==MAT.mark||o.geometry.index)continue;const A=o.geometry.attributes.position;if(A.count<6000||Object.keys(o.geometry.attributes).length>2)continue;const n=Math.ceil(A.count/6/1000)*6*1000/Math.ceil(A.count/6/1000);
   const nn=Math.round(n/6)*6;for(let a=0;a<A.count;a+=nn){const g=new THREE.BufferGeometry();for(const k in o.geometry.attributes){const q=o.geometry.attributes[k];g.setAttribute(k,new THREE.BufferAttribute(q.array.slice(a*q.itemSize,Math.min(A.count,a+nn)*q.itemSize),q.itemSize));}g.computeBoundingSphere();const m=new THREE.Mesh(g,o.material);m.renderOrder=o.renderOrder;world.add(m);}
@@ -174,7 +176,7 @@ void main(){float d=vB.x,s=vB.z,ns=smoothstep(110.,45.,vZ);
  float fg=1.-exp(-fogD*fogD*vZ*vZ);if(al<.01)discard;gl_FragColor=linearToOutputTexel(vec4(mix(col,fogC,fg),al));}`});
  m.userData.shared=true;return HD18.ovMat=m;}
 const HD_OVC=[[4.1,.08],[3,.08],[2.5,.045],[-2.5,.045],[-3,.08],[-4.1,.08]];   // 路面剖面：|d|≥3 的路肩比車道高 4 cm，疊層跟著走
-function hdOvBuild(){const T=hdTab(),mat=hdOvMat(),a=430,b=T.N-1;for(let s0=a;s0<b;s0+=60){const s1=Math.min(b,s0+60),nr=s1-s0+1,P=[],B=[],idx=[];
+function hdOvBuild(){const T=hdTab(),mat=hdOvMat(),a=430,b=T.N-1;for(let s0=a;s0<b;s0+=180){const s1=Math.min(b,s0+180),nr=s1-s0+1,P=[],B=[],idx=[];
   for(let r=0;r<nr;r++){const s=s0+r,p=pts[Math.min(s,pts.length-1)],w9=[0,1].map(q=>T.W[q][s]>.12?T.F[q][s]:99);HD_OVC.forEach(([d,y],c)=>{P.push(p.x+d*Math.cos(p.h),p.y+y,p.z-d*Math.sin(p.h));B.push(d,hdE(s,d),s,Math.min(9,w9[d>0?0:1]-Math.abs(d)));if(r&&c){const k=r*6+c;idx.push(k-7,k-6,k-1,k-6,k,k-1);}});}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('hdB',new THREE.Float32BufferAttribute(B,4));g.setIndex(idx);g.computeBoundingSphere();
   const m=new THREE.Mesh(g,mat);m.renderOrder=1;m.userData.hdOv=1;m.userData.lbNoRecv=1;world.add(m);}}
