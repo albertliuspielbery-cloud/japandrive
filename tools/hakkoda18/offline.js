@@ -3,6 +3,8 @@ const fs=require('fs');const src=fs.readFileSync(__dirname+'/p1_data.js','utf8')
 const clamp=(x,a,b)=>x<a?a:x>b?b:x,lerp=(a,b,t)=>a+(b-a)*t,LANE=1.5;
 const hash2=(function(){const s=fs.readFileSync(__dirname+'/../../index.html','utf8');const m=s.match(/function hash2\([^\n]*\n/);return eval('('+m[0].trim()+')');})();
 function vnoise(x,y,s){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);const a=hash2(i,j,s),b=hash2(i+1,j,s),c=hash2(i,j+1,s),d=hash2(i+1,j+1,s);return a+(b-a)*u+(c-a)*v+(a-b-c+d)*u*v;}
+const CM={cl:clamp,ss(a,b,x){const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);}};
+const fbmN=(function(){const s=fs.readFileSync(__dirname+'/../../index.html','utf8');const m=s.match(/function fbmN\([^\n]*\n/);return m?eval('('+m[0].trim()+')'):null;})();
 function nkInR(rs,s){for(const r of rs)if(s>=r[0]&&s<=r[1])return true;return false;}
 const THREE={Vector3:class{constructor(x,y,z){this.x=x;this.y=y;this.z=z;}}};
 const a=src.indexOf('const HD18='),b=src.indexOf('/* ---------- 地區、樹、季節');
