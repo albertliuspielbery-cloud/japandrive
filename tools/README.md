@@ -513,7 +513,7 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 
 ## 雲端長測（`tools/ci.sh`、`tools/ci/`、`.github/workflows/tests.yml`，[1.8-CI]）
 
-- 先 commit，再 `bash tools/ci.sh`：把這個 commit 推到 `ci/<分支>-<commit>`，GitHub 的 Linux 機器分組同時跑 `long.sh` 的全部項目，跑完印一張表；還沒跑完會先結束（代碼 3），再下一次同一個指令就接著等，不會重跑。要重跑就換名稱：`bash tools/ci.sh <名稱>`。
+- 先 commit，再 `bash tools/ci.sh`：把這個 commit 推到 `ci/<分支>`，GitHub 的 Linux 機器分組同時跑 `long.sh` 的全部項目，跑完印一張表；還沒跑完會先結束（代碼 3），再下一次同一個指令就接著等，不會重跑。有新 commit 再下就取消舊的那輪；同一個 commit 要重跑就換名稱：`bash tools/ci.sh <名稱>`。
 - 看某一項的完整輸出：`LOG=<項目> bash tools/ci.sh <名稱>`；更新分組用的秒數：`bash tools/ci.sh <名稱> | LEARN=1 node tools/ci/plan.js`。項目加在 `long.sh` 的 `ALL` 就會自動進雲端；拆段的、已知不穩定的寫在 `tools/ci/config.js`；直接量毫秒的 3 項留在本機：`bash tools/long.sh $(LOCAL=1 node tools/ci/plan.js)`。
 - 只有推到 `ci/**` 才會跑，不用密碼、不碰 `ios*.yml`；只用標準 Linux 機器（公開 repo 免費），不要改成 macOS、xcode 或大型機器。本機的字型或瀏覽器換了要重量基準：`SAVE=1 node tools/ci/fontcheck.js`。
 - `batch.sh build tfork tnav texit t31 t36 tghost tghost17 ts19 tview trest16 selftest`（依序、各自拿鎖，輸出 `work/p17c/t/`）；測試 `suites/tfork17.js`（牆＝畫面、支路裡不誤判、沒有殘留物）、`tnav17.js`、`texit17.js`（`ONLY=` 只跑一段）。
