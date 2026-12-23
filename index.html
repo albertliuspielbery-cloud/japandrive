@@ -38976,7 +38976,7 @@ void main(){float d=vB.x,s=vB.z,ns=smoothstep(110.,45.,vZ);
  float rim=smoothstep(.24,.36,f)*(1.-smoothstep(.36,.52,f));over(col,al,vec3(.022,.028,.038)+skyC*fr*.35,rim*.42);   // 冰邊一圈化開的水
  over(col,al,ic,ia*(.77-.15*rut+.10*(b-.5)));
  // 牆腳：零碎的殘雪（貼地、很薄，壓得過去）
- float sn=n2(vec2(d*2.3+s*.2,s*1.15))*.62+b*.28+c*.14+.62*smoothstep(.85,-.05,vB.w+(a-.5)*.7)-.12*sh;float sa=smoothstep(.80,.93,sn)*max(smoothstep(1.9,.8,vB.w+(a-.5)*.8),.75*smoothstep(.80,.90,n2(vec2(d*1.3+s*.4,s*.21)))*smoothstep(4.,2.6,vB.w));
+ float sn=n2(vec2(d*2.3+s*.2,s*1.15))*.62+b*.28+c*.14+.62*smoothstep(.85,-.05,vB.w+(a-.5)*.7)-.12*sh;float sa=smoothstep(.80,.93,sn)*max(smoothstep(1.9,.8,vB.w+(a-.5)*.8),.32*smoothstep(.86,.94,n2(vec2(d*1.3+s*.4,s*.21)))*smoothstep(4.,2.6,vB.w));
  over(col,al,mix(vec3(.74,.80,.86),vec3(.33,.43,.60),sh)*(.9+.2*c),sa*.88);
  // 車子底下的接地暗影（冰和陰影蓋在原本的車影上面，沒有這一塊車子會像浮著）
  for(int i=0;i<2;i++){if(cE[i].w<=0.)continue;vec2 q=vW.xz-cP[i].xy;float lx=abs(q.x*cP[i].w-q.y*cP[i].z),lz=q.x*cP[i].z+q.y*cP[i].w,e=length(max(vec2(lx-cE[i].x+.3,max(lz-cE[i].y,-lz-cE[i].z)+.3),0.));over(col,al,vec3(.008,.012,.022),cE[i].w*smoothstep(.78,.05,e));}
@@ -39419,6 +39419,7 @@ function hdPost(lv){if(!world)return;hdMtn();try{hdMarkSplit();hdRoadTone();hdSu
 {const _b=n1Build0;n1Build0=function(lv,C){if(!hdIs(lv))return _b(lv,C);const l=lv.land;lv.land=s=>s>470?'snow':'grass';try{return _b(lv,C);}finally{lv.land=l;}};}
 N1NAV_DB[HD_KEY]={dest:['睡蓮沼 駐車場','Suirennuma parking'],roads:[[0,1e5,'nat',['国道103号','Route 103'],'103']],pts:[],fac:[{s:HD_P.GATE,n:['酸ヶ湯','Sukayu']},{s:1240,n:['地獄沼','Jigokunuma']},{s:HD_P.PASS,n:['傘松峠','Kasamatsu Pass']},{s:HD_LOT[0],n:['睡蓮沼','Suirennuma']}]};
 U13_REG.splice(1,0,{k:HD_KEY,n:hd18T('青森・八甲田','Aomori・Hakkoda'),ssn:'春',pin:[143.3,40.35],at:[140.87,40.65],dir:'',keys:[HD_KEY]});
+U13_ROUTE.push([HD_KEY,[[140.80,40.74],[140.85,40.65],[140.90,40.64]]]);
 queueMicrotask(()=>{if(LEVELS.some(l=>l.key===HD_KEY))return;const A=hdRoute();LEVELS.push(A);if(window.__dojo)Object.assign(window.__dojo,{HD18,hdLv:A,hdTick,hdW,hdF,hdE});
  try{if(state==='menu'&&typeof renderLevels==='function')renderLevels();}catch(e){}});
 /* ===== [1.8-HKD] end ===== */
