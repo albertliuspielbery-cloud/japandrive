@@ -2,6 +2,7 @@
 // 用法（App 打包，先 python3 app/mkapp.py）：SEEDS=1-40 SCEN=T,P SEA=winter,other node tools/tail18/survey.js；SECS＝最多跑幾秒；APP_HTML 指改前打包＝改前；JSON=<檔> 存全部紀錄
 //   SCEN：T＝照 t36 endless-tailTraffic（教練開，後車出現 8 秒後踩死停住到 120 秒）；P＝玩家隨意（後車出現 1～40 秒後煞車，力道 0.25～1，停 10～40 秒再開，或慢慢開 8～15 km/h，共 180 秒）
 //   R＝其他關卡（LV=…）：教練開，每 15～45 秒急停一次、停 8～20 秒，看後面的車（一般駕駛、路線 NPC）會不會撞上來
+//   碰撞方向：rear＝後車撞上來；side＝並排擦到；cutin＝超完車切回來時碰到；front＝玩家自己撞上前面那台（P 的慢慢開不看前車，不算後車的問題）
 //   VIS=0：車流車的模型不跟著移動（t36 原本的跑法）
 // 同一顆種子每次結果一樣：路線、Math.random、玩家動作、後車車款都由種子決定
 const {open}=require('../hq/lib');const fs=require('fs');
@@ -22,7 +23,7 @@ const RUN=`if(!window.__biW){window.__biW=1;const _b=bodyImpulse;bodyImpulse=fun
   preV=on?tc.v:0;prePV=sim.u;const s0=st.acc;window.__bi=null;
   D.runFrame(1/60,f);if(o.vis)trafficVisual(1/60);
   const tb=G24T.car;if(tb&&tb.active&&st===L._st){const P=g22PlayerP(),gap=(P.s-P.hl)-(tb.s+tb.half),pB=posAt(tb.s,tb.d),hb=obbHit(playerOBB(),carOBB(tb.obj,pB.x,pB.z,pB.h)),dep=hb?hb.depth:0,W=window.__bi;
-   if(W||dep>.02){if(!cur){cur={t:+t.toFixed(2),dir:gap>-1.5?'rear':'side',vt:+(preV*3.6).toFixed(1),vp:+(prePV*3.6).toFixed(1),vn:0,gap:+gap.toFixed(2),muT:g22Mu(tb.s),muP:g22Mu(P.s),s:+tb.s.toFixed(0),between:brkG?surfs(tb.s-Math.max(0,brkG.gap),tb.s+4):null,brk:brkG,since:brkT==null?null:+(t-brkT).toFixed(1),grade:+(L.grade?L.grade(tb.s):0).toFixed(3),type:tb.type,wreck:st.wreck>0,deep:0,dur:0,otk:tb.g24otk?tb.g24otk.ph:null,d:[+P.d.toFixed(2),+tb.d.toFixed(2)]};out.hits.push(cur);}
+   if(W||dep>.02){if(!cur){cur={t:+t.toFixed(2),dir:gap>-1.5?'rear':gap<1.5-2*(P.hl+tb.half)?(tb.g24otk?'cutin':'front'):'side',vt:+(preV*3.6).toFixed(1),vp:+(prePV*3.6).toFixed(1),vn:0,gap:+gap.toFixed(2),muT:g22Mu(tb.s),muP:g22Mu(P.s),s:+tb.s.toFixed(0),between:brkG?surfs(tb.s-Math.max(0,brkG.gap),tb.s+4):null,brk:brkG,since:brkT==null?null:+(t-brkT).toFixed(1),grade:+(L.grade?L.grade(tb.s):0).toFixed(3),type:tb.type,wreck:st.wreck>0,deep:0,dur:0,otk:tb.g24otk?tb.g24otk.ph:null,d:[+P.d.toFixed(2),+tb.d.toFixed(2)]};out.hits.push(cur);}
      cur.last=t;cur.dur=+(t-cur.t).toFixed(2);cur.deep=Math.max(cur.deep,+dep.toFixed(2));if(W)cur.vn=Math.max(cur.vn,+(W.vn*3.6).toFixed(1));}
    else if(cur&&t-cur.last>1)cur=null;}else cur=null;
   if(st.acc>s0){(out.acc=out.acc||[]).push([+t.toFixed(1),st.accWhy[st.accWhy.length-1],+((sim.hitVn||0)*3.6).toFixed(1)]);if(cur)cur.acc=1;}
@@ -30,5 +31,5 @@ const RUN=`if(!window.__biW){window.__biW=1;const _b=bodyImpulse;bodyImpulse=fun
  out.bump=CRX.bumpN;}finally{Math.random=mr;}return out;};`;
 (async()=>{const P=await open(320,480,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');`});const pg=P.pg;await pg.waitForFunction(()=>window.__bootOK,null,{timeout:300000});await pg.evaluate(R=>window.__ev(R),RUN);
  const t0=Date.now(),rows=[];let done=0;for(let s=A;s<=B&&Date.now()-t0<SECS*1000;s++)for(const [scen,sea] of SCEN.flatMap(c=>(c==='R'?LV:SEA).map(x=>[c,x]))){const r=await pg.evaluate(o=>o.scen==='R'?window.__tailR(o):window.__tail(o),{seed:s,scen,sea,lv:sea,vis:VIS});rows.push(r);done++;for(const h of r.hits)console.log('HIT '+JSON.stringify(Object.assign({seed:s,sea,scen},h)));if(r.acc)for(const a of r.acc)console.log('ACC '+s+' '+sea+' '+scen+' '+JSON.stringify(a));}
- const key=r=>r.sea+'/'+r.scen,g={};for(const r of rows){const k=key(r),q=g[k]||(g[k]={runs:0,runsHit:0,rear:0,side:0,acc:0,stops:0,deep:0,vnMax:0});q.runs++;q.stops+=r.stops;q.runsHit+=r.hits.length?1:0;q.acc+=(r.acc||[]).filter(a=>/後車/.test(a[1])).length;for(const h of r.hits){q[h.dir]++;q.vnMax=Math.max(q.vnMax,h.vn);q.deep=Math.max(q.deep,h.deep);}}
+ const key=r=>r.sea+'/'+r.scen,g={};for(const r of rows){const k=key(r),q=g[k]||(g[k]={runs:0,runsHit:0,rear:0,side:0,cutin:0,front:0,acc:0,stops:0,deep:0,vnMax:0});q.runs++;q.stops+=r.stops;q.runsHit+=r.hits.length?1:0;q.acc+=(r.acc||[]).filter(a=>/後車/.test(a[1])).length;for(const h of r.hits){q[h.dir]++;q.vnMax=Math.max(q.vnMax,h.vn);q.deep=Math.max(q.deep,h.deep);}}
  if(process.env.JSON)fs.writeFileSync(process.env.JSON,JSON.stringify(rows));for(const k in g)console.log('TAIL '+k+' '+JSON.stringify(g[k]));console.log('errs',JSON.stringify(P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)).slice(0,5)));console.log('SUMMARY survey seeds '+A+'-'+(rows.length?rows[rows.length-1].seed:A)+' runs '+done+' '+Math.round((Date.now()-t0)/1000)+'s');await P.br.close();})().catch(e=>{console.log('FAIL survey',e.stack);process.exit(1);});
