@@ -9,6 +9,7 @@ module.exports={
  flaky:{t31:['B6-tex'],t36:['spec-phoneBand'],tiap:['purchase'],t37:['v23pre-built'],tdmg:['recycle-restore']},
  // 單項太久的拆成幾段（各段合起來＝原本那一項）
  split:{
+  'trest16':['trest16+ONLY=summer,route','trest16+ONLY=rest,perf'],
   'tcrash161':['tcrash161+PART=mat,dmg,same,drive,review,rv17,steps,state,en','tcrash161+PART=perf'],
   'tregion17':['tregion17+PART=zh,date','tregion17+PART=en,win','tregion17+PART=base,ask,pack,ui,set'],
   'trentfit+HQS=on+CARS=kei,aqua,fit,yaris,prius,forester,freed,sienta':['trentfit+HQS=on+CARS=kei,aqua,fit,yaris','trentfit+HQS=on+CARS=prius,forester,freed,sienta'],
