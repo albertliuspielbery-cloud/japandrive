@@ -24,7 +24,7 @@ const HD_SEG=[
  {len:140,r:-420},{len:100},{len:120,r:300},{len:90},                                         // H 雪原 2462–2912
  {len:150}];                                                                                  // I 睡蓮沼 2912–3062（從 2822 起是直路）
 const HD_P={A:0,B:440,GATE:1010,C:900,D:1100,E:1436,IN:1500,F:1560,PPL:1716,BUS:1950,TOP:1930,G:2246,PASS:2372,H:2462,I:2912,END:3062};
-const HD_ICE=[[1494,1540],[1592,1630],[1772,1822],[1868,1902],[2150,2194],[2228,2262]];   // 昨天的融雪水流過、晚上又結冰的地方（陰影裡才冰；太陽照到的那一半是濕的）
+const HD_ICE=[[1492,1546],[1586,1634],[1766,1826],[1862,1908],[2144,2200],[2224,2268]];   // 昨天的融雪水流過、晚上又結冰的地方（中心；前後 16 m 漸淡，陰影裡才冰）
 const HD_PK=[1690,1734];        // 迴廊裡除雪車掉頭用的凹處（右側）：拍照的人把車停在這裡
 const HD_LOT=[2944,3046];       // 睡蓮沼停車場（左側）
 const HD_LOTD=9.4;
@@ -54,9 +54,7 @@ function hdTab(){if(HD18.W)return HD18;let a=0;const H=[0];for(const sg of HD_SE
  // 陰影線：路面左緣（d=+3.9）、右緣（d=−3.9）離路面的高度，中間是直線
  HD18.EL=new Float32Array(N);HD18.ER=new Float32Array(N);HD18.IC=new Uint8Array(N);
  for(let s=0;s<N;s++){HD18.EL[s]=hdShY(s,3.9);HD18.ER[s]=hdShY(s,-3.9);}
- for(let s=0;s<N;s++)HD18.IC[s]=nkInR(HD_ICE,s)&&hdE(s,LANE)>.25?1:0;
- // 零碎的冰（不到 9 m）併掉
- for(let s=0;s<N;){let e=s;while(e<N&&HD18.IC[e]===HD18.IC[s])e++;if(HD18.IC[s]&&e-s<9)for(let i=s;i<e;i++)HD18.IC[i]=0;s=e;}
+ for(let s=0;s<N;s++)HD18.IC[s]=hdIceF(s,1.0)>.5||hdIceF(s,1.6)>.5||hdIceF(s,2.2)>.5?1:0;
  return HD18;}
 const hdAt=(A,s)=>{const n=A.length-1,x=s<0?0:s>n?n:s,i=Math.min(n-1,Math.floor(x)),t=x-i;return A[i]+(A[i+1]-A[i])*t;};
 function hdW(s,sd){return hdAt(hdTab().W[sd>0?0:1],s);}
@@ -66,9 +64,20 @@ function hdShY(s,d){const T=HD18,h=T.H[clamp(Math.round(s),0,T.N-1)],S=T.sun,l=S
  const sd=l>0?1:-1;let best=-9;for(let it=0,x=s;it<2;it++){const i=clamp(Math.round(x),0,T.N-1),w=T.W[sd>0?0:1][i],ft=T.F[sd>0?0:1][i]+HD_BAT*w,dist=ft-d*sd;if(dist<=0)return w;const k=dist/al;best=w-k*S.y;x=clamp(s+k*f,s-40,s+40);}
  return Math.max(-9,best);}
 function hdE(s,d){const T=hdTab(),a=hdAt(T.EL,s),b=hdAt(T.ER,s);return lerp(b,a,(d+3.9)/7.8);}
-function hdSurf(s){if(HD18.build)return s<470?'dry':'wet';const T=hdTab();if(s<470)return'dry';return T.IC[clamp(Math.round(s),0,T.N-1)]?'ice':'wet';}
-{const _sa=surfAt;surfAt=function(s,d){const k=_sa(s,d);if(!hdIs(L)||GSURF_OV||(k!=='ice'&&k!=='wet'))return k;const i=clamp(Math.round(s),0,HD18.N-1);if(!hdIceZ(i))return k==='ice'?'wet':k;return hdE(s,clamp(d,-3.9,3.9))>.1?'ice':'wet';};}
-// 結冰路段：自己車道是冰的那幾段＋前後 6 m；段內照陰影線分左右
+/* 冰的厚薄 0～1（每 0.5 m × 0.39 m 一格）：陰影（邊緣漸淡、可以超出陰影線一點）× 前後漸淡 × 融水流過的形狀（順著路拉長、從牆腳斜斜流出來），中間有沒凍到的洞。
+   畫面用同一張表當貼圖、抓地力用同一張表查：0.5 以上＝冰，0.3～0.5 是薄到透的邊（還抓得住）。 */
+const HD_IF={s0:1440,s1:2300,ds:.5,nd:21,a:null,tex:null};
+function hdIceTab(){const F=HD_IF;if(F.a)return F;const n=Math.round((F.s1-F.s0)/F.ds)+1,A=F.a=new Float32Array(n*F.nd);F.n=n;
+ for(let i=0;i<n;i++){const s=F.s0+i*F.ds;let env=0;for(const[a,b]of HD_ICE){const w0=16+8*hdNz(a,.7,2.5,881),w1=16+8*hdNz(b,.7,4.5,881);env=Math.max(env,Math.min(CM.ss(a-w0,a+w0*.7,s),1-CM.ss(b-w1*.7,b+w1,s)));}
+  const gap=.36*CM.ss(1470,1500,s)*(1-CM.ss(2250,2285,s));                                                             // 兩段之間：零星的薄冰，不是乾乾淨淨一塊柏油
+  for(let j=0;j<F.nd;j++){const d=lerp(-3.9,3.9,j/(F.nd-1)),flow=s*.16+d*.55,big=fbmN(flow*.62,d*.42+s*.012,883,3),mid=vnoise(s*.42+d*.5,d*1.15,884),hole=vnoise(s*.23,d*.8+7,885);
+   const e=hdE(s,d)+1.5*(big-.5)+.55*(mid-.5),sh=CM.ss(-.35,1.15,e),foot=.16*(CM.ss(1.4,3.6,d)+CM.ss(1.4,3.6,-d)*.6);       // 牆腳的水最多
+   let v=sh*(Math.max(env*1.12,gap*(.4+1.1*big))+foot*env)-.62*CM.ss(.60,.86,hole)*(1-.45*env)-.42*(1-env)*CM.ss(.35,.65,mid);v+=.5*(big-.5)*sh*(1-.35*env);A[i*F.nd+j]=clamp(v,0,1);}}
+ return F;}
+function hdIceF(s,d){const F=hdIceTab(),x=(s-F.s0)/F.ds,y=(clamp(d,-3.9,3.9)+3.9)/7.8*(F.nd-1);if(!(x>=0)||x>=F.n-1)return 0;const i=Math.floor(x),j=Math.min(F.nd-2,Math.floor(y)),u=x-i,v=y-j,A=F.a,k=i*F.nd+j;return(A[k]*(1-v)+A[k+1]*v)*(1-u)+(A[k+F.nd]*(1-v)+A[k+F.nd+1]*v)*u;}
+function hdSurf(s){if(HD18.build)return s<470?'dry':'wet';hdTab();return s<470?'dry':hdIceF(s,LANE)>.5?'ice':'wet';}
+{const _sa=surfAt;surfAt=function(s,d){const k=_sa(s,d);if(!hdIs(L)||GSURF_OV||(k!=='ice'&&k!=='wet'))return k;return hdIceF(s,d)>.5?'ice':'wet';};}
+// 結冰路段（教練提早放慢、提示用）：自己車道有冰的地方＋前後 6 m
 function hdIceZ(i){const I=HD18.IC;return I[i]||I[Math.min(HD18.N-1,i+6)]||I[Math.max(0,i-6)];}
 /* ---------- 地區、樹、季節 ---------- */
 VIS4_MIX[HD_KEY]={con:[[0,.7],[6,.3]],toDec:.5,dec:[[15,.4],[16,.6]],und:[[21,.6],[22,.4]],snow:.3};
@@ -126,7 +135,7 @@ function hdRoute(){const T=hdTab(),TT=T.N-1,P=HD_P;
         hd18T('迴廊裡路窄：對向來大車就靠左、放到 20 以下，讓它先過。','It\'s narrow between the walls: when something big comes the other way, keep left, drop below 20 and let it through.'),
         hd18T('有人站在牆邊拍照：他們在看鏡頭，不是看你。慢慢過、留點空間。','People by the wall are looking at their cameras, not at you. Pass slowly and give them room.'),
         hd18T('想拍照就等停車場，迴廊裡和峠的頂上都不要停。','Save the photo for the car park; don\'t stop between the walls or on the crest.')],
-  goal:hd18T('開到睡蓮沼停車場停好、拍一張。結冰的地方 ≤30、和巴士會車 ≤20、經過拍照的人 ≤20、沒有停在路上，就是 A。','Reach the Suirennuma car park, park and take a photo. For an A: ≤30 on ice, ≤20 when meeting the bus, ≤20 past the people taking photos, and no stopping on the road.'),
+  goal:hd18T('開過雪牆迴廊，到睡蓮沼停車場拍一張照。看到冰和巴士先放慢。','Drive through the snow corridor to the Suirennuma car park and take a photo. Slow down first when you see ice or the bus.'),
   evalParts:[HDE_ice,HDE_bus,HDE_ppl,HDE_stop,FJE_slot,HDE_photo],
   v19extra(l){nkBuild(l);}});
  lv.land=(s,side)=>s>430||hdW(s,side)>.1?'coast':'grass';   // 有雪的路段回 'coast'：街景系統（草叢、灌木、側溝、聚落、碎石路肩）都會跳過，地形和護欄這一關自己處理

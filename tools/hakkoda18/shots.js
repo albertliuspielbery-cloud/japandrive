@@ -12,7 +12,8 @@ const SHOTS={
  top:{at:1838,u:22,t:1,ui:1},top2:{at:1905,u:0,t:.2,cam:[-.6,1.6,-9.5,.2,4.6,14,66]},bus:{at:1912,u:15,t:14,until:"(L._st.npc.find(n=>n.id==='hdb').s-sim.s)<17",ui:1},
  ck:{at:1846,u:22,t:.6,ck:1,ui:1},ck2:{at:2020,u:22,t:.6,ck:1,ui:1},pass0:{at:2286,u:28,t:.6,ui:1},pass:{at:2360,u:30,t:.8,ui:1},pass2:{at:2392,u:0,t:.2,cam:[-3.2,2.6,-9,1.6,2.0,16,62]},
  field:{at:2620,u:36,t:.8,ui:1},lot:{at:2925,u:12,t:1,ui:1},
- F2a:{at:1470,u:24,t:1,ui:1},F2b:{at:1484,u:24,t:1,ui:1},F3a:{at:1905,u:0,t:.2,cam:[-.9,1.5,-9.2,.1,4.5,14,64]},F3b:{at:1890,u:0,t:.2,cam:[-1.0,1.35,-8.8,.1,4.7,12,66]},F3c:{at:2042,u:0,t:.2,cam:[-1.2,1.4,-9,.2,4.7,14,66]},F5:{at:1912,u:15,t:14,until:"(L._st.npc.find(n=>n.id==='hdb').s-sim.s)<14.5",ui:1},F6:{at:2352,u:30,t:.7,ui:1},F4a:{at:1846,u:20,t:.5,ck:1,ui:1},F4b:{at:2026,u:20,t:.5,ck:1,ui:1},
+ F2a:{at:1470,u:24,t:1,ui:1},F2b:{at:1484,u:24,t:1,ui:1},F3a:{at:1905,u:0,t:.2,cam:[-.9,1.5,-9.2,.1,4.5,14,64]},F3b:{at:1890,u:0,t:.2,cam:[-1.0,1.35,-8.8,.1,4.7,12,66]},F3c:{at:2042,u:0,t:.2,cam:[-1.2,1.4,-9,.2,4.7,14,66]},F2c:{at:1556,u:20,t:.6,ui:1},F5:{at:1912,u:15,t:14,until:"(L._st.npc.find(n=>n.id==='hdb').s-sim.s)<14.5",ui:1},F6:{at:2352,u:30,t:.7,ui:1},F4a:{at:1846,u:20,t:.5,ck:1,ui:1},F4b:{at:2026,u:20,t:.5,ck:1,ui:1},
+ busF:{at:1912,u:15,t:14,until:"(L._st.npc.find(n=>n.id==='hdb').s-sim.s)<16",bus:[-.9,1.75,11.5,.3,1.75,5,42]},busG:{at:1912,u:15,t:14,until:"(L._st.npc.find(n=>n.id==='hdb').s-sim.s)<16",bus:[3.3,1.9,10.2,.2,1.7,1.5,58]},busR:{at:1912,u:15,t:14,until:"(L._st.npc.find(n=>n.id==='hdb').s-sim.s)<16",bus:[2.9,2.2,-10,.2,1.7,0,60]},
  btn:{at:2985,u:8,t:40,until:"document.querySelector('.hd18-shot')&&!document.querySelector('.hd18-shot').hidden",ui:1},card:{at:2985,u:8,t:40,until:"document.querySelector('.hd18-shot')&&!document.querySelector('.hd18-shot').hidden",ui:1,js:"document.querySelector('.hd18-shot').click()"},
  over:{at:1880,u:0,t:.2,cam:[-14,24,-26,2,2,16,56]},overp:{at:2400,u:0,t:.2,cam:[-26,30,-40,6,0,40,56]}};
 const ONLY=(process.argv[5]||Object.keys(SHOTS).join(',')).split(',');
@@ -26,6 +27,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
    for(let n=0;n<S.t*60;n++){D.runFrame(1/60,D.coachPolicy());if(S.until&&Ev(S.until))break;}if(S.js)Ev(S.js);
    const car=Ev('car');car.visible=true;const T=window.THREE,V=new T.Vector3(),W=new T.Vector3(),c=S.cam;if(S.ck)Ev('visSetView')(true);
    if(c)D.camHook=cam=>{car.updateMatrixWorld(true);V.set(c[0],c[1],c[2]);car.localToWorld(V);W.set(c[3],c[4],c[5]);car.localToWorld(W);cam.position.copy(V);cam.up.set(0,1,0);cam.lookAt(W);cam.fov=c[6];cam.updateProjectionMatrix();};
+   if(S.bus){const b=Ev("VIS3.objs.hdb"),q=S.bus;D.camHook=cam=>{b.updateMatrixWorld(true);V.set(q[0],q[1],q[2]);b.localToWorld(V);W.set(q[3],q[4],q[5]);b.localToWorld(W);cam.position.copy(V);cam.up.set(0,1,0);cam.lookAt(W);cam.fov=q[6];cam.updateProjectionMatrix();};}
    const LK=Ev('LOOK');LK.drag=null;LK.yaw=LK.pitch=LK.ty=LK.tp=0;Ev('cam.init=false');
    for(let q=0;q<3;q++){await new Promise(r=>setTimeout(r,130));D.runFrame(1/60,D.coachPolicy());}
    await new Promise(r=>{let n=0;const f=()=>{if(++n>=14)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});

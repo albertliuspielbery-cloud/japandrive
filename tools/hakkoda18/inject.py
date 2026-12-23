@@ -1,7 +1,7 @@
-# [1.8-HKD] 把 tools/hakkoda18/p1～p3 接起來（遠山圖 mtn.webp 轉 base64）放進 index.html 檔尾；已有就整段換掉
+# [1.8-HKD] 把 tools/hakkoda18/p1、p2、p2b、p3 接起來（遠山圖 mtn.webp 轉 base64）放進 index.html 檔尾；已有就整段換掉
 import os,base64
 D=os.path.dirname(os.path.abspath(__file__));idx=os.path.join(D,'..','..','index.html')
-src='\n'.join(open(os.path.join(D,f),encoding='utf8').read().rstrip('\n') for f in ['p1_data.js','p2_world.js','p3_run.js'])+'\n'
+src='\n'.join(open(os.path.join(D,f),encoding='utf8').read().rstrip('\n') for f in ['p1_data.js','p2_world.js','p2b_coach.js','p3_run.js'])+'\n'
 src=src.replace('__HD_MTN__','data:image/webp;base64,'+base64.b64encode(open(os.path.join(D,'mtn.webp'),'rb').read()).decode())
 s=open(idx,encoding='utf8').read();A='/* ===== [1.8-HKD]';E='/* ===== [1.8-HKD] end ===== */'
 if A in s:

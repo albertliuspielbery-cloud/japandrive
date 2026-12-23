@@ -1,7 +1,7 @@
-// [1.8-HKD] 新路線「青森八甲田 雪之迴廊」：ONLY=build,drive,wall,play,perf,leave,en（預設全部；HQ=off|on|ultra 選開車那段的畫質）
+// [1.8-HKD] 新路線「青森八甲田 雪之迴廊」：ONLY=build,drive,wall,ice,play,perf,leave,en（預設全部；HQ=off|on|ultra 選開車那段的畫質）
 // 用法：先 python3 tools/hakkoda18/inject.py && python3 app/mkapp.py；CHROMIUM=… flock /home/claude/wk/chromium.lock node tools/suites/thkd18.js
 const {open}=require('../hq/lib');const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,1100));};
-const ONLY=(process.env.ONLY||'build,drive,wall,play,perf,leave,en').split(','),on=k=>ONLY.includes(k),HQV=process.env.HQ||'off';
+const ONLY=(process.env.ONLY||'build,drive,wall,ice,play,perf,leave,en').split(','),on=k=>ONLY.includes(k),HQV=process.env.HQ||'off';
 const boot=(lang)=>open(390,844,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:HQV,car:'yaris',region:'tw'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','${lang}');localStorage.setItem('snowdojo.tabhint','1');}`});
 (async()=>{if(ONLY.some(k=>k!=='en')){const {br,pg,errs}=await boot('zh');
  try{await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev;D.manual=true;try{E('QL.sample=function(){}');}catch(e){}
@@ -24,6 +24,17 @@ const boot=(lang)=>open(390,844,1,{init:`if(!sessionStorage.getItem('__s')){sess
      const d0=D.sim.d;for(let n=0;n<300&&D.state()==='run';n++)D.runFrame(1/60,{thr:.3,brk:0,steer:D.sim.d>1.7?-.45:0});out.out={d0:+d0.toFixed(2),d:+D.sim.d.toFixed(2),st:D.state(),kmh:+(D.sim.speed*3.6).toFixed(1)};
      D.startLevel(i);for(let n=0;n<8;n++)D.runFrame(1/60,D.coachPolicy());D.g22.placeSim(1600,.5,40/3.6,.7);let far=0;for(let n=0;n<400&&D.state()==='run';n++){D.runFrame(1/60,{thr:.2,brk:0,steer:0});far=Math.max(far,D.sim.d);}const r=D.lastResult();out.crash={st:D.state(),t:r&&r.title,far:+far.toFixed(2)};D.startLevel(i);out.reset=E('HD18.dents.length');return out;});
    ok('wall hit',q.brush.d<q.brush.lim-.5&&q.dent>0&&q.out.d<2.2&&q.out.kmh>3&&q.crash.st==='result'&&q.crash.far<q.brush.lim&&q.reset===0,q);}
+  if(on('ice')){   // 看到的冰＝會滑的冰：從正上方拍路面，陰影裡的每個取樣點，畫面亮度和 surfAt 的判定要對得起來（薄到透的邊 0.4～0.6 不算）
+   const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,i=window.__idx(),T=window.THREE;E('hqSetLevel')('on');D.startLevel(i);for(let n=0;n<8;n++)D.runFrame(1/60,D.coachPolicy());const raf=()=>new Promise(r=>requestAnimationFrame(r)),V=new T.Vector3();let ok=0,n=0,ice=0;const bad=[],out=[];
+    for(const s0 of[1510,1566,1606,1790,1884,2170,2245]){D.teleport(s0-26,0);for(let k=0;k<6;k++)D.runFrame(1/60,{thr:0,brk:1,steer:0});const c=E('posAt')(s0,0);D.camHook=cam=>{cam.position.set(c.x,c.y+17,c.z);cam.up.set(Math.sin(c.h),0,Math.cos(c.h));cam.lookAt(c.x,c.y,c.z);cam.fov=62;cam.updateProjectionMatrix();};for(let k=0;k<6;k++)await raf();E('updateCamera(1/60,false);renderer.render(scene,camera)');
+     const cam=E('camera'),el=E('renderer').domElement,cv=document.createElement('canvas');cv.width=el.width;cv.height=el.height;const g=cv.getContext('2d');g.drawImage(el,0,0);const px=g.getImageData(0,0,cv.width,cv.height).data,P=[];cam.updateMatrixWorld();
+     for(let s=s0-7;s<=s0+7;s+=.7)for(let d=-3;d<=3;d+=.35){if(Math.abs(d)<.35||Math.abs(d)>2.7)continue;if(E('hdE')(s,d)<.55)continue;const f=E('hdIceF')(s,d);if(f>.40&&f<.60)continue;const p=E('posAt')(s,d);V.set(p.x,p.y+.05,p.z).project(cam);const x=Math.round((V.x*.5+.5)*cv.width),y=Math.round((-V.y*.5+.5)*cv.height);if(x<2||y<2||x>cv.width-3||y>cv.height-3)continue;let l=0;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const q=((y+b)*cv.width+x+a)*4;l+=px[q]*.3+px[q+1]*.59+px[q+2]*.11;}P.push([l/9,E('surfAt')(s,d)==='ice',s,d,f]);}
+     for(const q of P)out.push(q);}
+    D.camHook=null;const a=out.filter(q=>q[1]).map(q=>q[0]).sort((x,y)=>x-y),b=out.filter(q=>!q[1]).map(q=>q[0]).sort((x,y)=>x-y),md=x=>x[x.length>>1];const th=(md(a)+md(b))/2;for(const q of out){n++;if((q[0]>th)===q[1])ok++;else if(bad.length<6)bad.push([+q[2].toFixed(1),+q[3].toFixed(1),+q[4].toFixed(2),Math.round(q[0]),q[1]]);}
+    // 前後左右都沒有直線硬邊：同一段冰，冰的左右邊界每 1 m 的位置變化（標準差）
+    const ed=[];for(let s=1500;s<1545;s+=1){let e=null;for(let d=-3.5;d<3.5;d+=.05)if(E('hdIceF')(s,d)>.5){e=d;break;}if(e!=null)ed.push(e);}const m=ed.reduce((x,y)=>x+y,0)/ed.length,sd=Math.sqrt(ed.reduce((x,y)=>x+(y-m)**2,0)/ed.length);
+    return{n,ice:a.length,wet:b.length,acc:+(ok/n).toFixed(3),lumIce:Math.round(md(a)),lumWet:Math.round(md(b)),edgeSd:+sd.toFixed(2),bad};});
+   ok('ice see=slip',r.acc>.93&&r.ice>80&&r.wet>80&&r.edgeSd>.2,r);}
   if(on('play')){const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,i=window.__idx(),lv=D.LEVELS[i];const out={};
      // 開太快：不是 A；停在迴廊裡：有提醒；巴士被擋住會停、不穿過去
      D.startLevel(i);for(let n=0;n<8;n++)D.runFrame(1/60,D.coachPolicy());D.teleport(1822,20/3.6);let minGap=99,t=0;while(D.state()==='run'&&t<40){const c=D.sim;D.runFrame(1/60,c.s<1925?D.coachPolicy():{thr:0,brk:.6,steer:0});if(c.s>=1925&&!out.pl){out.pl=1;D.g22.placeSim(c.s,-.2,0,0);}t+=1/60;const b=lv._st.npc.find(n=>n.id==='hdb');if(b&&!b.hide)minGap=Math.min(minGap,b.s-5.45-(c.s+2.2));}

@@ -104,29 +104,42 @@ function hdDentReset(){for(const m of HD18.dents){const u=m.userData.hdWall;if(u
 {const _d=visDentAdd;visDentAdd=function(s,sd,depth,len){const r=_d.apply(this,arguments);if(hdIs(L)&&HD18.mesh.length)try{hdDent(s,sd,clamp(depth*.55,.03,.32));}catch(e){hdLog(e,'dent');}return r;};}
 /* ---------- 路面上的光影：陰影、再結的冰、太陽下的融雪水（一條貼著路面的帶子，1 個網格 1 個材質） ----------
    每一列只存左右兩邊的「陰影線高度」，中間是直線 → 陰影邊跟牆的高低、路的方向走；冰只在 hdSurf／surfAt 說是冰的地方。 */
-function hdOvMat(){if(HD18.ovMat)return HD18.ovMat;const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,
-  uniforms:{fogC:{value:new THREE.Color()},fogD:{value:.004},skyC:{value:new THREE.Color(.42,.6,.86)},sunD:{value:new THREE.Vector3(0,1,0)}},
+function hdIceTex(){const F=hdIceTab();if(F.tex)return F.tex;const D=new Uint8Array(F.n*F.nd*4);for(let i=0;i<F.n;i++)for(let j=0;j<F.nd;j++){const v=Math.round(F.a[i*F.nd+j]*255),k=(i*F.nd+j)*4;D[k]=D[k+1]=D[k+2]=v;D[k+3]=255;}
+ const t=new THREE.DataTexture(D,F.nd,F.n,THREE.RGBAFormat);t.magFilter=t.minFilter=THREE.LinearFilter;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;return F.tex=t;}
+function hdOvMat(){if(HD18.ovMat)return HD18.ovMat;const F=hdIceTab(),m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-4,
+  uniforms:{fogC:{value:new THREE.Color()},fogD:{value:.004},skyC:{value:new THREE.Color(.36,.55,.84)},ice:{value:hdIceTex()},iR:{value:new THREE.Vector4(F.s0,F.ds,F.n,F.nd)}},
+  // hdB：x 離路中心、y 陰影線離路面的高度、z 路線位置、w 離牆腳多遠（沒有雪的地方給 9）
   vertexShader:'attribute vec4 hdB;varying vec4 vB;varying vec3 vW;varying float vZ;void main(){vB=hdB;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 mv=viewMatrix*w;vZ=-mv.z;gl_Position=projectionMatrix*mv;}',
-  fragmentShader:`uniform vec3 fogC,skyC,sunD;uniform float fogD;varying vec4 vB;varying vec3 vW;varying float vZ;
-float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+  fragmentShader:`uniform vec3 fogC,skyC;uniform float fogD;uniform sampler2D ice;uniform vec4 iR;varying vec4 vB;varying vec3 vW;varying float vZ;
+float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1.,0.)),f.x),mix(h2(i+vec2(0.,1.)),h2(i+1.),f.x),f.y);}
-void main(){float sh=smoothstep(-.10,.10,vB.y);
+void over(inout vec3 c,inout float a,vec3 c2,float a2){float o=a2+a*(1.-a2);c=o>0.?(c2*a2+c*a*(1.-a2))/o:c;a=o;}
+void main(){float d=vB.x,s=vB.z,ns=smoothstep(110.,45.,vZ);
  vec3 V=normalize(cameraPosition-vW);float fr=pow(1.-clamp(V.y,0.,1.),4.);
- float a=n2(vec2(vB.x*1.1,vB.z*.42)),b=n2(vec2(vB.x*4.3,vB.z*2.1)),c=n2(vec2(vB.x*17.,vB.z*9.));
- // 陰影：蓋一層深藍灰
- vec3 col=vec3(.030,.045,.075);float al=.60*sh;
- // 冰：陰影裡泛白發藍，車輪走過的兩條比較薄；中間有沒凍到的洞
- float rut=exp(-pow((abs(vB.x)-1.5-.78)*2.6,2.))+exp(-pow((abs(vB.x)-1.5+.78)*2.6,2.));
- float ic=vB.w*smoothstep(-.02,.22,vB.y)*smoothstep(.16,.42,a*.75+b*.35)*(1.-.30*rut);
- vec3 ice=mix(vec3(.30,.40,.52),vec3(.56,.66,.77),b*.6+c*.3)+skyC*fr*.55;
- col=mix(col,ice,ic);al=mix(al,.93,ic);
- // 太陽下的融雪水：從牆腳流過來的深色水痕，低角度反光
- float wt=(1.-sh)*smoothstep(.58,.86,n2(vec2(vB.x*1.5+vB.z*.06,vB.z*.13+vB.x*.2))*.9+.1*b);col=mix(col,vec3(.045,.052,.062)+skyC*fr*fr*.5,wt);al=max(al,wt*(.26+.30*fr));
- float f=1.-exp(-fogD*fogD*vZ*vZ);al*=smoothstep(4.15,3.75,abs(vB.x));if(al<.01)discard;gl_FragColor=linearToOutputTexel(vec4(mix(col,fogC,f),al));}`});
+ float a=n2(vec2(d*1.1+s*.05,s*.31)),b=n2(vec2(d*3.7,s*1.9)),c=mix(.5,n2(vec2(d*13.,s*8.)),ns);
+ // 陰影邊：照牆頂的高低起伏，半影約 40 cm
+ float sh=smoothstep(-.26,.26,vB.y+(n2(vec2(s*.55,d*.35))-.5)*.75+(b-.5)*.18);
+ // 融雪水：整片路面都是濕的（深色、順著路有深有淡），越靠牆腳越濕，低角度反一點天光
+ float str=n2(vec2(d*1.7+s*.035,s*.085)),wet=mix(.26,.56,smoothstep(.25,.75,str*.7+a*.3));wet=max(wet,.66*smoothstep(1.15,.25,vB.w+(a-.5)*.9+(b-.5)*.35));
+ wet*=smoothstep(8.5,3.,vB.w)*(1.-.35*sh);vec3 col=vec3(.040,.047,.058)+skyC*fr*(.20+.30*str);float al=wet;
+ over(col,al,vec3(.028,.042,.070)+skyC*fr*.06,.60*sh);
+ // 冰：同一張「厚薄」表（0.5 以上＝真的會滑）；薄的地方透得到柏油和標線
+ vec2 uv=vec2((d+3.9)/7.8*(iR.w-1.)+.5,(s-iR.x)/iR.y+.5)/iR.wz;float f=(s>iR.x&&s<iR.x+iR.y*iR.z)?texture2D(ice,uv).r:0.;
+ f+=((b-.5)*.13+(c-.5)*.07)*smoothstep(.05,.3,f);float ia=smoothstep(.30,.74,f);
+ float rut=exp(-pow((abs(d)-2.26)*2.4,2.))+exp(-pow((abs(d)-.74)*2.4,2.));                                         // 車輪走過的兩條磨得比較薄
+ vec3 ic=mix(vec3(.27,.36,.47),vec3(.60,.69,.79),smoothstep(.42,.95,f)*.80+(b-.5)*.30+(c-.5)*.16)+skyC*fr*.42;
+ float rim=smoothstep(.24,.36,f)*(1.-smoothstep(.36,.52,f));over(col,al,vec3(.022,.028,.038)+skyC*fr*.35,rim*.42);   // 冰邊一圈化開的水
+ over(col,al,ic,ia*(.77-.15*rut+.10*(b-.5)));
+ // 牆腳：零碎的殘雪（貼地、很薄，壓得過去）
+ float sn=n2(vec2(d*2.3+s*.2,s*1.15))*.62+b*.28+c*.14+.62*smoothstep(.85,-.05,vB.w+(a-.5)*.7)-.12*sh;float sa=smoothstep(.80,.93,sn)*smoothstep(8.,3.,vB.w);
+ over(col,al,mix(vec3(.74,.80,.86),vec3(.33,.43,.60),sh)*(.9+.2*c),sa*.88);
+ float fg=1.-exp(-fogD*fogD*vZ*vZ);al*=smoothstep(4.15,4.0,abs(d));if(al<.01)discard;gl_FragColor=linearToOutputTexel(vec4(mix(col,fogC,fg),al));}`});
  m.userData.shared=true;return HD18.ovMat=m;}
 const HD_OVC=[[4.1,.08],[3,.08],[2.5,.045],[-2.5,.045],[-3,.08],[-4.1,.08]];   // 路面剖面：|d|≥3 的路肩比車道高 4 cm，疊層跟著走
 function hdOvBuild(){const T=hdTab(),mat=hdOvMat(),a=430,b=T.N-1;for(let s0=a;s0<b;s0+=60){const s1=Math.min(b,s0+60),nr=s1-s0+1,P=[],B=[],idx=[];
-  for(let r=0;r<nr;r++){const s=s0+r,p=pts[Math.min(s,pts.length-1)],I=hdIceK(s);HD_OVC.forEach(([d,y],c)=>{P.push(p.x+d*Math.cos(p.h),p.y+y,p.z-d*Math.sin(p.h));B.push(d,hdE(s,d),s,I);if(r&&c){const k=r*6+c;idx.push(k-7,k-6,k-1,k-6,k,k-1);}});}
+  for(let r=0;r<nr;r++){const s=s0+r,p=pts[Math.min(s,pts.length-1)],w9=[0,1].map(q=>T.W[q][s]>.12?T.F[q][s]:99);HD_OVC.forEach(([d,y],c)=>{P.push(p.x+d*Math.cos(p.h),p.y+y,p.z-d*Math.sin(p.h));B.push(d,hdE(s,d),s,Math.min(9,w9[d>0?0:1]-Math.abs(d)));if(r&&c){const k=r*6+c;idx.push(k-7,k-6,k-1,k-6,k,k-1);}});}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('hdB',new THREE.Float32BufferAttribute(B,4));g.setIndex(idx);g.computeBoundingSphere();
   const m=new THREE.Mesh(g,mat);m.renderOrder=1;m.userData.hdOv=1;m.userData.lbNoRecv=1;world.add(m);}}
-function hdIceK(s){let n=0;for(let k=-6;k<=6;k++)n+=HD18.IC[clamp(s+k,0,HD18.N-1)];return hdIceZ(clamp(s,0,HD18.N-1))?clamp(n/5,0,1):0;}
+// 路面底色：路肩（|d|≥3）原本畫得比車道淺一截，像人行道 → 有雪的路段改成和車道一樣，再由上面的疊層做濕邊和殘雪
+function hdRoadTone(){const N=pts.length;for(const o of world.children){if(!o.isGroup||!o.children[0]||!(o.children[0].material===MAT.road||o.children[0].material===MAT.roadWet||o.children[0].material===MAT.roadGloss))continue;const C=o.children[0].geometry.attributes.color;if(C.count!==N*17)continue;const A=C.array;
+  for(let r=440;r<N;r++){const k=CM.ss(440,520,r);for(const[c,q]of[[0,3],[1,3],[2,3],[14,13],[15,13],[16,13]])for(let j=0;j<3;j++){const i=(r*17+c)*3+j;A[i]=lerp(A[i],A[(r*17+q)*3+j],k);}}C.needsUpdate=true;return;}}
