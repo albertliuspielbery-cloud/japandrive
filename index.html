@@ -38710,9 +38710,9 @@ function f18Off(){if(F18.on)f18Lite(false);F18.on=false;F18.n=0;F18.best=null;f1
 {const _g=g19SeasonSet;g19SeasonSet=function(){const r=_g.apply(this,arguments);if(F18.on)f18wSync();if(F18.ui)F18.ui.trip.textContent=f18Trip();return r;};}
 /* 暖身只要一條街：遠處的房子細節、路人少畫一點，三角形壓在上限內（標準 16 萬、高畫質 28 萬）；離開就恢復 */
 function f18Lite(on){S2.AHEAD=on?170:320;S2.lastS=-1e9;V21S.tier=-1;}
-// 街景 200 m 一塊：眼前這塊畫中等細節，超過 200 m 遠的、已經開過的只畫必要的
+// 街景 200 m 一塊：眼前這塊畫中等細節，超過 200 m 遠的、已經開過的只畫必要的（高畫質的細節串 userData.r2 由 r2LodFrame 管）
 {const _t=v21sTier;v21sTier=function(){if(!F18.on||!L||L!==LEVELS[gameTutLevel()])return _t.apply(this,arguments);V21S.tier=-1;const t=QL.lvl>=3?0:1,c=camera.position,fx=Math.sin(sim.psi),fz=Math.cos(sim.psi);
-  for(const m of V21S.chunks){const g=m.geometry,q=g.boundingSphere.center,f=(q.x-c.x)*fx+(q.z-c.z)*fz,n=m.userData.v21s.cut[f>200||f<-90?0:t];if(g.drawRange.count!==n)g.setDrawRange(0,n);}};}
+  for(const m of V21S.chunks){if(m.userData.r2)continue;const g=m.geometry,q=g.boundingSphere.center,f=(q.x-c.x)*fx+(q.z-c.z)*fz,n=m.userData.v21s.cut[f>200||f<-90?0:t];if(g.drawRange.count!==n)g.setDrawRange(0,n);}};}
 {const _l=r2LodFrame;r2LodFrame=function(){if(!F18.on)return _l.apply(this,arguments);const s=sim.s;sim.s=s-100;try{return _l.apply(this,arguments);}finally{sim.s=s;}};}
 {const _g=v23Gather;v23Gather=function(){const o=_g.apply(this,arguments);return F18.on?o.filter(f18Few):o;};}
 const f18Few=a=>a.type!=='chicken'&&!(typeof a.key==='string'&&(/^st\d*[13579]$/.test(a.key)||a.type==='cat'&&!/_0$/.test(a.key)))&&(a.x-sim.x)**2+(a.z-sim.z)**2<12100;   // 路人一半、貓一群留一隻、110 m 以外不畫
