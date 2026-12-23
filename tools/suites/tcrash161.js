@@ -7,9 +7,10 @@
 //   drive：重損會偏、最高速 60、還開得動；沒損壞時輸入完全不變
 //   perf：撞擊那一幀與前後的 CPU（runFrame＋畫面），撞擊不編譯 shader
 //   rv17：交叉審查 B 的 7 點（拖回再撞、後方左右、兩側各自保留＋換畫質、重播、記憶體、練習場、撞腳踏車）；review 的車款檢查＝每台車前左、前右、後左、後右
+//   steps：車殼外觀分到撞擊後幾幀做＝和一次做完逐頂點相同；state：撞完馬上進結果頁、暫停、繼續，外觀也會補完
 //   en：英文頁的提示、圖示、結果頁沒有中文
 const {open}=require('../hq/lib');const fs=require('fs');
-const PART=(process.env.PART||'mat,dmg,same,drive,review,rv17,steps,perf,en').split(','),HQS=(process.env.HQS||'off,on').split(',');
+const PART=(process.env.PART||'mat,dmg,same,drive,review,rv17,steps,state,perf,en').split(','),HQS=(process.env.HQS||'off,on').split(',');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,500));};
 const SET=(lang)=>JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
 const INIT=lang=>`(s=>{Math.random=function(){s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};})(4242);if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET(lang))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');}`;
@@ -216,6 +217,32 @@ const LIB=`(()=>{const D=window.__dojo,E=window.__ev,THREE=window.THREE,C=D.C161
    return o;},LIB);J.steps=r;
   const bad=Object.entries(r).filter(([k,v])=>k==='again'?(v.k<1||v.k>11||!Array.isArray(v.same)||v.same[0]>1e-6||v.err):k==='reset'?!(v.q1>0&&v.q===0&&v.z===0):k==='icon'?!(v.i0&&v.i1&&!v.i2&&v.after):(v.n.some(q=>q[0]!==1||q[1]<3||q[1]>7)||v.nb.some(q=>q[0]!==0)||!Array.isArray(v.d)||v.d[0]>1e-6||v.err||!v.ret));
   ok('steps-same-result',!bad.length,bad.length?Object.fromEntries(bad):r);
+ }
+ if(PART.includes('state')){
+  // 撞完馬上進結果頁、跳出嚴重事故提示、按暫停：外觀還是要補完（主控 2026-12-23）。用遊戲自己的畫面迴圈（requestAnimationFrame → frame → visFrame），撞完等 10 張，再和 c161Shape() 一次做完比
+  const r=await pg.evaluate(async(LIB)=>{const T=eval(LIB),{D,E,C,place,start,run,parked}=T;const o={};
+   const snap=()=>{const q=[];for(const p of E('c161Parts')()){const A=p.o.geometry.attributes;for(const k of['position','normal','color'])if(A[k])q.push([p.kind+'.'+k,A[k].array.slice()]);}for(const l of C.lamps||[]){const g=l.m.geometry;q.push(['lamp'+l.k,g.attributes.position.array.slice(0,g.drawRange.count*3)]);}let sc=0;E('car').traverse(z=>{if(z.isMesh&&z.visible&&z.userData.c161&&z.geometry.attributes.fa){sc=z.geometry.drawRange.count;q.push(['scuff',z.geometry.attributes.position.array.slice(0,sc*3)]);}});q.sc=sc;q.lamp=(C.lamps||[]).filter(l=>l.m.geometry.drawRange.count>0).length;return q;};
+   const dif=(a,b)=>{if(a.length!==b.length)return'數量 '+a.length+'/'+b.length;let m=0;for(let i=0;i<a.length;i++){const x=a[i][1],y=b[i][1];if(a[i][0]!==b[i][0]||x.length!==y.length)return a[i][0]+' '+x.length+'/'+y.length;for(let j=0;j<x.length;j++)m=Math.max(m,Math.abs(x[j]-y[j]));}return+m.toExponential(1);};
+   const draws=async n=>{const f0=E('VIS.frameN');let k=0;while(E('VIS.frameN')-f0<n&&k++<600)await new Promise(q=>requestAnimationFrame(q));return E('VIS.frameN')-f0;};
+   const chk=()=>{const a=snap(),q=C.q||C.uq||0,b0=a.sc,l0=a.lamp;E('c161Shape')();return{st:D.state(),q,dif:dif(a,snap()),scuff:b0,lamp:l0,z:+Math.max(...C.z).toFixed(2),err:C.err||0};};
+   const hit=(kind,kmh)=>{const s=D.sim,cp=Math.cos(s.psi),sp=Math.sin(s.psi),D0=D.car().userData.dims,x=D0.wid*.4,z=D0.front-.05;s.hitVn=(kmh||50)/3.6;s.hitKind=kind;s.hitX=s.x+x*cp+z*sp;s.hitZ=s.z-x*sp+z*cp;s.hitY=s.y+.6;E('impactFx')();return C.q;};
+   const go=()=>{D.manual=true;start('free');place(150,1.5,0,0);D.runFrame(1/60,{thr:0,brk:1,steer:0});};
+   const res={grade:'X',title:'未過',stats:[],lines:['測試一','測試二']};window.__noFl=true;
+   for(const hq of['off','on']){E('hqSetLevel')(hq);
+    // 同一刻進結果頁
+    go();let q0=hit('car');const pre=snap();E('finish')(res);D.manual=false;const st=D.state(),n=await draws(10);o[hq+' 撞→立刻結果頁']=Object.assign({q0,st0:st,n},chk());o[hq+' 撞→立刻結果頁'].rs=!document.getElementById('c161Rs').hidden;o[hq+' 撞→立刻結果頁'].half=dif(pre,snap());
+    // 立刻暫停 → 等 → 繼續 → 等
+    go();q0=hit('car');E('pause')();D.manual=false;const p1={q0,st0:D.state(),n:await draws(10)};Object.assign(p1,chk());o[hq+' 撞→立刻暫停']=p1;D.manual=true;E('resume')();const n2=await draws(10);o[hq+' 暫停後繼續']=Object.assign({q0,st0:'run',n:n2},chk());
+    // 做到一半（畫了 3 張）才暫停，暫停中只畫 1 張就繼續
+    go();q0=hit('car');await draws(3);const qm=C.q;E('pause')();await draws(1);E('resume')();const n3=await draws(10);o[hq+' 做到一半暫停又繼續']=Object.assign({q0,qm,st0:'run',n:n3},chk());
+    // 撞到人：那一刻跳出嚴重事故提示，遊戲自己等到結算、進結果頁
+    D.manual=true;go();E('pendFail')('撞到行人',[]);q0=hit('deer',50);const ban0=!C.ui.ban.hidden;await draws(1);const s0=D.state();let f2=0;while(D.state()==='run'&&f2++<600){D.runFrame(1/60,{thr:0,brk:1,steer:0});if(f2%10===0)await draws(1);}await draws(10);o[hq+' 撞到人→提示→結果頁']=Object.assign({q0,ban0,s0,st0:D.state(),n:f2},chk());
+    // 真的開：時速 30 正撞停著的車，照遊戲自己的流程判失敗、進結果頁
+    D.manual=true;start('free');parked(318,1.5);place(300,1.5,0,30/3.6);let fr=0;while(D.state()==='run'&&fr++<600){for(const t of T.hold){t.v=0;t.vBase=0;}D.runFrame(1/60,{thr:C.cnt&&Math.max(...C.z)>0?0:.3,brk:Math.max(...C.z)>0?1:0,steer:0});if(fr%2===0)await draws(1);}const s1=D.state();const n4=await draws(10);o[hq+' 時速30正撞→遊戲判失敗']=Object.assign({q0:1,st0:s1,n:n4},chk());
+   }
+   window.__noFl=false;D.manual=true;return o;},LIB);J.state=r;
+  const bad=Object.entries(r).filter(([k,v])=>!(v.q0===1&&v.q===0&&typeof v.dif==='number'&&v.dif<=1e-6&&(/撞到人/.test(k)?v.ban0&&v.z>0:v.scuff>0&&v.lamp>0)&&!v.err&&(/結果頁|判失敗/.test(k)?v.st==='result':/立刻暫停/.test(k)?v.st==='pause':v.st==='run')));
+  for(const k in r)console.log('  ',k,JSON.stringify(r[k]));ok('state-finish-shape',!bad.length,bad.length?Object.fromEntries(bad):{n:Object.keys(r).length});
  }
  if(PART.includes('rv17')){
   // 交叉審查 B（2026-12-22）：走 impactFx（遊戲撞擊的入口：原本的凹痕、破燈＋這段的車損）
