@@ -126,6 +126,7 @@ function hdPhotoTick(st,dt){if(guide.quiet)return true;st.phT=(st.phT||0)+dt;if(
 function hdUiOff(){if(hdBtn){hdBtn.hidden=true;hdCard.hidden=true;}}
 {const _s=startRun;startRun=function(){hdUiOff();hdDentReset();HD18.photo=null;return _s.apply(this,arguments);};}
 {const _m=openMenu;openMenu=function(){hdUiOff();return _m.apply(this,arguments);};}
+{const _b=openBrief;openBrief=function(){hdUiOff();return _b.apply(this,arguments);};}
 {const _f=finish;finish=function(){hdUiOff();const r=_f.apply(this,arguments);try{let el=$('hd18Res');if(el)el.remove();if(hdIs(LEVELS[levelIdx])&&HD18.photo&&!guide.demo&&state==='result'){el=gameEl('figure','hd18-res','<img alt=""><figcaption><b>'+hd18T('睡蓮沼・八甲田','Suirennuma, Hakkoda')+'</b><small>'+hd18T('4 月，八甲田的雪','April snow on Hakkoda')+'</small></figcaption>');el.id='hd18Res';el.querySelector('img').src=HD18.photo;$('rsStats').after(el);}}catch(e){hdLog(e,'result');}return r;};}
 /* ---------- 教練（示範） ---------- */
 function hdCoach(r,lv){const c=sim,st=lv._st||{},E=lv.nk,npc=nkNpcMap(st),[lf]=carCorners(),front=c.s+lf;if(c.s>E.SLOT.s-55)return r;

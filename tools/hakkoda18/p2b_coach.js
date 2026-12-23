@@ -47,8 +47,8 @@ function hdCoachExtra(X,LP,HD,D,q,S){const {ZF,ZR,H0}=S,BK=BG_C(0x121416),DK=BG_
  {const zt=y=>bgInv(S.yRoof,y,S.zRf,ZF-.03),n=5;for(let i=0;i<n;i++){const y0=lerp(3.0,3.49,i/n),y1=lerp(3.0,3.49,(i+1)/n),a=zt(y0)+.014,b=zt(y1)+.014,w0=S.xr(a)+.006,w1=S.xr(b)-(i===n-1?.03:0);X.quad([-w0,y0,a],[w0,y0,a],[-w1,y1,b],[w1,y1,b],i?CM.paint(1):BK,[0,.4,1]);}
   bgBox(X,-H0*.93,H0*.93,3.36,3.4,ZR+.25,4.72,BG_C(0xc9c7c0));for(const s of[1,-1])bgBox(X,s*.62,s*1.1,3.14,3.36,ZR+.3,4.3,BG_C(0xb9b6ae));}
  // 車內：地板以上看得到的椅背、頭枕，坐了幾位乘客
- {const R=rng(18501),ST=BG_C(0x47506b),HW=BG_C(0xe6e6e0),CO=[0x2b3346,0x6a2e36,0x5a5e48,0xb9a98c,0x3b3d42].map(BG_C),SK=BG_C(0xd9b28c),HR=[0x1d1a18,0x3a2a20,0x6b6660].map(BG_C);for(let z=-4.5;z<3.6;z+=.92)for(const x of[-.86,-.44,.44,.86]){emgRBox(X,x-.19,x+.19,1.8,2.36,z-.1,z,.05,ST);if(q>=2)bgBox(X,x-.12,x+.12,2.2,2.37,z-.004,z+.006,HW);
-   if(R()<.42){X.geo(CM.T(new THREE.SphereGeometry(1,8,6),x,2.3,z+.14,0,0,0,.095,.12,.1),SK);X.geo(CM.T(new THREE.SphereGeometry(1,8,6),x,2.33,z+.115,0,0,0,.105,.115,.105),HR[R()*3|0]);X.geo(CM.T(new THREE.SphereGeometry(1,8,5),x,2.02,z+.14,0,0,0,.2,.2,.12),CO[R()*5|0]);}}}
+ {const R=rng(18501),sn=q>=2?8:6,sm=q>=2?6:4,ST=BG_C(0x47506b),HW=BG_C(0xe6e6e0),CO=[0x2b3346,0x6a2e36,0x5a5e48,0xb9a98c,0x3b3d42].map(BG_C),SK=BG_C(0xd9b28c),HR=[0x1d1a18,0x3a2a20,0x6b6660].map(BG_C);for(let z=-4.5;z<3.6;z+=.92)for(const x of[-.86,-.44,.44,.86]){if(q>=2)emgRBox(X,x-.19,x+.19,1.8,2.36,z-.1,z,.05,ST);else bgBox(X,x-.19,x+.19,1.8,2.36,z-.1,z,ST);if(q>=2)bgBox(X,x-.12,x+.12,2.2,2.37,z-.004,z+.006,HW);
+   if(R()<.42){X.geo(CM.T(new THREE.SphereGeometry(1,sn,sm),x,2.3,z+.14,0,0,0,.095,.12,.1),SK);X.geo(CM.T(new THREE.SphereGeometry(1,sn,sm),x,2.33,z+.115,0,0,0,.105,.115,.105),HR[R()*3|0]);X.geo(CM.T(new THREE.SphereGeometry(1,sn,sm),x,2.02,z+.14,0,0,0,.2,.2,.12),CO[R()*5|0]);}}}
  hdDriver(X,q);
  // 後窗的上下塗裝面、煞車燈、車牌、「貸切」小牌（擋風玻璃左下，不是行先顯示器）
  {const zb=y=>bgInv(S.yRoof,y,ZR,S.zRr)-.01,pan=(y0,y1,col)=>{const a=zb(y0),b=zb(y1),w=H0*.86;X.quad([w,y0,a],[-w,y0,a],[w,y1,b],[-w,y1,b],col,[0,0,-1]);};pan(S.belt(ZR)+.08,2.35,CM.paint(.97));pan(S.ht-.32,S.ht-.02,CM.paint(.97));}
@@ -67,3 +67,7 @@ function hdCoGlass(){if(HD_CO.glass)return HD_CO.glass;const m=new THREE.MeshPho
 {const _m=bgMidGeo;bgMidGeo=function(S,col){if(!S.hd18)return _m(S,col);const K=S.key+'|m|'+col;if(BIG.far[K])return BIG.far[K];const b=new CM.Buf();hdCoachMid(b,S,col);bgAO(b,.12,1.2);const g=b.build();g.userData.shared=true;return BIG.far[K]=g;};}
 {const _g=bgGeo;bgGeo=function(S,q){const o=_g(S,q);if(S.hd18)o.hd18=1;return o;};}
 {const _l=bgLevel;bgLevel=function(G,paint,tl){const g=_l(G,paint,tl);if(G.hd18){g.children[1].material=hdCoGlass();g.children[1].renderOrder=2;}return g;};}
+// 影子：近景模型 2 萬多個三角形不用再畫第二次，改由遠景外形（一百多個）投影；這片不畫顏色也不寫深度
+{const _u=bgUpgrade;bgUpgrade=function(g,type,snow,P,keep){const lod=_u.apply(this,arguments);if(!lod||!lod.userData.big16.S.hd18)return lod;const {S,paint}=lod.userData.big16;
+  const m=HD_CO.sh||(HD_CO.sh=new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}));m.userData.shared=true;const px=new THREE.Mesh(bgFarGeo(S,paint),m);px.name='hdCoSh';px.userData.big16=1;g.add(px);
+  let blob=null;g.traverse(o=>{if(o.isMesh&&o.geometry===shadowGeo)blob=o;});g.userData.visCast={cast:[px],blob,on:null};return lod;};}
