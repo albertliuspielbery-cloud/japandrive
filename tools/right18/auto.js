@@ -11,12 +11,12 @@ module.exports=`window.__rta=async function(o){o=o||{};const D=window.__dojo,M=o
   if(FK.frz){D.runFrame(1/60,{thr:0,brk:0,steer:0});if(n%240===0)await new Promise(r=>setTimeout(r,0));continue;}
   let best=1e9;for(let i=idx;i<Math.min(P.length,idx+14);i++){const d=Math.hypot(P[i][0]-c.x,P[i][1]-c.z);if(d<best){best=d;idx=i;}}
   const lk=2.6+Math.max(c.u,0)*.42;let j=idx,acc=0;while(j<P.length-1&&acc<lk){acc+=Math.hypot(P[j+1][0]-P[j][0],P[j+1][1]-P[j][1]);j++;}
-  let tx=P[j][0],tz=P[j][1];const fx=RT_P.fx,cl=S.clr;let v=o.v||36,stop=null,hold=0;
+  let tx=P[j][0],tz=P[j][1];const _q=gameRel(J.B,J.h,c.x,c.z),xc=_q[0],fx=xc+Math.cos(c.psi-J.h)*gameFront(),cl=S.clr;let v=o.v||36,stop=null,hold=0;
   if(J.X-c.s<100&&J.X-c.s>32&&!N.bl&&m!=='nobl'&&!cl)rtBlink();
-  if(fx>-34&&!cl)v=Math.min(v,Math.max(15,15+(-14-fx)*1.05));if(cl&&c.s<J.X+RT_L+3)v=18;
+  if(fx>-34&&!cl&&m!=='run')v=Math.min(v,Math.max(15,15+(-14-fx)*1.05));if(cl&&c.s<J.X+RT_L+3)v=18;
   if(m==='str')v=20;
   else if(!cl){let w='turn';if(!go){const Tq=J.type;
-    if(m==='rush'||m==='lane'&&Tq==='A'){w='turn';}else if(m==='run'){w='turn';v=o.v||36;if(fx>-14)v=24;}else if(m==='red'){w=S.ph==='R'?'turn':fx<1?'line':'turn';}
+    if(m==='rush'||m==='lane'&&Tq==='A'){w='turn';}else if(m==='run'){w='turn';v=o.v||36;if(fx>0)v=22;}else if(m==='red'){w=S.ph==='R'?'turn':fx<1?'line':'turn';}
     else if(Tq==='D'){w=S.ph==='RA'&&S.t>.5?'turn':(m==='mid'?'mid':'line');}
     else if(S.ph==='G'||(S.in&&(S.ph==='Y'||S.ph==='R'||S.ph==='RA'||S.ph==='Y2'))){w='mid';if(fx>3||(Tq!=='A'&&Tq!=='B'&&S.ph==='RA')){if(m==='truck'){const q=S.n.find(q=>q.o==='T');if(q&&S.ph!=='G'&&q.v<5)w='turn';}
        else if(m==='small'){if(S.wait>.6&&safe(J,S,1.7))w='turn';}
@@ -24,7 +24,8 @@ module.exports=`window.__rta=async function(o){o=o||{};const D=window.__dojo,M=o
     else if(S.ph==='RA'&&S.t>.4&&Tq!=='E')w='turn';else if(S.ph==='RA'&&Tq==='E'&&(!S.trig||S.t>.4))w='turn';else w='line';
     if(w==='turn'&&fx>4)go=1;}
    if(w==='line')stop=-1.0;else if(w==='mid'){stop=7.4;hold=1;}}
-  if(hold&&RT_P.xc>-3){const q=J.P(RT_P.xc+6,J.rt&&m==='lane'?1.5:J.laP);tx=q.x;tz=q.z;}const steer=clamp(wrapA(Math.atan2(tx-c.x,tz-c.z)-c.psi)*2.3,-1,1);
+  if(hold&&xc>-3){const q=J.P(xc+6,J.rt&&m==='lane'?1.5:J.laP);tx=q.x;tz=q.z;}const steer=clamp(wrapA(Math.atan2(tx-c.x,tz-c.z)-c.psi)*2.3,-1,1);
+  if(go&&!cl&&m!=='ped'&&m!=='rush'){const fl=_q[1]+Math.sin(c.psi-J.h)*gameFront();if(fl>-8.25&&!pedOk(S)){const d=fl+7.6;v=Math.min(v,d<.1?0:Math.sqrt(2*2*d)*3.6);}}
   if(stop!=null){const d=stop-fx;v=Math.min(v,d<.15?0:Math.sqrt(2*1.7*d)*3.6);}
   const want=v/3.6,thr=c.u<want-.2?clamp((want-c.u)*.4,.08,.6):0,brk=c.u>want+.35?clamp((c.u-want)*.32,.06,.9):(want<.08?.55:0);
   D.runFrame(1/60,{thr,brk,steer,analog:true,steerAnalog:true});

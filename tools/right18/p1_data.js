@@ -53,7 +53,7 @@ const RT18=Object.assign(g19Common(),{key:RT_KEY,name:RTT('紅綠燈右轉','Rig
  fk17Objs:()=>RT.O?RT.O.all:[],fk17NoLamp:RT_X.map(x=>[x-70,x-4]),fk17:rtBranches(),fk17Town:()=>rtTownSpots(),fk17Build(grp,lv){rtBuild(grp,lv);},fk17Extra(q){rtExtra(q);},fk17Keep:null});
 RT18.lede=RT18.short;
 try{USE[RT_KEY]=['油門','煞車','方向盤'];GTOPIC[RT_KEY]=RT18.name;IAP_FREE.add(RT_KEY);}catch(e){rtLog(e,'use');}
-queueMicrotask(()=>queueMicrotask(()=>{try{fkRegLevel(RT18,2);}catch(e){rtLog(e,'reg');}}));
+queueMicrotask(()=>queueMicrotask(()=>{try{fkRegLevel(RT18,1.5);}catch(e){rtLog(e,'reg');}}));
 try{const T=U13_REG.find(r=>r.k==='tyo');if(T&&!T.keys.includes(RT_KEY)){const i=T.keys.indexOf('jnav17');T.keys.splice(i<0?T.keys.length:i+1,0,RT_KEY);}}catch(e){rtLog(e,'map');}
 function rtTownSpots(){const o=[];for(const D of RT_DEF)o.push({k:'rturn',s:D.X,R:RT_R,_rt:1});return o;}   // 市區房子讓開直走、左邊的支路（借用原本右轉路口的讓位）
 {const _rc=gameRulesCompile;gameRulesCompile=function(lv){const out=_rc.apply(this,arguments);try{if(rtIs(lv)){for(const D of RT_DEF)GX.r.push([D.X-2.5,D.X+RT_L+11]);GX.n=GX.r.length;}}catch(e){rtLog(e,'gx');}return out;};}
