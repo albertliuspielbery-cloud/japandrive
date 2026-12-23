@@ -1,14 +1,14 @@
 /* ---------- NPC：對向大貨車（雪煙）、走在路邊的滑雪客、斑馬線行人（v19 的 ky1／ky2）、停車場的車 ---------- */
 // 走在路邊的人：[id, 起點 s, 離路中心 d, 方向, 走的範圍]
-const NIS_ST=[['pn6',1627.5,24.2,1],['pn7',1628.9,24.6,-1],['pn8',1652,24.4,-1],['pn9',3773.2,-4.75,1],['pn0',3774.4,-5.0,-1]];   // 峠頂門口、接駁巴士站牌站著的人
+const NIS_ST=[['pn6',1627.5,24.2,1],['pn7',1628.9,24.6,-1],['pn8',1652,24.4,-1],['pn9',3773.6,-9.1,1],['pn0',3774.9,-9.4,-1]];   // 峠頂門口、接駁巴士站牌後面（院子裡，車子開進開口也碰不到）站著的人
 const NIS_WK=[['pn1',3706,2.62,1,3700,3790],['pn2',3708.4,2.95,1,3702,3792],['pn3',3836,2.7,-1,3810,3842],['pn4',3872,-2.75,-1,3800,3880],['pn5',3874.5,-2.95,-1,3802,3882]];
 {const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!nisIs(lv))return o;
  o.push({id:'nt1',kind:'truck',s:0,d:-1.45,dir:-1,v:0,ph:'wait',hide:1});
  o.push({id:'nb1',kind:'bus',s:0,d:-1.5,dir:-1,v:0,ph:'wait',hide:1});
  for(const w of NIS_WK)o.push({id:w[0],kind:'ped',along:1,s:w[1],d:w[2],dir:w[3],v:0,ph:'wait',hide:1});
- for(const w of NIS_ST)o.push({id:w[0],kind:'ped',along:1,s:w[1],d:w[2],dir:w[3],v:0,ph:'stand',hide:1});
+ for(const w of NIS_ST)o.push({id:w[0],kind:'ped',along:1,s:w[1],d:w[2],dir:w[3],v:0,ph:'stand',hide:0});
  o.push({id:'nk1',kind:'car',s:1622,d:18.2,dir:1,v:0,park:1,hide:1},{id:'nk2',kind:'car',s:1661,d:18.2,dir:-1,v:0,park:1,hide:1});return o;};}
-{const _p=visNpcPose;visNpcPose=function(n){if(!n.along)return _p(n);const p=posAt(n.s,n.d);return{x:p.x,y:p.y,z:p.z,h:p.h+(n.dir<0?Math.PI:0)};};}
+{const _p=visNpcPose;visNpcPose=function(n){if(!n.along)return _p(n);const p=posAt(n.s,n.d);if(n.ph==='stand'&&n.gy==null)n.gy=Math.max(0,sngNewH(n.d>0?1:-1,n.s,Math.abs(n.d))-p.y);return{x:p.x,y:p.y+(n.gy||0),z:p.z,h:p.h+(n.dir<0?Math.PI:0)};};}
 const NIS_NP={};
 function nisNpc(st){for(const k in NIS_NP)NIS_NP[k]=null;const a=st&&st.npc;if(a)for(let i=0;i<a.length;i++)NIS_NP[a[i].id]=a[i];return NIS_NP;}
 const NIS_GO=190;   // 大貨車在前方 190 m 出現
@@ -24,7 +24,6 @@ function nisTick(lv,st,c,dt){const E=NIS_E,[lf,lr]=carCorners(),front=c.s+lf,rea
    if(x>-4&&x<34){const b=nisBlast(x);if(b>.35){st.blV=Math.max(st.blV||0,kmh);if(c.d<.62)st.blX=1;if(!st.blSaid){st.blSaid=1;coach('方向盤握直，馬上就看得到了','danger',1.8,5);}}}
    if(x>75){t.ph='gone';t.hide=1;}}}
  // 走在路邊的滑雪客
- for(let i=0;i<NIS_ST.length;i++){const n=N[NIS_ST[i][0]];if(n)n.hide=Math.abs(n.s-c.s)>150?1:0;}
  let near=99;for(let i=0;i<NIS_WK.length;i++){const w=NIS_WK[i],n=N[w[0]];if(!n)continue;const far=Math.abs(n.s-c.s);n.hide=far>170?1:0;if(far<95&&n.ph==='wait')n.ph='walk';
   if(n.ph==='walk'){n.v=1.15;n.s+=n.dir*n.v*dt;if(n.dir>0&&n.s>w[5]||n.dir<0&&n.s<w[4]){n.ph='done';n.v=0;}}
   if(rear<n.s+.5&&front>n.s-.5&&n.d>0){const g=n.d-c.d-lwHalf()-.3;near=Math.min(near,g);if(kmh>26||g<.35)st.wkBad=1;}}
@@ -53,15 +52,17 @@ function nisBusTick(st,c,dt,b,N,front,rear){if(!b)return;const E=NIS_E;if(b.ph==
 /* 北狐：大約一半的機會出現，地點和動作每次不一樣（在前面很遠的地方過馬路、或蹲在雪牆上看你）；不會朝車子跑 */
 const NIS_FXS=[[870,1],[2470,1],[2610,-1],[2680,1],[3095,-1],[3190,1],[3330,-1],[3420,1],[3560,-1]];
 function nisFoxOff(){if(NIS.fox){try{g23Rm(NIS.fox.id);}catch(e){}NIS.fox=null;}}
-function nisFoxY(s,d){const ad=Math.abs(d),p=posAt(s,d);if(ad<3.7)return p.y;const h=sngNewH(d>0?1:-1,s,Math.min(ad,8));return ad<4.3?lerp(p.y,h,(ad-3.7)/.6):h;}
+// 狐狸腳下的高度：出現時先量好一排（離路 −8～8 m、每 0.4 m），之後每幀只查表
+function nisFoxH(s){const H=new Float32Array(41);for(let i=0;i<41;i++){const d=-8+i*.4,ad=Math.abs(d),y=posAt(s,d).y;H[i]=ad<3.7?y:lerp(y,sngNewH(d>0?1:-1,s,ad),clamp((ad-3.7)/.6,0,1));}return H;}
+function nisFoxY(d){const H=NIS.fox.H,u=clamp((d+8)/.4,0,39.999),i=u|0;return H[i]+(H[i+1]-H[i])*(u-i);}
 function nisFoxTick(st,c,dt,front){if(guide.quiet)return;let f=st.fx;if(!f){const r=Math.random(),F=NIS.foxForce,q=NIS_FXS[Math.floor(Math.random()*NIS_FXS.length)];f=st.fx={m:F?F[0]:r<.45?0:r<.78?1:2,s:F?F[1]:q[0],sd:q[1],ph:0,t:0,d:0};f.d=f.sd*5.4;nisFoxOff();
-  if(f.m){const id=g23Spawn('animal','fox',{visible:false});if(id<0)f.m=0;else{const e=G23.ents.get(id);NIS.fox={id,obj:e.obj};}}}
+  if(f.m){const id=g23Spawn('animal','fox',{visible:false});if(id<0)f.m=0;else{const e=G23.ents.get(id);NIS.fox={id,obj:e.obj,H:nisFoxH(f.s)};}}}
  if(!f.m||f.ph===3||!NIS.fox)return;const D=f.s-front;let an='idle',h=0;f.t+=dt;
  if(f.ph===0){if(D<-20){f.ph=3;return;}if(D>(f.m===1?Math.max(58,c.speed*4.4):110))return;if(f.m===1&&D<48){f.ph=3;return;}f.ph=1;f.t=0;}
  const p=posAt(f.s,0);
  if(f.m===1){const v=f.d*f.sd<-3.6?2.2:4.2;f.d-=f.sd*v*dt;an=v>3?'run':'walk';h=p.h-f.sd*Math.PI/2;if(!st.fxSaid){st.fxSaid=1;coach('北狐過馬路！輕輕放慢，不要急轉方向盤','info',2.6,4);}if(f.d*f.sd<-7.6)f.ph=3;}
  else{if(f.ph===1&&(D<9||f.t>30)){f.ph=2;f.t=0;}if(f.ph===2){f.d+=f.sd*2.4*dt;an='run';h=p.h+f.sd*Math.PI/2;if(Math.abs(f.d)>9.5)f.ph=3;}else{h=Math.atan2(c.x-posAt(f.s,f.d).x,c.z-posAt(f.s,f.d).z);if(!st.fxSaid&&D<38){st.fxSaid=1;coach('雪牆上有一隻北狐在看你','info',2.4,2);}}}
- const q=posAt(f.s,f.d);g23Upd(NIS.fox.id,{x:q.x,y:nisFoxY(f.s,f.d),z:q.z,h,anim:an,dt,visible:f.ph!==3});
+ const q=posAt(f.s,f.d);g23Upd(NIS.fox.id,{x:q.x,y:nisFoxY(f.d),z:q.z,h,anim:an,dt,visible:f.ph!==3});
  if(f.m===1&&!f.hit&&Math.abs(f.d)<3.2&&state==='run'&&gameNpcHit(null,.36,.14,q.x,q.z,h)){f.hit=1;g23Viol('animal23','撞到狐狸','看到動物就先放慢；小動物衝出來時穩住方向盤煞車，不要猛打方向盤衝出路面');}}
 // 大車過去之後 x 公尺，雪煙多濃（0～1）
 function nisBlast(x){return x<0?0:clamp(x/7,0,1)*clamp((44-x)/26,0,1);}
@@ -95,7 +96,7 @@ const NIS_FAIL={truck:['你和對向的大貨車撞上了。','大貨車後面�
 /* ---------- 每幀：天氣照位置變化、覆道／防雪棚的明暗、雪煙、放晴、傍晚的光 ---------- */
 const _nisA=new THREE.Color(),_nisB=new THREE.Color();
 function nisState(){const lv=L,st=lv._st||{},s=clamp(sim.s-(VIEW.cockpit?0:5.5),0,totalLen),E=NIS_E;let w=nisKn(NIS_WX,s);if(st.rest&&s>1780&&s<2060)w*=.5;
- NIS.wx=w;NIS.sun=nisKn(NIS_SUN,s);NIS.warm=nisKn(NIS_WARM,s);NIS.gal=clamp((s-E.GAL[0])/8,0,1)*clamp((E.GAL[1]-s)/8,0,1);NIS.tin=clamp((s-E.SHL[0])/8,0,1)*clamp((E.SHL[1]-s)/4,0,1);NIS.wxV=w*(1-Math.max(NIS.gal*.85,NIS.tin));
+ NIS.wx=w;NIS.sun=nisKn(NIS_SUN,s);NIS.warm=nisKn(NIS_WARM,s);NIS.gal=clamp((s-E.GAL[0])/8,0,1)*clamp((E.GAL[1]-s)/8,0,1);NIS.tin=clamp((s-E.SHL[0])/8,0,1)*clamp((E.SHL[1]-s)/4,0,1);NIS.wxV=w*(1-Math.max(NIS.gal*.98,NIS.tin));
  const t=nisTruck();NIS.blast=t.go?nisBlast(s-t.s):0;}
 function nisFrame(P){const S=VIS3_SAVE,mu=sky.userData.mtnMat.uniforms,tu=visDome.material.uniforms.top.value,w=NIS.wx,su=NIS.sun,wa=NIS.warm,ti=NIS.tin,ga=NIS.gal,bl=NIS.blast;
  NIS.sc.copy(sun.color);S.nis=1;

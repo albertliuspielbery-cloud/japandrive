@@ -129,7 +129,7 @@ let pass=0,fail=0;const ok=(name,c,info)=>{if(c)pass++;else fail++;console.log((
   await pm.evaluate(()=>document.querySelector('#u13Map .u13-pin[data-r="hok"]').focus());await pm.keyboard.press('Enter');await pm.waitForTimeout(200);
   const c3=await pm.evaluate(()=>{const sh=document.getElementById('u13Sheet');const rows=[...sh.querySelectorAll('.u13-lv')];return{open:!sh.hidden,rows:rows.length,keys:rows.map(r=>r.dataset.k),focus:document.activeElement&&document.activeElement.className,exp:document.querySelector('#u13Map .u13-pin[data-r="hok"]').getAttribute('aria-expanded')};});
   await leak(pm,'地區清單','#u13Sheet');
-  ok('C5 鍵盤按 Enter 打開北海道清單（焦點移到第一關）',c3.open&&c3.rows===14&&/u13-lv/.test(c3.focus||'')&&c3.exp==='true',c3);
+  ok('C5 鍵盤按 Enter 打開北海道清單（焦點移到第一關）',c3.open&&c3.rows===15/* [1.8-NIS] 14 → 15（加二世谷） */&&/u13-lv/.test(c3.focus||'')&&c3.exp==='true',c3);
   await pm.keyboard.press('Escape');await pm.waitForTimeout(100);
   const c4=await pm.evaluate(()=>({closed:document.getElementById('u13Sheet').hidden,focus:document.activeElement&&document.activeElement.dataset.r}));
   ok('C6 Esc 關閉清單，焦點回到圖釘',c4.closed&&c4.focus==='hok',c4);
