@@ -2,7 +2,8 @@
 // 用法：ITEMS="t31 t36" OUT=<資料夾> node tools/ci/run.js（要先打包好；瀏覽器 CHROMIUM）
 const fs=require('fs'),path=require('path'),cp=require('child_process');const C=require('./config'),judge=require('./judge');
 const R=path.join(__dirname,'..','..'),OUT=path.resolve(process.env.OUT||path.join(R,'tools','work','ci','out')),items=process.env.ITEMS.trim().split(/\s+/),rows=[];fs.mkdirSync(OUT,{recursive:true});
-const show=(d,x)=>{const f=path.join(d,file(x));if(fs.existsSync(f))console.log(fs.readFileSync(f,'utf8').split('\n').map(l=>l.slice(0,1500)).join('\n'));};   // 完整輸出印在紀錄裡：bash tools/ci.sh <名稱> 配 LOG=<項目> 看得到
+const show=(d,x)=>{const f=path.join(d,file(x));if(fs.existsSync(f))console.log(fs.readFileSync(f,'utf8').split('\n').map(l=>l.slice(0,1500)).join('\n'));
+ const l=path.join(d,'l10n_full','leftovers.txt');if(/^tl10n/.test(x)&&fs.existsSync(l))console.log('沒翻到的：\n'+fs.readFileSync(l,'utf8'));};   // 完整輸出印在紀錄裡：bash tools/ci.sh <名稱> 配 LOG=<項目> 看得到
 const file=x=>x.replace(/[:+=,]/g,'_')+'.txt';
 function once(x,dir){fs.mkdirSync(dir,{recursive:true});const t=Date.now();
  cp.spawnSync('bash',['tools/long.sh',x],{cwd:R,stdio:'inherit',env:Object.assign({},process.env,{RES:dir,LOCK:path.join(dir,'lock'),NOBUILD:'1'})});
