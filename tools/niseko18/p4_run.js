@@ -14,7 +14,7 @@ function nisTick(lv,st,c,dt){const E=NIS_E,[lf,lr]=carCorners(),front=c.s+lf,rea
  if(!st.shIn&&front>E.SHL[1]-125){st.shIn=1;if(kmh>32)coach('出口外面會結冰：在棚裡先減到 30','warn',2.8,4);}
  if(st.shV==null&&front>=E.SHL[1]&&front<E.SHL[1]+30){st.shV=kmh;coach(kmh<=30?'時速 '+Math.round(kmh)+' ✓ 冰上輕輕帶過去':'冰面！不要急煞，油門放掉、方向盤握直',kmh<=30?'info':'danger',2.4,4);}
  // 對向大貨車：遇到的地方固定在下坡最後的直線；經過之後雪煙罩過來
- const t=N.nt1;if(t){if(t.ph==='wait'&&c.s>E.TRK-NIS_GO*.55){let busy=false;for(const q of TR.cars)if(q.active&&q.dir<0&&q.s>c.s&&q.s<c.s+NIS_GO+50)busy=true;if(!busy||c.s>E.TRK-60){t.ph='go';t.hide=0;t.s=c.s+NIS_GO;t.v=44/KMH;for(const q of TR.cars)if(q.active&&q.dir<0&&q.s>c.s+40)q.active=false,q.obj.visible=false,q.wait=9;}}
+ const t=N.nt1;if(t){if(t.ph==='wait'&&c.s>E.TRK+40){t.ph='gone';}else if(t.ph==='wait'&&c.s>E.TRK-NIS_GO*.55){let busy=false;for(const q of TR.cars)if(q.active&&q.dir<0&&q.s>c.s&&q.s<c.s+NIS_GO+50)busy=true;if(!busy||c.s>E.TRK-60){t.ph='go';t.hide=0;t.s=c.s+NIS_GO;t.v=44/KMH;for(const q of TR.cars)if(q.active&&q.dir<0&&q.s>c.s+40)q.active=false,q.obj.visible=false,q.wait=9;}}
   if(t.ph==='go'){t.s-=t.v*dt;const x=c.s-t.s;if(!st.trSaid&&-x<150){st.trSaid=1;coach('對向大貨車捲著雪煙：先鬆油門、靠左','warn',3,4);}
    if(x>-4&&x<34){const b=nisBlast(x);if(b>.35){st.blV=Math.max(st.blV||0,kmh);if(c.d<.62)st.blX=1;if(!st.blSaid){st.blSaid=1;coach('方向盤握直，馬上就看得到了','danger',1.8,5);}}}
    if(x>75){t.ph='gone';t.hide=1;}}}
@@ -56,16 +56,17 @@ function nisFrame(P){const S=VIS3_SAVE,mu=sky.userData.mtnMat.uniforms,tu=visDom
  NIS.sc.copy(sun.color);S.nis=1;
  // 霧（看多遠）：雪越大越近，放晴後很遠
  let d=S.fd*(1-.6*su);d+=(.0168*QL.fogMul-d)*w;if(bl>0)d=Math.max(d,.15*bl);scene.fog.density=d;
- const f=scene.fog.color;f.lerp(_nisA.setHex(0xc9d1d9),.8*w);f.lerp(_nisA.setHex(0xc4dbf1),.72*su*(1-w));f.lerp(_nisA.setHex(0xf3d3b4),.42*wa);if(bl>0)f.lerp(_nisA.setHex(0xeef2f6),bl);scene.background.copy(f);
- tu.lerp(_nisA.setHex(0x2f74c4),.78*su*(1-w));tu.lerp(_nisA.setHex(0x6d86b8),.35*wa);
- sun.intensity*=(1-.68*w)*(1+.55*su)*(1-.75*ga);hemi.intensity*=(1-.10*su)*(1-.5*ga);sun.color.lerp(_nisA.setHex(0xffc58c),.62*wa);
+ const f=scene.fog.color;f.lerp(_nisA.setHex(0xc9d1d9),.8*w);f.lerp(_nisA.setHex(0xc4dbf1),.72*su*(1-w));f.lerp(_nisA.setHex(0xf2c79e),.5*wa);if(bl>0)f.lerp(_nisA.setHex(0xeef2f6),bl);scene.background.copy(f);
+ tu.lerp(_nisA.setHex(0x2f74c4),.78*su*(1-w));tu.lerp(_nisA.setHex(0x5f7db4),.45*wa);
+ sun.intensity*=(1-.68*w)*(1+(.38-.2*wa)*su)*(1-.75*ga);hemi.intensity*=(1-.10*su-.24*wa)*(1-.5*ga);hemi.color.lerp(_nisA.setHex(0xa8b9e6),.6*wa);sun.color.lerp(_nisA.setHex(0xffb878),.75*wa);
  if(ti>0){sun.intensity*=1-.75*ti;hemi.intensity*=1-.3*ti;hemi.color.lerp(_nisA.setHex(0xaebfd0),.8*ti);hemi.groundColor.lerp(_nisA.setHex(0x59626b),.8*ti);}
  const hz=clamp((d-.0095)/.005,0,1),far=Math.min(900,(hz>0?2.8:2.35)/d);mu.haze.value=lerp(Math.max(mu.haze.value,.45+.55*hz),.45,su*(1-hz));visCloud.visible=visCloud.visible&&hz<.5;tu.lerp(f,Math.max(hz*.9,w*.85));sky.visible=hz<=.85;
  if(Math.abs(camera.far-far)>.5){camera.far=far;camera.updateProjectionMatrix();sky.scale.setScalar(Math.min(1,far*.92/700));}
  flakes.visible=NIS.wxV>.03&&bl<.6;
  if(NIS.yo){const k=nisKn([[2290,0],[2700,.18],[2960,.45],[3110,1]],sim.s);NIS.yo.visible=k>.01&&sky.visible;NIS.yoU.k.value=k;NIS.yoU.warm.value=wa;}
  if(NIS.exit){NIS.exit.visible=ti>.02;NIS.exit.material.opacity=ti*lerp(.35,.97,clamp((NIS_E.SHL[1]-sim.s-6)/60,0,1));}
- NIS.mat.glow.opacity=clamp((wa-.25)*1.2,0,.62);}
+ NIS.mat.glow.opacity=clamp((wa-.5)*1.1,0,.5);
+ const q=hqLevel();if(NIS.forestQ!==q&&NIS.forest){NIS.forestQ=q;const k=q?1:.6;for(let i=0;i<NIS.forest.length;i++){const m=NIS.forest[i];m.count=Math.ceil(m.userData.nisN*k);}}}
 {const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(nisIs(L)&&world&&state!=='menu'&&NIS.on)try{nisState();nisFrame(P);}catch(e){nisLog(e,'frame');}};}
 {const _r=visWeatherRestore;visWeatherRestore=function(){if(VIS3_SAVE.nis){VIS3_SAVE.nis=0;sun.color.copy(NIS.sc);}return _r.apply(this,arguments);};}
 {const _f=visFrame3;visFrame3=function(dt,P){const on=nisIs(L)&&NIS.on&&state!=='menu';if(!on)return _f(dt,P);const W=VISW,h0=W.heavy,k=NIS.wxV;W.tipI=9;W.heavy=k>.18?1:0;try{_f(dt,P);}finally{W.heavy=h0;}

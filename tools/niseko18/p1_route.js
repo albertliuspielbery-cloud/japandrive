@@ -21,7 +21,7 @@ const NIS_SEG=[{len:120},{len:90,r:-420},{len:130},{len:116,r:600},{len:44},{len
  {len:50},{len:110,r:-160},{len:230},{len:100,r:420},{len:70},{len:120,r:-180},{len:60},{len:120,r:160},{len:60},{len:100,r:-210},{len:180},{len:90,r:350},{len:390},{len:120,r:-500},{len:40},{len:150},{len:80,r:300},{len:200}];
 const NIS_GR=[[0,.02],[300,.03],[480,.045],[700,.05],[800,.06],[1420,.06],[1520,0],[1800,0],[1860,-.05],[2290,-.045],[2380,-.06],[2940,-.06],[3060,-.02],[3250,-.004],[4200,0]];
 // 天氣照位置：雪量 0～1、放晴、傍晚的暖光
-const NIS_WX=[[0,.12],[450,.25],[900,.6],[1250,1],[1800,1],[2060,.75],[2290,.1],[2450,.04],[2620,0]];
+const NIS_WX=[[0,.12],[450,.25],[900,.6],[1250,1],[1470,1],[1590,.8],[1720,.8],[1840,1],[2060,.75],[2290,.1],[2450,.04],[2620,0]];
 const NIS_SUN=[[2230,0],[2300,.65],[2600,.8],[3000,1]];
 const NIS_WARM=[[2950,0],[3400,.45],[3900,1]];
 const NIS_DEPTH=[[0,0],[600,0],[900,3],[1300,8],[1900,8],[2055,6],[2061,0]];   // 新雪深度（cm）：車轍、鬆雪的物理和畫面都看它
@@ -32,6 +32,7 @@ VIS4_MIX.niseko={con:[[3,.5],[4,.35],[0,.15]],toDec:.34,dec:[[10,.78],[11,.22]],
 G20_REGION.niseko='北海道';GTOPIC.niseko='北海道';USE.niseko=['油門','煞車','方向盤','B檔'];
 {const _h=hqRegion;hqRegion=function(lv){return nisIs(lv)?'hok':_h(lv);};}
 {const _d=visDepth;visDepth=function(){return nisIs(L)?nisKn(NIS_DEPTH,sim.s):_d();};}
+{const _a=surfAdjust;surfAdjust=function(k,s,d,lv){return nisIs(lv||L)?k:_a(k,s,d,lv);};}   // 山上整天零下：路面不隨時段融成雪泥
 {const _w=weatherSurf;weatherSurf=function(s,d,k){if(nisIs(L)&&(k==='dry'||k==='wet'||k==='ice'&&s>1000||inBridge(s)))return k;return _w(s,d,k);};}   // 棚內、覆道、橋上沒有新雪
 /* ---------- 評分 ---------- */
 function NSE_exit(st){if(st.shV==null)return null;const m=st.shV;return{line:'防雪棚出口時速 '+m.toFixed(0)+'。'+(m<=30?'出口前就慢下來了，很好。':'太快了：棚裡路是乾的，出口一出來就是冰，要在棚裡先減到 30 以下。'),stat:['防雪棚出口時速',m.toFixed(0)],a:m<=30,b:m<=40};}
@@ -40,7 +41,7 @@ function NSE_vil(st){const m=st.vilMax;if(m==null)return null;const n=st.wkNear|
 function NSE_rest(st){return st.rest?{line:'在中山峠休息過：車上的雪清掉了，下山時雪也小了。',stat:['峠頂休息','有']}:null;}
 /* ---------- 關卡 ---------- */
 function nisRoute(){const E=NIS_E;
- const lv=v19Lv({key:NIS_KEY,name:'新千歲 → 二世谷（中山峠）',tag:'路線 · 北海道',cardN:'N',region:'niseko',lat:42.83,lng:140.95,season:'winter',tod:'day',weather:'light',arrows:true,noShops:true,nis:E,
+ const lv=v19Lv({key:NIS_KEY,name:'新千歲 → 二世谷（中山峠）',tag:'路線 · 北海道',cardN:'N',region:'niseko',lat:42.83,lng:140.95,season:'winter',tod:'day',weather:'light',noShops:true,nis:E,
   short:'越往上雪越大的國道 230 號、中山峠休息、防雪棚出口的冰、連續下坡，放晴後羊蹄山就在正前方。',
   segs:NIS_SEG,surf:nisSurf,grade:s=>nisKn(NIS_GR,s),shade:[],bridges:[[E.BRG[0],E.BRG[1]]],crossings:[],tunnel:{s0:E.SHL[0],s1:E.SHL[1]},CW:E.CW,
   startS:8,finishS:4030,gpY:-16,v19v:s=>nisKn(NIS_V,s),

@@ -6,10 +6,10 @@ const TAG=process.argv[2]||'x',HQV=process.argv[3]||'on',SZ=(process.argv[4]||'3
 const OUT=path.join(env.WORK,'niseko18');fs.mkdirSync(OUT,{recursive:true});
 // at 路線位置、u 時速、t 開幾秒；cam：車子座標 [鏡頭 xyz, 看的點 xyz, fov]（沒寫＝遊戲自己的追車鏡頭）；ui 1＝保留遊戲介面
 const S={start:{at:8,u:0,t:.1,ui:1,card:1},gal:{at:318,u:34,t:1.2,ui:1},galin:{at:372,u:34,t:1.2,ui:1},brg:{at:505,u:28,t:1,ui:1},climb:{at:1010,u:34,t:3,ui:1},snow:{at:1225,u:32,t:3,ui:1},plow:{at:1190,u:26,t:9,ui:1},
- top:{at:1535,u:32,t:1.5,ui:1},lot:{at:1596,u:12,t:.6,ui:1,lat:3},lot2:{at:1640,u:0,t:.4,d:14,yaw:1.2,ui:1},down:{at:1960,u:30,t:1.5,ui:1},shin:{at:2030,u:30,t:.8,ui:1},shmid:{at:2150,u:30,t:1,ui:1},shend:{at:2252,u:28,t:.8,ui:1},shout:{at:2284,u:27,t:1.3,ui:1},
+ top:{at:1575,u:26,t:1.5,ui:1},lot:{at:1596,u:12,t:.6,ui:1,lat:3},lot2:{at:1640,u:0,t:.4,d:14,yaw:1.2,ui:1},down:{at:1960,u:30,t:1.5,ui:1},shin:{at:2030,u:30,t:.8,ui:1},shmid:{at:2150,u:30,t:1,ui:1},shend:{at:2252,u:28,t:.8,ui:1},shout:{at:2284,u:27,t:1.3,ui:1},
  dn2:{at:2480,u:33,t:1,ui:1},truck:{at:2800,u:32,t:0,ui:1,truck:18},truck2:{at:2800,u:32,t:0,ui:1,truck:-12},yo0:{at:3010,u:44,t:1.2,ui:1},yo:{at:3170,u:46,t:1.5,ui:1},yo2:{at:3330,u:46,t:1,ui:1},vil0:{at:3660,u:24,t:1.5,ui:1},vil:{at:3700,u:20,t:1.8,ui:1},vil2:{at:3800,u:20,t:2,ui:1},vil3:{at:3890,u:12,t:3,ui:1},
  ck:{at:3170,u:46,t:1,ui:1,ck:1},cksnow:{at:1280,u:30,t:1.5,ui:1,ck:1},cksh:{at:2240,u:28,t:.6,ui:1,ck:1},
- hi1:{at:560,u:0,t:.1,cam:[60,60,-60,0,-10,40,60]},hi2:{at:2060,u:0,t:.1,cam:[30,34,-46,0,0,40,60]},hi3:{at:1640,u:0,t:.1,cam:[-26,34,-30,18,0,8,60]},hi4:{at:2500,u:0,t:.1,cam:[40,50,-60,0,0,60,60]},hi5:{at:3700,u:0,t:.1,cam:[-20,40,-50,0,0,60,60]}};
+ z1:{at:2500,u:0,t:.1,cam:[16,6,2,40,-12,20,40]},lot3:{at:1618,u:14,t:.6,ui:1},hi1:{at:560,u:0,t:.1,cam:[60,60,-60,0,-10,40,60]},hi2:{at:2060,u:0,t:.1,cam:[30,34,-46,0,0,40,60]},hi3:{at:1640,u:0,t:.1,cam:[-26,34,-30,18,0,8,60]},hi4:{at:2500,u:0,t:.1,cam:[40,50,-60,0,0,60,60]},hi5:{at:3700,u:0,t:.1,cam:[-20,40,-50,0,0,60,60]}};
 const ONLY=(process.argv[5]||Object.keys(S).join(',')).split(',');
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:HQV,car:process.env.CAR||'yaris',region:'tw'});
 (async()=>{const {br,pg,errs}=await open(SZ[0],SZ[1],DPR,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.tabhint','1');}`});
