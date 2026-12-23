@@ -149,8 +149,8 @@ function hdDimSet(A,k){const v=1-.52*k,w=1-.9*k;for(let i=0;i<A.length;i++){cons
 function hdDimOff(A){for(let i=A.length-1;i>=0;i--){const q=A[i],m=q.m;m.color.setRGB(q.r,q.g,q.b);if(m.specular)m.specular.setRGB(q.sr,q.sg,q.sb);if(m.isMeshStandardMaterial)m.envMapIntensity=q.e;}}
 function hdShadeFrame(){const H=HDS;H.on=0;if(!hdIs(L)||!world||!car||!HD18.W||!HD18.ovMat)return;const U=HD18.ovMat.uniforms,p=car.position,h=car.rotation.y,l=hdShLoc(p.x,p.z,H.i);H.i=l.i;const[lf,lr,hw]=carCorners();
  let a=0;for(const z of[lf*.8,0,-lr*.8])for(const x of[-hw*.8,hw*.8])a+=hdShAt(l.s+z,l.d+x,.75);H.k=a/6;
- U.cP.value[0].set(p.x,p.z,Math.sin(h),Math.cos(h));U.cE.value[0].set(hw-.08,lf-.25,lr-.2,car.visible?.60:0);
- const b=typeof VIS3!=='undefined'&&VIS3.objs&&VIS3.objs.hdb,on=b&&b.visible&&b.parent;if(on){H.busO=b;const q=hdShLoc(b.position.x,b.position.z,H.bi);H.bi=q.i;let c=0;for(const z of[-4,0,4])for(const x of[-1,1])c+=hdShAt(q.s+z,q.d+x,1.6);H.bk=c/6;U.cP.value[1].set(b.position.x,b.position.z,Math.sin(b.rotation.y),Math.cos(b.rotation.y));U.cE.value[1].set(1.2,5.3,5.3,.62);}else{H.busO=null;H.bk=0;U.cE.value[1].w=0;}
+ U.cP.value[0].set(p.x,p.z,Math.sin(h),Math.cos(h));U.cE.value[0].set(hw-.08,lf-.25,lr-.2,car.visible?.86:0);
+ const b=typeof VIS3!=='undefined'&&VIS3.objs&&VIS3.objs.hdb,on=b&&b.visible&&b.parent;if(on){H.busO=b;const q=hdShLoc(b.position.x,b.position.z,H.bi);H.bi=q.i;let c=0;for(const z of[-4,0,4])for(const x of[-1,1])c+=hdShAt(q.s+z,q.d+x,1.6);H.bk=c/6;U.cP.value[1].set(b.position.x,b.position.z,Math.sin(b.rotation.y),Math.cos(b.rotation.y));U.cE.value[1].set(1.2,5.3,5.3,.86);}else{H.busO=null;H.bk=0;U.cE.value[1].w=0;}
  H.on=1;}
 // 材質清單只在開始畫之前抓：visFrame 有時是在畫的過程中才跑，那時候抓會抓到變暗的顏色
 function hdShList(){const H=HDS,n=H.t++;if(H.car!==car||n%40===0){H.car=car;if(car)hdMsOf(car,H.ms);else H.ms.length=0;}if(H.busO&&(H.bus!==H.busO||n%40===1)){H.bus=H.busO;hdMsOf(H.busO,H.bms);}}

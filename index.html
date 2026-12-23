@@ -38698,7 +38698,7 @@ const HD_LOTD=9.4;
 function hdKn(A,s){if(s<=A[0][0])return A[0][1];for(let i=1;i<A.length;i++)if(s<=A[i][0]){const a=A[i-1],b=A[i],t=(s-a[0])/(b[0]-a[0]),u=t*t*(3-2*t);return a[1]+(b[1]-a[1])*u;}return A[A.length-1][1];}
 // 雪牆高度（m）：左、右側（左側在傘松峠之後壓低，看得到八甲田的山）
 // 山下到酸ヶ湯慢慢長高（到膝蓋 → 到引擎蓋 → 到車窗），地獄沼追過車頂，1478–1515 那個看不到前面的左彎後面一口氣跳到 8 m
-const HD_WL=[[0,0],[440,0],[540,.22],[660,.5],[780,.85],[900,1.15],[1010,1.4],[1085,1.5],[1128,.85],[1212,.85],[1262,2.5],[1400,3.3],[1452,3.6],[1478,4.4],[1512,7.4],[1545,8.1],[1700,8.4],[1840,8.9],[1930,9.4],[2050,8.8],[2160,7.4],[2246,5.6],[2310,3.2],[2372,1.5],[2462,1.0],[2800,.9],[3020,1.0],[3162,1.05]];
+const HD_WL=[[0,0],[440,0],[540,.22],[660,.5],[780,.85],[900,1.15],[1010,1.4],[1085,1.5],[1128,.65],[1212,.65],[1262,2.5],[1400,3.3],[1452,3.6],[1478,4.4],[1512,7.4],[1545,8.1],[1700,8.4],[1840,8.9],[1930,9.4],[2050,8.8],[2160,7.4],[2246,5.6],[2310,3.2],[2372,1.5],[2462,1.0],[2800,.9],[3020,1.0],[3162,1.05]];
 const HD_WR=[[0,0],[410,0],[520,.3],[640,.7],[780,1.1],[900,1.4],[1010,1.6],[1090,1.9],[1180,2.3],[1290,3.0],[1400,3.5],[1452,3.8],[1478,4.6],[1512,7.6],[1545,8.3],[1700,8.5],[1840,8.9],[1930,9.2],[2050,9.0],[2160,7.8],[2246,6.2],[2310,4.4],[2372,3.0],[2462,2.4],[2700,2.0],[2900,2.6],[3162,3.0]];
 // 牆面離路中心（m）：迴廊裡 3.65（路肩積雪沒清，比平常窄），其他 4.0
 const HD_FA=[[0,4.0],[1400,4.0],[1530,3.66],[2230,3.66],[2380,4.0],[3162,4.0]];
@@ -38823,7 +38823,7 @@ function hdSnowFix(){const c=sim;if(!hdIs(L)||!HD18.W||!c.wcMask||!(c.speed<STK.
 {const _c=crashReason;crashReason=function(c){const r=_c(c);return hdIs(L)&&c.crashKind==='snow'&&/護欄/.test(r)?(c.crashScrape?hd18T('高速擦撞雪牆','Scraped the snow wall at speed'):hd18T('撞上雪牆','Hit the snow wall')):r;};}
 {const _f=failLines;failLines=function(kind){return kind==='crash'&&hdIs(LEVELS[levelIdx])&&sim.crashKind==='snow'?[hd18T('你撞上了雪牆。這種牆是壓實的雪，跟水泥差不多硬。','You hit the snow wall. It\'s packed snow, about as hard as concrete.'),hd18T('彎前的直線先放慢，結冰的地方不要急打方向。','Slow down on the straight before a bend, and don\'t steer sharply on ice.')]:_f.apply(this,arguments);};}
 // 路邊實體的碰撞盒（N5）是用整個網格的外框算的：雪牆一塊 40 m、合併的路邊物件不能那樣算（會變成橫在路上的隱形牆）→ 掃描時先不看；牆本身由 hdWallAt 擋
-{const _b=n5StatBuild;n5StatBuild=function(){if(!hdIs(L)||!world)return _b.apply(this,arguments);const H=[];for(const o of world.children){const u=o.userData;if(o.visible&&(u.hdWall||u.hdProp||u.hdOv)){o.visible=false;H.push(o);}}try{return _b.apply(this,arguments);}finally{for(const o of H)o.visible=true;}};}
+{const _b=n5StatBuild;n5StatBuild=function(){if(!hdIs(L)||!world)return _b.apply(this,arguments);const H=[];for(const o of world.children){const u=o.userData;if(o.visible&&(u.hdWall||u.hdProp||u.hdOv)){o.visible=false;H.push(o);}}const P=HD18.plow&&HD18.plow.parent===world?HD18.plow:null,pv=P&&P.visible;if(P)P.visible=true;try{return _b.apply(this,arguments);}finally{for(const o of H)o.visible=true;if(P)P.visible=pv;}};}   // 除雪車太遠沒畫的時候也要算進去
 /* ---------- 地形：日光的山坡高度函數上面再蓋一層雪（雪深＝雪牆高度），前三欄改成貼著牆面後面 ---------- */
 {const _p=nkProf;nkProf=function(lv){const P=_p(lv);if(hdIs(lv)&&!P.hd18){P.hd18=1;try{hdProf(lv,P);}catch(e){hdLog(e,'prof');}}return P;};}
 // 小溪（山麓右側，融雪水）、地獄沼（第一個急彎內側的熱水池）、睡蓮沼（停車場旁邊的平地）：位置都在這裡，地形、水面、聲音讀同一份
@@ -38840,11 +38840,11 @@ function hdProf(lv,P){hdTab();const N=pts.length,PD=hdPondC(),yN=hdNumaY();
    if(D0[11]>70)for(let c=3;c<10;c++){const d=HD_COLG[c-3];F.D[c]=d;F.H[c]=gnd(d)+CM.ss(7,24,d)*1.5*(vnoise(sr*.03,d*.06+si*7,818)-.5);}
    const e=si?hdStrE(sr):0;if(e>0&&D0[11]>70){const x=-hdStrD(sr),dc=[x-2.7,x-1.35,x+1.35,x+2.9],hh=[0,-.95,-.95,.12],b=Math.min(gnd(x-2.7),gnd(x+2.9),.1);for(let c=0;c<4;c++){F.D[3+c]=lerp(F.D[3+c],dc[c],e);F.H[3+c]=lerp(F.H[3+c],b+hh[c],e);}for(let c=7;c<10;c++)F.D[c]=Math.max(F.D[c],F.D[c-1]+1.5);}
    continue;}
-  const k=CM.ss(.12,.4,w),dT=f+HD_BAT*w,ho=gnd(dT+3),C=[[3.85,.04],[f+.1,.05],[dT+.1,w-.07],[dT+1.7,w+.16]],wide=D0[11]>dT+130,un=sr>2380?1.5:.8;
+  const k=CM.ss(.12,.4,w),dT=f+HD_BAT*w,ho=gnd(dT+3),C=[[3.85,.04],[f+.1,.05],[dT+.1,w-.07],[dT+1.7,w+.16]],wide=CM.ss(95,165,D0[11]-dT),un=sr>2380?1.5:.8;
   for(let c=0;c<4;c++){F.D[c]=lerp(D0[c],C[c][0],k);F.H[c]=lerp(H0[c]+(c>1?w:0),C[c][1],k);}
-  for(let c=4;c<12;c++){const d=wide&&c<11?Math.max(dT+HD_COLS[c-4],F.D[c-1]+.6):Math.max(D0[c],F.D[c-1]+.6),dl=d-dT,g=gnd(d),nat=g+w*.95+un*(fbmN(sr*.028,d*.055+si*7,817,2)-.5)*Math.min(2.2,w+.8);
-   F.D[c]=d;F.H[c]=lerp(H0[c]+w,lerp(w+.2,Math.max(nat,w*.35),CM.ss(0,16,dl)),k);}
-  if(!si&&sr>1090&&sr<1262)for(let c=3;c<12;c++){const d=F.D[c],x=q0.x+d*ch,z=q0.z-d*sh,q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+.3,PD.R+7,q);if(b>0)F.H[c]=lerp(F.H[c],PD.y-.45-q0.y,b);}   // 熱水池的窪地
+  for(let c=4;c<12;c++){const d=Math.max(c<11?lerp(D0[c],dT+HD_COLS[c-4],wide):D0[c],F.D[c-1]+.6),dl=d-dT,g=gnd(d),wf=lerp(w,Math.min(w,.9),CM.ss(16,58,dl)),nat=g+wf*.95+un*(fbmN(sr*.028,d*.055+si*7,817,2)-.5)*Math.min(2.2,w+.8);
+   F.D[c]=d;F.H[c]=lerp(H0[c]+w,lerp(w+.2,Math.max(nat,w*.35*(1-CM.ss(16,58,dl))-40*CM.ss(16,58,dl)),CM.ss(0,16,dl)),k);}
+  if(!si&&sr>1090&&sr<1262)for(let c=3;c<12;c++){const d=F.D[c],x=q0.x+d*ch,z=q0.z-d*sh,q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+.3,PD.R+11,q);if(b>0)F.H[c]=lerp(F.H[c],PD.y-.45-q0.y,b);}   // 熱水池的窪地
   if(!si&&sr>2900){const e=CM.ss(2900,2950,sr);for(let c=5;c<11;c++){const d=F.D[c],b=e*CM.ss(12,20,d)*(1-CM.ss(80,125,d));F.H[c]=lerp(F.H[c],yN-q0.y,b);}}   // 睡蓮沼：雪蓋住的平地
   F.up=w>.55;}}
 // 地形顏色：山下春天的草地 → 殘雪 → 全白（同日光每 2 m 一列、12 欄）
@@ -38977,7 +38977,7 @@ void main(){float d=vB.x,s=vB.z,ns=smoothstep(110.,45.,vZ);
  float sn=n2(vec2(d*2.3+s*.2,s*1.15))*.62+b*.28+c*.14+.62*smoothstep(.85,-.05,vB.w+(a-.5)*.7)-.12*sh;float sa=smoothstep(.80,.93,sn)*max(smoothstep(1.9,.8,vB.w+(a-.5)*.8),.75*smoothstep(.80,.90,n2(vec2(d*1.3+s*.4,s*.21)))*smoothstep(4.,2.6,vB.w));
  over(col,al,mix(vec3(.74,.80,.86),vec3(.33,.43,.60),sh)*(.9+.2*c),sa*.88);
  // 車子底下的接地暗影（冰和陰影蓋在原本的車影上面，沒有這一塊車子會像浮著）
- for(int i=0;i<2;i++){if(cE[i].w<=0.)continue;vec2 q=vW.xz-cP[i].xy;float lx=abs(q.x*cP[i].w-q.y*cP[i].z),lz=q.x*cP[i].z+q.y*cP[i].w,e=max(lx-cE[i].x,max(lz-cE[i].y,-lz-cE[i].z));over(col,al,vec3(.012,.018,.030),cE[i].w*smoothstep(.42,-.42,e));}
+ for(int i=0;i<2;i++){if(cE[i].w<=0.)continue;vec2 q=vW.xz-cP[i].xy;float lx=abs(q.x*cP[i].w-q.y*cP[i].z),lz=q.x*cP[i].z+q.y*cP[i].w,e=length(max(vec2(lx-cE[i].x+.3,max(lz-cE[i].y,-lz-cE[i].z)+.3),0.));over(col,al,vec3(.008,.012,.022),cE[i].w*smoothstep(.78,.05,e));}
 #ifndef POCK
  al*=smoothstep(4.15,4.0,abs(d));
 #endif
@@ -39219,8 +39219,8 @@ function hdDimSet(A,k){const v=1-.52*k,w=1-.9*k;for(let i=0;i<A.length;i++){cons
 function hdDimOff(A){for(let i=A.length-1;i>=0;i--){const q=A[i],m=q.m;m.color.setRGB(q.r,q.g,q.b);if(m.specular)m.specular.setRGB(q.sr,q.sg,q.sb);if(m.isMeshStandardMaterial)m.envMapIntensity=q.e;}}
 function hdShadeFrame(){const H=HDS;H.on=0;if(!hdIs(L)||!world||!car||!HD18.W||!HD18.ovMat)return;const U=HD18.ovMat.uniforms,p=car.position,h=car.rotation.y,l=hdShLoc(p.x,p.z,H.i);H.i=l.i;const[lf,lr,hw]=carCorners();
  let a=0;for(const z of[lf*.8,0,-lr*.8])for(const x of[-hw*.8,hw*.8])a+=hdShAt(l.s+z,l.d+x,.75);H.k=a/6;
- U.cP.value[0].set(p.x,p.z,Math.sin(h),Math.cos(h));U.cE.value[0].set(hw-.08,lf-.25,lr-.2,car.visible?.60:0);
- const b=typeof VIS3!=='undefined'&&VIS3.objs&&VIS3.objs.hdb,on=b&&b.visible&&b.parent;if(on){H.busO=b;const q=hdShLoc(b.position.x,b.position.z,H.bi);H.bi=q.i;let c=0;for(const z of[-4,0,4])for(const x of[-1,1])c+=hdShAt(q.s+z,q.d+x,1.6);H.bk=c/6;U.cP.value[1].set(b.position.x,b.position.z,Math.sin(b.rotation.y),Math.cos(b.rotation.y));U.cE.value[1].set(1.2,5.3,5.3,.62);}else{H.busO=null;H.bk=0;U.cE.value[1].w=0;}
+ U.cP.value[0].set(p.x,p.z,Math.sin(h),Math.cos(h));U.cE.value[0].set(hw-.08,lf-.25,lr-.2,car.visible?.86:0);
+ const b=typeof VIS3!=='undefined'&&VIS3.objs&&VIS3.objs.hdb,on=b&&b.visible&&b.parent;if(on){H.busO=b;const q=hdShLoc(b.position.x,b.position.z,H.bi);H.bi=q.i;let c=0;for(const z of[-4,0,4])for(const x of[-1,1])c+=hdShAt(q.s+z,q.d+x,1.6);H.bk=c/6;U.cP.value[1].set(b.position.x,b.position.z,Math.sin(b.rotation.y),Math.cos(b.rotation.y));U.cE.value[1].set(1.2,5.3,5.3,.86);}else{H.busO=null;H.bk=0;U.cE.value[1].w=0;}
  H.on=1;}
 // 材質清單只在開始畫之前抓：visFrame 有時是在畫的過程中才跑，那時候抓會抓到變暗的顏色
 function hdShList(){const H=HDS,n=H.t++;if(H.car!==car||n%40===0){H.car=car;if(car)hdMsOf(car,H.ms);else H.ms.length=0;}if(H.busO&&(H.bus!==H.busO||n%40===1)){H.bus=H.busO;hdMsOf(H.busO,H.bms);}}
@@ -39305,6 +39305,7 @@ function hdBuild(lv){const b=new CM.Buf(),R0=CM.lin,R=rng(18211),GAL=R0(0x9aa1a8
   for(const a of by.values()){const q=new THREE.BufferGeometry();for(const n in g.attributes)q.setAttribute(n,g.attributes[n]);const im=new THREE.InstancedMesh(q,mt,a.length),bx=new THREE.Box3();a.forEach(([s,d,r,e1,e2],i)=>{const p=posAt(s,d);E.set(e1,e2,0);Q.setFromEuler(E);S.set(r*1.3,r*.8,r);V.set(p.x,p.y+.06+r*.35,p.z);M.compose(V,Q,S);im.setMatrixAt(i,M);bx.expandByPoint(V);});q.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());q.boundingSphere.radius+=.5;im.userData.hdProp=4;im.userData.g8=true;world.add(im);HD18.lump.push(im);}}}
 {const _b=nkBuild;nkBuild=function(lv){const r=_b(lv);if(hdIs(lv)){try{hdWallBuild();}catch(e){hdLog(e,'wall');}try{hdOvBuild();}catch(e){hdLog(e,'overlay');}try{hdBuild(lv);}catch(e){hdLog(e,'props');}hdFullBuild(lv);}return r;};}
 /* ---------- NPC：對向觀光巴士、停在凹處的車、拍照的人、停車場裡的車 ---------- */
+const HD_NPC=['hdb','hdp1','hdp2','hdp3','phd1','phd2','phd3','phd4','phd5'];
 const HD_FACE={phd1:-Math.PI/2,phd2:Math.PI/2,phd3:Math.PI*.8,phd4:.75,phd5:.5};
 {const _p=visNpcPose;visNpcPose=function(n){if(hdIs(L)&&HD_FACE[n.id]!=null){const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y,z:p.z,h:p.h+HD_FACE[n.id]};}return _p(n);};}
 {const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!hdIs(lv))return o;const i=o.findIndex(n=>n.id==='nkb1');if(i>=0)o.splice(i,1);
@@ -39400,6 +39401,10 @@ function hdPost(lv){if(!world)return;hdMtn();try{hdMarkSplit();hdRoadTone();hdSu
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(hdIs(L)&&HD18.mesh.length)hdLod();hdMtnFrame();if(hdIs(L)&&HD18.ovMat){const u=HD18.ovMat.uniforms;u.fogC.value.copy(scene.fog.color);u.fogD.value=scene.fog.density;u.tm.value=VIS.t||0;if(HD_WAT){const w=HD_WAT.uniforms;w.fogC.value.copy(scene.fog.color);w.fogD.value=scene.fog.density;w.tm.value=VIS.t||0;}}hdShadeFrame();hdAudFrame();}catch(e){hdLog(e,'frame');}return r;};}
 // 車後視角：鏡頭不鑽進雪牆
 {const _u=updateCamera;updateCamera=function(dt,at){const r=_u.apply(this,arguments);if(hdIs(L)&&!VIEW.cockpit&&!at&&HD18.W&&pts.length&&!(window.__dojo&&window.__dojo.camHook)){const p=camera.position,lc=locate(p.x,p.z,Math.max(0,sim.i-9)),sd=lc.d>0?1:-1,w=hdW(lc.s,sd);if(w>1){const ov=Math.abs(lc.d)-(hdF(lc.s,sd)-.35);if(ov>0&&ov<3){const q=pts[lc.i];p.x-=sd*ov*Math.cos(q.h);p.z+=sd*ov*Math.sin(q.h);}}}return r;};}
+// 重播：遊覽車、停著的車、拍照的人也要錄；側面視角在雪牆裡（牆高 2.4 m 以上）改站到牆腳往車子看
+{const _g=gameRepObjs;gameRepObjs=function(){const a=_g.apply(this,arguments);if(hdIs(L)&&typeof VIS3!=='undefined')for(const k of HD_NPC){const o=VIS3.objs[k];if(o&&!a.includes(o))a.push(o);}return a;};}
+{const _p=visLvPose;visLvPose=function(npcs,lv){if(GR.on&&hdIs(L))return;return _p.apply(this,arguments);};}   // 重播時照錄到的位置，不要被「現在」的位置蓋掉
+{const _u=updateCamera;updateCamera=function(dt,at){const r=_u.apply(this,arguments);if(hdIs(L)&&GR.on&&GR.view==='side'&&HD18.W&&pts.length){const c=sim,l=hdShLoc(c.x,c.z,HDS.i),s=l.s;if(Math.min(hdW(s,1),hdW(s,-1))>2.4||hdW(s,1)>2.4){const sd=l.d>0?-1:1,s2=clamp(s+1.4,0,totalLen),p=posAt(s2,sd*(hdF(s2,sd)-.5));camera.up.set(0,1,0);camera.position.set(p.x,p.y+1.7,p.z);camera.lookAt(c.x,c.y+.75,c.z);camera.fov=camera.aspect<1?74:58;camera.updateProjectionMatrix();sky.position.copy(camera.position);}}return r;};}
 // 時段固定白天：夜間封閉（說明頁不出現時段選擇）
 {const _b=gameBriefExtras;gameBriefExtras=function(lv){const r=_b(lv);const td=$('gmTod');if(td&&hdIs(lv)){td.hidden=false;td.innerHTML='<h2>'+hd18T('時段','Time of day')+'</h2><p class="fine" style="margin-top:4px">'+hd18T('白天。這段路每年 4 月 1 日左右開通，到 4 月 21 日為止，每天 18:00 到隔天 9:00 夜間封閉。實際開放情況以青森縣公告為準。','Daytime. This stretch opens around April 1 each year, and until April 21 it is closed every night from 18:00 to 9:00. For the actual status, check the Aomori Prefecture notices.')+'</p>';}return r;};}
 {const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(hdIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=hd18T('4 月的八甲田山上還是冬天的路，預設雪胎。用夏季胎也能開，冰的地方要更慢。','In April the road up Hakkoda is still a winter road, so studless tires are the default. You can try summer tires, but go even slower on the ice.');}}catch(e){}return r;};}

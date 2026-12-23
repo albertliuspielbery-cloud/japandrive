@@ -13,7 +13,7 @@ function hdSnowFix(){const c=sim;if(!hdIs(L)||!HD18.W||!c.wcMask||!(c.speed<STK.
 {const _c=crashReason;crashReason=function(c){const r=_c(c);return hdIs(L)&&c.crashKind==='snow'&&/護欄/.test(r)?(c.crashScrape?hd18T('高速擦撞雪牆','Scraped the snow wall at speed'):hd18T('撞上雪牆','Hit the snow wall')):r;};}
 {const _f=failLines;failLines=function(kind){return kind==='crash'&&hdIs(LEVELS[levelIdx])&&sim.crashKind==='snow'?[hd18T('你撞上了雪牆。這種牆是壓實的雪，跟水泥差不多硬。','You hit the snow wall. It\'s packed snow, about as hard as concrete.'),hd18T('彎前的直線先放慢，結冰的地方不要急打方向。','Slow down on the straight before a bend, and don\'t steer sharply on ice.')]:_f.apply(this,arguments);};}
 // 路邊實體的碰撞盒（N5）是用整個網格的外框算的：雪牆一塊 40 m、合併的路邊物件不能那樣算（會變成橫在路上的隱形牆）→ 掃描時先不看；牆本身由 hdWallAt 擋
-{const _b=n5StatBuild;n5StatBuild=function(){if(!hdIs(L)||!world)return _b.apply(this,arguments);const H=[];for(const o of world.children){const u=o.userData;if(o.visible&&(u.hdWall||u.hdProp||u.hdOv)){o.visible=false;H.push(o);}}try{return _b.apply(this,arguments);}finally{for(const o of H)o.visible=true;}};}
+{const _b=n5StatBuild;n5StatBuild=function(){if(!hdIs(L)||!world)return _b.apply(this,arguments);const H=[];for(const o of world.children){const u=o.userData;if(o.visible&&(u.hdWall||u.hdProp||u.hdOv)){o.visible=false;H.push(o);}}const P=HD18.plow&&HD18.plow.parent===world?HD18.plow:null,pv=P&&P.visible;if(P)P.visible=true;try{return _b.apply(this,arguments);}finally{for(const o of H)o.visible=true;if(P)P.visible=pv;}};}   // 除雪車太遠沒畫的時候也要算進去
 /* ---------- 地形：日光的山坡高度函數上面再蓋一層雪（雪深＝雪牆高度），前三欄改成貼著牆面後面 ---------- */
 {const _p=nkProf;nkProf=function(lv){const P=_p(lv);if(hdIs(lv)&&!P.hd18){P.hd18=1;try{hdProf(lv,P);}catch(e){hdLog(e,'prof');}}return P;};}
 // 小溪（山麓右側，融雪水）、地獄沼（第一個急彎內側的熱水池）、睡蓮沼（停車場旁邊的平地）：位置都在這裡，地形、水面、聲音讀同一份
@@ -30,11 +30,11 @@ function hdProf(lv,P){hdTab();const N=pts.length,PD=hdPondC(),yN=hdNumaY();
    if(D0[11]>70)for(let c=3;c<10;c++){const d=HD_COLG[c-3];F.D[c]=d;F.H[c]=gnd(d)+CM.ss(7,24,d)*1.5*(vnoise(sr*.03,d*.06+si*7,818)-.5);}
    const e=si?hdStrE(sr):0;if(e>0&&D0[11]>70){const x=-hdStrD(sr),dc=[x-2.7,x-1.35,x+1.35,x+2.9],hh=[0,-.95,-.95,.12],b=Math.min(gnd(x-2.7),gnd(x+2.9),.1);for(let c=0;c<4;c++){F.D[3+c]=lerp(F.D[3+c],dc[c],e);F.H[3+c]=lerp(F.H[3+c],b+hh[c],e);}for(let c=7;c<10;c++)F.D[c]=Math.max(F.D[c],F.D[c-1]+1.5);}
    continue;}
-  const k=CM.ss(.12,.4,w),dT=f+HD_BAT*w,ho=gnd(dT+3),C=[[3.85,.04],[f+.1,.05],[dT+.1,w-.07],[dT+1.7,w+.16]],wide=D0[11]>dT+130,un=sr>2380?1.5:.8;
+  const k=CM.ss(.12,.4,w),dT=f+HD_BAT*w,ho=gnd(dT+3),C=[[3.85,.04],[f+.1,.05],[dT+.1,w-.07],[dT+1.7,w+.16]],wide=CM.ss(95,165,D0[11]-dT),un=sr>2380?1.5:.8;
   for(let c=0;c<4;c++){F.D[c]=lerp(D0[c],C[c][0],k);F.H[c]=lerp(H0[c]+(c>1?w:0),C[c][1],k);}
-  for(let c=4;c<12;c++){const d=wide&&c<11?Math.max(dT+HD_COLS[c-4],F.D[c-1]+.6):Math.max(D0[c],F.D[c-1]+.6),dl=d-dT,g=gnd(d),nat=g+w*.95+un*(fbmN(sr*.028,d*.055+si*7,817,2)-.5)*Math.min(2.2,w+.8);
-   F.D[c]=d;F.H[c]=lerp(H0[c]+w,lerp(w+.2,Math.max(nat,w*.35),CM.ss(0,16,dl)),k);}
-  if(!si&&sr>1090&&sr<1262)for(let c=3;c<12;c++){const d=F.D[c],x=q0.x+d*ch,z=q0.z-d*sh,q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+.3,PD.R+7,q);if(b>0)F.H[c]=lerp(F.H[c],PD.y-.45-q0.y,b);}   // 熱水池的窪地
+  for(let c=4;c<12;c++){const d=Math.max(c<11?lerp(D0[c],dT+HD_COLS[c-4],wide):D0[c],F.D[c-1]+.6),dl=d-dT,g=gnd(d),wf=lerp(w,Math.min(w,.9),CM.ss(16,58,dl)),nat=g+wf*.95+un*(fbmN(sr*.028,d*.055+si*7,817,2)-.5)*Math.min(2.2,w+.8);
+   F.D[c]=d;F.H[c]=lerp(H0[c]+w,lerp(w+.2,Math.max(nat,w*.35*(1-CM.ss(16,58,dl))-40*CM.ss(16,58,dl)),CM.ss(0,16,dl)),k);}
+  if(!si&&sr>1090&&sr<1262)for(let c=3;c<12;c++){const d=F.D[c],x=q0.x+d*ch,z=q0.z-d*sh,q=Math.hypot(x-PD.x,z-PD.z),b=1-CM.ss(PD.R+.3,PD.R+11,q);if(b>0)F.H[c]=lerp(F.H[c],PD.y-.45-q0.y,b);}   // 熱水池的窪地
   if(!si&&sr>2900){const e=CM.ss(2900,2950,sr);for(let c=5;c<11;c++){const d=F.D[c],b=e*CM.ss(12,20,d)*(1-CM.ss(80,125,d));F.H[c]=lerp(F.H[c],yN-q0.y,b);}}   // 睡蓮沼：雪蓋住的平地
   F.up=w>.55;}}
 // 地形顏色：山下春天的草地 → 殘雪 → 全白（同日光每 2 m 一列、12 欄）
@@ -167,7 +167,7 @@ void main(){float d=vB.x,s=vB.z,ns=smoothstep(110.,45.,vZ);
  float sn=n2(vec2(d*2.3+s*.2,s*1.15))*.62+b*.28+c*.14+.62*smoothstep(.85,-.05,vB.w+(a-.5)*.7)-.12*sh;float sa=smoothstep(.80,.93,sn)*max(smoothstep(1.9,.8,vB.w+(a-.5)*.8),.75*smoothstep(.80,.90,n2(vec2(d*1.3+s*.4,s*.21)))*smoothstep(4.,2.6,vB.w));
  over(col,al,mix(vec3(.74,.80,.86),vec3(.33,.43,.60),sh)*(.9+.2*c),sa*.88);
  // 車子底下的接地暗影（冰和陰影蓋在原本的車影上面，沒有這一塊車子會像浮著）
- for(int i=0;i<2;i++){if(cE[i].w<=0.)continue;vec2 q=vW.xz-cP[i].xy;float lx=abs(q.x*cP[i].w-q.y*cP[i].z),lz=q.x*cP[i].z+q.y*cP[i].w,e=max(lx-cE[i].x,max(lz-cE[i].y,-lz-cE[i].z));over(col,al,vec3(.012,.018,.030),cE[i].w*smoothstep(.42,-.42,e));}
+ for(int i=0;i<2;i++){if(cE[i].w<=0.)continue;vec2 q=vW.xz-cP[i].xy;float lx=abs(q.x*cP[i].w-q.y*cP[i].z),lz=q.x*cP[i].z+q.y*cP[i].w,e=length(max(vec2(lx-cE[i].x+.3,max(lz-cE[i].y,-lz-cE[i].z)+.3),0.));over(col,al,vec3(.008,.012,.022),cE[i].w*smoothstep(.78,.05,e));}
 #ifndef POCK
  al*=smoothstep(4.15,4.0,abs(d));
 #endif
