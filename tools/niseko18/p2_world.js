@@ -1,6 +1,6 @@
 /* ---------- 地形：右側是山、左側是溪谷，峠頂和山下是平的；路邊 10 m 以外照這個改形 ---------- */
 const NIS_CUT=[[6.5,1.1],[10,2.4],[18,7.5],[32,16],[55,28],[100,48],[200,80],[420,105]],NIS_FILL=[[6.5,.4],[10,-.8],[18,-4.5],[32,-11],[55,-20],[100,-33],[200,-40],[420,-8]],
- NIS_FLAT=[[6.5,.35],[10,.4],[18,.6],[32,.9],[55,1.3],[100,1.8],[200,2.6],[420,6]],NIS_GORGE=[[6.5,-9],[10,-14],[18,-21],[32,-27],[55,-28],[100,-28],[200,-24],[420,-6]];
+ NIS_FLAT=[[6.5,.35],[10,.4],[18,.6],[32,.9],[55,1.3],[100,1.8],[200,2.6],[420,6]],NIS_GORGE=[[4,-24],[10,-25],[18,-26],[32,-28],[55,-28],[100,-28],[200,-24],[420,-6]];
 const NIS_KR=[[0,.45],[260,1],[1380,1],[1520,.1],[1790,.1],[1880,.85],[2700,.85],[2960,.12],[3040,0]],NIS_KL=[[0,.3],[280,.85],[1400,.85],[1520,.04],[1790,.04],[1880,.9],[2700,.8],[2960,.06],[3040,0]];
 const NIS_KG=[[455,0],[530,1],[670,1],[745,0]];
 function nisLin(K,d){if(d<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(d<=K[i][0]){const a=K[i-1],b=K[i];return a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0]);}return K[K.length-1][1];}
@@ -8,7 +8,7 @@ function nisLin(K,d){if(d<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(
 function nisH(s,side,d){const k=nisKn(side>0?NIS_KL:NIS_KR,s),A=nisLin(side>0?NIS_FILL:NIS_CUT,d),F=nisLin(NIS_FLAT,d);let h=F+(A-F)*k;
  if(d>9)h+=(vnoise(s*.03,d*.05+(side>0?7:0),181)-.5)*Math.min(5,(d-8)*.16)*(.25+k);
  const g=nisKn(NIS_KG,s);if(g>0)h+=(nisLin(NIS_GORGE,d)-h)*g;
- if(side>0&&nisIn([1586,1694],s)&&d<44)h=Math.min(h,.05+Math.max(0,d-40)*.2);
+ if(side>0&&(nisIn([1586,1694],s)||nisIn([4034,4132],s))&&d<44)h=Math.min(h,.05+Math.max(0,d-40)*.2);
  return h;}
 function nisTerrGrid(o,fn){const g=o.children[0].geometry,A=g.attributes.position,N=pts.length,cols=A.count/N;if(cols!==Math.round(cols))return;const P=A.array;
  for(let r=0;r<N;r++){const p=pts[r],ch=Math.cos(p.h),sh=Math.sin(p.h);for(let c=0;c<cols;c++){const q=(r*cols+c)*3,dd=(P[q]-p.x)*ch-(P[q+2]-p.z)*sh,y=fn(p,r,c,dd,P[q+1]-p.y);if(y!=null)P[q+1]=p.y+y;}}
@@ -16,13 +16,21 @@ function nisTerrGrid(o,fn){const g=o.children[0].geometry,A=g.attributes.positio
 function nisTerrDone(o,T){v19GridNormals(T.g,T.N,T.cols);const bx=new THREE.Box3(),v=new THREE.Vector3();for(const m of o.children){const ix=m.geometry.index.array;let lo=1e9,hi=-1;for(let i=0;i<ix.length;i++){if(ix[i]<lo)lo=ix[i];if(ix[i]>hi)hi=ix[i];}bx.makeEmpty();for(let k=lo;k<=hi;k++)bx.expandByPoint(v.fromArray(T.P,k*3));m.geometry.boundingBox=bx.clone();m.geometry.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());}}
 const nisTerrs=()=>world.children.filter(o=>o.isGroup&&o.children[0]&&o.children[0].material===MAT.terrain);
 function nisTerrain(){for(const o of nisTerrs()){const T=nisTerrGrid(o,(p,r,c,dd)=>{const ad=Math.abs(dd);if(ad<8.5)return null;return nisH(p.s,dd>0?1:-1,ad);});if(T)nisTerrDone(o,T);}}
+/* 減面：路邊 6.5 m 以外的地形，沿路每 4 列併成一格（形狀看不出差別）；停車場開口、橋頭、棚口附近照原樣 */
+function nisThin(){const N=pts.length,fine=new Uint8Array(N);const mark=(a,b)=>{for(let r=Math.max(0,a|0);r<=Math.min(N-1,Math.ceil(b));r++)fine[r]=1;};for(const g of SNG.gaps)mark(g.R0-5,g.R1+5);const E=NIS_E;for(const q of[E.BRG,E.GAL,E.SHL]){mark(q[0]-6,q[0]+6);mark(q[1]-6,q[1]+6);}let n0=0,n1=0;
+ for(const o of nisTerrs()){const A=o.children[0].geometry.attributes.position,cols=A.count/N,P=A.array;if(cols!==Math.round(cols)||cols<9)continue;const D=q=>Math.abs((P[q*3]-pts[1].x)*Math.cos(pts[1].h)-(P[q*3+2]-pts[1].z)*Math.sin(pts[1].h));let c0=0;for(let c=0;c<cols;c++)if(D(cols+c)<6.7)c0=c;if(c0<4||c0>cols-3)continue;
+  for(const m of o.children){const I=m.geometry.index.array;let lo=1e9,hi=-1;for(let i=0;i<I.length;i++){const r=(I[i]/cols)|0;if(r<lo)lo=r;if(r>hi)hi=r;}if(hi-lo<4||I.length!==(hi-lo)*(cols-1)*6)continue;const rev=I[1]===I[0]+1,out=[],T=(x,y,z)=>rev?out.push(x,z,y):out.push(x,y,z),Q=(r,k,c)=>{const p=r*cols+c,q=(r+k)*cols+c;T(p,q,p+1);T(p+1,q,q+1);};n0+=I.length/3;
+   for(let r=lo;r<hi;){let k=Math.min(4,hi-r);for(let j=0;j<=k;j++)if(fine[r+j]){k=1;break;}for(let j=0;j<k;j++)for(let c=0;c<c0;c++)Q(r+j,1,c);
+    if(k===1)for(let c=c0;c<cols-1;c++)Q(r,1,c);else{const c=c0,A0=r*cols+c+1,B0=(r+k)*cols+c+1,mid=k>>1;for(let j=0;j<k;j++)T((r+j)*cols+c,(r+j+1)*cols+c,j<mid?A0:B0);T(A0,(r+mid)*cols+c,B0);for(let q=c0+1;q<cols-1;q++)Q(r,k,q);}r+=k;}
+   m.geometry.setIndex(new THREE.BufferAttribute(new (P.length/3>65535?Uint32Array:Uint16Array)(out),1));n1+=out.length/3;}}
+ NIS.stat.thin=[n0,n1];}
 /* 路邊 55 m 以外：一張 20 m 的高度網格（離路 420 m 內），溪谷、山坡都連著；不會折疊 */
 function nisField(){const CS=20,RAD=420,near=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<pts.length;i+=10){const p=pts[i];near.push(p);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
- x0-=RAD;z0-=RAD;const nx=Math.ceil((x1+RAD-x0)/CS)+1,nz=Math.ceil((z1+RAD-z0)/CS)+1,H=new Float32Array(nx*nz),D=new Float32Array(nx*nz),S=new Float32Array(nx*nz);
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*CS,z=z0+j*CS;let b=0,bd=1e18;for(let k=0;k<near.length;k++){const q=near[k],d=(q.x-x)**2+(q.z-z)**2;if(d<bd){bd=d;b=k;}}const p=near[b],d=Math.sqrt(bd),q=j*nx+i;D[q]=d;S[q]=p.s;
-   const dl=(x-p.x)*Math.cos(p.h)-(z-p.z)*Math.sin(p.h);H[q]=Math.max(-12,p.y+nisH(p.s,dl>0?1:-1,Math.max(d,30))+(d>60?(vnoise(x*.011,z*.011,77)-.5)*Math.min(26,(d-60)*.12)*(1-nisKn([[2900,0],[3100,.85]],p.s)):0));}
- for(let t=0;t<2;t++){const O=H.slice();for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const q=j*nx+i;if(D[q]<75)continue;H[q]=(O[q]*2+O[q-1]+O[q+1]+O[q-nx]+O[q+nx])/6;}}
- const sink=new Float32Array(nx*nz);for(let q=0;q<H.length;q++)sink[q]=D[q]<54?3+6*(1-D[q]/54):0;
+ x0-=RAD;z0-=RAD;const nx=Math.ceil((x1+RAD-x0)/CS)+1,nz=Math.ceil((z1+RAD-z0)/CS)+1,H=new Float32Array(nx*nz),D=new Float32Array(nx*nz),S=new Float32Array(nx*nz),AL=new Float32Array(nx*nz);
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*CS,z=z0+j*CS;let b=0,bd=1e18;for(let k=0;k<near.length;k++){const q=near[k],d=(q.x-x)**2+(q.z-z)**2;if(d<bd){bd=d;b=k;}}const p=near[b],d=Math.sqrt(bd),q=j*nx+i;D[q]=d;S[q]=p.s;const al=b===near.length-1?(x-p.x)*Math.sin(p.h)+(z-p.z)*Math.cos(p.h):-1;AL[q]=al;
+   const dl=(x-p.x)*Math.cos(p.h)-(z-p.z)*Math.sin(p.h);H[q]=Math.max(-12,p.y+nisH(p.s,dl>0?1:-1,Math.max(d,30))+(d>60?(vnoise(x*.011,z*.011,77)-.5)*Math.min(26,(d-60)*.12)*(1-nisKn([[2900,0],[3100,.85]],p.s)):0));if(al>0&&al<72&&Math.abs(dl)<52)H[q]=p.y-.35;}
+ for(let t=0;t<2;t++){const O=H.slice();for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const q=j*nx+i;if(D[q]<75||AL[q]>0&&AL[q]<72)continue;H[q]=(O[q]*2+O[q-1]+O[q+1]+O[q-nx]+O[q+nx])/6;}}
+ const sink=new Float32Array(nx*nz);for(let q=0;q<H.length;q++)sink[q]=D[q]<54&&AL[q]<=0?3+6*(1-D[q]/54):0;
  const at=(x,z)=>{const u=clamp((x-x0)/CS,0,nx-1.001),v=clamp((z-z0)/CS,0,nz-1.001),i=u|0,j=v|0,a=u-i,b=v-j,q=j*nx+i;return(H[q]*(1-a)+H[q+1]*a)*(1-b)+(H[q+nx]*(1-a)+H[q+nx+1]*a)*b;};
  // 網格：每 8×8 格一塊（裁切用），共用一組頂點
  const P=new Float32Array(nx*nz*3),C=new Float32Array(nx*nz*3),U=new Float32Array(nx*nz*2);
@@ -30,7 +38,7 @@ function nisField(){const CS=20,RAD=420,near=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e
   const sx=(H[Math.min(q+1,H.length-1)]-H[Math.max(q-1,0)])/40,sz=(H[Math.min(q+nx,H.length-1)]-H[Math.max(q-nx,0)])/40,st=clamp(Math.hypot(sx,sz)*1.5,0,1),n=vnoise(i*.9,j*.9,5),f=st*.32+(n-.5)*.08;C[q*3]=.95-f*.62;C[q*3+1]=.962-f*.5;C[q*3+2]=.985-f*.34;}
  const nrm=new Float32Array(nx*nz*3);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const q=j*nx+i,a=(H[j*nx+Math.max(0,i-1)]-H[j*nx+Math.min(nx-1,i+1)])/(2*CS),b=(H[Math.max(0,j-1)*nx+i]-H[Math.min(nz-1,j+1)*nx+i])/(2*CS),l=Math.hypot(a,1,b);nrm[q*3]=a/l;nrm[q*3+1]=1/l;nrm[q*3+2]=b/l;}
  const aP=new THREE.BufferAttribute(P,3),aC=new THREE.BufferAttribute(C,3),aU=new THREE.BufferAttribute(U,2),aN=new THREE.BufferAttribute(nrm,3),B=8,bx=new THREE.Box3(),v=new THREE.Vector3(),grp=new THREE.Group();let tri=0;
- for(let j=0;j<nz-1;j+=B)for(let i=0;i<nx-1;i+=B){const ix=[];bx.makeEmpty();for(let b=j;b<Math.min(j+B,nz-1);b++)for(let a=i;a<Math.min(i+B,nx-1);a++){const q=b*nx+a,m=Math.min(D[q],D[q+1],D[q+nx],D[q+nx+1]),M=Math.max(D[q],D[q+1],D[q+nx],D[q+nx+1]);if(m>RAD-20||M<30)continue;ix.push(q,q+nx,q+1,q+1,q+nx,q+nx+1);for(const k of[q,q+1,q+nx,q+nx+1])bx.expandByPoint(v.fromArray(P,k*3));}
+ for(let j=0;j<nz-1;j+=B)for(let i=0;i<nx-1;i+=B){const ix=[];bx.makeEmpty();for(let b=j;b<Math.min(j+B,nz-1);b++)for(let a=i;a<Math.min(i+B,nx-1);a++){const q=b*nx+a,m=Math.min(D[q],D[q+1],D[q+nx],D[q+nx+1]),M=Math.max(D[q],D[q+1],D[q+nx],D[q+nx+1]);if(m>RAD-20||M<30&&AL[q]<=0&&AL[q+nx+1]<=0&&AL[q+1]<=0&&AL[q+nx]<=0)continue;ix.push(q,q+nx,q+1,q+1,q+nx,q+nx+1);for(const k of[q,q+1,q+nx,q+nx+1])bx.expandByPoint(v.fromArray(P,k*3));}
   if(!ix.length)continue;tri+=ix.length/3;const g=new THREE.BufferGeometry();g.setAttribute('position',aP);g.setAttribute('normal',aN);g.setAttribute('color',aC);g.setAttribute('uv',aU);g.setIndex(ix);g.boundingBox=bx.clone();g.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());const m=new THREE.Mesh(g,NIS.mat.field);m.userData.nis=1;grp.add(m);}
  grp.userData.nis='field';world.add(grp);NIS.stat.fieldTri=tri;return{at,nx,nz,x0,z0,CS,H,D,S};}
 /* 樹林：針葉樹（近 45 個、遠 20 個三角形）和結霜的落葉樹（枝條朝上），每 160 m 一塊；路邊 13 m 到 300 m */
@@ -82,14 +90,33 @@ function nisBoard(B,cell,x,y,z,h,w,hh){const c=NIS_CELL[cell],u0=(c[0]+2)/1024,u
 function nisSign(B,W,cell,s,d,w,hh,y0,two){const p=posAt(s,d),h=p.h+Math.PI,fx=Math.sin(p.h),fz=Math.cos(p.h),GAL=CM.lin(0x8d949b),SN=CM.lin(0xeef3f8),lx=Math.cos(p.h),lz=-Math.sin(p.h);nisBoard(B,cell,p.x-fx*.09,p.y+y0+hh/2,p.z-fz*.09,h,w,hh);
  for(const k of two?[-.32,.32]:[0])W.geo(CM.T(new THREE.CylinderGeometry(.07,.08,y0+hh,7),p.x+lx*k*w,p.y+(y0+hh)/2,p.z+lz*k*w),GAL);
  W.geo(CM.T(new THREE.BoxGeometry(w+.06,hh+.06,.05),p.x-fx*.04,p.y+y0+hh/2,p.z-fz*.04,0,p.h,0),GAL);W.geo(CM.T(new THREE.BoxGeometry(w+.1,.14,.24),p.x,p.y+y0+hh+.07,p.z,0,p.h,0),SN);}
-/* ---------- 覆道（靠溪谷那一側開放：柱子之間看得到外面） ---------- */
-function nisGallery(W){const[a,b]=NIS_E.GAL,L=CM.lin,CON=L(0x8f9290),DK=L(0x4c5052),CE=L(0x5d6163),SN=L(0xeff4f8),SH=L(0xb9c4d2);
- const st=(d0,y0,d1,y1,c0,c1,up)=>{for(let s=a;s<b-.1;s+=4){const e=Math.min(b,s+4),A=posAt(s,d0),B=posAt(s,d1),C=posAt(e,d0),D=posAt(e,d1),cx=posAt((s+e)/2,0);const o=up===1?[0,1,0]:up===-1?[0,-1,0]:up===2?[cx.x-(A.x+C.x)/2,0,cx.z-(A.z+C.z)/2]:[(A.x+C.x)/2-cx.x,0,(A.z+C.z)/2-cx.z];W.quad([A.x,A.y+y0,A.z],[B.x,B.y+y1,B.z],[C.x,C.y+y0,C.z],[D.x,D.y+y1,D.z],((s-a)/4|0)%2?c0:c1,o);}};
- st(-3.95,-.2,-3.95,5.2,DK,L(0x52565a),2);st(4.75,5.2,-3.95,5.2,CE,DK,-1);st(-5.2,6.1,4.9,5.75,SN,SN,1);st(4.9,5.1,4.9,5.78,CON,CON,3);st(3.95,.0,3.95,.85,CON,CON,2);st(4.35,.85,3.95,.85,SH,SH,1);
- for(let s=a+2;s<b;s+=5){const p=posAt(s,4.2);W.geo(CM.T(new THREE.BoxGeometry(.5,5.3,.75),p.x,p.y+2.6,p.z,0,p.h,0),CON);const q=posAt(s,.4);W.geo(CM.T(new THREE.BoxGeometry(8.7,.42,.5),q.x,q.y+5.0,q.z,0,q.h,0),L(0x6b6f71));}
- for(const s of[a,b]){const p=posAt(s,.4);W.geo(CM.T(new THREE.BoxGeometry(9.6,1.05,.7),p.x,p.y+5.6,p.z,0,p.h,0),CON);const q=posAt(s,-4.35);W.geo(CM.T(new THREE.BoxGeometry(.8,5.6,.8),q.x,q.y+2.6,q.z,0,q.h,0),CON);W.geo(CM.T(new THREE.BoxGeometry(9.8,.35,1.1),p.x,p.y+6.28,p.z,0,p.h,0),SN);}}
-// 溪谷大橋的橋腳（圓形鋼管）
-function nisPiers(W){const C=CM.lin(0x7d8a86);for(const s of[545,580,620,655]){const p=posAt(s,0);W.geo(CM.T(new THREE.CylinderGeometry(1.5,1.7,26,12),p.x,p.y-14,p.z),C);W.geo(CM.T(new THREE.BoxGeometry(7.4,1.3,2),p.x,p.y-1.5,p.z,0,p.h,0),C);}}
+/* ---------- 覆道（靠溪谷那一側開放：柱子之間看得到外面）：清水混凝土的版縫和水痕、梁、簷口冰柱、吹進來的雪、牆上的反光片 ---------- */
+const nisGw=h=>{const c=CM.lin(h);c.gw=1;return c;},nisPm=h=>{const c=CM.lin(h);c.pm=1;return c;};   // gw＝混凝土紋、pm＝木板紋（NIS.mat.site 的 shader 畫）
+function nisGallery(W){const[a,b]=NIS_E.GAL,L=CM.lin,CON=nisGw(0x9b9d99),DK=nisGw(0x62676a),CE=nisGw(0x6a6f71),SN=L(0xe3eaf2),SH=L(0xb3c2d6),ICE=L(0xcfe2f2),R=rng(3401);
+ const st=(d0,y0,d1,y1,c0,up,n)=>{for(let s=a;s<b-.1;s+=n||4){const e=Math.min(b,s+(n||4)),A=posAt(s,d0),B=posAt(s,d1),C=posAt(e,d0),D=posAt(e,d1),cx=posAt((s+e)/2,0);const o=up===1?[0,1,0]:up===-1?[0,-1,0]:up===2?[cx.x-(A.x+C.x)/2,0,cx.z-(A.z+C.z)/2]:[(A.x+C.x)/2-cx.x,0,(A.z+C.z)/2-cx.z];W.quad([A.x,A.y+y0,A.z],[B.x,B.y+y1,B.z],[C.x,C.y+y0,C.z],[D.x,D.y+y1,D.z],c0,o);}};
+ st(-3.95,-.2,-3.95,5.2,DK,2);st(4.75,5.2,-3.95,5.2,CE,-1);st(-5.2,6.1,4.95,5.75,SN,1);st(4.95,5.12,4.95,5.5,CON,3);st(4.95,5.5,4.95,5.8,SH,3);st(3.95,0,3.95,.85,CON,2);st(4.35,.85,3.95,.85,SN,1);
+ for(let s=a+2;s<b;s+=5){const p=posAt(s,4.2),g=new THREE.BoxGeometry(.52,5.3,.8),P=g.attributes.position;for(let i=0;i<P.count;i++)if(P.getY(i)>0){P.setZ(i,P.getZ(i)*1.5);P.setX(i,P.getX(i)-(P.getX(i)<0?.25:0));}W.geo(CM.T(g,p.x,p.y+2.6,p.z,0,p.h,0),CON);const q=posAt(s,.4);W.geo(CM.T(new THREE.BoxGeometry(8.7,.46,.5),q.x,q.y+4.98,q.z,0,q.h,0),CE);}
+ // 吹進來的雪：靠柱子那一側，貼地一條不規則的邊
+ {let pd=3.2;for(let s=a+1;s<b-1;s+=2){const nd=3.35-.75*vnoise(s*.11,2,77)+.12*Math.sin(s*1.9),A=posAt(s,3.94),B=posAt(s,pd),C=posAt(s+2,3.94),D=posAt(s+2,nd);W.quad([A.x,A.y+.24,A.z],[B.x,B.y+.075,B.z],[C.x,C.y+.24,C.z],[D.x,D.y+.075,D.z],SN,[0,1,0]);pd=nd;}}
+ // 冰柱（簷口外緣）、牆上的反光片
+ for(let s=a+.6;s<b-.5;s+=.7+R()*1.3){const l=.25+R()*.75,p=posAt(s,4.9),g=new THREE.ConeGeometry(.045+l*.03,l,4,1,true);g.rotateX(Math.PI);W.geo(CM.T(g,p.x,p.y+5.12-l/2,p.z),ICE);}
+ for(let s=a+4;s<b;s+=8){const p=posAt(s,-3.9);for(const k of[0]){const A=posAt(s,-3.9),B=posAt(s+.22,-3.9);W.quad([A.x,A.y+1.0,A.z],[B.x,B.y+1.0,B.z],[A.x,A.y+1.22,A.z],[B.x,B.y+1.22,B.z],L(0xffb02e),[Math.cos(p.h),0,-Math.sin(p.h)]);}}
+ for(const s of[a,b]){const p=posAt(s,.4);W.geo(CM.T(new THREE.BoxGeometry(9.6,1.05,.7),p.x,p.y+5.6,p.z,0,p.h,0),CON);const q=posAt(s,-4.35);W.geo(CM.T(new THREE.BoxGeometry(.8,5.6,.8),q.x,q.y+2.6,q.z,0,q.h,0),CON);W.geo(CM.T(new THREE.BoxGeometry(9.8,.42,1.1),p.x,p.y+6.3,p.z,0,p.h,0),SN);
+  for(let k=0;k<5;k++){const y=.5+k*.62,f=s===a?-1:1,A=posAt(s+f*.42,-3.94),B=posAt(s+f*.42,-4.74);W.quad([A.x,A.y+y,A.z],[B.x,B.y+y+.3,B.z],[A.x,A.y+y+.31,A.z],[B.x,B.y+y+.61,B.z],k%2?L(0x1c1c1c):L(0xf0b400),[Math.sin(p.h)*f,0,Math.cos(p.h)*f]);}}
+ nisRoadShade();}
+// 覆道裡的路面：靠牆暗、靠溪谷亮，柱子的影子一條一條（只改路面頂點顏色）
+function nisRoadShade(){const[a,b]=NIS_E.GAL;for(const o of world.children){if(!o.isGroup||!o.children[0]||o.children[0].material!==MAT.road&&o.children[0].material!==MAT.roadGloss&&o.children[0].material!==MAT.roadWet)continue;const C=o.children[0].geometry.attributes.color,N=pts.length,nc=C.count/N;if(nc!==17)continue;const RC=[-3.85,-3,-2.55,-2.3,-2.05,-.95,-.7,-.45,0,.45,.7,.95,2.05,2.3,2.55,3,3.85];
+  for(let r=a;r<=b;r++){const e=Math.min(1,Math.min(r-a,b-r)/5),col=Math.abs(((r-a-2)%5+5)%5);for(let c=0;c<17;c++){const f=(RC[c]+3.85)/7.7,k=lerp(1.15,(.42+.5*f*f)*((col<1||col>4)&&f>.35?.78:1),e),q=(r*17+c)*3;C.array[q]*=k*.97;C.array[q+1]*=k;C.array[q+2]*=k*1.05;}}C.needsUpdate=true;return;}}
+/* 溪谷大橋：圓形鋼管橋腳、箱梁側面、欄杆上的雪、橋兩端的伸縮縫、谷底結冰的溪 */
+function nisBridge(W,F){const L=CM.lin,C=L(0x7d8a86),ST=L(0x62736d),ST2=L(0x55645f),SN=L(0xe3eaf2),[a,b]=NIS_E.BRG;for(const s of[545,580,620,655]){const p=posAt(s,0);W.geo(CM.T(new THREE.CylinderGeometry(1.5,1.7,26,12,1,true),p.x,p.y-14,p.z),C);W.geo(CM.T(new THREE.BoxGeometry(7.4,1.3,2),p.x,p.y-1.9,p.z,0,p.h,0),C);}
+ for(let s=a-2;s<b+2;s+=4)for(const sd of[1,-1]){const e=s+4,q=(d,y,k)=>{const p=posAt(k,sd*d);return[p.x,p.y+y,p.z];},p=posAt(s,0),n=[Math.cos(p.h)*sd,0,-Math.sin(p.h)*sd];W.quad(q(4.15,.14,s),q(4.15,.14,e),q(4.15,-.35,s),q(4.15,-.35,e),L(0x8f9698),n);W.quad(q(3.5,-.35,s),q(3.5,-.35,e),q(3.1,-1.75,s),q(3.1,-1.75,e),((s-a)/4|0)%2?ST:ST2,n);W.quad(q(4.15,.14,s),q(4.15,.14,e),q(3.84,.14,s),q(3.84,.14,e),SN,[0,1,0]);W.quad(q(3.9,1.17,s),q(3.9,1.17,e),q(3.72,1.17,s),q(3.72,1.17,e),SN,[0,1,0]);W.quad(q(3.71,1.17,s),q(3.71,1.17,e),q(3.71,1.09,s),q(3.71,1.09,e),L(0xb3c2d6),[-n[0],0,-n[2]]);}
+ for(const s of[a,b]){const k=0,A=posAt(s+k,-3.7),B=posAt(s+k,3.7),D=posAt(s+k+.09,-3.7),E=posAt(s+k+.09,3.7);W.quad([A.x,A.y+.045,A.z],[B.x,B.y+.045,B.z],[D.x,D.y+.045,D.z],[E.x,E.y+.045,E.z],L(0x8b949c),[0,1,0]);}
+ // 溪：橫過橋下，中間是深色的水，兩邊是冰和雪
+ const m=posAt(600,0),P=d=>{const w=Math.sin(d*.045)*9+Math.sin(d*.11)*3,x=m.x+d*Math.cos(m.h)+w*Math.sin(m.h),z=m.z-d*Math.sin(m.h)+w*Math.cos(m.h),ad=Math.abs(d);let y=ad<58?m.y+nisLin(NIS_GORGE,Math.max(7,ad))+.9:F.at(x,z)+.7;return[x,y,z];};
+ let pv=null;for(let d=-230;d<=230;d+=11){const q=P(d),r=[Math.sin(m.h),Math.cos(m.h)],w=[-6.5,-3.4,3.2,6.2].map((u,i)=>[q[0]+r[0]*(u+Math.sin(d*.3+i)*.8),q[1]+(i===0||i===3?.35:0),q[2]+r[1]*(u+Math.sin(d*.3+i)*.8)]);if(pv)for(let i=0;i<3;i++)W.quad(pv[i],pv[i+1],w[i],w[i+1],i===1?L(0x223440):L(0xa9c3d8),[0,1,0]);pv=w;}}
+/* 上山段右側山坡：雪崩予防柵（一排一排的鋼柵）——雪大時只看得到最近的幾排 */
+function nisFence(Wat){let W;const L=CM.lin,ST=L(0x5a4a42),ST2=L(0x6e625c),SN=L(0xdde5ee);for(let s=812,k=0;s<1370;s+=8.5,k++){const d=[14,20.5,17][k%3];if(vnoise(s*.02,3,19)<.34)continue;W=Wat(s);const y=nisH(s,-1,d),q=(ss,dd,yy)=>{const p=posAt(ss,-dd);return[p.x,p.y+yy,p.z];},p=posAt(s,0),n=[Math.cos(p.h),.4,-Math.sin(p.h)];
+  for(let j=0;j<4;j++){const h0=.55+j*.62,o=j*.12;W.quad(q(s,d+o,y+h0),q(s+6.6,d+o,y+h0),q(s,d+o,y+h0+.2),q(s+6.6,d+o,y+h0+.2),ST,n);}for(const e of[.2,3.3,6.4])W.quad(q(s+e,d-.1,y-.5),q(s+e+.18,d-.1,y-.5),q(s+e,d+.42,y+3.05),q(s+e+.18,d+.42,y+3.05),ST2,n);W.quad(q(s,d+.55,y+2.62),q(s+6.6,d+.55,y+2.62),q(s,d+.9,y+2.7),q(s+6.6,d+.9,y+2.7),SN,[0,1,0]);}}
 /* ---------- 防雪棚（スノーシェルター）：棚內一張不吃光的網格（暗、兩端漸亮、溪谷側一排小窗）、外殼、洞口框 ---------- */
 const NIS_ARCH=(()=>{const A=[[3.93,-.1],[3.93,1.2],[3.93,2.5]];for(let k=1;k<=9;k++){const t=k/10*Math.PI;A.push([3.93*Math.cos(t),2.5+3.2*Math.sin(t)]);}A.push([-3.93,2.5],[-3.93,1.2],[-3.93,-.1]);return A;})();
 function nisShelter(W,B){const[a,b]=NIS_E.SHL,n=NIS_ARCH.length;
@@ -100,7 +127,7 @@ function nisShelter(W,B){const[a,b]=NIS_E.SHL,n=NIS_ARCH.length;
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeBoundingSphere();const m=new THREE.Mesh(g,NIS.mat.tube);m.userData.nis='tube';world.add(m);}
  // 小窗（溪谷側，每 6 m 一扇）和棚頂的燈
  {const P=[],C=[],q=(s,d0,y0,s1,d1,y1,c)=>{const A=posAt(s,d0),D=posAt(s1,d0),E=posAt(s,d1),F=posAt(s1,d1);for(const[o,y]of[[A,y0],[D,y0],[F,y1],[A,y0],[F,y1],[E,y1]]){P.push(o.x,o.y+y,o.z);C.push(...c);}};
-  for(let s=a+4.4;s<b-3;s+=6)q(s,3.86,2.45,s+1.7,3.7,3.35,[.62,.72,.82]);for(let s=a+16;s<b-10;s+=24)q(s,.35,5.52,s+1.3,-.35,5.52,[1,.95,.82]);
+  for(let s=a+4.4;s<b-3;s+=6)q(s,3.86,2.45,s+1.7,3.7,3.35,[.62,.72,.82]);for(let s=a+16;s<b-10;s+=24)q(s,.35,5.52,s+1.3,-.35,5.52,[1,.95,.82]);for(let s=a+6;s<b;s+=12)for(const sd of[1,-1])q(s,sd*3.86,1.0,s+.24,sd*3.86,1.2,sd>0?[1,.98,.9]:[1,.62,.12]);
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));const m=new THREE.Mesh(g,NIS.mat.tube);m.userData.nis='win';world.add(m);}
  // 外殼：波浪鋼板＋頂上的積雪；兩端的洞口框
  const L=CM.lin,ST=L(0x6f7c82),ST2=L(0x5f6b71),SN=L(0xf0f5f9),FR=L(0x9aa0a2),out=(k,e)=>{const[d,y]=NIS_ARCH[k];return y<2.4?[d*(1+e/3.93),y]:[d*(1+e/3.93),2.5+(y-2.5)*(1+e/3.2)];};
@@ -108,6 +135,7 @@ function nisShelter(W,B){const[a,b]=NIS_E.SHL,n=NIS_ARCH.length;
  for(const[s,dir]of[[a,-1],[b,1]]){const p=posAt(s,0),ch=Math.cos(p.h),sh=Math.sin(p.h),fx=Math.sin(p.h)*dir,fz=Math.cos(p.h)*dir,V=(k,e,f)=>{const[d,y]=e?out(k,e):NIS_ARCH[k];return[p.x+d*ch+fx*f,p.y+y,p.z-d*sh+fz*f];};
   for(let k=0;k<n-1;k++){W.quad(V(k,0,.5),V(k+1,0,.5),V(k,1.15,.5),V(k+1,1.15,.5),FR,[fx,0,fz]);W.quad(V(k,1.15,.5),V(k+1,1.15,.5),V(k,1.15,-.5),V(k+1,1.15,-.5),k>=4&&k<=n-6?SN:FR,[0,1,0]);W.quad(V(k,0,.5),V(k+1,0,.5),V(k,0,-.05),V(k+1,0,-.05),L(0x55595b),[0,-1,0]);}}
  {const p=posAt(a-.62,0);nisBoard(B,'shl',p.x,p.y+6.25,p.z,p.h+Math.PI,4.4,1.1);const q=posAt(b-27,.35);nisBoard(B,'exit',q.x,q.y+4.6,q.z,q.h+Math.PI,3.0,.75);}
+ for(const[s0,f]of[[a-.52,-1],[b+.52,1]])for(const sd of[1,-1])for(let k=0;k<4;k++){const y=.35+k*.6,p=posAt(s0,0),A=posAt(s0,sd*3.97),D=posAt(s0,sd*4.7);W.quad([A.x,A.y+y,A.z],[D.x,D.y+y+.28,D.z],[A.x,A.y+y+.3,A.z],[D.x,D.y+y+.58,D.z],k%2?L(0x1c1c1c):L(0xf0b400),[Math.sin(p.h)*f,0,Math.cos(p.h)*f]);}
  // 出口的亮光：從棚裡看出去是一片白，越靠近越看得清楚（nisFrame 調透明度）
  {const S=new THREE.Shape();NIS_ARCH.forEach(([d,y],k)=>k?S.lineTo(d,y):S.moveTo(d,y));const g=new THREE.ShapeGeometry(S),p=posAt(b-.2,0),m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xf4f8ff,transparent:true,opacity:0,depthWrite:false,fog:false,side:THREE.DoubleSide}));m.position.set(p.x,p.y,p.z);m.rotation.y=p.h;m.renderOrder=4;m.visible=false;m.userData.nis='exit';world.add(m);NIS.exit=m;}
  v19RoadDarken(a,b,.42);}
@@ -141,5 +169,5 @@ void main(){float n=vn(vP.xz*.013+vP.y*.02)*.6+vn(vP.xz*.034+7.)*.4;float a=smoo
 function nisArrows(){const L=[[],[]],E=NIS_E;for(let s=24;s<E.VIL[0]-10;s+=Math.abs(pts[s|0].curv)>0?34:52)for(const sd of[1,-1])if(!(inBridge(s)||inBridge(s+6)||inBridge(s-6))&&!nisIn(E.GAL,s,8)&&!nisIn(E.SHL,s,8)&&!(sd>0&&nisIn([1606,1674],s)))L[sd>0?0:1].push(s|0);
  const G=CM.lin(0x8d949b),GD=CM.lin(0x6c7279),SN=CM.lin(0xf0f4f8),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Eu=new THREE.Euler(),S=new THREE.Vector3(1,1,1),V=new THREE.Vector3(),all=[];
  const bx=new THREE.Box3();for(const si of[0,1]){const sd=si?-1:1,dir=-sd,b=new CM.Buf();b.geo(CM.T(new THREE.CylinderGeometry(.055,.075,6.1,5,1,true),0,2.75,0),G);b.geo(CM.cyl([0,5.62,0],[dir*1.2,5.62,0],.045,.04,4),G);b.geo(CM.cyl([0,4.9,0],[dir*.62,5.6,0],.026,.026,3,true),GD);b.geo(CM.cyl([dir*1.12,5.62,.03],[dir*1.12,4.36,.03],.02,.02,3,true),GD);b.geo(CM.T(new THREE.PlaneGeometry(1.1,.1),dir*.6,5.68,0,-Math.PI/2),SN);const g0=b.build();
-  for(let c=0;c<L[si].length;c+=9){const A=L[si].slice(c,c+9),g=new THREE.BufferGeometry();for(const k in g0.attributes)g.setAttribute(k,g0.attributes[k]);const im=new THREE.InstancedMesh(g,NIS.mat.site,A.length);bx.makeEmpty();A.forEach((s,i)=>{const p=posAt(s,sd*4.95);Eu.set(0,p.h,0);im.setMatrixAt(i,M.compose(V.set(p.x,p.y+.2,p.z),Q.setFromEuler(Eu),S));bx.expandByPoint(V);const f=posAt(s,sd*3.83);all.push([f.x,f.y+5.2,f.z,f.h]);});g.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());g.boundingSphere.radius+=7;im.frustumCulled=true;im.userData.v19=1;world.add(im);}}
+  for(let c=0;c<L[si].length;c+=9){const A=L[si].slice(c,c+9),g=new THREE.BufferGeometry();for(const k in g0.attributes)g.setAttribute(k,g0.attributes[k]);const im=new THREE.InstancedMesh(g,NIS.mat.pole,A.length);bx.makeEmpty();A.forEach((s,i)=>{const p=posAt(s,sd*4.95);Eu.set(0,p.h,0);im.setMatrixAt(i,M.compose(V.set(p.x,p.y+.2,p.z),Q.setFromEuler(Eu),S));bx.expandByPoint(V);const f=posAt(s,sd*3.83);all.push([f.x,f.y+5.2,f.z,f.h]);});g.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());g.boundingSphere.radius+=7;im.frustumCulled=true;im.userData.v19=1;world.add(im);}}
  const fg=new THREE.PlaneGeometry(.32,1.2),fm=new THREE.InstancedMesh(fg,new THREE.MeshBasicMaterial({map:arrowTex,transparent:true,side:THREE.DoubleSide,alphaTest:.5}),all.length);all.forEach((a,i)=>{Eu.set(0,a[3]+Math.PI,0);fm.setMatrixAt(i,M.compose(V.set(a[0],a[1],a[2]),Q.setFromEuler(Eu),S));});fm.userData.v19=1;fm.frustumCulled=false;world.add(fm);}
