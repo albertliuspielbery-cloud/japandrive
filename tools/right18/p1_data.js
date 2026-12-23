@@ -36,11 +36,11 @@ function rtBranches(){const o=[];for(const D of RT_DEF){const p='r'+(D.k+1),w=7.
   o.push({id:p+'r',kind:'ray',X,xi:RT_R,la:0,ang:-GQ90,u0:BANK+D.wd,w:7.7,len:RT_R+8,cap:false,wall:'snow',jk:D.k});}
  return o;}
 /* ---------- 關卡 ---------- */
-const RT_GOAL=RTT('5 個路口都照規則右轉。','Turn right by the rules at all 5 junctions.')+RTT('違規 0 次是 A、1～2 次是 B，3 次以上是 C；撞到就失敗。等多久都不扣分。','0 violations is an A, 1–2 is a B, 3 or more is a C; a crash fails. Waiting never costs points.');
-RTT(RT_GOAL,'Turn right by the rules at all 5 junctions. 0 violations is an A, 1–2 is a B, 3 or more is a C; a crash fails. Waiting never costs points.');
+const RT_GOAL=RTT('5 個路口都照規則右轉。','Turn right by the rules at all 5 junctions.')+RTT('違規、轉錯 0 次是 A，1～2 次是 B，3 次以上是 C；右轉燈漏打 2 次以上最高 B。撞到就失敗。等多久都不扣分。','0 violations or wrong turns is an A, 1–2 is a B, 3 or more is a C; missing the signal twice caps you at B. A crash fails. Waiting never costs points.');
+RTT(RT_GOAL,'Turn right by the rules at all 5 junctions. 0 violations or wrong turns is an A, 1–2 is a B, 3 or more is a C; missing the signal twice caps you at B. A crash fails. Waiting never costs points.');
 const RT_SCENE=rtRegion('日本的右轉＝台灣的左轉，要穿過對向車道。市區連續 5 個紅綠燈，每個都右轉：有的有右轉箭頭燈，有的沒有。',r=>[(r17R(r)?'日本的右轉＝'+r.z+'的左轉，要穿過對向車道。':r17Cmp(r)?'日本的右轉和'+r.z+'一樣，要穿過對向車道。':'日本的右轉要穿過對向車道。')+'市區連續 5 個紅綠燈，每個都右轉：有的有右轉箭頭燈，有的沒有。',
  (r17R(r)?'A right turn in Japan is like a left turn in '+r.e+': it crosses the oncoming lane.':r17Cmp(r)?'A right turn in Japan crosses the oncoming lane, as in '+r.e+'.':'A right turn in Japan crosses the oncoming lane.')+' Five traffic lights in town, a right turn at each: some have a right-turn arrow, some don\'t.']);
-const RT18=Object.assign(g19Common(),{key:RT_KEY,name:RTT('紅綠燈右轉','Right turns at traffic lights'),tag:RTT('情境玩法 · 紅綠燈右轉','Situations · Right turns at lights'),cardN:'',town:true,tod:'day',g19v:40,rt18:true,fk17Go:'出發',rulesKeepLeft:true,rulesFirstS:1e9,
+const RT18=Object.assign(g19Common(),{key:RT_KEY,name:RTT('紅綠燈右轉','Right turns at traffic lights'),tag:RTT('情境玩法 · 號誌路口','Situations · Traffic lights'),cardN:'',town:true,tod:'day',g19v:40,rt18:true,fk17Go:'出發',rulesKeepLeft:true,rulesFirstS:1e9,
  short:RTT('有右轉箭頭燈、沒有箭頭燈，各要怎麼右轉？5 個路口實際開一次。','With a right-turn arrow or without one: how do you turn right? Drive it at 5 junctions.'),
  segs:RT_SEG,surf:()=>'dry',startS:8,finishS:99999,rules:[{k:'limit',s:14,v:40}],
  scene:RT_SCENE,
@@ -52,7 +52,7 @@ const RT18=Object.assign(g19Common(),{key:RT_KEY,name:RTT('紅綠燈右轉','Rig
  tick(L0,st,c,dt){return rtTick(L0,st,c,dt);},evaluate(st){return rtEval(this,st);},
  fk17Objs:()=>RT.O?RT.O.all:[],fk17NoLamp:RT_X.map(x=>[x-70,x-4]),fk17:rtBranches(),fk17Town:()=>rtTownSpots(),fk17Build(grp,lv){rtBuild(grp,lv);},fk17Extra(q){rtExtra(q);},fk17Keep:null});
 RT18.lede=RT18.short;
-try{USE[RT_KEY]=['油門','煞車','方向盤'];GTOPIC[RT_KEY]=RT18.name;IAP_FREE.add(RT_KEY);}catch(e){rtLog(e,'use');}
+try{USE[RT_KEY]=['油門','煞車','方向盤'];GTOPIC[RT_KEY]=RTT('號誌路口','Traffic lights');IAP_FREE.add(RT_KEY);}catch(e){rtLog(e,'use');}
 queueMicrotask(()=>queueMicrotask(()=>{try{fkRegLevel(RT18,1.5);}catch(e){rtLog(e,'reg');}}));
 try{const T=U13_REG.find(r=>r.k==='tyo');if(T&&!T.keys.includes(RT_KEY)){const i=T.keys.indexOf('jnav17');T.keys.splice(i<0?T.keys.length:i+1,0,RT_KEY);}}catch(e){rtLog(e,'map');}
 function rtTownSpots(){const o=[];for(const D of RT_DEF)o.push({k:'rturn',s:D.X,R:RT_R,_rt:1});return o;}   // 市區房子讓開直走、左邊的支路（借用原本右轉路口的讓位）
