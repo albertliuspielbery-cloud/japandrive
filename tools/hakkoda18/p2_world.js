@@ -33,7 +33,7 @@ function hdTerrain(lv){v19RmTerrain();const N=pts.length,P=nkProf(lv),NR=Math.ce
 function hdWallTex(){if(HD18.wallTex)return HD18.wallTex;const S=1024,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),im=g.createImageData(S,S),D=im.data,R=rng(18403);
  // 每一列（高度）的底色與層線：強的層＝春天的黃砂、融過再凍的冰層
  const tone=new Float32Array(S),dust=new Float32Array(S),ice=new Float32Array(S);let y=6,t=.5;
- while(y<S){const th=14+R()*R()*70,a=y,b=Math.min(S,y+th);t=clamp(t+(R()-.5)*.6,0,1);for(let i=a|0;i<b;i++)tone[i]=t;const kind=R(),w=1+R()*2.2,st=kind<.2?.9:kind<.5?.5:.25;
+ while(y<S){const th=14+R()*R()*70,a=y,b=Math.min(S,y+th);t=clamp(t+(R()-.5)*.6,0,1);for(let i=a|0;i<b;i++)tone[i]=t;const kind=R(),w=1.1+R()*2.6,st=kind<.25?1:kind<.55?.6:.3;
   for(let i=-7;i<=7;i++){const j=(a+i)|0;if(j<0||j>=S)continue;const e=Math.exp(-(i*i)/(w*w));if(kind<.24)dust[j]=Math.max(dust[j],e*(.55+R()*.05));else ice[j]=Math.max(ice[j],e*st);}y=b;}
  // 左右接得起來的一維雜訊（每一層自己上下起伏）
  const per=(n,s0)=>{const v=new Float32Array(n);for(let i=0;i<n;i++)v[i]=vnoise(i,s0,831);return x=>{const q=x*n/S,i=Math.floor(q),f=q-i,u=f*f*(3-2*f);return lerp(v[((i%n)+n)%n],v[(((i+1)%n)+n)%n],u);};};
@@ -42,9 +42,9 @@ function hdWallTex(){if(HD18.wallTex)return HD18.wallTex;const S=1024,c=document
   for(let py=0;py<S;py++){const yy=S-1-py,q=clamp(yy+wob*(.35+.65*yy/S),0,S-1),i=q|0,o=(py*S+x)*4;
    const band=(yy/S)*8.999,bi=band|0,scr=lerp(str[bi](x+yy*.13),str[Math.min(8,bi+1)](x+yy*.13),band-bi);            // 斜斜往下的刮痕
    const gr=hash2(x,py,7)-.5,gr2=vnoise(x*.09,py*.16,835)-.5;
-   let v=.93+.05*(tone[i]-.5)+.045*(scr-.5)+.03*gr+.05*gr2,dk=ice[i]*(.55+.45*w3(x*1.7)),du=dust[i]*(.6+.4*w2(x*2.1));
-   const up=i+3<S?ice[i+3]:0;v+=.035*up-.13*dk-.17*du;                                                             // 層線下緣亮、線本身暗：看起來有一點凹凸
-   D[o]=255*clamp(v*(1-.0*dk)+.03*du,0,1);D[o+1]=255*clamp(v*(1+.012*dk)+.005*du,0,1);D[o+2]=255*clamp(v*(1+.045*dk)-.05*du+.018,0,1);D[o+3]=255;}}
+   let v=.90+.13*(tone[i]-.5)+.07*(scr-.5)+.035*gr+.06*gr2,dk=ice[i]*(.55+.45*w3(x*1.7)),du=dust[i]*(.6+.4*w2(x*2.1));
+   const up=i+3<S?ice[i+3]:0;v+=.07*up-.24*dk-.26*du;                                                             // 層線下緣亮、線本身暗：看起來有一點凹凸
+   D[o]=255*clamp(v*(1-.0*dk)+.03*du,0,1);D[o+1]=255*clamp(v*(1+.012*dk)+.005*du,0,1);D[o+2]=255*clamp(v*(1+.06*dk)-.075*du+.018,0,1);D[o+3]=255;}}
  g.putImageData(im,0,0);const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.anisotropy=8;return HD18.wallTex=tx;}
 // 牆面材質：Lambert＋貼圖；太陽直射的部分用「陰影線高度」切掉（對面那道牆的影子），牆腳被車輪濺髒
 function hdWallMat(){if(HD18.wallMat)return HD18.wallMat;const m=new THREE.MeshLambertMaterial({map:hdWallTex(),vertexColors:true});m.userData.shared=true;
@@ -100,7 +100,7 @@ void main(){float sh=smoothstep(-.10,.10,vB.y);
  vec3 ice=mix(vec3(.30,.40,.52),vec3(.56,.66,.77),b*.6+c*.3)+skyC*fr*.55;
  col=mix(col,ice,ic);al=mix(al,.93,ic);
  // 太陽下的融雪水：從牆腳流過來的深色水痕，低角度反光
- float wt=(1.-sh)*smoothstep(.55,.8,n2(vec2(vB.x*.55+vB.z*.12,vB.z*.8)));col=mix(col,vec3(.02,.025,.03)+skyC*fr*.8,wt);al=max(al,wt*(.30+.45*fr));
+ float wt=(1.-sh)*smoothstep(.58,.86,n2(vec2(vB.x*.34+vB.z*.05,vB.z*1.7+b*.5))*.8+.2*c);col=mix(col,vec3(.028,.033,.040)+skyC*fr*fr*.5,wt);al=max(al,wt*(.34+.30*fr));
  float f=1.-exp(-fogD*fogD*vZ*vZ);al*=smoothstep(4.15,3.75,abs(vB.x));if(al<.01)discard;gl_FragColor=linearToOutputTexel(vec4(mix(col,fogC,f),al));}`});
  m.userData.shared=true;return HD18.ovMat=m;}
 function hdOvBuild(){const T=hdTab(),mat=hdOvMat(),a=430,b=T.N-1;for(let s0=a;s0<b;s0+=60){const s1=Math.min(b,s0+60),nr=s1-s0+1,P=[],B=[],idx=[];

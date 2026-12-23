@@ -87,6 +87,10 @@ G20_REGION[HD_KEY]='青森';GTOPIC[HD_KEY]='青森';USE[HD_KEY]=['油門','煞�
 {const _g=g19SeasonOf;g19SeasonOf=function(lv){if(hdIs(lv))return'winter';return _g(lv);};}        // 首頁「冬天有雪」篩選看得到
 {const _s=n4Season;n4Season=function(){return hdIs(L)?'W':_s();};}                                 // 人穿厚外套
 BG_COACH[HD_KEY]=1;
+// 高畫質的樹葉系統沒有這兩種樹 → 照用自己的（不會被換成圓圓的闊葉樹）；反光柱只立在沒雪的山下，不站在雪牆頂上；雪牆上不放反射鏡
+{const _m=s2SpMap;s2SpMap=function(sp){return sp==='hdfir'||sp==='hdbare'?null:_m(sp);};}
+{const _p=v22Posts;v22Posts=function(lv){if(!hdIs(lv))return _p(lv);const T=totalLen;totalLen=HD_P.B;try{return _p(lv);}finally{totalLen=T;}};}
+{const _p=stPlan;stPlan=function(lv){const P=_p(lv);if(hdIs(lv)){P.mirrors=false;P.poles=false;P.yabane=false;P.mail=P.bus=P.vend=false;}return P;};}
 // 日光專屬的牌子、落葉不放
 {const _s=nkSigns;nkSigns=function(lv){if(hdIs(lv)){NK.signs=[];NK.signN=0;return;}return _s(lv);};}
 {const _l=nkLeaves;nkLeaves=function(lv){if(hdIs(lv)){NK.leafIM=null;return;}return _l(lv);};}
@@ -123,5 +127,6 @@ function hdRoute(){const T=hdTab(),TT=T.N-1,P=HD_P;
   goal:hd18T('開到睡蓮沼停車場停好、拍一張。結冰的地方 ≤30、和巴士會車 ≤20、經過拍照的人 ≤20、沒有停在路上，就是 A。','Reach the Suirennuma car park, park and take a photo. For an A: ≤30 on ice, ≤20 when meeting the bus, ≤20 past the people taking photos, and no stopping on the road.'),
   evalParts:[HDE_ice,HDE_bus,HDE_ppl,HDE_stop,FJE_slot,HDE_photo],
   v19extra(l){nkBuild(l);}});
- lv.land=()=>'grass';lv.noRail=(s,side)=>hdW(s,side)>.55||(side>0&&s>HD_LOT[0]-12&&s<HD_LOT[1]+12)||(side<0&&s>HD_PK[0]-8&&s<HD_PK[1]+8);lv.gpY=nkMinY(lv)-8;lv.gpCol=0xdde4ec;lv.hdFix='day';
+ lv.land=(s,side)=>s>430||hdW(s,side)>.1?'coast':'grass';   // 有雪的路段回 'coast'：街景系統（草叢、灌木、側溝、聚落、碎石路肩）都會跳過，地形和護欄這一關自己處理
+ lv.noRail=(s,side)=>hdW(s,side)>.55||(side>0&&s>HD_LOT[0]-12&&s<HD_LOT[1]+12)||(side<0&&s>HD_PK[0]-8&&s<HD_PK[1]+8);lv.gpY=nkMinY(lv)-8;lv.gpCol=0xdde4ec;lv.hdFix='day';
  return lv;}

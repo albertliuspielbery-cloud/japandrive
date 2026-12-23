@@ -17,7 +17,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'wint
 (async()=>{const {br,pg,errs}=await open(SZ[0],SZ[1],DPR,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','${process.env.LANG2||'zh'}');localStorage.setItem('snowdojo.tabhint','1');}`});
  try{for(const k of ONLY){const S=SHOTS[k];if(!S){console.log('沒有這個場景',k);continue;}const t0=Date.now();
   const r=await pg.evaluate(async([S,HQV])=>{const D=window.__dojo,Ev=window.__ev;D.manual=true;D.camHook=null;Ev('visSetView')(false);if(Ev('settings.hq')!==HQV)Ev('hqSetLevel')(HQV);
-   const i=D.LEVELS.findIndex(l=>l.key==='hakkoda'),lv=D.LEVELS[i];if(!(D.state()==='run'&&Ev('L.key')==='hakkoda'))D.startLevel(i);
+   try{Ev('QL.sample=function(){}');}catch(e){}const i=D.LEVELS.findIndex(l=>l.key==='hakkoda'),lv=D.LEVELS[i];if(!(D.state()==='run'&&Ev('L.key')==='hakkoda'))D.startLevel(i);
    for(let n=0;n<10;n++)D.runFrame(1/60,D.coachPolicy());D.teleport(S.at,(S.u||0)/3.6);const st=lv._st;if(st)for(const q of['stopT','stopCnt'])st[q]=0;
    for(let n=0;n<S.t*60;n++)D.runFrame(1/60,D.coachPolicy());if(S.js)Ev(S.js);
    const car=Ev('car');car.visible=true;const T=window.THREE,V=new T.Vector3(),W=new T.Vector3(),c=S.cam;if(S.ck)Ev('visSetView')(true);

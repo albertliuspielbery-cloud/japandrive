@@ -38753,6 +38753,10 @@ G20_REGION[HD_KEY]='青森';GTOPIC[HD_KEY]='青森';USE[HD_KEY]=['油門','煞�
 {const _g=g19SeasonOf;g19SeasonOf=function(lv){if(hdIs(lv))return'winter';return _g(lv);};}        // 首頁「冬天有雪」篩選看得到
 {const _s=n4Season;n4Season=function(){return hdIs(L)?'W':_s();};}                                 // 人穿厚外套
 BG_COACH[HD_KEY]=1;
+// 高畫質的樹葉系統沒有這兩種樹 → 照用自己的（不會被換成圓圓的闊葉樹）；反光柱只立在沒雪的山下，不站在雪牆頂上；雪牆上不放反射鏡
+{const _m=s2SpMap;s2SpMap=function(sp){return sp==='hdfir'||sp==='hdbare'?null:_m(sp);};}
+{const _p=v22Posts;v22Posts=function(lv){if(!hdIs(lv))return _p(lv);const T=totalLen;totalLen=HD_P.B;try{return _p(lv);}finally{totalLen=T;}};}
+{const _p=stPlan;stPlan=function(lv){const P=_p(lv);if(hdIs(lv)){P.mirrors=false;P.poles=false;P.yabane=false;P.mail=P.bus=P.vend=false;}return P;};}
 // 日光專屬的牌子、落葉不放
 {const _s=nkSigns;nkSigns=function(lv){if(hdIs(lv)){NK.signs=[];NK.signN=0;return;}return _s(lv);};}
 {const _l=nkLeaves;nkLeaves=function(lv){if(hdIs(lv)){NK.leafIM=null;return;}return _l(lv);};}
@@ -38789,7 +38793,8 @@ function hdRoute(){const T=hdTab(),TT=T.N-1,P=HD_P;
   goal:hd18T('開到睡蓮沼停車場停好、拍一張。結冰的地方 ≤30、和巴士會車 ≤20、經過拍照的人 ≤20、沒有停在路上，就是 A。','Reach the Suirennuma car park, park and take a photo. For an A: ≤30 on ice, ≤20 when meeting the bus, ≤20 past the people taking photos, and no stopping on the road.'),
   evalParts:[HDE_ice,HDE_bus,HDE_ppl,HDE_stop,FJE_slot,HDE_photo],
   v19extra(l){nkBuild(l);}});
- lv.land=()=>'grass';lv.noRail=(s,side)=>hdW(s,side)>.55||(side>0&&s>HD_LOT[0]-12&&s<HD_LOT[1]+12)||(side<0&&s>HD_PK[0]-8&&s<HD_PK[1]+8);lv.gpY=nkMinY(lv)-8;lv.gpCol=0xdde4ec;lv.hdFix='day';
+ lv.land=(s,side)=>s>430||hdW(s,side)>.1?'coast':'grass';   // 有雪的路段回 'coast'：街景系統（草叢、灌木、側溝、聚落、碎石路肩）都會跳過，地形和護欄這一關自己處理
+ lv.noRail=(s,side)=>hdW(s,side)>.55||(side>0&&s>HD_LOT[0]-12&&s<HD_LOT[1]+12)||(side<0&&s>HD_PK[0]-8&&s<HD_PK[1]+8);lv.gpY=nkMinY(lv)-8;lv.gpCol=0xdde4ec;lv.hdFix='day';
  return lv;}
 /* ---------- 碰撞：牆面在哪裡，碰撞就在哪裡（車角那個高度的牆面；0.3 m 以下的薄雪照原本路緣） ---------- */
 function hdWallAt(s,d){const sd=d>0?1:-1,i=clamp(Math.round(s),0,HD18.N-1),w=HD18.W[sd>0?0:1][i];const lim=w>.3?hdF(s,sd)+HD_BAT*.35:BANK,ad=Math.abs(d);if(ad<=lim)return false;
@@ -38826,7 +38831,7 @@ function hdTerrain(lv){v19RmTerrain();const N=pts.length,P=nkProf(lv),NR=Math.ce
 function hdWallTex(){if(HD18.wallTex)return HD18.wallTex;const S=1024,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),im=g.createImageData(S,S),D=im.data,R=rng(18403);
  // 每一列（高度）的底色與層線：強的層＝春天的黃砂、融過再凍的冰層
  const tone=new Float32Array(S),dust=new Float32Array(S),ice=new Float32Array(S);let y=6,t=.5;
- while(y<S){const th=14+R()*R()*70,a=y,b=Math.min(S,y+th);t=clamp(t+(R()-.5)*.6,0,1);for(let i=a|0;i<b;i++)tone[i]=t;const kind=R(),w=1+R()*2.2,st=kind<.2?.9:kind<.5?.5:.25;
+ while(y<S){const th=14+R()*R()*70,a=y,b=Math.min(S,y+th);t=clamp(t+(R()-.5)*.6,0,1);for(let i=a|0;i<b;i++)tone[i]=t;const kind=R(),w=1.1+R()*2.6,st=kind<.25?1:kind<.55?.6:.3;
   for(let i=-7;i<=7;i++){const j=(a+i)|0;if(j<0||j>=S)continue;const e=Math.exp(-(i*i)/(w*w));if(kind<.24)dust[j]=Math.max(dust[j],e*(.55+R()*.05));else ice[j]=Math.max(ice[j],e*st);}y=b;}
  // 左右接得起來的一維雜訊（每一層自己上下起伏）
  const per=(n,s0)=>{const v=new Float32Array(n);for(let i=0;i<n;i++)v[i]=vnoise(i,s0,831);return x=>{const q=x*n/S,i=Math.floor(q),f=q-i,u=f*f*(3-2*f);return lerp(v[((i%n)+n)%n],v[(((i+1)%n)+n)%n],u);};};
@@ -38835,9 +38840,9 @@ function hdWallTex(){if(HD18.wallTex)return HD18.wallTex;const S=1024,c=document
   for(let py=0;py<S;py++){const yy=S-1-py,q=clamp(yy+wob*(.35+.65*yy/S),0,S-1),i=q|0,o=(py*S+x)*4;
    const band=(yy/S)*8.999,bi=band|0,scr=lerp(str[bi](x+yy*.13),str[Math.min(8,bi+1)](x+yy*.13),band-bi);            // 斜斜往下的刮痕
    const gr=hash2(x,py,7)-.5,gr2=vnoise(x*.09,py*.16,835)-.5;
-   let v=.93+.05*(tone[i]-.5)+.045*(scr-.5)+.03*gr+.05*gr2,dk=ice[i]*(.55+.45*w3(x*1.7)),du=dust[i]*(.6+.4*w2(x*2.1));
-   const up=i+3<S?ice[i+3]:0;v+=.035*up-.13*dk-.17*du;                                                             // 層線下緣亮、線本身暗：看起來有一點凹凸
-   D[o]=255*clamp(v*(1-.0*dk)+.03*du,0,1);D[o+1]=255*clamp(v*(1+.012*dk)+.005*du,0,1);D[o+2]=255*clamp(v*(1+.045*dk)-.05*du+.018,0,1);D[o+3]=255;}}
+   let v=.90+.13*(tone[i]-.5)+.07*(scr-.5)+.035*gr+.06*gr2,dk=ice[i]*(.55+.45*w3(x*1.7)),du=dust[i]*(.6+.4*w2(x*2.1));
+   const up=i+3<S?ice[i+3]:0;v+=.07*up-.24*dk-.26*du;                                                             // 層線下緣亮、線本身暗：看起來有一點凹凸
+   D[o]=255*clamp(v*(1-.0*dk)+.03*du,0,1);D[o+1]=255*clamp(v*(1+.012*dk)+.005*du,0,1);D[o+2]=255*clamp(v*(1+.06*dk)-.075*du+.018,0,1);D[o+3]=255;}}
  g.putImageData(im,0,0);const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.anisotropy=8;return HD18.wallTex=tx;}
 // 牆面材質：Lambert＋貼圖；太陽直射的部分用「陰影線高度」切掉（對面那道牆的影子），牆腳被車輪濺髒
 function hdWallMat(){if(HD18.wallMat)return HD18.wallMat;const m=new THREE.MeshLambertMaterial({map:hdWallTex(),vertexColors:true});m.userData.shared=true;
@@ -38893,7 +38898,7 @@ void main(){float sh=smoothstep(-.10,.10,vB.y);
  vec3 ice=mix(vec3(.30,.40,.52),vec3(.56,.66,.77),b*.6+c*.3)+skyC*fr*.55;
  col=mix(col,ice,ic);al=mix(al,.93,ic);
  // 太陽下的融雪水：從牆腳流過來的深色水痕，低角度反光
- float wt=(1.-sh)*smoothstep(.55,.8,n2(vec2(vB.x*.55+vB.z*.12,vB.z*.8)));col=mix(col,vec3(.02,.025,.03)+skyC*fr*.8,wt);al=max(al,wt*(.30+.45*fr));
+ float wt=(1.-sh)*smoothstep(.58,.86,n2(vec2(vB.x*.34+vB.z*.05,vB.z*1.7+b*.5))*.8+.2*c);col=mix(col,vec3(.028,.033,.040)+skyC*fr*fr*.5,wt);al=max(al,wt*(.34+.30*fr));
  float f=1.-exp(-fogD*fogD*vZ*vZ);al*=smoothstep(4.15,3.75,abs(vB.x));if(al<.01)discard;gl_FragColor=linearToOutputTexel(vec4(mix(col,fogC,f),al));}`});
  m.userData.shared=true;return HD18.ovMat=m;}
 function hdOvBuild(){const T=hdTab(),mat=hdOvMat(),a=430,b=T.N-1;for(let s0=a;s0<b;s0+=60){const s1=Math.min(b,s0+60),nr=s1-s0+1,P=[],B=[],idx=[];
@@ -38913,6 +38918,9 @@ function hdMtn(){if(HD18.mt)return HD18.mt;const n=32,az=48*Math.PI/180,R=520,e0
  m.renderOrder=-1.93;m.frustumCulled=false;m.visible=false;m.material.userData.shared=true;sky.add(m);return HD18.mt=m;}
 // 山的方位：迴廊之前看到的是前方遠遠一排（低一點）；進了雪牆看不到的時候換成傘松峠看過去的位置（左前方）
 function hdMtnFrame(){const m=HD18.mt;if(!m)return;const on=hdIs(L)&&world&&state!=='menu'&&HD18.mtOk;m.visible=!!on;if(!on)return;const near=sim.s>HD_P.TOP;if(m.userData.near!==near){m.userData.near=near;m.rotation.y=near?1.10:.03;m.scale.y=near?1:.52;m.material.uniforms.k.value=near?1:.62;}}
+// 4 月上午的晴天：天空深一點、雲少一點（每幀疊上去，畫完由 visWeatherRestore 還原，不累積）
+const _hdSk=new THREE.Color();
+{const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(!hdIs(L)||!world||state==='menu'||P.key!=='day')return;try{visDome.material.uniforms.top.value.lerp(_hdSk.setHex(0x2563b4),.72);scene.fog.color.lerp(_hdSk.setHex(0xbcd3ec),.62);scene.background.copy(scene.fog.color);sun.intensity*=1.28;hemi.intensity*=.94;}catch(e){hdLog(e,'sky');}};}
 /* ---------- 樹：山下闊葉（還沒長葉）、往上青森トドマツ；傘松峠一帶是雪原，樹少 ---------- */
 {const _t=nkTrees;nkTrees=function(lv){if(!hdIs(lv))return _t(lv);const R=rng(18181),P=nkProf(lv),mp=[],G=new Map(),key=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);
  for(let k=0;k<pts.length;k+=2){const q=pts[k],kk=key(q.x,q.z);let a=G.get(kk);if(!a)G.set(kk,a=[]);a.push(q);}

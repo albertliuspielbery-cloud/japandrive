@@ -10,6 +10,9 @@ function hdMtn(){if(HD18.mt)return HD18.mt;const n=32,az=48*Math.PI/180,R=520,e0
  m.renderOrder=-1.93;m.frustumCulled=false;m.visible=false;m.material.userData.shared=true;sky.add(m);return HD18.mt=m;}
 // 山的方位：迴廊之前看到的是前方遠遠一排（低一點）；進了雪牆看不到的時候換成傘松峠看過去的位置（左前方）
 function hdMtnFrame(){const m=HD18.mt;if(!m)return;const on=hdIs(L)&&world&&state!=='menu'&&HD18.mtOk;m.visible=!!on;if(!on)return;const near=sim.s>HD_P.TOP;if(m.userData.near!==near){m.userData.near=near;m.rotation.y=near?1.10:.03;m.scale.y=near?1:.52;m.material.uniforms.k.value=near?1:.62;}}
+// 4 月上午的晴天：天空深一點、雲少一點（每幀疊上去，畫完由 visWeatherRestore 還原，不累積）
+const _hdSk=new THREE.Color();
+{const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(!hdIs(L)||!world||state==='menu'||P.key!=='day')return;try{visDome.material.uniforms.top.value.lerp(_hdSk.setHex(0x2563b4),.72);scene.fog.color.lerp(_hdSk.setHex(0xbcd3ec),.62);scene.background.copy(scene.fog.color);sun.intensity*=1.28;hemi.intensity*=.94;}catch(e){hdLog(e,'sky');}};}
 /* ---------- 樹：山下闊葉（還沒長葉）、往上青森トドマツ；傘松峠一帶是雪原，樹少 ---------- */
 {const _t=nkTrees;nkTrees=function(lv){if(!hdIs(lv))return _t(lv);const R=rng(18181),P=nkProf(lv),mp=[],G=new Map(),key=(x,z)=>Math.floor(x/8)+','+Math.floor(z/8);
  for(let k=0;k<pts.length;k+=2){const q=pts[k],kk=key(q.x,q.z);let a=G.get(kk);if(!a)G.set(kk,a=[]);a.push(q);}
