@@ -38695,11 +38695,11 @@ RT_DEF.forEach((D,i)=>{D.k=i;D.X=RT_X[i];D.wd=3*D.rt;D.laOn=-1.5-D.wd;D.laP=D.rt
 const rtW=(D,s)=>{if(!D.rt)return 0;const t=clamp((s-(D.X-108))/30,0,1);return t*t*(3-2*t);};   // 右轉車道加寬的比例
 /* ---------- 分支（[1.7-FORK] 規格） ---------- */
 function rtBranches(){const o=[];for(const D of RT_DEF){const p='r'+(D.k+1),w=7.7+D.wd,la=-D.wd/2,X=D.X;
-  if(D.rt)o.push({id:p+'w',kind:'sd',s0:X-108,s1:X+.2,step:3,dOut:()=>-2.9,dIn:s=>-(BANK+3*rtW(D,s)),cap:false,wall:'snow',marks:rtMarkW});
+  if(D.rt)o.push({id:p+'w',kind:'sd',s0:X-108,s1:X+.2,step:3,dOut:()=>-2.9,dIn:s=>-(BANK+3*rtW(D,s)),cap:false,wall:'snow',jk:D.k});
   o.push({id:p+'b',kind:'box',X,xi:-.6,la,ang:0,w,len:RT_R+BANK+.6,cap:false});
-  o.push({id:p+'s',kind:'ray',X,xi:RT_R,la,ang:0,u0:BANK,w,len:RT_E-RT_R+BANK,flare:4,cap:true,wall:'snow',wrong:true,commit:7,jk:D.k,marks:rtMarkArm});
-  o.push({id:p+'l',kind:'ray',X,xi:RT_R,la:0,ang:GQ90,u0:BANK,w:7.7,len:RT_EL+3,flare:4,cap:true,wall:'snow',wrong:true,commit:7,jk:D.k,marks:rtMarkArm});
-  o.push({id:p+'r',kind:'ray',X,xi:RT_R,la:0,ang:-GQ90,u0:BANK+D.wd,w:7.7,len:RT_R+8,cap:false,wall:'snow',marks:rtMarkArm});}
+  o.push({id:p+'s',kind:'ray',X,xi:RT_R,la,ang:0,u0:BANK,w,len:RT_E-RT_R+BANK,flare:4,cap:true,wall:'snow',wrong:true,commit:7,jk:D.k});
+  o.push({id:p+'l',kind:'ray',X,xi:RT_R,la:0,ang:GQ90,u0:BANK,w:7.7,len:RT_EL+3,flare:4,cap:true,wall:'snow',wrong:true,commit:7,jk:D.k});
+  o.push({id:p+'r',kind:'ray',X,xi:RT_R,la:0,ang:-GQ90,u0:BANK+D.wd,w:7.7,len:RT_R+8,cap:false,wall:'snow',jk:D.k});}
  return o;}
 /* ---------- 關卡 ---------- */
 const RT_GOAL=RTT('5 個路口都照規則右轉。','Turn right by the rules at all 5 junctions.')+RTT('違規 0 次是 A、1～2 次是 B，3 次以上是 C；撞到就失敗。等多久都不扣分。','0 violations is an A, 1–2 is a B, 3 or more is a C; a crash fails. Waiting never costs points.');
@@ -38733,8 +38733,8 @@ function rtQ(Bf,J,x0,x1,l0,l1,y){const a=J.P(x0,l0),b=J.P(x1,l0),c=J.P(x1,l1),d=
 function rtLine(s0,s1,f){const o=[];for(let s=s0;;s=Math.min(s1,s+2)){const p=posAt(s,f(s));o.push([p.x,p.z]);if(s>=s1)break;}return o;}
 function rtLoc(J,q){return q.map(a=>{const p=J.P(a[0],a[1]);return[p.x,p.z];});}
 const RT_CB=[.72,.71,.68],RT_SW=[.66,.64,.6];
-// 路緣石＋人行道：沿分支邊界（壓到路的那幾段 nvCurb 自己會跳過）
-function rtMarkW(b,B){const D=RT_DEF[+b.id[1]-1],E=[];for(let s=D.X-106;s<=D.X+.1;s+=3){const p=posAt(Math.min(s,D.X),-(BANK+3*rtW(D,s)));E.push([p.x,p.z]);}nvCurb(B,b,E,-1);}
+// 路緣石＋人行道：沿分支邊界（壓到路的那幾段 nvCurb 自己會跳過）。每個路口一個網格，看不到的路口就不畫
+function rtMarkW(b,B){const D=RT_DEF[b.sp.jk],E=[];for(let s=D.X-106;s<=D.X+.1;s+=3){const p=posAt(Math.min(s,D.X),-(BANK+3*rtW(D,s)));E.push([p.x,p.z]);}nvCurb(B,b,E,-1);}
 function rtMarkArm(b,B){for(const sg of[1,-1]){const E=(sg>0?b.L:b.R).slice(1);if(E.length>1)nvCurb(B,b,E,sg);}
  if(b.cap){const n=b.L.length-1;fkStrip(B.Cb,[b.L[n],b.R[n]],0,.2,b.y+.045,null,[.5,.5,.49]);}}
 function rtArrowTex(k){return fkBoardTex('rt_ar_'+k,192,512,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='#f2f4f5';const hd=(x,y,a)=>{g.save();g.translate(x,y);g.rotate(a);g.beginPath();g.moveTo(0,-74);g.lineTo(44,4);g.lineTo(-44,4);g.closePath();g.fill();g.restore();};
@@ -38754,16 +38754,17 @@ function rtSignal(grp,Cb,J){const f=gFwd(J.h),l=gLeft(J.h),G=[.62,.64,.66],K=[.2
  J.sig={L3,ar,ph:''};G19.sig.push({sp:J,L3,arrows:ar.filter(Boolean)});
  // 對向的號誌（只看得到背面：對向是什麼燈，這裡看不到）、行人過馬路那邊的小柱子不放
  const bl=-(BANK+J.wd+1.35),oc=J.laOn;bx(-.8,bl,0,6.4,.11,.11,G);bx(-.8,(bl+oc)/2,5.72,5.84,.055,Math.abs(oc-bl)/2+.8,G);bx(-.68,oc,5.02,5.66,.11,.98,[.5,.52,.54]);if(J.ar)bx(-.68,oc+(J.ar===3?0:.6),4.42,4.98,.1,J.ar===3?.98:.36,[.5,.52,.54]);}
-function rtBuild(grp,lv){const M=FK.M,Mk=fkBuf(),Ye=fkBuf(),Cb=fkBuf(),JJ=rtGeo();G19.sig=[];
+function rtBuild(grp,lv){const M=FK.M,JJ=rtGeo(),BF=RT_DEF.concat(0).map(()=>[fkBuf(),fkBuf(),fkBuf()]);G19.sig=[];   // BF[k]＝第 k 個路口（含前面那段路）的 [白線, 黃線, 路緣・柱子]
  // 原本的中央線、外側線（整條）和隨機的路面文字拿掉，照日本市區路口重畫
  const rm=[];for(const o of world.children)if(o.isMesh&&(o.material===MAT.mark||(F24.txtMat&&o.material===F24.txtMat)))rm.push(o);for(const o of rm){world.remove(o);o.geometry.dispose();}
  const y=.046,ln=(B,q,a,b,dash)=>fkStrip(B,q,a,b,JJ[0].y+y,dash);
- for(let i=0;i<=5;i++){const D=RT_DEF[i],sA=i?RT_X[i-1]+RT_L+4.6:1,sB=D?D.X-.5:totalLen-2;if(!D){ln(Mk,rtLine(sA,sB,()=>0),.075,-.075,[5,5]);ln(Mk,rtLine(sA,sB,()=>2.85),.06,-.06);ln(Mk,rtLine(sA,sB,()=>-2.85),.06,-.06);continue;}
+ for(let i=0;i<=5;i++){const D=RT_DEF[i],[Mk,Ye]=BF[i],sA=i?RT_X[i-1]+RT_L+4.6:1,sB=D?D.X-.5:totalLen-2;if(!D){ln(Mk,rtLine(sA,sB,()=>0),.075,-.075,[5,5]);ln(Mk,rtLine(sA,sB,()=>2.85),.06,-.06);ln(Mk,rtLine(sA,sB,()=>-2.85),.06,-.06);continue;}
   const sC=D.X-(D.rt?110:32),dc=s=>-3*rtW(D,s);ln(Mk,rtLine(sA,sC,dc),.075,-.075,[5,5]);ln(Mk,rtLine(sC,sB,dc),.075,-.075);
   ln(Mk,rtLine(sA,sB,()=>2.85),.06,-.06);ln(Mk,rtLine(sA,sB,s=>-(2.85+3*rtW(D,s))),.06,-.06);
   if(D.rt){ln(Mk,rtLine(D.X-76,D.X-32,()=>0),.075,-.075,[3,3]);ln(Ye,rtLine(D.X-32,sB,()=>0),.075,-.075);   // 最後 30 m 黃線：不能再換車道
    for(const s of[D.X-66,D.X-22]){rtArrow(grp,s,-1.5,'R');rtArrow(grp,s,1.5,'UL');}}}
- for(const J of JJ){const w=J.wd,R=RT_R,zebX=(x0,x1,l0,l1)=>{for(let a=l0;a<l1-.4;a+=.9)rtQ(Mk,J,x0,x1,a,a+.45,y);},zebL=(l0,l1,x0,x1)=>{for(let a=x0;a<x1-.4;a+=.9)rtQ(Mk,J,a,a+.45,l0,l1,y);};
+ for(const J of JJ){const w=J.wd,R=RT_R,[Mk,,Cb]=BF[J.k];for(const b of FK.B)if(b.sp.jk===J.k){if(b.kind==='sd')rtMarkW(b,{Cb});else rtMarkArm(b,{Cb});}
+  const zebX=(x0,x1,l0,l1)=>{for(let a=l0;a<l1-.4;a+=.9)rtQ(Mk,J,x0,x1,a,a+.45,y);},zebL=(l0,l1,x0,x1)=>{for(let a=x0;a<x1-.4;a+=.9)rtQ(Mk,J,a,a+.45,l0,l1,y);};
   zebX(1.5,4.7,-(4.4+w),3.7);zebX(R+BANK+2.3,R+BANK+5.5,-(3.6+w),3.7);zebL(BANK+2.3,BANK+5.5,R-3.6,R+3.7);zebL(-RT_ZX[1],-RT_ZX[0],R-3.6,R+3.7);
   rtQ(Mk,J,-.75,-.3,J.rt?-2.9:.1,2.95,y);rtQ(Mk,J,2*R+.3,2*R+.75,-(2.95+w),J.rt?-.1:-.1,y);rtQ(Mk,J,R+.1,R+2.95,BANK+6.5,BANK+6.95,y);rtQ(Mk,J,R-2.95,R-.1,-13.35,-12.9,y);
   // 右轉導引線：從停止線到轉出去的車道（虛線兩條）
@@ -38776,27 +38777,32 @@ function rtBuild(grp,lv){const M=FK.M,Mk=fkBuf(),Ye=fkBuf(),Cb=fkBuf(),JJ=rtGeo(
   {const b={id:'c',kind:'sd',sp:{s0:J.X,s1:J.X+RT_L},y:J.y};nvCurb({Cb},b,rtLoc(J,[[-.5,-(BANK+w)],[7,-(BANK+w)]]),-1);nvCurb({Cb},b,rtLine(J.X-2.5,J.X+RT_L+11.5,()=>-BANK),-1);nvCurb({Cb},b,rtLine(J.X-2.5,J.X+RT_L+11.5,()=>BANK),1);nvCurb({Cb},b,rtLoc(J,[[-2.5,BANK],[RT_R-4,BANK]]),1);}
   rtSignal(grp,Cb,J);
   try{const dt=100,s1=J.X-dt;fkBoard(grp,fkBoardTex('rt_gd_'+J.k,512,384,g=>tnDrawGuide(g,0,0,{S:J.d.S,L:J.d.L,Rt:J.d.R},dt)),s1,5.9,2.6,1.95,2.2,{B:Cb});}catch(e){rtLog(e,'guide');}}
- const add=(B,m,vc,ord)=>{if(!B.I.length)return;const me=new THREE.Mesh(fkGeo(B,vc),m);me.userData.fk17=1;if(ord)me.renderOrder=ord;grp.add(me);};add(Mk,M.mark,false,2);add(Ye,M.yel,false,2);add(Cb,M.vc,true,0);
+ const add=(B,m,vc,ord)=>{if(!B.I.length)return;const me=new THREE.Mesh(fkGeo(B,vc),m);me.userData.fk17=1;if(ord)me.renderOrder=ord;grp.add(me);};for(const[Mk,Ye,Cb]of BF){add(Mk,M.mark,false,2);add(Ye,M.yel,false,2);add(Cb,M.vc,true,0);}
  for(const J of JJ)rtLamps(J,rtPh0(J.type));}
 // 支路盡頭的橫路（玩家開不到，只有車從那裡轉出來）
 function rtExtra(q){const c=SURF.dry.c,A=q.As;for(const J of rtGeo()){const rect=(x0,x1,l0,l1)=>{const n=A.P.length/3;for(const[x,l]of[[x0,l0],[x1,l0],[x1,l1],[x0,l1]]){const p=J.P(x,l);A.P.push(p.x,J.y+.034,p.z);A.U.push(x/8,l/4);A.C.push(c[0]*.985,c[1]*.985,c[2]*.985);}A.I.push(n,n+1,n+2,n,n+2,n+3);};
   rect(RT_E-3.4,RT_E+3.4,-36,36);rect(RT_R-34,RT_R+34,RT_EL-3.4,RT_EL+3.4);}}
 /* 街廓：四個方向兩側的房子＋支路盡頭一排（高畫質用 [1.3-STREET2] 的房子、標準用 [1.3-TURN] 的簡單樓房）。都在路緣石外面，車開不到 */
 function rtTown(lv){if(!world||!pts)return;const JJ=rtGeo(),TJ=JJ.map(J=>({s:J.X,R:RT_R,len:RT_L,h:J.h,B:J.B,y:J.y,P:J.P,W(a,b){const f=gFwd(J.h),l=gLeft(J.h);return[f[0]*a+l[0]*b,f[1]*a+l[1]*b];}}));
- tnNR(()=>{if(!TN.tex)TN.tex=tnAtlas(lv);tnMat();if(!TN.mat.map){TN.mat.map=TN.tex;TN.mat.needsUpdate=true;}tnOcc(TJ);const s2=!!(S2.on&&S2.ch),G=tnBuf();let n=0;
-  JJ.forEach((D,i)=>{const J=TJ[i],R=rng(8100+i*37),wd=D.wd;
-   const place=(cx,cl,w,dp,fr,fl,kd)=>{const P0=J.P(cx,cl),zl=J.W(-fr[0],-fr[1]),xl=[zl[1],-zl[0]],hw=w/2,hd=dp/2;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+ tnNR(()=>{if(!TN.tex)TN.tex=tnAtlas(lv);tnMat();if(!TN.mat.map){TN.mat.map=TN.tex;TN.mat.needsUpdate=true;}tnOcc(TJ);const s2=!!(S2.on&&S2.ch);let n=0;
+  JJ.forEach((D,i)=>{const J=TJ[i],R=rng(8100+i*37),wd=D.wd,G=tnBuf();
+   const place=(cx,cl,w,dp,fr,fl,kd)=>{const far=Math.hypot(cx-RT_R,cl)>58;   // 遠的用簡單樓房（少三角形，看不出差別）
+    const P0=J.P(cx,cl),zl=J.W(-fr[0],-fr[1]),xl=[zl[1],-zl[0]],hw=w/2,hd=dp/2;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
     for(const[a,b]of[[1,1],[1,-1],[-1,1],[-1,-1],[0,0]]){const x=P0.x+xl[0]*hw*a+zl[0]*hd*b,z=P0.z+xl[1]*hw*a+zl[1]*hd*b;x0=Math.min(x0,x);x1=Math.max(x1,x);z0=Math.min(z0,z);z1=Math.max(z1,z);if(!tnClear(J,x,z))return false;}
     if(!tnFree(x0-.3,z0-.3,x1+.3,z1+.3))return false;const T=a=>[P0.x+a[0]*xl[0]+a[2]*zl[0],J.y+a[1],P0.z+a[0]*xl[1]+a[2]*zl[1]],r=R(),kind=kd||(r<.36?'jp':r<.62?'apart':'shop');
-    if(s2)s2House(s2Chunk(J.s),T,s2Rng({x:P0.x,z:P0.z}),kind,w,dp,fl,{yard:0});else tnBlock(G,T,R,w,dp,Math.max(2,fl),kind==='shop');tnMark(x0,z0,x1,z1);n++;return true;};
+    if(s2&&!far)s2House(s2Chunk(J.s),T,s2Rng({x:P0.x,z:P0.z}),kind,w,dp,fl,{yard:0});else tnBlock(G,T,R,w,dp,Math.max(2,fl),kind==='shop');tnMark(x0,z0,x1,z1);n++;return true;};
    // u：沿路方向；c：路中心的橫向位置；o：[左側離中心, 右側離中心]
    const arm=(u,x0,l0,t0,t1,o)=>{for(const sd of[1,-1]){const nl=[-u[1]*sd,u[0]*sd];let t=t0;while(t<t1-6){const w=7+R()*4,dp=8+R()*3,fr=(sd>0?o[0]:o[1])+R()*.7;if(t+w>t1)break;const c=t+w/2;if(place(x0+u[0]*c+nl[0]*(fr+dp/2),l0+u[1]*c+nl[1]*(fr+dp/2),w,dp,nl,2+(R()<.42?1:0)))t+=w+.7+R()*1.8;else t+=2.2;}}};
    arm([1,0],RT_R,0,8.6,RT_E-RT_R-5,[BANK+2.9,BANK+wd+2.9]);arm([0,1],RT_R,0,8.6,RT_EL-5,[BANK+2.9,BANK+2.9]);arm([0,-1],RT_R,-wd,11,48,[BANK+2.9,BANK+2.9]);arm([-1,0],RT_R,0,8.6,104,[BANK+wd+2.9,BANK+2.9]);
-   for(let o=-33;o<=33;o+=9.4)place(RT_E+3.4+3+4.5,o,8.9,9,[1,0],3,o%2?'apart':null);for(let o=-31;o<=31;o+=9.4)place(RT_R+o,RT_EL+3.4+3+4.5,8.9,9,[0,1],2);});
-  RT.houses=n;if(G.P.length){const m=new THREE.Mesh(tnGeo(G),TN.mat);m.userData.g8=true;m.userData.rt18=1;world.add(m);}TN.occ=null;});}
+   for(let o=-18.8;o<=19;o+=9.4)place(RT_E+3.4+3+4.5,o-wd/2,8.9,9,[1,0],3);for(let o=-14.1;o<=15;o+=9.4)place(RT_R+o,RT_EL+3.4+3+4.5,8.9,9,[0,1],2);
+   if(G.P.length){const m=new THREE.Mesh(tnGeo(G),TN.mat);m.userData.g8=true;m.userData.rt18=1;world.add(m);}});
+  RT.houses=n;TN.occ=null;});}
 {const _t=tnBuild;tnBuild=function(lv){const r=_t.apply(this,arguments);if(rtIs(lv))try{rtTown(lv);}catch(e){rtLog(e,'town');}return r;};}
 // [1.3-STREET] 的カーブミラー（急彎外側）會剛好放在路口正中間 → 這一關不放（郵筒、站牌、販賣機也不放，路口附近是自己的街廓）
 {const _p=stPlan;stPlan=function(lv){const P=_p.apply(this,arguments);if(rtIs(lv))P.mirrors=P.mail=P.bus=P.vend=false;return P;};}
+// 街景房子的網格原本 200 m 一塊；這一關路一直轉彎，改 100 m 一塊，背後和轉彎過去的那幾塊就不用畫（高畫質省 3～6 萬三角形）。建完還原
+{const _w=v21sWorld;v21sWorld=function(lv){if(!rtIs(lv))return _w.apply(this,arguments);const a=V21S.CH,b=V25.CH;let v=b;V21S.CH=100;Object.defineProperty(V25,'CH',{configurable:true,enumerable:true,get:()=>100,set:x=>{v=x;}});
+  try{return _w.apply(this,arguments);}finally{V21S.CH=a;Object.defineProperty(V25,'CH',{configurable:true,enumerable:true,writable:true,value:v});}};}
 /* ---------- 其他車、行人走的線：每 0.5 m 一點（建關時算好，開車中只查表） ---------- */
 function rtPath(f){const q=[],mk={},o={p:q,mk,L(x,z){const n=q.length;if(!n||Math.hypot(q[n-1][0]-x,q[n-1][1]-z)>.02)q.push([x,z]);},M(k){mk[k]=q.length-1;}};f(o);
  const U=[0];for(let i=1;i<q.length;i++)U.push(U[i-1]+Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]));const len=U[U.length-1],n=Math.floor(len/.5)+1,X=new Float32Array(n),Z=new Float32Array(n),H=new Float32Array(n);let k=0;
@@ -39016,7 +39022,7 @@ addEventListener('keydown',e=>{if(!e.repeat&&(e.key==='x'||e.key==='X')&&state==
 function rtTickSnd(hi){try{if(!audio||!audio.ctx||!audio.on)return;const x=audio.ctx,t=x.currentTime,o=x.createOscillator(),g=x.createGain();o.type='square';o.frequency.value=hi?1750:1250;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.022);o.connect(g).connect(audio.master);o.start(t);o.stop(t+.03);}catch(e){}}
 function rtHud(st){const U=rtUi(),N=st&&st.rt,on=!!(N&&N.S&&state==='run'&&rtIs(L)&&!FK.frz);if(U.bl.hidden===on)U.bl.hidden=!on;if(!on){if(!U.card.hidden)U.card.hidden=true;return;}
  const J=rtGeo()[N.k],S=N.S,lit=!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(U.b0!==N.bl){U.b0=N.bl;U.bl.classList.toggle('on',!!N.bl);U.bl.setAttribute('aria-pressed',String(!!N.bl));}if(U.l0!==lit){U.l0=lit;U.bl.classList.toggle('lit',lit);if(N.bl)rtTickSnd(lit);}
- const d=J.X-sim.s,sh=d<112&&d>-14&&N.res[N.k]==null;if(U.card.hidden===sh){U.card.hidden=!sh;if(sh)rtCardPos();}if(!sh)return;
+ const d=J.X-sim.s,sh=d<112&&d>-14&&N.res[N.k]==null;if(U.card.hidden===sh){U.card.hidden=!sh;U.pt=0;}if(!sh)return;if(--U.pt<=0){U.pt=40;rtCardPos();}
  const key=J.k+S.ph;if(key!==U.k0){U.k0=key;const g=U.g;g.clearRect(0,0,216,164);rtDrawSig(g,6,6,204,S.ph,J.ar);U.card.setAttribute('aria-label',i18nT(RT_SGN[S.ph]));const cv=g.canvas,h=J.ar?164:88;if(cv._h!==h){cv._h=h;cv.style.aspectRatio='216 / '+h;cv.style.objectFit='cover';cv.style.objectPosition='top';}
   for(let i=0;i<5;i++){const e=U.dots.children[i],r=N.res[i];e.className=r?(r.v.length?'ng':'ok'):i===N.k?'now':'';}}}
 // 右上角：排在檔位（P R N D B）和速限牌下面，不互相蓋
@@ -39025,7 +39031,8 @@ function rtCardPos(){const U=RT.ui;try{let b=0;for(const q of['#hud .m9-gear','#
   if(b&&innerHeight>innerWidth)U.card.style.top=Math.round(b+10)+'px';else U.card.style.top='';}catch(e){rtLog(e,'pos');}}
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id!=='hud')rtUiHide();else if(L&&rtIs(L)&&L._st&&L._st.rt)rtHud(L._st);}catch(e){rtLog(e,'show');}return r;};}
 // 自己車子的右方向燈（車燈網格是 [1.6.1-CAR] 的）
-{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const N=L&&rtIs(L)&&state!=='menu'&&L._st&&L._st.rt,u=car&&car.userData.c161;if(N&&u&&u.tn&&u.tn[1]&&!sim.haz){const v=!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(u.tn[1].visible!==v)u.tn[1].visible=v;}}catch(e){rtLog(e,'tn');}return r;};}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const N=L&&rtIs(L)&&state!=='menu'&&L._st&&L._st.rt,u=car&&car.userData.c161;if(N&&u&&u.tn&&u.tn[1]&&!sim.haz){const v=!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(u.tn[1].visible!==v)u.tn[1].visible=v;}
+  if(N&&RT.O)for(const o of RT.O.cars){const q=o.userData.c161;if(q&&q.lvl>0&&o.visible)for(const w of o.userData.wheels)if(w.children[0])w.children[0].rotation.x=0;}}catch(e){rtLog(e,'tn');}return r;};}
 /* ---------- 講評 ---------- */
 const RT_WHY={cut:RTT('對向直行和左轉的車優先，就算你先開進路口也一樣。在中間等到真正的空檔，或等對向停下來。','Oncoming traffic going straight or turning left goes first, even if you entered first. Wait in the middle for a real gap, or until they stop.'),
  moto:RTT('大車停下來時，後面的機車可能照樣開過來（右直事故）。大車旁邊看清楚了再轉。','When a truck stops, a motorcycle behind it may keep coming. Look past the truck before you turn.'),

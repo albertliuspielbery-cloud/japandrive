@@ -29,11 +29,11 @@ RT_DEF.forEach((D,i)=>{D.k=i;D.X=RT_X[i];D.wd=3*D.rt;D.laOn=-1.5-D.wd;D.laP=D.rt
 const rtW=(D,s)=>{if(!D.rt)return 0;const t=clamp((s-(D.X-108))/30,0,1);return t*t*(3-2*t);};   // 右轉車道加寬的比例
 /* ---------- 分支（[1.7-FORK] 規格） ---------- */
 function rtBranches(){const o=[];for(const D of RT_DEF){const p='r'+(D.k+1),w=7.7+D.wd,la=-D.wd/2,X=D.X;
-  if(D.rt)o.push({id:p+'w',kind:'sd',s0:X-108,s1:X+.2,step:3,dOut:()=>-2.9,dIn:s=>-(BANK+3*rtW(D,s)),cap:false,wall:'snow',marks:rtMarkW});
+  if(D.rt)o.push({id:p+'w',kind:'sd',s0:X-108,s1:X+.2,step:3,dOut:()=>-2.9,dIn:s=>-(BANK+3*rtW(D,s)),cap:false,wall:'snow',jk:D.k});
   o.push({id:p+'b',kind:'box',X,xi:-.6,la,ang:0,w,len:RT_R+BANK+.6,cap:false});
-  o.push({id:p+'s',kind:'ray',X,xi:RT_R,la,ang:0,u0:BANK,w,len:RT_E-RT_R+BANK,flare:4,cap:true,wall:'snow',wrong:true,commit:7,jk:D.k,marks:rtMarkArm});
-  o.push({id:p+'l',kind:'ray',X,xi:RT_R,la:0,ang:GQ90,u0:BANK,w:7.7,len:RT_EL+3,flare:4,cap:true,wall:'snow',wrong:true,commit:7,jk:D.k,marks:rtMarkArm});
-  o.push({id:p+'r',kind:'ray',X,xi:RT_R,la:0,ang:-GQ90,u0:BANK+D.wd,w:7.7,len:RT_R+8,cap:false,wall:'snow',marks:rtMarkArm});}
+  o.push({id:p+'s',kind:'ray',X,xi:RT_R,la,ang:0,u0:BANK,w,len:RT_E-RT_R+BANK,flare:4,cap:true,wall:'snow',wrong:true,commit:7,jk:D.k});
+  o.push({id:p+'l',kind:'ray',X,xi:RT_R,la:0,ang:GQ90,u0:BANK,w:7.7,len:RT_EL+3,flare:4,cap:true,wall:'snow',wrong:true,commit:7,jk:D.k});
+  o.push({id:p+'r',kind:'ray',X,xi:RT_R,la:0,ang:-GQ90,u0:BANK+D.wd,w:7.7,len:RT_R+8,cap:false,wall:'snow',jk:D.k});}
  return o;}
 /* ---------- 關卡 ---------- */
 const RT_GOAL=RTT('5 個路口都照規則右轉。','Turn right by the rules at all 5 junctions.')+RTT('違規 0 次是 A、1～2 次是 B，3 次以上是 C；撞到就失敗。等多久都不扣分。','0 violations is an A, 1–2 is a B, 3 or more is a C; a crash fails. Waiting never costs points.');

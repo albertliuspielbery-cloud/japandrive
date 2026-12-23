@@ -23,7 +23,7 @@ addEventListener('keydown',e=>{if(!e.repeat&&(e.key==='x'||e.key==='X')&&state==
 function rtTickSnd(hi){try{if(!audio||!audio.ctx||!audio.on)return;const x=audio.ctx,t=x.currentTime,o=x.createOscillator(),g=x.createGain();o.type='square';o.frequency.value=hi?1750:1250;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.022);o.connect(g).connect(audio.master);o.start(t);o.stop(t+.03);}catch(e){}}
 function rtHud(st){const U=rtUi(),N=st&&st.rt,on=!!(N&&N.S&&state==='run'&&rtIs(L)&&!FK.frz);if(U.bl.hidden===on)U.bl.hidden=!on;if(!on){if(!U.card.hidden)U.card.hidden=true;return;}
  const J=rtGeo()[N.k],S=N.S,lit=!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(U.b0!==N.bl){U.b0=N.bl;U.bl.classList.toggle('on',!!N.bl);U.bl.setAttribute('aria-pressed',String(!!N.bl));}if(U.l0!==lit){U.l0=lit;U.bl.classList.toggle('lit',lit);if(N.bl)rtTickSnd(lit);}
- const d=J.X-sim.s,sh=d<112&&d>-14&&N.res[N.k]==null;if(U.card.hidden===sh){U.card.hidden=!sh;if(sh)rtCardPos();}if(!sh)return;
+ const d=J.X-sim.s,sh=d<112&&d>-14&&N.res[N.k]==null;if(U.card.hidden===sh){U.card.hidden=!sh;U.pt=0;}if(!sh)return;if(--U.pt<=0){U.pt=40;rtCardPos();}
  const key=J.k+S.ph;if(key!==U.k0){U.k0=key;const g=U.g;g.clearRect(0,0,216,164);rtDrawSig(g,6,6,204,S.ph,J.ar);U.card.setAttribute('aria-label',i18nT(RT_SGN[S.ph]));const cv=g.canvas,h=J.ar?164:88;if(cv._h!==h){cv._h=h;cv.style.aspectRatio='216 / '+h;cv.style.objectFit='cover';cv.style.objectPosition='top';}
   for(let i=0;i<5;i++){const e=U.dots.children[i],r=N.res[i];e.className=r?(r.v.length?'ng':'ok'):i===N.k?'now':'';}}}
 // 右上角：排在檔位（P R N D B）和速限牌下面，不互相蓋
@@ -32,7 +32,8 @@ function rtCardPos(){const U=RT.ui;try{let b=0;for(const q of['#hud .m9-gear','#
   if(b&&innerHeight>innerWidth)U.card.style.top=Math.round(b+10)+'px';else U.card.style.top='';}catch(e){rtLog(e,'pos');}}
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id!=='hud')rtUiHide();else if(L&&rtIs(L)&&L._st&&L._st.rt)rtHud(L._st);}catch(e){rtLog(e,'show');}return r;};}
 // 自己車子的右方向燈（車燈網格是 [1.6.1-CAR] 的）
-{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const N=L&&rtIs(L)&&state!=='menu'&&L._st&&L._st.rt,u=car&&car.userData.c161;if(N&&u&&u.tn&&u.tn[1]&&!sim.haz){const v=!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(u.tn[1].visible!==v)u.tn[1].visible=v;}}catch(e){rtLog(e,'tn');}return r;};}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const N=L&&rtIs(L)&&state!=='menu'&&L._st&&L._st.rt,u=car&&car.userData.c161;if(N&&u&&u.tn&&u.tn[1]&&!sim.haz){const v=!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(u.tn[1].visible!==v)u.tn[1].visible=v;}
+  if(N&&RT.O)for(const o of RT.O.cars){const q=o.userData.c161;if(q&&q.lvl>0&&o.visible)for(const w of o.userData.wheels)if(w.children[0])w.children[0].rotation.x=0;}}catch(e){rtLog(e,'tn');}return r;};}
 /* ---------- 講評 ---------- */
 const RT_WHY={cut:RTT('對向直行和左轉的車優先，就算你先開進路口也一樣。在中間等到真正的空檔，或等對向停下來。','Oncoming traffic going straight or turning left goes first, even if you entered first. Wait in the middle for a real gap, or until they stop.'),
  moto:RTT('大車停下來時，後面的機車可能照樣開過來（右直事故）。大車旁邊看清楚了再轉。','When a truck stops, a motorcycle behind it may keep coming. Look past the truck before you turn.'),
