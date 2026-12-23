@@ -38930,6 +38930,627 @@ gameCss('#hud.f18-on .lvl,#hud.f18-on #m9lvl{visibility:hidden!important}#hud.f1
  '@media (orientation:landscape) and (max-height:520px){.f18-ov{align-items:center;justify-content:flex-end;padding-top:calc(var(--sat) + 8px);background:linear-gradient(90deg,rgba(8,14,20,0) 30%,rgba(8,14,20,.6) 80%)}.f18-card{max-width:410px;padding:10px 16px}.f18-ov:not(.set) .f18-hd{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:12px}.f18-hd>p{width:100%}.f18-ov:not(.set) .f18-hd small{display:none}.f18-st{font-size:24px;line-height:1;letter-spacing:2px;margin:0}.f18-hd h2{font-size:21px;margin:0}.f18-d{font-size:15px}.f18-d b{font-size:18px}.f18-tip{margin:0 0 7px;font-size:13px;line-height:1.35}.f18-act .btn{min-height:46px;font-size:17px;line-height:1.15}.f18-2{margin-top:6px}.f18-2 .btn{min-height:44px}.f18-set{margin-top:8px;padding-top:6px}.f18-ov:not(.set) .f18-set h3{font-size:13px;margin:0}.f18-r{margin-top:5px}.f18-r .seg button{min-height:44px}.f18-fine{margin-top:6px}.f18-ov:not(.set) .f18-fine:not(.on){display:none}}html[lang="en"] .f18-act .btn.primary{font-size:16.5px}');
 try{if(window.__dojo)Object.assign(window.__dojo,{startTutorial:()=>startTutorial()}).f18={F18,F18W,wset:f18wSet,wfree:f18wFree,fresh:f18Fresh,season:f18Season,start:f18Start,skip:f18Skip,open:f18Open,back:f18Back,again:f18Again,next:f18Next,done:f18Done,brk:f18Brk,T:F18_T};}catch(e){}
 /* ===== [1.8-FST] end ===== */
+/* ===== [1.8-NIS] 新路線「新千歲 → 二世谷（走中山峠）」（冬天、下午；熱門路線 group:'trip'，完整版才能玩；使用者 2026-12-23 核准圖） =====
+   設計、資料來源、分段表見 tools/niseko18/設計.md；整合時要接的地方見 tools/niseko18/合併注意.md。
+   起點不重走「新千歲 → 札幌」：開場一張「快轉」卡（新千歲機場 → 札幌市南區），玩家從定山渓上山的國道 230 號接手。
+   分段（公尺）：定山渓 0–340 ｜ 覆道 340–456 ｜ 溪谷大彎橋 508–692 ｜ 上山大雪 700–1480 ｜ 中山峠 1480–1800（左側停車場可以休息）
+     ｜ 下山 1800–2060 ｜ 防雪棚 2060–2290（棚內暗、路乾）→ 出口結冰 2290–2350 ｜ 連續下坡 2360–3000（對向大貨車的雪煙）
+     ｜ 羊蹄山 3000–3480 ｜ 二世谷聚落 3640–4150（行人、接駁巴士會車、斑馬線 3930、度假村停車格 4082）。
+   沿用：v19 路線框架（zones／signs／rules／NPC／B 檔／斑馬線）、雪牆和雪牆開口（[1.5-SNOWGAP]，峠頂停車場的入口）、第三輪大雪的雪花與車轍（改成照位置變化）、
+     隧道的明暗適應（V19.tin）、除雪車（lv.trucks）、人形（PPL）。
+   新做：照位置變化的天氣（NIS_WX／NIS_SUN／NIS_WARM）、兩側的山坡與溪谷（路邊地形改形＋一張高度網格）、遠處樹林、覆道、防雪棚、峠頂停車場、羊蹄山、聚落、對向大車的雪煙。
+   離開關卡：光、霧、天空照原本的還原機制（visWeatherRestore）；羊蹄山關掉；其他物件都在 world 裡，換關時一起釋放。
+   載入時建立的 THREE 物件不吃遊戲的 Math.random。每幀不配置新物件。 */
+const NIS_KEY='niseko';
+const NIS={err:0,mat:null,yo:null,yoU:null,wx:0,wxV:0,sun:0,warm:0,gal:0,tin:0,blast:0,yoK:0,puff:null,skis:null,glow:null,card:null,cardT:0,sc:new THREE.Color(),on:false,win:null,stat:{}};
+function nisIs(lv){return !!(lv&&lv.key===NIS_KEY);}
+function nisLog(e,w){if(NIS.err++<6){console.warn('[1.8-NIS]',w,e);try{__elog(e,'niseko '+w);}catch(_){}}}
+// 折線（節點之間用平滑曲線）
+function nisKn(K,s){if(s<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(s<=K[i][0]){const a=K[i-1],b=K[i],t=(s-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t*t*(3-2*t);}return K[K.length-1][1];}
+const nisIn=(r,s,p)=>s>=r[0]-(p||0)&&s<=r[1]+(p||0);
+const NIS_E={GAL:[340,456],BRG:[508,692],TOP:[1480,1800],LOT:1640,SHL:[2060,2290],ICE:[2290,2350],TRK:2900,YOT:[3000,3480],VIL:[3640,4150],CW:3930,SLOT:{s:4082,d:6.7},LOT2:[4052,4110],BUS:3712,STOP:3772,BICE:[575,625]};
+const NIS_SEG=[{len:120},{len:90,r:-420},{len:130},{len:116,r:600},{len:44},{len:200,r:140},{len:80},{len:120,r:-170},{len:60},{len:130,r:150},{len:70},{len:110,r:-130},{len:50},{len:120,r:190},{len:40},{len:140,r:-700},{len:180},
+ {len:50},{len:110,r:-160},{len:230},{len:100,r:420},{len:70},{len:120,r:-180},{len:60},{len:120,r:160},{len:60},{len:100,r:-210},{len:180},{len:90,r:350},{len:390},{len:120,r:-500},{len:40},{len:150},{len:80,r:300},{len:280}];
+const NIS_GR=[[0,.02],[300,.03],[480,.045],[700,.05],[800,.06],[1420,.06],[1520,0],[1800,0],[1860,-.05],[2290,-.045],[2380,-.06],[2940,-.06],[3060,-.02],[3250,-.004],[4200,0]];
+// 天氣照位置：雪量 0～1、放晴、傍晚的暖光
+const NIS_WX=[[0,.12],[450,.25],[900,.6],[1250,1],[1470,1],[1590,.8],[1720,.8],[1840,1],[2060,.75],[2290,.1],[2450,.04],[2620,0]];
+const NIS_SUN=[[2230,0],[2300,.65],[2600,.8],[3000,1]];
+const NIS_WARM=[[2950,0],[3400,.45],[3900,1]];
+const NIS_DEPTH=[[0,0],[600,0],[900,3],[1300,8],[1900,8],[2055,6],[2061,0]];   // 新雪深度（cm）：車轍、鬆雪的物理和畫面都看它
+// 教練（示範）和其他車的速度
+const NIS_V=[[0,48],[300,48],[345,44],[480,44],[520,35],[700,35],[760,46],[1480,46],[1540,47],[1800,45],[1870,40],[2060,40],[2200,32],[2355,28],[2420,40],[2960,40],[3040,52],[3460,52],[3600,44],[3660,29],[4020,29],[4060,20]];
+function nisSurf(s){const E=NIS_E;if(nisIn(E.GAL,s,-3))return'dry';if(nisIn(E.BICE,s))return'ice';if(nisIn(E.SHL,s,-3))return'dry';if(s>=E.SHL[1]-3&&s<=E.ICE[1])return'ice';if(s>=3010&&s<=3500)return'wet';return'snow';}
+VIS4_MIX.niseko={con:[[3,.5],[4,.35],[0,.15]],toDec:.34,dec:[[10,.78],[11,.22]],und:[[21,.5],[22,.3],[20,.2]],snow:.8};
+G20_REGION.niseko='北海道';GTOPIC.niseko='北海道';USE.niseko=['油門','煞車','方向盤','B檔'];
+{const _h=hqRegion;hqRegion=function(lv){return nisIs(lv)?'hok':_h(lv);};}
+{const _d=visDepth;visDepth=function(){return nisIs(L)?nisKn(NIS_DEPTH,sim.s):_d();};}
+{const _a=surfAdjust;surfAdjust=function(k,s,d,lv){return nisIs(lv||L)?k:_a(k,s,d,lv);};}   // 山上整天零下：路面不隨時段融成雪泥
+{const _w=weatherSurf;weatherSurf=function(s,d,k){if(nisIs(L)&&(k==='dry'||k==='wet'||k==='ice'&&s>1000||inBridge(s)||k==='fresh'&&d>EDGE&&(nisIn([1600,1680],s)||nisIn([4040,4125],s))))return k;return _w(s,d,k);};}   // 棚內、覆道、橋上沒有新雪
+/* ---------- 評分 ---------- */
+function NSE_exit(st){if(st.shV==null)return null;const m=st.shV;return{line:'防雪棚出口時速 '+m.toFixed(0)+'。'+(m<=30?'出口前就慢下來了，很好。':'太快了：棚裡路是乾的，出口一出來就是冰，要在棚裡先減到 30 以下。'),stat:['防雪棚出口時速',m.toFixed(0)],a:m<=30,b:m<=40};}
+function NSE_blast(st){if(st.blV==null)return null;const m=st.blV,x=!!st.blX;return{line:x?'對向大車的雪煙裡，你的車壓到中線了：看不見的時候方向盤保持不動。':m<=36?'對向大車的雪煙裡有放慢、開得很直，很好。':'對向大車的雪煙裡時速 '+m.toFixed(0)+'：看到大車就先鬆油門，不要等看不見才煞。',stat:['雪煙裡時速',m.toFixed(0)],a:!x&&m<=36,b:!x};}
+function NSE_vil(st){const m=st.vilMax;if(m==null)return null;const n=st.wkNear||0;return{line:'聚落最高時速 '+m.toFixed(0)+'。'+(n?'經過走在路邊的滑雪客時太近或太快：放慢到 20，往中線讓一點。':m<=30?'經過行人都有放慢、讓開，很好。':'太快了：雪牆把路邊佔掉了，人只能走在車道上，放慢到 30 以下。'),stat:['聚落最高時速',m.toFixed(0)],a:m<=30&&!n,b:m<=40};}
+function NSE_rest(st){return st.rest?{line:'在中山峠休息過：車上的雪清掉了，下山時雪也小了。',stat:['峠頂休息','有']}:null;}
+function NSE_bus(st){if(!st.bmN)return null;const b=!!st.bmBad;return{line:b?'接駁巴士會車時你沒有等：路窄又有人走，先跟在人後面，等巴士過了再繞。':'接駁巴士來的時候有等它先過，很好。',stat:['接駁巴士',b?'硬擠':'等 ✓'],a:!b,b:true};}
+function NSE_slot(st){const ok=!!st.parked;return{line:ok?'停進度假村的停車格，到了。':'沒有停進度假村的停車格：左邊黃框，開進去停住就算到。',stat:['停車',ok?'停好 ✓':'沒停'],a:ok,b:ok};}
+function NSE_how(st){return{line:'這一關拿 A：防雪棚出口 30 以下、下坡一半以上用 B 檔、雪煙裡不壓中線、聚落 30 以下、讓行人和巴士、停進停車格。'};}
+/* ---------- 關卡 ---------- */
+function nisRoute(){const E=NIS_E;
+ const lv=v19Lv({key:NIS_KEY,name:'新千歲 → 二世谷（中山峠）',tag:'路線 · 北海道',cardN:'N',region:'niseko',lat:42.83,lng:140.95,season:'winter',tod:'day',weather:'light',todDay:false,noShops:true,nis:E,
+  short:'越往上雪越大的國道 230 號、中山峠休息、防雪棚出口的冰、連續下坡，放晴後羊蹄山就在正前方。',
+  segs:NIS_SEG,surf:nisSurf,grade:s=>nisKn(NIS_GR,s),shade:[],bridges:[[E.BRG[0],E.BRG[1]]],crossings:[],tunnel:{s0:E.SHL[0],s1:E.SHL[1]},CW:E.CW,
+  startS:8,finishS:4141,slot:E.SLOT,gpY:-16,v19v:s=>nisKn(NIS_V,s),
+  trucks:[{s:1270,kind:'plow'}],
+  signs:[{s:470,sym:'slip',plate:'橋 凍結注意',say:'前面是橋：橋上比較容易結冰'},{s:1828,sym:'down',plate:'下り坂 5%',say:'開始下山：先換 B 檔'},{s:E.SHL[0]-58,sym:'slip',plate:'出口 凍結注意',say:'防雪棚：棚裡是乾的，出口會結冰'},
+         {s:2392,sym:'down',plate:'下り坂 6%',say:'長下坡：B 檔拖住車速'},{s:E.CW-45,sym:'xwalk',plate:'横断歩道',say:'前面有斑馬線'}],
+  boards:[{s:1010,lines:['吹雪','走行注意'],say:'電光看板「吹雪 走行注意」：前面雪更大，放慢、拉長車距'}],
+  zones:[{s:0,name:'定山渓：國道 230 號',say:'從定山渓上山，目標中山峠。先慢慢開，熟悉一下雪路'},
+         {s:E.BRG[1]+20,name:'上山：雪越來越大',say:'雪越下越大：開近光燈，看路邊上方的紅白箭頭'},
+         {s:E.TOP[0]+20,name:'中山峠',say:'快到中山峠了：左邊停車場可以休息，不停也行'},
+         {s:E.TOP[1]+20,name:'下山與防雪棚',say:'開始下山：換 B 檔'},
+         {s:E.ICE[1]+20,name:'連續下坡',say:'雪停了，路還很滑：B 檔慢慢下'},
+         {s:E.YOT[0]+10,name:'羊蹄山',say:'放晴了，正前方是羊蹄山'},
+         {s:E.VIL[0]-40,name:'二世谷聚落',say:'進聚落了：路邊有人走，放慢到 30 以下'},
+         {s:E.LOT2[0]-60,name:'度假村停車場',say:'到了：左邊是度假村停車場，黃框就是你的停車格'}],
+  rulesKeepLeft:true,rulesFirstS:12,rulesFirstSay:'靠左開：開在中央線左邊',
+  rules:[{k:'limit',s:1850,v:50}],
+  scene:'新千歲機場取車後，往札幌市南區這一段先快轉，你從定山渓接手：沿國道 230 號上中山峠（標高 835 公尺），越往上雪越大；峠頂可以停下來休息。下山先經過防雪棚，再來是連續下坡，過了雪雲就放晴，羊蹄山在正前方，最後開進二世谷的聚落，停進度假村的停車格。',
+  tips:['上山雪越來越大：開近光燈（遠光會被雪反光，更看不到），跟著路邊上方的紅白箭頭（矢羽根）開。','中山峠左邊的停車場可以停：休息完車上的雪清掉了，下山時雪也會小一點。','防雪棚裡是乾的，出口外面是冰：在棚裡就把速度降到 30 以下。','連續下坡：換 B 檔拖住車速，煞車只輕輕補。','對向來大貨車：先鬆油門、靠左、方向盤握直，它後面的雪煙會讓你一兩秒看不到路。','聚落裡雪牆佔掉路邊，人會走在車道上：放慢到 20，隔開一點再過；對向有巴士就先跟在人後面等。','終點是度假村停車場：左邊黃框，開進去停住就好，不用倒車。'],
+  goal:'翻過中山峠，平安開到二世谷。出防雪棚前先放慢。',
+  evalParts:[NSE_exit,V19E.bgear,NSE_blast,NSE_bus,NSE_vil,V19E.ped,NSE_slot,V19E.ice,NSE_rest,V19E.close,NSE_how],
+  v19extra(lv){nisBuild(lv);}});
+ return lv;}
+/* ---------- 地形：右側是山、左側是溪谷，峠頂和山下是平的；路邊 10 m 以外照這個改形 ---------- */
+const NIS_CUT=[[6.5,1.1],[10,2.4],[18,7.5],[32,16],[55,28],[100,48],[200,80],[420,105]],NIS_FILL=[[6.5,.4],[10,-.8],[18,-4.5],[32,-11],[55,-20],[100,-33],[200,-40],[420,-8]],
+ NIS_FLAT=[[6.5,.35],[10,.4],[18,.6],[32,.9],[55,1.3],[100,1.8],[200,2.6],[420,6]],NIS_GORGE=[[4,-24],[10,-25],[18,-26],[32,-28],[55,-28],[100,-28],[200,-24],[420,-6]];
+const NIS_KR=[[0,.45],[260,1],[1380,1],[1520,.1],[1790,.1],[1880,.85],[2700,.85],[2960,.12],[3040,0]],NIS_KL=[[0,.3],[280,.85],[1400,.85],[1520,.04],[1790,.04],[1880,.9],[2700,.8],[2960,.06],[3040,0]];
+const NIS_KG=[[455,0],[530,1],[670,1],[745,0]];
+function nisLin(K,d){if(d<=K[0][0])return K[0][1];for(let i=1;i<K.length;i++)if(d<=K[i][0]){const a=K[i-1],b=K[i];return a[1]+(b[1]-a[1])*(d-a[0])/(b[0]-a[0]);}return K[K.length-1][1];}
+// 離路中心 d 公尺（side：1 左、-1 右）比路面高多少
+function nisH(s,side,d){const k=nisKn(side>0?NIS_KL:NIS_KR,s),A=nisLin(side>0?NIS_FILL:NIS_CUT,d),F=nisLin(NIS_FLAT,d);let h=F+(A-F)*k;
+ if(d>9)h+=(vnoise(s*.03,d*.05+(side>0?7:0),181)-.5)*Math.min(5,(d-8)*.16)*(.25+k);
+ const g=nisKn(NIS_KG,s);if(g>0)h+=(nisLin(NIS_GORGE,d)-h)*g;
+ if(side>0&&(nisIn([1586,1694],s)||nisIn([4034,4132],s))&&d<44)h=Math.min(h,.05+Math.max(0,d-40)*.2);
+ return h;}
+function nisTerrGrid(o,fn){const g=o.children[0].geometry,A=g.attributes.position,N=pts.length,cols=A.count/N;if(cols!==Math.round(cols))return;const P=A.array;
+ for(let r=0;r<N;r++){const p=pts[r],ch=Math.cos(p.h),sh=Math.sin(p.h);for(let c=0;c<cols;c++){const q=(r*cols+c)*3,dd=(P[q]-p.x)*ch-(P[q+2]-p.z)*sh,y=fn(p,r,c,dd,P[q+1]-p.y);if(y!=null)P[q+1]=p.y+y;}}
+ A.updateRange.offset=0;A.updateRange.count=-1;A.needsUpdate=true;const nm=g.attributes.normal;if(nm){nm.updateRange.offset=0;nm.updateRange.count=-1;}return{g,A,N,cols,P};}
+function nisTerrDone(o,T){v19GridNormals(T.g,T.N,T.cols);const bx=new THREE.Box3(),v=new THREE.Vector3();for(const m of o.children){const ix=m.geometry.index.array;let lo=1e9,hi=-1;for(let i=0;i<ix.length;i++){if(ix[i]<lo)lo=ix[i];if(ix[i]>hi)hi=ix[i];}bx.makeEmpty();for(let k=lo;k<=hi;k++)bx.expandByPoint(v.fromArray(T.P,k*3));m.geometry.boundingBox=bx.clone();m.geometry.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());}}
+const nisTerrs=()=>world.children.filter(o=>o.isGroup&&o.children[0]&&o.children[0].material===MAT.terrain);
+function nisTerrain(){for(const o of nisTerrs()){const T=nisTerrGrid(o,(p,r,c,dd)=>{const ad=Math.abs(dd);if(ad<8.5)return null;return nisH(p.s,dd>0?1:-1,ad);});if(T)nisTerrDone(o,T);}}
+/* 減面：路邊 6.5 m 以外的地形，沿路每 4 列併成一格（形狀看不出差別）；停車場開口、橋頭、棚口附近照原樣 */
+function nisThin(){const N=pts.length,fine=new Uint8Array(N);const mark=(a,b)=>{for(let r=Math.max(0,a|0);r<=Math.min(N-1,Math.ceil(b));r++)fine[r]=1;};for(const g of SNG.gaps)mark(g.R0-5,g.R1+5);const E=NIS_E;for(const q of[E.BRG,E.GAL,E.SHL]){mark(q[0]-6,q[0]+6);mark(q[1]-6,q[1]+6);}let n0=0,n1=0;
+ for(const o of nisTerrs()){const A=o.children[0].geometry.attributes.position,cols=A.count/N,P=A.array;if(cols!==Math.round(cols)||cols<9)continue;const D=q=>Math.abs((P[q*3]-pts[1].x)*Math.cos(pts[1].h)-(P[q*3+2]-pts[1].z)*Math.sin(pts[1].h));let c0=0;for(let c=0;c<cols;c++)if(D(cols+c)<6.7)c0=c;if(c0<4||c0>cols-3)continue;
+  for(const m of o.children){const I=m.geometry.index.array;let lo=1e9,hi=-1;for(let i=0;i<I.length;i++){const r=(I[i]/cols)|0;if(r<lo)lo=r;if(r>hi)hi=r;}if(hi-lo<4||I.length!==(hi-lo)*(cols-1)*6)continue;const rev=I[1]===I[0]+1,out=[],T=(x,y,z)=>rev?out.push(x,z,y):out.push(x,y,z),Q=(r,k,c)=>{const p=r*cols+c,q=(r+k)*cols+c;T(p,q,p+1);T(p+1,q,q+1);};n0+=I.length/3;
+   for(let r=lo;r<hi;){let k=Math.min(4,hi-r);for(let j=0;j<=k;j++)if(fine[r+j]){k=1;break;}for(let j=0;j<k;j++)for(let c=0;c<c0;c++)Q(r+j,1,c);
+    if(k===1)for(let c=c0;c<cols-1;c++)Q(r,1,c);else{const c=c0,A0=r*cols+c+1,B0=(r+k)*cols+c+1,mid=k>>1;for(let j=0;j<k;j++)T((r+j)*cols+c,(r+j+1)*cols+c,j<mid?A0:B0);T(A0,(r+mid)*cols+c,B0);for(let q=c0+1;q<cols-1;q++)Q(r,k,q);}r+=k;}
+   m.geometry.setIndex(new THREE.BufferAttribute(new (P.length/3>65535?Uint32Array:Uint16Array)(out),1));n1+=out.length/3;}}
+ NIS.stat.thin=[n0,n1];}
+/* 路邊 55 m 以外：一張 20 m 的高度網格（離路 420 m 內），溪谷、山坡都連著；不會折疊 */
+function nisField(){const CS=20,RAD=420,near=[];let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<pts.length;i+=10){const p=pts[i];near.push(p);x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
+ x0-=RAD;z0-=RAD;const nx=Math.ceil((x1+RAD-x0)/CS)+1,nz=Math.ceil((z1+RAD-z0)/CS)+1,H=new Float32Array(nx*nz),D=new Float32Array(nx*nz),S=new Float32Array(nx*nz),AL=new Float32Array(nx*nz);
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*CS,z=z0+j*CS;let b=0,bd=1e18;for(let k=0;k<near.length;k++){const q=near[k],d=(q.x-x)**2+(q.z-z)**2;if(d<bd){bd=d;b=k;}}const p=near[b],d=Math.sqrt(bd),q=j*nx+i;D[q]=d;S[q]=p.s;const al=b===near.length-1?(x-p.x)*Math.sin(p.h)+(z-p.z)*Math.cos(p.h):-1;AL[q]=al;
+   const dl=(x-p.x)*Math.cos(p.h)-(z-p.z)*Math.sin(p.h);H[q]=Math.max(-12,p.y+nisH(p.s,dl>0?1:-1,Math.max(d,30))+(d>60?(vnoise(x*.011,z*.011,77)-.5)*Math.min(26,(d-60)*.12)*(1-nisKn([[2900,0],[3100,.85]],p.s)):0));if(al>0&&al<72&&Math.abs(dl)<52)H[q]=p.y-.35;}
+ for(let t=0;t<2;t++){const O=H.slice();for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const q=j*nx+i;if(D[q]<75||AL[q]>0&&AL[q]<72)continue;H[q]=(O[q]*2+O[q-1]+O[q+1]+O[q-nx]+O[q+nx])/6;}}
+ const sink=new Float32Array(nx*nz);for(let q=0;q<H.length;q++)sink[q]=D[q]<54&&AL[q]<=0?3+6*(1-D[q]/54):0;
+ const at=(x,z)=>{const u=clamp((x-x0)/CS,0,nx-1.001),v=clamp((z-z0)/CS,0,nz-1.001),i=u|0,j=v|0,a=u-i,b=v-j,q=j*nx+i;return(H[q]*(1-a)+H[q+1]*a)*(1-b)+(H[q+nx]*(1-a)+H[q+nx+1]*a)*b;};
+ // 網格：每 8×8 格一塊（裁切用），共用一組頂點
+ const P=new Float32Array(nx*nz*3),C=new Float32Array(nx*nz*3),U=new Float32Array(nx*nz*2);
+ for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const q=j*nx+i;P[q*3]=x0+i*CS;P[q*3+1]=H[q]-sink[q];P[q*3+2]=z0+j*CS;U[q*2]=i*3.1;U[q*2+1]=j*3.1;
+  const sx=(H[Math.min(q+1,H.length-1)]-H[Math.max(q-1,0)])/40,sz=(H[Math.min(q+nx,H.length-1)]-H[Math.max(q-nx,0)])/40,st=clamp(Math.hypot(sx,sz)*1.5,0,1),n=vnoise(i*.9,j*.9,5),f=st*.32+(n-.5)*.08;C[q*3]=.95-f*.62;C[q*3+1]=.962-f*.5;C[q*3+2]=.985-f*.34;}
+ const nrm=new Float32Array(nx*nz*3);for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const q=j*nx+i,a=(H[j*nx+Math.max(0,i-1)]-H[j*nx+Math.min(nx-1,i+1)])/(2*CS),b=(H[Math.max(0,j-1)*nx+i]-H[Math.min(nz-1,j+1)*nx+i])/(2*CS),l=Math.hypot(a,1,b);nrm[q*3]=a/l;nrm[q*3+1]=1/l;nrm[q*3+2]=b/l;}
+ const aP=new THREE.BufferAttribute(P,3),aC=new THREE.BufferAttribute(C,3),aU=new THREE.BufferAttribute(U,2),aN=new THREE.BufferAttribute(nrm,3),B=8,bx=new THREE.Box3(),v=new THREE.Vector3(),grp=new THREE.Group();let tri=0;
+ for(let j=0;j<nz-1;j+=B)for(let i=0;i<nx-1;i+=B){const ix=[];bx.makeEmpty();for(let b=j;b<Math.min(j+B,nz-1);b++)for(let a=i;a<Math.min(i+B,nx-1);a++){const q=b*nx+a,m=Math.min(D[q],D[q+1],D[q+nx],D[q+nx+1]),M=Math.max(D[q],D[q+1],D[q+nx],D[q+nx+1]);if(m>RAD-20||M<30&&AL[q]<=0&&AL[q+nx+1]<=0&&AL[q+1]<=0&&AL[q+nx]<=0)continue;ix.push(q,q+nx,q+1,q+1,q+nx,q+nx+1);for(const k of[q,q+1,q+nx,q+nx+1])bx.expandByPoint(v.fromArray(P,k*3));}
+  if(!ix.length)continue;tri+=ix.length/3;const g=new THREE.BufferGeometry();g.setAttribute('position',aP);g.setAttribute('normal',aN);g.setAttribute('color',aC);g.setAttribute('uv',aU);g.setIndex(ix);g.boundingBox=bx.clone();g.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());const m=new THREE.Mesh(g,NIS.mat.field);m.userData.nis=1;grp.add(m);}
+ grp.userData.nis='field';world.add(grp);NIS.stat.fieldTri=tri;return{at,nx,nz,x0,z0,CS,H,D,S};}
+/* 樹林：針葉樹（近 45 個、遠 20 個三角形）和結霜的落葉樹（枝條朝上），每 160 m 一塊；路邊 13 m 到 300 m */
+function nisTreeGeo(kind){const b=new CM.Buf(),L=CM.lin,G1=L(0x14211c),G2=L(0x2b3f36),SN=L(0xdde5ee),SM=L(0x9fb0bb),BK=L(0x5f5a58),FR=L(0xc6d0db),R=rng(77+kind),tmp=new THREE.Color();
+ if(kind===2){b.geo(CM.cyl([0,0,0],[.12,6.4,0],.15,.03,3,true),(x,y)=>tmp.copy(BK).lerp(FR,clamp(y/9,0,1)).clone());for(let i=0;i<15;i++){const a=i*2.4,y=1.7+i*.31,l=2.6-i*.12,c=Math.cos(a),q=Math.sin(a),w=.075;b.tri([-q*w,y,c*w],[q*w,y,-c*w],[c*l*.6,y+l*1.08,q*l*.6],i%2?FR:SM,null);}return b.build();}
+ const T=kind===0?[[2.0,2.9,.5],[1.68,2.7,2.1],[1.3,2.5,3.7],[.85,2.5,5.2]]:[[1.95,3.6,.5],[1.45,3.2,2.7],[.9,3,4.7]],sg=kind===0?7:5;
+ for(const[r,h,y]of T){const g=new THREE.ConeGeometry(r,h,sg,kind===0?2:1,true),P=g.attributes.position,rim=[];for(let i=0;i<=sg;i++)rim.push(i===sg?rim[0]:[.8+.4*R(),.45*R()]);for(let i=0;i<P.count;i++){const f=clamp(.5-P.getY(i)/h,0,1),k=rim[i%(sg+1)];if(f<.1)continue;P.setX(i,P.getX(i)*(1+(k[0]-1)*f));P.setZ(i,P.getZ(i)*(1+(k[0]-1)*f));P.setY(i,P.getY(i)-k[1]*f*f);}
+  g.translate(0,y+h/2,0);b.geo(g,(x,yy,z)=>{const t=clamp((yy-y)/h,0,1),n=.5+.5*Math.sin(Math.atan2(z,x)*3+y*2.1);return(kind===0?t>.8?tmp.copy(G2):t>.3?tmp.copy(SN).lerp(G2,.25+.4*n):tmp.copy(G1).lerp(SM,.06*n):t>.8?tmp.copy(SN).lerp(G2,.5):tmp.copy(G1).lerp(SM,.05+.14*n)).clone();});}
+ return b.build();}
+function nisForest(F){const R=rng(18231),B=new Map(),put=(_,x,z,kind,v)=>{const q=kind+','+Math.floor(x/160)+','+Math.floor(z/160);let a=B.get(q);if(!a)B.set(q,a=[]);a.push(v);};let n=0;const E=NIS_E,yp=posAt(3250,0);
+ const ok=(x,z,s,d)=>{const flat=nisKn([[2820,0],[3040,1]],s);if(flat>0&&R()<flat*.95)return false;if(s>2950){const a=Math.atan2(x-yp.x,z-yp.z);if(Math.abs(wrapA(a-yp.h))<.2&&d<250)return false;}return vnoise(x*.011,z*.011,33)>.16;};
+ const add=(x,y,z,s,far)=>{const br=vnoise(x*.02,z*.02,61)+(nisIn([1300,2000],s)?.18:0)>.58?R()<.8:R()<.22,k=br?2:far?1:0,sc=k===2?.95+R()*.7:.75+R()*.75,t=.75+R()*.45;put(0,x,z,k,[x,y,z,sc,R()*6.3,t]);n++;};
+ // 路邊 13～58 m：照路走，密密的
+ for(let s=20;s<totalLen-30;s+=1.75)for(const sd of[1,-1]){if(R()<.16)continue;const d=13+Math.pow(R(),1.25)*45;if(nisIn(E.BRG,s,8)&&d<14||sd>0&&nisIn([1586,1694],s)&&d<47||s>E.VIL[0]-20&&d<60||nisIn(E.SHL,s,4)&&d<15&&sd<0)continue;const p=posAt(s+(R()-.5)*3,sd*d);if(!ok(p.x,p.z,s,d))continue;let cl=false;for(let k=Math.max(0,s-220|0);k<Math.min(pts.length,s+220);k+=9){const q=pts[k];if((q.x-p.x)**2+(q.z-p.z)**2<130){cl=true;break;}}if(cl)continue;add(p.x,p.y+nisH(s,sd,d)-.4,p.z,s,d>26);}
+ // 58～300 m：照高度網格撒
+ for(let t=0,m=0;t<42000&&m<4300;t++){const i=(R()*(F.nx-1))|0,j=(R()*(F.nz-1))|0,q=j*F.nx+i,d=F.D[q],s=F.S[q];if(d<66||d>300||d>170&&R()<.45)continue;const x=F.x0+(i+R())*F.CS,z=F.z0+(j+R())*F.CS;if(!ok(x,z,s,d))continue;add(x,F.at(x,z)-.8,z,s,true);m++;}
+ const G=[nisTreeGeo(0),nisTreeGeo(1),nisTreeGeo(2)],M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Eu=new THREE.Euler(),S=new THREE.Vector3(),V=new THREE.Vector3(),C=new THREE.Color(),bx=new THREE.Box3();
+ NIS.forest=[];for(const[key,a]of B){for(let i=a.length-1;i>0;i--){const j=R()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t;}const g0=G[+key[0]],g=new THREE.BufferGeometry();for(const k in g0.attributes)g.setAttribute(k,g0.attributes[k]);const im=new THREE.InstancedMesh(g,NIS.mat.tree,a.length);bx.makeEmpty();
+  a.forEach((t,i)=>{Eu.set(0,t[4],0);Q.setFromEuler(Eu);S.set(t[3],t[3]*1.22,t[3]);V.set(t[0],t[1],t[2]);im.setMatrixAt(i,M.compose(V,Q,S));im.setColorAt(i,C.setRGB(t[5],t[5],t[5]*1.03));bx.expandByPoint(V);});
+  g.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());g.boundingSphere.radius+=16;im.frustumCulled=true;im.userData.nis='forest';im.userData.v19=1;im.userData.nisN=a.length;world.add(im);NIS.forest.push(im);}
+ NIS.forestQ=-1;NIS.stat.trees=n;NIS.stat.treeIM=B.size;}
+// 近的樹（遊戲本來就種的）跟著新的地面走；覆道、防雪棚、停車場、聚落裡的收掉
+function nisReseat(){const E=NIS_E,M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();
+ for(let t=treeIMs.length-1;t>=0;t--){const im=treeIMs[t],leaf=im.material===MAT.birch||im.material===MAT.twig,N=im.instanceMatrix.count,A=im.geometry.attributes.vtp,C=im.instanceColor;let k=0;
+  if(!leaf)for(let i=0;i<N;i++){im.getMatrixAt(i,M);M.decompose(P,Q,S);if(S.x===0)continue;let b=0,bd=1e18;for(let q=0;q<pts.length;q+=10){const p=pts[q],d=(p.x-P.x)**2+(p.z-P.z)**2;if(d<bd){bd=d;b=q;}}
+   const l=locate(P.x,P.z,b),ad=Math.abs(l.d);if(ad>27||nisIn(E.GAL,l.s,8)&&ad<12||nisIn(E.SHL,l.s,8)&&ad<12||nisIn(E.BRG,l.s,14)||l.d>0&&nisIn([1586,1694],l.s)||l.s>E.VIL[0]-20||nisIn([3010,3500],l.s)&&ad<22)continue;
+   P.y=l.y+nisH(l.s,l.d>0?1:-1,ad)-.2;im.setMatrixAt(k,M.compose(P,Q,S));if(A)for(let c=0;c<4;c++)A.array[k*4+c]=A.array[i*4+c];if(C)for(let c=0;c<3;c++)C.array[k*3+c]=C.array[i*3+c];k++;}
+  if(!k){world.remove(im);im.geometry.dispose();im.dispose();treeIMs.splice(t,1);continue;}im.instanceMatrix.needsUpdate=true;if(A)A.needsUpdate=true;if(C)C.needsUpdate=true;im.userData.full=k;im.count=Math.round(k*QL.trees);}}
+/* ---------- 牌子（一張貼圖） ---------- */
+const NIS_CELL={guide:[0,0,512,384],alt:[512,0,512,256],eki:[512,256,256,256],eng:[768,256,256,256],shl:[0,384,512,128],exit:[0,512,512,128],junc:[0,640,512,384],inn:[512,512,256,128],cafe:[768,512,256,128],ski:[512,640,256,128],agi:[768,640,96,256],toi:[864,640,160,128],shut:[864,768,160,128],park:[512,768,256,256]};
+function nisTex(){return canvasTex(1024,1024,g=>{const JP='"Hiragino Sans","Noto Sans JP","Noto Sans CJK JP","Noto Sans TC",sans-serif',T=(t,x,y,f,c,al)=>{g.font=f+' '+JP;g.fillStyle=c||'#fff';g.textAlign=al||'center';g.textBaseline='middle';g.fillText(t,x,y);},
+  board=(x,y,w,h,bg,bd)=>{g.fillStyle=bg;g.fillRect(x,y,w,h);if(bd){g.strokeStyle=bd;g.lineWidth=7;g.strokeRect(x+9,y+9,w-18,h-18);}},
+  shield=(x,y,n)=>{g.fillStyle='#fff';g.beginPath();g.moveTo(x-34,y-26);g.quadraticCurveTo(x,y-40,x+34,y-26);g.quadraticCurveTo(x+34,y+14,x,y+38);g.quadraticCurveTo(x-34,y+14,x-34,y-26);g.fill();g.fillStyle='#1c4fa1';g.beginPath();g.moveTo(x-29,y-22);g.quadraticCurveTo(x,y-34,x+29,y-22);g.quadraticCurveTo(x+28,y+11,x,y+31);g.quadraticCurveTo(x-28,y+11,x-29,y-22);g.fill();T(n,x,y,'900 27px','#fff');},
+  up=(x,y)=>{g.fillStyle='#fff';g.fillRect(x-9,y-34,18,92);g.beginPath();g.moveTo(x,y-74);g.lineTo(x+32,y-26);g.lineTo(x-32,y-26);g.fill();};
+  board(0,0,512,384,'#1c4fa1','#fff');shield(72,64,'230');T('中山峠',300,64,'900 62px');up(80,220);T('ニセコ',300,170,'900 72px');T('Niseko',300,232,'700 34px');T('洞爺湖',300,300,'900 60px');
+  board(512,0,512,256,'#2f6a4a','#fff');T('中山峠',768,86,'900 96px');T('標高 835 m',768,186,'900 62px');
+  board(512,256,256,256,'#1c4fa1','#fff');T('道の駅',640,346,'900 66px');T('P',596,440,'900 84px');T('←',686,436,'900 84px');
+  board(768,256,256,256,'#ffcf1f','#111');T('下り坂',896,330,'900 62px','#111');T('エンジン',896,402,'900 46px','#111');T('ブレーキ',896,456,'900 46px','#111');
+  board(0,384,512,128,'#1c4fa1','#fff');T('スノーシェルター',256,450,'900 54px');
+  board(0,512,512,128,'#ffcf1f','#111');T('出口 凍結注意',256,578,'900 62px','#111');
+  board(0,640,512,384,'#1c4fa1','#fff');up(92,850);T('ニセコ',310,770,'900 84px');T('真狩',310,880,'900 72px');T('Niseko / Makkari',310,956,'700 34px');
+  board(512,512,256,128,'#3a2a1e');T('LODGE',640,578,'700 60px','#f6e6c8');board(768,512,256,128,'#20303a');T('CAFE',896,578,'700 64px','#ffe7b8');board(512,640,256,128,'#8a2f2a');T('SKI RENTAL',640,706,'700 40px','#fff');
+  board(768,640,96,256,'#c8452c');[...'揚げいも'].forEach((c,i)=>T(c,816,680+i*58,'900 50px'));board(864,640,160,128,'#f2f2ee');T('トイレ',944,706,'900 42px','#1c4fa1');board(864,768,160,128,'#f2f2ee');T('バス',944,834,'900 48px','#2a6a4a');
+  board(512,768,256,256,'#1d55b8');T('P',640,904,'900 190px');});}
+// 一塊面向 (h) 的牌：中心 (x,y,z)，寬 w 高 hh
+function nisBoard(B,cell,x,y,z,h,w,hh){const c=NIS_CELL[cell],u0=(c[0]+2)/1024,u1=(c[0]+c[2]-2)/1024,v1=1-(c[1]+2)/1024,v0=1-(c[1]+c[3]-2)/1024,rx=Math.cos(h),rz=-Math.sin(h);
+ const q=(a,b)=>[x+rx*a*w/2,y+b*hh/2,z+rz*a*w/2];const A=q(-1,-1),C=q(1,-1),D=q(1,1),E=q(-1,1);B.P.push(...A,...C,...D,...A,...D,...E);B.U.push(u0,v0,u1,v0,u1,v1,u0,v0,u1,v1,u0,v1);}
+// 路邊的牌：朝來車；柱子在牌子後面
+function nisSign(B,W,cell,s,d,w,hh,y0,two){const p=posAt(s,d),h=p.h+Math.PI,fx=Math.sin(p.h),fz=Math.cos(p.h),GAL=CM.lin(0x8d949b),SN=CM.lin(0xeef3f8),lx=Math.cos(p.h),lz=-Math.sin(p.h);nisBoard(B,cell,p.x-fx*.09,p.y+y0+hh/2,p.z-fz*.09,h,w,hh);
+ for(const k of two?[-.32,.32]:[0])W.geo(CM.T(new THREE.CylinderGeometry(.07,.08,y0+hh,7),p.x+lx*k*w,p.y+(y0+hh)/2,p.z+lz*k*w),GAL);
+ W.geo(CM.T(new THREE.BoxGeometry(w+.06,hh+.06,.05),p.x-fx*.04,p.y+y0+hh/2,p.z-fz*.04,0,p.h,0),GAL);W.geo(CM.T(new THREE.BoxGeometry(w+.1,.14,.24),p.x,p.y+y0+hh+.07,p.z,0,p.h,0),SN);}
+/* ---------- 覆道（靠溪谷那一側開放：柱子之間看得到外面）：清水混凝土的版縫和水痕、梁、簷口冰柱、吹進來的雪、牆上的反光片 ---------- */
+const nisGw=h=>{const c=CM.lin(h);c.gw=1;return c;},nisPm=h=>{const c=CM.lin(h);c.pm=1;return c;};   // gw＝混凝土紋、pm＝木板紋（NIS.mat.site 的 shader 畫）
+function nisGallery(W){const[a,b]=NIS_E.GAL,L=CM.lin,CON=nisGw(0x9b9d99),DK=nisGw(0x62676a),CE=nisGw(0x6a6f71),SN=L(0xe3eaf2),SH=L(0xb3c2d6),ICE=L(0xcfe2f2),R=rng(3401);
+ const st=(d0,y0,d1,y1,c0,up,n)=>{for(let s=a;s<b-.1;s+=n||4){const e=Math.min(b,s+(n||4)),A=posAt(s,d0),B=posAt(s,d1),C=posAt(e,d0),D=posAt(e,d1),cx=posAt((s+e)/2,0);const o=up===1?[0,1,0]:up===-1?[0,-1,0]:up===2?[cx.x-(A.x+C.x)/2,0,cx.z-(A.z+C.z)/2]:[(A.x+C.x)/2-cx.x,0,(A.z+C.z)/2-cx.z];W.quad([A.x,A.y+y0,A.z],[B.x,B.y+y1,B.z],[C.x,C.y+y0,C.z],[D.x,D.y+y1,D.z],c0,o);}};
+ st(-3.95,-.2,-3.95,5.2,DK,2);st(4.75,5.2,-3.95,5.2,CE,-1);st(-5.2,6.1,4.95,5.75,SN,1);st(4.95,5.12,4.95,5.5,CON,3);st(4.95,5.5,4.95,5.8,SH,3);st(3.95,0,3.95,.85,CON,2);st(4.35,.85,3.95,.85,SN,1);
+ for(let s=a+2;s<b;s+=5){const p=posAt(s,4.2),g=new THREE.BoxGeometry(.52,5.3,.8),P=g.attributes.position;for(let i=0;i<P.count;i++)if(P.getY(i)>0){P.setZ(i,P.getZ(i)*1.5);P.setX(i,P.getX(i)-(P.getX(i)<0?.25:0));}W.geo(CM.T(g,p.x,p.y+2.6,p.z,0,p.h,0),CON);const q=posAt(s,.4);W.geo(CM.T(new THREE.BoxGeometry(8.7,.46,.5),q.x,q.y+4.98,q.z,0,q.h,0),CE);}
+ // 吹進來的雪：靠柱子那一側，貼地一條不規則的邊
+ {let pd=3.93,pe=0;for(let s=a+.5;s<b-.6;s+=2){const n=s+2,ne=clamp(Math.min(n-a-.5,b-.5-n)/9,0,1),nd=lerp(3.93,3.35-.75*vnoise(s*.11,2,77)+.12*Math.sin(s*1.9),ne),A=posAt(s,3.94),B=posAt(s,pd),C=posAt(n,3.94),D=posAt(n,nd);W.quad([A.x,A.y+.045+.2*pe,A.z],[B.x,B.y+.03+.045*pe,B.z],[C.x,C.y+.045+.2*ne,C.z],[D.x,D.y+.03+.045*ne,D.z],SN,[0,1,0]);pd=nd;pe=ne;}}
+ // 冰柱（簷口外緣）、牆上的反光片
+ for(let s=a+.6;s<b-.5;s+=.7+R()*1.3){const l=.25+R()*.75,p=posAt(s,4.9),g=new THREE.ConeGeometry(.045+l*.03,l,4,1,true);g.rotateX(Math.PI);W.geo(CM.T(g,p.x,p.y+5.12-l/2,p.z),ICE);}
+ for(let s=a+4;s<b;s+=8){const p=posAt(s,-3.9);for(const k of[0]){const A=posAt(s,-3.9),B=posAt(s+.22,-3.9);W.quad([A.x,A.y+1.0,A.z],[B.x,B.y+1.0,B.z],[A.x,A.y+1.22,A.z],[B.x,B.y+1.22,B.z],L(0xffb02e),[Math.cos(p.h),0,-Math.sin(p.h)]);}}
+ for(const s of[a,b]){const p=posAt(s,.4);W.geo(CM.T(new THREE.BoxGeometry(9.6,1.05,.7),p.x,p.y+5.6,p.z,0,p.h,0),CON);const q=posAt(s,-4.35);W.geo(CM.T(new THREE.BoxGeometry(.8,5.6,.8),q.x,q.y+2.6,q.z,0,q.h,0),CON);W.geo(CM.T(new THREE.BoxGeometry(9.8,.42,1.1),p.x,p.y+6.3,p.z,0,p.h,0),SN);
+  for(let k=0;k<5;k++){const y=.5+k*.62,f=s===a?-1:1,A=posAt(s+f*.42,-3.94),B=posAt(s+f*.42,-4.74);W.quad([A.x,A.y+y,A.z],[B.x,B.y+y+.3,B.z],[A.x,A.y+y+.31,A.z],[B.x,B.y+y+.61,B.z],k%2?L(0x1c1c1c):L(0xf0b400),[Math.sin(p.h)*f,0,Math.cos(p.h)*f]);}}
+ nisRoadShade();}
+// 覆道裡的路面：靠牆暗、靠溪谷亮，柱子的影子一條一條（只改路面頂點顏色）
+function nisRoadShade(){const[a,b]=NIS_E.GAL;for(const o of world.children){if(!o.isGroup||!o.children[0]||o.children[0].material!==MAT.road&&o.children[0].material!==MAT.roadGloss&&o.children[0].material!==MAT.roadWet)continue;const C=o.children[0].geometry.attributes.color,N=pts.length,nc=C.count/N;if(nc!==17)continue;const RC=[-3.85,-3,-2.55,-2.3,-2.05,-.95,-.7,-.45,0,.45,.7,.95,2.05,2.3,2.55,3,3.85];
+  for(let r=a;r<=b;r++){const e=Math.min(1,Math.min(r-a,b-r)/5),col=Math.abs(((r-a-2)%5+5)%5);for(let c=0;c<17;c++){const f=(RC[c]+3.85)/7.7,k=lerp(1.15,(.42+.5*f*f)*((col<1||col>4)&&f>.35?.78:1),e),q=(r*17+c)*3;C.array[q]*=k*.97;C.array[q+1]*=k;C.array[q+2]*=k*1.05;}}C.needsUpdate=true;return;}}
+/* 溪谷大橋：圓形鋼管橋腳、箱梁側面、欄杆上的雪、橋兩端的伸縮縫、谷底結冰的溪 */
+function nisBridge(W,F){const L=CM.lin,C=L(0x7d8a86),ST=L(0x62736d),ST2=L(0x55645f),SN=L(0xe3eaf2),[a,b]=NIS_E.BRG;for(const s of[545,580,620,655]){const p=posAt(s,0);W.geo(CM.T(new THREE.CylinderGeometry(1.5,1.7,26,12,1,true),p.x,p.y-14,p.z),C);W.geo(CM.T(new THREE.BoxGeometry(7.4,1.3,2),p.x,p.y-1.9,p.z,0,p.h,0),C);}
+ for(let s=a-2;s<b+2;s+=4)for(const sd of[1,-1]){const e=s+4,q=(d,y,k)=>{const p=posAt(k,sd*d);return[p.x,p.y+y,p.z];},p=posAt(s,0),n=[Math.cos(p.h)*sd,0,-Math.sin(p.h)*sd];W.quad(q(4.15,.14,s),q(4.15,.14,e),q(4.15,-.35,s),q(4.15,-.35,e),L(0x8f9698),n);W.quad(q(3.5,-.35,s),q(3.5,-.35,e),q(3.1,-1.75,s),q(3.1,-1.75,e),((s-a)/4|0)%2?ST:ST2,n);W.quad(q(4.15,.14,s),q(4.15,.14,e),q(3.84,.14,s),q(3.84,.14,e),SN,[0,1,0]);W.quad(q(3.9,1.17,s),q(3.9,1.17,e),q(3.72,1.17,s),q(3.72,1.17,e),SN,[0,1,0]);W.quad(q(3.71,1.17,s),q(3.71,1.17,e),q(3.71,1.09,s),q(3.71,1.09,e),L(0xb3c2d6),[-n[0],0,-n[2]]);}
+ for(const s of[a,b]){const k=0,A=posAt(s+k,-3.7),B=posAt(s+k,3.7),D=posAt(s+k+.09,-3.7),E=posAt(s+k+.09,3.7);W.quad([A.x,A.y+.045,A.z],[B.x,B.y+.045,B.z],[D.x,D.y+.045,D.z],[E.x,E.y+.045,E.z],L(0x8b949c),[0,1,0]);}
+ // 溪：橫過橋下，中間是深色的水，兩邊是冰和雪
+ const m=posAt(600,0),P=d=>{const w=Math.sin(d*.045)*9+Math.sin(d*.11)*3,x=m.x+d*Math.cos(m.h)+w*Math.sin(m.h),z=m.z-d*Math.sin(m.h)+w*Math.cos(m.h),ad=Math.abs(d);let y=ad<58?m.y+nisLin(NIS_GORGE,Math.max(7,ad))+.9:F.at(x,z)+.7;return[x,y,z];};
+ let pv=null;for(let d=-230;d<=230;d+=11){const q=P(d),r=[Math.sin(m.h),Math.cos(m.h)],w=[-6.5,-3.4,3.2,6.2].map((u,i)=>[q[0]+r[0]*(u+Math.sin(d*.3+i)*.8),q[1]+(i===0||i===3?.35:0),q[2]+r[1]*(u+Math.sin(d*.3+i)*.8)]);if(pv)for(let i=0;i<3;i++)W.quad(pv[i],pv[i+1],w[i],w[i+1],i===1?L(0x223440):L(0xa9c3d8),[0,1,0]);pv=w;}}
+/* 上山段右側山坡：雪崩予防柵（一排一排的鋼柵）——雪大時只看得到最近的幾排 */
+function nisFence(Wat){let W;const L=CM.lin,ST=L(0x5a4a42),ST2=L(0x6e625c),SN=L(0xdde5ee);for(let s=812,k=0;s<1370;s+=8.5,k++){const d=[14,20.5,17][k%3];if(vnoise(s*.02,3,19)<.34)continue;W=Wat(s);const y=nisH(s,-1,d),q=(ss,dd,yy)=>{const p=posAt(ss,-dd);return[p.x,p.y+yy,p.z];},p=posAt(s,0),n=[Math.cos(p.h),.4,-Math.sin(p.h)];
+  for(let j=0;j<4;j++){const h0=.55+j*.62,o=j*.12;W.quad(q(s,d+o,y+h0),q(s+6.6,d+o,y+h0),q(s,d+o,y+h0+.2),q(s+6.6,d+o,y+h0+.2),ST,n);}for(const e of[.2,3.3,6.4])W.quad(q(s+e,d-.1,y-.5),q(s+e+.18,d-.1,y-.5),q(s+e,d+.42,y+3.05),q(s+e+.18,d+.42,y+3.05),ST2,n);W.quad(q(s,d+.55,y+2.62),q(s+6.6,d+.55,y+2.62),q(s,d+.9,y+2.7),q(s+6.6,d+.9,y+2.7),SN,[0,1,0]);}}
+/* ---------- 防雪棚（スノーシェルター）：棚內一張不吃光的網格（暗、兩端漸亮、溪谷側一排小窗）、外殼、洞口框 ---------- */
+const NIS_ARCH=(()=>{const A=[[3.93,-.1],[3.93,1.2],[3.93,2.5]];for(let k=1;k<=9;k++){const t=k/10*Math.PI;A.push([3.93*Math.cos(t),2.5+3.2*Math.sin(t)]);}A.push([-3.93,2.5],[-3.93,1.2],[-3.93,-.1]);return A;})();
+function nisShelter(W,B){const[a,b]=NIS_E.SHL,n=NIS_ARCH.length;
+ for(let c0=a;c0<b;c0+=58){const c1=Math.min(b,c0+58),P=[],C=[],I=[];let rows=0;const row=(s,off,dk)=>{const p=posAt(s,0),ch=Math.cos(p.h),sh=Math.sin(p.h),pe=Math.exp(-(s-a)/13)*.5+Math.exp(-(b-s)/20)*.95;
+   NIS_ARCH.forEach(([d,y],k)=>{const f=1-off/3.93,dd=d*f,yy=y<2.4?y:2.5+(y-2.5)*f;P.push(p.x+dd*ch,p.y+yy,p.z-dd*sh);const win=k>=2&&k<=4?.10:0,up=y>4.6?.7:1,v=(.085+win*.55+pe*(y<1.3?.95:.7))*dk*up;C.push(v*.94,v,v*1.06);});rows++;};
+  for(let s=c0;s<c1-.01;s+=3){row(s,0,1);row(Math.min(c1,s+.08),.16,1.35);row(Math.min(c1,s+.34),.16,1.3);row(Math.min(c1,s+.42),0,.8);}row(c1,0,1);
+  for(let r=0;r<rows-1;r++)for(let k=0;k<n-1;k++){const q=r*n+k;I.push(q,q+n,q+1,q+1,q+n,q+n+1);}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(I);g.computeBoundingSphere();const m=new THREE.Mesh(g,NIS.mat.tube);m.userData.nis='tube';world.add(m);}
+ // 小窗（溪谷側，每 6 m 一扇）和棚頂的燈
+ {const P=[],C=[],q=(s,d0,y0,s1,d1,y1,c)=>{const A=posAt(s,d0),D=posAt(s1,d0),E=posAt(s,d1),F=posAt(s1,d1);for(const[o,y]of[[A,y0],[D,y0],[F,y1],[A,y0],[F,y1],[E,y1]]){P.push(o.x,o.y+y,o.z);C.push(...c);}};
+  for(let s=a+4.4;s<b-3;s+=6)q(s,3.86,2.45,s+1.7,3.7,3.35,[.62,.72,.82]);for(let s=a+16;s<b-10;s+=24)q(s,.35,5.52,s+1.3,-.35,5.52,[1,.95,.82]);for(let s=a+6;s<b;s+=12)for(const sd of[1,-1])q(s,sd*3.86,1.0,s+.24,sd*3.86,1.2,sd>0?[1,.98,.9]:[1,.62,.12]);
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));const m=new THREE.Mesh(g,NIS.mat.tube);m.userData.nis='win';world.add(m);}
+ // 外殼：波浪鋼板＋頂上的積雪；兩端的洞口框
+ const L=CM.lin,ST=L(0x6f7c82),ST2=L(0x5f6b71),SN=L(0xf0f5f9),FR=L(0x9aa0a2),out=(k,e)=>{const[d,y]=NIS_ARCH[k];return y<2.4?[d*(1+e/3.93),y]:[d*(1+e/3.93),2.5+(y-2.5)*(1+e/3.2)];};
+ for(let s=a;s<b-.1;s+=5){const e=Math.min(b,s+5);for(let k=0;k<n-1;k++){const sn=k>=4&&k<=n-6,E0=sn?.75:.38,[d0,y0]=out(k,E0),[d1,y1]=out(k+1,E0),A=posAt(s,d0),B1=posAt(s,d1),C=posAt(e,d0),D=posAt(e,d1),m=posAt((s+e)/2,0);W.quad([A.x,A.y+y0,A.z],[B1.x,B1.y+y1,B1.z],[C.x,C.y+y0,C.z],[D.x,D.y+y1,D.z],sn?SN:((s-a)/5|0)%2?ST:ST2,[(A.x+D.x)/2-m.x,(y0+y1)/2-2,(A.z+D.z)/2-m.z]);}}
+ for(const[s,dir]of[[a,-1],[b,1]]){const p=posAt(s,0),ch=Math.cos(p.h),sh=Math.sin(p.h),fx=Math.sin(p.h)*dir,fz=Math.cos(p.h)*dir,V=(k,e,f)=>{const[d,y]=e?out(k,e):NIS_ARCH[k];return[p.x+d*ch+fx*f,p.y+y,p.z-d*sh+fz*f];};
+  for(let k=0;k<n-1;k++){W.quad(V(k,0,.5),V(k+1,0,.5),V(k,1.15,.5),V(k+1,1.15,.5),FR,[fx,0,fz]);W.quad(V(k,1.15,.5),V(k+1,1.15,.5),V(k,1.15,-.5),V(k+1,1.15,-.5),k>=4&&k<=n-6?SN:FR,[0,1,0]);W.quad(V(k,0,.5),V(k+1,0,.5),V(k,0,-.05),V(k+1,0,-.05),L(0x55595b),[0,-1,0]);}}
+ {const p=posAt(a-.62,0);nisBoard(B,'shl',p.x,p.y+6.25,p.z,p.h+Math.PI,4.4,1.1);const q=posAt(b-27,.35);nisBoard(B,'exit',q.x,q.y+4.6,q.z,q.h+Math.PI,3.0,.75);}
+ for(const[s0,f]of[[a-.52,-1],[b+.52,1]])for(const sd of[1,-1])for(let k=0;k<4;k++){const y=.35+k*.6,p=posAt(s0,0),A=posAt(s0,sd*3.97),D=posAt(s0,sd*4.7);W.quad([A.x,A.y+y,A.z],[D.x,D.y+y+.28,D.z],[A.x,A.y+y+.3,A.z],[D.x,D.y+y+.58,D.z],k%2?L(0x1c1c1c):L(0xf0b400),[Math.sin(p.h)*f,0,Math.cos(p.h)*f]);}
+ // 出口的亮光：從棚裡看出去是一片白，越靠近越看得清楚（nisFrame 調透明度）
+ {const S=new THREE.Shape();NIS_ARCH.forEach(([d,y],k)=>k?S.lineTo(d,y):S.moveTo(d,y));const g=new THREE.ShapeGeometry(S),p=posAt(b-.2,0),m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xf4f8ff,transparent:true,opacity:0,depthWrite:false,fog:false,side:THREE.DoubleSide}));m.position.set(p.x,p.y,p.z);m.rotation.y=p.h;m.renderOrder=4;m.visible=false;m.userData.nis='exit';world.add(m);NIS.exit=m;}
+ v19RoadDarken(a,b,.42);}
+{const _t=v19TunnelBuild;v19TunnelBuild=function(lv){if(nisIs(lv))return;return _t.apply(this,arguments);};}   // 防雪棚自己畫
+/* ---------- 羊蹄山（天空層，只在這一關）：雪白的圓錐、放射狀的溝、山腰以下的林帶；放晴時從雲裡露出來 ---------- */
+function nisYotei(){if(NIS.yo)return NIS.yo;const N=98,M=28,R=410,TOP=122,BASE=-24,P=[],C=[],I=[],AT=[],cc=new THREE.Color(),L=CM.lin,SNOW=L(0xfbfcff),SHAD=L(0x7c99c8),WARM=L(0xffe4c2),HAZ=L(0xcfdded);
+ const hz=posAt(3250,0).h,A0=hz+Math.PI-1.8,AR=3.6,la=hz+Math.PI-1.15,sd=[Math.sin(la)*.86,.5,Math.cos(la)*.86];
+ const rid=(a,t)=>{const w=.10*(vnoise(a*4,t*3.2,61)-.5)+.05*(vnoise(a*11,t*7,62)-.5);let v=0;for(const[f,g,k]of[[5.5,.8,.40],[12.5,1.7,.34],[27,3.2,.26]]){const n=1-Math.abs(2*vnoise((a+w)*f+7,t*g+f,63)-1);v+=n*n*k;}return v;};
+ const hf=(a,t)=>{const rim=.05,q=t<rim?1-.01*(1-t/rim):Math.pow(1-(t-rim)/(1-rim),1.78)*.988+.012*(1-t),cr=t<.1?.014*Math.sin(a*2+.6)+.008*Math.sin(a*5):0;return q+cr*(1-t/.1)-(.6-rid(a,t))*.10*Math.sin(Math.min(1,t*3.2)*Math.PI*.5)*Math.pow(1-t,.7);};
+ for(let i=0;i<=N;i++){const a=A0+i/N*AR;for(let j=0;j<M;j++){const t=Math.pow(j/(M-1),1.3),r=t*R;P.push(Math.sin(a)*r,BASE+(TOP-BASE)*hf(a,t),Math.cos(a)*r);}}
+ for(let i=0;i<N;i++)for(let j=0;j<M-1;j++){const a=i*M+j,b=a+M;I.push(a,a+1,b,b,a+1,b+1);}
+ // 天空層不寫深度：三角形照離玩家遠近排好（遠的先畫），山稜才不會被後面的蓋過去
+ {const cx=Math.sin(hz+Math.PI),cz=Math.cos(hz+Math.PI),F=[];for(let k=0;k<I.length;k+=3)F.push([I[k],I[k+1],I[k+2],(P[I[k]*3]+P[I[k+1]*3]+P[I[k+2]*3])*cx+(P[I[k]*3+2]+P[I[k+1]*3+2]+P[I[k+2]*3+2])*cz]);F.sort((a,b)=>a[3]-b[3]);I.length=0;for(const f of F)I.push(f[0],f[1],f[2]);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const NM=g.attributes.normal;
+ for(let v=0;v<(N+1)*M;v++){const i=(v/M)|0,j=v%M,a=A0+i/N*AR,t=Math.pow(j/(M-1),1.3),hr=(P[v*3+1]-BASE)/(TOP-BASE);let nx=NM.getX(v),ny=NM.getY(v),nz=NM.getZ(v);if(ny<0){nx=-nx;ny=-ny;nz=-nz;}
+  const lit=clamp((nx*sd[0]+ny*sd[1]+nz*sd[2]-.38)/.42,0,1);cc.copy(SHAD).lerp(SNOW,lit*lit*(3-2*lit)).lerp(WARM,lit*.16);
+  const fl=.37+.10*(vnoise(a*5,t*3,71)-.5)+.17*(rid(a,t)-.5);AT.push(a,t,clamp((fl-hr)/.16,-.4,1.1));
+  cc.lerp(HAZ,.03+.30*Math.pow(clamp(1-hr*3,0,1),1.4));C.push(cc.r,cc.g,cc.b);}
+ g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('at',new THREE.Float32BufferAttribute(AT,3));g.deleteAttribute('normal');g.computeBoundingSphere();
+ NIS.yoU={k:{value:0},hor:sky.userData.mtnMat.uniforms.hor,warm:{value:0}};
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({vertexColors:true,depthWrite:false,fog:false,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:NIS.yoU,
+  vertexShader:'attribute vec3 at;varying vec3 vC,vP,vT;void main(){vC=color;vP=position;vT=at;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:`uniform float k,warm;uniform vec3 hor;varying vec3 vC,vP,vT;float h1(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h1(i),h1(i+vec2(1.,0.)),f.x),mix(h1(i+vec2(0.,1.)),h1(i+1.),f.x),f.y);}
+void main(){float n=vn(vP.xz*.013+vP.y*.02)*.6+vn(vP.xz*.034+7.)*.4;float a=smoothstep(0.,1.,clamp(k*1.7-n*.7,0.,1.));vec3 c=vC;
+ float w=vn(vT.xy*vec2(9.,7.))*.9,g1=1.-abs(2.*vn(vec2(vT.x*52.+w*3.,vT.y*5.+w))-1.),g2=vn(vec2(vT.x*120.+w*4.,vT.y*26.)),s2=vn(vec2(vT.x*230.,vT.y*95.)),s3=vn(vec2(vT.x*520.,vT.y*210.));
+ float up=smoothstep(.02,.12,vT.y);c*=1.+up*((g1-.55)*.20+(g2-.5)*.12);
+ float tr=smoothstep(.42,.86,vT.z+(s2-.5)*.85+(s3-.5)*.55-(g1-.5)*.35);vec3 fc=mix(vec3(.10,.15,.20),vec3(.26,.33,.42),s3*.7+.2*g2);c=mix(c,fc,tr*.78);
+ c*=mix(vec3(1.),vec3(1.05,.95,.86),warm);c=mix(c,hor,.05+.30*(1.-smoothstep(-20.,20.,vP.y)));gl_FragColor=linearToOutputTexel(vec4(mix(hor,c,.35+.65*a),a));}`}));
+ m.renderOrder=-1.9;m.frustumCulled=false;m.visible=false;m.userData.nis='yotei';sky.add(m);return NIS.yo=m;}
+/* ---------- 矢羽根（固定式視線誘導柱）：柱子在雪牆後面，手臂把紅白箭頭伸到路肩上方 5 公尺 ---------- */
+function nisArrows(){const L=[[],[]],E=NIS_E;for(let s=24;s<E.VIL[0]-10;s+=Math.abs(pts[s|0].curv)>0?34:52)for(const sd of[1,-1])if(!(inBridge(s)||inBridge(s+6)||inBridge(s-6))&&!nisIn(E.GAL,s,8)&&!nisIn(E.SHL,s,8)&&!(sd>0&&nisIn([1606,1674],s)))L[sd>0?0:1].push(s|0);
+ const G=CM.lin(0x8d949b),GD=CM.lin(0x6c7279),SN=CM.lin(0xf0f4f8),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),Eu=new THREE.Euler(),S=new THREE.Vector3(1,1,1),V=new THREE.Vector3(),all=[];
+ const bx=new THREE.Box3();for(const si of[0,1]){const sd=si?-1:1,dir=-sd,b=new CM.Buf();b.geo(CM.T(new THREE.CylinderGeometry(.055,.075,6.1,5,1,true),0,2.75,0),G);b.geo(CM.cyl([0,5.62,0],[dir*1.2,5.62,0],.045,.04,4),G);b.geo(CM.cyl([0,4.9,0],[dir*.62,5.6,0],.026,.026,3,true),GD);b.geo(CM.cyl([dir*1.12,5.62,.03],[dir*1.12,4.36,.03],.02,.02,3,true),GD);b.geo(CM.T(new THREE.PlaneGeometry(1.1,.1),dir*.6,5.68,0,-Math.PI/2),SN);const g0=b.build();
+  for(let c=0;c<L[si].length;c+=9){const A=L[si].slice(c,c+9),g=new THREE.BufferGeometry();for(const k in g0.attributes)g.setAttribute(k,g0.attributes[k]);const im=new THREE.InstancedMesh(g,NIS.mat.pole,A.length);bx.makeEmpty();A.forEach((s,i)=>{const p=posAt(s,sd*4.95);Eu.set(0,p.h,0);im.setMatrixAt(i,M.compose(V.set(p.x,p.y+.2,p.z),Q.setFromEuler(Eu),S));bx.expandByPoint(V);const f=posAt(s,sd*3.83);all.push([f.x,f.y+5.2,f.z,f.h]);});g.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());g.boundingSphere.radius+=7;im.frustumCulled=true;im.userData.v19=1;world.add(im);}}
+ const fg=new THREE.PlaneGeometry(.32,1.2),fm=new THREE.InstancedMesh(fg,new THREE.MeshBasicMaterial({map:arrowTex,transparent:true,side:THREE.DoubleSide,alphaTest:.5}),all.length);all.forEach((a,i)=>{Eu.set(0,a[3]+Math.PI,0);fm.setMatrixAt(i,M.compose(V.set(a[0],a[1],a[2]),Q.setFromEuler(Eu),S));});fm.userData.v19=1;fm.frustumCulled=false;world.add(fm);}
+/* ---------- 房子：峠頂的休息站、二世谷的木屋（原創造型，不仿任何真實飯店） ---------- */
+// 本地座標：x 沿牆、y 往上、z 朝馬路（+z＝面向路）；F＝世界矩陣
+function nisFrameM(s,d,turn){const p=posAt(s,d),h=p.h+(d>0?-Math.PI/2:Math.PI/2)+(turn||0);return{M:new THREE.Matrix4().makeRotationY(h).setPosition(p.x,p.y,p.z),h,p};}
+const nisBx=(W,F,x0,x1,y0,y1,z0,z1,c)=>{const g=new THREE.BoxGeometry(x1-x0,y1-y0,z1-z0);g.translate((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);W.geo(g.applyMatrix4(F.M),c);};
+const _nisV=new THREE.Vector3();const nisPt=(F,x,y,z)=>{_nisV.set(x,y,z).applyMatrix4(F.M);return[_nisV.x,_nisV.y,_nisV.z];};
+const nisDir=(F,x,y,z)=>{_nisV.set(x,y,z).transformDirection(F.M);return[_nisV.x,_nisV.y,_nisV.z];};
+// 窗：不吃光的亮面（k 亮度）；貼圖格 A 兩扇＋窗簾、B 四扇＋上氣窗、C 雙開門、D 販賣機、E 拉上窗簾（nisWinTex）
+const NIS_WC={A:[0,0,256,256],B:[256,0,256,256],C:[0,256,256,256],D:[256,256,128,256],E:[384,256,128,256]};
+function nisWinTex(){return canvasTex(512,512,g=>{const fr='#2b2622',R=rng(907);g.fillStyle=fr;g.fillRect(0,0,512,512);
+ const pane=(x,y,w,h,shop)=>{const q=g.createLinearGradient(0,y,0,y+h);q.addColorStop(0,'#ffffff');q.addColorStop(.55,'#f4ead8');q.addColorStop(1,'#cbb796');g.fillStyle=q;g.fillRect(x,y,w,h);if(shop)for(let i=0;i<6;i++){g.fillStyle='rgba(70,48,34,'+(.35+R()*.35)+')';const ww=12+R()*20,hh=h*(.18+R()*.3);g.fillRect(x+R()*(w-ww),y+h-hh,ww,hh);}g.fillStyle='rgba(255,255,255,.28)';g.beginPath();g.moveTo(x+w*.12,y);g.lineTo(x+w*.42,y);g.lineTo(x+w*.1,y+h);g.lineTo(x,y+h);g.lineTo(x,y+h*.4);g.fill();},
+  cur=(x,y,w,h)=>{for(let i=0;i<w;i+=7){const v=200+((i/7)%2)*28+R()*14|0;g.fillStyle='rgb('+v+','+(v-14)+','+(v-38)+')';g.fillRect(x+i,y,7,h);}};
+ pane(12,14,111,226);pane(133,14,111,226);cur(12,14,38,226);cur(206,14,38,226);g.fillStyle='#e9eef4';g.fillRect(4,240,248,16);
+ for(let i=0;i<4;i++){pane(266+i*61,70,54,170,1);pane(266+i*61,12,54,50);}g.fillStyle='#e9eef4';g.fillRect(260,242,248,14);
+ pane(18,276,102,214,1);pane(136,276,102,214,1);g.fillStyle='#c9a15a';g.fillRect(108,380,8,44);g.fillRect(140,380,8,44);
+ g.fillStyle='#f6f9fc';g.fillRect(256,256,128,256);for(let r=0;r<3;r++)for(let i=0;i<6;i++){g.fillStyle=['#c33a30','#2f6fb5','#3d8a52','#d9a22c','#7a4a2e','#e8e8e8'][(i*5+r*2)%6];g.fillRect(266+i*18.5,272+r*56,13,36);g.fillStyle='#9fb0be';g.fillRect(264,312+r*56,112,5);}g.fillStyle='#39424b';g.fillRect(264,446,112,56);
+ cur(392,268,112,230);});}
+function nisWin(G,F,x0,x1,y0,y1,z,k,cool,cell){const A=nisPt(F,x0,y0,z),B=nisPt(F,x1,y0,z),C=nisPt(F,x1,y1,z),D=nisPt(F,x0,y1,z),c=cool?[.72*k,.84*k,.92*k]:[1*k,.76*k,.46*k],t=cool?[.8*k,.9*k,.96*k]:[1*k,.86*k,.6*k],w=(x1-x0)/(y1-y0),
+  L=NIS_WC[cell||(cool?'D':w>1.7?'B':w<.62||k<.32?'E':'A')],u0=(L[0]+2)/512,u1=(L[0]+L[2]-2)/512,v1=1-(L[1]+2)/512,v0=1-(L[1]+L[3]-2)/512;for(const[p,q,u,v]of[[A,c,u0,v0],[B,c,u1,v0],[C,t,u1,v1],[A,c,u0,v0],[C,t,u1,v1],[D,t,u0,v1]]){G.P.push(...p);G.C.push(...q);G.U.push(u,v);}}
+// 側牆的窗（開過來看到的是側面）：sx ±1＝哪一側，w 牆在 x=±w，z0～z1 牆的前後，fl 層數
+function nisSideWin(G,F,w,z0,z1,y0,st,fl,lit,R){for(const sx of[1,-1]){const Q={M:F.M.clone().multiply(new THREE.Matrix4().makeRotationY(sx*Math.PI/2))};for(let k=0;k<fl;k++)for(let i=0;i<2;i++){if(R()<.18)continue;const c=lerp(z0,z1,(i+.5)/2)*-sx;nisWin(G,Q,c-.85,c+.85,y0+k*st,y0+k*st+1.55,w+.05,lit*(R()<.35?.3:1));}}}
+// 小燈泡一串（掛在屋簷下，不吃光）
+function nisBulbs(G,F,x0,x1,y,z,n,sag){const L=NIS_WC.E,u=(L[0]+60)/512,v=1-(L[1]+120)/512,K=[[1,.82,.5],[1,.7,.36],[.95,.9,.75]];for(let i=0;i<=n;i++){const t=i/n,x=x0+(x1-x0)*t,yy=y-sag*Math.sin(((t*3)%1)*Math.PI),r=.055,A=nisPt(F,x-r,yy-r,z),B=nisPt(F,x+r,yy-r,z),C=nisPt(F,x,yy+r,z);for(const p of[A,B,C]){G.P.push(...p);G.C.push(...K[i%3]);G.U.push(u,v);}}}
+// 斜屋頂＋厚積雪：屋脊沿 x（ridge='x'）或沿 z
+function nisRoof(W,F,x0,x1,z0,z1,y,rise,ov,ridge,t,col,top){const SN=top||CM.lin(0xe3eaf2),SS=CM.lin(0xb3c2d6);x0-=ov;x1+=ov;z0-=ov;z1+=ov;const mz=(z0+z1)/2,mx=(x0+x1)/2,V=(x,yy,z)=>nisPt(F,x,yy,z);
+ const f=(yo,c,cs)=>{if(ridge==='x'){W.quad(V(x0,y+yo,z1),V(x1,y+yo,z1),V(x0,y+rise+yo,mz),V(x1,y+rise+yo,mz),c,nisDir(F,0,1,.5));W.quad(V(x0,y+yo,z0),V(x1,y+yo,z0),V(x0,y+rise+yo,mz),V(x1,y+rise+yo,mz),c,nisDir(F,0,1,-.5));}
+  else{W.quad(V(x1,y+yo,z0),V(x1,y+yo,z1),V(mx,y+rise+yo,z0),V(mx,y+rise+yo,z1),c,nisDir(F,.5,1,0));W.quad(V(x0,y+yo,z0),V(x0,y+yo,z1),V(mx,y+rise+yo,z0),V(mx,y+rise+yo,z1),c,nisDir(F,-.5,1,0));}};
+ f(t,SN);
+ // 簷口：雪的厚度＋屋簷板
+ const edge=(a,b,n)=>{const e=(p,yy)=>[p[0],p[1]+yy,p[2]];W.quad(e(a,0),e(b,0),e(a,t),e(b,t),SS,n);W.quad(e(a,-.28),e(b,-.28),e(a,0),e(b,0),col,n);};
+ if(ridge==='x'){edge(V(x0,y,z1),V(x1,y,z1),nisDir(F,0,0,1));edge(V(x0,y,z0),V(x1,y,z0),nisDir(F,0,0,-1));for(const x of[x0,x1]){const n=nisDir(F,x===x0?-1:1,0,0);edge(V(x,y,z0),V(x,y+rise,mz),n);edge(V(x,y+rise,mz),V(x,y,z1),n);}}
+ else{edge(V(x1,y,z0),V(x1,y,z1),nisDir(F,1,0,0));edge(V(x0,y,z0),V(x0,y,z1),nisDir(F,-1,0,0));for(const z of[z0,z1]){const n=nisDir(F,0,0,z===z0?-1:1);edge(V(x0,y,z),V(mx,y+rise,z),n);edge(V(mx,y+rise,z),V(x1,y,z),n);}}}
+function nisGable(W,F,x0,x1,z,y,rise,c,axis){const n=axis==='x'?null:nisDir(F,0,0,z>0?1:-1);W.tri(nisPt(F,x0,y,z),nisPt(F,x1,y,z),nisPt(F,(x0+x1)/2,y+rise,z),c,n);}
+/* 峠頂：道の駅風的木造兩層樓，正面大窗、門口的旗子和販賣機，停車場裡停著積雪的車 */
+function nisPass(W,B,G){const F=nisFrameM(1640,30,0),L=CM.lin,WD=nisPm(0x7a553b),WD2=L(0x503627),CR=nisGw(0xd6cebf),BASE=nisGw(0x82858a),DK=L(0x2c2622);
+ nisBx(W,F,-20,20,0,.7,-9,3,BASE);nisBx(W,F,-20,20,.7,3.9,-9,2.6,CR);nisBx(W,F,-20,20,3.9,7.2,-9,2.6,WD);nisBx(W,F,-20.2,20.2,3.75,4.05,-9,2.9,WD2);
+ for(let x=-20;x<=20.01;x+=5)nisBx(W,F,x-.16,x+.16,.7,7.2,2.5,2.85,DK);
+ for(let i=0;i<8;i++){const x=-20+i*5;if(i!==3&&i!==4)nisWin(G,F,x+.5,x+4.5,1.3,3.3,2.63,.62);nisWin(G,F,x+.45,x+4.55,4.5,6.6,2.63,.5+.12*((i*7)%3));}
+ nisRoof(W,F,-20,20,-9,2.6,7.2,4.2,1.5,'x',.75,DK);for(const x of[-20,20])W.tri(nisPt(F,x,7.2,-9),nisPt(F,x,7.2,2.6),nisPt(F,x,11.4,-3.2),WD,nisDir(F,x>0?1:-1,0,0));
+ // 門廊
+ nisBx(W,F,-5.4,5.4,3.6,3.85,2.6,6.4,DK);nisBx(W,F,-5.6,5.6,3.85,4.4,2.5,6.7,L(0xe3eaf2));for(const x of[-5,5])nisBx(W,F,x-.18,x+.18,0,3.6,5.9,6.25,DK);nisWin(G,F,-4,-1.4,.75,3.2,2.66,.85,0,'B');nisWin(G,F,1.4,4,.75,3.2,2.66,.85,0,'B');nisWin(G,F,-1.3,1.3,.72,3.2,2.68,.95,0,'C');nisBulbs(G,F,-5.3,5.3,3.5,6.42,30,.16);
+ {const q=nisPt(F,0,6.0,2.95);nisBoard(B,'alt',q[0],q[1],q[2],F.h,4.3,2.1);const t=nisPt(F,12.4,2.6,2.9);nisBoard(B,'toi',t[0],t[1],t[2],F.h,1.7,1.0);}
+ // 販賣機（沒有品牌）、揚げいも的旗子
+ for(const[x,c]of[[-9.2,0xb8342f],[-7.9,0x2f62a8],[-6.6,0xe6e8ea]]){nisBx(W,F,x-.52,x+.52,0,1.86,2.95,3.75,L(c));nisWin(G,F,x-.42,x+.42,.95,1.72,3.77,.95,1);}
+ for(let i=0;i<5;i++){const x=8+i*1.9,a=nisPt(F,x,1.75,5.2),b=nisPt(F,x-.42,1.55,5.2);W.geo(CM.T(new THREE.CylinderGeometry(.03,.03,3.1,5),b[0],b[1],b[2]),L(0xdfe3e6));nisBoard(B,'agi',a[0],a[1]+.2,a[2],F.h,.74,1.98);}
+ // 整夜停著的車：蓋滿雪（靠建築物那一側）
+ nisSnowCar(W,F,-15.5,8.2,.06,0x35506e);nisSnowCar(W,F,-12.4,8.4,-.04,0x8a8f94);nisSnowCar(W,F,15.8,8.3,.03,0x7c2f2b);
+ nisChim(W,F,13.5,-5.4,10.4,2.6);
+ // 除雪堆在停車場兩頭
+ for(const[x,z,r]of[[-31,6,3.6],[-33,1,4.4],[31,5,4],[33.5,0,4.6]]){const q=nisPt(F,x,0,z),g=new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2);g.scale(r*1.35,r*.62,r);W.geo(CM.T(g,q[0],q[1]-.1,q[2],0,F.h),L(0xdde5ee));}
+ nisSign(B,W,'park',1608,4.8,1.1,1.1,2.4);}
+/* 二世谷：三種造型的木屋（尖屋頂 A-frame、兩層木屋、方盒子），前面是雪堆、招牌、燈 */
+// 蓋著雪的車（車頭朝 +z）：車身、車窗一圈、車頂和引擎蓋上的雪；雪的邊緣有厚度
+function nisSnowCar(W,F,x,z,yaw,col){const M=F.M.clone().multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(x,0,z)),Q={M,h:F.h+yaw},L=CM.lin,SN=L(0xe3eaf2),SS=L(0xb9c7d8),BD=L(col),GL=L(0x1c242c),BK=L(0x1a1a1c);
+ const fr=(x0,z0,z1,y0,X0,Z0,Z1,y1,c,t)=>{const V=(a,b,d)=>nisPt(Q,a,b,d),n=[[0,.2,1],[0,.2,-1],[1,.2,0],[-1,.2,0]].map(q=>nisDir(Q,...q));W.quad(V(-x0,y0,z1),V(x0,y0,z1),V(-X0,y1,Z1),V(X0,y1,Z1),c,n[0]);W.quad(V(-x0,y0,z0),V(x0,y0,z0),V(-X0,y1,Z0),V(X0,y1,Z0),c,n[1]);W.quad(V(x0,y0,z0),V(x0,y0,z1),V(X0,y1,Z0),V(X0,y1,Z1),c,n[2]);W.quad(V(-x0,y0,z0),V(-x0,y0,z1),V(-X0,y1,Z0),V(-X0,y1,Z1),c,n[3]);if(t)W.quad(V(-X0,y1,Z0),V(X0,y1,Z0),V(-X0,y1,Z1),V(X0,y1,Z1),t,[0,1,0]);};
+ fr(.84,-1.95,1.95,.28,.85,-1.93,1.93,.86,BD);fr(.86,-1.96,1.96,.84,.74,-1.8,1.8,1.12,SS,SN);fr(.74,-1.62,.72,1.02,.62,-1.3,.3,1.48,GL);fr(.72,-1.42,.44,1.44,.5,-1.15,.12,1.74,SS,SN);for(const sx of[-.86,.86])for(const zz of[-1.2,1.22])W.geo(CM.T(new THREE.CylinderGeometry(.31,.31,.2,9),sx,0,0,0,0,Math.PI/2).translate(0,.31,zz).applyMatrix4(M),BK);}
+// 煙囪＋煙（煙是一組點，nisFrame 推時間）
+function nisChim(W,F,x,z,y,h){const BR=nisGw(0x6d5a50);nisBx(W,F,x-.38,x+.38,y-1.6,y+h,z-.38,z+.38,BR);nisBx(W,F,x-.48,x+.48,y+h,y+h+.22,z-.48,z+.48,CM.lin(0xe3eaf2));(NIS.smk=NIS.smk||[]).push(nisPt(F,x,y+h+.3,z));}
+function nisSkiRack(W,F,x,z,n,seed){const R=rng(seed),DK=CM.lin(0x4a3a2e),C=[0x9c3a34,0x35597f,0xd8a02c,0x3c7d58,0xe6e8ea,0x7a4d92];nisBx(W,F,x-.1,x+n*.3+.1,1.02,1.12,z-.05,z+.05,DK);for(const e of[x-.1,x+n*.3])nisBx(W,F,e,e+.1,0,1.12,z-.06,z+.06,DK);for(let i=0;i<n;i++){const c=CM.lin(C[(R()*6)|0]),h=1.55+R()*.3,g=new THREE.BoxGeometry(.1,h,.035);g.rotateX(-.16);g.rotateZ((R()-.5)*.06);g.translate(x+.15+i*.3,h/2+.05,z+.18);W.geo(g.applyMatrix4(F.M),c);}}
+function nisSnowman(W,s,d){const p=posAt(s,d),y=p.y+nisH(s,d>0?1:-1,Math.abs(d))-.05,f=p.h+Math.PI*(d>0?.72:-.72)+(d>0?0:0),L=CM.lin,SN=L(0xe9eff6),fx=Math.sin(f),fz=Math.cos(f),b=(r,yy,sg)=>W.geo(CM.T(new THREE.SphereGeometry(r,sg,sg-3),p.x,y+yy,p.z),SN);b(.62,.5,10);b(.44,1.32,9);
+ for(const sx of[-1,1])W.geo(CM.T(new THREE.SphereGeometry(.05,5,4),p.x+fx*.4+fz*.14*sx,y+1.44,p.z+fz*.4-fx*.14*sx),L(0x15171a));{const g=new THREE.ConeGeometry(.055,.32,5);g.rotateX(Math.PI/2);W.geo(CM.T(g,p.x+fx*.55,y+1.32,p.z+fz*.55,0,f,0),L(0xe0762a));}W.geo(CM.T(new THREE.CylinderGeometry(.2,.3,.34,8),p.x,y+1.86,p.z),L(0xb8402f));W.geo(CM.T(new THREE.CylinderGeometry(.47,.47,.12,9),p.x,y+1.02,p.z),L(0x2f66a0));}
+function nisLodge(W,B,G,s,d,kind,seed,sign){const R=rng(seed),F=nisFrameM(s,d,(R()-.5)*.1),L=CM.lin,wd=[0x7a553a,0x5b4032,0x8a6a4c,0x3f3a38][seed%4],WD=nisPm(wd),DK=L(0x2a2523),CON=nisGw(0x8d8f8f),lit=.55+R()*.35,R2=rng(seed+500);
+ if(kind===0){const w=5.4,h=11,dp=6;const V=(x,y,z)=>nisPt(F,x,y,z);W.tri(V(-w,0,dp),V(w,0,dp),V(0,h,dp),WD,nisDir(F,0,0,1));W.tri(V(-w,0,-dp),V(w,0,-dp),V(0,h,-dp),WD,nisDir(F,0,0,-1));
+  nisRoof(W,F,-w,w,-dp,dp,0,h,.7,'z',.12,DK,L(0x4a4340));{const q=.42,xx=(w+.7)*(1-q),yy=h*q;for(const sx of[1,-1])for(let k=0;k<6;k++){const z0=-dp-.7+k*(2*dp+1.4)/6,z1=z0+(2*dp+1.4)/6,j=.10*Math.sin(k*2.3+seed),j2=.10*Math.sin((k+1)*2.3+seed);W.quad(V(sx*xx*(1+j),yy-h*j*(1-q)+.55,z0),V(sx*xx*(1+j2),yy-h*j2*(1-q)+.55,z1),V(0,h+.6,z0),V(0,h+.6,z1),L(0xe3eaf2),nisDir(F,sx*.9,.5,0));W.quad(V(sx*xx*(1+j),yy-h*j*(1-q)+.1,z0),V(sx*xx*(1+j2),yy-h*j2*(1-q)+.1,z1),V(sx*xx*(1+j),yy-h*j*(1-q)+.55,z0),V(sx*xx*(1+j2),yy-h*j2*(1-q)+.55,z1),L(0xb3c2d6),nisDir(F,sx,-.3,0));}}for(let r=0;r<4;r++){const y0=.5+r*2.3,hw=(w-.9)*(1-(y0+2)/h);if(hw<.5)break;const n=Math.max(1,Math.round(hw/1.1));for(let k=-n;k<n;k++)nisWin(G,F,k*hw/n+.07,(k+1)*hw/n-.07,y0,y0+1.9,dp+.04,lit*(R()<.25?.35:1));nisBx(W,F,-hw-.35,hw+.35,y0+2.02,y0+2.2,dp-.05,dp+.12,DK);}
+  nisBx(W,F,-3.4,3.4,2.35,2.55,dp,dp+1.6,DK);nisBx(W,F,-3.5,3.5,2.55,2.85,dp+.1,dp+1.65,L(0xe3eaf2));for(const x of[-3.2,3.2])nisBx(W,F,x-.07,x+.07,0,2.35,dp+1.4,dp+1.54,DK);nisBulbs(G,F,-3.3,3.3,2.3,dp+1.62,15,.12);nisChim(W,F,2.6,-1.5,6.8,3.0);}
+ else if(kind===1){const w=7+R()*2,dp=5,fl=R()<.5?3:2,H=.6+fl*2.9;nisBx(W,F,-w,w,0,3.1,-dp,dp,CON);nisBx(W,F,-w-.1,w+.1,3.1,H,-dp-.1,dp+.1,WD);
+  for(let k=1;k<fl;k++)nisBx(W,F,-w*.7,w*.7,3.0+(k-1)*2.9,3.2+(k-1)*2.9,dp,dp+1.35,DK);for(let k=0;k<fl;k++)for(let x=-w+.8;x<w-1.6;x+=2.35)if(R()<.86&&(k||x>1.2||x+1.6<-1.2))nisWin(G,F,x,x+1.6,.85+k*2.9,2.55+k*2.9,dp+(k?.14:.04),lit*(R()<.3?.3:1));
+  for(let k=1;k<fl;k++){nisBx(W,F,-w*.7,w*.7,4.05+(k-1)*2.9,4.15+(k-1)*2.9,dp+1.25,dp+1.33,DK);nisBx(W,F,-w*.7,w*.7,3.2+(k-1)*2.9,3.42+(k-1)*2.9,dp+.3,dp+1.33,L(0xe3eaf2));}
+  const rz=3.2+R();nisRoof(W,F,-w,w,-dp,dp,H,rz,1.1,'z',.62,DK);nisGable(W,F,-w,w,dp+.1,H,rz,WD);nisGable(W,F,-w,w,-dp-.1,H,rz,WD);nisBx(W,F,-w-.14,w+.14,3.0,3.22,dp+.08,dp+.2,DK);nisWin(G,F,-1.1,1.1,.1,2.5,dp+.06,.95,0,'C');nisBx(W,F,-2,2,2.72,2.9,dp,dp+1.5,DK);nisBx(W,F,-2.1,2.1,2.9,3.2,dp,dp+1.55,L(0xe3eaf2));nisSideWin(G,F,w+.1,-dp,dp,3.9,2.9,fl-1,lit,R2);if(R2()<.7)nisChim(W,F,w*.5,-1,H+rz*.5,1.9);if(R2()<.8)nisBulbs(G,F,-w,w,H-.15,dp+1.05,22,.14);nisWin(G,F,-1.4,1.4,H+.35,H+rz*.55,dp+.14,lit);}
+ else{const w=8,dp=5.5,H=8.6+R()*2.6;nisBx(W,F,-w,w,0,H,-dp,dp,nisGw(0x4a4e53));nisBx(W,F,-w*.15,w+.12,3.2,H-.6,dp-.2,dp+.16,WD);nisBx(W,F,-w-.3,w+.3,H,H+.75,-dp-.3,dp+.4,L(0xe3eaf2));nisBx(W,F,-w-.35,w+.35,H-.25,H,-dp-.35,dp+.45,DK);
+  for(let y=.7;y<H-2;y+=2.8)for(let x=-w+.6;x<w-2;x+=2.9)if(R()<.88)nisWin(G,F,x,x+2.3,y,y+2.05,dp+.19,lit*(R()<.3?.32:1));nisSideWin(G,F,w,-dp,dp-.6,.9,2.8,H>9.4?3:2,lit,R2);}
+ const zf=kind===0?7.6:kind===1?6.6:6,dr=NIS_DOOR.some(q=>q[0]===s&&q[1]===(d>0?1:-1)),sx=dr?-5.4:-3.2;if(sign==='ski'||sign==='inn')nisSkiRack(W,F,dr?3.9:2.4,zf-.2,7,seed);if(sign){const q=nisPt(F,sx,1.9,zf);W.geo(CM.T(new THREE.BoxGeometry(2.5,1.35,.1),q[0],q[1],q[2],0,F.h),DK);const a=nisPt(F,sx,1.9,zf+.07);nisBoard(B,sign,a[0],a[1],a[2],F.h,2.3,1.15);for(const x of[sx-1,sx+1]){const p=nisPt(F,x,.7,zf);W.geo(CM.T(new THREE.BoxGeometry(.12,1.6,.12),p[0],p[1],p[2]),DK);}}
+ for(let k=0;k<3;k++){if(dr&&k===1){R();R();R();continue;}const q=nisPt(F,(k-1)*(dr?8.6:6)+R()*2,-.1,zf+.6+R()),g=new THREE.SphereGeometry(1,9,5,0,Math.PI*2,0,Math.PI/2),r=1+R();g.scale(r*1.7,r*.8,r);W.geo(CM.T(g,q[0],q[1],q[2],0,F.h),L(0xd8e1ec));}}
+const NIS_LODGE=[[3672,17,1,31,'inn'],[3700,-18,2,12,null],[3722,16,0,13,null],[3752,-17,1,22,'ski'],[3768,18,2,15,'cafe'],[3800,-17,0,17,null],[3812,17,1,41,null],[3846,-19,2,18,'inn'],[3862,16.5,0,19,'ski'],[3896,17,1,33,null],[3902,-17,1,23,'cafe'],[3956,-18,2,24,null],[3972,17.5,0,25,'inn'],[4006,-17,1,26,null],[4016,18,1,37,null],[4048,-18,0,27,null],[4080,33,1,36,null],[4092,-18,2,28,'cafe'],[4126,-17,1,29,null]];
+// 雪牆上挖開的門口：[s, 側]（開口、碰撞交給雪牆開口系統）
+const NIS_DOOR=[[3672,1],[3752,-1],[3768,1],[3862,1],[3902,-1],[3972,1]];
+function nisVillage(Wat,B,Gat){const V=NIS_E.VIL,L=CM.lin;NIS_LODGE.forEach(([s,d,k,sd,sg])=>nisLodge(Wat(s),B,Gat(s),s,d,k,sd,sg));
+ for(const[s,d,k,sd]of[[3690,44,1,51],[3740,-42,1,52],[3790,46,2,53],[3850,-46,1,54],[3930,44,1,55],[3990,-44,2,56]])nisLodge(Wat(s),B,Gat(s),s,d,k,sd,null);
+ for(const[s,sd]of NIS_DOOR)SNG.pend.push({k:'garage',s,sd,a0:s-1.5,a1:s+1.5,front:9,hq:true});
+ // 院子裡：蓋著雪的車、雪人；接駁巴士的站牌（對向那一側）
+ for(const[s,d,y,c]of[[3684,12.5,.1,0x35506e],[3785,-12.2,-.12,0x6d7378],[3882,12,.05,0x7c2f2b],[3990,-12.3,.1,0x35604a]])nisSnowCar(Wat(s),nisFrameM(s,d,0),0,0,y,c);
+ nisSnowman(Wat(3734),3733,9.4);nisSnowman(Wat(3916),3917,-9.2);
+ {const s=NIS_E.STOP,W=Wat(s),p=posAt(s,-4.6),h=p.h;W.geo(CM.T(new THREE.CylinderGeometry(.05,.06,2.5,6),p.x,p.y+1.25,p.z),L(0x6c7279));for(const f of[0,1]){const r=h+f*Math.PI,q=.085*(f?-1:1);nisBoard(B,'shut',p.x+Math.sin(h)*q,p.y+2.2,p.z+Math.cos(h)*q,r,.95,.76);}W.geo(CM.T(new THREE.BoxGeometry(.98,.09,.2),p.x,p.y+2.63,p.z,0,h,0),L(0xe3eaf2));SNG.pend.push({k:'garage',s:s+2.1,sd:-1,a0:s+.6,a1:s+3.6,front:9,hq:true});}
+ // 街燈（柱子站在雪牆後面，撞不到）：燈頭＋光暈
+ const GAL=L(0x4a4f55),gl=[];for(let s=V[0]+16,k=0;s<V[1]-10;s+=27,k++){const sd=k%2?-1:1;if(Math.abs(s-NIS_E.CW)<8||sd>0&&nisIn(NIS_E.LOT2,s,3)||NIS_DOOR.some(q=>q[1]===sd&&Math.abs(q[0]-s)<4)||sd<0&&Math.abs(s-NIS_E.STOP)<5)continue;const W=Wat(s),p=posAt(s,sd*5.4),q=posAt(s,sd*4.2);W.geo(CM.T(new THREE.CylinderGeometry(.07,.1,5.2,7),p.x,p.y+2.6,p.z),GAL);W.geo(CM.T(new THREE.BoxGeometry(1.5,.09,.09),(p.x+q.x)/2,p.y+5.15,(p.z+q.z)/2,0,p.h),GAL);W.geo(CM.T(new THREE.BoxGeometry(.5,.14,.26),q.x,q.y+5.08,q.z,0,p.h),GAL);gl.push(q.x,q.y+4.95,q.z);}
+ nisLotEnd(Wat,B,Gat,gl);
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(gl,3));const m=new THREE.Points(g,NIS.mat.glow);m.frustumCulled=false;m.renderOrder=5;m.userData.nis='glow';world.add(m);NIS.glow=m;}
+/* 終點：度假村——路的盡頭正對著大木屋（後面是羊蹄山）；左邊雪牆整段挖開，黃框停車格就在路旁（往左帶一點、停住就算到） */
+function nisLotEnd(Wat,B,Gat,gl){const E=NIS_E,S=E.SLOT,m=(E.LOT2[0]+E.LOT2[1])/2,W=Wat('lot'),G=Gat('lot'),L=CM.lin,SN=L(0xe3eaf2);SNG.pend.push({k:'nisLot',s:m,sd:1,hq:true,y0:posAt(m,0).y+SNG.PLZ});
+ // 度假村：三層、中間挑高的大廳；正面朝著開過來的車
+ const p0=pts[pts.length-1],h0=p0.h+Math.PI,FM=(u,v)=>({M:new THREE.Matrix4().makeRotationY(h0).setPosition(p0.x+Math.sin(p0.h)*u+Math.cos(p0.h)*v,p0.y,p0.z+Math.cos(p0.h)*u-Math.sin(p0.h)*v),h:h0}),F=FM(40,1),WD=nisPm(0x7a553a),WD2=nisPm(0x5b4032),CON=nisGw(0x8f9293),DK=L(0x2a2523);
+ {const Q=FM(0,0),g=new THREE.PlaneGeometry(84,37,1,1);g.rotateX(-Math.PI/2);g.translate(0,.03,-18.6);W.geo(g.applyMatrix4(Q.M),L(0xc9d0d8));}   // 前庭：壓實的雪
+ nisBx(W,F,-24,24,-.5,3.2,-7,5,CON);nisBx(W,F,-24.1,-8,3.2,9.2,-7.1,5.1,WD);nisBx(W,F,8,24.1,3.2,9.2,-7.1,5.1,WD);nisBx(W,F,-8,8,3.2,10.4,-7,5.6,WD2);
+ for(let k=0;k<3;k++)for(const sx of[-1,1])for(let i=0;i<5;i++){const x=sx*(9.2+i*3),y=.75+k*2.95+(k?.35:0);nisWin(G,F,x-1.05,x+1.05,y,y+1.75,k?5.14:5.04,.42+.42*(((i*7+k*5+(sx>0?3:0))%5)/4));}
+ for(const sx of[-1,1])for(let k=1;k<3;k++){const x0=sx>0?8.4:-23.6,x1=sx>0?23.6:-8.4,y=.78+k*2.95;nisBx(W,F,x0,x1,y,y+.16,5.1,6.2,DK);nisBx(W,F,x0,x1,y+.16,y+.36,5.2,6.15,SN);nisBx(W,F,x0,x1,y+.95,y+1.03,6.1,6.18,DK);}
+ for(const x of[-4.9,-1.65,1.65,4.9])nisWin(G,F,x-1.5,x+1.5,4.3,9.6,5.64,.9,0,'B');nisWin(G,F,-2.1,2.1,.15,3.0,5.66,1,0,'C');nisWin(G,F,-6.6,-2.6,.6,2.9,5.04,.8,0,'B');nisWin(G,F,2.6,6.6,.6,2.9,5.04,.8,0,'B');
+ nisRoof(W,F,-24,-8,-7,5,9.2,2.8,.9,'x',.7,DK);nisRoof(W,F,8,24,-7,5,9.2,2.8,.9,'x',.7,DK);nisRoof(W,F,-8,8,-7,5.6,10.4,4.6,1.2,'z',.7,DK);nisGable(W,F,-8,8,5.6,10.4,4.6,WD2);for(const x of[-24,24])W.tri(nisPt(F,x,9.2,-7),nisPt(F,x,9.2,5),nisPt(F,x,12,-1),WD,nisDir(F,x>0?1:-1,0,0));
+ nisBx(W,F,-5.4,5.4,3.35,3.6,5,9.4,DK);nisBx(W,F,-5.6,5.6,3.6,4.15,4.9,9.6,SN);for(const x of[-5,5])nisBx(W,F,x-.2,x+.2,-.3,3.35,8.9,9.3,DK);nisBulbs(G,F,-5.4,5.4,3.3,9.46,26,.15);nisBulbs(G,F,-23,-9,9.0,5.95,34,.16);nisBulbs(G,F,9,23,9.0,5.95,34,.16);nisChim(W,F,6.4,-3,12.4,2.6);
+ {const q=nisPt(F,0,4.75,9.72);nisBoard(B,'inn',q[0],q[1],q[2],F.h,3.0,1.25);}
+ // 前庭和停車場裡停著、蓋著雪的車；角落的除雪堆
+ [[-19,.03,0x35506e],[-16,-.05,0x8a8f94],[-12.9,.04,0x2f3338],[12.6,-.03,0x7c2f2b],[15.7,.05,0xc9cdd1]].forEach(([x,y,c])=>nisSnowCar(W,F,x,12.2,y,c));
+ {const K=nisFrameM(m,21,0);[[-19,.04,0x35604a],[-16,-.03,0x7c2f2b],[-13,.05,0x6d7378],[14,0,0x35506e],[17,.05,0xc9cdd1]].forEach(([x,y,c])=>nisSnowCar(W,K,x,1.5,y,c));for(const[x,z,r]of[[-28,3,3.2],[27.5,2.5,3.4]]){const q=nisPt(K,x,0,z),g=new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2);g.scale(r*1.25,r*.6,r);W.geo(CM.T(g,q[0],q[1]-.1,q[2],0,K.h),L(0xdde5ee));}}
+ for(const[x,z,r]of[[-30,24,4],[-34,16,3.6],[27,25,4.4],[33,17,3.8],[-13,35.5,2.6],[12,35.5,2.8]]){const q=nisPt(F,x,0,z),g=new THREE.SphereGeometry(1,12,6,0,Math.PI*2,0,Math.PI/2);g.scale(r*1.35,r*.6,r);W.geo(CM.T(g,q[0],q[1]-.1,q[2],0,F.h),L(0xdde5ee));}
+ for(const[x,z]of[[-9,20],[9,20],[-9,30],[9,30]]){const q=nisPt(F,x,0,z);W.geo(CM.T(new THREE.CylinderGeometry(.06,.09,3.2,6),q[0],q[1]+1.6,q[2]),L(0x3a3f45));W.geo(CM.T(new THREE.BoxGeometry(.34,.42,.34),q[0],q[1]+3.3,q[2]),L(0x3a3f45));W.geo(CM.T(new THREE.BoxGeometry(.5,.14,.5),q[0],q[1]+3.57,q[2]),SN);gl.push(q[0],q[1]+3.25,q[2]);}
+ // 停車格：黃框＋P，前面一支 P 牌
+ {const P=[],U=[],h0=S.s-4.1,h1=S.s+4.1,n=6;for(let i=0;i<n;i++){const a=h0+(h1-h0)*i/n,b=h0+(h1-h0)*(i+1)/n;for(const[s,d,u,v]of[[a,S.d+1.75,0,i/n],[a,S.d-1.75,1,i/n],[b,S.d+1.75,0,(i+1)/n],[b,S.d+1.75,0,(i+1)/n],[a,S.d-1.75,1,i/n],[b,S.d-1.75,1,(i+1)/n]]){const p=posAt(s,d);P.push(p.x,p.y+SNG.PLZ+.05,p.z);U.push(u,v);}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));const q=new THREE.Mesh(g,NIS.mat.slot);q.renderOrder=3;q.userData.nis='slot';world.add(q);NIS.slot=q;}
+ {const p=posAt(S.s+6.2,S.d);W.geo(CM.T(new THREE.CylinderGeometry(.05,.06,2.5,6),p.x,p.y+1.25,p.z),L(0x8d949b));nisBoard(B,'park',p.x-Math.sin(p.h)*.07,p.y+2.35,p.z-Math.cos(p.h)*.07,p.h+Math.PI,.95,.95);W.geo(CM.T(new THREE.BoxGeometry(1,.1,.2),p.x,p.y+2.88,p.z,0,p.h,0),SN);}
+ for(const s of[E.LOT2[0]-3,E.LOT2[1]+3]){const p=posAt(s,5.6);W.geo(CM.T(new THREE.CylinderGeometry(.07,.1,5.2,7),p.x,p.y+2.6,p.z),L(0x4a4f55));W.geo(CM.T(new THREE.BoxGeometry(.3,.4,.3),p.x,p.y+5.3,p.z),L(0x4a4f55));gl.push(p.x,p.y+5.15,p.z);}}
+// 煙囪的煙：每支 9 顆點，照時間往上飄（不吃三角形）
+function nisSmoke(){const A=NIS.smk||[];NIS.smk=null;NIS.smoke=null;if(!A.length)return;const P=[],K=[];A.forEach((q,i)=>{for(let k=0;k<9;k++){P.push(...q);K.push(k/9+i*.137,(i*7.3)%6.28);}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('ph',new THREE.Float32BufferAttribute(K,2));const m=new THREE.Points(g,NIS.mat.smoke);m.frustumCulled=false;m.renderOrder=5;m.userData.nis='smoke';world.add(m);NIS.smoke=m;}
+/* ---------- 材質、整體建造 ---------- */
+// 木板（pm）、混凝土（gw）的紋路：shader 照世界座標畫，不吃三角形也不用貼圖；遠的淡掉
+function nisSite(m){m.onBeforeCompile=sh=>{sh.vertexShader='attribute float gw,pm;varying float vGw,vPm,vSD;varying vec3 vSW,vSN;\n'+sh.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n vGw=gw;vPm=pm;vSW=position;vSN=normal;vSD=-mvPosition.z;');
+  sh.fragmentShader='varying float vGw,vPm,vSD;varying vec3 vSW,vSN;\nfloat nh(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.y);}float nn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(nh(i),nh(i+vec2(1.,0.)),f.x),mix(nh(i+vec2(0.,1.)),nh(i+1.),f.x),f.y);}float nl(float x,float p,float w,float s){float d=p*(.5-abs(fract(x/p)-.5));return 1.-smoothstep(w,w+s,d);}\n'
+   +sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ if(vGw+vPm>.5&&vSD<95.){vec3 an=abs(vSN);vec2 q=an.y>.6?vSW.xz:vec2(dot(vSW.xz,normalize(vec2(-vSN.z,vSN.x)+1e-5)),vSW.y);float fd=1.-smoothstep(28.,95.,vSD),s=.012+.0016*vSD;
+  if(vGw>.5){float st=nn(vec2(q.x*1.7,q.y*.22))*.6+nn(vec2(q.x*6.,q.y*.7))*.4,bl=nn(q*.55);diffuseColor.rgb*=1.-fd*(.26*nl(q.x,1.8,.012,s)+.2*nl(q.y,.9,.01,s)+.42*smoothstep(.5,.9,st)*(an.y>.6?.3:1.)+.16*(bl-.4));}
+  else{float r=floor(q.y/.19),j=nh(vec2(r,7.)),g=nn(vec2(q.x*1.1+j*40.,q.y*34.));diffuseColor.rgb*=1.+fd*(.34*(j-.5)+.22*(g-.5)-.5*nl(q.y,.19,.008,s)-.3*nl(q.x+j*3.6,3.6,.008,s));}}`);};return m;}
+function nisSlotTex(){return canvasTex(256,512,g=>{g.strokeStyle='#ffd100';g.lineWidth=26;g.strokeRect(17,17,222,478);g.fillStyle='rgba(255,209,0,.16)';g.fillRect(28,28,200,456);g.fillStyle='#ffd100';g.font='900 150px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('P',128,262);});}
+function nisMats(){if(NIS.mat)return;const L=o=>new THREE.MeshLambertMaterial(Object.assign({vertexColors:true},o));
+ const T=NIS.mat={field:L({map:MAT.terrain.map}),tree:L({side:THREE.DoubleSide}),pole:L({side:THREE.DoubleSide}),site:nisSite(L({side:THREE.DoubleSide})),tube:new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}),win:new THREE.MeshBasicMaterial({vertexColors:true,map:nisWinTex()}),slot:new THREE.MeshBasicMaterial({map:nisSlotTex(),transparent:true,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),
+  smoke:new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},px:{value:500},map:{value:lightTex},col:{value:new THREE.Color(.9,.92,.95)},far:{value:300}},
+   vertexShader:'attribute vec2 ph;uniform float t,px,far;varying float vA;void main(){float k=fract(t*.085+ph.x);vec3 p=position;p.y+=k*6.5;p.x+=k*k*3.2+sin(t*.6+ph.y+k*5.)*.25*k;p.z+=k*1.1*sin(ph.y);vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vA=smoothstep(0.,.08,k)*pow(1.-k,1.4)*(1.-smoothstep(far*.45,far,-mv.z));gl_PointSize=vA>0.?clamp(px*(.7+3.2*k)/max(-mv.z,1.),1.,400.):0.;}',
+   fragmentShader:'uniform vec3 col;varying float vA;void main(){float r=length(gl_PointCoord-.5)*2.;float a=(1.-smoothstep(.1,1.,r))*vA*.34;if(a<.01)discard;gl_FragColor=linearToOutputTexel(vec4(col,a));}'}),
+  sign:new THREE.MeshBasicMaterial({map:nisTex()}),ski:L({}),
+  glow:new THREE.PointsMaterial({map:lightTex,color:0xffd9a0,size:2.2,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}),
+  puff:new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},map:{value:lightTex},px:{value:500},col:{value:new THREE.Color(.93,.95,.98)}},
+   vertexShader:'attribute vec4 pv;uniform float t,px;varying float vA;void main(){float a=t-pv.w,k=clamp(a/2.6,0.,1.);vec3 p=position+pv.xyz*a*(1.-.45*k);p.y+=.35*a;vec4 mv=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*mv;vA=(a<0.||a>2.6)?0.:smoothstep(0.,.12,k)*(1.-smoothstep(.35,1.,k));gl_PointSize=vA>0.?clamp(px*(2.2+5.2*k)/max(-mv.z,.8),2.,900.):0.;vA*=smoothstep(.6,3.,-mv.z);}',
+   fragmentShader:'uniform sampler2D map;uniform vec3 col;varying float vA;void main(){vec2 q=gl_PointCoord-.5;float r=length(q)*2.;float a=smoothstep(1.,.1,r+.16*sin(q.x*17.+q.y*9.)*sin(q.y*21.-q.x*5.))*vA*.42;if(a<.01)discard;gl_FragColor=linearToOutputTexel(vec4(col,a));}'})};
+ for(const k in T)T[k].userData.shared=true;}
+function nisBuild(lv){nisMats();const E=NIS_E,CH=new Map(),GH=new Map(),mk=()=>({P:[],U:[],C:[]}),B=mk(),
+  Wat=k=>{k=typeof k==='number'?Math.floor(k/105):k;let b=CH.get(k);if(!b){b=new CM.Buf();b.hasPm=b.hasGw=true;CH.set(k,b);}return b;},Gat=k=>{k=typeof k==='number'?Math.floor(k/210):k;let b=GH.get(k);if(!b)GH.set(k,b=mk());return b;};   // 沿路約 100 m 一塊：看不到的整塊不畫
+ NIS.smk=[];nisTerrain();const F=nisField();nisForest(F);nisReseat();
+ nisGallery(Wat('gal'));nisBridge(Wat('brg'),F);nisFence(Wat);nisArrows();nisShelter(Wat('shl'),B);nisPass(Wat('pass'),B,Gat('pass'));nisVillage(Wat,B,Gat);
+ nisSign(B,Wat(86),'guide',86,5.6,3.6,2.7,2.6,1);nisSign(B,Wat(1532),'alt',1532,5.6,3.6,1.8,2.7,1);nisSign(B,Wat(1532),'eki',1566,5.2,1.9,1.9,2.5,1);nisSign(B,Wat(1890),'eng',1890,5.1,1.7,1.7,2.4,1);nisSign(B,Wat(3560),'junc',3560,5.6,3.4,2.55,2.6,1);
+ for(const b of CH.values()){const m=new THREE.Mesh(b.build(),NIS.mat.site);m.userData.nis='site';world.add(m);}
+ {const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(B.U,2));g.computeBoundingSphere();const m=new THREE.Mesh(g,NIS.mat.sign);m.userData.nis='sign';world.add(m);}
+ for(const G of GH.values()){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(G.P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(G.C,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(G.U,2));g.computeBoundingSphere();const m=new THREE.Mesh(g,NIS.mat.win);m.userData.nis='win';world.add(m);}
+ nisSmoke();
+ // 對向大車的雪煙：90 顆，重複使用
+ {const n=90,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));const a=new Float32Array(n*4);for(let i=0;i<n;i++)a[i*4+3]=-99;g.setAttribute('pv',new THREE.BufferAttribute(a,4));const m=new THREE.Points(g,NIS.mat.puff);m.frustumCulled=false;m.renderOrder=6;m.visible=false;m.userData.nis='puff';world.add(m);NIS.puff={m,n,i:0,acc:0,t:0,R:rng(551)};}
+ // 滑雪客扛的雪板（跟著人走）
+ {const b=new CM.Buf();for(const x of[-.05,.05])b.geo(CM.T(new THREE.BoxGeometry(.075,.03,1.72),x,0,0),CM.lin(x<0?0x9c3a34:0x35597f));const im=new THREE.InstancedMesh(b.build(),NIS.mat.ski,NIS_WK.length);im.count=0;im.frustumCulled=false;im.userData.nis=im.userData.v19=1;world.add(im);NIS.skis=im;}
+ // 峠頂停車場的入口：交給雪牆開口系統（開口、碰撞、出來要先停）
+ for(const k of['nisIn','nisOut'])SNG.pend.push({k,s:E.LOT,sd:1,hq:true,y0:posAt(E.LOT,0).y+SNG.PLZ});   // 入口在前、出口在後，開進去不用倒車就能出來
+ const y=nisYotei(),h=posAt(3250,0).h;y.position.set(Math.sin(h-.015)*560,0,Math.cos(h-.015)*560);
+ lv.gameWall=nisWall;}
+{const _s=sngSpec;sngSpec=function(e){if(e.k==='nisLot')return{c:[...NIS_E.LOT2],p:[NIS_E.LOT2[0]-7,NIS_E.LOT2[1]+7],fl:null,deep:true,min:40,shift:1};if(e.k==='nisIn'||e.k==='nisOut'){const m=e.s+(e.k==='nisIn'?-20:21);return{c:[m-7,m+7],p:[e.s-36,e.s+36],fl:null,deep:true,min:12,shift:3};}return _s.apply(this,arguments);};}
+// 覆道、防雪棚裡兩側是硬的牆；其他地方照原本（雪牆、橋欄杆）
+function nisWall(s,d){const E=NIS_E;if(!nisIn(E.GAL,s,.5)&&!nisIn(E.SHL,s,.5))return null;const ad=Math.abs(d);if(ad<=BANK)return false;WA.ax=0;WA.sgn=d>0?1:-1;WA.p=ad-BANK;WA.kind='rail';return true;}
+{const _b=visBuildLamps;visBuildLamps=function(lv){if(nisIs(lv)){VISL.list.length=0;VISL.im=null;VISL.glow=null;return;}return _b.apply(this,arguments);};}   // 山路沒有路燈；聚落的燈自己放
+{const _b=stBlockers;stBlockers=function(lv){const X=_b.apply(this,arguments);if(nisIs(lv))X.push([-50,1e5]);return X;};}
+{const _p=stPlan;stPlan=function(lv){const r=_p.apply(this,arguments);if(nisIs(lv)&&r)r.noDec=[[-50,1e5]];return r;};}   // 山路不放人孔蓋、修補痕、路邊雜物
+/* 世界都建好之後：覆道和防雪棚裡面的雪牆、反光桿、矢羽根收掉；羊蹄山那一段雪牆放低（看得到田野） */
+const NIS_WK_H=[[2900,1],[3000,.5],[3480,.5],[3620,.85]];
+function nisFinal(lv){const on=nisIs(lv)&&!!world;if(NIS.yo)NIS.yo.visible=false;for(const m of FJ.rings)if(on)m.scale.y=.5;else if(NIS.on&&!(lv&&lv.key==='fuji'))m.scale.y=1;NIS.on=on;for(const m of FJ.rings)if(m.renderOrder===-2.1&&(on||NIS.ringOff))m.visible=!on;NIS.ringOff=on;if(!on){NIS.puff=NIS.skis=NIS.glow=NIS.exit=NIS.smoke=NIS.slot=NIS.fox=null;return;}
+ const E=NIS_E,inS=s=>nisIn(E.SHL,s,.6),inG=s=>nisIn(E.GAL,s,.6);
+ for(const o of nisTerrs()){const vs=VISD.sides.find(q=>q&&q.geo.attributes.position===o.children[0].geometry.attributes.position),T=nisTerrGrid(o,(p,r,c,dd,y)=>{const ad=Math.abs(dd),s=p.s;let h=null;
+   if(inS(s)&&ad<9)h=ad<4.75?-.5:dd<0?Math.min(4.6,1.6+(ad-4.8)*2.2):1.1+(ad-4.8)*.25;
+   else if(inG(s)&&ad<9)h=ad<4.75?-.6:dd<0?5.7+(ad-4.8)*.25:-1.1-(ad-4.8)*.5;
+   else if(ad<9&&nisIn(E.BRG,s,-1.5))h=-24;
+   else if(ad<7&&s>2900&&y>.1&&!inBridge(s))h=.06+(y-.06)*nisKn(NIS_WK_H,s);
+   if(h!=null&&vs)vs.orig[(r*vs.cols+c)*3+1]=p.y+h;return h;});if(T)nisTerrDone(o,T);}
+ // 收掉站在裡面的小東西（反光桿、矢羽根…）
+ const gone=(s,ad)=>(nisIn(E.SHL,s,3)||nisIn(E.GAL,s,3))&&ad<7.5;let hid=0;world.traverse(o=>{if(!o.isInstancedMesh||o.userData.nis||treeIMs.includes(o))return;const{n,arr}=sngInstArr(o);let ch=false,hint=0;for(let i=0;i<n;i++){const k=i*16;if(arr[k]===0&&arr[k+5]===0)continue;const x=arr[k+12],z=arr[k+14];let b=-1;for(const s of[348,398,448,2070,2120,2175,2230,2280]){const q=pts[s];if((q.x-x)**2+(q.z-z)**2<1300){b=s;break;}}if(b<0)continue;const l=locate(x,z,b);if(!gone(l.s,Math.abs(l.d)))continue;for(let j=0;j<11;j++)arr[k+j]=0;hid++;ch=true;}if(ch)o.instanceMatrix.needsUpdate=true;});
+ nisThin();
+ VIS2.lastWinS=-1e9;VISG.dirty=true;NIS.stat.hid=hid;N5.statW=null;}
+queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const mr=Math.random;const r=_bw.apply(this,arguments);Math.random=visR;try{nisFinal(lv);}catch(e){nisLog(e,'final');}finally{Math.random=mr;}return r;};});
+/* ---------- NPC：對向大貨車（雪煙）、走在路邊的滑雪客、斑馬線行人（v19 的 ky1／ky2）、停車場的車 ---------- */
+// 走在路邊的人：[id, 起點 s, 離路中心 d, 方向, 走的範圍]
+const NIS_ST=[['pn6',1627.5,24.2,1],['pn7',1628.9,24.6,-1],['pn8',1652,24.4,-1],['pn9',3773.6,-9.1,1],['pn0',3774.9,-9.4,-1]];   // 峠頂門口、接駁巴士站牌後面（院子裡，車子開進開口也碰不到）站著的人
+const NIS_WK=[['pn1',3706,2.62,1,3700,3790],['pn2',3708.4,2.95,1,3702,3792],['pn3',3836,2.7,-1,3810,3842],['pn4',3872,-2.75,-1,3800,3880],['pn5',3874.5,-2.95,-1,3802,3882]];
+{const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!nisIs(lv))return o;
+ o.push({id:'nt1',kind:'truck',s:0,d:-1.45,dir:-1,v:0,ph:'wait',hide:1});
+ o.push({id:'nb1',kind:'bus',s:0,d:-1.5,dir:-1,v:0,ph:'wait',hide:1});
+ for(const w of NIS_WK)o.push({id:w[0],kind:'ped',along:1,s:w[1],d:w[2],dir:w[3],v:0,ph:'wait',hide:1});
+ for(const w of NIS_ST)o.push({id:w[0],kind:'ped',along:1,s:w[1],d:w[2],dir:w[3],v:0,ph:'stand',hide:0});
+ o.push({id:'nk1',kind:'car',s:1622,d:18.2,dir:1,v:0,park:1,hide:1},{id:'nk2',kind:'car',s:1661,d:18.2,dir:-1,v:0,park:1,hide:1});return o;};}
+{const _p=visNpcPose;visNpcPose=function(n){if(!n.along)return _p(n);const p=posAt(n.s,n.d);if(n.ph==='stand'&&n.gy==null)n.gy=Math.max(0,sngNewH(n.d>0?1:-1,n.s,Math.abs(n.d))-p.y);return{x:p.x,y:p.y+(n.gy||0),z:p.z,h:p.h+(n.dir<0?Math.PI:0)};};}
+const NIS_NP={};
+function nisNpc(st){for(const k in NIS_NP)NIS_NP[k]=null;const a=st&&st.npc;if(a)for(let i=0;i<a.length;i++)NIS_NP[a[i].id]=a[i];return NIS_NP;}
+const NIS_GO=190;   // 大貨車在前方 190 m 出現
+function nisTick(lv,st,c,dt){const E=NIS_E,[lf,lr]=carCorners(),front=c.s+lf,rear=c.s-lr,kmh=c.speed*KMH,N=nisNpc(st);
+ // 除雪車：在前面帶一小段路，快到峠頂就開進路邊讓車（不會一直被擋著）
+ {const q=GT.truck;if(q&&q.active&&!q.pull&&(q.s>1430||q.followT>9)){q.pull=true;coach('除雪車靠邊讓路了，照常往前開','info',2.6,4);}}
+ // 防雪棚
+ if(!st.shIn&&front>E.SHL[1]-125){st.shIn=1;if(kmh>32)coach('出口外面會結冰：在棚裡先減到 30','warn',2.8,4);}
+ if(st.shV==null&&front>=E.SHL[1]&&front<E.SHL[1]+30){st.shV=kmh;coach(kmh<=30?'速度剛好 ✓ 冰上輕輕帶過去':'冰面！不要急煞，油門放掉、方向盤握直',kmh<=30?'info':'danger',2.4,4);}
+ // 對向大貨車：遇到的地方固定在下坡最後的直線；經過之後雪煙罩過來
+ const t=N.nt1;if(t){if(t.ph==='wait'&&c.s>E.TRK+40){t.ph='gone';}else if(t.ph==='wait'&&c.s>E.TRK-NIS_GO*.55){let busy=false;for(const q of TR.cars)if(q.active&&q.dir<0&&q.s>c.s&&q.s<c.s+NIS_GO+50)busy=true;if(!busy||c.s>E.TRK-60){t.ph='go';t.hide=0;t.s=c.s+NIS_GO;t.v=44/KMH;for(const q of TR.cars)if(q.active&&q.dir<0&&q.s>c.s+40)q.active=false,q.obj.visible=false,q.wait=9;}}
+  if(t.ph==='go'){t.s-=t.v*dt;const x=c.s-t.s;if(!st.trSaid&&-x<150){st.trSaid=1;coach('對向大貨車捲著雪煙：先鬆油門、靠左','warn',3,4);}
+   if(x>-4&&x<34){const b=nisBlast(x);if(b>.35){st.blV=Math.max(st.blV||0,kmh);if(c.d<.62)st.blX=1;if(!st.blSaid){st.blSaid=1;coach('方向盤握直，馬上就看得到了','danger',1.8,5);}}}
+   if(x>75){t.ph='gone';t.hide=1;}}}
+ // 走在路邊的滑雪客
+ let near=99;for(let i=0;i<NIS_WK.length;i++){const w=NIS_WK[i],n=N[w[0]];if(!n)continue;const far=Math.abs(n.s-c.s);n.hide=far>170?1:0;if(far<95&&n.ph==='wait')n.ph='walk';
+  if(n.ph==='walk'){n.v=1.15;n.s+=n.dir*n.v*dt;if(n.dir>0&&n.s>w[5]||n.dir<0&&n.s<w[4]){n.ph='done';n.v=0;}}
+  if(rear<n.s+.5&&front>n.s-.5&&n.d>0){const g=n.d-c.d-lwHalf()-.3;near=Math.min(near,g);if(kmh>26||g<.35)st.wkBad=1;}}
+ if(near<98){st.wkMin=Math.min(st.wkMin==null?9:st.wkMin,near);if(st.wkBad&&!st.wkNow){st.wkNow=1;st.wkNear=(st.wkNear||0)+1;coach('離行人太近：放慢，往中線讓一點','danger',2,4);}}else{st.wkNow=0;st.wkBad=0;}
+ if(nisIn(E.VIL,c.s)&&c.s>E.VIL[0]+20)st.vilMax=Math.max(st.vilMax||0,kmh);
+ if(!st.vilSaid&&front>3672){st.vilSaid=1;coach('滑雪客走在車道上：放慢到 20，隔開一點過','warn',3,4);}
+ if(!st.yoSaid&&c.s>3085){st.yoSaid=1;coach('羊蹄山！這一段路很直，慢慢開','info',3,3);}
+ nisBusTick(st,c,dt,N.nb1,N,front,rear);nisFoxTick(st,c,dt,front);
+ // 度假村停車格：停住就算到（偏一點也算）；開過頭提醒倒回來
+ {const S=E.SLOT,hd=Math.abs(wrapA(c.psi-posAt(clamp(c.s,0,totalLen),0).h));if(!st.slSaid&&c.s>E.LOT2[0]-34){st.slSaid=1;coach('左邊黃框就是你的停車格：慢慢開進去停住','info',3.6,4);}
+  if(Math.abs(c.s-S.s)<3.4&&Math.abs(c.d-S.d)<1.8&&hd<.6&&kmh<1.2){st.inT=(st.inT||0)+dt;if(st.inT>.5){st.parked=1;gameRecEv('trig','停進度假村停車格');}}else st.inT=0;
+  if(!st.slBack&&c.s>S.s+7){st.slBack=1;coach('開過頭了：停下來，換 R 慢慢倒回黃框','warn',3.4,4);}}
+ // 峠頂休息（可以不停）
+ const inLot=c.d>6.5&&nisIn([1600,1680],c.s);if(inLot&&!st.rest&&kmh<1){st.rT=(st.rT||0)+dt;if(st.rT>1.2&&!guide.demo&&!guide.quiet){st.rest=1;nisCard('rest');VISW.carK=0;}}else if(!inLot)st.rT=0;
+ return null;}
+function lwHalf(){return car.userData.dims.wid/2;}
+/* 接駁巴士：你快追上走在車道上的人時，對向來一台巴士——路只夠一個人過，先跟在人後面等它過 */
+function nisBusTick(st,c,dt,b,N,front,rear){if(!b)return;const E=NIS_E;if(b.ph==='wait'){const w=N.pn1,w2=N.pn2,a=w&&w2?Math.min(w.s,w2.s):0;if(c.s>E.VIL[0]+150&&(!w||c.s>w.s)){b.ph='gone';return;}
+  if(w&&w.ph==='walk'&&c.s>E.VIL[0]&&a-front<30&&a>front){b.ph='go';b.hide=0;b.s=c.s+92;b.v=24/KMH;b.lv=0;}return;}
+ if(b.ph!=='go')return;const gap=b.s-5.5-front,in0=c.d-lwHalf()<-.1,x=c.s-b.s;   // in0：你的車壓過中線、擋在巴士前面
+ if(!st.bmSaid&&gap<70){st.bmSaid=1;coach('接駁巴士來了：先跟在行人後面，等它過再繞','warn',3.2,4);}
+ const tgt=in0&&gap>-10&&gap<26?clamp((gap-5)*.35,0,24/KMH):24/KMH;b.v+=clamp(tgt-b.v,-3.4*dt,1.4*dt);b.s-=b.v*dt;
+ if(in0&&gap>-10&&gap<24&&!st.bmBad){st.bmBad=1;coach('巴士過不來：退回自己的車道，讓它先過','danger',2.6,5);}
+ if(x>8&&!st.bmN){st.bmN=1;if(!st.bmBad)coach('巴士過了 ✓ 對向沒車，現在慢慢繞過行人','info',2.8,4);}
+ if(x>70||b.s<E.VIL[0]-60){b.ph='gone';b.hide=1;}}
+/* 北狐：大約一半的機會出現，地點和動作每次不一樣（在前面很遠的地方過馬路、或蹲在雪牆上看你）；不會朝車子跑 */
+const NIS_FXS=[[870,1],[2470,1],[2610,-1],[2680,1],[3095,-1],[3190,1],[3330,-1],[3420,1],[3560,-1]];
+function nisFoxOff(){if(NIS.fox){try{g23Rm(NIS.fox.id);}catch(e){}NIS.fox=null;}}
+// 狐狸腳下的高度：出現時先量好一排（離路 −8～8 m、每 0.4 m），之後每幀只查表
+function nisFoxH(s){const H=new Float32Array(41);for(let i=0;i<41;i++){const d=-8+i*.4,ad=Math.abs(d),y=posAt(s,d).y;H[i]=ad<3.7?y:lerp(y,sngNewH(d>0?1:-1,s,ad),clamp((ad-3.7)/.6,0,1));}return H;}
+function nisFoxY(d){const H=NIS.fox.H,u=clamp((d+8)/.4,0,39.999),i=u|0;return H[i]+(H[i+1]-H[i])*(u-i);}
+function nisFoxTick(st,c,dt,front){if(guide.quiet)return;let f=st.fx;if(!f){const r=Math.random(),F=NIS.foxForce,q=NIS_FXS[Math.floor(Math.random()*NIS_FXS.length)];f=st.fx={m:F?F[0]:r<.45?0:r<.78?1:2,s:F?F[1]:q[0],sd:q[1],ph:0,t:0,d:0};f.d=f.sd*5.4;nisFoxOff();
+  if(f.m){const id=g23Spawn('animal','fox',{visible:false});if(id<0)f.m=0;else{const e=G23.ents.get(id);NIS.fox={id,obj:e.obj,H:nisFoxH(f.s)};}}}
+ if(!f.m||f.ph===3||!NIS.fox)return;const D=f.s-front;let an='idle',h=0;f.t+=dt;
+ if(f.ph===0){if(D<-20){f.ph=3;return;}if(D>(f.m===1?Math.max(58,c.speed*4.4):110))return;if(f.m===1&&D<48){f.ph=3;return;}f.ph=1;f.t=0;}
+ const p=posAt(f.s,0);
+ if(f.m===1){const v=f.d*f.sd<-3.6?2.2:4.2;f.d-=f.sd*v*dt;an=v>3?'run':'walk';h=p.h-f.sd*Math.PI/2;if(!st.fxSaid){st.fxSaid=1;coach('北狐過馬路！輕輕放慢，不要急轉方向盤','info',2.6,4);}if(f.d*f.sd<-7.6)f.ph=3;}
+ else{if(f.ph===1&&(D<9||f.t>30)){f.ph=2;f.t=0;}if(f.ph===2){f.d+=f.sd*2.4*dt;an='run';h=p.h+f.sd*Math.PI/2;if(Math.abs(f.d)>9.5)f.ph=3;}else{h=Math.atan2(c.x-posAt(f.s,f.d).x,c.z-posAt(f.s,f.d).z);if(!st.fxSaid&&D<38){st.fxSaid=1;coach('雪牆上有一隻北狐在看你','info',2.4,2);}}}
+ const q=posAt(f.s,f.d);g23Upd(NIS.fox.id,{x:q.x,y:nisFoxY(f.d),z:q.z,h,anim:an,dt,visible:f.ph!==3});
+ if(f.m===1&&!f.hit&&Math.abs(f.d)<3.2&&state==='run'&&gameNpcHit(null,.36,.14,q.x,q.z,h)){f.hit=1;g23Viol('animal23','撞到狐狸','看到動物就先放慢；小動物衝出來時穩住方向盤煞車，不要猛打方向盤衝出路面');}}
+// 大車過去之後 x 公尺，雪煙多濃（0～1）
+function nisBlast(x){return x<0?0:clamp(x/7,0,1)*clamp((44-x)/26,0,1);}
+{const _t=v19Tick;v19Tick=function(lv,st,c,dt){if(!nisIs(lv))return _t(lv,st,c,dt);const T=lv.tunnel;lv.tunnel=null;let r;try{r=_t(lv,st,c,dt);}finally{lv.tunnel=T;}if(st.pend)return r;try{nisTick(lv,st,c,dt);}catch(e){nisLog(e,'tick');}return st.parked?{done:true}:r;};}
+function nisOncOk(s){const n=nisNpc(L._st).nt1;return !(n&&(n.ph==='go'||n.ph==='wait'&&s>NIS_E.TRK-420)||s>3420);}
+function nisLeadOk(s){return !(s>1380&&s<1800||s>3380);}
+
+{const _s=spawnOncoming;spawnOncoming=function(t,c){return nisIs(L)&&!nisOncOk(c.s)?false:_s(t,c);};}   // 大貨車那一段、聚落裡不放對向車
+{const _s=spawnLead;spawnLead=function(t,c){return nisIs(L)&&!nisLeadOk(c.s)?false:_s(t,c);};}
+// 大貨車現在在哪裡：平常看 NPC；重播時看畫面上那台車（重播只還原物件的位置）
+const NIS_TR={go:false,s:0,d:-1.45,v:0};
+function nisTruck(){const q=NIS_TR,n=nisNpc(L._st).nt1,o=VIS3.objs&&VIS3.objs.nt1;q.go=false;if(GR.on){if(o&&o.visible){const l=locate(o.position.x,o.position.z,clamp(Math.round(sim.s),0,pts.length-1));q.go=true;q.s=l.s;q.d=l.d;q.v=44/KMH;}}else if(n&&n.ph==='go'){q.go=true;q.s=n.s;q.d=n.d;q.v=n.v;}return q;}
+{const _ro=gameRepObjs;gameRepObjs=function(){const a=_ro.apply(this,arguments);if(nisIs(L)){for(const k in VIS3.objs)a.push(VIS3.objs[k]);if(NIS.fox)a.push(NIS.fox.obj);}return a;};}   // 重播也要看得到大貨車、巴士、行人、狐狸
+{const _v=visLvPose;visLvPose=function(){if(GR.on&&nisIs(L))return;return _v.apply(this,arguments);};}
+{const _r=g23RouteEv;g23RouteEv=function(lv){if(!nisIs(lv))return _r.apply(this,arguments);const s0=lv.signs,a=_r.apply(this,arguments);lv.signs=s0;return a.filter(e=>e.k!=='animal'&&!NIS_BUSY.some(b=>e.s>b[0]&&e.s<b[1]));};}   // 隨機事件避開這一關自己的重點段落；動物用自己的北狐
+const NIS_BUSY=[[250,760],[1180,1720],[1980,2430],[2700,3060],[3560,4200]];
+/* 教練示範 */
+{const _c=v19Coach;v19Coach=function(r,lv){if(!nisIs(lv))return _c(r,lv);const T=lv.tunnel;lv.tunnel=null;let o;try{o=_c(r,lv);}finally{lv.tunnel=T;}
+ try{const c=sim,st=lv._st||{},N=nisNpc(st),E=NIS_E,front=c.s+carCorners()[0];let cap=1e9,say=null,ln=null;const t=N.nt1;
+  const to=(D,v,why)=>{const a=Math.sqrt(v*v+2*.9*Math.max(D,0));if(a<cap){cap=a;say=why;}};
+  if(front<E.ICE[1])to(E.SHL[1]-10-front,28/KMH,'出口外面會結冰：在棚裡先慢下來');
+  if(t&&t.ph==='go'){const x=c.s-t.s;if(x<46&&x>-120){to(-x-45,32/KMH,'對向大貨車：鬆油門、靠左、握直');ln=1.75;}}
+  const b=N.nb1,wait=b&&b.ph==='go'&&b.s+6>c.s;if(wait)for(let i=0;i<2;i++){const n=N[NIS_WK[i][0]],D=n?n.s-front:-9;if(D>0&&D<60)to(D-6.5,1.1,'接駁巴士來了：先跟在行人後面，等它過');}
+  for(let i=0;i<NIS_WK.length;i++){const n=N[NIS_WK[i][0]];if(!n||n.hide||n.d<0)continue;const D=n.s-front;if(D>-7&&D<60){to(D-9,19/KMH,'路邊有人走：放慢，往中線讓一點');if(D<26&&!wait)ln=.35;}}
+  const S=E.SLOT;if(c.s>S.s-46){to(S.s-.2-c.s,0,'左邊黃框：慢慢開進去停住');if(c.s>S.s-30)ln=0;}
+  if(ln!=null){const look=c.s>S.s-30?4.5+Math.max(c.u,0)*.5:6+Math.max(c.u,0)*.7,ls=Math.min(c.s+look,totalLen-1);if(c.s>S.s-30){const k=clamp((ls-(S.s-22))/16,0,1);ln=1.5+(S.d-1.5)*k*k*(3-2*k);}const a=posAt(ls,ln),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);o.steer=clamp(ang*2.2+(c.speed>4?c.beta*2.5:0),-1,1);}
+  if(cap<.35&&c.s>S.s-3&&c.speed<1.2){o.thr=0;o.brk=.5;}else if(cap<1e8){const e=c.speed-cap;if(e>.25){o.thr=0;o.brk=Math.max(o.brk,clamp(e*.3,.08,.7));}else if(e>-.3)o.thr=Math.min(o.thr,.04);if(say&&cap<c.speed+.5)guide.say=say;}
+ }catch(e){nisLog(e,'coach');}return o;};}
+const NIS_FAIL={truck:['你和對向的大貨車撞上了。','大貨車後面的雪煙會讓你一兩秒看不到路：看到它就先鬆油門、靠左，看不見時方向盤保持不動。'],ped:['你撞到了走在路邊的行人。','聚落裡雪牆佔掉了路邊，人只能走在車道上：放慢到 20，對向沒車時往中線讓開再過。'],bus:['你和接駁巴士撞上了。','聚落的路被雪牆擠窄了：對向有巴士時先跟在行人後面，等它過去再往中線繞。'],park:['你擦撞了停車場裡的車。','停車場的雪被壓得很滑，慢慢開、慢慢轉。']};
+{const _f=v19Fail;v19Fail=function(kind){if(nisIs(L)&&NIS_FAIL[kind])return NIS_FAIL[kind];return _f(kind);};}
+/* ---------- 每幀：天氣照位置變化、覆道／防雪棚的明暗、雪煙、放晴、傍晚的光 ---------- */
+const _nisA=new THREE.Color(),_nisB=new THREE.Color();
+function nisState(){const lv=L,st=lv._st||{},s=clamp(sim.s-(VIEW.cockpit?0:5.5),0,totalLen),E=NIS_E;let w=nisKn(NIS_WX,s);if(st.rest&&s>1780&&s<2060)w*=.5;
+ NIS.wx=w;NIS.sun=nisKn(NIS_SUN,s);NIS.warm=nisKn(NIS_WARM,s);NIS.gal=clamp((s-E.GAL[0])/8,0,1)*clamp((E.GAL[1]-s)/8,0,1);NIS.tin=clamp((s-E.SHL[0])/8,0,1)*clamp((E.SHL[1]-s)/4,0,1);NIS.wxV=w*(1-Math.max(NIS.gal*.98,NIS.tin));
+ const t=nisTruck();NIS.blast=t.go?nisBlast(s-t.s):0;}
+function nisFrame(P){const S=VIS3_SAVE,mu=sky.userData.mtnMat.uniforms,tu=visDome.material.uniforms.top.value,w=NIS.wx,su=NIS.sun,wa=NIS.warm,ti=NIS.tin,ga=NIS.gal,bl=NIS.blast;
+ NIS.sc.copy(sun.color);S.nis=1;
+ // 霧（看多遠）：雪越大越近，放晴後很遠
+ let d=S.fd*(1-.6*su);d+=(.0168*QL.fogMul-d)*w;if(bl>0)d=Math.max(d,.15*bl);scene.fog.density=d;
+ const f=scene.fog.color;f.lerp(_nisA.setHex(0xc9d1d9),.8*w);f.lerp(_nisA.setHex(0xc4dbf1),.72*su*(1-w));f.lerp(_nisA.setHex(0xf2c79e),.5*wa);if(bl>0)f.lerp(_nisA.setHex(0xeef2f6),bl);scene.background.copy(f);
+ tu.lerp(_nisA.setHex(0x2f74c4),.78*su*(1-w));tu.lerp(_nisA.setHex(0x5f7db4),.45*wa);
+ sun.intensity*=(1-.68*w)*(1+(.38-.2*wa)*su)*(1-.75*ga);hemi.intensity*=(1-.10*su-.24*wa)*(1-.5*ga);hemi.color.lerp(_nisA.setHex(0xa8b9e6),.6*wa);sun.color.lerp(_nisA.setHex(0xffb878),.75*wa);
+ if(ti>0){sun.intensity*=1-.75*ti;hemi.intensity*=1-.3*ti;hemi.color.lerp(_nisA.setHex(0xaebfd0),.8*ti);hemi.groundColor.lerp(_nisA.setHex(0x59626b),.8*ti);}
+ const hz=clamp((d-.0095)/.005,0,1),far=Math.min(900,(hz>0?2.8:2.35)/d);mu.haze.value=lerp(Math.max(mu.haze.value,.45+.55*hz),.45,su*(1-hz));visCloud.visible=visCloud.visible&&hz<.5;tu.lerp(f,Math.max(hz*.9,w*.85));sky.visible=hz<=.85;
+ if(Math.abs(camera.far-far)>.5){camera.far=far;camera.updateProjectionMatrix();sky.scale.setScalar(Math.min(1,far*.92/700));}
+ flakes.visible=NIS.wxV>.03&&bl<.6;
+ if(NIS.yo){const k=nisKn([[2290,0],[2700,.18],[2960,.45],[3110,1]],sim.s);NIS.yo.visible=k>.01&&sky.visible;NIS.yoU.k.value=k;NIS.yoU.warm.value=wa;}
+ if(NIS.exit){NIS.exit.visible=ti>.02;NIS.exit.material.opacity=ti*lerp(.35,.97,clamp((NIS_E.SHL[1]-sim.s-6)/60,0,1));}
+ NIS.mat.glow.opacity=clamp((wa-.5)*.6,0,.26);
+ const q=hqLevel();if(NIS.forestQ!==q&&NIS.forest){NIS.forestQ=q;const k=q?1:.46;for(let i=0;i<NIS.forest.length;i++){const m=NIS.forest[i];m.count=Math.ceil(m.userData.nisN*k);}}}
+{const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(nisIs(L)&&world&&state!=='menu'&&NIS.on)try{nisState();nisFrame(P);}catch(e){nisLog(e,'frame');}};}
+{const _r=visWeatherRestore;visWeatherRestore=function(){if(VIS3_SAVE.nis){VIS3_SAVE.nis=0;sun.color.copy(NIS.sc);}return _r.apply(this,arguments);};}
+{const _f=visFrame3;visFrame3=function(dt,P){const on=nisIs(L)&&NIS.on&&state!=='menu';if(!on)return _f(dt,P);const W=VISW,h0=W.heavy,k=NIS.wxV;W.tipI=9;W.heavy=k>.18?1:0;try{_f(dt,P);}finally{W.heavy=h0;}
+ try{const v=clamp((k-.15)/.85,0,1);if(VIS3.streak.visible){const n=VIS3.streak.geometry.drawRange.count;VIS3.streak.geometry.setDrawRange(0,Math.floor(n/6*v)*6);}if(VIS3.curt.visible)VIS3.curt.material.uniforms.k.value*=v;
+  if(NIS.sun>.3)W.carK=Math.max(0,W.carK-dt*.05);nisPuff(dt);nisSkis();}catch(e){nisLog(e,'frame3');}};}
+{const _c=visCkSnow;visCkSnow=function(){return nisIs(L)&&NIS.on?2.6*NIS.wxV+(NIS.blast>.3?1.5:0):_c();};}
+{const _h=hqScene;hqScene=function(){const o=_h();if(nisIs(L)&&NIS.on){o.heavy=NIS.wx>.5;o.snowing=NIS.wx>.04;o.white=NIS.blast>.3?1:0;}return o;};}
+// 大貨車捲起的雪煙：從車尾兩側撒出來，留在路上慢慢散
+function nisPuff(dt){const Q=NIS.puff;if(!Q)return;const U=NIS.mat.puff.uniforms;Q.t+=dt;U.t.value=Q.t;U.px.value=renderer.domElement.height*.62;if(NIS.smoke){const V=NIS.mat.smoke.uniforms;V.t.value=Q.t;V.px.value=U.px.value;V.far.value=Math.min(320,camera.far);NIS.smoke.visible=NIS.wx<.9;}U.col.value.copy(scene.fog.color).lerp(_nisB.setRGB(.95,.97,1),.6);
+ const t=nisTruck(),go=t.go;if(go)Q.last=Q.t;Q.m.visible=Q.last!=null&&Q.t-Q.last<2.6;
+ if(!go||state!=='run'&&!GR.on)return;Q.acc+=dt;const P=Q.m.geometry.attributes.position,V=Q.m.geometry.attributes.pv,R=Q.R;let ch=false;while(Q.acc>.026){Q.acc-=.026;const i=Q.i=(Q.i+1)%Q.n,sd=R()<.5?-1:1,p=posAt(clamp(t.s+3.2+R()*2,0,totalLen),t.d+sd*(1.1+R()*.5)),lx=Math.cos(p.h),lz=-Math.sin(p.h),bk=-t.v*.35;
+  P.setXYZ(i,p.x,p.y+.35+R()*1.3,p.z);V.setXYZW(i,lx*sd*(1+R()*1.6)+Math.sin(p.h)*bk,.5+R()*.9,lz*sd*(1+R()*1.6)+Math.cos(p.h)*bk,Q.t);ch=true;}if(ch)P.needsUpdate=V.needsUpdate=true;}
+const _nisM=new THREE.Matrix4(),_nisQ=new THREE.Quaternion(),_nisE=new THREE.Euler(0,0,0,'YXZ'),_nisS=new THREE.Vector3(1,1,1),_nisP=new THREE.Vector3();
+function nisSkis(){const im=NIS.skis;if(!im)return;let n=0;const a=L._st&&L._st.npc;if(a)for(let i=0;i<a.length;i++){const q=a[i];if(!q.along||q.hide||q.ph==='stand')continue;const o=VIS3.objs[q.id];if(!o||GR.on&&!o.visible)continue;const p=o.position,h=o.rotation.y;_nisE.set(-.42,h+.06,0);_nisQ.setFromEuler(_nisE);_nisP.set(p.x+Math.cos(h)*.19-Math.sin(h)*.12,p.y+1.56,p.z-Math.sin(h)*.19-Math.cos(h)*.12);im.setMatrixAt(n++,_nisM.compose(_nisP,_nisQ,_nisS));}if(im.count!==n||n){im.count=n;im.instanceMatrix.needsUpdate=true;}}
+/* ---------- 卡片：開場快轉、峠頂休息 ---------- */
+gameCss('#nisCard{position:absolute;left:50%;top:194px;transform:translateX(-50%);width:max-content;max-width:min(320px,86vw);box-sizing:border-box;padding:8px 14px 9px;border-radius:13px;background:rgba(12,20,30,.86);color:#eef4fa;border:1px solid rgba(255,255,255,.16);z-index:30;pointer-events:none;transition:opacity .4s;text-align:center;font-size:14.5px;line-height:1.4}'+
+ '#nisCard.off{opacity:0}#nisCard b{color:#ffd100;font-weight:800;margin-right:7px;white-space:nowrap}#nisCard .h{display:block;font-size:16.5px;font-weight:800}@media (orientation:landscape){#nisCard{top:8px;max-width:44vw}}');
+// 小卡片：放在上方的天空裡，不壓到路；車子一動就收掉
+function nisCard(kind){try{let el=$('nisCard');if(!el){el=gameEl('div','off','',$('hud'));el.id='nisCard';}
+ const W=(kind==='rest'?['中山峠','休息 15 分鐘','熱的揚げいも下肚，車上的雪也清掉了']:['快轉 ▶▶','新千歲機場 → 札幌市南區','你從定山渓接手']).map(x=>i18nT(x));   // 建的時候就翻好，英文不會閃一下中文
+ el.innerHTML='<span><b>'+W[0]+'</b><span>'+W[1]+'</span></span><span class="h">'+W[2]+'</span>';
+ el.classList.remove('off');NIS.card=el;NIS.cardK=kind;nisCardPlace();for(const ms of[60,220,600])setTimeout(()=>nisCardPlace(),ms);NIS.cardT=kind==='rest'?4:5;}catch(e){nisLog(e,'card');}}
+// 位置：排在上方所有按鈕、教練字卡的下面（直拿、橫拿、英文字卡兩行都不會疊到）；沒有空位就收掉，不壓到路
+function nisCardPlace(){const el=NIS.card;if(!el)return;const q=el.getBoundingClientRect();let b=0;for(const id of['m9left','coach','bPause','m9moreBtn','gmLim']){const e=$(id);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.left<q.right+4&&r.right>q.left-4&&r.top<innerHeight*.45)b=Math.max(b,r.bottom);}if(b+7+q.height>innerHeight*.4){nisCardOff();return;}if(b&&Math.abs(b+7-q.top)>1.5)el.style.top=Math.round(b+7-(el.offsetParent?el.offsetParent.getBoundingClientRect().top:0))+'px';}
+function nisCardOff(now){const el=NIS.card;if(!el)return;NIS.cardT=0;el.classList.add('off');if(now){el.remove();NIS.card=null;}}
+queueMicrotask(()=>{const _s=startRun;startRun=function(){nisCardOff(true);nisFoxOff();const r=_s.apply(this,arguments);try{if(state==='run'&&nisIs(L)&&!tut)nisCard('start');}catch(e){nisLog(e,'start');}return r;};
+ const _m=openMenu;openMenu=function(){nisCardOff(true);nisFoxOff();return _m.apply(this,arguments);};const _d=startDemo;startDemo=function(){nisCardOff(true);nisFoxOff();return _d.apply(this,arguments);};});
+{const _g=gameGhostStep;gameGhostStep=function(dt){const r=_g.apply(this,arguments);if(NIS.cardT>0){NIS.cardT-=dt;if(((NIS.cardN=(NIS.cardN||0)+1)&15)===0)nisCardPlace();if(NIS.cardK==='start'&&sim.speed>1.4)NIS.cardT=Math.min(NIS.cardT,.6);if(NIS.cardT<=0)nisCardOff();}return r;};}
+// 這一關的人（扛雪板的、峠頂門口的）穿雪衣：顏色鮮明，不穿裙子
+const NIS_WEAR=[[0xb8402f,0x2b2e33],[0x2f66a0,0x3b3f46],[0xd8a02c,0x24262b],[0x3c7d58,0x2b2e33],[0x7a4d92,0x33363c],[0x2b3346,0x24262b],[0xc9c3b6,0x3b3f46],[0x5a5e48,0x2b2e33]];
+{const _p=pplGather;pplGather=function(out){const r=_p.apply(this,arguments);if(nisIs(L))for(let i=0;i<out.length;i++){const a=out[i],k=a.key;if(typeof k==='string'&&k.startsWith('v3pn')){const w=NIS_WEAR[(k.charCodeAt(4)-49)&7];a.type='down';a.c1=w[0];a.c2=w[1];a.skirt=false;}}return r;};}
+/* ---------- 防雪棚裡的聲音：外面的風聲沒了、胎噪引擎變悶、加上棚壁的回音；只在這一關，離開就關掉 ---------- */
+function nisEcho(ctx){if(NIS.au&&NIS.au.ctx===ctx)return NIS.au;const B=fxBus(ctx),n=Math.floor(ctx.sampleRate*1.25),b=ctx.createBuffer(2,n,ctx.sampleRate);for(let c=0;c<2;c++){const A=b.getChannelData(c),R=rng(7100+c);let lp=0;for(let i=0;i<n;i++){const t=i/ctx.sampleRate,k=.5*Math.exp(-t*3);lp+=((R()*2-1)-lp)*(.12+k);A[i]=lp*Math.exp(-t*4.2)*(t<.012?t/.012:1);}for(const[t,g]of[[.019,.55],[.037,.42],[.061,.3]])A[Math.floor((t+c*.004)*ctx.sampleRate)]+=g;}
+ const send=ctx.createGain(),cv=ctx.createConvolver(),wet=ctx.createGain(),lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;cv.buffer=b;send.gain.value=0;wet.gain.value=.9;send.connect(cv);cv.connect(lp);lp.connect(wet);wet.connect(B.out);return NIS.au={ctx,send,on:false,B};}
+{const _fd=fxDrive;fxDrive=function(dt){const nis=nisIs(L)&&NIS.on&&state!=='menu',W=VISW,h0=W.heavy;if(nis)W.heavy=NIS.wxV>.45?1:0;try{_fd(dt);}finally{W.heavy=h0;}
+ const ctx=audio.ctx,P=FXA.parts;if(!ctx||!P)return;try{const k=nis?Math.max(NIS.tin,NIS.gal*.45):0;if(k<.02&&!(NIS.au&&NIS.au.on))return;const A=nisEcho(ctx),t=ctx.currentTime,set=(q,v,c)=>{q.cancelScheduledValues(t);q.setTargetAtTime(v,t,c);};
+  if(k>=.02&&!A.on){A.on=true;for(const b of['eng','sfx','amb'])A.B[b].connect(A.send);}   // 沒進棚就不接，回音不佔運算
+  const run=state==='run';set(A.send.gain,run?k*.85:0,.12);if(k<.02){if(!A.off)A.off=t+1.6;if(t>A.off){A.off=0;A.on=false;for(const b of['eng','sfx','amb'])try{A.B[b].disconnect(A.send);}catch(e){}}return;}A.off=0;
+  if(run){const v=Math.abs(sim.u||0),q=clamp(v/9,0,1);set(P.elp.frequency,lerp(900,340,k),.15);if(P.s13ehs)set(P.s13ehs.gain,-7-9*k,.15);set(P.tbp.frequency,lerp(700,330,k),.15);set(P.wg.gain,.012*(1-k*.85)*q,.2);if(P.s13rg)set(P.s13rg.gain,(.10+.12*k)*q*(VIEW.cockpit?.8:1),.15);}
+ }catch(e){nisLog(e,'audio');}};}
+/* ---------- 車內導航 ---------- */
+N1NAV_DB.niseko={dest:['ニセコ リゾート駐車場','Niseko resort parking'],roads:[[0,3600,'nat',['国道230号','Route 230'],'230'],[3600,9e9,'gen',['ニセコ方面','To Niseko']]],
+ pts:[{s:3600,to:['ニセコ方面','Niseko'],at:['羊蹄山麓','Foot of Mt. Yotei']}],fac:[{s:60,n:['定山渓','Jozankei']},{s:1640,n:['中山峠 駐車場','Nakayama Pass parking']},{s:4082,n:['リゾート P','Resort P']}]};
+/* ---------- 說明頁：路線圖（上面是路線、下面是高低起伏＋天氣）、不能改時段（這一關的天氣和光線跟著路走） ---------- */
+const NIS_MK=[[398,'覆道：柱子外面是溪谷'],[600,'溪谷大彎橋：橋面會結冰'],[1300,'大雪，除雪車在前面帶一段'],[1640,'中山峠：左邊停車場可以休息'],[2175,'防雪棚：裡面乾，出口結冰'],[2900,'對向大貨車的雪煙'],[3250,'放晴，羊蹄山在正前方'],[3760,'二世谷聚落：行人、接駁巴士'],[4082,'度假村停車場：停進黃框']];
+const NIS_COL=['#8fb7d6','#cfd9e4','#ffffff','#9aa7ff','#7fd0ff','#ffd100','#ff9f6b'];
+function nisMap(lv){const Z=lv.zones,W=340,T=totalLen,P=pts.filter((p,i)=>i%10===0),yMx=Math.max(...P.map(p=>p.y)),yMn=Math.min(...P.map(p=>p.y)),n=v=>v.toFixed(1);
+ // 上：路線（轉成由左往右）
+ const a0=pts[0],a1=pts[pts.length-1],an=Math.atan2(a1.x-a0.x,a1.z-a0.z),c=Math.cos(an),q=Math.sin(an),U=P.map(p=>{const dx=p.x-a0.x,dz=p.z-a0.z;return[dx*q+dz*c,dx*c-dz*q,p.s];}),u0=Math.min(...U.map(p=>p[0])),u1=Math.max(...U.map(p=>p[0])),v0=Math.min(...U.map(p=>p[1])),v1=Math.max(...U.map(p=>p[1])),k=(W-44)/(u1-u0),X=p=>22+(p[0]-u0)*k,Y=p=>74-(p[1]-(v0+v1)/2)*k,at=s=>U[Math.min(U.length-1,Math.round(s/10))];
+ let o='<svg class="nismap" viewBox="0 0 '+W+' 300" width="100%" role="img" aria-label="路線圖">';
+ Z.forEach((z,i)=>{const e=(Z[i+1]||{s:1e9}).s,g=U.filter(p=>p[2]>=z.s-10&&p[2]<=e+10);if(g.length>1)o+='<polyline fill="none" stroke="'+NIS_COL[i%7]+'" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" points="'+g.map(p=>n(X(p))+','+n(Y(p))).join(' ')+'"/>';});
+ const mk=(x,y,i)=>'<circle cx="'+n(x)+'" cy="'+n(y)+'" r="8.5" fill="#0f1a26" stroke="#fff" stroke-width="1.6"/><text x="'+n(x)+'" y="'+n(y+4)+'" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">'+(i+1)+'</text>';
+ NIS_MK.forEach((m,i)=>{const p=at(m[0]);o+=mk(X(p),Y(p)+(i%2?-15:15),i);});
+ // 下：高低起伏（只有峠頂標高是真的，其他是遊戲裡的比例）＋雪量
+ const gx=s=>16+s/T*(W-32),gy=y=>262-(y-yMn)/(yMx-yMn)*66;Z.forEach((z,i)=>{const e=Math.min(T,(Z[i+1]||{s:1e9}).s);let d='M'+n(gx(z.s))+' 276';for(let s=z.s;s<=e;s+=10)d+='L'+n(gx(s))+' '+n(gy(pts[Math.round(s)].y));o+='<path d="'+d+'L'+n(gx(e))+' 276Z" fill="'+NIS_COL[i%7]+'" opacity=".85"/>';});
+ for(let s=80;s<2500;s+=88){const w=nisKn(NIS_WX,s),top=Math.abs(s-1640)<300?2:9;for(let j=0;j<Math.min(top,Math.round(w*4));j++){const x=gx(s)+(j%2)*3-1,y=158+j*8.5+((s/88)%2)*4;o+='<path d="M'+n(x-2.4)+' '+n(y)+'h4.8M'+n(x-1.2)+' '+n(y-2.1)+'l2.4 4.2M'+n(x+1.2)+' '+n(y-2.1)+'l-2.4 4.2" stroke="#dfeaf5" stroke-width="1" opacity=".9"/>';}}
+ {const x=gx(3250);o+='<circle cx="'+n(x)+'" cy="172" r="9" fill="#ffd100"/>';for(let i=0;i<8;i++){const a=i*Math.PI/4;o+='<path d="M'+n(x+Math.cos(a)*12)+' '+n(172+Math.sin(a)*12)+'L'+n(x+Math.cos(a)*16)+' '+n(172+Math.sin(a)*16)+'" stroke="#ffd100" stroke-width="2.2" stroke-linecap="round"/>';}}
+ o+='<text x="'+n(gx(1640))+'" y="187" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">835 m</text>';
+ NIS_MK.forEach((m,i)=>{o+=mk(gx(m[0]),Math.min(262,gy(pts[m[0]].y)+13),i);});
+ o+='<text x="16" y="293" font-size="12" fill="#c6d3df">'+i18nT('定山渓')+'</text><text x="'+n(gx(1640))+'" y="293" text-anchor="middle" font-size="12" fill="#c6d3df">'+i18nT('中山峠')+'</text><text x="'+(W-14)+'" y="293" text-anchor="end" font-size="12" fill="#c6d3df">'+i18nT('二世谷')+'</text></svg>';
+ return o+'<ol class="nisleg">'+NIS_MK.map((m,i)=>'<li><b>'+(i+1)+'</b><span>'+m[1]+'</span></li>').join('')+'</ol>';}
+gameCss('#gmMap svg.nismap{max-height:none;background:rgba(255,255,255,.04)}.nisleg{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px;font-size:14.5px;line-height:1.35}.nisleg li{display:flex;gap:9px;align-items:center}.nisleg b{flex:none;width:21px;height:21px;border-radius:50%;border:1.5px solid #fff;display:grid;place-items:center;font-size:12px}');
+{const _m=gameRouteMap;gameRouteMap=function(lv){if(nisIs(lv))try{return nisMap(lv);}catch(e){nisLog(e,'map');}return _m.apply(this,arguments);};}
+{const _b=gameBriefExtras;gameBriefExtras=function(lv){const r=_b.apply(this,arguments);if(nisIs(lv)){const t=$('gmTod');if(t)t.hidden=true;}return r;};}
+/* ---------- 登記：關卡、地圖、英文 ---------- */
+i18n17o('NIS',{'新千歲 → 二世谷（中山峠）':'New Chitose → Niseko (Nakayama Pass)','路線 · 北海道':'Route · Hokkaido',
+'越往上雪越大的國道 230 號、中山峠休息、防雪棚出口的冰、連續下坡，放晴後羊蹄山就在正前方。':'Route 230 with snow that thickens as you climb, a break at Nakayama Pass, ice at the snow-shelter exit, a long descent, then clear skies with Mt. Yotei straight ahead.',
+'橋 凍結注意':'Bridge: ice','前面是橋：橋上比較容易結冰':'Bridge ahead: bridges freeze first','開始下山：先換 B 檔':'Descent starts: shift to B','防雪棚：棚裡是乾的，出口會結冰':'Snow shelter: dry inside, icy at the exit','長下坡：B 檔拖住車速':'Long downhill: let B hold your speed','前面有斑馬線':'Crosswalk ahead',
+'定山渓：國道 230 號':'Jozankei: Route 230','上山：雪越來越大':'The climb: heavier snow','中山峠':'Nakayama Pass','下山與防雪棚':'Descent and snow shelter','連續下坡':'Long downhill','羊蹄山':'Mt. Yotei','二世谷聚落':'Niseko village',
+'從定山渓上山，目標中山峠。先慢慢開，熟悉一下雪路':'From Jozankei up to Nakayama Pass. Start gently and get a feel for the snow','雪越下越大：開近光燈，看路邊上方的紅白箭頭':'Snow is getting heavier: low beams on, follow the red-and-white arrows overhead','快到中山峠了：左邊停車場可以休息，不停也行':'Nearly at the pass: you can rest in the lot on the left, or just drive on','開始下山：換 B 檔':'Heading down: shift to B','雪停了，路還很滑：B 檔慢慢下':'The snow has stopped but the road is still slippery: stay in B','放晴了，正前方是羊蹄山':'Clear skies: Mt. Yotei straight ahead','進聚落了：路邊有人走，放慢到 30 以下':'Entering the village: people walk along the road, slow to under 30','靠左開：開在中央線左邊':'Keep left of the center line',
+'新千歲機場取車後，往札幌市南區這一段先快轉，你從定山渓接手：沿國道 230 號上中山峠（標高 835 公尺），越往上雪越大；峠頂可以停下來休息。下山先經過防雪棚，再來是連續下坡，過了雪雲就放晴，羊蹄山在正前方，最後開進二世谷的聚落，停進度假村的停車格。（路線為代表性片段，經示意壓縮，不代表該路段實況。）':'After picking up the car at New Chitose Airport, the stretch to southern Sapporo is fast-forwarded and you take over at Jozankei: up Route 230 to Nakayama Pass (835 m), with snow thickening as you climb and a place to rest at the top. On the way down there is a snow shelter, then a long descent; past the clouds it clears up with Mt. Yotei straight ahead, and you finish in a Niseko village, parked at the resort. (Representative excerpts, compressed for the game; not the actual condition of the road.)',
+'上山雪越來越大：開近光燈（遠光會被雪反光，更看不到），跟著路邊上方的紅白箭頭（矢羽根）開。':'Snow gets heavier on the climb: use low beams (high beams bounce off the snow and you see less) and follow the red-and-white arrows above the roadside (yabane).','中山峠左邊的停車場可以停：休息完車上的雪清掉了，下山時雪也會小一點。':'You can stop in the lot on the left at Nakayama Pass: after a break the snow is cleared off the car and it snows a little less on the way down.','防雪棚裡是乾的，出口外面是冰：在棚裡就把速度降到 30 以下。':'The snow shelter is dry inside but icy just outside: get below 30 while still inside.','連續下坡：換 B 檔拖住車速，煞車只輕輕補。':'Long downhill: use B to hold your speed and only touch the brake lightly.','對向來大貨車：先鬆油門、靠左、方向盤握直，它後面的雪煙會讓你一兩秒看不到路。':'Oncoming big truck: ease off, keep left, hold the wheel straight. The snow it throws up will blind you for a second or two.','聚落裡雪牆佔掉路邊，人會走在車道上：放慢到 20，隔開一點再過；對向有巴士就先跟在人後面等。':'In the village the snow banks take up the roadside, so people walk in the lane: slow to 20 and give them room. If a bus is coming, wait behind them first.','終點是度假村停車場：左邊黃框，開進去停住就好，不用倒車。':'The finish is the resort lot: pull into the yellow box on the left and stop. No reversing needed.',
+'翻過中山峠，平安開到二世谷。出防雪棚前先放慢。':'Cross Nakayama Pass and reach Niseko safely. Slow down before you leave the snow shelter.',
+'這一關拿 A：防雪棚出口 30 以下、下坡一半以上用 B 檔、雪煙裡不壓中線、聚落 30 以下、讓行人和巴士、停進停車格。':'For an A here: 30 or less at the snow-shelter exit, B gear for at least half of the descents, stay off the center line in the snow cloud, 30 or less in the village, give way to pedestrians and the bus, and park in the box.',
+'接駁巴士會車時你沒有等：路窄又有人走，先跟在人後面，等巴士過了再繞。':'You did not wait for the shuttle bus: the road is narrow and people are walking, so stay behind them and go around once the bus has passed.','接駁巴士來的時候有等它先過，很好。':'You waited for the shuttle bus to pass first. Good.','接駁巴士':'Shuttle bus','硬擠':'Squeezed in','等 ✓':'Waited ✓',
+'停進度假村的停車格，到了。':'Parked in the resort lot. You have arrived.','沒有停進度假村的停車格：左邊黃框，開進去停住就算到。':'You did not park in the resort lot: pull into the yellow box on the left and stop to arrive.','沒停':'Not parked',
+'度假村停車場':'Resort parking lot','到了：左邊是度假村停車場，黃框就是你的停車格':'You are here: the resort lot is on the left and the yellow box is your space','左邊黃框就是你的停車格：慢慢開進去停住':'The yellow box on the left is your space: pull in slowly and stop','開過頭了：停下來，換 R 慢慢倒回黃框':'You went past it: stop, shift to R and back up slowly into the box','左邊黃框：慢慢開進去停住':'Yellow box on the left: pull in slowly and stop',
+'接駁巴士來了：先跟在行人後面，等它過再繞':'Shuttle bus coming: stay behind the walkers until it passes','接駁巴士來了：先跟在行人後面，等它過':'Shuttle bus coming: stay behind the walkers','巴士過不來：退回自己的車道，讓它先過':'The bus cannot get by: move back into your lane and let it pass','巴士過了 ✓ 對向沒車，現在慢慢繞過行人':'Bus has passed ✓ Nothing coming: go around the walkers slowly',
+'你和接駁巴士撞上了。':'You collided with the shuttle bus.','聚落的路被雪牆擠窄了：對向有巴士時先跟在行人後面，等它過去再往中線繞。':'Snow banks narrow the village road: when a bus is coming, stay behind the walkers and move out only after it has passed.',
+'北狐過馬路！輕輕放慢，不要急轉方向盤':'A red fox is crossing! Ease off gently, no sudden steering','雪牆上有一隻北狐在看你':'A red fox is watching you from the snow bank','撞到狐狸':'Hit a fox','看到動物就先放慢；小動物衝出來時穩住方向盤煞車，不要猛打方向盤衝出路面':'Slow down when you see an animal; if a small one runs out, hold the wheel steady and brake. Do not swerve off the road.',
+'電光看板「吹雪 走行注意」：前面雪更大，放慢、拉長車距':'LED sign "Blowing snow, drive with care": heavier snow ahead, slow down and leave more distance',
+'防雪棚出口時速 {0}。出口前就慢下來了，很好。':'Snow-shelter exit speed: {0} km/h. You slowed down before the exit. Good.','防雪棚出口時速 {0}。太快了：棚裡路是乾的，出口一出來就是冰，要在棚裡先減到 30 以下。':'Snow-shelter exit speed: {0} km/h. Too fast: it is dry inside but icy right outside, so get below 30 before the exit.','防雪棚出口時速':'Snow-shelter exit speed',
+'對向大車的雪煙裡，你的車壓到中線了：看不見的時候方向盤保持不動。':'You drifted onto the center line in the truck\'s snow cloud: when you can\'t see, keep the wheel still.','對向大車的雪煙裡有放慢、開得很直，很好。':'You slowed down and stayed straight in the truck\'s snow cloud. Good.','對向大車的雪煙裡時速 {0}：看到大車就先鬆油門，不要等看不見才煞。':'{0} km/h in the truck\'s snow cloud: ease off when you see the truck, don\'t wait until you can\'t see.','雪煙裡時速':'Speed in snow cloud',
+'聚落最高時速 {0}。經過走在路邊的滑雪客時太近或太快：放慢到 20，往中線讓一點。':'Top speed in the village: {0} km/h. You passed skiers walking along the road too close or too fast: slow to 20 and move toward the center line.','聚落最高時速 {0}。經過行人都有放慢、讓開，很好。':'Top speed in the village: {0} km/h. You slowed and gave pedestrians room. Good.','聚落最高時速 {0}。太快了：雪牆把路邊佔掉了，人只能走在車道上，放慢到 30 以下。':'Top speed in the village: {0} km/h. Too fast: the snow banks take up the roadside and people have to walk in the lane. Stay under 30.','聚落最高時速':'Top speed in village',
+'在中山峠休息過：車上的雪清掉了，下山時雪也小了。':'You took a break at Nakayama Pass: the car was cleared of snow and it snowed less on the way down.','峠頂休息':'Break at the pass',
+'出口外面會結冰：在棚裡先減到 30':'Ice outside the exit: slow to 30 in here first','速度剛好 ✓ 冰上輕輕帶過去':'Good speed ✓ Glide gently over the ice','冰面！不要急煞，油門放掉、方向盤握直':'Ice! Don\'t brake hard; off the gas, hold the wheel straight','對向大貨車捲著雪煙：先鬆油門、靠左':'Oncoming truck throwing up snow: ease off, keep left','方向盤握直，馬上就看得到了':'Hold the wheel straight, you will see again in a moment','離行人太近：放慢，往中線讓一點':'Too close to the pedestrian: slow down, move toward the center','滑雪客走在車道上：放慢到 20，隔開一點過':'Skiers walking in the lane: slow to 20 and give them room','羊蹄山！這一段路很直，慢慢開':'Mt. Yotei! A long straight, enjoy the drive','除雪車靠邊讓路了，照常往前開':'The snowplow has pulled over, carry on',
+'出口外面會結冰：在棚裡先慢下來':'Ice outside the exit: slow down in here first','對向大貨車：鬆油門、靠左、握直':'Oncoming truck: ease off, keep left, wheel straight','路邊有人走：放慢，往中線讓一點':'People walking: slow down, move toward the center',
+'你和對向的大貨車撞上了。':'You collided with the oncoming truck.','大貨車後面的雪煙會讓你一兩秒看不到路：看到它就先鬆油門、靠左，看不見時方向盤保持不動。':'The snow a truck throws up can blind you for a second or two: ease off and keep left when you see it, and hold the wheel still while you can\'t see.','你撞到了走在路邊的行人。':'You hit a pedestrian walking along the road.','聚落裡雪牆佔掉了路邊，人只能走在車道上：放慢到 20，對向沒車時往中線讓開再過。':'In the village the snow banks take up the roadside and people have to walk in the lane: slow to 20 and move out around them when nothing is coming.','你擦撞了停車場裡的車。':'You scraped a car in the parking lot.','停車場的雪被壓得很滑，慢慢開、慢慢轉。':'Packed snow in parking lots is slippery: go slowly, steer slowly.',
+'休息 15 分鐘':'A 15-minute break','熱的揚げいも下肚，車上的雪也清掉了':'Hot agéimo (fried potato) eaten, car cleared of snow','快轉 ▶▶':'Skipped ▶▶','新千歲機場 → 札幌市南區':'New Chitose → Sapporo','你從定山渓接手':'You take over at Jozankei',
+'覆道：柱子外面是溪谷':'Rock shed: the valley beyond the pillars','溪谷大彎橋：橋面會結冰':'Curved valley bridge: the deck can be icy','大雪，除雪車在前面帶一段':'Heavy snow, following a snowplow','中山峠：左邊停車場可以休息':'Nakayama Pass: rest area on the left','防雪棚：裡面乾，出口結冰':'Snow shelter: dry inside, icy exit','對向大貨車的雪煙':'Snow cloud from an oncoming truck','放晴，羊蹄山在正前方':'Clear skies, Mt. Yotei straight ahead','二世谷聚落：行人、接駁巴士':'Niseko village: walkers, shuttle bus','度假村停車場：停進黃框':'Resort lot: park in the yellow box','定山渓':'Jozankei','二世谷':'Niseko','新千歲':'New Chitose','國道 230':'Route 230','國道 230 號':'Route 230'});
+queueMicrotask(()=>{if(LEVELS.some(l=>l.key===NIS_KEY))return;const lv=nisRoute();LEVELS.push(lv);
+ try{const R=U13_REG.find(r=>r.k==='hok');if(R&&!R.keys.includes(NIS_KEY))R.keys.splice(R.keys.indexOf('biei')+1,0,NIS_KEY);if(!U13_ROUTE.some(r=>r[0]===NIS_KEY))U13_ROUTE.push([NIS_KEY,[[141.65,42.78],[141.33,42.96],[141.10,42.86],[140.94,42.80],[140.69,42.85]],'新千歲']);}catch(e){nisLog(e,'map');}
+ try{if(window.__dojo)window.__dojo.nis={NIS,E:NIS_E,H:nisH,blast:nisBlast,card:nisCard,V:NIS_V};}catch(e){}
+ try{if(state==='menu'&&typeof renderLevels==='function')renderLevels();}catch(e){}});
+/* ===== [1.8-NIS] end ===== */
 /* ===== [1.8-MERGE] 1.8 整合：各段落之間要互相配合的地方（一定放在最後一段） =====
    ① 英文：很短的樣板（「{0} 號」「換{0}」「{0}到了」…，字面只有 1～2 個字）不能跨過「｜」和句號去套整串。
       原本 HUD 的「路線名｜路段名」剛好以「號」結尾時，整串被渡輪的「{0} 號」（No. {0}）吃掉，變成「No. New Chitose → Sapporo | 新千歲機場 → 國道 36」。
