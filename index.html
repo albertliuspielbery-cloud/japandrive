@@ -38691,7 +38691,8 @@ function t18Otk(F,P,vp,p0,dt,list){const o=F.o,K=o.g24otk,ahead=(F.s-F.hl)-(P.s+
  if(K.ph==='out'&&back>3&&vp>o.v+1)K.ph='back';
  if(K.ph!=='back')return;const top=aiSpeedCap(F.s,1,45/KMH);let v=p0.v;
  if(back>0){const m=Math.min(top,t18Lim(F,P,vp,v));v=v>m?t18Slow(F,v,m,dt):Math.min(m,v+dt);}   // 已經在玩家後面：照一般跟車
- else if(ahead>12||F.s>P.s&&vp<top-.5&&(o.t18h||0)<3)v=Math.min(top,v+1.5*dt);else v=Math.max(0,v-Math.min(2.5,.54*g22Mu(F.s)*G)*dt);
+ else if(ahead>0||F.s>P.s&&vp<top-.5&&(o.t18h||0)<3)v=Math.min(top,v+1.5*dt);   // 車尾已經過了玩家車頭：只往前開，不在玩家前面煞車
+ else v=Math.max(0,v-Math.min(2.5,.54*g22Mu(F.s)*G)*dt);
  if(back<2.5&&ahead<3+Math.max(0,vp-v)*3){T18.hold++;o.t18h=(o.t18h||0)+dt;o.d=g24OncFree(F.s,F.s+30,list)?Math.max(K.dt,Math.min(o.d,d0)-1.2*dt):Math.min(o.d,d0);if(!o.g24otk)o.g24otk=K;}else o.t18h=0;   // 並排或玩家正追上來：先不切回去
  o.v=v;o.s=p0.s+v*dt;}
 function t18Tail(pre,dt){if(!T18.on||state!=='run'||!L||L.quiz||L.pad||tut)return;const P=g22PlayerP(),vp=Math.max(0,G22.vp);
