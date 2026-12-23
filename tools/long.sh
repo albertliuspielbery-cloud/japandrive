@@ -52,7 +52,7 @@ PY
  esac
  if [ ! -f "$js" ];then echo "$(date '+%m-%d %H:%M') $H $C | $x | exit 0 | 0s | 略過（沒有測試檔） | 無 FAIL">>"$S";continue;fi
  sm=$(grep -aE 'SUMMARY|[0-9]+ ?/ ?[0-9]+ (PASS|pass)|^[a-z0-9]+: [0-9]+/[0-9]+|NG count|^m161|^\{"calls"' "$f"|tail -1|cut -c1-200);[ -z "$sm" ]&&sm=$(grep -av '^\[agent-proxy\]' "$f"|tail -1|cut -c1-200)
- bad=$(grep -aE '^(FAIL|NG|ERR|TIMEOUT|PAGEERROR)\b|^SELFTEST.* FAIL' "$f"|cut -c1-110|tr '\n' ';'|cut -c1-600)
+ bad=$(grep -aE '^(FAIL|NG|ERR|TIMEOUT|PAGEERROR)\b|^SELFTEST.* FAIL' "$f"|grep -v '^NG count 0 '|cut -c1-110|tr '\n' ';'|cut -c1-600)
  echo "$(date '+%m-%d %H:%M') $H $C | $x | exit $e | $(( $(date +%s)-$(cat "$f.t0" 2>/dev/null||date +%s) ))s | $sm | ${bad:-無 FAIL}">>"$S";rm -f "$f.t0"
 done
 echo "$(date '+%m-%d %H:%M') $H $C 這一輪跑完">>"$S"

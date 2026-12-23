@@ -49,7 +49,7 @@ this.__plate=()=>{const P=c161Parts(),p=P.find(q=>q.kind==='plate');if(!p||p.o.g
  let x0=9,x1=-9,y0=9,y1=-9;for(const i of V){x0=Math.min(x0,A[i]);x1=Math.max(x1,A[i]);y0=Math.min(y0,A[i+1]);y1=Math.max(y1,A[i+1]);}const at=(x,y,T,n)=>{let m=-9;for(let t=0;t<n;t+=9){const ax=T[t],ay=T[t+1],bx=T[t+3]-ax,by=T[t+4]-ay,cx=T[t+6]-ax,cy=T[t+7]-ay,d=bx*cy-by*cx;if(Math.abs(d)<1e-9)continue;const px=x-ax,py=y-ay,s=(px*cy-py*cx)/d,u=(bx*py-by*px)/d;if(s<0||u<0||s+u>1)continue;m=Math.max(m,-(T[t+2]*(1-s-u)+T[t+5]*s+T[t+8]*u));}return m;};
  const Q=[];for(let i=0;i<A.length;i+=9)if(R0[i+2]<0)Q.push(...A.slice(i,i+9));let n=0,w=0;for(let u=0;u<9;u++)for(let v=0;v<5;v++){const x=x0+(x1-x0)*(u+.5)/9,y=y0+(y1-y0)*(v+.5)/5,zp=at(x,y,Q,Q.length),zb=at(x,y,D,D.length);if(zp<-8)continue;if(zb>zp+.001){n++;w=Math.max(w,zb-zp);}}return{hid:n,cm:+(w*100).toFixed(1)};};
 this.__pos=()=>c161Parts().map(p=>[p.kind,p.o.geometry.attributes.position.array.slice(),p.o.geometry.attributes.normal?p.o.geometry.attributes.normal.array.slice():null]);
-this.__hit=(lx,lz,kmh)=>{stats.t+=1;sim.speed=kmh/3.6;if(!C161.off){c161PreSwap(kmh/3.6,'car',lx,lz);c161Hit(kmh/3.6,'car',lx,.6,lz);}};
+this.__hit=(lx,lz,kmh)=>{stats.t+=1;sim.speed=kmh/3.6;if(!C161.off){c161PreSwap(kmh/3.6,'car',lx,lz);c161Hit(kmh/3.6,'car',lx,.6,lz);if(typeof c161Flush==='function')c161Flush();}};
 this.__set=mk=>{v21dReset();c161Reset('t');car=mk();const D=car.userData.dims;c161Prep();if(!V21D.parts)hitchPPartsInit();return D;};
 this.__rebuild=mk=>{c161GeoReset();v21dReset();car=mk();if(C161.act)c161Shape();};
 this.__tow=()=>c161Reset('tow');this.__held=L=>L.filter(m=>C161.plans&&C161.plans.has(m.g0)).length;this.__C=C161;this.__told=TOLD;

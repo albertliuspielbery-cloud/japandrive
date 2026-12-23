@@ -22,7 +22,7 @@ const w2=pg=>pg.waitForTimeout(300);const AFTER=`$('rsNext').click();await w(900
  // judge3 quiz fail -> skip goes to free item or hidden
  r=await L.ev(pg,RUN('judge3','X'));await L.shot(pg,'m_'+T+'_judge3_fail');
  const nk=r.nextKey;const free=FREE;
- ok('skip-not-paywall',r.next===null||(free.includes(nk)&&!r.lock&&(EN?/^Skip for now, try: /.test(r.aria):/^先跳過，改練：/.test(r.aria))),r);
+ ok('skip-not-paywall',r.next===null||(free.includes(nk)&&!r.lock&&(r.aria==null?nk==='kyt17':EN?/^Skip for now, try: /.test(r.aria):/^先跳過，改練：/.test(r.aria))),r);   // 1.7：一般駕駛題庫的下一個就是免費的危險預知（沒有上鎖）→ 走原本「先跳過這關」，不用改朗讀文字；換成別關時照舊要有
  if(r.next){a=await L.ev(pg,AFTER);ok('skip-opens-free-brief',(a.brief||a.kyt)&&!a.iap,a);await L.shot(pg,'m_'+T+'_judge3_skip_dest');}
  await L.ev(pg,`D.openMenu();await w(200)`);
  // start fail -> skip should not go to ABS paywall

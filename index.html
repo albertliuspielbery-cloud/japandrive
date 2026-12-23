@@ -33741,7 +33741,7 @@ function c161Hit(vn,kind,x,y,z){const c=sim,kmh=vn*KMH,mat=c161Mat(kind,x,z),tie
   if(inc>0.002){const Z=C161.z,old=Z.slice();if(Z[zone]<0.005)C161.zc[zone]=zone<2?(lx>0?1:-1):lz;const sd=lx>=0?1:-1;
    const capZ=acc?1:Math.max(Z[zone],0.55);Z[zone]=Math.min(capZ,Z[zone]+inc);/* 輕擦一區最多 0.55（中度） */if(zone<2)c161SideAdd(zone,sd,inc,acc);
    {const j=zone<2&&fx>0.55?(lx>0?2:3):zone>=2&&fz>0.6?(lz>=0?0:1):-1;if(j>=0){const cj=acc?1:Math.max(Z[j],0.55);Z[j]=Math.min(cj,Z[j]+inc*0.3*(zone<2?fx:fz));if(j<2)c161SideAdd(j,sd,inc*0.3*fz,acc);}}   // 角落分一點給旁邊那區
-   c161Level();try{c161Shape();}catch(e){cr161Log(e,'shape');}TM.shape=+(performance.now()-tq).toFixed(2);tq=performance.now();c161Ui();TM.ui=+(performance.now()-tq).toFixed(2);tq=performance.now();
+   c161Level();c161Later();TM.shape=+(performance.now()-tq).toFixed(2);tq=performance.now();C161.uq=1;/* 小圖示下一幀才亮：在撞擊那一幀改版面，後面讀版面的程式會被迫重排（約 10 毫秒） */TM.ui=+(performance.now()-tq).toFixed(2);tq=performance.now();
    if(c161ZL(Math.max(...old))<3&&C161.lvl===3&&c161Live()&&!L.pad&&!(st0()&&st0().pend))coach(c161Side()>0?'車損嚴重：車子會往左偏、跑不快，慢慢開':'車損嚴重：車子會往右偏、跑不快，慢慢開','warn',3,5);}}
  if(mat==='soft'){tq=performance.now();c161Serious();TM.ser=+(performance.now()-tq).toFixed(2);}
  const ms=performance.now()-t0;C161.cnt.ms=+ms.toFixed(2);const all=+(ms+(C161.preMs||0)).toFixed(2);if(all>=C161.cnt.maxMs){C161.cnt.maxMs=all;C161.tmMax=Object.assign({pre:C161.preMs||0},TM);}C161.preMs=0;}
@@ -33945,20 +33945,29 @@ function c161Plate(P,body){const p=P.find(q=>q.kind==='plate');if(!p||p.o.geomet
   const k=clamp((zr-zl)/(w*1.4),-0.5,0.5);let up=-9;for(const i of L)up=Math.max(up,sg*D[i+2]-k*(D[i]-xm));for(const i of V)a[i+2]=sg*(up+k*(R0[i]-xm)+0.01);A.needsUpdate=true;}}
 // 前方外觀 2026-12-22 使用者已核准、定案不動。已知小差異：撞右前而且重撞時，燈罩、玻璃、車牌的「重撞部分」一直是用左側的位移（和車殼差 4～6 cm）；使用者 2026-12-23 決定改成右側＝1（車殼本體、撞左前都不受影響）；0＝原本的
 const C161_FRFIX=1;
-function c161Shape(){const P=c161Parts();if(!P)return;const body=P.find(p=>p.kind==='body')||P[0];
+// 撞擊那一幀只算損壞值（原本這一幀還要算車殼、側面的位移場、車牌、燈罩、擦傷，比 1.6 多 20～50 毫秒，畫面會頓一下）：
+//   外觀分到下一幀開始做，一幀一段：1 撞到的那一頭 → 2 側面 → 3 重撞的部分＋車牌 → 4 燈罩 → 5 擦傷（沒事做的段落直接跳過）。最慢 5 幀（約 0.08 秒）補完，那時碎片、鏡頭晃動還在。還沒補完又撞一下：這一輪做完再補一輪（連續擦撞時後面幾段才輪得到）。
+//   要馬上看到完整結果的地方（換車重建、關掉重播）直接呼叫 c161Shape()＝一次做完；測試用 c161Flush()
+function c161Later(){C161.retF=0.26*C161.z[0];C161.retR=0.26*C161.z[1];if(C161.q>0&&!C161.qw)C161.qr=1;else{C161.q=1;C161.qw=1;}}   // qw：撞擊那一幀的畫面更新不做
+function c161Step(){const s=C161.q,t0=performance.now();let did=false;C161.q=s<5?s+1:C161.qr?1:0;if(s>=5)C161.qr=0;try{did=!!c161Shape(s);}catch(e){cr161Log(e,'step '+s);}if(did){const ms=performance.now()-t0,M=C161.stepMs||(C161.stepMs=[0,0,0,0,0,0]);M[s]=+Math.max(M[s],ms).toFixed(2);}return did;}
+function c161StepTick(){if(C161.qw){C161.qw=0;return;}if(C161.uq){C161.uq=0;c161Ui();return;}if(!C161.q)return;cr161NR(()=>{for(let n=0;n<6&&C161.q;n++)if(c161Step())break;});}
+function c161Flush(){C161.qw=0;if(C161.uq){C161.uq=0;c161Ui();}if(C161.q)cr161NR(()=>{for(let n=0;n<12&&C161.q;n++)c161Step();});}
+function c161Shape(part){if(!part)C161.q=C161.qa=C161.qr=C161.qw=0;const P=c161Parts();if(!P)return false;const body=P.find(p=>p.kind==='body')||P[0];
  const ZA=C161.zaM||(C161.zaM=new WeakMap());   // 每個幾何自己記已經套了多少（幾何被換掉、換回來都不會重複套）
  const bb=c161BB(P);let any=false;
  c161MemKey(body.g0);
- for(const it of c161Items()){const zn=it.zn,z1=it.z,zb=ZA.get(body.o.geometry);if(z1<0.004&&!(zb&&zb[it.i]>0))continue;
+ if(!part||part<4)for(const it of c161Items()){const zn=it.zn,z1=it.z,zb=ZA.get(body.o.geometry);if(part&&part!==(zn<2?1:zn<4?2:3))continue;if(z1<0.004&&!(zb&&zb[it.i]>0))continue;
   if(zn!==2&&zn!==3)try{const s0=C161.sub0||[zn%4,it.sd];c161Subdiv(body,bb,s0[0],s0[1]);}catch(e){cr161Log(e,'subdiv');}   // 第一次凹的那一角先細分（一台車只細分一次；重建車、換畫質後照第一次那一角）
   for(const p of P){const g=p.o.geometry;if(g===p.g0)continue;let za=ZA.get(g);if(!za){za=[0,0,0,0,0,0,0,0,0,0];ZA.set(g,za);}const z0=za[it.i]||0,da=z1-z0;if(Math.abs(da)<0.004)continue;za[it.i]=z1;any=true;const A=g.attributes.position,Nn=g.attributes.normal,Cc=p.kind==='body'?g.attributes.color:null;if(!A||A.isInterleavedBufferAttribute||A.itemSize!==3)continue;
    const F=c161Field(p,zn,bb,g,zn===4&&p!==body&&!C161_FRFIX?1:it.sd);if(!F.idx.length)continue;const a=A.array,na=Nn&&!Nn.isInterleavedBufferAttribute?Nn.array:null,ca=Cc&&!Cc.isInterleavedBufferAttribute&&Cc.itemSize>=3?Cc.array:null,cs=Cc?Cc.itemSize:3;
    c161Apply(F.idx,F.g,F.J,F.w,a,na,ca,cs,da,Math.min(1,z0),Math.min(1,z1));
    A.needsUpdate=true;if(na)Nn.needsUpdate=true;if(ca)Cc.needsUpdate=true;if(p===body&&!(g.userData&&g.userData.c161sub))g.computeBoundingSphere();}}
- C161.za=C161.z.slice();C161.retF=0.26*C161.z[0];C161.retR=0.26*C161.z[1];if(any){C161.cnt.shape++;try{c161Plate(P,body);}catch(e){cr161Log(e,'plate');}c161LampPlace();try{c161ScuffBuild(body,bb);}catch(e){cr161Log(e,'scuff');}}}
+ if(!part||part===1){C161.za=C161.z.slice();C161.retF=0.26*C161.z[0];C161.retR=0.26*C161.z[1];}if(any&&part)C161.qa=1;let did=any;
+ if(part?C161.qa:any){if(!part||part===3){C161.cnt.shape++;try{c161Plate(P,body);}catch(e){cr161Log(e,'plate');}did=true;}if(!part||part===4){c161LampPlace();did=did||!!(C161.lamps&&C161.lamps.length);}if(!part||part===5){try{c161ScuffBuild(body,bb);}catch(e){cr161Log(e,'scuff');}did=true;}}
+ if(part===5)C161.qa=0;return did;}
 // 開始關卡時先算好：前區（撞左／撞右）的細分表與位移場、原幾何的位移場
 function c161FieldRest(rest,zone,bb,sd){return c161Field(null,zone,bb,{userData:{c161rest:rest}},sd);}
-function c161Prep(){const tp=performance.now();try{c161Jit();if(!car)return;const P=car.userData.body?(V21D.parts||v21dParts()):null;if(!P||!P.length)return;const bb=c161BB(P),body=P.find(p=>p.kind==='body');if(body)c161MemKey(body.g0);
+function c161Prep(){const tp=performance.now();try{c161UiInit();/* 小圖示、提示卡先建好：第一次撞才建會讓那一幀重排版面 */c161Jit();if(!car)return;const P=car.userData.body?(V21D.parts||v21dParts()):null;if(!P||!P.length)return;const bb=c161BB(P),body=P.find(p=>p.kind==='body');if(body)c161MemKey(body.g0);
  for(const sd of[1,-1]){for(const p of P){const A=p.g0.attributes.position;if(!A||A.isInterleavedBufferAttribute||A.itemSize!==3)continue;for(const zn of[0,1,4,5]){if(p===body&&c161Plan(p.g0,bb,zn%4,sd))continue;c161Field(p,zn,bb,p.g0,sd);}}   // 車殼本體撞到就換細分版，原幾何的不用備
   if(body)for(const zn of[0,1]){const PL=c161Plan(body.g0,bb,zn,sd);if(PL){c161FieldRest(PL.rest,zn,bb,sd);c161FieldRest(PL.rest,zn+4,bb,sd);c161ScuffCand(PL.rest.pos,bb,zn,sd);}}}
  if(body)c161SpareFill(body,bb);c161ScuffMesh();}catch(e){cr161Log(e,'prep');}C161.prepMs=+(performance.now()-tp).toFixed(1);}
@@ -34024,7 +34033,7 @@ function c161LampMat(chunk){const key=chunk?'lmat2':'lmat';if(!C161[key]){C161[k
 // 燈罩碎裂紋：把那一側燈罩自己的三角形複製一份貼上（跟著燈罩的形狀、跟著車殼位移），UV 用燈罩外框；重撞換有缺角（深灰燈座）的貼圖
 function c161LampCrack(p,k){const L=C161.lamps||(C161.lamps=[]);if(L.some(q=>q.p===p&&q.k===k))return;const c=dmgLampC(p.g0)[k];if(!c||!c.n)return;
  const n=p.g0.attributes.position.count,G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));G.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));G.setDrawRange(0,0);
- const m=new THREE.Mesh(G,c161LampMat(false));m.userData.c161=1;m.renderOrder=3;m.frustumCulled=false;p.o.parent.add(m);L.push({p,k,m,c});c161LampPlace();}
+ const m=new THREE.Mesh(G,c161LampMat(false));m.userData.c161=1;m.renderOrder=3;m.frustumCulled=false;p.o.parent.add(m);L.push({p,k,m,c});C161.qa=1;if(!C161.q){C161.q=4;C161.qw=1;}}   // 裂紋照燈罩變形後的面貼：排到後面幾幀（撞擊那一幀燈罩還沒變形，先貼也要重貼）
 function c161LampPlace(){const L=C161.lamps;if(!L||!L.length)return;c161SideSync();
  for(const q of L){const g=q.p.o.geometry,A=g.attributes.position.array,T=A.length/9,c=q.c,w=Math.max(.05,c.x1-c.x0),h=Math.max(.04,c.y1-c.y0),G=q.m.geometry,PA=G.attributes.position.array,UV=G.attributes.uv.array;let n=0;
   for(let t=0;t<T&&(n+3)*3<=PA.length;t++){const o=t*9,cx=(A[o]+A[o+3]+A[o+6])/3;if((cx<0?0:1)!==q.k)continue;for(let j=0;j<3;j++){const v=o+j*3;PA[n*3]=A[v];PA[n*3+1]=A[v+1];PA[n*3+2]=A[v+2];UV[n*2]=clamp((A[v]-c.x0)/w,0,1);UV[n*2+1]=clamp((A[v+1]-c.y0)/h,0,1);n++;}}
@@ -34126,7 +34135,7 @@ function c161CrackTick(){const on=!!(car&&VIEW.cockpit&&(state==='run'||state===
   m.position.set(e.x+sd,e.y+0.1,e.z+0.62);m.rotation.set(0,Math.PI,0);m.rotateX(-0.95);m.scale.setScalar(0.34+0.22*clamp((C161.z[0]-0.42)/0.5,0,1));}
  m.visible=true;}
 /* ---------- 每幀（visFrame 末端；用遊戲時間，暫停時停住） ---------- */
-function c161Frame(){if(C161.off)return;const t=stats&&stats.t||0,now=performance.now()/1000;let dt;
+function c161Frame(){if(C161.off)return;if(C161.q||C161.uq)c161StepTick();const t=stats&&stats.t||0,now=performance.now()/1000;let dt;
  if(state==='run'){dt=C161.lastT<0?0:clamp(t-C161.lastT,0,0.1);}else if(state==='pause'||state==='replay')dt=0;else dt=clamp(now-(C161.lastN||now),0,0.05);C161.lastT=t;C161.lastN=now;
  if(C161.banOn&&state!=='run'&&state!=='pause')c161BanOff(false);
  if(C161.pts&&C161.pts.live)c161PtsTick(dt);
@@ -34149,7 +34158,7 @@ function c161MemKey(g0){if(C161.memG===g0)return;if(C161.memG){C161.cache=new We
 function c161GeoReset(){c161ScuffClear();C161.retF=C161.retR=0;C161.za=[0,0,0,0];C161.zaM=new WeakMap();C161.eye=null;if(C161.crack){if(C161.crack.parent)C161.crack.parent.remove(C161.crack);C161.crack.visible=false;}
  try{c161Wheels(false);}catch(e){}c161LampClear();if(C161.gen){for(const p of C161.gen){if(p.o.geometry!==p.g0){p.o.geometry.dispose();p.o.geometry=p.g0;}}C161.gen=null;}}
 function c161Reset(why){if(why==='tow')try{v21dReset();}catch(e){cr161Log(e,'tow');}   // 無限雪路拖回：車殼、燈、玻璃也還原（原本只有開始關卡才還原 → 下次撞會往上疊）
- C161.acc=false;C161.retF=C161.retR=0;C161.zaM=new WeakMap();if(C161.sideC)C161.sideC.clear();C161.z=[0,0,0,0];C161.za=[0,0,0,0];C161.zc=[0,0,0,0];C161.fs=C161.bs=1;C161.hs=[[0,0],[0,0]];C161.zs=[0,0];C161.sub0=null;C161.ban=0;/* 上次提示的時間：時間從 0 重算，不清的話重來後先撞到的那次不會提示、不會倒 */C161.skew=0;C161.lvl=0;C161.peak=0;C161.tot=0;C161.act=false;C161.geo=null;C161.smk=0;C161.jolt.t=-99;C161.jolt.a=0;
+ C161.acc=false;C161.q=C161.qa=C161.qr=C161.qw=C161.uq=0;C161.retF=C161.retR=0;C161.zaM=new WeakMap();if(C161.sideC)C161.sideC.clear();C161.z=[0,0,0,0];C161.za=[0,0,0,0];C161.zc=[0,0,0,0];C161.fs=C161.bs=1;C161.hs=[[0,0],[0,0]];C161.zs=[0,0];C161.sub0=null;C161.ban=0;/* 上次提示的時間：時間從 0 重算，不清的話重來後先撞到的那次不會提示、不會倒 */C161.skew=0;C161.lvl=0;C161.peak=0;C161.tot=0;C161.act=false;C161.geo=null;C161.smk=0;C161.jolt.t=-99;C161.jolt.a=0;
  C161.drive.pull=0;C161.drive.cap=0;C161.lastObj=null;C161.zt=null;C161.zi=null;C161.why='';C161.eye=null;if(C161.crack)C161.crack.visible=false;
  try{c161Wheels(false);}catch(e){}c161ScuffClear();c161LampClear();c161FallClear(why==='tow');c161PtsClear();c161BanOff(true);
  if(C161.gen){for(const p of C161.gen){if(p.o.geometry!==p.g0){p.o.geometry.dispose();p.o.geometry=p.g0;}}C161.gen=null;}
@@ -34193,7 +34202,7 @@ function c161WarmScuff(){try{const key=(world?world.uuid:'')+'|'+n5Hq()+'|'+(ren
 {const _s=startRun;startRun=function(){c161Reset('start');const r=_s.apply(this,arguments);try{c161Prep();c161Warm();c161WarmScuff();}catch(e){}return r;};}
 {const _s=startPractice;startPractice=function(){c161Reset('practice');return _s.apply(this,arguments);};}
 {const _r=restoreSnap;restoreSnap=function(sn,visual){if(visual)c161Reset('restore');return _r.apply(this,arguments);};}
-{const _go=gameRepOpen;gameRepOpen=function(){try{c161LampClear();c161ScuffClear();}catch(e){}return _go.apply(this,arguments);};}
+{const _go=gameRepOpen;gameRepOpen=function(){C161.q=C161.qa=C161.qr=C161.qw=0;try{c161LampClear();c161ScuffClear();}catch(e){}return _go.apply(this,arguments);};}
 // 關掉重播：車殼在 gameRepOpen 已經還原（v21dReset）→ 照損壞值重套（輪子、車殼、圖示一致）
 {const _gc=gameRepClose;gameRepClose=function(){const on=GR.on,r=_gc.apply(this,arguments);try{if(on&&!GR.on&&!C161.off&&C161.act&&C161.z.some(v=>v>0.004))cr161NR(c161Shape);}catch(e){cr161Log(e,'rep close');}return r;};}
 // 路線／市區關的行人（n.down＝被撞倒）沒有錄時間 → 記下倒的那一刻，重播到那時候才倒
@@ -34222,7 +34231,7 @@ try{if(typeof I18N_EN==='object'&&I18N_EN)i18n17o('CRASH',{
  if(typeof I18N_EN_COACH==='object'&&I18N_EN_COACH)Object.assign(I18N_EN_COACH,{
  '車損嚴重：車子會往左偏、跑不快，慢慢開':'Heavy damage: the car pulls to the left and can\'t go fast. Drive slowly.',
  '車損嚴重：車子會往右偏、跑不快，慢慢開':'Heavy damage: the car pulls to the right and can\'t go fast. Drive slowly.'});}catch(e){}
-try{if(window.__dojo)Object.assign(window.__dojo,{C161,c161Reset,c161Hit,c161Level,c161Shape,c161Parts,c161Field,c161FindSoft,c161Now,c161After});}catch(e){}
+try{if(window.__dojo)Object.assign(window.__dojo,{C161,c161Reset,c161Hit,c161Level,c161Shape,c161Flush,c161Parts,c161Field,c161FindSoft,c161Now,c161After});}catch(e){}
 /* ===== [1.6.1-CRASH] end ===== */
 /* ===== [1.7-SCH] 新玩法「通學路（スクールゾーン）」：平日放學時段 15:10，小學附近沒有中央線的住宅區窄路（免費） =====
    使用者 2026-12-22 核准設計（/home/claude/out17/des/設計_通學路.md、3_通學路_*.png）。
