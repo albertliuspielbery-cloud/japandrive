@@ -1,0 +1,38 @@
+// [1.8-TAIL] 頁面裡跑的程式（survey.js、trace.js、suites/ttail18.js 共用）：window.__tail(o)＝無限路 T／P，window.__tailR(o)＝R／C／O；說明在 survey.js 開頭
+const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',tod:'day',weather:'clear'});
+const RUN=`if(!window.__biW){window.__biW=1;const _b=bodyImpulse;bodyImpulse=function(B){const h=_b.apply(this,arguments);if(h){const t=G24T.car;if(t&&t.active){const p=posAt(t.s,t.d);if(Math.hypot(B.x-p.x,B.z-p.z)<1)window.__bi=h;}}return h;};}window.__tailM=function(M,t,dt){const P=g22PlayerP(),vp=Math.max(0,sim.u),stop=vp<.3;if(stop){M.st+=dt;M.go=null;}else if(M.st>2&&M.go==null){M.go=t;M.w=[];for(const F of g24FolList()){const g=(P.s-P.hl)-(F.s+F.hl);if(F.dir>0&&F.sys!=='amb'&&g>-1&&g<20&&F.v<.3&&Math.abs(P.d-F.d)<1.6)M.w.push({o:F.o,sys:F.sys,g:+g.toFixed(1)});}M.st=0;}else if(!stop&&vp>1)M.st=0;
+ for(const F of g24FolList()){if(F.dir>0&&F.sys==='tr'&&F.d<0)M.wrong+=dt;if(F.dir<0||F.sys==='amb'||F.o.g24otk)continue;const g=(P.s-P.hl)-(F.s+F.hl);if(!(g>-1.5&&g<120)||Math.abs(P.d-F.d)>1.8)continue;const q=M.sys[F.sys]||(M.sys[F.sys]={fol:0,near:0,nearN:0,stuck:0,crawl:0,vr:0,vn:0,iceStop:0,start:[],noStart:0,max:0});q.fol+=dt;
+  let k=M.k.get(F.o);if(!k){k={t:0};M.k.set(F.o,k);}
+  if(F.v<.3&&vp>2&&g>8){q.stuck+=dt;k.t+=dt;q.max=Math.max(q.max,+k.t.toFixed(1));if(g22Mu(F.s)<.2)q.iceStop+=dt;}else if(F.v>.5)k.t=0;
+  if(vp>4&&g>15){q.vr+=F.v/vp*dt;q.vn+=dt;if(F.v<.5*Math.min(vp,aiSpeedCap(F.s,1,45/KMH)))q.crawl+=dt;}
+  if(vp>4&&g<60&&F.v>2){q.near+=g/F.v*dt;q.nearN+=dt;}}
+ if(M.w)for(let i=M.w.length-1;i>=0;i--){const w=M.w[i],F=g24FolList().find(F=>F.o===w.o),q=M.sys[w.sys];if(!F||!q){M.w.splice(i,1);continue;}if(F.v>.5||F.o.g24otk){q.start.push(+(t-M.go).toFixed(1));M.w.splice(i,1);}else if(t-M.go>12){q.noStart++;M.w.splice(i,1);}else if(stop&&t-M.go<12){M.w.splice(i,1);}}};
+window.__tailR=function(o){const R=rng((o.seed*7919+o.lv.length*131+o.lv.charCodeAt(0))|0),mr=Math.random,out={seed:o.seed,scen:o.scen,sea:o.lv,hits:[],stops:0,t:0};try{Math.random=R;g19SeasonSet(o.lv==='endless_s'?'other':'winter');const D=window.__dojo;D.manual=true;const i=LEVELS.findIndex(l=>l.key===(o.lv==='endless_s'?'endless':o.lv));if(LEVELS[i].endless)endlessSeedNext=(R()*0x7fffffff)|0;D.openBrief(i);D.startLevel(i);cd=0;for(let q=0;q<400&&state!=='run';q++)D.runFrame(1/60,{thr:0,brk:1,steer:0});
+ const R2=rng((o.seed*104729+5)|0),M={sys:{},wrong:0,st:0,go:null,w:null,k:new Map()},st0=L&&L._st;let a=8+R2()*25,h=8+R2()*12,n0=G24.rear.length,odo=0,ov=null,ot=4+R2()*20;for(let n=0;n<240*60&&state==='run';n++){const t=n/60,f=coachPolicy();if(o.scen==='O'){if(!ov&&t>ot){let B=null;for(const F of g24FolList()){const g=(F.s-F.hl)-(sim.s+playerHalf());if(F.dir>0&&F.sys!=='amb'&&!F.o.g24tail&&F.v>3&&Math.abs(F.d-LANE)<.6&&g>5&&g<200&&F.s+90<totalLen&&(!B||g<B.g))B={o:F.o,g,s:F.s,v:F.v,hl:F.hl,sys:F.sys};}
+   if(B){placeSim(B.s+B.hl+playerHalf()+25+R2()*35,LANE,0,Math.min(B.v,40/3.6));ov={t0:t,tb:t+2+R2()*8,h:8+R2()*10,o:B.o,sys:B.sys};out.stops++;out.ov=(out.ov||[]);out.ov.push([B.sys,+t.toFixed(0),+sim.s.toFixed(0),g22Mu(sim.s)]);}}
+   if(ov){if(t<ov.tb){}else if(t<ov.tb+ov.h){f.thr=0;f.brk=1;}else if(t>ov.tb+ov.h+15){ov=null;ot=t+5;}}}
+  if(o.scen==='R'&&t>a){if(f.thr||f.brk<1){f.thr=0;f.brk=1;}if(t>a+h){a=t+15+R2()*30;h=8+R2()*12;}else if(t-1/60<=a)out.stops++;}D.runFrame(1/60,f);trafficVisual(1/60);odo+=Math.max(0,sim.u)/60;if(state==='run')window.__tailM(M,t,1/60);
+  for(;n0<G24.rear.length;n0++){const r=G24.rear[n0];out.hits.push({t:+t.toFixed(2),dir:'rear',vt:r.v,vp:+(sim.u*3.6).toFixed(1),vn:Math.max(0,+(r.v-sim.u*3.6).toFixed(1)),muT:r.mu,s:+sim.s.toFixed(0),sys:r.sys,deep:0,otk:null});}const p=L&&L._st&&L._st.pend;if(p){out.end=p.reason;break;}out.t=+t.toFixed(0);}out.odo=Math.round(odo);if(!out.end&&state==='result')out.end=(D.lastResult()||{}).title;out.grade=state==='result'?(D.lastResult()||{}).grade:null;if(/後車/.test(out.end||''))out.acc=[[out.t,out.end,0]];if(st0&&st0.accWhy)for(const w of st0.accWhy)(out.acc=out.acc||[]).push([0,w,0]);
+ out.wrong=+M.wrong.toFixed(1);out.m=M.sys;for(const k in M.sys){const q=M.sys[k];for(const z of['fol','near','nearN','stuck','crawl','vr','vn','iceStop'])q[z]=+q[z].toFixed(1);}}finally{Math.random=mr;}return out;};window.__tail=function(o){const R=rng((o.seed*7919+(o.scen==='P'?77:0)+(o.sea==='winter'?0:3331))|0),mr=Math.random;const out={seed:o.seed,scen:o.scen,sea:o.sea,hits:[],stops:0,t:0};
+ try{Math.random=R;g19SeasonSet(o.sea);{const t=G24T.car;if(t){const k=TR.cars.indexOf(t);if(k>=0)TR.cars.splice(k,1);scene.remove(t.obj);G24T.car=null;}}
+ const D=window.__dojo;D.manual=true;const i=LEVELS.findIndex(l=>l.key==='endless');endlessSeedNext=(R()*0x7fffffff)|0;D.openBrief(i);D.startLevel(i);cd=0;for(let q=0;q<400&&state!=='run';q++)D.runFrame(1/60,{thr:0,brk:1,steer:0});
+ out.route=L.route&&L.route.seed;out.tire=settings.tires;const R2=rng((o.seed*104729+5)|0),st=L._st;let last=null,acc0=0,plan=null,brkT=null,brkG=null,mind=99;const T=o.scen==='T'?120:180;
+ const surfs=(a,b)=>{const m={};for(let s=Math.max(0,a|0);s<=b;s+=2){const k=L.surf(s);m[k]=(m[k]||0)+2;}return m;};let cur=null,seen=null,preV=0,prePV=0;
+ for(let n=0;n<T*60&&state==='run';n++){const t=n/60,tc=G24T.car,on=tc&&tc.active,f=coachPolicy();
+  if(o.scen==='T'){if(on&&seen==null)seen=t;if(on&&t>seen+8){f.thr=0;f.brk=1;}}
+  else{if(on&&!plan)plan={a:t+1+R2()*39,brk:.25+R2()*.75,hold:10+R2()*30,slow:R2()<.3?(8+R2()*7)/3.6:0};
+   if(plan&&t>=plan.a){if(plan.slow&&sim.u<plan.slow){f.brk=0;f.thr=.12;}else{f.thr=0;f.brk=plan.brk;}if(t>plan.a+plan.hold)plan=null;}}
+  const braking=f.brk>=.25&&f.thr===0;if(braking&&brkT==null&&on){const P=g22PlayerP();brkT=t;brkG={gap:+((P.s-P.hl)-(tc.s+tc.half)).toFixed(1),vt:+(tc.v*3.6).toFixed(1),vp:+(sim.u*3.6).toFixed(1),mu:g22Mu(tc.s)};out.stops++;}if(!braking&&f.thr>0){brkT=null;brkG=null;}
+  preV=on?tc.v:0;prePV=sim.u;const s0=st.acc;window.__bi=null;
+  D.runFrame(1/60,f);if(o.vis)trafficVisual(1/60);
+  const tb=G24T.car;if(tb&&tb.active&&st===L._st){const P=g22PlayerP(),gap=(P.s-P.hl)-(tb.s+tb.half),pB=posAt(tb.s,tb.d),hb=obbHit(playerOBB(),carOBB(tb.obj,pB.x,pB.z,pB.h)),dep=hb?hb.depth:0,W=window.__bi;
+   if(W||dep>.02){if(!cur){cur={t:+t.toFixed(2),dir:gap>-1.5?'rear':gap<1.5-2*(P.hl+tb.half)?(tb.g24otk?'cutin':'front'):'side',vt:+(preV*3.6).toFixed(1),vp:+(prePV*3.6).toFixed(1),vn:0,gap:+gap.toFixed(2),muT:g22Mu(tb.s),muP:g22Mu(P.s),s:+tb.s.toFixed(0),between:brkG?surfs(tb.s-Math.max(0,brkG.gap),tb.s+4):null,brk:brkG,since:brkT==null?null:+(t-brkT).toFixed(1),grade:+(L.grade?L.grade(tb.s):0).toFixed(3),type:tb.type,wreck:st.wreck>0,deep:0,dur:0,otk:tb.g24otk?tb.g24otk.ph:null,d:[+P.d.toFixed(2),+tb.d.toFixed(2)]};out.hits.push(cur);}
+     cur.last=t;cur.dur=+(t-cur.t).toFixed(2);cur.deep=Math.max(cur.deep,+dep.toFixed(2));if(W)cur.vn=Math.max(cur.vn,+(W.vn*3.6).toFixed(1));}
+   else if(cur&&t-cur.last>1)cur=null;}else cur=null;
+  if(st.acc>s0){(out.acc=out.acc||[]).push([+t.toFixed(1),st.accWhy[st.accWhy.length-1],+((sim.hitVn||0)*3.6).toFixed(1)]);if(cur)cur.acc=1;}
+  out.t=+t.toFixed(0);}
+ out.bump=CRX.bumpN;}finally{Math.random=mr;}return out;};`;
+const {open}=require('../hq/lib');
+async function page(set){const P=await open(320,480,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');`});await P.pg.waitForFunction(()=>window.__bootOK,null,{timeout:300000});await P.pg.evaluate(R=>window.__ev(R),RUN);return P;}
+const go=(pg,o)=>pg.evaluate(o=>/[RCO]/.test(o.scen)?window.__tailR(o):window.__tail(o),Object.assign({vis:true,lv:o.sea},o));
+module.exports={SET,RUN,page,go};
