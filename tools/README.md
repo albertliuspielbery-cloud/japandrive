@@ -511,6 +511,13 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `suites/tmerge17.js`（`ONLY=keys,next,desk,group,hit`）：存檔鍵搬移與備份還原、下一關不推鎖住的、租車櫃台題 11 個所在地中英、分組與對照表、撞到人與腳踏車。
 - `long.sh`：整套長測，每項單獨拿鎖、可中斷續跑（`LIST=1` 看還剩哪些、`RETRY=1`、`SAME=<md5>`）。
 
+## 1.8 後車追撞（`[1.8-TAIL]`，`tools/tail18/`、`suites/ttail18.js`）
+
+- 原始碼 `tail18/tail18.js`，`python3 tools/tail18/inject.py` 放到 index.html 檔尾（已有就整段換掉）。原因、做法寫在段落開頭；掛勾 `window.__dojo.t18`（`on=false`＝關掉跟車限速那部分）。
+- `suites/ttail18.js`（`ONLY=seed,flow,fault,en`，約 1 分半，已在 `long.sh`）：26 顆會撞的種子、沒有矯枉過正、是誰的錯與講評、英文。
+- `tail18/survey.js`：發生率統計（`SCEN=T,P,R,C,O`、`SEEDS=1-999`、`APP_HTML` 指改前打包＝改前）；`tail18/trace.js`：重播一顆種子、逐格印後車與玩家的距離和速度；頁內程式共用 `tail18/inpage.js`。
+- 測試裡用 `placeSim` 把玩家放到路上、要當成「玩家自己停在那裡」時，每幀設 `__dojo.t18.gr=0`（剛被遊戲放到路上的 8 秒內被撞，算後車的錯）。
+
 ## 雲端長測（`tools/ci.sh`、`tools/ci/`、`.github/workflows/tests.yml`，[1.8-CI]）
 
 - 先 commit，再 `bash tools/ci.sh`：把這個 commit 推到 `ci/<分支>`，GitHub 的 Linux 機器分組同時跑 `long.sh` 的全部項目，跑完印一張表；還沒跑完會先結束（代碼 3），再下一次同一個指令就接著等，不會重跑。有新 commit 再下就取消舊的那輪；同一個 commit 要重跑就換名稱：`bash tools/ci.sh <名稱>`。
