@@ -49,7 +49,8 @@ const RT18=Object.assign(g19Common(),{key:RT_KEY,name:RTT('紅綠燈右轉','Rig
  tips:[RTT('圓的綠燈亮就可以右轉，有沒有箭頭燈都一樣：開到路口中間，讓對向先過，有空檔就轉。','A round green lets you turn right, with or without an arrow light: move to the middle, let oncoming traffic pass, turn in a gap.'),
   RTT('有箭頭燈：綠燈時沒轉成，紅燈＋右箭頭（→）亮了再轉。','With an arrow light: if you couldn\'t turn on green, turn when → lights up under red.'),
   RTT('紅燈只亮 ↑ ←：右轉還是紅燈，停在停止線前。','Red with only ↑ ←: right turns are still red. Stay behind the line.'),
-  RTT('轉之前先看斑馬線。右轉燈在路口前 30 公尺就打。','Check the crosswalk before you turn. Signal 30 m before the junction.')],
+  RTT('起步前先看要轉進去的斑馬線：有人在走、正要走，就在斑馬線前停下讓他先過。綠燈、右箭頭都一樣。','Before you move, check the crosswalk you\'re turning into: if anyone is on it or about to cross, stop before it and let them go first. Same on green and on →.'),
+  RTT('右轉燈在路口前 30 公尺就打。','Signal 30 m before the junction.')],
  goal:RT_GOAL,
  tick(L0,st,c,dt){return rtTick(L0,st,c,dt);},evaluate(st){return rtEval(this,st);},
  fk17Objs:()=>RT.O?RT.O.all:[],fk17NoLamp:RT_X.map(x=>[x-70,x-4]),fk17:rtBranches(),fk17Town:()=>rtTownSpots(),fk17Build(grp,lv){rtBuild(grp,lv);},fk17Extra(q){rtExtra(q);},fk17Keep:null});

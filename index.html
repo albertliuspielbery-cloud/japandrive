@@ -38715,7 +38715,8 @@ const RT18=Object.assign(g19Common(),{key:RT_KEY,name:RTT('紅綠燈右轉','Rig
  tips:[RTT('圓的綠燈亮就可以右轉，有沒有箭頭燈都一樣：開到路口中間，讓對向先過，有空檔就轉。','A round green lets you turn right, with or without an arrow light: move to the middle, let oncoming traffic pass, turn in a gap.'),
   RTT('有箭頭燈：綠燈時沒轉成，紅燈＋右箭頭（→）亮了再轉。','With an arrow light: if you couldn\'t turn on green, turn when → lights up under red.'),
   RTT('紅燈只亮 ↑ ←：右轉還是紅燈，停在停止線前。','Red with only ↑ ←: right turns are still red. Stay behind the line.'),
-  RTT('轉之前先看斑馬線。右轉燈在路口前 30 公尺就打。','Check the crosswalk before you turn. Signal 30 m before the junction.')],
+  RTT('起步前先看要轉進去的斑馬線：有人在走、正要走，就在斑馬線前停下讓他先過。綠燈、右箭頭都一樣。','Before you move, check the crosswalk you\'re turning into: if anyone is on it or about to cross, stop before it and let them go first. Same on green and on →.'),
+  RTT('右轉燈在路口前 30 公尺就打。','Signal 30 m before the junction.')],
  goal:RT_GOAL,
  tick(L0,st,c,dt){return rtTick(L0,st,c,dt);},evaluate(st){return rtEval(this,st);},
  fk17Objs:()=>RT.O?RT.O.all:[],fk17NoLamp:RT_X.map(x=>[x-70,x-4]),fk17:rtBranches(),fk17Town:()=>rtTownSpots(),fk17Build(grp,lv){rtBuild(grp,lv);},fk17Extra(q){rtExtra(q);},fk17Keep:null});
@@ -38872,9 +38873,10 @@ function rtEnter(st,k){const J=rtGeo()[k],N=st.rt;N.k=k;const S=N.S={ph:rtPh0(J.
  if(J.type==='C')add('opp',J.path.opp.u.mid-1.75,11,{v:0});if(J.type==='D')add('opp',J.path.opp.u.stop-2.6,11,{v:0});
  add('xL',J.path.xL.u.stop-2.5,12,{v:0});add('xR',J.path.xR.u.stop-2.6,13,{v:0});
  if(J.type==='A')S.pd.push({i:0,q:[[RT_R+5.3,-9.9],[RT_R-5.4,-9.9],[RT_R-5.4,-46]],u:0,v:0,go:0});
- if(J.type==='C'||J.type==='D')S.pd.push({i:0,q:[[RT_R+5.3,-9.9],[RT_R-5.4,-9.9]],u:0,v:0,go:0});
+ if(J.type==='C')S.pd.push({i:0,q:[[RT_R-5.4,-14],[RT_R-5.4,-9.9],[RT_R+5.3,-9.9]],u:0,v:0,go:0});   // 等 5 秒後開始走，箭頭亮的時候還在斑馬線上
+ if(J.type==='D')S.pd.push({i:0,q:[[RT_R+5.3,-9.9],[RT_R-5.4,-9.9]],u:0,v:0,go:0});
  if(J.type==='B')S.pd.push({i:0,q:[[RT_R-1,-9.9],[RT_R-5.4,-9.9],[RT_R-5.4,-46]],u:0,v:1.3,go:1},{i:1,q:[[RT_R+5.4,8],[RT_R+5.4,44]],u:0,v:1.2,go:1});
- if(J.type==='E')S.pd.push({i:'b',q:[[-17,-8.35],[2.5,-8.35],[6.2,-9.5],[RT_R+6.3,-9.5],[RT_R+9.5,-8.3],[RT_E-12,-8.3]],u:0,v:0,go:0},{i:0,q:[[RT_R+5.3,-10.6],[RT_R-5.4,-10.6]],u:0,v:0,go:0});
+ if(J.type==='E')S.pd.push({i:'b',q:[[-17,-8.35],[2.5,-8.35],[6.2,-9.5],[RT_R+6.3,-9.5],[RT_R+9.5,-8.3],[RT_E-12,-8.3]],u:0,v:0,go:0},{i:0,q:[[RT_R+5.6,-15],[RT_R+5.6,-46]],u:0,v:1.2,go:1});
  rtLamps(J,S.ph);RT.lastPh='';}
 /* ---------- 號誌：每種路口自己的順序（黃燈 3 秒；玩家還在路口裡時，其他方向都不會動） ---------- */
 function rtGo(J,S,ph,P){S.ph=ph;S.t=0;if(ph==='Y'||ph==='Y2'){const d=RT_ST-P.fx,v=Math.max(0,sim.u);S.canStop=d>0&&d>v*.75+v*v/6;}if(ph==='G'||ph==='SL')S.tn=0;if(ph==='R')S.x=0;rtLamps(J,ph);}
@@ -38884,7 +38886,7 @@ function rtSigTick(J,S,P,dt){S.t+=dt;if(P.fx>-60)S.tn+=dt;const inn=P.fx>RT_IN&&
  if(S.ph==='G'){let y=false;if(T==='B'){const n=S.n.find(q=>q.o==='T'&&q.p==='on'),d=n?J.path.on.u.stop-n.u-4.1:0;y=(inn&&S.wait>2.2&&d>27&&d<34)||(inn&&S.wait>17)||S.tn>38;}else if(T==='C')y=(inn&&S.wait>11)||S.lineW>16||S.tn>38;else y=(inn&&S.wait>13)||S.lineW>16||t>26;if(y&&t>3)g('Y');}
  else if(S.ph==='SL'){if(S.lineW>3.4||(inn&&S.wait>3)||S.tn>30)g('Y');}
  else if(S.ph==='Y'){if(t>3)g(T==='B'?'R':'RA');}
- else if(S.ph==='RA'){if(T==='E'&&!S.trig){const d=RT_ST-P.fx,v=Math.max(0,sim.u);if((d>1&&d<Math.max(9,v*.85+v*v/4.6))||S.tn>30){S.trig=1;g('Y2');}}else if(t>9)g('Y2');}
+ else if(S.ph==='RA'){if(T==='E'&&!S.trig){const d=RT_ST-P.fx,v=Math.max(0,sim.u);if((d>1&&d<Math.max(9,v*.85+v*v/4.6))||S.tn>30){S.trig=1;g('Y2');}}else if(t>(T==='C'?12:9))g('Y2');}
  else if(S.ph==='Y2'){if(t>3)g('R');}
  else if(S.ph==='R'){if(t>(T==='E'?6.5:8)&&!inn&&!S.n.some(q=>(q.p==='xL'||q.p==='xR')&&q.go&&q.u<J.path[q.p].u.stop+24))g(T==='D'?'SL':'G');}}
 const rtMay=(ph,p)=>p==='on'||p==='same'?ph==='G'||ph==='SL':p==='opp'?ph==='RA':false;
@@ -38925,7 +38927,8 @@ RTT('剛剛那個空檔夠大，可以轉。不急，等下一個','That gap was
 // 行人、腳踏車：沿折線走
 function rtWalk(J,w,o){let u=w.u;for(let i=0;i<w.q.length-1;i++){const a=w.q[i],b=w.q[i+1],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(u<=l||i===w.q.length-2){const t=clamp(u/l,0,1);o.xi=a[0]+(b[0]-a[0])*t;o.la=a[1]+(b[1]-a[1])*t;o.a=Math.atan2(b[1]-a[1],b[0]-a[0]);o.end=i===w.q.length-2&&u>=l;return o;}u-=l;}return o;}
 const RT_W={xi:0,la:0,a:0,end:false};
-function rtPeds(J,S,dt){if(S.walk)for(const w of S.pd)if(!w.go&&(w.i==='b'||J.type==='A')){w.go=1;w.v=w.i==='b'?4.1:1.35;}
+function rtPeds(J,S,dt){if(J.type==='C'&&S.wait>5&&!S.pd[0].go){S.pd[0].go=1;S.pd[0].v=1.0;}
+ if(S.walk)for(const w of S.pd)if(!w.go&&(w.i==='b'||J.type==='A')){w.go=1;w.v=w.i==='b'?4.1:1.35;}
  for(const w of S.pd){if(w.go&&!w.stop)w.u+=w.v*dt;rtWalk(J,w,RT_W);w.xi=RT_W.xi;w.la=RT_W.la;w.end=RT_W.end;w.h=J.h+RT_W.a;}}
 const rtOnX=w=>!w.end&&w.go&&w.la<-RT_ZX[0]+.6&&w.la>-RT_ZX[1]-.6&&w.xi>RT_R-4.6&&w.xi<RT_R+4.8;
 /* ---------- 每幀把狀態畫出來（重播時照重播紀錄，不跑這裡） ---------- */
@@ -38993,7 +38996,7 @@ const rtPraise=(J,S)=>RT_PR[J.type==='C'&&S.tp==='G'?'CG':J.type];
 /* ---------- 教練的話（每件事一次；出錯才再講） ---------- */
 RTT('前面路口右轉：先點「右轉燈」，靠中央線','Turning right ahead: tap the signal, keep near the center line');RTT('綠燈、沒有箭頭燈：開到路口中間等','Green, no arrow light: move to the middle and wait');RTT('車身擺正，等對向的車過完','Keep the car straight and let oncoming traffic pass');RTT('對向空了：先看斑馬線，再轉','Clear: check the crosswalk, then turn');
 RTT('變黃燈了：先別動，看對向有沒有停','Yellow: don\'t move yet, see if they stop');RTT('對向都停了：你已經在路口裡，可以轉完','They\'ve stopped: you\'re already in the junction, finish the turn');RTT('有右轉車道：提早換到最右邊','Right-turn lane ahead: move to the far right early');
-RTT('有箭頭燈也一樣：綠燈先到中間，有空檔就轉','Same with an arrow light: on green, move to the middle and turn in a gap');RTT('紅燈＋右箭頭：對向停了，轉','Red plus →: they\'ve stopped, turn');RTT('只亮直行和左轉箭頭：停在停止線前等','Only ↑ ← are lit: stop behind the line');RTT('右轉燈：路口前 30 公尺就要打','Signal at least 30 m before the junction');
+RTT('有箭頭燈也一樣：綠燈先到中間，有空檔就轉','Same with an arrow light: on green, move to the middle and turn in a gap');RTT('紅燈＋右箭頭可以轉：先看斑馬線有沒有人','Red plus →: you may turn. Check the crosswalk first');RTT('只亮直行和左轉箭頭：停在停止線前等','Only ↑ ← are lit: stop behind the line');RTT('右轉燈：路口前 30 公尺就要打','Signal at least 30 m before the junction');
 RTT('再往前一點：車尾還在斑馬線上','A bit further: your tail is still on the crosswalk');RTT('太前面了：停在路口中心點前面就好','Too far: stop just before the center of the junction');RTT('不急：等多久都可以，後面的車會等','No rush: take your time, the cars behind will wait');RTT('綠燈可以開到路口中間等，不用停在線後面','On green you can wait in the middle, not behind the line');RTT('箭頭滅了：等下一輪','The arrow has ended: wait for the next round');
 function rtCoach(st,J,S,P,c,dt){const T=J.type,inn=S.in&&!S.clr,stp=c.speed<.7;S.sayT=(S.sayT||0)-dt;
  if(P.fx>-86&&P.fx<-20&&rtSay('sig','前面路口右轉：先點「右轉燈」，靠中央線','warn',3.4))return;
@@ -39006,7 +39009,7 @@ function rtCoach(st,J,S,P,c,dt){const T=J.type,inn=S.in&&!S.clr,stp=c.speed<.7;S
  if(T==='B'&&inn&&S.ph==='Y'&&S.t>.25&&rtSay('yel','變黃燈了：先別動，看對向有沒有停','warn',3.4,4))return;
  if(T==='B'&&inn&&S.ph==='R'&&!S.n.some(n=>n.p==='on'&&n.v>.8&&n.u<J.path.on.u.conf+4&&n.u>J.path.on.u.stop-30)&&rtSay('red','對向都停了：你已經在路口裡，可以轉完','info',3.2,4))return;
  if(T==='C'&&S.ph==='G'&&P.fx>-32&&rtSay('arw','有箭頭燈也一樣：綠燈先到中間，有空檔就轉','info',3.4))return;
- if(T==='C'&&S.ph==='RA'&&S.t>.4&&rtSay('ra','紅燈＋右箭頭：對向停了，轉','info',2.8,4))return;
+ if(T==='C'&&S.ph==='RA'&&S.t>.4&&rtSay('ra','紅燈＋右箭頭可以轉：先看斑馬線有沒有人','info',3.2,4))return;
  if(T==='D'&&S.ph==='SL'&&P.fx>-52&&rtSay('sl','只亮直行和左轉箭頭：停在停止線前等','warn',3.2,4))return;
  if(T==='E'&&S.ph==='R'&&!S.in&&stp&&rtSay('end','箭頭滅了：等下一輪','info',2.4))return;
  if(S.ph==='G'&&S.lineW>5&&!S.in&&rtSay('line','綠燈可以開到路口中間等，不用停在線後面','info',3))return;
@@ -39109,11 +39112,11 @@ function rtNext(m){const R=LEVELS[levelIdx]._st&&LEVELS[levelIdx]._st.rtRes;if(m
 RTT('下次：','Next time: ');RTT('等的時候車尾在斑馬線上','Tail on the crosswalk while waiting');
 const RT_SCORE=RTT('怎麼給分：違規、轉錯 0 次是 A，1～2 次是 B，3 次以上是 C；右轉燈漏打 2 次以上最高 B。撞到就失敗，等多久都不扣分。','Grading: 0 violations or wrong turns is an A, 1–2 a B, 3 or more a C; missing the signal twice caps you at B. A crash fails. Waiting never costs points.');
 /* ---------- 開始頁：三種燈一眼看懂 ---------- */
-RTT('看燈決定怎麼轉','Read the light first');RTT('沒有箭頭燈','No arrow light');RTT('有箭頭燈','Arrow light');RTT('綠燈開到中間，等對向過完再轉','On green, wait in the middle for oncoming traffic');RTT('綠燈有空檔就能轉；沒轉成，等紅燈＋→','Turn in a gap on green; if you can\'t, wait for red + →');RTT('只亮 ↑ ←','Only ↑ ←');RTT('右轉還是紅燈，停在線前等','Right is still red: wait behind the line');RTT('右轉燈：點畫面左邊的「右轉燈」（鍵盤 X），轉完自己會關。','Signal: tap “Signal” on the left (keyboard X). It cancels after the turn.');
+RTT('看燈決定怎麼轉','Read the light first');RTT('斑馬線有人就先停','Someone on the crosswalk? Stop first');RTT('，綠燈、右箭頭都一樣。',', on green and on → alike.');RTT('沒有箭頭燈','No arrow light');RTT('有箭頭燈','Arrow light');RTT('綠燈開到中間，等對向過完再轉','On green, wait in the middle for oncoming traffic');RTT('綠燈有空檔就能轉；沒轉成，等紅燈＋→','Turn in a gap on green; if you can\'t, wait for red + →');RTT('只亮 ↑ ←','Only ↑ ←');RTT('右轉還是紅燈，停在線前等','Right is still red: wait behind the line');RTT('右轉燈：點畫面左邊的「右轉燈」（鍵盤 X），轉完自己會關。','Signal: tap “Signal” on the left (keyboard X). It cancels after the turn.');
 function rtBrief(lv){let el=$('rtBrief');if(!rtIs(lv)){if(el)el.hidden=true;return;}
  if(!el){el=document.createElement('section');el.className='panel rt-brief';el.id='rtBrief';const sc=$('brScene').closest('.u26-scene')||$('brScene');sc.parentNode.insertBefore(el,sc);
-  gameCss('.rt-brief .rt-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rt-brief .rt-3 div{border-radius:12px;padding:9px 7px;background:rgba(10,16,26,.5);border:1px solid rgba(255,255,255,.14);text-align:center}.rt-brief .rt-3 span.i{display:flex;align-items:flex-start;justify-content:center;height:64px}.rt-brief .rt-3 img{width:84px;max-width:100%;height:auto}.rt-brief .rt-3 b{display:block;font-size:15px;margin-top:4px}.rt-brief .rt-3 small{display:block;font-size:13px;line-height:1.4;opacity:.85;margin-top:3px}.rt-brief p{margin:10px 0 0;font-size:14px;opacity:.88}');
-  el.innerHTML='<h2>看燈決定怎麼轉</h2><div class="rt-3">'+[['G',0,'沒有箭頭燈','綠燈開到中間，等對向過完再轉'],['RA',1,'有箭頭燈','綠燈有空檔就能轉；沒轉成，等紅燈＋→'],['SL',3,'只亮 ↑ ←','右轉還是紅燈，停在線前等']].map(a=>'<div><span class="i"><img alt="" src="'+rtSigURL(a[0],a[1])+'"></span><b>'+a[2]+'</b><small>'+a[3]+'</small></div>').join('')+'</div><p>右轉燈：點畫面左邊的「右轉燈」（鍵盤 X），轉完自己會關。</p>';}
+  gameCss('.rt-brief .rt-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rt-brief .rt-3 div{border-radius:12px;padding:9px 7px;background:rgba(10,16,26,.5);border:1px solid rgba(255,255,255,.14);text-align:center}.rt-brief .rt-3 span.i{display:flex;align-items:flex-start;justify-content:center;height:64px}.rt-brief .rt-3 img{width:84px;max-width:100%;height:auto}.rt-brief .rt-3 b{display:block;font-size:15px;margin-top:4px}.rt-brief .rt-3 small{display:block;font-size:13px;line-height:1.4;opacity:.85;margin-top:3px}.rt-brief p{margin:10px 0 0;font-size:14px;opacity:.88}.rt-brief .rt-pw{font-size:15px;opacity:1}.rt-brief .rt-pw b{color:#ffd23f}');
+  el.innerHTML='<h2>看燈決定怎麼轉</h2><div class="rt-3">'+[['G',0,'沒有箭頭燈','綠燈開到中間，等對向過完再轉'],['RA',1,'有箭頭燈','綠燈有空檔就能轉；沒轉成，等紅燈＋→'],['SL',3,'只亮 ↑ ←','右轉還是紅燈，停在線前等']].map(a=>'<div><span class="i"><img alt="" src="'+rtSigURL(a[0],a[1])+'"></span><b>'+a[2]+'</b><small>'+a[3]+'</small></div>').join('')+'</div><p class="rt-pw"><b>斑馬線有人就先停</b>，綠燈、右箭頭都一樣。</p><p>右轉燈：點畫面左邊的「右轉燈」（鍵盤 X），轉完自己會關。</p>';}
  el.hidden=false;}
 {const _ob=openBrief;openBrief=function(i){rtHide();const r=_ob.apply(this,arguments);try{rtBrief(LEVELS[i]);}catch(e){rtLog(e,'brief');}return r;};}
 /* ---------- 大補帖「紅綠燈右轉」：有箭頭／沒箭頭兩欄對照＋小圖 ---------- */
@@ -39125,18 +39128,18 @@ const RT_ITEMS=[
  '<b>時差式信號機</b>（號誌旁掛著牌子）：兩個方向變紅燈的時間不一樣。看不出對向是不是也紅燈了，<b>看到對向的車真的停下來</b>再轉。',
  '<b>右轉燈</b>在路口前 <b>30 公尺</b>就打；有右轉車道就提早換到<b>最右邊</b>那條。',
  '對向<b>大車停下來讓你</b>，後面可能還有<b>機車</b>衝出來：慢慢往前，看清楚再轉（サンキュー事故）。',
- '轉進去的<b>斑馬線</b>，行人和自行車先過。前面會停在斑馬線上，就先在路口中間等。',
+ '起步前先看要轉進去的<b>斑馬線</b>：行人、自行車有人在過或正要過，就先不轉；已經開始轉，就<b>停在斑馬線前</b>讓他先過。不要停在斑馬線上。',
  '紅燈＋<b>右箭頭</b>也可以<b>迴轉</b>（2012 年 4 月起），有「轉回禁止」標誌的路口不行。'];
 const RT_ITEMS_EN=['','<b>Yellow or red while you wait</b>: a car already turning inside the junction may finish, without getting in the way of traffic that has green. If you haven\'t crossed the line and can stop, stop.',
  '<b>When the arrow ends</b> the light goes yellow, then red: if you are still behind the line, wait for the next round.',
  '<b>時差式信号機</b> (on a sign beside the light): the two directions turn red at different times. You can\'t tell whether oncoming traffic has red too, so turn only once you <b>see them stop</b>.',
  '<b>Signal 30 m</b> before the junction; if there is a right-turn lane, move to the <b>far right</b> early.',
  'When an oncoming <b>truck stops to let you go</b>, a <b>motorcycle</b> may shoot out from behind it: creep forward and look before you turn (サンキュー事故).',
- 'On the <b>crosswalk</b> you turn into, pedestrians and bicycles go first. If you would end up stopped on it, wait in the middle of the junction.',
+ 'Before you move, check the <b>crosswalk</b> you\'re turning into: if anyone on foot or on a bicycle is crossing or about to cross, don\'t turn yet. If you\'ve already started, <b>stop before the crosswalk</b> and let them go first. Never stop on it.',
  'Red plus a <b>→ arrow</b> also allows a <b>U-turn</b> (since April 2012), unless there is a no-U-turn sign.'];
 RT_ITEMS.forEach((t,i)=>{if(i)RTT(t,RT_ITEMS_EN[i]);});
 RTT('路口中間等，對向過完再轉','Wait in the middle, turn after they pass');RTT('綠燈就可以開到路口中間，靠中心內側、車身擺正','On green, move to the middle, just inside the center, car straight');RTT('等到空檔，或等對向停下來，再轉','Turn in a gap, or once oncoming traffic has stopped');RTT('綠燈時一樣可以轉：讓對向先過，有空檔就轉','On green you may turn just the same: let oncoming traffic pass, turn in a gap');RTT('沒轉成：紅燈＋→ 亮了再轉','If you couldn\'t: turn when → lights up under red');
-RTT('看哪個燈亮','Which light is on?');RTT('圓的綠燈','Round green');RTT('可以右轉，有沒有箭頭燈都一樣。先讓對向和斑馬線，有空檔就轉','You may turn right, with or without an arrow light. Let oncoming traffic and the crosswalk go first, then turn in a gap');RTT('紅燈＋→','Red + →');RTT('可以右轉。這是給綠燈時沒轉成的車用的','You may turn right. It\'s there for cars that couldn\'t turn on green');RTT('只亮 ↑ ←，右轉還是紅燈','Only ↑ ←: right is still red');RTT('這種號誌把右轉分開放行：停在停止線前，一定要等 →','This signal lets right turns go separately: stay behind the line, you must wait for →');
+RTT('看哪個燈亮','Which light is on?');RTT('圓的綠燈','Round green');RTT('可以右轉，有沒有箭頭燈都一樣。先讓對向，有空檔再轉','You may turn right, with or without an arrow light. Let oncoming traffic and the crosswalk go first, then turn in a gap');RTT('紅燈＋→','Red + →');RTT('可以右轉。這是給綠燈時沒轉成的車用的','You may turn right. It\'s there for cars that couldn\'t turn on green');RTT('只亮 ↑ ←，右轉還是紅燈','Only ↑ ←: right is still red');RTT('這種號誌把右轉分開放行：停在停止線前，一定要等 →','This signal lets right turns go separately: stay behind the line, you must wait for →');
 RTT('箭頭滅了：等下一輪，不要衝','Arrow gone: wait for the next round, don\'t rush');
 {const at=BOOK.findIndex(c=>c[0]==='右轉／左轉');if(!BOOK.some(c=>c[0]===RT_CH))BOOK.splice(at>=0?at+1:BOOK.length,0,[RT_CH,RT_ITEMS.slice()]);if(!IAP_BOOK_FREE.includes(RT_CH))IAP_BOOK_FREE.push(RT_CH,'Right turns at traffic lights');}
 {const _be=gameBookEl;gameBookEl=function(){const had=!!$('gmBook');const el=_be.apply(this,arguments);if(!had)try{const i=BOOK.findIndex(c=>c[0]===RT_CH),s=i>=0&&$('gmB'+i),h=s&&s.querySelector('h2');
