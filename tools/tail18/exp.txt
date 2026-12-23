@@ -1,0 +1,4 @@
+SEED=9157 SEA=kyoto SCEN=O T0=66 T1=77 STEP=12 node tools/tail18/trace.js
+SEED=8162 SEA=endless_s SCEN=C T0=228 T1=237 STEP=12 node tools/tail18/trace.js
+SEED=6003 SEA=free SCEN=O T0=10 T1=120 STEP=60 node tools/tail18/trace.js
+SEED=6003 SEA=free SCEN=O T0=10 T1=120 STEP=60 APP_HTML=$BASE node tools/tail18/trace.js
