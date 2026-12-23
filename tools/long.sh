@@ -4,6 +4,7 @@
 # 用法：nohup setsid bash tools/long.sh [項目…] >/dev/null 2>&1 &      不給項目＝LIST 全部
 #   LIST=1 只列出這版還沒跑的；RETRY=1 連有 FAIL 的也重跑；SAME=<舊 md5 前 8 碼,…> 把那幾版的結果也算數（小修後只補相關項目時用）
 #   RES=結果資料夾（預設 /home/claude/wk/res161；summary.txt＝總表，<項目>.txt＝完整輸出）
+#   雲端用（tools/ci/）：LISTALL=1 只印出全部項目；NOBUILD=1 開始時不重新打包（已經先打包好）；LOCK=鎖檔、CHROMIUM=瀏覽器、MAX=單項秒數上限
 # 項目：套件名｜套件名@en（英文頁）｜套件名+VAR=值（帶環境變數，例 ts19+KEYS=school17）｜h:<harness/p25a 的檔名>:<zh|en>｜tl10n_full｜selftest
 #   ｜perf:<hkv|ppl>:<before|after>:<off|on>:<第幾次>（要先有 $RES/www_before、www_after 兩份打包）
 # 沒有測試檔的項目記「略過」；逾時、被中斷（exit 124/137/143）不算跑過。
@@ -14,6 +15,7 @@ L=${LOCK:-/home/claude/wk/chromium.lock};O=${RES:-/home/claude/wk/res161};S=$O/s
 ALL="tghost selftest tmerge17+ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,brief,refs,notes,nextk tmerge17+ONLY=rescue tmerge17+ONLY=replay,leave tmerge17+ONLY=rent,exlim tmerge17+ONLY=leave,replay+HQ=on tmerge17+ONLY=rent+HQ=on+CARS=yaris,sienta t31 t36 tcrash161 tschool17 tkyt17 tkyt17+ONLY=all,q,res+VP=844x390 tsch17m+ONLY=cull,mirror2,pause,kytmir,kytland tsch17m+ONLY=mem,pose trent17 trentfit+HQS=on+CARS=kei,aqua,fit,yaris,prius,forester,freed,sienta trentfit+HQS=on+CARS=noah,serena,alphard,hiace,ryusei,hokushin,ev15 trentfit+HQS=on+CARS=rs15,camper,sed16,suv16,cpe16,keiht,keitr trentfit+HQS=off+CARS=kei,aqua,fit,yaris,prius,forester,freed,sienta,noah,serena,alphard trentfit+HQS=off+CARS=hiace,ryusei,hokushin,ev15,rs15,camper,sed16,suv16,cpe16,keiht,keitr tfork17 texit17 tnav17 tferry17 tferry17+HQS=on+ONLY=flow,leave tregion17
  h:tbuy:zh h:tbuy:en h:vsheet:zh h:vsheet:en h:vmisc:zh h:vmisc:en tiap tview tui13 tui13@en tview@en t30 t35 t37 ts19 ts19+KEYS=school17 thitch13+PART=eq,snd,crash,en thitch13+PART=tun thakone thill161 tmir161 tsel161
  tnewcar161k tnewcar161b tcars15 tcars13 tcrash tdmg tnpc16+LV=endless,endless_s,karuizawa,sapporo,biei,gifu,fuji,kyoto tnpc16+LV=okinawa,kyushu,nikko,city,hwy,rain,citysnow,rules,cross,park temg16 trest16 tsvc16 tsnowgap toki16 tmerge13 tkyoto tnikko tfuji tmap13 tpack141 tl10n_full"
+[ -n "${LISTALL:-}" ]&&{ printf '%s\n' $ALL;exit 0;}
 H=$(md5sum index.html|cut -c1-8);C=$(git rev-parse --short HEAD 2>/dev/null)
 have(){ local h l;for h in $H ${SAME//,/ };do l=$(grep -F " $h " "$S"|grep -F "| $1 | exit "|tail -1);[ -z "$l" ]&&continue
   grep -qE '\| exit (124|137|143) ' <<<"$l"&&continue;[ -n "${RETRY:-}" ]&&! grep -qF '| 無 FAIL' <<<"$l"&&continue;return 0;done;return 1;}
@@ -21,26 +23,11 @@ SAME=${SAME:-};TODO=();for x in ${*:-$ALL};do have "$x"||TODO+=("$x");done
 if [ -n "${LIST:-}" ];then echo "$H $C 還沒跑 ${#TODO[@]} 項：${TODO[*]:-}";exit 0;fi
 exec 9>"$O/long.pid.lock";flock -n 9||{ echo "已經有一支在跑（$O）";exit 1;}
 build(){ python3 app/mkapp.py >/dev/null&&(cd "$T"&&node gen_pages.js >/dev/null);}
-build||{ echo "$(date '+%m-%d %H:%M') $H $C | build | exit 1 | 0s | 打包失敗 | FAIL build">>"$S";exit 1;}   # 上次可能停在自我測試版的打包 → 每次開始都重做
+[ -n "${NOBUILD:-}" ]||build||{ echo "$(date '+%m-%d %H:%M') $H $C | build | exit 1 | 0s | 打包失敗 | FAIL build">>"$S";exit 1;}   # 上次可能停在自我測試版的打包 → 每次開始都重做
 one(){ # one <檔> <指令…>：拿鎖、記開始時間（秒數不含排隊）
  local f=$1;shift;flock "$L" bash -c 'date +%s>"$0.t0";exec "$@"' "$f" timeout "${MAX:-880}" "$@" >"$f" 2>&1 9>&-;}
 for x in "${TODO[@]}";do f=$O/${x//[:+=,]/_}.txt;js=$T/suites/${x%@en}.js;unset TF
- if [ "$x" = tregion17 ];then mkdir -p "$T/work/region17/base";python3 - "$T/work/region17/base_index.html" <<'PY'
-# 「台灣內容跟改前一致」的改前頁＝同一版拿掉 [1.7-REGION]，再把 17-d 在段落外改的（核准的兩處：黃燈那句、平交道補標籤）還原回去
-import subprocess,sys,tempfile,re
-g=lambda r:subprocess.run(['git','show',r+':index.html'],capture_output=True,text=True).stdout
-def strip(s):
-    a=s.find('/* ===== [1.7-REGION] ');E='/* ===== [1.7-REGION] end ===== */\n'
-    if a>=0:s=s[:a]+s[s.index(E)+len(E):]
-    return s
-first=subprocess.run(['git','log','--format=%H','a3cf837','--','tools/region17'],capture_output=True,text=True).stdout.split()[-1]
-with tempfile.TemporaryDirectory() as d:
-    for n,x in(('o',strip(open('index.html',encoding='utf8').read())),('b',strip(g('a3cf837'))),('t',strip(g(first+'^')))):open(d+'/'+n,'w',encoding='utf8').write(x)
-    r=subprocess.run(['git','merge-file','-p',d+'/o',d+'/b',d+'/t'],capture_output=True,text=True)
-if r.returncode:print('改前頁還原有衝突',r.returncode)
-open(sys.argv[1],'w',encoding='utf8').write(r.stdout)
-PY
-  (cd "$T"&&IDX="$T/work/region17/base_index.html" WORK="$T/work/region17/base" node gen_pages.js >/dev/null);fi
+ [ "$x" = tregion17 ]&&bash "$T/region17/mkbase.sh"
  case $x in
   h:*) IFS=: read -r _ n lg <<<"$x";js=$T/harness/p25a/$n.js;loc=zh-TW;[ "$lg" = en ]&&loc=en-US;[ -f "$js" ]&&one "$f" env LOC=$loc LANGS=$lg node "$js";e=$?;;
   perf:*) IFS=: read -r _ k ba hq n <<<"$x";js=$T/hkv/perf.js;[ "$k" = ppl ]&&js=$T/ppl161/perf.js;one "$f" env APP_HTML="$O/www_$ba/index.html" node "$js" "m161$ba$n" "$hq";e=$?;;

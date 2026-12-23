@@ -1,0 +1,122 @@
+# 長測（tools/long.sh 的全部項目）在 GitHub 的免費 Linux 機器上同時跑。用法：bash tools/ci.sh（說明在 tools/README.md「雲端長測」）
+#   只在推到 ci/** 分支時跑；不用任何密碼（secrets），權限只有讀程式碼；只用標準 Linux 機器（公開 repo 免費），不要改成 macOS、xcode 或大型機器。
+#   外部 action 都釘在固定的 commit。
+name: 長測（Linux）
+on:
+  push:
+    branches: ['ci/**']
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  prep:
+    name: 準備（打包、分組）
+    if: ${{ !github.event.deleted }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0            # tregion17 要拿舊版比對
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/tools/work/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: 打包 App 頁、測試頁、tregion17 的改前頁
+        run: |
+          python3 app/mkapp.py
+          (cd tools && node gen_pages.js)
+          bash tools/region17/mkbase.sh
+          md5sum index.html app/www/index.html tools/work/*.html tools/work/region17/base/test.html
+      - name: 分組
+        id: plan
+        run: node tools/ci/plan.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: pages
+          retention-days: 1
+          if-no-files-found: error
+          path: |
+            app/www
+            tools/work/*.html
+            tools/work/region17/base/test.html
+            tools/work/region17/base/from.txt
+            tools/work/ci/plan.json
+  run:
+    name: 第 ${{ matrix.n }} 台
+    needs: prep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 18
+      matrix: ${{ fromJSON(needs.prep.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/tools/work/
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pages
+      - name: 裝瀏覽器、字型
+        run: bash tools/ci/setup.sh
+      - name: 確認字型跟本機一樣
+        run: node tools/ci/fontcheck.js
+      - name: 跑測試
+        env:
+          ITEMS: ${{ matrix.items }}
+          SHARD: ${{ matrix.n }}
+          OUT: ${{ runner.temp }}/out
+        run: node tools/ci/run.js
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: res-${{ matrix.n }}
+          retention-days: 5
+          path: ${{ runner.temp }}/out
+  report:
+    name: 彙總
+    needs: [prep, run]
+    if: ${{ always() && needs.prep.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+          filter: blob:none
+          sparse-checkout-cone-mode: false
+          sparse-checkout: /tools/ci/
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: pages
+          path: pages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          pattern: res-*
+          path: res
+      - name: 併成一張表（有任何一項沒過就算失敗）
+        run: node tools/ci/report.js pages/tools/work/ci/plan.json res results.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        if: always()
+        with:
+          name: table
+          retention-days: 14
+          path: results.json
