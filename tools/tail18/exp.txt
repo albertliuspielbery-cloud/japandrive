@@ -1,0 +1,15 @@
+SEA=winter SCEN=T SEEDS=10001-10999 SECS=600 APP_HTML=$BASE node tools/tail18/survey.js
+SEA=winter SCEN=T SEEDS=10001-10999 SECS=600 node tools/tail18/survey.js
+SEA=winter SCEN=P SEEDS=11001-11999 SECS=600 APP_HTML=$BASE node tools/tail18/survey.js
+SEA=winter SCEN=P SEEDS=11001-11999 SECS=600 node tools/tail18/survey.js
+SEA=winter SCEN=P SEEDS=12001-12999 SECS=600 APP_HTML=$BASE node tools/tail18/survey.js
+SEA=winter SCEN=P SEEDS=12001-12999 SECS=600 node tools/tail18/survey.js
+SEA=other SCEN=T,P SEEDS=13001-13999 SECS=600 APP_HTML=$BASE node tools/tail18/survey.js
+SEA=other SCEN=T,P SEEDS=13001-13999 SECS=600 node tools/tail18/survey.js
+SCEN=O LV=free,hwy,rain,citysnow,mtnsnow,sapporo,biei,karuizawa,gifu,okinawa,kyushu,fuji,kyoto SEEDS=14001-14999 SECS=600 APP_HTML=$BASE node tools/tail18/survey.js
+SCEN=O LV=free,hwy,rain,citysnow,mtnsnow,sapporo,biei,karuizawa,gifu,okinawa,kyushu,fuji,kyoto SEEDS=14001-14999 SECS=600 node tools/tail18/survey.js
+SCEN=O LV=hwy,rain,citysnow,mtnsnow,kyoto SEEDS=15001-15999 SECS=600 APP_HTML=$BASE node tools/tail18/survey.js
+SCEN=O LV=hwy,rain,citysnow,mtnsnow,kyoto SEEDS=15001-15999 SECS=600 node tools/tail18/survey.js
+SCEN=C LV=endless,endless_s,hwy SEEDS=16001-16999 SECS=600 APP_HTML=$BASE node tools/tail18/survey.js
+SCEN=C LV=endless,endless_s,hwy SEEDS=16001-16999 SECS=600 node tools/tail18/survey.js
+time node tools/suites/ttail18.js
