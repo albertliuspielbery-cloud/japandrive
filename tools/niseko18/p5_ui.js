@@ -1,15 +1,17 @@
 /* ---------- 卡片：開場快轉、峠頂休息 ---------- */
-gameCss('#nisCard{position:absolute;left:50%;top:156px;transform:translateX(-50%);width:max-content;max-width:min(320px,86vw);box-sizing:border-box;padding:8px 14px 9px;border-radius:13px;background:rgba(12,20,30,.86);color:#eef4fa;border:1px solid rgba(255,255,255,.16);z-index:30;pointer-events:none;transition:opacity .4s;text-align:center;font-size:14.5px;line-height:1.4}'+
+gameCss('#nisCard{position:absolute;left:50%;top:194px;transform:translateX(-50%);width:max-content;max-width:min(320px,86vw);box-sizing:border-box;padding:8px 14px 9px;border-radius:13px;background:rgba(12,20,30,.86);color:#eef4fa;border:1px solid rgba(255,255,255,.16);z-index:30;pointer-events:none;transition:opacity .4s;text-align:center;font-size:14.5px;line-height:1.4}'+
  '#nisCard.off{opacity:0}#nisCard b{color:#ffd100;font-weight:800;margin-right:7px;white-space:nowrap}#nisCard .h{display:block;font-size:16.5px;font-weight:800}@media (orientation:landscape){#nisCard{top:8px;max-width:44vw}}');
 // 小卡片：放在上方的天空裡，不壓到路；車子一動就收掉
 function nisCard(kind){try{let el=$('nisCard');if(!el){el=gameEl('div','off','',$('hud'));el.id='nisCard';}
  el.innerHTML=kind==='rest'?'<span><b>中山峠</b><span>休息 15 分鐘</span></span><span class="h">熱的揚げいも下肚，車上的雪也清掉了</span>'
   :'<span><b>快轉 ▶▶</b><span>新千歲機場 → 札幌市南區</span></span><span class="h">你從定山渓接手</span>';
- el.classList.remove('off');NIS.card=el;NIS.cardK=kind;NIS.cardT=kind==='rest'?4:5;}catch(e){nisLog(e,'card');}}
+ el.classList.remove('off');NIS.card=el;NIS.cardK=kind;nisCardPlace();NIS.cardT=kind==='rest'?4:5;}catch(e){nisLog(e,'card');}}
+// 位置：排在上方所有按鈕、教練字卡的下面（直拿、橫拿、英文字卡兩行都不會疊到）
+function nisCardPlace(){const el=NIS.card;if(!el)return;const q=el.getBoundingClientRect();let b=0;for(const id of['m9left','coach','bPause','m9moreBtn','gmLim']){const e=$(id);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.left<q.right+4&&r.right>q.left-4&&r.top<innerHeight*.45)b=Math.max(b,r.bottom);}if(b&&Math.abs(b+7-q.top)>1.5)el.style.top=Math.round(b+7-(el.offsetParent?el.offsetParent.getBoundingClientRect().top:0))+'px';}
 function nisCardOff(now){const el=NIS.card;if(!el)return;NIS.cardT=0;el.classList.add('off');if(now){el.remove();NIS.card=null;}}
 queueMicrotask(()=>{const _s=startRun;startRun=function(){nisCardOff(true);nisFoxOff();const r=_s.apply(this,arguments);try{if(state==='run'&&nisIs(L)&&!tut)nisCard('start');}catch(e){nisLog(e,'start');}return r;};
  const _m=openMenu;openMenu=function(){nisCardOff(true);nisFoxOff();return _m.apply(this,arguments);};const _d=startDemo;startDemo=function(){nisCardOff(true);nisFoxOff();return _d.apply(this,arguments);};});
-{const _g=gameGhostStep;gameGhostStep=function(dt){const r=_g.apply(this,arguments);if(NIS.cardT>0){NIS.cardT-=dt;if(NIS.cardK==='start'&&sim.speed>1.4)NIS.cardT=Math.min(NIS.cardT,.6);if(NIS.cardT<=0)nisCardOff();}return r;};}
+{const _g=gameGhostStep;gameGhostStep=function(dt){const r=_g.apply(this,arguments);if(NIS.cardT>0){NIS.cardT-=dt;if(((NIS.cardN=(NIS.cardN||0)+1)&15)===0)nisCardPlace();if(NIS.cardK==='start'&&sim.speed>1.4)NIS.cardT=Math.min(NIS.cardT,.6);if(NIS.cardT<=0)nisCardOff();}return r;};}
 // 這一關的人（扛雪板的、峠頂門口的）穿雪衣：顏色鮮明，不穿裙子
 const NIS_WEAR=[[0xb8402f,0x2b2e33],[0x2f66a0,0x3b3f46],[0xd8a02c,0x24262b],[0x3c7d58,0x2b2e33],[0x7a4d92,0x33363c],[0x2b3346,0x24262b],[0xc9c3b6,0x3b3f46],[0x5a5e48,0x2b2e33]];
 {const _p=pplGather;pplGather=function(out){const r=_p.apply(this,arguments);if(nisIs(L))for(let i=0;i<out.length;i++){const a=out[i],k=a.key;if(typeof k==='string'&&k.startsWith('v3pn')){const w=NIS_WEAR[(k.charCodeAt(4)-49)&7];a.type='down';a.c1=w[0];a.c2=w[1];a.skirt=false;}}return r;};}
@@ -41,7 +43,7 @@ function nisMap(lv){const Z=lv.zones,W=340,T=totalLen,P=pts.filter((p,i)=>i%10==
  {const x=gx(3250);o+='<circle cx="'+n(x)+'" cy="172" r="9" fill="#ffd100"/>';for(let i=0;i<8;i++){const a=i*Math.PI/4;o+='<path d="M'+n(x+Math.cos(a)*12)+' '+n(172+Math.sin(a)*12)+'L'+n(x+Math.cos(a)*16)+' '+n(172+Math.sin(a)*16)+'" stroke="#ffd100" stroke-width="2.2" stroke-linecap="round"/>';}}
  o+='<text x="'+n(gx(1640))+'" y="187" text-anchor="middle" font-size="12.5" font-weight="800" fill="#fff">835 m</text>';
  NIS_MK.forEach((m,i)=>{o+=mk(gx(m[0]),Math.min(262,gy(pts[m[0]].y)+13),i);});
- o+='<text x="16" y="293" font-size="12" fill="#c6d3df">定山渓</text><text x="'+n(gx(1640))+'" y="293" text-anchor="middle" font-size="12" fill="#c6d3df">中山峠</text><text x="'+(W-14)+'" y="293" text-anchor="end" font-size="12" fill="#c6d3df">二世谷</text></svg>';
+ o+='<text x="16" y="293" font-size="12" fill="#c6d3df">'+i18nT('定山渓')+'</text><text x="'+n(gx(1640))+'" y="293" text-anchor="middle" font-size="12" fill="#c6d3df">'+i18nT('中山峠')+'</text><text x="'+(W-14)+'" y="293" text-anchor="end" font-size="12" fill="#c6d3df">'+i18nT('二世谷')+'</text></svg>';
  return o+'<ol class="nisleg">'+NIS_MK.map((m,i)=>'<li><b>'+(i+1)+'</b><span>'+m[1]+'</span></li>').join('')+'</ol>';}
 gameCss('#gmMap svg.nismap{max-height:none;background:rgba(255,255,255,.04)}.nisleg{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px;font-size:14.5px;line-height:1.35}.nisleg li{display:flex;gap:9px;align-items:center}.nisleg b{flex:none;width:21px;height:21px;border-radius:50%;border:1.5px solid #fff;display:grid;place-items:center;font-size:12px}');
 {const _m=gameRouteMap;gameRouteMap=function(lv){if(nisIs(lv))try{return nisMap(lv);}catch(e){nisLog(e,'map');}return _m.apply(this,arguments);};}
