@@ -1,0 +1,5 @@
+ONLY=seed,en node tools/suites/ttail18.js
+ONLY=flow node tools/suites/ttail18.js
+ONLY=fault node tools/suites/ttail18.js
+SCEN=O LV=free,hwy,rain,citysnow,mtnsnow,sapporo,biei,karuizawa,gifu,okinawa,kyushu,fuji,kyoto SEEDS=6001-6999 SECS=240 node tools/tail18/survey.js
+SCEN=O LV=free,hwy,rain,citysnow,mtnsnow,sapporo,biei,karuizawa,gifu,okinawa,kyushu,fuji,kyoto SEEDS=6001-6999 SECS=240 APP_HTML=$BASE node tools/tail18/survey.js
