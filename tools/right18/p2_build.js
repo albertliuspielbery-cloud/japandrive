@@ -81,9 +81,9 @@ function rtTown(lv){if(!world||!pts)return;const JJ=rtGeo(),TJ=JJ.map(J=>({s:J.X
   try{const r=_w.apply(this,arguments);rtTag();return r;}finally{V21S.CH=a;Object.defineProperty(V25,'CH',{configurable:true,enumerable:true,writable:true,value:v});}};}
 /* 看不到的街景不畫：每 270 m 就轉彎，轉過去以後的街道、下一個路口的房子都被轉角的房子擋住 → 還沒轉過去就不畫；已經轉過去的前一段也不畫。
    遠的（90 m 以上）用原本就有的簡化版（每塊網格前面的那一段）。標準、高畫質各省 2～4 萬三角形 */
-const RT_FAR=200;
+const RT_FAR=130;   // 直路最長 118 m，更遠的都在轉角或彎道後面
 function rtTag(){for(const m of V21S.chunks){const b=m.geometry.boundingSphere.center;let k=0,q=1e18;for(let s=0;s<totalLen;s+=6){const p=posAt(s,0),d=(p.x-b.x)**2+(p.z-b.z)**2;if(d<q){q=d;k=s;}}m.userData.rtS=k;}}
-{const _c=v23Cull;v23Cull=function(){const r=_c.apply(this,arguments);try{const N=L&&rtIs(L)&&L._st&&L._st.rt;if(N&&V23.cullT===VIS.frameN){const cam=camera.position,k=Math.max(0,N.k),s=sim.s,a=k&&s>RT_X[k-1]+60?RT_X[k-1]-30:-1e9,b=s<RT_X[k]+5?RT_X[k]+RT_L+95:1e9;
+{const _c=v23Cull;v23Cull=function(){const r=_c.apply(this,arguments);try{const N=L&&rtIs(L)&&L._st&&L._st.rt;if(N&&V23.cullT===VIS.frameN){const cam=camera.position,k=Math.max(0,N.k),s=sim.s,a=k&&s>RT_X[k-1]+60?RT_X[k-1]-30:-1e9,b=RT_X[k]+RT_L+(s<RT_X[k]+5?45:130);
   for(const m of V21S.chunks){const u=m.userData,g=m.geometry,d=g.boundingSphere.center.distanceTo(cam)-g.boundingSphere.radius;if(!u.v23far&&(d>RT_FAR||u.rtS<a||u.rtS>b)){u.v23far=true;m.visible=false;}
    const n=u.v21s.cut[Math.min(V21S.tier,d>90?1:2)];if(g.drawRange.count!==n)g.setDrawRange(0,n);}}}catch(e){rtLog(e,'cull');}return r;};}
 {const _f=s2Frame;s2Frame=function(){const r=_f.apply(this,arguments);try{const N=L&&rtIs(L)&&L._st&&L._st.rt;if(N&&S2.meshes.length&&S2.world===world){const k=Math.max(0,N.k),s=sim.s;
