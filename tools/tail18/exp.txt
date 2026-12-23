@@ -1,0 +1,8 @@
+SEA=winter SCEN=P SEEDS=17001-17999 SECS=400 node tools/tail18/survey.js
+SEA=winter SCEN=P SEEDS=11300-11999 SECS=400 node tools/tail18/survey.js
+SEA=winter SCEN=P SEEDS=19001-19999 SECS=400 node tools/tail18/survey.js
+SEA=winter SCEN=P SEEDS=20001-20999 SECS=400 node tools/tail18/survey.js
+SEA=other SCEN=P SEEDS=21001-21999 SECS=400 node tools/tail18/survey.js
+SEA=other SCEN=P SEEDS=21001-21999 SECS=400 APP_HTML=$BASE node tools/tail18/survey.js
+SEA=winter SCEN=T SEEDS=18001-18999 SECS=400 node tools/tail18/survey.js
+node tools/suites/t35.js; node tools/suites/ttail18.js; node tools/suites/tcrash.js | tail -2
