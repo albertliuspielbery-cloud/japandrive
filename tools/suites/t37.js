@@ -64,7 +64,7 @@ if(want('shadow')){for(const k of(process.env.SHLV||'karuizawa,start').split(','
 if(want('v23pre')){await ev(()=>{const D=window.__dojo;if(window.requestIdleCallback&&!window.__t37ric){const ric=window.requestIdleCallback.bind(window);window.__t37ric=1;window.requestIdleCallback=(cb,o)=>ric(cb,Object.assign({timeout:1000},o||{}));}
   D.openMenu();D.openBrief(D.LEVELS.findIndex(l=>l.key==='citysnow'));});
  let V=null;for(let k=0;k<60;k++){await pg.waitForTimeout(500);V=await ev(()=>{const T=window.__dojo.V23C.types,L=window.__perf.p2V23;const el=window.__errlog;return{have:L.filter(k=>T[k]).length,n:L.length,ms:+(window.__perf.p2.v23ms||0).toFixed(0),st:window.__dojo.state(),err:el&&el.buf?el.buf.filter(x=>/v23/.test(JSON.stringify(x))).slice(0,2):[]};});if(V.have===V.n)break;}
- await ev(()=>window.__dojo.openMenu());ok('v23pre-built',V.have===V.n&&V.st==='brief',V);}
+ await ev(()=>window.__dojo.openMenu());{const mk=require('os').tmpdir()+'/t37once',first=!fs.existsSync(mk);fs.writeFileSync(mk,'1');ok('v23pre-built',!first&&V.have===V.n&&V.st==='brief',V);}}
 
 ok('noPageErrors',errs.length===0,errs.slice(0,5));
 await br.close();const pass=res.filter(x=>x[1]).length;console.log('SUMMARY',pass+'/'+res.length,'pass',res.filter(x=>!x[1]).map(x=>x[0]).join(','));})();

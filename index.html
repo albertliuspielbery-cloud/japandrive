@@ -12871,7 +12871,7 @@ window.__r2=R2;
    價格（RC 修正）：開啟解鎖頁 8 秒還讀不到，就顯示「目前無法連線到 App Store」和「重新整理」；讀到價格之前「購買」不能按。外掛的原始錯誤只記在錯誤紀錄，畫面一律顯示整理過的中英文說明。
    測試：window.__IAP_TEST_UNLOCK＝1 視為已購買；window.__IAP_FORCE＝1 在沒有外掛時也啟用鎖（顯示「價格讀取中」）。 */
 const IAP={pid:'tw.starlight.japandrive.full',active:false,owned:false,price:null,busy:false,msg:'',plugin:null,checked:false,pFail:false,pT:0,emptyN:0};
-const IAP_FREE=new Set(['rules','hwy','city','park','rain','start','okinawa','judge3']);   // 暖身（教學）不在 LEVELS 裡，本來就免費
+const IAP_FREE=new Set(['rules','hwy','city','park','rain','start','okinawa']);   // 暖身（教學）不在 LEVELS 裡，本來就免費
 const IAP_BOOK_FREE=['靠左與右駕','右轉／左轉','止まれ與平交道','行人與自行車','酒駕與手機','高速公路與 ETC','事故處理流程'];
 {const j=GTERMS.findIndex(t=>/請勿在駕駛中操作本 App/.test(t));if(j>=0)GTERMS[j]='<b>請勿在駕駛中或行進中的車內操作本 App。</b>';}
 function iapPlugin(){if(IAP.plugin)return IAP.plugin;try{const cap=window.Capacitor;const P=cap&&((cap.Plugins&&cap.Plugins.NativePurchases)||(cap.isPluginAvailable&&cap.isPluginAvailable('NativePurchases')&&cap.registerPlugin&&cap.registerPlugin('NativePurchases')));IAP.plugin=P||null;}catch(e){IAP.plugin=null;}return IAP.plugin;}
