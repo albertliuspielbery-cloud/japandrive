@@ -6,7 +6,8 @@ module.exports={
  //   本機一次跑完：bash tools/long.sh $(LOCAL=1 node tools/ci/plan.js)
  local:{'thitch13+PART=eq,snd,crash,en':'撞擊那一幀的毫秒數','thitch13+PART=tun':'出隧道每一幀的毫秒數','tcrash161+PART=perf':'撞擊前後每一幀的毫秒數'},
  // 已知偶爾失敗的檢查：第一次「只」有這些沒過才自動重跑一次，表上標「重跑才過」。其他檢查沒過一律算失敗，不重跑。
- flaky:{t31:['B6-tex'],t36:['spec-phoneBand'],tiap:['purchase'],t37:['v23pre-built'],tdmg:['recycle-restore']},
+ //   t37 shadow-same-karuizawa：本機舊紀錄 13 次有 5 次沒過（差的畫素一樣是 1 萬 2 千多點、每點 ≤12），見 1a1724e「1.4.1 版也時好時壞」
+ flaky:{t31:['B6-tex'],t36:['spec-phoneBand'],tiap:['purchase'],t37:['v23pre-built','shadow-same-karuizawa'],tdmg:['recycle-restore']},
  // 單項太久的拆成幾段（各段合起來＝原本那一項）
  split:{
   'trest16':['trest16+ONLY=summer,route','trest16+ONLY=rest,perf'],
