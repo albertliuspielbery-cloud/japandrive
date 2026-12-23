@@ -29,6 +29,7 @@ function rtSignal(grp,Cb,J){const f=gFwd(J.h),l=gLeft(J.h),G=[.62,.64,.66],K=[.2
 // ① 等的位置：地上一個淺藍框（遊戲提示，不是真的標線）。只有第一個路口有，開進去停好就收起來
 function rtSpot(grp,J){const L=4.9,W=2.3,m=new THREE.Mesh(new THREE.PlaneGeometry(W,L),new THREE.MeshBasicMaterial({map:fkBoardTex('rt_spot',230,490,(g,w,h)=>{g.clearRect(0,0,w,h);g.fillStyle='rgba(90,190,255,.2)';g.fillRect(0,0,w,h);g.fillStyle='#9fdcff';const t=15,k=78;for(const[x,y]of[[0,0],[w-k,0],[0,h-t],[w-k,h-t]])g.fillRect(x,y,k,t);for(const[x,y]of[[0,0],[w-t,0],[0,h-k],[w-t,h-k]])g.fillRect(x,y,t,k);}),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-5,polygonOffsetUnits:-5})),p=J.P(RT_WP+.2-L/2,J.laP);
  m.rotation.order='YXZ';m.rotation.y=J.h+Math.PI;m.rotation.x=-Math.PI/2;m.position.set(p.x,J.y+.056,p.z);m.renderOrder=3;m.userData.fk17=1;m.visible=false;grp.add(m);return m;}
+function rtJm(m,k){m.userData.rtJ=k;RT.jm.push(m);}   // 換世界時清掉（p3_run.js 的 buildWorld）
 function rtBuild(grp,lv){const M=FK.M,JJ=rtGeo(),BF=RT_DEF.concat(0).map(()=>[fkBuf(),fkBuf(),fkBuf()]);G19.sig=[];   // BF[k]＝第 k 個路口（含前面那段路）的 [白線, 黃線, 路緣・柱子]
  // 原本的中央線、外側線（整條）和隨機的路面文字拿掉，照日本市區路口重畫
  const rm=[];for(const o of world.children)if(o.isMesh&&(o.material===MAT.mark||(F24.txtMat&&o.material===F24.txtMat)))rm.push(o);for(const o of rm){world.remove(o);o.geometry.dispose();}
@@ -52,7 +53,7 @@ function rtBuild(grp,lv){const M=FK.M,JJ=rtGeo(),BF=RT_DEF.concat(0).map(()=>[fk
   {const b={id:'c',kind:'sd',sp:{s0:J.X,s1:J.X+RT_L},y:J.y};nvCurb({Cb},b,rtLoc(J,[[-.5,-(BANK+w)],[7,-(BANK+w)]]),-1);nvCurb({Cb},b,rtLine(J.X-2.5,J.X+RT_L+11.5,()=>-BANK),-1);nvCurb({Cb},b,rtLine(J.X-2.5,J.X+RT_L+11.5,()=>BANK),1);nvCurb({Cb},b,rtLoc(J,[[-2.5,BANK],[RT_R-4,BANK]]),1);}
   rtSignal(grp,Cb,J);
   try{const dt=100,s1=J.X-dt;fkBoard(grp,fkBoardTex('rt_gd_'+J.k,512,384,g=>tnDrawGuide(g,0,0,{S:J.d.S,L:J.d.L,Rt:J.d.R},dt)),s1,5.9,2.6,1.95,2.2,{B:Cb});}catch(e){rtLog(e,'guide');}}
- const add=(B,m,vc,ord)=>{if(!B.I.length)return;const me=new THREE.Mesh(fkGeo(B,vc),m);me.userData.fk17=1;if(ord)me.renderOrder=ord;grp.add(me);};for(const[Mk,Ye,Cb]of BF){add(Mk,M.mark,false,2);add(Ye,M.yel,false,2);add(Cb,M.vc,true,0);}
+ const add=(B,m,vc,ord,k)=>{if(!B.I.length)return;const me=new THREE.Mesh(fkGeo(B,vc),m);me.userData.fk17=1;if(ord)me.renderOrder=ord;rtJm(me,k);grp.add(me);};BF.forEach(([Mk,Ye,Cb],k)=>{add(Mk,M.mark,false,2,k);add(Ye,M.yel,false,2,k);add(Cb,M.vc,true,0,k);});
  for(const J of JJ)rtLamps(J,rtPh0(J.type));
  RT.wm=rtSpot(grp,JJ[0]);}
 // 支路盡頭的橫路（玩家開不到，只有車從那裡轉出來）
@@ -71,7 +72,7 @@ function rtTown(lv){if(!world||!pts)return;const JJ=rtGeo(),TJ=JJ.map(J=>({s:J.X
    const arm=(u,x0,l0,t0,t1,o)=>{for(const sd of[1,-1]){const nl=[-u[1]*sd,u[0]*sd];let t=t0;while(t<t1-6){const w=7+R()*4,dp=8+R()*3,fr=(sd>0?o[0]:o[1])+R()*.7;if(t+w>t1)break;const c=t+w/2;if(place(x0+u[0]*c+nl[0]*(fr+dp/2),l0+u[1]*c+nl[1]*(fr+dp/2),w,dp,nl,2+(R()<.42?1:0)))t+=w+.7+R()*1.8;else t+=2.2;}}};
    arm([1,0],RT_R,0,8.6,RT_E-RT_R-5,[BANK+2.9,BANK+wd+2.9]);arm([0,1],RT_R,0,8.6,RT_EL-5,[BANK+2.9,BANK+2.9]);arm([0,-1],RT_R,-wd,11,48,[BANK+2.9,BANK+2.9]);arm([-1,0],RT_R,0,8.6,104,[BANK+wd+2.9,BANK+2.9]);
    for(let o=-18.8;o<=19;o+=9.4)place(RT_E+3.4+3+4.5,o-wd/2,8.9,9,[1,0],3);for(let o=-14.1;o<=15;o+=9.4)place(RT_R+o,RT_EL+3.4+3+4.5,8.9,9,[0,1],2);
-   if(G.P.length){const m=new THREE.Mesh(tnGeo(G),TN.mat);m.userData.g8=true;m.userData.rt18=1;world.add(m);}});
+   if(G.P.length){const m=new THREE.Mesh(tnGeo(G),TN.mat);m.userData.g8=true;m.userData.rt18=1;rtJm(m,i);world.add(m);}});
   RT.houses=n;TN.occ=null;});}
 {const _t=tnBuild;tnBuild=function(lv){const r=_t.apply(this,arguments);if(rtIs(lv))try{rtTown(lv);}catch(e){rtLog(e,'town');}return r;};}
 // [1.3-STREET] 的カーブミラー（急彎外側）會剛好放在路口正中間 → 這一關不放（郵筒、站牌、販賣機也不放，路口附近是自己的街廓）
@@ -83,11 +84,12 @@ function rtTown(lv){if(!world||!pts)return;const JJ=rtGeo(),TJ=JJ.map(J=>({s:J.X
    遠的（45 m 以上）用原本就有的簡化版（每塊網格前面的那一段）。標準、高畫質各省 2～4 萬三角形 */
 const RT_FAR=130;   // 直路最長 118 m，更遠的都在轉角或彎道後面
 function rtTag(){for(const m of V21S.chunks){const b=m.geometry.boundingSphere.center;let k=0,q=1e18;for(let s=0;s<totalLen;s+=6){const p=posAt(s,0),d=(p.x-b.x)**2+(p.z-b.z)**2;if(d<q){q=d;k=s;}}m.userData.rtS=k;}}
-{const _c=v23Cull;v23Cull=function(){const r=_c.apply(this,arguments);try{const N=L&&rtIs(L)&&L._st&&L._st.rt;if(N&&V23.cullT===VIS.frameN){const cam=camera.position,k=Math.max(0,N.k),s=sim.s,a=k&&s>RT_X[k-1]+60?RT_X[k-1]-30:-1e9,b=RT_X[k]+RT_L+(s<RT_X[k]+5?45:130);
+{const _c=v23Cull;v23Cull=function(){const r=_c.apply(this,arguments);try{const N=L&&rtIs(L)&&L._st&&L._st.rt;if(N&&V23.cullT===VIS.frameN){const cam=camera.position,k=Math.max(0,N.k),s=sim.s,a=k&&s>RT_X[k-1]+117?RT_X[k-1]-30:-1e9,b=RT_X[k]+RT_L+(s<RT_X[k]+5?45:130);
+  for(const m of RT.jm){const j=m.userData.rtJ,v=!(j<k&&s>RT_X[k-1]+117||m.userData.rt18&&j>k);if(m.visible!==v)m.visible=v;}   // 我自己的標線、房子：每個路口一組
   for(const m of V21S.chunks){const u=m.userData,g=m.geometry,d=g.boundingSphere.center.distanceTo(cam)-g.boundingSphere.radius;if(!u.v23far&&(d>RT_FAR||u.rtS<a||u.rtS>b)){u.v23far=true;m.visible=false;}
    const n=u.v21s.cut[Math.min(V21S.tier,d>45?1:2)];if(g.drawRange.count!==n)g.setDrawRange(0,n);}}}catch(e){rtLog(e,'cull');}return r;};}
 {const _f=s2Frame;s2Frame=function(){const r=_f.apply(this,arguments);try{const N=L&&rtIs(L)&&L._st&&L._st.rt;if(N&&S2.meshes.length&&S2.world===world){const k=Math.max(0,N.k),s=sim.s;
-  for(const m of S2.meshes){const u=m.userData.s2,j=Math.round((u.s0+S2.CH/2-150)/280),v=u.s1>s-S2.BACK&&u.s0<s+S2.AHEAD&&!(j>k||j<k&&s>RT_X[k-1]+60);if(m.visible!==v)m.visible=v;}}}catch(e){rtLog(e,'s2');}return r;};}
+  for(const m of S2.meshes){const u=m.userData.s2,j=Math.round((u.s0+S2.CH/2-150)/280),v=u.s1>s-S2.BACK&&u.s0<s+S2.AHEAD&&!(j>k||j<k&&s>RT_X[k-1]+117);if(m.visible!==v)m.visible=v;}}}catch(e){rtLog(e,'s2');}return r;};}
 /* ---------- 其他車、行人走的線：每 0.5 m 一點（建關時算好，開車中只查表） ---------- */
 function rtPath(f){const q=[],mk={},o={p:q,mk,L(x,z){const n=q.length;if(!n||Math.hypot(q[n-1][0]-x,q[n-1][1]-z)>.02)q.push([x,z]);},M(k){mk[k]=q.length-1;}};f(o);
  const U=[0];for(let i=1;i<q.length;i++)U.push(U[i-1]+Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]));const len=U[U.length-1],n=Math.floor(len/.5)+1,X=new Float32Array(n),Z=new Float32Array(n),H=new Float32Array(n);let k=0;

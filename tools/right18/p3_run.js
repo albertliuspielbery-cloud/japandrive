@@ -154,7 +154,7 @@ const rtPraise=(J,S)=>RT_PR[J.type==='C'&&S.tp==='G'?'CG':J.type];
 RTT('前面路口右轉：先點「右轉燈」，靠中央線','Turning right ahead: tap the signal, keep near the center line');RTT('綠燈、沒有箭頭燈：開到路口中間等','Green, no arrow light: move to the middle and wait');RTT('車身擺正，等對向的車過完','Keep the car straight and let oncoming traffic pass');RTT('對向空了：先看斑馬線，再轉','Clear: check the crosswalk, then turn');
 RTT('變黃燈了：先別動，看對向有沒有停','Yellow: don\'t move yet, see if they stop');RTT('對向都停了：你已經在路口裡，可以轉完','They\'ve stopped: you\'re already in the junction, finish the turn');RTT('有右轉車道：提早換到最右邊','Right-turn lane ahead: move to the far right early');
 RTT('有箭頭燈也一樣：綠燈先到中間，有空檔就轉','Same with an arrow light: on green, move to the middle and turn in a gap');RTT('右箭頭亮了：先看斑馬線再轉','→ is lit: check the crosswalk, then turn');RTT('只亮直行和左轉箭頭：停在停止線前等','Only ↑ ← are lit: stop behind the line');RTT('右轉燈：路口前 30 公尺就要打','Signal at least 30 m before the junction');
-RTT('再往前一點：車尾還在斑馬線上','A bit further: your tail is still on the crosswalk');RTT('太前面了：停在路口中心點前面就好','Too far: stop just before the center of the junction');RTT('不急：等多久都可以，後面的車會等','No rush: take your time, the cars behind will wait');RTT('綠燈可以開到路口中間等，不用停在線後面','On green you can wait in the middle, not behind the line');RTT('箭頭滅了：等下一輪','The arrow has ended: wait for the next round');
+RTT('斑馬線有人：停在斑馬線前，讓他先過','Someone\'s crossing: stop before the crosswalk, let them go first');RTT('再往前一點：車尾還在斑馬線上','A bit further: your tail is still on the crosswalk');RTT('太前面了：停在路口中心點前面就好','Too far: stop just before the center of the junction');RTT('不急：等多久都可以，後面的車會等','No rush: take your time, the cars behind will wait');RTT('綠燈可以開到路口中間等，不用停在線後面','On green you can wait in the middle, not behind the line');RTT('箭頭滅了：等下一輪','The arrow has ended: wait for the next round');
 // 手機、語音用的短句（18 字內；沒登記的長句會自動截，重點會不見）
 const RT_LONG=[['前面路口右轉：先點「右轉燈」，靠中央線',RTT('右轉：先打燈、靠中央線','Right turn: signal, keep near the center')],['有箭頭燈也一樣：綠燈先到中間，有空檔就轉',RTT('有箭頭燈也一樣：有空檔就轉','Same with an arrow light: turn in a gap')],['大車停了，後面還有機車！看清楚旁邊再轉',RTT('大車後面有機車！看清楚再轉','Motorcycle behind the truck! Look first')],['綠燈可以開到路口中間等，不用停在線後面',RTT('綠燈可以到路口中間等','On green, wait in the middle')],
  ['剛剛那個空檔夠大，可以轉。不急，等下一個',RTT('剛剛的空檔可以轉，等下一個','That gap was enough. Wait for the next')],['右轉要從最右邊的右轉車道：看到路面箭頭就提早換',RTT('右轉要走最右邊的車道','Turn from the far-right lane')],['右轉方向還是紅燈！只亮直行和左轉箭頭時，停在停止線前等',RTT('右轉還是紅燈！停在線前等','Right is still red! Wait behind the line')]];
@@ -166,6 +166,7 @@ function rtCoach(st,J,S,P,c,dt){const T=J.type,inn=S.in&&!S.clr,stp=c.speed<.7;S
  // 等的位置（RT_WP）：太後面＝車尾還在斑馬線上；太前面＝過了中心點
  if(inn&&stp&&S.ph==='G'&&S.wait>.8&&Math.abs(wrapA(c.psi-J.h))<.35){const back=P.fx-car.userData.dims.len<RT_ZN[1]+.2;if(back){S.short=(S.short||0)+dt;if(rtSay('fwd','再往前一點：車尾還在斑馬線上','warn',3,4))return;}else if(P.fx>RT_R+1&&rtSay('far','太前面了：停在路口中心點前面就好','info',3))return;}
  if(T==='A'&&inn&&stp&&S.gapT<0&&S.wait>.8&&P.fx>RT_WP-2.4&&rtSay('hold','車身擺正，等對向的車過完','info',2.6))return;
+ if(inn&&!S.xw&&P.fl<J.laP-1.2&&P.fl>-RT_ZX[0]&&!N.said.ped){for(const w of S.pd)if(rtOnX(w)){rtSay('ped','斑馬線有人：停在斑馬線前，讓他先過','warn',3.2,4);return;}}   // 已經開始轉、斑馬線上有人（第一次才講）
  if(T==='A'&&inn&&S.gapT>.3&&S.gapT<4&&rtSay('gap','對向空了：先看斑馬線，再轉','info',2.8,4))return;
  if(T==='B'&&inn&&S.ph==='Y'&&S.t>.25&&rtSay('yel','變黃燈了：先別動，看對向有沒有停','warn',3.4,4))return;
  if(T==='B'&&inn&&S.ph==='R'&&!S.n.some(n=>n.p==='on'&&n.v>.8&&n.u<J.path.on.u.conf+4&&n.u>J.path.on.u.stop-30)&&rtSay('red','對向都停了：你已經在路口裡，可以轉完','info',3.2,4))return;
@@ -181,7 +182,7 @@ function rtWrong(st,J,S,bid){const N=st.rt,v=S.v.slice();N.wrong=(N.wrong||0)+1;
  fkReroute({t:'ルートを外れました',s:'新しいルートを探索します',note:i18nT('這個路口要右轉：回到路口前再開一次'),sec:2.0,back:{s:J.X-92,d:LANE,u:26/KMH},onPlace:()=>{rtEnter(st,J.k);N.S.v=v;rtPose(st,0);},done:()=>{}});}
 {const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];rtHide();const r=_sr.apply(this,arguments);try{if(rtIs(lv)&&state==='run'){trafficHide();g19Pool();gameNpcPool();lv._st.rt=rtInit();RT.clip.length=RT.cev.length=RT.cq.length=0;for(const J of rtGeo())if(J.sig){J.sig.ph='';rtLamps(J,rtPh0(J.type));}rtEnter(lv._st,0);rtPose(lv._st,0);rtHud(lv._st);}else rtUiHide();}catch(e){rtLog(e,'start');}return r;};}
 {const _om=openMenu;openMenu=function(){rtHide();rtUiHide();return _om.apply(this,arguments);};}
-{const _bw=buildWorld;buildWorld=function(){rtHide();return _bw.apply(this,arguments);};}
+{const _bw=buildWorld;buildWorld=function(){rtHide();RT.jm.length=0;RT.wm=null;return _bw.apply(this,arguments);};}
 // 路口裡慢慢轉的時候，不要跳「車尾往右滑」（跟規則關的路口一樣）
 {const _lc=liveCoach;liveCoach=function(){if(L&&rtIs(L)&&sim.speed<8&&Math.abs(sim.beta)<.35)for(const X of RT_X)if(sim.s>X-8&&sim.s<X+RT_L+10)return;return _lc.apply(this,arguments);};}
 // 開始往右轉時，追車鏡頭多往右帶一點（直拿手機的畫面窄，不然看不到要轉進去的斑馬線）
