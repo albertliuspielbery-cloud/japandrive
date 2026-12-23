@@ -12,7 +12,7 @@ function rtIs(lv){return !!(lv&&lv.key===RT_KEY);}
 function rtLog(e,w){if(RT.err++<8){console.warn('[1.8-RT]',w,e);try{__elog(e,'rt18 '+w);}catch(_){}}}
 const RTT=(zh,en)=>i18n17('RT',zh,en);   // 回傳中文；英文登記到 I18N_EN
 // 跟玩家地區比較的句子：台灣照原句，其他地區走 [1.7-REGION] 的替換（駕駛側的出處在 tools/region17/各地規則對照.md）
-function rtRegion(zh,f){R17_T.push([zh,f]);RG17.map.set(zh,f);RG17.keys.push(zh);RG17.keys.sort((a,b)=>b.length-a.length);return zh;}
+function rtRegion(zh,f){if(typeof R17_T==='undefined'||typeof RG17==='undefined')return zh;R17_T.push([zh,f]);RG17.map.set(zh,f);RG17.keys.push(zh);RG17.keys.sort((a,b)=>b.length-a.length);return zh;}
 const rtLk=r=>r17R(r)?['（＝'+r.z+'的左轉）',' (like a left turn in '+r.e+')']:r17Cmp(r)?['（和'+r.z+'一樣，要穿過對向車道）',' (across the oncoming lane, as in '+r.e+')']:['',''];
 /* ---------- 路線：直路 → 右轉 → 左彎 → 直路 → 右轉…（5 個路口，地名虛構） ---------- */
 const RT_L=17,RT_R=RT_L/GQ90,RT_X=[150,430,710,990,1270],RT_FIN=1270+RT_L+58;

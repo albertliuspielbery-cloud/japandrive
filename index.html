@@ -38678,7 +38678,7 @@ function rtIs(lv){return !!(lv&&lv.key===RT_KEY);}
 function rtLog(e,w){if(RT.err++<8){console.warn('[1.8-RT]',w,e);try{__elog(e,'rt18 '+w);}catch(_){}}}
 const RTT=(zh,en)=>i18n17('RT',zh,en);   // 回傳中文；英文登記到 I18N_EN
 // 跟玩家地區比較的句子：台灣照原句，其他地區走 [1.7-REGION] 的替換（駕駛側的出處在 tools/region17/各地規則對照.md）
-function rtRegion(zh,f){R17_T.push([zh,f]);RG17.map.set(zh,f);RG17.keys.push(zh);RG17.keys.sort((a,b)=>b.length-a.length);return zh;}
+function rtRegion(zh,f){if(typeof R17_T==='undefined'||typeof RG17==='undefined')return zh;R17_T.push([zh,f]);RG17.map.set(zh,f);RG17.keys.push(zh);RG17.keys.sort((a,b)=>b.length-a.length);return zh;}
 const rtLk=r=>r17R(r)?['（＝'+r.z+'的左轉）',' (like a left turn in '+r.e+')']:r17Cmp(r)?['（和'+r.z+'一樣，要穿過對向車道）',' (across the oncoming lane, as in '+r.e+')']:['',''];
 /* ---------- 路線：直路 → 右轉 → 左彎 → 直路 → 右轉…（5 個路口，地名虛構） ---------- */
 const RT_L=17,RT_R=RT_L/GQ90,RT_X=[150,430,710,990,1270],RT_FIN=1270+RT_L+58;
@@ -39178,19 +39178,19 @@ const RT_QZ=[
   o:[RTT('開到路口中間、車身擺正，等對向過完再轉','Move to the middle, keep the car straight, turn after they pass'),RTT('停在停止線後面，等變紅燈再趕快轉','Stay behind the line and turn quickly when it goes red'),RTT('車頭先伸進對向車道，對方就會停下來','Nose into the oncoming lane so they stop for you')],a:0,
   e:RTT('沒有箭頭燈時，綠燈就可以開進路口，在中心點內側等。對向直行和左轉的車優先，就算你先進路口也一樣。','Without an arrow light you may enter on green and wait just inside the center. Oncoming traffic going straight or turning left has priority, even if you entered first.')},
  {img:'rt18b',q:RTT('你已經在路口中間等右轉，號誌變成紅燈，對向的車都停了。','You\'re already waiting in the middle to turn right. The light turns red and oncoming traffic has stopped.'),
-  o:[RTT('留在原地，等下一次綠燈再轉','Stay where you are until the next green'),RTT('確認對向停了、斑馬線沒人，就把右轉轉完','Check that they\'ve stopped and the crosswalk is clear, then finish the turn'),RTT('倒車退回停止線後面','Reverse back behind the line')],a:1,
+  o:[RTT('留在原地，等下一次綠燈再轉','Stay where you are until the next green'),RTT('確認對向停了、斑馬線沒人，就轉完','Check that they\'ve stopped and the crosswalk is clear, then finish the turn'),RTT('倒車退回停止線後面，等下一次綠燈','Reverse back behind the line and wait for the next green')],a:1,
   e:RTT('已經在路口裡右轉的車，變紅燈也可以轉完，但不能擋到綠燈方向的車。留在路口中間反而會擋住橫向的車。','A car already turning right inside the junction may finish on red, without blocking traffic that has green. Staying in the middle would block the cross traffic.')},
  {img:'rt18c',q:RTT('你在右轉車道。紅燈亮著，下面只亮直行和左轉箭頭。','You\'re in the right-turn lane. The light is red, with only the ↑ and ← arrows lit below.'),
   o:[RTT('先開到路口中間等，箭頭一亮就能轉','Move to the middle first, ready for the arrow'),RTT('對向沒有車就可以右轉','Turn right if nothing is coming'),RTT('停在停止線前，等右轉箭頭亮','Stay behind the line until the → arrow lights up')],a:2,
   e:RTT('紅燈時只有箭頭亮的方向可以走。右轉方向還是紅燈，所以不能過停止線，也不能先到路口中間等。','On red, only the directions with a lit arrow may go. Right is still red, so you can\'t cross the line or wait in the middle.')},
  {img:'rt18d',q:RTT('紅燈亮著，下面亮了右轉箭頭。這時候可以做什麼？','The light is red with the → arrow lit below it. What may you do?'),
-  o:[RTT('紅燈就是不能動，等綠燈才能右轉','Red means stop: wait for green to turn right'),RTT('可以右轉；沒有禁止迴轉的標誌，也可以迴轉','Turn right; you may also make a U-turn unless a sign forbids it'),RTT('只能右轉，迴轉一定違規','Right turns only; a U-turn is always illegal')],a:1,
+  o:[RTT('紅燈就是不能動，等綠燈才能右轉','Red means stop: wait for green to turn right'),RTT('可以右轉；沒有禁止迴轉的標誌，也可以迴轉','Turn right; you may also make a U-turn unless a sign forbids it'),RTT('只能右轉；這時候迴轉一定是違規','Right turns only; a U-turn is always illegal here')],a:1,
   e:RTT('紅燈＋右箭頭：可以右轉。2012 年 4 月起，汽車也可以照右箭頭迴轉；有「轉回禁止」標誌的路口還是不行。','Red plus → means you may turn right. Since April 2012 cars may also make a U-turn on the → arrow, except where a no-U-turn sign is posted.')},
  {img:'rt18e',q:RTT('你要右轉。圓的綠燈亮著，下面的右箭頭沒亮，對向剛好有空檔。可以轉嗎？','You\'re turning right. The round green is on, the → arrow below it is dark, and there\'s a gap in oncoming traffic. May you turn?'),
   o:[RTT('不行，有箭頭燈的路口要等右箭頭亮','No, where there\'s an arrow light you must wait for →'),RTT('可以，讓對向先走，有空檔就轉','Yes, let oncoming traffic go first and turn in a gap'),RTT('可以，有箭頭燈的路口對向會讓你','Yes, oncoming traffic yields to you where there\'s an arrow light')],a:1,
   e:RTT('圓的綠燈亮就可以右轉，有沒有箭頭燈都一樣。對向直行、左轉的車和斑馬線上的人先過。右箭頭是給綠燈時沒轉成的車用的。','A round green lets you turn right, with or without an arrow light. Oncoming traffic going straight or left and people on the crosswalk go first. The → arrow is for cars that couldn\'t turn on green.')},
  {img:'rt18f',q:RTT('右箭頭亮了，對向也都停了，可是要轉進去的斑馬線還有人在走。怎麼做？','The → arrow is lit and oncoming traffic has stopped, but someone is still walking on the crosswalk you\'re turning into. What do you do?'),
-  o:[RTT('在斑馬線前停下，讓他先過','Stop before the crosswalk and let them go first'),RTT('右箭頭亮著是我優先，從他後面慢慢過','The arrow gives me priority, so I pass slowly behind them'),RTT('輕按喇叭提醒他，趁箭頭還亮著趕快轉','Tap the horn and turn quickly while the arrow is lit')],a:0,
+  o:[RTT('在斑馬線前停下，等他走過去再走','Stop before the crosswalk and go after they have crossed'),RTT('右箭頭亮著是我優先，從他後面慢慢過','The arrow gives me priority, so I pass slowly behind them'),RTT('輕按喇叭提醒他，趁箭頭還亮著趕快轉','Tap the horn and turn quickly while the arrow is lit')],a:0,
   e:RTT('斑馬線上有人在走或正要走，車子就要在斑馬線前停下讓他先過。圓的綠燈、右箭頭亮的時候都一樣。起步前先看要轉進去的斑馬線。','If anyone is on the crosswalk or about to cross, you must stop before it and let them go first. That holds on a round green and on the → arrow. Check the crosswalk you\'re turning into before you move.')}];
 if(!JUDGE_Q2.some(q=>q.img==='rt18a')){JUDGE_Q2.push(...RT_QZ);JUDGE2.short=RTT(JUDGE2.short.replace('15 題','21 題').replace('右轉禮讓、','右轉禮讓、紅綠燈右轉（附圖）、'),'21 questions: signs (with images), yielding on right turns, right turns at traffic lights (with images), railroad crossings, yellow lights, pedestrians, bicycles, passing lane, drunk driving, phones, reporting accidents, ETC and parking.');}
 {const _u=gameSignURL;gameSignURL=function(k){return typeof k==='string'&&k.slice(0,4)==='rt18'?RT_IMG[k]||_u.call(this,'xwalk'):_u.apply(this,arguments);};}
