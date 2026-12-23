@@ -1,0 +1,9 @@
+SCEN=C LV=endless,endless_s,hwy SEEDS=16001-16999 SECS=420 APP_HTML=$BASE node tools/tail18/survey.js
+SCEN=C LV=endless,endless_s,hwy SEEDS=16001-16999 SECS=420 node tools/tail18/survey.js
+SCEN=O LV=free,hwy,rain,citysnow,mtnsnow,sapporo,biei,karuizawa,gifu,okinawa,kyushu,fuji,kyoto SEEDS=14001-14999 SECS=420 APP_HTML=$BASE node tools/tail18/survey.js
+SCEN=O LV=free,hwy,rain,citysnow,mtnsnow,sapporo,biei,karuizawa,gifu,okinawa,kyushu,fuji,kyoto SEEDS=14001-14999 SECS=420 node tools/tail18/survey.js
+SEA=winter SCEN=P SEEDS=17001-17999 SECS=420 APP_HTML=$BASE node tools/tail18/survey.js
+SEA=winter SCEN=P SEEDS=17001-17999 SECS=420 node tools/tail18/survey.js
+SEA=winter SCEN=T SEEDS=18001-18999 SECS=420 APP_HTML=$BASE node tools/tail18/survey.js
+SEA=winter SCEN=T SEEDS=18001-18999 SECS=420 node tools/tail18/survey.js
+node tools/suites/t35.js; node tools/suites/ttail18.js; node tools/suites/tcrash.js | tail -2
