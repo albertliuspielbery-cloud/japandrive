@@ -1,0 +1,4 @@
+SEED=2848 SEA=winter SCEN=P T0=0 T1=180 STEP=1 node tools/tail18/trace.js > /tmp/o; tail -2 /tmp/o; H=$(tail -1 /tmp/o | grep -oE '"t":[0-9.]+' | head -1 | cut -d: -f2); echo $H; awk -v h=$H -F'[[,]' '$2>h-9&&$2<h+1.5' /tmp/o | awk 'NR%12==0'
+SEED=11 SEA=citysnow SCEN=O T0=20 T1=120 STEP=30 node tools/tail18/trace.js
+SEED=12 SEA=citysnow SCEN=O T0=20 T1=120 STEP=30 node tools/tail18/trace.js
+SEED=6006 SEA=sapporo SCEN=O T0=217 T1=230 STEP=12 node tools/tail18/trace.js
