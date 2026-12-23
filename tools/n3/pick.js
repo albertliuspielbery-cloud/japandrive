@@ -9,7 +9,7 @@ const T=LG==='en'?{port:'Portrait',win:'Winter snowYou'}:{port:'直拿',win:'會
 const INIT="try{for(const k of['lpTip','lpHint','tabhint','rotHint'])localStorage.setItem('snowdojo.'+k,'1');}catch(e){}";
 let bad=0;
 (async()=>{for(const [w,h] of SZ){const {br,pg,errs}=await open(w,h,2,{init:INIT,safe:w>h?[44,44,0,21]:[0,0,47,34]});
- try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await pg.waitForTimeout(400);await clickText(pg,T.port);await pg.waitForTimeout(400);await clickLast(pg,T.win);await pg.waitForTimeout(600);
+ try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await require('../first18/agree')(pg);await pg.waitForTimeout(400);await clickText(pg,T.port);await pg.waitForTimeout(400);await clickLast(pg,T.win);await pg.waitForTimeout(600);
   for(const car of ['yaris','noah','hiace']){
    await pg.evaluate(car=>{{const sb=document.querySelector('#g19Season [data-s="winter"]');if(sb)sb.click();}const D=window.__dojo;D.QL.sample=()=>{};D.QL.apply(0);D.gameSelectCar(car);D.openMenu();D.gameMenuTab('home');for(const e of document.querySelectorAll('.gm-tabhint'))e.remove();},car);
    await pg.waitForTimeout(700);

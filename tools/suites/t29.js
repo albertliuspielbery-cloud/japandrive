@@ -2,8 +2,8 @@
 const {chromium}=require('playwright-core');const fs=require('fs');
 const exe=require('../lib/env').exe;
 const route=async pg=>{await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(require('../lib/env').three,'utf8'),contentType:'application/javascript'}));await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));};
-const TF=process.env.TF||'test.html',TC=TF.replace('test.html','testC.html');const only=process.argv.slice(2);const want=n=>!only.length||only.includes(n);
-(async()=>{const br=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];const R={};const out=(k,v)=>{R[k]=v;console.log(k.padEnd(16),JSON.stringify(v));};
+const TF=process.env.TF||'test.html',TC=TF.replace('test.html','testC.html');const only=process.argv.slice(2).concat((process.env.ONLY||'').split(',').filter(Boolean));const want=n=>!only.length||only.includes(n);
+(async()=>{const br=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];let nP=0;const bad=[];const ok=(n,c)=>{if(c)nP++;else bad.push(n);console.log((c?'PASS ':'FAIL ')+n);};const R={};const out=(k,v)=>{R[k]=v;console.log(k.padEnd(16),JSON.stringify(v));};
 // 1. 檔案文字：舊名稱、品牌字、收費字眼
 {const html=fs.readFileSync(require('../lib/env').index,'utf8');
  const BR=['ENEOS','出光','apollostation','コスモ石油','Cosmo Oil','昭和シェル','Shell','キグナス','Esso','ExxonMobil','トヨタ','Toyota','Times Car','タイムズ','ニッポンレンタカー','オリックス','ORIX','日産','Nissan','Honda','ホンダ','Subaru','スバル','Mazda','マツダ','Suzuki','スズキ','Daihatsu','ダイハツ','Mitsubishi','三菱','Lexus','レクサス','Hertz','Avis','Budget Rent'];
@@ -58,19 +58,20 @@ if(want('coach')){const pg=await open(TF);
   r.rainNoLights=run('rain',()=>follow(45),20);                              // 不開燈
   return r;}));
  await pg.close();}
-// 4. 季節問題：同意 → （手機：拿法）→ 季節；冬天 → 雪胎、其他 → 夏季胎；設定頁可改
-if(want('season')){for(const[vw,vh,mob]of[[1000,600,false],[390,844,true]]){const ctx=await br.newContext(mob?{viewport:{width:vw,height:vh},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:vw,height:vh}});const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));await route(pg);
+// 4. 季節：1.8 起同意後不問，照日本月份預設、直接開車；結果卡／小牌可換；冬天 → 雪胎、其他 → 夏季胎；設定頁可改
+if(want('season')){for(const[vw,vh,mob]of[[1000,600,false],[390,844,true]]){const ctx=await br.newContext(mob?{viewport:{width:vw,height:vh},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:vw,height:vh}});const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));await route(pg);await pg.addInitScript("window.__F18NOW='2026-07-10'");
   await pg.goto('file://'+process.cwd()+'/'+TC,{timeout:240000});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pg.waitForTimeout(1200);
   const r={};r.before=await pg.evaluate(()=>({consent:!!document.getElementById('gmConsent')&&!document.getElementById('gmConsent').hidden,season:!!document.getElementById('g19Season'),tires:window.__dojo.settings.tires}));
   await pg.evaluate(()=>document.getElementById("gmConsentOK").click());await pg.waitForTimeout(1600);
   r.afterConsent=await pg.evaluate(()=>({hold:!!document.getElementById('gmHold'),season:!!document.getElementById('g19Season')}));
-  if(mob){await pg.evaluate(()=>document.querySelector('#gmHold [data-h="landscape"]').click());await pg.waitForTimeout(1600);r.afterHold=await pg.evaluate(()=>({season:!!document.getElementById('g19Season')}));}
-  await pg.evaluate(()=>document.querySelector('#g19Season [data-s="winter"]').click());await pg.waitForTimeout(300);
+  r.auto=await pg.evaluate(()=>{const s=window.__dojo.settings;return{state:window.__dojo.state(),season:s.season,tires:s.tires,hold:s.holdPref||null};});
+  await pg.evaluate(()=>{document.getElementById('f18Trip').click();document.querySelector('#f18Ov [data-v="winter"]').click();});await pg.waitForTimeout(300);
   r.winter=await pg.evaluate(()=>{const s=window.__dojo.settings;return{season:s.season,tires:s.tires,saved:JSON.parse(localStorage.getItem('snowdojo.settings')).season,dialog:!!document.getElementById('g19Season')};});
-  r.homeSeg=await pg.evaluate(()=>[...document.querySelectorAll('.g19-season button')].map(b=>b.textContent+':'+b.getAttribute('aria-pressed')).join(','));
+  await pg.evaluate(()=>window.__dojo.f18.skip());await pg.waitForTimeout(300);r.homeSeg=await pg.evaluate(()=>[...document.querySelectorAll('.g19-season button')].map(b=>b.textContent+':'+b.getAttribute('aria-pressed')).join(','));
   r.settingsRow=await pg.evaluate(()=>{const D=window.__dojo;D.gameSettingsOpen('car');const row=document.querySelector('#gmSec_car [data-gkey="season"]');if(!row)return null;row.querySelector('[data-v="other"]').click();
    const t=document.querySelector('#gmSettings .seg[data-set="tires"] [aria-pressed="true"]');const res={season:D.settings.season,tires:D.settings.tires,tirePressed:t&&t.dataset.v};D.gameSettingsClose();return res;});
   await pg.reload({timeout:240000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pg.waitForTimeout(1500);
   r.reload=await pg.evaluate(()=>({season:window.__dojo.settings.season,tires:window.__dojo.settings.tires,ask:!!document.getElementById('g19Season'),consent:!document.getElementById('gmConsent')||document.getElementById('gmConsent').hidden}));
-  out('season_'+(mob?'phone':'desk'),r);await ctx.close();}}
-console.log('errs',errs.slice(0,8));await br.close();})();
+  out('season_'+(mob?'phone':'desk'),r);{const n='season-'+(mob?'phone ':'desk '),a=r.auto,rl=r.reload;ok(n+'同意前沒有季節視窗，同意後直接開車、不問拿法和季節',r.before.consent&&!r.before.season&&!r.afterConsent.hold&&!r.afterConsent.season&&a.state==='run');ok(n+'7 月預設其他季節＋夏季胎',a.season==='other'&&a.tires==='summer'&&a.hold===(mob?'portrait':null));
+   ok(n+'小牌換冬天＝雪胎、有存檔、首頁一致',r.winter.season==='winter'&&r.winter.tires==='stud'&&r.winter.saved==='winter'&&/(冬天有雪|Winter snow):true/.test(r.homeSeg));ok(n+'設定頁換其他季節＝夏季胎',!!r.settingsRow&&r.settingsRow.season==='other'&&r.settingsRow.tires==='summer'&&r.settingsRow.tirePressed==='summer');ok(n+'重開記得住、不再問',rl.season==='other'&&rl.tires==='summer'&&!rl.ask&&rl.consent);}await ctx.close();}}
+console.log('errs',errs.slice(0,8));if(nP+bad.length)console.log('SUMMARY t29 season '+nP+'/'+(nP+bad.length)+(bad.length?' FAIL '+bad.join('；'):' PASS'));await br.close();process.exitCode=bad.length?1:0;})();

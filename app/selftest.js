@@ -1,5 +1,5 @@
 // 只在雲端模擬器自我測試時放進 App（SELFTEST=1 python3 mkapp.py 才會加）：自動走過主要畫面，結果用 console 印出來
-// 第一階段（直拿）：免責同意 → 選直拿 → 選季節 → 首頁 → 暖身 → 一關（教練自動駕駛跑完）→ 結果頁 → 設定頁
+// 第一階段（直拿）：免責同意 → 直接開車（拿法、季節已預設）→ 換季節 → 停進黃框看結果卡 → 首頁 → 暖身跳過 → 一關（教練自動駕駛跑完）→ 結果頁 → 設定頁
 // 第二階段（workflow 把模擬器轉橫後重開 App）：檢查同意與進度有留下來、橫向畫面截圖
 (function(){
  const SRV='http://127.0.0.1:8765';let srvOk=true;
@@ -63,14 +63,20 @@
   await W(6000);step('consent');
   envChecks();
   const c=$('gmConsent');ok(vis(c),'first launch shows terms & disclaimer');await shot('01consent');
-  tap($('gmConsentOK'),'agree');await W(900);ok(!vis($('gmConsent')),'consent closes after agree');
-  step('hold');const h=$('gmHold');ok(vis(h),'asks how you hold the phone');if(h){await shot('02hold');tap(h.querySelector('[data-h="portrait"]'),'portrait');await W(800)}
-  step('season');{const z=$('g19Season');ok(vis(z),'asks the season of the trip');if(z){await shot('02season');const b=z.querySelector('[data-v="winter"]')||[...z.querySelectorAll('button')].find(x=>/冬天/.test(x.textContent));tap(b,'winter');await W(800);ok(!vis($('g19Season')),'season closes after choice',D().settings.season)}}
-  step('home');tab('home');await W(800);await shot('03home');
+  // 1.8：同意後直接進暖身，不再問拿法、季節
+  ok(D().state()==='menu','no driving before agreeing',D().state());
+  {const t=Date.now();tap($('gmConsentOK'),'agree');while(D().state()!=='run'&&Date.now()-t<8000)await W(50);ok(D().state()==='run','driving right after agree',(Date.now()-t)+' ms',D().state())}
+  await W(1500);ok(!vis($('gmConsent')),'consent closes after agree');
+  step('first');{const s=D().settings,m=new Date(Date.now()+9*3600e3).getUTCMonth()+1,w=m===12||m<=3;ok(!$('gmHold')&&!$('g19Season')&&!$('r17Ask'),'no more questions after agree');
+   ok(s.holdPref===(innerWidth>innerHeight?'landscape':'portrait')&&s.season===(w?'winter':'other')&&s.tires===(w?'stud':'summer'),'defaults set from orientation and month',s.holdPref,s.season,s.tires)}
+  await shot('02first');
+  step('trip');if(tap($('f18Trip'),'season chip')){await W(700);ok(vis($('f18Ov')),'season & phone card opens');await shot('02trip');tap(document.querySelector('#f18Ov [data-v="winter"]'),'winter');await W(300);ok(D().settings.season==='winter'&&D().settings.tires==='stud','season can be changed in the card',D().settings.season,D().settings.tires);tap($('f18Next'),'keep driving');await W(900);ok(D().state()==='run','back to driving',D().state())}
+  // 停進黃框：用重算好的位置停一次，看結果卡
+  step('firststop');{const d=D();d.f18.again();await W(500);d.teleport(107,0);d.manual=true;for(let i=0;i<60&&d.state()==='run';i++)d.runFrame(1/60,{thr:0,brk:.8,steer:0,analog:true,steerAnalog:true});d.manual=false;await W(1200);ok(vis($('f18Ov'))&&d.state()==='f18','first drive result card shows',JSON.stringify(d.f18.F18.last));await shot('02result');tap($('f18Home'),'home');await W(1500)}
+  step('home');ok(!$('r17Ask'),'no region question after warm-up');tab('home');await W(800);await shot('03home');
   ok(D().state()==='menu','menu state',D().state());
-  // 暖身
-  step('warmup');{const b=btnText(/暖身/,$('menu'));if(tap(b,'warmup')){await W(4500);ok(D().state()==='run','warm-up runs',D().state());await shot('04warmup');await W(2000);}}
-  D().openMenu();await W(1500);
+  // 暖身再開一次、按「跳過」：回首頁，而且不會點到底下的卡片
+  step('warmup');D().startTutorial();await W(2500);ok(D().state()==='run'&&vis($('f18Skip')),'warm-up runs, skip button shows',D().state());await shot('04warmup');tap($('f18Skip'),'skip');await W(1500);ok(D().state()==='menu','skip goes home',D().state());
   // 一關：雪坡起步 → 教練自動開完 → 結果頁
   step('level');
   if(await startLevel('start')){await shot('05brief',2500);tap($('brGo'),'start driving');await W(3500);ok(D().state()==='run','level runs',D().state());await shot('06drive');

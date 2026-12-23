@@ -9,7 +9,7 @@ const clickAny=(pg,ts,last)=>pg.evaluate(([ts,last])=>{const a=[...document.quer
 (async()=>{const {br,pg,errs}=await open(W,H,2,{init:INIT,safe:O==='p'?[0,0,47,34]:[47,47,0,21]});
  const clean=()=>pg.evaluate(()=>{for(const e of document.querySelectorAll('.gm-tabhint'))e.remove();});
  const snap=async n=>{await clean();await frames(pg,3);await pg.screenshot({path:path.join(PO,O+'_'+n+'.png')});console.log('shot',n);};
- try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await pg.waitForTimeout(400);
+ try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await require('../first18/agree')(pg);await pg.waitForTimeout(400);
   console.log('c1',await clickAny(pg,[O==='p'?'直拿':'橫拿']));await pg.waitForTimeout(400);console.log('c2',await clickAny(pg,['會開到下雪'],true));await pg.waitForTimeout(600);
   // 假裝玩過幾關（有成績才看得出現在的標記樣式）
   await pg.evaluate(()=>{const D=window.__dojo;D.QL.sample=()=>{};D.QL.apply(0);});

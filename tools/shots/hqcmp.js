@@ -13,7 +13,7 @@ const SC={
  d:{lv:'rain',tod:'night',t:+(process.env.TD||22),season:'winter'}};
 (async()=>{const res={};
  for(const k of PICK){const S=SC[k];const {br,pg,errs}=await open(S.vw&&!process.argv[4]?S.vw:VW,S.vh&&!process.argv[4]?S.vh:VH,2,{init:INIT});
-  await pg.waitForTimeout(800);await pg.click('#gmConsentOK').catch(()=>{});await pg.waitForTimeout(500);await clickText(pg,'直拿');await pg.waitForTimeout(500);
+  await pg.waitForTimeout(800);await pg.click('#gmConsentOK').catch(()=>{});await require('../first18/agree')(pg);await pg.waitForTimeout(500);await clickText(pg,'直拿');await pg.waitForTimeout(500);
   await clickLast(pg,S.season==='other'?'春、夏、秋':'會開到下雪');await pg.waitForTimeout(800);
   await pg.evaluate(()=>{const D=window.__dojo;if(D.QL){D.QL.sample=()=>{};D.QL.apply(0);}});
   await pg.addStyleTag({content:'#count,#hud,.coach,#coach,#m9gear,.gm-tabhint{display:none!important}'});

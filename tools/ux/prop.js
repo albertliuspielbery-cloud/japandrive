@@ -13,7 +13,7 @@ const MOCK={
  const clean=()=>pg.evaluate(()=>{for(const e of document.querySelectorAll('.gm-tabhint'))e.remove();});
  const snap=async n=>{await clean();await frames(pg,3);await pg.screenshot({path:path.join(PO,n+'.png')});console.log('shot',n);};
  const css=c=>pg.addStyleTag({content:c});
- try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await pg.waitForTimeout(400);await clickText(pg,'直拿');await pg.waitForTimeout(400);await clickLast(pg,'會開到下雪');await pg.waitForTimeout(600);
+ try{await pg.waitForTimeout(800);if(await pg.$('#gmConsentOK'))await pg.click('#gmConsentOK').catch(()=>{});await require('../first18/agree')(pg);await pg.waitForTimeout(400);await clickText(pg,'直拿');await pg.waitForTimeout(400);await clickLast(pg,'會開到下雪');await pg.waitForTimeout(600);
   await pg.evaluate(()=>{const D=window.__dojo;D.QL.sample=()=>{};D.QL.apply(0);D.openMenu();D.gameMenuTab('home');});await pg.waitForTimeout(900);
   // P2 首頁：「這次自駕」卡在下面被分頁列擋住 → 縮成一列放到「下一步」卡下面
   await snap('P2_before');
