@@ -78,7 +78,16 @@ function rtTown(lv){if(!world||!pts)return;const JJ=rtGeo(),TJ=JJ.map(J=>({s:J.X
 {const _p=stPlan;stPlan=function(lv){const P=_p.apply(this,arguments);if(rtIs(lv))P.mirrors=P.mail=P.bus=P.vend=false;return P;};}
 // 街景房子的網格原本 200 m 一塊；這一關路一直轉彎，改 100 m 一塊，背後和轉彎過去的那幾塊就不用畫（高畫質省 3～6 萬三角形）。建完還原
 {const _w=v21sWorld;v21sWorld=function(lv){if(!rtIs(lv))return _w.apply(this,arguments);const a=V21S.CH,b=V25.CH;let v=b;V21S.CH=100;Object.defineProperty(V25,'CH',{configurable:true,enumerable:true,get:()=>100,set:x=>{v=x;}});
-  try{return _w.apply(this,arguments);}finally{V21S.CH=a;Object.defineProperty(V25,'CH',{configurable:true,enumerable:true,writable:true,value:v});}};}
+  try{const r=_w.apply(this,arguments);rtTag();return r;}finally{V21S.CH=a;Object.defineProperty(V25,'CH',{configurable:true,enumerable:true,writable:true,value:v});}};}
+/* 看不到的街景不畫：每 270 m 就轉彎，轉過去以後的街道、下一個路口的房子都被轉角的房子擋住 → 還沒轉過去就不畫；已經轉過去的前一段也不畫。
+   遠的（90 m 以上）用原本就有的簡化版（每塊網格前面的那一段）。標準、高畫質各省 2～4 萬三角形 */
+const RT_FAR=200;
+function rtTag(){for(const m of V21S.chunks){const b=m.geometry.boundingSphere.center;let k=0,q=1e18;for(let s=0;s<totalLen;s+=6){const p=posAt(s,0),d=(p.x-b.x)**2+(p.z-b.z)**2;if(d<q){q=d;k=s;}}m.userData.rtS=k;}}
+{const _c=v23Cull;v23Cull=function(){const r=_c.apply(this,arguments);try{const N=L&&rtIs(L)&&L._st&&L._st.rt;if(N&&V23.cullT===VIS.frameN){const cam=camera.position,k=Math.max(0,N.k),s=sim.s,a=k&&s>RT_X[k-1]+60?RT_X[k-1]-30:-1e9,b=s<RT_X[k]+5?RT_X[k]+RT_L+95:1e9;
+  for(const m of V21S.chunks){const u=m.userData,g=m.geometry,d=g.boundingSphere.center.distanceTo(cam)-g.boundingSphere.radius;if(!u.v23far&&(d>RT_FAR||u.rtS<a||u.rtS>b)){u.v23far=true;m.visible=false;}
+   const n=u.v21s.cut[Math.min(V21S.tier,d>90?1:2)];if(g.drawRange.count!==n)g.setDrawRange(0,n);}}}catch(e){rtLog(e,'cull');}return r;};}
+{const _f=s2Frame;s2Frame=function(){const r=_f.apply(this,arguments);try{const N=L&&rtIs(L)&&L._st&&L._st.rt;if(N&&S2.meshes.length&&S2.world===world){const k=Math.max(0,N.k),s=sim.s;
+  for(const m of S2.meshes){const u=m.userData.s2,j=Math.round((u.s0+S2.CH/2-150)/280),v=u.s1>s-S2.BACK&&u.s0<s+S2.AHEAD&&!(j>k||j<k&&s>RT_X[k-1]+60);if(m.visible!==v)m.visible=v;}}}catch(e){rtLog(e,'s2');}return r;};}
 /* ---------- 其他車、行人走的線：每 0.5 m 一點（建關時算好，開車中只查表） ---------- */
 function rtPath(f){const q=[],mk={},o={p:q,mk,L(x,z){const n=q.length;if(!n||Math.hypot(q[n-1][0]-x,q[n-1][1]-z)>.02)q.push([x,z]);},M(k){mk[k]=q.length-1;}};f(o);
  const U=[0];for(let i=1;i<q.length;i++)U.push(U[i-1]+Math.hypot(q[i][0]-q[i-1][0],q[i][1]-q[i-1][1]));const len=U[U.length-1],n=Math.floor(len/.5)+1,X=new Float32Array(n),Z=new Float32Array(n),H=new Float32Array(n);let k=0;

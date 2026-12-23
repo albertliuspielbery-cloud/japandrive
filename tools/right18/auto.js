@@ -1,5 +1,5 @@
 // [1.8-RT] 頁內的自動駕駛（測試、截圖共用）：真的踩油門、打方向盤。window.__rta({mode:{k:'錯法'}, until(st), T, hook})
-// 錯法：rush＝不等直接轉、truck＝大車一停就轉、small＝趁小空檔轉、mid＝只亮直行左轉還開到中間、run＝箭頭滅了照樣衝、red＝紅燈開過去、ped＝不看斑馬線、lane＝不換右轉車道、str＝直走、nobl＝不打燈
+// 錯法：rush＝不等直接轉、truck＝大車一停就轉、small＝趁小空檔轉、mid＝只亮直行左轉還開到中間、run＝箭頭滅了照樣衝、red＝紅燈開過去、ped＝不看斑馬線、lane＝不換右轉車道、str＝直走、nobl＝不打燈；green＝③ 綠燈有空檔就轉（對的走法）
 module.exports=`window.__rta=async function(o){o=o||{};const D=window.__dojo,M=o.mode||{},T=o.T||400,log=[];let n=0,pk=-1,P=null,idx=0,go=0,t0=0;const Jv=rtGeo();
  const build=(J,m)=>{const q=[],R=RT_R,la=J.laP,s0=J.k?RT_X[J.k-1]+RT_L+4:4;for(let s=s0;s<J.X-6;s+=1){const w=J.rt&&m!=='lane'?clamp((s-(J.X-98))/30,0,1):0,d=J.rt?1.5-3*w*w*(3-2*w):1.5-.3*clamp((s-(J.X-40))/25,0,1),p=posAt(s,d);q.push([p.x,p.z]);}
   const L0=J.rt&&m==='lane'?1.5:la,L=(x,l)=>{const p=J.P(x,l);q.push([p.x,p.z]);};const x0=RT_WP-2.1,rr=R+1.5-x0;for(let x=-5.5;x<x0;x+=.5)L(x,L0);if(m==='str'){for(let x=x0;x<60;x+=1)L(x,L0);return q;}
@@ -20,7 +20,7 @@ module.exports=`window.__rta=async function(o){o=o||{};const D=window.__dojo,M=o
     else if(Tq==='D'){w=S.ph==='RA'&&S.t>.5?'turn':(m==='mid'?'mid':'line');}
     else if(S.ph==='G'||(S.in&&(S.ph==='Y'||S.ph==='R'||S.ph==='RA'||S.ph==='Y2'))){w='mid';if(fx>(m==='short'?3.5:5.5)||(Tq!=='A'&&Tq!=='B'&&S.ph==='RA')){if(m==='truck'){const q=S.n.find(q=>q.o==='T');if(q&&S.ph!=='G'&&q.v<5)w='turn';}
        else if(m==='small'){if(S.wait>.6&&safe(J,S,1.7))w='turn';}
-       else if((Tq==='B'?S.ph==='R'&&S.t>.3:Tq==='C'?S.ph==='RA'&&S.t>.6:Tq==='E'?(S.ph==='RA'||S.wait>1):S.wait>1)&&safe(J,S,Tq==='A'?5:null)&&(m==='ped'||pedOk(S)))w='turn';}}
+       else if((Tq==='B'?S.ph==='R'&&S.t>.3:Tq==='C'?(m==='green'?S.ph==='G'&&S.wait>.3:S.ph==='RA'&&S.t>.6):Tq==='E'?(S.ph==='RA'||S.wait>1):S.wait>1)&&safe(J,S,Tq==='A'?5:m==='green'?4.6:null)&&(m==='ped'||pedOk(S)))w='turn';}}
     else if(S.ph==='RA'&&S.t>.4&&Tq!=='E')w='turn';else if(S.ph==='RA'&&Tq==='E'&&(!S.trig||S.t>.4))w='turn';else w='line';
     if(w==='turn'&&fx>4)go=1;}
    if(w==='line')stop=RT_ST-.35;else if(w==='mid'){stop=m==='short'?4.6:RT_WP-.25;hold=1;}}

@@ -1,7 +1,7 @@
-/* ===== [1.8-RT] 情境玩法「紅綠燈右轉」（免費）：路口有沒有右轉箭頭燈，各要怎麼右轉——實際開 5 個路口、判定、教練、講評；題庫 4 題看圖題、大補帖一頁 =====
+/* ===== [1.8-RT] 情境玩法「紅綠燈右轉」（免費）：路口有沒有右轉箭頭燈，各要怎麼右轉——實際開 5 個路口、判定、教練、講評；題庫 5 題看圖題、大補帖一頁 =====
    使用者 2026-12-23：「可以加一個紅綠燈右轉的考題和指導嗎？有沒有右轉燈要右轉」。設計與規則出處：tools/right18/設計.md。
    ① 沒箭頭、對向車多：綠燈開到路口中間等空檔　② 沒箭頭、等到黃燈變紅燈，對向停了才轉（大車後面有機車）
-   ③ 有箭頭：綠燈等、紅燈＋右箭頭才走　④ 紅燈只亮直行・左轉箭頭：停在停止線前等　⑤ 快到路口時右箭頭剛好滅掉
+   ③ 有箭頭燈：圓的綠燈一樣可以轉（讓對向先過、有空檔就轉），沒轉成就等紅燈＋右箭頭　④ 紅燈只亮直行・左轉箭頭：停在停止線前等　⑤ 快到路口時右箭頭剛好滅掉
    做法：路口用 [1.7-FORK] 的分支（轉彎是玩家自己打方向盤；開錯方向＝重新規劃，放回路口前）；號誌沿用 [1.4.1-SIG] 的燈色與光點（G19.sig）；
      街廓用 [1.3-STREET2]／[1.3-TURN] 的房子；行人、腳踏車用原本的代理（G19.ped、GN.bike）；車是遊戲的車模型。
    教練每件事只在第一次講，同樣的情況再出現就不講。狀態全部放 lv._st.rt（純資料）。沒有教練示範（跟其他岔路玩法一樣）。
@@ -46,8 +46,8 @@ const RT18=Object.assign(g19Common(),{key:RT_KEY,name:RTT('紅綠燈右轉','Rig
  short:RTT('有右轉箭頭燈、沒有箭頭燈，各要怎麼右轉？5 個路口實際開一次。','With a right-turn arrow or without one: how do you turn right? Drive it at 5 junctions.'),
  segs:RT_SEG,surf:()=>'dry',startS:8,finishS:99999,rules:[{k:'limit',s:14,v:40}],
  scene:RT_SCENE,
- tips:[RTT('沒有箭頭燈：綠燈就開到路口中間等，對向的車過完再轉。','No arrow: on green, move to the middle of the junction, wait for oncoming traffic, then turn.'),
-  RTT('有箭頭燈：紅燈＋右箭頭（→）亮了，就可以右轉。','With an arrow: red plus the → arrow means you may turn right.'),
+ tips:[RTT('圓的綠燈亮就可以右轉，有沒有箭頭燈都一樣：開到路口中間，讓對向先過，有空檔就轉。','A round green lets you turn right, with or without an arrow light: move to the middle, let oncoming traffic pass, turn in a gap.'),
+  RTT('有箭頭燈：綠燈時沒轉成，紅燈＋右箭頭（→）亮了再轉。','With an arrow light: if you couldn\'t turn on green, turn when → lights up under red.'),
   RTT('紅燈只亮 ↑ ←：右轉還是紅燈，停在停止線前。','Red with only ↑ ←: right turns are still red. Stay behind the line.'),
   RTT('轉之前先看斑馬線。右轉燈在路口前 30 公尺就打。','Check the crosswalk before you turn. Signal 30 m before the junction.')],
  goal:RT_GOAL,
