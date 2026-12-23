@@ -63,9 +63,9 @@ function fyTick(lv,st,c,dt){if(!FYW.root)return null;const Q=st.fy||(st.fy=fyNew
 // 路肩以外預設是雪地：港口、甲板整片都是乾的路面
 {const _s=surfAt;surfAt=function(){return L&&L.fy17?'dry':_s.apply(this,arguments);};}
 const fyLive=()=>state==='run'&&!guide.quiet&&!tut&&!GR.on;
-function fyBump(Q,kind,vn,o){const c=sim,t=stats.t,kmh=vn*KMH;if(guide.demo||(L._st&&L._st.pend))return;if(kmh>=20){gameRecEv('hit','撞上');pendFail(FY_FAIL.hard,FY_FAIL.hardL.slice());return;}
+function fyBump(Q,kind,vn,o){const c=sim,t=stats.t,kmh=vn*KMH;if(guide.demo||(L._st&&L._st.pend))return;if(kmh>=20){gameRecEv('hit',FY_FAIL.hard);pendFail(FY_FAIL.hard,FY_FAIL.hardL.slice());return;}
  const fresh=t-Q.bt>1.5;Q.bt=t;if(!fresh)return;Q.bn++;c.hitVn=Math.max(c.hitVn,Math.max(1.05,vn));c.hitKind='car';if(o){c.hitX=o.px;c.hitZ=o.pz;c.hitY=c.y+.6;}
- coach(kind==='car'?FY_SAY.bumpCar:FY_SAY.bumpWall,'danger',2,5);try{gameRecEv('hit',kind==='car'?'擦到旁邊的車':'擦撞');gameHaptic('warn');}catch(e){}}
+ coach(kind==='car'?FY_SAY.bumpCar:FY_SAY.bumpWall,'danger',2,5);try{gameRecEv('hit',kind==='car'?FY_FAIL.bumpC:FY_FAIL.bumpW);gameHaptic('warn');}catch(e){}}
 function fyHits(){if(!fyOn()||!fyLive())return;const Q=fyQ();if(!Q||FY.cineOn)return;const c=sim,aft=!!FY_AFT[Q.ph],k0=Math.floor((c.s-7)/10),k1=Math.floor((c.s+7)/10);FY.fid=(FY.fid||0)+1;let hit=null;
  for(let k=k0;k<=k1;k++){const a=FYW.cb.get(k);if(!a)continue;for(const B of a){if(B._f===FY.fid)continue;B._f=FY.fid;if(B.ph&&(B.ph==='b')!==aft)continue;const dx=B.x-c.x,dz=B.z-c.z,r=B.r+3.2;if(dx*dx+dz*dz>r*r)continue;
    const h=n5Solve(B,Infinity,0,0,.1);if(h&&(!hit||h.vn>hit.vn)){hit=h;hit.k=B.k;}}}

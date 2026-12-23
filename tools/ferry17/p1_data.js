@@ -110,7 +110,7 @@ const FY_SAY={
  left:FYT('出港第一個路口：右轉後開在左邊車道','First junction out of the port: after turning right, keep to the left lane'),lineV:FYT('「止まれ」沒有完全停住','You didn\'t stop completely at 止まれ'),leftOk:FYT('靠左行駛，很好！','Keeping left. Well done!'),
  bumpCar:FYT('擦到旁邊的車了！','You touched another car!'),bumpWall:FYT('擦到了！慢一點','You scraped something! Slow down')};
 const FY_FAIL={crew:FYT('碰到誘導員了','You touched a crew member'),crewL:[FYT('誘導員就站在車子前面和旁邊：看不到他，或看不懂手勢，就先停車。','The crew stand right in front of and beside your car. If you can\'t see them or don\'t understand the signal, stop first.'),FYT('甲板上速度放到走路那麼慢，才停得下來。','On the deck, go at walking pace so you can always stop.')],
- hard:FYT('撞上了','You crashed'),hardL:[FYT('撞得很大力，車子不能上船了。','That was a hard hit. The car can\'t go aboard.'),FYT('港口和甲板上都慢慢開，看誘導員的手勢。','Drive slowly in the port and on the deck, and watch the crew.')]};
+ bumpC:FYT('擦到旁邊的車','Brushed the car next to you'),bumpW:FYT('擦到牆或設備','Brushed a wall or fixture'),hard:FYT('撞上了','You crashed'),hardL:[FYT('撞得很大力，車子不能上船了。','That was a hard hit. The car can\'t go aboard.'),FYT('港口和甲板上都慢慢開，看誘導員的手勢。','Drive slowly in the port and on the deck, and watch the crew.')]};
 const FY_RES={
  t:{A:FYT('上船・下船成功！','On and off the ship, perfect!'),B:FYT('順利下船，還差一點','Made it, almost perfect'),C:FYT('下船了，再練一次會更順','You made it. One more try will be smoother')},arr:FYT('{0}到了','Arrived at {0}'),
  s:[FYT('停車誤差','Parking error'),FYT('手勢反應','Reaction'),FYT('甲板最高','Top speed on deck'),FYT('擦撞','Bumps')],sec:FYT('{0} 秒','{0} s'),m:FYT('{0} m','{0} m'),n:FYT('{0} 次','{0}'),

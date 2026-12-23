@@ -370,7 +370,7 @@ function schAbeam(S,c,kmh){const lf=carCorners()[0],lr=carCorners()[1];for(const
 const SCH_GM={};function schGM(S,g){let a=SCH_GM[g];if(!a){a=SCH_GM[g]=Object.keys(S.P).filter(id=>id.startsWith(g+'k'));}return a;}
 function schGroups(S,c,fb){for(const[g,n]of SCH_KIDS){if(S.grp[g])continue;const ks=schGM(S,g);let ok;
   if(g==='h7')ok=ks.every(id=>S.P[id].home)&&fb>SCH_XW+5;else ok=ks.every(id=>S.P[id].s<fb-carCorners()[0]-carCorners()[1]-2);
-  if(ok&&!ks.some(id=>S.P[id].dn)){S.grp[g]=1;S.home+=n;schPop(SE('+{0} 到家','+{0} home').replace('{0}',n),'h');}}}
+  if(ok&&!ks.some(id=>S.P[id].dn)){S.grp[g]=1;S.home+=n;schPop(i18nT(SE('+{0} 到家','+{0} home'),{0:n}),'h');}}}
 /* ---------- 看標誌小題：畫面停格（物理、計時、危險全部不動），答完繼續 ---------- */
 const SCH_Q={
  q1:{s:SCH_Q1,img:'walk',q:SE('左轉進去的路口有這個標誌。現在是平日 15:10，可以開進去嗎？','The road you are about to turn left into has this sign. It is 15:10 on a weekday. Can you drive in?'),a:0,
