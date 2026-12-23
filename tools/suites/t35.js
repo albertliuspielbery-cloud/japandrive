@@ -20,7 +20,8 @@ const F=await ev(()=>{const D=window.__dojo,X=D.g24,G=9.81;D.manual=true;const i
   const t=T.cars[0];t.g24otk=null;t.g24slow=0;t.g24wait=0;const mu=X.g22Mu(s0),aMax=Math.min(0.9*mu*G,8),v=kmh/3.6,need=v*v/(2*aMax),gap=need*k+1;if(gap>33)return null;
   const ph=D.car().userData.dims.len/2;t.s=s0-ph-t.half-gap;t.d=1.5;t.v=v;t.active=true;t.obj.visible=true;X.G24.rear.length=0;
   let tm=0,minG=99,otk=false,fail=null;
-  while(tm<14&&D.state()==='run'){D.runFrame(1/60,{thr:0,brk:1,steer:0});tm+=1/60;const g=D.sim.s-ph-t.s-t.half;if(t.active&&!t.g24otk&&Math.abs(t.d-1.5)<0.2&&g>-3)minG=Math.min(minG,g);if(t.g24otk)otk=true;if(!t.active)break;}
+  // [1.8-TAIL] 剛被遊戲放到路上的 8 秒內被撞不算玩家的錯（例：拖回車道）；這裡是用 placeSim 假裝「自己停在車道上」，所以把寬限時間歸零
+  while(tm<14&&D.state()==='run'){if(D.t18)D.t18.gr=0;D.runFrame(1/60,{thr:0,brk:1,steer:0});tm+=1/60;const g=D.sim.s-ph-t.s-t.half;if(t.active&&!t.g24otk&&Math.abs(t.d-1.5)<0.2&&g>-3)minG=Math.min(minG,g);if(t.g24otk)otk=true;if(!t.active)break;}
   if(D.state()!=='run'){const r=D.lastResult();fail=r&&r.title;}
   return{sys:'tr',sf,mu:+mu.toFixed(2),pd,kmh,k,gap:+gap.toFixed(1),need:+need.toFixed(1),minG:+minG.toFixed(2),rear:X.G24.rear.length,fail,otk,vEnd:+(t.v*3.6).toFixed(1)};};
  for(const sf of['dry','wet','snow','ice'])for(const pd of[1.5,0.9,0.3])for(const kmh of[20,30,40,50,60])for(const k of[1.25,1.8]){const r=one(sf,pd,kmh,k);if(r)out.push(r);}
