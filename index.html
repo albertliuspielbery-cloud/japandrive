@@ -39209,8 +39209,8 @@ gameCss('#nisCard{position:absolute;left:50%;top:194px;transform:translateX(-50%
  '#nisCard.off{opacity:0}#nisCard b{color:#ffd100;font-weight:800;margin-right:7px;white-space:nowrap}#nisCard .h{display:block;font-size:16.5px;font-weight:800}@media (orientation:landscape){#nisCard{top:8px;max-width:44vw}}');
 // 小卡片：放在上方的天空裡，不壓到路；車子一動就收掉
 function nisCard(kind){try{let el=$('nisCard');if(!el){el=gameEl('div','off','',$('hud'));el.id='nisCard';}
- el.innerHTML=kind==='rest'?'<span><b>中山峠</b><span>休息 15 分鐘</span></span><span class="h">熱的揚げいも下肚，車上的雪也清掉了</span>'
-  :'<span><b>快轉 ▶▶</b><span>新千歲機場 → 札幌市南區</span></span><span class="h">你從定山渓接手</span>';
+ const W=(kind==='rest'?['中山峠','休息 15 分鐘','熱的揚げいも下肚，車上的雪也清掉了']:['快轉 ▶▶','新千歲機場 → 札幌市南區','你從定山渓接手']).map(x=>i18nT(x));   // 建的時候就翻好，英文不會閃一下中文
+ el.innerHTML='<span><b>'+W[0]+'</b><span>'+W[1]+'</span></span><span class="h">'+W[2]+'</span>';
  el.classList.remove('off');NIS.card=el;NIS.cardK=kind;nisCardPlace();for(const ms of[60,220,600])setTimeout(()=>nisCardPlace(),ms);NIS.cardT=kind==='rest'?4:5;}catch(e){nisLog(e,'card');}}
 // 位置：排在上方所有按鈕、教練字卡的下面（直拿、橫拿、英文字卡兩行都不會疊到）；沒有空位就收掉，不壓到路
 function nisCardPlace(){const el=NIS.card;if(!el)return;const q=el.getBoundingClientRect();let b=0;for(const id of['m9left','coach','bPause','m9moreBtn','gmLim']){const e=$(id);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.left<q.right+4&&r.right>q.left-4&&r.top<innerHeight*.45)b=Math.max(b,r.bottom);}if(b+7+q.height>innerHeight*.4){nisCardOff();return;}if(b&&Math.abs(b+7-q.top)>1.5)el.style.top=Math.round(b+7-(el.offsetParent?el.offsetParent.getBoundingClientRect().top:0))+'px';}
