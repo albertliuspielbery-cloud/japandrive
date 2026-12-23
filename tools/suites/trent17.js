@@ -27,7 +27,7 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
   out.viewed={};if(o.view)for(const P of D.r17.R17_PART)for(const id of P.pts)if(r.r17PL(id))out.viewed[id]=await aim(id);
   out.partOk=Object.assign({},Rr.partOk);
   // 舊傷：相機對準、用畫面座標點（r17Tap）；skip 的那處不點
-  out.tap={};for(const s of Rr.spots){if(o.skip&&o.skip.includes(s.id))continue;await aim(s.id);await w(60);const q=r.r17Scr(s.mesh.getWorldPosition(new THREE.Vector3()));out.tap[s.id]=r.r17Tap(q.x,q.y);}
+  out.tap={};for(const s of Rr.spots){if(o.skip&&o.skip.includes(s.id))continue;for(let t=0;t<4&&!Rr.found[s.id];t++){await aim(s.id);await w(60+t*250);const q=r.r17Scr(s.mesh.getWorldPosition(new THREE.Vector3()));out.tap[s.id]=r.r17Tap(q.x,q.y);if(t)console.log('點第 '+(t+1)+' 次 '+s.id);}}   // 車門、尾門打開的動畫照真實時間跑：機器慢的時候還沒開好就點會落空（人也會再點一次）
   // 泥巴：不扣分
   const d=Rr.decoys[0];if(d){const p=d.h.pl;C.open=null;C.focus=p.clone();C.fc=p.clone();C.az=C.azT=Math.sign(p.x)*Math.PI/2;C.y=C.yT=0.8;C.dist=C.distT=2.8;await w(150);const q=r.r17Scr(d.mesh.getWorldPosition(new THREE.Vector3()));out.decoy=r.r17Tap(q.x,q.y);}
   out.found=Object.keys(Rr.found);out.photos=Object.values(Rr.photos).filter(Boolean).map(u=>u.length);out.score=Rr.score;out.allView=Rr.allViewBonus;

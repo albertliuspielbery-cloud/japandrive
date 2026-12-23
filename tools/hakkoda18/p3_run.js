@@ -9,7 +9,7 @@ function hdMtn(){if(HD18.mt)return HD18.mt;const n=32,az=48*Math.PI/180,R=520,e0
   fragmentShader:'uniform sampler2D map;uniform vec3 hor;uniform float k;varying vec2 vU;varying float vE;void main(){vec4 t=texture2D(map,vU);if(t.a<.01)discard;vec3 c=mix(t.rgb,hor,(1.-k)*.5+.30*smoothstep(.34,.12,vE));gl_FragColor=linearToOutputTexel(vec4(c,t.a));}'}));
  m.renderOrder=-1.93;m.frustumCulled=false;m.visible=false;m.material.userData.shared=true;sky.add(m);return HD18.mt=m;}
 // 山的方位：迴廊之前看到的是前方遠遠一排（低一點）；進了雪牆看不到的時候換成傘松峠看過去的位置（左前方）
-function hdMtnFrame(){const m=HD18.mt;if(!m)return;const on=hdIs(L)&&world&&state!=='menu'&&HD18.mtOk;m.visible=!!on;if(HD18.ringOff!==!!on){HD18.ringOff=!!on;(FJ.rings||[]).forEach((r,i)=>{if(i<2)r.visible=!on;});}if(!on)return;   // 遠山三圈只留最遠一圈（前面兩圈被這張圖擋住）；離開就還原
+function hdMtnFrame(){const m=HD18.mt;if(!m)return;const on=hdIs(L)&&world&&state!=='menu'&&HD18.mtOk;m.visible=!!on;if(HD18.ringOff!==!!on){HD18.ringOff=!!on;(FJ.rings||[]).forEach((r,i)=>{if(i<2)r.visible=!on&&!(r.renderOrder===-2.1&&typeof NIS!=='undefined'&&NIS.ringOff);});}if(!on)return;   // 遠山三圈只留最遠一圈（前面兩圈被這張圖擋住）；離開就還原
  const near=sim.s>HD_P.TOP;if(m.userData.near!==near){m.userData.near=near;m.rotation.y=near?1.16:.03;m.scale.y=near?1:.98;m.material.uniforms.k.value=near?1:.90;}}
 // 4 月上午的晴天：天空深一點、雲少一點（每幀疊上去，畫完由 visWeatherRestore 還原，不累積）
 const _hdSk=new THREE.Color();
