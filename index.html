@@ -39145,7 +39145,7 @@ function nisBlast(x){return x<0?0:clamp(x/7,0,1)*clamp((44-x)/26,0,1);}
 {const _t=v19Tick;v19Tick=function(lv,st,c,dt){if(!nisIs(lv))return _t(lv,st,c,dt);const T=lv.tunnel;lv.tunnel=null;let r;try{r=_t(lv,st,c,dt);}finally{lv.tunnel=T;}if(st.pend)return r;try{nisTick(lv,st,c,dt);}catch(e){nisLog(e,'tick');}return st.parked?{done:true}:r;};}
 function nisOncOk(s){const n=nisNpc(L._st).nt1;return !(n&&(n.ph==='go'||n.ph==='wait'&&s>NIS_E.TRK-420)||s>3420);}
 function nisLeadOk(s){return !(s>1380&&s<1800||s>3380);}
-BG_COACH.niseko=1;
+
 {const _s=spawnOncoming;spawnOncoming=function(t,c){return nisIs(L)&&!nisOncOk(c.s)?false:_s(t,c);};}   // 大貨車那一段、聚落裡不放對向車
 {const _s=spawnLead;spawnLead=function(t,c){return nisIs(L)&&!nisLeadOk(c.s)?false:_s(t,c);};}
 // 大貨車現在在哪裡：平常看 NPC；重播時看畫面上那台車（重播只還原物件的位置）
