@@ -49,7 +49,7 @@ const K=['sed16','suv16','cpe16'];
   ok('ui-errors',!errs.length&&r.err===0&&r.c15err===0,{errs:errs.slice(0,5),msg:r.msg});
  }finally{await br.close();}}
  // ---------- drive：開完一關、存檔、重新載入 ----------
- if(PART.includes('drive')){const {br,pg,errs}=await open(430,932,1,{init:init('yaris',{season:'winter'})});try{
+ if(PART.includes('drive')){const {br,pg,errs}=await open(430,932,1,{http:true,init:init('yaris',{season:'winter'})});try{
   const r=await pg.evaluate(async K=>{const D=window.__dojo,E=window.__ev,o={};const i=D.LEVELS.findIndex(l=>l.key==='abs');
    for(const k of K){E('gameSelectCar')(k);D.manual=true;D.startLevel(i);let t=0;while(D.state()==='run'&&t<180){D.runFrame(1/60,D.coachPolicy());t+=1/60;}
     const lr=D.lastResult();let best=null;try{best=JSON.parse(localStorage.getItem('snowdojo.best')||'{}');}catch(e){}
