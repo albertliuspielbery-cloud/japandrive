@@ -519,6 +519,13 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `tail18/survey.js`：發生率統計（`SCEN=T,P,R,C,O`、`SEEDS=1-999`、`APP_HTML` 指改前打包＝改前）；`tail18/trace.js`：重播一顆種子、逐格印後車與玩家的距離和速度；頁內程式共用 `tail18/inpage.js`。
 - 測試裡用 `placeSim` 把玩家放到路上、要當成「玩家自己停在那裡」時，每幀設 `__dojo.t18.gr=0`（剛被遊戲放到路上的 8 秒內被撞，算後車的錯）。
 
+## 1.8 整合（`tools/m18/`、`suites/tmerge18.js`，[1.8-MERGE]）
+
+- `merge18.py <first|right|niseko|hakkoda> [commit]`：合一支分支（index.html 只換那支的區塊、套 `patches18.py` 的修正、long.sh 只加新項目、README 兩邊都留），檢查過就 commit。`merge18.py block`＝把 `merge18_block.js` 放進 index.html；`merge18.py check`＝語法、撞名、段落順序、區塊＝原始檔。
+- `nums.js`：關卡、路線、免費／完整版、章數…從程式算，跟商店說明、審查備註比對；`nums.js write` 把文字裡的數字改成算出來的。
+- `suites/tmerge18.js`（`ONLY=files,en,nums,next,season,flow,save,tail,demo,mem,tri`）：跨關卡的檢查，新關卡照打包裡有哪幾段自動加減。說明在檔案開頭。
+- 更新說明有兩份：`appstore/metadata/*/release_notes.txt`＝只寫 1.8（從 1.7 更新）；`appstore/release_notes_full/`＝含 1.6、1.7（從線上的 1.5.0 直接更新）。
+
 ## 雲端長測（`tools/ci.sh`、`tools/ci/`、`.github/workflows/tests.yml`，[1.8-CI]）
 
 - 先 commit，再 `bash tools/ci.sh`：把這個 commit 推到 `ci/<分支>`，GitHub 的 Linux 機器分組同時跑 `long.sh` 的全部項目，跑完印一張表；還沒跑完會先結束（代碼 3），再下一次同一個指令就接著等，不會重跑。有新 commit 再下就取消舊的那輪；同一個 commit 要重跑就換名稱：`bash tools/ci.sh <名稱>`。

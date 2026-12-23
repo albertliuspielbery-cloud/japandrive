@@ -42,7 +42,10 @@ const left=await pg.evaluate(()=>[...window.__l10nRec.map].map(([k,o])=>[k,o.n,o
 // 字典英文裡本來就保留的日文詞（矢羽根、若葉、原付…）不算漏翻
 /* l10n_ok.json＝v24 翻譯檔（strings/*.json）英文欄裡保留的日文詞，由舊版 strings 資料夾抽出 */const OK=new Set(JSON.parse(fs.readFileSync(__dirname+'/l10n_ok.json','utf8')));
 const bad=s=>(s.match(/[\u3400-\u9fff\u3040-\u30ffー々・]+/g)||[]).some(r=>/[\u3400-\u9fff]/.test(r)&&!OK.has(r)&&![...OK].some(o=>o.includes(r)&&/[\u3040-\u30ff]/.test(o)));
-const zhMode=await pg.evaluate(()=>!window.__dojo.I18N.on);const keep=zhMode?[]:left.filter(x=>bad(x[0]));left.length=0;left.push(...keep);if(zhMode)console.log('（中文模式：只檢查每一關都跑得完、沒有錯誤）');
+// 白名單（只有這兩句，要一字不差）：「跟著日文導航開」這一關教玩家聽懂日文導航，英文句子裡刻意引用導航唸的日文原句（「左方向」…），翻掉就沒得教。句子改了就會再變紅，要重新看過。
+const NAV_JA=new Set(['The satnav only speaks Japanese: understand “左方向”, “道なり”, “2つ目の信号”, “右側の車線” and “斜め左”, and follow them. Take a wrong turn and it re-routes (リルート).',
+ 'Listen for the direction first: “左方向” left, “右方向” right, “斜め左” bear left at a Y-junction.']);
+const zhMode=await pg.evaluate(()=>!window.__dojo.I18N.on);const keep=zhMode?[]:left.filter(x=>!NAV_JA.has(x[0])&&bad(x[0]));left.length=0;left.push(...keep);if(zhMode)console.log('（中文模式：只檢查每一關都跑得完、沒有錯誤）');
 fs.writeFileSync(out+'/leftovers.txt',left.map(x=>x.join('\t')).join('\n'));fs.writeFileSync(out+'/runs.txt',log.join('\n'));
 const miss=await pg.evaluate(()=>window.__dojo.i18nMissing?window.__dojo.i18nMissing():[]);fs.writeFileSync(out+'/missing_lookups.txt',miss.join('\n'));
 const ex=log.filter(l=>/ EXC /.test(l)).length;

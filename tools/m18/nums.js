@@ -1,0 +1,32 @@
+// [1.8] 「跨關卡的數字」只有一個來源：從程式（LEVELS、對照表、大補帖、題庫、車款）算出來，商店說明和審查備註照這裡比對。
+//   inpage：在 App 頁裡跑（window.__ev），回傳全部數字；RULES：每份文字裡哪一句的數字＝哪一個值；check(值)＝不一樣的列出來。
+//   測試：suites/tmerge18.js（ONLY=nums）、tmerge17.js（ONLY=notes）共用。
+//   關卡增減後要改文字：flock /home/claude/wk/chromium.lock node tools/m18/nums.js write（先 python3 app/mkapp.py）→ 把文字裡的數字改成算出來的；路線名稱、說明句子要自己寫（NAMES 會檢查有沒有提到）
+const fs=require('fs'),path=require('path');const A=path.join(__dirname,'..','..','appstore');
+const inpage=()=>{const E=window.__ev,D=window.__dojo,LV=D.LEVELS,g=l=>E('gameGroupOf')(l),paid=k=>E('iapPaid')(k),n=f=>LV.filter(f).length,prac=l=>!!(l.pad||l.endless||l.key==='free');const book=E('BOOK'),bf=E('IAP_BOOK_FREE'),sc=Object.values(E('SVC_SC'));
+ const o={lv:n(l=>!l.quiz&&!prac(l))+1,entries:LV.length,rt:n(l=>g(l)==='trip'),rtPaid:n(l=>g(l)==='trip'&&paid(l.key)),basic:n(l=>g(l)==='basic'),basicFree:n(l=>g(l)==='basic'&&!paid(l.key)),play:n(l=>g(l)==='play17'),playFree:n(l=>g(l)==='play17'&&!paid(l.key)),
+  tech:n(l=>/^snow/.test(g(l))&&!prac(l)&&!/^(citysnow|mtnsnow)$/.test(l.key)),big:n(l=>/^(citysnow|mtnsnow)$/.test(l.key)),quiz:n(l=>l.quiz),quizFree:n(l=>l.quiz&&!paid(l.key)),book:book.length,bookFree:book.filter(c=>bf.includes(c[0])).length,scen:sc.length,scenFree:sc.filter(s=>s.free).length,
+  cars:E('Object.keys(GCARS).length'),paidCars:E('C13.paid.size')+1,signs:E('SIGNS.length'),certs:E('Object.keys(G19_CERT).length'),regions:E('R17_IDS.length'),ver:E('APP_VERSION'),game:D.GAME_VERSION};
+ o.rtStore=o.rt-(LV.some(l=>l.key==='nikko2')?1:0);   // 商店說明裡「日光いろは坂」上山＋下山算一條
+ o.rtMore=o.rtPaid;o.playMore=o.play-o.playFree;o.quizMore=o.quiz-o.quizFree;o.quizSets=o.quiz-1;   // 說明裡題庫不含危險預知（另外寫）
+ o.bookMore=o.book-o.bookFree;o.scenMore=o.scen-o.scenFree;o.v2=o.ver.split('.').slice(0,2).join('.');o.rows=E('iapRows()').map(r=>r.slice(0,4));o.keys=LV.map(l=>l.key);return o;};
+const Z='metadata/zh-Hant/description.txt',N='metadata/en-US/description.txt',V='review/notes.txt';
+// [檔案, 句子（括號＝數字）, 對應的值…]
+const RULES=[
+ [Z,/共 (\d+) 個關卡/,'lv'],[Z,/等 (\d+) 條熱門自駕路線/,'rtStore'],[Z,/【熱門路線】\n(\d+) 條路線/,'rtStore'],[Z,/・(\d+) 個技術關/,'tech'],[Z,/・(\d+) 個大雪關/,'big'],[Z,/・(\d+) 款車：/,'cars'],[Z,/暖身、(\d+) 個基礎必練關卡/,'basicFree'],
+ [Z,/大補帖 (\d+) 章中的 (\d+) 章/,'book','bookFree'],[Z,/・(\d+) 套情境選擇題/,'quizSets'],[Z,/・(\d+) 種號誌圖鑑/,'signs'],
+ [N,/^(\d+) levels, including (\d+) condensed popular routes/m,'lv','rtStore'],[N,/• (\d+) technique levels/,'tech'],[N,/• (\d+) heavy-snow levels/,'big'],[N,/• (\d+) cars, from/,'cars'],[N,/warm-up, (\d+) Basics levels/,'basicFree'],[N,/(\d+) of (\d+) handbook chapters/,'bookFree','book'],
+ [N,/• (\d+) quiz sets/,'quizSets'],[N,/a (\d+)-sign guide/,'signs'],
+ [V,/(\d+) more routes/,'rtMore'],[V,/(\d+) more situations/,'playMore'],[V,/(\d+) more quiz sets/,'quizMore'],[V,/(\d+) more practice scenarios/,'scenMore'],[V,/(\d+) more handbook chapters/,'bookMore'],[V,/(\d+) special cars/,'paidCars'],
+ [V,/(\d+) Basics levels/,'basicFree'],[V,/(\d+) situations? \(/,'playFree'],[V,/(\d+) quiz sets \(/,'quizFree'],[V,/(\d+) of (\d+) handbook chapters/,'bookFree','book'],[V,/New in (\d+\.\d+)/,'v2']];
+// 1.8 新關卡：在 App 裡就一定要提到、不在就不能提到
+const NAMES={right18:{[Z]:/紅綠燈右轉/,[N]:/right turns? at traffic lights/i,[V]:/"Right turns at traffic lights"/},niseko:{[Z]:/二世谷/,[N]:/Niseko/,[V]:/Niseko/},hakkoda:{[Z]:/八甲田/,[N]:/Hakkoda/,[V]:/Hakkoda/}};
+const LIMIT=4000;   // App Store 說明、審查備註的字數上限
+const rd=f=>fs.readFileSync(path.join(A,f),'utf8');
+function check(v){const b=[];for(const[f,re,...ks]of RULES){const m=re.exec(rd(f));if(!m){b.push(f+' 找不到這句：'+re.source);continue;}ks.forEach((k,i)=>{if(String(v[k])!==m[i+1])b.push(f+'「'+m[0].replace(/\n/g,' ')+'」'+k+' 應該是 '+v[k]);});}
+ for(const k in NAMES)for(const f in NAMES[k]){const has=NAMES[k][f].test(rd(f)),want=v.keys.includes(k);if(has!==want)b.push(f+(want?' 沒有提到 ':' 不該提到 ')+k);}
+ for(const f of[Z,N,V,'metadata/zh-Hant/release_notes.txt','metadata/en-US/release_notes.txt','release_notes_full/zh-Hant.txt','release_notes_full/en-US.txt'])if([...rd(f)].length>LIMIT)b.push(f+' 超過 '+LIMIT+' 字：'+[...rd(f)].length);return b;}
+function write(v){for(const[f,re,...ks]of RULES){const s=rd(f),m=re.exec(s);if(!m)continue;let i=0;const t=m[0].replace(/\d+(\.\d+)?/g,x=>i<ks.length&&x===m[i+1]?String(v[ks[i++]]):x);if(t!==m[0]){fs.writeFileSync(path.join(A,f),s.replace(m[0],t));console.log(f,m[0].replace(/\n/g,' '),'→',t.replace(/\n/g,' '));}}}
+module.exports={inpage,RULES,NAMES,check,write};
+if(require.main===module)(async()=>{const {open}=require('../hq/lib');const P=await open(390,844,1,{init:`window.__APP=1;window.__IAP_FORCE=1;localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');`});await P.pg.waitForFunction(()=>window.__bootOK,null,{timeout:300000});const v=await P.pg.evaluate(inpage);await P.br.close();
+ console.log(JSON.stringify(v));if(process.argv[2]==='write')write(v);const b=check(v);console.log(b.length?b.join('\n'):'文字和程式一致');process.exit(b.length?1:0);})();

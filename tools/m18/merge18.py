@@ -10,6 +10,7 @@ R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','
 sys.path.insert(0,os.path.join(R,'tools','m18'));from patches18 import P,T,RE
 BR={'first':('proto-18-first','1.8-FST','tools/first18'),'right':('proto-18-right','1.8-RT','tools/right18'),
     'niseko':('proto-18-niseko','1.8-NIS','tools/niseko18'),'hakkoda':('proto-18-hakkoda','1.8-HKD','tools/hakkoda18')}
+OURS=['tools/suites/tmerge17.js']   # 整合者已經改成「照打包裡有的段落算」：分支改的數字、清單不用
 ORDER=['1.8-TAIL','1.8-FST','1.8-RT','1.8-NIS','1.8-HKD','1.8-MERGE']
 DIRS={**{t:d for _,t,d in BR.values()},'1.8-TAIL':'tools/tail18'}
 MSG='\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_015YexJjYfHq6V6Ci9fFcRY1'
@@ -113,6 +114,7 @@ if __name__=='__main__':
         if os.path.exists(f):
             if git('ls-files','-u','--',f).stdout:wr(f,git('show',ref+':'+f).stdout)
             wr(f,patch(rd(f),rules,f,strict=False))
+    for f in OURS:git('checkout','HEAD','--',f)
     readme();longsh(ref)
     git('add','-A','index.html','tools');bad=[x for x in git('diff','--name-only','--diff-filter=U').stdout.split('\n') if x]
     if bad:raise SystemExit('還有衝突：'+' '.join(bad)+'（工作區留在合併中）')

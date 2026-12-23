@@ -51,14 +51,16 @@
 
 | 東西 | 位置 |
 |---|---|
-| App／遊戲原始碼（private） | GitHub `albertliuspielbery-cloud/japandrive`，main 分支。用 add_repo 加進對話時要選 `access: push` 才能 push |
+| App／遊戲原始碼（public，任何人都看得到程式碼、提交紀錄和 Actions 執行紀錄，不要放密碼或個人資料） | GitHub `albertliuspielbery-cloud/japandrive`，main 分支。用 add_repo 加進對話時要選 `access: push` 才能 push |
 | 隱私／客服網頁（public，GitHub Pages，main 分支根目錄） | `albertliuspielbery-cloud/japandrive-site`：privacy.html、privacy_en.html、support.html、support_en.html。push 後約 1 分鐘生效 |
 | 模擬器自我測試結果 | japandrive 的 `selftest-results` 分支，每次 force-push，只留最新一次 |
 | v25 半成品 | 分支 `v24-wip`，見 §8 |
 | 網頁試玩版（Claude artifact） | claude.ai/artifact/YDDy2Moz9p7SJxCwAovrJ9，目前是 v24，見 §8 |
 | 測試、截圖工具 | 本 repo 的 `tools/`，說明在 `tools/README.md` |
 
-注意：japandrive 是 private，**沒有開 GitHub Pages**，所以沒有公開的網頁版。README 裡舊的「網頁版用 GitHub Pages」已刪掉。
+注意：japandrive 是 public，但**沒有開 GitHub Pages**，所以沒有公開的網頁版。README 裡舊的「網頁版用 GitHub Pages」已刪掉。
+
+GitHub Actions 的費用：公開 repo 用標準機器免費，也不扣每月額度；大型機器（larger runners）要付錢（[GitHub 官方計費說明](https://docs.github.com/en/billing/concepts/product-billing/github-actions)）。改回 private 才要算時間，單價、上限和出處見 `README.md`「GitHub Actions 費用」。
 
 ### GitHub Actions
 

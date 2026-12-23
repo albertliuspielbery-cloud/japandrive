@@ -15,24 +15,24 @@ Test the IAP (sandbox)
 3. Locks disappear and the level opens.
 4. Restore: reinstall, then tap "Restore Purchases".
 
-New in 1.7 (includes 1.6; IAP unchanged). "Levels" tab, then the segment:
+New in 1.8 (IAP unchanged)
+- First launch: after the terms are accepted, the 30-second warm-up drive starts at once. Phone position and season are preset (device orientation, month in Japan) and can be changed on the trip tag, the result card or in Settings.
+
+From 1.6 and 1.7. "Levels" tab, then the segment:
 - Free: Basics > "School Zone"; Quizzes > "Hazard Prediction Training (KYT)" (scene freezes, tap the hazards); Play > "Missed your exit?".
 - Full Version: Play > "Follow Japanese satnav", "Car rental: pick-up to return", "Car ferry".
-- "Where do you usually drive?" is asked once, after the first drive (or on the menu after an update). It only changes the rule comparison and license-paper tips. The first guess uses the device language, region and time zone, not location. The answer is saved only on the device and can be changed in Settings. Flags only label the choices.
-- Satnav, toll-gate and ferry voices are played with iOS built-in Japanese text-to-speech. Nothing is recorded or uploaded; there is no microphone use.
+- "Where do you usually drive?" is asked once, after the first level (or on the menu after an update). It only changes rule comparisons and license-paper tips. The first guess uses device language, region and time zone, not location. The answer stays on the device; change it in Settings.
+- Satnav, toll-gate and ferry voices use iOS built-in Japanese text-to-speech. Nothing is recorded; no microphone use.
 - Rental amounts are virtual; nothing is charged. The rental company, ferry company and interchanges are fictional.
 
 From 1.1
-- "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (no app-specific codes, Guideline 3.1.1). Works on every iOS version this app supports (iOS 17 or later). Test with a sandbox offer code for tw.starlight.japandrive.full; after the sheet closes the app re-checks ownership and unlocks. Hidden once the Full Version is owned.
-- Settings > Display > Graphics: Auto/Standard/High/Ultra. Visual only; does not lock or unlock content.
+- "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (no app-specific codes, Guideline 3.1.1). Test with a sandbox offer code for tw.starlight.japandrive.full; after the sheet closes the app re-checks ownership and unlocks. Hidden once the Full Version is owned.
 
 How to review (about 3 minutes)
-1. First launch: accept "Terms of Use and Disclaimer".
-2. Choose Landscape or Portrait, then the season.
-3. Home: 30-second warm-up. Left: steering wheel. Right: brake and gas.
-4. Or "Levels": pick a free level and tap "Start driving".
-5. After a level: grade, coach comments, replay, coach demo.
-6. Other tabs: "Learn" and "Settings".
+1. First launch: accept "Terms of Use and Disclaimer". The warm-up starts. Left: steering wheel. Right: brake and gas. "Skip" goes to Home.
+2. "Levels": pick a free level and tap "Start driving".
+3. After a level: grade, coach comments, replay, coach demo.
+4. Other tabs: "Learn" and "Settings".
 
 Native features: haptics, share sheet for the certificate image, local backup file, optional tilt-to-steer, coach voice via iOS text-to-speech. No camera, microphone, location or photo-library read access (photo add only if the user picks "Save Image").
 
