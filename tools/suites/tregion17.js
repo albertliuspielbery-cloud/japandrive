@@ -75,7 +75,7 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
   await ctx.close();}
  /* ---------- 台灣：中文跟改前一字不差（比較表、設定列除外） ---------- */
  if(want('base')){const bf=path.join(OUT,'base','test.html');if(!fs.existsSync(bf))ok('改前頁存在',false,bf);else{const[c0,p0]=await open(bf);const a=await p0.evaluate(COLLECT,false);await c0.close();const[c1,p1]=await open('test.html');await p1.evaluate(()=>{const R=window.__dojo.region17;R.apply('us',true);R.apply('hk',true);R.apply('tw',true);});const b0=await p1.evaluate(COLLECT,false);
-   const b=b0.filter(x=>!/r17-cmp/.test(x[0])&&!(x[0]==='menu'&&/^(平常開車的地區|台灣)$/.test(x[1])));const cnt=o=>{const m=new Map();for(const x of o){const k=x.join('|');m.set(k,(m.get(k)||0)+1);}return m;},A=cnt(a),B=cnt(b),lost=[],more=[];for(const[k,n]of A)for(let i=B.get(k)||0;i<n;i++)lost.push(k);for(const[k,n]of B)for(let i=A.get(k)||0;i<n;i++)more.push(k);
+   const b=b0.filter(x=>!/r17-cmp/.test(x[0])&&!(x[0]==='menu'&&/^(平常開車的地區|台灣|手機|直拿|橫拿)$/.test(x[1])));const cnt=o=>{const m=new Map();for(const x of o){const k=x.join('|');m.set(k,(m.get(k)||0)+1);}return m;},A=cnt(a),B=cnt(b),lost=[],more=[];for(const[k,n]of A)for(let i=B.get(k)||0;i<n;i++)lost.push(k);for(const[k,n]of B)for(let i=A.get(k)||0;i<n;i++)more.push(k);
    const strip1=x=>x.replace(/^[^|]*\|/,'');const okL=lost.length===1&&/^日本的黃燈＝停止（已經無法安全停下時例外），和台灣的規定一樣。/.test(strip1(lost[0]));
    const okM=more.length===2&&more.some(x=>/^日本的黃燈＝停止（已經來不及安全停下時例外），比台灣嚴：台灣的黃燈是警告紅燈快亮了。/.test(strip1(x)))&&more.some(x=>x==='book:li|和台灣不同');   // 核准的兩處：黃燈那句、平交道補標籤
    ok('台灣內容跟改前只差核准的兩處（黃燈、平交道標籤）',a.length>800&&okL&&okM,{n0:a.length,n1:b.length,lost,more});

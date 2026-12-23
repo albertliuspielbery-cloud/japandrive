@@ -4,8 +4,8 @@ const {chromium}=require('playwright-core');const fs=require('fs'),path=require(
 const L=process.env.LANGV||'zh',W=+(process.env.VW||390),H=+(process.env.VH||844),OUT=process.env.OUT||path.join(env.WORK,'first18','old');fs.mkdirSync(OUT,{recursive:true});
 const tag=L+'_'+(W<H?'p':'l');
 (async()=>{const br=await chromium.launch({executablePath:env.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--force-color-profile=srgb']});
- const ctx=await br.newContext({viewport:{width:W,height:H},isMobile:true,hasTouch:true,deviceScaleFactor:2,locale:L==='en'?'en-US':'zh-TW',timezoneId:L==='en'?'America/Los_Angeles':'Asia/Taipei'});
- const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.route('https://**',r=>r.abort());await pg.addInitScript(`window.__LANG='${L}';`);
+ const ctx=await br.newContext({viewport:{width:W,height:H},isMobile:true,hasTouch:true,deviceScaleFactor:+(process.env.DPR||2),locale:L==='en'?'en-US':'zh-TW',timezoneId:L==='en'?'America/Los_Angeles':'Asia/Taipei'});
+ const pg=await ctx.newPage();const errs=[];pg.on('pageerror',e=>errs.push(e.message));await pg.route('https://**',r=>r.abort());await pg.addInitScript(`window.__LANG='${L}';${process.env.HQ?`if(!localStorage.getItem('snowdojo.settings'))localStorage.setItem('snowdojo.settings','{"hq":"${process.env.HQ}"}');`:''}`);
  const T0=Date.now();const now=()=>((Date.now()-T0)/1000);const log=[];const mark=(n,x)=>{log.push([n,+now().toFixed(2),x||'']);console.log(n.padEnd(26),now().toFixed(2),x||'');};
  let k=0;const shot=async n=>{await pg.screenshot({path:path.join(OUT,tag+'_'+(++k)+'_'+n+'.png')});};
  await pg.goto('file://'+env.app,{timeout:240000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__bootOK,null,{timeout:240000});mark('載入完成');

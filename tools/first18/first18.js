@@ -1,7 +1,7 @@
 /* ===== [1.8-FST] 第一次開 App：同意條款 → 直接開車 =====
    原本要連過「條款 → 直拿／橫拿 → 季節」三張視窗才到首頁，再自己找到「開始練習」。改成：
    ① 條款視窗、文字、按鈕、TERMS_VERSION 都沒動；按「我了解並同意」那一下直接進暖身（沒有倒數）。條款顯示時先把暖身的街道建好。
-   ② 拿法＝手機當下的方向；季節＝日本現在的月份（12～3 月＝冬天有雪，其他＝其他季節），輪胎跟著季節一起設。開車畫面上有「冬天有雪・雪胎」小牌，點了就能換；
+   ② 拿法＝手機當下的方向；季節＝日本現在的月份（12～3 月＝冬天有雪，其他＝其他季節），輪胎跟著季節一起設。開車畫面上有「行程：冬天・雪胎」小牌，點了就能換；
       結果卡、首頁「換季節／車」、設定也都能換。
    ③ 暖身第 3 步改成小挑戰：停進斑馬線停止線前的黃框（停止線是市區關本來就有的），停完馬上給星星，可以再停一次。隨時可以按「跳過暖身」。
    ④ 只有 1.8 以後才第一次同意條款的人（settings.f18）會走這條；舊玩家、已經選過拿法或季節的人，全部照 1.7。
@@ -12,7 +12,7 @@ const F18_LEN=7,F18_T={'跳過暖身':'Skip','停這裡':'Stop here','第一趟�
  '在日本，斑馬線有人要過，就停在這條線前。':'In Japan, if someone is about to cross, stop behind this line.','下次早一點踩煞車。':'Brake a little earlier next time.','黃框在左邊車道：日本靠左開。':'The box is in the left lane: Japan drives on the left.',
  '再停一次':'Try again','回首頁':'Home','先幫你設好了，點一下就換':'Set up for you. Tap to change','這次自駕':'This trip','繼續開車':'Keep driving','季節':'Season','手機':'Phone','之後在首頁「換季節／車」或「設定」也能換。':'Change it later on Home or in Settings.',
  '把手機轉橫就好。轉不動？先關掉手機的「直向鎖定」。':'Just turn your phone sideways. Stuck? Turn off rotation lock.','直接把手機轉直就好。':'Just turn your phone upright.','暖身在「關卡」裡':'Warm-up: see Levels',
- '暖身 3/3：停進前面的黃框':'Warm-up 3/3: stop in the yellow box','暖身 3/3：現在踩煞車！':'Warm-up 3/3: brake now!','暖身 3/3：還沒到，再往前開一點':'Warm-up 3/3: a little further','暖身 3/3：過線了，踩煞車停下來':'Warm-up 3/3: past the line, brake','換季節和拿法':'Change season or phone position'};
+ '暖身 3/3：停進前面的黃框':'Warm-up 3/3: stop in the yellow box','暖身 3/3：現在踩煞車！':'Warm-up 3/3: brake now!','暖身 3/3：還沒到，再往前開一點':'Warm-up 3/3: a little further','暖身 3/3：過線了，踩煞車停下來':'Warm-up 3/3: past the line, brake'};
 i18n17o('FST',F18_T);
 const f18S=zh=>I18N.on?(I18N_EN[zh]||zh):zh,f18Log=(e,w)=>{if(F18.err++<6){console.warn('[1.8-FST]',w,e);try{__elog(e,'f18 '+w);}catch(_){}}};
 // 日本時間的月份：12～3 月預設冬天有雪（雪胎），其他月份預設其他季節（夏季胎）
@@ -30,9 +30,9 @@ function f18Pre(){if(F18.pre||state!=='menu'||!f18Fresh())return;const c=$('gmCo
  try{settings.season=f18Season(window.__F18NOW);settings.tires=f18Tire(settings.season);levelIdx=gameTutLevel();buildWorld(LEVELS[levelIdx]);resetSim();cam.init=false;}catch(e){f18Log(e,'pre');levelIdx=i;}finally{if(s===undefined)delete settings.season;else settings.season=s;settings.tires=t;}}
 if(f18Fresh()){let n=0;const iv=setInterval(()=>{if(!window.__bootOK&&++n<200)return;clearInterval(iv);setTimeout(f18Pre,400);},100);}
 /* ---------- 暖身：小牌、跳過、第 3 步停進黃框 ---------- */
-const f18Trip=()=>{const w=settings.season==='winter',t=settings.tires==='stud';return I18N.on?(w?'Winter':'No snow')+(t?' · snow tires':''):(w?'冬天有雪':'其他季節')+'・'+(t?'雪胎':'夏季胎');};
+const f18Trip=()=>{const w=settings.season==='winter',t=settings.tires==='stud';return I18N.on?(w?'Trip: winter':'Trip: no snow')+(t?', snow tires':''):(w?'行程：冬天':'行程：其他季節')+(t?'・雪胎':'');};   // 寫「行程」：這是要去玩的季節，不是眼前這條街的天氣
 function f18Ui(){if(F18.ui)return F18.ui;const b=gameEl('div','f18-bar',null,$('hud'));b.id='f18Bar';b.hidden=true;b.setAttribute('data-noi18n','');
- const trip=gameEl('button','f18-trip',null,b),skip=gameEl('button','f18-skip',null,b);trip.type=skip.type='button';trip.id='f18Trip';skip.id='f18Skip';skip.textContent=f18S('跳過暖身');trip.setAttribute('aria-label',f18S('換季節和拿法'));
+ const trip=gameEl('button','f18-trip',null,b),skip=gameEl('button','f18-skip',null,b);trip.type=skip.type='button';trip.id='f18Trip';skip.id='f18Skip';skip.textContent=f18S('跳過暖身');
  trip.addEventListener('click',e=>{e.stopPropagation();f18Arm(e);f18Open('set');});skip.addEventListener('click',e=>{e.stopPropagation();f18Arm(e);f18Skip();});
  const lb=gameEl('div','f18-lb','<span></span><b></b><small>m</small>',$('hud'));lb.id='f18Lb';lb.hidden=true;lb.setAttribute('data-noi18n','');lb.setAttribute('aria-hidden','true');lb.children[0].textContent=f18S('停這裡');return F18.ui={bar:b,trip,skip,lb,m:lb.children[1]};}
 // HUD 的按鈕是 pointerup 就先觸發（v12.1），真正的 click 晚一點才到；這時畫面已經換掉，會點到底下的首頁卡片 → 吃掉那一下
@@ -77,7 +77,7 @@ function f18Card(){if(F18.ov)return F18.ov;const o=gameEl('div','f18-ov',null,$(
  const q=s=>o.querySelector(s),tx=(s,z)=>{q(s).textContent=f18S(z);};tx('#f18Again','再停一次');tx('#f18Home','回首頁');
  const R=o.querySelectorAll('.f18-r');R[0].children[0].textContent=f18S('季節');R[0].children[1].setAttribute('aria-label',f18S('季節'));tx('[data-v="winter"] b','冬天有雪');tx('[data-v="winter"] small','雪胎');tx('[data-v="other"] b','其他季節');tx('[data-v="other"] small','夏季胎');
  if(R[1]){R[1].children[0].textContent=f18S('手機');R[1].children[1].setAttribute('aria-label',f18S('手機'));tx('[data-v="portrait"] b','直拿');tx('[data-v="landscape"] b','橫拿');}
- o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.parentNode.dataset.k;gameSfx('tap');if(k==='season'){g19SeasonSet(b.dataset.v);f18Sync();}else if(k==='hold'){settings.holdPref=b.dataset.v;persist();f18Sync(true);}
+ o.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const k=b.parentNode.dataset.k;gameSfx('tap');if(k==='season'){g19SeasonSet(b.dataset.v);f18Sync();}else if(k==='hold'){f18Hold(b.dataset.v);f18Sync(true);}
   else if(b.id==='f18Next'){if(F18.mode==='set')f18Back();else openBrief(gameTutNextIdx());}else if(b.id==='f18Again')f18Again();else if(b.id==='f18Home')openMenu();});
  addEventListener('resize',()=>{if(F18.mode)f18Sync();});F18.ov=o;return o;}
 function f18Sync(tapped){const o=f18Card(),land=innerWidth>innerHeight;o.querySelectorAll('[data-k="season"] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.season)));o.querySelectorAll('[data-k="hold"] button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===settings.holdPref)));
@@ -94,6 +94,10 @@ function f18Open(mode){const o=f18Card(),res=mode==='res',en=I18N.on,R=F18.last;
 function f18Back(){F18.ov.hidden=true;F18.mode='';for(const k in keys)keys[k]=false;gTouchClear();state='run';show('hud');cd=.01;physAcc=0;gameTutMark();}
 function f18Again(){if(F18.ov)F18.ov.hidden=true;F18.mode='';tut={i:2,l:true,r:true};levelIdx=gameTutLevel();startRun();$('hTag').textContent='00 · 暖身';$('hName').textContent='基本操作';$('hGoal').textContent='跟著提示做 3 個動作';cd=.01;f18Next();}
 function f18Skip(){tut=null;try{localStorage.setItem('snowdojo.tut','1');}catch(e){}openMenu();u26Toast(f18S('暖身在「關卡」裡'));const t=document.querySelector('body>.u26-toast:last-of-type');if(t){t.style.whiteSpace='nowrap';if(innerWidth<innerHeight)t.style.bottom='calc(var(--u-sab) + 92px)';}}
+function f18Hold(v){settings.holdPref=v;persist();document.querySelectorAll('[data-gkey="holdPref"]').forEach(r=>r._sync&&r._sync());}
+// 設定頁「這次自駕」：季節下面加一列「手機：直拿／橫拿」（原本只在「更多」裡面，不好找）；電腦沒有
+function f18SetRow(){try{const s=IS_TOUCH&&document.querySelector('#gmPane_settings .u26-onoff [data-v="winter"]'),r=s&&s.closest('.u26-row');if(!r||r.parentNode.querySelector('.f18-hold'))return;const n=u26Row(r.parentNode,'手機','f18-hold');u26OnOff(n,()=>settings.holdPref||'',f18Hold,[['portrait','直拿'],['landscape','橫拿']]);r.after(n);}catch(e){f18Log(e,'set row');}}
+{const _b=u26SetBuild;u26SetBuild=function(){const r=_b.apply(this,arguments);f18SetRow();return r;};}f18SetRow();
 addEventListener('keydown',e=>{if(e.key!=='Escape'||state!=='f18')return;e.preventDefault();e.stopImmediatePropagation();if(F18.mode==='set')f18Back();else openMenu();},true);
 {const _s=startTutorial;startTutorial=function(){f18Off();F18.on=!!settings.f18;const r=_s.apply(this,arguments);if(F18.on)try{cd=.01;$('hud').classList.add('f18-on');const U=f18Ui();U.trip.textContent=f18Trip();U.bar.hidden=false;}catch(e){f18Log(e,'ui');}return r;};}
 {const _s=startRun;startRun=function(){if(!tut)f18Off();return _s.apply(this,arguments);};}
