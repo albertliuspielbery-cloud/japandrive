@@ -511,6 +511,12 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `quick.sh <tag> <tghost 的 LV> [KEYS]`：`boot.js`（中英開得起來、新關卡各跑 3 秒）＋tghost 部分關卡，用快照打包。`one.sh <tag> <套件>`：用快照跑一支。
 - `suites/tmerge17.js`（`ONLY=keys,next,desk,group,hit`）：存檔鍵搬移與備份還原、下一關不推鎖住的、租車櫃台題 11 個所在地中英、分組與對照表、撞到人與腳踏車。
 - `long.sh`：整套長測，每項單獨拿鎖、可中斷續跑（`LIST=1` 看還剩哪些、`RETRY=1`、`SAME=<md5>`）。
+
+## 雲端長測（`tools/ci.sh`、`tools/ci/`、`.github/workflows/tests.yml`，[1.8-CI]）
+
+- 先 commit，再 `bash tools/ci.sh`：把這個 commit 推到 `ci/<分支>-<commit>`，GitHub 的 Linux 機器分組同時跑 `long.sh` 的全部項目，跑完印一張表；還沒跑完會先結束（代碼 3），再下一次同一個指令就接著等，不會重跑。要重跑就換名稱：`bash tools/ci.sh <名稱>`。
+- 看某一項的完整輸出：`LOG=<項目> bash tools/ci.sh <名稱>`；更新分組用的秒數：`bash tools/ci.sh <名稱> | LEARN=1 node tools/ci/plan.js`。項目加在 `long.sh` 的 `ALL` 就會自動進雲端；拆段的、已知不穩定的寫在 `tools/ci/config.js`；直接量毫秒的 3 項留在本機：`bash tools/long.sh $(LOCAL=1 node tools/ci/plan.js)`。
+- 只有推到 `ci/**` 才會跑，不用密碼、不碰 `ios*.yml`；只用標準 Linux 機器（公開 repo 免費），不要改成 macOS、xcode 或大型機器。本機的字型或瀏覽器換了要重量基準：`SAVE=1 node tools/ci/fontcheck.js`。
 - `batch.sh build tfork tnav texit t31 t36 tghost tghost17 ts19 tview trest16 selftest`（依序、各自拿鎖，輸出 `work/p17c/t/`）；測試 `suites/tfork17.js`（牆＝畫面、支路裡不誤判、沒有殘留物）、`tnav17.js`、`texit17.js`（`ONLY=` 只跑一段）。
 - `offline.js`（不開瀏覽器、不用拿鎖）：`node --expose-gc tools/crash161/offline.js [車,…]`，在 Node 裡建出 22 台車跑真的撞擊流程，看四個角的翻面面積、左右、兩側各自保留、換畫質重套、拖回再撞、記憶體；`REF=<舊 crash161.js>` 逐頂點比前方有沒有變；車款來源預設 `ROOT=/home/claude/wk/M161`。
 - 損壞值：`C161.z`＝整區（圖示、等級），`C161.hs[前0／後1][左0／右1]`＝車殼、擦傷、破燈實際照這個套；`fs`／`bs`＝前／後最近一次撞在左(+1)或右(-1)。
