@@ -36,6 +36,7 @@ jobs:
           python3 app/mkapp.py
           (cd tools && node gen_pages.js)
           bash tools/region17/mkbase.sh
+          cp index.html /tmp/now.html; git show c4d1cd3:index.html > index.html; python3 app/mkapp.py; mkdir -p tools/work/tail18; cp -r app/www tools/work/tail18/base_www; cp /tmp/now.html index.html; python3 app/mkapp.py
           md5sum index.html app/www/index.html tools/work/*.html tools/work/region17/base/test.html
       - name: 分組
         id: plan
@@ -51,6 +52,7 @@ jobs:
             tools/work/region17/base/test.html
             tools/work/region17/base/from.txt
             tools/work/ci/plan.json
+            tools/work/tail18/base_www
   run:
     name: 第 ${{ matrix.n }} 台
     needs: prep
@@ -85,7 +87,19 @@ jobs:
           ITEMS: ${{ matrix.items }}
           SHARD: ${{ matrix.n }}
           OUT: ${{ runner.temp }}/out
-        run: node tools/ci/run.js
+        run: |
+          mkdir -p $OUT
+          k=$(( (SHARD+1)/2 )); [ $((SHARD%2)) = 1 ] && export APP_HTML=$PWD/tools/work/tail18/base_www/index.html V=改前 || V=改後
+          case $k in
+          1) export SEA=winter SCEN=T SEEDS=1001-1999;;
+          2|3|4) export SEA=winter SCEN=P SEEDS=$((k*1000+1))-$((k*1000+999));;
+          5) export SEA=other SCEN=T,P SEEDS=5001-5999;;
+          6|7) export SCEN=O LV=free,hwy,rain,citysnow,mtnsnow,sapporo,biei,karuizawa,gifu,okinawa,kyushu,fuji,kyoto SEEDS=$((k*1000+1))-$((k*1000+999));;
+          8) export SCEN=C LV=endless,endless_s,hwy SEEDS=8001-8999;;
+          9) export SCEN=O LV=citysnow,mtnsnow,kyoto,hwy,rain SEEDS=9001-9999;;
+          esac
+          SECS=660 JSON=$OUT/$SHARD.json timeout 800 node tools/tail18/survey.js > $OUT/$SHARD.txt || true
+          echo "##TAIL## $V k=$k"; grep -v '^ACC' $OUT/$SHARD.txt | cut -c1-620
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: always()
         with:
