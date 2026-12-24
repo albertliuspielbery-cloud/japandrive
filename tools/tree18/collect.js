@@ -18,7 +18,7 @@ module.exports=function(){const E=window.__ev;E(`(()=>{
    else if(u.nis==='forest'){const n=im.geometry.attributes.position.count;const gb=box(im.geometry);if(n!==NIS_BARE_N())each(im,im.instanceMatrix.count,i=>add('二世谷林',gb[1]>2&&n>100?'針葉近':'針葉遠',im.geometry,im,i));}
   });
   for(const q of R2.on||R2.tims.length?R2.tims:[])if(/^(cedar|larch|hinoki)$/.test(q.sp)&&q.hi.parent)each(null,q.N,i=>add('街景樹',q.sp,q.hi.geometry,null,i),q.mx);
-  for(const c of typeof WD18!=='undefined'&&WD18.bk||[]){const[s,d]=loc(c[0],c[2]);out.push({sys:'烤進地形的杉林',sp:'cedar',x:c[0],y:c[1],z:c[2],H:c[4],H0:c[3],R:1.7*c[5],sx:c[5],sy:c[4]/c[3],sz:c[5],s,d,i:0});}
+  for(const c of typeof WD18!=='undefined'&&WD18.bk||[]){const[s,d]=loc(c[0],c[2]);out.push({sys:'烤進地形的杉林',sp:'cedar',x:c[0],y:c[1],z:c[2],H:c[4],H0:c[3],R0:c[6],R:c[6]*c[5],sx:c[5],sy:c[4]/c[3],sz:c[5],s,d,i:0});}
   for(const b of back)b[0].instanceMatrix.array.set(b[2],b[1]*16);
   return out;};
  let bareN=0;window.NIS_BARE_N=()=>bareN||(bareN=nisTreeGeo(2).attributes.position.count);
