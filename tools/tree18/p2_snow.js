@@ -11,8 +11,8 @@ const WDS_AMT='vec2 wip=instanceMatrix[3].xz;float wh=fract(sin(dot(wip,vec2(.12
 const WDS_FRAG=`#include <color_fragment>
 	if(vWd.y>.001&&vWd.x>.5){float v=mod(vWd.x,10.),t=v<2.5?v-1.:v<4.5?fract((v-3.)*5.5):.3;
 	 float n=sin(vWq.x*5.3+vWq.y*3.7+vWd.z*40.)*sin(vWq.z*5.9-vWq.y*4.3+vWd.z*23.)+.7*sin(vWq.y*9.1+vWq.x*8.7+vWd.z*11.)*sin(vWq.z*9.3-vWq.y*5.1+vWq.x*2.);
-	 float sh=.95*smoothstep(.40,.88,t)+.72*(1.-smoothstep(.02,.17,t));
-	 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88)*(.92+.05*n),smoothstep(.30,.44,vWd.y*1.12+vWd.w*n-sh));}`;
+	 float sh=1.05*smoothstep(.20,.95,t)+.72*(1.-smoothstep(.02,.15,t));
+	 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88)*(.92+.05*n),smoothstep(.30,.42,vWd.y+.24*smoothstep(0.,.12,vWd.y)+vWd.w*n-sh));}`;
 // 枝葉的底色：暗、偏灰的綠（落葉松＝灰褐）；w＝wds
 const WDS_BASE=`{float wf=mod(abs(wds),10.);float lm=min(dot(vColor.xyz,vec3(.3,.55,.15)),.07);vec3 dg=abs(wds)>19.5?vec3(.02,.034,.028)*(.8+.5*wh):abs(wds)>9.5?vec3(.13,.095,.07)*(.55+lm*7.):mix(vec3(lm),min(vColor.xyz,vec3(.09)),.5)*vec3(.92,1.,.96)*.8;
 	 if(wds<0.)dg*=.6;vColor.xyz=mix(vColor.xyz,dg,wdK*smoothstep(wdY.x,wdY.y,instanceMatrix[3].y));}`;
@@ -61,7 +61,7 @@ for(const g of[TREE_GEO,VIS_TREE_LO,VIS_TREE_ULO])try{wdsTag(g,0);}catch(e){wdLo
 /* ---------- 哪些關有雪、多少 ---------- */
 function wdSnowOf(lv){if(!lv||!world||lv.quiz)return 0;if(hdIs(lv))return 2;if(typeof F18W!=='undefined'&&F18W.on&&F18W.world===world)return 3;return v21sOn(lv)||nkIs(lv)?0:1;}
 function wdSnowFrame(){const lv=L,k=WDS.on?wdSnowOf(lv):0;WDS.K.value=k?1:0;if(!k)return;if(WDS.lv!==world){WDS.lv=world;WDS.Y.value.set(-1e6,-1e5);if(k===2)WDS.Y.value.set(posAt(540,0).y,posAt(1150,0).y);}
- const hv=VISW.heavy||lv.key==='niseko',cl=VISW.key==='clear';WDS.G.value=k===2?.8:k===3?1.1:hv?.5:cl?1.05:.75;WDS.N.value=k===2?.30:k===3?.25:.13;WDS.A.value=k===2?.56:k===3?.55:hv?1:cl?.9:.97;}
+ const hv=VISW.heavy||lv.key==='niseko',cl=VISW.key==='clear';WDS.G.value=k===2?.8:k===3?1.1:hv?.5:cl?1.05:.75;WDS.N.value=k===2?.30:k===3?.2:.09;WDS.A.value=k===2?.42:k===3?.45:hv?1:cl?.9:.97;}
 {const _vf=visFrame;visFrame=function(){try{wdSnowFrame();}catch(e){wdLog(e,'snow frame');}return _vf.apply(this,arguments);};}
 try{if(window.__dojo)window.__dojo.tree18={WD18,WD_LV,WDS};}catch(e){wdLog(e,'dojo');}
 /* ===== [1.8-TREE] end ===== */
