@@ -525,7 +525,7 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 
 - `merge18.py <first|right|niseko|hakkoda> [commit]`：合一支分支（index.html 只換那支的區塊、套 `patches18.py` 的修正、long.sh 只加新項目、README 兩邊都留），檢查過就 commit。`merge18.py block`＝把 `merge18_block.js` 放進 index.html；`merge18.py check`＝語法、撞名、段落順序、區塊＝原始檔。
 - `nums.js`：關卡、路線、免費／完整版、章數…從程式算，跟商店說明、審查備註比對；`nums.js write` 把文字裡的數字改成算出來的。 也檢查商店每一欄的長度上限（審查備註是 4000 **位元組**，其他欄是字數）。改到 1.8 段落以外的程式，要 `node tools/m18/nums.js base "原因" < index.html` 重存指紋。
-- `tmerge18 ONLY=touch`：手指還在踏板或方向盤上時跳出卡片，不能誤按（新的卡片要加進 `merge18_block.js` 的 `M18_CARD`）；`ONLY=tire`：有結冰的路用夏季胎最高 B、說明寫的是規定；`ttail18 ONLY=early`：照規矩停但早停 0～10 m，被後車撞不怪玩家。
+- `tmerge18 ONLY=touch`：手指還在踏板或方向盤上時跳出卡片，不能誤按（新的卡片要加進 `merge18_block.js` 的 `M18_CARD`）；`ONLY=tire`：每一關照路面判斷，有積雪或結冰就要預設雪胎、有警告、夏季胎最高 B（自由練習、打滑練習場只警告），新關漏掉會紅；`ttail18 ONLY=early`：照規矩停但早停 0～10 m，被後車撞不怪玩家。
 - `suites/tmerge18.js`（`ONLY=files,en,nums,next,season,flow,save,tail,demo,mem,tri`）：跨關卡的檢查，新關卡照打包裡有哪幾段自動加減。說明在檔案開頭。
 - 更新說明有兩份：`appstore/metadata/*/release_notes.txt`＝含 1.6、1.7、1.8 全部（線上是 1.5.0，上架用這份）；`appstore/release_notes_from1.7/`＝只寫 1.8（1.7 先上架的話改用這份）。
 - `leak.js <關卡> <off|on> [次數]`：進出很多次，列出離開後還留著的幾何是誰的。

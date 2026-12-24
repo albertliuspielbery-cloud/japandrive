@@ -64,18 +64,23 @@ const m18Road=el=>!!(el&&el.closest&&(el.closest('#hud')||el===renderer.domEleme
   ad=new MutationObserver(R=>{for(const r of R)for(const n of r.addedNodes)if(n.nodeType===1&&n.matches(M18_CARD))watch(n);});
  document.querySelectorAll(M18_CARD).forEach(watch);for(const p of[document.body,$('app'),$('hud')])if(p)ad.observe(p,{childList:true});
  const _rf=runFrame;runFrame=function(){if(state==='run')M18T.run=performance.now();return _rf.apply(this,arguments);};}
-/* ---------- ⑧ 有結冰的路用夏季胎：最高 B ---------- */
-const M18_TIRE='這條路線有結冰的路：日本（沖繩除外）規定要用雪胎或裝雪鏈，用夏季胎最高只給 B。';i18n17('MERGE18',M18_TIRE,'This route has icy roads: everywhere in Japan except Okinawa you need snow tires or chains there, so summer tires get a B at most.');
+/* ---------- ⑧ 有積雪或結冰的關：用夏季胎都有警告、最高 B（以前只有立「冬用タイヤ規制」牌子的路線會壓成 B） ----------
+   雪地關＝[r2-E1] 的 g20Winter（雪地必練、雪地進階、冬季路線）＋交通規則（最後 300 m 是壓雪）＋自己有季節的箱根、八甲田。
+   自由練習、打滑練習場是給人比較輪胎的，只警告、不壓成績；富士山、日光只有結霜和落葉，說明頁有寫，不算。 */
+const M18_TIRE='這一關有積雪或結冰的路：日本（沖繩除外）規定要用雪胎或裝雪鏈，用夏季胎最高只給 B。',M18_PLAY=['free','pad'];i18n17('MERGE18',M18_TIRE,'This level has snowy or icy roads: everywhere in Japan except Okinawa you need snow tires or chains there, so summer tires get a B at most.');
+{const _w=g20Winter;g20Winter=function(lv){return _w(lv)||!!(lv&&lv.key==='rules');};}
+function m18TireEval(lv){if(!lv||lv._m18ev||lv.quiz||typeof lv.evaluate!=='function'||M18_PLAY.includes(lv.key))return;lv._m18ev=true;const _e=lv.evaluate;
+ lv.evaluate=function(){const r=_e.apply(this,arguments);if(r&&r.grade==='A'&&!lv._g20ev&&g20SummerInWinter(lv)){r.grade='B';r.lines=[M18_TIRE].concat(r.lines||[]);}return r;};}   // _g20ev＝有牌子的路線，照原本那一句
+{const _s=startRun;startRun=function(){try{m18TireEval(LEVELS[levelIdx]);}catch(e){m18Log(e,'tire');}return _s.apply(this,arguments);};}
 const M18_ICY=['hakone','hakkoda'];   // 自己有季節的路線，[r2-E1] 的「雪地用夏季胎」警告沒有算進去：說明頁和開始時照其他雪地關一樣警告
 {const _s=g20SummerInWinter;g20SummerInWinter=function(lv){lv=lv||LEVELS[levelIdx];return _s(lv)||!!(lv&&M18_ICY.includes(lv.key)&&settings.tires==='summer');};}
 i18n17('MERGE18',G20_TC,'⚠ Summer tires aren\'t legal on snow or ice: use snow tires or chains.');
 {const _x=v19BriefExtra;v19BriefExtra=function(){const r=_x.apply(this,arguments);try{g20TireNote();}catch(e){m18Log(e,'note');}return r;};}   // 說明頁裡的輪胎鈕按了也要更新警告
 // 路線一開始就會說第一段路的話，會把警告蓋掉 → 等它說完再說一次（同一句 8 秒內重複會被略過，所以等 8.5 秒）
-{const _s=startRun;startRun=function(){const r=_s.apply(this,arguments),lv=LEVELS[levelIdx];M18.twT=performance.now();M18.tw=!!(lv&&lv.group==='trip'&&!guide.demo&&g20SummerInWinter(lv));return r;};
+{const _s=startRun;startRun=function(){const r=_s.apply(this,arguments),lv=LEVELS[levelIdx];M18.twT=performance.now();M18.tw=!!(lv&&(lv.group==='trip'||lv.key==='rules')&&!guide.demo&&g20SummerInWinter(lv));return r;};
  const _u=updateHud;updateHud=function(){const r=_u.apply(this,arguments);if(M18.tw&&state==='run'&&stats.t>4&&performance.now()>Math.max(coachUntil,M18.twT+8500)){M18.tw=false;coach(G20_TC,'danger',5,4);}return r;};}
 /* ---------- ⑨ 英文結果頁「想拿 A：」：程式接的是目標去掉第一句，字典只有整句 → 從整句的英文取後半 ---------- */
 function m18Goal(lv){const g=lv&&lv.goal,h=g?g.replace(/^.*?。/,''):'';if(!h||h===g||I18N_EN['想拿 A：'+h])return;let e=I18N_EN[h];if(!e){e=(I18N_EN[g]||'').replace(/^.*?[.!?]\s+/,'').replace(/^(Grade A|For an A): */,'');if(!e||e===I18N_EN[g])return;e=e[0].toUpperCase()+e.slice(1);I18N_EN[h]=e;}I18N_EN['想拿 A：'+h]='For an A: '+e;}
 queueMicrotask(()=>queueMicrotask(()=>{for(const l of LEVELS)m18Goal(l);}));{const _f=finish;finish=function(){try{m18Goal(L);}catch(e){m18Log(e,'goal');}return _f.apply(this,arguments);};}
-queueMicrotask(()=>queueMicrotask(()=>{for(const k of M18_ICY){const lv=LEVELS.find(l=>l.key===k);if(!lv||lv._m18ev)continue;lv._m18ev=true;const _e=lv.evaluate;lv.evaluate=function(){const r=_e.apply(this,arguments);if(r&&settings.tires==='summer'&&r.grade==='A'){r.grade='B';r.lines=[M18_TIRE].concat(r.lines||[]);}return r;};}}));
 try{if(window.__dojo)window.__dojo.m18={M18,M18T};}catch(e){m18Log(e,'dojo');}
 /* ===== [1.8-MERGE] end ===== */
