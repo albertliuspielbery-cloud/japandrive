@@ -40926,7 +40926,9 @@ function m18Free(t){const hl=t.half||2.2,D=t.obj.userData.dims,hw=D?D.wid/2:.85,
 {const S='#app.touch-mode #hud:not(.f18-on) .coach{';gameCss('@media (orientation:landscape){html.gm-app '+S+'box-sizing:border-box;max-width:calc(50vw - var(--m9barw,260px) / 2 - var(--sal,0px) - 20px)!important}}'+
  '@media (orientation:landscape) and (max-height:560px){.gm-fs-l '+S+'font-size:18px!important;line-height:1.25!important;padding-top:5px;padding-bottom:5px}.gm-fs-xl '+S+'font-size:18px!important;line-height:1.25!important;padding-top:5px;padding-bottom:5px}}'+   // 大字：折成兩行時不碰到下面的關卡卡片
  '@media (orientation:landscape) and (max-width:740px){.gm-fs-l '+S+'font-size:16.5px!important}.gm-fs-xl '+S+'font-size:16.5px!important}}'+
- '@media (orientation:landscape) and (max-width:600px){html.gm-app '+S+'font-size:13.5px!important;padding:6px 7px 6px 9px!important}}');}
+ '@media (orientation:landscape) and (max-width:600px){html.gm-app '+S+'top:calc(var(--sat) + 114px)!important;max-width:calc(50vw - 24px)!important}}');}   // 568 寬（SE 放大顯示）：按鈕列左邊只剩 7 個字寬 → 放到關卡卡片下面
+// 按鈕列的寬度原本一秒量一次：換關後「雪地模式」鈕出現／消失的那一下就重量，第一句話才不會用到舊的寬度
+{const _u=updateHud;updateHud=function(){const r=_u.apply(this,arguments),b=M18.snowB||(M18.snowB=$('tSnow'));if(b&&b.hidden!==M18.snowH){M18.snowH=b.hidden;gameM9BarWidth();}return r;};}
 try{if(window.__dojo)window.__dojo.m18={M18};}catch(e){m18Log(e,'dojo');}
 /* ===== [1.8-MERGE] end ===== */
 })();
