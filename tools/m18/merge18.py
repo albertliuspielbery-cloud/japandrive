@@ -4,15 +4,15 @@
   分支有新頭再跑一次就是更新。README 衝突兩邊都留（同一個表格列以分支為準）；long.sh 只把分支新增的項目加進來；其他檔案衝突就停下來。
   python3 tools/m18/merge18.py block        把 merge18_block.js 放進 index.html（[1.8-MERGE]，一定在最後）
   python3 tools/m18/merge18.py check        只檢查目前的 index.html（語法、撞名、區塊順序、區塊＝原始檔）
-段落順序：後車 → 第一次開 App → 右轉 → 二世谷 → 八甲田 → 整合（二世谷＝路線 12、八甲田＝路線 13，照 LEVELS.push 的先後）。"""
+段落順序：後車 → 第一次開 App → 右轉 → 二世谷 → 八甲田 → 修正 → 樹 → 整合（二世谷＝路線 12、八甲田＝路線 13，照 LEVELS.push 的先後）。"""
 import os,re,subprocess,sys,tempfile
 R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));os.chdir(R)
 sys.path.insert(0,os.path.join(R,'tools','m18'));from patches18 import P,T,RE
 BR={'fix':('proto-18-fix','1.8-FIX','tools/fix18'),'first':('proto-18-first','1.8-FST','tools/first18'),'right':('proto-18-right','1.8-RT','tools/right18'),
-    'niseko':('proto-18-niseko','1.8-NIS','tools/niseko18'),'hakkoda':('proto-18-hakkoda','1.8-HKD','tools/hakkoda18')}
+    'niseko':('proto-18-niseko','1.8-NIS','tools/niseko18'),'hakkoda':('proto-18-hakkoda','1.8-HKD','tools/hakkoda18'),'tree':('proto-18-tree','1.8-TREE','tools/tree18')}
 OURS=['tools/suites/tmerge17.js']   # 整合者已經改成「照打包裡有的段落算」：分支改的數字、清單不用
-ORDER=['1.8-TAIL','1.8-FST','1.8-RT','1.8-NIS','1.8-HKD','1.8-FIX','1.8-MERGE']
-DIRS={**{t:d for _,t,d in BR.values()},'1.8-TAIL':'tools/tail18'}
+ORDER=['1.8-TAIL','1.8-FST','1.8-RT','1.8-NIS','1.8-HKD','1.8-FIX','1.8-TREE','1.8-MERGE']
+DIRS={**{t:d for _,t,d in BR.values()},'1.8-TAIL':'tools/tail18','1.8-TREE':'tools/tree18'}
 MSG='\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_015YexJjYfHq6V6Ci9fFcRY1'
 rd=lambda p:open(p,encoding='utf8').read()
 def wr(p,s):open(p,'w',encoding='utf8').write(s)
