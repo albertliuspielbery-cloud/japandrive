@@ -8,10 +8,10 @@
 import os,re,subprocess,sys,tempfile
 R=os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)),'..','..'));os.chdir(R)
 sys.path.insert(0,os.path.join(R,'tools','m18'));from patches18 import P,T,RE
-BR={'first':('proto-18-first','1.8-FST','tools/first18'),'right':('proto-18-right','1.8-RT','tools/right18'),
+BR={'fix':('proto-18-fix','1.8-FIX','tools/fix18'),'first':('proto-18-first','1.8-FST','tools/first18'),'right':('proto-18-right','1.8-RT','tools/right18'),
     'niseko':('proto-18-niseko','1.8-NIS','tools/niseko18'),'hakkoda':('proto-18-hakkoda','1.8-HKD','tools/hakkoda18')}
 OURS=['tools/suites/tmerge17.js']   # 整合者已經改成「照打包裡有的段落算」：分支改的數字、清單不用
-ORDER=['1.8-TAIL','1.8-FST','1.8-RT','1.8-NIS','1.8-HKD','1.8-TREE','1.8-MERGE']
+ORDER=['1.8-TAIL','1.8-FST','1.8-RT','1.8-NIS','1.8-HKD','1.8-FIX','1.8-TREE','1.8-MERGE']
 DIRS={**{t:d for _,t,d in BR.values()},'1.8-TAIL':'tools/tail18','1.8-TREE':'tools/tree18'}
 MSG='\n\nCo-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>\nClaude-Session: https://claude.ai/code/session_015YexJjYfHq6V6Ci9fFcRY1'
 rd=lambda p:open(p,encoding='utf8').read()

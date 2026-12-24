@@ -529,6 +529,16 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 更新說明有兩份：`appstore/metadata/*/release_notes.txt`＝含 1.6、1.7、1.8 全部（線上是 1.5.0，上架用這份）；`appstore/release_notes_from1.7/`＝只寫 1.8（1.7 先上架的話改用這份）。
 - `leak.js <關卡> <off|on> [次數]`：進出很多次，列出離開後還留著的幾何是誰的。
 
+## 紅綠燈右轉（`tools/right18/`，[1.8-RT]）
+
+- `設計.md`＝關卡、判定、規則出處。`p1_data.js`（路線、路口位置的數字）、`p2_build.js`（標線、號誌、街廓、車走的線）、`p3_run.js`（號誌順序、車流、判定、教練）、`p35_img.js`（題庫圖，`quizimg.js` 產生）、`p4_ui.js`（按鈕、小卡、重播片段、講評、開始頁、大補帖、題庫）→ `inject.py` 塞進 index.html。
+- `run.sh <腳本.js> [參數]`＝重建＋拿鎖跑一支（`NOBUILD=1` 不重建、`TMO=` 秒數）。`dev.js <off|on|ultra> run:{} shot:<場景> tri:<場景> brief book result quiza levels`：自動駕駛一趟、截圖、三角形分項；`auto.js`＝頁內自動駕駛和各種錯法；`final.py`＝給使用者看的圖。
+- 測試 `suites/tfix18.js`（`ONLY=cars,levels,text`、`HQS=on,ultra`、`LV=`、`APP17=<舊的 app/www/index.html>`＝重現）。
+
+## 1.7 舊問題修正（`tools/fix18/`，[1.8-FIX]）
+
+- `p1_fix.js`＝遠處車子的輪子補 `wz`、`ui23Mistakes()` 拿掉重複的「違規：」；`inject.py` 塞進 index.html（`REMOVE=1` 拿掉，看修之前）。`shots.js <before|after>` 拍圖、`compose.py` 做對照圖。
+
 ## 雲端長測（`tools/ci.sh`、`tools/ci/`、`.github/workflows/tests.yml`，[1.8-CI]）
 
 - 先 commit，再 `bash tools/ci.sh`：把這個 commit 推到 `ci/<分支>`，GitHub 的 Linux 機器分組同時跑 `long.sh` 的全部項目，跑完印一張表；還沒跑完會先結束（代碼 3），再下一次同一個指令就接著等，不會重跑。有新 commit 再下就取消舊的那輪；同一個 commit 要重跑就換名稱：`bash tools/ci.sh <名稱>`。
