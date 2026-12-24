@@ -153,7 +153,7 @@ queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _nr=n5StatNear;n
    碰撞是照畫出來的登記（⑩ 和 [1.8-TREE]），所以跟著一起不見。
    日文導航兩個斜岔路口，岔路旁的整排假房子照岔路排，有 7、8 間壓在正確路線的車道上（車會穿過去）→ 壓到主線的拿掉。檢查：tools/m18/placescan.js、tmerge18 ONLY=place。 */
 const M18P={on:true,q:[],ft:[],mute:0,g:null,n:{prop:0,back:0,yard:0,tree:0,house:0}};
-const M18_YARD={rent17:[[547,605,3.2,14.4]]},M18_WALK={jnav17:1,right18:1},M18_BACK={right18:[[670,-12.9,1],[894,-11.1,2]]};   // 前院：s0,s1,d0,d1（左正右負）；要避開岔路人行道的關；市區原本的房子壓到加寬車道的人行道：往後退幾公尺
+const M18_YARD={rent17:[[547,605,3.2,14.4]]},M18_LAMP={rent17:[[547,605,1],[812,902,1]]},M18_WALK={jnav17:1,right18:1},M18_BACK={right18:[[670,-12.9,1],[894,-11.1,2]]};   // 前院：s0,s1,d0,d1（左正右負）；要避開岔路人行道的關；市區原本的房子壓到加寬車道的人行道：往後退幾公尺
 function m18At(x,z){let G=M18P.g;if(!G||G.pts!==pts){G=M18P.g={pts,m:new Map()};for(let i=0;i<pts.length;i+=3){const k=Math.floor(pts[i].x/24)*65536+Math.floor(pts[i].z/24);let a=G.m.get(k);if(!a)G.m.set(k,a=[]);a.push(i);}}
  let b=-1,bd=1e18;const a=Math.floor(x/24),c=Math.floor(z/24);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const q=G.m.get((a+i)*65536+c+j);if(q)for(const k of q){const d=(pts[k].x-x)**2+(pts[k].z-z)**2;if(d<bd){bd=d;b=k;}}}return b<0?null:locate(x,z,b);}
 // 1＝前院、2＝岔路或人行道、3＝主線的路肩和水溝、0＝都不是；m＝多留多少
@@ -183,6 +183,10 @@ try{
  const _t=hqTree;hqTree=function(sp,x,y,z){if(M18P.mute)return;if(M18P.on&&M18P.rt&&M18P.rt.length&&m18OnRail(M18P.rt,x,z))return;if(m18PvLv()){const k=m18Paved(x,z,.2);if(k===1||k===2){M18P.n.tree++;M18P.ft.push([x,z]);return;}}return _t.apply(this,arguments);};
  // 地基清單（V22.foot）：地面的影子、路邊的貓和雞照這張表放 → 沒畫的拿掉、往後退的跟著退
  const _cu=v21sClearUnder;v21sClearUnder=function(){const r=_cu.apply(this,arguments);try{m18RailTrees();if(M18P.ft.length&&m18PvLv()&&V22.foot)V22.foot=V22.foot.filter(f=>{for(const q of M18P.ft)if(Math.abs(q[0]-f[0])<.05&&Math.abs(q[1]-f[1])<.05){if(q.length<3)return false;f[0]+=q[2];f[1]+=q[3];return true;}return true;});}catch(e){m18Log(e,'foot');}return r;};
+ // 路燈每 45 m 一支、離路 5 m：加油站前院、還車場裡的（s570、840、885）正好擋在開進去的路線上 → 拿掉（桿、燈、光暈、地上的光）
+ const _bl=visBuildLamps;visBuildLamps=function(lv){const r=_bl.apply(this,arguments);try{const Z=M18P.on&&lv&&M18_LAMP[lv.key],im=VISL.im;if(Z&&im&&VISL.list.length){const M=new THREE.Matrix4(),P=new THREE.Vector3(),keep=[];
+   VISL.list.forEach((h,i)=>{im.getMatrixAt(i,M);P.setFromMatrixPosition(M);const l=m18At(P.x,P.z);if(l&&Z.some(z=>l.s>z[0]&&l.s<z[1]&&l.d*z[2]>0)){if(VISL.glow)VISL.glow.geometry.attributes.position.setXYZ(i,0,-999,0);return;}keep.push([M.clone(),h]);});
+   if(keep.length<VISL.list.length){const n=new THREE.InstancedMesh(im.geometry,im.material,Math.max(1,keep.length));keep.forEach((k,i)=>n.setMatrixAt(i,k[0]));n.count=keep.length;n.frustumCulled=false;n.name=im.name;Object.assign(n.userData,im.userData);im.parent.add(n);im.parent.remove(im);VISL.im=n;VISL.list=keep.map(k=>k[1]);}}}catch(e){m18Log(e,'lamp');}return r;};
  const _nk=nkTreesAdd;nkTreesAdd=function(){const r=_nk.apply(this,arguments);try{m18RailTrees();}catch(e){m18Log(e,'rail');}return r;};
  const _l=hqLot;hqLot=function(C,R,o){if(!M18P.on||M18P.mute||S2.dry||!C||!C.T||C.s2dry||!L||!pts)return _l.apply(this,arguments);
   const hd=o.dp/2,y0=o.yard>14&&!o.open?3:o.open?Math.max(3,o.yard-.4):Math.min(o.yard,7.5),lw=(o.lotW||o.w+1.6)/2;if(y0<.9)return _l.apply(this,arguments);
