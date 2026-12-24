@@ -41127,6 +41127,7 @@ function wdParts(g,lim,sh,hv){const P=g.attributes.position,I=g.index&&g.index.a
  const B=new Map(),add=(i,x,y,z)=>{const r=top(i);let b=B.get(r);if(!b)B.set(r,b=[1e9,-1e9,1e9,-1e9,1e9]);b[0]=Math.min(b[0],x);b[1]=Math.max(b[1],x);b[2]=Math.min(b[2],z);b[3]=Math.max(b[3],z);b[4]=Math.min(b[4],y);};
  V.forEach((q,i)=>{if(q[1]<=lim)add(i,q[0],q[1],q[2]);});for(const e of E)add(e[0],e[1],lim,e[2]);
  const out=[];let F=null;for(const b of B.values()){if(b[4]<=.15&&b[1]-b[0]<1.2&&b[3]-b[2]<1.2)out.push(b);else if(b[4]>lim*.8)continue;else if(!F)F=b;else{F[0]=Math.min(F[0],b[0]);F[1]=Math.max(F[1],b[1]);F[2]=Math.min(F[2],b[2]);F[3]=Math.max(F[3],b[3]);}}
+ if(F&&F[1]-F[0]<.6&&F[3]-F[2]<.6)F=null;   // 只有一片葉子的角（貼圖的角是透明的）
  const R=(F?[F]:[]).concat(out.filter(b=>!F||b[0]<F[0]||b[1]>F[1]||b[2]<F[2]||b[3]>F[3]));if(C)C.set(k,R);return R;}
 // 分層樹著色器裡針葉樹的變形（visTreeShape）：0 杉 1 檜 2 赤松 3 椴松 4 蝦夷松
 const wdShape=(sp,z,hv)=>{const hs=z-Math.floor(z),wv=z<1?1:Math.floor(z)/100;return(v,t)=>{const a=Math.atan2(v[2],v[0]),h=clamp(v[1]/8.3,0,1),tk=t>.5;let y=v[1],k=sp<.5?.8:sp<1.5?.9+.45*Math.sin(3.1416*h):sp<3.5?.62:.82;
