@@ -145,7 +145,9 @@ function wdLate(end){const W=WD18;if(W.pw===world&&world&&world.children.length!
 // 碰撞掃描（換關時掃一次）用每棵針葉樹近看的樣子掃：掃的那一刻在遠處的樹是遠景模型（沒有樹幹、最低的枝葉離地太高就不登記）、在鏡頭外的整組藏著、山坡的遠樹少畫幾棵
 //   → 這些樹開到旁邊時看得到卻撞不到（長高的樹更容易這樣）。掃的時候暫時換成近景模型、顯示、用近看時的棵數，掃完放回去
 function wdHit(f,th,ar){const sv=[];if(WD18.on&&!WD18.noHit&&world)for(const m of new Set([...treeIMs,...F24.trees.ims])){const u=m.userData,g=u.visHi||u.f24&&u.f24.hi;if(!g||u.f24&&!wdF24([m]).length)continue;sv.push([m,m.geometry,m.visible,m.count]);m.geometry=g;if(u.f24)m.visible=true;if(u.nkTree)m.count=Math.round(u.full*(NK.kt??.8)*(QL.trees??1));}
- try{return f.apply(th,ar);}finally{for(const[m,g,v,c]of sv){m.geometry=g;m.visible=v;m.count=c;}}}
+ // 高畫質街景樹：近、遠兩個網格只放鏡頭附近分到的那幾棵 → 掃的時候把每一棵都放進近景那一個
+ const rv=[];if(WD18.on&&!WD18.noHit&&world)for(const q of R2.tims){if(!WD_SP.test(q.sp)||!q.hi.parent)continue;for(const m of[q.hi,q.lo])rv.push([m,m.instanceMatrix.array.slice(),m.visible,m.count]);q.hi.instanceMatrix.array.set(q.mx);q.hi.count=q.N;q.hi.visible=true;q.lo.visible=false;}
+ try{return f.apply(th,ar);}finally{for(const[m,a,v,c]of rv){m.instanceMatrix.array.set(a);m.visible=v;m.count=c;}for(const[m,g,v,c]of sv){m.geometry=g;m.visible=v;m.count=c;}}}
 {let w=()=>{const _b=buildWorld;buildWorld=function(lv){WD18.soft=[];let r;try{r=_b.apply(this,arguments);}finally{WD18.pn=0;wdPass(lv);WD18.pw=world;WD18.pc=world?world.children.length:0;}return r;};const _vf=visFrame;visFrame=function(){if(WD18.pw&&(state!=='run'||stats.t<.3))wdLate();return _vf.apply(this,arguments);};const _n=n5StatBuild;n5StatBuild=function(){if(WD18.pw)wdLate(stats.t>1);return wdHit(_n,this,arguments);};};for(let i=0;i<6;i++){const f=w;w=()=>queueMicrotask(f);}w();}   // 包在最外層：高畫質換樹、房子都蓋完之後
 /* ---------- 樹影：片數不能比改前多 ----------
    影子是一條一條貼地的方片，樹的大小一變，切成幾片、哪幾片貼不平要丟掉都會跟著變 → 中等以上的樹（原本的七成以上）用原本那棵的影子；

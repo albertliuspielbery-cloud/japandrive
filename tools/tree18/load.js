@@ -1,6 +1,7 @@
 // [1.8-TREE] 頁面裡：window.__load(關卡, 開不開大小變化)＝重新建一次世界（固定亂數種子），window.__soft＝烤進地形塊的樹和灌木位置（不算人造物）
 module.exports=function(){const D=window.__dojo,E=window.__ev;D.manual=true;E('QL.sample=function(){}');window.__soft=[];window.__mir=[];
  E(`{const _c=V21P.cedar,_b=V21P.bush;V21P.cedar=function(C,R,x,z,k){if(C&&C.T&&!S2.dry){const o=C.T([x,0,z]);window.__soft.push([o[0],o[2],3.2]);}return _c.apply(this,arguments);};V21P.bush=function(C,R,x,z,k){if(C&&C.T&&!S2.dry){const o=C.T([x,0,z]);window.__soft.push([o[0],o[2],2.6]);}return _b.apply(this,arguments);};const _m=V21P.mirror;V21P.mirror=function(C){if(C&&C.T){const o=C.T([0,3.15,0]);window.__mir.push([o[0],o[1],o[2]]);}return _m.apply(this,arguments);};}`);
- window.__load=async(k,on,seed)=>{const lv=D.LEVELS.find(l=>l.key===k);window.__soft.length=0;window.__mir.length=0;if(lv.endless&&!lv._rg){lv._rg=lv.regen;lv.regen=function(){return lv._rg.call(lv,window.__seed||4242);};}E('WD18.on='+on+';WD18.bk=[]');if(E('world'))E('disposeWorld()');
+ window.__load=async(k,on,seed)=>{const lv=D.LEVELS.find(l=>l.key===k);window.__soft.length=0;window.__mir.length=0;if(lv.endless&&!lv._rg){lv._rg=lv.regen;lv.regen=function(){return lv._rg.call(lv,window.__seed||4242);};}E('WD18.on='+on+';WD18.bk=[]');if(E('world'))E('disposeWorld()');E('V22S.R=rng(22301)');   // 草叢、店門口小招牌：遊戲裡每次進關接著抽（位置都不同），這裡每次重來，才能一片一片比
+ 
   let q=seed||7919;const mr=Math.random;Math.random=()=>{q=(q*16807)%2147483647;return q/2147483647;};try{D.startLevel(D.LEVELS.indexOf(lv));}finally{Math.random=mr;}   // 有些關的路是亂數排的：每次用同一個種子
   for(let n=0;n<3;n++)D.runFrame(1/60,{thr:0,brk:0,steer:0});await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));};};
