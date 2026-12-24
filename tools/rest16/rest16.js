@@ -166,7 +166,8 @@ function r16gDeco(g){const D=R16.deco,sd=g.sd,hq=(typeof hqLevel==='function'?hq
  // 小鎮入口：低緣石（一般路緣 18 cm → 入口 5 cm，顏色淺一點看得出來）
  if(g.walk)v21sBox(C,B,g.c[0],.0,3.86,g.c[1],.06,4.02,col('#d4d3cd'),col('#e2e1dc'));
  // 停車場照明（店面範圍兩端，柱＋燈箱；燈箱用 V21S 不受光材質）
- if(g.typ!=='hq'){const lad=g.walk?7.2:5.6,E=D.E;for(const s of g.typ==='vis'&&g.k==='konbini'?[g.s+sd*10.6]:[g.fl[0]+.6,g.fl[1]-.6]){   // 標準便利商店另一側本來就有一支燈v21sBox(C,B,s-.07,.03,lad-.07,s+.07,4.6,lad+.07,PO,PO);v21sBox(C,B,s-.05,4.45,lad,s+.05,4.55,lad+1.1,PO,PO);
+ if(g.typ!=='hq'){const lad=g.walk?7.2:5.6,E=D.E;for(const s of g.typ==='vis'&&g.k==='konbini'?[g.s+sd*10.6]:[g.fl[0]+.6,g.fl[1]-.6]){   // 標準便利商店另一側本來就有一支燈
+   v21sBox(C,B,s-.07,.03,lad-.07,s+.07,4.6,lad+.07,PO,PO);v21sBox(C,B,s-.05,4.45,lad,s+.05,4.55,lad+1.1,PO,PO);
    const H=C.T([s-.22,4.38,lad+.85]),I=C.T([s+.22,4.38,lad+.85]),J=C.T([s+.22,4.38,lad+1.35]),K2=C.T([s-.22,4.38,lad+1.35]);v21sQuad(E,H,I,J,K2,col('#fff4d6'),null);v21sQuad(E,H,K2,J,I,col('#fff4d6'),null);v21sBox(C,B,s-.24,4.39,lad+.83,s+.24,4.5,lad+1.37,PO,PO);box(s,lad,.1,.1,4.6,'pole');}}}
 // 一關的柏油（每種路面材質一個網格）＋小物件（一個網格）
 function r16gDecoMesh(){const D=R16.deco;D.meshes=[];const mats=[MAT.road,MAT.roadGloss,MAT.roadWet];

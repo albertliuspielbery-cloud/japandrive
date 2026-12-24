@@ -527,6 +527,7 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `nums.js`：關卡、路線、免費／完整版、章數…從程式算，跟商店說明、審查備註比對；`nums.js write` 把文字裡的數字改成算出來的。 也檢查商店每一欄的長度上限（審查備註是 4000 **位元組**，其他欄是字數）。改到 1.8 段落以外的程式，要 `node tools/m18/nums.js base "原因" < index.html` 重存指紋。
 - `tmerge18 ONLY=touch`：手指還在踏板或方向盤上時跳出卡片，不能誤按（新的卡片要加進 `merge18_block.js` 的 `M18_CARD`）；`ONLY=tire`：每一關照路面判斷，有積雪或結冰就要預設雪胎、有警告、夏季胎最高 B（自由練習、打滑練習場只警告），新關漏掉會紅；`ttail18 ONLY=early`：照規矩停但早停 0～10 m，被後車撞不怪玩家。
 - `tmerge18 ONLY=wall`（`HQS=off,on`、`KEYS=`）：街景的圍牆、樹籬、門柱、房子外牆「看得到＝撞得到」。程式在 `merge18_block.js` ⑩（大塊街景在離路面 0.6 m 切一刀，照切出來的線登記），檢查在 `m18/wallscan.js`（自己量三角形，不看登記的資料；單獨跑會印每一關漏了什麼）。護欄、匝道護欄、雪之迴廊的雪牆、防雪棚自己有碰撞，不重複登記。`HQX=on`：讓 tright18、tnav17 這類用 `p17c/tlib.js` 的測試改在高畫質跑。
+- `m18/cmtcode.js`：找「程式不小心接在註解後面」（少一個換行，那段就永遠不會跑）；`tmerge18 ONLY=files` 會跑。英文說明碰巧像程式的列在檔案裡的 `KNOWN`。
 - `suites/tmerge18.js`（`ONLY=files,en,nums,next,season,flow,save,tail,demo,mem,tri`）：跨關卡的檢查，新關卡照打包裡有哪幾段自動加減。說明在檔案開頭。
 - 更新說明有兩份：`appstore/metadata/*/release_notes.txt`＝含 1.6、1.7、1.8 全部（線上是 1.5.0，上架用這份）；`appstore/release_notes_from1.7/`＝只寫 1.8（1.7 先上架的話改用這份）。
 - `leak.js <關卡> <off|on> [次數]`：進出很多次，列出離開後還留著的幾何是誰的。

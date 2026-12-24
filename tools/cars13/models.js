@@ -383,7 +383,7 @@ function fckBuild(fam){const T0=CKT[fam],L=h=>CM.lin(h),T=CM.T,BX=(w,h,d,x,y,z,r
  const nt=HQC.ck&&HQC.ck.ntex;C.sc=new THREE.Mesh(P(.5,.11,-.48,-.212,-.737,-.2),new THREE.MeshBasicMaterial(nt?{map:nt,color:0xdddddd,toneMapped:false}:{color:0x0b1118}));
  if(nt){const uv=C.sc.geometry.attributes.uv;for(let i=0;i<uv.count;i++)uv.setY(i,.18+uv.getY(i)*.64);uv.needsUpdate=true;}C.grp.add(C.sc);   // 導航畫面取中間一段（寬螢幕）
  // 方向盤：上下略平的圓、左右兩輻、中間一片平滑的墊（沒有標誌），兩側各一顆小觸控鍵
- const w=new CM.Buf();const rg=new THREE.TorusGeometry(.185,.02,12,48);rg.scale(1,T0.flat||.86,1);   // 跑車：上下壓扁的方向盤w.geo(rg,c.rim);
+ const w=new CM.Buf();const rg=new THREE.TorusGeometry(.185,.02,12,48);rg.scale(1,T0.flat||.86,1);   w.geo(rg,c.rim);   // 跑車：上下壓扁的方向盤
  for(const s of[-1,1]){w.geo(CM.box([s*.07,-.01,.008],[s*.17,-.005,0],.05,.016),c.sp);w.geo(BX(.03,.016,.006,s*.115,.01,.02),L('#3a3d42'));}
  {const pad=new THREE.CylinderGeometry(.07,.07,.03,28);pad.rotateX(Math.PI/2);pad.scale(1.3,.9,1);pad.translate(0,-.01,.012);w.geo(pad,c.sp);w.geo(BX(.06,.004,.004,0,.035,.03),AC);}
  const wm=new THREE.Mesh(w.build(),new THREE.MeshLambertMaterial({vertexColors:true}));C.wheel.add(wm);
