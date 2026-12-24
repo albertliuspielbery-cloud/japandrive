@@ -103,7 +103,7 @@ const RT_RSW=[],RT_RHD=[];
 {const _h=hq2ReflFace;hq2ReflFace=function(){if(!(L&&rtIs(L)&&hqLevel()>=2&&state!=='menu'))return _h.apply(this,arguments);RT_RSW.length=RT_RHD.length=0;
  try{const hide=o=>{if(o&&o.visible){o.visible=false;RT_RHD.push(o);}};
   for(const a of[V25.meshes,S2.meshes])for(const m of a)if(m.visible){const p=rtProxy(m);RT_RSW.push(m,m.geometry);m.geometry=p;}
-  {const mt=sky.userData.mtnMat;for(const o of sky.children)if(o.isMesh&&o.material===mt)hide(o);}   // 遠山：市區裡都被房子擋住
+  for(const o of sky.children)if(o.isMesh&&o.material.vertexColors&&o.material.depthWrite===false&&o.geometry.attributes.position.count>600)hide(o);   // 遠山：市區裡都被房子擋住
   for(const k in V23C.types){hide(V23C.types[k].near);hide(V23C.types[k].far);}for(const o of world.children)if(o.isInstancedMesh&&(o.userData.r2t||o.userData.lbSh||o.userData.lbNo))hide(o);
   if(RT.O)for(const o of RT.O.all)if(o.visible&&(o.position.x-sim.x)**2+(o.position.z-sim.z)**2>900)hide(o);
   return _h.apply(this,arguments);}finally{for(let i=0;i<RT_RSW.length;i+=2)RT_RSW[i].geometry=RT_RSW[i+1];for(const o of RT_RHD)o.visible=true;RT_RSW.length=RT_RHD.length=0;}};}
