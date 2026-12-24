@@ -18,7 +18,7 @@ const KEY='hakone';
     rail:E('GRU.spots.filter(s=>s.k==="rail").length'),gates:E('GRU.gates.length'),fuji:E('FJ.fuji.visible'),emg:lv.emg16&&[lv.emg16.s,lv.emg16.s0,lv.emg16.s1,typeof lv.emg16.busy],
     yl:E('JSON.stringify(HK.yl||null)'),ylN:(()=>{let n=0;E('world').traverse(o=>{if(o.userData&&o.userData.ylLine)n++;});return n;})(),fog:+E('scene.fog.density').toFixed(4),rim:E('HK.rim'),far:Math.round(E('camera.far')),snowWall:E('typeof SNG!=="undefined"&&SNG.gaps?SNG.gaps.length:0'),
     vis:E('VISG.terr.map(o=>o?o.useCols+"/"+o.pos.length/(pts.length*o.cols*3):"-").join(",")')};},KEY);
-  ok('build',!r.missing&&r.inTrip&&r.afterNikko&&r.group==='trip'&&r.paid&&!r.free&&r.reg==='箱根'&&r.ssn==='winter'&&r.season==='autumn'&&r.tod==='dawn'&&r.tires==='summer'&&r.arcs===6&&r.signN===0&&!r.u.nkSign&&!r.u.nkLeaf&&
+  ok('build',!r.missing&&r.inTrip&&r.afterNikko&&r.group==='trip'&&r.paid&&!r.free&&r.reg==='箱根'&&r.ssn==='winter'&&r.season==='autumn'&&r.tod==='dawn'&&r.tires==='stud'/* 1.8 起預設雪胎：這條路有結冰，規定要冬季輪胎或雪鏈 */&&r.arcs===6&&r.signN===0&&!r.u.nkSign&&!r.u.nkLeaf&&
    r.u.nkTree>=5&&r.u.nkLake===1&&r.err===0&&r.hkErr===0&&r.lamps===0&&r.trees>400&&r.pin==='hakone'&&r.rail===1&&r.gates>=2&&r.fuji&&r.emg&&r.emg[3]==='function'&&/hkb/.test(r.npc)&&/hkq1/.test(r.npc),r);
   {const y=JSON.parse(r.yl||'null');ok('yellow-line',y&&y.cleared>20&&y.seg>900&&r.ylN===1,{yl:r.yl,ylN:r.ylN});}
   ok('visterr',/^\d+\/1,\d+\/1$/.test(r.vis||'')&&!/^0\//.test(r.vis),r.vis);
