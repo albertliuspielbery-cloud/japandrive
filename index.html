@@ -41304,6 +41304,7 @@ function m18WallSegs(C){const out=[],v=new THREE.Vector3(),bb=new THREE.Box3(),X
 function m18WallJoin(a,b){let ux=a[2]-a[0],uz=a[3]-a[1];const l=Math.hypot(ux,uz),m=Math.hypot(b[2]-b[0],b[3]-b[1]);if(m<.004)return true;if(l<.004){a[0]=b[0];a[1]=b[1];a[2]=b[2];a[3]=b[3];return true;}
  if(m>l){ux=b[2]-b[0];uz=b[3]-b[1];}const k=Math.max(l,m);ux/=k;uz/=k;const w=(x,z)=>(x-a[0])*uz-(z-a[1])*ux;if(Math.abs(w(b[0],b[1]))>.015||Math.abs(w(b[2],b[3]))>.015||Math.abs(w(a[2],a[3]))>.015)return false;const t=(x,z)=>(x-a[0])*ux+(z-a[1])*uz,A=[0,t(a[2],a[3])].sort((p,q)=>p-q),B=[t(b[0],b[1]),t(b[2],b[3])].sort((p,q)=>p-q);
  if(B[0]>A[1]+.06||B[1]<A[0]-.06)return false;const lo=Math.min(A[0],B[0]),hi=Math.max(A[1],B[1]),x=a[0],z=a[1];a[0]=x+ux*lo;a[1]=z+uz*lo;a[2]=x+ux*hi;a[3]=z+uz*hi;return true;}
+const _m18m=new THREE.Matrix4(),m18Ppl=()=>{const o=[];for(const g of[world,scene])for(const m of g.children)if(m.isInstancedMesh&&m.visible&&(m.userData.v23||m.userData.ppl||m.userData.p14))for(let i=0;i<m.count;i++){m.getMatrixAt(i,_m18m);o.push([_m18m.elements[12],_m18m.elements[14]]);}return o;};
 const m18WallOK=()=>M18W.on&&!!world&&!!L&&!L.pad&&!L.quiz&&!L.fy17&&!!pts&&pts.length>=4;
 function m18WallPre(){const t0=performance.now(),C=m18WallCells(),t1=performance.now();M18W.cells=C.n;M18W.tri=0;const S=C.n?m18WallSegs(C):[];M18W.raw=S.length;M18W.t=[t1-t0,performance.now()-t1].map(Math.round);M18W.pre={w:world,S};}
 function m18WallBoxes(){if(!M18W.pre||M18W.pre.w!==world)m18WallPre();const t2=performance.now();let S=M18W.pre.S;M18W.pre=null;if(!S.length){M18W.ms=0;return[];}
@@ -41324,11 +41325,12 @@ function m18WallBoxes(){if(!M18W.pre||M18W.pre.w!==world)m18WallPre();const t2=p
   if(ok)continue;const b=mkOBB(cx,cz,Math.atan2(q[2]-q[0],q[3]-q[1]),Math.max(l/2,.02),.02);b.q4=q[4];B.push(b);}
  const out=[];for(const b of B){b.hl=Math.max(b.hl,.06);b.hw=Math.max(b.hw,.06);if(b.hl>15)continue;const r=look([b.x-b.fx*b.hl,b.z-b.fz*b.hl,b.x+b.fx*b.hl,b.z+b.fz*b.hl,b.q4],false);if(!r)continue;b.kind=Math.max(b.hl,b.hw)<=.6?'pole':'big';b.r=Math.hypot(b.hl,b.hw);b.h=1.5;b.m18w=1;for(const w of r)out.push(Object.assign({},b,{s0:w[0],s1:w[1]}));}
  M18W.ms=+(performance.now()-t2).toFixed(1);return out;}
-queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _st=startRun;startRun=function(){const r=_st.apply(this,arguments);try{if(state==='run'&&M18W.w!==world&&m18WallOK())m18WallPre();}catch(e){m18Log(e,'wall pre');}return r;};   // 按「開始」時先切好（慢的部分），不要壓在開車的第一格
+queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _nr=n5StatNear;n5StatNear=function(cb){let P=null;return _nr(B=>{if(B.ppl){P=P||m18Ppl();if(!P.some(q=>(q[0]-B.x)**2+(q[1]-B.z)**2<.36))return;}cb(B);});};
+ const _st=startRun;startRun=function(){const r=_st.apply(this,arguments);try{if(state==='run'&&M18W.w!==world&&m18WallOK())m18WallPre();}catch(e){m18Log(e,'wall pre');}return r;};   // 按「開始」時先切好（慢的部分），不要壓在開車的第一格
  const _sb=n5StatBuild;n5StatBuild=function(){
-  // 走路的人是一組一組畫的（InstancedMesh），掃描時剛好站在那裡會被登記成固定的柱子，人走了柱子還在 → 掃描時先收起來（人另外有自己的碰撞）
-  const hid=[];if(M18W.on&&world)for(const o of world.children.concat(scene.children))if(o.isInstancedMesh&&o.visible&&(o.userData.v23||o.userData.ppl||o.userData.p14)){o.visible=false;hid.push(o);}
-  let r;try{r=_sb.apply(this,arguments);}finally{for(const o of hid)o.visible=true;}
+  const r=_sb.apply(this,arguments);
+  // 人是一組一組畫的（InstancedMesh），掃描時站在那裡會被登記成固定的柱子。店門口站著的人本來就該撞得到；走路的人（通學路的小朋友）走掉後柱子還留在玩家車道旁邊 → 記住是人，撞的當下那裡沒有人就不算
+  if(M18W.on&&world&&N5.stat){const P=m18Ppl();if(P.length)for(const b of N5.stat)if(b.kind==='pole'&&!b.m18w&&P.some(q=>(q[0]-b.x)**2+(q[1]-b.z)**2<.16))b.ppl=1;}
   if(!m18WallOK()||!N5.stat)return r;
   try{if(M18W.w!==world){M18W.w=world;M18W.b=[];M18W.b=m18WallBoxes();}for(const b of M18W.b){N5.stat.push(b);for(let k=Math.floor((b.s0-2)/10);k<=Math.floor((b.s1+2)/10);k++){let a=N5.statB.get(k);if(!a)N5.statB.set(k,a=[]);a.push(b);}}N5.statN=N5.stat.length;}catch(e){m18Log(e,'wall');}return r;};})));
 try{if(window.__dojo)window.__dojo.m18={M18,M18T,M18W};}catch(e){m18Log(e,'dojo');}
