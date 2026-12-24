@@ -12,6 +12,9 @@ FASTER FIRST LAUNCH
 - Accept the terms and you are driving: the warm-up ends with a stop inside a yellow box, scored with stars
 - Phone position and season are set for you; change them anytime
 
+MORE REALISTIC
+- Trees now come in different sizes, and they carry snow on snowy routes
+
 FIXES
 - On snow and ice, the car behind slows down earlier and keeps more distance; being rear-ended while you wait at a red light no longer counts as your accident
 - Route names are now fully translated in English
