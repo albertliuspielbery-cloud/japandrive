@@ -13,15 +13,16 @@
      高畫質街景樹（輕井澤落葉松・杉）、葉片卡樹（s2MakeIMs，高速公路等，跟標準畫質同一棵同樣高）、烤進地形塊的杉林（V21P.cedar）。
      闊葉樹、椰子、竹、行道樹、生垣、庭木、結霜的落葉樹不動。
    WD18.on=false（測試、對照圖用）再進關＝改前。原始檔 tools/tree18/p1_trees.js，python3 tools/tree18/inject.py 放進 index.html。測試 tools/suites/ttree18.js。 */
-const WD18={on:true,err:0,rec:new Map(),seed:0,view:null,o:null,st:{},big:8};
+const WD18={on:true,err:0,rec:new Map(),seed:0,view:null,o:null,st:{},big:8,sz:new Map()};
 // hx＝這一關大樹最高幾公尺（沒寫＝原本最高的那棵）；lo＝樹苗最矮；view＝這些里程的樹不能比原本高；az＝富士山的方位（fjBuild／hkBuild 同一個算法），開車時擋在它前面的樹不能比原本高（aw＝左右各多寬，at＝只看這段里程的眼睛；八甲田＝快到酸ヶ湯時，正前方的兩座山和閘門）；mix＝這一段路邊前排照順序排高矮（WD_MIX），每一眼都看得到高、中、矮
 const WD_LV={hakkoda:{hx:13.5,lo:2.6,view:lv=>[[1400,1e9]],mix:{s0:560,s1:1400,d:30,ph:[0,0]},az:lv=>posAt(893,0).h,aw:.13,at:[880,908]},niseko:{view:lv=>[[2750,1e9]]},fuji:{az:lv=>posAt(3175,0).h+.35},hakone:{hx:16,az:lv=>lv.nk&&lv.nk.LAKE?posAt(lv.nk.LAKE[1]-40,0).h-.32:null},nikko:{hx:16,view:lv=>lv.nk&&lv.nk.LAKE?[[lv.nk.LAKE[0]-150,1e9]]:null},nikko2:{hx:16}};
 function wdLog(e,w){if(WD18.err++<6){console.warn('[1.8-TREE]',w,e);try{__elog(e,'trees18 '+w);}catch(_){}}}
 function wdH(x,z,k){let h=(Math.imul(Math.round(x*16),374761393)^Math.imul(Math.round(z*16),668265263)^Math.imul(k+1,1274126177)^WD18.seed)|0;h=Math.imul(h^h>>>15,2246822519);h=Math.imul(h^h>>>13,3266489917);return((h^h>>>16)>>>0)/4294967296;}
 const wdKey=(x,z)=>Math.round(x*8)+','+Math.round(z*8);
-{const _b=buildWorld;buildWorld=function(lv){const W=WD18;W.rec.clear();W.st={n:0};const k=lv&&lv.key||'';let h=2166136261;for(let i=0;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619);W.seed=h|0;W.o=WD_LV[k]||{};W.view=null;W.az=null;W.vk=null;return _b.apply(this,arguments);};}
+{const _b=buildWorld;buildWorld=function(lv){const W=WD18;W.rec.clear();W.st={n:0,pm:0};W.seen=null;W.cp=null;W.sz.clear();const k=lv&&lv.key||'';let h=2166136261;for(let i=0;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619);W.seed=h|0;W.o=WD_LV[k]||{};W.view=null;W.az=null;W.vk=null;return _b.apply(this,arguments);};}
 // 最近的路點：[里程, 離路中心]（粗略，每 8 m 一點）
-function wdNear(x,z){let b=0,bd=1e18;if(!pts||!pts.length||L&&L.pad)return[0,99];for(let i=0;i<pts.length;i+=8){const q=pts[i],d=(q.x-x)**2+(q.z-z)**2;if(d<bd){bd=d;b=i;}}return[pts[b].s,Math.sqrt(bd)];}
+function wdNear(x,z){const W=WD18;if(!pts||!pts.length||L&&L.pad)return[0,99];if(W.cp!==pts||W.cn!==pts.length||W.c0!==pts[0].x){W.cp=pts;W.cn=pts.length;W.c0=pts[0].x;const n=Math.ceil(pts.length/8);W.cx=new Float64Array(n);W.cz=new Float64Array(n);for(let i=0;i<n;i++){W.cx[i]=pts[i*8].x;W.cz[i]=pts[i*8].z;}}
+ const X=W.cx,Z=W.cz;let b=0,bd=1e18;for(let i=0;i<X.length;i++){const p=X[i]-x,q=Z[i]-z,d=p*p+q*q;if(d<bd){bd=d;b=i;}}return[pts[b*8].s,Math.sqrt(bd)];}
 function wdView(s,x,z){const W=WD18;if(W.vk!==L){W.vk=L;W.view=W.o.view?W.o.view(L):null;W.az=W.o.az?W.o.az(L):null;}const tn=L&&L.tunnel;if(tn&&tn.s0!=null&&s>tn.s0-25&&s<tn.s1+25)return true;   // 隧道上面的山坡、洞口旁：不長高
  if(W.view&&W.view.some(v=>s>v[0]&&s<v[1]))return true;
  if(W.az!=null)for(let A=W.o.at,i=A?A[0]:Math.max(0,Math.round(s)-140),n=A?A[1]:Math.min(pts.length,s+12);i<n;i+=8){const q=pts[i];if(Math.abs(wrapA(q.h-W.az))<1&&Math.abs(wrapA(Math.atan2(x-q.x,z-q.z)-W.az))<(W.o.aw||.42))return true;}return false;}
@@ -35,8 +36,9 @@ function wdSight(t){const n=pts.length;if(!n||L.pad||t.dr>26)return false;const 
   for(let g=30;g<=80;g+=5){const q=pts[e+g];if(!q)break;for(const d of _wdQ){const bx=q.x+d*Math.cos(q.h)-ex,bz=q.z-d*Math.sin(q.h)-ez,L2=bx*bx+bz*bz,u=(ax*bx+az*bz)/L2;if(u<=0||u>=1)continue;const w=Math.abs(ax*bz-az*bx)/Math.sqrt(L2);if(w>=R+.15)continue;
     for(const h of[1.25,2.9])for(const k of[1.5,3,5.5]){const y=p.y+h+(q.y+k-p.y-h)*u-y0;if(y<0)continue;const a=1-.95*y/t.h,b=1-.95*y/t.H;if(y<t.h&&w<t.r*a+.15&&!(y<t.H&&w<t.R*b))return true;}}}}return false;}
 /* T：[{x,z,H 原本多高,R 原本樹冠半徑}] → 每棵加 h（新的高）、r（新的樹冠半徑，≤R）。o.lo／o.hx 覆寫；o.row＝人種的防風林（一排，變化小）；o.pine＝赤松（傘狀，不做樹苗） */
-function wdPlan(T,o){o=o||{};const W=WD18,n=T.length;if(!n)return;const hs=T.map(t=>t.H).sort((a,b)=>a-b),mid=hs[n>>1],h0=hs[0],h1=hs[n-1],hx=Math.max(o.hx||W.o.hx||0,h1),lo=o.lo||W.o.lo||2.2,rm=T.map(t=>t.R/t.H).sort((a,b)=>a-b)[n>>1];
- const C=9,G=new Map(),ck=(x,z)=>Math.floor(x/C)+','+Math.floor(z/C),near=(t,r,f)=>{const m=Math.ceil(r/C),i0=Math.floor(t.x/C),j0=Math.floor(t.z/C);for(let i=i0-m;i<=i0+m;i++)for(let j=j0-m;j<=j0+m;j++){const a=G.get(i+','+j);if(a)for(const q of a)if((q.x-t.x)**2+(q.z-t.z)**2<r*r&&f(q))return true;}return false;};
+function wdPlan(T,o){const t0=performance.now();wdPlan0(T,o);WD18.st.pm=+(WD18.st.pm+performance.now()-t0).toFixed(1);}
+function wdPlan0(T,o){o=o||{};const W=WD18,n=T.length;if(!n)return;const hs=T.map(t=>t.H).sort((a,b)=>a-b),mid=hs[n>>1],h0=hs[0],h1=hs[n-1],hx=Math.max(o.hx||W.o.hx||0,h1),lo=o.lo||W.o.lo||2.2,rm=T.map(t=>t.R/t.H).sort((a,b)=>a-b)[n>>1];
+ const C=9,G=new Map(),ck=(x,z)=>Math.floor(x/C)*65536+Math.floor(z/C),near=(t,r,f)=>{const m=Math.ceil(r/C),i0=Math.floor(t.x/C),j0=Math.floor(t.z/C);for(let i=i0-m;i<=i0+m;i++)for(let j=j0-m;j<=j0+m;j++){const a=G.get(i*65536+j);if(a)for(const q of a)if((q.x-t.x)**2+(q.z-t.z)**2<r*r&&f(q))return true;}return false;};
  for(const t of T){t.u=wdH(t.x,t.z,1);t.q=.6*t.u+.4*(t.H-h0)/Math.max(.5,h1-h0);const e=wdNear(t.x,t.z);t.s=e[0];t.sv=wdView(e[0],t.x,t.z);t.dr=e[1];}
  const mx=W.o.mix;if(mx&&!o.town){const F=[[],[]];for(const t of T)if(!t.sv&&t.s>mx.s0&&t.s<mx.s1&&t.dr<mx.d){const l=locate(t.x,t.z,clamp(Math.round(t.s),0,pts.length-1));t.s=l.s;t.dr=Math.min(t.dr,Math.abs(l.d));F[l.d>0?0:1].push(t);}F.forEach((a,k)=>a.sort((p,q)=>p.s-q.s||p.dr-q.dr).forEach((t,i)=>{t.mx=WD_MIX[(i+mx.ph[k])%10];}));}
  const S=T.filter(t=>!t.mx).sort((a,b)=>b.q-a.q||a.x-b.x||a.z-b.z),nb=o.row?0:Math.max(1,Math.round(n*.2));let c=0;
@@ -67,7 +69,7 @@ function wdList(E){const T=[];for(const e of E){const gb=wdGeo(e.g);for(let i=0;
    T.push({x:a[k+12],y:a[k+13],z:a[k+14],H:top*sy*hv,R:gb[1]*sx*wv,e,k,sx,sy,pine});}}return T;}
 function wdApply(E,o){const T=[],P=[];for(const t of wdList(E)){t.cap=wdCap(t.e.sp,t.x,t.y,t.z);(t.pine?P:T).push(t);}
  wdPlan(T,o);wdPlan(P,Object.assign({pine:1},o));
- for(const A of[T,P])for(const t of A){const a=t.e.a,k=t.k,fw=t.r/t.R,fh=t.h/t.H;if(o&&o.rec)WD18.rec.set(wdKey(t.x,t.z),{sx:t.sx,sy:t.sy,fw,h:t.h});for(let j=0;j<3;j++){a[k+j]*=fw;a[k+4+j]*=fh;a[k+8+j]*=fw;}}
+ for(const A of[T,P])for(const t of A){const a=t.e.a,k=t.k,fw=t.r/t.R,fh=t.h/t.H;WD18.sz.set(wdKey(t.x,t.z),[t.H,fw]);if(o&&o.rec)WD18.rec.set(wdKey(t.x,t.z),{sx:t.sx,sy:t.sy,fw,h:t.h});for(let j=0;j<3;j++){a[k+j]*=fw;a[k+4+j]*=fh;a[k+8+j]*=fw;}}
  for(const e of E)if(e.im)e.im.instanceMatrix.needsUpdate=true;}
 const wdIM=(im,g,sp,vtp)=>({a:im.instanceMatrix.array,n:im.userData.full||im.instanceMatrix.count,g,sp,im,vtp});
 /* ---------- 分層樹（VIS4；針葉樹在白樺那一次呼叫才建，所以看回傳的每一個） ---------- */
@@ -103,37 +105,44 @@ const wdF24=ims=>ims.filter(m=>{const G=F24.trees.geo;for(const k in G)if(G[k].h
 /* ---------- 房子、看板、防雪柵旁邊：整關蓋好以後，樹冠會插進去的那幾棵縮小，縮到碰不到為止 ----------
    （原本就有一些樹的枝葉長進房子裡；房子是後來才蓋的，種樹時不知道。）只看人造物：街景塊、方塊樓、看板、二世谷的柵欄和建築；離樹腳 0.8 m 以下、枯草色的東西 2.6 m 以下不算。
    同一棵樹的每一份（標準、高畫質、腳下暗影、鏡頭避讓）一起改。只縮小，不搬不刪。 */
-const _wdV=[new THREE.Vector3(),new THREE.Vector3(),new THREE.Vector3()];
 {const _b=V21P.bush;V21P.bush=function(C,R,x,z){if(C&&C.T&&!S2.dry&&WD18.soft)try{const o=C.T([x,0,z]);WD18.soft.push([o[0],o[2]]);}catch(e){}return _b.apply(this,arguments);};}
 function wdHouses(lv){const W=WD18;if(!W.on||!world||!L||L.pad||L.endless)return;const E=[];
  for(const m of treeIMs)if(m.material===MAT.tree){const g=m.userData.visHi||m.geometry;if(g.attributes.vtp&&g.attributes.position===TREE_GEO.attributes.position)E.push(wdIM(m,TREE_GEO,null,g.attributes.vtp));}
  E.push(...wdF24(F24.trees.ims));if(typeof NIS!=='undefined'&&L.key==='niseko')for(const m of NIS.forest||[])if(W.nis.get(m.geometry.attributes.position)<2)E.push(wdIM(m,m.geometry,null));
  for(const m of S2.gims)if(WD_SP.test(m.userData.s2t.sp))E.push(wdIM(m,m.userData.s2t.hi,null));
  if(R2.on||R2.tims.length)for(const q of R2.tims)if(WD_SP.test(q.sp)&&q.hi.parent)E.push({a:q.mx,n:q.N,g:q.hi.geometry});for(const m of HQ_.ims)for(const k in HQ_.geo)if(WD_SP.test(k)&&HQ_.geo[k].hi===m.userData.hq.hi)E.push(wdIM(m,m.userData.hq.hi,null));
- const T=wdList(E),G=new Map(),C=8,K=(a,b)=>a*65536+b,F=x=>Math.floor(x/C),hit=new Map(),soft=new Map();if(!T.length)return;for(const o of W.soft){const k=K(F(o[0]),F(o[1]));let q=soft.get(k);if(!q)soft.set(k,q=[]);q.push(o);}
+ const T=wdList(E),n=T.length;if(!n)return;if(W.sn!==n||!W.seen){W.sn=n;W.seen=new WeakMap();}const seen=W.seen;   // 看過而且沒變的東西，第二次以後不再看
+ // 樹的格子（8 m，整數陣列）：head[格]→nx 串起來的樹
+ const C=8,hit=new Map(),soft=new Map(),K=(a,b)=>a*65536+b,F=x=>Math.floor(x/C);let gx=1e9,gz=1e9,gX=-1e9,gZ=-1e9;for(const t of T){t.h=t.H;t.r=t.R;t.lo=Math.min(t.H,lerp(2.4,3.2,wdH(t.x,t.z,5)));gx=Math.min(gx,t.x-t.R);gX=Math.max(gX,t.x+t.R);gz=Math.min(gz,t.z-t.R);gZ=Math.max(gZ,t.z+t.R);}
+ const nx=((gX-gx)/C|0)+1,nz=((gZ-gz)/C|0)+1;if(nx*nz>4e6)return;const head=new Int32Array(nx*nz).fill(-1),nxt=[],own=[];T.forEach((t,j)=>{for(let a=(t.x-t.R-gx)/C|0,A=(t.x+t.R-gx)/C|0;a<=A;a++)for(let b=(t.z-t.R-gz)/C|0,B=(t.z+t.R-gz)/C|0;b<=B;b++){nxt.push(head[a*nz+b]);own.push(j);head[a*nz+b]=nxt.length-1;}});
+ for(const o of W.soft){const k=K(F(o[0]),F(o[1]));let q=soft.get(k);if(!q)soft.set(k,q=[]);q.push(o);}
  const sf=(x,z)=>{for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const q=soft.get(K(F(x)+a,F(z)+b));if(q)for(const o of q)if((o[0]-x)**2+(o[1]-z)**2<5.8)return true;}return false;};   // 烤進地形塊的樹、灌木旁邊 2.4 m：碰到的是葉子，不算
- for(const t of T)for(let a=F(t.x-t.R);a<=F(t.x+t.R);a++)for(let b=F(t.z-t.R);b<=F(t.z+t.R);b++){let q=G.get(K(a,b));if(!q)G.set(K(a,b),q=[]);q.push(t);}
- for(const t of T){t.h=t.H;t.r=t.R;t.lo=Math.min(t.H,lerp(2.4,3.2,wdH(t.x,t.z,5)));}
- const ring=new Set();for(const k of G.keys())for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)ring.add(k+a*65536+b);
- const pt=(x,y,z,lo,ch)=>{const q=G.get(K(F(x),F(z)));if(q)for(const t of q){const h=y-t.y;if(h<lo||h>t.h||t.h<=t.lo)continue;const d2=(x-t.x)**2+(z-t.z)**2;let c=t.r*(1-.95*h/t.h);if(d2>=c*c||ch&&sf(x,z))continue;do{t.h=Math.max(t.lo,t.h*.84);t.r=t.R*Math.pow(t.h/t.H,.74);c=h<t.h?t.r*(1-.95*h/t.h):0;}while(t.h>t.lo&&d2<c*c);const k=wdKey(t.x,t.z);hit.set(k,Math.min(hit.get(k)||99,t.h));}};   // 一級一級縮，縮到碰不到為止（最小 2.4～3.2 m）
- const [A,B,D]=_wdV,bx=new THREE.Box3();world.updateMatrixWorld(true);const go=(g,id,co,ch,lo0)=>{const p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,q=id.elements,raw=!p.isInterleavedBufferAttribute&&q[0]===1&&q[5]===1&&q[10]===1&&q[12]===0&&q[14]===0?p.array:null;let lo=lo0;for(let i=0;i+2<n;i+=3){const a=ix?ix.getX(i):i;
-   if(raw){const b=(ix?ix.getX(i+1):i+1)*3,c=(ix?ix.getX(i+2):i+2)*3,x=raw[a*3],z=raw[a*3+2];if(Math.abs(raw[b]-x)<C&&Math.abs(raw[c]-x)<C&&Math.abs(raw[b+2]-z)<C&&Math.abs(raw[c+2]-z)<C&&!ring.has(K(F(x),F(z))))continue;}   // 附近沒有樹的三角形先跳過
-   A.fromBufferAttribute(p,a).applyMatrix4(id);const q0=G.has(K(F(A.x),F(A.z)));B.fromBufferAttribute(p,ix?ix.getX(i+1):i+1).applyMatrix4(id);D.fromBufferAttribute(p,ix?ix.getX(i+2):i+2).applyMatrix4(id);
-   const ln=Math.max(Math.abs(A.x-B.x)+Math.abs(A.z-B.z)+Math.abs(A.y-B.y),Math.abs(D.x-B.x)+Math.abs(D.z-B.z)+Math.abs(D.y-B.y),Math.abs(A.x-D.x)+Math.abs(A.z-D.z)+Math.abs(A.y-D.y));if(ln>60||!q0&&ln<C&&!G.has(K(F(D.x),F(D.z)))&&!G.has(K(F(B.x),F(B.z))))continue;
-   if(ch&&co){const c1=co.getY(a),c2=co.getZ(a);if(c1>co.getX(a)*1.08&&c1>c2*1.08)continue;lo=c1>c2*1.25?2.6:lo0;}   // 綠的＝樹葉、草；枯草色的矮東西不算
-   const x0=Math.min(A.x,B.x,D.x),x1=Math.max(A.x,B.x,D.x),z0=Math.min(A.z,B.z,D.z),z1=Math.max(A.z,B.z,D.z),y0=Math.min(A.y,B.y,D.y),y1=Math.max(A.y,B.y,D.y);let hot=false;
-   for(let a=F(x0);a<=F(x1)&&!hot;a++)for(let b=F(z0);b<=F(z1)&&!hot;b++){const q=G.get(K(a,b));if(q)for(const t of q)if(y1>t.y+lo&&y0<t.y+t.h&&t.h>t.lo&&t.x+t.r>x0&&t.x-t.r<x1&&t.z+t.r>z0&&t.z-t.r<z1){hot=true;break;}}if(!hot)continue;   // 地面、離樹還有一段的不用細看
-   const k=Math.max(1,Math.ceil(ln/.5));for(let e=0;e<=k;e++)for(let f=0;f<=k-e;f++){const v=e/k,w=f/k,z=1-v-w;pt(A.x*z+B.x*v+D.x*w,A.y*z+B.y*v+D.y*w,A.z*z+B.z*v+D.z*w,lo,ch);}}},
-  near=(g,mm)=>{if(!g.boundingBox)g.computeBoundingBox();bx.copy(g.boundingBox).applyMatrix4(mm);return T.some(t=>t.x+t.R>bx.min.x&&t.x-t.R<bx.max.x&&t.z+t.R>bx.min.z&&t.z-t.R<bx.max.z);},ground=new Set([MAT.terrain,MAT.road,MAT.roadGloss,MAT.roadWet,MAT.mark,MAT.tree,MAT.birch,MAT.twig]),M=new THREE.Matrix4(),ppl=new Set([...(P14.ims||[]),V22.dec,V22.decT]);for(const k in V23C.types){ppl.add(V23C.types[k].near);ppl.add(V23C.types[k].far);}
- world.traverse(o=>{if(!o.isMesh||!o.geometry||!o.material)return;const u=o.userData,m=Array.isArray(o.material)?o.material[0]:o.material,g=o.geometry,p=g.attributes.position;if(!o.visible&&!u.s2&&!u.v21s)return;if(!p||m.transparent&&m.opacity<.5||m.depthWrite===false||ground.has(m)||u.hdWall)return;
+ // 盒子碰得到哪幾棵（放進 hot）；離樹腳 lo 以下不算
+ const hot=[],box=(x0,x1,y0,y1,z0,z1,lo)=>{hot.length=0;if(x1<gx||x0>gX||z1<gz||z0>gZ)return 0;const a0=Math.max(0,(x0-gx)/C|0),a1=Math.min(nx-1,(x1-gx)/C|0),b0=Math.max(0,(z0-gz)/C|0),b1=Math.min(nz-1,(z1-gz)/C|0);
+  for(let a=a0;a<=a1;a++)for(let b=b0;b<=b1;b++)for(let j=head[a*nz+b];j>=0;j=nxt[j]){const t=T[own[j]];if(t.h>t.lo&&y1>t.y+lo&&y0<t.y+t.h&&t.x+t.r>x0&&t.x-t.r<x1&&t.z+t.r>z0&&t.z-t.r<z1&&(a0===a1&&b0===b1||hot.indexOf(t)<0))hot.push(t);}return hot.length;};
+ const bx=new THREE.Box3(),M=new THREE.Matrix4(),big=(g,mm)=>{if(!g.boundingBox)g.computeBoundingBox();bx.copy(g.boundingBox).applyMatrix4(mm);const p=bx.min,q=bx.max;return box(p.x,q.x,p.y,q.y,p.z,q.z,.8);};
+ // 一個網格的每個三角形：先用盒子濾掉附近沒有樹的，剩下的每 0.5 m 取一點，看在不在樹冠（圓錐）裡；在就一級一級縮，縮到碰不到為止（最小 2.4～3.2 m）
+ const go=(g,id,co,ch,lo0)=>{const p=g.attributes.position,ix=g.index&&g.index.array,P=p.isInterleavedBufferAttribute?null:p.array;if(!P||p.itemSize!==3)return;const cnt=ix?ix.length:p.count,q=id.elements,same=q[0]===1&&q[5]===1&&q[10]===1&&q[12]===0&&q[13]===0&&q[14]===0,V=[0,0,0,0,0,0,0,0,0];
+  for(let i=0;i+2<cnt;i+=3){const v0=ix?ix[i]:i;for(let c=0;c<3;c++){const v=(ix?ix[i+c]:i+c)*3,x=P[v],y=P[v+1],z=P[v+2];if(same){V[c*3]=x;V[c*3+1]=y;V[c*3+2]=z;}else{V[c*3]=q[0]*x+q[4]*y+q[8]*z+q[12];V[c*3+1]=q[1]*x+q[5]*y+q[9]*z+q[13];V[c*3+2]=q[2]*x+q[6]*y+q[10]*z+q[14];}}
+   const ax=V[0],ay=V[1],az=V[2],ux=V[3],uy=V[4],uz=V[5],wx=V[6],wy=V[7],wz=V[8],x0=Math.min(ax,ux,wx),x1=Math.max(ax,ux,wx),z0=Math.min(az,uz,wz),z1=Math.max(az,uz,wz);if(x1-x0>40||z1-z0>40)continue;const y0=Math.min(ay,uy,wy),y1=Math.max(ay,uy,wy);if(!box(x0,x1,y0,y1,z0,z1,lo0))continue;
+   let lo=lo0;if(ch&&co){const c1=co.getY(v0),c2=co.getZ(v0);if(c1>co.getX(v0)*1.08&&c1>c2*1.08)continue;if(c1>c2*1.25)lo=2.6;}   // 綠的＝樹葉、草；枯草色的矮東西不算
+   const k=Math.max(1,Math.ceil((x1-x0+y1-y0+z1-z0)/.5));for(let e=0;e<=k;e++)for(let f=0;f<=k-e;f++){const v=e/k,w=f/k,z=1-v-w,X=ax*z+ux*v+wx*w,Y=ay*z+uy*v+wy*w,Z=az*z+uz*v+wz*w;
+    for(let j=0;j<hot.length;j++){const t=hot[j],h=Y-t.y;if(h<lo||h>t.h||t.h<=t.lo)continue;const d2=(X-t.x)**2+(Z-t.z)**2;let c=t.r*(1-.95*h/t.h);if(d2>=c*c||ch&&sf(X,Z))continue;do{t.h=Math.max(t.lo,t.h*.84);t.r=t.R*Math.pow(t.h/t.H,.74);c=h<t.h?t.r*(1-.95*h/t.h):0;}while(t.h>t.lo&&d2<c*c);const kk=wdKey(t.x,t.z);hit.set(kk,Math.min(hit.get(kk)||99,t.h));}}}};
+ const ground=new Set([MAT.terrain,MAT.road,MAT.roadGloss,MAT.roadWet,MAT.mark,MAT.tree,MAT.birch,MAT.twig]),ppl=new Set([...(P14.ims||[]),V22.dec,V22.decT]);for(const k in V23C.types){ppl.add(V23C.types[k].near);ppl.add(V23C.types[k].far);}
+ world.updateMatrixWorld(true);world.traverse(o=>{if(!o.isMesh||!o.geometry||!o.material)return;const u=o.userData,m=Array.isArray(o.material)?o.material[0]:o.material,g=o.geometry,p=g.attributes.position;if(!o.visible&&!u.s2&&!u.v21s)return;if(!p||m.transparent&&m.opacity<.5||m.depthWrite===false||ground.has(m)||u.hdWall)return;
   if(!u.v21s&&!u.s2&&!u.v25&&!u.nis&&o.parent!==world)return;   // 車、人、動物（會動的）不看：只看直接放在世界裡、不會動的
-  if(o.isInstancedMesh){if(p.count>1500||ppl.has(o)||m.alphaTest>0||u.f24||u.s2t||u.r2t||u.hq||u.nis||u.hdProp||u.lbTree||u.lbNo||u.v19||treeIMs.includes(o))return;const w=VIS2.win&&VIS2.win.find(q=>q.o===o),n=w?w.n:o.count;for(let i=0;i<n;i++){if(w)M.fromArray(w.MS,i*16);else o.getMatrixAt(i,M);const e=M.elements;if(e[0]===0&&e[5]===0||!G.has(K(F(e[12]),F(e[14]))))continue;M.premultiply(o.matrixWorld);if(near(g,M)&&bx.max.x-bx.min.x<12&&bx.max.z-bx.min.z<12)go(g,M,null,false,1.4);}return;}   // 標誌、桿子、路燈
-  const site=u.nis==='site',ch=!!(u.v21s||u.s2||u.v25);if(!site&&!ch&&(u.nis||p.count>=(m.map?12000:2400)))return;if(!near(g,o.matrixWorld))return;if(!site&&!ch&&!m.map&&p.count>400&&(bx.max.x-bx.min.x>30||bx.max.z-bx.min.z>30||bx.max.y-bx.min.y<1.5))return;
+  if(o.isInstancedMesh){if(p.count>1500||ppl.has(o)||m.alphaTest>0||u.f24||u.s2t||u.r2t||u.hq||u.nis||u.hdProp||u.lbTree||u.lbNo||u.v19||treeIMs.includes(o))return;const w=VIS2.win&&VIS2.win.find(q=>q.o===o),n=w?w.n:o.count;if(seen.get(o)===n)return;seen.set(o,n);
+   for(let i=0;i<n;i++){if(w)M.fromArray(w.MS,i*16);else o.getMatrixAt(i,M);const e=M.elements;if(e[0]===0&&e[5]===0)continue;if(o.matrixWorld.elements[12]||o.matrixWorld.elements[14])M.premultiply(o.matrixWorld);if(big(g,M)&&bx.max.x-bx.min.x<12&&bx.max.z-bx.min.z<12)go(g,M,null,false,1.4);}return;}   // 標誌、桿子、路燈
+  const site=u.nis==='site',ch=!!(u.v21s||u.s2||u.v25);if(!site&&!ch&&(u.nis||p.count>=(m.map?12000:2400)))return;if(seen.get(o)===p.count)return;seen.set(o,p.count);if(!big(g,o.matrixWorld))return;if(!site&&!ch&&!m.map&&p.count>400&&(bx.max.x-bx.min.x>30||bx.max.z-bx.min.z>30||bx.max.y-bx.min.y<1.5))return;
   go(g,o.matrixWorld,g.attributes.color,ch,.8);});
  W.st.hs=(W.st.hs||0)+hit.size;if(!hit.size)return;const up=new Set(),fk=new Map();for(const t of T){const h=hit.get(wdKey(t.x,t.z));if(!h||h>=t.H)continue;const f=h/t.H,q=Math.pow(f,.74),a=t.e.a;fk.set(wdKey(t.x,t.z),q);for(let j=0;j<3;j++){a[t.k+j]*=q;a[t.k+4+j]*=f;a[t.k+8+j]*=q;}if(t.e.im)up.add(t.e.im);}
- for(const m of up)m.instanceMatrix.needsUpdate=true;R2.tcam=null;const d=V22.decT;if(d){const a=d.instanceMatrix.array;for(let i=0;i<d.instanceMatrix.count;i++){const h=hit.get(wdKey(a[i*16+12],a[i*16+14]));if(h)for(let j=0;j<11;j++)a[i*16+j]*=fk.get(wdKey(a[i*16+12],a[i*16+14]))||1;}d.instanceMatrix.needsUpdate=true;}
- visTreesCollect();f24PropsBuild(lv);}
+ for(const[k,q]of fk){const z=W.sz.get(k);if(z)z[1]*=q;}for(const m of up)m.instanceMatrix.needsUpdate=true;R2.tcam=null;const d=V22.decT;if(d){const a=d.instanceMatrix.array;for(let i=0;i<d.instanceMatrix.count;i++){const h=hit.get(wdKey(a[i*16+12],a[i*16+14]));if(h)for(let j=0;j<11;j++)a[i*16+j]*=fk.get(wdKey(a[i*16+12],a[i*16+14]))||1;}d.instanceMatrix.needsUpdate=true;}
+ visTreesCollect();if(F24P.L===lv)for(const t of T){const h=hit.get(wdKey(t.x,t.z));if(!h||h>=t.H)continue;const q=F24P.grid.get(Math.floor(t.x/16)*65536+Math.floor(t.z/16));if(q)for(const o of q)if(o.k==='tree'&&!o.wd&&Math.abs(o.x-t.x)<.02&&Math.abs(o.z-t.z)<.02){o.wd=1;const f=h/t.H,sc=(o.y1-o.y0)/8*f;o.y1=o.y0+8*sc;o.r=.35*Math.max(.6,sc);}}}
 function wdPass(lv){try{const t=performance.now();wdHouses(lv);WD18.st.ms=+((WD18.st.ms||0)+performance.now()-t).toFixed(1);}catch(e){wdLog(e,'houses');}}
 // 有的關（通學路、KYT…）蓋完世界、進關時才再加房子：開車前場景東西變多就再看一次（最多 4 次），碰撞掃描（開車 2 秒內）之前也看；之後不再動
 function wdLate(end){const W=WD18;if(W.pw===world&&world&&world.children.length!==W.pc){W.pc=world.children.length;wdPass(L);if(++W.pn>3)end=true;}if(end){W.pw=null;W.soft=[];}}
 {let w=()=>{const _b=buildWorld;buildWorld=function(lv){WD18.soft=[];let r;try{r=_b.apply(this,arguments);}finally{WD18.pn=0;wdPass(lv);WD18.pw=world;WD18.pc=world?world.children.length:0;}return r;};const _vf=visFrame;visFrame=function(){if(WD18.pw&&(state!=='run'||stats.t<.3))wdLate();return _vf.apply(this,arguments);};const _n=n5StatBuild;n5StatBuild=function(){if(WD18.pw)wdLate(stats.t>1);return _n.apply(this,arguments);};};for(let i=0;i<6;i++){const f=w;w=()=>queueMicrotask(f);}w();}   // 包在最外層：高畫質換樹、房子都蓋完之後
+/* ---------- 樹影：片數不能比改前多 ----------
+   影子是一條一條貼地的方片，樹的大小一變，切成幾片、哪幾片貼不平要丟掉都會跟著變 → 中等以上的樹（原本的七成以上）用原本那棵的影子；
+   變成小樹的：分層樹只留腳下那一圈暗影，其他的照新的大小畫、離路 15 m 外的不畫。 */
+{const _s=lbShSources;lbShSources=function(){const out=_s.apply(this,arguments);if(!WD18.on||!WD18.sz.size)return out;try{return out.filter(o=>{const q=WD18.sz.get(wdKey(o.x,o.z));if(q==null||o.t==='box'&&o.fl)return true;if(o.H<q[0]*.72)return o.t!=='con'&&Math.abs(o.d)<=15;if(o.top!=null)o.top+=q[0]-o.H;o.H=q[0];if(o.t!=='pole'){o.hx/=q[1];o.hz/=q[1];o.r/=q[1];}return true;});}catch(e){wdLog(e,'shade');return out;}};}

@@ -2,12 +2,12 @@
    原因：分層樹（VIS4）本來就有一點雪，可是高畫質的街景樹（輕井澤、札幌…的杉和落葉松）、八甲田的椴松用的是夏天那一套模型，整棵綠的。
    做法：全部在著色器裡（不加三角形、不加繪製次數、不加貼圖）。樹的模型加一個頂點屬性 wds＝這一點在「這一層枝葉」的高低：
      1～2＝一層裡從下緣到尖端、3～4＝遠景整棵一個圓錐（畫的時候再分成幾層）、5＝葉片卡、負的＝枝葉的背面；＋10＝落葉松（冬天落葉，褐色細枝）、＋20＝二世谷樹林（原本的白色先換成暗綠）。沒標的（樹幹、別的樹）＝0，什麼都不改。
-   雪量：每棵樹用自己的位置算（wdG 小＝多半整棵白，大＝有多有少），遠近、近景借樹、重玩都一樣。下雪的關最厚、陰天中等、晴天少一點；八甲田照高度：山腳沒有，往上越來越多，最多到一塊一塊的殘雪。
+   雪量：每棵樹用自己的位置算（wdG 小＝多半整棵白，大＝有多有少），遠近、近景借樹、重玩都一樣。下雪的關最厚、陰天中等、晴天少一點；大約三分之一的樹雪少一些、多露一點暗綠（wdB；使用者核准時要的小調整）；八甲田照高度：山腳沒有，往上越來越多，最多到一塊一塊的殘雪。
    雪只是比較亮的漆色（0.8，比地上的雪暗），照樣吃光、霧、夜晚，不會自己發亮。落葉樹、白樺的枝條上緣也有一點雪；路邊的笹、竹叢調暗、上緣積雪。
    只有雪地關開（wdSnowOf）；別的關 wdK＝0，顏色跟原本一模一樣。 */
-const WDS={on:true,K:{value:0},G:{value:.5},A:{value:1},N:{value:.13},Y:{value:new THREE.Vector2(-1e6,-1e5)},lv:null,sn:0};
-const WDS_V='attribute float wds;uniform float wdK,wdG,wdA,wdN;uniform vec2 wdY;varying vec4 vWd;varying vec3 vWq;\n',WDS_F='varying vec4 vWd;varying vec3 vWq;\n';
-const WDS_AMT='vec2 wip=instanceMatrix[3].xz;float wh=fract(sin(dot(wip,vec2(.1271,.3117)))*4375.85),wa=wdK*wdA*(.1+.9*pow(wh,wdG))*smoothstep(wdY.x,wdY.y,instanceMatrix[3].y);';
+const WDS={on:true,K:{value:0},G:{value:.5},A:{value:1},N:{value:.13},B:{value:0},Y:{value:new THREE.Vector2(-1e6,-1e5)},lv:null,sn:0,mats:new Map()};   // mats：原本的著色器（測試比對「沒有雪的關一點都沒變」用）
+const WDS_V='attribute float wds;uniform float wdK,wdG,wdA,wdN,wdB;uniform vec2 wdY;varying vec4 vWd;varying vec3 vWq;\n',WDS_F='varying vec4 vWd;varying vec3 vWq;\n';
+const WDS_AMT='vec2 wip=instanceMatrix[3].xz;float wh=fract(sin(dot(wip,vec2(.1271,.3117)))*4375.85),wr=fract(wh*173.31),wa=wdK*wdA*(.1+.9*pow(wh,wdG))*(1.-wdB*step(wr,.36)*(.55+1.1*wr))*smoothstep(wdY.x,wdY.y,instanceMatrix[3].y);';
 const WDS_FRAG=`#include <color_fragment>
 	if(vWd.y>.001&&vWd.x>.5){float v=mod(vWd.x,10.),t=v<2.5?v-1.:v<4.5?fract((v-3.)*5.5):.3;
 	 float n=sin(vWq.x*5.3+vWq.y*3.7+vWd.z*40.)*sin(vWq.z*5.9-vWq.y*4.3+vWd.z*23.)+.7*sin(vWq.y*9.1+vWq.x*8.7+vWd.z*11.)*sin(vWq.z*9.3-vWq.y*5.1+vWq.x*2.);
@@ -16,14 +16,14 @@ const WDS_FRAG=`#include <color_fragment>
 // 枝葉的底色：暗、偏灰的綠（落葉松＝灰褐）；w＝wds
 const WDS_BASE=`{float wf=mod(abs(wds),10.);float lm=min(dot(vColor.xyz,vec3(.3,.55,.15)),.07);vec3 dg=abs(wds)>19.5?vec3(.02,.034,.028)*(.8+.5*wh):abs(wds)>9.5?vec3(.13,.095,.07)*(.55+lm*7.):mix(vec3(lm),min(vColor.xyz,vec3(.09)),.5)*vec3(.92,1.,.96)*.8;
 	 if(wds<0.)dg*=.6;vColor.xyz=mix(vColor.xyz,dg,wdK*smoothstep(wdY.x,wdY.y,instanceMatrix[3].y));}`;
-function wdsUni(sh){sh.uniforms.wdK=WDS.K;sh.uniforms.wdG=WDS.G;sh.uniforms.wdA=WDS.A;sh.uniforms.wdN=WDS.N;sh.uniforms.wdY=WDS.Y;}
+function wdsUni(sh){sh.uniforms.wdK=WDS.K;sh.uniforms.wdG=WDS.G;sh.uniforms.wdA=WDS.A;sh.uniforms.wdN=WDS.N;sh.uniforms.wdB=WDS.B;sh.uniforms.wdY=WDS.Y;}
 function wdsShade(sh,base){wdsUni(sh);sh.vertexShader=WDS_V+sh.vertexShader.replace('#include <project_vertex>',`vWd=vec4(0.);vWq=position;
 #ifdef USE_INSTANCING
 	if(wdK>0.&&abs(wds)>.5){${WDS_AMT}
 	 vWd=vec4(wds,wa,fract(wh*57.3),wdN);${base?WDS_BASE:''}}
 #endif
 #include <project_vertex>`);sh.fragmentShader=WDS_F+sh.fragmentShader.replace('#include <color_fragment>',WDS_FRAG);}
-function wdsMat(m,fn,tag){if(!m||m.userData.wds)return m;m.userData.wds=1;const p=m.onBeforeCompile,k=m.customProgramCacheKey.call(m);m.onBeforeCompile=function(sh,r){if(p)p.call(this,sh,r);fn(sh);};m.customProgramCacheKey=()=>k+'|wds'+tag;m.needsUpdate=true;return m;}
+function wdsMat(m,fn,tag){if(!m||m.userData.wds)return m;m.userData.wds=1;const p=m.onBeforeCompile,k=m.customProgramCacheKey.call(m);WDS.mats.set(m,[p,k]);m.onBeforeCompile=function(sh,r){if(p)p.call(this,sh,r);fn(sh);};m.customProgramCacheKey=()=>k+'|wds'+tag;m.needsUpdate=true;return m;}
 /* 分層樹：雪地關整個換成新的雪（原本的頂點雪色不用），樹種的綠保留、調暗 */
 wdsMat(MAT.tree,sh=>{wdsShade(sh,false);const a='\t#ifdef USE_INSTANCING_COLOR\n\t vColor.xyz*=instanceColor;',b=sh.vertexShader;sh.vertexShader=b.replace(a,`	 if(wdK>0.&&!tk&&sp<4.5){float lm=dot(gr,vec3(.3,.55,.15)),up=normalize(objectNormal).y;vColor.xyz=mix(vColor.xyz,mix(vec3(lm),gr,.5)*.42*mix(.55,1.,smoothstep(-.6,.2,up)),wdK);}
 `+a);if(sh.vertexShader===b)wdLog(new Error('tree shader'),'snow');},'t');
@@ -61,7 +61,7 @@ for(const g of[TREE_GEO,VIS_TREE_LO,VIS_TREE_ULO])try{wdsTag(g,0);}catch(e){wdLo
 /* ---------- 哪些關有雪、多少 ---------- */
 function wdSnowOf(lv){if(!lv||!world||lv.quiz)return 0;if(hdIs(lv))return 2;if(typeof F18W!=='undefined'&&F18W.on&&F18W.world===world)return 3;return v21sOn(lv)||nkIs(lv)?0:1;}
 function wdSnowFrame(){const lv=L,k=WDS.on?wdSnowOf(lv):0;WDS.K.value=k?1:0;if(!k)return;if(WDS.lv!==world){WDS.lv=world;WDS.Y.value.set(-1e6,-1e5);if(k===2)WDS.Y.value.set(posAt(540,0).y,posAt(1150,0).y);}
- const hv=VISW.heavy||lv.key==='niseko',cl=VISW.key==='clear';WDS.G.value=k===2?.8:k===3?1.1:hv?.5:cl?1.05:.75;WDS.N.value=k===2?.30:k===3?.2:.09;WDS.A.value=k===2?.42:k===3?.45:hv?1:cl?.9:.97;}
+ const hv=VISW.heavy||lv.key==='niseko',cl=VISW.key==='clear';WDS.G.value=k===2?.8:k===3?1.1:hv?.5:cl?1.05:.75;WDS.B.value=k===1?.8:0;WDS.N.value=k===2?.30:k===3?.2:.09;WDS.A.value=k===2?.42:k===3?.45:hv?1:cl?.9:.97;}
 {const _vf=visFrame;visFrame=function(){try{wdSnowFrame();}catch(e){wdLog(e,'snow frame');}return _vf.apply(this,arguments);};}
 try{if(window.__dojo)window.__dojo.tree18={WD18,WD_LV,WDS};}catch(e){wdLog(e,'dojo');}
 /* ===== [1.8-TREE] end ===== */

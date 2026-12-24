@@ -1,0 +1,13 @@
+// [1.8-TREE] 改前改後同一個位置，每一個物件各畫幾個三角形、差在誰：tools/tree18/run.sh tools/tree18/tridiff.js <off|on> <關卡:里程,…>
+const {open}=require('../hq/lib');const HQV=process.argv[2],L0=process.argv[3].split(',').map(x=>x.split(':'));
+const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:HQV,car:'yaris',region:'tw'});
+(async()=>{const {br,pg,errs}=await open(360,640,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.lpTip','1');`});
+ try{await pg.evaluate(require('./collect'));await pg.evaluate(require('./load'));await pg.evaluate(q=>{window.__ev('hqSetLevel')(q);},HQV);
+  for(const[k,s]of L0){const r=await pg.evaluate(async([k,s])=>{const E=window.__ev,D=window.__dojo,R=E('renderer'),raf=()=>new Promise(r=>requestAnimationFrame(r)),out=[],t=[];
+    for(const on of[false,true]){const t0=performance.now();await window.__load(k,on);t.push(Math.round(performance.now()-t0));D.teleport(+s,0);for(let n=0;n<4;n++)D.runFrame(1/60,{thr:0,brk:1,steer:0});for(let n=0;n<14;n++)await raf();E('for(const t of TR.cars){t.active=false;t.obj.visible=false;}lbShAll()');for(let n=0;n<9;n++)await raf();
+     const T={},f0=R.renderBufferDirect,mats=Object.entries(E('MAT')),cam0=E('camera');R.renderBufferDirect=function(cam,sc,g,m,o){const a=R.info.render.triangles;f0.apply(this,arguments);const d=R.info.render.triangles-a;const mn=mats.find(e=>e[1]===m);let p=o,own='';while(p){if(p===E('car'))own='車';p=p.parent;}
+       if(o===E('V22S.tuft')||o.userData.v23)return;const key=(m.isMeshDepthMaterial?'影 ':cam!==cam0?'鏡 ':'')+own+(mn?mn[0]:m.type)+(o.isInstancedMesh?' IM':'')+' '+Object.keys(o.userData).slice(0,4).join('+')+' g'+(g.index?g.index.count:g.attributes.position.count)/3;const e=T[key]||(T[key]=[0,0,0]);e[0]+=d;e[1]++;e[2]+=o.isInstancedMesh?o.count:0;};
+     R.info.autoReset=false;R.info.reset();await raf();const tot=R.info.render.triangles;R.info.autoReset=true;R.renderBufferDirect=f0;out.push([Object.values(T).reduce((a,e)=>a+e[0],0),T]);}
+    const d=[];for(const q of new Set([...Object.keys(out[0][1]),...Object.keys(out[1][1])])){const a=out[0][1][q]||[0,0,0],b=out[1][1][q]||[0,0,0];if(a[0]!==b[0])d.push([q,'改前',a.join('/'),'改後',b.join('/'),b[0]-a[0]].join(' '));}
+    return{tot:[out[0][0],out[1][0]],d,t,st:JSON.stringify(E('WD18.st'))};},[k,s]);console.log(k,s,r.tot.join(' → '),'差',r.tot[1]-r.tot[0],'載入 ms',r.t.join(' → '),r.st);for(const x of r.d)console.log('   ',x);}
+ }catch(e){console.log('EXC',String(e).slice(0,500));}finally{if(errs.length)console.log('errs',JSON.stringify(errs.slice(0,3)));await br.close();}})();
