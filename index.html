@@ -39347,7 +39347,7 @@ function rtUi(){const U=RT.ui;if(U.bl)return U;const hud=$('hud');
   '.rt-card{position:fixed;z-index:30;right:12px;top:170px;width:112px;box-sizing:border-box;padding:6px 6px 7px;border-radius:12px;background:rgba(10,16,23,.8);border:1.5px solid rgba(255,255,255,.28);pointer-events:none}.rt-card[hidden]{display:none}.rt-card canvas{display:block;width:100%;height:auto}.rt-dots{display:flex;gap:5px;justify-content:center;margin-top:5px}.rt-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25)}.rt-dots i.now{background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}.rt-dots i.ok{background:#3fd98a}.rt-dots i.ng{background:#ff6a5a}'+
   '@media (orientation:portrait){html[lang="en"] #app.touch-mode #hud.rt-nar #coach,html[lang="en"].gm-fs-l #app.touch-mode #hud.rt-nar #coach,html[lang="en"].gm-fs-xl #app.touch-mode #hud.rt-nar #coach{max-width:var(--rt-cw)!important;-webkit-line-clamp:4;line-clamp:4;max-height:calc(5.2em + 12px)}}'+
   '@media (orientation:landscape){.rt-card{top:64px;right:calc(12px + env(safe-area-inset-right,0px))}}');return U;}
-function rtUiHide(){const U=RT.ui;if(U.bl){U.bl.hidden=true;U.card.hidden=true;rtNar();}}
+function rtUiHide(){const U=RT.ui;if(U.bl){U.bl.hidden=true;U.card.hidden=true;U.btp=0;rtNar();}}
 // 英文直拿：號誌小卡出來時，教練的話最寬只到小卡左邊，放不下就多折一行（中文的提示短、放在別的位置，不動）
 function rtNar(){const U=RT.ui;try{const h=$('hud');let v='';if(!U.card.hidden&&I18N.on&&innerHeight>innerWidth){const r=U.card.getBoundingClientRect(),c=coachEl.hidden?0:coachEl.getBoundingClientRect().left;if(r.width)v=Math.max(140,Math.round(r.left-Math.max(12,c)-8))+'px';}
   if(v===(U.nar||''))return;U.nar=v;h.style.setProperty('--rt-cw',v||'none');h.classList.toggle('rt-nar',!!v);I18N.cfit=null;i18nCoachFit();}catch(e){rtLog(e,'nar');}}
@@ -39362,7 +39362,9 @@ function rtHud(st){const U=rtUi(),N=st&&st.rt,on=!!(N&&N.S&&state==='run'&&rtIs(
   for(let i=0;i<5;i++){const e=U.dots.children[i],r=N.res[i];e.className=r?(r.v.length?'ng':'ok'):i===N.k?'now':'';}}}
 // 直拿放右上角：排在檔位（P R N D B）和速限牌下面，不互相蓋
 // 橫拿：右轉燈按鈕固定在方向盤正上方（英文的教練提示會排到左邊第二行，原本的位置會蓋到）
-function rtBtnPos(){const U=RT.ui;try{const w=innerWidth>innerHeight&&$('wheelpad'),r=w&&w.getBoundingClientRect(),t=r&&r.height&&r.left<innerWidth*.4?Math.round(r.top-(U.bl.offsetHeight||54)-8)+'px':'';if(U.bl.style.top!==t)U.bl.style.top=t;}catch(e){rtLog(e,'btn');}}
+// 英文直拿：教練的話會折 3～4 行，螢幕矮的時候按鈕往下讓開（同一趟只往下、不來回跳）；中文不動
+function rtBtnPos(){const U=RT.ui;try{const land=innerWidth>innerHeight,w=$('wheelpad'),r=w&&w.getBoundingClientRect(),h=U.bl.offsetHeight||54;let t=land&&r&&r.height&&r.left<innerWidth*.4?Math.round(r.top-h-8)+'px':'';
+  if(!land&&I18N.on){const c=getComputedStyle(coachEl),lh=parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.35,n=/gm-fs-x?l/.test(document.documentElement.className)?4:3;U.btp=Math.max(U.btp||0,Math.round((I18N.ctop||120)+n*lh+20));if(U.btp>innerHeight/2-74)t=(r&&r.height?Math.min(U.btp,Math.round(r.top-h-8)):U.btp)+'px';}if(U.bl.style.top!==t)U.bl.style.top=t;}catch(e){rtLog(e,'btn');}}
 function rtCardPos(){const U=RT.ui;try{const cs=U.card.style;
   // 橫拿（觸控）：排在右上角檔位和踏板中間，大小照剩下的高度；不顯示 5 個點（放不下）
   const land=innerWidth>innerHeight,g=land&&$('m9gear'),pd=land&&$('pGas'),gr=g&&g.getBoundingClientRect(),pr=pd&&pd.getBoundingClientRect(),fit=!!(gr&&pr&&gr.height&&pr.height&&pr.top-gr.bottom>62);U.dots.hidden=fit;U.dots.style.display=fit?'none':'';cs.width='';
