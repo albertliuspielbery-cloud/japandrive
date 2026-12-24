@@ -533,7 +533,11 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 
 - `設計.md`＝關卡、判定、規則出處。`p1_data.js`（路線、路口位置的數字）、`p2_build.js`（標線、號誌、街廓、車走的線）、`p3_run.js`（號誌順序、車流、判定、教練）、`p35_img.js`（題庫圖，`quizimg.js` 產生）、`p4_ui.js`（按鈕、小卡、重播片段、講評、開始頁、大補帖、題庫）→ `inject.py` 塞進 index.html。
 - `run.sh <腳本.js> [參數]`＝重建＋拿鎖跑一支（`NOBUILD=1` 不重建、`TMO=` 秒數）。`dev.js <off|on|ultra> run:{} shot:<場景> tri:<場景> brief book result quiza levels`：自動駕駛一趟、截圖、三角形分項；`auto.js`＝頁內自動駕駛和各種錯法；`final.py`＝給使用者看的圖。
-- 測試 `suites/tright18.js`（`ONLY=build,drive,bad,review,ghost,hq,region,en,quiz,leave`、`HQS=off,on,ultra`）；橫拿、換車、英文：`land.js <zh|en> <車,…|auto4> <寬x高>`。
+- 測試 `suites/tfix18.js`（`ONLY=cars,levels,text`、`HQS=on,ultra`、`LV=`、`APP17=<舊的 app/www/index.html>`＝重現）。
+
+## 1.7 舊問題修正（`tools/fix18/`，[1.8-FIX]）
+
+- `p1_fix.js`＝遠處車子的輪子補 `wz`、`ui23Mistakes()` 拿掉重複的「違規：」；`inject.py` 塞進 index.html（`REMOVE=1` 拿掉，看修之前）。`shots.js <before|after>` 拍圖、`compose.py` 做對照圖。
 
 ## 雲端長測（`tools/ci.sh`、`tools/ci/`、`.github/workflows/tests.yml`，[1.8-CI]）
 
