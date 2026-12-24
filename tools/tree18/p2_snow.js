@@ -1,7 +1,7 @@
 /* ---------- 雪地關的樹：每一層枝葉上面積雪、下面和內側露出暗綠（使用者看輕井澤：「雪地都是綠樹也蠻怪的」） ----------
    原因：分層樹（VIS4）本來就有一點雪，可是高畫質的街景樹（輕井澤、札幌…的杉和落葉松）、八甲田的椴松用的是夏天那一套模型，整棵綠的。
    做法：全部在著色器裡（不加三角形、不加繪製次數、不加貼圖）。樹的模型加一個頂點屬性 wds＝這一點在「這一層枝葉」的高低：
-     1～2＝一層裡從下緣到尖端、3～4＝遠景整棵一個圓錐（畫的時候再分成幾層）、5＝葉片卡、負的＝枝葉的背面；＋10＝落葉松（冬天落葉，褐色細枝）、＋20＝二世谷樹林（原本的白色先換成暗綠）。沒標的（樹幹、別的樹）＝0，什麼都不改。
+     1～2＝一層裡從下緣到尖端（6～7＝遠景模型的，層數少，雪多給一點才跟近看一樣白）、3～4＝遠景整棵一個圓錐（畫的時候再分成幾層）、5＝葉片卡、負的＝枝葉的背面；＋10＝落葉松（冬天落葉，褐色細枝）、＋20＝二世谷樹林（原本的白色先換成暗綠）。沒標的（樹幹、別的樹）＝0，什麼都不改。
    雪量：每棵樹用自己的位置算（wdG 小＝多半整棵白，大＝有多有少），遠近、近景借樹、重玩都一樣。下雪的關最厚、陰天中等、晴天少一點；大約三分之一的樹雪少一些、多露一點暗綠（wdB；使用者核准時要的小調整）；八甲田照高度：山腳沒有，往上越來越多，最多到一塊一塊的殘雪。
    雪只是比較亮的漆色（0.8，比地上的雪暗），照樣吃光、霧、夜晚，不會自己發亮。落葉樹、白樺的枝條上緣也有一點雪；路邊的笹、竹叢調暗、上緣積雪。
    只有雪地關開（wdSnowOf）；別的關 wdK＝0，顏色跟原本一模一樣。 */
@@ -9,10 +9,10 @@ const WDS={on:true,K:{value:0},G:{value:.5},A:{value:1},N:{value:.13},B:{value:0
 const WDS_V='attribute float wds;uniform float wdK,wdG,wdA,wdN,wdB;uniform vec2 wdY;varying vec4 vWd;varying vec3 vWq;\n',WDS_F='varying vec4 vWd;varying vec3 vWq;\n';
 const WDS_AMT='vec2 wip=instanceMatrix[3].xz;float wh=fract(sin(dot(wip,vec2(.1271,.3117)))*4375.85),wr=fract(wh*173.31),wa=wdK*wdA*(.1+.9*pow(wh,wdG))*(1.-wdB*step(wr,.36)*(.55+1.1*wr))*smoothstep(wdY.x,wdY.y,instanceMatrix[3].y);';
 const WDS_FRAG=`#include <color_fragment>
-	if(vWd.y>.001&&vWd.x>.5){float v=mod(vWd.x,10.),t=v<2.5?v-1.:v<4.5?fract((v-3.)*5.5):.3;
+	if(vWd.y>.001&&vWd.x>.5){float v=mod(vWd.x,10.),t=v<2.5?v-1.:v<4.5?fract((v-3.)*5.5):v<5.5?.3:v-6.,wy=vWd.y+(v<2.5||v>4.5&&v<5.5?0.:v<4.5?.17:.10)*smoothstep(0.,.15,vWd.y);
 	 float n=sin(vWq.x*5.3+vWq.y*3.7+vWd.z*40.)*sin(vWq.z*5.9-vWq.y*4.3+vWd.z*23.)+.7*sin(vWq.y*9.1+vWq.x*8.7+vWd.z*11.)*sin(vWq.z*9.3-vWq.y*5.1+vWq.x*2.);
 	 float sh=1.05*smoothstep(.20,.95,t)+.72*(1.-smoothstep(.02,.15,t));
-	 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88)*(.92+.05*n),smoothstep(.30,.42,vWd.y+.24*smoothstep(0.,.12,vWd.y)+vWd.w*n-sh));}`;
+	 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.82,.88)*(.92+.05*n),smoothstep(.30,.42,wy+.24*smoothstep(0.,.12,vWd.y)+vWd.w*n-sh));}`;
 // 枝葉的底色：暗、偏灰的綠（落葉松＝灰褐）；w＝wds
 const WDS_BASE=`{float wf=mod(abs(wds),10.);float lm=min(dot(vColor.xyz,vec3(.3,.55,.15)),.07);vec3 dg=abs(wds)>19.5?vec3(.02,.034,.028)*(.8+.5*wh):abs(wds)>9.5?vec3(.13,.095,.07)*(.55+lm*7.):mix(vec3(lm),min(vColor.xyz,vec3(.09)),.5)*vec3(.92,1.,.96)*.8;
 	 if(wds<0.)dg*=.6;vColor.xyz=mix(vColor.xyz,dg,wdK*smoothstep(wdY.x,wdY.y,instanceMatrix[3].y));}`;
@@ -44,16 +44,16 @@ wdsMat(MAT.twig,sh=>{wdsUni(sh);sh.vertexShader=WDS_V.replace('attribute float w
 for(const m of[F24.trees.mat,HQ_.mat,S2.tmat])if(m)wdsMat(m,sh=>wdsShade(sh,true),'x');
 /* ---------- 幫模型標「哪一層的哪個高度」 ---------- */
 // 同一個錐（頂點位置連在一起的三角形）＝一層；t＝層裡的高度；朝下的面＝背面；褐色細長的＝樹幹（不標）
-function wdsTag(g,add){if(!g||!g.attributes||g.attributes.wds)return g;const P=g.attributes.position,C=g.attributes.color,tk=g.attributes.vtk,n=P.count,ix=g.index,out=new Float32Array(n);if(ix){g.setAttribute('wds',new THREE.BufferAttribute(out,1));return g;}
+function wdsTag(g,add,lo){if(!g||!g.attributes||g.attributes.wds)return g;const P=g.attributes.position,C=g.attributes.color,tk=g.attributes.vtk,n=P.count,ix=g.index,out=new Float32Array(n);if(ix){g.setAttribute('wds',new THREE.BufferAttribute(out,1));return g;}
  const id=new Map(),par=[],f=i=>{while(par[i]!==i)i=par[i]=par[par[i]];return i;},key=i=>P.getX(i).toFixed(3)+','+P.getY(i).toFixed(3)+','+P.getZ(i).toFixed(3),V=[];
  for(let i=0;i<n;i++){const k=key(i);let q=id.get(k);if(q==null){q=par.length;par.push(q);id.set(k,q);}V.push(q);}for(let i=0;i<n;i+=3){const a=f(V[i]);par[f(V[i+1])]=a;par[f(V[i+2])]=f(a);}
  const G=new Map();let top=0,bot=1e9;for(let i=0;i<n;i++){const k=f(V[i]);let q=G.get(k);if(!q)G.set(k,q={y0:1e9,y1:-1e9,r:0,br:0,c:0});const y=P.getY(i),r=Math.hypot(P.getX(i),P.getZ(i));q.y0=Math.min(q.y0,y);q.y1=Math.max(q.y1,y);q.r=Math.max(q.r,r);q.c++;if(C&&C.getX(i)>C.getY(i)*1.05)q.br++;top=Math.max(top,y);bot=Math.min(bot,y);}
  const A=new THREE.Vector3(),B=new THREE.Vector3(),D=new THREE.Vector3();for(let i=0;i<n;i+=3){const q=G.get(f(V[i]));if(tk&&tk.getX(i)>.5||q.r<.45||q.br>q.c*.6&&q.r<.6)continue;A.fromBufferAttribute(P,i);B.fromBufferAttribute(P,i+1).sub(A);D.fromBufferAttribute(P,i+2).sub(A);const ny=B.cross(D).normalize().y,one=q.y1-q.y0>(top-bot)*.62;
-  for(let k=0;k<3;k++){const t=(P.getY(i+k)-q.y0)/Math.max(.01,q.y1-q.y0);out[i+k]=ny<-.12?-(1+add):(one?3:1)+t+add;}}
+  for(let k=0;k<3;k++){const t=(P.getY(i+k)-q.y0)/Math.max(.01,q.y1-q.y0);out[i+k]=ny<-.12?-(1+add):(one?3:lo?6:1)+t+add;}}
  g.setAttribute('wds',new THREE.BufferAttribute(out,1));return g;}
-for(const g of[TREE_GEO,VIS_TREE_LO,VIS_TREE_ULO])try{wdsTag(g,0);}catch(e){wdLog(e,'tag');}
+for(const g of[TREE_GEO,VIS_TREE_LO,VIS_TREE_ULO])try{wdsTag(g,0,g===VIS_TREE_LO);}catch(e){wdLog(e,'tag');}
 {const l=lbTreeHQGeo;lbTreeHQGeo=function(){return wdsTag(l.apply(this,arguments),0);};
- const two=(G,sp)=>{if(G&&/^(cedar|larch|hinoki|hdfir)$/.test(sp)){const a=sp==='larch'?10:0;wdsTag(G.hi,a);wdsTag(G.lo,a);}return G;};
+ const two=(G,sp)=>{if(G&&/^(cedar|larch|hinoki|hdfir)$/.test(sp)){const a=sp==='larch'?10:0;wdsTag(G.hi,a);wdsTag(G.lo,a,1);}return G;};
  const f=f24TreeGeo;f24TreeGeo=function(sp){return two(f.apply(this,arguments),sp);};const h=hqTreeGeo;hqTreeGeo=function(sp){const G=h.apply(this,arguments);return S2.on?G:two(G,sp);};
  const s=s2TreeGeo;s2TreeGeo=function(sp){const G=s.apply(this,arguments);if(G&&/^(cedar|hinoki|larch)$/.test(sp)&&!G.hi.attributes.wds)for(const g of[G.hi,G.lo]){const P=g.attributes.position,N=g.attributes.normal,o=new Float32Array(P.count),b=sp==='larch'?10:0;for(let i=0;i<P.count;i++)if(Math.hypot(P.getX(i),P.getZ(i))>.3||P.getY(i)>2.4)o[i]=N.getY(i)>.2?5+b:-(1+b);g.setAttribute('wds',new THREE.BufferAttribute(o,1));}return G;};
  const n=nisTreeGeo;nisTreeGeo=function(k){const g=n.apply(this,arguments);if(k<2)wdsTag(g,20);return g;};

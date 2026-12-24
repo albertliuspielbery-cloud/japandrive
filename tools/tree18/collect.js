@@ -6,7 +6,7 @@ module.exports=function(){const E=window.__ev;E(`(()=>{
  const W4=[.8,1.0,1.6,.62,.82];
  window.__trees=()=>{if(!world)return[];const out=[],M=new THREE.Matrix4(),P=new THREE.Vector3(),Q=new THREE.Quaternion(),S=new THREE.Vector3();
   const co=[];for(let i=0;i<pts.length;i+=6)co.push(i);const loc=(x,z)=>{if(L.pad)return[0,0];let b=0,bd=1e18;for(const i of co){const q=pts[i],dd=(q.x-x)**2+(q.z-z)**2;if(dd<bd){bd=dd;b=i;}}const l=locate(x,z,b);return[l.s,l.d];};
-  const add=(sys,sp,geo,im,i,o)=>{o=o||{};const gb=box(geo),hv=o.hv||1,wv=o.wv||1;const[s,d]=loc(P.x,P.z);out.push({sys,sp,x:P.x,y:P.y,z:P.z,H:(o.top||gb[0])*S.y*hv,R:gb[1]*S.x*(o.w||1)*wv,sx:S.x,sy:S.y,sz:S.z,s,d,i,yaw:Q.y});};
+  const add=(sys,sp,geo,im,i,o)=>{o=o||{};const gb=box(geo),hv=o.hv||1,wv=o.wv||1;const[s,d]=loc(P.x,P.z);out.push({sys,sp,x:P.x,y:P.y,z:P.z,H:(o.top||gb[0])*S.y*hv,R:gb[1]*S.x*(o.w||1)*wv,sx:S.x,sy:S.y,sz:S.z,s,d,i,yaw:Q.y,on:!im||i<(im.userData.nkTree?Math.round(im.userData.full*(NK.kt??.8)*(QL.trees??1)):im.userData.full?Math.round(im.userData.full*QL.trees):im.count)});};
   const each=(im,n,f,arr)=>{for(let i=0;i<n;i++){if(arr)M.fromArray(arr,i*16);else im.getMatrixAt(i,M);const e=M.elements;if(Math.abs(e[0])+Math.abs(e[5])+Math.abs(e[10])<1e-5)continue;M.decompose(P,Q,S);f(i);}};
   const lent=LB.tree&&LB.tree.w===world?LB.tree.lent:[],back=[];for(const o of lent){back.push([o.im,o.i,o.im.instanceMatrix.array.slice(o.i*16,o.i*16+16)]);o.im.instanceMatrix.array.set(o.m,o.i*16);}   // 近景借走的樹先當作還在原處
   const seen=new Set(),s2on=S2.swOn;
