@@ -87,18 +87,21 @@ queueMicrotask(()=>queueMicrotask(()=>{for(const l of LEVELS)m18Goal(l);}));{con
    但有的路口缺口是蓋完街景之後才打開的（租車到還車、跟著日文導航開、紅綠燈右轉…）→ 看得到、撞不到。
    做法：碰撞表建好後，大塊街景在離路面 0.6 m 切一刀，直立的面（有垂直的邊、頂端 ≥0.8 m）而且車開得到、還沒登記的，照切出來的線登記；兩面夾著的（牆的前後面）併成一片。
    草叢、灌木、三角錐這類矮的或軟的跟原本一樣不登記。只動登記，畫面不變；一關只算一次。檢查：tmerge18 ONLY=wall（tools/m18/wallscan.js）。 */
+// 開得到，而且再往外 0.15 m 還是開得到：貼在護欄、雪牆、匝道護欄這條線上的不算（那些本來就有自己的碰撞，擦到是刮、陷進去，不是撞牆）
+const m18Open=(s,d)=>s2Reach(s,d)&&s2Reach(s,d+(d>0?.15:-.15));
 const M18W={on:true,w:null,b:[],ms:0,cells:0,seg:0,tri:0};
 function m18WallCells(){const C={},B=new Map();let n=0,y0=1e9,y1=-1e9;
  C.f=new Set();const N=Math.ceil(totalLen/3)+1,op=[new Uint8Array(N),new Uint8Array(N)];for(let i=0;i<N;i++)for(let q=0;q<2;q++)if(s2Reach(i*3,q?4.4:-4.4)||s2Reach(i*3,q?8:-8))op[q].fill(1,Math.max(0,i-4),Math.min(N,i+5));   // 先找有缺口的里程（前後各多看 12 m），那裡才細看；彎道外側隔得比較開，多切幾份
  const put=(s,d)=>{const p=posAt(s,d),k=Math.floor(p.x/4)*65536+Math.floor(p.z/4),f=Math.floor(p.x)*65536+Math.floor(p.z);n++;if(!B.has(k))B.set(k,[s|0,pts[s|0].y]);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)C.f.add(f+i*65536+j);};
- for(let s=0;s<totalLen;s+=2)for(const d of[-4.2,4.2])if(s2Reach(s,d))put(s,d);   // 路邊（車身壓得到路肩外一點）：看板腳、護欄外的柱子
+ for(let s=0;s<totalLen;s+=2)for(const d of[-4.2,4.2])if(s2Reach(s,d))put(s,d);   // 路肩外的軟草坡、軟雪（車身陷得進去 0.45 m）：看板腳、柱子
  for(let i=0;i<N;i++)if(op[0][i]||op[1][i]){const m=2+Math.ceil(26*Math.abs((pts[Math.min(i*3,pts.length-1)]||{}).curv||0));for(let u=0;u<m;u++)for(let k2=0;k2<2;k2++)if(op[k2][i])for(let d=3.3;d<13;d+=1.05){const s=Math.min((i+u/m)*3,totalLen-1),q=k2?1:-1;if(s2Reach(s,d*q))put(s,d*q);}}
  C.n=n;if(!n)return C;let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;const U=[];for(const[k,q]of B){const a=Math.round(k/65536),b=k-a*65536;U.push([a,b,q]);a0=Math.min(a0,a);a1=Math.max(a1,a);b0=Math.min(b0,b);b1=Math.max(b1,b);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);}
  const R=4;a0-=R;b0-=R;const w=a1+R-a0+1,h=b1+R-b0+1,I=new Int32Array(w*h).fill(-1),E=new Uint8Array(w*h).fill(255);   // 往外 16 m：長的牆只有一端在開得到的地方
  for(let u=0;u<U.length;u++){const[a,b]=U[u];for(let i=-R;i<=R;i++)for(let j=-R;j<=R;j++){const e=i*i+j*j,c=(a+i-a0)*h+b+j-b0;if(e<E[c]){E[c]=e;I[c]=u;}}}
  C.at=(x,z)=>{const a=Math.floor(x/4)-a0,b=Math.floor(z/4)-b0;return a<0||b<0||a>=w||b>=h?-1:a*h+b;};C.I=I;C.E=E;C.U=U;C.big=(x,z)=>{for(let a=Math.floor(x/4);a<Math.floor(x/4)+8;a++)for(let b=Math.floor(z/4);b<Math.floor(z/4)+8;b++){const p=a-a0,q=b-b0;if(p>=0&&q>=0&&p<w&&q<h&&I[p*h+q]>=0)return true;}return false;};C.y0=y0;C.y1=y1;return C;}
 function m18WallSegs(C){const out=[],v=new THREE.Vector3(),bb=new THREE.Box3(),X=[0,0,0],Y=[0,0,0],Z=[0,0,0],big=new Map(),isB=(a,b)=>{const k=a*65536+b;let q=big.get(k);if(q===undefined)big.set(k,q=C.big(a*32,b*32));return q;};
- world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSprite)return;const u=o.userData,m=Array.isArray(o.material)?o.material[0]:o.material;if(!m||m===MAT.terrain||m===MAT.tree||m===MAT.birch||m===MAT.twig||m.depthWrite===false||m.transparent&&m.opacity<.5||u.dims)return;
+ world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSprite||o.name==='fkRail'||o.userData.hdWall||o.userData.nis)return;   // 匝道護欄、雪之迴廊的雪牆、防雪棚：自己有碰撞
+  const u=o.userData,m=Array.isArray(o.material)?o.material[0]:o.material;if(!m||m===MAT.terrain||m===MAT.tree||m===MAT.birch||m===MAT.twig||m.depthWrite===false||m.transparent&&m.opacity<.5||u.dims)return;
   for(let p=o;p&&p!==world;p=p.parent)if(!p.visible&&!(p===o&&(u.s2||u.v21s||u.v25)))return;   // 街景塊會照遠近藏起來，還是算有
   const g=o.geometry,P=g.attributes.position;if(!P)return;if(g.boundingBox)bb.copy(g.boundingBox);else{if(!g.boundingSphere)g.computeBoundingSphere();g.boundingSphere.getBoundingBox(bb);}bb.applyMatrix4(o.matrixWorld);if(!isFinite(bb.min.x)||!(u.s2||bb.max.x-bb.min.x>30||bb.max.z-bb.min.z>30))return;   // 小的原本的掃描已經看過
   let hit=false;for(let a=Math.floor(bb.min.x/32);a<=Math.floor(bb.max.x/32)&&!hit;a++)for(let b=Math.floor(bb.min.z/32);b<=Math.floor(bb.max.z/32);b++)if(isB(a,b)){hit=true;break;}if(!hit)return;M18W.tri=(M18W.tri||0)+(g.index?g.index.count:P.count)/3;
@@ -112,7 +115,9 @@ function m18WallSegs(C){const out=[],v=new THREE.Vector3(),bb=new THREE.Box3(),X
 function m18WallJoin(a,b){let ux=a[2]-a[0],uz=a[3]-a[1];const l=Math.hypot(ux,uz),m=Math.hypot(b[2]-b[0],b[3]-b[1]);if(m<.004)return true;if(l<.004){a[0]=b[0];a[1]=b[1];a[2]=b[2];a[3]=b[3];return true;}
  if(m>l){ux=b[2]-b[0];uz=b[3]-b[1];}const k=Math.max(l,m);ux/=k;uz/=k;const w=(x,z)=>(x-a[0])*uz-(z-a[1])*ux;if(Math.abs(w(b[0],b[1]))>.015||Math.abs(w(b[2],b[3]))>.015||Math.abs(w(a[2],a[3]))>.015)return false;const t=(x,z)=>(x-a[0])*ux+(z-a[1])*uz,A=[0,t(a[2],a[3])].sort((p,q)=>p-q),B=[t(b[0],b[1]),t(b[2],b[3])].sort((p,q)=>p-q);
  if(B[0]>A[1]+.06||B[1]<A[0]-.06)return false;const lo=Math.min(A[0],B[0]),hi=Math.max(A[1],B[1]),x=a[0],z=a[1];a[0]=x+ux*lo;a[1]=z+uz*lo;a[2]=x+ux*hi;a[3]=z+uz*hi;return true;}
-function m18WallBoxes(){const t0=performance.now(),C=m18WallCells();M18W.cells=C.n;M18W.tri=0;if(!C.n){M18W.ms=performance.now()-t0;return[];}const t1=performance.now();let S=m18WallSegs(C);const t2=performance.now();M18W.raw=S.length;
+const m18WallOK=()=>M18W.on&&!!world&&!!L&&!L.pad&&!L.quiz&&!L.fy17&&!!pts&&pts.length>=4;
+function m18WallPre(){const t0=performance.now(),C=m18WallCells(),t1=performance.now();M18W.cells=C.n;M18W.tri=0;const S=C.n?m18WallSegs(C):[];M18W.raw=S.length;M18W.t=[t1-t0,performance.now()-t1].map(Math.round);M18W.pre={w:world,S};}
+function m18WallBoxes(){if(!M18W.pre||M18W.pre.w!==world)m18WallPre();const t2=performance.now();let S=M18W.pre.S;M18W.pre=null;if(!S.length){M18W.ms=0;return[];}
  // 車開得到、還沒登記的才留（每一段照 0.4 m 取樣）
  const old=[...N5.stat,...(SNG.w===world?SNG.boxes||[]:[]),...(TN.world===world?TN.boxes||[]:[]),...(ST.boxes||[])],H=new Map(),hk=(x,z)=>Math.floor(x/8)*65536+Math.floor(z/8);for(const b of old){const r=(b.r||Math.hypot(b.hl,b.hw))+.2;for(let i=Math.floor((b.x-r)/8);i<=Math.floor((b.x+r)/8);i++)for(let j=Math.floor((b.z-r)/8);j<=Math.floor((b.z+r)/8);j++){const k=i*65536+j;let q=H.get(k);if(!q)H.set(k,q=[]);q.push(b);}}
  const has=(x,z)=>(H.get(hk(x,z))||[]).some(b=>{const dx=x-b.x,dz=z-b.z;return Math.abs(dx*b.fx+dz*b.fz)<=b.hl+.12&&Math.abs(dx*b.lx+dz*b.lz)<=b.hw+.12;});
@@ -120,7 +125,7 @@ function m18WallBoxes(){const t0=performance.now(),C=m18WallCells();M18W.cells=C
  const R=new Map();for(let i=0;i<pts.length;i+=2){const k=Math.floor(pts[i].x/16)*65536+Math.floor(pts[i].z/16);let a=R.get(k);if(!a)R.set(k,a=[]);a.push(i);}
  const legs=(x,z)=>{const a=Math.floor(x/16),b=Math.floor(z/16),I=[];for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const w=R.get((a+i)*65536+b+j);if(w)I.push(...w);}I.sort((p,q)=>p-q);const o=[];let bi=-1,bd=1e18;for(let j=0;j<=I.length;j++){if(j&&(j===I.length||I[j]-I[j-1]>8)){if(bd<324)o.push(bi);bd=1e18;}if(j<I.length){const p=pts[I[j]],d=(p.x-x)**2+(p.z-z)**2;if(d<bd){bd=d;bi=I[j];}}}return o;};
  const look=(q,f)=>{const n=Math.max(1,Math.ceil(Math.hypot(q[2]-q[0],q[3]-q[1])/.4)),X=[],o=[];for(let i=0;i<=n;i++)X.push([q[0]+(q[2]-q[0])*i/n,q[1]+(q[3]-q[1])*i/n]);if(f&&X.every(p=>has(p[0],p[1])))return null;
-  const m=X[n>>1];for(const b of legs(m[0],m[1])){let h=b,go=false,s0=1e9,s1=-1e9;for(let u=0;u<=n;u++){const i=u<=n-(n>>1)?(n>>1)+u:n-u;if(i===(n>>1)-1)h=b;const p=X[i],l=locate(p[0],p[1],h);h=l.i;if(Math.abs(l.d)<2.4&&l.s>0&&l.s<totalLen)return null;if(s2Reach(l.s,l.d)&&(!f||!has(p[0],p[1])))go=true;s0=Math.min(s0,l.s);s1=Math.max(s1,l.s);}if(go)o.push([s0,s1]);}return o.length?o:null;};
+  const m=X[n>>1];for(const b of legs(m[0],m[1])){let h=b,go=false,s0=1e9,s1=-1e9;for(let u=0;u<=n;u++){const i=u<=n-(n>>1)?(n>>1)+u:n-u;if(i===(n>>1)-1)h=b;const p=X[i],l=locate(p[0],p[1],h);h=l.i;if(Math.abs(l.d)<2.4&&l.s>0&&l.s<totalLen)return null;if(m18Open(l.s,l.d)&&(!f||!has(p[0],p[1])))go=true;s0=Math.min(s0,l.s);s1=Math.max(s1,l.s);}if(go)o.push([s0,s1]);}return o.length?o:null;};
  S=S.filter(q=>look(q,true));for(let r=0;r<3;r++){const n=S.length,G=new Map(),N=[],k2=(x,z)=>Math.round(x*5)*1e6+Math.round(z*5);for(const q of S){let ok=false;for(const[x,z]of[[q[0],q[1]],[q[2],q[3]]])for(let i=-1;i<=1&&!ok;i++)for(let j=-1;j<=1&&!ok;j++)for(const p of G.get(k2(x+i*.2,z+j*.2))||[])if(p!==q&&!p.x&&m18WallJoin(p,q)){ok=true;for(const e of[[p[0],p[1]],[p[2],p[3]]]){const k=k2(e[0],e[1]);let a=G.get(k);if(!a)G.set(k,a=[]);if(!a.includes(p))a.push(p);}break;}if(ok)continue;N.push(q);for(const e of[[q[0],q[1]],[q[2],q[3]]]){const k=k2(e[0],e[1]);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(q);}}S=N;if(S.length===n)break;}
  M18W.seg=S.length;S.sort((a,b)=>Math.hypot(b[2]-b[0],b[3]-b[1])-Math.hypot(a[2]-a[0],a[3]-a[1]));
  // 長的先登記；跟它平行、離 0.7 m 內、蓋在同一段的（牆的另一面）併進去加厚；短的（柱子的每一面、牆的側面）已經被蓋到就不要，不然合成一根柱子
@@ -129,9 +134,13 @@ function m18WallBoxes(){const t0=performance.now(),C=m18WallCells();M18W.cells=C
    const pr=Math.abs((q[2]-q[0])*b.lx+(q[3]-q[1])*b.lz)/l;if(pr>.03||Math.abs(f)+l/2>b.hl+.15)continue;const w0=Math.min(-b.hw,w),w1=Math.max(b.hw,w);b.x+=b.lx*(w0+w1)/2;b.z+=b.lz*(w0+w1)/2;b.hw=(w1-w0)/2;ok=true;break;}
   if(ok)continue;const b=mkOBB(cx,cz,Math.atan2(q[2]-q[0],q[3]-q[1]),Math.max(l/2,.02),.02);b.q4=q[4];B.push(b);}
  const out=[];for(const b of B){b.hl=Math.max(b.hl,.06);b.hw=Math.max(b.hw,.06);if(b.hl>15)continue;const r=look([b.x-b.fx*b.hl,b.z-b.fz*b.hl,b.x+b.fx*b.hl,b.z+b.fz*b.hl,b.q4],false);if(!r)continue;b.kind=Math.max(b.hl,b.hw)<=.6?'pole':'big';b.r=Math.hypot(b.hl,b.hw);b.h=1.5;b.m18w=1;for(const w of r)out.push(Object.assign({},b,{s0:w[0],s1:w[1]}));}
- M18W.ms=+(performance.now()-t0).toFixed(1);M18W.t=[t1-t0,t2-t1,performance.now()-t2].map(Math.round);return out;}
-queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _st=startRun;startRun=function(){const r=_st.apply(this,arguments);try{if(state==='run'&&M18W.w!==world&&N5.statW!==world)n5StatBuild();}catch(e){m18Log(e,'wall pre');}return r;};   // 按「開始」時先算好，不要壓在開車的第一格
- const _sb=n5StatBuild;n5StatBuild=function(){const r=_sb.apply(this,arguments);if(!M18W.on||!world||!L||L.pad||L.quiz||L.fy17||!pts||pts.length<4||!N5.stat)return r;
+ M18W.ms=+(performance.now()-t2).toFixed(1);return out;}
+queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _st=startRun;startRun=function(){const r=_st.apply(this,arguments);try{if(state==='run'&&M18W.w!==world&&m18WallOK())m18WallPre();}catch(e){m18Log(e,'wall pre');}return r;};   // 按「開始」時先切好（慢的部分），不要壓在開車的第一格
+ const _sb=n5StatBuild;n5StatBuild=function(){
+  // 走路的人是一組一組畫的（InstancedMesh），掃描時剛好站在那裡會被登記成固定的柱子，人走了柱子還在 → 掃描時先收起來（人另外有自己的碰撞）
+  const hid=[];if(M18W.on&&world)for(const o of world.children.concat(scene.children))if(o.isInstancedMesh&&o.visible&&(o.userData.v23||o.userData.ppl||o.userData.p14)){o.visible=false;hid.push(o);}
+  let r;try{r=_sb.apply(this,arguments);}finally{for(const o of hid)o.visible=true;}
+  if(!m18WallOK()||!N5.stat)return r;
   try{if(M18W.w!==world){M18W.w=world;M18W.b=[];M18W.b=m18WallBoxes();}for(const b of M18W.b){N5.stat.push(b);for(let k=Math.floor((b.s0-2)/10);k<=Math.floor((b.s1+2)/10);k++){let a=N5.statB.get(k);if(!a)N5.statB.set(k,a=[]);a.push(b);}}N5.statN=N5.stat.length;}catch(e){m18Log(e,'wall');}return r;};})));
 try{if(window.__dojo)window.__dojo.m18={M18,M18T,M18W};}catch(e){m18Log(e,'dojo');}
 /* ===== [1.8-MERGE] end ===== */

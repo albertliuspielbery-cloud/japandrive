@@ -10,7 +10,7 @@ async function page(o){o=o||{};const br=await browser();const ctx=await br.newCo
  pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/favicon|net::ERR/.test(m.text()))errs.push('console:'+m.text().slice(0,200));});
  await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));await pg.route('https://fonts.gstatic.com/**',r=>r.abort());
  await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(env.three,'utf8'),contentType:'application/javascript'}));
- const lang=o.lang||'zh',SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:o.hq||'off',car:o.car||'yaris'});
+ const lang=o.lang||'zh',SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:o.hq||process.env.HQX||'off',car:o.car||'yaris'});
  await pg.addInitScript(`try{localStorage.setItem('snowdojo.consent','1');if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','${lang}');localStorage.setItem('snowdojo.tabhint','1');}}catch(e){}`+(o.init||''));
  let url;if(!o.file||o.file==='app'){const src=fs.readFileSync(o.html||process.env.APP17||env.app,'utf8'),HOOK='window.__dojo={';if(src.split(HOOK).length!==2)throw new Error('hook');const PAGE=path.join(path.dirname(env.app),'__t17.html');fs.writeFileSync(PAGE,src.replace(HOOK,'window.__ev=s=>eval(s);'+HOOK));url='file://'+PAGE;await pg.addInitScript('window.Capacitor=undefined;');}
  else url='file://'+env.WORK+'/'+o.file;
