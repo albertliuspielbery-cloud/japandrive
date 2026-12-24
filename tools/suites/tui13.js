@@ -15,8 +15,9 @@ let pass=0,fail=0;const ok=(name,c,info)=>{if(c)pass++;else fail++;console.log((
    const lost=await pm.evaluate(snap=>Object.keys(snap).some(k=>localStorage.getItem(k)==null),snap);if(!lost)return;wiped++;await pm.evaluate(snap=>{for(const k in snap)localStorage.setItem(k,snap[k]);},snap);}};
  const open=async(vw,vh,safe,ctx0)=>{const ctx=ctx0||await br.newContext({viewport:{width:vw,height:vh},isMobile:true,hasTouch:true});const pm=await ctx.newPage();pm.on('pageerror',e=>errs.push(vw+':'+e.message));
   await pm.addInitScript(STUB);await pm.addInitScript(INIT);await pm.addInitScript(SAFE(...safe));
+  await pm.route('http://localhost/**',r=>{const f=require('path').join(env.WORK,decodeURIComponent(new URL(r.request().url()).pathname));if(!fs.existsSync(f)||fs.statSync(f).isDirectory())return r.fulfill({status:404,body:''});r.fulfill({path:f});});   // 用 http 開（不用 file://）：file:// 重開後存檔常常整份不見，跟遊戲無關
   await pm.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(env.three,'utf8'),contentType:'application/javascript'}));await pm.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
-  await pm.goto('file://'+env.WORK+'/'+TF,{timeout:240000,waitUntil:'domcontentloaded'});await pm.waitForFunction(()=>window.__dojo&&window.__dojo.u13Map&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pm.waitForTimeout(1200);
+  await pm.goto('http://localhost/'+TF,{timeout:240000,waitUntil:'domcontentloaded'});await pm.waitForFunction(()=>window.__dojo&&window.__dojo.u13Map&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pm.waitForTimeout(1200);
   await pm.evaluate(()=>{const D=window.__dojo;D.QL.sample=()=>{};});return[ctx,pm];};
  // ---------- A 結果頁（直拿） ----------
  {const[ctx,pm]=await open(390,844,[0,0,47,34]);
