@@ -528,6 +528,11 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 更新說明有兩份：`appstore/metadata/*/release_notes.txt`＝含 1.6、1.7、1.8 全部（線上是 1.5.0，上架用這份）；`appstore/release_notes_from1.7/`＝只寫 1.8（1.7 先上架的話改用這份）。
 - `leak.js <關卡> <off|on> [次數]`：進出很多次，列出離開後還留著的幾何是誰的。
 
+## 1.7 舊問題修正（`tools/fix18/`，[1.8-FIX]）
+
+- `p1_fix.js`＝遠處車子的輪子補 `wz`、`ui23Mistakes()` 拿掉重複的「違規：」；`inject.py` 塞進 index.html（`REMOVE=1` 拿掉，看修之前）。`shots.js <before|after>` 拍圖、`compose.py` 做對照圖。
+- 測試 `suites/tfix18.js`（`ONLY=cars,levels,text`、`HQS=on,ultra`、`LV=`、`APP17=<舊的 app/www/index.html>`＝重現）。
+
 ## 雲端長測（`tools/ci.sh`、`tools/ci/`、`.github/workflows/tests.yml`，[1.8-CI]）
 
 - 先 commit，再 `bash tools/ci.sh`：把這個 commit 推到 `ci/<分支>`，GitHub 的 Linux 機器分組同時跑 `long.sh` 的全部項目，跑完印一張表；還沒跑完會先結束（代碼 3），再下一次同一個指令就接著等，不會重跑。有新 commit 再下就取消舊的那輪；同一個 commit 要重跑就換名稱：`bash tools/ci.sh <名稱>`。
