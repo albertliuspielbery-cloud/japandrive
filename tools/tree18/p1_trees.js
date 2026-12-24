@@ -137,5 +137,3 @@ function wdPass(lv){try{const t=performance.now();wdHouses(lv);WD18.st.ms=+((WD1
 // 有的關（通學路、KYT…）蓋完世界、進關時才再加房子：開車前場景東西變多就再看一次（最多 4 次），碰撞掃描（開車 2 秒內）之前也看；之後不再動
 function wdLate(end){const W=WD18;if(W.pw===world&&world&&world.children.length!==W.pc){W.pc=world.children.length;wdPass(L);if(++W.pn>3)end=true;}if(end){W.pw=null;W.soft=[];}}
 {let w=()=>{const _b=buildWorld;buildWorld=function(lv){WD18.soft=[];let r;try{r=_b.apply(this,arguments);}finally{WD18.pn=0;wdPass(lv);WD18.pw=world;WD18.pc=world?world.children.length:0;}return r;};const _vf=visFrame;visFrame=function(){if(WD18.pw&&(state!=='run'||stats.t<.3))wdLate();return _vf.apply(this,arguments);};const _n=n5StatBuild;n5StatBuild=function(){if(WD18.pw)wdLate(stats.t>1);return _n.apply(this,arguments);};};for(let i=0;i<6;i++){const f=w;w=()=>queueMicrotask(f);}w();}   // 包在最外層：高畫質換樹、房子都蓋完之後
-try{if(window.__dojo)window.__dojo.tree18={WD18,WD_LV};}catch(e){wdLog(e,'dojo');}
-/* ===== [1.8-TREE] end ===== */
