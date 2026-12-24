@@ -33,10 +33,9 @@ How to review (about 3 minutes)
 1. First launch: accept "Terms of Use and Disclaimer". The warm-up starts. Left: steering wheel. Right: brake and gas. "Skip" goes to Home.
 2. "Levels": pick a free level and tap "Start driving".
 3. After a level: grade, coach comments, replay, coach demo.
-4. Other tabs: "Learn" and "Settings".
 
 Native features: haptics, share sheet for the certificate and the Hakkoda snapshot, local backup file, optional tilt-to-steer, coach voice via iOS text-to-speech. No camera, microphone, location or photo-library read access (photo add only if the user picks "Save Image").
 
-Safety: "Do not use this app while driving" appears in the terms, About and description. A simplified simulation, not a driving course; certificates are non-official. JAF and NEXCO are cited only as data sources, no affiliation. No real car brands, logos or model names.
+Safety: "Do not use this app while driving" appears in the terms, About and description. Not a driving course; certificates are non-official. JAF and NEXCO are cited only as data sources, no affiliation. No real car brands, logos or model names.
 
 Support: starlight.kids.app@gmail.com

@@ -472,7 +472,7 @@ function nkTunHill(lv){const T=lv.tunnel,P=nkProf(lv),N=pts.length,seed=lv.key.l
   Object.defineProperty(res,'title',{configurable:true,enumerable:true,get(){return this.grade==='A'?t:base+'：抵達';},set(v){Object.defineProperty(this,'title',{value:v,writable:true,configurable:true,enumerable:true});}});}}catch(e){__elog(e,'nikko title');}
  return _fi.apply(this,arguments);};}
 // 簡報頁：輪胎說明換成日光的（原本是九州的文字）
-const NK_TIRE='秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜，用夏季胎要放慢。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。';
+const NK_TIRE='秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜：路面發白就放慢；已經積雪或結冰，要雪胎或雪鏈才能開。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。';
 {const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(nkIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=NK_TIRE;}}catch(e){}return r;};}
 /* ---------- 導航 ---------- */
 N1NAV_DB.nikko={dest:['華厳の滝 駐車場','Kegon Falls parking'],
@@ -633,7 +633,7 @@ Object.assign(I18N_EN,{
 '你撞上了前面的車。':'You hit the car in front.','髮夾彎前後常有慢車和排隊的車：跟車至少 2 秒，彎前就減速。':'There are often slow and queuing cars around hairpins: keep at least 2 seconds behind and slow down before the bend.',
 '你撞上了觀光巴士。':'You hit the tour bus.','大巴士轉髮夾彎會用到整個路寬：跟在後面保持車距，等它轉完，不要從旁邊鑽過去。':'Big buses use the whole road to turn a hairpin: stay behind at a distance and wait until it\'s through. Don\'t squeeze past.',
 '国道120号（第二いろは坂）':'Route 120 (2nd Irohazaka)',
-'秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜，用夏季胎要放慢。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。':'Nikko in autumn: from late October, shaded spots on the upper Irohazaka can frost over in the early morning, so take it slowly on summer tires. From late November to March you need winter tires (or chains); normal tires are not allowed on the Irohazaka.','国道120号（第一いろは坂）':'Route 120 (1st Irohazaka)',
+'秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜：路面發白就放慢；已經積雪或結冰，要雪胎或雪鏈才能開。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。':'Nikko in autumn: from late October, shaded spots on the upper Irohazaka can frost over in the early morning: slow down where the road looks white, and once there is snow or ice you need snow tires or chains. From late November to March you need winter tires (or chains); normal tires are not allowed on the Irohazaka.','国道120号（第一いろは坂）':'Route 120 (1st Irohazaka)',
 '<b>單行道有兩條車道</b>時（例：日光的第二いろは坂），兩條都往同一方向，中間的白虛線是車道線：平常走左側，超車才用右側；<b>彎道裡不要換車道</b>。':'On a <b>one-way road with two lanes</b> (e.g. Nikko\'s 2nd Irohazaka), both lanes go the same way and the white dashed line between them is a lane line: use the left lane and the right one only to overtake; <b>don\'t change lanes in bends</b>.',
 '<b>長下坡</b>（山路、いろは坂）：下坡前換 <b>B 檔</b>（有的車是 S、2 或 L）用引擎煞車，不要一路踩煞車，煞車會過熱失靈。':'<b>Long descents</b> (mountain roads, the Irohazaka): shift to <b>B</b> (S, 2 or L on some cars) before going down and let the engine brake. Riding the brakes makes them overheat and fail.',
 '日光等觀光地的<b>猴子不要餵</b>：日光市有禁止餵猴的條例。猴子靠近時不要開窗、不要停在路上拍照。':'<b>Don\'t feed the monkeys</b> at tourist spots such as Nikko: Nikko has an ordinance against it. If monkeys come close, keep the windows shut and don\'t stop on the road for photos.'});

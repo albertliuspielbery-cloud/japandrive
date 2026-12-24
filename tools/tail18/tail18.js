@@ -10,7 +10,7 @@
      ⑤ 超車到一半被回收的車，下一次會出現在對向車道、跟你同方向開：重新出現時放回自己的車道。
      ⑥ 重來同一關時，除雪車、公車的「上一格位置」還留著上一場的（時間倒退）：剛好碰到時會算出幾千 m/s 的速度，把玩家彈飛幾十公尺。時間倒退就重新量，超過 216 km/h 當作沒有速度。
    真的停不住（沒有這種空間）照樣是物理碰撞，不會穿過去。講評看是誰的錯：撞上那一刻問教練「這時候該不該停」——該停（紅燈、止まれ、平交道、前車停著、剛被拖回車道）
-     就是後車的錯，不算事故、繼續開；不該停的分「停在行車道、急煞、開太慢、倒車」四種講評。測試 tools/suites/ttail18.js、統計 tools/tail18/survey.js。 */
+     就是後車的錯，不算事故、繼續開（停得比停止線早幾公尺也算，見 t18Why）；不該停的分「停在行車道、急煞、開太慢、倒車」四種講評。測試 tools/suites/ttail18.js、統計 tools/tail18/survey.js。 */
 const T18={on:true,n:0,hold:0,c:0,e:0,err:0,hard:false,u:0,bk:0,gr:8,s:null,log:[],okN:0,okT:-9,why:''};
 function t18Sum(s0,s1){let c=0,e=0;const L0=s1-s0;if(L0>0){const n=Math.min(40,Math.ceil(L0/4)),h=L0/n;let m0=g22Mu(s0);for(let k=1;k<=n;k++){const m1=g22Mu(s0+k*h),a=Math.min(.9*Math.min(m0,m1)*G,8);c+=Math.min(2.5,.6*a)*h;e+=a*h;m0=m1;}}T18.c=c;T18.e=e;}
 // 玩家現在踩死，照前面一路的路面與上坡，最快幾公尺停住（玩家先開出冰面、停在雪上時，後車還在冰上）
@@ -55,7 +55,12 @@ i18n17o('TAIL',{[T18_L.stop[0]]:"You were stopped in the travel lane, and the ca
  [T18_OK]:"Rear-ended: you were right to stop. It's the other driver's fault and doesn't count against you",'倒車擦撞後車':'Backed into the car behind','正常停等時被後車追撞 {0} 次：是後車的責任，沒有算進你的事故。':"Rear-ended {0} time(s) while properly stopped: the other driver's fault, not counted against you."});
 function t18Fault(){const c=sim;if(T18.u<-.2)return'rev';if(T18.gr>0)return'ok';const K=['gear','snow','beta','r','over','speed','u','absOn'],k0=K.map(k=>c[k]),say=guide.say,nb=guide.noBrk,su=stats.snowUsed;let f=null;
  try{c.beta=0;c.r=0;c.over=false;c.absOn=false;c.u=T18.u;c.speed=Math.abs(T18.u);guide.noBrk=0;f=coachPolicy();}catch(e){}finally{K.forEach((k,i)=>{c[k]=k0[i];});guide.say=say;guide.noBrk=nb;stats.snowUsed=su;}
- const still=T18.u<1.5;if(f&&(still?f.thr<.02:f.brk>.25))return'ok';return still?'stop':T18.bk>0?'brake':'slow';}
+ const still=T18.u<1.5;if(f&&(still?f.thr<.02:f.brk>.25)||t18Why())return'ok';return still?'stop':T18.bk>0?'brake':'slow';}
+// 前面有沒有該停的理由（紅燈、止まれ、警報、讓行人、前車、緊急車輛…）：玩家停得比停止線早幾公尺，教練會往前補油門，不能因此說不該停。
+//   假設車子以 20 km/h 開過來，在這裡、往前 4 m、往前 8 m，教練會不會踩煞車：越往前要踩得越重才算 → 停在離停止線約 10～14 m 內都算有理由；前面沒事的路上教練完全不踩
+function t18Why(){const c=sim,K=['gear','snow','beta','r','over','speed','u','absOn','s','x','z','y','i'],k0=K.map(k=>c[k]),say=guide.say,nb=guide.noBrk,su=stats.snowUsed;let ok=false;
+ try{for(const[d,lim]of[[0,.1],[4,.5],[8,.7]]){const s=Math.min(k0[8]+d,totalLen-1),p=posAt(s,c.d);Object.assign(c,{s,x:p.x,z:p.z,y:p.y,i:clamp(Math.round(s),0,pts.length-1),beta:0,r:0,over:false,absOn:false,gear:'D',u:5.5,speed:5.5});guide.noBrk=0;if(coachPolicy().brk>=lim){ok=true;break;}}}catch(e){}
+ finally{K.forEach((k,i)=>{c[k]=k0[i];});guide.say=say;guide.noBrk=nb;stats.snowUsed=su;}return ok;}
 function t18Stuck(){const P=g22PlayerP();for(const F of g24FolList()){if(F.dir<0||F.sys==='tr'||F.sys==='amb')continue;const gap=(P.s-P.hl)-(F.s+F.hl);if(gap>-3&&gap<.2&&(F.hw+P.hw)-Math.abs(P.d-F.d)>0)g24SetV(F,0,F.s+Math.min(0,gap));}}   // 路線車、一般駕駛沒有物理推擠：停在車尾，不要開進來
 // 回傳 true＝處理完了（不算事故）；否則把這一種的講評準備好，照原本的流程走
 function t18Rear(why,run){if(why!=='追撞前車'||state!=='run'||guide.demo||guide.quiet||!L||!L._st)return run(why);const hd=g24HitDir();

@@ -64,7 +64,9 @@ function f18Ph(p){if(F18.ph===p)return;F18.ph=p;gameTutMark();}
 {const _m=gameTutMark;gameTutMark=function(){if(!(F18.on&&tut&&tut.i===2&&state==='run'))return _m.apply(this,arguments);const k=GTUT_EL[2];GTUT_EL[2]=F18.ph==='brk'?k:GTUT_EL[0];try{_m.apply(this,arguments);}finally{GTUT_EL[2]=k;}
   if(F18.ph==='roll'){document.querySelectorAll('.gm-tutfocus').forEach(e=>e.classList.remove('gm-tutfocus'));for(const id of['gmFinger','gmTutKey']){const e=$(id);if(e)e.hidden=true;}}};}
 const F18_SAY=['油門推到時速 20','方向盤左右各一次'];   // 有手指動畫指著，字只要一行
-{const _t=tutTick;tutTick=function(){if(!F18.on||!tut)return _t.apply(this,arguments);if(tut.i<2){const S=TUT[tut.i],o=S.say;if(IS_TOUCH)S.say=F18_SAY[tut.i];let r;try{r=_t.apply(this,arguments);}finally{S.say=o;}if(tut&&tut.i===2)try{f18Next();}catch(e){f18Log(e,'box');}return r;}return f18Tick();};}
+// 第 2 步：照手指動畫的幅度滑（左右各 36 px）就算。原本看轉向量 0.5，要滑超過 79 px，從方向盤中心滑到邊緣（約 57 px）也不算，會卡住。只改暖身的判定，方向盤手感不變
+const f18Wheel=()=>{if(tut&&tut.i===1&&touch.steerOn){if(touch.steer>.1)tut.l=true;else if(touch.steer<-.1)tut.r=true;}};
+{const _t=tutTick;tutTick=function(){f18Wheel();if(!F18.on||!tut)return _t.apply(this,arguments);if(tut.i<2){const S=TUT[tut.i],o=S.say;if(IS_TOUCH)S.say=F18_SAY[tut.i];let r;try{r=_t.apply(this,arguments);}finally{S.say=o;}if(tut&&tut.i===2)try{f18Next();}catch(e){f18Log(e,'box');}return r;}return f18Tick();};}
 function f18Tick(){const c=sim,g=F18.line-c.s-carCorners()[0],u=c.speed,kmh=u*KMH;if(g>170){f18Next();return;}   // 開出路外被放回起點：重新選停止線
  if(u<.4&&c.brk>.25&&g<=F18_LEN){f18Done(g);return;}
  f18Ph(g<f18Brk(u)?'brk':kmh<22?'go':'roll');

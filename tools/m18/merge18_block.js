@@ -10,6 +10,9 @@
       a 箱根：救護車原本有找空位，但接著被拉回「平交道前」的固定位置（約前方 150 m），那裡剛好有對向車就疊上去 → 在允許的範圍裡挑離別的車最遠的位置。
       b 對向車在前方 220～320 m 隨機放回時，也先看那裡有沒有救護車、警車、消防車、巴士：會疊到就換位置（最多 5 次），還是不行就晚 1 秒。
    ⑥ 小螢幕橫拿（667 寬）：教練的話一長（約 13 個字以上）就蓋到「視角」「雪地模式」按鈕，每一關都會（1.7 就有的）→ 最寬只到按鈕列左邊，放不下就折成兩行。只動橫拿。
+   ⑦ 開車中跳出來的卡片（結果卡、結果頁、卡住、加油、小題、收費站對話、拍照鈕、突擊危險預知…）常常就在踏板、方向盤的位置：手指還沒放開就按到。
+      手指是從踏板、方向盤、畫面上按下去的，放開時不算按到卡片；剛放開踏板 0.6 秒內再點的（分段踩煞車）也不算；整頁的結果卡是 0.9 秒，還要等手指全部放開。
+   ⑧ 箱根、八甲田有結冰的路：用夏季胎最高給 B（跟其他雪地路線一樣；日本除了沖繩，積雪、結冰的路都規定要雪胎或雪鏈）。
    原始碼 tools/m18/merge18_block.js，python3 tools/m18/merge18.py block 放進 index.html。測試 tools/suites/tmerge18.js。 */
 const M18={err:0};
 function m18Log(e,w){if(M18.err++<8){console.warn('[1.8-MERGE]',w,e);try{__elog(e,'m18 '+w);}catch(_){}}}
@@ -43,5 +46,20 @@ function m18Free(t){const hl=t.half||2.2,D=t.obj.userData.dims,hw=D?D.wid/2:.85,
  '@media (orientation:landscape) and (max-width:600px){html.gm-app '+S+'top:calc(var(--sat) + 114px)!important;max-width:calc(50vw - 24px)!important}}');}   // 568 寬（SE 放大顯示）：按鈕列左邊只剩 7 個字寬 → 放到關卡卡片下面
 // 按鈕列的寬度原本一秒量一次：換關後「雪地模式」鈕出現／消失的那一下就重量，第一句話才不會用到舊的寬度
 {const _u=updateHud;updateHud=function(){const r=_u.apply(this,arguments),b=M18.snowB||(M18.snowB=$('tSnow'));if(b&&b.hidden!==M18.snowH){M18.snowH=b.hidden;gameM9BarWidth();}return r;};}
-try{if(window.__dojo)window.__dojo.m18={M18};}catch(e){m18Log(e,'dojo');}
+/* ---------- ⑦ 跳出來的卡片：不要接到開車的手指 ---------- */
+const M18T={downs:new Map(),done:new Map(),last:null,up:-1e9,any:-1e9,n:0},M18_CARD='.overlay:not(#menu),.f18-ov,.g19-fuel,.sch-qz,.r17,.ex-talk,.fy-ov,.hd18-shot,.kyt-tapl',M18_FULL='.f18-ov,#result,#demoEnd';
+const m18Road=el=>!!(el&&el.closest&&(el.closest('#hud')||el===renderer.domElement)),m18Drive=el=>m18Road(el)&&!el.closest('button');   // drive：踏板、方向盤、拖視角（HUD 裡不是按鈕的地方，或 3D 畫面）；any：連 HUD 上的按鈕、提示也算
+{const D=M18T.downs,now=e=>e.timeStamp||performance.now(),stop=e=>{e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();M18T.n++;};
+ addEventListener('pointerdown',e=>{const t=e.target,c=t&&t.closest&&t.closest(M18_CARD);if(e.isPrimary)D.clear();   // 第一根手指按下＝沒有別的手指還按著（漏收放開也不會一直擋）
+  const r={card:c,drive:!c&&m18Drive(t),any:!c&&m18Road(t),bad:false,touch:e.pointerType!=='mouse'};
+  if(c&&e.isTrusted&&r.touch){const full=!!c.closest(M18_FULL);let held=false;for(const q of D.values())if(q.any)held=true;r.bad=full?held||now(e)-M18T.any<900:now(e)-M18T.up<600;}
+  D.set(e.pointerId,r);M18T.last=r;if(r.bad)stop(e);},true);
+ const up=e=>{const t=now(e),r=D.get(e.pointerId);if(!r){if(e.pointerType!=='mouse')M18T.up=M18T.any=t;return;}D.delete(e.pointerId);if(M18T.done.size>20)M18T.done.clear();M18T.done.set(e.pointerId,r);M18T.last=r;if(r.drive)M18T.up=t;if(r.any)M18T.any=t;if(r.bad)stop(e);};
+ addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
+ addEventListener('click',e=>{if(!e.isTrusted||!e.detail)return;const r=M18T.done.get(e.pointerId)||M18T.last,c=r&&r.touch&&e.target&&e.target.closest&&e.target.closest(M18_CARD);if(c&&(r.bad||r.card!==c))stop(e);},true);   // 手指是在別的地方（或上一張卡片）按下去的，不算按到這張；鍵盤（detail 0）不管
+ addEventListener('blur',()=>D.clear());document.addEventListener('visibilitychange',()=>D.clear());}
+/* ---------- ⑧ 有結冰的路用夏季胎：最高 B ---------- */
+const M18_TIRE='這條路線有結冰的路：日本（沖繩除外）規定要用雪胎或裝雪鏈，用夏季胎最高只給 B。';i18n17('MERGE18',M18_TIRE,'This route has icy roads: everywhere in Japan except Okinawa you need snow tires or chains there, so summer tires get a B at most.');
+queueMicrotask(()=>queueMicrotask(()=>{for(const k of['hakone','hakkoda']){const lv=LEVELS.find(l=>l.key===k);if(!lv||lv._m18ev)continue;lv._m18ev=true;const _e=lv.evaluate;lv.evaluate=function(){const r=_e.apply(this,arguments);if(r&&settings.tires==='summer'&&r.grade==='A'){r.grade='B';r.lines=[M18_TIRE].concat(r.lines||[]);}return r;};}}));
+try{if(window.__dojo)window.__dojo.m18={M18,M18T};}catch(e){m18Log(e,'dojo');}
 /* ===== [1.8-MERGE] end ===== */

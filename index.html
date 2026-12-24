@@ -7844,7 +7844,7 @@ function g20Winter(lv){if(!lv||lv.g19||lv.quiz)return false;const g=gameGroupOf(
 addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('.seg[data-set="tires"] button');if(!b)return;const lv=LEVELS[levelIdx];
  if(lv&&g20Winter(lv)&&(state==='brief'||state==='pause'||state==='result')){lv._tire=b.dataset.v;G20.keepPrev=V19.tPrev;G20.fixPrev=true;}},true);
 document.addEventListener('click',e=>{if(G20.fixPrev){G20.fixPrev=false;V19.tPrev=G20.keepPrev;}if(e.target&&e.target.closest&&e.target.closest('.seg[data-set="tires"]'))setTimeout(g20TireNote,0);},false);
-const G20_TW='雪地用夏季胎：煞車距離多約 7 成，冬用タイヤ規制區間依法不能通行';
+const G20_TW='雪地用夏季胎：煞車距離多約 7 成；日本（沖繩除外）規定積雪、結冰的路要用雪胎或裝雪鏈';
 function g20SummerInWinter(lv){lv=lv||LEVELS[levelIdx];return !!(lv&&g20Winter(lv)&&settings.tires==='summer');}
 function g20TireNote(){const n=$('brNote');if(!n)return;let w=$('g20tw');const on=state==='brief'&&g20SummerInWinter();
  if(on&&!w){w=gameEl('p','g20-tw','⚠ '+G20_TW+'。到「設定 → 車輛」可以換回雪胎。',null);w.id='g20tw';n.parentNode.insertBefore(w,n);}if(w)w.hidden=!on;}
@@ -14974,7 +14974,7 @@ const I18N_EN=Object.assign({
 "沖繩":"Okinawa",
 "岐阜":"Gifu",
 "大分":"Oita",
-"雪地用夏季胎：煞車距離多約 7 成，冬用タイヤ規制區間依法不能通行":"Summer tires on snow: braking distance about 70% longer, and they're legally barred from 冬用タイヤ規制 (Winter tires required) sections",
+"雪地用夏季胎：煞車距離多約 7 成；日本（沖繩除外）規定積雪、結冰的路要用雪胎或裝雪鏈":"Summer tires on snow: braking distance is about 70% longer, and everywhere in Japan except Okinawa snowy or icy roads require snow tires or chains",
 "⚠ {0}。到「設定 → 車輛」可以換回雪胎。":"⚠ {0}. You can switch back to winter tires in Settings → Vehicle.",
 "。到「設定 → 車輛」可以換回雪胎。":". You can switch back to winter tires in Settings → Vehicle.",
 "這條路線有「冬用タイヤ規制」區間：夏季胎依法不能通行，所以最高只給 B。":"This route has a 「冬用タイヤ規制 (Winter tires required)」 section: summer tires are legally barred there, so the best grade you can get is B.",
@@ -28825,7 +28825,7 @@ function nkTunHill(lv){const T=lv.tunnel,P=nkProf(lv),N=pts.length,seed=lv.key.l
   Object.defineProperty(res,'title',{configurable:true,enumerable:true,get(){return this.grade==='A'?t:base+'：抵達';},set(v){Object.defineProperty(this,'title',{value:v,writable:true,configurable:true,enumerable:true});}});}}catch(e){__elog(e,'nikko title');}
  return _fi.apply(this,arguments);};}
 // 簡報頁：輪胎說明換成日光的（原本是九州的文字）
-const NK_TIRE='秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜，用夏季胎要放慢。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。';
+const NK_TIRE='秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜：路面發白就放慢；已經積雪或結冰，要雪胎或雪鏈才能開。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。';
 {const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(nkIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=NK_TIRE;}}catch(e){}return r;};}
 /* ---------- 導航 ---------- */
 N1NAV_DB.nikko={dest:['華厳の滝 駐車場','Kegon Falls parking'],
@@ -28986,7 +28986,7 @@ Object.assign(I18N_EN,{
 '你撞上了前面的車。':'You hit the car in front.','髮夾彎前後常有慢車和排隊的車：跟車至少 2 秒，彎前就減速。':'There are often slow and queuing cars around hairpins: keep at least 2 seconds behind and slow down before the bend.',
 '你撞上了觀光巴士。':'You hit the tour bus.','大巴士轉髮夾彎會用到整個路寬：跟在後面保持車距，等它轉完，不要從旁邊鑽過去。':'Big buses use the whole road to turn a hairpin: stay behind at a distance and wait until it\'s through. Don\'t squeeze past.',
 '国道120号（第二いろは坂）':'Route 120 (2nd Irohazaka)',
-'秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜，用夏季胎要放慢。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。':'Nikko in autumn: from late October, shaded spots on the upper Irohazaka can frost over in the early morning, so take it slowly on summer tires. From late November to March you need winter tires (or chains); normal tires are not allowed on the Irohazaka.','国道120号（第一いろは坂）':'Route 120 (1st Irohazaka)',
+'秋天的日光：10 月下旬起，清晨いろは坂上段的背陰處可能結霜：路面發白就放慢；已經積雪或結冰，要雪胎或雪鏈才能開。11 月下旬到 3 月要冬季輪胎（雪胎或雪鏈），一般輪胎不能上いろは坂。':'Nikko in autumn: from late October, shaded spots on the upper Irohazaka can frost over in the early morning: slow down where the road looks white, and once there is snow or ice you need snow tires or chains. From late November to March you need winter tires (or chains); normal tires are not allowed on the Irohazaka.','国道120号（第一いろは坂）':'Route 120 (1st Irohazaka)',
 '<b>單行道有兩條車道</b>時（例：日光的第二いろは坂），兩條都往同一方向，中間的白虛線是車道線：平常走左側，超車才用右側；<b>彎道裡不要換車道</b>。':'On a <b>one-way road with two lanes</b> (e.g. Nikko\'s 2nd Irohazaka), both lanes go the same way and the white dashed line between them is a lane line: use the left lane and the right one only to overtake; <b>don\'t change lanes in bends</b>.',
 '<b>長下坡</b>（山路、いろは坂）：下坡前換 <b>B 檔</b>（有的車是 S、2 或 L）用引擎煞車，不要一路踩煞車，煞車會過熱失靈。':'<b>Long descents</b> (mountain roads, the Irohazaka): shift to <b>B</b> (S, 2 or L on some cars) before going down and let the engine brake. Riding the brakes makes them overheat and fail.',
 '日光等觀光地的<b>猴子不要餵</b>：日光市有禁止餵猴的條例。猴子靠近時不要開窗、不要停在路上拍照。':'<b>Don\'t feed the monkeys</b> at tourist spots such as Nikko: Nikko has an ordinance against it. If monkeys come close, keep the windows shut and don\'t stop on the road for photos.'});
@@ -29687,7 +29687,7 @@ function hkRoute(){const R=[16,18,15,20,17,16],leg=[46,58,40,56,48];
   return t<290?.03:t<370?0:t<640?.015:t<800?-.03:0;};
  // 結冰：清晨背陰處（芦之湯一帶）一段一段；白天是濕的（照富士 fjFrosty）
  const surf=s=>{if(s>=E.ICE[0]&&s<=E.ICE[1]&&(Math.floor((s-E.ICE[0])/40)%2===0))return fjFrosty()?'frost':'wet';return'dry';};
- const lv=v19Lv({key:HK_KEY,name:'箱根湯本 → 芦ノ湖',tag:'路線 · 箱根',cardN:'HK',region:'hakone',lat:35.23,lng:139.05,season:'autumn',tod:'dawn',weather:'clear',
+ const lv=v19Lv({key:HK_KEY,name:'箱根湯本 → 芦ノ湖',tag:'路線 · 箱根',cardN:'HK',region:'hakone',lat:35.23,lng:139.05,_tire:'stud',season:'autumn',tod:'dawn',weather:'clear',
   short:'冬天清晨的箱根：溫泉街的斑馬線、國道 1 號雙向的髮夾彎（對向登山巴士轉彎會壓過中線）、登山小電車的平交道和塞車、背陰處結冰和晨霧，最後在看得到富士山的芦ノ湖畔停車。',
   segs:G.segs,surf,grade:gr,shade:[],crossings:[E.X],CW:E.CW,obstacle:{s:E.X-5.5,d:LANE,trigger:0,kind:'car'},nk:E,
   startS:8,finishS:E.SLOT.s+20,parkS:E.LOT[0]-6,slot:E.SLOT,lot:[E.LOT[0]+2,E.LOT[1]-2,9.2,26],
@@ -29699,7 +29699,7 @@ function hkRoute(){const R=[16,18,15,20,17,16],leg=[46,58,40,56,48];
          {s:E.RAIL-60,sym:'rail',plate:'踏切あり',say:'路標「踏切あり」：前方有登山電車的平交道，準備在停止線前停車'},
          {s:E.ICE[0]-30,sym:'slip',plate:'凍結注意',say:'路標「凍結注意」：清晨背陰處會結冰，路面發白就放慢'},
          {s:E.NOSTOP[0]+20,sym:'nostop',plate:'駐停車禁止',say:'「駐停車禁止」：湖畔這一段不能停車，想拍富士山請開進停車場'}],
-  boards:[{s:E.BOARD,lines:['すべり止め','必要'],say:'電光看板「すべり止め必要」：前方可能結冰，要冬季輪胎或雪鏈。夏季胎要很慢'}],
+  boards:[{s:E.BOARD,lines:['すべり止め','必要'],say:'電光看板「すべり止め必要」：前方可能結冰，沒有冬季輪胎或雪鏈就不能往前開'}],
   zones:[{s:0,name:'箱根湯本（溫泉街）',say:'箱根湯本：溫泉街速限 30，斑馬線常有觀光客，停著的巴士前後有人會走出來'},
          {s:G.HP0-40,name:'大平台的髮夾彎',say:'大平台：國道 1 號是雙向道，彎裡可能有對向的大車。彎前的直線就減速，靠左、不切彎'},
          {s:E.MIYA[0],name:'宮ノ下',say:'宮ノ下：路窄、旅館前常有行人和臨停的車，放慢到 30 以下'},
@@ -29709,13 +29709,13 @@ function hkRoute(){const R=[16,18,15,20,17,16],leg=[46,58,40,56,48];
          {s:E.LOT[0]-40,name:'湖畔停車場',say:'快到了：左側是湖畔停車場，慢慢開，停進黃色框的停車格'}],
   rulesKeepLeft:true,rulesFirstS:20,rulesFirstSay:'箱根湯本：日本靠左行駛，開在中央線左邊',
   rules:[{k:'limit',s:20,v:30},{k:'limit',s:E.TOWN[1]+10,v:40},{k:'limit',s:E.MIYA[0]-10,v:30},{k:'limit',s:E.MIYA[1]+10,v:40},{k:'rail',s:E.RAIL,alarm:true}],
-  scene:'冬天清晨從箱根湯本出發，走國道 1 號上山到芦ノ湖。湯本溫泉街速限 30，斑馬線常有觀光客；過了塔ノ沢是大平台的連續髮夾彎：國道 1 號是雙向兩車道（日光いろは坂是單行道），對向下山的登山巴士轉彎會壓過中線，要在彎前停住等它轉完。宮ノ下路窄、有行人；小涌谷有登山電車的平交道，過去就在塞車，對面沒空間就不能進。芦之湯一帶清晨背陰處結冰、常起霧，電光看板顯示「すべり止め必要」。最後到元箱根的芦ノ湖畔，對岸看得到富士山，終點是湖畔停車場。這一天沒下雪，預設夏季胎。',
+  scene:'冬天清晨從箱根湯本出發，走國道 1 號上山到芦ノ湖。湯本溫泉街速限 30，斑馬線常有觀光客；過了塔ノ沢是大平台的連續髮夾彎：國道 1 號是雙向兩車道（日光いろは坂是單行道），對向下山的登山巴士轉彎會壓過中線，要在彎前停住等它轉完。宮ノ下路窄、有行人；小涌谷有登山電車的平交道，過去就在塞車，對面沒空間就不能進。芦之湯一帶清晨背陰處結冰、常起霧，電光看板顯示「すべり止め必要」。最後到元箱根的芦ノ湖畔，對岸看得到富士山，終點是湖畔停車場。這一天沒下雪，但背陰處會結冰，預設雪胎。',
   tips:['國道 1 號是雙向兩車道：髮夾彎裡可能有對向的大車，彎前就減速到 20 左右，靠左、不切彎。',
         '中央線是黃色實線的路段禁止超車：黃線不能跨越（溫泉街、湖畔是白虛線）。',
         '對向的大巴士轉髮夾彎會壓過中線：在彎前停住，等它轉完再走。',
         '溫泉街：速限 30；斑馬線有人就停，停著的巴士前後常有人走出來。',
         '平交道：停止線前完全停車，開窗聽、看左右；警報響了就等。對面塞車、沒有空間就不要進去，不能停在軌道上。',
-        '電光看板「すべり止め必要」：要冬季輪胎或雪鏈。夏季胎遇到發白的結冰路面要很慢，不急煞、不急打方向。',
+        '電光看板「すべり止め必要」：沒有冬季輪胎或雪鏈就不能往前開。路面發白就是結冰：用雪胎也要很慢，不急煞、不急打方向。',
         '起霧：開大燈，放慢到 30 左右，看路邊的白線。',
         '看到富士山也不要在路邊停車拍照：湖畔是「駐停車禁止」，開進停車場再看。'],
   goal:'安全抵達湖畔停車場並停進停車格、沒有違規。溫泉街 ≤30、斑馬線有人就停、髮夾彎入彎 ≤20、不跨越黃線、對向巴士轉彎時在彎前等、平交道完全停車且對面沒空間不進去、結冰路面 ≤25、霧中 ≤35、湖畔不臨停是 A。',
@@ -29735,7 +29735,7 @@ function HKE_hp(st){if(st.hpMax==null)return null;const m=st.hpMax;return{line:'
 function HKE_yl(st){const n=st.yCross||0;return{line:n?'跨越黃線 '+n+' 次：黃色實線＝禁止超車，車身不能越到對向車道。':'沒有跨越黃線，很好。',stat:['跨越黃線',n+' 次'],a:!n,b:n<=1};}
 function HKE_bus(st){if(!st.busSeen)return null;const bad=!!st.busArc;return{line:bad?'對向巴士在轉彎時你開進了彎道：大車轉髮夾彎會壓過中線，要在彎前停住等它轉完。':(st.busWait?'對向巴士轉彎時在彎前停住等它，很好。':'和對向巴士錯車時沒有擠在彎道裡，很好。'),stat:['對向巴士',bad?'彎裡會車':'讓 ✓'],a:!bad,b:true};}
 function HKE_rail(st){const bad=!!st.railBox;return{line:bad?'平交道的對面還在塞車時你就開進去了：對面沒有空間時要在停止線前等，不然會被困在軌道上。':'平交道對面塞車時，在停止線前等到有空間才過，很好。',stat:['平交道對面',bad?'沒空間就進去':'等 ✓'],a:!bad,b:true};}
-function HKE_ice(st){if(st.frostMax==null)return null;const m=st.frostMax;return{line:'結冰路面最高時速 '+m.toFixed(0)+'。'+(m<=25?'有放慢，很好。':'太快了：路面發白可能是結冰，夏季胎要很慢，不急煞、不急打方向。'),stat:['結冰路面最高時速',m.toFixed(0)],a:m<=25,b:m<=35};}
+function HKE_ice(st){if(st.frostMax==null)return null;const m=st.frostMax;return{line:'結冰路面最高時速 '+m.toFixed(0)+'。'+(m<=25?'有放慢，很好。':'太快了：路面發白可能是結冰，用雪胎也會滑：要很慢，不急煞、不急打方向。'),stat:['結冰路面最高時速',m.toFixed(0)],a:m<=25,b:m<=35};}
 /* ---------- NPC：對向登山巴士、平交道後的車隊 ---------- */
 {const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!hkIs(lv))return o;const E=lv.nk;
  o.push({id:'hkb',kind:'bus',s:1e5,d:-LANE,dir:-1,v:0,ph:'wait',hide:1});
@@ -29857,7 +29857,7 @@ function hkPost(lv){
  if(FJ.fuji){const h=posAt(E.LAKE[1]-40,0).h;FJ.fuji.position.set(Math.sin(h-.32)*560,0,Math.cos(h-.32)*560);FJ.fuji.visible=true;}}
 queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{hkPost(lv);}catch(e){HK.err++;__elog(e,'hakone post');}return r;};});
 // 簡報頁：輪胎說明
-const HK_TIRE='冬天的箱根：12 月到 3 月，清晨背陰處常結冰；下雪時電光看板會顯示「すべり止め必要」，要冬季輪胎或雪鏈。這一天沒下雪、路面大多是乾的，用夏季胎要在發白的結冰處很慢。';
+const HK_TIRE='冬天的箱根：12 月到 3 月，清晨背陰處常結冰，電光看板會顯示「すべり止め必要」。日本（沖繩除外）規定：積雪、結冰的路要用雪胎，或裝雪鏈。所以這條路線預設雪胎。';
 {const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(hkIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=HK_TIRE;}}catch(e){}return r;};}
 /* ---------- 導航 ---------- */
 N1NAV_DB.hakone={dest:['芦ノ湖 湖畔駐車場','Lake Ashi lakeside parking'],roads:[[0,1e5,'nat',['国道1号','Route 1'],'1']],pts:[],fac:[]};
@@ -29880,13 +29880,13 @@ U13_ROUTE.push(['hakone',[[139.1,35.23],[139.02,35.2]]]);
 Object.assign(I18N_EN,{
 '箱根湯本 → 芦ノ湖':'Hakone-Yumoto → Lake Ashi','路線 · 箱根':'Route · Hakone','箱根':'Hakone',
 '冬天清晨的箱根：溫泉街的斑馬線、國道 1 號雙向的髮夾彎（對向登山巴士轉彎會壓過中線）、登山小電車的平交道和塞車、背陰處結冰和晨霧，最後在看得到富士山的芦ノ湖畔停車。':'Hakone on a winter morning: crosswalks in the hot-spring town, two-way hairpins on Route 1 (an oncoming mountain bus crosses the center line in the bend), the mountain railway crossing with a traffic jam beyond it, ice in the shade and morning fog, then park by Lake Ashi with Mt. Fuji in view.',
-'冬天清晨從箱根湯本出發，走國道 1 號上山到芦ノ湖。湯本溫泉街速限 30，斑馬線常有觀光客；過了塔ノ沢是大平台的連續髮夾彎：國道 1 號是雙向兩車道（日光いろは坂是單行道），對向下山的登山巴士轉彎會壓過中線，要在彎前停住等它轉完。宮ノ下路窄、有行人；小涌谷有登山電車的平交道，過去就在塞車，對面沒空間就不能進。芦之湯一帶清晨背陰處結冰、常起霧，電光看板顯示「すべり止め必要」。最後到元箱根的芦ノ湖畔，對岸看得到富士山，終點是湖畔停車場。這一天沒下雪，預設夏季胎。':'A winter morning drive from Hakone-Yumoto up Route 1 to Lake Ashi. The hot-spring town has a 30 limit and crosswalks busy with tourists. Past Tonosawa come the Ohiradai hairpins: Route 1 is a two-way, two-lane road (unlike the one-way Irohazaka in Nikko), and a mountain bus coming down crosses the center line in the bends, so stop before the bend and let it through. Miyanoshita is narrow with pedestrians; at Kowakudani the mountain railway crosses the road and traffic is jammed just beyond it, so don\'t enter without space on the other side. Around Ashinoyu the shaded spots are icy in the early morning, fog is common, and an electronic board shows "すべり止め必要" (traction devices required). The finish is a lakeside car park at Moto-Hakone, with Mt. Fuji across Lake Ashi. No snow today; summer tires by default.',
+'冬天清晨從箱根湯本出發，走國道 1 號上山到芦ノ湖。湯本溫泉街速限 30，斑馬線常有觀光客；過了塔ノ沢是大平台的連續髮夾彎：國道 1 號是雙向兩車道（日光いろは坂是單行道），對向下山的登山巴士轉彎會壓過中線，要在彎前停住等它轉完。宮ノ下路窄、有行人；小涌谷有登山電車的平交道，過去就在塞車，對面沒空間就不能進。芦之湯一帶清晨背陰處結冰、常起霧，電光看板顯示「すべり止め必要」。最後到元箱根的芦ノ湖畔，對岸看得到富士山，終點是湖畔停車場。這一天沒下雪，但背陰處會結冰，預設雪胎。':'A winter morning drive from Hakone-Yumoto up Route 1 to Lake Ashi. The hot-spring town has a 30 limit and crosswalks busy with tourists. Past Tonosawa come the Ohiradai hairpins: Route 1 is a two-way, two-lane road (unlike the one-way Irohazaka in Nikko), and a mountain bus coming down crosses the center line in the bends, so stop before the bend and let it through. Miyanoshita is narrow with pedestrians; at Kowakudani the mountain railway crosses the road and traffic is jammed just beyond it, so don\'t enter without space on the other side. Around Ashinoyu the shaded spots are icy in the early morning, fog is common, and an electronic board shows "すべり止め必要" (traction devices required). The finish is a lakeside car park at Moto-Hakone, with Mt. Fuji across Lake Ashi. No snow today, but shaded spots are icy, so snow tires are the default.',
 '前方斑馬線：溫泉街觀光客多，有人要過就停車':'Crosswalk ahead: lots of tourists in the hot-spring town. Stop if anyone is crossing',
 '踏切あり':'踏切あり (Railroad Crossing)','路標「踏切あり」：前方有登山電車的平交道，準備在停止線前停車':'Sign "踏切あり" (railroad crossing): the mountain railway crosses ahead. Get ready to stop at the stop line',
 '路標「凍結注意」：清晨背陰處會結冰，路面發白就放慢':'Sign "凍結注意" (icy road): shaded spots freeze in the early morning. Slow down if the road looks white',
 '駐停車禁止':'駐停車禁止 (No stopping or parking)','「駐停車禁止」：湖畔這一段不能停車，想拍富士山請開進停車場':'"駐停車禁止" (no stopping): you can\'t stop along this lakeside stretch. Use the car park if you want a photo of Mt. Fuji',
 'すべり止め':'すべり止め (Traction)','必要':'必要 (required)',
-'電光看板「すべり止め必要」：前方可能結冰，要冬季輪胎或雪鏈。夏季胎要很慢':'Electronic board "すべり止め必要" (traction devices required): ice possible ahead, winter tires or chains needed. Go very slowly on summer tires',
+'電光看板「すべり止め必要」：前方可能結冰，沒有冬季輪胎或雪鏈就不能往前開':'Electronic board "すべり止め必要" (traction devices required): ice possible ahead. Do not go on without winter tires or chains',
 '箱根湯本（溫泉街）':'Hakone-Yumoto (hot-spring town)','箱根湯本：溫泉街速限 30，斑馬線常有觀光客，停著的巴士前後有人會走出來':'Hakone-Yumoto: 30 limit in the hot-spring town. Tourists use the crosswalks, and people step out around parked buses',
 '大平台的髮夾彎':'Ohiradai hairpins','大平台：國道 1 號是雙向道，彎裡可能有對向的大車。彎前的直線就減速，靠左、不切彎':'Ohiradai: Route 1 is two-way, so big vehicles may come the other way in the bends. Slow down on the straight before each bend, keep left, don\'t cut the corner',
 '宮ノ下':'Miyanoshita','宮ノ下：路窄、旅館前常有行人和臨停的車，放慢到 30 以下':'Miyanoshita: a narrow road with pedestrians and cars stopping outside the inns. Keep below 30',
@@ -29899,7 +29899,7 @@ Object.assign(I18N_EN,{
 '對向的大巴士轉髮夾彎會壓過中線：在彎前停住，等它轉完再走。':'An oncoming bus crosses the center line to turn a hairpin: stop before the bend and wait until it\'s through.',
 '溫泉街：速限 30；斑馬線有人就停，停著的巴士前後常有人走出來。':'Hot-spring towns: limit 30. Stop for anyone at a crosswalk; people often step out around parked buses.',
 '平交道：停止線前完全停車，開窗聽、看左右；警報響了就等。對面塞車、沒有空間就不要進去，不能停在軌道上。':'Railroad crossings: stop fully at the stop line, open the window to listen and look both ways; wait while the alarm rings. If traffic is jammed on the other side with no space, don\'t go in. Never stop on the tracks.',
-'電光看板「すべり止め必要」：要冬季輪胎或雪鏈。夏季胎遇到發白的結冰路面要很慢，不急煞、不急打方向。':'Electronic board "すべり止め必要": winter tires or chains are required. On summer tires go very slowly where the road looks white with ice; no sudden braking or steering.',
+'電光看板「すべり止め必要」：沒有冬季輪胎或雪鏈就不能往前開。路面發白就是結冰：用雪胎也要很慢，不急煞、不急打方向。':'Electronic board "すべり止め必要": no going on without winter tires or chains. A white road surface is ice: go very slowly even on snow tires, with no sudden braking or steering.',
 '起霧：開大燈，放慢到 30 左右，看路邊的白線。':'Fog: headlights on, slow to about 30, follow the white edge line.',
 '看到富士山也不要在路邊停車拍照：湖畔是「駐停車禁止」，開進停車場再看。':'Even with Mt. Fuji in view, don\'t stop by the road for photos: the lakeside is "駐停車禁止" (no stopping). Enjoy the view from the car park.',
 '安全抵達湖畔停車場並停進停車格、沒有違規。溫泉街 ≤30、斑馬線有人就停、髮夾彎入彎 ≤20、不跨越黃線、對向巴士轉彎時在彎前等、平交道完全停車且對面沒空間不進去、結冰路面 ≤25、霧中 ≤35、湖畔不臨停是 A。':'Reach the lakeside car park safely, park in the box, no violations. For an A: ≤30 in the hot-spring towns, stop for pedestrians at crosswalks, hairpin entry ≤20, never cross the yellow center line, wait before the bend while the oncoming bus turns, full stop at the crossing and don\'t enter without space beyond, ≤25 on ice, ≤35 in fog, and no stopping by the lake.',
@@ -29913,7 +29913,7 @@ Object.assign(I18N_EN,{
 '平交道的對面還在塞車時你就開進去了：對面沒有空間時要在停止線前等，不然會被困在軌道上。':'You entered the crossing while traffic was still jammed beyond it: with no space on the other side, wait at the stop line or you could get trapped on the tracks.',
 '平交道對面塞車時，在停止線前等到有空間才過，很好。':'With traffic jammed beyond the crossing, you waited at the stop line until there was space. Good.',
 '平交道對面':'Beyond the crossing','沒空間就進去':'Entered without space','等 ✓':'Waited ✓',
-'結冰路面最高時速 {0}。有放慢，很好。':'Top speed on ice: {0} km/h. Good, you slowed down.','結冰路面最高時速 {0}。太快了：路面發白可能是結冰，夏季胎要很慢，不急煞、不急打方向。':'Top speed on ice: {0} km/h. Too fast: a white-looking road may be icy. Go very slowly on summer tires; no sudden braking or steering.','結冰路面最高時速':'Top speed on ice',
+'結冰路面最高時速 {0}。有放慢，很好。':'Top speed on ice: {0} km/h. Good, you slowed down.','結冰路面最高時速 {0}。太快了：路面發白可能是結冰，用雪胎也會滑：要很慢，不急煞、不急打方向。':'Top speed on ice: {0} km/h. Too fast: a white-looking road may be icy. Even snow tires slip there: go very slowly, no sudden braking or steering.','結冰路面最高時速':'Top speed on ice',
 '對向有登山巴士下來：大車轉髮夾彎會開過中線，在彎前停住等它轉完':'A mountain bus is coming down: big vehicles cross the center line in hairpins. Stop before the bend and wait until it\'s through',
 '對向巴士正在轉彎：停下來，讓它先過！':'The oncoming bus is turning: stop and let it through!','很好：在彎前等巴士轉完':'Good: waiting before the bend for the bus',
 '平交道過去就在塞車：對面沒有空間就不要進平交道，在停止線前等':'Traffic is jammed just past the crossing: don\'t enter without space on the other side, wait at the stop line',
@@ -29930,7 +29930,7 @@ Object.assign(I18N_EN,{
 '平交道對面在塞車：在停止線前等，有空間再過':'Traffic jammed beyond the crossing: wait at the stop line until there\'s space','前方有車停著：提早減速，停在後面留 3 公尺':'Car stopped ahead: slow down early and stop 3 m behind it',
 '你撞上了對向的登山巴士。':'You hit the oncoming mountain bus.','雙向的髮夾彎：對向大車轉彎會壓過中線，要在彎前停住等它轉完，不要擠進彎裡。':'Two-way hairpins: oncoming big vehicles cross the center line to turn. Stop before the bend and wait until it\'s through; don\'t squeeze into the bend.',
 '平交道前後、溫泉街常有停著或塞車的車：跟車至少 2 秒，對面沒空間就不要進平交道。':'Around crossings and in hot-spring towns, cars are often stopped or queuing: keep at least 2 seconds behind, and don\'t enter a crossing without space beyond.',
-'冬天的箱根：12 月到 3 月，清晨背陰處常結冰；下雪時電光看板會顯示「すべり止め必要」，要冬季輪胎或雪鏈。這一天沒下雪、路面大多是乾的，用夏季胎要在發白的結冰處很慢。':'Hakone in winter: from December to March shaded spots are often icy in the early morning. When it snows, electronic boards show "すべり止め必要" and winter tires or chains are required. No snow today and the road is mostly dry; on summer tires go very slowly where it looks white with ice.',
+'冬天的箱根：12 月到 3 月，清晨背陰處常結冰，電光看板會顯示「すべり止め必要」。日本（沖繩除外）規定：積雪、結冰的路要用雪胎，或裝雪鏈。所以這條路線預設雪胎。':'Hakone in winter: from December to March shaded spots are often icy in the early morning. Electronic boards then show "すべり止め必要". Everywhere in Japan except Okinawa, snowy or icy roads require snow tires or chains, so this route starts on snow tires.',
 '<b>雙向的山路髮夾彎</b>（例：箱根的國道 1 號）：對向的大巴士轉彎會壓過中線。看到對向大車要轉彎，就在<b>彎前停住</b>等它轉完，自己也靠左、不切彎。':'<b>Two-way mountain hairpins</b> (e.g. Route 1 in Hakone): an oncoming bus crosses the center line to turn. When you see one turning, <b>stop before the bend</b> and wait until it\'s through; keep left yourself and don\'t cut the corner.',
 '平交道<b>對面在塞車、沒有空間</b>時不要開進去：在停止線前等到對面有一台車的空間才過，<b>不能停在軌道上</b>。':'If traffic is <b>jammed beyond a railroad crossing with no space</b>, don\'t go in: wait at the stop line until there\'s room for your car on the other side. <b>Never stop on the tracks</b>.',
 '電光看板顯示<b>「すべり止め必要」</b>（例：箱根）＝要冬季輪胎或雪鏈。山區清晨的背陰處常結冰（天亮前到早上最多），路面發白就放慢。':'An electronic board showing <b>"すべり止め必要"</b> (e.g. in Hakone) = winter tires or chains required. Shaded mountain roads often freeze early in the morning (most often from before dawn to morning); slow down if the road looks white.',
@@ -38677,7 +38677,7 @@ try{if(window.__dojo)window.__dojo.m17={M17,reset:()=>gameResetProgress(),desk:m
      ⑤ 超車到一半被回收的車，下一次會出現在對向車道、跟你同方向開：重新出現時放回自己的車道。
      ⑥ 重來同一關時，除雪車、公車的「上一格位置」還留著上一場的（時間倒退）：剛好碰到時會算出幾千 m/s 的速度，把玩家彈飛幾十公尺。時間倒退就重新量，超過 216 km/h 當作沒有速度。
    真的停不住（沒有這種空間）照樣是物理碰撞，不會穿過去。講評看是誰的錯：撞上那一刻問教練「這時候該不該停」——該停（紅燈、止まれ、平交道、前車停著、剛被拖回車道）
-     就是後車的錯，不算事故、繼續開；不該停的分「停在行車道、急煞、開太慢、倒車」四種講評。測試 tools/suites/ttail18.js、統計 tools/tail18/survey.js。 */
+     就是後車的錯，不算事故、繼續開（停得比停止線早幾公尺也算，見 t18Why）；不該停的分「停在行車道、急煞、開太慢、倒車」四種講評。測試 tools/suites/ttail18.js、統計 tools/tail18/survey.js。 */
 const T18={on:true,n:0,hold:0,c:0,e:0,err:0,hard:false,u:0,bk:0,gr:8,s:null,log:[],okN:0,okT:-9,why:''};
 function t18Sum(s0,s1){let c=0,e=0;const L0=s1-s0;if(L0>0){const n=Math.min(40,Math.ceil(L0/4)),h=L0/n;let m0=g22Mu(s0);for(let k=1;k<=n;k++){const m1=g22Mu(s0+k*h),a=Math.min(.9*Math.min(m0,m1)*G,8);c+=Math.min(2.5,.6*a)*h;e+=a*h;m0=m1;}}T18.c=c;T18.e=e;}
 // 玩家現在踩死，照前面一路的路面與上坡，最快幾公尺停住（玩家先開出冰面、停在雪上時，後車還在冰上）
@@ -38722,7 +38722,12 @@ i18n17o('TAIL',{[T18_L.stop[0]]:"You were stopped in the travel lane, and the ca
  [T18_OK]:"Rear-ended: you were right to stop. It's the other driver's fault and doesn't count against you",'倒車擦撞後車':'Backed into the car behind','正常停等時被後車追撞 {0} 次：是後車的責任，沒有算進你的事故。':"Rear-ended {0} time(s) while properly stopped: the other driver's fault, not counted against you."});
 function t18Fault(){const c=sim;if(T18.u<-.2)return'rev';if(T18.gr>0)return'ok';const K=['gear','snow','beta','r','over','speed','u','absOn'],k0=K.map(k=>c[k]),say=guide.say,nb=guide.noBrk,su=stats.snowUsed;let f=null;
  try{c.beta=0;c.r=0;c.over=false;c.absOn=false;c.u=T18.u;c.speed=Math.abs(T18.u);guide.noBrk=0;f=coachPolicy();}catch(e){}finally{K.forEach((k,i)=>{c[k]=k0[i];});guide.say=say;guide.noBrk=nb;stats.snowUsed=su;}
- const still=T18.u<1.5;if(f&&(still?f.thr<.02:f.brk>.25))return'ok';return still?'stop':T18.bk>0?'brake':'slow';}
+ const still=T18.u<1.5;if(f&&(still?f.thr<.02:f.brk>.25)||t18Why())return'ok';return still?'stop':T18.bk>0?'brake':'slow';}
+// 前面有沒有該停的理由（紅燈、止まれ、警報、讓行人、前車、緊急車輛…）：玩家停得比停止線早幾公尺，教練會往前補油門，不能因此說不該停。
+//   假設車子以 20 km/h 開過來，在這裡、往前 4 m、往前 8 m，教練會不會踩煞車：越往前要踩得越重才算 → 停在離停止線約 10～14 m 內都算有理由；前面沒事的路上教練完全不踩
+function t18Why(){const c=sim,K=['gear','snow','beta','r','over','speed','u','absOn','s','x','z','y','i'],k0=K.map(k=>c[k]),say=guide.say,nb=guide.noBrk,su=stats.snowUsed;let ok=false;
+ try{for(const[d,lim]of[[0,.1],[4,.5],[8,.7]]){const s=Math.min(k0[8]+d,totalLen-1),p=posAt(s,c.d);Object.assign(c,{s,x:p.x,z:p.z,y:p.y,i:clamp(Math.round(s),0,pts.length-1),beta:0,r:0,over:false,absOn:false,gear:'D',u:5.5,speed:5.5});guide.noBrk=0;if(coachPolicy().brk>=lim){ok=true;break;}}}catch(e){}
+ finally{K.forEach((k,i)=>{c[k]=k0[i];});guide.say=say;guide.noBrk=nb;stats.snowUsed=su;}return ok;}
 function t18Stuck(){const P=g22PlayerP();for(const F of g24FolList()){if(F.dir<0||F.sys==='tr'||F.sys==='amb')continue;const gap=(P.s-P.hl)-(F.s+F.hl);if(gap>-3&&gap<.2&&(F.hw+P.hw)-Math.abs(P.d-F.d)>0)g24SetV(F,0,F.s+Math.min(0,gap));}}   // 路線車、一般駕駛沒有物理推擠：停在車尾，不要開進來
 // 回傳 true＝處理完了（不算事故）；否則把這一種的講評準備好，照原本的流程走
 function t18Rear(why,run){if(why!=='追撞前車'||state!=='run'||guide.demo||guide.quiet||!L||!L._st)return run(why);const hd=g24HitDir();
@@ -38804,7 +38809,9 @@ function f18Ph(p){if(F18.ph===p)return;F18.ph=p;gameTutMark();}
 {const _m=gameTutMark;gameTutMark=function(){if(!(F18.on&&tut&&tut.i===2&&state==='run'))return _m.apply(this,arguments);const k=GTUT_EL[2];GTUT_EL[2]=F18.ph==='brk'?k:GTUT_EL[0];try{_m.apply(this,arguments);}finally{GTUT_EL[2]=k;}
   if(F18.ph==='roll'){document.querySelectorAll('.gm-tutfocus').forEach(e=>e.classList.remove('gm-tutfocus'));for(const id of['gmFinger','gmTutKey']){const e=$(id);if(e)e.hidden=true;}}};}
 const F18_SAY=['油門推到時速 20','方向盤左右各一次'];   // 有手指動畫指著，字只要一行
-{const _t=tutTick;tutTick=function(){if(!F18.on||!tut)return _t.apply(this,arguments);if(tut.i<2){const S=TUT[tut.i],o=S.say;if(IS_TOUCH)S.say=F18_SAY[tut.i];let r;try{r=_t.apply(this,arguments);}finally{S.say=o;}if(tut&&tut.i===2)try{f18Next();}catch(e){f18Log(e,'box');}return r;}return f18Tick();};}
+// 第 2 步：照手指動畫的幅度滑（左右各 36 px）就算。原本看轉向量 0.5，要滑超過 79 px，從方向盤中心滑到邊緣（約 57 px）也不算，會卡住。只改暖身的判定，方向盤手感不變
+const f18Wheel=()=>{if(tut&&tut.i===1&&touch.steerOn){if(touch.steer>.1)tut.l=true;else if(touch.steer<-.1)tut.r=true;}};
+{const _t=tutTick;tutTick=function(){f18Wheel();if(!F18.on||!tut)return _t.apply(this,arguments);if(tut.i<2){const S=TUT[tut.i],o=S.say;if(IS_TOUCH)S.say=F18_SAY[tut.i];let r;try{r=_t.apply(this,arguments);}finally{S.say=o;}if(tut&&tut.i===2)try{f18Next();}catch(e){f18Log(e,'box');}return r;}return f18Tick();};}
 function f18Tick(){const c=sim,g=F18.line-c.s-carCorners()[0],u=c.speed,kmh=u*KMH;if(g>170){f18Next();return;}   // 開出路外被放回起點：重新選停止線
  if(u<.4&&c.brk>.25&&g<=F18_LEN){f18Done(g);return;}
  f18Ph(g<f18Brk(u)?'brk':kmh<22?'go':'roll');
@@ -40858,7 +40865,7 @@ function hdPost(lv){if(!world)return;hdMtn();try{hdMarkSplit();hdRoadTone();hdSu
 {const _u=updateCamera;updateCamera=function(dt,at){const r=_u.apply(this,arguments);if(hdIs(L)&&GR.on&&GR.view==='side'&&HD18.W&&pts.length){const c=sim,l=hdShLoc(c.x,c.z,HDS.i),s=l.s;if(Math.min(hdW(s,1),hdW(s,-1))>2.4||hdW(s,1)>2.4){const sd=l.d>0?-1:1,s2=clamp(s+1.4,0,totalLen),p=posAt(s2,sd*(hdF(s2,sd)-.5));camera.up.set(0,1,0);camera.position.set(p.x,p.y+1.7,p.z);camera.lookAt(c.x,c.y+.75,c.z);camera.fov=camera.aspect<1?74:58;camera.updateProjectionMatrix();sky.position.copy(camera.position);}}return r;};}
 // 時段固定白天：夜間封閉（說明頁不出現時段選擇）
 {const _b=gameBriefExtras;gameBriefExtras=function(lv){const r=_b(lv);const td=$('gmTod');if(td&&hdIs(lv)){td.hidden=false;td.innerHTML='<h2>'+hd18T('時段','Time of day')+'</h2><p class="fine" style="margin-top:4px">'+hd18T('白天。這段路每年 4 月 1 日左右開通，到 4 月 21 日為止，每天 18:00 到隔天 9:00 夜間封閉。實際開放情況以青森縣公告為準。','Daytime. This stretch opens around April 1 each year, and until April 21 it is closed every night from 18:00 to 9:00. For the actual status, check the Aomori Prefecture notices.')+'</p>';}return r;};}
-{const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(hdIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=hd18T('4 月的八甲田山上還是冬天的路，預設雪胎。用夏季胎也能開，冰的地方要更慢。','In April the road up Hakkoda is still a winter road, so studless tires are the default. You can try summer tires, but go even slower on the ice.');}}catch(e){}return r;};}
+{const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(hdIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=hd18T('4 月的八甲田山上還是冬天的路，預設雪胎。青森縣規定：積雪或結冰的路要用雪胎，或在驅動輪裝雪鏈。夏季胎不能開上去。','In April the road up Hakkoda is still a winter road, so snow tires are the default. On snowy or icy roads, Aomori Prefecture requires snow tires, or chains on the drive wheels. Summer tires are not allowed up there.');}}catch(e){}return r;};}
 {const _c=hqCkCluster;hqCkCluster=function(g,w,h,o){if(hdIs(L)&&o&&o.temp)o.temp='外気 '+(sim.s>1000?2:9)+'°C';return _c.apply(this,arguments);};}   // 儀表的外氣溫度
 /* ---------- 導航、地圖、加進 LEVELS ---------- */
 // 導航地圖的地景：lv.land 在有雪的路段回 'coast'（給街景系統跳過用），導航會畫成海 → 建導航時改回雪地／草地
@@ -40896,6 +40903,9 @@ function fix18Txt(t){const s=String(t||''),x=s.replace(/^(?:違規|Violations?)[
       a 箱根：救護車原本有找空位，但接著被拉回「平交道前」的固定位置（約前方 150 m），那裡剛好有對向車就疊上去 → 在允許的範圍裡挑離別的車最遠的位置。
       b 對向車在前方 220～320 m 隨機放回時，也先看那裡有沒有救護車、警車、消防車、巴士：會疊到就換位置（最多 5 次），還是不行就晚 1 秒。
    ⑥ 小螢幕橫拿（667 寬）：教練的話一長（約 13 個字以上）就蓋到「視角」「雪地模式」按鈕，每一關都會（1.7 就有的）→ 最寬只到按鈕列左邊，放不下就折成兩行。只動橫拿。
+   ⑦ 開車中跳出來的卡片（結果卡、結果頁、卡住、加油、小題、收費站對話、拍照鈕、突擊危險預知…）常常就在踏板、方向盤的位置：手指還沒放開就按到。
+      手指是從踏板、方向盤、畫面上按下去的，放開時不算按到卡片；剛放開踏板 0.6 秒內再點的（分段踩煞車）也不算；整頁的結果卡是 0.9 秒，還要等手指全部放開。
+   ⑧ 箱根、八甲田有結冰的路：用夏季胎最高給 B（跟其他雪地路線一樣；日本除了沖繩，積雪、結冰的路都規定要雪胎或雪鏈）。
    原始碼 tools/m18/merge18_block.js，python3 tools/m18/merge18.py block 放進 index.html。測試 tools/suites/tmerge18.js。 */
 const M18={err:0};
 function m18Log(e,w){if(M18.err++<8){console.warn('[1.8-MERGE]',w,e);try{__elog(e,'m18 '+w);}catch(_){}}}
@@ -40929,7 +40939,22 @@ function m18Free(t){const hl=t.half||2.2,D=t.obj.userData.dims,hw=D?D.wid/2:.85,
  '@media (orientation:landscape) and (max-width:600px){html.gm-app '+S+'top:calc(var(--sat) + 114px)!important;max-width:calc(50vw - 24px)!important}}');}   // 568 寬（SE 放大顯示）：按鈕列左邊只剩 7 個字寬 → 放到關卡卡片下面
 // 按鈕列的寬度原本一秒量一次：換關後「雪地模式」鈕出現／消失的那一下就重量，第一句話才不會用到舊的寬度
 {const _u=updateHud;updateHud=function(){const r=_u.apply(this,arguments),b=M18.snowB||(M18.snowB=$('tSnow'));if(b&&b.hidden!==M18.snowH){M18.snowH=b.hidden;gameM9BarWidth();}return r;};}
-try{if(window.__dojo)window.__dojo.m18={M18};}catch(e){m18Log(e,'dojo');}
+/* ---------- ⑦ 跳出來的卡片：不要接到開車的手指 ---------- */
+const M18T={downs:new Map(),done:new Map(),last:null,up:-1e9,any:-1e9,n:0},M18_CARD='.overlay:not(#menu),.f18-ov,.g19-fuel,.sch-qz,.r17,.ex-talk,.fy-ov,.hd18-shot,.kyt-tapl',M18_FULL='.f18-ov,#result,#demoEnd';
+const m18Road=el=>!!(el&&el.closest&&(el.closest('#hud')||el===renderer.domElement)),m18Drive=el=>m18Road(el)&&!el.closest('button');   // drive：踏板、方向盤、拖視角（HUD 裡不是按鈕的地方，或 3D 畫面）；any：連 HUD 上的按鈕、提示也算
+{const D=M18T.downs,now=e=>e.timeStamp||performance.now(),stop=e=>{e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();M18T.n++;};
+ addEventListener('pointerdown',e=>{const t=e.target,c=t&&t.closest&&t.closest(M18_CARD);if(e.isPrimary)D.clear();   // 第一根手指按下＝沒有別的手指還按著（漏收放開也不會一直擋）
+  const r={card:c,drive:!c&&m18Drive(t),any:!c&&m18Road(t),bad:false,touch:e.pointerType!=='mouse'};
+  if(c&&e.isTrusted&&r.touch){const full=!!c.closest(M18_FULL);let held=false;for(const q of D.values())if(q.any)held=true;r.bad=full?held||now(e)-M18T.any<900:now(e)-M18T.up<600;}
+  D.set(e.pointerId,r);M18T.last=r;if(r.bad)stop(e);},true);
+ const up=e=>{const t=now(e),r=D.get(e.pointerId);if(!r){if(e.pointerType!=='mouse')M18T.up=M18T.any=t;return;}D.delete(e.pointerId);if(M18T.done.size>20)M18T.done.clear();M18T.done.set(e.pointerId,r);M18T.last=r;if(r.drive)M18T.up=t;if(r.any)M18T.any=t;if(r.bad)stop(e);};
+ addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
+ addEventListener('click',e=>{if(!e.isTrusted||!e.detail)return;const r=M18T.done.get(e.pointerId)||M18T.last,c=r&&r.touch&&e.target&&e.target.closest&&e.target.closest(M18_CARD);if(c&&(r.bad||r.card!==c))stop(e);},true);   // 手指是在別的地方（或上一張卡片）按下去的，不算按到這張；鍵盤（detail 0）不管
+ addEventListener('blur',()=>D.clear());document.addEventListener('visibilitychange',()=>D.clear());}
+/* ---------- ⑧ 有結冰的路用夏季胎：最高 B ---------- */
+const M18_TIRE='這條路線有結冰的路：日本（沖繩除外）規定要用雪胎或裝雪鏈，用夏季胎最高只給 B。';i18n17('MERGE18',M18_TIRE,'This route has icy roads: everywhere in Japan except Okinawa you need snow tires or chains there, so summer tires get a B at most.');
+queueMicrotask(()=>queueMicrotask(()=>{for(const k of['hakone','hakkoda']){const lv=LEVELS.find(l=>l.key===k);if(!lv||lv._m18ev)continue;lv._m18ev=true;const _e=lv.evaluate;lv.evaluate=function(){const r=_e.apply(this,arguments);if(r&&settings.tires==='summer'&&r.grade==='A'){r.grade='B';r.lines=[M18_TIRE].concat(r.lines||[]);}return r;};}}));
+try{if(window.__dojo)window.__dojo.m18={M18,M18T};}catch(e){m18Log(e,'dojo');}
 /* ===== [1.8-MERGE] end ===== */
 })();
 </script>

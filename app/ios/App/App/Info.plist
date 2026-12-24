@@ -32,7 +32,7 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>在證書頁或出國懶人包按「儲存或分享」並選擇「儲存影像」時，把完成證明或懶人包圖片存到照片。App 不會讀取相簿裡的其他照片。</string>
+	<string>在證書頁、出國懶人包或八甲田路線的結果頁按「儲存或分享」並選擇「儲存影像」時，把完成證明、懶人包圖片或那張遊戲畫面照片存到照片。App 不會讀取相簿裡的其他照片。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

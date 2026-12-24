@@ -60,7 +60,7 @@ function hkRoute(){const R=[16,18,15,20,17,16],leg=[46,58,40,56,48];
   return t<290?.03:t<370?0:t<640?.015:t<800?-.03:0;};
  // 結冰：清晨背陰處（芦之湯一帶）一段一段；白天是濕的（照富士 fjFrosty）
  const surf=s=>{if(s>=E.ICE[0]&&s<=E.ICE[1]&&(Math.floor((s-E.ICE[0])/40)%2===0))return fjFrosty()?'frost':'wet';return'dry';};
- const lv=v19Lv({key:HK_KEY,name:'箱根湯本 → 芦ノ湖',tag:'路線 · 箱根',cardN:'HK',region:'hakone',lat:35.23,lng:139.05,season:'autumn',tod:'dawn',weather:'clear',
+ const lv=v19Lv({key:HK_KEY,name:'箱根湯本 → 芦ノ湖',tag:'路線 · 箱根',cardN:'HK',region:'hakone',lat:35.23,lng:139.05,_tire:'stud',season:'autumn',tod:'dawn',weather:'clear',
   short:'冬天清晨的箱根：溫泉街的斑馬線、國道 1 號雙向的髮夾彎（對向登山巴士轉彎會壓過中線）、登山小電車的平交道和塞車、背陰處結冰和晨霧，最後在看得到富士山的芦ノ湖畔停車。',
   segs:G.segs,surf,grade:gr,shade:[],crossings:[E.X],CW:E.CW,obstacle:{s:E.X-5.5,d:LANE,trigger:0,kind:'car'},nk:E,
   startS:8,finishS:E.SLOT.s+20,parkS:E.LOT[0]-6,slot:E.SLOT,lot:[E.LOT[0]+2,E.LOT[1]-2,9.2,26],
@@ -72,7 +72,7 @@ function hkRoute(){const R=[16,18,15,20,17,16],leg=[46,58,40,56,48];
          {s:E.RAIL-60,sym:'rail',plate:'踏切あり',say:'路標「踏切あり」：前方有登山電車的平交道，準備在停止線前停車'},
          {s:E.ICE[0]-30,sym:'slip',plate:'凍結注意',say:'路標「凍結注意」：清晨背陰處會結冰，路面發白就放慢'},
          {s:E.NOSTOP[0]+20,sym:'nostop',plate:'駐停車禁止',say:'「駐停車禁止」：湖畔這一段不能停車，想拍富士山請開進停車場'}],
-  boards:[{s:E.BOARD,lines:['すべり止め','必要'],say:'電光看板「すべり止め必要」：前方可能結冰，要冬季輪胎或雪鏈。夏季胎要很慢'}],
+  boards:[{s:E.BOARD,lines:['すべり止め','必要'],say:'電光看板「すべり止め必要」：前方可能結冰，沒有冬季輪胎或雪鏈就不能往前開'}],
   zones:[{s:0,name:'箱根湯本（溫泉街）',say:'箱根湯本：溫泉街速限 30，斑馬線常有觀光客，停著的巴士前後有人會走出來'},
          {s:G.HP0-40,name:'大平台的髮夾彎',say:'大平台：國道 1 號是雙向道，彎裡可能有對向的大車。彎前的直線就減速，靠左、不切彎'},
          {s:E.MIYA[0],name:'宮ノ下',say:'宮ノ下：路窄、旅館前常有行人和臨停的車，放慢到 30 以下'},
@@ -82,13 +82,13 @@ function hkRoute(){const R=[16,18,15,20,17,16],leg=[46,58,40,56,48];
          {s:E.LOT[0]-40,name:'湖畔停車場',say:'快到了：左側是湖畔停車場，慢慢開，停進黃色框的停車格'}],
   rulesKeepLeft:true,rulesFirstS:20,rulesFirstSay:'箱根湯本：日本靠左行駛，開在中央線左邊',
   rules:[{k:'limit',s:20,v:30},{k:'limit',s:E.TOWN[1]+10,v:40},{k:'limit',s:E.MIYA[0]-10,v:30},{k:'limit',s:E.MIYA[1]+10,v:40},{k:'rail',s:E.RAIL,alarm:true}],
-  scene:'冬天清晨從箱根湯本出發，走國道 1 號上山到芦ノ湖。湯本溫泉街速限 30，斑馬線常有觀光客；過了塔ノ沢是大平台的連續髮夾彎：國道 1 號是雙向兩車道（日光いろは坂是單行道），對向下山的登山巴士轉彎會壓過中線，要在彎前停住等它轉完。宮ノ下路窄、有行人；小涌谷有登山電車的平交道，過去就在塞車，對面沒空間就不能進。芦之湯一帶清晨背陰處結冰、常起霧，電光看板顯示「すべり止め必要」。最後到元箱根的芦ノ湖畔，對岸看得到富士山，終點是湖畔停車場。這一天沒下雪，預設夏季胎。',
+  scene:'冬天清晨從箱根湯本出發，走國道 1 號上山到芦ノ湖。湯本溫泉街速限 30，斑馬線常有觀光客；過了塔ノ沢是大平台的連續髮夾彎：國道 1 號是雙向兩車道（日光いろは坂是單行道），對向下山的登山巴士轉彎會壓過中線，要在彎前停住等它轉完。宮ノ下路窄、有行人；小涌谷有登山電車的平交道，過去就在塞車，對面沒空間就不能進。芦之湯一帶清晨背陰處結冰、常起霧，電光看板顯示「すべり止め必要」。最後到元箱根的芦ノ湖畔，對岸看得到富士山，終點是湖畔停車場。這一天沒下雪，但背陰處會結冰，預設雪胎。',
   tips:['國道 1 號是雙向兩車道：髮夾彎裡可能有對向的大車，彎前就減速到 20 左右，靠左、不切彎。',
         '中央線是黃色實線的路段禁止超車：黃線不能跨越（溫泉街、湖畔是白虛線）。',
         '對向的大巴士轉髮夾彎會壓過中線：在彎前停住，等它轉完再走。',
         '溫泉街：速限 30；斑馬線有人就停，停著的巴士前後常有人走出來。',
         '平交道：停止線前完全停車，開窗聽、看左右；警報響了就等。對面塞車、沒有空間就不要進去，不能停在軌道上。',
-        '電光看板「すべり止め必要」：要冬季輪胎或雪鏈。夏季胎遇到發白的結冰路面要很慢，不急煞、不急打方向。',
+        '電光看板「すべり止め必要」：沒有冬季輪胎或雪鏈就不能往前開。路面發白就是結冰：用雪胎也要很慢，不急煞、不急打方向。',
         '起霧：開大燈，放慢到 30 左右，看路邊的白線。',
         '看到富士山也不要在路邊停車拍照：湖畔是「駐停車禁止」，開進停車場再看。'],
   goal:'安全抵達湖畔停車場並停進停車格、沒有違規。溫泉街 ≤30、斑馬線有人就停、髮夾彎入彎 ≤20、不跨越黃線、對向巴士轉彎時在彎前等、平交道完全停車且對面沒空間不進去、結冰路面 ≤25、霧中 ≤35、湖畔不臨停是 A。',
@@ -108,7 +108,7 @@ function HKE_hp(st){if(st.hpMax==null)return null;const m=st.hpMax;return{line:'
 function HKE_yl(st){const n=st.yCross||0;return{line:n?'跨越黃線 '+n+' 次：黃色實線＝禁止超車，車身不能越到對向車道。':'沒有跨越黃線，很好。',stat:['跨越黃線',n+' 次'],a:!n,b:n<=1};}
 function HKE_bus(st){if(!st.busSeen)return null;const bad=!!st.busArc;return{line:bad?'對向巴士在轉彎時你開進了彎道：大車轉髮夾彎會壓過中線，要在彎前停住等它轉完。':(st.busWait?'對向巴士轉彎時在彎前停住等它，很好。':'和對向巴士錯車時沒有擠在彎道裡，很好。'),stat:['對向巴士',bad?'彎裡會車':'讓 ✓'],a:!bad,b:true};}
 function HKE_rail(st){const bad=!!st.railBox;return{line:bad?'平交道的對面還在塞車時你就開進去了：對面沒有空間時要在停止線前等，不然會被困在軌道上。':'平交道對面塞車時，在停止線前等到有空間才過，很好。',stat:['平交道對面',bad?'沒空間就進去':'等 ✓'],a:!bad,b:true};}
-function HKE_ice(st){if(st.frostMax==null)return null;const m=st.frostMax;return{line:'結冰路面最高時速 '+m.toFixed(0)+'。'+(m<=25?'有放慢，很好。':'太快了：路面發白可能是結冰，夏季胎要很慢，不急煞、不急打方向。'),stat:['結冰路面最高時速',m.toFixed(0)],a:m<=25,b:m<=35};}
+function HKE_ice(st){if(st.frostMax==null)return null;const m=st.frostMax;return{line:'結冰路面最高時速 '+m.toFixed(0)+'。'+(m<=25?'有放慢，很好。':'太快了：路面發白可能是結冰，用雪胎也會滑：要很慢，不急煞、不急打方向。'),stat:['結冰路面最高時速',m.toFixed(0)],a:m<=25,b:m<=35};}
 /* ---------- NPC：對向登山巴士、平交道後的車隊 ---------- */
 {const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!hkIs(lv))return o;const E=lv.nk;
  o.push({id:'hkb',kind:'bus',s:1e5,d:-LANE,dir:-1,v:0,ph:'wait',hide:1});
@@ -228,7 +228,7 @@ function hkPost(lv){
  if(FJ.fuji){const h=posAt(E.LAKE[1]-40,0).h;FJ.fuji.position.set(Math.sin(h-.32)*560,0,Math.cos(h-.32)*560);FJ.fuji.visible=true;}}
 queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);try{hkPost(lv);}catch(e){HK.err++;__elog(e,'hakone post');}return r;};});
 // 簡報頁：輪胎說明
-const HK_TIRE='冬天的箱根：12 月到 3 月，清晨背陰處常結冰；下雪時電光看板會顯示「すべり止め必要」，要冬季輪胎或雪鏈。這一天沒下雪、路面大多是乾的，用夏季胎要在發白的結冰處很慢。';
+const HK_TIRE='冬天的箱根：12 月到 3 月，清晨背陰處常結冰，電光看板會顯示「すべり止め必要」。日本（沖繩除外）規定：積雪、結冰的路要用雪胎，或裝雪鏈。所以這條路線預設雪胎。';
 {const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(hkIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=HK_TIRE;}}catch(e){}return r;};}
 /* ---------- 導航 ---------- */
 N1NAV_DB.hakone={dest:['芦ノ湖 湖畔駐車場','Lake Ashi lakeside parking'],roads:[[0,1e5,'nat',['国道1号','Route 1'],'1']],pts:[],fac:[]};
@@ -251,13 +251,13 @@ U13_ROUTE.push(['hakone',[[139.1,35.23],[139.02,35.2]]]);
 Object.assign(I18N_EN,{
 '箱根湯本 → 芦ノ湖':'Hakone-Yumoto → Lake Ashi','路線 · 箱根':'Route · Hakone','箱根':'Hakone',
 '冬天清晨的箱根：溫泉街的斑馬線、國道 1 號雙向的髮夾彎（對向登山巴士轉彎會壓過中線）、登山小電車的平交道和塞車、背陰處結冰和晨霧，最後在看得到富士山的芦ノ湖畔停車。':'Hakone on a winter morning: crosswalks in the hot-spring town, two-way hairpins on Route 1 (an oncoming mountain bus crosses the center line in the bend), the mountain railway crossing with a traffic jam beyond it, ice in the shade and morning fog, then park by Lake Ashi with Mt. Fuji in view.',
-'冬天清晨從箱根湯本出發，走國道 1 號上山到芦ノ湖。湯本溫泉街速限 30，斑馬線常有觀光客；過了塔ノ沢是大平台的連續髮夾彎：國道 1 號是雙向兩車道（日光いろは坂是單行道），對向下山的登山巴士轉彎會壓過中線，要在彎前停住等它轉完。宮ノ下路窄、有行人；小涌谷有登山電車的平交道，過去就在塞車，對面沒空間就不能進。芦之湯一帶清晨背陰處結冰、常起霧，電光看板顯示「すべり止め必要」。最後到元箱根的芦ノ湖畔，對岸看得到富士山，終點是湖畔停車場。這一天沒下雪，預設夏季胎。':'A winter morning drive from Hakone-Yumoto up Route 1 to Lake Ashi. The hot-spring town has a 30 limit and crosswalks busy with tourists. Past Tonosawa come the Ohiradai hairpins: Route 1 is a two-way, two-lane road (unlike the one-way Irohazaka in Nikko), and a mountain bus coming down crosses the center line in the bends, so stop before the bend and let it through. Miyanoshita is narrow with pedestrians; at Kowakudani the mountain railway crosses the road and traffic is jammed just beyond it, so don\'t enter without space on the other side. Around Ashinoyu the shaded spots are icy in the early morning, fog is common, and an electronic board shows "すべり止め必要" (traction devices required). The finish is a lakeside car park at Moto-Hakone, with Mt. Fuji across Lake Ashi. No snow today; summer tires by default.',
+'冬天清晨從箱根湯本出發，走國道 1 號上山到芦ノ湖。湯本溫泉街速限 30，斑馬線常有觀光客；過了塔ノ沢是大平台的連續髮夾彎：國道 1 號是雙向兩車道（日光いろは坂是單行道），對向下山的登山巴士轉彎會壓過中線，要在彎前停住等它轉完。宮ノ下路窄、有行人；小涌谷有登山電車的平交道，過去就在塞車，對面沒空間就不能進。芦之湯一帶清晨背陰處結冰、常起霧，電光看板顯示「すべり止め必要」。最後到元箱根的芦ノ湖畔，對岸看得到富士山，終點是湖畔停車場。這一天沒下雪，但背陰處會結冰，預設雪胎。':'A winter morning drive from Hakone-Yumoto up Route 1 to Lake Ashi. The hot-spring town has a 30 limit and crosswalks busy with tourists. Past Tonosawa come the Ohiradai hairpins: Route 1 is a two-way, two-lane road (unlike the one-way Irohazaka in Nikko), and a mountain bus coming down crosses the center line in the bends, so stop before the bend and let it through. Miyanoshita is narrow with pedestrians; at Kowakudani the mountain railway crosses the road and traffic is jammed just beyond it, so don\'t enter without space on the other side. Around Ashinoyu the shaded spots are icy in the early morning, fog is common, and an electronic board shows "すべり止め必要" (traction devices required). The finish is a lakeside car park at Moto-Hakone, with Mt. Fuji across Lake Ashi. No snow today, but shaded spots are icy, so snow tires are the default.',
 '前方斑馬線：溫泉街觀光客多，有人要過就停車':'Crosswalk ahead: lots of tourists in the hot-spring town. Stop if anyone is crossing',
 '踏切あり':'踏切あり (Railroad Crossing)','路標「踏切あり」：前方有登山電車的平交道，準備在停止線前停車':'Sign "踏切あり" (railroad crossing): the mountain railway crosses ahead. Get ready to stop at the stop line',
 '路標「凍結注意」：清晨背陰處會結冰，路面發白就放慢':'Sign "凍結注意" (icy road): shaded spots freeze in the early morning. Slow down if the road looks white',
 '駐停車禁止':'駐停車禁止 (No stopping or parking)','「駐停車禁止」：湖畔這一段不能停車，想拍富士山請開進停車場':'"駐停車禁止" (no stopping): you can\'t stop along this lakeside stretch. Use the car park if you want a photo of Mt. Fuji',
 'すべり止め':'すべり止め (Traction)','必要':'必要 (required)',
-'電光看板「すべり止め必要」：前方可能結冰，要冬季輪胎或雪鏈。夏季胎要很慢':'Electronic board "すべり止め必要" (traction devices required): ice possible ahead, winter tires or chains needed. Go very slowly on summer tires',
+'電光看板「すべり止め必要」：前方可能結冰，沒有冬季輪胎或雪鏈就不能往前開':'Electronic board "すべり止め必要" (traction devices required): ice possible ahead. Do not go on without winter tires or chains',
 '箱根湯本（溫泉街）':'Hakone-Yumoto (hot-spring town)','箱根湯本：溫泉街速限 30，斑馬線常有觀光客，停著的巴士前後有人會走出來':'Hakone-Yumoto: 30 limit in the hot-spring town. Tourists use the crosswalks, and people step out around parked buses',
 '大平台的髮夾彎':'Ohiradai hairpins','大平台：國道 1 號是雙向道，彎裡可能有對向的大車。彎前的直線就減速，靠左、不切彎':'Ohiradai: Route 1 is two-way, so big vehicles may come the other way in the bends. Slow down on the straight before each bend, keep left, don\'t cut the corner',
 '宮ノ下':'Miyanoshita','宮ノ下：路窄、旅館前常有行人和臨停的車，放慢到 30 以下':'Miyanoshita: a narrow road with pedestrians and cars stopping outside the inns. Keep below 30',
@@ -270,7 +270,7 @@ Object.assign(I18N_EN,{
 '對向的大巴士轉髮夾彎會壓過中線：在彎前停住，等它轉完再走。':'An oncoming bus crosses the center line to turn a hairpin: stop before the bend and wait until it\'s through.',
 '溫泉街：速限 30；斑馬線有人就停，停著的巴士前後常有人走出來。':'Hot-spring towns: limit 30. Stop for anyone at a crosswalk; people often step out around parked buses.',
 '平交道：停止線前完全停車，開窗聽、看左右；警報響了就等。對面塞車、沒有空間就不要進去，不能停在軌道上。':'Railroad crossings: stop fully at the stop line, open the window to listen and look both ways; wait while the alarm rings. If traffic is jammed on the other side with no space, don\'t go in. Never stop on the tracks.',
-'電光看板「すべり止め必要」：要冬季輪胎或雪鏈。夏季胎遇到發白的結冰路面要很慢，不急煞、不急打方向。':'Electronic board "すべり止め必要": winter tires or chains are required. On summer tires go very slowly where the road looks white with ice; no sudden braking or steering.',
+'電光看板「すべり止め必要」：沒有冬季輪胎或雪鏈就不能往前開。路面發白就是結冰：用雪胎也要很慢，不急煞、不急打方向。':'Electronic board "すべり止め必要": no going on without winter tires or chains. A white road surface is ice: go very slowly even on snow tires, with no sudden braking or steering.',
 '起霧：開大燈，放慢到 30 左右，看路邊的白線。':'Fog: headlights on, slow to about 30, follow the white edge line.',
 '看到富士山也不要在路邊停車拍照：湖畔是「駐停車禁止」，開進停車場再看。':'Even with Mt. Fuji in view, don\'t stop by the road for photos: the lakeside is "駐停車禁止" (no stopping). Enjoy the view from the car park.',
 '安全抵達湖畔停車場並停進停車格、沒有違規。溫泉街 ≤30、斑馬線有人就停、髮夾彎入彎 ≤20、不跨越黃線、對向巴士轉彎時在彎前等、平交道完全停車且對面沒空間不進去、結冰路面 ≤25、霧中 ≤35、湖畔不臨停是 A。':'Reach the lakeside car park safely, park in the box, no violations. For an A: ≤30 in the hot-spring towns, stop for pedestrians at crosswalks, hairpin entry ≤20, never cross the yellow center line, wait before the bend while the oncoming bus turns, full stop at the crossing and don\'t enter without space beyond, ≤25 on ice, ≤35 in fog, and no stopping by the lake.',
@@ -284,7 +284,7 @@ Object.assign(I18N_EN,{
 '平交道的對面還在塞車時你就開進去了：對面沒有空間時要在停止線前等，不然會被困在軌道上。':'You entered the crossing while traffic was still jammed beyond it: with no space on the other side, wait at the stop line or you could get trapped on the tracks.',
 '平交道對面塞車時，在停止線前等到有空間才過，很好。':'With traffic jammed beyond the crossing, you waited at the stop line until there was space. Good.',
 '平交道對面':'Beyond the crossing','沒空間就進去':'Entered without space','等 ✓':'Waited ✓',
-'結冰路面最高時速 {0}。有放慢，很好。':'Top speed on ice: {0} km/h. Good, you slowed down.','結冰路面最高時速 {0}。太快了：路面發白可能是結冰，夏季胎要很慢，不急煞、不急打方向。':'Top speed on ice: {0} km/h. Too fast: a white-looking road may be icy. Go very slowly on summer tires; no sudden braking or steering.','結冰路面最高時速':'Top speed on ice',
+'結冰路面最高時速 {0}。有放慢，很好。':'Top speed on ice: {0} km/h. Good, you slowed down.','結冰路面最高時速 {0}。太快了：路面發白可能是結冰，用雪胎也會滑：要很慢，不急煞、不急打方向。':'Top speed on ice: {0} km/h. Too fast: a white-looking road may be icy. Even snow tires slip there: go very slowly, no sudden braking or steering.','結冰路面最高時速':'Top speed on ice',
 '對向有登山巴士下來：大車轉髮夾彎會開過中線，在彎前停住等它轉完':'A mountain bus is coming down: big vehicles cross the center line in hairpins. Stop before the bend and wait until it\'s through',
 '對向巴士正在轉彎：停下來，讓它先過！':'The oncoming bus is turning: stop and let it through!','很好：在彎前等巴士轉完':'Good: waiting before the bend for the bus',
 '平交道過去就在塞車：對面沒有空間就不要進平交道，在停止線前等':'Traffic is jammed just past the crossing: don\'t enter without space on the other side, wait at the stop line',
@@ -301,7 +301,7 @@ Object.assign(I18N_EN,{
 '平交道對面在塞車：在停止線前等，有空間再過':'Traffic jammed beyond the crossing: wait at the stop line until there\'s space','前方有車停著：提早減速，停在後面留 3 公尺':'Car stopped ahead: slow down early and stop 3 m behind it',
 '你撞上了對向的登山巴士。':'You hit the oncoming mountain bus.','雙向的髮夾彎：對向大車轉彎會壓過中線，要在彎前停住等它轉完，不要擠進彎裡。':'Two-way hairpins: oncoming big vehicles cross the center line to turn. Stop before the bend and wait until it\'s through; don\'t squeeze into the bend.',
 '平交道前後、溫泉街常有停著或塞車的車：跟車至少 2 秒，對面沒空間就不要進平交道。':'Around crossings and in hot-spring towns, cars are often stopped or queuing: keep at least 2 seconds behind, and don\'t enter a crossing without space beyond.',
-'冬天的箱根：12 月到 3 月，清晨背陰處常結冰；下雪時電光看板會顯示「すべり止め必要」，要冬季輪胎或雪鏈。這一天沒下雪、路面大多是乾的，用夏季胎要在發白的結冰處很慢。':'Hakone in winter: from December to March shaded spots are often icy in the early morning. When it snows, electronic boards show "すべり止め必要" and winter tires or chains are required. No snow today and the road is mostly dry; on summer tires go very slowly where it looks white with ice.',
+'冬天的箱根：12 月到 3 月，清晨背陰處常結冰，電光看板會顯示「すべり止め必要」。日本（沖繩除外）規定：積雪、結冰的路要用雪胎，或裝雪鏈。所以這條路線預設雪胎。':'Hakone in winter: from December to March shaded spots are often icy in the early morning. Electronic boards then show "すべり止め必要". Everywhere in Japan except Okinawa, snowy or icy roads require snow tires or chains, so this route starts on snow tires.',
 '<b>雙向的山路髮夾彎</b>（例：箱根的國道 1 號）：對向的大巴士轉彎會壓過中線。看到對向大車要轉彎，就在<b>彎前停住</b>等它轉完，自己也靠左、不切彎。':'<b>Two-way mountain hairpins</b> (e.g. Route 1 in Hakone): an oncoming bus crosses the center line to turn. When you see one turning, <b>stop before the bend</b> and wait until it\'s through; keep left yourself and don\'t cut the corner.',
 '平交道<b>對面在塞車、沒有空間</b>時不要開進去：在停止線前等到對面有一台車的空間才過，<b>不能停在軌道上</b>。':'If traffic is <b>jammed beyond a railroad crossing with no space</b>, don\'t go in: wait at the stop line until there\'s room for your car on the other side. <b>Never stop on the tracks</b>.',
 '電光看板顯示<b>「すべり止め必要」</b>（例：箱根）＝要冬季輪胎或雪鏈。山區清晨的背陰處常結冰（天亮前到早上最多），路面發白就放慢。':'An electronic board showing <b>"すべり止め必要"</b> (e.g. in Hakone) = winter tires or chains required. Shaded mountain roads often freeze early in the morning (most often from before dawn to morning); slow down if the road looks white.',
