@@ -40339,6 +40339,13 @@ function wdView(s,x,z){const W=WD18;if(W.vk!==L){W.vk=L;W.view=W.o.view?W.o.view
  if(W.az!=null)for(let A=W.o.at,i=A?A[0]:Math.max(0,Math.round(s)-140),n=A?A[1]:Math.min(pts.length,s+12);i<n;i+=8){const q=pts[i];if(Math.abs(wrapA(q.h-W.az))<1&&Math.abs(wrapA(Math.atan2(x-q.x,z-q.z)-W.az))<(W.o.aw||.42))return true;}return false;}
 // 前排的順序：1 樹苗、2 小樹、3 中等、4 偏高、5 大樹（10 棵一輪；高度、胖瘦另外照每一棵的亂數）
 const WD_MIX=[1,2,5,1,3,2,1,4,1,5];
+// 視線：從玩家車道往前 30～80 m 看路兩邊（標誌、號誌、反射鏡、看板會在的地方：離中心 4.8～7.5 m 和正上方，離地 1.5～5.5 m），
+//   這棵樹長高以後會不會擋到「原本沒擋到」的地方。樹當圓錐算（比畫出來的胖）；會的話 wdPlan 就不讓它比原本高、比原本寬
+const _wdQ=[-7.5,-6,-4.8,0,4.8,6,7.5],_wdC=[];
+function wdSight(t){const n=pts.length;if(!n||L.pad||t.dr>26)return false;const R=Math.max(t.R,t.r),y0=t.y,i0=Math.round(t.s);if(y0==null)return false;
+ for(let e=Math.max(0,i0-84);e<Math.min(n,i0+12);e+=4){const p=pts[e],ex=p.x+LANE*Math.cos(p.h),ez=p.z-LANE*Math.sin(p.h),ax=t.x-ex,az=t.z-ez,ta=Math.hypot(ax,az);if(ta<4||ta>84)continue;
+  for(let g=30;g<=80;g+=5){const q=pts[e+g];if(!q)break;for(const d of _wdQ){const bx=q.x+d*Math.cos(q.h)-ex,bz=q.z-d*Math.sin(q.h)-ez,L2=bx*bx+bz*bz,u=(ax*bx+az*bz)/L2;if(u<=0||u>=1)continue;const w=Math.abs(ax*bz-az*bx)/Math.sqrt(L2);if(w>=R+.15)continue;
+    for(const h of[1.25,2.9])for(const k of[1.5,3,5.5]){const y=p.y+h+(q.y+k-p.y-h)*u-y0;if(y<0)continue;const a=1-.95*y/t.h,b=1-.95*y/t.H;if(y<t.h&&w<t.r*a+.15&&!(y<t.H&&w<t.R*b))return true;}}}}return false;}
 /* T：[{x,z,H 原本多高,R 原本樹冠半徑}] → 每棵加 h（新的高）、r（新的樹冠半徑，≤R）。o.lo／o.hx 覆寫；o.row＝人種的防風林（一排，變化小）；o.pine＝赤松（傘狀，不做樹苗） */
 function wdPlan(T,o){o=o||{};const W=WD18,n=T.length;if(!n)return;const hs=T.map(t=>t.H).sort((a,b)=>a-b),mid=hs[n>>1],h0=hs[0],h1=hs[n-1],hx=Math.max(o.hx||W.o.hx||0,h1),lo=o.lo||W.o.lo||2.2,rm=T.map(t=>t.R/t.H).sort((a,b)=>a-b)[n>>1];
  const C=9,G=new Map(),ck=(x,z)=>Math.floor(x/C)+','+Math.floor(z/C),near=(t,r,f)=>{const m=Math.ceil(r/C),i0=Math.floor(t.x/C),j0=Math.floor(t.z/C);for(let i=i0-m;i<=i0+m;i++)for(let j=j0-m;j<=j0+m;j++){const a=G.get(i+','+j);if(a)for(const q of a)if((q.x-t.x)**2+(q.z-t.z)**2<r*r&&f(q))return true;}return false;};
@@ -40357,6 +40364,7 @@ function wdPlan(T,o){o=o||{};const W=WD18,n=T.length;if(!n)return;const hs=T.map
   h=t.mx?Math.min(h,hx):Math.min(h,Math.max(t.H,t.R/rm*1.5),hx);if(t.sv||o.town)h=Math.min(h,t.H);if(t.cap)h=Math.min(h,Math.max(t.H,t.cap));
   t.h=h;t.r=Math.min(t.R,t.R*Math.pow(h/t.H,.74)*(.9+.24*f));
   if(t.mx)t.r=Math.min(rm*h*Math.pow(mid/h,.26)*(.8+.42*f),Math.max(t.R,Math.abs(t.s-HD_P.GATE)<16?0:t.dr-7.2));}   // 前排：胖瘦照新的高度算；要比原本寬，樹冠邊緣得離路中心 7.2 m 以上（標誌、雪牆頂的外面），閘門旁不放寬
+  if((h>t.H||t.r>t.R)&&wdSight(t)){t.h=Math.min(h,t.H);t.r=Math.min(t.r,t.R);W.st.sg=(W.st.sg||0)+1;}}
  W.st.n+=n;}
 const _wdM=new THREE.Matrix4(),_wdB=new Map();
 // 幾何的頂高、最寬半徑（樹幹不算）

@@ -1,0 +1,9 @@
+// [1.8-TREE] 逐關檢查：樹有沒有新擋到標誌號誌、新插進房子電線…。tools/tree18/run.sh tools/tree18/clearrun.js <off|on> [關卡,…]（V=1 列出每一棵）
+const {open}=require('../hq/lib'),COL=require('./collect'),CLR=require('./clear');const HQV=process.argv[2]||'off';
+const SET=JSON.stringify({agreed:'2026-10-21.1',season:'winter',tires:'stud',quality:'high',hq:HQV,car:'yaris',region:'tw'});
+(async()=>{const {br,pg,errs}=await open(300,500,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');`});
+ try{await pg.evaluate(COL);await pg.evaluate(CLR);await pg.evaluate(require('./load'));await pg.evaluate(q=>window.__ev('hqSetLevel')(q),HQV);const K=process.argv[3]?process.argv[3].split(','):await pg.evaluate(()=>window.__dojo.LEVELS.map(l=>l.key));
+  for(const k of K){const t0=Date.now(),r=await pg.evaluate(async k=>{const E=window.__ev;await window.__load(k,false);const A=window.__trees();await window.__load(k,true);const B=window.__trees();if(!B.length||!E('world'))return null;return{n:B.length,sg:E('WD18.st.sg')||0,s:window.__sight(A,B),p:window.__poke(A,B)};},k);if(!r)continue;const s=r.s,p=r.p;
+   console.log(k,'樹',r.n,'｜真的牌子',s.targets,'新擋到',s.real.length,'｜假想 新擋',s.anyN,'（改前擋',s.oldBlk,'改後擋',s.newBlk,'）｜新插到的樹',p.nw.length,'本來就碰到',p.both,'（2.6 m 以上',p.old.length+'）','樹冠離路太近',p.edge,'｜視線夾住',r.sg,((Date.now()-t0)/1000|0)+'s');
+   if(process.env.V){const seen=new Set();for(const q of s.real){const z=q[6]+','+q[7]+q[0];if(seen.has(z)||seen.size>9)continue;seen.add(z);console.log('   擋',q.join(' '));}for(const q of s.any.slice(0,4))console.log('   假想',q.join(' '));for(const q of p.nw.slice(0,10))console.log('   插',q.join(' '));for(const q of p.old.slice(0,8))console.log('   原',q.join(' '));}}
+ }catch(e){console.log('EXC',String(e).slice(0,700));}finally{if(errs.length)console.log('errs',JSON.stringify(errs.slice(0,4)));await br.close();}})();
