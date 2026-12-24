@@ -1,0 +1,8 @@
+// [1.8-TREE] 列出某個位置前方看得到的針葉樹（改前高 → 改後高）：tools/tree18/run.sh tools/tree18/near.js <off|on> <關卡> <里程> [最遠 m]
+const {open}=require('../hq/lib'),COL=require('./collect');const[,,HQV,K,S,F]=process.argv;
+const SET=JSON.stringify({agreed:'2026-10-21.1',season:'winter',tires:'stud',quality:'high',hq:HQV,car:'yaris',region:'tw'});
+(async()=>{const {br,pg}=await open(300,500,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.lang','zh');`});
+ try{await pg.evaluate(COL);const r=await pg.evaluate(async([k,q,s0,far])=>{const D=window.__dojo,E=window.__ev;E('hqSetLevel')(q);D.manual=true;const i=D.LEVELS.findIndex(l=>l.key===k),go=async on=>{E('WD18.on='+on);if(E('world'))E('disposeWorld()');D.startLevel(i);D.runFrame(1/60,{thr:0,brk:0,steer:0});await new Promise(r=>requestAnimationFrame(r));return window.__trees();};
+   const A=await go(false),B=await go(true),mA=new Map(A.map(t=>[t.x.toFixed(2)+','+t.z.toFixed(2),t])),p=E('posAt')(s0,1.55),o=[];
+   for(const t of B){const dx=t.x-p.x,dz=t.z-p.z,f=dx*Math.sin(p.h)+dz*Math.cos(p.h),l=-(dx*Math.cos(p.h)-dz*Math.sin(p.h));if(f<8||f>far||Math.abs(l)>f*.42+3)continue;const a=mA.get(t.x.toFixed(2)+','+t.z.toFixed(2));o.push([Math.round(f),+l.toFixed(1),+(a?a.H:0).toFixed(1),+t.H.toFixed(1),+(a?a.R:0).toFixed(2),+t.R.toFixed(2),Math.round(t.s),+t.d.toFixed(1)]);}
+   return o.sort((a,b)=>a[0]-b[0]);},[K,HQV,+S,+(F||90)]);console.log('前方 m, 右＋左－ m, 改前高, 改後高, 改前冠, 改後冠, 里程, 離路');for(const x of r)console.log(x.join('\t'));}catch(e){console.log('EXC',String(e).slice(0,400));}finally{await br.close();}})();

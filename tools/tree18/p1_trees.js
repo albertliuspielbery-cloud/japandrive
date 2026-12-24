@@ -2,40 +2,48 @@
    做法：樹照原本種好（位置、棵數、樹種、亂數都不變），種完那一刻只改每一棵 instance 的「高」和「寬」。
      所以三角形不變；近景／遠景／「借」到近景群組、樹影、腳下暗影、碰撞框、鏡頭避讓，都是讀同一個 instance 的大小，自動一致。
    大小怎麼決定（wdPlan）：只看「哪一關＋這棵樹的位置」算出來的亂數（不吃 R()／Math.random／visR）→ 同一關每次進來都一樣，也不會動到別的東西。
-     先挑大樹（大樹之間至少隔 9 m），大樹 10 m 內多半配小樹、樹苗；路邊第一排樹苗多一點（林緣）。大約：樹苗 1.5 成、小樹 2 成、中等 5 成、大樹 1.4 成。
-     高：樹苗 2.2～4.4 m、大樹到這一關原本最高的樹（八甲田、日光、箱根原本整批偏矮，放寬到 12.5／16 m）。
+     先挑大樹（大樹之間至少隔 8 m），大樹 10 m 內多半配小樹、樹苗；路邊第一排樹苗多一點（林緣）。大約：樹苗 1.5 成、小樹 2 成、中等 4.5 成、大樹 2 成。
+     高：樹苗 2.2～4.4 m、大樹到這一關原本最高的樹（八甲田、日光、箱根原本整批偏矮，放寬到 13.5／16 m）。
      寬：跟高不是等比（小樹比較胖、大樹比較瘦高），另外每棵胖瘦 ±12%；樹幹跟著寬走。
-   不會變差的保證：每一棵的樹冠都不比原本寬 → 不會伸進車道、不會多擋標誌號誌、不會插進房子電線護欄雪牆；
-     看得到主要景色的路段（WD_LV 的 view：二世谷羊蹄山、八甲田迴廊以後、富士山、湖）每一棵都不比原本高。
+     八甲田上山到地獄沼（使用者看的那一段）路邊前排照順序排（WD_MIX）：每十棵有 4 棵樹苗、2 棵小樹、1 棵中等、1 棵偏高、2 棵大樹，胖瘦 ±20%。
+   不會變差的保證：每一棵的樹冠都不比原本寬（只有八甲田前排的大樹可以，而且樹冠邊緣要離路中心 7.2 m 以上）→ 不會伸進車道、不會多擋標誌號誌、不會插進房子電線護欄雪牆；
+     看得到主要景色的路段（WD_LV 的 view：二世谷羊蹄山、八甲田迴廊以後、日光的湖；az：從路上看過去擋在富士山前面的樹）每一棵都不比原本高。
      樹頂不超出原本裁切用的包圍球 → 裁切、遠近換幾何的時機跟原本一樣，三角形一模一樣。
    哪些樹：分層樹（VIS4，雪地關和一般關）、美瑛防風林（v19Inst）、F24 路線樹、日光／箱根／八甲田山坡樹（nkTreesAdd）、二世谷樹林、
      高畫質街景樹（輕井澤落葉松・杉）、葉片卡樹（s2MakeIMs，高速公路等，跟標準畫質同一棵同樣高）、烤進地形塊的杉林（V21P.cedar）。
      闊葉樹、椰子、竹、行道樹、生垣、庭木、結霜的落葉樹不動。
    WD18.on=false（測試、對照圖用）再進關＝改前。原始檔 tools/tree18/p1_trees.js，python3 tools/tree18/inject.py 放進 index.html。測試 tools/suites/ttree18.js。 */
-const WD18={on:true,err:0,rec:new Map(),seed:0,view:null,o:null,st:{},big:9};
-// hx＝這一關大樹最高幾公尺（沒寫＝原本最高的那棵）；lo＝樹苗最矮；view＝這些里程的樹不能比原本高
-const WD_LV={hakkoda:{hx:12.5,lo:2.6,view:lv=>[[1400,1e9]]},niseko:{view:lv=>[[2750,1e9]]},fuji:{view:lv=>[[1500,1e9]]},hakone:{hx:16,view:lv=>lv.nk&&lv.nk.LAKE?[[lv.nk.LAKE[0]-350,1e9]]:null},nikko:{hx:16,view:lv=>lv.nk&&lv.nk.LAKE?[[lv.nk.LAKE[0]-150,1e9]]:null},nikko2:{hx:16}};
+const WD18={on:true,err:0,rec:new Map(),seed:0,view:null,o:null,st:{},big:8};
+// hx＝這一關大樹最高幾公尺（沒寫＝原本最高的那棵）；lo＝樹苗最矮；view＝這些里程的樹不能比原本高；az＝富士山的方位（fjBuild／hkBuild 同一個算法），開車時擋在它前面的樹不能比原本高（aw＝左右各多寬，at＝只看這段里程的眼睛；八甲田＝快到酸ヶ湯時，正前方的兩座山和閘門）；mix＝這一段路邊前排照順序排高矮（WD_MIX），每一眼都看得到高、中、矮
+const WD_LV={hakkoda:{hx:13.5,lo:2.6,view:lv=>[[1400,1e9]],mix:{s0:560,s1:1400,d:30,ph:[0,0]},az:lv=>posAt(893,0).h,aw:.13,at:[880,908]},niseko:{view:lv=>[[2750,1e9]]},fuji:{az:lv=>posAt(3175,0).h+.35},hakone:{hx:16,az:lv=>lv.nk&&lv.nk.LAKE?posAt(lv.nk.LAKE[1]-40,0).h-.32:null},nikko:{hx:16,view:lv=>lv.nk&&lv.nk.LAKE?[[lv.nk.LAKE[0]-150,1e9]]:null},nikko2:{hx:16}};
 function wdLog(e,w){if(WD18.err++<6){console.warn('[1.8-TREE]',w,e);try{__elog(e,'trees18 '+w);}catch(_){}}}
 function wdH(x,z,k){let h=(Math.imul(Math.round(x*16),374761393)^Math.imul(Math.round(z*16),668265263)^Math.imul(k+1,1274126177)^WD18.seed)|0;h=Math.imul(h^h>>>15,2246822519);h=Math.imul(h^h>>>13,3266489917);return((h^h>>>16)>>>0)/4294967296;}
 const wdKey=(x,z)=>Math.round(x*8)+','+Math.round(z*8);
-{const _b=buildWorld;buildWorld=function(lv){const W=WD18;W.rec.clear();W.st={n:0};const k=lv&&lv.key||'';let h=2166136261;for(let i=0;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619);W.seed=h|0;W.o=WD_LV[k]||{};W.view=null;W.vk=null;return _b.apply(this,arguments);};}
+{const _b=buildWorld;buildWorld=function(lv){const W=WD18;W.rec.clear();W.st={n:0};const k=lv&&lv.key||'';let h=2166136261;for(let i=0;i<k.length;i++)h=Math.imul(h^k.charCodeAt(i),16777619);W.seed=h|0;W.o=WD_LV[k]||{};W.view=null;W.az=null;W.vk=null;return _b.apply(this,arguments);};}
 // 最近的路點：[里程, 離路中心]（粗略，每 8 m 一點）
 function wdNear(x,z){let b=0,bd=1e18;if(!pts||!pts.length||L&&L.pad)return[0,99];for(let i=0;i<pts.length;i+=8){const q=pts[i],d=(q.x-x)**2+(q.z-z)**2;if(d<bd){bd=d;b=i;}}return[pts[b].s,Math.sqrt(bd)];}
-function wdView(s){const W=WD18;if(W.vk!==L){W.vk=L;W.view=W.o.view?W.o.view(L):null;}return!!W.view&&W.view.some(v=>s>v[0]&&s<v[1]);}
+function wdView(s,x,z){const W=WD18;if(W.vk!==L){W.vk=L;W.view=W.o.view?W.o.view(L):null;W.az=W.o.az?W.o.az(L):null;}if(W.view&&W.view.some(v=>s>v[0]&&s<v[1]))return true;
+ if(W.az!=null)for(let A=W.o.at,i=A?A[0]:Math.max(0,Math.round(s)-140),n=A?A[1]:Math.min(pts.length,s+12);i<n;i+=8){const q=pts[i];if(Math.abs(wrapA(q.h-W.az))<1&&Math.abs(wrapA(Math.atan2(x-q.x,z-q.z)-W.az))<(W.o.aw||.42))return true;}return false;}
+// 前排的順序：1 樹苗、2 小樹、3 中等、4 偏高、5 大樹（10 棵一輪；高度、胖瘦另外照每一棵的亂數）
+const WD_MIX=[1,2,5,1,3,2,1,4,1,5];
 /* T：[{x,z,H 原本多高,R 原本樹冠半徑}] → 每棵加 h（新的高）、r（新的樹冠半徑，≤R）。o.lo／o.hx 覆寫；o.row＝人種的防風林（一排，變化小）；o.pine＝赤松（傘狀，不做樹苗） */
 function wdPlan(T,o){o=o||{};const W=WD18,n=T.length;if(!n)return;const hs=T.map(t=>t.H).sort((a,b)=>a-b),mid=hs[n>>1],h0=hs[0],h1=hs[n-1],hx=Math.max(o.hx||W.o.hx||0,h1),lo=o.lo||W.o.lo||2.2,rm=T.map(t=>t.R/t.H).sort((a,b)=>a-b)[n>>1];
  const C=9,G=new Map(),ck=(x,z)=>Math.floor(x/C)+','+Math.floor(z/C),near=(t,r,f)=>{const m=Math.ceil(r/C),i0=Math.floor(t.x/C),j0=Math.floor(t.z/C);for(let i=i0-m;i<=i0+m;i++)for(let j=j0-m;j<=j0+m;j++){const a=G.get(i+','+j);if(a)for(const q of a)if((q.x-t.x)**2+(q.z-t.z)**2<r*r&&f(q))return true;}return false;};
- for(const t of T){t.u=wdH(t.x,t.z,1);t.q=.6*t.u+.4*(t.H-h0)/Math.max(.5,h1-h0);const e=wdNear(t.x,t.z);t.sv=wdView(e[0]);t.dr=e[1];}
- const S=T.slice().sort((a,b)=>b.q-a.q||a.x-b.x||a.z-b.z),nb=o.row?0:Math.max(1,Math.round(n*.145));let c=0;
+ for(const t of T){t.u=wdH(t.x,t.z,1);t.q=.6*t.u+.4*(t.H-h0)/Math.max(.5,h1-h0);const e=wdNear(t.x,t.z);t.s=e[0];t.sv=wdView(e[0],t.x,t.z);t.dr=e[1];}
+ const mx=W.o.mix;if(mx&&!o.town){const F=[[],[]];for(const t of T)if(!t.sv&&t.s>mx.s0&&t.s<mx.s1&&t.dr<mx.d){const l=locate(t.x,t.z,clamp(Math.round(t.s),0,pts.length-1));t.s=l.s;t.dr=Math.min(t.dr,Math.abs(l.d));F[l.d>0?0:1].push(t);}F.forEach((a,k)=>a.sort((p,q)=>p.s-q.s||p.dr-q.dr).forEach((t,i)=>{t.mx=WD_MIX[(i+mx.ph[k])%10];}));}
+ const S=T.filter(t=>!t.mx).sort((a,b)=>b.q-a.q||a.x-b.x||a.z-b.z),nb=o.row?0:Math.max(1,Math.round(n*.2));let c=0;
  for(const t of S){if(c>=nb)break;if(t.q<.45)break;if(near(t,W.big,()=>true))continue;t.big=1;c++;const k=ck(t.x,t.z);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(t);}
+ for(const t of T)if(t.mx===5)G.set(ck(t.x,t.z),(G.get(ck(t.x,t.z))||[]).concat(t));
  for(const t of T){const v=wdH(t.x,t.z,2),w=wdH(t.x,t.z,3),f=wdH(t.x,t.z,4);let h;
   if(o.row)h=v<.13?t.H*(.42+.25*w):t.H*(.78+.3*w);
-  else if(t.big)h=lerp(Math.min(mid*1.28,hx),hx,Math.pow(w,1.35));
-  else{const nx=near(t,10,()=>true),ed=t.dr<17,pa=(nx?.24:.11)+(ed?.05:0),pb=pa+(nx?.27:.17);
-   h=v<pa?(o.pine?4.6+1.6*w:lerp(lo,Math.max(lo+1,Math.min(4.4,mid*.55)),w)):v<pb?lerp(Math.min(4.4,mid*.55),mid*.78,w):mid*(.8+.42*w);}
+  else if(t.mx)h=[0,lerp(lo,3.7,w),lerp(3.9,4.9,w),lerp(6,7.4,w),lerp(8.2,9.6,w),lerp(hx-2.2,hx,w)][t.mx];
+  else if(t.big)h=lerp(Math.min(mid*1.28,hx),hx,Math.pow(w,1.1));
+  else{const nx=near(t,10,()=>true),ed=t.dr<17,pa=(nx?.2:.1)+(ed?.05:0),pb=pa+(nx?.23:.15);
+   h=v<pa?(o.pine?4.6+1.6*w:lerp(lo,Math.max(lo+1,Math.min(4.4,mid*.55)),w)):v<pb?lerp(Math.min(4.4,mid*.55),mid*.78,w):mid*(.84+.46*w);}
   if(o.town)h=Math.max(3.4,h);
-  h=Math.min(h,Math.max(t.H,t.R/rm*1.5),hx);if(t.sv||o.town)h=Math.min(h,t.H);if(t.cap)h=Math.min(h,Math.max(t.H,t.cap));
-  t.h=h;t.r=Math.min(t.R,t.R*Math.pow(h/t.H,.74)*(.9+.24*f));}
+  h=t.mx?Math.min(h,hx):Math.min(h,Math.max(t.H,t.R/rm*1.5),hx);if(t.sv||o.town)h=Math.min(h,t.H);if(t.cap)h=Math.min(h,Math.max(t.H,t.cap));
+  t.h=h;t.r=Math.min(t.R,t.R*Math.pow(h/t.H,.74)*(.9+.24*f));
+  if(t.mx)t.r=Math.min(rm*h*Math.pow(mid/h,.26)*(.8+.42*f),Math.max(t.R,Math.abs(t.s-HD_P.GATE)<16?0:t.dr-7.2));}   // 前排：胖瘦照新的高度算；要比原本寬，樹冠邊緣得離路中心 7.2 m 以上（標誌、雪牆頂的外面），閘門旁不放寬
  W.st.n+=n;}
 const _wdM=new THREE.Matrix4(),_wdB=new Map();
 // 幾何的頂高、最寬半徑（樹幹不算）
@@ -80,7 +88,7 @@ const wdF24=ims=>ims.filter(m=>{const G=F24.trees.geo;for(const k in G)if(G[k].h
 /* ---------- 烤進地形塊的杉林（v21sForest、神社後面）：換一個「以樹腳為中心縮放」的座標函式；高度在畫第一個頂點時才算（那時已經抽完原本的亂數） ---------- */
 {const _c=V21P.cedar;V21P.cedar=function(C,R,x,z,k){if(!WD18.on||S2.dry||!C||!C.T)return _c.apply(this,arguments);const a=[...arguments];try{const T=C.T,o=T([x,0,z]),rv=[],leaf=s2Use(C),W=WD18;let f=null;
    const fit=()=>{const H=leaf?13.3*(k||1):(9+(rv[1]??.5)*5)*(k||1),u=wdH(o[0],o[2],1),v=wdH(o[0],o[2],2),w=wdH(o[0],o[2],3),big=!C._wd&&u>.45;let h=big?lerp(13,17,w):v<(C._wd?.3:.15)?lerp(2.6,4.4,w):v<.6?lerp(4.6,8.5,w):lerp(8.5,12,w);if(big)C._wd=1;
-    if(wdView(wdNear(o[0],o[2])[0]))h=Math.min(h,H);h=Math.min(h,H*1.35);W.st.n++;f=[Math.min(1,Math.pow(h/H,.74)*(.9+.24*wdH(o[0],o[2],4))),h/H,h];if(W.bk)W.bk.push([o[0],o[1],o[2],H,h,f[0]]);};
+    if(wdView(wdNear(o[0],o[2])[0],o[0],o[2]))h=Math.min(h,H);h=Math.min(h,H*1.35);W.st.n++;f=[Math.min(1,Math.pow(h/H,.74)*(.9+.24*wdH(o[0],o[2],4))),h/H,h];if(W.bk)W.bk.push([o[0],o[1],o[2],H,h,f[0]]);};
    a[0]=Object.assign({},C,{T:p=>{if(!f)fit();return T([x+(p[0]-x)*f[0],p[1]*f[1],z+(p[2]-z)*f[0]]);}});a[1]=()=>{const q=R();rv.push(q);return q;};}catch(e){wdLog(e,'cedar');return _c.apply(this,arguments);}return _c.apply(this,a);};}
 try{if(window.__dojo)window.__dojo.tree18={WD18,WD_LV};}catch(e){wdLog(e,'dojo');}
 /* ===== [1.8-TREE] end ===== */
