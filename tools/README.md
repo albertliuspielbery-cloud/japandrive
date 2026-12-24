@@ -541,9 +541,9 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 
 ## 樹有大有小、積雪（`tools/tree18/`，[1.8-TREE]）
 
-- `p1_trees.js`（大小、不擋視線、不插進房子、影子）、`p2_snow.js`（雪地關的積雪著色器），`inject.py` 放進 index.html（[1.8-MERGE] 前面）；`合併注意.md`。
-- `suites/ttree18.js`：`ONLY=size,clear,hit,look,gone,tri,snow,time`、`HQS=off,on`、`KEYS=關卡`；已放進 `long.sh` 和雲端（分 9 項）。本機分段接著跑：`tools/tree18/suite.sh`。
-- 工具：`census.js` 盤點高度、`near.js` 某處前方每棵樹、`clearrun.js` 逐關看擋到什麼（記檔、可接續）、`tridiff.js` 改前改後差在哪個物件、`shots.js`＋`compose.py` 對照圖。
+- `p1_trees.js`（大小、不擋視線、不插進房子、影子）、`p2_snow.js`（雪地關的積雪著色器）、`p3_hit.js`（樹的碰撞盒，所有樹種），`inject.py` 放進 index.html（[1.8-MERGE] 前面）；`合併注意.md`。
+- `suites/ttree18.js`：`ONLY=size,clear,hit,look,gone,tri,snow,time`、`HQS=off,on`、`KEYS=關卡`；已放進 `long.sh` 和雲端（分 11 項）。本機分段接著跑：`tools/tree18/suite.sh`。
+- 工具：`census.js` 盤點高度、`near.js` 某處前方每棵樹、`clearrun.js` 逐關看擋到什麼（記檔、可接續）、`tridiff.js` 改前改後差在哪個物件、`hitrun.js` 每關「看得到＝撞得到」核對（`OLD=1` 改前的登記、`PER=3` 牆拿掉每種樹挑 3 棵）、`hitdump.js`＋`hitdiff.py` 兩個版本的碰撞盒差在哪、`shots.js`＋`compose.py` 對照圖。
 
 ## 雲端長測（`tools/ci.sh`、`tools/ci/`、`.github/workflows/tests.yml`，[1.8-CI]）
 
