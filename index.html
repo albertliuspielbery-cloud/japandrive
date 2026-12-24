@@ -41271,6 +41271,9 @@ i18n17('MERGE18',G20_TC,'⚠ Summer tires aren\'t legal on snow or ice: use snow
 /* ---------- ⑨ 英文結果頁「想拿 A：」：程式接的是目標去掉第一句，字典只有整句 → 從整句的英文取後半 ---------- */
 function m18Goal(lv){const g=lv&&lv.goal,h=g?g.replace(/^.*?。/,''):'';if(!h||h===g||I18N_EN['想拿 A：'+h])return;let e=I18N_EN[h];if(!e){e=(I18N_EN[g]||'').replace(/^.*?[.!?]\s+/,'').replace(/^(Grade A|For an A): */,'');if(!e||e===I18N_EN[g])return;e=e[0].toUpperCase()+e.slice(1);I18N_EN[h]=e;}I18N_EN['想拿 A：'+h]='For an A: '+e;}
 queueMicrotask(()=>queueMicrotask(()=>{for(const l of LEVELS)m18Goal(l);}));{const _f=finish;finish=function(){try{m18Goal(L);}catch(e){m18Log(e,'goal');}return _f.apply(this,arguments);};}
+/* ---------- ⑪ 渡輪船艙：車漆每半秒閃一下（1.7 起） ----------
+   v22EnvLate 每 30 格把車漆的反射換回天空，排在船艙換反射（fyEnv）的後面 → 那一格看到的是天空的反射。在船艙裡就不要換 */
+{const _l=v22EnvLate;v22EnvLate=function(){if(FY.envOn)return;return _l.apply(this,arguments);};}
 /* ---------- ⑩ 街景的牆「看得到＝撞得到」 ----------
    圍牆、樹籬、門柱、房子外牆、看板腳都併成一大塊一大塊的街景；原本的碰撞掃描只看單獨的物件（≤30 m），大塊的不登記，靠「車開不到」。
    但有的路口缺口是蓋完街景之後才打開的（租車到還車、跟著日文導航開、紅綠燈右轉…）→ 看得到、撞不到。

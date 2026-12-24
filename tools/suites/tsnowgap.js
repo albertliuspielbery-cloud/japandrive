@@ -111,10 +111,12 @@ const PAGE=`window.__sgT=async function(LV,HQ,MAXG){const D=window.__dojo,E=wind
     if(d<3.9||d>DMX||s<g.R0||s>g.R1)continue;const h=H(s,sd*d);if(h==null||h>=S.HC)continue;if(y<h+.6||y>h+1.0)continue;const k=Math.round((s-g.R0)/.25)*1000+Math.round((d-3.9)/.25);if(!solid.has(k))solid.set(k,[s,d,TAG]);}};
   for(const o of meshes){const geo=o.geometry;if(!geo.boundingSphere)geo.computeBoundingSphere();
    const P=geo.attributes.position,I=geo.index,nt=I?I.count/3:P.count/3;
-   const doTris=(mw)=>{for(let t=0;t<nt;t++){const ia=I?I.getX(t*3):t*3,ib=I?I.getX(t*3+1):t*3+1,ic=I?I.getX(t*3+2):t*3+2;A.fromBufferAttribute(P,ia).applyMatrix4(mw);B2.fromBufferAttribute(P,ib).applyMatrix4(mw);C.fromBufferAttribute(P,ic).applyMatrix4(mw);
+   // 分層針葉樹（vtp）畫的時候在著色器裡收窄、變形：照畫出來的樣子量（wdShape 跟著色器同一條算式），不是建模的原始形狀
+   const TK=geo.attributes.vtk,shp=(v,i,f)=>{if(!f)return v;const q=[v.x,v.y,v.z];f(q,TK?TK.getX(i):0);return v.set(q[0],q[1],q[2]);};
+   const doTris=(mw,f)=>{for(let t=0;t<nt;t++){const ia=I?I.getX(t*3):t*3,ib=I?I.getX(t*3+1):t*3+1,ic=I?I.getX(t*3+2):t*3+2;shp(A.fromBufferAttribute(P,ia),ia,f).applyMatrix4(mw);shp(B2.fromBufferAttribute(P,ib),ib,f).applyMatrix4(mw);shp(C.fromBufferAttribute(P,ic),ic,f).applyMatrix4(mw);
      let m=15;for(const v of[A,B2,C]){const dx=v.x-pc.x,dz=v.z-pc.z,dd=(dx*ch-dz*sh)*sd+8,aa=dx*sh+dz*ch;m&=(dd<3.5?1:0)|(dd>DMX+.5?2:0)|(aa<-R?4:0)|(aa>R?8:0);}if(m)continue;tri(A,B2,C);}};
    {let pth='';for(let q=o.parent,k=0;q&&k<3;q=q.parent,k++)pth+='<'+(q.type||'')+(q.userData&&Object.keys(q.userData).length?Object.keys(q.userData).join('.'):'');TAG=pth+' '+(o.isInstancedMesh?'I:':'M:')+(o.material.type||'')+(o.userData&&o.userData.v21s?'/v21s':'')+(o.material===E('visSiteMat')?'/VB':'')+(o.material===E('visAtlasMat')?'/ATL':'')+'/'+P.count;}
-   if(o.isInstancedMesh){const n=o.count;for(let i=0;i<n;i++){o.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0&&M.elements[10]===0)continue;M.premultiply(o.matrixWorld);const q=new THREE.Vector3().setFromMatrixPosition(M);if((q.x-pc.x)**2+(q.z-pc.z)**2>(R+12)**2)continue;doTris(M);}}
+   if(o.isInstancedMesh){const n=o.count;for(let i=0;i<n;i++){o.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0&&M.elements[10]===0)continue;M.premultiply(o.matrixWorld);const q=new THREE.Vector3().setFromMatrixPosition(M);if((q.x-pc.x)**2+(q.z-pc.z)**2>(R+12)**2)continue;const vt=o.material===E('MAT.tree')&&geo.attributes.vtp;doTris(M,vt&&vt.getX(i)<=4.5?E('wdShape')(vt.getX(i),vt.getZ(i),vt.getW(i)||1):null);}}
    else{const bs=geo.boundingSphere,cc=bs.center.clone().applyMatrix4(o.matrixWorld),rr=bs.radius*o.matrixWorld.getMaxScaleOnAxis();if((cc.x-pc.x)**2+(cc.z-pc.z)**2>(rr+R)**2)continue;doTris(o.matrixWorld);}}
   // 從開口地面連得到的空地（H<0.3，每 0.25 m 一格往外擴）才算車開得到
   const reach=new Set(),st=[],key=(i,j)=>i*1000+j,okc=(i,j)=>{const s=g.R0+i*.25,d=3.9+j*.25;if(s<g.R0||s>g.R1||d>(g.lotD?g.lotD+2.5:12.5))return false;const h=H(s,sd*d);return h!=null&&h<S.HC;};
