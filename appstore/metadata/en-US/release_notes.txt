@@ -42,6 +42,7 @@ MORE REALISTIC
 - Traffic keeps safe gaps and no longer drives through other cars
 
 FIXES
+- Summer tires now earn a B at most on snowy or icy levels
 - On snow and ice, the car behind slows down earlier and keeps more distance; being rear-ended while you wait at a red light no longer counts as your accident
 - Hill starts: if the car rolls back in D, pressing the throttle moves it forward without braking first
 - The in-car view shows the road ahead when driving uphill; loose mirrors in some interiors are fixed

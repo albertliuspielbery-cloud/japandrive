@@ -147,5 +147,60 @@ queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _nr=n5StatNear;n
   if(M18W.on&&world&&N5.stat){const P=m18Ppl();if(P.length)for(const b of N5.stat)if(b.kind==='pole'&&!b.m18w&&P.some(q=>(q[0]-b.x)**2+(q[1]-b.z)**2<.16))b.ppl=1;}
   if(!m18WallOK()||!N5.stat)return r;
   try{if(M18W.w!==world){M18W.w=world;M18W.b=[];M18W.b=m18WallBoxes();}for(const b of M18W.b){N5.stat.push(b);for(let k=Math.floor((b.s0-2)/10);k<=Math.floor((b.s1+2)/10);k++){let a=N5.statB.get(k);if(!a)N5.statB.set(k,a=[]);a.push(b);}}N5.statN=N5.stat.length;}catch(e){m18Log(e,'wall');}return r;};})));
-try{if(window.__dojo)window.__dojo.m18={M18,M18T,M18W};}catch(e){m18Log(e,'dojo');}
+/* ---------- ⑫ 街景不要蓋在鋪面上（加油站前院、人行道、水溝、主線路面） ----------
+   房子、店、圍牆、樹是照「離路多遠」放的，不知道旁邊有加油站前院、岔路和加寬車道的人行道；彎道內側的院子前緣是直的，兩個角會伸到路緣。1.7 就這樣，標準和高畫質都有。
+   做法：位置和亂數照原本消耗（別的地方的街景一間都不會變），只有壓到鋪面的才改 —— 房子、店、樹、花叢：不畫；院子（圍牆、門柱）：前緣縮回鋪面外側，不到 0.9 m 就不做院子。
+   碰撞是照畫出來的登記（⑩ 和 [1.8-TREE]），所以跟著一起不見。
+   日文導航兩個斜岔路口，岔路旁的整排假房子照岔路排，有 7、8 間壓在正確路線的車道上（車會穿過去）→ 壓到主線的拿掉。檢查：tools/m18/placescan.js、tmerge18 ONLY=place。 */
+const M18P={on:true,q:[],ft:[],mute:0,g:null,n:{prop:0,back:0,yard:0,tree:0,house:0}};
+const M18_YARD={rent17:[[547,605,3.2,14.4]]},M18_WALK={jnav17:1,right18:1},M18_BACK={right18:[[670,-12.9,1],[894,-11.1,2]]};   // 前院：s0,s1,d0,d1（左正右負）；要避開岔路人行道的關；市區原本的房子壓到加寬車道的人行道：往後退幾公尺
+function m18At(x,z){let G=M18P.g;if(!G||G.pts!==pts){G=M18P.g={pts,m:new Map()};for(let i=0;i<pts.length;i+=3){const k=Math.floor(pts[i].x/24)*65536+Math.floor(pts[i].z/24);let a=G.m.get(k);if(!a)G.m.set(k,a=[]);a.push(i);}}
+ let b=-1,bd=1e18;const a=Math.floor(x/24),c=Math.floor(z/24);for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const q=G.m.get((a+i)*65536+c+j);if(q)for(const k of q){const d=(pts[k].x-x)**2+(pts[k].z-z)**2;if(d<bd){bd=d;b=k;}}}return b<0?null:locate(x,z,b);}
+// 1＝前院、2＝岔路或人行道、3＝主線的路肩和水溝、0＝都不是；m＝多留多少
+function m18Paved(x,z,m){const l=m18At(x,z),lv=L;if(!l||!lv)return 0;for(const y of M18_YARD[lv.key]||[])if(l.s>y[0]-m&&l.s<y[1]+m&&l.d>y[2]-m&&l.d<y[3]+m)return 1;
+ if(M18_WALK[lv.key]&&FK.lv===lv){const w=2.75+m;for(const b of FK.B){if(x<b.bx0-w||x>b.bx1+w||z<b.bz0-w||z>b.bz1+w)continue;if(fkInB(b,x,z))return 2;for(const e of b.E)if(fkSegD(x,z,e[0][0],e[0][1],e[1][0],e[1][1]).d<w)return 2;}
+  if(lv.key==='right18'&&l.d<0)for(const D of RT_DEF)if(D.rt&&l.s>D.X-108&&l.s<D.X+2&&-l.d<BANK+3*rtW(D,Math.min(l.s,D.X))+w)return 2;if(lv.key==='right18')for(const D of RT_DEF)if(l.s>D.X-6&&l.s<D.X+RT_L+6&&Math.abs(l.d)<6.5+m)return 2;}
+ return Math.abs(l.d)<5.8+m?3:0;}
+// 中央分隔的路段（富士的高速公路）：右邊的樓要讓開對向車道（中心 8.6 m、外側 12.45 m），原本固定離路中心 9～11.5 m，會壓在對向的外側車道上（1.7 就這樣）。visCityBuildings、v25CityList 共用
+function m18HwOut(sd,a,b){if(!M18P.on||sd>0||!L||!L.hw)return 0;let k=0;for(let s=a-2;s<=b+2;s+=2)k=Math.max(k,gameHwK(L,s));return 4.2*k;}
+// 平交道的軌道（垂直穿過路，寬 3.4 m、左右各 80 m）、「止まれ」路口的橫路（寬 10 m、左右各 32 m）上不長樹
+const m18Rails=()=>(typeof GRU!=='undefined'&&GRU.spots||[]).filter(q=>q.k==='rail'||q.k==='stop').map(q=>{const a=q.k==='rail',p=posAt(clamp(q.s+(a?4.5:6),0,totalLen),0);return{x:p.x,z:p.z,h:p.h,w:a?2.1:5.2,l:a?82:33};});
+const m18OnRail=(T,x,z)=>T.some(p=>{const dx=x-p.x,dz=z-p.z,sn=Math.sin(p.h),cs=Math.cos(p.h);return Math.abs(dx*sn+dz*cs)<p.w&&Math.abs(dx*cs-dz*sn)<p.l;});
+function m18RailTrees(){if(!M18P.on||!world||!pts)return;const T=m18Rails();if(!T.length)return;const M=new THREE.Matrix4(),P=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0);
+ world.traverse(o=>{if(!o.isInstancedMesh)return;const m=o.material,u=o.userData;if(!(u.f24||treeIMs.includes(o)||m===MAT.tree||m===MAT.birch||m===MAT.twig))return;let ch=false;for(let i=0;i<o.instanceMatrix.count;i++){o.getMatrixAt(i,M);if(M.elements[0]===0&&M.elements[5]===0)continue;P.setFromMatrixPosition(M);if(m18OnRail(T,P.x,P.z)){o.setMatrixAt(i,Z);ch=true;M18P.n.rail=(M18P.n.rail||0)+1;}}if(ch)o.instanceMatrix.needsUpdate=true;});}
+const m18PvLv=()=>M18P.on&&!!L&&!!pts&&(!!M18_YARD[L.key]||!!M18_WALK[L.key]);
+const m18Dry=C=>Object.assign({},C,{s2dry:true,TB:[],L9:[],L:[],E:[],W:[]});
+function m18Mute(f){S2.dry++;M18P.mute++;try{return f();}finally{S2.dry--;M18P.mute--;}}
+try{
+ // 放東西之前一定先問 V21S.ok(s,d,r)：記住剛剛問過、可以放的圓 ＝ 接下來這件東西的地基
+ const _pr=v21sPrep;v21sPrep=function(){const r=_pr.apply(this,arguments);M18P.rt=m18Rails();M18P.q=[];M18P.ft=[];M18P.n={prop:0,back:0,yard:0,tree:0,house:M18P.n.house};if(m18PvLv()){const ok=V21S.ok;V21S.ok=function(s,d,rr){const y=ok.apply(this,arguments);if(y)M18P.q.push([s,d,rr||0]);return y;};}return r;};
+ const _p=v21sProp;v21sProp=function(s,d,prio,fn,yaw){const Q=M18P.q;M18P.q=[];if(!m18PvLv()||M18P.mute)return _p.apply(this,arguments);let F=Q.filter(q=>Math.abs(q[0]-s)<9&&Math.abs(q[1]-d)<2.5);if(!F.length)F=[[s,d,.3]];
+  const hit=F.some(([a,b,r])=>{const t=(x,y)=>{const p=posAt(clamp(x,0,totalLen),y),k=m18Paved(p.x,p.z,0);return k===1||k===2&&r>.5;};if(t(a,b))return true;for(let i=0;i<8;i++)if(t(a+Math.cos(i*Math.PI/4)*r,b+Math.sin(i*Math.PI/4)*r))return true;return false;});
+  // 公寓一樓外廊的柱子在房子前面 1.3 m：柱子會站在人行道上的，整棟往後退一點（只移畫的位置，其他照舊）
+  if(!hit){let k=0;for(const b of M18_BACK[L.key]||[])if(Math.abs(b[0]-s)<2&&Math.abs(b[1]-d)<1)k=b[2];const sg=d<0?-1:1;if(M18_WALK[L.key]&&F.length===3&&Math.abs(F[0][2]-3.9)<1e-6)while(k<2.4&&F.some(q=>{const p=posAt(clamp(q[0],0,totalLen),q[1]-sg*(5.2-k));return m18Paved(p.x,p.z,0)>=2;}))k+=.3;
+   if(!k)return _p.apply(this,arguments);M18P.n.back++;for(const q of F){const a=posAt(clamp(q[0],0,totalLen),q[1]),b=posAt(clamp(q[0],0,totalLen),q[1]+sg*k);M18P.ft.push([a.x,a.z,b.x-a.x,b.z-a.z]);}return _p.call(this,s,d,prio,C=>{const T=C.T;return fn(Object.assign(C,{T:a=>{const p=T(a);return[p[0]-C.Zx*k,p[1],p[2]-C.Zz*k];}}));},yaw);}
+  M18P.n.prop++;for(const q of F){const a=posAt(clamp(q[0],0,totalLen),q[1]);M18P.ft.push([a.x,a.z]);}return _p.call(this,s,d,prio,C=>m18Mute(()=>fn(m18Dry(C))),yaw);};
+ const _t=hqTree;hqTree=function(sp,x,y,z){if(M18P.mute)return;if(M18P.on&&M18P.rt&&M18P.rt.length&&m18OnRail(M18P.rt,x,z))return;if(m18PvLv()){const k=m18Paved(x,z,.2);if(k===1||k===2){M18P.n.tree++;M18P.ft.push([x,z]);return;}}return _t.apply(this,arguments);};
+ // 地基清單（V22.foot）：地面的影子、路邊的貓和雞照這張表放 → 沒畫的拿掉、往後退的跟著退
+ const _cu=v21sClearUnder;v21sClearUnder=function(){const r=_cu.apply(this,arguments);try{m18RailTrees();if(M18P.ft.length&&m18PvLv()&&V22.foot)V22.foot=V22.foot.filter(f=>{for(const q of M18P.ft)if(Math.abs(q[0]-f[0])<.05&&Math.abs(q[1]-f[1])<.05){if(q.length<3)return false;f[0]+=q[2];f[1]+=q[3];return true;}return true;});}catch(e){m18Log(e,'foot');}return r;};
+ const _nk=nkTreesAdd;nkTreesAdd=function(){const r=_nk.apply(this,arguments);try{m18RailTrees();}catch(e){m18Log(e,'rail');}return r;};
+ const _l=hqLot;hqLot=function(C,R,o){if(!M18P.on||M18P.mute||S2.dry||!C||!C.T||C.s2dry||!L||!pts)return _l.apply(this,arguments);
+  const hd=o.dp/2,y0=o.yard>14&&!o.open?3:o.open?Math.max(3,o.yard-.4):Math.min(o.yard,7.5),lw=(o.lotW||o.w+1.6)/2;if(y0<.9)return _l.apply(this,arguments);
+  const bad=y=>[-1,-.5,0,.5,1].some(k=>{const p=C.T([k*lw,0,hd+y-.1]);return m18Paved(p[0],p[2],0)>0;});let y=y0;while(y>=.9&&bad(y))y-=.25;if(y===y0)return _l.apply(this,arguments);
+  M18P.n.yard++;m18Mute(()=>_l.call(this,m18Dry(C),R,o));if(y<.9)return;return _l.call(this,C,rng((Math.round(C.x*7.3)*73856093^Math.round(C.z*7.3)*19349663)>>>0),Object.assign({},o,{yard:y,open:false}));};
+ // 日文導航：岔路旁的假房子（牆、屋頂各一個 InstancedMesh，順序一樣）
+ {const _b=nvBuild;nvBuild=function(grp){const r=_b.apply(this,arguments);try{if(M18P.on){const I=grp.children.filter(o=>o.isInstancedMesh&&o.geometry.type==='BoxGeometry'),M=new THREE.Matrix4(),v=new THREE.Vector3(),Z=new THREE.Matrix4().makeScale(0,0,0),out=new Set();M18P.n.house=0;
+   const w=I[0];if(w)for(let i=0;i<w.count;i++){w.getMatrixAt(i,M);let hit=false;for(let a=-4;a<=4&&!hit;a++)for(let b=-4;b<=4&&!hit;b++){v.set(a/8,0,b/8).applyMatrix4(M);const l=m18At(v.x,v.z);if(l&&Math.abs(l.d)<6.2&&l.s>0&&l.s<totalLen)hit=true;}if(hit)out.add(i);}
+   for(const o of I)if(o.count===w.count){for(const i of out)o.setMatrixAt(i,Z);o.instanceMatrix.needsUpdate=true;}M18P.n.house=out.size;}}catch(e){m18Log(e,'nv house');}return r;};}
+}catch(e){m18Log(e,'place');}
+/* ---------- ⑬ 教練示範：上坡車重、雪地輕踩油門爬不動，一直停在半路（碓氷 s568 的 8% 壓雪上坡，露營車） ----------
+   教練想往前（油門 0.12 以上、沒踩煞車）、D 檔、又幾乎沒動（上坡慢到時速 7 以下）3 秒以上 → 油門慢慢加深；輪子打滑就放輕；動起來再慢慢收回。
+   該停的地方（停止線、號誌、跟車、等人過）教練給的是煞車或 0 油門，一律歸零，不會往前衝。正常起步 3 秒內就動了，開法跟以前一樣；「雪坡起步」本來就在教輕踩起步，不套用。 */
+const M18C={on:true,t:-1,w:0,b:0};const M18_CLIMB='上坡開不動：油門慢慢加深，輪子打滑就放輕';i18n17('MERGE18',M18_CLIMB,"Not climbing: press the throttle a little deeper, and ease off if the tires slip");
+try{const _cp=coachPolicy;coachPolicy=function(){const f=_cp.apply(this,arguments);try{if(!M18C.on||!f||!L||L.fy17||L.pad||L.quiz||L.key==='start')return f;const c=sim,dt=c.t-M18C.t;M18C.t=c.t;if(dt<0||dt>.3){M18C.w=M18C.b=0;return f;}
+  if(!(f.thr>=.12)||f.brk>0||c.hold||c.gear==='R'){M18C.w=M18C.b=0;return f;}
+  const u=c.u,slip=c.trcOn||c.spin;if(u<(L.grade(clamp(c.s,0,totalLen))>.03?2:.8))M18C.w+=dt;else if(u>3)M18C.w=0;
+  if(M18C.w>3&&u<2.2)M18C.b=slip?Math.max(0,M18C.b-.3*dt):Math.min(.55,M18C.b+.18*dt);else if(u>3.5)M18C.b=Math.max(0,M18C.b-.05*dt);
+  if(M18C.b>0){f.thr=Math.min(.9,f.thr+M18C.b);if(u<2.2&&M18C.b>.06&&!guide.quiet)guide.say=M18_CLIMB;}}catch(e){m18Log(e,'climb');}return f;};}catch(e){m18Log(e,'coach climb');}
+try{if(window.__dojo)window.__dojo.m18={M18,M18T,M18W,M18P,M18C};}catch(e){m18Log(e,'dojo');}
 /* ===== [1.8-MERGE] end ===== */

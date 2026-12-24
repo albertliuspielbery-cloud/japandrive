@@ -16,5 +16,6 @@ MORE REALISTIC
 - Trees now come in different sizes, and they carry snow on snowy routes
 
 FIXES
+- Summer tires now earn a B at most on snowy or icy levels
 - On snow and ice, the car behind slows down earlier and keeps more distance; being rear-ended while you wait at a red light no longer counts as your accident
 - Route names are now fully translated in English
