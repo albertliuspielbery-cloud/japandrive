@@ -22,12 +22,18 @@ function rtBlink(){const N=L&&rtIs(L)&&state==='run'&&L._st&&L._st.rt;if(!N)retu
 addEventListener('keydown',e=>{if(!e.repeat&&(e.key==='x'||e.key==='X')&&state==='run'&&L&&rtIs(L))rtBlink();});
 function rtTickSnd(hi){try{if(!audio||!audio.ctx||!audio.on)return;const x=audio.ctx,t=x.currentTime,o=x.createOscillator(),g=x.createGain();o.type='square';o.frequency.value=hi?1750:1250;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.022);o.connect(g).connect(audio.master);o.start(t);o.stop(t+.03);}catch(e){}}
 function rtHud(st){const U=rtUi(),N=st&&st.rt,on=!!(N&&N.S&&state==='run'&&rtIs(L)&&!FK.frz);if(U.bl.hidden===on)U.bl.hidden=!on;if(!on){if(!U.card.hidden)U.card.hidden=true;return;}
+ if(--U.bt<=0||U.bt!==U.bt){U.bt=40;rtBtnPos();}
  const J=rtGeo()[N.k],S=N.S,lit=!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(U.b0!==N.bl){U.b0=N.bl;U.bl.classList.toggle('on',!!N.bl);U.bl.setAttribute('aria-pressed',String(!!N.bl));}if(U.l0!==lit){U.l0=lit;U.bl.classList.toggle('lit',lit);if(N.bl)rtTickSnd(lit);}
  const d=J.X-sim.s,sh=d<112&&d>-14&&N.res[N.k]==null;if(U.card.hidden===sh){U.card.hidden=!sh;U.pt=0;}if(!sh)return;if(--U.pt<=0){U.pt=40;rtCardPos();}
  const key=J.k+S.ph;if(key!==U.k0){U.k0=key;const g=U.g;g.clearRect(0,0,216,164);rtDrawSig(g,6,6,204,S.ph,J.ar);U.card.setAttribute('aria-label',i18nT(RT_SGN[S.ph]));const cv=g.canvas,h=J.ar?164:88;if(cv._h!==h){cv._h=h;cv.style.aspectRatio='216 / '+h;cv.style.objectFit='cover';cv.style.objectPosition='top';}
   for(let i=0;i<5;i++){const e=U.dots.children[i],r=N.res[i];e.className=r?(r.v.length?'ng':'ok'):i===N.k?'now':'';}}}
-// 右上角：排在檔位（P R N D B）和速限牌下面，不互相蓋
-function rtCardPos(){const U=RT.ui;try{let b=0;for(const q of['#hud .m9-gear','#hud .m9-spd','#gmLim','#hud .hud-btns']){const e=document.querySelector(q);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.right>innerWidth*.55&&r.top<innerHeight*.4)b=Math.max(b,r.bottom);}
+// 直拿放右上角：排在檔位（P R N D B）和速限牌下面，不互相蓋
+// 橫拿：右轉燈按鈕固定在方向盤正上方（英文的教練提示會排到左邊第二行，原本的位置會蓋到）
+function rtBtnPos(){const U=RT.ui;try{const w=innerWidth>innerHeight&&$('wheelpad'),r=w&&w.getBoundingClientRect(),t=r&&r.height&&r.left<innerWidth*.4?Math.round(r.top-(U.bl.offsetHeight||54)-8)+'px':'';if(U.bl.style.top!==t)U.bl.style.top=t;}catch(e){rtLog(e,'btn');}}
+function rtCardPos(){const U=RT.ui;try{const cs=U.card.style;
+  // 橫拿（觸控）：排在右上角檔位和踏板中間，大小照剩下的高度；不顯示 5 個點（放不下）
+  const land=innerWidth>innerHeight,g=land&&$('m9gear'),pd=land&&$('pGas'),gr=g&&g.getBoundingClientRect(),pr=pd&&pd.getBoundingClientRect(),fit=!!(gr&&pr&&gr.height&&pr.height&&pr.top-gr.bottom>62);U.dots.hidden=fit;U.dots.style.display=fit?'none':'';cs.width='';
+  if(fit){cs.width=Math.round(clamp((pr.top-gr.bottom-8-16)/.76+15,68,112))+'px';cs.top=Math.round(gr.bottom+4)+'px';return;}let b=0;for(const q of['#hud .m9-gear','#hud .m9-spd','#gmLim','#hud .hud-btns']){const e=document.querySelector(q);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.right>innerWidth*.55&&r.top<innerHeight*.4)b=Math.max(b,r.bottom);}
   for(const x of document.querySelectorAll('#hud *')){if(!x.offsetParent||!/^(R|D|B|P|N)$/.test((x.textContent||'').trim()))continue;const r=x.getBoundingClientRect();if(r.top<innerHeight*.4&&r.left>innerWidth*.45)b=Math.max(b,r.bottom);}
   if(b&&innerHeight>innerWidth)U.card.style.top=Math.round(b+10)+'px';else U.card.style.top='';}catch(e){rtLog(e,'pos');}}
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id!=='hud')rtUiHide();else if(L&&rtIs(L)&&L._st&&L._st.rt)rtHud(L._st);}catch(e){rtLog(e,'show');}return r;};}
