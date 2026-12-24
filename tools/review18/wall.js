@@ -1,0 +1,12 @@
+// 故意開歪：新關卡整條每 40 m、左右兩邊，用 30 km/h 蹭、90 km/h 斜衝。看：有沒有穿出去、撞了之後（沒失敗的）能不能自己倒車再開走、會不會卡死
+const L=require('./lib');(async()=>{await L.boot();const P=await L.open({ls:L.LS({},{'snowdojo.iap':L.OWN})}),pg=P.pg;
+for(const k of(process.env.KEYS||'niseko,hakkoda,right18').split(',')){const r=await pg.evaluate(async([k,ST])=>{const D=window.__dojo,E=window.__ev,o={n:0,stuck:[],out:[],end:{},rec:[],nan:0};D.manual=true;const i=window.__li(k),lv=D.LEVELS[i];E('openBrief')(i);D.startLevel(i);const T=E('totalLen'),s1=Math.min(T-20,(lv.finishS<9e4?lv.finishS:T)-15);
+ const drive=(sec,f)=>{for(let q=0;q<sec*60&&D.state()==='run';q++){const p=f(q);E('runFrame')(1/60,Object.assign({thr:0,brk:0,steer:0,analog:true,steerAnalog:true},p));E('if(TR.on)trafficVisual(1/60)');}};
+ for(const[mode,v,st,sec]of[['蹭',8.3,.45,2.6],['衝',25,.5,1.6]])for(let s=20;s<s1;s+=ST)for(const sd of[1,-1]){D.startLevel(i);if(D.state()!=='run'){E('startRun()');}drive(.1,()=>({}));D.teleport(s,v);o.n++;let mx=0;const c=D.sim;drive(sec,q=>{mx=Math.max(mx,c.d*sd);return{thr:.5,steer:st*sd};});mx=Math.max(mx,c.d*sd);if(!isFinite(c.x+c.z+c.speed))o.nan++;
+   const w=k==='hakkoda'?E('hdF')(Math.min(c.s,T-1),sd):null;if(mx>(w?w+1.2:12))o.out.push([mode,s,sd,+mx.toFixed(1),w&&+w.toFixed(1),D.state()]);
+   if(D.state()!=='run'){const t=(document.getElementById('rsTitle')||{}).textContent||D.state();o.end[t]=(o.end[t]||0)+1;continue;}
+   // 還能開：先停、倒車 3 秒（反打）、再照教練開；最多 4 次
+   const s0=c.s;let okk=false,cyc=0;for(;cyc<4&&!okk&&D.state()==='run';cyc++){drive(4,()=>c.speed>.25?{brk:.8}:{});if(D.state()!=='run')break;if(E('sim.gear')!=='R')D.toggleRev();drive(2.6,()=>({thr:.45,steer:-.35*sd}));drive(3,()=>c.speed>.25?{brk:.8}:{});if(D.state()!=='run')break;if(E('sim.gear')==='R')D.toggleRev();const a=c.s;drive(9,()=>D.coachPolicy());if(D.state()!=='run'||c.s>a+10&&Math.abs(c.d)<4.2)okk=true;}
+   if(D.state()==='run'&&!okk)o.stuck.push([mode,s,sd,'停在 s'+c.s.toFixed(0)+' d'+c.d.toFixed(1),E('sim.gear')]);if(cyc>1)o.rec.push([s,sd,cyc]);if(D.state()!=='run'){const t=(document.getElementById('rsTitle')||{}).textContent;o.end['後來：'+t]=(o.end['後來：'+t]||0)+1;}}
+ o.rec=o.rec.length;return o;},[k,+process.env.ST||40]);L.ok(k+' 開歪 '+r.n+' 次：沒穿出去、沒卡死',!r.stuck.length&&!r.out.length&&!r.nan,{stuck:r.stuck.slice(0,12),out:r.out.slice(0,12),n:[r.stuck.length,r.out.length,r.nan]});console.log('  ',JSON.stringify({end:r.end,rec:r.rec}));}
+console.log('errs',P.errs.slice(0,6));await P.close();await L.end();})().catch(e=>{console.error(e);process.exit(1);});

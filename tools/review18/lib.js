@@ -1,0 +1,21 @@
+// 1.8 交叉審查用的共用小工具：用 http 開 App 打包（重新載入不會掉存檔），可指定時區／語言／存檔／畫面大小。flock /home/claude/wk/chromium.lock node tools/review18/<檔>.js
+const {chromium}=require('playwright-core');const fs=require('fs'),path=require('path'),http=require('http');const env=require('../lib/env');
+const T={html:'text/html',js:'application/javascript',css:'text/css',json:'application/json',png:'image/png',webp:'image/webp',woff2:'font/woff2'};
+const serve=dir=>new Promise(ok=>{const s=http.createServer((q,r)=>{const f=path.join(dir,decodeURIComponent(q.url.split('?')[0]));if(!f.startsWith(dir+path.sep)||!fs.existsSync(f)||!fs.statSync(f).isFile()){r.writeHead(404);r.end();return;}r.writeHead(200,{'content-type':T[path.extname(f).slice(1)]||'application/octet-stream','cache-control':'no-store'});r.end(fs.readFileSync(f));});s.unref();s.listen(0,'127.0.0.1',()=>ok('http://127.0.0.1:'+s.address().port));});
+const TERMS='2026-10-21.1',OWN='{"owned":true,"at":"2026-12-01T00:00:00.000Z","via":"buy"}';
+const SET=x=>JSON.stringify(Object.assign({agreed:TERMS,holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'yaris',region:'tw'},x||{}));
+let br,base,PAGE;
+async function boot(app){app=app||env.app;const src=fs.readFileSync(app,'utf8'),H='window.__dojo={';if(src.split(H).length!==2)throw new Error('hook');const dir=path.dirname(app);PAGE='__rv.html';fs.writeFileSync(path.join(dir,PAGE),src.replace(H,'window.__ev=s=>eval(s);'+H));base=await serve(dir);br=await chromium.launch({executablePath:env.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--force-color-profile=srgb','--ignore-gpu-blocklist','--js-flags=--expose-gc']});return br;}
+// o：W,H,tz,locale,ls（存檔，第一次載入才寫）,lock（1＝要買才能玩）,init,touch
+async function open(o){o=Object.assign({W:390,H:844,tz:'Asia/Taipei',locale:'zh-TW',touch:true,ls:{}},o);const ctx=await br.newContext({viewport:{width:o.W,height:o.H},isMobile:o.touch,hasTouch:o.touch,deviceScaleFactor:o.dpr||1,locale:o.locale,timezoneId:o.tz});const pg=await ctx.newPage(),errs=[];
+ pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{const t=m.text();if(m.type()==='error'&&!/ERR_FAILED|net::/.test(t)||/\[1\.[5678]/.test(t)&&m.type()==='warning')errs.push('c:'+t.slice(0,220));});await pg.route('https://**',r=>r.abort());
+ await pg.addInitScript(`window.Capacitor=undefined;${o.lock?'window.__APP=1;window.__IAP_FORCE=1;':''}if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');const o=${JSON.stringify(o.ls)};for(const k in o)if(o[k]!=null)localStorage.setItem(k,o[k]);}`+(o.init||''));
+ await pg.goto(base+'/'+PAGE,{timeout:300000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__bootOK,null,{timeout:300000});await pg.waitForTimeout(o.wait||900);
+ await pg.evaluate(()=>{const D=window.__dojo,E=window.__ev;try{D.QL.sample=()=>{};}catch(e){}window.__li=k=>D.LEVELS.findIndex(l=>l.key===k);window.__w=t=>new Promise(r=>setTimeout(r,t));window.__raf=n=>new Promise(r=>{let i=0;const f=()=>++i>=n?r():requestAnimationFrame(f);requestAnimationFrame(f);});
+  window.__vis=e=>!!e&&!e.hidden&&getComputedStyle(e).display!=='none'&&getComputedStyle(e).visibility!=='hidden'&&e.getBoundingClientRect().width>1;
+  window.__dlg=()=>[...document.querySelectorAll('.gm-consent,.overlay,.f18-ov,[role="dialog"]')].filter(e=>e.id!=='menu'&&!e.closest('#menu')&&window.__vis(e)&&e.getBoundingClientRect().width>40).map(e=>e.id||e.className);
+  window.__step=(n,inp)=>{for(let q=0;q<n&&D.state()==='run';q++){let p=typeof inp==='function'?inp(q):inp;if(!p)p=E('coachPolicy()');E('runFrame')(1/60,p);E('if(TR.on)trafficVisual(1/60)');}};});
+ return{ctx,pg,errs,close:()=>ctx.close()};}
+const res=[];const ok=(n,c,i)=>{res.push([n,!!c]);console.log((c?'PASS ':'FAIL ')+n+(i!==undefined&&(!c||process.env.V)?'  '+JSON.stringify(i).slice(0,+process.env.N||1500):''));};
+const end=async()=>{await br.close();const f=res.filter(r=>!r[1]);console.log('SUMMARY '+(res.length-f.length)+'/'+res.length+(f.length?' FAIL: '+f.map(r=>r[0]).join('｜'):''));};
+module.exports={boot,open,ok,end,SET,OWN,TERMS,env,LS:(set,x)=>Object.assign({'snowdojo.settings':SET(set),'snowdojo.tut':'1','snowdojo.lang':'zh','snowdojo.tabhint':'1','snowdojo.lpTip':'1'},x||{})};
