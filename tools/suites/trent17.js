@@ -156,7 +156,7 @@ const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
    const rows=[...document.querySelectorAll('#iapInc .iap-row')].map(x=>x.innerText.replace(/\n/g,' | '));const row=rows.find(t=>/^情境玩法/.test(t));const basic=rows.find(t=>/^暖身與基礎必練/.test(t));
    if(iap)D.iapClose&&D.iapClose();r.openBrief(i);await w(100);const brief=!document.getElementById('brief').hidden;return{lk,icon,sheet,phase,row,basic,brief};});
   ok('app unpaid: rent17 locked, lock icon in level list',r.lk&&r.icon,r);ok('app unpaid: starting opens the purchase sheet, no rental phase',r.sheet&&!r.phase,r);
-  ok('compare sheet: counted in 情境玩法 row (free 1/4); basics row still ✓',!!r.row&&/1\/4/.test(r.row)&&/4/.test(r.row)&&!!r.basic&&!/\//.test(r.basic.split('|')[1]||''),{row:r.row,basic:r.basic});
+  ok('compare sheet: counted in 情境玩法 row (free 2/5); basics row still ✓',!!r.row&&/2\/5/.test(r.row)&&/5/.test(r.row)&&!!r.basic&&!/\//.test(r.basic.split('|')[1]||''),{row:r.row,basic:r.basic});
   ok('app unpaid: brief stays closed',!r.brief,r.brief);await ctx.close();
   const[c2,p2]=await open('test.html');const w2=await p2.evaluate(async()=>{const D=window.__dojo,r=D.r17;const lk=D.iapLocked('rent17');r.openBrief(r.idx());await new Promise(x=>setTimeout(x,150));document.getElementById('r17Go').click();await new Promise(x=>setTimeout(x,150));return{lk,phase:r.R17.phase};});
   ok('web: everything open (no lock, rental starts)',!w2.lk&&w2.phase==='desk',w2);await c2.close();}
