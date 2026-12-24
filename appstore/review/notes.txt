@@ -1,7 +1,7 @@
 Japan Drive Dojo (日本自駕道場) is a free 3D practice simulator for a first road trip in Japan: driving on the left, rules and signs, expressways, parking, refueling, rain, night, snow and ice. Traditional Chinese and English.
 
 Network: practice works offline. Buying, restoring, offer codes and the launch ownership check need a connection.
-Language: follows the device (English or Traditional Chinese); Settings > Text > Language.
+Language: follows the device (English or Traditional Chinese); Settings > Language.
 
 Account / payment / data
 - No account, no ads, no external payment links, no data collection (no analytics/tracking SDKs). Data stays on the device.

@@ -95,7 +95,7 @@ F24_SP.hdbare=lod=>f24TB(lod,(b,l)=>{const T0=hdL('#a79f93'),T1=hdL('#7d7268'),R
  const n=l?3:5;for(let i=0;i<n;i++){const y=1.9+2.6*(i/n),a=i*2.4+R()*.6,L0=1.7*(.8+R()*.5),x1=Math.cos(a)*L0,z1=Math.sin(a)*L0,y1=y+L0*(1.0+R()*.4);b.geo(CM.cyl([0,y,0],[x1*.72,y1-.3,z1*.72],.065,.02,l?3:4,true),T1);}});
 F24_REG[HD_KEY]={con:[['hdfir',1]],brd:[['hdbare',1]]};
 {const _r=f24Region;f24Region=function(lv){if(hdIs(lv))return HD_KEY;return _r(lv);};}
-hd18T('青森','Aomori');G20_REGION[HD_KEY]='青森';GTOPIC[HD_KEY]='青森';USE[HD_KEY]=['油門','煞車','方向盤'];
+hd18T('看到冰和巴士先放慢。','Slow down first when you see ice or the bus.');/* 結果頁「想拿 A：」會去掉目標的第一句 */hd18T('青森','Aomori');G20_REGION[HD_KEY]='青森';GTOPIC[HD_KEY]='青森';USE[HD_KEY]=['油門','煞車','方向盤'];
 {const _g=g19SeasonOf;g19SeasonOf=function(lv){if(hdIs(lv))return'winter';return _g(lv);};}        // 首頁「冬天有雪」篩選看得到
 {const _s=n4Season;n4Season=function(){return hdIs(L)?'W':_s();};}                                 // 人穿厚外套
 BG_COACH[HD_KEY]=1;

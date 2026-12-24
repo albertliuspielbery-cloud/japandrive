@@ -31,6 +31,8 @@ for(const[k,sea]of runs){const t0=Date.now();try{
   while(D.state()==='run'&&n<LIM){const L=D.L&&D.L();const g=L&&L._st&&L._st.g;if(g&&g.fuel&&g.fuel.open&&D.g19FuelPick)D.g19FuelPick(0);const pol=(lv.pad&&D.padCoachPolicy)?D.padCoachPolicy():D.coachPolicy();D.runFrame(1/60,pol);n++;if(n%600===0){D.hud&&D.hud();D.updateHud&&D.updateHud();await w(0);R.scan();}}
   if(D.state()==='run'){D.pause();await w(200);R.scan();const pe=$('psEnd');if(pe&&!pe.hidden)pe.click();else if(lv.pad&&D.padFinish)D.padFinish();else if(D.endlessFinish)D.endlessFinish();}
   await w(900);R.scan();const res=D.lastResult()||{};
+  // 沒拿 A 時「想拿 A：」接的是目標去掉第一句的後半：拿 A 的這一輪不會出現，直接放上去掃
+  {const h=(lv.goal||'').replace(/^.*?。/,''),td=$('rsTodo');if(h&&td&&D.state()==='result'){td.textContent='想拿 A：'+h;await w(120);R.scan();}}
   // 失敗一次：油門全開＋打方向
   let fail=null;if(!lv.endless&&!lv.pad&&'${k}'!=='free'){D.startLevel(i);if(D.CRX)D.CRX.mute=1e9;/* v24.2 起卡住會先跳提示卡（英文卡片由 tcrash 檢查），這裡關掉，讓失敗路徑跑到結算、掃失敗講評 */let m=0;while(D.state()==='run'&&m<60*90){D.runFrame(1/60,{thr:1,brk:0,steer:m>120?0.8:0});m++;if(m%600===0){await w(0);R.scan();}}await w(900);R.scan();fail=(D.lastResult()||{}).grade;}
   D.manual=false;return{state:D.state(),grade:res.grade,sec:(n/60)|0,fail};`);

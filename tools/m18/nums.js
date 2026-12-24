@@ -7,17 +7,16 @@ const inpage=()=>{const E=window.__ev,D=window.__dojo,LV=D.LEVELS,g=l=>E('gameGr
  const o={lv:n(l=>!l.quiz&&!prac(l))+1,entries:LV.length,rt:n(l=>g(l)==='trip'),rtPaid:n(l=>g(l)==='trip'&&paid(l.key)),basic:n(l=>g(l)==='basic'),basicFree:n(l=>g(l)==='basic'&&!paid(l.key)),play:n(l=>g(l)==='play17'),playFree:n(l=>g(l)==='play17'&&!paid(l.key)),
   tech:n(l=>/^snow/.test(g(l))&&!prac(l)&&!/^(citysnow|mtnsnow)$/.test(l.key)),big:n(l=>/^(citysnow|mtnsnow)$/.test(l.key)),quiz:n(l=>l.quiz),quizFree:n(l=>l.quiz&&!paid(l.key)),book:book.length,bookFree:book.filter(c=>bf.includes(c[0])).length,scen:sc.length,scenFree:sc.filter(s=>s.free).length,
   rq:E('JUDGE_Q2.length'),rqFree:E('typeof RT_QZ!=="undefined"?RT_QZ.length:0'),cars:E('Object.keys(GCARS).length'),paidCars:E('C13.paid.size')+1,signs:E('SIGNS.length'),certs:E('Object.keys(G19_CERT).length'),regions:E('R17_IDS.length'),ver:E('APP_VERSION'),game:D.GAME_VERSION};
- o.rtStore=o.rt-(LV.some(l=>l.key==='nikko2')?1:0);   // 商店說明裡「日光いろは坂」上山＋下山算一條
  o.rtMore=o.rtPaid;o.playMore=o.play-o.playFree;o.quizMore=o.quiz-o.quizFree;o.quizSets=o.quiz-1;   // 說明裡題庫不含危險預知（另外寫）
  o.bookMore=o.book-o.bookFree;o.scenMore=o.scen-o.scenFree;o.v2=o.ver.split('.').slice(0,2).join('.');o.rows=E('iapRows()').map(r=>r.slice(0,4));o.keys=LV.map(l=>l.key);return o;};
 const PZ='metadata/zh-Hant/promotional_text.txt',PN='metadata/en-US/promotional_text.txt';
 const Z='metadata/zh-Hant/description.txt',N='metadata/en-US/description.txt',V='review/notes.txt';
 // [檔案, 句子（括號＝數字）, 對應的值…]
 const RULES=[
- [PZ,/等 (\d+) 條熱門路線/,'rtStore'],[PN,/(\d+) routes, Hokkaido/,'rtStore'],
- [Z,/共 (\d+) 個關卡/,'lv'],[Z,/等 (\d+) 條熱門自駕路線/,'rtStore'],[Z,/【熱門路線】\n(\d+) 條路線/,'rtStore'],[Z,/・(\d+) 個技術關/,'tech'],[Z,/・(\d+) 個大雪關/,'big'],[Z,/・(\d+) 款車：/,'cars'],[Z,/暖身、(\d+) 個基礎必練關卡/,'basicFree'],
+ [PZ,/等 (\d+) 條熱門路線/,'rt'],[PN,/(\d+) routes, Hokkaido/,'rt'],
+ [Z,/共 (\d+) 個關卡/,'lv'],[Z,/等 (\d+) 條熱門自駕路線/,'rt'],[Z,/【熱門路線】\n(\d+) 條路線/,'rt'],[Z,/・(\d+) 個技術關/,'tech'],[Z,/・(\d+) 個大雪關/,'big'],[Z,/・(\d+) 款車：/,'cars'],[Z,/暖身、(\d+) 個基礎必練關卡/,'basicFree'],
  [Z,/大補帖 (\d+) 章中的 (\d+) 章/,'book','bookFree'],[Z,/・(\d+) 套情境選擇題/,'quizSets'],[Z,/交通規則 (\d+) 題裡的右轉 (\d+) 題免費/,'rq','rqFree'],[Z,/紅綠燈右轉（含 (\d+) 題考題）/,'rqFree'],[Z,/・(\d+) 種號誌圖鑑/,'signs'],
- [N,/^(\d+) levels, including (\d+) condensed popular routes/m,'lv','rtStore'],[N,/• (\d+) technique levels/,'tech'],[N,/• (\d+) heavy-snow levels/,'big'],[N,/• (\d+) cars, from/,'cars'],[N,/warm-up, (\d+) Basics levels/,'basicFree'],[N,/(\d+) of (\d+) handbook chapters/,'bookFree','book'],
+ [N,/^(\d+) levels, including (\d+) condensed popular routes/m,'lv','rt'],[N,/• (\d+) technique levels/,'tech'],[N,/• (\d+) heavy-snow levels/,'big'],[N,/• (\d+) cars, from/,'cars'],[N,/warm-up, (\d+) Basics levels/,'basicFree'],[N,/(\d+) of (\d+) handbook chapters/,'bookFree','book'],
  [N,/right turns \(plus (\d+) quiz questions\)/,'rqFree'],[N,/• (\d+) quiz sets/,'quizSets'],[N,/a (\d+)-sign guide/,'signs'],
  [V,/(\d+) more routes/,'rtMore'],[V,/(\d+) more situations/,'playMore'],[V,/(\d+) more quiz sets/,'quizMore'],[V,/(\d+) more practice scenarios/,'scenMore'],[V,/(\d+) more handbook chapters/,'bookMore'],[V,/(\d+) special cars/,'paidCars'],
  [V,/(\d+) of the (\d+) traffic-rule questions/,'rqFree','rq'],[V,/(\d+) Basics levels/,'basicFree'],[V,/(\d+) situations? \(/,'playFree'],[V,/(\d+) quiz sets \(/,'quizFree'],[V,/(\d+) of (\d+) handbook chapters/,'bookFree','book'],[V,/New in (\d+\.\d+)/,'v2']];

@@ -100,7 +100,7 @@
  "tmerge18+ONLY=swap+HQS=off":179,
  "tmerge18+ONLY=swap+HQS=on":139,
  "tmerge18+ONLY=amb,coach":267,
- "tmerge18+ONLY=touch,tire":200,
+ "tmerge18+ONLY=touch,tire,narrow":200,
  "tfirst18+ONLY=winter":356,
  "tright18+ONLY=build,drive,bad":73,
  "tright18+ONLY=review,ghost,region,en,leave":86,

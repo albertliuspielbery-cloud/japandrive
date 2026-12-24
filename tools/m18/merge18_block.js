@@ -47,19 +47,35 @@ function m18Free(t){const hl=t.half||2.2,D=t.obj.userData.dims,hw=D?D.wid/2:.85,
 // 按鈕列的寬度原本一秒量一次：換關後「雪地模式」鈕出現／消失的那一下就重量，第一句話才不會用到舊的寬度
 {const _u=updateHud;updateHud=function(){const r=_u.apply(this,arguments),b=M18.snowB||(M18.snowB=$('tSnow'));if(b&&b.hidden!==M18.snowH){M18.snowH=b.hidden;gameM9BarWidth();}return r;};}
 /* ---------- ⑦ 跳出來的卡片：不要接到開車的手指 ---------- */
-const M18T={downs:new Map(),done:new Map(),last:null,up:-1e9,any:-1e9,n:0},M18_CARD='.overlay:not(#menu),.f18-ov,.g19-fuel,.sch-qz,.r17,.ex-talk,.fy-ov,.hd18-shot,.kyt-tapl',M18_FULL='.f18-ov,#result,#demoEnd';
+const M18T={downs:new Map(),done:new Map(),open:new WeakMap(),last:null,run:-1e9,up:-1e9,any:-1e9,n:0},M18_CARD='.overlay:not(#menu),.f18-ov,.g19-fuel,.sch-qz,.r17,.ex-talk,.fy-ov,.hd18-shot,.kyt-tapl',M18_FULL='.f18-ov,#result,#demoEnd';
 const m18Road=el=>!!(el&&el.closest&&(el.closest('#hud')||el===renderer.domElement)),m18Drive=el=>m18Road(el)&&!el.closest('button');   // drive：踏板、方向盤、拖視角（HUD 裡不是按鈕的地方，或 3D 畫面）；any：連 HUD 上的按鈕、提示也算
 {const D=M18T.downs,now=e=>e.timeStamp||performance.now(),stop=e=>{e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();M18T.n++;};
  addEventListener('pointerdown',e=>{const t=e.target,c=t&&t.closest&&t.closest(M18_CARD);if(e.isPrimary)D.clear();   // 第一根手指按下＝沒有別的手指還按著（漏收放開也不會一直擋）
   const r={card:c,drive:!c&&m18Drive(t),any:!c&&m18Road(t),bad:false,touch:e.pointerType!=='mouse'};
-  if(c&&e.isTrusted&&r.touch){const full=!!c.closest(M18_FULL);let held=false;for(const q of D.values())if(q.any)held=true;r.bad=full?held||now(e)-M18T.any<900:now(e)-M18T.up<600;}
+  if(c&&e.isTrusted&&r.touch){const full=!!c.closest(M18_FULL);let held=false;for(const q of D.values())if(q.any)held=true;const o=M18T.open.get(c);r.bad=(full?held||now(e)-M18T.any<900:now(e)-M18T.up<600)||!!o&&now(e)-o.t<500;}
   D.set(e.pointerId,r);M18T.last=r;if(r.bad)stop(e);},true);
  const up=e=>{const t=now(e),r=D.get(e.pointerId);if(!r){if(e.pointerType!=='mouse')M18T.up=M18T.any=t;return;}D.delete(e.pointerId);if(M18T.done.size>20)M18T.done.clear();M18T.done.set(e.pointerId,r);M18T.last=r;if(r.drive)M18T.up=t;if(r.any)M18T.any=t;if(r.bad)stop(e);};
  addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
  addEventListener('click',e=>{if(!e.isTrusted||!e.detail)return;const r=M18T.done.get(e.pointerId)||M18T.last,c=r&&r.touch&&e.target&&e.target.closest&&e.target.closest(M18_CARD);if(c&&(r.bad||r.card!==c))stop(e);},true);   // 手指是在別的地方（或上一張卡片）按下去的，不算按到這張；鍵盤（detail 0）不管
- addEventListener('blur',()=>D.clear());document.addEventListener('visibilitychange',()=>D.clear());}
+ addEventListener('blur',()=>D.clear());document.addEventListener('visibilitychange',()=>D.clear());
+ // 開車中跳出來的卡片，打開後 0.5 秒內不收點擊（手指沒按著、剛好要去踩踏板的那一下也不算）；從選單、按鈕自己點開的不擋。結果頁在開完之後約 0.5～1 秒才出現，所以看 2.5 秒內有沒有在開
+ const O=M18T.open,see=el=>{const v=!el.hidden&&el.getClientRects().length>0,o=O.get(el),t=performance.now();if(v&&!o.v){o.v=1;o.t=t-M18T.run<2500?t:-1e9;}else if(!v)o.v=0;},
+  ob=new MutationObserver(R=>{for(const r of R)see(r.target);}),watch=el=>{if(!O.has(el)){O.set(el,{v:0,t:-1e9});ob.observe(el,{attributes:true,attributeFilter:['hidden','class']});}see(el);},
+  ad=new MutationObserver(R=>{for(const r of R)for(const n of r.addedNodes)if(n.nodeType===1&&n.matches(M18_CARD))watch(n);});
+ document.querySelectorAll(M18_CARD).forEach(watch);for(const p of[document.body,$('app'),$('hud')])if(p)ad.observe(p,{childList:true});
+ const _rf=runFrame;runFrame=function(){if(state==='run')M18T.run=performance.now();return _rf.apply(this,arguments);};}
 /* ---------- ⑧ 有結冰的路用夏季胎：最高 B ---------- */
 const M18_TIRE='這條路線有結冰的路：日本（沖繩除外）規定要用雪胎或裝雪鏈，用夏季胎最高只給 B。';i18n17('MERGE18',M18_TIRE,'This route has icy roads: everywhere in Japan except Okinawa you need snow tires or chains there, so summer tires get a B at most.');
-queueMicrotask(()=>queueMicrotask(()=>{for(const k of['hakone','hakkoda']){const lv=LEVELS.find(l=>l.key===k);if(!lv||lv._m18ev)continue;lv._m18ev=true;const _e=lv.evaluate;lv.evaluate=function(){const r=_e.apply(this,arguments);if(r&&settings.tires==='summer'&&r.grade==='A'){r.grade='B';r.lines=[M18_TIRE].concat(r.lines||[]);}return r;};}}));
+const M18_ICY=['hakone','hakkoda'];   // 自己有季節的路線，[r2-E1] 的「雪地用夏季胎」警告沒有算進去：說明頁和開始時照其他雪地關一樣警告
+{const _s=g20SummerInWinter;g20SummerInWinter=function(lv){lv=lv||LEVELS[levelIdx];return _s(lv)||!!(lv&&M18_ICY.includes(lv.key)&&settings.tires==='summer');};}
+i18n17('MERGE18',G20_TC,'⚠ Summer tires aren\'t legal on snow or ice: use snow tires or chains.');
+{const _x=v19BriefExtra;v19BriefExtra=function(){const r=_x.apply(this,arguments);try{g20TireNote();}catch(e){m18Log(e,'note');}return r;};}   // 說明頁裡的輪胎鈕按了也要更新警告
+// 路線一開始就會說第一段路的話，會把警告蓋掉 → 等它說完再說一次（同一句 8 秒內重複會被略過，所以等 8.5 秒）
+{const _s=startRun;startRun=function(){const r=_s.apply(this,arguments),lv=LEVELS[levelIdx];M18.twT=performance.now();M18.tw=!!(lv&&lv.group==='trip'&&!guide.demo&&g20SummerInWinter(lv));return r;};
+ const _u=updateHud;updateHud=function(){const r=_u.apply(this,arguments);if(M18.tw&&state==='run'&&stats.t>4&&performance.now()>Math.max(coachUntil,M18.twT+8500)){M18.tw=false;coach(G20_TC,'danger',5,4);}return r;};}
+/* ---------- ⑨ 英文結果頁「想拿 A：」：程式接的是目標去掉第一句，字典只有整句 → 從整句的英文取後半 ---------- */
+function m18Goal(lv){const g=lv&&lv.goal,h=g?g.replace(/^.*?。/,''):'';if(!h||h===g||I18N_EN['想拿 A：'+h])return;let e=I18N_EN[h];if(!e){e=(I18N_EN[g]||'').replace(/^.*?[.!?]\s+/,'').replace(/^(Grade A|For an A): */,'');if(!e||e===I18N_EN[g])return;e=e[0].toUpperCase()+e.slice(1);I18N_EN[h]=e;}I18N_EN['想拿 A：'+h]='For an A: '+e;}
+queueMicrotask(()=>queueMicrotask(()=>{for(const l of LEVELS)m18Goal(l);}));{const _f=finish;finish=function(){try{m18Goal(L);}catch(e){m18Log(e,'goal');}return _f.apply(this,arguments);};}
+queueMicrotask(()=>queueMicrotask(()=>{for(const k of M18_ICY){const lv=LEVELS.find(l=>l.key===k);if(!lv||lv._m18ev)continue;lv._m18ev=true;const _e=lv.evaluate;lv.evaluate=function(){const r=_e.apply(this,arguments);if(r&&settings.tires==='summer'&&r.grade==='A'){r.grade='B';r.lines=[M18_TIRE].concat(r.lines||[]);}return r;};}}));
 try{if(window.__dojo)window.__dojo.m18={M18,M18T};}catch(e){m18Log(e,'dojo');}
 /* ===== [1.8-MERGE] end ===== */

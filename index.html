@@ -7844,7 +7844,7 @@ function g20Winter(lv){if(!lv||lv.g19||lv.quiz)return false;const g=gameGroupOf(
 addEventListener('click',e=>{const b=e.target&&e.target.closest&&e.target.closest('.seg[data-set="tires"] button');if(!b)return;const lv=LEVELS[levelIdx];
  if(lv&&g20Winter(lv)&&(state==='brief'||state==='pause'||state==='result')){lv._tire=b.dataset.v;G20.keepPrev=V19.tPrev;G20.fixPrev=true;}},true);
 document.addEventListener('click',e=>{if(G20.fixPrev){G20.fixPrev=false;V19.tPrev=G20.keepPrev;}if(e.target&&e.target.closest&&e.target.closest('.seg[data-set="tires"]'))setTimeout(g20TireNote,0);},false);
-const G20_TW='雪地用夏季胎：煞車距離多約 7 成；日本（沖繩除外）規定積雪、結冰的路要用雪胎或裝雪鏈';
+const G20_TW='雪地用夏季胎：煞車距離多約 7 成；日本（沖繩除外）規定積雪、結冰的路要用雪胎或裝雪鏈',G20_TC='⚠ 夏季胎不合規定：要雪胎或雪鏈';   // G20_TC＝開車時教練說的短版（18 字內，不會被截）
 function g20SummerInWinter(lv){lv=lv||LEVELS[levelIdx];return !!(lv&&g20Winter(lv)&&settings.tires==='summer');}
 function g20TireNote(){const n=$('brNote');if(!n)return;let w=$('g20tw');const on=state==='brief'&&g20SummerInWinter();
  if(on&&!w){w=gameEl('p','g20-tw','⚠ '+G20_TW+'。到「設定 → 車輛」可以換回雪胎。',null);w.id='g20tw';n.parentNode.insertBefore(w,n);}if(w)w.hidden=!on;}
@@ -7858,7 +7858,7 @@ function g20WrapEval(lv){if(!lv||lv._g20ev||!(lv.boards||[]).some(b=>/冬用タ�
 {const _c=crashReason;crashReason=function(c){if(L&&L.g19&&!L.quiz)return c.stuckT>STUCK_FAIL?'卡住了':openOff(c)?'衝出路面':c.crashScrape?'高速擦撞護欄':'撞上護欄';return _c(c);};}
 /* ---------- 簡報／開始 ---------- */
 {const _ob=openBrief;openBrief=function(i){const r=_ob(i);try{g20TireNote();}catch(e){__elog(e,'g20 brief');}return r;};}
-{const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];g20WrapEval(lv);const r=_sr.apply(this,arguments);if(!tut&&g20SummerInWinter(lv))coach('⚠ '+G20_TW,'danger',5,4);return r;};}
+{const _sr=startRun;startRun=function(){const lv=LEVELS[levelIdx];g20WrapEval(lv);const r=_sr.apply(this,arguments);if(!tut&&g20SummerInWinter(lv))coach(G20_TC,'danger',5,4);return r;};}
 /* ---------- r3：下一關（首頁和關卡頁同一個判斷，卡片右上角徽章）、暖身不算關數 ---------- */
 function g20NextMark(){document.querySelectorAll('#levels .lv.next,#gmQuizHost .lv.next').forEach(b=>b.classList.remove('next'));const n=g19Next();let b=null;
  if(n&&n.warm)b=document.querySelector('#levels .gm-warm');else if(n&&n.lv)b=[...document.querySelectorAll('#levels .lv')].find(x=>{const t=x.querySelector(':scope>.t')||x.children[1];return t&&gameTxt(t)===n.lv.name;});   // [1.2-N3] v26 在列前插了成績格（u26-gr），children[1] 不再是關卡名 → 英文版「下一關」標記消失
@@ -39345,15 +39345,19 @@ function rtUi(){const U=RT.ui;if(U.bl)return U;const hud=$('hud');
  const c=gameEl('div','rt-card','<canvas width="216" height="164"></canvas><div class="rt-dots"></div>',hud);c.id='rtCard';c.hidden=true;c.setAttribute('role','img');U.bl=b;U.card=c;U.g=c.querySelector('canvas').getContext('2d');U.dots=c.querySelector('.rt-dots');for(let i=0;i<5;i++)gameEl('i','',null,U.dots);
  gameCss('.rt-bl{position:absolute;right:max(12px,env(safe-area-inset-right,0px));top:46%;z-index:12;min-width:112px;min-height:54px;padding:0 12px;border-radius:14px;border:2.5px solid #ffd27a;background:#1d2937;color:#fff;font-family:inherit;font-weight:800;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;touch-action:manipulation;box-shadow:0 2px 12px rgba(0,0,0,.45)}.rt-bl[hidden]{display:none}.rt-bl i{font-style:normal;font-size:19px;color:#ffc04a}.rt-bl.on{border-color:#ffb020;background:#6b4300}.rt-bl.on.lit{border-color:#fff0cc;background:#ffb020;color:#1b1200;box-shadow:0 0 20px rgba(255,176,32,.9)}.rt-bl.on.lit i{color:#1b1200}#app.touch-mode .rt-bl{right:auto;left:max(16px,env(safe-area-inset-left,0px));top:calc(50% - 74px)}'+
   '.rt-card{position:fixed;z-index:30;right:12px;top:170px;width:112px;box-sizing:border-box;padding:6px 6px 7px;border-radius:12px;background:rgba(10,16,23,.8);border:1.5px solid rgba(255,255,255,.28);pointer-events:none}.rt-card[hidden]{display:none}.rt-card canvas{display:block;width:100%;height:auto}.rt-dots{display:flex;gap:5px;justify-content:center;margin-top:5px}.rt-dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.25)}.rt-dots i.now{background:#fff;box-shadow:0 0 0 2px rgba(255,255,255,.35)}.rt-dots i.ok{background:#3fd98a}.rt-dots i.ng{background:#ff6a5a}'+
+  '@media (orientation:portrait){html[lang="en"] #app.touch-mode #hud.rt-nar #coach,html[lang="en"].gm-fs-l #app.touch-mode #hud.rt-nar #coach,html[lang="en"].gm-fs-xl #app.touch-mode #hud.rt-nar #coach{max-width:var(--rt-cw)!important;-webkit-line-clamp:4;line-clamp:4;max-height:calc(5.2em + 12px)}}'+
   '@media (orientation:landscape){.rt-card{top:64px;right:calc(12px + env(safe-area-inset-right,0px))}}');return U;}
-function rtUiHide(){const U=RT.ui;if(U.bl){U.bl.hidden=true;U.card.hidden=true;}}
+function rtUiHide(){const U=RT.ui;if(U.bl){U.bl.hidden=true;U.card.hidden=true;rtNar();}}
+// 英文直拿：號誌小卡出來時，教練的話最寬只到小卡左邊，放不下就多折一行（中文的提示短、放在別的位置，不動）
+function rtNar(){const U=RT.ui;try{const h=$('hud');let v='';if(!U.card.hidden&&I18N.on&&innerHeight>innerWidth){const r=U.card.getBoundingClientRect(),c=coachEl.hidden?0:coachEl.getBoundingClientRect().left;if(r.width)v=Math.max(140,Math.round(r.left-Math.max(12,c)-8))+'px';}
+  if(v===(U.nar||''))return;U.nar=v;h.style.setProperty('--rt-cw',v||'none');h.classList.toggle('rt-nar',!!v);I18N.cfit=null;i18nCoachFit();}catch(e){rtLog(e,'nar');}}
 function rtBlink(){const N=L&&rtIs(L)&&state==='run'&&L._st&&L._st.rt;if(!N)return;N.bl=N.bl?0:1;N.blT=stats.t;rtHud(L._st);try{gameHaptic('tap');}catch(e){}}
 addEventListener('keydown',e=>{if(!e.repeat&&(e.key==='x'||e.key==='X')&&state==='run'&&L&&rtIs(L))rtBlink();});
 function rtTickSnd(hi){try{if(!audio||!audio.ctx||!audio.on)return;const x=audio.ctx,t=x.currentTime,o=x.createOscillator(),g=x.createGain();o.type='square';o.frequency.value=hi?1750:1250;g.gain.setValueAtTime(.035,t);g.gain.exponentialRampToValueAtTime(.0001,t+.022);o.connect(g).connect(audio.master);o.start(t);o.stop(t+.03);}catch(e){}}
-function rtHud(st){const U=rtUi(),N=st&&st.rt,on=!!(N&&N.S&&state==='run'&&rtIs(L)&&!FK.frz);if(U.bl.hidden===on)U.bl.hidden=!on;if(!on){if(!U.card.hidden)U.card.hidden=true;return;}
+function rtHud(st){const U=rtUi(),N=st&&st.rt,on=!!(N&&N.S&&state==='run'&&rtIs(L)&&!FK.frz);if(U.bl.hidden===on)U.bl.hidden=!on;if(!on){if(!U.card.hidden){U.card.hidden=true;rtNar();}return;}
  if(--U.bt<=0||U.bt!==U.bt){U.bt=40;rtBtnPos();}
  const J=rtGeo()[N.k],S=N.S,lit=!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(U.b0!==N.bl){U.b0=N.bl;U.bl.classList.toggle('on',!!N.bl);U.bl.setAttribute('aria-pressed',String(!!N.bl));}if(U.l0!==lit){U.l0=lit;U.bl.classList.toggle('lit',lit);if(N.bl)rtTickSnd(lit);}
- const d=J.X-sim.s,sh=d<112&&d>-14&&N.res[N.k]==null;if(U.card.hidden===sh){U.card.hidden=!sh;U.pt=0;}if(!sh)return;if(--U.pt<=0){U.pt=40;rtCardPos();}
+ const d=J.X-sim.s,sh=d<112&&d>-14&&N.res[N.k]==null;if(U.card.hidden===sh){U.card.hidden=!sh;U.pt=0;if(!sh)rtNar();}if(!sh)return;if(--U.pt<=0){U.pt=40;rtCardPos();rtNar();}
  const key=J.k+S.ph;if(key!==U.k0){U.k0=key;const g=U.g;g.clearRect(0,0,216,164);rtDrawSig(g,6,6,204,S.ph,J.ar);U.card.setAttribute('aria-label',i18nT(RT_SGN[S.ph]));const cv=g.canvas,h=J.ar?164:88;if(cv._h!==h){cv._h=h;cv.style.aspectRatio='216 / '+h;cv.style.objectFit='cover';cv.style.objectPosition='top';}
   for(let i=0;i<5;i++){const e=U.dots.children[i],r=N.res[i];e.className=r?(r.v.length?'ng':'ok'):i===N.k?'now':'';}}}
 // 直拿放右上角：排在檔位（P R N D B）和速限牌下面，不互相蓋
@@ -39378,7 +39382,7 @@ const RT_WHY={cut:RTT('對向直行和左轉的車優先，就算你先開進路
  yel:RTT('黃燈＝停：太近、沒辦法安全停下時才可以通過。','Yellow means stop, unless you are too close to stop safely.'),
  xw:RTT('斑馬線上有人在走或正要走，就要在斑馬線前停下讓他先過，綠燈、右箭頭都一樣。注意力都在對向車時最容易漏看。','If anyone is on the crosswalk or about to cross, stop before it and let them go first, on green and on → alike. They\'re easiest to miss while you watch oncoming cars.'),
  blk:RTT('前面會停在斑馬線上就先別轉，在路口中間等。','If you would end up stopped on the crosswalk, wait in the middle instead.'),
- lane:RTT('有右轉車道的路口：看到路面的右轉箭頭就先換過去；最後 30 公尺是黃線，不能再換。','Where there\'s a right-turn lane, move over as soon as you see the arrows; the last 30 m has a yellow line and you can\'t change.')};
+ lane:RTT('有右轉車道的路口：看到路面的右轉箭頭就先換過去；這一關最後 30 公尺是黃線，不能再換。','Where there\'s a right-turn lane, move over as soon as you see the arrows. In this level the last 30 m has a yellow line: no lane changes there.')};
 const RT_SHORT={cut:RTT('搶在對向車前面','Cut across oncoming traffic'),moto:RTT('沒注意大車後面的機車','Missed the motorcycle behind the truck'),sl:RTT('沒有右箭頭就過了停止線','Crossed the line without →'),end:RTT('箭頭滅了還衝','Went after the arrow ended'),red:RTT('闖紅燈','Ran the red'),yel:RTT('黃燈還衝','Went on yellow'),xw:RTT('沒讓斑馬線上的人','Didn\'t yield on the crosswalk'),blk:RTT('停在斑馬線上','Stopped on the crosswalk'),lane:RTT('沒走右轉車道','Not in the right-turn lane')};
 for(const k in RT_WHY)RULE_EXPL['rt_'+k]=RT_WHY[k];
 RTT('5 個路口都轉對了','All 5 turns done right');RTT('開完了，{0} 個路口轉對','Done: {0} junctions right');RTT('轉對','Right');RTT('違規','Violations');RTT('等待','Waited');RTT('右轉燈','Signal');RTT('{0}／5','{0}/5');RTT('{0} 秒','{0} s');
@@ -40094,6 +40098,7 @@ i18n17o('NIS',{'新千歲 → 二世谷（中山峠）':'New Chitose → Niseko 
 '從定山渓上山，目標中山峠。先慢慢開，熟悉一下雪路':'From Jozankei up to Nakayama Pass. Start gently and get a feel for the snow','雪越下越大：開近光燈，看路邊上方的紅白箭頭':'Snow is getting heavier: low beams on, follow the red-and-white arrows overhead','快到中山峠了：左邊停車場可以休息，不停也行':'Nearly at the pass: you can rest in the lot on the left, or just drive on','開始下山：換 B 檔':'Heading down: shift to B','雪停了，路還很滑：B 檔慢慢下':'The snow has stopped but the road is still slippery: stay in B','放晴了，正前方是羊蹄山':'Clear skies: Mt. Yotei straight ahead','進聚落了：路邊有人走，放慢到 30 以下':'Entering the village: people walk along the road, slow to under 30','靠左開：開在中央線左邊':'Keep left of the center line',
 '新千歲機場取車後，往札幌市南區這一段先快轉，你從定山渓接手：沿國道 230 號上中山峠（標高 835 公尺），越往上雪越大；峠頂可以停下來休息。下山先經過防雪棚，再來是連續下坡，過了雪雲就放晴，羊蹄山在正前方，最後開進二世谷的聚落，停進度假村的停車格。（路線為代表性片段，經示意壓縮，不代表該路段實況。）':'After picking up the car at New Chitose Airport, the stretch to southern Sapporo is fast-forwarded and you take over at Jozankei: up Route 230 to Nakayama Pass (835 m), with snow thickening as you climb and a place to rest at the top. On the way down there is a snow shelter, then a long descent; past the clouds it clears up with Mt. Yotei straight ahead, and you finish in a Niseko village, parked at the resort. (Representative excerpts, compressed for the game; not the actual condition of the road.)',
 '上山雪越來越大：開近光燈（遠光會被雪反光，更看不到），跟著路邊上方的紅白箭頭（矢羽根）開。':'Snow gets heavier on the climb: use low beams (high beams bounce off the snow and you see less) and follow the red-and-white arrows above the roadside (yabane).','中山峠左邊的停車場可以停：休息完車上的雪清掉了，下山時雪也會小一點。':'You can stop in the lot on the left at Nakayama Pass: after a break the snow is cleared off the car and it snows a little less on the way down.','防雪棚裡是乾的，出口外面是冰：在棚裡就把速度降到 30 以下。':'The snow shelter is dry inside but icy just outside: get below 30 while still inside.','連續下坡：換 B 檔拖住車速，煞車只輕輕補。':'Long downhill: use B to hold your speed and only touch the brake lightly.','對向來大貨車：先鬆油門、靠左、方向盤握直，它後面的雪煙會讓你一兩秒看不到路。':'Oncoming big truck: ease off, keep left, hold the wheel straight. The snow it throws up will blind you for a second or two.','聚落裡雪牆佔掉路邊，人會走在車道上：放慢到 20，隔開一點再過；對向有巴士就先跟在人後面等。':'In the village the snow banks take up the roadside, so people walk in the lane: slow to 20 and give them room. If a bus is coming, wait behind them first.','終點是度假村停車場：左邊黃框，開進去停住就好，不用倒車。':'The finish is the resort lot: pull into the yellow box on the left and stop. No reversing needed.',
+'出防雪棚前先放慢。':'Slow down before you leave the snow shelter.',   // 結果頁「想拿 A：」會去掉目標的第一句
 '翻過中山峠，平安開到二世谷。出防雪棚前先放慢。':'Cross Nakayama Pass and reach Niseko safely. Slow down before you leave the snow shelter.',
 '這一關拿 A：防雪棚出口 30 以下、下坡一半以上用 B 檔、雪煙裡不壓中線、聚落 30 以下、讓行人和巴士、停進停車格。':'For an A here: 30 or less at the snow-shelter exit, B gear for at least half of the descents, stay off the center line in the snow cloud, 30 or less in the village, give way to pedestrians and the bus, and park in the box.',
 '接駁巴士會車時你沒有等：路窄又有人走，先跟在人後面，等巴士過了再繞。':'You did not wait for the shuttle bus: the road is narrow and people are walking, so stay behind them and go around once the bus has passed.','接駁巴士來的時候有等它先過，很好。':'You waited for the shuttle bus to pass first. Good.','接駁巴士':'Shuttle bus','硬擠':'Squeezed in','等 ✓':'Waited ✓',
@@ -40214,7 +40219,7 @@ F24_SP.hdbare=lod=>f24TB(lod,(b,l)=>{const T0=hdL('#a79f93'),T1=hdL('#7d7268'),R
  const n=l?3:5;for(let i=0;i<n;i++){const y=1.9+2.6*(i/n),a=i*2.4+R()*.6,L0=1.7*(.8+R()*.5),x1=Math.cos(a)*L0,z1=Math.sin(a)*L0,y1=y+L0*(1.0+R()*.4);b.geo(CM.cyl([0,y,0],[x1*.72,y1-.3,z1*.72],.065,.02,l?3:4,true),T1);}});
 F24_REG[HD_KEY]={con:[['hdfir',1]],brd:[['hdbare',1]]};
 {const _r=f24Region;f24Region=function(lv){if(hdIs(lv))return HD_KEY;return _r(lv);};}
-hd18T('青森','Aomori');G20_REGION[HD_KEY]='青森';GTOPIC[HD_KEY]='青森';USE[HD_KEY]=['油門','煞車','方向盤'];
+hd18T('看到冰和巴士先放慢。','Slow down first when you see ice or the bus.');/* 結果頁「想拿 A：」會去掉目標的第一句 */hd18T('青森','Aomori');G20_REGION[HD_KEY]='青森';GTOPIC[HD_KEY]='青森';USE[HD_KEY]=['油門','煞車','方向盤'];
 {const _g=g19SeasonOf;g19SeasonOf=function(lv){if(hdIs(lv))return'winter';return _g(lv);};}        // 首頁「冬天有雪」篩選看得到
 {const _s=n4Season;n4Season=function(){return hdIs(L)?'W':_s();};}                                 // 人穿厚外套
 BG_COACH[HD_KEY]=1;
@@ -40274,7 +40279,7 @@ function hdSnowFix(){const c=sim;if(!hdIs(L)||!HD18.W||!c.wcMask||!(c.speed<STK.
  if(pm<.002)return;const k=Math.min(pm,.03);c.x-=sg*k*Math.cos(loc.h);c.z+=sg*k*Math.sin(loc.h);}
 {const _ps=physStep;physStep=function(dt,inp){const r=_ps.apply(this,arguments);try{hdSnowFix();}catch(e){hdLog(e,'snow fix');}return r;};}
 {const _c=crashReason;crashReason=function(c){const r=_c(c);return hdIs(L)&&c.crashKind==='snow'&&/護欄/.test(r)?(c.crashScrape?hd18T('高速擦撞雪牆','Scraped the snow wall at speed'):hd18T('撞上雪牆','Hit the snow wall')):r;};}
-{const _f=failLines;failLines=function(kind){return kind==='crash'&&hdIs(LEVELS[levelIdx])&&sim.crashKind==='snow'?[hd18T('你撞上了雪牆。這種牆是壓實的雪，跟水泥差不多硬。','You hit the snow wall. It\'s packed snow, about as hard as concrete.'),hd18T('彎前的直線先放慢，結冰的地方不要急打方向。','Slow down on the straight before a bend, and don\'t steer sharply on ice.')]:_f.apply(this,arguments);};}
+{const _f=failLines;failLines=function(kind){return kind==='crash'&&hdIs(LEVELS[levelIdx])&&sim.crashKind==='snow'?[hd18T('你撞上了雪牆。這種牆是壓實的雪，撞上去跟撞牆一樣。','You hit the snow wall. It\'s packed snow: hitting it is like hitting a wall.'),hd18T('彎前的直線先放慢，結冰的地方不要急打方向。','Slow down on the straight before a bend, and don\'t steer sharply on ice.')]:_f.apply(this,arguments);};}
 // 路邊實體的碰撞盒（N5）是用整個網格的外框算的：雪牆一塊 40 m、合併的路邊物件不能那樣算（會變成橫在路上的隱形牆）→ 掃描時先不看；牆本身由 hdWallAt 擋
 {const _b=n5StatBuild;n5StatBuild=function(){if(!hdIs(L)||!world)return _b.apply(this,arguments);const H=[];for(const o of world.children){const u=o.userData;if(o.visible&&(u.hdWall||u.hdProp||u.hdOv)){o.visible=false;H.push(o);}}const P=HD18.plow&&HD18.plow.parent===world?HD18.plow:null,pv=P&&P.visible;if(P)P.visible=true;try{return _b.apply(this,arguments);}finally{for(const o of H)o.visible=true;if(P)P.visible=pv;}};}   // 除雪車太遠沒畫的時候也要算進去
 /* ---------- 地形：日光的山坡高度函數上面再蓋一層雪（雪深＝雪牆高度），前三欄改成貼著牆面後面 ---------- */
@@ -40940,20 +40945,36 @@ function m18Free(t){const hl=t.half||2.2,D=t.obj.userData.dims,hw=D?D.wid/2:.85,
 // 按鈕列的寬度原本一秒量一次：換關後「雪地模式」鈕出現／消失的那一下就重量，第一句話才不會用到舊的寬度
 {const _u=updateHud;updateHud=function(){const r=_u.apply(this,arguments),b=M18.snowB||(M18.snowB=$('tSnow'));if(b&&b.hidden!==M18.snowH){M18.snowH=b.hidden;gameM9BarWidth();}return r;};}
 /* ---------- ⑦ 跳出來的卡片：不要接到開車的手指 ---------- */
-const M18T={downs:new Map(),done:new Map(),last:null,up:-1e9,any:-1e9,n:0},M18_CARD='.overlay:not(#menu),.f18-ov,.g19-fuel,.sch-qz,.r17,.ex-talk,.fy-ov,.hd18-shot,.kyt-tapl',M18_FULL='.f18-ov,#result,#demoEnd';
+const M18T={downs:new Map(),done:new Map(),open:new WeakMap(),last:null,run:-1e9,up:-1e9,any:-1e9,n:0},M18_CARD='.overlay:not(#menu),.f18-ov,.g19-fuel,.sch-qz,.r17,.ex-talk,.fy-ov,.hd18-shot,.kyt-tapl',M18_FULL='.f18-ov,#result,#demoEnd';
 const m18Road=el=>!!(el&&el.closest&&(el.closest('#hud')||el===renderer.domElement)),m18Drive=el=>m18Road(el)&&!el.closest('button');   // drive：踏板、方向盤、拖視角（HUD 裡不是按鈕的地方，或 3D 畫面）；any：連 HUD 上的按鈕、提示也算
 {const D=M18T.downs,now=e=>e.timeStamp||performance.now(),stop=e=>{e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();M18T.n++;};
  addEventListener('pointerdown',e=>{const t=e.target,c=t&&t.closest&&t.closest(M18_CARD);if(e.isPrimary)D.clear();   // 第一根手指按下＝沒有別的手指還按著（漏收放開也不會一直擋）
   const r={card:c,drive:!c&&m18Drive(t),any:!c&&m18Road(t),bad:false,touch:e.pointerType!=='mouse'};
-  if(c&&e.isTrusted&&r.touch){const full=!!c.closest(M18_FULL);let held=false;for(const q of D.values())if(q.any)held=true;r.bad=full?held||now(e)-M18T.any<900:now(e)-M18T.up<600;}
+  if(c&&e.isTrusted&&r.touch){const full=!!c.closest(M18_FULL);let held=false;for(const q of D.values())if(q.any)held=true;const o=M18T.open.get(c);r.bad=(full?held||now(e)-M18T.any<900:now(e)-M18T.up<600)||!!o&&now(e)-o.t<500;}
   D.set(e.pointerId,r);M18T.last=r;if(r.bad)stop(e);},true);
  const up=e=>{const t=now(e),r=D.get(e.pointerId);if(!r){if(e.pointerType!=='mouse')M18T.up=M18T.any=t;return;}D.delete(e.pointerId);if(M18T.done.size>20)M18T.done.clear();M18T.done.set(e.pointerId,r);M18T.last=r;if(r.drive)M18T.up=t;if(r.any)M18T.any=t;if(r.bad)stop(e);};
  addEventListener('pointerup',up,true);addEventListener('pointercancel',up,true);
  addEventListener('click',e=>{if(!e.isTrusted||!e.detail)return;const r=M18T.done.get(e.pointerId)||M18T.last,c=r&&r.touch&&e.target&&e.target.closest&&e.target.closest(M18_CARD);if(c&&(r.bad||r.card!==c))stop(e);},true);   // 手指是在別的地方（或上一張卡片）按下去的，不算按到這張；鍵盤（detail 0）不管
- addEventListener('blur',()=>D.clear());document.addEventListener('visibilitychange',()=>D.clear());}
+ addEventListener('blur',()=>D.clear());document.addEventListener('visibilitychange',()=>D.clear());
+ // 開車中跳出來的卡片，打開後 0.5 秒內不收點擊（手指沒按著、剛好要去踩踏板的那一下也不算）；從選單、按鈕自己點開的不擋。結果頁在開完之後約 0.5～1 秒才出現，所以看 2.5 秒內有沒有在開
+ const O=M18T.open,see=el=>{const v=!el.hidden&&el.getClientRects().length>0,o=O.get(el),t=performance.now();if(v&&!o.v){o.v=1;o.t=t-M18T.run<2500?t:-1e9;}else if(!v)o.v=0;},
+  ob=new MutationObserver(R=>{for(const r of R)see(r.target);}),watch=el=>{if(!O.has(el)){O.set(el,{v:0,t:-1e9});ob.observe(el,{attributes:true,attributeFilter:['hidden','class']});}see(el);},
+  ad=new MutationObserver(R=>{for(const r of R)for(const n of r.addedNodes)if(n.nodeType===1&&n.matches(M18_CARD))watch(n);});
+ document.querySelectorAll(M18_CARD).forEach(watch);for(const p of[document.body,$('app'),$('hud')])if(p)ad.observe(p,{childList:true});
+ const _rf=runFrame;runFrame=function(){if(state==='run')M18T.run=performance.now();return _rf.apply(this,arguments);};}
 /* ---------- ⑧ 有結冰的路用夏季胎：最高 B ---------- */
 const M18_TIRE='這條路線有結冰的路：日本（沖繩除外）規定要用雪胎或裝雪鏈，用夏季胎最高只給 B。';i18n17('MERGE18',M18_TIRE,'This route has icy roads: everywhere in Japan except Okinawa you need snow tires or chains there, so summer tires get a B at most.');
-queueMicrotask(()=>queueMicrotask(()=>{for(const k of['hakone','hakkoda']){const lv=LEVELS.find(l=>l.key===k);if(!lv||lv._m18ev)continue;lv._m18ev=true;const _e=lv.evaluate;lv.evaluate=function(){const r=_e.apply(this,arguments);if(r&&settings.tires==='summer'&&r.grade==='A'){r.grade='B';r.lines=[M18_TIRE].concat(r.lines||[]);}return r;};}}));
+const M18_ICY=['hakone','hakkoda'];   // 自己有季節的路線，[r2-E1] 的「雪地用夏季胎」警告沒有算進去：說明頁和開始時照其他雪地關一樣警告
+{const _s=g20SummerInWinter;g20SummerInWinter=function(lv){lv=lv||LEVELS[levelIdx];return _s(lv)||!!(lv&&M18_ICY.includes(lv.key)&&settings.tires==='summer');};}
+i18n17('MERGE18',G20_TC,'⚠ Summer tires aren\'t legal on snow or ice: use snow tires or chains.');
+{const _x=v19BriefExtra;v19BriefExtra=function(){const r=_x.apply(this,arguments);try{g20TireNote();}catch(e){m18Log(e,'note');}return r;};}   // 說明頁裡的輪胎鈕按了也要更新警告
+// 路線一開始就會說第一段路的話，會把警告蓋掉 → 等它說完再說一次（同一句 8 秒內重複會被略過，所以等 8.5 秒）
+{const _s=startRun;startRun=function(){const r=_s.apply(this,arguments),lv=LEVELS[levelIdx];M18.twT=performance.now();M18.tw=!!(lv&&lv.group==='trip'&&!guide.demo&&g20SummerInWinter(lv));return r;};
+ const _u=updateHud;updateHud=function(){const r=_u.apply(this,arguments);if(M18.tw&&state==='run'&&stats.t>4&&performance.now()>Math.max(coachUntil,M18.twT+8500)){M18.tw=false;coach(G20_TC,'danger',5,4);}return r;};}
+/* ---------- ⑨ 英文結果頁「想拿 A：」：程式接的是目標去掉第一句，字典只有整句 → 從整句的英文取後半 ---------- */
+function m18Goal(lv){const g=lv&&lv.goal,h=g?g.replace(/^.*?。/,''):'';if(!h||h===g||I18N_EN['想拿 A：'+h])return;let e=I18N_EN[h];if(!e){e=(I18N_EN[g]||'').replace(/^.*?[.!?]\s+/,'').replace(/^(Grade A|For an A): */,'');if(!e||e===I18N_EN[g])return;e=e[0].toUpperCase()+e.slice(1);I18N_EN[h]=e;}I18N_EN['想拿 A：'+h]='For an A: '+e;}
+queueMicrotask(()=>queueMicrotask(()=>{for(const l of LEVELS)m18Goal(l);}));{const _f=finish;finish=function(){try{m18Goal(L);}catch(e){m18Log(e,'goal');}return _f.apply(this,arguments);};}
+queueMicrotask(()=>queueMicrotask(()=>{for(const k of M18_ICY){const lv=LEVELS.find(l=>l.key===k);if(!lv||lv._m18ev)continue;lv._m18ev=true;const _e=lv.evaluate;lv.evaluate=function(){const r=_e.apply(this,arguments);if(r&&settings.tires==='summer'&&r.grade==='A'){r.grade='B';r.lines=[M18_TIRE].concat(r.lines||[]);}return r;};}}));
 try{if(window.__dojo)window.__dojo.m18={M18,M18T};}catch(e){m18Log(e,'dojo');}
 /* ===== [1.8-MERGE] end ===== */
 })();
