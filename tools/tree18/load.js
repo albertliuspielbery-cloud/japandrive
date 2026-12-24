@@ -1,5 +1,6 @@
 // [1.8-TREE] 頁面裡：window.__load(關卡, 開不開大小變化)＝重新建一次世界（固定亂數種子），window.__soft＝烤進地形塊的樹和灌木位置（不算人造物）
-module.exports=function(){const D=window.__dojo,E=window.__ev;D.manual=true;E('QL.sample=function(){}');window.__soft=[];window.__mir=[];window.__rnd=0;
+// 路邊的熊（[1.4-BEAR]，5302 片）是隨機出現的：關掉，不然剛好出來那一次片數、畫面都不一樣
+module.exports=function(){const D=window.__dojo,E=window.__ev;D.manual=true;E('QL.sample=function(){}');E('B14.force={on:false}');window.__soft=[];window.__mir=[];window.__rnd=0;
  E(`{const _c=V21P.cedar,_b=V21P.bush;V21P.cedar=function(C,R,x,z,k){if(C&&C.T&&!S2.dry){const o=C.T([x,0,z]);window.__soft.push([o[0],o[2],3.2]);}return _c.apply(this,arguments);};V21P.bush=function(C,R,x,z,k){if(C&&C.T&&!S2.dry){const o=C.T([x,0,z]);window.__soft.push([o[0],o[2],2.6]);}return _b.apply(this,arguments);};const _k=V21P.konbini;V21P.konbini=function(C){const n=()=>['L','E','W','TB','L9'].reduce((a,k)=>a+(C&&C[k]&&C[k].length||0),0),n0=n(),r=_k.apply(this,arguments);window.__rnd+=(n()-n0)/27;return r;};const _m=V21P.mirror;V21P.mirror=function(C){if(C&&C.T){const o=C.T([0,3.15,0]);window.__mir.push([o[0],o[1],o[2]]);}return _m.apply(this,arguments);};}`);
  window.__load=async(k,on,seed)=>{const lv=D.LEVELS.find(l=>l.key===k);window.__soft.length=0;window.__mir.length=0;window.__rnd=0;if(lv.endless&&!lv._rg){lv._rg=lv.regen;lv.regen=function(){return lv._rg.call(lv,window.__seed||4242);};}E('WD18.on='+on+';WD18.bk=[]');if(E('world'))E('disposeWorld()');E('V22S.R=rng(22301)');   // 草叢、店門口小招牌：遊戲裡每次進關接著抽（位置都不同），這裡每次重來，才能一片一片比
  

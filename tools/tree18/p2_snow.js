@@ -64,4 +64,3 @@ function wdSnowFrame(){const lv=L,k=WDS.on?wdSnowOf(lv):0;WDS.K.value=k?1:0;if(!
  const hv=VISW.heavy||lv.key==='niseko',cl=VISW.key==='clear';WDS.G.value=k===2?.8:k===3?1.1:hv?.5:cl?1.05:.75;WDS.B.value=k===1?.8:0;WDS.N.value=k===2?.30:k===3?.2:.09;WDS.A.value=k===2?.42:k===3?.45:hv?1:cl?.9:.97;}
 {const _vf=visFrame;visFrame=function(){try{wdSnowFrame();}catch(e){wdLog(e,'snow frame');}return _vf.apply(this,arguments);};}
 try{if(window.__dojo)window.__dojo.tree18={WD18,WD_LV,WDS};}catch(e){wdLog(e,'dojo');}
-/* ===== [1.8-TREE] end ===== */
