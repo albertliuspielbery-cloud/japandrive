@@ -41117,11 +41117,11 @@ try{if(window.__dojo)window.__dojo.tree18={WD18,WD_LV,WDS};}catch(e){wdLog(e,'do
    ・要不要登記跟原本同一個判斷（s2Reach：離路 13 m 內、沒有牆或雪堤擋著；不在車道上）；髮夾彎每一層路都看。草叢、灌木不登記（原本的規則）。
    只動碰撞登記，不動畫面。 */
 const WD_LOW=1,_wdP=new WeakMap();
-// 一份幾何離地 lim 以下的部分（幾何自己的座標；sh＝著色器的變形）→ [[x0,x1,z0,z1],…]：連在一起的三角形是一件；著地而且細的各一個，其他合成一個
-function wdParts(g,lim,sh){const P=g.attributes.position,I=g.index&&g.index.array,tk=g.attributes.vtk,k=Math.round(lim*20);let C=null;if(!sh){C=_wdP.get(P);if(!C)_wdP.set(P,C=new Map());if(C.has(k))return C.get(k);}
- const id=new Map(),up=[],V=[],v=[0,0,0],top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i;},n=I?I.length:P.count;
- const at=i=>{const x=P.getX(i),y=P.getY(i),z=P.getZ(i),q=Math.round(x*500)+','+Math.round(y*500)+','+Math.round(z*500);let j=id.get(q);if(j===undefined){id.set(q,j=up.length);up.push(j);v[0]=x;v[1]=y;v[2]=z;if(sh)sh(v,tk?tk.getX(i):0);V.push([v[0],v[1],v[2]]);}return j;};
- for(let t=0;t+2<n;t+=3){const a=at(I?I[t]:t),b=at(I?I[t+1]:t+1),c=at(I?I[t+2]:t+2);if(Math.min(V[a][1],V[b][1],V[c][1])>lim)continue;const r=top(a);up[top(b)]=r;up[top(c)]=r;}
+// 一份幾何離地 lim 以下的部分（幾何自己的座標；sh＝著色器的變形，hv＝它的高度倍率）→ [[x0,x1,z0,z1],…]：連在一起的三角形是一件；著地而且細的各一個，其他合成一個
+function wdParts(g,lim,sh,hv){const P=g.attributes.position,I=g.index&&g.index.array,tk=g.attributes.vtk,k=Math.round(lim*10);let C=null;if(!sh){C=_wdP.get(P);if(!C)_wdP.set(P,C=new Map());if(C.has(k))return C.get(k);lim=k/10;}
+ const id=new Map(),up=[],V=[],v=[0,0,0],top=i=>{while(up[i]!==i)i=up[i]=up[up[i]];return i;},n=I?I.length:P.count,A=P.array,s=P.isInterleavedBufferAttribute?0:P.itemSize,Y=s?i=>A[i*s+1]:i=>P.getY(i),cut=lim/(hv||1);
+ const at=i=>{const x=P.getX(i),y=P.getY(i),z=P.getZ(i),q=(Math.round(x*200)+5000)*1e8+(Math.round(y*200)+5000)*1e4+Math.round(z*200)+5000;let j=id.get(q);if(j===undefined){id.set(q,j=up.length);up.push(j);v[0]=x;v[1]=y;v[2]=z;if(sh)sh(v,tk?tk.getX(i):0);V.push([v[0],v[1],v[2]]);}return j;};
+ for(let t=0;t+2<n;t+=3){const i=I?I[t]:t,j=I?I[t+1]:t+1,l=I?I[t+2]:t+2;if(Y(i)>cut&&Y(j)>cut&&Y(l)>cut)continue;const a=at(i),b=at(j),c=at(l);if(Math.min(V[a][1],V[b][1],V[c][1])>lim)continue;const r=top(a);up[top(b)]=r;up[top(c)]=r;}
  const B=new Map();for(let i=0;i<V.length;i++){const p=V[i];if(p[1]>lim)continue;const r=top(i);let b=B.get(r);if(!b)B.set(r,b=[1e9,-1e9,1e9,-1e9,1e9,0]);b[0]=Math.min(b[0],p[0]);b[1]=Math.max(b[1],p[0]);b[2]=Math.min(b[2],p[2]);b[3]=Math.max(b[3],p[2]);b[4]=Math.min(b[4],p[1]);b[5]++;}
  const out=[];let F=null;for(const b of B.values()){if(b[5]<3)continue;if(b[4]<=.35&&b[1]-b[0]<1.2&&b[3]-b[2]<1.2)out.push(b);else if(!F)F=b;else{F[0]=Math.min(F[0],b[0]);F[1]=Math.max(F[1],b[1]);F[2]=Math.min(F[2],b[2]);F[3]=Math.max(F[3],b[3]);}}
  const R=(F?[F]:[]).concat(out.filter(b=>!F||b[0]<F[0]||b[1]>F[1]||b[2]<F[2]||b[3]>F[3]));if(C)C.set(k,R);return R;}
@@ -41132,7 +41132,7 @@ const wdShape=(sp,z,hv)=>{const hs=z-Math.floor(z),wv=z<1?1:Math.floor(z)/100;re
 const wdRod=r=>[[-r,r,-r,r]];
 // 分層樹（vtp：樹種、雪、寬窄、高矮）第 i 棵離地 1 m 以下的樣子；不是樹（矮叢、芒草）＝null
 function wdVis(S,i,sy){const sp=S.vt.getX(i),z=S.vt.getZ(i),wv=z<1?1:Math.floor(z)/100;if(S.tk)return sp>19.5?null:wdRod(.2*wv*(sp<10.5?1:sp<11.5?.8:sp<12.5?1.5:sp<13.5?1.35:1));   // 有樹皮的樹幹（白樺、落葉松、闊葉…）
- if(sp>4.5)return sp<6.5?wdRod(.375*wv):sp<7.5?wdRod(.155*wv):null;return wdParts(S.g,WD_LOW/sy,wdShape(sp,z,S.vt.getW(i)||1));}
+ if(sp>4.5)return sp<6.5?wdRod(.375*wv):sp<7.5?wdRod(.155*wv):null;const hv=S.vt.getW(i)||1;return wdParts(S.g,WD_LOW/sy,wdShape(sp,z,hv),hv);}
 // 這一關會畫的每一組樹（棵數＝開到旁邊時畫的）：{a 矩陣陣列, n 棵數, g 近看的幾何, vt, tk 樹幹}
 function wdTrees(){const S=[],q=QL.trees??1;world.traverse(im=>{if(!im.isInstancedMesh)return;const u=im.userData,m=im.material;if(u.lbTree||u.lbNo||u.r2t)return;let g=null,n=0,vt=null;
   if(u.f24){g=u.s2sp&&m===S2.tmat&&S2.geo[u.s2sp]?S2.geo[u.s2sp].hi:u.f24.hi;n=Math.round(u.full*(u.nkTree?(NK.kt??.8):1)*q);}else if(u.s2t){g=u.s2t.hi;n=s2TreeN(u.s2t,q);}else if(u.hq&&u.hq.hi){g=u.hq.hi;n=im.instanceMatrix.count;}else if(u.nis==='forest'){g=im.geometry;n=im.count;}
@@ -41157,8 +41157,9 @@ function wdBoxes(S){const G=new Map(),C=18,out=[];for(let i=0;i<pts.length;i+=2)
    put(e[12],e[13],e[14],gb[0]*sy,R*sx,[e[0],e[2],e[8],e[10]],()=>T.vt?wdVis(T,i,sy):wdParts(T.g,WD_LOW/sy));}}
  // 庭木：真的有畫出來的才算（有的院子後來讓給路或停車場，整塊拿掉了）
  const Y=(WD18.bt||[]).filter(t=>near(t.x,t.z).some(b=>{const l=locate(t.x,t.z,b);return s2Reach(l.s,l.d);}));if(Y.length){const bx=new THREE.Box3(),see=new Set(),v=new THREE.Vector3();
-  world.traverse(o=>{const u=o.userData;if(!o.isMesh||o.isInstancedMesh||!(u.v21s||u.v25||u.s2))return;const g=o.geometry,P=g.attributes.position;if(!g.boundingBox)g.computeBoundingBox();bx.copy(g.boundingBox).applyMatrix4(o.matrixWorld);const L2=Y.filter(t=>!see.has(t)&&t.x>bx.min.x&&t.x<bx.max.x&&t.z>bx.min.z&&t.z<bx.max.z);if(!L2.length)return;
-   for(let i=0;i<P.count;i++){v.fromBufferAttribute(P,i).applyMatrix4(o.matrixWorld);for(const t of L2)if(Math.abs(v.x-t.x)<t.r+.03&&Math.abs(v.z-t.z)<t.r+.03&&v.y<t.y+.1&&v.y>t.y-.5)see.add(t);}});
+  world.traverse(o=>{const u=o.userData;if(!o.isMesh||o.isInstancedMesh||!(u.v21s||u.v25||u.s2))return;const g=o.geometry,P=g.attributes.position;if(!g.boundingBox)g.computeBoundingBox();bx.copy(g.boundingBox).applyMatrix4(o.matrixWorld);const Q=Y.filter(t=>!see.has(t)&&t.x>bx.min.x&&t.x<bx.max.x&&t.z>bx.min.z&&t.z<bx.max.z);if(!Q.length)return;
+   const m=o.matrixWorld.elements,mv=m[0]!==1||m[5]!==1||m[10]!==1||m[12]||m[13]||m[14],il=P.isInterleavedBufferAttribute,A=il?P.data.array:P.array,sd=il?P.data.stride:P.itemSize,of=il?P.offset:0,x0=Math.min(...Q.map(t=>t.x-t.r))-.03,x1=Math.max(...Q.map(t=>t.x+t.r))+.03;   // 樹幹的上端（離地 .4 m 以上）還在才算有畫：讓給路的整塊會被壓平
+   for(let i=of;i<A.length;i+=sd){let x=A[i],y=A[i+1],z=A[i+2];if(mv){v.set(x,y,z).applyMatrix4(o.matrixWorld);x=v.x;y=v.y;z=v.z;}if(x<x0||x>x1)continue;for(const t of Q)if(Math.abs(x-t.x)<t.r+.03&&Math.abs(z-t.z)<t.r+.03&&y>t.y+.4&&y<t.y+t.H*.75)see.add(t);}});
   for(const t of see){const y=t.c-WD_LOW,w=y<=0?t.w:y<t.h?t.w*Math.sqrt(1-(y/t.h)**2):0,r=Math.max(t.r,w*.85);put(t.x,t.y,t.z,t.H,r,[1,0,0,1],()=>wdRod(r));}}
  return out;}
 function wdHit(f,th,ar){if(!WD18.on||WD18.noHit||!world)return f.apply(th,ar);try{lbTreeRestore();}catch(e){}   // 鏡頭旁邊借去放大畫的樹先還回來（原本的掃描也會還）
