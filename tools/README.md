@@ -540,6 +540,12 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 
 - `p1_fix.js`＝遠處車子的輪子補 `wz`、`ui23Mistakes()` 拿掉重複的「違規：」；`inject.py` 塞進 index.html（`REMOVE=1` 拿掉，看修之前）。`shots.js <before|after>` 拍圖、`compose.py` 做對照圖。
 
+## 樹有大有小、積雪（`tools/tree18/`，[1.8-TREE]）
+
+- `p1_trees.js`（大小、不擋視線、不插進房子、影子）、`p2_snow.js`（雪地關的積雪著色器），`inject.py` 放進 index.html（[1.8-MERGE] 前面）；`合併注意.md`。
+- `suites/ttree18.js`：`ONLY=size,clear,hit,look,gone,tri,snow,time`、`HQS=off,on`、`KEYS=關卡`；已放進 `long.sh` 和雲端（分 9 項）。本機分段接著跑：`tools/tree18/suite.sh`。
+- 工具：`census.js` 盤點高度、`near.js` 某處前方每棵樹、`clearrun.js` 逐關看擋到什麼（記檔、可接續）、`tridiff.js` 改前改後差在哪個物件、`shots.js`＋`compose.py` 對照圖。
+
 ## 雲端長測（`tools/ci.sh`、`tools/ci/`、`.github/workflows/tests.yml`，[1.8-CI]）
 
 - 先 commit，再 `bash tools/ci.sh`：把這個 commit 推到 `ci/<分支>`，GitHub 的 Linux 機器分組同時跑 `long.sh` 的全部項目，跑完印一張表；還沒跑完會先結束（代碼 3），再下一次同一個指令就接著等，不會重跑。有新 commit 再下就取消舊的那輪；同一個 commit 要重跑就換名稱：`bash tools/ci.sh <名稱>`。
