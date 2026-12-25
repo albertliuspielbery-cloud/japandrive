@@ -36587,7 +36587,7 @@ function hudPlace(){const hud=$('hud'),app=$('app');if(!hud||state!=='run')retur
  // 教練的話：右邊有牌子、小卡時不要寫到牌子上，放窄一點、多折一行
  const co=coachEl;if(en)i18nCoachPlace();const c0=co&&!co.hidden&&!co.classList.contains('v23-out')?hpBox(co):null;let cw='',cl='';
  if(!land&&!en){const L0=c0?c0.l:32,T0=c0?c0.t:(left?left.b+8:170);let m=innerWidth;for(const o of O)if(o.l>L0+90&&o.t<T0+66&&o.b>T0)m=Math.min(m,o.l);if(m<innerWidth-12)cw=Math.max(150,Math.round(m-8-L0))+'px';}
- else if(land&&en&&nb){const T0=I18N.ctop||120;if(nb.t<T0+56&&nb.b>T0){cl=Math.round(nb.r+8)+'px';cw=Math.max(160,Math.round((pd&&pd.t<T0+60?pd.l:K.r)-8-nb.r-8))+'px';}}
+ else if(land&&en){const T0=I18N.ctop||120,L0=nb&&nb.t<T0+56&&nb.b>T0?nb.r+8:K.l+4;let m=K.r;for(const o of O)if(o.l>L0+120&&o.t<T0+62&&o.b>T0)m=Math.min(m,o.l);if(L0>K.l+4||m<L0+512){cl=Math.round(L0)+'px';cw=Math.max(160,Math.round(m-8-L0))+'px';}}
  const ck=cw+'|'+cl;if(ck!==HP.ck){HP.ck=ck;hud.style.setProperty('--hp-cw',cw||'none');hud.style.setProperty('--hp-cl',cl||'auto');hud.classList.toggle('hp-nar',!!cw);hud.classList.toggle('hp-nl',!!cl);if(en){I18N.cfit=null;i18nCoachFit();}}
  if(c0)add(co);
  // 左邊一疊：導航卡、出口提示、「ETC 卡先拔出」
@@ -39415,7 +39415,7 @@ function rtHud(st){const U=rtUi(),N=st&&st.rt,on=!!(N&&N.S&&state==='run'&&rtIs(
 // 橫拿：右轉燈按鈕固定在方向盤正上方（英文的教練提示會排到左邊第二行，原本的位置會蓋到）
 // 英文直拿：教練的話會折 3～4 行，螢幕矮的時候按鈕往下讓開（同一趟只往下、不來回跳）；中文不動
 function rtBtnPos(){const U=RT.ui;try{const land=innerWidth>innerHeight,w=$('wheelpad'),r=w&&w.getBoundingClientRect(),h=U.bl.offsetHeight||54;let t=land&&r&&r.height&&r.left<innerWidth*.4?Math.round(r.top-h-8)+'px':'';
-  if(!land){const c=getComputedStyle(coachEl),lh=parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.35,n=/gm-fs-x?l/.test(document.documentElement.className)?4:3;U.btp=Math.max(U.btp||0,Math.round((I18N.on?I18N.ctop||120:M9.coachTop||170)+n*lh+20));if(U.btp>innerHeight/2-74)t=(r&&r.height?Math.min(U.btp,Math.round(r.top-h-8)):U.btp)+'px';}if(U.bl.style.top!==t)U.bl.style.top=t;}catch(e){rtLog(e,'btn');}}
+  if(!land){const c=getComputedStyle(coachEl),lh=parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.35,n=U.nar||/gm-fs-x?l/.test(document.documentElement.className)?4:3;U.btp=Math.max(U.btp||0,Math.round((I18N.on?I18N.ctop||120:M9.coachTop||170)+n*lh+20));if(U.btp>innerHeight/2-74)t=(r&&r.height?Math.min(U.btp,Math.round(r.top-h-8)):U.btp)+'px';}if(U.bl.style.top!==t)U.bl.style.top=t;}catch(e){rtLog(e,'btn');}}
 function rtCardPos(){const U=RT.ui;try{const cs=U.card.style;
   // 橫拿（觸控）：排在右上角檔位和踏板中間，大小照剩下的高度；不顯示 5 個點（放不下）
   const land=innerWidth>innerHeight,g=land&&$('m9gear'),pd=land&&$('pGas'),gr=g&&g.getBoundingClientRect(),pr=pd&&pd.getBoundingClientRect(),av=gr&&pr&&gr.height&&pr.height?pr.top-gr.bottom:0,fit=av>55;U.dots.hidden=fit;U.dots.style.display=fit?'none':'';

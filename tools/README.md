@@ -529,6 +529,9 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `tmerge18 ONLY=wall`（`HQS=off,on`、`KEYS=`）：街景的圍牆、樹籬、門柱、房子外牆「看得到＝撞得到」。程式在 `merge18_block.js` ⑩（大塊街景在離路面 0.6 m 切一刀，照切出來的線登記），檢查在 `m18/wallscan.js`（自己量三角形，不看登記的資料；單獨跑會印每一關漏了什麼）。護欄、匝道護欄、雪之迴廊的雪牆、防雪棚自己有碰撞，不重複登記。`HQX=on`：讓 tright18、tnav17 這類用 `p17c/tlib.js` 的測試改在高畫質跑。
 - `tmerge18 ONLY=place`（`HQS=off,on`、`PL=0of2,1of2`、`KEYS=`）：街景有沒有蓋在加油站前院、停車場、支路、人行道、水溝或車道上（`m18/placescan.js` 量真的三角形）。看過圖確定正常的列在 `m18/placescan_ok.json`；改了街景先看圖，沒問題再 `SAVE=1 KEYS=那幾關 HQS=on,off node tools/m18/placescan.js` 重存。程式在 `merge18_block.js` ⑫：前院範圍 `M18_YARD`、要避開人行道的關 `M18_WALK`、不放路燈的地方 `M18_LAMP`。
 - `tmerge18 ONLY=climb`：教練示範在陡坡用露營車、輕自動車開得完（`merge18_block.js` ⑬）；規則關該停的照樣停。
+- `suites/t181.js`（1.8.1，`ONLY=sky,flick,hud,shadow`）：上一關的天氣不能留到下一關、高畫質、極高停在原地時整張畫面的亮度和顏色每格差 <0.5 階、開車畫面的小卡不能互相蓋住、動物影子不能太大。
+- `m18/skyleak.js`：任兩關互換的天空、光線、霧、雨雪比對（`A=先開 B=再開 HQ=on|off NEXT=1`；整批很久，用 `REF=基準檔 PART=0of4`）。**加新的天氣、天空效果就要跑。**
+- `m18/hudsafe.js`：每關開一趟，換過 11 種螢幕（瀏海、動態島用真的 `env(safe-area-inset-*)`，直拿、橫拿、iPad）量有沒有重疊、出界（`KEYS= LANGS=zh,en SIZES= MAXC= SHOT=1`）。**以後的版面測試都用這支，不要只改 `--sat`。** 開車畫面加新的小卡、按鈕：交給 `hudPlace()` 排位（index.html），不要自己寫死位置。
 - `m18/cmtcode.js`：找「程式不小心接在註解後面」（少一個換行，那段就永遠不會跑）；`tmerge18 ONLY=files` 會跑。英文說明碰巧像程式的列在檔案裡的 `KNOWN`。
 - `suites/tmerge18.js`（`ONLY=files,en,nums,next,season,flow,save,tail,demo,mem,tri`）：跨關卡的檢查，新關卡照打包裡有哪幾段自動加減。說明在檔案開頭。
 - 更新說明有兩份：`appstore/metadata/*/release_notes.txt`＝含 1.6、1.7、1.8 全部（線上是 1.5.0，上架用這份）；`appstore/release_notes_from1.7/`＝只寫 1.8（1.7 先上架的話改用這份）。
