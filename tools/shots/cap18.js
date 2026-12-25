@@ -29,7 +29,9 @@ async function ui(pg,k,S){
  await pg.evaluate(([B,pr])=>{const D=window.__dojo;window.__pr(pr);Object.assign(D.best(),B);D.manual=true;try{window.__ev('hideAll');}catch(e){}D.openMenu();D.gameMenuTab('home');},[BEST,Math.min(DPR,2)]);await pg.waitForTimeout(900);
  if(S.season)await pg.evaluate(v=>window.__dojo.g19SeasonSet(v),S.season);
  if(S.page==='car'){await pg.evaluate(()=>document.querySelector('.gm-mycar .gm-mc-go').click());await pg.waitForTimeout(1200);
-  for(const v of S.cars||['yaris']){console.log('pick',v,await pg.evaluate(V=>{const el=document.getElementById('gmCarPick'),c=el.querySelector('.gm-car[data-v="'+V+'"]');if(!c)return[...el.querySelectorAll('.gm-car')].map(e=>e.dataset.v);c.click();return true;},v));await pg.waitForTimeout(3500);await snap(k+'_'+v);}
+  for(const v of S.cars||['yaris']){console.log('pick',v,await pg.evaluate(V=>{const el=document.getElementById('gmCarPick'),c=el.querySelector('.gm-car[data-v="'+V+'"]');if(!c)return[...el.querySelectorAll('.gm-car')].map(e=>e.dataset.v);c.click();return true;},v));await pg.waitForTimeout(3000);
+   await pg.evaluate(()=>{const c=document.querySelector('#gmCarPick .gm-car[aria-checked="true"]'),g=c&&c.closest('.gm-cgrid');if(!g)return;const a=c.getBoundingClientRect(),b=g.getBoundingClientRect();g.scrollTo({left:g.scrollLeft+a.left-b.left-(b.width-a.width)/2,behavior:'instant'});});await pg.waitForTimeout(500);   // 縮圖列捲到選的那台在中間（前後的車都看得到）
+   await snap(k+'_'+v);}
   await pg.evaluate(()=>{const x=[...document.querySelectorAll('#gmCarPick button')].find(b=>b.offsetParent&&/關閉|Close/.test(b.textContent));if(x)x.click();});await pg.waitForTimeout(500);}
  if(S.page==='map'){await pg.evaluate(()=>window.__dojo.gameMenuTab('levels'));await pg.waitForTimeout(1200);await snap(k);
   for(const r of S.pins||[]){console.log('pin',r,await pg.evaluate(r=>{const p=document.querySelector('#u13Map .u13-pin[data-r="'+r+'"]');if(!p)return[...document.querySelectorAll('#u13Map .u13-pin')].map(e=>e.dataset.r);p.click();return true;},r));await pg.waitForTimeout(700);
@@ -71,7 +73,7 @@ async function ui(pg,k,S){
      if(S.lv==='right18'){E('RT.ui.pt=0;if(L._st.rt.bl)L._st.rt.blT=stats.t;rtHud(L._st)');await window.__raf(3);}
      if(S.js)E(S.js);
      try{E('ui23Wake')(600000);}catch(e){}   // 遊戲介面剛碰過的樣子（字都亮著；遊戲幾秒後會把次要的字變淡）
-     if(S.say){E('coachUntil=0');try{E('GC.last={}');}catch(e){}const q=S.say==='last'?window.__lc:S.say;E('coach')(q[0],q[1]||'info',120,9);}
+     if(S.say){E('coachUntil=0');try{E('GC.last={}');}catch(e){}const q=S.say==='last'?window.__lc:S.say;E('coach')(q[0],q[1]||'info',120,9);E('coachUntil=1e15');}
      for(const e of document.querySelectorAll('.gm-tabhint'))e.remove();const m=document.getElementById('m9moreBtn');if(m)m.classList.remove('gm-lpbadge');
      let h=document.getElementById('__h');if(!h){h=document.createElement('style');h.id='__h';document.head.appendChild(h);}h.textContent='#count{display:none!important}'+(S.say?'#coach.v23-out{opacity:1!important}':'')+(S.css||'');
      await window.__raf(3);window.__pr(pr);await window.__raf(3);const cv=E('renderer').domElement;
