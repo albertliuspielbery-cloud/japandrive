@@ -41528,25 +41528,29 @@ if(FLK.on){const C=THREE.ShaderChunk;C.alphatest_fragment='#ifdef ALPHATEST\n\t#
 function flkMats(){if(!FLK.on||!world)return;flkGround();for(const k of['road','roadGloss','roadWet'])flkRoadHook(MAT[k]);
  const ms=FLK.a2c&&(flkAA()||HQP.on)&&FLK_GL2;scene.traverse(o=>{if(!o.material)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.alphaTest>0&&!m.transparent&&!m.isShaderMaterial&&!!m.alphaToCoverage!==ms){m.alphaToCoverage=ms;m.defines=Object.assign({},m.defines);if(ms)m.defines.FLK_A2C='';else delete m.defines.FLK_A2C;m.needsUpdate=true;}}});}
 /* ---------- ⑥ 電線：0.02 m 粗，30 m 外就不到一個像素，再多取樣也會斷成一節一節 → 街景裡的電線抽出來，畫成永遠至少 1.2 像素寬、依真正的粗細變淡的細帶（三角形是原本的四分之一） ---------- */
-const FLK_W={on:true,segs:[],ms:[],mat:null,res:{value:new THREE.Vector2(400,800)},col:null};
+const FLK_W={on:true,segs:[],hz:new Set(),ms:[],mat:null,res:{value:new THREE.Vector2(400,800)},col:null};
 function flkWireCol(c){if(!c||c.length<3)return false;const W=FLK_W.col||(FLK_W.col=[v21sCol('#25282b'),stc('#24272a')]);for(let i=0;i<2;i++){const w=W[i];if(Math.abs(c[0]-w[0])<1e-6&&Math.abs(c[1]-w[1])<1e-6&&Math.abs(c[2]-w[2])<1e-6)return true;}return false;}
-// 一條電線＝直的、橫的兩片交叉的長條（2e 寬）：直的那片記成一段，橫的不要
+// 一條電線＝一片直的長條（2e 寬），有的再交叉一片橫的：直的那片記成一段；橫的只記下位置（畫的時候要知道有沒有）
+const flkWireKey=(x,y,z)=>Math.round(x*40)+','+Math.round(y*40)+','+Math.round(z*40);
 function flkWireQuad(a,b,c,d,col){if(!FLK.on||!FLK_W.on||!FLK_W.rec||!flkWireCol(col))return false;const tx=d[0]-a[0],ty=d[1]-a[1],tz=d[2]-a[2],t=Math.hypot(tx,ty,tz);if(t>.12||t<.01||Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])<1.5)return false;
- if(Math.abs(ty)>t*.9)FLK_W.segs.push((a[0]+d[0])/2,(a[1]+d[1])/2,(a[2]+d[2])/2,(b[0]+c[0])/2,(b[1]+c[1])/2,(b[2]+c[2])/2,t/2);return true;}
+ if(Math.abs(ty)>t*.9)FLK_W.segs.push((a[0]+d[0])/2,(a[1]+d[1])/2,(a[2]+d[2])/2,(b[0]+c[0])/2,(b[1]+c[1])/2,(b[2]+c[2])/2,t/2);else FLK_W.hz.add(flkWireKey((a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4,(a[2]+b[2]+c[2]+d[2])/4));return true;}
 {const _q=v21sQuad;v21sQuad=function(B,a,b,c,d,col){if(flkWireQuad(a,b,c,d,col))return;return _q.apply(this,arguments);};}
 {const _q=stQuad;stQuad=function(B,a,b,c,d,col){if(flkWireQuad(a,b,c,d,col))return;return _q.apply(this,arguments);};}
 function flkWireMat(){if(FLK_W.mat)return FLK_W.mat;const c=v21sCol('#25282b'),m=new THREE.MeshLambertMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide});m.color.setRGB(c[0],c[1],c[2]);m.userData.shared=true;m.customProgramCacheKey=()=>'flkwire';
  m.onBeforeCompile=sh=>{sh.uniforms.fres=FLK_W.res;sh.vertexShader='attribute vec3 wo;attribute vec2 wr;uniform vec2 fres;varying float vWA;\n'+sh.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
-	{vec4 A=gl_Position,B=projectionMatrix*(modelViewMatrix*vec4(wo,1.));if(A.w<.05&&B.w>.05)A=mix(A,B,(.05-A.w)/(B.w-A.w));else if(B.w<.05&&A.w>.05)B=mix(B,A,(.05-B.w)/(A.w-B.w));
-	 vec2 d=(B.xy/B.w-A.xy/A.w)*fres;float l=length(d);d=l>1e-4?d/l:vec2(1.,0.);float px=wr.x*projectionMatrix[1][1]*fres.y*.5/max(A.w,.05),w=max(px,.6);vWA=px/w;gl_Position=A;gl_Position.xy+=vec2(-d.y,d.x)*wr.y*w*2./fres*A.w;}`);
+	{vec4 A=gl_Position,B=projectionMatrix*(modelViewMatrix*vec4(wo,1.));vec3 p=position;if(A.w<.05&&B.w>.05){float t=(.05-A.w)/(B.w-A.w);A=mix(A,B,t);p=mix(p,wo,t);}else if(B.w<.05&&A.w>.05)B=mix(B,A,(.05-B.w)/(A.w-B.w));
+	 vec2 a=A.xy/A.w*fres*.5,d=B.xy/B.w*fres*.5-a;float l=length(d);d=l>1e-4?d/l:vec2(1.,0.);vec2 n=vec2(-d.y,d.x);
+	 vec4 U=projectionMatrix*(modelViewMatrix*vec4(p+vec3(0.,wr.x,0.),1.));float px=abs(dot(U.xy/max(U.w,.05)*fres*.5-a,n));   // 寬度＝原本那片長條投影到畫面上的寬度（直的一片，或直的、橫的取大的）
+	 if(abs(wr.y)<1.5){vec3 h=cross(vec3(0.,1.,0.),wo-position);U=projectionMatrix*(modelViewMatrix*vec4(p+h*wr.x/max(length(h),1e-4),1.));px=max(px,abs(dot(U.xy/max(U.w,.05)*fres*.5-a,n)));}
+	 float w=max(px,.6);vWA=px/w;gl_Position=A;gl_Position.xy+=n*sign(wr.y)*w*2./fres*A.w;}`);
   sh.fragmentShader='varying float vWA;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n\tdiffuseColor.a*=vWA;');};return FLK_W.mat=m;}
 // 照地方（60 m 一格）排好，合成一個網格：多畫一次就好；鏡頭外的由 ⑨ 挑掉
 function flkWireBuild(){const S=FLK_W.segs;FLK_W.ms.length=0;FLK_W.n=S.length/7;if(!S.length||!world)return;const G=new Map();for(let i=0;i<S.length;i+=7){const k=Math.floor((S[i]+S[i+3])/120)+','+Math.floor((S[i+2]+S[i+5])/120);let a=G.get(k);if(!a)G.set(k,a=[]);a.push(i);}
- for(const a of[[].concat(...G.values())]){const n=a.length,P=new Float32Array(n*12),O=new Float32Array(n*12),R=new Float32Array(n*8),N=new Float32Array(n*12),I=[];a.forEach((i,j)=>{for(let v=0;v<4;v++){const e=v>>1,s=v&1?1:-1,q=j*4+v;for(let k=0;k<3;k++){P[q*3+k]=S[i+e*3+k];O[q*3+k]=S[i+(1-e)*3+k];}R[q*2]=S[i+6];R[q*2+1]=e?-s:s;N[q*3]=.6;N[q*3+1]=.8;}const b=j*4;I.push(b,b+1,b+2,b+2,b+1,b+3);});
+ for(const a of[[].concat(...G.values())]){const n=a.length,P=new Float32Array(n*12),O=new Float32Array(n*12),R=new Float32Array(n*8),N=new Float32Array(n*12),I=[];a.forEach((i,j)=>{const x=FLK_W.hz.has(flkWireKey((S[i]+S[i+3])/2,(S[i+1]+S[i+4])/2,(S[i+2]+S[i+5])/2))?1:2;for(let v=0;v<4;v++){const e=v>>1,s=v&1?1:-1,q=j*4+v;for(let k=0;k<3;k++){P[q*3+k]=S[i+e*3+k];O[q*3+k]=S[i+(1-e)*3+k];}R[q*2]=S[i+6];R[q*2+1]=(e?-s:s)*x;N[q*3]=.6;N[q*3+1]=.8;}const b=j*4;I.push(b,b+1,b+2,b+2,b+1,b+3);});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('wo',new THREE.BufferAttribute(O,3));g.setAttribute('wr',new THREE.BufferAttribute(R,2));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(I);g.computeBoundingSphere();
-  const m=new THREE.Mesh(g,flkWireMat());m.name='flkWire';m.userData.flkWire=n;m.userData.lbNoRecv=1;world.add(m);FLK_W.ms.push(m);}S.length=0;}
+  const m=new THREE.Mesh(g,flkWireMat());m.name='flkWire';m.userData.flkWire=n;m.userData.lbNoRecv=1;world.add(m);FLK_W.ms.push(m);}S.length=0;FLK_W.hz.clear();}
 // 要包在最外面（別的段落有些是 queueMicrotask 才包 buildWorld，樹和電線是那時候才放的）
-queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(){FLK_W.segs.length=0;FLK_W.rec=true;let r;try{r=_b.apply(this,arguments);}finally{FLK_W.rec=false;}if(FLK.on)try{visNoRand(()=>{flkWireBuild();flkMats();flkDecals();flkClInit();});if(car)car.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.receiveShadow&&o.geometry&&!Array.isArray(o.material)&&!o.material.transparent)flkShAsk(o.geometry);});}catch(e){flkLog(e,'world');}return r;};}))));
+queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(){FLK_W.segs.length=0;FLK_W.hz.clear();FLK_W.rec=true;let r;try{r=_b.apply(this,arguments);}finally{FLK_W.rec=false;}if(FLK.on)try{visNoRand(()=>{flkWireBuild();flkMats();flkDecals();flkClInit();});if(car)car.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.receiveShadow&&o.geometry&&!Array.isArray(o.material)&&!o.material.transparent)flkShAsk(o.geometry);});}catch(e){flkLog(e,'world');}return r;};}))));
 /* ---------- ⑧ 路面貼片（補丁、裂縫、人孔蓋）和白線 ----------
    貼片比白線低 1.7 cm，靠 polygonOffset 往前推，推多少跟距離有關 → 近的時候白線在上面、遠了變貼片蓋住白線，交界跟著車子一直移動。
    貼片又是水平的一整片（四個角同高），坡道上有一半埋在路面下。→ 沿路每 1 m 切一段、每個角貼著路面，高度固定在路面和白線中間（白線永遠在上面＝原本近看的樣子），不再往前推。 */
