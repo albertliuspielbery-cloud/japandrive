@@ -11,26 +11,29 @@ const open=async(file,vw,vh,mob)=>{const pg=await br.newPage({viewport:{width:vw
 const pg=await open(process.env.TF||'test.html');const ev=fn=>pg.evaluate(fn);
 
 // ---- 1／2 品質調節：60 Hz 升得回去、30 fps 鎖定看實際每幀時間 ----
-if(want('gov')){const G=await ev(()=>{const D=window.__dojo,X=D.g24,V=X.V22G,idx=k=>D.LEVELS.findIndex(l=>l.key===k);const o={};const dec=X.g24GovDecide;
+if(want('gov')){const pgG=await open(process.env.TF||'test.html',390,844,true);/* 手機的螢幕（2 倍）：電腦 1 倍螢幕沒有解析度可以降 */const G=await pgG.evaluate(()=>{const D=window.__dojo,X=D.g24,V=X.V22G,idx=k=>D.LEVELS.findIndex(l=>l.key===k);const o={};const dec=X.g24GovDecide;
  o.table={u60:dec(16.8,16.8,1000/60,false,1/60),d60:dec(27,27,1000/60,false,1/60),m60:dec(20,20,1000/60,false,1/60),capUp:dec(33.4,16.7,1000/60,true,1/60),capHold:dec(33.4,33.4,1000/60,true,1/60),capMiss:dec(50,50,1000/60,true,1/60),u120:dec(8.4,8.4,1000/120,false,1/60),hz30:dec(33.4,33.4,1000/30,true,1/30)};
  D.manual=true;D.openBrief(idx('free'));D.startLevel(idx('free'));D.runFrame(1/60,{thr:0,brk:1,steer:0});
- const feed=(ms,secs,cost)=>{D.manual=false;let t=performance.now()+1000;X.G24P.costE=cost??ms;X.G24P.costN=40;for(let k=0;k<secs*1000/ms;k++){t+=ms;X.gov(t);}D.manual=true;};
- // 降級 → 60 Hz、16.7 ms 一幀 6 秒後要升回去
- V.prCap=1;V.ext=0;V.hold=0;V.last=0;feed(16.7,30);o.recover={prCap:V.prCap,ext:V.ext};
- V.prCap=9;V.ext=2;V.last=0;V.hold=0;feed(27,4);o.heavy={prCap:V.prCap,ext:V.ext};
- // 30 fps 鎖定：每幀 33 ms 是正常的，不能降；畫圖只花一個 vsync → 可以升
- const fc=D.settings.fpsCap;D.settings.fpsCap='30';V.prCap=9;V.ext=2;V.last=0;V.hold=0;feed(33.4,10,33.4);o.capNoDrop={prCap:V.prCap,ext:V.ext};
- V.prCap=1;V.ext=0;V.last=0;V.hold=0;feed(33.4,30,16.7);o.capUp={prCap:V.prCap,ext:V.ext};
- V.prCap=9;V.ext=2;V.last=0;V.hold=0;feed(50,4,50);o.capMiss={prCap:V.prCap,ext:V.ext};D.settings.fpsCap=fc;
- // 換關重設
+ // [1.8.1] 開車中的品質改由一個調節器管（[1.8.1-FLICK] ②，餵的是 QL.sample）：一趟之內只降不升，下一趟才往回升；霧、樹、陰影（V22G.ext）不在開車中變。
+ //   要守的事跟原本一樣：60 Hz 趕得上就要升得回去、太慢要降、鎖 30 fps 時每格 33 ms 是正常的不能降、鎖 30 時很快就要解開、鎖 30 還掉格要降
+ const G=window.__flick.G,QL=X.QL,run=()=>{D.openBrief(idx('free'));D.startLevel(idx('free'));QL.warm.length=0;for(let i=0;i<90;i++)QL.warm.push(1/60);QL.target=1/60;},pr=()=>+window.__vis.renderer.getPixelRatio().toFixed(3);
+ const feed=(ms,secs)=>{G.sim=true;for(let k=0;k<secs*1000/ms;k++)QL.sample(ms/1000);G.sim=false;},st=()=>({pr:pr(),ext:V.ext,ql:QL.lvl,cap:X.PERF().cap});const fc=D.settings.fpsCap,q0=D.settings.quality;D.settings.fpsCap='auto';D.settings.quality='auto';G.ses={};G.hk='';
+ run();o.base=st();feed(16.7,40);o.noDrop=st();
+ // 太慢（27 ms）→ 這一趟降；之後每趟都是 16.7 ms → 一趟之內不升、幾趟之後回到原本的解析度
+ run();feed(27,30);o.heavy=st();o.recover={trips:0,mono:true};for(let i=0;i<12;i++){run();const a=pr();feed(16.7,40);if(pr()>a)o.recover.mono=false;o.recover.trips++;Object.assign(o.recover,st());if(pr()===o.base.pr&&!X.PERF().cap)break;}
+ // 慢到鎖 30（60 ms）→ 鎖著的時候每格 33.4 ms 是正常的，不能再降；趕得上就要解開
+ G.ses={};G.hk='';run();feed(60,60);o.locked=st();run();const L0=st();feed(33.4,40);o.capNoDrop={from:L0,to:st()};o.capUp={trips:0};for(let i=0;i<4;i++){run();o.capUp.trips++;Object.assign(o.capUp,st());if(!X.PERF().cap)break;feed(33.4,40);}
+ // 設定成 30 fps、每格 50 ms → 降
+ G.ses={};G.hk='';D.settings.fpsCap='30';run();o.capMiss0=st();feed(33.4,20);o.cap30=st();feed(50,20);o.capMiss=st();D.settings.fpsCap=fc;D.settings.quality=q0;G.ses={};G.hk='';
+ // 換關重設（霧、樹、陰影）
  V.prCap=1;V.ext=0;D.startLevel(idx('free'));o.reset={prCap:V.prCap,ext:V.ext};D.openMenu();return o;});
  ok('gov-table',G.table.u60==='up'&&G.table.d60==='down'&&G.table.m60===null&&G.table.capUp==='up'&&G.table.capHold===null&&G.table.capMiss==='down'&&G.table.u120==='up'&&G.table.hz30==='up',G.table);
- ok('gov-60HzRecovers',G.recover.prCap===9&&G.recover.ext===2,G.recover);
- ok('gov-heavyDrops',G.heavy.prCap<9||G.heavy.ext<2,G.heavy);
- ok('gov-capNoFalseDrop',G.capNoDrop.prCap===9&&G.capNoDrop.ext===2,G.capNoDrop);
- ok('gov-capUsesWorkTime',G.capUp.prCap>1||G.capUp.ext>0,G.capUp);
- ok('gov-capMissDrops',G.capMiss.prCap<9||G.capMiss.ext<2,G.capMiss);
- ok('gov-resetOnStart',G.reset.prCap===9&&G.reset.ext===2,G.reset);}
+ ok('gov-60HzRecovers',G.noDrop.pr===G.base.pr&&G.recover.pr===G.base.pr&&G.recover.ext===2&&!G.recover.cap&&G.recover.mono&&G.recover.trips<=8,{base:G.base,recover:G.recover});
+ ok('gov-heavyDrops',G.heavy.pr<G.base.pr&&G.heavy.ext===2,G.heavy);
+ ok('gov-capNoFalseDrop',G.locked.cap&&G.capNoDrop.to.pr===G.capNoDrop.from.pr&&G.cap30.pr===G.capMiss0.pr,{locked:G.locked,capNoDrop:G.capNoDrop,set30:[G.capMiss0.pr,G.cap30.pr]});
+ ok('gov-capUsesWorkTime',!G.capUp.cap&&G.capUp.trips<=2,G.capUp);
+ ok('gov-capMissDrops',G.capMiss.pr<G.capMiss0.pr,[G.capMiss0,G.capMiss]);
+ ok('gov-resetOnStart',G.reset.prCap===9&&G.reset.ext===2,G.reset);await pgG.close();}
 
 // ---- 3 QL 暖機：60 Hz 螢幕上穩定 33 ms（GPU 吃緊）不當成鎖 30 Hz ----
 if(want('ql')){const Q=await ev(()=>{const D=window.__dojo,X=D.g24,QL=X.QL,P=X.G24P,o={};const run=(vs,ms)=>{P.vs=vs;P.vsOK=true;QL.warm=[];QL.target=1/60;for(let i=0;i<90;i++)QL.sample(ms/1000+(i%3)*0.0002);return +(1/QL.target).toFixed(0);};
