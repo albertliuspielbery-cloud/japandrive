@@ -17308,7 +17308,7 @@ function i18nClip(s,N){if(!s||s.length<=N)return s;const h=s.slice(0,N+1);let i=
 function i18nCoachFit(){const c=coachEl;if(!c||c.hidden||!M9.on)return;const t=c.textContent;if(t===I18N.cfit)return;i18nCoachPlace();
  if(c.scrollHeight>c.clientHeight+2){const w=t.replace(/…$/,'').split(' ');while(w.length>3&&c.scrollHeight>c.clientHeight+2){w.pop();c.textContent=w.join(' ').replace(/[\s,;:–—(-]+$/,'')+'…';}}I18N.cfit=c.textContent;}
 // 教練提示的上緣＝左上資訊卡、檔位、速限牌、示範列裡最下面的那個再往下 8px
-function i18nCoachPlace(){let b=0;for(const s of['#m9left','#hud .m9-gear','#gmLim','#padBar','#demoBar']){const e=document.querySelector(s);if(!e||e.hidden)continue;const q=e.getBoundingClientRect();if(q.height&&q.bottom>0&&q.bottom<innerHeight*0.6)b=Math.max(b,q.bottom);}
+function i18nCoachPlace(){let b=0;for(const s of['#m9left','#hud .m9-gear','#gmLim','#padBar','#demoBar'].concat(innerHeight>innerWidth?['#exEtc','#nvCnt','#c161Dmg']:[])){const e=document.querySelector(s);if(!e||e.hidden)continue;const q=e.getBoundingClientRect();if(q.height&&q.bottom>0&&q.bottom<innerHeight*0.6)b=Math.max(b,q.bottom);}
  const v=Math.round(Math.max(56,b)+8);if(v!==I18N.ctop){I18N.ctop=v;document.documentElement.style.setProperty('--en-coach-top',v+'px');}}
 function i18nEsc(s){return s.replace(/[.*+?^$()|[\]\\]/g,'\\$&');}
 function i18nCompile(){const P=[];const add=(k,v)=>{if(!I18N_HAN.test(k.replace(/\{\w+\}/g,'')))return;const names=[];
@@ -23539,7 +23539,7 @@ function tnHudEl(){if(TN.el)return TN.el;const e=document.createElement('div');e
  document.head.appendChild(st);TN.el=e;return e;}
 function tnHudPos(e){const ref=document.getElementById('tGear');let top=118,right=12;try{const sa=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0;void sa;
   const cand=[...document.querySelectorAll('#hud *')].filter(x=>x.offsetParent&&/^(R|D|B)$/.test((x.textContent||'').trim()));if(cand.length){let b=0,r=0;for(const x of cand){const rc=x.getBoundingClientRect();if(rc.top<innerHeight*.4&&rc.left>innerWidth*.45){b=Math.max(b,rc.bottom);r=Math.max(r,rc.right);}}if(b){top=b+8;right=Math.max(8,innerWidth-r);}}}catch(e2){}void ref;
- if(!e.style.top)e.style.top=top+'px';e.style.right=right+'px';if(typeof hudUnder==='function')hudUnder(e);}
+ if(!e._hp){e.style.top=top+'px';e.style.right=right+'px';}if(typeof hudUnder==='function')hudUnder(e);}
 function tnHud(){const J=(state==='run'&&L&&TN.J.length&&!(typeof GR!=='undefined'&&GR.on)&&!guide.demo)?tnNext():null;let show=!!J;
  try{if(show&&typeof N1V!=='undefined'&&N1V.hudOn&&VIEW.cockpit)show=false;}catch(e){}
  if(J&&state==='run'&&!guide.demo&&!guide.quiet&&!TN.said[J.s]&&sim.s>J.s-118&&sim.s<J.s-70){const t=J.dir>0?TN_SAY.R:TN_SAY.L;coach(t,'info',3.2,2);if(coachText===t)TN.said[J.s]=1;}   /* 別的提示正在顯示時，這一區間內下一幀再試 */
@@ -36557,14 +36557,56 @@ function fkSub(o){const e=fkSubEl();FK.subLast=o;e.querySelector('.fk-tag').text
  const kw=e.querySelector('.fk-kw');kw.textContent='';for(const k of o.kw||[])gameEl('span','',null,kw).textContent=k;e.querySelector('.fk-rp').hidden=!!o.noRp;
  e.classList.toggle('top',!!o.top);e.classList.toggle('fk-stk',!!o.top);if(o.top)e.dataset.ord=2;else e.style.top='';e.classList.remove('old');e.hidden=false;clearTimeout(FK.subT);if(o.top)try{fkTopLayout();}catch(_){}FK.subT=setTimeout(()=>{if(e)e.classList.add('old');},(o.sec||7)*1000);}
 // 導航卡、提示卡排在左上資訊、檔位、教練提示的下面，不互相蓋（每 12 幀量一次）
-// 右上角的小按鈕、小牌（ETC 卡、轉錯幾次…）：排在同一欄擋到的東西（檔位列、速限牌、「⋯」）下面，不蓋住。瀏海、動態島的手機整欄會往下移，所以每次照實際位置算（1.8.0 的「ETC 卡」蓋住速限牌）
-function hudUnder(e){if(!e||e.hidden)return;const w=e.getBoundingClientRect();if(!w.width)return;const O=[];for(const q of['#m9gear','#hud .m9-gear','#gmLim','#m9moreBtn','#hud .hud-btns','#bPause']){const o=document.querySelector(q);if(!o||o.hidden)continue;const r=o.getBoundingClientRect();if(r.height&&r.top<innerHeight*.45&&r.right>w.left-5&&r.left<w.right+5)O.push(r);}
- let b=0;for(const r of O)b=Math.max(b,r.bottom);const t=Math.round(b+8)+'px';if(b&&e.style.top!==t)e.style.top=t;}
-function fkTopLayout(){const el=[...document.querySelectorAll('.fk-stk')].filter(e=>!e.hidden&&e.offsetParent!==null||(!e.hidden&&getComputedStyle(e).position==='fixed'));if(!el.length)return;let b=0;for(const q of['#m9left','#hud .m9-gear','#hud .m9-spd','#exEtc','#nvCnt']){const e=document.querySelector(q);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.top<innerHeight*.35)b=Math.max(b,r.bottom);}
- if(coachEl&&!coachEl.hidden&&!coachEl.classList.contains('v23-out')){const r=coachEl.getBoundingClientRect();if(r.height&&r.top<innerHeight*.45)b=Math.max(b,r.bottom);}
- b=Math.max(b,60)+7;const lm=$('gmLim'),lr=lm&&!lm.hidden?lm.getBoundingClientRect():null;   // 速限牌不能被卡片蓋住：會疊到就排到牌子下面
- el.sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0));for(const e of el){if(lr&&lr.height){const w=e.getBoundingClientRect();if(w.right>lr.left-4&&w.left<lr.right+4&&b<lr.bottom+4&&b+w.height>lr.top-4)b=lr.bottom+6;}const t=Math.round(b)+'px';if(e.style.top!==t)e.style.top=t;b+=e.getBoundingClientRect().height+6;}}
-{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(L&&L.fk17&&state==='run'&&(VIS.frameN%12)===0){if(innerHeight>innerWidth)fkTopLayout();else for(const e of document.querySelectorAll('.fk-stk'))if(e.style.top)e.style.top='';/* 開到一半轉成橫拿：直拿時算的位置拿掉，回到橫拿的排法 */}}catch(e){fkLog(e,'lay');}return r;};}
+// [1.8.1] 開車畫面的小卡統一排位：量畫面上「真的在」的東西（檔位、時速、速限牌、方向盤、踏板、教練的話…），小卡從原本的位置往旁邊讓，讓到什麼都不蓋到為止。
+// 瀏海、動態島、橫拿、平板、英文長句都照實際大小算（1.8.0 寫死位置，「ETC 卡」蓋住速限牌、橫拿導航卡蓋住檔位）。畫面上的東西換了一組、轉方向時馬上重排，平常每 12 幀看一次
+const HP={n:0,sig:'',G:3};
+function hpBox(e){if(!e||e.hidden)return null;const r=e.getBoundingClientRect();if(r.width<4||r.height<4)return null;const s=getComputedStyle(e);return s.visibility==='hidden'||s.display==='none'?null:{l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height};}
+function hpHit(a,O){for(const o of O)if(a.l<o.r+HP.G&&a.r>o.l-HP.G&&a.t<o.b+HP.G&&a.b>o.t-HP.G)return o;return null;}
+// 從 (l,t) 往 dir 一直讓，讓到不碰 O 裡的任何東西；超出 K（可以放的範圍）就回 null
+function hpSlide(w,h,l,t,dir,O,K){for(let i=0;i<30;i++){const a={l,t,r:l+w,b:t+h,w,h};if(a.l<K.l-1||a.r>K.r+1||a.t<K.t-1||a.b>K.b+1)return null;const o=hpHit(a,O);if(!o)return a;if(dir==='d')t=o.b+HP.G+2;else if(dir==='u')t=o.t-HP.G-2-h;else if(dir==='l')l=o.l-HP.G-2-w;else l=o.r+HP.G+2;}return null;}
+function hpSet(e,a,o){const S=e.style,P=o||{},f=getComputedStyle(e).position==='fixed'?{left:0,top:0,right:innerWidth}:$('hud').getBoundingClientRect(),q=(k,v)=>{if(S.getPropertyValue(k)!==v)S.setProperty(k,v,'important');};
+ q('top',Math.round(a.t-f.top)+'px');q('bottom','auto');if(P.r){q('right',Math.round(f.right-a.r)+'px');q('left','auto');}else if(!P.x){q('left',Math.round(a.l-f.left)+'px');q('right','auto');}e._hp=1;return a;}
+function hudPlace(){const hud=$('hud'),app=$('app');if(!hud||state!=='run')return;const tm=app.classList.contains('touch-mode'),land=innerWidth>innerHeight,q=x=>document.querySelector(x),cs=getComputedStyle(document.documentElement),sa=k=>parseFloat(cs.getPropertyValue(k))||0;
+ const K={l:sa('--sal')+8,t:sa('--sat')+4,r:innerWidth-sa('--sar')-8,b:innerHeight-sa('--sab')-4},O=[],add=e=>{const b=hpBox(e);if(b)O.push(b);return b;};
+ const gear=add($('m9gear'));add($('m9spd'));const left=add($('m9left')),wh=add($('wheelpad')),pd=add(q('#touch .pedalpad'));add($('padBar'));add($('demoBar'));for(const b of hud.querySelectorAll('.hud-btns button,#m9moreBtn,#bPause'))add(b);
+ if(!tm)for(const x of['.lvl','.cluster','.timer'])add(hud.querySelector(x));
+ const lim=$('gmLim'),card=$('rtCard'),y0=(gear?gear.b:K.t+56)+5,xr=gear?gear.r:K.r-4,floor=Math.min(wh?wh.t:1e4,pd?pd.t:1e4,K.b);
+ // 右轉關的號誌小卡：直拿在檔位下面，速限牌讓到它左邊（左邊放不下就排到下面）
+ if(lim&&lim._hpl){lim._hpl=0;if(!land||!tm){lim.style.removeProperty('right');lim.style.removeProperty('top');}}
+ let cb=null;if(card&&!card.hidden){rtCardPos();if(!land){const r=hpBox(card);if(r)cb=hpSlide(r.w,r.h,xr-r.w,y0+2,'d',O,K);if(cb)hpSet(card,cb,{r:1});}else cb=hpBox(card);if(cb){O.push(cb);
+   const m=!land&&hpBox(lim);if(m&&hpHit(m,[cb])){const a=hpSlide(m.w,m.h,cb.l-8-m.w,cb.t,'d',O,{...K,b:cb.t+m.h+3})||hpSlide(m.w,m.h,xr-m.w,cb.b+6,'d',O,K);if(a){const hr=hud.getBoundingClientRect();lim._hpl=1;lim._g20=null;lim.style.setProperty('right',Math.round(hr.right-a.r)+'px','important');lim.style.setProperty('top',Math.round(a.t-hr.top)+'px','important');}}}}
+ add(lim);if(card&&!card.hidden)rtNar();
+ // 右邊一欄：ETC 卡、轉錯／聽懂、轉彎卡、車損
+ for(const id of['exEtc','nvCnt','tnTurn','c161Dmg']){const e=$(id),r=hpBox(e);if(!r)continue;const w=r.w,h=r.h,a=hpSlide(w,h,xr-w,y0,'d',O,{...K,b:land?K.b:Math.min(floor,innerHeight*.6)})||hpSlide(w,h,xr-w,y0,'l',O,K);if(a){hpSet(e,a,{r:1});O.push(a);}else O.push(r);}
+ if(!tm){HP.sig=hpSig();return;}
+ const rb=$('rtBl');if(rb&&!rb.hidden){rtBtnPos();add(rb);}
+ // 橫拿：導航卡在左上資訊下面
+ const nv=$('nvCard'),en=typeof I18N!=='undefined'&&I18N.on;let nb=null;const stack=[...document.querySelectorAll('.fk-stk')].filter(e=>hpBox(e)&&!(land&&e.id==='fkSub')).sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0)),lx=left?left.l:K.l+4;
+ const place=(e,t)=>{if(e.id==='fkSub'){e.style.setProperty('width',Math.min(560,K.r-K.l-8)+'px','important');e.style.setProperty('margin','0','important');}const r=hpBox(e);let a=hpSlide(r.w,r.h,Math.min(r.l,lx),t,'d',O,land?{...K,b:floor}:K);if(!a&&land)a=hpSlide(r.w,r.h,lx,t,'r',O,K)||hpSlide(r.w,r.h,lx,t,'d',O,K);if(a){hpSet(e,a);O.push(a);}else{O.push(r);a=r;}return a;};
+ if(land&&nv&&stack[0]===nv){nb=place(nv,(left?left.b:K.t+60)+5);stack.shift();}
+ // 教練的話：右邊有牌子、小卡時不要寫到牌子上，放窄一點、多折一行
+ const co=coachEl;if(en)i18nCoachPlace();const c0=co&&!co.hidden&&!co.classList.contains('v23-out')?hpBox(co):null;let cw='',cl='';
+ if(!land&&!en){const L0=c0?c0.l:32,T0=c0?c0.t:(left?left.b+8:170);let m=innerWidth;for(const o of O)if(o.l>L0+90&&o.t<T0+66&&o.b>T0)m=Math.min(m,o.l);if(m<innerWidth-12)cw=Math.max(150,Math.round(m-8-L0))+'px';}
+ else if(land&&en&&nb){const T0=I18N.ctop||120;if(nb.t<T0+56&&nb.b>T0){cl=Math.round(nb.r+8)+'px';cw=Math.max(160,Math.round((pd&&pd.t<T0+60?pd.l:K.r)-8-nb.r-8))+'px';}}
+ const ck=cw+'|'+cl;if(ck!==HP.ck){HP.ck=ck;hud.style.setProperty('--hp-cw',cw||'none');hud.style.setProperty('--hp-cl',cl||'auto');hud.classList.toggle('hp-nar',!!cw);hud.classList.toggle('hp-nl',!!cl);if(en){I18N.cfit=null;i18nCoachFit();}}
+ if(c0)add(co);
+ // 左邊一疊：導航卡、出口提示、「ETC 卡先拔出」
+ let t=(left&&left.t<innerHeight*.4?left.b:K.t+60)+5;for(const e of stack){const a=place(e,t);t=a.b+4;}
+ // 下面：不能做的事、語音字幕（排在方向盤、踏板上面；橫拿排在時速上面、方向盤和踏板中間）
+ for(const id of['exNo','fkSub']){const e=$(id);if(!hpBox(e)||(id==='fkSub'&&!land&&e.classList.contains('fk-stk')))continue;const x0=land&&wh?(wh.l<innerWidth/2?wh.r:pd?pd.r:K.l)+8:K.l+4,x1=land&&pd?(pd.l>innerWidth/2?pd.l:wh?wh.l:K.r)-8:K.r-4,mw=id==='exNo'?460:land?460:560;
+  if(land){const w=Math.min(mw,x1-x0)+'px';if(e.style.width!==w){e.style.setProperty('width',w,'important');e.style.setProperty('margin','0','important');}}else{e.style.removeProperty('width');const w=Math.min(mw,x1-x0)+'px';e.style.setProperty('width',w,'important');e.style.setProperty('margin','0','important');}
+  const r=e.getBoundingClientRect(),a=hpSlide(r.width,r.height,(x0+x1-r.width)/2,(land?K.b:floor-8)-r.height,'u',O,K);if(a){hpSet(e,a);O.push(a);}else{e._hp=1;O.push(hpBox(e));}}
+ // 「防滑介入」這類小燈：放在正中間，擋到時速、檔位就往下讓
+ const wn=$('m9warn'),wb=hpBox(wn);if(wb&&wb.w>8){const T=K.t+52,a=hpSlide(wb.w,wb.h,wb.l,T,'d',O,K);if(a)hpSet(wn,a,{x:1});}
+ HP.sig=hpSig();}
+function hpSig(){let s=innerWidth+'x'+innerHeight+(L?L.key:'');for(const id of['gmLim','rtCard','rtBl','exEtc','nvCnt','tnTurn','c161Dmg','nvCard','fkSub','exChip','exNo','m9left','demoBar','padBar']){const e=$(id);s+=!e||e.hidden?'0':e.classList.contains('top')?'2':'1';}
+ const w=$('m9warn');if(w)for(const c of w.children)s+=c._on?'1':'0';return s+(coachEl.hidden||coachEl.classList.contains('v23-out')?'':coachEl.textContent);}
+function hudUnder(){HP.sig='';}
+function fkTopLayout(){HP.sig='';}
+{const _uh=updateHud;updateHud=function(){const r=_uh.apply(this,arguments);if(state==='run')try{if(++HP.n>=12||hpSig()!==HP.sig){HP.n=0;hudPlace();}}catch(e){HP.sig=hpSig();fkLog(e,'lay');}return r;};}
+{const st=document.createElement('style');st.textContent='#hud .fk-sub,#hud .ex-no{box-sizing:border-box}@media (orientation:portrait) and (max-width:350px){#app.touch-mode #hud .m9-gear{width:132px}#app.touch-mode #hud .m9-spd{gap:5px;padding:0 8px;box-sizing:border-box;max-width:calc(100vw - 164px);overflow:hidden}}@media (orientation:portrait){html.gm-app #app.touch-mode #hud.hp-nar #coach,#app.touch-mode #hud.hp-nar:not(.rt-nar) #coach{box-sizing:border-box;max-width:var(--hp-cw)!important;-webkit-line-clamp:3;line-clamp:3;max-height:calc(3.9em + 14px)}}'+
+ '@media (orientation:landscape){html[lang="en"] #app.touch-mode #hud.hp-nl #coach{box-sizing:border-box;left:var(--hp-cl)!important;max-width:var(--hp-cw)!important;-webkit-line-clamp:3;line-clamp:3;max-height:calc(3.9em + 14px)}#app.touch-mode #hud .nv-card{width:250px;left:calc(env(safe-area-inset-left,0px) + 12px);right:auto;top:116px}#app.touch-mode #hud .nv-cnt{flex-direction:row}#app.touch-mode #hud .fk-sub,#app.touch-mode #hud .fk-sub.top{padding:6px 10px 7px}#app.touch-mode #hud .fk-sub .fk-ic,#app.touch-mode #hud .fk-sub .fk-tag{display:none}#app.touch-mode #hud .fk-sub .fk-sh{float:right;margin:0 0 2px 8px}#app.touch-mode #hud .fk-sj{font-size:15.5px;margin-top:0}#app.touch-mode #hud .ex-no{grid-template-columns:auto auto auto auto}#app.touch-mode #hud .ex-no span{white-space:normal;font-size:12px;padding:6px 6px;display:grid;place-items:center}}'+
+ '@media (orientation:portrait){html.gm-app #app.touch-mode #hud .gm-lim{top:calc(var(--sat) + 168px)}}';document.head.appendChild(st);}
 function fkSubHide(){const e=$('fkSub');if(e)e.hidden=true;clearTimeout(FK.subT);}
 // 切到暫停／選單／結果：語音停、字幕和リルート卡收起來；暫停後回到駕駛畫面再放回來（淡出接著走完）
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id!=='result')fkHush();const e=$('fkSub'),F=FK.frz,ov=FK.ov;
@@ -39376,10 +39418,9 @@ function rtBtnPos(){const U=RT.ui;try{const land=innerWidth>innerHeight,w=$('whe
   if(!land&&I18N.on){const c=getComputedStyle(coachEl),lh=parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.35,n=/gm-fs-x?l/.test(document.documentElement.className)?4:3;U.btp=Math.max(U.btp||0,Math.round((I18N.ctop||120)+n*lh+20));if(U.btp>innerHeight/2-74)t=(r&&r.height?Math.min(U.btp,Math.round(r.top-h-8)):U.btp)+'px';}if(U.bl.style.top!==t)U.bl.style.top=t;}catch(e){rtLog(e,'btn');}}
 function rtCardPos(){const U=RT.ui;try{const cs=U.card.style;
   // 橫拿（觸控）：排在右上角檔位和踏板中間，大小照剩下的高度；不顯示 5 個點（放不下）
-  const land=innerWidth>innerHeight,g=land&&$('m9gear'),pd=land&&$('pGas'),gr=g&&g.getBoundingClientRect(),pr=pd&&pd.getBoundingClientRect(),fit=!!(gr&&pr&&gr.height&&pr.height&&pr.top-gr.bottom>62);U.dots.hidden=fit;U.dots.style.display=fit?'none':'';cs.width='';
-  if(fit){cs.width=Math.round(clamp((pr.top-gr.bottom-8-16)/.76+15,68,112))+'px';cs.top=Math.round(gr.bottom+4)+'px';return;}let b=0;for(const q of['#hud .m9-gear','#hud .m9-spd','#gmLim','#hud .hud-btns']){const e=document.querySelector(q);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.right>innerWidth*.55&&r.top<innerHeight*.4)b=Math.max(b,r.bottom);}
-  for(const x of document.querySelectorAll('#hud *')){if(!x.offsetParent||!/^(R|D|B|P|N)$/.test((x.textContent||'').trim()))continue;const r=x.getBoundingClientRect();if(r.top<innerHeight*.4&&r.left>innerWidth*.45)b=Math.max(b,r.bottom);}
-  if(b&&innerHeight>innerWidth)U.card.style.top=Math.round(b+10)+'px';else U.card.style.top='';}catch(e){rtLog(e,'pos');}}
+  const land=innerWidth>innerHeight,g=land&&$('m9gear'),pd=land&&$('pGas'),gr=g&&g.getBoundingClientRect(),pr=pd&&pd.getBoundingClientRect(),av=gr&&pr&&gr.height&&pr.height?pr.top-gr.bottom:0,fit=av>55;U.dots.hidden=fit;U.dots.style.display=fit?'none':'';
+  if(!land){cs.width='';HP.sig='';return;}for(const k of['left','bottom','right','width'])cs.removeProperty(k);
+  if(fit){const w=Math.round(clamp((av-24)/.76+15,66,112)),h=(w-15)*.76+15;cs.width=w+'px';cs.setProperty('top',Math.round(gr.bottom+Math.max(1,Math.min(4,(av-h)/2)))+'px','important');}else cs.removeProperty('top');U.card._hp=1;}catch(e){rtLog(e,'pos');}}
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id!=='hud')rtUiHide();else if(L&&rtIs(L)&&L._st&&L._st.rt)rtHud(L._st);}catch(e){rtLog(e,'show');}return r;};}
 // 自己車子的右方向燈（車燈網格是 [1.6.1-CAR] 的）
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const N=L&&rtIs(L)&&state!=='menu'&&L._st&&L._st.rt,u=car&&car.userData.c161;if(N&&u&&u.tn&&u.tn[1]&&!sim.haz){const rr=GR.on&&GR.buf[GR.lastApplied]&&GR.buf[GR.lastApplied].rt,v=rr?!!rr[2]&&Math.floor((GR.t-rr[3])/.36)%2===0:!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(u.tn[1].visible!==v)u.tn[1].visible=v;}
