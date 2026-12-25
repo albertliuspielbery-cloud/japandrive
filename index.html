@@ -41447,7 +41447,7 @@ function flkEnd(){const R=renderer,gl=R.getContext(),st=R.state,W=FLK.raw;FLK.hi
 {const _r=renderer.render;renderer.render=function(sc,cm){if(!FLK.on||sc!==scene||cm!==camera||this.getRenderTarget()!==null)return _r.apply(this,arguments);
   /* ③ 近平面：只在畫的時候換，畫完還原（其他程式看到的還是 0.1） */
   const nr=FLK.near>camera.near&&camera.near===.1&&!VIEW.cockpit&&(state==='run'||state==='pause'||state==='menu'||state==='brief'||state==='demoend')?camera.near:0;if(nr){camera.near=FLK.near;camera.updateProjectionMatrix();}
-  this.getDrawingBufferSize(FLK_W.res.value);FLK.arm=flkAA()?1:0;FLK.hit=0;try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK_I.act.length)flkInEnd();if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}flkFence();}};}
+  this.getDrawingBufferSize(FLK_W.res.value);FLK.arm=flkAA()?1:0;FLK.hit=0;if(!FLK.arm&&FLK.rt)flkFree();try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK_I.act.length)flkInEnd();if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}flkFence();}};}
 canvas.addEventListener('webglcontextrestored',()=>{flkFree(true);FLK.quad=null;if(FLK.dead==='begin'||FLK.dead==='end')FLK.dead='';},false);
 /* ---------- 解析度：起點跟 1.8.0 一樣（標準、高畫質 1.5 倍、極高 2 倍），倍率由 ② 的調節器決定 ---------- */
 // 同一個值再設一次會把畫布清掉重配（白閃一下）→ 一樣就不做
@@ -41565,14 +41565,14 @@ function flkInPack(q,o,g,n,E,cx,cy,cz){const S=q.S,P=q.P;let k=0;P.fill(0);for(l
  if(!A){const mk=s=>new THREE.InstancedBufferAttribute(new Float32Array(N*s),s).setUsage(THREE.DynamicDrawUsage),at={flkM:mk(16)};if(o.instanceColor)at.flkC=mk(3);A=q.A={N,at,ex:[]};}
  for(const nm in g.attributes){const s=g.attributes[nm];if(s.isInstancedBufferAttribute&&!A.at[nm])A.at[nm]=new THREE.InstancedBufferAttribute(new s.array.constructor(N*s.itemSize),s.itemSize,s.normalized).setUsage(THREE.DynamicDrawUsage);}
  for(const nm in A.at){const d=A.at[nm],s=nm==='flkM'?o.instanceMatrix:nm==='flkC'?o.instanceColor:g.attributes[nm];if(!s)continue;const z=d.itemSize,a=s.array,b=d.array;let m=0;for(let i=0;i<n;i++)if(P[i]){for(let e=0;e<z;e++)b[m+e]=a[i*z+e];m+=z;}d.updateRange.offset=0;d.updateRange.count=Math.max(z,m);d.needsUpdate=true;}}
-function flkInEnd(){const A=FLK_I.act;for(let i=0;i<A.length;i+=5){const o=A[i];o.geometry=A[i+1];if(A[i+4]<0)continue;o.instanceMatrix=A[i+2];o.instanceColor=A[i+3];o.count=A[i+4];o.visible=true;}A.length=0;}
+function flkInEnd(){const A=FLK_I.act;for(let i=0;i<A.length;i+=5){const o=A[i];o.geometry=A[i+1];if(A[i+4]===-2)A[i+1].drawRange.count=A[i+3];if(A[i+4]<0)continue;o.instanceMatrix=A[i+2];o.instanceColor=A[i+3];o.count=A[i+4];o.visible=true;}A.length=0;}
 {const _p=scene.onBeforeRender,_a=scene.onAfterRender;scene.onBeforeRender=function(r,sc,cm){if(_p)_p.apply(this,arguments);if(FLK.on&&cm===camera&&!FLK_I.act.length&&world){try{flkInBegin(cm);}catch(e){flkInEnd();FLK_I.on=false;flkLog(e,'inst');}try{FLK_C.fr.setFromProjectionMatrix(FLK_C.pv);flkLodBegin(cm);}catch(e){flkInEnd();FLK_L.on=false;flkLog(e,'lod');}}};
  scene.onAfterRender=function(r,sc,cm){if(FLK_I.act.length&&cm===camera)flkInEnd();if(_a)_a.apply(this,arguments);};
  const _d=disposeWorld;disposeWorld=function(){try{flkInEnd();for(const q of FLK_I.L)flkInFree(q);FLK_I.L=[];FLK_I.w=null;for(const q of FLK_L.L)flkLodFree(q);FLK_L.L=[];FLK_L.w=null;}catch(e){flkLog(e,'inst');}return _d.apply(this,arguments);};}
-/* ---------- ⑫ 省：遠處的路面、地形用粗一點的格子 ----------
+/* ---------- ⑫ 省：遠處的路面、地形用粗一點的格子，標準畫質遠處街景只畫必要的 ----------
    路面每 1 m 一排、橫的 49 格；170 m 外一格不到一個像素，算了也看不出來。→ 遠的那幾塊換成「縱向 2 排取 1、橫向 3 格取 1」（左右邊線、頭尾那排不動，顏色取平均），
    地形 230 m 外只有縱向 2 排取 1。畫主畫面前換上、畫完換回來；第一次用到才算，顏色改過就重算。 */
-const FLK_L={on:true,L:[],w:null,nc:-1,n:0,cut:0,road:170,terr:230};
+const FLK_L={on:true,L:[],w:null,nc:-1,n:0,cut:0,road:170,terr:230,far:180};
 function flkLodReg(){const Q=FLK_L;Q.w=world;Q.nc=world.children.length;const old=new Map(Q.L.map(q=>[q.o,q]));Q.L=[];for(const g of world.children){if(!g.isGroup)continue;for(const o of g.children){if(!o.isMesh||o.isInstancedMesh)continue;const m=o.material,k=m===MAT.terrain?2:m===MAT.road||m===MAT.roadGloss||m===MAT.roadWet?1:0;if(!k)continue;if(old.has(o)){Q.L.push(old.get(o));old.delete(o);continue;}
    const g0=o.geometry,I=g0.index;if(!I||!g0.boundingSphere)continue;const a=I.array,c=a[1]-a[0],r=a.length/6/(c-1);if(c<9||a[2]!==a[0]+1||r!==Math.floor(r)||r<12||a[a.length-1]!==a[0]+r*c+c-1)continue;Q.L.push({o,k,g:g0,a0:a[0],c,r:r+1,kc:k===1&&(c-1)%3===0&&c>=25?3:1,G:null,ver:-1,re:0});}}for(const q of old.values())flkLodFree(q);}
 function flkLodFree(q){if(q.G){q.G.dispose();FLK_C.m.delete(q.G);q.G=null;}}
@@ -41587,7 +41587,9 @@ function flkLodVer(g){let v=0;for(const k in g.attributes)v+=g.attributes[k].ver
 function flkLodBegin(cm){const Q=FLK_L;Q.cut=0;if(!Q.on)return;if(Q.w!==world||Q.nc!==world.children.length)flkLodReg();const e=cm.matrixWorld.elements,k=Math.max(.7,renderer.getPixelRatio()/1.5)*(cm.zoom||1);
  for(const q of Q.L){const o=q.o,bs=q.g.boundingSphere,c=bs.center;if(o.geometry!==q.g||!o.visible||q.re>6)continue;const m=o.matrixWorld.elements,d=Math.hypot(c.x+m[12]-e[12],c.y+m[13]-e[13],c.z+m[14]-e[14])-bs.radius;if(d<(q.k===1?Q.road:Q.terr)*k)continue;
   if(!FLK_C.fr.intersectsSphere(flkSph.copy(bs).applyMatrix4(o.matrixWorld)))continue;if(!q.G||q.ver!==flkLodVer(q.g)){if(q.G)q.re++;if(!visNoRand(()=>flkLodBuild(q))){q.re=99;continue;}}
-  FLK_I.act.push(o,q.g,null,null,-1);Q.cut+=(q.g.index.count-q.G.index.count)/3;o.geometry=q.G;}}
+  FLK_I.act.push(o,q.g,null,null,-1);Q.cut+=(q.g.index.count-q.G.index.count)/3;o.geometry=q.G;}
+ // 標準畫質：180 m 外的街景只畫必要的（房子、樹、牆；草叢、花、小配件那時候不到兩個像素）。街景每 200 m 一塊，本來就分三級，只換要畫幾個
+ if(hqLevel()<1)for(const o of V21S.chunks){const u=o.userData,g=o.geometry,t=u.v21s&&u.v21s.cut,bs=g.boundingSphere;if(!t||u.r2||!bs||!o.visible||g.drawRange.start||!(g.drawRange.count>t[0])||t[0]<30)continue;const m=o.matrixWorld.elements,c=bs.center,d=Math.hypot(c.x+m[12]-e[12],c.y+m[13]-e[13],c.z+m[14]-e[14])-bs.radius;if(d<Q.far*k)continue;FLK_I.act.push(o,g,null,g.drawRange.count,-2);Q.cut+=(Math.min(g.drawRange.count,t[2])-t[0])/3;g.drawRange.count=t[0];}}
 const flkSph=new THREE.Sphere();
 /* ---------- ② 一個調節器（自動、手動選畫質都用同一個；省電模式照舊） ----------
    開車中：只降不升，一次約 8% 解析度 → 還不夠才鎖 30 fps（一趟只鎖一次，不會 60／30 來回）→ 很舊的手機最後才動霧、樹、陰影。
