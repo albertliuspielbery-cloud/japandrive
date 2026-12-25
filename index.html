@@ -10248,7 +10248,9 @@ function v23Animal(t,lod){const B=new V23B(),seg=lod?5:9,L=h=>new THREE.Color(h)
  B.add(v23Tube(bp,br,seg+5,bodyCol));
  if(t==='boar'){const rp=[],rr=[];for(let i=1;i<n-1;i++){const[x,y,z]=bp[i],r=br[i];if(i<2||i>n-3)continue;rp.push([0,y+r[1]*.93,z]);rr.push([.022,.05+.03*Math.exp(-Math.pow(i/(n-1)-.68,2)/.04)]);}
   rp.unshift([0,rp[0][1]-.02,rp[0][2]-.04]);rr.unshift([0,0]);rp.push([0,rp[rp.length-1][1]-.01,rp[rp.length-1][2]+.05]);rr.push([0,0]);B.add(v23Tube(rp,rr,6,()=>L('#17120d')));}   // bristle ridge along the spine
- B.add(v23Tube(P.neck,P.nr,seg+1,(x,y,z,s)=>t==='serow'&&s<-.65&&y>1.08?L(P.throat):t==='tanuki'&&s<0?L(P.mask):mix(C.side,C.back,(s+.2))),null,0,[0,0,0,0,0]);
+ // 脖子兩頭各多一節，插進身體和頭裡（以前兩頭是空的，狐狸、貓、狸、山豬、羚羊的頭和身體看起來是斷開的）；尾巴根也插進身體。鹿原本就連著
+ const nk=t!=='deer',bl=P.z[1]-P.z[0],nP=nk?[[0,P.y+(P.neck[0][1]-P.y)*.45+(P.tilt?P.tilt*.25:0),P.z[1]-bl*.24],...P.neck,P.head[1]]:P.neck,nR=nk?[[P.rx*.8,P.ry*.8],...P.nr,[P.hr[1][0]*.82,P.hr[1][1]*.82]]:P.nr;
+ B.add(v23Tube(nP,nR,seg+1,(x,y,z,s)=>t==='serow'&&s<-.65&&y>1.08?L(P.throat):t==='tanuki'&&s<0?L(P.mask):mix(C.side,C.back,(s+.2))),null,0,[0,0,0,0,0]);
  const headCol=(x,y,z,s,i)=>{let c=mix(C.face,C.back,(s-.2));if(t==='macaque')c=z>P.head[2][2]-.012&&s<.5?C.face:mix(C.back,C.side,.4);if(t==='fox'&&s<-.2)c=L(P.tip);if(t==='tanuki'){const h=P.head;c=s>.55?L('#c4b296'):z>h[3][2]-.012?L('#cdbca2'):z>h[1][2]-.015&&s>-.4?L(P.mask):L('#a8957a');}if(t==='boar'&&i>=3)c=L(P.snout);return c;};
  B.add(v23Tube(P.head,P.hr,seg+1,headCol),null,0,[2,0,P.hz,0,0]);
  B.add(T3(SPH(P.hr[1][0]*.18,5,4),0,P.head[P.head.length-2][1],P.head[P.head.length-1][2]),'#141210',0,[2,0,P.hz,0,0]);   // nose
@@ -10259,7 +10261,7 @@ function v23Animal(t,lod){const B=new V23B(),seg=lod?5:9,L=h=>new THREE.Color(h)
  if(t==='serow')for(const sx of[-1,1])B.add(v23Tube([[sx*.04,1.36,.6],[sx*.05,1.45,.57],[sx*.05,1.5,.53]],[[.018,.018],[.012,.012],[.002,.002]],4,()=>L('#141312')),null,0,[2,0,P.hz,0,0]);
  if(t==='boar')for(const sx of[-1,1])B.add(T3(new THREE.ConeGeometry(.014,.08,4),sx*.07,.49,.95,-1.,0,0),'#ece4d4',0,[2,0,P.hz,0,0]);
  // tail (swishes a little)
- const tp=P.tail,trr=P.tr.map(r=>[r,r]);B.add(v23Tube(tp,trr,6,(x,y,z,s,i)=>t==='fox'&&i===tp.length-1?L(P.tip):t==='tanuki'&&i%2?L(P.mask):t==='deer'?L('#f2ede4'):C.back),null,0,[1,tp[0][1],tp[0][2],.25,1.5]);
+ const tp=P.tail,trr=P.tr.map(r=>[r,r]),tk=nk?1:0,tP=nk?[[0,P.y+(tp[0][1]-P.y)*.5,P.z[0]+bl*.16],...tp]:tp,tR=nk?[[Math.max(.012,P.tr[0]*.8),Math.max(.012,P.tr[0]*.8)],...trr]:trr;B.add(v23Tube(tP,tR,6,(x,y,z,s,i)=>t==='fox'&&i===tP.length-1?L(P.tip):t==='tanuki'&&(i-tk)%2===1?L(P.mask):t==='deer'?L('#f2ede4'):C.back),null,0,[1,tp[0][1],tp[0][2],.25,1.5]);
  // legs: hip → knee → hock / wrist → hoof; diagonal pairs move together (trot)
  const[hx,hzF,hzB]=P.hip;for(const[sx,hz,ph,front]of[[1,hzF,1,1],[-1,hzF,-1,1],[1,hzB,-1,0],[-1,hzB,1,0]]){const hy=P.y-P.ry*.25,Lg=P.legL,r=P.legR;
   const pts=[[sx*hx,hy,hz],[sx*hx,hy-Lg*.45,hz+(front?.02:-.06)],[sx*hx,hy-Lg*.8,hz+(front?-.01:.03)],[sx*hx,.03,hz+.02],[sx*hx,0,hz+.03]];
@@ -36562,7 +36564,7 @@ function fkTopLayout(){const el=[...document.querySelectorAll('.fk-stk')].filter
  if(coachEl&&!coachEl.hidden&&!coachEl.classList.contains('v23-out')){const r=coachEl.getBoundingClientRect();if(r.height&&r.top<innerHeight*.45)b=Math.max(b,r.bottom);}
  b=Math.max(b,60)+7;const lm=$('gmLim'),lr=lm&&!lm.hidden?lm.getBoundingClientRect():null;   // 速限牌不能被卡片蓋住：會疊到就排到牌子下面
  el.sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0));for(const e of el){if(lr&&lr.height){const w=e.getBoundingClientRect();if(w.right>lr.left-4&&w.left<lr.right+4&&b<lr.bottom+4&&b+w.height>lr.top-4)b=lr.bottom+6;}const t=Math.round(b)+'px';if(e.style.top!==t)e.style.top=t;b+=e.getBoundingClientRect().height+6;}}
-{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(L&&L.fk17&&state==='run'&&(VIS.frameN%12)===0&&innerHeight>innerWidth)fkTopLayout();}catch(e){fkLog(e,'lay');}return r;};}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(L&&L.fk17&&state==='run'&&(VIS.frameN%12)===0){if(innerHeight>innerWidth)fkTopLayout();else for(const e of document.querySelectorAll('.fk-stk'))if(e.style.top)e.style.top='';/* 開到一半轉成橫拿：直拿時算的位置拿掉，回到橫拿的排法 */}}catch(e){fkLog(e,'lay');}return r;};}
 function fkSubHide(){const e=$('fkSub');if(e)e.hidden=true;clearTimeout(FK.subT);}
 // 切到暫停／選單／結果：語音停、字幕和リルート卡收起來；暫停後回到駕駛畫面再放回來（淡出接著走完）
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id!=='result')fkHush();const e=$('fkSub'),F=FK.frz,ov=FK.ov;
