@@ -104,15 +104,15 @@ if(FLK.on){const C=THREE.ShaderChunk,a='shadow = (',i=C.shadowmap_pars_fragment.
    → 每塊照順序切成一小段一小段（128 個三角形以上），各記一個包圍球；畫主畫面時只送「球碰到視野」的那幾段。畫面一模一樣（球只會多包、不會少包），材質、貼圖、順序不變。
    好幾段用 WEBGL_multi_draw 一次送（沒有這個擴充就分幾次送，最多 4 次）；影子、鏡子、反射照原本。原本的分級（drawRange）照樣有效。頂點被改過（雪牆凹痕）就重算，常常改的就不切。 */
 const FLK_C={on:true,m:new WeakMap(),n:0,cut:0,md:undefined,f0:null,c0:null,k:0,fr:new THREE.Frustum(),pm:new THREE.Matrix4(),pv:new THREE.Matrix4(),pf:-1,ms:0};
-function flkClBuild(g,mar){const P=g.attributes.position,I=g.index;if(!P||!P.isBufferAttribute||P.itemSize!==3)return null;const A=P.array,ix=I?I.array:null,nv=I?I.count:P.count,T=Math.floor(nv/3);if(T<600)return null;
- const K=Math.max(128,Math.ceil(T/400)),n=Math.ceil(T/K),S=new Float32Array(n*4);for(let c=0;c<n;c++){let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;const e=Math.min(T,(c+1)*K)*3;for(let i=c*K*3;i<e;i++){const j=(ix?ix[i]:i)*3,x=A[j],y=A[j+1],z=A[j+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
+function flkClBuild(g,mar){const P=g.attributes.position,I=g.index;if(!P||P.itemSize!==3||!(P.isBufferAttribute||P.isInterleavedBufferAttribute))return null;const D=P.data||P,A=D.array,st=P.data?D.stride:3,of=P.data?P.offset:0,ix=I?I.array:null,nv=I?I.count:P.count,T=Math.floor(nv/3);if(T<600)return null;
+ const K=Math.max(128,Math.ceil(T/400)),n=Math.ceil(T/K),S=new Float32Array(n*4);for(let c=0;c<n;c++){let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;const e=Math.min(T,(c+1)*K)*3;for(let i=c*K*3;i<e;i++){const j=(ix?ix[i]:i)*st+of,x=A[j],y=A[j+1],z=A[j+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
   const r=Math.hypot(x1-x0,y1-y0,z1-z0)/2;S[c*4]=(x0+x1)/2;S[c*4+1]=(y0+y1)/2;S[c*4+2]=(z0+z1)/2;S[c*4+3]=r===r&&r<1e8?r+mar:1e9;}
- return{S,n,K,ver:P.version,iver:I?I.version:0,re:0,mar,f:new Int32Array(n),c:new Int32Array(n)};}
+ return{S,n,K,ver:D.version,iver:I?I.version:0,re:0,mar,f:new Int32Array(n),c:new Int32Array(n)};}
 function flkClReg(root,mar){root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||!o.geometry||o.geometry.isInstancedBufferGeometry||o.userData.flkWire||o.geometry.userData.schCull||o===VISG.mesh)return;const m=o.material;if(!m||m.wireframe||(m.isShaderMaterial&&!mar)||FLK_C.m.has(o.geometry))return;
    const c=flkClBuild(o.geometry,mar||.8);if(c){FLK_C.m.set(o.geometry,c);FLK_C.n++;}});}
 function flkClInit(){const t=performance.now();FLK_C.n=0;try{if(world)flkClReg(world,0);flkClReg(sky,80);}catch(e){flkLog(e,'cluster');}FLK_C.ms=+(performance.now()-t).toFixed(1);}
 // 回傳要畫的段數；C.f0／C.c0＝每段的起點、頂點數（照 drawRange 裁過）；-1＝照原本整個畫
-function flkClPick(o,g,cm){const C=FLK_C,q=C.m.get(g);if(!q)return-1;const P=g.attributes.position,iv=g.index?g.index.version:0;if(P.version!==q.ver||iv!==q.iver){if(q.re>=3){C.m.set(g,null);return-1;}const c=flkClBuild(g,q.mar);if(!c){C.m.set(g,null);return-1;}c.re=q.re+1;C.m.set(g,c);return flkClPick(o,g,cm);}
+function flkClPick(o,g,cm){const C=FLK_C,q=C.m.get(g);if(!q)return-1;const P=g.attributes.position,iv=g.index?g.index.version:0;if((P.data||P).version!==q.ver||iv!==q.iver){if(q.re>=3){C.m.set(g,null);return-1;}const c=flkClBuild(g,q.mar);if(!c){C.m.set(g,null);return-1;}c.re=q.re+1;C.m.set(g,c);return flkClPick(o,g,cm);}
  const E=C.fr.setFromProjectionMatrix(C.pm.multiplyMatrices(C.pv,o.matrixWorld)).planes,S=q.S,K3=q.K*3,a=g.drawRange.start,tot=g.index?g.index.count:P.count,b=Math.min(tot,g.drawRange.count===Infinity?tot:a+g.drawRange.count);let k=0,end=-9;const F=q.f,N=q.c;C.want=Math.max(0,b-a);let got=0;
  for(let c=Math.floor(a/K3),e=Math.ceil(b/K3);c<e;c++){const i=c*4,x=S[i],y=S[i+1],z=S[i+2],r=-S[i+3];let vis=true;for(let p=0;p<6;p++){const L=E[p],w=L.normal;if(w.x*x+w.y*y+w.z*z+L.constant<r){vis=false;break;}}if(!vis)continue;
   const s0=Math.max(a,c*K3),s1=Math.min(b,(c+1)*K3);if(s1<=s0)continue;got+=s1-s0;if(k&&s0-end<=0){N[k-1]=s1-F[k-1];}else{F[k]=s0;N[k]=s1-s0;k++;}end=s1;}
