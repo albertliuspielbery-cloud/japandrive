@@ -41453,18 +41453,31 @@ canvas.addEventListener('webglcontextrestored',()=>{flkFree(true);FLK.quad=null;
 // 同一個值再設一次會把畫布清掉重配（白閃一下）→ 一樣就不做
 {const _s=renderer.setPixelRatio;renderer.setPixelRatio=function(v){const c=this.domElement,k=Math.min(v,V22G.prCap)*(v>1.01?FLK.scale:1),t=v>1.01?Math.min(Math.max(1,v,DPR),Math.max(1,k)):k;this.getSize(FLK_V);if(FLK.on&&Math.abs(this.getPixelRatio()-t)<1e-4&&c.width===Math.floor(FLK_V.x*t)&&c.height===Math.floor(FLK_V.y*t))return;return _s.call(this,t);};}
 /* ---------- ④ 路面雜訊依像素大小淡掉 ---------- */
-const FLK_RF=[['float gr=v22h(floor(q*38.))*.5+v22n(q*9.)*.5;','vec2 fw=fwidth(q);float fg=max(fw.x,fw.y),gr=mix(.5,v22h(floor(q*38.)),clamp(1.5-fg*50.,0.,1.))*.5+mix(.5,v22n(q*9.),clamp(1.6-fg*9.,0.,1.))*.5;'],
- ['float cl=1.-smoothstep(.0,.012+.006*cz,abs(cr-.5));','float cw=fwidth(cr),cl=(1.-smoothstep(.0,.012+.006*cz+cw,abs(cr-.5)))*min(1.,(.012+.006*cz)/max(cw,1e-4)+.12);'],
- ['float r=step(.15,f.x)*step(f.x,.15+.25+ph*1.6)*step(.12,f.y)*step(f.y,.88);','vec2 fe=fwidth(vec2(s/23.,d/3.5))+1e-5;float r=smoothstep(.15-fe.x,.15+fe.x,f.x)*(1.-smoothstep(.4+ph*1.6-fe.x,.4+ph*1.6+fe.x,f.x))*smoothstep(.12-fe.y,.12+fe.y,f.y)*(1.-smoothstep(.88-fe.y,.88+fe.y,f.y));'],
- ['float grid=step(.5,fract((s+d)*6.))*.08;','float grid=mix(.04,step(.5,fract((s+d)*6.))*.08,clamp(1.6-fg*10.,0.,1.));'],
- ['float st=v22n(vec2(d*26.,s*.08));','float st=mix(.5,v22n(vec2(d*26.,s*.08)),clamp(1.6-fw.x*26.,0.,1.));']];
-function flkRoadFrag(f){for(const[a,b]of FLK_RF){if(f.includes(a))f=f.replace(a,b);else FLK.miss=(FLK.miss||0)+1;}return f;}
+// [VIS] v22 的路面細節（V22_ROAD_FRAG）改寫：畫面一樣，① 細粒、裂縫、補丁邊、孔蓋格子依像素大小淡掉 ② 用不到的不算：雪路不算柏油的雜訊、裂縫只在會出現的地方算、輪跡紋只在輪跡算
+//    ③ 裂縫出現的大範圍遮罩（20 m 一格）改在頂點算。原本每個像素固定算 6～7 次雜訊（每次 4 個 sin）
+const FLK_ROAD_FRAG=`
+	if(v22R>.5){vec2 q=vUv*4.,fw=fwidth(q);float fg=max(fw.x,fw.y),lum=dot(diffuseColor.rgb,vec3(.3,.59,.11)),snow=smoothstep(.42,.62,lum),asp=1.-snow;float d=q.x,ad=abs(d),s=q.y,k=1.;
+	 if(asp>.004){float g1=clamp(1.5-fg*50.,0.,1.),g2=clamp(1.6-fg*9.,0.,1.),gr=.5;if(g1>0.)gr+=(v22h(floor(q*38.))-.5)*.5*g1;if(g2>0.)gr+=(v22n(q*9.)-.5)*.5*g2;k=1.+(gr-.5)*.10*asp;
+	  k*=1.+(smoothstep(.45,.25,abs(ad-.75))+smoothstep(.45,.25,abs(ad-2.25)))*asp*.05;
+	  vec2 pc=vec2(floor(s/23.),floor(d/3.5));float ph=v22h(pc+7.3);if(ph<.22&&asp>.5){vec2 f=vec2(fract(s/23.),fract(d/3.5)),fe=fw.yx/vec2(23.,3.5)+1e-5;float r=smoothstep(.15-fe.x,.15+fe.x,f.x)*(1.-smoothstep(.4+ph*1.6-fe.x,.4+ph*1.6+fe.x,f.x))*smoothstep(.12-fe.y,.12+fe.y,f.y)*(1.-smoothstep(.88-fe.y,.88+fe.y,f.y));k*=1.-r*(ph<.11?.16:-.07);}
+	  float cm=v22S>.5?smoothstep(.82,.95,vCz):smoothstep(.55,.75,vCz);if(cm>0.){float cr=abs(v22n(q*vec2(1.3,.55)+vec2(3.1,0.))-.5),ct=.012+.006*vCz,cw=fg*.8;k*=1.-(1.-smoothstep(0.,ct+cw,cr))*min(1.,ct/max(cw,1e-4)+.12)*(v22S>.5?.07:.38)*asp*cm;}}
+	 if(v22S>.5){float pl=smoothstep(.5,.15,abs(ad-.75))+smoothstep(.5,.15,abs(ad-2.25)),st=.5,sf=clamp(1.6-fw.x*26.,0.,1.);if(pl>0.&&sf>0.)st+=(v22n(vec2(d*26.,s*.08))-.5)*sf;k*=(.86+.04*v22n(q*.7))*(1.+pl*(.045+.035*(st-.5)));}
+	 float mc=floor(s/31.),mh=v22h(vec2(mc,1.7));if(mh>.45&&asp>.004){float md=(mh>.72?-1.:1.)*1.5,ms=mc*31.+8.+mh*14.;float r=length(vec2(s-ms,d-md));
+	  if(r<.36){float ring=smoothstep(.36,.33,r)-smoothstep(.31,.28,r);float grid=mix(.04,step(.5,fract((s+d)*6.))*.08,clamp(1.6-fg*10.,0.,1.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.13,.13,.14)*(1.+grid)+ring*.08,asp);}}
+	 if(snow>.004){float rw=smoothstep(.32,.12,abs(ad-.75))+smoothstep(.32,.12,abs(ad-2.25));if(rw>0.)k*=1.-rw*snow*.08*(.8+.4*v22n(vec2(s*.3,d*4.)));}
+	 diffuseColor.rgb*=k;}`;
+function flkRoadPatch(sh){if(!sh.fragmentShader.includes(V22_ROAD_FRAG)||!sh.vertexShader.includes('#include <uv_vertex>')){FLK.miss=(FLK.miss||0)+1;return;}
+ sh.fragmentShader='varying float vCz;\n'+sh.fragmentShader.replace(V22_ROAD_FRAG,()=>FLK_ROAD_FRAG);sh.vertexShader='varying float vCz;\n'+V22_GLSL+sh.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\n\tvCz=v22n(vec2(vUv.y*.2,vUv.x*1.2));');}
+/* 地面光層（路燈、車燈、濕路倒影，蓋住半個畫面的半透明層）：太遠、方向差太多的燈，算出來小於 0.01 階，先跳過（原本每個像素都把 16 盞燈、16 個倒影的指數、開根號算完） */
+const FLK_GND=[['float a=dot(d.xz,lqd[i]),c=dot(d.xz,vec2(-lqd[i].y,lqd[i].x));\n   float r2=dot(d,d),','float r2=dot(d,d);if(r2>40.*h*h)continue;float a=dot(d.xz,lqd[i]),c=dot(d.xz,vec2(-lqd[i].y,lqd[i].x));\n   float '],
+ ['float lbh=length(b.xz);\n   if(lbh<lah+.4)continue;vec2 bh=b.xz/lbh;if(dot(ah,bh)<.95)continue;','float b2=dot(b.xz,b.xz),bc=ah.x*b.z-ah.y*b.x;if(bc*bc>.034*b2||dot(ah,b.xz)<=0.)continue;float lbh=sqrt(b2);\n   if(lbh<lah+.4)continue;vec2 bh=b.xz/lbh;if(dot(ah,bh)<.95)continue;']];
+function flkGround(){for(const m of[visGroundMat,HQN.gmat]){if(!m||m.userData.flk)continue;m.userData.flk=1;let f=m.fragmentShader;for(const[a,b]of FLK_GND)if(f.includes(a))f=f.replace(a,()=>b);else if(m===HQN.gmat)FLK.miss=(FLK.miss||0)+1;if(f!==m.fragmentShader){m.fragmentShader=f;m.needsUpdate=true;}}}
 // 骨材凹凸（bumpMap）：一個像素比貼圖顆粒大的時候，凹凸只剩雜訊 → 依貼圖密度淡掉。全部的 bump 材質共用這一段
 if(FLK.on){const C=THREE.ShaderChunk,a='return vec2( dBx, dBy );';if(C.bumpmap_pars_fragment.includes(a))C.bumpmap_pars_fragment=C.bumpmap_pars_fragment.replace(a,'float flkB=max(length(dSTdx),length(dSTdy))*256.;return vec2( dBx, dBy )*clamp(1.5-flkB*.5,0.,1.);').replace('texture2D( bumpMap, vUv ).x','texture2D( bumpMap, vUv, 1. ).x').replace('texture2D( bumpMap, vUv + dSTdx ).x','texture2D( bumpMap, vUv + dSTdx, 1. ).x').replace('texture2D( bumpMap, vUv + dSTdy ).x','texture2D( bumpMap, vUv + dSTdy, 1. ).x');else FLK.miss=1;}
-function flkRoadHook(m){if(!m||!m.userData.v22||m.userData.flk)return;m.userData.flk=1;const _o=m.onBeforeCompile,_k=m.customProgramCacheKey;m.onBeforeCompile=function(sh){_o.apply(this,arguments);if(FLK.on&&FLK.noise)sh.fragmentShader=flkRoadFrag(sh.fragmentShader);};m.customProgramCacheKey=function(){return'flk1|'+_k.call(this);};m.needsUpdate=true;}
+function flkRoadHook(m){if(!m||!m.userData.v22||m.userData.flk)return;m.userData.flk=1;const _o=m.onBeforeCompile,_k=m.customProgramCacheKey;m.onBeforeCompile=function(sh){_o.apply(this,arguments);if(FLK.on&&FLK.noise)flkRoadPatch(sh);};m.customProgramCacheKey=function(){return'flk2|'+_k.call(this);};m.needsUpdate=true;}
 /* ---------- ⑤ 鏤空貼圖：alpha to coverage ---------- */
 if(FLK.on){const C=THREE.ShaderChunk;C.alphatest_fragment='#ifdef ALPHATEST\n\t#ifdef FLK_A2C\n\tdiffuseColor.a=clamp((diffuseColor.a-ALPHATEST)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);if(diffuseColor.a<.01)discard;\n\t#else\n\tif ( diffuseColor.a < ALPHATEST ) discard;\n\t#endif\n#endif';}
-function flkMats(){if(!FLK.on||!world)return;for(const k of['road','roadGloss','roadWet'])flkRoadHook(MAT[k]);
+function flkMats(){if(!FLK.on||!world)return;flkGround();for(const k of['road','roadGloss','roadWet'])flkRoadHook(MAT[k]);
  const ms=FLK.a2c&&(flkAA()||HQP.on)&&FLK_GL2;scene.traverse(o=>{if(!o.material)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.alphaTest>0&&!m.transparent&&!m.isShaderMaterial&&!!m.alphaToCoverage!==ms){m.alphaToCoverage=ms;m.defines=Object.assign({},m.defines);if(ms)m.defines.FLK_A2C='';else delete m.defines.FLK_A2C;m.needsUpdate=true;}}});}
 /* ---------- ⑥ 電線：0.02 m 粗，30 m 外就不到一個像素，再多取樣也會斷成一節一節 → 街景裡的電線抽出來，畫成永遠至少 1.2 像素寬、依真正的粗細變淡的細帶（三角形是原本的四分之一） ---------- */
 const FLK_W={on:true,segs:[],ms:[],mat:null,res:{value:new THREE.Vector2(400,800)},col:null};
