@@ -5,6 +5,15 @@
 name: iOS 模擬器自我測試
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'selftest＝自我測試（原本的）；flick＝量畫面閃爍（1.8.0 對這個分支，結果在 flick-results 分支）'
+        type: choice
+        options: [selftest, flick]
+        default: selftest
+      base:
+        description: 'flick 用：拿來比的版本（commit）'
+        default: 46c11f11875465aaddf29a06757e95d89e7b6aee
   # 省 GitHub 免費額度（Mac 機器每分鐘約 US$0.062，免費帳號每月 US$12）：推上 main 不再自動跑，只在手動按 Run workflow 時跑。
 permissions:
   contents: write
@@ -12,6 +21,7 @@ env:
   BUNDLE_ID: tw.starlight.japandrive
 jobs:
   selftest:
+    if: ${{ inputs.mode != 'flick' }}
     # [1.4-OPT] 跟打包一樣用 Xcode 27（iOS 27 SDK、iOS 27 模擬器）
     runs-on: xcode-27
     timeout-minutes: 60
@@ -145,3 +155,108 @@ jobs:
           cat results/iphone/summary.txt
           if grep -h "FAIL" results/iphone/summary.txt; then echo "有失敗的項目"; exit 1; fi
           grep -q "PHASE2 DONE" results/iphone/summary.txt || { echo "沒有跑完第二階段"; exit 1; }
+
+  # [1.8.1-FLICK] 量畫面閃爍：同一台 iPhone 模擬器（真的 WebKit＋Metal、3 倍螢幕）裝兩個 App（舊版 base、這個分支），走同一批地點逐格截真的螢幕，再各錄幾段正常開車
+  #   說明在 tools/flick/README.md。模擬器用 Mac 的顯示晶片，毫秒數只能比兩個版本的相對快慢，不是 iPhone 的效能；發燙、省電也測不到
+  flick:
+    if: ${{ inputs.mode == 'flick' }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: 用 Xcode 27、拿舊版的 index.html
+        run: |
+          X=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -vi beta | sort -V | tail -1)
+          [ -n "$X" ] && sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+          BASE="${{ inputs.base }}"
+          git fetch -q --depth 1 origin "$BASE"
+          mkdir -p "$RUNNER_TEMP/base/app"
+          git show "$BASE:index.html" > "$RUNNER_TEMP/base/index.html"
+          git show "$BASE:app/mkapp.py" > "$RUNNER_TEMP/base/app/mkapp.py"
+          cp -R app/vendor "$RUNNER_TEMP/base/app/vendor"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: 做兩份 App 用的網頁（都加上量測程式）
+        run: |
+          python3 app/mkapp.py && node tools/flick/simbuild.js app/www/index.html "$RUNNER_TEMP/new.html" new
+          python3 "$RUNNER_TEMP/base/app/mkapp.py" && node tools/flick/simbuild.js "$RUNNER_TEMP/base/app/www/index.html" "$RUNNER_TEMP/base.html" base
+          cp "$RUNNER_TEMP/new.html" app/www/index.html
+      - name: 安裝 Capacitor、同步、允許連到測試機上的小伺服器（只有這次測試用）
+        working-directory: app
+        run: |
+          npm ci
+          npx cap sync ios
+          /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" ios/App/App/Info.plist || true
+      - name: 模擬器版本（建一次，複製成兩個 App：只換網頁和 App 代號）
+        working-directory: app/ios/App
+        run: |
+          set -o pipefail
+          xcodebuild -project App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/dd" CODE_SIGNING_ALLOWED=NO build | tail -15
+          APP=$(ls -d "$RUNNER_TEMP"/dd/Build/Products/Debug-iphonesimulator/*.app | head -1)
+          mkdir -p "$RUNNER_TEMP/apps"
+          for v in base new; do
+            cp -R "$APP" "$RUNNER_TEMP/apps/$v.app"
+            cp "$RUNNER_TEMP/$v.html" "$RUNNER_TEMP/apps/$v.app/public/index.html"
+            /usr/libexec/PlistBuddy -c "Set :CFBundleIdentifier $BUNDLE_ID.$v" "$RUNNER_TEMP/apps/$v.app/Info.plist"
+          done
+      - name: 在 iPhone 模擬器上量（先舊版、再新版，各最多 16 分鐘）
+        run: |
+          set +e
+          pick(){ xcrun simctl list devices available -j | python3 -c "
+          import json,sys,re
+          d=json.load(sys.stdin)['devices'];want=sys.argv[1]
+          c=[x for k,v in d.items() if 'iOS' in k for x in v if re.search(want,x['name'])]
+          print(c[-1]['udid'] if c else '')" "$1"; }
+          UDID=$(pick '^iPhone 1[6-9] Pro Max$'); [ -z "$UDID" ] && UDID=$(pick 'iPhone.*Pro Max'); [ -z "$UDID" ] && UDID=$(pick '^iPhone')
+          R="$PWD/results"; mkdir -p "$R"
+          { xcrun simctl list devices | grep "$UDID"; sw_vers; sysctl -n machdep.cpu.brand_string hw.ncpu; system_profiler SPDisplaysDataType | head -20; } > "$R/device.txt" 2>&1
+          cat "$R/device.txt"
+          xcrun simctl boot $UDID; xcrun simctl bootstatus $UDID -b
+          open -a Simulator --args -CurrentDeviceUDID $UDID; sleep 8
+          xcrun simctl status_bar $UDID override --time 9:41 --batteryState charged --batteryLevel 100 2>/dev/null
+          mkdir -p "$R/base" "$R/new"
+          echo "$UDID $R/base 0" > /tmp/cur.txt
+          nohup python3 tools/flick/simsrv.py > "$RUNNER_TEMP/srv.log" 2>&1 &
+          sleep 1
+          for v in base new; do
+            out="$R/$v"; END=$(( $(date +%s) + 960 ))
+            echo "$UDID $out $END" > /tmp/cur.txt
+            xcrun simctl install $UDID "$RUNNER_TEMP/apps/$v.app"
+            for try in 1 2 3; do
+              xcrun simctl launch --console-pty --terminate-running-process $UDID $BUNDLE_ID.$v > "$out/console$try.txt" 2>&1 &
+              LP=$!; last=$(date +%s); size=0
+              while [ ! -f "$out/DONE" ] && [ $(date +%s) -lt $(( END + 60 )) ]; do
+                sleep 3; n=$(cat "$out/log.txt" 2>/dev/null | wc -c; ls "$out/frames" 2>/dev/null | wc -l; find "$out/frames" -type f 2>/dev/null | wc -l); n=$(echo $n)
+                [ "$n" != "$size" ] && { size="$n"; last=$(date +%s); }
+                [ $(( $(date +%s) - last )) -gt 200 ] && { echo "${v}：200 秒沒動靜，重開"; break; }   # 網頁被系統關掉：重開接著做
+              done
+              kill $LP 2>/dev/null; xcrun simctl terminate $UDID $BUNDLE_ID.$v 2>/dev/null; sleep 2
+              [ -f "$out/DONE" ] || [ $(date +%s) -ge $END ] && break
+            done
+            echo "== $v"; cat "$out/log.txt" | cut -c1-600
+          done
+          xcrun simctl spawn $UDID log show --last 40m --style compact --predicate 'eventMessage CONTAINS[c] "WebContent" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "jetsam")' 2>/dev/null | tail -40 > "$R/webcontent.txt"
+          sleep 5; xcrun simctl shutdown $UDID
+          du -sh "$R"/*; du -sh "$R"/*/frames
+      - name: 截圖、數據、錄影放到 flick-results 分支（給 Linux 上的比對程式讀；整批約 300 MB，下次會蓋掉）
+        if: always()
+        run: |
+          cd results || exit 0
+          # 模擬器錄的影片一段就幾百 MB：轉成小一點的（畫面大小、每秒張數不變），GitHub 一個檔案上限 100 MB
+          command -v ffmpeg >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg >/dev/null 2>&1 || true
+          for f in */video/*.mp4; do
+            [ -f "$f" ] || continue
+            if command -v ffmpeg >/dev/null; then ffmpeg -y -loglevel error -i "$f" -vf 'scale=886:-2' -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p "${f%.mp4}_s.mp4" </dev/null
+            else avconvert --source "$f" --preset PresetHEVCHighestQuality --output "${f%.mp4}_s.mov" || true; fi
+            rm -f "$f"
+          done
+          find . -type f -size +95M -print -delete
+          du -sh . */*
+          git init -q; git checkout -q -b flick-results
+          git config user.name "flick"; git config user.email "flick@users.noreply.github.com"
+          echo "run ${{ github.run_id }} sha ${{ github.sha }} base ${{ inputs.base }}" > RUN.txt
+          git add -A; git commit -q -m "flick ${{ github.run_id }}"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" flick-results

@@ -49,13 +49,14 @@ if(want('shadow')){for(const k of(process.env.SHLV||'karuizawa,start').split(','
   if(D.lb&&D.lb.all){D.lb.build();D.lb.all();}   // 畫質剛改成高畫質：先照新畫質重建一次（不然第一次畫面時才重建）
   const Rr=V.renderer,gl=Rr.getContext(),sc=V.scene,cam=V.camera;const pn=performance.now.bind(performance),T0=pn();performance.now=()=>T0;Rr.shadowMap.autoUpdate=false;Rr.shadowMap.needsUpdate=true;
   const grab=()=>{Rr.render(sc,cam);const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,p=new Uint8Array(w*h*4);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,p);return p;};
-  const mats=[];sc.traverse(o=>{const m=o.material;if(m&&!Array.isArray(m)&&m.onBeforeCompile&&/visShCache|visShadowHook|visSparkHook|_sh\(sh\)/.test(String(m.onBeforeCompile))&&!mats.includes(m))mats.push(m);});
+  // 用到快取的材質：看真的編出來、這張畫面真的在用的著色器裡有沒有 visShDir（[1.8.1] 原本比對 onBeforeCompile 的程式文字，外面多包一層〔路面 [1.8.1-FLICK]〕就認不出來，路面等於沒測到）
+  grab();const mats=[],nm=[];{sc.traverse(o=>{const m=o.material;if(!m||Array.isArray(m)||mats.includes(m))return;const p=Rr.properties.get(m).currentProgram;if(!p||!/visShDir\(\s*directionalShadowMap/.test(gl.getShaderSource(p.fragmentShader)||''))return;mats.push(m);nm.push(m.type+(m.bumpMap?'+凹凸':'')+(m.envMap?'+反射':''));});}
   // A 和 C 設定一模一樣：兩張不同＝畫面本身還在變（分幀補算的東西剛好算到），這次比較不算、重拍，最多 6 次；A、B、C 要逐像素一樣的標準不變
-  let used=0,dAB=0,dAC=0,mx=0,tries=0;for(;tries<6;tries++){used=dAB=dAC=mx=0;grab();const a=grab();
-  for(const m of mats){const ob=m.onBeforeCompile,key='t37nc'+m.id;m.__t37=ob;m.onBeforeCompile=function(sh,r){ob.call(this,sh,r);if(/visShDir\(\s*directionalShadowMap/.test(sh.fragmentShader))used++;sh.fragmentShader=sh.fragmentShader.replace(/visShDir\(\s*directionalShadowMap/g,'getShadow( directionalShadowMap');};m.customProgramCacheKey=()=>key;m.needsUpdate=true;}
+  let used=0,dAB=0,dAC=0,mx=0,tries=0;const again=[];for(;tries<6;tries++){used=dAB=dAC=mx=0;grab();const a=grab();
+  for(const m of mats){const ob=m.onBeforeCompile,key='t37nc'+m.id+'_'+tries;m.__t37=ob;m.onBeforeCompile=function(sh,r){ob.call(this,sh,r);if(/visShDir\(\s*directionalShadowMap/.test(sh.fragmentShader))used++;sh.fragmentShader=sh.fragmentShader.replace(/visShDir\(\s*directionalShadowMap/g,'getShadow( directionalShadowMap');};m.customProgramCacheKey=()=>key;m.needsUpdate=true;}
   grab();const b=grab();for(const m of mats){m.onBeforeCompile=m.__t37;delete m.__t37;delete m.customProgramCacheKey;m.needsUpdate=true;}grab();const c=grab();
-  for(let j=0;j<a.length;j++){if(a[j]!==b[j]){dAB++;mx=Math.max(mx,Math.abs(a[j]-b[j]));}if(a[j]!==c[j])dAC++;}if(dAC===0)break;}
-  performance.now=pn;Rr.shadowMap.autoUpdate=true;D.settings.quality=q0;D.openMenu();return{k,mats:mats.length,used,shadow:Rr.shadowMap.enabled,dAB,mx,dAC,tries};},k);
+  for(let j=0;j<a.length;j++){if(a[j]!==b[j]){dAB++;mx=Math.max(mx,Math.abs(a[j]-b[j]));}if(a[j]!==c[j])dAC++;}if(dAC===0)break;again.push(dAC);}
+  performance.now=pn;Rr.shadowMap.autoUpdate=true;D.settings.quality=q0;D.openMenu();return{k,mats:mats.length,nm,used,again,shadow:Rr.shadowMap.enabled,dAB,mx,dAC,tries};},k);
  ok('shadow-same-'+k,R.used>0&&R.shadow&&R.dAC===0&&R.dAB===0,R);}}
 
 // ---- 5 路人／動物模型在簡報頁閒置時先建好（開車中不再第一次建模） ----

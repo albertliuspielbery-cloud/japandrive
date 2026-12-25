@@ -87,12 +87,16 @@ def src(t):   # 原始檔接起來應該等於 index.html 裡的區塊：用各�
         r=subprocess.run([sys.executable,q+'/'+d+'/inject.py'],capture_output=True,text=True,cwd=q)
         if r.returncode:raise SystemExit(t+' inject 失敗 '+r.stderr[-400:])
         return blk(rd(q+'/index.html'),t)==blk(s,t)
+LAST={'1.8.1-FLICK':'tools/flick'}
 def check():
     s=rd('index.html');r=subprocess.run(['node','tools/m17/dup.js','index.html'],capture_output=True,text=True);print(r.stdout.strip()[-3000:])
     if r.returncode:raise SystemExit(r.stderr[-1500:]+'\n檢查沒過')
     tags=re.findall(r'/\* ===== \[([^\]]+)\] end ===== \*/',s);assert len(tags)==len(set(tags)),'區塊重複'
+    last=[t for t in tags if t in LAST];assert tags[len(tags)-len(last):]==last,('[1.8.1-FLICK] 要在最後面',tags[-3:]);tags=tags[:len(tags)-len(last)]   # 閃爍段包在最外層，一定放在 1.8 段落後面
     mine=[t for t in tags if t in ORDER];assert mine==[t for t in ORDER if t in mine]==tags[-len(mine):],('1.8 段落順序不對',mine)
     bad=[t for t in mine if t in DIRS and not src(t)];assert not bad,('區塊和原始檔不一樣（改了 index.html 沒改原始檔？）',bad)
+    for t,d in LAST.items():
+        if t in last:DIRS[t]=d;assert src(t),('區塊和原始檔不一樣',t)
     if '1.8-MERGE' in mine:assert blk(s,'1.8-MERGE')==rd('tools/m18/merge18_block.js').rstrip('\n')+'\n','[1.8-MERGE] 和 merge18_block.js 不一樣'
     print('1.8 段落',mine)
 if __name__=='__main__':
