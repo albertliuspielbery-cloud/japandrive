@@ -5,17 +5,17 @@
 # 用法：python3 tools/flick/flick.py <拍的資料夾> <場景,…|all> <設定:參考,…> [熱圖資料夾]     例：out city std:std+ref,hi:hi+ref heat
 import sys,os,json,glob
 import numpy as np,cv2
-D,SC,PAIRS=sys.argv[1],sys.argv[2],[p.split(':') for p in sys.argv[3].split(',')];HEAT=sys.argv[4] if len(sys.argv)>4 else None
-def load(p):
+def load(p):   # .bin＝cap.js 的原始像素；.jpg/.png＝模擬器的截圖
+    if not p.endswith('.bin'):return cv2.imread(p)[:,:,::-1]
     b=open(p,'rb').read();w,h=np.frombuffer(b[:8],np.uint32);return np.frombuffer(b[8:],np.uint8).reshape(h,w,3)
 GW,GH=None,None
 def disp(im,W,H):
     if im.shape[1]!=W:im=cv2.resize(im,(W,H),interpolation=cv2.INTER_LINEAR)
     g=im.astype(np.float32)@np.array([.2126,.7152,.0722],np.float32);return cv2.GaussianBlur(g,(0,0),1.0)
-def frames(d):return sorted(glob.glob(d+'/f*.bin'))
+def frames(d):return sorted(glob.glob(d+'/f*.bin'))or sorted(glob.glob(d+'/f*.jpg'))or sorted(glob.glob(d+'/f*.png'))
 def score(test,ref,heat=None):
     ft,fr=frames(test),frames(ref);n=min(len(ft),len(fr));W,H=1179,2556
-    i=json.load(open(ref+'/info.json'))['info'];W,H=i['w'],i['h'];pe=None;acc=np.zeros((H//3,W//3),np.float32);m=[];p=[];b=[];st=[]
+    H,W=load(fr[0]).shape[:2];pe=None;acc=np.zeros((H//3,W//3),np.float32);m=[];p=[];b=[];st=[]
     for a,c in zip(ft[:n],fr[:n]):
         e=disp(load(a),W,H)-disp(load(c),W,H);st.append(float(np.abs(e).mean()))
         if pe is not None:
@@ -28,6 +28,7 @@ def score(test,ref,heat=None):
         cv2.imwrite(heat,np.hstack([base,(g*(1-al)+col*al).astype(np.uint8)]),[cv2.IMWRITE_JPEG_QUALITY,88])
     return r
 if __name__=='__main__':
+    D,SC,PAIRS=sys.argv[1],sys.argv[2],[p.split(':') for p in sys.argv[3].split(',')];HEAT=sys.argv[4] if len(sys.argv)>4 else None
     ks=SC.split(',') if SC!='all' else sorted({os.path.basename(p).rsplit('_',1)[0] for p in glob.glob(D+'/*') if os.path.isdir(p)})
     if HEAT:os.makedirs(HEAT,exist_ok=True)
     res={};f=D+'/scores.json'

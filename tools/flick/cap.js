@@ -8,7 +8,7 @@ const fs=require('fs'),path=require('path');const OUT=path.resolve(process.argv[
 const env=require('../lib/env');const {chromium}=require('playwright-core');
 const N=+(process.env.N||8),WARM=+(process.env.WARM||40),STEP=+(process.env.STEP||1),[VW,VH]=(process.env.SZ||'393x852').split('x').map(Number);
 const {SC}=require('./scenes');
-const VT=fs.readFileSync(path.join(__dirname,'vclock.js'),'utf8')+fs.readFileSync(path.join(__dirname,'page.js'),'utf8');
+const VT='window.__SCc='+JSON.stringify(SC.city)+';'+fs.readFileSync(path.join(__dirname,'vclock.js'),'utf8')+fs.readFileSync(path.join(__dirname,'page.js'),'utf8');
 const list=Object.keys(SC).filter(k=>WH==='all'||WH.split(',').includes(k));   // 照固定順序跑（虛擬時間只能往前）
 async function open(dpr,init){const src=fs.readFileSync(env.app,'utf8'),HOOK='window.__dojo={';if(src.split(HOOK).length!==2)throw new Error('hook');const dir=path.dirname(env.app),PAGE=path.join(dir,'__flick.html');
  fs.writeFileSync(PAGE,src.replace(HOOK,'window.__ev=s=>eval(s);'+HOOK));
