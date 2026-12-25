@@ -39,8 +39,8 @@ function rtBtnPos(){const U=RT.ui;try{const land=innerWidth>innerHeight,w=$('whe
 function rtCardPos(){const U=RT.ui;try{const cs=U.card.style;
   // 橫拿（觸控）：排在右上角檔位和踏板中間，大小照剩下的高度；不顯示 5 個點（放不下）
   const land=innerWidth>innerHeight,g=land&&$('m9gear'),pd=land&&$('pGas'),gr=g&&g.getBoundingClientRect(),pr=pd&&pd.getBoundingClientRect(),av=gr&&pr&&gr.height&&pr.height?pr.top-gr.bottom:0,fit=av>55;U.dots.hidden=fit;U.dots.style.display=fit?'none':'';
-  if(!land){cs.width='';HP.sig='';return;}for(const k of['left','bottom','right','width'])cs.removeProperty(k);
-  if(fit){const w=Math.round(clamp((av-24)/.76+15,66,112)),h=(w-15)*.76+15;cs.width=w+'px';cs.setProperty('top',Math.round(gr.bottom+Math.max(1,Math.min(4,(av-h)/2)))+'px','important');}else cs.removeProperty('top');U.card._hp=1;}catch(e){rtLog(e,'pos');}}
+  if(!land){cs.width='';HP.sig='';return;}for(const k of['left','bottom','right'])if(cs[k])cs.removeProperty(k);
+  if(fit){const w=Math.round(clamp((av-24)/.76+15,66,112)),h=(w-15)*.76+15;const T=Math.round(gr.bottom+Math.max(1,Math.min(4,(av-h)/2)))+'px';if(cs.width!==w+'px')cs.width=w+'px';if(cs.top!==T)cs.setProperty('top',T,'important');}else if(pd){cs.width='';cs.removeProperty('top');}U.card._hp=1;}catch(e){rtLog(e,'pos');}}
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id!=='hud')rtUiHide();else if(L&&rtIs(L)&&L._st&&L._st.rt)rtHud(L._st);}catch(e){rtLog(e,'show');}return r;};}
 // 自己車子的右方向燈（車燈網格是 [1.6.1-CAR] 的）
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const N=L&&rtIs(L)&&state!=='menu'&&L._st&&L._st.rt,u=car&&car.userData.c161;if(N&&u&&u.tn&&u.tn[1]&&!sim.haz){const rr=GR.on&&GR.buf[GR.lastApplied]&&GR.buf[GR.lastApplied].rt,v=rr?!!rr[2]&&Math.floor((GR.t-rr[3])/.36)%2===0:!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(u.tn[1].visible!==v)u.tn[1].visible=v;}
