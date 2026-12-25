@@ -36563,7 +36563,7 @@ function fkSub(o){const e=fkSubEl();FK.subLast=o;e.querySelector('.fk-tag').text
  e.classList.toggle('top',!!o.top);e.classList.toggle('fk-stk',!!o.top);if(o.top)e.dataset.ord=2;hpFree(e);e.classList.remove('old');e.hidden=false;clearTimeout(FK.subT);try{HP.sig='';if(state==='run')hudPlace();}catch(_){}/* 舊字幕還在時又來一句：馬上排好，不能等下一次（1.8.1 審查：會先跳到畫面最上面半秒） */FK.subT=setTimeout(()=>{if(e)e.classList.add('old');},(o.sec||7)*1000);}
 // 導航卡、提示卡排在左上資訊、檔位、教練提示的下面，不互相蓋（每 12 幀量一次）
 // [1.8.1] 開車畫面的小卡統一排位：量畫面上「真的在」的東西（檔位、時速、速限牌、方向盤、踏板、教練的話…），小卡從原本的位置往旁邊讓，讓到什麼都不蓋到為止。
-// 瀏海、動態島、橫拿、平板、英文長句都照實際大小算（1.8.0 寫死位置，「ETC 卡」蓋住速限牌、橫拿導航卡蓋住檔位）。畫面上的東西換了一組、教練的話換了、轉方向時馬上重排，平常半秒（30 幀）才量一次；每一幀只比對「哪些東西開著」（hpSig，不量版面）。位置沒變就不寫樣式
+// 瀏海、動態島、橫拿、平板、英文長句都照實際大小算（1.8.0 寫死位置，「ETC 卡」蓋住速限牌、橫拿導航卡蓋住檔位）。畫面上的東西換了一組、教練的話換了、轉方向時馬上重排，有小卡開著時半秒（30 幀）量一次，沒有小卡就不量；每一幀只比對「哪些東西開著」（hpSig，不量版面）。位置沒變就不寫樣式
 const HP={n:0,sig:'',G:3};
 function hpBox(e){if(!e||e.hidden)return null;const r=e.getBoundingClientRect();if(r.width<4||r.height<4)return null;const s=getComputedStyle(e);return s.visibility==='hidden'||s.display==='none'?null:{l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height};}
 function hpHit(a,O){for(const o of O)if(a.l<o.r+HP.G&&a.r>o.l-HP.G&&a.t<o.b+HP.G&&a.b>o.t-HP.G)return o;return null;}
@@ -36606,13 +36606,15 @@ function hudPlace(){const hud=$('hud'),app=$('app');if(!hud||state!=='run')retur
  const ft=$('fyToast'),fb=tm?hpBox(ft):null;if(fb){const a=hpSlide(fb.w,fb.h,fb.l,innerHeight*(land?.34:.44),'d',O,K);if(a){hpSet(ft,a,{x:1});O.push(a);}}
  // 「防滑介入」這類小燈：放在正中間，擋到時速、檔位就往下讓
  const wn=$('m9warn'),wb=hpBox(wn);if(wb&&wb.w>8){const T=K.t+52,a=hpSlide(wb.w,wb.h,wb.l,T,'d',O,K);if(a)hpSet(wn,a,{x:1});}
- HP.sig=hpSig();}
+ HP.any=HP_IDS.some(id=>{const e=$(id);return e&&!e.hidden;});HP.sig=hpSig();}
+// 會排位的小卡；一張都沒開（一般練習）時，除了教練的話換了、轉方向，完全不量版面
+const HP_IDS=['rtCard','rtBl','exEtc','nvCnt','tnTurn','fyCard','fyDist','fyToast','schHud','c161Dmg','nvCard','fkSub','exChip','exNo'];
 function hpSig(){let s=innerWidth+'x'+innerHeight+(L?L.key:'');for(const id of['gmLim','rtCard','rtBl','exEtc','nvCnt','tnTurn','fyCard','fyDist','fyToast','schHud','c161Dmg','nvCard','fkSub','exChip','exNo','m9left','demoBar','padBar']){const e=$(id);s+=!e||e.hidden?'0':e.classList.contains('top')?'2':'1';}
  const w=$('m9warn');if(w)for(const c of w.children)s+=c._on?'1':'0';return s+(coachEl.hidden||coachEl.classList.contains('v23-out')?'':coachEl.textContent);}
 function hudUnder(){HP.sig='';}
 function fkTopLayout(){HP.sig='';}
-{const _uh=updateHud;updateHud=function(){const r=_uh.apply(this,arguments);if(state==='run')try{if(++HP.n>=30||hpSig()!==HP.sig){HP.n=0;hudPlace();}}catch(e){HP.sig=hpSig();fkLog(e,'lay');}return r;};}
-{const st=document.createElement('style');st.textContent='#hud .fk-sub,#hud .ex-no{box-sizing:border-box}@media (orientation:portrait) and (max-width:350px){#app.touch-mode #hud.hp-ex .m9-left{max-width:112px}#app.touch-mode #hud .m9-gear{width:132px}#app.touch-mode #hud .m9-spd{gap:5px;padding:0 8px;box-sizing:border-box;max-width:calc(100vw - 164px);overflow:hidden}}@media (orientation:portrait){html.gm-app #app.touch-mode #hud.hp-nar #coach,#app.touch-mode #hud.hp-nar:not(.rt-nar) #coach{box-sizing:border-box;max-width:var(--hp-cw)!important;-webkit-line-clamp:3;line-clamp:3;max-height:calc(3.9em + 14px)}}'+
+{const _uh=updateHud;updateHud=function(){const r=_uh.apply(this,arguments);if(state==='run')try{if(HP.any&&++HP.n>=30||hpSig()!==HP.sig){HP.n=0;hudPlace();}}catch(e){HP.sig=hpSig();fkLog(e,'lay');}return r;};}
+{const st=document.createElement('style');st.textContent='#hud .fk-sub,#hud .ex-no{box-sizing:border-box}@media (orientation:portrait) and (max-width:350px){#app.touch-mode #hud.hp-ex .m9-left{max-width:112px}#app.touch-mode #hud .ex-etc{font-size:12px;padding:8px 8px}#app.touch-mode #hud .m9-gear{width:132px}#app.touch-mode #hud .m9-spd{gap:5px;padding:0 8px;box-sizing:border-box;max-width:calc(100vw - 164px);overflow:hidden}}@media (orientation:portrait){html.gm-app #app.touch-mode #hud.hp-nar #coach,#app.touch-mode #hud.hp-nar:not(.rt-nar) #coach{box-sizing:border-box;max-width:var(--hp-cw)!important;-webkit-line-clamp:3;line-clamp:3;max-height:calc(3.9em + 14px)}}'+
  '@media (orientation:landscape){html[lang="en"] #app.touch-mode #hud.hp-nl #coach{box-sizing:border-box;left:var(--hp-cl)!important;max-width:var(--hp-cw)!important;-webkit-line-clamp:3;line-clamp:3;max-height:calc(3.9em + 14px)}#app.touch-mode #hud .nv-card{width:250px;left:calc(env(safe-area-inset-left,0px) + 12px);right:auto;top:116px}#app.touch-mode #hud .nv-cnt{flex-direction:row}#app.touch-mode #hud .fy-dist{padding:5px 10px;gap:4px}#app.touch-mode #hud .fy-fig{height:44px}#app.touch-mode #hud .fy-card{padding:3px 8px 3px 4px}#app.touch-mode #hud .fk-sub,#app.touch-mode #hud .fk-sub.top{padding:6px 10px 7px}#app.touch-mode #hud .fk-sub .fk-ic,#app.touch-mode #hud .fk-sub .fk-tag{display:none}#app.touch-mode #hud .fk-sub .fk-sh{float:right;margin:0 0 2px 8px}#app.touch-mode #hud .fk-sj{font-size:15.5px;margin-top:0}#app.touch-mode #hud .ex-no{grid-template-columns:auto auto auto auto}#app.touch-mode #hud .ex-no span{white-space:normal;font-size:12px;padding:6px 6px;display:grid;place-items:center}}'+
  '@media (orientation:portrait){html.gm-app #app.touch-mode #hud .gm-lim{top:calc(var(--sat) + 168px)}html.gm-app #app.fy-on.touch-mode #hud .coach{top:calc(var(--sat) + 214px)!important}}';document.head.appendChild(st);}
 function fkSubHide(){const e=$('fkSub');if(e)e.hidden=true;clearTimeout(FK.subT);}
