@@ -1,5 +1,6 @@
 # 日本自駕道場：把上架資料（說明、關鍵字、網址、版權、類別、截圖；審查備註和聯絡人要在 App Store Connect 手動填，原稿在 appstore/review/notes.txt）傳到 App Store Connect
 # 只更新資料，不會送審；送審要在 App Store Connect 自己按
+# 截圖：先刪掉這個版本 zh-Hant、en-US 的舊截圖，再傳 appstore/screenshots/<語言>/01_…～10_….png（照檔名排）。預覽影片不碰（沒有給影片資料夾，也沒有開 overwrite_preview_videos）。只改文字、不換圖時改回 --skip_screenshots true
 name: App Store 上架資料
 on:
   workflow_dispatch:
@@ -36,7 +37,8 @@ jobs:
             --app_version 1.8.1 --platform ios \
             --metadata_path appstore/metadata \
             --skip_binary_upload true --skip_app_version_update false \
-            --skip_screenshots true \
+            --screenshots_path appstore/screenshots \
+            --skip_screenshots false --overwrite_screenshots true \
             --submit_for_review false --automatic_release false \
             --run_precheck_before_submit false \
             --force true 2>&1 | tee "$RUNNER_TEMP/deliver.log" || {

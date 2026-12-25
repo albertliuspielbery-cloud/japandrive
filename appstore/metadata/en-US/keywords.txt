@@ -1,1 +1,1 @@
-rental,car,trip,traffic,signs,winter,ice,skid,hokkaido,okinawa,kyoto,fuji,tourist,etc,simulator
+rental,car,trip,traffic,signs,winter,ice,hokkaido,niseko,okinawa,kyoto,hakone,fuji,etc,simulator
