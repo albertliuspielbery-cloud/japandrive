@@ -1,0 +1,9 @@
+// [1.8.1-FLICK] 在本機 Chromium 先試跑模擬器流程（不用 Mac）：假的 8765 伺服器＋同一份 simrun.js，確認流程走得完
+// 用法：node tools/flick/simbuild.js app/www/index.html app/www/__sim.html && JOBS='[{"t":"fixed","q":"hi","sc":["city"],"n":2},{"t":"drive","q":"hi","sc":["city"],"rec":1,"sec":2}]' flock … node tools/flick/simlocal.js
+const http=require('http'),fs=require('fs'),path=require('path');const env=require('../lib/env');const {chromium}=require('playwright-core');
+(async()=>{const jobs=process.env.JOBS,src=path.join(path.dirname(env.app),'__sim.html');if(jobs)fs.writeFileSync(src,fs.readFileSync(src,'utf8').replace(/const J=\[.*?\],HQ=/,()=>'const J='+jobs+',HQ='));
+ let pg,done,n=0;const fin=new Promise(r=>done=r);
+ http.createServer(async(q,r)=>{const u=new URL(q.url,'http://x'),g=k=>u.searchParams.get(k);let o='ok';if(u.pathname==='/log')console.log(g('m').slice(0,700));else if(u.pathname==='/left')o='1';else if(u.pathname==='/shot'){n++;const b=await pg.screenshot();if(process.env.OUT){const d=path.join(process.env.OUT,g('d'));fs.mkdirSync(d,{recursive:true});fs.writeFileSync(path.join(d,g('n')+'.png'),b);}}else if(u.pathname==='/info')console.log('info',g('d'),g('j').length);else if(u.pathname==='/rec')console.log('rec',g('on'),g('n'));else if(u.pathname==='/done')done();r.writeHead(200,{'access-control-allow-origin':'*'});r.end(o);}).listen(8765,'127.0.0.1');
+ const br=await chromium.launch({executablePath:env.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--force-color-profile=srgb','--ignore-gpu-blocklist']});
+ const ctx=await br.newContext({viewport:{width:440,height:956},deviceScaleFactor:3,isMobile:true,hasTouch:true});pg=await ctx.newPage();pg.on('pageerror',e=>console.log('PAGEERR',e.message));
+ await pg.goto(env.http+src.slice(0),{timeout:300000});await Promise.race([fin,new Promise(r=>setTimeout(r,600000))]);console.log('shots',n);await br.close();process.exit(0);})();
