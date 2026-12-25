@@ -36568,26 +36568,25 @@ function hpSet(e,a,o){const S=e.style,P=o||{},f=getComputedStyle(e).position==='
  q('top',Math.round(a.t-f.top)+'px');q('bottom','auto');if(P.r){q('right',Math.round(f.right-a.r)+'px');q('left','auto');}else if(!P.x){q('left',Math.round(a.l-f.left)+'px');q('right','auto');}e._hp=1;return a;}
 function hudPlace(){const hud=$('hud'),app=$('app');if(!hud||state!=='run')return;const tm=app.classList.contains('touch-mode'),land=innerWidth>innerHeight,q=x=>document.querySelector(x),cs=getComputedStyle(document.documentElement),sa=k=>parseFloat(cs.getPropertyValue(k))||0;
  const K={l:sa('--sal')+8,t:sa('--sat')+4,r:innerWidth-sa('--sar')-8,b:innerHeight-sa('--sab')-4},O=[],add=e=>{const b=hpBox(e);if(b)O.push(b);return b;};
- const ee=$('exEtc');hud.classList.toggle('hp-ex',!!ee&&!ee.hidden);const gear=add($('m9gear'));add($('m9spd'));const left=add($('m9left')),wh=add($('wheelpad')),pd=add(q('#touch .pedalpad'));add($('padBar'));add($('demoBar'));for(const b of hud.querySelectorAll('.hud-btns button,#m9moreBtn,#bPause'))add(b);
- if(!tm)for(const x of['.lvl','.cluster','.timer'])add(hud.querySelector(x));
+ const ee=$('exEtc');hud.classList.toggle('hp-ex',!!ee&&!ee.hidden);const gear=add($('m9gear'));add($('m9spd'));const left=add(tm?$('m9left'):hud.querySelector('.lvl')),wh=add($('wheelpad')),pd=add(q('#touch .pedalpad'));add($('padBar'));add($('demoBar'));for(const b of hud.querySelectorAll('.hud-btns button,#m9moreBtn,#bPause'))add(b);
+ if(!tm)for(const x of['.cluster','.timer'])add(hud.querySelector(x));
  const lim=$('gmLim'),card=$('rtCard'),y0=(gear?gear.b:K.t+56)+5,xr=gear?gear.r:K.r-4,floor=Math.min(wh?wh.t:1e4,pd?pd.t:1e4,K.b);
  // 右轉關的號誌小卡：直拿在檔位下面，速限牌讓到它左邊（左邊放不下就排到下面）
  if(lim&&lim._hpl){lim._hpl=0;if(!land||!tm){lim.style.removeProperty('right');lim.style.removeProperty('top');}}
- let cb=null;if(card&&!card.hidden){rtCardPos();if(!land){const r=hpBox(card);if(r)cb=hpSlide(r.w,r.h,xr-r.w,y0+2,'d',O,K);if(cb)hpSet(card,cb,{r:1});}else cb=hpBox(card);if(cb){O.push(cb);
+ let cb=null;if(card&&!card.hidden){rtCardPos();if(!land||!tm){const r=hpBox(card),l2=!tm&&hpBox(lim);if(r)cb=hpSlide(r.w,r.h,xr-r.w,y0+2,'d',l2?O.concat(l2):O,K);if(cb)hpSet(card,cb,{r:1});}else cb=hpBox(card);if(cb){O.push(cb);
    const m=!land&&hpBox(lim);if(m&&hpHit(m,[cb])){const a=hpSlide(m.w,m.h,cb.l-8-m.w,cb.t,'d',O,{...K,b:cb.t+m.h+3})||hpSlide(m.w,m.h,xr-m.w,cb.b+6,'d',O,K);if(a){const hr=hud.getBoundingClientRect();lim._hpl=1;lim._g20=null;lim.style.setProperty('right',Math.round(hr.right-a.r)+'px','important');lim.style.setProperty('top',Math.round(a.t-hr.top)+'px','important');}}}}
  add(lim);if(card&&!card.hidden)rtNar();
  // 右邊一欄：ETC 卡、轉錯／聽懂、轉彎卡、車損
  const fd=$('fyDist');if(fd&&fd._hp&&!land){for(const k of['left','right','top','bottom'])fd.style.removeProperty(k);fd._hp=0;}/* 渡輪的車距：直拿照原本的位置，橫拿原本壓在時速上 */
  for(const id of['exEtc','nvCnt','tnTurn','fyDist','c161Dmg']){const e=$(id),r=id==='fyDist'&&!(land&&tm)?null:hpBox(e);if(!r)continue;const w=r.w,h=r.h,a=hpSlide(w,h,xr-w,y0,'d',O,{...K,b:land?K.b:Math.min(floor,innerHeight*.6)})||hpSlide(w,h,xr-w,y0,'l',O,K);if(a){hpSet(e,a,{r:1});O.push(a);}else O.push(r);}
- if(!tm){HP.sig=hpSig();return;}
  const rb=$('rtBl');if(rb&&!rb.hidden){rtBtnPos();add(rb);}
  // 橫拿：導航卡在左上資訊下面
  const nv=$('nvCard'),en=typeof I18N!=='undefined'&&I18N.on;let nb=null;const stack=[...document.querySelectorAll('.fk-stk')].filter(e=>hpBox(e)&&!(land&&e.id==='fkSub')).sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0)),lx=left?left.l:K.l+4;
  const place=(e,t)=>{if(e.id==='fkSub'){e.style.setProperty('width',Math.min(560,K.r-K.l-8)+'px','important');e.style.setProperty('margin','0','important');}const r=hpBox(e);let a=hpSlide(r.w,r.h,Math.min(r.l,lx),t,'d',O,land?{...K,b:floor}:K);if(!a&&land)a=hpSlide(r.w,r.h,lx,t,'r',O,K)||hpSlide(r.w,r.h,lx,t,'d',O,K);if(a){hpSet(e,a);O.push(a);}else{O.push(r);a=r;}return a;};
  if(land&&nv&&stack[0]===nv){nb=place(nv,(left?left.b:K.t+60)+5);stack.shift();}
  // 教練的話：右邊有牌子、小卡時不要寫到牌子上，放窄一點、多折一行
- const co=coachEl;if(en)i18nCoachPlace();const c0=co&&!co.hidden&&!co.classList.contains('v23-out')?hpBox(co):null;let cw='',cl='';
- if(!land&&!en){const L0=c0?c0.l:32,T0=c0?c0.t:(left?left.b+8:170);let m=innerWidth;for(const o of O)if(o.l>L0+90&&o.t<T0+66&&o.b>T0)m=Math.min(m,o.l);if(m<innerWidth-12)cw=Math.max(150,Math.round(m-8-L0))+'px';}
+ const co=coachEl;if(en&&tm)i18nCoachPlace();const c0=co&&!co.hidden&&!co.classList.contains('v23-out')?hpBox(co):null;let cw='',cl='';
+ if(!tm){}else if(!land&&!en){const L0=c0?c0.l:32,T0=c0?c0.t:(left?left.b+8:170);let m=innerWidth;for(const o of O)if(o.l>L0+90&&o.t<T0+66&&o.b>T0)m=Math.min(m,o.l);if(m<innerWidth-12)cw=Math.max(150,Math.round(m-8-L0))+'px';}
  else if(land&&en){const T0=I18N.ctop||120,L0=nb&&nb.t<T0+56&&nb.b>T0?nb.r+8:K.l+4;let m=K.r;for(const o of O)if(o.l>L0+120&&o.t<T0+62&&o.b>T0)m=Math.min(m,o.l);if(L0>K.l+4||m<L0+512){cl=Math.round(L0)+'px';cw=Math.max(160,Math.round(m-8-L0))+'px';}}
  const ck=cw+'|'+cl;if(ck!==HP.ck){HP.ck=ck;hud.style.setProperty('--hp-cw',cw||'none');hud.style.setProperty('--hp-cl',cl||'auto');hud.classList.toggle('hp-nar',!!cw);hud.classList.toggle('hp-nl',!!cl);if(en){I18N.cfit=null;i18nCoachFit();}}
  if(c0)add(co);
