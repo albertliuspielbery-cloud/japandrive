@@ -34,7 +34,7 @@ const start=async(init,W=390,H=844)=>{const P=await open(W,H,1,{init});await P.p
 const done=async P=>{errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::/.test(e)));await P.br.close();};
 (async()=>{
  if(want('files')){const rd=f=>fs.readFileSync(path.join(ROOT,f),'utf8'),h=rd('index.html'),v=/APP_VERSION='([\d.]+)'/.exec(h)[1],g=+/const GAME_VERSION='(\d+)'/.exec(h)[1],pb=[...rd('app/ios/App/App.xcodeproj/project.pbxproj').matchAll(/MARKETING_VERSION = ([\d.]+);/g)].map(m=>m[1]),wf=[/--app_version ([\d.]+)/.exec(rd('.github/workflows/ios-metadata.yml'))[1],/APP_VERSION: ([\d.]+)/.exec(rd('.github/workflows/ios-previews.yml'))[1]];
-  ok('files-version',v==='1.8.0'&&g>32&&pb.length===2&&[...pb,...wf].every(x=>x===v),{v,g,pb,wf});ok('files-terms',(h.match(/TERMS_VERSION='[^']+'/g)||[]).join()==="TERMS_VERSION='2026-10-21.1'",h.match(/TERMS_VERSION='[^']+'/g));
+  ok('files-version',v==='1.8.1'&&g>33&&pb.length===2&&[...pb,...wf].every(x=>x===v),{v,g,pb,wf});ok('files-terms',(h.match(/TERMS_VERSION='[^']+'/g)||[]).join()==="TERMS_VERSION='2026-10-21.1'",h.match(/TERMS_VERSION='[^']+'/g));
   // 1.8 段落以外的程式（版號兩行不算）要和 1.7.0 一字不差：比對指紋（tools/m18/base17.json；雲端沒有舊 commit）。真的要改區塊以外的地方，改完跑 BASE=1 重存並在 commit 說明
   const fp=NUM.outside18(h),B=JSON.parse(rd('tools/m18/base17.json'));let df='';if(fp.sha!==B.sha)try{const o=NUM.outside18(cp.execSync('git show c4d1cd3:index.html',{cwd:ROOT,maxBuffer:1<<26,stdio:['ignore','pipe','ignore']}).toString());df=fp.lines.map((l,i)=>[i+1,l]).filter(([i,l])=>l!==o.lines[i-1]).slice(0,4).map(x=>[x[0],x[1].slice(0,120)]);}catch(e){}
   ok('files-only-blocks-changed',fp.sha===B.sha&&fp.lines.length===B.n,{n:[fp.lines.length,B.n],df});

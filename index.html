@@ -870,6 +870,8 @@ const MAT={
 const shadowTex=canvasTex(64,128,(g,w,h)=>{const gr=g.createRadialGradient(32,64,4,32,64,31.5);gr.addColorStop(0,'rgba(0,0,0,.9)');gr.addColorStop(.7,'rgba(0,0,0,.62)');gr.addColorStop(1,'rgba(0,0,0,0)');g.save();g.scale(1,1.9);g.translate(0,-30);g.fillStyle=gr;g.fillRect(0,0,w,h);g.restore();});
 const shadowMat=new THREE.MeshBasicMaterial({map:shadowTex,transparent:true,depthWrite:false,opacity:.62,fog:true,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
 const shadowGeo=new THREE.PlaneGeometry(3.0,5.8);shadowGeo.rotateX(-Math.PI/2);
+// 動物腳下的影子：照身體的長寬算（影子圖往外淡掉，所以比身體大一點）。以前熊是寫死的 2.1×6.7 公尺，橫越馬路時腳下像一條黑線
+function aniShadow(g,geo){if(!geo.boundingBox)geo.computeBoundingBox();const b=geo.boundingBox,w=Math.min(b.max.x-b.min.x,1.1)*1.7,l=(b.max.z-b.min.z)*1.12,m=addShadow(g,w/3,l/5.8);m.position.z=(b.max.z+b.min.z)/2;return m;}
 function addShadow(g,sx,sz){const m=new THREE.Mesh(shadowGeo,shadowMat);m.scale.set(sx||1,1,sz||1);m.position.y=0.06;m.renderOrder=1;g.add(m);return m;}
 function mergeGeo(list){let n=0;const gs=list.map(g=>{g=g.index?g.toNonIndexed():g;n+=g.attributes.position.count;return g;});const out=new THREE.BufferGeometry();
  for(const k of['position','normal','uv','color']){if(!gs.every(g=>g.attributes[k]))continue;const sz=gs[0].attributes[k].itemSize,a=new Float32Array(n*sz);let o=0;for(const g of gs){a.set(g.attributes[k].array,o);o+=g.attributes[k].array.length;}out.setAttribute(k,new THREE.BufferAttribute(a,sz));}return out;}
@@ -4926,12 +4928,12 @@ queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const r=_bw(lv)
 const V19_SAVE={on:false,hc:new THREE.Color(),hg:new THREE.Color()},_v19c=new THREE.Color();
 const V19_OV=(()=>{const d=document.createElement('div');d.id='v19adapt';d.style.cssText='position:absolute;inset:0;pointer-events:none;opacity:0;background:#000;z-index:1';const cv=renderer.domElement;if(cv.parentNode)cv.parentNode.insertBefore(d,cv.nextSibling);return d;})();
 function v19Frame(P){const lv=L,on=!!(lv&&lv.v19&&world&&state!=='menu');V19.sea.value=on?v19SeaN(lv):0;
- if(!on){V19_RAIN.visible=false;if(V19.adapt>0){V19.adapt=0;V19_OV.style.opacity=0;}return;}
+ if(!on){V19.rain=0;V19.rw=null;V19_RAIN.visible=false;if(V19.adapt>0){V19.adapt=0;V19_OV.style.opacity=0;}return;}
  const S=V19_SAVE;S.on=true;S.hc.copy(hemi.color);S.hg.copy(hemi.groundColor);const sea=v19SeaN(lv),dt=VIS.dt||1/60,camS=clamp(sim.s-(VIEW.cockpit?0:5.5),0,totalLen),day=P.key==='day';
  if(sea){scene.fog.color.multiply(_v19c.setRGB(.93,.99,1.05));if(day){scene.fog.color.lerp(_v19c.setHex(sea===1?0xc4d8e8:0xd2d8dc),.55);visDome.material.uniforms.top.value.lerp(_v19c.setHex(sea===1?0x2f6bb8:0x4b78ad),.6);}
   scene.background.copy(scene.fog.color);hemi.groundColor.setHex(sea===1?0x56603c:0x5e5440);sun.intensity*=1.05;hemi.intensity*=.9;}
  // rain cell (Okinawa): darker, greyer, streaks
- const rk=lv.rainAt?lv.rainAt(camS):0;V19.rain+=(rk-V19.rain)*clamp(dt*1.5,0,1);const R=V19.rain;
+ const rk=lv.rainAt?lv.rainAt(camS):0;if(V19.rw!==world||Math.abs(camS-V19.rs)>30){V19.rw=world;V19.rain=rk;}V19.rs=camS;V19.rain+=(rk-V19.rain)*clamp(dt*1.5,0,1);if(rk<=0&&V19.rain<.004)V19.rain=0;const R=V19.rain;
  V19_RAIN.visible=R>.02&&QL.lvl<4;if(R>.001){scene.fog.color.lerp(_v19c.setRGB(.62,.66,.7).multiplyScalar(day?1:.5),.6*R);scene.background.copy(scene.fog.color);sun.intensity*=1-.65*R;hemi.intensity*=1-.25*R;
   visDome.material.uniforms.top.value.lerp(_v19c.setRGB(.5,.55,.6),.7*R);const u=V19_RAIN.material.uniforms;u.t.value=VIS.t;u.cam.value.copy(camera.position);u.k.value=R*(QL.lvl>=2?.7:1);u.px.value=renderer.domElement.height*.55;u.b.value=Math.max(P.flake||1,.3);}
  // tunnel: dark inside (lamps light the tube), black flash entering, white flash leaving
@@ -6771,7 +6773,7 @@ Object.assign(GCARS.kei,{P:33000});Object.assign(GCARS.hiace,{P:88000});if(CARS.
 applyCar(settings.car);
 
 /* ===== [GAME] v12 關於頁（發行：星光工作室 Starlight Studio（個人開發者）） ===== */
-const GAME_VERSION='33';   // 從第 11 版（v11）起算的發布版號
+const GAME_VERSION='34';   // 從第 11 版（v11）起算的發布版號
 const GABOUT_SRC=['JAF（日本自動車連盟）雪道・冰路煞車距離實測','NEXCO 東日本／中日本：冬季高速公路與速度規制資訊','北海道廳・北海道開發局：冬季道路安全與車距建議','國土交通省：道路標識一覽','警察廳：交通規則（交通の方法に関する教則）','各地方自治體與租車公司的冬季駕駛指南'];
 function gameAboutEl(){let el=$('gmAbout');if(el)return el;el=gameEl('div','overlay gm-book gm-about',null,$('app'));el.id='gmAbout';el.hidden=true;el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-labelledby','gmAboutT');
  el.innerHTML='<div class="sheet"><div class="gm-bhead"><div><div class="eyebrow">About</div><h2 class="title" id="gmAboutT">日本自駕道場</h2></div><button class="btn" id="gmAboutX" type="button">關閉</button></div>'+
@@ -7197,7 +7199,7 @@ function gameCertMake(name){const out=$('gmCertOut');out.innerHTML='';const F=gF
 {const st=document.createElement('style');st.textContent='@media (max-width:430px){.gm-tab{font-size:13px;letter-spacing:-.3px}}';document.head.appendChild(st);}
 
 /* ===== [GAME] v18 App 模式（Capacitor／WKWebView）：原生震動、證書分享、安全區、啟動畫面、外部連結、存檔備份 ===== */
-const GAPP=!!window.__APP,APP_VERSION='1.8.0';
+const GAPP=!!window.__APP,APP_VERSION='1.8.1';
 const gCap=()=>window.Capacitor||null;
 const gPlug=n=>{const cap=gCap();try{return cap&&((cap.Plugins&&cap.Plugins[n])||(cap.registerPlugin&&cap.registerPlugin(n)))||null;}catch(e){return null;}};
 function gAppErr(e,where){try{__elog(e,where);}catch(_){}}
@@ -10246,7 +10248,9 @@ function v23Animal(t,lod){const B=new V23B(),seg=lod?5:9,L=h=>new THREE.Color(h)
  B.add(v23Tube(bp,br,seg+5,bodyCol));
  if(t==='boar'){const rp=[],rr=[];for(let i=1;i<n-1;i++){const[x,y,z]=bp[i],r=br[i];if(i<2||i>n-3)continue;rp.push([0,y+r[1]*.93,z]);rr.push([.022,.05+.03*Math.exp(-Math.pow(i/(n-1)-.68,2)/.04)]);}
   rp.unshift([0,rp[0][1]-.02,rp[0][2]-.04]);rr.unshift([0,0]);rp.push([0,rp[rp.length-1][1]-.01,rp[rp.length-1][2]+.05]);rr.push([0,0]);B.add(v23Tube(rp,rr,6,()=>L('#17120d')));}   // bristle ridge along the spine
- B.add(v23Tube(P.neck,P.nr,seg+1,(x,y,z,s)=>t==='serow'&&s<-.65&&y>1.08?L(P.throat):t==='tanuki'&&s<0?L(P.mask):mix(C.side,C.back,(s+.2))),null,0,[0,0,0,0,0]);
+ // 脖子兩頭各多一節，插進身體和頭裡（以前兩頭是空的，狐狸、貓、狸、山豬、羚羊的頭和身體看起來是斷開的）；尾巴根也插進身體。鹿原本就連著
+ const nk=t!=='deer',bl=P.z[1]-P.z[0],nP=nk?[[0,P.y+(P.neck[0][1]-P.y)*.45+(P.tilt?P.tilt*.25:0),P.z[1]-bl*.24],...P.neck,P.head[1]]:P.neck,nR=nk?[[P.rx*.8,P.ry*.8],...P.nr,[P.hr[1][0]*.82,P.hr[1][1]*.82]]:P.nr;
+ B.add(v23Tube(nP,nR,seg+1,(x,y,z,s)=>t==='serow'&&s<-.65&&y>1.08?L(P.throat):t==='tanuki'&&s<0?L(P.mask):mix(C.side,C.back,(s+.2))),null,0,[0,0,0,0,0]);
  const headCol=(x,y,z,s,i)=>{let c=mix(C.face,C.back,(s-.2));if(t==='macaque')c=z>P.head[2][2]-.012&&s<.5?C.face:mix(C.back,C.side,.4);if(t==='fox'&&s<-.2)c=L(P.tip);if(t==='tanuki'){const h=P.head;c=s>.55?L('#c4b296'):z>h[3][2]-.012?L('#cdbca2'):z>h[1][2]-.015&&s>-.4?L(P.mask):L('#a8957a');}if(t==='boar'&&i>=3)c=L(P.snout);return c;};
  B.add(v23Tube(P.head,P.hr,seg+1,headCol),null,0,[2,0,P.hz,0,0]);
  B.add(T3(SPH(P.hr[1][0]*.18,5,4),0,P.head[P.head.length-2][1],P.head[P.head.length-1][2]),'#141210',0,[2,0,P.hz,0,0]);   // nose
@@ -10257,7 +10261,7 @@ function v23Animal(t,lod){const B=new V23B(),seg=lod?5:9,L=h=>new THREE.Color(h)
  if(t==='serow')for(const sx of[-1,1])B.add(v23Tube([[sx*.04,1.36,.6],[sx*.05,1.45,.57],[sx*.05,1.5,.53]],[[.018,.018],[.012,.012],[.002,.002]],4,()=>L('#141312')),null,0,[2,0,P.hz,0,0]);
  if(t==='boar')for(const sx of[-1,1])B.add(T3(new THREE.ConeGeometry(.014,.08,4),sx*.07,.49,.95,-1.,0,0),'#ece4d4',0,[2,0,P.hz,0,0]);
  // tail (swishes a little)
- const tp=P.tail,trr=P.tr.map(r=>[r,r]);B.add(v23Tube(tp,trr,6,(x,y,z,s,i)=>t==='fox'&&i===tp.length-1?L(P.tip):t==='tanuki'&&i%2?L(P.mask):t==='deer'?L('#f2ede4'):C.back),null,0,[1,tp[0][1],tp[0][2],.25,1.5]);
+ const tp=P.tail,trr=P.tr.map(r=>[r,r]),tk=nk?1:0,tP=nk?[[0,P.y+(tp[0][1]-P.y)*.5,P.z[0]+bl*.16],...tp]:tp,tR=nk?[[Math.max(.012,P.tr[0]*.8),Math.max(.012,P.tr[0]*.8)],...trr]:trr;B.add(v23Tube(tP,tR,6,(x,y,z,s,i)=>t==='fox'&&i===tP.length-1?L(P.tip):t==='tanuki'&&(i-tk)%2===1?L(P.mask):t==='deer'?L('#f2ede4'):C.back),null,0,[1,tp[0][1],tp[0][2],.25,1.5]);
  // legs: hip → knee → hock / wrist → hoof; diagonal pairs move together (trot)
  const[hx,hzF,hzB]=P.hip;for(const[sx,hz,ph,front]of[[1,hzF,1,1],[-1,hzF,-1,1],[1,hzB,-1,0],[-1,hzB,1,0]]){const hy=P.y-P.ry*.25,Lg=P.legL,r=P.legR;
   const pts=[[sx*hx,hy,hz],[sx*hx,hy-Lg*.45,hz+(front?.02:-.06)],[sx*hx,hy-Lg*.8,hz+(front?-.01:.03)],[sx*hx,.03,hz+.02],[sx*hx,0,hz+.03]];
@@ -17304,7 +17308,7 @@ function i18nClip(s,N){if(!s||s.length<=N)return s;const h=s.slice(0,N+1);let i=
 function i18nCoachFit(){const c=coachEl;if(!c||c.hidden||!M9.on)return;const t=c.textContent;if(t===I18N.cfit)return;i18nCoachPlace();
  if(c.scrollHeight>c.clientHeight+2){const w=t.replace(/…$/,'').split(' ');while(w.length>3&&c.scrollHeight>c.clientHeight+2){w.pop();c.textContent=w.join(' ').replace(/[\s,;:–—(-]+$/,'')+'…';}}I18N.cfit=c.textContent;}
 // 教練提示的上緣＝左上資訊卡、檔位、速限牌、示範列裡最下面的那個再往下 8px
-function i18nCoachPlace(){let b=0;for(const s of['#m9left','#hud .m9-gear','#gmLim','#padBar','#demoBar']){const e=document.querySelector(s);if(!e||e.hidden)continue;const q=e.getBoundingClientRect();if(q.height&&q.bottom>0&&q.bottom<innerHeight*0.6)b=Math.max(b,q.bottom);}
+function i18nCoachPlace(){let b=0;for(const s of['#m9left','#hud .m9-gear','#gmLim','#padBar','#demoBar'].concat(innerHeight>innerWidth?['#exEtc','#nvCnt','#c161Dmg']:[])){const e=document.querySelector(s);if(!e||e.hidden)continue;const q=e.getBoundingClientRect();if(q.height&&q.bottom>0&&q.bottom<innerHeight*0.6)b=Math.max(b,q.bottom);}
  const v=Math.round(Math.max(56,b)+8);if(v!==I18N.ctop){I18N.ctop=v;document.documentElement.style.setProperty('--en-coach-top',v+'px');}}
 function i18nEsc(s){return s.replace(/[.*+?^$()|[\]\\]/g,'\\$&');}
 function i18nCompile(){const P=[];const add=(k,v)=>{if(!I18N_HAN.test(k.replace(/\{\w+\}/g,'')))return;const names=[];
@@ -18946,13 +18950,13 @@ function hqInstall(){if(HQ.inst)return;HQ.inst=true;
  HQ.sea=hqMakeSea();sky.add(HQ.sea);HQ.sea.visible=false;
  HQ.glow=hqMakeGlow();scene.add(HQ.glow);HQ.glow.visible=false;HQ.refl=hqMakeRefl();scene.add(HQ.refl);HQ.refl.visible=false;
  const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);if(HQ.on)try{hqSkyFrame();}catch(e){if(!HQ.err){HQ.err=1;__elog(e,'hq frame');console.error(e);}}return r;};
- const _r=renderer.render;renderer.render=function(sc,cm){if(sc!==scene||!HQ.rec.length)return _r.call(this,sc,cm);try{return _r.call(this,sc,cm);}finally{hqUndo();HQ.info=VIS.info;if(HQ.projDirty){HQ.projDirty=false;camera.updateProjectionMatrix();}}};}
+ const _r=renderer.render;renderer.render=function(sc,cm){if(sc!==scene)return _r.call(this,sc,cm);/* 要還原的東西是在裡面（visFrame）才記的，不能在畫之前就判斷沒有東西要還原：以前每兩幀才還原一次，光線一幀深、一幀淺 */try{return _r.call(this,sc,cm);}finally{if(HQ.rec.length){hqUndo();HQ.info=VIS.info;}if(HQ.projDirty){HQ.projDirty=false;camera.updateProjectionMatrix();}}};}
 function hqSkySet(on){on=!!on;if(on)hqInstall();HQ.on=on;if(!HQ.inst)return;
  visDome.material=on?HQ.dome:HQ.dome0;if(HQ.mtn)for(const m of HQ.mtnMeshes)m.material=on?HQ.mtn:HQ.mtn0;
  if(!on){HQ.glow.visible=HQ.refl.visible=HQ.sea.visible=false;hqUndo();}}
 const _hqL=(a,b,t)=>a+(b-a)*t;
 function hqSkyFrame(){const S=hqScene(),P=S.P,H=HQ_P[S.key]||HQ_P.day,dt=VIS.dt||1/60;HQ.t+=dt;HQ.par=S;
- const wet=S.rain>0?1:S.white>.3?0:0,clouds=S.rain>0||S.snowing,over=S.rain>0||S.heavy?1:S.snowing?.7:0;
+ const wet=S.rain>0?1:S.white>.3?0:0,clouds=S.rain>0||S.snowing,over=S.heavy?1:Math.max(S.rain>0?clamp((S.rain-.02)/.33,0,1):0,S.snowing?.7:0);
  // 霧：白天清爽（變薄、略偏藍＝大氣透視），雨雪不變薄
  const fd=scene.fog.density,fmul=S.white>.2||S.heavy?1:_hqL(H.fogMul,1,over*.8);
  if(fmul!==1)hqRec(scene.fog,'density',fd*fmul);   // camera.far 不放大（多畫的東西＝多 draw call）；遠處本來就幾乎全霧
@@ -23535,7 +23539,7 @@ function tnHudEl(){if(TN.el)return TN.el;const e=document.createElement('div');e
  document.head.appendChild(st);TN.el=e;return e;}
 function tnHudPos(e){const ref=document.getElementById('tGear');let top=118,right=12;try{const sa=parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat'))||0;void sa;
   const cand=[...document.querySelectorAll('#hud *')].filter(x=>x.offsetParent&&/^(R|D|B)$/.test((x.textContent||'').trim()));if(cand.length){let b=0,r=0;for(const x of cand){const rc=x.getBoundingClientRect();if(rc.top<innerHeight*.4&&rc.left>innerWidth*.45){b=Math.max(b,rc.bottom);r=Math.max(r,rc.right);}}if(b){top=b+8;right=Math.max(8,innerWidth-r);}}}catch(e2){}void ref;
- e.style.top=top+'px';e.style.right=right+'px';}
+ if(!e._hp){e.style.top=top+'px';e.style.right=right+'px';}if(typeof hudUnder==='function')hudUnder(e);}
 function tnHud(){const J=(state==='run'&&L&&TN.J.length&&!(typeof GR!=='undefined'&&GR.on)&&!guide.demo)?tnNext():null;let show=!!J;
  try{if(show&&typeof N1V!=='undefined'&&N1V.hudOn&&VIEW.cockpit)show=false;}catch(e){}
  if(J&&state==='run'&&!guide.demo&&!guide.quiet&&!TN.said[J.s]&&sim.s>J.s-118&&sim.s<J.s-70){const t=J.dir>0?TN_SAY.R:TN_SAY.L;coach(t,'info',3.2,2);if(coachText===t)TN.said[J.s]=1;}   /* 別的提示正在顯示時，這一區間內下一幀再試 */
@@ -24368,7 +24372,7 @@ function b14Mat(){const m=new THREE.MeshStandardMaterial({vertexColors:true,roug
  m.customProgramCacheKey=()=>'b14bear';return m;}
 // 一隻熊（Group → Mesh＋地面圓影）；同種同畫質只建一次、重複使用
 function makeBear(sp){const hq=n4HQ(),key=sp+(hq?'':'_lo');let g=B14.obj[key];if(g)return g;
- g=new THREE.Group();const m=new THREE.Mesh(b14Geo(sp,!hq),hq?b14Mat():new THREE.MeshLambertMaterial({vertexColors:true}));g.add(m);addShadow(g,sp==='higuma'?.7:.52,sp==='higuma'?1.15:.85);
+ g=new THREE.Group();const m=new THREE.Mesh(b14Geo(sp,!hq),hq?b14Mat():new THREE.MeshLambertMaterial({vertexColors:true}));g.add(m);aniShadow(g,m.geometry);
  g.userData.b14={sp,mesh:m,hq,ph:0,look:0};g.visible=false;return B14.obj[key]=g;}
 function b14Hide(){for(const k in B14.obj){const g=B14.obj[k];g.visible=false;if(g.parent)g.parent.remove(g);for(let i=FLY.length-1;i>=0;i--)if(FLY[i].obj===g)FLY.splice(i,1);}B14.cur=null;}
 
@@ -36553,11 +36557,56 @@ function fkSub(o){const e=fkSubEl();FK.subLast=o;e.querySelector('.fk-tag').text
  const kw=e.querySelector('.fk-kw');kw.textContent='';for(const k of o.kw||[])gameEl('span','',null,kw).textContent=k;e.querySelector('.fk-rp').hidden=!!o.noRp;
  e.classList.toggle('top',!!o.top);e.classList.toggle('fk-stk',!!o.top);if(o.top)e.dataset.ord=2;else e.style.top='';e.classList.remove('old');e.hidden=false;clearTimeout(FK.subT);if(o.top)try{fkTopLayout();}catch(_){}FK.subT=setTimeout(()=>{if(e)e.classList.add('old');},(o.sec||7)*1000);}
 // 導航卡、提示卡排在左上資訊、檔位、教練提示的下面，不互相蓋（每 12 幀量一次）
-function fkTopLayout(){const el=[...document.querySelectorAll('.fk-stk')].filter(e=>!e.hidden&&e.offsetParent!==null||(!e.hidden&&getComputedStyle(e).position==='fixed'));if(!el.length)return;let b=0;for(const q of['#m9left','#hud .m9-gear','#hud .m9-spd','#exEtc','#nvCnt']){const e=document.querySelector(q);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.top<innerHeight*.35)b=Math.max(b,r.bottom);}
- if(coachEl&&!coachEl.hidden&&!coachEl.classList.contains('v23-out')){const r=coachEl.getBoundingClientRect();if(r.height&&r.top<innerHeight*.45)b=Math.max(b,r.bottom);}
- b=Math.max(b,60)+7;const lm=$('gmLim'),lr=lm&&!lm.hidden?lm.getBoundingClientRect():null;   // 速限牌不能被卡片蓋住：會疊到就排到牌子下面
- el.sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0));for(const e of el){if(lr&&lr.height){const w=e.getBoundingClientRect();if(w.right>lr.left-4&&w.left<lr.right+4&&b<lr.bottom+4&&b+w.height>lr.top-4)b=lr.bottom+6;}const t=Math.round(b)+'px';if(e.style.top!==t)e.style.top=t;b+=e.getBoundingClientRect().height+6;}}
-{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(L&&L.fk17&&state==='run'&&(VIS.frameN%12)===0&&innerHeight>innerWidth)fkTopLayout();}catch(e){fkLog(e,'lay');}return r;};}
+// [1.8.1] 開車畫面的小卡統一排位：量畫面上「真的在」的東西（檔位、時速、速限牌、方向盤、踏板、教練的話…），小卡從原本的位置往旁邊讓，讓到什麼都不蓋到為止。
+// 瀏海、動態島、橫拿、平板、英文長句都照實際大小算（1.8.0 寫死位置，「ETC 卡」蓋住速限牌、橫拿導航卡蓋住檔位）。畫面上的東西換了一組、轉方向時馬上重排，平常每 12 幀看一次
+const HP={n:0,sig:'',G:3};
+function hpBox(e){if(!e||e.hidden)return null;const r=e.getBoundingClientRect();if(r.width<4||r.height<4)return null;const s=getComputedStyle(e);return s.visibility==='hidden'||s.display==='none'?null:{l:r.left,t:r.top,r:r.right,b:r.bottom,w:r.width,h:r.height};}
+function hpHit(a,O){for(const o of O)if(a.l<o.r+HP.G&&a.r>o.l-HP.G&&a.t<o.b+HP.G&&a.b>o.t-HP.G)return o;return null;}
+// 從 (l,t) 往 dir 一直讓，讓到不碰 O 裡的任何東西；超出 K（可以放的範圍）就回 null
+function hpSlide(w,h,l,t,dir,O,K){for(let i=0;i<30;i++){const a={l,t,r:l+w,b:t+h,w,h};if(a.l<K.l-1||a.r>K.r+1||a.t<K.t-1||a.b>K.b+1)return null;const o=hpHit(a,O);if(!o)return a;if(dir==='d')t=o.b+HP.G+2;else if(dir==='u')t=o.t-HP.G-2-h;else if(dir==='l')l=o.l-HP.G-2-w;else l=o.r+HP.G+2;}return null;}
+function hpSet(e,a,o){const S=e.style,P=o||{},f=getComputedStyle(e).position==='fixed'?{left:0,top:0,right:innerWidth}:$('hud').getBoundingClientRect(),q=(k,v)=>{if(S.getPropertyValue(k)!==v)S.setProperty(k,v,'important');};
+ q('top',Math.round(a.t-f.top)+'px');q('bottom','auto');if(P.r){q('right',Math.round(f.right-a.r)+'px');q('left','auto');}else if(!P.x){q('left',Math.round(a.l-f.left)+'px');q('right','auto');}e._hp=1;return a;}
+function hudPlace(){const hud=$('hud'),app=$('app');if(!hud||state!=='run')return;const tm=app.classList.contains('touch-mode'),land=innerWidth>innerHeight,q=x=>document.querySelector(x),cs=getComputedStyle(document.documentElement),sa=k=>parseFloat(cs.getPropertyValue(k))||0;
+ const K={l:sa('--sal')+8,t:sa('--sat')+4,r:innerWidth-sa('--sar')-8,b:innerHeight-sa('--sab')-4},O=[],add=e=>{const b=hpBox(e);if(b)O.push(b);return b;};
+ const ee=$('exEtc');hud.classList.toggle('hp-ex',!!ee&&!ee.hidden);const gear=add($('m9gear'));add($('m9spd'));const left=add(tm?$('m9left'):hud.querySelector('.lvl')),wh=add($('wheelpad')),pd=add(q('#touch .pedalpad'));add($('padBar'));add($('demoBar'));for(const b of hud.querySelectorAll('.hud-btns button,#m9moreBtn,#bPause'))add(b);
+ if(!tm)for(const x of['.cluster','.timer'])add(hud.querySelector(x));
+ const lim=$('gmLim'),card=$('rtCard'),y0=(gear?gear.b:K.t+56)+5,xr=gear?gear.r:K.r-4,floor=Math.min(wh?wh.t:1e4,pd?pd.t:1e4,K.b);
+ // 右轉關的號誌小卡：直拿在檔位下面，速限牌讓到它左邊（左邊放不下就排到下面）
+ if(lim&&lim._hpl){lim._hpl=0;if(!land||!tm){lim.style.removeProperty('right');lim.style.removeProperty('top');}}
+ let cb=null;if(card&&!card.hidden){rtCardPos();if(!land||!tm){const r=hpBox(card),l2=!tm&&hpBox(lim);if(r)cb=hpSlide(r.w,r.h,xr-r.w,y0+2,'d',l2?O.concat(l2):O,K);if(cb)hpSet(card,cb,{r:1});}else cb=hpBox(card);if(cb){O.push(cb);
+   const m=!land&&hpBox(lim);if(m&&hpHit(m,[cb])){const a=hpSlide(m.w,m.h,cb.l-8-m.w,cb.t,'d',O,{...K,b:cb.t+m.h+3})||hpSlide(m.w,m.h,xr-m.w,cb.b+6,'d',O,K);if(a){const hr=hud.getBoundingClientRect();lim._hpl=1;lim._g20=null;lim.style.setProperty('right',Math.round(hr.right-a.r)+'px','important');lim.style.setProperty('top',Math.round(a.t-hr.top)+'px','important');}}}}
+ add(lim);if(card&&!card.hidden)rtNar();
+ // 右邊一欄：ETC 卡、轉錯／聽懂、轉彎卡、車損
+ const fd=$('fyDist');if(fd&&fd._hp&&!land){for(const k of['left','right','top','bottom'])fd.style.removeProperty(k);fd._hp=0;}/* 渡輪的車距：直拿照原本的位置，橫拿原本壓在時速上 */
+ for(const id of['exEtc','nvCnt','tnTurn','fyDist','c161Dmg']){const e=$(id),r=id==='fyDist'&&!(land&&tm)?null:hpBox(e);if(!r)continue;const w=r.w,h=r.h,a=hpSlide(w,h,xr-w,y0,'d',O,{...K,b:land?K.b:Math.min(floor,innerHeight*.6)})||hpSlide(w,h,xr-w,y0,'l',O,K);if(a){hpSet(e,a,{r:1});O.push(a);}else O.push(r);}
+ const rb=$('rtBl');if(rb&&!rb.hidden){rtBtnPos();add(rb);}
+ // 橫拿：導航卡在左上資訊下面
+ const nv=$('nvCard'),en=typeof I18N!=='undefined'&&I18N.on;let nb=null;const stack=[...document.querySelectorAll('.fk-stk')].filter(e=>hpBox(e)&&!(land&&e.id==='fkSub')).sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0)),lx=left?left.l:K.l+4;
+ const place=(e,t)=>{if(e.id==='fkSub'){e.style.setProperty('width',Math.min(560,K.r-K.l-8)+'px','important');e.style.setProperty('margin','0','important');}const r=hpBox(e);let a=hpSlide(r.w,r.h,Math.min(r.l,lx),t,'d',O,land?{...K,b:floor}:K);if(!a&&land)a=hpSlide(r.w,r.h,lx,t,'r',O,K)||hpSlide(r.w,r.h,lx,t,'d',O,K);if(a){hpSet(e,a);O.push(a);}else{O.push(r);a=r;}return a;};
+ if(land&&nv&&stack[0]===nv){nb=place(nv,(left?left.b:K.t+60)+5);stack.shift();}
+ // 教練的話：右邊有牌子、小卡時不要寫到牌子上，放窄一點、多折一行
+ const co=coachEl;if(en&&tm)i18nCoachPlace();const c0=co&&!co.hidden&&!co.classList.contains('v23-out')?hpBox(co):null;let cw='',cl='';
+ if(!tm){}else if(!land&&!en){const L0=c0?c0.l:32,T0=c0?c0.t:(left?left.b+8:170);let m=innerWidth;for(const o of O)if(o.l>L0+90&&o.t<T0+66&&o.b>T0)m=Math.min(m,o.l);if(m<innerWidth-12)cw=Math.max(150,Math.round(m-8-L0))+'px';}
+ else if(land&&en){const T0=I18N.ctop||120,L0=nb&&nb.t<T0+56&&nb.b>T0?nb.r+8:K.l+4;let m=K.r;for(const o of O)if(o.l>L0+120&&o.t<T0+62&&o.b>T0)m=Math.min(m,o.l);if(L0>K.l+4||m<L0+512){cl=Math.round(L0)+'px';cw=Math.max(160,Math.round(m-8-L0))+'px';}}
+ const ck=cw+'|'+cl;if(ck!==HP.ck){HP.ck=ck;hud.style.setProperty('--hp-cw',cw||'none');hud.style.setProperty('--hp-cl',cl||'auto');hud.classList.toggle('hp-nar',!!cw);hud.classList.toggle('hp-nl',!!cl);if(en){I18N.cfit=null;i18nCoachFit();}}
+ if(c0)add(co);
+ // 左邊一疊：導航卡、出口提示、「ETC 卡先拔出」
+ let t=(left&&left.t<innerHeight*.4?left.b:K.t+60)+5;for(const e of stack){const a=place(e,t);t=a.b+4;}
+ // 下面：不能做的事、語音字幕（排在方向盤、踏板上面；橫拿排在時速上面、方向盤和踏板中間）
+ for(const id of['exNo','fkSub']){const e=$(id);if(!hpBox(e)||(id==='fkSub'&&!land&&e.classList.contains('fk-stk')))continue;const x0=land&&wh?(wh.l<innerWidth/2?wh.r:pd?pd.r:K.l)+8:K.l+4,x1=land&&pd?(pd.l>innerWidth/2?pd.l:wh?wh.l:K.r)-8:K.r-4,mw=id==='exNo'?460:land?460:560;
+  if(land){const w=Math.min(mw,x1-x0)+'px';if(e.style.width!==w){e.style.setProperty('width',w,'important');e.style.setProperty('margin','0','important');}}else{e.style.removeProperty('width');const w=Math.min(mw,x1-x0)+'px';e.style.setProperty('width',w,'important');e.style.setProperty('margin','0','important');}
+  const r=e.getBoundingClientRect(),a=hpSlide(r.width,r.height,(x0+x1-r.width)/2,(land?K.b:floor-8)-r.height,'u',O,K);if(a){hpSet(e,a);O.push(a);}else{e._hp=1;O.push(hpBox(e));}}
+ // 「防滑介入」這類小燈：放在正中間，擋到時速、檔位就往下讓
+ const wn=$('m9warn'),wb=hpBox(wn);if(wb&&wb.w>8){const T=K.t+52,a=hpSlide(wb.w,wb.h,wb.l,T,'d',O,K);if(a)hpSet(wn,a,{x:1});}
+ HP.sig=hpSig();}
+function hpSig(){let s=innerWidth+'x'+innerHeight+(L?L.key:'');for(const id of['gmLim','rtCard','rtBl','exEtc','nvCnt','tnTurn','fyDist','c161Dmg','nvCard','fkSub','exChip','exNo','m9left','demoBar','padBar']){const e=$(id);s+=!e||e.hidden?'0':e.classList.contains('top')?'2':'1';}
+ const w=$('m9warn');if(w)for(const c of w.children)s+=c._on?'1':'0';return s+(coachEl.hidden||coachEl.classList.contains('v23-out')?'':coachEl.textContent);}
+function hudUnder(){HP.sig='';}
+function fkTopLayout(){HP.sig='';}
+{const _uh=updateHud;updateHud=function(){const r=_uh.apply(this,arguments);if(state==='run')try{if(++HP.n>=12||hpSig()!==HP.sig){HP.n=0;hudPlace();}}catch(e){HP.sig=hpSig();fkLog(e,'lay');}return r;};}
+{const st=document.createElement('style');st.textContent='#hud .fk-sub,#hud .ex-no{box-sizing:border-box}@media (orientation:portrait) and (max-width:350px){#app.touch-mode #hud.hp-ex .m9-left{max-width:112px}#app.touch-mode #hud .m9-gear{width:132px}#app.touch-mode #hud .m9-spd{gap:5px;padding:0 8px;box-sizing:border-box;max-width:calc(100vw - 164px);overflow:hidden}}@media (orientation:portrait){html.gm-app #app.touch-mode #hud.hp-nar #coach,#app.touch-mode #hud.hp-nar:not(.rt-nar) #coach{box-sizing:border-box;max-width:var(--hp-cw)!important;-webkit-line-clamp:3;line-clamp:3;max-height:calc(3.9em + 14px)}}'+
+ '@media (orientation:landscape){html[lang="en"] #app.touch-mode #hud.hp-nl #coach{box-sizing:border-box;left:var(--hp-cl)!important;max-width:var(--hp-cw)!important;-webkit-line-clamp:3;line-clamp:3;max-height:calc(3.9em + 14px)}#app.touch-mode #hud .nv-card{width:250px;left:calc(env(safe-area-inset-left,0px) + 12px);right:auto;top:116px}#app.touch-mode #hud .nv-cnt{flex-direction:row}#app.touch-mode #hud .fy-dist{padding:5px 10px;gap:4px}#app.touch-mode #hud .fk-sub,#app.touch-mode #hud .fk-sub.top{padding:6px 10px 7px}#app.touch-mode #hud .fk-sub .fk-ic,#app.touch-mode #hud .fk-sub .fk-tag{display:none}#app.touch-mode #hud .fk-sub .fk-sh{float:right;margin:0 0 2px 8px}#app.touch-mode #hud .fk-sj{font-size:15.5px;margin-top:0}#app.touch-mode #hud .ex-no{grid-template-columns:auto auto auto auto}#app.touch-mode #hud .ex-no span{white-space:normal;font-size:12px;padding:6px 6px;display:grid;place-items:center}}'+
+ '@media (orientation:portrait){html.gm-app #app.touch-mode #hud .gm-lim{top:calc(var(--sat) + 168px)}}';document.head.appendChild(st);}
 function fkSubHide(){const e=$('fkSub');if(e)e.hidden=true;clearTimeout(FK.subT);}
 // 切到暫停／選單／結果：語音停、字幕和リルート卡收起來；暫停後回到駕駛畫面再放回來（淡出接著走完）
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id!=='result')fkHush();const e=$('fkSub'),F=FK.frz,ov=FK.ov;
@@ -36920,7 +36969,7 @@ function exMap(g,w,h,which){g.fillStyle='#e8edf3';g.fillRect(0,0,w,h);const y1=h
 function exUiInit(){if(EX.ui.etc)return;const hud=$('hud');const b=gameEl('button','ex-etc',null,hud);b.type='button';b.id='exEtc';b.hidden=true;b.addEventListener('click',e=>{e.stopPropagation();exEtcToggle();});EX.ui.etc=b;
  const n=gameEl('div','ex-no',null,hud);n.id='exNo';n.hidden=true;n.innerHTML='<span class="x">✕ 倒車</span><span class="x">✕ 停路肩</span><span class="x">✕ 硬切導流帶</span><span class="o">✓ 下一個出口</span>';EX.ui.no=n;
  const ch=gameEl('div','ex-chip fk-stk',null,hud);ch.id='exChip';ch.hidden=true;ch.dataset.ord=3;ch.innerHTML='<span>ETC 卡先拔出 → 走「一般」車道</span>';EX.ui.chip=ch;
- const st=document.createElement('style');st.textContent='.ex-etc{position:fixed;z-index:31;right:12px;top:150px;pointer-events:auto;font:700 13px/1.1 "Noto Sans TC",sans-serif;color:#fff;background:rgba(106,47,168,.92);border:1.5px solid rgba(255,255,255,.8);border-radius:12px;padding:8px 12px;box-shadow:0 2px 8px rgba(0,0,0,.3)}.ex-etc[hidden]{display:none}.ex-etc.out{background:rgba(40,46,56,.9)}.ex-etc.pulse{animation:exPulse 1s infinite}@keyframes exPulse{50%{box-shadow:0 0 0 6px rgba(255,210,0,.6)}}'+
+ const st=document.createElement('style');st.textContent='.ex-etc{position:fixed;z-index:31;right:calc(env(safe-area-inset-right,0px) + 12px);top:150px;pointer-events:auto;font:700 13px/1.1 "Noto Sans TC",sans-serif;color:#fff;background:rgba(106,47,168,.92);border:1.5px solid rgba(255,255,255,.8);border-radius:12px;padding:8px 12px;box-shadow:0 2px 8px rgba(0,0,0,.3)}.ex-etc[hidden]{display:none}.ex-etc.out{background:rgba(40,46,56,.9)}.ex-etc.pulse{animation:exPulse 1s infinite}@keyframes exPulse{50%{box-shadow:0 0 0 6px rgba(255,210,0,.6)}}'+
   '.ex-no{position:fixed;z-index:31;left:12px;right:12px;bottom:24px;margin:0 auto;max-width:460px;display:grid;grid-template-columns:auto auto 1fr auto;gap:6px;pointer-events:none}.ex-no[hidden]{display:none}.ex-no span{font-size:12.5px;font-weight:700;color:#fff;padding:8px 7px;border-radius:9px;text-align:center;white-space:nowrap}.ex-no .x{background:rgba(96,22,24,.9);border:1px solid rgba(230,90,90,.75)}.ex-no .o{background:rgba(20,86,54,.92);border:1px solid rgba(90,210,140,.8)}#app.touch-mode .ex-no{bottom:calc(env(safe-area-inset-bottom,0px) + 134px)}'+
   '.ex-chip{position:fixed;z-index:31;left:12px;top:210px;pointer-events:none}.ex-chip[hidden]{display:none}.ex-chip span{display:inline-block;background:#ffd200;color:#171717;font-weight:800;font-size:14px;border-radius:9px;padding:6px 11px;box-shadow:0 2px 8px rgba(0,0,0,.3)}'+
   '.ex-talk{position:fixed;z-index:40;left:10px;right:10px;bottom:max(16px,env(safe-area-inset-bottom,0px));margin:0 auto;max-width:520px;max-height:72vh;overflow:auto;border-radius:18px;background:rgba(12,18,28,.95);border:1px solid rgba(255,255,255,.22);color:#fff;padding:12px 12px 14px;pointer-events:auto;box-shadow:0 8px 24px rgba(0,0,0,.5)}.ex-talk[hidden]{display:none}'+
@@ -36932,7 +36981,7 @@ function exUiInit(){if(EX.ui.etc)return;const hud=$('hud');const b=gameEl('butto
 function exEtcToggle(){const lv=L,st=lv&&lv._st;if(!st||!st.ex||state!=='run')return;const E=st.ex;if(E.talk)return;E.etc=!E.etc;if(!E.etc&&E.etcOutAt==null)E.etcOutAt={s:sim.s,ic:E.ic,ret:E.ret};gameSfx('tap');
  coach(E.etc?'ETC 卡插回去了':'ETC 卡拔出來了：走「一般」或「ETC／一般」車道，停在收費亭旁','info',2.6,4);exUiSync(st);}
 function exUiSync(st){exUiInit();const E=st&&st.ex,b=EX.ui.etc;if(!b)return;const on=!!(E&&L&&L.ex17&&state==='run');b.hidden=!on;if(!on)return;b.textContent=E.etc?'ETC 卡：插著（點一下拔出）':'ETC 卡：已拔出';b.classList.toggle('out',!E.etc);b.classList.toggle('pulse',E.etc&&E.ic===1&&!E.ret);
- try{const cand=[...document.querySelectorAll('#hud *')].filter(x=>x.offsetParent&&/^(R|D|B)$/.test((x.textContent||'').trim()));let bt=0;for(const x of cand){const rc=x.getBoundingClientRect();if(rc.top<innerHeight*.4&&rc.left>innerWidth*.45)bt=Math.max(bt,rc.bottom);}if(bt)b.style.top=(bt+10)+'px';}catch(e){}}
+ hudUnder(b);}
 function exNoShow(on){exUiInit();const n=EX.ui.no;if(!n)return;n.hidden=!on;clearTimeout(EX.noT);if(on)EX.noT=setTimeout(()=>{n.hidden=true;},9000);}
 function exUiFrame(st){const E=st.ex,c=EX.ui.chip;if(!c)return;const g=EX_IC[1].g,on=E.ic===1&&!E.ret&&sim.s>g.sA-520&&!E.talk&&!E.ph2&&!E.done;if(c.hidden===on){c.hidden=!on;if(on)try{fkTopLayout();}catch(e){}}}
 function exUiHide(){if(EX.ui.etc)EX.ui.etc.hidden=true;if(EX.ui.no)EX.ui.no.hidden=true;if(EX.ui.chip)EX.ui.chip.hidden=true;const t=$('exTalk');if(t)t.hidden=true;}
@@ -37298,11 +37347,11 @@ function nvUiInit(){if(NV.ui.card)return;const hud=$('hud');
  const k=gameEl('div','nv-cnt',null,hud);k.id='nvCnt';k.hidden=true;k.innerHTML='<span class="nv-w"></span><span class="nv-ok"></span>';NV.ui.cnt=k;
  const st=document.createElement('style');st.textContent='.nv-card{position:fixed;z-index:30;left:12px;top:176px;width:min(250px,calc(100vw - 150px));box-sizing:border-box;display:flex;gap:10px;align-items:stretch;border-radius:14px;background:rgba(14,40,88,.9);border:1.5px solid rgba(160,195,255,.7);color:#fff;padding:7px;pointer-events:none;box-shadow:0 3px 12px rgba(0,0,0,.3)}.nv-card[hidden]{display:none}'+
   '.nv-ab{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:74px;border-radius:10px;background:#1c56b8;padding:4px 6px}.nv-d{font:700 19px/1 "Barlow Condensed","Noto Sans TC",sans-serif;margin-top:2px}.nv-tx{flex:1;display:flex;flex-direction:column;justify-content:center;min-width:0}.nv-n{font-size:17px}.nv-nn{font-size:11px;opacity:.75}.nv-ln{display:flex;gap:5px;margin-top:4px}.nv-ln:empty{display:none}.nv-ln span{display:grid;place-items:center;width:38px;height:28px;border-radius:7px;background:rgba(255,255,255,.18);font-size:17px;font-weight:800}.nv-ln span.on{background:#fff;color:#123}'+
-  '.nv-cnt{position:fixed;z-index:30;right:12px;top:120px;display:flex;flex-direction:column;gap:5px;pointer-events:none}.nv-cnt[hidden]{display:none}.nv-cnt span{font:700 13px/1 "Noto Sans TC",sans-serif;color:#fff;background:rgba(20,110,70,.88);border:1px solid rgba(160,240,190,.7);border-radius:9px;padding:5px 9px;text-align:center}.nv-cnt .nv-w.bad{background:rgba(160,50,40,.88);border-color:rgba(255,160,150,.7)}'+
+  '.nv-cnt{position:fixed;z-index:30;right:calc(env(safe-area-inset-right,0px) + 12px);top:120px;display:flex;flex-direction:column;gap:5px;pointer-events:none}.nv-cnt[hidden]{display:none}.nv-cnt span{font:700 13px/1 "Noto Sans TC",sans-serif;color:#fff;background:rgba(20,110,70,.88);border:1px solid rgba(160,240,190,.7);border-radius:9px;padding:5px 9px;text-align:center}.nv-cnt .nv-w.bad{background:rgba(160,50,40,.88);border-color:rgba(255,160,150,.7)}'+
   '@media (orientation:landscape){.nv-card{top:64px;left:auto;right:12px;width:330px}.nv-cnt{top:150px}}';document.head.appendChild(st);}
 function nvUiSync(st){nvUiInit();const N=st&&st.nv,on=!!(N&&L&&L.nav17&&state==='run');NV.ui.cnt.hidden=!on;if(!on){NV.ui.card.hidden=true;return;}
  const done=NV_DEC.filter(i=>N.res[i.id].ok!=null),ok=done.filter(i=>N.res[i.id].ok).length;const w=NV.ui.cnt.querySelector('.nv-w');w.textContent='轉錯 '+N.wrong;w.classList.toggle('bad',N.wrong>0);NV.ui.cnt.querySelector('.nv-ok').textContent='聽懂 '+ok+'/'+NV_DEC.length;
- try{const cand=[...document.querySelectorAll('#hud *')].filter(x=>x.offsetParent&&/^(R|D|B)$/.test((x.textContent||'').trim()));let bt=0;for(const x of cand){const rc=x.getBoundingClientRect();if(rc.top<innerHeight*.4&&rc.left>innerWidth*.45)bt=Math.max(bt,rc.bottom);}if(bt)NV.ui.cnt.style.top=(bt+8)+'px';}catch(e){}}
+ hudUnder(NV.ui.cnt);}
 const NV_AR={L:['M30 42 V22 H12','M14 12 L2 22 L14 32 Z'],R:['M18 42 V22 H36','M34 12 L46 22 L34 32 Z'],S:['M24 44 V12','M12 16 L24 2 L36 16 Z'],BL:['M28 44 V28 L14 14','M8 22 L8 6 L24 6 Z'],G:['M24 44 V12','M12 16 L24 2 L36 16 Z']};
 function nvHud(st,c){const N=st.nv,e=NV.ui.card;if(!e)return;if(N.lvl==='ja'||FK.frz){if(!e.hidden)e.hidden=true;return;}
  let I=null;for(const x of NV_I){if(x.dest){if(c.s>x.X-400){I=x;}break;}const R=N.res[x.id];if(R.ok==null&&c.s<x.dec){I=x;break;}}
@@ -39366,13 +39415,12 @@ function rtHud(st){const U=rtUi(),N=st&&st.rt,on=!!(N&&N.S&&state==='run'&&rtIs(
 // 橫拿：右轉燈按鈕固定在方向盤正上方（英文的教練提示會排到左邊第二行，原本的位置會蓋到）
 // 英文直拿：教練的話會折 3～4 行，螢幕矮的時候按鈕往下讓開（同一趟只往下、不來回跳）；中文不動
 function rtBtnPos(){const U=RT.ui;try{const land=innerWidth>innerHeight,w=$('wheelpad'),r=w&&w.getBoundingClientRect(),h=U.bl.offsetHeight||54;let t=land&&r&&r.height&&r.left<innerWidth*.4?Math.round(r.top-h-8)+'px':'';
-  if(!land&&I18N.on){const c=getComputedStyle(coachEl),lh=parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.35,n=/gm-fs-x?l/.test(document.documentElement.className)?4:3;U.btp=Math.max(U.btp||0,Math.round((I18N.ctop||120)+n*lh+20));if(U.btp>innerHeight/2-74)t=(r&&r.height?Math.min(U.btp,Math.round(r.top-h-8)):U.btp)+'px';}if(U.bl.style.top!==t)U.bl.style.top=t;}catch(e){rtLog(e,'btn');}}
+  if(!land){const c=getComputedStyle(coachEl),lh=parseFloat(c.lineHeight)||parseFloat(c.fontSize)*1.35,n=U.nar||/gm-fs-x?l/.test(document.documentElement.className)?4:3;U.btp=Math.max(U.btp||0,Math.round((I18N.on?I18N.ctop||120:M9.coachTop||170)+n*lh+20));if(U.btp>innerHeight/2-74)t=(r&&r.height?Math.min(U.btp,Math.round(r.top-h-8)):U.btp)+'px';}if(U.bl.style.top!==t)U.bl.style.top=t;}catch(e){rtLog(e,'btn');}}
 function rtCardPos(){const U=RT.ui;try{const cs=U.card.style;
   // 橫拿（觸控）：排在右上角檔位和踏板中間，大小照剩下的高度；不顯示 5 個點（放不下）
-  const land=innerWidth>innerHeight,g=land&&$('m9gear'),pd=land&&$('pGas'),gr=g&&g.getBoundingClientRect(),pr=pd&&pd.getBoundingClientRect(),fit=!!(gr&&pr&&gr.height&&pr.height&&pr.top-gr.bottom>62);U.dots.hidden=fit;U.dots.style.display=fit?'none':'';cs.width='';
-  if(fit){cs.width=Math.round(clamp((pr.top-gr.bottom-8-16)/.76+15,68,112))+'px';cs.top=Math.round(gr.bottom+4)+'px';return;}let b=0;for(const q of['#hud .m9-gear','#hud .m9-spd','#gmLim','#hud .hud-btns']){const e=document.querySelector(q);if(!e||e.hidden)continue;const r=e.getBoundingClientRect();if(r.height&&r.right>innerWidth*.55&&r.top<innerHeight*.4)b=Math.max(b,r.bottom);}
-  for(const x of document.querySelectorAll('#hud *')){if(!x.offsetParent||!/^(R|D|B|P|N)$/.test((x.textContent||'').trim()))continue;const r=x.getBoundingClientRect();if(r.top<innerHeight*.4&&r.left>innerWidth*.45)b=Math.max(b,r.bottom);}
-  if(b&&innerHeight>innerWidth)U.card.style.top=Math.round(b+10)+'px';else U.card.style.top='';}catch(e){rtLog(e,'pos');}}
+  const land=innerWidth>innerHeight,g=land&&$('m9gear'),pd=land&&$('pGas'),gr=g&&g.getBoundingClientRect(),pr=pd&&pd.getBoundingClientRect(),av=gr&&pr&&gr.height&&pr.height?pr.top-gr.bottom:0,fit=av>55;U.dots.hidden=fit;U.dots.style.display=fit?'none':'';
+  if(!land){cs.width='';HP.sig='';return;}for(const k of['left','bottom','right','width'])cs.removeProperty(k);
+  if(fit){const w=Math.round(clamp((av-24)/.76+15,66,112)),h=(w-15)*.76+15;cs.width=w+'px';cs.setProperty('top',Math.round(gr.bottom+Math.max(1,Math.min(4,(av-h)/2)))+'px','important');}else cs.removeProperty('top');U.card._hp=1;}catch(e){rtLog(e,'pos');}}
 {const _sh=show;show=function(id){const r=_sh.apply(this,arguments);try{if(id!=='hud')rtUiHide();else if(L&&rtIs(L)&&L._st&&L._st.rt)rtHud(L._st);}catch(e){rtLog(e,'show');}return r;};}
 // 自己車子的右方向燈（車燈網格是 [1.6.1-CAR] 的）
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{const N=L&&rtIs(L)&&state!=='menu'&&L._st&&L._st.rt,u=car&&car.userData.c161;if(N&&u&&u.tn&&u.tn[1]&&!sim.haz){const rr=GR.on&&GR.buf[GR.lastApplied]&&GR.buf[GR.lastApplied].rt,v=rr?!!rr[2]&&Math.floor((GR.t-rr[3])/.36)%2===0:!!N.bl&&Math.floor((stats.t-N.blT)/.36)%2===0;if(u.tn[1].visible!==v)u.tn[1].visible=v;}
