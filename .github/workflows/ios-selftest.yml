@@ -231,7 +231,7 @@ jobs:
               while [ ! -f "$out/DONE" ] && [ $(date +%s) -lt $(( END + 60 )) ]; do
                 sleep 3; n=$(cat "$out/log.txt" 2>/dev/null | wc -c; ls "$out/frames" 2>/dev/null | wc -l; find "$out/frames" -type f 2>/dev/null | wc -l); n=$(echo $n)
                 [ "$n" != "$size" ] && { size="$n"; last=$(date +%s); }
-                [ $(( $(date +%s) - last )) -gt 150 ] && { echo "${v}：150 秒沒動靜，重開"; break; }   # 網頁被系統關掉：重開接著做
+                [ $(( $(date +%s) - last )) -gt 200 ] && { echo "${v}：200 秒沒動靜，重開"; break; }   # 網頁被系統關掉：重開接著做
               done
               kill $LP 2>/dev/null; xcrun simctl terminate $UDID $BUNDLE_ID.$v 2>/dev/null; sleep 2
               [ -f "$out/DONE" ] || [ $(date +%s) -ge $END ] && break
@@ -249,7 +249,7 @@ jobs:
           command -v ffmpeg >/dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install -q ffmpeg >/dev/null 2>&1 || true
           for f in */video/*.mp4; do
             [ -f "$f" ] || continue
-            if command -v ffmpeg >/dev/null; then ffmpeg -y -loglevel error -i "$f" -c:v libx264 -preset veryfast -crf 17 -pix_fmt yuv420p "${f%.mp4}_s.mp4" </dev/null
+            if command -v ffmpeg >/dev/null; then ffmpeg -y -loglevel error -i "$f" -vf 'scale=886:-2' -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p "${f%.mp4}_s.mp4" </dev/null
             else avconvert --source "$f" --preset PresetHEVCHighestQuality --output "${f%.mp4}_s.mov" || true; fi
             rm -f "$f"
           done

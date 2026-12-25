@@ -29,9 +29,10 @@
     const a=FL.info(),s=iv.slice().sort((x,y)=>x-y),H={};for(const x of iv){const b=Math.min(100,Math.round(x/2)*2);H[b]=(H[b]||0)+1;}
     await get('/info?d='+encodeURIComponent(name)+'&j='+encodeURIComponent(JSON.stringify({k,cfg:job.q,info:a,n:iv.length,p50:s[s.length>>1],p95:s[Math.floor(s.length*.95)],max:s[s.length-1],hist:H,ev,st:D.state()})));
     await L('DRIVE',name,{pr:a.pr,ql:a.ql,n:iv.length,p50:s[s.length>>1],p95:s[Math.floor(s.length*.95)],ev});D.manual=true;}catch(e){await L('ERR',k,String(e&&e.message||e));}}}
+ async function cost(){for(const k of job.sc){if(await get('/left')==='0'){await L('TIMEUP',k);break;}try{const a=await FL.setup(window.__SC[k],{idx:Object.keys(window.__SC).indexOf(k),pr:3,warm:24});const r=FL.cost(16);await L('COST',k,job.q,{w:a.w,h:a.h,calls:a.calls,tris:a.tris,flick:a.flick&&a.flick.cl},r);}catch(e){await L('ERR',k,String(e&&e.message||e));}VT.stop();}}
  addEventListener('load',async()=>{for(let n=0;n<400&&!(window.__dojo&&window.__ev&&window.__bootOK);n++)await W(100);await W(1500);
   const tries=+(LS('flick_try')||0)+1;LS('flick_try',tries);if(!job){await L('ALL DONE');await get('/done');return;}
   await L('JOB',i,job,'ua',navigator.userAgent.slice(0,90),'renderer',(()=>{try{const gl=E('renderer').getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');return gl.getParameter(x?x.UNMASKED_RENDERER_WEBGL:gl.RENDERER);}catch(e){return'?';}})(),'try',tries);
-  if(tries<=2)try{await(job.t==='drive'?drive():fixed());}catch(e){await L('ERR job',String(e&&e.message||e));}
+  if(tries<=2)try{await(job.t==='drive'?drive():job.t==='cost'?cost():fixed());}catch(e){await L('ERR job',String(e&&e.message||e));}
   LS('flick_i',i+1);LS('flick_try',0);await L('JOBEND',i);location.reload();});
 })();

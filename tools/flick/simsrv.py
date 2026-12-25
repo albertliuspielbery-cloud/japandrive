@@ -19,7 +19,7 @@ class H(http.server.BaseHTTPRequestHandler):
             elif u.path=='/rec':
                 if q.get('on')=='1':
                     os.makedirs(out+'/video',exist_ok=True);rec['p']=subprocess.Popen(['xcrun','simctl','io',udid,'recordVideo','--codec=h264','--force',f"{out}/video/{safe(q.get('n','v'))}.mp4"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-                elif rec['p']:rec['p'].send_signal(signal.SIGINT);rec['p'].wait(25);rec['p']=None
+                elif rec['p']:rec['p'].send_signal(signal.SIGINT);rec['p'].wait(150);rec['p']=None
             elif u.path=='/info':
                 d=f"{out}/info";os.makedirs(d,exist_ok=True);open(f"{d}/{safe(q.get('d','x'))}.json",'w').write(q.get('j','{}'))
             elif u.path=='/left':r='1' if time.time()<float(end) else '0'

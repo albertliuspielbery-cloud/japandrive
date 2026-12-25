@@ -80,12 +80,39 @@ function flkWireBuild(){const S=FLK_W.segs;FLK_W.ms.length=0;FLK_W.n=S.length/7;
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('wo',new THREE.BufferAttribute(O,3));g.setAttribute('wr',new THREE.BufferAttribute(R,2));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(I);g.computeBoundingSphere();
   const m=new THREE.Mesh(g,flkWireMat());m.name='flkWire';m.userData.flkWire=n;m.userData.lbNoRecv=1;world.add(m);FLK_W.ms.push(m);}S.length=0;}
 // 要包在最外面（別的段落有些是 queueMicrotask 才包 buildWorld，樹和電線是那時候才放的）
-queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(){FLK_W.segs.length=0;FLK_W.rec=true;let r;try{r=_b.apply(this,arguments);}finally{FLK_W.rec=false;}if(FLK.on)try{visNoRand(()=>{flkWireBuild();flkMats();flkDecals();});}catch(e){flkLog(e,'world');}return r;};}))));
+queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(){FLK_W.segs.length=0;FLK_W.rec=true;let r;try{r=_b.apply(this,arguments);}finally{FLK_W.rec=false;}if(FLK.on)try{visNoRand(()=>{flkWireBuild();flkMats();flkDecals();flkClInit();});}catch(e){flkLog(e,'world');}return r;};}))));
 /* ---------- ⑧ 路面貼片（補丁、裂縫）和白線：貼片比白線低 1.7 cm，靠 polygonOffset 往前推，推多少跟距離有關 → 遠處貼片蓋住白線、近了變白線在上面，交界跟著車子一直移動。→ 貼片抬高到白線上面 5 mm，任何距離都一樣（＝原本遠處看到的樣子） ---------- */
 function flkDecals(){const m=ST.dec;if(!m||!m.isMesh||m.userData.flk)return;m.userData.flk=1;const A=m.geometry.attributes.position;let h=0;   // 補丁、人孔蓋原本是水平的一片（四個角同高），坡道上有一半埋在路面下 → 每個角貼著路面
  for(let i=0;i<A.count;i++){const l=locate(A.getX(i),A.getZ(i),h);h=l.i;A.setY(i,posAt(l.s,l.d).y+.018+FLK.lift);}A.needsUpdate=true;}
 /* ---------- ⑦ 省：太陽陰影原本每個像素取 17 點 → 先取中心＋四個角，全亮或全暗就不用再取（大部分像素），邊緣照舊 17 點 ---------- */
 if(FLK.on){const C=THREE.ShaderChunk,a='shadow = (',i=C.shadowmap_pars_fragment.indexOf(a);if(i>0)C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.slice(0,i)+'float flkS=texture2DCompare(shadowMap,shadowCoord.xy,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx0,dy0),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx1,dy0),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx0,dy1),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx1,dy1),shadowCoord.z);\n\t\t\tif(flkS<.5)shadow=0.;else if(flkS>4.5)shadow=1.;else '+C.shadowmap_pars_fragment.slice(i);else FLK.miss=(FLK.miss||0)+1;}
+/* ---------- ⑨ 省：看不到的三角形不送 ----------
+   街景、地形、路面是一整塊一整塊（200～400 m）畫的：只要露出一點，整塊都送去算頂點；直拿時左右只看得到 31 度，大半是鏡頭外、後面、霧後面。
+   → 每塊照順序切成一小段一小段（128 個三角形以上），各記一個包圍球；畫主畫面時只送「球碰到視野」的那幾段。畫面一模一樣（球只會多包、不會少包），材質、貼圖、順序不變。
+   好幾段用 WEBGL_multi_draw 一次送（沒有這個擴充就分幾次送，最多 4 次）；影子、鏡子、反射照原本。原本的分級（drawRange）照樣有效。頂點被改過（雪牆凹痕）就重算，常常改的就不切。 */
+const FLK_C={on:true,m:new WeakMap(),n:0,cut:0,md:undefined,f0:null,c0:null,k:0,fr:new THREE.Frustum(),pm:new THREE.Matrix4(),pv:new THREE.Matrix4(),pf:-1,ms:0};
+function flkClBuild(g,mar){const P=g.attributes.position,I=g.index;if(!P||!P.isBufferAttribute||P.itemSize!==3)return null;const A=P.array,ix=I?I.array:null,nv=I?I.count:P.count,T=Math.floor(nv/3);if(T<600)return null;
+ const K=Math.max(128,Math.ceil(T/400)),n=Math.ceil(T/K),S=new Float32Array(n*4);for(let c=0;c<n;c++){let x0=1e9,y0=1e9,z0=1e9,x1=-1e9,y1=-1e9,z1=-1e9;const e=Math.min(T,(c+1)*K)*3;for(let i=c*K*3;i<e;i++){const j=(ix?ix[i]:i)*3,x=A[j],y=A[j+1],z=A[j+2];if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(z<z0)z0=z;if(z>z1)z1=z;}
+  const r=Math.hypot(x1-x0,y1-y0,z1-z0)/2;S[c*4]=(x0+x1)/2;S[c*4+1]=(y0+y1)/2;S[c*4+2]=(z0+z1)/2;S[c*4+3]=r===r&&r<1e8?r+mar:1e9;}
+ return{S,n,K,ver:P.version,iver:I?I.version:0,re:0,mar,f:new Int32Array(n),c:new Int32Array(n)};}
+function flkClReg(root,mar){root.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||Array.isArray(o.material)||!o.geometry||o.geometry.isInstancedBufferGeometry||o.userData.flkWire||o.geometry.userData.schCull||o===VISG.mesh)return;const m=o.material;if(!m||m.wireframe||(m.isShaderMaterial&&!mar)||FLK_C.m.has(o.geometry))return;
+   const c=flkClBuild(o.geometry,mar||.8);if(c){FLK_C.m.set(o.geometry,c);FLK_C.n++;}});}
+function flkClInit(){const t=performance.now();FLK_C.n=0;try{if(world)flkClReg(world,0);flkClReg(sky,80);}catch(e){flkLog(e,'cluster');}FLK_C.ms=+(performance.now()-t).toFixed(1);}
+// 回傳要畫的段數；C.f0／C.c0＝每段的起點、頂點數（照 drawRange 裁過）；-1＝照原本整個畫
+function flkClPick(o,g,cm){const C=FLK_C,q=C.m.get(g);if(!q)return-1;const P=g.attributes.position,iv=g.index?g.index.version:0;if(P.version!==q.ver||iv!==q.iver){if(q.re>=3){C.m.set(g,null);return-1;}const c=flkClBuild(g,q.mar);if(!c){C.m.set(g,null);return-1;}c.re=q.re+1;C.m.set(g,c);return flkClPick(o,g,cm);}
+ const E=C.fr.setFromProjectionMatrix(C.pm.multiplyMatrices(C.pv,o.matrixWorld)).planes,S=q.S,K3=q.K*3,a=g.drawRange.start,tot=g.index?g.index.count:P.count,b=Math.min(tot,g.drawRange.count===Infinity?tot:a+g.drawRange.count);let k=0,end=-9;const F=q.f,N=q.c;C.want=Math.max(0,b-a);let got=0;
+ for(let c=Math.floor(a/K3),e=Math.ceil(b/K3);c<e;c++){const i=c*4,x=S[i],y=S[i+1],z=S[i+2],r=-S[i+3];let vis=true;for(let p=0;p<6;p++){const L=E[p],w=L.normal;if(w.x*x+w.y*y+w.z*z+L.constant<r){vis=false;break;}}if(!vis)continue;
+  const s0=Math.max(a,c*K3),s1=Math.min(b,(c+1)*K3);if(s1<=s0)continue;got+=s1-s0;if(k&&s0-end<=0){N[k-1]=s1-F[k-1];}else{F[k]=s0;N[k]=s1-s0;k++;}end=s1;}
+ const lim=C.md?24:4;while(k>lim){let bi=1,bg=1e9;for(let i=1;i<k;i++){const gp=F[i]-F[i-1]-N[i-1];if(gp<bg){bg=gp;bi=i;}}got+=bg;N[bi-1]=F[bi]+N[bi]-F[bi-1];for(let i=bi;i<k-1;i++){F[i]=F[i+1];N[i]=N[i+1];}k--;}
+ C.f0=F;C.c0=N;C.got=got;return k;}
+{const R=renderer,_b=R.renderBufferDirect,gl=R.getContext(),dA=gl.drawArrays,dE=gl.drawElements,C=FLK_C;
+ const ext=()=>{if(C.md===undefined){try{C.md=gl.getExtension('WEBGL_multi_draw')||null;}catch(e){C.md=null;}}return C.md;};
+ if(FLK.on){gl.drawArrays=function(m,f,c){if(!C.k)return dA.call(gl,m,f,c);const k=C.k;C.k=0;if(C.md)C.md.multiDrawArraysWEBGL(m,C.f0,0,C.c0,0,k);else for(let i=0;i<k;i++)dA.call(gl,m,C.f0[i],C.c0[i]);};
+  gl.drawElements=function(m,c,t,o){if(!C.k)return dE.call(gl,m,c,t,o);const k=C.k,z=t===gl.UNSIGNED_INT?4:t===gl.UNSIGNED_SHORT?2:1;C.k=0;if(C.md){for(let i=0;i<k;i++)C.f0[i]*=z;C.md.multiDrawElementsWEBGL(m,C.c0,0,t,C.f0,0,k);}else for(let i=0;i<k;i++)dE.call(gl,m,C.c0[i],t,C.f0[i]*z);};}
+ R.renderBufferDirect=function(cm,sc,g,m,o,grp){if(!FLK.on||!C.on||cm!==camera||grp||!C.m.has(g)||!o.isMesh||o.isInstancedMesh)return _b.apply(this,arguments);ext();const k=flkClPick(o,g,cm);if(k<0)return _b.apply(this,arguments);if(k===0){C.cut+=C.want/3;return;}
+  const D=g.drawRange,a=D.start,n=D.count;C.cut+=(C.want-C.got)/3;if(k===1){D.start=C.f0[0];D.count=C.c0[0];try{return _b.apply(this,arguments);}finally{D.start=a;D.count=n;}}
+  C.k=k;const w=C.want,h=C.got;try{return _b.apply(this,arguments);}finally{if(C.k)C.k=0;else R.info.render.triangles-=(w-h)/3;}};}
+{const _p=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cm){if(_p)_p.apply(this,arguments);if(cm===camera){FLK_C.pv.multiplyMatrices(cm.projectionMatrix,cm.matrixWorldInverse);FLK_C.cut=0;}};}
 /* ---------- ② 一個調節器（自動、手動選畫質都用同一個；省電模式照舊） ----------
    開車中：只降不升，一次約 8% 解析度 → 還不夠才鎖 30 fps（一趟只鎖一次，不會 60／30 來回）→ 很舊的手機最後才動霧、樹、陰影。
    下一趟開始時：這次降過就從降完的地方開始；高畫質要「證明有餘裕」（量到的每格時間 95% 在預算的 65% 以內）才往上一格 1.5 → 1.75 → 2.0。 */
@@ -131,7 +158,7 @@ function flkP(q){const G=FLK_G,n=Math.min(G.fn,400);return n<20?-1:flkMed(G.fs,n
   const r=_s.apply(this,arguments);if(l30)PERF.cap=true;return r;};}
 {const _a=hqApplyAll;hqApplyAll=function(o,n){const r=_a.apply(this,arguments);try{flkMats();}catch(e){flkLog(e,'mats2');}return r;};}
 /* ---------- 效能紀錄多記幾個欄位、測試掛勾 ---------- */
-function flkStat(){return{aa:flkAA()?FLK.ms||4:HQP.on?HQP.ms:FLK_CAA?4:0,dead:FLK.dead,w:FLK.w,h:FLK.h,mb:FLK.mb,scale:FLK.scale,step:FLK_G.i,lock:FLK_G.lock,ev:FLK_G.ev.slice(-8),cost:[Math.min(FLK_G.fn,400),+flkP(.5).toFixed(1),+flkP(.95).toFixed(1)],miss:FLK.miss||0};}
+function flkStat(){return{aa:flkAA()?FLK.ms||4:HQP.on?HQP.ms:FLK_CAA?4:0,dead:FLK.dead,w:FLK.w,h:FLK.h,mb:FLK.mb,scale:FLK.scale,step:FLK_G.i,lock:FLK_G.lock,ev:FLK_G.ev.slice(-8),cost:[Math.min(FLK_G.fn,400),+flkP(.5).toFixed(1),+flkP(.95).toFixed(1)],miss:FLK.miss||0,cl:[FLK_C.n,FLK_C.md?1:0,Math.round(FLK_C.cut),FLK_C.ms]};}
 {const _p=plogRec;plogRec=function(){const r=_p.apply(this,arguments);try{if(r&&r.q){const H=PLOG.hist,b=[0,0,0,0,0,0],E=[14,18,26,35,52];for(let i=0;i<PLOG_HB;i++){let k=0;while(k<5&&i>=E[k])k++;b[k]+=H[i];}const S=flkStat();r.q.aa=S.aa;r.q.aaErr=S.dead;r.q.rt=[S.w,S.h,S.mb];r.q.scale=S.scale;r.q.drops=FLK_G.ev.length;r.q.dropEv=S.ev;r.q.cost=S.cost;r.q.ms=b;}}catch(e){}return r;};}   // ms＝每格時間分布：<14、14–18、18–26、26–35、35–52、>52 毫秒各幾格
 window.__flick={FLK,G:FLK_G,stat:flkStat,gov:flkGov,mats:flkMats};if(window.__dojo)window.__dojo.flick=window.__flick;
 try{if(world)flkMats();}catch(e){flkLog(e,'init');}
