@@ -12,7 +12,7 @@
 ## 模擬器（GitHub Actions）
 
 `gh workflow run ios-selftest.yml --ref <分支> -f mode=flick`（`-f base=<commit>` 換比較的舊版，預設 1.8.0＝46c11f1）。mode 不給＝原本的自我測試。
-同一台模擬器裝兩個 App（base、new），各最多 17 分鐘，整趟不到 60 分鐘。每一格截圖在附件 `flick-frames`（14 天），數據、錄影、每個地點 2 張截圖在 `flick-results` 分支（不動 selftest-results）。
+同一台模擬器裝兩個 App（base、new），各最多 16 分鐘，整趟不到 60 分鐘。截圖、數據、錄影在 `flick-results` 分支（每次蓋掉；不動 selftest-results）。
 模擬器用 Mac 的顯示晶片：毫秒數只能比兩版的相對快慢，不是 iPhone 的效能；發燙、省電測不到。
 
-算分數：`gh run download <run id> -n flick-frames -D <資料夾>` 後 `python3 tools/flick/flick.py <資料夾>/base/frames all hi:hi+ref <熱圖資料夾>`（new 也一樣）。
+算分數：`git fetch origin flick-results` 後用 `git archive origin/flick-results base/frames new/frames | tar x -C <資料夾>`，再 `python3 tools/flick/simscore.py <資料夾>`（舊版、新版都跟新版的參考圖比）。

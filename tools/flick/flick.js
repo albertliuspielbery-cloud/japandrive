@@ -17,7 +17,7 @@ const FLK={on:!window.__FLICK_OFF,lift:.022,aa:true,near:.4,noise:true,a2c:true,
 function flkLog(e,w){if(FLK.err++<5){console.warn('[1.8.1-FLICK]',w,e);try{__elog(e,'flick '+w);}catch(_){}}}
 /* ---------- ① 4x MSAA ---------- */
 const FLK_GL2=!!renderer.capabilities.isWebGL2,FLK_CAA=(()=>{try{return !!renderer.getContext().getContextAttributes().antialias;}catch(e){return false;}})();
-function flkAA(){return FLK.on&&FLK.aa&&!FLK.dead&&FLK_GL2&&!FLK_CAA&&!(HQP.on&&HQP.inst);}
+function flkAA(){return FLK.on&&FLK.aa&&!FLK.dead&&FLK_GL2&&!FLK_CAA&&!HQB.on&&!(HQP.on&&HQP.inst);}   // HQB.on＝第一次開啟的效能測試：門檻是沒有 MSAA 時訂的，測試時照舊
 function flkFree(lost){const R=FLK.raw,gl=renderer.getContext();if(!lost&&R)try{const p=renderer.properties.get(FLK.rt);if(p&&p.__webglFramebuffer===R.fb)p.__webglFramebuffer=R.res;gl.deleteFramebuffer(R.fb);gl.deleteRenderbuffer(R.c);gl.deleteRenderbuffer(R.d);}catch(e){}
  if(FLK.rt&&!lost)try{FLK.rt.dispose();}catch(e){}FLK.raw=null;FLK.rt=null;FLK.w=FLK.h=0;FLK.mb=0;}
 // three 只看得到一張普通的 render target；它底下的 framebuffer 換成我們的 MSAA 那個，畫完自己解析到貼圖
@@ -58,7 +58,7 @@ const FLK_RF=[['float gr=v22h(floor(q*38.))*.5+v22n(q*9.)*.5;','vec2 fw=fwidth(q
  ['float st=v22n(vec2(d*26.,s*.08));','float st=mix(.5,v22n(vec2(d*26.,s*.08)),clamp(1.6-fw.x*26.,0.,1.));']];
 function flkRoadFrag(f){for(const[a,b]of FLK_RF){if(f.includes(a))f=f.replace(a,b);else FLK.miss=(FLK.miss||0)+1;}return f;}
 // 骨材凹凸（bumpMap）：一個像素比貼圖顆粒大的時候，凹凸只剩雜訊 → 依貼圖密度淡掉。全部的 bump 材質共用這一段
-if(FLK.on){const C=THREE.ShaderChunk,a='return vec2( dBx, dBy );';if(C.bumpmap_pars_fragment.includes(a))C.bumpmap_pars_fragment=C.bumpmap_pars_fragment.replace(a,'float flkB=max(length(dSTdx),length(dSTdy))*256.;return vec2( dBx, dBy )*clamp(1.5-flkB*.5,0.,1.);');else FLK.miss=1;}
+if(FLK.on){const C=THREE.ShaderChunk,a='return vec2( dBx, dBy );';if(C.bumpmap_pars_fragment.includes(a))C.bumpmap_pars_fragment=C.bumpmap_pars_fragment.replace(a,'float flkB=max(length(dSTdx),length(dSTdy))*256.;return vec2( dBx, dBy )*clamp(1.5-flkB*.5,0.,1.);').replace('texture2D( bumpMap, vUv ).x','texture2D( bumpMap, vUv, 1. ).x').replace('texture2D( bumpMap, vUv + dSTdx ).x','texture2D( bumpMap, vUv + dSTdx, 1. ).x').replace('texture2D( bumpMap, vUv + dSTdy ).x','texture2D( bumpMap, vUv + dSTdy, 1. ).x');else FLK.miss=1;}
 function flkRoadHook(m){if(!m||!m.userData.v22||m.userData.flk)return;m.userData.flk=1;const _o=m.onBeforeCompile,_k=m.customProgramCacheKey;m.onBeforeCompile=function(sh){_o.apply(this,arguments);if(FLK.on&&FLK.noise)sh.fragmentShader=flkRoadFrag(sh.fragmentShader);};m.customProgramCacheKey=function(){return'flk1|'+_k.call(this);};m.needsUpdate=true;}
 /* ---------- ⑤ 鏤空貼圖：alpha to coverage ---------- */
 if(FLK.on){const C=THREE.ShaderChunk;C.alphatest_fragment='#ifdef ALPHATEST\n\t#ifdef FLK_A2C\n\tdiffuseColor.a=clamp((diffuseColor.a-ALPHATEST)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);if(diffuseColor.a<.01)discard;\n\t#else\n\tif ( diffuseColor.a < ALPHATEST ) discard;\n\t#endif\n#endif';}
