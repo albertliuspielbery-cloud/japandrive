@@ -122,7 +122,7 @@ def main():
             im=compose(s,lg);assert im.size==(W,H);fp=os.path.join(out,s['id']+'.png');im.save(fp,optimize=True);fs.append(fp)
         print(lg,len(fs),'張 →',out)
         L='中文' if lg=='zh' else '英文'
-        board(fs,[LB[os.path.basename(f)[:-4]] for f in fs],'1.8 上架截圖（%s，%d 張）'%(L,len(fs)),'全部是 1.8.0 遊戲實際畫面；黃色「完整版」＝要購買才能玩。',os.path.join(PREV,'總覽_%s.png'%L))
+        board(fs,[LB[os.path.basename(f)[:-4]] for f in fs],'1.8 上架截圖（%s，%d 張）'%(L,len(fs)),'全部是遊戲實際畫面（07 熊＝1.8.1，其他 1.8.0）；黃色「完整版」＝要購買才能玩。',os.path.join(PREV,'總覽_%s.png'%L))
         sub=os.path.join(PREV,'preview_'+lg);shutil.rmtree(sub,ignore_errors=True)
         if lg=='zh':os.makedirs(sub)
         for f in fs if lg=='zh' else []:Image.open(f).convert('RGB').resize((int(W*1920/H),1920),Image.LANCZOS).save(os.path.join(sub,os.path.basename(f)),optimize=True)
