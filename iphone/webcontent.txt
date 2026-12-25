@@ -1,0 +1,11 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-25 17:24:44.446 Df runningboardd[4281:9bc9] [com.apple.runningboard:ttl] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):5962)>[uuid:E9F081CB-EFF5-41F1-A5FF-4B3F65870211]:6009] termination reported by launchd (0, 0, 0)
+2026-12-25 17:24:44.450 Df runningboardd[4281:9bc9] [com.apple.runningboard:process] Removing assertions for terminated process: [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):5962)>[uuid:E9F081CB-EFF5-41F1-A5FF-4B3F65870211]:6009]
+2026-12-25 17:25:06.822 Df runningboardd[4281:9bba] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):17664)>[uuid:C297C207-3C68-4DE3-B259-2BD19D4CC1E1]:17767] Memory Limits: active 0 inactive 0
+ <RBJetsamProperties| tasklimit=0
+(null)>
+2026-12-25 17:25:06.822 E  runningboardd[4281:9bba] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):17664)>[uuid:C297C207-3C68-4DE3-B259-2BD19D4CC1E1]:17767] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-25 17:25:06.822 E  runningboardd[4281:9bba] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):17664)>[uuid:C297C207-3C68-4DE3-B259-2BD19D4CC1E1]:17767] Memorystatus failed with unexpected error: Invalid argument (22)
+2026-12-25 17:27:35.736 Df runningboardd[4281:9bfe] [com.apple.runningboard:ttl] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):17664)>[uuid:C297C207-3C68-4DE3-B259-2BD19D4CC1E1]:17767] termination reported by launchd (0, 0, 0)
+2026-12-25 17:27:35.737 Df runningboardd[4281:9bfe] [com.apple.runningboard:process] Removing assertions for terminated process: [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):17664)>[uuid:C297C207-3C68-4DE3-B259-2BD19D4CC1E1]:17767]
+2026-12-25 17:27:41.269 Df log[20637:0] [com.apple.log:] log run noninteractively, parent: 4272 (launchd_sim), args: 'log' 'show' '--last' '15m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS[c] "WebContent" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage C

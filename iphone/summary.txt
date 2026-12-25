@@ -1,0 +1,69 @@
+SELFTEST INFO navigator.language en-US ui en 
+SELFTEST NOTE reloaded during phase 1, last step was  load 2
+SELFTEST STEP consent 8.9s
+SELFTEST PASS app flag
+SELFTEST PASS three.js r128 loaded locally 128
+SELFTEST PASS game loaded state menu
+SELFTEST PASS no external resources 
+SELFTEST PASS Barlow Condensed font available
+SELFTEST INFO body font Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sa
+SELFTEST INFO viewport 440x956 dpr 3 touch true
+SELFTEST INFO capacitor ios share true filesystem true haptics true navigator.share true
+SELFTEST PASS IAP plugin NativePurchases available (otherwise everything is free and the IAP is hidden)
+SELFTEST INFO tts voices 0 zh 0 ja 0
+SELFTEST INFO safe area top 62px bottom 34px left 0px
+SELFTEST PASS first launch shows terms & disclaimer
+SELFTEST PASS no driving before agreeing menu
+SELFTEST PASS driving right after agree 2766 ms run
+SELFTEST STEP first 26.7s
+SELFTEST PASS consent closes after agree
+SELFTEST PASS no more questions after agree
+SELFTEST PASS defaults set from orientation and month portrait winter stud
+SELFTEST STEP trip 101.3s
+SELFTEST PASS season & phone card opens
+SELFTEST PASS season can be changed in the card winter stud
+SELFTEST PASS back to driving run
+SELFTEST STEP firststop 111.4s
+SELFTEST PASS first drive result card shows {"g":1.12,"st":3,"lane":true}
+SELFTEST STEP home 126.5s
+SELFTEST PASS no region question after warm-up
+SELFTEST PASS menu state menu
+SELFTEST PASS warm-up runs, skip button shows run
+SELFTEST STEP warmup 343.6s
+SELFTEST STEP level 663.0s
+SELFTEST PASS skip goes home menu
+SELFTEST PASS brief opens 雪坡起步
+SELFTEST PASS level runs run
+SELFTEST PASS result page shows state result sim 0.0s grade X title 時間到
+SELFTEST NOTE tap tab settings covered by r17Ask
+SELFTEST STEP settings 853.1s
+SELFTEST PASS settings page shows
+SELFTEST PASS settings closes
+SELFTEST NOTE tap tab home covered by r17Ask
+SELFTEST PASS page loaded only once in phase 1 (one extra reload allowed after switching language) 2
+SELFTEST PHASE1 DONE
+SELFTEST STEP relaunch 6.0s
+SELFTEST PASS app flag
+SELFTEST PASS three.js r128 loaded locally 128
+SELFTEST PASS game loaded state menu
+SELFTEST PASS Barlow Condensed font available
+SELFTEST PASS no external resources 
+SELFTEST INFO body font Noto Sans TC, PingFang TC, Microsoft JhengHei, system-ui, sa
+SELFTEST INFO viewport 440x956 dpr 3 touch true
+SELFTEST PASS IAP plugin NativePurchases available (otherwise everything is free and the IAP is hidden)
+SELFTEST INFO capacitor ios share true filesystem true haptics true navigator.share true
+SELFTEST INFO tts voices 0 zh 0 ja 0
+SELFTEST PASS agreement remembered after relaunch
+SELFTEST PASS saved data survives relaunch keys 14 missing 
+SELFTEST PASS hold choice remembered after relaunch portrait
+SELFTEST NOTE landscape after rotate 440x956
+SELFTEST INFO safe area top 62px bottom 34px left 0px
+SELFTEST NOTE tap tab levels covered by r17Ask
+SELFTEST NOTE tap map pin start covered by r17AskT
+SELFTEST NOTE tap level start covered by r17-grid
+SELFTEST PASS brief opens 雪坡起步
+SELFTEST NOTE tap start driving covered by r17Ask
+SELFTEST PASS level runs in landscape run
+SELFTEST NOTE tap tab settings covered by r17Ask
+SELFTEST NOTE tap tab home covered by r17Ask
+SELFTEST PHASE2 DONE

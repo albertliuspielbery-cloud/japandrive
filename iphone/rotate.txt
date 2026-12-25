@@ -1,0 +1,2 @@
+32:40: execution error: Can’t get application "Simulator". (-1728)
+32:40: execution error: Can’t get application "Simulator". (-1728)
