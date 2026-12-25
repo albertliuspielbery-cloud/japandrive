@@ -1,0 +1,98 @@
+/* ===== [1.8.1-FLICK] 畫面不要閃：反鋸齒、解析度不來回跳、遠處的雜訊淡掉 =====
+   使用者（iPhone 1.8.0）：「有什麼辦法 畫質好 效能也好 畫面都要閃？」原因照閃爍計（tools/flick/）排：
+   ① 手機的標準、高畫質完全沒有反鋸齒（只有極高有）：房子、樹、電線、護欄、車子的邊，車一動就爬動、閃點。
+      → 主畫面先畫到自己管的 4x MSAA 畫布外緩衝，解析後貼到畫面。Apple 的 GPU 每個像素只算一次顏色，4x MSAA 多的主要是記憶體頻寬；
+        深度不寫回記憶體（invalidate），也不多一份深度貼圖。建不起來就照原本的方式畫。極高（[R1] HQP）本來就有，不動。
+   ② 開車中有四個調節器各調各的（QL、V22G、G23P「手機吃力」、30 fps 鎖定），解析度在 1.5／1.25／1.0 之間跳、霧的濃度、樹的數量、陰影也跟著變。
+      → 自動時改成一個：連續幾秒真的太慢才降，每次只降 8% 解析度，一趟只降不升；還是不夠就鎖穩定的 30 fps（一趟只鎖一次），霧、樹、陰影不在開車中變。
+        下一趟從這次穩定的地方開始；很順才在下一趟開始時試著調回來。
+   ③ 近平面 0.1 m：遠處貼在地上的東西深度分不開 → 車外視角畫的時候用 0.4 m（車內照舊 0.1）。
+   ④ 路面細粒、裂縫、骨材凹凸在遠處比一個像素還小 → 依像素大小淡掉（平均亮度不變）。
+   ⑤ 樹葉、欄杆這類鏤空貼圖：邊緣改用 alpha to coverage（跟 ① 一起，邊是柔的，不會一格有一格沒有）。
+   原始檔 tools/flick/flick.js，python3 tools/flick/inject.py 放進 index.html；量法見 tools/flick/README.md。關掉比對：window.__FLICK_OFF=1（載入前）。 */
+const FLK={on:!window.__FLICK_OFF,aa:true,near:.4,noise:true,a2c:true,gov:true,ms:0,dead:'',rt:null,raw:null,w:0,h:0,arm:0,hit:0,n:0,err:0,prHi:1.75,quad:null,scale:1,mb:0};
+function flkLog(e,w){if(FLK.err++<5){console.warn('[1.8.1-FLICK]',w,e);try{__elog(e,'flick '+w);}catch(_){}}}
+/* ---------- ① 4x MSAA ---------- */
+const FLK_GL2=!!renderer.capabilities.isWebGL2,FLK_CAA=(()=>{try{return !!renderer.getContext().getContextAttributes().antialias;}catch(e){return false;}})();
+function flkAA(){return FLK.on&&FLK.aa&&!FLK.dead&&FLK_GL2&&!FLK_CAA&&!(HQP.on&&HQP.inst);}
+function flkFree(lost){const R=FLK.raw,gl=renderer.getContext();if(!lost&&R)try{const p=renderer.properties.get(FLK.rt);if(p&&p.__webglFramebuffer===R.fb)p.__webglFramebuffer=R.res;gl.deleteFramebuffer(R.fb);gl.deleteRenderbuffer(R.c);gl.deleteRenderbuffer(R.d);}catch(e){}
+ if(FLK.rt&&!lost)try{FLK.rt.dispose();}catch(e){}FLK.raw=null;FLK.rt=null;FLK.w=FLK.h=0;FLK.mb=0;}
+// three 只看得到一張普通的 render target；它底下的 framebuffer 換成我們的 MSAA 那個，畫完自己解析到貼圖
+function flkMake(w,h){flkFree();const R=renderer,gl=R.getContext(),st=R.state,ms=Math.min(4,R.capabilities.maxSamples||gl.getParameter(gl.MAX_SAMPLES)||0);if(ms<2){FLK.dead='samples '+ms;return false;}
+ const rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,depthBuffer:false,stencilBuffer:false});rt.texture.encoding=THREE.sRGBEncoding;rt.texture.generateMipmaps=false;
+ const rt0=R.getRenderTarget();while(gl.getError()!==gl.NO_ERROR&&FLK.n<1e9&&!gl.isContextLost()){}R.setRenderTarget(rt);const p=R.properties.get(rt),res=p.__webglFramebuffer,fb=gl.createFramebuffer(),c=gl.createRenderbuffer(),d=gl.createRenderbuffer();
+ gl.bindRenderbuffer(gl.RENDERBUFFER,c);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,ms,gl.RGBA8,w,h);gl.bindRenderbuffer(gl.RENDERBUFFER,d);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,ms,gl.DEPTH_COMPONENT24,w,h);gl.bindRenderbuffer(gl.RENDERBUFFER,null);
+ st.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,c);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,d);
+ const ok=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE&&gl.getError()===gl.NO_ERROR;FLK.rt=rt;FLK.raw={fb,c,d,res,ms};p.__webglFramebuffer=fb;R.setRenderTarget(null);R.setRenderTarget(rt0);
+ if(!ok){flkFree();FLK.dead='fbo';flkLog('msaa '+ms+' '+w+'x'+h,'fbo');return false;}
+ FLK.ms=ms;FLK.w=w;FLK.h=h;FLK.mb=+(w*h*(4*ms+4*ms+4)/1048576).toFixed(1);return true;}
+const FLK_V=new THREE.Vector2();
+function flkBegin(){const R=renderer;R.getDrawingBufferSize(FLK_V);const w=FLK_V.x|0,h=FLK_V.y|0;if(w<8||h<8)return;try{if(R.getContext().isContextLost())return;if((w!==FLK.w||h!==FLK.h||!FLK.rt)&&!flkMake(w,h))return;R.setRenderTarget(FLK.rt);FLK.hit=1;}catch(e){flkLog(e,'begin');FLK.dead='begin';R.setRenderTarget(null);}}
+function flkQuad(){if(FLK.quad)return FLK.quad;const m=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);}'}),
+ s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneBufferGeometry(2,2),m);q.frustumCulled=false;s.add(q);s.autoUpdate=false;return FLK.quad={s,m,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1)};}
+const FLK_DA=[36096],FLK_CA=[36064];   // DEPTH_ATTACHMENT、COLOR_ATTACHMENT0
+function flkEnd(){const R=renderer,gl=R.getContext(),st=R.state,W=FLK.raw;FLK.hit=0;if(!W)return;
+ st.bindFramebuffer(gl.READ_FRAMEBUFFER,W.fb);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,FLK_DA);st.bindFramebuffer(gl.DRAW_FRAMEBUFFER,W.res);gl.blitFramebuffer(0,0,FLK.w,FLK.h,0,0,FLK.w,FLK.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,FLK_CA);st.bindFramebuffer(gl.READ_FRAMEBUFFER,null);
+ const ar=R.info.autoReset,q=flkQuad();R.info.autoReset=false;try{q.m.uniforms.t.value=FLK.rt.texture;R.setRenderTarget(null);_visRender(q.s,q.cam);}finally{R.info.autoReset=ar;}FLK.n++;}
+// 換到自己的畫布：在 three 真的開始畫的那一刻（每幀的更新、解析度調整都做完了；陰影、鏡子、反射各自的圖不受影響）
+{const _p=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cm){if(_p)_p.apply(this,arguments);if(FLK.arm&&cm===camera&&renderer.getRenderTarget()===null){FLK.arm=0;flkBegin();}};}
+{const _r=renderer.render;renderer.render=function(sc,cm){if(!FLK.on||sc!==scene||cm!==camera||this.getRenderTarget()!==null)return _r.apply(this,arguments);
+  /* ③ 近平面：只在畫的時候換，畫完還原（其他程式看到的還是 0.1） */
+  const nr=FLK.near>camera.near&&camera.near===.1&&!VIEW.cockpit&&(state==='run'||state==='pause'||state==='menu'||state==='brief'||state==='demoend')?camera.near:0;if(nr){camera.near=FLK.near;camera.updateProjectionMatrix();}
+  FLK.arm=flkAA()?1:0;FLK.hit=0;try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}}};}
+canvas.addEventListener('webglcontextrestored',()=>{flkFree(true);FLK.quad=null;if(FLK.dead==='begin'||FLK.dead==='end')FLK.dead='';},false);
+/* ---------- 解析度：高畫質有了反鋸齒，再提高到 1.75 倍（極高照舊 2 倍、標準照舊 1.5 倍） ---------- */
+function flkPrBase(){return IS_TOUCH&&FLK.on&&HQL.eff===1&&flkAA()?Math.min(DPR,FLK.prHi):0;}
+{const _p=hqPostSet;hqPostSet=function(on){const r=_p.apply(this,arguments);try{flkPrSet();}catch(e){flkLog(e,'pr');}return r;};}
+function flkPrSet(){if(!FLK.on||HQL.eff>=2)return;const base=HQP.pr0==null?(HQP.pr0=QL.tiers[0].pr):HQP.pr0,want=Math.max(base,flkPrBase());if(QL.tiers[0].pr!==want){QL.tiers[0].pr=want;if(QL.lvl===0){QL.pr=want;if(renderer.getPixelRatio()>1.01||state==='run')renderer.setPixelRatio(want);}}}
+// 同一個值再設一次會把畫布清掉重配（白閃一下）→ 一樣就不做
+{const _s=renderer.setPixelRatio;renderer.setPixelRatio=function(v){const c=this.domElement,k=Math.min(v,V22G.prCap)*(v>1.01?FLK.scale:1),t=v>1.01?Math.max(Math.min(1,v),k):k;this.getSize(FLK_V);if(FLK.on&&Math.abs(this.getPixelRatio()-t)<1e-4&&c.width===Math.floor(FLK_V.x*t)&&c.height===Math.floor(FLK_V.y*t))return;return _s.call(this,t);};}
+/* ---------- ④ 路面雜訊依像素大小淡掉 ---------- */
+const FLK_RF=[['float gr=v22h(floor(q*38.))*.5+v22n(q*9.)*.5;','vec2 fw=fwidth(q);float fg=max(fw.x,fw.y),gr=mix(.5,v22h(floor(q*38.)),clamp(1.5-fg*50.,0.,1.))*.5+mix(.5,v22n(q*9.),clamp(1.6-fg*9.,0.,1.))*.5;'],
+ ['float cl=1.-smoothstep(.0,.012+.006*cz,abs(cr-.5));','float cw=fwidth(cr),cl=(1.-smoothstep(.0,.012+.006*cz+cw,abs(cr-.5)))*min(1.,(.012+.006*cz)/max(cw,1e-4)+.12);'],
+ ['float r=step(.15,f.x)*step(f.x,.15+.25+ph*1.6)*step(.12,f.y)*step(f.y,.88);','vec2 fe=fwidth(vec2(s/23.,d/3.5))+1e-5;float r=smoothstep(.15-fe.x,.15+fe.x,f.x)*(1.-smoothstep(.4+ph*1.6-fe.x,.4+ph*1.6+fe.x,f.x))*smoothstep(.12-fe.y,.12+fe.y,f.y)*(1.-smoothstep(.88-fe.y,.88+fe.y,f.y));'],
+ ['float grid=step(.5,fract((s+d)*6.))*.08;','float grid=mix(.04,step(.5,fract((s+d)*6.))*.08,clamp(1.6-fg*10.,0.,1.));'],
+ ['float st=v22n(vec2(d*26.,s*.08));','float st=mix(.5,v22n(vec2(d*26.,s*.08)),clamp(1.6-fw.x*26.,0.,1.));']];
+function flkRoadFrag(f){for(const[a,b]of FLK_RF){if(f.includes(a))f=f.replace(a,b);else FLK.miss=(FLK.miss||0)+1;}return f;}
+// 骨材凹凸（bumpMap）：一個像素比貼圖顆粒大的時候，凹凸只剩雜訊 → 依貼圖密度淡掉。全部的 bump 材質共用這一段
+if(FLK.on){const C=THREE.ShaderChunk,a='return vec2( dBx, dBy );';if(C.bumpmap_pars_fragment.includes(a))C.bumpmap_pars_fragment=C.bumpmap_pars_fragment.replace(a,'float flkB=max(length(dSTdx),length(dSTdy))*256.;return vec2( dBx, dBy )*clamp(1.5-flkB*.5,0.,1.);');else FLK.miss=1;}
+function flkRoadHook(m){if(!m||!m.userData.v22||m.userData.flk)return;m.userData.flk=1;const _o=m.onBeforeCompile,_k=m.customProgramCacheKey;m.onBeforeCompile=function(sh){_o.apply(this,arguments);if(FLK.on&&FLK.noise)sh.fragmentShader=flkRoadFrag(sh.fragmentShader);};m.customProgramCacheKey=function(){return'flk1|'+_k.call(this);};m.needsUpdate=true;}
+/* ---------- ⑤ 鏤空貼圖：alpha to coverage ---------- */
+if(FLK.on){const C=THREE.ShaderChunk;C.alphatest_fragment='#ifdef ALPHATEST\n\t#ifdef FLK_A2C\n\tdiffuseColor.a=clamp((diffuseColor.a-ALPHATEST)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);if(diffuseColor.a<.01)discard;\n\t#else\n\tif ( diffuseColor.a < ALPHATEST ) discard;\n\t#endif\n#endif';}
+function flkMats(){if(!FLK.on||!world)return;for(const k of['road','roadGloss','roadWet'])flkRoadHook(MAT[k]);
+ const ms=FLK.a2c&&(flkAA()||HQP.on)&&FLK_GL2;scene.traverse(o=>{if(!o.material)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.alphaTest>0&&!m.transparent&&!m.isShaderMaterial&&!!m.alphaToCoverage!==ms){m.alphaToCoverage=ms;m.defines=Object.assign({},m.defines);if(ms)m.defines.FLK_A2C='';else delete m.defines.FLK_A2C;m.needsUpdate=true;}}});}
+{const _b=buildWorld;buildWorld=function(){const r=_b.apply(this,arguments);try{flkMats();}catch(e){flkLog(e,'mats');}return r;};}
+/* ---------- ② 一個調節器 ---------- */
+const FLK_G={K:[1,.92,.84,.77,.7],i:0,t:0,n:0,buf:new Float32Array(240),slow:0,cool:0,lock:false,run:0,good:0,bad:0,ev:[],key:'snowdojo.flk1',mem:null};
+function flkGovOn(){return FLK.on&&FLK.gov&&(settings.quality||'auto')==='auto'&&settings.lowpower!=='on'&&!(G23P.on&&G23P.reason==='battery')&&!(window.__dojo&&window.__dojo.manual&&!FLK_G.sim);}
+function flkMem(){if(!FLK_G.mem){try{FLK_G.mem=JSON.parse(localStorage.getItem(FLK_G.key)||'null');}catch(e){}if(!FLK_G.mem||typeof FLK_G.mem!=='object')FLK_G.mem={};}return FLK_G.mem;}
+function flkSave(){try{localStorage.setItem(FLK_G.key,JSON.stringify(FLK_G.mem));}catch(e){}}
+function flkStep(i,why){const G=FLK_G;i=Math.max(0,Math.min(G.K.length-1,i));if(i===G.i)return false;G.i=i;FLK.scale=G.K[i];G.ev.push([Math.round(G.t*10)/10,'pr',i,why]);if(G.ev.length>20)G.ev.shift();renderer.setPixelRatio(QL.pr);return true;}
+function flkMed(a,n,q){const S=FLK_G.S||(FLK_G.S=new Float32Array(240));for(let i=0;i<n;i++)S[i]=a[i];for(let i=n;i<240;i++)S[i]=1e9;S.sort();return S[Math.min(n-1,Math.floor(q*n))];}
+/* 每 1.5 秒看一次：去掉最慢的 10%（載入、GC 那種偶爾一下不算），平均還是比目標慢 18% 以上，連續兩次才動作 */
+function flkGov(raw){const G=FLK_G;if(raw>.25||!(raw>0))return;G.t+=raw;G.run+=raw;G.buf[G.n%240]=raw;G.n++;G.acc=(G.acc||0)+raw;if(G.acc<1.5)return;const n=Math.min(G.n,240);G.acc=0;G.n=0;if(G.cool>0){G.cool-=1.5;return;}if(n<8)return;
+ let s=0,k=0;const lim=flkMed(G.buf,n,.9);for(let i=0;i<n;i++)if(G.buf[i]<=lim){s+=G.buf[i];k++;}const avg=s/k,tg=perfCapWanted()||PERF2.saver?1/30:QL.target;G.avg=avg;
+ if(avg<=tg*1.18){G.slow=0;G.good++;return;}G.bad++;if(++G.slow<2)return;G.slow=0;G.cool=3;
+ if(G.i<G.K.length-1){flkStep(avg>tg*1.7?G.i+2:G.i+1,Math.round(avg*1000));return;}
+ if(!G.lock&&settings.fpsCap==='auto'){G.lock=true;PERF.cap=true;G.ev.push([Math.round(G.t*10)/10,'30fps',G.i,Math.round(avg*1000)]);return;}
+ if(avg>tg*1.35&&QL.lvl<2){QL.apply(2);G.ev.push([Math.round(G.t*10)/10,'ql',2,Math.round(avg*1000)]);}}   // 鎖 30 還跟不上（很舊的手機）：最後才動霧、樹、陰影，一趟一次
+{const _s=QL.sample;QL.sample=function(raw){if(!flkGovOn()||this.warm.length<90)return _s.apply(this,arguments);return flkGov(raw);};}
+{const _v=v22Gov;v22Gov=function(now){if(flkGovOn()){V22G.last=now;V22G.hiT=V22G.loT=0;return;}return _v.apply(this,arguments);};}
+{const _p=g23PowerFrame;g23PowerFrame=function(){if(flkGovOn())return;return _p.apply(this,arguments);};}
+{const _r=g24PerfRelease;g24PerfRelease=function(){if(flkGovOn()&&FLK_G.lock)return;return _r.apply(this,arguments);};}
+// iPhone 低耗電模式／過熱時系統鎖 30 Hz：原本馬上跳到 QL 1（解析度、陰影、樹一起變）→ 改成目標 30 fps、解析度慢慢降到 0.84
+{const _p=perf2Saver;perf2Saver=function(){if(!flkGovOn()||state!=='run')return _p.apply(this,arguments);const hot=G24P.vsOK&&G24P.vs>25;if(hot&&!PERF2.saver){PERF2.saver=true;PERF2.saverN++;}else if(!hot&&PERF2.saver)PERF2.saver=false;
+  if(hot&&FLK_G.i<2&&FLK_G.t-(FLK_G.hotT||-9)>4){FLK_G.hotT=FLK_G.t;flkStep(FLK_G.i+1,'hot');}};}
+// 畫質自動降一級（極高→高畫質）：開車中不換，等暫停、回選單、下一關
+{const _h=hqRefresh;hqRefresh=function(defer){if(defer&&FLK.on&&FLK.gov&&state==='run'){const n=Math.max(0,hqBase()-(settings.hq==='auto'?HQL.drop:0));if(n<HQL.eff){HQL.pend=true;try{hqUiSync();}catch(e){}return;}}return _h.apply(this,arguments);};}
+// 每一趟開始：從上次穩定的地方開始；上次很順（慢的不到 5%、開超過 60 秒）就試著調回一格，試過失敗的那一格先不再試
+{const _s=startRun;startRun=function(){const G=FLK_G,M=flkMem(),k='q'+HQL.eff;try{if(FLK.on&&FLK.gov){const o=M[k]||(M[k]={i:0,no:0});if(G.run>60&&G.hk===k){if(G.i>G.i0){o.i=G.i;if(G.tried)o.no=6;}else if(G.i>0&&G.bad<=(G.bad+G.good)*.05&&!G.lock){if(o.no>0){o.no--;o.i=G.i;}else o.i=G.i-1;}else o.i=G.i;flkSave();}
+   G.tried=G.hk===k&&o.i<G.i;G.hk=k;G.i=-1;G.n=G.acc=G.slow=G.good=G.bad=G.run=G.t=0;G.cool=2;G.hotT=-9;G.lock=false;G.ev=[];if(QL.lvl>0&&(settings.quality||'auto')==='auto'&&settings.lowpower!=='on'&&QL.floor===0)QL.apply(0);
+   const want=(settings.quality||'auto')==='auto'?o.i:0;G.i=want;G.i0=want;FLK.scale=G.K[want]||1;renderer.setPixelRatio(QL.pr);}}catch(e){flkLog(e,'start');}return _s.apply(this,arguments);};}
+{const _a=hqApplyAll;hqApplyAll=function(o,n){const r=_a.apply(this,arguments);try{flkMats();}catch(e){flkLog(e,'mats2');}return r;};}
+/* ---------- 效能紀錄多記幾個欄位、測試掛勾 ---------- */
+function flkStat(){return{aa:flkAA()?FLK.ms||4:HQP.on?HQP.ms:FLK_CAA?4:0,dead:FLK.dead,w:FLK.w,h:FLK.h,mb:FLK.mb,scale:FLK.scale,step:FLK_G.i,lock:FLK_G.lock,ev:FLK_G.ev.slice(-8),miss:FLK.miss||0};}
+{const _p=plogRec;plogRec=function(){const r=_p.apply(this,arguments);try{if(r&&r.q){const H=PLOG.hist,b=[0,0,0,0,0,0],E=[14,18,26,35,52];for(let i=0;i<PLOG_HB;i++){let k=0;while(k<5&&i>=E[k])k++;b[k]+=H[i];}const S=flkStat();r.q.aa=S.aa;r.q.aaErr=S.dead;r.q.rt=[S.w,S.h,S.mb];r.q.scale=S.scale;r.q.drops=FLK_G.ev.length;r.q.dropEv=S.ev;r.q.ms=b;}}catch(e){}return r;};}   // ms＝每格時間分布：<14、14–18、18–26、26–35、35–52、>52 毫秒各幾格
+window.__flick={FLK,G:FLK_G,stat:flkStat,gov:flkGov,mats:flkMats};if(window.__dojo)window.__dojo.flick=window.__flick;
+try{flkPrSet();if(world)flkMats();}catch(e){flkLog(e,'init');}
+/* ===== [1.8.1-FLICK] end ===== */
