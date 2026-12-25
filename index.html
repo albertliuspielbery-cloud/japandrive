@@ -18946,7 +18946,7 @@ function hqInstall(){if(HQ.inst)return;HQ.inst=true;
  HQ.sea=hqMakeSea();sky.add(HQ.sea);HQ.sea.visible=false;
  HQ.glow=hqMakeGlow();scene.add(HQ.glow);HQ.glow.visible=false;HQ.refl=hqMakeRefl();scene.add(HQ.refl);HQ.refl.visible=false;
  const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);if(HQ.on)try{hqSkyFrame();}catch(e){if(!HQ.err){HQ.err=1;__elog(e,'hq frame');console.error(e);}}return r;};
- const _r=renderer.render;renderer.render=function(sc,cm){if(sc!==scene||!HQ.rec.length)return _r.call(this,sc,cm);try{return _r.call(this,sc,cm);}finally{hqUndo();HQ.info=VIS.info;if(HQ.projDirty){HQ.projDirty=false;camera.updateProjectionMatrix();}}};}
+ const _r=renderer.render;renderer.render=function(sc,cm){if(sc!==scene)return _r.call(this,sc,cm);/* 要還原的東西是在裡面（visFrame）才記的，不能在畫之前就判斷沒有東西要還原：以前每兩幀才還原一次，光線一幀深、一幀淺 */try{return _r.call(this,sc,cm);}finally{if(HQ.rec.length){hqUndo();HQ.info=VIS.info;}if(HQ.projDirty){HQ.projDirty=false;camera.updateProjectionMatrix();}}};}
 function hqSkySet(on){on=!!on;if(on)hqInstall();HQ.on=on;if(!HQ.inst)return;
  visDome.material=on?HQ.dome:HQ.dome0;if(HQ.mtn)for(const m of HQ.mtnMeshes)m.material=on?HQ.mtn:HQ.mtn0;
  if(!on){HQ.glow.visible=HQ.refl.visible=HQ.sea.visible=false;hqUndo();}}
@@ -41406,7 +41406,7 @@ try{if(window.__dojo)window.__dojo.m18={M18,M18T,M18W,M18P,M18C};}catch(e){m18Lo
    使用者（iPhone 1.8.0）：「有什麼辦法 畫質好 效能也好 畫面都要閃？」原因照閃爍計（tools/flick/）排：
    ⓪ 高畫質、極高：整片路面、草地、房子的顏色每一格在「偏藍／偏黃」之間換一次（1.1 起就有；30 fps 時最明顯）。
       [HQ] 的天空段每格把太陽光、天空光乘上色調，畫完還原；但包在外面的程式是「開始畫之前清單有東西」才還原，清單卻是畫的途中才填的
-      → 一格沒還原、下一格乘兩次再一起還原，兩格一循環。→ 畫完一定還原，每一格都只乘一次（原本設計的顏色）。
+      → 一格沒還原、下一格乘兩次再一起還原，兩格一循環。→ 畫完一定還原，每一格都只乘一次（原本設計的顏色）。這個修正在 [HQ] 原處（跟 proto-181 1661601 同一行），不在這一段。
    ① 手機的標準、高畫質完全沒有反鋸齒（只有極高有）：房子、樹、電線、護欄、車子的邊，車一動就爬動、閃點。
       → 主畫面先畫到自己管的 4x MSAA 畫布外緩衝，解析後貼到畫面。Apple 的 GPU 每個像素只算一次顏色，4x MSAA 多的主要是記憶體頻寬；
         深度不寫回記憶體（invalidate），也不多一份深度貼圖。建不起來就照原本的方式畫。極高（[R1] HQP）本來就有，不動。
@@ -41417,7 +41417,7 @@ try{if(window.__dojo)window.__dojo.m18={M18,M18T,M18W,M18P,M18C};}catch(e){m18Lo
    ④ 路面細粒、裂縫、骨材凹凸在遠處比一個像素還小 → 依像素大小淡掉（平均亮度不變）。
    ⑤ 樹葉、欄杆這類鏤空貼圖：邊緣改用 alpha to coverage（跟 ① 一起，邊是柔的，不會一格有一格沒有）。
    原始檔 tools/flick/flick.js，python3 tools/flick/inject.py 放進 index.html；量法見 tools/flick/README.md。關掉比對：window.__FLICK_OFF=1（載入前）。 */
-const FLK={on:!window.__FLICK_OFF,tint:true,aa:true,near:.4,noise:true,a2c:true,gov:true,ms:0,dead:'',rt:null,raw:null,w:0,h:0,arm:0,hit:0,n:0,err:0,prHi:1.75,quad:null,scale:1,mb:0};
+const FLK={on:!window.__FLICK_OFF,aa:true,near:.4,noise:true,a2c:true,gov:true,ms:0,dead:'',rt:null,raw:null,w:0,h:0,arm:0,hit:0,n:0,err:0,prHi:1.75,quad:null,scale:1,mb:0};
 function flkLog(e,w){if(FLK.err++<5){console.warn('[1.8.1-FLICK]',w,e);try{__elog(e,'flick '+w);}catch(_){}}}
 /* ---------- ① 4x MSAA ---------- */
 const FLK_GL2=!!renderer.capabilities.isWebGL2,FLK_CAA=(()=>{try{return !!renderer.getContext().getContextAttributes().antialias;}catch(e){return false;}})();
@@ -41446,8 +41446,7 @@ function flkEnd(){const R=renderer,gl=R.getContext(),st=R.state,W=FLK.raw;FLK.hi
 {const _r=renderer.render;renderer.render=function(sc,cm){if(!FLK.on||sc!==scene||cm!==camera||this.getRenderTarget()!==null)return _r.apply(this,arguments);
   /* ③ 近平面：只在畫的時候換，畫完還原（其他程式看到的還是 0.1） */
   const nr=FLK.near>camera.near&&camera.near===.1&&!VIEW.cockpit&&(state==='run'||state==='pause'||state==='menu'||state==='brief'||state==='demoend')?camera.near:0;if(nr){camera.near=FLK.near;camera.updateProjectionMatrix();}
-  this.getDrawingBufferSize(FLK_W.res.value);FLK.arm=flkAA()?1:0;FLK.hit=0;try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK.tint&&HQ.rec.length)try{hqUndo();HQ.info=VIS.info;if(HQ.projDirty){HQ.projDirty=false;camera.updateProjectionMatrix();}}catch(e){flkLog(e,'undo');}   /* ⓪ */
-   if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}}};}
+  this.getDrawingBufferSize(FLK_W.res.value);FLK.arm=flkAA()?1:0;FLK.hit=0;try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}}};}
 canvas.addEventListener('webglcontextrestored',()=>{flkFree(true);FLK.quad=null;if(FLK.dead==='begin'||FLK.dead==='end')FLK.dead='';},false);
 /* ---------- 解析度：高畫質有了反鋸齒，再提高到 1.75 倍（極高照舊 2 倍、標準照舊 1.5 倍） ---------- */
 function flkPrBase(){return IS_TOUCH&&FLK.on&&HQL.eff===1&&flkAA()?Math.min(DPR,FLK.prHi):0;}
