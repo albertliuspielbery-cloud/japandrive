@@ -41492,12 +41492,15 @@ function flkEnd(){const R=renderer,gl=R.getContext(),st=R.state,W=FLK.raw;FLK.hi
  const ar=R.info.autoReset,q=flkQuad();R.info.autoReset=false;try{q.m.uniforms.t.value=FLK.rt.texture;R.setRenderTarget(null);_visRender(q.s,q.cam);}finally{R.info.autoReset=ar;}FLK.n++;}
 // 換到自己的畫布：在 three 真的開始畫的那一刻（每幀的更新、解析度調整都做完了；陰影、鏡子、反射各自的圖不受影響）
 {const _p=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cm){if(_p)_p.apply(this,arguments);if(FLK.arm&&cm===camera&&renderer.getRenderTarget()===null){FLK.arm=0;flkBegin();}};}
-{const _r=renderer.render;renderer.render=function(sc,cm){if(FLK.rt&&sc===scene&&cm===camera&&!flkAA())flkFree();   // 換成極高（自己有 4x MSAA）→ 這張用不到了，馬上放掉
-  if(!FLK.on||sc!==scene||cm!==camera||this.getRenderTarget()!==null)return _r.apply(this,arguments);
+// 極高：[R1] 後處理包在外面，主畫面是畫進它的 HQP.rt（不是直接畫到畫布）→ 一樣算主畫面：近平面、電線寬度用的解析度都要套；它後面接著算遮蔽（讀深度，要知道畫的時候的近平面）、最後合成到畫布（每格時間量到這裡）
+{const _r=renderer.render;renderer.render=function(sc,cm){if(FLK.on&&sc===HQP.aoS&&FLK.hn)HQP.aoM.uniforms.cn.value=FLK.hn;else if(FLK.on&&sc===HQP.cS){const r=_r.apply(this,arguments);if(this.getRenderTarget()===null)flkFence();return r;}
+  if(FLK.rt&&sc===scene&&cm===camera&&!flkAA())flkFree();   // 換成極高（自己有 4x MSAA）→ 這張用不到了，馬上放掉
+  const T=this.getRenderTarget(),hp=T!==null&&HQP.on&&T===HQP.rt;if(!FLK.on||sc!==scene||cm!==camera||(T!==null&&!hp))return _r.apply(this,arguments);
   /* ③ 近平面：只在畫的時候換，畫完還原（其他程式看到的還是 0.1） */
-  const nr=FLK.near>camera.near&&camera.near===.1&&!VIEW.cockpit&&(state==='run'||state==='pause'||state==='menu'||state==='brief'||state==='demoend')?camera.near:0;if(nr){camera.near=FLK.near;camera.updateProjectionMatrix();}
-  this.getDrawingBufferSize(FLK_W.res.value);FLK.arm=flkAA()?1:0;FLK.hit=0;try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK_I.act.length)flkInEnd();if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}flkFence();}};}
-canvas.addEventListener('webglcontextrestored',()=>{flkFree(true);FLK.quad=null;if(FLK.dead==='begin'||FLK.dead==='end')FLK.dead='';},false);
+  const nr=FLK.near>camera.near&&camera.near===.1&&!VIEW.cockpit&&(state==='run'||state==='pause'||state==='menu'||state==='brief'||state==='demoend')?camera.near:0;if(nr){camera.near=FLK.near;camera.updateProjectionMatrix();}FLK.hn=camera.near;
+  this.getDrawingBufferSize(FLK_W.res.value);FLK.arm=!hp&&flkAA()?1:0;FLK.hit=0;try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK_I.act.length)flkInEnd();if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}if(!hp)flkFence();}};}
+// WebGL 掉了再回來：跟舊 context 綁在一起的都要重拿。multi_draw 是擴充物件，舊的呼叫了不報錯也不畫 → 房子、圍牆整批不見
+canvas.addEventListener('webglcontextrestored',()=>{flkFree(true);FLK.quad=null;if(FLK.dead==='begin'||FLK.dead==='end')FLK.dead='';FLK_C.md=undefined;FLK_C.k=0;FLK_G.fbusy=false;FLK_G.gen=(FLK_G.gen||0)+1;if(FLK_I.act.length)flkInEnd();},false);
 /* ---------- 解析度：起點跟 1.8.0 一樣（標準、高畫質 1.5 倍、極高 2 倍），倍率由 ② 的調節器決定 ---------- */
 // 同一個值再設一次會把畫布清掉重配（白閃一下）→ 一樣就不做
 {const _s=renderer.setPixelRatio;renderer.setPixelRatio=function(v){const c=this.domElement,k=Math.min(v,V22G.prCap)*(v>1.01?FLK.scale:1),t=v>1.01?Math.min(Math.max(1,v,DPR),Math.max(1,k)):k;this.getSize(FLK_V);if(FLK.on&&Math.abs(this.getPixelRatio()-t)<1e-4&&c.width===Math.floor(FLK_V.x*t)&&c.height===Math.floor(FLK_V.y*t))return;return _s.call(this,t);};}
@@ -41701,8 +41704,8 @@ function flkGov(raw){const G=FLK_G;if(raw>.25||!(raw>0))return;G.t+=raw;G.run+=r
 {const _h=hqRefresh;hqRefresh=function(defer){if(defer&&FLK.on&&FLK.gov&&state==='run'){const n=Math.max(0,hqBase()-(settings.hq==='auto'?HQL.drop:0));if(n<HQL.eff){HQL.pend=true;try{hqUiSync();}catch(e){}return;}}return _h.apply(this,arguments);};}
 /* 每格真正花多久：畫面更新是一格一格的（16.7 ms 的倍數），看不出還剩多少餘裕 → 每 15 格一次，在這一格最後放一個 fence，GPU 做完的時間減掉這一格開始的時間（CPU＋GPU）。
    輪詢用 setTimeout，會多算 0～4 ms（偏保守）；沒有 WebGL2 或拿不到就不升解析度 */
-function flkFence(){const G=FLK_G;if(!FLK_GL2||G.fbusy||state!=='run'||!flkGovOn()||++G.fk%15)return;const gl=renderer.getContext();let sy=null;try{sy=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();}catch(e){return;}if(!sy)return;G.fbusy=true;const t0=G.ft;let n=0;
- const poll=()=>{let d=true;try{d=gl.isContextLost()||gl.getSyncParameter(sy,gl.SYNC_STATUS)===gl.SIGNALED;}catch(e){}const ms=performance.now()-t0;if(!d&&ms<60&&++n<60){setTimeout(poll,0);return;}G.fbusy=false;try{gl.deleteSync(sy);}catch(e){}if(state==='run'&&ms>0){G.fs[G.fn%400]=Math.min(ms,60);G.fn++;}};setTimeout(poll,0);}
+function flkFence(){const G=FLK_G;if(!FLK_GL2||G.fbusy||state!=='run'||!flkGovOn()||++G.fk%15)return;const gl=renderer.getContext();let sy=null;try{sy=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();}catch(e){return;}if(!sy)return;G.fbusy=true;const t0=G.ft,ge=G.gen;let n=0;
+ const poll=()=>{if(G.gen!==ge)return;let d=true;try{d=gl.isContextLost()||gl.getSyncParameter(sy,gl.SYNC_STATUS)===gl.SIGNALED;}catch(e){}const ms=performance.now()-t0;if(!d&&ms<60&&++n<60){setTimeout(poll,0);return;}G.fbusy=false;try{gl.deleteSync(sy);}catch(e){}if(state==='run'&&ms>0){G.fs[G.fn%400]=Math.min(ms,60);G.fn++;}};setTimeout(poll,0);}
 {const _f=frame;frame=function(now){FLK_G.ft=performance.now();return _f.apply(this,arguments);};}
 function flkP(q){const G=FLK_G,n=Math.min(G.fn,400);return n<20?-1:flkMed(G.fs,n,q);}
 // 每一趟開始：決定從哪一格開始（上一趟要開超過 60 秒才算數；升上去又失敗的，之後 6 趟不再試）
