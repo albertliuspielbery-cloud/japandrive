@@ -41675,12 +41675,17 @@ function flkShMake(g){const P=g.attributes.position.array,I=g.index&&g.index.arr
  const _p=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cm){if(_p)_p.apply(this,arguments);if(cm===camera){FLK_S.cut=0;if(FLK_S.nw&&FLK_I.grp){FLK_S.nw=0;for(const c of FLK_I.grp.children)if(c.material===FLK_S.mat)c.geometry.userData.ok=1;}}};}
 /* ---------- ② 一個調節器（自動、手動選畫質都用同一個；省電模式照舊） ----------
    開車中：只降不升，一次約 8% 解析度 → 還不夠才鎖 30 fps（一趟只鎖一次，不會 60／30 來回）→ 很舊的手機最後才動霧、樹、陰影。
-   下一趟開始時：這次降過就從降完的地方開始；高畫質要「證明有餘裕」（量到的每格時間 95% 在預算的 65% 以內）才往上一格 1.5 → 1.75 → 2.0。 */
-const FLK_K={hi:[1.3334,1.1667,1,.92,.84,.77,.7,.63],k:[1,.92,.84,.77,.7,.63]};
+   下一趟開始時（同一次開 App 之內）：這一趟降過就從降完的地方開始；沒有掉格（趕得上目標張數）就往上一格，鎖過 30 fps 的先解開。升上去又掉下來，之後每次多等一趟再試（最多等 5 趟）。
+   關掉 App 重開：一律從預設開始（標準、高畫質 1.5 倍、極高 2 倍、不鎖 30）；只記高畫質「證明有餘裕」（量到的每格時間 95% 在預算的 65% 以內）升上去的 1.75、2.0。手機熱過一次不會從此變糊。 */
+const FLK_K={hi:[1.3334,1.1667,1,.92,.84,.75,.6667],k:[1,.92,.84,.75,.6667],ul:[1,.92,.84,.77,.7,.63]};   // 標準、高畫質最低剛好 1.0 倍（再低會被擋在 1.0，回升時白走好幾趟）；極高從 2 倍算，最低 1.26
 const FLK_G={K:FLK_K.k,i:0,i0:0,t:0,n:0,buf:new Float32Array(240),slow:0,cool:0,lock:false,run:0,good:0,bad:0,ev:[],key:'snowdojo.flk2',mem:null,fs:new Float32Array(400),fn:0,fk:0,ft:0,fbusy:false};
 function flkGovOn(){return FLK.on&&FLK.gov&&settings.lowpower!=='on'&&!(G23P.on&&G23P.reason==='battery')&&!(window.__dojo&&window.__dojo.manual&&!FLK_G.sim);}
 const flkMan=()=>GQ_TIER[settings.quality]!=null;   // 流暢度手動選了高／中／低：等級固定，只有解析度和 30 fps 鎖定照這裡
-function flkMem(){if(!FLK_G.mem){try{FLK_G.mem=JSON.parse(localStorage.getItem(FLK_G.key)||'null');}catch(e){}if(!FLK_G.mem||typeof FLK_G.mem!=='object')FLK_G.mem={};}return FLK_G.mem;}
+function flkMem(){if(!FLK_G.mem){try{FLK_G.mem=JSON.parse(localStorage.getItem(FLK_G.key)||'null');}catch(e){}if(!FLK_G.mem||typeof FLK_G.mem!=='object'||Array.isArray(FLK_G.mem))FLK_G.mem={};}return FLK_G.mem;}
+// 記在手機裡的只有「高畫質可以升到哪一格」u 和「升失敗後先別試」no；舊版存的 i、l（降到哪、鎖 30）不採用，壞掉的資料當沒有
+function flkPer(M,k,base){const q=M[k],n=(v,lo,hi,d)=>typeof v==='number'&&isFinite(v)?Math.max(lo,Math.min(hi,Math.floor(v))):d,o=q&&typeof q==='object'?q:{};return M[k]={u:n(o.u!==undefined?o.u:o.i,0,base,base),no:n(o.no,0,6,0)};}
+// 解析度最低到第幾格還有用：實際倍率碰到 1.0 就到底（流暢度手動選低、QL 降級時，後面幾格都是 1.0）
+function flkTop(){const K=FLK_G.K;let i=0;while(i<K.length-1&&QL.pr*K[i]>1.01)i++;return i;}
 function flkSave(){try{localStorage.setItem(FLK_G.key,JSON.stringify(FLK_G.mem));}catch(e){}}
 function flkEv(k,v,why){const E=FLK_G.ev;E.push([Math.round(FLK_G.t*10)/10,k,v,why]);if(E.length>20)E.shift();}
 function flkStep(i,why){const G=FLK_G;i=Math.max(0,Math.min(G.K.length-1,i));if(i===G.i)return false;G.i=i;FLK.scale=G.K[i];flkEv('pr',i,why);renderer.setPixelRatio(QL.pr);return true;}
@@ -41689,7 +41694,7 @@ function flkMed(a,n,q){const S=FLK_G.S||(FLK_G.S=new Float32Array(400));for(let 
 function flkGov(raw){const G=FLK_G;if(raw>.25||!(raw>0))return;G.t+=raw;G.run+=raw;G.buf[G.n%240]=raw;G.n++;G.acc=(G.acc||0)+raw;if(G.acc<1.5)return;const n=Math.min(G.n,240);G.acc=0;G.n=0;if(G.cool>0){G.cool-=1.5;return;}if(n<8)return;
  let s=0,k=0;const lim=flkMed(G.buf,n,.9);for(let i=0;i<n;i++)if(G.buf[i]<=lim){s+=G.buf[i];k++;}const avg=s/k,tg=perfCapWanted()||PERF2.saver?1/30:QL.target;G.avg=avg;
  if(avg<=tg*1.18){G.slow=0;G.good++;return;}G.bad++;if(++G.slow<2)return;G.slow=0;G.cool=3;
- if(G.i<G.K.length-1&&QL.pr*FLK.scale>1.01){flkStep(avg>tg*1.7?G.i+2:G.i+1,Math.round(avg*1000));return;}
+ if(G.i<flkTop()){flkStep(Math.min(flkTop(),avg>tg*1.7?G.i+2:G.i+1),Math.round(avg*1000));return;}
  if(!G.lock&&settings.fpsCap==='auto'&&!perfCapWanted()){if(avg<=tg*1.32)return;   // 只差一點（45 fps 以上）：不鎖，鎖了反而每秒少 15 格
   G.lock=true;PERF.cap=true;flkEv('30fps',G.i,Math.round(avg*1000));return;}
  if(avg>tg*1.35&&QL.lvl<2&&!flkMan()){QL.apply(2);flkEv('ql',2,Math.round(avg*1000));}}   // 鎖 30 還跟不上（很舊的手機）：最後才動霧、樹、陰影，一趟一次
@@ -41699,7 +41704,7 @@ function flkGov(raw){const G=FLK_G;if(raw>.25||!(raw>0))return;G.t+=raw;G.run+=r
 {const _r=g24PerfRelease;g24PerfRelease=function(){if(flkGovOn())return;return _r.apply(this,arguments);};}   // 鎖了 30 fps 就到這一趟結束
 // iPhone 低耗電模式／過熱時系統鎖 30 Hz：原本馬上跳到 QL 1（解析度、陰影、樹一起變）→ 改成目標 30 fps、解析度慢慢降兩格
 {const _p=perf2Saver;perf2Saver=function(){if(!flkGovOn()||state!=='run')return _p.apply(this,arguments);const hot=G24P.vsOK&&G24P.vs>25;if(hot&&!PERF2.saver){PERF2.saver=true;PERF2.saverN++;}else if(!hot&&PERF2.saver)PERF2.saver=false;
-  if(hot&&FLK_G.i<(FLK_G.K===FLK_K.hi?4:2)&&FLK_G.t-FLK_G.hotT>4){FLK_G.hotT=FLK_G.t;flkStep(FLK_G.i+1,'hot');}};}
+  if(hot&&FLK_G.i<Math.min(flkTop(),FLK_G.K===FLK_K.hi?4:2)&&FLK_G.t-FLK_G.hotT>4){FLK_G.hotT=FLK_G.t;flkStep(FLK_G.i+1,'hot');}};}
 // 畫質自動降一級（極高→高畫質）：開車中不換，等暫停、回選單、下一關
 {const _h=hqRefresh;hqRefresh=function(defer){if(defer&&FLK.on&&FLK.gov&&state==='run'){const n=Math.max(0,hqBase()-(settings.hq==='auto'?HQL.drop:0));if(n<HQL.eff){HQL.pend=true;try{hqUiSync();}catch(e){}return;}}return _h.apply(this,arguments);};}
 /* 每格真正花多久：畫面更新是一格一格的（16.7 ms 的倍數），看不出還剩多少餘裕 → 每 15 格一次，在這一格最後放一個 fence，GPU 做完的時間減掉這一格開始的時間（CPU＋GPU）。
@@ -41708,12 +41713,16 @@ function flkFence(){const G=FLK_G;if(!FLK_GL2||G.fbusy||state!=='run'||!flkGovOn
  const poll=()=>{if(G.gen!==ge)return;let d=true;try{d=gl.isContextLost()||gl.getSyncParameter(sy,gl.SYNC_STATUS)===gl.SIGNALED;}catch(e){}const ms=performance.now()-t0;if(!d&&ms<60&&++n<60){setTimeout(poll,0);return;}G.fbusy=false;try{gl.deleteSync(sy);}catch(e){}if(state==='run'&&ms>0){G.fs[G.fn%400]=Math.min(ms,60);G.fn++;}};setTimeout(poll,0);}
 {const _f=frame;frame=function(now){FLK_G.ft=performance.now();return _f.apply(this,arguments);};}
 function flkP(q){const G=FLK_G,n=Math.min(G.fn,400);return n<20?-1:flkMed(G.fs,n,q);}
-// 每一趟開始：決定從哪一格開始（上一趟要開超過 60 秒才算數；升上去又失敗的，之後 6 趟不再試）
-{const _s=startRun;startRun=function(){const G=FLK_G,M=flkMem(),k='q'+HQL.eff;let l30=false;try{if(FLK.on&&FLK.gov){G.K=HQL.eff===1?FLK_K.hi:FLK_K.k;const base=HQL.eff===1?2:0,o=M[k]||(M[k]={i:base,no:0});
-   if(G.run>60&&G.hk===k){const p=flkP(.95),ok=G.bad<=(G.bad+G.good)*.02,room=p>0&&p<=1000/60*.65;o.p=Math.round(p*10)/10;
-    if(G.i>G.i0){o.i=G.i;if(G.tried)o.no=6;}else if(o.no>0)o.no--;else if(ok&&room&&!G.lock&&G.i>0)o.i=G.i-1;else if(ok&&!G.lock&&G.i>base&&p<=0)o.i=G.i-1;
-    o.l=G.lock&&!room?1:0;flkSave();}
-   o.i=Math.max(0,Math.min(G.K.length-1,o.i|0));G.tried=G.hk===k&&o.i<G.i;G.hk=k;G.n=G.acc=G.slow=G.good=G.bad=G.run=G.t=G.fn=G.fk=0;G.cool=2;G.hotT=-9;G.ev=[];l30=!!o.l&&settings.fpsCap==='auto';G.lock=l30;
+// 每一趟開始：看上一趟（開超過 30 秒才算；掉過的 10 秒就算）決定這一趟從哪一格開始。ses＝這次開 App 的狀態：i 哪一格、l 鎖 30、w 還要等幾趟才再試、n 試失敗幾次
+{const _s=startRun;startRun=function(){const G=FLK_G,M=flkMem(),k='q'+HQL.eff;let l30=false;try{if(FLK.on&&FLK.gov){G.K=HQL.eff===1?FLK_K.hi:HQL.eff>=2?FLK_K.ul:FLK_K.k;const base=HQL.eff===1?2:0,S=G.ses||(G.ses={}),q=flkPer(M,k,base),o=S[k]||(S[k]={i:q.u,l:0,w:0,n:0});let up=0;
+   if(G.hk===k){const drop=G.i>G.i0||(G.lock&&!G.l0),bad=G.bad/Math.max(1,G.bad+G.good),hot=G24P.vsOK&&G24P.vs>25;up=G.tried;
+    if(drop&&G.run>10){up=0;o.i=G.i;o.l=G.lock?1:0;if(G.tried===1){o.n=Math.min(5,o.n+1);o.w=o.n;}else if(G.tried===2)q.no=6;q.u=Math.min(base,Math.max(q.u,G.i));}
+    else if(!drop&&G.run>30&&bad<=.1){up=0;if(G.tried)o.n=0;q.u=Math.min(q.u,G.i,base);
+     if(hot){}else if(o.l||G.i>base){if(o.w>0)o.w--;else{if(o.l)o.l=0;else o.i=G.i-1;up=1;}}   // 比預設低、鎖 30：沒掉格就往回升一格
+     else if(q.no>0)q.no--;else{const p=flkP(.95);if(G.run>60&&bad<=.02&&p>0&&p<=1000/60*.65&&!G.lock&&G.i>0){o.i=G.i-1;up=2;}}}
+    else if(!drop&&G.run>30)up=0;
+    flkSave();}
+   o.i=Math.max(0,Math.min(flkTop(),o.i));G.tried=up;G.hk=k;G.n=G.acc=G.slow=G.good=G.bad=G.run=G.t=G.fn=G.fk=0;G.cool=2;G.hotT=-9;G.ev=[];l30=!!o.l&&settings.fpsCap==='auto';G.lock=G.l0=l30;
    if(QL.lvl>0&&!flkMan()&&settings.lowpower!=='on'&&QL.floor===0)QL.apply(0);G.i=G.i0=o.i;FLK.scale=G.K[o.i];renderer.setPixelRatio(QL.pr);}}catch(e){flkLog(e,'start');}
   const r=_s.apply(this,arguments);if(l30)PERF.cap=true;return r;};}
 {const _a=hqApplyAll;hqApplyAll=function(o,n){const r=_a.apply(this,arguments);try{flkMats();}catch(e){flkLog(e,'mats2');}return r;};}

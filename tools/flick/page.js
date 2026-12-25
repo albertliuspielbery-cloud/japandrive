@@ -4,7 +4,7 @@ window.__FL={
  async setup(S,o){o=o||{};const D=window.__dojo,E=window.__ev,RF=E('runFrame'),VT=window.__VT;VT.stop();const st=E('settings');
   st.season=S.snow?'winter':'other';st.tires=S.snow?'stud':'summer';st.weather=S.wx||'clear';st.tod=S.tod||'day';D.manual=true;D.camHook=null;E('visSetView')(!!S.ck);
   try{D.b14.force({on:false});}catch(e){}VT.start(5e6+(o.idx||0)*1e6);await new Promise(r=>VT.raf(()=>VT.raf(r)));   // 讓遊戲的迴圈換到虛擬時鐘的佇列（不然 warm 那幾格只有物理、沒有畫）
-  try{const M=E('flkMem')();for(const q in M)delete M[q];}catch(e){}   // 新版：忘掉上一趟的解析度，都從起點（標準、高畫質 1.5 倍、極高 2 倍）開始
+  try{const M=E('flkMem')();for(const q in M)delete M[q];const G=E('FLK_G');G.ses={};G.hk='';}catch(e){}   // 新版：忘掉上一趟的解析度，都從起點（標準、高畫質 1.5 倍、極高 2 倍）開始
   window.__seed(777);const i=D.LEVELS.findIndex(l=>l.key===S.lv);if(i<0)throw new Error('level '+S.lv);
   if(S.tod)D.LEVELS[i].tod=S.tod;window.__seed(1000+i);D.startLevel(i);if(S.tod)E('setTimeOfDay')(S.tod);
   for(let n=0;n<20;n++)RF(1/60,D.coachPolicy());D.teleport(S.s,S.d||0);const sm=E('sim');sm.speed=sm.u=S.kmh/3.6;E('cam').init=false;
