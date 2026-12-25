@@ -4,7 +4,7 @@
 //   關卡增減後要改文字：flock /home/claude/wk/chromium.lock node tools/m18/nums.js write（先 python3 app/mkapp.py）→ 把文字裡的數字改成算出來的；路線名稱、說明句子要自己寫（NAMES 會檢查有沒有提到）
 const fs=require('fs'),path=require('path');const A=path.join(__dirname,'..','..','appstore');
 const inpage=()=>{const E=window.__ev,D=window.__dojo,LV=D.LEVELS,g=l=>E('gameGroupOf')(l),paid=k=>E('iapPaid')(k),n=f=>LV.filter(f).length,prac=l=>!!(l.pad||l.endless||l.key==='free');const book=E('BOOK'),bf=E('IAP_BOOK_FREE'),sc=Object.values(E('SVC_SC'));
- const o={lv:n(l=>!l.quiz&&!prac(l))+1,entries:LV.length,rt:n(l=>g(l)==='trip'),rtPaid:n(l=>g(l)==='trip'&&paid(l.key)),basic:n(l=>g(l)==='basic'),basicFree:n(l=>g(l)==='basic'&&!paid(l.key)),play:n(l=>g(l)==='play17'),playFree:n(l=>g(l)==='play17'&&!paid(l.key)),
+ const o={lv:n(l=>!l.quiz&&!prac(l))+1,entries:LV.length,prac:n(prac),rt:n(l=>g(l)==='trip'),rtPaid:n(l=>g(l)==='trip'&&paid(l.key)),basic:n(l=>g(l)==='basic'),basicFree:n(l=>g(l)==='basic'&&!paid(l.key)),play:n(l=>g(l)==='play17'),playFree:n(l=>g(l)==='play17'&&!paid(l.key)),
   tech:n(l=>/^snow/.test(g(l))&&!prac(l)&&!/^(citysnow|mtnsnow)$/.test(l.key)),big:n(l=>/^(citysnow|mtnsnow)$/.test(l.key)),quiz:n(l=>l.quiz),quizFree:n(l=>l.quiz&&!paid(l.key)),book:book.length,bookFree:book.filter(c=>bf.includes(c[0])).length,scen:sc.length,scenFree:sc.filter(s=>s.free).length,
   rq:E('JUDGE_Q2.length'),rqFree:E('typeof RT_QZ!=="undefined"?RT_QZ.length:0'),cars:E('Object.keys(GCARS).length'),paidCars:E('C13.paid.size')+1,signs:E('SIGNS.length'),certs:E('Object.keys(G19_CERT).length'),regions:E('R17_IDS.length'),ver:E('APP_VERSION'),game:D.GAME_VERSION};
  o.rtMore=o.rtPaid;o.playMore=o.play-o.playFree;o.quizMore=o.quiz-o.quizFree;o.quizSets=o.quiz-1;   // 說明裡題庫不含危險預知（另外寫）
@@ -14,9 +14,9 @@ const Z='metadata/zh-Hant/description.txt',N='metadata/en-US/description.txt',V=
 // [檔案, 句子（括號＝數字）, 對應的值…]
 const RULES=[
  [PZ,/等 (\d+) 條熱門路線/,'rt'],[PN,/(\d+) routes, Hokkaido/,'rt'],
- [Z,/共 (\d+) 個關卡/,'lv'],[Z,/等 (\d+) 條熱門自駕路線/,'rt'],[Z,/【熱門路線】\n(\d+) 條路線/,'rt'],[Z,/・(\d+) 個技術關/,'tech'],[Z,/・(\d+) 個大雪關/,'big'],[Z,/・(\d+) 款車：/,'cars'],[Z,/暖身、(\d+) 個基礎必練關卡/,'basicFree'],
+ [Z,/共 (\d+) 關（含 (\d+) 套題庫、(\d+) 個練習場）/,'entries','quiz','prac'],[Z,/等 (\d+) 條熱門自駕路線/,'rt'],[Z,/【熱門路線】\n(\d+) 條路線/,'rt'],[Z,/・(\d+) 個技術關/,'tech'],[Z,/・(\d+) 個大雪關/,'big'],[Z,/・(\d+) 款車：/,'cars'],[Z,/暖身、(\d+) 個基礎必練關卡/,'basicFree'],
  [Z,/大補帖 (\d+) 章中的 (\d+) 章/,'book','bookFree'],[Z,/・(\d+) 套情境選擇題/,'quizSets'],[Z,/交通規則 (\d+) 題裡的右轉 (\d+) 題免費/,'rq','rqFree'],[Z,/紅綠燈右轉（含 (\d+) 題考題）/,'rqFree'],[Z,/・(\d+) 種號誌圖鑑/,'signs'],
- [N,/^(\d+) levels, including (\d+) condensed popular routes/m,'lv','rt'],[N,/• (\d+) technique levels/,'tech'],[N,/• (\d+) heavy-snow levels/,'big'],[N,/• (\d+) cars, from/,'cars'],[N,/warm-up, (\d+) Basics levels/,'basicFree'],[N,/(\d+) of (\d+) handbook chapters/,'bookFree','book'],
+ [N,/^(\d+) levels \((\d+) quizzes, (\d+) practice areas\), including (\d+) condensed popular routes/m,'entries','quiz','prac','rt'],[N,/• (\d+) technique levels/,'tech'],[N,/• (\d+) heavy-snow levels/,'big'],[N,/• (\d+) cars, from/,'cars'],[N,/warm-up, (\d+) Basics levels/,'basicFree'],[N,/(\d+) of (\d+) handbook chapters/,'bookFree','book'],
  [N,/right turns \(plus (\d+) quiz questions\)/,'rqFree'],[N,/• (\d+) quiz sets/,'quizSets'],[N,/a (\d+)-sign guide/,'signs'],
  [V,/(\d+) more routes/,'rtMore'],[V,/(\d+) more situations/,'playMore'],[V,/(\d+) more quiz sets/,'quizMore'],[V,/(\d+) more practice scenarios/,'scenMore'],[V,/(\d+) more handbook chapters/,'bookMore'],[V,/(\d+) special cars/,'paidCars'],
  [V,/(\d+) of the (\d+) traffic-rule questions/,'rqFree','rq'],[V,/(\d+) Basics levels/,'basicFree'],[V,/(\d+) situations? \(/,'playFree'],[V,/(\d+) quiz sets \(/,'quizFree'],[V,/(\d+) of (\d+) handbook chapters/,'bookFree','book'],[V,/New in (\d+\.\d+)/,'v2']];
