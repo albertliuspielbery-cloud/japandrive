@@ -1,7 +1,7 @@
 // [1.8.1-FLICK] 畫面不閃：ONLY=tint,aa,order,gov,ctx,mem,cull,lod,sh,tri,flick（預設全部，約 9 分鐘）
 //   tint  高畫質／極高：路面、街景的平均顏色不能一格一格交替　aa 標準／高畫質真的有 4x MSAA、解析度對、近平面畫完還原、同一個解析度再設一次不清畫布
 //   order 路面貼片永遠在白線下面（不隨距離換上下）；深度打架的像素比例　gov 四種手機開 5 分鐘：開車中解析度只降不升、QL／特效不來回跳；很多趟：熱過、鎖過 30、低耗電之後會回到預設，重開 App 從預設開始（tools/flick/govtrips.js）
-//   ctx   WebGL context 掉了再回來、切背景再回來：同一格跟掉之前差 <0.5% 像素、剔除開關畫的一樣、MSAA 重建　mem 每種畫質的 render target 記憶體不超過 1.8.0 極高　flick 跟 3 倍取樣的參考比，閃爍分數在門檻內
+//   ctx   WebGL context 掉了再回來、切背景再回來：同一格跟掉之前差 <0.5% 像素、剔除開關畫的一樣、MSAA 重建　mem 每種畫質的 render target 記憶體不超過 1.8.0 極高；極高換走就放掉、再開不黑　flick 跟 3 倍取樣的參考比，閃爍分數在門檻內
 //   cull 看不到的三角形、樹不送：開、關畫出來的圖逐像素一樣，而且真的少送　lod 遠處粗一點的路面、地形：開、關差不到 8 階　sh 影子用簡化的車身：開、關看不出差別
 //   tri 每關最重的幾點，連影子不超過上限（標準 16 萬、高畫質 28 萬）
 const env=require('../lib/env');const {open,VT}=require('../flick/cap');const {SC}=require('../flick/scenes');const GS=require('../flick/govsim');
@@ -29,6 +29,9 @@ const alt=A=>[0,1].map(r=>{let m=0;for(let c=0;c<3;c++){let s=0;for(let i=1;i<A.
    if(has('aa')){await stop(pg);await setup(pg,'city');const r=await pg.evaluate(async()=>{const E=window.__ev,R=E('renderer'),G=E('FLK_G'),sc=E('scene'),p=sc.onBeforeRender,n0=G.fn;let nr=0;sc.onBeforeRender=function(a,b,c){if(c===E('camera'))nr=c.near;return p.apply(this,arguments);};G.sim=true;for(let i=0;i<48;i++){window.__FL.step();if(i%8===7)await new Promise(r=>window.__VT.st(r,120));}G.sim=false;sc.onBeforeRender=p;const v=new (E('THREE').Vector2)();R.getDrawingBufferSize(v);const w=E('FLK_W').res.value,H=E('HQP');
      return{near:nr,after:E('camera').near,res:[w.x,w.y],buf:[v.x,v.y],fence:G.fn-n0,ao:H.on?H.aoM.uniforms.cn.value:null};});ok(r.near===.4&&r.after===.1&&r.res[0]===r.buf[0]&&r.res[1]===r.buf[1]&&r.fence>0&&(hq!=='ultra'||r.ao===.4),'aa '+hq+' 近平面、電線解析度、每格時間都有套到',r);}
    ok(!errs.filter(e=>!/context/i.test(e)).length,'errs '+hq,errs.slice(0,3));}finally{await br.close();}}}
+ // 極高換回高畫質／標準：極高那組畫布（4x 反鋸齒、深度、遮蔽）要放掉；再開極高要重建得起來，換過去的頭 4 格不能是黑的
+ if(has('mem')){const {br,pg,errs}=await open(2,require('../flick/gpumem')+INIT('on'));try{await setup(pg,'city');await stop(pg);const go=v=>pg.evaluate(v=>{const E=window.__ev,R=E('renderer'),gl=R.getContext(),c=R.domElement;if(v)E('hqSetLevel')(v);const px=[];for(let n=0;n<4;n++){R.render(E('scene'),E('camera'));const b=new Uint8Array(c.width*c.height*4);gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,b);let s=0;for(let i=0;i<b.length;i+=4)s+=b[i]+b[i+1]+b[i+2];px.push(Math.round(s/(b.length*.75)));}return{v,mb:window.__gpuMB(),px,post:E('HQP.on'),e:gl.getError()};},v);
+   const b=await go(null),L=[];for(const v of['ultra','on','ultra','off','ultra','on'])L.push(await go(v));const u=L.filter(r=>r.v==='ultra'),n=L.filter(r=>r.v!=='ultra');ok(u.every(r=>r.post&&r.mb>b.mb+10)&&n.every(r=>!r.post&&r.mb<=b.mb+2)&&L.every(r=>!r.e&&r.px.every(p=>Math.abs(p-b.px[3])<12)),'mem 極高換來換去：換回來就放掉、再開不黑','開始 '+b.mb+' MB → '+L.map(r=>r.v+' '+r.mb).join('、'),'每格平均亮度',[b.px,...L.map(r=>r.px)]);ok(!errs.length,'errs mem 換畫質',errs.slice(0,3));}finally{await br.close();}}
  if(has('gov'))for(const r of require('../flick/govtrips').all())ok(r.ok,'gov 很多趟：'+r.nm,r.s.slice(0,260),r.mono?'':'一趟之內升過',r.err.length?r.err:'');
  if(has('gov')){const {br,pg,errs}=await open(3,GS.INIT());try{for(const[nm,b,p]of GS.PHONES){const r=await GS.run(pg,b,p);ok(r.pr<=6&&r.prUp===0&&r.ql<=1&&r.ext<=1&&r.cap<=1,'gov '+nm,'解析度變 '+r.pr+' 次（往上 '+r.prUp+'）、QL '+r.ql+'、特效 '+r.ext+'、30/60 '+r.cap,'平均 '+r.fps+' fps',r.end);}ok(!errs.length,'errs gov',errs.slice(0,3));}finally{await br.close();}}
  // 開、關剔除各畫三次、輪流畫（開關開關開關；世界不往前走、每一次都重算影子），逐像素比：三次開的都一樣、三次關的都一樣、開和關卻不一樣＝真的少畫了東西（一個都不能有）
