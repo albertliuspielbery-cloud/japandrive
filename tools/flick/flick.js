@@ -40,10 +40,11 @@ function flkEnd(){const R=renderer,gl=R.getContext(),st=R.state,W=FLK.raw;FLK.hi
  const ar=R.info.autoReset,q=flkQuad();R.info.autoReset=false;try{q.m.uniforms.t.value=FLK.rt.texture;R.setRenderTarget(null);_visRender(q.s,q.cam);}finally{R.info.autoReset=ar;}FLK.n++;}
 // 換到自己的畫布：在 three 真的開始畫的那一刻（每幀的更新、解析度調整都做完了；陰影、鏡子、反射各自的圖不受影響）
 {const _p=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cm){if(_p)_p.apply(this,arguments);if(FLK.arm&&cm===camera&&renderer.getRenderTarget()===null){FLK.arm=0;flkBegin();}};}
-{const _r=renderer.render;renderer.render=function(sc,cm){if(!FLK.on||sc!==scene||cm!==camera||this.getRenderTarget()!==null)return _r.apply(this,arguments);
+{const _r=renderer.render;renderer.render=function(sc,cm){if(FLK.rt&&sc===scene&&cm===camera&&!flkAA())flkFree();   // 換成極高（自己有 4x MSAA）→ 這張用不到了，馬上放掉
+  if(!FLK.on||sc!==scene||cm!==camera||this.getRenderTarget()!==null)return _r.apply(this,arguments);
   /* ③ 近平面：只在畫的時候換，畫完還原（其他程式看到的還是 0.1） */
   const nr=FLK.near>camera.near&&camera.near===.1&&!VIEW.cockpit&&(state==='run'||state==='pause'||state==='menu'||state==='brief'||state==='demoend')?camera.near:0;if(nr){camera.near=FLK.near;camera.updateProjectionMatrix();}
-  this.getDrawingBufferSize(FLK_W.res.value);FLK.arm=flkAA()?1:0;FLK.hit=0;if(!FLK.arm&&FLK.rt)flkFree();try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK_I.act.length)flkInEnd();if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}flkFence();}};}
+  this.getDrawingBufferSize(FLK_W.res.value);FLK.arm=flkAA()?1:0;FLK.hit=0;try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK_I.act.length)flkInEnd();if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}flkFence();}};}
 canvas.addEventListener('webglcontextrestored',()=>{flkFree(true);FLK.quad=null;if(FLK.dead==='begin'||FLK.dead==='end')FLK.dead='';},false);
 /* ---------- 解析度：起點跟 1.8.0 一樣（標準、高畫質 1.5 倍、極高 2 倍），倍率由 ② 的調節器決定 ---------- */
 // 同一個值再設一次會把畫布清掉重配（白閃一下）→ 一樣就不做
