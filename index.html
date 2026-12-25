@@ -36560,7 +36560,7 @@ function fkSubEl(){let e=$('fkSub');if(e)return e;e=gameEl('div','fk-sub',null,$
 // o＝{jp（可含 <em>）, raw（唸的文字）, zh, kw:[…], tag, sec}
 function fkSub(o){const e=fkSubEl();FK.subLast=o;e.querySelector('.fk-tag').textContent=o.tag||'導航語音（日文）';e.querySelector('.fk-sj').innerHTML=o.jp||'';e.querySelector('.fk-sz').textContent=o.zh||'';
  const kw=e.querySelector('.fk-kw');kw.textContent='';for(const k of o.kw||[])gameEl('span','',null,kw).textContent=k;e.querySelector('.fk-rp').hidden=!!o.noRp;
- e.classList.toggle('top',!!o.top);e.classList.toggle('fk-stk',!!o.top);if(o.top)e.dataset.ord=2;else e.style.top='';e.classList.remove('old');e.hidden=false;clearTimeout(FK.subT);if(o.top)try{fkTopLayout();}catch(_){}FK.subT=setTimeout(()=>{if(e)e.classList.add('old');},(o.sec||7)*1000);}
+ e.classList.toggle('top',!!o.top);e.classList.toggle('fk-stk',!!o.top);if(o.top)e.dataset.ord=2;hpFree(e);e.classList.remove('old');e.hidden=false;clearTimeout(FK.subT);try{HP.sig='';if(state==='run')hudPlace();}catch(_){}/* 舊字幕還在時又來一句：馬上排好，不能等下一次（1.8.1 審查：會先跳到畫面最上面半秒） */FK.subT=setTimeout(()=>{if(e)e.classList.add('old');},(o.sec||7)*1000);}
 // 導航卡、提示卡排在左上資訊、檔位、教練提示的下面，不互相蓋（每 12 幀量一次）
 // [1.8.1] 開車畫面的小卡統一排位：量畫面上「真的在」的東西（檔位、時速、速限牌、方向盤、踏板、教練的話…），小卡從原本的位置往旁邊讓，讓到什麼都不蓋到為止。
 // 瀏海、動態島、橫拿、平板、英文長句都照實際大小算（1.8.0 寫死位置，「ETC 卡」蓋住速限牌、橫拿導航卡蓋住檔位）。畫面上的東西換了一組、教練的話換了、轉方向時馬上重排，平常半秒（30 幀）才量一次；每一幀只比對「哪些東西開著」（hpSig，不量版面）。位置沒變就不寫樣式
@@ -36571,6 +36571,8 @@ function hpHit(a,O){for(const o of O)if(a.l<o.r+HP.G&&a.r>o.l-HP.G&&a.t<o.b+HP.G
 function hpSlide(w,h,l,t,dir,O,K){for(let i=0;i<30;i++){const a={l,t,r:l+w,b:t+h,w,h};if(a.l<K.l-1||a.r>K.r+1||a.t<K.t-1||a.b>K.b+1)return null;const o=hpHit(a,O);if(!o)return a;if(dir==='d')t=o.b+HP.G+2;else if(dir==='u')t=o.t-HP.G-2-h;else if(dir==='l')l=o.l-HP.G-2-w;else l=o.r+HP.G+2;}return null;}
 function hpSet(e,a,o){const S=e.style,P=o||{},f=getComputedStyle(e).position==='fixed'?{left:0,top:0,right:innerWidth}:$('hud').getBoundingClientRect(),q=(k,v)=>{if(S.getPropertyValue(k)!==v)S.setProperty(k,v,'important');};
  q('top',Math.round(a.t-f.top)+'px');q('bottom','auto');if(P.r){q('right',Math.round(f.right-a.r)+'px');q('left','auto');}else if(!P.x){q('left',Math.round(a.l-f.left)+'px');q('right','auto');}e._hp=1;return a;}
+// 換一種排法之前，把上次排的位置整組拿掉（只拿一半，bottom:auto 會留著，整塊掉到畫面最上面）
+function hpFree(e){if(e._hp){for(const k of['top','bottom','left','right','width','margin'])e.style.removeProperty(k);e._hp=0;}else e.style.top='';}
 function hudPlace(){const hud=$('hud'),app=$('app');if(!hud||state!=='run')return;const tm=app.classList.contains('touch-mode'),land=innerWidth>innerHeight,q=x=>document.querySelector(x),cs=getComputedStyle(document.documentElement),sa=k=>parseFloat(cs.getPropertyValue(k))||0;
  const K={l:sa('--sal')+8,t:sa('--sat')+4,r:innerWidth-sa('--sar')-8,b:innerHeight-sa('--sab')-4},O=[],add=e=>{const b=hpBox(e);if(b)O.push(b);return b;};
  const ee=$('exEtc');const sh=tm?$('schHud'):null;hud.classList.toggle('hp-ex',!!(ee&&!ee.hidden||sh&&!sh.hidden));const gear=add($('m9gear'));add($('m9spd'));const left=add(tm?$('m9left'):hud.querySelector('.lvl')),wh=add($('wheelpad')),pd=add(q('#touch .pedalpad'));add($('padBar'));add($('demoBar'));for(const b of hud.querySelectorAll('.hud-btns button,#m9moreBtn,#bPause'))add(b);
@@ -36583,7 +36585,7 @@ function hudPlace(){const hud=$('hud'),app=$('app');if(!hud||state!=='run')retur
  add(lim);if(card&&!card.hidden)rtNar();
  // 右邊一欄：ETC 卡、轉錯／聽懂、轉彎卡、車損
  const fd=$('fyDist');if(fd&&fd._hp&&!land){for(const k of['left','right','top','bottom'])fd.style.removeProperty(k);fd._hp=0;}/* 渡輪的車距：直拿照原本的位置，橫拿原本壓在時速上 */
- for(const id of['exEtc','nvCnt','tnTurn','fyCard','fyDist','schHud','c161Dmg']){const e=$(id),r=id==='fyDist'&&!(land&&tm)||id==='fyCard'&&!tm||id==='schHud'&&(land||!tm)?null:hpBox(e);if(!r)continue;const w=r.w,h=r.h,a=hpSlide(w,h,xr-w,y0,'d',O,{...K,b:land?K.b:Math.min(floor,innerHeight*.6)})||hpSlide(w,h,xr-w,y0,'l',O,K);if(a){hpSet(e,a,{r:1});O.push(a);}else O.push(r);}
+ for(const id of['exEtc','nvCnt','tnTurn','fyCard','fyDist','schHud','c161Dmg']){const e=$(id),r=id==='fyDist'&&!(land&&tm)||id==='fyCard'&&!tm||id==='schHud'&&(land||!tm)?null:hpBox(e);if(!r)continue;/* 用沒縮放的大小：小卡彈出來的動畫會先縮小，照那時候的大小排會跳兩次 */const w=e.offsetWidth||r.w,h=e.offsetHeight||r.h,a=hpSlide(w,h,xr-w,y0,'d',O,{...K,b:land?K.b:Math.min(floor,innerHeight*.6)})||hpSlide(w,h,xr-w,y0,'l',O,K);if(a){hpSet(e,a,{r:1});O.push(a);}else O.push(r);}
  const rb=$('rtBl');if(rb&&!rb.hidden){rtBtnPos();add(rb);}
  // 橫拿：導航卡在左上資訊下面
  const nv=$('nvCard'),en=typeof I18N!=='undefined'&&I18N.on;let nb=null;const stack=[...document.querySelectorAll('.fk-stk')].filter(e=>hpBox(e)&&!(land&&e.id==='fkSub')).sort((x,y)=>(+x.dataset.ord||0)-(+y.dataset.ord||0)),lx=left?left.l:K.l+4;
@@ -41498,12 +41500,15 @@ function flkEnd(){const R=renderer,gl=R.getContext(),st=R.state,W=FLK.raw;FLK.hi
  const ar=R.info.autoReset,q=flkQuad();R.info.autoReset=false;try{q.m.uniforms.t.value=FLK.rt.texture;R.setRenderTarget(null);_visRender(q.s,q.cam);}finally{R.info.autoReset=ar;}FLK.n++;}
 // 換到自己的畫布：在 three 真的開始畫的那一刻（每幀的更新、解析度調整都做完了；陰影、鏡子、反射各自的圖不受影響）
 {const _p=scene.onBeforeRender;scene.onBeforeRender=function(r,sc,cm){if(_p)_p.apply(this,arguments);if(FLK.arm&&cm===camera&&renderer.getRenderTarget()===null){FLK.arm=0;flkBegin();}};}
-{const _r=renderer.render;renderer.render=function(sc,cm){if(FLK.rt&&sc===scene&&cm===camera&&!flkAA())flkFree();   // 換成極高（自己有 4x MSAA）→ 這張用不到了，馬上放掉
-  if(!FLK.on||sc!==scene||cm!==camera||this.getRenderTarget()!==null)return _r.apply(this,arguments);
+// 極高：[R1] 後處理包在外面，主畫面是畫進它的 HQP.rt（不是直接畫到畫布）→ 一樣算主畫面：近平面、電線寬度用的解析度都要套；它後面接著算遮蔽（讀深度，要知道畫的時候的近平面）、最後合成到畫布（每格時間量到這裡）
+{const _r=renderer.render;renderer.render=function(sc,cm){if(FLK.on&&sc===HQP.aoS&&FLK.hn)HQP.aoM.uniforms.cn.value=FLK.hn;else if(FLK.on&&sc===HQP.cS){const r=_r.apply(this,arguments);if(this.getRenderTarget()===null)flkFence();return r;}
+  if(FLK.rt&&sc===scene&&cm===camera&&!flkAA())flkFree();   // 換成極高（自己有 4x MSAA）→ 這張用不到了，馬上放掉
+  const T=this.getRenderTarget(),hp=T!==null&&HQP.on&&T===HQP.rt;if(!FLK.on||sc!==scene||cm!==camera||(T!==null&&!hp))return _r.apply(this,arguments);
   /* ③ 近平面：只在畫的時候換，畫完還原（其他程式看到的還是 0.1） */
-  const nr=FLK.near>camera.near&&camera.near===.1&&!VIEW.cockpit&&(state==='run'||state==='pause'||state==='menu'||state==='brief'||state==='demoend')?camera.near:0;if(nr){camera.near=FLK.near;camera.updateProjectionMatrix();}
-  this.getDrawingBufferSize(FLK_W.res.value);FLK.arm=flkAA()?1:0;FLK.hit=0;try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK_I.act.length)flkInEnd();if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}flkFence();}};}
-canvas.addEventListener('webglcontextrestored',()=>{flkFree(true);FLK.quad=null;if(FLK.dead==='begin'||FLK.dead==='end')FLK.dead='';},false);
+  const nr=FLK.near>camera.near&&camera.near===.1&&!VIEW.cockpit&&(state==='run'||state==='pause'||state==='menu'||state==='brief'||state==='demoend')?camera.near:0;if(nr){camera.near=FLK.near;camera.updateProjectionMatrix();}FLK.hn=camera.near;
+  this.getDrawingBufferSize(FLK_W.res.value);FLK.arm=!hp&&flkAA()?1:0;FLK.hit=0;try{return _r.apply(this,arguments);}finally{FLK.arm=0;if(FLK_I.act.length)flkInEnd();if(FLK.hit)try{flkEnd();}catch(e){flkLog(e,'end');FLK.dead='end';renderer.setRenderTarget(null);}if(nr){camera.near=nr;camera.updateProjectionMatrix();}if(!hp)flkFence();}};}
+// WebGL 掉了再回來：跟舊 context 綁在一起的都要重拿。multi_draw 是擴充物件，舊的呼叫了不報錯也不畫 → 房子、圍牆整批不見
+canvas.addEventListener('webglcontextrestored',()=>{flkFree(true);FLK.quad=null;if(FLK.dead==='begin'||FLK.dead==='end')FLK.dead='';FLK_C.md=undefined;FLK_C.k=0;FLK_G.fbusy=false;FLK_G.gen=(FLK_G.gen||0)+1;if(FLK_I.act.length)flkInEnd();},false);
 /* ---------- 解析度：起點跟 1.8.0 一樣（標準、高畫質 1.5 倍、極高 2 倍），倍率由 ② 的調節器決定 ---------- */
 // 同一個值再設一次會把畫布清掉重配（白閃一下）→ 一樣就不做
 {const _s=renderer.setPixelRatio;renderer.setPixelRatio=function(v){const c=this.domElement,k=Math.min(v,V22G.prCap)*(v>1.01?FLK.scale:1),t=v>1.01?Math.min(Math.max(1,v,DPR),Math.max(1,k)):k;this.getSize(FLK_V);if(FLK.on&&Math.abs(this.getPixelRatio()-t)<1e-4&&c.width===Math.floor(FLK_V.x*t)&&c.height===Math.floor(FLK_V.y*t))return;return _s.call(this,t);};}
@@ -41707,8 +41712,8 @@ function flkGov(raw){const G=FLK_G;if(raw>.25||!(raw>0))return;G.t+=raw;G.run+=r
 {const _h=hqRefresh;hqRefresh=function(defer){if(defer&&FLK.on&&FLK.gov&&state==='run'){const n=Math.max(0,hqBase()-(settings.hq==='auto'?HQL.drop:0));if(n<HQL.eff){HQL.pend=true;try{hqUiSync();}catch(e){}return;}}return _h.apply(this,arguments);};}
 /* 每格真正花多久：畫面更新是一格一格的（16.7 ms 的倍數），看不出還剩多少餘裕 → 每 15 格一次，在這一格最後放一個 fence，GPU 做完的時間減掉這一格開始的時間（CPU＋GPU）。
    輪詢用 setTimeout，會多算 0～4 ms（偏保守）；沒有 WebGL2 或拿不到就不升解析度 */
-function flkFence(){const G=FLK_G;if(!FLK_GL2||G.fbusy||state!=='run'||!flkGovOn()||++G.fk%15)return;const gl=renderer.getContext();let sy=null;try{sy=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();}catch(e){return;}if(!sy)return;G.fbusy=true;const t0=G.ft;let n=0;
- const poll=()=>{let d=true;try{d=gl.isContextLost()||gl.getSyncParameter(sy,gl.SYNC_STATUS)===gl.SIGNALED;}catch(e){}const ms=performance.now()-t0;if(!d&&ms<60&&++n<60){setTimeout(poll,0);return;}G.fbusy=false;try{gl.deleteSync(sy);}catch(e){}if(state==='run'&&ms>0){G.fs[G.fn%400]=Math.min(ms,60);G.fn++;}};setTimeout(poll,0);}
+function flkFence(){const G=FLK_G;if(!FLK_GL2||G.fbusy||state!=='run'||!flkGovOn()||++G.fk%15)return;const gl=renderer.getContext();let sy=null;try{sy=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);gl.flush();}catch(e){return;}if(!sy)return;G.fbusy=true;const t0=G.ft,ge=G.gen;let n=0;
+ const poll=()=>{if(G.gen!==ge)return;let d=true;try{d=gl.isContextLost()||gl.getSyncParameter(sy,gl.SYNC_STATUS)===gl.SIGNALED;}catch(e){}const ms=performance.now()-t0;if(!d&&ms<60&&++n<60){setTimeout(poll,0);return;}G.fbusy=false;try{gl.deleteSync(sy);}catch(e){}if(state==='run'&&ms>0){G.fs[G.fn%400]=Math.min(ms,60);G.fn++;}};setTimeout(poll,0);}
 {const _f=frame;frame=function(now){FLK_G.ft=performance.now();return _f.apply(this,arguments);};}
 function flkP(q){const G=FLK_G,n=Math.min(G.fn,400);return n<20?-1:flkMed(G.fs,n,q);}
 // 每一趟開始：決定從哪一格開始（上一趟要開超過 60 秒才算數；升上去又失敗的，之後 6 趟不再試）
