@@ -10,7 +10,7 @@ window.__FL={
   for(let n=0;n<20;n++)RF(1/60,D.coachPolicy());D.teleport(S.s,S.d||0);const sm=E('sim');sm.speed=sm.u=S.kmh/3.6;E('cam').init=false;
 const R=E('renderer'),Q=E('QL'),pr=o.pr||Q.pr;if(o.pr){E('QL.tiers').forEach(t=>t.pr=o.pr);Q.pr=o.pr;E('V22G').prCap=9;if(E('HQP').pr0!=null)E('HQP').pr0=o.pr;}
   if(o.near){const c=E('camera');Object.defineProperty(c,'near',{configurable:true,get:()=>o.near,set:()=>{}});}
-  const LK=E('LOOK');LK.drag=null;LK.yaw=LK.pitch=LK.ty=LK.tp=0;const w=o.warm==null?40:o.warm;R.setPixelRatio(.3);for(let n=0;n<w-4;n++)this.step();R.setPixelRatio(pr);for(let n=0;n<4;n++)this.step();return this.info();},   // 前面幾格只是讓鏡頭、街景跟上：用小圖畫，省時間
+  const LK=E('LOOK');LK.drag=null;LK.yaw=LK.pitch=LK.ty=LK.tp=0;const w=o.warm==null?40:o.warm;R.setPixelRatio(.3);for(let n=0;n<w-4;n++)this.step();try{E('flkShWork')(true);}catch(e){}R.setPixelRatio(pr);for(let n=0;n<4;n++)this.step();return this.info();},   // 前面幾格只是讓鏡頭、街景跟上：用小圖畫，省時間
  step(){const D=window.__dojo;if(D.state()==='run')window.__ev('runFrame')(1/60,D.coachPolicy());window.__VT.pump(1000/60);},
  info(){const E=window.__ev,R=E('renderer'),gl=R.getContext(),I=E('VIS').info||{},m=E('camera').matrixWorld.elements,g=k=>gl.getParameter(gl[k]);let F=null;try{F=window.__flick&&window.__flick.stat?window.__flick.stat():null;}catch(e){}
   return{s:+E('sim.s').toFixed(3),kmh:+(E('sim.speed')*3.6).toFixed(1),st:window.__dojo.state(),hq:E('hqLevel()'),ql:E('QL').lvl,pr:R.getPixelRatio(),w:R.domElement.width,h:R.domElement.height,dpr:devicePixelRatio,css:innerWidth+'x'+innerHeight,
