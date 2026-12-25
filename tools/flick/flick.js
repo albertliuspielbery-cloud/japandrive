@@ -13,7 +13,7 @@
    ④ 路面細粒、裂縫、骨材凹凸在遠處比一個像素還小 → 依像素大小淡掉（平均亮度不變）。
    ⑤ 樹葉、欄杆這類鏤空貼圖：邊緣改用 alpha to coverage（跟 ① 一起，邊是柔的，不會一格有一格沒有）。
    原始檔 tools/flick/flick.js，python3 tools/flick/inject.py 放進 index.html；量法見 tools/flick/README.md。關掉比對：window.__FLICK_OFF=1（載入前）。 */
-const FLK={on:!window.__FLICK_OFF,lift:.022,aa:true,near:.4,noise:true,a2c:true,gov:true,ms:0,dead:'',rt:null,raw:null,w:0,h:0,arm:0,hit:0,n:0,err:0,quad:null,scale:1,mb:0};
+const FLK={on:!window.__FLICK_OFF,lift:.008,aa:true,near:.4,noise:true,a2c:true,gov:true,ms:0,dead:'',rt:null,raw:null,w:0,h:0,arm:0,hit:0,n:0,err:0,quad:null,scale:1,mb:0};
 function flkLog(e,w){if(FLK.err++<5){console.warn('[1.8.1-FLICK]',w,e);try{__elog(e,'flick '+w);}catch(_){}}}
 /* ---------- ① 4x MSAA ---------- */
 const FLK_GL2=!!renderer.capabilities.isWebGL2,FLK_CAA=(()=>{try{return !!renderer.getContext().getContextAttributes().antialias;}catch(e){return false;}})();
@@ -95,9 +95,15 @@ function flkWireBuild(){const S=FLK_W.segs;FLK_W.ms.length=0;FLK_W.n=S.length/7;
   const m=new THREE.Mesh(g,flkWireMat());m.name='flkWire';m.userData.flkWire=n;m.userData.lbNoRecv=1;world.add(m);FLK_W.ms.push(m);}S.length=0;}
 // 要包在最外面（別的段落有些是 queueMicrotask 才包 buildWorld，樹和電線是那時候才放的）
 queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(){FLK_W.segs.length=0;FLK_W.rec=true;let r;try{r=_b.apply(this,arguments);}finally{FLK_W.rec=false;}if(FLK.on)try{visNoRand(()=>{flkWireBuild();flkMats();flkDecals();flkClInit();});if(car)car.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&!o.receiveShadow&&o.geometry&&!Array.isArray(o.material)&&!o.material.transparent)flkShAsk(o.geometry);});}catch(e){flkLog(e,'world');}return r;};}))));
-/* ---------- ⑧ 路面貼片（補丁、裂縫）和白線：貼片比白線低 1.7 cm，靠 polygonOffset 往前推，推多少跟距離有關 → 遠處貼片蓋住白線、近了變白線在上面，交界跟著車子一直移動。→ 貼片抬高到白線上面 5 mm，任何距離都一樣（＝原本遠處看到的樣子） ---------- */
-function flkDecals(){const m=ST.dec;if(!m||!m.isMesh||m.userData.flk)return;m.userData.flk=1;const A=m.geometry.attributes.position;let h=0;   // 補丁、人孔蓋原本是水平的一片（四個角同高），坡道上有一半埋在路面下 → 每個角貼著路面
- for(let i=0;i<A.count;i++){const l=locate(A.getX(i),A.getZ(i),h);h=l.i;A.setY(i,posAt(l.s,l.d).y+.018+FLK.lift);}A.needsUpdate=true;}
+/* ---------- ⑧ 路面貼片（補丁、裂縫、人孔蓋）和白線 ----------
+   貼片比白線低 1.7 cm，靠 polygonOffset 往前推，推多少跟距離有關 → 近的時候白線在上面、遠了變貼片蓋住白線，交界跟著車子一直移動。
+   貼片又是水平的一整片（四個角同高），坡道上有一半埋在路面下。→ 沿路每 1 m 切一段、每個角貼著路面，高度固定在路面和白線中間（白線永遠在上面＝原本近看的樣子），不再往前推。 */
+function flkDecals(){const m=ST.dec;if(!m||!m.isMesh||m.userData.flk)return;m.userData.flk=1;const g=m.geometry,A=g.attributes,S=m.userData.st13.S,nm=Object.keys(A),out={},S2=[];for(const k of nm)out[k]=[];let h=0;
+ const q=[0,1,2,5],loc=i=>{const l=locate(A.position.getX(i),A.position.getZ(i),h);h=l.i;return l.s;};
+ for(let n=0;n<S.length;n++){const b=n*6,s=q.map(i=>loc(b+i)),e1=Math.abs(s[0]-s[1]),e3=Math.abs(s[0]-s[3]),al=e1>=e3,K=Math.max(1,Math.min(24,Math.ceil(Math.max(e1,e3)-.01)));
+  for(let c=0;c<K;c++){const t0=c/K,t1=(c+1)/K,W=al?[[0,1,t0],[0,1,t1],[3,2,t1],[3,2,t0]]:[[0,3,t0],[1,2,t0],[1,2,t1],[0,3,t1]];for(const v of[0,1,2,0,2,3]){const[i,j,t]=W[v];for(const k of nm){const a=A[k],z=a.itemSize,x=a.array;for(let e=0;e<z;e++)out[k].push(x[(b+q[i])*z+e]*(1-t)+x[(b+q[j])*z+e]*t);}}S2.push(S[n]);}}
+ const P=out.position;h=0;for(let i=0;i<P.length;i+=3){const l=locate(P[i],P[i+2],h);h=l.i;P[i+1]=posAt(l.s,l.d).y+.018+FLK.lift;}
+ for(const k of nm)g.setAttribute(k,new THREE.Float32BufferAttribute(out[k],A[k].itemSize));g.computeBoundingSphere();g.setDrawRange(0,Infinity);m.userData.st13.S=new Float32Array(S2);ST.lastS=-1e9;ST.dmat.polygonOffset=false;}
 /* ---------- ⑦ 省：太陽陰影原本每個像素取 17 點 → 先取中心＋四個角，全亮或全暗就不用再取（大部分像素），邊緣照舊 17 點 ---------- */
 if(FLK.on){const C=THREE.ShaderChunk,a='shadow = (',i=C.shadowmap_pars_fragment.indexOf(a);if(i>0)C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.slice(0,i)+'float flkS=texture2DCompare(shadowMap,shadowCoord.xy,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx0,dy0),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx1,dy0),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx0,dy1),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx1,dy1),shadowCoord.z);\n\t\t\tif(flkS<.5)shadow=0.;else if(flkS>4.5)shadow=1.;else '+C.shadowmap_pars_fragment.slice(i);else FLK.miss=(FLK.miss||0)+1;}
 /* ---------- ⑪ 省：白天頭燈是「亮度 0」但一直開著（切換會重編著色器），每個像素、每個頂點照樣算一盞聚光燈；發光貼圖白天也是乘 0 → 亮度 0、背光面直接跳過，結果一模一樣 ---------- */
