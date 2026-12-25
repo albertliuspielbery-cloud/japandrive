@@ -32,7 +32,7 @@ for kv in filter(None,os.environ.get('RAWSEL','').split(',')):
     k,v=kv.split('=');[s.__setitem__('raw',v) for s in S if s['id']==k]
 ZH={'01_left':(('租車之前，','先開一趟日本'),'右駕靠左、日本交通規則、雪地黑冰，3D 模擬實際開一次'),
     '02_hakkoda':(('八甲田雪之迴廊','窄路會車先練過'),'4 月的青森，兩邊都是雪牆；遊覽車來了，靠左、放慢'),
-    '03_snow':(('雪地、黑冰','先滑過一次'),'新千歲到二世谷，越往上雪越大；另有 8 個雪地技術關'),
+    '03_snow':(('二世谷的雪路','先開一遍'),'從新千歲翻過中山峠；另有 8 個雪地技術關，練黑冰、打滑'),
     '04_right':(('紅綠燈右轉','看哪個燈亮'),'沒有箭頭燈、有右轉箭頭燈，各要怎麼轉？5 個路口實際開'),
     '05_rules':(('止まれ、平交道','照日本規則開'),'違規當場提醒：完全停車、右轉讓對向、左轉讓自行車'),
     '06_etc':(('高速公路 ETC','一次搞懂'),'ETC 車道、加速車道匯入、靠左行車、休息區停車'),
@@ -42,7 +42,7 @@ ZH={'01_left':(('租車之前，','先開一趟日本'),'右駕靠左、日本�
     '10_map':(('日本地圖上','看你練到哪'),'13 條路線（沖繩免費，其他要完整版），還有號誌圖鑑、題庫、行前清單')}
 EN={'01_left':(('Drive Japan','before you go'),'Keep left, Japanese road rules, snow and ice, all in 3D'),
     '02_hakkoda':(('Drive between','walls of snow'),'Hakkoda Snow Corridor in April: keep left and let the tour bus pass'),
-    '03_snow':(('Try snow and','black ice first'),'New Chitose to Niseko, plus 8 technique levels for snow and ice'),
+    '03_snow':(('Drive snowy','Niseko first'),'New Chitose over the pass, plus 8 technique levels for snow and black ice'),
     '04_right':(('Right turns:','read the lights'),'With or without an arrow light: practice both at 5 junctions'),
     '05_rules':(('Stop signs and','rail crossings'),'Instant feedback on full stops, yielding, and turns'),
     '06_etc':(('Expressways','and ETC gates'),'ETC lanes, merging, keeping left, rest-area parking'),
