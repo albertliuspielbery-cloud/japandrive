@@ -1,8 +1,10 @@
-What's new in 1.8 (includes everything new in 1.6 and 1.7)
+New routes: Niseko, the Hakkoda Snow Corridor and Hakone (Full Version)
+New and free: right turns at traffic lights, school zone, hazard prediction, 5 cars
+Everything new from 1.6, 1.7 and 1.8, in detail:
 
 TWO NEW ROUTES (Full Version)
 - New Chitose to Niseko over Nakayama Pass: the snow gets heavier as you climb, with a rest stop at the top; then ice outside a snow shelter, a long downhill and snow clouds from oncoming trucks, until the sky clears over Mt. Yotei and you park at the resort
-- Hakkoda Snow Corridor, Aomori: start in spring at the foot of the mountain in April and drive up between snow walls that keep getting higher, meet a tour bus in the narrow part, then park and take a photo with the snowy peaks
+- Hakkoda Snow Corridor, Aomori: start in April at the foot of the mountain, where the snow is already gone, and drive up between snow walls that keep getting higher, meet a tour bus in the narrow part, then park and take a photo with the snowy peaks
 
 RIGHT TURNS AT TRAFFIC LIGHTS (free)
 - Drive 5 junctions: no arrow light, a right-turn arrow, and a red light with only straight and left arrows
@@ -47,4 +49,5 @@ FIXES
 - Hill starts: if the car rolls back in D, pressing the throttle moves it forward without braking first
 - The in-car view shows the road ahead when driving uphill; loose mirrors in some interiors are fixed
 - Traffic lights now match the car ahead when you queue at a red light
+- Roadside walls, hedges and trees are solid now: no more driving through them; the coach demo no longer stalls on steep snowy climbs
 - "Next level" only suggests levels you can play right away
