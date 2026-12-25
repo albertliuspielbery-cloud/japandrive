@@ -1,0 +1,143 @@
+2026-12-25 08:04:31.536 App[26257:79606] DiskCookieStorage changing policy from 2 to 0, cookie file: file:///Users/runner/Library/Developer/CoreSimulator/Devices/8032D466-0CD8-413E-84DF-4E303703E126/data/Containers/Data/Application/000F67C3-E954-40DD-868A-8170082654E7/Library/Cookies/tw.starlight.japandrive.new.binarycookies
+⚡️  Loading app at capacitor://localhost...
+⚡️  JS Eval error A JavaScript exception occurred
+⚡️  JS Eval error A JavaScript exception occurred
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  To Native ->  Filesystem writeFile 51020137
+⚡️  WebView loaded
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 51020138
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 51020139
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 51020140
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 51020141
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Haptics impact 51020142
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 51020143
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 51020144
+⚡️  TO JS undefined
+⚡️  To Native ->  Filesystem writeFile 51020145
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Haptics impact 51020146
+⚡️  TO JS undefined
+⚡️  To Native ->  Filesystem writeFile 51020147
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 51020148
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Haptics impact 51020149
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 51020150
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 51020151
+⚡️  To Native ->  Filesystem writeFile 51020152
+⚡️  TO JS undefined
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 51020153
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  WebView loaded
+⚡️  To Native ->  Filesystem writeFile 3785236
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 3785237
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 3785238
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 3785239
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 3785240
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  To Native ->  Filesystem writeFile 47808605
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  WebView loaded
+⚡️  To Native ->  Filesystem writeFile 47808606
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 47808607
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 47808608
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 47808609
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Haptics impact 47808610
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 47808611
+⚡️  TO JS undefined
+⚡️  To Native ->  Haptics impact 47808612
+⚡️  TO JS undefined
+⚡️  To Native ->  Filesystem writeFile 47808613
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 47808614
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 47808615
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Haptics impact 47808616
+⚡️  TO JS undefined
+⚡️  To Native ->  Filesystem writeFile 47808617
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 47808618
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  WebView loaded
+⚡️  To Native ->  Filesystem writeFile 8193555
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 8193556
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 8193557
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  WebView loaded
+⚡️  To Native ->  Filesystem writeFile 22642384
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 22642385
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 22642386
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  WebView loaded
+⚡️  To Native ->  Filesystem writeFile 12064423
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 12064424
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  WebView loaded
+⚡️  To Native ->  Filesystem writeFile 122514566
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 122514567
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 122514568
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  WebView loaded
+⚡️  To Native ->  Filesystem writeFile 90332710
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 90332711
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  To Native ->  Filesystem writeFile 90332712
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  To Native ->  NativePurchases addListener 64407835
+⚡️  To Native ->  NativePurchases getPurchases 64407836
+⚡️  To Native ->  NativePurchases getProducts 64407837
+[NativePurchases] getPurchases
+[NativePurchases] productIdentifiers ["tw.starlight.japandrive.full"]
+[NativePurchases] productType inapp
+⚡️  TO JS {"purchases":[]}
+[NativePurchases] getProducts returned 0 product(s)
+⚡️  TO JS {"products":[]}
+⚡️  [warn] - THREE.BufferGeometry.toNonIndexed(): BufferGeometry is already non-indexed.
+⚡️  WebView loaded
+⚡️  To Native ->  Filesystem writeFile 64407838
+⚡️  TO JS {"uri":"file:\/\/\/Users\/runner\/Library\/Developer\/CoreSimulator\/Devices\/8032D466-0CD8-413E-84DF-4E303703E126\/data\/Containers\/Data\/Application\/000F67C3-E954-40DD-868A-8170082654E7\/Documents\/snowdojo_save.json"}
+tw.starlight.japandrive.new: 26257
