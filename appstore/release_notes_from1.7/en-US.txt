@@ -14,6 +14,7 @@ FASTER FIRST LAUNCH
 
 MORE REALISTIC
 - Trees now come in different sizes, and they carry snow on snowy routes
+- On High and Ultra, the picture no longer flickers; distant wires and road surfaces look smoother
 
 FIXES
 - Summer tires now earn a B at most on snowy or icy levels

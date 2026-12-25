@@ -40,6 +40,7 @@ MORE SITUATIONS
 MORE REALISTIC
 - Rebuilt pedestrians, traffic, buses, trucks, snowplows, trains and scooters, plus a new police car
 - Trees now come in different sizes, and they carry snow on snowy routes
+- On High and Ultra, the picture no longer flickers; distant wires and road surfaces look smoother
 - Stronger crash effects: the body dents where and how hard you hit
 - Traffic keeps safe gaps and no longer drives through other cars
 
