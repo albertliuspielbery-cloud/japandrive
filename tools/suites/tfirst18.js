@@ -14,7 +14,7 @@ const src=fs.readFileSync(env.app,'utf8'),HOOK='window.__dojo={';if(src.split(HO
  const open=async(o)=>{o=Object.assign({L:'zh',W:390,H:844,now:'2026-12-23T12:00:00+08:00',touch:true},o);const ctx=await br.newContext({viewport:{width:o.W,height:o.H},isMobile:o.touch,hasTouch:o.touch,deviceScaleFactor:1,locale:o.L==='en'?'en-US':'zh-TW',timezoneId:o.L==='en'?'America/Los_Angeles':'Asia/Taipei'});const pg=await ctx.newPage();
   pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(/1\.8-FST/.test(m.text()))errs.push(m.text());});await pg.route('https://**',r=>r.abort());
   await pg.addInitScript(`window.__LANG='${o.L}';window.__F18NOW='${o.now}';if(!localStorage.getItem('__seed')){localStorage.setItem('__seed','1');${o.save?`const S=${JSON.stringify(o.save)};for(const k in S)localStorage.setItem('snowdojo.'+k,typeof S[k]==='string'?S[k]:JSON.stringify(S[k]));`:''}}`);
-  await pg.goto('file://'+PAGE,{timeout:240000,waitUntil:'domcontentloaded'});await ready(pg);
+  await pg.goto(require('../lib/env').http+PAGE,{timeout:240000,waitUntil:'domcontentloaded'});await ready(pg);
   await pg.evaluate(()=>{const D=window.__dojo;D.QL.sample=()=>{};window.__in=(f,sec)=>new Promise(async res=>{D.manual=true;let n=0;for(let t=0;t<sec&&D.state()==='run';t+=1/60){const i=f(D);if(!i)break;D.runFrame(1/60,Object.assign({thr:0,brk:0,steer:0,analog:true,steerAnalog:true},i));if(++n%60===0)await new Promise(r=>requestAnimationFrame(r));}res(+(n/60).toFixed(1));});
    // 照提示開：油門到 20 → 左右 → 停進黃框（gap＝想停在線前幾公尺）
    window.__drive=async(gap,maxK)=>{const st=()=>{const p=D.coachPolicy();return p.steer||0;},F=D.f18.F18,fr=()=>window.__ev('carCorners()[0]');const o={};

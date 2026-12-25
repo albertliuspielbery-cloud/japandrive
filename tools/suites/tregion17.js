@@ -33,7 +33,7 @@ const COLLECT=async en=>{const D=window.__dojo,$=i=>document.getElementById(i),w
  return o;};
 (async()=>{const br=await chromium.launch({executablePath:env.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
  const open=async(file,o)=>{o=o||{};const ctx=await br.newContext(Object.assign({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1},o.ctx||{}));if(o.init)await ctx.addInitScript(o.init);const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(path.basename(file)+': '+e.message));await route(pg);
-  await pg.goto('file://'+(path.isAbsolute(file)?file:path.join(env.WORK,file)),{timeout:240000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameAboutOpen&&window.__bootOK,null,{timeout:240000});await pg.waitForTimeout(700);return[ctx,pg];};
+  await pg.goto(require('../lib/env').http+(path.isAbsolute(file)?file:path.join(env.WORK,file)),{timeout:240000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameAboutOpen&&window.__bootOK,null,{timeout:240000});await pg.waitForTimeout(700);return[ctx,pg];};
  /* ---------- 文字掃描 ---------- */
  const scan=async lang=>{const en=lang==='en';const[ctx,pg]=await open(en?'en_test.html':'test.html');
   for(const r of REG){await pg.evaluate(r=>window.__dojo.region17.apply(r,true),r);await pg.waitForTimeout(en?250:60);

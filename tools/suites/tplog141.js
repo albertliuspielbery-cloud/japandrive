@@ -18,7 +18,7 @@ const HAN=/[㐀-鿿぀-ヿ]/;
  if(ONLY.includes('net')){const src=fs.readFileSync(env.index,'utf8');const a=src.indexOf('/* ===== [1.4.1-PLOG]'),b=src.indexOf('/* ===== [1.4.1-PLOG] end');const blk=src.slice(a,b);
   const code=blk.replace(/\/\*[\s\S]*?\*\//g,'');const bad=['fetch(','XMLHttpRequest','sendBeacon','WebSocket','EventSource','navigator.share','.share('].filter(k=>code.includes(k));
   ok('net no network calls',a>0&&b>a&&!bad.length&&/絕對不會經由網路送出/.test(blk),{bad,len:blk.length});}
- const {br,pg,errs}=await open(390,844,1,{init:init('zh')});
+ const {br,pg,errs}=await open(390,844,1,{http:true,init:init('zh')});
  const E=s=>pg.evaluate(s);
  const go=k=>E(`(()=>{const D=window.__dojo;const i=D.LEVELS.findIndex(l=>l.key==='${k}');D.openBrief(i);D.startLevel(i);return D.state();})()`);
  if(ONLY.includes('ring')){

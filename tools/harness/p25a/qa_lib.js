@@ -20,7 +20,7 @@ async function open(tag,{vw=402,vh=874,locale='zh-TW',init=[],file='qa_app.html'
  const ctx=await br.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale});const pg=await ctx.newPage();
  pg.on('pageerror',e=>errs.push(tag+': '+e.message));pg.on('console',m=>{if(m.type()==='error')cons.push(tag+': '+m.text().slice(0,300));});
  await pg.addInitScript(CAP);for(const s of init)await pg.addInitScript(s);await route(pg);
- await pg.goto('file://'+require('../../lib/env').WORK+'/'+file,{timeout:300000,waitUntil:'domcontentloaded'});
+ await pg.goto(require('../../lib/env').http+require('../../lib/env').WORK+'/'+file,{timeout:300000,waitUntil:'domcontentloaded'});
  if(wait){await pg.waitForFunction(()=>window.__bootOK&&window.__dojo&&window.__dojo.IAP,null,{timeout:300000});await pg.waitForTimeout(900);}
  return[ctx,pg];}
 async function reboot(pg){await pg.reload({waitUntil:'domcontentloaded',timeout:300000});await pg.waitForFunction(()=>window.__bootOK&&window.__dojo&&window.__dojo.IAP,null,{timeout:300000});await pg.waitForTimeout(900);}

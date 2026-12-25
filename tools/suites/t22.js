@@ -4,7 +4,7 @@ const exe=require('../lib/env').exe;
 const route=async pg=>{await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(require('../lib/env').three,'utf8'),contentType:'application/javascript'}));await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));};
 (async()=>{const br=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];const R={};
 const pg=await br.newPage({viewport:{width:1280,height:760}});pg.on('pageerror',e=>errs.push(e.stack.split('\n').slice(0,3).join(' | ')));await route(pg);
-await pg.goto('file://'+process.cwd()+'/'+(process.env.TF||'test.html'),{timeout:120000});await pg.waitForTimeout(2500);
+await pg.goto(require('../lib/env').http+process.cwd()+'/'+(process.env.TF||'test.html'),{timeout:120000});await pg.waitForTimeout(2500);
 R.quiz=await pg.evaluate(()=>{const D=window.__dojo;D.manual=true;const idx=k=>D.LEVELS.findIndex(l=>l.key===k);const out={};
  for(const key of['judge','judge2']){const run=right=>{D.startLevel(idx(key));const bank=D.gameQB(),info={imgs:0,shuffled:0};
    for(let i=0;i<bank.length;i++){const Q=bank[i],ord=D.GQ.ord;if(ord.some((v,k)=>v!==k))info.shuffled++;const f=document.getElementById('gqImg');if(Q.img&&f&&!f.hidden&&f.querySelector('img').src.startsWith('data:image/png'))info.imgs++;
@@ -34,7 +34,7 @@ const overflow=`(()=>{const W=innerWidth,bad=[];const els=[...document.querySele
   if(!inScroller&&(r.right>W+1||r.left<-1))bad.push((e.id||e.className||e.tagName)+':'+Math.round(r.left)+'..'+Math.round(r.right));}
  const ov=[...document.querySelectorAll('#gmBook,#gmSigns,#gmQuiz,#gmRep')].filter(e=>!e.hidden).map(e=>e.id+' '+e.scrollWidth+'/'+e.clientWidth);return{W,bad:bad.slice(0,8),badCount:bad.length,scroll:ov,docScroll:document.documentElement.scrollWidth};})()`;
 for(const[vw,vh,tag]of[[390,844,'phonePortrait'],[844,390,'phoneLandscape']]){const ctx=await br.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:2,isMobile:true,hasTouch:true});const pm=await ctx.newPage();pm.on('pageerror',e=>errs.push(tag+':'+e.message));await route(pm);
- await pm.goto('file://'+process.cwd()+'/'+(process.env.TF||'test.html'),{timeout:120000});await pm.waitForTimeout(2500);const o={};
+ await pm.goto(require('../lib/env').http+process.cwd()+'/'+(process.env.TF||'test.html'),{timeout:120000});await pm.waitForTimeout(2500);const o={};
  await pm.evaluate(()=>window.__dojo.gameBookOpen());await pm.waitForTimeout(300);o.book=await pm.evaluate(overflow);await pm.evaluate(()=>document.getElementById('gmBookX').click());
  await pm.evaluate(()=>window.__dojo.gameSignsOpen());await pm.waitForTimeout(400);o.signs=await pm.evaluate(overflow);await pm.evaluate(()=>document.getElementById('gmSignsX').click());
  await pm.evaluate(()=>{const D=window.__dojo;D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key==='judge2'));});await pm.waitForTimeout(300);o.quiz=await pm.evaluate(overflow);

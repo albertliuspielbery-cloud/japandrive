@@ -10,7 +10,7 @@ const TF=process.env.TF||'test.html',TC=TF.replace('test.html','testC.html');con
  const hit=BR.filter(w=>new RegExp((/^[A-Za-z]/.test(w)?'\\b':'')+w.replace(/ /g,'\\s')+(/[A-Za-z]$/.test(w)?'\\b':''),'i').test(html));
  out('text',{oldName:(html.match(/雪地駕駛道場/g)||[]).length,newName:(html.match(/日本自駕道場/g)||[]).length,brands:hit,toll:(html.match(/收費/g)||[]).length,title:(html.match(/<title>([^<]*)<\/title>/)||[])[1]});}
 const open=async(file,vw,vh)=>{const pg=await br.newPage({viewport:{width:vw||1000,height:vh||600}});pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push(m.text().slice(0,200));});await route(pg);
- await pg.goto('file://'+process.cwd()+'/'+file,{timeout:240000});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pg.waitForTimeout(1200);return pg;};
+ await pg.goto(require('../lib/env').http+process.cwd()+'/'+file,{timeout:240000});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pg.waitForTimeout(1200);return pg;};
 // 2. 分組、連續編號、首頁推薦、熱門路線卡（模擬 v19a 的新路線：group:'trip'、season、region）
 if(want('menu')){const pg=await open(TF);
  out('groups',await pg.evaluate(()=>{const D=window.__dojo;D.openMenu();const sec=[...document.querySelectorAll('.gm-lvgrp')].map(s=>s.dataset.g+':'+[...s.querySelectorAll('.lv .n')].map(n=>n.textContent).join(',')+' ['+(s.querySelector('h3').textContent)+']');
@@ -60,7 +60,7 @@ if(want('coach')){const pg=await open(TF);
  await pg.close();}
 // 4. 季節：1.8 起同意後不問，照日本月份預設、直接開車；結果卡／小牌可換；冬天 → 雪胎、其他 → 夏季胎；設定頁可改
 if(want('season')){for(const[vw,vh,mob]of[[1000,600,false],[390,844,true]]){const ctx=await br.newContext(mob?{viewport:{width:vw,height:vh},deviceScaleFactor:2,isMobile:true,hasTouch:true}:{viewport:{width:vw,height:vh}});const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(e.message));await route(pg);await pg.addInitScript("window.__F18NOW='2026-07-10'");
-  await pg.goto('file://'+process.cwd()+'/'+TC,{timeout:240000});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pg.waitForTimeout(1200);
+  await pg.goto(require('../lib/env').http+process.cwd()+'/'+TC,{timeout:240000});await pg.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pg.waitForTimeout(1200);
   const r={};r.before=await pg.evaluate(()=>({consent:!!document.getElementById('gmConsent')&&!document.getElementById('gmConsent').hidden,season:!!document.getElementById('g19Season'),tires:window.__dojo.settings.tires}));
   await pg.evaluate(()=>document.getElementById("gmConsentOK").click());await pg.waitForTimeout(1600);
   r.afterConsent=await pg.evaluate(()=>({hold:!!document.getElementById('gmHold'),season:!!document.getElementById('g19Season')}));

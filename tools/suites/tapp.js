@@ -12,7 +12,7 @@ window.open=(u,t)=>{L('open:'+u+':'+t);return {};};`;
 const SAFE=(l,r,t,b)=>`(()=>{const add=()=>{const s=document.createElement('style');s.textContent=':root{--sal:${l}px!important;--sar:${r}px!important;--sat:${t}px!important;--sab:${b}px!important}';(document.head||document.documentElement).appendChild(s);};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})()`;
 (async()=>{const br=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];const R={};
 const open=async(vw,vh,safe,extra,file)=>{const ctx=await br.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:2,isMobile:true,hasTouch:true});const pm=await ctx.newPage();pm.on('pageerror',e=>errs.push(vw+':'+e.message));
- await pm.addInitScript(CAP+(extra||''));if(safe)await pm.addInitScript(SAFE(...safe));await route(pm);await pm.goto('file://'+process.cwd()+'/'+(file||TF),{timeout:240000,waitUntil:'domcontentloaded'});return[ctx,pm];};
+ await pm.addInitScript(CAP+(extra||''));if(safe)await pm.addInitScript(SAFE(...safe));await route(pm);await pm.goto(require('../lib/env').http+process.cwd()+'/'+(file||TF),{timeout:240000,waitUntil:'domcontentloaded'});return[ctx,pm];};
 const ready=pm=>pm.waitForFunction(()=>window.__dojo&&window.__dojo.GAPP!==undefined&&window.__bootOK,null,{timeout:240000});
 // ---- 載入畫面、震動、證書、背景暫停、連結、文字
 if(want('boot')){const[ctx,pm]=await open(390,844,[0,0,59,34]);await ready(pm);await pm.waitForTimeout(500);
@@ -60,7 +60,7 @@ if(want('safe'))for(const[vw,vh,safe,tag]of[[844,390,[47,47,0,21],'land'],[390,8
 if(want('webgl'))for(const[mode,inj]of[['getContextNull',`(()=>{const o=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...a){if(/webgl/i.test(t))return null;return o.call(this,t,...a);};})();`],['noTHREE','']]){
  const ctx=await br.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});const pm=await ctx.newPage();await pm.addInitScript(CAP+inj);
  if(mode==='noTHREE')await pm.route('**/three.min.js',r=>r.fulfill({status:404,body:''}));else await route(pm);await pm.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
- await pm.goto('file://'+process.cwd()+'/'+TF,{timeout:240000});await pm.waitForTimeout(2500);
+ await pm.goto(require('../lib/env').http+process.cwd()+'/'+TF,{timeout:240000});await pm.waitForTimeout(2500);
  R['webgl_'+mode]=await pm.evaluate(()=>{const b=document.getElementById('gmBoot');return{shown:!!b&&getComputedStyle(b).opacity!=='0',text:b?b.innerText.replace(/\s+/g,' ').slice(0,90):null,reloadBtn:!!document.getElementById('gmBootReload')};});
  if(mode==='getContextNull')await pm.screenshot({path:'v18_webgl_error_port.png'});await ctx.close();}
 for(const k in R)console.log(k.padEnd(18),JSON.stringify(R[k]));console.log('errs',errs);await br.close();})();

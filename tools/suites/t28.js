@@ -5,7 +5,7 @@ const route=async pg=>{await pg.route('**/three.min.js',r=>r.fulfill({body:fs.re
 const TF=process.env.TF||'test.html',STUB=fs.readFileSync(__dirname+'/fxstub.js','utf8');
 (async()=>{const br=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required']});const errs=[];const R={};
 const open=async(vw,vh,mob,file)=>{const ctx=await br.newContext({viewport:{width:vw,height:vh},isMobile:!!mob,hasTouch:!!mob});const pm=await ctx.newPage();pm.on('pageerror',e=>errs.push(vw+':'+e.message));await pm.addInitScript(STUB);await route(pm);
- await pm.goto('file://'+process.cwd()+'/'+(file||TF),{timeout:240000,waitUntil:'domcontentloaded'});await pm.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pm.waitForTimeout(1500);return[ctx,pm];};
+ await pm.goto(require('../lib/env').http+process.cwd()+'/'+(file||TF),{timeout:240000,waitUntil:'domcontentloaded'});await pm.waitForFunction(()=>window.__dojo&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pm.waitForTimeout(1500);return[ctx,pm];};
 // ---------- 手機：設定存讀、靈敏度、踏板對調、字級、暖身引導、分頁 ----------
 {const[ctx,pm]=await open(390,844,true);
  R.settingsSave=await pm.evaluate(()=>{const D=window.__dojo;D.gameSettingsOpen();const set=(k,v)=>{const i=document.getElementById('gmS_'+k);i.value=v;i.dispatchEvent(new Event('input'));i.dispatchEvent(new Event('change'));};

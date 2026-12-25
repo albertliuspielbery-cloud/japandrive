@@ -19,7 +19,7 @@ const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FA
 const route=async pg=>{await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(require('../lib/env').three,'utf8'),contentType:'application/javascript'}));await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));};
 (async()=>{const br=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
 const open=async(tag,init,file,vw,vh)=>{const ctx=await br.newContext({viewport:{width:vw||402,height:vh||874},deviceScaleFactor:1,isMobile:true,hasTouch:true});const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(tag+': '+e.message));
- for(const s of init||[])await pg.addInitScript(s);await route(pg);await pg.goto('file://'+process.cwd()+'/'+(file||process.env.TF||'test.html'),{timeout:240000,waitUntil:'domcontentloaded'});
+ for(const s of init||[])await pg.addInitScript(s);await route(pg);await pg.goto(require('../lib/env').http+process.cwd()+'/'+(file||process.env.TF||'test.html'),{timeout:240000,waitUntil:'domcontentloaded'});
  await pg.waitForFunction(()=>window.__bootOK&&window.__dojo&&window.__dojo.IAP,null,{timeout:240000});await pg.waitForTimeout(900);return[ctx,pg];};
 // [1.4-OPT] 修偶爾誤報（約 4 次有 1 次「重開後 owned=false」）：Playwright 的 context 像無痕視窗，localStorage 只放在瀏覽器記憶體；
 //   reload 那一瞬間如果沒有任何同來源的頁面開著，Chromium 會把這個儲存區卸載再重載，還沒寫回的變更偶爾不見，退回到剛開頁時的內容
@@ -58,7 +58,7 @@ const idxJS="const D=window.__dojo,$=id=>document.getElementById(id),idx=k=>D.LE
 {const[ctx,pg]=await open('buy',[seed({}),CAP,FAKE({owned:false})]);
  const r=await pg.evaluate(new Function('return (async()=>{'+idxJS+`const o={};D.openBrief(idx('karuizawa'));await w(400);$('iapBuy').click();for(let i=0;i<40&&!(D.IAP.owned&&D.state()==='brief');i++)await w(100);o.owned=D.IAP.owned;o.closed=$('iapSheet').hidden;o.toast=(document.querySelector('.iap-toast')||{}).textContent||'';o.locks=document.querySelectorAll('.iap-lk').length;o.log=window.__iapLog.join(',');o.state=D.state();o.lvl=D.LEVELS[D.levelIdx?D.levelIdx():-1]&&1;o.brTitle=($('brTitle')||{}).textContent;return o;})()`));
  // [1.4-OPT] 重開時開著一個同來源空白頁，localStorage 儲存區不會在 reload 那一瞬間被卸載（原因見檔頭 seed 的說明）
- const bf=require('path').join(process.cwd(),'__blank_iap.html');fs.writeFileSync(bf,'<!doctype html><meta charset="utf-8"><title>x</title>');const keep=await ctx.newPage();await keep.goto('file://'+bf);
+ const bf=require('path').join(process.cwd(),'__blank_iap.html');fs.writeFileSync(bf,'<!doctype html><meta charset="utf-8"><title>x</title>');const keep=await ctx.newPage();await keep.goto(require('../lib/env').http+bf);
  await pg.reload({waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__bootOK&&window.__dojo&&window.__dojo.IAP,null,{timeout:240000});await pg.waitForTimeout(900);
  const r2=await pg.evaluate(()=>({owned:window.__dojo.IAP.owned,locks:document.querySelectorAll('.iap-lk').length,ls:localStorage.getItem('snowdojo.iap')}));await keep.close();
  ok('purchase',r.owned&&r.closed&&/已解鎖|unlocked/i.test(r.toast)&&r.locks===0&&r.state==='brief'&&/purchase:tw\.starlight\.japandrive\.full/.test(r.log)&&r2.owned&&r2.locks===0,{r,r2});await ctx.close();}

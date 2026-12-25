@@ -55,7 +55,7 @@ jobs:
     name: 第 ${{ matrix.n }} 台
     needs: prep
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       max-parallel: 18

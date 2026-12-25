@@ -8,7 +8,7 @@ const count=(s)=>{const o={};for(const w of WORDS){const n=s.split(w).length-1;i
 (async()=>{const br=await chromium.launch({executablePath:exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];const R={};
  R.fileHits=count(fs.readFileSync(require('../lib/env').index,'utf8'));R.wordsSearched=WORDS.length+1+TERMS2.length;
  // ---- runtime DOM／資料文字
- {const pg=await br.newPage({viewport:{width:1100,height:760}});pg.on('pageerror',e=>errs.push(e.message));await route(pg);await pg.goto('file://'+process.cwd()+'/test.html',{timeout:120000});await pg.waitForTimeout(2000);
+ {const pg=await br.newPage({viewport:{width:1100,height:760}});pg.on('pageerror',e=>errs.push(e.message));await route(pg);await pg.goto(require('../lib/env').http+process.cwd()+'/test.html',{timeout:120000});await pg.waitForTimeout(2000);
   const txt=await pg.evaluate(()=>{const D=window.__dojo;const out=[];D.openMenu();document.querySelectorAll('#menu details').forEach(d=>d.open=true);out.push(document.body.textContent);
    for(const b of[...document.querySelectorAll('#menu button')].filter(b=>/大補帖|號誌圖鑑/.test(b.textContent)||b.id==='gmBookBtn'||b.id==='gmSignsBtn')){b.click();out.push(document.body.textContent);D.openMenu();}
    D.gameAboutOpen();out.push(document.getElementById('gmAbout').textContent);D.gameAboutClose();D.gameDocOpen('gmPrivacy');out.push(document.getElementById('gmPrivacy').textContent);D.gameDocClose();D.gameDocOpen('gmLicense');out.push(document.getElementById('gmLicense').textContent);D.gameDocClose();
@@ -36,7 +36,7 @@ const count=(s)=>{const o={};for(const w of WORDS){const n=s.split(w).length-1;i
   await pg.close();}
  // ---- 首次同意（testC.html 沒有略過旗標）
  {const ctx=await br.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const pm=await ctx.newPage();pm.on('pageerror',e=>errs.push('c:'+e.message));await route(pm);
-  const url='file://'+process.cwd()+'/testC.html';await pm.goto(url,{timeout:120000});await pm.waitForTimeout(2000);const C={};
+  const url=require('../lib/env').http+process.cwd()+'/testC.html';await pm.goto(url,{timeout:120000});await pm.waitForTimeout(2000);const C={};
   C.first=await pm.evaluate(()=>{const el=document.getElementById('gmConsent');const top=document.elementFromPoint(innerWidth/2,innerHeight*0.15);return{shown:!!el&&!el.hidden,coversMenu:!!top&&el.contains(top),agreed:window.__dojo.settings.agreed||null};});
   await pm.evaluate(()=>document.activeElement&&document.activeElement.blur());await pm.keyboard.press('Escape');await pm.keyboard.press('Enter');await pm.keyboard.press('p');C.keysBlocked=await pm.evaluate(()=>({stillShown:!document.getElementById('gmConsent').hidden,state:window.__dojo.state()}));
   await pm.tap('#gmConsentOK');await pm.waitForTimeout(300);C.afterAgree=await pm.evaluate(()=>({hidden:document.getElementById('gmConsent').hidden,agreed:window.__dojo.settings.agreed,stored:JSON.parse(localStorage.getItem('snowdojo.settings')).agreed}));
@@ -45,7 +45,7 @@ const count=(s)=>{const o={};for(const w of WORDS){const n=s.split(w).length-1;i
   C.termsVersionChanged=await pm.evaluate(()=>({shown:!!document.getElementById('gmConsent')&&!document.getElementById('gmConsent').hidden,current:window.__dojo.TERMS_VERSION}));
   R.consent=C;await ctx.close();}
  // ---- 結果頁橫向：主要按鈕都在畫面內
- for(const[vw,vh]of[[844,390],[667,375],[740,360]]){const ctx=await br.newContext({viewport:{width:vw,height:vh},isMobile:true,hasTouch:true});const pm=await ctx.newPage();await route(pm);await pm.goto('file://'+process.cwd()+'/test.html',{timeout:120000});await pm.waitForTimeout(1800);
+ for(const[vw,vh]of[[844,390],[667,375],[740,360]]){const ctx=await br.newContext({viewport:{width:vw,height:vh},isMobile:true,hasTouch:true});const pm=await ctx.newPage();await route(pm);await pm.goto(require('../lib/env').http+process.cwd()+'/test.html',{timeout:120000});await pm.waitForTimeout(1800);
   R['result'+vw]=await pm.evaluate(async()=>{const D=window.__dojo;D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key==='abs'));for(let i=0;i<3000&&D.state()==='run';i++)D.runFrame(1/60,D.coachPolicy());await new Promise(r=>setTimeout(r,1500));
    const bs=[...document.querySelectorAll('#result .actions:last-child button')].filter(b=>!b.hidden&&getComputedStyle(b).display!=='none');return{grade:document.getElementById('rsGrade').textContent,buttons:bs.map(b=>{const r=b.getBoundingClientRect();return b.textContent+(r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth?' ✓':' ✗')}),fixed:getComputedStyle(document.querySelector('#result .actions:last-child')).position};});await ctx.close();}
  for(const k in R)console.log(k.padEnd(14),JSON.stringify(R[k]));console.log('errs',errs);await br.close();})();

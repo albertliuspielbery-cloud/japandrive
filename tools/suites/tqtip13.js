@@ -13,7 +13,7 @@ let pass=0,fail=0;const ok=(name,c,info)=>{if(c)pass++;else fail++;console.log((
   const S=JSON.stringify(seed||{'snowdojo.settings':JSON.stringify(Object.assign({},BASE,{holdPref:vw>vh?'landscape':'portrait'}))});
   await pm.addInitScript(STUB);await pm.addInitScript(`if(!sessionStorage.getItem('__seed')){sessionStorage.setItem('__seed','1');try{const S=${S};for(const k in S)localStorage.setItem(k,S[k]);}catch(e){}}`+INIT0+(extra||''));
   await pm.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(env.three,'utf8'),contentType:'application/javascript'}));await pm.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
-  await pm.goto('file://'+env.WORK+'/'+TF,{timeout:240000,waitUntil:'domcontentloaded'});await pm.waitForFunction(()=>window.__dojo&&window.__dojo.qtipCur&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pm.waitForTimeout(1200);
+  await pm.goto(require('../lib/env').http+env.WORK+'/'+TF,{timeout:240000,waitUntil:'domcontentloaded'});await pm.waitForFunction(()=>window.__dojo&&window.__dojo.qtipCur&&window.__dojo.gameSettingsOpen,null,{timeout:240000});await pm.waitForTimeout(1200);
   await pm.evaluate(()=>{window.__dojo.QL.sample=()=>{};});return[ctx,pm];};
  const leak=async(pm,name,sel)=>{if(!EN)return;await pm.waitForTimeout(400);const o=await pm.evaluate(([sel,okw])=>{const H=/[㐀-鿿]/;const strip=t=>{for(const w of okw)t=t.split(w).join('');return t;};const out=[];
   for(const r of document.querySelectorAll(sel)){const w=document.createTreeWalker(r,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode()))if(H.test(strip(n.nodeValue))&&n.parentElement&&n.parentElement.getClientRects().length)out.push(n.nodeValue.trim().slice(0,40));

@@ -181,8 +181,11 @@ try{
    if(!k)return _p.apply(this,arguments);M18P.n.back++;for(const q of F){const a=posAt(clamp(q[0],0,totalLen),q[1]),b=posAt(clamp(q[0],0,totalLen),q[1]+sg*k);M18P.ft.push([a.x,a.z,b.x-a.x,b.z-a.z]);}return _p.call(this,s,d,prio,C=>{const T=C.T;return fn(Object.assign(C,{T:a=>{const p=T(a);return[p[0]-C.Zx*k,p[1],p[2]-C.Zz*k];}}));},yaw);}
   M18P.n.prop++;for(const q of F){const a=posAt(clamp(q[0],0,totalLen),q[1]);M18P.ft.push([a.x,a.z]);}return _p.call(this,s,d,prio,C=>m18Mute(()=>fn(m18Dry(C))),yaw);};
  const _t=hqTree;hqTree=function(sp,x,y,z){if(M18P.mute)return;if(M18P.on&&M18P.rt&&M18P.rt.length&&m18OnRail(M18P.rt,x,z))return;if(m18PvLv()){const k=m18Paved(x,z,.2);if(k===1||k===2){M18P.n.tree++;M18P.ft.push([x,z]);return;}}return _t.apply(this,arguments);};
- // 地基清單（V22.foot）：地面的影子、路邊的貓和雞照這張表放 → 沒畫的拿掉、往後退的跟著退
- const _cu=v21sClearUnder;v21sClearUnder=function(){const r=_cu.apply(this,arguments);try{m18RailTrees();if(M18P.ft.length&&m18PvLv()&&V22.foot)V22.foot=V22.foot.filter(f=>{for(const q of M18P.ft)if(Math.abs(q[0]-f[0])<.05&&Math.abs(q[1]-f[1])<.05){if(q.length<3)return false;f[0]+=q[2];f[1]+=q[3];return true;}return true;});}catch(e){m18Log(e,'foot');}return r;};
+ // 地基清單（V22.foot）：地面的影子、路邊的貓和雞照這張表放 → 沒畫的拿掉、往後退的跟著退。貓和雞是照這張表抽籤的：抽籤用原本的整張表，不然別的地方的貓也會跟著換位置（右轉關的彎道因此多一隻，超過三角形上限）
+ const m18Ft=f=>{for(const q of M18P.ft)if(Math.abs(q[0]-f[0])<.05&&Math.abs(q[1]-f[1])<.05)return q.length<3?[]:q;return null;};
+ const _cu=v21sClearUnder;v21sClearUnder=function(){const r=_cu.apply(this,arguments);try{M18P.foot=null;m18RailTrees();if(M18P.ft.length&&m18PvLv()&&V22.foot){M18P.foot=V22.foot;V22.foot=V22.foot.map(f=>{const q=m18Ft(f);return q?q.length?[f[0]+q[2],f[1]+q[3],...f.slice(2)]:null:f;}).filter(Boolean);}}catch(e){m18Log(e,'foot');}return r;};
+ const _am=v23Ambient;v23Ambient=function(){const F=M18P.foot,F1=V22.foot;if(!F||!m18PvLv())return _am.apply(this,arguments);V22.foot=F;let r;try{r=_am.apply(this,arguments);}finally{V22.foot=F1;}
+  try{V23C.stat=(V23C.stat||[]).filter(a=>{const m=/^amb(\d+)_/.exec(a.key),q=m&&F[+m[1]]&&m18Ft(F[+m[1]]);if(!q)return true;if(!q.length)return false;a.x+=q[2];a.z+=q[3];return true;});}catch(e){m18Log(e,'amb');}return r;};
  // 路燈每 45 m 一支、離路 5 m：加油站前院、還車場裡的（s570、840、885）正好擋在開進去的路線上 → 拿掉（桿、燈、光暈、地上的光）
  const _bl=visBuildLamps;visBuildLamps=function(lv){const r=_bl.apply(this,arguments);try{const Z=M18P.on&&lv&&M18_LAMP[lv.key],im=VISL.im;if(Z&&im&&VISL.list.length){const M=new THREE.Matrix4(),P=new THREE.Vector3(),keep=[];
    VISL.list.forEach((h,i)=>{im.getMatrixAt(i,M);P.setFromMatrixPosition(M);const l=m18At(P.x,P.z);if(l&&Z.some(z=>l.s>z[0]&&l.s<z[1]&&l.d*z[2]>0)){if(VISL.glow)VISL.glow.geometry.attributes.position.setXYZ(i,0,-999,0);return;}keep.push([M.clone(),h]);});
