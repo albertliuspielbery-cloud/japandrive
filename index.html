@@ -41435,8 +41435,9 @@ function flkMake(w,h){flkFree();const R=renderer,gl=R.getContext(),st=R.state,ms
  FLK.ms=ms;FLK.w=w;FLK.h=h;FLK.mb=+(w*h*(4*ms+4*ms+4)/1048576).toFixed(1);return true;}
 const FLK_V=new THREE.Vector2();
 function flkBegin(){const R=renderer;R.getDrawingBufferSize(FLK_V);const w=FLK_V.x|0,h=FLK_V.y|0;if(w<8||h<8)return;try{if(R.getContext().isContextLost())return;if((w!==FLK.w||h!==FLK.h||!FLK.rt)&&!flkMake(w,h))return;R.setRenderTarget(FLK.rt);FLK.hit=1;}catch(e){flkLog(e,'begin');FLK.dead='begin';R.setRenderTarget(null);}}
-function flkQuad(){if(FLK.quad)return FLK.quad;const m=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);}'}),
- s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneBufferGeometry(2,2),m);q.frustumCulled=false;s.add(q);s.autoUpdate=false;return FLK.quad={s,m,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1)};}
+function flkQuad(){return FLK.quad||(FLK.quad=visNoRand(flkQuadMake));}   // visNoRand：建 three 物件會用到 Math.random（編號），不要動到遊戲的亂數
+function flkQuadMake(){const m=new THREE.ShaderMaterial({depthTest:false,depthWrite:false,uniforms:{t:{value:null}},vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:'uniform sampler2D t;varying vec2 v;void main(){gl_FragColor=vec4(texture2D(t,v).rgb,1.);}'}),
+ s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneBufferGeometry(2,2),m);q.frustumCulled=false;s.add(q);s.autoUpdate=false;return{s,m,cam:new THREE.OrthographicCamera(-1,1,1,-1,0,1)};}
 const FLK_DA=[36096],FLK_CA=[36064];   // DEPTH_ATTACHMENT、COLOR_ATTACHMENT0
 function flkEnd(){const R=renderer,gl=R.getContext(),st=R.state,W=FLK.raw;FLK.hit=0;if(!W)return;
  st.bindFramebuffer(gl.READ_FRAMEBUFFER,W.fb);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,FLK_DA);st.bindFramebuffer(gl.DRAW_FRAMEBUFFER,W.res);gl.blitFramebuffer(0,0,FLK.w,FLK.h,0,0,FLK.w,FLK.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,FLK_CA);st.bindFramebuffer(gl.READ_FRAMEBUFFER,null);
@@ -41486,7 +41487,7 @@ function flkWireBuild(){const S=FLK_W.segs;FLK_W.ms.length=0;FLK_W.n=S.length/7;
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('wo',new THREE.BufferAttribute(O,3));g.setAttribute('wr',new THREE.BufferAttribute(R,2));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(I);g.computeBoundingSphere();
   const m=new THREE.Mesh(g,flkWireMat());m.name='flkWire';m.userData.flkWire=n;m.userData.lbNoRecv=1;world.add(m);FLK_W.ms.push(m);}S.length=0;}
 // 要包在最外面（別的段落有些是 queueMicrotask 才包 buildWorld，樹和電線是那時候才放的）
-queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(){FLK_W.segs.length=0;FLK_W.rec=true;let r;try{r=_b.apply(this,arguments);}finally{FLK_W.rec=false;}if(FLK.on)try{flkWireBuild();flkMats();flkDecals();}catch(e){flkLog(e,'world');}return r;};}))));
+queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(){FLK_W.segs.length=0;FLK_W.rec=true;let r;try{r=_b.apply(this,arguments);}finally{FLK_W.rec=false;}if(FLK.on)try{visNoRand(()=>{flkWireBuild();flkMats();flkDecals();});}catch(e){flkLog(e,'world');}return r;};}))));
 /* ---------- ⑧ 路面貼片（補丁、裂縫）和白線：貼片比白線低 1.7 cm，靠 polygonOffset 往前推，推多少跟距離有關 → 遠處貼片蓋住白線、近了變白線在上面，交界跟著車子一直移動。→ 貼片抬高到白線上面 5 mm，任何距離都一樣（＝原本遠處看到的樣子） ---------- */
 function flkDecals(){const m=ST.dec;if(!m||!m.isMesh||m.userData.flk)return;m.userData.flk=1;m.position.y+=FLK.lift;m.updateMatrix();m.matrixWorldNeedsUpdate=true;}
 /* ---------- ⑦ 省：太陽陰影原本每個像素取 17 點 → 先取中心＋四個角，全亮或全暗就不用再取（大部分像素），邊緣照舊 17 點 ---------- */
