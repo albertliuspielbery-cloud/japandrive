@@ -112,8 +112,10 @@ function flkGov(raw){const G=FLK_G;if(raw>.25||!(raw>0))return;G.t+=raw;G.run+=r
   if(hot&&FLK_G.i<2&&FLK_G.t-(FLK_G.hotT||-9)>4){FLK_G.hotT=FLK_G.t;flkStep(FLK_G.i+1,'hot');}};}
 // 畫質自動降一級（極高→高畫質）：開車中不換，等暫停、回選單、下一關
 {const _h=hqRefresh;hqRefresh=function(defer){if(defer&&FLK.on&&FLK.gov&&state==='run'){const n=Math.max(0,hqBase()-(settings.hq==='auto'?HQL.drop:0));if(n<HQL.eff){HQL.pend=true;try{hqUiSync();}catch(e){}return;}}return _h.apply(this,arguments);};}
+// 第一次用這個畫質：看第一次開 App 的效能測試（毫秒，沒測過就看機型）決定從哪一格開始。高畫質 1.75 倍比 1.8.0 多 36% 像素，慢一點的手機先從 1.47 倍（跟以前差不多）開始，很順下一趟再往上
+function flkFirst(){if(HQL.eff!==1)return 0;try{const r=HQL.rec;if(r&&r.ms!=null)return r.ms<=6?0:r.ms<=9?1:2;return hqCeil().c>=2?0:2;}catch(e){return 2;}}
 // 每一趟開始：從上次穩定的地方開始；上次很順（慢的不到 5%、開超過 60 秒）就試著調回一格，試過失敗的那一格先不再試
-{const _s=startRun;startRun=function(){const G=FLK_G,M=flkMem(),k='q'+HQL.eff;try{if(FLK.on&&FLK.gov){const o=M[k]||(M[k]={i:0,no:0});if(G.run>60&&G.hk===k){if(G.i>G.i0){o.i=G.i;if(G.tried)o.no=6;}else if(G.i>0&&G.bad<=(G.bad+G.good)*.05&&!G.lock){if(o.no>0){o.no--;o.i=G.i;}else o.i=G.i-1;}else o.i=G.i;flkSave();}
+{const _s=startRun;startRun=function(){const G=FLK_G,M=flkMem(),k='q'+HQL.eff;try{if(FLK.on&&FLK.gov){const o=M[k]||(M[k]={i:flkFirst(),no:0});if(G.run>60&&G.hk===k){if(G.i>G.i0){o.i=G.i;if(G.tried)o.no=6;}else if(G.i>0&&G.bad<=(G.bad+G.good)*.05&&!G.lock){if(o.no>0){o.no--;o.i=G.i;}else o.i=G.i-1;}else o.i=G.i;flkSave();}
    G.tried=G.hk===k&&o.i<G.i;G.hk=k;G.i=-1;G.n=G.acc=G.slow=G.good=G.bad=G.run=G.t=0;G.cool=2;G.hotT=-9;G.lock=false;G.ev=[];if(QL.lvl>0&&(settings.quality||'auto')==='auto'&&settings.lowpower!=='on'&&QL.floor===0)QL.apply(0);
    const want=(settings.quality||'auto')==='auto'?o.i:0;G.i=want;G.i0=want;FLK.scale=G.K[want]||1;renderer.setPixelRatio(QL.pr);}}catch(e){flkLog(e,'start');}return _s.apply(this,arguments);};}
 {const _a=hqApplyAll;hqApplyAll=function(o,n){const r=_a.apply(this,arguments);try{flkMats();}catch(e){flkLog(e,'mats2');}return r;};}
