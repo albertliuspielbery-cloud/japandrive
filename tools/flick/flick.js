@@ -13,7 +13,7 @@
    ④ 路面細粒、裂縫、骨材凹凸在遠處比一個像素還小 → 依像素大小淡掉（平均亮度不變）。
    ⑤ 樹葉、欄杆這類鏤空貼圖：邊緣改用 alpha to coverage（跟 ① 一起，邊是柔的，不會一格有一格沒有）。
    原始檔 tools/flick/flick.js，python3 tools/flick/inject.py 放進 index.html；量法見 tools/flick/README.md。關掉比對：window.__FLICK_OFF=1（載入前）。 */
-const FLK={on:!window.__FLICK_OFF,aa:true,near:.4,noise:true,a2c:true,gov:true,ms:0,dead:'',rt:null,raw:null,w:0,h:0,arm:0,hit:0,n:0,err:0,prHi:1.75,quad:null,scale:1,mb:0};
+const FLK={on:!window.__FLICK_OFF,lift:.022,aa:true,near:.4,noise:true,a2c:true,gov:true,ms:0,dead:'',rt:null,raw:null,w:0,h:0,arm:0,hit:0,n:0,err:0,prHi:1.75,quad:null,scale:1,mb:0};
 function flkLog(e,w){if(FLK.err++<5){console.warn('[1.8.1-FLICK]',w,e);try{__elog(e,'flick '+w);}catch(_){}}}
 /* ---------- ① 4x MSAA ---------- */
 const FLK_GL2=!!renderer.capabilities.isWebGL2,FLK_CAA=(()=>{try{return !!renderer.getContext().getContextAttributes().antialias;}catch(e){return false;}})();
@@ -64,7 +64,6 @@ function flkRoadHook(m){if(!m||!m.userData.v22||m.userData.flk)return;m.userData
 if(FLK.on){const C=THREE.ShaderChunk;C.alphatest_fragment='#ifdef ALPHATEST\n\t#ifdef FLK_A2C\n\tdiffuseColor.a=clamp((diffuseColor.a-ALPHATEST)/max(fwidth(diffuseColor.a),1e-4)+.5,0.,1.);if(diffuseColor.a<.01)discard;\n\t#else\n\tif ( diffuseColor.a < ALPHATEST ) discard;\n\t#endif\n#endif';}
 function flkMats(){if(!FLK.on||!world)return;for(const k of['road','roadGloss','roadWet'])flkRoadHook(MAT[k]);
  const ms=FLK.a2c&&(flkAA()||HQP.on)&&FLK_GL2;scene.traverse(o=>{if(!o.material)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){if(m.alphaTest>0&&!m.transparent&&!m.isShaderMaterial&&!!m.alphaToCoverage!==ms){m.alphaToCoverage=ms;m.defines=Object.assign({},m.defines);if(ms)m.defines.FLK_A2C='';else delete m.defines.FLK_A2C;m.needsUpdate=true;}}});}
-{const _b=buildWorld;buildWorld=function(){const r=_b.apply(this,arguments);try{flkMats();}catch(e){flkLog(e,'mats');}return r;};}
 /* ---------- ⑥ 電線：0.02 m 粗，30 m 外就不到一個像素，再多取樣也會斷成一節一節 → 街景裡的電線抽出來，畫成永遠至少 1.2 像素寬、依真正的粗細變淡的細帶（三角形是原本的四分之一） ---------- */
 const FLK_W={on:true,segs:[],ms:[],mat:null,res:{value:new THREE.Vector2(400,800)},col:null};
 function flkWireCol(c){if(!c||c.length<3)return false;const W=FLK_W.col||(FLK_W.col=[v21sCol('#25282b'),stc('#24272a')]);for(let i=0;i<2;i++){const w=W[i];if(Math.abs(c[0]-w[0])<1e-6&&Math.abs(c[1]-w[1])<1e-6&&Math.abs(c[2]-w[2])<1e-6)return true;}return false;}
@@ -82,11 +81,14 @@ function flkWireBuild(){const S=FLK_W.segs;FLK_W.ms.length=0;FLK_W.n=S.length/7;
  for(const a of G.values()){const n=a.length,P=new Float32Array(n*12),O=new Float32Array(n*12),R=new Float32Array(n*8),N=new Float32Array(n*12),I=[];a.forEach((i,j)=>{for(let v=0;v<4;v++){const e=v>>1,s=v&1?1:-1,q=j*4+v;for(let k=0;k<3;k++){P[q*3+k]=S[i+e*3+k];O[q*3+k]=S[i+(1-e)*3+k];}R[q*2]=S[i+6];R[q*2+1]=e?-s:s;N[q*3]=.6;N[q*3+1]=.8;}const b=j*4;I.push(b,b+1,b+2,b+2,b+1,b+3);});
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('wo',new THREE.BufferAttribute(O,3));g.setAttribute('wr',new THREE.BufferAttribute(R,2));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(I);g.computeBoundingSphere();
   const m=new THREE.Mesh(g,flkWireMat());m.name='flkWire';m.userData.flkWire=n;m.userData.lbNoRecv=1;world.add(m);FLK_W.ms.push(m);}S.length=0;}
-{const _b=buildWorld;buildWorld=function(){FLK_W.segs.length=0;FLK_W.rec=true;let r;try{r=_b.apply(this,arguments);}finally{FLK_W.rec=false;}try{flkWireBuild();}catch(e){flkLog(e,'wire');}return r;};}
+// 要包在最外面（別的段落有些是 queueMicrotask 才包 buildWorld，樹和電線是那時候才放的）
+queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(){FLK_W.segs.length=0;FLK_W.rec=true;let r;try{r=_b.apply(this,arguments);}finally{FLK_W.rec=false;}if(FLK.on)try{flkWireBuild();flkMats();flkDecals();}catch(e){flkLog(e,'world');}return r;};}))));
+/* ---------- ⑧ 路面貼片（補丁、裂縫）和白線：貼片比白線低 1.7 cm，靠 polygonOffset 往前推，推多少跟距離有關 → 遠處貼片蓋住白線、近了變白線在上面，交界跟著車子一直移動。→ 貼片抬高到白線上面 5 mm，任何距離都一樣（＝原本遠處看到的樣子） ---------- */
+function flkDecals(){const m=ST.dec;if(!m||!m.isMesh||m.userData.flk)return;m.userData.flk=1;m.position.y+=FLK.lift;m.updateMatrix();m.matrixWorldNeedsUpdate=true;}
 /* ---------- ⑦ 省：太陽陰影原本每個像素取 17 點 → 先取中心＋四個角，全亮或全暗就不用再取（大部分像素），邊緣照舊 17 點 ---------- */
 if(FLK.on){const C=THREE.ShaderChunk,a='shadow = (',i=C.shadowmap_pars_fragment.indexOf(a);if(i>0)C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.slice(0,i)+'float flkS=texture2DCompare(shadowMap,shadowCoord.xy,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx0,dy0),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx1,dy0),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx0,dy1),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx1,dy1),shadowCoord.z);\n\t\t\tif(flkS<.5)shadow=0.;else if(flkS>4.5)shadow=1.;else '+C.shadowmap_pars_fragment.slice(i);else FLK.miss=(FLK.miss||0)+1;}
 /* ---------- ② 一個調節器 ---------- */
-const FLK_G={K:[1,.92,.84,.77,.7],i:0,t:0,n:0,buf:new Float32Array(240),slow:0,cool:0,lock:false,run:0,good:0,bad:0,ev:[],key:'snowdojo.flk1',mem:null};
+const FLK_G={K:[1,.92,.84,.77,.7,.63],i:0,t:0,n:0,buf:new Float32Array(240),slow:0,cool:0,lock:false,run:0,good:0,bad:0,ev:[],key:'snowdojo.flk1',mem:null};
 function flkGovOn(){return FLK.on&&FLK.gov&&(settings.quality||'auto')==='auto'&&settings.lowpower!=='on'&&!(G23P.on&&G23P.reason==='battery')&&!(window.__dojo&&window.__dojo.manual&&!FLK_G.sim);}
 function flkMem(){if(!FLK_G.mem){try{FLK_G.mem=JSON.parse(localStorage.getItem(FLK_G.key)||'null');}catch(e){}if(!FLK_G.mem||typeof FLK_G.mem!=='object')FLK_G.mem={};}return FLK_G.mem;}
 function flkSave(){try{localStorage.setItem(FLK_G.key,JSON.stringify(FLK_G.mem));}catch(e){}}
@@ -97,7 +99,8 @@ function flkGov(raw){const G=FLK_G;if(raw>.25||!(raw>0))return;G.t+=raw;G.run+=r
  let s=0,k=0;const lim=flkMed(G.buf,n,.9);for(let i=0;i<n;i++)if(G.buf[i]<=lim){s+=G.buf[i];k++;}const avg=s/k,tg=perfCapWanted()||PERF2.saver?1/30:QL.target;G.avg=avg;
  if(avg<=tg*1.18){G.slow=0;G.good++;return;}G.bad++;if(++G.slow<2)return;G.slow=0;G.cool=3;
  if(G.i<G.K.length-1){flkStep(avg>tg*1.7?G.i+2:G.i+1,Math.round(avg*1000));return;}
- if(!G.lock&&settings.fpsCap==='auto'){G.lock=true;PERF.cap=true;G.ev.push([Math.round(G.t*10)/10,'30fps',G.i,Math.round(avg*1000)]);return;}
+ if(!G.lock&&settings.fpsCap==='auto'){if(avg<=tg*1.32)return;   // 只差一點（45 fps 以上）：不鎖，鎖了反而每秒少 15 格
+  G.lock=true;PERF.cap=true;G.ev.push([Math.round(G.t*10)/10,'30fps',G.i,Math.round(avg*1000)]);return;}
  if(avg>tg*1.35&&QL.lvl<2){QL.apply(2);G.ev.push([Math.round(G.t*10)/10,'ql',2,Math.round(avg*1000)]);}}   // 鎖 30 還跟不上（很舊的手機）：最後才動霧、樹、陰影，一趟一次
 {const _s=QL.sample;QL.sample=function(raw){if(!flkGovOn()||this.warm.length<90)return _s.apply(this,arguments);return flkGov(raw);};}
 {const _v=v22Gov;v22Gov=function(now){if(flkGovOn()){V22G.last=now;V22G.hiT=V22G.loT=0;return;}return _v.apply(this,arguments);};}

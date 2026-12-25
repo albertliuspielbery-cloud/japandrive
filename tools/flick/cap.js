@@ -27,12 +27,13 @@ if(require.main===module)(async()=>{
   try{for(const k of list){const S=SC[k];if(!S){console.log('no scene',k);continue;}const t0=Date.now(),dir=path.join(OUT,k+'_'+cfg);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
    const info=await pg.evaluate(([S,o])=>window.__FL.setup(S,o),[S,{pr,near,warm:WARM,idx:Object.keys(SC).indexOf(k)}]);
    const meta=[];
-   for(let f=0;f<N;f++){const r=await pg.evaluate(STEP=>{const E=window.__ev;for(let i=0;i<STEP;i++)window.__FL.step();const R=E('renderer'),gl=R.getContext(),c=R.domElement,w=c.width,h=c.height,b=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);
+   if(process.env.ENC){for(let f=0;f<N;f+=4){const a=await pg.evaluate(([n,Q])=>{const o=[],c=window.__ev('renderer').domElement;for(let i=0;i<n;i++){window.__FL.step();o.push(c.toDataURL('image/jpeg',Q).split(',')[1]);}return o;},[Math.min(4,N-f),+process.env.ENC]);a.forEach((b,i)=>fs.writeFileSync(path.join(dir,'f'+String(f+i).padStart(4,'0')+'.jpg'),Buffer.from(b,'base64')));}}   // ENC=0.97：連續很多格（做影片）存 JPEG
+   else for(let f=0;f<N;f++){const r=await pg.evaluate(STEP=>{const E=window.__ev;for(let i=0;i<STEP;i++)window.__FL.step();const R=E('renderer'),gl=R.getContext(),c=R.domElement,w=c.width,h=c.height,b=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);
       const o=new Uint8Array(w*h*3);for(let y=0;y<h;y++){let p=(h-1-y)*w*4,q=y*w*3;for(let x=0;x<w;x++){o[q++]=b[p];o[q++]=b[p+1];o[q++]=b[p+2];p+=4;}}
       let s='';for(let i=0;i<o.length;i+=32766)s+=btoa(String.fromCharCode.apply(null,o.subarray(i,i+32766)));   // 32766 可被 3 整除 → base64 片段可直接相接
       return Object.assign(window.__FL.info(),{w,h,s});},STEP);
      const S2=r.s;delete r.s;const hd=Buffer.alloc(8);hd.writeUInt32LE(r.w,0);hd.writeUInt32LE(r.h,4);fs.writeFileSync(path.join(dir,'f'+String(f).padStart(3,'0')+'.bin'),Buffer.concat([hd,Buffer.from(S2,'base64')]));meta.push(r);}
    await pg.evaluate(()=>window.__VT.stop());fs.writeFileSync(path.join(dir,'info.json'),JSON.stringify({k,cfg,S,info,meta},null,1));
-   console.log(k,cfg,JSON.stringify(Object.assign({},info,{cam:0})),'tris',meta[0].tris,((Date.now()-t0)/1000).toFixed(1)+'s');}
+   console.log(k,cfg,JSON.stringify(Object.assign({},info,{cam:0})),'tris',meta[0]&&meta[0].tris,((Date.now()-t0)/1000).toFixed(1)+'s');}
   }catch(e){console.log('ERR',cfg,e.message);}finally{console.log('errs',JSON.stringify(errs.slice(0,8)));await br.close();}}
 })();
