@@ -1,0 +1,32 @@
+# 日本自駕道場：送審前的資料（審查備註、年齡分級新題、選建置版本）。read 只看，fill 才填。不會送審，送審要自己按
+name: App Store 送審資料
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: read＝只看目前狀態；fill＝填好
+        type: choice
+        options: [read, fill]
+        default: read
+      age:
+        description: 年齡分級要回答的題目（JSON），只填還沒回答的
+        default: '{}'
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pyjwt cryptography
+      - name: 送審資料
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          BUNDLE_ID: tw.starlight.japandrive
+          APP_VERSION: 1.8.1
+          MODE: ${{ inputs.mode }}
+          AGE: ${{ inputs.age }}
+        run: python3 tools/asc/review.py
