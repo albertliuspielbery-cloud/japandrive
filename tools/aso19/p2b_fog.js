@@ -39,9 +39,10 @@ const _asG2=new THREE.Color(.90,.925,.94);
 function asFogCars(lv,st,c,dt,npc,front,rear){const n=npc.asl1,o=npc.aso1,P=AS_P;
  if(n){if(n.ph==='wait'&&front>1300){if(front>1420)n.ph='gone';else{n.ph='go';n.hide=0;n.s=front+120;n.d=LANE;n.v=30/KMH;}}
   if(n.ph==='go'){const gap=n.s-2.3-front;let vt=n.s<AS_FOG[0]-20?32:n.s<AS_FOG[1]?24:n.s<P.F-40?46:20;if(n.s<P.E&&n.s>P.D-60){if(gap>30)vt=Math.min(vt,16);else if(gap<19)vt=30;}
+   {const bk=npc.asbk,to=bk&&bk.ph==='ride'&&bk.s-n.s<22&&bk.s-n.s>-7?.35:LANE;if(n.s<2774)n.d+=clamp(to-n.d,-.8*dt,.8*dt);}   // 經過自行車：往右讓出 1 公尺多
    if(n.s>2774){const q=clamp((n.s-2780)/10.5,0,1),d1=lerp(LANE,6.2,q*q*(3-2*q));n.yw=(d1-n.d)>1e-4?Math.atan2(6*q*(1-q)*4.7/10.5,1):0;n.d=d1;vt=Math.min(vt,Math.sqrt(Math.max(0,2*1.2*(2792-n.s)))*KMH);if(n.s>2791.6){n.v=0;n.ph='park';n.park=1;n.yw=0;}}
    vt/=KMH;const a=clamp(vt-n.v,-2.2*dt,1.1*dt);n.brk=a<-.6*dt;n.v=Math.max(0,n.v+a);n.s+=n.v*dt;
    if(!st.leadSaid&&front>AS_FOG[0]+70&&gap<60){st.leadSaid=1;coach(as19T('看得到前車的尾燈就好，不要跟太近','Keep its tail lights in sight, but don\'t get too close'),'info',3.2,3);}}}
  if(o){if(o.ph==='wait'&&front>1592){if(front>1700)o.ph='gone';else if(!TR.cars.some(t=>t.active&&t.dir<0&&t.s>front-20)){o.ph='go';o.hide=0;o.s=front+185;o.d=-LANE;o.v=26/KMH;}}
   if(o.ph==='go'){let vt=26/KMH;const ah=o.s-2.3-front;if(ah>-1&&ah<14&&c.d-.95<o.d+.95)vt=0;o.v+=clamp(vt-o.v,-3*dt,1*dt);if(o.v<0)o.v=0;o.s-=o.v*dt;if(o.s<rear-70||o.s<60){o.ph='gone';o.hide=1;o.v=0;}}}}
-{const _s=spawnOncoming;spawnOncoming=function(t,c){return asIs(L)&&c.s>1240&&c.s<1960?false:_s(t,c);};}   // 霧那一段只有上面那一台對向車
+{const _s=spawnOncoming;spawnOncoming=function(t,c){return asIs(L)&&c.s>690&&c.s<1960?false:_s(t,c);};}   // 上坡彎道和霧裡只有排好的對向車（切彎的那台、霧裡那台）

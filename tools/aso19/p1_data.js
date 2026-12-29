@@ -1,6 +1,6 @@
-/* ===== [1.9-ASO] 新路線「熊本機場 → 牛奶之路 → 阿蘇大觀峰」（初夏早上；熱門路線 group:'trip'，完整版才能玩）　第一階段原型 =====
+/* ===== [1.9-ASO] 新路線「熊本機場 → 牛奶之路 → 阿蘇大觀峰」（初夏早上；熱門路線 group:'trip'，完整版才能玩） =====
    設計、分段、事實來源：tools/aso19/設計.md。原始碼 tools/aso19/p1～p3，python3 tools/aso19/inject.py 放到檔尾。
-   路線（遊戲內壓縮 2.9 km）：市區 → 国道57號附近 → 牛奶之路上坡彎道（杉樹林）→ 起霧的彎 → 出霧，外輪山稜線草原 → 大觀峰停車場。
+   路線（遊戲內壓縮 2.9 km）：市區 → 国道57號路口 → 山腳的牧場（乳牛）→ 牛奶之路上坡彎道（杉樹林，對向的車會切進來）→ 起霧的彎 → 出霧，外輪山稜線草原（赤牛、自行車）→ 大觀峰停車場（從巴士後面走出來的人）。
    重用：日光的地形／樹／教練方向盤（NK_KEYS 加 'aso'）、停車格、黃色中央線（yellowC）、下雨關的「燈」按鈕（g19hl）、人形、觀光巴士（BG_COACH）。
    地形自己算：asH(列, 離路中心) 一個高度函數，每側 AS_NC 欄；草原的起伏用世界座標的雜訊，彎道前後接得起來。
    草地顏色只用頂點顏色（asCol），材質仍是 MAT.terrain → 草地那一段（[1.9-GND]）的紋理直接套得上，這裡沒有自己的草地著色器。
@@ -22,6 +22,7 @@ const AS_SEG=[
  {len:240}];                                                                                                              // F 大觀峰停車場 2660–2900
 const AS_P={A:0,B:420,C:800,D:1440,E:1960,F:2660,END:2900};
 const AS_FOG=[1500,1950];
+const AS_PAST=[606,756];         // 還沒上坡的牧場（兩側，乳牛）
 const AS_LOT=[2702,2812];        // 停車場（左側）
 const AS_X=560;                  // 国道57號的號誌路口
 const asSS=(a,b,x)=>CM.ss(a,b,x);
@@ -89,9 +90,9 @@ queueMicrotask(()=>{if(typeof gndTufts!=='function')return;const _t=gndTufts;gnd
   for(let r=0;r<N;r++){const p=pts[r],F=P[gi][r],ch=Math.cos(p.h),sh=Math.sin(p.h),r2=Math.min(r>>1,SC.length/3/cols-1);for(let c=0;c<cols;c++){const k=(r*cols+c)*3,d=F.D[c],q=(r2*cols+c)*3;pos[k]=p.x+sd*d*ch;pos[k+1]=(r&1&&r+1<N)?(pts[r-1].y+P[gi][r-1].H[c]+pts[r+1].y+P[gi][r+1].H[c])/2:p.y+F.H[c];pos[k+2]=p.z-sd*d*sh;for(let j=0;j<3;j++)col[k+j]=SC[q+j];}}
   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('color',new THREE.BufferAttribute(col,3));geo.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(N*cols*3),3));
   const o={side:sd,geo,pos,cols,useCols:7,orig:pos.slice(),ocol:col.slice(),D:new Float32Array(N),dirty0:1e9,dirty1:-1,nk:1};VISD.sides[gi]=o;VISG.terr[gi]=o;});};}
-/* ---------- 圍籬（草原兩側）：看得到的圍籬在哪裡，碰撞就在哪裡 ---------- */
+/* ---------- 圍籬（牧場、草原兩側）：看得到的圍籬在哪裡，碰撞就在哪裡 ---------- */
 const AS_FD=4.8;
-function asFence(s,side){const P=AS_P;if(s<P.E-6||s>AS_P.END-6)return false;if(side>0&&s>AS_LOT[0]-14&&s<AS_LOT[1]+4)return false;return true;}
+function asFence(s,side){const P=AS_P;if(s>=AS_PAST[0]&&s<=AS_PAST[1])return true;if(s<P.E-6||s>AS_P.END-6)return false;if(side>0&&s>AS_LOT[0]-14&&s<AS_LOT[1]+4)return false;return true;}
 {const _w=v19Wall;v19Wall=function(s,d){if(!asIs(L)||s<0||s>totalLen)return _w(s,d);const sd=d>0?1:-1;if(sd>0&&s>=AS_LOT[0]&&s<=AS_LOT[1])return _w(s,d);if(!asFence(s,sd))return _w(s,d);const ad=Math.abs(d),lim=AS_FD-.12;if(ad<=lim)return false;WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind='rail';return true;};}
 /* ---------- 樹、季節、地區 ---------- */
 VIS4_MIX[AS_KEY]={con:[[0,.7],[5,.3]],toDec:.3,dec:[[15,.9],[16,.1]],und:[[24,.6],[22,.4]],snow:0};
@@ -102,7 +103,7 @@ G20_REGION[AS_KEY]='熊本';GTOPIC[AS_KEY]='熊本';USE[AS_KEY]=['油門','煞�
 {const _l=nkLeaves;nkLeaves=function(lv){if(asIs(lv)){NK.leafIM=null;return;}return _l(lv);};}
 {const _p=v22Posts;v22Posts=function(lv){if(!asIs(lv))return _p(lv);const T=totalLen;totalLen=AS_P.E-10;try{return _p(lv);}finally{totalLen=T;}};}   // 反光柱只到草原之前（草原有圍籬）
 {const _p=stPlan;stPlan=function(lv){const P=_p(lv);if(asIs(lv)){P.mirrors=false;P.poles=false;P.mail=P.bus=P.vend=false;P.man=P.patch=false;}return P;};}
-{const _f=f24Settle;f24Settle=function(lv){if(asIs(lv)){const T=totalLen;totalLen=780;try{return _f(lv);}finally{totalLen=T;}}return _f(lv);};}   // 民宅只在山下
+{const _f=f24Settle;f24Settle=function(lv){if(asIs(lv)){const T=totalLen;totalLen=AS_PAST[0]-16;try{return _f(lv);}finally{totalLen=T;}}return _f(lv);};}   // 民宅只在山下
 {const _t=v22sTufts;v22sTufts=function(lv){const r=_t(lv);if(asIs(lv)&&V22S.tuft)V22S.tuft.userData.lbNo=1;if(asIs(lv)&&(typeof GND==='undefined'||!GND.on))try{asTufts(lv);}catch(e){asLog(e,'tufts');}return r;};}
 /* ---------- 路線物件 ---------- */
 function asRoute(){const P=AS_P,TT=P.END;
@@ -116,6 +117,7 @@ function asRoute(){const P=AS_P,TT=P.END;
   boards:[],
   zones:[{s:0,name:as19T('熊本機場出發','Leaving Kumamoto Airport'),say:as19T('從熊本機場出發，往阿蘇走','From Kumamoto Airport toward Aso')},
          {s:P.B,name:as19T('国道57號附近','Near Route 57'),say:as19T('過了國道 57 號的路口，前面就是牛奶之路','Past the Route 57 junction, the Milk Road starts')},
+         {s:AS_PAST[0]-14,name:as19T('山腳的牧場','Dairy pasture'),say:as19T('兩邊是牧場：圍籬裡黑白花的是乳牛','Pasture on both sides: the black-and-white ones are dairy cows')},
          {s:P.C-30,name:as19T('牛奶之路・上坡彎道','Milk Road: uphill bends'),say:as19T('上坡彎道：靠左、不壓中線，對向的車有時會切進來','Uphill bends: keep left and off the center line; oncoming cars sometimes cut in')},
          {s:P.D+20,name:as19T('起霧','Fog'),say:as19T('起霧了：近光燈和霧燈打開，放慢，看中線和護欄','Fog: low beams and fog lights on, slow down, follow the center line and guardrail')},
          {s:P.E-14,name:as19T('外輪山草原','Grassland on the caldera rim'),say:as19T('出霧了！右邊就是阿蘇的破火山口','Out of the fog! The Aso caldera is on your right')},
@@ -128,7 +130,7 @@ function asRoute(){const P=AS_P,TT=P.END;
         as19T('想看風景就等停車場，不要邊開邊看，也不要停在路上。','Save the view for the car park: don\'t gaze while driving or stop on the road.'),
         as19T('停車場裡慢慢開：巴士旁邊隨時會有人走出來。','Go slowly in the car park: people may step out from beside a bus.')],
   goal:as19T('穿過霧裡的彎，開過草原，在大觀峰停好車。霧裡開近光燈、時速 35 以下。','Get through the foggy bends, cross the grassland and park at Daikanbo. In fog: low beams, 35 or less.'),
-  evalParts:[NKE_fog,FJE_slot,V19E.close],
+  evalParts:[ASE_curve,ASE_cut,ASE_fog,ASE_light,ASE_cyc,ASE_ped,FJE_slot,V19E.close],
   v19extra(l){nkBuild(l);}});
  lv.land=(s,side)=>s>30&&s<360&&!(Math.abs(s-AS_X)<14)?'urban':s>AS_P.E-30?'coast':'grass';
  lv.noRail=(s,side)=>s<AS_P.C-10||s>AS_P.E-14||(side>0&&s>AS_P.C+20&&s<AS_P.D+60);

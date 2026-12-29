@@ -1,8 +1,9 @@
 /* ---------- 樹：上坡是密密的杉林，快到稜線變少，草原上只有遠處幾叢 ---------- */
 {const _t=nkTrees;nkTrees=function(lv){if(!asIs(lv))return _t(lv);const R=rng(19191),mp=[],P=AS_P,add=(s,d,sp,sc)=>{const p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.2,z:p.z,s,sc,sp});};
  const near=(x,z,s)=>{for(let k=Math.max(0,Math.round(s)-150);k<Math.min(pts.length,s+150);k+=4)if((pts[k].x-x)**2+(pts[k].z-z)**2<64)return true;return false;};
- for(let s=12;s<P.C-60;s+=9+R()*13)for(const sd of[1,-1]){if(s<372&&s>20||Math.abs(s-AS_X)<26||R()<.35)continue;const d=sd*(13+R()*R()*50);add(s,d,R()<.35?'cedar':R()<.6?'broad':'camphor',.75+R()*.5);}
- for(let s=P.C-60;s<P.E-60;s+=2.5+R()*2.2)for(const sd of[1,-1]){const k=1-asSS(P.D+60,P.E-90,s)*.86,e=asSS(P.C-60,P.C+20,s);for(let n=0;n<3;n++){if(R()>k*e*.95)continue;const u=R(),d=sd*(9.5+u*u*56),p=posAt(s,d);if(near(p.x,p.z,s))continue;add(s,d,R()<.88?'cedar':'broad',(.82+R()*.62)*(1-.25*asSS(P.D,P.E,s)));}}
+ for(let s=12;s<P.C-60;s+=9+R()*13)for(const sd of[1,-1]){if(s<372&&s>20||Math.abs(s-AS_X)<26||s>AS_PAST[0]-14&&s<AS_PAST[1]+6||R()<.35)continue;const d=sd*(13+R()*R()*50);add(s,d,R()<.35?'cedar':R()<.6?'broad':'camphor',.75+R()*.5);}
+ for(const[s,d,n,w]of[[640,74,7,30],[716,82,8,26],[668,-70,7,34],[738,-58,4,12]])for(let i=0;i<n;i++)add(s+(R()-.5)*w*2,d+(R()-.5)*12,R()<.5?'broad':'cedar',.7+R()*.35);   // 牧場後面一排樹
+ for(let s=AS_PAST[1]+6;s<P.E-60;s+=2.5+R()*2.2)for(const sd of[1,-1]){const k=1-asSS(P.D+60,P.E-90,s)*.86,e=asSS(P.C-60,P.C+20,s);for(let n=0;n<3;n++){if(R()>k*e*.95)continue;const u=R(),d=sd*(9.5+u*u*56),p=posAt(s,d);if(near(p.x,p.z,s))continue;add(s,d,R()<.88?'cedar':'broad',(.82+R()*.62)*(1-.25*asSS(P.D,P.E,s)));}}
  // 草原：左邊丘頂的防風林、單獨幾棵圓圓的樹
  for(const[s,d,n,w]of[[2020,118,9,26],[2175,150,12,34],[2330,112,7,18],[2085,-33,1,1],[2255,36,2,7],[2420,64,3,10],[2560,88,6,16]])for(let i=0;i<n;i++){const s1=s+(R()-.5)*w*2,d1=d+(R()-.5)*w*.5;add(s1,d1,n>5?(R()<.8?'cedar':'broad'):'broad',.62+R()*.34);}
  NK.trees=mp.length;return mp;};}
@@ -17,29 +18,28 @@ function asSite(s,d,ry){const p=posAt(s,d),H=p.h+(ry||0),y=v19TerrAt(L&&asIs(L)?
 const asBox=(b,S,w,h,l,x,y,z,col,a)=>b.geo(S.put(new THREE.BoxGeometry(w,h,l),x,y,z,a),col);
 /* ---------- 圍籬：木樁＋三條鐵線。鐵線遠了比一個像素還細 → 60 m 外不畫 ---------- */
 function asFences(lv){const W0=CM.lin('#8d7a62'),W1=CM.lin('#6f5f4c'),WR=CM.lin('#767b7e'),R=rng(19211);
- for(let a=AS_P.E-6;a<AS_P.END-6;a+=48){const b=new CM.Buf(),w=new CM.Buf();for(const sd of[1,-1]){let q=null;for(let s=a;s<=Math.min(a+48,AS_P.END-6)+.01;s+=3){if(!asFence(s,sd)){q=null;continue;}const p=posAt(s,sd*AS_FD),y=v19TerrAt(lv,s,sd*AS_FD),t=(R()-.5)*.07,h=1.08+R()*.10;
-    if(s<a+48)b.geo(CM.T(new THREE.CylinderGeometry(.052,.062,h+.3,5,1),p.x,y+h/2-.15,p.z,t,R()*3,t),R()<.5?W0:W1);
+ for(const[f0,f1]of[AS_PAST,[AS_P.E-6,AS_P.END-6]])for(let a=f0;a<f1;a+=48){const b=new CM.Buf(),w=new CM.Buf();for(const sd of[1,-1]){let q=null;for(let s=a;s<=Math.min(a+48,f1)+.01;s+=3){if(!asFence(s,sd)){q=null;continue;}const p=posAt(s,sd*AS_FD),y=v19TerrAt(lv,s,sd*AS_FD),t=(R()-.5)*.07,h=1.08+R()*.10;
+    if(s<a+48||s>f1-3)b.geo(CM.T(new THREE.CylinderGeometry(.052,.062,h+.3,5,1),p.x,y+h/2-.15,p.z,t,R()*3,t),R()<.5?W0:W1);
     if(q)for(const hh of[.36,.68,1.0]){const A=[q.x,q.y+hh,q.z],B=[p.x,y+hh,p.z];w.quad(A,B,[A[0],A[1]+.018,A[2]],[B[0],B[1]+.018,B[2]],WR,[0,1,0]);w.quad([A[0],A[1]+.018,A[2]],[B[0],B[1]+.018,B[2]],A,B,WR,[0,1,0]);}
     q={x:p.x,y,z:p.z};}}
   asAdd(b,190,2);const m=asAdd(w,42,2);if(m)m.castShadow=false;}}
-/* ---------- 赤牛（あか牛）：吃草、站著、趴著三種姿勢，都在圍籬裡面 ---------- */
-const AS_COW={};
-function asCow(pose){if(AS_COW[pose])return AS_COW[pose];const b=new CM.Buf(),A=CM.lin('#a65e30'),B=CM.lin('#74401f'),D=CM.lin('#4a2a17'),MZ=CM.lin('#c79a83'),HF=CM.lin('#2c2420'),HN=CM.lin('#cfc4ae'),ly=pose===2?-.50:0;
- const hide=(x,y,z,s)=>A.clone().lerp(B,clamp(.42-s*.5,0,1));
- CM.tube([[0,1.00+ly,-.98],[0,.99+ly,-.90],[0,.97+ly,-.62],[0,.92+ly,-.20],[0,.91+ly,.22],[0,.95+ly,.58],[0,1.00+ly,.80],[0,1.0+ly,.92]],[[.01,.01],[.29,.31],[.385,.39],[.41,.43],[.40,.44],[.35,.42],[.24,.31],[.01,.01]],10,hide,b);
- const nk=pose===0?[[0,.98,.60],[0,.86,.96],[0,.63,1.20],[0,.44,1.33],[0,.20,1.47],[0,.08,1.52]]:[[0,1.02+ly,.62],[0,1.16+ly,.92],[0,1.33+ly,1.12],[0,1.36+ly,1.28],[0,1.22+ly,1.52],[0,1.15+ly,1.60]];
- CM.tube(nk,[[.26,.36],[.19,.27],[.155,.19],[.165,.165],[.115,.115],[.02,.02]],8,(x,y,z,s,i)=>i>=5?MZ:i===4?B:hide(x,y,z,s),b);
- const hp=nk[3],bk=nk[2];for(const e of[1,-1]){b.geo(CM.cyl([e*.10,hp[1]+.05,(hp[2]+bk[2])/2],[e*.30,hp[1]+.05,(hp[2]+bk[2])/2-.03],.055,.02,5),B);b.geo(CM.cyl([e*.08,hp[1]+.12,(hp[2]+bk[2])/2],[e*.15,hp[1]+.26,(hp[2]+bk[2])/2+.03],.024,.008,4),HN);}
- if(pose<2)for(const e of[1,-1]){for(const[z0,z1,z2,f]of[[.60,.60,.60,0],[-.66,-.78,-.70,1]]){b.geo(CM.cyl([e*.23,.86,z0],[e*.24,.42,z1],f?.155:.125,.068,6),(x,y)=>A.clone().lerp(B,clamp(1.1-y,0,.7)));b.geo(CM.cyl([e*.24,.44,z1],[e*.24,.07,z2],.066,.050,6),B);b.geo(CM.cyl([e*.24,.09,z2+.01],[e*.24,0,z2+.02],.056,.066,6),HF);}}
- else for(const e of[1,-1]){b.geo(CM.cyl([e*.26,.20,.52],[e*.30,.08,.98],.10,.055,6),B);b.geo(CM.cyl([e*.34,.24,-.62],[e*.44,.08,-.18],.15,.06,6),B);}
- b.geo(CM.cyl([0,1.14+ly,-.97],[0,.62+ly*.9,-1.07],.032,.018,4),B);b.geo(CM.cyl([0,.66+ly*.9,-1.06],[0,Math.max(.12,.40+ly),-1.07],.045,.02,5),D);
- return AS_COW[pose]=b;}
-function asPutGeo(B,src,x,y,z,ry,sc,tint){const c=Math.cos(ry)*sc,s=Math.sin(ry)*sc,c1=Math.cos(ry),s1=Math.sin(ry),P=src.P,N=src.N,C=src.C;for(let i=0;i<P.length;i+=3){B.P.push(x+P[i]*c+P[i+2]*s,y+P[i+1]*sc,z-P[i]*s+P[i+2]*c);B.N.push(N[i]*c1+N[i+2]*s1,N[i+1],-N[i]*s1+N[i+2]*c1);B.C.push(C[i]*tint,C[i+1]*tint,C[i+2]*tint);B.M.push(0);B.W.push(0);}}
-// 一群一群放：[路線位置, 離路中心, 頭數, 範圍]
-const AS_HERD=[[2010,15,6,13],[2062,-14,5,11],[2150,19,7,16],[2236,-15,8,15],[2272,-19,6,13],[2310,14,5,12],[2392,24,6,16],[2446,-13,4,9],[2520,17,7,13],[2596,-12,4,8],[2618,30,5,14]];
-function asCows(lv){const R=rng(19221);AS_HERD.forEach(([s,d,n,w])=>{const b=new CM.Buf(),used=[];for(let i=0,t=0;i<n&&t<60;t++){const s1=s+(R()-.5)*w*1.7,d1=d+(R()-.5)*w*1.1;if(Math.abs(d1)<7||Math.sign(d1)!==Math.sign(d))continue;const p=posAt(s1,d1);if(used.some(u=>(u.x-p.x)**2+(u.z-p.z)**2<9))continue;used.push(p);i++;
-   const k=R(),pose=k<.58?0:k<.82?1:2;asPutGeo(b,asCow(pose),p.x,v19TerrAt(lv,s1,d1)-.02,p.z,p.h+(R()<.6?(R()<.5?1.35:-1.35):0)+(R()-.5)*1.5,.92+R()*.18-(R()<.16?.30:0),.86+R()*.28);}
-  const m=asAdd(b,210,3);if(m)m.castShadow=true;});}
+/* ---------- 放牧：山腳的牧場是乳牛，稜線草原是赤牛，都在圍籬裡面。牛的模型和動作是 [1.9-ANI] 的 aniHerd；這裡只管放在哪裡、什麼姿勢 ----------
+   一群：[路線位置, 離路中心（＋左、－右）, 頭數, 散開範圍 m, 品種, 小牛頭數]；吃草 58%、站 24%、趴 18%，同一群趴的會靠在一起；每群最多 1 頭慢慢走 */
+const AS_HERD=[
+ [628,12,5,10,'holstein',1],[664,16,7,15,'holstein',0],[706,11,4,8,'holstein',0],[736,22,5,12,'holstein',1],[648,-14,5,12,'holstein',0],[700,-19,6,14,'holstein',1],
+ [2010,15,6,13,'akaushi',1],[2062,-14,5,11,'akaushi',0],[2150,19,7,16,'akaushi',1],[2236,-15,8,15,'akaushi',1],[2272,-19,6,13,'akaushi',0],[2310,14,5,12,'akaushi',1],[2392,24,6,16,'akaushi',0],[2446,-13,4,9,'akaushi',0],[2520,17,7,13,'akaushi',2],[2596,-12,4,8,'akaushi',0],[2618,30,5,14,'akaushi',1]];
+const AS_CLR=2.3;   // 牛身中心離圍籬至少這麼多：頭低下去、甩尾巴都不會穿過鐵線
+function asHerdList(lv){const R=rng(19221),out=[];AS_HERD.forEach(([s,d,n,w,breed,calf],hi)=>{const used=[],sd=Math.sign(d);let walk=0;for(let i=0,t=0;i<n&&t<90;t++){const k=R(),pose=k<.55?'graze':k<.78?'stand':k<.95?'lie':walk?'graze':'walk',tight=pose==='lie'?.45:1;
+   let s1=s+(R()-.5)*w*1.7*tight,d1=d+(R()-.5)*w*1.1*tight;const ad=Math.abs(d1);if(ad<AS_FD+AS_CLR||Math.sign(d1)!==sd||!asFence(s1-3,sd)||!asFence(s1+3,sd))continue;const p=posAt(s1,d1);if(used.some(u=>(u.x-p.x)**2+(u.z-p.z)**2<9.5))continue;
+   used.push(p);i++;const small=i<=calf;let h=p.h+(R()<.6?(R()<.5?1.35:-1.35):0)+(R()-.5)*1.5;if(pose==='walk'){walk=1;h=p.h+(R()<.5?0:Math.PI)+(R()-.5)*.2;}
+   out.push({x:p.x,y:v19TerrAt(lv,s1,d1),z:p.z,h,pose:small&&pose==='walk'?'stand':pose,breed,seed:hi*31+i*7+3,sc:small?.6+R()*.08:.94+R()*.14,len:7,s:s1,d:d1});}});return out;}
+function asCows(lv){if(typeof aniHerd!=='function')return;const A=asHerdList(lv),gy=(x,z)=>{let b=0,bd=1e18;for(let i=0;i<pts.length;i+=6){const q=pts[i],e=(q.x-x)**2+(q.z-z)**2;if(e<bd){bd=e;b=i;}}const l=locate(x,z,b);return v19TerrAt(lv,l.s,l.d);};AS19.herdN=A.length;AS19.herd=aniHerd(A,{far:230,gy});}
+/* ---------- 牧場的牛舍和飼料塔（左邊遠一點；沒有名字） ---------- */
+function asBarn(lv){const c=new CM.Buf(),S=asSite(690,54,.12),W=CM.lin('#c9c2b2'),W2=CM.lin('#8d8574'),RF=CM.lin('#8c3f34'),DK=CM.lin('#2f2c28'),ST=CM.lin('#aeb6ba'),bx=(w,h,l,x,y,z,k,a)=>asBox(c,S,w,h,l,x,y,z,k,a);
+ bx(11,4.6,26,0,1.7,0,W);bx(11.1,.9,26.1,0,-.2,0,W2);for(let i=0;i<6;i++){bx(.1,2.3,3.1,-5.52,1.75,-10.6+i*4.25,DK);bx(.16,.22,3.4,-5.58,3.0,-10.6+i*4.25,W2);}
+ for(const e of[1,-1]){const g=new THREE.BoxGeometry(6.6,.18,27.4);g.rotateZ(-e*.36);c.geo(S.put(g,e*2.95,4.95,0),RF);}{const t=new THREE.Shape();t.moveTo(-5.5,0);t.lineTo(0,2.05);t.lineTo(5.5,0);t.closePath();for(const e of[1,-1]){const g=new THREE.ShapeGeometry(t);if(e<0)g.rotateY(Math.PI);c.geo(S.put(g,0,3.98,e*12.98),W);}}
+ for(const z of[-17.2,-21.2]){c.geo(S.put(new THREE.CylinderGeometry(1.55,1.55,8.2,14),2.2,3.4,z),ST);c.geo(S.put(new THREE.SphereGeometry(1.55,14,5,0,Math.PI*2,0,Math.PI/2),2.2,7.5,z),W2);for(const h of[1.2,3.4,5.6])c.geo(S.put(new THREE.CylinderGeometry(1.59,1.59,.12,14),2.2,h,z),W2);}
+ asAdd(c,320,1);}
 /* ---------- 牌子（一張圖）：方向看板、大觀峰、停車場 ---------- */
 const AS_JP='"Hiragino Sans","Noto Sans CJK JP","Noto Sans JP","Noto Sans TC",sans-serif';let AS_TX=null,AS_SGM=null;
 function asSignMat(){if(AS_SGM)return AS_SGM;AS_TX=canvasTex(1024,512,g=>{g.textAlign='center';g.textBaseline='middle';const f=(w,p,t,x,y,c)=>{g.fillStyle=c||'#fff';g.font=w+' '+p+'px '+AS_JP;g.fillText(t,x,y);};
@@ -73,5 +73,5 @@ function asLotB(lv){const b=new CM.Buf(),AS=CM.lin('#4d5052'),LN=CM.lin('#e9e9e2
   for(const x of[-6,0,6]){bx(2.2,.08,.45,x,.48,-5.6,CM.lin('#9a7650'));for(const q of[-.9,.9])bx(.1,.45,.4,x+q,.22,-5.6,W2);}asAdd(c,330,1);}
  // 展望側的木欄杆（右側、路的盡頭）
  {const c=new CM.Buf(),W=CM.lin('#7d6248');for(let s=AS_LOT[0]-4;s<AS_LOT[1]+10;s+=2.4){const S=asSite(s,53.4);asBox(c,S,.13,1.15,.13,0,.5,0,W);const S2=asSite(s+1.2,53.4);for(const h of[.52,.98])asBox(c,S2,.08,.11,2.45,0,h,0,W);}asAdd(c,240,1);}}
-{const _b=nkBuild;nkBuild=function(lv){if(!asIs(lv))return _b(lv);AS19.dress.length=0;const r=_b(lv);for(const[f,w]of[[asFences,'fence'],[asCows,'cow'],[asBoards,'boards'],[asLotB,'lot'],[asMistBuild,'mist']])try{f(lv);}catch(e){asLog(e,w);}return r;};}
+{const _b=nkBuild;nkBuild=function(lv){if(!asIs(lv))return _b(lv);AS19.dress.length=0;const r=_b(lv);for(const[f,w]of[[asFences,'fence'],[asCows,'cow'],[asBarn,'barn'],[asBoards,'boards'],[asLotB,'lot'],[asMistBuild,'mist']])try{f(lv);}catch(e){asLog(e,w);}return r;};}
 {const _b=n5StatBuild;n5StatBuild=function(){if(!asIs(L)||!world)return _b.apply(this,arguments);const H=[];for(const o of world.children)if(o.visible&&(o.userData.asP||o.userData.asT)){o.visible=false;H.push(o);}try{return _b.apply(this,arguments);}finally{for(const o of H)o.visible=true;}};}   // 合併網格不當成一個大盒子算碰撞；圍籬、車擋石的碰撞在 v19Wall

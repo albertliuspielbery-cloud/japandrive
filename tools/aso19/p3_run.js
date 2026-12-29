@@ -54,8 +54,8 @@ const AS_NPC={asb1:['bus',2797.0,20.6,-Math.PI/2],asb2:['bus',2802.0,20.6,-Math.
 {const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!asIs(lv))return o;const i=o.findIndex(n=>n.id==='nkb1');if(i>=0)o.splice(i,1);for(const k in AS_NPC){const q=AS_NPC[k];o.push(q[0]==='ped'?{id:k,kind:'ped',s:q[1],d:q[2],v:0,ph:'pose',hide:1}:{id:k,kind:q[0],s:q[1],d:q[2],dir:1,v:0,park:1,hide:1});}o.push({id:'asl1',kind:'car',s:1e5,d:LANE,dir:1,v:0,ph:'wait',hide:1},{id:'aso1',kind:'car',s:1e5,d:-LANE,dir:-1,v:0,ph:'wait',hide:1});return o;};}
 {const _s=spawnOncoming;spawnOncoming=function(t,c){const r=_s(t,c);if(r&&asIs(L)&&t.s>AS_LOT[0]-30){t.active=false;if(t.obj)t.obj.visible=false;return false;}return r;};}
 /* ---------- 每幀：事件 ---------- */
-function asTick(lv,st,c,dt){const P=AS_P,[lf]=carCorners(),front=c.s+lf,kmh=c.speed*KMH,F=gameFogAt(lv,c.s);asFogCars(lv,st,c,dt,nkNpcMap(st),front,c.s-carCorners()[1]);
- if(F>.012){st.fogMax=Math.max(st.fogMax||0,kmh);const hl=G19.hl;if(hl===2&&!st.hiSaid){st.hiSaid=1;coach(as19T('遠光照在霧上只會一片白：切回近光燈','High beams just light up the fog: switch back to low'),'warn',3,5);}
+function asTick(lv,st,c,dt){const P=AS_P,[lf]=carCorners(),front=c.s+lf,kmh=c.speed*KMH,F=gameFogAt(lv,c.s);{const npc=nkNpcMap(st),rear=c.s-carCorners()[1];asFogCars(lv,st,c,dt,npc,front,rear);if(asEvents(lv,st,c,dt,npc,front,rear,kmh))return true;}
+ if(F>.012){st.fogMax=Math.max(st.fogMax||0,kmh);const hl=G19.hl;st.fogT=(st.fogT||0)+dt;if(hl===0)st.fogDark=(st.fogDark||0)+dt;else if(hl===2)st.fogHi=(st.fogHi||0)+dt;if(hl===2&&!st.hiSaid){st.hiSaid=1;coach(as19T('遠光照在霧上只會一片白：切回近光燈','High beams just light up the fog: switch back to low'),'warn',3,5);}
   else if(hl===0&&!st.offSaid){st.offSaid=1;coach(as19T('霧裡要開燈：按「燈」打開近光燈和霧燈','Lights on in fog: tap the light button for low beams and fog lights'),'warn',3,5);}}
  if(!st.fogSaid&&front>AS_FOG[0]-60){st.fogSaid=1;coach(as19T('前面起霧了：燈打開，放慢到 30 左右，看中線和護欄','Fog ahead: lights on, down to about 30, follow the center line and guardrail'),'warn',3.4,4);}
  if(!st.outSaid&&front>P.E+26){st.outSaid=1;coach(as19T('右邊就是破火山口和五岳：想看就等停車場','The caldera and the five peaks are on your right: save the view for the car park'),'info',3.4,2);}
@@ -65,6 +65,4 @@ function asTick(lv,st,c,dt){const P=AS_P,[lf]=carCorners(),front=c.s+lf,kmh=c.sp
  if(c.s>S.s+17){st.parkMiss=1;st.nkDone=1;return true;}return false;}
 {const _n=nkTick;nkTick=function(lv,st,c,dt){if(asIs(lv)){try{return asTick(lv,st,c,dt);}catch(e){asLog(e,'tick');return false;}}return _n(lv,st,c,dt);};}
 // 示範：進霧前自己開近光燈，出霧後關掉
-{const _c=nkCoach;nkCoach=function(r,lv){const o=_c(r,lv);if(asIs(lv)&&(guide.demo||guide.quiet)){const w=sim.s>AS_FOG[0]-60&&sim.s<AS_FOG[1]+20?1:0;if(G19.hl!==w)try{g19HlSet(w);}catch(e){}}return o;};}
-N1NAV_DB[AS_KEY]={dest:['大観峰 駐車場','Daikanbo parking'],roads:[[0,AS_X,'city',['熊本','Kumamoto'],''],[AS_X,1e5,'pref',['ミルクロード','Milk Road'],'339']],pts:[],fac:[{s:AS_LOT[0],n:['大観峰','Daikanbo']}]};
-/* ===== [1.9-ASO] end ===== */
+{const _c=nkCoach;nkCoach=function(r,lv){const o=_c(r,lv);if(asIs(lv)&&guide.demo){const w=sim.s>AS_FOG[0]-60&&sim.s<AS_FOG[1]+20?1:0;if(G19.hl!==w)try{g19HlSet(w);}catch(e){}}return o;};}
