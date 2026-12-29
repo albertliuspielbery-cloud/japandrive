@@ -1,0 +1,36 @@
+hwy:120:day|高速公路 白天
+hwy:1100:dusk|高速公路 黃昏
+icmiss17:1200:day|錯過交流道 白天
+icmiss17:4500:dusk|錯過交流道 黃昏
+rain:800:day|雨天夜間 白天雨
+rain:300:night|雨天夜間 夜雨
+okinawa:1900:day|沖繩 白天
+okinawa:rain:day|沖繩 陣雨
+kyushu:700:day|九州 白天
+kyushu:1500:dusk|九州 黃昏
+fuji:1800:day|富士 白天
+fuji:3300:dawn|富士 清晨
+hakone:1500:day|箱根 白天
+hakone:1700:dawn|箱根 清晨
+nikko:500:day|日光上山 白天
+nikko:800:dawn|日光上山 清晨
+nikko2:1400:day|日光下山 白天
+nikko2:1000:dusk|日光下山 黃昏
+kyoto:300:day|京都 白天
+kyoto:2050:dusk|京都 黃昏
+endless@4:500:day|無限路 中部 白天
+endless@8:900:day|無限路 北海道
+endless@5:700:day|無限路 沖繩 雨
+endless@1:900:night|無限路 夜晚
+city:200:day|市區 白天
+city:400:night|市區 夜晚
+park:200:day|停車加油 白天
+park:120:night|停車加油 夜晚
+school17:560:day|上學路 白天
+school17:800:dusk|上學路 黃昏
+rent17:700:day|租車 白天
+rent17:850:dusk|租車 黃昏
+jnav17:1600:day|日文導航 白天
+jnav17:1000:night|日文導航 夜晚
+right18:420:day|右轉 白天
+right18:675:dusk|右轉 黃昏

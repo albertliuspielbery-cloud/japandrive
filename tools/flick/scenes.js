@@ -9,6 +9,10 @@ const SC={
  fuji:{lv:'fuji',s:2600,kmh:45,tod:'day'},
  right:{lv:'right18',s:420,kmh:30,tod:'day'},
  snownight:{lv:'citysnow',s:300,kmh:30,snow:1,tod:'night'},
+ aso:{lv:'aso',s:2215,kmh:38,tod:'day'},      // [1.9-ASO] 稜線草原（圍籬、鐵線、牛、遠景）
+ asoup:{lv:'aso',s:1000,kmh:32,tod:'day'},   // [1.9-ASO] 上坡彎道（杉林）
 };
 for(const k of Object.keys(SC))SC[k+'_in']=Object.assign({},SC[k],{ck:1});
+const NR="try{G19.rain.m.material.visible=false;}catch(e){}try{V19_RAIN.material.visible=false;}catch(e){}";   // 雨絲每次拍的位置不同，會被當成閃 → 藏起來只量路面和車
+if(process.env.REF19)Object.assign(SC,{rain:{lv:'rain',s:640,kmh:40,tod:'night',mid:NR},wet70:{lv:'endless',s:2541,kmh:30,tod:'night',pre:'endlessSeedNext=70',mid:NR}});   // [1.9-REF] 雨夜（平常不列，編號不變）
 module.exports={SC};

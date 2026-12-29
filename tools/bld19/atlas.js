@@ -1,0 +1,5 @@
+// [1.9-BLD] 把三張圖集存成 PNG 檢查：node tools/bld19/atlas.js <輸出資料夾>
+const fs=require('fs'),path=require('path');const {open,VT}=require('../flick/cap');const OUT=process.argv[2];
+(async()=>{fs.mkdirSync(OUT,{recursive:true});const cfg={agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'auto',hq:'on',car:'yaris',carColor:'red'};const {br,pg,errs}=await open(1,VT+`try{localStorage.setItem('snowdojo.consent','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify(cfg))});}catch(e){}`);
+ try{const r=await pg.evaluate(async()=>{await window.__FL.setup({lv:'right18',s:120,kmh:20,tod:'day'},{warm:6,idx:0});const E=window.__ev,o={};for(const[k,x]of[['s2','S2.tex.image'],['s2e','S2.emi.image'],['tn','TN.tex.image'],['v25','V25_TEX.d.image'],['v25e','V25_TEX.e.image']])o[k]=E(x).toDataURL('image/png').split(',')[1];o.st=JSON.stringify(window.__bld.stat());window.__VT.stop();return o;});
+  console.log(r.st);delete r.st;for(const k in r)fs.writeFileSync(path.join(OUT,'at_'+k+'.png'),Buffer.from(r[k],'base64'));}catch(e){console.log('ERR',e.message);}finally{console.log(errs.slice(0,5));await br.close();}})();

@@ -57,6 +57,10 @@ jobs:
           grep -q '"NativePurchasesPlugin"' ios/App/App/capacitor.config.json || { echo "::error::NativePurchasesPlugin 不在 ios/App/App/capacitor.config.json 的 packageClassList：內購外掛沒有註冊，App 會全部免費、看不到內購。請確認 npm ci 有裝 @capgo/native-purchases 再 npx cap sync ios"; exit 1; }
           grep -q 'CapgoNativePurchases' ios/App/CapApp-SPM/Package.swift || { echo "::error::ios/App/CapApp-SPM/Package.swift 沒有 CapgoNativePurchases：內購外掛沒有加進 SPM，請確認 npm ci 有裝 @capgo/native-purchases 再 npx cap sync ios"; exit 1; }
           echo "OK：NativePurchasesPlugin 已註冊，Package.swift 有 CapgoNativePurchases"
+          # [1.9-RATE] 邀請評分外掛：沒註冊的話程式會安靜不動作（看不出來），所以在這裡擋
+          grep -q '"InAppReviewPlugin"' ios/App/App/capacitor.config.json || { echo "::error::InAppReviewPlugin 不在 packageClassList：邀請評分不會出現，請確認 npm ci 有裝 @capacitor-community/in-app-review 8.0.0"; exit 1; }
+          grep -q 'CapacitorCommunityInAppReview' ios/App/CapApp-SPM/Package.swift || { echo "::error::Package.swift 沒有 CapacitorCommunityInAppReview"; exit 1; }
+          echo "OK：InAppReviewPlugin 已註冊"
       - name: 測試版允許連到測試機上的小伺服器（只有這次測試用）
         run: /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" app/ios/App/App/Info.plist || true
       - name: 開截圖用的小伺服器

@@ -21,20 +21,21 @@ const RULES=[
  [V,/(\d+) more routes/,'rtMore'],[V,/(\d+) more situations/,'playMore'],[V,/(\d+) more quiz sets/,'quizMore'],[V,/(\d+) more practice scenarios/,'scenMore'],[V,/(\d+) more handbook chapters/,'bookMore'],[V,/(\d+) special cars/,'paidCars'],
  [V,/(\d+) of the (\d+) traffic-rule questions/,'rqFree','rq'],[V,/(\d+) Basics levels/,'basicFree'],[V,/(\d+) situations? \(/,'playFree'],[V,/(\d+) quiz sets \(/,'quizFree'],[V,/(\d+) of (\d+) handbook chapters/,'bookFree','book'],[V,/New in (\d+\.\d+)/,'v2']];
 // 1.8 新關卡：在 App 裡就一定要提到、不在就不能提到
-const NAMES={right18:{[Z]:/紅綠燈右轉/,[N]:/right turns? at traffic lights/i,[V]:/"Right turns at traffic lights"/},niseko:{[Z]:/二世谷/,[N]:/Niseko/,[V]:/Niseko/},hakkoda:{[Z]:/八甲田/,[N]:/Hakkoda/,[V]:/Hakkoda/}};
+const NAMES={aso:{[Z]:/阿蘇/,[N]:/Aso\b/,[V]:/Daikanbo/},right18:{[Z]:/紅綠燈右轉/,[N]:/right turns? at traffic lights/i,[V]:/"Right turns at traffic lights"/},niseko:{[Z]:/二世谷/,[N]:/Niseko/,[V]:/Niseko/},hakkoda:{[Z]:/八甲田/,[N]:/Hakkoda/,[V]:/Hakkoda/}};
 // 上限和單位照 Apple「Platform version information」（2026-12-24 查）：審查備註 4000「位元組」；說明、更新說明 4000 字元；宣傳文字 170 字元；名稱、副標題 30 字元。
 //   關鍵字那一頁寫 100 位元組，但中文 96 字（234 位元組）的同一份從 1.4 起就上傳成功過 → 照字元檢查
 const LIMIT=[['review/notes.txt',4000,'bytes']];for(const l of['zh-Hant','en-US'])for(const[f,n]of[['description',4000],['release_notes',4000],['promotional_text',170],['keywords',100],['name',30],['subtitle',30]])LIMIT.push(['metadata/'+l+'/'+f+'.txt',n,'chars']);
 for(const l of['zh-Hant','en-US'])LIMIT.push(['release_notes_from1.7/'+l+'.txt',4000,'chars']);
 const rd=f=>fs.readFileSync(path.join(A,f),'utf8');
 // 商店文字等 1.8 三支都併進來再一次改完：還沒到齊時，對不上只印出來（pending），不算失敗
-const pending=v=>Object.keys(NAMES).filter(k=>!v.keys.includes(k));
+// 1.9 的阿蘇已經在遊戲裡、商店說明還沒寫到：1.9 商店文字一次改，改好（說明提到阿蘇）就自動變回嚴格比對
+const pending=v=>Object.keys(NAMES).filter(k=>!v.keys.includes(k)).concat(v.keys.includes('aso')&&!/阿蘇/.test(rd(Z))?['aso 的 1.9 商店文字']:[]);
 function check(v){const b=[];for(const[f,re,...ks]of RULES){const m=re.exec(rd(f));if(!m){b.push(f+' 找不到這句：'+re.source);continue;}ks.forEach((k,i)=>{if(String(v[k])!==m[i+1])b.push(f+'「'+m[0].replace(/\n/g,' ')+'」'+k+' 應該是 '+v[k]);});}
  for(const k in NAMES)for(const f in NAMES[k]){const has=NAMES[k][f].test(rd(f)),want=v.keys.includes(k);if(has!==want)b.push(f+(want?' 沒有提到 ':' 不該提到 ')+k);}
  for(const[f,n,u]of LIMIT){const s=rd(f),k=u==='bytes'?Buffer.byteLength(s):[...s.trimEnd()].length;if(k>n)b.push(f+' 超過 '+n+(u==='bytes'?' 位元組：':' 字元：')+k);}return b;}
 function write(v){for(const[f,re,...ks]of RULES){const s=rd(f),m=re.exec(s);if(!m)continue;let i=0;const t=m[0].replace(/\d+(\.\d+)?/g,x=>i<ks.length&&x===m[i+1]?String(v[ks[i++]]):x);if(t!==m[0]){fs.writeFileSync(path.join(A,f),s.replace(m[0],t));console.log(f,m[0].replace(/\n/g,' '),'→',t.replace(/\n/g,' '));}}}
 // 1.8、1.8.1 段落以外的程式（版號兩行換成 ?）：和 1.7.0 比對用。重存指紋：git show c4d1cd3:index.html | node tools/m18/nums.js base
-const outside18=s=>{for(const t of s.match(/\/\* ===== \[1\.8(?:\.1)?-[A-Z]+\] end ===== \*\//g)||[]){const n=/\[(.*?)\]/.exec(t)[1],a=s.indexOf('/* ===== ['+n+'] ');s=s.slice(0,a)+s.slice(s.indexOf(t)+t.length+1);}
+const outside18=s=>{for(const t of s.match(/\/\* ===== \[1\.(?:8(?:\.1)?|9)-[A-Z]+\] end ===== \*\//g)||[]){const n=/\[(.*?)\]/.exec(t)[1],a=s.indexOf('/* ===== ['+n+'] ');s=s.slice(0,a)+s.slice(s.indexOf(t)+t.length+1);}
  const lines=s.replace(/\n+\}\)\(\);\n<\/script>\n<\/body>/,'\n})();\n</script>\n</body>').replace(/const GAME_VERSION='[\d.]+'/,"const GAME_VERSION='?'").replace(/APP_VERSION='[\d.]+'/,"APP_VERSION='?'").split('\n');return{lines,sha:require('crypto').createHash('sha256').update(lines.join('\n')).digest('hex')};};
 module.exports={outside18,inpage,RULES,NAMES,check,pending,write};
 if(require.main===module&&process.argv[2]==='base'){const s=fs.readFileSync(0,'utf8'),o=outside18(s);fs.writeFileSync(path.join(__dirname,'base17.json'),JSON.stringify({from:process.argv[3]||'c4d1cd3（1.7.0）',n:o.lines.length,sha:o.sha,consent:/id="iapConsent">([^<]+)</.exec(s)[1]},null,1)+'\n');console.log('已存',o.lines.length,o.sha);}
