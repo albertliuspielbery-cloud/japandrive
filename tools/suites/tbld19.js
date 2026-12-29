@@ -14,8 +14,9 @@ const go=(pg,k,o)=>pg.evaluate(async([k,o])=>{const E=window.__ev,D=window.__doj
    ok(!no.length,hq+' map 該開的開、沒列的不開（'+list.length+' 關）',no);ok(!e,hq+' map 沒有錯誤',e);ok(!pr,hq+' map 著色器都編得過',pr);ok(!ft.length,hq+' map 雪地關不加地面柔影',ft);}
   if(has('shader')){const a=await go(pg,'right18'),b=await go(pg,'niseko'),c=await go(pg,'right18');ok(a.m.some(Boolean),hq+' shader 右轉關有套',a.m);ok(!b.m.some(Boolean),hq+' shader 沒列的關（二世谷）還原',b.m);ok(JSON.stringify(a.m)===JSON.stringify(c.m)&&!c.bad,hq+' shader 再回來又套上',c.m);}
   if(has('hit'))for(const k of['right18','rules','okinawa','city']){const all=v=>Object.fromEntries(['tex','block','tone','side','ao','foot','fx'].map(x=>[x,v])),re=async v=>{await go(pg,'down',{F:all(v)});return go(pg,k,{F:all(v)});},same=(x,y)=>x.hit.length===y.hit.length&&x.hit.every((q,i)=>q===y.hit[i]);
-    const b=await re(0),b2=await re(0),a=await re(1);if(!same(b,b2)){console.log('略過',hq+' hit '+k+'：都關掉進兩次，路口房子的擺法本來就不同（1.8.1 就這樣），沒辦法比',b.hit.length,b2.hit.length);continue;}
-    ok(a.on&&!b.on&&same(a,b),hq+' hit '+k+' 開關前後碰撞盒一樣',a.hit.length+' 個',b.hit.length+' 個');}
+    const b=await re(0),b2=await re(0),a=await re(1);if(!same(b,b2)){console.log('略過',hq+' hit '+k+'：都關掉進兩次，路口房子的擺法就不同（跟 [1.9-BLD] 無關），沒辦法比',b.hit.length,b2.hit.length);continue;}
+    const D=(x,y)=>{const m=new Map();for(const q of y.hit)m.set(q,(m.get(q)||0)+1);return x.hit.filter(q=>{const c=m.get(q)||0;if(c){m.set(q,c-1);return false;}return true;}).slice(0,6);};
+    ok(a.on&&!b.on&&same(a,b),hq+' hit '+k+' 開關前後碰撞盒一樣',a.hit.length+' 個',b.hit.length+' 個',same(a,b)?'':{開才有:D(a,b),關才有:D(b,a)});}
   if(has('off'))for(const x of['tex','block','tone','side','ao','foot','fx']){const r=await go(pg,'right18',{F:{[x]:0}});await go(pg,'down',{F:{}});ok(r.on&&!r.err&&!r.bad&&r.st==='run',hq+' off 單獨關掉 '+x,r.n);}
   ok(!errs.length,hq+' 頁面沒有錯誤',errs.slice(0,3));}catch(e){ok(false,hq+' 例外',e.message);}finally{await br.close();}}
  console.log('SUMMARY tbld19',P+'/'+(P+F),F?'有失敗':'全過');process.exit(F?1:0);})();
