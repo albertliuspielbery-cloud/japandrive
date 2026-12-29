@@ -18,20 +18,21 @@ const R19_U={r19T:{value:null},r19A:{value:new THREE.Vector4(0,0,0,1)},r19B:{val
  r19Top:{get value(){return(HQ.dome||visDome.material).uniforms.top.value;}},r19Mid:{get value(){return HQ.dome?HQ.dome.uniforms.mid.value:scene.fog.color;}},r19Hor:{get value(){return scene.fog.color;}},
  r19Gr:{value:new THREE.Color()},r19Gv:{value:new THREE.Color()},
  r19L:{value:Array.from({length:4},()=>new THREE.Vector4())},r19Lc:{value:Array.from({length:4},()=>new THREE.Vector3())},
- r19P:{value:Array.from({length:16},()=>new THREE.Vector4())},r19K:{value:Array.from({length:16},()=>new THREE.Vector4())},r19N:{value:0},r19S:{value:0},r19R:{value:new THREE.Vector4(.05,.011,.2,2.5)},r19Lt:{value:null},r19M:{value:new THREE.Vector4(99,99,99,99)},r19Q4:{value:new THREE.Vector4(.34,.2,0,0)},r19Q:{value:new THREE.Vector4(.8,1.25,.27,.9)},r19Q3:{value:new THREE.Vector4(60,.6,0,.6)},r19Q2:{value:new THREE.Vector4(.45,.4,.45,.36)},r19Tc:{value:hqCloudTex}};
+ r19P:{value:Array.from({length:16},()=>new THREE.Vector4())},r19K:{value:Array.from({length:16},()=>new THREE.Vector4())},r19N:{value:0},r19S:{value:0},r19R:{value:new THREE.Vector4(.05,.011,.2,2.5)},r19Lt:{value:null},r19M:{value:new THREE.Vector4(99,99,99,99)},r19Q4:{value:new THREE.Vector4(.34,.2,0,0)},r19Q:{value:new THREE.Vector4(.8,1.25,.22,.9)},r19Q5:{value:new THREE.Vector4(.3,.06,.2,0)},r19Q3:{value:new THREE.Vector4(60,.6,0,.5)},r19Q2:{value:new THREE.Vector4(.45,.75,.55,.2)},r19Tc:{value:hqCloudTex}};
 function r19Log(e,w){if(REF19.err++<4){console.warn('[1.9-REF]',w,e);try{__elog(e,'ref19 '+w);}catch(_){}}}
 const R19_GL2=!!renderer.capabilities.isWebGL2;
 function r19Car(){return REF19.car&&R19_GL2&&hqLevel()>=1;}
 function r19Road(){return REF19.road&&R19_GL2&&hqLevel()>=1;}
 /* ---------- 共用的著色器：從 p 往 r 看出去是什麼顏色（天空／兩旁街景／地面）。sm＝1 用上下抹開的那一半（濕路）、lb＝至少多糊（mipmap 級數） ---------- */
 const R19_GLSL=`
-uniform sampler2D r19T;uniform vec4 r19A,r19B,r19C;uniform vec3 r19Top,r19Mid,r19Hor,r19Gr,r19Gv;uniform vec4 r19Q,r19Q2,r19Q3;uniform sampler2D r19Tc;
+uniform sampler2D r19T;uniform vec4 r19A,r19B,r19C;uniform vec3 r19Top,r19Mid,r19Hor,r19Gr,r19Gv;uniform vec4 r19Q,r19Q2,r19Q3,r19Q5;uniform sampler2D r19Tc;
 float r19Kn;vec3 r19Cv(vec3 c){c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.55);return c*c/(c+r19Kn);}   // 對比：畫面上的亮度最高只到 1，天空其實比牆亮很多 → 暗的再壓暗，車身才不會灰灰一片
 vec3 r19Env(vec3 p,vec3 r,float fw,float lb,float sm){
 	float qx=p.x-r19A.x,qz=p.z-r19A.y,s=qx*r19A.z+qz*r19A.w,d=qx*r19A.w-qz*r19A.z,al=r.x*r19A.z+r.z*r19A.w,la=r.x*r19A.w-r.z*r19A.z,h=max(p.y-r19B.y,.05);
 	float t=(la>0.?r19B.z-d:r19B.w+d)/max(abs(la),.02);t=clamp(t,.5,r19Q3.x);   // 沿反射方向走多遠碰到路旁的街景
 	float e=max(r.y,0.);vec3 c=mix(r19Hor,r19Mid,smoothstep(0.,.16,e));c=mix(mix(c,r19Top,smoothstep(.1,.75,e))*r19Q.y,vec3(.06,.052,.042),r19Q3.z);
-	if(sm<.5&&r19Q2.y>0.&&r.y>.04){float n=textureLod(r19Tc,r.xz/(r.y+.22)*.17+.37,1.5).r;c=mix(c,vec3(dot(c,vec3(.4)))+.35*r19Hor,r19Q2.y*smoothstep(.42,.72,n)*smoothstep(.04,.2,r.y));}   // 雲（同一張雲的雜訊圖）
+	c*=mix(r19Q5.x,1.,smoothstep(r19Q5.y,r19Q5.z,e+fw*.5));   // 路的盡頭、遠處的房子和山：地平線上一條暗帶，車尾、引擎蓋才有深淺
+	if(sm<.5&&r19Q2.y>0.&&r.y>.04){float n=textureLod(r19Tc,r.xz/(r.y+.22)*.17+.37,.7).r;c=mix(c,vec3(dot(c,vec3(.4)))+.35*r19Hor,r19Q2.y*smoothstep(.42,.72,n)*smoothstep(.04,.2,r.y));}   // 雲（同一張雲的雜訊圖）
 	float y=h+r.y*t;y*=y>0.?r19Q2.x:1.;float ft=max(fw,.035)*t,lo=clamp(log2(max(ft,1e-3)),lb,3.);
 	float hv=exp2(lo)*.5,v=clamp(y,hv,16.-hv)+(la>0.?0.:16.)+sm*32.;
 	vec4 k=textureLod(r19T,vec2((r19B.x+s+al*t-r19C.x)*r19C.y,v/64.),lo)*smoothstep(.0,.12,abs(la));   // 正前方＝路的盡頭：左右兩邊的街景都淡掉，才不會有一條左右接縫
@@ -175,7 +176,7 @@ function r19Frame(){if(L&&world&&state!=='menu'&&(r19Road()||R19_EM.size))r19Roa
  if(!R.tex||R.key!==key||Math.abs(sim.s-(R.x0+R.W/2))>340){R.key=key;r19Upload();}
  const s=clamp(sim.s,1,totalLen-2),p=posAt(s,0),a=posAt(Math.min(totalLen-1,s+10),0),b=posAt(Math.max(0,s-6),0),fx=a.x-b.x,fz=a.z-b.z,l=Math.hypot(fx,fz)||1;
  U.r19A.value.set(p.x,p.z,fx/l,fz/l);U.r19B.value.set(s,p.y,R.D[0],R.D[1]);const fd=scene.fog.density;U.r19C.value.set(R.x0,1/R.W,fd*fd,1);
- const tk=R.tun?clamp((s-R.tun[0]+4)/12,0,1)*clamp((R.tun[1]+4-s)/12,0,1):0;U.r19Q3.value.z=tk;U.r19Q2.value.w=TOD.key==='night'?.2:.36;U.r19Q.value.y=TOD.key==='night'?.6:TOD.key==='day'?1.25:1.1;
+ const tk=R.tun?clamp((s-R.tun[0]+4)/12,0,1)*clamp((R.tun[1]+4-s)/12,0,1):0;U.r19Q3.value.z=tk;U.r19Q2.value.w=TOD.key==='night'?.16:.22;U.r19Q.value.y=TOD.key==='night'?.6:TOD.key==='day'?1.25:1.1;
  const c=[0,0,0],S=VIS.sunDir,dn=S?Math.max(0,S.y):0;for(let k=0;k<3;k++){const q='rgb'[k];c[k]=(hemi.color[q]*hemi.intensity+sun.color[q]*sun.intensity*dn)*(1-.8*tk);}
  U.r19Gr.value.setRGB(R.rd[0]*c[0],R.rd[1]*c[1],R.rd[2]*c[2]);U.r19Gv.value.setRGB(R.gr[0]*c[0],R.gr[1]*c[1],R.gr[2]*c[2]);
  r19Lights(p,tk);}
