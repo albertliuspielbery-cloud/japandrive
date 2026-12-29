@@ -41637,6 +41637,7 @@ const R19_W=(()=>{const h=[[.072,0],[.066,.018],[.013,.055],[.001,.075],[.002,.1
  const F={n:2,d:[.03,.03],y:[0,.35],v:[0,1],nx:[-1,-1],ny:[.12,.12],a:[.8,.8]};return[mk(P.map((_,i)=>i)),mk([0,3,4,7,10,11,14]),F];})();
 const R19_TOP=.92,R19_PD=.21;   // 護欄板上緣高（跟原本一樣）、支柱中心在板面後面 21 公分（板 8.3＋間隔塊 7＋柱半徑 5.7）
 const R19_YP=[.89,.7,.51],R19_YF=[.82,.58,.34],R19_YC=[.9,.79,.68,.57,.46],R19_YT=[1.02,.7,.38],R19_YB=[[1.06,.06,.06],[.76,.045,.045],[.48,.045,.045]],R19_BO=[[-.107,.175],[-.107,.36],[-.107,.64],[-.107,.825],[.107,.175],[.107,.36],[.107,.64],[.107,.825],[0,.5]];   // 鋼管、欄杆、鋼索、鐵線、橋欄杆的高度；螺栓位置
+const R19_MG={p:200,f:180,c:120,b:200},R19_M1={p:[.7,.09,.03],f:[.6,.068,0],c:[.68,.0475,.009],b:[.8,.15,.05]};   // 多遠併成一條；併起來的高度、半徑、離線多遠
 let r9v=0,r9i=0,r9l=0,r9h=null;   // r9h＝這一段附近的撞擊
 const r9e=new Float32Array(3);
 /* ---------- 撞擊：位置照 [VIS] v24 的 f24RailHit 同一條公式（撞斷＝兩片甩開、撞凹＝三角形的凹），套在新的外形上 ---------- */
@@ -41703,6 +41704,7 @@ function r19Fill(){const t0=performance.now(),e=camera.matrixWorld.elements,cx=e
    for(const g of c.G){const d1=D(g.x,g.z),f=(g.x-cx)*fx+(g.z-cz)*fz,bh=d1>14&&!(f>-7&&Math.abs((g.x-cx)*fz-(g.z-cz)*fx)<(f+7)*tm+7),d=bh?Math.max(d1-4,R0+.5):d1-4;if(d>FAR||(bh?3:d<RS?0:d<R0?1:2)!==pass)continue;const lod=d<R0?0:d<R1?1:2,er=d*.0006,step=lod===0?(g.e2<.006&&!hits.length?2:1):g.e4<er?4:g.e2<er?2:1;
     r9h=null;if(hits.length)for(const h of hits)if((g.x-h.x)*(g.x-h.x)+(g.z-h.z)*(g.z-h.z)<144)(r9h||(r9h=[])).push(h);
     if(W){r19Beam(c,g,r9h&&lod===2?1:lod,step,d0,1,S);if(t==='w2')r19Beam(c,g,lod,step,d0+2*R19_PD-.04,-1,S);if(c.sn&&lod<2&&!r9h){r19SnowG(c,g,step,d0+.05,R19_TOP,.05,lod);if(t==='w2')r19SnowG(c,g,step,d0+2*R19_PD-.09,R19_TOP,.05,lod);}}
+    else if(d>R19_MG[t]&&!r9h){const m=R19_M1[t];r19LineG(c,g,step,m[2]+(t==='c'?d0:0),m[0],m[1],t==='c'?R19_SKIN.rope:S,1);}
     else if(t==='p'){for(const y of R19_YP){if(d<(hq>0?40:24))r19Tube(c,g,step,.03+d0,y,.03,d<20?8:6,S,1,d>20?1:0);else r19LineG(c,g,step,.03,y,.03,S,1);}}
     else if(t==='f'){for(const y of R19_YF){if(d<(hq>0?34:20))r19Tube(c,g,step,0,y,y>.8?.026:.021,d<18?8:6,S,1,d>18?1:0);else r19LineG(c,g,step,0,y,y>.8?.026:.021,S,1);}}
     else if(t==='c'){for(const y of R19_YC)r19LineG(c,g,step,d0+.009,y,.0095,R19_SKIN.rope,1);}
@@ -41733,7 +41735,7 @@ function r19Items(c,g,d,lod,S,d0,hq,px,cx,cz,bh){const t=c.t,last=g.b===c.n-1,fa
   if(c.rf[i]&&R19.refl&&dp<420&&!(lean>1)){let tx=-nz*c.side,tz=nx*c.side;const Xr=X,Zr=Z,yr=y+(t==='b'?1.22:t==='c'?1.07:1.03)+oy,rr=.05;if(nr){r19Post(Xr,y+(t==='b'?.98:.88),yr-.03,Zr,.014,5,R19_SKIN.dgray,.9,false,nx,nz,lean,0,'flat');}
    const fw=(cx-Xr)*tx+(cz-Zr)*tz,s=fw>0?1:-1,wh=(c.rf[i]===1)===(s<0);   // s<0＝從後面開過來的（順向）看到的那一面：左邊白、右邊橘
    const lx=nx*Math.sin(lean)*1,xx=Xr+lx,zz=Zr+nz*Math.sin(lean);r19Disc(xx+tx*s*.016,yr,zz+tz*s*.016,tx*s,tz*s,rr,wh?R19_WHT:R19_ORG,dp,px);if(R19.nt&&dp<260)r19Halo(xx+tx*s*.03,yr,zz+tz*s*.03,tx*s,tz*s,.42,wh?R19_WHT:R19_ORG);
-   if(dv<40){const q=r9v,n=10,K=R19_SKIN.plate;for(let e=0;e<2;e++)for(let m=0;m<=n;m++){const an=m/n*6.2832,ca=Math.cos(an),sa=Math.sin(an);r9V(xx+tx*s*(e?.015:-.012)+tz*ca*.06,yr+sa*.06,zz+tz*s*(e?.015:-.012)-tx*ca*.06,tz*ca,sa,-tx*ca,K.c,1,.2,.8,.12);}for(let m=0;m<n;m++)r9Q(q+m,q+m+1,q+n+1+m,q+n+2+m);const o=r9V(xx+tx*s*.0145,yr,zz+tz*s*.0145,tx*s,0,tz*s,K.c,1.4,.2,.8,.12),b=r9v;for(let m=0;m<=n;m++){const an=m/n*6.2832;r9V(xx+tx*s*.0145+tz*Math.cos(an)*.06,yr+Math.sin(an)*.06,zz+tz*s*.0145-tx*Math.cos(an)*.06,tx*s,0,tz*s,K.c,1.4,.2,.8,.12);}for(let m=0;m<n;m++)r9T(o,b+m,b+m+1);}}}}
+   if(dv<28){const q=r9v,n=10,K=R19_SKIN.plate;for(let e=0;e<2;e++)for(let m=0;m<=n;m++){const an=m/n*6.2832,ca=Math.cos(an),sa=Math.sin(an);r9V(xx+tx*s*(e?.015:-.012)+tz*ca*.06,yr+sa*.06,zz+tz*s*(e?.015:-.012)-tx*ca*.06,tz*ca,sa,-tx*ca,K.c,1,.2,.8,.12);}for(let m=0;m<n;m++)r9Q(q+m,q+m+1,q+n+1+m,q+n+2+m);const o=r9V(xx+tx*s*.0145,yr,zz+tz*s*.0145,tx*s,0,tz*s,K.c,1.4,.2,.8,.12),b=r9v;for(let m=0;m<=n;m++){const an=m/n*6.2832;r9V(xx+tx*s*.0145+tz*Math.cos(an)*.06,yr+Math.sin(an)*.06,zz+tz*s*.0145-tx*Math.cos(an)*.06,tx*s,0,tz*s,K.c,1.4,.2,.8,.12);}for(let m=0;m<n;m++)r9T(o,b+m,b+m+1);}}}}
 // 沒有護欄的路邊：自己站著的反光柱（白色圓管＋圓的反光片）
 function r19Dl(cx,cz,hq,px){const W=R19_SKIN.white;for(const q of R19.dl){const dp=Math.hypot(q.x-cx,q.z-cz);if(dp>300)continue;const tx=Math.sin(q.h),tz=Math.cos(q.h),s=(cx-q.x)*tx+(cz-q.z)*tz>0?1:-1,wh=(q.sd>0)===(s<0),w=dp<100?1:clamp((160-dp)/60,0,1);if(w>0){r19Post(q.x,q.y-.1,q.y+.98,q.z,.03*w,dp<26?8:4,W,1,dp<26,0,0,0,.5,'flat');}
   r19Disc(q.x+tx*s*.034,q.y+.9,q.z+tz*s*.034,tx*s,tz*s,.05,wh?R19_WHT:R19_ORG,dp,px);if(R19.nt&&dp<260)r19Halo(q.x+tx*s*.05,q.y+.9,q.z+tz*s*.05,tx*s,tz*s,.42,wh?R19_WHT:R19_ORG);}}
