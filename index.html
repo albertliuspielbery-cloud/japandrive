@@ -42685,14 +42685,14 @@ void aniSkin(){float y=(iB.x+.5)*uBs.y;aR0=vec4(0.);aR1=vec4(0.);aR2=vec4(0.);fo
    fur：[毛的疏密, 一根一根的明暗, 一撮一撮的明暗, 輪廓毛邊]
    省著色：高畫質用 Phong（毛不需要物理高光，只有鼻子、眼睛、角、爪有），毛流每個像素取 2 次（側面 1 次、上面或前面 1 次），標準 1 次；只畫朝外的面 */
 function aniMat(q,fur,U){const T=window.__ANI_T||{},m=q?new THREE.MeshPhongMaterial({shininess:55,specular:0x8a8a8a}):new THREE.MeshLambertMaterial();const V={uFt:{value:aniTex()},uFu:{value:new THREE.Vector4(...fur)},uN4Eye:ANI.eye,uNt:{value:ANI_NT[Object.keys(ANI_FUR).find(k=>ANI_FUR[k]===fur)||'cow']}};m.userData.shared=true;m.userData.ani=1;
- const NIGHT='if(uN4Eye>0.){vec3 ir=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.004));float E=max(max(ir.r,max(ir.g,ir.b)),1e-4);reflectedLight.directDiffuse*=mix(1.,vNc*(1.-exp(-uNt.y*E/vNc))/E,uN4Eye);}';   // 夜裡車燈：照「光的強弱」壓，不是照顏色壓（深色的還是深色）；vNc＝最亮到多少（貼近時收斂，不發白）、uNt.y＝弱光放大多少（20～30 m 外看得到）
+ const NIGHT='if(uN4Eye>0.){vec3 ir=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.004));float E=max(max(ir.r,max(ir.g,ir.b)),1e-4);reflectedLight.directDiffuse*=mix(1.,vNc.x*(1.-exp(-uNt.y*E/vNc.x))/E,uN4Eye);vec3 dd=reflectedLight.directDiffuse;float m=max(dd.r,max(dd.g,dd.b));if(m>.45)reflectedLight.directDiffuse*=mix((.45+.27*(1.-exp((.45-m)/.27)))/m,1.,max(vNc.y,1.-uN4Eye));}';   // 夜裡車燈：照「光的強弱」壓，不是照顏色壓（深色的還是深色）；vNc.x＝最亮到多少、vNc.y＝遠近（6 m 內 0、13 m 外 1）：貼近時再加柔和的上限，照最亮的那個顏色一起壓，白毛不死白、橘毛不變黃，13 m 外完全不變、uNt.y＝弱光放大多少（20～30 m 外看得到）
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,V);
-  sh.vertexShader=ANI_VP+'varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E,vNc;uniform float uN4Eye;uniform vec3 uNt;uniform vec4 uFu;\n'+sh.vertexShader
+  sh.vertexShader=ANI_VP+'varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;varying vec2 vNc;uniform float uN4Eye;uniform vec3 uNt;uniform vec4 uFu;\n'+sh.vertexShader
    .replace('#include <beginnormal_vertex>','aniSkin();vec3 objectNormal=vec3(dot(aR0.xyz,normal),dot(aR1.xyz,normal),dot(aR2.xyz,normal));\n#ifdef USE_TANGENT\n\tvec3 objectTangent=vec3(0.);\n#endif')
    .replace('#include <begin_vertex>','vec3 '+ANI_VB+'if((iB.z<0.)!=(aV>.5))transformed=vec3(0.);vAp=position;vAn=normal;vAc=vec4(pow(aC.rgb,vec3(2.2)),aC.a);if(iB.w>1.5)vAc.rgb=vec3(.80,.765,.69)*(.80+.9*dot(vAc.rgb,vec3(.6,.3,.1)));vAm=aM;vAi=vec3(iB.y,abs(iB.z),iB.w>1.5?iB.w-2.:iB.w);')
-   .replace('#include <project_vertex>','#include <project_vertex>\n\tvNc=uNt.x*mix(uNt.z,1.,smoothstep(6.,13.,-mvPosition.z));vN4E=aM.w>.5&&uFu.x<3.?uN4Eye*pow(max(dot(normalize(transformedNormal),normalize(-mvPosition.xyz)),0.),4.):0.;');
+   .replace('#include <project_vertex>','#include <project_vertex>\n\tvNc.y=smoothstep(6.,13.,-mvPosition.z);vNc.x=uNt.x*mix(uNt.z,1.,vNc.y);vN4E=aM.w>.5&&uFu.x<3.?uN4Eye*pow(max(dot(normalize(transformedNormal),normalize(-mvPosition.xyz)),0.),4.):0.;');
   sh.fragmentShader='#define ANIHQ '+(q?1:0)+`
-varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E,vNc;uniform float uN4Eye;uniform vec3 uNt;uniform sampler2D uFt;uniform vec4 uFu;float aniH,aniAo;
+varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;varying vec2 vNc;uniform float uN4Eye;uniform vec3 uNt;uniform sampler2D uFt;uniform vec4 uFu;float aniH,aniAo;
 `+sh.fragmentShader
    .replace('#include <color_fragment>',`{float k=uFu.x;vec4 f=vec4(.5);
 #if ANIHQ
