@@ -41703,6 +41703,7 @@ function asGlow(k){if(!AS_F.gl){if(k<=0)return;const m=new THREE.ShaderMaterial(
     else{const b=brk?1.5:1;put(o,e*D.tailX,D.tailY,-(D.rear+.08),.52*h*b,.12*h,.09*h,-1.7*b);put(o,e*D.tailX,D.tailY,-(D.rear+.09),q,.13*q,.08*q,.40*b);}}};
  const st=L._st;if(st&&st.npc)for(const m of st.npc)if((m.id==='asl1'||m.id==='aso1')&&!m.hide)one(VIS3.objs[m.id],m.dir,m.brk);
  for(const t of TR.cars)if(t.active&&t.obj&&t.obj.visible)one(t.obj,t.dir,t.brake);
+ if(car&&car.visible&&car.userData.dims&&G19.hl>0&&!VIEW.cockpit){const D=car.userData.dims,b=(sim.brk||0)>.05?1.4:1;car.updateMatrixWorld();for(const e of[-1,1]){put(car,e*D.tailX,D.tailY,-(D.rear+.09),.34*k*b,.05*k,.03*k,-.75*b);put(car,e*D.tailX,D.tailY,-(D.rear+.10),.80*k,.10*k,.06*k,.17);}}   // 自己的尾燈
  for(let i=n;i<32;i++)A.sz.setX(i,0);A.position.needsUpdate=A.col.needsUpdate=A.sz.needsUpdate=true;const u=G.material.uniforms;u.px.value=renderer.domElement.height*.5;}
 function asFogFrame(){const k=asFogK();if(LB.sh){if(k>.5){LB.sh.visible=false;AS_F.sh=1;}else if(AS_F.sh){LB.sh.visible=true;AS_F.sh=0;}}   // 濃霧裡光是散的，地上不該有清楚的影子
  if(k>0){const K=VIS_SPK.visShK;if(AS_F.k0==null)AS_F.k0=K.value;K.value=AS_F.k0*(1-.72*k);}else if(AS_F.k0!=null){VIS_SPK.visShK.value=AS_F.k0;AS_F.k0=null;}
