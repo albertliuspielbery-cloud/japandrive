@@ -17,6 +17,9 @@ Object.assign(SHOTS,{hA:{at:2216,u:0,t:.2,cam:[6.6,2.7,-12,-4.6,1.4,16,50]},hB:{
 Object.assign(SHOTS,{F1:{at:2482,u:0,t:.2,cam:[6.2,2.9,-12.5,-4.0,1.5,14,54]},F1b:{at:2208,u:0,t:.2,cam:[6.4,3.0,-13,-5.2,1.6,15,54]},F2:{at:1716,u:24,t:1,hl:1,cam:[-3.3,1.45,9.4,.5,.95,0,46]},F3:{at:2566,u:36,t:.8,ck:1,ui:1},F3b:{at:2516,u:36,t:.8,ck:1,ui:1},F4:{at:2700,u:9,t:45,until:'L._st.parked',cam:[17,8.2,-55,1.2,.6,30,48]},F4b:{at:2700,u:9,t:45,until:'L._st.parked',cam:[3.6,2.5,-9.8,1.6,1.5,14,58]},ped:{at:2700,u:9,t:45,until:'L._st.parked',cam:[7,1.7,20,10.5,1.2,30,30]}});
 Object.assign(SHOTS,{F2:{at:1690,u:24,t:1,hl:1,cam:[-3.6,1.5,10.2,.7,1.0,0,46]},F2b:{at:1556,u:24,t:1,hl:1,cam:[-3.6,1.5,10.2,.7,1.0,0,46]},F3a:{at:2486,u:34,t:.8,ck:1,ui:1},F3c:{at:2596,u:30,t:.8,ck:1,ui:1},F4:{at:2700,u:9,t:45,until:'L._st.parked',cam:[11.2,4.3,-30,.6,1.1,30,50]},F4c:{at:2700,u:9,t:45,until:'L._st.parked',cam:[8.2,3.3,-21,1.0,1.4,30,54]},F4d:{at:2700,u:9,t:45,until:'L._st.parked',cam:[-6.5,3.0,-15,3.2,1.5,18,54]}});
 Object.assign(SHOTS,{F3:SHOTS.F3a,F4:{at:2700,u:9,t:45,until:'L._st.parked',cam:[-4.9,2.5,-11.4,1.9,1.35,18,54]}});
+{const PK="state!=='run'||(L._st.inT||0)>.15",f=(s,c)=>({at:s,u:24,t:1,hl:1,cam:c});Object.assign(SHOTS,{G1:f(1790,[-3.4,1.5,10.5,.6,1.1,0,46]),G2:f(1826,[-3.4,1.5,10.5,.6,1.1,0,46]),G3:f(1846,[3.6,1.6,11,-.5,1.1,0,46]),G4:f(1760,[3.6,1.6,11,-.5,1.1,0,46]),
+ F4:{at:2700,u:9,t:45,until:PK,cam:[-4.4,2.5,-12.8,.7,1.25,18,54]},F4e:{at:2700,u:9,t:45,until:PK,cam:[-3.6,2.3,-11,.9,1.35,18,56]}});}
+Object.assign(SHOTS,{F2:SHOTS.G4,F4:SHOTS.F4e});
 Object.assign(SHOTS,JSON.parse(process.env.SHOTS||'{}'));
 const ONLY=(process.argv[5]||Object.keys(SHOTS).join(',')).split(',');
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQV,car:process.env.CAR||'yaris',region:'tw'});
