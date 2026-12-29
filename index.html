@@ -43163,7 +43163,9 @@ function rl19Frame(cm){const m=RL19.m;if(!m)return;const U=RL19.U,hq=hqLevel();r
 {const _p=f24Pipes;f24Pipes=function(lv){if(!RL19.on)return _p.apply(this,arguments);const cy=v21sCyl,qd=v21sQuad,A=[];let hint=0;v21sCyl=function(C,B,x,z,...r){const p=C.T([0,0,0]);let l=locate(p[0],p[2],hint);if(Math.abs(Math.abs(l.d)-4.2)>.3)l=locate(p[0],p[2],rl19Near(p[0],p[2]));hint=l.i;const s=6+Math.round((l.s-6)/2.4)*2.4;RL19.pend.push({k:'pipe',w:world,s,sd:l.d<0?-1:1,y:p[1],A,i:A.length});cy(C,A,x,z,...r);};v21sQuad=function(B,...r){qd(A,...r);};try{return _p.apply(this,arguments);}finally{v21sCyl=cy;v21sQuad=qd;}};}
 {const _f=fkRail;fkRail=function(B,P,y){if(RL19.on&&world)RL19.pend.push({k:'fk',w:world,P:P.map(p=>[p[0],p[1]]),y});return _f.apply(this,arguments);};}
 // 高速公路中央、橋上那些「浮在板子前面的方形反光貼」：新的護欄自己有反光片
-{const _p=stPlan;stPlan=function(){const r=_p.apply(this,arguments);if(RL19.on&&RL19.refl&&r)r.rail=false;return r;};}
+// （縮成一點，不是不放：少一塊網格，全 App 共用的亂數就往前少走幾格，後面關卡的房子會換位置）
+{const _q=stQuad;stQuad=function(B,a,b,c,d,col,Rg){if(RL19.on&&RL19.refl&&RL19.stR&&(Rg===ST_RG.refW||Rg===ST_RG.refO)&&Math.abs(c[1]-b[1]-.1)<1e-3&&Math.hypot(b[0]-a[0],b[2]-a[2])<.12)return _q.call(this,B,a,a,a,a,col,Rg);return _q.apply(this,arguments);};
+ const _p=stPlan;stPlan=function(){const r=_p.apply(this,arguments);RL19.stR=!!(r&&r.rail);return r;};}
 // 反光組（[1.9-REF]）烤街景時是掃 world 裡看得到的網格 → 烤的那一刻把舊護欄藏起來，換成照新護欄顏色、高度排的薄片，烤完拿掉（車身、濕路才不會映出舊的白板）
 const RL19_BAKE={w:[[.57,.92]],w2:[[.57,.92]],p:[[.86,.92],[.67,.73],[.48,.54]],f:[[.79,.85],[.56,.6],[.32,.36]],c:[[.45,.47],[.67,.69],[.89,.91]],b:[[1,1.12],[.71,.81],[.43,.53]],t:[]};
 function rl19BakeMesh(){const P=[],C=[];for(const c of RL19.ch){const k=RL19_SKIN[c.k]||RL19_SKIN.white,q=k.c,H=RL19_BAKE[c.t]||[];for(let i=0;i<c.n-1;i+=2){const j=Math.min(c.n-1,i+2);for(const[a,b]of H){const x=c.X[i],y=c.Y[i],z=c.Z[i],X=c.X[j],Y=c.Y[j],Z=c.Z[j];P.push(x,y+a,z,X,Y+a,Z,x,y+b,z,x,y+b,z,X,Y+a,Z,X,Y+b,Z);for(let v=0;v<6;v++)C.push(q[0]*.82,q[1]*.82,q[2]*.82);}}}
