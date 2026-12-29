@@ -41731,7 +41731,8 @@ function aniBearTick(A,dt){const g=A.g,q=A.p,U=A.b14U,t=ANI.t,th=aniTilt(g),fly=
  const am=fly?0:Math.min(1,U.uAm.value*2),lk=U.uLk.value;q.g=0;q.ph=U.uPh.value/(2*ANI_PI)*1.5;q.am=am;q.S=B14_SP[A.k].len*.6;   // 步幅比原本短、步頻快一點（前進的距離一樣，腳不滑）
 
  // 走路：頭低低的、跟著肩膀左右擺；停下來：頭抬高一點看車、聞味道
- q.nk=.16*am-.20*(1-am);q.hd=.10*am+.10*(1-am)+.05*(1-am)*w(2.1,0);q.lk=lk*.9+.10*am*Math.sin(2*ANI_PI*q.ph);q.rl=.05*am*Math.sin(2*ANI_PI*q.ph+.8);q.br=.016*w(1.4,0);q.el=.05*w(.7,1);q.er=.05*w(.6,2);q.jw=(1-am)*.05*(1+w(1.3,0));q.tx=q.tz=0;A.B.U.iB.value.z=big?1.05:1;A.mesh.position.z=0;aniLay(A,th,big?.27:.2);
+ q.nk=.16*am-.20*(1-am);q.hd=.10*am+.10*(1-am)+.05*(1-am)*w(2.1,0);q.lk=lk*.9+.10*am*Math.sin(2*ANI_PI*q.ph);q.rl=.05*am*Math.sin(2*ANI_PI*q.ph+.8);q.br=.016*w(1.4,0);q.el=.05*w(.7,1);q.er=.05*w(.6,2);q.jw=(1-am)*.05*(1+w(1.3,0));q.tx=q.tz=0;A.B.U.iB.value.z=big?1.05:1;A.mesh.position.z=big?.10:.085;aniLay(A,th,big?.27:.2);   // 模型中心對到碰撞範圍的中心（B14_SP.cz），前後各差 6 公分以內
+
  aniPose(A.K,q,A.B.a,0);A.B.t.needsUpdate=true;}
 /* 猴子（[1.5-MONKEY] 的群、[1.2] 路況事件的猴子和鹿）：沿用原本的 InstancedMesh 流程（位置、大小、隻數、有沒有畫），幾何和姿勢換新的 */
 function aniIM(k,N,extra){return visNoRand(()=>{const G=aniModel(k),B=aniUni(N,G.K.n),gs=[0,1,2].map(l=>aniGeo(k,l,true)),iB=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4),at={iB};for(const[n,s]of extra)at[n]=new THREE.InstancedBufferAttribute(new Float32Array(N*s),s);for(const g of gs)for(const n in at)g.setAttribute(n,at[n]);
