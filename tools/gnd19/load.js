@@ -1,0 +1,8 @@
+// [1.9-GND] 載入時間：貼圖產生、整個世界重建（開／關各兩次取小的）。用法：flock … node tools/gnd19/load.js hi hwy,hakone
+const {open,VT}=require('../flick/cap');const {SC}=require('../flick/scenes');const q=process.argv[2]||'hi',ks=(process.argv[3]||'hwy').split(',');
+(async()=>{const cfg={agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'auto',hq:{std:'off',hi:'on',ultra:'ultra'}[q],car:'yaris',carColor:'red'};
+ const {br,pg,errs}=await open(3,VT+`window.Capacitor=undefined;try{localStorage.setItem('snowdojo.consent','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify(cfg))});for(const k of['lpTip','lpHint','tabhint','rotHint','tut'])localStorage.setItem('snowdojo.'+k,'1');}catch(e){}`);
+ try{for(const k of ks){const r=await pg.evaluate(async([S,idx])=>{const E=window.__ev,V=window.__VT;await window.__FL.setup(S,{idx,warm:6,pr:.3});const p=()=>V.pn(),G=E('GND'),o={},m=(n,f)=>{const t=p();f();const d=+(p()-t).toFixed(1);o[n]=Math.min(o[n]||1e9,d);};
+   for(let i=0;i<2;i++){m('細貼圖',()=>E('gndTexData')(512));m('粗貼圖',()=>E('gndTexLow')(128));}for(let i=0;i<3;i++){G.on=false;m('建世界（關）',()=>E('buildWorld')(E('L')));G.on=true;m('建世界（開）',()=>E('buildWorld')(E('L')));}
+   o.草葉=G.nTuft;o.頂點=G.nv;for(const on of[false,true]){G.on=on;const q=[];for(let i=0;i<7;i++){E('buildWorld')(E('L'));E('renderer').render(E('scene'),E('camera'));const m=E('renderer').info.memory;q.push(m.geometries+'/'+m.textures);}o['重建7次 幾何/貼圖 '+(on?'開':'關')]=q.join(' ');}o.錯誤=G.err;V.stop();return o;},[SC[k],Object.keys(SC).indexOf(k)]);console.log(k,q,JSON.stringify(r));}
+ }finally{console.log('errs',JSON.stringify(errs.slice(0,5)));await br.close();}})();
