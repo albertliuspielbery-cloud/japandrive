@@ -90,7 +90,7 @@ vec3 gndCol(vec3 w,vec3 nn,vec3 q3,vec4 g,vec3 vc,vec3 cam,vec3 sn,vec4 A){
 function gndUni(sh){const u=sh.uniforms;u.gndT=GND.T;u.gndL=GND.L;u.gndQ=GND.Q;u.gndF=GND.F;u.gndA=GND.A;u.gndB=GND.B;u.gndC=GND.C;u.gndS=GND.S;}
 /* 掛在地形材質上，分兩份著色器：沒套的關（雪地…）＝跟 1.8.1 一字不差；有套的關＝加上草地，雪地用的細粒貼圖、閃光、細噪聲、雪牆刮痕、[VIS] v24 的色斑整段拿掉不編。
    換到另一種關時才換一份（gndComp），在建世界時決定，簡報頁的預先編譯會編好 */
-{const prev=MAT.terrain.onBeforeCompile;MAT.terrain.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);if(!GND.comp)return;gndUni(sh);let f=sh.fragmentShader;const rep=(a,b)=>{if(f.includes(a))f=f.replace(a,()=>b);else gndLog(a.slice(0,40),'miss');};
+{const prev=MAT.terrain.onBeforeCompile;MAT.terrain.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);gndUni(sh);/* 沒套草地的那份也要放：r128 換回編過的著色器時不會重跑這裡，沿用最後一次編的數值清單（省電開關、WebGL 掉了再回來、降級之後，雪地會比草地晚編） */if(!GND.comp)return;let f=sh.fragmentShader;const rep=(a,b)=>{if(f.includes(a))f=f.replace(a,()=>b);else gndLog(a.slice(0,40),'miss');};
   rep('if(f24g>.5){','if(false){');rep('if(vsNzK>0.){vec3 nd','if(false){vec3 nd');rep('if(dist<42.){vec3 cp','if(false){vec3 cp');rep('if(vV22f.x>.01){','if(false){');
   rep('#include <color_fragment>','diffuseColor.rgb*=vColor;\n\tif(vGw.x>.004)diffuseColor.rgb=mix(diffuseColor.rgb,gndCol(vSpW,vSpN,vGq,vGw,vColor,spCam,gndS,vGa),vGw.x);\n#undef USE_COLOR\n#include <color_fragment>');   // 自己先乘頂點顏色：後面才包的（暖身的冬天殘雪）接在草地後面
   rep('#include <map_fragment>','diffuseColor.rgb*=.95;');
