@@ -124,7 +124,7 @@ function aniV23Frame(){const dt=Math.min(.1,V23.dt||0),t=ANI.t;for(const[k,N,F]o
 const ANI_PLA=[[.05,.05,.055],[.12,.12,.13],[.24,.25,.26]];
 // 撞擊種類在碎片產生前就被清掉了，從凹陷的入口先記下來
 {const _d=v21dDent;v21dDent=function(x,y,z,vn,kind){ANI.hk=kind;try{return _d.apply(this,arguments);}finally{ANI.hk=null;}};}
-{const _d=v21dDebris;v21dDebris=function(x,y,z,n){const r=_d.apply(this,arguments);try{if(c161Mat(ANI.hk||sim.hitKind,x,z)==='soft'){const A=V21D.live;for(let i=Math.max(0,A.length-n);i<A.length;i++)A[i].col=ANI_PLA[i%3];}}catch(e){aniLog(e,'deb');}return r;};}
+{const _d=v21dDebris;v21dDebris=function(x,y,z,n){const r=_d.apply(this,arguments);try{const w=L&&L._st&&L._st.pend&&L._st.pend.reason||C161.why||'';if(c161Mat(ANI.hk||sim.hitKind,x,z)==='soft'||/山羊|カモシカ/.test(w)){const A=V21D.live;for(let i=Math.max(0,A.length-n);i<A.length;i++)A[i].col=ANI_PLA[i%3];}}catch(e){aniLog(e,'deb');}return r;};}
 // 會出現鹿、熊的關卡：建世界的時候就把模型解開（開車中第一次出現才解會頓一下）
 {const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);if(ANI.on)try{if(lv&&(lv.deer||lv.endless))aniModel('deer');const C=b14Cfg(lv);if(C&&C.sp)aniModel(C.sp);}catch(e){aniLog(e,'pre');}return r;};}
 // 舊的鹿、熊、猴子材質用不到了，不用預先編譯；新的（單隻、一群、影子）在簡報頁先編好

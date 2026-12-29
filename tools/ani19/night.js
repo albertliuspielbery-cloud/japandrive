@@ -7,7 +7,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
 const PAGE=`window.__nt={async set(kind,lvk,s,hq){const D=window.__dojo,E=window.__ev;D.manual=true;D.camHook=null;E('visSetView')(false);if(E('settings.hq')!==hq)E('hqSetLevel')(hq);E('QL.sample=function(){}');E('settings').weather='clear';const ix=D.LEVELS.findIndex(l=>l.key===lvk),lv=D.LEVELS[ix],t0=lv.tod;lv.tod='night';D.startLevel(ix);lv.tod=t0;try{E('setTimeOfDay')('night');}catch(e){}
   const step=n=>{for(let i=0;i<n;i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});};step(6);D.teleport(s,0);E('TR.on=false;for(const t of TR.cars){t.active=false;t.obj.visible=false;}');step(3);if(D.ani19)D.ani19.ANI.force.deer=1;
   if(kind==='deer'){E('if(!DEER){DEER=makeDeer();scene.add(DEER);}DEER.visible=true;L._st.deerDone=true;L._st.deer=null');}
-  if(kind==='higuma'||kind==='tsuki'){D.b14.force({on:true,s:D.sim.s+30,sp:kind,side:1,pause:60});E('L._st.b14=null');step(2);D.sim.u=0;}
+  if(kind==='higuma'||kind==='tsuki'){D.b14.force({on:true,s:D.sim.s+30,sp:kind,side:1,pause:60});E('L._st.b14=null');step(2);D.sim.u=0;const c=E('B14.cur');if(!c||!c.parent)E('b14Show')(kind);}
   if(kind==='monkey'){D.mk15.MK15.force={on:true,n:3,kind:'road'};E('L._st.mk15=null');step(2);E('L._st.mk15').G[0].on=1;}
   if(kind==='fox'){E('g23RmAll')();this.id=E('g23Spawn')('animal','fox',{});}this.kind=kind;return[E('TOD.key'),D.state(),E('hqLevel()')];},
  put(d){const D=window.__dojo,E=window.__ev,s=E('sim.s')+2.1+d,P=E('posAt'),k=this.kind,p=P(s,1.0);this.p=p;if(k==='deer'){const o=E('DEER');o.visible=true;o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.h-Math.PI/2,0);}
