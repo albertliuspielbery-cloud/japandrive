@@ -31,4 +31,5 @@ SHOTS.L_corr={lv:'hakkoda',s:2300,snow:1,kmh:30,tod:'day',warm:30,cam:CAMK};SHOT
 // 濕路：無限自駕路陣雨四個時段、九州背陰的濕路、乾濕交界
 for(const t of['day','dusk','dawn','night'])SHOTS['W_endless_'+t]={lv:'endless',s:2541,kmh:18,tod:t,pre:'endlessSeedNext=70',warm:50,mid:CARS(22,44)};
 SHOTS.W_kyushu={lv:'kyushu',s:1845,kmh:30,tod:'day',warm:30};SHOTS.W_kyushun={lv:'kyushu',s:1845,kmh:30,tod:'night',warm:30};SHOTS.W_edge={lv:'endless',s:2362,kmh:30,tod:'night',pre:'endlessSeedNext=70',warm:20};SHOTS.W_nikko={lv:'nikko',s:200,kmh:30,tod:'day',warm:30};
+SHOTS.L_rain_night_g={lv:'rain',s:640,kmh:40,tod:'night',warm:30};
 module.exports={SHOTS};

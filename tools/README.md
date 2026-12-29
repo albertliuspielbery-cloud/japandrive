@@ -563,3 +563,12 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - 損壞值：`C161.z`＝整區（圖示、等級），`C161.hs[前0／後1][左0／右1]`＝車殼、擦傷、破燈實際照這個套；`fs`／`bs`＝前／後最近一次撞在左(+1)或右(-1)。
 - 重播：`c161Now()`＝畫面上現在的時間（重播時＝`GR.t`），`c161After(撞擊時的 stats.t)`＝到那一刻了沒。別段讓人倒下時用 Map 記時間、每幀問 c161After。`python3 tools/crash161/m17_replay.py <整合版資料夾>`＝把整合版 `tools/m17/merge17_block.js` 的 `M17.dn` 改成這樣（再跑 `merge17.py block`）。
 - 測試 `suites/tcrash161.js`（App 打包，`PART=mat,dmg,same,drive,review,rv17,perf,en`、`HQS=off,on`、`JSON=`）：mat＝各材質觸發對的效果、粒子 3 秒內消失、鹿不飛＋嚴重事故提示；dmg＝分區累積、車殼變形、輪子、圖示、結果頁、重來／從失誤前重練／換關恢復；same＝`C161.off` 和開著同一段操作結果、事故原因、輕撞次數、位置、車流完全一樣；drive＝重損偏、最高速、開得動、示範不受影響；perf＝撞擊前後每幀 CPU、撞擊不編譯 shader；en＝英文沒有中文。
+
+## 車身、濕路反光（`tools/ref19/`、[1.9-REF]）
+
+- 原始檔 `ref.js`，改完 `python3 tools/ref19/inject.py` 放進 index.html（固定在 [1.8.1-FLICK] 前面），再 `python3 app/mkapp.py`。測試 `tools/suites/tref19.js`（17 項，雲端清單裡有）。
+- 開關：頁面裡 `__dojo.ref19.set({car:0})`、`set({road:0})` 分開拿掉；`ref19.npc=0`＝其他車照 1.8.1；`ref19.on()` 看現在哪些有開。
+- `shot.js`＋`shots.js`：自己擺鏡頭，同一格開、關各拍一張（`CARS=` 一次換很多台車）；`table.py` 排總表、`compose.py` 排改前改後。
+- `cost.js`：著色時間、繪製次數，每個開關分開列，`VAR=` 可以自己寫要比的東西。本機是軟體繪圖，只看比例。
+- `flick19.py`：閃爍（算法跟 `tools/flick/flick.py` 一樣，分整張、車身、路面）；先 `REF19=1 node tools/flick/cap.js …`（雨絲會藏起來）。
+- `contrast.js`：白線、斑馬線、行人跟路面差多少亮度；`pick.js`：選車預覽有沒有被影響；`probe.js`：在頁面裡跑一段 JS。
