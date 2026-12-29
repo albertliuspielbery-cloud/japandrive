@@ -3,7 +3,7 @@
 #   python3 tools/m19/order19.py check  只檢查，不寫
 import os,re,sys
 D=os.path.dirname(os.path.abspath(__file__));IDX=os.path.join(D,'..','..','index.html')
-ORDER=['START','AMB','RATE','TRIP','GND','BLD','REF','ANI','RAIL','ASO']   # 全部在 [1.8.1-FLICK] 前面
+ORDER=['START','AMB','RATE','TRIP','GND','BLD','REF','SURF','ANI','RAIL','ASO']   # 全部在 [1.8.1-FLICK] 前面
 K='/* ===== [1.8.1-FLICK] '
 def main(chk):
     s=open(IDX,encoding='utf8').read();tags=re.findall(r'/\* ===== \[1\.9-([A-Z]+)\](?! end)',s);ends=re.findall(r'/\* ===== \[1\.9-([A-Z]+)\] end ===== \*/',s)
