@@ -41759,6 +41759,8 @@ function r19Frame(cm){const m=R19.m;if(!m)return;const U=R19.U,hq=hqLevel();rend
 {const _f=fkRail;fkRail=function(B,P,y){if(R19.on&&world)R19.pend.push({k:'fk',w:world,P:P.map(p=>[p[0],p[1]]),y});return _f.apply(this,arguments);};}
 // 高速公路中央、橋上那些「浮在板子前面的方形反光貼」：新的護欄自己有反光片
 {const _p=stPlan;stPlan=function(){const r=_p.apply(this,arguments);if(R19.on&&R19.refl&&r)r.rail=false;return r;};}
+// 只給 m18WallSegs（一段一段的牆）掃的那份欄杆：原本是併在整塊街景裡、太大不會被當成一個盒子；分出來之後短的一段（12 m）會被登記成一整個看不見的盒子 → 掃大盒子的時候先藏起來
+{const _n=n5StatBuild;n5StatBuild=function(){const q=world?world.children.filter(o=>o.name==='rail19px'):[];for(const o of q)o.visible=false;try{return _n.apply(this,arguments);}finally{for(const o of q)o.visible=true;}};}
 {const _d=disposeWorld;disposeWorld=function(){try{r19Free();}catch(e){r19Log(e,'free');}return _d.apply(this,arguments);};}
 queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(lv){const r=_b.apply(this,arguments);if(R19.on&&lv&&world)try{r19NR(()=>r19Build(lv));}catch(e){r19Log(e,'build');}return r;};})));
 window.__rail19={R19,stat:()=>({on:R19.on,ch:R19.ch.length,nv:R19.nv,tri:R19.ni/3,vis:R19.vi/3,near:R19.near/3,line:R19.nl/2,hits:R19.hits.length,ms:R19.ms,fill:+(R19.fms||0).toFixed(2),fills:R19.n,err:R19.err,types:[...new Set(R19.ch.map(c=>c.src+':'+c.t+':'+c.k))]})};if(window.__dojo)window.__dojo.rail19=window.__rail19;
