@@ -156,7 +156,10 @@ class Part:
         s.add(V,F,np.array([cf(u) for u in U]) if cf else col,[{bone:1.}]*len(V),gl,imp,mat)
     def done(s,order):
         if not s.n:return None
-        V=np.concatenate(s.V);F=np.concatenate(s.F);W=np.zeros((len(V),len(order)))
+        V=np.concatenate(s.V);o=0;fs=[]
+        for v,f in zip(s.V,s.F):   # 零件：從零件中心往外
+            q=f-o;c=v.mean(0);n=np.cross(v[q[:,1]]-v[q[:,0]],v[q[:,2]]-v[q[:,0]]);vol=((v[q].mean(1)-c)*n).sum();fs.append(f if vol>0 else f[:,::-1]);o+=len(v)
+        F=np.concatenate(fs);W=np.zeros((len(V),len(order)))
         for i,b in enumerate(s.B):
             for k,v in b.items():W[i,order.index(k)]+=v
         return V,F,np.concatenate(s.C),W,np.concatenate(s.G),np.concatenate(s.I),np.concatenate(s.M)
@@ -164,9 +167,11 @@ def vnormals(V,F):
     n=np.zeros_like(V);f=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])
     for i in range(3):np.add.at(n,F[:,i],f)
     return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
+def orient(V,F,N):   # 一整塊的三角形方向是一致的：看大多數朝哪邊，整塊一起翻（一片一片判斷，鼻孔、皮膚皺褶會翻錯 → 看穿的小洞）
+    g=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]);return F if (g*N[F].mean(1)).sum()>0 else F[:,::-1].copy()
 # 身體＋小零件 → 一份網格（col、imp、mat 由各動物的函式給）
 def assemble(m,part,v,lo,hi,colf,impf,matf,targets,sc=1.,nh=.006,colw=.02,soft=.022):
-    V,F=m.mesh(v,lo,hi);N=m.normal(V,nh);W=m.weights(V,soft);A=m.ao(V,N,sc);C=colf(V,N,A);G,Mx=matf(V,N);I=impf(V);P=part.done(m.order)
+    V,F=m.mesh(v,lo,hi);N=m.normal(V,nh);W=m.weights(V,soft);A=m.ao(V,N,sc);C=colf(V,N,A);G,Mx=matf(V,N);I=impf(V);F=np.ascontiguousarray(orient(V,F,N),np.int32);P=part.done(m.order)
     if hasattr(m,'eye'):e=np.array(m.eye[0]);I=I+2.2*smooth(4.2*m.eye[1],2.*m.eye[1],np.linalg.norm(np.c_[np.abs(V[:,0]),V[:,1:]]-e,axis=1))   # 眼睛旁邊的皮不要被簡化到蓋住眼睛
     if P:
         o=len(V);n2=vnormals(P[0],P[1]);A2=np.clip(m.ao(P[0],n2,sc)*1.1,.45,1);V=np.r_[V,P[0]];F=np.r_[F,P[1]+o].astype(np.int32);N=np.r_[N,n2];C=np.r_[C,P[2]];W=np.r_[W,P[3]];A=np.r_[A,A2];G=np.r_[G,P[4]];I=np.r_[I,P[5]];Mx=np.r_[Mx,P[6]]

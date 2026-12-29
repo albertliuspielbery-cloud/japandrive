@@ -1,5 +1,5 @@
 /* ---------- 3. 畫：解壓、幾何、毛流貼圖、材質、一種動物一組（instanced，近中遠三級） ---------- */
-const ANI={geo:{},tex:null,sets:[],herds:[],mats:new Set(),err:0,on:!window.__ANI_OFF,t:0,last:0,dt:0,n:0,D1:[15,62],D0:[9,40],ms:0};
+const ANI={eye:{value:0},geo:{},tex:null,herds:[],mats:new Set(),err:0,on:!window.__ANI_OFF,t:0,last:0,dt:0,n:0,D1:[15,62],D0:[9,40],ms:0};
 function aniLog(e,w){if(ANI.err++<5){console.warn('[1.9-ANI]',w,e);try{__elog(e,'ani19 '+w);}catch(_){}}}
 // deflate 解壓（同步；資料是自己產生的，不檢查格式）
 function aniInflate(b64,n){const s=atob(b64),I=new Uint8Array(s.length+4);for(let i=0;i<s.length;i++)I[i]=s.charCodeAt(i);const O=new Uint8Array(n);let ip=0,bb=0,bn=0,op=0;
@@ -31,8 +31,8 @@ function aniTex(){if(ANI.tex)return ANI.tex;const S=256,R=rng(19901),d=new Uint8
  const w1=grid(16,64),w2=grid(32,128),w3=grid(8,64);norm((x,y)=>w1(x,y)+w2(x,y)*.8+w3(x,y)*.5,0);
  const c1=grid(8,16),c2=grid(16,32),c3=grid(4,8);norm((x,y)=>c1(x,y)+c2(x,y)*.5+c3(x,y)*.6,1);
  const m1=grid(4,4),m2=grid(7,7),wx=grid(9,9),wy=grid(9,9),m3=grid(18,18);const W=v=>((v%S)+S)%S;norm((x,y)=>{const X=W(x+(wx(x,y)-.5)*46),Y=W(y+(wy(x,y)-.5)*46);return m1(X,Y)+m2(X,Y)*.42+m3(x,y)*.10;},2);
- for(let i=0;i<S*S;i++)d[i*4+3]=255;const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;try{t.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());}catch(e){}t.needsUpdate=true;return ANI.tex=t;}
-const ANI_VP=`attribute vec4 aSk,aSw,aC,aM;
+ for(let i=0;i<S*S;i++)d[i*4+3]=255;const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return ANI.tex=t;}
+const ANI_VP=`attribute vec4 aSk,aSw,aC,aM;attribute float aV;
 #ifdef USE_INSTANCING
 attribute vec4 iB;
 #else
@@ -42,49 +42,45 @@ uniform highp sampler2D uBt;uniform vec2 uBs;vec4 aR0,aR1,aR2;
 void aniSkin(){float y=(iB.x+.5)*uBs.y;aR0=vec4(0.);aR1=vec4(0.);aR2=vec4(0.);for(int i=0;i<4;i++){float w=aSw[i];if(w>.002){float x=aSk[i]*3.;aR0+=w*texture2D(uBt,vec2((x+.5)*uBs.x,y));aR1+=w*texture2D(uBt,vec2((x+1.5)*uBs.x,y));aR2+=w*texture2D(uBt,vec2((x+2.5)*uBs.x,y));}}}
 `,ANI_VB='transformed=vec3(dot(aR0,vec4(position,1.)),dot(aR1,vec4(position,1.)),dot(aR2,vec4(position,1.)));';
 /* 材質：q 1 高畫質以上（逐像素打光、毛的凹凸、輪廓一圈細毛的亮邊）、0 標準（頂點打光，毛流和花紋照樣有）
-   fur：[毛的疏密, 一根一根的明暗, 一撮一撮的明暗, 輪廓毛邊] */
-function aniMat(q,fur,U){const m=q?new THREE.MeshStandardMaterial({roughness:.86,metalness:0,envMapIntensity:.25,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial();const V={uFt:{value:aniTex()},uFu:{value:new THREE.Vector4(...fur)},uN4Eye:N4.eye};m.userData.shared=true;m.userData.ani=1;
+   fur：[毛的疏密, 一根一根的明暗, 一撮一撮的明暗, 輪廓毛邊]
+   省著色：高畫質用 Phong（毛不需要物理高光，只有鼻子、眼睛、角、爪有），毛流每個像素取 2 次（側面 1 次、上面或前面 1 次），標準 1 次；只畫朝外的面 */
+function aniMat(q,fur,U){const T=window.__ANI_T||{},m=q?new THREE.MeshPhongMaterial({shininess:55,specular:0x8a8a8a}):new THREE.MeshLambertMaterial();const V={uFt:{value:aniTex()},uFu:{value:new THREE.Vector4(...fur)},uN4Eye:ANI.eye};m.userData.shared=true;m.userData.ani=1;
+ const NIGHT='if(uN4Eye>0.){vec3 ir=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.004));reflectedLight.directDiffuse/=1.+max(ir.r,max(ir.g,ir.b))*uN4Eye*1.25;}';   // 夜裡車燈很近：照「光的強弱」壓，不是照顏色壓（深色的還是深色）
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,V);
   sh.vertexShader=ANI_VP+'varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;uniform float uN4Eye;uniform vec4 uFu;\n'+sh.vertexShader
    .replace('#include <beginnormal_vertex>','aniSkin();vec3 objectNormal=vec3(dot(aR0.xyz,normal),dot(aR1.xyz,normal),dot(aR2.xyz,normal));\n#ifdef USE_TANGENT\n\tvec3 objectTangent=vec3(0.);\n#endif')
-   .replace('#include <begin_vertex>','vec3 '+ANI_VB+'vAp=position;vAn=normal;vAc=vec4(pow(aC.rgb,vec3(2.2)),aC.a);vAm=aM;vAi=iB.yzw;')
+   .replace('#include <begin_vertex>','vec3 '+ANI_VB+'if((iB.z<0.)!=(aV>.5))transformed=vec3(0.);vAp=position;vAn=normal;vAc=vec4(pow(aC.rgb,vec3(2.2)),aC.a);if(iB.w>1.5)vAc.rgb=vec3(.80,.765,.69)*(.80+.9*dot(vAc.rgb,vec3(.6,.3,.1)));vAm=aM;vAi=vec3(iB.y,abs(iB.z),iB.w>1.5?iB.w-2.:iB.w);')
    .replace('#include <project_vertex>','#include <project_vertex>\n\tvN4E=aM.w>.5&&uFu.x<3.?uN4Eye*pow(max(dot(normalize(transformedNormal),normalize(-mvPosition.xyz)),0.),4.):0.;');
-  const hq='#define ANIHQ '+(q?1:0)+'\n';
-  sh.fragmentShader=hq+`varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;uniform float uN4Eye;uniform sampler2D uFt;uniform vec4 uFu;float aniH,aniAo;
+  sh.fragmentShader='#define ANIHQ '+(q?1:0)+`
+varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;uniform float uN4Eye;uniform sampler2D uFt;uniform vec4 uFu;float aniH,aniAo;
 `+sh.fragmentShader
-   .replace('#include <color_fragment>',`{vec3 w=abs(vAn);w=w*w*w;w/=(w.x+w.y+w.z+1e-4);float k=uFu.x;vec4 f=w.x*mix(texture2D(uFt,vAp.zy*k),texture2D(uFt,vAp.yz*k+.37),vAm.y);
+   .replace('#include <color_fragment>',`{float k=uFu.x;vec4 f=vec4(.5);
 #if ANIHQ
-	f+=w.y*texture2D(uFt,vAp.zx*k+.61)+w.z*texture2D(uFt,vAp.yx*k+.23);
+	vec3 w=vAn*vAn;w/=(w.x+w.y+w.z+1e-4);float ws=smoothstep(.25,.75,w.x);f=mix(texture2D(uFt,(w.y>w.z?vAp.zx+.61:vAp.yx+.23)*k),texture2D(uFt,(vAm.y>.5?vAp.yz+.37:vAp.zy)*k),ws);
 #else
-	f+=(1.-w.x)*vec4(.5);
+	f=mix(f,texture2D(uFt,(vAm.y>.5?vAp.yz+.37:vAp.zy)*k),smoothstep(.2,.7,abs(vAn.x)));
 #endif
 	vec3 c=vAc.rgb;float sk=1.-.75*vAm.x;c*=1.+((f.r-.5)*uFu.y+(f.g-.5)*uFu.z)*sk;aniH=(f.r*.35+f.g)*sk;
-	if(vAi.z>.001){vec2 q=vec2(vAp.z*.40+vAp.x*.33,vAp.y*.44+vAp.x*.27)+vAi.x*vec2(7.31,3.17);float n=texture2D(uFt,q).b+(texture2D(uFt,q*7.).g-.5)*.07+(vAm.z*2.-1.)*.62-vAi.z,e=max(fwidth(n)*.8,.012);
+	if(vAi.z>.001){vec2 q=vec2(vAp.z*.40+vAp.x*.33,vAp.y*.44+vAp.x*.27)+vAi.x*vec2(7.31,3.17);float n=texture2D(uFt,q).b+(f.g-.5)*.05+(vAm.z*2.-1.)*.62-vAi.z,e=max(fwidth(n)*.8,.012);
 	 c=mix(c,vec3(.0095,.0085,.008)*(.7+.9*f.r),smoothstep(-e,e,n)*(1.-vAm.x*.9));}
-	if(vAi.z<-.001){float sm=min(1.,-vAi.z);vec3 wt=vec3(dot(c,vec3(.36,.52,.12)))*vec3(.80,.72,.62);c=mix(mix(wt,c,.25),c,smoothstep(.0,.6,sm));
-	 vec2 g=vAp.zy*vec2(11.5,15.),i=floor(g),r=fract(sin(vec2(dot(i,vec2(12.9,78.2)),dot(i,vec2(39.3,11.1))))*43758.5);vec2 o=g-i-.5-(r-.5)*.45;float d=length(o*vec2(1.,.82)),e=max(fwidth(g.x),fwidth(g.y));
-	 float rd=.09+.07*r.y;c=mix(c,vec3(.70,.63,.52),(1.-smoothstep(rd,rd+max(.13,e),d+(f.r-.5)*.09))*clamp(1.5-e*1.6,.25,1.)*vAm.z*smoothstep(.35,.9,sm)*step(.16,r.x)*.80);}
+	else if(vAi.z<-.001){float sm=min(1.,-vAi.z);vec3 wt=vec3(dot(c,vec3(.36,.52,.12)))*vec3(.80,.72,.62);c=mix(mix(wt,c,.25),c,smoothstep(.0,.6,sm));
+	 if(vAm.z>.01&&sm>.35){vec2 g=vAp.zy*vec2(11.5,15.),i=floor(g),r=fract(sin(vec2(dot(i,vec2(12.9,78.2)),dot(i,vec2(39.3,11.1))))*43758.5);vec2 o=g-i-.5-(r-.5)*.45;float d=length(o*vec2(1.,.82)),e=max(fwidth(g.x),fwidth(g.y));
+	 float rd=.09+.07*r.y;c=mix(c,vec3(.70,.63,.52),(1.-smoothstep(rd,rd+max(.13,e),d+(f.r-.5)*.09))*clamp(1.5-e*1.6,.25,1.)*vAm.z*smoothstep(.35,.9,sm)*step(.16,r.x)*.80);}}
 	aniAo=vAc.a;if(vAm.w>.5)c=vAc.rgb;diffuseColor.rgb*=c*vAi.y*mix(1.,aniAo,.62);}`)
-   .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n\troughnessFactor=mix(.86,.22,vAm.x);')
-   .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-	{vec2 fw=fwidth(vAp.zy)*uFu.x*256.;float fd=clamp(1.6-max(fw.x,fw.y)*.55,0.,1.);if(fd>0.){vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1);float amp=.0055/uFu.x*uFu.z*9.*(1.-.65*uN4Eye);vec3 g=sign(dt)*(dFdx(aniH)*r1+dFdy(aniH)*r2)*amp*fd;normal=normalize(abs(dt)*normal-g);}}`)
-   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\ttotalEmissiveRadiance+=vec3(.8,1.,.6)*vN4E*2.2;')
-   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#if ANIHQ\n\t{reflectedLight.indirectDiffuse*=mix(1.,aniAo,.55);float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);reflectedLight.indirectDiffuse*=1.+rm*uFu.w*2.;reflectedLight.directDiffuse*=1.+rm*uFu.w;reflectedLight.indirectSpecular*=.25+.75*vAm.x;reflectedLight.directSpecular*=.35+.65*vAm.x;\n\tif(vAm.w>.5){vec3 rf=reflect(-normalize(vViewPosition),normal);reflectedLight.indirectSpecular+=vec3(.55,.62,.7)*smoothstep(.80,.95,rf.y+.12*rf.x)*(1.-.85*uN4Eye);}\n\t{vec3 ir=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.004));reflectedLight.directDiffuse/=1.+max(ir.r,max(ir.g,ir.b))*uN4Eye*1.25;}reflectedLight.directSpecular*=1.-.7*uN4Eye;}\n#endif')
-   .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;','{vec3 ir=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.004));reflectedLight.directDiffuse/=1.+max(ir.r,max(ir.g,ir.b))*uN4Eye*1.25;}vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;')
-   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n\tnormal=normalize(vNormal);');};
- m.extensions={derivatives:true};m.customProgramCacheKey=()=>'ani19'+(q?1:0);ANI.mats.add(m);return m;}
+   .replace('#include <specularmap_fragment>','#if ANIHQ\n\tfloat specularStrength=vAm.x*vAm.x;\n#else\n\t#include <specularmap_fragment>\n#endif')
+   .replace('#include <normal_fragment_maps>',T.nobump?'':`{vec2 fw=fwidth(vAp.zy);float fd=(1.6-max(fw.x,fw.y)*uFu.x*140.)*(1.-.65*uN4Eye);if(fd>0.){vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1);normal=normalize(abs(dt)*normal-sign(dt)*(dFdx(aniH)*r1+dFdy(aniH)*r2)*(.05/uFu.x*uFu.z)*min(fd,1.));}}`)
+   .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\tif(vAm.w>.5)totalEmissiveRadiance+=vec3(.8,1.,.6)*vN4E*2.2;')
+   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#if ANIHQ\n\t{float rm=1.-abs(dot(normal,normalize(vViewPosition)));rm*=rm*rm;reflectedLight.indirectDiffuse*=mix(1.,aniAo,.55)*(1.+rm*uFu.w*2.);reflectedLight.directDiffuse*=1.+rm*uFu.w;\n\tif(vAm.w>.5){vec3 rf=reflect(-normalize(vViewPosition),normal);reflectedLight.indirectSpecular+=vec3(.55,.62,.7)*smoothstep(.80,.95,rf.y+.12*rf.x)*(1.-.85*uN4Eye);}\n\t'+NIGHT+'reflectedLight.directSpecular*=1.-.7*uN4Eye;}\n#endif')
+   .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',NIGHT+'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;');};
+ m.extensions={derivatives:true};m.customProgramCacheKey=()=>'ani19'+(q?1:0)+(T.nobump?'n':'');ANI.mats.add(m);return m;}
 function aniDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.userData.shared=true;m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=ANI_VP+sh.vertexShader.replace('#include <begin_vertex>','aniSkin();vec3 '+ANI_VB);};m.customProgramCacheKey=()=>'ani19d';return m;}
 const ANI_FUR={cow:[1.9,.16,.14,.16],deer:[2.1,.26,.22,.28],bear:[1.5,.42,.42,.42],monkey:[3.6,.40,.36,.45],fox:[2.9,.34,.30,.42],cat:[2.95,.20,.16,.25]};
 function aniUni(rows,bones){const w=bones*3,a=new Float32Array(w*rows*4),t=new THREE.DataTexture(a,w,rows,THREE.RGBAFormat,THREE.FloatType);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;return{a,t,st:bones*12,U:{uBt:{value:t},uBs:{value:new THREE.Vector2(1/w,1/rows)}}};}
-/* 一組：同一種模型、最多 N 隻，近中遠各一個 InstancedMesh（畫面上沒有的那一級不畫） */
-function aniSet(k,N,o){o=o||{};return visNoRand(()=>{const G=aniModel(k),S={k,N,G,K:G.K,B:aniUni(N,G.K.n),im:[],mt:[],q:-1,cnt:[0,0,0],dirty:false,lods:o.lods||3,fur:ANI_FUR[o.fur||ANI_DATA[k].sp]||ANI_FUR.cow};S.depth=aniDepth(S.B.U);
- for(let l=0;l<S.lods;l++){const g=aniGeo(k,l,true);g.setAttribute('iB',new THREE.InstancedBufferAttribute(new Float32Array(N*4),4));const im=new THREE.InstancedMesh(g,null,N);im.count=0;im.visible=false;im.frustumCulled=false;im.receiveShadow=false;im.customDepthMaterial=S.depth;im.userData.ani=1;im.userData.lbNoRecv=1;S.im.push(im);}
- aniSetQ(S);ANI.sets.push(S);return S;});}
-function aniSetQ(S){const q=n4HQ()?1:0;if(S.q===q)return;S.q=q;if(!S.mt[q])S.mt[q]=visNoRand(()=>aniMat(q,S.fur,S.B.U));for(const im of S.im)im.material=S.mt[q];}
-function aniBegin(S){S.cnt[0]=S.cnt[1]=S.cnt[2]=0;S.dirty=false;aniSetQ(S);}
-// 放一隻：row 骨頭資料在第幾列、l 第幾級、mx 位置矩陣、b 花紋種子、明暗、乳牛黑塊門檻（0＝不是乳牛）
-function aniPut(S,row,l,mx,b1,b2,b3){l=Math.min(l,S.lods-1);const im=S.im[l],i=S.cnt[l];if(i>=S.N)return;S.cnt[l]++;im.setMatrixAt(i,mx);im.geometry.attributes.iB.setXYZW(i,row,b1,b2,b3);}
-function aniEnd(S,cast){if(S.dirty)S.B.t.needsUpdate=true;for(let l=0;l<S.lods;l++){const im=S.im[l],n=S.cnt[l];im.count=n;im.visible=n>0;im.castShadow=!!cast&&l<2;if(n){im.instanceMatrix.needsUpdate=true;im.geometry.attributes.iB.needsUpdate=true;}}}
-function aniSetFree(S){for(const im of S.im){if(im.parent)im.parent.remove(im);im.dispose();im.geometry.dispose();}S.B.t.dispose();for(const m of S.mt)if(m){m.dispose();ANI.mats.delete(m);}S.depth.dispose();const i=ANI.sets.indexOf(S);if(i>=0)ANI.sets.splice(i,1);}
+/* 一個 InstancedMesh：骨頭矩陣貼圖 B 可以好幾個網格共用（牛群整群一張） */
+function aniInst(g,N,B,mat,cast){const iB=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4);g.setAttribute('iB',iB);const im=new THREE.InstancedMesh(g,mat,N);im.count=0;im.visible=false;im.frustumCulled=false;im.receiveShadow=false;im.castShadow=!!cast;im.renderOrder=1;im.userData.ani=1;im.userData.lbNoRecv=1;return{im,iB,N,n:0};}
+// 遠的牛：站著、趴著兩種外形併成一份網格，每頭只露出自己那一種 → 遠處整群 1 次繪製
+function aniFar(ks,l){const at={},ix=[];let nv=0;const src=ks.map(k=>{const G=aniModel(k),I=G.lod[l].array,mp=new Map(),u=[];for(const i of I)if(!mp.has(i)){mp.set(i,nv+u.length);u.push(i);}for(const i of I)ix.push(mp.get(i));nv+=u.length;return{G,u};});
+ for(const n of['position','normal','aC','aM','aSk','aSw']){const A=src[0].G.at[n],z=A.itemSize,a=new A.array.constructor(nv*z);let o=0;for(const q of src){const b=q.G.at[n].array;for(const i of q.u)for(let c=0;c<z;c++)a[o++]=b[i*z+c];}at[n]=new THREE.BufferAttribute(a,z,A.normalized);}
+ const V=new Float32Array(nv);let o=0;src.forEach((q,j)=>{for(let i=0;i<q.u.length;i++)V[o++]=j;});const g=new THREE.InstancedBufferGeometry();for(const n in at)g.setAttribute(n,at[n]);g.setAttribute('aV',new THREE.BufferAttribute(V,1));g.setIndex(new THREE.BufferAttribute(new Uint16Array(ix),1));g.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1e5);g.userData.shared=true;return g;}
 // 距離 → 第幾級；有緩衝，不會在交界來回換
 function aniLod(d,was){const D=n4HQ()?ANI.D1:ANI.D0;const h=.06;const a=D[0]*(was===0?1+h:1-h*(was>0?1:0)),b=D[1]*(was!=null&&was<2?1+h:1-h);const l=d<a?0:d<b?1:2;return n4HQ()?l:Math.min(2,l+(l===0?0:0));}
