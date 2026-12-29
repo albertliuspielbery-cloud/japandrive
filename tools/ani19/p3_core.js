@@ -64,7 +64,7 @@ function aniMat(q,fur,U){const m=q?new THREE.MeshStandardMaterial({roughness:.86
 	if(vAi.z<-.001){float sm=min(1.,-vAi.z);vec3 wt=vec3(dot(c,vec3(.36,.52,.12)))*vec3(.80,.72,.62);c=mix(mix(wt,c,.25),c,smoothstep(.0,.6,sm));
 	 vec2 g=vAp.zy*vec2(11.5,15.),i=floor(g),r=fract(sin(vec2(dot(i,vec2(12.9,78.2)),dot(i,vec2(39.3,11.1))))*43758.5);vec2 o=g-i-.5-(r-.5)*.45;float d=length(o*vec2(1.,.82)),e=max(fwidth(g.x),fwidth(g.y));
 	 c=mix(c,vec3(.78,.72,.62),(1.-smoothstep(.17,.17+max(.10,e),d))*clamp(1.5-e*1.6,.25,1.)*vAm.z*smoothstep(.35,.9,sm)*step(.12,r.x)*.85);}
-	aniAo=vAc.a;if(vAm.w>.5)c=vec3(.012,.008,.006);diffuseColor.rgb*=c*vAi.y*mix(1.,aniAo,.62);}`)
+	aniAo=vAc.a;if(vAm.w>.5)c=vAc.rgb;diffuseColor.rgb*=c*vAi.y*mix(1.,aniAo,.62);}`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n\troughnessFactor=mix(.86,.22,vAm.x);')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
 	{vec2 fw=fwidth(vAp.zy)*uFu.x*256.;float fd=clamp(1.6-max(fw.x,fw.y)*.55,0.,1.);if(fd>0.){vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1);float amp=.0055/uFu.x*uFu.z*9.;vec3 g=sign(dt)*(dFdx(aniH)*r1+dFdy(aniH)*r2)*amp*fd;normal=normalize(abs(dt)*normal-g);}}`)
