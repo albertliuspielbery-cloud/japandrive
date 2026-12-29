@@ -41823,7 +41823,7 @@ uniform sampler2D gndT,gndL;uniform float gndQ;uniform vec4 gndA,gndB,gndF;unifo
 vec3 gndCol(vec3 w,vec3 nn,vec3 q3,vec4 g,vec3 vc,vec3 cam,vec3 sn,vec4 A){
  float st=1.-clamp(abs(nn.y),0.,1.),e=g.z*40.;vec2 q=q3.xy;
  vec4 B=texture2D(gndL,vec2(w.x*.8+w.z*.6,w.z*.8-w.x*.6)*.0357+.37);
- vec3 v=cam-w;float D=dot(v,v);vec4 T=vec4(.5);q+=(B.ra-.5)*1.7;if(D<gndF.w){T=mix(texture2D(gndT,q*.4,-.35),T,clamp((D-gndF.z)/(gndF.w-gndF.z),0.,1.));}   // 45～75 m（標準 40～70 m）淡掉，那裡本來就只剩平均色
+ vec3 v=cam-w;float D=dot(v,v);vec4 T=vec4(.5);q+=(A.br-.5)*4.+(B.ra-.5)*.4;/* 藏住 2.5 m 一輪的格子：大片慢慢彎；細的不能大，不然草紋會被拉成線（node tools/gnd19/warp.js） */if(D<gndF.w){T=mix(texture2D(gndT,q*.4,-.35),T,clamp((D-gndF.z)/(gndF.w-gndF.z),0.,1.));}   // 45～75 m（標準 40～70 m）淡掉，那裡本來就只剩平均色
  float n1=A.r*.5+B.r*.5,n2=A.g*.4+B.g*.6;
  float mow=clamp(.5-(e-gndA.y-(B.a-.5)*4.)*.8,0.,1.);   // 1＝割過的草
  vec3 c=mix(mix(gndC[0],gndC[1],clamp((n1+mow*.12)*3.-.7,0.,1.)),gndC[2],clamp((n1*.55+n2*.45+gndA.x)*4.6-2.6,0.,.9));
