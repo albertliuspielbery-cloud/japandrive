@@ -42169,6 +42169,15 @@ function r19NpcEnv(){const k=TOD.key,rn=HQ.par&&HQ.par.rain>.1;if(state==='menu'
 REF19.set=function(o){const c0=r19Car();Object.assign(REF19,o);for(const k in HQ2.paintP)HQ2.paintP[k].needsUpdate=true;if(HQ2.glassP)HQ2.glassP.needsUpdate=true;return c0;};
 REF19.U=R19_U;REF19.on=()=>({car:!!r19Car(),road:!!r19Road(),wet:R19_U.r19S.value>0,lights:R19_Z.n,tex:R19_U.r19T.value===REF19.tex});Object.assign(window.__dojo,{ref19:REF19});
 /* ===== [1.9-REF] end ===== */
+/* ===== [1.9-SURF] 夏天、秋天的路線不會結冰 =====
+   原本（v12 起）：路面「照時段換」的函式 surfAdjust 在 v12 整個重寫時，漏掉了 v19 的「不是冬天就不結冰」，
+         → 沖繩、九州、無限自駕路（非冬季）在黃昏的濕路變薄冰、清晨和夜晚變黑冰；富士、日光上山、箱根黃昏的濕路變薄冰；京都渡月橋（乾的）變雪冰混合。
+         外觀、抓地力、路面名稱、教練句、教練示範都照這個函式的結果走，所以一起錯。
+   修：夏天、秋天的路線直接用關卡自己寫的路面。清晨、夜晚的結霜（富士、日光、箱根）是關卡自己寫的，照舊。
+   不動：冬天的關、八甲田（春天的雪牆路，v19SeaN＝0）、本來就不換的一般駕駛關。
+   原始檔 tools/surf19/surf.js，python3 tools/surf19/inject.py 放進 index.html；改前改後對照：tools/surf19/scan.js、table.py。 */
+{const _sa=surfAdjust;surfAdjust=function(key,s,d,lv){lv=lv||L;return lv&&v19SeaN(lv)?key:_sa(key,s,d,lv);};}
+/* ===== [1.9-SURF] end ===== */
 /* ===== [1.9-ANI] 動物更真實：牛（赤牛、乳牛）、鹿、熊、猴子（使用者 2026-12-29：「牛啊 應該是乳牛？猴子 鹿 熊 都希望真一點」） =====
    做法：骨架＋肌肉融成一張平滑的皮（離線產生，tools/ani19/gen/），近中遠三級共用頂點；毛流貼圖一張（程式產生、有 mipmap）；腳用反推，著地不滑步。
    位置、碰撞範圍、出現時機、判定、教練提示都不變，只換外形和動作。關掉比對：window.__ANI_OFF=1（載入前）。

@@ -1,0 +1,12 @@
+// [1.9-SURF] 每一關 × 四個時段的路面種類（照遊戲真的走的路：surfAdjust → gameWrapSurf），不用建關卡場景
+// 用法：flock … node tools/surf19/scan.js <輸出.json>　APP_HTML＝要掃的打包。無限自駕路／無限雪路各掃 40 條路線（固定種子）
+const fs=require('fs');const {open,VT}=require('../flick/cap');
+const PAGE=`(()=>{const T=['day','dawn','dusk','night'],out={},t0=TOD.key,s0=settings.season,L0=L;const h=s=>{let x=2166136261;for(let i=0;i<s.length;i++){x^=s.charCodeAt(i);x=Math.imul(x,16777619);}return(x>>>0).toString(36);};
+ const one=(lv,len)=>{const o={};for(const t of T){TOD.key=t;const f0=lv._surf0&&lv.surf===lv._surfW?lv._surf0:lv.surf;lv.surf=f0;gameWrapSurf(lv);const c={},b={};let seq='';for(let s=0;s<len;s+=2){const a=f0.call(lv,s),k=lv.surf(s);seq+=k+',';c[k]=(c[k]||0)+1;b[a+'>'+k]=(b[a+'>'+k]||0)+1;}lv.surf=f0;lv._surfW=null;o[t]={c,b,h:h(seq)};}return o;};
+ try{for(const lv of LEVELS){if(!lv.surf||lv.pad||lv.endless)continue;const len=(lv.segs||[]).reduce((a,g)=>a+g.len,0)||300;const w=lv.surf;out[lv.key]={name:lv.name,season:lv.season||null,sea:v19Sea(lv),pick:!!lv.route3,tod:lv._todDef||lv.tod||null,quiz:!!lv.quiz,o:one(lv,len)};lv.surf=w;}
+  const E=byKey('endless');for(const[k,se]of[['endless_夏',"other"],['endless_雪','winter']]){settings.season=se;const add={};for(let sd=1;sd<=40;sd++){E.regen(sd*7919);const len=E.segs.reduce((a,g)=>a+g.len,0),o=one(E,len);for(const t of T){const A=add[t]||(add[t]={c:{},b:{},h:''});for(const q of['c','b'])for(const x in o[t][q])A[q][x]=(A[q][x]||0)+o[t][q][x];A.h=h(A.h+o[t].h);}}out[k]={name:E.name,season:E.season||null,sea:v19Sea(E),pick:true,tod:null,o:add};}
+ }finally{TOD.key=t0;settings.season=s0;L=L0;}return JSON.stringify({ver:APP_VERSION,mu:Object.fromEntries(Object.keys(SURF).map(k=>[k,[SURF[k].s,SURF[k].su,SURF[k].n]])),out});})()`;
+async function scan(){const set={agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'auto',hq:'off',car:'yaris'};const {br,pg,errs}=await open(1,VT+`window.Capacitor=undefined;try{localStorage.setItem('snowdojo.consent','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify(set))});}catch(e){}`);
+ try{return Object.assign(JSON.parse(await pg.evaluate(js=>window.__ev(js),PAGE)),{errs:errs.slice(0,4)});}finally{await br.close();}}
+module.exports={scan,PAGE};
+if(require.main===module)scan().then(r=>{fs.writeFileSync(process.argv[2],JSON.stringify(r));console.log('關',Object.keys(r.out).length,'errs',JSON.stringify(r.errs));}).catch(e=>{console.log('ERR',e.message);process.exit(1);});

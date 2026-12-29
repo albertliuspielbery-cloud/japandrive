@@ -576,3 +576,9 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `cost.js`：著色時間、繪製次數，每個開關分開列，`VAR=` 可以自己寫要比的東西。本機是軟體繪圖，只看比例。
 - `flick19.py`：閃爍（算法跟 `tools/flick/flick.py` 一樣，分整張、車身、路面）；先 `REF19=1 node tools/flick/cap.js …`（雨絲會藏起來）。
 - `contrast.js`：白線、斑馬線、行人跟路面差多少亮度；`pick.js`：選車預覽有沒有被影響；`probe.js`：在頁面裡跑一段 JS。
+
+## 夏天、秋天不結冰（`tools/surf19/`、[1.9-SURF]）
+
+- 原始檔 `surf.js`（只包一層 `surfAdjust`），`python3 tools/surf19/inject.py` 放進 index.html。
+- `scan.js`：每關 × 四個時段每 2 公尺的路面種類；`base181.json`＝1.8.1 掃出來的；`table.py`＝改前改後對照表（含抓地係數）。
+- 測試 `tools/suites/tsurf19.js`：夏、秋的濕路不能是冰、霜照舊、冬天的關跟 1.8.1 一模一樣；教練開完整關要 A（`RT=關:時段,…`）、教練示範（`DM=`）。改了任何一關的路面，要用 1.8.1 以外的新基準時重掃存回。
