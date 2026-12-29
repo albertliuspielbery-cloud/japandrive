@@ -14,7 +14,7 @@ function asPanoFrame(){const m=AS19.mt;if(!m)return;const on=asIs(L)&&world&&sta
  if(AS19.ground)AS19.ground.visible=!on;if(on)m.material.uniforms.k.value=clamp(gameFogAt(L,sim.s)/.012,0,1);}
 /* ---------- 天空、光：初夏早上，太陽在左後方（跟遠景圖同一個方向，仰角 37°） ---------- */
 const _asSk=new THREE.Color();
-{const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(!asIs(L)||!world||state==='menu'||P.key!=='day')return;try{const f=clamp(gameFogAt(L,sim.s)/.02,0,1);visDome.material.uniforms.top.value.lerp(_asSk.setHex(0x2b6cc0),.62*(1-f));scene.fog.color.lerp(_asSk.setHex(0xbdd6ee),.60*(1-f)).lerp(_asSk.setHex(0xb9c3c9),.88*f);scene.background.copy(scene.fog.color);sun.intensity*=lerp(1.12,.34,f);const q=asSS(AS_FOG[1]-70,AS_FOG[1]+20,sim.s)*(1-f);if(q>0){scene.fog.color.lerp(_asSk.setHex(0xa6c6e6),.55*q);scene.background.copy(scene.fog.color);}hemi.intensity*=lerp(.92,.98,f);}catch(e){asLog(e,'sky');}};}
+{const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(!asIs(L)||!world||state==='menu'||P.key!=='day')return;try{const f=clamp(gameFogAt(L,sim.s)/.02,0,1);visDome.material.uniforms.top.value.lerp(_asSk.setHex(0x2b6cc0),.62*(1-f));scene.fog.color.lerp(_asSk.setHex(0xbdd6ee),.60*(1-f)).lerp(_asSk.setHex(0xb9c3c9),.88*f);scene.background.copy(scene.fog.color);sun.intensity*=lerp(1.12,.09,f);const q=asSS(AS_FOG[1]-70,AS_FOG[1]+20,sim.s)*(1-f);if(q>0){scene.fog.color.lerp(_asSk.setHex(0xa6c6e6),.55*q);scene.background.copy(scene.fog.color);}hemi.intensity*=lerp(.92,1.34,f);;}catch(e){asLog(e,'sky');}};}
 // 稜線上空氣很乾淨：每幀最後一步才調淡（[VIS] v24 每格會把霧調回 0.0032 以上）；畫完由 visWeatherRestore 還原，不累積
 function asAir(){if(!asIs(L)||!world||state==='menu'||!VIS3_SAVE.on)return;const q=asSS(AS_FOG[1]-70,AS_FOG[1]+20,sim.s)*(1-clamp(gameFogAt(L,sim.s)/.02,0,1));if(q<=0)return;scene.fog.density*=lerp(1,.34,q);const fr=lerp(camera.far,980,q);if(fr>camera.far){camera.far=fr;camera.updateProjectionMatrix();}}
 {const _f=f24LightFrame;f24LightFrame=function(){const r=_f.apply(this,arguments);try{asAir();}catch(e){asLog(e,'air');}return r;};}   // 接在「霧不低於 0.0032」那一步後面
@@ -26,7 +26,7 @@ function asPost(lv){if(!world)return;const h=pts[Math.min(pts.length-1,AS_P.F+20
  asPano().rotation.y=h-.06;AS19.ring=null;for(const m of FJ.rings||[])m.scale.y=.55;if(scene.fog&&fogBase>.004){fogBase*=AS19.fogK;scene.fog.density*=AS19.fogK;}
  for(const o of world.children)if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width>=3000&&o.material.isMeshLambertMaterial){AS19.ground=o;break;}}
 function asLod(){const c=camera.position,D=AS19.dress;for(let i=0;i<D.length;i++){const q=D[i],x=q.x-c.x,z=q.z-c.z;q.m.visible=x*x+z*z<q.r*q.r;}}
-{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(asIs(L)&&world)asLod();asPanoFrame();asBeamFrame();}catch(e){asLog(e,'frame');}return r;};}
+{const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{if(asIs(L)&&world)asLod();asPanoFrame();asBeamFrame();asFogFrame();}catch(e){asLog(e,'frame');}return r;};}
 /* ---------- 霧裡的車燈：近光兩道光束、霧燈兩片又寬又低的光、燈口的光暈（1 個網格 1 個材質，只有霧裡、開燈時才畫；白霧裡用加亮） ---------- */
 let AS_BM=null;
 function asBeam(){if(AS_BM)return AS_BM;const P=[],A=[],I=[],n=14;   // lA：x 燈（−1／1）、y 種類（0 近光 1 霧燈 2 光暈）、z 離燈口 0～1、w 圓周角／光暈角
@@ -46,15 +46,15 @@ void main(){float e=lA.x,k=lA.y;vA=vec3(k,lA.z,0.);vQ=vec2(0.);bool fl=k>.5&&k<1
 function asBeamFrame(){const on=asIs(L)&&world&&car&&car.userData.dims&&state!=='menu'&&G19.hl>0,f=on?clamp(gameFogAt(L,sim.s)/.02,0,1):0;if(!AS_BM&&f<=0)return;const m=asBeam();m.visible=f>0&&car.visible&&!VIEW.cockpit;if(!m.visible)return;const D=car.userData.dims;car.updateMatrixWorld();m.matrix.copy(car.matrixWorld);m.matrixWorldNeedsUpdate=true;m.material.uniforms.dim.value.set(D.front-.10,D.wid/2-.27,D.height*.43);m.material.uniforms.k.value=f*(G19.hl===2?1.5:1);}
 // 按鈕上寫清楚：這一關的近光是「近光＋霧燈」
 as19T('燈：近光＋霧燈','Lights: low + fog');{const _h=g19HlSet;g19HlSet=function(v){const r=_h(v);if(v===1&&asIs(L)){const b=$('g19hl');if(b)b.textContent='燈：近光＋霧燈';}return r;};}
-{const _d=disposeWorld;disposeWorld=function(){AS19.dress.length=0;AS19.terr=[];AS19.prof=null;AS19.ground=null;return _d.apply(this,arguments);};}
+{const _d=disposeWorld;disposeWorld=function(){AS19.dress.length=0;AS_F.mist=null;AS19.terr=[];AS19.prof=null;AS19.ground=null;return _d.apply(this,arguments);};}
 /* ---------- NPC：停車場裡的觀光巴士、車、走動的人 ---------- */
-const AS_NPC={asb1:['bus',2797.0,20.6,-Math.PI/2],asb2:['bus',2802.0,20.6,-Math.PI/2],asc1:['car',2724.05,19.8,Math.PI/2],asc2:['car',2734.85,19.8,-Math.PI/2],asc3:['car',2742.95,25.2,Math.PI/2],asc4:['car',2756.45,19.8,Math.PI/2],asc5:['car',2772.65,25.2,-Math.PI/2],asc6:['car',2775.0,6.35,0],asc7:['car',2764.55,19.8,-Math.PI/2],
+const AS_NPC={asb1:['bus',2797.0,20.6,-Math.PI/2],asb2:['bus',2802.0,20.6,-Math.PI/2],asc1:['car',2724.05,19.8,Math.PI/2],asc2:['car',2734.85,19.8,-Math.PI/2],asc3:['car',2742.95,25.2,Math.PI/2],asc4:['car',2756.45,19.8,Math.PI/2],asc5:['car',2772.65,25.2,-Math.PI/2],asc7:['car',2764.55,19.8,-Math.PI/2],
  pas1:['ped',2790.6,16.4,2.6],pas2:['ped',2791.9,15.9,-2.4],pas3:['ped',2782.4,14.2,2.9],pas4:['ped',2794.6,15.0,2.2],pas5:['ped',2768.6,16.0,.3]};
-{const _p=visNpcPose;visNpcPose=function(n){const q=asIs(L)&&AS_NPC[n.id];if(q){const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y+(n.d>4?.035:0),z:p.z,h:p.h+q[3]};}return _p(n);};}
-{const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!asIs(lv))return o;const i=o.findIndex(n=>n.id==='nkb1');if(i>=0)o.splice(i,1);for(const k in AS_NPC){const q=AS_NPC[k];o.push(q[0]==='ped'?{id:k,kind:'ped',s:q[1],d:q[2],v:0,ph:'pose',hide:1}:{id:k,kind:q[0],s:q[1],d:q[2],dir:1,v:0,park:1,hide:1});}return o;};}
+{const _p=visNpcPose;visNpcPose=function(n){if(asIs(L)&&n.id==='asl1'&&n.yw){const p=_p(n);return Object.assign({},p,{h:p.h+n.yw});}const q=asIs(L)&&AS_NPC[n.id];if(q){const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y+(n.d>4?.035:0),z:p.z,h:p.h+q[3]};}return _p(n);};}
+{const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!asIs(lv))return o;const i=o.findIndex(n=>n.id==='nkb1');if(i>=0)o.splice(i,1);for(const k in AS_NPC){const q=AS_NPC[k];o.push(q[0]==='ped'?{id:k,kind:'ped',s:q[1],d:q[2],v:0,ph:'pose',hide:1}:{id:k,kind:q[0],s:q[1],d:q[2],dir:1,v:0,park:1,hide:1});}o.push({id:'asl1',kind:'car',s:1e5,d:LANE,dir:1,v:0,ph:'wait',hide:1},{id:'aso1',kind:'car',s:1e5,d:-LANE,dir:-1,v:0,ph:'wait',hide:1});return o;};}
 {const _s=spawnOncoming;spawnOncoming=function(t,c){const r=_s(t,c);if(r&&asIs(L)&&t.s>AS_LOT[0]-30){t.active=false;if(t.obj)t.obj.visible=false;return false;}return r;};}
 /* ---------- 每幀：事件 ---------- */
-function asTick(lv,st,c,dt){const P=AS_P,[lf]=carCorners(),front=c.s+lf,kmh=c.speed*KMH,F=gameFogAt(lv,c.s);
+function asTick(lv,st,c,dt){const P=AS_P,[lf]=carCorners(),front=c.s+lf,kmh=c.speed*KMH,F=gameFogAt(lv,c.s);asFogCars(lv,st,c,dt,nkNpcMap(st),front,c.s-carCorners()[1]);
  if(F>.012){st.fogMax=Math.max(st.fogMax||0,kmh);const hl=G19.hl;if(hl===2&&!st.hiSaid){st.hiSaid=1;coach(as19T('遠光照在霧上只會一片白：切回近光燈','High beams just light up the fog: switch back to low'),'warn',3,5);}
   else if(hl===0&&!st.offSaid){st.offSaid=1;coach(as19T('霧裡要開燈：按「燈」打開近光燈和霧燈','Lights on in fog: tap the light button for low beams and fog lights'),'warn',3,5);}}
  if(!st.fogSaid&&front>AS_FOG[0]-60){st.fogSaid=1;coach(as19T('前面起霧了：燈打開，放慢到 30 左右，看中線和護欄','Fog ahead: lights on, down to about 30, follow the center line and guardrail'),'warn',3.4,4);}

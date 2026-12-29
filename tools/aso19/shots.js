@@ -20,6 +20,11 @@ Object.assign(SHOTS,{F3:SHOTS.F3a,F4:{at:2700,u:9,t:45,until:'L._st.parked',cam:
 {const PK="state!=='run'||(L._st.inT||0)>.15",f=(s,c)=>({at:s,u:24,t:1,hl:1,cam:c});Object.assign(SHOTS,{G1:f(1790,[-3.4,1.5,10.5,.6,1.1,0,46]),G2:f(1826,[-3.4,1.5,10.5,.6,1.1,0,46]),G3:f(1846,[3.6,1.6,11,-.5,1.1,0,46]),G4:f(1760,[3.6,1.6,11,-.5,1.1,0,46]),
  F4:{at:2700,u:9,t:45,until:PK,cam:[-4.4,2.5,-12.8,.7,1.25,18,54]},F4e:{at:2700,u:9,t:45,until:PK,cam:[-3.6,2.3,-11,.9,1.35,18,56]}});}
 Object.assign(SHOTS,{F2:SHOTS.G4,F4:SHOTS.F4e});
+{const O=k=>"(()=>{const n=(L._st.npc||[]).find(q=>q.id==='aso1');return n&&n.ph==='go'&&n.s-sim.s<"+k+"})()";Object.assign(SHOTS,{W1:{at:1310,u:32,t:90,fast:1,until:O(52),hl:1,ui:1},W2:{at:1310,u:32,t:90,until:O(38),hl:1,ui:1},W3:{at:1310,u:32,t:90,until:O(27),hl:1,ui:1},W4:{at:1310,u:32,t:90,until:O(40),hl:1,ui:1,ck:1},
+ F3:SHOTS.F3a,P1:{at:2700,u:9,t:45,until:"state!=='run'||(L._st.inT||0)>.15",cam:[-2.8,1.75,-13,.8,2.2,18,42]},P2:{at:2700,u:9,t:45,until:"state!=='run'||(L._st.inT||0)>.15",cam:[2.9,2.3,-12.5,.2,2.0,18,44]}});}
+Object.assign(SHOTS,{P1:{at:2700,u:9,t:45,until:"state!=='run'||(L._st.inT||0)>.15",cam:[-2.9,1.8,-12.6,1.1,2.15,18,43]}});
+{const O=k=>"(()=>{const n=(L._st.npc||[]).find(q=>q.id==='aso1');return n&&n.ph==='go'&&n.s-sim.s<"+k+"})()",PK="state!=='run'||(L._st.inT||0)>.15";Object.assign(SHOTS,{X1:{at:1310,u:32,t:90,until:O(38),hl:1},X2:{at:1310,u:32,t:90,until:O(31),hl:1},X3:{at:1310,u:32,t:90,until:O(38),hl:1,ck:1,ui:1},X4:{at:1310,u:32,t:90,until:O(31),hl:1,cam:[1.2,2.3,-7.2,1.6,1.15,12,56]},P1:{at:2700,u:9,t:45,until:PK,cam:[-2.9,1.9,-12.8,3.3,2.0,18,45]},P3:{at:2700,u:9,t:45,until:PK,cam:[-1.0,2.3,-13.4,4.4,1.9,18,45]}});}
+Object.assign(SHOTS,{F2:SHOTS.X2,F4:{at:2700,u:9,t:45,until:SHOTS.P1.until,cam:[-2.9,1.9,-12.8,3.0,2.15,18,42]}});
 Object.assign(SHOTS,JSON.parse(process.env.SHOTS||'{}'));
 const ONLY=(process.argv[5]||Object.keys(SHOTS).join(',')).split(',');
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQV,car:process.env.CAR||'yaris',region:'tw'});
@@ -29,7 +34,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
   const r=await pg.evaluate(async([S,HQV])=>{const D=window.__dojo,Ev=window.__ev;D.manual=true;D.camHook=null;Ev('visSetView')(false);if(Ev('settings.hq')!==HQV)Ev('hqSetLevel')(HQV);
    try{Ev('QL.sample=function(){}');}catch(e){}const i=D.LEVELS.findIndex(l=>l.key==='aso'),lv=D.LEVELS[i];D.startLevel(i);
    for(let n=0;n<10;n++)D.runFrame(1/60,D.coachPolicy());D.teleport(S.at,(S.u||0)/3.6);Ev('g19HlSet('+(S.hl||0)+')');const st=lv._st;if(st)for(const q of['stopT','stopCnt'])st[q]=0;
-   for(let n=0;n<S.t*60;n++){D.runFrame(1/60,D.coachPolicy());if(S.until&&Ev(S.until))break;}if(S.js)Ev(S.js);
+   for(let n=0;n<S.t*60;n++){D.runFrame(1/60,D.coachPolicy());if(S.until&&Ev(S.until))break;}if(S.js)Ev(S.js);Ev('ui23Wake')(600000);document.querySelectorAll('.v23-out').forEach(e=>e.classList.remove('v23-out'));
    const car=Ev('car');car.visible=true;const T=window.THREE,V=new T.Vector3(),W=new T.Vector3(),c=S.cam;if(S.ck)Ev('visSetView')(true);
    if(c)D.camHook=cam=>{car.updateMatrixWorld(true);V.set(c[0],c[1],c[2]);car.localToWorld(V);W.set(c[3],c[4],c[5]);car.localToWorld(W);cam.position.copy(V);cam.up.set(0,1,0);cam.lookAt(W);cam.fov=c[6];cam.updateProjectionMatrix();};
    

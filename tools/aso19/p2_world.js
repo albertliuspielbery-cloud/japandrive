@@ -73,5 +73,5 @@ function asLotB(lv){const b=new CM.Buf(),AS=CM.lin('#4d5052'),LN=CM.lin('#e9e9e2
   for(const x of[-6,0,6]){bx(2.2,.08,.45,x,.48,-5.6,CM.lin('#9a7650'));for(const q of[-.9,.9])bx(.1,.45,.4,x+q,.22,-5.6,W2);}asAdd(c,330,1);}
  // 展望側的木欄杆（右側、路的盡頭）
  {const c=new CM.Buf(),W=CM.lin('#7d6248');for(let s=AS_LOT[0]-4;s<AS_LOT[1]+10;s+=2.4){const S=asSite(s,53.4);asBox(c,S,.13,1.15,.13,0,.5,0,W);const S2=asSite(s+1.2,53.4);for(const h of[.52,.98])asBox(c,S2,.08,.11,2.45,0,h,0,W);}asAdd(c,240,1);}}
-{const _b=nkBuild;nkBuild=function(lv){if(!asIs(lv))return _b(lv);AS19.dress.length=0;const r=_b(lv);for(const[f,w]of[[asFences,'fence'],[asCows,'cow'],[asBoards,'boards'],[asLotB,'lot']])try{f(lv);}catch(e){asLog(e,w);}return r;};}
+{const _b=nkBuild;nkBuild=function(lv){if(!asIs(lv))return _b(lv);AS19.dress.length=0;const r=_b(lv);for(const[f,w]of[[asFences,'fence'],[asCows,'cow'],[asBoards,'boards'],[asLotB,'lot'],[asMistBuild,'mist']])try{f(lv);}catch(e){asLog(e,w);}return r;};}
 {const _b=n5StatBuild;n5StatBuild=function(){if(!asIs(L)||!world)return _b.apply(this,arguments);const H=[];for(const o of world.children)if(o.visible&&(o.userData.asP||o.userData.asT)){o.visible=false;H.push(o);}try{return _b.apply(this,arguments);}finally{for(const o of H)o.visible=true;}};}   // 合併網格不當成一個大盒子算碰撞；圍籬、車擋石的碰撞在 v19Wall
