@@ -1,0 +1,7 @@
+// [1.9-BLD] 量進關時間（真的時鐘）：每關連進 N 次，第一次含畫圖集。用法：APP_HTML=<打包> flock … node tools/bld19/load.js <off|on> right18,city [次數]
+const {open,VT}=require('../flick/cap');const [,,HQ,LV,NN]=process.argv;
+(async()=>{const cfg={agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'auto',hq:HQ,car:'yaris',carColor:'red'};const {br,pg,errs}=await open(3,VT+`window.Capacitor=undefined;try{localStorage.setItem('snowdojo.consent','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify(cfg))});}catch(e){}`);
+ try{for(const lv of LV.split(','))for(let i=0;i<+(NN||4);i++){const r=await pg.evaluate(async([lv,i])=>{const D=window.__dojo,E=window.__ev,V=window.__VT,FL=window.__FL,R=E('renderer');let t0=0,t1=0;const _s=D.startLevel;D.startLevel=function(){t0=V.pn();const r=_s.apply(this,arguments);t1=V.pn();return r;};
+    try{await FL.setup({lv,s:60,kmh:20,tod:'day'},{warm:4,idx:i,pr:.3});}finally{D.startLevel=_s;}const g={v:0,n:0};E('world').traverse(o=>{if(o.isMesh&&o.geometry&&!g['g'+o.geometry.id]){g['g'+o.geometry.id]=1;for(const k in o.geometry.attributes){const a=o.geometry.attributes[k];if(a.isInterleavedBufferAttribute){if(!g['d'+a.data.uuid]){g['d'+a.data.uuid]=1;g.v+=a.data.array.byteLength;}}else g.v+=a.array.byteLength;}}});
+    V.stop();return{ms:Math.round(t1-t0),geoMB:+(g.v/1048576).toFixed(2),tex:R.info.memory.textures};},[lv,i]);console.log(lv,HQ,i,JSON.stringify(r));}
+ }catch(e){console.log('ERR',e.message);}finally{console.log('errs',JSON.stringify(errs.slice(0,3)));await br.close();}})();
