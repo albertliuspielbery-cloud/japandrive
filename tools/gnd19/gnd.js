@@ -3,7 +3,7 @@
          地形外面的大平面（3 km 見方）是單一顏色。[VIS] v24 的色斑每個像素算 3 次亂數雜訊（12 個 sin），只認「很綠」的地方，秋天的枯草認不到。
    改法：兩張地面貼圖（程式產生，各種圖樣都做成平均 0.5、有 mipmap）——
          細的 512：R 草葉、G 草叢、B/A 草叢的坡向，2.5 m 一輪；粗的 128：四種大小的雲狀雜訊（深淺、枯草、樹冠、草浪），用 80×170 m（順著風拉長＝草浪）、28 m 兩種大小取樣，方向錯開，看不出重複。
-         遠處 mipmap 自動變成平均色，不會有顆粒。粗的那張不用各向異性（本來就糊，省時間）。
+         遠處 mipmap 自動變成平均色，不會有顆粒。兩張都不用各向異性（省時間；細的那張 60 m 外就淡掉，往清楚的那層偏一點補回來）。
          顏色由「調色盤」決定（夏、秋…），不再靠頂點顏色；頂點多帶兩個值：gq＝沿坡面量的貼圖座標（陡坡不拉長；第三個值＝還是會拉長的地方，草紋淡掉；自己帶的可以只給兩個）、gw＝（草的比重、可以露岩石、離路緣距離（沿坡面）、保留原本顏色）。
          大平面用同一套，跟地形接起來看不出邊。
    畫質：標準＝兩次取樣，最大片的那次和遠山在頂點取（換掉原本 12 個 sin 的雜訊、雪地閃光、雪地細粒貼圖）；草叢的受光面、背光面也有（坡向已經做在貼圖裡，不用多取）；高畫質、極高＝再加 10 m 內更細的草葉。
@@ -58,8 +58,8 @@ function gndTexData(S){const{R,n,A,fbm,mean,c}=gndTexKit(S,1909),W=S-1,o=new Uin
  // B、A 坡向：草叢往 x、z 兩個方向的斜率（跟太陽方向一乘就是受光面、背光面，不用再多取一次）
  const h=(x,y)=>{const j=(y&W)*S+(x&W);return cl[j]+.22*bl[j];};for(let y=0,j=0;y<S;y++)for(let x=0;x<S;x++,j++){o[j*4]=c(bl[j]);o[j*4+1]=c(cl[j]);o[j*4+2]=c(.5+(h(x-3,y)-h(x+3,y))*.8);o[j*4+3]=c(.5+(h(x,y-3)-h(x,y+3))*.8);}return o;}
 function gndTexLow(S){const{n,fbm,flat,c}=gndTexKit(S,77),F=[fbm(3,5,.55),fbm(5,4,.62),fbm(14,3,.7),fbm(4,4,.55)].map(flat),o=new Uint8Array(n*4);for(let j=0;j<n*4;j++)o[j]=c(F[j&3][j>>2]);return o;}
-function gndTex(){if(GND.T.value)return;const t0=performance.now(),mk=(d,S,an)=>{const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=an;t.needsUpdate=true;return t;};
- GND.T.value=mk(gndTexData(512),512,2);GND.L.value=mk(gndTexLow(128),128,1);GND.texMs=+(performance.now()-t0).toFixed(1);}
+function gndTex(){if(GND.T.value)return;const t0=performance.now(),mk=(d,S,f)=>{const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=f;t.generateMipmaps=true;t.anisotropy=1;t.needsUpdate=true;return t;};
+ GND.T.value=mk(gndTexData(512),512,THREE.LinearMipmapLinearFilter);GND.L.value=mk(gndTexLow(128),128,THREE.LinearMipmapNearestFilter);GND.texMs=+(performance.now()-t0).toFixed(1);}
 /* ---------- 著色器 ---------- */
 // w＝世界座標、nn＝世界法線、q＝沿坡面的座標、g＝gw、vc＝頂點顏色、cam＝鏡頭、sn＝太陽的水平方向（gndS，每格先算好）、A＝最大片的深淺（80×170 m 一輪；地形在頂點取，少取一次；大平面在像素取）
 const GND_LOD='#if __VERSION__>=300\n#define GNDLOD textureLod\n#else\n#define GNDLOD texture2DLod\n#endif\n',GND_UVA='vec2(w.x*.35+w.z*.94,w.z*.35-w.x*.94)*vec2(.0125,.0058)+.13';
@@ -68,20 +68,20 @@ uniform sampler2D gndT,gndL;uniform float gndQ;uniform vec4 gndA,gndB,gndF;unifo
 vec3 gndCol(vec3 w,vec3 nn,vec3 q3,vec4 g,vec3 vc,vec3 cam,vec3 sn,vec4 A){
  float st=1.-clamp(abs(nn.y),0.,1.),e=g.z*40.;vec2 q=q3.xy;
  vec4 B=texture2D(gndL,vec2(w.x*.8+w.z*.6,w.z*.8-w.x*.6)*.0357+.37);
- vec3 v=cam-w;float D=dot(v,v);vec4 T=vec4(.5);q+=(B.ra-.5)*1.7;if(D<gndF.w){T=mix(texture2D(gndT,q*.4),T,smoothstep(gndF.z,gndF.w,D));}   // 60～100 m（標準 40～70 m）淡掉，那裡本來就只剩平均色
+ vec3 v=cam-w;float D=dot(v,v);vec4 T=vec4(.5);q+=(B.ra-.5)*1.7;if(D<gndF.w){T=mix(texture2D(gndT,q*.4,-.35),T,clamp((D-gndF.z)/(gndF.w-gndF.z),0.,1.));}   // 60～100 m（標準 40～70 m）淡掉，那裡本來就只剩平均色
  float n1=A.r*.5+B.r*.5,n2=A.g*.4+B.g*.6;
- float mow=1.-smoothstep(-.7,.7,e-gndA.y-(B.a-.5)*4.);   // 1＝割過的草
- vec3 c=mix(gndC[0],gndC[1],smoothstep(.2,.58,n1+mow*.12));c=mix(c,gndC[2],smoothstep(.55,.8,n1*.55+n2*.45+gndA.x)*.9);
- float f=(T.r-.5)*mix(1.15,.8,mow)+(T.g-.5)*mix(.75,.22,mow);
+ float mow=clamp(.5-(e-gndA.y-(B.a-.5)*4.)*.8,0.,1.);   // 1＝割過的草
+ vec3 c=mix(mix(gndC[0],gndC[1],clamp((n1+mow*.12)*3.-.7,0.,1.)),gndC[2],clamp((n1*.55+n2*.45+gndA.x)*4.6-2.6,0.,.9));
+ float f=(T.r-.5)*(1.15-.35*mow)+(T.g-.5)*(.75-.53*mow);
  f+=(A.a-.5)*.36*gndB.y*(1.-mow);   // 草浪：拉長的亮條（沒割的草才有）；A 的座標本來就順著風拉長，不用再多取一次
  c=mix(c,vc,g.w);   // 林床、遠坡：保留原本顏色，只加明暗
  // 裸土、岩石：雜訊高的地方，越陡越多；路邊：砂土和草犬牙交錯（用不到的地方不算）
- float so=smoothstep(.96-.24*gndB.z,1.08-.24*gndB.z,n2+(T.g-.5)*.2+st*gndA.z*2.2)*(1.-g.w),x=so;c=mix(c,gndC[3]*(.8+.4*B.b),so*.85);
- if(g.y>.01&&st>.12){float rk=g.y*gndA.w*smoothstep(.5,.72,st*1.35+(B.g-.5)*.55+(T.g-.5)*.2);c=mix(c,gndC[4]*(.7+.35*B.b+.35*T.g),rk);x=max(x,rk);}
- if(e<gndB.x+1.){float ed=1.-smoothstep(gndB.x+.02,gndB.x+.42,e+(T.g-.5)*.55+(B.g-.5)*.5);c=mix(c,gndC[5]*(.8+.4*B.b),ed);x=max(x,ed);}
+ float so=clamp((n2+(T.g-.5)*.2+st*gndA.z*2.2+.24*gndB.z)*9.-9.,0.,1.)*(1.-g.w),x=so;c=mix(c,gndC[3]*(.8+.4*B.b),so*.85);
+ if(g.y>.01&&st>.12){float rk=g.y*gndA.w*clamp((st*1.35+(B.g-.5)*.55+(T.g-.5)*.2)*5.-2.55,0.,1.);c=mix(c,gndC[4]*(.7+.35*B.b+.35*T.g),rk);x=max(x,rk);}
+ if(e<gndB.x+1.){float ed=clamp(1.05-(e-gndB.x+(T.g-.5)*.55+(B.g-.5)*.5)*2.6,0.,1.);c=mix(c,gndC[5]*(.8+.4*B.b),ed);x=max(x,ed);}
  float gr=1.-.6*x;
  if(gndQ>.5){f+=dot(T.ba-.5,sn.xz)*.95;
-  if(gndQ>1.5){if(D<100.){float N=texture2D(gndT,q.yx*.87+.21).r;f+=(N-.5)*.6*(1.-smoothstep(25.,100.,D));}}}
+  if(gndQ>1.5){if(D<100.){float N=texture2D(gndT,q.yx*.87+.21).r;f+=(N-.5)*.6*clamp(1.33-D*.0133,0.,1.);}}}
  return c*max(1.+f*gr*(1.-.8*q3.z),.25);}
 `;
 function gndUni(sh){const u=sh.uniforms;u.gndT=GND.T;u.gndL=GND.L;u.gndQ=GND.Q;u.gndF=GND.F;u.gndA=GND.A;u.gndB=GND.B;u.gndC=GND.C;u.gndS=GND.S;}
