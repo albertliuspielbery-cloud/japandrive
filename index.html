@@ -41504,6 +41504,7 @@ function asH(s,side,ad,x,z){const P=AS_P;let h=0;const wC=asSS(P.C-90,P.C+40,s)*
   h+=wE*(1-wF)*(13*asSS(14,130,ad)*(.55+.45*asNz(s,3,.007,6))-6*asSS(130,220,ad));h+=wF*(-70*asSS(72,150,ad));}
  else{h+=-wC*(.44*Math.max(0,ad-6)*(1-.4*asSS(30,140,ad)));h+=-wD*.12*Math.max(0,ad-9);
   const e=asEdgeR(s);h+=wE*(-.105*Math.max(0,Math.min(ad,e)-6.5)-9*asSS(e-9,e+7,ad)-88*asSS(e,e+58,ad));}
+ const e9=asSS(P.END-70,P.END,s);if(e9>0)h-=e9*(9*asSS(7,16,ad)+80*asSS(14,46,ad));
  const k=lerp(.45,1,Math.max(wE,wC*.8))*(side<0?1-.62*wE:1);return h+asRoll(x,z,ad)*k*(1-.75*wF*asSS(90,60,ad));}
 function asProf(lv){if(AS19.prof&&AS19.ptsRef===pts&&AS19.lv===lv)return AS19.prof;AS19.ptsRef=pts;AS19.lv=lv;const N=pts.length,seed=lv.key.length*131+7,Pq=[[],[]];
  const lim=[new Float32Array(N),new Float32Array(N)];
@@ -41533,7 +41534,9 @@ function asCol(s,side,c,d,h,slope,x,z){const G=AS_G,P=AS_P,n1=asNz(x,z,.021,8)*.
 function asTerrain(lv){v19RmTerrain();const N=pts.length,P=asProf(lv),NR=Math.ceil((N-1)/2)+1;AS19.terr=[];
  for(const side of[1,-1]){const si=side>0?0:1,grp=splitGrid(NR,AS_NC,(r2,c)=>{const r=Math.min(r2*2,N-1),p=pts[r],F=P[si][r],d=F.D[c],h=F.H[c],x=p.x+side*d*Math.cos(p.h),z=p.z-side*d*Math.sin(p.h);
    const sl=c>3?Math.abs(h-F.H[c-1])/Math.max(.3,d-F.D[c-1]):0;let col=F.kind==='urban'?v19Col('urban',Math.min(c,11),1,asNz(x,z,.05,11)*.5+.5,h):asCol(p.s,side,c,d,h,sl,x,z);
-   return{x,y:p.y+h,z,c:col,u:d/9,v:p.s/9};},MAT.terrain,60);asGw(grp,side,P[si],NR);world.add(grp);AS19.terr.push(grp);}}
+   return{x,y:p.y+h,z,c:col,u:d/9,v:p.s/9};},MAT.terrain,60);asGw(grp,side,P[si],NR);world.add(grp);AS19.terr.push(grp);}
+ {const n=pts.length-1,p=pts[n],ch=Math.cos(p.h),sh=Math.sin(p.h),DD=[-150,-96,-60,-36,-20,-9,-4,0,4,9,20,36,60,96,150],row=(si,ad)=>{const F=P[si][n];let pd=0,ph=0;for(let c=0;c<AS_NC;c++){if(F.D[c]>=ad)return lerp(ph,F.H[c],(ad-pd)/Math.max(.01,F.D[c]-pd));pd=F.D[c];ph=F.H[c];}return ph;};
+  const nose=splitGrid(9,DD.length,(r,c)=>{const d=DD[c],t=r/8,f=t*t*100-.3,x=p.x+d*ch+f*sh,z=p.z-d*sh+f*ch,h0=Math.abs(d)<3.8?-.12:row(d>0?0:1,Math.abs(d)),h=h0-(6*asSS(.1,.4,t)+84*asSS(.3,1,t))+asRoll(x,z,20+f)*.4*t;return{x,y:p.y+h,z,c:asCol(p.s,1,6,12+f,h,asSS(.25,.6,t)*.9,x,z),u:d/9,v:f/9};},MAT.terrain,60);world.add(nose);}}
 // 接 [1.9-GND] 草地：自己指定哪裡是草（gw）、沿坡面的座標（gq）；沒有那一段時只是多兩個用不到的值。w＝保留一半頂點顏色（嫩綠、雲影、林床都在頂點顏色裡）
 function asGw(grp,side,P,NR){const N=pts.length,q=new Float32Array(NR*AS_NC*2),w=new Uint8Array(NR*AS_NC*4),b=v=>clamp(v,0,1)*255;
  for(let r2=0;r2<NR;r2++){const r=Math.min(r2*2,N-1),p=pts[r],F=P[r],ch=Math.cos(p.h),sh=Math.sin(p.h),urb=F.kind==='urban',rim=asSS(AS_P.E-40,AS_P.E,p.s),fw=asSS(AS_P.C-80,AS_P.C+10,p.s)*(1-asSS(AS_P.E-190,AS_P.E-30,p.s));let g=0;
@@ -41630,7 +41633,7 @@ function asCow(pose){if(AS_COW[pose])return AS_COW[pose];const b=new CM.Buf(),A=
  return AS_COW[pose]=b;}
 function asPutGeo(B,src,x,y,z,ry,sc,tint){const c=Math.cos(ry)*sc,s=Math.sin(ry)*sc,c1=Math.cos(ry),s1=Math.sin(ry),P=src.P,N=src.N,C=src.C;for(let i=0;i<P.length;i+=3){B.P.push(x+P[i]*c+P[i+2]*s,y+P[i+1]*sc,z-P[i]*s+P[i+2]*c);B.N.push(N[i]*c1+N[i+2]*s1,N[i+1],-N[i]*s1+N[i+2]*c1);B.C.push(C[i]*tint,C[i+1]*tint,C[i+2]*tint);B.M.push(0);B.W.push(0);}}
 // 一群一群放：[路線位置, 離路中心, 頭數, 範圍]
-const AS_HERD=[[2010,15,6,13],[2062,-14,5,11],[2150,19,7,16],[2236,-17,7,14],[2310,14,5,12],[2392,24,6,16],[2446,-13,4,9],[2520,17,7,13],[2596,-12,4,8],[2618,30,5,14]];
+const AS_HERD=[[2010,15,6,13],[2062,-14,5,11],[2150,19,7,16],[2236,-15,8,15],[2272,-19,6,13],[2310,14,5,12],[2392,24,6,16],[2446,-13,4,9],[2520,17,7,13],[2596,-12,4,8],[2618,30,5,14]];
 function asCows(lv){const R=rng(19221);AS_HERD.forEach(([s,d,n,w])=>{const b=new CM.Buf(),used=[];for(let i=0,t=0;i<n&&t<60;t++){const s1=s+(R()-.5)*w*1.7,d1=d+(R()-.5)*w*1.1;if(Math.abs(d1)<7||Math.sign(d1)!==Math.sign(d))continue;const p=posAt(s1,d1);if(used.some(u=>(u.x-p.x)**2+(u.z-p.z)**2<9))continue;used.push(p);i++;
    const k=R(),pose=k<.58?0:k<.82?1:2;asPutGeo(b,asCow(pose),p.x,v19TerrAt(lv,s1,d1)-.02,p.z,p.h+(R()<.6?(R()<.5?1.35:-1.35):0)+(R()-.5)*1.5,.92+R()*.18-(R()<.16?.30:0),.86+R()*.28);}
   const m=asAdd(b,210,3);if(m)m.castShadow=true;});}
@@ -41654,14 +41657,14 @@ function asBoards(lv){const P=[],U=[],I=[],b=new CM.Buf(),G=CM.lin('#8f979d'),WD
 function asLotB(lv){const b=new CM.Buf(),AS=CM.lin('#4d5052'),LN=CM.lin('#e9e9e2'),CB=CM.lin('#b9b6ad'),y0=.035,at=(s,d,h)=>{const p=posAt(s,d);return[p.x,p.y+h,p.z];};
  const a0=AS_LOT[0]-8,a1=AS_LOT[1]+8;for(let s=a0;s<a1;s+=8){const e=Math.min(a1,s+8);for(const[d0,d1]of[[3.8,16],[16,34],[34,52]])b.quad(at(s,d0,y0),at(e,d0,y0),at(s,d1,y0),at(e,d1,y0),AS.clone().multiplyScalar(.93+.12*vnoise(s*.09,d0,951)),[0,1,0]);}
  const strip=(s0,d0,s1,d1,w)=>{const A=posAt(s0,d0),B=posAt(s1,d1),dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1,nx=dz/l*w/2,nz=-dx/l*w/2,h=y0+.012;b.quad([A.x-nx,A.y+h,A.z-nz],[B.x-nx,B.y+h,B.z-nz],[A.x+nx,A.y+h,A.z+nz],[B.x+nx,B.y+h,B.z+nz],LN,[0,1,0]);};
- for(let s=AS_LOT[0]+8;s<=AS_LOT[1]-4;s+=2.7){strip(s,17.2,s,22.4,.13);strip(s,22.6,s,27.8,.13);}strip(AS_LOT[0]+8,22.5,AS_LOT[1]-5.2,22.5,.13);
- for(let s=AS_LOT[0]+16;s<=AS_LOT[1]-10;s+=4.4)strip(s,37.5,s,49.5,.15);
- for(let s=AS_LOT[0]+9.35;s<AS_LOT[1]-5;s+=2.7)for(const d of[21.7,23.3]){const p=posAt(s,d);b.geo(CM.T(new THREE.BoxGeometry(.14,.12,1.7),p.x,p.y+y0+.06,p.z,0,p.h,0),CB);}
+ for(let s=AS_LOT[0]+8;s<=AS_LOT[1]-24;s+=2.7){strip(s,17.2,s,22.4,.13);strip(s,22.6,s,27.8,.13);}strip(AS_LOT[0]+8,22.5,AS_LOT[1]-24.8,22.5,.13);
+ for(const s of[2794.5,2799.5,2804.5])strip(s,17.2,s,30.2,.15);strip(2794.5,17.2,2804.5,17.2,.15);
+ for(let s=AS_LOT[0]+9.35;s<AS_LOT[1]-25;s+=2.7)for(const d of[21.7,23.3]){const p=posAt(s,d);b.geo(CM.T(new THREE.BoxGeometry(.14,.12,1.7),p.x,p.y+y0+.06,p.z,0,p.h,0),CB);}
  asAdd(b,330,4);
  // 近排停車格後面的車擋石（碰撞線 8.7 m 就在這裡）
  {const c=new CM.Buf(),ST=CM.lin('#8f8c84'),S2=CM.lin('#7b7870');for(let s=AS_LOT[0]+1;s<AS_LOT[1]-1;s+=1.15){const p=posAt(s,8.95),v=vnoise(s,3,952);c.geo(CM.T(new THREE.BoxGeometry(.40,.42+.05*v,1.06),p.x,p.y+.21,p.z,0,p.h+(v-.5)*.08,0),v>.5?ST:S2);}asAdd(c,200,1);}
  // 賣店：木板牆、深色斜屋頂、整排玻璃窗、門口的長椅
- {const c=new CM.Buf(),S=asSite(AS_LOT[1]-22,60,Math.PI/2),W=CM.lin('#7a5a3e'),W2=CM.lin('#5b4230'),RF=CM.lin('#3b4148'),GL=CM.lin('#31424e'),CR=CM.lin('#d8cbb2'),D=S.p.y-S.y+.04;const bx=(w,h,l,x,y,z,k,a)=>asBox(c,S,w,h,l,x,D+y,z,k,a);
+ {const c=new CM.Buf(),S=asSite(AS_LOT[1]-14,43,Math.PI/2),W=CM.lin('#7a5a3e'),W2=CM.lin('#5b4230'),RF=CM.lin('#3b4148'),GL=CM.lin('#31424e'),CR=CM.lin('#d8cbb2'),D=S.p.y-S.y+.04;const bx=(w,h,l,x,y,z,k,a)=>asBox(c,S,w,h,l,x,D+y,z,k,a);
   bx(22,3.4,8,0,1.7,0,W);bx(22.1,.5,8.1,0,.25,0,CM.lin('#8a867d'));for(let i=0;i<8;i++){bx(2.2,1.7,.1,-9.3+i*2.66,1.75,-4.02,GL);bx(.14,2.9,.14,-10.6+i*2.66,1.7,-4.04,W2);}bx(22.2,.7,.12,0,3.0,-4.1,CR);for(const e of[1,-1]){const g=new THREE.BoxGeometry(24,.22,5.6);g.rotateX(e*.40);c.geo(S.put(g,0,D+4.42,e*2.45),RF);}
   {const t=new THREE.Shape();t.moveTo(-4,0);t.lineTo(0,1.75);t.lineTo(4,0);t.closePath();for(const e of[1,-1]){const g=new THREE.ShapeGeometry(t);g.rotateY(e*Math.PI/2);c.geo(S.put(g,e*11.02,D+3.4,0),W);}}
   for(const x of[-6,0,6]){bx(2.2,.08,.45,x,.48,-5.6,CM.lin('#9a7650'));for(const q of[-.9,.9])bx(.1,.45,.4,x+q,.22,-5.6,W2);}asAdd(c,330,1);}
@@ -41685,7 +41688,10 @@ function asPanoFrame(){const m=AS19.mt;if(!m)return;const on=asIs(L)&&world&&sta
  if(AS19.ground)AS19.ground.visible=!on;if(on)m.material.uniforms.k.value=clamp(gameFogAt(L,sim.s)/.012,0,1);}
 /* ---------- 天空、光：初夏早上，太陽在左後方（跟遠景圖同一個方向，仰角 37°） ---------- */
 const _asSk=new THREE.Color();
-{const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(!asIs(L)||!world||state==='menu'||P.key!=='day')return;try{const f=clamp(gameFogAt(L,sim.s)/.02,0,1);visDome.material.uniforms.top.value.lerp(_asSk.setHex(0x2b6cc0),.62*(1-f));scene.fog.color.lerp(_asSk.setHex(0xbdd6ee),.60*(1-f)).lerp(_asSk.setHex(0xb9c3c9),.88*f);scene.background.copy(scene.fog.color);sun.intensity*=lerp(1.12,.34,f);const q=asSS(AS_FOG[1]-70,AS_FOG[1]+20,sim.s)*(1-f);if(q>0){scene.fog.density*=lerp(1,.40,q);const fr=lerp(camera.far,980,q);if(fr>camera.far){camera.far=fr;camera.updateProjectionMatrix();}}hemi.intensity*=lerp(.92,.98,f);}catch(e){asLog(e,'sky');}};}
+{const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(!asIs(L)||!world||state==='menu'||P.key!=='day')return;try{const f=clamp(gameFogAt(L,sim.s)/.02,0,1);visDome.material.uniforms.top.value.lerp(_asSk.setHex(0x2b6cc0),.62*(1-f));scene.fog.color.lerp(_asSk.setHex(0xbdd6ee),.60*(1-f)).lerp(_asSk.setHex(0xb9c3c9),.88*f);scene.background.copy(scene.fog.color);sun.intensity*=lerp(1.12,.34,f);const q=asSS(AS_FOG[1]-70,AS_FOG[1]+20,sim.s)*(1-f);if(q>0){scene.fog.color.lerp(_asSk.setHex(0xa6c6e6),.55*q);scene.background.copy(scene.fog.color);}hemi.intensity*=lerp(.92,.98,f);}catch(e){asLog(e,'sky');}};}
+// 稜線上空氣很乾淨：每幀最後一步才調淡（[VIS] v24 每格會把霧調回 0.0032 以上）；畫完由 visWeatherRestore 還原，不累積
+function asAir(){if(!asIs(L)||!world||state==='menu'||!VIS3_SAVE.on)return;const q=asSS(AS_FOG[1]-70,AS_FOG[1]+20,sim.s)*(1-clamp(gameFogAt(L,sim.s)/.02,0,1));if(q<=0)return;scene.fog.density*=lerp(1,.34,q);const fr=lerp(camera.far,980,q);if(fr>camera.far){camera.far=fr;camera.updateProjectionMatrix();}}
+{const _f=f24LightFrame;f24LightFrame=function(){const r=_f.apply(this,arguments);try{asAir();}catch(e){asLog(e,'air');}return r;};}   // 接在「霧不低於 0.0032」那一步後面
 {const _h=hqSkyFrame;hqSkyFrame=function(){const r=_h.apply(this,arguments);if(asIs(L)&&TOD.key==='day'&&HQ.dome)try{const u=HQ.dome.uniforms;u.mid.value.lerp(_asSk.setHex(0x6fa6e0),.6);u.top.value.lerp(_asSk.setHex(0x2461b8),.5);}catch(e){asLog(e,'hq sky');}return r;};}
 function asSunSet(){if(!asIs(L)||TOD.key!=='day'||!AS19.sun)return;VIS.sunDir=AS19.sun.clone();sun.position.copy(sun.target.position).addScaledVector(VIS.sunDir,110);visDome.material.uniforms.sunD.value.copy(VIS.sunDir);VIS_SPK.spSun.value.copy(VIS.sunDir);}
 {const _s=setTimeOfDay;setTimeOfDay=function(k){const r=_s(k);try{asSunSet();}catch(e){asLog(e,'sun');}return r;};}
@@ -41716,8 +41722,8 @@ function asBeamFrame(){const on=asIs(L)&&world&&car&&car.userData.dims&&state!==
 as19T('燈：近光＋霧燈','Lights: low + fog');{const _h=g19HlSet;g19HlSet=function(v){const r=_h(v);if(v===1&&asIs(L)){const b=$('g19hl');if(b)b.textContent='燈：近光＋霧燈';}return r;};}
 {const _d=disposeWorld;disposeWorld=function(){AS19.dress.length=0;AS19.terr=[];AS19.prof=null;AS19.ground=null;return _d.apply(this,arguments);};}
 /* ---------- NPC：停車場裡的觀光巴士、車、走動的人 ---------- */
-const AS_NPC={asb1:['bus',2770,43.4,Math.PI/2],asb2:['bus',2779,43.4,Math.PI/2],asc1:['car',2724.0,19.8,Math.PI/2],asc2:['car',2732.2,19.8,-Math.PI/2],asc3:['car',2743.0,25.2,Math.PI/2],asc4:['car',2756.4,19.8,Math.PI/2],asc5:['car',2775.4,25.2,-Math.PI/2],asc6:['car',2774.9,6.35,0],
- asp1:['ped',2764.8,34.4,.6],asp2:['ped',2766.0,34.9,-2.2],asp3:['ped',2776.2,13.2,1.5],asp4:['ped',2787,52.3,1.57],asp5:['ped',2788.2,52.3,1.57]};
+const AS_NPC={asb1:['bus',2797.0,23.6,-Math.PI/2],asb2:['bus',2802.0,23.6,-Math.PI/2],asc1:['car',2724.05,19.8,Math.PI/2],asc2:['car',2734.85,19.8,-Math.PI/2],asc3:['car',2742.95,25.2,Math.PI/2],asc4:['car',2756.45,19.8,Math.PI/2],asc5:['car',2772.65,25.2,-Math.PI/2],asc6:['car',2775.0,6.35,0],asc7:['car',2764.55,19.8,-Math.PI/2],
+ asp1:['ped',2790.6,16.4,2.6],asp2:['ped',2791.9,15.9,-2.4],asp3:['ped',2782.4,14.2,2.9],asp4:['ped',2794.6,15.0,2.2],asp5:['ped',2768.6,16.0,.3]};
 {const _p=visNpcPose;visNpcPose=function(n){const q=asIs(L)&&AS_NPC[n.id];if(q){const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y+(n.d>4?.035:0),z:p.z,h:p.h+q[3]};}return _p(n);};}
 {const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!asIs(lv))return o;const i=o.findIndex(n=>n.id==='nkb1');if(i>=0)o.splice(i,1);for(const k in AS_NPC){const q=AS_NPC[k];o.push(q[0]==='ped'?{id:k,kind:'ped',s:q[1],d:q[2],v:0,ph:'pose',hide:1}:{id:k,kind:q[0],s:q[1],d:q[2],dir:1,v:0,park:1,hide:1});}return o;};}
 {const _s=spawnOncoming;spawnOncoming=function(t,c){const r=_s(t,c);if(r&&asIs(L)&&t.s>AS_LOT[0]-30){t.active=false;if(t.obj)t.obj.visible=false;return false;}return r;};}

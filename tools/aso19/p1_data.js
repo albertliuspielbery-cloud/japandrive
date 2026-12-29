@@ -42,6 +42,7 @@ function asH(s,side,ad,x,z){const P=AS_P;let h=0;const wC=asSS(P.C-90,P.C+40,s)*
   h+=wE*(1-wF)*(13*asSS(14,130,ad)*(.55+.45*asNz(s,3,.007,6))-6*asSS(130,220,ad));h+=wF*(-70*asSS(72,150,ad));}
  else{h+=-wC*(.44*Math.max(0,ad-6)*(1-.4*asSS(30,140,ad)));h+=-wD*.12*Math.max(0,ad-9);
   const e=asEdgeR(s);h+=wE*(-.105*Math.max(0,Math.min(ad,e)-6.5)-9*asSS(e-9,e+7,ad)-88*asSS(e,e+58,ad));}
+ const e9=asSS(P.END-70,P.END,s);if(e9>0)h-=e9*(9*asSS(7,16,ad)+80*asSS(14,46,ad));
  const k=lerp(.45,1,Math.max(wE,wC*.8))*(side<0?1-.62*wE:1);return h+asRoll(x,z,ad)*k*(1-.75*wF*asSS(90,60,ad));}
 function asProf(lv){if(AS19.prof&&AS19.ptsRef===pts&&AS19.lv===lv)return AS19.prof;AS19.ptsRef=pts;AS19.lv=lv;const N=pts.length,seed=lv.key.length*131+7,Pq=[[],[]];
  const lim=[new Float32Array(N),new Float32Array(N)];
@@ -71,7 +72,9 @@ function asCol(s,side,c,d,h,slope,x,z){const G=AS_G,P=AS_P,n1=asNz(x,z,.021,8)*.
 function asTerrain(lv){v19RmTerrain();const N=pts.length,P=asProf(lv),NR=Math.ceil((N-1)/2)+1;AS19.terr=[];
  for(const side of[1,-1]){const si=side>0?0:1,grp=splitGrid(NR,AS_NC,(r2,c)=>{const r=Math.min(r2*2,N-1),p=pts[r],F=P[si][r],d=F.D[c],h=F.H[c],x=p.x+side*d*Math.cos(p.h),z=p.z-side*d*Math.sin(p.h);
    const sl=c>3?Math.abs(h-F.H[c-1])/Math.max(.3,d-F.D[c-1]):0;let col=F.kind==='urban'?v19Col('urban',Math.min(c,11),1,asNz(x,z,.05,11)*.5+.5,h):asCol(p.s,side,c,d,h,sl,x,z);
-   return{x,y:p.y+h,z,c:col,u:d/9,v:p.s/9};},MAT.terrain,60);asGw(grp,side,P[si],NR);world.add(grp);AS19.terr.push(grp);}}
+   return{x,y:p.y+h,z,c:col,u:d/9,v:p.s/9};},MAT.terrain,60);asGw(grp,side,P[si],NR);world.add(grp);AS19.terr.push(grp);}
+ {const n=pts.length-1,p=pts[n],ch=Math.cos(p.h),sh=Math.sin(p.h),DD=[-150,-96,-60,-36,-20,-9,-4,0,4,9,20,36,60,96,150],row=(si,ad)=>{const F=P[si][n];let pd=0,ph=0;for(let c=0;c<AS_NC;c++){if(F.D[c]>=ad)return lerp(ph,F.H[c],(ad-pd)/Math.max(.01,F.D[c]-pd));pd=F.D[c];ph=F.H[c];}return ph;};
+  const nose=splitGrid(9,DD.length,(r,c)=>{const d=DD[c],t=r/8,f=t*t*100-.3,x=p.x+d*ch+f*sh,z=p.z-d*sh+f*ch,h0=Math.abs(d)<3.8?-.12:row(d>0?0:1,Math.abs(d)),h=h0-(6*asSS(.1,.4,t)+84*asSS(.3,1,t))+asRoll(x,z,20+f)*.4*t;return{x,y:p.y+h,z,c:asCol(p.s,1,6,12+f,h,asSS(.25,.6,t)*.9,x,z),u:d/9,v:f/9};},MAT.terrain,60);world.add(nose);}}
 // 接 [1.9-GND] 草地：自己指定哪裡是草（gw）、沿坡面的座標（gq）；沒有那一段時只是多兩個用不到的值。w＝保留一半頂點顏色（嫩綠、雲影、林床都在頂點顏色裡）
 function asGw(grp,side,P,NR){const N=pts.length,q=new Float32Array(NR*AS_NC*2),w=new Uint8Array(NR*AS_NC*4),b=v=>clamp(v,0,1)*255;
  for(let r2=0;r2<NR;r2++){const r=Math.min(r2*2,N-1),p=pts[r],F=P[r],ch=Math.cos(p.h),sh=Math.sin(p.h),urb=F.kind==='urban',rim=asSS(AS_P.E-40,AS_P.E,p.s),fw=asSS(AS_P.C-80,AS_P.C+10,p.s)*(1-asSS(AS_P.E-190,AS_P.E-30,p.s));let g=0;
