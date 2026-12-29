@@ -11,5 +11,6 @@ const SC={
  snownight:{lv:'citysnow',s:300,kmh:30,snow:1,tod:'night'},
 };
 for(const k of Object.keys(SC))SC[k+'_in']=Object.assign({},SC[k],{ck:1});
-if(process.env.REF19)Object.assign(SC,{rain:{lv:'rain',s:640,kmh:40,tod:'night'}});   // [1.9-REF] 雨夜（平常不列，編號不變）
+const NR="try{G19.rain.m.material.visible=false;}catch(e){}try{V19_RAIN.material.visible=false;}catch(e){}";   // 雨絲每次拍的位置不同，會被當成閃 → 藏起來只量路面和車
+if(process.env.REF19)Object.assign(SC,{rain:{lv:'rain',s:640,kmh:40,tod:'night',mid:NR},wet70:{lv:'endless',s:2541,kmh:30,tod:'night',pre:'endlessSeedNext=70',mid:NR}});   // [1.9-REF] 雨夜（平常不列，編號不變）
 module.exports={SC};

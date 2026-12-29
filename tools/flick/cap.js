@@ -25,7 +25,7 @@ if(require.main===module)(async()=>{
    (aa?`{const g=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/.test(t))o=Object.assign({},o,{antialias:true});return g.call(this,t,o);};}`:'');
   const {br,pg,errs}=await open(3,init);
   try{for(const k of list){const S=SC[k];if(!S){console.log('no scene',k);continue;}const t0=Date.now(),dir=path.join(OUT,k+'_'+cfg);fs.rmSync(dir,{recursive:true,force:true});fs.mkdirSync(dir,{recursive:true});
-   const info=await pg.evaluate(([S,o])=>window.__FL.setup(S,o),[S,{pr,near,warm:WARM,idx:Object.keys(SC).indexOf(k)}]);
+   if(S.pre)await pg.evaluate(js=>window.__ev(js),S.pre);const info=await pg.evaluate(([S,o])=>window.__FL.setup(S,o),[S,{pr,near,warm:WARM,idx:Object.keys(SC).indexOf(k)}]);if(S.mid)await pg.evaluate(js=>{window.__ev(js);for(let i=0;i<5;i++)window.__FL.step();},S.mid);   // [1.9-REF] pre／mid：開關前、開拍前要做的事（固定路線種子、擺車、藏雨絲）
    const meta=[];
    if(process.env.ENC){for(let f=0;f<N;f+=4){const a=await pg.evaluate(([n,Q])=>{const o=[],c=window.__ev('renderer').domElement;for(let i=0;i<n;i++){window.__FL.step();o.push(c.toDataURL('image/jpeg',Q).split(',')[1]);}return o;},[Math.min(4,N-f),+process.env.ENC]);a.forEach((b,i)=>fs.writeFileSync(path.join(dir,'f'+String(f+i).padStart(4,'0')+'.jpg'),Buffer.from(b,'base64')));}}   // ENC=0.97：連續很多格（做影片）存 JPEG
    else for(let f=0;f<N;f++){const r=await pg.evaluate(STEP=>{const E=window.__ev;for(let i=0;i<STEP;i++)window.__FL.step();const R=E('renderer'),gl=R.getContext(),c=R.domElement,w=c.width,h=c.height,b=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,b);
