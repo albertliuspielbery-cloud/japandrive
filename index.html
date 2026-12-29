@@ -41460,6 +41460,140 @@ try{const _cp=coachPolicy;coachPolicy=function(){const f=_cp.apply(this,argument
   if(M18C.b>0){f.thr=Math.min(.9,f.thr+M18C.b);if(u<2.2&&M18C.b>.06&&!guide.quiet)guide.say=M18_CLIMB;}}catch(e){m18Log(e,'climb');}return f;};}catch(e){m18Log(e,'coach climb');}
 try{if(window.__dojo)window.__dojo.m18={M18,M18T,M18W,M18P,M18C};}catch(e){m18Log(e,'dojo');}
 /* ===== [1.8-MERGE] end ===== */
+/* ===== [1.9-GND] 草地和山坡：深淺、割過沒割過、草叢、裸土、岩石（使用者 2026-12-29：「可以 依建議」） =====
+   原本：地形（MAT.terrain）是 Lambert＋頂點顏色＋雪地細粒貼圖，橫向只有 11～12 個頂點、最寬一格 25 m → 整片同一個綠；細粒貼圖在寬的格子上被拉長成橫條；
+         地形外面的大平面（3 km 見方）是單一顏色。[VIS] v24 的色斑每個像素算 3 次亂數雜訊（12 個 sin），只認「很綠」的地方，秋天的枯草認不到。
+   改法：一張 512 的地面貼圖（程式產生，四個通道各放一種圖樣，都做成平均 0.5、有 mipmap）——
+         R 草葉、G 大片深淺、B 草叢、A 裸土／岩石。同一張用三種大小取樣：約 210 m、47 m、3.2 m 一輪，方向錯開，看不出重複；遠處 mipmap 自動變成平均色，不會有顆粒。
+         顏色由「調色盤」決定（夏、秋…），不再靠頂點顏色；頂點多帶兩個值：gq＝沿坡面量的貼圖座標（陡坡不拉長）、gw＝（草的比重、可以露岩石、離路緣距離（沿坡面）、保留原本顏色）。
+         大平面用同一套，跟地形接起來看不出邊。
+   畫質：標準＝三次取樣（換掉原本 12 個 sin 的雜訊和雪地閃光）；高畫質、極高＝再加草叢的受光面（往太陽方向多取一次）和 14 m 內的草葉。
+   路邊矮草：原本就有的一批草叢（[VIS] v22，一次繪製）換成真的草葉三角形，放到路肩邊（高速公路原本埋在土堤裡看不到）。高 0.15～0.4 m，沒有碰撞（本來就輾得過）。
+   哪些關：GND.use 裡有的關，或關卡自己寫 lv.gnd19={…}。雪地、沒列的關完全照舊（著色器裡一個開關）。接法見 tools/gnd19/README.md。
+   每個效果的開關：GND.on（全部）、relief（受光面）、near（近處草葉）、tuft（矮草）、plane（大平面）、mtn（遠山）；載入前 window.__GND_OFF=1＝全部關。 */
+const GND={on:!window.__GND_OFF,relief:true,near:true,tuft:true,plane:true,mtn:true,cfg:null,ms:0,texMs:0,nTuft:0,err:0,
+ K:{value:0},Q:{value:0},M:{value:0},T:{value:null},A:{value:new THREE.Vector4()},B:{value:new THREE.Vector4()},C:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector3())},
+ // 調色盤（線性色）：深草、一般草、枯草、裸土、岩石、路邊砂土
+ pal:{summer:[[.095,.165,.038],[.185,.25,.066],[.32,.305,.12],[.235,.175,.105],[.27,.25,.215],[.27,.245,.20]],
+      autumn:[[.17,.165,.055],[.29,.235,.085],[.43,.335,.15],[.23,.16,.095],[.25,.215,.165],[.27,.24,.195]]},
+ // dry＝枯草多寡（−.3～.3）、mow＝路邊割過的草多寬（m，0＝沒割）、soil＝陡坡露土、rock＝陡坡露岩石（0～1）、edge＝路邊砂土到離路緣幾公尺、wind＝草浪
+ def:{pal:'summer',dry:0,mow:6,soil:.35,rock:.5,edge:.25,wind:1,tuft:1},
+ use:{hwy:{mow:5,rock:0,soil:0,edge:.06},fuji:{pal:'autumn',dry:.06,mow:3,rock:.5,edge:1.6}}};
+function gndLog(e,w){if(GND.err++<4){console.warn('[1.9-GND]',w,e);try{__elog(e,'gnd '+w);}catch(_){}}}
+function gndCfg(lv){if(!GND.on||!lv||lv.quiz||lv.pad||!f24Sum(lv))return null;const u=lv.gnd19||GND.use[lv.key];return u?Object.assign({},GND.def,u):null;}
+/* ---------- 地面貼圖（第一次用到才做；四個通道都能左右上下接起來） ---------- */
+function gndTexData(S){const R=rng(1909),n=S*S,o=new Uint8Array(n*4),A=()=>new Float32Array(n),W=S-1;
+ // 可接的雜訊：f0 格起，每層格數加倍、強度減半（格子之間平滑內插）
+ const fbm=(f0,oct,g)=>{const a=A();let am=1;for(let k=0,f=f0;k<oct;k++,f*=2,am*=g){const L=new Float32Array(f*f);for(let i=0;i<L.length;i++)L[i]=R()-.5;const xi=new Int32Array(S),xj=new Int32Array(S),xt=new Float32Array(S);
+   for(let i=0;i<S;i++){const p=i/S*f,q=Math.floor(p),t=p-q;xi[i]=q;xj[i]=(q+1)%f;xt[i]=t*t*(3-2*t);}
+   for(let y=0,j=0;y<S;y++){const a0=xi[y]*f,b0=xj[y]*f,v=xt[y];for(let x=0;x<S;x++,j++){const u=xt[x],p=L[a0+xi[x]],q=L[b0+xi[x]];a[j]+=am*((p+(L[a0+xj[x]]-p)*u)*(1-v)+(q+(L[b0+xj[x]]-q)*u)*v);}}}return a;};
+ // 照名次攤平：0～1 各佔一樣多的面積（門檻＝面積比例），平均剛好 0.5
+ const flat=a=>{let lo=1e9,hi=-1e9;for(let i=0;i<n;i++){if(a[i]<lo)lo=a[i];if(a[i]>hi)hi=a[i];}const H=new Uint32Array(2048),k=2047/(hi-lo||1);for(let i=0;i<n;i++)H[(a[i]-lo)*k|0]++;const C=new Float32Array(2048);let s=0;for(let i=0;i<2048;i++){C[i]=(s+H[i]/2)/n;s+=H[i];}for(let i=0;i<n;i++)a[i]=C[(a[i]-lo)*k|0];return a;};
+ const mean=(a,k)=>{let s=0;for(let i=0;i<n;i++)s+=a[i];s/=n;for(let i=0;i<n;i++)a[i]=.5+(a[i]-s)*k;return a;};
+ // B 草叢：大小不一的草墩（高的蓋過低的），邊緣用雜訊打散，不會像石頭
+ const cl=A(),nz=fbm(24,3,.6);for(let i=0,m=S*S/300|0;i<m;i++){const cx=R()*S,cy=R()*S,r=S*(.02+.055*R()*R()),h=.35+.65*R(),r2=Math.ceil(r*1.25);
+  for(let y=-r2;y<=r2;y++)for(let x=-r2;x<=r2;x++){const j=((cy+y)&W)*S+((cx+x)&W),d=(x*x+y*y)/(r*r)+nz[j]*1.1;if(d>=1)continue;const z=h*(1-(d<0?0:d))+.12*nz[j];if(z>cl[j])cl[j]=z;}}
+ for(let j=0;j<n;j++)cl[j]+=nz[j]*.22;
+ // R 草葉：從根（暗）到尖（亮）的短線，順著草浪的方向偏一邊，蓋在草叢的明暗上
+ const bl=A(),fl=fbm(4,2,.5);for(let j=0;j<n;j++)bl[j]=.16+.2*cl[j];
+ for(let i=0,m=S*S/22|0;i<m;i++){let x=R()*S,y=R()*S;const j0=(y&W)*S+(x&W),a=.9+fl[j0]*3+(R()-.5)*1.5,l=S*(.012+.03*R()),dx=Math.cos(a),dy=Math.sin(a),b0=.1+.25*cl[j0]+.12*R(),b1=b0+.3+.4*R(),k=Math.ceil(l);
+  for(let t=0;t<k;t++){const j=(y&W)*S+(x&W),v=b0+(b1-b0)*t/k;bl[j]=v;x+=dx+(t/k)*.25;y+=dy;if(x<0)x+=S;if(y<0)y+=S;}}
+ mean(bl,1);mean(cl,.95);const g=flat(fbm(3,6,.55)),s=flat(fbm(5,6,.6));const c=v=>v<0?0:v>1?255:v*255+.5|0;
+ for(let j=0;j<n;j++){o[j*4]=c(bl[j]);o[j*4+1]=c(g[j]);o[j*4+2]=c(cl[j]);o[j*4+3]=c(s[j]);}return o;}
+function gndTex(){if(GND.T.value)return GND.T.value;const t0=performance.now(),S=512,t=new THREE.DataTexture(gndTexData(S),S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;
+ GND.texMs=+(performance.now()-t0).toFixed(1);return GND.T.value=t;}
+/* ---------- 著色器 ---------- */
+// w＝世界座標、nn＝世界法線、q＝沿坡面的座標、g＝gw、vc＝頂點顏色、cam＝鏡頭、sn＝太陽方向
+const GND_GLSL=`
+uniform sampler2D gndT;uniform float gndK,gndQ;uniform vec4 gndA,gndB;uniform vec3 gndC[6];
+vec3 gndCol(vec3 w,vec3 nn,vec2 q,vec4 g,vec3 vc,vec3 cam,vec3 sn){
+ float D=distance(cam,w),st=1.-clamp(abs(nn.y),0.,1.),e=g.z*40.;
+ vec4 A=texture2D(gndT,w.xz*.00474+.13),B=texture2D(gndT,vec2(w.x*.8+w.z*.6,w.z*.8-w.x*.6)*.0213+.37);
+ q+=(B.ga-.5)*1.7;vec2 u=q*.4;vec4 T=texture2D(gndT,u);
+ float n1=A.g*.62+B.g*.38,n2=A.a*.4+B.a*.6;
+ float mow=1.-smoothstep(-.7,.7,e-gndA.y-(B.g-.5)*4.);   // 1＝割過的草
+ vec3 c=mix(gndC[0],gndC[1],smoothstep(.22,.62,n1+mow*.12));c=mix(c,gndC[2],smoothstep(.6,.86,n1*.75+n2*.25+gndA.x)*.85);
+ float f=(T.r-.5)*mix(1.15,.8,mow)+(T.b-.5)*mix(.75,.22,mow);
+ // 草浪：順著坡、拉長的亮條（沒割的草才有）
+ f+=(texture2D(gndT,vec2(w.x*.35+w.z*.94,(w.z*.35-w.x*.94)*.22)*.031).g-.5)*.34*gndB.y*(1.-mow);
+ c=mix(c,vc,g.w);   // 林床、遠坡：保留原本顏色，只加明暗
+ // 裸土、岩石：雜訊高的地方，越陡越多
+ float so=smoothstep(.8,.94,n2+(T.a-.5)*.3+st*gndA.z*2.2)*(1.-g.w);c=mix(c,gndC[3]*(.8+.4*T.a),so*.85);
+ float rk=g.y*gndA.w*smoothstep(.5,.72,st*1.35+(B.a-.5)*.55+(T.a-.5)*.25);if(rk>0.){float ly=texture2D(gndT,vec2(q.x*.02+q.y*.02,w.y*.11)).a;c=mix(c,gndC[4]*(.55+.5*ly+.45*T.a),rk);}
+ // 路邊：砂土和草犬牙交錯
+ float ed=1.-smoothstep(gndB.x+.02,gndB.x+.42,e+(T.b-.5)*.55+(B.a-.5)*.5);c=mix(c,gndC[5]*(.8+.4*T.a),ed);
+ float gr=1.-.6*max(max(so,rk),ed);
+#ifdef GND_HI
+ if(gndQ>.5){if(D<70.){vec4 T2=texture2D(gndT,u+normalize(sn.xz+1e-4)*.011);f+=((T.b-T2.b)*.95+(T.r-T2.r)*.25)*(1.-smoothstep(40.,70.,D));}
+  if(gndQ>1.5&&D<14.){vec4 N=texture2D(gndT,q.yx*.87+.21);f+=(N.r-.5)*.6*(1.-smoothstep(6.,14.,D));}}
+#endif
+ return c*max(1.+f*gr,.25);}
+`;
+function gndUni(sh){const u=sh.uniforms;u.gndT=GND.T;u.gndK=GND.K;u.gndQ=GND.Q;u.gndA=GND.A;u.gndB=GND.B;u.gndC=GND.C;}
+/* 掛在地形材質上：開了才算，關著（雪地、沒列的關）只多一個判斷。開著的時候，雪地用的閃光、細噪聲、[VIS] v24 的色斑都跳過 */
+{const prev=MAT.terrain.onBeforeCompile;MAT.terrain.onBeforeCompile=function(sh,r){if(prev)prev.call(this,sh,r);if(!GND.on)return;gndUni(sh);let f=sh.fragmentShader;const rep=(a,b)=>{if(f.includes(a))f=f.replace(a,()=>b);else gndLog(a.slice(0,40),'miss');};
+  rep('if(f24g>.5){','if(f24g>.5&&gndK<.5){');rep('if(vsNzK>0.){vec3 nd','if(vsNzK>0.&&gndK<.5){vec3 nd');rep('if(dist<42.){vec3 cp','if(gndK<.5&&dist<42.){vec3 cp');
+  rep('#include <color_fragment>','#include <color_fragment>\n\tif(gndK>.5&&vGw.x>.004)diffuseColor.rgb=mix(diffuseColor.rgb,gndCol(vSpW,vSpN,vGq,vGw,vColor,spCam,spSun),vGw.x);');
+  sh.fragmentShader='#define GND_HI\nvarying vec2 vGq;varying vec4 vGw;\n'+GND_GLSL+f;
+  sh.vertexShader='attribute vec2 gq;attribute vec4 gw;varying vec2 vGq;varying vec4 vGw;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvGq=gq;vGw=gw;');};
+ const pk=MAT.terrain.customProgramCacheKey;MAT.terrain.customProgramCacheKey=function(){return(GND.on?'gnd19|':'')+(pk?pk.call(this):'');};MAT.terrain.needsUpdate=true;}
+// 大平面（3 km 見方、單色）：同一套顏色，整片當作沒割的草
+function gndPlaneMat(){if(GND.pm)return GND.pm;const m=new THREE.MeshLambertMaterial({color:0xffffff});m.userData.shared=true;m.customProgramCacheKey=()=>'gnd19p';
+ m.onBeforeCompile=sh=>{gndUni(sh);sh.uniforms.spCam=VIS_SPK.spCam;sh.uniforms.spSun=VIS_SPK.spSun;sh.vertexShader='varying vec3 vGp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvGp=(modelMatrix*vec4(transformed,1.)).xyz;');
+  sh.fragmentShader='varying vec3 vGp;uniform vec3 spCam,spSun;\n'+GND_GLSL+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n\tdiffuseColor.rgb=gndCol(vGp,vec3(0.,1.,0.),vGp.xz,vec4(1.,0.,1.,0.),vec3(0.),spCam,spSun);');};return GND.pm=m;}
+/* ---------- 每個頂點：gq、gw ---------- */
+// 顏色看得出是不是草：灰的（水泥、柏油、人行道、砂、水、雪）＝0；很暗的（林床、樹林色）＝保留原本顏色
+function gndCls(r,g,b,o){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx>0?(mx-mn)/mx:0,l=.3*r+.5*g+.2*b;o[0]=b>=mx?0:clamp((sat-.32)/.1,0,1);o[1]=1-clamp((l-.2)/.07,0,1);return o;}
+// 一片網格（一列＝沿路、一欄＝往路外；gridMesh／splitGrid 做的都是）。已經自己帶 gw 的（關卡自己指定）不動
+function gndAttr(geos,lv,cf){const g=geos[0],P=g.attributes.position,C=g.attributes.color,I=g.index;if(!P||!C||!I||g.attributes.gw)return 0;const n=P.count,p=P.array,c=C.array,cs=C.itemSize,ia=I.array,cols=Math.max(ia[1],ia[2])-ia[0],rows=n/cols,grid=cols>=5&&cols<=24&&rows===Math.floor(rows)&&rows>2,q=new Float32Array(n*2),w=new Uint8Array(n*4),k=[0,0],wall=lv.g19&&!lv.v19;
+ if(!grid){for(let i=0;i<n;i++){q[i*2]=p[i*3];q[i*2+1]=p[i*3+2];gndCls(c[i*cs],c[i*cs+1],c[i*cs+2],k);w[i*4]=k[0]*255;w[i*4+2]=255;w[i*4+3]=k[1]*255;}}
+ else for(let r=0;r<rows;r++){const a=r*cols,x0=p[a*3],y0=p[a*3+1],z0=p[a*3+2],e=(a+cols-1)*3;let dx=p[e]-x0,dz=p[e+2]-z0;const l=Math.hypot(dx,dz)||1;dx/=l;dz/=l;let s=0;
+  for(let j=0;j<cols;j++){const i=a+j,i3=i*3;if(j)s+=Math.hypot(p[i3]-p[i3-3],p[i3+1]-p[i3-2],p[i3+2]-p[i3-1]);q[i*2]=x0+dx*s;q[i*2+1]=z0+dz*s;gndCls(c[i*cs],c[i*cs+1],c[i*cs+2],k);
+   const up=Math.abs(p[i3+1]-y0),nat=j>=3&&up>1.2&&c[i*cs]>=c[i*cs+2];let W=k[0],K=k[1];if(nat&&W<1&&c[i*cs]>.3){W=1;K=0;}   // 坡上的「岩石」頂點：改由著色器依陡度露岩石
+   if(wall&&j>0&&c[i*cs]>=c[i*cs+2]*.98&&c[i*cs]<.7&&c[i*cs]>.3){W=1;K=0;}if(wall&&j===0)W=1;
+   w[i*4]=W*255;w[i*4+1]=nat?255:0;w[i*4+2]=Math.min(255,s/40*255);w[i*4+3]=K*255;}}
+ const qa=new THREE.BufferAttribute(q,2),wa=new THREE.BufferAttribute(w,4,true);for(const G of geos){G.setAttribute('gq',qa);G.setAttribute('gw',wa);}return n;}
+/* ---------- 建好世界之後 ---------- */
+function gndApply(lv){const cf=GND.cfg=gndCfg(lv);GND.K.value=cf?1:0;GND.M.value=cf&&GND.mtn?1:0;if(!cf||!world)return;const t0=performance.now();gndTex();const pl=GND.pal[cf.pal]||(Array.isArray(cf.pal)?cf.pal:GND.pal.summer);for(let i=0;i<6;i++)GND.C.value[i].fromArray(pl[i]);
+ GND.A.value.set(cf.dry,cf.mow,cf.soil,cf.rock);GND.B.value.set(cf.edge,cf.wind,0,0);const by=new Map();world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.material!==MAT.terrain)return;const P=o.geometry.attributes.position;let a=by.get(P);if(!a)by.set(P,a=[]);a.push(o.geometry);});
+ if(GND.mtn){gndMtn(sky.userData.mtnMat);gndMtn(HQ.mtn);}GND.nv=0;for(const a of by.values())try{GND.nv+=gndAttr(a,lv,cf);}catch(e){gndLog(e,'attr');}
+ if(GND.plane)for(const o of world.children){const g=o.geometry;if(o.isMesh&&g&&g.type==='PlaneGeometry'&&g.parameters.width>=3000&&o.material.isMeshLambertMaterial&&!o.material.map&&o.material!==GND.pm){const m=o.material;o.material=gndPlaneMat();o.receiveShadow=false;if(!Object.values(MAT).includes(m)&&!(m.userData&&m.userData.shared))m.dispose();GND.planeN=(GND.planeN||0)+1;break;}}
+ try{gndMedian(lv);}catch(e){gndLog(e,'median');}
+ if(GND.tuft&&cf.tuft)try{gndTufts(lv,cf);}catch(e){gndLog(e,'tuft');}
+ GND.ms=+(performance.now()-t0).toFixed(1);}
+// 地形在 (s,d) 的高度：直接從畫的網格取（土堤、v19、日光那種都對得上）
+function gndRowFn(){const N=pts.length,G=[null,null];for(const g of world.children){if(!g.isGroup||!g.children[0]||g.children[0].material!==MAT.terrain)continue;const ge=g.children[0].geometry,P=ge.attributes.position,ia=ge.index.array,cols=Math.max(ia[1],ia[2])-ia[0],rows=P.count/cols;let st=0;if(rows===N)st=1;else if(rows===Math.ceil((N-1)/2)+1)st=2;if(!st)continue;const p=pts[0],a=P.array,k=(cols-1)*3,si=(a[k]-p.x)*Math.cos(p.h)-(a[k+2]-p.z)*Math.sin(p.h)>=0?0:1;if(!G[si]||G[si].rows<rows)G[si]={a,cols,rows,st};}
+ return(s,si,d,o)=>{const g=G[si];if(!g)return false;const r=clamp(Math.round(s/g.st),0,g.rows-1),b=r*g.cols*3,a=g.a;let x0=a[b],z0=a[b+2],pd=0;for(let c=1;c<g.cols;c++){const i=b+c*3,q=Math.hypot(a[i]-x0,a[i+2]-z0);if(q>=d){const t=(d-pd)/Math.max(1e-3,q-pd),j=i-3;o.x=a[j]+(a[i]-a[j])*t;o.y=a[j+1]+(a[i+1]-a[j+1])*t;o.z=a[j+2]+(a[i+2]-a[j+2])*t;o.st=Math.abs(a[i+1]-a[j+1])/Math.max(.05,q-pd);return true;}pd=q;}return false;};}
+/* ---------- 路邊矮草：草葉是真的三角形（不用鏤空貼圖），一叢 8 葉；只畫車子前後那一段，30～50 m 慢慢縮到沒有（遠處細葉子會閃） ---------- */
+function gndTuftGeo(){if(GND.tg)return GND.tg;const R=rng(88),P=[],C=[],N=[];for(let i=0;i<8;i++){const a=i/8*6.283+R()*.6,b=a+1.57+(R()-.5),r=.02+.07*R(),w=.016+.012*R(),h=.62+.38*R(),ln=.18+.3*R(),x=Math.cos(a)*r,z=Math.sin(a)*r,k=.5+.12*R(),t=1.05+.3*R();
+  P.push(x-Math.cos(b)*w,-.12,z-Math.sin(b)*w,x+Math.cos(b)*w,-.12,z+Math.sin(b)*w,x+Math.cos(a)*ln*h,h,z+Math.sin(a)*ln*h);C.push(k,k,k*.9,k,k,k*.9,t,t,t*.92);for(let j=0;j<3;j++)N.push(0,1,0);}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.userData.shared=true;return GND.tg=g;}
+function gndTuftMat(){if(GND.tm)return GND.tm;const m=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide});m.userData.shared=true;m.customProgramCacheKey=()=>'gnd19t';
+ m.onBeforeCompile=sh=>{sh.uniforms.spCam=VIS_SPK.spCam;sh.vertexShader='uniform vec3 spCam;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\t{float d=distance(spCam,(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).xyz);transformed*=1.-smoothstep(30.,50.,d);}').replace('#include <defaultnormal_vertex>','vec3 transformedNormal=normalMatrix*vec3(0.,1.,0.);');};return GND.tm=m;}
+function gndTufts(lv,cf){const old=V22S.tuft,R=rng(1977),at=gndRowFn(),q={x:0,y:0,z:0,st:0},M=[],C=[],S=[],L0=lv.v19,pl=GND.C.value,mt=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),V=new THREE.Vector3(),W=new THREE.Vector3(),lo=cf.tuftD||(L0?1.62:.38),wd=L0?1.7:1.5;
+ for(let s=4;s<totalLen-4;s+=.55)for(const si of[0,1]){if(inCrossing(s)||inBridge(s))continue;const side=si?-1:1;if(L0){const k=lv.land(Math.round(s),side);if(k==='urban'||k==='coast')continue;if(lv.tunnel&&s>lv.tunnel.s0-6&&s<lv.tunnel.s1+6)continue;}
+   const n=vnoise(s*.13,si*7,31);if(R()>n*1.5-.12)continue;const c0=lo+Math.pow(R(),1.6)*wd,m=2+(R()*3|0);for(let k=0;k<m;k++){if(!at(s+(R()-.5)*.8,si,Math.max(lo*.8,c0+(R()-.5)*.5),q)||q.st>2.5)continue;const h=(.17+.2*R())*(.7+.6*n)*cf.tuft,w=(.5+.35*R())*Math.min(1,.4+h*1.6);
+    E.set((R()-.5)*.25,R()*6.3,(R()-.5)*.25);mt.compose(V.set(q.x,q.y,q.z),Q.setFromEuler(E),W.set(w,h,w));M.push(...mt.elements);const t=R()*R(),l=1.05+.35*R(),a=pl[1],b=pl[2];C.push((a.x+(b.x-a.x)*t)*l,(a.y+(b.y-a.y)*t)*l,(a.z+(b.z-a.z)*t)*l);S.push(s);}}
+ if(!S.length)return;const T=GND.tf={M:new Float32Array(M),C:new Float32Array(C),S:new Float32Array(S),at:-1e9,im:null},cap=Math.min(S.length,900),im=T.im=new THREE.InstancedMesh(gndTuftGeo(),gndTuftMat(),cap);
+ im.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3),3).setUsage(THREE.DynamicDrawUsage);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.count=0;im.frustumCulled=false;im.receiveShadow=true;im.userData.v22=1;im.userData.lbNo=1;im.name='gndTuft';world.add(im);
+ if(old&&old.parent){old.parent.remove(old);old.dispose();}V22S.tuft=im;GND.nTuft=S.length;gndTuftWin();}
+// 車子每前進 6 m 換一次要畫的那一段（後 14 m～前 58 m）；清單照里程排好，整段複製
+function gndTuftWin(){const T=GND.tf;if(!T||!T.im.parent)return;const s=sim.s;if(Math.abs(s-T.at)<6)return;T.at=s;const S=T.S,n=S.length,f=v=>{let a=0,b=n;while(a<b){const m=a+b>>1;if(S[m]<v)a=m+1;else b=m;}return a;},i0=f(s-14),i1=Math.min(f(s+58),i0+T.im.instanceMatrix.count),im=T.im;
+ im.instanceMatrix.array.set(T.M.subarray(i0*16,i1*16));im.instanceColor.array.set(T.C.subarray(i0*3,i1*3));im.count=i1-i0;for(const a of[im.instanceMatrix,im.instanceColor]){a.updateRange.offset=0;a.updateRange.count=Math.max(a.itemSize,(i1-i0)*a.itemSize);a.needsUpdate=true;}}
+/* 高速公路：主線和中央分隔帶之間差 9 公分、沒有側面，從縫裡看到底下的大平面（原本就有一條淡綠線）→ 分隔帶靠路那一排放低接到路面 */
+function gndMedian(lv){if(!lv.hw)return;for(const o of world.children){if(!o.isMesh||!(o.material===MAT.road||o.material===MAT.roadGloss||o.material===MAT.roadWet))continue;const P=o.geometry.attributes.position,I=o.geometry.index;if(!I||Math.max(I.array[1],I.array[2])-I.array[0]!==6)continue;for(let i=0;i<P.count;i+=6)P.array[i*3+1]-=.095;P.needsUpdate=true;GND.med=(GND.med||0)+1;}}
+/* ---------- 遠山：原本是頂點顏色的漸層，像噴漆 → 加樹冠的粒狀和林相深淺（同一張地面貼圖取兩次） ---------- */
+function gndMtn(m){if(!m||m.userData.gnd)return;m.userData.gnd=1;const a='vec3 c=cc0*mix(mSh,mLit',f=m.fragmentShader,v=m.vertexShader;if(!f.includes(a)||!v.includes('vC=color;')){gndLog(a,'miss');return;}
+ m.uniforms.gndT=GND.T;m.uniforms.gndM=GND.M;m.vertexShader='varying vec3 vGm;\n'+v.replace('vC=color;','vC=color;vGm=position;');
+ m.fragmentShader='uniform sampler2D gndT;uniform float gndM;varying vec3 vGm;\n'+f.replace(a,()=>`if(gndM>.5){float cn=texture2D(gndT,vec2(vGm.x+vGm.z*.35,vGm.z-vGm.x*.35+vGm.y*1.3)*.0135).b,pt=texture2D(gndT,vec2(vGm.x-vGm.y,vGm.z+vGm.y*.8)*.0041).g;
+  float w=smoothstep(.05,.4,l);vec3 g=v19Sea<1.5?mix(vec3(.07,.135,.05),vec3(.15,.215,.075),pt):mix(vec3(.10,.095,.035),mix(vec3(.27,.13,.04),vec3(.27,.21,.07),cn),smoothstep(.3,.75,pt));
+  cc0=mix(cc0,g*(.45+1.1*l),mix(.6,1.,w))*(.72+.56*cn);}`+a);m.needsUpdate=true;}
+{const _d=disposeWorld;disposeWorld=function(){GND.K.value=0;GND.M.value=0;GND.cfg=null;GND.tf=null;return _d.apply(this,arguments);};}
+{const _f=visFrame;visFrame=function(){const r=_f.apply(this,arguments);GND.Q.value=hqLevel()<1?0:(GND.relief?1:0)+(GND.relief&&GND.near?1:0);if(GND.tf)gndTuftWin();return r;};}
+// 包在 [1.8.1-FLICK]（四層）裡面：它要拿到最後的地形和草叢去切段
+queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(lv){const r=_b.apply(this,arguments);if(GND.on)try{visNoRand(()=>gndApply(lv));}catch(e){gndLog(e,'world');}return r;};})));
+if(window.__dojo)window.__dojo.GND=GND;
+/* ===== [1.9-GND] end ===== */
 /* ===== [1.8.1-FLICK] 畫面不要閃：反鋸齒、解析度不來回跳、遠處的雜訊淡掉 =====
    使用者（iPhone 1.8.0）：「有什麼辦法 畫質好 效能也好 畫面都要閃？」原因照閃爍計（tools/flick/）排：
    ⓪ 高畫質、極高：整片路面、草地、房子的顏色每一格在「偏藍／偏黃」之間換一次（1.1 起就有；30 fps 時最明顯）。
