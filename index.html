@@ -41754,6 +41754,18 @@ function bldF24Side(C,hw,hd,fl){const T=C.T,p=T([0,0,0]),Q=rng((Math.round(p[0]*
  for(const s of[-1,1]){const x=s*(hw+.03),q=(z0,y0,z1,y1,d,c,B)=>v21sQuad(B||C.L,T([x+s*d,y0,z0]),T([x+s*d,y0,z1]),T([x+s*d,y1,z1]),T([x+s*d,y1,z0]),c,T([0,(y0+y1)/2,(z0+z1)/2]));
   for(let f=1;f<fl;f++)q(-hd,f*2.75-.02,hd,f*2.75+.14,.005,bd);q(-hd,ht-.38,hd,ht,.004,dk);
   for(let f=0;f<fl;f++){const z=(f%2?-1:1)*hd*(.22+Q()*.25),y=f*2.75+1.0,w2=f?.62:.45,h=f?1.15:.8;q(z-w2-.09,y-.09,z+w2+.09,y+h+.09,.012,fr);q(z-w2,y,z+w2,y+h,.024,gl);if(C.W&&Q()<.42)q(z-w2+.04,y+.04,z+w2-.04,y+h-.04,.036,lt,C.W);}}}
+/* ---------- E. 路線市區的方塊樓（visCityBuildings；標準畫質用，高畫質已經改建）：同樣的盒子、同樣三角形數，換貼圖、窗放大到一層一開間、顏色照各地 ---------- */
+let BLD_CT=null;
+function bldCityTex(){if(BLD_CT)return BLD_CT;const t0=performance.now(),mk=(N,f)=>{const c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d');g.scale(N/512,N/512);f(g);const t=new THREE.CanvasTexture(c);t.encoding=VIS3_WIN[0].encoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=4;return t;},R=rng(1977),lit=[];for(let i=0;i<16;i++)lit.push(R()<.36);
+ const cell=f=>{for(let j=0;j<4;j++)for(let i=0;i<4;i++)f(i*128,j*128,j*4+i,(i+j*2)%4);};   // 每格一個開間、一層樓
+ const a=mk(512,g=>{const r=rng(1978);g.fillStyle='#f0ede6';g.fillRect(0,0,512,512);bSpk(g,0,0,512,512,2200,.05,r);cell((x,y,k,v)=>{g.save();g.translate(x,y);
+   if(v===1||v===2){g.fillStyle='#6b655c';g.fillRect(6,14,116,62);bWin(g,22,22,74,54,{fr:'#4a4c4e',k:lit[k]?[4,1]:[1,0],t:3,sill:0},r);bAC(g,98,56,22,18);g.fillStyle=bLin(g,0,14,0,60,[[0,'rgba(16,14,12,.72)'],[1,'rgba(16,14,12,0)']]);g.fillRect(6,14,116,62);g.fillStyle='#e6e1d6';g.fillRect(4,74,120,38);g.fillStyle='#fbf8f1';g.fillRect(4,72,120,3);g.fillStyle='rgba(20,18,16,.42)';g.fillRect(4,112,120,4);bDrip(g,8,76,112,30,4,.16,r);}
+   else{bWin(g,30,32,66,50,{fr:'#4a4c4e',k:lit[k]?[4,1]:[0,1],t:3},r);g.fillStyle='rgba(20,18,16,.32)';g.fillRect(26,24,74,5);bDrip(g,28,90,72,34,4,.18,r);}
+   g.fillStyle='rgba(60,54,46,.16)';g.fillRect(0,124,128,3);g.restore();});}),
+ b=mk(256,g=>{g.fillStyle='#000';g.fillRect(0,0,512,512);cell((x,y,k,v)=>{if(!lit[k])return;const q=v===1||v===2?[22,22,74,54]:[30,32,66,50];g.fillStyle=k%3?'#ffcf84':'#f2e6c8';g.fillRect(x+q[0],y+q[1],q[2],q[3]);g.fillStyle='#2a2018';g.fillRect(x+q[0]+q[2]/2-2,y+q[1],4,q[3]);});});
+ BLD.ms.tex+=performance.now()-t0;return BLD_CT=[a,b];}
+{const _c=visCityBuildings;visCityBuildings=function(lv){const n0=world?world.children.length:0,r=_c.apply(this,arguments);if(BLD.on&&BLD.F.block&&world)try{for(const m of world.children.slice(n0))if(m.material===VIS3_BLD)bldCity(m.geometry);}catch(e){bldLog(e,'city');}return r;};}
+function bldCity(g){const U=g.attributes.uv,C=g.attributes.color,n=U.count,c=[0,0,0];for(let i=0;i<n;i++){if(i%18===0){const q=v25c(bldSc().up[1]);c[0]=q[0];c[1]=q[1];c[2]=q[2];}U.setXY(i,U.getX(i)*.3125,U.getY(i)*.25);const k=(U.getY(i)>.01?.94:.62)*(i%18<6?1:.92);C.setXYZ(i,c[0]*k,c[1]*k,c[2]*k);}}
 /* ---------- 外牆顏色：原地換內容（亂數抽的次數不變） ---------- */
 const BLD_PAL={jp:['#ece7dc','#ddd5c6','#d0c9bb','#e6e3dc','#d2d4d1','#bac1c3','#e0d9ca','#cbc0ae','#f2eee6','#c0bbb0'],con:['#d6d3ca','#c7c4ba','#dcd5c5','#b9b7ae'],
  v25:['#ebe5d8','#d9cfbc','#dcd8cf','#c8baa2','#bfbdb6','#ab9b86','#83796d','#98a1a5','#bbc0bf','#e8e1d1','#cfbd9f'],hq:['#ebe5d8','#d9cfbc','#d2c6b0','#bfae95','#c4c0b7','#ab9f8b','#8b7f72','#98a1a5','#c5c9c8','#e7dfcd','#625c55','#4a4c50']};
@@ -41773,7 +41785,7 @@ function bldFs(k,hq){// 玻璃＝窗格範圍裡偏藍的地方（mipmap 平均�
   ${hq?`float bF=clamp(bq*11.-.77,0.,1.)*${Gm}*vBr.a;diffuseColor.rgb*=1.-bF;totalEmissiveRadiance+=vBr.rgb*bF;`:''}
  }`;}
 function bldUnpatch(m){const u=m&&m.userData;if(!u||u.bld==null)return;m.onBeforeCompile=u.bld0;if(u.bldK)m.customProgramCacheKey=u.bldK;else delete m.customProgramCacheKey;u.bld=null;m.needsUpdate=true;}
-function bldMats(){const on=BLD.on;for(const[m,k,h]of[[S2.mat,'s2',1],[R2.mat,'v25',1],[TN.mat,'tn',hqLevel()>=1]])if(m){if(on)bldPatch(m,k,h);else bldUnpatch(m);}}   // 每次進關：開的關套上、沒開的關還原
+function bldMats(){const on=BLD.on;{const t=on&&BLD.F.block?bldCityTex():VIS3_WIN;if(VIS3_BLD.map!==t[0]){VIS3_BLD.map=t[0];VIS3_BLD.emissiveMap=t[1];}}for(const[m,k,h]of[[S2.mat,'s2',1],[R2.mat,'v25',1],[TN.mat,'tn',hqLevel()>=1]])if(m){if(on)bldPatch(m,k,h);else bldUnpatch(m);}}   // 每次進關：開的關套上、沒開的關還原
 function bldPatch(m,k,hq){if(!m||!BLD.F.fx&&k!=='tn')return m;if(k==='tn'&&!BLD.F.block)return m;const u=m.userData,h=hq&&BLD.F.fx?1:0;if(u.bld===k+h)return m;if(u.bld==null){u.bld0=m.onBeforeCompile;u.bldK=Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey')?m.customProgramCacheKey:null;}u.bld=k+h;const p=u.bld0,pk=u.bldK;
  m.onBeforeCompile=function(sh,r){if(p)p.call(this,sh,r);sh.uniforms.uBn=BLD.u.uBn;if(h)sh.vertexShader=BLD_VS+sh.vertexShader.replace('#include <begin_vertex>',BLD_VM);sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n#ifdef USE_FOG\n fogDepth*='+(k==='tn'?'.74':'.84')+';\n#endif');
   if(k==='v25')sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','');   // 凹凸圖每像素多讀 3 次貼圖；接縫的明暗已經畫在貼圖裡 → 拿掉，抵玻璃反光的時間
