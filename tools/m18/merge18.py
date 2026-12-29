@@ -93,12 +93,17 @@ def check():
     if r.returncode:raise SystemExit(r.stderr[-1500:]+'\n檢查沒過')
     tags=re.findall(r'/\* ===== \[([^\]]+)\] end ===== \*/',s);assert len(tags)==len(set(tags)),'區塊重複'
     last=[t for t in tags if t in LAST];assert tags[len(tags)-len(last):]==last,('[1.8.1-FLICK] 要在最後面',tags[-3:]);tags=tags[:len(tags)-len(last)]   # 閃爍段包在最外層，一定放在 1.8 段落後面
+    v19=[t for t in tags if t.startswith('1.9-')];assert tags[len(tags)-len(v19):]==v19,('1.9 的段落要放在 1.8 後面、[1.8.1-FLICK] 前面',tags[-8:]);tags=tags[:len(tags)-len(v19)]
+    for t in v19:   # 1.9：原始檔在 tools/<小寫名稱>19/（有 inject.py 的才比）
+        d='tools/'+t[4:].lower()+'19'
+        if os.path.exists(d+'/inject.py'):DIRS[t]=d;assert src(t),('區塊和原始檔不一樣（改了 index.html 沒改原始檔？）',t)
+        else:print('  ⚠ 找不到',d+'/inject.py，沒比',t)
     mine=[t for t in tags if t in ORDER];assert mine==[t for t in ORDER if t in mine]==tags[-len(mine):],('1.8 段落順序不對',mine)
     bad=[t for t in mine if t in DIRS and not src(t)];assert not bad,('區塊和原始檔不一樣（改了 index.html 沒改原始檔？）',bad)
     for t,d in LAST.items():
         if t in last:DIRS[t]=d;assert src(t),('區塊和原始檔不一樣',t)
     if '1.8-MERGE' in mine:assert blk(s,'1.8-MERGE')==rd('tools/m18/merge18_block.js').rstrip('\n')+'\n','[1.8-MERGE] 和 merge18_block.js 不一樣'
-    print('1.8 段落',mine)
+    print('1.8 段落',mine,'1.9 段落',v19)
 if __name__=='__main__':
     k=sys.argv[1] if len(sys.argv)>1 else ''
     if k=='check':check();print('OK');sys.exit()
