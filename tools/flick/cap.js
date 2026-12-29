@@ -10,10 +10,10 @@ const N=+(process.env.N||8),WARM=+(process.env.WARM||40),STEP=+(process.env.STEP
 const {SC}=require('./scenes');
 const VT='window.__SCc='+JSON.stringify(SC.city)+';'+fs.readFileSync(path.join(__dirname,'vclock.js'),'utf8')+fs.readFileSync(path.join(__dirname,'page.js'),'utf8');
 const list=Object.keys(SC).filter(k=>WH==='all'||WH.split(',').includes(k));   // 照固定順序跑（虛擬時間只能往前）
-async function open(dpr,init){const src=fs.readFileSync(env.app,'utf8'),HOOK='window.__dojo={';if(src.split(HOOK).length!==2)throw new Error('hook');const dir=path.dirname(env.app),PAGE=path.join(dir,'__flick.html');
+async function open(dpr,init,co){const src=fs.readFileSync(env.app,'utf8'),HOOK='window.__dojo={';if(src.split(HOOK).length!==2)throw new Error('hook');const dir=path.dirname(env.app),PAGE=path.join(dir,'__flick.html');
  fs.writeFileSync(PAGE,src.replace(HOOK,'window.__ev=s=>eval(s);'+HOOK));
  const br=await chromium.launch({executablePath:env.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--force-color-profile=srgb','--ignore-gpu-blocklist']});
- const ctx=await br.newContext({viewport:{width:VW,height:VH},deviceScaleFactor:dpr,isMobile:true,hasTouch:true});const pg=await ctx.newPage();const errs=[];
+ const ctx=await br.newContext(Object.assign({viewport:{width:VW,height:VH},deviceScaleFactor:dpr,isMobile:true,hasTouch:true},co));const pg=await ctx.newPage();const errs=[];
  pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error')errs.push('console:'+m.text().slice(0,200));});
  await pg.route('https://**',r=>r.abort());await pg.addInitScript(init);await pg.goto('file://'+PAGE,{timeout:300000,waitUntil:'domcontentloaded'});
  await pg.waitForFunction(()=>window.__dojo&&window.__ev,null,{timeout:300000});await pg.waitForTimeout(600);return{br,pg,errs};}
