@@ -43,7 +43,7 @@ void aniSkin(){float y=(iB.x+.5)*uBs.y;aR0=vec4(0.);aR1=vec4(0.);aR2=vec4(0.);fo
 `,ANI_VB='transformed=vec3(dot(aR0,vec4(position,1.)),dot(aR1,vec4(position,1.)),dot(aR2,vec4(position,1.)));';
 /* 材質：q 1 高畫質以上（逐像素打光、毛的凹凸、輪廓一圈細毛的亮邊）、0 標準（頂點打光，毛流和花紋照樣有）
    fur：[毛的疏密, 一根一根的明暗, 一撮一撮的明暗, 輪廓毛邊] */
-function aniMat(q,fur,U){const m=q?new THREE.MeshStandardMaterial({roughness:.86,metalness:0,envMapIntensity:.25}):new THREE.MeshLambertMaterial();const V={uFt:{value:aniTex()},uFu:{value:new THREE.Vector4(...fur)},uN4Eye:N4.eye};m.userData.shared=true;m.userData.ani=1;
+function aniMat(q,fur,U){const m=q?new THREE.MeshStandardMaterial({roughness:.86,metalness:0,envMapIntensity:.25,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({side:THREE.DoubleSide});const V={uFt:{value:aniTex()},uFu:{value:new THREE.Vector4(...fur)},uN4Eye:N4.eye};m.userData.shared=true;m.userData.ani=1;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,V);
   sh.vertexShader=ANI_VP+'varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;uniform float uN4Eye;\n'+sh.vertexShader
    .replace('#include <beginnormal_vertex>','aniSkin();vec3 objectNormal=vec3(dot(aR0.xyz,normal),dot(aR1.xyz,normal),dot(aR2.xyz,normal));\n#ifdef USE_TANGENT\n\tvec3 objectTangent=vec3(0.);\n#endif')
