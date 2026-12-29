@@ -197,18 +197,18 @@ function bldS2Paint(B,T,n0,hw,hd,ht,kind,fl,o0,trad){const F=.45,fh=kind==='apar
  // 相對一個四邊形（a 左下、b 右下、c 右上、d 左上）放一片：u 沿寬、y 高度、o 往外
  const put=(i,x0,y0,x1,y1,o1,o2,uv,cb,ct)=>{const A=at(i,0),D=at(i,1),nx=N[i],nz=N[i+2],L=Math.hypot(D[0]-A[0],D[2]-A[2])||1,ex=(D[0]-A[0])/L,ez=(D[2]-A[2])/L,p=(x,y,of)=>[A[0]+ex*x+nx*of,o0+y,A[2]+ez*x+nz*of];s2Quad(B,p(x0,y0,o1),p(x1,y0,o1),p(x1,y1,o2),p(x0,y1,o2),cb,uv||W,Math.abs(o2-o1)<.02?[nx,0,nz]:null,[cb,cb,ct||cb,ct||cb]);};
  const wc=(y,k)=>{const c=(y<F+fh?cl:cu)||s2c('#d8d2c4');return[c[0]*k,c[1]*k,c[2]*k];},dk=s2c('#2e2b29'),hd2=s2c('#4a4745');
- if(ao)for(const i of win){const y0=P[i+1]-o0,y1=P[i+7]-o0,L=Math.hypot(P[i+3]-P[i],P[i+5]-P[i+2]);put(i,-.1,y0-.12,L+.1,y1+.1,-.007,-.007,W,dk);
-  if(y0>F+.4&&N[i]*fx+N[i+2]*fz>.9)put(i,.02,y0-.12-Math.min(.75,y0-F-.15),L-.02,y0-.12,-.015,-.015,W,wc(y0-.5,.86),wc(y0-.5,.62));
+ if(ao)for(const i of win){const y0=P[i+1]-o0,y1=P[i+7]-o0,L=Math.hypot(P[i+3]-P[i],P[i+5]-P[i+2]);put(i,-.1,Math.max(y0-.12,.62),L+.1,y1+.1,-.007,-.007,W,dk);
+  if(y0>F+.4&&N[i]*fx+N[i+2]*fz>.9)put(i,.02,Math.max(.62,y0-.12-Math.min(.75,y0-F-.15)),L-.02,y0-.12,-.015,-.015,W,wc(y0-.5,.86),wc(y0-.5,.62));
   if(BLD.F.side&&S2.lvl<2&&y1-y0<1.4&&L>.9&&Q()<.6){put(i,-.18,y1+.13,L+.18,y1+.24,.42,-.02,W,hd2,[.12,.12,.12]);}}
  if(ao)for(const i of rail){const y=P[i+1]-o0,L=Math.hypot(P[i+3]-P[i],P[i+5]-P[i+2]),c1=wc(y-.5,.34),c2=wc(y-.5,.86),r1=wc(y+1,.52);put(i,0,y-1.05,L,y-.14,-.99,-.99,W,c2,c1);put(i,0,y,L,Math.min(ht,y+2.45),-.99,-.99,W,r1,wc(y+1,.40));
   if(BLD.F.side&&S2.lvl<2&&Q()<.7)put(i,.15,y+1.0,Math.max(.8,L*.72),y+1.85,-.42,-.42,s2UV('laundry'),[1,1,1]);}
  if(ao){const c=sc?cu:s2c('#d8d2c4'),y0=ht-.62,q=(a,b)=>s2Quad(B,T(a),T(b),T([b[0],ht,b[2]]),T([a[0],ht,a[2]]),c,W,null,[s2k(c,.60),s2k(c,.60),s2k(c,.24),s2k(c,.24)]),e=.01;q([-hw,y0,hd+e],[hw,y0,hd+e]);if(kind==='apart'){q([hw+e,y0,hd],[hw+e,y0,-hd]);q([-hw-e,y0,-hd],[-hw-e,y0,hd]);}}
  if(BLD.F.side&&kind==='apart'&&hd>3){const g=s2c('#c9c6bd'),x=hw*.35;s2Box(B,T,x-1.2,ht+.3,-hd+.5,x+1.2,ht+2.3,-hd+2.7,g,'wMor',{top:'white',tcol:s2c('#8f8d88')});}}
-// 碰撞是照畫出來的東西在離地 0.6 公尺的切面登記的 → 2 公尺以下不加會凸出來的東西（冷氣室外機只掛二樓）
+// 碰撞是照畫出來的東西在離地 0.6 公尺的切面登記的 → 2 公尺以下不加會凸出來的東西（冷氣室外機只掛二樓），貼牆的薄片（暗邊、水痕、水管）也不跨過 0.6 公尺
 function bldS2Side(B,T,hw,hd,ht,kind,fl){const o=T([0,0,0]),Q=rng((Math.round(o[0]*9.1)*73856093^Math.round(o[2]*9.1)*19349663)>>>0);for(let i=0;i<3;i++)Q();const F=.45,fh=kind==='apart'?2.85:2.75,W=[1,1,1];
  for(const sx of[-1,1]){if(kind==='apart'&&sx>0)continue;const S=s2Side(T,sx,sx*hw),q=(x0,y0,x1,y1,z,uv,c)=>s2Quad(B,S([x0,y0,z]),S([x1,y0,z]),S([x1,y1,z]),S([x0,y1,z]),c||W,uv);
   for(let f=1;f<fl;f++)q(-hd,F+f*fh-.14,hd,F+f*fh+.1,.022,BS_UV.band,[.95,.94,.9]);   // 樓層之間的腰帶
-  const px=(Q()<.5&&sx<0?1:-1)*(hd-.28);{const lt=BLD.sL&&/^#[89a]/.test(BLD.sL.up[1]);q(px-.075,F-.3,px+.075,ht,.03,BS_UV.pipe,lt?[1.25,1.25,1.2]:[.34,.31,.28]);};
+  const px=(Q()<.5&&sx<0?1:-1)*(hd-.28);{const lt=BLD.sL&&/^#[89a]/.test(BLD.sL.up[1]);for(const[a,b]of[[F-.3,.61],[.61,ht]])q(px-.075,a,px+.075,b,.03,BS_UV.pipe,lt?[1.25,1.25,1.2]:[.34,.31,.28]);};
   for(let f=0;f<fl;f++){const y=F+f*fh;for(const s of[-1,1]){const x=s*hd*.6;if(hd<3||Math.abs(x)-.45<hd*.35+.55)continue;const t=Q();if(t<.62){q(x-.47,y+.93,x+.47,y+(f?2.15:1.85),.016,s2UV('white'),[.022,.02,.018]);s2Win(B,S,Q,x,y+1.05,.72,f?1.0:.7,0,{kind:t<.25?'B':'A',lit:.45});}else if(t<.8)q(x-.13,y+1.9,x+.13,y+2.16,.05,BS_UV.vent);}}
   if(fl>1&&Q()<.7){const x=-hd*.3;s2AC(B,S,x,.24,F+fh+.16,true);q(x+.3,F+.7,x+.4,F+fh+.2,.03,BS_UV.pipe,[1.1,1.1,1.05]);}
   if(kind==='shop'){const ww=Math.min(2*hd-1.6,3.4);if(ww>2)q(hd-.5-ww,F+2.55,hd-.5,F+2.55+ww*.25,.07,BS_UV['sg'+((BLD_SI*3-3)%BS_SG.length)]);}
