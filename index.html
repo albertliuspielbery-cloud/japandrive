@@ -41475,7 +41475,7 @@ try{if(window.__dojo)window.__dojo.m18={M18,M18T,M18W,M18P,M18C};}catch(e){m18Lo
 const GND={on:!window.__GND_OFF,relief:true,near:true,tuft:true,plane:true,mtn:true,cfg:null,ms:0,texMs:0,nTuft:0,err:0,
  K:{value:0},Q:{value:0},M:{value:0},T:{value:null},L:{value:null},A:{value:new THREE.Vector4()},B:{value:new THREE.Vector4()},C:{value:[0,1,2,3,4,5].map(()=>new THREE.Vector3())},
  // 調色盤（線性色）：深草、一般草、枯草、裸土、岩石、路邊砂土
- pal:{summer:[[.095,.165,.038],[.185,.25,.066],[.32,.305,.12],[.235,.175,.105],[.27,.25,.215],[.27,.245,.20]],
+ pal:{summer:[[.112,.192,.044],[.2,.272,.07],[.335,.32,.125],[.235,.175,.105],[.27,.25,.215],[.27,.245,.20]],
       autumn:[[.185,.18,.06],[.325,.262,.098],[.48,.375,.17],[.23,.16,.095],[.25,.215,.165],[.27,.24,.195]]},
  // dry＝枯草多寡（−.3～.3）、mow＝路邊割過的草多寬（m，0＝沒割）、soil＝陡坡露土、rock＝陡坡露岩石（0～1）、edge＝路邊砂土到離路緣幾公尺、wind＝草浪
  def:{pal:'summer',dry:0,mow:6,soil:.35,rock:.5,edge:.25,wind:1,tuft:1},
@@ -41592,8 +41592,8 @@ function gndMedian(lv){if(!lv.hw)return;for(const o of world.children){if(!o.isM
 function gndMtn(m){if(!m||m.userData.gnd)return;m.userData.gnd=1;const a='vec3 c=cc0*mix(mSh,mLit',f=m.fragmentShader,v=m.vertexShader;if(!f.includes(a)||!v.includes('vC=color;')){gndLog(a,'miss');return;}
  m.uniforms.gndL=GND.L;m.uniforms.gndM=GND.M;m.vertexShader='varying vec3 vGm;\n'+v.replace('vC=color;','vC=color;vGm=position;');
  m.fragmentShader='uniform sampler2D gndL;uniform float gndM;varying vec3 vGm;\n'+f.replace(a,()=>`if(gndM>.5){vec4 q=texture2D(gndL,vec2(vGm.x+vGm.z*.35,vGm.z-vGm.x*.35+vGm.y*1.3)*.0052);float cn=q.b,pt=q.r;
-  float w=smoothstep(.05,.4,l);vec3 g=v19Sea<1.5?mix(vec3(.06,.115,.045),vec3(.125,.18,.06),pt):mix(vec3(.10,.11,.05),mix(vec3(.205,.135,.055),vec3(.21,.18,.075),cn),smoothstep(.3,.75,pt));
-  cc0=mix(cc0,g*(.45+1.1*l),mix(.6,1.,w))*(.72+.56*cn);}`+a).replace('c=max(mix(hz0','if(gndM<.5)c=max(mix(hz0').replace('mix(.1,1.,h)','mix(gndM>.5?.28:.1,1.,h)');m.needsUpdate=true;}   // 高畫質的「去霧」會把深綠壓成 0（變灰）：開著的時候跳過，距離的霧照舊；標準畫質沒有距離的霧 → 多一點天邊的顏色
+  float w=smoothstep(.05,.4,l);vec3 g=v19Sea<1.5?mix(vec3(.052,.135,.05),vec3(.10,.205,.068),pt):mix(vec3(.10,.11,.05),mix(vec3(.205,.135,.055),vec3(.21,.18,.075),cn),smoothstep(.3,.75,pt));
+  cc0=mix(cc0,g*(.45+1.1*l),mix(.6,1.,w))*(.72+.56*cn);}`+a).replace('c=max(mix(hz0','if(gndM<.5)c=max(mix(hz0').replace('mix(.1,1.,h)','mix(gndM>.5?.2:.1,1.,h)');m.needsUpdate=true;}   // 高畫質的「去霧」會把深綠壓成 0（變灰）：開著的時候跳過，距離的霧照舊；標準畫質沒有距離的霧 → 多一點天邊的顏色
 {const _d=disposeWorld;disposeWorld=function(){GND.K.value=0;GND.M.value=0;GND.cfg=null;GND.tf=null;return _d.apply(this,arguments);};}
 {const _f=visFrame;visFrame=function(){const r=_f.apply(this,arguments);GND.Q.value=(GND.relief?1:0)+(GND.relief&&GND.near&&hqLevel()>=1?1:0);if(GND.tf)gndTuftWin();return r;};}
 // 包在 [1.8.1-FLICK]（四層）裡面：它要拿到最後的地形和草叢去切段
