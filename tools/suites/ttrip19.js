@@ -1,0 +1,68 @@
+// [1.9-TRIP] 幫我排練習：規則（7 個目的地 × 12 個月 × 第一次／開過 × 買了／沒買）、兩下排好、打勾、記住、重選、鎖住的關、英文、各種尺寸
+// 用法：node tools/suites/ttrip19.js（先 cd tools && node gen_pages.js）；ONLY=rule,ui,flow,en,fit 只跑部分
+const {chromium}=require('playwright-core');const fs=require('fs');const env=require('../lib/env');
+const ONLY=(process.env.ONLY||'rule,ui,flow,en,fit').split(',');const want=k=>ONLY.includes(k);
+const R=[];const ok=(n,c,i)=>{R.push([n,!!c]);console.log((c?'PASS ':'FAIL ')+n+(i!=null?'  '+(typeof i==='string'?i:JSON.stringify(i)).slice(0,500):''));};
+const HAN=/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/;
+const IAP=`window.__APP=1;window.open=()=>null;window.Capacitor={Plugins:{Haptics:{impact:()=>Promise.resolve(),notification:()=>Promise.resolve()},Share:{share:()=>Promise.resolve({})},Filesystem:{writeFile:()=>Promise.resolve({uri:'x'}),readFile:()=>Promise.reject(new Error('File does not exist'))},
+ NativePurchases:{getProducts:async()=>({products:[{identifier:'tw.starlight.japandrive.full',priceString:'NT$190',price:190}]}),getPurchases:async()=>({purchases:[]}),addListener:()=>Promise.resolve({remove(){}})}}};`;
+const seed=o=>`(()=>{if(localStorage.getItem('__seed'))return;localStorage.setItem('__seed','1');const o=${JSON.stringify(o)};for(const k in o)localStorage.setItem(k,o[k]);})();`;
+(async()=>{const br=await chromium.launch({executablePath:env.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const errs=[];
+const open=async(tag,o)=>{o=Object.assign({w:402,h:874,file:'test.html',iap:true,set:{}},o);const ctx=await br.newContext({viewport:{width:o.w,height:o.h},deviceScaleFactor:1,isMobile:true,hasTouch:true,locale:'zh-TW'});const pg=await ctx.newPage();pg.on('pageerror',e=>errs.push(tag+': '+e.message));
+ if(o.iap)await pg.addInitScript(IAP);await pg.addInitScript(seed(Object.assign({'snowdojo.tut':'1','snowdojo.settings':JSON.stringify(Object.assign({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait'},o.set))},o.ls||{})));
+ await pg.route('**/three.min.js',r=>r.fulfill({body:fs.readFileSync(env.three,'utf8'),contentType:'application/javascript'}));await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+ await pg.goto(env.http+env.WORK+'/'+o.file,{timeout:240000,waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__bootOK&&window.__dojo&&window.__trip19,null,{timeout:240000});await pg.waitForTimeout(600);
+ await pg.evaluate(()=>{window.w=t=>new Promise(r=>setTimeout(r,t));window.__dojo.openMenu();window.__dojo.gameMenuTab('guide');});await pg.waitForTimeout(250);return[ctx,pg];};
+if(want('rule')){const[ctx,pg]=await open('rule');
+ const r=await pg.evaluate(()=>{const T=window.__trip19,D=window.__dojo,L=k=>T.lv(k),bad=[],SN=new Set(['sapporo','biei','niseko','gifu','karuizawa','hakkoda']),ICE=new Set(['bridge','start','abs','cross','white','citysnow','mtnsnow','down','over','under']),sum={};let n=0,maxZ=0,maxE=0;
+  for(const d of T.ORD)for(let m=1;m<=12;m++)for(const first of[true,false])for(const own of[true,false])for(const pl of['none','some','all']){n++;
+   const done=k=>pl==='all'||pl==='some'&&['bridge','sapporo','hwy','fuji','rain'].includes(k),paid=k=>!own&&T.paid(L(k).key);
+   const P=T.plan(d,m,{first,done,paid,has:k=>!!L(k)}),tag=[d,m,first?'第一次':'開過',own?'買了':'沒買',pl].join('/'),C=T.clim(d,m),x=(c,w)=>{if(!c)bad.push(tag+' '+w+' '+P.join());};
+   x(P.length>=3&&P.length<=5,'關數');x(new Set(P).size===P.length,'重複');x(P.every(k=>!!L(k)),'沒有這關');if(first)x(P[0]==='rules'&&P[1]==='right18','基本關');if(!own)x(P.filter(k=>!T.paid(L(k).key)).length>=2,'免費不到 2');
+   x(P.includes(C.t[0][0]),'最要緊的那關不在');const wn=C===T.D[d].c.ice;for(const k of P){if(SN.has(k)&&k!=='hakkoda')x(wn&&[12,1,2,3].includes(m),'雪景月份不對 '+k);if(k==='hakkoda')x(m===4||m===5,'八甲田月份');}
+   if(d==='okinawa')x(!P.some(k=>ICE.has(k)||SN.has(k)),'沖繩排到雪');if([6,7].includes(m)&&d!=='hokkaido'&&d!=='okinawa'||d==='okinawa'&&(m===5||m===6))x(P.includes('rain'),'梅雨沒有雨天');if(m>=5&&m<=9)x(!P.some(k=>ICE.has(k)),'夏天排到雪地');
+   if(T.routes(d,m).some(q=>L(q[0])))x(P.some(k=>T.routes(d,m).some(q=>q[0]===k)),'沒有路線關');else x(!!C.n&&!!T.D[d].no,'沒說明為什麼沒有路線');
+   for(const k of P){const z=T.why(d,m,k);x(z&&!/\{/.test(z),'沒有理由 '+k);maxZ=Math.max(maxZ,z.length);}if(first&&!own&&pl==='none')sum[d+m]=P.join(' ');}
+  const a=T.plan('kyushu',5,{first:true,done:()=>false,paid:()=>false,has:k=>k==='aso'||!!L(k)}),b=T.plan('kyushu',5,{first:true,done:()=>false,paid:()=>false,has:k=>k!=='aso'&&!!L(k)});
+  return{n,bad,maxZ,aso:a.includes('aso'),noAso:!b.includes('aso')&&b.includes('kyushu'),now:!!L('aso'),ex:[sum.hokkaido1,sum.okinawa7,sum.tohoku4,sum.kyushu1,sum.chubu7]};});
+ ok(r.n+' 種組合：3～5 關、基本關、至少 2 關免費、月份和地方都對、都有理由',!r.bad.length,r.bad.length?r.bad.slice(0,6):r.ex);ok('理由最長 '+r.maxZ+' 個字（≤30）',r.maxZ<=30);ok('阿蘇：沒有那關就跳過，有就自動排進九州',r.aso&&r.noAso,{App裡有:r.now});await ctx.close();}
+if(want('ui')){const[ctx,pg]=await open('ui');
+ const r=await pg.evaluate(async()=>{const o={},q=s=>document.querySelector(s),D=window.__dojo,T=window.__trip19;o.in=!!q('#gmPane_check>#tp19:first-child');o.home=!q('#gmPane_home #tp19')&&document.querySelectorAll('#tp19').length===1;o.tabs=document.querySelectorAll('#gmTabs .gm-tab').length;
+  o.dest=[...document.querySelectorAll('.tp19-dest button')].map(b=>b.children[0].textContent);const sz=()=>[...document.querySelectorAll('#tp19 button')].map(b=>b.getBoundingClientRect()).every(r=>r.height>=44&&r.width>=44);o.s0=sz();
+  q('#tp19 [data-k="hokkaido"]').click();o.mon=document.querySelectorAll('.tp19-mon button').length;o.s1=sz();q('#tp19 [data-m="1"]').click();o.rows=[...document.querySelectorAll('.tp19-l button')].map(b=>[b.dataset.k,b.querySelector('em').textContent,b.children[2].textContent,b.children[3].textContent]);o.s2=sz();o.store=JSON.parse(localStorage.getItem('snowdojo.trip19'));
+  o.scroll=document.documentElement.scrollWidth<=innerWidth;o.first=q('.tp19-first').textContent;q('.tp19-first').click();o.sw=T.keys();o.first2=q('.tp19-first').textContent;q('.tp19-first').click();o.sw2=T.keys();
+  // 完整版那一列：打開原本的完整版那一頁，不會開始；關掉後清單還在
+  q('.tp19-l [data-k="bridge"]').click();await w(200);o.sheet=!document.getElementById('iapSheet').hidden;D.iapClose();await w(100);o.st=D.state();o.kept=document.querySelectorAll('.tp19-l li').length;return o;});
+ ok('在行前清單最上面，首頁沒有、分頁沒變多',r.in&&r.home&&r.tabs===4,[r.in,r.home,r.tabs]);ok('7 個目的地、12 個月，按鈕都 ≥44',r.dest.length===7&&r.mon===12&&r.s0&&r.s1&&r.s2&&r.scroll,r.dest);
+ ok('點兩下就排好；北海道 1 月有靠左、右轉、黑冰、札幌',['rules','right18','bridge','start','sapporo'].every(k=>r.rows.some(x=>x[0]===k)),r.rows);
+ ok('免費／完整版標示清楚；第一個能開的有「開始」',r.rows.filter(x=>x[1]==='免費').length>=2&&r.rows.filter(x=>x[1]==='完整版').length===2&&r.rows[0][3]==='開始'&&r.rows.slice(1).every(x=>!x[3]));
+ ok('開過車的人可以換掉基本關，也換得回來',!r.sw.includes('rules')&&!r.sw.includes('right18')&&r.sw2[0]==='rules',[r.first,r.sw,r.first2]);ok('完整版的關只打開說明頁，清單還在',r.sheet&&r.st==='menu'&&r.kept===5,[r.sheet,r.st,r.kept]);
+ // 重開還在
+ const keep=await ctx.newPage();await keep.route('**/*',x=>x.fulfill({body:'<p>'}));await keep.goto(env.http+env.WORK+'/blank.html').catch(()=>{});await pg.waitForTimeout(400);await pg.reload({waitUntil:'domcontentloaded'});await pg.waitForFunction(()=>window.__bootOK&&window.__trip19,null,{timeout:240000});await pg.waitForTimeout(500);
+ const k=await pg.evaluate(async()=>{const T=window.__trip19;window.__dojo.openMenu();window.__dojo.gameMenuTab('check');const a=T.keys().slice(),h=document.querySelector('.tp19-w').textContent;[...document.querySelectorAll('#tp19 .tp19-re')][0].click();const o={a,h,b:document.querySelectorAll('.tp19-dest button').length,s:localStorage.getItem('snowdojo.trip19')};return o;});
+ ok('重開 App 選擇還在；按重選回到選目的地',k.a.length===5&&/北海道・1 月/.test(k.h)&&k.b===7&&k.s===null,k);await ctx.close();}
+if(want('flow')){const[ctx,pg]=await open('flow');
+ const r=await pg.evaluate(async()=>{const D=window.__dojo,T=window.__trip19,q=s=>document.querySelector(s),o={},fin=async(g,x)=>{D.startRun(false);await w(60);D.manual=true;if(x==='prac')D.guide.practice=true;if(x==='demo')D.guide.demo=true;try{T.finish({grade:g,title:'測試',stats:[],lines:['甲','乙']});}catch(e){o.e=e.message;}D.guide.practice=false;D.guide.demo=false;await w(500);},on=()=>[...document.querySelectorAll('.tp19-l li.on button')].map(b=>b.dataset.k).join();
+  T.make('hokkaido',1);T.render();q('.tp19-l [data-k="rules"]').click();await w(150);o.brief=D.state();await fin('X');o.x=JSON.stringify(T.TP.p.done);await fin('A','prac');o.prac=JSON.stringify(T.TP.p.done);await fin('A','demo');o.demo=JSON.stringify(T.TP.p.done);
+  D.openMenu();D.gameMenuTab('guide');q('.tp19-l [data-k="rules"]').click();await w(100);await fin('B');o.next=q('#rsNext').dataset.next;o.nextT=q('#rsNext').textContent;q('#rsMenu').click();await w(300);o.tab=q('#menu').dataset.gtab;o.on1=on();o.nx=q('.tp19-l li.nx button').dataset.k;o.pill=q('.tp19-l li.nx .tp19-go').textContent;
+  // 不是從清單開的：一樣打勾，但「下一關」照原本的
+  D.openBrief(D.LEVELS.findIndex(l=>l.key==='start'));await fin('A');o.other=q('#rsNext').dataset.next;D.openMenu();o.on2=on();
+  D.openBrief(D.LEVELS.findIndex(l=>l.key==='right18'));await w(100);await fin('C');D.openMenu();await w(100);o.free=(q('.tp19-cheer')||{}).textContent;o.on3=on();o.link=!!q('.tp19-first');
+  window.__rate19.grant('test',true);o.tags=document.querySelectorAll('.tp19-free,.tp19-full').length;for(const k of['bridge','sapporo']){D.openMenu();D.openBrief(D.LEVELS.findIndex(l=>l.key===k));await w(100);await fin('A');}D.openMenu();await w(100);o.all=(q('.tp19-cheer')||{}).textContent;o.n=q('.tp19-n').textContent;
+  // 玩很多的人：重排時練過的直接打勾，沒練過的先排
+  T.make('hokkaido',2);T.render();o.vet=T.keys();o.vetOn=on();o.vetF=T.TP.p.f;document.querySelector('.u26-cfyes').click();await w(100);o.reset=on();o.res=JSON.stringify(T.TP.p.done);return o;});
+ ok('沒過、從中途練習、教練示範都不打勾',r.brief==='brief'&&r.x==='{}'&&r.prac==='{}'&&r.demo==='{}',[r.brief,r.x,r.prac,r.demo,r.e]);
+ ok('練完自動打勾；下一關接清單的下一個；回來還在這一頁',r.on1==='rules'&&r.next==='right18'&&/紅綠燈右轉/.test(r.nextT)&&r.tab==='guide'&&r.nx==='right18'&&r.pill==='下一關',r);
+ ok('從別的地方開的也會打勾，下一關照原本的',/start/.test(r.on2)&&r.other!=='right18',[r.on2,r.other]);ok('免費的都練完：有一句話，不催',/免費的都練完了/.test(r.free)&&!r.link,r.free);
+ ok('買了完整版：標示收起來；全部練完有鼓勵',r.tags===0&&/都練完了/.test(r.all)&&/5／5/.test(r.n),[r.tags,r.all,r.n]);ok('玩很多的人：不硬排基本關、先排沒練過的',r.vetF===false&&!r.vet.includes('rules')&&r.vet.some(k=>!r.vetOn.includes(k)),[r.vet,r.vetOn]);ok('清除練習紀錄：打勾一起清掉',r.reset===''&&r.res==='{}');await ctx.close();
+ // 網頁版（沒有內購）：不標免費／完整版
+ const[c2,p2]=await open('web',{iap:false});const x=await p2.evaluate(()=>{const T=window.__trip19;T.make('tokyo',11);T.render();return[document.querySelectorAll('.tp19-free,.tp19-full').length,T.keys()];});ok('網頁版不標示',x[0]===0&&x[1].length>=3,x);await c2.close();}
+if(want('en')){const[ctx,pg]=await open('en',{file:'en_test.html'});const r=await pg.evaluate(async()=>{const T=window.__trip19,o={bad:[],long:0};const see=t=>{const e=document.getElementById('tp19');const x=e.innerText.replace(/School Zone \(スクールゾーン\)/g,'School Zone');if(/[\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff60]/.test(x))o.bad.push(t+': '+x.split('\n').filter(l=>/[\u3040-\u30ff\u3400-\u9fff\uff01-\uff60]/.test(l)).join('｜'));};
+  see('目的地');o.t0=document.getElementById('tp19').innerText.slice(0,120);document.querySelector('#tp19 [data-k="kansai"]').click();await w(80);see('月份');for(const d of T.ORD)for(let m=1;m<=12;m++)for(const f of[true,false]){T.make(d,m,f);T.render();await w(12);see(d+m+f);}
+  for(const k of T.TP.p.k)T.TP.p.done[k]=1;T.render();await w(60);see('全部練完');o.cheer=document.querySelector('.tp19-cheer').textContent;return o;});ok('英文版 168 種清單都沒有漏翻',!r.bad.length,r.bad.length?r.bad.slice(0,5):r.t0);ok('英文鼓勵',/All done/.test(r.cheer),r.cheer);await ctx.close();}
+if(want('fit')){const bad=[];for(const[w,h,f,file]of[[320,568,'std','test.html'],[375,667,'xl','test.html'],[375,667,'xl','en_test.html'],[874,402,'std','test.html'],[1024,768,'l','test.html']]){const[ctx,pg]=await open('fit'+w+f,{w,h,file,set:{fontScale:f}});
+  const r=await pg.evaluate(async()=>{const T=window.__trip19,o=[];const chk=t=>{const e=document.getElementById('tp19'),R=e.getBoundingClientRect();for(const x of e.querySelectorAll('*')){const r=x.getBoundingClientRect();if(r.width&&(r.right>R.right+1||r.left<R.left-1))o.push(t+' 超出 '+x.className);if(x.children.length===0&&x.scrollWidth>x.clientWidth+2&&getComputedStyle(x).display!=='inline')o.push(t+' 被切 '+x.textContent.slice(0,14));}for(const b of e.querySelectorAll('button')){const r=b.getBoundingClientRect();if(r.height<44)o.push(t+' 太矮 '+b.textContent.slice(0,10));}
+   for(const li of e.querySelectorAll('.tp19-l button')){const a=li.children[1].getBoundingClientRect(),g=li.children[3].getBoundingClientRect(),y=li.children[2].getBoundingClientRect();if(g.width&&y.width&&g.left<Math.max(a.right,y.right)-1&&g.top<y.bottom-1&&g.bottom>a.top+1&&!(g.top>=y.bottom-1))o.push(t+' 按鈕壓到字');}if(document.documentElement.scrollWidth>innerWidth+1)o.push(t+' 頁面變寬');};
+   chk('目的地');document.querySelector('#tp19 [data-k="tokyo"]').click();await w(60);chk('月份');for(const[d,m]of[['tokyo',12],['hokkaido',1],['chubu',7],['okinawa',7]]){T.make(d,m);T.render();await w(60);chk(d+m);}return o;});if(r.length)bad.push([w+'x'+h+f+file[0],...new Set(r)]);await ctx.close();}
+ ok('小手機、最大字、英文、橫拿、平板都不超出、不壓字',!bad.length,bad);}
+ok('沒有網頁錯誤',!errs.length,errs.slice(0,4));const f=R.filter(x=>!x[1]);console.log('SUMMARY ttrip19 '+(R.length-f.length)+'/'+R.length+' pass'+(f.length?'  FAIL: '+f.map(x=>x[0]).join('；'):''));await br.close();process.exit(f.length?1:0);})().catch(e=>{console.log('FAIL crash',e);process.exit(2);});
