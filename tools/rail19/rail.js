@@ -297,6 +297,12 @@ function rl19Frame(cm){const m=RL19.m;if(!m)return;const U=RL19.U,hq=hqLevel();r
 {const _f=fkRail;fkRail=function(B,P,y){if(RL19.on&&world)RL19.pend.push({k:'fk',w:world,P:P.map(p=>[p[0],p[1]]),y});return _f.apply(this,arguments);};}
 // 高速公路中央、橋上那些「浮在板子前面的方形反光貼」：新的護欄自己有反光片
 {const _p=stPlan;stPlan=function(){const r=_p.apply(this,arguments);if(RL19.on&&RL19.refl&&r)r.rail=false;return r;};}
+// 反光組（[1.9-REF]）烤街景時是掃 world 裡看得到的網格 → 烤的那一刻把舊護欄藏起來，換成照新護欄顏色、高度排的薄片，烤完拿掉（車身、濕路才不會映出舊的白板）
+const RL19_BAKE={w:[[.57,.92]],w2:[[.57,.92]],p:[[.86,.92],[.67,.73],[.48,.54]],f:[[.79,.85],[.56,.6],[.32,.36]],c:[[.45,.47],[.67,.69],[.89,.91]],b:[[1,1.12],[.71,.81],[.43,.53]],t:[]};
+function rl19BakeMesh(){const P=[],C=[];for(const c of RL19.ch){const k=RL19_SKIN[c.k]||RL19_SKIN.white,q=k.c,H=RL19_BAKE[c.t]||[];for(let i=0;i<c.n-1;i+=2){const j=Math.min(c.n-1,i+2);for(const[a,b]of H){const x=c.X[i],y=c.Y[i],z=c.Z[i],X=c.X[j],Y=c.Y[j],Z=c.Z[j];P.push(x,y+a,z,X,Y+a,Z,x,y+b,z,x,y+b,z,X,Y+a,Z,X,Y+b,Z);for(let v=0;v<6;v++)C.push(q[0]*.82,q[1]*.82,q[2]*.82);}}}
+ if(!P.length)return null;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));const m=new THREE.Mesh(g,RL19.bmat||(RL19.bmat=new THREE.MeshLambertMaterial({vertexColors:true})));m.name='rail19bake';m.userData={g8:true};return m;}
+if(typeof r19Bake==='function'){const _b=r19Bake;r19Bake=function(){if(!RL19.m||!RL19.old||RL19.w!==world)return _b.apply(this,arguments);const H=[];let m=null;for(const o of[...RL19.old,...world.children.filter(o=>o.name==='rail19px')])if(o.visible){o.visible=false;H.push(o);}world.traverse(o=>{if(o.name==='fkRail'&&o.visible){o.visible=false;H.push(o);}});
+  try{m=rl19NR(rl19BakeMesh);if(m)world.add(m);RL19.baked=(RL19.baked||0)+1;return _b.apply(this,arguments);}finally{if(m){world.remove(m);m.geometry.dispose();}for(const o of H)o.visible=true;}};}
 // 只給 m18WallSegs（一段一段的牆）掃的那份欄杆：原本是併在整塊街景裡、太大不會被當成一個盒子；分出來之後短的一段（12 m）會被登記成一整個看不見的盒子 → 掃大盒子的時候先藏起來
 {const _n=n5StatBuild;n5StatBuild=function(){const q=world?world.children.filter(o=>o.name==='rail19px'):[];for(const o of q)o.visible=false;try{return _n.apply(this,arguments);}finally{for(const o of q)o.visible=true;}};}
 {const _d=disposeWorld;disposeWorld=function(){try{rl19Free();}catch(e){rl19Log(e,'free');}return _d.apply(this,arguments);};}
