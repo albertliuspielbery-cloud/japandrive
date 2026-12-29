@@ -7,6 +7,9 @@ visNoRand(()=>{VIS3_GEO.asbk=VIS3_GEO.fjc||fjBikeGeo();});
  if(n.id==='asbk'){const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y,z:p.z,h:p.h};}
  if(n.id==='pasw'){const p=posAt(n.s,n.d);return{x:p.x,y:p.y+(n.d>4?.035:0),z:p.z,h:p.h-Math.PI/2};}
  if(n.id==='asx1'&&n.yw){const p=_p(n);return Object.assign({},p,{h:p.h+n.yw});}return _p(n);};}
+// 停車場的人穿亮一點的夏天衣服：柏油很深，深色衣服在那裡不容易看到（過馬路的人穿黃色）
+const AS_WEAR={w:[0xf0c02c,0x3f5f8a],1:[0xe8e6de,0x4a6a92],2:[0x4f9ed0,0xb9b2a0],3:[0xe07a4c,0x5b6b7c],4:[0x8cc06a,0x56606e],5:[0xf2f0ea,0x9a8f78]};
+{const _p=pplGather;pplGather=function(out){const r=_p.apply(this,arguments);if(asIs(L))for(const a of out){const k=a.key;if(typeof k==='string'&&k.startsWith('v3pas')){const w=AS_WEAR[k[5]];if(w){a.c1=w[0];a.c2=w[1];}}}return r;};}
 // 對向近處有沒有車（要不要超自行車）
 function asOnc(c,dist){for(const t of TR.cars)if(t.active&&t.dir<0&&t.s-c.s>-10&&t.s-c.s<dist)return true;const n=nkNpcMap(L._st||{});for(const k of['asx1','aso1']){const o=n[k];if(o&&o.ph==='go'&&o.s-c.s>-10&&o.s-c.s<dist)return true;}return false;}
 const asCutD=s=>{const[a,b]=AS_EV.CUT;return-LANE+.98*asSS(a-6,a+26,s)*(1-asSS(b-24,b+8,s));};

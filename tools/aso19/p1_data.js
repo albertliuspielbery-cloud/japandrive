@@ -52,7 +52,7 @@ function asProf(lv){if(AS19.prof&&AS19.ptsRef===pts&&AS19.lv===lv)return AS19.pr
  for(let r=0;r<N;r++){const p=pts[r],ch=Math.cos(p.h),sh=Math.sin(p.h),inX=inCrossing(p.s);
   for(let si=0;si<2;si++){const side=si?-1:1,D=[],H=[],urb=lv.land(p.s,side)==='urban',k=Math.max(4.6,lim[si][r])/220,lot=side>0&&p.s>AS_LOT[0]-9&&p.s<AS_LOT[1]+9;
    for(let c=0;c<AS_NC;c++){let d=AS_D[c];if(c>3&&k<1)d=5.5+(d-5.5)*Math.min(1,(220*k-5.5)/214.5);const x=p.x+side*d*ch,z=p.z-side*d*sh;let h;
-    if(c<3){const rg=p.s>AS_P.E-30;h=urb?[.06,.18,.18][c]:rg?[-.04,.03,.05][c]:[.04,-.12,.02][c];if(rg&&c===0)d=3.66;}   // 草原沒有側溝：地形從路面底下穿出來，接縫不透光
+    if(c<3){const rg=asOpen(p.s);h=urb?[.06,.18,.18][c]:rg?[-.04,.03,.05][c]:[.04,-.12,.02][c];if(rg&&c===0)d=3.66;}   // 草原沒有側溝：地形從路面底下穿出來，接縫不透光
     
     else{h=asH(p.s,side,d,x,z);if(c===3)h=.2+(vnoise(p.s*.035,c*.7+si*9,seed)-.5)*.4;else h+=.2;}
     if(urb&&c>=3)h=lerp(.2,h,asSS(60,120,d));if(lot&&d<58)h=-.12;else if(side>0&&p.s>AS_LOT[0]-20&&d<58)h=lerp(h,.05,.8);
@@ -71,7 +71,7 @@ function asCol(s,side,c,d,h,slope,x,z){const G=AS_G,P=AS_P,n1=asNz(x,z,.021,8)*.
  g=mixC(g,G.c,.55*asSS(.30,.75,slope));g=mixC(g,mixC(G.fo,G.fo2,n2),.9*asSS(.42,.78,slope));
  const fw=asSS(P.C-80,P.C+10,s)*(1-asSS(P.E-190,P.E-30,s))*asSS(5.2,8,d);g=mixC(g,mixC(G.fo,G.fo2,n2),fw);
  {const cs=1-.30*asSS(.50,.74,asNz(x,z,.0088,12)*.5+.5)*asSS(9,30,d)*asSS(P.E-60,P.E+20,s),tk=1-.13*asSS(.62,.9,Math.abs(asNz(x,z,.13,13)))*asSS(6,14,d);g=g.map(v=>v*cs*tk);}
- if(c===1)g=s>P.E-30?mixC(g,G.soil,.45):[.24,.24,.24];else if(c===2)g=mixC(g,G.soil,.35*n2);return g;}
+ if(c===1)g=asOpen(s)?mixC(g,G.soil,.45):[.24,.24,.24];else if(c===2)g=mixC(g,G.soil,.35*n2);return g;}
 {const _t=nkTerrain;nkTerrain=function(lv){if(!asIs(lv))return _t(lv);try{return asTerrain(lv);}catch(e){asLog(e,'terrain');return _t(lv);}};}
 function asTerrain(lv){v19RmTerrain();const N=pts.length,P=asProf(lv),NR=Math.ceil((N-1)/2)+1;AS19.terr=[];
  for(const side of[1,-1]){const si=side>0?0:1,grp=splitGrid(NR,AS_NC,(r2,c)=>{const r=Math.min(r2*2,N-1),p=pts[r],F=P[si][r],d=F.D[c],h=F.H[c],x=p.x+side*d*Math.cos(p.h),z=p.z-side*d*Math.sin(p.h);
@@ -86,7 +86,7 @@ function asFill(lv){const P=AS_P,Q=[];for(let i=0;i<pts.length;i+=6)Q.push(pts[i
   return{x,y:b.y+h,z,c:asCol(P.C+300,sd,9,60,h,.7,x,z),u:x/9,v:z/9};},MAT.terrain,60);g.visible=false;g.userData.asP=6;world.add(g);AS19.fill=g;}
 // 接 [1.9-GND] 草地：自己指定哪裡是草（gw）、沿坡面的座標（gq）；沒有那一段時只是多兩個用不到的值。w＝保留一半頂點顏色（嫩綠、雲影、林床都在頂點顏色裡）
 function asGw(grp,side,P,NR){const N=pts.length,q=new Float32Array(NR*AS_NC*2),w=new Uint8Array(NR*AS_NC*4),b=v=>clamp(v,0,1)*255;
- for(let r2=0;r2<NR;r2++){const r=Math.min(r2*2,N-1),p=pts[r],F=P[r],ch=Math.cos(p.h),sh=Math.sin(p.h),urb=F.kind==='urban',rim=asSS(AS_P.E-40,AS_P.E,p.s),fw=asSS(AS_P.C-80,AS_P.C+10,p.s)*(1-asSS(AS_P.E-190,AS_P.E-30,p.s));let g=0;
+ for(let r2=0;r2<NR;r2++){const r=Math.min(r2*2,N-1),p=pts[r],F=P[r],ch=Math.cos(p.h),sh=Math.sin(p.h),urb=F.kind==='urban',rim=Math.max(asSS(AS_P.E-40,AS_P.E,p.s),asOpen(p.s)?1:0),fw=asSS(AS_P.C-80,AS_P.C+10,p.s)*(1-asSS(AS_P.E-190,AS_P.E-30,p.s));let g=0;
   for(let c=0;c<AS_NC;c++){const i=r2*AS_NC+c,d=F.D[c];if(c)g+=Math.hypot(d-F.D[c-1],F.H[c]-F.H[c-1]);const D=F.D[0]+g;q[i*2]=p.x+side*D*ch;q[i*2+1]=p.z-side*D*sh;
    w[i*4]=urb?b(asSS(40,70,d)):c<1?b(rim):c<3?b(rim):255;const st=c>4?Math.abs(F.H[c]-F.H[c-1])/Math.max(.3,d-F.D[c-1]):0,cl=asSS(.42,.78,st)*rim;w[i*4+1]=c>8?255*(1-cl):0;w[i*4+2]=b((g-1.25*(1-rim))/40);w[i*4+3]=b(Math.max(cl,lerp(lerp(.30,.52,rim),1,fw*asSS(5.2,8,d))));}}
  const qa=new THREE.BufferAttribute(q,2),wa=new THREE.BufferAttribute(w,4,true);for(const m of grp.children){m.geometry.setAttribute('gq',qa);m.geometry.setAttribute('gw',wa);}}
