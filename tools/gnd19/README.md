@@ -25,7 +25,7 @@ GND.use['aso'] = {pal:'summer', mow:4}; // 照關卡 key
 `gq`＝沿坡面量的座標（公尺，跟世界 x、z 同方向）；平地直接放世界的 x、z。
 
 **3. 自己的材質**：在 onBeforeCompile 裡 `gndUni(sh)`、片段著色器前面加 `GND_GLSL`，再呼叫
-`gndCol(世界座標, 世界法線, vec3(gq, 0.), gw, 頂點顏色, spCam, gndS)` 拿到顏色。寫法照 `gndPlaneMat()`。
+`gndCol(世界座標, 世界法線, vec3(gq, 0.), gw, 頂點顏色, spCam, gndS, A)`（A＝`texture2D(gndL, 大片座標)`，座標算式在 `GND_UVA`；地形是在頂點取好傳進來） 拿到顏色。寫法照 `gndPlaneMat()`。
 
 ## 可以調的（沒寫的用預設）
 
