@@ -41503,7 +41503,7 @@ function asH(s,side,ad,x,z){const P=AS_P;let h=0;const wC=asSS(P.C-90,P.C+40,s)*
  if(side>0){h+=wC*(.52*Math.max(0,ad-6)*(1-.55*asSS(24,120,ad)));h+=wD*.10*Math.max(0,ad-8);
   h+=wE*(1-wF)*(13*asSS(14,130,ad)*(.55+.45*asNz(s,3,.007,6))-6*asSS(130,220,ad));h+=wF*(-70*asSS(72,150,ad));}
  else{h+=-wC*(.44*Math.max(0,ad-6)*(1-.4*asSS(30,140,ad)));h+=-wD*.12*Math.max(0,ad-9);
-  const e=asEdgeR(s);h+=wE*(-.105*Math.max(0,Math.min(ad,e)-6.5)-9*asSS(e-9,e+7,ad)-88*asSS(e,e+58,ad));}
+  const e=asEdgeR(s);h+=wE*(-.105*Math.max(0,Math.min(ad,e)-6.5)-7*asSS(e-11,e+10,ad)-74*asSS(e+3,e+98,ad)+5*asNz(x,z,.021,14)*asSS(e+4,e+40,ad));}
  const e9=asSS(P.END-70,P.END,s);if(e9>0)h-=e9*(9*asSS(7,16,ad)+80*asSS(14,46,ad));
  const k=lerp(.45,1,Math.max(wE,wC*.8))*(side<0?1-.62*wE:1);return h+asRoll(x,z,ad)*k*(1-.75*wF*asSS(90,60,ad));}
 function asProf(lv){if(AS19.prof&&AS19.ptsRef===pts&&AS19.lv===lv)return AS19.prof;AS19.ptsRef=pts;AS19.lv=lv;const N=pts.length,seed=lv.key.length*131+7,Pq=[[],[]];
@@ -41512,7 +41512,8 @@ function asProf(lv){if(AS19.prof&&AS19.ptsRef===pts&&AS19.lv===lv)return AS19.pr
  for(let r=0;r<N;r++){const p=pts[r],ch=Math.cos(p.h),sh=Math.sin(p.h),inX=inCrossing(p.s);
   for(let si=0;si<2;si++){const side=si?-1:1,D=[],H=[],urb=lv.land(p.s,side)==='urban',k=Math.max(4.6,lim[si][r])/220,lot=side>0&&p.s>AS_LOT[0]-9&&p.s<AS_LOT[1]+9;
    for(let c=0;c<AS_NC;c++){let d=AS_D[c];if(c>3&&k<1)d=5.5+(d-5.5)*Math.min(1,(220*k-5.5)/214.5);const x=p.x+side*d*ch,z=p.z-side*d*sh;let h;
-    if(c<3)h=urb?[.06,.18,.18][c]:p.s>AS_P.E-30?[.035,.02,.05][c]:[.04,-.12,.02][c];
+    if(c<3){const rg=p.s>AS_P.E-30;h=urb?[.06,.18,.18][c]:rg?[-.04,.03,.05][c]:[.04,-.12,.02][c];if(rg&&c===0)d=3.66;}   // 草原沒有側溝：地形從路面底下穿出來，接縫不透光
+    
     else{h=asH(p.s,side,d,x,z);if(c===3)h=.2+(vnoise(p.s*.035,c*.7+si*9,seed)-.5)*.4;else h+=.2;}
     if(urb&&c>=3)h=lerp(.2,h,asSS(60,120,d));if(lot&&d<58)h=-.12;else if(side>0&&p.s>AS_LOT[0]-20&&d<58)h=lerp(h,.05,.8);
     if(inX&&d<60)h=c===0?.03:0;if(c===AS_NC-1&&k>=1)h-=26;D.push(d);H.push(h);}
@@ -41526,7 +41527,7 @@ const AS_G={a:[.235,.385,.085],b:[.33,.475,.12],c:[.125,.245,.055],dry:[.43,.43,
 function asCol(s,side,c,d,h,slope,x,z){const G=AS_G,P=AS_P,n1=asNz(x,z,.021,8)*.5+.5,n2=asNz(x,z,.075,9)*.5+.5,n3=asNz(x,z,.006,10)*.5+.5;
  if(c===0)return G.edge;
  let g=mixC(G.a,G.b,clamp(n1*.75+n2*.35,0,1));g=mixC(g,G.c,clamp((.46-n2)*1.7+(.45-n1)*1.0,0,.85));g=mixC(g,G.dry,.62*asSS(.60,.86,n3*.55+n2*.45));
- g=mixC(g,G.c,.55*asSS(.30,.75,slope));g=mixC(g,G.rock,.55*asSS(.85,1.5,slope)*(.4+.6*n2));
+ g=mixC(g,G.c,.55*asSS(.30,.75,slope));g=mixC(g,mixC(G.fo,G.fo2,n2),.9*asSS(.42,.78,slope));
  const fw=asSS(P.C-80,P.C+10,s)*(1-asSS(P.E-190,P.E-30,s))*asSS(5.2,8,d);g=mixC(g,mixC(G.fo,G.fo2,n2),fw);
  {const cs=1-.30*asSS(.50,.74,asNz(x,z,.0088,12)*.5+.5)*asSS(9,30,d)*asSS(P.E-60,P.E+20,s),tk=1-.13*asSS(.62,.9,Math.abs(asNz(x,z,.13,13)))*asSS(6,14,d);g=g.map(v=>v*cs*tk);}
  if(c===1)g=s>P.E-30?mixC(g,G.soil,.45):[.24,.24,.24];else if(c===2)g=mixC(g,G.soil,.35*n2);return g;}
@@ -41541,7 +41542,7 @@ function asTerrain(lv){v19RmTerrain();const N=pts.length,P=asProf(lv),NR=Math.ce
 function asGw(grp,side,P,NR){const N=pts.length,q=new Float32Array(NR*AS_NC*2),w=new Uint8Array(NR*AS_NC*4),b=v=>clamp(v,0,1)*255;
  for(let r2=0;r2<NR;r2++){const r=Math.min(r2*2,N-1),p=pts[r],F=P[r],ch=Math.cos(p.h),sh=Math.sin(p.h),urb=F.kind==='urban',rim=asSS(AS_P.E-40,AS_P.E,p.s),fw=asSS(AS_P.C-80,AS_P.C+10,p.s)*(1-asSS(AS_P.E-190,AS_P.E-30,p.s));let g=0;
   for(let c=0;c<AS_NC;c++){const i=r2*AS_NC+c,d=F.D[c];if(c)g+=Math.hypot(d-F.D[c-1],F.H[c]-F.H[c-1]);const D=F.D[0]+g;q[i*2]=p.x+side*D*ch;q[i*2+1]=p.z-side*D*sh;
-   w[i*4]=urb?b(asSS(40,70,d)):c<1?b(rim):c<3?b(rim):255;w[i*4+1]=c>8?255:0;w[i*4+2]=b((g-1.25*(1-rim))/40);w[i*4+3]=b(lerp(lerp(.30,.52,rim),1,fw*asSS(5.2,8,d)));}}
+   w[i*4]=urb?b(asSS(40,70,d)):c<1?b(rim):c<3?b(rim):255;const st=c>4?Math.abs(F.H[c]-F.H[c-1])/Math.max(.3,d-F.D[c-1]):0,cl=asSS(.42,.78,st)*rim;w[i*4+1]=c>8?255*(1-cl):0;w[i*4+2]=b((g-1.25*(1-rim))/40);w[i*4+3]=b(Math.max(cl,lerp(lerp(.30,.52,rim),1,fw*asSS(5.2,8,d))));}}
  const qa=new THREE.BufferAttribute(q,2),wa=new THREE.BufferAttribute(w,4,true);for(const m of grp.children){m.geometry.setAttribute('gq',qa);m.geometry.setAttribute('gw',wa);}}
 // 草原上「街景」當作沒有（land 回 coast），但路邊的草葉要長：只有做草葉的那一刻當成草地
 queueMicrotask(()=>{if(typeof gndTufts!=='function')return;const _t=gndTufts;gndTufts=function(lv,cf){if(!asIs(lv))return _t(lv,cf);const l=lv.land;lv.land=(s,sd)=>s>AS_P.E-30&&!(sd>0&&s>AS_LOT[0]-12&&s<AS_LOT[1]+10)?'grass':'coast';try{return _t(lv,cf);}finally{lv.land=l;}};});
@@ -41571,7 +41572,7 @@ function asRoute(){const P=AS_P,TT=P.END;
  const lv=v19Lv({key:AS_KEY,name:as19T('熊本機場 → 牛奶之路・大觀峰','Kumamoto Airport → Milk Road & Daikanbo'),tag:as19T('路線 · 熊本','Route · Kumamoto'),cardN:'AS',region:AS_KEY,lat:32.99,lng:131.06,season:'summer',tod:'day',weather:'clear',g19hl:true,
   short:as19T('初夏的阿蘇：杉樹林裡的上坡彎，山上突然起霧，一出霧就是整片草原，右邊是破火山口和五岳，路邊有赤牛。最後停進大觀峰的停車場。','Early summer in Aso: uphill bends through cedars, sudden fog near the top, then open grassland with the caldera and the five peaks on your right and red cattle by the road. Finish in the Daikanbo car park.'),
   segs:AS_SEG.map(x=>Object.assign({},x)),surf:()=>'dry',grade:asGr,shade:[],crossings:[AS_X],nk:E,urban:E.urban,cityBlocks:true,roofCol:0x55595e,
-  startS:20,finishS:E.SLOT.s+30,parkS:E.LOT[0]-6,slot:E.SLOT,fogZones:[{s0:AS_FOG[0],s1:AS_FOG[1],d:.036}],noShops:true,vents:[],
+  startS:20,finishS:E.SLOT.s+30,parkS:E.LOT[0]-6,slot:E.SLOT,fogZones:[{s0:AS_FOG[0],s1:AS_FOG[1],d:.046}],noShops:true,vents:[],
   v19v:s=>asV(lv,s),
   signs:[{s:P.C-50,sym:'curveR',plate:'急カーブ 連続',say:as19T('連續彎道：彎前的直線先放慢','Bends ahead: slow down on the straight before each one')},{s:AS_FOG[0]-70,sym:'curveR',plate:'霧 走行注意',say:as19T('前面山上有霧：先開近光燈','Fog higher up: put your low beams on now')}],
   boards:[],
@@ -41723,7 +41724,7 @@ as19T('燈：近光＋霧燈','Lights: low + fog');{const _h=g19HlSet;g19HlSet=f
 {const _d=disposeWorld;disposeWorld=function(){AS19.dress.length=0;AS19.terr=[];AS19.prof=null;AS19.ground=null;return _d.apply(this,arguments);};}
 /* ---------- NPC：停車場裡的觀光巴士、車、走動的人 ---------- */
 const AS_NPC={asb1:['bus',2797.0,23.6,-Math.PI/2],asb2:['bus',2802.0,23.6,-Math.PI/2],asc1:['car',2724.05,19.8,Math.PI/2],asc2:['car',2734.85,19.8,-Math.PI/2],asc3:['car',2742.95,25.2,Math.PI/2],asc4:['car',2756.45,19.8,Math.PI/2],asc5:['car',2772.65,25.2,-Math.PI/2],asc6:['car',2775.0,6.35,0],asc7:['car',2764.55,19.8,-Math.PI/2],
- asp1:['ped',2790.6,16.4,2.6],asp2:['ped',2791.9,15.9,-2.4],asp3:['ped',2782.4,14.2,2.9],asp4:['ped',2794.6,15.0,2.2],asp5:['ped',2768.6,16.0,.3]};
+ pas1:['ped',2790.6,16.4,2.6],pas2:['ped',2791.9,15.9,-2.4],pas3:['ped',2782.4,14.2,2.9],pas4:['ped',2794.6,15.0,2.2],pas5:['ped',2768.6,16.0,.3]};
 {const _p=visNpcPose;visNpcPose=function(n){const q=asIs(L)&&AS_NPC[n.id];if(q){const p=posAt(clamp(n.s,0,totalLen),n.d);return{x:p.x,y:p.y+(n.d>4?.035:0),z:p.z,h:p.h+q[3]};}return _p(n);};}
 {const _ni=v19NpcInit;v19NpcInit=function(lv){const o=_ni(lv);if(!asIs(lv))return o;const i=o.findIndex(n=>n.id==='nkb1');if(i>=0)o.splice(i,1);for(const k in AS_NPC){const q=AS_NPC[k];o.push(q[0]==='ped'?{id:k,kind:'ped',s:q[1],d:q[2],v:0,ph:'pose',hide:1}:{id:k,kind:q[0],s:q[1],d:q[2],dir:1,v:0,park:1,hide:1});}return o;};}
 {const _s=spawnOncoming;spawnOncoming=function(t,c){const r=_s(t,c);if(r&&asIs(L)&&t.s>AS_LOT[0]-30){t.active=false;if(t.obj)t.obj.visible=false;return false;}return r;};}
