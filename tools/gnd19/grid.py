@@ -1,6 +1,7 @@
 # [1.9-GND] 逐關縮圖：每一格上＝改前、下＝改後。python3 grid.py 輸出.jpg 欄數 寬 清單檔 [畫質]（清單＝survey.js 那種）
 import sys,os
 from PIL import Image,ImageDraw,ImageFont
+# D＝圖的資料夾
 out,cols,w,lst=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),sys.argv[4];Q=sys.argv[5] if len(sys.argv)>5 else 'hi'
 D=os.environ.get('D',os.path.join(os.path.dirname(os.path.abspath(__file__)),'tmp','sv'));y0,y1=float(os.environ.get('Y0','.2')),float(os.environ.get('Y1','.72'))
 f=ImageFont.truetype('/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',int(w*.075),index=3)

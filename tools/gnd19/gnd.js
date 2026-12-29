@@ -59,10 +59,10 @@ function gndTexData(S){const{R,n,A,fbm,mean,c}=gndTexKit(S,1909),W=S-1,o=new Uin
  const h=(x,y)=>{const j=(y&W)*S+(x&W);return cl[j]+.22*bl[j];};for(let y=0,j=0;y<S;y++)for(let x=0;x<S;x++,j++){o[j*4]=c(bl[j]);o[j*4+1]=c(cl[j]);o[j*4+2]=c(.5+(h(x-3,y)-h(x+3,y))*.8);o[j*4+3]=c(.5+(h(x,y-3)-h(x,y+3))*.8);}return o;}
 function gndTexLow(S){const{n,fbm,flat,c}=gndTexKit(S,77),F=[fbm(3,5,.55),fbm(5,4,.62),fbm(14,3,.7),fbm(4,4,.55)].map(flat),o=new Uint8Array(n*4);for(let j=0;j<n*4;j++)o[j]=c(F[j&3][j>>2]);return o;}
 function gndTex(){if(GND.T.value)return;const t0=performance.now(),mk=(d,S,f)=>{const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=f;t.generateMipmaps=true;t.anisotropy=1;t.needsUpdate=true;return t;};
- GND.T.value=mk(gndTexData(512),512,THREE.LinearMipmapLinearFilter);GND.L.value=mk(gndTexLow(128),128,THREE.LinearMipmapNearestFilter);GND.texMs=+(performance.now()-t0).toFixed(1);}
+ GND.T.value=mk(gndTexData(512),512,THREE.LinearMipmapLinearFilter);const low=gndTexLow(128),B=GND.low=new Float32Array(1024);for(let j=0;j<128*128;j++)for(let e=0;e<4;e++)B[((j>>10)*16+((j&127)>>3))*4+e]+=low[j*4+e]/64;GND.L.value=mk(low,128,THREE.LinearMipmapNearestFilter);GND.texMs=+(performance.now()-t0).toFixed(1);}
 /* ---------- 著色器 ---------- */
-// w＝世界座標、nn＝世界法線、q＝沿坡面的座標、g＝gw、vc＝頂點顏色、cam＝鏡頭、sn＝太陽的水平方向（gndS，每格先算好）、A＝最大片的深淺（80×170 m 一輪；地形在頂點取，少取一次；大平面在像素取）
-const GND_LOD='#if __VERSION__>=300\n#define GNDLOD textureLod\n#else\n#define GNDLOD texture2DLod\n#endif\n',GND_UVA='vec2(w.x*.35+w.z*.94,w.z*.35-w.x*.94)*vec2(.0125,.0058)+.13';
+// w＝世界座標、nn＝世界法線、q＝沿坡面的座標、g＝gw、vc＝頂點顏色、cam＝鏡頭、sn＝太陽的水平方向（gndS，每格先算好）、A＝最大片的深淺（80×170 m 一輪；地形建關時算好存在頂點 ga，每格不用查；大平面在像素取）
+const GND_UVA='vec2(w.x*.35+w.z*.94,w.z*.35-w.x*.94)*vec2(.0125,.0058)+.13';
 const GND_GLSL=`
 uniform sampler2D gndT,gndL;uniform float gndQ;uniform vec4 gndA,gndB,gndF;uniform vec3 gndC[6],gndS;
 vec3 gndCol(vec3 w,vec3 nn,vec3 q3,vec4 g,vec3 vc,vec3 cam,vec3 sn,vec4 A){
@@ -92,7 +92,7 @@ function gndUni(sh){const u=sh.uniforms;u.gndT=GND.T;u.gndL=GND.L;u.gndQ=GND.Q;u
   rep('#include <color_fragment>','diffuseColor.rgb*=vColor;\n\tif(vGw.x>.004)diffuseColor.rgb=mix(diffuseColor.rgb,gndCol(vSpW,vSpN,vGq,vGw,vColor,spCam,gndS,vGa),vGw.x);\n#undef USE_COLOR\n#include <color_fragment>');   // 自己先乘頂點顏色：後面才包的（暖身的冬天殘雪）接在草地後面
   rep('#include <map_fragment>','diffuseColor.rgb*=.95;');
   sh.fragmentShader='varying vec3 vGq;varying vec4 vGw,vGa;\n'+GND_GLSL+f;
-  sh.vertexShader=GND_LOD+'uniform sampler2D gndL;attribute vec3 gq;attribute vec4 gw;varying vec3 vGq;varying vec4 vGw,vGa;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvGq=gq;vGw=gw;{vec3 w=(modelMatrix*vec4(transformed,1.)).xyz;vGa=GNDLOD(gndL,'+GND_UVA+',3.);}');};
+  sh.vertexShader='attribute vec3 gq;attribute vec4 gw,ga;varying vec3 vGq;varying vec4 vGw,vGa;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvGq=gq;vGw=gw;vGa=ga;');};
  const pk=MAT.terrain.customProgramCacheKey;MAT.terrain.customProgramCacheKey=function(){return(GND.comp?'gnd19|':'')+(pk?pk.call(this):'');};}
 function gndComp(on){on=!!on;if(GND.comp===on)return;GND.comp=on;MAT.terrain.needsUpdate=true;const c=F18W.mats.get(MAT.terrain);if(c)c.needsUpdate=true;}
 // 暖身街道的冬天：大平面換成草地材質以後，也要認得（原本照顏色認）
@@ -102,6 +102,9 @@ function gndPlaneMat(){if(GND.pm)return GND.pm;const m=new THREE.MeshLambertMate
 
  m.onBeforeCompile=sh=>{gndUni(sh);sh.uniforms.spCam=VIS_SPK.spCam;sh.vertexShader='varying vec3 vGp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvGp=(modelMatrix*vec4(transformed,1.)).xyz;');
   sh.fragmentShader='varying vec3 vGp;uniform vec3 spCam;\nvec2 gndUA(vec3 w){return '+GND_UVA+';}\n'+GND_GLSL+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=gndCol(vGp,vec3(0.,1.,0.),vec3(vGp.xz,0.),vec4(1.,0.,1.,0.),vec3(0.),spCam,gndS,texture2D(gndL,gndUA(vGp)));\n#include <color_fragment>');};return GND.pm=m;}
+// 粗的那張縮成 16 格（＝第 3 層），在 CPU 上內插著取：給頂點用的值建關時算一次就好
+function gndLow(u,v,o,k){const B=GND.low;let x=(u-Math.floor(u))*16-.5,y=(v-Math.floor(v))*16-.5;const i=Math.floor(x),j=Math.floor(y);x-=i;y-=j;const a=((j&15)*16+(i&15))*4,b=((j&15)*16+(i+1&15))*4,c=((j+1&15)*16+(i&15))*4,d=((j+1&15)*16+(i+1&15))*4;for(let e=0;e<4;e++)o[k+e]=(B[a+e]*(1-x)+B[b+e]*x)*(1-y)+(B[c+e]*(1-x)+B[d+e]*x)*y;}
+function gndGa(geos){const g=geos[0],P=g.attributes.position;if(!P||g.attributes.ga||!g.attributes.gw)return;const p=P.array,n=P.count,a=new Uint8Array(n*4);for(let i=0;i<n;i++){const x=p[i*3],z=p[i*3+2];gndLow((x*.35+z*.94)*.0125+.13,(z*.35-x*.94)*.0058+.13,a,i*4);}const A=new THREE.BufferAttribute(a,4,true);for(const G of geos)G.setAttribute('ga',A);}
 /* ---------- 每個頂點：gq、gw ---------- */
 // 顏色看得出是不是草：灰的（水泥、柏油、人行道、砂、水、雪）＝0；很暗的（林床、樹林色）＝保留原本顏色
 function gndCls(r,g,b,o){const mx=Math.max(r,g,b),mn=Math.min(r,g,b),sat=mx>0?(mx-mn)/mx:0,l=.3*r+.5*g+.2*b;o[0]=b>=mx?0:clamp((sat-.32)/.1,0,1);o[1]=1-clamp((l-.2)/.07,0,1);return o;}
@@ -118,7 +121,7 @@ function gndAttr(geos,lv,cf){const g=geos[0],P=g.attributes.position,C=g.attribu
 /* ---------- 建好世界之後 ---------- */
 function gndApply(lv){const cf=GND.cfg=gndCfg(lv);gndComp(cf);GND.M.value=cf&&GND.mtn?1:0;if(!cf||!world)return;const t0=performance.now();gndTex();const pl=GND.pal[cf.pal]||(Array.isArray(cf.pal)?cf.pal:GND.pal.summer);for(let i=0;i<6;i++)GND.C.value[i].fromArray(pl[i]);
  GND.A.value.set(cf.dry,cf.mow,cf.soil,cf.rock);GND.B.value.set(cf.edge,cf.wind,cf.bare,0);const by=new Map();world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.material!==MAT.terrain)return;const P=o.geometry.attributes.position;let a=by.get(P);if(!a)by.set(P,a=[]);a.push(o.geometry);});
- if(GND.mtn){gndMtn(sky.userData.mtnMat);gndMtn(HQ.mtn);}GND.nv=0;for(const a of by.values())try{GND.nv+=gndAttr(a,lv,cf);}catch(e){gndLog(e,'attr');}
+ if(GND.mtn){gndMtn(sky.userData.mtnMat);gndMtn(HQ.mtn);gndMtnA();}GND.nv=0;for(const a of by.values())try{GND.nv+=gndAttr(a,lv,cf);gndGa(a);}catch(e){gndLog(e,'attr');}
  GND.planeN=0;if(GND.plane)for(const o of world.children){const g=o.geometry;if(!o.isMesh||!g||g.type!=='PlaneGeometry'||!(g.parameters.width>=3000||o.userData.g8&&g.parameters.width>200)||!o.material.isMeshLambertMaterial||o.material.map||o.material===GND.pm)continue;
   const m=o.material;if(gndCls(m.color.r,m.color.g,m.color.b,[0,0])[0]<.5)continue;   // 灰藍的＝湖底、海底，不是草地
   o.material=gndPlaneMat();if(g.parameters.width>=3000)o.receiveShadow=false;if(!Object.values(MAT).includes(m)&&!(m.userData&&m.userData.shared))m.dispose();GND.planeN++;}
@@ -155,10 +158,12 @@ function gndTuftWin(){const T=GND.tf;if(!T||!T.im.parent)return;const s=sim.s;if
 function gndMedian(lv){if(!lv.hw)return;for(const o of world.children){if(!o.isMesh||!(o.material===MAT.road||o.material===MAT.roadGloss||o.material===MAT.roadWet))continue;const P=o.geometry.attributes.position,I=o.geometry.index;if(!I||Math.max(I.array[1],I.array[2])-I.array[0]!==6)continue;for(let i=0;i<P.count;i+=6)P.array[i*3+1]-=.095;P.needsUpdate=true;GND.med=(GND.med||0)+1;}}
 /* ---------- 遠山：原本是頂點顏色的漸層，像噴漆 → 加樹冠的粒狀和林相深淺（粗的那張） ---------- */
 function gndMtn(m){if(!m||m.userData.gnd)return;m.userData.gnd=1;const a='vec3 c=cc0*mix(mSh,mLit',b='if(v19Sea>.5){float w',f=m.fragmentShader,v=m.vertexShader;if(!f.includes(a)||!f.includes(b)||!v.includes('vC=color;')){gndLog(a,'miss');return;}
- // 顏色＝林相（pt）＋樹冠（cn），在頂點算好再內插（取糊一點的那層，不然頂點之間跳來跳去會變成一條一條；遠山三圈疊在一起畫，像素裡取一次就等於三次）
- m.uniforms.gndL=GND.L;m.uniforms.gndM=GND.M;m.vertexShader=GND_LOD+'uniform sampler2D gndL;uniform float gndM,v19Sea;varying vec3 vGm;\n'+v.replace('vC=color;',`vC=color;vGm=color;if(gndM>.5){vec4 q=GNDLOD(gndL,(position.xz+normalize(position.xz+1e-3)*position.y*(dot(position.xz,position.xz)>4e4?1.3:-1.3))*.0073,3.);float cn=q.b,pt=q.r*.55+q.g*.45,l=dot(color,vec3(.3,.5,.2)),w=smoothstep(.05,.4,l);
+ // 顏色＝林相（pt）＋樹冠（cn），gm 是建關時算好存在頂點的（取糊一點的那層，不然頂點之間跳來跳去會變成一條一條；遠山三圈疊在一起畫，像素裡取一次就等於三次）
+ m.uniforms.gndM=GND.M;m.vertexShader='attribute vec4 gm;uniform float gndM,v19Sea;varying vec3 vGm;\n'+v.replace('vC=color;',`vC=color;vGm=color;if(gndM>.5){float cn=gm.b,pt=gm.r*.55+gm.g*.45,l=dot(color,vec3(.3,.5,.2)),w=smoothstep(.05,.4,l);
   vec3 g=v19Sea<1.5?mix(vec3(.052,.135,.05),vec3(.10,.205,.068),pt):mix(vec3(.12,.12,.052),mix(vec3(.2,.14,.058),vec3(.21,.18,.075),cn),smoothstep(.2,.85,pt));vGm=mix(color*vec3(.85,1.,.78),g*(.45+1.1*l),mix(.6,1.,w))*(.72+.56*cn);}`);
  m.fragmentShader='uniform float gndM;varying vec3 vGm;\n'+f.replace(b,'if(gndM>.5)cc0=vGm;else '+b).replace('c=max(mix(hz0','if(gndM<.5)c=max(mix(hz0').replace('mix(.1,1.,h)','mix(gndM>.5?.2:.1,1.,h)');m.needsUpdate=true;}   // 高畫質的「去霧」會把深綠壓成 0（變灰）：開著的時候跳過，距離的霧照舊；標準畫質沒有距離的霧 → 多一點天邊的顏色
+// 遠山的頂點：沿著山坡往外推的座標（圈在外面的山往外、九州那座獨立的山往裡），不會在某些方向拉成直條；只做一次
+function gndMtnA(){sky.traverse(o=>{if(!o.isMesh||!o.geometry||o.geometry.attributes.gm||!(o.material===sky.userData.mtnMat||o.material===HQ.mtn))return;const P=o.geometry.attributes.position,n=P.count,a=new Uint8Array(n*4);for(let i=0;i<n;i++){const x=P.getX(i),y=P.getY(i),z=P.getZ(i),l=Math.hypot(x,z)||1,k=1+y/l*(l>200?1.3:-1.3);gndLow(x*k*.0073,z*k*.0073,a,i*4);}o.geometry.setAttribute('gm',new THREE.BufferAttribute(a,4,true));});}
 {const _d=disposeWorld;disposeWorld=function(){GND.M.value=0;GND.cfg=null;GND.tf=null;return _d.apply(this,arguments);};}
 {const _f=visFrame;visFrame=function(){const r=_f.apply(this,arguments);const hq=hqLevel()>=1;GND.Q.value=(GND.relief?1:0)+(GND.relief&&GND.near&&hq?1:0);if(hq!==(GND.F.value.x>20)){GND.F.value.set(hq?22:14,hq?36:24,hq?3600:1600,hq?1e4:4900);if(GND.tf)GND.tf.at=-1e9;}const p=VIS_SPK.spSun.value,l=Math.hypot(p.x+1e-4,p.z+1e-4);GND.S.value.set((p.x+1e-4)/l,0,(p.z+1e-4)/l);GND.M.value=GND.cfg&&GND.mtn&&!F18W.on?1:0;/* 暖身的冬天街道：遠山照舊 */if(GND.tf)gndTuftWin();return r;};}
 // 包在 [1.8.1-FLICK]（四層）裡面：它要拿到最後的地形和草叢去切段
