@@ -1,0 +1,8 @@
+// [1.9-BLD] 哪一項花時間：同一頁輪流「全關／全開／各拿掉一項」，每次強制重建場景再量（軟體繪圖，只比比例）
+// 用法：flock … node tools/bld19/who.js <off|on> right18:854 [輪數]
+const {open,VT}=require('../flick/cap');const [,,HQ,AT,NN]=process.argv,[lv,s]=AT.split(':');
+(async()=>{const cfg={agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'auto',hq:HQ,car:'yaris',carColor:'red'};const {br,pg,errs}=await open(3,VT+`window.Capacitor=undefined;try{localStorage.setItem('snowdojo.consent','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify(cfg))});}catch(e){}`);
+ const VS={全關:0,全開:1,拿掉牆腳影:'foot',拿掉側牆:'side',拿掉遠樓:'block',拿掉貼圖:'tex'},K=Object.keys(VS),T={},I={},md=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
+ try{for(let r=0;r<+(NN||5);r++)for(let j=0;j<K.length;j++){const k=K[(j+r*2)%K.length],q=await pg.evaluate(async([lv,s,v])=>{const E=window.__ev,V=window.__VT,R=E('renderer'),sc=E('scene'),cm=E('camera'),gl=R.getContext(),px=new Uint8Array(4),F=E('BLD.F');for(const x in F)F[x]=v===0?0:1;if(typeof v==='string')F[v]=0;try{E('FLK').aa=false;}catch(e){}
+    await window.__FL.setup({lv:'down',s:100,kmh:20,tod:'day'},{warm:2,idx:0,pr:.2});await window.__FL.setup({lv,s:+s,kmh:20,tod:'day'},{warm:20,idx:0,pr:.75});const one=()=>{const a=V.pn();R.render(sc,cm);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return V.pn()-a;};one();one();let b=1e9;for(let i=0;i<12;i++)b=Math.min(b,one());const o={b,t:R.info.render.triangles};V.stop();return o;},[lv,s,VS[k]]);(T[k]=T[k]||[]).push(+q.b.toFixed(1));I[k]=q.t;}
+  for(const k of K)console.log(HQ,AT,k,md(T[k]),((md(T[k])/md(T.全關)-1)*100).toFixed(1)+'%',JSON.stringify(T[k]),'三角形',I[k]);}catch(e){console.log('ERR',e.message);}finally{console.log(errs.slice(0,3));await br.close();}})();
