@@ -16,6 +16,7 @@ if(MODE==='new'){const tap=s=>pg.evaluate(s=>{const b=document.querySelector(s);
  await pg.evaluate(()=>{const T=window.__trip19;T.TP.p.done={rules:1,right18:1};T.render();});await shot('half');
  await pg.evaluate(()=>{const T=window.__trip19;T.TP.p.done={rules:1,right18:1,start:1};T.render();});await shot('freedone');
  await pg.evaluate(()=>{const T=window.__trip19;for(const k of T.TP.p.k)T.TP.p.done[k]=1;T.render();});await shot('alldone');
+ await pg.evaluate(()=>window.__trip19.fold(true));await shot('fold');await pg.evaluate(()=>{const T=window.__trip19;T.make('hokkaido',1);T.TP.p.done={rules:1,right18:1};T.fold(true);});await shot('foldhalf');await pg.evaluate(()=>{const T=window.__trip19;T.TP.p=null;T.fold(true);});await shot('foldnew');await pg.evaluate(()=>window.__trip19.fold(false));
  await pg.evaluate(()=>{const T=window.__trip19;T.make('okinawa',7);T.render();});await shot('okinawa');
  await pg.evaluate(()=>{const D=window.__dojo,T=window.__trip19;D.IAP.owned=true;T.make('tokyo',11,false);T.render();});await shot('owner');
  await tab('check');await shot('checktab');}

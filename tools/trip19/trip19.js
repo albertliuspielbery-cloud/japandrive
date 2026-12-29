@@ -3,10 +3,11 @@
    規則都在 TP19_D（目的地 × 月份 → 路況 → 技術關、路線關、一句理由），來源寫在 tools/trip19/規則與來源.md。
    ・第一次在日本開車（「日本交通規則練習」「紅綠燈右轉」還沒都練過）→ 一定有這兩關；開過的人可以按「換掉基本關」。
    ・月份決定技術關：結冰→黑冰、雪坡起步；梅雨、颱風→雨天與夜間；其他→高速公路。月份不對的路線關（例如 7 月的雪景）不排。
-   ・沒買完整版：清單裡至少 2 關免費；完整版只標示，不催。已經有 App 裡沒有的關（例如還沒做好的阿蘇）自動跳過。
+   ・沒買完整版：清單裡至少 2 關免費；完整版只標示，不催。App 裡沒有的關（例如還沒併進來的阿蘇）自動跳過。
+   ・可以收合成一行：點標題那一列收起／打開，會記住；全部練完、看過鼓勵以後自動收合；已經玩過 5 關以上、還沒排過的人一開始就是一行。
    ・練過就打勾（示範、從中途練習、沒過不算）；選擇和打勾只存在手機裡（snowdojo.trip19）。
    原始碼 tools/trip19/trip19.js，python3 tools/trip19/inject.py。測試 tools/suites/ttrip19.js。 */
-const TP19={key:'snowdojo.trip19',p:null,step:0,d:'',run:false,box:null,max:5,err:0};
+const TP19={key:'snowdojo.trip19',p:null,step:0,d:'',run:false,box:null,max:5,err:0,z:null,cheer:false};
 const TP19_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const TP19_BASE=[['rules','第一次在日本開車先練：靠左、停車再開、平交道','First time in Japan? Keep left, stop signs, rail crossings'],
  ['right18','右轉最容易搞錯：有箭頭燈、沒箭頭燈都練一次','Right turns are easy to get wrong: try them with and without the arrow']];
@@ -53,12 +54,12 @@ const TP19_D={
   rain:{l:['梅雨季，常常下雨','Rainy season'],t:[TP19_WET,['city','京都行人和腳踏車多，練停讓','Kyoto has lots of people and bikes: practice giving way'],TP19_PARK],r:[['kyoto','京都市區的窄巷、公車和人潮','Narrow lanes, buses and crowds in Kyoto']]},
   ty:{l:['颱風季，可能遇到大雨','Typhoon season: heavy rain is possible'],t:[TP19_TY,['city','京都行人和腳踏車多，練停讓','Kyoto has lots of people and bikes: practice giving way'],TP19_PARK],r:[['kyoto','京都市區的窄巷、公車和人潮','Narrow lanes, buses and crowds in Kyoto']]}}},
  kyushu:{n:['九州','Kyushu'],s:['由布院・別府・阿蘇','Yufuin, Beppu, Aso'],mon:['ice','ice','ice','ok','ok','rain','rain','ty','ty','ok','ok','ice'],c:{
-  ice:{l:['平地很少積雪，阿蘇、由布院的山路可能結冰','Snow rarely settles down below, but Aso and Yufuin roads can freeze'],t:[['bridge','{m} 月阿蘇、由布院可能結冰，先練黑冰','Aso and Yufuin can freeze in {M}: practice on black ice before you go'],['hwy','福岡到由布院走高速公路，先練收費站（ETC）','Fukuoka to Yufuin is by expressway: practice ETC'],TP19_START],r:'R'},
+  ice:{l:['平地很少積雪，阿蘇、由布院的山路可能結冰','Snow rarely settles down below, but Aso and Yufuin roads can freeze'],t:[['bridge','{m} 月阿蘇、由布院可能結冰，先練黑冰','Aso and Yufuin can freeze in {M}: practice on black ice before you go'],['hwy','福岡到由布院走高速公路，先練收費站（ETC）','Fukuoka to Yufuin is by expressway: practice ETC'],TP19_START],r:[['kyushu','福岡開到由布院、別府，最後是長下坡','Fukuoka to Yufuin and Beppu, ending in a long descent'],['aso','熊本機場開到大觀峰，冬天要先查路況','Kumamoto Airport to Daikanbo: check road conditions first in winter']]},
   ok:{l:['路上沒有雪；山路多，彎多','No snow. Expect mountain roads with many bends.'],t:[['hwy','福岡到由布院走高速公路，先練收費站（ETC）','Fukuoka to Yufuin is by expressway: practice ETC'],TP19_DARK,TP19_PARK],r:'R'},
   rain:{l:['梅雨季，常常下大雨','Rainy season, often heavy'],t:[TP19_WET,['hwy','福岡到由布院走高速公路，先練收費站（ETC）','Fukuoka to Yufuin is by expressway: practice ETC'],TP19_PARK],r:'R'},
   ty:{l:['颱風季，可能遇到大雨','Typhoon season: heavy rain is possible'],t:[TP19_TY,['hwy','福岡到由布院走高速公路，先練收費站（ETC）','Fukuoka to Yufuin is by expressway: practice ETC'],TP19_PARK],r:'R'}},
-  // 阿蘇（熊本 → 大觀峰）是 1.9 的新關：LEVELS 裡有 aso 開頭的關就自動排進來，沒有就跳過
-  R:[['aso','熊本開到大觀峰，草原上的山路','Kumamoto to Daikanbo: grassland mountain roads'],['kyushu','福岡開到由布院、別府，最後是長下坡','Fukuoka to Yufuin and Beppu, ending in a long descent']]},
+  // 阿蘇（key 'aso'，熊本機場 → 牛奶之路・大觀峰，初夏的景）是 1.9 的新關：還沒併進來時自動跳過；結冰的月份由布院排前面
+  R:[['aso','熊本機場開到大觀峰，山上會突然起霧','Kumamoto Airport to Daikanbo, with sudden fog near the top'],['kyushu','福岡開到由布院、別府，最後是長下坡','Fukuoka to Yufuin and Beppu, ending in a long descent']]},
  okinawa:{n:['沖繩','Okinawa'],s:['那霸・美麗海','Naha, Churaumi'],mon:['ok','ok','ok','ok','rain','rain','ty','ty','ty','ty','ok','ok'],c:{
   ok:{l:['冬天也不會積雪，不用雪胎','No snow on the roads even in winter, so no winter tires'],t:[['hwy','那霸往北走高速公路，先練收費站（ETC）','You head north from Naha by expressway: practice ETC'],['city','那霸市區行人多，練停讓','Naha is busy with people on foot: practice giving way'],TP19_PARK],r:'R'},
   rain:{l:['梅雨季，常常下雨；不用雪胎','Rainy season. No winter tires needed.'],t:[['rain','{m} 月是沖繩的梅雨季，練雨天煞車和開燈','{M} is the rainy season in Okinawa: practice wet braking and lights'],['hwy','那霸往北走高速公路，先練收費站（ETC）','You head north from Naha by expressway: practice ETC'],TP19_PARK],r:'R'},
@@ -66,7 +67,7 @@ const TP19_D={
   R:[['okinawa','那霸機場開到美麗海，海邊公路','Naha Airport to Churaumi along the coast']]}};
 const TP19_ORD=['hokkaido','tohoku','tokyo','chubu','kansai','kyushu','okinawa'];
 /* ---------- 規則（只看傳進來的東西，測試可以注入） ---------- */
-const tp19Lv=k=>k==='aso'?LEVELS.find(l=>/^aso/.test(l.key)):LEVELS.find(l=>l.key===k);
+const tp19Lv=k=>LEVELS.find(l=>l.key===k);
 function tp19Clim(d,m){const D=TP19_D[d];return D&&D.c[D.mon[m-1]]||null;}
 function tp19Routes(d,m){const C=tp19Clim(d,m);return C?C.r==='R'?TP19_D[d].R:C.r:[];}
 // 排關：o＝{first 第一次在日本開車, done(k), paid(k) 這個人現在開不了, has(k)}
@@ -85,33 +86,45 @@ function tp19Plan(d,m,o){const C=tp19Clim(d,m);if(!C)return[];const uniq=a=>a.fi
 function tp19Why(d,m,k){const C=tp19Clim(d,m)||{t:[]};const x=TP19_BASE.find(x=>x[0]===k)||C.t.find(x=>x[0]===k)||tp19Routes(d,m).find(x=>x[0]===k)||TP19_FREE.find(x=>x[0]===k);return x?tp19S(x[1],x[2],m):'';}
 function tp19S(zh,en,m){const z=zh.replace('{m}',m),e=en.replace('{M}',TP19_MON[(m||1)-1]);i18n17('TRIP',z,e);return z;}
 /* ---------- 存檔 ---------- */
-function tp19Save(){try{if(TP19.p)localStorage.setItem(TP19.key,JSON.stringify(TP19.p));else localStorage.removeItem(TP19.key);}catch(e){}}
-function tp19Load(){let o=null;try{o=JSON.parse(localStorage.getItem(TP19.key)||'null');}catch(e){}TP19.p=o&&TP19_D[o.d]&&o.m>=1&&o.m<=12&&Array.isArray(o.k)?{d:o.d,m:o.m|0,f:!!o.f,k:o.k.filter(k=>typeof k==='string'),done:o.done&&typeof o.done==='object'?o.done:{}}:null;}
+function tp19Save(){try{if(TP19.p||TP19.z!=null)localStorage.setItem(TP19.key,JSON.stringify(Object.assign({},TP19.p,TP19.z!=null?{z:TP19.z}:{})));else localStorage.removeItem(TP19.key);}catch(e){}}
+function tp19Load(){let o=null;try{o=JSON.parse(localStorage.getItem(TP19.key)||'null');}catch(e){}TP19.z=o&&(o.z===0||o.z===1)?o.z:null;TP19.p=o&&TP19_D[o.d]&&o.m>=1&&o.m<=12&&Array.isArray(o.k)?{d:o.d,m:o.m|0,f:!!o.f,k:o.k.filter(k=>typeof k==='string'),done:o.done&&typeof o.done==='object'?o.done:{}}:null;}
 const tp19Done=k=>{const l=tp19Lv(k);return !!(l&&(TP19.p&&TP19.p.done[k]||gameIsDone(l.key)));};
 const tp19Lock=k=>{const l=tp19Lv(k);return !!l&&iapLocked(l.key);};
 const tp19First=()=>!(gameIsDone('rules')&&gameIsDone('right18'));
 function tp19Make(d,m,f){const first=f==null?tp19First():f;const k=tp19Plan(d,m,{first,done:tp19Done,paid:tp19Lock,has:k=>!!tp19Lv(k)});TP19.p={d,m,f:first,k,done:{}};for(const x of k)if(gameIsDone(tp19Lv(x).key))TP19.p.done[x]=1;tp19Save();}
 const tp19Keys=()=>TP19.p?TP19.p.k.filter(k=>tp19Lv(k)):[];
 const tp19Next=()=>tp19Keys().find(k=>!tp19Done(k)&&!tp19Lock(k))||null;
+// 收合：自己點過就照那個；沒點過＝還沒排、但已經玩很多的人先收成一行
+const tp19AllDone=()=>{const K=tp19Keys();return K.length>0&&K.every(tp19Done);};
+function tp19Folded(){if(TP19.step===1)return false;if(TP19.z!=null)return TP19.z===1;return !TP19.p&&tp19Vet();}
+const tp19Vet=()=>LEVELS.filter(l=>gameIsDone(l.key)).length>=5;
+function tp19Fold(v){TP19.z=v?1:0;tp19Save();tp19Render();tp19Keep();}
+// 看過「都練完了」以後，離開這一頁就收成一行
+function tp19Leave(){if(TP19.cheer&&TP19.p&&tp19AllDone()){TP19.z=1;tp19Save();}TP19.cheer=false;}
 function tp19Log(e,w){if(TP19.err++<6){console.warn('[1.9-TRIP]',w,e);try{__elog(e,'trip19 '+w);}catch(_){}}}
 /* ---------- 畫面 ---------- */
 function tp19Go(k){const i=LEVELS.indexOf(tp19Lv(k));if(i<0)return;openBrief(i);TP19.run=state==='brief';}
 function tp19Btn(p,cls,fn,html){const b=gameEl('button',cls,html||null,p);b.type='button';b.addEventListener('click',()=>{try{gameSfx('tap');}catch(e){}fn();});return b;}
 function tp19Render(){try{const pane=$('gmPane_check');if(!pane)return;let el=$('tp19');if(!el){el=gameEl('section','tp19',null,null);el.id='tp19';el.setAttribute('aria-label','幫我排練習');}if(pane.firstElementChild!==el)pane.insertBefore(el,pane.firstElementChild);
- el.textContent='';const hd=gameEl('div','tp19-hd',null,el),h=gameEl('h2','','幫我排練習',hd);h.tabIndex=-1;const P=TP19.p;
+ el.textContent='';const P=TP19.p,Z=tp19Folded(),hd=gameEl('div','tp19-hd',null,el),h=gameEl('h2','',null,hd);h.tabIndex=-1;el.dataset.z=Z?'1':'0';
+ const fb=TP19.step===1&&!P?null:tp19Btn(h,'tp19-fold',()=>tp19Fold(!tp19Folded()),null),st=fb||h;gameEl('span','','幫我排練習',st);const rt=fb?gameEl('span','tp19-rt',null,fb):null;if(fb)fb.setAttribute('aria-expanded',String(!Z));
+ if(P){const K=tp19Keys(),n=K.filter(tp19Done).length;if(Z){gameEl('em','',tp19S(...TP19_D[P.d].n),rt);gameEl('em','tp19-dot','・',rt);gameEl('em','',tp19S(P.m+' 月',TP19_MON[P.m-1].slice(0,3)),rt);}
+  const c=gameEl('span','tp19-n'+(n===K.length&&n?' ok':''),null,rt);c.textContent=n+'／'+K.length+(Z?'':' 關');i18n17('TRIP',n+'／'+K.length+' 關',n+'/'+K.length+' done');i18n17('TRIP',n+'／'+K.length,n+'/'+K.length);}
+ else if(Z)gameEl('span','tp19-n','選地方和月份',rt);
+ if(Z){el.dataset.s='z';return;}
  if(!P&&TP19.step!==1){el.dataset.s='0';gameEl('p','tp19-sub','要去哪裡？點一下，再點月份就排好',el);const g=gameEl('div','tp19-dest',null,el);
-  for(const k of TP19_ORD){const D=TP19_D[k];const b=tp19Btn(g,'',()=>{TP19.d=k;TP19.step=1;tp19Render();tp19Keep();},'<b></b><small></small>');b.dataset.k=k;b.children[0].textContent=tp19S(...D.n);b.children[1].textContent=tp19S(...D.s);}return;}
+  for(const k of TP19_ORD){const D=TP19_D[k];const b=tp19Btn(g,'',()=>{TP19.d=k;TP19.step=1;TP19.z=null;tp19Render();tp19Keep();},'<b></b><small></small>');b.dataset.k=k;b.children[0].textContent=tp19S(...D.n);b.children[1].textContent=tp19S(...D.s);}return;}
  if(!P){el.dataset.s='1';const D=TP19_D[TP19.d];const bk=tp19Btn(hd,'tp19-re',()=>{TP19.step=0;tp19Render();},null);bk.textContent='換地方';
   const s=gameEl('p','tp19-sub',null,el);gameEl('b','',tp19S(...D.n),s);gameEl('span','','，幾月去？',s);const g=gameEl('div','tp19-mon',null,el);
-  for(let m=1;m<=12;m++){const b=tp19Btn(g,'',()=>{tp19Make(TP19.d,m);TP19.step=0;tp19Render();tp19Keep();},null);b.dataset.m=m;b.textContent=tp19S(m+' 月',TP19_MON[m-1].slice(0,3));}return;}
+  for(let m=1;m<=12;m++){const b=tp19Btn(g,'',()=>{tp19Make(TP19.d,m);TP19.step=0;TP19.z=null;tp19Save();tp19Render();tp19Keep();},null);b.dataset.m=m;b.textContent=tp19S(m+' 月',TP19_MON[m-1].slice(0,3));}return;}
  el.dataset.s='2';const D=TP19_D[P.d],C=tp19Clim(P.d,P.m),K=tp19Keys(),n=K.filter(tp19Done).length,all=n===K.length&&K.length>0,nx=tp19Next();
- const cn=gameEl('span','tp19-n',null,hd);cn.textContent=n+'／'+K.length+' 關';i18n17('TRIP',cn.textContent,n+'/'+K.length+' done');
  const w=gameEl('div','tp19-w',null,el);const wt=gameEl('p','',null,w);gameEl('b','',tp19S(...D.n),wt);gameEl('b','tp19-dot','・',wt);gameEl('b','',tp19S(P.m+' 月',TP19_MON[P.m-1]),wt);gameEl('span','',tp19S(C.l[0],C.l[1],P.m),wt);
- const re=tp19Btn(w,'tp19-re',()=>{TP19.p=null;TP19.step=0;tp19Save();tp19Render();tp19Keep();},null);re.textContent='重選';
+ const re=tp19Btn(w,'tp19-re',()=>{TP19.p=null;TP19.step=0;TP19.z=tp19Vet()?0:null;tp19Save();tp19Render();tp19Keep();},null);re.textContent='重選';
  const ol=gameEl('ol','tp19-l',null,el);K.forEach((k,i)=>{const lv=tp19Lv(k),dn=tp19Done(k),lk=tp19Lock(k),li=gameEl('li',(dn?'on':'')+(k===nx?' nx':''),null,ol);
   const b=tp19Btn(li,'',()=>tp19Go(k),'<i aria-hidden="true"></i><span class="tp19-t"><b></b></span><span class="tp19-y"></span><span class="tp19-go"></span>');b.dataset.k=k;b.children[0].textContent=dn?'':String(i+1);b.children[1].firstChild.textContent=lv.name;
   if(dn)gameEl('em','tp19-ok','練過了',b.children[1]);else if(IAP.active&&!IAP.owned)gameEl('em',lk?'tp19-full':'tp19-free',lk?'完整版':'免費',b.children[1]);
   b.children[2].textContent=tp19Why(P.d,P.m,k);if(k===nx)b.children[3].textContent=n?'下一關':'開始';});
+ if(all)TP19.cheer=TP19.cheer||(state==='menu'&&GTAB.cur==='guide');
  if(all)gameEl('p','tp19-cheer','這趟要練的都練完了！出發前再看一次下面的清單，路上慢慢開。',el).setAttribute('role','status');
  else if(!nx){const c=K.filter(k=>tp19Done(k)).length;const p=gameEl('p','tp19-cheer','免費的都練完了，做得好！',el);p.setAttribute('role','status');}
  if(C.n&&D.no)gameEl('p','tp19-note',tp19S(...D.no),el);
@@ -120,11 +133,13 @@ function tp19Render(){try{const pane=$('gmPane_check');if(!pane)return;let el=$(
  }catch(e){tp19Log(e,'render');}}
 // 換步驟後高度會變：卡片頂端如果被捲出畫面就捲回來
 function tp19Keep(){try{const el=$('tp19');if(!el)return;const r=el.getBoundingClientRect(),m=$('menu');if(r.top<0){const s=[m,m&&m.querySelector('.sheet')].find(x=>x&&x.scrollHeight>x.clientHeight+4&&x.scrollTop>0);if(s)s.scrollTop+=r.top-70;}el.querySelector('h2').focus({preventScroll:true});}catch(e){}}
-i18n17o('TRIP',{'幫我排練習':'Plan my practice','要去哪裡？點一下，再點月份就排好':'Where are you going? Tap a place, then a month','換地方':'Change','，幾月去？':': which month?','重選':'Start over','練過了':'Done','完整版':'Full Version','免費':'Free','開始':'Start','下一關':'Next',
+i18n17o('TRIP',{'幫我排練習':'Plan my practice','選地方和月份':'Pick a place and month','要去哪裡？點一下，再點月份就排好':'Where are you going? Tap a place, then a month','換地方':'Change','，幾月去？':': which month?','重選':'Start over','練過了':'Done','完整版':'Full Version','免費':'Free','開始':'Start','下一關':'Next',
  '這趟要練的都練完了！出發前再看一次下面的清單，路上慢慢開。':'All done for this trip! Go over the checklist below before you leave, and drive safely.','免費的都練完了，做得好！':'All the free ones are done. Nice work!',
  '在日本開過車了？換掉前兩關':'Driven in Japan before? Swap out the first two','第一次在日本開車？加上靠左和右轉':'First time driving in Japan? Add keep-left and right turns'});
 /* ---------- 掛勾：選單同步、練完打勾、結果頁的下一關、清除紀錄、買完整版 ---------- */
 {const _m=gameMenuSync;gameMenuSync=function(){const r=_m.apply(this,arguments);tp19Render();return r;};}
+{const _t=gameMenuTab;gameMenuTab=function(k){const r0=GTAB.cur;const r=_t.apply(this,arguments);try{if(r0==='guide'&&GTAB.cur!=='guide'){tp19Leave();tp19Render();}else if(r0!=='guide'&&GTAB.cur==='guide')tp19Render();}catch(e){tp19Log(e,'tab');}return r;};}
+{const _o=openBrief;openBrief=function(){tp19Leave();return _o.apply(this,arguments);};}
 {const _o=openMenu;openMenu=function(){const back=TP19.run;TP19.run=false;const r=_o.apply(this,arguments);if(back)setTimeout(()=>{if(state==='menu'&&!TP19.run)gameMenuTab('check');},0);return r;};}   // 從清單開的關，離開後回到清單
 {const _f=finish;finish=function(res){const demo=guide.demo,prac=guide.practice;const r=_f.apply(this,arguments);try{const lv=LEVELS[levelIdx],P=TP19.p;if(demo||!P||!lv||!res)return r;const k=P.k.find(k=>tp19Lv(k)===lv);if(!k)return r;
   if(res.grade!=='X'&&!prac){P.done[k]=1;tp19Save();}
@@ -133,7 +148,12 @@ i18n17o('TRIP',{'幫我排練習':'Plan my practice','要去哪裡？點一下�
 {const _g=gameResetProgress;gameResetProgress=function(){if(TP19.p){TP19.p.done={};tp19Save();}const r=_g.apply(this,arguments);tp19Render();return r;};}
 {const _r=iapRefresh;iapRefresh=function(){const r=_r.apply(this,arguments);tp19Render();return r;};}
 {const st=document.createElement('style');st.id='tp19css';st.textContent=
- '.tp19{display:block;margin:0 0 22px;color:var(--fg)}.tp19-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.tp19-hd h2{margin:0;font-size:18px;line-height:1.3;outline:none}.tp19-n{font-size:14px;color:#d5dfe7;white-space:nowrap}'+
+ '.tp19{display:block;margin:0 0 22px;color:var(--fg)}.tp19[data-z="1"]{margin-bottom:16px}'+
+ '.tp19-hd h2{flex:1;min-width:0}.tp19-fold{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:4px 0;border:0;background:transparent;color:var(--fg);font:inherit;text-align:left;cursor:pointer}.tp19-fold>span:first-child{font-weight:800;white-space:nowrap}'+
+ '.tp19-rt{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;font-weight:500;font-size:15px;min-width:0;padding-right:24px;position:relative}.tp19-rt em{font-style:normal;color:var(--u-y);font-weight:700}.tp19-rt .tp19-n{margin-left:9px}.tp19-n.ok{color:#8ff0bd;font-weight:700}'+
+ '.tp19-rt::after{content:"";position:absolute;right:4px;top:50%;width:8px;height:8px;margin-top:-2px;border-left:2px solid var(--u-mut);border-top:2px solid var(--u-mut);transform:rotate(45deg)}.tp19[data-z="1"] .tp19-rt::after{margin-top:-8px;transform:rotate(225deg)}'+
+ '.tp19[data-z="1"] .tp19-fold{min-height:58px;padding:8px 12px;border:1px solid var(--u-line2);border-radius:var(--u-r);background:var(--u-card)}'+
+ '.tp19-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px}.tp19-hd h2{margin:0;font-size:18px;line-height:1.3;outline:none}.tp19-n{font-size:14px;color:#d5dfe7;white-space:nowrap}'+
  '.tp19-sub{margin:0 0 10px;font-size:15.5px;line-height:1.5;color:#d5dfe7}.tp19-sub b{color:var(--u-y);font-size:18px}'+
  '.tp19-dest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.tp19-dest button,.tp19-mon button{font:inherit;color:var(--fg);background:var(--u-card);border:1px solid var(--u-line2);border-radius:var(--u-r);cursor:pointer;touch-action:manipulation}'+
  '.tp19-dest button{display:grid;align-content:center;gap:2px;min-height:64px;padding:9px 13px;text-align:left}.tp19-dest b{font-size:17px;line-height:1.3}.tp19-dest small{font-size:13.5px;line-height:1.35;color:var(--u-mut)}.tp19-dest button:last-child:nth-child(odd){grid-column:1/-1}'+
@@ -157,5 +177,5 @@ i18n17o('TRIP',{'幫我排練習':'Plan my practice','要去哪裡？點一下�
  '#tp19 button:focus-visible{outline:3px solid var(--u-y);outline-offset:-3px}.gm-fs-l .tp19 .tp19-y,.gm-fs-l .tp19-w p{font-size:16px}.gm-fs-xl .tp19 .tp19-y,.gm-fs-xl .tp19-w p,.gm-fs-xl .tp19-dest small,.gm-fs-xl .tp19-note,.gm-fs-xl .tp19-first{font-size:17.5px}.gm-fs-xl .tp19-t b,.gm-fs-xl .tp19-dest b{font-size:19px}'+
  '@media (min-width:640px){.tp19-dest{grid-template-columns:repeat(4,minmax(0,1fr))}.tp19-dest button:last-child:nth-child(odd){grid-column:auto}.tp19-mon{grid-template-columns:repeat(6,minmax(0,1fr))}}';document.head.appendChild(st);}
 try{tp19Load();tp19Render();}catch(e){tp19Log(e,'init');}
-window.__trip19={TP:TP19,D:TP19_D,ORD:TP19_ORD,plan:tp19Plan,why:tp19Why,clim:tp19Clim,routes:tp19Routes,make:tp19Make,render:tp19Render,load:tp19Load,next:tp19Next,keys:tp19Keys,done:tp19Done,lv:tp19Lv,BASE:TP19_BASE,FREE:TP19_FREE,finish:r=>finish(r),paid:iapPaid};if(window.__dojo)window.__dojo.trip19=window.__trip19;
+window.__trip19={fold:tp19Fold,folded:tp19Folded,TP:TP19,D:TP19_D,ORD:TP19_ORD,plan:tp19Plan,why:tp19Why,clim:tp19Clim,routes:tp19Routes,make:tp19Make,render:tp19Render,load:tp19Load,next:tp19Next,keys:tp19Keys,done:tp19Done,lv:tp19Lv,BASE:TP19_BASE,FREE:TP19_FREE,finish:r=>finish(r),paid:iapPaid};if(window.__dojo)window.__dojo.trip19=window.__trip19;
 /* ===== [1.9-TRIP] end ===== */
