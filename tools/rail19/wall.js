@@ -1,0 +1,10 @@
+// [1.9-RAIL] 碰撞有沒有變：每一關沿路每 2 m、左右 3～6.4 m 每 5 公分問一次 wallAt，加上路邊實體的盒子清單，算成一個指紋。改前改後各跑一次，再比（wallcmp）。
+// 用法：flock … node tools/rail19/wall.js <輸出.json> [off|on] [關卡,…]
+const fs=require('fs'),path=require('path');const OUT=path.resolve(process.argv[2]);const {open,VT}=require('../flick/cap');const HQ=process.argv[3]||'on',LV=process.argv[4];
+(async()=>{const cfg={agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'auto',hq:HQ,car:'yaris',carColor:'red'};const {br,pg,errs}=await open(1,VT+`window.Capacitor=undefined;${process.env.SET||''};try{localStorage.setItem('snowdojo.consent','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify(cfg))});}catch(e){}`);const res=fs.existsSync(OUT)?JSON.parse(fs.readFileSync(OUT,'utf8')):{},T0=Date.now();
+ try{const keys=await pg.evaluate(()=>window.__dojo.LEVELS.filter(l=>!l.quiz&&!l.pad).map(l=>l.key));for(const k of keys){if(LV&&!LV.split(',').includes(k)||res[k])continue;if(Date.now()-T0>270000)break;
+   res[k]=await pg.evaluate(async([k])=>{const E=window.__ev,D=window.__dojo,L0=D.LEVELS.find(l=>l.key===k),win=!(L0.g19||(L0.v19&&E('v19Sea')(L0)));await window.__FL.setup({lv:k,s:60,kmh:20,snow:win?1:0,tod:L0.tod||'day'},{warm:4,idx:0,pr:.15});window.__VT.stop();
+    const W=E('wallAt'),A=E('WA'),n=E('totalLen');let h=2166136261,c=0,r=0;const add=v=>{h^=v;h=Math.imul(h,16777619)>>>0;};for(let s=1;s<n-1;s+=2)for(const sd of[1,-1])for(let i=0;i<=68;i++){const q=W(s,sd*(3+i*.05));add(q?A.kind.charCodeAt(0)*1000+Math.round(A.p*100):7);c++;if(q&&A.kind==='rail')r++;}
+    const st=(E('N5.stat')||[]).map(b=>[b.kind,b.x.toFixed(2),b.z.toFixed(2),(b.hl||0).toFixed(2),(b.hw||0).toFixed(2)].join()).sort();let h2=2166136261;for(const x of st)for(let i=0;i<x.length;i++){h2^=x.charCodeAt(i);h2=Math.imul(h2,16777619)>>>0;}
+    return{wall:h.toString(16),rail:r,n:c,box:st.length,boxh:h2.toString(16),st};},[k]);fs.writeFileSync(OUT,JSON.stringify(res));}
+ }catch(e){console.log('ERR',e.message);}finally{console.log('errs',JSON.stringify(errs.slice(0,4)));await br.close();}console.log(Object.keys(res).length,'關');})();
