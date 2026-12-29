@@ -26,21 +26,23 @@ const AS_LOT=[2702,2812];        // 停車場（左側）
 const AS_X=560;                  // 国道57號的號誌路口
 const asSS=(a,b,x)=>CM.ss(a,b,x);
 function asGr(s){const P=AS_P;if(s<P.B)return .004;if(s<P.C)return lerp(.01,.03,asSS(600,P.C,s));if(s<P.D)return .066;if(s<P.E)return lerp(.055,.03,asSS(1800,P.E,s));
- if(s<P.F){const t=(s-P.E)/(P.F-P.E);return .008+.042*Math.sin(t*Math.PI*2*1.45+.35)*(1-asSS(.90,1,t));}return lerp(.012,0,asSS(P.F,P.F+22,s));}
+ return asKn(AS_GR,s);}
+const AS_GR=[[1960,.030],[2090,.034],[2170,-.018],[2270,-.030],[2350,.030],[2430,.034],[2500,-.030],[2560,-.046],[2650,-.040],[2694,0],[2900,0]];   // 草原：上、下、再上，最後一段對著五岳下坡
+function asKn(A,s){if(s<=A[0][0])return A[0][1];for(let i=1;i<A.length;i++)if(s<=A[i][0]){const a=A[i-1],b=A[i],t=(s-a[0])/(b[0]-a[0]);return a[1]+(b[1]-a[1])*t*t*(3-2*t);}return A[A.length-1][1];}
 function asV(lv,s){const P=AS_P;if(s>=AS_LOT[0]-14)return 12;if(s<P.C-20)return 38;if(s<P.D)return 33;if(s<AS_FOG[1]-20)return 27;return s<P.F-40?42:28;}
 /* ---------- 地形剖面：每側 18 欄 ---------- */
 const AS_NC=18,AS_D=[3.85,4.05,4.5,5.5,7.5,10.5,14.5,20,27,36,47,60,76,96,120,148,180,220];
 const asNz=(x,z,f,k)=>vnoise(x*f+k*7.1,z*f-k*3.7,941+k)*2-1;
 // 草原的起伏：大的緩坡＋中的土丘＋小的凹凸（世界座標）
 function asRoll(x,z,ad){return 4.6*asNz(x,z,.0085,1)*asSS(12,60,ad)+1.9*asNz(x,z,.024,2)*asSS(7,28,ad)+.62*asNz(x,z,.066,3)*asSS(5.5,14,ad)+.16*asNz(x,z,.19,4)*asSS(5.2,8,ad);}
-const asEdgeR=s=>lerp(44+20*asNz(s,1,.011,5),24,asSS(AS_P.F-90,AS_P.F-10,s));       // 右側：離路多遠是外輪山的崖邊
+const asEdgeR=s=>lerp(36+13*asNz(s,1,.011,5),22,asSS(AS_P.F-90,AS_P.F-10,s));       // 右側：離路多遠是外輪山的崖邊
 // 高度（相對路面）：side＋1 左、−1 右
 function asH(s,side,ad,x,z){const P=AS_P;let h=0;const wC=asSS(P.C-90,P.C+40,s)*(1-asSS(P.D+40,P.E-120,s)),wD=asSS(P.D-40,P.D+80,s)*(1-asSS(P.E-60,P.E+20,s)),wE=asSS(P.E-140,P.E+10,s),wF=asSS(P.F-140,P.F-20,s);
  if(side>0){h+=wC*(.52*Math.max(0,ad-6)*(1-.55*asSS(24,120,ad)));h+=wD*.10*Math.max(0,ad-8);
   h+=wE*(1-wF)*(13*asSS(14,130,ad)*(.55+.45*asNz(s,3,.007,6))-6*asSS(130,220,ad));h+=wF*(-70*asSS(72,150,ad));}
  else{h+=-wC*(.44*Math.max(0,ad-6)*(1-.4*asSS(30,140,ad)));h+=-wD*.12*Math.max(0,ad-9);
-  const e=asEdgeR(s);h+=wE*(1.5*asSS(9,e*.7,ad)*(.5+.5*asNz(s,5,.02,7))-10*asSS(e-12,e+6,ad)-86*asSS(e,e+58,ad));}
- const k=lerp(.45,1,Math.max(wE,wC*.8));return h+asRoll(x,z,ad)*k*(1-.75*wF*asSS(90,60,ad));}
+  const e=asEdgeR(s);h+=wE*(-.105*Math.max(0,Math.min(ad,e)-6.5)-9*asSS(e-9,e+7,ad)-88*asSS(e,e+58,ad));}
+ const k=lerp(.45,1,Math.max(wE,wC*.8))*(side<0?1-.62*wE:1);return h+asRoll(x,z,ad)*k*(1-.75*wF*asSS(90,60,ad));}
 function asProf(lv){if(AS19.prof&&AS19.ptsRef===pts&&AS19.lv===lv)return AS19.prof;AS19.ptsRef=pts;AS19.lv=lv;const N=pts.length,seed=lv.key.length*131+7,Pq=[[],[]];
  const lim=[new Float32Array(N),new Float32Array(N)];
  for(let si=0;si<2;si++){const sd=si?-1:1,a=lim[si];for(let r=0;r<N;r++)a[r]=pts[r].curv*sd>1/900?Math.min(220,.90/Math.abs(pts[r].curv)):220;for(let r=1;r<N;r++)a[r]=Math.min(a[r],a[r-1]+3);for(let r=N-2;r>=0;r--)a[r]=Math.min(a[r],a[r+1]+3);}
@@ -60,9 +62,10 @@ function asProf(lv){if(AS19.prof&&AS19.ptsRef===pts&&AS19.lv===lv)return AS19.pr
 const AS_G={a:[.235,.385,.085],b:[.33,.475,.12],c:[.125,.245,.055],dry:[.43,.43,.17],soil:[.27,.20,.12],fo:[.085,.125,.045],fo2:[.13,.16,.07],rock:[.34,.31,.27],edge:[.30,.30,.29]};
 function asCol(s,side,c,d,h,slope,x,z){const G=AS_G,P=AS_P,n1=asNz(x,z,.021,8)*.5+.5,n2=asNz(x,z,.075,9)*.5+.5,n3=asNz(x,z,.006,10)*.5+.5;
  if(c===0)return G.edge;
- let g=mixC(G.a,G.b,clamp(n1*.75+n2*.35,0,1));g=mixC(g,G.c,clamp((.40-n2)*1.4+(.42-n1)*.8,0,.75));g=mixC(g,G.dry,.62*asSS(.60,.86,n3*.55+n2*.45));
+ let g=mixC(G.a,G.b,clamp(n1*.75+n2*.35,0,1));g=mixC(g,G.c,clamp((.46-n2)*1.7+(.45-n1)*1.0,0,.85));g=mixC(g,G.dry,.62*asSS(.60,.86,n3*.55+n2*.45));
  g=mixC(g,G.c,.55*asSS(.30,.75,slope));g=mixC(g,G.rock,.55*asSS(.85,1.5,slope)*(.4+.6*n2));
  const fw=asSS(P.C-80,P.C+10,s)*(1-asSS(P.E-190,P.E-30,s))*asSS(5.2,8,d);g=mixC(g,mixC(G.fo,G.fo2,n2),fw);
+ {const cs=1-.30*asSS(.50,.74,asNz(x,z,.0088,12)*.5+.5)*asSS(9,30,d)*asSS(P.E-60,P.E+20,s),tk=1-.13*asSS(.62,.9,Math.abs(asNz(x,z,.13,13)))*asSS(6,14,d);g=g.map(v=>v*cs*tk);}
  if(c===1)g=s>P.E-30?mixC(g,G.soil,.45):[.24,.24,.24];else if(c===2)g=mixC(g,G.soil,.35*n2);return g;}
 {const _t=nkTerrain;nkTerrain=function(lv){if(!asIs(lv))return _t(lv);try{return asTerrain(lv);}catch(e){asLog(e,'terrain');return _t(lv);}};}
 function asTerrain(lv){v19RmTerrain();const N=pts.length,P=asProf(lv),NR=Math.ceil((N-1)/2)+1;AS19.terr=[];
@@ -88,7 +91,7 @@ G20_REGION[AS_KEY]='熊本';GTOPIC[AS_KEY]='熊本';USE[AS_KEY]=['油門','煞�
 {const _p=v22Posts;v22Posts=function(lv){if(!asIs(lv))return _p(lv);const T=totalLen;totalLen=AS_P.E-10;try{return _p(lv);}finally{totalLen=T;}};}   // 反光柱只到草原之前（草原有圍籬）
 {const _p=stPlan;stPlan=function(lv){const P=_p(lv);if(asIs(lv)){P.mirrors=false;P.poles=false;P.mail=P.bus=P.vend=false;P.man=P.patch=false;}return P;};}
 {const _f=f24Settle;f24Settle=function(lv){if(asIs(lv)){const T=totalLen;totalLen=780;try{return _f(lv);}finally{totalLen=T;}}return _f(lv);};}   // 民宅只在山下
-{const _t=v22sTufts;v22sTufts=function(lv){const r=_t(lv);if(asIs(lv))try{asTufts(lv);}catch(e){asLog(e,'tufts');}return r;};}
+{const _t=v22sTufts;v22sTufts=function(lv){const r=_t(lv);if(asIs(lv)&&V22S.tuft)V22S.tuft.userData.lbNo=1;if(asIs(lv))try{asTufts(lv);}catch(e){asLog(e,'tufts');}return r;};}
 /* ---------- 路線物件 ---------- */
 function asRoute(){const P=AS_P,TT=P.END;
  const E={arcs:[],HP0:0,HPEND:TT,kana0:0,up:true,as:1,LOT:AS_LOT.slice(),SLOT:{s:2762,d:6.35},TWO:TT,BUS:0,frost:[],leafOn:[],leafSkip:[],oneWay:[],urban:[[30,360]],urbanL:[],fog:AS_FOG.slice(),TUN:null,LAKE:null,AKE:null};

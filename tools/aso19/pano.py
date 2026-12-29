@@ -6,8 +6,8 @@ import numpy as np,os,sys
 from PIL import Image,ImageFilter
 D=np.pi/180;SS=2
 NC,NR=2040,512                      # 總欄數（兩半各 1024，中間重疊 8 欄）、列數
-def az_of(u):                       # u 0～1（左→右）→ 方位（度，左為正）：中間 ±24° 用 60% 的欄，比較細
-    c=2*u-1;s=np.sign(c);c=np.abs(c);return -s*np.where(c<.6,c/.6*24,24+(c-.6)/.4*30)
+def az_of(u):                       # u 0～1（左→右）→ 方位（度，左為正）：中間 ±22° 用 55% 的欄（全寬 ±80°），比較細
+    c=2*u-1;s=np.sign(c);c=np.abs(c);return -s*np.where(c<.55,c/.55*22,22+(c-.55)/.45*58)
 def el_of(v):                       # v 0～1（下→上）→ 仰角（度）：−4°～+10° 用 62% 的列
     return np.where(v<.38,-21+v/.38*17,-4+(v-.38)/.62*14)
 def v_of(e):return np.where(e<-4,(e+21)/17*.38,.38+(e+4)/14*.62)
@@ -73,7 +73,7 @@ def block(azb):
     c=lambda *v:np.array(v,np.float32)
     # 顏色（畫面色）
     n1=fbm(X/500,Y/500,3,1)[...,None];n2=fbm(X/130,Y/130,3,2)[...,None];n3=fbm(X/1600+4,Y/1600,2,3)[...,None]
-    gr=c(.42,.60,.24)*(1-n1)+c(.60,.71,.33)*n1;fo=c(.13,.27,.15)*(1-n2)+c(.20,.36,.18)*n2;rk=c(.47,.43,.38)*(1-n2)+c(.60,.55,.47)*n2
+    gr=c(.42,.60,.24)*(1-n1)+c(.60,.71,.33)*n1;fo=c(.13,.27,.15)*(1-n2)+c(.20,.36,.18)*n2;rk=c(.45,.40,.34)*(1-n2)+c(.63,.56,.46)*n2
     # 盆地：一塊一塊的水田、村子、樹林
     zx=X+420*(fbm(X/800,Y/800,2,2)-.5);zy=Y+420*(fbm(X/800+5,Y/800,2,2)-.5);zn=G[2][np.floor(zx/760).astype(np.int64)&255,np.floor(zy/980).astype(np.int64)&255];th=.25+1.1*zn;xr=zx*np.cos(th)+zy*np.sin(th);yr=-zx*np.sin(th)+zy*np.cos(th);PX,PY=88.,36.;cx,cy=np.floor(xr/PX),np.floor(yr/PY)
     hs=lambda a,b,k:G[k][(a.astype(np.int64)*7+b.astype(np.int64)*3)&255,(b.astype(np.int64)*11-a.astype(np.int64))&255]
@@ -86,15 +86,15 @@ def block(azb):
     wallf=np.clip(ss(.10,.26,st)*(1.15-.6*n1)*(.75+.5*fbm(X/70,Y/70,3,4)[...,None]),0,1)                            # 陡的崖壁：樹林
     rim=gr*(1-wallf)+fo*wallf
     mt=np.clip(M/140,0,1)[...,None];hh=M[...,None]/1.24
-    n4=fbm(X/70,Y/70,3,4)[...,None];tq=ss(.44,.56,n2*.45+n1*.30+n4*.25);low=fo*tq+gr*(1-tq);high=np.clip((hh-800)/330,0,1)
+    n4=fbm(X/70,Y/70,3,4)[...,None];tq=ss(.44,.56,n2*.45+n1*.30+n4*.25);low=fo*tq+gr*(1-tq);high=np.clip((hh-600+260*(n1-.5))/360,0,1)
     mc=low*(1-ss(220,520,hh+240*(n1-.5)))+gr*ss(220,520,hh+240*(n1-.5));bare=np.clip(high*.95+ss(.22,.40,st)*np.clip((hh-460)/300,0,1)*.75,0,1)*(.65+.5*n2)
     neka=np.exp(-((X-P(14.2,10300)[0])/1900)**2)[...,None]     # 根子岳樹多、岩壁深
     mc=mc*(1-bare)+(rk*(1-.45*neka)+fo*.30*neka)*bare
     col=fl*(1-on)+rim*on;col=col*(1-mt)+mc*mt
     # 光：陽光＋天光；雲影
     cl=ss(.46,.74,fbm(X/2300+1.7,Y/3400+8.2,4,7))[...,None]*.22;lit=nd[...,None]*(1-cl)
-    amb=c(.50,.60,.76);sunc=c(1.02,.96,.84);col=col**1.9*(amb*(.40+.24*nz[...,None])+sunc*1.30*lit);col=np.clip(col,0,4)
-    air=(1-np.exp(-np.maximum(R-900,0)/17500))[...,None]*(1-.18*np.clip((Z[...,None]-900)/1100,0,1));hz=c(.62,.755,.905)**2.0;col=col*(1-air)+hz*air
+    amb=c(.50,.60,.76);sunc=c(1.02,.96,.84);col=col**1.9*(amb*(.40+.24*nz[...,None])+sunc*1.42*lit);col=np.clip(col,0,4)
+    air=(1-np.exp(-np.maximum(R-900,0)/14000))[...,None]*(1-.18*np.clip((Z[...,None]-900)/1100,0,1));hz=c(.62,.755,.905)**2.0;col=col*(1-air)+hz*air
     col=np.clip(col,0,1)**(1/2.0)
 
     return col.astype(np.float32),Z
@@ -122,7 +122,7 @@ for i in range(46):
 pu*=.7+.6*(fbm(xx/70.,yy/46.,3,2)-.3);pu=np.clip(pu,0,.8)[...,None]
 pc=np.array([.95,.97,1.]);na=pu+al[...,None]*(1-pu);img=np.where(na>1e-4,(pc*pu+img*al[...,None]*(1-pu))/np.maximum(na,1e-4),0);al=na[...,0]
 # 左右兩端淡出（接遊戲原本的遠山）
-xx=np.abs(np.linspace(-1,1,N));fx=np.clip((1-xx)/.10,0,1);fx=fx*fx*(3-2*fx);al=al*fx[None]
+xx=np.abs(np.linspace(-1,1,N));fx=np.clip((1-xx)/.07,0,1);fx=fx*fx*(3-2*fx);al=al*fx[None]
 pm=img*al[...,None];q=lambda t:t.reshape(NR,SS,NC,SS,-1).mean((1,3));pa=q(al[...,None]);pc=q(pm)/np.maximum(pa,1e-3)
 for i in range(NC):                                       # 透明處填稜線的顏色（取樣不滲黑）
     ys=np.nonzero(pa[:,i,0]>.9*max(pa[:,i,0].max(),.02))[0];t=ys[0] if len(ys) else NR-1;m0=pa[:t,i,0]<.03;pc[:t,i][m0]=pc[t,i]

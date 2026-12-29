@@ -8,8 +8,8 @@
  NK.trees=mp.length;return mp;};}
 /* ---------- 草叢：草原路邊、圍籬腳下（遊戲原本的草叢，1 次繪製一段） ---------- */
 function asTufts(lv){const by=new Map(),R=rng(19203);for(let s=AS_P.E-40;s<AS_P.END-8;s+=.62+R()*.75)for(const sd of[1,-1]){if(sd>0&&s>AS_LOT[0]-16&&s<AS_LOT[1]+6)continue;const n=R()<.5?2:1;for(let i=0;i<n;i++){const near=R()<.62,ad=near?AS_FD-.22+R()*.75:5.6+R()*R()*13,p=posAt(s+R()*.6,sd*ad),k=Math.floor(s/110);let a=by.get(k);if(!a)by.set(k,a=[]);
-   a.push({x:p.x,y:v19TerrAt(lv,s,sd*ad)-.05,z:p.z,sc:.42+R()*.42,sy:.62+R()*.5,tint:.92+R()*.32,sp:24,h:R(),ry:R()*6.3});}}
- for(const a of by.values()){const im=v19Inst(BIRCH_CROWN,MAT.twig,a),bx=new THREE.Box3(),V=new THREE.Vector3();for(const q of a)bx.expandByPoint(V.set(q.x,q.y,q.z));im.geometry.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());im.geometry.boundingSphere.radius+=2;im.frustumCulled=true;im.userData.asT=1;AS19.dress.push({m:im,x:im.geometry.boundingSphere.center.x,z:im.geometry.boundingSphere.center.z,r:im.geometry.boundingSphere.radius+110});}}
+   a.push({x:p.x,y:v19TerrAt(lv,s,sd*ad)-.05,z:p.z,sc:.30+R()*.34,sy:.70+R()*.55,tint:1.45+R()*.55,sp:24,h:R(),ry:R()*6.3});}}
+ for(const a of by.values()){const im=v19Inst(BIRCH_CROWN,MAT.twig,a),bx=new THREE.Box3(),V=new THREE.Vector3();for(const q of a)bx.expandByPoint(V.set(q.x,q.y,q.z));im.geometry.boundingSphere=bx.getBoundingSphere(new THREE.Sphere());im.geometry.boundingSphere.radius+=2;im.frustumCulled=true;im.userData.asT=1;im.userData.lbNo=1;AS19.dress.push({m:im,x:im.geometry.boundingSphere.center.x,z:im.geometry.boundingSphere.center.z,r:im.geometry.boundingSphere.radius+110});}}
 /* ---------- 一區一個網格（視線外、太遠不畫） ---------- */
 let AS_LAM=null;const asLam=()=>{if(!AS_LAM){AS_LAM=new THREE.MeshLambertMaterial({vertexColors:true});AS_LAM.userData.shared=true;}return AS_LAM;};
 function asAdd(b,dist,tag){if(!b.P.length)return null;const m=new THREE.Mesh(b.build(),asLam()),s=m.geometry.boundingSphere;m.userData.asP=tag||1;world.add(m);AS19.dress.push({m,x:s.center.x,z:s.center.z,r:s.radius+dist});return m;}
@@ -24,11 +24,11 @@ function asFences(lv){const W0=CM.lin('#8d7a62'),W1=CM.lin('#6f5f4c'),WR=CM.lin(
   asAdd(b,190,2);const m=asAdd(w,42,2);if(m)m.castShadow=false;}}
 /* ---------- 赤牛（あか牛）：吃草、站著、趴著三種姿勢，都在圍籬裡面 ---------- */
 const AS_COW={};
-function asCow(pose){if(AS_COW[pose])return AS_COW[pose];const b=new CM.Buf(),A=CM.lin('#b06a36'),B=CM.lin('#7c4522'),D=CM.lin('#4a2a17'),MZ=CM.lin('#c79a83'),HF=CM.lin('#2c2420'),HN=CM.lin('#cfc4ae'),ly=pose===2?-.50:0;
+function asCow(pose){if(AS_COW[pose])return AS_COW[pose];const b=new CM.Buf(),A=CM.lin('#a65e30'),B=CM.lin('#74401f'),D=CM.lin('#4a2a17'),MZ=CM.lin('#c79a83'),HF=CM.lin('#2c2420'),HN=CM.lin('#cfc4ae'),ly=pose===2?-.50:0;
  const hide=(x,y,z,s)=>A.clone().lerp(B,clamp(.42-s*.5,0,1));
- CM.tube([[0,1.00+ly,-1.00],[0,.99+ly,-.90],[0,.97+ly,-.62],[0,.92+ly,-.20],[0,.91+ly,.22],[0,.95+ly,.58],[0,1.00+ly,.80],[0,1.0+ly,.92]],[[.10,.12],[.29,.31],[.385,.39],[.41,.43],[.40,.44],[.35,.42],[.24,.31],[.08,.10]],10,hide,b);
- const nk=pose===0?[[0,1.02,.66],[0,.90,.98],[0,.62,1.24],[0,.42,1.36],[0,.20,1.50],[0,.09,1.55]]:[[0,1.02+ly,.62],[0,1.16+ly,.92],[0,1.33+ly,1.12],[0,1.36+ly,1.28],[0,1.22+ly,1.52],[0,1.15+ly,1.60]];
- CM.tube(nk,[[.24,.33],[.17,.24],[.145,.175],[.140,.150],[.092,.095],[.05,.05]],8,(x,y,z,s,i)=>i>=4?MZ:hide(x,y,z,s),b);
+ CM.tube([[0,1.00+ly,-.98],[0,.99+ly,-.90],[0,.97+ly,-.62],[0,.92+ly,-.20],[0,.91+ly,.22],[0,.95+ly,.58],[0,1.00+ly,.80],[0,1.0+ly,.92]],[[.01,.01],[.29,.31],[.385,.39],[.41,.43],[.40,.44],[.35,.42],[.24,.31],[.01,.01]],10,hide,b);
+ const nk=pose===0?[[0,.98,.60],[0,.86,.96],[0,.63,1.20],[0,.44,1.33],[0,.20,1.47],[0,.08,1.52]]:[[0,1.02+ly,.62],[0,1.16+ly,.92],[0,1.33+ly,1.12],[0,1.36+ly,1.28],[0,1.22+ly,1.52],[0,1.15+ly,1.60]];
+ CM.tube(nk,[[.26,.36],[.19,.27],[.155,.19],[.165,.165],[.115,.115],[.02,.02]],8,(x,y,z,s,i)=>i>=5?MZ:i===4?B:hide(x,y,z,s),b);
  const hp=nk[3],bk=nk[2];for(const e of[1,-1]){b.geo(CM.cyl([e*.10,hp[1]+.05,(hp[2]+bk[2])/2],[e*.30,hp[1]+.05,(hp[2]+bk[2])/2-.03],.055,.02,5),B);b.geo(CM.cyl([e*.08,hp[1]+.12,(hp[2]+bk[2])/2],[e*.15,hp[1]+.26,(hp[2]+bk[2])/2+.03],.024,.008,4),HN);}
  if(pose<2)for(const e of[1,-1]){for(const[z0,z1,z2,f]of[[.60,.60,.60,0],[-.66,-.78,-.70,1]]){b.geo(CM.cyl([e*.23,.86,z0],[e*.24,.42,z1],f?.155:.125,.068,6),(x,y)=>A.clone().lerp(B,clamp(1.1-y,0,.7)));b.geo(CM.cyl([e*.24,.44,z1],[e*.24,.07,z2],.066,.050,6),B);b.geo(CM.cyl([e*.24,.09,z2+.01],[e*.24,0,z2+.02],.056,.066,6),HF);}}
  else for(const e of[1,-1]){b.geo(CM.cyl([e*.26,.20,.52],[e*.30,.08,.98],.10,.055,6),B);b.geo(CM.cyl([e*.34,.24,-.62],[e*.44,.08,-.18],.15,.06,6),B);}
