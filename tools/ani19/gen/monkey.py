@@ -27,14 +27,16 @@ def paint(m,V,N,A,sit):
     hn=smooth(.008,.001,d('hand'));c=lerp(c,C['hand'],hn[:,None]);c=c*(.66+.66*n)[:,None]*(.9+.2*n2)[:,None]
     # 頭：頭頂深、臉頰淺，臉紅色裸皮
     c2=lerp(C['ruff'],C['crown'],smooth(-.03,.035,h)[:,None])*(.72+.56*n)[:,None];c=lerp(c,c2,hd[:,None])
-    fe=np.hypot(ax/np.where(h>-.012,.0425,.0445),(h+.012)/np.where(h>-.012,.045,.070));fm=hd*smooth(1.06,.93,fe+.10*(n-.5))*smooth(.020,.032,t);f=lerp(C['face'],C['fl'],(smooth(.018,.004,ax)*smooth(-.02,.02,h)*.55+smooth(.03,.0,ax)*smooth(-.02,-.03,h)*.35)[:,None])
+    fe=np.hypot(ax/np.where(h>-.012,.0425,.0445),(h+.012)/np.where(h>-.012,.045,.070));fm=np.maximum(hd*smooth(1.06,.93,fe+.10*(n-.5))*smooth(.020,.032,t),hd*smooth(.052,.062,t)*smooth(.045,.036,ax)*smooth(-.066,-.056,h));f=lerp(C['face'],C['fl'],(smooth(.018,.004,ax)*smooth(-.02,.02,h)*.55+smooth(.03,.0,ax)*smooth(-.02,-.03,h)*.35)[:,None])
     es=np.hypot((ax-.0205)/.0165,(h-.0105)/.0115);f=lerp(f,C['fdk'],(smooth(1.15,.75,es)*.85)[:,None]);f=lerp(f,C['fdk']*.6,(smooth(.0035,.001,np.abs(h+.0335+.10*ax*ax/.03))*smooth(.030,.022,ax)*smooth(.055,.062,t))[:,None])
     nd=np.linalg.norm(np.c_[ax,y,z]-np.array(m.H(.0975,-.0150,.0055)),axis=1);f=lerp(f,L('#2a0f0c'),smooth(.0052,.0030,nd)[:,None]);f=lerp(f,C['fdk'],(smooth(.042,.050,fe*.045)*.35)[:,None]);c=lerp(c,f*(.92+.16*n2)[:,None],fm[:,None])
     bu=smooth(.010,.002,d('butt'))*(1-hd);c=lerp(c,C['butt'],bu[:,None]);m.skin=np.clip(fm+bu+hn*.7,0,1);return np.clip(c,0,1)
 def common(m,P,sit,lo,hi,v,targets):
     H=m.H;e,r=m.eye
     for sg in(1,-1):
-        P.ball((e[0]*sg,e[1],e[2]),(r*.95,r*.92,r*.9),L('#1a0f08'),'head',10,7,gl=1.,imp=5.)
+        fw=np.array([sg*.16,math.sin(m.HA)+.05,math.cos(m.HA)]);fw/=np.linalg.norm(fw)
+        def iris(u):a=u@fw;return L('#050302') if a>.88 else L('#6b4218') if a>.45 else L('#1c0f0a')
+        P.ball((e[0]*sg,e[1],e[2]),(r*.95,r*.92,r*.9),None,'head',12,9,gl=1.,imp=7.,rot=rotm(math.pi/2+m.HA*-1+.05),cf=None if 0 else (lambda u,R=rotm(math.pi/2+m.HA*-1+.05):iris(R@u)))
         s='L' if sg>0 else 'R';P.ear((H(-.012,.002,.060)[0]*sg,)+H(-.012,.002,.060)[1:],(sg*.80,.42,-.25),(sg*.35,-.1,1),.030,.0165,.007,L('#8a6a5a'),L('#b27a68'),'head',nu=4,nt=4,pw=.9,root=.8,th=.003,imp=1.6)
     def imp(V):r=np.linalg.norm(V-np.array(m.O),axis=1);t=(V[:,2]-m.O[2])*math.cos(m.HA)+(V[:,1]-m.O[1])*math.sin(m.HA);return 1.+.6*smooth(.12,.10,r)+1.7*smooth(.10,.085,r)*smooth(.018,.035,t)+.25*smooth(.05,.02,V[:,1])
     cf=lambda V,N,A:paint(m,V,N,A,sit)

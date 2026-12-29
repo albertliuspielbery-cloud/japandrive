@@ -25,7 +25,7 @@ function aniFoot(p,d,S,hl){const tr=S*d;if(p<d){const u=p/d;ANI_F[0]=tr*(.5-u);A
 function aniPose(K,q,out,o){const R=ANI_RIG,B=K.B,n=K.n,am=q.am||0,G=ANI_GAIT[q.g||0],ph=q.ph||0,C=K.c;R.rx.fill(0,0,n);R.ry.fill(0,0,n);R.rz.fill(0,0,n);R.tx.fill(0,0,n);R.ty.fill(0,0,n);R.tz.fill(0,0,n);R.sc.fill(1,0,n);
  const w2=4*ANI_PI*ph,w1=2*ANI_PI*ph,run=(q.g||0)===2;
  // 身體：一個循環上下兩次；大型動物左右重心轉移、肩膀和屁股輪流往前
- R.ty[B.root]=(q.dy||0)+am*C.bob*(run?1.8*Math.sin(w1+.6):-Math.cos(w2+.5));R.tx[B.root]=am*C.sway*Math.sin(w1+.4);R.rx[B.root]=(q.bp||0)+(run?am*C.pitch*Math.sin(w1-1.0):0);
+ R.ty[B.root]=(q.dy||0)-am*C.low+am*C.bob*(run?1.8*Math.sin(w1+.6):-Math.cos(w2+.5));R.tx[B.root]=am*C.sway*Math.sin(w1+.4);R.rx[B.root]=(q.bp||0)+(run?am*C.pitch*Math.sin(w1-1.0):0);
  R.ry[B.root]=am*C.yaw*Math.sin(w1);R.rz[B.root]=am*C.roll*Math.sin(w1+.7);
  R.rx[B.spine]=run?am*C.flex*Math.cos(w1):0;R.ry[B.spine]=-am*C.yaw*Math.sin(w1);R.rx[B.chest]=(q.cp||0)+(run?am*C.flex*Math.cos(w1):0);R.ry[B.chest]=-am*C.yaw*.6*Math.sin(w1);R.rz[B.chest]=-am*C.roll*1.4*Math.sin(w1+.7);
  {const b=1+(q.br||0);R.sc[B.spine]=b;}
@@ -41,10 +41,12 @@ function aniPose(K,q,out,o){const R=ANI_RIG,B=K.B,n=K.n,am=q.am||0,G=ANI_GAIT[q.
   let p=ph+G.o[k];p-=Math.floor(p);aniFoot(p,G.d,(q.S||C.S),(L.f?C.liftF:C.liftH)*(run?1.7:1));
   const st=q.st?q.st[k]:0;let dz=ANI_F[0]*am+st*(1-am),dy=ANI_F[1]*am,sw=ANI_F[2]*am,la=ANI_F[3]*am;
   if(q.jp){dy+=q.jp[k*2+1];dz+=q.jp[k*2];sw=Math.max(sw,q.jf||0);}
-  let D0=L.y+dy,D1=L.z+dz;const ll=L.y<.001?1:R.M[par*12+7],kf=L.f?C.kf:C.kh;
+  const kf=L.f?C.kf:C.kh,T0=L.y+dy,T1=L.z+dz;let D0=T0,D1=T1;
   let t3=-dz/Math.max(.2,(K.J[L.a*3+1]-L.y))*kf+sw*(L.f?C.fF:C.fH);
   if(C.plant){t3=sw*(L.f?C.fF:C.fH)+la*(L.f?C.hF:C.hH);   // 腳掌整個著地的（熊、猴）：後半腳跟先離地（以腳尖為支點）
    }
+  // 解兩次：第一次照身體沒有左右擺來算，再把蹄差的一點點補回來
+  for(let it=0;it<3;it++){
   const c3=Math.cos(t3),s3=Math.sin(t3),cy=D0-(L.C[0]*c3-L.C[1]*s3),cz=D1-(L.C[0]*s3+L.C[1]*c3);
   // 髖（肩）的位置：跟著身體
   const m=par*12,dx0=K.J[L.a*3]-K.J[par*3],dy0=K.J[L.a*3+1]-K.J[par*3+1],dz0=K.J[L.a*3+2]-K.J[par*3+2],ay=R.M[m+4]*dx0+R.M[m+5]*dy0+R.M[m+6]*dz0+R.M[m+7],az=R.M[m+8]*dx0+R.M[m+9]*dy0+R.M[m+10]*dz0+R.M[m+11];
@@ -52,6 +54,7 @@ function aniPose(K,q,out,o){const R=ANI_RIG,B=K.B,n=K.n,am=q.am||0,G=ANI_GAIT[q.
   const sy=0,sz=dz*(L.f?C.sl:C.sl*.3);const vy=cy-ay-sy,vz=cz-az-sz;let r=Math.hypot(vy,vz);const mx=(L.l1+L.l2)*.9995,mn=Math.abs(L.l1-L.l2)*1.02+1e-4;const rr=Math.min(mx,Math.max(mn,r));
   const ph0=Math.atan2(vz,vy),al=Math.acos(Math.max(-1,Math.min(1,(L.l1*L.l1+rr*rr-L.l2*L.l2)/(2*L.l1*rr)))),aU=ph0-L.sg*al,by=ay+sy+Math.cos(aU)*L.l1,bz=az+sz+Math.sin(aU)*L.l1,aF=Math.atan2(cz-bz,cy-by);
   const t1=aniWrap(aU-L.aU),t2=aniWrap(aF-L.aF),t4=C.plant?(L.f?0:0)+sw*C.toe-0*la:sw*C.toe+la*C.toe*.5;
-  R.tz[L.a]=sz;R.rx[L.a]=t1-R.ab[par];aniFK1(K,L.a);R.rx[L.b]=aniWrap(t2-t1);aniFK1(K,L.b);R.rx[L.c]=aniWrap(t3-t2);aniFK1(K,L.c);R.rx[L.d]=t4-t3;aniFK1(K,L.d);}
+  R.tz[L.a]=sz;R.rx[L.a]=t1-R.ab[par];aniFK1(K,L.a);R.rx[L.b]=aniWrap(t2-t1);aniFK1(K,L.b);R.rx[L.c]=aniWrap(t3-t2);aniFK1(K,L.c);R.rx[L.d]=t4-t3;aniFK1(K,L.d);
+   const e=L.d*12,ey=T0-R.M[e+7],ez=T1-R.M[e+11];if(ey*ey+ez*ez<1e-6)break;D0+=ey;D1+=ez;}}
  // 寫出：骨頭矩陣 × 把關節移回原點
  const M=R.M,J=K.J;for(let i=0;i<n;i++){const a=i*12,x=J[i*3],y=J[i*3+1],z=J[i*3+2],e=o+a;for(let r=0;r<12;r+=4){const m0=M[a+r],m1=M[a+r+1],m2=M[a+r+2];out[e+r]=m0;out[e+r+1]=m1;out[e+r+2]=m2;out[e+r+3]=M[a+r+3]-m0*x-m1*y-m2*z;}}}

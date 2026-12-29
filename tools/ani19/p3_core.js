@@ -43,12 +43,12 @@ void aniSkin(){float y=(iB.x+.5)*uBs.y;aR0=vec4(0.);aR1=vec4(0.);aR2=vec4(0.);fo
 `,ANI_VB='transformed=vec3(dot(aR0,vec4(position,1.)),dot(aR1,vec4(position,1.)),dot(aR2,vec4(position,1.)));';
 /* 材質：q 1 高畫質以上（逐像素打光、毛的凹凸、輪廓一圈細毛的亮邊）、0 標準（頂點打光，毛流和花紋照樣有）
    fur：[毛的疏密, 一根一根的明暗, 一撮一撮的明暗, 輪廓毛邊] */
-function aniMat(q,fur,U){const m=q?new THREE.MeshStandardMaterial({roughness:.86,metalness:0,envMapIntensity:.25,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial({side:THREE.DoubleSide});const V={uFt:{value:aniTex()},uFu:{value:new THREE.Vector4(...fur)},uN4Eye:N4.eye};m.userData.shared=true;m.userData.ani=1;
+function aniMat(q,fur,U){const m=q?new THREE.MeshStandardMaterial({roughness:.86,metalness:0,envMapIntensity:.25,side:THREE.DoubleSide}):new THREE.MeshLambertMaterial();const V={uFt:{value:aniTex()},uFu:{value:new THREE.Vector4(...fur)},uN4Eye:N4.eye};m.userData.shared=true;m.userData.ani=1;
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,V);
-  sh.vertexShader=ANI_VP+'varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;uniform float uN4Eye;\n'+sh.vertexShader
+  sh.vertexShader=ANI_VP+'varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;uniform float uN4Eye;uniform vec4 uFu;\n'+sh.vertexShader
    .replace('#include <beginnormal_vertex>','aniSkin();vec3 objectNormal=vec3(dot(aR0.xyz,normal),dot(aR1.xyz,normal),dot(aR2.xyz,normal));\n#ifdef USE_TANGENT\n\tvec3 objectTangent=vec3(0.);\n#endif')
    .replace('#include <begin_vertex>','vec3 '+ANI_VB+'vAp=position;vAn=normal;vAc=vec4(pow(aC.rgb,vec3(2.2)),aC.a);vAm=aM;vAi=iB.yzw;')
-   .replace('#include <project_vertex>','#include <project_vertex>\n\tvN4E=aM.w>.5?uN4Eye*pow(max(dot(normalize(transformedNormal),normalize(-mvPosition.xyz)),0.),4.):0.;');
+   .replace('#include <project_vertex>','#include <project_vertex>\n\tvN4E=aM.w>.5&&uFu.x<3.?uN4Eye*pow(max(dot(normalize(transformedNormal),normalize(-mvPosition.xyz)),0.),4.):0.;');
   const hq='#define ANIHQ '+(q?1:0)+'\n';
   sh.fragmentShader=hq+`varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;uniform float uN4Eye;uniform sampler2D uFt;uniform vec4 uFu;float aniH,aniAo;
 `+sh.fragmentShader
@@ -63,16 +63,18 @@ function aniMat(q,fur,U){const m=q?new THREE.MeshStandardMaterial({roughness:.86
 	 c=mix(c,vec3(.0095,.0085,.008)*(.7+.9*f.r),smoothstep(-e,e,n)*(1.-vAm.x*.9));}
 	if(vAi.z<-.001){float sm=min(1.,-vAi.z);vec3 wt=vec3(dot(c,vec3(.36,.52,.12)))*vec3(.80,.72,.62);c=mix(mix(wt,c,.25),c,smoothstep(.0,.6,sm));
 	 vec2 g=vAp.zy*vec2(11.5,15.),i=floor(g),r=fract(sin(vec2(dot(i,vec2(12.9,78.2)),dot(i,vec2(39.3,11.1))))*43758.5);vec2 o=g-i-.5-(r-.5)*.45;float d=length(o*vec2(1.,.82)),e=max(fwidth(g.x),fwidth(g.y));
-	 c=mix(c,vec3(.78,.72,.62),(1.-smoothstep(.17,.17+max(.10,e),d))*clamp(1.5-e*1.6,.25,1.)*vAm.z*smoothstep(.35,.9,sm)*step(.12,r.x)*.85);}
-	aniAo=vAc.a;if(vAm.w>.5)c=vec3(.012,.008,.006);diffuseColor.rgb*=c*vAi.y*mix(1.,aniAo,.62);}`)
+	 float rd=.09+.07*r.y;c=mix(c,vec3(.70,.63,.52),(1.-smoothstep(rd,rd+max(.13,e),d+(f.r-.5)*.09))*clamp(1.5-e*1.6,.25,1.)*vAm.z*smoothstep(.35,.9,sm)*step(.16,r.x)*.80);}
+	aniAo=vAc.a;if(vAm.w>.5)c=vAc.rgb;diffuseColor.rgb*=c*vAi.y*mix(1.,aniAo,.62);}`)
    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n\troughnessFactor=mix(.86,.22,vAm.x);')
    .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-	{vec2 fw=fwidth(vAp.zy)*uFu.x*256.;float fd=clamp(1.6-max(fw.x,fw.y)*.55,0.,1.);if(fd>0.){vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1);float amp=.0055/uFu.x*uFu.z*9.;vec3 g=sign(dt)*(dFdx(aniH)*r1+dFdy(aniH)*r2)*amp*fd;normal=normalize(abs(dt)*normal-g);}}`)
+	{vec2 fw=fwidth(vAp.zy)*uFu.x*256.;float fd=clamp(1.6-max(fw.x,fw.y)*.55,0.,1.);if(fd>0.){vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float dt=dot(px,r1);float amp=.0055/uFu.x*uFu.z*9.*(1.-.65*uN4Eye);vec3 g=sign(dt)*(dFdx(aniH)*r1+dFdy(aniH)*r2)*amp*fd;normal=normalize(abs(dt)*normal-g);}}`)
    .replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n\ttotalEmissiveRadiance+=vec3(.8,1.,.6)*vN4E*2.2;')
-   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#if ANIHQ\n\t{reflectedLight.indirectDiffuse*=mix(1.,aniAo,.55);float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);reflectedLight.indirectDiffuse*=1.+rm*uFu.w*2.;reflectedLight.directDiffuse*=1.+rm*uFu.w;reflectedLight.indirectSpecular*=.25+.75*vAm.x;reflectedLight.directSpecular*=.35+.65*vAm.x;\n\tif(vAm.w>.5){vec3 rf=reflect(-normalize(vViewPosition),normal);reflectedLight.indirectSpecular+=vec3(.55,.62,.7)*smoothstep(.80,.95,rf.y+.12*rf.x)*(1.-.85*uN4Eye);}\n\treflectedLight.directDiffuse/=1.+reflectedLight.directDiffuse*uN4Eye*3.;reflectedLight.directSpecular*=1.-.7*uN4Eye;}\n#endif');};
+   .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n#if ANIHQ\n\t{reflectedLight.indirectDiffuse*=mix(1.,aniAo,.55);float rm=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);reflectedLight.indirectDiffuse*=1.+rm*uFu.w*2.;reflectedLight.directDiffuse*=1.+rm*uFu.w;reflectedLight.indirectSpecular*=.25+.75*vAm.x;reflectedLight.directSpecular*=.35+.65*vAm.x;\n\tif(vAm.w>.5){vec3 rf=reflect(-normalize(vViewPosition),normal);reflectedLight.indirectSpecular+=vec3(.55,.62,.7)*smoothstep(.80,.95,rf.y+.12*rf.x)*(1.-.85*uN4Eye);}\n\t{vec3 ir=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.004));reflectedLight.directDiffuse/=1.+max(ir.r,max(ir.g,ir.b))*uN4Eye*1.25;}reflectedLight.directSpecular*=1.-.7*uN4Eye;}\n#endif')
+   .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;','{vec3 ir=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.004));reflectedLight.directDiffuse/=1.+max(ir.r,max(ir.g,ir.b))*uN4Eye*1.25;}vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;')
+   .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\n\tnormal=normalize(vNormal);');};
  m.extensions={derivatives:true};m.customProgramCacheKey=()=>'ani19'+(q?1:0);ANI.mats.add(m);return m;}
 function aniDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.userData.shared=true;m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=ANI_VP+sh.vertexShader.replace('#include <begin_vertex>','aniSkin();vec3 '+ANI_VB);};m.customProgramCacheKey=()=>'ani19d';return m;}
-const ANI_FUR={cow:[1.9,.16,.14,.16],deer:[2.1,.26,.22,.28],bear:[1.5,.42,.42,.42],monkey:[3.6,.40,.36,.45]};
+const ANI_FUR={cow:[1.9,.16,.14,.16],deer:[2.1,.26,.22,.28],bear:[1.5,.42,.42,.42],monkey:[3.6,.40,.36,.45],fox:[2.9,.34,.30,.42],cat:[2.95,.20,.16,.25]};
 function aniUni(rows,bones){const w=bones*3,a=new Float32Array(w*rows*4),t=new THREE.DataTexture(a,w,rows,THREE.RGBAFormat,THREE.FloatType);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;return{a,t,st:bones*12,U:{uBt:{value:t},uBs:{value:new THREE.Vector2(1/w,1/rows)}}};}
 /* 一組：同一種模型、最多 N 隻，近中遠各一個 InstancedMesh（畫面上沒有的那一級不畫） */
 function aniSet(k,N,o){o=o||{};return visNoRand(()=>{const G=aniModel(k),S={k,N,G,K:G.K,B:aniUni(N,G.K.n),im:[],mt:[],q:-1,cnt:[0,0,0],dirty:false,lods:o.lods||3,fur:ANI_FUR[o.fur||ANI_DATA[k].sp]||ANI_FUR.cow};S.depth=aniDepth(S.B.U);
