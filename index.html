@@ -41654,7 +41654,7 @@ function bldS2Paint(B,T,n0,hw,hd,ht,kind,fl,o0,trad){const F=.45,fh=kind==='apar
   if(v>.875&&a>=F-.02){const c=u*8|0;if(sc&&(c<4||c===7)&&(b-a>.7||!q)){const lo=(a+b)/2<F+fh&&q,S=lo?sc.lo:sc.up,t=lo?cl:cu,du=(BLD_CS[S[0]]-c)*cu8;for(let k=0;k<m;k++){const j=i+k*3,y=P[j+1]-o0,e=ao?(.80+.20*clamp((y-F)/1.6,0,1)):1;C[j]=t[0]*e;C[j+1]=t[1]*e;C[j+2]=t[2]*e;U[j/3*2]+=du;}}}
   else if(ao&&a<F-.05&&b<=F+.01&&v>.875)for(let k=0;k<m;k++){const j=i+k*3;C[j]*=.52;C[j+1]*=.5;C[j+2]*=.48;}   // 基礎：深一階，房子站在地上
   else if(u>.875&&v<.125&&C[i]+C[i+1]+C[i+2]>2.2)for(let k=0;k<m;k++){const j=i+k*3;C[j]*=.78;C[j+1]*=.78;C[j+2]*=.77;}
-  if(q&&b-a>.5&&Math.abs(N[i+1])<.1){if(v>.625&&v<.75&&(u<.5||u>.875))win.push(i);else if(v>.25&&v<.375&&u>.5&&u<.625&&N[i]*fx+N[i+2]*fz>.9)rail.push(i);}i+=m*3;}
+  if(q&&b-a>.5&&Math.abs(N[i+1])<.1){if(v>.625&&v<.75&&(u<.5||u>.875)){if(N[i]*fx+N[i+2]*fz>-.9)win.push(i);}else if(v>.25&&v<.375&&u>.5&&u<.625&&N[i]*fx+N[i+2]*fz>.9)rail.push(i);}i+=m*3;}
  const at=(i,k)=>[P[i+k*3],P[i+k*3+1],P[i+k*3+2]];
  // 相對一個四邊形（a 左下、b 右下、c 右上、d 左上）放一片：u 沿寬、y 高度、o 往外
  const put=(i,x0,y0,x1,y1,o1,o2,uv,cb,ct)=>{const A=at(i,0),D=at(i,1),nx=N[i],nz=N[i+2],L=Math.hypot(D[0]-A[0],D[2]-A[2])||1,ex=(D[0]-A[0])/L,ez=(D[2]-A[2])/L,p=(x,y,of)=>[A[0]+ex*x+nx*of,o0+y,A[2]+ez*x+nz*of];s2Quad(B,p(x0,y0,o1),p(x1,y0,o1),p(x1,y1,o2),p(x0,y1,o2),cb,uv||W,Math.abs(o2-o1)<.02?[nx,0,nz]:null,[cb,cb,ct||cb,ct||cb]);};
@@ -41739,7 +41739,7 @@ function bldV25Top(C,n0,ht,o,two){const B=C.TB,y0=C.T([0,0,0])[1],W=V25_UV.white
 function bldV25Side(C,hw,hd,ht,o){if(BLD.F.ao){const c=o.upperTint||o.tint;if(c){const u=V25_UV.white,B=C.TB,y0=ht-.7,k=(a,m)=>[a[0]*m,a[1]*m,a[2]*m];v25Q(C,B,[-hw,y0,hd+.008],[hw,y0,hd+.008],[hw,ht,hd+.008],[-hw,ht,hd+.008],u,k(c,.62),k(c,.26),[0,ht,0]);
   if(o.roof!=='gable'&&o.roof!=='shed')for(const sx of[-1,1]){const x=sx*(hw+.008);v25Q(C,B,[x,y0,sx*hd],[x,y0,-sx*hd],[x,ht,-sx*hd],[x,ht,sx*hd],u,k(c,.62),k(c,.26),[0,ht,0]);}}}const B=C.TB,p=C.T([0,0,0]),Q=rng((Math.round(p[0]*9.1)*73856093^Math.round(p[2]*9.1)*19349663)>>>0);for(let i=0;i<3;i++)Q();const fh=o.fh||2.8,W=V25_UV.white,fl=o.fl;
  for(const sx of[-1,1]){const x=sx*(hw+.025),q=(z0,y0,z1,y1,uv,c,dx)=>{const xx=x+sx*(dx||0);v25Q(C,B,[xx,y0,sx>0?z1:z0],[xx,y0,sx>0?z0:z1],[xx,y1,sx>0?z0:z1],[xx,y1,sx>0?z1:z0],uv,c,c,[0,(y0+y1)/2,(z0+z1)/2]);};
-  for(let f=1;f<fl;f++)q(-hd,.35+f*fh-.1,hd,.35+f*fh+.1,W,v25c('#a7a298'));const pz=(Q()<.5?-1:1)*(hd-.3);q(pz-.055,.3,pz+.055,ht,W,v25c('#85817a'),.01);q(pz+.055,.3,pz+.085,ht,W,v25c('#4e4b47'),.005);
+  for(let f=1;f<fl;f++)q(-hd,.35+f*fh-.1,hd,.35+f*fh+.1,W,v25c('#a7a298'));const pz=(Q()<.5?-1:1)*(hd-.3);q(pz-.06,.3,pz+.06,ht,W,v25c('#7d7972'),.01);
   for(let f=0;f<fl;f++)for(const s of[-1,1]){const z=s*hd*.66;if(Math.abs(z)-.4<hd*.4+.55||Math.abs(z-pz)<.55)continue;const y=.35+f*fh,t=Q();if(t<.55)q(z-.38,y+1.1,z+.38,y+1.95,V25_UV[t<.25?'win2':t<.4?'win0':'win0L'],V25_W);else if(t<.8)q(z-.13,y+2.0,z+.13,y+2.24,W,v25c('#8f8d86'),.03);}
   BLD.n.side++;}}
 // 多層樓：畫完再換色——跟原本牆色成比例的頂點（牆、女兒牆、陽台欄板、樑）一起換；牆面格也換成配色的那種
