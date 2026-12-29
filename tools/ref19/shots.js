@@ -11,4 +11,6 @@ for(const s of[70,110,140,330,640,720,790,900])SHOTS['r'+s]={lv:'rain',s,kmh:40,
 for(const s of[70,640,720])SHOTS['i'+s]={lv:'rain',s,kmh:40,tod:'night',ck:1};
 SHOTS.nside={lv:'rain',s:640,kmh:40,tod:'night',cam:[-4.6,1.5,-4.6, 0,.7,.2,40]};
 SHOTS.rday={lv:'rain',s:640,kmh:40,tod:'day'};SHOTS.rdusk={lv:'rain',s:640,kmh:40,tod:'dusk'};SHOTS.tun={lv:'rain',s:480,kmh:40,tod:'night'};
+// 給使用者看的車身圖：斜後方、斜前方，車子拍大一點
+for(const s of[200,330,680])for(const[t,n]of[['day',''],['dusk','d']]){SHOTS['k'+s+n]={lv:'city',s,kmh:35,tod:t,cam:[-4.0,1.25,-4.5, .1,.68,-.15,37]};SHOTS['f'+s+n]={lv:'city',s,kmh:35,tod:t,cam:[-4.1,1.2,4.3, .1,.66,.1,37]};}
 module.exports={SHOTS};

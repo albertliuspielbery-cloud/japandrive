@@ -6,7 +6,7 @@ const {open,VT}=require('../flick/cap');const {SHOTS}=require('./shots');const q
  try{for(const k of ks){const r=await pg.evaluate(async([S,PR])=>{const E=window.__ev,FL=window.__FL,V=window.__VT,T=E('THREE');try{E('FLK').aa=false;}catch(e){}await FL.setup(S,{idx:0,warm:30,pr:PR});const D=window.__dojo,c=E('car');
    if(S.cam){const v=new T.Vector3(),t=new T.Vector3();D.camHook=cam=>{const C=S.cam;v.set(C[0],C[1],C[2]);c.localToWorld(v);t.set(C[3],C[4],C[5]);c.localToWorld(t);cam.position.copy(v);cam.lookAt(t);cam.fov=C[6]||40;};E('updateCamera')(0,false);}
    const R=E('renderer'),gl=R.getContext(),px=new Uint8Array(4),sc=E('scene'),cm=E('camera');const one=()=>{const a=V.pn();R.render(sc,cm);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);return V.pn()-a;};
-   const has=!!D.ref19,M=has?[['都關',{car:0,road:0}],['車身',{car:1,road:0}],['路面',{car:0,road:1}],['都開',{car:1,road:1}]]:[['1.8.1',null]],B=M.map(()=>[]),N=[];
+   const has=!!D.ref19,M=has&&S.only?[['都關',{car:0,road:0}],['都開',{car:1,road:1}]]:has?[['都關',{car:0,road:0}],['車身',{car:1,road:0}],['路面',{car:0,road:1}],['都開',{car:1,road:1}]]:[['1.8.1',null]],B=M.map(()=>[]),N=[];
    for(let p=0;p<6;p++)for(let i=0;i<M.length;i++){if(M[i][1])D.ref19.set(M[i][1]);for(let j=0;j<4;j++)one();for(let j=0;j<8;j++)B[i].push(one());
      if(p===5){R.info.autoReset=false;let ca=0,tr=0;for(let j=0;j<12;j++){R.info.reset();one();ca+=R.info.render.calls;tr+=R.info.render.triangles;}R.info.autoReset=true;N[i]=[ca/12,tr/12];}}
    V.stop();D.camHook=null;return M.map((m,i)=>{const a=B[i].sort((x,y)=>x-y);return[m[0],+a[4].toFixed(1),+a[a.length>>1].toFixed(1),+N[i][0].toFixed(1),Math.round(N[i][1])];});},[SHOTS[k],+(process.env.PR||.75)]);

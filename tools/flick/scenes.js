@@ -11,4 +11,5 @@ const SC={
  snownight:{lv:'citysnow',s:300,kmh:30,snow:1,tod:'night'},
 };
 for(const k of Object.keys(SC))SC[k+'_in']=Object.assign({},SC[k],{ck:1});
+if(process.env.REF19)Object.assign(SC,{rain:{lv:'rain',s:640,kmh:40,tod:'night'}});   // [1.9-REF] 雨夜（平常不列，編號不變）
 module.exports={SC};
