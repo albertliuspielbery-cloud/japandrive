@@ -63,7 +63,7 @@ const AS_FAIL={cyc:[as19T('你撞到了自行車。','You hit a cyclist.'),as19T
  bus:[as19T('你撞上了停著的觀光巴士。','You hit a parked tour bus.'),as19T('停車場裡慢慢開，離停著的車遠一點。','Go slowly in the car park and give parked vehicles some room.')],
  car:[as19T('你撞上了別的車。','You hit another car.'),as19T('霧裡看得到前車的尾燈就好，不要跟太近；彎道裡靠左走。','In fog, just keep the tail lights in sight and don\'t get close. Keep left in bends.')],
  fence:[as19T('你撞上了牧場的圍籬。','You hit the pasture fence.'),as19T('稜線上風景很好，但眼睛要看路：想看就等停車場。撞壞圍籬要聯絡警察和租車公司。','The view is great, but watch the road and save it for the car park. If you damage a fence, call the police and the rental company.')]};
-AS_FAIL.park=AS_FAIL.bus;as19T('撞上牧場圍籬','Hit the pasture fence');as19T('高速擦撞牧場圍籬','Scraped the pasture fence at speed');as19T('撞斷牧場圍籬衝出去','Broke through the pasture fence');
+AS_FAIL.park=AS_FAIL.bus;as19T('牛奶之路・大觀峰','Milk Road & Daikanbo');as19T('熊本機場','Kumamoto Airport');as19T('撞上牧場圍籬','Hit the pasture fence');as19T('高速擦撞牧場圍籬','Scraped the pasture fence at speed');as19T('撞斷牧場圍籬衝出去','Broke through the pasture fence');
 {const _f=v19Fail;v19Fail=function(k){return asIs(L)&&AS_FAIL[k]?AS_FAIL[k]:_f(k);};}
 {const _f=visLvFail;visLvFail=function(k){return asIs(L)&&AS_FAIL[k]?AS_FAIL[k]:_f(k);};}
 const asAtFence=c=>asIs(L)&&c&&c.crashKind==='rail'&&asFence(c.s,c.d>0?1:-1);
@@ -87,6 +87,7 @@ function asVoice(st,front){if(guide.quiet||guide.demo||typeof fkSayJa!=='functio
 {const _b=n1Build0;n1Build0=function(lv,C){if(!asIs(lv))return _b(lv,C);const l=lv.land;lv.land=(s,d)=>l(s,d)==='urban'?'urban':'grass';try{return _b(lv,C);}finally{lv.land=l;}};}
 N1NAV_DB[AS_KEY]={dest:['大観峰 駐車場','Daikanbo parking'],roads:[[0,AS_X,'gen',['熊本空港 周辺','Near Kumamoto Airport']],[AS_X,1e5,'gen',['ミルクロード','Milk Road']]],
  pts:[{s:AS_X,at:['国道57号 交差点','Route 57 junction'],to:['ミルクロード・大観峰','Milk Road / Daikanbo']}],fac:[{s:AS_X,n:['国道57号','Route 57']},{s:AS_LOT[0],n:['大観峰','Daikanbo']}]};
-U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='kyu')),0,{k:AS_KEY,n:as19T('熊本・阿蘇','Kumamoto・Aso'),ssn:'夏',pin:[130.2,31.6],at:[131.06,32.95],dir:'',keys:[AS_KEY]});
+// 地圖：跟由布院・別府同一個「九州」圖釘（跟新千歲→二世谷併在北海道一樣）。自己一個圖釘試過 60 多個位置，英文橫拿一定會有地名疊在一起
+{const r=U13_REG.find(r=>r.k==='kyu');if(r){r.keys.push(AS_KEY);r.n=as19T('九州','Kyushu');r.ssn='';}}
 U13_ROUTE.push([AS_KEY,[[130.86,32.84],[130.95,32.9],[131.06,32.99]]]);
 /* ===== [1.9-ASO] end ===== */

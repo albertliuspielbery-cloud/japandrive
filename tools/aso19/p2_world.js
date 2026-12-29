@@ -1,5 +1,5 @@
-/* ---------- 樹：上坡是密密的杉林，快到稜線變少，草原上只有遠處幾叢 ---------- */
-{const _t=nkTrees;nkTrees=function(lv){if(!asIs(lv))return _t(lv);const R=rng(19191),mp=[],P=AS_P,add=(s,d,sp,sc)=>{const p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.2,z:p.z,s,sc,sp});};
+/* ---------- 樹（右側往下掉的坡，樹離護欄遠一點：緊貼著的小樹比車子還低，看得到卻碰不到）：上坡是密密的杉林，快到稜線變少，草原上只有遠處幾叢 ---------- */
+{const _t=nkTrees;nkTrees=function(lv){if(!asIs(lv))return _t(lv);const R=rng(19191),mp=[],P=AS_P,add=(s,d,sp,sc)=>{if(d<0&&d>-15&&v19TerrAt(lv,s,d)<posAt(s,0).y-1.2)d-=5;const p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.2,z:p.z,s,sc,sp});};
  const near=(x,z,s)=>{for(let k=Math.max(0,Math.round(s)-150);k<Math.min(pts.length,s+150);k+=4)if((pts[k].x-x)**2+(pts[k].z-z)**2<64)return true;return false;};
  for(let s=12;s<P.C-60;s+=9+R()*13)for(const sd of[1,-1]){if(s<372&&s>20||Math.abs(s-AS_X)<26||s>AS_PAST[0]-14&&s<AS_PAST[1]+6||R()<.35)continue;const d=sd*(13+R()*R()*50);add(s,d,R()<.35?'cedar':R()<.6?'broad':'camphor',.75+R()*.5);}
  for(const[s,d,n,w]of[[640,74,7,30],[716,82,8,26],[668,-70,7,34],[738,-58,4,12]])for(let i=0;i<n;i++)add(s+(R()-.5)*w*2,d+(R()-.5)*12,R()<.5?'broad':'cedar',.7+R()*.35);   // 牧場後面一排樹

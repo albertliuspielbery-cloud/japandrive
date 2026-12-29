@@ -41748,8 +41748,8 @@ function asRoute(){const P=AS_P,TT=P.END;
  lv.noRail=(s,side)=>s<AS_P.C-10||s>AS_P.E-14||(side>0&&s>AS_P.C+20&&s<AS_P.D+60);
  lv.gnd19={pal:'summer',dry:.04,mow:1.4,bare:.2,soil:.35,rock:.35,edge:.16,wind:1.5,tuft:1.25,tuftD:.62};lv.yellowC=[[AS_P.C-20,AS_P.E-40]];lv.gpY=nkMinY(lv)-46;lv.gpCol=0x49632f;return lv;}
 if(AS_ON)queueMicrotask(()=>{try{if(!LEVELS.some(l=>l.key===AS_KEY)){const lv=asRoute();LEVELS.push(lv);if(state==='menu'&&typeof renderLevels==='function')renderLevels();}}catch(e){asLog(e,'register');}});
-/* ---------- 樹：上坡是密密的杉林，快到稜線變少，草原上只有遠處幾叢 ---------- */
-{const _t=nkTrees;nkTrees=function(lv){if(!asIs(lv))return _t(lv);const R=rng(19191),mp=[],P=AS_P,add=(s,d,sp,sc)=>{const p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.2,z:p.z,s,sc,sp});};
+/* ---------- 樹（右側往下掉的坡，樹離護欄遠一點：緊貼著的小樹比車子還低，看得到卻碰不到）：上坡是密密的杉林，快到稜線變少，草原上只有遠處幾叢 ---------- */
+{const _t=nkTrees;nkTrees=function(lv){if(!asIs(lv))return _t(lv);const R=rng(19191),mp=[],P=AS_P,add=(s,d,sp,sc)=>{if(d<0&&d>-15&&v19TerrAt(lv,s,d)<posAt(s,0).y-1.2)d-=5;const p=posAt(s,d);mp.push({x:p.x,y:v19TerrAt(lv,s,d)-.2,z:p.z,s,sc,sp});};
  const near=(x,z,s)=>{for(let k=Math.max(0,Math.round(s)-150);k<Math.min(pts.length,s+150);k+=4)if((pts[k].x-x)**2+(pts[k].z-z)**2<64)return true;return false;};
  for(let s=12;s<P.C-60;s+=9+R()*13)for(const sd of[1,-1]){if(s<372&&s>20||Math.abs(s-AS_X)<26||s>AS_PAST[0]-14&&s<AS_PAST[1]+6||R()<.35)continue;const d=sd*(13+R()*R()*50);add(s,d,R()<.35?'cedar':R()<.6?'broad':'camphor',.75+R()*.5);}
  for(const[s,d,n,w]of[[640,74,7,30],[716,82,8,26],[668,-70,7,34],[738,-58,4,12]])for(let i=0;i<n;i++)add(s+(R()-.5)*w*2,d+(R()-.5)*12,R()<.5?'broad':'cedar',.7+R()*.35);   // 牧場後面一排樹
@@ -42009,7 +42009,7 @@ const AS_FAIL={cyc:[as19T('你撞到了自行車。','You hit a cyclist.'),as19T
  bus:[as19T('你撞上了停著的觀光巴士。','You hit a parked tour bus.'),as19T('停車場裡慢慢開，離停著的車遠一點。','Go slowly in the car park and give parked vehicles some room.')],
  car:[as19T('你撞上了別的車。','You hit another car.'),as19T('霧裡看得到前車的尾燈就好，不要跟太近；彎道裡靠左走。','In fog, just keep the tail lights in sight and don\'t get close. Keep left in bends.')],
  fence:[as19T('你撞上了牧場的圍籬。','You hit the pasture fence.'),as19T('稜線上風景很好，但眼睛要看路：想看就等停車場。撞壞圍籬要聯絡警察和租車公司。','The view is great, but watch the road and save it for the car park. If you damage a fence, call the police and the rental company.')]};
-AS_FAIL.park=AS_FAIL.bus;as19T('撞上牧場圍籬','Hit the pasture fence');as19T('高速擦撞牧場圍籬','Scraped the pasture fence at speed');as19T('撞斷牧場圍籬衝出去','Broke through the pasture fence');
+AS_FAIL.park=AS_FAIL.bus;as19T('牛奶之路・大觀峰','Milk Road & Daikanbo');as19T('熊本機場','Kumamoto Airport');as19T('撞上牧場圍籬','Hit the pasture fence');as19T('高速擦撞牧場圍籬','Scraped the pasture fence at speed');as19T('撞斷牧場圍籬衝出去','Broke through the pasture fence');
 {const _f=v19Fail;v19Fail=function(k){return asIs(L)&&AS_FAIL[k]?AS_FAIL[k]:_f(k);};}
 {const _f=visLvFail;visLvFail=function(k){return asIs(L)&&AS_FAIL[k]?AS_FAIL[k]:_f(k);};}
 const asAtFence=c=>asIs(L)&&c&&c.crashKind==='rail'&&asFence(c.s,c.d>0?1:-1);
@@ -42033,7 +42033,8 @@ function asVoice(st,front){if(guide.quiet||guide.demo||typeof fkSayJa!=='functio
 {const _b=n1Build0;n1Build0=function(lv,C){if(!asIs(lv))return _b(lv,C);const l=lv.land;lv.land=(s,d)=>l(s,d)==='urban'?'urban':'grass';try{return _b(lv,C);}finally{lv.land=l;}};}
 N1NAV_DB[AS_KEY]={dest:['大観峰 駐車場','Daikanbo parking'],roads:[[0,AS_X,'gen',['熊本空港 周辺','Near Kumamoto Airport']],[AS_X,1e5,'gen',['ミルクロード','Milk Road']]],
  pts:[{s:AS_X,at:['国道57号 交差点','Route 57 junction'],to:['ミルクロード・大観峰','Milk Road / Daikanbo']}],fac:[{s:AS_X,n:['国道57号','Route 57']},{s:AS_LOT[0],n:['大観峰','Daikanbo']}]};
-U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='kyu')),0,{k:AS_KEY,n:as19T('熊本・阿蘇','Kumamoto・Aso'),ssn:'夏',pin:[130.2,31.6],at:[131.06,32.95],dir:'',keys:[AS_KEY]});
+// 地圖：跟由布院・別府同一個「九州」圖釘（跟新千歲→二世谷併在北海道一樣）。自己一個圖釘試過 60 多個位置，英文橫拿一定會有地名疊在一起
+{const r=U13_REG.find(r=>r.k==='kyu');if(r){r.keys.push(AS_KEY);r.n=as19T('九州','Kyushu');r.ssn='';}}
 U13_ROUTE.push([AS_KEY,[[130.86,32.84],[130.95,32.9],[131.06,32.99]]]);
 /* ===== [1.9-ASO] end ===== */
 /* ===== [1.9-ANI] 動物更真實：牛（赤牛、乳牛）、鹿、熊、猴子（使用者 2026-12-29：「牛啊 應該是乳牛？猴子 鹿 熊 都希望真一點」） =====
