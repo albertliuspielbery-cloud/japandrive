@@ -14,7 +14,7 @@ def rotm(p,y=0,r=0):  # 先繞 x（俯仰）、再繞 y、再繞 z
     cx,sx,cy,sy,cz,sz=math.cos(p),math.sin(p),math.cos(y),math.sin(y),math.cos(r),math.sin(r)
     return np.array([[cz,-sz,0],[sz,cz,0],[0,0,1]])@np.array([[cy,0,sy],[0,1,0],[-sy,0,cy]])@np.array([[1,0,0],[0,cx,-sx],[0,sx,cx]])
 class Model:
-    def __init__(s,name):s.name=name;s.p=[];s.w=[];s.tag=[];s.J={};s.par={};s.order=[];s.extra=[];s.disp=None;s.floor=True
+    def __init__(s,name):s.name=name;s.p=[];s.w=[];s.tag=[];s.J={};s.par={};s.order=[];s.extra=[];s.disp=None;s.floor=True;s.dn=1.;s._k=1.
     # 關節：名字、上一節、位置（左右成對的用 L／R，R 自動鏡射）
     def joint(s,n,par,x,y,z):
         s.J[n]=np.array([x,y,z],float);s.par[n]=par;s.order.append(n)
@@ -34,10 +34,10 @@ class Model:
     def sdf(s,P,each=False):
         P=np.ascontiguousarray(P,float);m=len(P);d=np.zeros(m);e=np.zeros((m,len(s.p))) if each else None
         L.sdf_pts(s.arr(),len(s.p),d2(P),m,d2(d),d2(e) if each else None)
-        if s.disp is not None:d=d-s.disp(P)
+        if s.disp is not None and s._k>0:d=d-s.disp(P)*s._k
         return (d,e) if each else d
     def normal(s,P,h=.003):
-        g=np.stack([s.sdf(P+h*e)-s.sdf(P-h*e) for e in np.eye(3)],1);return g/np.maximum(np.linalg.norm(g,axis=1,keepdims=True),1e-12)
+        s._k=s.dn;g=np.stack([s.sdf(P+h*e)-s.sdf(P-h*e) for e in np.eye(3)],1);s._k=1.;return g/np.maximum(np.linalg.norm(g,axis=1,keepdims=True),1e-12)
     def mesh(s,v,lo,hi):
         lo=np.array(lo,float);n=np.ceil((np.array(hi)-lo)/v).astype(int)+1;G=np.zeros(n,np.float32)
         L.sdf_grid(s.arr(),len(s.p),d2(lo),ctypes.c_double(v),*map(int,n),G.ctypes.data_as(FP))
@@ -167,6 +167,7 @@ def vnormals(V,F):
 # 身體＋小零件 → 一份網格（col、imp、mat 由各動物的函式給）
 def assemble(m,part,v,lo,hi,colf,impf,matf,targets,sc=1.,nh=.006,colw=.02,soft=.022):
     V,F=m.mesh(v,lo,hi);N=m.normal(V,nh);W=m.weights(V,soft);A=m.ao(V,N,sc);C=colf(V,N,A);G,Mx=matf(V,N);I=impf(V);P=part.done(m.order)
+    if hasattr(m,'eye'):e=np.array(m.eye[0]);I=I+2.2*smooth(4.2*m.eye[1],2.*m.eye[1],np.linalg.norm(np.c_[np.abs(V[:,0]),V[:,1:]]-e,axis=1))   # 眼睛旁邊的皮不要被簡化到蓋住眼睛
     if P:
         o=len(V);n2=vnormals(P[0],P[1]);A2=np.clip(m.ao(P[0],n2,sc)*1.1,.45,1);V=np.r_[V,P[0]];F=np.r_[F,P[1]+o].astype(np.int32);N=np.r_[N,n2];C=np.r_[C,P[2]];W=np.r_[W,P[3]];A=np.r_[A,A2];G=np.r_[G,P[4]];I=np.r_[I,P[5]];Mx=np.r_[Mx,P[6]]
     lods=decimate(V/sc,F,I,C,targets,colw);u=np.unique(lods[0]);mp=np.full(len(V),-1);mp[u]=np.arange(len(u));lods=[mp[f] for f in lods]
@@ -184,3 +185,13 @@ def view(D,M,cam,lod=0,pat=None,W=560,H=480,bg=(.62,.68,.74)):
     return render(V,D['lods'][lod],N,D['C'],cam,W,H,2,ao=D['A'],gloss=D['G'],pat=fn,rest=r,bg=bg)
 def onskin(m,p,inside,ax=0,far=.5):   # 從外面沿 x 往內找到皮膚，回傳凹進去 inside 的點
     p=np.array(p,float);xs=np.linspace(far,0,400);P=np.tile(p,(400,1));P[:,ax]=xs;d=m.sdf(P);i=np.argmax(d<0);p[ax]=xs[i]-inside;return p
+
+# ---------- 毛簇：貼著皮長出去的小三角（只放在最近一級，讓輪廓不要一條滑線） ----------
+def tufts(D,m,n,maskf,lenf,flowf,seed=5,wd=.55,sc=1.,lift=.55):
+    R=np.random.RandomState(seed);V,F,N,C,A,G=D['hi'];w=maskf(V)*1.;w=np.clip(w,0,None);f3=F;ar=np.linalg.norm(np.cross(V[f3[:,1]]-V[f3[:,0]],V[f3[:,2]]-V[f3[:,0]]),axis=1)*w[f3].mean(1);k=R.choice(len(f3),n,p=ar/ar.sum());i=f3[k,0];P,Nn,Cc,Aa=V[i],N[i],C[i],A[i]
+    fl=flowf(P);fl=fl-Nn*(fl*Nn).sum(1,keepdims=True);fl/=np.maximum(np.linalg.norm(fl,axis=1,keepdims=True),1e-6);sd=np.cross(Nn,fl);an=(R.rand(n)-.5)*1.5;fl=fl*np.cos(an)[:,None]+sd*np.sin(an)[:,None];L=(lenf(P)*(.6+.8*R.rand(n)))[:,None]
+    a=P-Nn*.006*sc-fl*L*.15;b=P-Nn*.006*sc+fl*L*wd;c=P+fl*L+Nn*L*lift*(.35+.5*R.rand(n))[:,None];v=np.stack([a,b,c],1).reshape(-1,3);o=len(D['V']);D['nb']=o;W=m.weights(P);
+    r=lambda x:np.repeat(x,3,0);cc=r(Cc).reshape(-1,3,3)*np.array([.92,.96,1.22])[None,:,None];nn=r(Nn).reshape(-1,3,3).copy();nn[:,2]+=fl*.35;nn=nn.reshape(-1,3);nn/=np.linalg.norm(nn,axis=1,keepdims=True)
+    D['V']=np.r_[D['V'],v];D['N']=np.r_[D['N'],nn];D['C']=np.r_[D['C'],np.clip(cc.reshape(-1,3),0,1)];D['A']=np.r_[D['A'],r(Aa)*np.tile([.9,.95,1.05],n)];D['W']=np.r_[D['W'],r(W)];D['G']=np.r_[D['G'],np.zeros(n*3)];D['E']=np.r_[D['E'],np.zeros(n*3)];D['M']=np.r_[D['M'],np.tile([.5,0.],(n*3,1))]
+    t=np.arange(n*3).reshape(-1,3)+o;D['lods'][0]=np.r_[D['lods'][0],t,t[:,::-1]];return D
+def scaled(D,s):D['V']=D['V']*s;D['J']={k:v*s for k,v in D['J'].items()};return D

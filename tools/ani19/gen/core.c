@@ -46,14 +46,15 @@ int decimate(const D*V,int nv,int*F,int nf,const D*W,const D*C,const int*tg,int 
  #define COST(A,B) ({D qq[10];for(int j=0;j<10;j++)qq[j]=Q[(A)*10+j]+Q[(B)*10+j];const D*pa=V+3*(A),*pb=V+3*(B);D e2=(pa[0]-pb[0])*(pa[0]-pb[0])+(pa[1]-pb[1])*(pa[1]-pb[1])+(pa[2]-pb[2])*(pa[2]-pb[2]);D cc=0;for(int j=0;j<3;j++){D x=C[3*(A)+j]-C[3*(B)+j];cc+=x*x;}(qev(qq,pb)+e2*e2*.0015+cc*e2*W[(A)+nv])*W[A]*W[A];})
  #define PUSH(A,B) {H h={COST(A,B),A,B,ver[A],ver[B]};hpush(h);}
  for(int f=0;f<nf;f++)for(int i=0;i<3;i++){int a=F[3*f+i],b=F[3*f+(i+1)%3];PUSH(a,b)}
- int live=nf,lv=0,pos=0;
+ int live=nf,lv=0,pos=0,relax=0;
  for(int f=0;f<nf;f++){int*t=F+3*f;if(t[0]==t[1]||t[1]==t[2]||t[0]==t[2]){dead[f]=1;live--;}}
- while(lv<nt){while(lv<nt&&(live<=tg[lv]||!hn)){int c=0;for(int f=0;f<nf;f++)if(!dead[f]){outF[pos++]=F[3*f];outF[pos++]=F[3*f+1];outF[pos++]=F[3*f+2];c++;}outN[lv++]=c;}if(lv>=nt||!hn)break;
+ while(lv<nt){if(!hn&&live>tg[lv]&&relax<3){relax++;for(int f=0;f<nf;f++)if(!dead[f])for(int i=0;i<3;i++){int a=F[3*f+i],b=F[3*f+(i+1)%3];if(a!=b){PUSH(a,b)PUSH(b,a)}}}
+  while(lv<nt&&(live<=tg[lv]||!hn)){int c=0;for(int f=0;f<nf;f++)if(!dead[f]){outF[pos++]=F[3*f];outF[pos++]=F[3*f+1];outF[pos++]=F[3*f+2];c++;}outN[lv++]=c;}if(lv>=nt||!hn)break;
   H h=hpop();int a=h.a,b=h.b;if(ver[a]!=h.va||ver[b]!=h.vb||an[a]<0||an[b]<0)continue;
   // 收 a → b：翻面檢查＋共用鄰居不超過 2（保持是好的曲面）
   int ok=1,com=0,nb[256],nn=0;int sh=0;for(int i=0;i<an[a]&&ok;i++){int f=adj[a][i];if(dead[f])continue;int*t=F+3*f;int hasb=t[0]==b||t[1]==b||t[2]==b;for(int j=0;j<3;j++)if(t[j]!=a&&t[j]!=b){int s=0;for(int k=0;k<nn;k++)if(nb[k]==t[j])s=1;if(!s&&nn<256)nb[nn++]=t[j];}if(hasb){sh++;continue;}
    D p[3][3],o[3][3];for(int j=0;j<3;j++){const D*x=V+3*t[j],*y=t[j]==a?V+3*b:x;for(int k=0;k<3;k++){o[j][k]=x[k];p[j][k]=y[k];}}D u[3],v[3],n1[3],n2[3];for(int k=0;k<3;k++){u[k]=o[1][k]-o[0][k];v[k]=o[2][k]-o[0][k];}n1[0]=u[1]*v[2]-u[2]*v[1];n1[1]=u[2]*v[0]-u[0]*v[2];n1[2]=u[0]*v[1]-u[1]*v[0];
-   for(int k=0;k<3;k++){u[k]=p[1][k]-p[0][k];v[k]=p[2][k]-p[0][k];}n2[0]=u[1]*v[2]-u[2]*v[1];n2[1]=u[2]*v[0]-u[0]*v[2];n2[2]=u[0]*v[1]-u[1]*v[0];D l1=sqrt(n1[0]*n1[0]+n1[1]*n1[1]+n1[2]*n1[2]),l2=sqrt(n2[0]*n2[0]+n2[1]*n2[1]+n2[2]*n2[2]);if(l2<1e-12||(n1[0]*n2[0]+n1[1]*n2[1]+n1[2]*n2[2])<.25*l1*l2)ok=0;}
+   for(int k=0;k<3;k++){u[k]=p[1][k]-p[0][k];v[k]=p[2][k]-p[0][k];}n2[0]=u[1]*v[2]-u[2]*v[1];n2[1]=u[2]*v[0]-u[0]*v[2];n2[2]=u[0]*v[1]-u[1]*v[0];D l1=sqrt(n1[0]*n1[0]+n1[1]*n1[1]+n1[2]*n1[2]),l2=sqrt(n2[0]*n2[0]+n2[1]*n2[1]+n2[2]*n2[2]);if(l2<1e-12||(n1[0]*n2[0]+n1[1]*n2[1]+n1[2]*n2[2])<(relax>1?-.6:relax?-.1:.25)*l1*l2)ok=0;}
   if(!ok)continue;for(int i=0;i<nn;i++){int hit=0;for(int j=0;j<an[b]&&!hit;j++){int f=adj[b][j];if(dead[f])continue;int*t=F+3*f;if(t[0]==nb[i]||t[1]==nb[i]||t[2]==nb[i])hit=1;}com+=hit;}if(com>2||sh==0)continue;
   for(int j=0;j<10;j++)Q[b*10+j]+=Q[a*10+j];
   for(int i=0;i<an[a];i++){int f=adj[a][i];if(dead[f])continue;int*t=F+3*f;if(t[0]==b||t[1]==b||t[2]==b){dead[f]=1;live--;continue;}for(int j=0;j<3;j++)if(t[j]==a)t[j]=b;ADD(b,f)}

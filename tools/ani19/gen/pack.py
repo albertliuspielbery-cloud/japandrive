@@ -5,7 +5,13 @@ from lib import *
 OUT=os.path.join(HERE,'..','p0_data.js');CA=TMP+'/pack';os.makedirs(CA,exist_ok=True)
 def zz(a):a=np.asarray(a,np.int64);return np.where(a>=0,a*2,-a*2-1).astype(np.uint32)
 def planes(a,w):a=zz(np.diff(np.r_[0,a]));assert a.max()<256**w,(a.max(),w);return b''.join(((a>>(8*k))&255).astype(np.uint8).tobytes() for k in range(w))
+def outward(D):   # 三角形一律朝外（遊戲只畫朝外的那面；畫反了會看到身體裡面）；毛簇兩面都有，不動
+    nb=D.get('nb',len(D['V']));bad=0
+    for i,f in enumerate(D['lods']):
+        g=np.cross(D['V'][f[:,1]]-D['V'][f[:,0]],D['V'][f[:,2]]-D['V'][f[:,0]]);r=(g*D['N'][f].mean(1)).sum(1)<0;r&=(f<nb).all(1);bad+=r.sum();f=f.copy();f[r]=f[r][:,::-1];D['lods'][i]=f
+    return bad
 def enc(D,spec):
+    print('翻面',outward(D),'共',sum(len(f) for f in D['lods']))
     # 頂點順序
     idx=np.concatenate([f.flatten() for f in D['lods']]);_,first=np.unique(idx,return_index=True);od=idx[np.sort(first)];mp=np.zeros(len(D['V']),int);mp[od]=np.arange(len(od));V,N,C,A,W,G,M=[D[k][od] for k in('V','N','C','A','W','G','M')];L=[mp[f] for f in D['lods']]
     lo=V.min(0);sz=(V.max(0)-lo).max();q=np.round((V-lo)/sz*8191).astype(int);b=b''
