@@ -1,8 +1,8 @@
-// [1.9-ASO] 新路線「熊本機場 → 牛奶之路 → 阿蘇大觀峰」：ONLY=build,drive,demo,play,bike,words,fence,herd,perf,leave,rep,car,warm,en,ui（預設全部；SHOT=資料夾：另存說明頁；HQ=off|on|ultra；CARS= 換車那段；PQ= 量三角形的畫質）
+// [1.9-ASO] 新路線「熊本機場 → 牛奶之路 → 阿蘇大觀峰」：ONLY=build,drive,demo,play,bike,words,tod,fence,herd,perf,leave,rep,car,warm,en,ui（預設全部；SHOT=資料夾：另存說明頁；HQ=off|on|ultra；CARS= 換車那段；PQ= 量三角形的畫質）
 // 用法：先 python3 tools/aso19/inject.py && python3 app/mkapp.py；CHROMIUM=… flock /home/claude/wk/chromium.lock node tools/suites/taso19.js
 // 注意：NPC 的碰撞用畫面上那台車的位置算，沒有畫圖時要自己叫 visLvPose（下面的 step 會叫），不然會撞到前車留在原地的影子
 const {open}=require('../hq/lib');const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,1300));};
-const ONLY=(process.env.ONLY||'build,drive,demo,play,bike,words,fence,herd,perf,leave,rep,car,warm,en,ui').split(','),on=k=>ONLY.includes(k),HQV=process.env.HQ||'off',PQ=(process.env.PQ||'off,on').split(','),CARS=(process.env.CARS||'keiht,alphard,hiace').split(',');
+const ONLY=(process.env.ONLY||'build,drive,demo,play,bike,words,tod,fence,herd,perf,leave,rep,car,warm,en,ui').split(','),on=k=>ONLY.includes(k),HQV=process.env.HQ||'off',PQ=(process.env.PQ||'off,on').split(','),CARS=(process.env.CARS||'keiht,alphard,hiace').split(',');
 const boot=(lang,W=390,H=844)=>open(W,H,1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQV,car:'yaris',region:'tw'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');}`});
 const HELP=()=>{const D=window.__dojo,E=window.__ev;D.manual=true;try{E('QL.sample=function(){}');}catch(e){}
  window.__idx=()=>D.LEVELS.findIndex(l=>l.key==='aso');window.__raf=()=>new Promise(r=>requestAnimationFrame(r));
@@ -46,6 +46,18 @@ const HELP=()=>{const D=window.__dojo,E=window.__ev;D.manual=true;try{E('QL.samp
        else if(seen&&!out.hid)out.hid=[Math.round(c.s),out.last];if(Math.round(t*60)%1800===0)await new Promise(r=>setTimeout(r,0));}
      E('(()=>{asOnc=window.__onc0;})()');const q=D.lastResult();out.st=D.state();out.grade=q&&q.grade;out.ev=window.__ev2();out.err=E('AS19.err');return out;});
    ok('bike stays while followed',r.st==='result'&&r.grade==='A'&&r.near>4000&&r.min>6&&(!r.hid||r.hid[1]>=59.5)&&!r.hit.length&&r.err===0,r);}
+  // 清晨、黃昏、夜晚：遠景圖、霧上面的天、霧團要跟著變暗（遠景圖是白天畫的，不收會半夜還是亮綠）；換回白天要還原。用螢幕上遠景圖那一塊的平均亮度比
+  if(on('tod')){const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,lv=window.__lv(),R=E('renderer'),gl=R.getContext(),out={};D.manual=true;const T0=lv.tod;window.__go(2240,30);for(let n=0;n<100&&!E('AS19.mtOk');n++)await new Promise(r=>setTimeout(r,100));
+     const lum=(x,y,w,h)=>{const W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,a=Math.round(w*W),b=Math.round(h*H),p=new Uint8Array(a*b*4);gl.readPixels(Math.round(x*W),Math.round(y*H),a,b,gl.RGBA,gl.UNSIGNED_BYTE,p);let q=0;for(let i=0;i<p.length;i+=4)q+=.3*p[i]+.59*p[i+1]+.11*p[i+2];return Math.round(q/(a*b));};
+     for(const t of['day','dawn','dusk','night','day']){E('gameApplyTod')(lv,t);D.startLevel(window.__idx());for(let n=0;n<8;n++)D.runFrame(1/60,D.coachPolicy());const o={k:E('TOD.key')};
+      D.teleport(2240,30/3.6);const c=E('car'),V=new THREE.Vector3();D.camHook=cam=>{c.updateMatrixWorld(true);V.set(0,3,0);c.localToWorld(V);cam.position.copy(V);cam.up.set(0,1,0);V.set(-60,-6,60);c.localToWorld(V);cam.lookAt(V);cam.fov=40;cam.updateProjectionMatrix();};for(let n=0;n<20;n++)D.runFrame(1/60,D.coachPolicy());
+      await window.__raf();await window.__raf();const w=E('world');w.visible=false;c.visible=false;await new Promise(r=>requestAnimationFrame(()=>{E('renderer.render(scene,camera)');o.pano=lum(.35,.40,.3,.12);r();}));w.visible=true;c.visible=true;D.camHook=null;
+      const u=E('AS19.mt.material.uniforms');o.lit=u.lit.value.toArray();o.hz=u.hz.value;D.teleport(1700,24/3.6);for(let n=0;n<12;n++)D.runFrame(1/60,D.coachPolicy());for(let n=0;n<3;n++)await window.__raf();o.top=E('AS_F.dome.material.uniforms.top.value.toArray()').map(v=>+v.toFixed(3));o.mist=E('AS_F.mist.material.uniforms.col.value.toArray()').map(v=>+v.toFixed(3));o.err=E('AS19.err');out[t+(out[t]?'2':'')]=o;}
+     lv.tod=T0;E('setTimeOfDay')('day');return out;});const a=k=>r[k],mx=v=>Math.max(...v);
+   ok('tod switches',['day','dawn','dusk','night'].every(k=>a(k).k===k&&!a(k).err),Object.values(r).map(o=>[o.k,o.pano]));
+   ok('tod pano darkens',a('night').pano<a('day').pano*.45&&a('dusk').pano<a('day').pano*.95&&a('dawn').pano<a('day').pano*1.1);
+   ok('tod fog darkens',mx(a('night').top)<.25&&mx(a('night').mist)<.25&&mx(a('dusk').top)<mx(a('day').top)&&mx(a('day').mist)>.6,[a('day').top,a('night').top,a('night').mist]);
+   ok('tod back to day',a('day2').lit.every(v=>v===1)&&a('day2').hz===0&&Math.abs(a('day2').pano-a('day').pano)<=3&&JSON.stringify(a('day2').top)===JSON.stringify(a('day').top),[a('day').pano,a('day2').pano]);}
   if(on('words')){const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,out={},lv=window.__lv(),P=()=>D.coachPolicy();
      // 照速限 40 開上坡彎道：入彎這一項要算過
      window.__go(740,38);let t=0;while(D.state()==='run'&&t<80&&D.sim.s<960){const p=P(),v=D.sim.speed*3.6;window.__step({thr:v<39.6?.45:0,brk:v>40.6?.15:0,steer:p.steer});t+=1/60;}{const x=window.__ev2().find(x=>x[0]==='入彎最高時速');out.lim=x;}

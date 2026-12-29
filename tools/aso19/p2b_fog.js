@@ -3,8 +3,8 @@ const AS_F={dome:null,mist:null,gl:null,tx:null};
 const asFogK=()=>asIs(L)&&world&&state!=='menu'?clamp(gameFogAt(L,sim.s)/.02,0,1):0;
 // 天空：地平線＝霧的顏色（東西照樣淡進去），往上慢慢變亮；1 個 draw call，霧裡才畫（這時候原本的天空、雲、遠山都收起來）
 function asDome(){if(AS_F.dome)return AS_F.dome;const m=new THREE.Mesh(new THREE.SphereGeometry(180,20,10,0,Math.PI*2,0,Math.PI*.56),new THREE.ShaderMaterial({depthWrite:false,depthTest:false,fog:false,side:THREE.BackSide,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
-  uniforms:{hor:{value:new THREE.Color()},sunD:{value:new THREE.Vector3(0,1,0)},k:{value:0}},vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 hor,sunD;uniform float k;varying vec3 vD;void main(){vec3 d=normalize(vD);float u=smoothstep(.03,.62,d.y),s=max(dot(d,sunD),0.);vec3 c=mix(hor,vec3(.845,.880,.905),u*.85)+vec3(.17,.155,.12)*pow(s,3.)*smoothstep(.0,.35,d.y);gl_FragColor=linearToOutputTexel(vec4(sRGBToLinear(vec4(min(c,vec3(1.)),1.)).rgb,k));}'}));
+  uniforms:{hor:{value:new THREE.Color()},sunD:{value:new THREE.Vector3(0,1,0)},k:{value:0},top:{value:new THREE.Color(.845,.880,.905)},sk:{value:1}},vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 hor,sunD,top;uniform float k,sk;varying vec3 vD;void main(){vec3 d=normalize(vD);float u=smoothstep(.03,.62,d.y),s=max(dot(d,sunD),0.);vec3 c=mix(hor,top,u*.85)+sk*vec3(.17,.155,.12)*pow(s,3.)*smoothstep(.0,.35,d.y);gl_FragColor=linearToOutputTexel(vec4(sRGBToLinear(vec4(min(c,vec3(1.)),1.)).rgb,k));}'}));
  m.renderOrder=-1.9;m.frustumCulled=false;m.visible=false;m.userData.g8=true;m.material.userData.shared=true;scene.add(m);return AS_F.dome=m;}
 // 霧團：路兩側和路面上，慢慢飄；太近的淡掉（不會糊在鏡頭上）、遠的跟著霧淡掉。1 個 draw call
 function asMistTex(){if(AS_F.tx)return AS_F.tx;const R=rng(19301),t=canvasTex(128,128,(g,W,H)=>{g.clearRect(0,0,W,H);for(let i=0;i<46;i++){const a=R()*6.283,r=Math.sqrt(R())*38,x=64+Math.cos(a)*r*1.05,y=64+Math.sin(a)*r*.62,q=10+R()*17,o=g.createRadialGradient(x,y,0,x,y,q);o.addColorStop(0,'rgba(255,255,255,.17)');o.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=o;g.fillRect(x-q,y-q,q*2,q*2);}});return AS_F.tx=t;}
@@ -33,9 +33,11 @@ function asGlow(k){if(!AS_F.gl){if(k<=0)return;asGlowMk();}const G=AS_F.gl;G.vis
  for(let i=n;i<32;i++)A.sz.setX(i,0);A.position.needsUpdate=A.col.needsUpdate=A.sz.needsUpdate=true;const u=G.material.uniforms;u.px.value=renderer.domElement.height*.5;}
 function asFogFrame(){const k=asFogK();if(LB.sh){if(k>.5){LB.sh.visible=false;AS_F.sh=1;}else if(AS_F.sh){LB.sh.visible=true;AS_F.sh=0;}}   // 濃霧裡光是散的，地上不該有清楚的影子
  if(k>0){const K=VIS_SPK.visShK;if(AS_F.k0==null)AS_F.k0=K.value;K.value=AS_F.k0*(1-.72*k);}else if(AS_F.k0!=null){VIS_SPK.visShK.value=AS_F.k0;AS_F.k0=null;}
- if(!AS_F.dome&&k<=0)return;const d=asDome();d.visible=k>.01;if(d.visible){d.position.copy(camera.position);const u=d.material.uniforms;u.hor.value.copy(scene.fog.color);u.k.value=k;if(VIS.sunDir)u.sunD.value.copy(VIS.sunDir);}
- const M=AS_F.mist;if(M&&M.parent){M.visible=k>.02&&QL.lvl<4;if(M.visible){const u=M.material.uniforms;u.t.value=VIS.t||0;u.k.value=k;u.fogD.value=scene.fog.density;u.col.value.copy(scene.fog.color).lerp(_asG2,.55);}}asGlow(k);}
-const _asG2=new THREE.Color(.90,.925,.94);
+ if(!AS_F.dome&&k<=0)return;const d=asDome();d.visible=k>.01;if(d.visible){d.position.copy(camera.position);const u=d.material.uniforms;u.hor.value.copy(scene.fog.color);u.k.value=k;if(VIS.sunDir)u.sunD.value.copy(VIS.sunDir);const T=asFogTod();u.top.value.setRGB(.845,.880,.905);if(T.m<1)u.top.value.lerp(_asG3.copy(scene.fog.color).multiplyScalar(T.up),1-T.m);u.sk.value=T.m;}
+ const M=AS_F.mist;if(M&&M.parent){M.visible=k>.02&&QL.lvl<4;if(M.visible){const u=M.material.uniforms;u.t.value=VIS.t||0;u.k.value=k;u.fogD.value=scene.fog.density;const T=asFogTod();u.col.value.copy(scene.fog.color);if(T.m<1)u.col.value.multiplyScalar(T.up);u.col.value.lerp(_asG2,.55*T.m);}}asGlow(k);}
+const _asG2=new THREE.Color(.90,.925,.94),_asG3=new THREE.Color();
+// 霧上面的亮天、霧團的白是白天的；清晨、黃昏收一半多，夜裡只比霧亮一點點（m＝白天的量、up＝比霧亮幾倍）
+const AS_FTOD={day:{m:1,up:1},dawn:{m:.45,up:1.08},dusk:{m:.25,up:1.08},night:{m:0,up:1.25}},asFogTod=()=>AS_FTOD[TOD.key]||AS_FTOD.day;
 /* ---------- 霧裡的前車、對向車：前車帶你走（看尾燈抓距離），出霧後開到停車場停好；對向車在彎裡亮著燈過來 ---------- */
 function asFogCars(lv,st,c,dt,npc,front,rear){const n=npc.asl1,o=npc.aso1,P=AS_P;
  if(n){if(n.ph==='wait'&&front>1300){if(front>1420)n.ph='gone';else{n.ph='go';n.hide=0;n.s=front+120;n.d=LANE;n.v=30/KMH;}}
