@@ -56,7 +56,8 @@ function asProf(lv){if(AS19.prof&&AS19.ptsRef===pts&&AS19.lv===lv)return AS19.pr
     
     else{h=asH(p.s,side,d,x,z);if(c===3)h=.2+(vnoise(p.s*.035,c*.7+si*9,seed)-.5)*.4;else h+=.2;}
     if(urb&&c>=3)h=lerp(.2,h,asSS(60,120,d));if(lot&&d<58)h=-.12;else if(side>0&&p.s>AS_LOT[0]-20&&d<58)h=lerp(h,.05,.8);
-    if(inX&&d<60)h=c===0?.03:0;if(c===AS_NC-1&&k>=1)h-=26;D.push(d);H.push(h);}
+  // 最外一欄往下收：從稜線往回看，上坡那段的山要有背面，不能看穿
+    if(inX&&d<60)h=c===0?.03:0;if(c===AS_NC-1){const q=asSS(.72,1,k);h-=q*(26+Math.max(0,h+40)*(1-asSS(AS_P.E-60,AS_P.E+40,p.s)));}D.push(d);H.push(h);}
    Pq[si].push({D,H,up:H[6]>.9,kind:lv.land(p.s,side)});}}
  return AS19.prof=Pq;}
 {const _p=nkProf;nkProf=function(lv){return asIs(lv)?asProf(lv):_p(lv);};}
@@ -77,7 +78,12 @@ function asTerrain(lv){v19RmTerrain();const N=pts.length,P=asProf(lv),NR=Math.ce
    const sl=c>3?Math.abs(h-F.H[c-1])/Math.max(.3,d-F.D[c-1]):0;let col=F.kind==='urban'?v19Col('urban',Math.min(c,11),1,asNz(x,z,.05,11)*.5+.5,h):asCol(p.s,side,c,d,h,sl,x,z);
    return{x,y:p.y+h,z,c:col,u:d/9,v:p.s/9};},MAT.terrain,60);asGw(grp,side,P[si],NR);world.add(grp);AS19.terr.push(grp);}
  {const n=pts.length-1,p=pts[n],ch=Math.cos(p.h),sh=Math.sin(p.h),DD=[-150,-96,-60,-36,-20,-9,-4,0,4,9,20,36,60,96,150],row=(si,ad)=>{const F=P[si][n];let pd=0,ph=0;for(let c=0;c<AS_NC;c++){if(F.D[c]>=ad)return lerp(ph,F.H[c],(ad-pd)/Math.max(.01,F.D[c]-pd));pd=F.D[c];ph=F.H[c];}return ph;};
-  const nose=splitGrid(9,DD.length,(r,c)=>{const d=DD[c],t=r/8,f=t*t*100-.3,x=p.x+d*ch+f*sh,z=p.z-d*sh+f*ch,h0=Math.abs(d)<3.8?-.12:row(d>0?0:1,Math.abs(d)),h=h0-(6*asSS(.1,.4,t)+84*asSS(.3,1,t))+asRoll(x,z,20+f)*.4*t;return{x,y:p.y+h,z,c:asCol(p.s,1,6,12+f,h,asSS(.25,.6,t)*.9,x,z),u:d/9,v:f/9};},MAT.terrain,60);world.add(nose);}}
+  const nose=splitGrid(9,DD.length,(r,c)=>{const d=DD[c],t=r/8,f=t*t*100-.3,x=p.x+d*ch+f*sh,z=p.z-d*sh+f*ch,h0=Math.abs(d)<3.8?-.12:row(d>0?0:1,Math.abs(d)),h=h0-(6*asSS(.1,.4,t)+84*asSS(.3,1,t))+asRoll(x,z,20+f)*.4*t;return{x,y:p.y+h,z,c:asCol(p.s,1,6,12+f,h,asSS(.25,.6,t)*.9,x,z),u:d/9,v:f/9};},MAT.terrain,60);world.add(nose);}try{asFill(lv);}catch(e){asLog(e,'fill');}}
+// 從稜線往回看上坡那段：急彎內側的地形比較窄，中間會有破口 → 底下墊一片粗的山（同一個高度函數、低 5 m、12～14 m 一格），只有在稜線上才畫
+function asFill(lv){const P=AS_P,Q=[];for(let i=0;i<pts.length;i+=6)Q.push(pts[i]);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of Q)if(p.s>P.C-40&&p.s<P.E-40){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
+ x0-=190;x1+=190;z0-=190;z1+=190;const st=14,nc=Math.ceil((x1-x0)/st)+1,nr=Math.ceil((z1-z0)/st)+1;
+ const g=splitGrid(nr,nc,(r,c)=>{const x=x0+c*st,z=z0+r*st;let b=null,bd=1e18;for(const p of Q){const e=(p.x-x)**2+(p.z-z)**2;if(e<bd){bd=e;b=p;}}const ad=Math.sqrt(bd),sd=(x-b.x)*Math.cos(b.h)-(z-b.z)*Math.sin(b.h)>0?1:-1,h=asH(b.s,sd,Math.min(ad,215),x,z)-5-90*asSS(P.E-150,P.E-50,b.s)-70*asSS(175,240,ad);
+  return{x,y:b.y+h,z,c:asCol(P.C+300,sd,9,60,h,.7,x,z),u:x/9,v:z/9};},MAT.terrain,60);g.visible=false;g.userData.asP=6;world.add(g);AS19.fill=g;}
 // 接 [1.9-GND] 草地：自己指定哪裡是草（gw）、沿坡面的座標（gq）；沒有那一段時只是多兩個用不到的值。w＝保留一半頂點顏色（嫩綠、雲影、林床都在頂點顏色裡）
 function asGw(grp,side,P,NR){const N=pts.length,q=new Float32Array(NR*AS_NC*2),w=new Uint8Array(NR*AS_NC*4),b=v=>clamp(v,0,1)*255;
  for(let r2=0;r2<NR;r2++){const r=Math.min(r2*2,N-1),p=pts[r],F=P[r],ch=Math.cos(p.h),sh=Math.sin(p.h),urb=F.kind==='urban',rim=asSS(AS_P.E-40,AS_P.E,p.s),fw=asSS(AS_P.C-80,AS_P.C+10,p.s)*(1-asSS(AS_P.E-190,AS_P.E-30,p.s));let g=0;
