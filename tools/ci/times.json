@@ -3,6 +3,7 @@
  "selftest":146,
  "tref19":150,
  "tsurf19":200,
+ "tdemo19":120,
  "tmerge17+ONLY=keys,reset,first,ferryask,next,desk,group,menu,hit,brief,refs,notes,nextk":320,
  "tmerge17+ONLY=rescue":243,
  "tmerge17+ONLY=replay,leave":259,
