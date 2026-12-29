@@ -1,6 +1,6 @@
 /* ---------- 碰撞：牆面在哪裡，碰撞就在哪裡（車角那個高度的牆面；0.3 m 以下的薄雪：有護欄的地方＝護欄板面，沒有的照原本路緣） ---------- */
 // 沒有雪牆的路段：看到什麼就撞到什麼。護欄在 4.3 m；432 m 之後護欄往外退到 5.1 m（路肩空出來）→ 碰撞也在 5.1 m，路邊開始有薄雪堤（10 公分上下）就慢慢收回雪堤的邊 3.85 m
-function hdBarLim(s,sd,w){const a=stkBarLim(L,s,sd);if(!(a>0))return BANK;if(a!==STK.CURB||s>=1&&stkBarLim(L,s-1,sd)>STK.CURB)return STK.RAIL_D;return lerp(5.1,BANK,CM.ss(.02,.12,w));}
+function hdBarLim(s,sd,w){const a=stkBarLim(L,s,sd);if(!(a>0))return BANK;if(a>4||s>=1&&stkBarLim(L,s-1,sd)>4)return STK.RAIL_D;return lerp(5.1,BANK,CM.ss(.02,.12,w));}
 function hdWallAt(s,d){const sd=d>0?1:-1,i=clamp(Math.round(s),0,HD18.N-1),w=HD18.W[sd>0?0:1][i];const lim=w>.3?hdF(s,sd)+HD_BAT*.35:hdBarLim(s,sd,w),ad=Math.abs(d);if(ad<=lim)return false;
  WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind=w>.3?'snow':'rail';return true;}
 {const _w=v19Wall;v19Wall=function(s,d){if(!hdIs(L)||!HD18.W)return _w(s,d);if(s<0||s>totalLen)return null;return hdWallAt(s,d);};}

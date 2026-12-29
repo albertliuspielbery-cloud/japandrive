@@ -40330,7 +40330,7 @@ function hdRoute(){const T=hdTab(),TT=T.N-1,P=HD_P;
  return lv;}
 /* ---------- 碰撞：牆面在哪裡，碰撞就在哪裡（車角那個高度的牆面；0.3 m 以下的薄雪：有護欄的地方＝護欄板面，沒有的照原本路緣） ---------- */
 // 沒有雪牆的路段：看到什麼就撞到什麼。護欄在 4.3 m；432 m 之後護欄往外退到 5.1 m（路肩空出來）→ 碰撞也在 5.1 m，路邊開始有薄雪堤（10 公分上下）就慢慢收回雪堤的邊 3.85 m
-function hdBarLim(s,sd,w){const a=stkBarLim(L,s,sd);if(!(a>0))return BANK;if(a!==STK.CURB||s>=1&&stkBarLim(L,s-1,sd)>STK.CURB)return STK.RAIL_D;return lerp(5.1,BANK,CM.ss(.02,.12,w));}
+function hdBarLim(s,sd,w){const a=stkBarLim(L,s,sd);if(!(a>0))return BANK;if(a>4||s>=1&&stkBarLim(L,s-1,sd)>4)return STK.RAIL_D;return lerp(5.1,BANK,CM.ss(.02,.12,w));}
 function hdWallAt(s,d){const sd=d>0?1:-1,i=clamp(Math.round(s),0,HD18.N-1),w=HD18.W[sd>0?0:1][i];const lim=w>.3?hdF(s,sd)+HD_BAT*.35:hdBarLim(s,sd,w),ad=Math.abs(d);if(ad<=lim)return false;
  WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind=w>.3?'snow':'rail';return true;}
 {const _w=v19Wall;v19Wall=function(s,d){if(!hdIs(L)||!HD18.W)return _w(s,d);if(s<0||s>totalLen)return null;return hdWallAt(s,d);};}
@@ -43137,7 +43137,7 @@ function rl19Fill(){const t0=performance.now(),e=camera.matrixWorld.elements,cx=
  const B=RL19_B,G=RL19.m.geometry,A=G.attributes,up=(a,n)=>{a.updateRange.offset=0;a.updateRange.count=Math.max(a.itemSize,n*a.itemSize);a.needsUpdate=true;};up(A.position,rl9v);up(A.normal,rl9v);up(A.rc,rl9v);up(A.uv,rl9v);up(G.index,rl9i);G.setDrawRange(0,rl9i);RL19.m.visible=rl9i>0;RL19.nv=rl9v;RL19.ni=rl9i;
  const g=RL19.ln.geometry,q=g.attributes;RL19.ln.visible=rl9l>0;if(rl9l){up(q.position,rl9l);up(q.wo,rl9l);up(q.wr,rl9l);up(q.rc,rl9l);up(q.normal,rl9l);g.setDrawRange(0,rl9l/4*6);}RL19.nl=rl9l;RL19.n++;RL19.fms=performance.now()-t0;}
 // 柱子、間隔塊、螺栓、反光片
-function rl19Items(c,g,d,lod,S,d0,hq,px,cx,cz,bh){const t=c.t,last=g.b===c.n-1,fade=t==='f'?70:t==='p'?hq>0?130:100:170;for(let i=g.a;i<=g.b;i++){if(i===g.b&&!last)break;if(!c.post[i]&&!c.rf[i])continue;const x=c.X[i],y=c.Y[i],z=c.Z[i],nx=c.NX[i],nz=c.NZ[i],dp=Math.hypot(x-cx,z-cz),dv=bh?Math.max(dp,45):dp;let lean=0,ox=0,oy=0;
+function rl19Items(c,g,d,lod,S,d0,hq,px,cx,cz,bh){const t=c.t,last=g.b===c.n-1,fade=t==='f'?100:t==='p'?hq>0?130:100:170;for(let i=g.a;i<=g.b;i++){if(i===g.b&&!last)break;if(!c.post[i]&&!c.rf[i])continue;const x=c.X[i],y=c.Y[i],z=c.Z[i],nx=c.NX[i],nz=c.NZ[i],dp=Math.hypot(x-cx,z-cz),dv=bh?Math.max(dp,45):dp;let lean=0,ox=0,oy=0;
   if(rl9h)for(const h of rl9h){const dx=x-h.x,dz=z-h.z,a=dx*h.tx+dz*h.tz;if(a<h.a0-.6||a>h.a1+.6)continue;if(h.brk){const mid=Math.abs(a-h.jt)<2.1;lean=mid?1.45:.45+.4*h.imp;ox=mid?.9:.2;oy=mid?-.4:0;}else if(Math.abs(a)<=2.2){lean=Math.max(lean,(.2+.4*h.imp)*(1-Math.abs(a)/2.4));}}
   const w=dp<fade-60?1:clamp((fade-dp)/60,0,1),nr=lod===0,D0=t==='f'?0:t==='b'?.13:t==='c'?d0+.17:t==='t'?.05:t==='p'?d0+.2:d0+RL19_PD,X=x+nx*(D0+ox),Z=z+nz*(D0+ox);
   if(c.post[i]&&RL19.foot&&dv<34&&t!=='b'&&!ox&&!c.sn)rl19Foot(X,y+(t==='f'?.015:c.src==='med'?.1:t==='t'?.02:.07),Z,nz,-nx,t==='f'?.13:.24,t==='f'?.13:.21,.5*clamp((34-dp)/12,0,1));
