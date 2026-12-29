@@ -41755,14 +41755,14 @@ try{if(world)flkMats();}catch(e){flkLog(e,'init');}
       原本那兩組加亮長條、極高的鏡像鏡頭不再畫。倒影只加亮、不蓋住；濕柏油變深只動路面材質 → 白線、停止線不會變暗。
    開關：REF19.set({car:0})、REF19.set({road:0}) 分開拿掉（換回原本的著色器）。window.__dojo.ref19。
    原始檔 tools/ref19/ref.js，python3 tools/ref19/inject.py 放進 index.html。 */
-const REF19={car:1,road:1,npc:0,dark:.72,W:1024,H:16,V:4,world:null,kids:0,tex:null,buf:null,alb:null,emi:null,n:0,x0:0,key:'',ms:0,ups:0,err:0,D:[9,9],stat:{}};
+const REF19={car:1,road:1,npc:0,dark:.55,sky:1.5,W:1024,H:16,V:4,world:null,kids:0,tex:null,buf:null,alb:null,emi:null,n:0,x0:0,key:'',ms:0,ups:0,err:0,D:[9,9],stat:{}};
 const R19_U={r19T:{value:null},r19A:{value:new THREE.Vector4(0,0,0,1)},r19B:{value:new THREE.Vector4(0,0,9,9)},r19C:{value:new THREE.Vector4(0,1/1024,0,1)},
 
  // 天空的顏色直接讀天空圓頂的（[HQ] 每格畫之前才調好、畫完還原，所以不能自己先複製一份）
  r19Top:{get value(){return(HQ.dome||visDome.material).uniforms.top.value;}},r19Mid:{get value(){return HQ.dome?HQ.dome.uniforms.mid.value:scene.fog.color;}},r19Hor:{get value(){return scene.fog.color;}},
  r19Gr:{value:new THREE.Color()},r19Gv:{value:new THREE.Color()},
  r19L:{value:Array.from({length:4},()=>new THREE.Vector4())},r19Lc:{value:Array.from({length:4},()=>new THREE.Vector3())},
- r19P:{value:Array.from({length:16},()=>new THREE.Vector4())},r19K:{value:Array.from({length:16},()=>new THREE.Vector4())},r19N:{value:0},r19S:{value:0},r19R:{value:new THREE.Vector4(.05,.011,.2,2.5)},r19Cr:{value:new THREE.Vector4(0,0,0,1)},r19Cs:{value:new THREE.Vector4(.9,1.5,-1,0)},r19Q4:{value:new THREE.Vector4(.34,.2,0,0)},r19Q:{value:new THREE.Vector4(.8,1.25,.32,.95)},r19Q5:{value:new THREE.Vector4(.28,.05,.15,0)},r19Q3:{value:new THREE.Vector4(60,.6,0,.36)},r19Q2:{value:new THREE.Vector4(.62,.8,.45,.2)},r19Tc:{value:hqCloudTex}};
+ r19P:{value:Array.from({length:16},()=>new THREE.Vector4())},r19K:{value:Array.from({length:16},()=>new THREE.Vector4())},r19N:{value:0},r19S:{value:0},r19R:{value:new THREE.Vector4(.05,.011,.2,2.5)},r19Cr:{value:new THREE.Vector4(0,0,0,1)},r19Cs:{value:new THREE.Vector4(.9,1.5,-1,0)},r19Q4:{value:new THREE.Vector4(.22,1,1.5,.34)},r19Q:{value:new THREE.Vector4(.8,1.25,.32,.95)},r19Q5:{value:new THREE.Vector4(.28,.05,.15,0)},r19Q3:{value:new THREE.Vector4(60,.6,0,.36)},r19Q2:{value:new THREE.Vector4(.62,.8,.45,.2)},r19Tc:{value:hqCloudTex}};
 function r19Log(e,w){if(REF19.err++<4){console.warn('[1.9-REF]',w,e);try{__elog(e,'ref19 '+w);}catch(_){}}}
 const R19_GL2=!!renderer.capabilities.isWebGL2;
 function r19Car(){return REF19.car&&R19_GL2&&hqLevel()>=1;}
@@ -41788,9 +41788,10 @@ vec3 r19Env(vec3 p,vec3 r,float fw,float lb,float sm){
 `;
 // 濕路用的精簡版：反射一定朝上（不用算地面、雲），固定用上下抹開的那一半
 const R19_GLSL2=`
+uniform vec4 r19Q4;
 vec3 r19EnvR(vec3 p,vec3 r){float qx=p.x-r19A.x,qz=p.z-r19A.y,al=r.x*r19A.z+r.z*r19A.w,la=r.x*r19A.w-r.z*r19A.z,aa=abs(la),d=qx*r19A.w-qz*r19A.z;
 	float t=min((la>0.?r19B.z-d:r19B.w+d)/max(aa,.02),r19Q3.x),y=(p.y-r19B.y+r.y*t)*r19Q2.x;
-	vec3 c=mix(mix(r19Hor,r19Mid,min(r.y*6.,1.)),r19Top,clamp(r.y*1.5-.15,0.,1.))*r19Q.y;c=mix(c,vec3(.06,.052,.042),r19Q3.z);
+	vec3 c=mix(mix(r19Hor,r19Mid,min(r.y*6.,1.)),r19Top,clamp(r.y*1.5-.15,0.,1.))*r19Q4.z;c=mix(c,vec3(.06,.052,.042),r19Q3.z);
 	vec4 k=textureLod(r19T,vec2((r19B.x+qx*r19A.z+qz*r19A.w+al*t-r19C.x)*r19C.y,(clamp(y,1.,15.)+(la>0.?32.:48.))/64.),1.)*min(aa*9.,1.);
 	k*=clamp(16.-y,0.,1.);return c*(1.-k.a)+k.rgb*k.rgb;}
 `;
@@ -41820,8 +41821,8 @@ const r19Npc=()=>r19Car()&&REF19.npc;
 const R19_ROAD=`float r19F=0.;vec3 r19E=vec3(0.);
  if(r19S>0.&&vGls>.3){vec3 a=vW-cameraPosition;float la=length(a),lah=max(length(a.xz),.05),ea=-a.y/la,wt=smoothstep(.3,.7,vGls)*r19S,sl=-a.y/lah;vec2 ah=a.xz/lah;
   float n1=pn9,n2=texture2D(pnz,vW.xz*vec2(.93,1.07)).r;   // 水膜厚薄（有 mipmap，遠處自己變平）
-  float film=mix(.76,1.,smoothstep(.38,.6,n1));film=mix(film,1.15,pm);
-  float fr=(1.-ea)*(1.-ea);fr=r19Q4.x+(1.-r19Q4.x)*fr*fr;r19F=wt*r19Q4.y*min(fr*film*.85,.55);r19E=r19EnvR(vW,vec3(a.x,-a.y,a.z)/la);
+  float film=mix(.76,1.,smoothstep(.38,.6,n1));film=mix(film,1.15,pm)*(1.-r19Q4.w*(.55+.9*n1)*(1.-smoothstep(.02,.5,abs(abs(ad-1.5)-.75))))*(1.-.45*smoothstep(2.6,3.,ad));   // 輪痕：水被輪胎壓開，比較薄、比較暗；車道中間比較亮
+  float fr=(1.-ea)*(1.-ea);fr=r19Q4.x+(1.-r19Q4.x)*fr*fr;r19F=wt*r19Q4.y*min(fr*film,.9);r19E=r19EnvR(vW,vec3(a.x,-a.y,a.z)/la);
   float cv=1.;if(r19Cs.z>0.){vec2 cb=r19Cr.xy-vW.xz;float cg=dot(cb,ah);if(cg>0.&&cg<14.){float cm=abs(cb.x*ah.y-cb.y*ah.x),ch=sl*cg+vW.y-r19Cs.w,cf=.08+cg*.05;cv=1.-(1.-smoothstep(r19Cs.x-cf,r19Cs.x+cf,cm))*(1.-smoothstep(r19Cs.y-1.,r19Cs.y+.3,ch))*smoothstep(0.,.4,cg);}}   // 自己的車擋住的地方：映出來的是暗暗的車尾，看不到更前面的燈
   r19E*=.25+.75*cv;
   vec3 W=vec3(0.);float br=mix(.62+.76*n2,1.2,pm*.5);
@@ -41839,7 +41840,7 @@ function r19Cut(f){const a=f.indexOf(' if(rainK>0.&&ad<3.9&&vGls>.3){'),b=f.inde
 function r19Ground(){const m=HQN.gmat;if(!m)return;const on=r19Road();if(m.userData.r19===on&&m.userData.r19f===m.fragmentShader)return;
  if(m.userData.r19f!==m.fragmentShader){   // 第一次（或別的段落又改過）：做出換過的版本
   const f=m.fragmentShader,i=f.indexOf(' if(reflOn>0.&&vGls>.1){'),j=f.indexOf(' L*=1.-vFog;',i),k=f.indexOf('	if(pm>0.){vec3 V='),l=f.indexOf('	gl_FragColor=vec4(oc+L*',k);if(i<0||j<0||k<0||l<0){REF19.miss=(REF19.miss||0)+1;m.userData.r19=on;m.userData.r19f=f;return;}
-  m.userData.r19a=f;m.userData.r19b=f.slice(0,i).replace('void main(){',()=>R19_GLSL+R19_GLSL2+'uniform vec4 r19P[16],r19K[16],r19R,r19Q4,r19Cr,r19Cs;uniform float r19S;\nvoid main(){')+R19_ROAD+f.slice(j,k)+R19_ROAD2+f.slice(l);m.userData.r19b=r19Cut(m.userData.r19b);for(const u in R19_U)m.uniforms[u]=R19_U[u];}
+  m.userData.r19a=f;m.userData.r19b=f.slice(0,i).replace('void main(){',()=>R19_GLSL+R19_GLSL2+'uniform vec4 r19P[16],r19K[16],r19R,r19Cr,r19Cs;uniform float r19S;\nvoid main(){')+R19_ROAD+f.slice(j,k)+R19_ROAD2+f.slice(l);m.userData.r19b=r19Cut(m.userData.r19b);for(const u in R19_U)m.uniforms[u]=R19_U[u];}
  m.fragmentShader=on?m.userData.r19b:m.userData.r19a;m.userData.r19=on;m.userData.r19f=m.fragmentShader;m.needsUpdate=true;}
 // 極高的鏡像鏡頭、兩組加亮長條：濕路改用上面的算法時不畫
 {const _f=hqnReflPass;hqnReflPass=function(){if(r19Road()&&R19_U.r19S.value>0){HQN.gmat.uniforms.rtOn.value=0;return;}return _f.apply(this,arguments);};}
@@ -41920,7 +41921,7 @@ function r19Lights(p0,tk){const P=TOD.P||{},U=R19_U,Q=R19_LQ,PO=R19_PO;let n=0;c
  U.r19N.value=0;if(r19Car()){const X=car.position.x,Z=car.position.z;for(let s=0;s<2;s++){const A=s?VIS2.lights:VISL.list;for(let i=0;i<A.length;i++){const h=A[i],d=Math.hypot(h.x-X,h.z-Z);if(d<75)add(h.x,h.y,h.z,h.shop?Math.max(lamp,P.key==='day'?0:.35)*(h.w||.5):lamp,.3,h.col||R19_LP,d);}}
   Q.length=n;Q.sort(R19_CA);const lim=Math.min(75,n>4?Q[4].d:75);for(let i=0;i<4;i++){const v=U.r19L.value[i];if(i>=n){v.w=0;continue;}const e=Q[i];v.set(e.x,e.y,e.z,e.k*clamp((lim-e.d)/(lim*.3),0,1)*(1-tk));U.r19Lc.value[i].set(e.r,e.g,e.b);}U.r19N.value=n>0?1:0;}
  // 濕路
- const S=HQ.on&&HQ.par||{},wet=r19Road()&&!L.pad&&(S.rain>0||visWetNear())&&VISG.mesh&&VISG.mesh.visible;U.r19S.value=wet?1:0;if(!wet)return;n=0;U.r19Q4.value.y=P.key==='night'?1:P.key==='day'?.35:.42;
+ const S=HQ.on&&HQ.par||{},wet=r19Road()&&!L.pad&&(S.rain>0||visWetNear())&&VISG.mesh&&VISG.mesh.visible;U.r19S.value=wet?1:0;if(!wet)return;n=0;U.r19Q4.value.y=P.key==='night'?1:P.key==='day'?.3:.36;U.r19Q4.value.z=P.key==='night'?REF19.sky:1.1;
  R19_RC.copy(MAT.roadWet.color).multiplyScalar(REF19.dark);hqRec(MAT.roadWet,'color',R19_RC);   // 濕的柏油比較深：只調路面材質（畫完還原），白線不跟著變暗
  const D0=150,far=(x,z)=>{const d=Math.hypot(x-cx,z-cz);return d<D0?d:-1;};
  if(!tk)for(let s=0;s<2;s++){const A=s?VIS2.lights:VISL.list;for(let i=0;i<A.length;i++){const h=A[i],d=far(h.x,h.z);if(d>=0)add(h.x,h.y,h.z,(h.shop?Math.max(lamp,P.key==='day'?0:.35)*(h.w||.5):lamp)*1.1,s?.5:.22,h.col||R19_LP,d);}}
@@ -41929,7 +41930,7 @@ function r19Lights(p0,tk){const P=TOD.P||{},U=R19_U,Q=R19_LQ,PO=R19_PO;let n=0;c
  if(TR.built)for(let i=0;i<TR.cars.length;i++){const t=TR.cars[i];if(t.active)CR_(t.obj,t.brake);}
  const br=o=>{const t=o.userData.tl;return!!(t&&t.color&&t.color.r>.9);};
  if(typeof GN!=='undefined')for(let i=0;i<GN.cars.length;i++)CR_(GN.cars[i],br(GN.cars[i]));for(let i=0;i<G19.npc.length;i++)CR_(G19.npc[i],br(G19.npc[i]));
- if(car&&!VIEW.cockpit){const D=car.userData.dims;car.updateMatrixWorld();for(let sd=-1;sd<2;sd+=2){R19_W.set(sd*D.tailX,D.tailY,-(D.rear+.02)).applyMatrix4(car.matrixWorld);add(R19_W.x,R19_W.y,R19_W.z,Math.max(1e-3,((sim.brk||0)>.05?1.15:head?.62:0)*night),.13,R19_TL,0);}
+ if(car&&!VIEW.cockpit){const D=car.userData.dims;car.updateMatrixWorld();for(let sd=-1;sd<2;sd+=2){R19_W.set(sd*D.tailX,D.tailY,-(D.rear+.02)).applyMatrix4(car.matrixWorld);add(R19_W.x,R19_W.y,R19_W.z,Math.max(1e-3,((sim.brk||0)>.05?1.4:head?.85:0)*night),.14,R19_TL,0);}
   const e=car.matrixWorld.elements,fl=Math.hypot(e[8],e[10])||1;U.r19Cr.value.set(e[12]-e[8]/fl*0,e[14]-e[10]/fl*0,e[8]/fl,e[10]/fl);U.r19Cs.value.set(D.wid/2,D.height*.94,2,e[13]);}else U.r19Cs.value.z=0;
  const G=SIG.pts&&SIG.pts.geometry;if(G)for(let i=0,m=G.drawRange.count,A=G.attributes,q=A.position.array,c=A.col.array;i<m;i++){const x=q[i*3],z=q[i*3+2],d=far(x,z);if(d<0||A.sz.array[i]<=0)continue;R19_SC[0]=Math.min(1,c[i*3]);R19_SC[1]=Math.min(1,c[i*3+1]);R19_SC[2]=Math.min(1,c[i*3+2]);add(x,q[i*3+1],z,1.3*Math.max(night,.35),.22,R19_SC,d*.6);}
  Q.length=n;Q.sort(R19_CA);const mx=hqLevel()>=2?16:10,lim=n>mx?Q[mx].d:D0;for(let i=0;i<mx;i++){const v=U.r19P.value[i];if(i>=n){v.w=0;break;}if(i+1<16)U.r19P.value[i+1].w=0;const e=Q[i];v.set(e.x,e.y,e.z,Math.max(1e-4,e.k*clamp((lim-e.d)/(lim*.2),0,1)));U.r19K.value[i].set(e.r,e.g,e.b,e.sz);}}
