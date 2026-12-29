@@ -15,9 +15,9 @@ const GND={on:!window.__GND_OFF,relief:true,near:true,tuft:true,plane:true,mtn:t
  // 調色盤（線性色）：深草、一般草、枯草、裸土、岩石、路邊砂土
  pal:{summer:[[.112,.192,.044],[.2,.272,.07],[.335,.32,.125],[.235,.175,.105],[.27,.25,.215],[.27,.245,.20]],
       autumn:[[.185,.18,.06],[.325,.262,.098],[.48,.375,.17],[.23,.16,.095],[.25,.215,.165],[.27,.24,.195]]},
- // dry＝枯草多寡（−.3～.3）、mow＝路邊割過的草多寬（m，0＝沒割）、soil＝陡坡露土、rock＝陡坡露岩石（0～1）、edge＝路邊砂土到離路緣幾公尺、wind＝草浪
- def:{pal:'summer',dry:0,mow:6,soil:.35,rock:.5,edge:.25,wind:1,tuft:1},
- use:{hwy:{mow:5,rock:0,soil:0,edge:-.16},fuji:{pal:'autumn',dry:.06,mow:3,rock:.5,edge:1.6},hakone:{pal:'autumn',dry:0,mow:2,rock:.5,edge:1.6}}};
+ // dry＝枯草多寡（−.3～.3）、mow＝路邊割過的草多寬（m，0＝沒割）、bare＝平地露土的多寡（0～1）、soil＝陡坡露土、rock＝陡坡露岩石（0～1）、edge＝路邊砂土到離路緣幾公尺、wind＝草浪
+ def:{pal:'summer',dry:0,mow:6,bare:.5,soil:.35,rock:.5,edge:.25,wind:1,tuft:1},
+ use:{hwy:{mow:5,bare:.15,rock:0,soil:0,edge:-.16},fuji:{pal:'autumn',dry:.06,mow:3,rock:.5,edge:1.6},hakone:{pal:'autumn',dry:0,mow:2,rock:.5,edge:1.6}}};
 function gndLog(e,w){if(GND.err++<4){console.warn('[1.9-GND]',w,e);try{__elog(e,'gnd '+w);}catch(_){}}}
 function gndCfg(lv){if(!GND.on||!lv||lv.quiz||lv.pad||!f24Sum(lv))return null;const u=lv.gnd19||GND.use[lv.key];return u?Object.assign({},GND.def,u):null;}
 /* ---------- 地面貼圖（第一次用到才做；四個通道都能左右上下接起來） ---------- */
@@ -61,7 +61,7 @@ vec3 gndCol(vec3 w,vec3 nn,vec2 q,vec4 g,vec3 vc,vec3 cam,vec3 sn){
  f+=(A.a-.5)*.36*gndB.y*(1.-mow);   // 草浪：拉長的亮條（沒割的草才有）；A 的座標本來就順著風拉長，不用再多取一次
  c=mix(c,vc,g.w);   // 林床、遠坡：保留原本顏色，只加明暗
  // 裸土、岩石：雜訊高的地方，越陡越多
- float so=smoothstep(.84,.96,n2+(T.g-.5)*.2+st*gndA.z*2.2)*(1.-g.w);c=mix(c,gndC[3]*(.8+.4*B.b),so*.85);
+ float so=smoothstep(.96-.24*gndB.z,1.08-.24*gndB.z,n2+(T.g-.5)*.2+st*gndA.z*2.2)*(1.-g.w);c=mix(c,gndC[3]*(.8+.4*B.b),so*.85);
  float rk=g.y*gndA.w*smoothstep(.5,.72,st*1.35+(B.g-.5)*.55+(T.g-.5)*.2);c=mix(c,gndC[4]*(.7+.35*B.b+.35*T.g),rk);
  // 路邊：砂土和草犬牙交錯
  float ed=1.-smoothstep(gndB.x+.02,gndB.x+.42,e+(T.g-.5)*.55+(B.g-.5)*.5);c=mix(c,gndC[5]*(.8+.4*B.b),ed);
@@ -97,7 +97,7 @@ function gndAttr(geos,lv,cf){const g=geos[0],P=g.attributes.position,C=g.attribu
  const qa=new THREE.BufferAttribute(q,2),wa=new THREE.BufferAttribute(w,4,true);for(const G of geos){G.setAttribute('gq',qa);G.setAttribute('gw',wa);}return n;}
 /* ---------- 建好世界之後 ---------- */
 function gndApply(lv){const cf=GND.cfg=gndCfg(lv);GND.K.value=cf?1:0;GND.M.value=cf&&GND.mtn?1:0;if(!cf||!world)return;const t0=performance.now();gndTex();const pl=GND.pal[cf.pal]||(Array.isArray(cf.pal)?cf.pal:GND.pal.summer);for(let i=0;i<6;i++)GND.C.value[i].fromArray(pl[i]);
- GND.A.value.set(cf.dry,cf.mow,cf.soil,cf.rock);GND.B.value.set(cf.edge,cf.wind,0,0);const by=new Map();world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.material!==MAT.terrain)return;const P=o.geometry.attributes.position;let a=by.get(P);if(!a)by.set(P,a=[]);a.push(o.geometry);});
+ GND.A.value.set(cf.dry,cf.mow,cf.soil,cf.rock);GND.B.value.set(cf.edge,cf.wind,cf.bare,0);const by=new Map();world.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.material!==MAT.terrain)return;const P=o.geometry.attributes.position;let a=by.get(P);if(!a)by.set(P,a=[]);a.push(o.geometry);});
  if(GND.mtn){gndMtn(sky.userData.mtnMat);gndMtn(HQ.mtn);}GND.nv=0;for(const a of by.values())try{GND.nv+=gndAttr(a,lv,cf);}catch(e){gndLog(e,'attr');}
  if(GND.plane)for(const o of world.children){const g=o.geometry;if(o.isMesh&&g&&g.type==='PlaneGeometry'&&g.parameters.width>=3000&&o.material.isMeshLambertMaterial&&!o.material.map&&o.material!==GND.pm){const m=o.material,k=gndCls(m.color.r,m.color.g,m.color.b,[0,0]);if(k[0]<.5)break;   // 灰藍的＝湖底、海底，不是草地
    o.material=gndPlaneMat();o.receiveShadow=false;if(!Object.values(MAT).includes(m)&&!(m.userData&&m.userData.shared))m.dispose();GND.planeN=(GND.planeN||0)+1;break;}}
