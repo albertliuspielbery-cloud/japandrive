@@ -8,7 +8,7 @@
 lv.rail19 = {v19:['w','brown']};                              // 整條深咖啡波形護欄
 lv.rail19 = {v19:(s,side)=>s<1440?['w','brown']:['p','brown']}; // 依里程、左右（side 1＝左、−1＝右）
 ```
-來源的名字：`v19` 路邊、`med` 高速中央、`br` 橋、`pipe` 市區人行道欄杆、`fk` 匝道和岔路、`g23` 窄路。也可以寫在 `R19_USE[關卡 key]`。
+來源的名字：`v19` 路邊、`med` 高速中央、`br` 橋、`pipe` 市區人行道欄杆、`fk` 匝道和岔路、`g23` 窄路。也可以寫在 `RL19_USE[關卡 key]`。
 
 **2. 自己的圍籬（沒有走 v19Rails）** → 給里程範圍，它幫你畫（木樁＋三條鐵線、遠處不會變虛線）：
 ```js
@@ -31,7 +31,7 @@ lv.rail19 = {v19:['w','brown'], extra:[{t:'t', k:'wood', s0:1980, s1:2640, d:-6.
 - 原本的網格還在 `world` 裡，只是不畫（`layers.mask=0`）；碰撞、撞斷、撞凹、店家入口都照原本那一份。
 - 種類只影響外觀。水泥護欄沒有做：25 km/h 以上撞到會斷、車會穿過去，水泥牆會變成假的。
 - 有護欄的關，原本的反光柱（v22Posts）也由這裡畫：旁邊有護欄的改裝在支柱上，沒有的是圓管＋圓形反光片。
-- 開關：`R19.on`（載入前 `window.__RAIL_OFF=1`）、`R19.shadow`、`R19.foot`、`R19.gloss`、`R19.refl`。狀態：`window.__rail19.stat()`。
+- 開關：`RL19.on`（載入前 `window.__RAIL_OFF=1`）、`RL19.shadow`、`RL19.foot`、`RL19.gloss`、`RL19.refl`。狀態：`window.__rail19.stat()`。
 
 ## 工具
 `sh.sh`／`shot.js` 拍圖（`點@鏡頭@名稱`）、`card.py` 改前改後對照圖、`hit.js` 撞凹撞斷的樣子、`scan.js` 每關有哪些護欄、`wall.js`＋`wallcmp.py` 碰撞指紋改前改後比。
