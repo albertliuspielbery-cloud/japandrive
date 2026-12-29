@@ -6,7 +6,7 @@
          p 鋼管護欄／c 鋼索護欄（5 條）／b 橋欄杆／f 人行道的橫越防止柵／t 木樁＋鐵線（牧場圍籬，給阿蘇接）。
          護欄板最靠路的那一面＝原本的板面＝碰撞線，支柱都在後面（看得到的地方就是撞得到的地方）。
    省：整條路的護欄只有一個網格，頂點放在固定大小的緩衝區裡，車子每開 4 m 才重排一次：
-         近（高畫質 46 m、標準 24 m）＝真的 W 斷面（14 面）、圓柱、螺栓；中（到 150 m）＝6 面的 W、四角柱；遠＝一片平面。
+         近（高畫質 34 m、標準 22 m）＝真的 W 斷面（14 面）、圓柱、螺栓；中（到 150 m）＝6 面的 W、四角柱；遠＝一片平面。
          三種用同一張貼圖、同樣的明暗，W 的頂點位置也一樣，換的時候看不出跳。原本的板、柱、匝道護欄、反光柱都不畫 → 繪製次數不增加。
    不閃：鋼索、遠處的鋼管比一個像素細 → 另一個網格畫成至少 1 像素寬、依真正粗細變淡的線（跟 1.8.1 的電線同一種做法），不會變成虛線；
          支柱 110～170 m 慢慢變細到沒有；螺栓、接縫畫在貼圖裡（有 mipmap、各向異性），遠了自己變成平均色；反光片最小 1 像素、變大多少就暗多少。
@@ -235,13 +235,13 @@ function r19LineG(c,g,step,dd,yy,r,S,q){let a=g.a;while(a<g.b){const b=Math.min(
 function r19SnowG(c,g,step,dd,yy,w,lod){const S=R19_SKIN.snow,C=R19_C.snow;let a=g.a;const ring=t=>{r19At(c,t);const h=.05+.05*r9rn(c,Math.round(t*2)+500),nx=r9P[3],nz=r9P[4],b=r9v,P=lod?[[-w,-.01],[0,h],[w,-.01]]:[[-w,-.015],[-w*.8,h*.6],[-w*.2,h],[w*.5,h*.85],[w,-.01]];for(const[d,y]of P){const l=Math.hypot(d/w,.8)||1;r9V(r9P[0]+nx*(dd+d),r9P[1]+yy+y,r9P[2]+nz*(dd+d),nx*d/w/l,.8/l,nz*d/w/l,S.c,1,0,C[0]+(C[2]-C[0])*(t%2)/2,C[1]+(C[3]-C[1])*(d/w*.5+.5));}return[b,P.length];};
  const st=lod?step:Math.min(step,1);while(a<g.b-1e-6){const b=Math.min(g.b,a+st),p=ring(a),q=ring(b);r19Strip(p[0],q[0],p[1]);a=b;}}
 /* ---------- 重排：照離鏡頭多遠決定每 8 m 用哪一種 ---------- */
-function r19Fill(){const t0=performance.now(),e=camera.matrixWorld.elements,cx=e[12],cz=e[14],hq=hqLevel(),R0=hq>0?46:24,R1=150,FAR=hq>0?760:620,px=renderer.domElement.height*.5*camera.projectionMatrix.elements[5];
+function r19Fill(){const t0=performance.now(),e=camera.matrixWorld.elements,cx=e[12],cz=e[14],hq=hqLevel(),R0=hq>0?34:22,R1=150,FAR=hq>0?760:620,px=renderer.domElement.height*.5*camera.projectionMatrix.elements[5];
  const fl=Math.hypot(e[8],e[10])||1,fx=-e[8]/fl,fz=-e[10]/fl;const pm=camera.projectionMatrix.elements[0],tm=Math.tan(Math.min(1.35,Math.atan(1/pm)+.28));R19.fx=fx;R19.fz=fz;R19.pm=pm;r9v=r9i=r9l=0;R19.nt=TOD.key==='night'||visHL.intensity>2;const D=(x,z)=>Math.hypot(x-cx,z-cz),hits=R19.hits;
  const RS=Math.min(26,R0);for(let pass=0;pass<4;pass++){if(pass===3){R19.vi=r9i;R19.vl=r9l;}for(const c of R19.ch){const S=R19_SKIN[c.k]||R19_SKIN.white,t=c.t,W=t==='w'||t==='w2',d0=c.src==='med'?-.05:0;
    for(const g of c.G){const d1=D(g.x,g.z),f=(g.x-cx)*fx+(g.z-cz)*fz,bh=d1>14&&!(f>-7&&Math.abs((g.x-cx)*fz-(g.z-cz)*fx)<(f+7)*tm+7),d=bh?Math.max(d1-4,R0+.5):d1-4;if(d>FAR||(bh?3:d<RS?0:d<R0?1:2)!==pass)continue;const lod=d<R0?0:d<R1?1:2,er=d*.0006,step=lod===0?(g.e2<.006&&!hits.length?2:1):g.e4<er?4:g.e2<er?2:1;
     r9h=null;if(hits.length)for(const h of hits)if((g.x-h.x)*(g.x-h.x)+(g.z-h.z)*(g.z-h.z)<144)(r9h||(r9h=[])).push(h);
     if(W){r19Beam(c,g,r9h&&lod===2?1:lod,step,d0,1,S);if(t==='w2')r19Beam(c,g,lod,step,d0+2*R19_PD-.04,-1,S);if(c.sn&&lod<2&&!r9h){r19SnowG(c,g,step,d0+.05,R19_TOP,.05,lod);if(t==='w2')r19SnowG(c,g,step,d0+2*R19_PD-.09,R19_TOP,.05,lod);}}
-    else if(t==='p'){for(const y of R19_YP){if(d<(hq>0?46:26))r19Tube(c,g,step,.03+d0,y,.03,d<20?8:6,S,1,d>20?1:0);else r19LineG(c,g,step,.03,y,.03,S,1);}}
+    else if(t==='p'){for(const y of R19_YP){if(d<(hq>0?40:24))r19Tube(c,g,step,.03+d0,y,.03,d<20?8:6,S,1,d>20?1:0);else r19LineG(c,g,step,.03,y,.03,S,1);}}
     else if(t==='f'){for(const y of R19_YF){if(d<(hq>0?34:20))r19Tube(c,g,step,0,y,y>.8?.026:.021,d<18?8:6,S,1,d>18?1:0);else r19LineG(c,g,step,0,y,y>.8?.026:.021,S,1);}}
     else if(t==='c'){for(const y of R19_YC)r19LineG(c,g,step,d0+.009,y,.0095,R19_SKIN.rope,1);}
     else if(t==='t'){for(const y of R19_YT)if(d<90)r19LineG(c,g,step,0,y,.0035,R19_SKIN.rope,.7);}
