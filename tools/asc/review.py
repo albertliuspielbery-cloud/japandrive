@@ -28,6 +28,10 @@ def main():
     vs=[v for v in call('GET',f'/v1/apps/{app}/appStoreVersions?filter[platform]=IOS&limit=10')['data']]
     say('版本：',', '.join(f"{v['attributes']['versionString']}={v['attributes'].get('appVersionState') or v['attributes'].get('appStoreState')}" for v in vs))
     v=next((x for x in vs if x['attributes']['versionString']==ver),None)
+    if not v and mode=='read':   # 剛傳上 TestFlight、還沒建立商店版本時：只列建置
+        for b in call('GET',f'/v1/builds?filter[app]={app}&filter[preReleaseVersion.version]={ver}&sort=-uploadedDate&limit=5')['data']:
+            q=b['attributes'];say('建置',q['version'],q['processingState'],'過期' if q['expired'] else '','加密聲明',q.get('usesNonExemptEncryption'),q['uploadedDate'])
+        say(f'商店還沒有版本 {ver}（上架資料還沒傳）');return
     if not v:raise SystemExit(f'::error::找不到版本 {ver}')
     a=v['attributes'];vid=v['id'];say('發行方式',a.get('releaseType'),'｜版權',a.get('copyright'))
     st=a.get('appVersionState') or a.get('appStoreState')
