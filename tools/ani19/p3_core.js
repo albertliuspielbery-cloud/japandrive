@@ -40,19 +40,19 @@ uniform vec4 iB;
 #endif
 uniform highp sampler2D uBt;uniform vec2 uBs;vec4 aR0,aR1,aR2;
 void aniSkin(){float y=(iB.x+.5)*uBs.y;aR0=vec4(0.);aR1=vec4(0.);aR2=vec4(0.);for(int i=0;i<4;i++){float w=aSw[i];if(w>.002){float x=aSk[i]*3.;aR0+=w*texture2D(uBt,vec2((x+.5)*uBs.x,y));aR1+=w*texture2D(uBt,vec2((x+1.5)*uBs.x,y));aR2+=w*texture2D(uBt,vec2((x+2.5)*uBs.x,y));}}}
-`,ANI_VB='transformed=vec3(dot(aR0,vec4(position,1.)),dot(aR1,vec4(position,1.)),dot(aR2,vec4(position,1.)));';
+`,ANI_VB='transformed=vec3(dot(aR0,vec4(position,1.)),dot(aR1,vec4(position,1.)),dot(aR2,vec4(position,1.)));if(iB.w<0.&&iB.w>-.0009)transformed.y-=.10*smoothstep(.03,.10,position.z)*(1.-smoothstep(.01,.24,position.y));';   // 後半句：坐在護欄上的猴子，小腿垂下來
 /* 材質：q 1 高畫質以上（逐像素打光、毛的凹凸、輪廓一圈細毛的亮邊）、0 標準（頂點打光，毛流和花紋照樣有）
    fur：[毛的疏密, 一根一根的明暗, 一撮一撮的明暗, 輪廓毛邊]
    省著色：高畫質用 Phong（毛不需要物理高光，只有鼻子、眼睛、角、爪有），毛流每個像素取 2 次（側面 1 次、上面或前面 1 次），標準 1 次；只畫朝外的面 */
-function aniMat(q,fur,U){const T=window.__ANI_T||{},m=q?new THREE.MeshPhongMaterial({shininess:55,specular:0x8a8a8a}):new THREE.MeshLambertMaterial();const V={uFt:{value:aniTex()},uFu:{value:new THREE.Vector4(...fur)},uN4Eye:ANI.eye};m.userData.shared=true;m.userData.ani=1;
- const NIGHT='if(uN4Eye>0.){vec3 ir=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.004));reflectedLight.directDiffuse/=1.+max(ir.r,max(ir.g,ir.b))*uN4Eye*1.25;}';   // 夜裡車燈很近：照「光的強弱」壓，不是照顏色壓（深色的還是深色）
+function aniMat(q,fur,U){const T=window.__ANI_T||{},m=q?new THREE.MeshPhongMaterial({shininess:55,specular:0x8a8a8a}):new THREE.MeshLambertMaterial();const V={uFt:{value:aniTex()},uFu:{value:new THREE.Vector4(...fur)},uN4Eye:ANI.eye,uNt:{value:ANI_NT[Object.keys(ANI_FUR).find(k=>ANI_FUR[k]===fur)||'cow']}};m.userData.shared=true;m.userData.ani=1;
+ const NIGHT='if(uN4Eye>0.){vec3 ir=reflectedLight.directDiffuse/max(diffuseColor.rgb,vec3(.004));float E=max(max(ir.r,max(ir.g,ir.b)),1e-4);reflectedLight.directDiffuse*=mix(1.,vNc*(1.-exp(-uNt.y*E/vNc))/E,uN4Eye);}';   // 夜裡車燈：照「光的強弱」壓，不是照顏色壓（深色的還是深色）；vNc＝最亮到多少（貼近時收斂，不發白）、uNt.y＝弱光放大多少（20～30 m 外看得到）
  m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U,V);
-  sh.vertexShader=ANI_VP+'varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;uniform float uN4Eye;uniform vec4 uFu;\n'+sh.vertexShader
+  sh.vertexShader=ANI_VP+'varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E,vNc;uniform float uN4Eye;uniform vec3 uNt;uniform vec4 uFu;\n'+sh.vertexShader
    .replace('#include <beginnormal_vertex>','aniSkin();vec3 objectNormal=vec3(dot(aR0.xyz,normal),dot(aR1.xyz,normal),dot(aR2.xyz,normal));\n#ifdef USE_TANGENT\n\tvec3 objectTangent=vec3(0.);\n#endif')
    .replace('#include <begin_vertex>','vec3 '+ANI_VB+'if((iB.z<0.)!=(aV>.5))transformed=vec3(0.);vAp=position;vAn=normal;vAc=vec4(pow(aC.rgb,vec3(2.2)),aC.a);if(iB.w>1.5)vAc.rgb=vec3(.80,.765,.69)*(.80+.9*dot(vAc.rgb,vec3(.6,.3,.1)));vAm=aM;vAi=vec3(iB.y,abs(iB.z),iB.w>1.5?iB.w-2.:iB.w);')
-   .replace('#include <project_vertex>','#include <project_vertex>\n\tvN4E=aM.w>.5&&uFu.x<3.?uN4Eye*pow(max(dot(normalize(transformedNormal),normalize(-mvPosition.xyz)),0.),4.):0.;');
+   .replace('#include <project_vertex>','#include <project_vertex>\n\tvNc=uNt.x*mix(uNt.z,1.,smoothstep(6.,13.,-mvPosition.z));vN4E=aM.w>.5&&uFu.x<3.?uN4Eye*pow(max(dot(normalize(transformedNormal),normalize(-mvPosition.xyz)),0.),4.):0.;');
   sh.fragmentShader='#define ANIHQ '+(q?1:0)+`
-varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;uniform float uN4Eye;uniform sampler2D uFt;uniform vec4 uFu;float aniH,aniAo;
+varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E,vNc;uniform float uN4Eye;uniform vec3 uNt;uniform sampler2D uFt;uniform vec4 uFu;float aniH,aniAo;
 `+sh.fragmentShader
    .replace('#include <color_fragment>',`{float k=uFu.x;vec4 f=vec4(.5);
 #if ANIHQ
@@ -74,6 +74,9 @@ varying vec3 vAp,vAn;varying vec4 vAc,vAm;varying vec3 vAi;varying float vN4E;un
    .replace('vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;',NIGHT+'vec3 outgoingLight = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse + totalEmissiveRadiance;');};
  m.extensions={derivatives:true};m.customProgramCacheKey=()=>'ani19'+(q?1:0)+(T.nobump?'n':'');ANI.mats.add(m);return m;}
 function aniDepth(U){const m=new THREE.MeshDepthMaterial({depthPacking:THREE.RGBADepthPacking});m.userData.shared=true;m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);sh.vertexShader=ANI_VP+sh.vertexShader.replace('#include <begin_vertex>','aniSkin();vec3 '+ANI_VB);};m.customProgramCacheKey=()=>'ani19d';return m;}
+// 夜裡被車燈照到的亮度：[上限, 弱光放大, 6 公尺內上限剩幾成]。數字是用 tools/ani19/night.js 試出來的（15、20、30 m 跟背景的明暗比）：
+//   鹿、猴子、狐狸要亮才看得到；熊本來就深，站在被照亮的路面、雪地前面是「越深越明顯」
+const ANI_NT={cow:new THREE.Vector3(1.6,1.2,1),deer:new THREE.Vector3(6.2,2.1,.54),bear:new THREE.Vector3(.8,.6,1),monkey:new THREE.Vector3(3.2,1.6,1),fox:new THREE.Vector3(13,3,.42),cat:new THREE.Vector3(4,1.6,.7)};
 const ANI_FUR={cow:[1.9,.16,.14,.16],deer:[2.1,.26,.22,.28],bear:[1.5,.42,.42,.42],monkey:[3.6,.40,.36,.45],fox:[2.9,.34,.30,.42],cat:[2.95,.20,.16,.25]};
 function aniUni(rows,bones){const w=bones*3,a=new Float32Array(w*rows*4),t=new THREE.DataTexture(a,w,rows,THREE.RGBAFormat,THREE.FloatType);t.minFilter=t.magFilter=THREE.NearestFilter;t.generateMipmaps=false;return{a,t,st:bones*12,U:{uBt:{value:t},uBs:{value:new THREE.Vector2(1/w,1/rows)}}};}
 /* 一個 InstancedMesh：骨頭矩陣貼圖 B 可以好幾個網格共用（牛群整群一張） */

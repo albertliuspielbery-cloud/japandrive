@@ -12,7 +12,8 @@ let ANI_SM=null;function aniShMat(){if(!ANI_SM){ANI_SM=visNoRand(()=>shadowMat.c
 const _anQ2=new THREE.Quaternion(),_anQ3=new THREE.Quaternion(),_anId=new THREE.Quaternion(),_anX=new THREE.Vector3(),_anZ=new THREE.Vector3(),_anUp=new THREE.Vector3(0,1,0),_anFw=new THREE.Vector3(0,0,1);
 const ANI_UP=.02;   // 路面比 posAt().y 高 2 公分，動物跟著墊高，腳掌才不會陷進去（只有外形，碰撞用的位置沒動）
 // 倒多少、往哪邊倒，全部看遊戲給群組的傾斜（1.8.1 的 c161Fall：0.55 秒往車頭方向倒）；重播、清除都跟著走，不自己計時
-function aniTilt(g){const Q=g.quaternion;return Math.acos(Math.max(-1,Math.min(1,1-2*(Q.x*Q.x+Q.z*Q.z))));}
+//   結果畫面一出來遊戲的時間就停了，鹿、熊會停在倒一半、斜斜撐著的樣子 → 只在畫面上接著倒完（A.xt）
+function aniTilt(A,dt){const Q=A.g.quaternion,th=Math.acos(Math.max(-1,Math.min(1,1-2*(Q.x*Q.x+Q.z*Q.z))));if(state==='run'||th<=.05)A.xt=0;else if(state==='result'&&!GR.on)A.xt=Math.min(1.5,(A.xt||0)+dt*3);return Math.min(1.5,th+(A.xt||0));}
 // 側躺：r 倒幾度（身體側面和下面兩隻腳同時碰到地）、l 墊高、c 身體中心多高、nk hd lk rl 頭頸放鬆的角度（lk、rl 以往 −x 側倒為準）。數字用實際頂點算出來的
 const ANI_LAY={deer:{r:1.501,l:.118,c:.82,nk:.15,hd:.10,lk:.1,rl:-.1},higuma:{r:1.396,l:.242,c:.62,nk:.10,hd:.05,lk:-.7,rl:0},tsuki:{r:1.414,l:.175,c:.43,nk:.10,hd:.05,lk:-.7,rl:0},macaque:{r:1.484,l:.093,c:.32,nk:.12,hd:.12,lk:-.6,rl:0}};
 // 地面的法線（路面照坡度；路外照地形）→ 躺下來貼著坡，不會一頭浮空、一頭插進去
@@ -50,7 +51,7 @@ function aniMkHit(A,m,sh,bi){const V=m.L,k=ANI_LAY.macaque;let R=null;for(const 
   if(A){if(A.g.parent)A.g.parent.remove(A.g);A.g.position.set(0,0,0);A.g.rotation.set(0,0,0);A.g.visible=true;delete A.g.userData.home;}else A=aniOne('deer',.5,.45);
   A.wasVis=false;A.has=false;A.runT=-1;A.v=A.am=0;A.n=(A.n||0);Object.defineProperty(A.g.userData,'n4hq',{configurable:true,get:()=>n4HQ()});return A.g;};}
 function aniPat(){const s=n4Season();return s==='S'?-1:s==='M'?-.55:-.02;}
-function aniDeerTick(A,dt){const g=A.g,th=aniTilt(g),fly=th>.05,isObs=typeof obstacleObj!=='undefined'&&obstacleObj===g,now=ANI.t,U=A.B.U.iB.value,q=A.p;
+function aniDeerTick(A,dt){const g=A.g,th=aniTilt(A,dt),fly=th>.05,isObs=typeof obstacleObj!=='undefined'&&obstacleObj===g,now=ANI.t,U=A.B.U.iB.value,q=A.p;
  if(g.visible&&!A.wasVis){if(isObs)A.runT=0;A.n++;const r=aniRnd(A.n+.31,3);A.sex=ANI.force.deer||(r<.6?1:-1);A.has=false;A.gt=isObs?2:0;U.y=r;U.z=.86+.26*aniRnd(A.n,5);U.w=aniPat();A.sc=A.sex>0?1:.92;A.mesh.scale.setScalar(A.sc);}A.wasVis=g.visible;if(!g.visible)return;
  g.updateMatrixWorld();_anP.setFromMatrixPosition(g.matrixWorld);let sp=0;if(A.has&&dt>0)sp=Math.hypot(_anP.x-A.x,_anP.z-A.z)/dt;A.x=_anP.x;A.z=_anP.z;A.has=true;if(sp>15)sp=0;
  let off=0;if(A.runT>=0){A.runT+=dt;const k=Math.min(1,A.runT/.45);off=-2.4*(1-k)*(1-k);sp=k<1?10.67*(1-k):sp;if(A.runT>1.2)A.runT=-1;}   // 從路邊跑進原位：速度＝位移的微分，蹄不滑
@@ -67,7 +68,7 @@ function aniDeerTick(A,dt){const g=A.g,th=aniTilt(g),fly=th>.05,isObs=typeof obs
   const A=aniOne(sp,1,1),U={uPh:{value:0},uAm:{value:0},uLk:{value:0}};A.b14U=U;for(const m of A.mt)if(m)m.userData.b14U=U;const g=A.g;for(let i=g.children.length-1;i>=0;i--)if(g.children[i]!==A.mesh)g.remove(g.children[i]);
   const bg=new THREE.BufferGeometry(),S=B14_SP[sp];bg.boundingBox=new THREE.Box3(new THREE.Vector3(-S.hw,0,S.cz-S.hl),new THREE.Vector3(S.hw,1,S.cz+S.hl));{const b=A.blob=aniShadow(g,bg);b.material=aniShMat();b.renderOrder=.5;}
   g.userData.b14={sp,mesh:A.mesh,get hq(){return n4HQ();},ph:0,look:0};g.visible=false;return B14.obj[key]=g;};}
-function aniBearTick(A,dt){const g=A.g,q=A.p,U=A.b14U,t=ANI.t,th=aniTilt(g),fly=th>.05,big=A.k==='higuma',w=(f,k)=>Math.sin(t*f+k);if(!g.visible)return;g.updateMatrixWorld();
+function aniBearTick(A,dt){const g=A.g,q=A.p,U=A.b14U,t=ANI.t,th=aniTilt(A,dt),fly=th>.05,big=A.k==='higuma',w=(f,k)=>Math.sin(t*f+k);if(!g.visible)return;g.updateMatrixWorld();
  const am=fly?0:Math.min(1,U.uAm.value*2),lk=U.uLk.value;q.g=0;q.ph=U.uPh.value/(2*ANI_PI)*1.5;q.am=am;q.S=B14_SP[A.k].len*.6;   // 步幅比原本短、步頻快一點（前進的距離一樣，腳不滑）
 
  // 走路：頭低低的、跟著肩膀左右擺；停下來：頭抬高一點看車、聞味道
@@ -77,7 +78,7 @@ function aniBearTick(A,dt){const g=A.g,q=A.p,U=A.b14U,t=ANI.t,th=aniTilt(g),fly=
 /* 猴子（[1.5-MONKEY] 的群、[1.2] 路況事件的猴子和鹿）：沿用原本的 InstancedMesh 流程（位置、大小、隻數、有沒有畫），幾何和姿勢換新的 */
 function aniIM(k,N,extra){return visNoRand(()=>{const G=aniModel(k),B=aniUni(N,G.K.n),gs=[0,1,2].map(l=>aniGeo(k,l,true)),iB=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4),at={iB};for(const[n,s]of extra)at[n]=new THREE.InstancedBufferAttribute(new Float32Array(N*s),s);for(const g of gs)for(const n in at)g.setAttribute(n,at[n]);
  for(let i=0;i<N;i++)iB.setXYZW(i,i,aniRnd(i,1),1,0);const im=new THREE.InstancedMesh(gs[0],null,N);im.count=0;im.frustumCulled=false;im.visible=false;im.renderOrder=1;im.position.y=ANI_UP;im.customDepthMaterial=aniDepth(B.U);im.userData.lbNoRecv=1;
- const A={k,N,K:G.K,B,gs,iB,im,mt:[],q:-1,fur:ANI_FUR[ANI_DATA[k].sp],lod:0,sx:new Float32Array(N),sz:new Float32Array(N),sp:new Float32Array(N).fill(-1),sa:new Float32Array(N),ly:new Float32Array(N),lsd:new Float32Array(N),p:{jp:null}};im.userData.aniI=A;aniIMQ(A);return A;});}
+ const A={k,N,K:G.K,B,gs,iB,im,mt:[],q:-1,fur:ANI_FUR[ANI_DATA[k].sp],lod:0,sx:new Float32Array(N),sz:new Float32Array(N),sp:new Float32Array(N).fill(-1),sa:new Float32Array(N),ly:new Float32Array(N),lsd:new Float32Array(N),ry:new Float32Array(N),p:{jp:null}};im.userData.aniI=A;aniIMQ(A);return A;});}
 function aniIMQ(A){const q=n4HQ()?1:0;if(A.q===q)return;A.q=q;if(!A.mt[q])A.mt[q]=visNoRand(()=>aniMat(q,A.fur,A.B.U));A.im.material=A.mt[q];}
 // 整群用同一級：看最近的那隻（小動物換級的距離照體型縮短）
 function aniIMLod(A,k,min){aniIMQ(A);const im=A.im,M=im.instanceMatrix.array;let d=1e9;for(let i=0;i<im.count;i++)d=Math.min(d,Math.hypot(M[i*16+12]-camera.position.x,M[i*16+14]-camera.position.z));if(!im.count)return;const l=Math.max(min||0,aniLod(d*k,A.lod));if(l!==A.lod||im.geometry!==A.gs[l]){A.lod=l;im.geometry=A.gs[l];}}
@@ -89,11 +90,12 @@ const ANI_JP=new Float64Array(8),ANI_JL=[.05,.05,-.02,.05,.02,.04,-.05,.06];
 function aniMonkeyFrame(){const K=ANI.mk;if(!K)return;const{Q,S}=K,t=ANI.t,st=L&&L._st&&L._st.mk15;if(!Q.im.visible&&!S.im.visible)return;const cast=hqLevel()>=2&&!!VIS2.shAct;   // 原本猴子只有腳下的圓影；真的影子只給極高，不多畫
  // 這一隻是誰（顏色、動作的時間差跟著猴子，不跟著格子）
  let nb=0,xb=0;Q.ly.fill(0);if(st)for(const g of st.G)if(g)for(const m of g.m)if(m.ix>=0&&m.y<.6)nb++;let bi=0;
- if(st)for(const g of st.G)if(g)for(let i=0;i<g.m.length;i++){const m=g.m[i];if(m.ix<0)continue;const lowY=m.y<.6,b0=lowY?bi++:-1;if(m.st===4&&m.L&&m.ix<Q.im.count){const sh=K.I.sh,b=lowY?b0:nb+xb<sh.instanceMatrix.count?nb+xb++:-1;aniMkHit(Q,m,sh,b);if(!lowY&&b>=0){sh.count=Math.max(sh.count,b+1);sh.visible=true;}}const A=m.pz2===2?S:Q,sd=g.gi*17.3+i*3.7+1;A.iB.setXYZW(m.ix,m.ix,aniRnd(sd,1),.86+.30*aniRnd(sd,2),0);A.sa[m.ix]=sd;}
+ if(st)for(const g of st.G)if(g)for(let i=0;i<g.m.length;i++){const m=g.m[i];if(m.ix<0)continue;const lowY=m.y<.6,b0=lowY?bi++:-1;if(m.st===4&&m.L&&m.ix<Q.im.count){const sh=K.I.sh,b=lowY?b0:nb+xb<sh.instanceMatrix.count?nb+xb++:-1;aniMkHit(Q,m,sh,b);if(!lowY&&b>=0){sh.count=Math.max(sh.count,b+1);sh.visible=true;}}const A=m.pz2===2?S:Q,sd=g.gi*17.3+i*3.7+1;{const rl=A===S&&m.y>.4;A.iB.setXYZW(m.ix,m.ix,aniRnd(sd,1),.86+.30*aniRnd(sd,2),rl?-.0005:0);A.ry[m.ix]=rl?Math.abs(m.d):0;}A.sa[m.ix]=sd;}
  for(const A of[Q,S]){const im=A.im;if(!im.count||!im.visible)continue;aniIMLod(A,2.3);im.castShadow=cast&&A.lod<2;A.iB.needsUpdate=true;const M=im.instanceMatrix.array,ia=A.gs[0].attributes.iA.array,sit=A===S;
   for(let i=0;i<im.count;i++){const q=A.p,sd=A.sa[i],sc=Math.hypot(M[i*16],M[i*16+1],M[i*16+2]),ph=ia[i*4],am=ia[i*4+1],lp=ia[i*4+2],lk=ia[i*4+3],w=(f,k)=>Math.sin(t*f+aniRnd(sd,k)*6.283);
-   q.hs=sc<.76?1.20:1.03;q.lk=lk;q.g=0;q.rl=0;q.jp=null;q.jf=0;q.dy=0;q.bp=0;q.el=q.er=q.ey=0;q.tx=0;q.tz=0;q.br=.02*w(2.2,3);q.jw=0;
-   if(sit){q.lie=1;q.am=0;q.nk=.05*w(.3,4)+.10*Math.max(0,w(.21,5));q.hd=.04*w(.5,6);q.lk=lk+.22*w(.27,7)*(1-Math.min(1,Math.abs(lk)));q.rl=.07*w(.19,8);q.jw=.04*Math.max(0,w(3.1,9));}
+   q.hs=sc<.76?1.20:1.03;q.lk=lk;q.g=0;q.rl=0;q.jp=null;q.jf=0;q.dy=0;q.dz=0;q.bp=0;q.el=q.er=q.ey=0;q.tx=0;q.tz=0;q.br=.02*w(2.2,3);q.jw=0;
+   if(sit){q.lie=1;q.am=0;if(A.ry[i]){q.dy=-(ANI_UP+.012)/sc;q.dz=.10+(A.ry[i]-4.27)/sc;}   // 坐在護欄上：不用墊路面那 2 公分，屁股（模型 z＝−0.10）移到最上面那根鋼管（離路中心 4.27 m）正上方；小腿垂下來在著色器裡（iB.w＝−.0005）
+    q.nk=.05*w(.3,4)+.10*Math.max(0,w(.21,5));q.hd=.04*w(.5,6);q.lk=lk+.22*w(.27,7)*(1-Math.min(1,Math.abs(lk)));q.rl=.07*w(.19,8);q.jw=.04*Math.max(0,w(3.1,9));}
    else if(A.ly[i]>0){const e=A.ly[i];q.lie=0;q.S=.6;q.ph=0;q.am=0;q.nk=-.10;q.hd=.06;q.lk=lk*.7;aniLayQ(q,ANI_LAY.macaque,e,A.lsd[i]);q.jp=ANI_JP;q.jf=.35*e;for(let j=0;j<8;j++)ANI_JP[j]=ANI_JL[j]*e;}   // 被撞之後：手腳鬆鬆地縮一點
    else{q.lie=0;q.S=.84/sc/1.4;q.ph=ph/(2*ANI_PI)*1.4;q.am=Math.min(1,am*2);q.nk=-.10+.04*w(.5,4);q.hd=.06;q.lk=lk*.7;
     if(lp>.01){// 跳：起跳後腳蹬直、空中縮起來、落地前腳先往前伸
@@ -118,6 +120,11 @@ function aniV23Frame(){const dt=Math.min(.1,V23.dt||0),t=ANI.t;for(const[k,N,F]o
    aniPose(A.K,q,A.B.a,i*A.B.st);}
   A.iB.needsUpdate=true;A.B.t.needsUpdate=true;}}
 {const _f=aniFrame;aniFrame=function(){_f();if(!ANI.on)return;const dt=ANI.dt;for(const A of ANI.one){if(!A.g.parent||!aniInScene(A.g)){A.wasVis=false;continue;}if(A.k==='deer')aniDeerTick(A,dt);else aniBearTick(A,dt);if(A.g.visible){aniOneQ(A);aniOneLod(A);}}aniMonkeyFrame();};}
+// 撞到人或動物：車上掉的碎片改成灰黑色塑膠（紅色車漆的碎片掉在動物旁邊像血）。數量、大小、車損不變
+const ANI_PLA=[[.05,.05,.055],[.12,.12,.13],[.24,.25,.26]];
+// 撞擊種類在碎片產生前就被清掉了，從凹陷的入口先記下來
+{const _d=v21dDent;v21dDent=function(x,y,z,vn,kind){ANI.hk=kind;try{return _d.apply(this,arguments);}finally{ANI.hk=null;}};}
+{const _d=v21dDebris;v21dDebris=function(x,y,z,n){const r=_d.apply(this,arguments);try{if(c161Mat(ANI.hk||sim.hitKind,x,z)==='soft'){const A=V21D.live;for(let i=Math.max(0,A.length-n);i<A.length;i++)A[i].col=ANI_PLA[i%3];}}catch(e){aniLog(e,'deb');}return r;};}
 // 會出現鹿、熊的關卡：建世界的時候就把模型解開（開車中第一次出現才解會頓一下）
 {const _bw=buildWorld;buildWorld=function(lv){const r=_bw.apply(this,arguments);if(ANI.on)try{if(lv&&(lv.deer||lv.endless))aniModel('deer');const C=b14Cfg(lv);if(C&&C.sp)aniModel(C.sp);}catch(e){aniLog(e,'pre');}return r;};}
 // 舊的鹿、熊、猴子材質用不到了，不用預先編譯；新的（單隻、一群、影子）在簡報頁先編好
