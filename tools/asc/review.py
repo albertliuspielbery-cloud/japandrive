@@ -34,7 +34,7 @@ def main():
         for b in call('GET',f'/v1/builds?filter[app]={app}&sort=-uploadedDate&limit=3')['data']:
             q=b['attributes'];say('最近的建置',q['version'],q['processingState'],q['uploadedDate'])
         try:   # 傳上去但還沒出現在建置清單：看上傳紀錄的狀態和錯誤
-            for u in (call('GET',f'/v1/apps/{app}/buildUploads?limit=5&sort=-uploadedDate',ok404=True) or {}).get('data',[]):
+            for u in (call('GET',f'/v1/apps/{app}/buildUploads?limit=5&filter[cfBundleShortVersionString]={ver}',ok404=True) or {}).get('data',[]):
                 q=u['attributes'];t=q.get('state') or {};say('上傳紀錄',q.get('cfBundleShortVersionString'),q.get('cfBundleVersion'),t.get('state'),[e.get('code') or e.get('description') for e in (t.get('errors') or [])],[e.get('code') or e.get('description') for e in (t.get('warnings') or [])],q.get('uploadedDate') or q.get('createdDate'))
         except SystemExit as e:say('上傳紀錄讀不到',e)
         say(f'商店還沒有版本 {ver}（上架資料還沒傳）');return
