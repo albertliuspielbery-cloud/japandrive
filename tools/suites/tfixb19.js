@@ -1,8 +1,9 @@
-// [1.9-FIXB] 先後順序才會壞的東西（審查 B）：flock … node tools/suites/tfixb19.js；ONLY=fresh,step,power,ctx,drop,small（約 4 分鐘）
+// [1.9-FIXB] 先後順序才會壞的東西（審查 B）：flock … node tools/suites/tfixb19.js；ONLY=fresh,step,power,ctx,drop,small,ani（約 6 分鐘）
 //   fresh 全新存檔照條款頁走進遊戲、畫質自動決定（假裝是 390×844 的 iPhone、測試的毫秒數除以 100）　step 標準→草地關→高畫質→極高→標準　power 省電開關　ctx WebGL 掉了再回來　drop 流暢度降級再升回
 //   每一步：全部著色器都連結成功、數值沒有少、遠山真的畫出來（佔畫面千分之幾）。small＝首頁不算整條路的反光、撞壞的燈倒影一起熄、地面光層的省法有套到
+//   ani 鹿、熊、猴子、乳牛、阿蘇進霧：標準先看過再升高畫質、省電開關、WebGL 掉了再回來，一樣每支都連結成功、數值沒有少
 //   OUT=資料夾：順便存富士、輕井澤的圖
-const fs=require('fs'),path=require('path');const {open,VT}=require('../flick/cap'),GC=require('../lib/glcheck');const ONLY=(process.env.ONLY||'fresh,step,power,ctx,drop,small').split(','),has=k=>ONLY.includes(k),OUT=process.env.OUT;let P=0,F=0;
+const fs=require('fs'),path=require('path');const {open,VT}=require('../flick/cap'),GC=require('../lib/glcheck');const ONLY=(process.env.ONLY||'fresh,step,power,ctx,drop,small,ani').split(','),has=k=>ONLY.includes(k),OUT=process.env.OUT;let P=0,F=0;
 const ok=(c,n,i)=>{c?P++:F++;console.log((c?'PASS':'FAIL').padEnd(5),n,i==null?'':JSON.stringify(i).slice(0,700));};
 const SET=hq=>JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'auto',hq,car:'yaris',carColor:'red'}));
 const init=hq=>VT+`window.Capacitor=undefined;try{localStorage.setItem('snowdojo.consent','1');localStorage.setItem('snowdojo.settings',${SET(hq)});localStorage.setItem('snowdojo.iap','{"owned":true,"at":"2026-12-01T00:00:00.000Z","via":"buy"}');for(const k of['lpTip','lpHint','tabhint','rotHint','tut'])localStorage.setItem('snowdojo.'+k,'1');}catch(e){}`+GC;
@@ -34,4 +35,8 @@ const W=ms=>new Promise(r=>setTimeout(r,ms));
    const t=TR.built&&TR.cars.find(c=>c.obj&&c.obj.userData.dims),o=t?t.obj:[...GN.cars,...G19.npc].find(c=>c&&c.userData.dims);if(!o)return{沒有車:[TR.cars.length,GN.cars.length,G19.npc.length]};if(t)t.active=true;o.visible=true;const p=posAt(sim.s+18,LANE);o.position.set(p.x,p.y,p.z);o.rotation.set(0,p.h,0);if(!o.parent)scene.add(o);w();const r={me0:N(car,0),npc0:N(o,0)};
    dmgP();DMG.p.br.t[1]=1;DMG.npc.set(o,{o,parts:[],br:{h:[0,0],t:[1,1]},ls:[],st:[],dec:null,hid:[],lx:NaN,lz:NaN,inv:0,t:0,dent:0});dmgLampCount();w();r.me1=N(car,0);r.npc1=N(o,0);DMG.p.br.t[1]=0;DMG.npc.delete(o);dmgLampCount();w();r.me2=N(car,0);r.npc2=N(o,0);r.err=REF19.err;return r;})()`);
   ok(q.me0===2&&q.me1===1&&q.me2===2&&q.npc0>=1&&q.npc1===0&&q.npc2===q.npc0&&!q.err,'small 撞壞的燈，濕路的倒影一起熄',q);});
+ const AN=[['biei',600,'day',1,'鹿',"if(D.ani19)D.ani19.ANI.force.deer=1;E('if(!DEER){DEER=makeDeer();scene.add(DEER);}DEER.visible=true;L._st.deerDone=true;L._st.deer={s:sim.s+13,d:sim.d+.9}')"],['biei',900,'day',1,'熊',"D.b14.force({on:true,s:sim.s+24,sp:'higuma',side:1,pause:30});E('L._st.b14=null');"],['nikko',545,'day',0,'猴子',"D.mk15.MK15.force={on:true,n:3,kind:'road'};E('L._st.mk15=null');"],['aso',660,'day',0,'乳牛'],['aso',1520,'day',0,'進霧']];
+ if(has('ani'))await run({n:'ani',init:init('off')},async A=>{const tour=async n=>{for(const[lv,s,t,sn,k,put]of AN){await A.go(lv,s,t,{snow:sn});if(put)await A.pg.evaluate(put=>{const D=window.__dojo,E=window.__ev;new Function('D','E','sim',put)(D,E,E('sim'));window.__GC.st(6);window.__GC.px();},put);await A.see('ani '+n+' '+k);}};
+  await tour('標準');await A.ev("openMenu();hqSetLevel('on')");await A.st(3);await tour('升高畫質');await A.ev('gameLowpowerSet(true)');await A.st(4);await A.ev('openMenu()');await A.st(3);await A.ev('gameLowpowerSet(false)');await A.go('aso',660,'day');
+  await A.ev("(window.__lx=renderer.getContext().getExtension('WEBGL_lose_context')).loseContext()");await W(400);await A.ev('window.__lx.restoreContext()');await W(700);await A.st(6);await A.ev('openMenu()');await A.st(3);await tour('省電＋掉了再回來');});
  console.log('SUMMARY tfixb19',P+'/'+(P+F),F?'有失敗':'全過');process.exit(F?1:0);})();
