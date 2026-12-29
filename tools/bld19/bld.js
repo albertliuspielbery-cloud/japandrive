@@ -198,12 +198,12 @@ function bldS2Paint(B,T,n0,hw,hd,ht,kind,fl,o0,trad){const F=.45,fh=kind==='apar
  const put=(i,x0,y0,x1,y1,o1,o2,uv,cb,ct)=>{const A=at(i,0),D=at(i,1),nx=N[i],nz=N[i+2],L=Math.hypot(D[0]-A[0],D[2]-A[2])||1,ex=(D[0]-A[0])/L,ez=(D[2]-A[2])/L,p=(x,y,of)=>[A[0]+ex*x+nx*of,o0+y,A[2]+ez*x+nz*of];s2Quad(B,p(x0,y0,o1),p(x1,y0,o1),p(x1,y1,o2),p(x0,y1,o2),cb,uv||W,Math.abs(o2-o1)<.02?[nx,0,nz]:null,[cb,cb,ct||cb,ct||cb]);};
  const wc=(y,k)=>{const c=(y<F+fh?cl:cu)||s2c('#d8d2c4');return[c[0]*k,c[1]*k,c[2]*k];},dk=s2c('#2e2b29'),hd2=s2c('#4a4745');
  if(ao)for(const i of win){const y0=P[i+1]-o0,y1=P[i+7]-o0,L=Math.hypot(P[i+3]-P[i],P[i+5]-P[i+2]);put(i,-.1,y0-.12,L+.1,y1+.1,-.007,-.007,W,dk);
-  if(y0>F+.4)put(i,.02,y0-.12-Math.min(.75,y0-F-.15),L-.02,y0-.12,-.015,-.015,W,wc(y0-.5,.86),wc(y0-.5,.62));
+  if(y0>F+.4&&N[i]*fx+N[i+2]*fz>.9)put(i,.02,y0-.12-Math.min(.75,y0-F-.15),L-.02,y0-.12,-.015,-.015,W,wc(y0-.5,.86),wc(y0-.5,.62));
   if(BLD.F.side&&S2.lvl<2&&y1-y0<1.4&&L>.9&&Q()<.6){put(i,-.18,y1+.13,L+.18,y1+.24,.42,-.02,W,hd2,[.12,.12,.12]);}}
  if(ao)for(const i of rail){const y=P[i+1]-o0,L=Math.hypot(P[i+3]-P[i],P[i+5]-P[i+2]),c1=wc(y-.5,.34),c2=wc(y-.5,.86),r1=wc(y+1,.52);put(i,0,y-1.05,L,y-.14,-.99,-.99,W,c2,c1);put(i,0,y,L,Math.min(ht,y+2.45),-.99,-.99,W,r1,wc(y+1,.40));
   if(BLD.F.side&&S2.lvl<2&&Q()<.7)put(i,.15,y+1.0,Math.max(.8,L*.72),y+1.85,-.42,-.42,s2UV('laundry'),[1,1,1]);}
  if(ao){const c=sc?cu:s2c('#d8d2c4'),y0=ht-.62,q=(a,b)=>s2Quad(B,T(a),T(b),T([b[0],ht,b[2]]),T([a[0],ht,a[2]]),c,W,null,[s2k(c,.60),s2k(c,.60),s2k(c,.24),s2k(c,.24)]),e=.01;q([-hw,y0,hd+e],[hw,y0,hd+e]);if(kind==='apart'){q([hw+e,y0,hd],[hw+e,y0,-hd]);q([-hw-e,y0,-hd],[-hw-e,y0,hd]);}}
- if(BLD.F.side&&kind==='apart'&&hd>3){const g=s2c('#c9c6bd'),x=hw*.35;s2Box(B,T,x-1.2,ht+.3,-hd+.5,x+1.2,ht+2.3,-hd+2.7,g,'wMor',{top:'white',tcol:s2c('#8f8d88')});s2Box(B,T,-x-1,ht+.3,-hd+.6,-x+.6,ht+1.7,-hd+2,s2c('#e6e2d2'),'white');}}
+ if(BLD.F.side&&kind==='apart'&&hd>3){const g=s2c('#c9c6bd'),x=hw*.35;s2Box(B,T,x-1.2,ht+.3,-hd+.5,x+1.2,ht+2.3,-hd+2.7,g,'wMor',{top:'white',tcol:s2c('#8f8d88')});}}
 function bldS2Side(B,T,hw,hd,ht,kind,fl){const o=T([0,0,0]),Q=rng((Math.round(o[0]*9.1)*73856093^Math.round(o[2]*9.1)*19349663)>>>0);for(let i=0;i<3;i++)Q();const F=.45,fh=kind==='apart'?2.85:2.75,W=[1,1,1];
  for(const sx of[-1,1]){if(kind==='apart'&&sx>0)continue;const S=s2Side(T,sx,sx*hw),q=(x0,y0,x1,y1,z,uv,c)=>s2Quad(B,S([x0,y0,z]),S([x1,y0,z]),S([x1,y1,z]),S([x0,y1,z]),c||W,uv);
   for(let f=1;f<fl;f++)q(-hd,F+f*fh-.14,hd,F+f*fh+.1,.022,BS_UV.band,[.95,.94,.9]);   // 樓層之間的腰帶
