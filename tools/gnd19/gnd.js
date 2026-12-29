@@ -98,7 +98,8 @@ function gndComp(on){on=!!on;if(GND.comp===on)return;GND.comp=on;MAT.terrain.nee
 // 暖身街道的冬天：大平面換成草地材質以後，也要認得（原本照顏色認）
 {const _k=f18wKind;f18wKind=function(m){return m&&m===GND.pm?'flat':_k.apply(this,arguments);};}
 // 大平面（3 km 見方、單色）：同一套顏色，整片當作沒割的草
-function gndPlaneMat(){if(GND.pm)return GND.pm;const m=new THREE.MeshLambertMaterial({color:0xffffff});m.userData.shared=true;m.customProgramCacheKey=()=>'gnd19p';
+function gndPlaneMat(){if(GND.pm)return GND.pm;const m=new THREE.MeshLambertMaterial({color:0x5b7f44});m.userData.shared=true;m.customProgramCacheKey=()=>'gnd19p';   // color 畫的時候不用（著色器整個換掉），留草綠色給別的程式認「這是草地，不是鋪面」
+
  m.onBeforeCompile=sh=>{gndUni(sh);sh.uniforms.spCam=VIS_SPK.spCam;sh.vertexShader='varying vec3 vGp;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n\tvGp=(modelMatrix*vec4(transformed,1.)).xyz;');
   sh.fragmentShader='varying vec3 vGp;uniform vec3 spCam;\nvec2 gndUA(vec3 w){return '+GND_UVA+';}\n'+GND_GLSL+sh.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb=gndCol(vGp,vec3(0.,1.,0.),vec3(vGp.xz,0.),vec4(1.,0.,1.,0.),vec3(0.),spCam,gndS,texture2D(gndL,gndUA(vGp)));\n#include <color_fragment>');};return GND.pm=m;}
 /* ---------- 每個頂點：gq、gw ---------- */
