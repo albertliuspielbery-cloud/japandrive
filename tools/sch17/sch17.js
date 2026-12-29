@@ -526,7 +526,7 @@ function schCullBuild(){const lv=L;if(!schIs(lv)||!world||SCH.noCull){SCH.cull=n
  SCH.stat.cullMs=Math.round(performance.now()-t0);SCH.stat.cullTri=C.list.reduce((a,c)=>a+c.src.length/3,0);SCH.stat.cullM=[C.list.length,C.far.length];}
 // 選出看得到的：x、z、方向、水平視角（tan）、一個單位長在 1 m 遠是幾 px、最遠
 function schCullSel(c,ix,x,z,ux,uz,t,f,far){const D=ix.array,S=c.src,SZ=SCH_CULL.sz,K=SZ.length,hy=Math.hypot(1,t),mv=SCH_CULL.mv;let o=0;
- for(const q of c.cells){const dx=q.x-x,dz=q.z-z,R=q.r+mv,F=dx*ux+dz*uz;if(F<-R)continue;const lt=Math.abs(dx*uz-dz*ux);if(lt>Math.max(0,F+q.r)*t+R*hy)continue;const d=Math.max(0,Math.hypot(dx,dz)-R);if(d>far)continue;
+ for(const q of c.cells){const dx=q.x-x,dz=q.z-z,R=q.r+mv,F=dx*ux+dz*uz;if(F<-R)continue;const lt=Math.abs(dx*uz-dz*ux);if(lt>Math.max(0,F+q.r)*t+R*hy)continue;const d=Math.max(0,Math.hypot(dx,dz)-R);if((ux||uz?F-R:d)>far)continue;/* 比往前的深度：橫拿時兩側的遠房子直線距離比 far 遠，但看得到 */
   let k=0;while(k<K&&(k===0||SZ[K-1-k]*f>=d))k++;const a=q.n[0]*3,b=q.n[k]*3;for(let i=a;i<b;i++)D[o++]=S[i];}
  ix.updateRange.offset=0;ix.updateRange.count=Math.max(1,o);ix.needsUpdate=true;return o;}
 const _schD=new THREE.Vector3();
