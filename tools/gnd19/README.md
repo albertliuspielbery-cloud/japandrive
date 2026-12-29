@@ -61,4 +61,5 @@ GND.use['aso'] = {pal:'summer', mow:4}; // 照關卡 key
 | `time.sh` | 跟 base181 比著色時間 |
 | `part.js` | 每個效果各花多少時間 |
 | `texview.js` | 不開瀏覽器看貼圖 |
+| `warp.js` | 不開瀏覽器算草紋被拉長幾倍（改扭曲那行時用） |
 | `sheet.py`、`card.py` | 排給自己看的對照、做給使用者看的圖 |
