@@ -11,7 +11,7 @@ def run(t,r,box):
         if pe is not None:f=np.abs(e-pe);s=np.sort(f.ravel());m.append(f.mean());p.append(s[-len(s)//100:].mean());b.append((f>24).mean()*100)
         pe=e
     return np.mean(m),np.mean(p),np.mean(b)
-BOX={'整張':(0,1,0,1),'車身':(.5,.66,.28,.72),'路面':(.45,.9,0,1)}
+BOX={'整張':(0,1,0,1),'車身':(.5,.652,.28,.72),'路面':(.45,.9,0,1)}
 for q in sys.argv[3].split(','):
     for k in sys.argv[2].split(','):
         for d in sys.argv[1].split(','):

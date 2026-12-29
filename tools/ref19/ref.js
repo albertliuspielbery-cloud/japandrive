@@ -31,7 +31,7 @@ vec3 r19Env(vec3 p,vec3 r,float fw,float lb,float sm){
 	float qx=p.x-r19A.x,qz=p.z-r19A.y,s=qx*r19A.z+qz*r19A.w,d=qx*r19A.w-qz*r19A.z,al=r.x*r19A.z+r.z*r19A.w,la=r.x*r19A.w-r.z*r19A.z,h=max(p.y-r19B.y,.05);
 	float t=(la>0.?r19B.z-d:r19B.w+d)/max(abs(la),.02);t=clamp(t,.5,r19Q3.x);   // 沿反射方向走多遠碰到路旁的街景
 	float e=max(r.y,0.);vec3 c=mix(r19Hor,r19Mid,smoothstep(0.,.16,e));c=mix(mix(c,r19Top,smoothstep(.1,.75,e))*r19Q.y,vec3(.06,.052,.042),r19Q3.z);
-	c*=mix(r19Q5.x,1.,smoothstep(r19Q5.y,r19Q5.z,e+fw*.5));   // 路的盡頭、遠處的房子和山：地平線上一條暗帶，車尾、引擎蓋才有深淺
+	c*=mix(r19Q5.x,1.,smoothstep(r19Q5.y-fw,r19Q5.z+fw,e+fw*.3));   // 路的盡頭、遠處的房子和山：地平線上一條暗帶，車尾、引擎蓋才有深淺
 	if(sm<.5&&r19Q2.y>0.&&r.y>.04){float n=textureLod(r19Tc,r.xz/(r.y+.22)*.17+.37,.7).r;c=mix(c,vec3(dot(c,vec3(.4)))+.35*r19Hor,r19Q2.y*smoothstep(.42,.72,n)*smoothstep(.04,.2,r.y));}   // 雲（同一張雲的雜訊圖）
 	float y=h+r.y*t;y*=y>0.?r19Q2.x:1.;float ft=max(fw,.035)*t,lo=clamp(log2(max(ft,1e-3)),lb,3.);
 	float hv=exp2(lo)*.5,v=clamp(y,hv,16.-hv)+(la>0.?0.:16.)+sm*32.;
@@ -52,12 +52,13 @@ vec3 r19EnvR(vec3 p,vec3 r){float qx=p.x-r19A.x,qz=p.z-r19A.y,al=r.x*r19A.z+r.z*
 `;
 const R19_LAMP=`
 uniform vec4 r19L[4];uniform vec3 r19Lc[4];uniform float r19N;
-vec3 r19Lamps(vec3 p,vec3 r){vec3 c=vec3(0.);for(int i=0;i<4;i++){if(r19L[i].w<=0.)continue;float k=max(dot(r,normalize(r19L[i].xyz-p)),0.);if(k>.96)c+=r19Lc[i]*r19L[i].w*(pow(k,1400.)*2.2+pow(k,160.)*.05);}return c;}
+vec3 r19Lamps(vec3 p,vec3 r,float fw){vec3 c=vec3(0.);float q=1./(1.+900.*fw*fw);   // 一個像素裡反射方向變很多（車身的摺角）→ 光點攤開、變淡，不會一閃一閃
+	for(int i=0;i<4;i++){if(r19L[i].w<=0.)continue;float k=max(dot(r,normalize(r19L[i].xyz-p)),0.);if(k>.96)c+=r19Lc[i]*r19L[i].w*(pow(k,900.*q)*1.9*q+pow(k,140.)*.05);}return c;}
 `;
 /* ---------- ② 車漆、玻璃 ---------- */
 const R19_ENV0='vec4 envColor = textureCube( envMap, vec3( flipEnvMap * reflectVec.x, reflectVec.yz ) );',R19_ENV1='envColor = envMapTexelToLinear( envColor );';
 function r19Patch(sh,kind){let f=sh.fragmentShader;if(f.indexOf(R19_ENV0)<0||f.indexOf(R19_ENV1)<0){REF19.miss=(REF19.miss||0)+1;return;}
- f=f.replace(R19_ENV0,()=>(kind==='glass'?'r19Kn=r19Q3.y;':'r19Kn=r19Q.x;')+'vec4 envColor=vec4(r19Env(vWorldPosition,reflectVec,length(fwidth(reflectVec))*.5,0.,0.),1.);if(r19N>0.)envColor.rgb+=r19Lamps(vWorldPosition,reflectVec);').replace(R19_ENV1,'');
+ f=f.replace(R19_ENV0,()=>(kind==='glass'?'r19Kn=r19Q3.y;':'r19Kn=r19Q.x;')+'float r19Fw=length(fwidth(reflectVec))*.5;vec4 envColor=vec4(r19Env(vWorldPosition,reflectVec,r19Fw,0.,0.),1.);if(r19N>0.)envColor.rgb+=r19Lamps(vWorldPosition,reflectVec,r19Fw);').replace(R19_ENV1,'');
  if(kind==='paint'){const a='float reflP=mix(mix(.05,.32,pow(grz,3.)),mix(.11,coat*.82,pow(grz,2.6)),vPm)';if(f.indexOf(a)>=0)f=f.replace(a,'float gz2=grz*grz,reflP=mix(mix(.05,.32,gz2*grz),mix(r19Q.z,coat*r19Q.w,gz2*gz2),vPm)');else REF19.miss=(REF19.miss||0)+1;}
  if(kind==='paint')f=f.replace('if(r19N>0.)envColor','envColor.rgb*=mix(mix(vec3(1.),paintC/max(max(paintC.r,paintC.g),max(paintC.b,.02)),r19Q2.z*vPm),vec3(1.),gz2);if(r19N>0.)envColor');   // 正面看的反射帶一點車漆的顏色（紅車映天空＝亮紅，不是粉紅）；斜看是純反射
  if(kind==='glass'){const a='mix(.12,.82,pow(1.-cosG,2.8))';if(f.indexOf(a)>=0)f=f.replace(a,'mix(r19Q2.w,.92,pow(1.-cosG,2.6))');else REF19.miss=(REF19.miss||0)+1;}
@@ -70,7 +71,7 @@ const r19Npc=()=>r19Car()&&REF19.npc;
  for(const k in HQ2.paintP)r19Hook(HQ2.paintP[k],'paint',r19Car);if(HQ2.glassP)r19Hook(HQ2.glassP,'glass',r19Car);}
 // 極高：車身改用上面的算法 → 不再重拍立方體貼圖
 {const _f=hq2ReflFace;hq2ReflFace=function(){if(r19Car()){HQ2.R.ready=0;HQ2.R.face=0;return;}return _f.apply(this,arguments);};}
-{const _f=hq2Frame;hq2Frame=function(){const r=_f.apply(this,arguments);if(r19Car())HQ2.uEnvKP.value=1;return r;};}
+{const _f=hq2Frame;hq2Frame=function(){const r=_f.apply(this,arguments);if(r19Car()){HQ2.uEnvKP.value=1;HQ2.uCube.value=.75;}/* 車頂、引擎蓋朝上：從後面斜看不要整片發白 */return r;};}
 /* ---------- ③ 濕路：地面光層（HQN.gmat）的倒影段、水窪段換成這個版本 ---------- */
 const R19_ROAD=`float r19F=0.;vec3 r19E=vec3(0.);
  if(r19S>0.&&vGls>.3){vec3 a=vW-cameraPosition;float la=length(a),lah=max(length(a.xz),.05),ea=-a.y/la,wt=smoothstep(.3,.7,vGls)*r19S,sl=-a.y/lah;vec2 ah=a.xz/lah;
@@ -163,7 +164,8 @@ function r19Frame(){if(L&&world&&state!=='menu'&&(r19Road()||R19_EM.size))r19Roa
  if(!R.tex||R.key!==key||Math.abs(sim.s-(R.x0+R.W/2))>340){R.key=key;r19Upload();}
  const s=clamp(sim.s,1,totalLen-2),p=posAt(s,0),a=posAt(Math.min(totalLen-1,s+10),0),b=posAt(Math.max(0,s-6),0),fx=a.x-b.x,fz=a.z-b.z,l=Math.hypot(fx,fz)||1;
  U.r19A.value.set(p.x,p.z,fx/l,fz/l);U.r19B.value.set(s,p.y,R.D[0],R.D[1]);const fd=scene.fog.density;U.r19C.value.set(R.x0,1/R.W,fd*fd,1);
- const tk=R.tun?clamp((s-R.tun[0]+4)/12,0,1)*clamp((R.tun[1]+4-s)/12,0,1):0;U.r19Q3.value.z=tk;U.r19Q2.value.w=TOD.key==='night'?.16:.22;U.r19Q.value.y=TOD.key==='night'?.6:TOD.key==='day'?1.25:1.1;
+ const tk=Math.max(L.fy17?FY.k||0:0,R.tun?clamp((s-R.tun[0]+4)/12,0,1)*clamp((R.tun[1]+4-s)/12,0,1):0);   // 隧道、渡輪車艙裡：看不到天空
+ U.r19Q3.value.z=tk;U.r19Q2.value.w=TOD.key==='night'?.16:.22;U.r19Q.value.y=TOD.key==='night'?.6:TOD.key==='day'?1.25:1.1;
  const c=[0,0,0],S=VIS.sunDir,dn=S?Math.max(0,S.y):0;for(let k=0;k<3;k++){const q='rgb'[k];c[k]=(hemi.color[q]*hemi.intensity+sun.color[q]*sun.intensity*dn)*(1-.8*tk);}
  U.r19Gr.value.setRGB(R.rd[0]*c[0],R.rd[1]*c[1],R.rd[2]*c[2]);U.r19Gv.value.setRGB(R.gr[0]*c[0],R.gr[1]*c[1],R.gr[2]*c[2]);
  r19Lights(p,tk);}
@@ -184,7 +186,7 @@ function r19Lights(p0,tk){const P=TOD.P||{},U=R19_U,Q=R19_LQ,PO=R19_PO;let n=0;c
  const br=o=>{const t=o.userData.tl;return!!(t&&t.color&&t.color.r>.9);};
  if(typeof GN!=='undefined')for(let i=0;i<GN.cars.length;i++)CR_(GN.cars[i],br(GN.cars[i]));for(let i=0;i<G19.npc.length;i++)CR_(G19.npc[i],br(G19.npc[i]));
  if(car&&!VIEW.cockpit){const D=car.userData.dims;car.updateMatrixWorld();for(let sd=-1;sd<2;sd+=2){R19_W.set(sd*D.tailX,D.tailY,-(D.rear+.02)).applyMatrix4(car.matrixWorld);add(R19_W.x,R19_W.y,R19_W.z,Math.max(1e-3,((sim.brk||0)>.05?1.15:head?.62:0)*night),.13,R19_TL,0);}
-  const e=car.matrixWorld.elements,fl=Math.hypot(e[8],e[10])||1;U.r19Cr.value.set(e[12]-e[8]/fl*(D.rear-.9),e[14]-e[10]/fl*(D.rear-.9),e[8]/fl,e[10]/fl);U.r19Cs.value.set(D.wid/2,D.height*.94,2,e[13]);}else U.r19Cs.value.z=0;
+  const e=car.matrixWorld.elements,fl=Math.hypot(e[8],e[10])||1;U.r19Cr.value.set(e[12]-e[8]/fl*0,e[14]-e[10]/fl*0,e[8]/fl,e[10]/fl);U.r19Cs.value.set(D.wid/2,D.height*.94,2,e[13]);}else U.r19Cs.value.z=0;
  const G=SIG.pts&&SIG.pts.geometry;if(G)for(let i=0,m=G.drawRange.count,A=G.attributes,q=A.position.array,c=A.col.array;i<m;i++){const x=q[i*3],z=q[i*3+2],d=far(x,z);if(d<0||A.sz.array[i]<=0)continue;R19_SC[0]=Math.min(1,c[i*3]);R19_SC[1]=Math.min(1,c[i*3+1]);R19_SC[2]=Math.min(1,c[i*3+2]);add(x,q[i*3+1],z,1.3*Math.max(night,.35),.22,R19_SC,d*.6);}
  Q.length=n;Q.sort(R19_CA);const mx=hqLevel()>=2?16:10,lim=n>mx?Q[mx].d:D0;for(let i=0;i<mx;i++){const v=U.r19P.value[i];if(i>=n){v.w=0;break;}if(i+1<16)U.r19P.value[i+1].w=0;const e=Q[i];v.set(e.x,e.y,e.z,Math.max(1e-4,e.k*clamp((lim-e.d)/(lim*.2),0,1)));U.r19K.value[i].set(e.r,e.g,e.b,e.sz);}}
 const R19_RC=new THREE.Color(),R19_PO=[],R19_SC=[0,0,0],R19_LP=[1,.68,.34];
