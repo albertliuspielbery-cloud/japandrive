@@ -45,7 +45,10 @@ GND.use['aso'] = {pal:'summer', mow:4}; // 照關卡 key
 
 ## 注意
 
-- 只有夏、秋的關會開（`f24Sum(lv)`）；雪地關就算寫了也不會動。
+- 只有 `f24Sum(lv)` 為真的關會開（`lv.v19` 而且 `season` 是 `'summer'`／`'autumn'`，或 `lv.g19`）；雪地關就算寫了也不會動。
+- **調色盤不會跟著季節自動換**：秋天要自己寫 `pal:'autumn'`。遠山會照 `season` 自己換綠／褐。
+- 地形著色器有兩份，照「這一關有沒有套」在建世界時換（`gndComp`）。有套的關：雪地細粒、閃光、雪牆刮痕、v24 色斑都不編進去。這段之後才加進來、沒有 `gw` 的地形網格＝只有頂點顏色，沒有草。
+- 呼叫順序：`buildWorld` 外面第 3 層 microtask 才跑 `gndApply(lv)`。自己的地形要在這之前放進 `world`（直接在 buildWorld 裡，或 1～2 層 microtask 的包裝）。要重算：先 `deleteAttribute('gw')`、`deleteAttribute('gq')` 再叫 `gndApply(lv)`。
 - 路右側、中央分隔帶、店家停車場的地形要在 buildWorld 裡改完；這一段在最後才算。之後再改高度，紋理不會跟著重算（只會拉長一點）。
 - 矮草是每關一次繪製（換掉原本的 `V22S.tuft`），只畫車子後 8 m～前 46 m；沒有碰撞。
 - 開關：`GND.on`、`relief`、`near`、`tuft`、`plane`、`mtn`；載入前 `window.__GND_OFF=1` 全關。
