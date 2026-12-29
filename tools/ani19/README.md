@@ -1,0 +1,19 @@
+# [1.9-ANI] 更真實的動物
+
+- 做模型（離線，不進 App）：`gen/`。先編譯 `gcc -O3 -march=native -ffast-math -shared -fPIC -fopenmp gen/core.c -o $ANITMP/core.so -lm`，再 `python gen/pack.py [名字,…]` → `p0_data.js`。
+  - 需要 numpy、scipy、scikit-image、Pillow。`python gen/cow.py 0 .012` 會畫一張預覽（不用瀏覽器）。
+- 放進遊戲：`python3 tools/ani19/inject.py`（[1.9-ANI] 放在 [1.8.1-FLICK] 前面）→ `node tools/m17/dup.js index.html` → `python3 app/mkapp.py`。
+- 拍圖：`shots.js 名稱 on|off|ultra 場景.json 輸出資料夾`。
+- 關掉比對：載入前 `window.__ANI_OFF=1`。
+
+## 放牛群（給 [1.9-ASO]）
+```js
+// 在 world 建好之後呼叫（nkBuild 裡、asCows 的位置就可以）；換關自動收掉
+const L=[];L.push({x,y,z,h,pose:'graze',breed:'akaushi',seed:123,sc:1});
+aniHerd(L,{far:240});
+```
+- `y`＝地面高度（牛蹄底就在這個高度，不用再減 2 公分）；`h` 朝向，跟 `posAt().h` 一樣的弧度。
+- `pose`：`graze` 吃草、`stand` 站著看、`lie` 趴著反芻、`walk` 慢慢走（沿 `h` 來回 `len` 公尺，要貼地就給 `opt.gy=(x,z)=>高度`）。
+- `breed`：`akaushi` 赤牛、`holstein` 乳牛（每頭花紋不同，看 `seed`）。`sc:.6`＝小牛（頭會自動大一點）。
+- 牛自己會吃草、甩尾、動耳朵、反芻、看玩家的車，不用每幀呼叫任何東西。
+- 整群共用網格：同品種、同體態、同一級距離 1 次繪製（一般 4～6 次）。
