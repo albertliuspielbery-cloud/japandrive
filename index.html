@@ -41684,10 +41684,12 @@ ANI.one=[];ANI.force={};   // force.deer：1 公鹿、-1 母鹿（測試、拍�
 const ANI_ONE_FUR={deer:'deer',higuma:'bear',tsuki:'bear'};
 // 單獨一隻：Group →（子）Mesh＋地面圓影；近中遠換幾何、換畫質換材質
 function aniOne(k,sw,sl){return visNoRand(()=>{const G=aniModel(k),B=aniUni(1,G.K.n);B.U.iB={value:new THREE.Vector4(0,.37,1,0)};const g=new THREE.Group(),A={k,g,K:G.K,B,geo:[0,1,2].map(l=>aniGeo(k,l,false)),mt:[],q:-1,lod:0,fur:ANI_FUR[ANI_ONE_FUR[k]],p:{},x:0,z:0,has:false,v:0,am:0,ph:0,gt:0,look:0,runT:-1,wasVis:false,sex:1,sd:1.7};
-  const m=new THREE.Mesh(A.geo[0],null);A.mesh=m;m.customDepthMaterial=aniDepth(B.U);m.userData.ani=1;m.userData.lbNoRecv=1;g.add(m);addShadow(g,sw,sl);g.userData.ani=A;aniOneQ(A);ANI.one.push(A);return A;});}
+  const m=new THREE.Mesh(A.geo[0],null);A.mesh=m;m.customDepthMaterial=aniDepth(B.U);m.userData.ani=1;m.userData.lbNoRecv=1;g.add(m);m.renderOrder=1;{const b=addShadow(g,sw,sl);b.material=aniShMat();b.renderOrder=.5;}g.userData.ani=A;aniOneQ(A);ANI.one.push(A);return A;});}
 function aniOneQ(A){const q=n4HQ()?1:0;if(A.q===q)return;A.q=q;if(!A.mt[q]){A.mt[q]=visNoRand(()=>aniMat(q,A.fur,A.B.U));A.mt[q].userData.b14U=A.b14U;}A.mesh.material=A.mt[q];}
 function aniOneLod(A){_anP.setFromMatrixPosition(A.g.matrixWorld);const l=aniLod(_anP.distanceTo(camera.position)*(A.k==='deer'?1.15:1),A.lod);if(l!==A.lod||A.mesh.geometry!==A.geo[l]){A.lod=l;A.mesh.geometry=A.geo[l];}}
 function aniInScene(o){while(o){if(o===scene)return true;o=o.parent;}return false;}
+// 腳下的圓影：原本是半透明、最後才畫，離地 4～6 公分，會蓋在腳掌上（看起來像鞋底）。改成先畫影子、再畫動物，樣子不變
+let ANI_SM=null;function aniShMat(){if(!ANI_SM){ANI_SM=visNoRand(()=>shadowMat.clone());ANI_SM.transparent=false;ANI_SM.blending=THREE.CustomBlending;ANI_SM.blendSrc=THREE.SrcAlphaFactor;ANI_SM.blendDst=THREE.OneMinusSrcAlphaFactor;ANI_SM.blendEquation=THREE.AddEquation;ANI_SM.userData.shared=true;}return ANI_SM;}
 /* 鹿：ABS 關的障礙、路線／無限雪路走出來的那隻。公鹿有角、母鹿沒角（小一號）；夏天有白斑，冬天灰褐 */
 {const _md=makeDeer;makeDeer=function(){if(!ANI.on)return _md.apply(this,arguments);
   let A=ANI.one.find(a=>a.k==='deer'&&!aniInScene(a.g)&&a.g!==DEER);
@@ -41709,7 +41711,7 @@ function aniDeerTick(A,dt){const g=A.g,fly=Math.abs(g.rotation.x)>.05||Math.abs(
 /* 熊：同一種只建一隻、重複使用；b14Pose 算好的相位、走路程度、轉頭放在 b14U，這裡拿來算姿勢 */
 {const _mb=makeBear;makeBear=function(sp){if(!ANI.on)return _mb.apply(this,arguments);const key=sp+'_ani';if(B14.obj[key])return B14.obj[key];
   const A=aniOne(sp,1,1),U={uPh:{value:0},uAm:{value:0},uLk:{value:0}};A.b14U=U;for(const m of A.mt)if(m)m.userData.b14U=U;const g=A.g;for(let i=g.children.length-1;i>=0;i--)if(g.children[i]!==A.mesh)g.remove(g.children[i]);
-  const bg=new THREE.BufferGeometry(),S=B14_SP[sp];bg.boundingBox=new THREE.Box3(new THREE.Vector3(-S.hw,0,S.cz-S.hl),new THREE.Vector3(S.hw,1,S.cz+S.hl));aniShadow(g,bg);
+  const bg=new THREE.BufferGeometry(),S=B14_SP[sp];bg.boundingBox=new THREE.Box3(new THREE.Vector3(-S.hw,0,S.cz-S.hl),new THREE.Vector3(S.hw,1,S.cz+S.hl));{const b=aniShadow(g,bg);b.material=aniShMat();b.renderOrder=.5;}
   g.userData.b14={sp,mesh:A.mesh,get hq(){return n4HQ();},ph:0,look:0};g.visible=false;return B14.obj[key]=g;};}
 function aniBearTick(A,dt){const g=A.g,q=A.p,U=A.b14U,t=ANI.t,fly=Math.abs(g.rotation.x)>.05||Math.abs(g.rotation.z)>.05,big=A.k==='higuma',w=(f,k)=>Math.sin(t*f+k);if(!g.visible)return;g.updateMatrixWorld();
  const am=fly?0:Math.min(1,U.uAm.value*2),lk=U.uLk.value;q.g=0;q.ph=U.uPh.value/(2*ANI_PI)*1.5;q.am=am;q.S=B14_SP[A.k].len*.6;   // 步幅比原本短、步頻快一點（前進的距離一樣，腳不滑）
@@ -41719,13 +41721,13 @@ function aniBearTick(A,dt){const g=A.g,q=A.p,U=A.b14U,t=ANI.t,fly=Math.abs(g.rot
  aniPose(A.K,q,A.B.a,0);A.B.t.needsUpdate=true;}
 /* 猴子（[1.5-MONKEY] 的群、[1.2] 路況事件的猴子和鹿）：沿用原本的 InstancedMesh 流程（位置、大小、隻數、有沒有畫），幾何和姿勢換新的 */
 function aniIM(k,N,extra){return visNoRand(()=>{const G=aniModel(k),B=aniUni(N,G.K.n),gs=[0,1,2].map(l=>aniGeo(k,l,true)),iB=new THREE.InstancedBufferAttribute(new Float32Array(N*4),4),at={iB};for(const[n,s]of extra)at[n]=new THREE.InstancedBufferAttribute(new Float32Array(N*s),s);for(const g of gs)for(const n in at)g.setAttribute(n,at[n]);
- for(let i=0;i<N;i++)iB.setXYZW(i,i,aniRnd(i,1),1,0);const im=new THREE.InstancedMesh(gs[0],null,N);im.count=0;im.frustumCulled=false;im.visible=false;im.customDepthMaterial=aniDepth(B.U);im.userData.lbNoRecv=1;
+ for(let i=0;i<N;i++)iB.setXYZW(i,i,aniRnd(i,1),1,0);const im=new THREE.InstancedMesh(gs[0],null,N);im.count=0;im.frustumCulled=false;im.visible=false;im.renderOrder=1;im.customDepthMaterial=aniDepth(B.U);im.userData.lbNoRecv=1;
  const A={k,N,K:G.K,B,gs,iB,im,mt:[],q:-1,fur:ANI_FUR[ANI_DATA[k].sp],lod:0,sx:new Float32Array(N),sz:new Float32Array(N),sp:new Float32Array(N).fill(-1),sa:new Float32Array(N),p:{jp:null}};im.userData.aniI=A;aniIMQ(A);return A;});}
 function aniIMQ(A){const q=n4HQ()?1:0;if(A.q===q)return;A.q=q;if(!A.mt[q])A.mt[q]=visNoRand(()=>aniMat(q,A.fur,A.B.U));A.im.material=A.mt[q];}
 // 整群用同一級：看最近的那隻（小動物換級的距離照體型縮短）
 function aniIMLod(A,k,min){aniIMQ(A);const im=A.im,M=im.instanceMatrix.array;let d=1e9;for(let i=0;i<im.count;i++)d=Math.min(d,Math.hypot(M[i*16+12]-camera.position.x,M[i*16+14]-camera.position.z));if(!im.count)return;const l=Math.max(min||0,aniLod(d*k,A.lod));if(l!==A.lod||im.geometry!==A.gs[l]){A.lod=l;im.geometry=A.gs[l];}}
 {const _im=mk15IMs;mk15IMs=function(lo){if(!ANI.on)return _im.apply(this,arguments);const k=lo?'lo':'hi';if(MK15.im[k])return MK15.im[k];
-  if(!ANI.mk){const Q=aniIM('macaque',MK15.N,[['iA',4]]),S=aniIM('macaqueS',MK15.N,[['iA',4]]);Q.im.userData.mk15=S.im.userData.mk15=1;const sh=visNoRand(()=>new THREE.InstancedMesh(shadowGeo,shadowMat,MK15.N));sh.count=0;sh.frustumCulled=false;sh.visible=false;sh.renderOrder=1;sh.userData.mk15=1;ANI.mk={Q,S,I:{quad:Q.im,sit:S.im,sh}};}
+  if(!ANI.mk){const Q=aniIM('macaque',MK15.N,[['iA',4]]),S=aniIM('macaqueS',MK15.N,[['iA',4]]);Q.im.userData.mk15=S.im.userData.mk15=1;const sh=visNoRand(()=>new THREE.InstancedMesh(shadowGeo,aniShMat(),MK15.N));sh.count=0;sh.frustumCulled=false;sh.visible=false;sh.renderOrder=.5;sh.userData.mk15=1;ANI.mk={Q,S,I:{quad:Q.im,sit:S.im,sh}};}
   return MK15.im.hi=MK15.im.lo=ANI.mk.I;};}
 // 原本的 mk15Draw 會把「另一種畫質」的那組收起來；兩種畫質現在共用同一組，MK15.im 的 hi、lo 是同一個物件，不會收錯
 const ANI_JP=new Float64Array(8);
