@@ -316,7 +316,7 @@ function bldPal(on){if(!BLD.w0)BLD.w0={jp:S2_WALL.jp.slice(),con:S2_WALL.con.sli
 /* ---------- 著色器（高畫質以上；原型：三個街景材質共用同一段） ---------- */
 const BLD_VS='varying vec4 vBr;\nuniform vec3 fogColor;\n',BLD_VM=`#include <begin_vertex>
  {vec3 bp=(modelMatrix*vec4(position,1.)).xyz,bv=normalize(bp-cameraPosition);float bc=abs(dot(bv.xz,normalize(normal.xz+vec2(1e-5,0.))));
-  vBr=vec4(fogColor*fogColor*mix(vec3(.10,.12,.14),vec3(.70,.84,1.),smoothstep(.04,.34,bv.y)),.14+.44*pow(1.-bc,3.));}`;
+  vBr=vec4(fogColor*fogColor*mix(vec3(.10,.12,.14),vec3(.70,.84,1.),smoothstep(.04,.34,bv.y)),.14+.44*pow(max(0.,1.-bc),3.));}`;
 function bldFs(k,hq){// 玻璃＝窗格範圍裡偏藍的地方（mipmap 平均過，遠處自然變淡）。反光的顏色、強度在頂點算（每像素只多幾個乘加）
  const Gm=k==='s2'?'step(.625,vUv.y)*step(vUv.y,.75)':k==='v25'?'step(.625,vUv.y)*step(vUv.y,.875)*step(vUv.x,.875)':'step(vUv.y,.375)';
  if(!hq)return k!=='tn'?'#include <emissivemap_fragment>':`#include <emissivemap_fragment>
