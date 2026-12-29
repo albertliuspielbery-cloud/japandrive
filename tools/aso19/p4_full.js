@@ -32,7 +32,7 @@ function asEvents(lv,st,c,dt,npc,front,rear,kmh){const E=AS_EV,[lf,lr,hw]=carCor
     if(rel<-60||k.s>E.CYC_END&&rel>60){k.ph='gone';k.hide=1;k.s=1e5;}}}}
  // 3 停車場：從巴士後面走出來、過馬路去看風景的人
  {const p=npc.pasw;if(p){if(p.ph==='wait'&&front>E.PED-36&&c.s<E.PED+2)p.ph='walk';
-  if(p.ph==='walk'){const ahead=p.d-(c.d+hw),near=front>p.s-.7&&rear<p.s+.7&&ahead>0&&ahead<1.2,k=npc.asbk,bk=k&&k.ph==='ride'&&p.d>4.1&&p.d<4.5&&p.s-k.s>-1.6&&p.s-k.s<17;const v=near||bk?0:1.25;p.v=-v;p.d-=v*dt;   // 車已經擋在前面、自行車快到了：等它過
+  if(p.ph==='walk'){const ahead=p.d-(c.d+hw),near=front>p.s-.7&&rear<p.s+.7&&ahead>0&&ahead<1.2,k=npc.asbk,bk=k&&k.ph==='ride'&&k.kv>.5&&p.d>4.1&&p.d<4.5&&p.s-k.s>-1.6&&p.s-k.s<17;const v=near||bk?0:1.25;p.v=-v;p.d-=v*dt;   // 車已經擋在前面、自行車快到了：等它過（自行車被車擋住停下來時不等，不然人、車、自行車互等）
     if(!st.pedSaid&&p.d<9.6){st.pedSaid=1;coach(as19T('巴士後面有人走出來：停下來讓他先過','Someone is stepping out from behind the bus: stop and let them cross'),'danger',2.6,5);}
     if(p.d<=-4.15){p.d=-4.15;p.v=0;p.ph='done';}}
   const on=p.ph==='walk'&&p.d<c.d+hw+2.2&&p.d>c.d-hw-.6;if(on&&front>p.s-1.2&&rear<p.s+.5&&c.speed>.6&&!st.bpNow){st.bpNow=1;st.pedViol=(st.pedViol||0)+1;coach(as19T('前面有人：要停下來讓他先過！','Someone is crossing: stop and let them go first!'),'danger',2,5);}if(!on)st.bpNow=0;
