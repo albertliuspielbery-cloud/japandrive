@@ -41479,6 +41479,8 @@ function st19Pile(){const nr=ST19_P.length,nc=ST19_D.length,R=rng(1919);
  let rs=false;world.traverse(o=>{if(o.isMesh&&o.material===MAT.terrain&&o.receiveShadow)rs=true;});m.receiveShadow=rs;m.name='st19pile';world.add(m);ST19.mesh=m;}
 function st19Wall(s,d){if(s>=ST19.wall)return null;WA.ax=1;WA.sgn=-1;WA.p=ST19.wall-s;WA.kind='snow';return true;}   // 車角退過這條線＝推進雪堆
 {const _b=buildWorld;buildWorld=function(lv){const r=_b.apply(this,arguments);try{ST19.mesh=null;if(lv&&lv.key===ST19.key&&world){st19Pile();const g=lv.gameWall;if(!g||!g._st19){const f=function(s,d){return st19Wall(s,d)||(g?g(s,d):null);};f._st19=true;lv.gameWall=f;}}}catch(e){__elog(e,'start19');}return r;};}
+// 目標：原本寫「開到 85 公尺處」，畫面左上角的剩餘距離卻是 79 公尺（起點 66 → 終點 145）→ 數字從關卡資料算，兩邊一樣
+{const lv=LEVELS.find(l=>l.key===ST19.key);if(lv){const n=Math.round(lv.finishS-lv.startS);lv.goal='往前開 '+n+' 公尺到終點。'+lv.goal.replace(/^.*?。/,'');i18n17('START',lv.goal,'Drive '+n+' m to the finish. Wheelspin plus TRC intervention under 2 seconds is an A, under 8 seconds is a B.');}}
 try{if(L&&L.key===ST19.key&&world)buildWorld(L);}catch(e){__elog(e,'start19 init');}
 if(window.__dojo)window.__dojo.start19={ST19,wall:st19Wall,wallAt:(s,d)=>{const r=wallAt(s,d);return r?{ax:WA.ax,p:WA.p,sgn:WA.sgn,kind:WA.kind}:null;}};
 /* ===== [1.9-START] end ===== */
@@ -41568,7 +41570,7 @@ window.__rate19={RV:RV19,finish:r=>finish(r),lic:()=>gameLicenseHTML(),grant:(..
    ・可以收合成一行：點標題那一列收起／打開，會記住；全部練完、看過鼓勵以後自動收合；已經玩過 5 關以上、還沒排過的人一開始就是一行。
    ・練過就打勾（示範、從中途練習、沒過不算）；選擇和打勾只存在手機裡（snowdojo.trip19）。
    原始碼 tools/trip19/trip19.js，python3 tools/trip19/inject.py。測試 tools/suites/ttrip19.js。 */
-const TP19={key:'snowdojo.trip19',p:null,step:0,d:'',run:false,box:null,max:5,err:0,z:null,cheer:false,lv:null};
+const TP19={key:'snowdojo.trip19',p:null,step:0,d:'',run:false,want:null,box:null,max:5,err:0,z:null,cheer:false,lv:null};
 const TP19_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const TP19_BASE=[['rules','第一次在日本開車先練：靠左、停車再開、平交道','First time in Japan? Keep left, stop signs, rail crossings'],
  ['right18','右轉最容易搞錯：有箭頭燈、沒箭頭燈都練一次','Right turns are easy to get wrong: try them with and without the arrow']];
@@ -41582,7 +41584,7 @@ const TP19_WET=['rain','{m} 月是梅雨季，練雨天煞車和開燈','{M} is 
 const TP19_D={
  hokkaido:{n:['北海道','Hokkaido'],s:['札幌・二世谷・美瑛','Sapporo, Niseko, Biei'],mon:['ice','ice','ice','thaw','ok','ok','ok','ok','ok','deer','first','ice'],c:{
   ice:{l:['市區和山路都會積雪結冰，租車要雪胎','Snow and ice in town and in the mountains. Rent a car with winter tires.'],t:[['bridge','{m} 月北海道路面會結冰，先練黑冰','Roads freeze in Hokkaido in {M}: practice on black ice before you go'],TP19_START,['cross','路口常被車輪磨成鏡面冰，練提早煞車','Junctions get polished into mirror ice: practice braking early'],['white','颳風時會一片白茫茫，練跟著路邊箭頭開','Wind can cause a whiteout: practice following the roadside arrows'],['abs','雪地煞車距離很長，練一腳踩到底','Braking takes much longer on snow: practice pressing hard and holding']],
-   r:[['sapporo','下飛機第一段路：新千歲開進札幌','Your first drive after landing: New Chitose into Sapporo'],['niseko','去二世谷要翻過的山路，越往上雪越大','The mountain road to Niseko, snowier as you climb'],['biei','美瑛、富良野的雪原，下午 4 點左右就天黑','Snowfields of Biei and Furano, dark by about 4 pm']]},
+   r:[['sapporo','下飛機第一段路：新千歲開進札幌','Your first drive after landing: New Chitose into Sapporo'],['niseko','去二世谷要翻過的山路，越往上雪越大','The mountain road to Niseko, snowier as you climb'],['biei','美瑛、富良野的雪原，要在天黑前開完','Snowfields of Biei and Furano: plan to finish before dark']]},
   thaw:{l:['市區多半化雪了，山路早晚還會結冰','Mostly melted in town, but mountain roads still freeze at night'],t:[['bridge','4 月早晚還會結冰，橋上最要小心','It still freezes at night in April, bridges first'],['hwy','北海道景點離得遠，先練高速公路和收費站（ETC）','Sights are far apart in Hokkaido: practice expressways and ETC'],TP19_START],r:[],n:1},
   ok:{l:['路上沒有雪；景點離得遠，一天要開很久','No snow. Sights are far apart, so expect long drives.'],t:[['hwy','北海道景點離得遠，先練高速公路和收費站（ETC）','Sights are far apart in Hokkaido: practice expressways and ETC'],TP19_DARK,TP19_PARK],r:[],n:1},
   deer:{l:['鹿最常衝出來的季節，山上可能下雪','Peak season for deer on the road. Snow is possible in the mountains.'],t:[['abs','10、11 月鹿最常衝出來，練緊急煞車','Deer run out most in October and November: practice emergency braking'],['hwy','北海道景點離得遠，先練高速公路和收費站（ETC）','Sights are far apart in Hokkaido: practice expressways and ETC'],TP19_DARK],r:[],n:1},
@@ -41598,9 +41600,9 @@ const TP19_D={
   no:['八甲田的雪之迴廊 4 月才開，這個月先練基本功','The Hakkoda Snow Corridor opens in April, so practice the basics for this month']},
  tokyo:{n:['東京近郊','Around Tokyo'],s:['富士・箱根・日光','Fuji, Hakone, Nikko'],mon:['ice','ice','ice','ok','ok','rain','rain','ty','ty','leaf','leaf','ice'],c:{
   ice:{l:['市區很少下雪，箱根、日光的山路會結冰','Snow is rare in the city, but Hakone and Nikko roads freeze'],t:[['bridge','{m} 月箱根、日光的山路會結冰，先練黑冰','Hakone and Nikko roads freeze in {M}: practice on black ice before you go'],['hwy','出東京就上高速公路，先練匯入和收費站（ETC）','You leave Tokyo by expressway: practice merging and ETC'],TP19_START],r:[['hakone','冬天清晨的箱根，背陰處會結冰','Hakone on a winter morning, icy in the shade'],['fuji','從東京開到河口湖，首都高、長隧道都有','Tokyo to Lake Kawaguchi: Shuto Expressway and long tunnels']]},
-  ok:{l:['路上沒有雪，第一次自駕也合適','No snow: a good season for a first drive'],t:[['hwy','出東京就上高速公路，先練匯入和收費站（ETC）','You leave Tokyo by expressway: practice merging and ETC'],['city','市區行人和腳踏車多，練停讓','Lots of people and bikes in town: practice giving way'],TP19_PARK],r:[['fuji','從東京開到河口湖，首都高、長隧道都有','Tokyo to Lake Kawaguchi: Shuto Expressway and long tunnels'],['hakone','國道 1 號的髮夾彎，對向有登山巴士','Hairpins on Route 1, with buses coming the other way'],['nikko','日光的山路，20 個髮夾彎上山','Nikko mountain road: 20 hairpins up'],['nikko2','日光下山 28 個彎，練引擎煞車（B 檔）','28 bends down from Nikko: practice engine braking (B)']]},
-  rain:{l:['梅雨季，常常下雨','Rainy season'],t:[TP19_WET,['hwy','出東京就上高速公路，先練匯入和收費站（ETC）','You leave Tokyo by expressway: practice merging and ETC'],TP19_PARK],r:[['fuji','從東京開到河口湖，首都高、長隧道都有','Tokyo to Lake Kawaguchi: Shuto Expressway and long tunnels'],['hakone','國道 1 號的髮夾彎，對向有登山巴士','Hairpins on Route 1, with buses coming the other way']]},
-  ty:{l:['颱風季，可能遇到大雨','Typhoon season: heavy rain is possible'],t:[TP19_TY,['hwy','出東京就上高速公路，先練匯入和收費站（ETC）','You leave Tokyo by expressway: practice merging and ETC'],TP19_PARK],r:[['fuji','從東京開到河口湖，首都高、長隧道都有','Tokyo to Lake Kawaguchi: Shuto Expressway and long tunnels'],['hakone','國道 1 號的髮夾彎，對向有登山巴士','Hairpins on Route 1, with buses coming the other way']]},
+  ok:{l:['路上沒有雪，第一次自駕也合適','No snow: a good season for a first drive'],t:[['hwy','出東京就上高速公路，先練匯入和收費站（ETC）','You leave Tokyo by expressway: practice merging and ETC'],['city','市區行人和腳踏車多，練停讓','Lots of people and bikes in town: practice giving way'],TP19_PARK],r:[['fuji','從東京開到河口湖，首都高、長隧道都有','Tokyo to Lake Kawaguchi: Shuto Expressway and long tunnels'],['nikko','日光的山路，20 個髮夾彎上山','Nikko mountain road: 20 hairpins up'],['nikko2','日光下山 28 個彎，練引擎煞車（B 檔）','28 bends down from Nikko: practice engine braking (B)']]},
+  rain:{l:['梅雨季，常常下雨','Rainy season'],t:[TP19_WET,['hwy','出東京就上高速公路，先練匯入和收費站（ETC）','You leave Tokyo by expressway: practice merging and ETC'],TP19_PARK],r:[['fuji','從東京開到河口湖，首都高、長隧道都有','Tokyo to Lake Kawaguchi: Shuto Expressway and long tunnels'],['nikko','日光的山路，20 個髮夾彎上山','Nikko mountain road: 20 hairpins up']]},
+  ty:{l:['颱風季，可能遇到大雨','Typhoon season: heavy rain is possible'],t:[TP19_TY,['hwy','出東京就上高速公路，先練匯入和收費站（ETC）','You leave Tokyo by expressway: practice merging and ETC'],TP19_PARK],r:[['fuji','從東京開到河口湖，首都高、長隧道都有','Tokyo to Lake Kawaguchi: Shuto Expressway and long tunnels'],['nikko','日光的山路，20 個髮夾彎上山','Nikko mountain road: 20 hairpins up']]},
   leaf:{l:['紅葉季，山路車多，濕落葉會滑','Autumn leaves: busy mountain roads, slippery wet leaves'],t:[['hwy','出東京就上高速公路，先練匯入和收費站（ETC）','You leave Tokyo by expressway: practice merging and ETC'],TP19_DARK,TP19_PARK],r:[['nikko','日光紅葉季的山路，20 個髮夾彎上山','Nikko in autumn: 20 hairpins up'],['nikko2','日光下山 28 個彎，練引擎煞車（B 檔）','28 bends down from Nikko: practice engine braking (B)'],['fuji','從東京開到河口湖，首都高、長隧道都有','Tokyo to Lake Kawaguchi: Shuto Expressway and long tunnels']]}}},
  chubu:{n:['中部','Chubu'],s:['白川鄉・輕井澤','Shirakawa-go, Karuizawa'],mon:['ice','ice','ice','cold','ok','rain','rain','ok','ty','ok','cold','ice'],c:{
   ice:{l:['白川鄉、輕井澤會積雪結冰，租車要雪胎','Snow and ice in Shirakawa-go and Karuizawa. Rent a car with winter tires.'],t:[['bridge','{m} 月白川鄉、輕井澤會結冰，先練黑冰','Shirakawa-go and Karuizawa freeze in {M}: practice on black ice before you go'],TP19_START,['down','山路下坡長，練引擎煞車（B 檔）','Long mountain descents: practice engine braking (B)'],['mtnsnow','山路大雪時的上坡、下坡和會車','Climbing, descending and passing in heavy mountain snow']],r:[['gifu','名古屋開到白川鄉，出隧道就是雪','Nagoya to Shirakawa-go: snow at the tunnel exits'],['karuizawa','成田開到輕井澤，最後是雪地上坡','Narita to Karuizawa, ending with a snowy climb']]},
@@ -41675,7 +41677,7 @@ function tp19List(){try{const v=String(tp19Sea());if(TP19.lv!==v){TP19.lv=v;g20C
 // 沒有排練習時標題回到原本的寫法
 function tp19Head(){const h=[...document.querySelectorAll('#gmPane_check section.panel h2')].find(h=>/上路前（(雪地|一般)版）/.test(gameTxt(h)));if(h){g20Check();u26Check();}}
 /* ---------- 畫面 ---------- */
-function tp19Go(k){const i=LEVELS.indexOf(tp19Lv(k));if(i<0)return;openBrief(i);TP19.run=state==='brief';}
+function tp19Go(k){const i=LEVELS.indexOf(tp19Lv(k));if(i<0)return;openBrief(i);TP19.run=state==='brief';TP19.want=!TP19.run&&tp19Lock(k)?k:null;}   // want＝從清單點了完整版的關，正在看解鎖那一頁
 function tp19Btn(p,cls,fn,html){const b=gameEl('button',cls,html||null,p);b.type='button';b.addEventListener('click',()=>{try{gameSfx('tap');}catch(e){}fn();});return b;}
 function tp19Render(){tp19Draw();tp19List();}
 function tp19Draw(){try{const pane=$('gmPane_check');if(!pane)return;let el=$('tp19');if(!el){el=gameEl('section','tp19',null,null);el.id='tp19';el.setAttribute('aria-label','幫我排練習');}if(pane.firstElementChild!==el)pane.insertBefore(el,pane.firstElementChild);
@@ -41717,9 +41719,12 @@ i18n17o('TRIP',{'上路前（雪地版）':'Before you drive (snow list)','上�
 {const _f=finish;finish=function(res){const demo=guide.demo,prac=guide.practice;const r=_f.apply(this,arguments);try{const lv=LEVELS[levelIdx],P=TP19.p;if(demo||!P||!lv||!res)return r;const k=P.k.find(k=>tp19Lv(k)===lv);if(!k)return r;
   if(res.grade!=='X'&&!prac){P.done[k]=1;tp19Save();}
   // 從這張清單開的關：過關後「下一關」接清單的下一個（沒有就照原本的）
-  if(TP19.run&&res.grade!=='X'){const nx=tp19Next(),l=nx&&tp19Lv(nx),nb=$('rsNext');if(l&&nb){nb.hidden=false;nb.dataset.next=l.key;nb.classList.remove('iap-locked');nb.removeAttribute('aria-label');nb.textContent='下一關：'+l.name;if((res.grade==='A'||res.grade==='—')&&$('rsTodo'))$('rsTodo').textContent='過關！下一關「'+l.name+'」：'+(l.short||'');}}}catch(e){tp19Log(e,'finish');}return r;};}
+  if(TP19.run&&res.grade!=='X'){const nx=tp19Next(),l=nx&&tp19Lv(nx),nb=$('rsNext');if(l&&nb){nb.hidden=false;nb.dataset.next=l.key;nb.classList.remove('iap-locked');nb.removeAttribute('aria-label');nb.textContent='下一關：'+l.name;if((res.grade==='A'||res.grade==='—')&&$('rsTodo'))$('rsTodo').textContent='過關！下一關「'+l.name+'」：'+(l.short||'');u26Result(res);}}}catch(e){tp19Log(e,'finish');}return r;};}   // u26Result：按鈕排回「下一關」＋一行小字關卡名（太長就省略），不然整串字會把按鈕撐高、蓋住評語
 {const _g=gameResetProgress;gameResetProgress=function(){TP19.p=null;TP19.step=0;TP19.z=null;TP19.cheer=false;tp19Save();const r=_g.apply(this,arguments);tp19Render();return r;};}
 {const _r=iapRefresh;iapRefresh=function(){const r=_r.apply(this,arguments);tp19Render();return r;};}
+// 從清單點完整版的關、解鎖後直接進到那一關：接回清單（只看結果，付款流程不動）。沒買就關掉那一頁＝不接
+{const _g=iapGrant;iapGrant=function(){const k=TP19.want,r=_g.apply(this,arguments);if(k){TP19.want=null;if(IAP.owned&&state==='brief'&&LEVELS[levelIdx]===tp19Lv(k))TP19.run=true;}return r;};}
+{const _c=iapClose;iapClose=function(){if(!IAP.owned)TP19.want=null;return _c.apply(this,arguments);};}
 {const st=document.createElement('style');st.id='tp19css';st.textContent=
  '.tp19{display:block;margin:0 0 22px;color:var(--fg)}.tp19[data-z="1"]{margin-bottom:16px}'+
  '.tp19-hd h2{flex:1;min-width:0}.tp19-fold{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:44px;padding:4px 0;border:0;background:transparent;color:var(--fg);font:inherit;text-align:left;cursor:pointer}.tp19-fold>span:first-child{font-weight:800;white-space:nowrap}'+
@@ -42195,7 +42200,7 @@ const BLD_SCR={jp:BLD_SC,
  // 山裡、溫泉街、輕井澤：木板、米白、茶，少鮮豔
  yama:bSC([['wod','#9c8672','mor','#efe8d9'],['mor','#eee7d8'],['sid','#cdbd9f'],['wod','#87745f'],['mor','#e4d5b4'],['sid','#ddd8cc','sid','#a9b0ac'],['til','#a08468','mor','#ebe2ce'],['mor','#f2ede2','wod','#93806b'],['sid','#b8a78c'],['mor','#dccba6']])};
 // 哪一關是哪裡（沒列的關沒有街道房子，完全不經過這一段）
-const BLD_REG={city:'jp',park:'jp',rain:'jp',school17:'jp',rent17:'jp',jnav17:'jp',right18:'jp',hwy:'jp',icmiss17:'jp',kyushu:'jp',fuji:'yama',nikko:'yama',nikko2:'yama',hakone:'yama',gifu:'yama',karuizawa:'yama',kyoto:'kyo',okinawa:'oki',sapporo:'hok',biei:'hok',citysnow:'hok',rules:'hok'};
+const BLD_REG={city:'jp',park:'jp',rain:'jp',school17:'jp',rent17:'jp',jnav17:'jp',right18:'jp',hwy:'jp',icmiss17:'jp',kyushu:'jp',aso:'jp',fuji:'yama',nikko:'yama',nikko2:'yama',hakone:'yama',gifu:'yama',karuizawa:'yama',kyoto:'kyo',okinawa:'oki',sapporo:'hok',biei:'hok',citysnow:'hok',rules:'hok'};
 const BLD_CS={mor:2,sid:0,til:7,wod:1,con:3},BLD_CV={mor:'wPla',sid:'wSid',til:'wTile',wod:'wWood',con:'wCon'};
 function bldSc(){const a=BLD_SCR[BLD.reg]||BLD_SC;return a[(BLD.sc=(BLD.sc||0)+1,(BLD.sc*3+(BLD.sc/10|0))%10)];}
 function bldRegOf(lv){if(!lv||lv.quiz||lv.pad)return'';if(lv.endless){if(!(typeof v21sOn==='function'&&v21sOn(lv)))return'';return lv._reg23==='okinawa'?'oki':'yama';}return BLD_REG[lv.key]||'';}
@@ -43240,7 +43245,7 @@ window.__rail19={RL19,stat:()=>({on:RL19.on,ch:RL19.ch.length,nv:RL19.nv,tri:RL1
 /* ===== [1.9-RAIL] end ===== */
 /* ===== [1.9-ASO] 新路線「熊本機場 → 牛奶之路 → 阿蘇大觀峰」（初夏早上；熱門路線 group:'trip'，完整版才能玩） =====
    設計、分段、事實來源：tools/aso19/設計.md。原始碼 tools/aso19/p1～p3，python3 tools/aso19/inject.py 放到檔尾。
-   路線（遊戲內壓縮 2.9 km）：市區 → 国道57號路口 → 山腳的牧場（乳牛）→ 牛奶之路上坡彎道（杉樹林，對向的車會切進來）→ 起霧的彎 → 出霧，外輪山稜線草原（赤牛、自行車）→ 大觀峰停車場（從巴士後面走出來的人）。
+   路線（遊戲內壓縮 2.9 km）：市區 → 國道57號路口 → 山腳的牧場（乳牛）→ 牛奶之路上坡彎道（杉樹林，對向的車會切進來）→ 起霧的彎 → 出霧，外輪山稜線草原（赤牛、自行車）→ 大觀峰停車場（從巴士後面走出來的人）。
    重用：日光的地形／樹／教練方向盤（NK_KEYS 加 'aso'）、停車格、黃色中央線（yellowC）、下雨關的「燈」按鈕（g19hl）、人形、觀光巴士（BG_COACH）。
    地形自己算：asH(列, 離路中心) 一個高度函數，每側 AS_NC 欄；草原的起伏用世界座標的雜訊，彎道前後接得起來。
    草地顏色只用頂點顏色（asCol），材質仍是 MAT.terrain → 草地那一段（[1.9-GND]）的紋理直接套得上，這裡沒有自己的草地著色器。
@@ -43255,7 +43260,7 @@ if(AS_ON)NK_KEYS.add(AS_KEY);
 /* ---------- 路線：分段（單位 m；r>0 左彎） ---------- */
 const AS_SEG=[
  {len:130},{len:110,r:-340},{len:180},                                                                                    // A 市區 0–420
- {len:120},{len:90,r:260},{len:170},                                                                                      // B 国道57號附近 420–800
+ {len:120},{len:90,r:260},{len:170},                                                                                      // B 國道57號附近 420–800
  {len:60},{len:90,r:-95},{len:55},{len:100,r:90},{len:50},{len:85,r:-85},{len:50},{len:95,r:100},{len:55},                // C 上坡彎道 800–1440
  {len:70},{len:90,r:-110},{len:60},{len:95,r:120},{len:65},{len:80,r:-140},{len:60},                                      // D 起霧 1440–1960
  {len:100},{len:130,r:-230},{len:70},{len:100,r:260},{len:50},{len:140,r:-200},{len:110},                                 // E 稜線草原 1960–2660
@@ -43265,7 +43270,7 @@ const AS_FOG=[1500,1950];
 const AS_PAST=[606,756];         // 還沒上坡的牧場（兩側，乳牛）
 const AS_LOT=[2702,2812];        // 停車場（左側）
 const AS_ENT=[2694,2816];        // 停車場左側打開的範圍（兩頭有橫的圍籬）
-const AS_X=560;                  // 国道57號的號誌路口
+const AS_X=560;                  // 國道57號的號誌路口
 const asSS=(a,b,x)=>CM.ss(a,b,x);
 function asGr(s){const P=AS_P;if(s<P.B)return .004;if(s<P.C)return lerp(.01,.03,asSS(600,P.C,s));if(s<P.D)return .066;if(s<P.E)return lerp(.055,.03,asSS(1800,P.E,s));
  return asKn(AS_GR,s);}
@@ -43323,7 +43328,7 @@ function asTerrain(lv){v19RmTerrain();const N=pts.length,P=asProf(lv),NR=Math.ce
 function asFill(lv){const P=AS_P,Q=[];for(let i=0;i<pts.length;i+=6)Q.push(pts[i]);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of Q)if(p.s>P.C-40&&p.s<P.E-40){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
  x0-=190;x1+=190;z0-=190;z1+=190;const st=14,nc=Math.ceil((x1-x0)/st)+1,nr=Math.ceil((z1-z0)/st)+1;
  const g=splitGrid(nr,nc,(r,c)=>{const x=x0+c*st,z=z0+r*st;let b=null,bd=1e18;for(const p of Q){const e=(p.x-x)**2+(p.z-z)**2;if(e<bd){bd=e;b=p;}}const ad=Math.sqrt(bd),sd=(x-b.x)*Math.cos(b.h)-(z-b.z)*Math.sin(b.h)>0?1:-1,h=asH(b.s,sd,Math.min(ad,215),x,z)-5-90*asSS(P.E-150,P.E-50,b.s)-70*asSS(175,240,ad);
-  return{x,y:b.y+h,z,c:asCol(P.C+300,sd,9,60,h,.7,x,z),u:x/9,v:z/9};},MAT.terrain,60);g.visible=false;g.userData.asP=6;world.add(g);AS19.fill=g;}
+  return{x,y:b.y+h,z,c:asCol(P.C+300,sd,9,60,h,.7,x,z),u:x/9,v:z/9};},MAT.terrain,60);{const n=nr*nc,qa=new THREE.BufferAttribute(new Float32Array(n*2),2),wa=new THREE.BufferAttribute(new Uint8Array(n*4),4,true);for(const m of g.children){m.geometry.setAttribute('gq',qa);m.geometry.setAttribute('gw',wa);}}g.visible=false;g.userData.asP=6;world.add(g);AS19.fill=g;}
 // 接 [1.9-GND] 草地：自己指定哪裡是草（gw）、沿坡面的座標（gq）；沒有那一段時只是多兩個用不到的值。w＝保留一半頂點顏色（嫩綠、雲影、林床都在頂點顏色裡）
 function asGw(grp,side,P,NR){const N=pts.length,q=new Float32Array(NR*AS_NC*2),w=new Uint8Array(NR*AS_NC*4),b=v=>clamp(v,0,1)*255;
  for(let r2=0;r2<NR;r2++){const r=Math.min(r2*2,N-1),p=pts[r],F=P[r],ch=Math.cos(p.h),sh=Math.sin(p.h),urb=F.kind==='urban',rim=Math.max(asSS(AS_P.E-40,AS_P.E,p.s),asOpen(p.s)?1:0),fw=asSS(AS_P.C-80,AS_P.C+10,p.s)*(1-asSS(AS_P.E-190,AS_P.E-30,p.s));let g=0;
@@ -43331,7 +43336,8 @@ function asGw(grp,side,P,NR){const N=pts.length,q=new Float32Array(NR*AS_NC*2),w
    w[i*4]=urb?b(asSS(40,70,d)):c<1?b(rim):c<3?b(rim):255;const st=c>4?Math.abs(F.H[c]-F.H[c-1])/Math.max(.3,d-F.D[c-1]):0,cl=asSS(.42,.78,st)*rim;w[i*4+1]=c>8?255*(1-cl):0;w[i*4+2]=b((g-1.25*(1-rim))/40);w[i*4+3]=b(Math.max(cl,lerp(lerp(.30,.52,rim),1,fw*asSS(5.2,8,d))));}}
  const qa=new THREE.BufferAttribute(q,2),wa=new THREE.BufferAttribute(w,4,true);for(const m of grp.children){m.geometry.setAttribute('gq',qa);m.geometry.setAttribute('gw',wa);}}
 // 草原上「街景」當作沒有（land 回 coast），但路邊的草葉要長：只有做草葉的那一刻當成草地
-queueMicrotask(()=>{if(typeof gndTufts!=='function')return;const _t=gndTufts;gndTufts=function(lv,cf){if(!asIs(lv))return _t(lv,cf);const l=lv.land;lv.land=(s,sd)=>asOpen(s)&&!(sd>0&&s>AS_LOT[0]-12&&s<AS_LOT[1]+10)?'grass':'coast';try{return _t(lv,cf);}finally{lv.land=l;}};});
+queueMicrotask(()=>{if(typeof gndTufts!=='function')return;const _t=gndTufts;gndTufts=function(lv,cf){if(!asIs(lv))return _t(lv,cf);const l=lv.land;lv.land=(s,sd)=>asOpen(s)&&!(sd>0&&s>AS_LOT[0]-12&&s<AS_LOT[1]+10)?'grass':'coast';const g=gndRowFn;gndRowFn=function(){const at=g.apply(this,arguments);return(s,si,e,q)=>at(s,si,e+.36,q);};   // 這裡的地形從路面底下穿出來（第 0 欄在 3.66 公尺）→ 草叢往外 36 公分，不然會從柏油邊長出來
+ try{return _t(lv,cf);}finally{lv.land=l;gndRowFn=g;}};});
 // 車燈照地面、地形高度查詢用的替身（同 nkVisTerr，欄數不同）
 {const _v=nkVisTerr;nkVisTerr=function(lv){if(!asIs(lv))return _v(lv);const N=pts.length,cols=AS_NC,P=asProf(lv);AS19.terr.forEach((g,gi)=>{const sd=gi?-1:1,SC=g.children[0].geometry.attributes.color.array,pos=new Float32Array(N*cols*3),col=new Float32Array(N*cols*3);
   for(let r=0;r<N;r++){const p=pts[r],F=P[gi][r],ch=Math.cos(p.h),sh=Math.sin(p.h),r2=Math.min(r>>1,SC.length/3/cols-1);for(let c=0;c<cols;c++){const k=(r*cols+c)*3,d=F.D[c],q=(r2*cols+c)*3;pos[k]=p.x+sd*d*ch;pos[k+1]=(r&1&&r+1<N)?(pts[r-1].y+P[gi][r-1].H[c]+pts[r+1].y+P[gi][r+1].H[c])/2:p.y+F.H[c];pos[k+2]=p.z-sd*d*sh;for(let j=0;j<3;j++)col[k+j]=SC[q+j];}}
@@ -43341,7 +43347,14 @@ queueMicrotask(()=>{if(typeof gndTufts!=='function')return;const _t=gndTufts;gnd
 const AS_FD=4.8;
 const asOpen=s=>s>AS_P.E-30||s>AS_PAST[0]-8&&s<AS_PAST[1]+6;   // 牧場、草原：街景系統的灌木、雜物都不放
 function asFence(s,side){const P=AS_P;if(s>=AS_PAST[0]&&s<=AS_PAST[1])return true;if(s<P.E-6||s>AS_P.END-6)return false;if(side>0&&s>AS_ENT[0]&&s<AS_ENT[1])return false;return true;}
-{const _w=v19Wall;v19Wall=function(s,d){if(!asIs(L)||s<0||s>totalLen)return _w(s,d);const sd=d>0?1:-1;if(sd>0&&s>AS_ENT[0]&&s<AS_ENT[1]){if(d<=8.7)return false;WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(!asFence(s,sd))return _w(s,d);const ad=Math.abs(d),lim=AS_FD-.12;if(ad<=lim)return false;WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind='rail';return true;};}
+// 停車場兩頭的邊：路邊的線在 4.7 公尺、停車場裡退到 8.7 公尺。原本退出停車場那一步，車子突然「在圍籬後面 3 公尺」，一格就被橫推回馬路上
+//   → 改成牆角：從裡面退出去就被橫的圍籬前後擋住（沿路方向），從路上靠過去照樣是路邊那條線；看哪一邊比較淺就用哪一邊，兩邊接得起來、不會跳
+function asLotEnd(s,d,A,B,lim){const p=d-lim;if(p<=0)return false;const q=s<A?A-s:s-B;if(q<p){WA.ax=1;WA.sgn=s<A?-1:1;WA.p=Math.max(q,1e-4);}else{WA.ax=0;WA.sgn=1;WA.p=p;}WA.kind='rail';return true;}
+{const _w=v19Wall;v19Wall=function(s,d){if(!asIs(L)||s<0||s>totalLen)return _w(s,d);const sd=d>0?1:-1;if(sd>0&&s>=AS_ENT[0]&&s<=AS_ENT[1]){if(d<=8.7)return false;WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(!asFence(s,sd))return _w(s,d);const ad=Math.abs(d),lim=AS_FD-.12;if(ad<=lim)return false;if(sd>0)return asLotEnd(s,d,AS_ENT[0],AS_ENT[1],lim);WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind='rail';return true;};}
+// 富士、日光、箱根、京都的停車場是同一種邊（1.8.1 就有：倒車退出去會被彈開、判打轉）→ 同一個牆角
+{const _w=v19Wall;v19Wall=function(s,d){const r=_w(s,d);if(r!==true||WA.ax||WA.kind!=='rail'||!(d>0)||asIs(L))return r;const lv=L,E=lv&&(lv.key==='fuji'?lv.fj:lv.key==='kyoto'?lv.ky:nkIs(lv)?lv.nk:null),O=E&&E.LOT;if(!O||s>=O[0]&&s<=O[1])return r;return asLotEnd(s,d,O[0],O[1],d-WA.p);};}
+// 停車場兩頭多出來的 8 公尺（2694～2702、2812～2816）離路遠，原本會當成路邊的新雪：會打滑、儀表寫「新雪」→ 初夏沒有雪，一律照路面
+{const _s=surfAt;surfAt=function(s,d){const k=_s(s,d);return asIs(L)&&!GSURF_OV&&(k==='snow'||k==='fresh'||k==='ice'||k==='slush'||k==='pack')?L.surf(s):k;};}
 /* ---------- 樹、季節、地區 ---------- */
 VIS4_MIX[AS_KEY]={con:[[0,.7],[5,.3]],toDec:.3,dec:[[15,.9],[16,.1]],und:[[24,.6],[22,.4]],snow:0};
 F24_REG[AS_KEY]={con:[['cedar',1]],brd:[['broad',.6],['camphor',.4]]};
@@ -43356,7 +43369,7 @@ G20_REGION[AS_KEY]='熊本';GTOPIC[AS_KEY]='熊本';USE[AS_KEY]=['油門','煞�
 /* ---------- 路線物件 ---------- */
 function asRoute(){const P=AS_P,TT=P.END;
  const E={arcs:[],HP0:0,HPEND:TT,kana0:0,up:true,as:1,LOT:AS_LOT.slice(),SLOT:{s:2762,d:6.35},TWO:TT,BUS:0,frost:[],leafOn:[],leafSkip:[],oneWay:[],urban:[[30,360]],urbanL:[],fog:AS_FOG.slice(),TUN:null,LAKE:null,AKE:null};
- const lv=v19Lv({key:AS_KEY,name:as19T('熊本機場 → 牛奶之路・大觀峰','Kumamoto Airport → Milk Road & Daikanbo'),tag:as19T('路線 · 熊本','Route · Kumamoto'),cardN:'AS',region:AS_KEY,lat:32.99,lng:131.06,season:'summer',tod:'day',weather:'clear',g19hl:true,
+ const lv=v19Lv({key:AS_KEY,name:as19T('熊本機場 → 牛奶之路・大觀峰','Kumamoto Airport → Milk Road & Daikanbo'),tag:as19T('路線 · 熊本','Route · Kumamoto'),cardN:'AS',region:AS_KEY,lat:32.99,lng:131.06,season:'summer',tod:'day',todDay:false,weather:'clear',g19hl:true,
   short:as19T('初夏的阿蘇：杉樹林裡的上坡彎，山上突然起霧，一出霧就是整片草原，右邊是破火山口和五岳，路邊有赤牛。最後停進大觀峰的停車場。','Early summer in Aso: uphill bends through cedars, sudden fog near the top, then open grassland with the caldera and the five peaks on your right and red cattle by the road. Finish in the Daikanbo car park.'),
   segs:AS_SEG.map(x=>Object.assign({},x)),surf:()=>'dry',grade:asGr,shade:[],crossings:[AS_X],nk:E,urban:E.urban,cityBlocks:true,roofCol:0x55595e,
   startS:20,finishS:E.SLOT.s+30,parkS:E.LOT[0]-6,slot:E.SLOT,fogZones:[{s0:AS_FOG[0],s1:AS_FOG[1],d:.046}],noShops:true,vents:[],
@@ -43364,9 +43377,9 @@ function asRoute(){const P=AS_P,TT=P.END;
   signs:[{s:P.C-50,sym:'curveR',plate:'急カーブ 連続',say:as19T('連續彎道：彎前的直線先放慢','Bends ahead: slow down on the straight before each one')},{s:AS_FOG[0]-70,sym:'curveR',plate:'霧 走行注意',say:as19T('前面山上有霧：先開近光燈','Fog higher up: put your low beams on now')}],
   boards:[],
   zones:[{s:0,name:as19T('熊本機場出發','Leaving Kumamoto Airport'),say:as19T('從熊本機場出發，往阿蘇走','From Kumamoto Airport toward Aso')},
-         {s:P.B,name:as19T('国道57號附近','Near Route 57'),say:as19T('過了國道 57 號的路口，前面就是牛奶之路','Past the Route 57 junction, the Milk Road starts')},
+         {s:P.B,name:as19T('國道57號附近','Near Route 57'),say:as19T('過了國道 57 號的路口，前面就是牛奶之路','Past the Route 57 junction, the Milk Road starts')},
          {s:AS_PAST[0]-14,name:as19T('山腳的牧場','Dairy pasture'),say:as19T('兩邊是牧場：圍籬裡黑白花的是乳牛','Pasture on both sides: the black-and-white ones are dairy cows')},
-         {s:P.C-30,name:as19T('牛奶之路・上坡彎道','Milk Road: uphill bends'),say:as19T('上坡彎道：靠左、不壓中線，對向的車有時會切進來','Uphill bends: keep left and off the center line; oncoming cars sometimes cut in')},
+         {s:P.C-30,name:as19T('牛奶之路・上坡彎道','Milk Road: uphill bends'),say:as19T('上坡彎道：入彎 40 以下、靠左；對向的車有時會切進來','Uphill bends: enter at 40 or less and keep left; oncoming cars sometimes cut in')},
          {s:P.D+20,name:as19T('起霧','Fog'),say:as19T('起霧了：近光燈和霧燈打開，放慢，看中線和護欄','Fog: low beams and fog lights on, slow down, follow the center line and guardrail')},
          {s:P.E-14,name:as19T('外輪山草原','Grassland on the caldera rim'),say:as19T('出霧了！右邊就是阿蘇的破火山口','Out of the fog! The Aso caldera is on your right')},
          {s:P.F-60,name:as19T('大觀峰','Daikanbo'),say:as19T('大觀峰停車場在左邊：慢慢進去，看觀光巴士旁邊有沒有人走出來','Daikanbo car park on the left: go in slowly and watch for people stepping out by the tour buses')}],
@@ -43377,7 +43390,7 @@ function asRoute(){const P=AS_P,TT=P.END;
         as19T('起霧：近光燈加霧燈，不要開遠光，會一片白。','In fog use low beams and fog lights, not high beams: they just light up the fog.'),
         as19T('想看風景就等停車場，不要邊開邊看，也不要停在路上。','Save the view for the car park: don\'t gaze while driving or stop on the road.'),
         as19T('停車場裡慢慢開：巴士旁邊隨時會有人走出來。','Go slowly in the car park: people may step out from beside a bus.')],
-  goal:as19T('穿過霧裡的彎，開過草原，在大觀峰停好車。霧裡開近光燈、時速 35 以下。','Get through the foggy bends, cross the grassland and park at Daikanbo. In fog: low beams, 35 or less.'),
+  goal:as19T('穿過霧裡的彎，開過草原，在大觀峰停好車。上坡入彎 40 以下、對向的車切進來時 32 以下、霧裡開近光燈而且 35 以下、超越自行車留 1 公尺、經過巴士 20 以下是 A。','Get through the foggy bends, cross the grassland and park at Daikanbo. For an A: 40 or less into the uphill bends, 32 or less when the oncoming car cuts in, low beams and 35 or less in the fog, 1 m when passing the cyclist and 20 or less past the bus.'),
   evalParts:[ASE_curve,ASE_cut,ASE_fog,ASE_light,ASE_cyc,ASE_ped,FJE_slot,V19E.close],
   v19extra(l){nkBuild(l);}});
  lv.land=(s,side)=>s>30&&s<360&&!(Math.abs(s-AS_X)<14)?'urban':asOpen(s)?'coast':'grass';
@@ -43477,8 +43490,8 @@ const AS_F={dome:null,mist:null,gl:null,tx:null};
 const asFogK=()=>asIs(L)&&world&&state!=='menu'?clamp(gameFogAt(L,sim.s)/.02,0,1):0;
 // 天空：地平線＝霧的顏色（東西照樣淡進去），往上慢慢變亮；1 個 draw call，霧裡才畫（這時候原本的天空、雲、遠山都收起來）
 function asDome(){if(AS_F.dome)return AS_F.dome;const m=new THREE.Mesh(new THREE.SphereGeometry(180,20,10,0,Math.PI*2,0,Math.PI*.56),new THREE.ShaderMaterial({depthWrite:false,depthTest:false,fog:false,side:THREE.BackSide,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,
-  uniforms:{hor:{value:new THREE.Color()},sunD:{value:new THREE.Vector3(0,1,0)},k:{value:0}},vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform vec3 hor,sunD;uniform float k;varying vec3 vD;void main(){vec3 d=normalize(vD);float u=smoothstep(.03,.62,d.y),s=max(dot(d,sunD),0.);vec3 c=mix(hor,vec3(.845,.880,.905),u*.85)+vec3(.17,.155,.12)*pow(s,3.)*smoothstep(.0,.35,d.y);gl_FragColor=linearToOutputTexel(vec4(sRGBToLinear(vec4(min(c,vec3(1.)),1.)).rgb,k));}'}));
+  uniforms:{hor:{value:new THREE.Color()},sunD:{value:new THREE.Vector3(0,1,0)},k:{value:0},top:{value:new THREE.Color(.845,.880,.905)},sk:{value:1}},vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+  fragmentShader:'uniform vec3 hor,sunD,top;uniform float k,sk;varying vec3 vD;void main(){vec3 d=normalize(vD);float u=smoothstep(.03,.62,d.y),s=max(dot(d,sunD),0.);vec3 c=mix(hor,top,u*.85)+sk*vec3(.17,.155,.12)*pow(s,3.)*smoothstep(.0,.35,d.y);gl_FragColor=linearToOutputTexel(vec4(sRGBToLinear(vec4(min(c,vec3(1.)),1.)).rgb,k));}'}));
  m.renderOrder=-1.9;m.frustumCulled=false;m.visible=false;m.userData.g8=true;m.material.userData.shared=true;scene.add(m);return AS_F.dome=m;}
 // 霧團：路兩側和路面上，慢慢飄；太近的淡掉（不會糊在鏡頭上）、遠的跟著霧淡掉。1 個 draw call
 function asMistTex(){if(AS_F.tx)return AS_F.tx;const R=rng(19301),t=canvasTex(128,128,(g,W,H)=>{g.clearRect(0,0,W,H);for(let i=0;i<46;i++){const a=R()*6.283,r=Math.sqrt(R())*38,x=64+Math.cos(a)*r*1.05,y=64+Math.sin(a)*r*.62,q=10+R()*17,o=g.createRadialGradient(x,y,0,x,y,q);o.addColorStop(0,'rgba(255,255,255,.17)');o.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=o;g.fillRect(x-q,y-q,q*2,q*2);}});return AS_F.tx=t;}
@@ -43492,9 +43505,10 @@ function asMistBuild(lv){const R=rng(19302),P=[],A=[],add=(s,d,y,w,h,a)=>{const 
  const m=new THREE.Mesh(g,mt);m.frustumCulled=false;m.renderOrder=5;m.visible=false;m.userData.asP=5;m.userData.g8=true;m.userData.lbNo=1;world.add(m);AS_F.mist=m;}
 // 霧裡的車燈：燈比車身穿得更遠——先看到兩點光，靠近才看到車（前車尾燈、對向頭燈；1 個 draw call，只在霧裡）
 const _asG=new THREE.Vector3();
-function asGlow(k){if(!AS_F.gl){if(k<=0)return;const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{px:{value:400}},   // 白天的霧很亮，用「加亮」紅燈會變粉紅 → 用一般混色：中間實、外圈很淡
+function asGlowMk(){if(AS_F.gl)return AS_F.gl;const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,uniforms:{px:{value:400}},   // 白天的霧很亮，用「加亮」紅燈會變粉紅 → 用一般混色：中間實、外圈很淡
    vertexShader:'attribute float sz;attribute vec3 col;varying vec4 vC;uniform float px;void main(){vec4 mv=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*mv;float d=max(-mv.z,.1),s=abs(sz);vC=vec4(col,sz);gl_PointSize=s>0.?clamp(s*px*1.7/d,2.,300.):0.;}',
-   fragmentShader:'varying vec4 vC;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float m=max(vC.r,max(vC.g,vC.b)),f=vC.a>0.?exp(-r*3.2)*smoothstep(1.,.55,r):pow(1.-sqrt(r),2.2);gl_FragColor=linearToOutputTexel(vec4(sRGBToLinear(vec4(vC.rgb/max(m,1e-3),1.)).rgb,clamp(m*f,0.,1.)));}'});m.userData.shared=true;const p=visPoints(32,m);p.renderOrder=6;p.userData.g8=true;scene.add(p);AS_F.gl=p;}const G=AS_F.gl;G.visible=k>0;if(!G.visible)return;const A=G.geometry.attributes,cx=camera.position;let n=0;
+   fragmentShader:'varying vec4 vC;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.)discard;float m=max(vC.r,max(vC.g,vC.b)),f=vC.a>0.?exp(-r*3.2)*smoothstep(1.,.55,r):pow(1.-sqrt(r),2.2);gl_FragColor=linearToOutputTexel(vec4(sRGBToLinear(vec4(vC.rgb/max(m,1e-3),1.)).rgb,clamp(m*f,0.,1.)));}'});m.userData.shared=true;const p=visPoints(32,m);p.renderOrder=6;p.userData.g8=true;p.visible=false;scene.add(p);return AS_F.gl=p;}
+function asGlow(k){if(!AS_F.gl){if(k<=0)return;asGlowMk();}const G=AS_F.gl;G.visible=k>0;if(!G.visible)return;const A=G.geometry.attributes,cx=camera.position;let n=0;
  const put=(o,sd,y,z,r,g,b,s)=>{if(n>=32)return;_asG.set(sd,y,z);o.localToWorld(_asG);A.position.setXYZ(n,_asG.x,_asG.y,_asG.z);A.col.setXYZ(n,r,g,b);A.sz.setX(n++,s);},
   one=(o,dir,brk)=>{   // sz 正＝燈本身、負＝外圈的光暈；col 的最大值＝不透明度
    const D=o&&o.userData.dims;if(!D||!o.visible)return;o.updateMatrixWorld();_asG.setFromMatrixPosition(o.matrixWorld);const fx=o.matrixWorld.elements[8],fz=o.matrixWorld.elements[10],face=(cx.x-_asG.x)*fx+(cx.z-_asG.z)*fz>0,d=_asG.distanceTo(cx);if(d>150)return;const q=k*Math.exp(-Math.pow(d/88,2)),h=k*Math.exp(-Math.pow(d/70,2));   // 面向鏡頭＝頭燈，背向＝尾燈
@@ -43506,9 +43520,11 @@ function asGlow(k){if(!AS_F.gl){if(k<=0)return;const m=new THREE.ShaderMaterial(
  for(let i=n;i<32;i++)A.sz.setX(i,0);A.position.needsUpdate=A.col.needsUpdate=A.sz.needsUpdate=true;const u=G.material.uniforms;u.px.value=renderer.domElement.height*.5;}
 function asFogFrame(){const k=asFogK();if(LB.sh){if(k>.5){LB.sh.visible=false;AS_F.sh=1;}else if(AS_F.sh){LB.sh.visible=true;AS_F.sh=0;}}   // 濃霧裡光是散的，地上不該有清楚的影子
  if(k>0){const K=VIS_SPK.visShK;if(AS_F.k0==null)AS_F.k0=K.value;K.value=AS_F.k0*(1-.72*k);}else if(AS_F.k0!=null){VIS_SPK.visShK.value=AS_F.k0;AS_F.k0=null;}
- if(!AS_F.dome&&k<=0)return;const d=asDome();d.visible=k>.01;if(d.visible){d.position.copy(camera.position);const u=d.material.uniforms;u.hor.value.copy(scene.fog.color);u.k.value=k;if(VIS.sunDir)u.sunD.value.copy(VIS.sunDir);}
- const M=AS_F.mist;if(M&&M.parent){M.visible=k>.02&&QL.lvl<4;if(M.visible){const u=M.material.uniforms;u.t.value=VIS.t||0;u.k.value=k;u.fogD.value=scene.fog.density;u.col.value.copy(scene.fog.color).lerp(_asG2,.55);}}asGlow(k);}
-const _asG2=new THREE.Color(.90,.925,.94);
+ if(!AS_F.dome&&k<=0)return;const d=asDome();d.visible=k>.01;if(d.visible){d.position.copy(camera.position);const u=d.material.uniforms;u.hor.value.copy(scene.fog.color);u.k.value=k;if(VIS.sunDir)u.sunD.value.copy(VIS.sunDir);const T=asFogTod();u.top.value.setRGB(.845,.880,.905);if(T.m<1)u.top.value.lerp(_asG3.copy(scene.fog.color).multiplyScalar(T.up),1-T.m);u.sk.value=T.m;}
+ const M=AS_F.mist;if(M&&M.parent){M.visible=k>.02&&QL.lvl<4;if(M.visible){const u=M.material.uniforms;u.t.value=VIS.t||0;u.k.value=k;u.fogD.value=scene.fog.density;const T=asFogTod();u.col.value.copy(scene.fog.color);if(T.m<1)u.col.value.multiplyScalar(T.up);u.col.value.lerp(_asG2,.55*T.m);}}asGlow(k);}
+const _asG2=new THREE.Color(.90,.925,.94),_asG3=new THREE.Color();
+// 霧上面的亮天、霧團的白是白天的；清晨、黃昏收一半多，夜裡只比霧亮一點點（m＝白天的量、up＝比霧亮幾倍）
+const AS_FTOD={day:{m:1,up:1},dawn:{m:.45,up:1.08},dusk:{m:.25,up:1.08},night:{m:0,up:1.25}},asFogTod=()=>AS_FTOD[TOD.key]||AS_FTOD.day;
 /* ---------- 霧裡的前車、對向車：前車帶你走（看尾燈抓距離），出霧後開到停車場停好；對向車在彎裡亮著燈過來 ---------- */
 function asFogCars(lv,st,c,dt,npc,front,rear){const n=npc.asl1,o=npc.aso1,P=AS_P;
  if(n){if(n.ph==='wait'&&front>1300){if(front>1420)n.ph='gone';else{n.ph='go';n.hide=0;n.s=front+120;n.d=LANE;n.v=30/KMH;}}
@@ -43526,14 +43542,19 @@ const asAz=u=>{const c=2*u-1,a=Math.abs(c);return-Math.sign(c)*(a<.55?a/.55*22:2
 function asPano(){if(AS19.mt)return AS19.mt;const R=520,P=[],U=[],I=[],VS=[0,.19,.38,.60,.80,1],n=40,W=2040;
  for(const h of[0,1]){const o0=P.length/3;for(let i=0;i<=n;i++){const u=h*.5+i/n*.5,a=asAz(u),px=u*W-h*1016;for(const v of VS){const e=asEl(v);P.push(Math.sin(a)*R,Math.tan(e)*R,Math.cos(a)*R);U.push(clamp(px,.5,1023.5)/1024,(h?0:.5)+clamp(v*512,1,511)/1024);}if(i)for(let j=0;j<VS.length-1;j++){const q=o0+i*VS.length+j,p=q-VS.length;I.push(p,p+1,q,p+1,q+1,q);}}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);
- const tx=new THREE.Texture();tx.encoding=THREE.sRGBEncoding;tx.generateMipmaps=false;tx.minFilter=tx.magFilter=THREE.LinearFilter;const im=new Image();im.onload=()=>{tx.image=im;tx.needsUpdate=true;AS19.mtOk=true;};im.src=AS_PANO;
- const m=new THREE.Mesh(g,new THREE.ShaderMaterial({depthWrite:false,depthTest:false,fog:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{map:{value:tx},hor:{value:scene.fog.color},k:{value:0}},
+ const tx=new THREE.Texture();tx.encoding=THREE.sRGBEncoding;tx.generateMipmaps=false;tx.minFilter=tx.magFilter=THREE.LinearFilter;const im=new Image();im.onload=()=>{tx.image=im;tx.needsUpdate=true;AS19.mtOk=true;asPanoUp();};AS19.mtTx=tx;im.src=AS_PANO;
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({depthWrite:false,depthTest:false,fog:false,side:THREE.DoubleSide,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,uniforms:{map:{value:tx},hor:{value:scene.fog.color},k:{value:0},lit:{value:new THREE.Vector3(1,1,1)},shd:{value:new THREE.Vector3(1,1,1)},hz:{value:0}},
   vertexShader:'varying vec2 vU;varying float vE;void main(){vU=uv;vE=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader:'uniform sampler2D map;uniform vec3 hor;uniform float k;varying vec2 vU;varying float vE;void main(){vec4 t=texture2D(map,vU);if(t.a<.004)discard;vec3 c=mix(t.rgb,hor,clamp(.06*smoothstep(.05,-.02,vE)+k,0.,1.));gl_FragColor=linearToOutputTexel(vec4(sRGBToLinear(vec4(c,1.)).rgb,t.a));}'}));
+  fragmentShader:'uniform sampler2D map;uniform vec3 hor,lit,shd;uniform float k,hz;varying vec2 vU;varying float vE;void main(){vec4 t=texture2D(map,vU);if(t.a<.004)discard;vec3 q=sRGBToLinear(vec4(t.rgb,1.)).rgb;q*=mix(shd,lit,smoothstep(.12,.55,dot(q,vec3(.3,.5,.2))));vec3 c=mix(LinearTosRGB(vec4(q,1.)).rgb,hor,clamp(.06*smoothstep(.05,-.02,vE)+hz*smoothstep(-.34,-.03,vE)+k,0.,1.));gl_FragColor=linearToOutputTexel(vec4(sRGBToLinear(vec4(c,1.)).rgb,t.a));}'}));
  m.renderOrder=-1.93;m.frustumCulled=false;m.visible=false;m.material.userData.shared=true;sky.add(m);return AS19.mt=m;}
+// 遠景圖先傳到顯示卡（說明頁、選單的時候；開車中不做，免得頓一下）
+function asPanoUp(){if(AS19.mtUp||!AS19.mtOk||state==='run')return;AS19.mtUp=true;try{renderer.initTexture(AS19.mtTx);}catch(e){asLog(e,'pano up');}}
+// 遠景圖是白天畫的：清晨、黃昏、夜晚用跟遠山同一組明暗（TOD_P 的 mLit、mSh），遠的地方再淡進那時的天色；白天＝原圖
+const AS_TODH={dawn:.34,dusk:.30,night:.30};
+function asPanoTod(u){const P=TOD.P,d=!P||TOD.key==='day';if(d){u.lit.value.set(1,1,1);u.shd.value.set(1,1,1);u.hz.value=0;}else{u.lit.value.set(...P.mLit);u.shd.value.set(...P.mSh);u.hz.value=AS_TODH[TOD.key]||0;}}
 // 只在稜線上看得到（山下、樹林裡、霧裡先藏著；出霧時跟著霧散開淡入）
 function asPanoFrame(){const m=AS19.mt;if(!m)return;const on=asIs(L)&&world&&state!=='menu'&&AS19.mtOk&&sim.s>AS_FOG[0]+150;m.visible=!!on;if(AS19.ring!==!!on){AS19.ring=!!on;(FJ.rings||[]).forEach(r=>{r.visible=!on&&!(r.renderOrder===-2.1&&typeof NIS!=='undefined'&&NIS.ringOff);});}
- if(AS19.ground)AS19.ground.visible=!on;if(on)m.material.uniforms.k.value=clamp(gameFogAt(L,sim.s)/.012,0,1);}
+ if(AS19.ground)AS19.ground.visible=!on;if(on){m.material.uniforms.k.value=clamp(gameFogAt(L,sim.s)/.012,0,1);asPanoTod(m.material.uniforms);}}
 /* ---------- 天空、光：初夏早上，太陽在左後方（跟遠景圖同一個方向，仰角 37°） ---------- */
 const _asSk=new THREE.Color();
 {const _w=visWeatherFrame;visWeatherFrame=function(P){_w(P);if(!asIs(L)||!world||state==='menu'||P.key!=='day')return;try{const f=clamp(gameFogAt(L,sim.s)/.02,0,1);visDome.material.uniforms.top.value.lerp(_asSk.setHex(0x2b6cc0),.62*(1-f));scene.fog.color.lerp(_asSk.setHex(0xbdd6ee),.60*(1-f)).lerp(_asSk.setHex(0xb9c3c9),.88*f);scene.background.copy(scene.fog.color);sun.intensity*=lerp(1.12,.09,f);const q=asSS(AS_FOG[1]-70,AS_FOG[1]+20,sim.s)*(1-f);if(q>0){scene.fog.color.lerp(_asSk.setHex(0xa6c6e6),.55*q);scene.background.copy(scene.fog.color);}hemi.intensity*=lerp(.92,1.34,f);;}catch(e){asLog(e,'sky');}};}
@@ -43546,7 +43567,8 @@ function asSunSet(){if(!asIs(L)||TOD.key!=='day'||!AS19.sun)return;VIS.sunDir=AS
 queueMicrotask(()=>{const _bw=buildWorld;buildWorld=function(lv){const q=asIs(lv);if(!q)AS19.ground=null;const r=_bw.apply(this,arguments);try{if(q)asPost(lv);}catch(e){asLog(e,'post');}return r;};});
 // 遠山三圈在這裡壓低成 0.55 倍；山腳往下的裙邊要補回原本的長度，不然上坡（路面高 20 公尺以上）從樹縫看得到山和地面之間的天空。換一份幾何，離開就換回來
 function asRing(on){for(const m of FJ.rings||[]){const u=m.userData;if(on){if(!u.asG){const P=(u.asG=m.geometry.clone()).attributes.position;for(let i=0;i<P.count;i++)if(P.getY(i)<0)P.setY(i,P.getY(i)/.55);}if(m.geometry!==u.asG){u.asG0=m.geometry;m.geometry=u.asG;}m.scale.y=.55;}else if(u.asG0){m.geometry=u.asG0;u.asG0=null;}}}
-function asPost(lv){if(!world)return;const h=pts[Math.min(pts.length-1,AS_P.F+20)].h;AS19.hf=h;const az=h+108*Math.PI/180,el=37*Math.PI/180;AS19.sun=new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));asSunSet();
+function asPost(lv){if(!world)return;asDome();asGlowMk();asBeam();asPanoUp();   // 霧裡的天空、車燈光點、光束先建好（不顯示）：說明頁預先編譯時一起編，進霧那一刻不會頓
+ const h=pts[Math.min(pts.length-1,AS_P.F+20)].h;AS19.hf=h;const az=h+108*Math.PI/180,el=37*Math.PI/180;AS19.sun=new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el));asSunSet();
  asPano().rotation.y=h-.06;AS19.ring=null;asRing(true);if(scene.fog&&fogBase>.004){fogBase*=AS19.fogK;scene.fog.density*=AS19.fogK;}
  for(const o of world.children)if(o.isMesh&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters.width>=3000&&o.material.isMeshLambertMaterial){AS19.ground=o;break;}}
 function asLod(){const c=camera.position,D=AS19.dress;if(AS19.fill)AS19.fill.visible=sim.s>AS_P.E-40;for(let i=0;i<D.length;i++){const q=D[i],x=q.x-c.x,z=q.z-c.z;q.m.visible=x*x+z*z<q.r*q.r;}}
@@ -43584,7 +43606,7 @@ function asTick(lv,st,c,dt){const P=AS_P,[lf]=carCorners(),front=c.s+lf,kmh=c.sp
  if(!st.fogSaid&&front>AS_FOG[0]-60){st.fogSaid=1;coach(as19T('前面起霧了：燈打開，放慢到 30 左右，看中線和護欄','Fog ahead: lights on, down to about 30, follow the center line and guardrail'),'warn',3.4,4);}
  if(!st.outSaid&&front>P.E+26){st.outSaid=1;coach(as19T('右邊就是破火山口和五岳：想看就等停車場','The caldera and the five peaks are on your right: save the view for the car park'),'info',3.4,2);}
  if(!st.cowSaid&&front>2104){st.cowSaid=1;coach(as19T('圍籬裡的是赤牛，阿蘇的代表','Those are akaushi, the red cattle Aso is known for'),'info',3.2,2);}
- const S=lv.slot;if(!st.slotSaid&&front>S.s-95){st.slotSaid=1;coach(as19T('左邊進停車場，停進黃色框','Turn into the car park on the left and stop in the yellow box'),'info',3.4,4);}
+ const S=lv.slot;if(!st.slotSaid&&front>S.s-95){st.slotSaid=1;coach(as19T('左邊進停車場：經過巴士 20 以下，停進黃色框','Car park on the left: 20 or less past the bus, then stop in the yellow box'),'info',3.4,4);}
  const inS=Math.abs(c.s-S.s)<1.6&&Math.abs(c.d-S.d)<.8&&Math.abs(wrapA(c.psi-c.roadH))<.35;if(inS&&kmh<.5){st.inT=(st.inT||0)+dt;if(st.inT>1){st.parked=1;st.nkDone=1;return true;}}else st.inT=0;
  if(c.s>S.s+17){st.parkMiss=1;st.nkDone=1;return true;}return false;}
 {const _n=nkTick;nkTick=function(lv,st,c,dt){if(asIs(lv)){try{return asTick(lv,st,c,dt);}catch(e){asLog(e,'tick');return false;}}return _n(lv,st,c,dt);};}
@@ -43610,22 +43632,25 @@ function asEvents(lv,st,c,dt,npc,front,rear,kmh){const E=AS_EV,[lf,lr,hw]=carCor
  {const o=npc.asx1;if(o){if(o.ph==='wait'&&front>950){if(front>1040)o.ph='gone';else if(!TR.cars.some(t=>t.active&&t.dir<0&&t.s>front-20)){o.ph='go';o.hide=0;o.s=front+165;o.d=-LANE;o.v=32/KMH;}}
   if(o.ph==='go'){const rel=o.s-2.2-front;let vt=32/KMH,d1=asCutD(o.s);if(rel>-4&&rel<16&&c.d-hw<d1+1.05)d1=Math.max(-LANE,Math.min(d1,c.d-hw-1.05));   // 你佔住了，它會讓回去；還是太擠就停
     if(rel>-1&&rel<9&&c.d-hw<o.d+.95)vt=0;o.v+=clamp(vt-o.v,-5*dt,1*dt);if(o.v<0)o.v=0;const d0=o.d;o.d+=clamp(d1-o.d,-1.1*dt,.9*dt);o.yw=o.v>1?-Math.atan2((o.d-d0)/Math.max(dt,1e-3),o.v):0;o.s-=o.v*dt;
-    if(!st.cutSaid&&o.s-c.s<95){st.cutSaid=1;coach(as19T('對向的車切進來了：靠左、放慢','Oncoming car cutting the bend: keep left and slow down'),'warn',2.8,5);}
+    if(!st.cutSaid&&o.s-c.s<95){st.cutSaid=1;coach(as19T('對向的車切進來了：靠左，放慢到 30','Oncoming car cutting the bend: keep left and slow to 30'),'warn',2.8,5);}
     if(rel<10&&o.s>rear-2){st.cutV=Math.max(st.cutV||0,kmh);if(c.d-hw<.12)st.cutOver=(st.cutOver||0)+dt;}
     if(o.s<rear-60){o.ph='gone';o.hide=1;o.v=0;o.s=1e5;}}}}
- // 2 自行車：時速 15，靠左騎
+ // 2 自行車：時速 15，靠左騎；一直騎到離你 60 公尺以上才收（跟富士那關一樣），你跟在後面它就一直在
  {const k=npc.asbk;if(k){if(k.ph==='wait'&&front>1900&&front<1990){k.ph='ride';k.hide=0;k.s=E.CYC;}
-  if(k.ph==='ride'){const gp=rear-(k.s+.9),inL=c.s>k.s+1&&Math.abs(c.d-k.d)<hw+.5;k.s+=(inL?(gp<1.5?0:gp<8?Math.min(4.2,(gp-1.5)*.7):4.2):4.2)*dt;const rel=k.s-c.s;if(rel<60)st.cycSeen=1;
+  if(k.ph==='ride'){const gp=rear-(k.s+.9),inL=c.s>k.s+1&&Math.abs(c.d-k.d)<hw+.5,w=npc.pasw;let kv=inL?(gp<1.5?0:gp<8?Math.min(4.2,(gp-1.5)*.7):4.2):4.2;
+    if(w&&w.ph==='walk'&&w.d<4.1&&w.d>1.2&&w.s-k.s>.8&&w.s-k.s<5)kv=0;if(k.s>totalLen-8)kv=0;   // 過馬路的人已經走到車道上：自行車等他；路的盡頭停住
+    k.kv=kv;k.s+=kv*dt;const rel=k.s-c.s;if(rel<60)st.cycSeen=1;
     if(!st.cySaid&&rel<58&&front>AS_FOG[1]+10){st.cySaid=1;coach(as19T('前方有自行車：留 1 公尺以上再超，對向有車就先跟在後面','Cyclist ahead: leave at least 1 m to pass, and wait behind if something is coming'),'warn',3,4);}
     if(Math.abs(rel)<(lf+lr)/2+.9&&c.d<k.d){const g=(k.d-.32)-(c.d+hw);if(g<2.6)st.cycGap=Math.min(st.cycGap??9,Math.max(0,g));}
     if(Math.abs(rel)<9){const p=posAt(clamp(k.s,0,totalLen),k.d);if(obbHit(playerOBB(),mkOBB(p.x,p.z,p.h,.9,.32))){if(guide.quiet){st.vHit=1;return true;}c.hitVn=Math.max(c.hitVn,c.speed*.5);c.hitKind='deer';c.hitX=p.x;c.hitZ=p.z;c.hitY=c.y+.8;pendFail('撞到自行車',visLvFail('cyc'));return true;}}
-    if(rel<-60||k.s>E.CYC_END){k.ph='gone';k.hide=1;k.s=1e5;}}}}
+    if(rel<-60||k.s>E.CYC_END&&rel>60){k.ph='gone';k.hide=1;k.s=1e5;}}}}
  // 3 停車場：從巴士後面走出來、過馬路去看風景的人
  {const p=npc.pasw;if(p){if(p.ph==='wait'&&front>E.PED-36&&c.s<E.PED+2)p.ph='walk';
-  if(p.ph==='walk'){const ahead=p.d-(c.d+hw),near=front>p.s-.7&&rear<p.s+.7&&ahead>0&&ahead<1.2;const v=near?0:1.25;p.v=-v;p.d-=v*dt;   // 車已經擋在前面：等車過
+  if(p.ph==='walk'){const ahead=p.d-(c.d+hw),near=front>p.s-.7&&rear<p.s+.7&&ahead>0&&ahead<1.2,k=npc.asbk,bk=k&&k.ph==='ride'&&p.d>4.1&&p.d<4.5&&p.s-k.s>-1.6&&p.s-k.s<17;const v=near||bk?0:1.25;p.v=-v;p.d-=v*dt;   // 車已經擋在前面、自行車快到了：等它過
     if(!st.pedSaid&&p.d<9.6){st.pedSaid=1;coach(as19T('巴士後面有人走出來：停下來讓他先過','Someone is stepping out from behind the bus: stop and let them cross'),'danger',2.6,5);}
     if(p.d<=-4.15){p.d=-4.15;p.v=0;p.ph='done';}}
   const on=p.ph==='walk'&&p.d<c.d+hw+2.2&&p.d>c.d-hw-.6;if(on&&front>p.s-1.2&&rear<p.s+.5&&c.speed>.6&&!st.bpNow){st.bpNow=1;st.pedViol=(st.pedViol||0)+1;coach(as19T('前面有人：要停下來讓他先過！','Someone is crossing: stop and let them go first!'),'danger',2,5);}if(!on)st.bpNow=0;
+  if(!st.pedAt&&front>p.s)st.pedAt=p.ph==='done'||p.d<c.d-hw-.6?'first':p.d>c.d+hw?'later':'on';   // 車頭到他面前那一刻：他先過了、還沒走出來、正在路上
   if(c.s>E.BUS-14&&c.s<E.PED+3)st.lotV=Math.max(st.lotV||0,kmh);}}
  // 入彎速度
  if(!st.ce)st.ce=[];asCurves().forEach((q,i)=>{if(st.ce[i]==null&&front>=q){st.ce[i]=kmh;st.curveMax=Math.max(st.curveMax||0,kmh);}});
@@ -43634,21 +43659,28 @@ let AS_CV=null;function asCurves(){if(AS_CV)return AS_CV;AS_CV=[];let s=0;for(co
 /* ---------- 教練（示範）：接在日光那套方向盤後面 ---------- */
 function asCoach(r,lv){const c=sim,st=lv._st||{},npc=nkNpcMap(st),[lf,lr]=carCorners(),front=c.s+lf;if(/^車尾滑出/.test(guide.say||''))return r;let ln=null,cap=1e9,say=null;const aB=1.8,at=(D,v,w)=>{const a=Math.sqrt(v*v+2*aB*Math.max(D,0));if(a<cap){cap=a;say=w;}};
  const o=npc.asx1;if(o&&o.ph==='go'){const rel=o.s-c.s;if(rel>-7&&rel<110){ln=2.02;at(rel-50,26/KMH,as19T('對向的車切進來：靠左、放慢','Oncoming car cutting in: keep left, slow down'));}}
- const k=npc.asbk;if(k&&k.ph==='ride'){const rel=k.s-c.s;if(rel>-8&&rel<62&&c.s>AS_FOG[1]+6){if(!st._cyPass&&rel<30&&!asOnc(c,125))st._cyPass=1;
-   if(st._cyPass){ln=.22;at(rel-9,32/KMH,as19T('超越自行車：往右一點，留 1 公尺以上','Passing the cyclist: move right and leave at least 1 m'));}else at(rel-10,4.2,as19T('對向有車：先跟在自行車後面','Something is coming: stay behind the cyclist'));}else st._cyPass=0;}
+ const k=npc.asbk;if(k&&k.ph==='ride'){const rel=k.s-c.s;if(rel>-8&&rel<62&&c.s>AS_FOG[1]+6){if(!st._cyPass&&rel<30&&c.s<AS_P.F-70&&!asOnc(c,125))st._cyPass=1;
+   if(st._cyPass){ln=.22;at(rel-9,32/KMH,as19T('超越自行車：往右一點，留 1 公尺以上','Passing the cyclist: move right and leave at least 1 m'));}/* 近於 10 公尺就比它慢一點：下坡時不會越跟越近 */else at(rel-10,Math.max(0,Math.min(4.2,k.kv??4.2)+Math.min(0,(rel-10)*.4)),as19T('對向有車：先跟在自行車後面','Something is coming: stay behind the cyclist'));}else st._cyPass=0;}
  const p=npc.pasw;if(p&&c.s<p.s&&front>p.s-40&&(p.ph==='wait'||p.ph==='walk'&&p.d>c.d-1.9))at(p.s-3.6-front,p.ph==='wait'?9/KMH:0,as19T('巴士後面有人走出來：停下來等他過','Someone stepping out from behind the bus: stop and wait'));
  if(ln!=null&&c.s<lv.slot.s-55){const look=Math.min(3.5+Math.max(c.u,0)*.45,11),a=posAt(Math.min(c.s+look,totalLen-1),ln),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi),kp=nkCurvAvg(c.s+1,2+Math.max(c.u,0)*.6),kl=kp/Math.max(.3,1-ln*kp),ff=Math.atan(VEH.L*kl)/.6;r.steer=clamp(ff+ang*1.5+(c.speed>4?c.beta*2:0),-1,1);}
  if(cap<1e8){const e=c.speed-cap;if(e>.25){r.thr=0;r.brk=Math.max(r.brk,clamp(e*.32,.08,.8));if(!guide.quiet)guide.say=say;}else if(e>-.3)r.thr=Math.min(r.thr,.05);if(cap<.4&&c.speed<.6){r.thr=0;r.brk=Math.max(r.brk,.28);if(!guide.quiet)guide.say=say;}}
  return r;}
 {const _c=nkCoach;nkCoach=function(r,lv){const o=_c(r,lv);if(!asIs(lv))return o;try{return asCoach(o,lv);}catch(e){asLog(e,'coach');return o;}};}
-/* ---------- 評分 ---------- */
-function ASE_curve(st){if(st.curveMax==null)return null;const m=st.curveMax;return{line:m<=38?as19T('上坡彎道都在彎前先放慢，很好（A：入彎 38 以下）。','You slowed down before each uphill bend. Good (A: enter at 38 or less).'):as19T('入彎太快了：彎前的直線就先放慢，彎裡不踩煞車（A：入彎 38 以下）。','Too fast into the bends: slow down on the straight, not in the bend (A: enter at 38 or less).'),stat:[as19T('入彎最高時速','Top speed into bends'),m.toFixed(0)],a:m<=38,b:m<=48};}
-function ASE_cut(st){if(st.cutV==null)return null;const m=st.cutV,o=(st.cutOver||0)>.15;return{line:o?as19T('會車時你壓到中線了：山路彎道對向的車常常切進來，要靠左走。','You were over the center line when you met the oncoming car. Cars often cut mountain bends, so keep left.'):m<=32?as19T('對向的車切進來時，有靠左放慢，很好（A：32 以下）。','You kept left and slowed down for the car cutting in. Good (A: 32 or less).'):as19T('對向的車切進來時太快了：看到它就先靠左、放到 32 以下。','Too fast when the oncoming car cut in: keep left and drop to 32 or less as soon as you see it.'),stat:[as19T('彎道會車時速','Speed meeting it in the bend'),m.toFixed(0)],a:!o&&m<=32,b:m<=42};}
-function ASE_fog(st){if(st.fogMax==null)return null;const m=st.fogMax;return{line:m<=35?as19T('霧裡有放慢，很好（A：35 以下）。','You slowed down in the fog. Good (A: 35 or less).'):as19T('霧裡太快了：只看得到前車的尾燈時，放到 30 左右，看中線和護欄走（A：35 以下）。','Too fast in the fog: when tail lights are all you can see, drop to about 30 and follow the center line and guardrail (A: 35 or less).'),stat:[as19T('霧中最高時速','Top speed in fog'),m.toFixed(0)],a:m<=35,b:m<=45};}
-function ASE_light(st){if(st.fogT==null||st.fogT<4)return null;const d=st.fogDark||0,h=st.fogHi||0,ok=d<4&&h<4;return{line:ok?as19T('霧裡有開近光燈和霧燈，很好。','You used low beams and fog lights in the fog. Good.'):d>=h?as19T('霧裡沒開燈：別的車看不到你。進霧前就按「燈」，打開近光燈和霧燈。','No lights in the fog, so nobody could see you. Tap the light button before you go in.'):as19T('霧裡用了遠光：光照在霧上只會一片白，切回近光燈和霧燈。','You used high beams in the fog. They just light it up: use low beams and fog lights.'),stat:[as19T('霧裡的燈','Lights in fog'),ok?as19T('有開 ✓','On ✓'):d>=h?as19T('沒開','Off'):as19T('遠光','High')],a:ok,b:d<12};}
+/* ---------- 評分（w＝沒拿 A 時「想拿 A：」要講的那一句；只講這次真的扣分的） ---------- */
+function ASE_curve(st){if(st.curveMax==null)return null;const m=st.curveMax,a=m<=42;return{line:a?as19T('上坡彎道都在彎前先放慢，很好（A：入彎 40 以下）。','You slowed down before each uphill bend. Good (A: enter at 40 or less).'):as19T('入彎太快了：彎前的直線就先放慢，彎裡不踩煞車（A：入彎 40 以下）。','Too fast into the bends: slow down on the straight, not in the bend (A: enter at 40 or less).'),stat:[as19T('入彎最高時速','Top speed into bends'),m.toFixed(0)],a,b:m<=50,w:['上坡入彎 40 以下','40 or less into the uphill bends']};}   // 速限就是 40：照速限開要算過，多 2 是誤差
+function ASE_cut(st){if(st.cutV==null)return null;const m=st.cutV,o=(st.cutOver||0)>.15;return{line:o?as19T('會車時你壓到中線了：山路彎道對向的車常常切進來，要靠左走。','You were over the center line when you met the oncoming car. Cars often cut mountain bends, so keep left.'):m<=32?as19T('對向的車切進來時，有靠左放慢，很好（A：32 以下）。','You kept left and slowed down for the car cutting in. Good (A: 32 or less).'):as19T('對向的車切進來時太快了：看到它就先靠左、放到 32 以下。','Too fast when the oncoming car cut in: keep left and drop to 32 or less as soon as you see it.'),stat:[as19T('彎道會車時速','Speed meeting it in the bend'),m.toFixed(0)],a:!o&&m<=32,b:m<=42,w:o?['對向的車切進來時靠左，不壓中線','keep left of the center line when the oncoming car cuts in']:['對向的車切進來時 32 以下','32 or less when the oncoming car cuts in']};}
+function ASE_fog(st){if(st.fogMax==null)return null;const m=st.fogMax;return{line:m<=35?as19T('霧裡有放慢，很好（A：35 以下）。','You slowed down in the fog. Good (A: 35 or less).'):as19T('霧裡太快了：只看得到前車的尾燈時，放到 30 左右，看中線和護欄走（A：35 以下）。','Too fast in the fog: when tail lights are all you can see, drop to about 30 and follow the center line and guardrail (A: 35 or less).'),stat:[as19T('霧中最高時速','Top speed in fog'),m.toFixed(0)],a:m<=35,b:m<=45,w:['霧裡 35 以下','35 or less in the fog']};}
+function ASE_light(st){if(st.fogT==null||st.fogT<4)return null;const d=st.fogDark||0,h=st.fogHi||0,ok=d<4&&h<4;return{line:ok?as19T('霧裡有開近光燈和霧燈，很好。','You used low beams and fog lights in the fog. Good.'):d>=h?as19T('霧裡沒開燈：別的車看不到你。進霧前就按「燈」，打開近光燈和霧燈。','No lights in the fog, so nobody could see you. Tap the light button before you go in.'):as19T('霧裡用了遠光：光照在霧上只會一片白，切回近光燈和霧燈。','You used high beams in the fog. They just light it up: use low beams and fog lights.'),stat:[as19T('霧裡的燈','Lights in fog'),ok?as19T('有開 ✓','On ✓'):d>=h?as19T('沒開','Off'):as19T('遠光','High')],a:ok,b:d<12,w:['霧裡開近光燈和霧燈','low beams and fog lights on in the fog']};}
 function ASE_cyc(st){if(!st.cycSeen)return null;const g=st.cycGap;if(g==null)return{line:as19T('一直跟在自行車後面，沒有硬超，很好。','You stayed behind the cyclist and didn\'t squeeze past. Good.'),stat:[as19T('超越自行車的間隔','Gap passing the cyclist'),'—'],a:true};
- return{line:g>=1?as19T('超越自行車有留 1 公尺以上，很好。','You left at least 1 m when passing the cyclist. Good.'):as19T('離自行車太近了：至少留 1 公尺；對向有車就先跟在後面。','Too close to the cyclist: leave at least 1 m, and wait behind if something is coming.'),stat:[as19T('超越自行車的間隔','Gap passing the cyclist'),g.toFixed(1)+' m'],a:g>=1,b:g>=.6};}
-function ASE_ped(st){if(st.lotV==null)return null;const p=st.pedViol||0,v=st.lotV;return{line:p?as19T('有人從巴士後面走出來，你沒有停。停車場裡慢慢開，經過巴士要當作後面有人。','Someone stepped out from behind the bus and you didn\'t stop. Go slowly in car parks and assume there is someone behind every bus.'):v<=20?as19T('經過巴士有放慢，也讓人先過，很好。','You slowed down by the bus and let the person cross. Good.'):as19T('有讓人先過，但經過巴士太快了：放到 20 以下。','You let the person cross, but you were too fast by the bus: 20 or less.'),stat:[as19T('經過巴士的時速','Speed past the bus'),v.toFixed(0)],a:!p&&v<=20,b:!p};}
+ return{line:g>=1?as19T('超越自行車有留 1 公尺以上，很好。','You left at least 1 m when passing the cyclist. Good.'):as19T('離自行車太近了：至少留 1 公尺；對向有車就先跟在後面。','Too close to the cyclist: leave at least 1 m, and wait behind if something is coming.'),stat:[as19T('超越自行車的間隔','Gap passing the cyclist'),g.toFixed(1)+' m'],a:g>=1,b:g>=.6,w:['超越自行車留 1 公尺','leave 1 m when passing the cyclist']};}
+function ASE_ped(st){if(st.lotV==null)return null;const p=st.pedViol||0,v=st.lotV,ok=v<=20,first=st.pedAt==='first';return{line:p?as19T('有人從巴士後面走出來，你沒有停。停車場裡慢慢開，經過巴士要當作後面有人。','Someone stepped out from behind the bus and you didn\'t stop. Go slowly in car parks and assume there is someone behind every bus.')
+  :ok?first?as19T('經過巴士有放慢，也讓人先過，很好。','You slowed down by the bus and let the person cross. Good.'):as19T('經過巴士有放慢，很好（A：20 以下）。','You slowed down by the bus. Good (A: 20 or less).')
+  :first?as19T('有讓人先過，但經過巴士太快了：放到 20 以下。','You let the person cross, but you were too fast by the bus: 20 or less.'):as19T('經過巴士太快了：巴士後面隨時會有人走出來，放到 20 以下。','Too fast past the bus: someone may step out from behind it at any moment, so 20 or less.'),
+  stat:[as19T('經過巴士的時速','Speed past the bus'),v.toFixed(0)],a:!p&&ok,b:!p,w:p?['看到有人從巴士後面走出來就停','stop when someone steps out from behind the bus']:['經過巴士 20 以下','20 or less past the bus']};}
+// 結果頁「想拿 A：」：原本固定接目標的後半句 → 這一關改成這次真的扣分的那幾項（沒有就照目標）
+function asWhy(lv,st){const Z=[],E=[],add=w=>{Z.push(w[0]);E.push(w[1]);};if(GRU.v.length)add(['照速限、號誌和標線開','follow the limits, signals and road markings']);for(const f of lv.evalParts){const r=f(st);if(!r||r.a!==false)continue;add(r.w||(f===FJE_slot?['停進黃色框','stop inside the yellow box']:['跟前車留 2 秒以上','stay at least 2 seconds behind the car ahead']));}
+ if(!Z.length)return null;const e=E.join('; ');return as19T(Z.join('、')+'。',e[0].toUpperCase()+e.slice(1)+'.');}
+{const _f=finish;finish=function(res){const lv=LEVELS[levelIdx];if(!asIs(lv)||!res||!/^[BC]$/.test(res.grade))return _f.apply(this,arguments);const g=lv.goal;try{const w=asWhy(lv,lv._st||{});if(w)lv.goal=g.replace(/。[^]*$/,'。')+w;}catch(e){asLog(e,'why');}try{return _f.apply(this,arguments);}finally{lv.goal=g;}};}
 /* ---------- 失敗說明 ---------- */
 const AS_FAIL={cyc:[as19T('你撞到了自行車。','You hit a cyclist.'),as19T('超越自行車至少留 1 公尺；對向有車，就先跟在後面。','Leave at least 1 m when passing. If something is coming, wait behind.')],
  ped:[as19T('你撞到了停車場裡的人。','You hit someone in the car park.'),as19T('巴士旁邊隨時會有人走出來：放到 20 以下，看到人就停。','People step out from beside buses all the time: 20 or less, and stop when you see someone.')],
@@ -43666,7 +43698,7 @@ const asAtFence=c=>asIs(L)&&c&&c.crashKind==='rail'&&asFence(c.s,c.d>0?1:-1);
 {const _g=gameRepObjs;gameRepObjs=function(){const a=_g.apply(this,arguments);if(asIs(L)&&typeof VIS3!=='undefined')for(const k of['asl1','aso1','asx1','asbk','pasw',...Object.keys(AS_NPC)]){const o=VIS3.objs[k];if(o&&!a.includes(o))a.push(o);}return a;};}
 {const _p=visLvPose;visLvPose=function(){if(GR.on&&asIs(L))return;return _p.apply(this,arguments);};}
 /* ---------- 說明頁：固定白天、輪胎、出發前查火山 ---------- */
-{const _b=gameBriefExtras;gameBriefExtras=function(lv){const r=_b(lv);const td=$('gmTod');if(td&&asIs(lv)){td.hidden=false;td.innerHTML='<h2>'+as19T('出發前先查','Check before you go')+'</h2><p class="fine" style="margin-top:4px">'+as19T('火山：到氣象廳網站看阿蘇山的「噴火警戒等級」（噴火警戒レベル）。等級變高時，先確認火口附近能不能去。','Volcano: look up the Volcanic Alert Level for Mt. Aso (噴火警戒レベル) on the Japan Meteorological Agency site. If it has been raised, check whether the crater area is open.')+'</p><p class="fine">'+as19T('封路：2～3 月的週末有野燒，牛奶之路會封閉幾個小時；冬天會結冰積雪，要用雪胎。','Closures: on some weekends in February and March the grass is burned and the Milk Road closes for a few hours. In winter it freezes and snows, so you need snow tires.')+'</p><p class="fine">'+as19T('這一關固定是初夏的早上。','This route is always an early-summer morning.')+'</p>';}return r;};}
+{const _b=gameBriefExtras;gameBriefExtras=function(lv){const r=_b(lv);const td=$('gmTod');if(td&&asIs(lv)){{const n=$('brNote');if(n)n.textContent=as19T('早上：陽光強、路面乾燥；山上會突然起霧。','Morning: strong sun and dry roads, with sudden fog higher up.');}td.hidden=false;td.innerHTML='<h2>'+as19T('出發前先查','Check before you go')+'</h2><p class="fine" style="margin-top:4px">'+as19T('火山：到氣象廳網站看阿蘇山的「噴火警戒等級」（噴火警戒レベル）。等級變高時，先確認火口附近能不能去。','Volcano: look up the Volcanic Alert Level for Mt. Aso (噴火警戒レベル) on the Japan Meteorological Agency site. If it has been raised, check whether the crater area is open.')+'</p><p class="fine">'+as19T('封路：2～3 月的週末有野燒，牛奶之路會封閉幾個小時；冬天會結冰積雪，要用雪胎。','Closures: on some weekends in February and March the grass is burned and the Milk Road closes for a few hours. In winter it freezes and snows, so you need snow tires.')+'</p><p class="fine">'+as19T('這一關固定是初夏的早上。','This route is always an early-summer morning.')+'</p>';}return r;};}
 {const _b=v19BriefExtra;v19BriefExtra=function(lv){const r=_b(lv);try{if(asIs(lv)){const p=document.querySelector('#v19Opt p.fine');if(p)p.textContent=as19T('初夏用夏季胎就可以。冬天去阿蘇要換雪胎：山上會結冰、積雪。','Summer tires are fine in early summer. For Aso in winter you need snow tires: the hills freeze and get snow.');}}catch(e){}return r;};}
 {const _c=hqCkCluster;hqCkCluster=function(g,w,h,o){if(asIs(L)&&o&&o.temp)o.temp='外気 '+Math.round(lerp(23,17,asSS(AS_P.C,AS_P.E,sim.s)))+'°C';return _c.apply(this,arguments);};}   // 儀表的外氣溫度：山上比較涼
 /* ---------- 導航：日文語音（[1.7-FORK] 那一套：提示音＋日文＋字幕）、地圖、路名 ---------- */
