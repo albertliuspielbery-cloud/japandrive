@@ -1,13 +1,14 @@
-/* ===== [1.9-TRIP] 幫我排練習：選目的地和月份 → 排 3～5 關（原型，等使用者看圖點頭） =====
+/* ===== [1.9-TRIP] 幫我排練習：選目的地和月份 → 排 3～5 關（使用者 2026-12-29 定案） =====
    放在「學習」的行前清單最上面，不多一頁、首頁不動。兩下排好：① 點目的地 ② 點月份。
    規則都在 TP19_D（目的地 × 月份 → 路況 → 技術關、路線關、一句理由），來源寫在 tools/trip19/規則與來源.md。
    ・第一次在日本開車（「日本交通規則練習」「紅綠燈右轉」還沒都練過）→ 一定有這兩關；開過的人可以按「換掉基本關」。
    ・月份決定技術關：結冰→黑冰、雪坡起步；梅雨、颱風→雨天與夜間；其他→高速公路。月份不對的路線關（例如 7 月的雪景）不排。
    ・沒買完整版：清單裡至少 2 關免費；完整版只標示，不催。App 裡沒有的關（例如還沒併進來的阿蘇）自動跳過。
+   ・下面的「上路前」跟著換：會結冰、積雪的月份＝雪地版，其他＝一般版。只換顯示（tp19Sea），不動設定裡的季節和輪胎；兩版的打勾各記各的（snowdojo.check 的 w／o）。重選、清除練習紀錄＝照設定裡的季節。
    ・可以收合成一行：點標題那一列收起／打開，會記住；全部練完、看過鼓勵以後自動收合；已經玩過 5 關以上、還沒排過的人一開始就是一行。
    ・練過就打勾（示範、從中途練習、沒過不算）；選擇和打勾只存在手機裡（snowdojo.trip19）。
    原始碼 tools/trip19/trip19.js，python3 tools/trip19/inject.py。測試 tools/suites/ttrip19.js。 */
-const TP19={key:'snowdojo.trip19',p:null,step:0,d:'',run:false,box:null,max:5,err:0,z:null,cheer:false};
+const TP19={key:'snowdojo.trip19',p:null,step:0,d:'',run:false,box:null,max:5,err:0,z:null,cheer:false,lv:null};
 const TP19_MON=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const TP19_BASE=[['rules','第一次在日本開車先練：靠左、停車再開、平交道','First time in Japan? Keep left, stop signs, rail crossings'],
  ['right18','右轉最容易搞錯：有箭頭燈、沒箭頭燈都練一次','Right turns are easy to get wrong: try them with and without the arrow']];
@@ -85,6 +86,10 @@ function tp19Plan(d,m,o){const C=tp19Clim(d,m);if(!C)return[];const uniq=a=>a.fi
 // 一句理由（中、英）；順便登記翻譯
 function tp19Why(d,m,k){const C=tp19Clim(d,m)||{t:[]};const x=TP19_BASE.find(x=>x[0]===k)||C.t.find(x=>x[0]===k)||tp19Routes(d,m).find(x=>x[0]===k)||TP19_FREE.find(x=>x[0]===k);return x?tp19S(x[1],x[2],m):'';}
 function tp19S(zh,en,m){const z=zh.replace('{m}',m),e=en.replace('{M}',TP19_MON[(m||1)-1]);i18n17('TRIP',z,e);return z;}
+// 這個地方、這個月會不會遇到雪和結冰：看排的第一個技術關是不是黑冰
+const tp19Snow=(d,m)=>{const C=tp19Clim(d,m);return !!C&&C.t[0][0]==='bridge';};
+// 「上路前」要用哪一版（g20Check 會問）：排好了就看目的地和月份，沒排就照設定的季節。g20Check 比這一段早跑時 TP19 還沒好，照設定
+function tp19Sea(){try{if(TP19.p)return tp19Snow(TP19.p.d,TP19.p.m)?'winter':'other';}catch(e){}return settings.season;}
 /* ---------- 存檔 ---------- */
 function tp19Save(){try{if(TP19.p||TP19.z!=null)localStorage.setItem(TP19.key,JSON.stringify(Object.assign({},TP19.p,TP19.z!=null?{z:TP19.z}:{})));else localStorage.removeItem(TP19.key);}catch(e){}}
 function tp19Load(){let o=null;try{o=JSON.parse(localStorage.getItem(TP19.key)||'null');}catch(e){}TP19.z=o&&(o.z===0||o.z===1)?o.z:null;TP19.p=o&&TP19_D[o.d]&&o.m>=1&&o.m<=12&&Array.isArray(o.k)?{d:o.d,m:o.m|0,f:!!o.f,k:o.k.filter(k=>typeof k==='string'),done:o.done&&typeof o.done==='object'?o.done:{}}:null;}
@@ -102,10 +107,18 @@ function tp19Fold(v){TP19.z=v?1:0;tp19Save();tp19Render();tp19Keep();}
 // 看過「都練完了」以後，離開這一頁就收成一行
 function tp19Leave(){if(TP19.cheer&&TP19.p&&tp19AllDone()){TP19.z=1;tp19Save();}TP19.cheer=false;}
 function tp19Log(e,w){if(TP19.err++<6){console.warn('[1.9-TRIP]',w,e);try{__elog(e,'trip19 '+w);}catch(_){}}}
+/* ---------- 「上路前」跟著換 ---------- */
+function tp19From(){const pane=$('gmPane_check'),li=pane&&pane.querySelector('li.g20-ck'),sec=li&&li.closest('section.panel');if(!sec)return;const P=TP19.p,h=sec.querySelector('h2'),ul=sec.querySelector('ul.list');let p=sec.querySelector('.tp19-from');
+ if(!P){if(p)p.remove();return;}const t=tp19Snow(P.d,P.m)?'上路前（雪地版）':'上路前（一般版）';if(gameTxt(h)!==t)h.textContent=t;
+ if(!p){p=gameEl('p','tp19-from',null,null);ul.before(p);}const n=TP19_D[P.d].n,z='照上面選的：'+n[0]+'・'+P.m+' 月';i18n17('TRIP',z,'Based on your trip: '+n[1]+', '+TP19_MON[P.m-1]);if(gameTxt(p)!==z)p.textContent=z;}
+function tp19List(){try{const v=String(tp19Sea());if(TP19.lv!==v){TP19.lv=v;g20Check();u26Check();}else if(!TP19.p)tp19Head();tp19From();}catch(e){tp19Log(e,'list');}}
+// 沒有排練習時標題回到原本的寫法
+function tp19Head(){const h=[...document.querySelectorAll('#gmPane_check section.panel h2')].find(h=>/上路前（(雪地|一般)版）/.test(gameTxt(h)));if(h){g20Check();u26Check();}}
 /* ---------- 畫面 ---------- */
 function tp19Go(k){const i=LEVELS.indexOf(tp19Lv(k));if(i<0)return;openBrief(i);TP19.run=state==='brief';}
 function tp19Btn(p,cls,fn,html){const b=gameEl('button',cls,html||null,p);b.type='button';b.addEventListener('click',()=>{try{gameSfx('tap');}catch(e){}fn();});return b;}
-function tp19Render(){try{const pane=$('gmPane_check');if(!pane)return;let el=$('tp19');if(!el){el=gameEl('section','tp19',null,null);el.id='tp19';el.setAttribute('aria-label','幫我排練習');}if(pane.firstElementChild!==el)pane.insertBefore(el,pane.firstElementChild);
+function tp19Render(){tp19Draw();tp19List();}
+function tp19Draw(){try{const pane=$('gmPane_check');if(!pane)return;let el=$('tp19');if(!el){el=gameEl('section','tp19',null,null);el.id='tp19';el.setAttribute('aria-label','幫我排練習');}if(pane.firstElementChild!==el)pane.insertBefore(el,pane.firstElementChild);
  el.textContent='';const P=TP19.p,Z=tp19Folded(),hd=gameEl('div','tp19-hd',null,el),h=gameEl('h2','',null,hd);h.tabIndex=-1;el.dataset.z=Z?'1':'0';
  const fb=TP19.step===1&&!P?null:tp19Btn(h,'tp19-fold',()=>tp19Fold(!tp19Folded()),null),st=fb||h;gameEl('span','','幫我排練習',st);const rt=fb?gameEl('span','tp19-rt',null,fb):null;if(fb)fb.setAttribute('aria-expanded',String(!Z));
  if(P){const K=tp19Keys(),n=K.filter(tp19Done).length;if(Z){gameEl('em','',tp19S(...TP19_D[P.d].n),rt);gameEl('em','tp19-dot','・',rt);gameEl('em','',tp19S(P.m+' 月',TP19_MON[P.m-1].slice(0,3)),rt);}
@@ -133,10 +146,10 @@ function tp19Render(){try{const pane=$('gmPane_check');if(!pane)return;let el=$(
  }catch(e){tp19Log(e,'render');}}
 // 換步驟後高度會變：卡片頂端如果被捲出畫面就捲回來
 function tp19Keep(){try{const el=$('tp19');if(!el)return;const r=el.getBoundingClientRect(),m=$('menu');if(r.top<0){const s=[m,m&&m.querySelector('.sheet')].find(x=>x&&x.scrollHeight>x.clientHeight+4&&x.scrollTop>0);if(s)s.scrollTop+=r.top-70;}el.querySelector('h2').focus({preventScroll:true});}catch(e){}}
-i18n17o('TRIP',{'幫我排練習':'Plan my practice','選地方和月份':'Pick a place and month','要去哪裡？點一下，再點月份就排好':'Where are you going? Tap a place, then a month','換地方':'Change','，幾月去？':': which month?','重選':'Start over','練過了':'Done','完整版':'Full Version','免費':'Free','開始':'Start','下一關':'Next',
+i18n17o('TRIP',{'上路前（雪地版）':'Before you drive (snow list)','上路前（一般版）':'Before you drive (regular list)','幫我排練習':'Plan my practice','選地方和月份':'Pick a place and month','要去哪裡？點一下，再點月份就排好':'Where are you going? Tap a place, then a month','換地方':'Change','，幾月去？':': which month?','重選':'Start over','練過了':'Done','完整版':'Full Version','免費':'Free','開始':'Start','下一關':'Next',
  '這趟要練的都練完了！出發前再看一次下面的清單，路上慢慢開。':'All done for this trip! Go over the checklist below before you leave, and drive safely.','免費的都練完了，做得好！':'All the free ones are done. Nice work!',
  '在日本開過車了？換掉前兩關':'Driven in Japan before? Swap out the first two','第一次在日本開車？加上靠左和右轉':'First time driving in Japan? Add keep-left and right turns'});
-/* ---------- 掛勾：選單同步、練完打勾、結果頁的下一關、清除紀錄、買完整版 ---------- */
+/* ---------- 掛勾：選單同步、練完打勾、結果頁的下一關、清除紀錄（排好的也一起清掉）、買完整版 ---------- */
 {const _m=gameMenuSync;gameMenuSync=function(){const r=_m.apply(this,arguments);tp19Render();return r;};}
 {const _t=gameMenuTab;gameMenuTab=function(k){const r0=GTAB.cur;const r=_t.apply(this,arguments);try{if(r0==='guide'&&GTAB.cur!=='guide'){tp19Leave();tp19Render();}else if(r0!=='guide'&&GTAB.cur==='guide')tp19Render();}catch(e){tp19Log(e,'tab');}return r;};}
 {const _o=openBrief;openBrief=function(){tp19Leave();return _o.apply(this,arguments);};}
@@ -145,7 +158,7 @@ i18n17o('TRIP',{'幫我排練習':'Plan my practice','選地方和月份':'Pick 
   if(res.grade!=='X'&&!prac){P.done[k]=1;tp19Save();}
   // 從這張清單開的關：過關後「下一關」接清單的下一個（沒有就照原本的）
   if(TP19.run&&res.grade!=='X'){const nx=tp19Next(),l=nx&&tp19Lv(nx),nb=$('rsNext');if(l&&nb){nb.hidden=false;nb.dataset.next=l.key;nb.classList.remove('iap-locked');nb.removeAttribute('aria-label');nb.textContent='下一關：'+l.name;if((res.grade==='A'||res.grade==='—')&&$('rsTodo'))$('rsTodo').textContent='過關！下一關「'+l.name+'」：'+(l.short||'');}}}catch(e){tp19Log(e,'finish');}return r;};}
-{const _g=gameResetProgress;gameResetProgress=function(){if(TP19.p){TP19.p.done={};tp19Save();}const r=_g.apply(this,arguments);tp19Render();return r;};}
+{const _g=gameResetProgress;gameResetProgress=function(){TP19.p=null;TP19.step=0;TP19.z=null;TP19.cheer=false;tp19Save();const r=_g.apply(this,arguments);tp19Render();return r;};}
 {const _r=iapRefresh;iapRefresh=function(){const r=_r.apply(this,arguments);tp19Render();return r;};}
 {const st=document.createElement('style');st.id='tp19css';st.textContent=
  '.tp19{display:block;margin:0 0 22px;color:var(--fg)}.tp19[data-z="1"]{margin-bottom:16px}'+
@@ -173,9 +186,12 @@ i18n17o('TRIP',{'幫我排練習':'Plan my practice','選地方和月份':'Pick 
  '.tp19-go{grid-area:g;min-width:10px}.tp19-go:empty{width:9px;height:9px;min-width:0;margin-right:4px;border-right:2px solid var(--u-mut);border-top:2px solid var(--u-mut);transform:rotate(45deg)}'+
  '.tp19-l li.nx{background:rgba(255,209,0,.09)}.tp19-l li.nx i{border-color:var(--u-y);color:var(--u-y)}.tp19-l li.nx .tp19-go{background:var(--u-y);color:#111;font:800 15px/1 var(--body);padding:13px 15px;border-radius:999px;white-space:nowrap}'+
  '.tp19-cheer{margin:10px 0 0;padding:12px 14px;border-radius:var(--u-r);background:rgba(111,214,160,.14);border:1px solid rgba(111,214,160,.5);font-size:15.5px;line-height:1.5;color:#c9f7de;font-weight:700}'+
+ '#gmPane_check .tp19-from{clear:both;margin:0;padding:6px 0 0;font-size:14.5px;line-height:1.45;color:#d5dfe7}'+
  '.tp19-note{margin:8px 0 0;font-size:14px;line-height:1.5;color:var(--u-mut)}.tp19-first{display:block;width:100%;min-height:44px;margin:4px 0 0;padding:8px;border:0;background:transparent;color:#b9c8d4;font:600 14.5px/1.4 var(--body);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:center}'+
  '#tp19 button:focus-visible{outline:3px solid var(--u-y);outline-offset:-3px}.gm-fs-l .tp19 .tp19-y,.gm-fs-l .tp19-w p{font-size:16px}.gm-fs-xl .tp19 .tp19-y,.gm-fs-xl .tp19-w p,.gm-fs-xl .tp19-dest small,.gm-fs-xl .tp19-note,.gm-fs-xl .tp19-first{font-size:17.5px}.gm-fs-xl .tp19-t b,.gm-fs-xl .tp19-dest b{font-size:19px}'+
  '@media (min-width:640px){.tp19-dest{grid-template-columns:repeat(4,minmax(0,1fr))}.tp19-dest button:last-child:nth-child(odd){grid-column:auto}.tp19-mon{grid-template-columns:repeat(6,minmax(0,1fr))}}';document.head.appendChild(st);}
 try{tp19Load();tp19Render();}catch(e){tp19Log(e,'init');}
-window.__trip19={fold:tp19Fold,folded:tp19Folded,TP:TP19,D:TP19_D,ORD:TP19_ORD,plan:tp19Plan,why:tp19Why,clim:tp19Clim,routes:tp19Routes,make:tp19Make,render:tp19Render,load:tp19Load,next:tp19Next,keys:tp19Keys,done:tp19Done,lv:tp19Lv,BASE:TP19_BASE,FREE:TP19_FREE,finish:r=>finish(r),paid:iapPaid};if(window.__dojo)window.__dojo.trip19=window.__trip19;
+if(GAPP){const p='「幫我排練習」選的目的地、月份和練習打勾，也只存在這支手機上，不會上傳。';i18n17('TRIP',p,'The destination and month you choose in "Plan my practice", and your practice ticks, also stay on this phone and are never uploaded.');
+ const i=GPRIVACY.findIndex(t=>/^第一次開 App 的日期/.test(t));GPRIVACY.splice((i>=0?i:GPRIVACY.findIndex(t=>/^設定、成績與練習進度/.test(t)))+1,0,p);}
+window.__trip19={snow:tp19Snow,sea:tp19Sea,list:tp19List,fold:tp19Fold,folded:tp19Folded,TP:TP19,D:TP19_D,ORD:TP19_ORD,plan:tp19Plan,why:tp19Why,clim:tp19Clim,routes:tp19Routes,make:tp19Make,render:tp19Render,load:tp19Load,next:tp19Next,keys:tp19Keys,done:tp19Done,lv:tp19Lv,BASE:TP19_BASE,FREE:TP19_FREE,finish:r=>finish(r),paid:iapPaid};if(window.__dojo)window.__dojo.trip19=window.__trip19;
 /* ===== [1.9-TRIP] end ===== */
