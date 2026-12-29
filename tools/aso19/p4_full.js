@@ -24,15 +24,15 @@ function asEvents(lv,st,c,dt,npc,front,rear,kmh){const E=AS_EV,[lf,lr,hw]=carCor
  // 2 自行車：時速 15，靠左騎；一直騎到離你 60 公尺以上才收（跟富士那關一樣），你跟在後面它就一直在
  {const k=npc.asbk;if(k){if(k.ph==='wait'&&front>1900&&front<1990){k.ph='ride';k.hide=0;k.s=E.CYC;}
   if(k.ph==='ride'){const gp=rear-(k.s+.9),inL=c.s>k.s+1&&Math.abs(c.d-k.d)<hw+.5,w=npc.pasw;let kv=inL?(gp<1.5?0:gp<8?Math.min(4.2,(gp-1.5)*.7):4.2):4.2;
-    if(w&&w.ph==='walk'&&w.d<4.1&&w.d>1.2&&w.s-k.s>.8&&w.s-k.s<6)kv=0;if(k.s>totalLen-8)kv=0;   // 過馬路的人已經走到車道上：自行車等他；路的盡頭停住
-    k.s+=kv*dt;const rel=k.s-c.s;if(rel<60)st.cycSeen=1;
+    if(w&&w.ph==='walk'&&w.d<4.1&&w.d>1.2&&w.s-k.s>.8&&w.s-k.s<5)kv=0;if(k.s>totalLen-8)kv=0;   // 過馬路的人已經走到車道上：自行車等他；路的盡頭停住
+    k.kv=kv;k.s+=kv*dt;const rel=k.s-c.s;if(rel<60)st.cycSeen=1;
     if(!st.cySaid&&rel<58&&front>AS_FOG[1]+10){st.cySaid=1;coach(as19T('前方有自行車：留 1 公尺以上再超，對向有車就先跟在後面','Cyclist ahead: leave at least 1 m to pass, and wait behind if something is coming'),'warn',3,4);}
     if(Math.abs(rel)<(lf+lr)/2+.9&&c.d<k.d){const g=(k.d-.32)-(c.d+hw);if(g<2.6)st.cycGap=Math.min(st.cycGap??9,Math.max(0,g));}
     if(Math.abs(rel)<9){const p=posAt(clamp(k.s,0,totalLen),k.d);if(obbHit(playerOBB(),mkOBB(p.x,p.z,p.h,.9,.32))){if(guide.quiet){st.vHit=1;return true;}c.hitVn=Math.max(c.hitVn,c.speed*.5);c.hitKind='deer';c.hitX=p.x;c.hitZ=p.z;c.hitY=c.y+.8;pendFail('撞到自行車',visLvFail('cyc'));return true;}}
     if(rel<-60||k.s>E.CYC_END&&rel>60){k.ph='gone';k.hide=1;k.s=1e5;}}}}
  // 3 停車場：從巴士後面走出來、過馬路去看風景的人
  {const p=npc.pasw;if(p){if(p.ph==='wait'&&front>E.PED-36&&c.s<E.PED+2)p.ph='walk';
-  if(p.ph==='walk'){const ahead=p.d-(c.d+hw),near=front>p.s-.7&&rear<p.s+.7&&ahead>0&&ahead<1.2,k=npc.asbk,bk=k&&k.ph==='ride'&&p.d>4.1&&p.d<4.5&&p.s-k.s>-1.6&&p.s-k.s<11;const v=near||bk?0:1.25;p.v=-v;p.d-=v*dt;   // 車已經擋在前面、自行車快到了：等它過
+  if(p.ph==='walk'){const ahead=p.d-(c.d+hw),near=front>p.s-.7&&rear<p.s+.7&&ahead>0&&ahead<1.2,k=npc.asbk,bk=k&&k.ph==='ride'&&p.d>4.1&&p.d<4.5&&p.s-k.s>-1.6&&p.s-k.s<17;const v=near||bk?0:1.25;p.v=-v;p.d-=v*dt;   // 車已經擋在前面、自行車快到了：等它過
     if(!st.pedSaid&&p.d<9.6){st.pedSaid=1;coach(as19T('巴士後面有人走出來：停下來讓他先過','Someone is stepping out from behind the bus: stop and let them cross'),'danger',2.6,5);}
     if(p.d<=-4.15){p.d=-4.15;p.v=0;p.ph='done';}}
   const on=p.ph==='walk'&&p.d<c.d+hw+2.2&&p.d>c.d-hw-.6;if(on&&front>p.s-1.2&&rear<p.s+.5&&c.speed>.6&&!st.bpNow){st.bpNow=1;st.pedViol=(st.pedViol||0)+1;coach(as19T('前面有人：要停下來讓他先過！','Someone is crossing: stop and let them go first!'),'danger',2,5);}if(!on)st.bpNow=0;
@@ -46,7 +46,7 @@ let AS_CV=null;function asCurves(){if(AS_CV)return AS_CV;AS_CV=[];let s=0;for(co
 function asCoach(r,lv){const c=sim,st=lv._st||{},npc=nkNpcMap(st),[lf,lr]=carCorners(),front=c.s+lf;if(/^車尾滑出/.test(guide.say||''))return r;let ln=null,cap=1e9,say=null;const aB=1.8,at=(D,v,w)=>{const a=Math.sqrt(v*v+2*aB*Math.max(D,0));if(a<cap){cap=a;say=w;}};
  const o=npc.asx1;if(o&&o.ph==='go'){const rel=o.s-c.s;if(rel>-7&&rel<110){ln=2.02;at(rel-50,26/KMH,as19T('對向的車切進來：靠左、放慢','Oncoming car cutting in: keep left, slow down'));}}
  const k=npc.asbk;if(k&&k.ph==='ride'){const rel=k.s-c.s;if(rel>-8&&rel<62&&c.s>AS_FOG[1]+6){if(!st._cyPass&&rel<30&&c.s<AS_P.F-70&&!asOnc(c,125))st._cyPass=1;
-   if(st._cyPass){ln=.22;at(rel-9,32/KMH,as19T('超越自行車：往右一點，留 1 公尺以上','Passing the cyclist: move right and leave at least 1 m'));}else at(rel-10,4.2,as19T('對向有車：先跟在自行車後面','Something is coming: stay behind the cyclist'));}else st._cyPass=0;}
+   if(st._cyPass){ln=.22;at(rel-9,32/KMH,as19T('超越自行車：往右一點，留 1 公尺以上','Passing the cyclist: move right and leave at least 1 m'));}else at(rel-10,Math.min(4.2,k.kv??4.2),as19T('對向有車：先跟在自行車後面','Something is coming: stay behind the cyclist'));}else st._cyPass=0;}
  const p=npc.pasw;if(p&&c.s<p.s&&front>p.s-40&&(p.ph==='wait'||p.ph==='walk'&&p.d>c.d-1.9))at(p.s-3.6-front,p.ph==='wait'?9/KMH:0,as19T('巴士後面有人走出來：停下來等他過','Someone stepping out from behind the bus: stop and wait'));
  if(ln!=null&&c.s<lv.slot.s-55){const look=Math.min(3.5+Math.max(c.u,0)*.45,11),a=posAt(Math.min(c.s+look,totalLen-1),ln),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi),kp=nkCurvAvg(c.s+1,2+Math.max(c.u,0)*.6),kl=kp/Math.max(.3,1-ln*kp),ff=Math.atan(VEH.L*kl)/.6;r.steer=clamp(ff+ang*1.5+(c.speed>4?c.beta*2:0),-1,1);}
  if(cap<1e8){const e=c.speed-cap;if(e>.25){r.thr=0;r.brk=Math.max(r.brk,clamp(e*.32,.08,.8));if(!guide.quiet)guide.say=say;}else if(e>-.3)r.thr=Math.min(r.thr,.05);if(cap<.4&&c.speed<.6){r.thr=0;r.brk=Math.max(r.brk,.28);if(!guide.quiet)guide.say=say;}}
