@@ -89,7 +89,7 @@ const R19_ROAD=`float r19F=0.;vec3 r19E=vec3(0.);
 function r19Cut(f){const a=f.indexOf(' if(rainK>0.&&ad<3.9&&vGls>.3){'),b=f.indexOf(' if(litOn>0.){',a),t='   if(cf[i].w>0.){';if(a<0||b<0||f.indexOf(t)<0){REF19.miss=(REF19.miss||0)+1;return f.replace('float pm=0.;','float pm=0.,pn9=.6;');}
  return f.slice(0,a).replace('float pm=0.;','float pm=0.,pn9=.6;')+` if(rainK>0.&&ad<3.9&&vGls>.3){pn9=texture2D(pnz,vW.xz*.06+.13).r;float pr=max(smoothstep(2.1,2.9,ad),.45*(1.-smoothstep(.15,.6,min(abs(ad-2.25),abs(ad-.75)))));pm=smoothstep(.62-.15*pr,.7-.15*pr,pn9)*rainK*smoothstep(.3,.6,vGls);}
 `+f.slice(b).replace(t,'   if(cf[i].w>0.&&(r19S<=0.||vGls<.3)){').replace('if(lq[i].w<=0.)continue;','if(lq[i].w<=0.)break;').replace('L+=hlc*cp[i].w*.5*','L+=hlc*cp[i].w*(r19S>0.&&vGls>.3?r19V.w:.5)*').replace('if(dot(F,F)<.5)continue;','if(dot(F,F)<.5)break;').replace('float lat=exp(-x*x/(w*w));','if(x*x>w*w*8.)continue;float lat=exp(-x*x/(w*w));');}   // 燈是照順序填的，遇到空的就可以停
-function r19Ground(){const m=HQN.gmat;if(!m)return;if(!m.userData.flk&&FLK.on)flkGround();/* [1.8.1-FLICK] 的省法要先套上，兩種版本才都有 */const on=r19Road();if(m.userData.r19===on&&m.userData.r19f===m.fragmentShader)return;
+function r19Ground(){const m=HQN.gmat;if(!m)return;if(m.userData.flk!==m.uuid&&FLK.on)flkGround();/* [1.8.1-FLICK] 的省法要先套上，兩種版本才都有 */const on=r19Road();if(m.userData.r19===on&&m.userData.r19f===m.fragmentShader)return;
  if(m.userData.r19f!==m.fragmentShader){   // 第一次（或別的段落又改過）：做出換過的版本
   const f=m.fragmentShader,i=f.indexOf(' if(reflOn>0.&&vGls>.1){'),j=f.indexOf(' L*=1.-vFog;',i),k=f.indexOf('	if(pm>0.){vec3 V='),l=f.indexOf('	gl_FragColor=vec4(oc+L*',k);if(i<0||j<0||k<0||l<0){REF19.miss=(REF19.miss||0)+1;m.userData.r19=on;m.userData.r19f=f;return;}
   m.userData.r19a=f;m.userData.r19b=f.slice(0,i).replace('void main(){',()=>R19_GLSL+R19_GLSL2+'uniform vec4 r19R,r19V,r19X;uniform float r19S;uniform sampler2D r19W;\nvoid main(){')+R19_ROAD+f.slice(j,k)+R19_ROAD2+f.slice(l);m.userData.r19b=r19Cut(m.userData.r19b);for(const u in R19_U)m.uniforms[u]=R19_U[u];}
@@ -175,7 +175,7 @@ function r19WetLv(){if(!L||L.pad||!world)return false;const W=R19_WL;if(W.wid===
 const R19_LQ=[],R19_PO=[],R19_C=[0,0,0],R19_Z={n:0,cx:0,cz:0,vx:0,vz:0,tn:1,night:0,head:false};
 let R19_NT=null;   // 沒有路的場地（練習場）：空的街景
 function r19Blank(){return R19_NT||(R19_NT=visNoRand(()=>{const t=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;}));}
-function r19Frame(){const R=REF19,U=R19_U,pad=!!L.pad||pts.length<8;if(!pad&&(R.wid!==world.id||R.key!==TOD.key))r19Bake();
+function r19Frame(){const R=REF19,U=R19_U,pad=!!L.pad||pts.length<8||state==='menu'&&L.key==='free';/* 首頁：後面那條雪路不用整條算，用空的街景 */if(!pad&&(R.wid!==world.id||R.key!==TOD.key))r19Bake();
  let s=0,tk=0,fx=0,fz=1,x=car?car.position.x:0,z=car?car.position.z:0,y=car?car.position.y:0;
  if(pad){U.r19T.value=r19Blank();U.r19B.value.set(0,y,60,60);U.r19C.value.set(0,1,0,1);}
  else{U.r19T.value=R.tex;s=clamp(sim.s,1,totalLen-2);const p=posAt(s,0),a=posAt(Math.min(totalLen-1,s+10),0),b=posAt(Math.max(0,s-6),0);fx=a.x-b.x;fz=a.z-b.z;x=p.x;z=p.z;y=p.y;const l=Math.hypot(fx,fz)||1;fx/=l;fz/=l;U.r19B.value.set(s,y,R.D[0],R.D[1]);const fd=scene.fog.density;U.r19C.value.set(0,1/R.W,fd*fd,1);
@@ -199,8 +199,10 @@ function r19Lamp4(tk){const U=R19_U,Q=R19_LQ;U.r19N.value=0;if(!r19Car()||!car)r
  const n=Q.length=R19_Z.n;if(!n)return;Q.sort(R19_CA);const lim=Math.min(75,n>4?Q[4].d:75);for(let i=0;i<4;i++){const v=U.r19L.value[i];if(i>=n){v.w=0;continue;}const e=Q[i];v.set(e.x,e.y,e.z,e.k*clamp((lim-e.d)/(lim*.3),0,1)*(1-tk));U.r19Lc.value[i].set(e.r,e.g,e.b);}U.r19N.value=1;}
 // 濕路上的長條倒影：最近 16 個光源。鏡頭後面、畫面左右外面的不算（倒影也看不到）
 function r19Far(x,z){const Z=R19_Z,dx=x-Z.cx,dz=z-Z.cz,f=dx*Z.vx+dz*Z.vz,d=Math.hypot(dx,dz);return f>-1&&d<130&&Math.abs(dx*Z.vz-dz*Z.vx)<f*Z.tn+4?d:-1;}
+// 撞壞的燈（[HQ] 車損）：左右哪一顆壞了 → 路面的倒影一起熄。k＝0 左、1 右；遠的兩顆併成一顆時照剩下的比例
+function r19Lit(o,f,sd){if(!DMG.lampN)return 1;const P=DMG.p,r=P&&P.car===o?P:DMG.npc.get(o),b=r&&r.br&&(f?r.br.h:r.br.t);return!b?1:sd?(b[sd<0?0:1]?0:1):1-(b[0]+b[1])/2;}
 function r19CarL(o,br){const D=o&&o.visible&&o.parent&&o.userData.dims;if(!D||!R19_Z.head)return;const d=r19Far(o.position.x,o.position.z);if(d<0)return;o.updateMatrixWorld();const e=o.matrixWorld.elements,f=e[8]*(R19_Z.cx-e[12])+e[10]*(R19_Z.cz-e[14])>0,two=d<55;   // 車頭朝這邊＝頭燈，朝那邊＝尾燈；遠的兩顆併成一顆
- for(let sd=two?-1:0;sd<2;sd+=2){R19_W.set(sd*(f?D.wid/2-.28:D.tailX),f?D.height*.45:D.tailY,f?D.front+.05:-(D.rear+.05)).applyMatrix4(o.matrixWorld);r19Add(R19_W.x,R19_W.y,R19_W.z,(f?1.5:br?1.25:.62)*R19_Z.night*(two?1:1.5),two?.15:.45,f?R19_HD:R19_TL,d);}}
+ for(let sd=two?-1:0;sd<2;sd+=2){R19_W.set(sd*(f?D.wid/2-.28:D.tailX),f?D.height*.45:D.tailY,f?D.front+.05:-(D.rear+.05)).applyMatrix4(o.matrixWorld);r19Add(R19_W.x,R19_W.y,R19_W.z,(f?1.5:br?1.25:.62)*R19_Z.night*(two?1:1.5)*r19Lit(o,f,sd),two?.15:.45,f?R19_HD:R19_TL,d);}}
 const r19Br=o=>{const t=o.userData.tl;return!!(t&&t.color&&t.color.r>.9);};
 function r19Wet(tk){const P=TOD.P||{},U=R19_U,Q=R19_LQ,Z=R19_Z,rain=HQ.par&&HQ.par.rain||0,e=camera.matrixWorld.elements,cl=Math.hypot(e[8],e[10])||1,nt=P.key==='night';
  Z.n=0;Z.cx=camera.position.x;Z.cz=camera.position.z;Z.vx=-e[8]/cl;Z.vz=-e[10]/cl;Z.tn=Math.tan(camera.fov*.0087266)*Math.max(1,camera.aspect)*1.25;Z.night=nt?1:P.key==='dusk'?.75:P.key==='dawn'?.5:.22;Z.head=P.head>0||rain>0;
@@ -210,7 +212,7 @@ function r19Wet(tk){const P=TOD.P||{},U=R19_U,Q=R19_LQ,Z=R19_Z,rain=HQ.par&&HQ.p
  if(tk<.5)for(let s=0;s<2;s++){const A=s?VIS2.lights:VISL.list;for(let i=0;i<A.length;i++){const h=A[i],d=r19Far(h.x,h.z);if(d>=0)r19Add(h.x,h.y,h.z,r19LampK(h,s)*1.1*(1-2*tk),s?.5:.22,h.col||R19_LP,d);}}
  if(TR.built)for(let i=0;i<TR.cars.length;i++){const t=TR.cars[i];if(t.active)r19CarL(t.obj,t.brake);}
  if(typeof GN!=='undefined')for(let i=0;i<GN.cars.length;i++)r19CarL(GN.cars[i],r19Br(GN.cars[i]));for(let i=0;i<G19.npc.length;i++)r19CarL(G19.npc[i],r19Br(G19.npc[i]));
- if(car&&car.userData.dims&&!VIEW.cockpit){const D=car.userData.dims;car.updateMatrixWorld();for(let sd=-1;sd<2;sd+=2){R19_W.set(sd*D.tailX,D.tailY,-(D.rear+.02)).applyMatrix4(car.matrixWorld);r19Add(R19_W.x,R19_W.y,R19_W.z,Math.max(1e-3,((sim.brk||0)>.05?1.4:Z.head?.85:0)*Z.night),.14,R19_TL,0);}}
+ if(car&&car.userData.dims&&!VIEW.cockpit){const D=car.userData.dims;car.updateMatrixWorld();for(let sd=-1;sd<2;sd+=2){R19_W.set(sd*D.tailX,D.tailY,-(D.rear+.02)).applyMatrix4(car.matrixWorld);r19Add(R19_W.x,R19_W.y,R19_W.z,Math.max(1e-3,((sim.brk||0)>.05?1.4:Z.head?.85:0)*Z.night*r19Lit(car,0,sd)),.14,R19_TL,0);}}
  const G=SIG.pts&&SIG.pts.geometry;if(G)for(let i=0,m=G.drawRange.count,A=G.attributes,q=A.position.array,c=A.col.array;i<m;i++){const x=q[i*3],z=q[i*3+2],d=r19Far(x,z);if(d<0||A.sz.array[i]<=0)continue;R19_SC[0]=Math.min(1,c[i*3]);R19_SC[1]=Math.min(1,c[i*3+1]);R19_SC[2]=Math.min(1,c[i*3+2]);r19Add(x,q[i*3+1],z,1.3*Math.max(Z.night,.35),.22,R19_SC,d*.6);}
  Q.length=Z.n;Q.sort(R19_CA);r19Paint(Q,Z.n,Z.cx,Z.cz,Z.vx,Z.vz,Z.tn);}
 /* 燈光長條圖：256 個方向 × 64 段遠近，最多 16 個光源；每個光源只碰它自己那幾欄（約 0.1～0.2 ms）。長條本身比一格寬好幾倍，線性內插就是平滑的 */
