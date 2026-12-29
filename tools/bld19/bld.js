@@ -258,7 +258,7 @@ const BLD_SCR={jp:BLD_SC,
  // 山裡、溫泉街、輕井澤：木板、米白、茶，少鮮豔
  yama:bSC([['wod','#9c8672','mor','#efe8d9'],['mor','#eee7d8'],['sid','#cdbd9f'],['wod','#87745f'],['mor','#e4d5b4'],['sid','#ddd8cc','sid','#a9b0ac'],['til','#a08468','mor','#ebe2ce'],['mor','#f2ede2','wod','#93806b'],['sid','#b8a78c'],['mor','#dccba6']])};
 // 哪一關是哪裡（沒列的關沒有街道房子，完全不經過這一段）
-const BLD_REG={city:'jp',park:'jp',rain:'jp',school17:'jp',rent17:'jp',jnav17:'jp',right18:'jp',hwy:'jp',icmiss17:'jp',kyushu:'jp',fuji:'yama',nikko:'yama',nikko2:'yama',hakone:'yama',gifu:'yama',karuizawa:'yama',kyoto:'kyo',okinawa:'oki',sapporo:'hok',biei:'hok',citysnow:'hok',rules:'hok'};
+const BLD_REG={city:'jp',park:'jp',rain:'jp',school17:'jp',rent17:'jp',jnav17:'jp',right18:'jp',hwy:'jp',icmiss17:'jp',kyushu:'jp',aso:'jp',fuji:'yama',nikko:'yama',nikko2:'yama',hakone:'yama',gifu:'yama',karuizawa:'yama',kyoto:'kyo',okinawa:'oki',sapporo:'hok',biei:'hok',citysnow:'hok',rules:'hok'};
 const BLD_CS={mor:2,sid:0,til:7,wod:1,con:3},BLD_CV={mor:'wPla',sid:'wSid',til:'wTile',wod:'wWood',con:'wCon'};
 function bldSc(){const a=BLD_SCR[BLD.reg]||BLD_SC;return a[(BLD.sc=(BLD.sc||0)+1,(BLD.sc*3+(BLD.sc/10|0))%10)];}
 function bldRegOf(lv){if(!lv||lv.quiz||lv.pad)return'';if(lv.endless){if(!(typeof v21sOn==='function'&&v21sOn(lv)))return'';return lv._reg23==='okinawa'?'oki':'yama';}return BLD_REG[lv.key]||'';}

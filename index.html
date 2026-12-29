@@ -42195,7 +42195,7 @@ const BLD_SCR={jp:BLD_SC,
  // 山裡、溫泉街、輕井澤：木板、米白、茶，少鮮豔
  yama:bSC([['wod','#9c8672','mor','#efe8d9'],['mor','#eee7d8'],['sid','#cdbd9f'],['wod','#87745f'],['mor','#e4d5b4'],['sid','#ddd8cc','sid','#a9b0ac'],['til','#a08468','mor','#ebe2ce'],['mor','#f2ede2','wod','#93806b'],['sid','#b8a78c'],['mor','#dccba6']])};
 // 哪一關是哪裡（沒列的關沒有街道房子，完全不經過這一段）
-const BLD_REG={city:'jp',park:'jp',rain:'jp',school17:'jp',rent17:'jp',jnav17:'jp',right18:'jp',hwy:'jp',icmiss17:'jp',kyushu:'jp',fuji:'yama',nikko:'yama',nikko2:'yama',hakone:'yama',gifu:'yama',karuizawa:'yama',kyoto:'kyo',okinawa:'oki',sapporo:'hok',biei:'hok',citysnow:'hok',rules:'hok'};
+const BLD_REG={city:'jp',park:'jp',rain:'jp',school17:'jp',rent17:'jp',jnav17:'jp',right18:'jp',hwy:'jp',icmiss17:'jp',kyushu:'jp',aso:'jp',fuji:'yama',nikko:'yama',nikko2:'yama',hakone:'yama',gifu:'yama',karuizawa:'yama',kyoto:'kyo',okinawa:'oki',sapporo:'hok',biei:'hok',citysnow:'hok',rules:'hok'};
 const BLD_CS={mor:2,sid:0,til:7,wod:1,con:3},BLD_CV={mor:'wPla',sid:'wSid',til:'wTile',wod:'wWood',con:'wCon'};
 function bldSc(){const a=BLD_SCR[BLD.reg]||BLD_SC;return a[(BLD.sc=(BLD.sc||0)+1,(BLD.sc*3+(BLD.sc/10|0))%10)];}
 function bldRegOf(lv){if(!lv||lv.quiz||lv.pad)return'';if(lv.endless){if(!(typeof v21sOn==='function'&&v21sOn(lv)))return'';return lv._reg23==='okinawa'?'oki':'yama';}return BLD_REG[lv.key]||'';}
@@ -43266,7 +43266,7 @@ function asTerrain(lv){v19RmTerrain();const N=pts.length,P=asProf(lv),NR=Math.ce
 function asFill(lv){const P=AS_P,Q=[];for(let i=0;i<pts.length;i+=6)Q.push(pts[i]);let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(const p of Q)if(p.s>P.C-40&&p.s<P.E-40){x0=Math.min(x0,p.x);x1=Math.max(x1,p.x);z0=Math.min(z0,p.z);z1=Math.max(z1,p.z);}
  x0-=190;x1+=190;z0-=190;z1+=190;const st=14,nc=Math.ceil((x1-x0)/st)+1,nr=Math.ceil((z1-z0)/st)+1;
  const g=splitGrid(nr,nc,(r,c)=>{const x=x0+c*st,z=z0+r*st;let b=null,bd=1e18;for(const p of Q){const e=(p.x-x)**2+(p.z-z)**2;if(e<bd){bd=e;b=p;}}const ad=Math.sqrt(bd),sd=(x-b.x)*Math.cos(b.h)-(z-b.z)*Math.sin(b.h)>0?1:-1,h=asH(b.s,sd,Math.min(ad,215),x,z)-5-90*asSS(P.E-150,P.E-50,b.s)-70*asSS(175,240,ad);
-  return{x,y:b.y+h,z,c:asCol(P.C+300,sd,9,60,h,.7,x,z),u:x/9,v:z/9};},MAT.terrain,60);g.visible=false;g.userData.asP=6;world.add(g);AS19.fill=g;}
+  return{x,y:b.y+h,z,c:asCol(P.C+300,sd,9,60,h,.7,x,z),u:x/9,v:z/9};},MAT.terrain,60);{const n=nr*nc,qa=new THREE.BufferAttribute(new Float32Array(n*2),2),wa=new THREE.BufferAttribute(new Uint8Array(n*4),4,true);for(const m of g.children){m.geometry.setAttribute('gq',qa);m.geometry.setAttribute('gw',wa);}}g.visible=false;g.userData.asP=6;world.add(g);AS19.fill=g;}
 // 接 [1.9-GND] 草地：自己指定哪裡是草（gw）、沿坡面的座標（gq）；沒有那一段時只是多兩個用不到的值。w＝保留一半頂點顏色（嫩綠、雲影、林床都在頂點顏色裡）
 function asGw(grp,side,P,NR){const N=pts.length,q=new Float32Array(NR*AS_NC*2),w=new Uint8Array(NR*AS_NC*4),b=v=>clamp(v,0,1)*255;
  for(let r2=0;r2<NR;r2++){const r=Math.min(r2*2,N-1),p=pts[r],F=P[r],ch=Math.cos(p.h),sh=Math.sin(p.h),urb=F.kind==='urban',rim=Math.max(asSS(AS_P.E-40,AS_P.E,p.s),asOpen(p.s)?1:0),fw=asSS(AS_P.C-80,AS_P.C+10,p.s)*(1-asSS(AS_P.E-190,AS_P.E-30,p.s));let g=0;
@@ -43284,7 +43284,12 @@ queueMicrotask(()=>{if(typeof gndTufts!=='function')return;const _t=gndTufts;gnd
 const AS_FD=4.8;
 const asOpen=s=>s>AS_P.E-30||s>AS_PAST[0]-8&&s<AS_PAST[1]+6;   // 牧場、草原：街景系統的灌木、雜物都不放
 function asFence(s,side){const P=AS_P;if(s>=AS_PAST[0]&&s<=AS_PAST[1])return true;if(s<P.E-6||s>AS_P.END-6)return false;if(side>0&&s>AS_ENT[0]&&s<AS_ENT[1])return false;return true;}
-{const _w=v19Wall;v19Wall=function(s,d){if(!asIs(L)||s<0||s>totalLen)return _w(s,d);const sd=d>0?1:-1;if(sd>0&&s>AS_ENT[0]&&s<AS_ENT[1]){if(d<=8.7)return false;WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(!asFence(s,sd))return _w(s,d);const ad=Math.abs(d),lim=AS_FD-.12;if(ad<=lim)return false;WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind='rail';return true;};}
+// 停車場兩頭的邊：路邊的線在 4.7 公尺、停車場裡退到 8.7 公尺。原本退出停車場那一步，車子突然「在圍籬後面 3 公尺」，一格就被橫推回馬路上
+//   → 改成牆角：從裡面退出去就被橫的圍籬前後擋住（沿路方向），從路上靠過去照樣是路邊那條線；看哪一邊比較淺就用哪一邊，兩邊接得起來、不會跳
+function asLotEnd(s,d,A,B,lim){const p=d-lim;if(p<=0)return false;const q=s<A?A-s:s-B;if(q<p){WA.ax=1;WA.sgn=s<A?-1:1;WA.p=Math.max(q,1e-4);}else{WA.ax=0;WA.sgn=1;WA.p=p;}WA.kind='rail';return true;}
+{const _w=v19Wall;v19Wall=function(s,d){if(!asIs(L)||s<0||s>totalLen)return _w(s,d);const sd=d>0?1:-1;if(sd>0&&s>=AS_ENT[0]&&s<=AS_ENT[1]){if(d<=8.7)return false;WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(!asFence(s,sd))return _w(s,d);const ad=Math.abs(d),lim=AS_FD-.12;if(ad<=lim)return false;if(sd>0)return asLotEnd(s,d,AS_ENT[0],AS_ENT[1],lim);WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind='rail';return true;};}
+// 富士、日光、箱根、京都的停車場是同一種邊（1.8.1 就有：倒車退出去會被彈開、判打轉）→ 同一個牆角
+{const _w=v19Wall;v19Wall=function(s,d){const r=_w(s,d);if(r!==true||WA.ax||WA.kind!=='rail'||!(d>0)||asIs(L))return r;const lv=L,E=lv&&(lv.key==='fuji'?lv.fj:lv.key==='kyoto'?lv.ky:nkIs(lv)?lv.nk:null),O=E&&E.LOT;if(!O||s>=O[0]&&s<=O[1])return r;return asLotEnd(s,d,O[0],O[1],d-WA.p);};}
 /* ---------- 樹、季節、地區 ---------- */
 VIS4_MIX[AS_KEY]={con:[[0,.7],[5,.3]],toDec:.3,dec:[[15,.9],[16,.1]],und:[[24,.6],[22,.4]],snow:0};
 F24_REG[AS_KEY]={con:[['cedar',1]],brd:[['broad',.6],['camphor',.4]]};
