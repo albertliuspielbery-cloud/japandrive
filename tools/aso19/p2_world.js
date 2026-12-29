@@ -22,7 +22,10 @@ function asFences(lv){const W0=CM.lin('#8d7a62'),W1=CM.lin('#6f5f4c'),WR=CM.lin(
     if(s<a+48||s>f1-3)b.geo(CM.T(new THREE.CylinderGeometry(.052,.062,h+.3,5,1),p.x,y+h/2-.15,p.z,t,R()*3,t),R()<.5?W0:W1);
     if(q)for(const hh of[.36,.68,1.0]){const A=[q.x,q.y+hh,q.z],B=[p.x,y+hh,p.z];w.quad(A,B,[A[0],A[1]+.018,A[2]],[B[0],B[1]+.018,B[2]],WR,[0,1,0]);w.quad([A[0],A[1]+.018,A[2]],[B[0],B[1]+.018,B[2]],A,B,WR,[0,1,0]);}
     q={x:p.x,y,z:p.z};}}
-  asAdd(b,190,2);const m=asAdd(w,42,2);if(m)m.castShadow=false;}}
+  asAdd(b,190,2);const m=asAdd(w,42,2);if(m)m.castShadow=false;}
+ // 橫的圍籬：牧場兩頭、草原開始的地方、停車場兩邊（牛真的被圍起來，停車場開到底也有東西擋著）
+ for(const[s,sd,d1]of[[AS_PAST[0],1,62],[AS_PAST[0],-1,48],[AS_PAST[1],1,62],[AS_PAST[1],-1,48],[AS_P.E-6,1,60],[AS_P.E-6,-1,30],[AS_ENT[0],1,56],[AS_ENT[1],1,56]]){const b=new CM.Buf(),w=new CM.Buf();let q=null;for(let d=AS_FD;d<=d1;d+=3.2){const p=posAt(s,sd*d),y=v19TerrAt(lv,s,sd*d),h=1.1+R()*.08;b.geo(CM.T(new THREE.CylinderGeometry(.052,.062,h+.3,5,1),p.x,y+h/2-.15,p.z,0,R()*3,0),R()<.5?W0:W1);
+   if(q)for(const hh of[.36,.68,1.0]){const A=[q.x,q.y+hh,q.z],B=[p.x,y+hh,p.z],A2=[A[0],A[1]+.018,A[2]],B2=[B[0],B[1]+.018,B[2]];w.quad(A,B,A2,B2,WR,[0,1,0]);w.quad(A2,B2,A,B,WR,[0,1,0]);}q={x:p.x,y,z:p.z};}asAdd(b,150,2);const m=asAdd(w,42,2);if(m)m.castShadow=false;}}
 /* ---------- 放牧：山腳的牧場是乳牛，稜線草原是赤牛，都在圍籬裡面。牛的模型和動作是 [1.9-ANI] 的 aniHerd；這裡只管放在哪裡、什麼姿勢 ----------
    一群：[路線位置, 離路中心（＋左、－右）, 頭數, 散開範圍 m, 品種, 小牛頭數]；吃草 58%、站 24%、趴 18%，同一群趴的會靠在一起；每群最多 1 頭慢慢走 */
 const AS_HERD=[
@@ -58,14 +61,14 @@ function asBoards(lv){const P=[],U=[],I=[],b=new CM.Buf(),G=CM.lin('#8f979d'),WD
  asAdd(b,230,1);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();g.computeBoundingSphere();const m=new THREE.Mesh(g,asSignMat());m.userData.asP=1;world.add(m);}
 /* ---------- 大觀峰停車場：柏油、白線、車擋、矮石牆、賣店（沒有店名）、看景的木欄杆 ---------- */
 function asLotB(lv){const b=new CM.Buf(),AS=CM.lin('#4d5052'),LN=CM.lin('#e9e9e2'),CB=CM.lin('#b9b6ad'),y0=.035,at=(s,d,h)=>{const p=posAt(s,d);return[p.x,p.y+h,p.z];};
- const a0=AS_LOT[0]-8,a1=AS_LOT[1]+8;for(let s=a0;s<a1;s+=8){const e=Math.min(a1,s+8);for(const[d0,d1]of[[3.8,16],[16,34],[34,52]])b.quad(at(s,d0,y0),at(e,d0,y0),at(s,d1,y0),at(e,d1,y0),AS.clone().multiplyScalar(.93+.12*vnoise(s*.09,d0,951)),[0,1,0]);}
+ const a0=AS_ENT[0],a1=AS_ENT[1];for(let s=a0;s<a1;s+=8){const e=Math.min(a1,s+8);for(const[d0,d1]of[[3.8,16],[16,34],[34,52]])b.quad(at(s,d0,y0),at(e,d0,y0),at(s,d1,y0),at(e,d1,y0),AS.clone().multiplyScalar(.93+.12*vnoise(s*.09,d0,951)),[0,1,0]);}
  const strip=(s0,d0,s1,d1,w)=>{const A=posAt(s0,d0),B=posAt(s1,d1),dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1,nx=dz/l*w/2,nz=-dx/l*w/2,h=y0+.012;b.quad([A.x-nx,A.y+h,A.z-nz],[B.x-nx,B.y+h,B.z-nz],[A.x+nx,A.y+h,A.z+nz],[B.x+nx,B.y+h,B.z+nz],LN,[0,1,0]);};
  for(let s=AS_LOT[0]+8;s<=AS_LOT[1]-24;s+=2.7){strip(s,17.2,s,22.4,.13);strip(s,22.6,s,27.8,.13);}strip(AS_LOT[0]+8,22.5,AS_LOT[1]-24.8,22.5,.13);
  for(const s of[2794.5,2799.5,2804.5])strip(s,14.4,s,26.8,.15);strip(2794.5,26.8,2804.5,26.8,.15);
  for(let s=AS_LOT[0]+9.35;s<AS_LOT[1]-25;s+=2.7)for(const d of[21.7,23.3]){const p=posAt(s,d);b.geo(CM.T(new THREE.BoxGeometry(.14,.12,1.7),p.x,p.y+y0+.06,p.z,0,p.h,0),CB);}
  asAdd(b,330,4);
  // 近排停車格後面的車擋石（碰撞線 8.7 m 就在這裡）
- {const c=new CM.Buf(),ST=CM.lin('#8f8c84'),S2=CM.lin('#7b7870');for(let s=AS_LOT[0]+1;s<AS_LOT[1]-1;s+=1.15){const p=posAt(s,8.95),v=vnoise(s,3,952);c.geo(CM.T(new THREE.BoxGeometry(.40,.42+.05*v,1.06),p.x,p.y+.21,p.z,0,p.h+(v-.5)*.08,0),v>.5?ST:S2);}asAdd(c,200,1);}
+ {const c=new CM.Buf(),ST=CM.lin('#8f8c84'),S2=CM.lin('#7b7870');for(let s=AS_ENT[0]+.8;s<AS_ENT[1]-.4;s+=1.15){const p=posAt(s,8.95),v=vnoise(s,3,952);c.geo(CM.T(new THREE.BoxGeometry(.40,.42+.05*v,1.06),p.x,p.y+.21,p.z,0,p.h+(v-.5)*.08,0),v>.5?ST:S2);}asAdd(c,200,1);}
  // 賣店：木板牆、深色斜屋頂、整排玻璃窗、門口的長椅
  {const c=new CM.Buf(),S=asSite(AS_LOT[1]-14,43,Math.PI/2),W=CM.lin('#7a5a3e'),W2=CM.lin('#5b4230'),RF=CM.lin('#3b4148'),GL=CM.lin('#31424e'),CR=CM.lin('#d8cbb2'),D=S.p.y-S.y+.04;const bx=(w,h,l,x,y,z,k,a)=>asBox(c,S,w,h,l,x,D+y,z,k,a);
   bx(22,3.4,8,0,1.7,0,W);bx(22.1,.5,8.1,0,.25,0,CM.lin('#8a867d'));for(let i=0;i<8;i++){bx(2.2,1.7,.1,-9.3+i*2.66,1.75,-4.02,GL);bx(.14,2.9,.14,-10.6+i*2.66,1.7,-4.04,W2);}bx(22.2,.7,.12,0,3.0,-4.1,CR);for(const e of[1,-1]){const g=new THREE.BoxGeometry(24,.22,5.6);g.rotateX(e*.40);c.geo(S.put(g,0,D+4.42,e*2.45),RF);}

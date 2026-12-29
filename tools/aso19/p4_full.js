@@ -81,7 +81,7 @@ const AS_VOICE=[[486,'この先、<em>信号</em>を<em>直進</em>です。',as
 function asVoice(st,front){if(guide.quiet||guide.demo||typeof fkSayJa!=='function')return;AS_VOICE.forEach((q,i)=>{const k='jv'+i;if(st[k]||front<q[0])return;st[k]=1;if(front>q[0]+40)return;const est=fkSayJa(q[1].replace(/<[^>]+>/g,''));fkSub({jp:q[1],zh:q[2],kw:q[3],sec:Math.max(5,est+2)});});}
 {const _t=nkTick;nkTick=function(lv,st,c,dt){const r=_t(lv,st,c,dt);if(asIs(lv))try{asVoice(st,c.s+carCorners()[0]);}catch(e){asLog(e,'voice');}return r;};}
 // 導航地圖的地景：草原段 lv.land 回 'coast'（給街景系統跳過用），導航會畫成海 → 建導航時改回草地
-{const _b=n1Build0;n1Build0=function(lv,C){if(!asIs(lv))return _b(lv,C);const l=lv.land;lv.land=(s,d)=>s<AS_P.E-40?l(s,d):'grass';try{return _b(lv,C);}finally{lv.land=l;}};}
+{const _b=n1Build0;n1Build0=function(lv,C){if(!asIs(lv))return _b(lv,C);const l=lv.land;lv.land=(s,d)=>l(s,d)==='urban'?'urban':'grass';try{return _b(lv,C);}finally{lv.land=l;}};}
 N1NAV_DB[AS_KEY]={dest:['大観峰 駐車場','Daikanbo parking'],roads:[[0,AS_X,'gen',['熊本空港 周辺','Near Kumamoto Airport']],[AS_X,1e5,'gen',['ミルクロード','Milk Road']]],
  pts:[{s:AS_X,at:['国道57号 交差点','Route 57 junction'],to:['ミルクロード・大観峰','Milk Road / Daikanbo']}],fac:[{s:AS_X,n:['国道57号','Route 57']},{s:AS_LOT[0],n:['大観峰','Daikanbo']}]};
 U13_REG.splice(Math.max(0,U13_REG.findIndex(r=>r.k==='kyu')),0,{k:AS_KEY,n:as19T('熊本・阿蘇','Kumamoto・Aso'),ssn:'夏',pin:[130.2,31.6],at:[131.06,32.95],dir:'',keys:[AS_KEY]});

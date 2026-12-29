@@ -24,6 +24,7 @@ const AS_P={A:0,B:420,C:800,D:1440,E:1960,F:2660,END:2900};
 const AS_FOG=[1500,1950];
 const AS_PAST=[606,756];         // 還沒上坡的牧場（兩側，乳牛）
 const AS_LOT=[2702,2812];        // 停車場（左側）
+const AS_ENT=[2694,2816];        // 停車場左側打開的範圍（兩頭有橫的圍籬）
 const AS_X=560;                  // 国道57號的號誌路口
 const asSS=(a,b,x)=>CM.ss(a,b,x);
 function asGr(s){const P=AS_P;if(s<P.B)return .004;if(s<P.C)return lerp(.01,.03,asSS(600,P.C,s));if(s<P.D)return .066;if(s<P.E)return lerp(.055,.03,asSS(1800,P.E,s));
@@ -84,7 +85,7 @@ function asGw(grp,side,P,NR){const N=pts.length,q=new Float32Array(NR*AS_NC*2),w
    w[i*4]=urb?b(asSS(40,70,d)):c<1?b(rim):c<3?b(rim):255;const st=c>4?Math.abs(F.H[c]-F.H[c-1])/Math.max(.3,d-F.D[c-1]):0,cl=asSS(.42,.78,st)*rim;w[i*4+1]=c>8?255*(1-cl):0;w[i*4+2]=b((g-1.25*(1-rim))/40);w[i*4+3]=b(Math.max(cl,lerp(lerp(.30,.52,rim),1,fw*asSS(5.2,8,d))));}}
  const qa=new THREE.BufferAttribute(q,2),wa=new THREE.BufferAttribute(w,4,true);for(const m of grp.children){m.geometry.setAttribute('gq',qa);m.geometry.setAttribute('gw',wa);}}
 // 草原上「街景」當作沒有（land 回 coast），但路邊的草葉要長：只有做草葉的那一刻當成草地
-queueMicrotask(()=>{if(typeof gndTufts!=='function')return;const _t=gndTufts;gndTufts=function(lv,cf){if(!asIs(lv))return _t(lv,cf);const l=lv.land;lv.land=(s,sd)=>s>AS_P.E-30&&!(sd>0&&s>AS_LOT[0]-12&&s<AS_LOT[1]+10)?'grass':'coast';try{return _t(lv,cf);}finally{lv.land=l;}};});
+queueMicrotask(()=>{if(typeof gndTufts!=='function')return;const _t=gndTufts;gndTufts=function(lv,cf){if(!asIs(lv))return _t(lv,cf);const l=lv.land;lv.land=(s,sd)=>asOpen(s)&&!(sd>0&&s>AS_LOT[0]-12&&s<AS_LOT[1]+10)?'grass':'coast';try{return _t(lv,cf);}finally{lv.land=l;}};});
 // 車燈照地面、地形高度查詢用的替身（同 nkVisTerr，欄數不同）
 {const _v=nkVisTerr;nkVisTerr=function(lv){if(!asIs(lv))return _v(lv);const N=pts.length,cols=AS_NC,P=asProf(lv);AS19.terr.forEach((g,gi)=>{const sd=gi?-1:1,SC=g.children[0].geometry.attributes.color.array,pos=new Float32Array(N*cols*3),col=new Float32Array(N*cols*3);
   for(let r=0;r<N;r++){const p=pts[r],F=P[gi][r],ch=Math.cos(p.h),sh=Math.sin(p.h),r2=Math.min(r>>1,SC.length/3/cols-1);for(let c=0;c<cols;c++){const k=(r*cols+c)*3,d=F.D[c],q=(r2*cols+c)*3;pos[k]=p.x+sd*d*ch;pos[k+1]=(r&1&&r+1<N)?(pts[r-1].y+P[gi][r-1].H[c]+pts[r+1].y+P[gi][r+1].H[c])/2:p.y+F.H[c];pos[k+2]=p.z-sd*d*sh;for(let j=0;j<3;j++)col[k+j]=SC[q+j];}}
@@ -92,8 +93,9 @@ queueMicrotask(()=>{if(typeof gndTufts!=='function')return;const _t=gndTufts;gnd
   const o={side:sd,geo,pos,cols,useCols:7,orig:pos.slice(),ocol:col.slice(),D:new Float32Array(N),dirty0:1e9,dirty1:-1,nk:1};VISD.sides[gi]=o;VISG.terr[gi]=o;});};}
 /* ---------- 圍籬（牧場、草原兩側）：看得到的圍籬在哪裡，碰撞就在哪裡 ---------- */
 const AS_FD=4.8;
-function asFence(s,side){const P=AS_P;if(s>=AS_PAST[0]&&s<=AS_PAST[1])return true;if(s<P.E-6||s>AS_P.END-6)return false;if(side>0&&s>AS_LOT[0]-14&&s<AS_LOT[1]+4)return false;return true;}
-{const _w=v19Wall;v19Wall=function(s,d){if(!asIs(L)||s<0||s>totalLen)return _w(s,d);const sd=d>0?1:-1;if(sd>0&&s>=AS_LOT[0]&&s<=AS_LOT[1])return _w(s,d);if(!asFence(s,sd))return _w(s,d);const ad=Math.abs(d),lim=AS_FD-.12;if(ad<=lim)return false;WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind='rail';return true;};}
+const asOpen=s=>s>AS_P.E-30||s>AS_PAST[0]-8&&s<AS_PAST[1]+6;   // 牧場、草原：街景系統的灌木、雜物都不放
+function asFence(s,side){const P=AS_P;if(s>=AS_PAST[0]&&s<=AS_PAST[1])return true;if(s<P.E-6||s>AS_P.END-6)return false;if(side>0&&s>AS_ENT[0]&&s<AS_ENT[1])return false;return true;}
+{const _w=v19Wall;v19Wall=function(s,d){if(!asIs(L)||s<0||s>totalLen)return _w(s,d);const sd=d>0?1:-1;if(sd>0&&s>AS_ENT[0]&&s<AS_ENT[1]){if(d<=8.7)return false;WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(!asFence(s,sd))return _w(s,d);const ad=Math.abs(d),lim=AS_FD-.12;if(ad<=lim)return false;WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind='rail';return true;};}
 /* ---------- 樹、季節、地區 ---------- */
 VIS4_MIX[AS_KEY]={con:[[0,.7],[5,.3]],toDec:.3,dec:[[15,.9],[16,.1]],und:[[24,.6],[22,.4]],snow:0};
 F24_REG[AS_KEY]={con:[['cedar',1]],brd:[['broad',.6],['camphor',.4]]};
@@ -132,7 +134,7 @@ function asRoute(){const P=AS_P,TT=P.END;
   goal:as19T('穿過霧裡的彎，開過草原，在大觀峰停好車。霧裡開近光燈、時速 35 以下。','Get through the foggy bends, cross the grassland and park at Daikanbo. In fog: low beams, 35 or less.'),
   evalParts:[ASE_curve,ASE_cut,ASE_fog,ASE_light,ASE_cyc,ASE_ped,FJE_slot,V19E.close],
   v19extra(l){nkBuild(l);}});
- lv.land=(s,side)=>s>30&&s<360&&!(Math.abs(s-AS_X)<14)?'urban':s>AS_P.E-30?'coast':'grass';
+ lv.land=(s,side)=>s>30&&s<360&&!(Math.abs(s-AS_X)<14)?'urban':asOpen(s)?'coast':'grass';
  lv.noRail=(s,side)=>s<AS_P.C-10||s>AS_P.E-14||(side>0&&s>AS_P.C+20&&s<AS_P.D+60);
  lv.gnd19={pal:'summer',dry:.04,mow:1.4,bare:.2,soil:.35,rock:.35,edge:.16,wind:1.5,tuft:1.25,tuftD:.62};lv.yellowC=[[AS_P.C-20,AS_P.E-40]];lv.gpY=nkMinY(lv)-46;lv.gpCol=0x49632f;return lv;}
 if(AS_ON)queueMicrotask(()=>{try{if(!LEVELS.some(l=>l.key===AS_KEY)){const lv=asRoute();LEVELS.push(lv);if(state==='menu'&&typeof renderLevels==='function')renderLevels();}}catch(e){asLog(e,'register');}});
