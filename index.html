@@ -10028,7 +10028,7 @@ function g23Coach(f){const c=sim;if(!L||!G23.ev.length&&!G23.amb&&!g23WxOn())ret
     else{if(e.bayPick==null||c.s<e.bayPick-30){const vm=Math.max(c.speed,5),ok=e.bays.filter(x=>x>c.s+6&&(x-c.s)/vm+5<(e.cs-(x+15))/Math.max(e.cv||7,4));e.bayPick=ok.length?Math.max(...ok):(e.bays.filter(x=>x>c.s+6).sort((p,q)=>p-q)[0]??e.bayPick??null);}
      const b=e.bayPick;if(b!=null&&!e.passed){if(c.s>b-26)dT=Math.max(0.35,Math.min(2.7,Math.min(g23NarrowLim(e,c.s+4,1),g23NarrowLim(e,c.s+9,1))-1.15));if(c.s<b+4)g19Want(f,Math.max(0,b+4-fb),'窄路：進待避所讓上坡車');else g19Want(f,0,'窄路：在待避所等上坡車過去');}else if(!e.passed)g19Want(f,0,'窄路：停下來讓上坡車');}}}
   else if(e.k==='tunnel'&&c.s>e.s0-150&&c.s<e.s1+40){g23CapAhead(f,e.s0-fb,48);if(c.s>e.s0-130&&(G19.hl||0)===0){try{g19HlSet(1);}catch(err){}}}
-  else if(e.k==='amb'&&e.ph==='come'){const rel=e.as-c.s;if(rel>-140&&rel<14){dT=2.3;g19Want(f,rel>-110?Math.max(0,c.speed*1.2-2):30,'救護車：靠左停車讓它過');}}}
+  else if(e.k==='amb'&&e.ph==='come'){const rel=e.as-c.s;if(rel>-140&&rel<14){dT=2.3;if(!amb19Creep(f,-rel))g19Want(f,rel>-110?Math.max(0,c.speed*1.2-2):30,'救護車：靠左停車讓它過');}   /* [1.9-AMB] 還沒靠到左邊就先挪過去再停 */}}
  if(gameTod()==='night'&&(G19.hl||0)===0&&L.g19hl){try{g19HlSet(1);}catch(err){}}
  if(G23W.safeKmh!=null)g23Cap(f,Math.max(15,G23W.safeKmh-4));
  if(L.rainAt&&g23WxOn()){for(let d=0;d<=80;d+=8)if(g23Typh(c.s+d)){g23CapAhead(f,d-8,55);break;}if(L.rainAt(c.s)>0.3)g23Cap(f,g23Typh(c.s)?55:48);}
@@ -30237,7 +30237,7 @@ g23Amb=function(e,c,dt,fb){if(e._proxy)return;try{emgTick(e,c,dt,fb);}catch(err)
 function emgCoach(f){const c=sim;let e=null;for(const q of G23.ev)if(q.k==='amb'&&q.ph==='come'&&!q.judged){e=q;break;}if(!e||e.dir==='rear')return;
  const fb=c.s+g23Lf(),rel=e.as-c.s;let dT=null;
  if(e.dir==='inter'){if(!e.in0&&fb<e.sig){g19Want(f,Math.max(0,e.sig-1.6-fb),'緊急車輛：停止線前靠左停');dT=2.2;}}
- else if(rel<200){g19Want(f,Math.max(0,c.speed*1.2-2),'緊急車輛：靠左停車讓它過');dT=2.45;}
+ else if(rel<200){if(!amb19Creep(f,rel))g19Want(f,Math.max(0,c.speed*1.2-2),'緊急車輛：靠左停車讓它過');dT=2.45;}   /* [1.9-AMB] */
  if(dT!=null){const look=6+Math.max(c.u,0)*0.6,a=posAt(Math.min(c.s+look,totalLen-1),dT),ang=wrapA(Math.atan2(a.x-c.x,a.z-c.z)-c.psi);f.steer=clamp(ang*2.2+(c.speed>4?c.beta*2.0:0),-1,1);}}
 // g23Coach 是 v23 教練掛勾裡用名字呼叫的（window.__dojo.coachPolicy 也會經過），包在它外面
 {const _g=g23Coach;g23Coach=function(f){const r=_g.apply(this,arguments);try{if(G23.ev.length)emgCoach(f);}catch(e){emgLog(e,'coach');}return r;};}
@@ -41826,6 +41826,18 @@ function st19Wall(s,d){if(s>=ST19.wall)return null;WA.ax=1;WA.sgn=-1;WA.p=ST19.w
 try{if(L&&L.key===ST19.key&&world)buildWorld(L);}catch(e){__elog(e,'start19 init');}
 if(window.__dojo)window.__dojo.start19={ST19,wall:st19Wall,wallAt:(s,d)=>{const r=wallAt(s,d);return r?{ax:WA.ax,p:WA.p,sgn:WA.sgn,kind:WA.kind}:null;}};
 /* ===== [1.9-START] end ===== */
+/* ===== [1.9-AMB] 教練讓緊急車輛：還沒靠到左邊就先慢慢往左挪，靠好了才停 =====
+   原因：救護車從對向來（無限雪路），教練剛好開得慢（時速 20 以下：上坡、剛會完車、剛起步）時，原本的做法是「馬上停」，
+   停下來時車子才往左移了 20 公分（離右線 1.65～1.73，規則要 1.75），車停著方向盤打再多也不會動，等 10 幾秒救護車過去就被記一次「沒有靠左讓行」。
+   固定亂數跑 460 趟：319 次讓行有 5 次這樣，全部是「對向來＋當時時速 21 以下」。
+   改法：時速 25 以下、還沒靠到 1.98、救護車還在 30 公尺外 → 用時速 12 繼續往左挪；靠好了、或快到了就照原本的方式停。規則（1.75、時速 20）沒有動。
+   前面有車、紅燈、動物要停的時候，教練原本就會踩煞車，這裡只會壓低速度，不會往前衝。
+   呼叫的地方：g23Coach（後方來）、emgCoach（對向來）。原始碼 tools/amb19/amb19.js，python3 tools/amb19/inject.py。測試 tools/suites/tamb19.js。 */
+const AMB19={on:true,d:1.98,far:30,kmh:12,max:25,n:0};
+function amb19Creep(f,far){const c=sim;if(!AMB19.on||c.d>=AMB19.d||far<AMB19.far||c.speed*KMH>=AMB19.max)return false;AMB19.n++;g23Cap(f,AMB19.kmh);if(!guide.quiet)guide.say='緊急車輛：先靠到左邊再停';return true;}
+i18n17('AMB19','緊急車輛：先靠到左邊再停','Emergency vehicle: move left first, then stop');
+if(window.__dojo)window.__dojo.amb19=AMB19;
+/* ===== [1.9-AMB] end ===== */
 })();
 </script>
 </body>
