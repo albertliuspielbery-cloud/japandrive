@@ -21,7 +21,7 @@ const RULES=[
  [V,/(\d+) more routes/,'rtMore'],[V,/(\d+) more situations/,'playMore'],[V,/(\d+) more quiz sets/,'quizMore'],[V,/(\d+) more practice scenarios/,'scenMore'],[V,/(\d+) more handbook chapters/,'bookMore'],[V,/(\d+) special cars/,'paidCars'],
  [V,/(\d+) of the (\d+) traffic-rule questions/,'rqFree','rq'],[V,/(\d+) Basics levels/,'basicFree'],[V,/(\d+) situations? \(/,'playFree'],[V,/(\d+) quiz sets \(/,'quizFree'],[V,/(\d+) of (\d+) handbook chapters/,'bookFree','book'],[V,/New in (\d+\.\d+)/,'v2']];
 // 1.8 新關卡：在 App 裡就一定要提到、不在就不能提到
-const NAMES={right18:{[Z]:/紅綠燈右轉/,[N]:/right turns? at traffic lights/i,[V]:/"Right turns at traffic lights"/},niseko:{[Z]:/二世谷/,[N]:/Niseko/,[V]:/Niseko/},hakkoda:{[Z]:/八甲田/,[N]:/Hakkoda/,[V]:/Hakkoda/}};
+const NAMES={aso:{[Z]:/阿蘇/,[N]:/Aso\b/,[V]:/Daikanbo/},right18:{[Z]:/紅綠燈右轉/,[N]:/right turns? at traffic lights/i,[V]:/"Right turns at traffic lights"/},niseko:{[Z]:/二世谷/,[N]:/Niseko/,[V]:/Niseko/},hakkoda:{[Z]:/八甲田/,[N]:/Hakkoda/,[V]:/Hakkoda/}};
 // 上限和單位照 Apple「Platform version information」（2026-12-24 查）：審查備註 4000「位元組」；說明、更新說明 4000 字元；宣傳文字 170 字元；名稱、副標題 30 字元。
 //   關鍵字那一頁寫 100 位元組，但中文 96 字（234 位元組）的同一份從 1.4 起就上傳成功過 → 照字元檢查
 const LIMIT=[['review/notes.txt',4000,'bytes']];for(const l of['zh-Hant','en-US'])for(const[f,n]of[['description',4000],['release_notes',4000],['promotional_text',170],['keywords',100],['name',30],['subtitle',30]])LIMIT.push(['metadata/'+l+'/'+f+'.txt',n,'chars']);
