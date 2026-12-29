@@ -49,4 +49,4 @@ for(let i=0;i<ANI.herds.length;i++){const H=ANI.herds[i];if(!H.par||(H.par!==wor
 {const _vf=visFrame;visFrame=function(){const r=_vf.apply(this,arguments);try{aniFrame();}catch(e){aniLog(e,'frame');}return r;};}
 {const _bw=buildWorld;buildWorld=function(){try{while(ANI.herds.length)ANI.herds[0].free();}catch(e){aniLog(e,'free');}return _bw.apply(this,arguments);};}
 try{WARM_LIST.push({k:'ani19',need:()=>ANI.herds.length>0,key:()=>'ani19'+(n4HQ()?1:0),mk:()=>{const B=aniUni(1,2);return warmIM(warmGeo(),aniMat(n4HQ()?1:0,ANI_FUR.cow,B.U));}});}catch(e){aniLog(e,'warm');}
-try{window.__dojo.ani19={ANI,aniHerd,aniPose,aniModel,aniMat,aniUni,ANI_SPEC,ANI_FUR,ANI_DATA};}catch(e){}
+try{window.__dojo.ani19={ANI,aniHerd,aniPose,aniModel,aniMat,aniUni,ANI_SPEC,ANI_FUR,ANI_DATA,ANI_NT};}catch(e){}
