@@ -13,4 +13,7 @@ SHOTS.nside={lv:'rain',s:640,kmh:40,tod:'night',cam:[-4.6,1.5,-4.6, 0,.7,.2,40]}
 SHOTS.rday={lv:'rain',s:640,kmh:40,tod:'day'};SHOTS.rdusk={lv:'rain',s:640,kmh:40,tod:'dusk'};SHOTS.tun={lv:'rain',s:480,kmh:40,tod:'night'};
 // 給使用者看的車身圖：斜後方、斜前方，車子拍大一點
 for(const s of[200,330,680])for(const[t,n]of[['day',''],['dusk','d']]){SHOTS['k'+s+n]={lv:'city',s,kmh:35,tod:t,cam:[-4.0,1.25,-4.5, .1,.68,-.15,37]};SHOTS['f'+s+n]={lv:'city',s,kmh:35,tod:t,cam:[-4.1,1.2,4.3, .1,.66,.1,37]};}
+// 只有測試用：把市區關改成下雨、濕路，看號誌倒影和斑馬線、停止線（遊戲裡沒有這一關）
+const WET="{const l=window.__dojo.LEVELS.find(x=>x.key==='city');l.surf=()=>'wet';l.g19rain=true;}";
+SHOTS.wcity={lv:'city',s:385,kmh:12,tod:'night',pre:WET};SHOTS.wcityd={lv:'city',s:385,kmh:12,tod:'day',pre:WET};SHOTS.wcity2={lv:'city',s:225,kmh:25,tod:'night',pre:WET};
 module.exports={SHOTS};
