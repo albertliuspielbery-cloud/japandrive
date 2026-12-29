@@ -7,7 +7,7 @@ F='/usr/share/fonts/opentype/noto/NotoSansCJK-Black.ttc';f=lambda s:ImageFont.tr
 W,H=1080,1920;HD=170;PH=(H-HD)//2-4
 im=Image.new('RGB',(W,H),(18,24,32));d=ImageDraw.Draw(im)
 d.text((W/2,62),title,font=f(60),fill=(255,255,255),anchor='mm');d.text((W/2,128),sub,font=f(34),fill=(190,204,218),anchor='mm')
-for i,(p,t,c) in enumerate([(a,'改前',(70,78,90)),(b,'改後',(214,72,46))]):
+for i,(p,t,c) in enumerate([(a,'改前',(96,106,120)),(b,'改後',(214,72,46))]):
     g=Image.open(p).convert('RGB');w0,h=g.size;w=int(w0*zw);x=(w0-w)//2;ch=int(w*PH/W);y=int(h*top);g=g.crop((x,y,x+w,y+ch)).resize((W,PH),Image.LANCZOS)
-    y0=HD+i*(PH+8);im.paste(g,(0,y0));d.rounded_rectangle((20,y0+20,196,y0+104),16,fill=c);d.text((108,y0+60),t,font=f(56),fill=(255,255,255),anchor='mm')
+    y0=HD+i*(PH+8);im.paste(g,(0,y0));d.rounded_rectangle((20,y0+20,196,y0+104),16,fill=c,outline=(255,255,255),width=3);d.text((108,y0+60),t,font=f(56),fill=(255,255,255),anchor='mm')
 im.save(out,quality=92);print(out,im.size)
