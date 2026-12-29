@@ -41659,7 +41659,7 @@ function bldS2Paint(B,T,n0,hw,hd,ht,kind,fl,o0){const F=.45,fh=kind==='apart'?2.
  const wc=(y,k)=>{const c=(y<F+fh?cl:cu)||s2c('#d8d2c4');return[c[0]*k,c[1]*k,c[2]*k];},dk=s2c('#2e2b29'),hd2=s2c('#4a4745');
  if(ao)for(const i of win){const y0=P[i+1]-o0,y1=P[i+7]-o0,L=Math.hypot(P[i+3]-P[i],P[i+5]-P[i+2]);put(i,-.1,y0-.12,L+.1,y1+.1,-.007,-.007,W,dk);
   if(y0>F+.4)put(i,.02,y0-.12-Math.min(.75,y0-F-.15),L-.02,y0-.12,-.015,-.015,W,wc(y0-.5,.86),wc(y0-.5,.62));
-  if(BLD.F.side&&S2.lvl<2&&y1-y0<1.4&&L>.9&&Q()<.6){put(i,-.18,y1+.13,L+.18,y1+.24,.42,-.02,W,hd2,[.12,.12,.12]);put(i,-.18,y1+.05,L+.18,y1+.13,.42,.42,W,[.045,.043,.04]);}}
+  if(BLD.F.side&&S2.lvl<2&&y1-y0<1.4&&L>.9&&Q()<.6){put(i,-.18,y1+.13,L+.18,y1+.24,.42,-.02,W,hd2,[.12,.12,.12]);}}
  if(ao)for(const i of rail){const y=P[i+1]-o0,L=Math.hypot(P[i+3]-P[i],P[i+5]-P[i+2]),c1=wc(y-.5,.34),c2=wc(y-.5,.86),r1=wc(y+1,.52);put(i,0,y-1.05,L,y-.14,-.99,-.99,W,c2,c1);put(i,0,y,L,Math.min(ht,y+2.45),-.99,-.99,W,r1,wc(y+1,.40));
   if(BLD.F.side&&S2.lvl<2&&Q()<.7)put(i,.15,y+1.0,Math.max(.8,L*.72),y+1.85,-.42,-.42,s2UV('laundry'),[1,1,1]);}
  if(ao){const c=sc?cu:s2c('#d8d2c4'),y0=ht-.62,q=(a,b)=>s2Quad(B,T(a),T(b),T([b[0],ht,b[2]]),T([a[0],ht,a[2]]),c,W,null,[s2k(c,.60),s2k(c,.60),s2k(c,.24),s2k(c,.24)]),e=.01;q([-hw,y0,hd+e],[hw,y0,hd+e]);if(kind==='apart'){q([hw+e,y0,hd],[hw+e,y0,-hd]);q([-hw-e,y0,-hd],[-hw-e,y0,hd]);}}
@@ -41741,6 +41741,7 @@ function bldFs(k,hq){// 玻璃＝窗格範圍裡偏藍的地方（mipmap 平均�
  }`;}
 function bldPatch(m,k,hq){if(!m||!BLD.F.fx&&k!=='tn')return m;if(k==='tn'&&!BLD.F.block)return m;const u=m.userData,h=hq&&BLD.F.fx?1:0;if(u.bld===k+h)return m;if(u.bld==null){u.bld0=m.onBeforeCompile;u.bldK=Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey')?m.customProgramCacheKey:null;}u.bld=k+h;const p=u.bld0,pk=u.bldK;
  m.onBeforeCompile=function(sh,r){if(p)p.call(this,sh,r);sh.uniforms.uBn=BLD.u.uBn;if(h)sh.vertexShader=BLD_VS+sh.vertexShader.replace('#include <begin_vertex>',BLD_VM);sh.vertexShader=sh.vertexShader.replace('#include <fog_vertex>','#include <fog_vertex>\n#ifdef USE_FOG\n fogDepth*='+(k==='tn'?'.74':'.84')+';\n#endif');
+  if(k==='v25')sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>','');   // 凹凸圖每像素多讀 3 次貼圖；接縫的明暗已經畫在貼圖裡 → 拿掉，抵玻璃反光的時間
   sh.fragmentShader=(h?'varying vec4 vBr;':'')+'uniform float uBn;\n'+sh.fragmentShader.replace('#include <emissivemap_fragment>',bldFs(k,h));};
  m.customProgramCacheKey=()=>(pk?pk():'')+'bld'+k+h;m.needsUpdate=true;return m;}
 {const _m=s2Mat0;s2Mat0=function(){const m=_m.apply(this,arguments);try{bldPatch(m,'s2',1);}catch(e){bldLog(e,'s2 mat');}return m;};}
