@@ -6,5 +6,9 @@ const SHOTS={
  rain:{lv:'rain',s:250,kmh:40,tod:'night'},
  dusk:{lv:'city',s:120,kmh:35,tod:'dusk',cam:[-5.2,1.35,-4.6, 0,.55,-.2,38]},
 };
-module.exports={SHOTS};
+for(const s of[60,200,330,420,560,680])SHOTS['c'+s]={lv:'city',s,kmh:35,tod:'day',cam:[-4.3,1.15,-3.9, 0,.7,-.1,36]};
 for(const s of[70,110,140,330,640,720,790,900])SHOTS['r'+s]={lv:'rain',s,kmh:40,tod:'night'};
+for(const s of[70,640,720])SHOTS['i'+s]={lv:'rain',s,kmh:40,tod:'night',ck:1};
+SHOTS.nside={lv:'rain',s:640,kmh:40,tod:'night',cam:[-4.6,1.5,-4.6, 0,.7,.2,40]};
+SHOTS.rday={lv:'rain',s:640,kmh:40,tod:'day'};SHOTS.rdusk={lv:'rain',s:640,kmh:40,tod:'dusk'};SHOTS.tun={lv:'rain',s:480,kmh:40,tod:'night'};
+module.exports={SHOTS};
