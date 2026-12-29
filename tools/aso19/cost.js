@@ -1,0 +1,7 @@
+// [1.9-ASO] 一幀畫多久（本機軟體繪圖，只看跟別關的比例，不是 iPhone 的速度）：node tools/aso19/cost.js <off|on>。同一頁輪流畫各關各點，每點 5 輪取中間值
+const {open}=require('../hq/lib');const HQV=process.argv[2]||'on',P=[['kyushu',605],['kyushu',2005],['hakkoda',1304],['fuji',2400],['aso',650],['aso',910],['aso',1670],['aso',2240],['aso',2720]];
+const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQV,car:'yaris',region:'tw'});
+(async()=>{const {br,pg,errs}=await open(390,844,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(SET)});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');`});
+ const r=await pg.evaluate(async([P,HQV])=>{const D=window.__dojo,E=window.__ev,out=[],R=E('renderer'),gl=R.getContext(),px=new Uint8Array(4),raf=()=>new Promise(r=>requestAnimationFrame(r));D.manual=true;E('hqSetLevel')(HQV);try{E('QL.sample=function(){}');}catch(e){}
+  for(const[k,s]of P){D.startLevel(D.LEVELS.findIndex(l=>l.key===k));for(let n=0;n<8;n++)D.runFrame(1/60,D.coachPolicy());D.teleport(s,25/3.6);for(let n=0;n<30;n++)D.runFrame(1/60,D.coachPolicy());for(let n=0;n<8;n++)await raf();const T=[];for(let j=0;j<5;j++){for(let n=0;n<2;n++)await raf();const t0=performance.now();for(let n=0;n<4;n++)R.render(E('scene'),E('camera'));gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);T.push((performance.now()-t0)/4);}T.sort((a,b)=>a-b);out.push([k,s,+T[2].toFixed(1)]);}return out;},[P,HQV]);
+ console.log(HQV,r.map(x=>x.join(' ')).join('ms ｜ ')+'ms',errs.slice(0,3));await br.close();})();

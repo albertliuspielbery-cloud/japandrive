@@ -28,7 +28,8 @@ const LIMIT=[['review/notes.txt',4000,'bytes']];for(const l of['zh-Hant','en-US'
 for(const l of['zh-Hant','en-US'])LIMIT.push(['release_notes_from1.7/'+l+'.txt',4000,'chars']);
 const rd=f=>fs.readFileSync(path.join(A,f),'utf8');
 // 商店文字等 1.8 三支都併進來再一次改完：還沒到齊時，對不上只印出來（pending），不算失敗
-const pending=v=>Object.keys(NAMES).filter(k=>!v.keys.includes(k));
+// 1.9 的阿蘇已經在遊戲裡、商店說明還沒寫到：1.9 商店文字一次改，改好（說明提到阿蘇）就自動變回嚴格比對
+const pending=v=>Object.keys(NAMES).filter(k=>!v.keys.includes(k)).concat(v.keys.includes('aso')&&!/阿蘇/.test(rd(Z))?['aso 的 1.9 商店文字']:[]);
 function check(v){const b=[];for(const[f,re,...ks]of RULES){const m=re.exec(rd(f));if(!m){b.push(f+' 找不到這句：'+re.source);continue;}ks.forEach((k,i)=>{if(String(v[k])!==m[i+1])b.push(f+'「'+m[0].replace(/\n/g,' ')+'」'+k+' 應該是 '+v[k]);});}
  for(const k in NAMES)for(const f in NAMES[k]){const has=NAMES[k][f].test(rd(f)),want=v.keys.includes(k);if(has!==want)b.push(f+(want?' 沒有提到 ':' 不該提到 ')+k);}
  for(const[f,n,u]of LIMIT){const s=rd(f),k=u==='bytes'?Buffer.byteLength(s):[...s.trimEnd()].length;if(k>n)b.push(f+' 超過 '+n+(u==='bytes'?' 位元組：':' 字元：')+k);}return b;}

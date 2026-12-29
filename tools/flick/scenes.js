@@ -9,6 +9,8 @@ const SC={
  fuji:{lv:'fuji',s:2600,kmh:45,tod:'day'},
  right:{lv:'right18',s:420,kmh:30,tod:'day'},
  snownight:{lv:'citysnow',s:300,kmh:30,snow:1,tod:'night'},
+ aso:{lv:'aso',s:2215,kmh:38,tod:'day'},      // [1.9-ASO] 稜線草原（圍籬、鐵線、牛、遠景）
+ asoup:{lv:'aso',s:1000,kmh:32,tod:'day'},   // [1.9-ASO] 上坡彎道（杉林）
 };
 for(const k of Object.keys(SC))SC[k+'_in']=Object.assign({},SC[k],{ck:1});
 module.exports={SC};
