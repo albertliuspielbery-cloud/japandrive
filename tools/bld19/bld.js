@@ -213,7 +213,7 @@ function bldV25Tex(t){if(!t||t.bld)return;t.bld=1;const g=t.d.image.getContext('
   for(let i=n0;i<B.length;i+=11){const y=B[i+1]-w0,e=y1-y0>1.6?1-.24*clamp((y-(y1-1.4))/1.4,0,1):1,a=y0<1?.86+.14*clamp((y-y0)/2.2,0,1):1;B[i+6]*=e*a;B[i+7]*=e*a;B[i+8]*=e*a;}};}
 {const _b=v25Bldg;v25Bldg=function(C,R,o){let two=null;const n0=C.TB?C.TB.length:0;if(BLD.on&&BLD.F.tone&&!o.snow&&!o.upper&&o.fl>1&&o.ground!=='none'&&!C.s2dry)try{const p=C.T([0,0,0]),Q=rng((Math.round(p[0]*5.7)*73856093^Math.round(p[2]*5.7)*19349663)>>>0);Q();Q();
    const fam=o.fam||V25_FAMS[R()*V25_FAMS.length|0],tint=o.tint||(fam==='wWood'?v25c('#e8e2da'):V25_WALLC[R()*V25_WALLC.length|0]);   // 跟原本第一、二次抽的一樣
-   let tint1=tint;if(fam!=='wWood'&&Q()<.34)tint1=v25c(['#9b8672','#8d9894','#a18a78','#7e8a92','#c4ab84','#6f655b'][Q()*6|0]);
+   let tint1=tint;if(fam!=='wWood'&&Q()<.34)tint1=v25c(['#9b8672','#8d9894','#a18a78','#7e8a92','#bdae95','#6f655b'][Q()*6|0]);
    o=Object.assign({},o,{fam,tint:tint1});if(Q()<.6&&fam!=='wWood'){const dk=tint1[0]+tint1[1]+tint1[2]<.9;two={c:['wSid','wPla','wTile'][Q()*3|0],t:v25c((dk?['#d9d4c8','#cfc3ad','#e4dfd2']:['#8b7f72','#a08f79','#7c8488','#c0b093','#6d655c'])[Q()*(dk?3:5)|0])};o.upper=fam;o.upperTint=tint1;o.fam=two.c;o.tint=two.t;two.f=fam;two.u=tint1;}}catch(e){bldLog(e,'v25 two');}
   const r=_b.call(this,C,R,o);if(two||BLD.on&&BLD.F.tex&&o.roof==='flat')try{bldV25Top(C,n0,r.ht,o,two);}catch(e){bldLog(e,'v25 top');}if(!BLD.on||C.s2dry||o.snow)return r;try{const hw=o.w/2,hd=o.dp/2;if(o.ground!=='none')bldFoot(C.T,hw,hd);if(BLD.F.side&&hd>2.6)bldV25Side(C,hw,hd,r.ht,o);}catch(e){bldLog(e,'v25 bldg');}return r;};}
 // 屋頂邊的牆（山牆三角、女兒牆、片流屋頂的側面）跟二樓同色；女兒牆原本是純色，換成有水痕的灰泥格
@@ -226,7 +226,7 @@ function bldV25Side(C,hw,hd,ht,o){const B=C.TB,p=C.T([0,0,0]),Q=rng((Math.round(
   for(let f=0;f<fl;f++)for(const s of[-1,1]){const z=s*hd*.66;if(Math.abs(z)-.4<hd*.4+.55||Math.abs(z-pz)<.55)continue;const y=.35+f*fh,t=Q();if(t<.55)q(z-.38,y+1.1,z+.38,y+1.95,V25_UV[t<.25?'win2':t<.4?'win0':'win0L'],V25_W);else if(t<.8)q(z-.13,y+2.0,z+.13,y+2.24,W,v25c('#8f8d86'),.03);}
   BLD.n.side++;}}
 /* ---------- 外牆顏色：原地換內容（亂數抽的次數不變） ---------- */
-const BLD_PAL={jp:['#e9e3d6','#d8cdb9','#c8baa2','#dedbd3','#c6c8c5','#a7aeb0','#d2c4ab','#b3a591','#ece8de','#beb29f'],con:['#d6d3ca','#c7c4ba','#dcd5c5','#b9b7ae'],
+const BLD_PAL={jp:['#ece7dc','#d6cdbc','#bab3a6','#e3e0d9','#c6c8c5','#a7aeb0','#dcd4c4','#a99e8f','#f0ece3','#9f9b92'],con:['#d6d3ca','#c7c4ba','#dcd5c5','#b9b7ae'],
  v25:['#ebe5d8','#d9cfbc','#dcd8cf','#c8baa2','#bfbdb6','#ab9b86','#83796d','#98a1a5','#bbc0bf','#e8e1d1','#cfbd9f'],hq:['#ebe5d8','#d9cfbc','#d2c6b0','#bfae95','#c4c0b7','#ab9f8b','#8b7f72','#98a1a5','#c5c9c8','#e7dfcd','#625c55','#4a4c50']};
 function bldPal(on){if(!BLD.w0)BLD.w0={jp:S2_WALL.jp.slice(),con:S2_WALL.con.slice(),v25:V25_WALLC.slice(),hq:HQ_WALL_T.slice()};const w=BLD.w0,set=(a,b)=>{for(let i=0;i<a.length;i++)a[i]=b[i%b.length];};
  set(S2_WALL.jp,on?BLD_PAL.jp:w.jp);set(S2_WALL.con,on?BLD_PAL.con:w.con);set(V25_WALLC,on?BLD_PAL.v25.map(h=>v25c(h)):w.v25);set(HQ_WALL_T,on?BLD_PAL.hq:w.hq);}
