@@ -1,0 +1,10 @@
+// [1.9-RAIL] 撞凹、撞斷：真的發出遊戲的事件（護欄事件 dent／break），拍撞完的樣子，再重來一次確認復原。用法：flock … node tools/rail19/hit.js <輸出資料夾> <關:里程:左右 …>
+const fs=require('fs'),path=require('path');const [,,O,...L]=process.argv,OUT=path.resolve(O);const {open,VT}=require('../flick/cap');fs.mkdirSync(OUT,{recursive:true});
+(async()=>{const cfg={agreed:'2026-10-21.1',holdPref:'portrait',season:'winter',tires:'stud',quality:'auto',hq:process.env.HQ||'on',car:'yaris',carColor:'red'};
+ const {br,pg,errs}=await open(3,VT+`window.Capacitor=undefined;try{localStorage.setItem('snowdojo.consent','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify(cfg))});for(const k of['lpTip','lpHint','tabhint','rotHint','tut'])localStorage.setItem('snowdojo.'+k,'1');}catch(e){}`);
+ try{let ix=40;for(const x of L){const[lv,s,sd,sn]=x.split(':');for(const ty of['dent','break']){const r=await pg.evaluate(async([lv,s,sd,ty,ix,sn])=>{const E=window.__ev,D=window.__dojo,FL=window.__FL;await FL.setup({lv,s:s-9,d:0,kmh:5,snow:sn?1:0,tod:'day'},{pr:1.5,idx:ix,warm:12});
+    const d=E('wallAt')?4.3:4.3;E('g24RailEmit')(ty,{s,side:sd,impact:ty==='dent'?5.2:42,impactKmh:19,d:sd*4.2,s0:s-5,s1:s+5,t:0,level:lv,dent:ty==='dent'});
+    D.camHook=c=>{const pa=E('posAt'),a=pa(s-6,sd*1.2),b=pa(s+.5,sd*4.6);c.position.set(a.x,a.y+1.7,a.z);c.up.set(0,1,0);c.lookAt(b.x,b.y+.5,b.z);c.updateMatrixWorld();};for(let n=0;n<4;n++)FL.step();const R=E('renderer');R.render(E('scene'),E('camera'));
+    const u=R.domElement.toDataURL('image/png'),st=window.__rail19?window.__rail19.stat():null,f={bent:E('F24.rail.bent'),posts:E('F24.rail.posts.length'),n:E('F24.rail.n')};E('f24RailReset')();for(let n=0;n<2;n++)FL.step();return{u,st,f,after:window.__rail19?window.__rail19.stat().hits:null};},[lv,+s,+sd,ty,ix++,sn]);
+   fs.writeFileSync(path.join(OUT,[lv,s,ty].join('_')+'.png'),Buffer.from(r.u.split(',')[1],'base64'));delete r.u;console.log(lv,s,ty,JSON.stringify(r));}}
+ }catch(e){console.log('ERR',e.message);}finally{console.log('errs',JSON.stringify(errs.slice(0,5)));await br.close();}})();

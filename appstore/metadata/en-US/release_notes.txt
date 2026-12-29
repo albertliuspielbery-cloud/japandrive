@@ -1,54 +1,23 @@
-New routes: Niseko, the Hakkoda Snow Corridor and Hakone (Full Version)
-New and free: right turns at traffic lights, school zone, hazard prediction, 5 cars
-Everything new from 1.6, 1.7 and 1.8, in detail:
+New route: Kumamoto Airport to Daikanbo, Aso (Full Version)
+New and free: a practice planner for your trip
+More realistic: grass, street houses, guardrails, cattle, deer, bears and monkeys
 
-TWO NEW ROUTES (Full Version)
-- New Chitose to Niseko over Nakayama Pass: the snow gets heavier as you climb, with a rest stop at the top; then ice outside a snow shelter, a long downhill and snow clouds from oncoming trucks, until the sky clears over Mt. Yotei and you park at the resort
-- Hakkoda Snow Corridor, Aomori: start in April at the foot of the mountain, where the snow is already gone, and drive up between snow walls that keep getting higher, meet a tour bus in the narrow part, then park and take a photo with the snowy peaks
+NEW ROUTE: ASO (Full Version)
+- Kumamoto Airport to Daikanbo over the Milk Road on an early summer morning: uphill bends and thick fog, then the Aso caldera opens up on your right
+- Cyclists, oncoming cars that cut in, and people stepping out by the tour buses; finish by parking at Daikanbo
+- A reminder to check the Aso volcano alert level before you go
 
-RIGHT TURNS AT TRAFFIC LIGHTS (free)
-- Drive 5 junctions: no arrow light, a right-turn arrow, and a red light with only straight and left arrows
-- A new handbook chapter and picture questions in the quiz
-
-FASTER FIRST LAUNCH
-- Accept the terms and you are driving: the warm-up ends with a stop inside a yellow box, scored with stars
-- Phone position and season are set for you; change them anytime
-
-SITUATIONS YOU ONLY MEET IN JAPAN
-- School zone: green shoulders, schoolchildren and crossing guards; slow down at the first warning sign
-- Hazard prediction (KYT): the picture freezes and you tap what could go wrong, 3 a day
-- Missed your exit: no reversing, no stopping on the shoulder; take the next exit and explain in Japanese at the toll booth
-- Rental car, pick-up to return: choose cover, photograph old scratches, refuel and settle up (Full Version)
-- Japanese satnav: understand the spoken directions, or get rerouted (Full Version)
-- Car ferry: follow the crew's hand signals and park on a crowded deck (Full Version)
-
-COMPARED WITH WHERE YOU DRIVE
-- Rule comparisons and license reminders switch to match where you usually drive
-- Choose Taiwan, Hong Kong, Macau, Singapore, Malaysia, the US, Canada, Australia, New Zealand or Japan; the handbook adds a comparison table
-
-NEW ROUTE: HAKONE (Full Version)
-- Hakone-Yumoto to Lake Ashi on a winter morning: an onsen town, two-way hairpins, a mountain railway crossing and ice in the shade
-
-MORE SITUATIONS
-- Self-service fuel, coin parking, giving way to emergency vehicles, fitting snow chains, and what to do after an accident (some in Full Version)
-- Pull into convenience store parking lots; the coach suggests a break on long drives
-
-5 NEW CARS (free to choose)
-- High-roof kei car, kei truck, mid-size sedan, 7-seat 4WD SUV and coupe; the regular kei car is now a 5-door hatchback
-- Redesigned car picker with a large preview and side-by-side stats
+PLAN MY PRACTICE (free)
+- In the checklist, pick a place and a month and get 3 to 5 levels, ticked off as you finish
+- If it snows there that month, the "before you drive" list switches to the snow version
 
 MORE REALISTIC
-- Rebuilt pedestrians, traffic, buses, trucks, snowplows, trains and scooters, plus a new police car
-- Trees now come in different sizes, and they carry snow on snowy routes
-- On High and Ultra, the picture no longer flickers; distant wires and road surfaces look smoother
-- Stronger crash effects: the body dents where and how hard you hit
-- Traffic keeps safe gaps and no longer drives through other cars
+- Grass and hillsides have texture and shading; street houses gain window frames, signs and shadows at the base
+- Rebuilt guardrails: steel beam, pipe, cable and bridge railings that dent when you hit them
+- Rebuilt cattle, deer, bears and Japanese macaques
+- On High and Ultra, the car body reflects the street and wet roads reflect the lights
 
 FIXES
-- Summer tires now earn a B at most on snowy or icy levels
-- On snow and ice, the car behind slows down earlier and keeps more distance; being rear-ended while you wait at a red light no longer counts as your accident
-- Hill starts: if the car rolls back in D, pressing the throttle moves it forward without braking first
-- The in-car view shows the road ahead when driving uphill; loose mirrors in some interiors are fixed
-- Traffic lights now match the car ahead when you queue at a red light
-- Roadside walls, hedges and trees are solid now: no more driving through them; the coach demo no longer stalls on steep snowy climbs
-- "Next level" only suggests levels you can play right away
+- Okinawa, Kyushu, Mt. Fuji, Nikko, Hakone, Kyoto and the endless road: wet roads at dawn, dusk and night are no longer treated as ice
+- Snowy hill start: there is now road behind you if you roll back
+- The coach demo pulls over to the left before stopping for an ambulance
