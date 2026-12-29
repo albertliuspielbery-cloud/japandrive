@@ -30,7 +30,7 @@ float r19Kn;vec3 r19Cv(vec3 c){c=mix(vec3(dot(c,vec3(.3,.59,.11))),c,.55);return
 vec3 r19Env(vec3 p,vec3 r,float fw,float lb,float sm){
 	float qx=p.x-r19A.x,qz=p.z-r19A.y,s=qx*r19A.z+qz*r19A.w,d=qx*r19A.w-qz*r19A.z,al=r.x*r19A.z+r.z*r19A.w,la=r.x*r19A.w-r.z*r19A.z,h=max(p.y-r19B.y,.05);
 	float t=(la>0.?r19B.z-d:r19B.w+d)/max(abs(la),.02);t=clamp(t,.5,r19Q3.x);   // 沿反射方向走多遠碰到路旁的街景
-	float e=max(r.y,0.);vec3 c=mix(r19Hor,r19Mid,smoothstep(0.,.16,e));c=mix(mix(c,r19Top,smoothstep(.1,.75,e))*r19Q.y,vec3(.06,.052,.042),r19Q3.z);
+	float e=max(r.y,0.);vec3 c=mix(r19Hor,r19Mid,smoothstep(0.,.16,e));c=mix(mix(c,r19Top,smoothstep(.1,.75,e))*r19Q.y,vec3(.13,.122,.108),r19Q3.z);
 	c*=mix(r19Q5.x,1.,smoothstep(r19Q5.y-fw,r19Q5.z+fw,e+fw*.3));   // 路的盡頭、遠處的房子和山：地平線上一條暗帶，車尾、引擎蓋才有深淺
 	if(sm<.5&&r19Q2.y>0.&&r.y>.04){float n=textureLod(r19Tc,r.xz/(r.y+.22)*.17+.37,.7).r;c=mix(c,vec3(dot(c,vec3(.4)))+.35*r19Hor,r19Q2.y*smoothstep(.42,.72,n)*smoothstep(.04,.2,r.y));}   // 雲（同一張雲的雜訊圖）
 	float y=h+r.y*t;y*=y>0.?r19Q2.x:1.;float ft=max(fw,.035)*t,lo=clamp(log2(max(ft,1e-3)),lb,3.);
@@ -47,7 +47,7 @@ const R19_GLSL2=`
 uniform vec4 r19Q4;
 vec3 r19EnvR(vec3 p,vec3 r){float qx=p.x-r19A.x,qz=p.z-r19A.y,al=r.x*r19A.z+r.z*r19A.w,la=r.x*r19A.w-r.z*r19A.z,aa=abs(la),d=qx*r19A.w-qz*r19A.z;
 	float t=min((la>0.?r19B.z-d:r19B.w+d)/max(aa,.02),r19Q3.x),y=(p.y-r19B.y+r.y*t)*r19Q2.x;
-	vec3 c=mix(mix(r19Hor,r19Mid,min(r.y*6.,1.)),r19Top,clamp(r.y*1.5-.15,0.,1.))*r19Q4.z;c=mix(c,vec3(.06,.052,.042),r19Q3.z);
+	vec3 c=mix(mix(r19Hor,r19Mid,min(r.y*6.,1.)),r19Top,clamp(r.y*1.5-.15,0.,1.))*r19Q4.z;c=mix(c,vec3(.13,.122,.108),r19Q3.z);
 	vec4 k=textureLod(r19T,vec2((r19B.x+qx*r19A.z+qz*r19A.w+al*t-r19C.x)*r19C.y,(clamp(y,1.,15.)+(la>0.?32.:48.))/64.),1.)*min(aa*9.,1.);
 	k*=clamp(16.-y,0.,1.);return c*(1.-k.a)+k.rgb*k.rgb*r19Q5.w;}
 `;
@@ -94,15 +94,19 @@ function r19Ground(){const m=HQN.gmat;if(!m)return;if(!m.userData.flk&&FLK.on)fl
   const f=m.fragmentShader,i=f.indexOf(' if(reflOn>0.&&vGls>.1){'),j=f.indexOf(' L*=1.-vFog;',i),k=f.indexOf('	if(pm>0.){vec3 V='),l=f.indexOf('	gl_FragColor=vec4(oc+L*',k);if(i<0||j<0||k<0||l<0){REF19.miss=(REF19.miss||0)+1;m.userData.r19=on;m.userData.r19f=f;return;}
   m.userData.r19a=f;m.userData.r19b=f.slice(0,i).replace('void main(){',()=>R19_GLSL+R19_GLSL2+'uniform vec4 r19R,r19V,r19X;uniform float r19S;uniform sampler2D r19W;\nvoid main(){')+R19_ROAD+f.slice(j,k)+R19_ROAD2+f.slice(l);m.userData.r19b=r19Cut(m.userData.r19b);for(const u in R19_U)m.uniforms[u]=R19_U[u];}
  m.fragmentShader=on?m.userData.r19b:m.userData.r19a;m.userData.r19=on;m.userData.r19f=m.fragmentShader;m.needsUpdate=true;}
+// 地面光層哪裡算濕的：照原本的路面（只有外觀；抓地力、判定完全不動）
+{const _f=visGroundFill;visGroundFill=function(){const l=L,own=l&&l.surf,b=l&&l._surf0;if(!b||b===own||!r19Road())return _f.apply(this,arguments);l.surf=b;try{return _f.apply(this,arguments);}finally{l.surf=own;}};}
 // 極高的鏡像鏡頭、兩組加亮長條：濕路改用上面的算法時不畫
 {const _f=hqnReflPass;hqnReflPass=function(){if(r19Road()&&R19_U.r19S.value>0){HQN.gmat.uniforms.rtOn.value=0;return;}return _f.apply(this,arguments);};}
 /* ---------- ① 街景帶：把路兩旁 30 m 內的三角形壓到「里程 × 高度」 ---------- */
-function r19Atlas(t){if(!t||!t.image||!t.image.width)return null;const C=REF19.at;let a=C.get(t.uuid);if(a!==undefined)return a;a=null;
- try{const S=128,c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');g.drawImage(t.image,0,0,S,S);const d=g.getImageData(0,0,S,S).data,o=new Float32Array(S*S*4),sr=t.encoding===THREE.sRGBEncoding;
+const r19Cv2=n=>{const c=document.createElement('canvas');c.width=c.height=n;return c;};   // 讀貼圖顏色用的小畫布，整關共用
+const R19_FEW={S:1,o:new Float32Array([.45,.45,.45,1]),fy:false};   // 三角形很少的（牌子、小東西）：不讀貼圖，當成中灰（讀一張要好幾毫秒，路牌多的關會多一秒）
+function r19Atlas(t,few){if(few&&t)return R19_FEW;if(!t||!t.image||!t.image.width)return null;const C=REF19.at;let a=C.get(t.uuid);if(a!==undefined)return a;a=null;
+ try{const S=128,c=REF19.cb||(REF19.cb=r19Cv2(128)),g=c.getContext('2d',{willReadFrequently:true});g.clearRect(0,0,S,S);g.drawImage(t.image,0,0,S,S);const d=g.getImageData(0,0,S,S).data,o=new Float32Array(S*S*4),sr=t.encoding===THREE.sRGBEncoding;
   for(let i=0;i<S*S*4;i++){const v=d[i]/255;o[i]=(i&3)===3?v:sr?v*v*(.7*v+.3):v;}a={S,o,fy:t.flipY};}catch(e){r19Log(e,'atlas');}C.set(t.uuid,a);return a;}
 function r19Near(){   // 位置 → 最近的里程（4 m 一格的查表）
  const N=pts.length;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i+=4){const p=pts[i];if(p.x<x0)x0=p.x;if(p.x>x1)x1=p.x;if(p.z<z0)z0=p.z;if(p.z>z1)z1=p.z;}
- x0-=36;z0-=36;x1+=36;z1+=36;let c=4;while((x1-x0)/c*(z1-z0)/c>1e6)c*=1.4;const nx=Math.ceil((x1-x0)/c),nz=Math.ceil((z1-z0)/c),G=new Int32Array(nx*nz).fill(-1),B=new Float32Array(nx*nz).fill(1e9),R=Math.ceil(32/c),st=Math.max(1,Math.round(c/2));
+ x0-=52;z0-=52;x1+=52;z1+=52;let c=4;while((x1-x0)/c*(z1-z0)/c>1e6)c*=1.4;const nx=Math.ceil((x1-x0)/c),nz=Math.ceil((z1-z0)/c),G=new Int32Array(nx*nz).fill(-1),B=new Float32Array(nx*nz).fill(1e9),R=Math.ceil(48/c),st=Math.max(1,Math.round(c/2));
  for(let i=0;i<N;i+=st){const p=pts[i],a=(p.x-x0)/c,b=(p.z-z0)/c,ia=a|0,ib=b|0;for(let u=Math.max(0,ib-R);u<=ib+R&&u<nz;u++)for(let v=Math.max(0,ia-R);v<=ia+R&&v<nx;v++){const dx=v+.5-a,dz=u+.5-b,q=dx*dx+dz*dz,k=u*nx+v;if(q<B[k]){B[k]=q;G[k]=i;}}}
  return(x,z)=>{const a=(x-x0)/c|0,b=(z-z0)/c|0;return a<0||b<0||a>=nx||b>=nz?-1:G[b*nx+a];};}
 // 斑馬線、停止線在哪些里程（白色、平放、橫過路面的那些）
@@ -117,7 +121,7 @@ function r19Bake(){const t0=performance.now(),R=REF19,N=pts.length,H=R.H;R.wid=w
   for(let e=0;e<4;e++){const ii=i+(e&1),jj=j+(e>>1);if(ii<0||ii>=N||jj<0||jj>=H)continue;const f=(e&1?u:1-u)*(e>>1?v:1-v),q=((sd+jj)*N+ii)*4;A[q]+=r*w*f;A[q+1]+=g*w*f;A[q+2]+=b*w*f;A[q+3]+=w*f;E[q]+=er*w*f;E[q+1]+=eg*w*f;E[q+2]+=eb*w*f;E[q+3]+=a*f;}};
  const P=[0,0,0,0,0,0,0,0,0],T=[0,0,0,0,0,0],NB=Math.ceil(N/16)+1,GB=new Float32Array(NB*8);let SP=2.2;
  const split=(x0,y0,z0,u0,v0,x1,y1,z1,u1,v1,x2,y2,z2,u2,v2,cr,cg,cb,m1,m2,lv)=>{const e=Math.max(Math.abs(x0-x1)+Math.abs(y0-y1)+Math.abs(z0-z1),Math.abs(x1-x2)+Math.abs(y1-y2)+Math.abs(z1-z2),Math.abs(x2-x0)+Math.abs(y2-y0)+Math.abs(z2-z0));
-  if(e<14&&!lv){const i=near((x0+x1+x2)/3,(z0+z1+z2)/3);if(i<0)return;const p=pts[i],q=((x0+x1+x2)/3-p.x)*Math.cos(p.h)-((z0+z1+z2)/3-p.z)*Math.sin(p.h);if(q*q>(30+e*.7)*(30+e*.7))return;}   // 離路太遠的不用切
+  if(e<30){const mx=(x0+x1+x2)/3,mz=(z0+z1+z2)/3,i=near(mx,mz);if(i<0)return;if(e>1.5){const p=pts[i],q=(mx-p.x)*Math.cos(p.h)-(mz-p.z)*Math.sin(p.h);if(q>30+e*.6||q<-30-e*.6)return;}}   // 離路太遠的不用切
   if(e>SP&&lv<5){const xa=(x0+x1)/2,ya=(y0+y1)/2,za=(z0+z1)/2,ua=(u0+u1)/2,va=(v0+v1)/2,xb=(x1+x2)/2,yb=(y1+y2)/2,zb=(z1+z2)/2,ub=(u1+u2)/2,vb=(v1+v2)/2,xc=(x2+x0)/2,yc=(y2+y0)/2,zc=(z2+z0)/2,uc=(u2+u0)/2,vc=(v2+v0)/2;
    split(x0,y0,z0,u0,v0,xa,ya,za,ua,va,xc,yc,zc,uc,vc,cr,cg,cb,m1,m2,lv+1);split(xa,ya,za,ua,va,x1,y1,z1,u1,v1,xb,yb,zb,ub,vb,cr,cg,cb,m1,m2,lv+1);split(xc,yc,zc,uc,vc,xb,yb,zb,ub,vb,x2,y2,z2,u2,v2,cr,cg,cb,m1,m2,lv+1);split(xa,ya,za,ua,va,xb,yb,zb,ub,vb,xc,yc,zc,uc,vc,cr,cg,cb,m1,m2,lv+1);return;}
   const x=(x0+x1+x2)/3,y=(y0+y1+y2)/3,z=(z0+z1+z2)/3,ax=(y1-y0)*(z2-z0)-(z1-z0)*(y2-y0),az=(x1-x0)*(y2-y0)-(y1-y0)*(x2-x0),i0=near(x,z);if(i0<0)return;const p=pts[i0],nl=Math.abs(ax*Math.cos(p.h)-az*Math.sin(p.h))*.5;if(nl<.0004)return;
@@ -125,13 +129,13 @@ function r19Bake(){const t0=performance.now(),R=REF19,N=pts.length,H=R.H;R.wid=w
   put(x,y,z,nl*.8,r,g,b,er,eg,eb);};
  const MM=new THREE.Matrix4();
  world.updateMatrixWorld();world.traverse(o=>{if(!o.isMesh||!o.geometry||!o.visible||o===VISG.mesh)return;const m=Array.isArray(o.material)?o.material[0]:o.material,g=o.geometry,PA=g.attributes.position;if(!m||m.transparent||m.isShaderMaterial||!PA||m===MAT.mark)return;
-  const C=m.vertexColors&&g.attributes.color,U=g.attributes.uv,mc=m.color||{r:1,g:1,b:1},m1=m.map&&U?r19Atlas(m.map):null;
+  const C=m.vertexColors&&g.attributes.color,U=g.attributes.uv,mc=m.color||{r:1,g:1,b:1},few=(g.index?g.index.count:PA.count)<600&&!o.isInstancedMesh,m1=m.map&&U?r19Atlas(m.map,few):null;
   if(o.isInstancedMesh){   // 樹：外形當成橢圓，顏色取平均
    if(!(m===MAT.tree||m===MAT.birch||o.userData.s2t||o.userData.r2t))return;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox,h=bb.max.y-bb.min.y,w=(bb.max.x-bb.min.x)*.8;if(h<1.5)return;let r=0,gg=0,b=0,c=0;const st=Math.max(1,PA.count/64|0);
    for(let i=0;i<PA.count;i+=st){let k=1,q=1,e=1;if(m1){const S=m1.S,uu=((U.getX(i)%1)+1)%1*S|0,vv=((U.getY(i)%1)+1)%1*S|0,a=((m1.fy?S-1-vv:vv)*S+uu)*4;if(m1.o[a+3]<.3)continue;k=m1.o[a];q=m1.o[a+1];e=m1.o[a+2];}r+=k*(C?C.getX(i):1);gg+=q*(C?C.getY(i):1);b+=e*(C?C.getZ(i):1);c++;}
    if(!c)return;r*=mc.r/c;gg*=mc.g/c;b*=mc.b/c;for(let i=0;i<o.count;i++){o.getMatrixAt(i,MM);const e=MM.elements,sy=Math.hypot(e[4],e[5],e[6]),sx=Math.hypot(e[0],e[1],e[2]);if(sy<.05)continue;const hh=h*sy,ww=Math.min(8,w*sx);const i0=near(e[12],e[14]);if(i0<0)continue;const p=pts[i0],fx=Math.sin(p.h),fz=Math.cos(p.h),ad=Math.abs((e[12]-p.x)*fz-(e[14]-p.z)*fx);if(ad<4.2||ad>30)continue;const pk=Math.min(1,DW/ad),ny=Math.max(2,Math.min(14,Math.ceil(hh*pk))),nx=Math.max(1,Math.ceil(ww*pk));
     for(let j=0;j<ny;j++){const f=(j+.5)/ny,hw=f<.2?.25:Math.sqrt(Math.max(0,1-Math.pow((f-.55)/.5,2)));for(let q=0;q<nx;q++){const a=((q+.5)/nx-.5)*2;if(Math.abs(a)>hw)continue;const l=a*ww/2;put(e[12]+fx*l,e[13]+f*hh,e[14]+fz*l,hh/ny*ww/nx*.9,r,gg,b,0,0,0);}}}return;}
-  const ter=m===MAT.terrain,road=m===MAT.road||m===MAT.roadGloss||m===MAT.roadWet,I=g.index,cnt=I?I.count:PA.count,e=o.matrixWorld.elements,m2=m.emissiveMap&&U?r19Atlas(m.emissiveMap):null,PP=PA.array,ps=PA.data?PA.data.stride:3,po=PA.data?PA.offset:0,ix=I&&I.array;if(PA.data)return;
+  const ter=m===MAT.terrain,road=m===MAT.road||m===MAT.roadGloss||m===MAT.roadWet,I=g.index,cnt=I?I.count:PA.count,e=o.matrixWorld.elements,m2=m.emissiveMap&&U&&!few?r19Atlas(m.emissiveMap):null,PP=PA.array,ps=PA.data?PA.data.stride:3,po=PA.data?PA.offset:0,ix=I&&I.array;if(PA.data)return;
   const st=(ter?2:1)*3;SP=ter?6:2.2;for(let i=0;i<cnt;i+=st){const a=ix?ix[i]:i,b=ix?ix[i+1]:i+1,c=ix?ix[i+2]:i+2;tri++;
    for(let k=0;k<3;k++){const j=(k===0?a:k===1?b:c)*3,x=PP[j],y=PP[j+1],z=PP[j+2];P[k*3]=e[0]*x+e[4]*y+e[8]*z+e[12];P[k*3+1]=e[1]*x+e[5]*y+e[9]*z+e[13];P[k*3+2]=e[2]*x+e[6]*y+e[10]*z+e[14];if(U){T[k*2]=U.array[(k===0?a:k===1?b:c)*2];T[k*2+1]=U.array[(k===0?a:k===1?b:c)*2+1];}}
    let r=mc.r,gg=mc.g,bb=mc.b;if(C){const z=C.itemSize,q=C.array;r*=(q[a*z]+q[b*z]+q[c*z])/3;gg*=(q[a*z+1]+q[b*z+1]+q[c*z+1])/3;bb*=(q[a*z+2]+q[b*z+2]+q[c*z+2])/3;}
@@ -144,7 +148,7 @@ function r19Bake(){const t0=performance.now(),R=REF19,N=pts.length,H=R.H;R.wid=w
  for(let q=0;q<2;q++){let l=null;for(let pass=0;pass<2;pass++)for(let i=pass?NB-1:0;pass?i>=0:i<NB;pass?i--:i++){const o=i*8+q*4;if(GB[o+3]>0){if(GB[o+3]!==1){for(let k=0;k<3;k++)GB[o+k]/=GB[o+3];GB[o+3]=1;}l=o;}else if(l!=null){for(let k=0;k<3;k++)GB[o+k]=GB[l+k];if(pass)GB[o+3]=1;}else if(pass){GB[o]=.2;GB[o+1]=.22;GB[o+2]=q?.12:.2;}}}R.gb=GB;R.nb=NB;
  // 存成：顏色（線性、0–1）＋遮住的比例；發光另外一份
  const B=new Uint8Array(n*4),M=new Uint8Array(n*3);for(let q=0,o=0;q<n;q++,o+=4){const w=A[o+3];if(w<=1e-6)continue;for(let k=0;k<3;k++){B[o+k]=Math.min(255,Math.sqrt(A[o+k]/w)*255);M[q*3+k]=Math.min(255,Math.sqrt(Math.min(1,E[o+k]/w))*255);}B[o+3]=255*(1-Math.exp(-1.6*E[o+3]));}
- r19Upload(B,M);R.at=null;R.stat={ms:+(performance.now()-t0).toFixed(1),tri,spl,N};}
+ r19Upload(B,M);R.at=R.cb=null;R.stat={ms:+(performance.now()-t0).toFixed(1),tri,spl,N};}
 /* 照這一關的光（時段）算成最後的顏色，整條路一張圖一次上傳：開車中不再算、不再上傳（不會頓）。最長的關 5.7 km ＝ 5702×64，約 1.9 MB */
 function r19Light(c,nx,nz){const S=VIS.sunDir,d=S?Math.max(0,nx*S.x+nz*S.z):0,a=hemi.intensity,b=sun.intensity*d*.85;
  c[0]=(hemi.color.r*.6+hemi.groundColor.r*.4)*a+sun.color.r*b;c[1]=(hemi.color.g*.6+hemi.groundColor.g*.4)*a+sun.color.g*b;c[2]=(hemi.color.b*.6+hemi.groundColor.b*.4)*a+sun.color.b*b;}
@@ -162,9 +166,12 @@ const R19_EM=new Map();
 function r19RoadEnv(){const cut=r19Road()&&(L.g19rain||TOD.key==='night');for(const k of['roadWet','roadGloss']){const m=MAT[k];if(!m)continue;if(cut){if(m.envMap){R19_EM.set(m,m.envMap);m.envMap=null;m.needsUpdate=true;}}else if(!m.envMap&&R19_EM.has(m)){m.envMap=TOD.P&&TOD.P.envN?VIS_ENV_N:V22.env||R19_EM.get(m);m.needsUpdate=true;R19_EM.delete(m);}}}
 /* ---------- 每幀 ---------- */
 // 哪些關的濕路用新的倒影：會下雨的關、春夏秋的路線（沒有冰）。雪地關照 1.8.1：黑冰、鏡面冰、濕路分不分得出來是教學重點，不動
+// 前後 150 m 有沒有濕的路（照原本的路面）
+function r19Near2(){const f=L._surf0||L.surf;if(!f)return false;for(let x=sim.s-10;x<sim.s+150;x+=10)if((VIS_GLOSS[f.call(L,Math.max(0,x))]||0)>=.25)return true;return false;}
 const R19_WL={wid:-1,k:'',v:false};
 function r19WetLv(){if(!L||L.pad||!world)return false;const W=R19_WL;if(W.wid===world.id&&W.k===TOD.key)return W.v;W.wid=world.id;W.k=TOD.key;let v=!!(L.g19rain||L.rainAt||L.v19&&v19Sea(L)),w=false;
- if(v&&L.surf)for(let s=0;s<totalLen;s+=5){const k=L.surf(s);if(k==='ice'||k==='black'||k==='mirror'||k==='thinice'||k==='mixed'){v=false;break;}if(k==='wet')w=true;}return W.v=v&&w;}   // 整條路都沒有濕的地方也不用換（著色器照 1.8.1）
+ const f=L._surf0||L.surf;   // 原本的路面（不看時段）：1.8.1 晚上、清晨會把夏天的濕路也換成黑冰／薄冰的外觀
+ if(v&&f)for(let s=0;s<totalLen;s+=5){const k=f.call(L,s);if(k==='ice'||k==='black'||k==='mirror'||k==='thinice'||k==='mixed'){v=false;break;}if(k==='wet')w=true;}return W.v=v&&w;}   // 整條路都沒有濕的地方也不用換（著色器照 1.8.1）
 const R19_LQ=[],R19_PO=[],R19_C=[0,0,0],R19_Z={n:0,cx:0,cz:0,vx:0,vz:0,tn:1,night:0,head:false};
 let R19_NT=null;   // 沒有路的場地（練習場）：空的街景
 function r19Blank(){return R19_NT||(R19_NT=visNoRand(()=>{const t=new THREE.DataTexture(new Uint8Array(4),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t;}));}
@@ -177,7 +184,8 @@ function r19Frame(){const R=REF19,U=R19_U,pad=!!L.pad||pts.length<8;if(!pad&&(R.
  const S=VIS.sunDir,dn=S?Math.max(0,S.y):0,c=R19_C;c[0]=(hemi.color.r*hemi.intensity+sun.color.r*sun.intensity*dn)*(1-.8*tk);c[1]=(hemi.color.g*hemi.intensity+sun.color.g*sun.intensity*dn)*(1-.8*tk);c[2]=(hemi.color.b*hemi.intensity+sun.color.b*sun.intensity*dn)*(1-.8*tk);
  if(pad){U.r19Gr.value.setRGB(.62*c[0],.64*c[1],.68*c[2]);U.r19Gv.value.copy(U.r19Gr.value);}
  else{const G=R.gb,f=clamp(s/16-.5,0,R.nb-1.001),i=Math.floor(f)*8,t=f-Math.floor(f),g=(o,k)=>(G[i+o]*(1-t)+G[i+8+o]*t)*c[k];U.r19Gr.value.setRGB(g(0,0),g(1,1),g(2,2));U.r19Gv.value.setRGB(g(4,0),g(5,1),g(6,2));}
- r19Lamp4(tk);const wet=r19Road()&&!pad&&(HQ.par&&HQ.par.rain>0||visWetNear())&&VISG.mesh&&VISG.mesh.visible;U.r19S.value=wet?1:0;
+ for(let i=0;i<2;i++){const a=i?U.r19Gv.value:U.r19Gr.value,l=(a.r+a.g+a.b)/3;if(l>.35)a.multiplyScalar(1-.5*clamp((l-.35)/.35,0,1));}   // 雪地很亮，照實映的話紅車會變粉紅 → 壓一點
+ r19Lamp4(tk);const wet=r19Road()&&!pad&&(HQ.par&&HQ.par.rain>0||r19Near2())&&VISG.mesh&&VISG.mesh.visible;U.r19S.value=wet?1:0;
  if(wet){r19Wet(tk);r19Lq();const X=R.xw,v=U.r19X.value;let i=0,k=0;while(i<X.length&&X[i]<s-14)i++;for(;k<4;k++)v.setComponent(k,i<X.length?X[i++]:-1e4);}}
 // 省：鏡頭後面 28 m 以外的路燈照不到看得見的路面（差不到 0.1 階）→ 不送進地面光層
 function r19Lq(){const u=HQN.gmat&&HQN.gmat.uniforms;if(!u)return;const Q=u.lq.value,C=u.lqc.value,D=u.lqd.value,e=camera.matrixWorld.elements,l=Math.hypot(e[8],e[10])||1;let n=0,i=0;for(;i<Q.length&&Q[i].w>0;i++){const q=Q[i];if((q.x-e[12])*e[8]/l+(q.z-e[14])*e[10]/l>28)continue;if(n!==i){Q[n].copy(q);C[n].copy(C[i]);D[n].copy(D[i]);}n++;}for(let j=n;j<i;j++)Q[j].w=0;}
@@ -198,7 +206,7 @@ function r19Wet(tk){const P=TOD.P||{},U=R19_U,Q=R19_LQ,Z=R19_Z,rain=HQ.par&&HQ.p
  Z.n=0;Z.cx=camera.position.x;Z.cz=camera.position.z;Z.vx=-e[8]/cl;Z.vz=-e[10]/cl;Z.tn=Math.tan(camera.fov*.0087266)*Math.max(1,camera.aspect)*1.25;Z.night=nt?1:P.key==='dusk'?.75:P.key==='dawn'?.5:.22;Z.head=P.head>0||rain>0;
  // 雨越大路越濕：剛開始下、只有一段濕的路，變深和倒影都慢慢來，乾濕交界才不會是一條硬邊
  const wk=L.g19rain?1:clamp(rain/.5,0,1);U.r19Q4.value.y=(nt?1:P.key==='day'?.3:.36)*(.45+.55*wk);U.r19Q4.value.z=nt?REF19.sky:1.1;
- R19_RC.copy(MAT.roadWet.color).multiplyScalar(1-(1-REF19.dark)*wk);hqRec(MAT.roadWet,'color',R19_RC);   // 濕的柏油比較深：只調路面材質（畫完還原），白線不跟著變暗
+ R19_RC.copy(MAT.roadWet.color).multiplyScalar(1-(1-REF19.dark)*wk);hqRec(MAT.roadWet,'color',R19_RC);R19_RC.copy(MAT.roadGloss.color).multiplyScalar(1-(1-REF19.dark)*wk);hqRec(MAT.roadGloss,'color',R19_RC);   // 濕的柏油比較深：只調路面材質（畫完還原），白線不跟著變暗
  if(tk<.5)for(let s=0;s<2;s++){const A=s?VIS2.lights:VISL.list;for(let i=0;i<A.length;i++){const h=A[i],d=r19Far(h.x,h.z);if(d>=0)r19Add(h.x,h.y,h.z,r19LampK(h,s)*1.1*(1-2*tk),s?.5:.22,h.col||R19_LP,d);}}
  if(TR.built)for(let i=0;i<TR.cars.length;i++){const t=TR.cars[i];if(t.active)r19CarL(t.obj,t.brake);}
  if(typeof GN!=='undefined')for(let i=0;i<GN.cars.length;i++)r19CarL(GN.cars[i],r19Br(GN.cars[i]));for(let i=0;i<G19.npc.length;i++)r19CarL(G19.npc[i],r19Br(G19.npc[i]));
