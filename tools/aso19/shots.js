@@ -37,7 +37,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'othe
    for(let n=0;n<S.t*60;n++){D.runFrame(1/60,D.coachPolicy());if(S.until&&Ev(S.until))break;}if(S.js)Ev(S.js);Ev('ui23Wake')(600000);document.querySelectorAll('.v23-out').forEach(e=>e.classList.remove('v23-out'));
    const car=Ev('car');car.visible=true;const T=window.THREE,V=new T.Vector3(),W=new T.Vector3(),c=S.cam;if(S.ck)Ev('visSetView')(true);
    if(c)D.camHook=cam=>{car.updateMatrixWorld(true);V.set(c[0],c[1],c[2]);car.localToWorld(V);W.set(c[3],c[4],c[5]);car.localToWorld(W);cam.position.copy(V);cam.up.set(0,1,0);cam.lookAt(W);cam.fov=c[6];cam.updateProjectionMatrix();};
-   
+   if(S.cow){const[br,po,ix,sd,ds]=S.cow,q=Ev('AS19.herd').list.filter(k=>k.p===po&&(k.pat>0)===(br==='holstein')&&!k.calf)[ix],fx=Math.sin(q.h),fz=Math.cos(q.h);D.camHook=cam=>{const lx=q.x+fx*.75,lz=q.z+fz*.75;cam.position.set(lx+(fx*.9+fz*sd)*ds*.75,q.y+1.35,lz+(fz*.9-fx*sd)*ds*.75);cam.up.set(0,1,0);cam.lookAt(lx,q.y+.85,lz);cam.fov=S.fov||46;cam.updateProjectionMatrix();};}   // cow：[品種, 姿勢 0吃草 1站 2趴, 第幾頭, 左右 ±1, 距離]＝從斜前方近看一頭牛
    const LK=Ev('LOOK');LK.drag=null;LK.yaw=LK.pitch=LK.ty=LK.tp=0;Ev('cam.init=false');
    for(let q=0;q<3;q++){await new Promise(r=>setTimeout(r,130));D.runFrame(1/60,D.coachPolicy());}
    await new Promise(r=>{let n=0;const f=()=>{if(++n>=14)r();else requestAnimationFrame(f);};requestAnimationFrame(f);});

@@ -67,12 +67,12 @@ def neckhead(m,br,X,H,HO,HA,dy):
     m.el(H(.12,-.095,.070),(.042,.105,.085),'head',p=-HA,k=.05,tag='cheek');m.el(H(.150,.042,.094),(.030,.036,.048),'head',p=-HA,k=.03,tag='brow')
     m.el(H(.525,-.012,.046),(.017,.020,.015),'head',p=-HA,y=.5,k=.012,op=1,tag='nostril')
     m.el(H(.152,.034,X(.108,.116)),(.020,.012,.032),'head',p=-HA,k=.012,tag='lid')
-    m.eye=[onskin(m,H(.154,.010),.0105),.0215];m.ear=[H(.040,.018,X(.088,.096)),dict(l=X(.200,.21),w=.058,dir=(1,-.14,-.22),up=(0,.25,1),cup=.030)]
+    m.eye=[onskin(m,H(.154,.012),.0070),.0225];m.ear=[H(.040,.018,X(.088,.096)),dict(l=X(.200,.21),w=.058,dir=(1,-.14,-.22),up=(0,.25,1),cup=.030)]
 PINK,DARK=lin('#c9958a'),lin('#2a211d')
 def build(br=0,v=.012,targets=(3000,1000,280),pose='stand'):
     m=cow(br,pose);H=m.H;P=Part();b=float(br)
     # 顏色：赤牛＝紅褐、背和頸深一點、腿內側和肚子淺、鼻子和眼圈粉色；乳牛＝白底（黑塊由著色器依每頭的種子畫，偏向值放在 M[1]）
-    RED,RDK,RLT=lin('#784428'),lin('#542b18'),lin('#a0714c');WH,WS=lin('#ebe6dc'),lin('#cfc4b2')
+    RED,RDK,RLT=lin('#764a31'),lin('#50301f'),lin('#9a7553');WH,WS=lin('#ebe6dc'),lin('#cfc4b2')
     ly=pose=='lie';X_=0
     def hoofm(V):
         if not ly:return smooth(.088,.072,V[:,1])
@@ -103,9 +103,9 @@ def build(br=0,v=.012,targets=(3000,1000,280),pose='stand'):
         mi=lambda p:(p[0]*sg,p[1],p[2]);e,r=m.eye;q=np.array(mi(e))
         P.ball(q,(r*.8,r,r),lin('#160e0a'),'head',10,7,gl=1.,imp=5.)
         # 眼瞼：上下各一道薄薄的皮
-        d=m.ear[1];co=(lin('#6a3a22') if br else lin('#1b1817'));ci=(lin('#c58f78') if br else lin('#8d6f68'));P.ear(mi(m.ear[0]),mi(d['dir']),mi(d['up']),d['l'],d['w'],d['cup'],co,ci,'ear'+s_,mat=None) if 0 else P.ear(mi(m.ear[0]),mi(d['dir']),mi(d['up']),d['l'],d['w'],d['cup'],co,ci,'ear'+s_)
+        d=m.ear[1];co=(lin('#664029') if br else lin('#1b1817'));ci=(lin('#c58f78') if br else lin('#8d6f68'));P.ear(mi(m.ear[0]),mi(d['dir']),mi(d['up']),d['l'],d['w'],d['cup'],co,ci,'ear'+s_,mat=None) if 0 else P.ear(mi(m.ear[0]),mi(d['dir']),mi(d['up']),d['l'],d['w'],d['cup'],co,ci,'ear'+s_)
     # 尾巴：細長、末端一叢毛
-    tc=lin('#6a3a22') if br else WH;tk=lin('#45241a') if br else lin('#e2dccf');T0=[(0,1.405,-.765),(0,1.365,-.835),(0,1.22,-.868),(0,1.05,-.872),(0,.88,-.868),(0,.76,-.868),(0,.66,-.872),(0,.54,-.875),(0,.44,-.872),(0,.39,-.868)];R0=[.030,.028,.022,.0185,.016,.018,.034,.040,.026,.004]
+    tc=lin('#664029') if br else WH;tk=lin('#3f2719') if br else lin('#e2dccf');T0=[(0,1.405,-.765),(0,1.365,-.835),(0,1.22,-.868),(0,1.05,-.872),(0,.88,-.868),(0,.76,-.868),(0,.66,-.872),(0,.54,-.875),(0,.44,-.872),(0,.39,-.868)];R0=[.030,.028,.022,.0185,.016,.018,.034,.040,.026,.004]
     if ly:T0=[(0,.79,-.765),(0,.75,-.835),(.02,.60,-.89),(.06,.44,-.92),(.11,.30,-.95),(.15,.20,-.98),(.20,.12,-1.0),(.27,.06,-1.0),(.34,.04,-.98),(.38,.03,-.96)]
     TB=[{'root':.6,'tail1':.4},{'tail1':1.},{'tail1':.8,'tail2':.2},{'tail1':.3,'tail2':.7},{'tail2':.8,'tail3':.2},{'tail2':.3,'tail3':.7}]+[{'tail3':1.}]*4
     P.tube(T0,R0,[tc]*6+[tk]*4,TB,8,imp=1.3,mat=(1,.0))
