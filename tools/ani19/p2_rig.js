@@ -25,7 +25,7 @@ function aniFoot(p,d,S,hl){const tr=S*d;if(p<d){const u=p/d;ANI_F[0]=tr*(.5-u);A
 function aniPose(K,q,out,o){const R=ANI_RIG,B=K.B,n=K.n,am=q.am||0,G=ANI_GAIT[q.g||0],ph=q.ph||0,C=K.c;R.rx.fill(0,0,n);R.ry.fill(0,0,n);R.rz.fill(0,0,n);R.tx.fill(0,0,n);R.ty.fill(0,0,n);R.tz.fill(0,0,n);R.sc.fill(1,0,n);
  const w2=4*ANI_PI*ph,w1=2*ANI_PI*ph,run=(q.g||0)===2;
  // 身體：一個循環上下兩次；大型動物左右重心轉移、肩膀和屁股輪流往前
- R.ty[B.root]=(q.dy||0)-am*C.low+am*C.bob*(run?1.8*Math.sin(w1+.6):-Math.cos(w2+.5));R.tx[B.root]=am*C.sway*Math.sin(w1+.4);R.rx[B.root]=(q.bp||0)+(run?am*C.pitch*Math.sin(w1-1.0):0);
+ R.ty[B.root]=(q.dy||0)-am*C.low+am*C.bob*(run?1.8*Math.sin(w1+.6):-Math.cos(w2+.5));R.tx[B.root]=am*C.sway*Math.sin(w1+.4);R.tz[B.root]=q.dz||0;R.rx[B.root]=(q.bp||0)+(run?am*C.pitch*Math.sin(w1-1.0):0);
  R.ry[B.root]=am*C.yaw*Math.sin(w1);R.rz[B.root]=am*C.roll*Math.sin(w1+.7);
  R.rx[B.spine]=run?am*C.flex*Math.cos(w1):0;R.ry[B.spine]=-am*C.yaw*Math.sin(w1);R.rx[B.chest]=(q.cp||0)+(run?am*C.flex*Math.cos(w1):0);R.ry[B.chest]=-am*C.yaw*.6*Math.sin(w1);R.rz[B.chest]=-am*C.roll*1.4*Math.sin(w1+.7);
  {const b=1+(q.br||0);R.sc[B.spine]=b;}

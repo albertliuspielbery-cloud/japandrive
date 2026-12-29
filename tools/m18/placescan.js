@@ -28,7 +28,8 @@ module.exports=function(){const E=window.__ev;E(`(()=>{const v=new THREE.Vector3
 // 新出現的：不在清單裡（同一側、前後 4 m 內、離路不比清單近 0.4 m 以上）。離路 4.2 m、高 1 m 的是護欄柱子，不算
 const fs=require('fs'),OKF=require('path').join(__dirname,'placescan_ok.json');
 // 只有這一塊地是這樣：[左＝1／右＝-1, 從, 到, 離路至少]。租車關路口旁左邊那塊草地，抽到哪一種房子、擺哪裡每次不同（2026-12-26 看過 3 種的俯視圖：房子都在自己的灰色基地上，離馬路 8.7 m 以上，沒壓到加油站、人行道）
-const SPOT={rent17:[[1,284,336,7.5]]};
+//   京都左側 1140～1200 m：公寓抽到哪一格，看前面建過多少東西（three.js 建物件會抽共用的亂數）。2026-12-30 看過 3 個位置的俯視圖（1.8.1 直接開 1148～1157、1171～1181，1.9 照順序 1181～1191）：都站在自己的灰色基地上，外面是草地，沒壓到路、人行道
+const SPOT={rent17:[[1,284,336,7.5]],kyoto:[[1,1140,1200,7.5]]};
 const FREE={city:6.2,school17:6.2,rain:7};   // 這三關的房子（自己有一塊灰色基地）每玩一次位置都會變一點：只看離路夠不夠遠
 const pack=r=>{const o={};for(const k of['pave','edge','road','tree'])o[k]=r[k].filter(x=>!(k==='pave'&&x.top<1.2&&x.d0<4.4)).map(x=>{const m=x.t.match(/(左|右)(\d+)(?:～(\d+))? 離路 ([\d.]+)/);return[m[1]==='左'?1:-1,+m[2],+(m[3]||m[2]),+m[4]];}).sort((a,b)=>a[0]-b[0]||a[1]-b[1]).reduce((a,x)=>{const l=a[a.length-1];if(l&&l[0]===x[0]&&x[1]-l[2]<=4){l[2]=Math.max(l[2],x[2]);l[3]=Math.min(l[3],x[3]);}else a.push(x);return a;},[]);return o;};
 module.exports.pack=pack;module.exports.news=(r,key,hq)=>{const K=(JSON.parse(fs.readFileSync(OKF,'utf8'))[key]||{})[hq]||{},P=pack(r),bad=[];for(const k in P)for(const x of P[k])if(!(k==='pave'&&(x[3]>=(FREE[key]||99)||(SPOT[key]||[]).some(q=>q[0]===x[0]&&x[1]>=q[1]&&x[2]<=q[2]&&x[3]>=q[3])))&&!(k==='edge'&&x[3]>=5.2&&x[2]-x[1]<=1)&&!(K[k]||[]).some(q=>q[0]===x[0]&&x[1]>=q[1]-4&&x[2]<=q[2]+4&&x[3]>=q[3]-.4))bad.push(({pave:'鋪面上',edge:'太靠路',road:'車道上',tree:'樹'})[k]+' '+(x[0]>0?'左':'右')+x[1]+'～'+x[2]+' 離路 '+x[3]);return bad;};

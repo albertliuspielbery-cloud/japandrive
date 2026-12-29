@@ -1,6 +1,6 @@
 // [1.9-ANI] 遊戲裡拍動物（引擎實拍）。先 python3 tools/ani19/inject.py && python3 app/mkapp.py
 // 用法：APP_HTML=打包後的 index.html flock /home/claude/wk/chromium.lock timeout 300 node tools/ani19/shots.js 名稱 off|on|ultra 場景檔.json 輸出資料夾
-// 場景：{k 名字, lv 關卡 key, s 里程, d 橫向, u 時速, tod, wx, setup 放動物的式子（A＝aniHerd、P(ds,dd)＝路上的點、E＝eval）, cam:[ds,dd,高, 看ds,看dd,看高, 視角], t 等幾秒, ui, ck}
+// 場景：{k 名字, lv 關卡 key, s 里程, d 橫向, u 時速, tod, wx, setup 放動物的式子（A＝aniHerd、P(ds,dd)＝路上的點、E＝eval）, cam:[ds,dd,高, 看ds,看dd,看高, 視角], t 等幾秒, ui, ck, fog:[{s0,s1,d 濃度}]}
 const {open,frames}=require('../hq/lib');const fs=require('fs'),path=require('path');
 const [,,TAG,HQV,FILE,OUT]=process.argv;const SC=JSON.parse(fs.readFileSync(FILE,'utf8')),SZ=(process.env.SZ||'540x480').split('x').map(Number),DPR=+(process.env.DPR||2),ONLY=process.env.ONLY?process.env.ONLY.split(','):null;fs.mkdirSync(OUT,{recursive:true});
 const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:process.env.SEASON||'other',tires:'summer',quality:'high',hq:HQV,car:process.env.CAR||'yaris',region:'tw'});
@@ -8,7 +8,7 @@ const SET=JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:proce
  try{let cur='';for(const S of SC){if(ONLY&&!ONLY.includes(S.k))continue;const t0=Date.now();
   const r=await pg.evaluate(async([S,HQV,cur])=>{const D=window.__dojo,Ev=window.__ev;D.manual=true;D.camHook=null;Ev('visSetView')(false);if(Ev('settings.hq')!==HQV)Ev('hqSetLevel')(HQV);try{Ev('QL.sample=function(){}');}catch(e){}
    const st=Ev('settings');if(S.wx)st.weather=S.wx;if(S.tod)st.tod=S.tod;
-   const i=D.LEVELS.findIndex(l=>l.key===S.lv),lv=D.LEVELS[i];if(!lv)return{err:'沒有關卡 '+S.lv+'：'+D.LEVELS.map(l=>l.key).join(' ')};const t0=lv.tod;if(S.tod)lv.tod=S.tod;D.startLevel(i);for(let n=0;n<10;n++)D.runFrame(1/60,D.coachPolicy());D.teleport(S.s,(S.u||0)/3.6);lv.tod=t0;
+   const i=D.LEVELS.findIndex(l=>l.key===S.lv),lv=D.LEVELS[i];if(!lv)return{err:'沒有關卡 '+S.lv+'：'+D.LEVELS.map(l=>l.key).join(' ')};const t0=lv.tod;if(S.tod)lv.tod=S.tod;if(S.fog){lv._fog=true;lv.fogZones=S.fog;}D.startLevel(i);for(let n=0;n<10;n++)D.runFrame(1/60,D.coachPolicy());if(S.s==='MK')S.s=Math.round(lv.nk.MK)-10;D.teleport(S.s,(S.u||0)/3.6);lv.tod=t0;
    for(let n=0;n<(S.pre||6);n++)D.runFrame(1/60,D.coachPolicy());
    const posAt=Ev('posAt'),T=window.THREE,P=(a,b)=>{const p=posAt(S.s+a,b);return p;},ani=D.ani19;let info=null;
    if(S.setup)info=await (new Function('A','P','E','D','T','S','return (async()=>{'+S.setup+'})()'))(ani&&ani.aniHerd,P,Ev,D,T,S);
