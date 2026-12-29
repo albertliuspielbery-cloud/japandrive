@@ -1,12 +1,12 @@
 Japan Drive Dojo (日本自駕道場) is a free 3D practice simulator for a first road trip in Japan: driving on the left, rules and signs, expressways, parking, refueling, rain, night, snow and ice. Traditional Chinese and English.
 
 Network: practice works offline. Buying, restoring, offer codes and the launch ownership check need a connection.
-Language: follows the device (English or Traditional Chinese); Settings > Language.
+Language: follows the device; Settings > Language.
 
 Account / payment / data
 - No account, no ads, no external payment links, no data collection (no analytics/tracking SDKs). Data stays on the device.
-- One non-consumable IAP "Unlock Full Version", ID tw.starlight.japandrive.full (StoreKit 2). Unlocks the remaining snow levels, 12 more routes, 3 more situations (satnav, rental, ferry), endless/free/skid-pad practice, 2 more quiz sets, 2 more practice scenarios, 6 more handbook chapters, 3 special cars and certificates.
-- Free: warm-up, 6 Basics levels, "Snowy hill start", the Okinawa route, 2 situations (Missed your exit, Right turns at traffic lights), 2 quiz sets (general driving and hazard prediction), 6 of the 21 traffic-rule questions, sign guide, checklist, 9 of 15 handbook chapters.
+- One non-consumable IAP "Unlock Full Version", ID tw.starlight.japandrive.full (StoreKit 2). Unlocks the remaining snow levels, 13 more routes, 3 more situations (satnav, rental, ferry), endless/free/skid-pad practice, 2 more quiz sets, 2 more practice scenarios, 6 more handbook chapters, 3 special cars and certificates.
+- Free: warm-up, 6 Basics levels, "Snowy hill start", the Okinawa route, 2 situations (Missed your exit, Right turns at traffic lights), 2 quiz sets (general driving and hazard prediction), 6 of the 21 traffic-rule questions, sign guide, checklist and practice planner, 9 of 15 handbook chapters.
 - Restore Purchases: on the purchase sheet and in Settings > About. Ownership is re-checked at every launch. If the price can't load, there is a Retry.
 
 Test the IAP (sandbox)
@@ -15,19 +15,23 @@ Test the IAP (sandbox)
 3. Locks disappear and the level opens.
 4. Restore: reinstall, then tap "Restore Purchases".
 
-New in 1.8 (IAP unchanged)
-- Free: Play > "Right turns at traffic lights". Full Version: Routes > "New Chitose → Niseko (Nakayama Pass)" and "Hakkoda Snow Corridor, Aomori". The snapshot at the end of Hakkoda is a picture of the game screen, not the camera.
-- First launch: the 30-second warm-up drive starts right after the terms are accepted. Phone position and season are preset (device orientation, month in Japan); change them on the trip tag, the result card or in Settings.
+New in 1.9 (IAP unchanged)
+- Free: Checklist > "Plan my practice" (pick a place and month). Full Version: Routes > "Kumamoto Airport → Milk Road & Daikanbo".
+- Rating: Apple's own prompt only, after an A, on day 2 or later, 3+ levels done. No reward, no custom dialog. Settings > "Rate us" opens the App Store.
+
+From 1.8
+- Free: Play > "Right turns at traffic lights". Full Version: Routes > "New Chitose → Niseko (Nakayama Pass)" and "Hakkoda Snow Corridor, Aomori". The Hakkoda snapshot is a picture of the game screen, not the camera.
+- First launch: a 30-second warm-up drive starts right after the terms are accepted. Phone position and season are preset; change them in Settings.
 
 From 1.6 and 1.7. "Levels" tab, then the segment:
-- Free: Basics > "School Zone"; Quizzes > "Hazard Prediction Training (KYT)" (scene freezes, tap the hazards); Play > "Missed your exit?".
+- Free: Basics > "School Zone"; Quizzes > "Hazard Prediction Training (KYT)"; Play > "Missed your exit?".
 - Full Version: Play > "Follow Japanese satnav", "Car rental: pick-up to return", "Car ferry".
-- "Where do you usually drive?" is asked once, after the first level (or on the menu after an update). It only changes rule comparisons and license-paper tips. The first guess uses device language, region and time zone, not location. Stored on the device only.
+- "Where do you usually drive?" is asked once, after the first level (or on the menu after an update). It only changes rule comparisons and license tips. No location use; stored on the device only.
 - Satnav, toll-gate and ferry voices use iOS built-in Japanese text-to-speech. Nothing is recorded; no microphone use.
-- Rental amounts are virtual. The rental company, ferry company and interchanges are fictional.
+- Rental amounts are virtual; rental and ferry companies are fictional.
 
 From 1.1
-- "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (no app-specific codes, Guideline 3.1.1). Test with a sandbox offer code for tw.starlight.japandrive.full; the app then re-checks ownership and unlocks. Hidden once owned.
+- "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (Guideline 3.1.1). Test with a sandbox offer code for tw.starlight.japandrive.full; the app then re-checks ownership and unlocks. Hidden once owned.
 
 How to review (about 3 minutes)
 1. First launch: accept "Terms of Use and Disclaimer". The warm-up starts. Left: steering wheel. Right: brake and gas. "Skip" goes to Home.
