@@ -215,9 +215,9 @@ function r19Wet(tk){const P=TOD.P||{},U=R19_U,Q=R19_LQ,Z=R19_Z,rain=HQ.par&&HQ.p
  Q.length=Z.n;Q.sort(R19_CA);r19Paint(Q,Z.n,Z.cx,Z.cz,Z.vx,Z.vz,Z.tn);}
 /* 燈光長條圖：256 個方向 × 64 段遠近，最多 16 個光源；每個光源只碰它自己那幾欄（約 0.1～0.2 ms）。長條本身比一格寬好幾倍，線性內插就是平滑的 */
 const R19_SW=256,R19_SH=64,R19_SF=new Float32Array(R19_SW*R19_SH*3),R19_SB=new Uint8Array(R19_SW*R19_SH*4);
+{const t=R19_U.r19W.value=visNoRand(()=>new THREE.DataTexture(R19_SB,R19_SW,R19_SH,THREE.RGBAFormat));t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;}   // 一開始就建好（沒下過雨的關和下過雨再來的關，狀態才一樣）
 function r19GroundY(x,z,y){const i=REF19.near?REF19.near(x,z):-1;return i<0?y:pts[i].y;}
 function r19Paint(Q,n,cx,cz,vx,vz,tn){const W=R19_SW,H=R19_SH,F=R19_SF,B=R19_SB,U=R19_U,cy=camera.position.y,mx=Math.min(n,16),lim=n>16?Q[16].d:130,K=U.r19R.value;F.fill(0);
- if(!U.r19W.value){const t=U.r19W.value=visNoRand(()=>new THREE.DataTexture(B,W,H,THREE.RGBAFormat));t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;}
  U.r19V.value.set(vx,vz,.5/tn,REF19.pool);const C=car&&!VIEW.cockpit?car.matrixWorld.elements:null,D=C&&car.userData.dims,px=C?C[12]-cx:0,pz=C?C[14]-cz:0,pf=px*vx+pz*vz,pl=px*vz-pz*vx;
  for(let j=0;j<H;j++){const v=(j+.5)/H,la=12*v/(1-v),yp=r19GroundY(cx+vx*la,cz+vz*la,sim.y||0),sl=(cy-yp)/la;
   // 自己的車擋住的方向（只有車尾後面這一段）
