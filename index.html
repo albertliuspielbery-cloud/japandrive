@@ -43291,6 +43291,8 @@ function asLotEnd(s,d,A,B,lim){const p=d-lim;if(p<=0)return false;const q=s<A?A-
 {const _w=v19Wall;v19Wall=function(s,d){if(!asIs(L)||s<0||s>totalLen)return _w(s,d);const sd=d>0?1:-1;if(sd>0&&s>=AS_ENT[0]&&s<=AS_ENT[1]){if(d<=8.7)return false;WA.ax=0;WA.sgn=1;WA.p=d-8.7;WA.kind='rail';return true;}if(!asFence(s,sd))return _w(s,d);const ad=Math.abs(d),lim=AS_FD-.12;if(ad<=lim)return false;if(sd>0)return asLotEnd(s,d,AS_ENT[0],AS_ENT[1],lim);WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind='rail';return true;};}
 // 富士、日光、箱根、京都的停車場是同一種邊（1.8.1 就有：倒車退出去會被彈開、判打轉）→ 同一個牆角
 {const _w=v19Wall;v19Wall=function(s,d){const r=_w(s,d);if(r!==true||WA.ax||WA.kind!=='rail'||!(d>0)||asIs(L))return r;const lv=L,E=lv&&(lv.key==='fuji'?lv.fj:lv.key==='kyoto'?lv.ky:nkIs(lv)?lv.nk:null),O=E&&E.LOT;if(!O||s>=O[0]&&s<=O[1])return r;return asLotEnd(s,d,O[0],O[1],d-WA.p);};}
+// 停車場兩頭多出來的 8 公尺（2694～2702、2812～2816）離路遠，原本會當成路邊的新雪：會打滑、儀表寫「新雪」→ 初夏沒有雪，一律照路面
+{const _s=surfAt;surfAt=function(s,d){const k=_s(s,d);return asIs(L)&&!GSURF_OV&&(k==='snow'||k==='fresh'||k==='ice'||k==='slush'||k==='pack')?L.surf(s):k;};}
 /* ---------- 樹、季節、地區 ---------- */
 VIS4_MIX[AS_KEY]={con:[[0,.7],[5,.3]],toDec:.3,dec:[[15,.9],[16,.1]],und:[[24,.6],[22,.4]],snow:0};
 F24_REG[AS_KEY]={con:[['cedar',1]],brd:[['broad',.6],['camphor',.4]]};
