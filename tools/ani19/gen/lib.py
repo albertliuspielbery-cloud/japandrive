@@ -125,10 +125,10 @@ class Part:
             for k in range(seg):a,b=i*seg+k,i*seg+(k+1)%seg;F.append([j,b,a] if fl else [j,a,b])
         s.add(V,F,np.array(C),B,gl,imp,mat)
     # 耳朵：葉子形、往前凹；base 耳根、d 朝向、up 凹面朝向
-    def ear(s,base,d,up,l,w,cup,co,ci,bone,nu=6,nt=8,th=.007,pw=.80,tipw=0.,imp=3.,edge=None,root=.45):
+    def ear(s,base,d,up,l,w,cup,co,ci,bone,nu=6,nt=8,th=.007,pw=.80,tipw=0.,imp=3.,edge=None,root=.45,tri=0):
         d=np.array(d,float);d/=np.linalg.norm(d);up=np.array(up,float);up-=d*(up@d);up/=np.linalg.norm(up);sd=np.cross(d,up);V=[];C=[];F=[]
         def pt(u,t,o):
-            ww=w*max(root*(1-t)**1.5,(1-abs(2*t**pw-1)**2.6)**.62*(1-tipw*t));h=-cup*(1-u*u)*(1-t)**.5*1.2+cup*.35*t;return np.array(base)+d*l*t+sd*u*ww+up*(h+cup*.6*abs(u)**2-o)
+            ww=w*(1-t)**.72*(1+.35*t)+.0008 if tri else w*max(root*(1-t)**1.5,(1-abs(2*t**pw-1)**2.6)**.62*(1-tipw*t));h=-cup*(1-u*u)*(1-t)**.5*1.2+cup*.35*t;return np.array(base)+d*l*t+sd*u*ww+up*(h+cup*.6*abs(u)**2-o)
         for o in(0,1):
             for j in range(nt+1):
                 for i in range(nu+1):
@@ -170,6 +170,7 @@ def assemble(m,part,v,lo,hi,colf,impf,matf,targets,sc=1.,nh=.006,colw=.02,soft=.
     if hasattr(m,'eye'):e=np.array(m.eye[0]);I=I+2.2*smooth(4.2*m.eye[1],2.*m.eye[1],np.linalg.norm(np.c_[np.abs(V[:,0]),V[:,1:]]-e,axis=1))   # 眼睛旁邊的皮不要被簡化到蓋住眼睛
     if P:
         o=len(V);n2=vnormals(P[0],P[1]);A2=np.clip(m.ao(P[0],n2,sc)*1.1,.45,1);V=np.r_[V,P[0]];F=np.r_[F,P[1]+o].astype(np.int32);N=np.r_[N,n2];C=np.r_[C,P[2]];W=np.r_[W,P[3]];A=np.r_[A,A2];G=np.r_[G,P[4]];I=np.r_[I,P[5]];Mx=np.r_[Mx,P[6]]
+    q=smooth(.09*sc,.02*sc,V[:,1]);N=N.copy();N[:,1]=np.where(q>0,lerp(N[:,1],np.maximum(N[:,1],-.12),q),N[:,1]);N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-9);A=np.maximum(A,q*.55)   # 腳底邊緣不要一圈黑（看起來像鞋底）
     lods=decimate(V/sc,F,I,C,targets,colw);u=np.unique(lods[0]);mp=np.full(len(V),-1);mp[u]=np.arange(len(u));lods=[mp[f] for f in lods]
     return dict(E=(G[u]>=.999)*1.,V=V[u],N=N[u],C=C[u],A=A[u],W=W[u],G=G[u],M=Mx[u],lods=lods,order=m.order,J=m.J,par=m.par,hi=(V,F,N,C,A,G))
 
@@ -191,7 +192,7 @@ def tufts(D,m,n,maskf,lenf,flowf,seed=5,wd=.55,sc=1.,lift=.55):
     R=np.random.RandomState(seed);V,F,N,C,A,G=D['hi'];w=maskf(V)*1.;w=np.clip(w,0,None);f3=F;ar=np.linalg.norm(np.cross(V[f3[:,1]]-V[f3[:,0]],V[f3[:,2]]-V[f3[:,0]]),axis=1)*w[f3].mean(1);k=R.choice(len(f3),n,p=ar/ar.sum());i=f3[k,0];P,Nn,Cc,Aa=V[i],N[i],C[i],A[i]
     fl=flowf(P);fl=fl-Nn*(fl*Nn).sum(1,keepdims=True);fl/=np.maximum(np.linalg.norm(fl,axis=1,keepdims=True),1e-6);sd=np.cross(Nn,fl);an=(R.rand(n)-.5)*1.5;fl=fl*np.cos(an)[:,None]+sd*np.sin(an)[:,None];L=(lenf(P)*(.6+.8*R.rand(n)))[:,None]
     a=P-Nn*.006*sc-fl*L*.15;b=P-Nn*.006*sc+fl*L*wd;c=P+fl*L+Nn*L*lift*(.35+.5*R.rand(n))[:,None];v=np.stack([a,b,c],1).reshape(-1,3);o=len(D['V']);D['nb']=o;W=m.weights(P);
-    r=lambda x:np.repeat(x,3,0);cc=r(Cc).reshape(-1,3,3)*np.array([.92,.96,1.22])[None,:,None];nn=r(Nn).reshape(-1,3,3).copy();nn[:,2]+=fl*.35;nn=nn.reshape(-1,3);nn/=np.linalg.norm(nn,axis=1,keepdims=True)
+    r=lambda x:np.repeat(x,3,0);cc=r(Cc).reshape(-1,3,3)*np.array([.95,.98,1.10])[None,:,None];nn=r(Nn).reshape(-1,3,3).copy();nn[:,2]+=fl*.35;nn=nn.reshape(-1,3);nn/=np.linalg.norm(nn,axis=1,keepdims=True)
     D['V']=np.r_[D['V'],v];D['N']=np.r_[D['N'],nn];D['C']=np.r_[D['C'],np.clip(cc.reshape(-1,3),0,1)];D['A']=np.r_[D['A'],r(Aa)*np.tile([.9,.95,1.05],n)];D['W']=np.r_[D['W'],r(W)];D['G']=np.r_[D['G'],np.zeros(n*3)];D['E']=np.r_[D['E'],np.zeros(n*3)];D['M']=np.r_[D['M'],np.tile([.5,0.],(n*3,1))]
     t=np.arange(n*3).reshape(-1,3)+o;D['lods'][0]=np.r_[D['lods'][0],t,t[:,::-1]];return D
 def scaled(D,s):D['V']=D['V']*s;D['J']={k:v*s for k,v in D['J'].items()};return D

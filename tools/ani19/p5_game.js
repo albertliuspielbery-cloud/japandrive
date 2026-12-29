@@ -18,7 +18,7 @@ function aniDeerTick(A,dt){const g=A.g,fly=Math.abs(g.rotation.x)>.05||Math.abs(
  g.updateMatrixWorld();_anP.setFromMatrixPosition(g.matrixWorld);let sp=0;if(A.has&&dt>0)sp=Math.hypot(_anP.x-A.x,_anP.z-A.z)/dt;A.x=_anP.x;A.z=_anP.z;A.has=true;if(sp>15)sp=0;
  let off=0;if(A.runT>=0){A.runT+=dt;const k=Math.min(1,A.runT/.45);off=-2.4*(1-k)*(1-k);sp=k<1?10.67*(1-k):sp;if(A.runT>1.2)A.runT=-1;}   // 從路邊跑進原位：速度＝位移的微分，蹄不滑
  A.mesh.position.z=off;A.v=fly?0:A.runT>=0?sp:A.v+(sp-A.v)*Math.min(1,dt*8);const v=A.v;if(A.am<.1&&v>.1)A.gt=v>3?2:0;
- const S=(A.gt===2?2.0:1.30)*A.sc;A.ph+=dt*v/S;A.am+=((v>.12?1:0)-A.am)*Math.min(1,dt*(A.runT>=0?14:7));
+ const S=(A.gt===2?ANI_SPEC.deer.Sr:ANI_SPEC.deer.S)*A.sc;A.ph+=dt*v/S;A.am+=((v>.12?1:0)-A.am)*Math.min(1,dt*(A.runT>=0?14:7));
  let want=0;if(car&&!fly){const dx=car.position.x-_anP.x,dz=car.position.z-_anP.z,d=Math.hypot(dx,dz);if(d<45){const a=aniWrap(Math.atan2(dx,dz)-g.rotation.y);if(Math.abs(a)<1.9)want=Math.max(-1.25,Math.min(1.25,a))*(v>2.5?.45:1);}}
  const idle=v<.3&&!fly,w=(f,k)=>Math.sin(now*f+k);if(idle&&want===0)want=.55*w(.37,1)*w(.13,1.3);A.look+=(want-A.look)*Math.min(1,dt*(idle?2:4));
  const pl=(T,k,d)=>{const u=((now+k)%T)/d;return u<1?Math.sin(ANI_PI*u):0;};
@@ -31,7 +31,7 @@ function aniDeerTick(A,dt){const g=A.g,fly=Math.abs(g.rotation.x)>.05||Math.abs(
   const bg=new THREE.BufferGeometry(),S=B14_SP[sp];bg.boundingBox=new THREE.Box3(new THREE.Vector3(-S.hw,0,S.cz-S.hl),new THREE.Vector3(S.hw,1,S.cz+S.hl));aniShadow(g,bg);
   g.userData.b14={sp,mesh:A.mesh,get hq(){return n4HQ();},ph:0,look:0};g.visible=false;return B14.obj[key]=g;};}
 function aniBearTick(A,dt){const g=A.g,q=A.p,U=A.b14U,t=ANI.t,fly=Math.abs(g.rotation.x)>.05||Math.abs(g.rotation.z)>.05,big=A.k==='higuma',w=(f,k)=>Math.sin(t*f+k);if(!g.visible)return;g.updateMatrixWorld();
- const am=fly?0:Math.min(1,U.uAm.value*2),lk=U.uLk.value;q.g=0;q.ph=U.uPh.value/(2*ANI_PI)*1.3;q.am=am;q.S=B14_SP[A.k].len*.9/1.3;   // 步幅比原本短、步頻快一點（前進的距離一樣，腳不滑）
+ const am=fly?0:Math.min(1,U.uAm.value*2),lk=U.uLk.value;q.g=0;q.ph=U.uPh.value/(2*ANI_PI)*1.5;q.am=am;q.S=B14_SP[A.k].len*.6;   // 步幅比原本短、步頻快一點（前進的距離一樣，腳不滑）
 
  // 走路：頭低低的、跟著肩膀左右擺；停下來：頭抬高一點看車、聞味道
  q.nk=.16*am-.20*(1-am);q.hd=.10*am+.10*(1-am)+.05*(1-am)*w(2.1,0);q.lk=lk*.9+.10*am*Math.sin(2*ANI_PI*q.ph);q.rl=.05*am*Math.sin(2*ANI_PI*q.ph+.8);q.br=.016*w(1.4,0);q.el=.05*w(.7,1);q.er=.05*w(.6,2);q.jw=(1-am)*.05*(1+w(1.3,0));q.tx=q.tz=0;A.B.U.iB.value.z=big?1.05:1;
@@ -55,23 +55,25 @@ function aniMonkeyFrame(){const K=ANI.mk;if(!K)return;const{Q,S}=K,t=ANI.t,st=L&
   for(let i=0;i<im.count;i++){const q=A.p,sd=A.sa[i],sc=Math.hypot(M[i*16],M[i*16+1],M[i*16+2]),ph=ia[i*4],am=ia[i*4+1],lp=ia[i*4+2],lk=ia[i*4+3],w=(f,k)=>Math.sin(t*f+aniRnd(sd,k)*6.283);
    q.hs=sc<.76?1.20:1.03;q.lk=lk;q.g=0;q.rl=0;q.jp=null;q.jf=0;q.dy=0;q.bp=0;q.el=q.er=q.ey=0;q.tx=0;q.tz=0;q.br=.02*w(2.2,3);q.jw=0;
    if(sit){q.lie=1;q.am=0;q.nk=.05*w(.3,4)+.10*Math.max(0,w(.21,5));q.hd=.04*w(.5,6);q.lk=lk+.22*w(.27,7)*(1-Math.min(1,Math.abs(lk)));q.rl=.07*w(.19,8);q.jw=.04*Math.max(0,w(3.1,9));}
-   else{q.lie=0;q.S=.84/sc;q.ph=ph/(2*ANI_PI);q.am=Math.min(1,am*2);q.nk=-.10+.04*w(.5,4);q.hd=.06;q.lk=lk*.7;
+   else{q.lie=0;q.S=.84/sc/1.4;q.ph=ph/(2*ANI_PI)*1.4;q.am=Math.min(1,am*2);q.nk=-.10+.04*w(.5,4);q.hd=.06;q.lk=lk*.7;
     if(lp>.01){// 跳：起跳後腳蹬直、空中縮起來、落地前腳先往前伸
      const k=ph,a=aniSS(0,.35,k),b=aniSS(.55,1,k),bk=-.20*(1-a)+.10*a*(1-b)+.10*b,J=ANI_JP;q.am=0;q.ph=0;const tuck=a*(1-b)*lp;for(let j=0;j<4;j++){const f=j&1;J[j*2]=((f?.10+.06*b:bk-.02)+(f?-.05:.10)*tuck)*lp;J[j*2+1]=.07*tuck;}q.jp=J;q.jf=.5*tuck;q.nk=-.25*lp;q.S=.84;}}
    aniPose(A.K,q,A.B.a,i*A.B.st);}
   A.B.t.needsUpdate=true;}}
 {const _dr=mk15Draw;mk15Draw=function(){const r=_dr.apply(this,arguments);return r;};}
 /* 路況事件、路邊的動物（v23Chars 畫的）：鹿、猴子 */
-const ANI_V23={deer:'deer',macaque:'macaque'};
-{const _t=v23Type;v23Type=function(k){if(!ANI.on||!ANI_V23[k])return _t.apply(this,arguments);const key=k+'@ani';if(V23C.types[key])return V23C.types[key];const ex=[['iA',4],['iC1',3],['iC2',3]],near=aniIM(ANI_V23[k],16,ex),far=aniIM(ANI_V23[k],16,ex);for(const A of[near,far]){A.im.userData.v23=1;scene.add(A.im);}(ANI.v23||(ANI.v23=[])).push([k,near,far]);return V23C.types[key]={near:near.im,far:far.im,N:16};};}
+// k 模型、lk 換級的距離照體型縮短、g 快的時候用哪種步態、vr 多快開始跑
+const ANI_V23={deer:{k:'deer',lk:1.15,g:1,vr:2.2},macaque:{k:'macaque',lk:2.3,g:0,vr:99},fox:{k:'fox',lk:2.1,g:2,vr:2.0},cat:{k:'cat',lk:3.2,g:2,vr:1.6}};
+{const _t=v23Type;v23Type=function(k){if(!ANI.on||!ANI_V23[k])return _t.apply(this,arguments);const key=k+'@ani';if(V23C.types[key])return V23C.types[key];const ex=[['iA',4],['iC1',3],['iC2',3]],near=aniIM(ANI_V23[k].k,16,ex),far=aniIM(ANI_V23[k].k,16,ex);for(const A of[near,far]){A.im.userData.v23=1;scene.add(A.im);}(ANI.v23||(ANI.v23=[])).push([k,near,far]);return V23C.types[key]={near:near.im,far:far.im,N:16};};}
 {const _c=v23Chars;v23Chars=function(){const r=_c.apply(this,arguments);if(ANI.v23)try{aniV23Frame();}catch(e){aniLog(e,'v23');}return r;};}
-function aniV23Frame(){const dt=Math.min(.1,V23.dt||0),t=ANI.t;for(const[k,N,F]of ANI.v23)for(const A of[N,F]){const im=A.im;if(!im.count){A.sp[0]=-1;continue;}aniIMLod(A,k==='deer'?1.15:2.3);const M=im.instanceMatrix.array,ia=A.gs[0].attributes.iA.array,c1=A.gs[0].attributes.iC1.array,S0=k==='deer'?1.30:.84;
+function aniV23Frame(){const dt=Math.min(.1,V23.dt||0),t=ANI.t;for(const[k,N,F]of ANI.v23)for(const A of[N,F]){const im=A.im,Z=ANI_V23[k],SP=ANI_SPEC[ANI_DATA[Z.k].sp];if(!im.count){A.sp[0]=-1;continue;}aniIMLod(A,Z.lk);const M=im.instanceMatrix.array,ia=A.gs[0].attributes.iA.array,c1=A.gs[0].attributes.iC1.array;
   for(let i=0;i<im.count;i++){const q=A.p,x=M[i*16+12],z=M[i*16+14],sc=Math.hypot(M[i*16],M[i*16+1],M[i*16+2]),sd=1+c1[i*3]*7.7+i,w=(f,j)=>Math.sin(t*f+aniRnd(sd,j)*6.283);
    if(A.sp[i]<0||Math.hypot(x-A.sx[i],z-A.sz[i])>3){A.sp[i]=0;A.sa[i]=aniRnd(sd,9);A['v'+i]=0;A['g'+i]=0;A['a'+i]=0;}else if(dt>0){const v0=Math.hypot(x-A.sx[i],z-A.sz[i])/dt;A['v'+i]+=(v0-A['v'+i])*Math.min(1,dt*8);}A.sx[i]=x;A.sz[i]=z;
-   const v=A['v'+i];if(A['a'+i]<.12)A['g'+i]=k==='deer'&&v>2.2?1:0;A['a'+i]+=((v>.12?1:0)-A['a'+i])*Math.min(1,dt*7);const S=S0*(A['g'+i]?1.25:1);A.sa[i]+=dt*v/(S*sc);
+   const v=A['v'+i];if(A['a'+i]<.12)A['g'+i]=v>Z.vr?Z.g:0;A['a'+i]+=((v>.12?1:0)-A['a'+i])*Math.min(1,dt*7);const g=A['g'+i],S=g===2?SP.Sr:g===1?SP.S*1.25:SP.S;A.sa[i]+=dt*v/(S*sc);
    const stag=k==='deer'&&(ANI.force.deer||(aniRnd(c1[i*3]*31.7,2)<.55?1:-1))>0;q.g=A['g'+i];q.ph=A.sa[i];q.am=A['a'+i];q.S=S;q.lie=0;q.jp=null;q.lk=ia[i*4+2]||.25*w(.4,3)*(1-q.am);q.br=.013*w(1.8,1);q.rl=0;q.el=.1*w(.6,4);q.er=.1*w(.5,5);q.ey=0;q.tx=q.tz=0;q.jw=0;q.dy=0;
    if(car){const dx=car.position.x-x,dz=car.position.z-z,d=Math.hypot(dx,dz);if(d<40&&v<1.5){const h=Math.atan2(M[i*16+8],M[i*16+10]),a=aniWrap(Math.atan2(dx,dz)-h);if(Math.abs(a)<1.9)q.lk=Math.max(-1.2,Math.min(1.2,a));}}
-   if(k==='deer'){q.nk=-.42+.16*q.am;q.hd=.30-.08*q.am;q.hn=stag?1:.001;q.hs=stag?1:.96;A.iB.setXYZW(i,i,aniRnd(sd,6),.86+.26*aniRnd(sd,7),aniPat());}else{q.nk=-.10;q.hd=.06;q.hs=1.03;A.iB.setXYZW(i,i,aniRnd(sd,6),.86+.3*aniRnd(sd,7),0);}
+   if(k==='deer'){q.nk=-.42+.16*q.am;q.hd=.30-.08*q.am;q.hn=stag?1:.001;q.hs=stag?1:.96;A.iB.setXYZW(i,i,aniRnd(sd,6),.86+.26*aniRnd(sd,7),aniPat());}else if(k==='macaque'){q.nk=-.10;q.hd=.06;q.hs=1.03;A.iB.setXYZW(i,i,aniRnd(sd,6),.86+.3*aniRnd(sd,7),0);}
+   else{const f=k==='fox',r=q.am*(q.g===2?1:.3);q.nk=(f?.10:.05)*r-.06*(1-q.am);q.hd=.05;q.hs=0;q.tx=f?.22*r+.05*w(.7,8):-.50*r+.06*w(.7,8);q.tz=(1-r)*(.12*w(.8,9)+(f?0:.18*w(1.9,10)));A.iB.setXYZW(i,i,aniRnd(sd,6),.80+.40*aniRnd(sd,7),0);}
    aniPose(A.K,q,A.B.a,i*A.B.st);}
   A.iB.needsUpdate=true;A.B.t.needsUpdate=true;}}
 {const _f=aniFrame;aniFrame=function(){_f();if(!ANI.on)return;const dt=ANI.dt;for(const A of ANI.one){if(!A.g.parent||!aniInScene(A.g)){A.wasVis=false;continue;}if(A.k==='deer')aniDeerTick(A,dt);else aniBearTick(A,dt);if(A.g.visible){aniOneQ(A);aniOneLod(A);}}aniMonkeyFrame();};}
