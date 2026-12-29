@@ -15,6 +15,8 @@ function st19Pile(){const nr=ST19_P.length,nc=ST19_D.length,R=rng(1919);
  let rs=false;world.traverse(o=>{if(o.isMesh&&o.material===MAT.terrain&&o.receiveShadow)rs=true;});m.receiveShadow=rs;m.name='st19pile';world.add(m);ST19.mesh=m;}
 function st19Wall(s,d){if(s>=ST19.wall)return null;WA.ax=1;WA.sgn=-1;WA.p=ST19.wall-s;WA.kind='snow';return true;}   // 車角退過這條線＝推進雪堆
 {const _b=buildWorld;buildWorld=function(lv){const r=_b.apply(this,arguments);try{ST19.mesh=null;if(lv&&lv.key===ST19.key&&world){st19Pile();const g=lv.gameWall;if(!g||!g._st19){const f=function(s,d){return st19Wall(s,d)||(g?g(s,d):null);};f._st19=true;lv.gameWall=f;}}}catch(e){__elog(e,'start19');}return r;};}
+// 目標：原本寫「開到 85 公尺處」，畫面左上角的剩餘距離卻是 79 公尺（起點 66 → 終點 145）→ 數字從關卡資料算，兩邊一樣
+{const lv=LEVELS.find(l=>l.key===ST19.key);if(lv){const n=Math.round(lv.finishS-lv.startS);lv.goal='往前開 '+n+' 公尺到終點。'+lv.goal.replace(/^.*?。/,'');i18n17('START',lv.goal,'Drive '+n+' m to the finish. Wheelspin plus TRC intervention under 2 seconds is an A, under 8 seconds is a B.');}}
 try{if(L&&L.key===ST19.key&&world)buildWorld(L);}catch(e){__elog(e,'start19 init');}
 if(window.__dojo)window.__dojo.start19={ST19,wall:st19Wall,wallAt:(s,d)=>{const r=wallAt(s,d);return r?{ax:WA.ax,p:WA.p,sgn:WA.sgn,kind:WA.kind}:null;}};
 /* ===== [1.9-START] end ===== */
