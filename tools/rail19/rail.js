@@ -138,11 +138,16 @@ function rl19Build(lv){const t0=performance.now();rl19Free();RL19.w=world;const 
   if(!o.isInstancedMesh){if(o.visible&&(m===MAT.railD||(m.userData&&m.userData.f24rail)||m===G23_MAT.railD)&&!o.geometry.index)rl19Read(o,M),hide.push(o);return;}
   if(o.geometry.type!=='BoxGeometry'||!gp)return;const k=gp.width+'|'+gp.height+'|'+gp.depth;if(m===MAT.pole&&k==='0.1|0.95|0.12'||m===MAT.rail&&(k==='0.1|1.3|0.1'||k==='0.08|1.12|0.08')||m===G23_MAT.rail&&k==='0.1|0.8|0.1')hide.push(o);});
  const out=[];let c=null,hint=0,lx=1e9,lz=1e9;
- for(const q of M.values()){const join=c&&(q.ax-lx)*(q.ax-lx)+(q.az-lz)*(q.az-lz)<.0025&&c.src===q.f;if(!join)hint=rl19Near(q.ax,q.az);const l=locate(q.ax,q.az,hint),e=locate(q.bx,q.bz,l.i);hint=e.i;const sd=l.d<0?-1:1,sm=(l.s+e.s)/2,Y=st(q.f,sm,sd),t=Y[0],k=Y[1];
+ const gap=!lv.v19||r16gRoute(lv)?null:R16.w===world?R16.gaps:R16.preW===world?R16.pre:null;
+ for(const q of M.values()){const join=c&&(q.ax-lx)*(q.ax-lx)+(q.az-lz)*(q.az-lz)<.0025&&c.src===q.f;if(!join)hint=rl19Near(q.ax,q.az);const l=locate(q.ax,q.az,hint),e=locate(q.bx,q.bz,l.i);hint=e.i;const sd=l.d<0?-1:1,sm=(l.s+e.s)/2;
+  // 郊外店家的入口（碰撞是開的）：路線關的舊網格已經收掉那幾節；夏天無限路的護欄比入口早畫，舊網格還橫在那裡（1.8.1 就有）→ 新的不畫
+  if(gap&&q.f==='v19'&&gap.some(g=>g.sd===sd&&!g.urb&&Math.round(l.s)<g.c[1]-1e-6&&Math.round(l.s)+2>g.c[0]+1e-6)){if(c){rl19Thin(c);rl19Done(c,out);c=null;}continue;}
+  const Y=st(q.f,sm,sd),t=Y[0],k=Y[1];
   if(!join||c.t!==t||c.k!==k){const mid=join;if(c){if(mid)c.e1=0;rl19Thin(c);rl19Done(c,out);}c=rl19Chain(q.f,t,k,snow);c.side=sd;if(mid)c.e0=0;rl19Push(c,q.ax,q.ya,q.az,l.s);}rl19Push(c,q.bx,q.yb,q.bz,e.s);lx=q.bx;lz=q.bz;}
  if(c){rl19Thin(c);rl19Done(c,out);}
  // 市區欄杆（f24Pipes 記下來的）、匝道護欄（fkRail 記下來的）
- c=null;const px=[];for(let i=0;i<RL19.pend.length;i++){const q=RL19.pend[i];if(q.w!==world)continue;if(q.k==='pipe'){if(r16gPreOk(lv)&&r16gCut(q.s,2.4,q.sd,true)||(R16.preW===world&&R16.pre.length&&r16gCut(q.s,2.4,q.sd,true))){if(c)rl19Done(c,out);c=null;continue;}
+ c=null;const px=[];for(let i=0;i<RL19.pend.length;i++){const q=RL19.pend[i];if(q.w!==world)continue;if(q.k==='pipe'){if(q.sd<0&&lv.hw&&gameHwK(lv,q.s)>.05){if(c)rl19Done(c,out);c=null;continue;}   // 高速公路的中央沒有人行道欄杆（富士、沖繩：那裡已經有中央護欄，欄杆本身也沒有碰撞）
+   if(r16gPreOk(lv)&&r16gCut(q.s,2.4,q.sd,true)||(R16.preW===world&&R16.pre.length&&r16gCut(q.s,2.4,q.sd,true))){if(c)rl19Done(c,out);c=null;continue;}
    const nx=RL19.pend[i+1],ie=nx&&nx.A===q.A?nx.i:q.A.length;for(let j=q.i;j<ie;j+=9)px.push(q.A[j],q.A[j+1],q.A[j+2]);
    const p=posAt(q.s,q.sd*4.2),e=posAt(q.s+2.4,q.sd*4.2),yb=pts[clamp(Math.round(q.s+2.4),0,pts.length-1)].y+.18;if(!c||c.sd!==q.sd||Math.abs(c.s1-q.s)>.01){if(c)rl19Done(c,out);const Y=st('pipe',q.s,q.sd);c=rl19Chain('pipe',Y[0],Y[1],snow);c.sd=c.side=q.sd;rl19Push(c,p.x,q.y,p.z,q.s);}c.s1=q.s+2.4;rl19Push(c,e.x,yb,e.z,q.s+2.4);}}
  if(c){rl19Done(c,out);c=null;}
