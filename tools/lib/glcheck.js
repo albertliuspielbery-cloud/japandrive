@@ -1,0 +1,17 @@
+// [1.9-FIXB] 頁面裡的檢查：著色器有沒有連結成功、該傳的數值有沒有少、遠山是不是真的畫出來（正式版不檢查著色器錯誤，壞了只會少東西，不會有紀錄）。需要 flick/cap 的 open＋VT
+module.exports=`
+window.__GC={
+ nm(m){const E=window.__ev,g=s=>{try{return E(s)}catch(e){return null}},M=g('MAT')||{};for(const k in M)if(M[k]===m)return'MAT.'+k;const L=this.L||(this.L={}),K=['S2.mat','R2.mat','TN.mat','HQN.gmat','HQN.tmat','visGroundMat','HQ.mtn','sky.userData.mtnMat','HQ.dome','HQ.dome0','HQ2.glassP','GND.pm','GND.pm0','GND.pm2','GND.tm','HQC.glass','V21S.mat','AS_F.mt','V25.mat','FLK_W.mat','LB.townMat','V23.cmat'];
+  for(const k of K)if(g(k)===m)return k;for(const[P,n]of[['HQ2.paintP','我的車漆'],['HQC.paint','別人的車漆']]){const q=g(P)||{};for(const k in q)if(q[k]===m)return n;}return(m.name||m.type)+(m.customProgramCacheKey?'|'+String(m.customProgramCacheKey()).slice(0,24).replace(/\\s+/g,' '):'');},
+ // bad＝編不過／連結失敗；miss＝著色器要、但清單裡沒有的數值
+ chk(){const E=window.__ev,R=E('renderer'),gl=R.getContext(),o={bad:[],miss:[],n:0};const BI=new Set(['modelMatrix','modelViewMatrix','projectionMatrix','viewMatrix','normalMatrix','cameraPosition','isOrthographic','toneMappingExposure','bindMatrix','bindMatrixInverse','boneTexture','boneTextureSize','logDepthBufFC','receiveShadow','morphTargetBaseInfluence','morphTargetInfluences']),nm=new Map(),seen=new Set();
+  E('scene').traverse(x=>{for(const m of x.material?(Array.isArray(x.material)?x.material:[x.material]):[]){if(seen.has(m))continue;seen.add(m);const p=R.properties.get(m),pr=p&&p.currentProgram;if(!pr)continue;nm.set(pr,this.nm(m));if(!gl.getProgramParameter(pr.program,gl.LINK_STATUS))continue;const U=p.uniforms||{},q=pr.getUniforms().seq.map(u=>u.id).filter(id=>!(id in U)&&!BI.has(id));if(q.length)o.miss.push(this.nm(m)+'：'+q.join(','));}});
+  for(const p of R.info.programs){o.n++;if(!gl.getProgramParameter(p.program,gl.LINK_STATUS))o.bad.push((nm.get(p)||p.name)+'：'+((gl.getProgramInfoLog(p.program)||'')+(gl.getShaderInfoLog(p.vertexShader)||'')+(gl.getShaderInfoLog(p.fragmentShader)||'')).replace(/\\s+/g,' ').slice(0,140));}
+  o.hq=E('hqLevel()');o.ql=E('QL.lvl');o.st=E('state');o.err=['GND.err','REF19.err','BLD.err'].map(k=>{try{return E(k)?1:0;}catch(e){return 0;}}).join('');/* 1.8.1 沒有這幾段 */return o;},
+ px(){const R=window.__ev('renderer'),gl=R.getContext(),c=R.domElement,b=new Uint8Array(c.width*c.height*4);R.render(window.__ev('scene'),window.__ev('camera'));gl.readPixels(0,0,c.width,c.height,gl.RGBA,gl.UNSIGNED_BYTE,b);return b;},
+ // 遠山佔畫面的千分之幾：藏起來前後差多少點
+ mtn(){const E=window.__ev,A=[],a0=E('sky.userData.mtnMat'),a1=E('HQ.mtn');E('sky').traverse(o=>{if(o.isMesh&&o.visible&&(o.material===a0||o.material===a1))A.push(o);});this.px();const a=this.px(),m=A.map(o=>o.layers.mask);for(const o of A)o.layers.mask=0;const b=this.px();A.forEach((o,i)=>o.layers.mask=m[i]);this.px();let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>9)n++;return +(n/(a.length/4)*1000).toFixed(1);},
+ pic(pr){const R=window.__ev('renderer'),q=R.getPixelRatio();R.setPixelRatio(pr||1);for(let i=0;i<3;i++)R.render(window.__ev('scene'),window.__ev('camera'));const u=R.domElement.toDataURL('image/jpeg',.92).split(',')[1];R.setPixelRatio(q);return u;},
+ async go(lv,s,tod,o){o=o||{};const i=await window.__FL.setup({lv,s,kmh:30,tod,snow:o.snow?1:0},{idx:(window.__ix=(window.__ix||0)+1),warm:o.warm||8,pr:o.pr||.5});return i.st;},
+ st(n){for(let i=0;i<(n||3);i++){if(window.__dojo.state()==='run')window.__ev('runFrame')(1/60,window.__dojo.coachPolicy());window.__VT.pump(1000/60);}}
+};`;

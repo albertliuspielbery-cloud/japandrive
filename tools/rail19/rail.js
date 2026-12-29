@@ -255,7 +255,7 @@ function rl19Fill(){const t0=performance.now(),e=camera.matrixWorld.elements,cx=
     if(W){rl19Beam(c,g,lb,step,d0,1,S);if(t==='w2')rl19Beam(c,g,lb,step,d0+2*RL19_PD-.04,-1,S);if(c.sn&&lod<2&&!rl9h){rl19SnowG(c,g,step,d0+.05,RL19_TOP,.05,lod);if(t==='w2')rl19SnowG(c,g,step,d0+2*RL19_PD-.09,RL19_TOP,.05,lod);}}
     else if(d>RL19_MG[t]&&!rl9h){const m=RL19_M1[t];rl19LineG(c,g,step,m[2]+(t==='c'?d0:0),m[0],m[1],t==='c'?RL19_SKIN.rope:S,1);}
     else if(t==='p'){for(const y of RL19_YP){if(d<(hq>0?40:16))rl19Tube(c,g,step,.03+d0,y,.03,hq>0&&d<20?8:6,S,1,d>(hq>0?20:9)?1:0);else rl19LineG(c,g,step,.03,y,.03,S,1);}}
-    else if(t==='f'){for(const y of RL19_YF){if(d<(hq>0?34:14))rl19Tube(c,g,step,0,y,y>.8?.026:.021,hq>0&&d<18?8:6,S,1,d>(hq>0?18:8)?1:0);else rl19LineG(c,g,step,0,y,y>.8?.026:.021,S,1);}}
+    else if(t==='f'){for(const y of RL19_YF){if(d<(hq>0?46:18))rl19Tube(c,g,step,0,y,y>.8?.026:.021,hq>0&&d<18?8:6,S,1,d>(hq>0?18:8)?1:0);else rl19LineG(c,g,step,0,y,y>.8?.026:.021,S,1);}}
     else if(t==='c'){for(const y of RL19_YC)rl19LineG(c,g,step,d0+.009,y,.0095,RL19_SKIN.rope,1);}
     else if(t==='t'){for(const y of RL19_YT)if(d<90)rl19LineG(c,g,step,0,y,.0035,RL19_SKIN.rope,.7);}
     else if(t==='b'){for(const[y,r,dd]of RL19_YB){if(d<110)rl19Tube(c,g,step,dd,y,r,d<20?8:d<R0?6:4,S,1,d>20?1:0);else rl19LineG(c,g,step,dd,y,r,S,1);}if(c.sn&&lod<2&&!rl9h)rl19SnowG(c,g,step,.06,1.115,.05,lod);}
@@ -268,7 +268,7 @@ function rl19Items(c,g,d,lod,S,d0,hq,px,cx,cz,bh){const t=c.t,last=g.b===c.n-1,f
   const w=dp<fade-60?1:clamp((fade-dp)/60,0,1),nr=lod===0,D0=t==='f'?0:t==='b'?.13:t==='c'?d0+.17:t==='t'?.05:t==='p'?d0+.2:d0+RL19_PD,X=x+nx*(D0+ox),Z=z+nz*(D0+ox);
   if(c.post[i]&&RL19.foot&&dv<34&&t!=='b'&&!ox&&!c.sn)rl19Foot(X,y+(t==='f'?.015:c.src==='med'?.1:t==='t'?.02:.07),Z,nz,-nx,t==='f'?.13:.24,t==='f'?.13:.21,.5*clamp((34-dp)/12,0,1));
   if(c.post[i]&&w>0&&dp<fade){const q=.94+.1*rl9rn(c,i+31);
-   if(t==='f')rl19Post(X,y-.12,y+.86,Z,.032*w,nr?8:4,S,q,dv<34,nx,nz,lean,.5);
+   if(t==='f')rl19Post(X,y-.12,y+.86,Z,.032*w,nr&&dv<26?8:!bh&&dv<(hq>0?60:36)?6:4,S,q,dv<34,nx,nz,lean,.5);   // 欄杆的管子、柱子分開換粗細，不要同一次換
    else if(t==='t')rl19Post(X,y-.15,y+1.12,Z,.05*w,nr?7:4,S,q*(.85+.3*rl9rn(c,i)),dv<40,nx,nz,0,.5);
    else if(t==='b'){if(lean)rl19Post(X,y+oy,y+1.0+oy,Z,.075,4,S,q*.95,true,nx,nz,lean,.5,'flat');else rl19Box(X,y+.05,y+1.0,Z,.05*w,.06,nx,nz,S,q*.95,false);if(nr){rl19Box(X,y+.03,y+.06,Z,.12,.1,nx,nz,S,q*.9,true);for(const yy of[.76,.48])rl19Box(x+nx*.08,y+yy-.03,y+yy+.03,z+nz*.08,.04,.03,nx,nz,S,q*.8,false);}}
    else{const top=t==='w'||t==='w2'?RL19_TOP-.015:t==='c'?.96:.93;rl19Post(X,y-(c.src==='med'||c.src==='fk'?0:.12)+oy,y+top+oy,Z,.057*w,nr?(hq>0&&dv<14?12:dv<26?8:6):4,S,q,dv<(hq>0?60:28),nx,nz,lean,.5);
@@ -299,7 +299,9 @@ function rl19Frame(cm){const m=RL19.m;if(!m)return;const U=RL19.U,hq=hqLevel();r
  // 主鏡頭只送畫面裡（左右各多留 16 度）的那一段，畫面外的（省面的）排在後面，只有鏡子、車身倒影的鏡頭會畫；影子只送近的
  const _b=renderer.renderBufferDirect;renderer.renderBufferDirect=function(cm,sc,g,m,o,grp){if(o!==RL19.m&&o!==RL19.ln||!m)return _b.apply(this,arguments);const D=g.drawRange,n=D.count;if(m.isMeshDepthMaterial)D.count=RL19.near;else if(cm===camera)D.count=Math.min(n,o===RL19.m?RL19.vi:RL19.vl/4*6);if(!D.count){D.count=n;return;}try{return _b.apply(this,arguments);}finally{D.count=n;}};}
 /* ---------- 撞擊：原本那份照算（碎片、車身刮痕、測試用的數字），同樣的參數記一份給新的 ---------- */
-{const _h=f24RailHit;f24RailHit=function(e){if(RL19.on&&e&&e.dent&&e.type!=='dent')e=Object.assign({},e,{type:'dent',impact:e.impactKmh!=null?e.impactKmh:e.impact*3.6});const n0=F24.rail.n||0,r=_h.call(this,e);try{if(RL19.m&&world&&L&&(F24.rail.n||0)>n0){const side=e.side>0?1:-1,kmh=e.impact!=null?+e.impact:20,s=+e.s||sim.s,brk=e.type==='break'||(e.type==null&&kmh>=25),imp=clamp(brk?(kmh-15)/30:(kmh-8)/20,.15,1),P=posAt(s,side*(e.d!=null?Math.abs(+e.d):4.4)),h=posAt(s,0).h;
+// 車身刮痕的大小不變（護欄只凹不斷時，1.8.1 一律用力道 .15：長約 1.6 m、濃度 .62）；變大的只有護欄自己的變形
+let rl19Dent=false;{const _s=f24Scrape;f24Scrape=function(side,imp){return _s.call(this,side,rl19Dent?.15:imp);};}
+{const _h=f24RailHit;f24RailHit=function(e){let dn=false;if(RL19.on&&e&&e.dent&&e.type!=='dent'){dn=true;e=Object.assign({},e,{type:'dent',impact:e.impactKmh!=null?e.impactKmh:e.impact*3.6});}const n0=F24.rail.n||0;let r;rl19Dent=dn;try{r=_h.call(this,e);}finally{rl19Dent=false;}try{if(RL19.m&&world&&L&&(F24.rail.n||0)>n0){const side=e.side>0?1:-1,kmh=e.impact!=null?+e.impact:20,s=+e.s||sim.s,brk=e.type==='break'||(e.type==null&&kmh>=25),imp=clamp(brk?(kmh-15)/30:(kmh-8)/20,.15,1),P=posAt(s,side*(e.d!=null?Math.abs(+e.d):4.4)),h=posAt(s,0).h;
     const q={x:P.x,z:P.z,tx:Math.sin(h),tz:Math.cos(h),nx:Math.cos(h)*side,nz:-Math.sin(h)*side,brk,imp,jt:Math.round(s/4)*4-s,a0:brk?(e.s0!=null?+e.s0-s:-5):-(1.6+2.4*imp),a1:brk?(e.s1!=null?+e.s1-s:5):(1.6+2.4*imp),L:brk?.35+.35*imp:0,R:brk?.7+.55*imp:0,dep:.16+.44*imp};RL19.hits.push(q);if(RL19.hits.length>24){const i=RL19.hits.findIndex(h=>!h.brk);if(i>=0)RL19.hits.splice(i,1);}RL19.ver++;   // 滿了先移掉最早「凹」的；撞斷的一直留著，因為那裡的碰撞也一直是開的
     let b=null,bd=16;for(const c of RL19.ch)for(const g of c.G){const d=(g.x-q.x)*(g.x-q.x)+(g.z-q.z)*(g.z-q.z);if(d<bd*4&&(!b||d<b.d))b={d,c};}if(b&&F24.rail.mR){const k=RL19_SKIN[b.c.k].c;F24.rail.mR.color.setRGB(k[0]*.9,k[1]*.9,k[2]*.9);}}}catch(x){rl19Log(x,'hit');}return r;};
  const _r=f24RailReset;f24RailReset=function(){const r=_r.apply(this,arguments);if(RL19.hits.length){RL19.hits.length=0;RL19.ver++;}return r;};}
