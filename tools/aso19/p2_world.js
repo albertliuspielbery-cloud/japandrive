@@ -61,7 +61,7 @@ function asLotB(lv){const b=new CM.Buf(),AS=CM.lin('#4d5052'),LN=CM.lin('#e9e9e2
  const a0=AS_LOT[0]-8,a1=AS_LOT[1]+8;for(let s=a0;s<a1;s+=8){const e=Math.min(a1,s+8);for(const[d0,d1]of[[3.8,16],[16,34],[34,52]])b.quad(at(s,d0,y0),at(e,d0,y0),at(s,d1,y0),at(e,d1,y0),AS.clone().multiplyScalar(.93+.12*vnoise(s*.09,d0,951)),[0,1,0]);}
  const strip=(s0,d0,s1,d1,w)=>{const A=posAt(s0,d0),B=posAt(s1,d1),dx=B.x-A.x,dz=B.z-A.z,l=Math.hypot(dx,dz)||1,nx=dz/l*w/2,nz=-dx/l*w/2,h=y0+.012;b.quad([A.x-nx,A.y+h,A.z-nz],[B.x-nx,B.y+h,B.z-nz],[A.x+nx,A.y+h,A.z+nz],[B.x+nx,B.y+h,B.z+nz],LN,[0,1,0]);};
  for(let s=AS_LOT[0]+8;s<=AS_LOT[1]-24;s+=2.7){strip(s,17.2,s,22.4,.13);strip(s,22.6,s,27.8,.13);}strip(AS_LOT[0]+8,22.5,AS_LOT[1]-24.8,22.5,.13);
- for(const s of[2794.5,2799.5,2804.5])strip(s,17.2,s,30.2,.15);strip(2794.5,17.2,2804.5,17.2,.15);
+ for(const s of[2794.5,2799.5,2804.5])strip(s,14.4,s,26.8,.15);strip(2794.5,26.8,2804.5,26.8,.15);
  for(let s=AS_LOT[0]+9.35;s<AS_LOT[1]-25;s+=2.7)for(const d of[21.7,23.3]){const p=posAt(s,d);b.geo(CM.T(new THREE.BoxGeometry(.14,.12,1.7),p.x,p.y+y0+.06,p.z,0,p.h,0),CB);}
  asAdd(b,330,4);
  // 近排停車格後面的車擋石（碰撞線 8.7 m 就在這裡）
