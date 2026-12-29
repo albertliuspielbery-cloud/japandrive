@@ -1,6 +1,6 @@
 /* ===== [1.9-ASO] 新路線「熊本機場 → 牛奶之路 → 阿蘇大觀峰」（初夏早上；熱門路線 group:'trip'，完整版才能玩） =====
    設計、分段、事實來源：tools/aso19/設計.md。原始碼 tools/aso19/p1～p3，python3 tools/aso19/inject.py 放到檔尾。
-   路線（遊戲內壓縮 2.9 km）：市區 → 国道57號路口 → 山腳的牧場（乳牛）→ 牛奶之路上坡彎道（杉樹林，對向的車會切進來）→ 起霧的彎 → 出霧，外輪山稜線草原（赤牛、自行車）→ 大觀峰停車場（從巴士後面走出來的人）。
+   路線（遊戲內壓縮 2.9 km）：市區 → 國道57號路口 → 山腳的牧場（乳牛）→ 牛奶之路上坡彎道（杉樹林，對向的車會切進來）→ 起霧的彎 → 出霧，外輪山稜線草原（赤牛、自行車）→ 大觀峰停車場（從巴士後面走出來的人）。
    重用：日光的地形／樹／教練方向盤（NK_KEYS 加 'aso'）、停車格、黃色中央線（yellowC）、下雨關的「燈」按鈕（g19hl）、人形、觀光巴士（BG_COACH）。
    地形自己算：asH(列, 離路中心) 一個高度函數，每側 AS_NC 欄；草原的起伏用世界座標的雜訊，彎道前後接得起來。
    草地顏色只用頂點顏色（asCol），材質仍是 MAT.terrain → 草地那一段（[1.9-GND]）的紋理直接套得上，這裡沒有自己的草地著色器。
@@ -15,7 +15,7 @@ if(AS_ON)NK_KEYS.add(AS_KEY);
 /* ---------- 路線：分段（單位 m；r>0 左彎） ---------- */
 const AS_SEG=[
  {len:130},{len:110,r:-340},{len:180},                                                                                    // A 市區 0–420
- {len:120},{len:90,r:260},{len:170},                                                                                      // B 国道57號附近 420–800
+ {len:120},{len:90,r:260},{len:170},                                                                                      // B 國道57號附近 420–800
  {len:60},{len:90,r:-95},{len:55},{len:100,r:90},{len:50},{len:85,r:-85},{len:50},{len:95,r:100},{len:55},                // C 上坡彎道 800–1440
  {len:70},{len:90,r:-110},{len:60},{len:95,r:120},{len:65},{len:80,r:-140},{len:60},                                      // D 起霧 1440–1960
  {len:100},{len:130,r:-230},{len:70},{len:100,r:260},{len:50},{len:140,r:-200},{len:110},                                 // E 稜線草原 1960–2660
@@ -25,7 +25,7 @@ const AS_FOG=[1500,1950];
 const AS_PAST=[606,756];         // 還沒上坡的牧場（兩側，乳牛）
 const AS_LOT=[2702,2812];        // 停車場（左側）
 const AS_ENT=[2694,2816];        // 停車場左側打開的範圍（兩頭有橫的圍籬）
-const AS_X=560;                  // 国道57號的號誌路口
+const AS_X=560;                  // 國道57號的號誌路口
 const asSS=(a,b,x)=>CM.ss(a,b,x);
 function asGr(s){const P=AS_P;if(s<P.B)return .004;if(s<P.C)return lerp(.01,.03,asSS(600,P.C,s));if(s<P.D)return .066;if(s<P.E)return lerp(.055,.03,asSS(1800,P.E,s));
  return asKn(AS_GR,s);}
@@ -116,7 +116,7 @@ G20_REGION[AS_KEY]='熊本';GTOPIC[AS_KEY]='熊本';USE[AS_KEY]=['油門','煞�
 /* ---------- 路線物件 ---------- */
 function asRoute(){const P=AS_P,TT=P.END;
  const E={arcs:[],HP0:0,HPEND:TT,kana0:0,up:true,as:1,LOT:AS_LOT.slice(),SLOT:{s:2762,d:6.35},TWO:TT,BUS:0,frost:[],leafOn:[],leafSkip:[],oneWay:[],urban:[[30,360]],urbanL:[],fog:AS_FOG.slice(),TUN:null,LAKE:null,AKE:null};
- const lv=v19Lv({key:AS_KEY,name:as19T('熊本機場 → 牛奶之路・大觀峰','Kumamoto Airport → Milk Road & Daikanbo'),tag:as19T('路線 · 熊本','Route · Kumamoto'),cardN:'AS',region:AS_KEY,lat:32.99,lng:131.06,season:'summer',tod:'day',weather:'clear',g19hl:true,
+ const lv=v19Lv({key:AS_KEY,name:as19T('熊本機場 → 牛奶之路・大觀峰','Kumamoto Airport → Milk Road & Daikanbo'),tag:as19T('路線 · 熊本','Route · Kumamoto'),cardN:'AS',region:AS_KEY,lat:32.99,lng:131.06,season:'summer',tod:'day',todDay:false,weather:'clear',g19hl:true,
   short:as19T('初夏的阿蘇：杉樹林裡的上坡彎，山上突然起霧，一出霧就是整片草原，右邊是破火山口和五岳，路邊有赤牛。最後停進大觀峰的停車場。','Early summer in Aso: uphill bends through cedars, sudden fog near the top, then open grassland with the caldera and the five peaks on your right and red cattle by the road. Finish in the Daikanbo car park.'),
   segs:AS_SEG.map(x=>Object.assign({},x)),surf:()=>'dry',grade:asGr,shade:[],crossings:[AS_X],nk:E,urban:E.urban,cityBlocks:true,roofCol:0x55595e,
   startS:20,finishS:E.SLOT.s+30,parkS:E.LOT[0]-6,slot:E.SLOT,fogZones:[{s0:AS_FOG[0],s1:AS_FOG[1],d:.046}],noShops:true,vents:[],
@@ -124,9 +124,9 @@ function asRoute(){const P=AS_P,TT=P.END;
   signs:[{s:P.C-50,sym:'curveR',plate:'急カーブ 連続',say:as19T('連續彎道：彎前的直線先放慢','Bends ahead: slow down on the straight before each one')},{s:AS_FOG[0]-70,sym:'curveR',plate:'霧 走行注意',say:as19T('前面山上有霧：先開近光燈','Fog higher up: put your low beams on now')}],
   boards:[],
   zones:[{s:0,name:as19T('熊本機場出發','Leaving Kumamoto Airport'),say:as19T('從熊本機場出發，往阿蘇走','From Kumamoto Airport toward Aso')},
-         {s:P.B,name:as19T('国道57號附近','Near Route 57'),say:as19T('過了國道 57 號的路口，前面就是牛奶之路','Past the Route 57 junction, the Milk Road starts')},
+         {s:P.B,name:as19T('國道57號附近','Near Route 57'),say:as19T('過了國道 57 號的路口，前面就是牛奶之路','Past the Route 57 junction, the Milk Road starts')},
          {s:AS_PAST[0]-14,name:as19T('山腳的牧場','Dairy pasture'),say:as19T('兩邊是牧場：圍籬裡黑白花的是乳牛','Pasture on both sides: the black-and-white ones are dairy cows')},
-         {s:P.C-30,name:as19T('牛奶之路・上坡彎道','Milk Road: uphill bends'),say:as19T('上坡彎道：靠左、不壓中線，對向的車有時會切進來','Uphill bends: keep left and off the center line; oncoming cars sometimes cut in')},
+         {s:P.C-30,name:as19T('牛奶之路・上坡彎道','Milk Road: uphill bends'),say:as19T('上坡彎道：入彎 40 以下、靠左；對向的車有時會切進來','Uphill bends: enter at 40 or less and keep left; oncoming cars sometimes cut in')},
          {s:P.D+20,name:as19T('起霧','Fog'),say:as19T('起霧了：近光燈和霧燈打開，放慢，看中線和護欄','Fog: low beams and fog lights on, slow down, follow the center line and guardrail')},
          {s:P.E-14,name:as19T('外輪山草原','Grassland on the caldera rim'),say:as19T('出霧了！右邊就是阿蘇的破火山口','Out of the fog! The Aso caldera is on your right')},
          {s:P.F-60,name:as19T('大觀峰','Daikanbo'),say:as19T('大觀峰停車場在左邊：慢慢進去，看觀光巴士旁邊有沒有人走出來','Daikanbo car park on the left: go in slowly and watch for people stepping out by the tour buses')}],
@@ -137,7 +137,7 @@ function asRoute(){const P=AS_P,TT=P.END;
         as19T('起霧：近光燈加霧燈，不要開遠光，會一片白。','In fog use low beams and fog lights, not high beams: they just light up the fog.'),
         as19T('想看風景就等停車場，不要邊開邊看，也不要停在路上。','Save the view for the car park: don\'t gaze while driving or stop on the road.'),
         as19T('停車場裡慢慢開：巴士旁邊隨時會有人走出來。','Go slowly in the car park: people may step out from beside a bus.')],
-  goal:as19T('穿過霧裡的彎，開過草原，在大觀峰停好車。霧裡開近光燈、時速 35 以下。','Get through the foggy bends, cross the grassland and park at Daikanbo. In fog: low beams, 35 or less.'),
+  goal:as19T('穿過霧裡的彎，開過草原，在大觀峰停好車。上坡入彎 40 以下、對向的車切進來時 32 以下、霧裡開近光燈而且 35 以下、超越自行車留 1 公尺、經過巴士 20 以下是 A。','Get through the foggy bends, cross the grassland and park at Daikanbo. For an A: 40 or less into the uphill bends, 32 or less when the oncoming car cuts in, low beams and 35 or less in the fog, 1 m when passing the cyclist and 20 or less past the bus.'),
   evalParts:[ASE_curve,ASE_cut,ASE_fog,ASE_light,ASE_cyc,ASE_ped,FJE_slot,V19E.close],
   v19extra(l){nkBuild(l);}});
  lv.land=(s,side)=>s>30&&s<360&&!(Math.abs(s-AS_X)<14)?'urban':asOpen(s)?'coast':'grass';
