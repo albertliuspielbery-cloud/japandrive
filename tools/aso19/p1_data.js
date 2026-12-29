@@ -71,7 +71,15 @@ function asCol(s,side,c,d,h,slope,x,z){const G=AS_G,P=AS_P,n1=asNz(x,z,.021,8)*.
 function asTerrain(lv){v19RmTerrain();const N=pts.length,P=asProf(lv),NR=Math.ceil((N-1)/2)+1;AS19.terr=[];
  for(const side of[1,-1]){const si=side>0?0:1,grp=splitGrid(NR,AS_NC,(r2,c)=>{const r=Math.min(r2*2,N-1),p=pts[r],F=P[si][r],d=F.D[c],h=F.H[c],x=p.x+side*d*Math.cos(p.h),z=p.z-side*d*Math.sin(p.h);
    const sl=c>3?Math.abs(h-F.H[c-1])/Math.max(.3,d-F.D[c-1]):0;let col=F.kind==='urban'?v19Col('urban',Math.min(c,11),1,asNz(x,z,.05,11)*.5+.5,h):asCol(p.s,side,c,d,h,sl,x,z);
-   return{x,y:p.y+h,z,c:col,u:d/9,v:p.s/9};},MAT.terrain,60);world.add(grp);AS19.terr.push(grp);}}
+   return{x,y:p.y+h,z,c:col,u:d/9,v:p.s/9};},MAT.terrain,60);asGw(grp,side,P[si],NR);world.add(grp);AS19.terr.push(grp);}}
+// 接 [1.9-GND] 草地：自己指定哪裡是草（gw）、沿坡面的座標（gq）；沒有那一段時只是多兩個用不到的值。w＝保留一半頂點顏色（嫩綠、雲影、林床都在頂點顏色裡）
+function asGw(grp,side,P,NR){const N=pts.length,q=new Float32Array(NR*AS_NC*2),w=new Uint8Array(NR*AS_NC*4),b=v=>clamp(v,0,1)*255;
+ for(let r2=0;r2<NR;r2++){const r=Math.min(r2*2,N-1),p=pts[r],F=P[r],ch=Math.cos(p.h),sh=Math.sin(p.h),urb=F.kind==='urban',rim=asSS(AS_P.E-40,AS_P.E,p.s),fw=asSS(AS_P.C-80,AS_P.C+10,p.s)*(1-asSS(AS_P.E-190,AS_P.E-30,p.s));let g=0;
+  for(let c=0;c<AS_NC;c++){const i=r2*AS_NC+c,d=F.D[c];if(c)g+=Math.hypot(d-F.D[c-1],F.H[c]-F.H[c-1]);const D=F.D[0]+g;q[i*2]=p.x+side*D*ch;q[i*2+1]=p.z-side*D*sh;
+   w[i*4]=urb?b(asSS(40,70,d)):c<1?b(rim):c<3?b(rim):255;w[i*4+1]=c>8?255:0;w[i*4+2]=b((g-1.25*(1-rim))/40);w[i*4+3]=b(lerp(lerp(.30,.52,rim),1,fw*asSS(5.2,8,d)));}}
+ const qa=new THREE.BufferAttribute(q,2),wa=new THREE.BufferAttribute(w,4,true);for(const m of grp.children){m.geometry.setAttribute('gq',qa);m.geometry.setAttribute('gw',wa);}}
+// 草原上「街景」當作沒有（land 回 coast），但路邊的草葉要長：只有做草葉的那一刻當成草地
+queueMicrotask(()=>{if(typeof gndTufts!=='function')return;const _t=gndTufts;gndTufts=function(lv,cf){if(!asIs(lv))return _t(lv,cf);const l=lv.land;lv.land=(s,sd)=>s>AS_P.E-30&&!(sd>0&&s>AS_LOT[0]-12&&s<AS_LOT[1]+10)?'grass':'coast';try{return _t(lv,cf);}finally{lv.land=l;}};});
 // 車燈照地面、地形高度查詢用的替身（同 nkVisTerr，欄數不同）
 {const _v=nkVisTerr;nkVisTerr=function(lv){if(!asIs(lv))return _v(lv);const N=pts.length,cols=AS_NC,P=asProf(lv);AS19.terr.forEach((g,gi)=>{const sd=gi?-1:1,SC=g.children[0].geometry.attributes.color.array,pos=new Float32Array(N*cols*3),col=new Float32Array(N*cols*3);
   for(let r=0;r<N;r++){const p=pts[r],F=P[gi][r],ch=Math.cos(p.h),sh=Math.sin(p.h),r2=Math.min(r>>1,SC.length/3/cols-1);for(let c=0;c<cols;c++){const k=(r*cols+c)*3,d=F.D[c],q=(r2*cols+c)*3;pos[k]=p.x+sd*d*ch;pos[k+1]=(r&1&&r+1<N)?(pts[r-1].y+P[gi][r-1].H[c]+pts[r+1].y+P[gi][r+1].H[c])/2:p.y+F.H[c];pos[k+2]=p.z-sd*d*sh;for(let j=0;j<3;j++)col[k+j]=SC[q+j];}}
@@ -91,7 +99,7 @@ G20_REGION[AS_KEY]='熊本';GTOPIC[AS_KEY]='熊本';USE[AS_KEY]=['油門','煞�
 {const _p=v22Posts;v22Posts=function(lv){if(!asIs(lv))return _p(lv);const T=totalLen;totalLen=AS_P.E-10;try{return _p(lv);}finally{totalLen=T;}};}   // 反光柱只到草原之前（草原有圍籬）
 {const _p=stPlan;stPlan=function(lv){const P=_p(lv);if(asIs(lv)){P.mirrors=false;P.poles=false;P.mail=P.bus=P.vend=false;P.man=P.patch=false;}return P;};}
 {const _f=f24Settle;f24Settle=function(lv){if(asIs(lv)){const T=totalLen;totalLen=780;try{return _f(lv);}finally{totalLen=T;}}return _f(lv);};}   // 民宅只在山下
-{const _t=v22sTufts;v22sTufts=function(lv){const r=_t(lv);if(asIs(lv)&&V22S.tuft)V22S.tuft.userData.lbNo=1;if(asIs(lv))try{asTufts(lv);}catch(e){asLog(e,'tufts');}return r;};}
+{const _t=v22sTufts;v22sTufts=function(lv){const r=_t(lv);if(asIs(lv)&&V22S.tuft)V22S.tuft.userData.lbNo=1;if(asIs(lv)&&(typeof GND==='undefined'||!GND.on))try{asTufts(lv);}catch(e){asLog(e,'tufts');}return r;};}
 /* ---------- 路線物件 ---------- */
 function asRoute(){const P=AS_P,TT=P.END;
  const E={arcs:[],HP0:0,HPEND:TT,kana0:0,up:true,as:1,LOT:AS_LOT.slice(),SLOT:{s:2762,d:6.35},TWO:TT,BUS:0,frost:[],leafOn:[],leafSkip:[],oneWay:[],urban:[[30,360]],urbanL:[],fog:AS_FOG.slice(),TUN:null,LAKE:null,AKE:null};
@@ -120,5 +128,5 @@ function asRoute(){const P=AS_P,TT=P.END;
   v19extra(l){nkBuild(l);}});
  lv.land=(s,side)=>s>30&&s<360&&!(Math.abs(s-AS_X)<14)?'urban':s>AS_P.E-30?'coast':'grass';
  lv.noRail=(s,side)=>s<AS_P.C-10||s>AS_P.E-14||(side>0&&s>AS_P.C+20&&s<AS_P.D+60);
- lv.yellowC=[[AS_P.C-20,AS_P.E-40]];lv.gpY=nkMinY(lv)-46;lv.gpCol=0x49632f;return lv;}
+ lv.gnd19={pal:'summer',dry:.04,mow:1.4,bare:.2,soil:.35,rock:.35,edge:.16,wind:1.5,tuft:1.25,tuftD:.62};lv.yellowC=[[AS_P.C-20,AS_P.E-40]];lv.gpY=nkMinY(lv)-46;lv.gpCol=0x49632f;return lv;}
 if(AS_ON)queueMicrotask(()=>{try{if(!LEVELS.some(l=>l.key===AS_KEY)){const lv=asRoute();LEVELS.push(lv);if(state==='menu'&&typeof renderLevels==='function')renderLevels();}}catch(e){asLog(e,'register');}});
