@@ -40328,8 +40328,10 @@ function hdRoute(){const T=hdTab(),TT=T.N-1,P=HD_P;
  lv.land=(s,side)=>s>430||hdW(s,side)>.1?'coast':'grass';   // 有雪的路段回 'coast'：街景系統（草叢、灌木、側溝、聚落、碎石路肩）都會跳過，地形和護欄這一關自己處理
  lv.noRail=(s,side)=>hdW(s,side)>.55||(side>0&&s>HD_LOT[0]-12&&s<HD_LOT[1]+12)||(side<0&&s>HD_PK[0]-8&&s<HD_PK[1]+8)||(side<0&&s>HD_PL[0]-8&&s<HD_PL[1]+8);lv.gpY=nkMinY(lv)-8;lv.gpCol=0xdde4ec;lv.hdFix='day';
  return lv;}
-/* ---------- 碰撞：牆面在哪裡，碰撞就在哪裡（車角那個高度的牆面；0.3 m 以下的薄雪照原本路緣） ---------- */
-function hdWallAt(s,d){const sd=d>0?1:-1,i=clamp(Math.round(s),0,HD18.N-1),w=HD18.W[sd>0?0:1][i];const lim=w>.3?hdF(s,sd)+HD_BAT*.35:BANK,ad=Math.abs(d);if(ad<=lim)return false;
+/* ---------- 碰撞：牆面在哪裡，碰撞就在哪裡（車角那個高度的牆面；0.3 m 以下的薄雪：有護欄的地方＝護欄板面，沒有的照原本路緣） ---------- */
+// 沒有雪牆的路段：看到什麼就撞到什麼。護欄在 4.3 m；432 m 之後護欄往外退到 5.1 m（路肩空出來）→ 碰撞也在 5.1 m，路邊開始有薄雪堤（10 公分上下）就慢慢收回雪堤的邊 3.85 m
+function hdBarLim(s,sd,w){const a=stkBarLim(L,s,sd);if(!(a>0))return BANK;if(a>4||s>=1&&stkBarLim(L,s-1,sd)>4)return STK.RAIL_D;return lerp(5.1,BANK,CM.ss(.02,.12,w));}
+function hdWallAt(s,d){const sd=d>0?1:-1,i=clamp(Math.round(s),0,HD18.N-1),w=HD18.W[sd>0?0:1][i];const lim=w>.3?hdF(s,sd)+HD_BAT*.35:hdBarLim(s,sd,w),ad=Math.abs(d);if(ad<=lim)return false;
  WA.ax=0;WA.sgn=sd;WA.p=ad-lim;WA.kind=w>.3?'snow':'rail';return true;}
 {const _w=v19Wall;v19Wall=function(s,d){if(!hdIs(L)||!HD18.W)return _w(s,d);if(s<0||s>totalLen)return null;return hdWallAt(s,d);};}
 // 除雪機切出來的牆是壓實的雪：比路邊鬆雪硬，車角最多陷進去十幾公分（其他關卡的雪牆不變）
@@ -42923,7 +42925,7 @@ try{Object.assign(window.__dojo.ani19,{aniOne,aniDeerTick,aniMonkeyFrame});}catc
    反光片：裝在支柱上的圓形反光片，左邊白、右邊橘（日本的規定），只有車燈照到才亮（離車燈越遠越暗、不在光裡就不亮）。
    哪裡用哪一種：RL19_USE；關卡也可以自己寫 lv.rail19={…}。接法見 tools/rail19/README.md。
    開關：RL19.on（全部）、shadow（真的投影子，預設關：太陽低的時候板子會在車道上拖一條很寬的黑影）、foot（柱腳的暗部）、gloss（高畫質的反光）、refl（反光片）；載入前 window.__RAIL_OFF=1＝全部照舊。 */
-const RL19={on:!window.__RAIL_OFF,shadow:false,foot:true,gloss:true,refl:true,ch:[],pend:[],hits:[],m:null,ln:null,mat:null,lmat:null,tex:null,w:null,cx:1e9,cz:1e9,fx:0,fz:1,pm:1,vi:0,vl:0,ver:0,bv:-1,key:'',err:0,ms:0,n:0,nv:0,ni:0,near:0,nl:0,
+const RL19={on:!window.__RAIL_OFF,shadow:false,foot:true,gloss:true,refl:true,ch:[],pend:[],hits:[],m:null,ln:null,mat:null,lmat:null,tex:null,w:null,cx:1e9,cz:1e9,fx:0,fz:1,pm:1,top:false,vi:0,vl:0,ver:0,bv:-1,key:'',err:0,ms:0,n:0,nv:0,ni:0,near:0,nl:0,
  U:{hl:{value:new THREE.Vector4()},hd:{value:new THREE.Vector3(0,0,1)},hq:{value:0},up:{value:new THREE.Vector3(0,1,0)},sd:{value:new THREE.Vector3(0,1,0)},sc:{value:new THREE.Color()},sky:{value:new THREE.Color()},gnd:{value:new THREE.Color()},res:{value:new THREE.Vector2(400,800)}}};
 function rl19Log(e,w){if(RL19.err++<4){console.warn('[1.9-RAIL]',w,e);try{__elog(e,'rail '+w);}catch(_){}}}
 const rl19R=rng(1907);function rl19NR(fn){const m=Math.random;Math.random=rl19R;try{return fn();}finally{Math.random=m;}}   // 建 three 物件會用到 Math.random（編號）：用自己的，遊戲和街景的亂數都不動
@@ -43048,11 +43050,16 @@ function rl19Build(lv){const t0=performance.now();rl19Free();RL19.w=world;const 
   if(!o.isInstancedMesh){if(o.visible&&(m===MAT.railD||(m.userData&&m.userData.f24rail)||m===G23_MAT.railD)&&!o.geometry.index)rl19Read(o,M),hide.push(o);return;}
   if(o.geometry.type!=='BoxGeometry'||!gp)return;const k=gp.width+'|'+gp.height+'|'+gp.depth;if(m===MAT.pole&&k==='0.1|0.95|0.12'||m===MAT.rail&&(k==='0.1|1.3|0.1'||k==='0.08|1.12|0.08')||m===G23_MAT.rail&&k==='0.1|0.8|0.1')hide.push(o);});
  const out=[];let c=null,hint=0,lx=1e9,lz=1e9;
- for(const q of M.values()){const join=c&&(q.ax-lx)*(q.ax-lx)+(q.az-lz)*(q.az-lz)<.0025&&c.src===q.f;if(!join)hint=rl19Near(q.ax,q.az);const l=locate(q.ax,q.az,hint),e=locate(q.bx,q.bz,l.i);hint=e.i;const sd=l.d<0?-1:1,sm=(l.s+e.s)/2,Y=st(q.f,sm,sd),t=Y[0],k=Y[1];
+ const gap=!lv.v19||r16gRoute(lv)?null:R16.w===world?R16.gaps:R16.preW===world?R16.pre:null;
+ for(const q of M.values()){const join=c&&(q.ax-lx)*(q.ax-lx)+(q.az-lz)*(q.az-lz)<.0025&&c.src===q.f;if(!join)hint=rl19Near(q.ax,q.az);const l=locate(q.ax,q.az,hint),e=locate(q.bx,q.bz,l.i);hint=e.i;const sd=l.d<0?-1:1,sm=(l.s+e.s)/2;
+  // 郊外店家的入口（碰撞是開的）：路線關的舊網格已經收掉那幾節；夏天無限路的護欄比入口早畫，舊網格還橫在那裡（1.8.1 就有）→ 新的不畫
+  if(gap&&q.f==='v19'&&gap.some(g=>g.sd===sd&&!g.urb&&Math.round(l.s)<g.c[1]-1e-6&&Math.round(l.s)+2>g.c[0]+1e-6)){if(c){rl19Thin(c);rl19Done(c,out);c=null;}continue;}
+  const Y=st(q.f,sm,sd),t=Y[0],k=Y[1];
   if(!join||c.t!==t||c.k!==k){const mid=join;if(c){if(mid)c.e1=0;rl19Thin(c);rl19Done(c,out);}c=rl19Chain(q.f,t,k,snow);c.side=sd;if(mid)c.e0=0;rl19Push(c,q.ax,q.ya,q.az,l.s);}rl19Push(c,q.bx,q.yb,q.bz,e.s);lx=q.bx;lz=q.bz;}
  if(c){rl19Thin(c);rl19Done(c,out);}
  // 市區欄杆（f24Pipes 記下來的）、匝道護欄（fkRail 記下來的）
- c=null;const px=[];for(let i=0;i<RL19.pend.length;i++){const q=RL19.pend[i];if(q.w!==world)continue;if(q.k==='pipe'){if(r16gPreOk(lv)&&r16gCut(q.s,2.4,q.sd,true)||(R16.preW===world&&R16.pre.length&&r16gCut(q.s,2.4,q.sd,true))){if(c)rl19Done(c,out);c=null;continue;}
+ c=null;const px=[];for(let i=0;i<RL19.pend.length;i++){const q=RL19.pend[i];if(q.w!==world)continue;if(q.k==='pipe'){if(q.sd<0&&lv.hw&&gameHwK(lv,q.s)>.05){if(c)rl19Done(c,out);c=null;continue;}   // 高速公路的中央沒有人行道欄杆（富士、沖繩：那裡已經有中央護欄，欄杆本身也沒有碰撞）
+   if(r16gPreOk(lv)&&r16gCut(q.s,2.4,q.sd,true)||(R16.preW===world&&R16.pre.length&&r16gCut(q.s,2.4,q.sd,true))){if(c)rl19Done(c,out);c=null;continue;}
    const nx=RL19.pend[i+1],ie=nx&&nx.A===q.A?nx.i:q.A.length;for(let j=q.i;j<ie;j+=9)px.push(q.A[j],q.A[j+1],q.A[j+2]);
    const p=posAt(q.s,q.sd*4.2),e=posAt(q.s+2.4,q.sd*4.2),yb=pts[clamp(Math.round(q.s+2.4),0,pts.length-1)].y+.18;if(!c||c.sd!==q.sd||Math.abs(c.s1-q.s)>.01){if(c)rl19Done(c,out);const Y=st('pipe',q.s,q.sd);c=rl19Chain('pipe',Y[0],Y[1],snow);c.sd=c.side=q.sd;rl19Push(c,p.x,q.y,p.z,q.s);}c.s1=q.s+2.4;rl19Push(c,e.x,yb,e.z,q.s+2.4);}}
  if(c){rl19Done(c,out);c=null;}
@@ -43062,6 +43069,7 @@ function rl19Build(lv){const t0=performance.now();rl19Free();RL19.w=world;const 
   if(c.n>1){const i=c.n>>1,dx=c.X[i]-c.X[i-1],dz=c.Z[i]-c.Z[i-1],l=Math.hypot(dx,dz)||1,x=(c.X[i]+c.X[i-1])/2,z=(c.Z[i]+c.Z[i-1])/2,on=(a,b)=>{try{for(const f of FK.B)if(fkInB(f,a,b))return true;}catch(e){}const w=locate(a,b,rl19Near(a,b));return Math.abs(w.d)<BANK&&w.s>0&&w.s<totalLen;};c.side=on(x+dz/l*.8,z-dx/l*.8)?-1:1;}
   rl19Done(c,out);}
  for(const q of(lv.rail19&&lv.rail19.extra)||[]){const c=rl19Chain('extra',q.t||'w',q.k||'white',q.snow!=null?q.snow:snow);c.side=q.side||1;const dn=v=>typeof q.d==='function'?q.d(v):q.d;for(let s=q.s0;;s=Math.min(s+2,q.s1)){const p=posAt(s,dn(s));let y=p.y;try{y=q.y!=null?p.y+q.y:visTerrYsafe(s,dn(s));}catch(e){}rl19Push(c,p.x,y,p.z,s);if(s>=q.s1)break;}rl19Done(c,out);}
+ for(const a of out)for(const b of out)if(a!==b&&a.src===b.src&&a.src!=='fk'&&Math.hypot(a.X[a.n-1]-b.X[0],a.Z[a.n-1]-b.Z[0])<.06){a.e1=0;b.e0=0;}   // 兩段接在一起（高速公路頭尾的漸變段）：中間不是端部，不捲起來
  for(const c of out)rl19Posts(c,lv);rl19Delin(out);RL19.ch=out;for(const o of hide)o.layers.mask=0;RL19.old=hide;world.traverse(o=>{if(o.isMesh&&o.name==='fkRail')o.layers.mask=0;});RL19.pend=RL19.pend.filter(q=>q.w===world);
  if(out.length){rl19Mesh();RL19.bv=-1;}RL19.ms=+(performance.now()-t0).toFixed(1);}
 // 柱子的位置：跟原本一樣每 4 m（橋 2 m、人行道欄杆每節、木樁 2 m），頭尾也有
@@ -43146,15 +43154,20 @@ function rl19LineG(c,g,step,dd,yy,r,S,q){let a=g.a;while(a<g.b){const b=Math.min
 function rl19SnowG(c,g,step,dd,yy,w,lod){const S=RL19_SKIN.snow,C=RL19_C.snow;let a=g.a;const ring=t=>{rl19At(c,t);const h=.05+.05*rl9rn(c,Math.round(t*2)+500),nx=rl9P[3],nz=rl9P[4],b=rl9v,P=lod?[[-w,-.01],[0,h],[w,-.01]]:[[-w,-.015],[-w*.8,h*.6],[-w*.2,h],[w*.5,h*.85],[w,-.01]];for(const[d,y]of P){const l=Math.hypot(d/w,.8)||1;rl9V(rl9P[0]+nx*(dd+d),rl9P[1]+yy+y,rl9P[2]+nz*(dd+d),nx*d/w/l,.8/l,nz*d/w/l,S.c,1,0,C[0]+(C[2]-C[0])*(t%2)/2,C[1]+(C[3]-C[1])*(d/w*.5+.5));}return[b,P.length];};
  const st=lod?step:Math.min(step,1);while(a<g.b-1e-6){const b=Math.min(g.b,a+st),p=ring(a),q=ring(b);rl19Strip(p[0],q[0],p[1]);a=b;}}
 /* ---------- 重排：照離鏡頭多遠決定每 8 m 用哪一種 ---------- */
+// 畫面水平朝哪裡、左右張開多少（tm＝tan）。鏡頭太朝下時四個角會繞到背後，水平朝向也只剩捨入誤差（每格亂跳）→ top＝不看朝向
+const RL19_VW={top:false,fx:0,fz:1,tm:1};
+function rl19Look(cm){const e=cm.matrixWorld.elements,p=cm.projectionMatrix.elements,tx=1/p[0],ty=1/p[5],V=RL19_VW,l=Math.hypot(e[8],e[10]);let fx=0,fz=0,mn=-1,q=0;if(l>1e-3){fx=-e[8]/l;fz=-e[10]/l;mn=9;for(let k=0;k<4;k++){const a=k&1?tx:-tx,b=k&2?ty:-ty,x=e[0]*a+e[4]*b-e[8],z=e[2]*a+e[6]*b-e[10],f=x*fx+z*fz;mn=Math.min(mn,f);if(f>.05)q=Math.max(q,Math.abs(x*fz-z*fx)/f);}}
+ V.top=mn<(V.top?.32:.25);if(!V.top){V.fx=fx;V.fz=fz;V.tm=Math.tan(Math.min(1.35,Math.atan(q)+.28));}return V;}
 function rl19Fill(){const t0=performance.now(),e=camera.matrixWorld.elements,cx=e[12],cz=e[14],hq=hqLevel(),R0=hq>0?34:22,R1=150,FAR=hq>0?760:620,px=renderer.domElement.height*.5*camera.projectionMatrix.elements[5];
- const fl=Math.hypot(e[8],e[10])||1,fx=-e[8]/fl,fz=-e[10]/fl;const pm=camera.projectionMatrix.elements[0],tm=Math.tan(Math.min(1.35,Math.atan(1/pm)+.28));RL19.fx=fx;RL19.fz=fz;RL19.pm=pm;rl9v=rl9i=rl9l=0;RL19.nt=TOD.key==='night'||visHL.intensity>2;const D=(x,z)=>Math.hypot(x-cx,z-cz),hits=RL19.hits;
+ const V=rl19Look(camera),fx=V.fx,fz=V.fz,tm=V.tm,top=V.top;RL19.fx=fx;RL19.fz=fz;RL19.pm=camera.projectionMatrix.elements[0];RL19.top=top;rl9v=rl9i=rl9l=0;RL19.nt=TOD.key==='night'||visHL.intensity>2;const D=(x,z)=>Math.hypot(x-cx,z-cz),hits=RL19.hits;
  const RS=Math.min(26,R0);for(let pass=0;pass<4;pass++){if(pass===3){RL19.vi=rl9i;RL19.vl=rl9l;}for(const c of RL19.ch){const S=RL19_SKIN[c.k]||RL19_SKIN.white,t=c.t,W=t==='w'||t==='w2',d0=c.src==='med'?-.05:0;
-   for(const g of c.G){const d1=D(g.x,g.z),f=(g.x-cx)*fx+(g.z-cz)*fz,bh=d1>14&&!(f>-7&&Math.abs((g.x-cx)*fz-(g.z-cz)*fx)<(f+7)*tm+7),d=bh?Math.max(d1-4,R0+.5):d1-4;if(d>FAR||(bh?3:d<RS?0:d<R0?1:2)!==pass)continue;const lod=d<R0?0:d<R1?1:2,er=d*(hq>0?.0006:.001),step=lod===0?(g.e2<.006&&!hits.length?2:1):g.e4<er?4:g.e2<er?2:1;
-    rl9h=null;if(hits.length)for(const h of hits)if((g.x-h.x)*(g.x-h.x)+(g.z-h.z)*(g.z-h.z)<144)(rl9h||(rl9h=[])).push(h);
-    if(W){rl19Beam(c,g,rl9h&&lod===2?1:lod,step,d0,1,S);if(t==='w2')rl19Beam(c,g,lod,step,d0+2*RL19_PD-.04,-1,S);if(c.sn&&lod<2&&!rl9h){rl19SnowG(c,g,step,d0+.05,RL19_TOP,.05,lod);if(t==='w2')rl19SnowG(c,g,step,d0+2*RL19_PD-.09,RL19_TOP,.05,lod);}}
+   for(const g of c.G){const d1=D(g.x,g.z),f=(g.x-cx)*fx+(g.z-cz)*fz,bh=!top&&d1>14&&!(f>-7&&Math.abs((g.x-cx)*fz-(g.z-cz)*fx)<(f+7)*tm+7),d=bh?Math.max(d1-4,R0+.5):d1-4;if(d>FAR||(bh?3:d<RS?0:d<R0?1:2)!==pass)continue;const lod=d<R0?0:d<R1?1:2,er=d*(hq>0?.0006:.001);
+    rl9h=null;if(hits.length)for(const h of hits)if((g.x-h.x)*(g.x-h.x)+(g.z-h.z)*(g.z-h.z)<144)(rl9h||(rl9h=[])).push(h);   // 撞到的地方：多遠都切細，不然遠看少彎一截、靠近才變形
+    const step=rl9h?1:lod===0?(g.e2<.006?2:1):g.e4<er?4:g.e2<er?2:1,lb=rl9h&&lod===2?1:lod;
+    if(W){rl19Beam(c,g,lb,step,d0,1,S);if(t==='w2')rl19Beam(c,g,lb,step,d0+2*RL19_PD-.04,-1,S);if(c.sn&&lod<2&&!rl9h){rl19SnowG(c,g,step,d0+.05,RL19_TOP,.05,lod);if(t==='w2')rl19SnowG(c,g,step,d0+2*RL19_PD-.09,RL19_TOP,.05,lod);}}
     else if(d>RL19_MG[t]&&!rl9h){const m=RL19_M1[t];rl19LineG(c,g,step,m[2]+(t==='c'?d0:0),m[0],m[1],t==='c'?RL19_SKIN.rope:S,1);}
     else if(t==='p'){for(const y of RL19_YP){if(d<(hq>0?40:16))rl19Tube(c,g,step,.03+d0,y,.03,hq>0&&d<20?8:6,S,1,d>(hq>0?20:9)?1:0);else rl19LineG(c,g,step,.03,y,.03,S,1);}}
-    else if(t==='f'){for(const y of RL19_YF){if(d<(hq>0?34:14))rl19Tube(c,g,step,0,y,y>.8?.026:.021,hq>0&&d<18?8:6,S,1,d>(hq>0?18:8)?1:0);else rl19LineG(c,g,step,0,y,y>.8?.026:.021,S,1);}}
+    else if(t==='f'){for(const y of RL19_YF){if(d<(hq>0?46:18))rl19Tube(c,g,step,0,y,y>.8?.026:.021,hq>0&&d<18?8:6,S,1,d>(hq>0?18:8)?1:0);else rl19LineG(c,g,step,0,y,y>.8?.026:.021,S,1);}}
     else if(t==='c'){for(const y of RL19_YC)rl19LineG(c,g,step,d0+.009,y,.0095,RL19_SKIN.rope,1);}
     else if(t==='t'){for(const y of RL19_YT)if(d<90)rl19LineG(c,g,step,0,y,.0035,RL19_SKIN.rope,.7);}
     else if(t==='b'){for(const[y,r,dd]of RL19_YB){if(d<110)rl19Tube(c,g,step,dd,y,r,d<20?8:d<R0?6:4,S,1,d>20?1:0);else rl19LineG(c,g,step,dd,y,r,S,1);}if(c.sn&&lod<2&&!rl9h)rl19SnowG(c,g,step,.06,1.115,.05,lod);}
@@ -43162,12 +43175,12 @@ function rl19Fill(){const t0=performance.now(),e=camera.matrixWorld.elements,cx=
  const B=RL19_B,G=RL19.m.geometry,A=G.attributes,up=(a,n)=>{a.updateRange.offset=0;a.updateRange.count=Math.max(a.itemSize,n*a.itemSize);a.needsUpdate=true;};up(A.position,rl9v);up(A.normal,rl9v);up(A.rc,rl9v);up(A.uv,rl9v);up(G.index,rl9i);G.setDrawRange(0,rl9i);RL19.m.visible=rl9i>0;RL19.nv=rl9v;RL19.ni=rl9i;
  const g=RL19.ln.geometry,q=g.attributes;RL19.ln.visible=rl9l>0;if(rl9l){up(q.position,rl9l);up(q.wo,rl9l);up(q.wr,rl9l);up(q.rc,rl9l);up(q.normal,rl9l);g.setDrawRange(0,rl9l/4*6);}RL19.nl=rl9l;RL19.n++;RL19.fms=performance.now()-t0;}
 // 柱子、間隔塊、螺栓、反光片
-function rl19Items(c,g,d,lod,S,d0,hq,px,cx,cz,bh){const t=c.t,last=g.b===c.n-1,fade=t==='f'?70:t==='p'?hq>0?130:100:170;for(let i=g.a;i<=g.b;i++){if(i===g.b&&!last)break;if(!c.post[i]&&!c.rf[i])continue;const x=c.X[i],y=c.Y[i],z=c.Z[i],nx=c.NX[i],nz=c.NZ[i],dp=Math.hypot(x-cx,z-cz),dv=bh?Math.max(dp,45):dp;let lean=0,ox=0,oy=0;
+function rl19Items(c,g,d,lod,S,d0,hq,px,cx,cz,bh){const t=c.t,last=g.b===c.n-1,fade=t==='f'?100:t==='p'?hq>0?130:100:170;for(let i=g.a;i<=g.b;i++){if(i===g.b&&!last)break;if(!c.post[i]&&!c.rf[i])continue;const x=c.X[i],y=c.Y[i],z=c.Z[i],nx=c.NX[i],nz=c.NZ[i],dp=Math.hypot(x-cx,z-cz),dv=bh?Math.max(dp,45):dp;let lean=0,ox=0,oy=0;
   if(rl9h)for(const h of rl9h){const dx=x-h.x,dz=z-h.z,a=dx*h.tx+dz*h.tz;if(a<h.a0-.6||a>h.a1+.6)continue;if(h.brk){const mid=Math.abs(a-h.jt)<2.1;lean=mid?1.45:.45+.4*h.imp;ox=mid?.9:.2;oy=mid?-.4:0;}else if(Math.abs(a)<=2.2){lean=Math.max(lean,(.2+.4*h.imp)*(1-Math.abs(a)/2.4));}}
   const w=dp<fade-60?1:clamp((fade-dp)/60,0,1),nr=lod===0,D0=t==='f'?0:t==='b'?.13:t==='c'?d0+.17:t==='t'?.05:t==='p'?d0+.2:d0+RL19_PD,X=x+nx*(D0+ox),Z=z+nz*(D0+ox);
   if(c.post[i]&&RL19.foot&&dv<34&&t!=='b'&&!ox&&!c.sn)rl19Foot(X,y+(t==='f'?.015:c.src==='med'?.1:t==='t'?.02:.07),Z,nz,-nx,t==='f'?.13:.24,t==='f'?.13:.21,.5*clamp((34-dp)/12,0,1));
   if(c.post[i]&&w>0&&dp<fade){const q=.94+.1*rl9rn(c,i+31);
-   if(t==='f')rl19Post(X,y-.12,y+.86,Z,.032*w,nr?8:4,S,q,dv<34,nx,nz,lean,.5);
+   if(t==='f')rl19Post(X,y-.12,y+.86,Z,.032*w,nr&&dv<26?8:!bh&&dv<(hq>0?60:36)?6:4,S,q,dv<34,nx,nz,lean,.5);   // 欄杆的管子、柱子分開換粗細，不要同一次換
    else if(t==='t')rl19Post(X,y-.15,y+1.12,Z,.05*w,nr?7:4,S,q*(.85+.3*rl9rn(c,i)),dv<40,nx,nz,0,.5);
    else if(t==='b'){if(lean)rl19Post(X,y+oy,y+1.0+oy,Z,.075,4,S,q*.95,true,nx,nz,lean,.5,'flat');else rl19Box(X,y+.05,y+1.0,Z,.05*w,.06,nx,nz,S,q*.95,false);if(nr){rl19Box(X,y+.03,y+.06,Z,.12,.1,nx,nz,S,q*.9,true);for(const yy of[.76,.48])rl19Box(x+nx*.08,y+yy-.03,y+yy+.03,z+nz*.08,.04,.03,nx,nz,S,q*.8,false);}}
    else{const top=t==='w'||t==='w2'?RL19_TOP-.015:t==='c'?.96:.93;rl19Post(X,y-(c.src==='med'||c.src==='fk'?0:.12)+oy,y+top+oy,Z,.057*w,nr?(hq>0&&dv<14?12:dv<26?8:6):4,S,q,dv<(hq>0?60:28),nx,nz,lean,.5);
@@ -43190,7 +43203,7 @@ function rl19Dl(cx,cz,hq,px){const W=RL19_SKIN.white;for(const q of RL19.dl){con
 /* ---------- 每一格：車燈、太陽；鏡頭走了 4 m 才重排 ---------- */
 const rl9v3=new THREE.Vector3();
 function rl19Frame(cm){const m=RL19.m;if(!m)return;const U=RL19.U,hq=hqLevel();renderer.getDrawingBufferSize(U.res.value);
- const e=cm.matrixWorld.elements,k=hq+'|'+renderer.domElement.height+'|'+(TOD.key==='night'),dx=e[12]-RL19.cx,dz=e[14]-RL19.cz,fl=Math.hypot(e[8],e[10])||1;if((-e[8]*RL19.fx-e[10]*RL19.fz)/fl<.978||Math.abs(cm.projectionMatrix.elements[0]/RL19.pm-1)>.12||RL19.bv!==RL19.ver||RL19.key!==k||dx*dx+dz*dz>16){RL19.bv=RL19.ver;RL19.key=k;RL19.cx=e[12];RL19.cz=e[14];rl19Fill();}
+ const e=cm.matrixWorld.elements,k=hq+'|'+renderer.domElement.height+'|'+(TOD.key==='night'),dx=e[12]-RL19.cx,dz=e[14]-RL19.cz,V=rl19Look(cm);if(V.top!==RL19.top||!V.top&&(V.fx*RL19.fx+V.fz*RL19.fz<.978||Math.abs(cm.projectionMatrix.elements[0]/RL19.pm-1)>.12)||RL19.bv!==RL19.ver||RL19.key!==k||dx*dx+dz*dz>16){RL19.bv=RL19.ver;RL19.key=k;RL19.cx=e[12];RL19.cz=e[14];rl19Fill();}
  const sh=RL19.shadow&&sun.castShadow;if(m.castShadow!==sh)m.castShadow=sh;
  const I=visHL.visible?visHL.intensity:0;U.hl.value.set(visHL.position.x,visHL.position.y,visHL.position.z,I>0?Math.min(1,.35+I/12):0);U.hd.value.copy(visHL.target.position).sub(visHL.position).normalize();
  U.hq.value=RL19.gloss&&hq>0?1:0;if(U.hq.value){U.up.value.set(0,1,0).transformDirection(cm.matrixWorldInverse);U.sd.value.copy(sun.position).sub(sun.target.position).normalize().transformDirection(cm.matrixWorldInverse);U.sc.value.copy(sun.color).multiplyScalar(sun.intensity);U.sky.value.copy(hemi.color).multiplyScalar(hemi.intensity);U.gnd.value.copy(hemi.groundColor).multiplyScalar(hemi.intensity*.6);}}
@@ -43198,8 +43211,11 @@ function rl19Frame(cm){const m=RL19.m;if(!m)return;const U=RL19.U,hq=hqLevel();r
  // 主鏡頭只送畫面裡（左右各多留 16 度）的那一段，畫面外的（省面的）排在後面，只有鏡子、車身倒影的鏡頭會畫；影子只送近的
  const _b=renderer.renderBufferDirect;renderer.renderBufferDirect=function(cm,sc,g,m,o,grp){if(o!==RL19.m&&o!==RL19.ln||!m)return _b.apply(this,arguments);const D=g.drawRange,n=D.count;if(m.isMeshDepthMaterial)D.count=RL19.near;else if(cm===camera)D.count=Math.min(n,o===RL19.m?RL19.vi:RL19.vl/4*6);if(!D.count){D.count=n;return;}try{return _b.apply(this,arguments);}finally{D.count=n;}};}
 /* ---------- 撞擊：原本那份照算（碎片、車身刮痕、測試用的數字），同樣的參數記一份給新的 ---------- */
-{const _h=f24RailHit;f24RailHit=function(e){if(RL19.on&&e&&e.dent&&e.type!=='dent')e=Object.assign({},e,{type:'dent',impact:e.impactKmh!=null?e.impactKmh:e.impact*3.6});const n0=F24.rail.n||0,r=_h.call(this,e);try{if(RL19.m&&world&&L&&(F24.rail.n||0)>n0){const side=e.side>0?1:-1,kmh=e.impact!=null?+e.impact:20,s=+e.s||sim.s,brk=e.type==='break'||(e.type==null&&kmh>=25),imp=clamp(brk?(kmh-15)/30:(kmh-8)/20,.15,1),P=posAt(s,side*(e.d!=null?Math.abs(+e.d):4.4)),h=posAt(s,0).h;
-    const q={x:P.x,z:P.z,tx:Math.sin(h),tz:Math.cos(h),nx:Math.cos(h)*side,nz:-Math.sin(h)*side,brk,imp,jt:Math.round(s/4)*4-s,a0:brk?(e.s0!=null?+e.s0-s:-5):-(1.6+2.4*imp),a1:brk?(e.s1!=null?+e.s1-s:5):(1.6+2.4*imp),L:brk?.35+.35*imp:0,R:brk?.7+.55*imp:0,dep:.16+.44*imp};RL19.hits.push(q);if(RL19.hits.length>24)RL19.hits.shift();RL19.ver++;let b=null,bd=16;for(const c of RL19.ch)for(const g of c.G){const d=(g.x-q.x)*(g.x-q.x)+(g.z-q.z)*(g.z-q.z);if(d<bd*4&&(!b||d<b.d))b={d,c};}if(b&&F24.rail.mR){const k=RL19_SKIN[b.c.k].c;F24.rail.mR.color.setRGB(k[0]*.9,k[1]*.9,k[2]*.9);}}}catch(x){rl19Log(x,'hit');}return r;};
+// 車身刮痕的大小不變（護欄只凹不斷時，1.8.1 一律用力道 .15：長約 1.6 m、濃度 .62）；變大的只有護欄自己的變形
+let rl19Dent=false;{const _s=f24Scrape;f24Scrape=function(side,imp){return _s.call(this,side,rl19Dent?.15:imp);};}
+{const _h=f24RailHit;f24RailHit=function(e){let dn=false;if(RL19.on&&e&&e.dent&&e.type!=='dent'){dn=true;e=Object.assign({},e,{type:'dent',impact:e.impactKmh!=null?e.impactKmh:e.impact*3.6});}const n0=F24.rail.n||0;let r;rl19Dent=dn;try{r=_h.call(this,e);}finally{rl19Dent=false;}try{if(RL19.m&&world&&L&&(F24.rail.n||0)>n0){const side=e.side>0?1:-1,kmh=e.impact!=null?+e.impact:20,s=+e.s||sim.s,brk=e.type==='break'||(e.type==null&&kmh>=25),imp=clamp(brk?(kmh-15)/30:(kmh-8)/20,.15,1),P=posAt(s,side*(e.d!=null?Math.abs(+e.d):4.4)),h=posAt(s,0).h;
+    const q={x:P.x,z:P.z,tx:Math.sin(h),tz:Math.cos(h),nx:Math.cos(h)*side,nz:-Math.sin(h)*side,brk,imp,jt:Math.round(s/4)*4-s,a0:brk?(e.s0!=null?+e.s0-s:-5):-(1.6+2.4*imp),a1:brk?(e.s1!=null?+e.s1-s:5):(1.6+2.4*imp),L:brk?.35+.35*imp:0,R:brk?.7+.55*imp:0,dep:.16+.44*imp};RL19.hits.push(q);if(RL19.hits.length>24){const i=RL19.hits.findIndex(h=>!h.brk);if(i>=0)RL19.hits.splice(i,1);}RL19.ver++;   // 滿了先移掉最早「凹」的；撞斷的一直留著，因為那裡的碰撞也一直是開的
+    let b=null,bd=16;for(const c of RL19.ch)for(const g of c.G){const d=(g.x-q.x)*(g.x-q.x)+(g.z-q.z)*(g.z-q.z);if(d<bd*4&&(!b||d<b.d))b={d,c};}if(b&&F24.rail.mR){const k=RL19_SKIN[b.c.k].c;F24.rail.mR.color.setRGB(k[0]*.9,k[1]*.9,k[2]*.9);}}}catch(x){rl19Log(x,'hit');}return r;};
  const _r=f24RailReset;f24RailReset=function(){const r=_r.apply(this,arguments);if(RL19.hits.length){RL19.hits.length=0;RL19.ver++;}return r;};}
 /* ---------- 掛勾 ---------- */
 // 市區欄杆原本畫在街景合併網格裡：改成只記位置（畫的時候一個一個柱子、三條管 → 記柱子那一次）
@@ -43217,7 +43233,7 @@ if(typeof r19Bake==='function'){const _b=r19Bake;r19Bake=function(){if(!RL19.m||
   try{m=rl19NR(rl19BakeMesh);if(m)world.add(m);RL19.baked=(RL19.baked||0)+1;return _b.apply(this,arguments);}finally{if(m){world.remove(m);m.geometry.dispose();}for(const o of H)o.visible=true;}};}
 // 只給 m18WallSegs（一段一段的牆）掃的那份欄杆：原本是併在整塊街景裡、太大不會被當成一個盒子；分出來之後短的一段（12 m）會被登記成一整個看不見的盒子 → 掃大盒子的時候先藏起來
 {const _n=n5StatBuild;n5StatBuild=function(){const q=world?world.children.filter(o=>o.name==='rail19px'):[];for(const o of q)o.visible=false;try{return _n.apply(this,arguments);}finally{for(const o of q)o.visible=true;}};}
-{const _d=disposeWorld;disposeWorld=function(){try{rl19Free();}catch(e){rl19Log(e,'free');}return _d.apply(this,arguments);};}
+{const _d=disposeWorld;disposeWorld=function(){try{if(G24R.list.length)g24RailReset();/* 新的世界護欄是好的（無限路換段）→ 撞斷的缺口也關回來，看得到＝撞得到 */rl19Free();}catch(e){rl19Log(e,'free');}return _d.apply(this,arguments);};}
 queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(lv){const r=_b.apply(this,arguments);if(RL19.on&&lv&&world)try{rl19NR(()=>rl19Build(lv));}catch(e){rl19Log(e,'build');}return r;};})));
 window.__rail19={RL19,stat:()=>({on:RL19.on,ch:RL19.ch.length,nv:RL19.nv,tri:RL19.ni/3,vis:RL19.vi/3,near:RL19.near/3,line:RL19.nl/2,hits:RL19.hits.length,ms:RL19.ms,fill:+(RL19.fms||0).toFixed(2),fills:RL19.n,err:RL19.err,types:[...new Set(RL19.ch.map(c=>c.src+':'+c.t+':'+c.k))]})};if(window.__dojo)window.__dojo.rail19=window.__rail19;
 /* ===== [1.9-RAIL] end ===== */
