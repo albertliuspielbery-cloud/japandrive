@@ -44333,7 +44333,7 @@ ld20Late(()=>{
    else if(kept)disposeWorld();   // 程式直接開：跟原本一樣，從選單進來一定重蓋
    return _o.apply(this,a);};}
  {const _m=openMenu;openMenu=function(){if(LD20.job)ld20Cancel();LD20.fresh=null;if(!LD20.on||!world||!L||PERF.lost||settings.hq==='auto'&&!HQL.rec)return _m.apply(this,arguments);   // 自動畫質還沒測過：測試的門檻是用雪路背景訂的，照原本重蓋
-   const pr=renderer.getPixelRatio();LD20.menu=1;try{return _m.apply(this,arguments);}finally{LD20.menu=0;LD20.keep=world;LD20.still=12;LD20.hold=false;LD20.q=renderer.getPixelRatio()===pr?performance.now()+100:0;}};}
+   const pr=renderer.getPixelRatio();LD20.menu=1;try{return _m.apply(this,arguments);}finally{LD20.menu=0;LD20.keep=world;LD20.still=12;LD20.hold=false;ld20Ref();LD20.q=renderer.getPixelRatio()===pr?performance.now()+100:0;}};}
  {const _s=startRun;startRun=function(){const a=arguments,J=LD20.job;if(!LD20.on||LD20.by)return ld20Run(_s,this,a);const ui=ld20Ui();
    if(J){if(ui&&!J.card){ld20Auto(J);return;}if(ui)return;ld20Flush(J);}
    const lv=LEVELS[levelIdx];if(lv&&!iapLvLocked(levelIdx)&&(!lv.quiz||tut)){if(!ui&&ld20Kept())disposeWorld();
@@ -44363,6 +44363,10 @@ function ld20Run(f,t,a){const lv=LEVELS[levelIdx],use=!!(lv&&lv.endless&&!tut&&L
   const n=renderer.info.render.frame;if(J){PERF2.lastDraw=-1e9;idleAcc=1;}const r=_f.apply(this,arguments);if(renderer.info.render.frame===n)return r;
   if(!J){if(LD20.still>0&&state==='menu')LD20.still--;const Q=LD20.quick;if(Q&&state==='brief'){if(++Q.draw>=2){LD20.quick=null;ld20Save(Q.lv,performance.now()-Q.t1);}}else LD20.quick=null;return r;}
   if(LD20.job!==J)return r;J.draw++;if(J.ph==='run'){if(J.draw>=2||state!=='run'&&state!=='kyt')ld20End(J);}else if(J.draw>=2)ld20Ready(J);return r;};}
+// 選單的背景只是蓋在深色底下的一張圖：整條路的反光（[1.9-REF] r19，換場景時要掃一遍街景）、隱藏物件的預先編譯都不做；再進同一關時，原本算好的反光直接接回來
+function ld20Ref(){R19_U.r19T.value=r19Blank();R19_U.r19C.value.set(0,1,0,1);}
+{const _r=r19Frame;r19Frame=function(){if(ld20Kept()){ld20Ref();return;}return _r.apply(this,arguments);};}
+{const _p=visPrewarm;visPrewarm=function(){if(ld20Kept())return;return _p.apply(this,arguments);};}
 // 選單裡點了東西、轉方向、回到前景：背景再畫幾張
 const ld20Wake=()=>{if(!LD20.hold)LD20.still=Math.max(LD20.still,4);};
 for(const e of['click','resize','orientationchange'])addEventListener(e,ld20Wake,{capture:true,passive:true});document.addEventListener('visibilitychange',ld20Wake);canvas.addEventListener('webglcontextrestored',ld20Wake);
