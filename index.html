@@ -43738,6 +43738,8 @@ const DEMO19={on:true,n:0,skip:false};
       按了鈕沒反應的說明（先停車再換檔…）不管哪一段都顯示（TIPS_DO）。藏起來的提示不能換掉、也不能擋住要顯示的那句（1.9.1 審查 F）。
    3. 「車內的時速條」（使用者 2026-12-30：「駕駛視角，時速表也可以收掉 或是有開關」）：settings.cabSpd on 顯示／off 隱藏。只有車內視角會收，
       因為車上的儀表看得到時速（車子自己的儀表不動）；車後視角、暖身照樣顯示。同一條上的路面、電量也一起收。設定 → 畫面、開車中「⋯」（車內視角才有這顆）。
+   4. 順手修（拍 1.9.1 商店圖時看到，1.8.1 就有）：剛開 App 進選車頁，車子又白又髒——預覽圖跟著後面那個世界的天氣（開機是雪地的市區），而且會留在快取。
+      → 畫預覽時固定用乾淨、晴天的車，畫完還原。英文開車畫面的「剩 581 m · 下一段：大觀峰」被整句套進「剩 {0}」，變成「581 m · Next: Daikanbo left」→ 補上整句的句型。
    原始檔 tools/tips19/tips.js，python3 tools/tips19/inject.py 放進 index.html；測試 tools/suites/ttips19.js。 */
 const TIPS19={m:'',t:0,hid:0,c:null,cls:0,hide:false,show:true};
 if(!['all','key','off'].includes(settings.tips))settings.tips='all';
@@ -43792,6 +43794,12 @@ i18n17o('TIPS',{'車內的時速條':'Speed bar (cockpit)','顯示':'Show','隱�
  '開車提示':'Driving tips','只留重要的':'Important only',
  '只留重要的：只顯示危險和違規。關：開車時不跳提示，暫停頁和過關講評還是看得到。暖身、教練示範和日文導航練習的字幕照常顯示。教練語音在「聲音」另外設定。':'Important only: just dangers and violations. Off: no tips while driving; you can still read them on the pause page and in the review. The warm-up, coach demo and Japanese satnav subtitles still show. Coach voice has its own setting under Sound.'});
 {const st=document.createElement('style');st.textContent='#app.touch-mode #hud.cs-off #m9spd,#hud.cs-off #m9spd{display:none!important}#app.touch-mode #hud.cs-mini #m9spd{background:none;border-color:transparent;height:26px;padding:0 4px;gap:4px;text-shadow:0 1px 3px #000,0 0 2px #000}#app.touch-mode #hud.cs-mini #m9spd>:not(b):not(small){display:none!important}#app.touch-mode #hud.cs-mini #m9spd b{font-size:20px}#hud.tp-hide #coach{display:none!important}#hud .fk-sub.gone.old,#hud .fk-sub.gone.top.old{opacity:0}#hud .fk-sub.gone.old .fk-rp{pointer-events:none}';document.head.appendChild(st);}
+// 選車頁的預覽：乾淨、晴天
+{const _r=s161RenderNow;s161RenderNow=function(){const S=[],put=(o,k,v)=>{if(o&&o[k]!==undefined&&o[k]!==v){S.push([o,k,o[k]]);o[k]=v;}};
+  try{put(V23.grime,'value',.35);if(typeof HQC!=='undefined'&&hqOn()){put(HQC.uSlush,'value',0);put(HQC.uSnowD,'value',0);put(HQC.uSnowC,'value',.55);put(HQC.uRain,'value',0);put(HQC.uEnvK,'value',1);
+    const env=hqEnv();for(const k in HQC.paint)put(HQC.paint[k],'envMap',env);if(HQC.glass)put(HQC.glass,'envMap',env);}}catch(e){__elog(e,'tips19 car');}
+  try{return _r.apply(this,arguments);}finally{for(let i=S.length-1;i>=0;i--)S[i][0][S[i][1]]=S[i][2];}};}
+i18n17o('TIPS',{'剩 {0} · 下一段：{1}':'{0} left · Next: {1}','剩 {0} · 終點：{1}':'{0} left · Finish: {1}','芦ノ湖':'Lake Ashi (芦ノ湖)'});
 tipsInit();
 try{if(window.__dojo)Object.assign(window.__dojo,{TIPS19,tipsCls,cabSet,cabMode,tipsSet,tipsMode,tipsSync});}catch(e){}
 /* ===== [1.9-TIPS] end ===== */

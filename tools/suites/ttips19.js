@@ -1,7 +1,7 @@
 // [1.9-TIPS] 開車提示：阿蘇的日文導航卡唸完就收、提示三段開關（全部／只留重要的／關）
-// 用法：先 python3 tools/tips19/inject.py && python3 app/mkapp.py；CHROMIUM=… node tools/suites/ttips19.js（ONLY=nav,mode,keep,cab,ui；SHOT=資料夾 另存圖；HQ=off|on|ultra）
+// 用法：先 python3 tools/tips19/inject.py && python3 app/mkapp.py；CHROMIUM=… node tools/suites/ttips19.js（ONLY=nav,mode,keep,cab,ui,fix；SHOT=資料夾 另存圖；HQ=off|on|ultra）
 const {open}=require('../hq/lib');const res=[];const ok=(id,c,info)=>{res.push([id,!!c]);console.log((c?'PASS':'FAIL').padEnd(5),id.padEnd(30),info==null?'':JSON.stringify(info).slice(0,1200));};
-const ONLY=(process.env.ONLY||'nav,mode,keep,cab,ui').split(','),on=k=>ONLY.includes(k),SHOT=process.env.SHOT||'',HQV=process.env.HQ||'off';
+const ONLY=(process.env.ONLY||'nav,mode,keep,cab,ui,fix').split(','),on=k=>ONLY.includes(k),SHOT=process.env.SHOT||'',HQV=process.env.HQ||'off';
 const boot=(lang,W,H,more)=>open(W,H,SHOT?2:1,{init:`if(!sessionStorage.getItem('__s')){sessionStorage.setItem('__s','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:W>H?'landscape':'portrait',season:'other',tires:'summer',quality:'high',hq:HQV,car:'yaris',region:'tw'},more||{})))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');localStorage.setItem('snowdojo.lang','${lang}');}`});
 const HELP=()=>{const D=window.__dojo,E=window.__ev;D.manual=true;window.__w=t=>new Promise(r=>setTimeout(r,t));
  window.__i=k=>D.LEVELS.findIndex(l=>l.key===k);
@@ -75,4 +75,15 @@ const HELP=()=>{const D=window.__dojo,E=window.__ev;D.manual=true;window.__w=t=>
    window.__go('aso',300,20);window.__hud();const b=document.getElementById('m9tips');o.btn=[b.textContent];for(let i=0;i<3;i++){b.click();o.btn.push(b.textContent);}o.last=E('settings.tips');E('gameM9More')(true);await window.__w(200);const q=b.getBoundingClientRect();o.box=[q.left,q.top,q.right,q.bottom].map(Math.round);o.in=q.left>=0&&q.right<=innerWidth&&q.bottom<=innerHeight;return o;});
   ok('設定和「⋯」 '+lang+' '+W,r.def==='all'&&r.row&&r.b[0].endsWith('*')&&r.set==='key'&&r.press==='false,true,false'&&!r.over&&!r.over2&&r.last==='key'&&new Set(r.btn).size===3&&r.in&&(lang==='zh'||!/[\u3400-\u9fff]/.test(r.label+r.b+r.note+r.btn+r.cab)),r);
   if(SHOT){await pg.screenshot({path:SHOT+'/more_'+lang+'_'+W+'.png'});await pg.evaluate(()=>{window.__ev('gameM9More')(false);window.__dojo.gameSettingsOpen('view');});await pg.waitForTimeout(500);await pg.screenshot({path:SHOT+'/set_'+lang+'_'+W+'.png'});}});
+ if(on('fix')){
+  // 選車頁的預覽：外面在下雪、車很髒，預覽也要是乾淨的；畫完外面的值要還原
+  await run('zh',402,874,async pg=>{const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,o={};D.startLevel(window.__i('hakkoda'));for(let i=0;i<20;i++)D.runFrame(1/60,D.coachPolicy());
+    const G=E('V23.grime'),H=E('HQC'),hq=E('hqOn()'),read=()=>({g:G.value,s:H.uSlush.value,d:H.uSnowD.value,env:Object.values(H.paint).map(m=>m.envMap&&m.envMap.uuid).join()});
+    const px=c=>{const x=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0,s=0;for(let i=0;i<x.length;i+=4)if(x[i+3]>200){n++;const a=Math.max(x[i],x[i+1],x[i+2]),b=Math.min(x[i],x[i+1],x[i+2]);s+=a?(a-b)/a:0;}return{n,s:+(s/n).toFixed(4)};};
+    const shot=async()=>{const v=await E('s161RenderNow')('yaris','red');if(!v)return null;if(v.getContext)return px(v);const im=new Image();im.src=typeof v==='string'?v:v.src||URL.createObjectURL(v);await im.decode();const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);return px(c);};
+    o.hq=hq;G.value=.35;H.uSlush.value=0;H.uSnowD.value=0;o.clean=await shot();G.value=1.45;if(hq){H.uSlush.value=1;H.uSnowD.value=.08;}const a=JSON.stringify(read());o.dirty=await shot();o.back=JSON.stringify(read())===a;return o;});
+   ok('選車預覽永遠是乾淨的車',r.clean&&r.clean.n>2000&&JSON.stringify(r.clean)===JSON.stringify(r.dirty)&&r.back,r);});
+  await run('en',390,844,async pg=>{const r=await pg.evaluate(()=>{const T=window.__ev('i18nT'),bad=[],S=new Set();for(const l of window.__dojo.LEVELS){for(const z of l.zones||[])if(z&&z.name)S.add(' · 下一段：'+z.name);const d=String(l.name||'').split('→').pop().trim();if(d)S.add(' · 終點：'+d);}
+     let n=0;for(const x of S)for(const d of['581 m','1.2 km']){n++;const v=T('剩 '+d+x);if(!v.startsWith(d+' left · '+(x.startsWith(' · 終點')?'Finish: ':'Next: '))||!/[A-Za-z]{3}/.test(v.split(': ')[1]||'')||/left$/.test(v))bad.push(['剩 '+d+x,v]);}return{n,bad:bad.slice(0,12),badN:bad.length,only:T('剩 320 m')};});
+   ok('英文的剩餘距離語序',r.n>40&&!r.badN&&r.only==='320 m left',r);});}
  const p=res.filter(r=>r[1]).length;console.log(`SUMMARY 開車提示 ${p}/${res.length} ${p===res.length?'PASS':'FAIL'}`);process.exit(p===res.length?0:1);})();
