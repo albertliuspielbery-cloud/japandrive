@@ -43852,7 +43852,7 @@ const R20_TXT=(()=>{const a='從便利商店停車場右轉出去，接著是有
  const T={winter:{short:s+'雪停了，大路已經清乾淨。',scene:mk('日本的雪地市區：雪停了，大路已經鏟乾淨、路面乾燥，兩旁是雪堆；後段又開始下小雪，路面先變濕、再積雪。','這關考的不是雪地技術，是','A Japanese city street in winter: the snow has stopped, and the main road has been plowed and is dry, with snowbanks on both sides. Later on, light snow starts falling again and the road turns wet, then snowy.','This level isn\'t about snow skills. ')},
   other:{short:s+'路面乾燥，後段剛下過雨。',scene:mk('日本的一般市區：天氣好、路面乾燥；後段剛下過雨，路面還是濕的。','這關考的是','Ordinary Japanese city streets: good weather and dry roads. Farther on it has just rained, and the road is still wet.','')}};
  i18n17('RULE20',T.winter.short,se+' The snow has stopped and the main road is clear.');i18n17('RULE20',T.other.short,se+' Dry roads, wet later on after a shower.');return T;})();
-for(const k of['short','scene']){const old=RULES_LV[k];Object.defineProperty(RULES_LV,k,{configurable:true,enumerable:true,get:()=>R20.off?old:r17(R20_TXT[r20Sum()?'other':'winter'][k]),set(){}});}   // set 不做事：[1.7-REGION] 換地區時會寫回來，這裡每次都從原文換
+for(const k of['short','scene']){const old=RULES_LV[k];Object.defineProperty(RULES_LV,k,{configurable:true,enumerable:true,get:()=>{if(R20.off)return old;const t=R20_TXT[r20Sum()?'other':'winter'][k];return typeof r17==='function'?r17(t):t;},set(){}});}   // set 不做事：[1.7-REGION] 換地區時會寫回來，這裡每次都從原文換
 /* ---------- 2. 冬天：街道蓋上雪 ---------- */
 const R20_S=[.86,.90,.96];
 const r20H=(x,y,z)=>{const v=Math.sin(x*12.9898+y*78.233+z*37.719)*43758.5453;return v-Math.floor(v);};
