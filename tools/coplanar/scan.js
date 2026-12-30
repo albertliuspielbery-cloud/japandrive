@@ -1,0 +1,42 @@
+// 掃「兩片不同顏色的面剛好在同一個平面又重疊」＝開近會閃的地方（z-fighting）。
+// 用法：CHROMIUM=… node tools/coplanar/scan.js（LV=hwy,aso 只掃幾關；HQ=on|off|ultra；R=離路多遠，預設 14 m；JSON=檔名 另存）
+const {open}=require('../hq/lib');
+const PAGE=(R,EPS)=>{const E=window.__ev,T=E('THREE'),pts=E('pts'),scene=E('scene');scene.updateMatrixWorld(true);
+ const G=new Map(),C=8;pts.forEach((p,i)=>{const k=Math.floor(p.x/C)+','+Math.floor(p.z/C);if(!G.has(k))G.set(k,[]);G.get(k).push(i);});
+ const near=(x,z)=>{let b=1e9,bi=-1;const cx=Math.floor(x/C),cz=Math.floor(z/C),n=Math.ceil(R/C);for(let a=-n;a<=n;a++)for(let c=-n;c<=n;c++){const L=G.get((cx+a)+','+(cz+c));if(L)for(const i of L){const p=pts[i],d=(p.x-x)**2+(p.z-z)**2;if(d<b){b=d;bi=i;}}}return b<=R*R?bi:-1;};
+ const B=new Map(),m4=new T.Matrix4(),col=new T.Color(),A=new T.Vector3(),Bv=new T.Vector3(),Cv=new T.Vector3(),e1=new T.Vector3(),e2=new T.Vector3(),nn=new T.Vector3();let nt=0,id=0;
+ const add=(P,ix,k,mw,mat,vc,ic,mid)=>{const g=q=>ix?ix.getX(q):q,i0=g(k),i1=g(k+1),i2=g(k+2);A.fromBufferAttribute(P,i0).applyMatrix4(mw);Bv.fromBufferAttribute(P,i1).applyMatrix4(mw);Cv.fromBufferAttribute(P,i2).applyMatrix4(mw);
+  e1.subVectors(Bv,A);e2.subVectors(Cv,A);nn.crossVectors(e1,e2);const ar=nn.length()/2;if(!(ar>.004))return;nn.multiplyScalar(.5/ar);if(mw.determinant()<0)nn.negate();
+  const mx=(A.x+Bv.x+Cv.x)/3,mz=(A.z+Bv.z+Cv.z)/3;const s=near(mx,mz);if(s<0)return;
+  let r=mat.color?mat.color.r:1,gg=mat.color?mat.color.g:1,b=mat.color?mat.color.b:1;if(vc&&mat.vertexColors){r*=vc.getX(i0);gg*=vc.getY(i0);b*=vc.getZ(i0);}if(ic){r*=ic.r;gg*=ic.g;b*=ic.b;}
+  let sg=1;if(mat.side===2&&(nn.y<-.01||(Math.abs(nn.y)<=.01&&(nn.x<-.001||(Math.abs(nn.x)<=.001&&nn.z<0)))))sg=-1;const n=[nn.x*sg,nn.y*sg,nn.z*sg],d=n[0]*A.x+n[1]*A.y+n[2]*A.z;nt++;
+  const t={n,d,s,mid,ds:mat.side===2,ty:mat.type,map:mat.map?mat.map.uuid:'',c:[r,gg,b],tr:mat.transparent,p:[[A.x,A.y,A.z],[Bv.x,Bv.y,Bv.z],[Cv.x,Cv.y,Cv.z]],bx:[Math.min(A.x,Bv.x,Cv.x),Math.max(A.x,Bv.x,Cv.x),Math.min(A.y,Bv.y,Cv.y),Math.max(A.y,Bv.y,Cv.y),Math.min(A.z,Bv.z,Cv.z),Math.max(A.z,Bv.z,Cv.z)],id:id++};
+  const S=4,x0=Math.floor(t.bx[0]/S),x1=Math.min(x0+12,Math.floor(t.bx[1]/S)),z0=Math.floor(t.bx[4]/S),z1=Math.min(z0+12,Math.floor(t.bx[5]/S));for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const key=x+','+z+','+n.map(v=>Math.round(v*20)).join();let L=B.get(key);if(!L)B.set(key,L=[]);L.push(t);}};
+ const vis=o=>{for(let q=o;q;q=q.parent)if(!q.visible)return false;return true;};
+ let mid=0;const names=[];const car=E('car');scene.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position||!vis(o))return;for(let q=o;q;q=q.parent)if(q===car)return;
+  const mats=Array.isArray(o.material)?o.material:[o.material],P=o.geometry.attributes.position,ix=o.geometry.index,vc=o.geometry.attributes.color,n=ix?ix.count:P.count;const id0=mid++;names.push((o.name||(o.parent&&o.parent.name)||'')+'#'+(o.isInstancedMesh?'I':''));
+  const mt=mats[0];if(!mt||mt.visible===false||mt.polygonOffset||mt.depthTest===false||mt.opacity<.15||/Shader/.test(mt.type))return;if(P.isInterleavedBufferAttribute&&!P.getX)return;
+  if(o.isInstancedMesh){if(n>600)return;for(let q=0;q<Math.min(o.count,1500);q++){o.getMatrixAt(q,m4);m4.premultiply(o.matrixWorld);const x=m4.elements[12],z=m4.elements[14];if(near(x,z)<0)continue;if(o.instanceColor)col.fromArray(o.instanceColor.array,q*3);for(let k=0;k<n;k+=3)add(P,ix,k,m4,mt,vc,o.instanceColor?col:null,id0);}return;}
+  for(let k=0;k<n;k+=3)add(P,ix,k,o.matrixWorld,mt,vc,null,id0);});
+ const clip=(a,b)=>{let o=a;const s=Math.sign((b[1][0]-b[0][0])*(b[2][1]-b[0][1])-(b[1][1]-b[0][1])*(b[2][0]-b[0][0]))||1;for(let i=0;i<3&&o.length;i++){const p=b[i],q=b[(i+1)%3],f=v=>s*((q[0]-p[0])*(v[1]-p[1])-(q[1]-p[1])*(v[0]-p[0])),r=[];for(let j=0;j<o.length;j++){const u=o[j],w=o[(j+1)%o.length],fu=f(u),fw=f(w);if(fu>=0)r.push(u);if((fu>0&&fw<0)||(fu<0&&fw>0)){const t=fu/(fu-fw);r.push([u[0]+(w[0]-u[0])*t,u[1]+(w[1]-u[1])*t]);}}o=r;}let S=0;for(let i=0;i<o.length;i++){const u=o[i],w=o[(i+1)%o.length];S+=u[0]*w[1]-u[1]*w[0];}return Math.abs(S)/2;};
+ const seen=new Set(),hits=new Map();for(const L of B.values()){if(L.length<2)continue;L.sort((a,b)=>a.d-b.d);for(let i=0;i<L.length;i++)for(let j=i+1;j<L.length&&j<i+400;j++){const a=L[i],b=L[j];if(b.d-a.d>.06)break;
+   if(a.map===b.map&&Math.abs(a.c[0]-b.c[0])+Math.abs(a.c[1]-b.c[1])+Math.abs(a.c[2]-b.c[2])<.06)continue;
+   if(a.bx[0]>b.bx[1]||b.bx[0]>a.bx[1]||a.bx[2]>b.bx[3]||b.bx[2]>a.bx[3]||a.bx[4]>b.bx[5]||b.bx[4]>a.bx[5])if(!(a.bx[0]-EPS<=b.bx[1]&&b.bx[0]-EPS<=a.bx[1]&&a.bx[2]-EPS<=b.bx[3]&&b.bx[2]-EPS<=a.bx[3]&&a.bx[4]-EPS<=b.bx[5]&&b.bx[4]-EPS<=a.bx[5]))continue;
+   if(a.n[0]*b.n[0]+a.n[1]*b.n[1]+a.n[2]*b.n[2]<.99995)continue;let mx=0;for(const v of b.p)mx=Math.max(mx,Math.abs(a.n[0]*v[0]+a.n[1]*v[1]+a.n[2]*v[2]-a.d));if(mx>EPS)continue;
+   const k2=a.id<b.id?a.id+'_'+b.id:b.id+'_'+a.id;if(seen.has(k2))continue;seen.add(k2);
+   const ax=[0,1,2].sort((x,y)=>Math.abs(a.n[y])-Math.abs(a.n[x]))[0],u=(ax+1)%3,w=(ax+2)%3,pr=t=>t.p.map(q=>[q[u],q[w]]);const S=clip(pr(a),pr(b))/Math.abs(a.n[ax]);if(S<.004)continue;
+   const hx=t=>t.c.map(v=>Math.round(Math.min(1,v)*255).toString(16).padStart(2,'0')).join('')+(t.map?'+圖':'')+(t.tr?'+透':'');const face=Math.abs(a.n[1])>.8?(a.n[1]>0?'朝上':'朝下'):'直立';const key=[face,...[hx(a),hx(b)].sort()].join('|');
+   let H=hits.get(key);if(!H)hits.set(key,H={key,area:0,n:0,max:0,at:null,mesh:'',pt:[]});H.area+=S;H.n++;if(H.pt.length<40||S>H.pt[H.pt.length-1][0]){const lo=[0,2,4].map(q=>Math.max(a.bx[q],b.bx[q])),hi=[1,3,5].map(q=>Math.min(a.bx[q],b.bx[q]));H.pt.push([S,(lo[0]+hi[0])/2,(lo[1]+hi[1])/2,(lo[2]+hi[2])/2,a.s,a.n,a.ds]);H.pt.sort((x,y)=>y[0]-x[0]);H.pt.length=Math.min(H.pt.length,40);}if(S>H.max){H.max=S;const q=a.p[0],r=pts[a.s];const h=r.h,dx=q[0]-r.x,dz=q[2]-r.z;H.at={s:a.s,d:+(dx*Math.cos(h)-dz*Math.sin(h)).toFixed(1),y:+(q[1]-r.y).toFixed(2)};H.mesh=names[a.mid]+' × '+names[b.mid]+' '+a.ty.replace('Mesh','')+'/'+b.ty.replace('Mesh','');}}}
+ 
+ // 從路上（右駕、眼高 1.2 m 和 2.6 m 兩種視角，前後 5／12／25 m）看得到才算
+ const RC=new T.Raycaster(),o=new T.Vector3(),dr=new T.Vector3(),tg=[];scene.traverse(m=>{if(m.isMesh&&vis(m)&&m.material&&!Array.isArray(m.material)&&!m.material.transparent&&!/Shader/.test(m.material.type)){let q=m;for(;q;q=q.parent)if(q===car)return;tg.push(m);}});
+ const out=[];for(const H of [...hits.values()].filter(h=>h.area>.02&&!h.key.startsWith('朝下')).sort((a,b)=>b.area-a.area).slice(0,60)){H.see=null;let tries=0;
+  for(const q of H.pt.filter((_,i)=>i%Math.max(1,Math.ceil(H.pt.length/8))===0)){for(const back of[6,14,28]){for(const ey of[1.2,2.8]){const i=Math.max(0,Math.min(pts.length-1,q[4]-back)),r=pts[i];o.set(r.x+Math.cos(r.h)*1.6,r.y+ey,r.z-Math.sin(r.h)*1.6);dr.set(q[1]-o.x,q[2]-o.y,q[3]-o.z);const L=dr.length();dr.divideScalar(L);
+    const cs=-(dr.x*q[5][0]+dr.y*q[5][1]+dr.z*q[5][2]);if((q[6]?Math.abs(cs):cs)<.05)continue;tries++;RC.set(o,dr);RC.near=.3;RC.far=L-.03;if(!RC.intersectObjects(tg,false).length){H.see={s:q[4],from:back,eye:ey,S:+q[0].toFixed(3),y:+(q[2]-pts[q[4]].y).toFixed(2)};break;}}if(H.see)break;}if(H.see)break;}
+  delete H.pt;if(H.see)out.push(H);}
+ return{nt,raw:hits.size,hits:out};};
+(async()=>{const HQ=process.env.HQ||'on',{br,pg,errs}=await open(402,874,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQ,car:'yaris',region:'tw'}))});localStorage.setItem('snowdojo.tut','1');`});
+ const keys=await pg.evaluate(()=>{window.__dojo.manual=true;return window.__dojo.LEVELS.map(l=>l.key);});const want=process.env.LV?process.env.LV.split(','):keys,all={};
+ for(const k of want){const t=Date.now();let r;try{r=await pg.evaluate(async([k,R,EPS,src])=>{const D=window.__dojo;D.startLevel(D.LEVELS.findIndex(l=>l.key===k));for(let i=0;i<12;i++)D.runFrame(1/60,D.coachPolicy());return eval('('+src+')')(R,EPS);},[k,+process.env.R||14,.003,PAGE.toString()]);}catch(e){console.log(k,'錯',String(e).slice(0,200));continue;}
+  all[k]=r;const v=r.hits.filter(h=>h.area>.02);console.log(`== ${k} 三角 ${r.nt} 重疊組 ${r.raw}→看得到 ${v.length} (${((Date.now()-t)/1000).toFixed(0)}s)`);for(const h of v.slice(0,+process.env.TOP||8))console.log('  ',h.key,'面積',h.area.toFixed(2),'×'+h.n,JSON.stringify(h.at),h.mesh,'看得到',JSON.stringify(h.see));}
+ if(process.env.JSON)require('fs').writeFileSync(process.env.JSON,JSON.stringify(all));console.log('errs',errs.slice(0,2));await br.close();})();

@@ -67,10 +67,14 @@ i18n17o('TIPS',{'車內的時速條':'Speed bar (cockpit)','顯示':'Show','隱�
 {const st=document.createElement('style');st.textContent='#app.touch-mode #hud.cs-off #m9spd,#hud.cs-off #m9spd{display:none!important}#app.touch-mode #hud.cs-mini #m9spd{background:none;border-color:transparent;height:26px;padding:0 4px;gap:4px;text-shadow:0 1px 3px #000,0 0 2px #000}#app.touch-mode #hud.cs-mini #m9spd>:not(b):not(small){display:none!important}#app.touch-mode #hud.cs-mini #m9spd b{font-size:20px}#hud.tp-hide #coach{display:none!important}#hud .fk-sub.gone.old,#hud .fk-sub.gone.top.old{opacity:0}#hud .fk-sub.gone.old .fk-rp{pointer-events:none}';document.head.appendChild(st);}
 // 選車頁的預覽：乾淨、晴天
 {const _r=s161RenderNow;s161RenderNow=function(){const S=[],put=(o,k,v)=>{if(o&&o[k]!==undefined&&o[k]!==v){S.push([o,k,o[k]]);o[k]=v;}};
-  try{put(V23.grime,'value',.35);if(typeof HQC!=='undefined'&&hqOn()){put(HQC.uSlush,'value',0);put(HQC.uSnowD,'value',0);put(HQC.uSnowC,'value',.55);put(HQC.uRain,'value',0);put(HQC.uEnvK,'value',1);
+  try{put(V23.grime,'value',.35);
+    // 標準畫質：貼圖固定用白天的；沒用過的車色是畫的當下才建材質，先掛上髒污開關，不然第一張會是髒的
+    if(!hqOn()){carShared();put(CAR_SH.glass,'envMap',ENV);for(const h in CAR_PAINT)put(CAR_PAINT[h],'envMap',ENV);v23GrimeHook(carPaint((CAR_COLORS.find(x=>x.k===arguments[1])||CAR_COLORS[4]).hex));}
+    if(typeof HQC!=='undefined'&&hqOn()){put(HQC.uSlush,'value',0);put(HQC.uSnowD,'value',0);put(HQC.uSnowC,'value',.55);put(HQC.uRain,'value',0);put(HQC.uEnvK,'value',1);
     const env=hqEnv();for(const k in HQC.paint)put(HQC.paint[k],'envMap',env);if(HQC.glass)put(HQC.glass,'envMap',env);}}catch(e){__elog(e,'tips19 car');}
   try{return _r.apply(this,arguments);}finally{for(let i=S.length-1;i>=0;i--)S[i][0][S[i][1]]=S[i][2];}};}
-i18n17o('TIPS',{'剩 {0} · 下一段：{1}':'{0} left · Next: {1}','剩 {0} · 終點：{1}':'{0} left · Finish: {1}','芦ノ湖':'Lake Ashi (芦ノ湖)'});
+i18n17o('TIPS',{'剩 {0} · 下一段：{1}':'{0} left · Next: {1}','剩 {0} · 終點：{1}':'{0} left · Finish: {1}','芦ノ湖':'Lake Ashi'});
+if(typeof I18N!=='undefined'&&I18N){I18N.pats=null;if(I18N.memo)I18N.memo.clear();}
 tipsInit();
 try{if(window.__dojo)Object.assign(window.__dojo,{TIPS19,tipsCls,cabSet,cabMode,tipsSet,tipsMode,tipsSync});}catch(e){}
 /* ===== [1.9-TIPS] end ===== */
