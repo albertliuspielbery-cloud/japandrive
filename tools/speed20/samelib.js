@@ -19,7 +19,7 @@ async function open(app,HQ,o={}){const src=fs.readFileSync(app,'utf8'),HOOK='win
  const ctx=await br.newContext({viewport:{width:o.w||300,height:o.h||400},deviceScaleFactor:1,isMobile:true,hasTouch:true}),pg=await ctx.newPage(),errs=[];
  pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'||m.type()==='warning'&&!/GL Driver|GPU stall/.test(m.text()))errs.push('console:'+m.text().slice(0,200));});
  await pg.route('https://fonts.googleapis.com/**',r=>r.fulfill({contentType:'text/css',body:''}));await pg.route('https://fonts.gstatic.com/**',r=>r.abort());
- await pg.addInitScript(`(${freeze.toString()})();try{${INIT(HQ,o.set)}}catch(e){}${o.init||''}`);await pg.goto('file://'+PAGE,{timeout:300000,waitUntil:'domcontentloaded'});
+ await pg.addInitScript(`(${freeze.toString()})();try{${INIT(HQ,o.set)}}catch(e){}${o.init||''}`);await pg.goto('file://'+PAGE+(o.query||''),{timeout:300000,waitUntil:'domcontentloaded'});
  for(let i=0;i<600;i++){if(await pg.evaluate(()=>!!(window.__dojo&&window.__ev)))break;await new Promise(r=>setTimeout(r,100));}
  await pg.addScriptTag({content:`(${dumpLib.toString()})()`});
  await pg.evaluate(()=>__step(2));await new Promise(r=>setTimeout(r,300));await pg.evaluate(n=>__step(n),o.menu||10);return{br,ctx,pg,errs};}
