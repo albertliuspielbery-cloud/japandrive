@@ -69,7 +69,8 @@ i18n17o('TIPS',{'車內的時速條':'Speed bar (cockpit)','顯示':'Show','隱�
 {const _r=s161RenderNow;s161RenderNow=function(){const S=[],put=(o,k,v)=>{if(o&&o[k]!==undefined&&o[k]!==v){S.push([o,k,o[k]]);o[k]=v;}};
   try{put(V23.grime,'value',.35);
     // 標準畫質：貼圖固定用白天的；沒用過的車色是畫的當下才建材質，先掛上髒污開關，不然第一張會是髒的
-    if(!hqOn()){carShared();put(CAR_SH.glass,'envMap',ENV);for(const h in CAR_PAINT)put(CAR_PAINT[h],'envMap',ENV);v23GrimeHook(carPaint((CAR_COLORS.find(x=>x.k===arguments[1])||CAR_COLORS[4]).hex));}
+    if(!hqOn()){carShared();const e0=CAR_SH.glass.envMap,hx=(CAR_COLORS.find(x=>x.k===arguments[1])||CAR_COLORS[4]).hex,nw=!CAR_PAINT[hx];put(CAR_SH.glass,'envMap',ENV);for(const h in CAR_PAINT)put(CAR_PAINT[h],'envMap',ENV);
+      const m=carPaint(hx);v23GrimeHook(m);if(nw){m.envMap=ENV;S.push([m,'envMap',e0]);}}
     if(typeof HQC!=='undefined'&&hqOn()){put(HQC.uSlush,'value',0);put(HQC.uSnowD,'value',0);put(HQC.uSnowC,'value',.55);put(HQC.uRain,'value',0);put(HQC.uEnvK,'value',1);
     const env=hqEnv();for(const k in HQC.paint)put(HQC.paint[k],'envMap',env);if(HQC.glass)put(HQC.glass,'envMap',env);}}catch(e){__elog(e,'tips19 car');}
   try{return _r.apply(this,arguments);}finally{for(let i=S.length-1;i>=0;i--)S[i][0][S[i][1]]=S[i][2];}};}

@@ -7467,7 +7467,7 @@ function g19Build(lv){if(!lv||!lv.g19||lv.quiz)return;const grp=new THREE.Group(
   if(sp.k==='etc'){// canopy over the lane, booth island on the left, bar across the lane
    const cp=posAt(X+1,0.6),can=new THREE.Mesh(new THREE.BoxGeometry(12,0.7,6),new THREE.MeshLambertMaterial({color:0xe8ebee}));can.position.set(cp.x,cp.y+5.4,cp.z);can.rotation.y=h;grp.add(can);
    const tex=canvasTex(512,128,(g,w,hh)=>{g.fillStyle='#6b2fa6';g.fillRect(0,0,w,hh);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font='900 74px '+GSIGN_FONT;g.fillText('ETC 専用',w/2,hh/2+4);});
-   const sgn=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.66),new THREE.MeshBasicMaterial({map:tex}));const sp1=posAt(X-2.16,1.5);sgn.position.set(sp1.x,sp1.y+4.9,sp1.z);sgn.rotation.y=h+Math.PI;grp.add(sgn);
+   const sgn=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.66),new THREE.MeshBasicMaterial({map:tex}));const sp1=posAt(X-2.16,2.1);sgn.position.set(sp1.x,sp1.y+4.9,sp1.z);sgn.rotation.y=h+Math.PI;grp.add(sgn);
    for(const d of[3.6,-3.2]){const ip=posAt(X,d),isl=new THREE.Mesh(new THREE.BoxGeometry(1.2,0.25,9),new THREE.MeshLambertMaterial({color:0xc9ccd0}));isl.position.set(ip.x,ip.y+0.12,ip.z);isl.rotation.y=h;grp.add(isl);
     const bo=new THREE.Mesh(new THREE.BoxGeometry(1.0,2.4,2.0),new THREE.MeshLambertMaterial({color:0xf4f4f2}));bo.position.set(ip.x,ip.y+1.45,ip.z);bo.rotation.y=h;grp.add(bo);
     const po=new THREE.Mesh(new THREE.BoxGeometry(0.3,5.2,0.3),MAT.pole);po.position.set(ip.x,ip.y+2.6,ip.z);grp.add(po);}
@@ -12758,7 +12758,7 @@ function r2Lot(C,R,w,dp){const hw=w/2,hd=dp/2,B=C.TB,Q1=hqBuf(C,1),Q2=hqBuf(C,2)
   for(let i=0;i<=m;i++){const t=i/m,x=ax+(bx-ax)*t,z=az+(bz-az)*t;v21sBox(C,Q1.L,x-.04,0,z-.04,x+.04,1.1,z+.04,fc);}hqSlab(C,Q1.T,ax,az,bx,bz,1.02,1.1,'white',fc,9,.06);hqSlab(C,Q1.T,ax,az,bx,bz,.5,.56,'white',fc,9,.05);}
  // sign on a pole at the front corner
  const sx=(R()<.5?-1:1)*(hw-.4),sz=hd-.3,su=V25_UV.v2;v21sCyl(C,Q1.L,sx,sz,-.3,1.4,.05,.05,6,v25c('#8a8c8e'));v25Box(C,Q1.T,sx-.27,1.38,sz-.03,sx+.27,3.0,sz+.03,v25c('#5a5c60'));
- for(const f of[1,-1])v25Q(C,Q1.T,[sx-f*.25,1.42,sz+f*.032],[sx+f*.25,1.42,sz+f*.032],[sx+f*.25,2.96,sz+f*.032],[sx-f*.25,2.96,sz+f*.032],su,V25_W,V25_W,[sx,2.2,sz]);
+ for(const f of[1,-1])v25Q(C,Q1.T,[sx-f*.25,1.42,sz+f*.04],[sx+f*.25,1.42,sz+f*.04],[sx+f*.25,2.96,sz+f*.04],[sx-f*.25,2.96,sz+f*.04],su,V25_W,V25_W,[sx,2.2,sz]);
  // parked cars, nose in
  for(let i=0;i<n;i++)if(R()<.5)hqCar(C,Q1.L,x0+(i+.5)*sw,-hd+3.0,Math.PI/2*(R()<.85?1:-1),R);}
 function r2Park(C,R,w,dp){const hw=w/2,hd=dp/2,Q1=hqBuf(C,1),Q2=hqBuf(C,2),W=V25_UV.white,oki=HQ_.reg==='oki';
@@ -43799,7 +43799,8 @@ i18n17o('TIPS',{'車內的時速條':'Speed bar (cockpit)','顯示':'Show','隱�
 {const _r=s161RenderNow;s161RenderNow=function(){const S=[],put=(o,k,v)=>{if(o&&o[k]!==undefined&&o[k]!==v){S.push([o,k,o[k]]);o[k]=v;}};
   try{put(V23.grime,'value',.35);
     // 標準畫質：貼圖固定用白天的；沒用過的車色是畫的當下才建材質，先掛上髒污開關，不然第一張會是髒的
-    if(!hqOn()){carShared();put(CAR_SH.glass,'envMap',ENV);for(const h in CAR_PAINT)put(CAR_PAINT[h],'envMap',ENV);v23GrimeHook(carPaint((CAR_COLORS.find(x=>x.k===arguments[1])||CAR_COLORS[4]).hex));}
+    if(!hqOn()){carShared();const e0=CAR_SH.glass.envMap,hx=(CAR_COLORS.find(x=>x.k===arguments[1])||CAR_COLORS[4]).hex,nw=!CAR_PAINT[hx];put(CAR_SH.glass,'envMap',ENV);for(const h in CAR_PAINT)put(CAR_PAINT[h],'envMap',ENV);
+      const m=carPaint(hx);v23GrimeHook(m);if(nw){m.envMap=ENV;S.push([m,'envMap',e0]);}}
     if(typeof HQC!=='undefined'&&hqOn()){put(HQC.uSlush,'value',0);put(HQC.uSnowD,'value',0);put(HQC.uSnowC,'value',.55);put(HQC.uRain,'value',0);put(HQC.uEnvK,'value',1);
     const env=hqEnv();for(const k in HQC.paint)put(HQC.paint[k],'envMap',env);if(HQC.glass)put(HQC.glass,'envMap',env);}}catch(e){__elog(e,'tips19 car');}
   try{return _r.apply(this,arguments);}finally{for(let i=S.length-1;i>=0;i--)S[i][0][S[i][1]]=S[i][2];}};}
