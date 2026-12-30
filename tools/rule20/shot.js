@@ -12,6 +12,6 @@ const fs=require('fs'),path=require('path');process.env.SZ=process.env.SZ||'874x
     if(yaw){E('LOOK').yaw=+yaw;for(let i=0;i<3;i++)window.__FL.step();}const c=E('renderer').domElement;
     const R=E('renderer');R.info.autoReset=false;R.info.reset();window.__FL.step();R.info.autoReset=true;const b=hud?'':c.toDataURL('image/jpeg',.93).split(',')[1];
     return{b,calls:R.info.render.calls,tris:R.info.render.triangles,st:D.state(),s:E('sim.s'),hq:E('hqLevel()'),surf:E('surfAt(sim.s,1.5)'),x:window.__dbg||null};},[lv,s,sea||'w',tod,wx,d,yaw,ix++,+(process.env.PR||1.5),+(process.env.WARM||24),process.env.EV||'',CAMX||'',!!process.env.HUD,+(process.env.V||20)]);
-  if(process.env.HUD)await pg.screenshot({path:path.join(OUT,nm+'.jpg'),type:'jpeg',quality:93,timeout:60000});else fs.writeFileSync(path.join(OUT,nm+'.jpg'),Buffer.from(inf.b,'base64'));
+  if(process.env.HUD)await pg.evaluate(()=>{const c=document.getElementById('count');if(c)c.style.visibility='hidden';});if(process.env.HUD)await pg.screenshot({path:path.join(OUT,nm+'.jpg'),type:'jpeg',quality:93,timeout:60000});else fs.writeFileSync(path.join(OUT,nm+'.jpg'),Buffer.from(inf.b,'base64'));
   await pg.evaluate(()=>window.__VT.stop());delete inf.b;console.log(nm,JSON.stringify(inf),((Date.now()-t0)/1000).toFixed(1)+'s');}
  }catch(e){console.log('ERR',e.message);}finally{console.log('errs',JSON.stringify(errs.slice(0,6)));await br.close();}})();
