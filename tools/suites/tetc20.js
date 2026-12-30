@@ -21,5 +21,6 @@ const {open}=require('../hq/lib');const res=[];const ok=(id,c,info)=>{res.push([
   ok('重播照當時的角度',r.rep.on&&r.rep.before[0]===0&&r.rep.before[1]===0&&Math.abs(r.rep.hit[0]-r.rep.want)<.12&&Math.abs(r.rep.end[0]-r.rep.want)<.05&&r.rep.end[1]>.9&&r.rep.recN===2,r.rep);
   ok('高速公路關：硬闖柵欄被推歪',Math.abs(r.hwy.z)<.95&&r.hwy.y>.9,r.hwy);}
  else ok('英文說明沒有漏翻',r.tx.length>=4&&!r.tx.some(x=>/[\u3400-\u9fff]/.test(x)),r.tx);
+ if(lang==='zh'){const g=await pg.evaluate(()=>{const E=window.__ev,c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),r=x.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,1)');r.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=r;x.fillRect(0,0,64,64);const a=[...x.getImageData(0,0,64,64).data],f=c._glow20;E('glow20Wash')(c);const b=x.getImageData(0,0,64,64).data;let mx=0;for(let i=0;i<a.length;i+=4){mx=Math.max(mx,Math.abs(a[i+3]-b[i+3]),a[i+3]>8?Math.abs(a[i]-b[i]):0);}return{f,after:c._glow20,mx,n:E('GLOW20').n,light:E('lightTex').image._glow20};});ok('光暈貼圖上傳前清過、外觀不變',g.f===1&&g.after===0&&g.mx<=1&&g.n>3&&g.light===0,g);}
  ok(lang+' 沒有錯誤',!errs.length&&!r.err,errs.slice(0,3));await br.close();}
  const p=res.filter(r=>r[1]).length;console.log(`SUMMARY 柵欄重播 tetc20 ${p}/${res.length}`);process.exit(p===res.length?0:1);})();

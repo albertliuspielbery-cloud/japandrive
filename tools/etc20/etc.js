@@ -38,5 +38,6 @@ i18n17o('ETC20',{'太快了！ETC 柵欄前先降到 20':'Too fast! Slow to 20 b
  '早一點減速：離柵欄還有 20 公尺就降到 20。柵欄感應到車子之後，要再等半秒多才會升起，看到打開才通過。':'Slow down earlier: be at 20 km/h when you are still 20 m from the gate. After it detects your car, the bar needs another half second or so to rise. Go only once it is open.',
  '萬一沒開就停車，不要倒車，按對講機或聽工作人員指示。':'If it stays closed, stop. Do not reverse; press the intercom or follow staff instructions.'});
 I18N.pats=null;I18N.memo.clear();
+try{if(window.__dojo)window.__dojo.glow20={G:GLOW20,wash:glow20Wash,tex:()=>[lightTex.image,flakeTex.image]};}catch(e){}   // [2.0-GLOW]（在 canvasTex 前面）給自測用
 try{if(window.__dojo)window.__dojo.etc20={E20,arms:e20Arms,gate:e20Gate};}catch(e){}
 /* ===== [2.0-ETC] end ===== */
