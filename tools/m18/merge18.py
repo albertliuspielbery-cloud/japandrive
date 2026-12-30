@@ -94,7 +94,7 @@ def check():
     tags=re.findall(r'/\* ===== \[([^\]]+)\] end ===== \*/',s);assert len(tags)==len(set(tags)),'區塊重複'
     last=[t for t in tags if t in LAST];assert tags[len(tags)-len(last):]==last,('[1.8.1-FLICK] 要在最後面',tags[-3:]);tags=tags[:len(tags)-len(last)]   # 閃爍段包在最外層，一定放在 1.8 段落後面
     v19=[t for t in tags if t.startswith('1.9-')];assert tags[len(tags)-len(v19):]==v19,('1.9 的段落要放在 1.8 後面、[1.8.1-FLICK] 前面',tags[-8:]);tags=tags[:len(tags)-len(v19)]
-    O19=['START','AMB','RATE','TRIP','GND','BLD','REF','SURF','ANI','RAIL','ASO','DEMO'];assert [t[4:] for t in v19]==[t for t in O19 if '1.9-'+t in v19],('1.9 段落順序不對或重複（python3 tools/m19/order19.py 重排）',v19)
+    O19=['START','AMB','RATE','TRIP','GND','BLD','REF','SURF','ANI','RAIL','ASO','DEMO','TIPS'];assert [t[4:] for t in v19]==[t for t in O19 if '1.9-'+t in v19],('1.9 段落順序不對或重複（python3 tools/m19/order19.py 重排）',v19)
     for t in v19:   # 1.9：原始檔在 tools/<小寫名稱>19/（有 inject.py 的才比）
         d='tools/'+t[4:].lower()+'19'
         if os.path.exists(d+'/inject.py'):DIRS[t]=d;assert src(t),('區塊和原始檔不一樣（改了 index.html 沒改原始檔？）',t)

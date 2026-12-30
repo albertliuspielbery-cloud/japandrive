@@ -11,6 +11,9 @@ PLAN MY PRACTICE (free)
 - In the checklist, pick a place and a month and get 3 to 5 levels, ticked off as you finish
 - If it snows there that month, the "before you drive" list switches to the snow version
 
+DRIVING TIPS YOU CAN TURN OFF
+- In Settings or the "…" menu while driving: All, Important only (dangers and violations), or Off
+
 MORE REALISTIC
 - Grass and hillsides have texture and shading; street houses gain window frames, signs and shadows at the base
 - Rebuilt guardrails: steel beam, pipe, cable and bridge railings that dent when you hit them
