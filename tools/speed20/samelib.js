@@ -4,7 +4,7 @@ const {chromium}=require('playwright-core');const fs=require('fs'),path=require(
 const INIT=(HQ,x)=>`localStorage.setItem('snowdojo.consent','1');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify(Object.assign({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQ,car:'yaris',region:'tw'},x||{})))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');window.__IAP_TEST_UNLOCK=1;window.Capacitor=undefined;`;
 function freeze(){const mk=s=>()=>{s=(s+0x6D2B79F5)|0;let t=Math.imul(s^(s>>>15),1|s);t=(t+Math.imul(t^(t>>>7),61|t))^t;return((t^(t>>>14))>>>0)/4294967296;};
  let T=1000,id=1,raf=[],tm=[];const realNow=performance.now.bind(performance);window.__real=realNow;window.__uuidR=mk(77);window.__seed=s=>{Math.random=mk(s);};window.__seed(1);
- performance.now=()=>T;const D0=1766000000000;const RD=Date;Date.now=()=>D0+T;window.Date=new Proxy(RD,{construct:(t,a)=>a.length?new t(...a):new t(D0+T),apply:()=>new RD(D0+T).toString()});
+ window.__adv=0;/* 測空檔工作時：每看一次時鐘走幾毫秒（不然一次最多 5 毫秒的上限永遠到不了，一口氣就做完） */performance.now=()=>T+=window.__adv;const D0=1766000000000;const RD=Date;Date.now=()=>D0+T;window.Date=new Proxy(RD,{construct:(t,a)=>a.length?new t(...a):new t(D0+T),apply:()=>new RD(D0+T).toString()});
  window.requestAnimationFrame=f=>{raf.push([id,f]);return id++;};window.cancelAnimationFrame=i=>{raf=raf.filter(x=>x[0]!==i);};
  window.setTimeout=(f,d,...a)=>{if(typeof f!=='function')return id++;tm.push([id,T+(d||0),()=>f(...a),0]);return id++;};window.clearTimeout=window.clearInterval=i=>{tm=tm.filter(x=>x[0]!==i);};
  window.setInterval=(f,d,...a)=>{tm.push([id,T+(d||0),()=>f(...a),Math.max(d||0,1)]);return id++;};

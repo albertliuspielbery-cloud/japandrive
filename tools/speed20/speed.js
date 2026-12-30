@@ -323,9 +323,11 @@ function sp20List(){const hq=hqOn(),w=sp20Season(),L=[],car=(t,tpl)=>L.push(['ca
 function sp20Step(){const I=SP20_I;const q=I.L[I.i];if(!q)return false;let g=null;const mr=Math.random;
  try{Math.random=I.R||(I.R=rng(20260));if(q[2]==='traffic')Math.random=mr;/* 挑車種、顏色照原本用一般的亂數 */SP20.max=4;g=q[1]();if(!g){I.i++;return true;}const r=g.next();if(r.done){delete SP20.gen[q[2]];if(q[3])q[3]();I.i++;I.n++;}}
  catch(e){delete SP20.gen[q[2]];SP20.pc=null;I.i++;I.err++;sp20Log(e,'idle '+q[0]);}finally{Math.random=mr;SP20.max=0;}return true;}
+// 自動畫質測試正在量（會量慢）、省電模式（不要為了以後先燒電）、選車頁開著（正在轉車、換車）→ 先不做
+function sp20Busy(){try{if(HQB.on||settings.lowpower==='on')return true;}catch(e){}const p=document.getElementById('gmCarPick');return !!p&&!p.hidden;}
 function sp20Idle(){const I=SP20_I,now=performance.now();I.t=0;const next=d=>{I.t=setTimeout(sp20Idle,d);};if(!I.on)return;
  if(state!==I.st){I.st=state;I.ts=now;if(state!=='menu'&&SP20.gen.car)delete SP20.gen.car;}
- if((state!=='menu'&&state!=='brief')||document.hidden||PERF.lost||typeof LD20!=='undefined'&&LD20.job/* [2.0-LOAD] 正在蓋 */||window.__dojo&&window.__dojo.manual){I.ts=now;next(700);return;}
+ if((state!=='menu'&&state!=='brief')||document.hidden||PERF.lost||typeof LD20!=='undefined'&&LD20.job/* [2.0-LOAD] 正在蓋 */||window.__dojo&&window.__dojo.manual||sp20Busy()){I.ts=now;next(700);return;}
  const wait=state==='menu'?900:1600,ask=I.L&&I.L[I.i]&&I.L[I.i][0]==='ask';if(now-I.ts<wait||now-I.tc<(ask?1500:500)||ask&&now<I.ask){next(250);return;}
  const k=(hqOn()?1:0)+'|'+(sp20Season()?1:0)+'|'+(car&&car.userData.type)+'|'+(car?car.uuid:'');if(k!==I.key){I.key=k;for(const g of['car','crash'])delete SP20.gen[g];SP20.pc=null;I.L=sp20List();I.i=0;}
  if(I.i>=I.L.length){next(1500);return;}
