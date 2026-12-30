@@ -16,14 +16,20 @@ const real=e=>e.filter(x=>!/toNonIndexed|willReadFrequently/.test(x));
    ok('開關 '+HQ,await O.pg.evaluate(()=>!window.__dojo.sp20.SP20.on)&&await N.pg.evaluate(()=>window.__dojo.sp20.SP20.on));
    for(const k of LV){const b=await O.pg.evaluate(drive,k),r=await N.pg.evaluate(drive,k),D=cmp(b,r);t0+=b.ms;t1+=r.ms;if(on('same'))ok('世界一樣 '+k+' '+HQ,!D.length&&b.a.length>100&&b.wa.path,D.length?D.join('；'):{物件:[r.a.length,r.b.length,r.c.length],碰撞:'一樣',街景帶:r.rb.ref==='-'?'無':'一樣'});if(on('time'))console.log('      時間 '+k+' '+HQ+' 蓋場景 '+b.ms+' → '+r.ms+' ms（只供參考）');}
    if(on('time'))console.log('      時間 合計 '+HQ+' '+t0+' → '+t1+' ms');ok('沒有錯誤 '+HQ,!real(N.errs).length&&!(await N.pg.evaluate(()=>window.__dojo.sp20.SP20.err)),real(N.errs).slice(0,3));await O.br.close();await N.br.close();}
-  if(on('idle')){const S=await open(env.app,HQ,{tag:'t2'});const r=await S.pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,I=D.sp20.I,SP=D.sp20.SP20,o={};D.manual=false;const go=ms=>__step(Math.round(ms/20),20);go(6000);o.start=I.ms>=0&&I.L&&I.i;
-     // 碰螢幕就停
-     const i0=()=>I.i+'/'+SP.sh.pre+'/'+Object.keys(SP.gen).join();dispatchEvent(new Event('pointerdown'));const a=i0();go(300);o.touch=a===i0();
+  if(on('idle')){const S=await open(env.app,HQ,{tag:'t2'});const r=await S.pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,I=D.sp20.I,SP=D.sp20.SP20,o={};D.manual=false;const run=(max,f)=>{const e=performance.now()+max;while(performance.now()<e&&!f())__step(1,5);},go=ms=>run(ms,()=>false);   // 看遊戲自己的時鐘走了多久（每看一次也會走）
+     // 時鐘每看一次走 1 毫秒：一次做一小段（5 毫秒），看得出有沒有真的停。I.ms＝做過的總時間，有做就會變多。每一項都先確定「正在做」、停完再確定「接著做」
+     window.__adv=1;const live=()=>{const m=I.ms;run(8000,()=>I.ms>m+8);return I.ms>m+8&&I.i<I.L.length;},still=ms=>{const m=I.ms;go(ms);return I.ms===m;};
+     o.start=live();
+     // 碰螢幕就停半秒
+     const m0=I.ms;go(200);o.ctl=I.ms>m0;dispatchEvent(new Event('pointerdown'));o.touch=still(300);o.touch2=live();
+     // 選車頁開著、省電模式、自動畫質測試：停
+     E('gameCarPickOpen')();go(40);o.pick=still(1500);E('gameCarPickClose')();o.pick2=live();
+     const lp=E('settings').lowpower;E('settings').lowpower='on';go(40);o.low=still(1500);E('settings').lowpower=lp;o.low2=live();E('HQB').on=true;go(40);o.bench=still(1500);E('HQB').on=false;o.bench2=live();
      // 點關卡就停（簡介頁要等 1.6 秒才接著做）
-     E('openBrief')(D.LEVELS.findIndex(l=>l.key==='cross'));const b=i0();go(600);o.brief=b===i0();E('openMenu')();
-     let n=0;while((!I.L||I.i<I.L.length)&&n++<400)go(1000);o.done=I.L.length+'/'+I.i;o.err=I.err+SP.err;o.big=I.big;
+     E('openBrief')(D.LEVELS.findIndex(l=>l.key==='cross'));go(40);o.brief=still(600);o.brief2=live();E('openMenu')();window.__adv=0;o.left=I.L.length-I.i;
+     let n=0;while((!I.L||I.i<I.L.length)&&n++<400)__step(50,20);o.done=I.L.length+'/'+I.i;o.err=I.err+SP.err;o.big=I.big;
      o.lod=['yaris','kei','aqua','prius'].filter(t=>E('carParts')(t).c161.lod).length;o.tr=E('TR').built&&E('TR').cars.length;o.npc=!!E('GN').train;o.gnd=!!E('GND').T.value;o.pre=SP.sh.pre;o.ask=E('SP20_ASK').length;return o;});
-   ok('空檔工作做得完 '+HQ,r.done.split('/')[0]===r.done.split('/')[1]&&r.lod===4&&r.tr===4&&r.npc&&r.gnd&&r.pre>5&&!r.ask,r);ok('空檔工作沒有錯 '+HQ,r.err===0&&!real(S.errs).length,real(S.errs).slice(0,3));ok('碰螢幕就停 '+HQ,r.touch);ok('點了關卡就停 '+HQ,r.brief);await S.br.close();
+   ok('空檔工作做得完 '+HQ,r.done.split('/')[0]===r.done.split('/')[1]&&r.lod===4&&r.tr===4&&r.npc&&r.gnd&&r.pre>5&&!r.ask,r);ok('空檔工作沒有錯 '+HQ,r.err===0&&!real(S.errs).length,real(S.errs).slice(0,3));ok('空檔工作一小段一小段做 '+HQ,r.start&&r.ctl&&r.left>0,[r.start,r.ctl,r.left]);ok('碰螢幕就停、之後接著做 '+HQ,r.touch&&r.touch2,[r.touch,r.touch2]);ok('點了關卡就停、之後接著做 '+HQ,r.brief&&r.brief2,[r.brief,r.brief2]);ok('選車頁、省電、自動畫質測試時不做 '+HQ,r.pick&&r.pick2&&r.low&&r.low2&&r.bench&&r.bench2,[r.pick,r.pick2,r.low,r.low2,r.bench,r.bench2]);await S.br.close();
    // 先做完空檔工作再開關卡：世界還是一樣（基準照同樣先後建車流的車、規則用的車）
    const O=await open(env.app,HQ,{tag:'t3',query:'?sp20=0',init:'window.__SP20_NOIDLE=1;'}),N=await open(env.app,HQ,{tag:'t4',init:'window.__SP20_NOIDLE=1;'});await O.pg.evaluate(()=>{__seed(5);window.__ev('buildTraffic')();window.__ev('gameNpcPool')();});await N.pg.evaluate(()=>{__seed(5);window.__dojo.sp20.idle();});
    for(const k of LV.slice(0,2)){const b=await O.pg.evaluate(drive,k),q=await N.pg.evaluate(drive,k),D=cmp(b,q);ok('先做好再開也一樣 '+k+' '+HQ,!D.length,D.length?D.join('；'):null);if(on('time'))console.log('      時間 '+k+' '+HQ+' 蓋場景 '+b.ms+' → '+q.ms+' ms（空檔工作先做完；只供參考）');}await O.br.close();await N.br.close();}
