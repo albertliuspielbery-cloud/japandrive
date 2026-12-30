@@ -23,7 +23,7 @@ S=[
  dict(id='04_right',raw='rt',th='kyoto',paid=False),
  dict(id='05_rules',raw='rail_11p2',th='rules',paid=False),
  dict(id='06_etc',raw='etc',th='etc',paid=False),
- dict(id='07_bear',raw='bear_11',th='bear',paid=True,zoom=((606,1040,870,1191),2.386,(345,2330))),
+ dict(id='07_bear',raw='bear_11',th='bear',paid=True,zoom=((594,1030,878,1192),2.218,(345,2330))),
  dict(id='08_result',raw='result',th='ui',paid=False),
  dict(id='09_cars',raw='car_yaris',th='ui',paid=False),
  dict(id='10_map',raw='map',th='ui',paid=False),
@@ -39,7 +39,7 @@ ZH={'01_left':(('租車之前，','先開一趟日本'),'右駕靠左、日本�
     '07_bear':(('前方有熊！','你會怎麼做？'),'山路可能遇到熊和鹿：先減速、保持距離、不要下車'),
     '08_result':(('開完就知道','最該改哪裡'),'教練講評只挑最重要的一件事，點一下看那一刻的重播'),
     '09_cars':(('選你要租的車','開起來不一樣'),'輕自動車到 10 人座共 22 款（含完整版 3 款），每台車內都不同（高畫質）'),
-    '10_map':(('日本地圖上','看你練到哪'),'14 條路線（沖繩免費，其他要完整版）；免費「幫我排練習」：選地方和月份，自動排關')}
+    '10_map':(('日本地圖上','看你練到哪'),'14 條路線（沖繩免費，其他要完整版）；免費「幫我排練習」選地方和月份，自動排 3～5 關')}
 EN={'01_left':(('Drive Japan','before you go'),'Keep left, Japanese road rules, snow and ice, all in 3D'),
     '02_aso':(('Drive to Aso','before you fly'),'The Milk Road to Daikanbo: tight bends, thick fog, then the caldera opens up'),
     '03_hakkoda':(('Drive between','walls of snow'),'Hakkoda in April: narrow, with tour buses. Plus 8 snow and ice technique levels'),
@@ -49,7 +49,7 @@ EN={'01_left':(('Drive Japan','before you go'),'Keep left, Japanese road rules, 
     '07_bear':(('Bear ahead!','What do you do?'),'Bears and deer on mountain roads: slow down and stay in the car'),
     '08_result':(('Know what','to fix first'),'Results pick the one mistake that mattered, with a replay'),
     '09_cars':(('Pick the car','you will rent'),'22 cars (3 in Full Version), each with its own interior on High'),
-    '10_map':(('Track progress','on a Japan map'),'14 routes (Okinawa free, the rest in Full Version), and a free practice planner')}
+    '10_map':(('Track progress','on a Japan map'),'14 routes (Okinawa free, rest in Full Version). Free planner picks 3-5 levels for your trip')}
 LB={'01_left':'1 靠左（沖繩）','02_aso':'2 阿蘇（新）','03_hakkoda':'3 雪之迴廊','04_right':'4 右轉','05_rules':'5 平交道',
     '06_etc':'6 高速 ETC','07_bear':'7 熊','08_result':'8 結果頁','09_cars':'9 選車','10_map':'10 地圖'}
 def font(p,sz):return ImageFont.truetype(p,int(sz),index=3)
