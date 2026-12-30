@@ -13,7 +13,7 @@ PLAN MY PRACTICE (free)
 
 A CLEANER SCREEN
 - Driving tips: All, Important only (dangers and violations), or Off
-- In the driver view, hide the speed bar and read the car's own dashboard
+- In the cockpit view, hide the speed bar and read the car's own dashboard
 - Switch both in Settings or in the "..." menu while driving
 
 MORE REALISTIC

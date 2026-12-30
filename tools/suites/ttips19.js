@@ -7,7 +7,7 @@ const HELP=()=>{const D=window.__dojo,E=window.__ev;D.manual=true;window.__w=t=>
  window.__i=k=>D.LEVELS.findIndex(l=>l.key===k);
  window.__vis=id=>{const e=document.getElementById(id);if(!e||e.hidden)return false;const c=getComputedStyle(e),r=e.getBoundingClientRect();return c.display!=='none'&&c.visibility!=='hidden'&&+c.opacity>.02&&r.width>4;};
  window.__hud=()=>E('updateHud(performance.now())');
- window.__say=(t,k)=>{E('coachUntil=0;coachPri=0;coachText=""');E('coach')(t,k,30,5);window.__hud();return{vis:window.__vis('coach'),txt:document.getElementById('coach').textContent};};
+ window.__say=(t,k)=>{E('coachUntil=0;coachPri=0;coachText=""');E('coach')(t,k,30,k==='danger'?5:4);window.__hud();return{vis:window.__vis('coach'),txt:document.getElementById('coach').textContent};};
  window.__go=(k,s,v)=>{D.startLevel(window.__i(k));for(let i=0;i<8;i++)D.runFrame(1/60,D.coachPolicy());if(s)D.teleport(s,(v||0)/3.6);};};
 (async()=>{
  const run=async(lang,W,H,f,more)=>{const {br,pg,errs}=await boot(lang,W,H,more);try{await pg.evaluate(HELP);await f(pg);}catch(e){ok('例外',false,String(e).slice(0,600));}ok('沒有錯誤 '+lang+' '+W,!errs.length,errs.slice(0,3));await br.close();};
@@ -31,6 +31,23 @@ const HELP=()=>{const D=window.__dojo,E=window.__ev;D.manual=true;window.__w=t=>
   const j=x=>[x.info,x.warn,x.danger].map(Number).join('');
   ok('三段：全部／只留重要的／關',j(r.all)==='111'&&j(r.key)==='001'&&j(r.off)==='000'&&r.all.saved==='all'&&r.key.saved==='key'&&r.off.saved==='off',{all:r.all,key:r.key,off:r.off});
   ok('藏起來的還是記在暫停頁',r.hist.length>=3&&r.hist.some(t=>/測試/.test(t)),r.hist);ok('導航卡跟著開關',r.n1&&!r.n2&&!r.n3,[r.n1,r.n2,r.n3]);ok('踏板黃框跟著開關',r.hint.map(Number).join('')==='1010',r.hint);});
+ // 哪些算「重要的」：違規、馬上有危險的都要在；一般預告不在；按了鈕沒反應的說明每一段都在。藏的不能換掉、不能擋住要顯示的（審查 F）
+ if(on('mode'))await run('zh',390,844,async pg=>{
+  const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,S=E('tipsSet'),C=E('coach'),o={bad:[]};window.__go('aso',300,20);const T=E('FY_SAY').lineV;
+   const see=()=>{window.__hud();return window.__vis('coach');},clr=()=>E('coachUntil=0;coachPri=0;coachText="";GC.last={}');
+   const KEY=[['從導流帶硬切','warn',5],['平交道警報響了：停在停止線前等，柵欄升起前不能進去','warn',5],['對向的車切進來了：靠左，放慢到 30','warn',5],['速限 40：你現在 52，放慢','warn',4],['壓到導流帶了：最後一刻硬切很危險，下次提早換車道','warn',4],['變黃燈了：先別動，看對向有沒有停','warn',4],['斑馬線有人：停在斑馬線前，讓他先過','warn',4],['斑馬線旁有人要過：停在停止線前讓行人先過（歩行者優先）','warn',4],['擦到護欄了：鬆油門、方向盤小幅回正，不要猛打','warn',4],['車距太近：雪地至少保持 4 秒（前車過路標後數到 4）','warn',3],[T,'warn',4],['鹿從路邊走出來了！','danger',4]];
+   const LOW=[['前方有自行車：留 1 公尺以上再超','warn',4],['前方「止まれ」：停止線前完全停住','warn',3],['前方隧道：減速、確認大燈有開','warn',4],['照箭頭開到 5 號車位','info',6],['車身回正了 → 方向盤也跟著回正','warn',3]];
+   const ACT=[['先停車再換檔','warn',5],['先停車才能開關車頂','warn',4],['日本停車場多半車頭朝外：先往前開過停車格，停住後排 R 倒進來','info',4]];
+   const one=(m,a,w)=>{S(m);for(const x of a){clr();C(x[0],x[1],3,x[2]);if(see()!==w)o.bad.push(m+' '+x[0]);}};
+   one('key',KEY,true);one('key',LOW,false);one('key',ACT,true);one('off',ACT,true);one('off',KEY,false);one('all',KEY.concat(LOW,ACT),true);
+   // 要顯示的還在 → 藏的不能換掉；藏的還在 → 要顯示的馬上出來
+   S('key');clr();C('沒有取票就開過閘門','danger',4,5);C('照箭頭開到 5 號車位','info',4,6);o.keep=see()&&document.getElementById('coach').textContent;
+   clr();C('看不見的提示','info',4,7);o.gone=!see();C('鹿從路邊走出來了！','danger',3,4);o.over=see()&&document.getElementById('coach').textContent;
+   D.pause();o.hist=[...document.querySelectorAll('#gmCoachHist li')].map(x=>x.textContent);D.resume();
+   // 看不見的那句還在時切回「全部」要出現；示範時旁白照樣在
+   S('off');clr();C('一般提示一','info',5,4);o.sw=[see()];S('all');o.sw.push(see());S('off');o.sw.push(see());
+   E('guide.demo=true');clr();C('教練：前面減速','info',3,4);o.demo=see();E('guide.demo=false');o.demo2=see();S('all');return o;});
+  ok('哪些算重要的',!r.bad.length,r.bad);ok('藏的不換掉、不擋住危險提示',/沒有取票|取票/.test(r.keep)&&r.gone&&/鹿/.test(r.over)&&r.hist.some(t=>/照箭頭/.test(t)),r);ok('切換馬上生效、示範有旁白',r.sw.join()==='false,true,false'&&r.demo&&!r.demo2,r);});
  if(on('keep'))await run('zh',390,844,async pg=>{
   const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,S=E('tipsSet'),o={};S('off');
    // 暖身照樣有提示；結束後恢復關
@@ -47,9 +64,9 @@ const HELP=()=>{const D=window.__dojo,E=window.__ev;D.manual=true;window.__w=t=>
    E('visSetView')(false);S('off');o.out=V();E('visSetView')(true);o.inn=V();S('on');o.on=V();S('off');E('tut={i:0}');o.tut=V();E('tut=null');o.back=V();o.save=JSON.parse(localStorage.getItem('snowdojo.settings')).cabSpd;
    // 收起時車上的儀表還在：車內的物件要看得見、數字跟著車速
    o.mesh=!!(E('V21K.on')&&E('V21K.ct'));
-   for(const c of['yaris','forester','hiace','camper','keitr','keiht','sienta']){E('settings').car=c;D.startLevel(window.__i('aso'));for(let i=0;i<6;i++)D.runFrame(1/60,D.coachPolicy());o.car[c]=E('car.userData.type')===c?V():'車沒換';}
+   for(const c of['yaris','alphard','forester','hiace','camper','keitr','keiht','sienta','hokushin','ev15']){E('settings').car=c;D.startLevel(window.__i('aso'));for(let i=0;i<6;i++)D.runFrame(1/60,D.coachPolicy());o.car[c]=E('car.userData.type')===c?V():'車沒換';}
    E('settings').car='yaris';E('visSetView')(false);window.__hud();E('gameM9More')(true);const b=document.getElementById('m9cab');o.btnOut=b.hidden;E('visSetView')(true);E('gameM9More')(true);o.btnIn=!b.hidden&&b.textContent;b.click();o.click=E('settings.cabSpd')+'／'+b.textContent;return o;});
-  const po=W<H,want={yaris:'無',forester:'小',hiace:'小',camper:'小',keitr:'小',keiht:po?'小':'無',sienta:po?'小':'無'};
+  const po=W<H,want={yaris:'無',alphard:'小',forester:'小',hiace:'小',camper:'小',keitr:'小',keiht:po?'小':'無',sienta:po?'小':'無',hokushin:'小',ev15:'小'};
   ok('車內的時速條 '+W+'x'+H,r.def==='on'&&r.out==='全'&&r.inn==='無'&&r.on==='全'&&r.tut==='全'&&r.back==='無'&&r.save==='off'&&r.mesh&&r.btnOut&&r.btnIn==='車內的時速條：隱藏'&&r.click==='on／車內的時速條：顯示',r);
   if(HQV==='off')ok('儀表看不到的車留小數字（標準畫質）'+W,JSON.stringify(r.car)===JSON.stringify(want),r.car);});
  if(on('ui'))for(const[lang,W,H]of[['zh',390,844],['zh',874,402],['en',320,568]])await run(lang,W,H,async pg=>{
