@@ -26,3 +26,4 @@ FIXES
 - Okinawa, Kyushu, Mt. Fuji, Nikko, Hakone, Kyoto and the endless road: wet roads at dawn, dusk and night are no longer treated as ice
 - Snowy hill start: there is now road behind you if you roll back
 - The coach demo pulls over to the left before stopping for an ambulance
+- Balconies, eaves and ETC signs no longer flicker
