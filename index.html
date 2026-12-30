@@ -42418,7 +42418,7 @@ function r19Near(){   // 位置 → 最近的里程（4 m 一格的查表）
 function r19Cross(near){const S=[],V=new THREE.Vector3();world.traverse(o=>{const m=o.material;if(!o.isMesh||o.isInstancedMesh||!m||!m.isMeshBasicMaterial||m===MAT.mark||m.map||m.transparent||m.vertexColors||Math.min(m.color.r,m.color.g,m.color.b)<.2)return;const P=o.geometry.attributes.position,I=o.geometry.index,n=I?I.count:P.count;if(n>6000)return;
   for(let i=0;i+2<n;i+=3){let a=1e9,b=-1e9,y0=1e9,y1=-1e9,q=-1;for(let k=0;k<3;k++){V.fromBufferAttribute(P,I?I.getX(i+k):i+k).applyMatrix4(o.matrixWorld);const j=near(V.x,V.z);if(j<0){q=-2;break;}const p=pts[j],fx=Math.sin(p.h),fz=Math.cos(p.h),x=V.x-p.x,z=V.z-p.z,s=j+x*fx+z*fz;if(Math.abs(x*fz-z*fx)>4||Math.abs(V.y-p.y)>.3){q=-2;break;}a=Math.min(a,s);b=Math.max(b,s);y0=Math.min(y0,V.y);y1=Math.max(y1,V.y);q=j;}
    if(q>=0&&b-a<6&&y1-y0<.3)S.push(a,b);}});S.sort((a,b)=>a-b);const O=[];let u=null,v=0;for(const x of S){if(u==null){u=v=x;}else if(x-v<3.5&&x-u<11)v=x;else{O.push((u+v)/2);u=v=x;}}if(u!=null)O.push((u+v)/2);return O;}
-function r19Bake(){const t0=performance.now(),R=REF19,N=pts.length,H=R.H;R.wid=world.id;R.key=TOD.key;R.n=N;R.at=new Map();
+function r19Bake(){if(SP20.on)return sp20Bake();const t0=performance.now(),R=REF19,N=pts.length,H=R.H;R.wid=world.id;R.key=TOD.key;R.n=N;R.at=new Map();
  const n=N*H*2,A=new Float32Array(n*4),E=new Float32Array(n*4),near=R.near=r19Near(),DW=9,YV=1.1;let tri=0,spl=0;
  // 一小塊面積 ar（投影到路旁那面牆）、位置、顏色（線性）、自己發光的顏色
  const put=(x,y,z,ar,r,g,b,er,eg,eb)=>{const i0=near(x,z);if(i0<0)return;const p=pts[i0],fx=Math.sin(p.h),fz=Math.cos(p.h),qx=x-p.x,qz=z-p.z,s=i0+qx*fx+qz*fz,d=qx*fz-qz*fx,ad=Math.abs(d);if(ad<4.2||ad>30)return;
@@ -43809,6 +43809,177 @@ if(typeof I18N!=='undefined'&&I18N){I18N.pats=null;if(I18N.memo)I18N.memo.clear(
 tipsInit();
 try{if(window.__dojo)Object.assign(window.__dojo,{TIPS19,tipsCls,cabSet,cabMode,tipsSet,tipsMode,tipsSync});}catch(e){}
 /* ===== [1.9-TIPS] end ===== */
+/* ===== [2.0-SPEED] 蓋場景、第一次畫出來變快（畫面、碰撞、車流、亂數都跟原本一模一樣） =====
+   使用者 2026-12-31：「點選關卡 和結束關卡 都得等一下 卡一下，有機會調整？」
+   ① 算快：最花時間的函式換成同樣算式、同樣順序、不產生一堆小物件的版本（結果逐位元相同；原本的函式留在 SP20.old，測試拿來比）。
+   ② 先做：跟關卡無關、只做一次的東西（車子的簡化外形、草地貼圖…）選單閒著的時候一小塊一小塊先做，點關卡時就不用等。
+   開關：SP20.on=0（改回原本的函式要重新載入：網址加 ?sp20=0，測試用）。測試 tools/speed20/same.js（逐物件比新舊兩份世界）、tools/suites/tspeed20.js。
+   原始檔 tools/speed20/speed.js，python3 tools/speed20/inject.py 放進 index.html。 */
+const SP20={on:!/[?&]sp20=0/.test(location.search),old:{},err:0,stat:{},dbg:{}};
+function sp20Log(e,w){if(SP20.err++<4){console.warn('[2.0-SPEED]',w,e);try{__elog(e,'sp20 '+w);}catch(_){}}}
+/* ---------- three：法線、外接球（原本每個頂點都經過 Vector3，改成直接讀陣列；算式和存回去的順序照舊） ---------- */
+const sp20V3=a=>!!a&&a.isBufferAttribute===true&&!a.isInterleavedBufferAttribute&&a.itemSize===3&&a.array instanceof Float32Array;
+function sp20Normals(){const P=this.attributes.position,I=this.index;let N=this.attributes.normal;if(!sp20V3(P)||N&&!sp20V3(N)||N&&N.count!==P.count||I&&(I.itemSize!==1||I.isInterleavedBufferAttribute)||!I&&P.count%3||N===P)return SP20.old.vn.call(this);
+ const p=P.array;if(!N){N=new THREE.BufferAttribute(new Float32Array(3*P.count),3);this.setAttribute('normal',N);}else N.array.fill(0);const n=N.array;
+ if(I){const x=I.array;for(let u=0,d=I.count;u<d;u+=3){const a=x[u]*3,b=x[u+1]*3,c=x[u+2]*3,bx=p[b],by=p[b+1],bz=p[b+2],ux=p[c]-bx,uy=p[c+1]-by,uz=p[c+2]-bz,vx=p[a]-bx,vy=p[a+1]-by,vz=p[a+2]-bz,X=uy*vz-uz*vy,Y=uz*vx-ux*vz,Z=ux*vy-uy*vx;
+   const a0=n[a]+X,a1=n[a+1]+Y,a2=n[a+2]+Z,b0=n[b]+X,b1=n[b+1]+Y,b2=n[b+2]+Z,c0=n[c]+X,c1=n[c+1]+Y,c2=n[c+2]+Z;n[a]=a0;n[a+1]=a1;n[a+2]=a2;n[b]=b0;n[b+1]=b1;n[b+2]=b2;n[c]=c0;n[c+1]=c1;n[c+2]=c2;}}
+ else for(let a=0,d=P.count*3;a<d;a+=9){const bx=p[a+3],by=p[a+4],bz=p[a+5],ux=p[a+6]-bx,uy=p[a+7]-by,uz=p[a+8]-bz,vx=p[a]-bx,vy=p[a+1]-by,vz=p[a+2]-bz,X=uy*vz-uz*vy,Y=uz*vx-ux*vz,Z=ux*vy-uy*vx;n[a]=n[a+3]=n[a+6]=X;n[a+1]=n[a+4]=n[a+7]=Y;n[a+2]=n[a+5]=n[a+8]=Z;}
+ for(let i=0,d=N.count*3;i<d;i+=3){const x=n[i],y=n[i+1],z=n[i+2],k=1/(Math.sqrt(x*x+y*y+z*z)||1);n[i]=x*k;n[i+1]=y*k;n[i+2]=z*k;}N.needsUpdate=true;}
+function sp20Sphere(){const P=this.attributes.position;if(!sp20V3(P)||this.morphAttributes.position)return SP20.old.bs.call(this);const p=P.array,m=P.count*3;let a=Infinity,b=Infinity,c=Infinity,d=-Infinity,e=-Infinity,f=-Infinity;
+ for(let i=0;i<m;i+=3){const x=p[i],y=p[i+1],z=p[i+2];if(x<a)a=x;if(y<b)b=y;if(z<c)c=z;if(x>d)d=x;if(y>e)e=y;if(z>f)f=z;}
+ let X=0,Y=0,Z=0;if(!(d<a||e<b||f<c)){X=(a+d)*.5;Y=(b+e)*.5;Z=(c+f)*.5;}let r=0;for(let i=0;i<m;i+=3){const x=X-p[i],y=Y-p[i+1],z=Z-p[i+2],q=x*x+y*y+z*z;if(!(q<=r)){r=q;if(q!==q)return SP20.old.bs.call(this);}}
+ if(this.boundingSphere===null)this.boundingSphere=new THREE.Sphere();this.boundingSphere.center.set(X,Y,Z);this.boundingSphere.radius=Math.sqrt(r);}
+{const B=THREE.BufferGeometry.prototype;SP20.old.vn=B.computeVertexNormals;SP20.old.bs=B.computeBoundingSphere;if(SP20.on){B.computeVertexNormals=sp20Normals;B.computeBoundingSphere=sp20Sphere;}}
+/* ---------- 一般關卡：路邊東西的地面高度（v21sPrep 的 V21S.gy）。原本每問一點就把整條路的地形三角形都打一遍 → 先照 8 m 一格分好，只打那一格的 ---------- */
+function sp20Gy(lv){if(!lv||lv.v19||!world)return;const tm=[];world.traverse(o=>{if(o.isMesh&&!o.isInstancedMesh&&(o.material===MAT.terrain||(o.userData.g8&&o.geometry&&o.geometry.type==='PlaneGeometry'&&o.geometry.parameters&&o.geometry.parameters.width>200)))tm.push(o);});
+ const old=SP20.old.gy=V21S.gy,rc=new THREE.Raycaster(),dn=new THREE.Vector3(0,-1,0),O=new THREE.Vector3(),pt=new THREE.Vector3(),A=new THREE.Vector3(),B=new THREE.Vector3(),C=new THREE.Vector3(),ray=new THREE.Ray(),CL=8,T=[];
+ for(const o of tm){const g=o.geometry,P=g.attributes.position,I=g.index,e=o.matrixWorld.elements,m=o.material;if(Array.isArray(m)||!sp20V3(P)||!I||g.morphAttributes.position||!g.isBufferGeometry)return;if(g.boundingSphere===null)g.computeBoundingSphere();
+  const id=e.every((v,i)=>v===(i%5?0:1));T.push({o,g,s:new THREE.Sphere().copy(g.boundingSphere).applyMatrix4(o.matrixWorld),inv:id?new THREE.Matrix4().copy(o.matrixWorld).invert():null,cell:null});}
+ // 一塊地形第一次被問到才分格
+ const cells=t=>{const M=new Map(),p=t.g.attributes.position.array,ix=t.g.index.array,a=Math.max(0,t.g.drawRange.start),n=Math.min(t.g.index.count,t.g.drawRange.start+t.g.drawRange.count);for(let i=a;i<n;i+=3){const u=ix[i]*3,v=ix[i+1]*3,w=ix[i+2]*3,x0=Math.floor((Math.min(p[u],p[v],p[w])-.01)/CL),x1=Math.floor((Math.max(p[u],p[v],p[w])+.01)/CL),z0=Math.floor((Math.min(p[u+2],p[v+2],p[w+2])-.01)/CL),z1=Math.floor((Math.max(p[u+2],p[v+2],p[w+2])+.01)/CL);
+   for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){const k=x*100003+z;let L=M.get(k);if(!L)M.set(k,L=[]);L.push(i);}}return t.cell=M;};
+ V21S.gy=(s,d)=>{const p=posAt(s,d);O.set(p.x,p.y+120,p.z);rc.set(O,dn);rc.far=400;let best=null,by=0;
+  for(const t of T){if(!t.o.layers.test(rc.layers))continue;const c=t.s,dx=c.center.x-O.x,dz=c.center.z-O.z;if(dx*dx+dz*dz>(c.radius+1)*(c.radius+1))continue;
+   if(!t.inv){const h=[];t.o.raycast(rc,h);for(const q of h)if(best===null||q.distance<best){best=q.distance;by=q.point.y;}continue;}
+   if(!rc.ray.intersectsSphere(c))continue;ray.copy(rc.ray).applyMatrix4(t.inv);if(t.g.boundingBox!==null&&!ray.intersectsBox(t.g.boundingBox))continue;
+   const L=(t.cell||cells(t)).get(Math.floor(O.x/CL)*100003+Math.floor(O.z/CL));if(!L)continue;const a=t.g.attributes.position.array,ix=t.g.index.array,sd=t.o.material.side;
+   for(const i of L){A.fromArray(a,ix[i]*3);B.fromArray(a,ix[i+1]*3);C.fromArray(a,ix[i+2]*3);if((sd===THREE.BackSide?ray.intersectTriangle(C,B,A,true,pt):ray.intersectTriangle(A,B,C,sd!==THREE.DoubleSide,pt))===null)continue;pt.applyMatrix4(t.o.matrixWorld);
+    const q=rc.ray.origin.distanceTo(pt);if(q<rc.near||q>rc.far)continue;if(best===null||q<best){best=q;by=pt.y;}}}
+  return best===null?p.y:by;};SP20.stat.gy=T.length;if(SP20.dbg.gy){const f=V21S.gy;V21S.gy=(s,d)=>{const a=f(s,d),b=old(s,d);SP20.dbg.gyN=(SP20.dbg.gyN||0)+1;if(a!==b)(SP20.dbg.gyBad=SP20.dbg.gyBad||[]).push([s,d,a,b]);return a;};}}
+if(SP20.on){const _p=v21sPrep;v21sPrep=function(lv){const r=_p.apply(this,arguments);try{sp20Gy(lv);}catch(e){sp20Log(e,'gy');}return r;};}
+/* ---------- 車子的簡化外形（c161Dec、c161Qem）：同樣的演算法、同樣的先後，換成型別陣列；可以分段做（選單先做時用） ---------- */
+// 雜湊表：鍵是整數（用 double 存，最大 2^53）→ 編號
+function sp20Hash(n){let c=16;while(c<n*2)c*=2;return{m:c-1,K:new Float64Array(c),V:new Int32Array(c).fill(-1)};}
+const sp20Hi=k=>{let h=Math.imul((k>>>0)^Math.imul((k/4294967296)>>>0,-1640531527),-2048144789);h^=h>>>15;return h;};
+// 頂點分群：先把同位置的頂點編號（算一次，試 13 種格子大小都共用）
+function sp20ClPre(geo){const p=geo.attributes.position.array,n=p.length/3|0,nt=n/3|0,id=new Int32Array(n),H=new Map(),U=[];const h=sp20Hash(n),F=new Float32Array(3),B=new Int32Array(F.buffer);let nu=0;const cap=h.m;
+ for(let i=0;i<n;i++){const x=p[i*3],y=p[i*3+1],z=p[i*3+2];F[0]=x;F[1]=y;F[2]=z;let q=Math.imul(B[0]^Math.imul(B[1],-1640531527)^Math.imul(B[2],-2048144777),-2048144789);q=(q^q>>>15)&cap;for(;;){const v=h.V[q];if(v<0){h.V[q]=nu;U.push(x,y,z);id[i]=nu++;break;}if(U[v*3]===x&&U[v*3+1]===y&&U[v*3+2]===z){id[i]=v;break;}q=q+1&cap;}}
+ const O=new Float64Array(nt*3);for(let t=0,a=0;t<nt;t++,a+=9){O[t*3]=(p[a+4]-p[a+1])*(p[a+8]-p[a+2])-(p[a+5]-p[a+2])*(p[a+7]-p[a+1]);O[t*3+1]=(p[a+5]-p[a+2])*(p[a+6]-p[a])-(p[a+3]-p[a])*(p[a+8]-p[a+2]);O[t*3+2]=(p[a+3]-p[a])*(p[a+7]-p[a+1])-(p[a+4]-p[a+1])*(p[a+6]-p[a]);}
+ return{p,n,nt,nu,id,U:Float64Array.from(U),O,ku:new Int32Array(nu),cid:new Int32Array(n),hv:sp20Hash(nu),ht:sp20Hash(nt),S:new Float64Array(nu*4),C:new Float32Array(nu*3)};}
+// 一種格子大小：回傳留下幾個三角形；lim＝超過就不用再數；keep＝true 時 W.ht.V 存每組留下的三角形
+function sp20ClRun(W,cell,lim,first){const{p,n,nt,nu,id,U,O,ku,cid,S,C}=W,inv=1/cell,hv=W.hv,ht=W.ht;hv.V.fill(-1);ht.V.fill(-1);let nc=0;
+ for(let i=0;i<nu;i++){const k=(Math.floor(U[i*3]*inv)+2048)*16777216+(Math.floor(U[i*3+1]*inv)+2048)*4096+(Math.floor(U[i*3+2]*inv)+2048);let q=sp20Hi(k)&hv.m;for(;;){const v=hv.V[q];if(v<0){hv.V[q]=nc;hv.K[q]=k;ku[i]=nc++;break;}if(hv.K[q]===k){ku[i]=v;break;}q=q+1&hv.m;}}
+ S.fill(0,0,nc*4);for(let i=0;i<n;i++){const c=cid[i]=ku[id[i]],o=c*4,a=i*3;S[o]+=p[a];S[o+1]+=p[a+1];S[o+2]+=p[a+2];S[o+3]++;}
+ for(let c=0;c<nc;c++){const w=S[c*4+3];C[c*3]=S[c*4]/w;C[c*3+1]=S[c*4+1]/w;C[c*3+2]=S[c*4+2]/w;}
+ let m=0;const K=131072;for(let t=0;t<nt;t++){const a=cid[t*3],b=cid[t*3+1],c=cid[t*3+2];if(a===b||b===c||a===c)continue;const A=a*3,B=b*3,D=c*3,ax=C[A],ay=C[A+1],az=C[A+2],ux=C[B]-ax,uy=C[B+1]-ay,uz=C[B+2]-az,vx=C[D]-ax,vy=C[D+1]-ay,vz=C[D+2]-az;
+  const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(nx*O[t*3]+ny*O[t*3+1]+nz*O[t*3+2]<=0)continue;
+  let s0=a,s1=b,s2=c,x;if(s0>s1){x=s0;s0=s1;s1=x;}if(s1>s2){x=s1;s1=s2;s2=x;}if(s0>s1){x=s0;s0=s1;s1=x;}const k=(s0*K+s1)*K+s2;let q=sp20Hi(k)&ht.m;for(;;){const v=ht.V[q];if(v<0){ht.V[q]=t;ht.K[q]=k;if(++m>lim)return m;break;}if(ht.K[q]===k){if(!first)ht.V[q]=t;break;}q=q+1&ht.m;}}
+ return m;}
+function sp20ClGeo(geo,W,flat){const V=W.ht.V,L=[];for(let i=0;i<V.length;i++)if(V[i]>=0)L.push(V[i]);const T=Int32Array.from(L).sort(),{cid,C}=W,out=new THREE.BufferGeometry(),m=T.length*3;
+ for(const k in geo.attributes){const A=geo.attributes[k],sz=A.itemSize,src=A.array,arr=new Float32Array(m*sz);let o=0;for(let u=0;u<T.length;u++)for(let v=0;v<3;v++){const i=T[u]*3+v;if(k==='position'){const c=cid[i]*3;arr[o]=C[c];arr[o+1]=C[c+1];arr[o+2]=C[c+2];}else for(let j=0;j<sz;j++)arr[o+j]=src[i*sz+j];o+=sz;}
+  out.setAttribute(k,new THREE.BufferAttribute(arr,sz));}
+ if(flat){const P2=out.attributes.position.array,N2=out.attributes.normal&&out.attributes.normal.array;if(N2)for(let i=0;i<m;i+=3){const a=i*3,b=a+3,c=a+6,ux=P2[b]-P2[a],uy=P2[b+1]-P2[a+1],uz=P2[b+2]-P2[a+2],vx=P2[c]-P2[a],vy=P2[c+1]-P2[a+1],vz=P2[c+2]-P2[a+2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;
+   for(let k=0;k<3;k++){const q=a+k*3;N2[q]=N2[q]*.35+nx*.65;N2[q+1]=N2[q+1]*.35+ny*.65;N2[q+2]=N2[q+2]*.35+nz*.65;const l2=Math.hypot(N2[q],N2[q+1],N2[q+2])||1;N2[q]/=l2;N2[q+1]/=l2;N2[q+2]/=l2;}}}
+ out.computeBoundingSphere();out.userData.shared=true;return out;}
+// 分段的工作：每次呼叫 step() 做一小塊，回傳 true＝做完，結果在 .out
+function sp20DecJob(geo,target,flat,first){if(!geo)return{out:geo,step:()=>true};if(geo.index)geo=geo.toNonIndexed();if(c161tc(geo)<=target){const g=geo.clone();g.userData.shared=true;return{out:g,step:()=>true};}
+ let W=null,lo=.002,hi=.8,i=0;const J={out:null,step(){if(!W){W=sp20ClPre(geo);return false;}if(i<13){const mid=Math.sqrt(lo*hi);if(sp20ClRun(W,mid,target,first)>target)lo=mid;else hi=mid;i++;return false;}sp20ClRun(W,hi,Infinity,first);J.out=sp20ClGeo(geo,W,flat);return true;}};return J;}
+function sp20QemJob(geo,target,flat){if(geo.index)geo=geo.toNonIndexed();const pa=geo.attributes.position.array,nt=pa.length/9|0;if(nt<=target){const g=geo.clone();g.userData.shared=true;return{out:g,step:()=>true};}
+ const J={geo,pa,nt,target,flat,st:0,nv:0,live:0,ne:0,hn:0,fv:new Int32Array(nt*3),alive:new Uint8Array(nt).fill(1),out:null,step(max){if(J.st===4)return sp20QemLoop(J,max),false;if(J.st<4){sp20QemPre(J);return false;}J.out=sp20QemOut(J);return true;}};return J;}
+// 準備：焊接頂點 → 每個頂點的二次誤差 → 邊界邊 → 每條邊的誤差放進堆
+function sp20QemPre(J){const{pa,nt,fv,alive}=J,O=[0,0,0];
+ const addQ=(Q,v,a,b,c,d,w)=>{const o=v*10;Q[o]+=w*a*a;Q[o+1]+=w*a*b;Q[o+2]+=w*a*c;Q[o+3]+=w*a*d;Q[o+4]+=w*b*b;Q[o+5]+=w*b*c;Q[o+6]+=w*b*d;Q[o+7]+=w*c*c;Q[o+8]+=w*c*d;Q[o+9]+=w*d*d;};
+ const fn=f=>{const P=J.P,a=fv[f*3]*3,b=fv[f*3+1]*3,c=fv[f*3+2]*3,ax=P[a],ay=P[a+1],az=P[a+2],ux=P[b]-ax,uy=P[b+1]-ay,uz=P[b+2]-az,vx=P[c]-ax,vy=P[c+1]-ay,vz=P[c+2]-az;O[0]=uy*vz-uz*vy;O[1]=uz*vx-ux*vz;O[2]=ux*vy-uy*vx;};
+ if(J.st===0){let nv=0;const H=sp20Hash(nt*3),m=H.m,K=H.K,U=H.V,V=new Float64Array(nt*9);for(let i=0;i<nt*3;i++){const x=pa[i*3],y=pa[i*3+1],z=pa[i*3+2],k=(Math.round(x*1e4)+60000)*14400000000+(Math.round(y*1e4)+60000)*120000+(Math.round(z*1e4)+60000);let q=sp20Hi(k)&m;for(;;){const v=U[q];if(v<0){U[q]=nv;K[q]=k;V[nv*3]=x;V[nv*3+1]=y;V[nv*3+2]=z;fv[i]=nv++;break;}if(K[q]===k){fv[i]=v;break;}q=q+1&m;}}
+  J.nv=nv;J.P=V.slice(0,nv*3);J.Q=new Float64Array(nv*10);J.VF=[];for(let i=0;i<nv;i++)J.VF.push([]);J.ver=new Int32Array(nv);J.dead=new Uint8Array(nv);J.st=1;return;}
+ const P=J.P,Q=J.Q,VF=J.VF,nv=J.nv;
+ if(J.st===1){let live=0;for(let f=0;f<nt;f++){const a=fv[f*3],b=fv[f*3+1],c=fv[f*3+2];if(a===b||b===c||a===c){alive[f]=0;continue;}live++;fn(f);const L=Math.hypot(O[0],O[1],O[2]);if(L<1e-12)continue;const nx=O[0]/L,ny=O[1]/L,nz=O[2]/L,d=-(nx*P[a*3]+ny*P[a*3+1]+nz*P[a*3+2]),w=L*.5;addQ(Q,a,nx,ny,nz,d,w);VF[a].push(f);addQ(Q,b,nx,ny,nz,d,w);VF[b].push(f);addQ(Q,c,nx,ny,nz,d,w);VF[c].push(f);}J.live=live;J.st=2;return;}
+ if(J.st===2){let ne=0;const H=sp20Hash(nt*3),m=H.m,K=H.K,U=H.V,A=new Int32Array(nt*3),B=new Int32Array(nt*3),F=new Int32Array(nt*3),N=new Int32Array(nt*3);for(let f=0;f<nt;f++){if(!alive[f])continue;for(let k=0;k<3;k++){const a=fv[f*3+k],b=fv[f*3+(k===2?0:k+1)],kk=a<b?a*nv+b:b*nv+a;let q=sp20Hi(kk)&m;for(;;){const v=U[q];if(v<0){U[q]=ne;K[q]=kk;A[ne]=a;B[ne]=b;F[ne]=f;N[ne++]=1;break;}if(K[q]===kk){N[v]++;break;}q=q+1&m;}}}
+  for(let e=0;e<ne;e++){if(N[e]!==1)continue;fn(F[e]);const a=A[e]*3,b=B[e]*3,dx=P[b]-P[a],dy=P[b+1]-P[a+1],dz=P[b+2]-P[a+2];let px=dy*O[2]-dz*O[1],py=dz*O[0]-dx*O[2],pz=dx*O[1]-dy*O[0];const L=Math.hypot(px,py,pz);if(L<1e-12)continue;px/=L;py/=L;pz/=L;const d=-(px*P[a]+py*P[a+1]+pz*P[a+2]),w=Math.hypot(dx,dy,dz)*.6;addQ(Q,A[e],px,py,pz,d,w);addQ(Q,B[e],px,py,pz,d,w);}
+  J.ne=ne;J.E=[A,B];J.st=3;return;}
+ const[A,B]=J.E,ne=J.ne,c=J.cap=ne*2+64;J.hc=new Float64Array(c);J.hd=new Int32Array(c*4);const o=new Float64Array(4);for(let e=0;e<ne;e++)sp20Push(J,sp20Best(P,Q,A[e],B[e],o),A[e],B[e]);J.E=null;J.st=4;}
+// 邊 a–b 收成一點：兩個端點、中點三個位置挑誤差最小的（o[1..3]＝位置）
+function sp20Best(P,Q,a,b,o){const i=a*10,j=b*10,q0=Q[i]+Q[j],q1=Q[i+1]+Q[j+1],q2=Q[i+2]+Q[j+2],q3=Q[i+3]+Q[j+3],q4=Q[i+4]+Q[j+4],q5=Q[i+5]+Q[j+5],q6=Q[i+6]+Q[j+6],q7=Q[i+7]+Q[j+7],q8=Q[i+8]+Q[j+8],q9=Q[i+9]+Q[j+9];
+ const A=a*3,B=b*3,px=P[A],py=P[A+1],pz=P[A+2],dx=P[B]-px,dy=P[B+1]-py,dz=P[B+2]-pz;let bc=1e30,bx=0,by=0,bz=0;
+ for(let u=0;u<3;u++){const t=u===2?.5:u,x=px+dx*t,y=py+dy*t,z=pz+dz*t,c=q0*x*x+2*q1*x*y+2*q2*x*z+2*q3*x+q4*y*y+2*q5*y*z+2*q6*y+q7*z*z+2*q8*z+q9;if(c<bc){bc=c;bx=x;by=y;bz=z;}}o[1]=bx;o[2]=by;o[3]=bz;return bc;}
+// 最小堆：比較和交換的先後跟原本一樣（同分的誰先出來才會一樣）
+function sp20Push(J,c,a,b){if(J.hn===J.cap){const n=J.cap*2,x=new Float64Array(n),y=new Int32Array(n*4);x.set(J.hc);y.set(J.hd);J.hc=x;J.hd=y;J.cap=n;}
+ const C=J.hc,D=J.hd,va=J.ver[a],vb=J.ver[b];let i=J.hn++;while(i>0){const p=(i-1)>>1;if(C[p]<=c)break;C[i]=C[p];const q=p*4,r=i*4;D[r]=D[q];D[r+1]=D[q+1];D[r+2]=D[q+2];D[r+3]=D[q+3];i=p;}C[i]=c;const r=i*4;D[r]=a;D[r+1]=b;D[r+2]=va;D[r+3]=vb;}
+function sp20Pop(J){const n=--J.hn;if(!n)return;const C=J.hc,D=J.hd,c=C[n],z=n*4,a=D[z],b=D[z+1],x=D[z+2],y=D[z+3];let i=0;for(;;){const l=i*2+1,r=l+1;let m=i,mc=c;if(l<n){const cl=C[l];if(cl<mc){m=l;mc=cl;}if(r<n){const cr=C[r];if(cr<mc){m=r;mc=cr;}}}if(m===i)break;C[i]=mc;const q=m*4,o=i*4;D[o]=D[q];D[o+1]=D[q+1];D[o+2]=D[q+2];D[o+3]=D[q+3];i=m;}C[i]=c;const o=i*4;D[o]=a;D[o+1]=b;D[o+2]=x;D[o+3]=y;}
+// 收縮 v 這一端會不會有三角形翻面
+function sp20Flip(P,fv,alive,F,v,a,b,x,y,z){for(let u=0,n=F.length;u<n;u++){const f=F[u];if(!alive[f])continue;const o=f*3,ia=fv[o],ib=fv[o+1],ic=fv[o+2];if((ia===a||ib===a||ic===a)&&(ia===b||ib===b||ic===b))continue;
+  const A=ia*3,B=ib*3,C=ic*3,ax=P[A],ay=P[A+1],az=P[A+2],bx=P[B],by=P[B+1],bz=P[B+2],cx=P[C],cy=P[C+1],cz=P[C+2],ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az,n0=uy*vz-uz*vy,n1=uz*vx-ux*vz,n2=ux*vy-uy*vx;
+  let x0=ax,y0=ay,z0=az,x1=bx,y1=by,z1=bz,x2=cx,y2=cy,z2=cz;if(ia===v){x0=x;y0=y;z0=z;}if(ib===v){x1=x;y1=y;z1=z;}if(ic===v){x2=x;y2=y;z2=z;}const sx=x1-x0,sy=y1-y0,sz=z1-z0,wx=x2-x0,wy=y2-y0,wz=z2-z0,nx=sy*wz-sz*wy,ny=sz*wx-sx*wz,nz=sx*wy-sy*wx;
+  // 先用開根號比，離門檻很近才用原本的 Math.hypot（最後一位可能不同）
+  const s1=Math.sqrt(nx*nx+ny*ny+nz*nz),d=nx*n0+ny*n1+nz*n2,r=.25*Math.sqrt(n0*n0+n1*n1+n2*n2)*s1;if(s1>1.0000001e-14&&d>r*1.0000001)continue;if(s1<.9999999e-14||d<r*.9999999)return true;const l0=Math.hypot(n0,n1,n2),l1=Math.hypot(nx,ny,nz);if(l1<1e-14||d<.25*l0*l1)return true;}return false;}
+function sp20QemLoop(J,max){const{P,Q,VF,ver,dead,alive,fv,target}=J,t0=max?performance.now():0,mark=J.mark||(J.mark=new Int32Array(J.nv)),o=new Float64Array(4),nb=new Int32Array(J.nv);let it=0,mk=J.mk||0,live=J.live;
+ while(live>target&&J.hn){if(max&&(++it&31)===0&&performance.now()-t0>max){J.mk=mk;J.live=live;return;}const D=J.hd,c0=J.hc[0],a=D[0],b=D[1],va=D[2],vb=D[3];sp20Pop(J);if(dead[a]||dead[b]||ver[a]!==va||ver[b]!==vb)continue;const c=sp20Best(P,Q,a,b,o);if(c>c0+1e-12){sp20Push(J,c,a,b);continue;}
+  const x=o[1],y=o[2],z=o[3],Fa=VF[a],Fb=VF[b];if(sp20Flip(P,fv,alive,Fa,a,a,b,x,y,z)||sp20Flip(P,fv,alive,Fb,b,a,b,x,y,z))continue;   // 這條邊先不收；端點之後有變（鄰邊收縮）會再放回來
+  for(let u=0;u<Fb.length;u++){const f=Fb[u];if(!alive[f])continue;const q=f*3;if(fv[q]===a||fv[q+1]===a||fv[q+2]===a){alive[f]=0;live--;continue;}if(fv[q]===b)fv[q]=a;if(fv[q+1]===b)fv[q+1]=a;if(fv[q+2]===b)fv[q+2]=a;Fa.push(f);}
+  P[a*3]=x;P[a*3+1]=y;P[a*3+2]=z;const qa=a*10,qb=b*10;for(let k=0;k<10;k++)Q[qa+k]+=Q[qb+k];dead[b]=1;VF[b]=null;ver[a]++;let w=0,n=0;mk++;
+  for(let u=0;u<Fa.length;u++){const f=Fa[u];if(!alive[f])continue;Fa[w++]=f;const q=f*3;for(let k=0;k<3;k++){const v=fv[q+k];if(v!==a&&mark[v]!==mk){mark[v]=mk;nb[n++]=v;}}}Fa.length=w;
+  for(let u=0;u<n;u++){const v=nb[u];if(!dead[v])sp20Push(J,sp20Best(P,Q,a,v,o),a,v);}}
+ J.mk=mk;J.live=live;J.st=5;}
+function sp20QemOut(J){const{geo,nt,fv,alive,P,flat}=J;let m=0;for(let f=0;f<nt;f++)if(alive[f])m++;const T=new Int32Array(m);m=0;for(let f=0;f<nt;f++)if(alive[f])T[m++]=f;m*=3;const out=new THREE.BufferGeometry();
+ for(const k in geo.attributes){const A=geo.attributes[k],sz=A.itemSize,src=A.array,arr=new Float32Array(m*sz);let o=0;for(let u=0;u<T.length;u++)for(let v=0;v<3;v++){const i=T[u]*3+v;if(k==='position'){const q=fv[i]*3;arr[o]=P[q];arr[o+1]=P[q+1];arr[o+2]=P[q+2];}else for(let j=0;j<sz;j++)arr[o+j]=src[i*sz+j];o+=sz;}out.setAttribute(k,new THREE.BufferAttribute(arr,sz));}
+ if(flat&&out.attributes.normal){const P2=out.attributes.position.array,N2=out.attributes.normal.array;for(let i=0;i<m;i+=3){const a=i*3,b=a+3,c=a+6,ux=P2[b]-P2[a],uy=P2[b+1]-P2[a+1],uz=P2[b+2]-P2[a+2],vx=P2[c]-P2[a],vy=P2[c+1]-P2[a+1],vz=P2[c+2]-P2[a+2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;for(let k=0;k<3;k++){N2[a+k*3]=nx;N2[a+k*3+1]=ny;N2[a+k*3+2]=nz;}}}
+ out.computeBoundingSphere();out.userData.shared=true;return out;}
+const sp20Do=J=>{while(!J.step());return J.out;};
+{SP20.old.qem=c161Qem;SP20.old.dec=c161Dec;if(SP20.on){c161Qem=function(g,t,f){return sp20Do(sp20QemJob(g,t,f));};c161Dec=function(g,t,f,first){return sp20Do(sp20DecJob(g,t,f,first));};}}
+/* ---------- 車身、濕路倒影用的街景帶（[1.9-REF] r19Bake）：同一套算法、同樣先後（加總的順序不同，最後一位就會不同）。
+   省在：路的位置和方向先存成陣列、切三角形用自己的堆疊（不用 21 個參數的遞迴）、離路太遠或太高的一開始就不算顏色、同一點只查一次里程 ---------- */
+const SP20_BK={S:new Float64Array(16*64)};
+function sp20Near(){const N=pts.length;let x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;for(let i=0;i<N;i+=4){const p=pts[i];if(p.x<x0)x0=p.x;if(p.x>x1)x1=p.x;if(p.z<z0)z0=p.z;if(p.z>z1)z1=p.z;}
+ x0-=52;z0-=52;x1+=52;z1+=52;let c=4;while((x1-x0)/c*(z1-z0)/c>1e6)c*=1.4;const nx=Math.ceil((x1-x0)/c),nz=Math.ceil((z1-z0)/c),G=new Int32Array(nx*nz).fill(-1),B=new Float32Array(nx*nz).fill(1e9),R=Math.ceil(48/c),st=Math.max(1,Math.round(c/2));
+ for(let i=0;i<N;i+=st){const p=pts[i],a=(p.x-x0)/c,b=(p.z-z0)/c,ia=a|0,ib=b|0,v0=Math.max(0,ia-R),v1=Math.min(nx-1,ia+R),u1=Math.min(nz-1,ib+R);for(let u=Math.max(0,ib-R);u<=u1;u++){const dz=u+.5-b,dz2=dz*dz;let k=u*nx+v0;for(let v=v0;v<=v1;v++,k++){const dx=v+.5-a,q=dx*dx+dz2;if(q<B[k]){B[k]=q;G[k]=i;}}}}
+ const f=(x,z)=>{const a=(x-x0)/c|0,b=(z-z0)/c|0;return a<0||b<0||a>=nx||b>=nz?-1:G[b*nx+a];};f.x0=x0;f.z0=z0;f.c=c;f.nx=nx;f.nz=nz;f.G=G;return f;}
+function sp20Bake(){const t0=performance.now(),R=REF19,N=pts.length,H=R.H;R.wid=world.id;R.key=TOD.key;R.n=N;R.at=new Map();
+ const n=N*H*2,A=new Float32Array(n*4),E=new Float32Array(n*4),near=R.near=sp20Near(),DW=9,YV=1.1,gx0=near.x0,gz0=near.z0,gc=near.c,gnx=near.nx,gnz=near.nz,GG=near.G;let tri=0,spl=0;
+ const X=new Float64Array(N),Y=new Float64Array(N),Z=new Float64Array(N),SN=new Float64Array(N),CS=new Float64Array(N);for(let i=0;i<N;i++){const p=pts[i];X[i]=p.x;Y[i]=p.y;Z[i]=p.z;SN[i]=Math.sin(p.h);CS[i]=Math.cos(p.h);}
+ // 一小塊面積 ar（投影到路旁那面牆）；i0＝最近的里程、ad＝離路多遠、yy＝牆上的高度（都先算好了）
+ const put=(i0,s,d,ad,k,yy,ar,r,g,b,er,eg,eb)=>{const a=ar*k*k,w=a*k*k,sd=d>0?0:H,sf=s-.5,i=Math.floor(sf),j=Math.floor(yy),u=sf-i,v=yy-j;spl++;const rw=r*w,gw=g*w,bw=b*w,lit=er!==0||eg!==0||eb!==0,i0k=i>=0&&i<N,i1k=i>=-1&&i<N-1,u0=1-u,v0=1-v;
+  if(j>=0&&j<H){let q=((sd+j)*N+i)*4;if(i0k){const f=u0*v0;A[q]+=rw*f;A[q+1]+=gw*f;A[q+2]+=bw*f;A[q+3]+=w*f;E[q+3]+=a*f;if(lit){E[q]+=er*w*f;E[q+1]+=eg*w*f;E[q+2]+=eb*w*f;}}if(i1k){q+=4;const f=u*v0;A[q]+=rw*f;A[q+1]+=gw*f;A[q+2]+=bw*f;A[q+3]+=w*f;E[q+3]+=a*f;if(lit){E[q]+=er*w*f;E[q+1]+=eg*w*f;E[q+2]+=eb*w*f;}}}
+  if(j>=-1&&j<H-1){let q=((sd+j+1)*N+i)*4;if(i0k){const f=u0*v;A[q]+=rw*f;A[q+1]+=gw*f;A[q+2]+=bw*f;A[q+3]+=w*f;E[q+3]+=a*f;if(lit){E[q]+=er*w*f;E[q+1]+=eg*w*f;E[q+2]+=eb*w*f;}}if(i1k){q+=4;const f=u*v;A[q]+=rw*f;A[q+1]+=gw*f;A[q+2]+=bw*f;A[q+3]+=w*f;E[q+3]+=a*f;if(lit){E[q]+=er*w*f;E[q+1]+=eg*w*f;E[q+2]+=eb*w*f;}}}};
+ const S=SP20_BK.S,NB=Math.ceil(N/16)+1,GB=new Float32Array(NB*8);let SP=2.2,cr=0,cg=0,cb=0,m1=null,m2=null;
+ const px=(t,u,v)=>{const S=t.S;let a=u-Math.trunc(u)+1,b=v-Math.trunc(v)+1;a-=Math.floor(a);b-=Math.floor(b);const vv=b*S|0;return((t.fy?S-1-vv:vv)*S+(a*S|0))*4;};   // ＝((u%1)+1)%1，不用很慢的浮點取餘數
+ // 切成小塊、一塊一塊放進牆上（S 的前 16 格＝要切的三角形）；堆疊順序＝原本遞迴的順序。顏色等到真的有一塊要放才算（col）
+ const walk=(col)=>{let sp=1,ok=false;S[15]=0;
+  while(sp>0){const o=--sp*16,x0=S[o],y0=S[o+1],z0=S[o+2],x1=S[o+3],y1=S[o+4],z1=S[o+5],x2=S[o+6],y2=S[o+7],z2=S[o+8],lv=S[o+15];
+   const e=Math.max(Math.abs(x0-x1)+Math.abs(y0-y1)+Math.abs(z0-z1),Math.abs(x1-x2)+Math.abs(y1-y2)+Math.abs(z1-z2),Math.abs(x2-x0)+Math.abs(y2-y0)+Math.abs(z2-z0)),x=(x0+x1+x2)/3,z=(z0+z1+z2)/3,ga=(x-gx0)/gc|0,gb=(z-gz0)/gc|0,i0=ga<0||gb<0||ga>=gnx||gb>=gnz?-1:GG[gb*gnx+ga];
+   if(e<30){if(i0<0)continue;if(e>1.5){const q=(x-X[i0])*CS[i0]-(z-Z[i0])*SN[i0];if(q>30+e*.6||q<-30-e*.6)continue;}}   // 離路太遠的不用切
+   if(e>SP&&lv<5){const u0=S[o+9],v0=S[o+10],u1=S[o+11],v1=S[o+12],u2=S[o+13],v2=S[o+14],xa=(x0+x1)/2,ya=(y0+y1)/2,za=(z0+z1)/2,ua=(u0+u1)/2,va=(v0+v1)/2,xb=(x1+x2)/2,yb=(y1+y2)/2,zb=(z1+z2)/2,ub=(u1+u2)/2,vb=(v1+v2)/2,xc=(x2+x0)/2,yc=(y2+y0)/2,zc=(z2+z0)/2,uc=(u2+u0)/2,vc=(v2+v0)/2,l=lv+1;let q=o;
+    S[q]=xa;S[q+1]=ya;S[q+2]=za;S[q+3]=xb;S[q+4]=yb;S[q+5]=zb;S[q+6]=xc;S[q+7]=yc;S[q+8]=zc;S[q+9]=ua;S[q+10]=va;S[q+11]=ub;S[q+12]=vb;S[q+13]=uc;S[q+14]=vc;S[q+15]=l;q+=16;
+    S[q]=xc;S[q+1]=yc;S[q+2]=zc;S[q+3]=xb;S[q+4]=yb;S[q+5]=zb;S[q+6]=x2;S[q+7]=y2;S[q+8]=z2;S[q+9]=uc;S[q+10]=vc;S[q+11]=ub;S[q+12]=vb;S[q+13]=u2;S[q+14]=v2;S[q+15]=l;q+=16;
+    S[q]=xa;S[q+1]=ya;S[q+2]=za;S[q+3]=x1;S[q+4]=y1;S[q+5]=z1;S[q+6]=xb;S[q+7]=yb;S[q+8]=zb;S[q+9]=ua;S[q+10]=va;S[q+11]=u1;S[q+12]=v1;S[q+13]=ub;S[q+14]=vb;S[q+15]=l;q+=16;
+    S[q]=x0;S[q+1]=y0;S[q+2]=z0;S[q+3]=xa;S[q+4]=ya;S[q+5]=za;S[q+6]=xc;S[q+7]=yc;S[q+8]=zc;S[q+9]=u0;S[q+10]=v0;S[q+11]=ua;S[q+12]=va;S[q+13]=uc;S[q+14]=vc;S[q+15]=l;sp+=4;continue;}
+   if(i0<0)continue;const y=(y0+y1+y2)/3,ax=(y1-y0)*(z2-z0)-(z1-z0)*(y2-y0),az=(x1-x0)*(y2-y0)-(y1-y0)*(x2-x0),fx=SN[i0],fz=CS[i0],nl=Math.abs(ax*fz-az*fx)*.5;if(nl<.0004)continue;
+   const qx=x-X[i0],qz=z-Z[i0],d=qx*fz-qz*fx,ad=Math.abs(d);if(ad<4.2||ad>30)continue;const k=DW/ad,yy=YV+(y-Y[i0]-YV)*k-.5;if(yy<-.5||yy>H-.5)continue;
+   if(!ok){ok=true;if(col)col();}let r=cr,g=cg,b=cb,er=0,eg=0,eb=0;if(m1||m2){const u=(S[o+9]+S[o+11]+S[o+13])/3,v=(S[o+10]+S[o+12]+S[o+14])/3;if(m1){const k2=px(m1,u,v),c=m1.o;if(c[k2+3]<.3)continue;r*=c[k2];g*=c[k2+1];b*=c[k2+2];}if(m2){const k2=px(m2,u,v),c=m2.o;er=c[k2];eg=c[k2+1];eb=c[k2+2];}}
+   put(i0,i0+qx*fx+qz*fz,d,ad,k,yy,nl*.8,r,g,b,er,eg,eb);}};
+ const MM=new THREE.Matrix4();
+ world.updateMatrixWorld();world.traverse(o=>{if(!o.isMesh||!o.geometry||!o.visible||o===VISG.mesh)return;const m=Array.isArray(o.material)?o.material[0]:o.material,g=o.geometry,PA=g.attributes.position;if(!m||m.transparent||m.isShaderMaterial||!PA||m===MAT.mark)return;
+  const C=m.vertexColors&&g.attributes.color,U=g.attributes.uv,mc=m.color||{r:1,g:1,b:1},few=(g.index?g.index.count:PA.count)<600&&!o.isInstancedMesh;m1=m.map&&U?r19Atlas(m.map,few):null;
+  if(o.isInstancedMesh){   // 樹：外形當成橢圓，顏色取平均
+   if(!(m===MAT.tree||m===MAT.birch||o.userData.s2t||o.userData.r2t))return;if(!g.boundingBox)g.computeBoundingBox();const bb=g.boundingBox,h=bb.max.y-bb.min.y,w=(bb.max.x-bb.min.x)*.8;if(h<1.5)return;let r=0,gg=0,b=0,c=0;const st=Math.max(1,PA.count/64|0);
+   for(let i=0;i<PA.count;i+=st){let k=1,q=1,e=1;if(m1){const a=px(m1,U.getX(i),U.getY(i));if(m1.o[a+3]<.3)continue;k=m1.o[a];q=m1.o[a+1];e=m1.o[a+2];}r+=k*(C?C.getX(i):1);gg+=q*(C?C.getY(i):1);b+=e*(C?C.getZ(i):1);c++;}
+   if(!c)return;r*=mc.r/c;gg*=mc.g/c;b*=mc.b/c;for(let i=0;i<o.count;i++){o.getMatrixAt(i,MM);const e=MM.elements,sy=Math.hypot(e[4],e[5],e[6]),sx=Math.hypot(e[0],e[1],e[2]);if(sy<.05)continue;const hh=h*sy,ww=Math.min(8,w*sx),i0=near(e[12],e[14]);if(i0<0)continue;const fx=SN[i0],fz=CS[i0],ad=Math.abs((e[12]-X[i0])*fz-(e[14]-Z[i0])*fx);if(ad<4.2||ad>30)continue;const pk=Math.min(1,DW/ad),ny=Math.max(2,Math.min(14,Math.ceil(hh*pk))),nx=Math.max(1,Math.ceil(ww*pk));
+    for(let j=0;j<ny;j++){const f=(j+.5)/ny,hw=f<.2?.25:Math.sqrt(Math.max(0,1-Math.pow((f-.55)/.5,2))),y=e[13]+f*hh;for(let q=0;q<nx;q++){const a=((q+.5)/nx-.5)*2;if(Math.abs(a)>hw)continue;const l=a*ww/2,x=e[12]+fx*l,z=e[14]+fz*l,j0=near(x,z);if(j0<0)continue;const f1=SN[j0],f2=CS[j0],qx=x-X[j0],qz=z-Z[j0],d=qx*f2-qz*f1,a2=Math.abs(d);if(a2<4.2||a2>30)continue;const k=DW/a2,yy=YV+(y-Y[j0]-YV)*k-.5;if(yy<-.5||yy>H-.5)continue;put(j0,j0+qx*f1+qz*f2,d,a2,k,yy,hh/ny*ww/nx*.9,r,gg,b,0,0,0);}}}return;}
+  const ter=m===MAT.terrain,road=m===MAT.road||m===MAT.roadGloss||m===MAT.roadWet,I=g.index,cnt=I?I.count:PA.count,e=o.matrixWorld.elements;m2=m.emissiveMap&&U&&!few?r19Atlas(m.emissiveMap):null;if(PA.data)return;
+  const PP=PA.array,ix=I&&I.array,ua=U&&U.array,q=C&&C.array,z=C?C.itemSize:0,e0=e[0],e1=e[1],e2=e[2],e4=e[4],e5=e[5],e6=e[6],e8=e[8],e9=e[9],e10=e[10],e12=e[12],e13=e[13],e14=e[14],mr=mc.r,mg=mc.g,mb=mc.b;if(ter)m1=null;
+  let a=0,b=0,c=0;const col=()=>{cr=mr;cg=mg;cb=mb;if(q){cr*=(q[a*z]+q[b*z]+q[c*z])/3;cg*=(q[a*z+1]+q[b*z+1]+q[c*z+1])/3;cb*=(q[a*z+2]+q[b*z+2]+q[c*z+2])/3;}};
+  const st=(ter?2:1)*3;SP=ter?6:2.2;for(let i=0;i<cnt;i+=st){a=ix?ix[i]:i;b=ix?ix[i+1]:i+1;c=ix?ix[i+2]:i+2;tri++;
+   if(road&&tri%3)continue;   // 路面只取三分之一的顏色
+   {const j=a*3,x=PP[j],y=PP[j+1],w=PP[j+2];S[0]=e0*x+e4*y+e8*w+e12;S[1]=e1*x+e5*y+e9*w+e13;S[2]=e2*x+e6*y+e10*w+e14;}
+   if((road||ter)&&tri%3===0){const i0=near(S[0],S[2]);if(i0>=0){col();const G=(i0>>4)*8+(road?0:4);GB[G]+=cr;GB[G+1]+=cg;GB[G+2]+=cb;GB[G+3]++;}}if(road)continue;
+   {const j=b*3,x=PP[j],y=PP[j+1],w=PP[j+2];S[3]=e0*x+e4*y+e8*w+e12;S[4]=e1*x+e5*y+e9*w+e13;S[5]=e2*x+e6*y+e10*w+e14;}{const j=c*3,x=PP[j],y=PP[j+1],w=PP[j+2];S[6]=e0*x+e4*y+e8*w+e12;S[7]=e1*x+e5*y+e9*w+e13;S[8]=e2*x+e6*y+e10*w+e14;}
+   if(ua){S[9]=ua[a*2];S[10]=ua[a*2+1];S[11]=ua[b*2];S[12]=ua[b*2+1];S[13]=ua[c*2];S[14]=ua[c*2+1];}walk(col);}});
+ R.xw=r19Cross(near);
+ // 隧道：兩側、上方都是牆
+ R.tun=null;const Tn=L.tunnel;if(Tn&&Tn.s0!=null)R.tun=[Tn.s0,Tn.s1];else{const r=(L.rules||[]).find(x=>x.k==='tunnel');if(r)R.tun=[r.s,r.s+r.len];}
+ if(R.tun)for(let i=Math.max(0,Math.ceil(R.tun[0]));i<Math.min(N,R.tun[1]);i++)for(let j=0;j<H*2;j++){const q=(j*N+i)*4,k=(j%H)<3?1:.55,l=Math.abs((i%12)-6)<1.2&&(j%H)>=4&&(j%H)<6?1:0;A[q]=.34*k;A[q+1]=.31*k;A[q+2]=.27*k;A[q+3]=1;E[q]=.16*k+l;E[q+1]=.14*k+l*.85;E[q+2]=.11*k+l*.6;E[q+3]=9;}
+ for(let q=0;q<2;q++){let l=null;for(let pass=0;pass<2;pass++)for(let i=pass?NB-1:0;pass?i>=0:i<NB;pass?i--:i++){const o=i*8+q*4;if(GB[o+3]>0){if(GB[o+3]!==1){for(let k=0;k<3;k++)GB[o+k]/=GB[o+3];GB[o+3]=1;}l=o;}else if(l!=null){for(let k=0;k<3;k++)GB[o+k]=GB[l+k];if(pass)GB[o+3]=1;}else if(pass){GB[o]=.2;GB[o+1]=.22;GB[o+2]=q?.12:.2;}}}R.gb=GB;R.nb=NB;
+ // 存成：顏色（線性、0–1）＋遮住的比例；發光另外一份
+ const B=new Uint8Array(n*4),M=new Uint8Array(n*3);for(let q=0,o=0;q<n;q++,o+=4){const w=A[o+3];if(w<=1e-6)continue;for(let k=0;k<3;k++){B[o+k]=Math.min(255,Math.sqrt(A[o+k]/w)*255);const v=E[o+k];if(v!==0)M[q*3+k]=Math.min(255,Math.sqrt(Math.min(1,v/w))*255);}B[o+3]=255*(1-Math.exp(-1.6*E[o+3]));}
+ if(SP20.on)sp20Upload(B,M);else r19Upload(B,M);R.at=R.cb=null;R.stat={ms:+(performance.now()-t0).toFixed(1),tri,spl,N};}
+// 照光算成最後的顏色：上下抹開只算有東西的高度（空的加進去還是 0）
+function sp20Upload(B,M){const R=REF19,H=R.H,N=R.n,W=R.W=Math.min(N,renderer.capabilities.maxTextureSize||4096),D=new Uint8Array(W*64*4),ei=TOD.key==='night'?1:TOD.key==='dusk'?.8:TOD.key==='dawn'?.5:.12,wet=ei>.7?3.2:1,cL=[0,0,0],cR=[0,0,0],col=new Float32Array(H*4),nz=new Int32Array(H),fr=Math.fround;
+ for(let x=0;x<W;x++){const p=pts[x];if(!(x&3)){const lx=Math.cos(p.h),lz=-Math.sin(p.h);r19Light(cL,-lx,-lz);r19Light(cR,lx,lz);}
+  for(let sd=0;sd<2;sd++){const c=sd?cR:cL,c0=c[0],c1=c[1],c2=c[2];let any=0;for(let j=0;j<H;j++){const q=(sd*H+j)*N+x,o=q*4,m=q*3,a=B[o+3]/255;if(!a)continue;nz[any++]=j;const t=((sd*H+j)*W+x)*4,g=j<1?.7:1,z=j*4;
+     let al=B[o]/255,em=M[m]/255,l=al*al*c0,e=em*em*ei;col[z]=(l+e*wet)*a;D[t]=Math.min(255,Math.sqrt((l*g+e)*a)*255);al=B[o+1]/255;em=M[m+1]/255;l=al*al*c1;e=em*em*ei;col[z+1]=(l+e*wet)*a;D[t+1]=Math.min(255,Math.sqrt((l*g+e)*a)*255);al=B[o+2]/255;em=M[m+2]/255;l=al*al*c2;e=em*em*ei;col[z+2]=(l+e*wet)*a;D[t+2]=Math.min(255,Math.sqrt((l*g+e)*a)*255);col[z+3]=a;D[t+3]=a*255;}
+   if(any)for(let j=0;j<H;j++){let r=0,g=0,b=0,a=0;const G=j*H;for(let u=0;u<any;u++){const k=nz[u],f=R19_G[G+k],z=k*4;r=fr(r+col[z]*f);g=fr(g+col[z+1]*f);b=fr(b+col[z+2]*f);a=fr(a+col[z+3]*f);}const t=((32+sd*H+j)*W+x)*4;D[t]=Math.min(255,Math.sqrt(r)*255);D[t+1]=Math.min(255,Math.sqrt(g)*255);D[t+2]=Math.min(255,Math.sqrt(b)*255);D[t+3]=a*255;}}}
+ if(R.tex)R.tex.dispose();const t=R.tex=visNoRand(()=>new THREE.DataTexture(D,W,64,THREE.RGBAFormat));t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;R19_U.r19T.value=t;R.lum=r19Lum()||1;R.ups++;R.mb=+(W*64*4*1.34/1048576).toFixed(2);}
+try{window.__dojo.sp20={SP20,qem:sp20QemJob,dec:sp20DecJob,run:sp20Do};}catch(e){}
+/* ===== [2.0-SPEED] end ===== */
 /* ===== [1.8.1-FLICK] 畫面不要閃：反鋸齒、解析度不來回跳、遠處的雜訊淡掉 =====
    使用者（iPhone 1.8.0）：「有什麼辦法 畫質好 效能也好 畫面都要閃？」原因照閃爍計（tools/flick/）排：
    ⓪ 高畫質、極高：整片路面、草地、房子的顏色每一格在「偏藍／偏黃」之間換一次（1.1 起就有；30 fps 時最明顯）。
