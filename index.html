@@ -43861,7 +43861,7 @@ function r20Tri(P,ip,sp,N,iN,sn,C,ic,sc,U,iu,su,W,hg){const ny=N[iN+1],y=(P[ip+1
  if(U&&hg){const u=(U[iu]+U[iu+su]+U[iu+2*su])/3,v=(U[iu+1]+U[iu+su+1]+U[iu+2*su+1])/3;if(u>hg[0]&&u<hg[2]&&v>hg[1]&&v<hg[3]){const m=[.86,.50,1.0],sn2=ny>.4;for(let q=0;q<3;q++){const j=ic+q*sc;if(sn2){C[j]=R20_S[0];C[j+1]=R20_S[1];C[j+2]=R20_S[2];U[iu+q*su]=W[0];U[iu+q*su+1]=W[1];}else for(let e=0;e<3;e++)C[j+e]*=m[e];}return;}}   // 生垣的貼圖本身是綠的：壓暗、去綠，上面蓋雪
  const grn=g>r*1.03&&g>b*1.1;let c=null;
  if(!grn&&ny>.7&&y<.6)for(const q of R20.pav){const k=r/q[0];if(k>.9&&k<1.4&&Math.abs(g-q[1]*k)<.012&&Math.abs(b-q[2]*k)<.012){const t=q[3]*(.72+.5*r20H(Math.round(P[ip]/2.5),0,Math.round(P[ip+2]/2.5)));for(let e=0;e<3;e++){const j=ic+e*sc;C[j]=lerp(r*.8,.80,t);C[j+1]=lerp(g*.82,.84,t);C[j+2]=lerp(b*.9,.90,t);}return;}}   // 掃過的人行道：還留一層薄雪
- if(grn){if(y<.4&&ny>.7)c=R20_S;else if(ny>.1)c=[.80,.85,.91];else{const l=(r+g+b)/3,k=.62;for(let q=0;q<3;q++){const j=ic+q*sc;const m=(C[j]+C[j+1]+C[j+2])/3;C[j]=m*k+.10;C[j+1]=m*k+.115;C[j+2]=m*k+.125;}return;}}
+ if(grn){if(y<.4&&ny>.7)c=R20_S;else if(ny>.1)c=ny>.6?R20_S:[.80,.85,.91];else{const l=(r+g+b)/3,k=.62;for(let q=0;q<3;q++){const j=ic+q*sc;const m=(C[j]+C[j+1]+C[j+2])/3;C[j]=m*k+.10;C[j+1]=m*k+.115;C[j+2]=m*k+.125;}return;}}
  else if(ny>.7&&y<.32){if(!(r<.46&&r>b*1.55||R20.gnd.some(q=>Math.abs(q[0]-r)<.02&&Math.abs(q[1]-g)<.02&&Math.abs(q[2]-b)<.02)))return;c=R20_S;}
  else if(ny>.4&&y>.42)c=R20_S;
  else if(ny<=.7&&ny>-.3&&Math.max(P[ip+1],P[ip+sp+1],P[ip+2*sp+1])<.2&&R20.gnd.some(q=>{const k=r/q[0];return k>.45&&k<1.15&&Math.abs(g-q[1]*k)<.02&&Math.abs(b-q[2]*k)<.02;}))c=[.80,.84,.90];
@@ -43869,10 +43869,12 @@ function r20Tri(P,ip,sp,N,iN,sn,C,ic,sc,U,iu,su,W,hg){const ny=N[iN+1],y=(P[ip+1
  const k=.97;for(let q=0;q<3;q++){const j=ic+q*sc;C[j]=c[0]*k;C[j+1]=c[1]*k;C[j+2]=c[2]*k;if(U&&!(grn&&y>=.4)){U[iu+q*su]=W[0];U[iu+q*su+1]=W[1];}}}
 function r20Buf(A,st,W,hg){for(let i=0;i+st*3<=A.length;i+=st*3)r20Tri(A,i,st,A,i+3,st,A,i+6,st,st>9?A:null,i+9,st,W,hg);}
 function r20Grn(A,st,hg){const W=r20Cell(V25_UV.white);for(let i=0;i+st*3<=A.length;i+=st*3){let k=A[i+7]>A[i+6]*1.03&&A[i+7]>A[i+8]*1.1;if(!k&&hg&&st>9){const u=(A[i+9]+A[i+9+st]+A[i+9+2*st])/3,v=(A[i+10]+A[i+10+st]+A[i+10+2*st])/3;k=u>hg[0]&&u<hg[2]&&v>hg[1]&&v<hg[3];}if(k)r20Tri(A,i,st,A,i+3,st,A,i+6,st,st>9?A:null,i+9,st,W,hg);}}
+// 貼地的薄板（店門口、停車格、院子）常常兩三塊疊在同一個高度 → 依顏色差 0.3～2 公分，雪在最上面（3 公分），不會閃
+function r20Lift(A,st){for(let i=0;i+st*3<=A.length;i+=st*3){if(A[i+4]<.9)continue;const a=A[i+1],b=A[i+st+1],c=A[i+2*st+1];if(a<-.005||a>.026||b<-.005||b>.026||c<-.005||c>.026)continue;const l=A[i+6]*.5+A[i+7]*.8+A[i+8]*.3,sn=R20.b&&A[i+6]>.8&&A[i+8]>.9,y=sn?.03:.003+.018*((l*53.7)%1);A[i+1]=a+y;A[i+st+1]=b+y;A[i+2*st+1]=c+y;}}
 const r20Cell=u=>[(u[0]+u[2])/2,(u[1]+u[3])/2];
 R20.pav=[['#a39b90',.52],['#9a9388',.52],['#aca59a',.52],['#c9a23a',.30],['#c2bfb8',.60]].map(q=>[...v25c(q[0]),q[1]]);
 R20.gnd=['#7a776f','#a8a296','#9c968a','#b0aa9c','#8a8884','#8a8c8a'].map(h=>v25c(h));
-{const _v=v25Meshes;v25Meshes=function(){if(R20.b&&V25.ch)try{const W=r20Cell(V25_UV.white);for(const c of V25.ch.values()){for(const a of c.T)r20Buf(a,11,W,HQ_UV.hedge);for(const a of c.L)r20Buf(a,9,W);}}catch(e){r20Log(e,'v25');}return _v.apply(this,arguments);};
+{const _v=v25Meshes;v25Meshes=function(){if(R20.b&&V25.ch)try{const W=r20Cell(V25_UV.white);for(const c of V25.ch.values()){for(const a of c.T)r20Buf(a,11,W,HQ_UV.hedge);for(const a of c.L)r20Buf(a,9,W);}}catch(e){r20Log(e,'v25');}if((R20.b||R20.sb)&&V25.ch)for(const c of V25.ch.values()){for(const a of c.T)r20Lift(a,11);for(const a of c.L)r20Lift(a,9);}return _v.apply(this,arguments);};
  const _m=v21sMesh;v21sMesh=function(parts,mat,kind){if(R20.b&&kind==='L')try{for(const a of parts)r20Buf(a,9);}catch(e){r20Log(e,'v21');}return _m.apply(this,arguments);};
  const _s=s2End0;s2End0=function(){if(R20.b&&S2.on&&S2.ch)try{const W=r20Cell(s2UV('white')),hg=s2UV('hedge');for(const c of S2.ch.values()){const B=c.B;for(let v=0;v+3<=B.P.length/3;v+=3)r20Tri(B.P,v*3,3,B.N,v*3,3,B.C,v*3,3,B.U,v*2,2,W,hg);}}catch(e){r20Log(e,'s2');}return _s.apply(this,arguments);};}
 // 屋頂的雪：照屋頂的形狀再蓋一層，厚約 28 公分，前後凸出屋簷一點
@@ -44090,8 +44092,8 @@ function r20Post(lv){const t0=performance.now();R20.grp=null;R20.world=world;R20
 // 冬天市區關：小路轉角的雪堆撞得到（看得到＝撞得到）。只管路口開放區裡、車道外、小路以外的那兩個轉角
 {const _w=wallAt;wallAt=function(s,d){const r=_w(s,d);if(r||!L||R20.off||!R20.J.length||R20.Jp!==pts)return r;const ad=Math.abs(d);if(ad<=BANK)return r;for(const J of R20.J){if(!J.win||J.nose>9)continue;const v=s-J.s,a=Math.abs(v);if(a>7.2||a<=5.15)continue;WA.ax=1;WA.sgn=v>0?1:-1;WA.p=a-5.15;WA.kind='snow';const q=ad-BANK;if(q<WA.p){WA.ax=0;WA.sgn=d>0?1:-1;WA.p=q;}return true;}return r;};}
 /* 建世界：排在其他段落外面、[1.8.1-FLICK] 裡面 */
-queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(lv){R20.Jp=null;R20.J=[];if(r20Is(lv)){R20.sum=r20Sum();R20.win=!R20.sum;R20.b=R20.win&&!R20.off&&R20.F.town?1:0;}else{R20.win=false;R20.b=0;}
-  try{const r=_b.apply(this,arguments);R20.built=r20Is(lv)?(R20.sum?'other':'winter'):null;try{r20Post(lv);}catch(e){r20Log(e,'post');}return r;}finally{R20.b=0;}};}))));
+queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(lv){R20.Jp=null;R20.J=[];if(r20Is(lv)){R20.sum=r20Sum();R20.win=!R20.sum;R20.b=R20.win&&!R20.off&&R20.F.town?1:0;R20.sb=R20.sum&&!R20.off?1:0;}else{R20.win=false;R20.b=R20.sb=0;}
+  try{const r=_b.apply(this,arguments);R20.built=r20Is(lv)?(R20.sum?'other':'winter'):null;try{r20Post(lv);}catch(e){r20Log(e,'post');}return r;}finally{R20.b=R20.sb=0;}};}))));
 // 冬天「依關卡」的天氣：前段雪停了，600 m 以後慢慢開始下（跟路面、文字一致）；自己選小雪／大雪就照選的
 {const _u=updateSnow;updateSnow=function(){const r=_u.apply(this,arguments);if(L===RULES_LV&&!R20.sum&&!R20.off&&VISW.sel==='auto'){const n=flakeGeo.drawRange.count,k=state==='menu'?0:r20Sm(560,980,sim.s);if(n>0&&n<1e8)flakeGeo.setDrawRange(0,Math.round(n*k));}return r;};}
 try{window.__r20=R20;R20.api={r20Sum,r20Js,r20Fill,r20Free,r20ZoneD,sync:r20Sync};}catch(e){}
