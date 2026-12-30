@@ -22,8 +22,9 @@ const LIB=`window.__r16=(()=>{const D=window.__dojo,E=window.__ev;const c=D.sim,
    D.runFrame(1/60,{thr,brk,steer:Math.max(-1,Math.min(1,sg*e*2.2))});t+=1/60;if(((t*60)|0)%30===0)quiet();/* 車流會再生成（路線關後方來車）：一直清掉 */if(c.onWall)w++;if(c.crashKind&&!crash)crash=c.crashKind;}
   return{t:+t.toFixed(1),i,n:W.length,wall:w,crash,d:+c.d.toFixed(2),s:+c.s.toFixed(1),state:D.state(),pend:pend()};};
  return{D,E,c,place,posAt,locate,wrap,start,quiet,path,pend,steerSign};})();`;
-// 高畫質設定第一次載入會重新整理一次：等頁面穩定再放共用函式
-const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev,null,{timeout:300000});await pg.waitForTimeout(1500);await pg.evaluate(LIB);return;}catch(e){console.log('lib retry',String(e).slice(0,200));await pg.waitForTimeout(3000);}}throw new Error('lib');};
+// [1.9.2] 後面加 ;0：不要把整包（裡面有整個 __dojo）傳回來。1.9.1 就要傳 24 秒，選單空檔先建好車之後更大、傳不回來，
+//   Playwright 會說成「Execution context was destroyed… navigation」——頁面其實沒有重新載入
+const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev,null,{timeout:300000});await pg.waitForTimeout(1500);await pg.evaluate(LIB+';0');return;}catch(e){console.log('lib retry',String(e).slice(0,200));await pg.waitForTimeout(3000);}}throw new Error('lib');};
 (async()=>{const errs=[];
  // ================= summer =================
  // route：非冬季熱門路線（沖繩、九州、富士、京都、日光2）同一套檢查；季節設定冬天也一樣（路線的季節是固定的）
