@@ -1,0 +1,6 @@
+// 每一關：點下去同步卡多久、第一幀多久（HQ=off|on|ultra）；印 JSON 給 load.js 的預設時間表參考
+const {open}=require('../hq/lib');
+(async()=>{const HQ=process.env.HQ||'on',{br,pg,errs}=await open(390,844,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQ,car:'yaris',region:'tw'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');window.__IAP_TEST_UNLOCK=1;`});
+ await pg.waitForTimeout(2500);const keys=(process.env.LV||'').split(',').filter(Boolean),all=await pg.evaluate(()=>window.__dojo.LEVELS.map(l=>l.key));const O={};
+ for(const k of keys.length?keys:all){const r=await pg.evaluate(async k=>{const D=window.__dojo,E=window.__ev,raf=()=>new Promise(r=>requestAnimationFrame(()=>r(performance.now()))),i=D.LEVELS.findIndex(l=>l.key===k);const t0=performance.now();try{E('openBrief')(i);}catch(e){return String(e);}const t1=performance.now(),a=await raf(),b=await raf();return[Math.round(t1-t0),Math.round(a-t1),Math.round(b-a),!!D.LEVELS[i].quiz,E('L.key'),D.state()];},k);O[k]=r;console.log(k,JSON.stringify(r));await pg.evaluate(()=>window.__ev('openMenu')());await pg.waitForTimeout(150);}
+ console.log('errs',errs.slice(0,3));await br.close();})();

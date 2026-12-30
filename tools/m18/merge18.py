@@ -93,6 +93,11 @@ def check():
     if r.returncode:raise SystemExit(r.stderr[-1500:]+'\n檢查沒過')
     tags=re.findall(r'/\* ===== \[([^\]]+)\] end ===== \*/',s);assert len(tags)==len(set(tags)),'區塊重複'
     last=[t for t in tags if t in LAST];assert tags[len(tags)-len(last):]==last,('[1.8.1-FLICK] 要在最後面',tags[-3:]);tags=tags[:len(tags)-len(last)]   # 閃爍段包在最外層，一定放在 1.8 段落後面
+    v20=[t for t in tags if t.startswith('2.0-')];assert tags[len(tags)-len(v20):]==v20,('2.0 的段落要放在 1.9 後面、[1.8.1-FLICK] 前面',tags[-8:]);tags=tags[:len(tags)-len(v20)]   # 1.9.2：原始檔在 tools/<小寫名稱>20/
+    for t in v20:
+        d='tools/'+t[4:].lower()+'20'
+        if os.path.exists(d+'/inject.py'):DIRS[t]=d;assert src(t),('區塊和原始檔不一樣（改了 index.html 沒改原始檔？）',t)
+        else:print('  ⚠ 找不到',d+'/inject.py，沒比',t)
     v19=[t for t in tags if t.startswith('1.9-')];assert tags[len(tags)-len(v19):]==v19,('1.9 的段落要放在 1.8 後面、[1.8.1-FLICK] 前面',tags[-8:]);tags=tags[:len(tags)-len(v19)]
     O19=['START','AMB','RATE','TRIP','GND','BLD','REF','SURF','ANI','RAIL','ASO','DEMO','TIPS'];assert [t[4:] for t in v19]==[t for t in O19 if '1.9-'+t in v19],('1.9 段落順序不對或重複（python3 tools/m19/order19.py 重排）',v19)
     for t in v19:   # 1.9：原始檔在 tools/<小寫名稱>19/（有 inject.py 的才比）
@@ -104,7 +109,7 @@ def check():
     for t,d in LAST.items():
         if t in last:DIRS[t]=d;assert src(t),('區塊和原始檔不一樣',t)
     if '1.8-MERGE' in mine:assert blk(s,'1.8-MERGE')==rd('tools/m18/merge18_block.js').rstrip('\n')+'\n','[1.8-MERGE] 和 merge18_block.js 不一樣'
-    print('1.8 段落',mine,'1.9 段落',v19)
+    print('1.8 段落',mine,'1.9 段落',v19,'2.0 段落',v20)
 if __name__=='__main__':
     k=sys.argv[1] if len(sys.argv)>1 else ''
     if k=='check':check();print('OK');sys.exit()
