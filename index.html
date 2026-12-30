@@ -44027,6 +44027,7 @@ function r20Store(C,R){const B=C.TB,hw=7,hd=4.5;v25Bldg(C,R,{w:14,dp:9,fl:1,fh:3
 /* ---------- 5. 小路兩旁、平交道旁、路口四周的房子（跟街上同一套房子，併進同一批區塊，不多畫） ---------- */
 // 在任意位置放一間：x,z＝中心，fx,fz＝正面朝哪（單位向量），y0＝地面
 function r20Prop(s,x,z,fx,fz,y0,prio,fn){return v21sProp(clamp(s,16,totalLen-16),13,prio,C=>{const T=a=>[x+a[0]*fz+a[2]*fx,y0+a[1],z-a[0]*fx+a[2]*fz];Object.assign(C,{T,y0,x,z,Xx:fz,Xz:-fx,Zx:fx,Zz:fz});return fn(C);},0);}
+const R20_BR={s:1205.15,len:150,half:2.5};   // 鐵道橋（[1.5-CARS15] 的 R15，在它自己的區塊裡，這裡抄一份位置）
 const R20_CO=[];   // 不能蓋房子的長條：[x,z,ux,uz,長,半寬]
 function r20Free(x,z,w,dp,fx,fz){const hw=w/2,hd=dp/2,Q=[[0,0],[1,1],[1,-1],[-1,1],[-1,-1],[0,1],[0,-1],[1,0],[-1,0]].map(([a,b])=>[x+a*hw*fz+b*hd*fx,z-a*hw*fx+b*hd*fz]);
  for(const[px,pz]of Q){for(let j=0;j<pts.length;j+=3){const dx=pts[j].x-px,dz=pts[j].z-pz;if(dx*dx+dz*dz<60)return false;}
@@ -44055,7 +44056,7 @@ function r20Poles(s,P,sd,t0,t1,w,y){let prev=null;for(let t=t0;t<=t1;t+=29){cons
 // 地面多高：這一關整條是平的，路邊那幾欄的高度也是固定的 → 直接算，不用一間一間往下打射線（蓋場景省約四分之一的時間）
 const R20_GD=[3.85,4.0,4.35,4.9,5.6,6.6,7.6],R20_GH=[.06,.22,.38,.36,.22,.06,0];
 function r20Gy(s,d){const a=Math.abs(d),y=pts[clamp(Math.round(s),0,pts.length-1)].y;if(a>=7.6||a<3.85)return y-.03;if(inCrossing(s))return y;const D=R20.b?R20_BD:R20_GD,H=R20.b?R20_BH:R20_GH;let c=0;while(c<D.length-2&&D[c+1]<a)c++;return y+lerp(H[c],H[c+1],(a-D[c])/(D[c+1]-D[c]));}
-queueMicrotask(()=>{const _p=v21sPrep;v21sPrep=function(lv){const r=_p.apply(this,arguments);if(r20Is(lv)&&!R20.off&&R20.F.town){V21S.gy=r20Gy;for(let d=9;d<R15.len;d+=6)for(const sd of[1,-1])V21S.mark(R15.s,sd*d,5.5);}return r;};});   // 鐵道橋的路堤先佔位：房子不要蓋在路堤上
+queueMicrotask(()=>{const _p=v21sPrep;v21sPrep=function(lv){const r=_p.apply(this,arguments);if(r20Is(lv)&&!R20.off&&R20.F.town){V21S.gy=r20Gy;for(let d=9;d<R20_BR.len;d+=6)for(const sd of[1,-1])V21S.mark(R20_BR.s,sd*d,5.5);}return r;};});   // 鐵道橋的路堤先佔位：房子不要蓋在路堤上
    // 一樣晚一點包：[2.0-SPEED] 也會換 V21S.gy
 // 這一關長 1.3 km（市區關 0.8 km），蓋場景要跟市區關一樣快：公寓前的機車、第二排的房子（前排後面，多半看不到）減量
 R20.sc=0;{const _s=f24Scooter;f24Scooter=function(){if(R20.fb&&(R20.sc=R20.sc*5+3&7)>2)return;return _s.apply(this,arguments);};const _v=v21sVillage;v21sVillage=function(lv,a,b,side,o){return _v.call(this,lv,a,b,side,R20.fb?Object.assign({},o,{gap0:o.gap0+7,gap1:o.gap1+9}):o);};}
@@ -44067,7 +44068,7 @@ function r20Fill(lv){const R=R20.R=rng(20260+lv.key.length*131);R20.l1=R20.l2=-1
    for(const q of[0,1]){if(J.L[q]<40)continue;const sg=q?-1:1,P=(t,w)=>J.P(sg*t,w);for(const sd of[1,-1])r20Row(R,J.s,P,sd,17,J.L[q]-2,8.6,{snow:true,gap:2.4,gr:4,y:t=>r20Ax(J,t)+.4});}}return;}
  const y=pts[0].y,sp=k=>(GRU.spots||[]).filter(q=>q.k===k);
  for(const q of sp('rail')){const X=q.s+4.5,h=pts[Math.round(q.s)].h,B=posAt(X,0),l=gLeft(h);for(const sg of[1,-1])R20_CO.push([B.x,B.z,l[0]*sg,l[1]*sg,160,4.6]);}
- {const p=posAt(R15.s,0),l=gLeft(p.h);for(const sg of[1,-1])R20_CO.push([p.x,p.z,l[0]*sg,l[1]*sg,R15.len+4,R15.half+1.4]);}
+ {const p=posAt(R20_BR.s,0),l=gLeft(p.h);for(const sg of[1,-1])R20_CO.push([p.x,p.z,l[0]*sg,l[1]*sg,R20_BR.len+4,R20_BR.half+1.4]);}
  const EX=sp('exit')[0];if(EX){const h=pts[Math.round(EX.s)].h,B0=posAt(EX.s,0),A=(xi,la)=>gAt(B0,h,xi,la),n0=A(0,0),n1=A(0,-1),bc=A(-9,12.5);R20_CO.push([A(-24,0).x,A(-24,0).z,...gFwd(h),32,17.5],[A(EX.R,0).x,A(EX.R,0).z,...gLeft(h),66,6]);r20Prop(20,bc.x,bc.z,n1.x-n0.x,n1.z-n0.z,y,0,C=>r20Store(C,R));
   const P=(t,w)=>A(EX.R+w,t);r20Row(R,20,P,1,-34,64,7.9,{shop:1});r20Row(R,20,P,-1,19,62,7.9,{});r20Row(R,20,P,-1,-70,-18,7.9,{});for(const o of[-9.6,0,9.6]){const p=A(EX.R+o,71);r20End(R,20,p.x,p.z,n1.x-n0.x,n1.z-n0.z,y);}
   r20Row(R,20,(t,w)=>A(-31+w,t),-1,-24,26,0,{});}   // 停車場後面一排
@@ -44111,7 +44112,7 @@ function r20Boxes(){if(TN.world!==world||!R20.hs)return;let n=0;for(const[x,z,w,
 function r20Post(lv){const t0=performance.now();R20.grp=null;R20.world=world;R20.n.J=R20.J.length;if(R20.off||!world||!lv||lv.quiz||lv.pad)return;r20NR(()=>{const J0=r20Js(),grp=new THREE.Group();grp.name='r20';grp.userData.g8=true;const B={P:[],N:[],C:[]};R20.wk={P:[],N:[],U:[],C:[]};
   if(R20.F.side){r20Planes(lv);for(const J of J0){grp.add(r20Road(J));if(J.town)r20Sides(J,grp);if(J.carve)r20Firs(J,B);}r20StopMarks(lv);r20Rail(lv,B);}
   if(r20Win(lv)){r20TurnSnow();r20BankTrim();}
-  if(r20Is(lv))try{r20Signs();}catch(e){r20Log(e,'signs');}
+  if(r20Is(lv))try{r20Bridge();r20Signs();}catch(e){r20Log(e,'signs');}
   if(r20Is(lv))r20Boxes();
   if(B.P.length){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(B.P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(B.N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(B.C,3));g.computeBoundingSphere();const m=new THREE.Mesh(g,R20.mat.v||(R20.mat.v=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide})));m.userData.r20='v';R20.mat.v.userData.shared=true;grp.add(m);}
   const K=R20.wk;R20.wk=null;if(K.P.length){const g=new THREE.BufferGeometry();for(const[n,a,c]of[['position',K.P,3],['normal',K.N,3],['uv',K.U,2],['color',K.C,3]])g.setAttribute(n,new THREE.Float32BufferAttribute(a,c));g.computeBoundingSphere();const m=new THREE.Mesh(g,r20Mat('gasp',1));m.receiveShadow=true;m.userData.r20='walk';grp.add(m);}
@@ -44119,8 +44120,8 @@ function r20Post(lv){const t0=performance.now();R20.grp=null;R20.world=world;R20
 // 冬天市區關：小路轉角的雪堆撞得到（看得到＝撞得到）。只管路口開放區裡、車道外、小路以外的那兩個轉角
 {const _w=wallAt;wallAt=function(s,d){const r=_w(s,d);if(r||!L||R20.off||!R20.J.length||R20.Jp!==pts)return r;const ad=Math.abs(d);if(ad<=BANK)return r;for(const J of R20.J){if(!J.win||J.nose>9)continue;const v=s-J.s,a=Math.abs(v);if(a>7.2||a<=5.15)continue;WA.ax=1;WA.sgn=v>0?1:-1;WA.p=a-5.15;WA.kind='snow';const q=ad-BANK;if(q<WA.p){WA.ax=0;WA.sgn=d>0?1:-1;WA.p=q;}return true;}return r;};}
 // 鐵道橋（[1.5-CARS15] r15Build）：這一關是平的，兩側路堤的底照平地算（原本拿到換掉以前的地形，浮在空中 1.5 m）；黃黑斜紋往外挪 1.2 公分，不跟後面的黑板同一個平面
-{const _r=r15Build;r15Build=function(lv){if(!r20Is(lv)||R20.off)return _r.apply(this,arguments);const _v=visTerrYsafe;visTerrYsafe=s=>pts[clamp(Math.round(s),0,pts.length-1)].y-.03;try{_r.apply(this,arguments);}finally{visTerrYsafe=_v;}
-  const m=R15.mesh;if(!m||m.userData.r20z)return;m.userData.r20z=1;const P=m.geometry.attributes.position,C=m.geometry.attributes.color;for(let i=0;i<P.count;i++){const z=P.getZ(i);if(Math.abs(Math.abs(z)-1.75)<.002&&C.getX(i)>.6&&C.getZ(i)<.15&&C.getY(i)>.4)P.setZ(i,z+Math.sign(z)*.012);}P.needsUpdate=true;};}
+// 它在自己的區塊裡，外面拿不到函式 → 蓋這一關時 visTerrYsafe 換成平地（下面的 buildWorld），蓋好以後再找到那個網格改斜紋
+function r20Bridge(){for(const m of world.children){if(!m.isMesh||!m.userData.r15||m.userData.r20z)continue;m.userData.r20z=1;const P=m.geometry.attributes.position,C=m.geometry.attributes.color;for(let i=0;i<P.count;i++){const z=P.getZ(i);if(Math.abs(Math.abs(z)-1.75)<.002&&C.getX(i)>.6&&C.getZ(i)<.15&&C.getY(i)>.4)P.setZ(i,z+Math.sign(z)*.012);}P.needsUpdate=true;}}
 // 街上的招牌（橫的 gameTownSigns、直的 v22sBlades）照原本方塊房子的牆擺，換成有凹凸的房子以後離牆約 1.3 m 浮在空中 → 往牆上貼；附近沒有平的牆就不掛
 function r20Signs(){const S=[],M=new THREE.Matrix4();for(const o of world.children){if(!o.isInstancedMesh||!o.geometry.attributes.uvOff)continue;const k=o.material.customProgramCacheKey(),bl=k==='v22blade';if(k!=='g11sign'&&!bl)continue;for(let i=0;i<o.count;i++){o.getMatrixAt(i,M);const e=M.elements;if(!e[0]&&!e[2]&&!e[8])continue;const lc=locate(e[12],e[14],0);let nx,nz;if(bl){const c=posAt(lc.s,0),q=(e[12]-c.x)*e[0]+(e[14]-c.z)*e[2]>0?-1:1;nx=e[0]*q;nz=e[2]*q;}else{nx=e[8];nz=e[10];}S.push({o,i,bl,x:e[12],y:e[13],z:e[14],nx,nz,T:[]});}}
  R20.sg0={n:S.length,move:0,hide:0};if(!S.length)return;const G=new Map(),cl=v=>Math.floor(v/4);for(const q of S)for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(cl(q.x)+a)*100003+cl(q.z)+b;let L0=G.get(k);if(!L0)G.set(k,L0=[]);L0.push(q);}
@@ -44138,8 +44139,9 @@ queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{con
   // 街景好幾處用 locate(x,z,0) 找東西在路線哪裡：那是從起點一格一格往下爬，這一關有三個直角彎會卡在彎角 → 房子轉錯方向、分到錯的區塊，有一間橫在 730 m 的馬路上。蓋這一關的時候先全線找最近的點再定位
   // 直立招牌、路邊的人（v22s）的亂數從開 App 起一路接著用，每次進關都不一樣 → 這一關每次從同一顆種子開始，別關的順序不動
   const _vr=V22S.R;if(r20Is(lv)&&!R20.off)V22S.R=rng(22301);
+  const _vt=visTerrYsafe;if(r20Is(lv)&&!R20.off)visTerrYsafe=s=>pts[clamp(Math.round(s),0,pts.length-1)].y-.03;   // 這一關是平的（鐵道橋兩側的路堤用這個決定牆腳多深）
   const _lo=locate;if(r20Is(lv)&&!R20.off)locate=(x,z,h)=>{if(h!==0||!pts)return _lo(x,z,h);let b=0,bd=1e18;for(let i=0;i<pts.length;i+=3){const p=pts[i],d=(p.x-x)**2+(p.z-z)**2;if(d<bd){bd=d;b=i;}}return _lo(x,z,b);};
-  try{const r=_b.apply(this,arguments);R20.built=r20Is(lv)?(R20.sum?'other':'winter'):null;try{r20Post(lv);}catch(e){r20Log(e,'post');}return r;}finally{R20.b=R20.sb=0;locate=_lo;V22S.R=_vr;}};}))));
+  try{const r=_b.apply(this,arguments);R20.built=r20Is(lv)?(R20.sum?'other':'winter'):null;try{r20Post(lv);}catch(e){r20Log(e,'post');}return r;}finally{R20.b=R20.sb=0;locate=_lo;V22S.R=_vr;visTerrYsafe=_vt;}};}))));
 // 冬天「依關卡」的天氣：前段雪停了，600 m 以後慢慢開始下（跟路面、文字一致）；自己選小雪／大雪就照選的
 {const _u=updateSnow;updateSnow=function(){const r=_u.apply(this,arguments);if(L===RULES_LV&&!R20.sum&&!R20.off&&VISW.sel==='auto'){const n=flakeGeo.drawRange.count,k=state==='menu'?0:r20Sm(560,980,sim.s);if(n>0&&n<1e8)flakeGeo.setDrawRange(0,Math.round(n*k));}return r;};}
 try{window.__r20=R20;R20.api={r20Sum,r20Js,r20Fill,r20Free,r20ZoneD,sync:r20Sync};}catch(e){}
