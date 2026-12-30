@@ -1,0 +1,13 @@
+// 給使用者看的圖用：遊戲實際畫面（直拿 390×844 @2x）→ 資料夾；再用 compose.py 排
+const {open}=require('../hq/lib');const fs=require('fs');
+(async()=>{const O=process.argv[2]||'/tmp/load20/shots';fs.mkdirSync(O,{recursive:true});const {br,pg,errs}=await open(390,844,2,{init:`localStorage.setItem('snowdojo.lang','zh');localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:'on',car:'yaris',region:'tw'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');window.__IAP_TEST_UNLOCK=1;`});
+ await pg.waitForTimeout(2500);const w=t=>pg.waitForTimeout(t),idle=async()=>{await pg.waitForFunction(()=>!__dojo.load20.job,null,{timeout:120000});await w(900);};
+ await pg.evaluate(()=>{const b=document.createElement('button');b.style.cssText='position:fixed;left:-9px;top:0;width:1px;height:1px';document.body.appendChild(b);window.__press=fn=>{b.onclick=fn;b.click();};window.__i=k=>__dojo.LEVELS.findIndex(l=>l.key===k);const N=__ev('ld20Next');window.__hold=h=>{window.__N=N;__ev(h?'ld20Next=function(J,f){setTimeout(()=>{J.same=false;},50);window.__go=()=>window.__N(J,f);}':'ld20Next=window.__N');};});
+ // 進度條停在 60% 左右拍（蓋場景時瀏覽器沒辦法截圖，所以先不讓它開始蓋）
+ const bar=(sel,p)=>pg.evaluate(([sel,p])=>{const e=document.querySelector(sel);e.classList.remove('go');e.firstElementChild.style.transform='translate3d(-'+(100-p)+'%,0,0)';},[sel,p]);
+ await pg.evaluate(()=>{__hold(1);__press(()=>__ev('openBrief')(__i('aso')));});await w(500);await bar('.ld-row .ld-tr',62);await w(150);await pg.screenshot({path:O+'/a1.png'});
+ await w(200);await pg.evaluate(()=>document.getElementById('ldGo').click());await bar('.ld-row .ld-tr',62);await w(150);await pg.screenshot({path:O+'/a2.png'});await pg.evaluate(()=>{__dojo.load20.job.auto=false;__hold(0);__go();});await idle();await pg.screenshot({path:O+'/a3.png'});
+ await pg.evaluate(()=>{document.getElementById('brGo').click();});await w(1500);await pg.evaluate(()=>{__ev("best.fuji='B'");__ev("finish({grade:'A',title:'安全抵達大觀峰',stats:[['時間','6:12'],['違規','0']],lines:['全程照規矩開。']})");});await w(1500);
+ await pg.evaluate(()=>{const b=document.getElementById('rsNext');b.dataset.next='fuji';b.textContent='下一關：東京 → 富士山・河口湖';b.hidden=false;});await w(200);await pg.screenshot({path:O+'/b0.png'});
+ await pg.evaluate(()=>{__hold(1);document.getElementById('rsNext').click();});await w(400);await bar('#ldCard .ld-tr',58);await w(150);await pg.screenshot({path:O+'/b1.png'});await pg.evaluate(()=>{__hold(0);__go();});await idle();await w(1200);await pg.screenshot({path:O+'/b2.png'});
+ console.log('errs',errs.slice(0,3));await br.close();})();
