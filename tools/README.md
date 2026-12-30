@@ -590,3 +590,11 @@ iPhone 上的頓一下在無頭 Chrome 重現不出來，所以遊戲裡一直�
 - `run.js 關:時段:亂數[:選項]`：跑一趟示範；`t` 印右轉路口前後兩台車的位置、`r` 照手機上的跑法（最外層教練、0.6 倍速）、`p` 教練當玩家開、`x` 把修正關掉、`e470` 開到 470 m 就停。`run.js ticks`：每一關規則每一格跑幾次。
 - `sweep.js 關:時段:選項 組數`：掃很多組亂數，列出撞車、卡住、違規、不是 A 的。亂數要跟 1.8.1 對得上就給 `IDX181`（1.8.1 的 `run.js idx`）。
 - 測試 `tools/suites/tdemo19.js`；`X=1` 把修正關掉，要看到 FAIL。
+
+## 蓋場景變快（`tools/speed20/`、[2.0-SPEED]）
+
+- 原始檔 `speed.js`，`python3 tools/speed20/inject.py` 放進 index.html（固定在 [1.8.1-FLICK] 前面）。網址加 `?sp20=0`＝全部走原本的函式（比對用）。動到的舊行由 `edit_old.py` 改（重跑不會重複改）。
+- 改了被它換掉的舊函式（清單在 speed.js 裡 `SP20.old.*`、`sp20…`）要兩邊一起改，不然改了沒作用；`tspeed20.js` 會比出來。
+- `same.js`：新舊兩份打包蓋出來的世界逐物件比（時鐘、亂數凍住）；`IDLE=1` 先做完空檔工作再比、`WINTER=1` 冬天、`PART=0of10` 分批。`fn.js`：新舊函式同一份輸入比（`WHAT=car|crash|lv`）。
+- `table.js`：每關花多少（`TREE=20` 呼叫樹、`CPU=1` 只量主執行緒 CPU、`PRE=1` 空檔工作先做完）；`ab.js` 新舊交錯；`p.js` 分析一小段；`idle.js` 空檔工作每一步多久；`mem.js` 連開很多關的記憶體、著色器支數；`boot.js` 冷啟動；`keys.js` 每關要哪些著色器。
+- 測試 `tools/suites/tspeed20.js`（`ONLY=same,idle,fn,time`；時間只印不判失敗）。

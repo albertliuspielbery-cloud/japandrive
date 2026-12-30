@@ -44116,7 +44116,7 @@ function*sp20GndG(){const t0=performance.now(),S=512,n=S*S,W=S-1,R=rng(1909),o=n
  const K=gndTexKit(128,77),F=[];for(const q of[[3,5,.55],[5,4,.62],[14,3,.7],[4,4,.55]]){F.push(K.fbm(...q));yield;}F.forEach(K.flat);const low=new Uint8Array(128*128*4);for(let j=0;j<low.length;j++)low[j]=c(F[j&3][j>>2]);yield;
  const mk=(d,S,f)=>{const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=f;t.generateMipmaps=true;t.anisotropy=1;t.needsUpdate=true;return t;};
  const B=new Float32Array(1024);for(let j=0;j<128*128;j++)for(let e=0;e<4;e++)B[((j>>10)*16+((j&127)>>3))*4+e]+=low[j*4+e]/64;const T=mk(o,S,THREE.LinearMipmapLinearFilter),L2=mk(low,128,THREE.LinearMipmapNearestFilter);GND.low=B;GND.L.value=L2;GND.T.value=T;GND.texMs=+(performance.now()-t0).toFixed(1);}
-{SP20.old.gndData=gndTexData;SP20.old.gndLow=gndTexLow;if(SP20.on)gndTex=function(){if(!GND.T.value)sp20Run('gnd',sp20GndG);};}
+{SP20.old.gndData=gndTexData;SP20.old.gndLow=gndTexLow;const _g=gndTex;if(SP20.on)gndTex=function(){if(GND.T.value)return;if(SP20.gen.gnd)sp20Run('gnd',sp20GndG);else _g();/* 還沒開始先做：一次做完時原本的寫法比較快，結果一樣 */};}
 /* 撞擊外觀：玩家這台車的細分表、位移場（開始關卡時 c161Prep 會用到，算好會留著） */
 function*sp20CrashG(){const c0=car;if(!car||!car.userData.body)return;const P=V21D.parts||v21dParts();if(!P||!P.length)return;const body=P.find(p=>p.kind==='body');if(!body)return;const nb=!body.g0.boundingBox,bb=c161BB(P);if(nb)body.g0.boundingBox=null;/* 開始關卡時才留著（跟原本一樣） */c161MemKey(body.g0);
  const ok=()=>car===c0&&C161.memG===body.g0;for(const sd of[1,-1]){const L=[];for(const zn of[0,1]){L[zn]=c161Plan(body.g0,bb,zn,sd);yield;if(!ok())return;}
@@ -44137,7 +44137,7 @@ function sp20Step(){const I=SP20_I;const q=I.L[I.i];if(!q)return false;let g=nul
  catch(e){delete SP20.gen[q[2]];SP20.pc=null;I.i++;I.err++;sp20Log(e,'idle '+q[0]);}finally{Math.random=mr;SP20.max=0;}return true;}
 function sp20Idle(){const I=SP20_I,now=performance.now();I.t=0;const next=d=>{I.t=setTimeout(sp20Idle,d);};if(!I.on)return;
  if(state!==I.st){I.st=state;I.ts=now;if(state!=='menu'&&SP20.gen.car)delete SP20.gen.car;}
- if((state!=='menu'&&state!=='brief')||document.hidden||PERF.lost||window.__dojo&&window.__dojo.manual){next(700);return;}
+ if((state!=='menu'&&state!=='brief')||document.hidden||PERF.lost||typeof LD20!=='undefined'&&LD20.job/* [2.0-LOAD] 正在蓋 */||window.__dojo&&window.__dojo.manual){I.ts=now;next(700);return;}
  const wait=state==='menu'?900:1600,ask=I.L&&I.L[I.i]&&I.L[I.i][0]==='ask';if(now-I.ts<wait||now-I.tc<(ask?1500:500)||ask&&now<I.ask){next(250);return;}
  const k=(hqOn()?1:0)+'|'+(sp20Season()?1:0)+'|'+(car&&car.userData.type)+'|'+(car?car.uuid:'');if(k!==I.key){I.key=k;for(const g of['car','crash'])delete SP20.gen[g];SP20.pc=null;I.L=sp20List();I.i=0;}
  if(I.i>=I.L.length){next(1500);return;}
