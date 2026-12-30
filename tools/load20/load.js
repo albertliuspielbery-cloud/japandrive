@@ -46,32 +46,37 @@ function ld20Show(J,ms){const U=ld20Dom();J.t1=performance.now();J.g=ms;ld20Put(
 function ld20Hide(){const U=LD20.ui;if(!U)return;$('brief').classList.remove('ld-on');U.bar.classList.remove('go');if(!U.card.hidden){U.card.classList.add('off');clearTimeout(U.ht);U.ht=setTimeout(()=>{if(U.card.classList.contains('off')){U.card.hidden=true;U.cb.classList.remove('go');}},ld20Rm()?0:180);}}
 /* ---------- 準備一關：wait（等頁面畫出來）→ build（蓋）→ warm（後面先畫兩張）→ end（補滿）→ 換成開始鈕；載入卡片多一段 run（開車畫面畫出來才收） ---------- */
 // 兩次 rAF 再 setTimeout：第一次把頁面送上螢幕，第二次進度條的動畫交給合成器，之後才佔住主執行緒
-function ld20Next(J,fn){const go=()=>{if(LD20.job!==J)return;if(PERF.lost||document.hidden){setTimeout(go,120);return;}try{fn(J);}catch(e){ld20Log(e,'step');ld20Drop();}};requestAnimationFrame(()=>requestAnimationFrame(()=>setTimeout(go,0)));}
+function ld20Next(J,fn){const go=()=>{if(LD20.job!==J)return;if(PERF.lost||document.hidden){setTimeout(go,120);return;}try{fn(J);}catch(e){ld20Log(e,'step');ld20Drop();}};requestAnimationFrame(()=>{J.same=false;requestAnimationFrame(()=>setTimeout(go,0));});}
 function ld20Drop(){LD20.job=null;ld20Hide();}
 function ld20New(lv,o){const p=LD20.job,wait=p&&p.ph==='wait';return Object.assign({id:++LD20.n,lv,ph:'wait',need:false,auto:false,card:false,draw:0,tod:wait?p.tod:TOD.key,wx:wait?p.wx:VISW.sel},o);}
 // run＝原本的整串流程（簡介頁文字、季節、輪胎、時段…都照跑），只有「蓋場景」先記下來
-function ld20Open(lv,run,force){const J=ld20New(lv);if(LD20.job)ld20Drop();LD20.stub=J;let r;try{r=run();}finally{LD20.stub=null;}if(state!=='brief')return r;
- if(force||lv.endless&&LD20.fresh!==world)J.need=true;if(!J.need)return r;
+function ld20Open(lv,run,force){const J=ld20New(lv);if(LD20.job)ld20Drop();
+ if(lv.endless&&(force||L!==lv||!world||LD20.fresh!==world)){J.need=J.rg=true;try{lv.regen(newSeed());}catch(e){ld20Log(e,'regen');}if(L===lv)LD20.hold=true;}   // 無限雪路：這一趟的路先抽好 → 簡介的路線圖就是等一下要開的那條
+ LD20.stub=J;let r;try{r=run();}finally{LD20.stub=null;}if(state!=='brief')return r;
+ if(force)J.need=true;if(!J.need){ld20Label($('brGo'));return r;}
  const g=ld20Guess(lv);if(g<LD20.FAST){const t=performance.now();ld20Build(J);J.t1=t;J.ph='quick';LD20.quick=J;return r;}
- LD20.job=J;J.same=true;setTimeout(()=>{J.same=false;},0);ld20Show(J,g);ld20Next(J,ld20Build);return r;}
+ LD20.job=J;J.same=true;ld20Show(J,g);ld20Next(J,ld20Build);return r;}
 function ld20Build(J){const lv=J.lv,t=performance.now();J.ph='build';LD20.by++;
- try{if(lv.endless)lv.regen(newSeed());buildWorld(lv);resetSim();cam.init=false;}catch(e){ld20Log(e,'build');}finally{LD20.by--;}
+ try{if(lv.endless&&!J.rg)lv.regen(newSeed());buildWorld(lv);resetSim();cam.init=false;}catch(e){ld20Log(e,'build');}finally{LD20.by--;}
  LD20.fresh=lv.endless?world:null;ld20Prep(lv);J.b=performance.now()-t;try{GC.precompile={key:lv.key,ms:0,programs:renderer.info.programs.length};}catch(e){}
  VIS2.warmWorld=world;VIS2.warmAt=-1e9;J.ph='warm';J.draw=0;}   // warmAt：簡介頁的預先編譯原本要等 0.6 秒（那時候又停一下），改成跟第一張一起做
 // 原本按「開始」那一下才做的（車子撞凹用的表、車流的車、牆的碰撞表）：也趁這時候先做，結果一樣，做過的不會再做
 function ld20Prep(lv){if(!world||L!==lv||lv.quiz)return;const go=(w,f)=>{try{f();}catch(e){ld20Log(e,'prep '+w);}};
  if(!TR.built&&(lv.route3||lv.g19||lv.free||lv.endless))go('traffic',buildTraffic);
- if(!C161.acc&&!(C161.z||[]).some(v=>v>0))go('crash',()=>{c161Prep();c161Warm();});
- if(m18WallOK()&&lv.key!=='rent17')go('wall',()=>{m18WallPre();LD20.wall=M18W.pre;});}
-function ld20Ready(J){J.ph='end';J.T=performance.now()-J.t1;LD20.last={k:J.lv.key,b:Math.round(J.b||0),T:Math.round(J.T),g:Math.round(J.g||0)};LD20.skipC=world;ld20Save(J.lv,J.T);
+ if(GRU.spots.length||lv.rulesKeepLeft)go('npc',gameNpcPool);if(lv.g19)go('pool',g19Pool);
+ if(!C161.acc&&!(C161.z||[]).some(v=>v>0))go('crash',()=>{c161Prep();c161Warm();});}
+// 牆的碰撞表看得到的才算（遠近切換過的）→ 畫過兩張之後才切，跟原本按「開始」時切的一樣。租車的場地繞車時還會變，照原本
+function ld20Wall(){if(m18WallOK()&&L.key!=='rent17')try{m18WallPre();LD20.wall=M18W.pre;}catch(e){ld20Log(e,'prep wall');}}
+function ld20Ready(J){J.ph='end';ld20Wall();J.T=performance.now()-J.t1;LD20.last={k:J.lv.key,b:Math.round(J.b||0),T:Math.round(J.T),g:Math.round(J.g||0)};LD20.skipC=world;ld20Save(J.lv,J.T);
  if(J.lv.fy17&&state==='brief')try{fyHero();}catch(e){ld20Log(e,'hero');}
  if(J.card){ld20Fire(J);return;}ld20Full(ld20Dom().bar);const end=()=>{if(LD20.job!==J)return;if(document.hidden){setTimeout(end,200);return;}ld20Done(J);};if(ld20Rm())end();else setTimeout(end,130);}
+function ld20Label(b){if(b.classList.contains('gm-prep')||gameTxt(b)==='開始（3 秒倒數）'){b.textContent='開始駕駛';b.classList.remove('gm-prep');}}   // 同一關再開一次時，原本會留著「開始（3 秒倒數）」
 function ld20Done(J){const U=ld20Dom(),b=$('brGo'),f=document.activeElement===U.go;ld20Drop();ld20Put(U.live,'準備好了');
- if(b.classList.contains('gm-prep')){b.textContent='開始駕駛';b.classList.remove('gm-prep');}
+ ld20Label(b);
  if(f&&!J.auto){const g=ld20Main();try{g.focus({preventScroll:true});}catch(e){}}if(J.auto&&state==='brief')ld20Main().click();}
 // 這一頁的主要按鈕：租車、渡輪有自己的一排
 function ld20Main(){for(const id of['r17Go','fyGo']){const b=$(id);if(b&&b.offsetParent)return b;}return $('brGo');}
-function ld20Auto(J){if(J.card)return;if(J.same){J.card=true;$('brief').classList.remove('ld-on');ld20Show(J,J.g);return;}   // 同一下就要開始（玩過的「下一關」）→ 不用給人看簡介，換成載入卡片
+function ld20Auto(J){if(J.card)return;if(J.same){J.same=false;J.card=true;$('brief').classList.remove('ld-on');ld20Show(J,J.g);return;}   // 同一下就要開始（玩過的「下一關」）→ 不用給人看簡介，換成載入卡片
  if(J.auto)return;J.auto=true;const U=ld20Dom();U.go.classList.add('got');ld20Put(U.t,'收到，好了就開始');ld20Put(U.live,'收到，好了就開始');}
 // 載入卡片：真的開始；開車畫面畫出兩張才收掉
 function ld20Fire(J){J.ph='run';J.draw=0;LD20.by++;try{if(J.fn)J.fn();else startRun();}catch(e){ld20Log(e,'fire');}finally{LD20.by--;}if(LD20.job===J&&state!=='run'&&state!=='kyt')ld20End(J);}
@@ -106,8 +111,8 @@ ld20Late(()=>{
  {const _s=startRun;startRun=function(){const a=arguments,J=LD20.job;if(!LD20.on||LD20.by)return ld20Run(_s,this,a);const ui=ld20Ui();
    if(J){if(ui&&!J.card){ld20Auto(J);return;}if(ui)return;ld20Flush(J);}
    const lv=LEVELS[levelIdx];if(lv&&!iapLvLocked(levelIdx)&&(!lv.quiz||tut)){if(!ui&&ld20Kept())disposeWorld();
-    if(!lv.tod&&settings.tod==='random'&&!TOD.pend&&!tut)TOD.pend=visResolveTod(lv,true);   // 先抽好時段，才知道要不要重蓋
-    if(ui&&!tut&&ld20Needs(lv)&&ld20Guess(lv)>=LD20.FAST){ld20Card(lv,()=>startRun());return;}}
+    if(!lv.tod&&settings.tod==='random'&&!TOD.pend&&!tut)TOD.pend=visResolveTod(lv,true);   // 先抽好時段，才知道要不要重蓋（從簡介頁按開始：場景已經準備好，不會走到卡片）
+    if(ui&&!tut&&state!=='brief'&&ld20Needs(lv)&&ld20Guess(lv)>=LD20.FAST){ld20Card(lv,()=>startRun());return;}}
    return ld20Run(_s,this,a);};}
  {const _t=startTutorial;startTutorial=function(){const a=arguments,lv=LEVELS[gameTutLevel()];if(LD20.on&&!LD20.by&&!LD20.job&&ld20Ui()&&lv&&ld20Needs(lv)&&ld20Guess(lv)>=LD20.FAST){ld20Card(lv,()=>_t.apply(this,a),{name:'暖身 30 秒',tag:'',tip:'方向盤、油門、煞車怎麼用'});return;}return _t.apply(this,a);};}
  {const _g=gameApplyTod;gameApplyTod=function(lv){const a=arguments;if(LD20.on&&!LD20.stub&&!LD20.by&&state==='brief'&&ld20Ui()&&LEVELS[levelIdx]===lv)return ld20Open(lv,()=>_g.apply(this,a));return _g.apply(this,a);};}   // 簡介頁換時段：一樣有進度
@@ -117,7 +122,7 @@ ld20Late(()=>{
 function ld20Run(f,t,a){const lv=LEVELS[levelIdx],use=!!(lv&&lv.endless&&!tut&&LD20.fresh&&!ld20Needs(lv));LD20.fresh=null;LD20.skipC=null;if(!use)return f.apply(t,a);const rg=lv.regen;lv.regen=()=>lv.route;LD20.use=lv;try{return f.apply(t,a);}finally{LD20.use=null;lv.regen=rg;}}
 {const _s=sgpSwapWorld;sgpSwapWorld=function(fn){return LD20.use?fn():_s.apply(this,arguments);};}
 {const _w=m18WallPre;m18WallPre=function(){if(LD20.wall&&M18W.pre===LD20.wall&&M18W.pre.w===world)return;LD20.wall=null;return _w.apply(this,arguments);};}
-{const _m=gameRouteMap;gameRouteMap=function(lv){if(!LD20.stub)return _m.apply(this,arguments);if(LD20.maps[lv.key])return LD20.maps[lv.key];   // 場景還沒蓋：地圖只要路線
+{const _m=gameRouteMap;gameRouteMap=function(lv){if(!LD20.stub)return _m.apply(this,arguments);if(LD20.maps[lv.key]&&!lv.endless)return LD20.maps[lv.key];   // 場景還沒蓋：地圖只要路線
   const o=[pts,totalLen,BR,CR,L];try{L=lv;BR=bridgesOf(lv);CR=crossingsOf(lv);pts=buildPath(lv);totalLen=pts.length-1;return LD20.maps[lv.key]=_m.apply(this,arguments);}finally{pts=o[0];totalLen=o[1];BR=o[2];CR=o[3];L=o[4];}};}
 {const _g=iapGrant;iapGrant=function(){LD20.soon=performance.now()+1e4;try{return _g.apply(this,arguments);}finally{LD20.soon=0;}};}   // 買完直接打開剛剛點的那一關
 {const _t=tutTick;tutTick=function(){const r=_t.apply(this,arguments);if(!tut&&state==='run')LD20.soon=performance.now()+1800;return r;};}   // 舊玩家的暖身：1.3 秒後自動開下一關的簡介
