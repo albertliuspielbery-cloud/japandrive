@@ -1,0 +1,15 @@
+// CPU 分析：LV=hwy WHAT=open|end|menu HQ=on → 列出最花時間的函式（自己的時間、含下層的時間）
+const {open}=require('../hq/lib');
+(async()=>{const HQ=process.env.HQ||'on',{br,pg}=await open(390,844,1,{init:`localStorage.setItem('snowdojo.settings',${JSON.stringify(JSON.stringify({agreed:'2026-10-21.1',holdPref:'portrait',season:'other',tires:'summer',quality:'high',hq:HQ,car:'yaris',region:'tw'}))});localStorage.setItem('snowdojo.tut','1');localStorage.setItem('snowdojo.tabhint','1');window.__IAP_TEST_UNLOCK=1;`});
+ await pg.waitForTimeout(2500);const k=process.env.LV||'hwy',what=process.env.WHAT||'open',c=await pg.context().newCDPSession(pg);await c.send('Profiler.enable');await c.send('Profiler.setSamplingInterval',{interval:500});
+ if(what!=='open')await pg.evaluate(async([k,what])=>{const D=window.__dojo,E=window.__ev,i=D.LEVELS.findIndex(l=>l.key===k);E('openBrief')(i);E('startRun')();D.manual=true;let n=0;while(D.state()==='run'&&n<60*(what==='end'?900:20)){D.runFrame(1/60,D.coachPolicy());n++;if(L_near())break;}function L_near(){return what==='end'&&D.sim.s>E('L.finish||L.end||1e9')-3;}window.__n=n;},[k,what]);
+ if(process.env.WARM)for(const w of process.env.WARM.split(',')){await pg.evaluate(w=>{const D=window.__dojo;window.__ev('openBrief')(D.LEVELS.findIndex(l=>l.key===w));},w);await pg.waitForTimeout(2500);}
+ await c.send('Profiler.start');
+ const r=await pg.evaluate(async([k,what])=>{const D=window.__dojo,E=window.__ev,raf=()=>new Promise(r=>requestAnimationFrame(()=>r(performance.now())));const i=D.LEVELS.findIndex(l=>l.key===k);const t0=performance.now(),o=[];
+   if(what==='open')E('openBrief')(i);else if(what==='menu')E('openMenu')();else{let mx=0,at=0,n=0;while(D.state()==='run'&&n<3600){const a=performance.now();D.runFrame(1/60,D.coachPolicy());const d=performance.now()-a;if(d>mx){mx=d;at=D.sim.s;}n++;}o.push('最長一步',Math.round(mx),'在',Math.round(at),'狀態',D.state(),'步數',window.__n);D.manual=false;}
+   o.push('同步',Math.round(performance.now()-t0));let p=performance.now();for(let j=0;j<(what==='end'?12:4);j++){const q=await raf();o.push(Math.round(q-p));p=q;}o.push(D.state());return o;},[k,what]);
+ const {profile:P}=await c.send('Profiler.stop');console.log(k,what,'HQ='+HQ,r.join(' '));
+ const N=new Map(P.nodes.map(n=>[n.id,n])),self=new Map();P.samples.forEach((id,i)=>self.set(id,(self.get(id)||0)+(P.timeDeltas[i]||0)/1000));const S={},I={};
+ const nm=n=>(n.callFrame.functionName||'(匿名)')+':'+(n.callFrame.lineNumber+1);const tot=(id,st)=>{const n=N.get(id),m=nm(n);let t=self.get(id)||0;S[m]=(S[m]||0)+t;const f=!st.has(m);if(f)st.add(m);for(const c of n.children||[])t+=tot(c,st);if(f){st.delete(m);I[m]=(I[m]||0)+t;}return t;};tot(P.nodes[0].id,new Set());
+ const top=(O,n)=>Object.entries(O).filter(x=>!/idle|\(root|\(program|^(openBrief|buildWorld|openMenu|startRun|evaluate|frame|renderer.render|render):/.test(x[0])).sort((a,b)=>b[1]-a[1]).slice(0,n).map(x=>x[0]+' '+Math.round(x[1])).join('\n    ');
+ console.log('  自己：\n    '+top(S,22));console.log('  含下層：\n    '+top(I,60));await br.close();})();
