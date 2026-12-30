@@ -20,7 +20,7 @@ const open=async(tag,init,file)=>{const ctx=await br.newContext({viewport:{width
 const LIB=`window.T={w:t=>new Promise(r=>setTimeout(r,t)),D:window.__dojo,V:window.__rate19,idx:k=>window.__dojo.LEVELS.findIndex(l=>l.key===k),
  reset(){const R=T.V.RV;R.v='';R.t=0;R.bought=false;R.sheetRun=-1;R.d0='${YES}';window.__rvLog.length=0;},
  async play(k,g,o){const D=T.D;D.openMenu();D.openBrief(T.idx(k));D.startRun(false);await T.w(60);D.manual=true;if(o&&o.pre)o.pre(D);T.V.finish({grade:g,title:'測試',stats:[],lines:['甲','乙']});const t=performance.now();return t;}};`;
-if(want('rule')){const[ctx,pg]=await open('rule',[seed(OLD),CAP('ok')]);await pg.evaluate(LIB);
+if(want('rule')){const[ctx,pg]=await open('rule',[seed(OLD),CAP('ok')]);await pg.evaluate(LIB+';0');
  const r=await pg.evaluate(()=>{const V=window.__rate19,DAY=864e5,now=new Date(2026,11,29,12).getTime();
   const base={app:true,plugin:true,ready:true,state:'result',demo:false,practice:false,grade:'A',d0:'2026-12-01',now,done:3,ver:'1.9.0',lastV:'',lastT:0,buying:false,bought:false};
   const W=o=>V.why(Object.assign({},base,o));
@@ -29,7 +29,7 @@ if(want('rule')){const[ctx,pg]=await open('rule',[seed(OLD),CAP('ok')]);await pg
    n2:W({done:2}),n0:W({done:0}),n9:W({done:40}),same:W({lastV:'1.9.0',lastT:now-300*DAY}),g59:W({lastV:'1.8.9',lastT:now-59.9*DAY}),g60:W({lastV:'1.8.9',lastT:now-60*DAY}),fut:W({lastV:'1.8.9',lastT:now+5*DAY}),buying:W({buying:true}),bought:W({bought:true})};});
  const E={all:'',web:'web',plugin:'plugin',tut:'tutorial',run:'state',menu:'state',B:'grade',C:'grade',X:'grade',dash:'grade',demo:'grade',prac:'grade',d1:'day1',d1late:'day1',d2:'',back:'day1',noday:'day1',oldp:'',n2:'count',n0:'count',n9:'',same:'version',g59:'gap',g60:'',fut:'gap',buying:'buying',bought:'bought'};
  const bad=Object.keys(E).filter(k=>r[k]!==E[k]);ok('條件表 '+Object.keys(E).length+' 種情況都對',!bad.length,bad.map(k=>k+':'+r[k]+'≠'+E[k]).join(' ')||'全部符合');await ctx.close();}
-if(want('flow')){const[ctx,pg]=await open('flow',[seed(OLD),CAP('ok')]);await pg.evaluate(LIB);
+if(want('flow')){const[ctx,pg]=await open('flow',[seed(OLD),CAP('ok')]);await pg.evaluate(LIB+';0');
  const r=await pg.evaluate(async()=>{const o={},T=window.T,L=window.__rvLog,V=T.V.RV;const q=(t,e,x)=>dispatchEvent(new PointerEvent(t,{bubbles:true,...x}));
   T.reset();let t=await T.play('city','A');await T.w(1300);o.early=L.length;await T.w(2700);o.once=L.length;o.at=Math.round((L[0]||0)-t);o.stored=JSON.parse(localStorage.getItem('snowdojo.rate19'));o.keys=Object.keys(o.stored).sort().join();o.st=T.D.state();
   t=await T.play('city','A');await T.w(2600);o.again=L.length;
@@ -54,21 +54,21 @@ if(want('flow')){const[ctx,pg]=await open('flow',[seed(OLD),CAP('ok')]);await pg
  ok('蓋著別的頁、離開結果頁不問',r.cover===1&&r.shut&&r.over===0&&r.left===0,[r.cover,r.over,r.left]);ok('已經開始下一關（開車中）不問',r.driving===0&&r.drv==='run',[r.driving,r.drv]);
  ok('第一天不問',r.day1===0&&r.n>=3,[r.day1,r.n]);ok('隔 30 天不問、隔 61 天問',r.gap30===0&&r.gap61===1,[r.gap30,r.gap61]);await ctx.close();
  // 全新的人：第一天記日期；前 2 關不問；已經有成績的舊玩家＝不是第一天
- {const[c2,p2]=await open('new',[seed({'snowdojo.tut':'1'}),CAP('ok')]);await p2.evaluate(LIB);const n=await p2.evaluate(async()=>{const T=window.T,V=T.V.RV,o={d0:V.d0,today:T.V.day(Date.now())};V.now=()=>Date.now()+2*864e5;const L=window.__rvLog;
+ {const[c2,p2]=await open('new',[seed({'snowdojo.tut':'1'}),CAP('ok')]);await p2.evaluate(LIB+';0');const n=await p2.evaluate(async()=>{const T=window.T,V=T.V.RV,o={d0:V.d0,today:T.V.day(Date.now())};V.now=()=>Date.now()+2*864e5;const L=window.__rvLog;
    await T.play('city','A');await T.w(2300);o.n1=[T.V.doneN(),L.length];await T.play('park','A');await T.w(2300);o.n2=[T.V.doneN(),L.length];await T.play('hwy','A');await T.w(4000);o.n3=[T.V.doneN(),L.length];return o;});
   ok('全新的人：記下第一天；第 1、2 關不問，第 3 關（隔兩天）才問',n.d0===n.today&&n.n1.join()==='1,0'&&n.n2.join()==='2,0'&&n.n3.join()==='3,1',n);await c2.close();
   const[c3,p3]=await open('oldp',[seed({'snowdojo.tut':'1','snowdojo.best':OLD['snowdojo.best']}),CAP('ok')]);const d=await p3.evaluate(()=>window.__rate19.RV.d0);ok('更新前就在玩的人不算第一天',d==='old',d);await c3.close();}
  // 外掛永遠不回、失敗、丟錯：不卡、不出錯
- for(const m of['hang','reject','throw']){const[c4,p4]=await open(m,[seed(OLD),CAP(m)]);await p4.evaluate(LIB);const x=await p4.evaluate(async()=>{const T=window.T;await T.play('city','A');await T.w(4500);const a=window.__rvLog.length;document.getElementById('rsMenu').click();await T.w(300);const b=T.D.state();await T.play('park','A');await T.w(600);return{a,b,s:T.D.state(),vis:!document.getElementById('result').hidden};});
+ for(const m of['hang','reject','throw']){const[c4,p4]=await open(m,[seed(OLD),CAP(m)]);await p4.evaluate(LIB+';0');const x=await p4.evaluate(async()=>{const T=window.T;await T.play('city','A');await T.w(4500);const a=window.__rvLog.length;document.getElementById('rsMenu').click();await T.w(300);const b=T.D.state();await T.play('park','A');await T.w(600);return{a,b,s:T.D.state(),vis:!document.getElementById('result').hidden};});
   ok('外掛'+({hang:'不回應',reject:'回失敗',throw:'丟錯'})[m]+'：遊戲照常',x.a===1&&x.b==='menu'&&x.s==='result'&&x.vis,x);await c4.close();}}
-if(want('buy')){const[ctx,pg]=await open('buy',[seed(OLD),CAP('ok',1)]);await pg.evaluate(LIB);
+if(want('buy')){const[ctx,pg]=await open('buy',[seed(OLD),CAP('ok',1)]);await pg.evaluate(LIB+';0');
  const r=await pg.evaluate(async()=>{const T=window.T,o={},L=window.__rvLog,D=T.D;T.reset();o.act=D.IAP.active&&!D.IAP.owned;
   await T.play('city','A');await T.w(500);T.V.sheet();await T.w(2500);o.sheet=L.length;D.iapClose();await T.w(2600);o.closed=L.length;
   T.reset();await T.play('city','A');await T.w(4000);o.next=L.length;
   T.reset();T.V.grant('purchase');o.b=T.V.RV.bought;await T.w(200);await T.play('city','A');await T.w(2600);o.after=L.length;o.own=D.IAP.owned;return o;});
  ok('完整版那一頁開著、剛關掉都不問',r.act&&r.sheet===0&&r.closed===0,r);ok('沒買、下一次拿 A 照常可以問',r.next===1);ok('剛買完，這次開 App 都不問',r.own&&r.b&&r.after===0,r);await ctx.close();}
-if(want('web')){const[ctx,pg]=await open('web',[seed(OLD),"window.__rvLog=[];"]);await pg.evaluate(LIB);const r=await pg.evaluate(async()=>{const T=window.T;await T.play('city','A');await T.w(2500);return{asked:T.V.RV.asked,why:T.V.RV.why,s:T.D.state()};});ok('網頁版安靜不動作',r.asked===0&&r.why==='web'&&r.s==='result',r);await ctx.close();
- const[c2,p2]=await open('noplug',[seed(OLD),CAP('none')]);await p2.evaluate(LIB);const x=await p2.evaluate(async()=>{const T=window.T;await T.play('city','A');await T.w(2500);return{asked:T.V.RV.asked,why:T.V.RV.why};});ok('App 裡沒有外掛也安靜',x.asked===0&&x.why==='plugin',x);await c2.close();}
+if(want('web')){const[ctx,pg]=await open('web',[seed(OLD),"window.__rvLog=[];"]);await pg.evaluate(LIB+';0');const r=await pg.evaluate(async()=>{const T=window.T;await T.play('city','A');await T.w(2500);return{asked:T.V.RV.asked,why:T.V.RV.why,s:T.D.state()};});ok('網頁版安靜不動作',r.asked===0&&r.why==='web'&&r.s==='result',r);await ctx.close();
+ const[c2,p2]=await open('noplug',[seed(OLD),CAP('none')]);await p2.evaluate(LIB+';0');const x=await p2.evaluate(async()=>{const T=window.T;await T.play('city','A');await T.w(2500);return{asked:T.V.RV.asked,why:T.V.RV.why};});ok('App 裡沒有外掛也安靜',x.asked===0&&x.why==='plugin',x);await c2.close();}
 if(want('set'))for(const lg of['zh','en']){const[ctx,pg]=await open('set-'+lg,[seed(OLD),CAP('ok')],lg==='en'?'en_test.html':'test.html');
  const r=await pg.evaluate(async()=>{const D=window.__dojo;D.openMenu();D.gameMenuTab('settings');await new Promise(r=>setTimeout(r,400));const b=document.querySelector('#gmPane_settings .rv19-row');b.scrollIntoView({block:'center'});const q=b.getBoundingClientRect(),h=document.elementFromPoint(q.left+q.width/2,q.top+q.height/2);
   const o={n:document.querySelectorAll('.rv19-row').length,t:b.textContent,hgt:Math.round(q.height),hit:!!h&&b.contains(h),next:b.nextElementSibling.textContent};b.click();o.open=window.__opened.slice();o.v=window.__rate19.RV.v;const P=D.GPRIVACY.find(t=>/第一次開 App/.test(t));o.priv=P||'';D.gameAboutOpen&&D.gameAboutOpen();await new Promise(r=>setTimeout(r,500));o.about=document.body.innerText.includes(window.__dojo.I18N&&window.__dojo.I18N.on?'invited you to rate':'上次邀請你評分');const lic=window.__rate19.lic();o.lic=/in-app-review/.test(lic);return o;});

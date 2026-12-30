@@ -277,7 +277,14 @@ if(SP20.on){const _b=buildCarGen;buildCarGen=function(S){const q=SP20.pc;if(q&&q
  const _r=buildRefSUV;buildRefSUV=function(){const q=SP20.pc;if(q&&q.P&&q.S==='ref'){const P=q.P;q.P=null;return P;}return _r.apply(this,arguments);};
  const _k=carBake;carBake=function(P,type){const q=SP20.pc;if(q&&q.b===P&&P){SP20.pc=null;return;}return _k.apply(this,arguments);};
  // 車流的 4 台（原本第一次按開始時一口氣建）：一台一台建；挑車種、顏色的亂數先後跟原本一樣
- const _t=buildTraffic;SP20.old.traffic=_t;buildTraffic=function(){if(TR.built)return;sp20Run('traffic',sp20TrafficG);};}
+ const _t=buildTraffic;SP20.old.traffic=_t;buildTraffic=function(){SP20_E.tr=0;if(TR.built)return;sp20Run('traffic',sp20TrafficG);};
+ const _n=gameNpcPool;gameNpcPool=function(){if(!SP20_E.busy)SP20_E.npc=0;return _n.apply(this,arguments);};
+ const _h=hqCarApply;hqCarApply=function(){try{sp20Drop();}catch(e){sp20Log(e,'drop');}return _h.apply(this,arguments);};}
+// 空檔先建好、還沒有哪一關用過的車：這時候改畫質（或自動判成高畫質）就整批丟掉，用到時再照新的畫質建 → 跟原本「第一次用到才建」一樣。
+//   （用過的照原本：車流的車會換成新畫質，規則用的 4 台不換，1.9.1 就是這樣）
+function sp20Drop(){const E=SP20_E;if(E.tr){for(const t of TR.cars)if(t.obj.parent)t.obj.parent.remove(t.obj);TR.cars.length=0;TR.built=false;TR.v21=TR.v22t=0;delete SP20.gen.traffic;E.tr=0;SP20.stat.drop=(SP20.stat.drop||0)+1;}
+ if(E.npc){for(const o of GN.all)if(o&&o.parent)o.parent.remove(o);GN.all=[];GN.cars=[];GN.bike=GN.train=null;E.npc=0;}}
+const SP20_E={tr:0,npc:0,busy:0};
 function*sp20TrafficG(){const types=['kei','kei','yaris','prius','sienta','aqua','fit','freed','noah','serena','forester','hiace'];
  while(TR.cars.length<4){const i=TR.cars.length,type=types[Math.random()*types.length|0],col=TCOL[Math.random()*TCOL.length|0];yield*sp20CarG(type);
   const o=newCar(col,false,type);o.visible=false;o.rotation.order='YXZ';scene.add(o);const tl=o.userData.tl;
@@ -308,11 +315,11 @@ const SP20_I={on:SP20.on&&!window.__SP20_NOIDLE,t:0,tc:-1e9,st:'',ts:0,key:'',L:
 function sp20Season(){try{return settings.season==='winter';}catch(e){return false;}}
 // 要先做哪些：照用得到的機會排；跟這支手機的畫質、季節、車有關的，換了就重排
 function sp20List(){const hq=hqOn(),w=sp20Season(),L=[],car=(t,tpl)=>L.push(['car '+t,()=>sp20Gen('car',()=>sp20CarG(t,tpl)),'car']);
- for(const t of['yaris','kei','aqua','prius'])car(t,true);L.push(['traffic',()=>TR.built?null:sp20Gen('traffic',sp20TrafficG),'traffic']);
+ for(const t of['yaris','kei','aqua','prius'])car(t,true);L.push(['traffic',()=>{if(TR.built)return null;if(!TR.cars.length)SP20_E.tr=1;return sp20Gen('traffic',sp20TrafficG);},'traffic']);
  if(!w&&GND.on)L.push(['gnd',()=>GND.T.value?null:sp20Gen('gnd',sp20GndG),'gnd']);
  if(hq&&!w){L.push(['s2',()=>S2.tex?null:sp20Gen('s2',s2Tex0G),'s2']);if(BLD.F.tex)L.push(['bs2',()=>S2.bld||!S2.tex?null:sp20Gen('bs2',bldS2TexG),'bs2',()=>{S2.bld=1;}]);}
  if(w){L.push(['v25',()=>V25_TEX?null:sp20Gen('v25',v25TexG),'v25']);if(BLD.F.tex)L.push(['bv25',()=>!V25_TEX||V25_TEX.bld?null:sp20Gen('bv25',()=>bldV25TexG(V25_TEX)),'bv25']);}
- L.push(['shader',()=>sp20Gen('shader',sp20ShaderG),'shader'],['ask',()=>sp20Gen('ask',sp20AskG),'ask']);L.push(['crash',()=>sp20Gen('crash',sp20CrashG),'crash']);car('sienta');L.push(['npc',()=>{if(!GN.train)gameNpcPool();return null;},'npc']);car('freed');return L;}
+ L.push(['shader',()=>sp20Gen('shader',sp20ShaderG),'shader'],['ask',()=>sp20Gen('ask',sp20AskG),'ask']);L.push(['crash',()=>sp20Gen('crash',sp20CrashG),'crash']);car('sienta');L.push(['npc',()=>{if(!GN.train){SP20_E.busy=1;try{gameNpcPool();SP20_E.npc=1;}finally{SP20_E.busy=0;}}return null;},'npc']);car('freed');return L;}
 function sp20Step(){const I=SP20_I;const q=I.L[I.i];if(!q)return false;let g=null;const mr=Math.random;
  try{Math.random=I.R||(I.R=rng(20260));if(q[2]==='traffic')Math.random=mr;/* 挑車種、顏色照原本用一般的亂數 */SP20.max=4;g=q[1]();if(!g){I.i++;return true;}const r=g.next();if(r.done){delete SP20.gen[q[2]];if(q[3])q[3]();I.i++;I.n++;}}
  catch(e){delete SP20.gen[q[2]];SP20.pc=null;I.i++;I.err++;sp20Log(e,'idle '+q[0]);}finally{Math.random=mr;SP20.max=0;}return true;}

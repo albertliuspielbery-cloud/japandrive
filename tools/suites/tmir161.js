@@ -27,7 +27,7 @@ const LIB=`window.__m=(()=>{const D=window.__dojo,E=window.__ev,T=window.THREE;
  for(const hq of HQS){const P=await open(390,844,1,{init:INIT(hq)});const pg=P.pg;await pg.waitForTimeout(1200);
   let step='';pg.on('console',m=>{const t=m.text();if(t.startsWith('[m161step]'))step=t.slice(10);});pg.on('framenavigated',f=>{if(f===pg.mainFrame())console.log('navigated',hq,'after step',step||'-',f.url().slice(-40));});pg.on('crash',()=>{console.log('page crash',hq,'after step',step);res.push(['crash-'+hq,false]);});
  try{
-  await pg.evaluate(LIB);
+  await pg.evaluate(LIB+';0');
   const r=await pg.evaluate(async(hq)=>{const M=window.__m,{D,E}=M;const s=E('settings'),o0hq=s.hq;if(s.car!=='rs15'){s.car='rs15';D.setCar('rs15');}D.c15.c15RoofSet(true);
    const S=k=>console.log('[m161step]'+k);S('init');const o={hq:o0hq,hqOn:E('hqOn()')};M.start();S('start');o.type=E('car').userData.type;o.open=E('C15.open');
    // ---- A：車內視角撞到

@@ -22,7 +22,7 @@ const LIB=`window.__h=(()=>{const D=window.__dojo,E=window.__ev,c=D.sim;
  const run=(sec,inp,f)=>{const log=[];for(let n=0;n<Math.round(sec*60);n++){const i=typeof inp==='function'?inp():inp;D.runFrame(1/60,i);if(f)f(n);log.push(c.u*3.6);}return log;};
  return{D,E,c,start,quiet,place,run};})();`;
 (async()=>{const P=await open(390,844,1,{init:INIT});const pg=P.pg;
- await pg.waitForTimeout(1500);await pg.evaluate(LIB);
+ await pg.waitForTimeout(1500);await pg.evaluate(LIB+';0');
  const EV=f=>pg.evaluate(f);
  try{
  await EV(()=>window.__h.start());

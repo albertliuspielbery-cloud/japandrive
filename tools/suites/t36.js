@@ -186,9 +186,11 @@ ok('spec-phoneBand',SP.st==='running'&&cars.length===19&&cars.every(k=>SP[k].m50
  let same=[];for(let a=0;a<cars.length;a++)for(let b=a+1;b<cars.length;b++){const A=SP[cars[a]],B=SP[cars[b]];const dC=Math.max(Math.abs(A.idle.cen-B.idle.cen),Math.abs(A.m50.cen-B.m50.cen)),dH=Math.max(Math.abs(A.idle.hf-B.idle.hf),Math.abs(A.m50.hf-B.m50.hf));if(dC<20&&dH<0.03)same.push(cars[a]+'='+cars[b]);}
  ok('spec-allDistinct',same.length===0,{same,cen:Object.fromEntries(cars.map(k=>[k,[SP[k].idle.cen,SP[k].m50.cen]]))});}
 
+// [1.9.2] 暖身多一輪（開 6 次、從第 3 次以後不能再多）：有幾張全遊戲共用的貼圖（路面細紋、直式招牌…）第一次畫到才上傳，之後一直留著；第幾次才畫到不一定。
+//   雲端實測 1.9.1 是 54、55、55…，1.9.2 是 53、54、55、55…，最後都停在 55／55／58／60，一張不差 → 只是晚一輪到，不是漏。真的每次換關多一張，後面 3 次一定抓得到
 if(want('leak')){const LK=await ev(()=>{const D=window.__dojo,X=D.g24,o={};const R=X.renderer(),sc=X.scene(),cam=X.camera();for(const k of['city','rules','citysnow','okinawa']){const i=D.LEVELS.findIndex(l=>l.key===k);const out=[];
-  for(let n=0;n<5;n++){D.openBrief(i);D.startLevel(i);for(let q=0;q<15;q++){D.runFrame(1/60,{thr:0.3,brk:0,steer:0});X.camUpd(1/60);X.carVis(1/60,performance.now()+q*16);R.render(sc,cam);}D.openMenu();R.render(sc,cam);out.push(R.info.memory.textures);}o[k]=out;}return o;});
- ok('leak-texturesFlat',Object.values(LK).every(a=>Math.max(...a.slice(2))<=a[1]),LK);}
+  for(let n=0;n<6;n++){D.openBrief(i);D.startLevel(i);for(let q=0;q<15;q++){D.runFrame(1/60,{thr:0.3,brk:0,steer:0});X.camUpd(1/60);X.carVis(1/60,performance.now()+q*16);R.render(sc,cam);}D.openMenu();R.render(sc,cam);out.push(R.info.memory.textures);}o[k]=out;}return o;});
+ ok('leak-texturesFlat',Object.values(LK).every(a=>Math.max(...a.slice(3))<=a[2]),LK);}
 
 ok('noPageErrors',errs.length===0,errs.slice(0,5));
 await br.close();const pass=res.filter(x=>x[1]).length;console.log('SUMMARY',pass+'/'+res.length,'pass',res.filter(x=>!x[1]).map(x=>x[0]).join(','));})();

@@ -21,7 +21,7 @@ const LIB=`window.__m=(()=>{const D=window.__dojo,E=window.__ev;D.manual=true;co
  // 同一個鏡頭：挑著畫、全畫、再挑著畫（量雜訊）
  const ab=()=>{for(let i=0;i<4;i++)draw();const a=px(),st=D.sch17.SCH.stat,sel=st.cullSel,f=full(px),b=px(),c=px(),n1=cmp(a,b),n2=cmp(b,c);return{d:f?cmp(b,f):null,noise:[Math.max(n1[0],n2[0]),Math.max(n1[1],n2[1])],sel,tri:st.cullTri,a:b,f};};
  return{D,E,idx,w,draw,px,url,cmp,ab};})();0;`;
-const start=async(hq,o,vp)=>{const P=await open((vp||[390,844])[0],(vp||[390,844])[1],1,{init:INIT(hq,o)});await P.pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.sch17&&window.__bootOK,null,{timeout:300000});await P.pg.waitForTimeout(800);await P.pg.evaluate(LIB);return P;};
+const start=async(hq,o,vp)=>{const P=await open((vp||[390,844])[0],(vp||[390,844])[1],1,{init:INIT(hq,o)});await P.pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.sch17&&window.__bootOK,null,{timeout:300000});await P.pg.waitForTimeout(800);await P.pg.evaluate(LIB+';0');return P;};
 const fin=async P=>{errs.push(...P.errs.filter(e=>!/ERR_FAILED|net::|favicon/.test(e)));await P.br.close();};
 const save=(n,u)=>{if(SHOT&&u)fs.writeFileSync(SHOT+'/'+n+'.jpg',Buffer.from(u.split(',')[1],'base64'));};
 (async()=>{

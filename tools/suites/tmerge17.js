@@ -130,7 +130,7 @@ const HAN=/[\u3400-\u9fff]/;const errs=[];const wait=pg=>pg.waitForFunction(()=>
    const nan=()=>{let n=0;const T=E('V23C').types;for(const k in T)for(const j of['near','far']){const im=T[k][j];if(!im||!im.count)continue;const A=im.geometry.attributes.iA;if(A)for(let i=0;i<im.count*4;i++)if(!(A.array[i]===A.array[i]))n++;}return n;};
    const after=n=>{for(let i=0;i<n;i++){D.runFrame(1/60,{thr:0,brk:1,steer:0});if(i%6===0)draw();}draw();return{pend:(E('L._st.pend')||{}).reason||null,state:D.state(),dn:E('[...M17.dn]'),down:E('PPL.stat.down'),nan:nan(),fall:E('C161.fall.map(f=>({own:m17Own(f.o)}))'),pf:!!E('PPL.fall'),soft:E('C161.cnt.soft'),banTxt:E("C161.ui.banS?C161.ui.banS.textContent:''")};};
    return{D,E,draw,nan,after,start:k=>{D.manual=true;D.startLevel(D.LEVELS.findIndex(l=>l.key===k));for(let i=0;i<6;i++)D.runFrame(1/60,{thr:0,brk:1,steer:0});draw();}};})();1`;
-  await pg.evaluate(LIB);
+  await pg.evaluate(LIB+';0');
   const a=await pg.evaluate(()=>{const H=window.__h,E=H.E;H.start('city');E("G19.cur=0");const r=E(`(()=>{const q={i:0,s:sim.s+carCorners()[0]+1.1,d:sim.d,vd:0,on:true,t:0};g19PedPose(q,0);window.__q=q;return !!G19.ped[0];})()`);for(let i=0;i<3;i++)H.draw();E("g19PedPose(__q,0)");H.draw();
    E("sim.u=8;sim.speed=8;__q.s=sim.s+carCorners()[0]-.1;g19PedPose(__q,0)");H.draw();const hit=E('g19PedHit(__q)');const o=H.after(40);o.r=r;o.hit=hit;H.start('city');H.draw();o.reset=[E('M17.dn.size'),E('PPL.downs.length')];return o;});
   ok('hit-ped-city-sits',a.hit&&/行人/.test(a.pend||'')&&a.dn.length===1&&a.down>=1&&!a.nan&&!a.fall.some(f=>f.own)&&a.soft>0&&/行人/.test(a.banTxt)&&!a.reset[0]&&!a.reset[1],a);

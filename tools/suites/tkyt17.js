@@ -19,7 +19,7 @@ const LIB=`window.__k17=(()=>{const D=window.__dojo,E=window.__ev,K=D.kyt17;D.ma
  const props=()=>K.KYT.props.map(P=>{const p=P.o.position;return[+p.x.toFixed(4),+p.y.toFixed(4),+p.z.toFixed(4),+P.o.rotation.y.toFixed(4),P.o.visible];});
  const simS=()=>{const c=D.sim;return['x','z','psi','s','d','u','speed'].map(k=>+(+c[k]).toFixed(5));};
  return{D,E,K,cv,toTap,tapZ,props,simS};})();0;`;
-const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.kyt17,null,{timeout:300000});await pg.waitForTimeout(1500);await pg.evaluate(LIB);return;}catch(e){console.log('lib retry',String(e).slice(0,120));await pg.waitForTimeout(3000);}}throw new Error('lib');};
+const lib=async pg=>{for(let k=0;k<6;k++){try{await pg.waitForFunction(()=>window.__dojo&&window.__ev&&window.__dojo.kyt17,null,{timeout:300000});await pg.waitForTimeout(1500);await pg.evaluate(LIB+';0');return;}catch(e){console.log('lib retry',String(e).slice(0,120));await pg.waitForTimeout(3000);}}throw new Error('lib');};
 const {chromium}=require('playwright-core');const env17=require('../lib/env');
 async function openEn(vw,vh,init){const src=fs.readFileSync(path.join(env17.WORK,'en_test.html'),'utf8'),P=path.join(env17.WORK,'__en17.html');if(src.split('window.__dojo={').length!==2)throw new Error('hook');fs.writeFileSync(P,src.replace('window.__dojo={','window.__ev=s=>eval(s);window.__dojo={'));
  const br=await chromium.launch({executablePath:env17.exe,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader']});const ctx=await br.newContext({viewport:{width:vw,height:vh},deviceScaleFactor:1,isMobile:true,hasTouch:true});const pg=await ctx.newPage();const errs=[];
