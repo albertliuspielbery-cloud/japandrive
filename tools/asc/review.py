@@ -2,7 +2,7 @@
 """App Store Connect 送審前的資料：讀目前狀態（MODE=read）或填好（MODE=fill）。
 只碰：審查備註、年齡分級裡還沒回答的題目（AGE 指定的那幾題）、這個版本要用的建置版本。
 不會送審，也不碰 reviewSubmissions。這個 repo 是公開的，紀錄也是公開的：聯絡人姓名、電話、email、金鑰一律不印，只印「有填／沒填」。"""
-import json,os,sys,time,urllib.request,urllib.error
+import hashlib,json,os,sys,time,urllib.request,urllib.error
 import jwt
 B='https://api.appstoreconnect.apple.com'
 def tok():
@@ -59,6 +59,11 @@ def main():
     for i in call('GET',f'/v1/apps/{app}/inAppPurchasesV2?limit=10')['data']:say('內購',i['attributes']['productId'],i['attributes']['state'])
     for l in call('GET',f'/v1/appStoreVersions/{vid}/appStoreVersionLocalizations')['data']:
         q=l['attributes'];say(q['locale'],{k:len(q.get(k) or '') for k in('description','keywords','whatsNew','promotionalText')},'支援網址','有' if q.get('supportUrl') else '沒有')
+        # 商店截圖：順序、檔名、處理狀態，並用 MD5 跟 appstore/screenshots 的檔案對（傳到一半重試時順序可能亂掉）
+        for s in call('GET',f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets?include=appScreenshots&limit=20").get('data',[]):
+            sh=call('GET',f"/v1/appScreenshotSets/{s['id']}/appScreenshots?limit=20")['data'];dr=os.path.join('appstore','screenshots',q['locale']);want=sorted(f for f in os.listdir(dr) if f.endswith('.png')) if os.path.isdir(dr) else []
+            md=[hashlib.md5(open(os.path.join(dr,f),'rb').read()).hexdigest() for f in want];got=[x['attributes'] for x in sh]
+            say('截圖',q['locale'],s['attributes']['screenshotDisplayType'],len(got),'張','順序和內容都對' if [g.get('sourceFileChecksum') for g in got]==md else '跟檔案不一樣',[(g.get('fileName'),(g.get('assetDeliveryState') or {}).get('state')) for g in got])
     sub=call('GET',f'/v1/reviewSubmissions?filter[app]={app}&filter[platform]=IOS&limit=5')['data'];say('送審紀錄：',[x['attributes']['state'] for x in sub])
     if mode!='fill':return
     if st!='PREPARE_FOR_SUBMISSION':raise SystemExit(f'::error::版本 {ver} 狀態是 {st}，不動')
