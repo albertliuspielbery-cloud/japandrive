@@ -43743,15 +43743,17 @@ const TIPS19={m:'',t:0,hid:0,c:null,cls:0,hide:false,show:true};
 if(!['all','key','off'].includes(settings.tips))settings.tips='all';
 function tipsMode(){return tut||guide.demo?'all':settings.tips;}
 const TIPS_DO=/^先停車再換檔|^先停車才能開關車頂|日本停車場多半車頭朝外/;
-const TIPS_KEY=/^速限 ?\d+：你現在|^壓到導流帶了|^變黃燈了：先別動|斑馬線.{0,6}(有人|觀光客)|^擦到(護欄|雪牆)|^入彎太快|^車距太近|^ETC：通過時速/;
+const TIPS_KEY=/^速限 ?\d+：你現在|^壓到導流帶了|^變黃燈了：先別動|斑馬線.{0,6}(有人|觀光客)|^人行道有人|^擦到(護欄|雪牆)|^入彎太快|^車距太近|^ETC：通過時速/;
 function tipsCls(text,kind,pri){const s=String(text);if(TIPS_DO.test(s)||typeof GTL!=='undefined'&&GTL.msg&&s===GTL.msg)return 2;
+ if(kind!=='danger'&&(/^上路了：/.test(s)||L&&L.rulesFirstSay&&s===L.rulesFirstSay))return 0;   // 每次開場的一句，不是危險
  return kind==='danger'||kind==='warn'&&((pri||2)>=5||TIPS_KEY.test(s)||typeof FY_SAY!=='undefined'&&s===FY_SAY.lineV)?1:0;}
 function tipsShows(cls,m){return m==='all'||cls===2||m==='key'&&cls===1;}
 function tipsHide(v){if(v===TIPS19.hide)return;TIPS19.hide=v;const h=$('hud');if(h)h.classList.toggle('tp-hide',v);try{HP.sig='';}catch(e){}}
 {const _c=coach;coach=function(text,kind,hold,pri){const m=tipsMode();if(guide.quiet||!text||m==='all'&&!TIPS19.hide){TIPS19.show=true;if(!guide.quiet&&text)TIPS19.cls=tipsCls(text,kind,pri);return _c.apply(this,arguments);}
   const now=performance.now(),cls=tipsCls(text,kind,pri),show=tipsShows(cls,m),live=!coachEl.hidden&&now<coachUntil;
   if(show&&TIPS19.hide){coachUntil=0;coachPri=0;}   // 畫面上看不到的那句不能擋住要顯示的
-  else if(!show&&live&&!TIPS19.hide){const H=GC.hist;if(!H.length||H[H.length-1].full!==String(text)){H.push({full:String(text),kind,t:stats.t});if(H.length>5)H.shift();}return;}   // 要顯示的還在：藏的只記進暫停頁
+  else if(!show&&live&&!TIPS19.hide){let s=String(text);try{if(gTouchUI())s=gTouchText(s);if(RG17.cur!=='tw')s=r17(s);}catch(e){}   // 跟平常一樣換成手機的說法、玩家國家的用詞
+    const H=GC.hist;if(!H.some(h=>h.full===s)){H.push({full:s,kind,t:stats.t});if(H.length>5)H.shift();}return;}   // 要顯示的還在：藏的只記進暫停頁
   const u=coachUntil;TIPS19.show=show;const r=_c.apply(this,arguments);if(coachUntil!==u){TIPS19.cls=cls;tipsHide(!show);}return r;};}
 function tipsSync(){const m=tipsMode();if(m===TIPS19.m)return;TIPS19.m=m;tipsHide(!tipsShows(TIPS19.cls,m));}
 // 車內視角收起下面那條時速（車上的儀表有時速）
@@ -43783,12 +43785,12 @@ function tipsInit(){try{const mo=$('m9more');if(!mo||$('m9tips'))return;const b=
 {const _mm=gameM9More;gameM9More=function(){tipsInit();tipsBtn();return _mm.apply(this,arguments);};}   // 換過語言再打開，字也要跟著換
 {const _sr=startRun;startRun=function(){tipsInit();return _sr.apply(this,arguments);};}
 {const _se=gameSettingsEl;gameSettingsEl=function(){const el=_se.apply(this,arguments);try{const s=$('gmSec_view');if(s&&!s.querySelector('[data-gkey="tips"]')){
-   const d=gameSegRow('開車提示','tips',TIPS_OPT,'只留重要的：只顯示危險和違規。關：開車時不跳提示，暫停頁和過關講評還是看得到。暖身、教練示範和日文導航練習的字幕照常顯示。語音在「教練語音」另外設定。',tipsSet);
+   const d=gameSegRow('開車提示','tips',TIPS_OPT,'只留重要的：只顯示危險和違規。關：開車時不跳提示，暫停頁和過關講評還是看得到。暖身、教練示範和日文導航練習的字幕照常顯示。教練語音在「聲音」另外設定。',tipsSet);
    const e=gameSegRow('車內的時速條','cabSpd',CAB_OPT,'只影響車內視角：隱藏後看車上的儀表；儀表被擋住的車會留一個小數字。車後視角照樣顯示。',cabSet);
    const h=s.querySelector('h2,h3');s.insertBefore(e,h?h.nextSibling:s.firstChild);s.insertBefore(d,e);}}catch(e){__elog(e,'tips19 set');}return el;};}
 i18n17o('TIPS',{'車內的時速條':'Speed bar (cockpit)','顯示':'Show','隱藏':'Hide','只影響車內視角：隱藏後看車上的儀表；儀表被擋住的車會留一個小數字。車後視角照樣顯示。':'Cockpit view only: when hidden, read the car’s own dashboard (cars whose dial is blocked keep a small number). The view from behind still shows it.',
  '開車提示':'Driving tips','只留重要的':'Important only',
- '只留重要的：只顯示危險和違規。關：開車時不跳提示，暫停頁和過關講評還是看得到。暖身、教練示範和日文導航練習的字幕照常顯示。語音在「教練語音」另外設定。':'Important only: just dangers and violations. Off: no tips while driving; you can still read them on the pause page and in the review. The warm-up, coach demo and Japanese satnav subtitles still show. Voice has its own setting: Coach voice.'});
+ '只留重要的：只顯示危險和違規。關：開車時不跳提示，暫停頁和過關講評還是看得到。暖身、教練示範和日文導航練習的字幕照常顯示。教練語音在「聲音」另外設定。':'Important only: just dangers and violations. Off: no tips while driving; you can still read them on the pause page and in the review. The warm-up, coach demo and Japanese satnav subtitles still show. Coach voice has its own setting under Sound.'});
 {const st=document.createElement('style');st.textContent='#app.touch-mode #hud.cs-off #m9spd,#hud.cs-off #m9spd{display:none!important}#app.touch-mode #hud.cs-mini #m9spd{background:none;border-color:transparent;height:26px;padding:0 4px;gap:4px;text-shadow:0 1px 3px #000,0 0 2px #000}#app.touch-mode #hud.cs-mini #m9spd>:not(b):not(small){display:none!important}#app.touch-mode #hud.cs-mini #m9spd b{font-size:20px}#hud.tp-hide #coach{display:none!important}#hud .fk-sub.gone.old,#hud .fk-sub.gone.top.old{opacity:0}#hud .fk-sub.gone.old .fk-rp{pointer-events:none}';document.head.appendChild(st);}
 tipsInit();
 try{if(window.__dojo)Object.assign(window.__dojo,{TIPS19,tipsCls,cabSet,cabMode,tipsSet,tipsMode,tipsSync});}catch(e){}

@@ -35,19 +35,19 @@ const HELP=()=>{const D=window.__dojo,E=window.__ev;D.manual=true;window.__w=t=>
  if(on('mode'))await run('zh',390,844,async pg=>{
   const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,S=E('tipsSet'),C=E('coach'),o={bad:[]};window.__go('aso',300,20);const T=E('FY_SAY').lineV;
    const see=()=>{window.__hud();return window.__vis('coach');},clr=()=>E('coachUntil=0;coachPri=0;coachText="";GC.last={}');
-   const KEY=[['從導流帶硬切','warn',5],['平交道警報響了：停在停止線前等，柵欄升起前不能進去','warn',5],['對向的車切進來了：靠左，放慢到 30','warn',5],['速限 40：你現在 52，放慢','warn',4],['壓到導流帶了：最後一刻硬切很危險，下次提早換車道','warn',4],['變黃燈了：先別動，看對向有沒有停','warn',4],['斑馬線有人：停在斑馬線前，讓他先過','warn',4],['斑馬線旁有人要過：停在停止線前讓行人先過（歩行者優先）','warn',4],['擦到護欄了：鬆油門、方向盤小幅回正，不要猛打','warn',4],['車距太近：雪地至少保持 4 秒（前車過路標後數到 4）','warn',3],[T,'warn',4],['鹿從路邊走出來了！','danger',4]];
-   const LOW=[['前方有自行車：留 1 公尺以上再超','warn',4],['前方「止まれ」：停止線前完全停住','warn',3],['前方隧道：減速、確認大燈有開','warn',4],['照箭頭開到 5 號車位','info',6],['車身回正了 → 方向盤也跟著回正','warn',3]];
+   const KEY=[['從導流帶硬切','warn',5],['平交道警報響了：停在停止線前等，柵欄升起前不能進去','warn',5],['對向的車切進來了：靠左，放慢到 30','warn',5],['速限 40：你現在 52，放慢','warn',4],['壓到導流帶了：最後一刻硬切很危險，下次提早換車道','warn',4],['變黃燈了：先別動，看對向有沒有停','warn',4],['斑馬線有人：停在斑馬線前，讓他先過','warn',4],['斑馬線旁有人要過：停在停止線前讓行人先過（歩行者優先）','warn',4],['擦到護欄了：鬆油門、方向盤小幅回正，不要猛打','warn',4],['車距太近：雪地至少保持 4 秒（前車過路標後數到 4）','warn',3],[T,'warn',4],['人行道有人經過：等他走過再出去','warn',4],['鹿從路邊走出來了！','danger',4]];
+   const LOW=[['前方有自行車：留 1 公尺以上再超','warn',4],['前方「止まれ」：停止線前完全停住','warn',3],['前方隧道：減速、確認大燈有開','warn',4],['上路了：日本靠左行駛，開在中央線「左邊」的車道','warn',5],['照箭頭開到 5 號車位','info',6],['車身回正了 → 方向盤也跟著回正','warn',3]];
    const ACT=[['先停車再換檔','warn',5],['先停車才能開關車頂','warn',4],['日本停車場多半車頭朝外：先往前開過停車格，停住後排 R 倒進來','info',4]];
    const one=(m,a,w)=>{S(m);for(const x of a){clr();C(x[0],x[1],3,x[2]);if(see()!==w)o.bad.push(m+' '+x[0]);}};
    one('key',KEY,true);one('key',LOW,false);one('key',ACT,true);one('off',ACT,true);one('off',KEY,false);one('all',KEY.concat(LOW,ACT),true);
    // 要顯示的還在 → 藏的不能換掉；藏的還在 → 要顯示的馬上出來
-   S('key');clr();C('沒有取票就開過閘門','danger',4,5);C('照箭頭開到 5 號車位','info',4,6);o.keep=see()&&document.getElementById('coach').textContent;
+   S('key');clr();C('沒有取票就開過閘門','danger',4,5);C('照箭頭開到 5 號車位','info',4,6);C('照箭頭開到 5 號車位','info',4,6);C('先開大燈（按 L 或右側「燈」鈕）','warn',4,4);o.keep=see()&&document.getElementById('coach').textContent;
    clr();C('看不見的提示','info',4,7);o.gone=!see();C('鹿從路邊走出來了！','danger',3,4);o.over=see()&&document.getElementById('coach').textContent;
    D.pause();o.hist=[...document.querySelectorAll('#gmCoachHist li')].map(x=>x.textContent);D.resume();
    // 看不見的那句還在時切回「全部」要出現；示範時旁白照樣在
    S('off');clr();C('一般提示一','info',5,4);o.sw=[see()];S('all');o.sw.push(see());S('off');o.sw.push(see());
    E('guide.demo=true');clr();C('教練：前面減速','info',3,4);o.demo=see();E('guide.demo=false');o.demo2=see();S('all');return o;});
-  ok('哪些算重要的',!r.bad.length,r.bad);ok('藏的不換掉、不擋住危險提示',/沒有取票|取票/.test(r.keep)&&r.gone&&/鹿/.test(r.over)&&r.hist.some(t=>/照箭頭/.test(t)),r);ok('切換馬上生效、示範有旁白',r.sw.join()==='false,true,false'&&r.demo&&!r.demo2,r);});
+  ok('哪些算重要的',!r.bad.length,r.bad);ok('藏的不換掉、不擋住危險提示',/沒有取票|取票/.test(r.keep)&&r.gone&&/鹿/.test(r.over)&&r.hist.filter(t=>/照箭頭/.test(t)).length===1&&!r.hist.some(t=>/按 L/.test(t)),r);ok('切換馬上生效、示範有旁白',r.sw.join()==='false,true,false'&&r.demo&&!r.demo2,r);});
  if(on('keep'))await run('zh',390,844,async pg=>{
   const r=await pg.evaluate(async()=>{const D=window.__dojo,E=window.__ev,S=E('tipsSet'),o={};S('off');
    // 暖身照樣有提示；結束後恢復關
