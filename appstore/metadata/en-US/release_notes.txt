@@ -11,8 +11,10 @@ PLAN MY PRACTICE (free)
 - In the checklist, pick a place and a month and get 3 to 5 levels, ticked off as you finish
 - If it snows there that month, the "before you drive" list switches to the snow version
 
-DRIVING TIPS YOU CAN TURN OFF
-- In Settings or the "…" menu while driving: All, Important only (dangers and violations), or Off
+A CLEANER SCREEN
+- Driving tips: All, Important only (dangers and violations), or Off
+- In the driver view, hide the speed bar and read the car's own dashboard
+- Switch both in Settings or in the "..." menu while driving
 
 MORE REALISTIC
 - Grass and hillsides have texture and shading; street houses gain window frames, signs and shadows at the base
