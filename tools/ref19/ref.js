@@ -113,7 +113,7 @@ function r19Near(){   // 位置 → 最近的里程（4 m 一格的查表）
 function r19Cross(near){const S=[],V=new THREE.Vector3();world.traverse(o=>{const m=o.material;if(!o.isMesh||o.isInstancedMesh||!m||!m.isMeshBasicMaterial||m===MAT.mark||m.map||m.transparent||m.vertexColors||Math.min(m.color.r,m.color.g,m.color.b)<.2)return;const P=o.geometry.attributes.position,I=o.geometry.index,n=I?I.count:P.count;if(n>6000)return;
   for(let i=0;i+2<n;i+=3){let a=1e9,b=-1e9,y0=1e9,y1=-1e9,q=-1;for(let k=0;k<3;k++){V.fromBufferAttribute(P,I?I.getX(i+k):i+k).applyMatrix4(o.matrixWorld);const j=near(V.x,V.z);if(j<0){q=-2;break;}const p=pts[j],fx=Math.sin(p.h),fz=Math.cos(p.h),x=V.x-p.x,z=V.z-p.z,s=j+x*fx+z*fz;if(Math.abs(x*fz-z*fx)>4||Math.abs(V.y-p.y)>.3){q=-2;break;}a=Math.min(a,s);b=Math.max(b,s);y0=Math.min(y0,V.y);y1=Math.max(y1,V.y);q=j;}
    if(q>=0&&b-a<6&&y1-y0<.3)S.push(a,b);}});S.sort((a,b)=>a-b);const O=[];let u=null,v=0;for(const x of S){if(u==null){u=v=x;}else if(x-v<3.5&&x-u<11)v=x;else{O.push((u+v)/2);u=v=x;}}if(u!=null)O.push((u+v)/2);return O;}
-function r19Bake(){const t0=performance.now(),R=REF19,N=pts.length,H=R.H;R.wid=world.id;R.key=TOD.key;R.n=N;R.at=new Map();
+function r19Bake(){if(SP20.on)return sp20Bake();const t0=performance.now(),R=REF19,N=pts.length,H=R.H;R.wid=world.id;R.key=TOD.key;R.n=N;R.at=new Map();
  const n=N*H*2,A=new Float32Array(n*4),E=new Float32Array(n*4),near=R.near=r19Near(),DW=9,YV=1.1;let tri=0,spl=0;
  // 一小塊面積 ar（投影到路旁那面牆）、位置、顏色（線性）、自己發光的顏色
  const put=(x,y,z,ar,r,g,b,er,eg,eb)=>{const i0=near(x,z);if(i0<0)return;const p=pts[i0],fx=Math.sin(p.h),fz=Math.cos(p.h),qx=x-p.x,qz=z-p.z,s=i0+qx*fx+qz*fz,d=qx*fz-qz*fx,ad=Math.abs(d);if(ad<4.2||ad>30)return;
