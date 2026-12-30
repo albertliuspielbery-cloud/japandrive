@@ -28,7 +28,7 @@ for(const k of['g19Summer','v21sSummerG19','v22sTufts']){const f={g19Summer,v21s
 Object.defineProperty(BLD_REG,'rules',{configurable:true,enumerable:true,get:()=>R20.sum?'jp':'hok'});
 // 夏天才有的小東西（花圃、草、盆栽、機車、腳踏車）冬天不擺
 {const nop=f=>function(){if(R20.b)return;return f.apply(this,arguments);};hqFlowerBed=nop(hqFlowerBed);hqGrass=nop(hqGrass);hqPots=nop(hqPots);f24Scooter=nop(f24Scooter);v25Moto=nop(v25Moto);s2Pot=nop(s2Pot);s2Bike=nop(s2Bike);
- const _v=v25PutBikes;v25PutBikes=function(){return R20.b?false:_v.apply(this,arguments);};v23Ambient=nop(v23Ambient);}
+ const _v=v25PutBikes;v25PutBikes=function(s){return R20.b||R20.fb&&Math.round(s)%3?false:_v.apply(this,arguments);};v23Ambient=nop(v23Ambient);}
 // 路面噴漆字（40、徐行…）：冬天後段積雪的地方不畫
 {const _t=f24RoadText;f24RoadText=function(lv){const n0=world?world.children.length:0,r=_t.apply(this,arguments);if(R20.b&&world&&world.children.length>n0){const g=world.children[world.children.length-1].geometry,p=g.attributes.position;let n=0;for(;n<p.count;n+=6)if(locate(p.getX(n),p.getZ(n),0).s>960)break;g.setDrawRange(0,n);}return r;};}
 
@@ -97,10 +97,10 @@ S2_SP.r20c=(B,R,l)=>{const w=r20Cell(s2UV('white'));r20Fir((a,b,c,col,o)=>{let n
 // 被小路擋掉的房子（gameClearRoads 把矩陣歸零）：f24TownDress 會照歸零的矩陣在世界原點（＝起點）蓋出一間壓扁的房子 → 先把歸零的拿掉
 {const _d=f24TownDress;f24TownDress=function(lv){if(r20Is(lv)&&!R20.off&&world)try{for(const o of world.children){if(!o.isInstancedMesh||!o.userData.g8||o.geometry.type!=='BoxGeometry')continue;const A=o.instanceMatrix.array,Cc=o.instanceColor&&o.instanceColor.array;let k=0;for(let i=0;i<o.count;i++){if(A[i*16]===0&&A[i*16+5]===0&&A[i*16+10]===0&&A[i*16+12]===0)continue;if(k!==i){A.copyWithin(k*16,i*16,i*16+16);if(Cc)Cc.copyWithin(k*3,i*3,i*3+3);}k++;}o.count=k;}}catch(e){r20Log(e,'zero');}return _d.apply(this,arguments);};}
 // 灌木、修剪過的松樹：葉片卡片變白會像揉皺的紙 → 換成一團一團蓋雪的樣子（上面雪、下緣深綠）
-function r20Lump(B,T,x,y,z,rx,ry,rz){const W=r20Cell(s2UV('white')),D=[.035,.055,.042],n=9,ring=[[-1,.62,0],[-.35,1,0],[.12,.98,1],[.62,.74,1],[1,.02,1]],at=(k,i)=>{const a=i/n*6.283,q=ring[k],j=1+.10*Math.sin(i*2.3+x*3+k);return T([x+Math.cos(a)*rx*q[1]*j,y+ry*q[0],z+Math.sin(a)*rz*q[1]*j]);},o=T([x,y,z]);
- for(let k=0;k<4;k++)for(let i=0;i<n;i++){const P=[at(k,i),at(k,i+1),at(k+1,i+1),at(k+1,i)],c=ring[k][2]?(k===2?[.76,.82,.89]:R20_S):k===1?[.40,.45,.46]:D;for(const t of[[0,1,2],[0,2,3]]){const V=t.map(q=>P[q]);for(const p of V){const l=Math.hypot(p[0]-o[0],(p[1]-o[1])*1.3,p[2]-o[2])||1;s2V(B,p,[(p[0]-o[0])/l,(p[1]-o[1])*1.3/l,(p[2]-o[2])/l],c,W);}}}}
+function r20Lump(B,T,x,y,z,rx,ry,rz){const W=r20Cell(s2UV('white')),D=[.035,.055,.042],n=9,ring=[[-1,.48,0],[-.45,.94,0],[.02,1,0],[.34,.92,1],[.80,.58,1],[1.06,.03,1]],at=(k,i)=>{const a=i/n*6.283,q=ring[k],j=1+.13*Math.sin(i*2.3+x*3+k)+.06*Math.sin(i*4.1+z*5);return T([x+Math.cos(a)*rx*q[1]*j,y+ry*q[0],z+Math.sin(a)*rz*q[1]*j]);},o=T([x,y,z]);
+ for(let k=0;k<5;k++)for(let i=0;i<n;i++){const P=[at(k,i),at(k,i+1),at(k+1,i+1),at(k+1,i)],c=ring[k][2]?(k===3?[.78,.84,.91]:R20_S):k===2?((i*7+(x*9|0))%3?[.62,.68,.74]:[.055,.055,.05]):D;for(const t of[[0,1,2],[0,2,3]]){const V=t.map(q=>P[q]);for(const p of V){const l=Math.hypot(p[0]-o[0],(p[1]-o[1])*1.3,p[2]-o[2])||1;s2V(B,p,[(p[0]-o[0])/l,(p[1]-o[1])*1.3/l,(p[2]-o[2])/l],c,W);}}}}
 {const _b=s2BushAt;s2BushAt=function(C,x,z,k){if(!R20.b)return _b.apply(this,arguments);r20Lump(s2Chunk(C.s2s),C.T,x,.55*k,z,1.15*k,.62*k,1.05*k);};
- const _l=s2Blob;s2Blob=function(C,x,y,z,rx,ry,rz){if(!R20.b)return _l.apply(this,arguments);r20Lump(s2Chunk(C.s2s),C.T,x,y,z,rx,Math.max(ry,.16),rz);};}
+ const _l=s2Blob;s2Blob=function(C,x,y,z,rx,ry,rz){if(!R20.b)return _l.apply(this,arguments);r20Lump(s2Chunk(C.s2s),C.T,x,y,z,rx*.9,Math.max(ry*1.15,.2),rz*.9);};}
 /* ---------- 3. 市區關冬天的路邊：車道旁的鏟雪堆（跟牆同一個位置，3.85 m）、中間清出來的人行道、房子前的雪堆（留出入口） ---------- */
 R20.tg=0;
 const r20Sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -122,7 +122,7 @@ function r20BankTrim(){for(const b of R20.bank){if(!b||!b.g.parent)continue;cons
 // J：一條小路。s＝小路中心在主線的里程，u＝離主線（左正右負），v＝沿主線；L＝左右各多長；nose＝離主線多遠開始有雪堆；carve＝地形要挖平
 function r20JList(lv){const out=[];if(R20.off||!R20.F.side||!lv||lv.quiz||lv.pad||!pts||pts.length<40)return out;const win=r20Is(lv)?!R20.sum:!v21sOn(lv);if(!win&&!r20Is(lv))return out;
  const add=(X,ax,k)=>{const i=clamp(Math.round(X),0,pts.length-1),h=pts[i].h,B=posAt(ax,0),f=gFwd(h),l=gLeft(h),town=!!lv.town,J={X,s:ax,k,h,x:B.x,y:B.y,z:B.z,f,l,win,town,half:5,nose:k==='stop'?4.3:11,L:[0,0],carve:win&&!town};
-  J.P=(u,v)=>({x:J.x+l[0]*u+f[0]*v,z:J.z+l[1]*u+f[1]*v});const want=town?[66,118]:[56,56];
+  J.P=(u,v)=>({x:J.x+l[0]*u+f[0]*v,z:J.z+l[1]*u+f[1]*v});const want=town?(k==='stop'&&X<200?[66,118]:[58,58]):[56,56];
   for(const q of[0,1]){const sg=q?-1:1;let L0=0;for(let u=16;u<=want[q];u+=2){const p=J.P(sg*u,0);let ok=true;for(let j=0;j<pts.length;j+=3)if(Math.abs(pts[j].s-ax)>24&&(pts[j].x-p.x)**2+(pts[j].z-p.z)**2<19*19){ok=false;break;}if(!ok)break;L0=u;}J.L[q]=L0;}
   if(J.L[0]>=20||J.L[1]>=20)out.push(J);};
  for(const sp of GRU.spots||[])if(sp.k==='stop'&&!sp._g19&&!inBridge(sp.s))add(sp.s,sp.s+6,'stop');for(const c of CR)if(!inBridge(c))add(c,c+5,'cr');return out;}
@@ -170,7 +170,7 @@ function r20Planes(lv){const win=r20Is(lv)?!R20.sum:!v21sOn(lv);let n=0;const go
  for(const o of gone){if(o.parent)o.parent.remove(o);o.geometry.dispose();}R20.n.planes=n;R20.n.gone=gone.length;}
 // 市區關的小路兩旁：雪堆（冬天）／路緣石＋人行道（其他季節）
 function r20Sides(J,grp){for(const q of[0,1]){const sg=q?-1:1,L0=J.L[q];if(L0<20)continue;for(const e of[1,-1]){const u0=J.win?4.0:4.05,step=J.win?1.6:6,rows=Math.ceil((L0+3-u0)/step)+1;
-   if(J.win){const VD=[5.0,5.1,5.26,5.5,5.8,6.05,6.3,7.1,7.35,7.8,8.5],VH=[.03,.30,.52,.66,.60,.40,.16,.14,.30,.28,.0],m=R20.sg(rows,VD.length,(r,c)=>{const rr=sg*e>0?rows-1-r:r,u=Math.min(L0+3,u0+rr*step),nf=.22+.78*r20Sm(4.0,8.5,u),p=J.P(sg*u,e*(VD[c]+(c>5?0:.12*Math.sin(u*.5+e)))),wv=1+.18*Math.sin(u*.43+e*2+sg)+.12*Math.sin(u*1.07+e);let h=VH[c]*wv*(c<6?nf:r20Sm(9,13,u)*r20Gap(u,e*3+sg));const col=c===0?[.70,.70,.70]:c===1?[.82,.83,.85]:c===6||c===7?[.84,.86,.89]:[.955,.965,.98],n=.965+.035*r20H(u,c,e);
+   if(J.win){const VD=[5.06,5.2,5.34,5.55,5.82,6.05,6.3,7.1,7.35,7.8,8.5],VH=[.03,.30,.52,.66,.60,.40,.16,.14,.30,.28,.0],m=R20.sg(rows,VD.length,(r,c)=>{const rr=sg*e>0?rows-1-r:r,u=Math.min(L0+3,u0+rr*step),nf=.38+.62*r20Sm(4.0,8.5,u),p=J.P(sg*u,e*(VD[c]+(c>5?0:.12*Math.sin(u*.5+e)))),wv=1+.18*Math.sin(u*.43+e*2+sg)+.12*Math.sin(u*1.07+e);let h=VH[c]*wv*(c<6?nf:r20Sm(9,13,u)*r20Gap(u,e*3+sg));if(c>3&&c<10)h=Math.max(h,(c<9?.40:.2)*(1-r20Sm(5.5,8.5,u)));const col=c===0?[.70,.70,.70]:c===1?[.82,.83,.85]:c===6||c===7?[.84,.86,.89]:[.955,.965,.98],n=.965+.035*r20H(u,c,e);
       return{x:p.x,y:J.y+h+(c?.02*(r20H(u,c,sg)-.5)*(h>.1?1:0):0),z:p.z,c:col.map(v=>v*n),u:VD[c]/3,v:u/3};},MAT.terrain,24);m.userData.g8=true;m.userData.r20='bank';grp.add(m);}
    else{const B=R20.wk,y=J.y,qd=(u1,u2,v1,v2,y1,y2,uv,cl)=>{const a=J.P(sg*u1,e*v1),b=J.P(sg*u2,e*v1),c=J.P(sg*u2,e*v2),d=J.P(sg*u1,e*v2),A=[[a.x,y+y1,a.z],[b.x,y+y1,b.z],[c.x,y+y2,c.z],[d.x,y+y2,d.z]];let n=s2Nrm(A[0],A[1],A[2]);if(n[1]<-.01){A.reverse();n=[-n[0],-n[1],-n[2]];}
       const W=uv||[[0,0],[1,0],[1,1],[0,1]];for(const i of[0,1,2,0,2,3]){B.P.push(...A[i]);B.N.push(...n);B.U.push(A[i][0]/2.4,A[i][2]/2.4);B.C.push(...cl);}};
@@ -189,16 +189,33 @@ function r20Free(x,z,w,dp,fx,fz){const hw=w/2,hd=dp/2,Q=[[0,0],[1,1],[1,-1],[-1,
  for(const[px,pz]of Q){for(let j=0;j<pts.length;j+=3){const dx=pts[j].x-px,dz=pts[j].z-pz;if(dx*dx+dz*dz<60)return false;}
   for(const c of R20_CO){const dx=px-c[0],dz=pz-c[1],t=dx*c[2]+dz*c[3],n=Math.abs(dx*c[3]-dz*c[2]);if(t>-1&&t<c[4]&&n<c[5])return false;}
   const F=V21S.foot,cx=Math.floor(px/16),cz=Math.floor(pz/16);if(F)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){const a=F.get((cx+i)+','+(cz+j));if(a)for(const f of a)if((f[0]-px)**2+(f[1]-pz)**2<(f[2]*.86)**2)return false;}}return true;}
-function r20House(R,s,x,z,fx,fz,w,dp,y0,prio,kind,snow){r20Prop(s,x,z,fx,fz,y0,prio,C=>{const t=R(),fl=R()<.3?3:2;
-  if(kind==='shop')v25ArcShop(C,R,w,dp,fl,.9,{tone:R()*3|0,snow});
-  else if(kind==='apart'||!kind&&t<.2)v25Bldg(C,R,{w:w+1,dp,fl:3,fam:R()<.5?'wTile':'wSid',apt:true,ground:'house',roof:'flat',balcony:true,litP:.4,snow});
-  else v25Bldg(C,R,{w,dp:dp-.6,fl,fh:2.75,balcony:R()<.6,ground:R()<.35?'garage':'house',roof:t<.55?'gable':t<.75?'hip':t<.9?'shed':'flat',roofCell:'rMetal',litP:.35,snow});});
+// 樣板：18 間先各做一次（局部座標），之後照位置複製 → 兩百間房子只花複製的時間；同一季、同一畫質留著下次用
+R20.tp=new Map();
+function r20Tpl(snow){const key=[R20.b?'w':snow?'s':'o',hqLevel(),BLD.on?BLD.reg:'',R2.on?1:0].join();let L0=R20.tp.get(key);if(L0)return L0;L0=[];const R=rng(9120+(snow?7:0)),keep=[BLD.foot.length,BLD.rm.length,BLD.sc,BLD.sL,BLD.ti,BLD_SI,Object.assign({},BLD.n),V25.halo.length];
+ for(let i=0;i<18;i++){const kind=i<12?'house':i<15?'shop':'apart',w=kind==='apart'?8.4+R()*2:6.8+R()*2.8,dp=7+R()*2,fl=i%4===1||kind==='shop'&&i%2?3:2,C={T:a=>[a[0],a[1],a[2]],y0:0,x:i*13.7,z:i*7.1,Xx:1,Xz:0,Zx:0,Zz:1,s:null,prio:0,TB:[],L9:[],L:[],E:[],W:[]};
+  if(kind==='shop')v25ArcShop(C,R,w,dp,fl,.9,{tone:i%3,snow});
+  else if(kind==='apart')v25Bldg(C,R,{w,dp,fl:3,fam:i%2?'wTile':'wSid',apt:true,ground:'house',roof:'flat',balcony:true,litP:.4,snow});
+  else v25Bldg(C,R,{w,dp:dp-.6,fl,fh:2.75,balcony:i%5<3,ground:i%3===2?'garage':'house',roof:['gable','gable','hip','gable','shed','flat'][i%6],roofCell:'rMetal',litP:.35,snow});
+  L0.push({kind,w,dp,T:new Float32Array(C.TB),L9:new Float32Array(C.L9),L:new Float32Array(C.L)});}
+ BLD.foot.length=keep[0];BLD.rm.length=keep[1];BLD.sc=keep[2];BLD.sL=keep[3];BLD.ti=keep[4];BLD_SI=keep[5];BLD.n=keep[6];V25.halo.length=keep[7];if(R20.tp.size>5)R20.tp.clear();R20.tp.set(key,L0);return L0;}
+function r20Pick(R,kind,snow){const A=r20Tpl(snow),a=kind==='shop'?12:kind==='apart'?15:0,n=kind?3:18;let i;do{i=a+(R()*n|0);if(!kind&&i>11&&i<15)i-=12;}while(!kind&&(i===R20.l1||i===R20.l2));R20.l2=R20.l1;R20.l1=i;return A[i];}
+function r20House(R,s,x,z,fx,fz,t,y0,prio){const w=t.w,dp=t.dp;r20Prop(s,x,z,fx,fz,y0,prio,C=>{const cp=(A,B,st)=>{for(let i=0;i<A.length;i+=st){const a=A[i],c=A[i+2],n=A[i+3],m=A[i+5];B.push(x+a*fz+c*fx,y0+A[i+1],z-a*fx+c*fz,n*fz+m*fx,A[i+4],m*fz-n*fx);for(let k=6;k<st;k++)B.push(A[i+k]);}};
+  cp(t.T,C.TB,11);cp(t.L9,C.L9,9);if(t.L.length)cp(t.L,C.L,9);if(BLD.on)bldFoot(C.T,w/2,dp/2);});
  const n=Math.max(1,Math.round(Math.max(w,dp)/Math.min(w,dp)));for(let i=0;i<n;i++)v25MarkXZ(x,z,Math.min(w,dp)*.55);R20.n.houses=(R20.n.houses||0)+1;R20.hs.push([+x.toFixed(1),+z.toFixed(1),w,dp,fx,fz]);}
 // 一排：P(t,w)＝沿著小路 t、離小路中心 w 的位置；朝小路
-function r20Row(R,s,P,sd,t0,t1,off,o){o=o||{};let t=t0,k=0;const a=P(0,0),b=P(0,1),nx=(a.x-b.x)*sd,nz=(a.z-b.z)*sd;while(t<t1-5){const w=6.6+R()*3.2,dp=o.dp||7+R()*2.2,c=P(t+w/2,sd*(off+dp/2));
-  if(!r20Free(c.x,c.z,w,dp,nx,nz)){t+=1.6;continue;}const y0=o.y?o.y(t+w/2):0;r20House(R,s,c.x,c.z,nx,nz,w,dp,y0,t<34?0:t<70?1:2,k===0&&o.shop?'shop':null,o.snow);k++;t+=w+(o.gap||.9)+R()*(o.gr||2.2);}return k;}
+function r20Row(R,s,P,sd,t0,t1,off,o){o=o||{};let t=t0,k=0;const a=P(0,0),b=P(0,1),nx=(a.x-b.x)*sd,nz=(a.z-b.z)*sd;let tp=r20Pick(R,o.shop?'shop':null,o.snow);while(t<t1-5){const w=tp.w,dp=tp.dp,c=P(t+w/2,sd*(off+dp/2));
+  if(!r20Free(c.x,c.z,w,dp,nx,nz)){t+=1.6;continue;}const y0=o.y?o.y(t+w/2):0;r20House(R,s,c.x,c.z,nx,nz,tp,y0,t<34?0:t<70?1:2);tp=r20Pick(R,null,o.snow);k++;t+=w+(o.gap||.9)+R()*(o.gr||2.2);}return k;}
+function r20End(R,s,x,z,nx,nz,y){const t=r20Pick(R,null);if(r20Free(x,z,t.w,t.dp,nx,nz))r20House(R,s,x,z,nx,nz,t,y,1);}
 // 電線桿＋電線（小路旁；離主線 16 m 以上，車開不到）
 function r20Poles(s,P,sd,t0,t1,w,y){let prev=null;for(let t=t0;t<=t1;t+=29){const p=P(t,sd*w),a=P(0,0),b=P(1,0),C=r20Prop(s,p.x,p.z,b.x-a.x,b.z-a.z,y,1,C=>{v21sCyl(C,C.L,0,0,-.4,9.6,.15,.11,7,f24c('#9fa2a3'));f24PoleKit({...C,T:q=>C.T([q[2],q[1],q[0]])},R20.R);}),T=q=>C.T([q[2],q[1],q[0]]);if(prev)f24Bundle(v21sChunk(clamp(s,16,totalLen-16)).L[1],prev,T);prev=T;}}
+// 地面多高：這一關整條是平的，路邊那幾欄的高度也是固定的 → 直接算，不用一間一間往下打射線（蓋場景省約四分之一的時間）
+const R20_GD=[3.85,4.0,4.35,4.9,5.6,6.6,7.6],R20_GH=[.06,.22,.38,.36,.22,.06,0];
+function r20Gy(s,d){const a=Math.abs(d),y=pts[clamp(Math.round(s),0,pts.length-1)].y;if(a>=7.6||a<3.85)return y-.03;if(inCrossing(s))return y;const D=R20.b?R20_BD:R20_GD,H=R20.b?R20_BH:R20_GH;let c=0;while(c<D.length-2&&D[c+1]<a)c++;return y+lerp(H[c],H[c+1],(a-D[c])/(D[c+1]-D[c]));}
+{const _p=v21sPrep;v21sPrep=function(lv){const r=_p.apply(this,arguments);if(r20Is(lv)&&!R20.off&&R20.F.town)V21S.gy=r20Gy;return r;};}
+// 這一關長 1.3 km（市區關 0.8 km），蓋場景要跟市區關一樣快：公寓前的機車、第二排的房子（前排後面，多半看不到）減量
+R20.sc=0;{const _s=f24Scooter;f24Scooter=function(){if(R20.fb&&(R20.sc=R20.sc*5+3&7)>2)return;return _s.apply(this,arguments);};const _v=v21sVillage;v21sVillage=function(lv,a,b,side,o){return _v.call(this,lv,a,b,side,R20.fb?Object.assign({},o,{gap0:o.gap0+7,gap1:o.gap1+9}):o);};}
+// 原野的樹：市區關蓋好馬上就整批丟掉（gameTownBuild）→ 一開始就不要種
+{const _i=instChunks;instChunks=function(geo,mat){if(L===RULES_LV&&!R20.off&&R20.F.town&&(mat===MAT.tree||mat===MAT.birch||mat===MAT.twig)&&(geo===TREE_GEO||geo===BIRCH_TRUNK||geo===BIRCH_CROWN))return[new THREE.Object3D()];return _i.apply(this,arguments);};}
 function r20Fill(lv){const R=R20.R=rng(20260+lv.key.length*131);R20.hs=[];R20.n.houses=0;R20_CO.length=0;if(!R20.F.fill||R20.off)return;const J0=r20Js();
  for(const J of J0)for(const q of[0,1]){const sg=q?-1:1;R20_CO.push([J.x,J.z,J.l[0]*sg,J.l[1]*sg,J.L[q]+5,J.half+1.9]);}
  if(!r20Is(lv)){const ub=lv.urban||(lv.key==='sapporo'?[[2050,3350]]:lv.key==='karuizawa'?[[2400,3300]]:[]);for(const J of J0){if(!J.carve||!ub.some(u=>J.s>u[0]&&J.s<u[1]))continue;
@@ -206,27 +223,25 @@ function r20Fill(lv){const R=R20.R=rng(20260+lv.key.length*131);R20.hs=[];R20.n.
  const y=pts[0].y,sp=k=>(GRU.spots||[]).filter(q=>q.k===k);
  for(const q of sp('rail')){const X=q.s+4.5,h=pts[Math.round(q.s)].h,B=posAt(X,0),l=gLeft(h);for(const sg of[1,-1])R20_CO.push([B.x,B.z,l[0]*sg,l[1]*sg,160,4.6]);}
  const EX=sp('exit')[0];if(EX){const h=pts[Math.round(EX.s)].h,B0=posAt(EX.s,0),A=(xi,la)=>gAt(B0,h,xi,la),n0=A(0,0),n1=A(0,-1),bc=A(-9,12.5);R20_CO.push([A(-24,0).x,A(-24,0).z,...gFwd(h),32,17.5],[A(EX.R,0).x,A(EX.R,0).z,...gLeft(h),66,6]);r20Prop(20,bc.x,bc.z,n1.x-n0.x,n1.z-n0.z,y,0,C=>r20Store(C,R));
-  const P=(t,w)=>A(EX.R+w,t);r20Row(R,20,P,1,-34,64,7.9,{shop:1});r20Row(R,20,P,-1,19,62,7.9,{});r20Row(R,20,P,-1,-70,-18,7.9,{});for(const o of[-9.6,0,9.6]){const p=A(EX.R+o,71);if(r20Free(p.x,p.z,8.6,8,n1.x-n0.x,n1.z-n0.z))r20House(R,20,p.x,p.z,n1.x-n0.x,n1.z-n0.z,8.6,8,y,1,null);}
+  const P=(t,w)=>A(EX.R+w,t);r20Row(R,20,P,1,-34,64,7.9,{shop:1});r20Row(R,20,P,-1,19,62,7.9,{});r20Row(R,20,P,-1,-70,-18,7.9,{});for(const o of[-9.6,0,9.6]){const p=A(EX.R+o,71);r20End(R,20,p.x,p.z,n1.x-n0.x,n1.z-n0.z,y);}
   r20Row(R,20,(t,w)=>A(-31+w,t),-1,-24,26,0,{});}   // 停車場後面一排
  const turn=[];for(const k of['rturn','lturn'])for(const q of sp(k)){const h=pts[Math.round(q.s)].h,B=posAt(q.s,0),side=k==='lturn'?-1:1,A=(xi,la)=>gAt(B,h,xi,la),f=gFwd(h),l=gLeft(h),c=A(q.R,0);turn.push({q,A,side});R20_CO.push([c.x,c.z,f[0],f[1],96,6.2],[c.x,c.z,l[0]*side,l[1]*side,62,6.2],[c.x,c.z,-f[0],-f[1],9,9]);}
  for(const J of J0)for(const q of[0,1]){const sg=q?-1:1,L0=J.L[q],P=(t,w)=>J.P(sg*t,w);for(const sd of[1,-1])r20Row(R,J.s,P,sd,8.2,L0-1,7.9,{shop:sd>0});
    r20Poles(J.s,P,q?1:-1,17,L0-4,7.6,y);   // 盡頭：一排房子擋住視線
-   for(const o of[-9.6,0,9.6]){const p=P(L0+9.5,o),n=J.P(-sg,0),nx=n.x-J.x,nz=n.z-J.z;if(r20Free(p.x,p.z,8.6,8,nx,nz))r20House(R,J.s,p.x,p.z,nx,nz,8.6,8,y,1,null);}}
+   for(const o of[-9.6,0,9.6]){const p=P(L0+9.5,o),n=J.P(-sg,0),nx=n.x-J.x,nz=n.z-J.z;r20End(R,J.s,p.x,p.z,nx,nz,y);}}
  // 平交道旁：一排房子背對鐵軌
- for(const q of sp('rail')){const X=q.s+4.5,h=pts[Math.round(q.s)].h,B=posAt(X,0),f=gFwd(h),l=gLeft(h);for(const sg of[1,-1]){const P=(t,w)=>({x:B.x+l[0]*sg*t+f[0]*w,z:B.z+l[1]*sg*t+f[1]*w});for(const sd of[1,-1]){let t=15;while(t<96){const w=6.8+R()*3,dp=7+R()*1.6,c=P(t+w/2,sd*(6.4+dp/2));if(r20Free(c.x,c.z,w,dp,f[0]*sd,f[1]*sd)){r20House(R,q.s,c.x,c.z,f[0]*sd,f[1]*sd,w,dp,y,t<44?1:2,null);t+=w+1.2+R()*3;}else t+=1.8;}}}}
+ for(const q of sp('rail')){const X=q.s+4.5,h=pts[Math.round(q.s)].h,B=posAt(X,0),f=gFwd(h),l=gLeft(h);for(const sg of[1,-1]){const P=(t,w)=>({x:B.x+l[0]*sg*t+f[0]*w,z:B.z+l[1]*sg*t+f[1]*w});for(const sd of[1,-1]){let t=15;let tp=r20Pick(R,null);while(t<(q.alarm?66:52)){const w=tp.w,dp=tp.dp,c=P(t+w/2,sd*(6.4+dp/2));if(r20Free(c.x,c.z,w,dp,f[0]*sd,f[1]*sd)){r20House(R,q.s,c.x,c.z,f[0]*sd,f[1]*sd,tp,y,t<44?1:2);tp=r20Pick(R,null);t+=w+1.2+R()*3;}else t+=1.8;}}}}
  // 直角路口：來的路、轉進去的路兩旁
- for(const T of turn){const s0=T.q.s,s1=s0+T.q.len;for(const sd of[1,-1]){r20Row(R,s0,(t,w)=>posAt(s0-5-t,w),-sd,1,38,8.2,{});r20Row(R,s1,(t,w)=>posAt(s1+4+t,w),sd,1,40,8.2,{});}}
- // 直角路口的兩條支路：高畫質以上原本就有房子（[1.3-TURN]），標準畫質補上
- if(hqLevel()<1)for(const T of turn){const A=T.A,R0=T.q.R;for(const sd of[1,-1]){r20Row(R,T.q.s,(t,w)=>A(R0+t,w),sd,9,92,7.6,{shop:1});r20Row(R,T.q.s,(t,w)=>A(R0+w,T.side*t),sd,9,60,7.6,{});r20Row(R,T.q.s,(t,w)=>A(R0+w,-T.side*t),sd,16,36,8.4,{});}
-   for(const o of[-9.6,0,9.6]){for(const[p,n0,n1]of[[A(R0+102,o),A(1,0),A(0,0)],[A(R0+o,T.side*69),A(0,T.side),A(0,0)]]){const nx=n1.x-n0.x,nz=n1.z-n0.z;if(r20Free(p.x,p.z,8.6,8,nx,nz))r20House(R,T.q.s,p.x,p.z,nx,nz,8.6,8,y,1,null);}}}}
-{const _b=v21sBuild;v21sBuild=function(lv){const r=_b.apply(this,arguments);if(r20Is(lv)&&!R20.off)try{r20Fill(lv);}catch(e){r20Log(e,'fill');}return r;};
+ for(const T of turn){const s0=T.q.s,s1=s0+T.q.len;for(const sd of[1,-1]){r20Row(R,s0,(t,w)=>posAt(s0-5-t,w),-sd,1,30,8.2,{});r20Row(R,s1,(t,w)=>posAt(s1+4+t,w),sd,1,30,8.2,{});}}
+}   // 直角路口的兩條支路旁邊，[1.3-TURN] 本來就會蓋（三種畫質都有）
+{const _b=v21sBuild;v21sBuild=function(lv){R20.fb=r20Is(lv)&&!R20.off;let r;try{r=_b.apply(this,arguments);if(R20.fb)r20Fill(lv);}catch(e){r20Log(e,'fill');}finally{R20.fb=false;}return r;};
  const _v=v25Build;v25Build=function(lv){const r=_v.apply(this,arguments);if(!r20Is(lv)&&V25.winter&&V25.ch)try{r20Fill(lv);}catch(e){r20Log(e,'fill w');}return r;};}
 /* ---------- 6. 蓋完之後 ---------- */
 // 雪地的小路：遠端兩旁種積雪的針葉樹（離主線 18 m 以上，車開不到）
 function r20Firs(J,B){const R=rng(J.s*31+7|0);for(const q of[0,1]){const L0=J.L[q],sg=q?-1:1;if(L0<30)continue;for(let i=0;i<9;i++){const e=i%2?1:-1,u=i<3?L0-1+R()*7:18+R()*(L0-22),v=e*(i<3?6.6+R()*5:9+R()*5),p=J.P(sg*u,v),au=Math.abs(u);if((R20.hs||[]).some(h=>Math.hypot(h[0]-p.x,h[1]-p.z)<Math.max(h[2],h[3])*.5+2.2))continue;
    r20Fir((a,b,c,col,o)=>{let n=s2Nrm(a,b,c);const mx=(a[0]+b[0]+c[0])/3-p.x,mz=(a[2]+b[2]+c[2])/3-p.z;if(o>=0?n[0]*mx+n[2]*mz+n[1]*.2<0:n[1]>0){n=[-n[0],-n[1],-n[2]];const t=b;b=c;c=t;}for(const w of[a,b,c]){B.P.push(w[0],w[1],w[2]);B.N.push(n[0],n[1],n[2]);B.C.push(col[0],col[1],col[2]);}},p.x,r20Ax(J,au)+.35,p.z,6.5+R()*4.5,1.5+R()*.6,7,R);}}}
 // 直角路口（[1.3-TURN]）的地面、人行道、屋頂：冬天蓋雪
-function r20TurnSnow(){const m=TN.hqm;if(!m||TN.world!==world)return;const g=m.geometry,P=g.attributes.position,N=g.attributes.normal,C=g.attributes.color,U=g.attributes.uv,w=tnUV(TN_A.WH),W=[(w[0]+w[2])/2,(w[1]+w[3])/2],y0=pts[0].y;for(let i=0;i+3<=P.count;i+=3){if(N.getY(i)<.5)continue;const y=(P.getY(i)+P.getY(i+1)+P.getY(i+2))/3-y0,r=C.getX(i);let c;if(y<.1&&r<.45)c=[.52,.555,.61];else if(y<.1&&r>.9)c=[.60,.64,.69];else if(y<.2&&r>.72)c=[.76,.80,.85];else c=R20_S;for(let q=0;q<3;q++){C.setXYZ(i+q,c[0],c[1],c[2]);U.setXY(i+q,W[0],W[1]);}}C.needsUpdate=true;U.needsUpdate=true;}
+function r20TurnSnow(){const m=TN.hqm;if(!m||TN.world!==world)return;const g=m.geometry,P=g.attributes.position,N=g.attributes.normal,C=g.attributes.color,U=g.attributes.uv,w=tnUV(TN_A.WH),W=[(w[0]+w[2])/2,(w[1]+w[3])/2],y0=pts[0].y;for(let i=0;i+3<=P.count;i+=3){if(N.getY(i)<.5)continue;const y=(P.getY(i)+P.getY(i+1)+P.getY(i+2))/3-y0,r=C.getX(i);let c;if(y<.1&&r<.45)c=[.52,.555,.61];else if(y<.1&&r>.9)c=[.60,.64,.69];else if(y<.2&&r>.72)c=[.76,.80,.85];else c=y<.1?[.80,.845,.905]:R20_S;for(let q=0;q<3;q++){C.setXYZ(i+q,c[0],c[1],c[2]);U.setXY(i+q,W[0],W[1]);}}C.needsUpdate=true;U.needsUpdate=true;}
 // 雪蓋住一半的停止線和路面字：路面本來就積雪的關卡
 let R20_TX=null;
 function r20StopTex(){if(R20_TX)return R20_TX;const mk=(w,h,f)=>canvasTex(w,h,(g)=>{f(g);const R=rng(909);g.globalCompositeOperation='destination-out';for(let i=0;i<w*h/46;i++){const x=R()*w,y=R()*h,s=2+R()*(R()<.14?w*.10:w*.028);g.fillStyle='rgba(0,0,0,'+(.35+R()*.65)+')';g.beginPath();g.ellipse(x,y,s,s*(.4+R()*.6),R()*3,0,7);g.fill();}g.globalCompositeOperation='source-over';});
@@ -238,9 +253,12 @@ function r20Rail(lv,B){const win=r20Is(lv)?!R20.sum:!v21sOn(lv);if(win)world.tra
  if(!r20Is(lv))return;const c1=win?[.66,.71,.77]:[.15,.13,.11],c2=[.32,.35,.38],box=(a,b,w,y0,y1,c)=>{const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1,nx=-dz/l*w,nz=dx/l*w,q=(p,n)=>{for(const i of[0,1,2,0,2,3]){B.P.push(...p[i]);B.N.push(...n);B.C.push(...c);}};q([[a.x+nx,y1,a.z+nz],[b.x+nx,y1,b.z+nz],[b.x-nx,y1,b.z-nz],[a.x-nx,y1,a.z-nz]],[0,1,0]);if(y1>y0)for(const s of[1,-1])q([[a.x+nx*s,y0,a.z+nz*s],[b.x+nx*s,y0,b.z+nz*s],[b.x+nx*s,y1,b.z+nz*s],[a.x+nx*s,y1,a.z+nz*s]],[nx/w*s,0,nz/w*s]);};
  for(const q of GRU.spots)if(q.k==='rail'){const X=q.s+4.5,T=posAt(X,0),h=pts[Math.round(q.s)].h,l=gLeft(h),f=gFwd(h);for(const sg of[1,-1]){const A=(t,w)=>({x:T.x+l[0]*sg*t+f[0]*w,z:T.z+l[1]*sg*t+f[1]*w});box(A(79.9,0),A(152,0),1.7,T.y+.03,T.y+.03,c1);for(const o of[-.53,.53])box(A(79.9,o),A(152,o),.035,T.y+.04,T.y+.14,c2);}}}
 // 路口開放區裡車開得到的房子：登記碰撞盒（跟 [1.3-TURN] 同一套；其他房子前面有雪堆／路緣的牆擋著，到不了）
-function r20Boxes(){if(TN.world!==world||!R20.hs)return;let n=0;for(const[x,z,w,dp,fx,fz]of R20.hs){let bi=0,bd=1e18;for(let i=0;i<pts.length;i+=4){const d=(pts[i].x-x)**2+(pts[i].z-z)**2;if(d<bd){bd=d;bi=i;}}if(bd>900)continue;const B=tnBox({s:bi},x,z,fx,fz,dp/2-.1,w/2-.05,6,'r20');if(!B)continue;n++;
+function r20Boxes(){if(TN.world!==world||!R20.hs)return;let n=0;for(const[x,z,w,dp,fx,fz]of R20.hs){let bi=0,bd=1e18;for(let i=0;i<pts.length;i+=4){const d=(pts[i].x-x)**2+(pts[i].z-z)**2;if(d<bd){bd=d;bi=i;}}if(bd>900)continue;const B=tnBox({s:bi},x+fx*.4,z+fz*.4,fx,fz,dp/2+.3,w/2-.05,6,'r20');if(!B)continue;n++;
   for(let k=Math.floor((B.s0-2)/10);k<=Math.floor((B.s1+2)/10);k++){let a=TN.bk.get(k);if(!a)TN.bk.set(k,a=[]);a.push(B);}}R20.n.box=n;}
 {const _o=tnBoxOn;tnBoxOn=function(B){return B.tn==='r20'?!!world&&R20.world===world:_o.apply(this,arguments);};}
+// [1.3-TURN] 查「哪裡已經有東西」時會走過整個場景每個頂點：這一關長、房子多 → 離路口遠的整塊先跳過（標準畫質只用來放方向牌，130 m 內就夠；高畫質 280 m，跟它自己的範圍一樣）
+{const _o=tnOcc;tnOcc=function(J0){if(!r20Is(TN.lv)||R20.off||!world)return _o.apply(this,arguments);const far=[],R=hqLevel()<1?130:280,v=new THREE.Vector3();world.updateMatrixWorld(true);world.traverse(o=>{const g=o.geometry;if(!o.isMesh||o.isInstancedMesh||!g||o.userData.dims)return;if(!g.boundingSphere)g.computeBoundingSphere();v.copy(g.boundingSphere.center).applyMatrix4(o.matrixWorld);if(J0.every(J=>{const c=J.P(J.R,0);return Math.hypot(v.x-c.x,v.z-c.z)>R+g.boundingSphere.radius;})){o.userData.dims=1;far.push(o);}});
+  try{return _o.apply(this,arguments);}finally{for(const o of far)delete o.userData.dims;}};}
 function r20Post(lv){const t0=performance.now();R20.grp=null;R20.world=world;R20.n.J=R20.J.length;if(R20.off||!world||!lv||lv.quiz||lv.pad)return;r20NR(()=>{const J0=r20Js(),grp=new THREE.Group();grp.name='r20';grp.userData.g8=true;const B={P:[],N:[],C:[]};R20.wk={P:[],N:[],U:[],C:[]};
   if(R20.F.side){r20Planes(lv);for(const J of J0){grp.add(r20Road(J));if(J.town)r20Sides(J,grp);if(J.carve)r20Firs(J,B);}r20StopMarks(lv);r20Rail(lv,B);}
   if(r20Win(lv)){r20TurnSnow();r20BankTrim();}
