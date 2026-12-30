@@ -43926,7 +43926,8 @@ S2_SP.r20c=(B,R,l)=>{const w=r20Cell(s2UV('white'));r20Fir((a,b,c,col,o)=>{let n
   v21sCyl(C,C.L,x,z,-.3,h*.52,.1,.07,5,bk);const n=6;for(let i=0;i<n;i++){const a=i/n*6.283+R()*.7,r=w*(.42+R()*.2),p=[x,h*(.36+R()*.16),z],e=[x+Math.cos(a)*r,h*(.72+R()*.26),z+Math.sin(a)*r];rod(p,e,.055,bk);for(let j=0;j<2;j++){const t=.45+j*.3,b=a+(j?-1:1)*(.7+R()*.4),m=[p[0]+(e[0]-p[0])*t,p[1]+(e[1]-p[1])*t,p[2]+(e[2]-p[2])*t];rod(m,[m[0]+Math.cos(b)*w*.24,m[1]+h*.13,m[2]+Math.sin(b)*w*.24],.032,bk);}}};}
 {const _c=V21P.cedar;V21P.cedar=function(C,R,x,z,k){if(!R20.b||s2Use(C)||C.s2dry)return _c.apply(this,arguments);const o=C.T([x,0,z]);r20Fir((a,b,c,col,s)=>v21sTri(C.L,a,b,c,col,s>=0?[o[0],Math.min(a[1],b[1],c[1])-.5,o[2]]:[o[0],a[1]+9,o[2]]),o[0],o[1],o[2],(8+R()*4)*(k||1),1.7*(k||1),6,R);};}
 // 被小路擋掉的房子（gameClearRoads 把矩陣歸零）：f24TownDress 會照歸零的矩陣在世界原點（＝起點）蓋出一間壓扁的房子 → 先把歸零的拿掉
-{const _d=f24TownDress;f24TownDress=function(lv){if(r20Is(lv)&&!R20.off&&world)try{for(const o of world.children){if(!o.isInstancedMesh||!o.userData.g8||o.geometry.type!=='BoxGeometry')continue;const A=o.instanceMatrix.array,Cc=o.instanceColor&&o.instanceColor.array;let k=0;for(let i=0;i<o.count;i++){if(A[i*16]===0&&A[i*16+5]===0&&A[i*16+10]===0&&A[i*16+12]===0)continue;if(k!==i){A.copyWithin(k*16,i*16,i*16+16);if(Cc)Cc.copyWithin(k*3,i*3,i*3+3);}k++;}o.count=k;}}catch(e){r20Log(e,'zero');}return _d.apply(this,arguments);};}
+{const _d=f24TownDress;f24TownDress=function(lv){if(r20Is(lv)&&!R20.off&&world)try{for(const o of world.children){if(!o.isInstancedMesh||!o.userData.g8||o.geometry.type!=='BoxGeometry')continue;const A=o.instanceMatrix.array,Cc=o.instanceColor&&o.instanceColor.array;let k=0;for(let i=0;i<o.count;i++){if(A[i*16]===0&&A[i*16+5]===0&&A[i*16+10]===0&&A[i*16+12]===0)continue;if(k!==i){A.copyWithin(k*16,i*16,i*16+16);if(Cc)Cc.copyWithin(k*3,i*3,i*3+3);}k++;}o.count=k;}}catch(e){r20Log(e,'zero');}
+  return _d.apply(this,arguments);};}
 // 灌木、修剪過的松樹：葉片卡片變白會像揉皺的紙 → 換成一團一團蓋雪的樣子（上面雪、下緣深綠）
 function r20Lump(B,T,x,y,z,rx,ry,rz){const W=r20Cell(s2UV('white')),D=[.035,.055,.042],n=9,ring=[[-1,.48,0],[-.45,.94,0],[.02,1,0],[.34,.92,1],[.80,.58,1],[1.06,.03,1]],at=(k,i)=>{const a=i/n*6.283,q=ring[k],j=1+.13*Math.sin(i*2.3+x*3+k)+.06*Math.sin(i*4.1+z*5);return T([x+Math.cos(a)*rx*q[1]*j,y+ry*q[0],z+Math.sin(a)*rz*q[1]*j]);},o=T([x,y,z]);
  for(let k=0;k<5;k++)for(let i=0;i<n;i++){const P=[at(k,i),at(k,i+1),at(k+1,i+1),at(k+1,i)],c=ring[k][2]?(k===3?[.78,.84,.91]:R20_S):k===2?((i*7+(x*9|0))%3?[.62,.68,.74]:[.055,.055,.05]):D;for(const t of[[0,1,2],[0,2,3]]){const V=t.map(q=>P[q]);for(const p of V){const l=Math.hypot(p[0]-o[0],(p[1]-o[1])*1.3,p[2]-o[2])||1;s2V(B,p,[(p[0]-o[0])/l,(p[1]-o[1])*1.3/l,(p[2]-o[2])/l],c,W);}}}}
@@ -43965,11 +43966,12 @@ function r20Bk(a){return a<5?-.13:a<5.2?-.13+(a-5)*.9:a<5.8?.05+r20Sm(5.2,5.8,a)
 function r20Carve(x,z,y){for(const J of r20Js()){if(!J.carve)continue;const dx=x-J.x,dz=z-J.z,v=dx*J.f[0]+dz*J.f[1],a=Math.abs(v);if(a>27)continue;const u=dx*J.l[0]+dz*J.l[1],au=Math.abs(u),L0=J.L[u>0?0:1];if(au<3.84||au>L0+12||L0<20)continue;
   const ax=r20Ax(J,u),ke=1-r20Sm(L0,L0+11,au);let t;if(a<5)t=ax-.13;else{const nf=r20Sm(J.nose,J.nose+4,au),b=ax+r20Bk(a)*(1+.13*Math.sin(u*.41+v)+.08*Math.sin(u*1.13)),w=r20Sm(9,15,au),far=lerp(b,y,r20Sm(13,26,a));t=a<6.2?lerp(y,b,nf):lerp(y,far,w);}
   y=lerp(y,t,ke);}return y;}
-{const _s=splitGrid;R20.sg=function(){return _s.apply(this,arguments);};splitGrid=function(rows,cols,vert,mat){
+// 晚一點才包（queueMicrotask）：後面的 [2.0-SPEED] 會直接把 splitGrid 換成它的快版，先包會整層被換掉（路面被地形蓋住）
+queueMicrotask(()=>{const _s=splitGrid;R20.sg=function(){return _s.apply(this,arguments);};splitGrid=function(rows,cols,vert,mat){
   if(R20.tg>0&&mat===MAT.terrain&&cols===7)return r20TownGrid(R20.tg--===2?1:-1);
   if(mat===MAT.terrain&&rows===(pts&&pts.length)&&r20Js().some(J=>J.carve)){const f=vert,a=[...arguments];a[2]=(r,c)=>{const o=f(r,c);for(const J of R20.J)if(J.carve&&Math.abs(r-J.s)<34){const y=r20Carve(o.x,o.z,o.y);if(y!==o.y){o.y=y;}break;}return o;};return _s.apply(this,a);}
-  return _s.apply(this,arguments);};
- const _v=v19TerrAt;v19TerrAt=function(lv,s,d){const y=_v.apply(this,arguments);if(!R20.J.length||R20.Jp!==pts||Math.abs(d)<3.84)return y;for(const J of R20.J)if(J.carve&&Math.abs(s-J.s)<34){const p=posAt(s,d);return r20Carve(p.x,p.z,y);}return y;};}
+  return _s.apply(this,arguments);};});
+{const _v=v19TerrAt;v19TerrAt=function(lv,s,d){const y=_v.apply(this,arguments);if(!R20.J.length||R20.Jp!==pts||Math.abs(d)<3.84)return y;for(const J of R20.J)if(J.carve&&Math.abs(s-J.s)<34){const p=posAt(s,d);return r20Carve(p.x,p.z,y);}return y;};}
 /* 貼圖：一格一格算（可以上下接起來）。lane＝有輪跡的路，寬 10 m × 長 24 m；gen＝整片的地，6 m 見方 */
 function r20Noise(px,py,seed){const T=new Float32Array(px*py);for(let j=0;j<py;j++)for(let i=0;i<px;i++)T[j*px+i]=r20H(i+seed,j,seed*1.7);return(x,y)=>{let i=Math.floor(x),j=Math.floor(y);const fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);i=((i%px)+px)%px;j=((j%py)+py)%py;const i1=i+1===px?0:i+1,j0=j*px,j1=(j+1===py?0:j+1)*px,a=T[j0+i],b=T[j1+i];return a+(T[j0+i1]-a)*u+(b+(T[j1+i1]-b)*u-a-(T[j0+i1]-a)*u)*v;};}
 function r20Tex(k){if(R20.tex[k])return R20.tex[k];const lane=k==='snow'||k==='asp',W=256,H=lane?512:256,mw=lane?10:6,mh=lane?24:6,cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;},c=cv(W,H),g=c.getContext('2d'),R=rng(77),q=W/mw,qh=H/mh;
@@ -44049,12 +44051,12 @@ function r20Poles(s,P,sd,t0,t1,w,y){let prev=null;for(let t=t0;t<=t1;t+=29){cons
 // 地面多高：這一關整條是平的，路邊那幾欄的高度也是固定的 → 直接算，不用一間一間往下打射線（蓋場景省約四分之一的時間）
 const R20_GD=[3.85,4.0,4.35,4.9,5.6,6.6,7.6],R20_GH=[.06,.22,.38,.36,.22,.06,0];
 function r20Gy(s,d){const a=Math.abs(d),y=pts[clamp(Math.round(s),0,pts.length-1)].y;if(a>=7.6||a<3.85)return y-.03;if(inCrossing(s))return y;const D=R20.b?R20_BD:R20_GD,H=R20.b?R20_BH:R20_GH;let c=0;while(c<D.length-2&&D[c+1]<a)c++;return y+lerp(H[c],H[c+1],(a-D[c])/(D[c+1]-D[c]));}
-{const _p=v21sPrep;v21sPrep=function(lv){const r=_p.apply(this,arguments);if(r20Is(lv)&&!R20.off&&R20.F.town)V21S.gy=r20Gy;return r;};}
+queueMicrotask(()=>{const _p=v21sPrep;v21sPrep=function(lv){const r=_p.apply(this,arguments);if(r20Is(lv)&&!R20.off&&R20.F.town)V21S.gy=r20Gy;return r;};});   // 一樣晚一點包：[2.0-SPEED] 也會換 V21S.gy
 // 這一關長 1.3 km（市區關 0.8 km），蓋場景要跟市區關一樣快：公寓前的機車、第二排的房子（前排後面，多半看不到）減量
 R20.sc=0;{const _s=f24Scooter;f24Scooter=function(){if(R20.fb&&(R20.sc=R20.sc*5+3&7)>2)return;return _s.apply(this,arguments);};const _v=v21sVillage;v21sVillage=function(lv,a,b,side,o){return _v.call(this,lv,a,b,side,R20.fb?Object.assign({},o,{gap0:o.gap0+7,gap1:o.gap1+9}):o);};}
 // 原野的樹：市區關蓋好馬上就整批丟掉（gameTownBuild）→ 一開始就不要種
 {const _i=instChunks;instChunks=function(geo,mat){if(L===RULES_LV&&!R20.off&&R20.F.town&&(mat===MAT.tree||mat===MAT.birch||mat===MAT.twig)&&(geo===TREE_GEO||geo===BIRCH_TRUNK||geo===BIRCH_CROWN))return[new THREE.Object3D()];return _i.apply(this,arguments);};}
-function r20Fill(lv){const R=R20.R=rng(20260+lv.key.length*131);R20.hs=[];R20.n.houses=0;R20_CO.length=0;if(!R20.F.fill||R20.off)return;const J0=r20Js();
+function r20Fill(lv){const R=R20.R=rng(20260+lv.key.length*131);R20.l1=R20.l2=-1;R20.hs=[];R20.n.houses=0;R20_CO.length=0;if(!R20.F.fill||R20.off)return;const J0=r20Js();
  for(const J of J0)for(const q of[0,1]){const sg=q?-1:1;R20_CO.push([J.x,J.z,J.l[0]*sg,J.l[1]*sg,J.L[q]+5,J.half+1.9]);}
  if(!r20Is(lv)){const ub=lv.urban||(lv.key==='sapporo'?[[2050,3350]]:lv.key==='karuizawa'?[[2400,3300]]:[]);for(const J of J0){if(!J.carve||!ub.some(u=>J.s>u[0]&&J.s<u[1]))continue;
    for(const q of[0,1]){if(J.L[q]<40)continue;const sg=q?-1:1,P=(t,w)=>J.P(sg*t,w);for(const sd of[1,-1])r20Row(R,J.s,P,sd,17,J.L[q]-2,8.6,{snow:true,gap:2.4,gr:4,y:t=>r20Ax(J,t)+.4});}}return;}
@@ -44072,7 +44074,7 @@ function r20Fill(lv){const R=R20.R=rng(20260+lv.key.length*131);R20.hs=[];R20.n.
  // 直角路口：來的路、轉進去的路兩旁
  for(const T of turn){const s0=T.q.s,s1=s0+T.q.len;for(const sd of[1,-1]){r20Row(R,s0,(t,w)=>posAt(s0-5-t,w),-sd,1,30,8.2,{});r20Row(R,s1,(t,w)=>posAt(s1+4+t,w),sd,1,30,8.2,{});}}
 }   // 直角路口的兩條支路旁邊，[1.3-TURN] 本來就會蓋（三種畫質都有）
-{const _b=v21sBuild;v21sBuild=function(lv){R20.fb=r20Is(lv)&&!R20.off;let r;try{r=_b.apply(this,arguments);if(R20.fb)r20Fill(lv);}catch(e){r20Log(e,'fill');}finally{R20.fb=false;}return r;};
+{const _b=v21sBuild;v21sBuild=function(lv){R20.fb=r20Is(lv)&&!R20.off;R20.sc=0;let r;try{r=_b.apply(this,arguments);if(R20.fb)r20Fill(lv);}catch(e){r20Log(e,'fill');}finally{R20.fb=false;}return r;};
  const _v=v25Build;v25Build=function(lv){const r=_v.apply(this,arguments);if(!r20Is(lv)&&V25.winter&&V25.ch)try{r20Fill(lv);}catch(e){r20Log(e,'fill w');}return r;};}
 /* ---------- 6. 蓋完之後 ---------- */
 // 雪地的小路：遠端兩旁種積雪的針葉樹（離主線 18 m 以上，車開不到）
@@ -44111,7 +44113,11 @@ function r20Post(lv){const t0=performance.now();R20.grp=null;R20.world=world;R20
 {const _w=wallAt;wallAt=function(s,d){const r=_w(s,d);if(r||!L||R20.off||!R20.J.length||R20.Jp!==pts)return r;const ad=Math.abs(d);if(ad<=BANK)return r;for(const J of R20.J){if(!J.win||J.nose>9)continue;const v=s-J.s,a=Math.abs(v);if(a>7.2||a<=5.15)continue;WA.ax=1;WA.sgn=v>0?1:-1;WA.p=a-5.15;WA.kind='snow';const q=ad-BANK;if(q<WA.p){WA.ax=0;WA.sgn=d>0?1:-1;WA.p=q;}return true;}return r;};}
 /* 建世界：排在其他段落外面、[1.8.1-FLICK] 裡面 */
 queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>queueMicrotask(()=>{const _b=buildWorld;buildWorld=function(lv){R20.Jp=null;R20.J=[];if(r20Is(lv)){R20.sum=r20Sum();R20.win=!R20.sum;R20.b=R20.win&&!R20.off&&R20.F.town?1:0;R20.sb=R20.sum&&!R20.off?1:0;}else{R20.win=false;R20.b=R20.sb=0;}
-  try{const r=_b.apply(this,arguments);R20.built=r20Is(lv)?(R20.sum?'other':'winter'):null;try{r20Post(lv);}catch(e){r20Log(e,'post');}return r;}finally{R20.b=R20.sb=0;}};}))));
+  // 街景好幾處用 locate(x,z,0) 找東西在路線哪裡：那是從起點一格一格往下爬，這一關有三個直角彎會卡在彎角 → 房子轉錯方向、分到錯的區塊，有一間橫在 730 m 的馬路上。蓋這一關的時候先全線找最近的點再定位
+  // 直立招牌、路邊的人（v22s）的亂數從開 App 起一路接著用，每次進關都不一樣 → 這一關每次從同一顆種子開始，別關的順序不動
+  const _vr=V22S.R;if(r20Is(lv)&&!R20.off)V22S.R=rng(22301);
+  const _lo=locate;if(r20Is(lv)&&!R20.off)locate=(x,z,h)=>{if(h!==0||!pts)return _lo(x,z,h);let b=0,bd=1e18;for(let i=0;i<pts.length;i+=3){const p=pts[i],d=(p.x-x)**2+(p.z-z)**2;if(d<bd){bd=d;b=i;}}return _lo(x,z,b);};
+  try{const r=_b.apply(this,arguments);R20.built=r20Is(lv)?(R20.sum?'other':'winter'):null;try{r20Post(lv);}catch(e){r20Log(e,'post');}return r;}finally{R20.b=R20.sb=0;locate=_lo;V22S.R=_vr;}};}))));
 // 冬天「依關卡」的天氣：前段雪停了，600 m 以後慢慢開始下（跟路面、文字一致）；自己選小雪／大雪就照選的
 {const _u=updateSnow;updateSnow=function(){const r=_u.apply(this,arguments);if(L===RULES_LV&&!R20.sum&&!R20.off&&VISW.sel==='auto'){const n=flakeGeo.drawRange.count,k=state==='menu'?0:r20Sm(560,980,sim.s);if(n>0&&n<1e8)flakeGeo.setDrawRange(0,Math.round(n*k));}return r;};}
 try{window.__r20=R20;R20.api={r20Sum,r20Js,r20Fill,r20Free,r20ZoneD,sync:r20Sync};}catch(e){}
