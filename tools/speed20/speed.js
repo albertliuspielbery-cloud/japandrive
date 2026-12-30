@@ -63,8 +63,8 @@ function sp20ClGeo(geo,W,flat){const V=W.ht.V,L=[];for(let i=0;i<V.length;i++)if
 // 分段的工作：每次呼叫 step() 做一小塊，回傳 true＝做完，結果在 .out
 function sp20DecJob(geo,target,flat,first){if(!geo)return{out:geo,step:()=>true};if(geo.index)geo=geo.toNonIndexed();if(c161tc(geo)<=target){const g=geo.clone();g.userData.shared=true;return{out:g,step:()=>true};}
  let W=null,lo=.002,hi=.8,i=0;const J={out:null,step(){if(!W){W=sp20ClPre(geo);return false;}if(i<13){const mid=Math.sqrt(lo*hi);if(sp20ClRun(W,mid,target,first)>target)lo=mid;else hi=mid;i++;return false;}sp20ClRun(W,hi,Infinity,first);J.out=sp20ClGeo(geo,W,flat);return true;}};return J;}
-function sp20QemJob(geo,target,flat){if(geo.index)geo=geo.toNonIndexed();const pa=geo.attributes.position.array,nt=pa.length/9|0;if(nt<=target){const g=geo.clone();g.userData.shared=true;return{out:g,step:()=>true};}
- const J={geo,pa,nt,target,flat,st:0,nv:0,live:0,ne:0,hn:0,fv:new Int32Array(nt*3),alive:new Uint8Array(nt).fill(1),out:null,step(max){if(J.st===4)return sp20QemLoop(J,max),false;if(J.st<4){sp20QemPre(J);return false;}J.out=sp20QemOut(J);return true;}};return J;}
+function sp20QemJob(geo,target,flat,more){if(geo.index)geo=geo.toNonIndexed();const pa=geo.attributes.position.array,nt=pa.length/9|0;if(nt<=target){const g=geo.clone();g.userData.shared=true;return{out:g,step:()=>true};}
+ const J={geo,pa,nt,target,flat,st:0,nv:0,live:0,ne:0,hn:0,fv:new Int32Array(nt*3),alive:new Uint8Array(nt).fill(1),out:null,step(max){if(J.st===4)return sp20QemLoop(J,max),false;if(J.st<4){sp20QemPre(J);return false;}const g=sp20QemOut(J);if(!J.out)J.out=g;else J.extra.push([J.target,g]);if(more&&more.length){J.target=more.shift();J.st=4;return false;}return true;},extra:[]};return J;}
 // 準備：焊接頂點 → 每個頂點的二次誤差 → 邊界邊 → 每條邊的誤差放進堆
 function sp20QemPre(J){const{pa,nt,fv,alive}=J,O=[0,0,0];
  const addQ=(Q,v,a,b,c,d,w)=>{const o=v*10;Q[o]+=w*a*a;Q[o+1]+=w*a*b;Q[o+2]+=w*a*c;Q[o+3]+=w*a*d;Q[o+4]+=w*b*b;Q[o+5]+=w*b*c;Q[o+6]+=w*b*d;Q[o+7]+=w*c*c;Q[o+8]+=w*c*d;Q[o+9]+=w*d*d;};
@@ -104,7 +104,12 @@ function sp20QemOut(J){const{geo,nt,fv,alive,P,flat}=J;let m=0;for(let f=0;f<nt;
  if(flat&&out.attributes.normal){const P2=out.attributes.position.array,N2=out.attributes.normal.array;for(let i=0;i<m;i+=3){const a=i*3,b=a+3,c=a+6,ux=P2[b]-P2[a],uy=P2[b+1]-P2[a+1],uz=P2[b+2]-P2[a+2],vx=P2[c]-P2[a],vy=P2[c+1]-P2[a+1],vz=P2[c+2]-P2[a+2];let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz)||1;nx/=l;ny/=l;nz/=l;for(let k=0;k<3;k++){N2[a+k*3]=nx;N2[a+k*3+1]=ny;N2[a+k*3+2]=nz;}}}
  out.computeBoundingSphere();out.userData.shared=true;return out;}
 const sp20Do=J=>{while(!J.step());return J.out;};
-{SP20.old.qem=c161Qem;SP20.old.dec=c161Dec;if(SP20.on){c161Qem=function(g,t,f){return sp20Do(sp20QemJob(g,t,f));};c161Dec=function(g,t,f,first){return sp20Do(sp20DecJob(g,t,f,first));};}}
+// 先做好的簡化外形（鍵：原幾何 → 目標數）；拿走就不留。街景裡停的車用 430／70，車流的遠景用 300／60：同一串收縮的前後兩站，做前面那個時順便把後面的也做好
+const SP20_Q=new WeakMap(),SP20_QN={430:300,70:60};
+function sp20QemPut(g,t,o){let m=SP20_Q.get(g);if(!m)SP20_Q.set(g,m=new Map());m.set(t,o);}
+function sp20QemGet(g,t,f){const m=f===true&&SP20_Q.get(g),o=m&&m.get(t);if(o)m.delete(t);return o||null;}
+function sp20QemNew(g,t,f){const n=f===true&&SP20_QN[t],J=sp20QemJob(g,t,f,n?[n]:null),st=J.step;J.step=max=>{if(!st(max))return false;for(const[q,o]of J.extra||[])sp20QemPut(g,q,o);return true;};return J;}
+{SP20.old.qem=c161Qem;SP20.old.dec=c161Dec;if(SP20.on){c161Qem=function(g,t,f){return sp20QemGet(g,t,f)||sp20Do(sp20QemNew(g,t,f));};c161Dec=function(g,t,f,first){return sp20Do(sp20DecJob(g,t,f,first));};}}
 /* ---------- 車身、濕路倒影用的街景帶（[1.9-REF] r19Bake）：同一套算法、同樣先後（加總的順序不同，最後一位就會不同）。
    省在：路的位置和方向先存成陣列、切三角形用自己的堆疊（不用 21 個參數的遞迴）、離路太遠或太高的一開始就不算顏色、同一點只查一次里程 ---------- */
 const SP20_BK={S:new Float64Array(16*64)};
@@ -167,5 +172,143 @@ function sp20Upload(B,M){const R=REF19,H=R.H,N=R.n,W=R.W=Math.min(N,renderer.cap
      let al=B[o]/255,em=M[m]/255,l=al*al*c0,e=em*em*ei;col[z]=(l+e*wet)*a;D[t]=Math.min(255,Math.sqrt((l*g+e)*a)*255);al=B[o+1]/255;em=M[m+1]/255;l=al*al*c1;e=em*em*ei;col[z+1]=(l+e*wet)*a;D[t+1]=Math.min(255,Math.sqrt((l*g+e)*a)*255);al=B[o+2]/255;em=M[m+2]/255;l=al*al*c2;e=em*em*ei;col[z+2]=(l+e*wet)*a;D[t+2]=Math.min(255,Math.sqrt((l*g+e)*a)*255);col[z+3]=a;D[t+3]=a*255;}
    if(any)for(let j=0;j<H;j++){let r=0,g=0,b=0,a=0;const G=j*H;for(let u=0;u<any;u++){const k=nz[u],f=R19_G[G+k],z=k*4;r=fr(r+col[z]*f);g=fr(g+col[z+1]*f);b=fr(b+col[z+2]*f);a=fr(a+col[z+3]*f);}const t=((32+sd*H+j)*W+x)*4;D[t]=Math.min(255,Math.sqrt(r)*255);D[t+1]=Math.min(255,Math.sqrt(g)*255);D[t+2]=Math.min(255,Math.sqrt(b)*255);D[t+3]=a*255;}}}
  if(R.tex)R.tex.dispose();const t=R.tex=visNoRand(()=>new THREE.DataTexture(D,W,64,THREE.RGBAFormat));t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.needsUpdate=true;R19_U.r19T.value=t;R.lum=r19Lum()||1;R.ups++;R.mb=+(W*64*4*1.34/1048576).toFixed(2);}
-try{window.__dojo.sp20={SP20,qem:sp20QemJob,dec:sp20DecJob,run:sp20Do};}catch(e){}
+/* ---------- 撞擊外觀的事先準備（[1.6.1-CRASH] c161Prep：開始關卡時算車殼要怎麼凹）：同樣的切法、同樣的順序，頂點用編號查、不用一串字當鍵 ---------- */
+// 頂點照 0.05 mm 取整數後編號
+function sp20Vid(O,n){const id=new Int32Array(n);let c=16;while(c<n*2)c*=2;const m=c-1,H=new Int32Array(c).fill(-1),Q=new Int32Array(n*3);let nv=0;for(let i=0;i<n;i++){const x=Math.round(O[i*3]*2e4)|0,y=Math.round(O[i*3+1]*2e4)|0,z=Math.round(O[i*3+2]*2e4)|0;let q=Math.imul(x^Math.imul(y,-1640531527)^Math.imul(z,-2048144777),-2048144789);q=(q^q>>>15)&m;for(;;){const v=H[q];if(v<0){H[q]=nv;Q[nv*3]=x;Q[nv*3+1]=y;Q[nv*3+2]=z;id[i]=nv++;break;}if(Q[v*3]===x&&Q[v*3+1]===y&&Q[v*3+2]===z){id[i]=v;break;}q=q+1&m;}}return{id,nv};}
+// 邊（兩個編號，不分先後）→ 值；用完 clear
+function sp20Edges(n){let c=64;while(c<n*2)c*=2;let m=c-1,K=new Float64Array(c),V=new Int32Array(c).fill(-1);const key=(a,b)=>a<b?a*4194304+b:b*4194304+a;const E={size:0,get(a,b){const k=key(a,b);let q=sp20Hi(k)&m;for(;;){const v=V[q];if(v<0)return -1;if(K[q]===k)return v;q=q+1&m;}},
+  add(a,b,v){if(E.size*2>m){const K0=K,V0=V;c*=2;m=c-1;K=new Float64Array(c);V=new Int32Array(c).fill(-1);for(let i=0;i<V0.length;i++)if(V0[i]>=0){let q=sp20Hi(K0[i])&m;while(V[q]>=0)q=q+1&m;K[q]=K0[i];V[q]=V0[i];}}const k=key(a,b);let q=sp20Hi(k)&m;for(;;){if(V[q]<0){V[q]=v;K[q]=k;E.size++;return true;}if(K[q]===k)return false;q=q+1&m;}},clear(){V.fill(-1);E.size=0;}};return E;}
+// 1→2、1→3、1→4 的切法（0–2＝原本的角、3–5＝三邊中點），照哪幾邊要切（位元 1、2、4）
+const SP20_CUT=[[0,1,2],[0,3,2,3,1,2],[0,1,4,0,4,2],[0,3,4,3,1,4,0,4,2],[0,1,5,5,1,2],[0,3,5,3,1,2,3,2,5],[0,1,4,0,4,5,5,4,2],[0,3,5,3,1,4,5,4,2,3,4,5]].map(a=>Int32Array.from(a));
+const SP20_BW=[[1,0,0],[0,1,0],[0,0,1],[.5,.5,0],[0,.5,.5],[.5,0,.5]];
+function sp20Plan(g0,bb,zone,sd){const key=zone+'|'+sd,PL=C161.plans||(C161.plans=new WeakMap());let m=PL.get(g0);if(!m){m={};PL.set(g0,m);}if(m[key])return m[key];
+ const A=g0.attributes.position;if(!A||g0.index||A.isInterleavedBufferAttribute||A.itemSize!==3||A.count%3)return m[key]=null;
+ if(zone===1)return m[key]=sp20PlanR(g0,bb,sd);
+ const O=A.array,T=A.count/3,P=c161Prm(bb,zone,sd),sg=zone===0?1:-1,ze=sg>0?P.zf:-P.zr,D=sp20Vid(O,T*3).id,cut=sp20Edges(4096);let nR=0,zm=Infinity,xm=Infinity;
+ for(let t=0;t<T;t++){const i=t*3,o=t*9,cz=(O[o+2]+O[o+5]+O[o+8])/3,cx=(O[o]+O[o+3]+O[o+6])/3;if(sg*cz<ze-P.Lz-0.06||cx*sd<-0.18)continue;nR++;cut.add(D[i],D[i+1],1);cut.add(D[i+1],D[i+2],1);cut.add(D[i+2],D[i],1);
+  for(let k=0;k<3;k++){zm=Math.min(zm,sg*O[o+k*3+2]);xm=Math.min(xm,sd*O[o+k*3]);}}
+ if(!nR)return m[key]=null;
+ // 被切的邊兩端都在撞擊區外框裡 → 其他三角形不用查
+ const M=new Uint8Array(T);let N=0;for(let t=0;t<T;t++){const i=t*3,o=t*9;let c=0,e=0;for(let k=0;k<3;k++)if(sg*O[o+k*3+2]>=zm-1e-3&&sd*O[o+k*3]>=xm-1e-3)c++;if(c>=2)e=(cut.get(D[i],D[i+1])>=0?1:0)|(cut.get(D[i+1],D[i+2])>=0?2:0)|(cut.get(D[i+2],D[i])>=0?4:0);M[t]=e;N+=SP20_CUT[e].length;}
+ const S=new Int32Array(N),W=new Float32Array(N*3);let j=0;for(let t=0;t<T;t++){const L=SP20_CUT[M[t]];for(let u=0;u<L.length;u++,j++){const w=SP20_BW[L[u]];S[j]=t;W[j*3]=w[0];W[j*3+1]=w[1];W[j*3+2]=w[2];}}
+ const pos=new Float32Array(N*3),NA=g0.attributes.normal,nor=NA?new Float32Array(N*3):null;c161Interp(O,3,S,W,pos);if(NA){c161Interp(NA.array,3,S,W,nor);c161Norm(nor);}
+ return m[key]={src:S,w:W,n:N,added:(N-A.count)/3,nR,rest:{pos,nor}};}
+function sp20PlanR(g0,bb,sd){const O=g0.attributes.position.array,T=O.length/9,P=c161Prm(bb,1,sd),zb=-P.zr-P.Lz,X=[],Y=[],Z=[];   // X＝左右、Y＝高；Z＝往車尾的距離
+ let V=new Int32Array(T*3),S=new Int32Array(T),W=new Float64Array(T*9);{const H=sp20Hash(T*3),q=v=>Math.round(v*2e4)+65536;for(let i=0;i<T*3;i++){const x=O[i*3],z=O[i*3+2],k=(q(x)*131072+q(O[i*3+1]))*131072+q(z);let h=sp20Hi(k)&H.m;for(;;){const v=H.V[h];if(v<0){H.V[h]=V[i]=X.length;H.K[h]=k;X.push(x);Y.push(O[i*3+1]);Z.push(-z);break;}if(H.K[h]===k){V[i]=v;break;}h=h+1&H.m;}}}
+ for(let t=0;t<T;t++){S[t]=t;W[t*9]=W[t*9+4]=W[t*9+8]=1;}
+ const cut=sp20Edges(4096),add=(a,b)=>{if(cut.add(a,b,X.length)){X.push((X[a]+X[b])/2);Y.push((Y[a]+Y[b])/2);Z.push((Z[a]+Z[b])/2);}},len=(a,b)=>Math.sqrt((X[a]-X[b])**2+(Y[a]-Y[b])**2+(Z[a]-Z[b])**2);
+ const split=()=>{const n=S.length,M=new Uint8Array(n),I=new Int32Array(n*3);let N=0;for(let t=0;t<n;t++){const o=t*3,a=V[o],b=V[o+1],c=V[o+2];let e=0;const ab=cut.get(a,b),bc=cut.get(b,c),ca=cut.get(c,a);if(ab>=0)e|=1;if(bc>=0)e|=2;if(ca>=0)e|=4;I[o]=ab;I[o+1]=bc;I[o+2]=ca;M[t]=e;N+=SP20_CUT[e].length;}
+  const V2=new Int32Array(N),S2=new Int32Array(N/3),W2=new Float64Array(N*3);let j=0;for(let t=0;t<n;t++){const L=SP20_CUT[M[t]],o=t*3,w=t*9;for(let u=0;u<L.length;u++,j++){const q=L[u],d=j*3;if(q<3){V2[j]=V[o+q];W2[d]=W[w+q*3];W2[d+1]=W[w+q*3+1];W2[d+2]=W[w+q*3+2];}else{const p=w+(q-3)*3,r=w+((q-2)%3)*3;V2[j]=I[o+q-3];W2[d]=(W[p]+W[r])/2;W2[d+1]=(W[p+1]+W[r+1])/2;W2[d+2]=(W[p+2]+W[r+2])/2;}if(u%3===0)S2[j/3]=S[t];}}
+  V=V2;S=S2;W=W2;cut.clear();};
+ for(let r=0;r<4;r++){for(let i=0;i<V.length;i+=3){const v0=V[i],v1=V[i+1],v2=V[i+2];if(Math.max(Z[v0],Z[v1],Z[v2])<=zb+0.02)continue;const l=len(v0,v1),m=len(v1,v2),n=len(v2,v0),h=(l+m+n)/2,th=2*Math.sqrt(Math.max(0,h*(h-l)*(h-m)*(h-n)))<0.05*Math.max(l,m,n),w=th?0.45:0.8,lz=th?0.25:0.5;   // 高不到 5 cm 的細長三角形
+   for(let k=0;k<3;k++){const a=V[i+k],b=V[i+(k+1)%3];if(Math.max(Z[a],Z[b])>zb+0.02&&(Math.abs(Z[a]-Z[b])>lz||Math.abs(X[a]-X[b])>w))add(a,b);}}if(!cut.size)break;split();}
+ let nR=0;for(let i=0;i<V.length;i+=3){const a=V[i],b=V[i+1],c=V[i+2];if((Z[a]+Z[b]+Z[c])/3<zb-0.06||(X[a]+X[b]+X[c])/3*sd<-0.18)continue;nR++;add(a,b);add(b,c);add(c,a);}
+ if(!nR)return null;split();
+ const N=V.length,src=new Int32Array(N);for(let j=0;j<N;j++)src[j]=S[(j/3)|0];const w=Float32Array.from(W),pos=new Float32Array(N*3),NA=g0.attributes.normal,nor=NA?new Float32Array(N*3):null;
+ c161Interp(O,3,src,w,pos);if(NA){c161Interp(NA.array,3,src,w,nor);c161Norm(nor);}return{src,w,n:N,added:N/3-T,nR,rest:{pos,nor}};}
+// 位移場：不在撞擊區的頂點先跳過；位置和法線都一樣的頂點只算一次
+function sp20Field(p,zone,bb,g,sd){const P=c161Prm(bb,zone,sd),R=c161Rest(p,g||p.o.geometry),key=R.pos,ck=zone+'|'+(zone<2||zone>=4?P.sd:P.zc.toFixed(2))+'|'+bb.max.z.toFixed(3);
+ const store=(zone<2||zone>=4)?C161.cache:(C161.sideC||(C161.sideC=new Map()));let m=store.get(key);if(!m){m={};store.set(key,m);}if(m[ck])return m[ck];
+ const O=R.pos,NO=R.nor,n=O.length/3,E=0.008,end=zone<2||zone>=4,sg=end?(zone===0||zone===4?1:-1):zone===2?1:-1,z0=end?(sg>0?P.zf:-P.zr)-P.Lz:P.W2-P.Lx,L=end?P.Lz:P.Lx,off=end?2:0;let c=0;const I=new Int32Array(n);for(let i=0;i<n;i++)if(!((sg*O[i*3+off]-z0)/L<=0))I[c++]=i;
+ let cap=16;while(cap<c*2)cap*=2;const mk=cap-1,H=new Int32Array(cap).fill(-1),F=new Float32Array(6),B=new Int32Array(F.buffer),id=new Int32Array(c),G=new Float32Array(c*3),J=new Float32Array(c*9),w=new Float32Array(c),X=new Int32Array(c);let k=0;
+ for(let u=0;u<c;u++){const i=I[u],x=O[i*3],y=O[i*3+1],z=O[i*3+2],nx=NO?NO[i*3]:0,ny=NO?NO[i*3+1]:0,nz=NO?NO[i*3+2]:1;F[0]=x;F[1]=y;F[2]=z;F[3]=nx;F[4]=ny;F[5]=nz;let q=0;for(let e=0;e<6;e++)q=Math.imul(q^B[e],-1640531527)^q>>>13;q=(q^q>>>15)&mk;let hit=-1;
+  for(;;){const v=H[q];if(v<0)break;const j=I[v];if(O[j*3]===x&&O[j*3+1]===y&&O[j*3+2]===z&&(!NO||NO[j*3]===nx&&NO[j*3+1]===ny&&NO[j*3+2]===nz)){hit=v;break;}q=q+1&mk;}
+  if(hit>=0){const a=id[hit];if(a<0){id[u]=-1;continue;}for(let e=0;e<3;e++)G[k*3+e]=G[a*3+e];for(let e=0;e<9;e++)J[k*9+e]=J[a*9+e];w[k]=w[a];id[u]=k;X[k++]=i;continue;}
+  H[q]=u;const kk=c161G(x,y,z,zone,P,_c161o,nx,ny,nz);if(kk<=0){id[u]=-1;continue;}const g0=_c161o[0],g1=_c161o[1],g2=_c161o[2],o=k*9;G[k*3]=g0;G[k*3+1]=g1;G[k*3+2]=g2;w[k]=kk;
+  c161G(x+E,y,z,zone,P,_c161a,nx,ny,nz);J[o]=(_c161a[0]-g0)/E;J[o+1]=(_c161a[1]-g1)/E;J[o+2]=(_c161a[2]-g2)/E;c161G(x,y+E,z,zone,P,_c161a,nx,ny,nz);J[o+3]=(_c161a[0]-g0)/E;J[o+4]=(_c161a[1]-g1)/E;J[o+5]=(_c161a[2]-g2)/E;c161G(x,y,z+E,zone,P,_c161a,nx,ny,nz);J[o+6]=(_c161a[0]-g0)/E;J[o+7]=(_c161a[1]-g1)/E;J[o+8]=(_c161a[2]-g2)/E;id[u]=k;X[k++]=i;}
+ return m[ck]={idx:X.slice(0,k),g:G.slice(0,k*3),J:J.slice(0,k*9),w:w.slice(0,k)};}
+{SP20.old.plan=c161Plan;SP20.old.field=c161Field;if(SP20.on){c161Plan=sp20Plan;c161Field=sp20Field;}}
+/* ---------- 可以中途停的工作：k＝名字。選單閒的時候一小步一小步做（sp20Idle）；真的要用時 sp20Run 從停的地方一次做完 ---------- */
+SP20.gen={};SP20.max=0;   // max＝這一步最多做幾毫秒（0＝不限）
+function sp20Gen(k,mk){return SP20.gen[k]||(SP20.gen[k]=mk());}
+function sp20Run(k,mk){const g=sp20Gen(k,mk),m=SP20.max;SP20.max=0;try{let r;do r=g.next();while(!r.done);return r.value;}finally{SP20.max=m;delete SP20.gen[k];}}
+/* 一種車：車殼（建、烘暗部、高畫質零件）→ 中、遠兩級簡化外形；tpl＝街景裡停的車也會用到 */
+function*sp20CarG(type,tpl){const tp=CAR_SPECS[type]?type:'yaris';if(C161_SKIP(type))return;
+ if(!CAR_PARTS[tp]&&tp!=='rs15'){if(tp==='kei'&&CAR161.keiN==null){c161KeiOldN();yield;}const q=SP20.pc={S:tp==='yaris'?'ref':CAR_SPECS[tp],P:null,b:null};const P=c161NR(()=>tp==='yaris'?buildRefSUV():buildCarGen(CAR_SPECS[tp]));q.P=P;yield;if(SP20.pc===q&&q.P===P){c161NR(()=>carBake(P,tp));q.b=P;yield;}}
+ const Q=carParts(tp);if(!Q||!Q.c161||!CAR161.on)return;yield;
+ const J=(g,t)=>c161NR(()=>sp20QemNew(g,t,true));
+ if(tpl&&!CAR161.tpl[type+(hqOn()?1:0)]){for(const[g,t]of[[Q.body,430],[Q.glass,70],[Q.lamp,12],[Q.head,12]]){const m=SP20_Q.get(g);if(m&&m.get(t))continue;const j=J(g,t);while(!c161NR(()=>j.step(SP20.max)))yield;sp20QemPut(g,t,j.out);yield;}c161NR(()=>c161Tpl(type));yield;}
+ if(!CAR161.lodOn||Q.c161.lod)return;const D=[],a=Q.c161;for(const[g,t,first]of[[Q.body,1900],[Q.glass,360,true],[Q.lamp,80],[Q.head,70]]){const j=c161NR(()=>sp20DecJob(g,t,false,first));while(!c161NR(()=>j.step(SP20.max)))yield;D.push(j.out);yield;}
+ for(const[g,t]of[[Q.body,300],[Q.glass,60],[Q.lamp,16],[Q.head,14]]){const m=SP20_Q.get(g);if(m&&m.get(t))continue;const j=J(g,t);while(!c161NR(()=>j.step(SP20.max)))yield;sp20QemPut(g,t,j.out);yield;}
+ if(!a.lod){a.lod=[null,{body:D[0],glass:D[1],lamp:D[2],head:D[3]},c161NR(()=>({body:c161Qem(Q.body,300,true),glass:c161Qem(Q.glass,60,true),lamp:c161Qem(Q.lamp,16,true),head:c161Qem(Q.head,14,true)}))];CAR161.stat.lodBuild++;}}
+if(SP20.on){const _b=buildCarGen;buildCarGen=function(S){const q=SP20.pc;if(q&&q.P&&q.S===S&&S!==undefined){const P=q.P;q.P=null;return P;}return _b.apply(this,arguments);};
+ const _r=buildRefSUV;buildRefSUV=function(){const q=SP20.pc;if(q&&q.P&&q.S==='ref'){const P=q.P;q.P=null;return P;}return _r.apply(this,arguments);};
+ const _k=carBake;carBake=function(P,type){const q=SP20.pc;if(q&&q.b===P&&P){SP20.pc=null;return;}return _k.apply(this,arguments);};
+ // 車流的 4 台（原本第一次按開始時一口氣建）：一台一台建；挑車種、顏色的亂數先後跟原本一樣
+ const _t=buildTraffic;SP20.old.traffic=_t;buildTraffic=function(){if(TR.built)return;sp20Run('traffic',sp20TrafficG);};}
+function*sp20TrafficG(){const types=['kei','kei','yaris','prius','sienta','aqua','fit','freed','noah','serena','forester','hiace'];
+ while(TR.cars.length<4){const i=TR.cars.length,type=types[Math.random()*types.length|0],col=TCOL[Math.random()*TCOL.length|0];yield*sp20CarG(type);
+  const o=newCar(col,false,type);o.visible=false;o.rotation.order='YXZ';scene.add(o);const tl=o.userData.tl;
+  TR.cars.push({obj:o,type,dir:i<2?1:-1,d:i<2?LANE:-LANE,half:o.userData.dims.len/2,active:false,s:0,v:0,vBase:0,wait:0,nextSlow:0,slowUntil:0,slowV:0,brake:false,tlBase:tl?tl.color.getHex():0x5a0c0c});yield;}TR.built=true;}
+/* 草地貼圖（[1.9-GND] gndTexData、gndTexLow）：同一套算法、同一串亂數，分段算 */
+function*sp20GndG(){const t0=performance.now(),S=512,n=S*S,W=S-1,R=rng(1909),o=new Uint8Array(n*4);
+ const fbm=function*(f0,oct,g){const a=new Float32Array(n);let am=1;for(let k=0,f=f0;k<oct;k++,f*=2,am*=g){const L=new Float32Array(f*f);for(let i=0;i<L.length;i++)L[i]=R()-.5;const xi=new Int32Array(S),xj=new Int32Array(S),xt=new Float32Array(S);for(let i=0;i<S;i++){const p=i/S*f,q=Math.floor(p),t=p-q;xi[i]=q;xj[i]=(q+1)%f;xt[i]=t*t*(3-2*t);}
+   for(let y=0,j=0;y<S;y++){const a0=xi[y]*f,b0=xj[y]*f,v=xt[y],v1=1-v;for(let x=0;x<S;x++,j++){const u=xt[x],c=xi[x],d=xj[x],p=L[a0+c],q=L[b0+c];a[j]+=am*((p+(L[a0+d]-p)*u)*v1+(q+(L[b0+d]-q)*u)*v);}if((y&127)===127)yield;}}return a;};
+ const cl=new Float32Array(n),nz=yield*fbm(24,3,.6);
+ for(let i=0,m=S*S/300|0;i<m;i++){const cx=R()*S,cy=R()*S,r=S*(.02+.055*R()*R()),h=.35+.65*R(),r2=Math.ceil(r*1.25),rr=r*r;for(let y=-r2;y<=r2;y++){const b=((cy+y)&W)*S,y2=y*y;for(let x=-r2;x<=r2;x++){const j=b+((cx+x)&W),d=(x*x+y2)/rr+nz[j]*1.1;if(d>=1)continue;const z=h*(1-(d<0?0:d))+.12*nz[j];if(z>cl[j])cl[j]=z;}}if(i%80===79)yield;}
+ for(let j=0;j<n;j++)cl[j]+=nz[j]*.22;yield;
+ const bl=new Float32Array(n),fl=yield*fbm(4,2,.5);for(let j=0;j<n;j++)bl[j]=.16+.2*cl[j];yield;
+ for(let i=0,m=S*S/22|0;i<m;i++){let x=R()*S,y=R()*S;const j0=(y&W)*S+(x&W),a=.9+fl[j0]*3+(R()-.5)*1.5,l=S*(.012+.03*R()),dx=Math.cos(a),dy=Math.sin(a),b0=.1+.25*cl[j0]+.12*R(),b1=b0+.3+.4*R(),k=Math.ceil(l);for(let t=0;t<k;t++){const j=(y&W)*S+(x&W),v=b0+(b1-b0)*t/k;bl[j]=v;x+=dx+(t/k)*.25;y+=dy;if(x<0)x+=S;if(y<0)y+=S;}if(i%3000===2999)yield;}
+ const mean=(a,k)=>{let s=0;for(let i=0;i<n;i++)s+=a[i];s/=n;for(let i=0;i<n;i++)a[i]=.5+(a[i]-s)*k;},c=v=>v<0?0:v>1?255:v*255+.5|0;mean(bl,1);mean(cl,.95);yield;
+ const H=new Float64Array(n);for(let j=0;j<n;j++)H[j]=cl[j]+.22*bl[j];yield;
+ for(let y=0,j=0;y<S;y++){const b=y*S,u=((y-3)&W)*S,d=((y+3)&W)*S;for(let x=0;x<S;x++,j++){o[j*4]=c(bl[j]);o[j*4+1]=c(cl[j]);o[j*4+2]=c(.5+(H[b+((x-3)&W)]-H[b+((x+3)&W)])*.8);o[j*4+3]=c(.5+(H[u+x]-H[d+x])*.8);}if((y&127)===127)yield;}
+ const K=gndTexKit(128,77),F=[];for(const q of[[3,5,.55],[5,4,.62],[14,3,.7],[4,4,.55]]){F.push(K.fbm(...q));yield;}F.forEach(K.flat);const low=new Uint8Array(128*128*4);for(let j=0;j<low.length;j++)low[j]=c(F[j&3][j>>2]);yield;
+ const mk=(d,S,f)=>{const t=new THREE.DataTexture(d,S,S,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=f;t.generateMipmaps=true;t.anisotropy=1;t.needsUpdate=true;return t;};
+ const B=new Float32Array(1024);for(let j=0;j<128*128;j++)for(let e=0;e<4;e++)B[((j>>10)*16+((j&127)>>3))*4+e]+=low[j*4+e]/64;const T=mk(o,S,THREE.LinearMipmapLinearFilter),L2=mk(low,128,THREE.LinearMipmapNearestFilter);GND.low=B;GND.L.value=L2;GND.T.value=T;GND.texMs=+(performance.now()-t0).toFixed(1);}
+{SP20.old.gndData=gndTexData;SP20.old.gndLow=gndTexLow;if(SP20.on)gndTex=function(){if(!GND.T.value)sp20Run('gnd',sp20GndG);};}
+/* 撞擊外觀：玩家這台車的細分表、位移場（開始關卡時 c161Prep 會用到，算好會留著） */
+function*sp20CrashG(){const c0=car;if(!car||!car.userData.body)return;const P=V21D.parts||v21dParts();if(!P||!P.length)return;const body=P.find(p=>p.kind==='body');if(!body)return;const nb=!body.g0.boundingBox,bb=c161BB(P);if(nb)body.g0.boundingBox=null;/* 開始關卡時才留著（跟原本一樣） */c161MemKey(body.g0);
+ const ok=()=>car===c0&&C161.memG===body.g0;for(const sd of[1,-1]){const L=[];for(const zn of[0,1]){L[zn]=c161Plan(body.g0,bb,zn,sd);yield;if(!ok())return;}
+  for(const p of P){const A=p.g0.attributes.position;if(!A||A.isInterleavedBufferAttribute||A.itemSize!==3)continue;for(const zn of[0,1,4,5]){if(p===body&&L[zn%4])continue;c161Field(p,zn,bb,p.g0,sd);yield;if(!ok())return;}}
+  for(const zn of[0,1]){const q=L[zn];if(!q)continue;c161FieldRest(q.rest,zn,bb,sd);yield;if(!ok())return;c161FieldRest(q.rest,zn+4,bb,sd);yield;if(!ok())return;c161ScuffCand(q.rest.pos,bb,zn,sd);yield;if(!ok())return;}}}
+/* ---------- 選單（和簡介頁）閒著時先做：一次最多 5 毫秒，做完讓一下；有人在點、在滑就停半秒；點了關卡就停（沒做完的部分，用到時從停的地方接著做） ---------- */
+const SP20_I={on:SP20.on&&!window.__SP20_NOIDLE,t:0,tc:-1e9,st:'',ts:0,key:'',L:null,i:0,ms:0,n:0,big:0,err:0,log:[]};
+function sp20Season(){try{return settings.season==='winter';}catch(e){return false;}}
+// 要先做哪些：照用得到的機會排；跟這支手機的畫質、季節、車有關的，換了就重排
+function sp20List(){const hq=hqOn(),w=sp20Season(),L=[],car=(t,tpl)=>L.push(['car '+t,()=>sp20Gen('car',()=>sp20CarG(t,tpl)),'car']);
+ for(const t of['yaris','kei','aqua','prius'])car(t,true);L.push(['traffic',()=>TR.built?null:sp20Gen('traffic',sp20TrafficG),'traffic']);
+ if(!w&&GND.on)L.push(['gnd',()=>GND.T.value?null:sp20Gen('gnd',sp20GndG),'gnd']);
+ if(hq&&!w){L.push(['s2',()=>S2.tex?null:sp20Gen('s2',s2Tex0G),'s2']);if(BLD.F.tex)L.push(['bs2',()=>S2.bld||!S2.tex?null:sp20Gen('bs2',bldS2TexG),'bs2',()=>{S2.bld=1;}]);}
+ if(w){L.push(['v25',()=>V25_TEX?null:sp20Gen('v25',v25TexG),'v25']);if(BLD.F.tex)L.push(['bv25',()=>!V25_TEX||V25_TEX.bld?null:sp20Gen('bv25',()=>bldV25TexG(V25_TEX)),'bv25']);}
+ L.push(['shader',()=>sp20Gen('shader',sp20ShaderG),'shader'],['ask',()=>sp20Gen('ask',sp20AskG),'ask']);L.push(['crash',()=>sp20Gen('crash',sp20CrashG),'crash']);car('sienta');L.push(['npc',()=>{if(!GN.train)gameNpcPool();return null;},'npc']);car('freed');return L;}
+function sp20Step(){const I=SP20_I;const q=I.L[I.i];if(!q)return false;let g=null;const mr=Math.random;
+ try{Math.random=I.R||(I.R=rng(20260));if(q[2]==='traffic')Math.random=mr;/* 挑車種、顏色照原本用一般的亂數 */SP20.max=4;g=q[1]();if(!g){I.i++;return true;}const r=g.next();if(r.done){delete SP20.gen[q[2]];if(q[3])q[3]();I.i++;I.n++;}}
+ catch(e){delete SP20.gen[q[2]];SP20.pc=null;I.i++;I.err++;sp20Log(e,'idle '+q[0]);}finally{Math.random=mr;SP20.max=0;}return true;}
+function sp20Idle(){const I=SP20_I,now=performance.now();I.t=0;const next=d=>{I.t=setTimeout(sp20Idle,d);};if(!I.on)return;
+ if(state!==I.st){I.st=state;I.ts=now;if(state!=='menu'&&SP20.gen.car)delete SP20.gen.car;}
+ if((state!=='menu'&&state!=='brief')||document.hidden||PERF.lost||window.__dojo&&window.__dojo.manual){next(700);return;}
+ const wait=state==='menu'?900:1600,ask=I.L&&I.L[I.i]&&I.L[I.i][0]==='ask';if(now-I.ts<wait||now-I.tc<(ask?1500:500)||ask&&now<I.ask){next(250);return;}
+ const k=(hqOn()?1:0)+'|'+(sp20Season()?1:0)+'|'+(car&&car.userData.type)+'|'+(car?car.uuid:'');if(k!==I.key){I.key=k;for(const g of['car','crash'])delete SP20.gen[g];SP20.pc=null;I.L=sp20List();I.i=0;}
+ if(I.i>=I.L.length){next(1500);return;}
+ let more=true,t=now,d=0,t1=0;const nm=I.L[I.i][0];while(more&&d<5&&(!t1||I.L[I.i]&&I.L[I.i][0]!=='ask')){t1=1;more=sp20Step();const e=performance.now(),q=e-t;t=e;d=e-now;if(q>I.big){I.big=q;I.bigN=nm;}if(SP20.dbg.log)I.log.push([nm,+q.toFixed(1)]);}
+ I.ms+=d;next(I.L[I.i]&&I.L[I.i][0]==='ask'?120:d>9?90:24);}
+if(SP20_I.on){for(const e of['pointerdown','pointermove','touchstart','touchmove','wheel','keydown','scroll'])addEventListener(e,()=>{SP20_I.tc=performance.now();},{capture:true,passive:true});SP20_I.t=setTimeout(sp20Idle,2500);}
+/* ---------- 著色器 ----------
+   ① 編好的留著：原本換關時材質一釋放，著色器跟著刪掉，下一關又編同一支。改成留著（最多多留 SP20_SK 支，超過就刪最舊的）。
+   ② 選單閒著時先把「幾乎每一關都要、選單卻還沒有」的送去編譯。先只送出、不問結果（問了才會卡住）。
+      過一會兒（至少 1.5 秒沒有人碰螢幕）再一支一支問結果，問到的留著 → 點關卡時不用再問。
+      用跟遊戲同一把鑰匙（customProgramCacheKey＋參數）的替身去送，遊戲的材質本身不動 → 畫面不變。
+   KHR_parallel_shader_compile（問「編好了沒」不擋住）沒有用：iOS 上是不是真的不擋住，查不到可靠的說法。 */
+const SP20_SK=48;SP20.sh={pre:0,keep:0,drop:0,n0:0};
+function sp20Keep(){const P=renderer.info.programs;if(!P)return;for(const p of P)if(!p.sp20){p.sp20=1;p.usedTimes++;}
+ // 只剩我們留著的（目前沒有材質在用）超過上限 → 刪最舊的
+ const L=P.filter(p=>p.sp20&&p.usedTimes===1);SP20.sh.keep=L.length;if(L.length<=SP20_SK)return;L.sort((a,b)=>a.sp20-b.sp20||a.id-b.id);for(let i=0;i<L.length-SP20_SK;i++){const p=L[i],e=P.indexOf(p);if(e<0)continue;P[e]=P[P.length-1];P.pop();p.destroy();SP20.sh.drop++;}SP20.sh.keep=SP20_SK;}
+if(SP20.on){const _d=disposeWorld;disposeWorld=function(){const had=!!world;try{if(had)sp20Keep();}catch(e){sp20Log(e,'keep');}return _d.apply(this,arguments);};}
+const SP20_NU={seq:[],map:{}},SP20_ASK=[];
+// 送一支去編譯：材質 m、怎麼畫 o（inst＝很多份、ic＝每份自己的顏色）
+function sp20Send(m,o){const P=renderer.info.programs,n=P.length,ob={material:m,isMesh:true,isInstancedMesh:!!(o&&o.inst),instanceColor:o&&o.ic?{}:null,geometry:{attributes:m.vertexColors?{color:{itemSize:3}}:{}}},mr=Math.random;let g=null,q=null;
+ P.push=function(p){q=p;g=p.getUniforms;p.getUniforms=()=>SP20_NU;return Array.prototype.push.call(this,p);};scene.traverse=f=>{f(ob);};
+ try{Math.random=SP20_I.R||mr;renderer.compile(scene,camera);}finally{Math.random=mr;delete scene.traverse;delete P.push;if(q)q.getUniforms=g;}if(P.length>n&&q){SP20.sh.pre++;SP20_ASK.push(q);}}
+// 替身：參數、掛勾都跟本尊一樣，但是自己的一份設定（不碰本尊）
+function sp20Twin(m){const t=Object.create(m);t.userData=Object.assign({},m.userData);t._listeners=undefined;if(Object.prototype.hasOwnProperty.call(m,'customProgramCacheKey'))t.customProgramCacheKey=()=>m.customProgramCacheKey();return t;}
+function*sp20ShaderG(){const D=THREE.DoubleSide,tx=visNoRand(()=>{const t=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1,THREE.RGBAFormat);t.encoding=THREE.sRGBEncoding;return t;}),tl=visNoRand(()=>new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1,THREE.RGBAFormat));
+ const La=o=>new THREE.MeshLambertMaterial(o),Ba=o=>new THREE.MeshBasicMaterial(o),A=[];
+ for(const f of[()=>La({side:D}),()=>La({side:D,vertexColors:true}),()=>La({side:D,map:tx}),()=>La({side:D,map:tx,alphaTest:.35}),()=>Ba({map:tx,vertexColors:true}),()=>Ba({map:tl}),()=>Ba({map:tx,alphaTest:.3,side:D})])A.push([f]);
+ A.push([()=>MAT.pole&&sp20Twin(MAT.pole),{inst:1}],[()=>sp20Twin(lbShMat()),{inst:1}],[()=>sp20Twin(rl19Mat())],[()=>sp20Twin(rl19LMat())],[()=>sp20Twin(flkWireMat())]);
+ if(!sp20Season()){if(GND.on)A.push([()=>sp20Twin(gndPlaneMat())],[()=>sp20Twin(gndTuftMat()),{inst:1,ic:1}]);
+  if(hqOn()&&S2.tex)A.push([()=>{const t=sp20Twin(s2Mat());if(BLD.F.tex&&BLD.F.fx&&t.userData.bld==null)bldPatch(t,'s2',1);return t;}],[()=>sp20Twin(s2TreeMat()),{inst:1,ic:1}]);}
+ for(const[f,o]of A){let m=null;try{m=visNoRand(f);if(m)sp20Send(m,o);}catch(e){sp20Log(e,'shader');}yield;}}
+// 一支一支問結果：編好了只要一來一回；有的平台要問了才真的去編（一支十幾毫秒）→ 只在沒有人碰螢幕的時候問，問一支隔一下
+function*sp20AskG(){SP20_I.ask=performance.now()+1500;yield'ask';while(SP20_ASK.length){const p=SP20_ASK.shift();if(p.program)try{p.getUniforms();p.getAttributes();}catch(e){sp20Log(e,'ask');}yield'ask';}}
+try{window.__dojo.sp20={SP20,I:SP20_I,qem:sp20QemJob,dec:sp20DecJob,run:sp20Do,idle:()=>{let n=0;SP20_I.L=sp20List();SP20_I.i=0;while(sp20Step()&&n++<1e5);return n;}};}catch(e){}
 /* ===== [2.0-SPEED] end ===== */
