@@ -127,7 +127,7 @@ function r20JList(lv){const out=[];if(R20.off||!R20.F.side||!lv||lv.quiz||lv.pad
   if(J.L[0]>=20||J.L[1]>=20)out.push(J);};
  for(const sp of GRU.spots||[])if(sp.k==='stop'&&!sp._g19&&!inBridge(sp.s))add(sp.s,sp.s+6,'stop');for(const c of CR)if(!inBridge(c))add(c,c+5,'cr');return out;}
 function r20Js(){if(R20.Jp!==pts){R20.Jp=pts;try{R20.J=r20JList(L);}catch(e){R20.J=[];r20Log(e,'j');}}return R20.J;}
-const r20Ax=(J,u)=>{const r=J.carve?Math.max(0,Math.abs(u)-28):0;return J.y+.0016*r*r;};
+const r20Ax=(J,u)=>J.y+(J.carve?Math.max(0,Math.abs(u)-32)*.05:0);   // 地形的欄在 32、55 m：中間是直線，路面也要是直線才不會被蓋住
 function r20Bk(a){return a<5?-.13:a<5.2?-.13+(a-5)*.9:a<5.8?.05+r20Sm(5.2,5.8,a)*.66:a<6.6?.71:a<8.2?.71-r20Sm(6.6,8.2,a)*.27:.44;}
 function r20Carve(x,z,y){for(const J of r20Js()){if(!J.carve)continue;const dx=x-J.x,dz=z-J.z,v=dx*J.f[0]+dz*J.f[1],a=Math.abs(v);if(a>27)continue;const u=dx*J.l[0]+dz*J.l[1],au=Math.abs(u),L0=J.L[u>0?0:1];if(au<3.84||au>L0+12||L0<20)continue;
   const ax=r20Ax(J,u),ke=1-r20Sm(L0,L0+11,au);let t;if(a<5)t=ax-.13;else{const nf=r20Sm(J.nose,J.nose+4,au),b=ax+r20Bk(a)*(1+.13*Math.sin(u*.41+v)+.08*Math.sin(u*1.13)),w=r20Sm(9,15,au),far=lerp(b,y,r20Sm(13,26,a));t=a<6.2?lerp(y,b,nf):lerp(y,far,w);}
@@ -138,23 +138,27 @@ function r20Carve(x,z,y){for(const J of r20Js()){if(!J.carve)continue;const dx=x
   return _s.apply(this,arguments);};
  const _v=v19TerrAt;v19TerrAt=function(lv,s,d){const y=_v.apply(this,arguments);if(!R20.J.length||R20.Jp!==pts||Math.abs(d)<3.84)return y;for(const J of R20.J)if(J.carve&&Math.abs(s-J.s)<34){const p=posAt(s,d);return r20Carve(p.x,p.z,y);}return y;};}
 /* 貼圖：一格一格算（可以上下接起來）。lane＝有輪跡的路，寬 10 m × 長 24 m；gen＝整片的地，6 m 見方 */
-function r20Noise(px,py,seed){const h=(i,j)=>r20H(((i%px)+px)%px+seed,((j%py)+py)%py,seed*1.7);return(x,y)=>{const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);return lerp(lerp(h(i,j),h(i+1,j),u),lerp(h(i,j+1),h(i+1,j+1),u),v);};}
-function r20Tex(k){if(R20.tex[k])return R20.tex[k];const lane=k==='snow'||k==='asp',W=lane?256:256,H=lane?512:256,mw=lane?10:6,mh=lane?24:6,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),I=g.createImageData(W,H),D=I.data;
- const n0=r20Noise(mw,mh,3),n1=r20Noise(mw*3,mh*3,11),n2=r20Noise(mw*9,mh*9,23),n3=r20Noise(W/2,H/2,37),nl=r20Noise(1,mh/2,51),RT=[-3.02,-1.52,1.48,2.98];
- for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=i/W*mw,y=j/H*mh,a=n0(x,y),b=n1(x*3,y*3),e=n2(x*9,y*9),f=n3(i/2,j/2),q=(j*W+i)*4;let r,gg,bb;const as=()=>{const v=(k==='asp'||k==='gasp'?112:92)+(a-.5)*16+(b-.5)*10+(e-.5)*12+(f-.5)*26;return[v,v+3,v+7];};
-  if(k==='asp'){const cx=x-5,t=Math.min(...RT.map(p=>Math.abs(cx-p)));let[v]=as();v+=7*Math.exp(-t*t/.18)-9*r20Sm(4.0,4.9,Math.abs(cx));r=v;gg=v+3;bb=v+6;if(Math.abs(cx)<.075&&(y%6)<3&&f>.16){r=218;gg=219;bb=217;}if(Math.abs(Math.abs(cx)-4.25)<.07&&f>.2){r=206;gg=207;bb=205;}}
-  else if(k==='gasp'){[r,gg,bb]=as();}
-  else if(k==='snow'){const cx=x-5+.08*Math.sin(y/mh*6.283+.7)+.045*Math.sin(y/mh*6.283*3);let ru=0;for(let p=0;p<4;p++){const w=.23+.06*nl(p*.37,y/2),dd=(cx-RT[p])/w;ru=Math.max(ru,Math.exp(-dd*dd*dd*dd)*(.72+.34*n0(x*1+p*2.3,y)));}
-    const s=228+(a-.5)*16+(b-.5)*12+(e-.5)*8+(f-.5)*6;let m=clamp((ru-.22-.30*b-.12*(e-.5))*2.1,0,1);const side=r20Sm(3.6,4.7,Math.abs(cx));m*=1-side;const pk=clamp(1-Math.abs(cx)/3.7,0,1)*.42*(.55+.6*a)*(1-side);   // 兩條輪跡之間：壓實、偏灰
-    const S0=s-pk*42,A=as();const wet=112+(a-.5)*22+(f-.5)*18;r=lerp(S0-4,wet,m*.86);gg=lerp(S0+1,wet+4,m*.86);bb=lerp(S0+9,wet+11,m*.86);void A;}
-  else{const s=236+(a-.5)*14+(b-.5)*10+(f-.5)*5,A=as(),m=clamp((n0(x+1.3,y+.4)*.55+b*.35+e*.10-.40)*2.4,0,1);r=lerp(s-6,A[0]+60,m*.42);gg=lerp(s-1,A[1]+64,m*.42);bb=lerp(s+6,A[2]+70,m*.42);}
-  D[q]=r;D[q+1]=gg;D[q+2]=bb;D[q+3]=255;}
- g.putImageData(I,0,0);if(k==='asp'||k==='gasp'){const R=rng(77);g.strokeStyle='rgba(40,42,46,.55)';for(let i=0;i<(k==='asp'?9:4);i++){let x=R()*W,y=R()*H;g.lineWidth=.8+R()*.8;g.beginPath();g.moveTo(x,y);for(let q=0;q<9;q++){x+=(R()-.5)*20;y+=8+R()*10;g.lineTo(x,y);}g.stroke();}
-  for(let i=0;i<(k==='asp'?5:2);i++){const w=18+R()*50,h=24+R()*70;g.fillStyle='rgba('+(R()<.6?'88,91,96':'128,130,133')+',.42)';g.fillRect(R()*(W-w),R()*(H-h),w,h);}}
+function r20Noise(px,py,seed){const T=new Float32Array(px*py);for(let j=0;j<py;j++)for(let i=0;i<px;i++)T[j*px+i]=r20H(i+seed,j,seed*1.7);return(x,y)=>{let i=Math.floor(x),j=Math.floor(y);const fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);i=((i%px)+px)%px;j=((j%py)+py)%py;const i1=i+1===px?0:i+1,j0=j*px,j1=(j+1===py?0:j+1)*px,a=T[j0+i],b=T[j1+i];return a+(T[j0+i1]-a)*u+(b+(T[j1+i1]-b)*u-a-(T[j0+i1]-a)*u)*v;};}
+function r20Tex(k){if(R20.tex[k])return R20.tex[k];const lane=k==='snow'||k==='asp',W=256,H=lane?512:256,mw=lane?10:6,mh=lane?24:6,cv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c;},c=cv(W,H),g=c.getContext('2d'),R=rng(77),q=W/mw,qh=H/mh;
+ if(k==='asp'||k==='gasp'){// 柏油：主線同一張顆粒貼圖乘上底色，再畫磨亮的輪跡、補丁、裂縫、標線
+  g.fillStyle='#7b7e83';g.fillRect(0,0,W,H);g.globalCompositeOperation='multiply';const im=f24RoadTexS().image;for(let y=0;y<H;y+=128)for(let x=0;x<W;x+=64)g.drawImage(im,x,y,64,128);g.globalCompositeOperation='source-over';
+  for(let i=0;i<(lane?5:2);i++){const w=18+R()*50,h=24+R()*70;g.fillStyle='rgba('+(R()<.6?'88,91,96':'132,134,137')+',.42)';g.fillRect(R()*(W-w),R()*(H-h),w,h);}
+  if(lane){for(const p of[-3.02,-1.52,1.48,2.98]){const x=(p+5)*q,G=g.createLinearGradient(x-12,0,x+12,0);G.addColorStop(0,'rgba(170,173,177,0)');G.addColorStop(.5,'rgba(170,173,177,.20)');G.addColorStop(1,'rgba(170,173,177,0)');g.fillStyle=G;g.fillRect(x-12,0,24,H);}
+   for(const s of[-1,1]){const x=(5+s*4.6)*q;g.fillStyle='rgba(60,62,66,.22)';g.fillRect(x-10,0,20,H);}g.fillStyle='rgba(222,223,221,.92)';for(let m=0;m<mh;m+=6)g.fillRect(5*q-2,m*qh,4,3*qh);g.fillStyle='rgba(210,211,209,.85)';for(const s of[-1,1])g.fillRect((5+s*4.25)*q-2,0,4,H);
+   g.fillStyle='rgba(112,115,120,.55)';for(let i=0;i<260;i++){const x=(5+[0,-4.25,4.25][i%3])*q+(R()-.5)*5;g.fillRect(x,R()*H,1+R()*2,1+R()*5);}}
+  g.strokeStyle='rgba(46,48,52,.5)';for(let i=0;i<(lane?9:4);i++){let x=R()*W,y=R()*H;g.lineWidth=.8+R()*.8;g.beginPath();g.moveTo(x,y);for(let e=0;e<9;e++){x+=(R()-.5)*20;y+=8+R()*10;g.lineTo(x,y);}g.stroke();}}
+ else{// 雪：半解析度算好底圖再放大，最後撒雪粒
+  const w=W/2,h=H/2,c1=cv(w,h),g1=c1.getContext('2d'),I=g1.createImageData(w,h),D=I.data,n0=r20Noise(mw,mh,3),n1=r20Noise(mw*3,mh*3,11),n2=r20Noise(mw*9,mh*9,23),nl=r20Noise(1,mh/2,51),RT=[-3.02,-1.52,1.48,2.98];
+  for(let j=0;j<h;j++){const y=j/h*mh,wv=.08*Math.sin(y/mh*6.283+.7)+.045*Math.sin(y/mh*6.283*3),ww=lane?RT.map((_,p)=>.23+.06*nl(p*.37,y/2)):null;for(let i=0;i<w;i++){const x=i/w*mw,a=n0(x,y),b=n1(x*3,y*3),e=n2(x*9,y*9),o=(j*w+i)*4;let r,gg,bb;
+   if(lane){const cx=x-5+wv;let ru=0;for(let p=0;p<4;p++){const d=(cx-RT[p])/ww[p];if(d>-1.6&&d<1.6){const d2=d*d;ru=Math.exp(-d2*d2)*(.72+.34*n0(x+p*2.3,y));}}
+    const ac=Math.abs(cx),sd=r20Sm(3.6,4.7,ac),m=clamp((ru-.22-.30*b-.12*(e-.5))*2.1,0,1)*(1-sd)*.86,s=228+(a-.5)*16+(b-.5)*12+(e-.5)*8-clamp(1-ac/3.7,0,1)*.42*(.55+.6*a)*(1-sd)*42,wet=112+(a-.5)*22+(e-.5)*18;r=lerp(s-4,wet,m);gg=lerp(s+1,wet+4,m);bb=lerp(s+9,wet+11,m);}   // 輪跡＝露出一點濕柏油；兩條輪跡之間壓實、偏灰
+   else{const s=236+(a-.5)*14+(b-.5)*10+(e-.5)*5,m=clamp((n0(x+1.3,y+.4)*.55+b*.35+e*.10-.40)*2.4,0,1)*.42;r=lerp(s-6,152,m);gg=lerp(s-1,159,m);bb=lerp(s+6,169,m);}
+   D[o]=r;D[o+1]=gg;D[o+2]=bb;D[o+3]=255;}}
+  g1.putImageData(I,0,0);g.drawImage(c1,0,0,W,H);for(let i=0;i<(lane?1500:700);i++){g.fillStyle=R()<.55?'rgba(255,255,255,.30)':'rgba(120,135,155,.16)';g.fillRect(R()*W,R()*H,1+R()*1.6,1+R()*1.6);}}
  const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;t.userData={shared:true};return R20.tex[k]=t;}
 function r20Mat(k,vc){const id=k+(vc?1:0);if(!R20.mat[id]){const m=new THREE.MeshLambertMaterial({map:r20NR(()=>r20Tex(k)),vertexColors:!!vc});m.userData.shared=true;R20.mat[id]=m;}return R20.mat[id];}
 // 小路的路面：左右兩邊各一條（主線的路面不蓋），高度跟著地形
-function r20Road(J){const P=[],U=[],C=[],ix=[],V=[-5.02,-2.5,0,2.5,5.02];for(const q of[0,1]){const sg=q?-1:1,L0=J.L[q];if(L0<20)continue;const us=[2.95,3.86,6];for(let u=10;u<L0+(J.carve?9:0);u+=J.carve&&u>28?4:12)us.push(u);us.push(L0+(J.carve?9:0));const b=P.length/3;
+function r20Road(J){const P=[],U=[],C=[],ix=[],V=[-5.02,-2.5,0,2.5,5.02];for(const q of[0,1]){const sg=q?-1:1,L0=J.L[q];if(L0<20)continue;const E=J.carve?Math.min(55,L0+9):L0,us=[2.95,3.86,6,10,18,25,32,44].filter(u=>u<E-1);for(let u=56;u<E-1;u+=12)us.push(u);us.push(E);const b=P.length/3;
   us.forEach((u,i)=>{const y=r20Ax(J,u)+(i===0?.078:i===1?.066:.045),k=J.win?.9+.1*r20Sm(5,30,u):1;for(const v of V){const p=J.P(sg*u,v);P.push(p.x,y,p.z);U.push((v*sg+5.02)/10.04,u/24+(q?.37:0));C.push(k,k,k);}});
   for(let i=0;i<us.length-1;i++)for(let j=0;j<V.length-1;j++){const a=b+i*V.length+j,c=a+V.length;if(q)ix.push(a,c,a+1,a+1,c,c+1);else ix.push(a,a+1,c,a+1,c+1,c);}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setIndex(ix);g.computeVertexNormals();const m=new THREE.Mesh(g,r20Mat(J.win?'snow':'asp',1));m.receiveShadow=true;m.userData.g8=true;m.userData.r20='road';return m;}
