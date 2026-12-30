@@ -80,8 +80,10 @@ const HELP=()=>{const D=window.__dojo,E=window.__ev;window.__w=t=>new Promise(r=
    for(const k of['rules','rain','citysnow']){__open(k);await __idle();$('brGo').click();E('cd=0');for(let i=0;i<30;i++){D.runFrame(1/60,D.coachPolicy());}await __w(400);if(k==='rules')try{E("gameBell(true)");}catch(e){}if(k==='rain'){E('pause')();await __w(150);}else await __fin();__bn.length=0;const w0=E('world.uuid'),t0=performance.now();$(k==='rain'?'psMenu':'rsMenu').click();const ms=Math.round(performance.now()-t0);await __w(900);{const t=performance.now();while(D.load20.still>0&&performance.now()-t<9000)await __w(50);}
     o[k]={ms,built:__bn.slice(),same:E('world.uuid')===w0,st:D.state(),menu:__see('menu'),vis:vis(),snd:snd(),bell:E('GRU.bell?+GRU.bell.g.gain.value.toFixed(3):0'),siren:E("typeof G23!=='undefined'&&!!G23.siren&&!!G23.siren.on"),stop:await draws(600),tires:D.settings.tires,tod:E('TOD.key')+'/'+E('TOD.builtKey')};}
    __press(()=>{});o.wake=await draws(500);while(D.load20.still>0)await __w(50);o.wake2=await draws(500);
+   // 選單裡不算整條路的反光；再進同一關時原本那張接回來、不用重算
+   o.ref={n0:E('REF19.ups'),blank:E('R19_U.r19T.value===r19Blank()')};
    // 再點同一關：不用重蓋
-   __bn.length=0;__open('citysnow');o.same={built:__bn.length,go:__see('brGo'),ld:__see('ldGo'),txt:$('brGo').textContent,st:D.state()};$('brGo').click();o.same.run=D.state();await __raf();await __fin();$('rsMenu').click();await __w(200);
+   __bn.length=0;__open('citysnow');o.same={built:__bn.length,go:__see('brGo'),ld:__see('ldGo'),txt:$('brGo').textContent,st:D.state()};$('brGo').click();o.same.run=D.state();await __raf();await __raf();await __w(300);Object.assign(o.ref,{n1:E('REF19.ups'),back:E('R19_U.r19T.value===REF19.tex'),hq:E('hqLevel()'),err:E('REF19.err')});await __raf();await __fin();$('rsMenu').click();await __w(200);
    // 改了會影響場景的設定 → 重蓋；只改音量不用
    D.settings.volMaster=.5;__bn.length=0;__open('citysnow');o.vol={job:!!D.load20.job,built:__bn.length};$('brBack').click();await __w(100);D.settings.volMaster=1;
    __press(()=>E('g19SeasonSet')('winter'));__bn.length=0;__open('citysnow');o.sea={job:!!D.load20.job};await __idle();o.sea.built=__bn.slice();$('brBack').click();await __w(150);
@@ -93,7 +95,7 @@ const HELP=()=>{const D=window.__dojo,E=window.__ev;window.__w=t=>new Promise(r=
   for(const k of['rules','rain','citysnow'])ok('回選單不重蓋：'+k,r[k].st==='menu'&&r[k].menu&&!r[k].built.length&&r[k].same,r[k]);
   ok('車流、事件、電車、鹿都收好',['rules','rain','citysnow'].every(k=>!r[k].vis.length&&!r[k].bell&&!r[k].siren),['rules','rain','citysnow'].map(k=>r[k].vis));ok('聲音停了',['rules','rain','citysnow'].every(k=>Object.values(r[k].snd).every(v=>v<.002)),['rules','rain','citysnow'].map(k=>r[k].snd));
   ok('背景畫幾張就停、點了才再畫',['rules','rain','citysnow'].every(k=>r[k].stop===0)&&r.wake>0&&r.wake2===0,[r.rules.stop,r.rain.stop,r.citysnow.stop,r.wake,r.wake2]);
-  ok('再點同一關：不用重蓋',r.same.built===0&&r.same.go&&!r.same.ld&&r.same.txt==='開始駕駛'&&r.same.run==='run',r.same);ok('改音量不重蓋、改季節重蓋',!r.vol.job&&!r.vol.built&&r.sea.job&&r.sea.built.join()==='citysnow',[r.vol,r.sea]);
+  ok('再點同一關：不用重蓋',r.same.built===0&&r.same.go&&!r.same.ld&&r.same.txt==='開始駕駛'&&r.same.run==='run',r.same);ok('選單不算路面反光、再進同一關接回來',r.ref.n0===r.ref.n1&&!r.ref.err&&(r.ref.hq<1||r.ref.blank&&r.ref.back),r.ref);ok('改音量不重蓋、改季節重蓋',!r.vol.job&&!r.vol.built&&r.sea.job&&r.sea.built.join()==='citysnow',[r.vol,r.sea]);
   ok('選單改時段、天氣照舊',r.tod.built.join()==='free'&&r.tod.L==='free'&&r.tod.key==='dusk'&&r.tod.n>=2&&r.wx.W==='heavy'&&r.back.join()==='day,free',[r.tod,r.wx,r.back]);ok('程式直接開：照舊重蓋',r.prog.built.join()==='park'&&r.prog.st==='run',r.prog);});
  if(on('flow'))await run('zh',390,844,async pg=>{
   const r=await pg.evaluate(async()=>{const D=__dojo,E=__ev,o={};
@@ -113,7 +115,7 @@ const HELP=()=>{const D=window.__dojo,E=window.__ev;window.__w=t=>new Promise(r=
    // 買完整版 → 自動打開剛剛點的那一關（不是點擊叫的）
    E("IAP.active=true;IAP.owned=false");__open('kyoto');o.buy={sheet:__see('iapSheet'),st:D.state(),job:!!D.load20.job};await __w(50);E("iapGrant('test')");Object.assign(o.buy,{st2:D.state(),job2:!!D.load20.job,name:$('brName').textContent});await __idle();o.buy.go=__see('brGo');return o;});
   ok('失誤前重練、示範、重播：不重蓋',r.fail==='result'&&r.prac.st==='run'&&r.prac.p&&!r.prac.built&&r.demo.st==='run'&&r.demo.d&&!r.demo.built&&r.rep.on&&!r.rep.built&&r.menu==='menu',[r.prac,r.demo,r.rep]);ok('暖身：載入卡片',r.tut.card&&r.tut.name==='暖身 30 秒'&&r.tut.built===0&&r.tut.st==='run'&&r.tut.tut&&r.tut.name2==='基本操作'&&r.tut.after.length===1,r.tut);
-  ok('暖身完自動開下一關：也有進度',r.next.st==='brief'&&r.next.job&&r.next.built===0&&r.next.go,r.next);ok('租車：準備中先按 → 自動到櫃台',!r.rent.r17&&r.rent.ld&&r.rent.ph==='desk'&&r.rent.back.st==='brief'&&r.rent.back.go&&!r.rent.back.job,r.rent);
+  ok('暖身完自動開下一關：也有進度',r.next.st==='brief'&&r.next.job&&r.next.built<=1&&r.next.go,r.next)/* 每 20 ms 才看一次，看到時可能已經蓋好了；有 job＝走的是有進度的流程 */;ok('租車：準備中先按 → 自動到櫃台',!r.rent.r17&&r.rent.ld&&r.rent.ph==='desk'&&r.rent.back.st==='brief'&&r.rent.back.go&&!r.rent.back.job,r.rent);
   ok('渡輪：簡介圖、換航線',!r.fy.row&&r.fy.ld&&r.fy.go&&r.fy.hero&&r.fy2.ld&&r.fy2.built===0&&r.fy2.after.join()==='ferry17'&&r.fy2.line&&r.fy2.hero&&r.fy2.st==='run',[r.fy,r.fy2]);ok('買完自動打開那一關：也有進度',r.buy.sheet&&!r.buy.job&&r.buy.st2==='brief'&&r.buy.job2&&/嵐山/.test(r.buy.name)&&r.buy.go,r.buy);});
  if(on('life'))await run('zh',390,844,async pg=>{
   const r=await pg.evaluate(async()=>{const D=__dojo,E=__ev,o={};let hid=false;Object.defineProperty(document,'hidden',{get:()=>hid,configurable:true});const vis=h=>{hid=h;document.dispatchEvent(new Event('visibilitychange'));};
