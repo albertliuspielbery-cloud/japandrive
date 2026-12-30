@@ -43972,7 +43972,7 @@ function r20Carve(x,z,y){for(const J of r20Js()){if(!J.carve)continue;const dx=x
   y=lerp(y,t,ke);}return y;}
 // 晚一點才包（queueMicrotask）：後面的 [2.0-SPEED] 會直接把 splitGrid 換成它的快版，先包會整層被換掉（路面被地形蓋住）
 queueMicrotask(()=>{const _s=splitGrid;R20.sg=function(){return _s.apply(this,arguments);};splitGrid=function(rows,cols,vert,mat){
-  if(R20.tg>0&&mat===MAT.terrain&&cols===7)return r20TownGrid(R20.tg--===2?1:-1);
+  if(R20.tg>0&&mat===MAT.terrain&&cols===7){for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)vert(r,c);return r20TownGrid(R20.tg--===2?1:-1);}   // 原本那條路邊也照算一遍：它跟後面擺房子共用同一串亂數，不算的話房子位置會跟 1.9.1 不同（有一間壓到鐵道橋的路堤）
   if(mat===MAT.terrain&&rows===(pts&&pts.length)&&r20Js().some(J=>J.carve)){const f=vert,a=[...arguments];a[2]=(r,c)=>{const o=f(r,c);for(const J of R20.J)if(J.carve&&Math.abs(r-J.s)<34){const y=r20Carve(o.x,o.z,o.y);if(y!==o.y){o.y=y;}break;}return o;};return _s.apply(this,a);}
   return _s.apply(this,arguments);};});
 {const _v=v19TerrAt;v19TerrAt=function(lv,s,d){const y=_v.apply(this,arguments);if(!R20.J.length||R20.Jp!==pts||Math.abs(d)<3.84)return y;for(const J of R20.J)if(J.carve&&Math.abs(s-J.s)<34){const p=posAt(s,d);return r20Carve(p.x,p.z,y);}return y;};}
