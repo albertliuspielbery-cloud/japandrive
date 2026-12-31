@@ -1,29 +1,23 @@
-New route: Kumamoto Airport to Daikanbo, Aso (Full Version)
-New and free: a practice planner for your trip
-More realistic: grass, street houses, guardrails, cattle, deer, bears and monkeys
+No more waiting on a frozen screen: levels open at once and show their loading progress
+"Japanese traffic rules practice" has a rebuilt street, with snow only if you choose winter (free)
+Steadier shadows and cleaner lights while you drive
 
-NEW ROUTE: ASO (Full Version)
-- Kumamoto Airport to Daikanbo over the Milk Road on an early summer morning: uphill bends and thick fog, then the Aso caldera opens up on your right
-- Cyclists, oncoming cars that cut in, and people stepping out by the tour buses; finish by parking at Daikanbo
-- A reminder to check the Aso volcano alert level before you go
+FASTER
+- Tap a level and its intro page opens right away, with a progress bar while the scene gets ready
+- You can press Start early; the drive begins as soon as it is ready
+- Going back to the menu after a drive takes less time
 
-PLAN MY PRACTICE (free)
-- In the checklist, pick a place and a month and get 3 to 5 levels, ticked off as you finish
-- If it snows there that month, the "before you drive" list switches to the snow version
+JAPANESE TRAFFIC RULES PRACTICE (free)
+- New houses, signs, sidewalks and roadsides
+- The street follows your season: snow and snowbanks in winter, no snow in other seasons
+- Sapporo and other snow levels: side streets now have a road surface and tire tracks in the snow
 
-A CLEANER SCREEN
-- Driving tips: All, Important only (dangers and violations), or Off
-- In the cockpit view, hide the speed bar and read the car's own dashboard
-- Switch both in Settings or in the "..." menu while driving
+ETC GATES
+- The coach now warns you if you approach the gate too fast
+- If you hit the bar, the results show your speed and how far it had opened, and the replay shows where it stopped
 
-MORE REALISTIC
-- Grass and hillsides have texture and shading; street houses gain window frames, signs and shadows at the base
-- Rebuilt guardrails: steel beam, pipe, cable and bridge railings that dent when you hit them
-- Rebuilt cattle, deer, bears and Japanese macaques
-- On High and Ultra, the car body reflects the street and wet roads reflect the lights
-
-FIXES
-- Okinawa, Kyushu, Mt. Fuji, Nikko, Hakone, Kyoto and the endless road: wet roads at dawn, dusk and night are no longer treated as ice
-- Snowy hill start: there is now road behind you if you roll back
-- The coach demo pulls over to the left before stopping for an ambulance
-- Balconies, eaves and ETC signs no longer flicker
+VISUALS
+- Your car's shadow has smooth edges and no longer shimmers
+- Ultra graphics: no more mesh pattern under the car or along walls
+- No more colored dots around headlights, turn signals and flashing yellow lights
+- With headlights on at dusk, dark triangles no longer appear on the road

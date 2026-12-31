@@ -122,7 +122,7 @@ def main():
             im=compose(s,lg);assert im.size==(W,H);fp=os.path.join(out,s['id']+'.png');im.save(fp,optimize=True);fs.append(fp)
         print(lg,len(fs),'張 →',out)
         L='中文' if lg=='zh' else '英文'
-        board(fs,[LB[os.path.basename(f)[:-4]] for f in fs],'1.9.1 上架截圖（%s，%d 張）'%(L,len(fs)),'全部是 1.9.1 遊戲實際畫面（極高畫質）；黃色「完整版」＝要購買才能玩。',os.path.join(PREV,'總覽_%s.jpg'%lg))
+        board(fs,[LB[os.path.basename(f)[:-4]] for f in fs],'1.9.3 上架截圖（%s，%d 張）'%(L,len(fs)),'全部是 1.9.3 遊戲實際畫面（極高畫質）；黃色「完整版」＝要購買才能玩。',os.path.join(PREV,'總覽_%s.jpg'%lg))
         full=os.path.join(PREV,lg);shutil.rmtree(full,ignore_errors=True);os.makedirs(full)
         for f in fs:shutil.copyfile(f,os.path.join(full,os.path.basename(f)))
         if inst:

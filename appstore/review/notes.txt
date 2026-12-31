@@ -15,26 +15,29 @@ Test the IAP (sandbox)
 3. Locks disappear and the level opens.
 4. Restore: reinstall, then tap "Restore Purchases".
 
-New in 1.9 (IAP unchanged)
+New in 1.9.3 (since 1.9.1)
+- No new content or purchases: a progress bar while levels load, a rebuilt street in Basics > "Japanese traffic rules practice" (free), clearer ETC gate feedback, shadow and light fixes.
+
+From 1.9 (IAP unchanged)
 - Free: Checklist > "Plan my practice" (pick a place and month). Full Version: Routes > "Kumamoto Airport → Milk Road & Daikanbo".
 - Rating: Apple's own prompt only, after an A, on day 2 or later, 3+ levels done. No reward, no custom dialog. Settings > "Rate us" opens the App Store.
 
 From 1.8
 - Free: Play > "Right turns at traffic lights". Full Version: Routes > "New Chitose → Niseko (Nakayama Pass)" and "Hakkoda Snow Corridor, Aomori". The Hakkoda snapshot is a picture of the game screen, not the camera.
-- First launch: a 30-second warm-up drive starts right after the terms are accepted. Phone position and season are preset; change them in Settings.
+- First launch: phone position and season are preset; change them in Settings.
 
 From 1.6 and 1.7. "Levels" tab, then the segment:
 - Free: Basics > "School Zone"; Quizzes > "Hazard Prediction Training (KYT)"; Play > "Missed your exit?".
 - Full Version: Play > "Follow Japanese satnav", "Car rental: pick-up to return", "Car ferry".
-- "Where do you usually drive?" is asked once, after the first level (or on the menu after an update). It only changes rule comparisons and license tips. No location use; stored on the device only.
-- Satnav, toll-gate and ferry voices use iOS built-in Japanese text-to-speech. Nothing is recorded; no microphone use.
-- Rental amounts are virtual; rental and ferry companies are fictional.
+- "Where do you usually drive?" is asked once, after the first level (or on the menu after an update). It only changes rule comparisons and license tips. No location use.
+- Satnav, toll-gate and ferry voices use iOS built-in Japanese text-to-speech.
+- Rental amounts and companies are fictional.
 
 From 1.1
-- "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (Guideline 3.1.1). Test with a sandbox offer code for tw.starlight.japandrive.full; the app then re-checks ownership and unlocks. Hidden once owned.
+- "Redeem offer code" on the purchase sheet only opens Apple's own offer code sheet (Guideline 3.1.1). Test with a sandbox offer code; the app then re-checks ownership and unlocks.
 
 How to review (about 3 minutes)
-1. First launch: accept "Terms of Use and Disclaimer". The warm-up starts. Left: steering wheel. Right: brake and gas. "Skip" goes to Home.
+1. First launch: accept "Terms of Use and Disclaimer". A 30-second warm-up starts. Left: steering wheel. Right: brake and gas. "Skip" goes to Home.
 2. "Levels": pick a free level and tap "Start driving".
 3. After a level: grade, coach comments, replay, coach demo.
 

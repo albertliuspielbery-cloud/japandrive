@@ -14,7 +14,7 @@ const SC={
  bus:{lv:'hakkoda',snow:1,at:1912,u:15,until:BUS(14),max:14,say:'last'},                         // 03 雪之迴廊，和遊覽車會車
  aso:{lv:'aso',at:2205,u:38,t:.6,look:[-.24,0]},                                                         // 02 阿蘇稜線草原
  rt:{lv:'right18',rt:"J.k===2&&S.in&&S.ph==='RA'&&S.t>.5",say:'last'},                          // 04 第 3 個路口：紅燈＋右箭頭
- rail:{lv:'rules',snow:1,at:300,u:25,wx:'clear',tod:'day',t:9.5,look:[.13,0],say:['平交道：停車看、聽','warn']},   // 05 平交道，電車通過
+ rail:{lv:'rules',at:300,u:25,wx:'clear',tod:'day',t:9.5,look:[.2,0],say:['平交道：停車看、聽','warn']},   // 05 平交道，電車通過（1.9.3 街道重做後重拍：非冬季，角度避開人行道收尾的那一塊）
  etc:{lv:'hwy',at:9,u:25,wx:'clear',tod:'day',t:5,look:[-.02,0],say:['前方 ETC 車道：時速 20 以下慢慢過；柵欄沒開就停住，不要倒車','warn']},   // 06 ETC
  bear:{lv:'biei',at:1520,u:40,wx:'light',snow:1,ck:1,t:10,mv:1588,bear:{s:1600,sp:'higuma',side:-1,v:1.1,pause:9},say:['別按喇叭、別下車：熊受刺激可能衝過來。待在車裡，等牠離開再慢慢開走','warn']},   // 07 熊（北海道美瑛＝棕熊），停在路中間看車；放大框要 DPR=6
  result:{page:'result'},car:{page:'car',season:'other'},map:{page:'map',season:'other',pins:[]}};                       // 08～10
