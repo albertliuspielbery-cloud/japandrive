@@ -1,4 +1,4 @@
-name: 著色器編譯計時
+name: 兩版每格時間
 on:
   push:
     branches: ['bench-shader*']
@@ -9,7 +9,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        n: [1, 2]
+        n: [1, 2, 3]
     runs-on: macos-15
     timeout-minutes: 45
     steps:
@@ -17,6 +17,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm init -y >/dev/null && npm i playwright@1.56 >/dev/null 2>&1 && npx playwright install webkit chromium 2>&1 | tail -2
-      - run: system_profiler SPDisplaysDataType | head -12; sysctl -n machdep.cpu.brand_string hw.ncpu; gunzip -k src.json.gz
-      - run: node bench.js ${{ matrix.n }}
+      - run: npm init -y >/dev/null && npm i playwright@1.56 >/dev/null 2>&1 && npx playwright install webkit 2>&1 | tail -2
+      - run: system_profiler SPDisplaysDataType | head -12; sysctl -n machdep.cpu.brand_string hw.ncpu
+      - run: node game.js ${{ matrix.n }}
