@@ -1,0 +1,21 @@
+Timestamp               Ty Process[PID:TID]
+2026-12-31 13:26:36.025 Df runningboardd[4339:9b5e] [com.apple.runningboard:ttl] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):6334)>[uuid:E184312C-8CCA-40F9-8452-ED77671F700F]:6362] termination reported by launchd (0, 0, 0)
+2026-12-31 13:26:36.027 Df runningboardd[4339:9b5e] [com.apple.runningboard:process] Removing assertions for terminated process: [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):6334)>[uuid:E184312C-8CCA-40F9-8452-ED77671F700F]:6362]
+2026-12-31 13:29:31.876 Df runningboardd[4339:91c0] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):16686)>[uuid:6279631E-B3D9-47DD-B934-0C9FF2CDD0C9]:16713] Memory Limits: active 0 inactive 0
+ <RBJetsamProperties| tasklimit=0
+(null)>
+2026-12-31 13:29:31.876 E  runningboardd[4339:91c0] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):16686)>[uuid:6279631E-B3D9-47DD-B934-0C9FF2CDD0C9]:16713] Memorystatus failed with unexpected error: Operation not permitted (1)
+2026-12-31 13:29:31.882 E  runningboardd[4339:91c0] [com.apple.runningboard:process] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):16686)>[uuid:6279631E-B3D9-47DD-B934-0C9FF2CDD0C9]:16713] Memorystatus failed with unexpected error: Invalid argument (22)
+2026-12-31 13:30:02.748 Df runningboardd[4339:d747] [com.apple.runningboard:process] Periodic Run States <RBProcessState| identity:extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):16686)>[uuid:6279631E-B3D9-47DD-B934-0C9FF2CDD0C9] role:UserInteractiveFocal gpuRole:UserInteractive coalitionLevel:0 explicitJetsamBand:100 memoryLimit:Inactive(Soft) flags:140 guaranteedRunning:NO legacyFinishTaskReason:0 inheritances:<RBMutableInheritanceCollection| inheritancesByEnvironment:{
+	BEWebContentVisibilitySink=[
+		<RBSInheritance| environment:BEWebContentVisibilitySink name:com.apple.frontboard.visibility origID:4339-16686-4818 payload 6377355919540577649>
+		]
+		
+	}> attributes:[
+	SupportsBackgroundAudio
+	] primitiveAssertions:[
+	<RBSProcessAssertionInfo| type:1 reason:0 name:"Custom" domain:"(null)" expl:"injecting  inherited from 'UIScene:com.apple.frontboard.systemappservices/FBSceneManager:sceneID%3Atw.starlight.japandrive-default'">,
+	<RBSProcessAssertionInfo| type:2 reason:20610 name:"Domain" domain:"com.apple.browserenginekit:Foreground" expl:"Browser Engine helper <…>
+2026-12-31 13:31:05.009 Df runningboardd[4339:d752] [com.apple.runningboard:ttl] [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):16686)>[uuid:6279631E-B3D9-47DD-B934-0C9FF2CDD0C9]:16713] termination reported by launchd (0, 0, 0)
+2026-12-31 13:31:05.022 Df runningboardd[4339:d752] [com.apple.runningboard:process] Removing assertions for terminated process: [extension<com.apple.WebKit.WebContent[config:6E69CA09-34E3-3493-B8FC-B5021E1ACB71]((null):16686)>[uuid:6279631E-B3D9-47DD-B934-0C9FF2CDD0C9]:16713]
+2026-12-31 13:31:12.573 Df log[18811:0] [com.apple.log:] log run noninteractively, parent: 4330 (launchd_sim), args: 'log' 'show' '--last' '15m' '--style' 'compact' '--predicate' 'eventMessage CONTAINS[c] "WebContent" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage C
