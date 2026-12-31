@@ -124,17 +124,19 @@ if(FLK.on){const C=THREE.ShaderChunk,a='shadow = (',i=C.shadowmap_pars_fragment.
       車那一塊以外的像素只多一次比較；車只畫一次（左邊那塊不畫車），畫的次數不變。 */
 const FLK_CS={on:false,w:9,cam:null,use:false,ch:null,car:null,n:0,P:new THREE.Vector3(),X:new THREE.Vector3(),Y:new THREE.Vector3(),M:new THREE.Matrix4(),h:0};
 if(FLK.on&&FLK.sh!==false){const C=THREE.ShaderChunk,k='shadowmap_pars_fragment',S0=C[k],a='vec2 texelSize = vec2( 1.0 ) / shadowMapSize;',b=') * ( 1.0 / 17.0 );',g='float getShadow( sampler2D shadowMap',z='shadowCoord.z += shadowBias;',i=S0.indexOf(a),j=S0.indexOf(b),S=sun.shadow;
- if(i>0&&j>i&&S0.includes(g)&&S0.split(z).length===2&&S.getViewportCount&&S._viewports&&S._frameExtents&&S.updateMatrices){const T=(x,y)=>`texture2DCompare(m,(b+vec2(${x}.,${y}.))*r,z)`,R=y=>`dot(X,vec4(${[0,1,2,3].map(x=>T(x,y)).join(',')}))`;
-  const fn=`float flkPcf(sampler2D m,vec2 p,vec2 r,float z){
-	float s=texture2DCompare(m,p*r,z)+texture2DCompare(m,(p+vec2(-1.,-1.))*r,z)+texture2DCompare(m,(p+vec2(1.,-1.))*r,z)+texture2DCompare(m,(p+vec2(-1.,1.))*r,z)+texture2DCompare(m,(p+vec2(1.,1.))*r,z);
-	if(s<.5)return 0.;if(s>4.5)return 1.;
+ if(i>0&&j>i&&S0.includes(g)&&S0.split(z).length===2&&S.getViewportCount&&S._viewports&&S._frameExtents&&S.updateMatrices){
+  // 兩塊各先取 5 點（flk5）；只有邊緣才取 16 點（flk16），而且整段只寫一份：著色器短，編譯才不會變慢（每一塊各寫一份的話，第一次進關要多等兩成）
+  const fn=`float flk5(sampler2D m,vec2 p,vec2 r,float z){return texture2DCompare(m,p*r,z)+texture2DCompare(m,(p+vec2(-1.,-1.))*r,z)+texture2DCompare(m,(p+vec2(1.,-1.))*r,z)+texture2DCompare(m,(p+vec2(-1.,1.))*r,z)+texture2DCompare(m,(p+vec2(1.,1.))*r,z);}
+float flk16(sampler2D m,vec2 p,vec2 r,float z){
 	vec2 q=p-.5,f=fract(q),i=1.-f,b=floor(q)-.5;
 	vec4 X=vec4(i.x*i.x*i.x,(3.*f.x-6.)*f.x*f.x+4.,(3.*i.x-6.)*i.x*i.x+4.,f.x*f.x*f.x)/6.,Y=vec4(i.y*i.y*i.y,(3.*f.y-6.)*f.y*f.y+4.,(3.*i.y-6.)*i.y*i.y+4.,f.y*f.y*f.y)/6.;
-	return dot(Y,vec4(${[0,1,2,3].map(R).join(',')}));}
+	float s=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++)s+=X[x]*Y[y]*texture2DCompare(m,(b+vec2(float(x),float(y)))*r,z);
+	return s;}
 `;
-  const body=`{vec2 flkR=1./(shadowMapSize*vec2(1.5,1.)),flkU=shadowCoord.xy*shadowMapSize,flkQ=(shadowCoord.xy-vec2(shadowBias,shadowRadius))*${((S.camera.right-S.camera.left)/FLK_CS.w).toFixed(6)}+.5;
-			if(flkU.x<shadowMapSize.x-2.5)shadow=flkPcf(shadowMap,flkU,flkR,shadowCoord.z);
-			if(flkQ.x>.01&&flkQ.x<.99&&flkQ.y>.01&&flkQ.y<.99)shadow=min(shadow,flkPcf(shadowMap,vec2(shadowMapSize.x,0.)+flkQ*shadowMapSize*.5,flkR,shadowCoord.z));}`;
+  const body=`{vec2 flkR=1./(shadowMapSize*vec2(1.5,1.)),flkU=shadowCoord.xy*shadowMapSize,flkQ=(shadowCoord.xy-vec2(shadowBias,shadowRadius))*${((S.camera.right-S.camera.left)/FLK_CS.w).toFixed(6)}+.5,flkV=vec2(shadowMapSize.x,0.)+flkQ*shadowMapSize*.5;
+			float flkA=5.,flkC=5.;if(flkU.x<shadowMapSize.x-2.5)flkA=flk5(shadowMap,flkU,flkR,shadowCoord.z);
+			if(flkQ.x>.01&&flkQ.x<.99&&flkQ.y>.01&&flkQ.y<.99)flkC=flk5(shadowMap,flkV,flkR,shadowCoord.z);
+			if(min(flkA,flkC)<.5)shadow=0.;else if(min(flkA,flkC)<4.5){bool flkK=flkC<4.5;shadow=flk16(shadowMap,flkK?flkV:flkU,flkR,shadowCoord.z);if(flkK)shadow*=flkA*.2;}}`;
   C[k]=(S0.slice(0,i)+body+S0.slice(j+b.length)).replace(g,()=>fn+g).replace(z,()=>'shadowCoord.z += '+S.bias.toFixed(6)+';');
   // 右下角 1/2×1/2 是自己的車（先畫），左邊整格是其他東西（後畫：陰影矩陣要留這一次的）
   if(S.map){S.map.dispose();S.map=null;}S._frameExtents.set(1.5,1);S._viewports=[new THREE.Vector4(1,0,.5,.5),new THREE.Vector4(0,0,1,1)];S._viewportCount=2;S.bias=-9;S.radius=-9;FLK_CS.on=true;FLK_CS.h=(S.camera.right-S.camera.left)/2;
