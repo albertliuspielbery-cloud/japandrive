@@ -114,6 +114,30 @@ function flkDecals(){const m=ST.dec;if(!m||!m.isMesh||m.userData.flk)return;m.us
  for(const k of nm)g.setAttribute(k,new THREE.Float32BufferAttribute(out[k],A[k].itemSize));g.computeBoundingSphere();g.setDrawRange(0,Infinity);m.userData.st13.S=new Float32Array(S2);ST.lastS=-1e9;ST.dmat.polygonOffset=false;}
 /* ---------- ⑦ 省：太陽陰影原本每個像素取 17 點 → 先取中心＋四個角，全亮或全暗就不用再取（大部分像素），邊緣照舊 17 點 ---------- */
 if(FLK.on){const C=THREE.ShaderChunk,a='shadow = (',i=C.shadowmap_pars_fragment.indexOf(a);if(i>0)C.shadowmap_pars_fragment=C.shadowmap_pars_fragment.slice(0,i)+'float flkS=texture2DCompare(shadowMap,shadowCoord.xy,shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx0,dy0),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx1,dy0),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx0,dy1),shadowCoord.z)+texture2DCompare(shadowMap,shadowCoord.xy+vec2(dx1,dy1),shadowCoord.z);\n\t\t\tif(flkS<.5)shadow=0.;else if(flkS>4.5)shadow=1.;else '+C.shadowmap_pars_fragment.slice(i);else FLK.miss=(FLK.miss||0)+1;}
+/* ---------- ⑭ 影子邊緣不要一格一格 ----------
+   使用者（1.9.2，白川鄉）：「下面和左側陰影邊緣抖動 網狀」。太陽陰影原本把 17 個「是／不是」直接平均，邊緣只有 17 階、跟著陰影圖的格子（4.7 公分，太陽低的時候拉長好幾倍）變成梳齒，
+   車子一動，梳齒就沿著邊緣跑。→ 邊緣改成看周圍 4×4 格、照離格子中心的距離加權（三次 B 樣條，加起來剛好是 1），是連續變化的。取 16 點（原本 17 點），全亮全暗照 ⑦ 只取 5 點。 */
+if(FLK.on&&FLK.sh!==false){const C=THREE.ShaderChunk,k='shadowmap_pars_fragment',a='shadow = (',b=') * ( 1.0 / 17.0 );',i=C[k].indexOf(a),j=C[k].indexOf(b);
+ if(i>0&&j>i){const T=(x,y)=>`texture2DCompare(shadowMap,flkB+vec2(${x}.,${y}.)*texelSize,shadowCoord.z)`,R=y=>`dot(flkX,vec4(${[0,1,2,3].map(x=>T(x,y)).join(',')}))`;
+  C[k]=C[k].slice(0,i)+`{vec2 flkP=shadowCoord.xy*shadowMapSize-.5,flkF=fract(flkP),flkI=1.-flkF,flkB=(floor(flkP)-.5)*texelSize;
+			vec4 flkX=vec4(flkI.x*flkI.x*flkI.x,(3.*flkF.x-6.)*flkF.x*flkF.x+4.,(3.*flkI.x-6.)*flkI.x*flkI.x+4.,flkF.x*flkF.x*flkF.x)/6.,flkY=vec4(flkI.y*flkI.y*flkI.y,(3.*flkF.y-6.)*flkF.y*flkF.y+4.,(3.*flkI.y-6.)*flkI.y*flkI.y+4.,flkF.y*flkF.y*flkF.y)/6.;
+			shadow=dot(flkY,vec4(${[0,1,2,3].map(R).join(',')}));}`+C[k].slice(j+b.length);}else FLK.miss=(FLK.miss||0)+1;}
+/* 還有整條邊一起抖：陰影框對齊的是「地面上的格子」，車每格前進好幾格又零點幾格 → 車影的輪廓每次落在不同的格子上，自己車的影子每格都差半格。
+   → 開車時改成對齊「自己的車」：車在格子裡的位置固定，直走時影子每一格都一模一樣。慢慢開（停車場、起步、停車）照舊對齊地面：那時候旁邊停著的車、路邊東西的影子比較顯眼。
+   陰影圖不是每格更新的時候（QL 1 以上），會動的車本來就不在陰影圖裡 → 照舊。 */
+FLK.lock=true;const FLK_LK={v:false,X:new THREE.Vector3(),Y:new THREE.Vector3(),P:new THREE.Vector3(),n:0};
+{const _v=visShadowFrame;visShadowFrame=function(){const r=_v.apply(this,arguments);try{const K=FLK_LK,s=Math.abs(sim.speed||0);K.v=FLK.on&&FLK.lock&&!!car&&!!VIS2.shAct&&renderer.shadowMap.autoUpdate&&(K.v?s>3:s>4);
+  if(K.v){const S=sun.shadow,c=S.camera,tx=(c.right-c.left)/S.mapSize.x,C=VIS2.center,d=K.P.subVectors(sun.position,sun.target.position).normalize(),X=K.X.set(0,1,0).cross(d);if(X.lengthSq()<1e-6)X.set(1,0,0);X.normalize();const Y=K.Y.crossVectors(d,X);
+   car.getWorldPosition(K.P);const a=C.dot(X)-K.P.dot(X),b=C.dot(Y)-K.P.dot(Y);C.addScaledVector(X,Math.round(a/tx)*tx-a).addScaledVector(Y,Math.round(b/tx)*tx-b);
+   K.P.subVectors(sun.position,sun.target.position);sun.target.position.copy(C);sun.position.copy(C).add(K.P);sun.target.updateMatrixWorld();K.n++;}}catch(e){flkLog(e,'lock');FLK.lock=false;}return r;};}
+/* ---------- ⑮ 極高的暗角（環境光遮蔽）不要有網紋 ----------
+   每個像素只取 6 點，靠每個像素轉不同角度再抹平；原本角度的排法沒有固定週期，抹平又只抹 2×2 → 車尾下方、雪牆腳留下一片斜斜的網紋，車一動就在爬。
+   → 角度和半徑改成 4×4 一組、剛好 16 種，合成時正好把 4×4 平均掉（一樣讀 4 次，每次讀在四格中間＝四格平均），雜點剛好抵消。取樣數、畫的次數都不變。 */
+function flkAoPatch(){const A=HQP.aoM,M=HQP.cM;if(!FLK.on||FLK.ao===false||!A||!M||A.userData.flk)return;const rp=(m,a,b)=>{if(m.fragmentShader.includes(a)){m.fragmentShader=m.fragmentShader.replace(a,()=>b);m.needsUpdate=true;return true;}FLK.miss=(FLK.miss||0)+1;return false;};A.userData.flk=1;
+ if(!rp(A,'float ang=6.2831853*fract(52.9829189*fract(dot(floor(gl_FragCoord.xy*.5),vec2(.06711056,.00583715))));','vec2 fkG=mod(floor(gl_FragCoord.xy),4.),fkH=floor(fkG*.5);fkG=mod(fkG,2.);float fkK=4.*mod(2.*fkG.x+3.*fkG.y,4.)+mod(2.*fkH.x+3.*fkH.y,4.),ang=.3926991*fkK,fkJ=(mod(fkK*7.,16.)+.5)/16.;'))return;
+ for(const n of['float(AON)','10.'])if(A.fragmentShader.includes('float t=(float(i)+.5)/'+n+';')){rp(A,'float t=(float(i)+.5)/'+n+';','float t=(float(i)+fkJ)/'+n+';');break;}
+ rp(M,'float a=.25*(texture2D(tA,vUv+vec2(-.5,-.5)*apx).r+texture2D(tA,vUv+vec2(.5,-.5)*apx).r+texture2D(tA,vUv+vec2(-.5,.5)*apx).r+texture2D(tA,vUv+vec2(.5,.5)*apx).r);','vec2 fkC=floor(vUv/apx+.5);float a=.25*(texture2D(tA,(fkC+vec2(-1.,-1.))*apx).r+texture2D(tA,(fkC+vec2(1.,-1.))*apx).r+texture2D(tA,(fkC+vec2(-1.,1.))*apx).r+texture2D(tA,(fkC+vec2(1.,1.))*apx).r);');}
+{const _h=hqPostInstall;hqPostInstall=function(){const r=_h.apply(this,arguments);try{flkAoPatch();}catch(e){flkLog(e,'ao');}return r;};try{flkAoPatch();}catch(e){}}
 /* ---------- ⑪ 省：白天頭燈是「亮度 0」但一直開著（切換會重編著色器），每個像素、每個頂點照樣算一盞聚光燈；發光貼圖白天也是乘 0 → 亮度 0、背光面直接跳過，結果一模一樣 ---------- */
 if(FLK.on){const C=THREE.ShaderChunk,rp=(k,a,b)=>{if(C[k]&&C[k].includes(a))C[k]=C[k].replace(a,()=>b);else FLK.miss=(FLK.miss||0)+1;};
  rp('lights_pars_begin','vec3 lVector = spotLight.position - geometry.position;','if(spotLight.color.r+spotLight.color.g+spotLight.color.b<=0.){directLight.color=vec3(0.);directLight.direction=vec3(0.,1.,0.);directLight.visible=false;return;}\n\t\tvec3 lVector = spotLight.position - geometry.position;');
