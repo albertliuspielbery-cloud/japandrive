@@ -1,0 +1,22 @@
+name: 著色器編譯計時
+on:
+  push:
+    branches: ['bench-shader*']
+permissions:
+  contents: read
+jobs:
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2]
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm init -y >/dev/null && npm i playwright@1.56 >/dev/null 2>&1 && npx playwright install webkit chromium 2>&1 | tail -2
+      - run: system_profiler SPDisplaysDataType | head -12; sysctl -n machdep.cpu.brand_string hw.ncpu; gunzip -k src.json.gz
+      - run: node bench.js ${{ matrix.n }}
