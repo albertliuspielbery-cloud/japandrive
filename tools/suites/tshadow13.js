@@ -11,7 +11,7 @@
 const fs=require('fs'),path=require('path');process.chdir(__dirname+'/../work');
 const {open}=require('../hq/lib');
 const HQS=(process.env.HQS||'off,on,ultra').split(','),LVLS=(process.env.LVLS||'0,1,2').split(',').map(Number),LV=process.env.LV||'sapporo',FPS=+(process.env.DT||60),BASE=!!process.env.BASE;
-const OUT=process.env.OUT||path.join(__dirname,'../work/tshadow13'+(BASE?'_base':'')+'.json');
+const OUT=/\.json$/.test(process.env.OUT||'')?process.env.OUT:path.join(__dirname,'../work/tshadow13'+(BASE?'_base':'')+'.json');
 const res=[];const ok=(id,cond,info)=>{res.push([id,!!cond]);console.log((cond?'PASS':'FAIL').padEnd(5),id.padEnd(26),info==null?'':JSON.stringify(info).slice(0,600));};
 const SET=JSON.stringify({agreed:'2026-10-21.1',region:'tw',holdPref:'portrait',season:'winter',tires:'stud',quality:'high',hq:'off',car:'ryusei',weather:'clear',tod:'day'});
 const PROBE=`window.__shp=function(){if(window.__SH)return;const SM=renderer.shadowMap,orig=SM.render;const S=window.__SH={n:0,calls:0,objs:[]};

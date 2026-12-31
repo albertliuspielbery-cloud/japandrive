@@ -44849,7 +44849,7 @@ if(FLK.on){const C=THREE.ShaderChunk,a='shadow = (',i=C.shadowmap_pars_fragment.
       → 陰影圖右邊多半格寬，自己的車單獨畫在那裡（9 公尺見方、一格 1.8 公分），那一塊跟著車走 → 直走時每一格都一模一樣；其他東西照舊畫在左邊、對齊地面，不動的就是不動。
       兩塊的方向、深度一樣，只差橫移 → 著色器只要多知道車那一塊的中心在哪裡：借用 shadowBias、shadowRadius 這兩個本來是固定值的欄位帶進去（原本的 -.0006 直接寫在著色器裡）。
       車那一塊以外的像素只多一次比較；車只畫一次（左邊那塊不畫車），畫的次數不變。 */
-const FLK_CS={on:false,w:9,use:false,ch:null,car:null,n:0,P:new THREE.Vector3(),X:new THREE.Vector3(),Y:new THREE.Vector3(),M:new THREE.Matrix4(),h:0};
+const FLK_CS={on:false,w:9,cam:null,use:false,ch:null,car:null,n:0,P:new THREE.Vector3(),X:new THREE.Vector3(),Y:new THREE.Vector3(),M:new THREE.Matrix4(),h:0};
 if(FLK.on&&FLK.sh!==false){const C=THREE.ShaderChunk,k='shadowmap_pars_fragment',S0=C[k],a='vec2 texelSize = vec2( 1.0 ) / shadowMapSize;',b=') * ( 1.0 / 17.0 );',g='float getShadow( sampler2D shadowMap',z='shadowCoord.z += shadowBias;',i=S0.indexOf(a),j=S0.indexOf(b),S=sun.shadow;
  if(i>0&&j>i&&S0.includes(g)&&S0.split(z).length===2&&S.getViewportCount&&S._viewports&&S._frameExtents&&S.updateMatrices){const T=(x,y)=>`texture2DCompare(m,(b+vec2(${x}.,${y}.))*r,z)`,R=y=>`dot(X,vec4(${[0,1,2,3].map(x=>T(x,y)).join(',')}))`;
   const fn=`float flkPcf(sampler2D m,vec2 p,vec2 r,float z){
@@ -44865,17 +44865,19 @@ if(FLK.on&&FLK.sh!==false){const C=THREE.ShaderChunk,k='shadowmap_pars_fragment'
   C[k]=(S0.slice(0,i)+body+S0.slice(j+b.length)).replace(g,()=>fn+g).replace(z,()=>'shadowCoord.z += '+S.bias.toFixed(6)+';');
   // 右下角 1/2×1/2 是自己的車（先畫），左邊整格是其他東西（後畫：陰影矩陣要留這一次的）
   if(S.map){S.map.dispose();S.map=null;}S._frameExtents.set(1.5,1);S._viewports=[new THREE.Vector4(1,0,.5,.5),new THREE.Vector4(0,0,1,1)];S._viewportCount=2;S.bias=-9;S.radius=-9;FLK_CS.on=true;FLK_CS.h=(S.camera.right-S.camera.left)/2;
-  const up=S.updateMatrices,K=FLK_CS,done=()=>{if(K.ch){scene.children=K.ch;K.ch=null;}if(K.car){K.car.visible=true;K.car=null;}};
-  const box=(c,h)=>{c.left=c.bottom=-h;c.right=c.top=h;c.updateProjectionMatrix();};
-  S.updateMatrices=function(light,vp){const c=this.camera;if(vp!==0){done();if(K.use){car.visible=false;K.car=car;}if(c.right!==K.h)box(c,K.h);return up.call(this,light);}
+  // 車那一塊用自己的相機：three 換了相機物件（或著色器）才會重送投影矩陣，兩塊共用一台的話，後畫的普通車會沿用 9 公尺的投影 → 路上別的車影子不見或變成放大 5 倍（審查抓到的）
+  const up=S.updateMatrices,K=FLK_CS,M0=S.camera,done=()=>{S.camera=M0;if(K.ch){scene.children=K.ch;K.ch=null;}if(K.car){K.car.visible=true;K.car=null;}};
+  {const c=K.cam=visNoRand(()=>M0.clone()),h=K.w/2;c.left=c.bottom=-h;c.right=c.top=h;c.updateProjectionMatrix();}
+  S.updateMatrices=function(light,vp){if(vp!==0){done();if(K.use){car.visible=false;K.car=car;}return up.call(this,light);}
    const ci=car&&car.userData.visCast;K.use=!!(FLK.on&&K.on&&ci&&car.visible&&car.parent===scene&&ci.cast.some(m=>m.castShadow));this.bias=this.radius=-9;K.ch=scene.children;scene.children=K.use?[car]:[];if(!K.use)return;
-   up.call(this,light);const e=c.matrixWorld.elements,P=car.getWorldPosition(K.P);P.y+=.9;P.sub(c.position);const X=K.X.set(e[0],e[1],e[2]),Y=K.Y.set(e[4],e[5],e[6]),x=P.dot(X),y=P.dot(Y);
-   this.bias=x/(2*K.h)+.5;this.radius=y/(2*K.h)+.5;c.position.addScaledVector(X,x).addScaledVector(Y,y);box(c,K.w/2);c.updateMatrixWorld();this._frustum.setFromProjectionMatrix(K.M.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));K.n++;};
-  const SM=renderer.shadowMap,_r=SM.render;SM.render=function(){try{return _r.apply(this,arguments);}finally{done();if(S.camera.right!==K.h)box(S.camera,K.h);}};}
+   const c=this.camera=K.cam;up.call(this,light);const e=c.matrixWorld.elements,P=car.getWorldPosition(K.P);P.y+=.9;P.sub(c.position);const X=K.X.set(e[0],e[1],e[2]),Y=K.Y.set(e[4],e[5],e[6]),x=P.dot(X),y=P.dot(Y);
+   this.bias=x/(2*K.h)+.5;this.radius=y/(2*K.h)+.5;c.position.addScaledVector(X,x).addScaledVector(Y,y);c.updateMatrixWorld();this._frustum.setFromProjectionMatrix(K.M.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));K.n++;};
+  // 畫完（或中途出錯）一定還原。context 掉了再回來時 three 會換一個新的 shadowMap → 再包一次
+  const wrap=()=>{done();const SM=renderer.shadowMap;if(SM.flkCS)return;SM.flkCS=1;const _r=SM.render;SM.render=function(){try{return _r.apply(this,arguments);}finally{done();}};};wrap();canvas.addEventListener('webglcontextrestored',wrap,false);}
  else FLK.miss=(FLK.miss||0)+1;}
 /* 車頭燈的光束（發亮的透明圓錐，長 27 公尺）、光暈原本也被當成實體畫進陰影圖：黃昏開著燈時，路面上多一大片三角形的假影子（1.9.2 以前就有）。發光的東西沒有影子 → 不列入。自己的車、路上的車都一樣。 */
-if(FLK.on){const _v=visCasterInfo;visCasterInfo=function(o){const had=o.userData.visCast,c=_v.apply(this,arguments);if(!had&&c&&c.cast){const G=m=>[].concat(m.material).some(x=>x&&x.blending===THREE.AdditiveBlending);for(const m of c.cast)if(G(m))m.castShadow=false;c.cast=c.cast.filter(m=>!G(m));}return c;};
- for(const o of[car,...TR.cars.map(t=>t.obj)])if(o&&o.userData.visCast)o.userData.visCast=null;}
+if(FLK.on){const G=m=>[].concat(m.material).some(x=>x&&x.blending===THREE.AdditiveBlending),_v=visCasterInfo;visCasterInfo=function(o){const had=o.userData.visCast,c=_v.apply(this,arguments);if(!had&&c&&c.cast){for(const m of c.cast)if(G(m))m.castShadow=false;c.cast=c.cast.filter(m=>!G(m));}return c;};
+ for(const o of[car,...TR.cars.map(t=>t.obj)]){const c=o&&o.userData.visCast;if(c&&c.cast){for(const m of c.cast)if(G(m))m.castShadow=false;c.cast=c.cast.filter(m=>!G(m));}}}
 /* ---------- ⑮ 極高的暗角（環境光遮蔽）不要有網紋 ----------
    每個像素只取 6 點，靠每個像素轉不同角度再抹平；原本角度的排法沒有固定週期，抹平又只抹 2×2 → 車尾下方、雪牆腳留下一片斜斜的網紋，車一動就在爬。
    → 角度和半徑改成 4×4 一組、剛好 16 種，合成時正好把 4×4 平均掉（一樣讀 4 次，每次讀在四格中間＝四格平均），雜點剛好抵消。取樣數、畫的次數都不變。 */
