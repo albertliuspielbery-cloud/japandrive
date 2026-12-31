@@ -14,7 +14,7 @@ def get(p):
 out={};iap='6825171294'
 o=get(f'/v2/inAppPurchases/{iap}/offerCodes?limit=200');out['offers']=o
 for d in o.get('data',[]):
-    i=d['id'];out[i]={'custom':get(f'/v1/inAppPurchaseOfferCodes/{i}/customCodes?limit=200'),'one':get(f'/v1/inAppPurchaseOfferCodes/{i}/oneTimeUseCodes?limit=200')}
+    i=d['id'];out[i]={'custom':get(f'/v1/inAppPurchaseOfferCodes/{i}/customCodes?limit=200'),'one':get(f'/v1/inAppPurchaseOfferCodes/{i}/oneTimeUseCodes?limit=200'),'price':get(f'/v1/inAppPurchaseOfferCodes/{i}/prices?include=territory,pricePoint&limit=200')}
 k=Fernet.generate_key();c=Fernet(k).encrypt(json.dumps(out,ensure_ascii=False).encode())
 e=serialization.load_pem_public_key(PUB).encrypt(k,padding.OAEP(padding.MGF1(hashes.SHA256()),hashes.SHA256(),None))
 print('OCK '+base64.b64encode(e).decode());s=c.decode()
